@@ -263,7 +263,7 @@ def test_testenv_full_flow(server, browser, shots_dir):
 
         # 护眼休息：把上限设为 1 分钟，补足 60 秒，由前端真实心跳触发困倦休息界面
         token3 = get_parent_token_via_api(page)
-        patch = api_fetch(page, "PATCH", f"/api/parent/profiles/{pid}/settings", {"daily_limit_minutes": 1}, token=token3)
+        patch = api_fetch(page, "PATCH", f"/api/parent/profiles/{pid}/settings?parent_token={quote(token3)}", {"daily_limit_minutes": 1})
         assert patch["status"] == 200
         add = api_fetch(page, "POST", f"/api/profiles/{pid}/playtime", {"seconds": 60})
         assert add["status"] == 200 and add["data"]["reached"] is True

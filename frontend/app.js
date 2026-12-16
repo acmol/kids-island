@@ -730,7 +730,7 @@ async function openParentPanel() {
 async function loadParentReport() {
   if (!state.profile || !state.parentToken) return;
   try {
-    const rep = await state.api.get(`/api/parent/profiles/${state.profile.id}/report`, {
+    const rep = await state.api.get(`/api/parent/profiles/${state.profile.id}/report?parent_token=${encodeURIComponent(state.parentToken)}`, {
       "X-Parent-Token": state.parentToken,
     });
     state.parentReport = rep;
@@ -881,7 +881,7 @@ function renderParentReport(rep) {
         difficulty: difficultySelect.value,
         parent_note: noteArea.value.trim(),
       };
-      const updated = await state.api.patch(`/api/parent/profiles/${state.profile.id}/settings`, patch, {
+      const updated = await state.api.patch(`/api/parent/profiles/${state.profile.id}/settings?parent_token=${encodeURIComponent(state.parentToken)}`, patch, {
         "X-Parent-Token": state.parentToken,
       });
       state.profile = { ...state.profile, ...updated };

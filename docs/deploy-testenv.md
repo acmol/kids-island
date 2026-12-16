@@ -50,3 +50,16 @@ KIDS_E2E_BASE_URL=https://<临时站域名> KIDS_SHOTS_DIR=artifacts/testenv \
 ```
 
 覆盖：横屏 1024×768 全流程（四类主舞台、字幕独立、真实音频、视频静音避让、答题记分、换装、家长算术锁/看板/设置、护眼休息）与竖屏 768×1024 布局/舞台切换截图。
+
+## supai 测试环境（test.simishu.ai）实测步骤（2026-12-16，阶段 2）
+
+平台线上 `publish_site` 在 `sites_backend` 默认关闭时不可用；按 #620 先例使用 supai 测试环境（独立 compose、sites_backend 默认开启、宿主 Docker 站点沙箱）：
+
+1. 平台 `acquire_test_env(branch=master)` 占用测试环境；部署完成后平台消息给出地址、占用上限与测试账号（形如 `tester-165`）。占用期间可 `get_test_env_credentials` 取密码，但**固定密码登录拒绝管理员账号**。
+2. 站点包：zip 只需包含 `site.json`（backend.image 指向本仓库 GHCR 镜像对应 commit sha，env 见上）。**不要放静态 `index.html`**，否则平台会优先返回静态页而不是后端 FastAPI 前端。
+3. 在测试 web 容器内发布：把发布脚本放到 `supai-test-web-1:/tmp/publish_kids2.py`，脚本对测试账号设置 `WebUser.is_admin=True` 且 `supai.core.users.set_role(s, app_id, open_id, "admin")`（宿主 Docker 站点只允许管理员站点），然后 `sites.publish(s, task_id=None, app_id=app_id, open_id=..., data=zip_bytes)`；脚本会先 `sites.unpublish` 该账号旧站点。容器名为 `supai-test-site-<site_id前12位>`。
+4. 在 Task 容器（有 `CLOUDFLARE_API_TOKEN`）跑 `deploy/test-env/test-dns.sh add <label>` 添加 `t-<label>.simishu.ai` CNAME；验收后 `test-dns.sh del <label>`。
+5. 登录：用测试账号的 `WebUser.open_id` 调 `supai.core.web_users.issue_ticket` 生成一次性票据（900s），Playwright `context.request.get("https://test.simishu.ai/web/auth/ticket?t=...", max_redirects=0)` 写入会话 Cookie，再访问站点域名即可走真实站点打开/换票链路。
+6. 平台代理实测限制：`site_proxy` 会缓冲完整响应（SSE 不流式）→ 前端每 600ms 轮询 `/api/profiles/{pid}/stage/events?after=` 兜底；会剥离后端 `Access-Control-Allow-Origin`（沙箱 iframe 取字体被 CORS 拦）→ 前端把字体转 data URI 注入 srcdoc，并对字体转码加 700ms 超时降级（代理下 fetch 大字体可能不返回）；CSP `frame-src 'none'` 不拦 `srcdoc` iframe。Cloudflare 会在 HTML 注入 analytics beacon，被平台 CSP 拦下仅产生一条控制台报错，不影响功能。
+7. 测试环境 E2E：`KIDS_E2E_BASE_URL=https://t-<label>.simishu.ai KIDS_E2E_LOGIN_FILE=/tmp/testenv-login.json KIDS_SHOTS_DIR=/tmp/testenv-shots python -m pytest frontend_tests/test_testenv_live.py -q`（登录文件含 `{"ticket":"..."}`，不提交）。
+8. 收尾：取消发布站点（`sites.unpublish`）、`test-dns.sh del <label>`、`release_test_env`；确认旧域名回到线上 421/无记录。

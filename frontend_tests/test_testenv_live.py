@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
+from urllib.parse import quote
 
 import pytest
 
@@ -51,8 +53,23 @@ def login_test_env(page, base_url):
     assert resp.ok, f"test-login failed: HTTP {resp.status}"
 
 
+def wait_eval(page, expr, timeout=8000):
+    """平台站点 CSP 不允许 unsafe-eval，测试里的等待改用 page.evaluate 轮询。"""
+    deadline = time.time() + timeout / 1000
+    last = None
+    while time.time() < deadline:
+        try:
+            last = page.evaluate(expr)
+            if last:
+                return last
+        except Exception as e:
+            last = e
+        page.wait_for_timeout(200)
+    raise AssertionError(f"wait_eval timeout({timeout}ms): {expr[:80]} last={last}")
+
+
 def wait_text(page, expected, timeout=6000):
-    page.wait_for_function("(t) => window.__kidsIsland.getState().subtitle.text === t", arg=expected, timeout=timeout)
+    wait_eval(page, "window.__kidsIsland.getState().subtitle.text === " + json.dumps(expected, ensure_ascii=False), timeout)
 
 
 def test_testenv_full_flow(server, browser, shots_dir):
@@ -97,8 +114,13 @@ def test_testenv_full_flow(server, browser, shots_dir):
         # stage.act 局部联动（经真实代理 + 轮询兜底到达模板，不重载 iframe）
         ready_ts = frame.evaluate("window.__stageCountReady")
         assert push_command(page, {"op": "stage.act", "action": "highlight_steps", "payload": {"steps": [1, 2, 3]}})["status"] == 200
-        page.wait_for_timeout(1300)
-        assert frame.locator(".item.lit").count() == 3
+        lit = 0
+        for _ in range(30):
+            lit = frame.locator(".item.lit").count()
+            if lit == 3:
+                break
+            page.wait_for_timeout(200)
+        assert lit == 3, f"stage.act 高亮数量 {lit}"
         assert frame.evaluate("window.__stageCountReady") == ready_ts
         assert get_state(page)["stage"]["token"] == token_before
         shot(page, shots_dir, "testenv-04b-stage-act.png")
@@ -117,14 +139,14 @@ def test_testenv_full_flow(server, browser, shots_dir):
         page.wait_for_timeout(400)
         shot(page, shots_dir, "testenv-06-landscape-html.png")
         frame.locator('[data-testid="hanzi-月"]').click()
-        page.wait_for_function("(n) => window.__kidsIsland.getState().rewards.celebrateCount >= n", arg=2, timeout=6000)
+        wait_eval(page, "window.__kidsIsland.getState().rewards.celebrateCount >= 2", 8000)
         page.wait_for_timeout(250)
         st2 = get_state(page)
         assert st2["stars"] == st1["stars"] + 3, (st1["stars"], st2["stars"])
 
         # image + 课程音频 + 缩放 + 字幕独立
         open_lesson(page, "island-rainbow", '[data-testid="image-stage"]')
-        page.wait_for_function("window.__kidsIsland.getState().subtitle.audioPlays >= 1", timeout=6000)
+        wait_eval(page, "window.__kidsIsland.getState().subtitle.audioPlays >= 1", 10000)
         assert get_state(page)["subtitle"]["source"] == "audio_file"
         shot(page, shots_dir, "testenv-07-landscape-image.png")
         page.click('[data-testid="zoom-in"]')
@@ -139,10 +161,10 @@ def test_testenv_full_flow(server, browser, shots_dir):
 
         # video：播放 + 静音避让
         open_lesson(page, "island-flower", '[data-testid="video-stage"]')
-        page.wait_for_function("() => { const v=document.querySelector('[data-testid=stage-video]'); return v && v.readyState >= 2 && v.duration > 1; }", timeout=10000)
+        wait_eval(page, "(() => { const v=document.querySelector('[data-testid=stage-video]'); return !!(v && v.readyState >= 2 && v.duration > 1); })()", 15000)
         if page.locator('[data-testid="stage-video"]').evaluate("v => v.paused"):
             page.click('[data-testid="video-bigplay"]')
-        page.wait_for_function("() => { const v=document.querySelector('[data-testid=stage-video]'); return v && !v.paused && v.currentTime > 0.2; }", timeout=8000)
+        wait_eval(page, "(() => { const v=document.querySelector('[data-testid=stage-video]'); return !!(v && !v.paused && v.currentTime > 0.2); })()", 12000)
         stv = get_state(page)
         assert stv["stage"]["kind"] == "video" and stv["subtitle"]["videoPlaying"] is True and stv["subtitle"]["speaking"] is False
         page.wait_for_timeout(250)
@@ -152,7 +174,7 @@ def test_testenv_full_flow(server, browser, shots_dir):
         open_lesson(page, "island-bobo", '[data-testid="companion-bobo"]')
         page.wait_for_timeout(450)
         page.click('[data-testid="companion-bobo"]')
-        page.wait_for_function("window.__kidsIsland.getState().stage.bobo.state === 'happy'", timeout=2500)
+        wait_eval(page, "window.__kidsIsland.getState().stage.bobo && window.__kidsIsland.getState().stage.bobo.state === 'happy'", 4000)
         page.wait_for_timeout(150)
         shot(page, shots_dir, "testenv-09-landscape-companion.png")
 
@@ -172,7 +194,7 @@ def test_testenv_full_flow(server, browser, shots_dir):
         # 家长锁 + 看板 + 设置
         page.click('[data-testid="open-parent"]')
         page.wait_for_selector('[data-testid="parent-question"]')
-        page.wait_for_function("document.querySelector('[data-testid=parent-question]').textContent.includes('×')", timeout=5000)
+        wait_eval(page, "(() => { const e=document.querySelector('[data-testid=parent-question]'); return !!(e && e.textContent.includes('×')); })()", 8000)
         q = page.locator('[data-testid="parent-question"]').inner_text()
         a, b = [int(x) for x in re.findall(r"\d+", q)[:2]]
         page.fill('[data-testid="parent-answer"]', str(a * b))
@@ -181,7 +203,7 @@ def test_testenv_full_flow(server, browser, shots_dir):
         page.wait_for_timeout(400)
         shot(page, shots_dir, "testenv-11-landscape-parent.png")
         token = get_parent_token_via_api(page)
-        rep = api_fetch(page, "GET", f"/api/parent/profiles/{pid}/report", token=token)
+        rep = api_fetch(page, "GET", f"/api/parent/profiles/{pid}/report?parent_token={quote(token)}")
         assert rep["status"] == 200
         rdata = rep["data"]
         assert page.locator('[data-testid="kpi-stars"] b').inner_text() == str(rdata["stats"]["summary"]["total_stars"])
@@ -191,10 +213,10 @@ def test_testenv_full_flow(server, browser, shots_dir):
         page.fill('[data-testid="parent-limit"]', "30")
         page.fill('[data-testid="parent-note"]', "测试环境家长叮嘱：今天也要开开心心学本领！")
         page.click('[data-testid="parent-save"]')
-        page.wait_for_function("document.querySelector('[data-testid=parent-save-status]').textContent.includes('已保存')", timeout=6000)
+        wait_eval(page, "(() => { const e=document.querySelector('[data-testid=parent-save-status]'); return !!(e && e.textContent.includes('已保存')); })()", 8000)
         shot(page, shots_dir, "testenv-12-landscape-parent-settings.png")
         token2 = get_parent_token_via_api(page)
-        rep2 = api_fetch(page, "GET", f"/api/parent/profiles/{pid}/report", token=token2)
+        rep2 = api_fetch(page, "GET", f"/api/parent/profiles/{pid}/report?parent_token={quote(token2)}")
         assert rep2["data"]["profile"]["daily_limit_minutes"] == 30
         assert rep2["data"]["profile"]["parent_note"] == "测试环境家长叮嘱：今天也要开开心心学本领！"
         page.click('[data-testid="close-parent"]')
@@ -227,10 +249,10 @@ def test_testenv_full_flow(server, browser, shots_dir):
         page.wait_for_timeout(250)
         assert page.get_attribute('[data-testid="image-stage"]', "data-zoom") == "1.40"
         open_lesson(page, "island-flower", '[data-testid="video-stage"]')
-        page.wait_for_function("() => { const v=document.querySelector('[data-testid=stage-video]'); return v && v.readyState >= 2; }", timeout=10000)
+        wait_eval(page, "(() => { const v=document.querySelector('[data-testid=stage-video]'); return !!(v && v.readyState >= 2); })()", 15000)
         if page.locator('[data-testid="stage-video"]').evaluate("v => v.paused"):
             page.click('[data-testid="video-bigplay"]')
-        page.wait_for_function("() => { const v=document.querySelector('[data-testid=stage-video]'); return v && !v.paused && v.currentTime > 0.2; }", timeout=8000)
+        wait_eval(page, "(() => { const v=document.querySelector('[data-testid=stage-video]'); return !!(v && !v.paused && v.currentTime > 0.2); })()", 12000)
         page.wait_for_timeout(200)
         shot(page, shots_dir, "portrait-05-video.png")
         open_lesson(page, "island-bobo", '[data-testid="companion-bobo"]')

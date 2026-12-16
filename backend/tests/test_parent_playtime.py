@@ -114,3 +114,14 @@ def test_data_persists_across_restart(settings, clock, alice):
     result(c1, alice, pid)
     c2 = TestClient(create_app(settings, clock=clock))
     assert c2.get(f"/api/profiles/{pid}", headers=alice).json()["stars"] == 3
+
+
+def test_parent_token_in_query_for_reverse_proxy(client, alice, kid):
+    """平台站点代理会剥离 X-Parent-Token 自定义请求头，query 兜底也要可用。"""
+    ph = parent_headers(client, alice)
+    tok = ph["x-parent-token"]
+    assert client.get(f"/api/parent/profiles/{kid}/report", headers=alice).status_code == 403
+    ok = client.get(f"/api/parent/profiles/{kid}/report?parent_token={tok}", headers=alice)
+    assert ok.status_code == 200 and "stats" in ok.json()
+    bad = client.get(f"/api/parent/profiles/{kid}/report?parent_token=nope", headers=alice)
+    assert bad.status_code == 403

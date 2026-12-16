@@ -150,8 +150,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             raise HTTPException(404, "档案不存在")
         return row
 
-    def parent_guard(owner: Owner, x_parent_token: Annotated[str | None, Header()] = None) -> str:
-        if not auth.check_parent_token(settings, owner, x_parent_token, app.state.clock().timestamp()):
+    def parent_guard(request: Request, owner: Owner, x_parent_token: Annotated[str | None, Header()] = None,
+                     parent_token: str | None = Query(default=None)) -> str:
+        # 首选请求头；平台站点反向代理会剥离自定义请求头，因此也接受 query 参数（令牌本身是短时 HMAC 签名）
+        token = x_parent_token or parent_token
+        if not auth.check_parent_token(settings, owner, token, app.state.clock().timestamp()):
             raise HTTPException(403, "需要先通过家长算术锁")
         return owner
 

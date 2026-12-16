@@ -1,0 +1,217 @@
+"""测试环境（平台临时站）真实 E2E：设置 KIDS_E2E_BASE_URL 后运行，不直查数据库，全部走真实 HTTP API + 浏览器。
+
+例：KIDS_E2E_BASE_URL=https://xxx.simishu.ai KIDS_SHOTS_DIR=/workspace/artifacts/testenv \
+    python -m pytest frontend_tests/test_testenv_live.py -v
+"""
+from __future__ import annotations
+
+import os
+import re
+
+import pytest
+
+from conftest import (
+    active_frame,
+    api_fetch,
+    assert_layout,
+    close_page,
+    get_parent_token_via_api,
+    get_state,
+    goto_ready,
+    open_lesson,
+    open_page,
+    push_command,
+    shot,
+)
+
+pytestmark = pytest.mark.skipif(not os.environ.get("KIDS_E2E_BASE_URL"), reason="未设置 KIDS_E2E_BASE_URL，跳过测试环境实测")
+
+
+def wait_text(page, expected, timeout=6000):
+    page.wait_for_function("(t) => window.__kidsIsland.getState().subtitle.text === t", arg=expected, timeout=timeout)
+
+
+def test_testenv_full_flow(server, browser, shots_dir):
+    assert server["external"], "请设置 KIDS_E2E_BASE_URL 指向测试环境"
+    page = open_page(browser, server, 1024, 768, None)
+    page_errors = []
+    page.on("pageerror", lambda e: page_errors.append(str(e)))
+    try:
+        goto_ready(page, server["base_url"])
+        assert_layout(page, 1024, 768, "测试环境横屏首页")
+        assert get_state(page)["stage"]["kind"] == "companion"
+        shot(page, shots_dir, "testenv-01-landscape-home.png")
+        st0 = get_state(page)
+        pid = st0["profileId"]
+        stars0 = st0["stars"]
+
+        # 人工选课：template
+        page.click('[data-testid="open-lessons"]')
+        page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])')
+        page.wait_for_timeout(300)
+        shot(page, shots_dir, "testenv-02-landscape-lessons.png")
+        page.click('[data-testid="lesson-island-count"]')
+        page.wait_for_selector('[data-testid="stage-iframe"]', timeout=10000)
+        frame = active_frame(page, '[data-testid="choice-5"]')
+        page.wait_for_timeout(500)
+        assert page.get_attribute('[data-testid="stage-iframe"]', "sandbox") == "allow-scripts"
+        shot(page, shots_dir, "testenv-03-landscape-template.png")
+        # 字幕独立
+        frame.evaluate("document.querySelectorAll('.item')[0].classList.add('lit'); window.__keep='1'")
+        token_before = get_state(page)["stage"]["token"]
+        custom = "测试环境：字幕独立更新，不重刷主舞台！"
+        assert push_command(page, {"op": "subtitle.speak", "text": custom, "mood": "gentle"})["status"] == 200
+        wait_text(page, custom)
+        assert frame.evaluate("window.__keep") == "1" and frame.locator(".item.lit").count() == 1
+        assert get_state(page)["stage"]["token"] == token_before
+        shot(page, shots_dir, "testenv-04-landscape-subtitle-independent.png")
+        # 答题记分
+        frame.locator('[data-testid="choice-5"]').click()
+        page.wait_for_selector("#reward-pop.show", timeout=6000)
+        page.wait_for_timeout(250)
+        shot(page, shots_dir, "testenv-05-landscape-reward.png")
+        st1 = get_state(page)
+        assert st1["stars"] == stars0 + 3, (st0["stars"], st1["stars"])
+        assert st1["rewards"]["flyCount"] >= 3 and st1["rewards"]["confettiRuns"] >= 1
+
+        # html
+        open_lesson(page, "island-hanzi", '[data-testid="stage-iframe"][data-kind="html"]')
+        frame = active_frame(page, '[data-testid="hanzi-月"]')
+        page.wait_for_timeout(400)
+        shot(page, shots_dir, "testenv-06-landscape-html.png")
+        frame.locator('[data-testid="hanzi-月"]').click()
+        page.wait_for_function("(n) => window.__kidsIsland.getState().rewards.celebrateCount >= n", arg=2, timeout=6000)
+        page.wait_for_timeout(250)
+        st2 = get_state(page)
+        assert st2["stars"] == st1["stars"] + 3, (st1["stars"], st2["stars"])
+
+        # image + 课程音频 + 缩放 + 字幕独立
+        open_lesson(page, "island-rainbow", '[data-testid="image-stage"]')
+        page.wait_for_function("window.__kidsIsland.getState().subtitle.audioPlays >= 1", timeout=6000)
+        assert get_state(page)["subtitle"]["source"] == "audio_file"
+        shot(page, shots_dir, "testenv-07-landscape-image.png")
+        page.click('[data-testid="zoom-in"]')
+        page.wait_for_timeout(280)
+        assert page.get_attribute('[data-testid="image-stage"]', "data-zoom") == "1.40"
+        page.evaluate("document.querySelector('[data-testid=stage-image]').__keep='1'")
+        custom2 = "测试环境：图片不刷新，字幕单独换新。"
+        assert push_command(page, {"op": "subtitle.speak", "text": custom2, "mood": "gentle"})["status"] == 200
+        wait_text(page, custom2)
+        assert page.get_attribute('[data-testid="image-stage"]', "data-zoom") == "1.40"
+        assert page.evaluate("document.querySelector('[data-testid=stage-image]').__keep") == "1"
+
+        # video：播放 + 静音避让
+        open_lesson(page, "island-flower", '[data-testid="video-stage"]')
+        page.wait_for_function("() => { const v=document.querySelector('[data-testid=stage-video]'); return v && v.readyState >= 2 && v.duration > 1; }", timeout=10000)
+        if page.locator('[data-testid="stage-video"]').evaluate("v => v.paused"):
+            page.click('[data-testid="video-bigplay"]')
+        page.wait_for_function("() => { const v=document.querySelector('[data-testid=stage-video]'); return v && !v.paused && v.currentTime > 0.2; }", timeout=8000)
+        stv = get_state(page)
+        assert stv["stage"]["kind"] == "video" and stv["subtitle"]["videoPlaying"] is True and stv["subtitle"]["speaking"] is False
+        page.wait_for_timeout(250)
+        shot(page, shots_dir, "testenv-08-landscape-video.png")
+
+        # companion
+        open_lesson(page, "island-bobo", '[data-testid="companion-bobo"]')
+        page.wait_for_timeout(450)
+        page.click('[data-testid="companion-bobo"]')
+        page.wait_for_function("window.__kidsIsland.getState().stage.bobo.state === 'happy'", timeout=2500)
+        page.wait_for_timeout(150)
+        shot(page, shots_dir, "testenv-09-landscape-companion.png")
+
+        # 换装：解锁并穿戴
+        page.click('[data-testid="star-jar"]')
+        page.wait_for_selector('[data-testid="dress-layer"]:not([hidden])')
+        page.wait_for_timeout(450)
+        assert page.locator('[data-testid="outfit-space_helmet"]').get_attribute("data-unlocked") == "true"
+        page.click('[data-testid="outfit-space_helmet"]')
+        page.wait_for_timeout(300)
+        assert get_state(page)["selectedOutfit"] == "space_helmet"
+        shot(page, shots_dir, "testenv-10-landscape-dress.png")
+        page.click('[data-testid="close-dress"]')
+        page.wait_for_timeout(250)
+        assert get_state(page)["stage"]["bobo"]["outfit"] == "space_helmet"
+
+        # 家长锁 + 看板 + 设置
+        page.click('[data-testid="open-parent"]')
+        page.wait_for_selector('[data-testid="parent-question"]')
+        page.wait_for_function("document.querySelector('[data-testid=parent-question]').textContent.includes('×')", timeout=5000)
+        q = page.locator('[data-testid="parent-question"]').inner_text()
+        a, b = [int(x) for x in re.findall(r"\d+", q)[:2]]
+        page.fill('[data-testid="parent-answer"]', str(a * b))
+        page.click('[data-testid="keypad-ok"]')
+        page.wait_for_selector('[data-testid="kpi-stars"]', timeout=8000)
+        page.wait_for_timeout(400)
+        shot(page, shots_dir, "testenv-11-landscape-parent.png")
+        token = get_parent_token_via_api(page)
+        rep = api_fetch(page, "GET", f"/api/parent/profiles/{pid}/report", token=token)
+        assert rep["status"] == 200
+        rdata = rep["data"]
+        assert page.locator('[data-testid="kpi-stars"] b').inner_text() == str(rdata["stats"]["summary"]["total_stars"])
+        assert page.locator('[data-testid="kpi-results"] b').inner_text() == str(rdata["stats"]["summary"]["results"])
+        assert rdata["stats"]["summary"]["total_stars"] == st2["stars"]
+        # 保存护眼设置与叮嘱
+        page.fill('[data-testid="parent-limit"]', "30")
+        page.fill('[data-testid="parent-note"]', "测试环境家长叮嘱：今天也要开开心心学本领！")
+        page.click('[data-testid="parent-save"]')
+        page.wait_for_function("document.querySelector('[data-testid=parent-save-status]').textContent.includes('已保存')", timeout=6000)
+        shot(page, shots_dir, "testenv-12-landscape-parent-settings.png")
+        token2 = get_parent_token_via_api(page)
+        rep2 = api_fetch(page, "GET", f"/api/parent/profiles/{pid}/report", token=token2)
+        assert rep2["data"]["profile"]["daily_limit_minutes"] == 30
+        assert rep2["data"]["profile"]["parent_note"] == "测试环境家长叮嘱：今天也要开开心心学本领！"
+        page.click('[data-testid="close-parent"]')
+        page.wait_for_timeout(250)
+
+        # 竖屏 768×1024：布局 + 四类舞台切换 + 截图
+        page.set_viewport_size({"width": 768, "height": 1024})
+        page.wait_for_timeout(500)
+        assert_layout(page, 768, 1024, "测试环境竖屏")
+        shot(page, shots_dir, "portrait-01-home.png")
+        page.click('[data-testid="open-lessons"]')
+        page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])')
+        page.wait_for_timeout(300)
+        shot(page, shots_dir, "portrait-02-lessons.png")
+        page.click('[data-testid="lesson-island-count"]')
+        page.wait_for_selector('[data-testid="stage-iframe"]', timeout=10000)
+        frame = active_frame(page, '[data-testid="choice-5"]')
+        page.wait_for_timeout(500)
+        shot(page, shots_dir, "portrait-03-template.png")
+        frame.evaluate("window.__keep='1'")
+        tok = get_state(page)["stage"]["token"]
+        subp = "竖屏：字幕独立更新，不重建主舞台。"
+        assert push_command(page, {"op": "subtitle.speak", "text": subp, "mood": "happy"})["status"] == 200
+        wait_text(page, subp)
+        assert frame.evaluate("window.__keep") == "1" and get_state(page)["stage"]["token"] == tok
+        open_lesson(page, "island-rainbow", '[data-testid="image-stage"]')
+        page.wait_for_timeout(450)
+        shot(page, shots_dir, "portrait-04-image.png")
+        page.click('[data-testid="zoom-in"]')
+        page.wait_for_timeout(250)
+        assert page.get_attribute('[data-testid="image-stage"]', "data-zoom") == "1.40"
+        open_lesson(page, "island-flower", '[data-testid="video-stage"]')
+        page.wait_for_function("() => { const v=document.querySelector('[data-testid=stage-video]'); return v && v.readyState >= 2; }", timeout=10000)
+        if page.locator('[data-testid="stage-video"]').evaluate("v => v.paused"):
+            page.click('[data-testid="video-bigplay"]')
+        page.wait_for_function("() => { const v=document.querySelector('[data-testid=stage-video]'); return v && !v.paused && v.currentTime > 0.2; }", timeout=8000)
+        page.wait_for_timeout(200)
+        shot(page, shots_dir, "portrait-05-video.png")
+        open_lesson(page, "island-bobo", '[data-testid="companion-bobo"]')
+        page.wait_for_timeout(450)
+        shot(page, shots_dir, "portrait-06-companion.png")
+        assert_layout(page, 768, 1024, "测试环境竖屏结束")
+        shot(page, shots_dir, "portrait-07-companion-full.png")
+
+        # 护眼休息：把上限设为 1 分钟，补足 60 秒，由前端真实心跳触发困倦休息界面
+        token3 = get_parent_token_via_api(page)
+        patch = api_fetch(page, "PATCH", f"/api/parent/profiles/{pid}/settings", {"daily_limit_minutes": 1}, token=token3)
+        assert patch["status"] == 200
+        add = api_fetch(page, "POST", f"/api/profiles/{pid}/playtime", {"seconds": 60})
+        assert add["status"] == 200 and add["data"]["reached"] is True
+        page.wait_for_selector('[data-testid="rest-screen"]:not([hidden])', timeout=15000)
+        page.wait_for_timeout(350)
+        assert page.locator("#rest-bobo .bobo").get_attribute("data-state") == "sleepy"
+        shot(page, shots_dir, "testenv-13-rest.png")
+        assert not page_errors, page_errors
+    finally:
+        close_page(page)

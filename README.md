@@ -14,30 +14,66 @@
 - [总体系统架构与指令协议](docs/architecture.md)
 - [4～5 岁 12 周三阶教学大纲](docs/curriculum-4-5.md)
 - [后端底座运行与 API（阶段 1）](docs/backend.md)
+- [阶段 2 设计说明与决策记录](docs/history/stage2-frontend/design.md)
+- [阶段 2 验收对照](docs/acceptance/stage2-frontend.md)
+- [测试环境发布说明](docs/deploy-testenv.md)
 
-## 规划目录结构
+## 目录结构（阶段 2 现状）
 
 ```text
 kids-island/
 ├── site.json                    # 同路动态站点与权限声明
-├── docs/
-│   ├── architecture.md          # 总体架构、视觉红线与指令协议
-│   └── curriculum-4-5.md        # 4～5 岁 12 周三阶教学大纲
-├── curriculum/
-│   └── age-4-5.yaml             # 结构化教学大纲源（驱动生成器）
-├── generator/
-│   └── build_course.py          # 大纲 → 标准课程包生成器 + Schema 校验 + 可选童趣配音预生成
+├── docs/                        # 架构、大纲、后端文档、设计/验收与部署说明
+├── backend/                     # FastAPI + SQLite 后端（同源托管 frontend/）
 ├── courses/
-│   └── age-4-5/                 # 生成出的确定性课程包（JSON + 媒体清单）
-├── templates/                   # 6 个通用 HTML 交互模板（独立自包含，支持 args + act）
-├── backend/                     # 动态站点后端（FastAPI + SQLite：课程/记分/统计/状态注入桥/同路适配层）
-└── frontend/                    # 全屏儿童前端 PWA（主舞台 + 底部语音字幕 + 人工选课 + 家长看板）
+│   ├── sample/                  # 阶段 1 最小自测课程包
+│   └── island/                  # 阶段 2 演示课程包：四类主舞台 + 5 个配饰 + 真实音视频
+├── templates/
+│   ├── sample_tap.html          # 阶段 1 StageBridge 契约样例
+│   └── stage_count.html         # 阶段 2 数数互动模板（恐龙蛋/星星两套参数）
+├── media/                       # 通用媒体目录
+├── frontend/                    # 全屏儿童前端 PWA（主舞台 + 字幕轨 + 换装 + 家长看板）
+└── frontend_tests/              # Playwright 端到端测试（本地 + 测试环境）
 ```
+
+## 运行（本地开发）
+
+```bash
+pip install -r backend/requirements-dev.txt playwright
+python -m playwright install chromium
+KIDS_DB=/tmp/kids-dev.db python -m uvicorn backend.app.main:app_factory --factory --port 8000
+# 打开 http://localhost:8000/ 即可完整体验（无 AI 也可人工通关）
+```
+
+环境变量（全部可选，无密钥默认值）：见 `docs/backend.md`；前端根目录可用 `KIDS_FRONTEND_DIR` 覆盖。
+
+## 测试
+
+```bash
+# 后端单测
+python -m pytest -q
+
+# 前端全流程 E2E（真实 uvicorn + SQLite + Chromium；覆盖横屏/竖屏全流程、刷新恢复、安全、多视口）
+KIDS_SHOTS_DIR=artifacts/local python -m pytest frontend_tests/test_stage2_e2e.py -v
+
+# 测试环境（已发布的临时站）实测
+KIDS_E2E_BASE_URL=https://<临时站域名> KIDS_SHOTS_DIR=artifacts/testenv \
+  python -m pytest frontend_tests/test_testenv_live.py -v
+```
+
+CI：`.github/workflows/backend-tests.yml`（后端测试与启动冒烟）、`.github/workflows/frontend-tests.yml`（Playwright E2E 并上传截图 artifact）、`.github/workflows/image.yml`（GHCR 镜像）。
+
+## 阶段 2 演示课程包与素材
+
+- 演示包 `courses/island/`：2 节数数模板课、2 节内联 HTML 识字课、1 节绘本图片课、1 节科普短片课、1 节波波陪伴课；配饰 `恐龙帽(0星)`、`太空盔(3星)`、`魔法帽(4星)`、`博士镜(5星)`、`小皇冠(6星)`。
+- 中文字体：`frontend/fonts/ZCOOLKuaiLe-Regular.ttf`（站酷快乐体，SIL OFL 1.1，见同目录 `OFL.txt`）。
+- 视频素材：`courses/island/media/flower.mp4` 与 `flower.webm`（CC0，来自 MDN interactive-examples 的 `flower` 示例视频）。
+- 音频：`courses/island/audio/welcome.wav` 由脚本合成的 3 秒轻柔旋律，用于验证课程包 `audio_url` 优先播放路径。
 
 ## 分阶段路线图（由平台主控按依赖顺序调度）
 
-- **阶段 1（M1-A）**：后端确定性底座 + 统一指令协议 + 记分/统计/课程包 API
-- **阶段 2（M1-B）**：全屏绘本游戏级前端主舞台（HTML/图片/视频 + 独立底部语音字幕轨 + 人工菜单 + 家长看板）
+- **阶段 1（M1-A）**：后端确定性底座 + 统一指令协议 + 记分/统计/课程包 API（已完成，PR #1）
+- **阶段 2（M1-B）**：全屏绘本游戏级前端主舞台（四类正交展示 + 活伙伴波波 + 人工选课 + 家长看板 + 护眼休息）
 - **阶段 3（M1-C）**：首批 6 个通用 HTML 交互模板（严格按 Schema 解耦，带音效/动效与 iPad 真机截图验收）
 - **阶段 4（M2）**：大纲 → 课程包生成管道（`curriculum/age-4-5.yaml` + 生成校验 + 首期 12 周课程包 + 童趣配音预生成）
 - **阶段 5（M3）**：状态注入桥（静默同步 + 4 类黄金触发）+ 对接同路动态站点与站点授权模型（AI 快速导航与现场改题）

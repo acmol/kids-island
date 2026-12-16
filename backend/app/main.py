@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, ValidationError
 from . import auth, scoring
 from .ai import AIProvider, make_provider
 from .config import Settings
-from .courses import CourseStore, catalog, lesson_command, lesson_summary
+from .courses import CourseStore, catalog, lesson_command, lesson_summary, resolve_url
 from .db import connect, init_db
 from .stage import StageHub, parse_command
 
@@ -91,6 +91,27 @@ class _NoCacheDirs(StaticFiles):
         if Path(path).name == "course-pack.json":
             raise HTTPException(404)
         return await super().get_response(path, scope)
+
+
+class _FrontendStatic(StaticFiles):
+    """前端 PWA 托管：入口、SW 与 manifest 不缓存，保证更新后立即生效。"""
+
+    async def get_response(self, path, scope):
+        if path.startswith("fonts/") and scope.get("method") == "OPTIONS":
+            from starlette.responses import Response
+            return Response(status_code=204, headers={
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+                "Access-Control-Allow-Headers": "*",
+                "Access-Control-Max-Age": "86400",
+            })
+        resp = await super().get_response(path, scope)
+        if path in {"", ".", "index.html", "sw.js", "manifest.webmanifest"} or path.endswith(".html"):
+            resp.headers["Cache-Control"] = "no-cache"
+        # 沙箱 iframe（opaque origin）加载 @font-face 需要跨域头
+        if path.startswith("fonts/"):
+            resp.headers["Access-Control-Allow-Origin"] = "*"
+        return resp
 
 
 # ---------- 应用工厂 ----------
@@ -369,7 +390,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             lp, les, _ = found
             cmds = [lesson_command(lp.pack.pack_id, les)]
             if les.subtitle:
-                cmds.append({"op": "subtitle.speak", "text": les.subtitle, **({"audio_url": les.audio_url} if les.audio_url else {})})
+                audio_url = resolve_url(lp.pack.pack_id, les.audio_url)
+                cmds.append({"op": "subtitle.speak", "text": les.subtitle, **({"audio_url": audio_url} if audio_url else {})})
             if les.kind == "template" and les.template not in list_templates()["templates"]:
                 warnings.append(f"模板 {les.template} 尚未提供")
         else:
@@ -452,6 +474,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                            ("/media", settings.media_dir, StaticFiles),
                            ("/courses", settings.courses_dir, _NoCacheDirs)):
         app.mount(url, cls(directory=path, check_dir=False), name=url.strip("/"))
+    # 根路径最后挂载：/api、/_supai、/templates、/media、/courses 均先匹配；其余路径交给前端 PWA
+    app.mount("/", _FrontendStatic(directory=settings.frontend_dir, html=True, check_dir=False), name="frontend")
     return app
 
 

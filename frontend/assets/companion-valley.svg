@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label="温暖的恐龙谷">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9fdcff"/>
+      <stop offset="0.55" stop-color="#dff4ff"/>
+      <stop offset="1" stop-color="#fff0c8"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff5b8"/>
+      <stop offset="0.6" stop-color="#ffd66b" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ffd66b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mount" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c7b6f5"/>
+      <stop offset="1" stop-color="#a7c9f2"/>
+    </linearGradient>
+    <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bfe99a"/>
+      <stop offset="1" stop-color="#8fd67e"/>
+    </linearGradient>
+    <linearGradient id="hillMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fda7d"/>
+      <stop offset="1" stop-color="#5fbf6c"/>
+    </linearGradient>
+    <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6cc978"/>
+      <stop offset="1" stop-color="#3fa45e"/>
+    </linearGradient>
+    <linearGradient id="dinoGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#86e0a0"/>
+      <stop offset="1" stop-color="#4fbf7e"/>
+    </linearGradient>
+    <linearGradient id="dinoOrange" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffc27a"/>
+      <stop offset="1" stop-color="#f59b5c"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="700" fill="url(#sky)"/>
+
+  <!-- 太阳 -->
+  <circle cx="980" cy="130" r="160" fill="url(#sun)"/>
+  <circle cx="980" cy="130" r="58" fill="#ffd35c"/>
+  <g fill="#ffe38a" opacity="0.85">
+    <path d="M980 42 l10 26 28 0 -22 17 8 27 -24 -15 -24 15 8 -27 -22 -17 28 0z" transform="translate(0 -10) scale(0.55) translate(800 20)"/>
+  </g>
+
+  <!-- 云朵 -->
+  <g fill="#ffffff" opacity="0.9">
+    <g transform="translate(180 110)">
+      <ellipse cx="0" cy="24" rx="90" ry="28"/>
+      <circle cx="-34" cy="6" r="32"/>
+      <circle cx="12" cy="-8" r="40"/>
+      <circle cx="52" cy="12" r="28"/>
+    </g>
+    <g transform="translate(700 80) scale(0.8)">
+      <ellipse cx="0" cy="24" rx="90" ry="28"/>
+      <circle cx="-34" cy="6" r="32"/>
+      <circle cx="12" cy="-8" r="40"/>
+      <circle cx="52" cy="12" r="28"/>
+    </g>
+    <g transform="translate(1080 250) scale(0.55)">
+      <ellipse cx="0" cy="24" rx="90" ry="28"/>
+      <circle cx="-34" cy="6" r="32"/>
+      <circle cx="12" cy="-8" r="40"/>
+      <circle cx="52" cy="12" r="28"/>
+    </g>
+  </g>
+
+  <!-- 远景火山与山 -->
+  <path d="M 0 430 Q 140 300 300 380 Q 380 300 470 320 L 540 235 Q 590 300 620 320 Q 760 290 860 380 Q 1000 280 1200 420 L 1200 700 L 0 700 Z" fill="url(#mount)" opacity="0.9"/>
+  <path d="M 500 265 L 540 235 L 575 268 Q 556 282 540 272 Q 522 280 500 265 Z" fill="#ffb27d"/>
+  <g fill="#ffd0a6" opacity="0.7">
+    <circle cx="545" cy="205" r="20"/>
+    <circle cx="570" cy="178" r="14"/>
+    <circle cx="528" cy="176" r="11"/>
+  </g>
+
+  <!-- 远山树林剪影 -->
+  <g fill="#7fc98a" opacity="0.85">
+    <circle cx="120" cy="430" r="38"/>
+    <circle cx="170" cy="440" r="30"/>
+    <circle cx="1050" cy="420" r="36"/>
+    <circle cx="1100" cy="440" r="32"/>
+    <circle cx="1000" cy="440" r="26"/>
+  </g>
+
+  <!-- 草坡 -->
+  <path d="M 0 470 Q 220 390 460 460 Q 680 520 900 440 Q 1060 390 1200 450 L 1200 700 L 0 700 Z" fill="url(#hillBack)"/>
+  <path d="M 0 530 Q 260 470 540 525 Q 820 575 1200 500 L 1200 700 L 0 700 Z" fill="url(#hillMid)"/>
+  <path d="M 0 590 Q 300 545 620 595 Q 900 635 1200 570 L 1200 700 L 0 700 Z" fill="url(#hillFront)"/>
+
+  <!-- 棕榈树 -->
+  <g transform="translate(140 430)">
+    <path d="M 0 110 Q 8 50 0 0" stroke="#b17a4a" stroke-width="18" fill="none" stroke-linecap="round"/>
+    <path d="M 0 0 Q -60 -30 -96 8 Q -54 -2 -14 14 Z" fill="#49a86a"/>
+    <path d="M 0 0 Q 60 -34 100 2 Q 56 -4 14 16 Z" fill="#58b877"/>
+    <path d="M 0 0 Q -28 -64 -78 -58 Q -36 -42 -10 -8 Z" fill="#3f9e62"/>
+    <path d="M 0 0 Q 34 -64 82 -54 Q 40 -40 12 -8 Z" fill="#63c481"/>
+    <circle cx="-8" cy="14" r="9" fill="#c98b52"/>
+    <circle cx="10" cy="12" r="9" fill="#d99a5d"/>
+  </g>
+  <g transform="translate(1040 440) scale(0.85)">
+    <path d="M 0 120 Q -8 60 0 0" stroke="#b17a4a" stroke-width="18" fill="none" stroke-linecap="round"/>
+    <path d="M 0 0 Q -60 -30 -96 8 Q -54 -2 -14 14 Z" fill="#49a86a"/>
+    <path d="M 0 0 Q 60 -34 100 2 Q 56 -4 14 16 Z" fill="#58b877"/>
+    <path d="M 0 0 Q -28 -64 -78 -58 Q -36 -42 -10 -8 Z" fill="#3f9e62"/>
+    <path d="M 0 0 Q 34 -64 82 -54 Q 40 -40 12 -8 Z" fill="#63c481"/>
+  </g>
+
+  <!-- 小恐龙：左边绿色长脖子 -->
+  <g transform="translate(250 520)">
+    <ellipse cx="0" cy="64" rx="80" ry="16" fill="#2b7a4b" opacity="0.18"/>
+    <path d="M -52 58 Q -78 18 -50 -14 Q -34 -34 0 -32 Q 42 -30 50 8 Q 56 42 38 60 Z" fill="url(#dinoGreen)"/>
+    <path d="M -18 -22 Q -30 -76 2 -92 Q 30 -100 42 -84 Q 52 -68 34 -52 Q 14 -40 16 -16 Z" fill="url(#dinoGreen)"/>
+    <circle cx="23" cy="-82" r="26" fill="url(#dinoGreen)"/>
+    <path d="M 2 -96 l 8 -18 10 16 M 14 -102 l 12 -16 6 18" fill="#3d9e63"/>
+    <circle cx="32" cy="-88" r="5" fill="#3b2f2a"/>
+    <circle cx="34" cy="-90" r="2" fill="#ffffff"/>
+    <circle cx="42" cy="-76" r="4" fill="#ff9f8a"/>
+    <path d="M 38 -72 Q 46 -68 50 -74" stroke="#3b2f2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="-4" cy="44" rx="30" ry="14" fill="#d8f5b5" opacity="0.65"/>
+    <path d="M 48 28 Q 72 24 74 36 Q 60 44 48 40 Z" fill="url(#dinoGreen)"/>
+    <rect x="-36" y="50" width="26" height="20" rx="10" fill="#45ab72"/>
+    <rect x="8" y="50" width="26" height="20" rx="10" fill="#45ab72"/>
+  </g>
+
+  <!-- 小恐龙：右边橙色三角龙 -->
+  <g transform="translate(940 555)">
+    <ellipse cx="0" cy="42" rx="62" ry="12" fill="#2b7a4b" opacity="0.18"/>
+    <ellipse cx="0" cy="6" rx="56" ry="38" fill="url(#dinoOrange)"/>
+    <circle cx="48" cy="-12" r="28" fill="url(#dinoOrange)"/>
+    <path d="M 30 -38 Q 54 -66 78 -38 Q 74 -22 50 -24 Z" fill="#ffd59f"/>
+    <path d="M 28 -34 l -10 -16 14 8 M 50 -44 l 2 -20 10 16" fill="#f7e7c2"/>
+    <circle cx="56" cy="-16" r="4.5" fill="#3b2f2a"/>
+    <circle cx="58" cy="-18" r="1.8" fill="#ffffff"/>
+    <circle cx="40" cy="-2" r="4" fill="#ff9f8a"/>
+    <path d="M 60 -4 Q 68 2 74 -4" stroke="#3b2f2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M -48 2 Q -78 -6 -74 14 Q -62 20 -48 16 Z" fill="url(#dinoOrange)"/>
+    <rect x="-32" y="32" width="22" height="16" rx="8" fill="#e8894f"/>
+    <rect x="8" y="32" width="22" height="16" rx="8" fill="#e8894f"/>
+  </g>
+
+  <!-- 小恐龙蛋 & 脚印 -->
+  <g transform="translate(520 610)">
+    <ellipse cx="0" cy="14" rx="26" ry="8" fill="#2b7a4b" opacity="0.18"/>
+    <ellipse cx="0" cy="0" rx="20" ry="24" fill="#fff3d6"/>
+    <ellipse cx="0" cy="0" rx="20" ry="24" fill="none" stroke="#e7c995" stroke-width="2"/>
+    <circle cx="-7" cy="-6" r="4" fill="#a6e3b8"/>
+    <circle cx="7" cy="4" r="5" fill="#ffc6b0"/>
+    <circle cx="-4" cy="11" r="3" fill="#b8d9ff"/>
+  </g>
+  <g fill="#3b9a60" opacity="0.45">
+    <ellipse cx="360" cy="632" rx="10" ry="7"/>
+    <ellipse cx="346" cy="622" rx="4" ry="3"/>
+    <ellipse cx="374" cy="622" rx="4" ry="3"/>
+    <ellipse cx="392" cy="650" rx="10" ry="7"/>
+    <ellipse cx="410" cy="640" rx="4" ry="3"/>
+    <ellipse cx="378" cy="640" rx="4" ry="3"/>
+  </g>
+
+  <!-- 飞鸟 -->
+  <g stroke="#5b4636" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.6">
+    <path d="M 620 150 q 12 -12 24 0 q 12 -12 24 0"/>
+    <path d="M 690 120 q 9 -9 18 0 q 9 -9 18 0"/>
+    <path d="M 560 190 q 8 -8 16 0 q 8 -8 16 0"/>
+  </g>
+</svg>

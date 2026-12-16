@@ -22,6 +22,7 @@ class Settings:
     courses_dir: Path = field(default_factory=lambda: Path(os.environ.get("KIDS_COURSES_DIR", ROOT / "courses")))
     templates_dir: Path = field(default_factory=lambda: Path(os.environ.get("KIDS_TEMPLATES_DIR", ROOT / "templates")))
     media_dir: Path = field(default_factory=lambda: Path(os.environ.get("KIDS_MEDIA_DIR", ROOT / "media")))
+    frontend_dir: Path = field(default_factory=lambda: Path(os.environ.get("KIDS_FRONTEND_DIR", ROOT / "frontend")))
     # 平台代理注入的访客身份头（按顺序取第一个非空）。仅在站点位于可信代理之后时才可信。
     whoami_headers: tuple[str, ...] = field(
         default_factory=lambda: tuple(

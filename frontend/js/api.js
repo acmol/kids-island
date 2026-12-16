@@ -1,0 +1,48 @@
+export class ApiError extends Error {
+  constructor(message, status = 0, detail = null) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+export class Api {
+  constructor(base = "") {
+    this.base = base;
+  }
+
+  async request(path, { method = "GET", body, headers = {} } = {}) {
+    const opts = { method, credentials: "same-origin", cache: "no-store", headers: { ...headers } };
+    if (body !== undefined) {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+    let res;
+    try {
+      res = await fetch(this.base + path, opts);
+    } catch (e) {
+      throw new ApiError("网络连不上小岛，请稍后再试", 0, e && e.message);
+    }
+    if (res.status === 204) return null;
+    const ctype = res.headers.get("content-type") || "";
+    let payload = null;
+    if (ctype.includes("application/json")) {
+      try { payload = await res.json(); } catch (e) { payload = null; }
+    } else {
+      try { payload = await res.text(); } catch (e) { payload = null; }
+    }
+    if (!res.ok) {
+      let msg = `请求失败（${res.status}）`;
+      if (payload && typeof payload === "object" && payload.detail) {
+        msg = typeof payload.detail === "string" ? payload.detail : JSON.stringify(payload.detail);
+      }
+      throw new ApiError(msg, res.status, payload);
+    }
+    return payload;
+  }
+
+  get(path, headers = {}) { return this.request(path, { method: "GET", headers }); }
+  post(path, body, headers = {}) { return this.request(path, { method: "POST", body, headers }); }
+  patch(path, body, headers = {}) { return this.request(path, { method: "PATCH", body, headers }); }
+}

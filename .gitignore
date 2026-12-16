@@ -13,3 +13,6 @@ node_modules/
 dist/
 *.log
 .env
+frontend_tests/artifacts/
+artifacts/
+standard-dev/

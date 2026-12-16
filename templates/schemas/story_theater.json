@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kids-island/story_theater",
+  "title": "story_theater 参数",
+  "description": "分幕绘本剧场：关键词点读、分支选择、结尾复述。故事内容完全由 scenes 给出。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["scenes"],
+  "properties": {
+    "title": {"type": "string", "maxLength": 30},
+    "theme": {"enum": ["meadow", "ocean", "forest", "night"]},
+    "voice": {"type": "boolean"},
+    "idle_sec": {"type": "integer", "minimum": 1, "maximum": 600},
+    "start": {"type": "string", "maxLength": 24},
+    "scenes": {
+      "type": "array", "minItems": 1, "maxItems": 16,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["text"],
+        "properties": {
+          "id": {"type": "string", "maxLength": 24},
+          "text": {"type": "string", "minLength": 1, "maxLength": 240},
+          "keywords": {"type": "array", "maxItems": 8, "items": {"oneOf": [
+            {"type": "string", "maxLength": 12},
+            {"type": "object", "additionalProperties": false, "required": ["word"],
+             "properties": {"word": {"type": "string", "maxLength": 12}, "say": {"type": "string", "maxLength": 60}}}
+          ]}},
+          "actors": {"type": "array", "maxItems": 3, "items": {"type": "string", "maxLength": 40}},
+          "mood": {"enum": ["day", "night", "warm", "sea", "forest"]},
+          "choices": {"type": "array", "maxItems": 3, "items": {
+            "type": "object", "additionalProperties": false, "required": ["label"],
+            "properties": {
+              "label": {"type": "string", "maxLength": 40},
+              "next": {"type": "string", "maxLength": 24},
+              "correct": {"type": "boolean"},
+              "hint": {"type": "string", "maxLength": 80}
+            }
+          }},
+          "next": {"type": "string", "maxLength": 24},
+          "ending": {"type": "string", "maxLength": 20},
+          "recap": {"type": "string", "maxLength": 40},
+          "ask": {"type": "string", "maxLength": 60}
+        }
+      }
+    },
+    "retell": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "prompt": {"type": "string", "maxLength": 60},
+        "points": {"type": "array", "maxItems": 6, "items": {"type": "string", "maxLength": 40}}
+      }
+    }
+  }
+}

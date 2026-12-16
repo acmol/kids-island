@@ -1,0 +1,8 @@
+[
+  {"name": "直走与转弯", "args": {"title": "小机器人回家", "theme": "meadow", "levels": [
+    {"map": ["S..G"], "dir": "E", "allow": ["forward"], "max_blocks": 4, "prompt": "让机器人走到旗子那里"},
+    {"map": ["S.#", "#..", "#.G"], "dir": "E", "allow": ["forward", "left", "right"], "max_blocks": 8}]}},
+  {"name": "重复积木", "args": {"title": "长长的路", "theme": "ocean", "levels": [
+    {"map": ["S.....G"], "dir": "E", "allow": ["forward", "repeat"], "max_blocks": 3, "prompt": "用重复积木，走得更省力"},
+    {"map": ["S....", "####.", "G...."], "dir": "E", "allow": ["forward", "right", "repeat"], "max_blocks": 8}]}}
+]

@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>小老师分类实验台（classify_lab）</title>
+<!--@kit-css-->
+<style>
+  .lab{display:flex;gap:clamp(12px,2.2vw,28px);align-items:stretch;justify-content:center;width:100%;max-width:1000px;min-height:0;height:100%}
+  .left{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.5vh,14px)}
+  .sample{position:relative;display:flex;gap:clamp(10px,2vw,22px);align-items:center;padding:clamp(10px,2vh,18px) clamp(14px,2.4vw,28px);border-radius:30px;background:#fffaf0;box-shadow:inset 0 -8px 0 rgba(191,132,66,.18),0 8px 0 var(--shadow)}
+  .sample .pic{width:clamp(84px,15vh,128px);height:clamp(84px,15vh,128px);flex:0 0 auto;filter:drop-shadow(0 5px 0 rgba(0,0,0,.14))}
+  .sample .nm{font-size:clamp(22px,4vh,34px);text-align:center;margin-bottom:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;max-width:340px}
+  .chip{padding:4px 14px;border-radius:999px;background:#e9f6ff;color:#2f7fa8;font-size:clamp(15px,2.4vh,20px);box-shadow:0 3px 0 #b9dff3;transition:all .2s}
+  .chip.key{background:#fff0b8;color:#b46b12;box-shadow:0 0 0 4px #ffd166,0 3px 0 #e8c079;animation:pulse 1s ease-in-out infinite}
+  .cats{display:flex;gap:clamp(10px,2vw,22px);flex-wrap:wrap;justify-content:center}
+  .cat{min-width:clamp(110px,16vw,160px);min-height:clamp(70px,11vh,90px);font-size:clamp(20px,3.4vh,28px);border-radius:28px;display:flex;align-items:center;justify-content:center;gap:8px}
+  .cat .ic{width:36px;height:36px;display:inline-flex}
+  .cat.c0{background:linear-gradient(180deg,#ffbf69,#ff9b45);box-shadow:0 7px 0 var(--accent-d),0 12px 16px rgba(191,111,48,.22)}
+  .cat.c1{background:linear-gradient(180deg,#7fd8f5,#5cb9e8);box-shadow:0 7px 0 var(--blue-d),0 12px 16px rgba(47,119,163,.22)}
+  .cat.c2{background:linear-gradient(180deg,#a6e38a,#73cc72);box-shadow:0 7px 0 var(--green-d),0 12px 16px rgba(54,132,67,.22)}
+  .cat.pulse{animation:pulse .9s ease-in-out infinite}
+  .cat.gone{filter:grayscale(.5) opacity(.5)}
+  .bubble{position:relative;max-width:min(52vw,520px);padding:10px 20px;border-radius:24px;background:#fff;box-shadow:0 5px 0 var(--shadow);font-size:clamp(17px,2.9vh,24px);line-height:1.4;color:var(--ink2);text-align:center;min-height:2.6em}
+  .bubble b{color:#ef7f3a}
+  .phase{font-size:clamp(14px,2.2vh,18px);color:var(--ink2)}
+  .brain{flex:0 0 clamp(250px,34vw,330px);display:flex;flex-direction:column;gap:8px;padding:12px 16px;border-radius:28px;background:rgba(255,255,255,.7);box-shadow:inset 0 -6px 0 rgba(191,132,66,.16),0 7px 0 var(--shadow);align-self:center;max-height:100%}
+  .brain h3{margin:0;font-size:clamp(17px,2.8vh,23px);font-weight:400;color:var(--accent-d);display:flex;align-items:center;gap:8px}
+  .brain h3::before{content:"";width:26px;height:22px;border-radius:50% 50% 44% 44%;background:radial-gradient(circle at 35% 30%,#ffd1e6,#ff9fc0);box-shadow:0 3px 0 #d9647f}
+  .frow{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;font-size:clamp(14px,2.2vh,18px)}
+  .frow .fn{white-space:nowrap}
+  .meter{height:16px;border-radius:99px;background:rgba(191,132,66,.16);overflow:hidden;display:flex}
+  .meter i{display:block;height:100%;border-radius:99px;transition:width .6s ease,background .3s}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:clamp(13px,2vh,16px)}
+  .legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;background:var(--c)}
+  .brain.flash{animation:pulse .6s ease 2}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .final{font-size:clamp(34px,7vh,60px);text-align:center;color:#ef7f3a;text-shadow:0 3px 0 rgba(255,255,255,.6)}
+  @media (orientation:portrait){.lab{flex-direction:column;height:auto}.brain{flex-basis:auto;width:min(92vw,520px)}}
+  @media (max-height:700px) and (orientation:landscape){.sample .pic{width:84px;height:84px}.cat{min-height:62px}}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="classify-lab">
+  <div class="main" id="main"></div>
+</div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var CCOLOR = ["#ff9b45", "#5cb9e8", "#73cc72"];
+  var cfg, run, argsRaw, main, W, B, qi, mode, phaseEl, brainEl, bubbleEl, wrongsHere, corrections, aiRight, aiTotal, fed;
+
+  var DEFAULT = {
+    title: "教小 AI 认动物",
+    categories: [{ id: "bird", name: "鸟", token: "leaf:green" }, { id: "pet", name: "毛毛兽", token: "heart:pink" }],
+    features: [{ id: "wings", name: "有翅膀" }, { id: "fly", name: "会飞" }, { id: "feather", name: "有羽毛" }, { id: "fur", name: "有毛毛" }, { id: "legs", name: "四条腿" }],
+    train: [
+      { id: "sparrow", name: "麻雀", token: "leaf:green", features: ["wings", "fly", "feather"], label: "bird" },
+      { id: "dog", name: "小狗", token: "bone:brown", features: ["fur", "legs"], label: "pet" },
+      { id: "eagle", name: "老鹰", token: "cloud:blue", features: ["wings", "fly", "feather"], label: "bird" },
+      { id: "cat", name: "小猫", token: "heart:pink", features: ["fur", "legs"], label: "pet" }],
+    test: [
+      { id: "duck", name: "小鸭子", token: "fish:orange", features: ["wings", "feather"], label: "bird" },
+      { id: "rabbit", name: "小兔子", token: "moon:gray", features: ["fur", "legs"], label: "pet" },
+      { id: "bat", name: "蝙蝠", token: "diamond:purple", features: ["wings", "fly", "fur"], label: "pet" }]
+  };
+
+  function normSample(s, feats, cats) {
+    s = Kit.isObj(s) ? s : {};
+    var x = {};
+    if (Array.isArray(s.features)) s.features.forEach(function (f) { if (feats.ids[f]) x[f] = 1; });
+    else if (Kit.isObj(s.features)) Object.keys(s.features).forEach(function (f) { if (feats.ids[f]) x[f] = Kit.clamp(Number(s.features[f]) || 0, 0, 1); });
+    var label = Kit.str(s.label, "", 24);
+    if (!cats.ids[label] || !Kit.str(s.name, "", 16)) return null;
+    return { id: Kit.str(s.id, s.name, 24), name: Kit.str(s.name, "", 16), token: Kit.str(s.token, "circle", 40), x: x, label: label };
+  }
+  function normalize(a) {
+    var src = (Array.isArray(a.categories) && a.categories.length >= 2 && Array.isArray(a.features) && Array.isArray(a.train)) ? a : DEFAULT;
+    var cats = Kit.arr(src.categories, 3).map(function (c, i) { c = Kit.isObj(c) ? c : {}; return { id: Kit.str(c.id, "c" + i, 24), name: Kit.str(c.name, "类" + (i + 1), 10), token: Kit.str(c.token, "circle", 40), idx: i }; });
+    cats.ids = {}; cats.forEach(function (c) { cats.ids[c.id] = c; });
+    var feats = Kit.arr(src.features, 8).map(function (f, i) { f = Kit.isObj(f) ? f : {}; return { id: Kit.str(f.id, "f" + i, 24), name: Kit.str(f.name, "特点" + (i + 1), 10) }; });
+    feats.ids = {}; feats.forEach(function (f) { feats.ids[f.id] = f; });
+    var train = Kit.arr(src.train, 24).map(function (s) { return normSample(s, feats, cats); }).filter(Boolean);
+    var test = Kit.arr(src.test, 10).map(function (s) { return normSample(s, feats, cats); }).filter(Boolean);
+    if (cats.length < 2 || !feats.length || !train.length) return normalize({});
+    return { title: Kit.str(a.title || src.title, "小老师分类实验台", 30), theme: a.theme, cats: cats, feats: feats, train: train, test: test,
+      lr: Kit.clamp(Number(a.learning_rate) || 0.9, 0.1, 2), idleSec: a.idle_sec, voice: a.voice !== false };
+  }
+
+  /* ---------- 真实的轻量分类器：多类 softmax 回归，在线梯度更新 ---------- */
+  function scores(x) {
+    return cfg.cats.map(function (c, ci) {
+      var s = B[ci];
+      cfg.feats.forEach(function (f) { s += W[ci][f.id] * (x[f.id] || 0); });
+      return s;
+    });
+  }
+  function softmax(s) {
+    var m = Math.max.apply(null, s), e = s.map(function (v) { return Math.exp(v - m); }), t = e.reduce(function (a, b) { return a + b; }, 0);
+    return e.map(function (v) { return v / t; });
+  }
+  function predict(x) {
+    var s = scores(x), p = softmax(s), best = 0;
+    p.forEach(function (v, i) { if (v > p[best]) best = i; });
+    var second = -1; p.forEach(function (v, i) { if (i !== best && (second < 0 || v > p[second])) second = i; });
+    var reasons = cfg.feats.filter(function (f) { return (x[f.id] || 0) > 0.5; }).map(function (f) {
+      return { f: f, c: (W[best][f.id] - W[second][f.id]) * x[f.id] };
+    }).filter(function (r) { return r.c > 0.05; }).sort(function (a, b) { return b.c - a.c; });
+    return { idx: best, cat: cfg.cats[best], p: p, conf: p[best], reasons: reasons, tie: Math.abs(p[best] - p[second]) < 0.04 };
+  }
+  function learn(x, labelId, times) {
+    var y = cfg.cats.findIndex(function (c) { return c.id === labelId; });
+    for (var t = 0; t < (times || 3); t++) {
+      var p = softmax(scores(x));
+      cfg.cats.forEach(function (c, ci) {
+        var g = (ci === y ? 1 : 0) - p[ci];
+        B[ci] += cfg.lr * g * 0.3;
+        cfg.feats.forEach(function (f) { W[ci][f.id] += cfg.lr * g * (x[f.id] || 0); });
+      });
+    }
+    fed += 1;
+    renderBrain(true);
+  }
+  function resetModel() {
+    W = cfg.cats.map(function () { var o = {}; cfg.feats.forEach(function (f) { o[f.id] = 0; }); return o; });
+    B = cfg.cats.map(function () { return 0; });
+    fed = 0;
+  }
+  window.__lab = { weights: function () { return JSON.parse(JSON.stringify({ W: W, B: B })); } };
+
+  /* ---------- 大脑面板 ---------- */
+  function renderBrain(flash) {
+    if (!brainEl) return;
+    var rows = brainEl.querySelector(".rows");
+    rows.innerHTML = "";
+    cfg.feats.forEach(function (f) {
+      var ws = cfg.cats.map(function (c, ci) { return W[ci][f.id]; });
+      var mean = ws.reduce(function (a, b) { return a + b; }, 0) / ws.length;
+      var best = 0; ws.forEach(function (v, i) { if (v > ws[best]) best = i; });
+      var lean = ws[best] - mean;
+      var pct = Math.min(100, Math.round(lean * 28));
+      var meter = Kit.h("div", { class: "meter", "aria-hidden": "true" }, [Kit.h("i")]);
+      var bar = meter.firstChild;
+      bar.style.width = pct + "%";
+      bar.style.background = pct > 4 ? CCOLOR[best] : "transparent";
+      var name = Kit.h("span", { class: "fn", text: f.name });
+      rows.appendChild(name); rows.appendChild(meter);
+      meter.dataset.testid = "bar-" + f.id;
+      meter.setAttribute("data-testid", "bar-" + f.id);
+      meter.dataset.lean = pct > 4 ? cfg.cats[best].id : "";
+      meter.dataset.w = ws.map(function (v) { return v.toFixed(2); }).join(",");
+      meter.dataset.pct = String(pct);
+    });
+    brainEl.dataset.fed = String(fed);
+    if (flash) Kit.restart(brainEl, "flash");
+  }
+  function buildBrain() {
+    var legend = Kit.h("div", { class: "legend" });
+    cfg.cats.forEach(function (c, i) { var s = Kit.h("span", { text: c.name }); s.style.setProperty("--c", CCOLOR[i]); legend.appendChild(s); });
+    brainEl = Kit.h("div", { class: "brain", testid: "brain" }, [Kit.h("h3", { text: "AI 的小脑袋学会了什么" }), Kit.h("div", { class: "frow rows" }), legend,
+      Kit.h("div", { class: "phase", text: "颜色越长，说明这个特点越能帮它认出那一类" })]);
+    return brainEl;
+  }
+
+  /* ---------- 教学阶段 ---------- */
+  function sampleCard(s) {
+    var pic = Kit.h("div", { class: "pic" }); pic.appendChild(Kit.token(s.token));
+    var chips = Kit.h("div", { class: "chips", testid: "chips" });
+    cfg.feats.forEach(function (f) { if ((s.x[f.id] || 0) > 0.5) chips.appendChild(Kit.h("span", { class: "chip", "data-f": f.id, testid: "chip-" + f.id, text: f.name })); });
+    return Kit.h("div", { class: "sample", testid: "sample", "data-id": s.id, "data-label": s.label }, [pic, Kit.h("div", {}, [Kit.h("div", { class: "nm", testid: "sample-name", text: s.name }), chips])]);
+  }
+  function catButtons(onPick) {
+    var box = Kit.h("div", { class: "cats", testid: "cats" });
+    cfg.cats.forEach(function (c, i) {
+      var b = Kit.h("button", { type: "button", class: "btn cat c" + i, "data-cat": c.id, testid: "label-" + c.id });
+      var ic = Kit.h("span", { class: "ic" }); ic.appendChild(Kit.token(c.token));
+      b.append(ic, document.createTextNode(c.name));
+      b.addEventListener("click", function () { run.touch(); onPick(c, b); });
+      box.appendChild(b);
+    });
+    return box;
+  }
+  function keyFeature(s) {
+    var others = cfg.train.filter(function (t) { return t.label !== s.label; });
+    var same = cfg.train.filter(function (t) { return t.label === s.label; });
+    var best = null, bs = -9;
+    cfg.feats.forEach(function (f) {
+      if ((s.x[f.id] || 0) < 0.5) return;
+      var a = same.length ? same.filter(function (t) { return (t.x[f.id] || 0) > 0.5; }).length / same.length : 0;
+      var b = others.length ? others.filter(function (t) { return (t.x[f.id] || 0) > 0.5; }).length / others.length : 0;
+      if (a - b > bs) { bs = a - b; best = f.id; }
+    });
+    return best;
+  }
+  function showTrain() {
+    Kit.clearTimers();
+    var s = cfg.train[qi];
+    main.innerHTML = "";
+    Kit.progress(cfg.train.length, qi);
+    wrongsHere = 0;
+    document.getElementById("app").dataset.phase = "train";
+    var left = Kit.h("div", { class: "left" });
+    phaseEl = Kit.h("div", { class: "phase", testid: "phase", text: "教一教 " + (qi + 1) + "/" + cfg.train.length });
+    var card = sampleCard(s);
+    bubbleEl = Kit.h("div", { class: "bubble", testid: "bubble", html: "我还不认识它，<b>" + s.name + "</b>是哪一类呢？请你教教我" });
+    var cats = catButtons(function (c, btn) {
+      if (c.id === s.label) {
+        run.right();
+        learn(s.x, s.label, 3);
+        Kit.sfx.ok(); Kit.bobo("happy", 600); Kit.flash("我学会啦！");
+        cats.querySelectorAll(".btn").forEach(function (b) { b.disabled = true; });
+        var r = predict(s.x);
+        bubbleEl.innerHTML = "记住啦：<b>" + s.name + "</b>是" + c.name + "！" + (r.reasons.length ? "我发现“<b>" + r.reasons[0].f.name + "</b>”很有用" : "");
+        Kit.speak("记住啦，" + s.name + "是" + c.name);
+        Kit.later(function () { qi += 1; if (qi >= cfg.train.length) endTrain(); else showTrain(); }, 1600);
+        return;
+      }
+      wrongsHere += 1;
+      run.wrong({ phase: "train", sample: s.id, selected: c.id, expected: s.label }, c.id, s.label);
+      Kit.shake(btn); btn.classList.add("gone"); Kit.sfx.soft(); Kit.flash("再看看它的特点～", true);
+      var key = keyFeature(s);
+      if (wrongsHere === 1) {
+        bubbleEl.innerHTML = "别急，先仔细看看它有<b>哪些特点</b>";
+        Kit.speak("别急，先仔细看看它有哪些特点");
+      } else if (wrongsHere === 2) {
+        run.hint();
+        var kf = cfg.feats.find(function (f) { return f.id === key; });
+        card.querySelectorAll(".chip").forEach(function (ch) { ch.classList.toggle("key", ch.dataset.f === key); });
+        bubbleEl.innerHTML = "看，这个特点最有用：<b>" + (kf ? kf.name : "") + "</b>";
+        Kit.speak("看，这个特点最有用：" + (kf ? kf.name : ""));
+      } else {
+        run.hint();
+        cats.querySelectorAll(".btn").forEach(function (b) { b.classList.toggle("pulse", b.dataset.cat === s.label); });
+        bubbleEl.innerHTML = "跳动的按钮就是答案，点点它吧";
+        Kit.speak("跳动的按钮就是答案，点点它吧");
+      }
+    });
+    left.append(phaseEl, card, bubbleEl, cats);
+    main.appendChild(Kit.h("div", { class: "lab" }, [left, buildBrain()]));
+    renderBrain(false);
+    Kit.say("请你告诉它：这是哪一类？按下面的按钮喂给它", { text: "请你告诉它：这是哪一类？按下面的按钮喂给它" });
+    Kit.later(function () { Kit.speak("这是" + s.name + "，它是哪一类呢？"); }, 300);
+  }
+  function endTrain() {
+    if (!cfg.test.length) return finish();
+    var left = main.querySelector(".left");
+    left.innerHTML = "";
+    var go = Kit.h("button", { type: "button", class: "btn green pulse", testid: "start-test", text: "考考小 AI" });
+    go.addEventListener("click", function () { run.touch(); qi = 0; showTest(); });
+    left.append(Kit.h("div", { class: "prompt", testid: "prompt", text: "小 AI 学会了！来考考它吧" }), go);
+    Kit.progress(cfg.train.length, cfg.train.length);
+    Kit.confetti(24); Kit.sfx.ok();
+    Kit.say("看右边：它的小脑袋里记住了哪些特点", { text: "看右边：它的小脑袋里记住了哪些特点", speak: true });
+  }
+
+  /* ---------- 测试阶段 ---------- */
+  function explain(r) {
+    if (r.tie || !r.reasons.length) return "我有点拿不准，可能是<b>" + r.cat.name + "</b>？请你帮帮我";
+    return "我猜它是<b>" + r.cat.name + "</b>，因为它有：" + r.reasons.slice(0, 2).map(function (x) { return "<b>" + x.f.name + "</b>"; }).join("、");
+  }
+  function showTest() {
+    Kit.clearTimers();
+    var s = cfg.test[qi];
+    main.innerHTML = "";
+    Kit.progress(cfg.test.length, qi);
+    wrongsHere = 0;
+    document.getElementById("app").dataset.phase = "test";
+    var guess = predict(s.x);
+    var guessRight = guess.cat.id === s.label;
+    var left = Kit.h("div", { class: "left" });
+    phaseEl = Kit.h("div", { class: "phase", testid: "phase", text: "考一考 " + (qi + 1) + "/" + cfg.test.length });
+    var card = sampleCard(s);
+    bubbleEl = Kit.h("div", { class: "bubble", testid: "bubble" });
+    bubbleEl.innerHTML = explain(guess);
+    bubbleEl.dataset.guess = guess.cat.id;
+    var ok = Kit.h("button", { type: "button", class: "btn green", testid: "agree", text: "猜对啦" });
+    var actions = Kit.h("div", { class: "actions" }, [ok]);
+    var fixLabel = Kit.h("div", { class: "phase", text: "猜错了？告诉它它其实是：" });
+    var cats = catButtons(function (c, btn) { judge(c.id, btn); });
+    cats.querySelectorAll(".btn").forEach(function (b) { if (b.dataset.cat === guess.cat.id) b.style.display = "none"; });
+    var done = false;
+    function judge(saidLabel, btn) {
+      if (done) return;
+      var agree = saidLabel === guess.cat.id;
+      var truthIs = s.label;
+      var correctJudgement = agree ? guessRight : saidLabel === truthIs;
+      if (!correctJudgement) {
+        wrongsHere += 1;
+        run.wrong({ phase: "test", sample: s.id, ai_guess: guess.cat.id, selected: saidLabel, expected: truthIs }, saidLabel, truthIs);
+        Kit.shake(btn); Kit.sfx.soft(); Kit.flash("再想一想～", true);
+        var tip = wrongsHere === 1 ? "先看看它有哪些特点，再想想小 AI 的理由对不对" : "提示：它其实是<b>" + cfg.cats.ids[truthIs].name + "</b>，点一点看看";
+        if (wrongsHere >= 2) { run.hint(); var tb = cats.querySelector('[data-cat="' + truthIs + '"]'); if (tb) { tb.style.display = ""; tb.classList.add("pulse"); } if (agree) {} }
+        bubbleEl.innerHTML = tip;
+        Kit.speak(bubbleEl.textContent);
+        return;
+      }
+      done = true;
+      aiTotal += 1;
+      cats.querySelectorAll(".btn").forEach(function (b) { b.disabled = true; });
+      ok.disabled = true;
+      run.right();
+      if (agree) {
+        aiRight += 1;
+        Kit.sfx.ok(); Kit.confetti(18); Kit.flash("小 AI 猜对啦！");
+        bubbleEl.innerHTML = "耶！我也觉得自己很棒";
+      } else {
+        corrections += 1;
+        Kit.sfx.ok(); Kit.flash("谢谢你纠正我！");
+        var before = predict(s.x);
+        learn(s.x, truthIs, 4);
+        var after = predict(s.x);
+        bubbleEl.innerHTML = "谢谢你！我改正啦，现在我觉得它是<b>" + after.cat.name + "</b>" + (after.reasons.length ? "，因为<b>" + after.reasons[0].f.name + "</b>" : "");
+        bubbleEl.dataset.after = after.cat.id;
+        void before;
+      }
+      Kit.bobo("happy", 700);
+      Kit.speak(bubbleEl.textContent);
+      Kit.later(function () { qi += 1; if (qi >= cfg.test.length) finish(); else showTest(); }, 2200);
+    }
+    ok.addEventListener("click", function () { run.touch(); judge(guess.cat.id, ok); });
+    left.append(phaseEl, card, bubbleEl, actions, fixLabel, cats);
+    main.appendChild(Kit.h("div", { class: "lab" }, [left, buildBrain()]));
+    renderBrain(false);
+    Kit.say("看看小 AI 说得对不对？对就按“猜对啦”，不对就告诉它真正的类别", { text: "看看小 AI 说得对不对？对就按“猜对啦”，不对就告诉它真正的类别", speak: true });
+  }
+
+  function finish() {
+    Kit.progress(cfg.test.length || cfg.train.length, cfg.test.length || cfg.train.length);
+    main.innerHTML = "";
+    main.appendChild(Kit.h("div", { class: "final", testid: "final", text: "你是小 AI 的好老师！" }));
+    Kit.confetti(40);
+    Kit.say("小 AI 又聪明了一点点，谢谢你的教导", { text: "小 AI 又聪明了一点点，谢谢你的教导", speak: true });
+    run.finish({ trained: fed - corrections, corrections: corrections, ai_first_guess_right: aiRight, ai_tested: aiTotal, weights: W.map(function (w) { var o = {}; Object.keys(w).forEach(function (k) { o[k] = Math.round(w[k] * 100) / 100; }); return o; }) });
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (run) run.dispose();
+    cfg = normalize(a);
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    document.getElementById("badge-text").textContent = cfg.title;
+    resetModel();
+    qi = 0; corrections = 0; aiRight = 0; aiTotal = 0;
+    run = new Kit.Run("classify_lab", { idleSec: cfg.idleSec });
+    showTrain();
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "classify_lab", train: cfg.train.length, test: cfg.test.length });
+  }
+  function act(action, p) {
+    if (!cfg || run.finished) return;
+    if (action === "show_brain" || action === "show_hint") {
+      run.hint(); renderBrain(true);
+      Kit.say("看，小脑袋里颜色长长的，就是它最看重的特点", { text: "看，小脑袋里颜色长长的，就是它最看重的特点", speak: true });
+    } else if (action === "highlight_feature") {
+      var el = main.querySelector('.chip[data-f="' + Kit.str(p.feature, "", 24) + '"]');
+      if (el) { el.classList.add("key"); Kit.later(function () { el.classList.remove("key"); }, 2500); }
+    } else if (action === "celebrate") { Kit.confetti(30); Kit.flash("真棒！"); Kit.sfx.ok(); }
+    else if (action === "reset") init(argsRaw || {});
+  }
+
+  Kit.chrome("小老师分类实验台");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

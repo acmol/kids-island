@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>分幕互动绘本（story_theater）</title>
+<!--@kit-css-->
+<style>
+  .book{position:relative;display:flex;gap:clamp(14px,2.6vw,34px);align-items:stretch;justify-content:center;width:100%;max-width:980px;min-height:0}
+  .art{position:relative;flex:0 0 auto;width:clamp(230px,36vw,360px);min-height:clamp(200px,34vh,300px);border-radius:34px;overflow:hidden;box-shadow:0 8px 0 var(--shadow),0 16px 24px rgba(0,0,0,.1);background:linear-gradient(180deg,#bfe9ff 0%,#e7f8ff 62%,#9fe08a 62%,#7fcf7a 100%)}
+  .art[data-mood="night"]{background:linear-gradient(180deg,#3d4a94 0%,#6b5bb8 62%,#2f3a7a 62%,#27306a 100%)}
+  .art[data-mood="warm"]{background:linear-gradient(180deg,#ffe2a8 0%,#fff2cf 62%,#f2c47a 62%,#e3ab5c 100%)}
+  .art[data-mood="sea"]{background:linear-gradient(180deg,#bdeaff 0%,#7fd0f0 100%)}
+  .art[data-mood="forest"]{background:linear-gradient(180deg,#d9f5c6 0%,#eefbe0 62%,#6fc17a 62%,#53a862 100%)}
+  .actors{position:absolute;left:0;right:0;bottom:10%;display:flex;gap:10px;align-items:flex-end;justify-content:center;padding:0 12px}
+  .actor{width:clamp(64px,10vw,100px);height:clamp(64px,10vw,100px);animation:bob 2.6s ease-in-out infinite;filter:drop-shadow(0 5px 0 rgba(0,0,0,.14))}
+  .actor:nth-child(2){animation-delay:.5s}.actor:nth-child(3){animation-delay:1s}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  .sceneno{position:absolute;left:14px;top:12px;padding:3px 14px;border-radius:999px;background:rgba(255,255,255,.85);color:var(--accent-d);font-size:clamp(14px,2.2vh,19px)}
+  .page{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,16px);justify-content:center;align-items:stretch}
+  .paper{padding:clamp(14px,2.6vh,26px) clamp(16px,2.4vw,30px);border-radius:28px;background:#fffaf0;box-shadow:inset 0 -8px 0 rgba(191,132,66,.16),0 7px 0 var(--shadow);font-size:clamp(22px,3.8vh,34px);line-height:1.6;color:#4a3423;letter-spacing:1px}
+  .kw{display:inline-block;border:0;border-radius:14px;padding:0 8px;margin:0 2px;font-family:inherit;font-size:1em;line-height:1.35;color:#c4561a;background:#ffe9b8;cursor:pointer;box-shadow:0 4px 0 #e8c079;vertical-align:baseline;transition:transform .08s}
+  .kw:active{transform:translateY(3px);box-shadow:0 1px 0 #e8c079}
+  .kw.tapped{background:#d6f7c9;color:#2f7a3f;box-shadow:0 4px 0 #9fd88f}
+  .kw.glow{box-shadow:0 0 0 5px #ffd166,0 0 16px #fff3a1}
+  .bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:flex-start}
+  .kwcount{margin-left:auto;font-size:clamp(14px,2.2vh,19px);color:var(--ink2)}
+  .opts{display:flex;flex-direction:column;gap:12px}
+  .opt{min-height:64px;text-align:left;font-size:clamp(18px,3vh,26px);padding:10px 24px;border-radius:26px}
+  .opt:nth-child(2){background:linear-gradient(180deg,#7fd8f5,#5cb9e8);box-shadow:0 7px 0 var(--blue-d),0 12px 16px rgba(47,119,163,.22)}
+  .opt:nth-child(3){background:linear-gradient(180deg,#a6e38a,#73cc72);box-shadow:0 7px 0 var(--green-d),0 12px 16px rgba(54,132,67,.22)}
+  .opt.gone{opacity:.4}
+  .ending{font-size:clamp(20px,3.4vh,30px);color:#ef7f3a;text-align:center}
+  .retell{display:flex;flex-direction:column;align-items:center;gap:clamp(10px,2vh,18px);max-width:860px}
+  .retell h2{margin:0;font-size:clamp(24px,4.4vh,38px);font-weight:400;text-align:center}
+  .points{display:flex;flex-direction:column;gap:10px;width:100%}
+  .point{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 20px;border:0;border-radius:24px;background:#fffaf0;text-align:left;font-family:inherit;font-size:clamp(18px,3vh,26px);color:var(--ink);cursor:pointer;box-shadow:0 6px 0 var(--shadow)}
+  .point .chk{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:4px solid #ffb347;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px}
+  .point.on .chk{background:#5cc772;border-color:#5cc772}
+  .point.on{background:#eaffe8}
+  .final{font-size:clamp(34px,7vh,60px);text-align:center;color:#ef7f3a;text-shadow:0 3px 0 rgba(255,255,255,.6)}
+  @media (orientation:portrait){.book{flex-direction:column;align-items:center}.art{width:min(90vw,520px);min-height:200px}}
+  @media (max-height:700px) and (orientation:landscape){.paper{font-size:clamp(20px,3.4vh,28px);line-height:1.5}.art{min-height:0}}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="story-theater">
+  <div class="main" id="main"></div>
+</div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var cfg, run, argsRaw, main, byId, curId, path, tapped, kwTotal, ending;
+  var MOODS = { day: 1, night: 1, warm: 1, sea: 1, forest: 1 };
+
+  function normScene(s, i) {
+    s = Kit.isObj(s) ? s : {};
+    var text = Kit.str(s.text, "", 240);
+    if (!text) return null;
+    var kws = Kit.arr(s.keywords, 8).map(function (k) {
+      if (typeof k === "string") k = { word: k };
+      k = Kit.isObj(k) ? k : {};
+      var w = Kit.str(k.word, "", 12);
+      return w && text.indexOf(w) >= 0 ? { word: w, say: Kit.str(k.say, w, 60) } : null;
+    }).filter(Boolean);
+    var choices = Kit.arr(s.choices, 3).map(function (c) {
+      c = Kit.isObj(c) ? c : {};
+      var label = Kit.str(c.label, "", 40);
+      if (!label) return null;
+      return { label: label, next: Kit.str(c.next, "", 24), correct: typeof c.correct === "boolean" ? c.correct : null, hint: Kit.str(c.hint, "", 80) };
+    }).filter(Boolean);
+    return { id: Kit.str(s.id, "s" + (i + 1), 24), text: text, keywords: kws, actors: Kit.arr(s.actors, 3).map(function (x) { return Kit.str(x, "", 40); }),
+      mood: MOODS[s.mood] ? s.mood : "day", choices: choices, next: Kit.str(s.next, "", 24), ending: Kit.str(s.ending, "", 20), recap: Kit.str(s.recap, "", 40), ask: Kit.str(s.ask, "", 60) };
+  }
+  var DEFAULT = { title: "小恐龙的好习惯", scenes: [
+    { id: "s1", text: "早上，小恐龙起床啦。它看见桌上有一杯牛奶和一支牙刷。", keywords: ["牛奶", "牙刷"], actors: ["egg", "apple"], mood: "warm", recap: "小恐龙起床了", next: "s2" },
+    { id: "s2", text: "小恐龙要先做什么呢？", ask: "选一选，你觉得它会怎么做？", actors: ["egg"], mood: "day", recap: "小恐龙做了选择",
+      choices: [{ label: "先刷牙洗脸", next: "good" }, { label: "不刷牙，直接去玩", next: "bad" }] },
+    { id: "good", text: "小恐龙刷干净了牙齿，笑得露出小白牙。大家都夸它真棒！", keywords: ["小白牙"], actors: ["star:yellow"], mood: "warm", ending: "好习惯，真棒", recap: "刷牙后牙齿白白的" },
+    { id: "bad", text: "小恐龙没有刷牙，牙齿有点疼了。明天一定要记得刷牙哦。", keywords: ["牙齿"], actors: ["drop:blue"], mood: "night", ending: "记得刷牙哦", recap: "不刷牙牙会疼" }] };
+  function normalize(a) {
+    var raw = Kit.arr(a.scenes, 16);
+    if (!raw.length) raw = DEFAULT.scenes;
+    var scenes = raw.map(normScene).filter(Boolean);
+    var ids = {}; scenes.forEach(function (s) { ids[s.id] = s; });
+    var rt = Kit.isObj(a.retell) ? a.retell : {};
+    return { title: Kit.str(a.title, raw === DEFAULT.scenes ? DEFAULT.title : "分幕绘本", 30), theme: a.theme, scenes: scenes, ids: ids, start: ids[a.start] ? a.start : scenes[0].id,
+      retell: { prompt: Kit.str(rt.prompt, "来当小老师，把故事讲给波波听吧！", 60), points: Kit.arr(rt.points, 6).map(function (x) { return Kit.str(x, "", 40); }).filter(Boolean), enabled: rt.enabled !== false },
+      idleSec: a.idle_sec, voice: a.voice !== false };
+  }
+  function nextOf(s) {
+    if (s.next && byId[s.next]) return s.next;
+    var i = cfg.scenes.indexOf(s);
+    return cfg.scenes[i + 1] ? cfg.scenes[i + 1].id : "";
+  }
+
+  function paperFor(s) {
+    var p = Kit.h("div", { class: "paper", testid: "paper" });
+    var text = s.text, pos = 0;
+    var spans = [];
+    s.keywords.forEach(function (k) { var i = text.indexOf(k.word); if (i >= 0) spans.push({ i: i, k: k }); });
+    spans.sort(function (x, y) { return x.i - y.i; });
+    spans = spans.filter(function (x, n) { return n === 0 || x.i >= spans[n - 1].i + spans[n - 1].k.word.length; });
+    spans.forEach(function (x) {
+      if (x.i > pos) p.appendChild(document.createTextNode(text.slice(pos, x.i)));
+      var b = Kit.h("button", { type: "button", class: "kw" + (tapped[s.id + ":" + x.k.word] ? " tapped" : ""), "data-word": x.k.word, testid: "kw-" + x.k.word, text: x.k.word });
+      b.addEventListener("click", function () { tapKeyword(s, x.k, b); });
+      p.appendChild(b);
+      pos = x.i + x.k.word.length;
+    });
+    if (pos < text.length) p.appendChild(document.createTextNode(text.slice(pos)));
+    return p;
+  }
+  function tapKeyword(s, k, b) {
+    run.touch(); Kit.sfx.pop(); Kit.speak(k.say);
+    b.classList.add("tapped");
+    tapped[s.id + ":" + k.word] = true;
+    Kit.hop(b); Kit.bobo("happy", 500);
+    updateKwCount(s);
+  }
+  function updateKwCount(s) {
+    var el = Kit.$("kwcount");
+    if (!el || !s.keywords.length) return;
+    var n = s.keywords.filter(function (k) { return tapped[s.id + ":" + k.word]; }).length;
+    el.textContent = "点读 " + n + "/" + s.keywords.length;
+  }
+
+  function showScene(id) {
+    var s = byId[id];
+    curId = id;
+    path.push(id);
+    Kit.clearTimers();
+    main.innerHTML = "";
+    var order = path.length;
+    Kit.progress(Math.max(order, 3), order - 1);
+    document.getElementById("app").dataset.scene = id;
+    var art = Kit.h("div", { class: "art", "data-mood": s.mood, testid: "art" }, [Kit.h("span", { class: "sceneno", text: "第 " + order + " 幕" })]);
+    var actors = Kit.h("div", { class: "actors" });
+    s.actors.forEach(function (a) { var w = Kit.h("div", { class: "actor" }); w.appendChild(Kit.token(a)); actors.appendChild(w); });
+    art.appendChild(actors);
+    var bar = Kit.h("div", { class: "bar" });
+    var read = Kit.h("button", { type: "button", class: "btn blue", testid: "read", text: "听故事" });
+    read.addEventListener("click", function () { run.touch(); readScene(s); });
+    bar.appendChild(read);
+    if (s.keywords.length) bar.appendChild(Kit.h("span", { class: "kwcount", id: "kwcount", testid: "kwcount" }));
+    var page = Kit.h("div", { class: "page" }, [paperFor(s), bar]);
+    if (s.ask) page.insertBefore(Kit.h("div", { class: "prompt", testid: "ask", text: s.ask }), bar);
+    var wrongs = 0;
+    if (s.choices.length) {
+      var opts = Kit.h("div", { class: "opts", testid: "choices" });
+      s.choices.forEach(function (c, i) {
+        var b = Kit.h("button", { type: "button", class: "btn opt", testid: "choice-" + i, "data-next": c.next, text: c.label });
+        b.addEventListener("click", function () {
+          run.touch();
+          if (c.correct === false) {
+            wrongs += 1;
+            run.wrong({ scene: id, selected: c.label, expected: "correct" }, c.label, null);
+            Kit.shake(b); b.classList.add("gone"); Kit.sfx.soft(); Kit.flash("再想一想～", true);
+            var tip = c.hint || (wrongs >= 2 ? "再读一读故事，看看关键词怎么说" : "别急，再读一遍故事找找线索");
+            if (wrongs >= 2) run.hint();
+            Kit.say(tip, { text: tip, speak: true });
+            if (wrongs >= 2) s.keywords.forEach(function (k) { var e = main.querySelector('.kw[data-word="' + k.word + '"]'); if (e) e.classList.add("glow"); });
+            return;
+          }
+          run.right(); Kit.sfx.ok();
+          var go = c.next && byId[c.next] ? c.next : nextOf(s);
+          if (go) showScene(go); else finishStory(s);
+        });
+        opts.appendChild(b);
+      });
+      page.appendChild(opts);
+    } else if (s.ending || !nextOf(s)) {
+      ending = s.ending || "故事讲完啦";
+      page.appendChild(Kit.h("div", { class: "ending", testid: "ending", text: "结局：" + ending }));
+      var go = Kit.h("button", { type: "button", class: "btn green", testid: "to-retell", text: cfg.retell.enabled ? "我来讲一讲" : "故事讲完啦" });
+      go.addEventListener("click", function () { run.touch(); Kit.sfx.pop(); if (cfg.retell.enabled) showRetell(); else finishStory(s, []); });
+      page.appendChild(go);
+      Kit.confetti(16); Kit.sfx.ok();
+    } else {
+      var nx = Kit.h("button", { type: "button", class: "btn green", testid: "next-scene", text: "下一幕" });
+      nx.addEventListener("click", function () { run.touch(); Kit.sfx.whoosh(); run.right(); showScene(nextOf(s)); });
+      page.appendChild(nx);
+    }
+    main.appendChild(Kit.h("div", { class: "book" }, [art, page]));
+    updateKwCount(s);
+    Kit.say(s.keywords.length ? "点一点<b>黄色的词</b>，波波会读给你听" : "先听一听故事吧", { text: s.keywords.length ? "点一点黄色的词，波波会读给你听" : "先听一听故事吧" });
+    Kit.later(function () { readScene(s); }, 300);
+  }
+  function readScene(s) { Kit.speak(s.text); Kit.bobo("happy", 500); }
+
+  function showRetell() {
+    Kit.clearTimers();
+    main.innerHTML = "";
+    Kit.progress(path.length, path.length - 1);
+    var points = cfg.retell.points.length ? cfg.retell.points : path.map(function (id) { return byId[id].recap || byId[id].text.slice(0, 14); }).filter(Boolean);
+    var lit = 0;
+    var fin = Kit.h("button", { type: "button", class: "btn green", testid: "retell-done", text: "我讲完啦", disabled: "" });
+    var list = Kit.h("div", { class: "points", testid: "points" });
+    points.forEach(function (t, i) {
+      var b = Kit.h("button", { type: "button", class: "point", testid: "point-" + i }, [Kit.h("span", { class: "chk", text: "✓" }), Kit.h("span", { text: t })]);
+      b.addEventListener("click", function () {
+        if (b.classList.contains("on")) return;
+        run.touch(); b.classList.add("on"); lit += 1; Kit.sfx.step(lit); Kit.speak(t);
+        Kit.flash(lit === points.length ? "你都讲出来啦！" : "说得真好！"); Kit.bobo("happy", 600);
+        if (lit === points.length) { fin.disabled = false; fin.classList.add("pulse"); }
+      });
+      list.appendChild(b);
+    });
+    fin.addEventListener("click", function () { if (!fin.disabled) finishStory(byId[curId], points); });
+    main.appendChild(Kit.h("div", { class: "retell", testid: "retell" }, [Kit.h("h2", { text: cfg.retell.prompt }), list, fin]));
+    Kit.say("一句一句讲给波波听，讲到哪句就点哪句", { text: "一句一句讲给波波听，讲到哪句就点哪句", speak: true });
+  }
+  function finishStory(s, points) {
+    Kit.progress(path.length, path.length);
+    main.innerHTML = "";
+    main.appendChild(Kit.h("div", { class: "final", testid: "final", text: "你真会讲故事！" }));
+    Kit.confetti(40);
+    var totalKw = 0, got = 0;
+    path.forEach(function (id) { byId[id].keywords.forEach(function (k) { totalKw += 1; if (tapped[id + ":" + k.word]) got += 1; }); });
+    Kit.say("你把故事讲得真棒！", { text: "你把故事讲得真棒！", speak: true });
+    run.finish({ ending: ending || (s && s.ending) || "", path: path.slice(), keywords_tapped: got, keywords_total: totalKw, retold_points: points ? points.length : 0 });
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (run) run.dispose();
+    cfg = normalize(a);
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    byId = cfg.ids; tapped = {}; path = []; ending = "";
+    document.getElementById("badge-text").textContent = cfg.title;
+    run = new Kit.Run("story_theater", { idleSec: cfg.idleSec });
+    showScene(cfg.start);
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "story_theater", scenes: cfg.scenes.length });
+  }
+  function act(action, p) {
+    if (!cfg || run.finished) return;
+    var s = byId[curId];
+    if (action === "read_scene") readScene(s);
+    else if (action === "highlight_keyword" || action === "show_hint") {
+      run.hint();
+      var words = p.word ? [p.word] : s.keywords.map(function (k) { return k.word; });
+      words.forEach(function (w, i) { Kit.later(function () { var e = main.querySelector('.kw[data-word="' + w + '"]'); if (e) { e.classList.add("glow"); Kit.sfx.step(i + 1); } }, i * 600); });
+    } else if (action === "goto" && byId[p.scene] && main.querySelector(".book")) showScene(p.scene);
+    else if (action === "celebrate") { Kit.confetti(30); Kit.flash("真棒！"); Kit.sfx.ok(); }
+    else if (action === "reset") init(argsRaw || {});
+  }
+
+  Kit.chrome("分幕绘本");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>排排队找规律（pattern_strip）</title>
+<!--@kit-css-->
+<style>
+  .stripwrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:96vw}
+  .strip{display:flex;gap:clamp(6px,1.2vw,14px);align-items:flex-start;justify-content:center;padding:clamp(14px,2.6vh,24px) clamp(14px,2.4vw,30px) clamp(10px,2vh,18px);border-radius:30px;
+    background:linear-gradient(180deg,#c98b4e,#b97a3e);box-shadow:0 8px 0 #8f5d2c,0 16px 22px rgba(0,0,0,.12)}
+  .cell{position:relative;width:var(--cs,92px);height:var(--cs,92px);border-radius:22px;background:#fff7e0;box-shadow:inset 0 -6px 0 rgba(191,132,66,.25),0 4px 0 rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;padding:12%;transition:transform .2s,box-shadow .2s}
+  .cell.blank{background:#fff3c4;border:4px dashed #ff9b45;padding:8%}
+  .cell.blank::after{content:"?";font-size:calc(var(--cs,92px) * .5);color:#ff9b45;position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+  .cell.blank.filled::after{content:none}
+  .cell.blank.filled{border-style:solid;border-color:#5cc772;background:#eaffe8;animation:hopy .5s ease}
+  .cell.blank.current{box-shadow:0 0 0 6px rgba(255,155,69,.4),inset 0 -6px 0 rgba(191,132,66,.25)}
+  .cell.glow{box-shadow:0 0 0 6px #ffd166,0 0 18px #fff3a1}
+  .cell .idx{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);font-size:15px;color:#ffe9c2}
+  .brackets{padding:0 clamp(14px,2.4vw,30px);display:flex;gap:clamp(6px,1.2vw,14px);height:34px;align-items:flex-start;justify-content:center;min-height:34px}
+  .bracket{height:22px;border:5px solid #ff9b45;border-top:0;border-radius:0 0 16px 16px;opacity:0;transition:opacity .3s;position:relative}
+  .bracket.on{opacity:1}
+  .bracket span{position:absolute;left:50%;top:18px;transform:translateX(-50%);font-size:15px;color:var(--ink2);white-space:nowrap}
+  .tray{display:flex;gap:clamp(12px,2vw,24px);justify-content:center;flex-wrap:wrap;padding:12px 24px;border-radius:30px;background:rgba(255,255,255,.55);box-shadow:0 5px 0 var(--shadow)}
+  .opt{width:clamp(74px,13vh,104px);height:clamp(74px,13vh,104px);border:0;border-radius:26px;padding:14%;background:#fff;cursor:pointer;box-shadow:0 7px 0 #e1b774,0 12px 14px rgba(0,0,0,.1);transition:transform .08s,box-shadow .08s}
+  .opt:active{transform:translateY(6px);box-shadow:0 1px 0 #e1b774}
+  .opt.pulse{animation:pulse .9s ease-in-out infinite}
+  .opt.gone{opacity:.35;filter:grayscale(.6)}
+  .final{font-size:clamp(34px,7vh,60px);text-align:center;color:#ef7f3a;text-shadow:0 3px 0 rgba(255,255,255,.6)}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="pattern-strip">
+  <div class="main" id="main"></div>
+</div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var cfg, rounds, ri, run, argsRaw, main, cur, wrongsInRound;
+
+  function period(seq) {
+    for (var p = 1; p < seq.length; p++) {
+      var ok = true;
+      for (var i = 0; i < seq.length; i++) if (seq[i] !== seq[i % p]) { ok = false; break; }
+      if (ok) return p;
+    }
+    return seq.length;
+  }
+  function normRound(r, a) {
+    r = Kit.isObj(r) ? r : {};
+    var tokens = Kit.isObj(r.tokens) ? r.tokens : Kit.isObj(a.tokens) ? a.tokens : { A: "circle:red", B: "star:yellow", C: "heart:pink", D: "square:blue" };
+    var seq, pattern = "";
+    if (Array.isArray(r.sequence) && r.sequence.length >= 3) {
+      seq = r.sequence.slice(0, 14).map(function (x) { return Kit.str(x, "", 40); });
+      pattern = Kit.str(r.pattern, "", 14);
+    } else {
+      pattern = Kit.str(r.pattern, "ABAB", 12).toUpperCase().replace(/[^A-Z]/g, "") || "AB";
+      var letters = pattern.split("");
+      // 允许 pattern 本身给出整个展示序列（如 AABB 表示 A A B B 循环），取最小循环节
+      var unit = letters.slice(0, period(letters));
+      var len = Kit.int(r.length, unit.length * 2 >= 6 ? unit.length * 2 : unit.length * 3, 4, 14);
+      seq = [];
+      for (var i = 0; i < len; i++) {
+        var L = unit[i % unit.length];
+        var spec = tokens[L];
+        if (typeof spec !== "string") spec = (["circle:red", "star:yellow", "heart:pink", "square:blue", "leaf:green"])[L.charCodeAt(0) % 5];
+        seq.push(spec.slice(0, 40));
+      }
+    }
+    var len2 = seq.length;
+    var blanks = [];
+    if (Array.isArray(r.blanks)) blanks = r.blanks.map(function (v) { return parseInt(v, 10); }).filter(function (v) { return v >= 0 && v < len2; });
+    else { var nb = Kit.int(r.blanks, 1, 1, 3); for (var k = 0; k < nb; k++) blanks.push(len2 - nb + k); }
+    blanks = blanks.filter(function (v, i) { return blanks.indexOf(v) === i; }).sort(function (x, y) { return x - y; }).slice(0, 3);
+    if (!blanks.length) blanks = [len2 - 1];
+    var optionsSpec = [];
+    seq.forEach(function (s) { if (optionsSpec.map(Kit.tokenKey).indexOf(Kit.tokenKey(s)) < 0) optionsSpec.push(s); });
+    Kit.arr(r.distractors, 4).forEach(function (s) {
+      s = Kit.str(s, "", 40);
+      if (s && optionsSpec.map(Kit.tokenKey).indexOf(Kit.tokenKey(s)) < 0) optionsSpec.push(s);
+    });
+    if (optionsSpec.length < 3) ["circle:red", "star:yellow", "heart:pink", "square:blue"].forEach(function (s) {
+      if (optionsSpec.length < 3 && optionsSpec.map(Kit.tokenKey).indexOf(Kit.tokenKey(s)) < 0) optionsSpec.push(s);
+    });
+    var per = period(seq.map(Kit.tokenKey));
+    return { seq: seq, blanks: blanks, options: optionsSpec.slice(0, 6), period: per, pattern: pattern, prompt: Kit.str(r.prompt, "", 80), showGroups: r.show_groups === true };
+  }
+  function normalize(a) {
+    var rs = Kit.arr(a.rounds, 12).map(function (r) { return normRound(r, a); });
+    if (!rs.length) rs = [normRound({ pattern: "ABAB" }, a), normRound({ pattern: "AABB" }, a), normRound({ pattern: "ABC" }, a)];
+    return { title: Kit.str(a.title, "排排队找规律", 30), theme: a.theme, rounds: rs, idleSec: a.idle_sec, voice: a.voice !== false, seed: a.seed };
+  }
+
+  function groupSize() { return cur.period; }
+  function showGroups(on, speakIt) {
+    main.querySelectorAll(".bracket").forEach(function (b) { b.classList.toggle("on", !!on); });
+    if (on && speakIt) {
+      var units = main.querySelectorAll(".bracket").length;
+      Kit.say("看，每 <b>" + groupSize() + "</b> 个排成一组，一组一组重复出现", { text: "看，每 " + groupSize() + " 个排成一组，一组一组重复出现", speak: true });
+      void units;
+    }
+  }
+  function glowCells(idxs, stepMs) {
+    var cells = main.querySelectorAll(".cell");
+    cells.forEach(function (c) { c.classList.remove("glow"); });
+    idxs.forEach(function (i, n) {
+      Kit.later(function () { var c = cells[i]; if (c) { c.classList.add("glow"); Kit.sfx.step(n + 1); } }, n * (stepMs || 420));
+    });
+  }
+
+  function loadRound() {
+    cur = rounds[ri]; wrongsInRound = 0;
+    Kit.clearTimers();
+    main.innerHTML = "";
+    Kit.progress(rounds.length, ri);
+    var n = cur.seq.length;
+    var cs = Math.max(54, Math.min(100, Math.floor((Math.min(window.innerWidth, 1100) - 120) / n) - 14));
+    main.style.setProperty("--cs", cs + "px");
+    var strip = Kit.h("div", { class: "strip", testid: "strip" });
+    var brackets = Kit.h("div", { class: "brackets", testid: "brackets" });
+    var filledCount = 0;
+    var blankEls = [];
+    cur.seq.forEach(function (spec, i) {
+      var isBlank = cur.blanks.indexOf(i) >= 0;
+      var c = Kit.h("div", { class: "cell" + (isBlank ? " blank" : ""), "data-i": String(i), testid: "cell-" + i });
+      if (isBlank) blankEls.push(c); else c.appendChild(Kit.token(spec));
+      strip.appendChild(c);
+    });
+    var per = cur.period, units = Math.ceil(n / per);
+    if (per < n) {
+      for (var u = 0; u < units; u++) {
+        var cnt = Math.min(per, n - u * per);
+        var b = Kit.h("div", { class: "bracket" });
+        b.style.width = "calc(" + cnt + " * var(--cs) + " + (cnt - 1) + " * clamp(6px,1.2vw,14px))";
+        brackets.appendChild(b);
+      }
+    }
+    blankEls[0].classList.add("current");
+    var tray = Kit.h("div", { class: "tray", testid: "options" });
+    cur.options.forEach(function (spec, i) {
+      var o = Kit.h("button", { type: "button", class: "opt", "data-key": Kit.tokenKey(spec), testid: "opt-" + i, "aria-label": "选项 " + (i + 1) });
+      o.appendChild(Kit.token(spec));
+      o.addEventListener("click", function () { choose(spec, o, strip, blankEls, function () { filledCount += 1; return filledCount; }); });
+      tray.appendChild(o);
+    });
+    var prompt = Kit.h("div", { class: "prompt", testid: "prompt", text: cur.prompt || "哪一个应该放在问号的位置呢？" });
+    main.append(prompt, Kit.h("div", { class: "stripwrap" }, [strip, brackets]), tray);
+    main.dataset.filled = "0";
+    if (cur.showGroups) showGroups(true);
+    Kit.say("先从左往右<b>读一读</b>，看看谁在重复出现", { text: "先从左往右读一读，看看谁在重复出现" });
+    Kit.speak(prompt.textContent);
+  }
+
+  function choose(spec, optEl, strip, blankEls, bump) {
+    if (run.finished) return;
+    var idx = parseInt(main.dataset.filled, 10);
+    if (idx >= blankEls.length) return;
+    var target = blankEls[idx];
+    var expectSpec = cur.seq[parseInt(target.dataset.i, 10)];
+    if (Kit.tokenKey(spec) === Kit.tokenKey(expectSpec)) {
+      run.right();
+      target.appendChild(Kit.token(expectSpec));
+      target.classList.add("filled"); target.classList.remove("current");
+      Kit.sfx.ok(); Kit.bobo("happy", 600);
+      main.dataset.filled = String(bump());
+      if (main.dataset.filled < blankEls.length) {
+        blankEls[parseInt(main.dataset.filled, 10)].classList.add("current");
+        Kit.say("对啦！继续看看下一个问号", { text: "对啦！继续看看下一个问号" });
+      } else {
+        showGroups(true);
+        Kit.confetti(24); Kit.flash("找到规律啦！");
+        Kit.say("你发现规律啦！", { speak: true, text: "你发现规律啦！" });
+        Kit.later(nextRound, 1700);
+      }
+      return;
+    }
+    wrongsInRound += 1;
+    var cw = run.wrong({ round: ri, selected: Kit.tokenKey(spec), expected: Kit.tokenKey(expectSpec), blank: parseInt(target.dataset.i, 10) }, Kit.tokenKey(spec), Kit.tokenKey(expectSpec));
+    Kit.shake(target); Kit.shake(optEl); Kit.sfx.soft(); Kit.flash("再看一看～", true);
+    guide(wrongsInRound, target);
+    void cw;
+  }
+  // 答错只做温柔轻晃 + 分步引导：先看开头，再看一组，最后点亮正确的选项
+  function guide(step, target) {
+    var i = parseInt(target.dataset.i, 10);
+    var per = cur.period;
+    if (step === 1) {
+      var first = []; for (var k = 0; k < Math.min(per, cur.seq.length); k++) first.push(k);
+      glowCells(first.filter(function (x) { return cur.blanks.indexOf(x) < 0; }));
+      Kit.say("先看看<b>最前面</b>的几个，它们是怎么排的？", { text: "先看看最前面的几个，它们是怎么排的？", speak: true });
+    } else if (step === 2) {
+      run.hint();
+      showGroups(true, true);
+    } else {
+      run.hint();
+      var j = i - per; var ids = [];
+      if (j >= 0) ids.push(j);
+      ids.push(i);
+      glowCells(ids, 600);
+      var key = Kit.tokenKey(cur.seq[i]);
+      main.querySelectorAll(".opt").forEach(function (o) { o.classList.toggle("pulse", o.dataset.key === key); });
+      Kit.say("和前面一组<b>对齐</b>看：这里和上一组同样的位置是谁呢？", { text: "和前面一组对齐看：这里和上一组同样的位置是谁呢？", speak: true });
+    }
+  }
+
+  function nextRound() {
+    ri += 1;
+    if (ri >= rounds.length) {
+      Kit.progress(rounds.length, rounds.length);
+      main.innerHTML = "";
+      main.appendChild(Kit.h("div", { class: "final", testid: "final", text: "全部完成，真棒！" }));
+      Kit.confetti(40);
+      run.finish({ rounds: rounds.length });
+      return;
+    }
+    loadRound();
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (run) run.dispose();
+    cfg = normalize(a);
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    document.getElementById("badge-text").textContent = cfg.title;
+    rounds = cfg.rounds; ri = 0;
+    run = new Kit.Run("pattern_strip", { idleSec: cfg.idleSec });
+    loadRound();
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "pattern_strip", rounds: rounds.length });
+  }
+  function act(action, p) {
+    if (!rounds || run.finished) return;
+    if (action === "highlight_group" || action === "show_hint") {
+      run.hint(); showGroups(true, true);
+      var per = cur.period, ids = [];
+      for (var i = 0; i < per; i++) ids.push(i);
+      glowCells(ids, 500);
+    } else if (action === "highlight_steps") {
+      var steps = Array.isArray(p.steps) ? p.steps.map(function (v) { return parseInt(v, 10) - 1; }).filter(function (v) { return v >= 0 && v < cur.seq.length; }) : cur.seq.map(function (_, i) { return i; });
+      glowCells(steps, 450);
+    } else if (action === "celebrate") {
+      Kit.confetti(30); Kit.flash("真棒！"); Kit.sfx.ok();
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  Kit.chrome("排排队找规律");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

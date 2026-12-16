@@ -1,0 +1,13 @@
+[
+  {"name": "分支小故事", "args": {"title": "小熊过河", "theme": "forest", "scenes": [
+    {"id": "a", "text": "小熊走到河边，看见一座小桥和一条小船。", "keywords": ["小桥", "小船"], "actors": ["heart:brown", "drop:blue"], "mood": "forest", "recap": "小熊到了河边", "next": "b"},
+    {"id": "b", "text": "河水有点急，小熊要怎么过河呢？", "ask": "你觉得小熊该怎么办？", "mood": "sea", "recap": "小熊要过河", "choices": [
+      {"label": "走小桥", "next": "ok", "correct": true}, {"label": "跳进河里", "next": "no", "correct": false, "hint": "河水很急，跳下去会有危险哦"}]},
+    {"id": "ok", "text": "小熊慢慢走过小桥，安全到了对岸。", "keywords": ["小桥"], "mood": "day", "ending": "安全过河", "recap": "小熊走小桥过河"},
+    {"id": "no", "text": "小熊被河水冲走了，幸好有朋友帮忙。下次要走小桥。", "keywords": ["朋友"], "mood": "night", "ending": "下次走小桥", "recap": "小熊差点被冲走"}],
+    "retell": {"prompt": "把小熊过河的故事讲给波波听", "points": ["小熊在河边", "它选了小桥", "安全过河"]}}},
+  {"name": "线性短故事", "args": {"title": "月亮的信", "theme": "night", "scenes": [
+    {"text": "夜里，月亮写了一封信。", "keywords": ["月亮"], "mood": "night"},
+    {"text": "星星把信送给了小花，小花高兴地笑了。", "keywords": ["星星", "小花"], "mood": "warm", "ending": "晚安"}],
+    "retell": {"enabled": false}}}
+]

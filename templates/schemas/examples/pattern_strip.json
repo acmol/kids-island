@@ -1,0 +1,8 @@
+[
+  {"name": "颜色形状规律", "args": {"theme": "meadow", "rounds": [
+    {"pattern": "ABAB"}, {"pattern": "AABB", "show_groups": true}, {"pattern": "ABC", "blanks": 2}]}},
+  {"name": "自定义序列", "args": {"title": "月亮星星找规律", "theme": "night",
+    "tokens": {"A": "moon:yellow", "B": "star:white", "C": "cloud:blue"}, "rounds": [
+    {"pattern": "ABCABC", "length": 9, "blanks": [8], "distractors": ["sun:orange"]},
+    {"sequence": ["star:red", "star:red", "heart:pink", "star:red", "star:red", "heart:pink", "star:red", "star:red", "heart:pink"], "blanks": [7, 8]}]}}
+]

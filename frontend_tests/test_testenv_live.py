@@ -94,6 +94,14 @@ def test_testenv_full_flow(server, browser, shots_dir):
         assert frame.evaluate("window.__keep") == "1" and frame.locator(".item.lit").count() == 1
         assert get_state(page)["stage"]["token"] == token_before
         shot(page, shots_dir, "testenv-04-landscape-subtitle-independent.png")
+        # stage.act 局部联动（经真实代理 + 轮询兜底到达模板，不重载 iframe）
+        ready_ts = frame.evaluate("window.__stageCountReady")
+        assert push_command(page, {"op": "stage.act", "action": "highlight_steps", "payload": {"steps": [1, 2, 3]}})["status"] == 200
+        page.wait_for_timeout(1300)
+        assert frame.locator(".item.lit").count() == 3
+        assert frame.evaluate("window.__stageCountReady") == ready_ts
+        assert get_state(page)["stage"]["token"] == token_before
+        shot(page, shots_dir, "testenv-04b-stage-act.png")
         # 答题记分
         frame.locator('[data-testid="choice-5"]').click()
         page.wait_for_selector("#reward-pop.show", timeout=6000)

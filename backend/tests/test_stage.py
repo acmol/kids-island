@@ -181,3 +181,19 @@ def test_sse_replays_missed_events_after_reconnect(live_server):
         with c.stream("GET", f"/api/profiles/{pid}/stage/stream?max_events=2", headers={"last-event-id": "1"}) as r:
             got = [json.loads(l[6:]) for l in r.iter_lines() if l.startswith("data: ")]
         assert [g["scene"] for g in got] == ["b", "c"]
+
+
+def test_sse_dedups_event_published_between_subscribe_and_replay(app, client, alice, kid, monkeypatch):
+    """订阅先于重放：窗口内发布的事件既在重放里又在订阅队列里，必须只发一次。"""
+    hub = app.state.hub
+    hub.publish(kid, {"op": "stage.act", "action": "e1"})
+    real_since = hub.since
+
+    def racing_since(pid, after=0):
+        hub.publish(pid, {"op": "stage.act", "action": "e2"})  # 订阅之后、重放之前到达
+        return real_since(pid, after)
+
+    monkeypatch.setattr(hub, "since", racing_since)
+    threading.Timer(0.5, lambda: hub.publish(kid, {"op": "stage.act", "action": "e3"})).start()
+    r = client.get(f"/api/profiles/{kid}/stage/stream?max_events=3", headers=alice)
+    assert [json.loads(l[6:])["action"] for l in r.text.splitlines() if l.startswith("data: ")] == ["e1", "e2", "e3"]

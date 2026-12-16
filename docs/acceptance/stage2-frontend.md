@@ -23,3 +23,11 @@
 | 安全：沙箱隔离、注入、越权、令牌泄露 | 沙箱 `allow-scripts`；postMessage 源校验；`textContent`；媒体协议白名单；家长令牌仅内存 | `test_security_sandbox_and_injection`：iframe 读父 DOM/localStorage/API 被拦（SecurityError/CORS）；恶意 HTML 不能触碰父页面；字幕/家长叮嘱 XSS 纯文本；`javascript:` 图片被拒；无令牌/错答案 403；令牌不在 Storage/cookie/调试状态 | security-parent-note-text.png |
 | 无横向滚动、无遮挡、视觉精致 | 四套视口截图 + 手工审图 | Playwright 截图见 `artifacts/local` 与测试环境 | 全套 |
 | CI / 合入门槛 | `.github/workflows/backend-tests.yml` + `frontend-tests.yml` | 全部检查通过后合入 PR | — |
+
+## 测试环境实测（2026-12-16，已清理）
+
+- 临时站：`https://t-zknxvv5thts3bxu4nthwyyf7.simishu.ai`（supai 测试环境 master `3309e65`，站点镜像 `ghcr.io/acmol/kids-island-backend:305f07e3bb9c3753e300acfb928c3b2f07aca004`，label `zknxvv5thts3bxu4nthwyyf7`）。验收完成后已取消发布并删除 DNS，URL 不再可用。
+- 命令：`KIDS_E2E_BASE_URL=https://t-zknxvv5thts3bxu4nthwyyf7.simishu.ai KIDS_E2E_LOGIN_FILE=/tmp/testenv-login.json KIDS_SHOTS_DIR=/workspace/artifacts/testenv python -m pytest frontend_tests/test_testenv_live.py -q` → `. [100%]`，exit 0。
+- 覆盖：真实票据登录 → 站点打开换票 → 横屏 1024×768 首页/选课/template 沙箱与 StageBridge/stage.act 局部高亮/字幕独立/答题奖励/HTML 课/图片课件音频与缩放独立字幕/视频播放静音避让/波波陪伴/换装/家长算术锁与真实看板/护眼设置/竖屏四类舞台/护眼休息界面；20 张截图在 `/workspace/artifacts/testenv/`。
+- 测试站 `/data/kids.db` 实查：profile stars=6、results 2 条（island-count 100/3 星、island-hanzi 100/3 星）、known_hanzi 山/日/月、daily_usage 160s、daily_limit_minutes=1、parent_note 保存。
+- 平台代理适配（已提交）：SSE 被缓冲 → `/stage/events` 轮询 + abort 超时；剥离 ACAO → 沙箱字体 data URI/超时降级且 SW 不预缓存字体；剥离自定义头 → 家长令牌 query 兜底；站点包只含 `site.json`（不放静态 index）；CSP 无 unsafe-eval → 实况脚本用 evaluate 轮询。

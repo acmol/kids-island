@@ -23,6 +23,8 @@ python -m uvicorn backend.app.main:app_factory --factory --port 8000
 | `KIDS_AI_PROVIDER` | `mock` | `none` / `mock`（规则引擎）；M3 再接同路授权桥 |
 | `KIDS_SECRET` | 启动时随机 | 家长算术锁令牌签名密钥；不配则重启后旧令牌失效 |
 
+> 站点沙箱（supai）里只有 `/data` 持久；镜像默认把库放 `/tmp/kids.db`（根只读），发布时必须设 `KIDS_DB=/data/kids.db`，否则站点更新或重启后数据丢失（测试环境实测）。完整发布示例见 `docs/deploy-testenv.md`。
+>
 > 身份头只在站点位于可信代理（同路）之后才可信，代理必须丢弃客户端自带的同名头。
 
 ## 结构

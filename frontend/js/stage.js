@@ -20,33 +20,27 @@ function safeMediaSrc(src) {
   return null;
 }
 
-let fontDataUriPromise = null;
-
-function loadFontDataUri() {
-  if (!fontDataUriPromise) {
-    fontDataUriPromise = fetch("/fonts/ZCOOLKuaiLe-Regular.ttf", { cache: "force-cache", credentials: "same-origin" })
-      .then((res) => (res.ok ? res.blob() : null))
-      .then((blob) => new Promise((resolve) => {
-        if (!blob) { resolve(null); return; }
-        const reader = new FileReader();
-        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
-        reader.onerror = () => resolve(null);
-        reader.readAsDataURL(blob);
-      }))
-      .catch(() => null);
-  }
-  return fontDataUriPromise;
-}
-
 let fontEmbedDisabled = false;
+
+function fontBlobToDataUri(signal) {
+  return fetch("/fonts/ZCOOLKuaiLe-Regular.ttf", { cache: "force-cache", credentials: "same-origin", signal })
+    .then((res) => (res.ok ? res.blob() : null))
+    .then((blob) => new Promise((resolve) => {
+      if (!blob) { resolve(null); return; }
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    }));
+}
 
 async function embeddedFontUri() {
   if (fontEmbedDisabled) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 700);
   try {
-    const uri = await Promise.race([
-      loadFontDataUri(),
-      new Promise((resolve) => setTimeout(() => resolve(undefined), 700)),
-    ]);
+    const uri = await fontBlobToDataUri(ctrl.signal);
+    clearTimeout(timer);
     if (!uri) {
       fontEmbedDisabled = true;
       console.info("[kids-island] sandbox font embed unavailable; fallback to system font");
@@ -54,7 +48,9 @@ async function embeddedFontUri() {
     }
     return uri;
   } catch (e) {
+    clearTimeout(timer);
     fontEmbedDisabled = true;
+    console.info("[kids-island] sandbox font embed aborted; fallback to system font");
     return null;
   }
 }

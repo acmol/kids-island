@@ -38,6 +38,27 @@ function loadFontDataUri() {
   return fontDataUriPromise;
 }
 
+let fontEmbedDisabled = false;
+
+async function embeddedFontUri() {
+  if (fontEmbedDisabled) return null;
+  try {
+    const uri = await Promise.race([
+      loadFontDataUri(),
+      new Promise((resolve) => setTimeout(() => resolve(undefined), 700)),
+    ]);
+    if (!uri) {
+      fontEmbedDisabled = true;
+      console.info("[kids-island] sandbox font embed unavailable; fallback to system font");
+      return null;
+    }
+    return uri;
+  } catch (e) {
+    fontEmbedDisabled = true;
+    return null;
+  }
+}
+
 function fontStyle(fontUri) {
   const src = fontUri || "/fonts/ZCOOLKuaiLe-Regular.ttf";
   return `<style>@font-face{font-family:"KidsRound";src:url("${src}") format("truetype");font-display:swap}</style>`;
@@ -173,7 +194,7 @@ export class StageManager {
     if (token !== this.token) return;
     // 测试环境站点代理会剥离字体的 CORS 头，沙箱 iframe（opaque origin）直接取 /fonts 会被拦；
     // 因此把中文字体作为 data URI 注入 srcdoc（CSP font-src 允许 data:），离线也可用。
-    const fontUri = await loadFontDataUri();
+    const fontUri = await embeddedFontUri();
     if (token !== this.token) return;
     const iframe = document.createElement("iframe");
     iframe.className = "stage-frame";

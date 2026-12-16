@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 
@@ -27,6 +28,29 @@ from conftest import (
 pytestmark = pytest.mark.skipif(not os.environ.get("KIDS_E2E_BASE_URL"), reason="未设置 KIDS_E2E_BASE_URL，跳过测试环境实测")
 
 
+def login_test_env(page, base_url):
+    """测试环境私有站需要先登录测试账号；凭证从 KIDS_E2E_LOGIN_FILE 读取，不落仓库/日志。"""
+    path = os.environ.get("KIDS_E2E_LOGIN_FILE")
+    if not path:
+        return
+    with open(path, "r", encoding="utf-8") as fh:
+        creds = json.load(fh)
+    ctx = getattr(page, "_kids_context", None)
+    req = ctx.request if ctx else page.request
+    origin = os.environ.get("KIDS_E2E_LOGIN_ORIGIN", "https://test.simishu.ai").rstrip("/")
+    if creds.get("ticket"):
+        # 站点属主是管理员（宿主 Docker 站点要求），固定密码登录拒绝管理员，使用平台一次性票据建立真实会话
+        resp = req.get(origin + "/web/auth/ticket", params={"t": creds["ticket"]}, max_redirects=0)
+        assert resp.status == 302 and "supai_session" in (resp.headers.get("set-cookie") or ""), f"ticket login failed: HTTP {resp.status}"
+        return
+    resp = req.post(
+        origin + "/web/auth/test-login",
+        data=json.dumps({"account": creds["account"], "password": creds["password"]}),
+        headers={"Content-Type": "application/json", "X-Requested-With": "supai-web", "Origin": origin},
+    )
+    assert resp.ok, f"test-login failed: HTTP {resp.status}"
+
+
 def wait_text(page, expected, timeout=6000):
     page.wait_for_function("(t) => window.__kidsIsland.getState().subtitle.text === t", arg=expected, timeout=timeout)
 
@@ -37,7 +61,12 @@ def test_testenv_full_flow(server, browser, shots_dir):
     page_errors = []
     page.on("pageerror", lambda e: page_errors.append(str(e)))
     try:
+        login_test_env(page, server["base_url"])
         goto_ready(page, server["base_url"])
+        for _ in range(40):
+            if page.evaluate("document.fonts.check('16px KidsRound')"):
+                break
+            page.wait_for_timeout(200)
         assert_layout(page, 1024, 768, "测试环境横屏首页")
         assert get_state(page)["stage"]["kind"] == "companion"
         shot(page, shots_dir, "testenv-01-landscape-home.png")

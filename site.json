@@ -1,0 +1,15 @@
+{
+  "title": "小小AI启蒙岛",
+  "mode": "dynamic",
+  "spa": true,
+  "description": "面向 4～5 岁起步的全屏游戏化启蒙教学站点（固定框架 × 大纲驱动课程包 × 确定性记分统计 × AI 快速导航与现场改题）",
+  "permissions": [
+    "whoami",
+    "tasks:create:site_scoped",
+    "tasks:message:site_scoped",
+    "tasks:read:site_scoped",
+    "voice:tts",
+    "voice:asr"
+  ],
+  "api": []
+}

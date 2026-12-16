@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" role="img" aria-label="rainbow">
+  <rect width="400" height="220" fill="#e8f6ff"/>
+  <g fill="none" stroke-width="14">
+    <path d="M40 200a160 160 0 0 1 320 0" stroke="#ff6b6b"/>
+    <path d="M54 200a146 146 0 0 1 292 0" stroke="#ffa94d"/>
+    <path d="M68 200a132 132 0 0 1 264 0" stroke="#ffe066"/>
+    <path d="M82 200a118 118 0 0 1 236 0" stroke="#8ce99a"/>
+    <path d="M96 200a104 104 0 0 1 208 0" stroke="#74c0fc"/>
+    <path d="M110 200a90 90 0 0 1 180 0" stroke="#748ffc"/>
+    <path d="M124 200a76 76 0 0 1 152 0" stroke="#b197fc"/>
+  </g>
+</svg>

@@ -13,6 +13,7 @@
 
 - [总体系统架构与指令协议](docs/architecture.md)
 - [4～5 岁 12 周三阶教学大纲](docs/curriculum-4-5.md)
+- [后端底座运行与 API（阶段 1）](docs/backend.md)
 
 ## 规划目录结构
 

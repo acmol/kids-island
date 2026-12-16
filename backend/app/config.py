@@ -1,0 +1,43 @@
+"""运行配置：全部来自环境变量，不含任何密钥默认值。"""
+from __future__ import annotations
+
+import os
+import secrets
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _flag(name: str, default: bool) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+@dataclass
+class Settings:
+    db_path: Path = field(default_factory=lambda: Path(os.environ.get("KIDS_DB", ROOT / "data" / "kids.db")))
+    courses_dir: Path = field(default_factory=lambda: Path(os.environ.get("KIDS_COURSES_DIR", ROOT / "courses")))
+    templates_dir: Path = field(default_factory=lambda: Path(os.environ.get("KIDS_TEMPLATES_DIR", ROOT / "templates")))
+    media_dir: Path = field(default_factory=lambda: Path(os.environ.get("KIDS_MEDIA_DIR", ROOT / "media")))
+    # 平台代理注入的访客身份头（按顺序取第一个非空）。仅在站点位于可信代理之后时才可信。
+    whoami_headers: tuple[str, ...] = field(
+        default_factory=lambda: tuple(
+            h.strip().lower()
+            for h in os.environ.get("KIDS_WHOAMI_HEADERS", "x-supai-user,x-supai-user-id,x-supai-uid").split(",")
+            if h.strip()
+        )
+    )
+    # 本地开发：没有身份头时降级为 local_owner；线上应设 KIDS_ALLOW_LOCAL_OWNER=0
+    allow_local_owner: bool = field(default_factory=lambda: _flag("KIDS_ALLOW_LOCAL_OWNER", True))
+    timezone: str = field(default_factory=lambda: os.environ.get("KIDS_TZ", "Asia/Shanghai"))
+    ai_provider: str = field(default_factory=lambda: os.environ.get("KIDS_AI_PROVIDER", "mock"))
+    # 家长算术锁令牌签名密钥；未配置则每次启动随机生成（重启后令牌失效）
+    secret: str = field(default_factory=lambda: os.environ.get("KIDS_SECRET") or secrets.token_hex(32))
+    default_daily_limit_minutes: int = 20
+    parent_token_ttl_sec: int = 600
+    challenge_ttl_sec: int = 120
+    event_buffer_size: int = 200
+    max_html_bytes: int = 64 * 1024

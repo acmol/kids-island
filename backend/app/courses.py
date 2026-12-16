@@ -1,0 +1,222 @@
+"""课程包加载器：通用读取 courses/<pack_id>/course-pack.json，不写死年龄段或题目。"""
+from __future__ import annotations
+
+import json
+import logging
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+
+log = logging.getLogger("kids.courses")
+
+PACK_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+DEFAULT_DOMAINS = [
+    {"id": "math", "name": "数感与逻辑"},
+    {"id": "literacy", "name": "识字与表达"},
+    {"id": "coding", "name": "编程与AI启蒙"},
+    {"id": "science", "name": "科普与习惯"},
+]
+
+
+class Domain(BaseModel):
+    id: str
+    name: str = ""
+
+
+class Outfit(BaseModel):
+    id: str
+    name: str = ""
+    stars_required: int = Field(ge=0)
+
+
+class Lesson(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    id: str
+    title: str = ""
+    domain: str
+    kind: str  # template | html | image | video | companion
+    template: str | None = None
+    args: dict[str, Any] = Field(default_factory=dict)
+    html: str | None = None
+    src: str | None = None
+    caption: str | None = None
+    scene: str | None = None
+    subtitle: str | None = None
+    audio_url: str | None = None
+    hanzi: list[str] = Field(default_factory=list)
+    placeholder: bool = False
+
+    @model_validator(mode="after")
+    def _check_kind(self) -> "Lesson":
+        need = {"template": "template", "html": "html", "image": "src", "video": "src", "companion": None}
+        if self.kind not in need:
+            raise ValueError(f"lesson {self.id}: unknown kind {self.kind!r}")
+        field_name = need[self.kind]
+        if field_name and not getattr(self, field_name):
+            raise ValueError(f"lesson {self.id}: kind={self.kind} requires {field_name}")
+        return self
+
+
+class Week(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    week: int
+    title: str = ""
+    lessons: list[Lesson]
+
+
+class Pack(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    pack_id: str
+    title: str = ""
+    description: str = ""
+    domains: list[Domain] = Field(default_factory=lambda: [Domain(**d) for d in DEFAULT_DOMAINS])
+    outfits: list[Outfit] = Field(default_factory=list)
+    weeks: list[Week]
+
+    @model_validator(mode="after")
+    def _check(self) -> "Pack":
+        domains = {d.id for d in self.domains}
+        seen: set[str] = set()
+        for w in self.weeks:
+            for les in w.lessons:
+                if les.id in seen:
+                    raise ValueError(f"duplicate lesson id {les.id}")
+                seen.add(les.id)
+                if les.domain not in domains:
+                    raise ValueError(f"lesson {les.id}: domain {les.domain!r} not declared")
+        return self
+
+
+def resolve_url(pack_id: str, value: str | None) -> str | None:
+    """课程包内相对路径 -> /courses/<pack>/...；绝对路径与 URL 原样返回。"""
+    if not value:
+        return value
+    if value.startswith(("/", "http://", "https://", "data:")):
+        return value
+    return f"/courses/{pack_id}/{value}"
+
+
+@dataclass
+class LoadedPack:
+    pack: Pack
+    root: Path
+    mtime: float
+    lessons: dict[str, tuple[Lesson, int]] = field(default_factory=dict)  # id -> (lesson, week)
+
+
+class CourseStore:
+    def __init__(self, courses_dir: Path):
+        self.dir = courses_dir
+        self._cache: dict[str, LoadedPack] = {}
+        self.invalid: dict[str, str] = {}
+
+    def refresh(self) -> None:
+        found: set[str] = set()
+        if self.dir.is_dir():
+            for child in sorted(self.dir.iterdir()):
+                f = child / "course-pack.json"
+                if not (child.is_dir() and f.is_file()):
+                    continue
+                found.add(child.name)
+                mtime = f.stat().st_mtime
+                cached = self._cache.get(child.name)
+                if cached and cached.mtime == mtime:
+                    continue
+                try:
+                    if not PACK_ID_RE.match(child.name):
+                        raise ValueError("illegal pack directory name")
+                    pack = Pack.model_validate(json.loads(f.read_text("utf-8")))
+                    if pack.pack_id != child.name:
+                        raise ValueError(f"pack_id {pack.pack_id!r} != directory {child.name!r}")
+                    lp = LoadedPack(pack, child, mtime)
+                    for w in pack.weeks:
+                        for les in w.lessons:
+                            lp.lessons[les.id] = (les, w.week)
+                    self._cache[child.name] = lp
+                    self.invalid.pop(child.name, None)
+                except (ValueError, ValidationError, OSError) as e:
+                    self._cache.pop(child.name, None)
+                    self.invalid[child.name] = str(e)[:500]
+                    log.warning("course pack %s invalid: %s", child.name, str(e)[:500])
+        for gone in set(self._cache) - found:
+            self._cache.pop(gone)
+        for gone in set(self.invalid) - found:
+            self.invalid.pop(gone)
+
+    def packs(self) -> list[LoadedPack]:
+        self.refresh()
+        return [self._cache[k] for k in sorted(self._cache)]
+
+    def get(self, pack_id: str) -> LoadedPack | None:
+        if not PACK_ID_RE.match(pack_id):
+            return None
+        self.refresh()
+        return self._cache.get(pack_id)
+
+    def find_lesson(self, lesson_id: str, pack_id: str | None = None) -> tuple[LoadedPack, Lesson, int] | None:
+        for lp in ([self.get(pack_id)] if pack_id else self.packs()):
+            if lp and lesson_id in lp.lessons:
+                les, week = lp.lessons[lesson_id]
+                return lp, les, week
+        return None
+
+    def domain_ids(self) -> set[str]:
+        ids: set[str] = set()
+        for lp in self.packs():
+            ids |= {d.id for d in lp.pack.domains}
+        return ids or {d["id"] for d in DEFAULT_DOMAINS}
+
+    def outfits(self) -> list[Outfit]:
+        seen: dict[str, Outfit] = {}
+        for lp in self.packs():
+            for o in lp.pack.outfits:
+                seen.setdefault(o.id, o)
+        return sorted(seen.values(), key=lambda o: o.stars_required)
+
+
+def lesson_summary(lp: LoadedPack, les: Lesson, week: int, order: int) -> dict[str, Any]:
+    asset = les.src if les.kind in ("image", "video") else None
+    exists = True
+    if asset and not asset.startswith(("/", "http")):
+        exists = (lp.root / asset).is_file()
+    return {
+        "id": les.id, "pack_id": lp.pack.pack_id, "title": les.title, "domain": les.domain,
+        "kind": les.kind, "template": les.template, "week": week, "order": order,
+        "placeholder": les.placeholder, "asset_exists": exists or les.placeholder,
+    }
+
+
+def lesson_command(pack_id: str, les: Lesson) -> dict[str, Any]:
+    """课程 -> 统一舞台指令（architecture §3.1 stage.show）。"""
+    cmd: dict[str, Any] = {"op": "stage.show", "kind": les.kind}
+    if les.kind == "template":
+        cmd.update(template=les.template, args=les.args)
+    elif les.kind == "html":
+        cmd["html"] = les.html
+    elif les.kind == "image":
+        cmd.update(src=resolve_url(pack_id, les.src), caption=les.caption or "")
+    elif les.kind == "video":
+        cmd.update(src=resolve_url(pack_id, les.src), autoplay=True)
+    else:
+        cmd["scene"] = les.scene or "default"
+    return cmd
+
+
+def catalog(lp: LoadedPack) -> dict[str, Any]:
+    weeks, by_domain = [], {d.id: [] for d in lp.pack.domains}
+    for w in sorted(lp.pack.weeks, key=lambda x: x.week):
+        items = []
+        for i, les in enumerate(w.lessons):
+            s = lesson_summary(lp, les, w.week, i)
+            items.append(s)
+            by_domain[les.domain].append(les.id)
+        weeks.append({"week": w.week, "title": w.title, "lessons": items})
+    return {
+        "pack_id": lp.pack.pack_id, "title": lp.pack.title, "description": lp.pack.description,
+        "domains": [d.model_dump() for d in lp.pack.domains],
+        "weeks": weeks, "by_domain": by_domain,
+        "outfits": [o.model_dump() for o in lp.pack.outfits],
+    }

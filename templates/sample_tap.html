@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>sample_tap（底座自测模板）</title>
+<style>
+  html,body{margin:0;height:100dvh;overflow:hidden;background:#fff6d8;font-family:system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  #btn{position:absolute;inset:20% 20%;border:0;border-radius:32px;background:#ffb347;box-shadow:0 10px 0 #d98a1f;font-size:min(14vw,96px);color:#fff}
+  #btn:active{transform:translateY(8px);box-shadow:0 2px 0 #d98a1f}
+</style>
+</head>
+<body>
+<button id="btn">0</button>
+<script>
+// 只用于验证 StageBridge 契约：init(args) / onAct(action,payload) / emit(event,data)。真正的 6 个模板在阶段 3。
+(function () {
+  var target = 3, n = 0, btn = document.getElementById("btn"), emitted = [];
+  function emit(name, data) { emitted.push([name, data]); (window.parent !== window) && window.parent.postMessage({ stage: name, data: data }, "*"); }
+  window.StageBridge = {
+    init: function (args) { target = (args && args.target) || target; n = 0; btn.textContent = n; },
+    onAct: function (action) { if (action === "celebrate") btn.style.background = "#8ce99a"; },
+    emit: emit, _emitted: emitted
+  };
+  if (window.supai && window.supai.args) window.StageBridge.init(window.supai.args);
+  btn.addEventListener("click", function () {
+    n += 1; btn.textContent = n;
+    if (n >= target) emit("lesson.result", { score: 100, attempts: n, wrong_count: 0, hints_used: 0 });
+  });
+})();
+</script>
+</body>
+</html>

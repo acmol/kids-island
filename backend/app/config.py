@@ -26,7 +26,7 @@ class Settings:
     whoami_headers: tuple[str, ...] = field(
         default_factory=lambda: tuple(
             h.strip().lower()
-            for h in os.environ.get("KIDS_WHOAMI_HEADERS", "x-supai-user-id,x-supai-uid").split(",")
+            for h in os.environ.get("KIDS_WHOAMI_HEADERS", "x-supai-user,x-supai-user-id,x-supai-uid").split(",")
             if h.strip()
         )
     )

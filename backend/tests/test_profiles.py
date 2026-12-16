@@ -7,6 +7,8 @@ def test_whoami_header_and_local_fallback(client):
     assert client.get("/_supai/whoami").json() == {"id": "local_owner", "source": "local_fallback", "local": True}
     r = client.get("/_supai/whoami", headers={"x-supai-user-id": "u_123"}).json()
     assert r["id"] == "u_123" and r["local"] is False
+    r = client.get("/_supai/whoami", headers={"X-Supai-User": "ref_abc", "x-supai-user-id": "other"}).json()
+    assert r == {"id": "ref_abc", "source": "header:x-supai-user", "local": False}
 
 
 def test_whoami_rejects_illegal_id(client):

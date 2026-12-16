@@ -17,7 +17,7 @@ python -m uvicorn backend.app.main:app_factory --factory --port 8000
 |---|---|---|
 | `KIDS_DB` | `data/kids.db` | SQLite 文件 |
 | `KIDS_COURSES_DIR` / `KIDS_TEMPLATES_DIR` / `KIDS_MEDIA_DIR` | `courses/` `templates/` `media/` | 静态与课程目录 |
-| `KIDS_WHOAMI_HEADERS` | `x-supai-user-id,x-supai-uid` | 平台代理注入的访客身份头（按序取第一个非空） |
+| `KIDS_WHOAMI_HEADERS` | `x-supai-user,x-supai-user-id,x-supai-uid` | 平台代理注入的访客身份头（真实头名 `X-Supai-User`，源码核对自 supai 的 site_proxy.py；按序取第一个非空） |
 | `KIDS_ALLOW_LOCAL_OWNER` | `1` | 无身份头时降级 `local_owner`；**线上必须设为 `0`** |
 | `KIDS_TZ` | `Asia/Shanghai` | “每天”的边界（时长、日统计） |
 | `KIDS_AI_PROVIDER` | `mock` | `none` / `mock`（规则引擎）；M3 再接同路授权桥 |

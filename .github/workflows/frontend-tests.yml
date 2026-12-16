@@ -1,0 +1,29 @@
+name: frontend-tests
+
+on:
+  push:
+    branches: [master, "feat/**"]
+  pull_request:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - run: pip install -r backend/requirements-dev.txt playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: 运行阶段 2 全流程 E2E（真实 uvicorn + SQLite + Chromium）
+        env:
+          KIDS_SHOTS_DIR: artifacts/frontend
+        run: python -m pytest frontend_tests -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-e2e-screenshots
+          path: artifacts/frontend
+          if-no-files-found: ignore

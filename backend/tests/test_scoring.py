@@ -13,9 +13,10 @@ def test_compute_stars_table(score, wrong, expected):
 def test_perfect_result_persists_everything(client, alice, kid):
     r = result(client, alice, kid, wrong_count=0, hints_used=1, duration_sec=42).json()
     assert r["stars"] == 3 and r["stars_awarded"] == 3 and r["total_stars"] == 3 and r["first_clear"] is True
-    assert r["new_outfits"] == ["hat_red"]
+    # 阶段 2 的 island 包新增了三颗星可解锁的配饰，与 sample 包的 hat_red 一起解锁
+    assert r["new_outfits"] == ["dino_hat", "space_helmet", "hat_red"]
     p = client.get(f"/api/profiles/{kid}", headers=alice).json()
-    assert p["stars"] == 3 and p["unlocked_outfits"] == ["hat_red"]
+    assert p["stars"] == 3 and p["unlocked_outfits"] == ["dino_hat", "hat_red", "space_helmet"]
     st = client.get(f"/api/profiles/{kid}/stats", headers=alice).json()
     assert st["summary"]["results"] == 1 and st["summary"]["lesson_seconds"] == 42
     assert st["summary"]["hints_used"] == 1 and st["summary"]["lessons_cleared"] == 1
@@ -40,7 +41,8 @@ def test_outfit_unlock_thresholds_accumulate_across_lessons(client, alice, kid):
     result(client, alice, kid, lesson_id="sample-image-1")                     # 6
     r = result(client, alice, kid, lesson_id="sample-literacy-1")              # 9 -> 解锁 cape_blue
     assert r.json()["total_stars"] == 9 and r.json()["new_outfits"] == ["cape_blue"]
-    assert client.get(f"/api/profiles/{kid}", headers=alice).json()["unlocked_outfits"] == ["cape_blue", "hat_red"]
+    assert client.get(f"/api/profiles/{kid}", headers=alice).json()["unlocked_outfits"] == [
+        "cape_blue", "crown", "dino_hat", "doctor_glasses", "hat_red", "magic_hat", "space_helmet"]
     # 再玩不会重复解锁
     assert result(client, alice, kid, lesson_id="sample-literacy-1").json()["new_outfits"] == []
 

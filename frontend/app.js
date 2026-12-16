@@ -1,0 +1,1190 @@
+import { Api } from "./js/api.js";
+import { Sfx, SubtitleTrack } from "./js/audio.js";
+import { StageManager } from "./js/stage.js";
+import { BoboView } from "./js/companion.js";
+import { Rewards } from "./js/rewards.js";
+import { kindIcon, outfitIcon, starSvg, clamp } from "./js/icons.js";
+
+const $ = (id) => document.getElementById(id);
+
+const dom = {
+  app: $("app"),
+  mainStage: $("main-stage"),
+  stageView: $("stage-view"),
+  childName: $("child-name"),
+  starCount: $("star-count"),
+  btnDress: $("btn-dress"),
+  btnLessons: $("btn-lessons"),
+  btnParent: $("btn-parent"),
+  subtitleRail: $("subtitle-rail"),
+  subtitleText: $("subtitle-text"),
+  subtitleMood: $("subtitle-mood"),
+  audioStatus: $("audio-status"),
+  btnVoice: $("btn-voice"),
+  lessonList: $("lesson-list"),
+  lessonPackSub: $("lesson-pack-sub"),
+  dressPreview: $("dress-preview"),
+  dressStarCount: $("dress-star-count"),
+  dressCurrent: $("dress-current"),
+  outfitList: $("outfit-list"),
+  parentQuestion: $("parent-question"),
+  parentAnswer: $("parent-answer"),
+  parentError: $("parent-error"),
+  parentKeypad: $("parent-keypad"),
+  parentBody: $("parent-body"),
+  parentSub: $("parent-sub"),
+  parentRefresh: $("parent-refresh"),
+  restLayer: $("rest-layer"),
+  restBobo: $("rest-bobo"),
+  restCountdown: $("rest-countdown"),
+  restContinue: $("rest-continue"),
+  rewardPop: $("reward-pop"),
+  rewardPopupStars: $("reward-pop-stars"),
+  rewardPopTitle: $("reward-pop-title"),
+  rewardPopSub: $("reward-pop-sub"),
+  confettiCanvas: $("confetti-canvas"),
+  toast: $("toast"),
+  bootOverlay: $("boot-overlay"),
+  bootMessage: $("boot-message"),
+  bootRetry: $("boot-retry"),
+};
+
+const LAYERS = ["lessons-layer", "dress-layer", "parent-lock-layer", "parent-layer"];
+const KIND_LABEL = { template: "互动小游戏", html: "互动微课", image: "绘本图片", video: "小视频", companion: "波波陪伴" };
+const OUTFIT_FALLBACK_NAMES = {
+  dino_hat: "恐龙帽",
+  space_helmet: "太空盔",
+  magic_hat: "魔法帽",
+  doctor_glasses: "博士镜",
+  crown: "小皇冠",
+};
+
+function h(tag, props, ...kids) {
+  const node = document.createElement(tag);
+  if (props) {
+    for (const [k, v] of Object.entries(props)) {
+      if (v == null || v === false) continue;
+      if (k === "class") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else if (k === "html") node.innerHTML = v; // 仅用于静态 SVG 图标
+      else if (k === "dataset") Object.assign(node.dataset, v);
+      else if (k === "disabled" || k === "hidden") node[k] = !!v;
+      else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+      else node.setAttribute(k, v === true ? "" : String(v));
+    }
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    node.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return node;
+}
+
+const state = {
+  api: new Api(),
+  sfx: new Sfx(),
+  profile: null,
+  profiles: [],
+  packs: [],
+  pack: null,
+  catalog: null,
+  progress: {},
+  outfits: [],
+  unlocked: new Set(),
+  selectedOutfit: null,
+  domains: new Map(),
+  lessonsById: new Map(),
+  currentLesson: null,
+  pendingLessonMeta: null,
+  processedIds: new Set(),
+  lastEventId: 0,
+  sse: null,
+  parentToken: null,
+  parentTokenExp: 0,
+  parentChallenge: null,
+  parentReport: null,
+  ready: false,
+  booting: false,
+  openLayer: null,
+  lastSubmittedToken: null,
+  resultInFlight: false,
+  dressBobo: null,
+  restBobo: null,
+  restOpen: false,
+  restShown: false,
+  restTimer: null,
+  restRemaining: 0,
+  playAccum: 0,
+  playTimer: null,
+  pollTimer: null,
+  playtime: { used_seconds: 0, limit_seconds: 1200, remaining_seconds: 1200, reached: false },
+  toastTimer: null,
+  stage: null,
+  subtitle: null,
+  rewards: null,
+};
+
+/* ---------- 基础工具 ---------- */
+function storageGet(key) {
+  try { return window.localStorage.getItem(key); } catch (e) { return null; }
+}
+function storageSet(key, value) {
+  try { window.localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+}
+
+function toast(message, ms = 1700) {
+  if (!message) return;
+  dom.toast.textContent = message;
+  dom.toast.hidden = false;
+  if (state.toastTimer) clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => {
+    dom.toast.hidden = true;
+    state.toastTimer = null;
+  }, ms);
+}
+
+function showBoot(show, message, retry = false) {
+  dom.bootOverlay.hidden = !show;
+  if (message) dom.bootMessage.textContent = message;
+  dom.bootRetry.hidden = !retry;
+}
+
+function kindLabel(kind) { return KIND_LABEL[kind] || kind; }
+function domainName(id) {
+  const d = state.domains.get(id);
+  return d || id || "综合";
+}
+function outfitName(id) {
+  if (!id) return "没有配饰";
+  const found = state.outfits.find((o) => o.id === id);
+  return found ? (found.name || OUTFIT_FALLBACK_NAMES[id] || id) : (OUTFIT_FALLBACK_NAMES[id] || id);
+}
+
+/* ---------- 账号 / 课程初始化 ---------- */
+function buildCatalogMaps() {
+  state.domains.clear();
+  state.lessonsById.clear();
+  for (const d of state.catalog.domains || []) state.domains.set(d.id, d.name || d.id);
+  for (const w of state.catalog.weeks || []) {
+    for (const l of w.lessons || []) {
+      const lesson = { ...l, week: w.week, week_title: w.title || "", pack_id: state.catalog.pack_id };
+      state.lessonsById.set(l.id, lesson);
+    }
+  }
+}
+
+function refreshUnlocked() {
+  if (!state.profile) return;
+  const stars = Number(state.profile.stars || 0);
+  const set = new Set(state.profile.unlocked_outfits || []);
+  for (const o of state.outfits) {
+    if (Number(o.stars_required) <= stars) set.add(o.id);
+  }
+  state.unlocked = set;
+  if (state.selectedOutfit && !state.unlocked.has(state.selectedOutfit)) {
+    state.selectedOutfit = null;
+  }
+}
+
+function loadStoredOutfit() {
+  const key = `kids-island:outfit:${state.profile.id}`;
+  const stored = storageGet(key);
+  const known = state.outfits.some((o) => o.id === stored);
+  if (stored && known && state.unlocked.has(stored)) {
+    state.selectedOutfit = stored;
+  } else if (state.unlocked.has("dino_hat")) {
+    state.selectedOutfit = "dino_hat";
+  } else if (stored && state.unlocked.has(stored)) {
+    state.selectedOutfit = stored;
+  } else {
+    state.selectedOutfit = null;
+  }
+}
+
+function persistOutfit() {
+  if (!state.profile) return;
+  storageSet(`kids-island:outfit:${state.profile.id}`, state.selectedOutfit || "");
+}
+
+function applyOutfit() {
+  if (state.stage) state.stage.setOutfit(state.selectedOutfit);
+  if (state.dressBobo) state.dressBobo.setOutfit(state.selectedOutfit);
+}
+
+function updateHeader() {
+  if (!state.profile) return;
+  dom.childName.textContent = state.profile.nickname || "小探险家";
+  state.rewards.setStars(state.profile.stars || 0);
+}
+
+async function loadProgress() {
+  if (!state.profile) return;
+  try {
+    state.progress = (await state.api.get(`/api/profiles/${state.profile.id}/progress`)) || {};
+  } catch (e) {
+    console.warn("[kids-island] load progress failed", e && e.message);
+  }
+}
+
+async function refreshProfile() {
+  if (!state.profile) return;
+  try {
+    const fresh = await state.api.get(`/api/profiles/${state.profile.id}`);
+    state.profile = { ...state.profile, ...fresh };
+    refreshUnlocked();
+    updateHeader();
+    if (state.selectedOutfit === null && state.unlocked.has("dino_hat")) state.selectedOutfit = "dino_hat";
+    applyOutfit();
+  } catch (e) {
+    console.warn("[kids-island] refresh profile failed", e && e.message);
+  }
+}
+
+/* ---------- 舞台 / 字幕 / SSE ---------- */
+function setupStageAndSubtitles() {
+  state.sfx.unlock = state.sfx.unlock.bind(state.sfx);
+  state.stage = new StageManager(dom.stageView, {
+    getOutfit: () => state.selectedOutfit,
+    onVideoChange: (playing) => state.subtitle.setVideoPlaying(playing),
+    onCompanionTap: () => { state.sfx.play("happy"); },
+    onTap: () => { state.sfx.play("tap"); },
+  });
+  state.subtitle = new SubtitleTrack({
+    textEl: dom.subtitleText,
+    railEl: dom.subtitleRail,
+    moodEl: dom.subtitleMood,
+    statusEl: dom.audioStatus,
+    voiceBtn: dom.btnVoice,
+    onSpeakingChange: (speaking) => {
+      if (state.stage) state.stage.setCompanionTalking(speaking);
+    },
+  });
+  state.rewards = new Rewards({
+    jarBtn: dom.btnDress,
+    countEl: dom.starCount,
+    canvas: dom.confettiCanvas,
+    popEl: dom.rewardPop,
+    popStars: dom.rewardPopupStars,
+    popTitle: dom.rewardPopTitle,
+    popSub: dom.rewardPopSub,
+    sfx: state.sfx,
+  });
+  window.addEventListener("resize", () => {
+    if (state.rewards) state.rewards._resize();
+  });
+}
+
+function showWelcomeCompanion() {
+  state.stage.show({ op: "stage.show", kind: "companion", scene: "island" }, { local: true, title: "波波" });
+  state.subtitle.speak({
+    text: "你好呀，我是波波！点一点右上角的「选课」，挑一个喜欢的冒险吧！",
+    mood: "happy",
+  }, { local: true, silent: true });
+}
+
+async function restoreStageState() {
+  try {
+    const st = await state.api.get(`/api/profiles/${state.profile.id}/stage/state`);
+    state.lastEventId = Math.max(state.lastEventId, Number(st.last_event_id) || 0);
+    if (st.stage && st.stage.op) {
+      applyCommand(st.stage, null, null);
+      if (st.subtitle && st.subtitle.op) applyCommand(st.subtitle, null, null);
+    }
+  } catch (e) {
+    console.warn("[kids-island] restore stage state failed", e && e.message);
+  }
+}
+
+function connectSSE() {
+  if (state.sse) {
+    try { state.sse.close(); } catch (e) { /* ignore */ }
+  }
+  const url = `/api/profiles/${state.profile.id}/stage/stream?after=${encodeURIComponent(state.lastEventId)}`;
+  let es;
+  try {
+    es = new EventSource(url);
+  } catch (e) {
+    console.warn("[kids-island] EventSource unavailable", e && e.message);
+    document.body.dataset.sse = "unsupported";
+    return;
+  }
+  state.sse = es;
+  es.onopen = () => { document.body.dataset.sse = "connected"; };
+  es.onerror = () => { document.body.dataset.sse = "reconnecting"; };
+  es.onmessage = (ev) => {
+    let cmd;
+    try { cmd = JSON.parse(ev.data); } catch (e) { return; }
+    const id = Number(ev.lastEventId) || 0;
+    applyCommand(cmd, id || null, null);
+  };
+}
+
+let pollBusy = false;
+
+async function pollStageEvents() {
+  if (pollBusy || !state.profile || !state.ready) return;
+  pollBusy = true;
+  // 平台代理偶发单次请求长时间不返回；2.5 秒中断，避免卡住后续轮询
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 2500);
+  try {
+    const res = await fetch(`/api/profiles/${state.profile.id}/stage/events?after=${encodeURIComponent(state.lastEventId)}`, {
+      credentials: "same-origin", cache: "no-store", signal: ctrl.signal,
+    });
+    if (res.ok) {
+      const r = await res.json();
+      const events = (r && r.events) || [];
+      for (const ev of events) {
+        if (!ev) continue;
+        if (ev.command) applyCommand(ev.command, ev.id || null, null);
+        else if (ev.id && ev.id > state.lastEventId) state.lastEventId = ev.id;
+      }
+    }
+  } catch (e) {
+    /* 轮询失败/超时静默等待下一轮，SSE 可用时不受影响 */
+  } finally {
+    clearTimeout(timer);
+    pollBusy = false;
+  }
+}
+
+function startEventPolling() {
+  if (state.pollTimer) clearInterval(state.pollTimer);
+  // 平台站点代理会缓冲 SSE 响应，这里用后端已有的 /stage/events 轮询兜底，保证字幕/指令照常到达
+  state.pollTimer = setInterval(pollStageEvents, 600);
+  pollStageEvents();
+}
+
+function applyCommand(cmd, eventId, metaOverride) {
+  if (!cmd || typeof cmd !== "object" || typeof cmd.op !== "string") return;
+  if (eventId != null && eventId > 0) {
+    if (state.processedIds.has(eventId)) return;
+    state.processedIds.add(eventId);
+    if (eventId > state.lastEventId) state.lastEventId = eventId;
+  }
+  if (cmd.op === "stage.show") {
+    let meta = metaOverride;
+    if (!meta && state.pendingLessonMeta) {
+      const p = state.pendingLessonMeta;
+      const matchesTemplate = cmd.kind === "template" && p.kind === "template" && p.template === cmd.template;
+      const matchesKind = cmd.kind === p.kind && cmd.kind !== "template";
+      if (matchesTemplate || matchesKind) meta = p;
+    }
+    if (meta) {
+      state.currentLesson = meta;
+      if (state.pendingLessonMeta === meta) state.pendingLessonMeta = null;
+    } else if (!metaOverride && state.currentLesson && state.currentLesson.kind !== cmd.kind) {
+      state.currentLesson = null;
+    }
+    state.stage.show(cmd, meta || {});
+    if (cmd.kind === "companion") {
+      state.stage.setCompanionTalking(state.subtitle.getState().speaking);
+      if (cmd.scene === "sleepy") openRestScreen("sleepy");
+    }
+    return;
+  }
+  if (cmd.op === "subtitle.speak") {
+    state.subtitle.speak(cmd);
+    return;
+  }
+  if (cmd.op === "stage.act") {
+    const ok = state.stage.act(cmd.action || "", cmd.payload || {});
+    if (!ok) console.info("[kids-island] stage.act ignored", cmd.action);
+    return;
+  }
+  console.info("[kids-island] unknown op ignored", cmd.op);
+}
+
+function handleStageEvent(name, data) {
+  if (!name) return;
+  if (name === "lesson.result") {
+    submitLessonResult(data && typeof data === "object" ? data : {});
+  } else if (name === "stage.wrong") {
+    postWrongSignal(data && typeof data === "object" ? data : {});
+  } else if (name === "child.speak") {
+    const transcript = typeof data.transcript === "string" ? data.transcript.slice(0, 500) : "";
+    if (transcript) {
+      state.api.post(`/api/profiles/${state.profile.id}/events`, { event: "child.speak", transcript }).catch(() => {});
+    }
+  } else if (name === "stage.ready") {
+    document.body.dataset.stageReady = "1";
+  }
+}
+
+function postWrongSignal(data) {
+  if (!state.profile) return;
+  const meta = state.currentLesson || {};
+  const payload = {
+    event: "stage.wrong",
+    lesson_id: meta.id || "adhoc",
+    consecutive_wrong: clamp(Math.round(Number(data.consecutive_wrong) || 0), 0, 99),
+    selected: data.selected === undefined ? null : data.selected,
+    expected: data.expected === undefined ? null : data.expected,
+  };
+  state.api.post(`/api/profiles/${state.profile.id}/events`, payload).catch((e) => {
+    console.warn("[kids-island] stage.wrong report failed", e && e.message);
+  });
+}
+
+async function submitLessonResult(data) {
+  if (!state.profile) return;
+  const token = state.stage.getState().token;
+  if (state.resultInFlight || state.lastSubmittedToken === token) {
+    console.info("[kids-island] lesson.result ignored (duplicate/in-flight)", { token, inFlight: state.resultInFlight, lastToken: state.lastSubmittedToken });
+    return;
+  }
+  state.resultInFlight = true;
+  state.lastSubmittedToken = token;
+  const meta = state.currentLesson || {};
+  const payload = {
+    lesson_id: meta.id || `adhoc-${Date.now()}`,
+    pack_id: meta.pack_id || state.catalog.pack_id,
+    domain: meta.domain || "math",
+    template: meta.template || meta.kind || "template",
+    score: clamp(Math.round(Number(data.score) || 0), 0, 100),
+    attempts: clamp(Math.round(Number(data.attempts) || 1), 0, 1000),
+    wrong_count: clamp(Math.round(Number(data.wrong_count) || 0), 0, 1000),
+    hints_used: clamp(Math.round(Number(data.hints_used) || 0), 0, 1000),
+    duration_sec: clamp(Math.round(Number(data.duration_sec) || 1), 0, 10800),
+    wrong_details: Array.isArray(data.wrong_details) ? data.wrong_details.slice(0, 50) : [],
+  };
+  if (Array.isArray(data.learned_chars)) payload.learned_chars = data.learned_chars.slice(0, 64);
+  try {
+    const resp = await state.api.post(`/api/profiles/${state.profile.id}/lesson-result`, payload);
+    const prevUnlocked = new Set(state.unlocked);
+    const backendNew = (resp.new_outfits || []).map((o) => (typeof o === "string" ? o : o.id)).filter(Boolean);
+    state.profile.stars = resp.total_stars;
+    const owned = new Set(state.profile.unlocked_outfits || []);
+    for (const id of backendNew) owned.add(id);
+    state.profile.unlocked_outfits = Array.from(owned);
+    refreshUnlocked();
+    if (!state.selectedOutfit && state.unlocked.has("dino_hat")) state.selectedOutfit = "dino_hat";
+    updateHeader();
+    applyOutfit();
+    const newlyVisible = backendNew.filter((id) => !prevUnlocked.has(id) && state.outfits.some((o) => o.id === id));
+    state.rewards.celebrate({
+      stars: resp.stars,
+      starsAwarded: resp.stars_awarded,
+      totalStars: resp.total_stars,
+      newOutfits: newlyVisible,
+      stageRect: dom.stageView.getBoundingClientRect(),
+    });
+    if (newlyVisible.length) {
+      const names = newlyVisible.map((id) => outfitName(id)).join("、");
+      toast(`解锁新配饰：${names}！去换装间看看吧`, 2600);
+    } else if (resp.first_clear) {
+      toast(`闯关成功！获得 ${resp.stars} 颗星星`, 1700);
+    }
+    loadProgress();
+  } catch (e) {
+    console.error("[kids-island] lesson-result failed", e);
+    state.lastSubmittedToken = null;
+    toast("没记住这次成绩，我们再试一次吧", 2200);
+  } finally {
+    state.resultInFlight = false;
+  }
+}
+
+/* ---------- 选课抽屉 ---------- */
+function renderStarsRow(best) {
+  const row = h("span", { class: "star-row", "aria-hidden": "true" });
+  for (let i = 0; i < 3; i++) {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = starSvg(i < best ? "on" : "off");
+    row.appendChild(tpl.content.firstElementChild);
+  }
+  return row;
+}
+
+function renderLessonDrawer() {
+  if (!state.catalog) return;
+  dom.lessonPackSub.textContent = `${state.catalog.title || "课程目录"} · 点一下就能开始`;
+  const frag = document.createDocumentFragment();
+  for (const week of state.catalog.weeks || []) {
+    const block = h("div", { class: "week-block" });
+    block.append(h("div", { class: "week-head", text: week.title || `第 ${week.week} 周` }));
+    for (const l of week.lessons || []) {
+      const key = `${state.catalog.pack_id}/${l.id}`;
+      const best = (state.progress[key] && state.progress[key].best_stars) || 0;
+      const current = state.currentLesson && state.currentLesson.id === l.id && state.stage.getState().kind !== "companion";
+      const btn = h("button", {
+        type: "button",
+        class: `lesson-card${current ? " current" : ""}`,
+        "data-testid": `lesson-${l.id}`,
+        "data-kind": l.kind,
+        "data-lesson-id": l.id,
+        "aria-label": `${l.title}（${kindLabel(l.kind)}）`,
+      },
+        h("span", { class: "lesson-icon", "data-domain": l.domain, html: kindIcon(l.kind) }),
+        h("span", { class: "lesson-info" },
+          h("span", { class: "lesson-title", text: l.title || l.id }),
+          h("span", { class: "lesson-meta" },
+            h("span", { class: "kind-chip", "data-kind": l.kind, text: kindLabel(l.kind) }),
+            h("span", { text: domainName(l.domain) })
+          )
+        ),
+        h("span", { class: "lesson-best" },
+          renderStarsRow(best),
+          h("span", { text: best > 0 ? `最佳 ${best} 星` : "还没玩过" })
+        )
+      );
+      btn.addEventListener("click", () => navigateToLesson(l));
+      block.appendChild(btn);
+    }
+    frag.appendChild(block);
+  }
+  dom.lessonList.replaceChildren(frag);
+}
+
+function openLessonDrawer() {
+  // 先展示缓存进度；后台刷新进度但不在打开期间重建列表，避免点击瞬间按钮被替换
+  showLayer("lessons-layer");
+  renderLessonDrawer();
+  state.sfx.play("open");
+  loadProgress();
+}
+
+async function navigateToLesson(lesson) {
+  if (!lesson || !state.profile) return;
+  closeLayer("lessons-layer");
+  state.sfx.play("tap");
+  state.pendingLessonMeta = lesson;
+  try {
+    const resp = await state.api.post("/api/stage/navigate", {
+      profile_id: state.profile.id,
+      lesson_id: lesson.id,
+      pack_id: state.catalog.pack_id,
+    });
+    if (resp.warnings && resp.warnings.length) console.info("[kids-island] navigate warnings", resp.warnings);
+    const id = Array.isArray(resp.event_ids) && resp.event_ids.length ? resp.event_ids[0] : null;
+    if (resp.command) applyCommand(resp.command, id, lesson);
+    if (state.pendingLessonMeta === lesson) state.pendingLessonMeta = null;
+  } catch (e) {
+    state.pendingLessonMeta = null;
+    console.error("[kids-island] navigate failed", e);
+    toast("舞台暂时打不开，再试一次吧", 2000);
+    state.sfx.play("wrong");
+  }
+}
+
+/* ---------- 换装间 ---------- */
+function openDressPanel() {
+  showLayer("dress-layer");
+  state.sfx.play("open");
+  renderDressPanel();
+  refreshProfile();
+}
+
+function renderDressPanel() {
+  if (!state.profile) return;
+  refreshUnlocked();
+  dom.dressStarCount.textContent = String(state.profile.stars || 0);
+  if (!state.dressBobo) {
+    state.dressBobo = new BoboView(dom.dressPreview, { outfit: state.selectedOutfit, baseState: "idle" });
+  } else {
+    state.dressBobo.setOutfit(state.selectedOutfit);
+  }
+  dom.dressCurrent.textContent = `现在戴着：${state.selectedOutfit ? outfitName(state.selectedOutfit) : "没有配饰"}`;
+  dom.dressCurrent.dataset.outfit = state.selectedOutfit || "none";
+  const options = [{ id: null, name: "不戴配饰", stars_required: 0 }].concat(
+    [...state.outfits].sort((a, b) => Number(a.stars_required) - Number(b.stars_required))
+  );
+  const frag = document.createDocumentFragment();
+  for (const o of options) {
+    const isNone = !o.id;
+    const unlocked = isNone || state.unlocked.has(o.id) || Number(o.stars_required) <= Number(state.profile.stars || 0);
+    const equipped = state.selectedOutfit === (isNone ? null : o.id);
+    const need = Math.max(0, Number(o.stars_required || 0) - Number(state.profile.stars || 0));
+    const stateText = isNone ? (equipped ? "已脱下" : "不戴") : (!unlocked ? `还差 ${need} 颗星` : (equipped ? "已穿戴" : "穿上"));
+    const btn = h("button", {
+      type: "button",
+      class: `outfit-card${equipped ? " equipped" : ""}`,
+      "data-testid": `outfit-${isNone ? "none" : o.id}`,
+      "data-outfit-id": isNone ? "none" : o.id,
+      "data-unlocked": unlocked ? "true" : "false",
+      "data-equipped": equipped ? "true" : "false",
+      disabled: !unlocked,
+      "aria-label": `${isNone ? "不戴配饰" : (o.name || outfitName(o.id))}，${stateText}`,
+    },
+      h("span", { class: "outfit-thumb", html: outfitIcon(isNone ? "none" : o.id) }),
+      h("span", { class: "outfit-info" },
+        h("span", { class: "outfit-name", text: isNone ? "不戴配饰" : (o.name || outfitName(o.id)) }),
+        h("span", { class: "outfit-req", text: isNone ? "轻松自在一整天" : `需要 ${o.stars_required} 颗星星` })
+      ),
+      h("span", { class: "outfit-state", text: stateText })
+    );
+    btn.addEventListener("click", () => {
+      if (!unlocked) return;
+      state.selectedOutfit = isNone ? null : o.id;
+      persistOutfit();
+      applyOutfit();
+      state.sfx.play("tap");
+      renderDressPanel();
+      toast(isNone ? "波波把配饰收好啦" : `波波戴上了${o.name || outfitName(o.id)}！`, 1400);
+    });
+    frag.appendChild(btn);
+  }
+  dom.outfitList.replaceChildren(frag);
+}
+
+/* ---------- 家长算术锁与看板 ---------- */
+async function openParentEntry() {
+  if (state.parentToken && Date.now() < state.parentTokenExp) {
+    openParentPanel();
+    return;
+  }
+  state.parentToken = null;
+  await openParentLock();
+}
+
+async function openParentLock() {
+  showLayer("parent-lock-layer");
+  closeLayer("parent-layer");
+  state.sfx.play("open");
+  dom.parentQuestion.textContent = "正在出题…";
+  dom.parentQuestion.dataset.challenge = "";
+  dom.parentAnswer.value = "";
+  dom.parentError.textContent = "";
+  state.parentChallenge = null;
+  try {
+    const ch = await state.api.post("/api/parent/challenge");
+    state.parentChallenge = ch;
+    dom.parentQuestion.textContent = ch.question || "题目准备中";
+    dom.parentQuestion.dataset.challenge = ch.challenge || "";
+    setTimeout(() => { try { dom.parentAnswer.focus(); } catch (e) { /* ignore */ } }, 40);
+  } catch (e) {
+    dom.parentQuestion.textContent = "题目跑丢了";
+    dom.parentError.textContent = "网络有点慢，请关掉再试一次";
+  }
+}
+
+async function submitParentAnswer() {
+  const raw = dom.parentAnswer.value.trim();
+  const lockSheet = dom.parentQuestion.closest(".lock-sheet");
+  if (!/^\d{1,6}$/.test(raw)) {
+    dom.parentError.textContent = "请输入数字答案哦";
+    shake(lockSheet);
+    return;
+  }
+  if (!state.parentChallenge) {
+    dom.parentError.textContent = "题目失效了，请关掉再打开";
+    return;
+  }
+  try {
+    const resp = await state.api.post("/api/parent/unlock", {
+      challenge: state.parentChallenge.challenge,
+      answer: Number(raw),
+    });
+    state.parentToken = resp.parent_token;
+    state.parentTokenExp = Date.now() + (Number(resp.expires_in) || 600) * 1000;
+    closeLayer("parent-lock-layer");
+    state.sfx.play("unlock");
+    openParentPanel();
+  } catch (e) {
+    dom.parentError.textContent = e && e.status === 403 ? "答案不对哦，再算一算吧" : "连不上小岛，请稍后再试";
+    dom.parentAnswer.value = "";
+    shake(lockSheet);
+    state.sfx.play("wrong");
+    setTimeout(() => { try { dom.parentAnswer.focus(); } catch (err) { /* ignore */ } }, 40);
+  }
+}
+
+function shake(node) {
+  if (!node) return;
+  node.classList.remove("shake");
+  void node.offsetWidth;
+  node.classList.add("shake");
+}
+
+function buildKeypad() {
+  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "clear", "0", "ok"];
+  for (const key of keys) {
+    const label = key === "clear" ? "清空" : key === "ok" ? "确定" : key;
+    const btn = h("button", {
+      type: "button",
+      "data-key": key,
+      "data-testid": `keypad-${key}`,
+      text: label,
+      "aria-label": label,
+    });
+    btn.addEventListener("click", () => {
+      if (key === "clear") {
+        dom.parentAnswer.value = "";
+        dom.parentError.textContent = "";
+        state.sfx.play("tap");
+      } else if (key === "ok") {
+        submitParentAnswer();
+      } else {
+        if (dom.parentAnswer.value.length < 4) dom.parentAnswer.value += key;
+        dom.parentError.textContent = "";
+        state.sfx.play("tap");
+      }
+    });
+    dom.parentKeypad.appendChild(btn);
+  }
+}
+
+async function openParentPanel() {
+  if (!state.parentToken) {
+    await openParentLock();
+    return;
+  }
+  showLayer("parent-layer");
+  state.sfx.play("open");
+  openParentPanel._lastReport = null;
+  dom.parentBody.replaceChildren(h("div", { class: "empty-tip", text: "正在读取成长记录…" }));
+  await loadParentReport();
+}
+
+async function loadParentReport() {
+  if (!state.profile || !state.parentToken) return;
+  try {
+    const rep = await state.api.get(`/api/parent/profiles/${state.profile.id}/report?parent_token=${encodeURIComponent(state.parentToken)}`, {
+      "X-Parent-Token": state.parentToken,
+    });
+    state.parentReport = rep;
+    renderParentReport(rep);
+  } catch (e) {
+    if (e && e.status === 403) {
+      state.parentToken = null;
+      closeLayer("parent-layer");
+      await openParentLock();
+    } else {
+      dom.parentBody.replaceChildren(h("div", { class: "empty-tip", text: "读取失败，请点右上角「刷新」再试一次" }));
+    }
+  }
+}
+
+function renderParentReport(rep) {
+  if (!rep) return;
+  const prof = rep.profile || state.profile;
+  const stats = rep.stats || {};
+  const summary = stats.summary || {};
+  const playtime = rep.playtime || {};
+  dom.parentSub.textContent = `${prof.nickname || "小探险家"} · 真实答题数据来自本站数据库`;
+  const frag = document.createDocumentFragment();
+
+  const usedMin = Math.round((Number(playtime.used_seconds) || 0) / 6) / 10;
+  const limitMin = Math.round((Number(playtime.limit_seconds) || 0) / 60);
+  const kpis = [
+    ["kpi-stars", String(summary.total_stars != null ? summary.total_stars : (prof.stars || 0)), "总星星"],
+    ["kpi-results", String(summary.results != null ? summary.results : 0), "闯关次数"],
+    ["kpi-cleared", String(summary.lessons_cleared != null ? summary.lessons_cleared : 0), "已完成课程"],
+    ["kpi-hanzi", String(summary.known_hanzi != null ? summary.known_hanzi : 0), "已认汉字"],
+    ["kpi-wrong", String(summary.wrong_book_open != null ? summary.wrong_book_open : 0), "待攻克错题"],
+    ["kpi-playtime", `${usedMin}/${limitMin}`, "今日游玩（分钟）"],
+  ];
+  const kpiGrid = h("div", { class: "kpi-grid" });
+  for (const [testid, value, label] of kpis) {
+    kpiGrid.appendChild(h("div", { class: "kpi", "data-testid": testid },
+      h("b", { text: value }),
+      h("span", { text: label })
+    ));
+  }
+  frag.appendChild(kpiGrid);
+
+  const domainCard = h("div", { class: "panel-card" },
+    h("h3", null, "四大领域正确率", h("span", { class: "hint-text", text: "按答题记录计算" }))
+  );
+  const domainList = h("div", { class: "domain-list" });
+  for (const d of stats.domains || []) {
+    const acc = d.accuracy == null ? 0 : Math.round(Number(d.accuracy) * 100);
+    const scoreText = d.accuracy == null ? "还没练习" : `${acc}%`;
+    const row = h("div", { class: "domain-row", "data-testid": `domain-${d.domain}`, "data-accuracy": d.accuracy == null ? "" : String(d.accuracy) },
+      h("span", { class: "domain-name", text: domainName(d.domain) }),
+      h("span", { class: "domain-bar" }, h("i", { style: `width:${clamp(acc, 0, 100)}%` })),
+      h("span", { class: "domain-value", text: scoreText })
+    );
+    domainList.appendChild(row);
+  }
+  domainCard.appendChild(domainList);
+  frag.appendChild(domainCard);
+
+  const dailyCard = h("div", { class: "panel-card" },
+    h("h3", null, "最近 7 天游玩", h("span", { class: "hint-text", text: "每日护眼时长" }))
+  );
+  const daily = stats.daily || [];
+  const maxPlay = Math.max(1, ...daily.map((d) => Number(d.play_seconds) || 0));
+  const chart = h("div", { class: "daily-chart", "data-testid": "daily-chart" });
+  for (const d of daily) {
+    const play = Number(d.play_seconds) || 0;
+    const height = Math.round(clamp(play / maxPlay, 0, 1) * 80) + 4;
+    const mins = Math.round((play / 60) * 10) / 10;
+    const col = h("div", { class: "day-col", "data-testid": `daily-${d.day}`, "data-play-seconds": String(play), "data-results": String(d.results || 0),
+      title: `${d.day}：${mins} 分钟，闯关 ${d.results || 0} 次` },
+      h("span", { class: "day-val", text: `${mins}分` }),
+      h("div", { class: "day-bar-wrap" }, h("div", { class: "day-bar", style: `height:${height}px` })),
+      h("span", { class: "day-label", text: String(d.day || "").slice(5) })
+    );
+    chart.appendChild(col);
+  }
+  dailyCard.appendChild(chart);
+  frag.appendChild(dailyCard);
+
+  const wrongCard = h("div", { class: "panel-card" },
+    h("h3", null, "错题小本本", h("span", { class: "hint-text", text: `待攻克 ${summary.wrong_book_open || 0} 道` }))
+  );
+  const weak = stats.weak_points || [];
+  if (weak.length) {
+    for (const w of weak) {
+      const title = (state.lessonsById.get(w.lesson_id) || {}).title || w.lesson_id;
+      wrongCard.appendChild(h("div", { class: "list-row", "data-testid": `weak-${w.lesson_id}` },
+        h("span", { text: title }),
+        h("span", { class: "muted", text: `平均 ${w.avg_score} 分 · 错 ${w.wrong_total} 次` })
+      ));
+    }
+  }
+  const wb = rep.wrong_book || [];
+  for (const item of wb.slice(0, 5)) {
+    const title = (state.lessonsById.get(item.lesson_id) || {}).title || item.lesson_id || "小练习";
+    const d = item.detail || {};
+    const desc = d.selected != null && d.expected != null ? `选了 ${d.selected}，正确是 ${d.expected}` : "";
+    wrongCard.appendChild(h("div", { class: "list-row" },
+      h("span", { text: `错题：${title}` }),
+      h("span", { class: "muted", text: desc })
+    ));
+  }
+  if (!weak.length && !wb.length) {
+    wrongCard.appendChild(h("div", { class: "empty-tip", text: "暂时没有薄弱点，真棒！" }));
+  }
+  frag.appendChild(wrongCard);
+
+  const settingsCard = h("div", { class: "panel-card" },
+    h("h3", null, "护眼小约定", h("span", { class: "hint-text", text: "保存后立即生效" }))
+  );
+  const limitInput = h("input", {
+    type: "number", id: "parent-limit", min: 1, max: 180, step: 1,
+    value: String(prof.daily_limit_minutes || 20), inputmode: "numeric",
+    "data-testid": "parent-limit", "aria-label": "每日护眼时长（分钟）",
+  });
+  const difficultySelect = h("select", { id: "parent-difficulty", "data-testid": "parent-difficulty", "aria-label": "难度模式" });
+  for (const [val, label] of [["easy", "轻松模式"], ["normal", "标准模式"], ["hard", "挑战模式"]]) {
+    const opt = h("option", { value: val, text: label });
+    if ((prof.difficulty || "normal") === val) opt.selected = true;
+    difficultySelect.appendChild(opt);
+  }
+  const noteArea = h("textarea", {
+    id: "parent-note", maxlength: 500, "data-testid": "parent-note",
+    placeholder: "比如：今天记得多喝水，玩完和妈妈一起分享新学的字～",
+    "aria-label": "家长叮嘱",
+  });
+  noteArea.value = prof.parent_note || "";
+  const saveStatus = h("span", { class: "save-status", id: "parent-save-status", "data-testid": "parent-save-status" });
+  const saveBtn = h("button", {
+    type: "button", class: "primary-btn", id: "parent-save", "data-testid": "parent-save", text: "保存约定",
+  });
+  saveBtn.addEventListener("click", async () => {
+    const limit = Number(limitInput.value);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 180) {
+      saveStatus.textContent = "护眼时长请填 1～180 的整数";
+      saveStatus.classList.add("err");
+      shake(settingsCard);
+      return;
+    }
+    saveStatus.classList.remove("err");
+    saveStatus.textContent = "正在保存…";
+    saveBtn.disabled = true;
+    try {
+      const patch = {
+        daily_limit_minutes: limit,
+        difficulty: difficultySelect.value,
+        parent_note: noteArea.value.trim(),
+      };
+      const updated = await state.api.patch(`/api/parent/profiles/${state.profile.id}/settings?parent_token=${encodeURIComponent(state.parentToken)}`, patch, {
+        "X-Parent-Token": state.parentToken,
+      });
+      state.profile = { ...state.profile, ...updated };
+      state.playtime.limit_seconds = limit * 60;
+      state.sfx.play("correct");
+      saveStatus.textContent = `已保存：每天最多玩 ${limit} 分钟`;
+      saveStatus.classList.remove("err");
+      toast("护眼约定已保存", 1500);
+    } catch (e) {
+      if (e && e.status === 403) {
+        state.parentToken = null;
+        closeLayer("parent-layer");
+        await openParentLock();
+      } else {
+        saveStatus.textContent = "保存失败，请稍后再试";
+        saveStatus.classList.add("err");
+      }
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+  settingsCard.appendChild(h("div", { class: "settings-grid" },
+    h("div", { class: "field" }, h("label", { for: "parent-limit", text: "每天最多玩多久（分钟，1～180）" }), limitInput),
+    h("div", { class: "field" }, h("label", { for: "parent-difficulty", text: "难度模式" }), difficultySelect),
+    h("div", { class: "field" }, h("label", { for: "parent-note", text: "爸爸妈妈的叮嘱" }), noteArea),
+    h("div", { class: "save-row" }, saveBtn, saveStatus)
+  ));
+  frag.appendChild(settingsCard);
+
+  dom.parentBody.replaceChildren(frag);
+}
+
+/* ---------- 护眼计时与休息界面 ---------- */
+function updatePlaytimeState(st) {
+  if (!st) return;
+  state.playtime = { ...state.playtime, ...st };
+}
+
+async function sendPlaytime(seconds = 5) {
+  if (!state.profile) return null;
+  try {
+    const st = await state.api.post(`/api/profiles/${state.profile.id}/playtime`, { seconds: clamp(seconds, 1, 300) });
+    updatePlaytimeState(st);
+    if (st && st.reached) openRestScreen("reached");
+    return st;
+  } catch (e) {
+    console.warn("[kids-island] playtime heartbeat failed", e && e.message);
+    return null;
+  }
+}
+
+function startPlaytime() {
+  if (state.playTimer) clearInterval(state.playTimer);
+  state.playAccum = 0;
+  state.api.get(`/api/profiles/${state.profile.id}/playtime`).then((st) => {
+    updatePlaytimeState(st);
+    if (st && st.reached) openRestScreen("reached");
+  }).catch(() => {});
+  state.playTimer = setInterval(() => {
+    if (!state.ready || state.restOpen || document.visibilityState !== "visible") return;
+    state.playAccum += 1;
+    if (state.playAccum >= 5) {
+      const sec = state.playAccum;
+      state.playAccum = 0;
+      sendPlaytime(sec);
+    }
+  }, 1000);
+}
+
+function openRestScreen(reason = "reached") {
+  if (state.restOpen) return;
+  if (state.restShown && reason !== "force") return;
+  state.restOpen = true;
+  state.restShown = true;
+  closeAllLayers();
+  dom.restLayer.hidden = false;
+  if (!state.restBobo || state.restBobo.container !== dom.restBobo) {
+    state.restBobo = new BoboView(dom.restBobo, { outfit: state.selectedOutfit, baseState: "sleepy" });
+  } else {
+    state.restBobo.setOutfit(state.selectedOutfit);
+    state.restBobo.setState("sleepy");
+  }
+  state.restRemaining = 20;
+  dom.restContinue.disabled = true;
+  dom.restContinue.textContent = "我休息好啦";
+  dom.restCountdown.textContent = `休息倒计时 ${state.restRemaining} 秒`;
+  state.sfx.play("rest");
+  if (state.restTimer) clearInterval(state.restTimer);
+  state.restTimer = setInterval(() => {
+    state.restRemaining -= 1;
+    if (state.restRemaining <= 0) {
+      clearInterval(state.restTimer);
+      state.restTimer = null;
+      dom.restCountdown.textContent = "休息好啦，慢慢睁开眼睛吧";
+      dom.restContinue.disabled = false;
+    } else {
+      dom.restCountdown.textContent = `休息倒计时 ${state.restRemaining} 秒`;
+    }
+  }, 1000);
+}
+
+function closeRestScreen() {
+  if (!state.restOpen) return;
+  state.restOpen = false;
+  if (state.restTimer) { clearInterval(state.restTimer); state.restTimer = null; }
+  dom.restLayer.hidden = true;
+  state.restBobo = null;
+  state.playAccum = 0;
+  state.sfx.play("tap");
+  toast("欢迎回来，小眼睛休息好啦～", 1600);
+}
+
+/* ---------- 图层与事件绑定 ---------- */
+function showLayer(id) {
+  for (const lid of LAYERS) {
+    const node = $(lid);
+    if (node) node.hidden = lid !== id;
+  }
+  state.openLayer = id;
+}
+
+function closeLayer(id) {
+  const node = $(id);
+  if (!node || node.hidden) return;
+  node.hidden = true;
+  if (state.openLayer === id) state.openLayer = null;
+}
+
+function closeAllLayers() {
+  for (const lid of LAYERS) {
+    const node = $(lid);
+    if (node) node.hidden = true;
+  }
+  state.openLayer = null;
+}
+
+function bindUi() {
+  document.addEventListener("pointerdown", () => state.sfx.unlock(), { passive: true });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && !state.restOpen && state.openLayer) {
+      closeLayer(state.openLayer);
+      state.sfx.play("close");
+    }
+  });
+  document.addEventListener("dblclick", (ev) => ev.preventDefault(), { passive: false });
+  document.addEventListener("contextmenu", (ev) => ev.preventDefault());
+  try { document.addEventListener("gesturestart", (ev) => ev.preventDefault()); } catch (e) { /* ignore */ }
+
+  for (const node of document.querySelectorAll("[data-close]")) {
+    node.addEventListener("click", () => {
+      const id = node.getAttribute("data-close");
+      closeLayer(id);
+      state.sfx.play("close");
+    });
+  }
+
+  dom.btnVoice.addEventListener("click", () => {
+    state.sfx.play("tap");
+    state.subtitle.toggleVoice();
+  });
+  dom.btnLessons.addEventListener("click", () => openLessonDrawer());
+  dom.btnDress.addEventListener("click", () => openDressPanel());
+  dom.btnParent.addEventListener("click", () => openParentEntry());
+  dom.parentRefresh.addEventListener("click", () => {
+    state.sfx.play("tap");
+    loadParentReport();
+  });
+  dom.restContinue.addEventListener("click", () => closeRestScreen());
+  dom.parentAnswer.addEventListener("input", () => {
+    dom.parentAnswer.value = dom.parentAnswer.value.replace(/\D/g, "").slice(0, 4);
+  });
+  dom.parentAnswer.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      submitParentAnswer();
+    }
+  });
+  dom.bootRetry.addEventListener("click", () => { if (!state.booting) boot(); });
+
+  window.addEventListener("message", (ev) => {
+    const d = ev.data;
+    if (!d || typeof d !== "object") return;
+    let name = "";
+    if (typeof d.stage === "string") name = d.stage;
+    else if (typeof d.event === "string") name = d.event;
+    else if (typeof d.type === "string" && d.type.startsWith("kids-island:")) name = d.type.slice("kids-island:".length);
+    if (!name) return;
+    if (!state.stage || !state.stage.isActiveFrame(ev.source)) {
+      if (name === "lesson.result" || name === "stage.wrong") {
+        console.warn("[kids-island] bridge message ignored: source mismatch", name, "sourceNull=" + (ev.source == null));
+      }
+      return;
+    }
+    const data = d.data && typeof d.data === "object" ? d.data : (d.data == null ? {} : { value: d.data });
+    handleStageEvent(name, data);
+  });
+
+  window.addEventListener("pagehide", () => {
+    if (state.playAccum >= 1) {
+      const sec = state.playAccum;
+      state.playAccum = 0;
+      try {
+        const blob = new Blob([JSON.stringify({ seconds: sec })], { type: "application/json" });
+        if (navigator.sendBeacon) navigator.sendBeacon(`/api/profiles/${state.profile.id}/playtime`, blob);
+      } catch (e) { /* ignore */ }
+    }
+  });
+}
+
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").then((reg) => {
+      document.body.dataset.sw = "registered";
+      if (reg && reg.active) document.body.dataset.swActive = "1";
+    }).catch((e) => {
+      console.info("[kids-island] sw register skipped", e && e.message);
+    });
+  });
+}
+
+/* ---------- 启动 ---------- */
+async function boot() {
+  if (state.booting) return;
+  state.booting = true;
+  state.ready = false;
+  document.body.dataset.ready = "false";
+  showBoot(true, "正在加载你的冒险地图");
+  try {
+    const courses = await state.api.get("/api/courses");
+    state.packs = courses.packs || [];
+    state.pack = state.packs.find((p) => p.pack_id === "island") || state.packs[0];
+    if (!state.pack) throw new Error("还没有可玩的课程包");
+    state.catalog = await state.api.get(`/api/courses/${encodeURIComponent(state.pack.pack_id)}/catalog`);
+    state.outfits = state.catalog.outfits || [];
+    buildCatalogMaps();
+    let profiles = await state.api.get("/api/profiles");
+    if (!Array.isArray(profiles) || !profiles.length) {
+      const created = await state.api.post("/api/profiles", { nickname: "小探险家", theme: "island" });
+      profiles = [created];
+    }
+    state.profiles = profiles;
+    state.profile = profiles[0];
+    await loadProgress();
+    refreshUnlocked();
+    loadStoredOutfit();
+    updateHeader();
+    applyOutfit();
+    showWelcomeCompanion();
+    await restoreStageState();
+    connectSSE();
+    startEventPolling();
+    startPlaytime();
+    showBoot(false);
+    state.ready = true;
+    document.body.dataset.ready = "true";
+    window.dispatchEvent(new CustomEvent("kids-ready"));
+  } catch (e) {
+    console.error("[kids-island] boot failed", e);
+    showBoot(true, (e && e.message) || "小岛暂时连不上，请稍后再试", true);
+  } finally {
+    state.booting = false;
+  }
+}
+
+function publicState() {
+  return {
+    ready: state.ready,
+    profileId: state.profile ? state.profile.id : null,
+    nickname: state.profile ? state.profile.nickname : null,
+    stars: state.profile ? state.profile.stars : null,
+    packId: state.catalog ? state.catalog.pack_id : null,
+    stage: state.stage ? state.stage.getState() : null,
+    subtitle: state.subtitle ? state.subtitle.getState() : null,
+    rewards: state.rewards ? state.rewards.getState() : null,
+    selectedOutfit: state.selectedOutfit,
+    unlockedOutfits: Array.from(state.unlocked),
+    currentLesson: state.currentLesson ? { id: state.currentLesson.id, title: state.currentLesson.title, kind: state.currentLesson.kind } : null,
+    parentUnlocked: !!(state.parentToken && Date.now() < state.parentTokenExp),
+    restOpen: state.restOpen,
+    playtime: { ...state.playtime },
+    sse: document.body.dataset.sse || null,
+    sfxPlays: state.sfx.plays,
+    openLayer: state.openLayer,
+  };
+}
+
+setupStageAndSubtitles();
+bindUi();
+buildKeypad();
+registerServiceWorker();
+window.__kidsIsland = {
+  getState: publicState,
+  sendPlaytime,
+  refreshPlaytime: () => sendPlaytime(1),
+};
+boot();

@@ -6,6 +6,7 @@ COPY backend backend
 COPY courses courses
 COPY templates templates
 COPY media media
+COPY frontend frontend
 ENV KIDS_DB=/tmp/kids.db PYTHONUNBUFFERED=1
 EXPOSE 8000
 USER 10001

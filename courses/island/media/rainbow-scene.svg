@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-label="雨过天晴，彩虹挂在天空">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fd8ff"/>
+      <stop offset="0.55" stop-color="#d8f3ff"/>
+      <stop offset="1" stop-color="#fff4cf"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff3a8" stop-opacity="0.95"/>
+      <stop offset="0.55" stop-color="#ffd66b" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffd66b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b6e88d"/>
+      <stop offset="1" stop-color="#7fcf74"/>
+    </linearGradient>
+    <linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fdc82"/>
+      <stop offset="1" stop-color="#55b96b"/>
+    </linearGradient>
+    <linearGradient id="hill3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6ecb78"/>
+      <stop offset="1" stop-color="#3fa45e"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
+
+  <rect width="960" height="600" fill="url(#sky)"/>
+
+  <!-- 太阳与光晕 -->
+  <g transform="translate(790 110)">
+    <circle r="120" fill="url(#sunGlow)"/>
+    <circle r="52" fill="#ffd45e"/>
+    <circle r="52" fill="none" stroke="#fff1b0" stroke-width="6" stroke-dasharray="10 14" stroke-linecap="round" transform="scale(1.28)"/>
+    <circle cx="-16" cy="-12" r="6" fill="#5b4636"/>
+    <circle cx="16" cy="-12" r="6" fill="#5b4636"/>
+    <path d="M-14 10 Q0 24 14 10" fill="none" stroke="#5b4636" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="-25" cy="4" r="8" fill="#ffb3a7" opacity="0.8"/>
+    <circle cx="25" cy="4" r="8" fill="#ffb3a7" opacity="0.8"/>
+  </g>
+
+  <!-- 远景云 -->
+  <g fill="#ffffff" opacity="0.85">
+    <g transform="translate(90 90)">
+      <ellipse cx="0" cy="22" rx="72" ry="24"/>
+      <circle cx="-28" cy="6" r="28"/>
+      <circle cx="12" cy="-6" r="34"/>
+      <circle cx="44" cy="12" r="24"/>
+    </g>
+    <g transform="translate(560 70) scale(0.75)">
+      <ellipse cx="0" cy="22" rx="72" ry="24"/>
+      <circle cx="-28" cy="6" r="28"/>
+      <circle cx="12" cy="-6" r="34"/>
+      <circle cx="44" cy="12" r="24"/>
+    </g>
+  </g>
+
+  <!-- 七色彩虹 -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M 96 470 A 384 384 0 0 1 864 470" stroke="#ff7a7a" stroke-width="38"/>
+    <path d="M 114 470 A 366 366 0 0 1 846 470" stroke="#ffa95e" stroke-width="38"/>
+    <path d="M 132 470 A 348 348 0 0 1 828 470" stroke="#ffe66d" stroke-width="38"/>
+    <path d="M 150 470 A 330 330 0 0 1 810 470" stroke="#9be27a" stroke-width="38"/>
+    <path d="M 168 470 A 312 312 0 0 1 792 470" stroke="#6fd3f2" stroke-width="38"/>
+    <path d="M 186 470 A 294 294 0 0 1 774 470" stroke="#7ea9ff" stroke-width="38"/>
+    <path d="M 204 470 A 276 276 0 0 1 756 470" stroke="#c48cff" stroke-width="38"/>
+  </g>
+
+  <!-- 彩虹尽头的云朵 -->
+  <g fill="#ffffff" opacity="0.95">
+    <g transform="translate(104 462)">
+      <ellipse cx="0" cy="18" rx="78" ry="26"/>
+      <circle cx="-30" cy="2" r="28"/>
+      <circle cx="10" cy="-10" r="34"/>
+      <circle cx="46" cy="8" r="26"/>
+    </g>
+    <g transform="translate(856 462)">
+      <ellipse cx="0" cy="18" rx="78" ry="26"/>
+      <circle cx="-30" cy="2" r="28"/>
+      <circle cx="10" cy="-10" r="34"/>
+      <circle cx="46" cy="8" r="26"/>
+    </g>
+  </g>
+
+  <!-- 彩虹上的云朵小虫和飞鸟 -->
+  <g stroke="#5b4636" stroke-width="5" fill="none" stroke-linecap="round">
+    <path d="M 300 150 q 14 -14 28 0 q 14 -14 28 0"/>
+    <path d="M 380 112 q 10 -10 20 0 q 10 -10 20 0"/>
+  </g>
+
+  <!-- 远山与草地 -->
+  <path d="M 0 470 Q 180 400 380 462 Q 560 500 720 445 Q 850 410 960 455 L 960 600 L 0 600 Z" fill="url(#hill1)"/>
+  <path d="M 0 512 Q 210 448 440 510 Q 640 562 960 488 L 960 600 L 0 600 Z" fill="url(#hill2)"/>
+  <path d="M 0 556 Q 250 512 520 554 Q 760 590 960 544 L 960 600 L 0 600 Z" fill="url(#hill3)"/>
+
+  <!-- 花朵与蝴蝶 -->
+  <g>
+    <g transform="translate(150 540)">
+      <path d="M0 20 Q -4 0 0 -16" stroke="#2f8f4e" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <circle cx="0" cy="-20" r="10" fill="#ff8fa3"/>
+      <circle cx="-12" cy="-28" r="8" fill="#ffb3c1"/>
+      <circle cx="12" cy="-28" r="8" fill="#ffb3c1"/>
+      <circle cx="-12" cy="-12" r="8" fill="#ffb3c1"/>
+      <circle cx="12" cy="-12" r="8" fill="#ffb3c1"/>
+      <circle cx="0" cy="-20" r="6" fill="#ffe16b"/>
+    </g>
+    <g transform="translate(250 566) scale(0.8)">
+      <path d="M0 20 Q -4 0 0 -16" stroke="#2f8f4e" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <circle cx="0" cy="-20" r="10" fill="#a78bfa"/>
+      <circle cx="-12" cy="-28" r="8" fill="#c4b5fd"/>
+      <circle cx="12" cy="-28" r="8" fill="#c4b5fd"/>
+      <circle cx="-12" cy="-12" r="8" fill="#c4b5fd"/>
+      <circle cx="12" cy="-12" r="8" fill="#c4b5fd"/>
+      <circle cx="0" cy="-20" r="6" fill="#ffe16b"/>
+    </g>
+    <g transform="translate(700 556) scale(0.9)">
+      <path d="M0 20 Q -4 0 0 -16" stroke="#2f8f4e" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <circle cx="0" cy="-20" r="10" fill="#ffd166"/>
+      <circle cx="-12" cy="-28" r="8" fill="#ffe3a1"/>
+      <circle cx="12" cy="-28" r="8" fill="#ffe3a1"/>
+      <circle cx="-12" cy="-12" r="8" fill="#ffe3a1"/>
+      <circle cx="12" cy="-12" r="8" fill="#ffe3a1"/>
+      <circle cx="0" cy="-20" r="6" fill="#ff8fa3"/>
+    </g>
+    <g transform="translate(820 574) scale(0.7)">
+      <path d="M0 20 Q -4 0 0 -16" stroke="#2f8f4e" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <circle cx="0" cy="-20" r="10" fill="#ff8fa3"/>
+      <circle cx="-12" cy="-28" r="8" fill="#ffb3c1"/>
+      <circle cx="12" cy="-28" r="8" fill="#ffb3c1"/>
+      <circle cx="-12" cy="-12" r="8" fill="#ffb3c1"/>
+      <circle cx="12" cy="-12" r="8" fill="#ffb3c1"/>
+      <circle cx="0" cy="-20" r="6" fill="#ffe16b"/>
+    </g>
+    <!-- 小蝴蝶 -->
+    <g transform="translate(470 330)">
+      <ellipse cx="-12" cy="-4" rx="14" ry="11" fill="#ff9ec4" transform="rotate(-24)"/>
+      <ellipse cx="12" cy="-4" rx="14" ry="11" fill="#ffb8d4" transform="rotate(24)"/>
+      <ellipse cx="-10" cy="10" rx="10" ry="8" fill="#ffc6dc" transform="rotate(18)"/>
+      <ellipse cx="10" cy="10" rx="10" ry="8" fill="#ffd9e7" transform="rotate(-18)"/>
+      <rect x="-2" y="-8" width="4" height="22" rx="2" fill="#5b4636"/>
+      <path d="M0 -8 Q -6 -18 -12 -16 M0 -8 Q 6 -18 12 -16" stroke="#5b4636" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#8fd8ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <title>小小AI启蒙岛</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="scenery" aria-hidden="true">
+    <div class="sun-disc"></div>
+    <div class="cloud cloud-a"></div>
+    <div class="cloud cloud-b"></div>
+    <div class="cloud cloud-c"></div>
+    <svg class="hills" viewBox="0 0 1440 900" preserveAspectRatio="none">
+      <path d="M0 610 Q 240 500 480 590 T 960 560 Q 1200 520 1440 600 L 1440 900 L 0 900 Z" fill="#b4e89a" opacity=".72"/>
+      <path d="M0 680 Q 300 600 600 670 T 1200 650 Q 1340 640 1440 680 L 1440 900 L 0 900 Z" fill="#8fdc82" opacity=".82"/>
+      <path d="M0 760 Q 260 700 520 756 T 1040 748 Q 1260 742 1440 780 L 1440 900 L 0 900 Z" fill="#6ecb78"/>
+    </svg>
+    <div class="grass-blades"></div>
+  </div>
+
+  <div id="app" class="app">
+    <main id="main-stage" class="main-stage" data-edge-frame="storybook" data-stage-kind="companion" data-testid="main-stage" aria-label="主舞台">
+      <div class="stage-top">
+        <div class="brand">
+          <span class="brand-island" aria-hidden="true">
+            <svg viewBox="0 0 48 48">
+              <circle cx="24" cy="24" r="22" fill="#ffd35c"/>
+              <path d="M8 32 Q 20 22 30 30 T 42 29 L 42 40 Q 24 46 8 40 Z" fill="#71cf86"/>
+              <path d="M24 10 l3.2 6.6 7.3 1 -5.3 5.1 1.3 7.2 -6.5 -3.4 -6.5 3.4 1.3 -7.2 -5.3 -5.1 7.3 -1z" fill="#fff8e1" stroke="#f3a93b" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <span class="brand-name">小小AI启蒙岛</span>
+            <span class="brand-kid" id="child-name" data-testid="child-name">小探险家</span>
+          </span>
+        </div>
+        <div class="corner-actions" aria-label="角落控制">
+          <button id="btn-dress" class="corner-btn jar-btn" type="button" data-testid="star-jar" aria-label="星星换装间">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="5.5" y="8" width="13" height="12" rx="4.2" fill="#fff3b0" stroke="#c98b2e" stroke-width="1.8"/>
+              <rect x="4.5" y="4.2" width="15" height="3.6" rx="1.7" fill="#f0ad45" stroke="#c98b2e" stroke-width="1.5"/>
+              <path d="M12 10.3l1.1 2.2 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z" fill="#ffb02e" stroke="#e08f1f" stroke-width=".9" stroke-linejoin="round"/>
+            </svg>
+            <span class="jar-count" id="star-count" data-testid="star-count">0</span>
+            <span class="btn-label">换装</span>
+          </button>
+          <button id="btn-lessons" class="corner-btn" type="button" data-testid="open-lessons" aria-label="选课与媒体点播">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 5.5c2.6-.8 5.2-.6 8 1 2.8-1.6 5.4-1.8 8-1v12c-2.6-.8-5.2-.6-8 1-2.8-1.6-5.4-1.8-8-1v-12z" fill="#fff7dd" stroke="#6b4428" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M12 6.5v12" stroke="#6b4428" stroke-width="1.8"/>
+            </svg>
+            <span class="btn-label">选课</span>
+          </button>
+          <button id="btn-parent" class="corner-btn" type="button" data-testid="open-parent" aria-label="家长看板（需要算术锁）">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="5" y="10.5" width="14" height="9.5" rx="3" fill="#d9f3ff" stroke="#3b6f8f" stroke-width="1.8"/>
+              <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#3b6f8f" stroke-width="1.9" stroke-linecap="round"/>
+              <circle cx="12" cy="15" r="1.6" fill="#3b6f8f"/>
+            </svg>
+            <span class="btn-label">家长</span>
+          </button>
+        </div>
+      </div>
+      <div id="stage-view" class="stage-view" data-testid="stage-view" data-stage-kind="companion">
+        <div class="stage-loading" id="stage-loading" hidden>小岛正在布置舞台…</div>
+      </div>
+    </main>
+
+    <section id="subtitle-rail" class="subtitle-rail" data-testid="subtitle-rail" aria-live="polite" aria-label="语音与字幕">
+      <button id="btn-voice" class="voice-orb" type="button" aria-label="语音开关" aria-pressed="true" data-testid="voice-toggle">
+        <svg class="voice-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3l4.2-3.4c.7-.5 1.8 0 1.8.9v9c0 .9-1.1 1.4-1.8.9L7 13.5H4a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1z" fill="#fff" stroke="#8a5a24" stroke-width="1.5" stroke-linejoin="round"/>
+          <path class="wave1" d="M16 8.6a5 5 0 0 1 0 6.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          <path class="wave2" d="M18.7 6.2a8.4 8.4 0 0 1 0 11.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".75"/>
+          <path class="mute-line" d="M15.5 9.5l4.5 5m0-5l-4.5 5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="subtitle-main">
+        <div class="subtitle-meta">
+          <span id="subtitle-mood" class="mood-chip" data-testid="subtitle-mood">开心</span>
+          <span id="audio-status" class="audio-chip" data-testid="audio-status">准备就绪</span>
+        </div>
+        <div id="subtitle-text" class="subtitle-text" data-testid="subtitle-text">正在唤醒小岛…</div>
+      </div>
+      <div class="subtitle-wave" id="subtitle-wave" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+    </section>
+  </div>
+
+  <!-- 选课与媒体点播抽屉 -->
+  <div id="lessons-layer" class="layer" data-testid="lessons-layer" hidden>
+    <div class="scrim" data-close="lessons-layer"></div>
+    <section class="sheet drawer" role="dialog" aria-modal="true" aria-label="选课与媒体点播">
+      <header class="sheet-head">
+        <div>
+          <h2>今天玩什么？</h2>
+          <p class="sheet-sub" id="lesson-pack-sub">选一个喜欢的冒险吧</p>
+        </div>
+        <button type="button" class="round-close" data-close="lessons-layer" aria-label="关闭选课抽屉" data-testid="close-lessons">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div id="lesson-list" class="sheet-body lesson-list" data-testid="lesson-list"></div>
+    </section>
+  </div>
+
+  <!-- 星星换装间 -->
+  <div id="dress-layer" class="layer" data-testid="dress-layer" hidden>
+    <div class="scrim" data-close="dress-layer"></div>
+    <section class="sheet modal dress-sheet" role="dialog" aria-modal="true" aria-label="星星换装间">
+      <header class="sheet-head">
+        <div>
+          <h2>星星换装间</h2>
+          <p class="sheet-sub">攒星星，给波波换上新配饰！</p>
+        </div>
+        <button type="button" class="round-close" data-close="dress-layer" aria-label="关闭换装间" data-testid="close-dress">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="dress-body">
+        <div class="dress-preview">
+          <div class="dress-spotlight" id="dress-preview" data-testid="dress-preview"></div>
+          <div class="dress-stars">我的星星：<b id="dress-star-count">0</b> 颗</div>
+          <div class="dress-current" id="dress-current" data-testid="dress-current">现在戴着：没有配饰</div>
+        </div>
+        <div class="outfit-list" id="outfit-list" data-testid="outfit-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 家长算术锁 -->
+  <div id="parent-lock-layer" class="layer" data-testid="parent-lock-layer" hidden>
+    <div class="scrim" data-close="parent-lock-layer"></div>
+    <section class="sheet modal lock-sheet" role="dialog" aria-modal="true" aria-label="家长算术锁">
+      <header class="sheet-head">
+        <div>
+          <h2>家长小门</h2>
+          <p class="sheet-sub">请爸爸妈妈算一算，回答正确才能进入</p>
+        </div>
+        <button type="button" class="round-close" data-close="parent-lock-layer" aria-label="关闭家长锁" data-testid="close-parent-lock">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="lock-body">
+        <div class="lock-question" id="parent-question" data-testid="parent-question">正在出题…</div>
+        <input id="parent-answer" class="lock-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" placeholder="答案" aria-label="算术题答案" data-testid="parent-answer">
+        <div class="lock-error" id="parent-error" data-testid="parent-error" role="alert"></div>
+        <div class="keypad" id="parent-keypad" data-testid="parent-keypad"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 家长看板 -->
+  <div id="parent-layer" class="layer" data-testid="parent-layer" hidden>
+    <div class="scrim" data-close="parent-layer"></div>
+    <section class="sheet drawer parent-sheet" role="dialog" aria-modal="true" aria-label="家长看板">
+      <header class="sheet-head">
+        <div>
+          <h2>家长看板</h2>
+          <p class="sheet-sub" id="parent-sub">孩子的真实成长记录</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="mini-btn" id="parent-refresh" data-testid="parent-refresh">刷新</button>
+          <button type="button" class="round-close" data-close="parent-layer" aria-label="关闭家长看板" data-testid="close-parent">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>
+      <div class="sheet-body parent-body" id="parent-body" data-testid="parent-body"></div>
+    </section>
+  </div>
+
+  <!-- 护眼休息界面 -->
+  <div id="rest-layer" class="rest-layer" hidden data-testid="rest-screen">
+    <div class="rest-stars" aria-hidden="true"></div>
+    <div class="rest-moon" aria-hidden="true"></div>
+    <div class="rest-card">
+      <div class="rest-bobo" id="rest-bobo" aria-hidden="true"></div>
+      <h2 class="rest-title">波波困啦～</h2>
+      <p class="rest-text">小眼睛也要休息一下哦！<br>看看窗外远远的地方，眨眨眼睛，喝口水吧。</p>
+      <div class="rest-count" id="rest-countdown" data-testid="rest-countdown">休息倒计时 20 秒</div>
+      <button type="button" class="rest-btn" id="rest-continue" data-testid="rest-continue" disabled>我休息好啦</button>
+    </div>
+  </div>
+
+  <div id="reward-pop" class="reward-pop" data-testid="reward-pop" aria-hidden="true">
+    <div class="reward-pop-inner">
+      <div class="reward-stars" id="reward-pop-stars"></div>
+      <div class="reward-title" id="reward-pop-title">太棒啦！</div>
+      <div class="reward-sub" id="reward-pop-sub"></div>
+    </div>
+  </div>
+
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+  <div id="toast" class="toast" role="status" data-testid="toast" hidden></div>
+  <div id="boot-overlay" class="boot-overlay" hidden>
+    <div class="boot-card">
+      <div class="boot-spinner"></div>
+      <h2>小岛正在醒来…</h2>
+      <p id="boot-message">正在加载你的冒险地图</p>
+      <button type="button" class="mini-btn" id="boot-retry" hidden>再试一次</button>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

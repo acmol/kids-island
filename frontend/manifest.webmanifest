@@ -1,0 +1,20 @@
+{
+  "name": "小小AI启蒙岛",
+  "short_name": "启蒙岛",
+  "description": "面向 4～5 岁幼儿的全屏绘本游戏化启蒙岛：互动小游戏、绘本、小视频和会动的波波一起玩。",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#8fd8ff",
+  "theme_color": "#8fd8ff",
+  "lang": "zh-CN",
+  "categories": ["education", "kids", "games"],
+  "icons": [
+    {"src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

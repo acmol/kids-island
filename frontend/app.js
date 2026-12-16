@@ -324,17 +324,26 @@ let pollBusy = false;
 async function pollStageEvents() {
   if (pollBusy || !state.profile || !state.ready) return;
   pollBusy = true;
+  // 平台代理偶发单次请求长时间不返回；2.5 秒中断，避免卡住后续轮询
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 2500);
   try {
-    const r = await state.api.get(`/api/profiles/${state.profile.id}/stage/events?after=${encodeURIComponent(state.lastEventId)}`);
-    const events = (r && r.events) || [];
-    for (const ev of events) {
-      if (!ev) continue;
-      if (ev.command) applyCommand(ev.command, ev.id || null, null);
-      else if (ev.id && ev.id > state.lastEventId) state.lastEventId = ev.id;
+    const res = await fetch(`/api/profiles/${state.profile.id}/stage/events?after=${encodeURIComponent(state.lastEventId)}`, {
+      credentials: "same-origin", cache: "no-store", signal: ctrl.signal,
+    });
+    if (res.ok) {
+      const r = await res.json();
+      const events = (r && r.events) || [];
+      for (const ev of events) {
+        if (!ev) continue;
+        if (ev.command) applyCommand(ev.command, ev.id || null, null);
+        else if (ev.id && ev.id > state.lastEventId) state.lastEventId = ev.id;
+      }
     }
   } catch (e) {
-    /* 轮询失败静默等待下一轮，SSE 可用时不受影响 */
+    /* 轮询失败/超时静默等待下一轮，SSE 可用时不受影响 */
   } finally {
+    clearTimeout(timer);
     pollBusy = false;
   }
 }

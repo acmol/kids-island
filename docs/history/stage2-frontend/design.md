@@ -90,5 +90,5 @@ courses/island/              演示课程包（7 节课覆盖四类主舞台 + 5
 
 ## 5. 未验证项与风险
 - 真机 iPad Safari（含真实系统中文 TTS、iOS 全屏 PWA 安装、触摸手感）无法在本环境验证，列为未验证项。
-- 测试环境为平台临时站（`*.simishu.ai`），依赖平台 `sites_backend` 与 GHCR 镜像构建；正式部署与转正不在本任务范围。
+- 测试环境为平台临时站（`*.simishu.ai`），依赖平台 `sites_backend` 与 GHCR 镜像构建；正式部署与转正不在本任务范围。**2026-12-16 实测**：镜像构建成功、CI 全绿，但平台 `sites_backend` 管理员开关未开启，`publish_site` 返回 403 `SiteNotAllowed`；`test.simishu.ai` 当前仅支持静态站。因此测试环境实测暂无法执行，已在目标 #647 登记待决策 #224，本地真实 FastAPI+SQLite+Chromium 证据已备齐（`frontend_tests/test_stage2_e2e.py`），测试环境脚本已写好并在本地演练通过（`frontend_tests/test_testenv_live.py`）。
 - 课程包仅作阶段 2 演示，不替代阶段 3 的 6 个正式模板与阶段 4 的完整 12 周内容。

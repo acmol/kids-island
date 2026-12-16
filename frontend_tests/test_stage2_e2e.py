@@ -503,6 +503,8 @@ def test_reload_restores_stage_profile_and_outfit(server, browser, shots_dir):
         assert "outfit-space_helmet" in page.locator('[data-testid="dress-preview"] .bobo').get_attribute("class")
         rows = db_rows(server["db_path"], "SELECT score, stars FROM results WHERE profile_id=?", (pid,))
         assert rows == [{"score": 100, "stars": 3}]
+        # PWA：刷新后仍由 Service Worker 接管应用外壳
+        page.wait_for_function("!!(navigator.serviceWorker && navigator.serviceWorker.controller)", timeout=8000)
     finally:
         close_page(page)
 
@@ -609,6 +611,12 @@ def test_layout_all_target_viewports(server, browser, shots_dir):
             m = assert_layout(page, w, h, f"{w}x{h}")
             assert 0.75 <= m["stageRatio"] <= 0.85
             assert 0.12 <= m["railRatio"] <= 0.25
+            if w == 1024:
+                manifest = page.evaluate("fetch('/manifest.webmanifest').then(r => r.json())")
+                assert manifest["display"] == "standalone" and manifest["name"] == "小小AI启蒙岛"
+                assert any(i["sizes"] == "192x192" for i in manifest["icons"]) and any(i["sizes"] == "512x512" for i in manifest["icons"])
+                sw = page.evaluate("navigator.serviceWorker.ready.then(r => ({active: !!r.active, scope: r.scope}))")
+                assert sw["active"], sw
             if (w, h) == (1180, 820):
                 shot(page, shots_dir, f"layout-{w}x{h}.png")
         finally:

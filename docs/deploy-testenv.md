@@ -23,6 +23,13 @@
 }
 ```
 
+## 当前平台状态（2026-12-16）
+
+- 阶段 2 实测 `publish_site` 返回 **403 `SiteNotAllowed`**：「平台未开启站点后端沙箱（管理员开关 `sites_backend`），带 backend 的站点暂不能发布」。
+- `test.simishu.ai` 是 supai 自己的静态测试环境（仅 web + Postgres + 隧道，无 docker.sock / 后端容器运行时），不能承载 kids-island 后端。
+- 已在本项目目标 #647 登记待决策 **#224**（平台开启后发布临时站 / 本地真实环境先验收后补 / 授权独立临时隧道）；平台目标 #630 正在推进站点动态后端能力。
+- 开关开启或由平台管理员协助发布后，使用下方站点包与 `frontend_tests/test_testenv_live.py` 实测；用完 `unpublish_site` 并清理临时 DNS。
+
 要点（阶段 1/2 实测）：
 
 - `image.yml` 在 push `feat/**` / `master` 时构建镜像，tag 为完整 commit sha；测试环境要使用最新 commit 的镜像 tag。

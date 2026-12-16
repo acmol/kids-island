@@ -116,6 +116,7 @@ const state = {
   restRemaining: 0,
   playAccum: 0,
   playTimer: null,
+  pollTimer: null,
   playtime: { used_seconds: 0, limit_seconds: 1200, remaining_seconds: 1200, reached: false },
   toastTimer: null,
   stage: null,
@@ -316,6 +317,33 @@ function connectSSE() {
     const id = Number(ev.lastEventId) || 0;
     applyCommand(cmd, id || null, null);
   };
+}
+
+let pollBusy = false;
+
+async function pollStageEvents() {
+  if (pollBusy || !state.profile || !state.ready) return;
+  pollBusy = true;
+  try {
+    const r = await state.api.get(`/api/profiles/${state.profile.id}/stage/events?after=${encodeURIComponent(state.lastEventId)}`);
+    const events = (r && r.events) || [];
+    for (const ev of events) {
+      if (!ev) continue;
+      if (ev.command) applyCommand(ev.command, ev.id || null, null);
+      else if (ev.id && ev.id > state.lastEventId) state.lastEventId = ev.id;
+    }
+  } catch (e) {
+    /* 轮询失败静默等待下一轮，SSE 可用时不受影响 */
+  } finally {
+    pollBusy = false;
+  }
+}
+
+function startEventPolling() {
+  if (state.pollTimer) clearInterval(state.pollTimer);
+  // 平台站点代理会缓冲 SSE 响应，这里用后端已有的 /stage/events 轮询兜底，保证字幕/指令照常到达
+  state.pollTimer = setInterval(pollStageEvents, 600);
+  pollStageEvents();
 }
 
 function applyCommand(cmd, eventId, metaOverride) {
@@ -1105,6 +1133,7 @@ async function boot() {
     showWelcomeCompanion();
     await restoreStageState();
     connectSSE();
+    startEventPolling();
     startPlaytime();
     showBoot(false);
     state.ready = true;

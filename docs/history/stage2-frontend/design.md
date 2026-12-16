@@ -41,11 +41,13 @@ courses/island/              演示课程包（7 节课覆盖四类主舞台 + 5
 ### D3 沙箱 iframe + StageBridge 协议
 - 决定：`template`/`html` 统一用 `sandbox="allow-scripts"` 的 `srcdoc` iframe，禁用 `allow-same-origin`；父页面在模板 HTML `<head>` 后注入引导脚本，先行写入 `window.supai.args` 并在模板未自定义 `StageBridge` 时提供默认实现，同时监听父页面 `stage.act` 消息调用当前 `window.StageBridge.onAct`。模板自定义 `StageBridge`（如 `sample_tap`、`stage_count`）会覆盖默认实现，`emit` 通过 `postMessage({source:"kids-island-stage", stage, data})` 上报。
 - 安全：父页面只接受当前激活 iframe 的 `event.source` 消息；子页面无法访问父 DOM/存储/同源接口（唯一网络例外：帮助中文显示而放行的 `/fonts/` 静态字体响应，带 `Access-Control-Allow-Origin: *` 与 `OPTIONS` 预检支持，仅字体文件）。
+- 测试环境适配（2026-12-16 实测平台站点代理）：平台代理会剥离后端的 `Access-Control-Allow-Origin` 头，沙箱 iframe 从 opaque origin 取 `/fonts` 会被 CORS 拦；因此 `stage.js` 启动时 fetch 一次字体并转为 data URI 注入每个模板/HTML 的 `srcdoc`（平台 CSP `font-src 'self' data:` 允许）。平台 CSP `frame-src 'none'` 经真实 Chromium 验证不拦 `srcdoc` iframe。
 - 否决：把模板注入主文档（XSS 风险）；`allow-same-origin + allow-scripts` 同时开启（沙箱逃逸风险）。
 
 ### D4 字幕/语音双轨
 - 决定：`SubtitleTrack` 独立管理文字、语气标签、音频。有 `audio_url` 时用 `new Audio()` 播放课程包音频；无音频或加载失败/播放被拒时降级 `speechSynthesis`（`zh-CN`, rate 0.95），并用按文本长度估算的计时器兜底结束说话态（无头环境 voices=0 或静音时不会卡在“说话中”）。视频 `play` 时立即暂停旁白并取消 TTS，状态切换为 `video-muted` 并显示“视频声音播放中 · 旁白静音”；视频播放期间到达的新字幕只更新文字并挂起，暂停/结束后再播放；用户可用喇叭按钮整体静音/恢复。
 - 否决：只有 TTS（无课程原声）；只有音频文件（没有配音的课程就无声）；在视频播放时用同一音量叠播（双声道冲突）。
+- 测试环境适配：平台 `site_proxy.py` 会把响应缓冲成完整字节再返回，SSE `/stage/stream` 不会流式到达；前端在 SSE 之外每 600ms 轮询后端已有的 `GET /api/profiles/{pid}/stage/events?after=` 兜底，按事件 id 幂等去重，因此字幕/`stage.act` 在代理后照常生效（本地也验证了 SSE 完全被阻断的用例）。
 
 ### D5 波波 SVG 与配饰
 - 决定：单套 SVG 角色，用 CSS 类驱动状态：呼吸（body-group）、眨眼（eyes）、说话（嘴部交替 + 更快呼吸）、开心跳起与爱心闪光、思考歪头与气泡、困倦闭眼打哈欠与 Zzz。配饰为 SVG 分组（恐龙帽 `dino_hat` / 太空盔 `space_helmet` / 魔法帽 `magic_hat` / 博士镜 `doctor_glasses` / 小皇冠 `crown`），同一时间穿一件，穿戴选择按档案存 `localStorage`（`kids-island:outfit:<pid>`）；解锁状态以“后端 `profile.unlocked_outfits` ∪ 星星数 ≥ 课程包 `stars_required`”计算，默认免费恐龙帽（0 星）已解锁。

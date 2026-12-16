@@ -20,15 +20,36 @@ function safeMediaSrc(src) {
   return null;
 }
 
-const FONT_STYLE = `<style>@font-face{font-family:"KidsRound";src:url("/fonts/ZCOOLKuaiLe-Regular.ttf") format("truetype");font-display:swap}</style>`;
+let fontDataUriPromise = null;
 
-function bridgeBootstrap(args) {
+function loadFontDataUri() {
+  if (!fontDataUriPromise) {
+    fontDataUriPromise = fetch("/fonts/ZCOOLKuaiLe-Regular.ttf", { cache: "force-cache", credentials: "same-origin" })
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => new Promise((resolve) => {
+        if (!blob) { resolve(null); return; }
+        const reader = new FileReader();
+        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(blob);
+      }))
+      .catch(() => null);
+  }
+  return fontDataUriPromise;
+}
+
+function fontStyle(fontUri) {
+  const src = fontUri || "/fonts/ZCOOLKuaiLe-Regular.ttf";
+  return `<style>@font-face{font-family:"KidsRound";src:url("${src}") format("truetype");font-display:swap}</style>`;
+}
+
+function bridgeBootstrap(args, fontUri) {
   let argsJson = "{}";
   try {
     argsJson = JSON.stringify(args && typeof args === "object" ? args : {});
   } catch (e) { argsJson = "{}"; }
   argsJson = argsJson.replace(/</g, "\\u003c").replace(/[\u2028\u2029]/g, " ");
-  return `${FONT_STYLE}<script>(function(){
+  return `${fontStyle(fontUri)}<script>(function(){
   try { window.supai = window.supai || {}; window.supai.args = ${argsJson}; } catch (e) {}
   function post(name, data) {
     try { window.parent.postMessage({ source: "kids-island-stage", stage: String(name || ""), data: data == null ? null : data }, "*"); } catch (e) {}
@@ -50,8 +71,8 @@ function bridgeBootstrap(args) {
 })();<\/script>`;
 }
 
-export function buildTemplateDocument(html, args) {
-  const snippet = bridgeBootstrap(args);
+export function buildTemplateDocument(html, args, fontUri = null) {
+  const snippet = bridgeBootstrap(args, fontUri);
   if (typeof html !== "string") html = "";
   const isFull = /<html[\s>]/i.test(html) || /<!doctype/i.test(html);
   if (!isFull) {
@@ -150,6 +171,10 @@ export class StageManager {
       }
     }
     if (token !== this.token) return;
+    // 测试环境站点代理会剥离字体的 CORS 头，沙箱 iframe（opaque origin）直接取 /fonts 会被拦；
+    // 因此把中文字体作为 data URI 注入 srcdoc（CSP font-src 允许 data:），离线也可用。
+    const fontUri = await loadFontDataUri();
+    if (token !== this.token) return;
     const iframe = document.createElement("iframe");
     iframe.className = "stage-frame";
     iframe.setAttribute("sandbox", "allow-scripts");
@@ -158,7 +183,7 @@ export class StageManager {
     iframe.setAttribute("data-testid", "stage-iframe");
     iframe.dataset.kind = kind;
     iframe.dataset.template = cmd.template || "";
-    iframe.srcdoc = buildTemplateDocument(html, args);
+    iframe.srcdoc = buildTemplateDocument(html, args, fontUri);
     this.iframe = iframe;
     this.root.replaceChildren(iframe);
   }

@@ -71,7 +71,12 @@ def test_landscape_full_flow(server, browser, shots_dir):
         st = get_state(page)
         assert st["stage"]["kind"] == "template" and st["stage"]["template"] == "stage_count"
         assert page.get_attribute('[data-testid="stage-iframe"]', "sandbox") == "allow-scripts"
-        font_ok = frame.evaluate("async () => { await document.fonts.ready; return document.fonts.check('20px KidsRound'); }")
+        font_ok = False
+        for _ in range(30):
+            font_ok = frame.evaluate("async () => { await document.fonts.ready; return document.fonts.check('20px KidsRound'); }")
+            if font_ok:
+                break
+            page.wait_for_timeout(200)
         assert font_ok, "沙箱模板内中文字体未加载"
         assert frame.locator(".item").count() == 5
         shot(page, shots_dir, "03-landscape-template.png")
@@ -454,6 +459,30 @@ def test_portrait_full_flow(server, browser, shots_dir):
         rows = db_rows(server["db_path"], "SELECT COUNT(*) AS n FROM results WHERE profile_id=?", (pid,))[0]
         assert rows["n"] == 2
         assert not page_errors, page_errors
+    finally:
+        close_page(page)
+
+
+def test_polling_fallback_without_sse(server, browser, shots_dir):
+    """平台站点代理会缓冲 SSE：即使 SSE 完全不可用，轮询 /stage/events 也必须送达字幕与 stage.act。"""
+    assert not server["external"]
+    page = open_page(browser, server, 1024, 768, "e2e-polling")
+    page.route("**/api/profiles/*/stage/stream*", lambda route: route.abort())
+    try:
+        goto_ready(page, server["base_url"])
+        open_lesson(page, "island-count", '[data-testid="stage-iframe"]')
+        frame = active_frame(page, '[data-testid="choice-5"]')
+        page.wait_for_timeout(300)
+        frame.evaluate("window.__mark = 'keep'")
+        token_before = get_state(page)["stage"]["token"]
+        custom = "轮询兜底：没有 SSE 也能更新字幕。"
+        assert push_command(page, {"op": "subtitle.speak", "text": custom, "mood": "gentle"})["status"] == 200
+        wait_text(page, custom, timeout=4000)
+        assert frame.evaluate("window.__mark") == "keep" and get_state(page)["stage"]["token"] == token_before
+        assert push_command(page, {"op": "stage.act", "action": "highlight_steps", "payload": {"steps": [1, 2]}})["status"] == 200
+        page.wait_for_timeout(1400)
+        assert frame.locator(".item.lit").count() == 2
+        assert get_state(page)["stage"]["token"] == token_before
     finally:
         close_page(page)
 

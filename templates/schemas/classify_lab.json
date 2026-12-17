@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kids-island/classify_lab",
+  "title": "classify_lab 参数",
+  "description": "分类实验台：孩子给小 AI 投喂标注样本（train），再考它（test）并纠错。类别、特点、样本全部由参数给出。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["categories", "features", "train"],
+  "properties": {
+    "title": {"type": "string", "maxLength": 30},
+    "theme": {"enum": ["meadow", "ocean", "forest", "night"]},
+    "voice": {"type": "boolean"},
+    "idle_sec": {"type": "integer", "minimum": 1, "maximum": 600},
+    "learning_rate": {"type": "number", "minimum": 0.1, "maximum": 2},
+    "categories": {"type": "array", "minItems": 2, "maxItems": 3, "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name"],
+      "properties": {"id": {"type": "string", "maxLength": 24}, "name": {"type": "string", "maxLength": 10}, "token": {"type": "string", "maxLength": 40}}
+    }},
+    "features": {"type": "array", "minItems": 1, "maxItems": 8, "items": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name"],
+      "properties": {"id": {"type": "string", "maxLength": 24}, "name": {"type": "string", "maxLength": 10}}
+    }},
+    "train": {"type": "array", "minItems": 1, "maxItems": 24, "items": {"$ref": "#/$defs/sample"}},
+    "test": {"type": "array", "maxItems": 10, "items": {"$ref": "#/$defs/sample"}}
+  },
+  "$defs": {
+    "sample": {
+      "type": "object", "additionalProperties": false, "required": ["name", "features", "label"],
+      "properties": {
+        "id": {"type": "string", "maxLength": 24},
+        "name": {"type": "string", "minLength": 1, "maxLength": 16},
+        "token": {"type": "string", "maxLength": 40},
+        "features": {"oneOf": [
+          {"type": "array", "items": {"type": "string"}},
+          {"type": "object", "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}}
+        ]},
+        "label": {"type": "string", "maxLength": 24}
+      }
+    }
+  }
+}

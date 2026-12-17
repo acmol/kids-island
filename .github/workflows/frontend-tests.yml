@@ -17,6 +17,8 @@ jobs:
           cache-dependency-path: backend/requirements-dev.txt
       - run: pip install -r backend/requirements-dev.txt playwright
       - run: python -m playwright install --with-deps chromium
+      - name: 模板产物与源码一致（templates_src → templates）
+        run: python tools/build_templates.py --check
       - name: 运行阶段 2 全流程 E2E（真实 uvicorn + SQLite + Chromium）
         env:
           KIDS_SHOTS_DIR: artifacts/frontend

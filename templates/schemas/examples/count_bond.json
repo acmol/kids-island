@@ -1,0 +1,10 @@
+[
+  {"name": "农场数鸡蛋", "args": {"title": "数一数小鸡蛋", "theme": "meadow", "item": "egg", "rounds": [
+    {"type": "count", "count": 4, "choices": [3, 4, 5]},
+    {"type": "count", "count": 7, "choices": [6, 7, 9], "item": "apple:red"},
+    {"type": "bond", "total": 6, "given": 2, "extra": 2}]}},
+  {"name": "海底数珍珠", "args": {"title": "海底小珍珠", "theme": "ocean", "item": "circle:white", "rounds": [
+    {"type": "count", "count": 9, "choices": [8, 9, 10], "item": "fish:orange"},
+    {"type": "bond", "total": 10, "given": 4, "extra": 1, "item": "drop:blue"},
+    {"type": "bond", "total": 3, "given": 1, "extra": 0}]}}
+]

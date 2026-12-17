@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>数一数 · 凑一凑（count_bond）</title>
+<!--@kit-css-->
+<style>
+  .field{position:relative;display:flex;flex-wrap:wrap;gap:clamp(8px,1.6vh,16px);align-items:center;justify-content:center;max-width:min(94vw,860px);padding:clamp(10px,2vh,22px) clamp(14px,3vw,34px);min-height:0}
+  .field .nestbg{position:absolute;inset:auto 4% 0 4%;height:46%;border-radius:0 0 50% 50%/0 0 100% 100%;background:radial-gradient(ellipse at 50% 0%,#e6b06a,#c98b4e 60%,#a86d38);opacity:.9;z-index:0;box-shadow:inset 0 10px 0 rgba(255,255,255,.2),0 10px 0 rgba(122,75,35,.22)}
+  body[data-theme="night"] .field .nestbg{opacity:.3}
+  .item{position:relative;z-index:1;width:var(--sz,76px);height:calc(var(--sz,76px) * 1.1);border:0;padding:0;background:transparent;cursor:pointer;transition:transform .16s ease;filter:drop-shadow(0 5px 0 rgba(140,95,40,.35))}
+  .item:active{transform:scale(.93)}
+  .item .tick{position:absolute;right:-6px;top:-8px;min-width:30px;height:30px;padding:0 4px;border-radius:50%;background:#ff9f5a;color:#fff;font-size:19px;display:none;align-items:center;justify-content:center;box-shadow:0 3px 0 #d97734;z-index:2}
+  .item.lit{transform:translateY(-8px) scale(1.08);filter:drop-shadow(0 0 10px #fff3a1) drop-shadow(0 6px 0 rgba(167,113,14,.4))}
+  .item.lit .tick{display:flex;animation:pop .25s ease}
+  .item.fixed{cursor:default}
+  @keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
+  .counter{min-width:150px;padding:6px 20px;border-radius:999px;background:var(--card);font-size:clamp(18px,3vh,26px);color:var(--ink2);box-shadow:0 4px 0 var(--shadow);text-align:center}
+  .counter b{color:#ef7f3a;font-size:1.3em}
+  .choices{display:flex;gap:clamp(12px,2.4vw,26px);justify-content:center}
+  .choice{min-width:clamp(88px,15vh,120px);min-height:clamp(72px,12vh,98px);font-size:clamp(38px,7vh,56px);border-radius:28px}
+  .choice:nth-child(2){background:linear-gradient(180deg,#7fd8f5,#5cb9e8);box-shadow:0 7px 0 var(--blue-d),0 12px 16px rgba(47,119,163,.22)}
+  .choice:nth-child(3){background:linear-gradient(180deg,#a6e38a,#73cc72);box-shadow:0 7px 0 var(--green-d),0 12px 16px rgba(54,132,67,.22)}
+  .choice.correct{background:linear-gradient(180deg,#9fe58a,#5cc772)!important;box-shadow:0 7px 0 var(--ok-d),0 0 0 6px rgba(255,255,255,.7)!important;animation:hopy .55s ease}
+  .choice.tried{filter:grayscale(.5) opacity(.5)}
+  .bondrow{display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,26px);flex-wrap:nowrap;width:100%}
+  .plate{position:relative;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;align-content:center;width:clamp(230px,34vw,360px);min-height:clamp(120px,22vh,180px);padding:14px;border-radius:30px;background:rgba(255,255,255,.55);box-shadow:inset 0 -8px 0 rgba(191,132,66,.2),0 6px 0 var(--shadow)}
+  .plate.drop{border:4px dashed #ffb347;background:rgba(255,248,225,.7)}
+  .plate .cap{position:absolute;left:50%;top:-16px;transform:translateX(-50%);padding:2px 16px;border-radius:999px;background:#fff;color:var(--accent-d);font-size:clamp(14px,2.2vh,19px);box-shadow:0 3px 0 var(--shadow);white-space:nowrap}
+  .op{font-size:clamp(34px,6vh,54px);color:var(--accent-d)}
+  body[data-theme="night"] .op{color:#ffe58a}
+  .basket{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;min-height:clamp(70px,12vh,104px);padding:10px 22px;border-radius:26px;background:rgba(255,236,196,.8);box-shadow:inset 0 -6px 0 rgba(176,123,53,.25),0 5px 0 var(--shadow);max-width:min(92vw,820px)}
+  .eq{font-size:clamp(22px,4vh,34px);color:var(--ink2);min-height:1.4em}
+  .eq b{color:#ef7f3a}
+  .eq.ok{color:#3d9a5a}
+  .final{font-size:clamp(34px,7vh,60px);text-align:center;color:#ef7f3a;text-shadow:0 3px 0 rgba(255,255,255,.6)}
+  @media (orientation:portrait){.bondrow{flex-wrap:wrap}.plate{width:min(86vw,420px)}}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="count-bond">
+  <div class="main" id="main"></div>
+</div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var cfg, rounds, ri, run, lit, solved, tried, plateIdx, basketIdx, argsRaw;
+  var main;
+
+  function normRound(r, dflt) {
+    r = Kit.isObj(r) ? r : {};
+    var type = r.type === "bond" ? "bond" : "count";
+    var o = { type: type, item: Kit.str(r.item, dflt.item, 40), prompt: Kit.str(r.prompt, "", 80) };
+    if (type === "count") {
+      o.count = Kit.int(r.count, 5, 1, 20);
+      var ch = Kit.arr(r.choices, 6).map(function (v) { return parseInt(v, 10); }).filter(function (v) { return isFinite(v) && v >= 0 && v <= 99; });
+      ch = ch.filter(function (v, i) { return ch.indexOf(v) === i; });
+      if (ch.indexOf(o.count) < 0) ch.push(o.count);
+      if (ch.length < 2) { [o.count - 1, o.count + 1, o.count + 2].forEach(function (v) { if (v >= 1 && ch.length < 3 && ch.indexOf(v) < 0) ch.push(v); }); }
+      o.choices = ch.sort(function (a, b) { return a - b; }).slice(0, 5);
+      if (o.choices.indexOf(o.count) < 0) o.choices[o.choices.length - 1] = o.count;
+    } else {
+      o.total = Kit.int(r.total, 5, 2, 20);
+      o.given = Kit.int(r.given, Math.floor(o.total / 2), 1, o.total - 1);
+      o.extra = Kit.int(r.extra, 2, 0, 5);
+    }
+    return o;
+  }
+  function normalize(a) {
+    var d = { item: Kit.str(a.item, "egg", 40) };
+    var rs = Kit.arr(a.rounds, 12).map(function (r) { return normRound(r, d); });
+    if (!rs.length) rs = [normRound({ type: "count", count: 5 }, d), normRound({ type: "bond", total: 5, given: 2 }, d)];
+    return { title: Kit.str(a.title, "数一数 · 凑一凑", 30), theme: a.theme, rounds: rs, idleSec: a.idle_sec, voice: a.voice !== false, seed: a.seed };
+  }
+  function sizeFor(n) { return n <= 6 ? 84 : n <= 10 ? 70 : n <= 15 ? 58 : 50; }
+
+  function mkItem(spec, i, fixed) {
+    var b = Kit.h("button", { type: "button", class: "item" + (fixed ? " fixed" : ""), "data-i": String(i), testid: "item-" + i, "aria-label": "第 " + (i + 1) + " 个" });
+    b.appendChild(Kit.token(spec));
+    b.appendChild(Kit.h("span", { class: "tick" }));
+    return b;
+  }
+  function allItems() { return Array.prototype.slice.call(main.querySelectorAll(".field .item, .plate .item")); }
+  function clearLit() { allItems().forEach(function (el) { el.classList.remove("lit"); var t = el.querySelector(".tick"); if (t) t.textContent = ""; }); lit = 0; updateCounter(); }
+  function updateCounter() { var c = Kit.$("counter"); if (c) c.innerHTML = "数到 <b>" + lit + "</b>"; }
+  function lightItem(el, n) {
+    el.classList.add("lit");
+    el.querySelector(".tick").textContent = String(n);
+    Kit.sfx.step(n);
+  }
+
+  function demo(steps, say) {
+    var els = allItems();
+    clearLit();
+    var list = (Array.isArray(steps) && steps.length ? steps : els.map(function (_, i) { return i + 1; }))
+      .map(function (v) { return parseInt(v, 10); }).filter(function (v) { return v >= 1 && v <= els.length; });
+    if (say) Kit.say(say, { speak: true });
+    list.forEach(function (n, idx) {
+      Kit.later(function () {
+        lightItem(els[n - 1], idx + 1);
+        lit = idx + 1; updateCounter();
+        Kit.speak(Kit.cn(idx + 1));
+        Kit.bobo("happy", 500);
+      }, 500 + idx * 650);
+    });
+  }
+
+  function nextRound() {
+    ri += 1;
+    if (ri >= rounds.length) return end();
+    loadRound();
+  }
+  function end() {
+    Kit.progress(rounds.length, rounds.length);
+    main.innerHTML = "";
+    main.appendChild(Kit.h("div", { class: "final", testid: "final", text: "全部完成，真棒！" }));
+    Kit.confetti(40);
+    Kit.say("你把每一题都做完啦！", { speak: true });
+    run.finish({ rounds: rounds.length });
+  }
+  function correct(btn) {
+    solved = true;
+    Kit.sfx.ok(); Kit.confetti(22); Kit.flash("答对啦！");
+    Kit.bobo("happy", 700);
+    if (btn) { btn.classList.add("correct"); }
+    run.right();
+    Kit.later(nextRound, 1500);
+  }
+
+  function loadCount(r) {
+    var n = r.count;
+    var field = Kit.h("div", { class: "field", testid: "field" }, [Kit.h("div", { class: "nestbg" })]);
+    field.style.setProperty("--sz", sizeFor(n) + "px");
+    for (var i = 0; i < n; i++) {
+      (function (i) {
+        var it = mkItem(r.item, i);
+        it.addEventListener("click", function () {
+          if (solved) return;
+          run.touch();
+          if (it.classList.contains("lit")) { Kit.sfx.tap(); Kit.hop(it); return; }
+          lit += 1; lightItem(it, lit); updateCounter(); Kit.speak(Kit.cn(lit));
+          if (lit === n) Kit.say("数到最后一个啦！一共是几个呢？选一选吧", { text: "数到最后一个啦！一共是几个呢？选一选吧" });
+        });
+        field.appendChild(it);
+      })(i);
+    }
+    var counter = Kit.h("div", { class: "counter", id: "counter", testid: "counter" });
+    var choices = Kit.h("div", { class: "choices", id: "choices", testid: "choices" });
+    r.choices.forEach(function (v) {
+      var b = Kit.h("button", { type: "button", class: "btn choice", "data-value": String(v), testid: "choice-" + v, "aria-label": "答案 " + v, text: String(v) });
+      b.addEventListener("click", function () {
+        if (solved) return;
+        if (v === n) return correct(b);
+        var cw = run.wrong({ round: ri, type: "count", selected: v, expected: n }, v, n);
+        b.classList.add("tried"); b.disabled = true;
+        Kit.shake(field); Kit.sfx.soft(); Kit.flash("再数一数，慢慢来～", true);
+        if (cw === 1 || lit < n) {
+          clearLit();
+          Kit.say("一个一个点一点，<b>点到哪里就数到几</b>，最后一个的数字就是总数哦", { speak: "我们一个一个点一点，最后一个的数字就是总数哦" });
+        } else {
+          run.hint();
+          demo(null, "别急，波波带你数：看，数字一个一个跳出来啦！");
+        }
+      });
+      choices.appendChild(b);
+    });
+    main.append(Kit.h("div", { class: "prompt", testid: "prompt", html: "" }), field, counter, choices);
+    var p = main.querySelector(".prompt");
+    if (r.prompt) p.textContent = r.prompt; else p.textContent = "一共有几个？点一点，数一数";
+    updateCounter();
+    Kit.say("先把它们<b>一个一个点亮</b>，边点边数吧", { text: "先把它们一个一个点亮，边点边数吧" });
+    Kit.speak(p.textContent);
+  }
+
+  function loadBond(r) {
+    var need = r.total - r.given;
+    var left = Kit.h("div", { class: "plate", testid: "plate-left" }, [Kit.h("span", { class: "cap", text: "已有 " + r.given })]);
+    var right = Kit.h("div", { class: "plate drop", testid: "plate-right" }, [Kit.h("span", { class: "cap", text: "再放" })]);
+    var basket = Kit.h("div", { class: "basket", testid: "basket" });
+    var sz = sizeFor(r.total) + "px";
+    [left, right, basket].forEach(function (e) { e.style.setProperty("--sz", Math.min(76, parseInt(sz, 10)) + "px"); });
+    for (var g = 0; g < r.given; g++) left.appendChild(mkItem(r.item, g, true));
+    var eq = Kit.h("div", { class: "eq", testid: "eq" });
+    var okBtn = Kit.h("button", { type: "button", class: "btn green", testid: "bond-check", text: "凑好啦" });
+    var order = [];
+    var pool = r.total - r.given + r.extra;
+    function plateItems() { return right.querySelectorAll(".item"); }
+    function refresh() {
+      var k = plateItems().length;
+      eq.innerHTML = r.given + " + <b>" + (k || "?") + "</b> = " + r.total;
+      eq.classList.remove("ok");
+    }
+    for (var j = 0; j < pool; j++) {
+      (function (j) {
+        var it = mkItem(r.item, r.given + j);
+        it.dataset.pool = String(j);
+        it.addEventListener("click", function () {
+          if (solved) return;
+          run.touch(); Kit.sfx.pop();
+          if (it.parentNode === basket) right.appendChild(it); else basket.appendChild(it);
+          it.classList.remove("lit"); it.querySelector(".tick").textContent = "";
+          refresh();
+        });
+        basket.appendChild(it);
+        order.push(it);
+      })(j);
+    }
+    okBtn.addEventListener("click", function () {
+      if (solved) return;
+      var k = plateItems().length;
+      if (k === need) {
+        var all = Array.prototype.slice.call(left.querySelectorAll(".item")).concat(Array.prototype.slice.call(plateItems()));
+        all.forEach(function (el, i) { Kit.later(function () { lightItem(el, i + 1); Kit.speak(Kit.cn(i + 1)); }, i * 380); });
+        eq.innerHTML = r.given + " + <b>" + k + "</b> = " + r.total;
+        eq.classList.add("ok");
+        Kit.later(function () { correct(okBtn); }, all.length * 380 + 200);
+        solved = true;
+        return;
+      }
+      var cw = run.wrong({ round: ri, type: "bond", selected: k, expected: need, given: r.given, total: r.total }, k, need);
+      Kit.shake(right); Kit.sfx.soft(); Kit.flash("差一点点，再试试～", true);
+      var cur = r.given + k;
+      var tip = cur < r.total ? "现在是 " + r.given + " 加 " + k + "，一共 " + cur + "，还没凑到 " + r.total + " 呢，再放一放吧" : "现在一共 " + cur + "，超过 " + r.total + " 啦，拿回去几个再试试";
+      Kit.say(tip, { text: tip, speak: true });
+      if (cw >= 2) {
+        run.hint();
+        var els = Array.prototype.slice.call(left.querySelectorAll(".item")).concat(Array.prototype.slice.call(plateItems()));
+        clearLitAll(els);
+        els.forEach(function (el, i) { Kit.later(function () { lightItem(el, i + 1); Kit.speak(Kit.cn(i + 1)); }, 500 + i * 450); });
+      }
+    });
+    function clearLitAll(els) { els.forEach(function (el) { el.classList.remove("lit"); el.querySelector(".tick").textContent = ""; }); }
+    var row = Kit.h("div", { class: "bondrow" }, [left, Kit.h("span", { class: "op", text: "+" }), right]);
+    var prompt = Kit.h("div", { class: "prompt", testid: "prompt", text: r.prompt || ("一共要凑成 " + r.total + " 个，从篮子里拿几个放进去呢？") });
+    main.append(prompt, row, eq, basket, okBtn);
+    refresh();
+    Kit.say("点一点篮子里的东西放进盘子，<b>凑够 " + r.total + " 个</b>再按“凑好啦”", { text: "点一点篮子里的东西放进盘子，凑够 " + r.total + " 个再按“凑好啦”" });
+    Kit.speak(prompt.textContent);
+  }
+
+  function loadRound() {
+    var r = rounds[ri];
+    solved = false; lit = 0;
+    Kit.clearTimers();
+    main.innerHTML = "";
+    Kit.progress(rounds.length, ri);
+    document.getElementById("app").dataset.round = String(ri);
+    document.getElementById("app").dataset.type = r.type;
+    if (r.type === "count") loadCount(r); else loadBond(r);
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (run) run.dispose();
+    cfg = normalize(a);
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    document.getElementById("badge-text").textContent = cfg.title;
+    rounds = cfg.rounds; ri = 0;
+    run = new Kit.Run("count_bond", { idleSec: cfg.idleSec });
+    loadRound();
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "count_bond", rounds: rounds.length });
+  }
+  function act(action, p) {
+    if (!rounds) return;
+    if (action === "highlight_steps" || action === "demo_count") {
+      run.hint();
+      demo(p.steps, "看，波波一个一个带你数！");
+    } else if (action === "show_hint") {
+      run.hint(); demo(null, "我们一起来数一数吧");
+    } else if (action === "celebrate") {
+      Kit.confetti(30); Kit.flash("真棒！"); Kit.sfx.ok(); Kit.bobo("happy", 800);
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  Kit.chrome("数一数 · 凑一凑");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

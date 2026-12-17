@@ -1,0 +1,418 @@
+"""阶段 3 验收 E2E：6 个通用模板的真实玩通。
+
+两条路径：
+1. 直接加载 /templates/<id>.html（iPad 横屏 1024×768），用真点击玩通，断言上报的 stage.wrong / lesson.result 与关键 UI 状态；
+2. 在阶段 2 主舞台里经 /api/stage/command 的 stage.show 推送同一份参数，玩通后断言 lesson-result 真实落库。
+另有 Schema 校验与反向（非法参数应被拒）。
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import jsonschema
+import pytest
+
+from conftest import (
+    active_frame,
+    close_page,
+    db_rows,
+    get_state,
+    goto_ready,
+    open_lesson,
+    open_page,
+    push_command,
+    shot,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+TEMPLATES = ["count_bond", "pattern_strip", "flash_card", "story_theater", "block_maze", "classify_lab"]
+
+
+def load_schema(tid):
+    return json.loads((ROOT / "templates" / "schemas" / f"{tid}.json").read_text("utf-8"))
+
+
+def load_examples(tid):
+    return json.loads((ROOT / "templates" / "schemas" / "examples" / f"{tid}.json").read_text("utf-8"))
+
+
+def example(tid, idx=0):
+    return load_examples(tid)[idx]["args"]
+
+
+# ---------------------------------------------------------------- Schema
+
+
+@pytest.mark.parametrize("tid", TEMPLATES)
+def test_schema_valid_and_examples_pass(tid):
+    schema = load_schema(tid)
+    jsonschema.Draft202012Validator.check_schema(schema)
+    exs = load_examples(tid)
+    assert len(exs) >= 2, "每个模板至少两组不同主题的样例"
+    for ex in exs:
+        jsonschema.validate(ex["args"], schema)
+    themes = {json.dumps(e["args"], ensure_ascii=False) for e in exs}
+    assert len(themes) == len(exs)
+
+
+BAD_ARGS = {
+    "count_bond": {"rounds": [{"type": "count", "count": 99}]},
+    "pattern_strip": {"rounds": [{"pattern": "AB1"}]},
+    "flash_card": {"cards": []},
+    "story_theater": {"scenes": [{"text": ""}]},
+    "block_maze": {"levels": [{"map": ["SG"], "allow": ["jump"]}]},
+    "classify_lab": {"categories": [{"id": "a", "name": "x"}], "features": [], "train": []},
+}
+
+
+@pytest.mark.parametrize("tid", TEMPLATES)
+def test_schema_rejects_bad_args(tid):
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(BAD_ARGS[tid], load_schema(tid))
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate({**example(tid), "unknown_field": 1}, load_schema(tid))
+
+
+def test_templates_are_self_contained():
+    for tid in TEMPLATES:
+        html = (ROOT / "templates" / f"{tid}.html").read_text("utf-8")
+        assert "http://" not in html.replace("http://www.w3.org", "") and "https://" not in html
+        assert "<script src" not in html and "<link" not in html.replace('rel="icon"', "")
+        assert "Kit" in html
+
+
+# ---------------------------------------------------------------- 玩通驱动
+
+
+def emitted(fr):
+    return fr.evaluate("window.StageBridge._emitted")
+
+
+def wrongs(fr):
+    return [d for n, d in emitted(fr) if n == "stage.wrong"]
+
+
+def result_of(fr):
+    res = [d for n, d in emitted(fr) if n == "lesson.result"]
+    assert len(res) == 1, f"lesson.result 应恰好一条: {res}"
+    return res[0]
+
+
+def click(fr, tid):
+    # 呼吸动画的按钮 Playwright 永远等不到“稳定”，force 仍是真实坐标点击
+    fr.locator(f'[data-testid="{tid}"]').first.click(force=True)
+
+
+def wait_visible(fr, tid, timeout=9000):
+    fr.locator(f'[data-testid="{tid}"]').first.wait_for(state="visible", timeout=timeout)
+
+
+def play_count_bond(fr, page, shots=None):
+    wait_visible(fr, "choice-3")
+    click(fr, "choice-3")  # 故意先答错
+    assert len(wrongs(fr)) == 1
+    for i in range(4):
+        click(fr, f"item-{i}")
+    assert fr.locator(".item.lit").count() == 4
+    assert fr.locator('[data-testid="counter"]').inner_text().strip().endswith("4")
+    if shots:
+        shots("count")
+    click(fr, "choice-4")
+    wait_visible(fr, "choice-7")
+    for i in range(7):
+        click(fr, f"item-{i}")
+    click(fr, "choice-7")
+    wait_visible(fr, "bond-check")
+    click(fr, "bond-check")  # 一个都没放，先错一次
+    assert len(wrongs(fr)) == 2
+    for j in range(4):
+        fr.locator(f'[data-pool="{j}"]').click()
+    assert fr.locator('[data-testid="plate-right"] .item').count() == 4
+    if shots:
+        shots("bond")
+    click(fr, "bond-check")
+    return 2
+
+
+def play_pattern_strip(fr, page, shots=None):
+    # 样例参数用 sequence 给出，答案已知
+    def pick(spec):
+        key = fr.evaluate("(s) => Kit.tokenKey(s)", spec)
+        fr.locator(f'.opt[data-key="{key}"]').first.click()
+
+    wait_visible(fr, "strip")
+    assert fr.locator(".cell.blank").count() == 1
+    pick("circle:red")  # 期望 star:yellow，先错
+    assert len(wrongs(fr)) == 1
+    if shots:
+        shots("pattern")
+    pick("star:yellow")
+    fr.wait_for_function("document.querySelectorAll('.cell.blank').length === 2", timeout=9000)
+    pick("star:red")
+    pick("heart:pink")
+    return 1
+
+
+def play_flash_card(fr, page, shots=None):
+    wait_visible(fr, "bigcard")
+    click(fr, "play-evolution")
+    page.wait_for_timeout(1200)
+    if shots:
+        shots("flash-learn")
+    click(fr, "hear")
+    for _ in range(3):
+        click(fr, "next-card")
+        page.wait_for_timeout(150)
+    wait_visible(fr, "tiles")
+    click(fr, "tile-月")  # 题目要日，先错
+    assert len(wrongs(fr)) == 1
+    click(fr, "tile-日")
+    wait_visible(fr, "confirm")  # 第 2 题是多选，才有“选好了”
+    click(fr, "tile-月")
+    click(fr, "tile-山")
+    if shots:
+        shots("flash-quiz")
+    click(fr, "confirm")
+    return 1
+
+
+def play_story_theater(fr, page, shots=None):
+    wait_visible(fr, "kw-小桥")
+    click(fr, "kw-小桥")
+    assert fr.locator(".kw.tapped").count() == 1
+    if shots:
+        shots("story")
+    click(fr, "next-scene")
+    wait_visible(fr, "choice-1")
+    click(fr, "choice-1")  # 跳进河里：错误分支
+    assert len(wrongs(fr)) == 1
+    click(fr, "choice-0")
+    wait_visible(fr, "to-retell")
+    click(fr, "to-retell")
+    wait_visible(fr, "point-0")
+    for i in range(3):
+        click(fr, f"point-{i}")
+    click(fr, "retell-done")
+    return 1
+
+
+def build(fr, codes):
+    for c in codes:
+        click(fr, {"f": "pal-forward", "l": "pal-left", "r": "pal-right"}[c])
+
+
+def play_block_maze(fr, page, shots=None):
+    wait_visible(fr, "pal-forward")
+    build(fr, "fff")
+    click(fr, "run")
+    fr.wait_for_function("document.querySelector('[data-testid=\"robot\"]').dataset.pos === '3,0'", timeout=9000)
+    # 第 2 关：迷宫有墙。先撞墙一次
+    fr.wait_for_function("document.querySelectorAll('[data-testid=\"grid\"] [data-testid=\"goal\"]').length > 0 && !document.querySelector('[data-testid=\"program\"] .blk')", timeout=12000)
+    build(fr, "ff")
+    click(fr, "run")
+    fr.wait_for_function("window.StageBridge._emitted.some(e => e[0] === 'stage.wrong')", timeout=9000)
+    assert len(wrongs(fr)) == 1
+    page.wait_for_timeout(900)
+    click(fr, "clear")
+    build(fr, "frflfrf")
+    if shots:
+        shots("maze")
+    click(fr, "run")
+    return 1
+
+
+def play_classify_lab(fr, page, shots=None):
+    wait_visible(fr, "sample")
+    before = fr.evaluate("window.__lab.weights().W")
+    first = True
+    for _ in range(4):
+        wait_visible(fr, "sample")
+        label = fr.locator('[data-testid="sample"]').get_attribute("data-label")
+        if first:
+            other = fr.locator('[data-testid^="label-"]').evaluate_all("els => els.map(e => e.dataset.cat)")
+            wrong = next(c for c in other if c != label)
+            click(fr, f"label-{wrong}")
+            assert len(wrongs(fr)) == 1
+            first = False
+        sname = fr.locator('[data-testid="sample-name"]').inner_text()
+        click(fr, f"label-{label}")
+        fr.wait_for_function("(n) => document.querySelector('[data-testid=\"sample-name\"]') === null || document.querySelector('[data-testid=\"sample-name\"]').textContent !== n || document.querySelector('[data-testid=\"start-test\"]')", arg=sname, timeout=9000)
+    mid = fr.evaluate("window.__lab.weights().W")
+    assert mid != before
+    if shots:
+        shots("classify-brain")
+    wait_visible(fr, "start-test")
+    click(fr, "start-test")
+    corrected = 0
+    for _ in range(2):
+        wait_visible(fr, "agree")
+        truth = fr.locator('[data-testid="sample"]').get_attribute("data-label")
+        guess = fr.locator('[data-testid="bubble"]').get_attribute("data-guess")
+        if guess == truth:
+            click(fr, "agree")
+        else:
+            w0 = fr.evaluate("window.__lab.weights().W")
+            click(fr, f"label-{truth}")
+            w1 = fr.evaluate("window.__lab.weights().W")
+            assert w0 != w1, "纠错必须真的更新权重"
+            corrected += 1
+            if shots:
+                shots("classify-fix")
+        fr.wait_for_function("(c) => !document.querySelector('[data-testid=\"agree\"]') || document.querySelector('[data-testid=\"sample-name\"]').textContent !== c", arg=fr.locator('[data-testid="sample-name"]').inner_text(), timeout=9000)
+    assert corrected >= 1, "样例应让 AI 至少猜错一次以演示纠错"
+    return 1
+
+
+PLAY = {
+    "count_bond": play_count_bond,
+    "pattern_strip": play_pattern_strip,
+    "flash_card": play_flash_card,
+    "story_theater": play_story_theater,
+    "block_maze": play_block_maze,
+    "classify_lab": play_classify_lab,
+}
+
+LESSON = {
+    "count_bond": "island-tpl-count-bond", "pattern_strip": "island-tpl-pattern", "flash_card": "island-tpl-flash",
+    "story_theater": "island-tpl-story", "block_maze": "island-tpl-maze", "classify_lab": "island-tpl-classify",
+}
+
+
+def pack_lessons():
+    pack = json.loads((ROOT / "courses" / "island" / "course-pack.json").read_text("utf-8"))
+    return {les["id"]: les for w in pack["weeks"] for les in w["lessons"]}
+
+
+# 课程包里的 6 节课就是玩通用的参数（也被 Schema 校验）
+ARGS = {tid: pack_lessons()[LESSON[tid]]["args"] for tid in TEMPLATES}
+
+
+@pytest.mark.parametrize("tid", TEMPLATES)
+def test_pack_lessons_match_schema(tid):
+    les = pack_lessons()[LESSON[tid]]
+    assert les["template"] == tid
+    jsonschema.validate(les["args"], load_schema(tid))
+
+
+EXPECT_WRONG = {"count_bond": 2, "pattern_strip": 1, "flash_card": 1 + 0, "story_theater": 1, "block_maze": 1, "classify_lab": 1}
+
+
+@pytest.mark.parametrize("tid", TEMPLATES)
+def test_direct_playthrough_ipad_landscape(server, browser, shots_dir, tid):
+    assert not server["external"], "直接加载用例需要本地服务；测试环境见 test_stage3_testenv.py"
+    page = open_page(browser, server, 1024, 768, f"s3-direct-{tid}")
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    try:
+        page.goto(f"{server['base_url']}/templates/{tid}.html", wait_until="domcontentloaded")
+        page.wait_for_selector("body[data-ready]", timeout=15000)
+        page.evaluate("(a) => window.StageBridge.init(a)", ARGS[tid])
+        page.wait_for_timeout(600)
+        # 横屏无滚动、无溢出
+        m = page.evaluate("() => ({sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, iw: innerWidth, ih: innerHeight})")
+        assert m["sw"] <= m["iw"] and m["sh"] <= m["ih"], m
+        shot(page, shots_dir, f"s3-{tid}-00-landscape.png")
+
+        def shots(name):
+            shot(page, shots_dir, f"s3-{tid}-{name}.png")
+
+        PLAY[tid](page, page, shots)
+        page.wait_for_function("window.StageBridge._emitted.some(e => e[0] === 'lesson.result')", timeout=20000)
+        res = result_of(page)
+        assert res["template"] == tid
+        assert res["wrong_count"] == EXPECT_WRONG[tid], res
+        assert len(res["wrong_details"]) == res["wrong_count"]
+        assert 40 <= res["score"] < 100 and res["attempts"] >= 1 and res["duration_sec"] >= 1
+        assert len(wrongs(page)) == res["wrong_count"]
+        if tid == "flash_card":
+            assert set(res["learned_chars"]) >= {"日", "月", "山"}
+        page.wait_for_timeout(500)
+        shot(page, shots_dir, f"s3-{tid}-99-done.png")
+        assert errors == []
+    finally:
+        close_page(page)
+
+
+@pytest.mark.parametrize("tid", TEMPLATES)
+def test_second_example_renders_without_errors(server, browser, tid):
+    """同一模板换一组完全不同主题的参数，必须能渲染（解耦验证）。"""
+    page = open_page(browser, server, 1024, 768, f"s3-ex2-{tid}")
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    try:
+        page.goto(f"{server['base_url']}/templates/{tid}.html", wait_until="domcontentloaded")
+        page.wait_for_selector("body[data-ready]", timeout=15000)
+        args = example(tid, 1)
+        page.evaluate("(a) => window.StageBridge.init(a)", args)
+        page.wait_for_timeout(600)
+        badge = page.locator('[data-testid="badge"]').inner_text()
+        assert badge == args.get("title", badge)
+        assert page.locator("#main *").count() > 3
+        assert errors == []
+    finally:
+        close_page(page)
+
+
+# ---------------------------------------------------------------- 主舞台内玩通
+
+
+@pytest.mark.parametrize("tid", TEMPLATES)
+def test_playthrough_inside_stage2_main_stage(server, browser, shots_dir, tid):
+    assert not server["external"]
+    page = open_page(browser, server, 1024, 768, f"s3-stage-{tid}")
+    try:
+        goto_ready(page, server["base_url"])
+        open_lesson(page, LESSON[tid], '[data-testid="stage-iframe"]')
+        frame = active_frame(page, '[data-testid="badge"]')
+        page.wait_for_timeout(700)
+        st = get_state(page)
+        assert st["stage"]["kind"] == "template" and st["stage"]["template"] == tid
+        assert page.get_attribute('[data-testid="stage-iframe"]', "sandbox") == "allow-scripts"
+        shot(page, shots_dir, f"s3-stage-{tid}-00.png")
+        PLAY[tid](frame, page, lambda name: shot(page, shots_dir, f"s3-stage-{tid}-{name}.png"))
+        pid = get_state(page)["profileId"]
+        try:
+            page.wait_for_selector("#reward-pop.show", timeout=25000)
+        except Exception:
+            print("DIAG emitted", emitted(frame)[-3:], "logs", getattr(page, "_kids_logs", [])[-10:], "msgs", page.evaluate("window.__msgLog")[-6:])
+            raise
+        deadline_rows = db_rows(server["db_path"], "SELECT lesson_id, score, stars, wrong_count FROM results WHERE profile_id=?", (pid,))
+        assert len(deadline_rows) == 1, (deadline_rows, emitted(frame), getattr(page, "_kids_logs", [])[-8:])
+        assert deadline_rows[0]["wrong_count"] == EXPECT_WRONG[tid]
+        assert deadline_rows[0]["stars"] >= 1
+        events = db_rows(server["db_path"], "SELECT COUNT(*) AS n FROM events WHERE profile_id=? AND event='stage.wrong'", (pid,)) if _has_events(server) else None
+        if events is not None:
+            assert events[0]["n"] >= EXPECT_WRONG[tid]
+        page.wait_for_timeout(800)
+        shot(page, shots_dir, f"s3-stage-{tid}-99-reward.png")
+        if tid == "flash_card":
+            known = db_rows(server["db_path"], "SELECT hanzi FROM known_hanzi WHERE profile_id=? ORDER BY hanzi", (pid,))
+            assert {r["hanzi"] for r in known} >= {"日", "月", "山"}
+    finally:
+        close_page(page)
+
+
+def _has_events(server):
+    try:
+        rows = db_rows(server["db_path"], "SELECT name FROM sqlite_master WHERE type='table' AND name='events'")
+        return bool(rows)
+    except Exception:
+        return False
+
+
+def test_stage_act_demo_steps(server, browser, shots_dir):
+    """stage.act 能驱动 count_bond 的“波波逐个高亮带数”分步演示。"""
+    page = open_page(browser, server, 1024, 768, "s3-act")
+    try:
+        goto_ready(page, server["base_url"])
+        open_lesson(page, LESSON["count_bond"], '[data-testid="stage-iframe"]')
+        frame = active_frame(page, '[data-testid="choice-3"]')
+        page.wait_for_timeout(500)
+        assert push_command(page, {"op": "stage.act", "action": "highlight_steps", "payload": {"steps": [1, 2, 3]}})["status"] == 200
+        frame.wait_for_function("document.querySelectorAll('.field .item.lit').length === 3", timeout=9000)
+        ticks = frame.evaluate("Array.from(document.querySelectorAll('.field .item.lit .tick')).map(t => t.textContent)")
+        assert ticks == ["1", "2", "3"]
+        shot(page, shots_dir, "s3-stage-act-highlight-steps.png")
+    finally:
+        close_page(page)

@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>小老师分类实验台（classify_lab）</title>
+<style>
+@font-face{font-family:"KidsRound";src:url("/fonts/ZCOOLKuaiLe-Regular.ttf") format("truetype");font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg1:#fff6d9;--bg2:#ffe9c2;--bg3:#d8f3ff;--ink:#4a3423;--ink2:#a26834;--card:#ffffff;--accent:#ff9b45;--accent-d:#d97734;
+  --ok:#5cc772;--ok-d:#3f9a55;--blue:#5cb9e8;--blue-d:#3f93c4;--green:#73cc72;--green-d:#4ba557;--shadow:rgba(191,132,66,.28);--ground:#9fe08a}
+body[data-theme="ocean"]{--bg1:#e6f7ff;--bg2:#bfe8fb;--bg3:#8fd3f0;--ink:#1f4a63;--ink2:#2f7fa8;--ground:#6fd0c0;--shadow:rgba(47,119,163,.25)}
+body[data-theme="forest"]{--bg1:#f0ffe3;--bg2:#d4f5b8;--bg3:#b6e7d3;--ink:#2f4a2a;--ink2:#4c8a45;--ground:#7fcf7a;--shadow:rgba(60,130,70,.25)}
+body[data-theme="night"]{--bg1:#3d4a94;--bg2:#6b5bb8;--bg3:#b78bdd;--ink:#fff8e7;--ink2:#ffe58a;--card:rgba(255,255,255,.16);--ground:#2f3a7a;--shadow:rgba(0,0,0,.25)}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:"KidsRound","PingFang SC","Microsoft YaHei",sans-serif;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+body{background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 50%,var(--bg3) 100%);color:var(--ink);position:relative}
+.deco{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.cloud{position:absolute;background:#fff;border-radius:999px;opacity:.7}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud.c1{width:120px;height:36px;left:3%;top:5%;animation:drift 16s ease-in-out infinite alternate}
+.cloud.c1::before{width:50px;height:50px;left:18px;top:-24px}.cloud.c1::after{width:38px;height:38px;right:16px;top:-16px}
+.cloud.c2{width:90px;height:28px;right:5%;top:4%;animation:drift 19s ease-in-out infinite alternate-reverse}
+.cloud.c2::before{width:40px;height:40px;left:14px;top:-18px}.cloud.c2::after{width:30px;height:30px;right:12px;top:-12px}
+body[data-theme="night"] .cloud{opacity:.15}
+@keyframes drift{from{transform:translateX(-14px)}to{transform:translateX(18px)}}
+.meadow{position:absolute;left:-5%;right:-5%;bottom:-46px;height:120px;background:var(--ground);border-radius:50% 50% 0 0/60px 60px 0 0;opacity:.7}
+
+.app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:clamp(6px,1.4vh,14px) clamp(12px,2.4vw,28px) clamp(6px,1.4vh,12px);gap:clamp(6px,1.2vh,12px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto}
+.badge{display:inline-flex;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:6px 16px;font-size:clamp(15px,2.3vh,21px);color:var(--accent-d);box-shadow:0 4px 0 var(--shadow)}
+body[data-theme="night"] .badge{color:#ffe58a}
+.badge .dot{width:10px;height:10px;border-radius:50%;background:#ffb347;box-shadow:0 0 0 4px rgba(255,179,71,.28)}
+.progress{display:flex;gap:7px;align-items:center}
+.progress i{width:10px;height:10px;border-radius:50%;background:rgba(191,132,66,.28);transition:all .25s}
+.progress i.done{background:var(--ok)}
+.progress i.on{background:#ffb347;width:26px;border-radius:99px}
+.main{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.4vh,14px)}
+.prompt{font-size:clamp(22px,4.2vh,36px);line-height:1.25;text-align:center;letter-spacing:1px;text-shadow:0 2px 0 rgba(255,255,255,.45)}
+body[data-theme="night"] .prompt{text-shadow:0 2px 0 rgba(24,25,70,.45)}
+.prompt b{color:#ef7f3a;font-size:1.18em;padding:0 3px}
+body[data-theme="night"] .prompt b{color:#ffe16b}
+
+/* 软糖按钮 */
+.btn{position:relative;border:0;border-radius:26px;min-width:64px;min-height:60px;padding:8px 22px;cursor:pointer;font-family:inherit;font-size:clamp(20px,3.4vh,28px);color:#fff;
+  background:linear-gradient(180deg,#ffbf69,#ff9b45);box-shadow:0 7px 0 var(--accent-d),0 12px 16px rgba(191,111,48,.22);transition:transform .08s,box-shadow .08s,filter .2s}
+.btn:active:not(:disabled){transform:translateY(6px);box-shadow:0 1px 0 #b8662a,0 3px 6px rgba(0,0,0,.12)}
+.btn.blue{background:linear-gradient(180deg,#7fd8f5,#5cb9e8);box-shadow:0 7px 0 var(--blue-d),0 12px 16px rgba(47,119,163,.22)}
+.btn.green{background:linear-gradient(180deg,#a6e38a,#73cc72);box-shadow:0 7px 0 var(--green-d),0 12px 16px rgba(54,132,67,.22)}
+.btn.pink{background:linear-gradient(180deg,#ffb3c7,#ff8fab);box-shadow:0 7px 0 #d9647f,0 12px 16px rgba(200,80,110,.2)}
+.btn.ghost{background:var(--card);color:var(--accent-d);box-shadow:0 6px 0 var(--shadow)}
+.btn:disabled{filter:grayscale(.6) opacity(.55);cursor:default}
+.btn.pulse{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.card{background:var(--card);border-radius:24px;box-shadow:0 6px 0 var(--shadow),0 14px 22px rgba(0,0,0,.06)}
+
+/* 底部波波提示条 */
+.dock{flex:0 0 auto;display:flex;align-items:center;gap:12px;min-height:56px;max-width:100%;align-self:center}
+.bobo{position:relative;flex:0 0 auto;width:52px;height:48px;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 35% 30%,#b9f0a2,#7bd36d);box-shadow:0 4px 0 #4ba557;animation:breathe 3.2s ease-in-out infinite}
+.bobo::before,.bobo::after{content:"";position:absolute;top:17px;width:9px;height:11px;border-radius:50%;background:#2c3e2a;animation:blink 4.4s infinite}
+.bobo::before{left:13px}.bobo::after{right:13px}
+.bobo i{position:absolute;left:19px;bottom:9px;width:14px;height:7px;border-radius:0 0 14px 14px;background:#2c3e2a;transition:all .2s}
+.bobo.talk i{animation:talk .3s ease-in-out infinite alternate}
+.bobo.happy{animation:hop .6s ease}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04,.97)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes talk{from{height:4px}to{height:10px}}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
+.hint{max-width:min(78vw,760px);padding:9px 20px;border-radius:22px;background:var(--card);font-size:clamp(15px,2.5vh,22px);color:var(--ink2);box-shadow:0 4px 0 var(--shadow);opacity:.0;transform:translateY(6px);transition:opacity .2s,transform .2s;line-height:1.35}
+.hint.show{opacity:1;transform:none}
+.hint b{color:#ef7f3a}
+body[data-theme="night"] .hint b{color:#ffe16b}
+
+.feedback{position:absolute;left:50%;top:7%;transform:translate(-50%,-10px) scale(.9);opacity:0;pointer-events:none;padding:8px 24px;border-radius:999px;background:#fff;
+  font-size:clamp(20px,3.4vh,28px);color:#3d9a5a;box-shadow:0 6px 0 rgba(59,143,83,.25);transition:all .25s;z-index:20;white-space:nowrap}
+.feedback.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.feedback.soft{color:#c9773a;box-shadow:0 6px 0 rgba(191,118,58,.22)}
+
+.shake{animation:shake .45s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px) rotate(-2deg)}40%{transform:translateX(8px) rotate(2deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.hopy{animation:hopy .55s ease}
+@keyframes hopy{0%,100%{transform:translateY(0)}35%{transform:translateY(-16px) scale(1.07)}65%{transform:translateY(0) scale(1.02)}}
+.glow{filter:drop-shadow(0 0 10px #fff3a1) drop-shadow(0 0 4px #ffd166)}
+.confetti{position:absolute;width:12px;height:18px;border-radius:3px;pointer-events:none;z-index:30;animation:fall linear forwards}
+@keyframes fall{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(92vh) rotate(560deg);opacity:.15}}
+.tok{display:inline-flex;align-items:center;justify-content:center;width:100%;height:100%}
+.tok svg{width:100%;height:100%;display:block;overflow:visible}
+.tok .txt{font-size:62%;line-height:1;color:var(--ink);font-weight:700}
+@media (max-height:420px){.hint{padding:6px 14px}.bobo{width:40px;height:38px}}
+@media (prefers-reduced-motion:reduce){.cloud,.bobo{animation:none}}
+</style>
+<style>
+  .lab{display:flex;gap:clamp(12px,2.2vw,28px);align-items:stretch;justify-content:center;width:100%;max-width:1000px;min-height:0;height:100%}
+  .left{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.5vh,14px)}
+  .sample{position:relative;display:flex;gap:clamp(10px,2vw,22px);align-items:center;padding:clamp(10px,2vh,18px) clamp(14px,2.4vw,28px);border-radius:30px;background:#fffaf0;box-shadow:inset 0 -8px 0 rgba(191,132,66,.18),0 8px 0 var(--shadow)}
+  .sample .pic{width:clamp(84px,15vh,128px);height:clamp(84px,15vh,128px);flex:0 0 auto;filter:drop-shadow(0 5px 0 rgba(0,0,0,.14))}
+  .sample .nm{font-size:clamp(22px,4vh,34px);text-align:center;margin-bottom:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;max-width:340px}
+  .chip{padding:4px 14px;border-radius:999px;background:#e9f6ff;color:#2f7fa8;font-size:clamp(15px,2.4vh,20px);box-shadow:0 3px 0 #b9dff3;transition:all .2s}
+  .chip.key{background:#fff0b8;color:#b46b12;box-shadow:0 0 0 4px #ffd166,0 3px 0 #e8c079;animation:pulse 1s ease-in-out infinite}
+  .cats{display:flex;gap:clamp(10px,2vw,22px);flex-wrap:wrap;justify-content:center}
+  .cat{min-width:clamp(110px,16vw,160px);min-height:clamp(70px,11vh,90px);font-size:clamp(20px,3.4vh,28px);border-radius:28px;display:flex;align-items:center;justify-content:center;gap:8px}
+  .cat .ic{width:36px;height:36px;display:inline-flex}
+  .cat.c0{background:linear-gradient(180deg,#ffbf69,#ff9b45);box-shadow:0 7px 0 var(--accent-d),0 12px 16px rgba(191,111,48,.22)}
+  .cat.c1{background:linear-gradient(180deg,#7fd8f5,#5cb9e8);box-shadow:0 7px 0 var(--blue-d),0 12px 16px rgba(47,119,163,.22)}
+  .cat.c2{background:linear-gradient(180deg,#a6e38a,#73cc72);box-shadow:0 7px 0 var(--green-d),0 12px 16px rgba(54,132,67,.22)}
+  .cat.pulse{animation:pulse .9s ease-in-out infinite}
+  .cat.gone{filter:grayscale(.5) opacity(.5)}
+  .bubble{position:relative;max-width:min(52vw,520px);padding:10px 20px;border-radius:24px;background:#fff;box-shadow:0 5px 0 var(--shadow);font-size:clamp(17px,2.9vh,24px);line-height:1.4;color:var(--ink2);text-align:center;min-height:2.6em}
+  .bubble b{color:#ef7f3a}
+  .phase{font-size:clamp(14px,2.2vh,18px);color:var(--ink2)}
+  .brain{flex:0 0 clamp(250px,34vw,330px);display:flex;flex-direction:column;gap:8px;padding:12px 16px;border-radius:28px;background:rgba(255,255,255,.7);box-shadow:inset 0 -6px 0 rgba(191,132,66,.16),0 7px 0 var(--shadow);align-self:center;max-height:100%}
+  .brain h3{margin:0;font-size:clamp(17px,2.8vh,23px);font-weight:400;color:var(--accent-d);display:flex;align-items:center;gap:8px}
+  .brain h3::before{content:"";width:26px;height:22px;border-radius:50% 50% 44% 44%;background:radial-gradient(circle at 35% 30%,#ffd1e6,#ff9fc0);box-shadow:0 3px 0 #d9647f}
+  .frow{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;font-size:clamp(14px,2.2vh,18px)}
+  .frow .fn{white-space:nowrap}
+  .meter{height:16px;border-radius:99px;background:rgba(191,132,66,.16);overflow:hidden;display:flex}
+  .meter i{display:block;height:100%;border-radius:99px;transition:width .6s ease,background .3s}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:clamp(13px,2vh,16px)}
+  .legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px;background:var(--c)}
+  .brain.flash{animation:pulse .6s ease 2}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .final{font-size:clamp(34px,7vh,60px);text-align:center;color:#ef7f3a;text-shadow:0 3px 0 rgba(255,255,255,.6)}
+  @media (orientation:portrait){.lab{flex-direction:column;height:auto}.brain{flex-basis:auto;width:min(92vw,520px)}}
+  @media (max-height:700px) and (orientation:landscape){.sample .pic{width:84px;height:84px}.cat{min-height:62px}}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="classify-lab">
+  <div class="main" id="main"></div>
+</div>
+<script>
+/* 通用模板工具包 Kit：StageBridge 契约、Web Audio 音效、语音、记分与行为上报、SVG 图形。无外部依赖。 */
+(function () {
+  "use strict";
+  var Kit = window.Kit = {};
+  var emitted = [];
+  var timers = [];
+  var audioCtx = null;
+  Kit.emitted = emitted;
+
+  /* ---------- 基础工具 ---------- */
+  Kit.clamp = function (n, lo, hi) { return Math.max(lo, Math.min(hi, n)); };
+  Kit.int = function (v, def, lo, hi) {
+    var n = parseInt(v, 10);
+    if (!isFinite(n)) n = def;
+    return Kit.clamp(n, lo, hi);
+  };
+  Kit.str = function (v, def, max) {
+    if (typeof v !== "string") return def === undefined ? "" : def;
+    return v.slice(0, max || 200);
+  };
+  Kit.isObj = function (v) { return v && typeof v === "object" && !Array.isArray(v); };
+  Kit.arr = function (v, max) { return Array.isArray(v) ? v.slice(0, max || 50) : []; };
+  Kit.rng = function (seed) {
+    var a = (seed === undefined || seed === null || seed === "" ? Math.floor(Math.random() * 4294967296) : parseInt(seed, 10) || 1) >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  Kit.shuffle = function (list, rnd) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor((rnd || Math.random)() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  };
+  Kit.h = function (tag, attrs, kids) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k === "html") el.innerHTML = v;
+      else if (k === "testid") el.setAttribute("data-testid", v);
+      else el.setAttribute(k, v === true ? "" : v);
+    });
+    (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return el;
+  };
+  Kit.$ = function (id) { return document.getElementById(id); };
+  Kit.later = function (fn, ms) {
+    var t = setTimeout(function () { var i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); fn(); }, ms);
+    timers.push(t);
+    return t;
+  };
+  Kit.clearTimers = function () { timers.forEach(clearTimeout); timers.length = 0; };
+  Kit.CN = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十"];
+  Kit.cn = function (n) { return Kit.CN[n] !== undefined ? Kit.CN[n] : String(n); };
+
+  /* ---------- 上报 ---------- */
+  Kit.emit = function (name, data) {
+    emitted.push([name, data]);
+    try { window.parent.postMessage({ source: "kids-island-stage", stage: name, data: data }, "*"); } catch (e) { /* ignore */ }
+  };
+
+  /* ---------- 音效（Web Audio）与语音 ---------- */
+  function ctx() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) { audioCtx = null; }
+    return audioCtx;
+  }
+  Kit.tone = function (freq, dur, delay, type, vol) {
+    var c = ctx();
+    if (!c) return;
+    try {
+      var t0 = c.currentTime + (delay || 0);
+      var osc = c.createOscillator(), g = c.createGain();
+      osc.type = type || "triangle"; osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.16, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(c.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.02);
+    } catch (e) { /* ignore */ }
+  };
+  var SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+  Kit.sfx = {
+    tap: function () { Kit.tone(520 + Math.random() * 100, 0.08, 0, "sine", 0.12); },
+    step: function (n) { Kit.tone(SCALE[(Math.max(1, n) - 1) % SCALE.length] * (n > 8 ? 2 : 1), 0.16, 0, "triangle"); },
+    ok: function () { [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { Kit.tone(f, i === 3 ? 0.4 : 0.2, i * 0.11, "triangle"); }); },
+    soft: function () { Kit.tone(330, 0.16, 0, "sine", 0.12); Kit.tone(262, 0.2, 0.1, "sine", 0.1); },
+    pop: function () { Kit.tone(700, 0.07, 0, "sine", 0.14); Kit.tone(980, 0.09, 0.05, "sine", 0.12); },
+    whoosh: function () { Kit.tone(300, 0.14, 0, "sawtooth", 0.05); Kit.tone(520, 0.14, 0.05, "sawtooth", 0.04); }
+  };
+  window.__kitSpeech = [];
+  Kit.voiceOn = true;
+  Kit.speak = function (text, lang) {
+    if (!text) return;
+    window.__kitSpeech.push(String(text));
+    var bobo = document.querySelector(".bobo");
+    if (bobo) { bobo.classList.add("talk"); setTimeout(function () { bobo.classList.remove("talk"); }, Math.min(2600, 500 + String(text).length * 140)); }
+    if (!Kit.voiceOn) return;
+    try {
+      var s = window.speechSynthesis;
+      if (!s) return;
+      var u = new SpeechSynthesisUtterance(String(text));
+      u.lang = lang || "zh-CN"; u.rate = 0.88; u.pitch = 1.25;
+      s.cancel(); s.speak(u);
+    } catch (e) { /* ignore */ }
+  };
+
+  /* ---------- 动效 ---------- */
+  Kit.confetti = function (n) {
+    var colors = ["#ff8fa3", "#ffd166", "#8ce99a", "#7fd8f5", "#c4a1ff", "#ffb347"];
+    for (var i = 0; i < (n || 26); i++) {
+      var c = document.createElement("span");
+      c.className = "confetti";
+      c.style.left = (6 + Math.random() * 88) + "%";
+      c.style.top = (-8 - Math.random() * 14) + "%";
+      c.style.background = colors[i % colors.length];
+      c.style.animationDuration = (0.9 + Math.random() * 0.8) + "s";
+      c.style.animationDelay = (Math.random() * 0.25) + "s";
+      document.body.appendChild(c);
+      (function (node) { setTimeout(function () { node.remove(); }, 2200); })(c);
+    }
+  };
+  Kit.restart = function (el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  Kit.shake = function (el) { Kit.restart(el, "shake"); };
+  Kit.hop = function (el) { Kit.restart(el, "hopy"); };
+  Kit.say = function (html, opts) {
+    opts = opts || {};
+    var el = Kit.$("hint");
+    if (!el) return;
+    if (opts.text !== undefined) el.textContent = opts.text; else el.innerHTML = html;
+    el.classList.add("show");
+    if (opts.speak) Kit.speak(opts.speak === true ? el.textContent : opts.speak);
+  };
+  Kit.flash = function (text, soft) {
+    var el = Kit.$("feedback");
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle("soft", !!soft);
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.remove("show"); }, 1300);
+  };
+  Kit.bobo = function (cls, ms) {
+    var b = document.querySelector(".bobo");
+    if (!b) return;
+    Kit.restart(b, cls);
+    setTimeout(function () { b.classList.remove(cls); }, ms || 700);
+  };
+  Kit.progress = function (total, idx) {
+    var p = Kit.$("progress");
+    if (!p) return;
+    p.innerHTML = "";
+    for (var i = 0; i < total; i++) p.appendChild(Kit.h("i", { class: i < idx ? "done" : i === idx ? "on" : "" }));
+  };
+  Kit.theme = function (t) {
+    var ok = ["meadow", "ocean", "forest", "night"];
+    document.body.dataset.theme = ok.indexOf(t) >= 0 ? t : "meadow";
+  };
+  Kit.chrome = function (title) {
+    document.body.insertAdjacentHTML("afterbegin",
+      '<div class="deco" aria-hidden="true"><span class="cloud c1"></span><span class="cloud c2"></span><div class="meadow"></div></div>');
+    var app = Kit.$("app");
+    app.insertAdjacentHTML("afterbegin",
+      '<div class="top"><div class="badge"><span class="dot"></span><span id="badge-text" data-testid="badge"></span></div><div class="progress" id="progress" data-testid="progress" aria-hidden="true"></div></div>');
+    app.insertAdjacentHTML("beforeend",
+      '<div class="dock"><div class="bobo" aria-hidden="true"><i></i></div><div class="hint" id="hint" data-testid="hint" role="status"></div></div><div class="feedback" id="feedback" data-testid="feedback" role="status"></div>');
+    Kit.$("badge-text").textContent = title;
+  };
+
+  /* ---------- SVG 图形 token ---------- */
+  var COLORS = {
+    red: ["#ff6b6b", "#c94444"], orange: ["#ffa04a", "#d97734"], yellow: ["#ffd75e", "#d4a017"], green: ["#7fd47a", "#4ba557"],
+    blue: ["#6cc4ee", "#3f93c4"], purple: ["#b794f6", "#7f5ccc"], pink: ["#ff9fc0", "#d9647f"], brown: ["#c98b4e", "#8f5d2c"],
+    gray: ["#b8c0cc", "#7d8794"], cream: ["#fff0cf", "#d6a356"], white: ["#ffffff", "#b9b9b9"], black: ["#4a4a55", "#22222a"]
+  };
+  var DEFAULT_COLOR = { circle: "red", square: "blue", triangle: "green", star: "yellow", heart: "pink", drop: "blue", moon: "yellow",
+    diamond: "purple", flower: "pink", egg: "cream", apple: "red", fish: "orange", leaf: "green", cloud: "white", sun: "yellow", bone: "cream" };
+  var SHAPES = {
+    circle: function (f, s) { return '<circle cx="50" cy="50" r="38" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>'; },
+    square: function (f, s) { return '<rect x="14" y="14" width="72" height="72" rx="14" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>'; },
+    triangle: function (f, s) { return '<path d="M50 12 L90 84 L10 84 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    star: function (f, s) { return '<path d="M50 8 L62 36 L92 38 L69 58 L77 88 L50 71 L23 88 L31 58 L8 38 L38 36 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>'; },
+    heart: function (f, s) { return '<path d="M50 86 C10 58 8 28 28 20 C40 16 48 24 50 32 C52 24 60 16 72 20 C92 28 90 58 50 86 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    drop: function (f, s) { return '<path d="M50 8 C50 8 16 46 16 64 C16 82 31 92 50 92 C69 92 84 82 84 64 C84 46 50 8 50 8 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    moon: function (f, s) { return '<path d="M66 10 C40 14 24 34 24 56 C24 78 42 92 64 90 C48 84 40 70 40 54 C40 38 50 22 66 10 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>'; },
+    diamond: function (f, s) { return '<path d="M50 8 L90 50 L50 92 L10 50 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    flower: function (f, s) {
+      var p = "";
+      for (var i = 0; i < 5; i++) { var a = (i * 72 - 90) * Math.PI / 180; p += '<circle cx="' + (50 + 26 * Math.cos(a)).toFixed(1) + '" cy="' + (50 + 26 * Math.sin(a)).toFixed(1) + '" r="19" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>'; }
+      return p + '<circle cx="50" cy="50" r="13" fill="#ffd75e" stroke="#d4a017" stroke-width="4"/>';
+    },
+    egg: function (f, s) {
+      return '<path d="M50 8 C72 8 86 40 86 62 C86 82 70 92 50 92 C30 92 14 82 14 62 C14 40 28 8 50 8 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>' +
+        '<circle cx="38" cy="46" r="7" fill="#9fe2b7"/><circle cx="60" cy="62" r="6" fill="#ffc0ab"/><circle cx="46" cy="72" r="4" fill="#9fe2b7"/>';
+    },
+    apple: function (f, s) {
+      return '<path d="M50 28 C30 14 8 30 14 58 C19 82 36 94 50 88 C64 94 81 82 86 58 C92 30 70 14 50 28 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>' +
+        '<path d="M50 28 C50 18 54 12 60 8" stroke="#8f5d2c" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M56 14 C66 8 78 12 78 20 C68 24 60 20 56 14 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3"/>';
+    },
+    fish: function (f, s) {
+      return '<path d="M82 50 L98 32 L98 68 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<ellipse cx="46" cy="50" rx="38" ry="26" fill="' + f + '" stroke="' + s + '" stroke-width="6"/><circle cx="28" cy="44" r="5" fill="#33323a"/>';
+    },
+    leaf: function (f, s) {
+      return '<path d="M14 86 C10 40 40 10 88 12 C90 60 60 90 14 86 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/><path d="M16 84 C36 60 54 40 76 24" stroke="' + s + '" stroke-width="4" fill="none" stroke-linecap="round"/>';
+    },
+    cloud: function (f, s) {
+      return '<path d="M26 74 C8 74 6 50 24 48 C24 28 52 22 60 40 C74 32 92 46 84 62 C94 66 90 76 78 74 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>';
+    },
+    sun: function (f, s) {
+      var r = "";
+      for (var i = 0; i < 8; i++) { var a = i * 45 * Math.PI / 180; r += '<line x1="' + (50 + 34 * Math.cos(a)).toFixed(1) + '" y1="' + (50 + 34 * Math.sin(a)).toFixed(1) + '" x2="' + (50 + 46 * Math.cos(a)).toFixed(1) + '" y2="' + (50 + 46 * Math.sin(a)).toFixed(1) + '" stroke="' + s + '" stroke-width="6" stroke-linecap="round"/>'; }
+      return r + '<circle cx="50" cy="50" r="26" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>';
+    },
+    bone: function (f, s) {
+      return '<path d="M26 34 C14 26 8 40 18 46 C8 52 14 68 28 62 L72 62 C86 68 92 52 82 46 C92 40 86 26 74 34 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>';
+    }
+  };
+  Kit.SHAPES = Object.keys(SHAPES);
+  Kit.COLORS = Object.keys(COLORS);
+  function darken(hex) {
+    var m = /^#([0-9a-f]{6})$/i.exec(hex);
+    if (!m) return "#555";
+    var n = parseInt(m[1], 16);
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return "rgb(" + Math.round(r * 0.7) + "," + Math.round(g * 0.7) + "," + Math.round(b * 0.7) + ")";
+  }
+  /* "star" / "star:red" / "apple:#ff0000" 画成 SVG；其他字符串当作文字/数字（textContent，不解析 HTML）。 */
+  Kit.parseToken = function (spec) {
+    spec = typeof spec === "string" ? spec : "";
+    var parts = spec.split(":");
+    var shape = parts[0].trim().toLowerCase();
+    if (!SHAPES[shape] || parts.length > 2) return { shape: null, text: spec.slice(0, 12) };
+    var col = (parts[1] || DEFAULT_COLOR[shape] || "gray").trim().toLowerCase();
+    var pair = COLORS[col];
+    if (!pair) pair = /^#[0-9a-f]{6}$/i.test(col) ? [col, darken(col)] : COLORS[DEFAULT_COLOR[shape] || "gray"];
+    return { shape: shape, fill: pair[0], stroke: pair[1], key: shape + ":" + (COLORS[col] ? col : /^#[0-9a-f]{6}$/i.test(col) ? col : DEFAULT_COLOR[shape]) };
+  };
+  Kit.token = function (spec) {
+    var t = Kit.parseToken(spec);
+    var span = document.createElement("span");
+    span.className = "tok";
+    if (t.shape) span.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true">' + SHAPES[t.shape](t.fill, t.stroke) + "</svg>";
+    else { var s = document.createElement("span"); s.className = "txt"; s.textContent = t.text; span.appendChild(s); }
+    span.dataset.key = t.key || t.text;
+    return span;
+  };
+  Kit.tokenKey = function (spec) { var t = Kit.parseToken(spec); return t.key || t.text; };
+
+  /* 安全 SVG：只保留白名单标签/属性，剔除脚本、事件、外链（args 可能来自 AI 现场生成）。 */
+  var SVG_TAGS = { svg: 1, g: 1, path: 1, circle: 1, ellipse: 1, rect: 1, line: 1, polyline: 1, polygon: 1, text: 1, tspan: 1, defs: 1, lineargradient: 1, radialgradient: 1, stop: 1 };
+  var SVG_ATTRS = { viewbox: 1, d: 1, cx: 1, cy: 1, r: 1, rx: 1, ry: 1, x: 1, y: 1, x1: 1, y1: 1, x2: 1, y2: 1, width: 1, height: 1, points: 1, fill: 1, stroke: 1,
+    "stroke-width": 1, "stroke-linecap": 1, "stroke-linejoin": 1, "stroke-dasharray": 1, opacity: 1, transform: 1, "font-size": 1, "text-anchor": 1, "font-family": 1,
+    offset: 1, "stop-color": 1, "stop-opacity": 1, id: 1, "fill-opacity": 1, "stroke-opacity": 1, "fill-rule": 1, dx: 1, dy: 1, gradientunits: 1, "xmlns": 1 };
+  Kit.cleanSvg = function (markup) {
+    if (typeof markup !== "string" || markup.length > 12000) return null;
+    try {
+      var doc = new DOMParser().parseFromString(markup, "image/svg+xml");
+      var root = doc.documentElement;
+      if (!root || root.nodeName.toLowerCase() !== "svg" || doc.getElementsByTagName("parsererror").length) return null;
+      (function walk(node) {
+        Array.prototype.slice.call(node.childNodes).forEach(function (ch) {
+          if (ch.nodeType === 3) return;
+          if (ch.nodeType !== 1 || !SVG_TAGS[ch.localName.toLowerCase()]) { node.removeChild(ch); return; }
+          Array.prototype.slice.call(ch.attributes).forEach(function (a) {
+            var n = a.name.toLowerCase(), v = a.value;
+            if (!SVG_ATTRS[n] || /url\s*\(\s*['"]?\s*(?!#)/i.test(v) || /javascript:|data:/i.test(v)) ch.removeAttribute(a.name);
+          });
+          walk(ch);
+        });
+      })(root);
+      Array.prototype.slice.call(root.attributes).forEach(function (a) { if (!SVG_ATTRS[a.name.toLowerCase()]) root.removeAttribute(a.name); });
+      root.setAttribute("viewBox", root.getAttribute("viewBox") || "0 0 100 100");
+      root.removeAttribute("width"); root.removeAttribute("height");
+      return document.importNode(root, true);
+    } catch (e) { return null; }
+  };
+
+  /* ---------- 记分与行为事件 ---------- */
+  Kit.Run = function (template, opts) {
+    opts = opts || {};
+    this.template = template;
+    this.startedAt = Date.now();
+    this.attempts = 0; this.wrongCount = 0; this.hintsUsed = 0; this.consecutive = 0;
+    this.details = []; this.finished = false;
+    this.idleSec = Kit.int(opts.idleSec, 20, 1, 600);
+    this.lastTouch = Date.now(); this.idleFired = false;
+    var self = this;
+    this._iv = setInterval(function () {
+      if (self.finished) return;
+      var idle = (Date.now() - self.lastTouch) / 1000;
+      if (idle >= self.idleSec && !self.idleFired) {
+        self.idleFired = true;
+        Kit.emit("stage.idle", { template: template, idle_sec: Math.round(idle) });
+      }
+    }, 500);
+  };
+  Kit.Run.prototype.touch = function () { this.lastTouch = Date.now(); this.idleFired = false; };
+  Kit.Run.prototype.right = function () { this.attempts += 1; this.consecutive = 0; this.touch(); };
+  Kit.Run.prototype.wrong = function (detail, selected, expected) {
+    this.attempts += 1; this.wrongCount += 1; this.consecutive += 1; this.touch();
+    if (this.details.length < 50) this.details.push(detail || {});
+    Kit.emit("stage.wrong", { template: this.template, selected: selected === undefined ? null : selected, expected: expected === undefined ? null : expected, consecutive_wrong: this.consecutive });
+    return this.consecutive;
+  };
+  Kit.Run.prototype.hint = function () { this.hintsUsed += 1; this.touch(); };
+  Kit.Run.prototype.score = function () { return Kit.clamp(100 - this.wrongCount * 12 - this.hintsUsed * 4, 40, 100); };
+  Kit.Run.prototype.finish = function (extra) {
+    if (this.finished) return null;
+    this.finished = true;
+    clearInterval(this._iv);
+    var r = { template: this.template, score: this.score(), attempts: this.attempts, wrong_count: this.wrongCount, hints_used: this.hintsUsed,
+      duration_sec: Math.max(1, Math.round((Date.now() - this.startedAt) / 1000)), wrong_details: this.details };
+    Object.keys(extra || {}).forEach(function (k) { r[k] = extra[k]; });
+    Kit.emit("lesson.result", r);
+    return r;
+  };
+  Kit.Run.prototype.dispose = function () { clearInterval(this._iv); };
+
+  /* ---------- StageBridge ---------- */
+  Kit.bridge = function (impl) {
+    var B = window.StageBridge = {
+      init: function (a) { Kit.clearTimers(); impl.init(Kit.isObj(a) ? a : {}); },
+      onAct: function (action, payload) { try { impl.act(String(action || ""), Kit.isObj(payload) ? payload : {}); } catch (e) { console.warn("[kit] act failed", action, e && e.message); } },
+      emit: Kit.emit,
+      _emitted: emitted
+    };
+    document.addEventListener("pointerdown", function () { if (impl.touch) impl.touch(); try { ctx(); } catch (e) { /* ignore */ } }, true);
+    var hosted = !!(window.supai && Kit.isObj(window.supai.args));
+    if (!hosted) {
+      window.addEventListener("message", function (ev) {
+        var d = ev.data;
+        if (d && d.type === "kids-island:act") B.onAct(d.action, d.payload);
+      });
+    }
+    B.init(hosted ? window.supai.args : {});
+    return B;
+  };
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  var CCOLOR = ["#ff9b45", "#5cb9e8", "#73cc72"];
+  var cfg, run, argsRaw, main, W, B, qi, mode, phaseEl, brainEl, bubbleEl, wrongsHere, corrections, aiRight, aiTotal, fed;
+
+  var DEFAULT = {
+    title: "教小 AI 认动物",
+    categories: [{ id: "bird", name: "鸟", token: "leaf:green" }, { id: "pet", name: "毛毛兽", token: "heart:pink" }],
+    features: [{ id: "wings", name: "有翅膀" }, { id: "fly", name: "会飞" }, { id: "feather", name: "有羽毛" }, { id: "fur", name: "有毛毛" }, { id: "legs", name: "四条腿" }],
+    train: [
+      { id: "sparrow", name: "麻雀", token: "leaf:green", features: ["wings", "fly", "feather"], label: "bird" },
+      { id: "dog", name: "小狗", token: "bone:brown", features: ["fur", "legs"], label: "pet" },
+      { id: "eagle", name: "老鹰", token: "cloud:blue", features: ["wings", "fly", "feather"], label: "bird" },
+      { id: "cat", name: "小猫", token: "heart:pink", features: ["fur", "legs"], label: "pet" }],
+    test: [
+      { id: "duck", name: "小鸭子", token: "fish:orange", features: ["wings", "feather"], label: "bird" },
+      { id: "rabbit", name: "小兔子", token: "moon:gray", features: ["fur", "legs"], label: "pet" },
+      { id: "bat", name: "蝙蝠", token: "diamond:purple", features: ["wings", "fly", "fur"], label: "pet" }]
+  };
+
+  function normSample(s, feats, cats) {
+    s = Kit.isObj(s) ? s : {};
+    var x = {};
+    if (Array.isArray(s.features)) s.features.forEach(function (f) { if (feats.ids[f]) x[f] = 1; });
+    else if (Kit.isObj(s.features)) Object.keys(s.features).forEach(function (f) { if (feats.ids[f]) x[f] = Kit.clamp(Number(s.features[f]) || 0, 0, 1); });
+    var label = Kit.str(s.label, "", 24);
+    if (!cats.ids[label] || !Kit.str(s.name, "", 16)) return null;
+    return { id: Kit.str(s.id, s.name, 24), name: Kit.str(s.name, "", 16), token: Kit.str(s.token, "circle", 40), x: x, label: label };
+  }
+  function normalize(a) {
+    var src = (Array.isArray(a.categories) && a.categories.length >= 2 && Array.isArray(a.features) && Array.isArray(a.train)) ? a : DEFAULT;
+    var cats = Kit.arr(src.categories, 3).map(function (c, i) { c = Kit.isObj(c) ? c : {}; return { id: Kit.str(c.id, "c" + i, 24), name: Kit.str(c.name, "类" + (i + 1), 10), token: Kit.str(c.token, "circle", 40), idx: i }; });
+    cats.ids = {}; cats.forEach(function (c) { cats.ids[c.id] = c; });
+    var feats = Kit.arr(src.features, 8).map(function (f, i) { f = Kit.isObj(f) ? f : {}; return { id: Kit.str(f.id, "f" + i, 24), name: Kit.str(f.name, "特点" + (i + 1), 10) }; });
+    feats.ids = {}; feats.forEach(function (f) { feats.ids[f.id] = f; });
+    var train = Kit.arr(src.train, 24).map(function (s) { return normSample(s, feats, cats); }).filter(Boolean);
+    var test = Kit.arr(src.test, 10).map(function (s) { return normSample(s, feats, cats); }).filter(Boolean);
+    if (cats.length < 2 || !feats.length || !train.length) return normalize({});
+    return { title: Kit.str(a.title || src.title, "小老师分类实验台", 30), theme: a.theme, cats: cats, feats: feats, train: train, test: test,
+      lr: Kit.clamp(Number(a.learning_rate) || 0.9, 0.1, 2), idleSec: a.idle_sec, voice: a.voice !== false };
+  }
+
+  /* ---------- 真实的轻量分类器：多类 softmax 回归，在线梯度更新 ---------- */
+  function scores(x) {
+    return cfg.cats.map(function (c, ci) {
+      var s = B[ci];
+      cfg.feats.forEach(function (f) { s += W[ci][f.id] * (x[f.id] || 0); });
+      return s;
+    });
+  }
+  function softmax(s) {
+    var m = Math.max.apply(null, s), e = s.map(function (v) { return Math.exp(v - m); }), t = e.reduce(function (a, b) { return a + b; }, 0);
+    return e.map(function (v) { return v / t; });
+  }
+  function predict(x) {
+    var s = scores(x), p = softmax(s), best = 0;
+    p.forEach(function (v, i) { if (v > p[best]) best = i; });
+    var second = -1; p.forEach(function (v, i) { if (i !== best && (second < 0 || v > p[second])) second = i; });
+    var reasons = cfg.feats.filter(function (f) { return (x[f.id] || 0) > 0.5; }).map(function (f) {
+      return { f: f, c: (W[best][f.id] - W[second][f.id]) * x[f.id] };
+    }).filter(function (r) { return r.c > 0.05; }).sort(function (a, b) { return b.c - a.c; });
+    return { idx: best, cat: cfg.cats[best], p: p, conf: p[best], reasons: reasons, tie: Math.abs(p[best] - p[second]) < 0.04 };
+  }
+  function learn(x, labelId, times) {
+    var y = cfg.cats.findIndex(function (c) { return c.id === labelId; });
+    for (var t = 0; t < (times || 3); t++) {
+      var p = softmax(scores(x));
+      cfg.cats.forEach(function (c, ci) {
+        var g = (ci === y ? 1 : 0) - p[ci];
+        B[ci] += cfg.lr * g * 0.3;
+        cfg.feats.forEach(function (f) { W[ci][f.id] += cfg.lr * g * (x[f.id] || 0); });
+      });
+    }
+    fed += 1;
+    renderBrain(true);
+  }
+  function resetModel() {
+    W = cfg.cats.map(function () { var o = {}; cfg.feats.forEach(function (f) { o[f.id] = 0; }); return o; });
+    B = cfg.cats.map(function () { return 0; });
+    fed = 0;
+  }
+  window.__lab = { weights: function () { return JSON.parse(JSON.stringify({ W: W, B: B })); } };
+
+  /* ---------- 大脑面板 ---------- */
+  function renderBrain(flash) {
+    if (!brainEl) return;
+    var rows = brainEl.querySelector(".rows");
+    rows.innerHTML = "";
+    cfg.feats.forEach(function (f) {
+      var ws = cfg.cats.map(function (c, ci) { return W[ci][f.id]; });
+      var mean = ws.reduce(function (a, b) { return a + b; }, 0) / ws.length;
+      var best = 0; ws.forEach(function (v, i) { if (v > ws[best]) best = i; });
+      var lean = ws[best] - mean;
+      var pct = Math.min(100, Math.round(lean * 28));
+      var meter = Kit.h("div", { class: "meter", "aria-hidden": "true" }, [Kit.h("i")]);
+      var bar = meter.firstChild;
+      bar.style.width = pct + "%";
+      bar.style.background = pct > 4 ? CCOLOR[best] : "transparent";
+      var name = Kit.h("span", { class: "fn", text: f.name });
+      rows.appendChild(name); rows.appendChild(meter);
+      meter.dataset.testid = "bar-" + f.id;
+      meter.setAttribute("data-testid", "bar-" + f.id);
+      meter.dataset.lean = pct > 4 ? cfg.cats[best].id : "";
+      meter.dataset.w = ws.map(function (v) { return v.toFixed(2); }).join(",");
+      meter.dataset.pct = String(pct);
+    });
+    brainEl.dataset.fed = String(fed);
+    if (flash) Kit.restart(brainEl, "flash");
+  }
+  function buildBrain() {
+    var legend = Kit.h("div", { class: "legend" });
+    cfg.cats.forEach(function (c, i) { var s = Kit.h("span", { text: c.name }); s.style.setProperty("--c", CCOLOR[i]); legend.appendChild(s); });
+    brainEl = Kit.h("div", { class: "brain", testid: "brain" }, [Kit.h("h3", { text: "AI 的小脑袋学会了什么" }), Kit.h("div", { class: "frow rows" }), legend,
+      Kit.h("div", { class: "phase", text: "颜色越长，说明这个特点越能帮它认出那一类" })]);
+    return brainEl;
+  }
+
+  /* ---------- 教学阶段 ---------- */
+  function sampleCard(s) {
+    var pic = Kit.h("div", { class: "pic" }); pic.appendChild(Kit.token(s.token));
+    var chips = Kit.h("div", { class: "chips", testid: "chips" });
+    cfg.feats.forEach(function (f) { if ((s.x[f.id] || 0) > 0.5) chips.appendChild(Kit.h("span", { class: "chip", "data-f": f.id, testid: "chip-" + f.id, text: f.name })); });
+    return Kit.h("div", { class: "sample", testid: "sample", "data-id": s.id, "data-label": s.label }, [pic, Kit.h("div", {}, [Kit.h("div", { class: "nm", testid: "sample-name", text: s.name }), chips])]);
+  }
+  function catButtons(onPick) {
+    var box = Kit.h("div", { class: "cats", testid: "cats" });
+    cfg.cats.forEach(function (c, i) {
+      var b = Kit.h("button", { type: "button", class: "btn cat c" + i, "data-cat": c.id, testid: "label-" + c.id });
+      var ic = Kit.h("span", { class: "ic" }); ic.appendChild(Kit.token(c.token));
+      b.append(ic, document.createTextNode(c.name));
+      b.addEventListener("click", function () { run.touch(); onPick(c, b); });
+      box.appendChild(b);
+    });
+    return box;
+  }
+  function keyFeature(s) {
+    var others = cfg.train.filter(function (t) { return t.label !== s.label; });
+    var same = cfg.train.filter(function (t) { return t.label === s.label; });
+    var best = null, bs = -9;
+    cfg.feats.forEach(function (f) {
+      if ((s.x[f.id] || 0) < 0.5) return;
+      var a = same.length ? same.filter(function (t) { return (t.x[f.id] || 0) > 0.5; }).length / same.length : 0;
+      var b = others.length ? others.filter(function (t) { return (t.x[f.id] || 0) > 0.5; }).length / others.length : 0;
+      if (a - b > bs) { bs = a - b; best = f.id; }
+    });
+    return best;
+  }
+  function showTrain() {
+    Kit.clearTimers();
+    var s = cfg.train[qi];
+    main.innerHTML = "";
+    Kit.progress(cfg.train.length, qi);
+    wrongsHere = 0;
+    document.getElementById("app").dataset.phase = "train";
+    var left = Kit.h("div", { class: "left" });
+    phaseEl = Kit.h("div", { class: "phase", testid: "phase", text: "教一教 " + (qi + 1) + "/" + cfg.train.length });
+    var card = sampleCard(s);
+    bubbleEl = Kit.h("div", { class: "bubble", testid: "bubble", html: "我还不认识它，<b>" + s.name + "</b>是哪一类呢？请你教教我" });
+    var cats = catButtons(function (c, btn) {
+      if (c.id === s.label) {
+        run.right();
+        learn(s.x, s.label, 3);
+        Kit.sfx.ok(); Kit.bobo("happy", 600); Kit.flash("我学会啦！");
+        cats.querySelectorAll(".btn").forEach(function (b) { b.disabled = true; });
+        var r = predict(s.x);
+        bubbleEl.innerHTML = "记住啦：<b>" + s.name + "</b>是" + c.name + "！" + (r.reasons.length ? "我发现“<b>" + r.reasons[0].f.name + "</b>”很有用" : "");
+        Kit.speak("记住啦，" + s.name + "是" + c.name);
+        Kit.later(function () { qi += 1; if (qi >= cfg.train.length) endTrain(); else showTrain(); }, 1600);
+        return;
+      }
+      wrongsHere += 1;
+      run.wrong({ phase: "train", sample: s.id, selected: c.id, expected: s.label }, c.id, s.label);
+      Kit.shake(btn); btn.classList.add("gone"); Kit.sfx.soft(); Kit.flash("再看看它的特点～", true);
+      var key = keyFeature(s);
+      if (wrongsHere === 1) {
+        bubbleEl.innerHTML = "别急，先仔细看看它有<b>哪些特点</b>";
+        Kit.speak("别急，先仔细看看它有哪些特点");
+      } else if (wrongsHere === 2) {
+        run.hint();
+        var kf = cfg.feats.find(function (f) { return f.id === key; });
+        card.querySelectorAll(".chip").forEach(function (ch) { ch.classList.toggle("key", ch.dataset.f === key); });
+        bubbleEl.innerHTML = "看，这个特点最有用：<b>" + (kf ? kf.name : "") + "</b>";
+        Kit.speak("看，这个特点最有用：" + (kf ? kf.name : ""));
+      } else {
+        run.hint();
+        cats.querySelectorAll(".btn").forEach(function (b) { b.classList.toggle("pulse", b.dataset.cat === s.label); });
+        bubbleEl.innerHTML = "跳动的按钮就是答案，点点它吧";
+        Kit.speak("跳动的按钮就是答案，点点它吧");
+      }
+    });
+    left.append(phaseEl, card, bubbleEl, cats);
+    main.appendChild(Kit.h("div", { class: "lab" }, [left, buildBrain()]));
+    renderBrain(false);
+    Kit.say("请你告诉它：这是哪一类？按下面的按钮喂给它", { text: "请你告诉它：这是哪一类？按下面的按钮喂给它" });
+    Kit.later(function () { Kit.speak("这是" + s.name + "，它是哪一类呢？"); }, 300);
+  }
+  function endTrain() {
+    if (!cfg.test.length) return finish();
+    var left = main.querySelector(".left");
+    left.innerHTML = "";
+    var go = Kit.h("button", { type: "button", class: "btn green pulse", testid: "start-test", text: "考考小 AI" });
+    go.addEventListener("click", function () { run.touch(); qi = 0; showTest(); });
+    left.append(Kit.h("div", { class: "prompt", testid: "prompt", text: "小 AI 学会了！来考考它吧" }), go);
+    Kit.progress(cfg.train.length, cfg.train.length);
+    Kit.confetti(24); Kit.sfx.ok();
+    Kit.say("看右边：它的小脑袋里记住了哪些特点", { text: "看右边：它的小脑袋里记住了哪些特点", speak: true });
+  }
+
+  /* ---------- 测试阶段 ---------- */
+  function explain(r) {
+    if (r.tie || !r.reasons.length) return "我有点拿不准，可能是<b>" + r.cat.name + "</b>？请你帮帮我";
+    return "我猜它是<b>" + r.cat.name + "</b>，因为它有：" + r.reasons.slice(0, 2).map(function (x) { return "<b>" + x.f.name + "</b>"; }).join("、");
+  }
+  function showTest() {
+    Kit.clearTimers();
+    var s = cfg.test[qi];
+    main.innerHTML = "";
+    Kit.progress(cfg.test.length, qi);
+    wrongsHere = 0;
+    document.getElementById("app").dataset.phase = "test";
+    var guess = predict(s.x);
+    var guessRight = guess.cat.id === s.label;
+    var left = Kit.h("div", { class: "left" });
+    phaseEl = Kit.h("div", { class: "phase", testid: "phase", text: "考一考 " + (qi + 1) + "/" + cfg.test.length });
+    var card = sampleCard(s);
+    bubbleEl = Kit.h("div", { class: "bubble", testid: "bubble" });
+    bubbleEl.innerHTML = explain(guess);
+    bubbleEl.dataset.guess = guess.cat.id;
+    var ok = Kit.h("button", { type: "button", class: "btn green", testid: "agree", text: "猜对啦" });
+    var actions = Kit.h("div", { class: "actions" }, [ok]);
+    var fixLabel = Kit.h("div", { class: "phase", text: "猜错了？告诉它它其实是：" });
+    var cats = catButtons(function (c, btn) { judge(c.id, btn); });
+    cats.querySelectorAll(".btn").forEach(function (b) { if (b.dataset.cat === guess.cat.id) b.style.display = "none"; });
+    var done = false;
+    function judge(saidLabel, btn) {
+      if (done) return;
+      var agree = saidLabel === guess.cat.id;
+      var truthIs = s.label;
+      var correctJudgement = agree ? guessRight : saidLabel === truthIs;
+      if (!correctJudgement) {
+        wrongsHere += 1;
+        run.wrong({ phase: "test", sample: s.id, ai_guess: guess.cat.id, selected: saidLabel, expected: truthIs }, saidLabel, truthIs);
+        Kit.shake(btn); Kit.sfx.soft(); Kit.flash("再想一想～", true);
+        var tip = wrongsHere === 1 ? "先看看它有哪些特点，再想想小 AI 的理由对不对" : "提示：它其实是<b>" + cfg.cats.ids[truthIs].name + "</b>，点一点看看";
+        if (wrongsHere >= 2) { run.hint(); var tb = cats.querySelector('[data-cat="' + truthIs + '"]'); if (tb) { tb.style.display = ""; tb.classList.add("pulse"); } if (agree) {} }
+        bubbleEl.innerHTML = tip;
+        Kit.speak(bubbleEl.textContent);
+        return;
+      }
+      done = true;
+      aiTotal += 1;
+      cats.querySelectorAll(".btn").forEach(function (b) { b.disabled = true; });
+      ok.disabled = true;
+      run.right();
+      if (agree) {
+        aiRight += 1;
+        Kit.sfx.ok(); Kit.confetti(18); Kit.flash("小 AI 猜对啦！");
+        bubbleEl.innerHTML = "耶！我也觉得自己很棒";
+      } else {
+        corrections += 1;
+        Kit.sfx.ok(); Kit.flash("谢谢你纠正我！");
+        var before = predict(s.x);
+        learn(s.x, truthIs, 4);
+        var after = predict(s.x);
+        bubbleEl.innerHTML = "谢谢你！我改正啦，现在我觉得它是<b>" + after.cat.name + "</b>" + (after.reasons.length ? "，因为<b>" + after.reasons[0].f.name + "</b>" : "");
+        bubbleEl.dataset.after = after.cat.id;
+        void before;
+      }
+      Kit.bobo("happy", 700);
+      Kit.speak(bubbleEl.textContent);
+      Kit.later(function () { qi += 1; if (qi >= cfg.test.length) finish(); else showTest(); }, 2200);
+    }
+    ok.addEventListener("click", function () { run.touch(); judge(guess.cat.id, ok); });
+    left.append(phaseEl, card, bubbleEl, actions, fixLabel, cats);
+    main.appendChild(Kit.h("div", { class: "lab" }, [left, buildBrain()]));
+    renderBrain(false);
+    Kit.say("看看小 AI 说得对不对？对就按“猜对啦”，不对就告诉它真正的类别", { text: "看看小 AI 说得对不对？对就按“猜对啦”，不对就告诉它真正的类别", speak: true });
+  }
+
+  function finish() {
+    Kit.progress(cfg.test.length || cfg.train.length, cfg.test.length || cfg.train.length);
+    main.innerHTML = "";
+    main.appendChild(Kit.h("div", { class: "final", testid: "final", text: "你是小 AI 的好老师！" }));
+    Kit.confetti(40);
+    Kit.say("小 AI 又聪明了一点点，谢谢你的教导", { text: "小 AI 又聪明了一点点，谢谢你的教导", speak: true });
+    run.finish({ trained: fed - corrections, corrections: corrections, ai_first_guess_right: aiRight, ai_tested: aiTotal, weights: W.map(function (w) { var o = {}; Object.keys(w).forEach(function (k) { o[k] = Math.round(w[k] * 100) / 100; }); return o; }) });
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (run) run.dispose();
+    cfg = normalize(a);
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    document.getElementById("badge-text").textContent = cfg.title;
+    resetModel();
+    qi = 0; corrections = 0; aiRight = 0; aiTotal = 0;
+    run = new Kit.Run("classify_lab", { idleSec: cfg.idleSec });
+    showTrain();
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "classify_lab", train: cfg.train.length, test: cfg.test.length });
+  }
+  function act(action, p) {
+    if (!cfg || run.finished) return;
+    if (action === "show_brain" || action === "show_hint") {
+      run.hint(); renderBrain(true);
+      Kit.say("看，小脑袋里颜色长长的，就是它最看重的特点", { text: "看，小脑袋里颜色长长的，就是它最看重的特点", speak: true });
+    } else if (action === "highlight_feature") {
+      var el = main.querySelector('.chip[data-f="' + Kit.str(p.feature, "", 24) + '"]');
+      if (el) { el.classList.add("key"); Kit.later(function () { el.classList.remove("key"); }, 2500); }
+    } else if (action === "celebrate") { Kit.confetti(30); Kit.flash("真棒！"); Kit.sfx.ok(); }
+    else if (action === "reset") init(argsRaw || {});
+  }
+
+  Kit.chrome("小老师分类实验台");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

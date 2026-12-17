@@ -1,0 +1,22 @@
+[
+  {"name": "动物分类", "args": {"title": "教小 AI 认动物", "theme": "meadow",
+    "categories": [{"id": "bird", "name": "鸟", "token": "leaf:green"}, {"id": "pet", "name": "毛毛兽", "token": "heart:pink"}],
+    "features": [{"id": "wings", "name": "有翅膀"}, {"id": "fly", "name": "会飞"}, {"id": "feather", "name": "有羽毛"}, {"id": "fur", "name": "有毛毛"}, {"id": "legs", "name": "四条腿"}],
+    "train": [
+      {"id": "sparrow", "name": "麻雀", "token": "leaf:green", "features": ["wings", "fly", "feather"], "label": "bird"},
+      {"id": "dog", "name": "小狗", "token": "bone:brown", "features": ["fur", "legs"], "label": "pet"},
+      {"id": "eagle", "name": "老鹰", "token": "cloud:blue", "features": ["wings", "fly", "feather"], "label": "bird"},
+      {"id": "cat", "name": "小猫", "token": "heart:pink", "features": ["fur", "legs"], "label": "pet"}],
+    "test": [
+      {"id": "duck", "name": "小鸭子", "token": "fish:orange", "features": ["wings", "feather"], "label": "bird"},
+      {"id": "bat", "name": "蝙蝠", "token": "diamond:purple", "features": ["wings", "fly", "fur"], "label": "pet"}]}},
+  {"name": "水果与蔬菜", "args": {"title": "水果还是蔬菜", "theme": "forest", "learning_rate": 1,
+    "categories": [{"id": "fruit", "name": "水果", "token": "apple:red"}, {"id": "veg", "name": "蔬菜", "token": "leaf:green"}, {"id": "other", "name": "不能吃", "token": "square:gray"}],
+    "features": [{"id": "sweet", "name": "甜甜的"}, {"id": "green", "name": "绿色的"}, {"id": "root", "name": "长在土里"}, {"id": "hard", "name": "硬硬的"}],
+    "train": [
+      {"name": "苹果", "token": "apple:red", "features": ["sweet"], "label": "fruit"},
+      {"name": "青菜", "token": "leaf:green", "features": ["green"], "label": "veg"},
+      {"name": "萝卜", "token": "drop:orange", "features": ["root"], "label": "veg"},
+      {"name": "石头", "token": "circle:gray", "features": ["hard"], "label": "other"}],
+    "test": [{"name": "西瓜", "token": "circle:green", "features": ["sweet", "green"], "label": "fruit"}]}}
+]

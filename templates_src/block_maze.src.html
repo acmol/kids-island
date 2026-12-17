@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>积木走迷宫（block_maze）</title>
+<!--@kit-css-->
+<style>
+  .play{display:flex;gap:clamp(12px,2.4vw,30px);align-items:center;justify-content:center;width:100%;max-width:1000px;min-height:0;height:100%}
+  .mapwrap{position:relative;flex:0 0 auto;padding:12px;border-radius:30px;background:#fffaf0;box-shadow:inset 0 -8px 0 rgba(191,132,66,.2),0 8px 0 var(--shadow)}
+  .grid{position:relative;display:grid;gap:3px;background:#e7c98f;border-radius:16px;padding:3px}
+  .cell{position:relative;width:var(--cs);height:var(--cs);border-radius:10px;background:#c9f0a8;display:flex;align-items:center;justify-content:center}
+  .cell:nth-child(odd){background:#bfeb9c}
+  .cell.wall{background:linear-gradient(180deg,#a8794a,#8f5d2c);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18)}
+  .cell.wall::after{content:"";width:60%;height:60%;border-radius:8px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.15) 0 6px,transparent 6px 12px)}
+  .cell.goal{background:#ffe9a8}
+  .cell.goal svg{width:72%;height:72%}
+  .cell.trail::before{content:"";position:absolute;width:26%;height:26%;border-radius:50%;background:rgba(255,155,69,.55)}
+  .cell.nextcell{box-shadow:inset 0 0 0 4px #ffb347;animation:pulse 1s ease-in-out infinite}
+  .cell.bumpcell{box-shadow:inset 0 0 0 5px #ff8f6b}
+  .robot{position:absolute;left:0;top:0;width:var(--cs);height:var(--cs);transition:transform .32s ease;z-index:3;pointer-events:none}
+  .robot .body{position:absolute;inset:10%;transition:transform .25s ease;display:flex;align-items:center;justify-content:center}
+  .robot svg{width:100%;height:100%;filter:drop-shadow(0 3px 0 rgba(0,0,0,.2))}
+  .robot.bump .body{animation:shake .45s ease}
+  .robot.win .body{animation:hopy .6s ease 2}
+  .side{flex:1 1 auto;min-width:0;max-width:430px;display:flex;flex-direction:column;gap:clamp(8px,1.4vh,14px);align-items:stretch}
+  .program{min-height:clamp(120px,22vh,190px);padding:12px;border-radius:26px;background:rgba(255,255,255,.62);box-shadow:inset 0 -6px 0 rgba(191,132,66,.18),0 6px 0 var(--shadow);display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;align-items:flex-start}
+  .program .empty{color:var(--ink2);font-size:clamp(15px,2.4vh,20px);opacity:.8;align-self:center;margin:auto}
+  .blk{position:relative;min-width:52px;height:52px;border:0;border-radius:16px;padding:0 10px;font-family:inherit;font-size:24px;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 5px 0 rgba(0,0,0,.22);transition:transform .08s}
+  .blk:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+  .blk.f{background:linear-gradient(180deg,#ffbf69,#ff9b45)}
+  .blk.l{background:linear-gradient(180deg,#7fd8f5,#5cb9e8)}
+  .blk.r{background:linear-gradient(180deg,#a6e38a,#73cc72)}
+  .blk.rep{background:linear-gradient(180deg,#c4a1ff,#9a76ea);padding:6px 10px;height:auto;min-height:52px;flex-wrap:wrap;justify-content:flex-start;gap:6px}
+  .blk.rep.active{box-shadow:0 0 0 4px #ffd166,0 5px 0 rgba(0,0,0,.22)}
+  .blk.rep .body{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:60px;min-height:40px;padding:4px 6px;border-radius:12px;background:rgba(255,255,255,.28)}
+  .blk.rep .cnt{min-width:48px;height:40px;border:0;border-radius:12px;background:#fff;color:#7f5ccc;font-family:inherit;font-size:20px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+  .blk.run{outline:5px solid #fff;outline-offset:1px;box-shadow:0 0 0 8px #ffd166,0 5px 0 rgba(0,0,0,.22);transform:translateY(-4px) scale(1.08);z-index:2}
+  .blk.bad{outline:5px solid #ff8f6b;outline-offset:1px;animation:shake .5s ease}
+  .blk .ar{display:inline-block;font-size:26px;line-height:1}
+  .palette{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .palette .blk{min-width:64px;height:60px;font-size:26px}
+  .ctrl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .ctrl .btn{min-height:56px;padding:6px 18px;font-size:clamp(18px,3vh,24px)}
+  .final{font-size:clamp(34px,7vh,60px);text-align:center;color:#ef7f3a;text-shadow:0 3px 0 rgba(255,255,255,.6)}
+  @media (orientation:portrait){.play{flex-direction:column;height:auto}.side{max-width:min(94vw,560px)}}
+  @media (max-height:700px) and (orientation:landscape){.program{min-height:104px}.blk{height:46px}.palette .blk{height:52px}}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="block-maze">
+  <div class="main" id="main"></div>
+</div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];  // 上 右 下 左
+  var DIR_NAME = { N: 0, E: 1, S: 2, W: 3 };
+  var ARROW = { f: "⬆", l: "↰", r: "↱" };
+  var NAME = { f: "前进", l: "左转", r: "右转" };
+  var cfg, levels, li, run, argsRaw, main, lv, prog, active, running, runTok, wrongsInLevel, steps, robotEl, cs, cellEls, solvedLevel;
+
+  var DEFAULT_LEVELS = [
+    { map: ["S.#", "#.#", "#.G"], dir: "E", allow: ["forward", "left", "right"], max_blocks: 8 },
+    { map: ["S....G"], dir: "E", allow: ["forward", "repeat"], max_blocks: 3 }
+  ];
+  function normLevel(l) {
+    l = Kit.isObj(l) ? l : {};
+    var rows = Kit.arr(l.map, 10).map(function (r) { return Kit.str(r, "", 10); });
+    var w = 0; rows.forEach(function (r) { w = Math.max(w, r.length); });
+    if (!rows.length || w < 2) return null;
+    rows = rows.map(function (r) { while (r.length < w) r += "#"; return r; });
+    var start = null, goal = null, walls = {};
+    rows.forEach(function (r, y) { for (var x = 0; x < r.length; x++) {
+      var ch = r[x];
+      if (ch === "#") walls[x + "," + y] = true;
+      else if (ch === "S") start = { x: x, y: y };
+      else if (ch === "G") goal = { x: x, y: y };
+    } });
+    if (!start || !goal) return null;
+    var allow = Kit.arr(l.allow, 4).filter(function (a) { return a === "forward" || a === "left" || a === "right" || a === "repeat"; });
+    if (allow.indexOf("forward") < 0) allow.unshift("forward");
+    return { w: w, h: rows.length, walls: walls, start: start, goal: goal, dir: DIR_NAME[l.dir] !== undefined ? DIR_NAME[l.dir] : 1,
+      allow: allow, maxBlocks: Kit.int(l.max_blocks, 10, 1, 24), title: Kit.str(l.title, "", 40), prompt: Kit.str(l.prompt, "", 80) };
+  }
+  function normalize(a) {
+    var ls = Kit.arr(a.levels, 8).map(normLevel).filter(Boolean);
+    if (!ls.length) ls = DEFAULT_LEVELS.map(normLevel);
+    return { title: Kit.str(a.title, "积木走迷宫", 30), theme: a.theme, levels: ls, idleSec: a.idle_sec, voice: a.voice !== false };
+  }
+
+  /* ---------- 程序结构 ---------- */
+  function newBlk(t) { return t === "rep" ? { t: "rep", n: 2, body: [] } : { t: t }; }
+  function countBlocks(list) { var n = 0; list.forEach(function (b) { n += 1; if (b.t === "rep") n += countBlocks(b.body); }); return n; }
+  function flatten(list, out, path) {
+    list.forEach(function (b, i) {
+      var p = path.concat(i);
+      if (b.t === "rep") { for (var k = 0; k < b.n; k++) flatten(b.body, out, p.concat("body")); }
+      else out.push({ blk: b, t: b.t });
+    });
+    return out;
+  }
+  function container() { return active || prog; }
+  function openBody(b) { return b.body; }
+
+  /* ---------- 模拟 ---------- */
+  function walkable(x, y) { return x >= 0 && y >= 0 && x < lv.w && y < lv.h && !lv.walls[x + "," + y]; }
+  function simulate(seq) {
+    var s = { x: lv.start.x, y: lv.start.y, d: lv.dir }, log = [{ x: s.x, y: s.y, d: s.d }], bump = -1;
+    for (var i = 0; i < seq.length; i++) {
+      var t = seq[i].t;
+      if (t === "l") s.d = (s.d + 3) % 4;
+      else if (t === "r") s.d = (s.d + 1) % 4;
+      else {
+        var nx = s.x + DIRS[s.d][0], ny = s.y + DIRS[s.d][1];
+        if (!walkable(nx, ny)) { bump = i; log.push({ x: s.x, y: s.y, d: s.d, bump: { x: nx, y: ny } }); break; }
+        s.x = nx; s.y = ny;
+      }
+      log.push({ x: s.x, y: s.y, d: s.d });
+      if (s.x === lv.goal.x && s.y === lv.goal.y) { return { log: log, bump: -1, reached: true, end: s }; }
+    }
+    return { log: log, bump: bump, reached: s.x === lv.goal.x && s.y === lv.goal.y, end: s };
+  }
+  function bfs() {
+    // 状态 (x,y,d)，用最少指令数求路，用于“下一步提示”
+    var key = function (s) { return s.x + "," + s.y + "," + s.d; };
+    var q = [{ x: lv.start.x, y: lv.start.y, d: lv.dir, path: [] }], seen = {};
+    seen[key(q[0])] = true;
+    while (q.length) {
+      var c = q.shift();
+      if (c.x === lv.goal.x && c.y === lv.goal.y) return c.path;
+      [["l", { x: c.x, y: c.y, d: (c.d + 3) % 4 }], ["r", { x: c.x, y: c.y, d: (c.d + 1) % 4 }],
+       ["f", { x: c.x + DIRS[c.d][0], y: c.y + DIRS[c.d][1], d: c.d }]].forEach(function (m) {
+        var n = m[1];
+        if (m[0] === "f" && !walkable(n.x, n.y)) return;
+        n.path = c.path.concat([{ t: m[0], x: n.x, y: n.y }]);
+        if (!seen[key(n)]) { seen[key(n)] = true; q.push(n); }
+      });
+    }
+    return null;
+  }
+
+  /* ---------- 渲染 ---------- */
+  var ROBOT = '<svg viewBox="0 0 100 100" aria-hidden="true"><g class="rbody"><path d="M50 8 L84 30 L84 70 L50 92 L16 70 L16 30 Z" fill="#7bd36d" stroke="#4ba557" stroke-width="6" stroke-linejoin="round"/><circle cx="38" cy="42" r="7" fill="#2c3e2a"/><circle cx="62" cy="42" r="7" fill="#2c3e2a"/><path d="M38 62 Q50 72 62 62" stroke="#2c3e2a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M50 8 L58 22 L42 22 Z" fill="#ffd75e" stroke="#d4a017" stroke-width="3"/></g></svg>';
+  var FLAG = '<svg viewBox="0 0 100 100" aria-hidden="true"><line x1="30" y1="12" x2="30" y2="90" stroke="#8f5d2c" stroke-width="8" stroke-linecap="round"/><path d="M34 14 L84 30 L34 48 Z" fill="#ff6b6b" stroke="#c94444" stroke-width="5" stroke-linejoin="round"/></svg>';
+  function rotFor(d) { return d * 90; }
+  function placeRobot(p, instant) {
+    if (!robotEl) return;
+    if (instant) robotEl.style.transition = "none";
+    robotEl.style.transform = "translate(" + (3 + p.x * (cs + 3)) + "px," + (3 + p.y * (cs + 3)) + "px)";
+    robotEl.querySelector(".body").style.transform = "rotate(" + p.rot + "deg)";
+    if (instant) { void robotEl.offsetWidth; robotEl.style.transition = ""; }
+  }
+  var rotAcc = 0;
+  function rotTo(d) {
+    var cur = ((rotAcc % 360) + 360) % 360, target = d * 90;
+    var diff = ((target - cur + 540) % 360) - 180;
+    rotAcc += diff;
+    return rotAcc;
+  }
+  function buildMap() {
+    var avail = Math.min(window.innerWidth * (window.innerWidth > window.innerHeight ? 0.46 : 0.8), window.innerHeight * (window.innerWidth > window.innerHeight ? 0.62 : 0.4), 460);
+    cs = Math.max(34, Math.min(84, Math.floor((avail - 30) / Math.max(lv.w, lv.h)) - 3));
+    var grid = Kit.h("div", { class: "grid", testid: "grid" });
+    grid.style.gridTemplateColumns = "repeat(" + lv.w + "," + cs + "px)";
+    grid.style.setProperty("--cs", cs + "px");
+    cellEls = {};
+    for (var y = 0; y < lv.h; y++) for (var x = 0; x < lv.w; x++) {
+      var c = Kit.h("div", { class: "cell" + (lv.walls[x + "," + y] ? " wall" : ""), "data-x": String(x), "data-y": String(y) });
+      if (x === lv.goal.x && y === lv.goal.y) { c.classList.add("goal"); c.innerHTML = FLAG; c.setAttribute("data-testid", "goal"); }
+      cellEls[x + "," + y] = c;
+      grid.appendChild(c);
+    }
+    robotEl = Kit.h("div", { class: "robot", testid: "robot", html: '<div class="body">' + ROBOT + "</div>" });
+    robotEl.style.setProperty("--cs", cs + "px");
+    grid.appendChild(robotEl);
+    rotAcc = rotFor(lv.dir);
+    return Kit.h("div", { class: "mapwrap" }, [grid]);
+  }
+  function resetRobot() {
+    Object.keys(cellEls).forEach(function (k) { cellEls[k].classList.remove("trail", "bumpcell", "nextcell"); });
+    robotEl.classList.remove("bump", "win");
+    rotAcc = rotFor(lv.dir);
+    placeRobot({ x: lv.start.x, y: lv.start.y, rot: rotAcc }, true);
+    robotEl.dataset.pos = lv.start.x + "," + lv.start.y;
+    robotEl.dataset.dir = String(lv.dir);
+  }
+
+  function blkEl(b, path) {
+    var el;
+    if (b.t === "rep") {
+      el = Kit.h("div", { class: "blk rep" + (active === b ? " active" : ""), "data-t": "rep", testid: "blk-rep" });
+      var cnt = Kit.h("button", { type: "button", class: "cnt", testid: "rep-count", text: "×" + b.n, "aria-label": "重复次数" });
+      cnt.addEventListener("click", function (ev) { ev.stopPropagation(); if (running) return; run.touch(); b.n = b.n >= 6 ? 2 : b.n + 1; Kit.sfx.tap(); render(); });
+      var body = Kit.h("div", { class: "body", testid: "rep-body" });
+      b.body.forEach(function (c) { body.appendChild(blkEl(c)); });
+      if (!b.body.length) body.appendChild(Kit.h("span", { text: "放这里", style: "font-size:16px;opacity:.85" }));
+      body.addEventListener("click", function (ev) { if (ev.target === body) { if (running) return; active = b; Kit.sfx.tap(); render(); } });
+      el.append(Kit.h("span", { text: "重复" }), cnt, body);
+      el.addEventListener("click", function (ev) {
+        if (running || ev.target !== el) return;
+        run.touch(); if (active === b) active = null; else active = b; Kit.sfx.tap(); render();
+      });
+    } else {
+      el = Kit.h("button", { type: "button", class: "blk " + b.t, "data-t": b.t, testid: "blk-" + b.t, "aria-label": NAME[b.t] + "（点一下拿走）" });
+      el.innerHTML = '<span class="ar">' + ARROW[b.t] + "</span>";
+      el.addEventListener("click", function () { if (running) return; run.touch(); removeBlock(b); });
+    }
+    b._el = el;
+    return el;
+  }
+  function removeBlock(target) {
+    (function rm(list) {
+      var i = list.indexOf(target);
+      if (i >= 0) { list.splice(i, 1); return true; }
+      return list.some(function (b) { return b.t === "rep" && rm(b.body); });
+    })(prog);
+    if (active === target) active = null;
+    Kit.sfx.pop(); clearMarks(); render();
+  }
+  function render() {
+    var box = Kit.$("program");
+    if (!box) return;
+    box.innerHTML = "";
+    if (!prog.length) box.appendChild(Kit.h("span", { class: "empty", text: "点下面的积木，排成一条指令队伍" }));
+    prog.forEach(function (b) { box.appendChild(blkEl(b)); });
+    box.dataset.count = String(countBlocks(prog));
+    box.dataset.code = codeOf(prog);
+    var runBtn = Kit.$("btn-run"); if (runBtn) runBtn.disabled = running || !prog.length;
+  }
+  function codeOf(list) { return list.map(function (b) { return b.t === "rep" ? "R" + b.n + "(" + codeOf(b.body) + ")" : b.t.toUpperCase(); }).join(""); }
+  function clearMarks() {
+    document.querySelectorAll(".blk.bad,.blk.run").forEach(function (e) { e.classList.remove("bad", "run"); });
+    Object.keys(cellEls || {}).forEach(function (k) { cellEls[k].classList.remove("bumpcell", "nextcell"); });
+  }
+  function add(t) {
+    if (running || solvedLevel) return;
+    run.touch();
+    if (countBlocks(prog) >= lv.maxBlocks) { Kit.sfx.soft(); Kit.flash("积木用完啦，换个办法试试", true); Kit.say("最多只能用 <b>" + lv.maxBlocks + "</b> 块积木哦，想想怎么用得更少", { text: "最多只能用 " + lv.maxBlocks + " 块积木哦，想想怎么用得更少" }); return; }
+    if (t === "rep" && active) { Kit.flash("重复里面不能再套重复啦", true); return; }
+    var target = active ? active.body : prog;
+    var b = newBlk(t);
+    target.push(b);
+    if (t === "rep") active = b;
+    Kit.sfx.pop(); clearMarks(); render();
+  }
+
+  /* ---------- 运行与调试 ---------- */
+  function runProgram() {
+    if (running || solvedLevel || !prog.length) return;
+    run.touch(); running = true; clearMarks(); resetRobot();
+    var seq = flatten(prog, [], []);
+    var sim = simulate(seq);
+    var tok = ++runTok;
+    var runBtn = Kit.$("btn-run"); if (runBtn) runBtn.disabled = true;
+    document.getElementById("app").dataset.running = "1";
+    var i = 0;
+    function step() {
+      if (tok !== runTok) return;
+      if (i > 0) { var prev = seq[i - 1].blk; if (prev._el) prev._el.classList.remove("run"); }
+      if (i >= sim.log.length - 1) return finish();
+      var blk = seq[i] && seq[i].blk;
+      var st = sim.log[i + 1];
+      if (blk && blk._el) blk._el.classList.add("run");
+      if (st.bump) {
+        Kit.sfx.soft();
+        robotEl.classList.add("bump");
+        var bc = cellEls[st.bump.x + "," + st.bump.y];
+        if (bc) bc.classList.add("bumpcell");
+        return Kit.later(finish, 600);
+      }
+      cellEls[st.x + "," + st.y].classList.add("trail");
+      placeRobot({ x: st.x, y: st.y, rot: rotTo(st.d) });
+      robotEl.dataset.pos = st.x + "," + st.y; robotEl.dataset.dir = String(st.d);
+      Kit.sfx.step(Math.min(8, i + 1));
+      i += 1;
+      Kit.later(step, 520);
+    }
+    function finish() {
+      running = false;
+      document.getElementById("app").dataset.running = "0";
+      document.querySelectorAll(".blk.run").forEach(function (e) { e.classList.remove("run"); });
+      if (sim.reached) return win();
+      lose(seq, sim);
+    }
+    Kit.say("看，波波一步一步照着积木走", { text: "看，波波一步一步照着积木走" });
+    Kit.later(step, 350);
+  }
+  function lose(seq, sim) {
+    wrongsInLevel += 1;
+    var d = { level: li, code: codeOf(prog), bump_step: sim.bump >= 0 ? sim.bump + 1 : null, end: sim.end.x + "," + sim.end.y };
+    run.wrong(d, d.end, lv.goal.x + "," + lv.goal.y);
+    Kit.sfx.soft(); runBtnOn();
+    if (sim.bump >= 0) {
+      var blk = seq[sim.bump].blk;
+      if (blk._el) blk._el.classList.add("bad");
+      var dirTxt = ["上", "右", "下", "左"][sim.end.d];
+      var tip = "第 " + (sim.bump + 1) + " 步撞到墙啦：往" + dirTxt + "走前面是墙。试试在这块积木前面加一个转弯，或者把它拿掉";
+      Kit.flash("撞到墙啦，没关系～", true);
+      Kit.say("第 <b>" + (sim.bump + 1) + "</b> 步撞到墙啦：往" + dirTxt + "走前面是墙。试试<b>在它前面加个转弯</b>，或把它拿掉", { text: tip, speak: true });
+    } else {
+      var left = Math.abs(lv.goal.x - sim.end.x) + Math.abs(lv.goal.y - sim.end.y);
+      Kit.flash("还没到终点，再加几块积木～", true);
+      var t2 = "走完啦，离旗子还差 " + left + " 格，再接着排几块积木吧";
+      Kit.say("走完啦，离旗子还差 <b>" + left + "</b> 格，接着再排几块积木吧", { text: t2, speak: true });
+    }
+    if (wrongsInLevel >= 3) {
+      run.hint();
+      var path = bfs();
+      if (path) {
+        var nxt = path[0];
+        var cell = cellEls[nxt.x + "," + nxt.y];
+        Kit.later(function () {
+          if (cell && !running) cell.classList.add("nextcell");
+          var s = "波波偷偷告诉你：最短只要 " + path.filter(function (p) { return p.t === "f"; }).length + " 步前进，从起点先朝亮着的格子走";
+          Kit.say(s, { text: s, speak: true });
+        }, 1500);
+      }
+    }
+    Kit.later(function () { resetRobot(); }, 1400);
+  }
+  function runBtnOn() { var b = Kit.$("btn-run"); if (b) b.disabled = !prog.length; }
+  function win() {
+    solvedLevel = true;
+    robotEl.classList.add("win");
+    run.right(); Kit.sfx.ok(); Kit.confetti(26); Kit.flash("到终点啦！"); Kit.bobo("happy", 700);
+    Kit.say("太棒啦！你的指令让小机器人走到了旗子那里", { text: "太棒啦！你的指令让小机器人走到了旗子那里", speak: true });
+    Kit.later(nextLevel, 1900);
+  }
+
+  function nextLevel() {
+    li += 1;
+    if (li >= levels.length) {
+      Kit.progress(levels.length, levels.length);
+      main.innerHTML = "";
+      main.appendChild(Kit.h("div", { class: "final", testid: "final", text: "全部通关，真棒！" }));
+      Kit.confetti(40);
+      run.finish({ rounds: levels.length });
+      return;
+    }
+    loadLevel();
+  }
+  function loadLevel() {
+    Kit.clearTimers(); runTok += 1;
+    lv = levels[li]; prog = []; active = null; running = false; wrongsInLevel = 0; solvedLevel = false;
+    Kit.progress(levels.length, li);
+    main.innerHTML = "";
+    var map = buildMap();
+    var program = Kit.h("div", { class: "program", id: "program", testid: "program" });
+    var pal = Kit.h("div", { class: "palette", testid: "palette" });
+    var kinds = { forward: ["f", "前进"], left: ["l", "左转"], right: ["r", "右转"], repeat: ["rep", "重复"] };
+    lv.allow.forEach(function (a) {
+      var k = kinds[a];
+      var b = Kit.h("button", { type: "button", class: "blk " + (k[0] === "rep" ? "rep" : k[0]), testid: "pal-" + a, "aria-label": k[1] });
+      b.innerHTML = k[0] === "rep" ? "<span>重复</span>" : '<span class="ar">' + ARROW[k[0]] + "</span>";
+      if (k[0] === "rep") b.style.cssText = "min-height:60px;height:60px;padding:0 14px";
+      b.addEventListener("click", function () { add(k[0]); });
+      pal.appendChild(b);
+    });
+    var go = Kit.h("button", { type: "button", class: "btn green", id: "btn-run", testid: "run", text: "出发！", disabled: "" });
+    var undo = Kit.h("button", { type: "button", class: "btn ghost", testid: "undo", text: "撤回" });
+    var clear = Kit.h("button", { type: "button", class: "btn ghost", testid: "clear", text: "清空" });
+    go.addEventListener("click", runProgram);
+    undo.addEventListener("click", function () {
+      if (running) return; run.touch();
+      var list = active ? active.body : prog;
+      if (!list.length && active) { active = null; list = prog; }
+      list.pop(); Kit.sfx.pop(); clearMarks(); render();
+    });
+    clear.addEventListener("click", function () { if (running) return; run.touch(); prog.length = 0; active = null; clearMarks(); resetRobot(); render(); });
+    var side = Kit.h("div", { class: "side" }, [
+      Kit.h("div", { class: "prompt", testid: "prompt", text: lv.prompt || "排好指令，帮小机器人走到旗子那里" }), program, pal, Kit.h("div", { class: "ctrl" }, [undo, clear, go])]);
+    main.appendChild(Kit.h("div", { class: "play" }, [map, side]));
+    resetRobot(); render();
+    document.getElementById("app").dataset.level = String(li);
+    var tipTxt = lv.allow.indexOf("repeat") >= 0 ? "积木最多 " + lv.maxBlocks + " 块；用“重复”可以少放几块哦" : "点积木排队，最后按“出发”";
+    Kit.say(tipTxt, { text: tipTxt });
+    Kit.speak(Kit.$("main").querySelector(".prompt").textContent);
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (run) run.dispose();
+    cfg = normalize(a);
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    document.getElementById("badge-text").textContent = cfg.title;
+    levels = cfg.levels; li = 0; runTok = 0;
+    run = new Kit.Run("block_maze", { idleSec: cfg.idleSec });
+    loadLevel();
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "block_maze", levels: levels.length });
+  }
+  function act(action, p) {
+    if (!cfg || run.finished || !lv) return;
+    if (action === "demo" || action === "show_solution") {
+      // 波波示范：自动摆出最短积木并运行
+      if (running) return;
+      var path = bfs();
+      if (!path) return;
+      run.hint(); prog.length = 0; active = null;
+      path.forEach(function (m) { prog.push(newBlk(m.t)); });
+      render(); runProgram();
+    } else if (action === "highlight_steps" || action === "show_hint") {
+      run.hint();
+      var path2 = bfs();
+      if (path2) path2.forEach(function (m, i) { Kit.later(function () { var c = cellEls[m.x + "," + m.y]; if (c) { c.classList.add("nextcell"); Kit.sfx.step(i + 1); } }, i * 380); });
+    } else if (action === "celebrate") { Kit.confetti(30); Kit.flash("真棒！"); Kit.sfx.ok(); }
+    else if (action === "reset") init(argsRaw || {});
+  }
+
+  Kit.chrome("积木走迷宫");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

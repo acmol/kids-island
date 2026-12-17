@@ -140,6 +140,62 @@
           "subtitle": "太阳公公圆圆的，快找出「日」字吧！"
         }
       ]
+    },
+    {
+      "week": 2,
+      "title": "通用模板试玩周",
+      "lessons": [
+        {"id": "island-tpl-count-bond", "title": "数一数 · 凑一凑", "domain": "math", "kind": "template", "template": "count_bond",
+         "args": {"title": "数一数小鸡蛋", "theme": "meadow", "item": "egg", "rounds": [
+           {"type": "count", "count": 4, "choices": [3, 4, 5]},
+           {"type": "count", "count": 7, "choices": [6, 7, 9], "item": "apple:red"},
+           {"type": "bond", "total": 6, "given": 2, "extra": 2}]},
+         "subtitle": "一个一个点亮数一数，再来凑一凑！"},
+        {"id": "island-tpl-pattern", "title": "排排队找规律", "domain": "math", "kind": "template", "template": "pattern_strip",
+         "args": {"title": "排排队", "rounds": [
+           {"sequence": ["circle:red", "star:yellow", "circle:red", "star:yellow", "circle:red", "star:yellow"], "blanks": [5]},
+           {"sequence": ["star:red", "star:red", "heart:pink", "star:red", "star:red", "heart:pink", "star:red", "star:red", "heart:pink"], "blanks": [7, 8]}]},
+         "subtitle": "看一看，谁在重复出现？把空位补上吧！"},
+        {"id": "island-tpl-flash", "title": "认一认：日、月、山", "domain": "literacy", "kind": "template", "template": "flash_card",
+         "args": {"title": "象形字小课堂", "phase": "both", "seed": 3, "cards": [
+           {"id": "sun", "glyph": "日", "say": "日，太阳的日", "pinyin": "rì", "meaning": "太阳", "evolution": [
+             {"caption": "图画", "token": "sun:yellow"}, {"caption": "今字", "glyph": "日"}]},
+           {"id": "moon", "glyph": "月", "say": "月，月亮的月", "pinyin": "yuè", "meaning": "月亮", "evolution": [
+             {"caption": "图画", "token": "moon:yellow"}, {"caption": "今字", "glyph": "月"}]},
+           {"id": "mountain", "glyph": "山", "say": "山，大山的山", "pinyin": "shān", "meaning": "山", "evolution": [
+             {"caption": "图画", "token": "triangle:green"}, {"caption": "今字", "glyph": "山"}]}],
+          "quiz": {"options": 3, "questions": [
+            {"say": "请找出：日", "answers": ["sun"], "options": ["sun", "moon", "mountain"]},
+            {"say": "请找出：月 和 山", "answers": ["moon", "mountain"], "options": ["sun", "moon", "mountain"]}]}},
+         "hanzi": ["日", "月", "山"], "subtitle": "看看字是怎么变出来的，再听音找一找！"},
+        {"id": "island-tpl-story", "title": "小熊过河", "domain": "literacy", "kind": "template", "template": "story_theater",
+         "args": {"title": "小熊过河", "theme": "forest", "scenes": [
+           {"id": "a", "text": "小熊走到河边，看见一座小桥和一条小船。", "keywords": ["小桥", "小船"], "actors": ["heart:brown", "drop:blue"], "mood": "forest", "recap": "小熊到了河边", "next": "b"},
+           {"id": "b", "text": "河水有点急，小熊要怎么过河呢？", "ask": "你觉得小熊该怎么办？", "mood": "sea", "recap": "小熊要过河", "choices": [
+             {"label": "走小桥", "next": "ok", "correct": true}, {"label": "跳进河里", "next": "no", "correct": false, "hint": "河水很急，跳下去会有危险哦"}]},
+           {"id": "ok", "text": "小熊慢慢走过小桥，安全到了对岸。", "keywords": ["小桥"], "mood": "day", "ending": "安全过河", "recap": "小熊走小桥过河"},
+           {"id": "no", "text": "小熊被河水冲走了，幸好有朋友帮忙。下次要走小桥。", "keywords": ["朋友"], "mood": "night", "ending": "下次走小桥", "recap": "小熊差点被冲走"}],
+          "retell": {"prompt": "把小熊过河的故事讲给波波听", "points": ["小熊在河边", "它选了小桥", "安全过河"]}},
+         "subtitle": "听故事，点一点黄色的词，再选一选！"},
+        {"id": "island-tpl-maze", "title": "积木走迷宫", "domain": "coding", "kind": "template", "template": "block_maze",
+         "args": {"title": "小机器人回家", "theme": "meadow", "levels": [
+           {"map": ["S..G"], "dir": "E", "allow": ["forward"], "max_blocks": 4, "prompt": "让机器人走到旗子那里"},
+           {"map": ["S.#", "#..", "#.G"], "dir": "E", "allow": ["forward", "left", "right"], "max_blocks": 8}]},
+         "subtitle": "拼一拼积木，让小机器人走到旗子那里！"},
+        {"id": "island-tpl-classify", "title": "教小 AI 认动物", "domain": "coding", "kind": "template", "template": "classify_lab",
+         "args": {"title": "教小 AI 认动物", "theme": "meadow",
+           "categories": [{"id": "bird", "name": "鸟", "token": "leaf:green"}, {"id": "pet", "name": "毛毛兽", "token": "heart:pink"}],
+           "features": [{"id": "wings", "name": "有翅膀"}, {"id": "fly", "name": "会飞"}, {"id": "feather", "name": "有羽毛"}, {"id": "fur", "name": "有毛毛"}, {"id": "legs", "name": "四条腿"}],
+           "train": [
+             {"id": "sparrow", "name": "麻雀", "token": "leaf:green", "features": ["wings", "fly", "feather"], "label": "bird"},
+             {"id": "dog", "name": "小狗", "token": "bone:brown", "features": ["fur", "legs"], "label": "pet"},
+             {"id": "eagle", "name": "老鹰", "token": "cloud:blue", "features": ["wings", "fly", "feather"], "label": "bird"},
+             {"id": "cat", "name": "小猫", "token": "heart:pink", "features": ["fur", "legs"], "label": "pet"}],
+           "test": [
+             {"id": "duck", "name": "小鸭子", "token": "fish:orange", "features": ["wings", "feather"], "label": "bird"},
+             {"id": "bat", "name": "蝙蝠", "token": "diamond:purple", "features": ["wings", "fly", "fur"], "label": "pet"}]},
+         "subtitle": "你来当老师，教小 AI 分一分，再考考它！"}
+      ]
     }
   ]
 }

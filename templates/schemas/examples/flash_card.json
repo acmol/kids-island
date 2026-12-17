@@ -1,0 +1,19 @@
+[
+  {"name": "象形字演变", "args": {"title": "象形字小课堂", "phase": "both", "seed": 3, "cards": [
+    {"id": "sun", "glyph": "日", "say": "日，太阳的日", "pinyin": "rì", "meaning": "太阳", "evolution": [
+      {"caption": "图画", "svg": "<svg viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"34\" fill=\"#ffd75e\" stroke=\"#d4a017\" stroke-width=\"6\"/><circle cx=\"50\" cy=\"50\" r=\"6\" fill=\"#d4a017\"/></svg>"},
+      {"caption": "古字", "svg": "<svg viewBox=\"0 0 100 100\"><rect x=\"26\" y=\"14\" width=\"48\" height=\"72\" rx=\"12\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"8\"/><path d=\"M26 50 H74\" stroke=\"#8f5d2c\" stroke-width=\"8\"/></svg>"},
+      {"caption": "今字", "glyph": "日"}]},
+    {"id": "moon", "glyph": "月", "say": "月，月亮的月", "pinyin": "yuè", "meaning": "月亮", "evolution": [
+      {"caption": "图画", "token": "moon:yellow"}, {"caption": "今字", "glyph": "月"}]},
+    {"id": "mountain", "glyph": "山", "say": "山，大山的山", "pinyin": "shān", "meaning": "山", "evolution": [
+      {"caption": "图画", "token": "triangle:green"}, {"caption": "今字", "glyph": "山"}]}],
+    "quiz": {"options": 3, "questions": [
+      {"say": "请找出：日", "answers": ["sun"], "options": ["sun", "moon", "mountain"]},
+      {"say": "请找出：月 和 山", "answers": ["moon", "mountain"], "options": ["sun", "moon", "mountain"]}]}}},
+  {"name": "水果词语", "args": {"title": "水果听音", "theme": "forest", "phase": "quiz", "seed": 7, "cards": [
+    {"id": "apple", "glyph": "苹果", "say": "苹果", "pinyin": "píng guǒ", "evolution": [{"token": "apple:red"}]},
+    {"id": "pear", "glyph": "梨", "say": "梨子", "pinyin": "lí", "evolution": [{"token": "drop:yellow"}]},
+    {"id": "fish", "glyph": "鱼", "say": "小鱼", "pinyin": "yú", "evolution": [{"token": "fish:orange"}]}],
+    "quiz": {"rounds": 3, "options": 3}}}
+]

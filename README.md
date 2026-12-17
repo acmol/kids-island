@@ -16,6 +16,8 @@
 - [后端底座运行与 API（阶段 1）](docs/backend.md)
 - [阶段 2 设计说明与决策记录](docs/history/stage2-frontend/design.md)
 - [阶段 2 验收对照](docs/acceptance/stage2-frontend.md)
+- [阶段 3 设计与决策记录](docs/history/stage3-templates/design.md)
+- [阶段 3 验收对照](docs/acceptance/stage3-templates.md)
 - [测试环境发布说明](docs/deploy-testenv.md)
 
 ## 目录结构（阶段 2 现状）
@@ -28,7 +30,11 @@ kids-island/
 ├── courses/
 │   ├── sample/                  # 阶段 1 最小自测课程包
 │   └── island/                  # 阶段 2 演示课程包：四类主舞台 + 5 个配饰 + 真实音视频
+├── templates_src/               # 阶段 3 模板源码（kit.css/kit.js + *.src.html），改后 python tools/build_templates.py
+├── tools/build_templates.py     # 内联构建 + --check
 ├── templates/
+│   ├── {count_bond,pattern_strip,flash_card,story_theater,block_maze,classify_lab}.html  # 阶段 3 通用模板
+│   ├── schemas/                 # 严格 JSON Schema + 多主题 examples
 │   ├── sample_tap.html          # 阶段 1 StageBridge 契约样例
 │   └── stage_count.html         # 阶段 2 数数互动模板（恐龙蛋/星星两套参数）
 ├── media/                       # 通用媒体目录

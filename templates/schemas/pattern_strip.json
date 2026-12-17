@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kids-island/pattern_strip",
+  "title": "pattern_strip 参数",
+  "description": "排排队找规律补全。pattern 用字母描述循环节（ABAB / AABB / ABC…），或用 sequence 给自定义序列。",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {"type": "string", "maxLength": 30},
+    "theme": {"enum": ["meadow", "ocean", "forest", "night"]},
+    "voice": {"type": "boolean"},
+    "idle_sec": {"type": "integer", "minimum": 1, "maximum": 600},
+    "seed": {"type": ["integer", "string"]},
+    "tokens": {"$ref": "#/$defs/tokens"},
+    "rounds": {
+      "type": "array", "minItems": 1, "maxItems": 12,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "anyOf": [{"required": ["pattern"]}, {"required": ["sequence"]}],
+        "properties": {
+          "pattern": {"type": "string", "pattern": "^[A-Za-z]{1,14}$"},
+          "sequence": {"type": "array", "minItems": 3, "maxItems": 14, "items": {"type": "string", "maxLength": 40}},
+          "tokens": {"$ref": "#/$defs/tokens"},
+          "length": {"type": "integer", "minimum": 4, "maximum": 14},
+          "blanks": {"oneOf": [
+            {"type": "integer", "minimum": 1, "maximum": 3},
+            {"type": "array", "minItems": 1, "maxItems": 3, "items": {"type": "integer", "minimum": 0, "maximum": 13}}
+          ]},
+          "distractors": {"type": "array", "maxItems": 4, "items": {"type": "string", "maxLength": 40}},
+          "show_groups": {"type": "boolean"},
+          "prompt": {"type": "string", "maxLength": 80}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "tokens": {
+      "type": "object", "description": "字母到图形 token 的映射，如 {\"A\": \"circle:red\"}",
+      "propertyNames": {"pattern": "^[A-Z]$"},
+      "additionalProperties": {"type": "string", "maxLength": 40}
+    }
+  }
+}

@@ -23,12 +23,13 @@
 }
 ```
 
-## 当前平台状态（2026-12-16）
+## 当前平台状态（2026-12-17）：已正式部署
 
-- 阶段 2 实测 `publish_site` 返回 **403 `SiteNotAllowed`**：「平台未开启站点后端沙箱（管理员开关 `sites_backend`），带 backend 的站点暂不能发布」。
-- `test.simishu.ai` 是 supai 自己的静态测试环境（仅 web + Postgres + 隧道，无 docker.sock / 后端容器运行时），不能承载 kids-island 后端。
-- 已在本项目目标 #647 登记待决策 **#224**（平台开启后发布临时站 / 本地真实环境先验收后补 / 授权独立临时隧道）；平台目标 #630 正在推进站点动态后端能力。
-- 开关开启或由平台管理员协助发布后，使用下方站点包与 `frontend_tests/test_testenv_live.py` 实测；用完 `unpublish_site` 并清理临时 DNS。
+- 平台部署 #164（supai PR #1316）把站点运行时默认改为 docker 后，`kids-island.tonglu.ai` 已正式运行（只读根文件系统、丢弃全部 capability、非 root、256MB 内存、独立网络；匿名访问 302 到平台登录页）。
+- 当前版本 v2：镜像 `ghcr.io/acmol/kids-island-backend:0e5fc2ef…`（含 6 套模板）；数据卷挂 `/data`，`KIDS_DB=/data/kids.db`，更新版本与容器重启后 `kids.db` 的 sha256 不变。
+- 发布：用 `publish_site`（站点 id 不变）暂存新版本，再 `save_site` 上线；回滚用 `rollback_site`（v1 镜像 `58477fbf…`）。
+- 线上实测（`frontend_tests/test_testenv_live.py`、`test_stage3_testenv.py`）：用 `get_web_login_link` 的一次性票据登录写入 `KIDS_E2E_LOGIN_FILE`（`{"ticket": "..."}`），`KIDS_E2E_LOGIN_ORIGIN=https://tonglu.ai`。经平台代理每个请求约 1~2 秒，启动链路长，需设 `KIDS_E2E_TIMEOUT_SCALE=5`；线上 CSP 禁 `unsafe-eval`，`wait_for_function` 会被拦，需改用轮询 `evaluate`。
+- 注意：实测会写入线上档案（星星、家长设置、当天用时）。`test_testenv_live` 会把每日限时改成 1 分钟，跑完要改回（否则主舞台一直被护眼休息层盖住）。
 
 要点（阶段 1/2 实测）：
 

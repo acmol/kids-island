@@ -136,11 +136,14 @@ def close_page(page):
         pass
 
 
+E2E_SLOW = float(os.environ.get("KIDS_E2E_TIMEOUT_SCALE", "1"))  # 经平台代理的线上站每个请求约 1~2 秒，启动链路长，线上实测放大超时
+
+
 def goto_ready(page, base_url):
     # 不使用 networkidle：页面有 SSE 长连接和 5 秒护眼心跳，networkidle 会偶发永不满足
-    page.goto(base_url + "/", wait_until="domcontentloaded", timeout=20000)
+    page.goto(base_url + "/", wait_until="domcontentloaded", timeout=int(20000 * E2E_SLOW))
     try:
-        page.wait_for_selector('body[data-ready="true"]', timeout=20000)
+        page.wait_for_selector('body[data-ready="true"]', timeout=int(20000 * E2E_SLOW))
     except Exception as e:
         try:
             diag = page.evaluate("() => ({ready: document.body && document.body.dataset.ready, boot: (document.querySelector('#boot-message')||{}).textContent, html: document.body ? document.body.innerText.slice(0, 200) : ''})")

@@ -1,0 +1,309 @@
+{
+  "module": "block_maze_pack",
+  "description": "小小AI启蒙岛 · 编程积木冒险岛 4 阶 24 关模块化关卡包（独立拆分，最小化与并行课题冲突）",
+  "weeks": [
+    {
+      "week": 21,
+      "title": "编程积木冒险岛（4 阶 24 关）",
+      "lessons": [
+        {
+          "id": "maze-stage-1",
+          "title": "第 1 阶：方向小向导（6 关）",
+          "domain": "coding",
+          "kind": "template",
+          "template": "block_maze",
+          "args": {
+            "title": "方向小向导",
+            "theme": "meadow",
+            "levels": [
+              {
+                "stage_label": "第 1 阶 · 方向感",
+                "title": "1-1 直走找红旗",
+                "map": ["S...G"],
+                "dir": "E",
+                "allow": ["forward"],
+                "max_blocks": 6,
+                "prompt": "点前进积木，帮小机器人直走到小红旗！"
+              },
+              {
+                "stage_label": "第 1 阶 · 方向感",
+                "title": "1-2 第一次右转",
+                "map": ["S..#", "##.#", "##G#"],
+                "dir": "E",
+                "allow": ["forward", "right"],
+                "max_blocks": 8,
+                "prompt": "走到路口向右转，再去找到小红旗！"
+              },
+              {
+                "stage_label": "第 1 阶 · 方向感",
+                "title": "1-3 第一次左转",
+                "map": ["##G#", "##.#", "S..#"],
+                "dir": "E",
+                "allow": ["forward", "left"],
+                "max_blocks": 8,
+                "prompt": "先向前走，再向左转找到上面的小红旗！"
+              },
+              {
+                "stage_label": "第 1 阶 · 方向感",
+                "title": "1-4 之字小弯道",
+                "map": ["S..##", "##.##", "##..G"],
+                "dir": "E",
+                "allow": ["forward", "left", "right"],
+                "max_blocks": 10,
+                "prompt": "先右转再左转，走过之字小路吧！"
+              },
+              {
+                "stage_label": "第 1 阶 · 方向感",
+                "title": "1-5 U 形小花园",
+                "map": ["S...#", "###.#", "G...#"],
+                "dir": "E",
+                "allow": ["forward", "left", "right"],
+                "max_blocks": 12,
+                "prompt": "连转两次弯，绕一个大 U 形找到红旗！"
+              },
+              {
+                "stage_label": "第 1 阶 · 方向感",
+                "title": "1-6 草地转转乐",
+                "map": ["S..##", "##.##", "#..##", "#.###", "#...G"],
+                "dir": "E",
+                "allow": ["forward", "left", "right"],
+                "max_blocks": 16,
+                "prompt": "仔细分辨左右转，带小机器人走出草地迷宫！"
+              }
+            ]
+          },
+          "subtitle": "第 1 阶共 6 关：认识前进、左转、右转，练出超棒方向感！"
+        },
+        {
+          "id": "maze-stage-2",
+          "title": "第 2 阶：绕障寻宝家（6 关）",
+          "domain": "coding",
+          "kind": "template",
+          "template": "block_maze",
+          "args": {
+            "title": "绕障寻宝家",
+            "theme": "forest",
+            "levels": [
+              {
+                "stage_label": "第 2 阶 · 绕障收集",
+                "title": "2-1 绕过圆石头",
+                "map": ["S.R.G", "..*.."],
+                "dir": "E",
+                "allow": ["forward", "left", "right"],
+                "collectible": "star",
+                "max_blocks": 12,
+                "prompt": "绕开大石头，顺路捡起小星星再到红旗！"
+              },
+              {
+                "stage_label": "第 2 阶 · 绕障收集",
+                "title": "2-2 避开蓝水洼",
+                "map": ["S.*.#", "WW..#", "###*G"],
+                "dir": "E",
+                "allow": ["forward", "left", "right"],
+                "collectible": "apple",
+                "max_blocks": 12,
+                "prompt": "绕开蓝色水洼，把 2 个红苹果都摘走！"
+              },
+              {
+                "stage_label": "第 2 阶 · 绕障收集",
+                "title": "2-3 树桩小径",
+                "map": ["S..TT", "TT.*.", "G*..T"],
+                "dir": "E",
+                "allow": ["forward", "left", "right"],
+                "collectible": "diamond",
+                "max_blocks": 14,
+                "prompt": "绕开森林树桩，收集 2 颗能量晶再到终点！"
+              },
+              {
+                "stage_label": "第 2 阶 · 绕障收集",
+                "title": "2-4 岔路先摘星",
+                "map": ["S..G#", "#.W.#", "#*..#"],
+                "dir": "E",
+                "allow": ["forward", "left", "right"],
+                "collectible": "star",
+                "max_blocks": 14,
+                "prompt": "别急着冲向红旗！先绕下去摘到星星再回来！"
+              },
+              {
+                "stage_label": "第 2 阶 · 绕障收集",
+                "title": "2-5 森林三颗星",
+                "map": ["S.*RR", "T..W#", "#.*.#", "#T.*G"],
+                "dir": "E",
+                "allow": ["forward", "left", "right"],
+                "collectible": "star",
+                "max_blocks": 15,
+                "prompt": "避开石头、水洼和树桩，收齐 3 颗小星星！"
+              },
+              {
+                "stage_label": "第 2 阶 · 绕障收集",
+                "title": "2-6 丰收果园",
+                "map": ["S.*..#", "RW.W.#", "G*.*.#"],
+                "dir": "E",
+                "allow": ["forward", "left", "right"],
+                "collectible": "apple",
+                "max_blocks": 16,
+                "prompt": "沿着果园小路绕一圈，把 3 个红苹果收齐！"
+              }
+            ]
+          },
+          "subtitle": "第 2 阶共 6 关：绕开石头、水洼和树桩，把沿途宝贝全都收集齐！"
+        },
+        {
+          "id": "maze-stage-3",
+          "title": "第 3 阶：循环魔法师（6 关）",
+          "domain": "coding",
+          "kind": "template",
+          "template": "block_maze",
+          "args": {
+            "title": "循环魔法师",
+            "theme": "ocean",
+            "levels": [
+              {
+                "stage_label": "第 3 阶 · 循环思维",
+                "title": "3-1 魔法长廊",
+                "map": ["S......G"],
+                "dir": "E",
+                "allow": ["forward", "repeat"],
+                "max_blocks": 9,
+                "par_blocks": 2,
+                "prompt": "路好长呀！用「重复」积木只要 2 块就能走完！"
+              },
+              {
+                "stage_label": "第 3 阶 · 循环思维",
+                "title": "3-2 星星走廊",
+                "map": ["S.*.*.*G"],
+                "dir": "E",
+                "allow": ["forward", "repeat"],
+                "collectible": "star",
+                "max_blocks": 9,
+                "par_blocks": 2,
+                "prompt": "用「重复×7」一口气收完 3 颗星星冲到终点！"
+              },
+              {
+                "stage_label": "第 3 阶 · 循环思维",
+                "title": "3-3 锯齿小阶梯",
+                "map": ["S.WW", "W..W", "WW..", "WWWG"],
+                "dir": "E",
+                "allow": ["forward", "left", "right", "repeat"],
+                "max_blocks": 15,
+                "par_blocks": 5,
+                "prompt": "每一级阶梯走法一样！放进「重复」积木试一试！"
+              },
+              {
+                "stage_label": "第 3 阶 · 循环思维",
+                "title": "3-4 宝石阶梯",
+                "map": ["S.RRR", "R*.RR", "RR*.R", "RRR*.", "RRRRG"],
+                "dir": "E",
+                "allow": ["forward", "left", "right", "repeat"],
+                "collectible": "diamond",
+                "max_blocks": 18,
+                "par_blocks": 5,
+                "prompt": "4 级宝石阶梯！用「重复×4」只要 5 块积木拿三星！"
+              },
+              {
+                "stage_label": "第 3 阶 · 循环思维",
+                "title": "3-5 回字小广场",
+                "map": ["S..*", "#WW.", "#WW.", "G..*"],
+                "dir": "E",
+                "allow": ["forward", "left", "right", "repeat"],
+                "collectible": "star",
+                "max_blocks": 15,
+                "par_blocks": 5,
+                "prompt": "三条边一样长！试试把「走三步右转」重复 3 次！"
+              },
+              {
+                "stage_label": "第 3 阶 · 循环思维",
+                "title": "3-6 海洋双长廊",
+                "map": ["S.*.*.", "WWWWW.", "WWWWW*", "WWWWW.", "WWWWW.", "WWWWWG"],
+                "dir": "E",
+                "allow": ["forward", "right", "repeat"],
+                "collectible": "star",
+                "max_blocks": 14,
+                "par_blocks": 5,
+                "prompt": "两段长廊中间转个弯，组合两个「重复」积木拿三星！"
+              }
+            ]
+          },
+          "subtitle": "第 3 阶共 6 关：学会用「重复×N」魔法积木，写出又短又聪明的程序！"
+        },
+        {
+          "id": "maze-stage-4",
+          "title": "第 4 阶：奇幻机关城（6 关）",
+          "domain": "coding",
+          "kind": "template",
+          "template": "block_maze",
+          "args": {
+            "title": "奇幻机关城",
+            "theme": "night",
+            "levels": [
+              {
+                "stage_label": "第 4 阶 · 趣味机关",
+                "title": "4-1 金钥匙开门",
+                "map": ["S..K#", "#RR.#", "#G.D."],
+                "dir": "E",
+                "allow": ["forward", "left", "right", "repeat"],
+                "max_blocks": 14,
+                "par_blocks": 8,
+                "prompt": "先去拿闪亮的金钥匙，锁着的门就会自动打开！"
+              },
+              {
+                "stage_label": "第 4 阶 · 趣味机关",
+                "title": "4-2 蓝色传送门",
+                "map": ["S.AR#.G", "###R#.*", "###R#A."],
+                "dir": "E",
+                "allow": ["forward", "left", "right", "repeat"],
+                "collectible": "star",
+                "max_blocks": 12,
+                "par_blocks": 7,
+                "prompt": "走进蓝色传送门，嗖一下穿到对面摘星到终点！"
+              },
+              {
+                "stage_label": "第 4 阶 · 趣味机关",
+                "title": "4-3 开关搭小桥",
+                "map": ["S.X.G", ".PW##"],
+                "dir": "E",
+                "allow": ["forward", "left", "right", "repeat"],
+                "max_blocks": 14,
+                "par_blocks": 9,
+                "prompt": "先踩红色开关放下小桥，再稳稳走过小河！"
+              },
+              {
+                "stage_label": "第 4 阶 · 趣味机关",
+                "title": "4-4 钥匙与能量晶",
+                "map": ["S.*K#", "##R.#", "G*D.#"],
+                "dir": "E",
+                "allow": ["forward", "left", "right", "repeat"],
+                "collectible": "diamond",
+                "max_blocks": 14,
+                "par_blocks": 8,
+                "prompt": "先拿金钥匙再开门，别忘沿途收齐 2 颗能量晶！"
+              },
+              {
+                "stage_label": "第 4 阶 · 趣味机关",
+                "title": "4-5 双色传送迷阵",
+                "map": ["S.A#A.K", "###W##.", "GD.B##B"],
+                "dir": "E",
+                "allow": ["forward", "left", "right", "repeat"],
+                "max_blocks": 16,
+                "par_blocks": 9,
+                "prompt": "走蓝门拿钥匙，再穿紫门去开大锁门！"
+              },
+              {
+                "stage_label": "第 4 阶 · 趣味机关",
+                "title": "4-6 终极机关城堡",
+                "map": ["S.P.##A", "##.###*", "##X.K#D", "####A#G"],
+                "dir": "E",
+                "allow": ["forward", "left", "right", "repeat"],
+                "collectible": "star",
+                "max_blocks": 18,
+                "par_blocks": 11,
+                "prompt": "踩开关过桥→拿钥匙→穿传送门→开门摘星大通关！"
+              }
+            ]
+          },
+          "subtitle": "第 4 阶共 6 关：金钥匙开门、彩色传送门、开关搭小桥，综合大解谜！"
+        }
+      ]
+    }
+  ]
+}

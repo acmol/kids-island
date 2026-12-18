@@ -60,7 +60,7 @@ def test_landscape_full_flow(server, browser, shots_dir):
         page.click('[data-testid="open-lessons"]')
         page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])')
         page.wait_for_timeout(300)
-        assert page.locator(".lesson-card").count() == 13  # 7 门阶段 2 课 + 6 门阶段 3 通用模板课
+        assert page.locator(".lesson-card").count() >= 13  # 至少含 7 门阶段 2 课 + 6 门阶段 3 通用模板课（兼容模块化扩充关卡）
         shot(page, shots_dir, "02-landscape-lessons.png")
 
         # 1) template 主舞台

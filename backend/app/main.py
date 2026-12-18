@@ -85,10 +85,10 @@ class Playtime(BaseModel):
 
 
 class _NoCacheDirs(StaticFiles):
-    """课程包静态服务：不暴露 course-pack.json（含答案/配置），只给媒体与音频。"""
+    """课程包静态服务：不暴露 course-pack.json 与 weeks/*.json（含答案/配置），只给媒体与音频。"""
 
     async def get_response(self, path, scope):
-        if Path(path).name == "course-pack.json":
+        if Path(path).suffix.lower() == ".json":
             raise HTTPException(404)
         return await super().get_response(path, scope)
 

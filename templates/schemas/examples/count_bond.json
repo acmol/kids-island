@@ -6,5 +6,20 @@
   {"name": "海底数珍珠", "args": {"title": "海底小珍珠", "theme": "ocean", "item": "circle:white", "rounds": [
     {"type": "count", "count": 9, "choices": [8, 9, 10], "item": "fish:orange"},
     {"type": "bond", "total": 10, "given": 4, "extra": 1, "item": "drop:blue"},
-    {"type": "bond", "total": 3, "given": 1, "extra": 0}]}}
+    {"type": "bond", "total": 3, "given": 1, "extra": 0}]}},
+  {"name": "果园加减法", "args": {"title": "果园加减动画", "theme": "forest", "item": "strawberry:red", "rounds": [
+    {"type": "add", "a": 3, "b": 4, "choices": [6, 7, 8], "item": "strawberry:red", "item2": "apple:red"},
+    {"type": "add", "a": 8, "b": 5, "choices": [12, 13, 14], "make_ten": true, "item": "star:yellow"},
+    {"type": "sub", "total": 9, "take": 4, "choices": [4, 5, 6], "item": "carrot:orange"},
+    {"type": "sub", "total": 13, "take": 5, "choices": [7, 8, 9], "borrow_ten": true, "item": "cookie:brown"}]}},
+  {"name": "恐龙乘除大冒险", "args": {"title": "恐龙乘除乐园", "theme": "night", "item": "dino:green", "rounds": [
+    {"type": "mul", "groups": 3, "per_group": 2, "choices": [5, 6, 8], "layout": "plates", "item": "strawberry:red"},
+    {"type": "mul", "groups": 3, "per_group": 4, "choices": [10, 12, 14], "layout": "grid", "item": "block:blue"},
+    {"type": "div", "total": 8, "groups": 2, "choices": [3, 4, 5], "item": "apple:red"},
+    {"type": "div", "total": 12, "groups": 3, "choices": [3, 4, 6], "item": "candy:pink"}]}},
+  {"name": "四则综合小达人", "args": {"title": "四则综合挑战", "theme": "meadow", "item": "chick:yellow", "rounds": [
+    {"type": "add", "a": 4, "b": 3, "choices": [6, 7, 8]},
+    {"type": "sub", "total": 8, "take": 3, "choices": [4, 5, 6]},
+    {"type": "mul", "groups": 2, "per_group": 4, "choices": [6, 8, 10]},
+    {"type": "div", "total": 6, "groups": 3, "choices": [2, 3, 4]}]}}
 ]

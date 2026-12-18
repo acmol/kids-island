@@ -104,7 +104,28 @@ class LoadedPack:
     pack: Pack
     root: Path
     mtime: float
+    sig: tuple[Any, ...] = ()
     lessons: dict[str, tuple[Lesson, int]] = field(default_factory=dict)  # id -> (lesson, week)
+
+
+def _merge_week_modules(child: Path, base_data: dict[str, Any], week_files: list[Path]) -> dict[str, Any]:
+    """合并 courses/<pack>/weeks/*.json 模块化章节文件，便于多主题关卡独立演进、避免单文件冲突。"""
+    if not week_files:
+        return base_data
+    merged = dict(base_data)
+    weeks = list(merged.get("weeks") or [])
+    for wf in week_files:
+        extra = json.loads(wf.read_text("utf-8"))
+        if isinstance(extra, dict) and isinstance(extra.get("weeks"), list):
+            weeks.extend(extra["weeks"])
+        elif isinstance(extra, list):
+            weeks.extend(extra)
+        elif isinstance(extra, dict) and "lessons" in extra:
+            weeks.append(extra)
+        else:
+            raise ValueError(f"invalid weeks module {wf.name}")
+    merged["weeks"] = weeks
+    return merged
 
 
 class CourseStore:
@@ -121,17 +142,21 @@ class CourseStore:
                 if not (child.is_dir() and f.is_file()):
                     continue
                 found.add(child.name)
+                weeks_dir = child / "weeks"
+                week_files = sorted(weeks_dir.glob("*.json")) if weeks_dir.is_dir() else []
                 mtime = f.stat().st_mtime
+                sig = (mtime, tuple((wf.name, wf.stat().st_mtime) for wf in week_files))
                 cached = self._cache.get(child.name)
-                if cached and cached.mtime == mtime:
+                if cached and cached.sig == sig:
                     continue
                 try:
                     if not PACK_ID_RE.match(child.name):
                         raise ValueError("illegal pack directory name")
-                    pack = Pack.model_validate(json.loads(f.read_text("utf-8")))
+                    raw = _merge_week_modules(child, json.loads(f.read_text("utf-8")), week_files)
+                    pack = Pack.model_validate(raw)
                     if pack.pack_id != child.name:
                         raise ValueError(f"pack_id {pack.pack_id!r} != directory {child.name!r}")
-                    lp = LoadedPack(pack, child, mtime)
+                    lp = LoadedPack(pack, child, mtime, sig)
                     for w in pack.weeks:
                         for les in w.lessons:
                             lp.lessons[les.id] = (les, w.week)

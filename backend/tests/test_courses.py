@@ -106,4 +106,35 @@ def test_frontend_pwa_served_without_shadowing_api(client):
     assert state["subtitle"]["audio_url"] == "/courses/island/audio/welcome.wav"
     assert client.get(state["subtitle"]["audio_url"]).status_code == 200
     assert client.get("/courses/island/course-pack.json").status_code == 404
+    assert client.get("/courses/island/weeks/arithmetic.json").status_code == 404
     assert client.get("/courses/island/audio/welcome.wav").status_code == 200
+
+
+def test_modular_week_files_loaded_hot_reloaded_and_protected(client, settings):
+    """courses/<pack>/weeks/*.json 自动合并、热加载、重复 id 校验且静态路由屏蔽。"""
+    cat = client.get("/api/courses/island/catalog").json()
+    ids = {les["id"] for w in cat["weeks"] for les in w["lessons"]}
+    arith_ids = sorted(i for i in ids if i.startswith("arith-"))
+    assert len(arith_ids) == 28, arith_ids
+    assert {"arith-add-01", "arith-sub-01", "arith-mix-01", "arith-mul-01", "arith-div-01", "arith-all-03"} <= set(arith_ids)
+    assert client.get("/courses/island/weeks/arithmetic.json").status_code == 404
+
+    # 临时包验证热加载新增/删除 weeks/*.json 与重复 lesson_id 拦截
+    d = settings.courses_dir / "mod-test"
+    (d / "weeks").mkdir(parents=True)
+    (d / "course-pack.json").write_text(json.dumps({
+        "pack_id": "mod-test", "title": "模块化测试", "domains": [{"id": "math", "name": "数学"}],
+        "weeks": [{"week": 1, "title": "基础", "lessons": [
+            {"id": "m-1", "title": "基课", "domain": "math", "kind": "html", "html": "<p>1</p>"}]}]}), "utf-8")
+    assert [x["id"] for w in client.get("/api/courses/mod-test/catalog").json()["weeks"] for x in w["lessons"]] == ["m-1"]
+
+    extra = d / "weeks" / "extra.json"
+    extra.write_text(json.dumps({"weeks": [{"week": 2, "title": "扩展", "lessons": [
+        {"id": "m-2", "title": "扩课", "domain": "math", "kind": "html", "html": "<p>2</p>"}]}]}), "utf-8")
+    assert [x["id"] for w in client.get("/api/courses/mod-test/catalog").json()["weeks"] for x in w["lessons"]] == ["m-1", "m-2"]
+    assert client.get("/courses/mod-test/weeks/extra.json").status_code == 404
+
+    # 重复 lesson_id 报告为无效包而不崩溃
+    extra.write_text(json.dumps({"weeks": [{"week": 2, "title": "冲突", "lessons": [
+        {"id": "m-1", "title": "重复", "domain": "math", "kind": "html", "html": "<p>dup</p>"}]}]}), "utf-8")
+    assert "duplicate lesson id m-1" in client.get("/api/courses").json()["invalid"]["mod-test"]

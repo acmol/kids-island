@@ -1,0 +1,547 @@
+{
+  "weeks": [
+    {
+      "week": 11,
+      "title": "算术岛 ① · 加法闯关",
+      "lessons": [
+        {
+          "id": "arith-add-01",
+          "title": "加法启蒙：5 以内合起来",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "果园小加法（5以内）",
+            "theme": "meadow",
+            "item": "apple:red",
+            "rounds": [
+              {"type": "add", "a": 2, "b": 1, "choices": [2, 3, 4], "item": "apple:red", "prompt": "2 个红苹果加上 1 个红苹果，一共几个？"},
+              {"type": "add", "a": 2, "b": 2, "choices": [3, 4, 5], "item": "strawberry:red", "prompt": "2 颗草莓加上 2 颗草莓，一共几颗？"},
+              {"type": "add", "a": 3, "b": 2, "choices": [4, 5, 6], "item": "apple:red", "item2": "strawberry:red", "prompt": "3 个苹果加上 2 颗草莓，一共有几个？"}
+            ]
+          },
+          "subtitle": "把两组水果合在一起，点一点数出总数吧！"
+        },
+        {
+          "id": "arith-add-02",
+          "title": "小鸡找伙伴：5 以内加法",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "小鸡找伙伴",
+            "theme": "meadow",
+            "item": "chick:yellow",
+            "rounds": [
+              {"type": "add", "a": 1, "b": 3, "choices": [3, 4, 5], "prompt": "1 只小鸡又来了 3 只，现在有几只？"},
+              {"type": "add", "a": 3, "b": 1, "choices": [3, 4, 5], "item": "egg", "prompt": "窝里有 3 颗蛋，又生了 1 颗，一共几颗？"},
+              {"type": "add", "a": 4, "b": 1, "choices": [4, 5, 6], "prompt": "4 只小鸡加上 1 只小鸡，一共有几只？"}
+            ]
+          },
+          "subtitle": "小鸡们排好队，一起合起来数一数！"
+        },
+        {
+          "id": "arith-add-03",
+          "title": "水果篮子：10 以内加法",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "水果篮子（10以内）",
+            "theme": "forest",
+            "item": "strawberry:red",
+            "rounds": [
+              {"type": "add", "a": 3, "b": 4, "choices": [6, 7, 8], "item": "strawberry:red"},
+              {"type": "add", "a": 5, "b": 3, "choices": [7, 8, 9], "item": "banana:yellow"},
+              {"type": "add", "a": 4, "b": 5, "choices": [8, 9, 10], "item": "apple:red", "item2": "banana:yellow"}
+            ]
+          },
+          "subtitle": "森林果园大丰收，算算篮子里一共有几个水果！"
+        },
+        {
+          "id": "arith-add-04",
+          "title": "海底鱼群：10 以内凑满十",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "海底凑满十",
+            "theme": "ocean",
+            "item": "fish:orange",
+            "rounds": [
+              {"type": "add", "a": 6, "b": 4, "choices": [9, 10, 11], "item": "fish:orange"},
+              {"type": "add", "a": 7, "b": 3, "choices": [9, 10, 12], "item": "drop:blue"},
+              {"type": "bond", "total": 10, "given": 6, "extra": 2, "item": "fish:orange", "prompt": "已有 6 条小鱼，再放几条凑满 10 条？"}
+            ]
+          },
+          "subtitle": "游来游去的小鱼，记住哪两个数能凑成 10 哦！"
+        },
+        {
+          "id": "arith-add-05",
+          "title": "星星魔法：20 以内凑十法（一）",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "星星凑十法（一）",
+            "theme": "night",
+            "item": "star:yellow",
+            "rounds": [
+              {"type": "add", "a": 8, "b": 3, "choices": [10, 11, 12], "make_ten": true, "prompt": "8 颗星星加 3 颗，点「凑十看看」算一算！"},
+              {"type": "add", "a": 9, "b": 4, "choices": [12, 13, 14], "make_ten": true, "prompt": "9 颗星星加 4 颗，借 1 颗凑成 10 再算！"},
+              {"type": "add", "a": 7, "b": 5, "choices": [11, 12, 13], "make_ten": true, "prompt": "7 颗星星加 5 颗，凑十法一共有几颗？"}
+            ]
+          },
+          "subtitle": "点一点「凑十看看」，把星星先凑满 10 颗更好算！"
+        },
+        {
+          "id": "arith-add-06",
+          "title": "恐龙派对：20 以内凑十法（二）",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "恐龙凑十法（二）",
+            "theme": "forest",
+            "item": "dino:green",
+            "rounds": [
+              {"type": "add", "a": 8, "b": 6, "choices": [13, 14, 15], "make_ten": true, "item": "dino:green"},
+              {"type": "add", "a": 9, "b": 7, "choices": [15, 16, 17], "make_ten": true, "item": "egg"},
+              {"type": "add", "a": 6, "b": 8, "choices": [13, 14, 15], "make_ten": true, "item": "dino:green", "item2": "egg"}
+            ]
+          },
+          "subtitle": "小恐龙开派对啦，用凑十法算出总人数吧！"
+        }
+      ]
+    },
+    {
+      "week": 12,
+      "title": "算术岛 ② · 减法闯关",
+      "lessons": [
+        {
+          "id": "arith-sub-01",
+          "title": "减法启蒙：5 以内拿走啦",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "饼干减法（5以内）",
+            "theme": "meadow",
+            "item": "cookie:brown",
+            "rounds": [
+              {"type": "sub", "total": 4, "take": 1, "choices": [2, 3, 4], "prompt": "4 块饼干吃掉 1 块，还剩几块？"},
+              {"type": "sub", "total": 5, "take": 2, "choices": [2, 3, 4], "prompt": "5 块饼干拿走 2 块，还剩几块？"},
+              {"type": "sub", "total": 5, "take": 3, "choices": [1, 2, 3], "prompt": "5 块饼干分走 3 块，还剩几块？"}
+            ]
+          },
+          "subtitle": "看清楚拿走了几块小饼干，数一数剩下的吧！"
+        },
+        {
+          "id": "arith-sub-02",
+          "title": "兔子拔萝卜：5 以内减法",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "兔子拔萝卜",
+            "theme": "forest",
+            "item": "carrot:orange",
+            "rounds": [
+              {"type": "sub", "total": 3, "take": 2, "choices": [1, 2, 3], "prompt": "地里有 3 根萝卜，拔走 2 根，还剩几根？"},
+              {"type": "sub", "total": 5, "take": 4, "choices": [1, 2, 3], "prompt": "5 根萝卜拔走 4 根，还剩几根？"},
+              {"type": "sub", "total": 4, "take": 2, "choices": [1, 2, 3], "prompt": "4 根萝卜拿走 2 根，还剩几根？"}
+            ]
+          },
+          "subtitle": "小兔子拔走了一些胡萝卜，点一点剩下的数一数！"
+        },
+        {
+          "id": "arith-sub-03",
+          "title": "糖果分享：10 以内减法（一）",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "糖果小分享",
+            "theme": "meadow",
+            "item": "candy:pink",
+            "rounds": [
+              {"type": "sub", "total": 7, "take": 2, "choices": [4, 5, 6]},
+              {"type": "sub", "total": 8, "take": 3, "choices": [4, 5, 6]},
+              {"type": "sub", "total": 9, "take": 4, "choices": [4, 5, 6]}
+            ]
+          },
+          "subtitle": "把糖果分给好朋友，看看手里还留着几颗！"
+        },
+        {
+          "id": "arith-sub-04",
+          "title": "小鱼游走啦：10 以内减法（二）",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "小鱼游走啦",
+            "theme": "ocean",
+            "item": "fish:blue",
+            "rounds": [
+              {"type": "sub", "total": 10, "take": 3, "choices": [6, 7, 8]},
+              {"type": "sub", "total": 10, "take": 6, "choices": [3, 4, 5]},
+              {"type": "sub", "total": 9, "take": 5, "choices": [3, 4, 5]}
+            ]
+          },
+          "subtitle": "有些小鱼游去探险了，数数珊瑚边还剩几条！"
+        },
+        {
+          "id": "arith-sub-05",
+          "title": "星空流星：20 以内退位减（一）",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "星空退位减（一）",
+            "theme": "night",
+            "item": "star:yellow",
+            "rounds": [
+              {"type": "sub", "total": 12, "take": 4, "choices": [7, 8, 9], "borrow_ten": true},
+              {"type": "sub", "total": 13, "take": 5, "choices": [7, 8, 9], "borrow_ten": true},
+              {"type": "sub", "total": 11, "take": 3, "choices": [7, 8, 9], "borrow_ten": true}
+            ]
+          },
+          "subtitle": "十颗星星装一盒，划掉飞走的流星再数剩下几颗！"
+        },
+        {
+          "id": "arith-sub-06",
+          "title": "积木大拆解：20 以内退位减（二）",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "积木退位减（二）",
+            "theme": "meadow",
+            "item": "block:blue",
+            "rounds": [
+              {"type": "sub", "total": 15, "take": 7, "choices": [7, 8, 9], "borrow_ten": true},
+              {"type": "sub", "total": 14, "take": 6, "choices": [7, 8, 9], "borrow_ten": true},
+              {"type": "sub", "total": 16, "take": 8, "choices": [7, 8, 9], "borrow_ten": true}
+            ]
+          },
+          "subtitle": "拆掉几块积木后还剩多少块？可以随时点「再看一次拿走」哦！"
+        }
+      ]
+    },
+    {
+      "week": 13,
+      "title": "算术岛 ③ · 加减混合",
+      "lessons": [
+        {
+          "id": "arith-mix-01",
+          "title": "果园小账本：10 以内加减混合",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "果园小账本",
+            "theme": "meadow",
+            "item": "apple:red",
+            "rounds": [
+              {"type": "add", "a": 4, "b": 3, "choices": [6, 7, 8], "item": "apple:red"},
+              {"type": "sub", "total": 8, "take": 3, "choices": [4, 5, 6], "item": "strawberry:red"},
+              {"type": "add", "a": 5, "b": 4, "choices": [8, 9, 10], "item": "banana:yellow"}
+            ]
+          },
+          "subtitle": "看清楚是加号还是减号，当好果园小掌柜！"
+        },
+        {
+          "id": "arith-mix-02",
+          "title": "恐龙蛋保卫战：加减与凑数",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "恐龙蛋保卫战",
+            "theme": "forest",
+            "item": "egg",
+            "rounds": [
+              {"type": "bond", "total": 9, "given": 4, "extra": 2, "item": "egg"},
+              {"type": "sub", "total": 9, "take": 4, "choices": [4, 5, 6], "item": "dino:green"},
+              {"type": "add", "a": 6, "b": 3, "choices": [8, 9, 10], "item": "egg"}
+            ]
+          },
+          "subtitle": "先凑一凑，再算减法和加法，体会加减是一对好朋友！"
+        },
+        {
+          "id": "arith-mix-03",
+          "title": "海洋寻宝记：20 以内进位与退位",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "海洋寻宝记",
+            "theme": "ocean",
+            "item": "fish:orange",
+            "rounds": [
+              {"type": "add", "a": 8, "b": 5, "choices": [12, 13, 14], "make_ten": true, "item": "fish:orange"},
+              {"type": "sub", "total": 13, "take": 5, "choices": [7, 8, 9], "borrow_ten": true, "item": "drop:blue"},
+              {"type": "add", "a": 7, "b": 6, "choices": [12, 13, 14], "make_ten": true, "item": "fish:orange"}
+            ]
+          },
+          "subtitle": "凑十法加法与退位减法交替来袭，你能全部答对吗？"
+        },
+        {
+          "id": "arith-mix-04",
+          "title": "森林大冒险：加减综合冲刺",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "森林加减冲刺",
+            "theme": "forest",
+            "item": "leaf:green",
+            "rounds": [
+              {"type": "add", "a": 9, "b": 5, "choices": [13, 14, 15], "make_ten": true, "item": "flower:pink"},
+              {"type": "sub", "total": 14, "take": 8, "choices": [5, 6, 7], "borrow_ten": true, "item": "leaf:green"},
+              {"type": "sub", "total": 17, "take": 9, "choices": [7, 8, 9], "borrow_ten": true, "item": "carrot:orange"}
+            ]
+          },
+          "subtitle": "森林加减法最后一站，加油拿下三颗星！"
+        }
+      ]
+    },
+    {
+      "week": 14,
+      "title": "算术岛 ④ · 乘法启蒙",
+      "lessons": [
+        {
+          "id": "arith-mul-01",
+          "title": "乘法启蒙：2 个一盘跳着数",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "草莓 2 个一盘",
+            "theme": "meadow",
+            "item": "strawberry:red",
+            "rounds": [
+              {"type": "mul", "groups": 2, "per_group": 2, "choices": [3, 4, 6], "layout": "plates", "prompt": "2 盘草莓，每盘 2 颗，一共有几颗？"},
+              {"type": "mul", "groups": 3, "per_group": 2, "choices": [5, 6, 8], "layout": "plates", "prompt": "3 盘草莓，每盘 2 颗，2、4、6 一共几颗？"},
+              {"type": "mul", "groups": 4, "per_group": 2, "choices": [6, 8, 10], "layout": "plates", "prompt": "4 盘草莓，每盘 2 颗，点盘子跳着数一数！"}
+            ]
+          },
+          "subtitle": "每盘都一样多！点一点盘子，2 个 2 个跳着数！"
+        },
+        {
+          "id": "arith-mul-02",
+          "title": "香蕉三连排：3 的乘法",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "香蕉 3 的乘法",
+            "theme": "forest",
+            "item": "banana:yellow",
+            "rounds": [
+              {"type": "mul", "groups": 2, "per_group": 3, "choices": [5, 6, 9], "layout": "plates"},
+              {"type": "mul", "groups": 3, "per_group": 3, "choices": [6, 9, 12], "layout": "plates"},
+              {"type": "mul", "groups": 4, "per_group": 3, "choices": [9, 12, 15], "layout": "grid"}
+            ]
+          },
+          "subtitle": "3 个 3 个累加跳数，感受乘法有多快！"
+        },
+        {
+          "id": "arith-mul-03",
+          "title": "积木小方阵：4 的乘法阵列",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "积木 4 的阵列",
+            "theme": "ocean",
+            "item": "block:blue",
+            "rounds": [
+              {"type": "mul", "groups": 2, "per_group": 4, "choices": [6, 8, 10], "layout": "grid"},
+              {"type": "mul", "groups": 3, "per_group": 4, "choices": [10, 12, 16], "layout": "grid"},
+              {"type": "mul", "groups": 4, "per_group": 4, "choices": [12, 16, 20], "layout": "grid"}
+            ]
+          },
+          "subtitle": "小积木排成整齐的方阵，一排一排点亮算总数！"
+        },
+        {
+          "id": "arith-mul-04",
+          "title": "五角星小队：5 的乘法跳数",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "五角星 5 的跳数",
+            "theme": "night",
+            "item": "star:yellow",
+            "rounds": [
+              {"type": "mul", "groups": 2, "per_group": 5, "choices": [8, 10, 15], "layout": "plates"},
+              {"type": "mul", "groups": 3, "per_group": 5, "choices": [10, 15, 20], "layout": "plates"},
+              {"type": "mul", "groups": 5, "per_group": 5, "choices": [20, 25, 30], "layout": "plates"}
+            ]
+          },
+          "subtitle": "5、10、15、20、25！点亮星星盘子一起跳数吧！"
+        },
+        {
+          "id": "arith-mul-05",
+          "title": "小恐龙大合唱：表内乘法进阶",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "恐龙乘法进阶",
+            "theme": "forest",
+            "item": "dino:green",
+            "rounds": [
+              {"type": "mul", "groups": 3, "per_group": 6, "choices": [15, 18, 21], "layout": "grid", "item": "dino:green"},
+              {"type": "mul", "groups": 4, "per_group": 5, "choices": [15, 20, 25], "layout": "plates", "item": "cookie:brown"},
+              {"type": "mul", "groups": 5, "per_group": 6, "choices": [24, 30, 36], "layout": "grid", "item": "candy:pink"}
+            ]
+          },
+          "subtitle": "挑战更大的乘法队列，点「一组一组数」让波波带你跳数！"
+        }
+      ]
+    },
+    {
+      "week": 15,
+      "title": "算术岛 ⑤ · 除法启蒙",
+      "lessons": [
+        {
+          "id": "arith-div-01",
+          "title": "除法启蒙：两人平分苹果",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "平分苹果（÷2）",
+            "theme": "meadow",
+            "item": "apple:red",
+            "rounds": [
+              {"type": "div", "total": 4, "groups": 2, "choices": [1, 2, 3], "prompt": "4 个苹果平均分进 2 个篮子，每篮有几个？"},
+              {"type": "div", "total": 6, "groups": 2, "choices": [2, 3, 4], "prompt": "6 个苹果平均分进 2 个篮子，每篮有几个？"},
+              {"type": "div", "total": 8, "groups": 2, "choices": [3, 4, 5], "prompt": "8 个苹果平均分进 2 个篮子，每篮有几个？"}
+            ]
+          },
+          "subtitle": "一个一个轮流放进两个篮子，看看每篮能分到几个！"
+        },
+        {
+          "id": "arith-div-02",
+          "title": "三只小兔分萝卜：平均分 3 份",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "小兔平分萝卜（÷3）",
+            "theme": "forest",
+            "item": "carrot:orange",
+            "rounds": [
+              {"type": "div", "total": 6, "groups": 3, "choices": [2, 3, 4]},
+              {"type": "div", "total": 9, "groups": 3, "choices": [2, 3, 4]},
+              {"type": "div", "total": 12, "groups": 3, "choices": [3, 4, 5]}
+            ]
+          },
+          "subtitle": "三只小兔要分得一样多，点一点第 1 篮数一数吧！"
+        },
+        {
+          "id": "arith-div-03",
+          "title": "糖果平均装袋：平均分 4 份",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "糖果平分装袋（÷4）",
+            "theme": "ocean",
+            "item": "candy:pink",
+            "rounds": [
+              {"type": "div", "total": 8, "groups": 4, "choices": [2, 3, 4], "item": "candy:pink"},
+              {"type": "div", "total": 12, "groups": 4, "choices": [2, 3, 4], "item": "cookie:brown"},
+              {"type": "div", "total": 16, "groups": 4, "choices": [3, 4, 5], "item": "candy:pink"}
+            ]
+          },
+          "subtitle": "平均分给 4 个篮子，看动画一个个落进去真清楚！"
+        },
+        {
+          "id": "arith-div-04",
+          "title": "星空大平分：表内整除进阶",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "星空整除进阶",
+            "theme": "night",
+            "item": "star:yellow",
+            "rounds": [
+              {"type": "div", "total": 15, "groups": 5, "choices": [2, 3, 4], "item": "star:yellow"},
+              {"type": "div", "total": 18, "groups": 3, "choices": [5, 6, 7], "item": "egg"},
+              {"type": "div", "total": 20, "groups": 4, "choices": [4, 5, 6], "item": "star:yellow"}
+            ]
+          },
+          "subtitle": "挑战 20 以内表内整除，随时可以点「再分一次」重看哦！"
+        }
+      ]
+    },
+    {
+      "week": 16,
+      "title": "算术岛 ⑥ · 四则综合挑战",
+      "lessons": [
+        {
+          "id": "arith-all-01",
+          "title": "启蒙岛四则热身赛",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "四则热身赛",
+            "theme": "meadow",
+            "item": "chick:yellow",
+            "rounds": [
+              {"type": "add", "a": 6, "b": 4, "choices": [9, 10, 11], "item": "apple:red"},
+              {"type": "sub", "total": 9, "take": 4, "choices": [4, 5, 6], "item": "cookie:brown"},
+              {"type": "mul", "groups": 3, "per_group": 2, "choices": [5, 6, 8], "layout": "plates", "item": "strawberry:red"},
+              {"type": "div", "total": 6, "groups": 2, "choices": [2, 3, 4], "item": "chick:yellow"}
+            ]
+          },
+          "subtitle": "加减乘除一次玩齐！看清符号，轻松闯过热身赛！"
+        },
+        {
+          "id": "arith-all-02",
+          "title": "海底四则探险家",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "海底四则探险",
+            "theme": "ocean",
+            "item": "fish:orange",
+            "rounds": [
+              {"type": "add", "a": 8, "b": 5, "choices": [12, 13, 14], "make_ten": true, "item": "fish:orange"},
+              {"type": "sub", "total": 12, "take": 5, "choices": [6, 7, 8], "borrow_ten": true, "item": "drop:blue"},
+              {"type": "mul", "groups": 3, "per_group": 4, "choices": [10, 12, 16], "layout": "grid", "item": "block:blue"},
+              {"type": "div", "total": 12, "groups": 4, "choices": [2, 3, 4], "item": "candy:pink"}
+            ]
+          },
+          "subtitle": "海底探险四连关：凑十、退位、方阵、平分全都有！"
+        },
+        {
+          "id": "arith-all-03",
+          "title": "算术大师终极星冠",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "算术大师挑战",
+            "theme": "night",
+            "item": "star:yellow",
+            "rounds": [
+              {"type": "add", "a": 9, "b": 6, "choices": [14, 15, 16], "make_ten": true, "item": "star:yellow"},
+              {"type": "sub", "total": 15, "take": 7, "choices": [7, 8, 9], "borrow_ten": true, "item": "dino:green"},
+              {"type": "mul", "groups": 4, "per_group": 5, "choices": [15, 20, 25], "layout": "plates", "item": "cookie:brown"},
+              {"type": "div", "total": 20, "groups": 5, "choices": [3, 4, 5], "item": "star:yellow"}
+            ]
+          },
+          "subtitle": "终极四则星冠大挑战，赢下属于你的满星勋章吧！"
+        }
+      ]
+    }
+  ]
+}

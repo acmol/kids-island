@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "kids-island/count_bond",
   "title": "count_bond 参数",
-  "description": "点数高亮计数（count）与分堆凑数（bond）。不含任何固定题目或年龄段，全部由 rounds 给出。",
+  "description": "点数高亮计数（count）、分堆凑数（bond）与实物动画四则运算（add / sub / mul / div）。不含任何固定题目或年龄段，全部由 rounds 给出。",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -11,7 +11,7 @@
     "voice": {"type": "boolean"},
     "idle_sec": {"type": "integer", "minimum": 1, "maximum": 600},
     "seed": {"type": ["integer", "string"]},
-    "item": {"type": "string", "maxLength": 40, "description": "默认物品 token，如 egg / apple:red / star:yellow"},
+    "item": {"type": "string", "maxLength": 40, "description": "默认物品 token，如 egg / apple:red / strawberry:red / star:yellow / dino:green"},
     "rounds": {
       "type": "array", "minItems": 1, "maxItems": 12,
       "items": {
@@ -33,6 +33,54 @@
               "total": {"type": "integer", "minimum": 2, "maximum": 20},
               "given": {"type": "integer", "minimum": 1, "maximum": 19},
               "extra": {"type": "integer", "minimum": 0, "maximum": 5},
+              "item": {"type": "string", "maxLength": 40},
+              "prompt": {"type": "string", "maxLength": 80}
+            }
+          },
+          {
+            "type": "object", "additionalProperties": false, "required": ["type", "a", "b"],
+            "properties": {
+              "type": {"const": "add"},
+              "a": {"type": "integer", "minimum": 1, "maximum": 15},
+              "b": {"type": "integer", "minimum": 1, "maximum": 15},
+              "choices": {"type": "array", "maxItems": 6, "items": {"type": "integer", "minimum": 0, "maximum": 99}},
+              "make_ten": {"type": "boolean"},
+              "item": {"type": "string", "maxLength": 40},
+              "item2": {"type": "string", "maxLength": 40},
+              "prompt": {"type": "string", "maxLength": 80}
+            }
+          },
+          {
+            "type": "object", "additionalProperties": false, "required": ["type", "total", "take"],
+            "properties": {
+              "type": {"const": "sub"},
+              "total": {"type": "integer", "minimum": 2, "maximum": 20},
+              "take": {"type": "integer", "minimum": 1, "maximum": 19},
+              "choices": {"type": "array", "maxItems": 6, "items": {"type": "integer", "minimum": 0, "maximum": 99}},
+              "borrow_ten": {"type": "boolean"},
+              "item": {"type": "string", "maxLength": 40},
+              "prompt": {"type": "string", "maxLength": 80}
+            }
+          },
+          {
+            "type": "object", "additionalProperties": false, "required": ["type", "groups", "per_group"],
+            "properties": {
+              "type": {"const": "mul"},
+              "groups": {"type": "integer", "minimum": 1, "maximum": 9},
+              "per_group": {"type": "integer", "minimum": 1, "maximum": 9},
+              "choices": {"type": "array", "maxItems": 6, "items": {"type": "integer", "minimum": 0, "maximum": 99}},
+              "layout": {"enum": ["plates", "grid"]},
+              "item": {"type": "string", "maxLength": 40},
+              "prompt": {"type": "string", "maxLength": 80}
+            }
+          },
+          {
+            "type": "object", "additionalProperties": false, "required": ["type", "total", "groups"],
+            "properties": {
+              "type": {"const": "div"},
+              "total": {"type": "integer", "minimum": 2, "maximum": 36},
+              "groups": {"type": "integer", "minimum": 2, "maximum": 6},
+              "choices": {"type": "array", "maxItems": 6, "items": {"type": "integer", "minimum": 0, "maximum": 99}},
               "item": {"type": "string", "maxLength": 40},
               "prompt": {"type": "string", "maxLength": 80}
             }

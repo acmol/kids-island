@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "kids-island/block_maze",
   "title": "block_maze 参数",
-  "description": "积木走迷宫（顺序 / 重复）。map 用字符画：S 起点、G 终点、# 墙、. 空地。",
+  "description": "积木走迷宫（顺序 / 重复 / 收集 / 趣味机关）。map 用字符画：S 起点、G 终点、. 空地、# 墙、R 石头、W 水洼、T 树桩、* 收集物、K 钥匙、D 锁门、A/B 成对传送门、P 踩踏开关、X 断桥。",
   "type": "object",
   "additionalProperties": false,
   "required": ["levels"],
@@ -12,14 +12,17 @@
     "voice": {"type": "boolean"},
     "idle_sec": {"type": "integer", "minimum": 1, "maximum": 600},
     "levels": {
-      "type": "array", "minItems": 1, "maxItems": 8,
+      "type": "array", "minItems": 1, "maxItems": 32,
       "items": {
         "type": "object", "additionalProperties": false, "required": ["map"],
         "properties": {
-          "map": {"type": "array", "minItems": 1, "maxItems": 10, "items": {"type": "string", "pattern": "^[S G#.]{2,10}$"}},
+          "map": {"type": "array", "minItems": 1, "maxItems": 10, "items": {"type": "string", "pattern": "^[S G#.RWT*KDABPX]{2,10}$"}},
           "dir": {"enum": ["N", "E", "S", "W"]},
           "allow": {"type": "array", "uniqueItems": true, "items": {"enum": ["forward", "left", "right", "repeat"]}},
           "max_blocks": {"type": "integer", "minimum": 1, "maximum": 24},
+          "par_blocks": {"type": "integer", "minimum": 1, "maximum": 24},
+          "collectible": {"enum": ["star", "apple", "diamond"]},
+          "stage_label": {"type": "string", "maxLength": 20},
           "title": {"type": "string", "maxLength": 40},
           "prompt": {"type": "string", "maxLength": 80}
         }

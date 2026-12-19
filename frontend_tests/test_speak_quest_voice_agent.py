@@ -341,22 +341,22 @@ def test_speak_quest_say_energy_and_dynamic_lesson_e2e(server, mic_browser, shot
         rows = db_rows(server["db_path"], "SELECT lesson_id, stars FROM results WHERE profile_id=?", (pid,))
         assert any(r["lesson_id"] == "speak-word-01" and r["stars"] >= 2 for r in rows)
 
-        # 2. 打开声控吹泡泡关 speak-energy-01（假 WAV 440Hz 自动推满能量条过关！）
-        open_lesson(page, "speak-energy-01", 'iframe[data-testid="stage-iframe"]')
-        fr2 = active_frame(page, '[data-testid="energy-scene"]')
-        fr2.locator('[data-testid="energy-fill"]').wait_for(state="visible")
-        page.mouse.click(200, 200)
-        shot(page, shots_dir, "698-03-speak-quest-bubble-landscape.png")
-        # 假 WAV 440Hz 持续发声 → 2 轮吹泡泡自动通关！
-        fr2.locator('[data-testid="final"]').wait_for(state="visible", timeout=15000)
+        # 2. 确认所有声控能量/吹气关（speak-energy-* / speak-mix-02/03/05）均已彻底下线不在选课列表
+        page.click('[data-testid="open-lessons"]')
+        page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])', timeout=5000)
+        assert page.locator('[data-lesson-id^="speak-energy"]').count() == 0
+        assert page.locator('[data-lesson-id="speak-mix-02"]').count() == 0
+        assert page.locator('[data-lesson-id="speak-mix-03"]').count() == 0
+        assert page.locator('[data-lesson-id="speak-mix-05"]').count() == 0
+        page.click('[data-testid="close-lessons"]')
 
-        # 3. 竖屏 768×1024 验证叫醒小熊声控关 + 零滚动截图
+        # 3. 竖屏 768×1024 验证纯开口数字口令关 speak-mix-01 + 零滚动截图
         page.set_viewport_size({"width": 768, "height": 1024})
-        open_lesson(page, "speak-energy-03", 'iframe[data-testid="stage-iframe"]')
-        active_frame(page, '[data-testid="energy-scene"]')
+        open_lesson(page, "speak-mix-01", 'iframe[data-testid="stage-iframe"]')
+        active_frame(page, '[data-testid="target-glyph"]')
         page.wait_for_timeout(350)
-        assert_layout(page, 768, 1024, "开口魔法屋叫醒小熊竖屏")
-        shot(page, shots_dir, "698-04-speak-quest-bear-portrait.png")
+        assert_layout(page, 768, 1024, "开口魔法屋数字口令竖屏")
+        shot(page, shots_dir, "698-04-speak-quest-mix01-portrait.png")
 
         # 4. Agent 动态新增一节自定义开口关并立即导航打开 + 通过降级兜底过关
         page.set_viewport_size({"width": 1024, "height": 768})

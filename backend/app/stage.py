@@ -21,6 +21,10 @@ class StageShow(BaseModel):
     caption: str | None = None
     autoplay: bool | None = None
     scene: str | None = None
+    lesson_id: str | None = None
+    lesson_title: str | None = None
+    domain: str | None = None
+    pack_id: str | None = None
 
     @model_validator(mode="after")
     def _check(self) -> "StageShow":

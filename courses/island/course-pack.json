@@ -70,19 +70,6 @@
           "subtitle": "小恐龙藏了 5 颗蛋，数一数，点出正确的数字吧！"
         },
         {
-          "id": "island-hanzi",
-          "title": "汉字找朋友：月",
-          "domain": "literacy",
-          "kind": "html",
-          "html": "<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<title>汉字找朋友</title>\n<style>\n@font-face{font-family:\"KidsRound\";src:url(\"/fonts/ZCOOLKuaiLe-Regular.ttf\") format(\"truetype\");font-display:swap}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:\"KidsRound\",\"PingFang SC\",sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}\nbody{background:linear-gradient(160deg,#e8f7ff 0%,#fff4d8 55%,#ffe4cc 100%);color:#4a3423;position:relative}\n.deco{position:absolute;inset:0;overflow:hidden;pointer-events:none}\n.hill{position:absolute;left:-10%;right:-10%;bottom:-50px;height:130px;border-radius:50% 50% 0 0/70px 70px 0 0;background:#a7e395;opacity:.7}\n.hill.two{bottom:-80px;background:#7ed47f;opacity:.55}\n.sun{position:absolute;right:5%;top:6%;width:78px;height:78px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff5b8,#ffd05c);box-shadow:0 0 0 12px rgba(255,208,92,.22)}\n.cloud{position:absolute;left:5%;top:9%;width:110px;height:34px;border-radius:99px;background:#fff;opacity:.85;animation:drift 14s ease-in-out infinite alternate}\n.cloud::before,.cloud::after{content:\"\";position:absolute;background:#fff;border-radius:50%}\n.cloud::before{width:46px;height:46px;left:16px;top:-22px}\n.cloud::after{width:34px;height:34px;right:14px;top:-16px}\n@keyframes drift{from{transform:translateX(-10px)}to{transform:translateX(16px)}}\n.wrap{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,22px);padding:clamp(8px,2vh,20px) 20px}\n.badge{background:#fff;color:#d97734;padding:7px 20px;border-radius:999px;font-size:clamp(15px,2.4vh,21px);box-shadow:0 4px 0 rgba(191,132,66,.25)}\n.prompt{font-size:clamp(24px,4.8vh,40px);text-align:center;line-height:1.25}\n.prompt b{color:#e9703a}\n.cards{display:flex;gap:clamp(12px,3vw,34px);justify-content:center;align-items:center}\n.card{position:relative;width:clamp(126px,24vh,188px);height:clamp(156px,29vh,228px);border:0;border-radius:34px;cursor:pointer;\n  background:linear-gradient(180deg,#fffdf5,#ffedc4);box-shadow:0 10px 0 #d9ae6a,0 16px 22px rgba(160,110,50,.18);\n  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:transform .12s ease,box-shadow .12s ease;font-family:inherit;color:#4a3423}\n.card::before{content:\"\";position:absolute;inset:10px;border:3px dashed #f0c987;border-radius:26px;pointer-events:none}\n.card:active{transform:translateY(6px);box-shadow:0 3px 0 #c79a59}\n.card .glyph{font-size:clamp(62px,13vh,106px);line-height:1;color:#ef7f3a;text-shadow:0 3px 0 rgba(255,255,255,.8)}\n.card .pinyin{font-size:clamp(16px,2.6vh,22px);color:#a2713e;letter-spacing:1px}\n.card.correct{background:linear-gradient(180deg,#d9f7cf,#9fe58a);box-shadow:0 10px 0 #4ba557,0 0 0 6px rgba(255,255,255,.7);animation:hop .5s ease}\n.card.correct .glyph{color:#2f8a4c}\n.card.wrong{animation:shake .45s ease}\n.card.pulse{animation:pulse .7s ease}\n@keyframes hop{0%,100%{transform:translateY(0)}35%{transform:translateY(-14px) scale(1.05)}65%{transform:translateY(0) scale(1.02)}}\n@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px) rotate(-2deg)}40%{transform:translateX(8px) rotate(2deg)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}\n@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07);box-shadow:0 10px 0 #d9ae6a,0 0 0 8px rgba(255,209,102,.55)}}\n.hint{min-height:36px;padding:7px 18px;border-radius:20px;background:#fff;color:#a26834;font-size:clamp(15px,2.5vh,21px);box-shadow:0 4px 0 rgba(191,132,66,.2);opacity:0;transition:opacity .2s}\n.hint.show{opacity:1}\n.hint b{color:#e9703a}\n.feedback{position:absolute;left:50%;top:5%;transform:translate(-50%,-10px) scale(.9);opacity:0;padding:10px 26px;border-radius:999px;background:#fff;color:#3d9a5a;font-size:clamp(20px,3.2vh,28px);box-shadow:0 6px 0 rgba(59,143,83,.25);transition:all .25s;pointer-events:none;z-index:5}\n.feedback.show{opacity:1;transform:translate(-50%,0) scale(1)}\n.feedback.bad{color:#c9773a;box-shadow:0 6px 0 rgba(191,118,58,.22)}\n.confetti{position:absolute;width:12px;height:18px;border-radius:3px;pointer-events:none;z-index:9;animation:fall linear forwards}\n@keyframes fall{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(92vh) rotate(560deg);opacity:.15}}\n@media (max-height:400px){.prompt{font-size:24px}.card{width:118px;height:140px}.card .glyph{font-size:64px}}\n</style>\n</head>\n<body>\n<div class=\"deco\" aria-hidden=\"true\"><div class=\"sun\"></div><div class=\"cloud\"></div><div class=\"hill\"></div><div class=\"hill two\"></div></div>\n<div class=\"wrap\" data-testid=\"hanzi-game\">\n  <div class=\"badge\">汉字找朋友</div>\n  <div class=\"prompt\">哪一个是<b>月亮</b>的「月」字呀？</div>\n  <div class=\"cards\" id=\"cards\"><button type=\"button\" class=\"card\" data-char=\"日\" data-pinyin=\"rì\" data-testid=\"hanzi-日\"><span class=\"glyph\">日</span><span class=\"pinyin\">rì</span></button>\n<button type=\"button\" class=\"card\" data-char=\"月\" data-pinyin=\"yuè\" data-testid=\"hanzi-月\"><span class=\"glyph\">月</span><span class=\"pinyin\">yuè</span></button>\n<button type=\"button\" class=\"card\" data-char=\"山\" data-pinyin=\"shān\" data-testid=\"hanzi-山\"><span class=\"glyph\">山</span><span class=\"pinyin\">shān</span></button></div>\n  <div class=\"hint\" id=\"hint\" data-testid=\"hint\">小提示：月亮弯弯的，像一条小船。</div>\n  <div class=\"feedback\" id=\"feedback\" data-testid=\"feedback\"></div>\n</div>\n<script>\n(function(){\n  var target=\"月\", wrong=0, consec=0, attempts=0, hints=0, solved=false, started=Date.now(), emitted=[], ctx=null;\n  var cards=document.getElementById(\"cards\"), hintEl=document.getElementById(\"hint\"), feedbackEl=document.getElementById(\"feedback\");\n  function emit(n,d){ emitted.push([n,d]); try{window.parent.postMessage({source:\"kids-island-stage\",stage:n,data:d},\"*\");}catch(e){} }\n  function tone(f,d,delay){ try{ if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state===\"suspended\") ctx.resume();\n    var t=ctx.currentTime+(delay||0),o=ctx.createOscillator(),g=ctx.createGain(); o.type=\"triangle\";o.frequency.value=f;\n    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);\n    o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+d+.02); }catch(e){} }\n  function flash(t,bad){ feedbackEl.textContent=t; feedbackEl.classList.toggle(\"bad\",!!bad); feedbackEl.classList.add(\"show\"); clearTimeout(feedbackEl._t); feedbackEl._t=setTimeout(function(){feedbackEl.classList.remove(\"show\");},1300); }\n  function confetti(){ var cols=[\"#ff8fa3\",\"#ffd166\",\"#8ce99a\",\"#7fd8f5\",\"#c4a1ff\",\"#ffb347\"];\n    for(var i=0;i<26;i++){ var c=document.createElement(\"span\"); c.className=\"confetti\"; c.style.left=(6+Math.random()*88)+\"%\"; c.style.top=(-8-Math.random()*16)+\"%\"; c.style.background=cols[i%cols.length]; c.style.animationDuration=(.9+Math.random()*.8)+\"s\"; document.body.appendChild(c); setTimeout((function(n){return function(){n.remove();};})(c),3200); } }\n  function speakChar(ch){ try{ if(window.speechSynthesis){ var u=new SpeechSynthesisUtterance(ch); u.lang=\"zh-CN\"; u.rate=.85; speechSynthesis.cancel(); speechSynthesis.speak(u); } }catch(e){} }\n  cards.addEventListener(\"click\", function(ev){\n    var btn=ev.target.closest(\".card\"); if(!btn||solved) return;\n    var ch=btn.dataset.char; speakChar(ch); tone(560, .08); attempts++;\n    if(ch===target){\n      solved=true; btn.classList.add(\"correct\");\n      Array.prototype.forEach.call(cards.children,function(b){b.disabled=true;});\n      tone(523,.2);tone(659,.2,.12);tone(784,.2,.24);tone(1046,.4,.36);\n      confetti(); flash(\"找到啦！\",false);\n      emit(\"lesson.result\",{score:Math.max(40,100-wrong*18),attempts:attempts,wrong_count:wrong,hints_used:hints,duration_sec:Math.max(1,Math.round((Date.now()-started)/1000)),wrong_details:[]});\n    } else {\n      wrong++; consec++; btn.classList.remove(\"wrong\"); void btn.offsetWidth; btn.classList.add(\"wrong\");\n      tone(300,.16); tone(240,.18,.1); flash(\"再看看，慢慢找～\",true);\n      emit(\"stage.wrong\",{selected:ch,expected:target,consecutive_wrong:consec});\n    }\n  });\n  function allPulse(){ Array.prototype.forEach.call(cards.children,function(b){b.classList.remove(\"pulse\");void b.offsetWidth;b.classList.add(\"pulse\");}); }\n  function seq(steps){ var all=cards.children; all.forEach(function(b){b.classList.remove(\"pulse\");}); steps.forEach(function(s,i){ setTimeout(function(){ var b=all[(parseInt(s,10)-1)%all.length]; if(b){ b.classList.remove(\"pulse\");void b.offsetWidth;b.classList.add(\"pulse\"); tone(520+i*60,.1); } },i*300); }); }\n  window.StageBridge={\n    init:function(a){ window.__stageArgs=a||{}; },\n    onAct:function(action,payload){\n      payload=payload||{};\n      if(action===\"show_hint\"){ hints++; hintEl.classList.add(\"show\"); allPulse(); }\n      else if(action===\"highlight_steps\"){ hintEl.classList.add(\"show\"); seq(Array.isArray(payload.steps)?payload.steps:[1,2,3]); }\n      else if(action===\"celebrate\"){ confetti(); flash(\"真棒！\",false); }\n    },\n    emit:emit, _emitted:emitted\n  };\n  window.StageBridge.init((window.supai&&window.supai.args)||{});\n  window.__hanziReady=Date.now();\n  emit(\"stage.ready\",{template:\"hanzi_cards\"});\n})();\n</script>\n</body>\n</html>\n",
-          "hanzi": [
-            "日",
-            "月",
-            "山"
-          ],
-          "subtitle": "月亮弯弯像小船，快找出「月亮」的「月」字吧！"
-        },
-        {
           "id": "island-rainbow",
           "title": "彩虹的颜色",
           "domain": "science",
@@ -125,19 +112,6 @@
             "theme": "star"
           },
           "subtitle": "夜空里有几颗小星星？数一数，点出正确的数字吧！"
-        },
-        {
-          "id": "island-hanzi-2",
-          "title": "汉字找朋友：日",
-          "domain": "literacy",
-          "kind": "html",
-          "html": "<!doctype html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<title>汉字找朋友 日</title>\n<style>\n@font-face{font-family:\"KidsRound\";src:url(\"/fonts/ZCOOLKuaiLe-Regular.ttf\") format(\"truetype\");font-display:swap}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:\"KidsRound\",\"PingFang SC\",sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}\nbody{background:linear-gradient(160deg,#e8f7ff 0%,#fff4d8 55%,#ffe4cc 100%);color:#4a3423;position:relative}\n.deco{position:absolute;inset:0;overflow:hidden;pointer-events:none}\n.hill{position:absolute;left:-10%;right:-10%;bottom:-50px;height:130px;border-radius:50% 50% 0 0/70px 70px 0 0;background:#a7e395;opacity:.7}\n.hill.two{bottom:-80px;background:#7ed47f;opacity:.55}\n.sun{position:absolute;right:5%;top:6%;width:78px;height:78px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff5b8,#ffd05c);box-shadow:0 0 0 12px rgba(255,208,92,.22)}\n.cloud{position:absolute;left:5%;top:9%;width:110px;height:34px;border-radius:99px;background:#fff;opacity:.85;animation:drift 14s ease-in-out infinite alternate}\n.cloud::before,.cloud::after{content:\"\";position:absolute;background:#fff;border-radius:50%}\n.cloud::before{width:46px;height:46px;left:16px;top:-22px}\n.cloud::after{width:34px;height:34px;right:14px;top:-16px}\n@keyframes drift{from{transform:translateX(-10px)}to{transform:translateX(16px)}}\n.wrap{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,22px);padding:clamp(8px,2vh,20px) 20px}\n.badge{background:#fff;color:#d97734;padding:7px 20px;border-radius:999px;font-size:clamp(15px,2.4vh,21px);box-shadow:0 4px 0 rgba(191,132,66,.25)}\n.prompt{font-size:clamp(24px,4.8vh,40px);text-align:center;line-height:1.25}\n.prompt b{color:#e9703a}\n.cards{display:flex;gap:clamp(12px,3vw,34px);justify-content:center;align-items:center}\n.card{position:relative;width:clamp(126px,24vh,188px);height:clamp(156px,29vh,228px);border:0;border-radius:34px;cursor:pointer;\n  background:linear-gradient(180deg,#fffdf5,#ffedc4);box-shadow:0 10px 0 #d9ae6a,0 16px 22px rgba(160,110,50,.18);\n  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:transform .12s ease,box-shadow .12s ease;font-family:inherit;color:#4a3423}\n.card::before{content:\"\";position:absolute;inset:10px;border:3px dashed #f0c987;border-radius:26px;pointer-events:none}\n.card:active{transform:translateY(6px);box-shadow:0 3px 0 #c79a59}\n.card .glyph{font-size:clamp(62px,13vh,106px);line-height:1;color:#ef7f3a;text-shadow:0 3px 0 rgba(255,255,255,.8)}\n.card .pinyin{font-size:clamp(16px,2.6vh,22px);color:#a2713e;letter-spacing:1px}\n.card.correct{background:linear-gradient(180deg,#d9f7cf,#9fe58a);box-shadow:0 10px 0 #4ba557,0 0 0 6px rgba(255,255,255,.7);animation:hop .5s ease}\n.card.correct .glyph{color:#2f8a4c}\n.card.wrong{animation:shake .45s ease}\n.card.pulse{animation:pulse .7s ease}\n@keyframes hop{0%,100%{transform:translateY(0)}35%{transform:translateY(-14px) scale(1.05)}65%{transform:translateY(0) scale(1.02)}}\n@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px) rotate(-2deg)}40%{transform:translateX(8px) rotate(2deg)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}\n@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07);box-shadow:0 10px 0 #d9ae6a,0 0 0 8px rgba(255,209,102,.55)}}\n.hint{min-height:36px;padding:7px 18px;border-radius:20px;background:#fff;color:#a26834;font-size:clamp(15px,2.5vh,21px);box-shadow:0 4px 0 rgba(191,132,66,.2);opacity:0;transition:opacity .2s}\n.hint.show{opacity:1}\n.hint b{color:#e9703a}\n.feedback{position:absolute;left:50%;top:5%;transform:translate(-50%,-10px) scale(.9);opacity:0;padding:10px 26px;border-radius:999px;background:#fff;color:#3d9a5a;font-size:clamp(20px,3.2vh,28px);box-shadow:0 6px 0 rgba(59,143,83,.25);transition:all .25s;pointer-events:none;z-index:5}\n.feedback.show{opacity:1;transform:translate(-50%,0) scale(1)}\n.feedback.bad{color:#c9773a;box-shadow:0 6px 0 rgba(191,118,58,.22)}\n.confetti{position:absolute;width:12px;height:18px;border-radius:3px;pointer-events:none;z-index:9;animation:fall linear forwards}\n@keyframes fall{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(92vh) rotate(560deg);opacity:.15}}\n@media (max-height:400px){.prompt{font-size:24px}.card{width:118px;height:140px}.card .glyph{font-size:64px}}\n</style>\n</head>\n<body>\n<div class=\"deco\" aria-hidden=\"true\"><div class=\"sun\"></div><div class=\"cloud\"></div><div class=\"hill\"></div><div class=\"hill two\"></div></div>\n<div class=\"wrap\" data-testid=\"hanzi-game\">\n  <div class=\"badge\">汉字找朋友</div>\n  <div class=\"prompt\">哪一个是<b>太阳公公</b>的「日」字呀？</div>\n  <div class=\"cards\" id=\"cards\"><button type=\"button\" class=\"card\" data-char=\"日\" data-pinyin=\"rì\" data-testid=\"hanzi-日\"><span class=\"glyph\">日</span><span class=\"pinyin\">rì</span></button>\n<button type=\"button\" class=\"card\" data-char=\"月\" data-pinyin=\"yuè\" data-testid=\"hanzi-月\"><span class=\"glyph\">月</span><span class=\"pinyin\">yuè</span></button>\n<button type=\"button\" class=\"card\" data-char=\"山\" data-pinyin=\"shān\" data-testid=\"hanzi-山\"><span class=\"glyph\">山</span><span class=\"pinyin\">shān</span></button></div>\n  <div class=\"hint\" id=\"hint\" data-testid=\"hint\">小提示：太阳圆圆的，就叫「日」哦。</div>\n  <div class=\"feedback\" id=\"feedback\" data-testid=\"feedback\"></div>\n</div>\n<script>\n(function(){\n  var target=\"日\", wrong=0, consec=0, attempts=0, hints=0, solved=false, started=Date.now(), emitted=[], ctx=null;\n  var cards=document.getElementById(\"cards\"), hintEl=document.getElementById(\"hint\"), feedbackEl=document.getElementById(\"feedback\");\n  function emit(n,d){ emitted.push([n,d]); try{window.parent.postMessage({source:\"kids-island-stage\",stage:n,data:d},\"*\");}catch(e){} }\n  function tone(f,d,delay){ try{ if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state===\"suspended\") ctx.resume();\n    var t=ctx.currentTime+(delay||0),o=ctx.createOscillator(),g=ctx.createGain(); o.type=\"triangle\";o.frequency.value=f;\n    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);\n    o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+d+.02); }catch(e){} }\n  function flash(t,bad){ feedbackEl.textContent=t; feedbackEl.classList.toggle(\"bad\",!!bad); feedbackEl.classList.add(\"show\"); clearTimeout(feedbackEl._t); feedbackEl._t=setTimeout(function(){feedbackEl.classList.remove(\"show\");},1300); }\n  function confetti(){ var cols=[\"#ff8fa3\",\"#ffd166\",\"#8ce99a\",\"#7fd8f5\",\"#c4a1ff\",\"#ffb347\"];\n    for(var i=0;i<26;i++){ var c=document.createElement(\"span\"); c.className=\"confetti\"; c.style.left=(6+Math.random()*88)+\"%\"; c.style.top=(-8-Math.random()*16)+\"%\"; c.style.background=cols[i%cols.length]; c.style.animationDuration=(.9+Math.random()*.8)+\"s\"; document.body.appendChild(c); setTimeout((function(n){return function(){n.remove();};})(c),3200); } }\n  function speakChar(ch){ try{ if(window.speechSynthesis){ var u=new SpeechSynthesisUtterance(ch); u.lang=\"zh-CN\"; u.rate=.85; speechSynthesis.cancel(); speechSynthesis.speak(u); } }catch(e){} }\n  cards.addEventListener(\"click\", function(ev){\n    var btn=ev.target.closest(\".card\"); if(!btn||solved) return;\n    var ch=btn.dataset.char; speakChar(ch); tone(560, .08); attempts++;\n    if(ch===target){\n      solved=true; btn.classList.add(\"correct\");\n      Array.prototype.forEach.call(cards.children,function(b){b.disabled=true;});\n      tone(523,.2);tone(659,.2,.12);tone(784,.2,.24);tone(1046,.4,.36);\n      confetti(); flash(\"找到啦！\",false);\n      emit(\"lesson.result\",{score:Math.max(40,100-wrong*18),attempts:attempts,wrong_count:wrong,hints_used:hints,duration_sec:Math.max(1,Math.round((Date.now()-started)/1000)),wrong_details:[]});\n    } else {\n      wrong++; consec++; btn.classList.remove(\"wrong\"); void btn.offsetWidth; btn.classList.add(\"wrong\");\n      tone(300,.16); tone(240,.18,.1); flash(\"再看看，慢慢找～\",true);\n      emit(\"stage.wrong\",{selected:ch,expected:target,consecutive_wrong:consec});\n    }\n  });\n  function allPulse(){ Array.prototype.forEach.call(cards.children,function(b){b.classList.remove(\"pulse\");void b.offsetWidth;b.classList.add(\"pulse\");}); }\n  function seq(steps){ var all=cards.children; all.forEach(function(b){b.classList.remove(\"pulse\");}); steps.forEach(function(s,i){ setTimeout(function(){ var b=all[(parseInt(s,10)-1)%all.length]; if(b){ b.classList.remove(\"pulse\");void b.offsetWidth;b.classList.add(\"pulse\"); tone(520+i*60,.1); } },i*300); }); }\n  window.StageBridge={\n    init:function(a){ window.__stageArgs=a||{}; },\n    onAct:function(action,payload){\n      payload=payload||{};\n      if(action===\"show_hint\"){ hints++; hintEl.classList.add(\"show\"); allPulse(); }\n      else if(action===\"highlight_steps\"){ hintEl.classList.add(\"show\"); seq(Array.isArray(payload.steps)?payload.steps:[1,2,3]); }\n      else if(action===\"celebrate\"){ confetti(); flash(\"真棒！\",false); }\n    },\n    emit:emit, _emitted:emitted\n  };\n  window.StageBridge.init((window.supai&&window.supai.args)||{});\n  window.__hanziReady=Date.now();\n  emit(\"stage.ready\",{template:\"hanzi_cards\"});\n})();\n</script>\n</body>\n</html>\n",
-          "hanzi": [
-            "日",
-            "月",
-            "山"
-          ],
-          "subtitle": "太阳公公圆圆的，快找出「日」字吧！"
         }
       ]
     },
@@ -145,56 +119,417 @@
       "week": 2,
       "title": "通用模板试玩周",
       "lessons": [
-        {"id": "island-tpl-count-bond", "title": "数一数 · 凑一凑", "domain": "math", "kind": "template", "template": "count_bond",
-         "args": {"title": "数一数小鸡蛋", "theme": "meadow", "item": "egg", "rounds": [
-           {"type": "count", "count": 4, "choices": [3, 4, 5]},
-           {"type": "count", "count": 7, "choices": [6, 7, 9], "item": "apple:red"},
-           {"type": "bond", "total": 6, "given": 2, "extra": 2}]},
-         "subtitle": "一个一个点亮数一数，再来凑一凑！"},
-        {"id": "island-tpl-pattern", "title": "排排队找规律", "domain": "math", "kind": "template", "template": "pattern_strip",
-         "args": {"title": "排排队", "rounds": [
-           {"sequence": ["circle:red", "star:yellow", "circle:red", "star:yellow", "circle:red", "star:yellow"], "blanks": [5]},
-           {"sequence": ["star:red", "star:red", "heart:pink", "star:red", "star:red", "heart:pink", "star:red", "star:red", "heart:pink"], "blanks": [7, 8]}]},
-         "subtitle": "看一看，谁在重复出现？把空位补上吧！"},
-        {"id": "island-tpl-flash", "title": "认一认：日、月、山", "domain": "literacy", "kind": "template", "template": "flash_card",
-         "args": {"title": "象形字小课堂", "phase": "both", "seed": 3, "cards": [
-           {"id": "sun", "glyph": "日", "say": "日，太阳的日", "pinyin": "rì", "meaning": "太阳", "evolution": [
-             {"caption": "图画", "token": "sun:yellow"}, {"caption": "今字", "glyph": "日"}]},
-           {"id": "moon", "glyph": "月", "say": "月，月亮的月", "pinyin": "yuè", "meaning": "月亮", "evolution": [
-             {"caption": "图画", "token": "moon:yellow"}, {"caption": "今字", "glyph": "月"}]},
-           {"id": "mountain", "glyph": "山", "say": "山，大山的山", "pinyin": "shān", "meaning": "山", "evolution": [
-             {"caption": "图画", "token": "triangle:green"}, {"caption": "今字", "glyph": "山"}]}],
-          "quiz": {"options": 3, "questions": [
-            {"say": "请找出：日", "answers": ["sun"], "options": ["sun", "moon", "mountain"]},
-            {"say": "请找出：月 和 山", "answers": ["moon", "mountain"], "options": ["sun", "moon", "mountain"]}]}},
-         "hanzi": ["日", "月", "山"], "subtitle": "看看字是怎么变出来的，再听音找一找！"},
-        {"id": "island-tpl-story", "title": "小熊过河", "domain": "literacy", "kind": "template", "template": "story_theater",
-         "args": {"title": "小熊过河", "theme": "forest", "scenes": [
-           {"id": "a", "text": "小熊走到河边，看见一座小桥和一条小船。", "keywords": ["小桥", "小船"], "actors": ["heart:brown", "drop:blue"], "mood": "forest", "recap": "小熊到了河边", "next": "b"},
-           {"id": "b", "text": "河水有点急，小熊要怎么过河呢？", "ask": "你觉得小熊该怎么办？", "mood": "sea", "recap": "小熊要过河", "choices": [
-             {"label": "走小桥", "next": "ok", "correct": true}, {"label": "跳进河里", "next": "no", "correct": false, "hint": "河水很急，跳下去会有危险哦"}]},
-           {"id": "ok", "text": "小熊慢慢走过小桥，安全到了对岸。", "keywords": ["小桥"], "mood": "day", "ending": "安全过河", "recap": "小熊走小桥过河"},
-           {"id": "no", "text": "小熊被河水冲走了，幸好有朋友帮忙。下次要走小桥。", "keywords": ["朋友"], "mood": "night", "ending": "下次走小桥", "recap": "小熊差点被冲走"}],
-          "retell": {"prompt": "把小熊过河的故事讲给波波听", "points": ["小熊在河边", "它选了小桥", "安全过河"]}},
-         "subtitle": "听故事，点一点黄色的词，再选一选！"},
-        {"id": "island-tpl-maze", "title": "积木走迷宫", "domain": "coding", "kind": "template", "template": "block_maze",
-         "args": {"title": "小机器人回家", "theme": "meadow", "levels": [
-           {"map": ["S..G"], "dir": "E", "allow": ["forward"], "max_blocks": 4, "prompt": "让机器人走到旗子那里"},
-           {"map": ["S.#", "#..", "#.G"], "dir": "E", "allow": ["forward", "left", "right"], "max_blocks": 8}]},
-         "subtitle": "拼一拼积木，让小机器人走到旗子那里！"},
-        {"id": "island-tpl-classify", "title": "教小 AI 认动物", "domain": "coding", "kind": "template", "template": "classify_lab",
-         "args": {"title": "教小 AI 认动物", "theme": "meadow",
-           "categories": [{"id": "bird", "name": "鸟", "token": "leaf:green"}, {"id": "pet", "name": "毛毛兽", "token": "heart:pink"}],
-           "features": [{"id": "wings", "name": "有翅膀"}, {"id": "fly", "name": "会飞"}, {"id": "feather", "name": "有羽毛"}, {"id": "fur", "name": "有毛毛"}, {"id": "legs", "name": "四条腿"}],
-           "train": [
-             {"id": "sparrow", "name": "麻雀", "token": "leaf:green", "features": ["wings", "fly", "feather"], "label": "bird"},
-             {"id": "dog", "name": "小狗", "token": "bone:brown", "features": ["fur", "legs"], "label": "pet"},
-             {"id": "eagle", "name": "老鹰", "token": "cloud:blue", "features": ["wings", "fly", "feather"], "label": "bird"},
-             {"id": "cat", "name": "小猫", "token": "heart:pink", "features": ["fur", "legs"], "label": "pet"}],
-           "test": [
-             {"id": "duck", "name": "小鸭子", "token": "fish:orange", "features": ["wings", "feather"], "label": "bird"},
-             {"id": "bat", "name": "蝙蝠", "token": "diamond:purple", "features": ["wings", "fly", "fur"], "label": "pet"}]},
-         "subtitle": "你来当老师，教小 AI 分一分，再考考它！"}
+        {
+          "id": "island-tpl-count-bond",
+          "title": "数一数 · 凑一凑",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "数一数小鸡蛋",
+            "theme": "meadow",
+            "item": "egg",
+            "rounds": [
+              {
+                "type": "count",
+                "count": 4,
+                "choices": [
+                  3,
+                  4,
+                  5
+                ]
+              },
+              {
+                "type": "count",
+                "count": 7,
+                "choices": [
+                  6,
+                  7,
+                  9
+                ],
+                "item": "apple:red"
+              },
+              {
+                "type": "bond",
+                "total": 6,
+                "given": 2,
+                "extra": 2
+              }
+            ]
+          },
+          "subtitle": "一个一个点亮数一数，再来凑一凑！"
+        },
+        {
+          "id": "island-tpl-pattern",
+          "title": "排排队找规律",
+          "domain": "math",
+          "kind": "template",
+          "template": "pattern_strip",
+          "args": {
+            "title": "排排队",
+            "rounds": [
+              {
+                "sequence": [
+                  "circle:red",
+                  "star:yellow",
+                  "circle:red",
+                  "star:yellow",
+                  "circle:red",
+                  "star:yellow"
+                ],
+                "blanks": [
+                  5
+                ]
+              },
+              {
+                "sequence": [
+                  "star:red",
+                  "star:red",
+                  "heart:pink",
+                  "star:red",
+                  "star:red",
+                  "heart:pink",
+                  "star:red",
+                  "star:red",
+                  "heart:pink"
+                ],
+                "blanks": [
+                  7,
+                  8
+                ]
+              }
+            ]
+          },
+          "subtitle": "看一看，谁在重复出现？把空位补上吧！"
+        },
+        {
+          "id": "island-tpl-flash",
+          "title": "认一认：日、月、山",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "flash_card",
+          "args": {
+            "title": "象形字小课堂",
+            "phase": "both",
+            "seed": 3,
+            "cards": [
+              {
+                "id": "sun",
+                "glyph": "日",
+                "say": "日，太阳的日",
+                "pinyin": "rì",
+                "meaning": "太阳",
+                "evolution": [
+                  {
+                    "caption": "图画",
+                    "token": "sun:yellow"
+                  },
+                  {
+                    "caption": "今字",
+                    "glyph": "日"
+                  }
+                ]
+              },
+              {
+                "id": "moon",
+                "glyph": "月",
+                "say": "月，月亮的月",
+                "pinyin": "yuè",
+                "meaning": "月亮",
+                "evolution": [
+                  {
+                    "caption": "图画",
+                    "token": "moon:yellow"
+                  },
+                  {
+                    "caption": "今字",
+                    "glyph": "月"
+                  }
+                ]
+              },
+              {
+                "id": "mountain",
+                "glyph": "山",
+                "say": "山，大山的山",
+                "pinyin": "shān",
+                "meaning": "山",
+                "evolution": [
+                  {
+                    "caption": "图画",
+                    "token": "triangle:green"
+                  },
+                  {
+                    "caption": "今字",
+                    "glyph": "山"
+                  }
+                ]
+              }
+            ],
+            "quiz": {
+              "options": 3,
+              "questions": [
+                {
+                  "say": "请找出：日",
+                  "answers": [
+                    "sun"
+                  ],
+                  "options": [
+                    "sun",
+                    "moon",
+                    "mountain"
+                  ]
+                },
+                {
+                  "say": "请找出：月 和 山",
+                  "answers": [
+                    "moon",
+                    "mountain"
+                  ],
+                  "options": [
+                    "sun",
+                    "moon",
+                    "mountain"
+                  ]
+                }
+              ]
+            }
+          },
+          "hanzi": [
+            "日",
+            "月",
+            "山"
+          ],
+          "subtitle": "看看字是怎么变出来的，再听音找一找！"
+        },
+        {
+          "id": "island-tpl-story",
+          "title": "小熊过河",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "story_theater",
+          "args": {
+            "title": "小熊过河",
+            "theme": "forest",
+            "scenes": [
+              {
+                "id": "a",
+                "text": "小熊走到河边，看见一座小桥和一条小船。",
+                "keywords": [
+                  "小桥",
+                  "小船"
+                ],
+                "actors": [
+                  "heart:brown",
+                  "drop:blue"
+                ],
+                "mood": "forest",
+                "recap": "小熊到了河边",
+                "next": "b"
+              },
+              {
+                "id": "b",
+                "text": "河水有点急，小熊要怎么过河呢？",
+                "ask": "你觉得小熊该怎么办？",
+                "mood": "sea",
+                "recap": "小熊要过河",
+                "choices": [
+                  {
+                    "label": "走小桥",
+                    "next": "ok",
+                    "correct": true
+                  },
+                  {
+                    "label": "跳进河里",
+                    "next": "no",
+                    "correct": false,
+                    "hint": "河水很急，跳下去会有危险哦"
+                  }
+                ]
+              },
+              {
+                "id": "ok",
+                "text": "小熊慢慢走过小桥，安全到了对岸。",
+                "keywords": [
+                  "小桥"
+                ],
+                "mood": "day",
+                "ending": "安全过河",
+                "recap": "小熊走小桥过河"
+              },
+              {
+                "id": "no",
+                "text": "小熊被河水冲走了，幸好有朋友帮忙。下次要走小桥。",
+                "keywords": [
+                  "朋友"
+                ],
+                "mood": "night",
+                "ending": "下次走小桥",
+                "recap": "小熊差点被冲走"
+              }
+            ],
+            "retell": {
+              "prompt": "把小熊过河的故事讲给波波听",
+              "points": [
+                "小熊在河边",
+                "它选了小桥",
+                "安全过河"
+              ]
+            }
+          },
+          "subtitle": "听故事，点一点黄色的词，再选一选！"
+        },
+        {
+          "id": "island-tpl-maze",
+          "title": "积木走迷宫",
+          "domain": "coding",
+          "kind": "template",
+          "template": "block_maze",
+          "args": {
+            "title": "小机器人回家",
+            "theme": "meadow",
+            "levels": [
+              {
+                "map": [
+                  "S..G"
+                ],
+                "dir": "E",
+                "allow": [
+                  "forward"
+                ],
+                "max_blocks": 4,
+                "prompt": "让机器人走到旗子那里"
+              },
+              {
+                "map": [
+                  "S.#",
+                  "#..",
+                  "#.G"
+                ],
+                "dir": "E",
+                "allow": [
+                  "forward",
+                  "left",
+                  "right"
+                ],
+                "max_blocks": 8
+              }
+            ]
+          },
+          "subtitle": "拼一拼积木，让小机器人走到旗子那里！"
+        },
+        {
+          "id": "island-tpl-classify",
+          "title": "教小 AI 认动物",
+          "domain": "coding",
+          "kind": "template",
+          "template": "classify_lab",
+          "args": {
+            "title": "教小 AI 认动物",
+            "theme": "meadow",
+            "categories": [
+              {
+                "id": "bird",
+                "name": "鸟",
+                "token": "leaf:green"
+              },
+              {
+                "id": "pet",
+                "name": "毛毛兽",
+                "token": "heart:pink"
+              }
+            ],
+            "features": [
+              {
+                "id": "wings",
+                "name": "有翅膀"
+              },
+              {
+                "id": "fly",
+                "name": "会飞"
+              },
+              {
+                "id": "feather",
+                "name": "有羽毛"
+              },
+              {
+                "id": "fur",
+                "name": "有毛毛"
+              },
+              {
+                "id": "legs",
+                "name": "四条腿"
+              }
+            ],
+            "train": [
+              {
+                "id": "sparrow",
+                "name": "麻雀",
+                "token": "leaf:green",
+                "features": [
+                  "wings",
+                  "fly",
+                  "feather"
+                ],
+                "label": "bird"
+              },
+              {
+                "id": "dog",
+                "name": "小狗",
+                "token": "bone:brown",
+                "features": [
+                  "fur",
+                  "legs"
+                ],
+                "label": "pet"
+              },
+              {
+                "id": "eagle",
+                "name": "老鹰",
+                "token": "cloud:blue",
+                "features": [
+                  "wings",
+                  "fly",
+                  "feather"
+                ],
+                "label": "bird"
+              },
+              {
+                "id": "cat",
+                "name": "小猫",
+                "token": "heart:pink",
+                "features": [
+                  "fur",
+                  "legs"
+                ],
+                "label": "pet"
+              }
+            ],
+            "test": [
+              {
+                "id": "duck",
+                "name": "小鸭子",
+                "token": "fish:orange",
+                "features": [
+                  "wings",
+                  "feather"
+                ],
+                "label": "bird"
+              },
+              {
+                "id": "bat",
+                "name": "蝙蝠",
+                "token": "diamond:purple",
+                "features": [
+                  "wings",
+                  "fly",
+                  "fur"
+                ],
+                "label": "pet"
+              }
+            ]
+          },
+          "subtitle": "你来当老师，教小 AI 分一分，再考考它！"
+        }
       ]
     }
   ]

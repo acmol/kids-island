@@ -479,25 +479,26 @@ class DirectorEngine:
                 {"op": "stage.act", "action": "celebrate", "payload": {"stars": stars, "lesson_id": lesson_id}},
             ]
 
-        # 黄金触发 ②a：连续答错 ≥ 2 次卡壳
+        # 黄金触发 ②a：连续答错 ≥ 2 次卡壳（严禁在用户未主动要求时自动切关或换简单题）
         if signal == "stage.wrong":
             wrong_n = int(context.get("consecutive_wrong") or 0)
             if wrong_n < 2:
                 return []
-            if wrong_n >= 3:
-                # 连续卡壳 ≥ 3 次：自动降难现场改题
-                theme_key = detect_theme(str(snap.get("lesson_title") or "")) or "dino"
-                return build_remix_commands(
-                    courses=self.courses,
-                    max_html_bytes=self.max_html_bytes,
-                    theme=theme_key,
-                    target=3,
-                    difficulty="easy",
-                    subtitle=f"{nick}别着急，波波把题目变简单一点，我们先一起数 3 个小可爱热热身！",
-                    current_lesson_id=lesson_id,
-                )
             expected = context.get("expected")
             steps = list(range(1, min(int(expected) if str(expected or "").isdigit() else 5, 8) + 1))
+            if wrong_n >= 3:
+                return [
+                    {
+                        "op": "subtitle.speak",
+                        "text": f"{nick}不着急，这一关我们慢慢试，波波给你一个小提示，想换关再告诉我哦！",
+                        "mood": "gentle",
+                    },
+                    {
+                        "op": "stage.act",
+                        "action": "show_hint",
+                        "payload": {"lesson_id": lesson_id, "steps": steps, "consecutive_wrong": wrong_n},
+                    },
+                ]
             return [
                 {"op": "subtitle.speak", "text": f"{nick}别着急，波波帮你亮起来，我们跟着一步一步慢慢数！", "mood": "gentle"},
                 {"op": "stage.act", "action": "highlight_steps", "payload": {"lesson_id": lesson_id, "steps": steps, "consecutive_wrong": wrong_n}},

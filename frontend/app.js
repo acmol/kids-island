@@ -1,5 +1,5 @@
 import { Api } from "./js/api.js";
-import { Sfx, SubtitleTrack } from "./js/audio.js";
+import { Sfx, SubtitleTrack, stripSayPrefix } from "./js/audio.js";
 import { StageManager } from "./js/stage.js";
 import { BoboView } from "./js/companion.js";
 import { Rewards } from "./js/rewards.js";
@@ -130,6 +130,9 @@ const state = {
   processedIds: new Set(),
   lastEventId: 0,
   sse: null,
+  sseConnected: false,
+  pollBackoffMs: 3000,
+  pollCount: 0,
   parentToken: null,
   parentTokenExp: 0,
   parentChallenge: null,
@@ -159,6 +162,9 @@ const state = {
   htmlSummary: null,
   stateReportTimer: null,
   stateReportCount: 0,
+  stateReportDeduped: 0,
+  lastStateReportSig: "",
+  lastStateReportAt: 0,
   bridge: null,
   voice: null,
   gameFinish: null,
@@ -177,8 +183,9 @@ function storageSet(key, value) {
 }
 
 function toast(message, ms = 1700) {
-  if (!message) return;
-  dom.toast.textContent = message;
+  const clean = stripSayPrefix(String(message || ""));
+  if (!clean) return;
+  dom.toast.textContent = clean;
   dom.toast.hidden = false;
   if (state.toastTimer) clearTimeout(state.toastTimer);
   state.toastTimer = setTimeout(() => {
@@ -367,17 +374,26 @@ function buildFrontendStatePayload() {
     } : null,
     template_state: state.templateState,
     html_summary: state.htmlSummary,
-    subtitle: { text: sub.text || "", mood: sub.mood || "happy", speaking: !!sub.speaking },
+    subtitle: { text: stripSayPrefix(sub.text || ""), mood: sub.mood || "happy", speaking: !!sub.speaking },
     open_layer: state.openLayer,
   };
 }
 
-function scheduleStateReport(immediate = false) {
+function scheduleStateReport(immediate = false, { force = false } = {}) {
   if (!state.profile || !state.ready) return;
   const send = () => {
     state.stateReportTimer = null;
     if (!state.profile) return;
     const payload = buildFrontendStatePayload();
+    const sig = JSON.stringify(payload);
+    const now = Date.now();
+    // 去重状态同步（#712 N-08）：相同状态 30s 内不重复 POST /frontend/state
+    if (!force && sig === state.lastStateReportSig && (now - state.lastStateReportAt) < 30000) {
+      state.stateReportDeduped += 1;
+      return;
+    }
+    state.lastStateReportSig = sig;
+    state.lastStateReportAt = now;
     state.stateReportCount += 1;
     state.api.post(`/api/profiles/${state.profile.id}/frontend/state`, payload).catch(() => {});
   };
@@ -445,7 +461,7 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
   };
   try {
     const resp = await state.api.post(`/api/profiles/${state.profile.id}/events`, payload);
-    if (resp && Array.isArray(resp.event_ids) && resp.event_ids.length) {
+    if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) {
       pollStageEvents();
     }
     return resp;
@@ -457,49 +473,133 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
   }
 }
 
+function formatApiActionError(e, fallback = "request_failed") {
+  const status = e && e.status ? Number(e.status) : 0;
+  const rawDetail = e && e.detail && typeof e.detail === "object" && e.detail.detail !== undefined
+    ? e.detail.detail
+    : (e && e.detail ? e.detail : null);
+  const message = (rawDetail && typeof rawDetail === "object" && rawDetail.message)
+    ? String(rawDetail.message)
+    : ((e && e.message) ? String(e.message) : fallback);
+  return {
+    ok: false,
+    status,
+    error: (rawDetail && typeof rawDetail === "object" && rawDetail.error) ? String(rawDetail.error) : message,
+    message,
+    detail: rawDetail,
+  };
+}
+
+function normalizeDynamicLessonId(raw) {
+  const cleaned = String(raw || "").trim().replace(/[^A-Za-z0-9_-]/g, "-").replace(/^-+/, "").slice(0, 64);
+  if (cleaned.length >= 2 && /^[A-Za-z0-9]/.test(cleaned)) return cleaned;
+  return `dyn-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function normalizeDomain(raw) {
+  const d = String(raw || "").trim().toLowerCase();
+  if (!d || d === "logic") return "math";
+  if (state.domains && state.domains.size > 0 && !state.domains.has(d)) {
+    if (d === "language" || d === "reading" || d === "hanzi" || d === "chinese") return "literacy";
+    if (d === "code" || d === "ai" || d === "programming") return "coding";
+    if (d === "nature" || d === "habit") return "science";
+  }
+  return d;
+}
+
+function syncLessonMetaFromResponse(resp) {
+  if (!resp || typeof resp !== "object") return null;
+  const les = resp.lesson && typeof resp.lesson === "object" ? resp.lesson : null;
+  const cmd = resp.command && typeof resp.command === "object" ? resp.command : (resp.stage && typeof resp.stage === "object" ? resp.stage : null);
+  let meta = null;
+  if (les && les.id) {
+    meta = {
+      id: les.id,
+      title: les.title || les.id,
+      kind: les.kind || (cmd && cmd.kind) || "template",
+      domain: les.domain || "",
+      template: les.template || (cmd && cmd.template) || null,
+      pack_id: les.pack_id || (state.catalog ? state.catalog.pack_id : null),
+    };
+    state.lessonsById.set(meta.id, { ...(state.lessonsById.get(meta.id) || {}), ...meta });
+  }
+  const evId = Array.isArray(resp.event_ids) && resp.event_ids.length ? resp.event_ids[0] : null;
+  if (cmd && cmd.op === "stage.show") {
+    applyCommand(cmd, evId, meta);
+  }
+  return meta;
+}
+
 async function handleSupaiSdkAction(name, params = {}) {
   if (!state.profile) return { ok: false, error: "profile_not_ready" };
   const p = params && typeof params === "object" ? params : {};
   if (name === "open_lesson" || name === "open_level") {
     const lid = String(p.lesson_id || p.id || "").trim();
     if (!lid) return { ok: false, error: "missing_lesson_id" };
-    const found = state.lessonMap && state.lessonMap.get(lid);
+    const found = state.lessonsById && state.lessonsById.get(lid);
     if (found) {
       await navigateToLesson(found);
-      return { ok: true, lesson_id: lid, title: found.title || lid };
+      if (p.subtitle || p.speak) {
+        state.subtitle.speak({ text: String(p.subtitle || p.speak), mood: "happy" });
+      }
+      return { ok: true, lesson_id: lid, title: found.title || lid, lesson: { id: found.id, title: found.title, kind: found.kind, domain: found.domain, template: found.template || null } };
     }
-    const resp = await state.api.post("/api/agent/navigate", {
-      profile_id: state.profile.id,
-      lesson_id: lid,
-      speak: p.speak || null,
-    });
-    await pollStageEvents();
-    return { ok: true, navigated: resp };
+    try {
+      const resp = await state.api.post("/api/agent/navigate", {
+        profile_id: state.profile.id,
+        lesson_id: lid,
+        pack_id: p.pack_id || null,
+        subtitle: p.subtitle || p.speak || null,
+      });
+      const meta = syncLessonMetaFromResponse(resp);
+      if (!state.sseConnected && !(resp && resp.command)) await pollStageEvents();
+      return {
+        ok: true,
+        lesson_id: (meta && meta.id) || lid,
+        title: (meta && meta.title) || lid,
+        lesson: meta,
+        navigated: resp,
+      };
+    } catch (e) {
+      return formatApiActionError(e, "open_lesson_failed");
+    }
   }
   if (name === "navigate_stage") {
-    const resp = await state.api.post("/api/agent/navigate", {
-      profile_id: state.profile.id,
-      lesson_id: p.lesson_id || null,
-      query: p.query || null,
-      template: p.template || null,
-      scene: p.scene || null,
-      media_id: p.media_id || null,
-      speak: p.speak || null,
-    });
-    await pollStageEvents();
-    return { ok: true, navigated: resp };
+    try {
+      const resp = await state.api.post("/api/agent/navigate", {
+        profile_id: state.profile.id,
+        lesson_id: p.lesson_id || null,
+        pack_id: p.pack_id || null,
+        kind: p.kind || null,
+        query: p.query || p.q || null,
+        template: p.template || null,
+        args: p.args && typeof p.args === "object" ? p.args : null,
+        scene: p.scene || null,
+        media_id: p.media_id || null,
+        subtitle: p.subtitle || p.speak || null,
+      });
+      const meta = syncLessonMetaFromResponse(resp);
+      if (!state.sseConnected && !(resp && resp.command)) await pollStageEvents();
+      return { ok: true, lesson: meta, navigated: resp };
+    } catch (e) {
+      return formatApiActionError(e, "navigate_stage_failed");
+    }
   }
   if (name === "stage_command") {
     if (p.op && typeof p.op === "string") {
       applyCommand(p, null, null);
       return { ok: true, applied: p.op };
     }
-    const resp = await state.api.post("/api/agent/command", {
-      profile_id: state.profile.id,
-      commands: Array.isArray(p.commands) ? p.commands : [p],
-    });
-    await pollStageEvents();
-    return { ok: true, queued: resp };
+    try {
+      const resp = await state.api.post("/api/agent/command", {
+        profile_id: state.profile.id,
+        commands: Array.isArray(p.commands) ? p.commands : [p],
+      });
+      if (!state.sseConnected) await pollStageEvents();
+      return { ok: true, queued: resp };
+    } catch (e) {
+      return formatApiActionError(e, "stage_command_failed");
+    }
   }
   if (name === "voice_answer") {
     if (state.stage) {
@@ -509,30 +609,53 @@ async function handleSupaiSdkAction(name, params = {}) {
     return { ok: false, error: "no_stage" };
   }
   if (name === "remix_lesson") {
-    const resp = await state.api.post("/api/agent/remix", {
-      profile_id: state.profile.id,
-      request: String(p.request || p.theme || "现场改题").slice(0, 200),
-      template: p.template || null,
-      args: p.args || null,
-      html: p.html || null,
-      title: p.title || null,
-    });
-    await pollStageEvents();
-    return { ok: true, remixed: resp };
+    try {
+      const resp = await state.api.post("/api/agent/remix", {
+        profile_id: state.profile.id,
+        theme: p.theme || null,
+        target: p.target != null ? Number(p.target) : null,
+        difficulty: p.difficulty || "normal",
+        template: p.template || null,
+        args_patch: p.args_patch || p.args || null,
+        html: p.html || null,
+        subtitle: p.subtitle || p.speak || null,
+      });
+      if (!state.sseConnected) await pollStageEvents();
+      return { ok: true, remixed: resp };
+    } catch (e) {
+      return formatApiActionError(e, "remix_lesson_failed");
+    }
   }
   if (name === "add_level") {
-    const resp = await state.api.post("/api/courses/dynamic/lessons", {
-      profile_id: state.profile.id,
-      title: String(p.title || "波波新关卡").slice(0, 80),
-      kind: p.kind || (p.html ? "html" : "template"),
-      domain: p.domain || "logic",
-      template: p.template || null,
-      args: p.args || {},
-      html: p.html || null,
-      open_now: p.open_now !== false,
-    });
-    await pollStageEvents();
-    return { ok: true, created: resp };
+    const lessonId = normalizeDynamicLessonId(p.lesson_id || p.id);
+    const navNow = p.navigate_now !== undefined ? !!p.navigate_now : (p.open_now !== undefined ? !!p.open_now : true);
+    try {
+      const resp = await state.api.post("/api/courses/dynamic/lessons", {
+        lesson_id: lessonId,
+        pack_id: p.pack_id || (state.catalog ? state.catalog.pack_id : "island"),
+        week: p.week != null ? Number(p.week) : 99,
+        profile_id: state.profile.id,
+        title: String(p.title || "波波新关卡").slice(0, 80),
+        kind: p.kind || (p.html ? "html" : "template"),
+        domain: normalizeDomain(p.domain),
+        template: p.template || null,
+        args: p.args && typeof p.args === "object" ? p.args : {},
+        html: p.html || null,
+        subtitle: p.subtitle || p.speak || null,
+        hanzi: Array.isArray(p.hanzi) ? p.hanzi : [],
+        navigate_now: navNow,
+      });
+      if (resp && resp.lesson) {
+        state.lessonsById.set(resp.lesson.id, { ...(state.lessonsById.get(resp.lesson.id) || {}), ...resp.lesson });
+      }
+      if (navNow) {
+        syncLessonMetaFromResponse(resp);
+        if (!state.sseConnected && !(resp && resp.stage)) await pollStageEvents();
+      }
+      return { ok: true, lesson_id: resp.lesson_id || lessonId, navigate_now: navNow, created: resp };
+    } catch (e) {
+      return formatApiActionError(e, "add_level_failed");
+    }
   }
   return { ok: false, error: `unknown_action:${name}` };
 }
@@ -596,7 +719,8 @@ function setupStageAndSubtitles() {
     },
     onAgentSay: (text) => {
       syncVoiceCallAudioSuppression("voice_call_agent_say");
-      if (state.subtitle && text) state.subtitle.speak({ text, mood: "happy" }, { local: true, silent: true });
+      const clean = stripSayPrefix(text);
+      if (state.subtitle && clean) state.subtitle.speak({ text: clean, mood: "happy" }, { local: true, silent: true });
     },
   });
   renderCallButton(state.voiceCall.getState());
@@ -674,7 +798,7 @@ function setupStageAndSubtitles() {
     getVoiceActive: () => isVoiceCallSuppressing(),
     getGameFinishSnapshot: () => (state.gameFinish ? state.gameFinish.getSnapshotFields() : {}),
     stageViewEl: dom.stageView,
-    onIdleTriggered: () => { pollStageEvents(); },
+    onIdleTriggered: () => { if (!state.sseConnected) pollStageEvents(); },
   });
   state.voice = new VoiceCompanion({
     getClientId: () => (state.bridge ? state.bridge.getClientId() : "cli-local"),
@@ -710,7 +834,8 @@ function setupStageAndSubtitles() {
       if (!tr || !tr.text) return;
       if (tr.role === "assistant") {
         syncVoiceCallAudioSuppression("sdk_assistant_transcript");
-        if (state.subtitle) state.subtitle.speak({ text: tr.text, mood: "happy" }, { local: true, silent: true });
+        const clean = stripSayPrefix(tr.text);
+        if (state.subtitle && clean) state.subtitle.speak({ text: clean, mood: "happy" }, { local: true, silent: true });
       } else if (tr.final !== false) {
         if (Date.now() < state.demoEchoGuardUntil) {
           console.info("[kids-island][voice-demo] ignored echoed transcript during demo playback");
@@ -746,10 +871,38 @@ async function restoreStageState() {
   }
 }
 
+function stopEventPolling() {
+  if (state.pollTimer) {
+    clearTimeout(state.pollTimer);
+    state.pollTimer = null;
+  }
+}
+
+function scheduleFallbackPoll(delayMs = null) {
+  stopEventPolling();
+  // SSE 已连通时彻底停止短轮询（#712 N-08）
+  if (state.sseConnected || !state.profile || !state.ready) return;
+  // 后台标签页暂停轮询，回到可见态后再恢复
+  if (document.visibilityState === "hidden") return;
+  const wait = delayMs != null ? delayMs : state.pollBackoffMs;
+  state.pollTimer = setTimeout(async () => {
+    state.pollTimer = null;
+    if (state.sseConnected || document.visibilityState === "hidden") return;
+    const got = await pollStageEvents();
+    if (got > 0) {
+      state.pollBackoffMs = 3000;
+    } else {
+      state.pollBackoffMs = Math.min(5000, state.pollBackoffMs + 1000);
+    }
+    scheduleFallbackPoll();
+  }, wait);
+}
+
 function connectSSE() {
   if (state.sse) {
     try { state.sse.close(); } catch (e) { /* ignore */ }
   }
+  state.sseConnected = false;
   const url = `/api/profiles/${state.profile.id}/stage/stream?after=${encodeURIComponent(state.lastEventId)}`;
   let es;
   try {
@@ -757,12 +910,30 @@ function connectSSE() {
   } catch (e) {
     console.warn("[kids-island] EventSource unavailable", e && e.message);
     document.body.dataset.sse = "unsupported";
+    scheduleFallbackPoll(3000);
     return;
   }
   state.sse = es;
-  es.onopen = () => { document.body.dataset.sse = "connected"; };
-  es.onerror = () => { document.body.dataset.sse = "reconnecting"; };
+  es.onopen = () => {
+    state.sseConnected = true;
+    state.pollBackoffMs = 3000;
+    document.body.dataset.sse = "connected";
+    stopEventPolling();
+  };
+  es.onerror = () => {
+    state.sseConnected = false;
+    document.body.dataset.sse = "reconnecting";
+    // 不重置已在倒计时的降级轮询定时器，避免 EventSource 反复重试时饿死降级轮询
+    if (!state.pollTimer && !pollBusy) {
+      scheduleFallbackPoll(3000);
+    }
+  };
   es.onmessage = (ev) => {
+    if (!state.sseConnected) {
+      state.sseConnected = true;
+      document.body.dataset.sse = "connected";
+      stopEventPolling();
+    }
     let cmd;
     try { cmd = JSON.parse(ev.data); } catch (e) { return; }
     const id = Number(ev.lastEventId) || 0;
@@ -773,11 +944,13 @@ function connectSSE() {
 let pollBusy = false;
 
 async function pollStageEvents() {
-  if (pollBusy || !state.profile || !state.ready) return;
+  if (pollBusy || !state.profile || !state.ready) return 0;
   pollBusy = true;
+  state.pollCount += 1;
   // 平台代理偶发单次请求长时间不返回；5 秒中断，避免误杀正常代理往返又防止卡住后续轮询
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 5000);
+  let delivered = 0;
   try {
     const res = await fetch(`/api/profiles/${state.profile.id}/stage/events?after=${encodeURIComponent(state.lastEventId)}`, {
       credentials: "same-origin", cache: "no-store", signal: ctrl.signal,
@@ -787,6 +960,7 @@ async function pollStageEvents() {
       const events = (r && r.events) || [];
       for (const ev of events) {
         if (!ev) continue;
+        delivered += 1;
         if (ev.command) applyCommand(ev.command, ev.id || null, null, ev.target_client_id || null);
         else if (ev.id && ev.id > state.lastEventId) state.lastEventId = ev.id;
       }
@@ -797,13 +971,15 @@ async function pollStageEvents() {
     clearTimeout(timer);
     pollBusy = false;
   }
+  return delivered;
 }
 
 function startEventPolling() {
-  if (state.pollTimer) clearInterval(state.pollTimer);
-  // 平台站点代理会缓冲 SSE 响应，这里用后端已有的 /stage/events 轮询兜底，保证字幕/指令照常到达
-  state.pollTimer = setInterval(pollStageEvents, 600);
-  pollStageEvents();
+  // 仅当 SSE 未连通（如平台代理缓冲 SSE 或断开）时启动 3–5s 退避轮询；SSE 连通后彻底停止短轮询（#712 N-08）
+  state.pollBackoffMs = 3000;
+  if (!state.sseConnected) {
+    scheduleFallbackPoll(3000);
+  }
 }
 
 function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
@@ -821,6 +997,23 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
   }
   if (cmd.op === "stage.show") {
     let meta = metaOverride;
+    if (!meta && cmd.lesson_id) {
+      const known = state.lessonsById && state.lessonsById.get(cmd.lesson_id);
+      meta = known ? {
+        ...known,
+        title: cmd.lesson_title || known.title || cmd.lesson_id,
+        domain: cmd.domain || known.domain || "",
+        pack_id: cmd.pack_id || known.pack_id || null,
+      } : {
+        id: cmd.lesson_id,
+        title: cmd.lesson_title || cmd.caption || cmd.lesson_id,
+        kind: cmd.kind,
+        domain: cmd.domain || "",
+        template: cmd.template || null,
+        pack_id: cmd.pack_id || null,
+      };
+      state.lessonsById.set(cmd.lesson_id, meta);
+    }
     if (!meta && state.pendingLessonMeta) {
       const p = state.pendingLessonMeta;
       const matchesTemplate = cmd.kind === "template" && p.kind === "template" && p.template === cmd.template;
@@ -831,9 +1024,26 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
       state.currentLesson = meta;
       if (state.pendingLessonMeta === meta) state.pendingLessonMeta = null;
     } else if (!metaOverride && cmd.kind === "html") {
-      state.currentLesson = { id: null, title: "AI 现场改题", kind: "html", domain: "math", template: "ai_remix_html", pack_id: null };
-    } else if (!metaOverride && state.currentLesson && state.currentLesson.kind !== cmd.kind) {
+      state.currentLesson = {
+        id: null,
+        title: cmd.caption || "互动微课",
+        kind: "html",
+        domain: cmd.domain || "math",
+        template: "ai_remix_html",
+        pack_id: null,
+      };
+    } else if (!metaOverride && cmd.kind === "companion") {
       state.currentLesson = null;
+    } else if (!metaOverride) {
+      // 无 lesson_id 的通用模板/媒体舞台切换：绝不沿用上一关旧 lesson_id/title，杜绝错记账
+      state.currentLesson = {
+        id: null,
+        title: cmd.lesson_title || cmd.caption || cmd.template || kindLabel(cmd.kind),
+        kind: cmd.kind,
+        domain: cmd.domain || "",
+        template: cmd.template || null,
+        pack_id: null,
+      };
     }
     state.templateState = null;
     state.htmlSummary = null;
@@ -1022,7 +1232,7 @@ function postWrongSignal(data) {
     state.bridge.pushAction("stage_wrong", { lesson_id: payload.lesson_id, consecutive_wrong: payload.consecutive_wrong });
   }
   state.api.post(`/api/profiles/${state.profile.id}/events`, payload).then((resp) => {
-    if (resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
+    if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
   }).catch((e) => {
     console.warn("[kids-island] stage.wrong report failed", e && e.message);
   });
@@ -1171,7 +1381,7 @@ async function submitLessonResult(data) {
         note: typeof data.ending === "string" && data.ending ? `结局:${data.ending}` : "",
       });
     }
-    if (resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
+    if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
     loadProgress();
   } catch (e) {
     console.error("[kids-island] lesson-result failed", e);
@@ -1787,7 +1997,7 @@ async function sendPlaytime(seconds = 5) {
       client_id: state.bridge ? state.bridge.getClientId() : null,
     });
     updatePlaytimeState(st);
-    if (st && Array.isArray(st.event_ids) && st.event_ids.length) pollStageEvents();
+    if (!state.sseConnected && st && Array.isArray(st.event_ids) && st.event_ids.length) pollStageEvents();
     if (st && st.reached) openRestScreen("reached");
     return st;
   } catch (e) {
@@ -1888,7 +2098,15 @@ function bindUi() {
     state.sfx.unlock();
     if (state.voiceCall) state.voiceCall.resumeAudio();
   }, { passive: true });
-  document.addEventListener("visibilitychange", () => scheduleStateReport(true));
+  document.addEventListener("visibilitychange", () => {
+    scheduleStateReport(true);
+    if (document.visibilityState === "hidden") {
+      stopEventPolling();
+    } else if (!state.sseConnected && state.ready) {
+      state.pollBackoffMs = 3000;
+      pollStageEvents().then(() => scheduleFallbackPoll());
+    }
+  });
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape" && !state.restOpen && state.openLayer) {
       closeLayer(state.openLayer);
@@ -2069,7 +2287,6 @@ async function boot() {
     showWelcomeCompanion();
     await restoreStageState();
     connectSSE();
-    startEventPolling();
     startPlaytime();
     if (state.bridge) state.bridge.start();
     if (state.supaiSdk) await state.supaiSdk.init();
@@ -2077,6 +2294,7 @@ async function boot() {
     showBoot(false);
     state.ready = true;
     document.body.dataset.ready = "true";
+    startEventPolling();
     if (state.voiceCall) state.voiceCall.init();
     scheduleStateReport(true);
     window.dispatchEvent(new CustomEvent("kids-ready"));
@@ -2112,6 +2330,9 @@ function publicState() {
     restOpen: state.restOpen,
     playtime: { ...state.playtime },
     sse: document.body.dataset.sse || null,
+    sseConnected: state.sseConnected,
+    pollCount: state.pollCount,
+    pollBackoffMs: state.pollBackoffMs,
     sfxPlays: state.sfx.plays,
     openLayer: state.openLayer,
     clientId: state.clientId,
@@ -2119,6 +2340,7 @@ function publicState() {
     templateState: state.templateState,
     htmlSummary: state.htmlSummary,
     stateReportCount: state.stateReportCount,
+    stateReportDeduped: state.stateReportDeduped,
   };
 }
 

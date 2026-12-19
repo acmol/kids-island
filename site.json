@@ -1,71 +1,157 @@
 {
   "title": "小小AI启蒙岛",
   "mode": "dynamic",
-  "spa": true,
-  "description": "面向 4～5 岁起步的全屏游戏化启蒙教学站点（固定框架 × 大纲驱动课程包 × 常驻语音 Agent 实时感知与操控舞台 × 确定性记分统计）",
-  "permissions": [
-    "whoami",
-    "tasks:create:site_scoped",
-    "tasks:message:site_scoped",
-    "tasks:read:site_scoped",
+  "spa": false,
+  "description": "面向 4～5 岁起步的全屏游戏化启蒙教学站点（固定框架 × 大纲驱动课程包 × 常驻语音 Agent 实时感知与操控舞台 × 状态注入桥 × AI 快速导航与现场改题 × 确定性记分统计）",
+  "platform_scopes": [
+    "profile:read",
+    "tasks:read",
+    "mic",
     "voice:call",
     "voice:tts",
     "voice:asr",
-    "mic"
+    "site_agent:task",
+    "site_agent:control"
   ],
+  "permissions": [
+    "whoami",
+    "mic",
+    "voice:call",
+    "voice:tts",
+    "voice:asr",
+    "tasks:create:site_scoped",
+    "tasks:message:site_scoped",
+    "tasks:read:site_scoped",
+    "site_agent:task",
+    "site_agent:control"
+  ],
+  "site_agent": {
+    "binding_scope": "per_user",
+    "reuse": true,
+    "voice_call_default_on": true,
+    "state_sync_max_bytes": 8192,
+    "screenshot_policy": "on_demand_only",
+    "sandbox_policy": "allow-scripts-only",
+    "system_prompt": "你是小小AI启蒙岛的AI伙伴「波波」，陪伴4-5岁孩子边玩边学。日常依赖<8KB前端HTML状态与统计摘要，不依赖高频截图；通过 stage.show / subtitle.speak / stage.act 协助快速导航、分步提示与安全沙箱内现场改题。"
+  },
   "api": [
     {
       "name": "list_profiles",
       "method": "GET",
       "path": "/api/profiles",
-      "description": "列出当前用户下的孩子档案与星星进度"
+      "desc": "列出当前用户下的孩子档案与星星进度",
+      "description": "列出当前用户下的孩子档案与星星进度",
+      "needs_approval": false
+    },
+    {
+      "name": "get_stage_state",
+      "method": "GET",
+      "path": "/api/agent/state",
+      "desc": "查询当前访客孩子的实时 <8KB 前端/HTML 舞台状态、活跃浏览器 client_id、统计摘要、薄弱点与护眼剩余时长（不含家长锁与敏感凭据）",
+      "description": "查询当前访客孩子的实时 <8KB 前端/HTML 舞台状态、活跃浏览器 client_id、统计摘要、薄弱点与护眼剩余时长（不含家长锁与敏感凭据）",
+      "needs_approval": false
+    },
+    {
+      "name": "list_lessons",
+      "method": "GET",
+      "path": "/api/agent/lessons",
+      "desc": "按课程包、领域、类型或关键词查询可快速导航的课程、媒体与通用模板清单",
+      "description": "按课程包、领域、类型或关键词查询可快速导航的课程、媒体与通用模板清单",
+      "needs_approval": false
+    },
+    {
+      "name": "navigate_stage",
+      "method": "POST",
+      "path": "/api/agent/navigate",
+      "desc": "向当前活跃端秒切任意课程、互动模板、绘本图片、科普视频或波波伙伴态，可选附带温柔语音字幕",
+      "description": "向当前活跃端秒切任意课程、互动模板、绘本图片、科普视频或波波伙伴态，可选附带温柔语音字幕",
+      "needs_approval": false
+    },
+    {
+      "name": "stage_command",
+      "method": "POST",
+      "path": "/api/agent/command",
+      "desc": "下发标准协议指令（stage.show / subtitle.speak / stage.act），支持局部高亮与分步引导，所有微调 HTML 强制运行在无同源隔离沙箱内",
+      "description": "下发标准协议指令（stage.show / subtitle.speak / stage.act），支持局部高亮与分步引导，所有微调 HTML 强制运行在无同源隔离沙箱内",
+      "needs_approval": true
+    },
+    {
+      "name": "remix_lesson",
+      "method": "POST",
+      "path": "/api/agent/remix",
+      "desc": "现场修改模板 JSON 参数（如降低难度/改目标数）或生成安全沙箱微调互动 HTML 关卡（如换成挖掘机/消防车数数）并展示在主舞台",
+      "description": "现场修改模板 JSON 参数（如降低难度/改目标数）或生成安全沙箱微调互动 HTML 关卡（如换成挖掘机/消防车数数）并展示在主舞台",
+      "needs_approval": true
     },
     {
       "name": "get_frontend_state",
       "method": "GET",
       "path": "/api/profiles/{pid}/frontend/state",
-      "description": "实时查询当前活跃浏览器端的页面/游戏/HTML 结构化状态（低流量主感知通道，无需截图）"
+      "desc": "实时查询当前活跃浏览器端的页面/游戏/HTML 结构化状态（低流量主感知通道，无需截图）",
+      "description": "实时查询当前活跃浏览器端的页面/游戏/HTML 结构化状态（低流量主感知通道，无需截图）",
+      "needs_approval": false
     },
     {
       "name": "get_agent_events",
       "method": "GET",
       "path": "/api/profiles/{pid}/agent/events",
-      "description": "读取过关、连错、切关、孩子开口等关键行为事件流"
+      "desc": "读取过关、连错、切关、孩子开口等关键行为事件流",
+      "description": "读取过关、连错、切关、孩子开口等关键行为事件流",
+      "needs_approval": false
     },
     {
       "name": "navigate_lesson",
       "method": "POST",
       "path": "/api/stage/navigate",
-      "description": "打开或跳转到任意课程关卡（含动态新增关卡）或波波陪伴场景"
+      "desc": "打开或跳转到任意课程关卡（含动态新增关卡）或波波陪伴场景",
+      "description": "打开或跳转到任意课程关卡（含动态新增关卡）或波波陪伴场景",
+      "needs_approval": false
     },
     {
       "name": "push_stage_command",
       "method": "POST",
       "path": "/api/stage/command",
-      "description": "向主舞台下发 stage.show / stage.act（含 voice_answer 替孩子口头答题）/ subtitle.speak 指令"
+      "desc": "向主舞台下发 stage.show / stage.act（含 voice_answer 替孩子口头答题）/ subtitle.speak 指令",
+      "description": "向主舞台下发 stage.show / stage.act（含 voice_answer 替孩子口头答题）/ subtitle.speak 指令",
+      "needs_approval": true
     },
     {
       "name": "create_dynamic_lesson",
       "method": "POST",
       "path": "/api/courses/dynamic/lessons",
-      "description": "为当前用户动态新增或更新一节模板/自定义 HTML 互动关卡，并可选立即打开游玩"
+      "desc": "为当前用户动态新增或更新一节模板/自定义 HTML 互动关卡，并可选立即打开游玩",
+      "description": "为当前用户动态新增或更新一节模板/自定义 HTML 互动关卡，并可选立即打开游玩",
+      "needs_approval": true
     },
     {
       "name": "request_screenshot",
       "method": "POST",
       "path": "/api/profiles/{pid}/frontend/screenshot/request",
-      "description": "仅在必要时向当前活跃浏览器端按需请求一张舞台截图"
+      "desc": "仅在必要时向当前活跃浏览器端按需请求一张舞台截图",
+      "description": "仅在必要时向当前活跃浏览器端按需请求一张舞台截图",
+      "needs_approval": true
+    },
+    {
+      "name": "request_agent_screenshot",
+      "method": "POST",
+      "path": "/api/agent/screenshot",
+      "desc": "仅在必要时按需向活跃端请求单张压缩脱敏截图（带服务端冷却防高频抓拍）",
+      "description": "仅在必要时按需向活跃端请求单张压缩脱敏截图（带服务端冷却防高频抓拍）",
+      "needs_approval": true
     },
     {
       "name": "get_screenshot",
       "method": "GET",
       "path": "/api/profiles/{pid}/frontend/screenshot",
-      "description": "读取按需抓拍的最新一张舞台截图"
+      "desc": "读取按需抓拍的最新一张舞台截图",
+      "description": "读取按需抓拍的最新一张舞台截图",
+      "needs_approval": false
     },
     {
       "name": "eval_in_stage_sandbox",
       "method": "POST",
       "path": "/api/profiles/{pid}/frontend/eval",
+      "desc": "向隔离的模板沙箱 iframe 安全注入短 JS 代码操控舞台交互（严禁触碰父窗口敏感数据）",
       "description": "向隔离的模板沙箱 iframe 安全注入短 JS 代码操控舞台交互（严禁触碰父窗口敏感数据）",
       "needs_approval": true
     },
@@ -73,7 +159,9 @@
       "name": "get_eval_result",
       "method": "GET",
       "path": "/api/profiles/{pid}/frontend/eval/{request_id}",
-      "description": "查询沙箱内 JS 注入的返回值或报错"
+      "desc": "查询沙箱内 JS 注入的返回值或报错",
+      "description": "查询沙箱内 JS 注入的返回值或报错",
+      "needs_approval": false
     }
   ]
 }

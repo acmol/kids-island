@@ -595,10 +595,85 @@ button { touch-action: manipulation; }
 .subtitle-rail.speaking .subtitle-wave i:nth-child(4) { animation-delay: .36s; }
 .subtitle-rail.speaking .subtitle-wave i:nth-child(5) { animation-delay: .48s; }
 @keyframes waveBar { 0%, 100% { height: 10px; } 50% { height: 38px; } }
+.talk-orb {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #7fe3c9, #4ec0a5);
+  box-shadow: 0 5px 0 #2e917b, 0 8px 14px rgba(46, 145, 123, .22);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform .08s ease, box-shadow .08s ease;
+}
+.talk-orb:active { transform: translateY(4px); box-shadow: 0 1px 0 #2e917b; }
+.talk-orb .talk-icon { width: 28px; height: 28px; }
+.talk-orb .talk-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #fffdf5;
+  background: #ffd15c;
+}
+.talk-orb[data-voice-mode="tonglu_vcall"] .talk-dot { background: #36d374; box-shadow: 0 0 8px rgba(54, 211, 116, .75); }
+.talk-orb[data-voice-mode="local_fallback"] .talk-dot { background: #ffb03b; }
+.talk-orb[data-voice-mode="user_off"],
+.talk-orb[data-voice-mode="offline"] { background: linear-gradient(180deg, #dce4e8, #bcc9d0); box-shadow: 0 5px 0 #8f9ea6; }
+.talk-orb[data-voice-mode="user_off"] .talk-dot,
+.talk-orb[data-voice-mode="offline"] .talk-dot { background: #9ca7af; }
 
 /* ---------- 弹层通用 ---------- */
 .layer { position: fixed; inset: 0; z-index: 60; display: flex; align-items: stretch; justify-content: flex-end; }
-#dress-layer, #parent-lock-layer { align-items: center; justify-content: center; }
+#dress-layer, #parent-lock-layer, #talk-layer { align-items: center; justify-content: center; }
+#talk-layer .talk-sheet { width: min(94vw, 560px); }
+.talk-body { padding: 16px 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.talk-vcall-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: #eef9ff;
+  border: 2px solid #c5e8fa;
+  font-size: 15px;
+  color: #356a82;
+}
+.talk-quick { display: flex; flex-wrap: wrap; gap: 10px; }
+.quick-pill {
+  min-height: 46px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fffdf5, #ffebc2);
+  box-shadow: 0 4px 0 #ddb26d;
+  color: #6b4428;
+  font-size: 16px;
+  cursor: pointer;
+}
+.quick-pill:active { transform: translateY(3px); box-shadow: 0 1px 0 #ddb26d; }
+.talk-input-row { display: flex; gap: 10px; align-items: stretch; }
+.talk-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 18px;
+  border: 3px solid #e7c995;
+  background: #fffef9;
+  font-size: 17px;
+  color: #4a3423;
+  outline: none;
+}
+.talk-input:focus { border-color: #ef8a3a; }
+.talk-send-btn { flex: 0 0 auto; min-height: 52px; padding: 0 20px; border-radius: 18px; }
 .scrim { position: absolute; inset: 0; background: rgba(45, 68, 82, .42); backdrop-filter: blur(4px); animation: fadeIn .2s ease; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 .sheet {

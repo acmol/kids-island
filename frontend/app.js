@@ -5,6 +5,8 @@ import { BoboView } from "./js/companion.js";
 import { Rewards } from "./js/rewards.js";
 import { kindIcon, outfitIcon, starSvg, clamp } from "./js/icons.js";
 import { VoiceCallClient } from "./js/voice-call-client.js";
+import { StateBridgeClient } from "./js/bridge.js";
+import { VoiceCompanion } from "./js/voice.js";
 
 function getClientId() {
   const key = "kids-island:client-id";
@@ -37,6 +39,13 @@ const dom = {
   subtitleMood: $("subtitle-mood"),
   audioStatus: $("audio-status"),
   btnVoice: $("btn-voice"),
+  btnBoboTalk: $("btn-bobo-talk"),
+  talkModeDesc: $("talk-mode-desc"),
+  talkVcallStatus: $("talk-vcall-status"),
+  btnVcallToggle: $("btn-vcall-toggle"),
+  talkQuick: $("talk-quick"),
+  talkInput: $("talk-input"),
+  btnTalkSend: $("btn-talk-send"),
   lessonControls: $("lesson-controls"),
   lessonList: $("lesson-list"),
   lessonPackSub: $("lesson-pack-sub"),
@@ -66,7 +75,7 @@ const dom = {
   bootRetry: $("boot-retry"),
 };
 
-const LAYERS = ["lessons-layer", "dress-layer", "parent-lock-layer", "parent-layer"];
+const LAYERS = ["lessons-layer", "dress-layer", "parent-lock-layer", "parent-layer", "talk-layer"];
 const KIND_LABEL = { template: "互动小游戏", html: "互动微课", image: "绘本图片", video: "小视频", companion: "波波陪伴" };
 const OUTFIT_FALLBACK_NAMES = {
   dino_hat: "恐龙帽",
@@ -148,6 +157,9 @@ const state = {
   htmlSummary: null,
   stateReportTimer: null,
   stateReportCount: 0,
+  bridge: null,
+  voice: null,
+  syncDebounce: null,
 };
 
 /* ---------- 基础工具 ---------- */
@@ -371,6 +383,74 @@ function scheduleStateReport(immediate = false) {
   else state.stateReportTimer = setTimeout(send, 220);
 }
 
+function scheduleSilentSync(reason = "stage_changed") {
+  if (!state.bridge || !state.ready) return;
+  if (state.syncDebounce) clearTimeout(state.syncDebounce);
+  state.syncDebounce = setTimeout(() => {
+    state.syncDebounce = null;
+    if (state.bridge && state.ready) state.bridge.syncNow(reason);
+  }, 180);
+}
+
+function updateVoiceUi(vstate) {
+  if (!vstate) return;
+  if (dom.btnBoboTalk) {
+    dom.btnBoboTalk.dataset.voiceMode = vstate.mode || "probing";
+  }
+  if (dom.talkVcallStatus) {
+    const labelMap = {
+      tonglu_vcall: "同路常开语音通话：已连接（随时可说）",
+      local_fallback: "本地语音伴随模式（人工点播与快捷对话均可用）",
+      user_off: "常开通话已手动关闭（点右侧可随时重开）",
+      offline: "离线人工游玩模式（课程与记分正常可用）",
+      probing: "正在检测同路语音通话…",
+    };
+    dom.talkVcallStatus.textContent = labelMap[vstate.mode] || "本地语音伴随模式";
+  }
+  if (dom.btnVcallToggle) {
+    if (vstate.platformSupported) {
+      dom.btnVcallToggle.hidden = false;
+      dom.btnVcallToggle.textContent = vstate.userDisabled ? "开启常开通话" : "关闭常开通话";
+    } else if (vstate.mode === "user_off") {
+      dom.btnVcallToggle.hidden = false;
+      dom.btnVcallToggle.textContent = "开启常开通话";
+    } else {
+      dom.btnVcallToggle.hidden = true;
+    }
+  }
+  if (vstate.offline && state.subtitle) {
+    state.subtitle.setStatus("离线人工游玩模式", true);
+  }
+  if (state.bridge && state.ready) {
+    scheduleSilentSync("voice_state");
+  }
+}
+
+async function sendChildSpeak(transcript, { source = "ui", silentFallback = false } = {}) {
+  const text = String(transcript || "").trim().slice(0, 500);
+  if (!text || !state.profile) return null;
+  if (state.bridge) state.bridge.pushAction("child_speak", { source, text: text.slice(0, 40) });
+  const payload = {
+    event: "child.speak",
+    transcript: text,
+    client_id: state.bridge ? state.bridge.getClientId() : null,
+    snapshot: state.bridge ? state.bridge.buildSnapshot() : null,
+    recent_actions: state.bridge ? state.bridge.recentActions.slice(-3) : null,
+  };
+  try {
+    const resp = await state.api.post(`/api/profiles/${state.profile.id}/events`, payload);
+    if (resp && Array.isArray(resp.event_ids) && resp.event_ids.length) {
+      pollStageEvents();
+    }
+    return resp;
+  } catch (e) {
+    if (!silentFallback) {
+      toast("当前离线或网络开小差，点「选课」一样能完整玩哦～", 2200);
+    }
+    return null;
+  }
+}
+
 function setupStageAndSubtitles() {
   state.sfx.unlock = state.sfx.unlock.bind(state.sfx);
   state.voiceCall = new VoiceCallClient({
@@ -398,8 +478,17 @@ function setupStageAndSubtitles() {
   state.stage = new StageManager(dom.stageView, {
     getOutfit: () => state.selectedOutfit,
     onVideoChange: (playing) => state.subtitle.setVideoPlaying(playing),
-    onCompanionTap: () => { state.sfx.play("happy"); },
-    onTap: () => { state.sfx.play("tap"); },
+    onCompanionTap: () => {
+      state.sfx.play("happy");
+      if (state.bridge) state.bridge.pushAction("companion_tap", { scene: state.stage ? state.stage.getState().scene : "island" });
+      if (state.ready && (!state.voice || !state.voice.getState().offline)) {
+        sendChildSpeak("点一点波波", { source: "companion_tap", silentFallback: true });
+      }
+    },
+    onTap: () => {
+      state.sfx.play("tap");
+      if (state.bridge) state.bridge.touchActivity();
+    },
   });
   state.subtitle = new SubtitleTrack({
     textEl: dom.subtitleText,
@@ -420,6 +509,25 @@ function setupStageAndSubtitles() {
     popTitle: dom.rewardPopTitle,
     popSub: dom.rewardPopSub,
     sfx: state.sfx,
+  });
+  state.bridge = new StateBridgeClient({
+    api: state.api,
+    getProfile: () => state.profile,
+    getStageState: () => (state.stage ? state.stage.getState() : {}),
+    getCurrentLesson: () => state.currentLesson,
+    getSubtitleState: () => (state.subtitle ? state.subtitle.getState() : {}),
+    getPlaytime: () => state.playtime,
+    getOpenLayer: () => state.openLayer,
+    isRestOpen: () => state.restOpen,
+    getVoiceActive: () => !!(state.voice && state.voice.getState().callActive),
+    stageViewEl: dom.stageView,
+    onIdleTriggered: () => { pollStageEvents(); },
+  });
+  state.voice = new VoiceCompanion({
+    getClientId: () => (state.bridge ? state.bridge.getClientId() : "cli-local"),
+    onStateChange: (vs) => updateVoiceUi(vs),
+    onTranscript: (text, src) => sendChildSpeak(text, { source: src }),
+    onCommand: (cmd) => applyCommand(cmd, null, null),
   });
   window.addEventListener("resize", () => {
     if (state.rewards) state.rewards._resize();
@@ -488,7 +596,7 @@ async function pollStageEvents() {
       const events = (r && r.events) || [];
       for (const ev of events) {
         if (!ev) continue;
-        if (ev.command) applyCommand(ev.command, ev.id || null, null);
+        if (ev.command) applyCommand(ev.command, ev.id || null, null, ev.target_client_id || null);
         else if (ev.id && ev.id > state.lastEventId) state.lastEventId = ev.id;
       }
     }
@@ -507,12 +615,18 @@ function startEventPolling() {
   pollStageEvents();
 }
 
-function applyCommand(cmd, eventId, metaOverride) {
+function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
   if (!cmd || typeof cmd !== "object" || typeof cmd.op !== "string") return;
   if (eventId != null && eventId > 0) {
     if (state.processedIds.has(eventId)) return;
     state.processedIds.add(eventId);
     if (eventId > state.lastEventId) state.lastEventId = eventId;
+  }
+  const myCid = state.bridge ? state.bridge.getClientId() : null;
+  if (cmd.op === "stage.act" && cmd.action === "capture_snapshot") {
+    if (targetClientId && myCid && targetClientId !== myCid) return;
+    if (state.bridge) state.bridge.captureOnDemandSnapshot(cmd.payload || {});
+    return;
   }
   if (cmd.op === "stage.show") {
     let meta = metaOverride;
@@ -525,6 +639,8 @@ function applyCommand(cmd, eventId, metaOverride) {
     if (meta) {
       state.currentLesson = meta;
       if (state.pendingLessonMeta === meta) state.pendingLessonMeta = null;
+    } else if (!metaOverride && cmd.kind === "html") {
+      state.currentLesson = { id: null, title: "AI 现场改题", kind: "html", domain: "math", template: "ai_remix_html", pack_id: null };
     } else if (!metaOverride && state.currentLesson && state.currentLesson.kind !== cmd.kind) {
       state.currentLesson = null;
     }
@@ -536,6 +652,10 @@ function applyCommand(cmd, eventId, metaOverride) {
       if (cmd.scene === "sleepy") openRestScreen("sleepy");
     }
     scheduleStateReport(true);
+    if (state.bridge && state.ready) {
+      state.bridge.pushAction("stage_show", { kind: cmd.kind, template: cmd.template || "", scene: cmd.scene || "" });
+      scheduleSilentSync("stage_changed");
+    }
     return;
   }
   if (cmd.op === "subtitle.speak") {
@@ -581,6 +701,7 @@ function applyCommand(cmd, eventId, metaOverride) {
 
 function handleStageEvent(name, data) {
   if (!name) return;
+  if (state.bridge) state.bridge.touchActivity();
   if (name === "lesson.result") {
     submitLessonResult(data && typeof data === "object" ? data : {});
   } else if (name === "stage.wrong") {
@@ -588,7 +709,7 @@ function handleStageEvent(name, data) {
   } else if (name === "child.speak") {
     const transcript = typeof data.transcript === "string" ? data.transcript.slice(0, 500) : "";
     if (transcript) {
-      state.api.post(`/api/profiles/${state.profile.id}/events`, { event: "child.speak", transcript }).catch(() => {});
+      sendChildSpeak(transcript, { source: "stage_iframe", silentFallback: true });
     }
   } else if (name === "stage.state") {
     if (data && typeof data === "object") {
@@ -642,6 +763,7 @@ function handleStageEvent(name, data) {
     }
     if (state.stage) state.stage.requestHtmlSummary();
     scheduleStateReport(true);
+    scheduleSilentSync("stage_ready");
   }
 }
 
@@ -650,12 +772,20 @@ function postWrongSignal(data) {
   const meta = state.currentLesson || {};
   const payload = {
     event: "stage.wrong",
-    lesson_id: meta.id || "adhoc",
+    lesson_id: data.lesson_id || meta.id || "adhoc",
     consecutive_wrong: clamp(Math.round(Number(data.consecutive_wrong) || 0), 0, 99),
     selected: data.selected === undefined ? null : data.selected,
     expected: data.expected === undefined ? null : data.expected,
+    client_id: state.bridge ? state.bridge.getClientId() : null,
+    snapshot: state.bridge ? state.bridge.buildSnapshot() : null,
+    recent_actions: state.bridge ? state.bridge.recentActions.slice(-3) : null,
   };
-  state.api.post(`/api/profiles/${state.profile.id}/events`, payload).catch((e) => {
+  if (state.bridge) {
+    state.bridge.pushAction("stage_wrong", { lesson_id: payload.lesson_id, consecutive_wrong: payload.consecutive_wrong });
+  }
+  state.api.post(`/api/profiles/${state.profile.id}/events`, payload).then((resp) => {
+    if (resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
+  }).catch((e) => {
     console.warn("[kids-island] stage.wrong report failed", e && e.message);
   });
 }
@@ -670,11 +800,12 @@ async function submitLessonResult(data) {
   state.resultInFlight = true;
   state.lastSubmittedToken = token;
   const meta = state.currentLesson || {};
+  const isRemix = data.template === "ai_remix_html" || String(data.lesson_id || "").startsWith("remix-") || (!meta.id && meta.template === "ai_remix_html");
   const payload = {
-    lesson_id: meta.id || `adhoc-${Date.now()}`,
-    pack_id: meta.id ? (meta.pack_id || state.catalog.pack_id) : "",
-    domain: meta.domain || "math",
-    template: meta.template || meta.kind || "template",
+    lesson_id: isRemix ? (data.lesson_id || `remix-${Date.now()}`) : (meta.id || data.lesson_id || `adhoc-${Date.now()}`),
+    pack_id: isRemix ? null : (meta.id ? (meta.pack_id || state.catalog.pack_id) : ""),
+    domain: isRemix ? (data.domain || "math") : (meta.domain || data.domain || "math"),
+    template: isRemix ? (data.template || "ai_remix_html") : (meta.template || meta.kind || "template"),
     score: clamp(Math.round(Number(data.score) || 0), 0, 100),
     attempts: clamp(Math.round(Number(data.attempts) || 1), 0, 1000),
     wrong_count: clamp(Math.round(Number(data.wrong_count) || 0), 0, 1000),
@@ -683,6 +814,7 @@ async function submitLessonResult(data) {
     wrong_details: Array.isArray(data.wrong_details) ? data.wrong_details.slice(0, 50) : [],
   };
   if (Array.isArray(data.learned_chars)) payload.learned_chars = data.learned_chars.slice(0, 64);
+  if (state.bridge) state.bridge.pushAction("lesson_result", { lesson_id: payload.lesson_id, score: payload.score });
   try {
     const resp = await state.api.post(`/api/profiles/${state.profile.id}/lesson-result`, payload);
     const prevUnlocked = new Set(state.unlocked);
@@ -709,6 +841,7 @@ async function submitLessonResult(data) {
     } else if (resp.first_clear) {
       toast(`闯关成功！获得 ${resp.stars} 颗星星`, 1700);
     }
+    if (resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
     loadProgress();
   } catch (e) {
     console.error("[kids-island] lesson-result failed", e);
@@ -940,6 +1073,7 @@ async function navigateToLesson(lesson) {
       profile_id: state.profile.id,
       lesson_id: lesson.id,
       pack_id: state.catalog.pack_id,
+      client_id: state.bridge ? state.bridge.getClientId() : null,
     });
     if (resp.warnings && resp.warnings.length) console.info("[kids-island] navigate warnings", resp.warnings);
     const id = Array.isArray(resp.event_ids) && resp.event_ids.length ? resp.event_ids[0] : null;
@@ -1318,8 +1452,12 @@ function updatePlaytimeState(st) {
 async function sendPlaytime(seconds = 5) {
   if (!state.profile) return null;
   try {
-    const st = await state.api.post(`/api/profiles/${state.profile.id}/playtime`, { seconds: clamp(seconds, 1, 300) });
+    const st = await state.api.post(`/api/profiles/${state.profile.id}/playtime`, {
+      seconds: clamp(seconds, 1, 300),
+      client_id: state.bridge ? state.bridge.getClientId() : null,
+    });
     updatePlaytimeState(st);
+    if (st && Array.isArray(st.event_ids) && st.event_ids.length) pollStageEvents();
     if (st && st.reached) openRestScreen("reached");
     return st;
   } catch (e) {
@@ -1451,6 +1589,46 @@ function bindUi() {
       toast(vs.enabled ? (vs.reason || "波波语音通话已开启") : "波波语音通话已关闭", 1800);
     });
   }
+  if (dom.btnBoboTalk) {
+    dom.btnBoboTalk.addEventListener("click", () => {
+      state.sfx.play("open");
+      showLayer("talk-layer");
+      if (state.voice) updateVoiceUi(state.voice.getState());
+      if (dom.talkInput) setTimeout(() => { try { dom.talkInput.focus(); } catch (e) { /* ignore */ } }, 40);
+    });
+  }
+  if (dom.btnVcallToggle) {
+    dom.btnVcallToggle.addEventListener("click", () => {
+      state.sfx.play("tap");
+      if (!state.voice) return;
+      const cur = state.voice.getState();
+      state.voice.setUserCallEnabled(cur.userDisabled);
+    });
+  }
+  if (dom.talkQuick) {
+    dom.talkQuick.addEventListener("click", (ev) => {
+      const btn = ev.target && ev.target.closest ? ev.target.closest("[data-say]") : null;
+      if (!btn) return;
+      const sayText = btn.getAttribute("data-say") || "";
+      state.sfx.play("tap");
+      closeLayer("talk-layer");
+      sendChildSpeak(sayText, { source: "quick_pill" });
+    });
+  }
+  const submitTalkInput = () => {
+    const text = dom.talkInput ? dom.talkInput.value.trim() : "";
+    if (!text) return;
+    if (dom.talkInput) dom.talkInput.value = "";
+    state.sfx.play("tap");
+    closeLayer("talk-layer");
+    sendChildSpeak(text, { source: "talk_input" });
+  };
+  if (dom.btnTalkSend) dom.btnTalkSend.addEventListener("click", submitTalkInput);
+  if (dom.talkInput) {
+    dom.talkInput.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") { ev.preventDefault(); submitTalkInput(); }
+    });
+  }
   dom.btnLessons.addEventListener("click", () => openLessonDrawer());
   dom.btnDress.addEventListener("click", () => openDressPanel());
   dom.btnParent.addEventListener("click", () => openParentEntry());
@@ -1549,6 +1727,8 @@ async function boot() {
     connectSSE();
     startEventPolling();
     startPlaytime();
+    if (state.bridge) state.bridge.start();
+    if (state.voice) state.voice.start();
     showBoot(false);
     state.ready = true;
     document.body.dataset.ready = "true";
@@ -1576,6 +1756,8 @@ function publicState() {
     stage: state.stage ? state.stage.getState() : null,
     subtitle: state.subtitle ? state.subtitle.getState() : null,
     rewards: state.rewards ? state.rewards.getState() : null,
+    bridge: state.bridge ? state.bridge.getState() : null,
+    voice: state.voice ? state.voice.getState() : null,
     selectedOutfit: state.selectedOutfit,
     unlockedOutfits: Array.from(state.unlocked),
     currentLesson: state.currentLesson ? { id: state.currentLesson.id, title: state.currentLesson.title, kind: state.currentLesson.kind } : null,
@@ -1601,5 +1783,8 @@ window.__kidsIsland = {
   getState: publicState,
   sendPlaytime,
   refreshPlaytime: () => sendPlaytime(1),
+  sendChildSpeak,
+  bridge: state.bridge,
+  voice: state.voice,
 };
 boot();

@@ -101,10 +101,12 @@ class StageHub:
             ch = self._chans[pid] = _Channel(events=deque(maxlen=self._size))
         return ch
 
-    def publish(self, pid: int, command: dict[str, Any]) -> dict[str, Any]:
+    def publish(self, pid: int, command: dict[str, Any], target_client_id: str | None = None) -> dict[str, Any]:
         with self._lock:
             self._seq += 1
-            ev = {"id": self._seq, "ts": time.time(), "command": command}
+            ev: dict[str, Any] = {"id": self._seq, "ts": time.time(), "command": command}
+            if target_client_id:
+                ev["target_client_id"] = target_client_id
             ch = self._chan(pid)
             ch.events.append(ev)
             if command["op"] == "stage.show":

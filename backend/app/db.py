@@ -84,6 +84,18 @@ CREATE TABLE IF NOT EXISTS dynamic_lessons (
   UNIQUE(owner_id, lesson_id)
 );
 CREATE INDEX IF NOT EXISTS idx_dynamic_lessons_owner ON dynamic_lessons(owner_id, pack_id);
+
+CREATE TABLE IF NOT EXISTS site_agent_bindings (
+  site_id TEXT NOT NULL,
+  owner_id TEXT NOT NULL,
+  task_id TEXT NOT NULL,
+  task_no INTEGER,
+  status TEXT NOT NULL DEFAULT 'active',
+  last_error TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (site_id, owner_id)
+);
 """
 
 

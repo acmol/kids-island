@@ -1,0 +1,272 @@
+/**
+ * 同路常开语音通话与语音代理适配层（对齐平台目标 #699 与 architecture §6）。
+ *
+ * 1. 启动时探测 /_supai/voice-call/info：
+ *    - 平台授权开放时：默认开启常驻语音通话（除非用户显式关闭并记入 localStorage），复用同源 WebSocket；
+ *    - 平台未上线（404）/ 未授权（403）/ 断网时：静默优雅降级为本地语音伴随（Web Speech ASR + 快捷语/文字对话），
+ *      零错误阻断，人工点播与本地朗读 100% 可用。
+ * 2. 监听浏览器 online/offline 状态，断网自动切换离线人工可玩模式，联网自动恢复。
+ */
+
+const DISABLED_KEY = "kids-island:vcall-disabled";
+
+function storageGet(k) {
+  try { return window.localStorage.getItem(k); } catch (e) { return null; }
+}
+function storageSet(k, v) {
+  try { window.localStorage.setItem(k, v); } catch (e) { /* ignore */ }
+}
+
+export class VoiceCompanion {
+  constructor({ getClientId, onStateChange, onTranscript, onCommand }) {
+    this.getClientId = getClientId || (() => "cli-local");
+    this.onStateChange = onStateChange || (() => {});
+    this.onTranscript = onTranscript || (() => {});
+    this.onCommand = onCommand || (() => {});
+
+    this.state = {
+      mode: "probing", // probing | tonglu_vcall | local_fallback | offline | user_off
+      platformSupported: false,
+      platformStatus: null,
+      callActive: false,
+      userDisabled: storageGet(DISABLED_KEY) === "1",
+      offline: typeof navigator !== "undefined" ? navigator.onLine === false : false,
+      asrSupported: !!(window.SpeechRecognition || window.webkitSpeechRecognition),
+      listening: false,
+      fallbackReason: null,
+    };
+    this.ws = null;
+    this.recognition = null;
+    this._boundOnline = () => this._handleNetwork(false);
+    this._boundOffline = () => this._handleNetwork(true);
+  }
+
+  _emit() {
+    this.onStateChange(this.getState());
+  }
+
+  _handleNetwork(isOffline) {
+    this.state.offline = isOffline;
+    if (isOffline) {
+      this._closeWs();
+      this.state.callActive = false;
+      this.state.mode = "offline";
+      this.state.fallbackReason = "network_offline";
+      this._emit();
+    } else {
+      this.probeAndConnect();
+    }
+  }
+
+  start() {
+    window.addEventListener("online", this._boundOnline);
+    window.addEventListener("offline", this._boundOffline);
+    if (this.state.offline) {
+      this.state.mode = "offline";
+      this.state.fallbackReason = "network_offline";
+      this._emit();
+      return Promise.resolve(this.getState());
+    }
+    return this.probeAndConnect();
+  }
+
+  stop() {
+    window.removeEventListener("online", this._boundOnline);
+    window.removeEventListener("offline", this._boundOffline);
+    this._closeWs();
+    this.stopLocalAsr();
+  }
+
+  async probeAndConnect() {
+    if (this.state.offline) {
+      this.state.mode = "offline";
+      this.state.fallbackReason = "network_offline";
+      this._emit();
+      return this.getState();
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3000);
+    try {
+      const res = await fetch("/_supai/voice-call/info", {
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: ctrl.signal,
+      });
+      clearTimeout(timer);
+      this.state.platformStatus = res.status;
+      if (!res.ok) {
+        this.state.platformSupported = false;
+        this.state.callActive = false;
+        this.state.mode = "local_fallback";
+        this.state.fallbackReason = `platform_http_${res.status}`;
+        this._emit();
+        return this.getState();
+      }
+      const info = await res.json().catch(() => ({}));
+      const enabled = !!(info && (info.enabled === true || info.ws_url || info.ticket_url));
+      this.state.platformSupported = enabled;
+      if (!enabled) {
+        this.state.callActive = false;
+        this.state.mode = "local_fallback";
+        this.state.fallbackReason = "platform_voice_disabled";
+        this._emit();
+        return this.getState();
+      }
+      // 对齐 #699 用户原话 1：除非用户显式关闭，默认自动开启常驻通话
+      if (this.state.userDisabled) {
+        this.state.callActive = false;
+        this.state.mode = "user_off";
+        this.state.fallbackReason = "user_disabled";
+        this._emit();
+        return this.getState();
+      }
+      await this._connectTongluVcall(info);
+      return this.getState();
+    } catch (e) {
+      clearTimeout(timer);
+      this.state.platformSupported = false;
+      this.state.callActive = false;
+      this.state.mode = this.state.offline ? "offline" : "local_fallback";
+      this.state.fallbackReason = e && e.name === "AbortError" ? "probe_timeout" : "probe_network_error";
+      this._emit();
+      return this.getState();
+    }
+  }
+
+  async _connectTongluVcall(info = {}) {
+    this._closeWs();
+    try {
+      const ticketPath = (info && info.ticket_url) || "/_supai/voice-call/ticket";
+      const res = await fetch(ticketPath, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ client_id: this.getClientId() }),
+      });
+      if (!res.ok) throw new Error(`ticket_http_${res.status}`);
+      const data = await res.json().catch(() => ({}));
+      const ticket = data && data.ticket ? String(data.ticket) : "";
+      const wsPath = (data && data.ws_url) || (info && info.ws_url) || "/_supai/voice-call/ws";
+      const wsUrl = new URL(wsPath, window.location.origin);
+      wsUrl.protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      if (ticket) wsUrl.searchParams.set("ticket", ticket);
+      wsUrl.searchParams.set("client_id", this.getClientId());
+
+      const ws = new WebSocket(wsUrl.toString());
+      this.ws = ws;
+      ws.onopen = () => {
+        if (this.ws !== ws) return;
+        this.state.callActive = true;
+        this.state.mode = "tonglu_vcall";
+        this.state.fallbackReason = null;
+        this._emit();
+      };
+      ws.onmessage = (ev) => {
+        let msg;
+        try { msg = JSON.parse(ev.data); } catch (e) { return; }
+        if (!msg || typeof msg !== "object") return;
+        if (msg.type === "transcript" && typeof msg.text === "string" && msg.text.trim()) {
+          this.onTranscript(msg.text.trim(), "tonglu_vcall");
+        } else if (msg.op && typeof msg.op === "string") {
+          this.onCommand(msg);
+        }
+      };
+      ws.onerror = () => {
+        if (this.ws !== ws) return;
+        this._closeWs();
+        this.state.callActive = false;
+        this.state.mode = this.state.offline ? "offline" : "local_fallback";
+        this.state.fallbackReason = "ws_error";
+        this._emit();
+      };
+      ws.onclose = () => {
+        if (this.ws !== ws) return;
+        this.ws = null;
+        this.state.callActive = false;
+        if (!this.state.userDisabled && !this.state.offline) {
+          this.state.mode = "local_fallback";
+          this.state.fallbackReason = "ws_closed";
+        }
+        this._emit();
+      };
+    } catch (e) {
+      this._closeWs();
+      this.state.callActive = false;
+      this.state.mode = this.state.offline ? "offline" : "local_fallback";
+      this.state.fallbackReason = (e && e.message) || "ticket_failed";
+      this._emit();
+    }
+  }
+
+  _closeWs() {
+    if (this.ws) {
+      const old = this.ws;
+      this.ws = null;
+      try { old.close(); } catch (e) { /* ignore */ }
+    }
+  }
+
+  async setUserCallEnabled(enabled) {
+    this.state.userDisabled = !enabled;
+    storageSet(DISABLED_KEY, enabled ? "0" : "1");
+    if (!enabled) {
+      this._closeWs();
+      this.state.callActive = false;
+      this.state.mode = this.state.offline ? "offline" : "user_off";
+      this.state.fallbackReason = "user_disabled";
+      this._emit();
+      return this.getState();
+    }
+    return this.probeAndConnect();
+  }
+
+  startLocalAsr() {
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Rec) return false;
+    this.stopLocalAsr();
+    try {
+      const rec = new Rec();
+      rec.lang = "zh-CN";
+      rec.continuous = false;
+      rec.interimResults = false;
+      rec.onstart = () => {
+        this.state.listening = true;
+        this._emit();
+      };
+      rec.onresult = (ev) => {
+        const text = ev && ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : "";
+        if (text && text.trim()) this.onTranscript(text.trim(), "browser_asr");
+      };
+      rec.onerror = () => {
+        this.state.listening = false;
+        this._emit();
+      };
+      rec.onend = () => {
+        this.state.listening = false;
+        this._emit();
+      };
+      this.recognition = rec;
+      rec.start();
+      return true;
+    } catch (e) {
+      this.state.listening = false;
+      this._emit();
+      return false;
+    }
+  }
+
+  stopLocalAsr() {
+    if (this.recognition) {
+      try { this.recognition.stop(); } catch (e) { /* ignore */ }
+      this.recognition = null;
+    }
+    if (this.state.listening) {
+      this.state.listening = false;
+      this._emit();
+    }
+  }
+
+  getState() {
+    return { ...this.state };
+  }
+}

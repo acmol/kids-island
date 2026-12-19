@@ -103,6 +103,13 @@
       <div class="subtitle-wave" id="subtitle-wave" aria-hidden="true">
         <i></i><i></i><i></i><i></i><i></i>
       </div>
+      <button id="btn-bobo-talk" class="talk-orb" type="button" aria-label="和波波说话" data-testid="bobo-talk-btn" data-voice-mode="probing">
+        <svg class="talk-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="9" y="3.5" width="6" height="10.5" rx="3" fill="#fff" stroke="#2c7a6b" stroke-width="1.5"/>
+          <path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3.2M9.2 20.2h5.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span class="talk-dot" id="talk-dot" aria-hidden="true"></span>
+      </button>
     </section>
   </div>
 
@@ -187,6 +194,40 @@
         </div>
       </header>
       <div class="sheet-body parent-body" id="parent-body" data-testid="parent-body"></div>
+    </section>
+  </div>
+
+  <!-- 和波波说话 / 语音陪玩浮层 -->
+  <div id="talk-layer" class="layer" data-testid="talk-layer" hidden>
+    <div class="scrim" data-close="talk-layer"></div>
+    <section class="sheet modal talk-sheet" role="dialog" aria-modal="true" aria-label="和波波说话">
+      <header class="sheet-head">
+        <div>
+          <h2>和波波说一句话</h2>
+          <p class="sheet-sub" id="talk-mode-desc" data-testid="talk-mode-desc">告诉波波你想玩什么，或者想换什么题目吧～</p>
+        </div>
+        <button type="button" class="round-close" data-close="talk-layer" aria-label="关闭语音对话" data-testid="close-talk">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="talk-body">
+        <div class="talk-vcall-bar" data-testid="talk-vcall-bar">
+          <span id="talk-vcall-status" class="talk-vcall-status" data-testid="talk-vcall-status">正在检测同路语音通话…</span>
+          <button type="button" class="mini-btn" id="btn-vcall-toggle" data-testid="vcall-toggle">关闭常开通话</button>
+        </div>
+        <div class="talk-quick" id="talk-quick" data-testid="talk-quick">
+          <button type="button" class="quick-pill" data-say="我想换成挖掘机数数" data-testid="quick-excavator">换成挖掘机数数</button>
+          <button type="button" class="quick-pill" data-say="换成消防车数数" data-testid="quick-firetruck">换成消防车数数</button>
+          <button type="button" class="quick-pill" data-say="看彩虹图片" data-testid="quick-rainbow">看彩虹图片</button>
+          <button type="button" class="quick-pill" data-say="玩走迷宫" data-testid="quick-maze">玩走迷宫</button>
+          <button type="button" class="quick-pill" data-say="太难了，简单一点" data-testid="quick-easy">简单一点</button>
+          <button type="button" class="quick-pill" data-say="帮帮我" data-testid="quick-help">帮帮我</button>
+        </div>
+        <div class="talk-input-row">
+          <input id="talk-input" class="talk-input" type="text" maxlength="200" placeholder="比如：换成 4 辆挖掘机、看小花视频、下一关…" aria-label="对波波说的话" data-testid="talk-input">
+          <button type="button" class="primary-btn talk-send-btn" id="btn-talk-send" data-testid="talk-send">发给波波</button>
+        </div>
+      </div>
     </section>
   </div>
 

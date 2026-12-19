@@ -110,6 +110,13 @@ export class VoiceCallClient {
     const flag = !!next;
     this.enabled = flag;
     savePreference(flag);
+    if (window.__kidsSupaiSdkVoiceOwned && window.__kidsSupaiSdk) {
+      await window.__kidsSupaiSdk.setVoiceEnabled(flag);
+      this.status = flag ? "connected" : "disabled";
+      this.reason = flag ? "与波波实时通话中（同路平台 SDK）" : "已关闭通话";
+      this._notify();
+      return this.getState();
+    }
     if (!flag) {
       this.disconnect("disabled", "已关闭通话");
       return this.getState();
@@ -410,6 +417,12 @@ export class VoiceCallClient {
 
   async connect({ auto = false } = {}) {
     if (!this.enabled) return;
+    if (window.__kidsSupaiSdkVoiceOwned) {
+      this.status = "connected";
+      this.reason = "与波波实时通话中（同路平台 SDK）";
+      this._notify();
+      return;
+    }
     if (this.connecting) return;
     this.connecting = true;
     this._seq += 1;

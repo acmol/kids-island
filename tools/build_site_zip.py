@@ -2,10 +2,11 @@
 """生成用于同路 publish_site 的动态站点包（zip，只含 site.json，不含静态 index.html）。
 
 支持两种模式：
-- compat（默认）：兼容当前尚未部署 #699 的同路线上平台（保留 backend 配置与无需人工逐条审批的安全 api[]，
-  后端通过 KIDS_AI_PROVIDER=tonglu + KIDS_AI_FALLBACK=director 运行完整状态注入桥与降级导演闭环）。
-- full：包含仓库 site.json 全部 #699 权限声明（mic/voice:call/site_agent:task/site_agent:control）与全部 api[]，
-  待平台 #699 部署上线后零改造切换。
+- full：完整声明 #699 平台能力（permissions: microphone/voice:call/site_agent:task/site_agent:control，
+  platform_scopes: [{scope, purpose}]，agent.voice_default_on 与全部无路径参数 api[]）。
+  可配合 --safe-api-only 先激活权限声明（不绕过任何管理员权限审批，四项高敏权限仍默认 403/microphone=()），
+  让站长/管理员在同一页一次性审批全部权限。
+- compat：兼容不含 #699 的旧平台环境（仅保留 backend 与免审批 api[]）。
 """
 from __future__ import annotations
 
@@ -17,10 +18,32 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _clean_apis(raw_apis: list[dict], *, safe_only: bool = False) -> list[dict]:
+    out = []
+    for a in raw_apis:
+        path = str(a.get("path") or "")
+        if not path.startswith("/") or "{" in path or "}" in path:
+            continue
+        needs = bool(a.get("needs_approval", False))
+        if safe_only and needs:
+            continue
+        out.append(
+            {
+                "name": a["name"],
+                "method": a["method"],
+                "path": path,
+                "desc": a.get("desc") or a.get("description") or a["name"],
+                "needs_approval": needs,
+            }
+        )
+    return out
+
+
 def build_manifest(
     *,
     image: str,
     mode: str = "compat",
+    safe_api_only: bool = False,
     ai_provider: str = "tonglu",
     ai_fallback: str = "director",
     tonglu_api_base: str = "",
@@ -53,24 +76,13 @@ def build_manifest(
             **base,
             "title": title or base.get("title", "小小AI启蒙岛"),
             "spa": False,
+            "api": _clean_apis(base.get("api", []), safe_only=safe_api_only),
             "backend": backend,
         }
-    # compat：只保留当前线上平台接受的字段与免审批、无路径参数的安全接口，避免 400/409 阻塞线上发布
-    safe_apis = [
-        {
-            "name": a["name"],
-            "method": a["method"],
-            "path": a["path"],
-            "desc": a.get("desc") or a.get("description") or a["name"],
-            "needs_approval": False,
-        }
-        for a in base.get("api", [])
-        if not a.get("needs_approval") and "{" not in a.get("path", "")
-    ]
     return {
         "title": title or base.get("title", "小小AI启蒙岛"),
         "spa": False,
-        "api": safe_apis,
+        "api": _clean_apis(base.get("api", []), safe_only=True),
         "backend": backend,
     }
 
@@ -87,6 +99,7 @@ def main() -> None:
     p.add_argument("--image", required=True, help="GHCR image with commit sha tag")
     p.add_argument("--out", required=True, help="Output zip file path")
     p.add_argument("--mode", choices=("compat", "full"), default="compat")
+    p.add_argument("--safe-api-only", action="store_true", help="In full mode, keep only needs_approval=false api[]")
     p.add_argument("--ai-provider", default="tonglu")
     p.add_argument("--ai-fallback", default="director")
     p.add_argument("--tonglu-api-base", default="")
@@ -96,6 +109,7 @@ def main() -> None:
     manifest = build_manifest(
         image=args.image,
         mode=args.mode,
+        safe_api_only=args.safe_api_only,
         ai_provider=args.ai_provider,
         ai_fallback=args.ai_fallback,
         tonglu_api_base=args.tonglu_api_base,
@@ -103,7 +117,11 @@ def main() -> None:
         title=args.title,
     )
     out = write_zip(manifest, Path(args.out))
-    print(f"built {out} ({out.stat().st_size} bytes, mode={args.mode}, apis={len(manifest.get('api', []))})")
+    print(
+        f"built {out} ({out.stat().st_size} bytes, mode={args.mode}, "
+        f"safe_api_only={args.safe_api_only}, perms={len(manifest.get('permissions', []))}, "
+        f"scopes={len(manifest.get('platform_scopes', []))}, apis={len(manifest.get('api', []))})"
+    )
 
 
 if __name__ == "__main__":

@@ -103,6 +103,8 @@ export class SubtitleTrack {
     this.audioEl = null;
     this.ttsTimer = null;
     this.speaking = false;
+    this._activeUtterance = null;
+    this._onFinishOnce = null;
     this.state = {
       text: "",
       mood: "happy",
@@ -111,6 +113,7 @@ export class SubtitleTrack {
       userMuted: false,
       voiceCallMuted: false,
       suppressedCalls: 0,
+      demoCalls: 0,
       pending: null,
       last: null,
       ttsCalls: 0,
@@ -172,8 +175,17 @@ export class SubtitleTrack {
     this.onSpeakingChange(on);
   }
 
+  _flushFinishCallback() {
+    if (typeof this._onFinishOnce === "function") {
+      const cb = this._onFinishOnce;
+      this._onFinishOnce = null;
+      try { cb(); } catch (e) { /* ignore */ }
+    }
+  }
+
   _teardownAudio() {
     if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
+    this._activeUtterance = null;
     if (this.audioEl) {
       try {
         this.audioEl.onplaying = null;
@@ -188,6 +200,7 @@ export class SubtitleTrack {
     try {
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     } catch (e) { /* ignore */ }
+    this._flushFinishCallback();
   }
 
   stopSpeech(statusText) {
@@ -284,30 +297,53 @@ export class SubtitleTrack {
     this._fallbackTts(text, token);
   }
 
-  _fallbackTts(text, token) {
+  speakUserDemo(cmd, { onStart, onEnd } = {}) {
+    const text = typeof cmd.text === "string" ? cmd.text.trim() : "";
+    if (!text) return false;
+    const mood = cmd.mood || "happy";
+    this.token += 1;
+    this._teardownAudio();
+    this.setSpeaking(false);
+    this.state.text = text;
+    this.state.source = "user_demo";
+    this.state.demoCalls += 1;
+    this.textEl.textContent = text;
+    this.setMood(mood);
+    this._onFinishOnce = typeof onEnd === "function" ? onEnd : null;
+    if (typeof onStart === "function") {
+      try { onStart(); } catch (e) { /* ignore */ }
+    }
+    this._fallbackTts(text, this.token, { statusLabel: this.state.voiceCallMuted ? "波波示范发音（通话避让中）" : "波波示范发音" });
+    return true;
+  }
+
+  _fallbackTts(text, token, { statusLabel = null } = {}) {
     this.state.mode = "tts";
-    this.state.source = "tts";
+    this.state.source = statusLabel ? "user_demo" : "tts";
     this.state.ttsCalls += 1;
-    this.setStatus("浏览器中文朗读");
+    this.setStatus(statusLabel || "浏览器中文朗读");
     this.setSpeaking(true);
     const finish = () => this._finish(token);
     const estimate = Math.max(1800, Math.min(9000, text.length * 220 + 1200));
     this.ttsTimer = setTimeout(finish, estimate);
     try {
       if ("speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function") {
-        window.speechSynthesis.cancel();
+        const synth = window.speechSynthesis;
+        if (synth.paused && typeof synth.resume === "function") synth.resume();
+        if (synth.speaking || synth.pending) synth.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.lang = "zh-CN";
-        u.rate = 0.95;
+        u.rate = 0.92;
         u.pitch = 1.12;
         try {
-          const voices = window.speechSynthesis.getVoices() || [];
+          const voices = synth.getVoices() || [];
           const zh = voices.find((v) => /^zh/i.test(v.lang) || /Chinese|中文|普通话/i.test(v.name || ""));
           if (zh) u.voice = zh;
         } catch (e) { /* ignore */ }
         u.onend = finish;
         u.onerror = finish;
-        window.speechSynthesis.speak(u);
+        this._activeUtterance = u;
+        synth.speak(u);
       }
     } catch (e) { /* 定时兜底会结束说话态 */ }
   }
@@ -315,6 +351,7 @@ export class SubtitleTrack {
   _finish(token) {
     if (token !== this.token) return;
     if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
+    this._activeUtterance = null;
     if (this.audioEl) {
       try {
         this.audioEl.onended = null;
@@ -325,12 +362,13 @@ export class SubtitleTrack {
     this.setSpeaking(false);
     this.state.mode = this.state.voiceCallMuted ? "voice-call-muted" : (this.state.videoPlaying ? "video-muted" : (this.state.userMuted ? "text" : "idle"));
     this._applyIdleStatus();
+    this._flushFinishCallback();
   }
 
   setVoiceCallMuted(active, reason = "") {
     const next = !!active;
     if (next === this.state.voiceCallMuted) {
-      if (next && (this.speaking || this.audioEl)) {
+      if (next && (this.speaking || this.audioEl) && this.state.source !== "user_demo") {
         this.token += 1;
         this._teardownAudio();
         this.setSpeaking(false);
@@ -438,6 +476,7 @@ export class SubtitleTrack {
       userMuted: this.state.userMuted,
       voiceCallMuted: this.state.voiceCallMuted,
       suppressedCalls: this.state.suppressedCalls,
+      demoCalls: this.state.demoCalls,
       ttsCalls: this.state.ttsCalls,
       audioPlays: this.state.audioPlays,
       source: this.state.source,

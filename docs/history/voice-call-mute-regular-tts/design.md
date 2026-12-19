@@ -33,8 +33,11 @@
 5. **PWA 缓存失效更新（`frontend/sw.js`）**：
    - 升级缓存名 `kids-island-shell-v7` → `kids-island-shell-v8`，确保老访问者立即拉取最新静音逻辑。
 6. **诊断与可观测**：
-   - 状态切换输出脱敏日志 `[kids-island][voice-mute] subtitle { voiceCallMuted, userMuted, reason }`；
-   - `window.__kidsIsland.getState().subtitle` 暴露 `voiceCallMuted` 与 `suppressedCalls`；再出现时可在 DevTools 控制台过滤 `[kids-island][voice-mute]` 或查看 `window.__kidsIsland.getState()` 确认通话态与抑制计数。
+   - 状态切换输出脱敏日志 `[kids-island][voice-mute] subtitle { voiceCallMuted, userMuted, reason }` 与示范播报日志 `[kids-island][voice-demo] play { textLen, inVoiceCall, micDucking }`；
+   - `window.__kidsIsland.getState().subtitle` 暴露 `voiceCallMuted`、`suppressedCalls` 与 `demoCalls`；再出现时可在 DevTools 控制台过滤 `[kids-island][voice-mute]` 或 `[kids-island][voice-demo]` 或查看 `window.__kidsIsland.getState()` 确认通话态与抑制计数。
+7. **`speak_quest`「听波波示范」点击无声修复与通话麦克风避让（追加反馈，11:18 UTC）**：
+   - **根因**：① 沙箱 `srcdoc` iframe（`sandbox="allow-scripts"` 无 `allow-same-origin`）在真实 Chrome/Safari/iOS 中直接调 `window.speechSynthesis.speak()` 易被静默拦截且未选中文音色、无 `SpeechSynthesisUtterance` GC 持有；② `speak-word-04` 单字 `"五"` 未拼示范语境且点击无视觉反馈；③ 若直接被通话静音拦截也会无声。
+   - **修复**：`Kit.speak(text, lang, { userInitiated: true, target })` 在托管于父窗口时经 `postMessage("stage.demo_speak")` 委托给顶层父窗口 `SubtitleTrack.speakUserDemo()` 播报（带 `zh-CN` 音色与防 GC 持有），`speak_quest` 拼接清晰示范语（如 `"跟着波波念：五，五"`）并弹出 `Kit.flash("波波示范：五")`；通话活跃期间播报前调用 `SupaiSdkBridge.setMicMuted(true)` 临时静音麦克风、播完经 350ms 尾音窗自动 `setMicMuted(false)`，并在保护窗内屏蔽被动 ASR 转录，防止自激误判过关；自动背景提示（如 `speak_quest` 260ms 自动念题、`story_theater` 自动朗读与 20s 卡壳提示）不带 `userInitiated`，通话期间仍严格保持 0 次发声。
 
 ## 3. `list_lessons` 504 核查结论
 - 容器内直连 `127.0.0.1:8000` 实测 `/healthz` 14.18ms、`/api/agent/lessons` 58.09ms、`/api/profiles` 3.19ms；

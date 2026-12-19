@@ -75,6 +75,7 @@ export class SupaiSdkBridge {
       voiceState: "off",
       voiceDetail: "",
       voiceActive: false,
+      voiceMuted: false,
       voiceExplicitOff: false,
       clientId: null,
       actionCount: 0,
@@ -121,6 +122,7 @@ export class SupaiSdkBridge {
           this.state.voiceState = (vs && vs.state) || "off";
           this.state.voiceDetail = (vs && vs.detail) || "";
           this.state.voiceActive = !!(vs && vs.active);
+          this.state.voiceMuted = !!(vs && vs.muted);
           this.state.voiceExplicitOff = !!(vs && vs.explicitOff);
           this.onVoiceState({ ...vs, voiceOwned: this.state.voiceOwned });
         },
@@ -201,6 +203,17 @@ export class SupaiSdkBridge {
   async toggleVoice() {
     if (!this.sdk) return false;
     return await this.sdk.toggleVoice().catch(() => false);
+  }
+
+  setMicMuted(muted) {
+    if (!this.sdk || typeof this.sdk.setMuted !== "function") return false;
+    try {
+      this.sdk.setMuted(!!muted);
+      this.state.voiceMuted = !!muted;
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
 
   destroy() {

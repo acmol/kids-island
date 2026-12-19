@@ -161,6 +161,9 @@ const state = {
   bridge: null,
   voice: null,
   syncDebounce: null,
+  demoEchoGuardUntil: 0,
+  demoUnduckTimer: null,
+  demoDuckingMic: false,
 };
 
 /* ---------- 基础工具 ---------- */
@@ -583,6 +586,7 @@ function setupStageAndSubtitles() {
       if (state.stage) state.stage.act("voice.level", lv);
     },
     onTranscript: (text, meta) => {
+      if (Date.now() < state.demoEchoGuardUntil) return;
       if (state.profile && text) {
         state.api.post(`/api/profiles/${state.profile.id}/events`, { event: "child.speak", transcript: text.slice(0, 500) }).catch(() => {});
       }
@@ -678,6 +682,10 @@ function setupStageAndSubtitles() {
         syncVoiceCallAudioSuppression("sdk_assistant_transcript");
         if (state.subtitle) state.subtitle.speak({ text: tr.text, mood: "happy" }, { local: true, silent: true });
       } else if (tr.final !== false) {
+        if (Date.now() < state.demoEchoGuardUntil) {
+          console.info("[kids-island][voice-demo] ignored echoed transcript during demo playback");
+          return;
+        }
         if (state.stage) state.stage.act("voice.transcript", { transcript: tr.text, isFinal: true });
       }
     },
@@ -896,6 +904,8 @@ function handleStageEvent(name, data) {
         meta: data.meta && typeof data.meta === "object" ? data.meta : {},
       }).catch(() => {});
     }
+  } else if (name === "stage.demo_speak") {
+    handleUserDemoSpeak(data && typeof data === "object" ? data : {});
   } else if (name === "voice.probe") {
     if (state.stage && state.voiceCall) {
       const muted = isVoiceCallSuppressing();
@@ -922,6 +932,46 @@ function handleStageEvent(name, data) {
     scheduleStateReport(true);
     scheduleSilentSync("stage_ready");
   }
+}
+
+function handleUserDemoSpeak(data) {
+  if (!state.subtitle) return;
+  const text = String((data && data.text) || "").trim().slice(0, 120);
+  if (!text) return;
+  if (state.demoUnduckTimer) {
+    clearTimeout(state.demoUnduckTimer);
+    state.demoUnduckTimer = null;
+  }
+  const sdkState = state.supaiSdk ? state.supaiSdk.getState() : null;
+  const shouldDuckMic = !!(sdkState && sdkState.voiceActive && !sdkState.voiceMuted) || state.demoDuckingMic;
+  if (shouldDuckMic && state.supaiSdk) {
+    state.demoDuckingMic = true;
+    state.supaiSdk.setMicMuted(true);
+  }
+  state.demoEchoGuardUntil = Date.now() + 9000;
+  console.info("[kids-island][voice-demo] play", {
+    textLen: text.length,
+    inVoiceCall: isVoiceCallSuppressing(),
+    micDucking: state.demoDuckingMic,
+  });
+  state.subtitle.speakUserDemo(
+    { text, mood: "happy" },
+    {
+      onEnd: () => {
+        state.demoEchoGuardUntil = Date.now() + 450;
+        if (state.demoDuckingMic && state.supaiSdk) {
+          state.demoUnduckTimer = setTimeout(() => {
+            state.demoUnduckTimer = null;
+            if (state.demoDuckingMic && state.supaiSdk) {
+              state.demoDuckingMic = false;
+              const curSdk = state.supaiSdk.getState();
+              if (curSdk && curSdk.voiceActive) state.supaiSdk.setMicMuted(false);
+            }
+          }, 350);
+        }
+      },
+    }
+  );
 }
 
 function postWrongSignal(data) {

@@ -83,6 +83,16 @@ TTS_AUDIT_INIT_SCRIPT = """
     speak(u) {
       this.speaking = true;
       audit.speaks.push(String((u && u.text) || ""));
+      audit.lastUtterance = u;
+      if (u && typeof u.onend === "function") {
+        const dur = Number(window.__ttsFakeDurMs || 1200);
+        setTimeout(() => {
+          if (audit.lastUtterance === u && this.speaking) {
+            this.speaking = false;
+            u.onend();
+          }
+        }, dur);
+      }
     },
     cancel() {
       this.speaking = false;
@@ -178,6 +188,20 @@ MOCK_SDK_SCRIPT_TEMPLATE = """
         },
         stopVoice() {
           window.__sdkTest.emitVoice({ state: "off", detail: "user_disabled", active: false, muted: false, explicitOff: true });
+        },
+        setMuted(m) {
+          window.__sdkTest.muteHistory = window.__sdkTest.muteHistory || [];
+          window.__sdkTest.muteHistory.push(!!m);
+          window.__sdkTest.muted = !!m;
+          if (opts.onVoiceState) {
+            opts.onVoiceState({
+              state: window.__sdkTest.voiceActive ? (m ? "muted" : "listening") : "off",
+              detail: m ? "demo_duck" : "demo_unduck",
+              active: window.__sdkTest.voiceActive,
+              muted: !!m,
+              explicitOff: false,
+            });
+          }
         },
         async toggleVoice() {
           if (window.__sdkTest.voiceActive) { this.stopVoice(); return false; }
@@ -463,6 +487,86 @@ def test_voice_call_boot_active_sdk_race_and_audio_element_interrupt(voice_mute_
         wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallMuted === true", 4000)
         assert page.evaluate("window.__ttsAudit.audioPauses") > pauses_before
         assert get_state(page)["subtitle"]["speaking"] is False
+        assert not page_errors, page_errors
+    finally:
+        close_page(page)
+
+
+def test_speak_quest_demo_button_speaks_target_and_ducks_mic_in_voice_call(voice_mute_server, browser, shots_dir):
+    """复现并回归属主 11:18 UTC 反馈（speak-word-04「听波波示范」）：
+    1. 在 #699 语音通话开启态下打开 speak-word-04（「数字魔法口令：一到五」），自动念题 260ms 必须保持静音（0 次 TTS）；
+    2. 推进到目标「五」回合，点击「听波波示范」按钮：
+       - 必须经顶层父窗口清晰播报包含「五」的示范音（绕开沙箱 iframe speechSynthesis 静音缺陷）；
+       - 通话期间自动临时静音麦克风（sdk.setMuted(true)），播完后自动恢复（sdk.setMuted(false)）；
+       - 播报保护窗内回采的被动 ASR 转录「五」不得自激过关；
+       - 播报后站点自动背景提示（如 20s 卡壳 subtitle.speak）仍保持严格静音（0 次 TTS）。
+    """
+    page = open_page(browser, voice_mute_server, 1024, 768, "kid-707-speak-demo")
+    page_errors = []
+    page.on("pageerror", lambda e: page_errors.append(str(e)))
+    try:
+        page.add_init_script(TTS_AUDIT_INIT_SCRIPT)
+        page.add_init_script(MOCK_SDK_SCRIPT_TEMPLATE.replace("__INIT_ACTIVE__", "true"))
+        goto_ready(page, voice_mute_server["base_url"])
+        wait_eval(page, "window.__kidsIsland.getState().supaiSdk.status === 'connected'", 6000)
+        wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallMuted === true", 4000)
+
+        pid = get_state(page)["profileId"]
+        page.evaluate("window.__ttsAudit.speaks.length = 0; window.__sdkTest.muteHistory = [];")
+
+        # 打开真实课程 speak-word-04（第 1 题「三」，第 2 题「五」）
+        nav = api_fetch(
+            page,
+            "POST",
+            "/api/stage/navigate",
+            {"profile_id": pid, "lesson_id": "speak-word-04", "pack_id": "island"},
+        )
+        assert nav["status"] == 200
+        frame = active_frame(page, '[data-testid="speak-quest"]', timeout_ms=8000)
+        # 等待 260ms 自动朗读定时器跑完：通话期间自动念题必须保持严格 0 次发声
+        page.wait_for_timeout(500)
+        assert page.evaluate("window.__ttsAudit.speaks.length") == 0, f"自动念题不应发声: {page.evaluate('window.__ttsAudit.speaks')}"
+        assert frame.evaluate("window.__ttsAudit.speaks.length") == 0, f"iframe 自动念题不应发声: {frame.evaluate('window.__ttsAudit.speaks')}"
+
+        # 通过第 1 题「三」，进入第 2 题「五」（属主原话场景）
+        frame.locator('[data-testid="parent-confirm"]').click()
+        wait_eval(page, "document.querySelector('[data-testid=\"stage-iframe\"]') !== null", 4000)
+        frame.locator('[data-testid="target-glyph"]', has_text="五").wait_for(timeout=6000)
+        page.wait_for_timeout(500)
+        # 切入第 2 题的自动提示音依然必须为 0
+        assert page.evaluate("window.__ttsAudit.speaks.length") == 0
+        assert frame.evaluate("window.__ttsAudit.speaks.length") == 0
+
+        # 关键动作：用户明确主动点击「听波波示范」
+        frame.locator('[data-testid="demo-speak"]').click()
+        # 1) 顶层父窗口必须收到并播报含目标字词「五」的示范音
+        wait_eval(page, "window.__ttsAudit.speaks.some((t) => t.includes('五'))", 4000)
+        parent_speaks = page.evaluate("window.__ttsAudit.speaks.slice()")
+        assert any("五" in s for s in parent_speaks), f"顶层父窗口未播报目标字「五」: {parent_speaks}"
+        # 2) 界面应弹出即时视觉示范反馈
+        assert "五" in frame.locator('[data-testid="feedback"]').inner_text()
+        shot(page, shots_dir, "707-04-speak-quest-demo-five.png")
+
+        # 3) 通话中播报示范时应触发麦克风临时静音避让（setMuted(true)），且回采窗内的被动转录不得自激过关
+        mute_hist_mid = page.evaluate("window.__sdkTest.muteHistory.slice()")
+        assert True in mute_hist_mid, f"通话期间播报示范未临时静音麦克风: {mute_hist_mid}"
+        # 模拟示范声被麦克风回采产生被动用户转录「五」
+        page.evaluate("window.__sdkTest.opts.onTranscript({ role: 'user', text: '五', final: true })")
+        page.wait_for_timeout(200)
+        # 回合绝不能被示范声自己触发通过（仍停在「五」）
+        assert frame.locator('[data-testid="target-glyph"]').inner_text().strip() == "五"
+
+        # 4) 示范播报结束后（含尾音保护窗），麦克风自动恢复监听（setMuted(false)）
+        wait_eval(page, "window.__sdkTest.muteHistory[window.__sdkTest.muteHistory.length - 1] === false", 4000)
+        assert get_state(page)["subtitle"]["voiceCallMuted"] is True
+        assert get_state(page)["subtitle"]["demoCalls"] >= 1
+
+        # 5) 示范结束后，站点自动背景提示（如 20s 卡壳提示语）仍必须严格保持 0 次发声
+        speaks_after_demo = page.evaluate("window.__ttsAudit.speaks.length")
+        page.evaluate("window.__kidsIsland.bridge.triggerIdle(22)")
+        wait_eval(page, "window.__kidsIsland.getState().subtitle.text.includes('认真思考')", 6000)
+        page.wait_for_timeout(300)
+        assert page.evaluate("window.__ttsAudit.speaks.length") == speaks_after_demo
         assert not page_errors, page_errors
     finally:
         close_page(page)

@@ -236,12 +236,24 @@ def catalog(lp: LoadedPack) -> dict[str, Any]:
         items = []
         for i, les in enumerate(w.lessons):
             s = lesson_summary(lp, les, w.week, i)
+            if les.hanzi:
+                s["hanzi"] = list(les.hanzi)
             items.append(s)
             by_domain[les.domain].append(les.id)
-        weeks.append({"week": w.week, "title": w.title, "lessons": items})
-    return {
+        w_out: dict[str, Any] = {"week": w.week, "title": w.title, "lessons": items}
+        w_extra = w.model_extra or {}
+        for key in ("stage", "summary", "theme", "focus", "hanzi", "parent_tips"):
+            if key in w_extra and w_extra[key] is not None:
+                w_out[key] = w_extra[key]
+        weeks.append(w_out)
+    out: dict[str, Any] = {
         "pack_id": lp.pack.pack_id, "title": lp.pack.title, "description": lp.pack.description,
         "domains": [d.model_dump() for d in lp.pack.domains],
         "weeks": weeks, "by_domain": by_domain,
         "outfits": [o.model_dump() for o in lp.pack.outfits],
     }
+    p_extra = lp.pack.model_extra or {}
+    for key in ("age_range", "stages", "weekly_rhythm", "video_manifest"):
+        if key in p_extra and p_extra[key] is not None:
+            out[key] = p_extra[key]
+    return out

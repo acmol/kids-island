@@ -1,0 +1,221 @@
+"""课程包严格校验器：JSON Schema + 迷宫求解器 + 数学/语义一致性 + 安全边界。"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+import jsonschema
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from backend.app.courses import PACK_ID_RE, Pack  # noqa: E402
+from tools.block_maze_solver import parse_level, solve_best_program  # noqa: E402
+
+SCHEMAS_DIR = ROOT / "templates" / "schemas"
+KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "story_theater", "block_maze", "classify_lab")
+
+
+class ValidationFailure(ValueError):
+    """课程包校验失败，汇总全部错误条目便于一次性排查。"""
+
+    def __init__(self, errors: list[str]):
+        self.errors = errors
+        super().__init__("\n".join(f"- {e}" for e in errors))
+
+
+def load_schemas(schemas_dir: Path = SCHEMAS_DIR) -> dict[str, dict[str, Any]]:
+    schemas: dict[str, dict[str, Any]] = {}
+    for tid in KNOWN_TEMPLATES:
+        p = schemas_dir / f"{tid}.json"
+        if p.is_file():
+            schema = json.loads(p.read_text("utf-8"))
+            jsonschema.Draft202012Validator.check_schema(schema)
+            schemas[tid] = schema
+    return schemas
+
+
+def _safe_rel_path(pack_dir: Path, rel: str) -> Path | None:
+    if not rel or rel.startswith(("/", "http://", "https://", "data:")):
+        return None
+    candidate = (pack_dir / rel).resolve()
+    root = pack_dir.resolve()
+    if root not in candidate.parents and candidate != root:
+        raise ValueError(f"path traversal detected: {rel!r}")
+    return candidate
+
+
+def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any], errors: list[str]) -> None:
+    if template == "count_bond":
+        for idx, r in enumerate(args.get("rounds", []), 1):
+            t = r.get("type")
+            if t == "count":
+                choices = r.get("choices")
+                if choices is not None and r["count"] not in choices:
+                    errors.append(f"{lesson_id} round#{idx}: count={r['count']} not in choices={choices}")
+            elif t == "bond":
+                if r.get("given") is not None and r["given"] >= r["total"]:
+                    errors.append(f"{lesson_id} round#{idx}: bond given={r['given']} >= total={r['total']}")
+            elif t == "add":
+                ans = r["a"] + r["b"]
+                if r.get("choices") is not None and ans not in r["choices"]:
+                    errors.append(f"{lesson_id} round#{idx}: add ans={ans} not in choices={r['choices']}")
+            elif t == "sub":
+                if r["total"] <= r["take"]:
+                    errors.append(f"{lesson_id} round#{idx}: sub total={r['total']} <= take={r['take']}")
+                ans = r["total"] - r["take"]
+                if r.get("choices") is not None and ans not in r["choices"]:
+                    errors.append(f"{lesson_id} round#{idx}: sub ans={ans} not in choices={r['choices']}")
+            elif t == "mul":
+                ans = r["groups"] * r["per_group"]
+                if r.get("choices") is not None and ans not in r["choices"]:
+                    errors.append(f"{lesson_id} round#{idx}: mul ans={ans} not in choices={r['choices']}")
+            elif t == "div":
+                if r["total"] % r["groups"] != 0:
+                    errors.append(f"{lesson_id} round#{idx}: div {r['total']}/{r['groups']} not divisible")
+                ans = r["total"] // r["groups"]
+                if r.get("choices") is not None and ans not in r["choices"]:
+                    errors.append(f"{lesson_id} round#{idx}: div ans={ans} not in choices={r['choices']}")
+
+    elif template == "flash_card":
+        card_ids = {c.get("id") for c in args.get("cards", []) if c.get("id")}
+        for idx, q in enumerate((args.get("quiz") or {}).get("questions", []), 1):
+            for cid in q.get("answers", []):
+                if cid not in card_ids:
+                    errors.append(f"{lesson_id} quiz#{idx}: answer id {cid!r} not in cards")
+            for cid in q.get("options", []):
+                if cid not in card_ids:
+                    errors.append(f"{lesson_id} quiz#{idx}: option id {cid!r} not in cards")
+
+    elif template == "story_theater":
+        scenes = args.get("scenes", [])
+        scene_ids = {s.get("id") for s in scenes if s.get("id")}
+        start = args.get("start")
+        if start and start not in scene_ids:
+            errors.append(f"{lesson_id}: start scene {start!r} not found")
+        for idx, s in enumerate(scenes, 1):
+            nxt = s.get("next")
+            if nxt and nxt not in scene_ids:
+                errors.append(f"{lesson_id} scene#{idx}: next={nxt!r} not found")
+            for cidx, ch in enumerate(s.get("choices", []), 1):
+                cnxt = ch.get("next")
+                if cnxt and cnxt not in scene_ids:
+                    errors.append(f"{lesson_id} scene#{idx} choice#{cidx}: next={cnxt!r} not found")
+
+    elif template == "block_maze":
+        for idx, raw_lv in enumerate(args.get("levels", []), 1):
+            try:
+                lv = parse_level(raw_lv)
+                res = solve_best_program(lv)
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"{lesson_id} level#{idx}: solver error {e}")
+                continue
+            if not res["solvable"]:
+                errors.append(f"{lesson_id} level#{idx}: unsolvable maze")
+            elif not res["within_max"]:
+                errors.append(f"{lesson_id} level#{idx}: min_blocks={res['min_blocks']} > max_blocks={lv.max_blocks}")
+            elif not res["within_par"]:
+                errors.append(f"{lesson_id} level#{idx}: min_blocks={res['min_blocks']} > par_blocks={lv.par_blocks}")
+
+    elif template == "classify_lab":
+        cat_ids = {c["id"] for c in args.get("categories", [])}
+        feat_ids = {f["id"] for f in args.get("features", [])}
+        for group_name in ("train", "test"):
+            for idx, s in enumerate(args.get(group_name, []), 1):
+                if s["label"] not in cat_ids:
+                    errors.append(f"{lesson_id} {group_name}#{idx}: label {s['label']!r} not in categories")
+                feats = s["features"]
+                keys = feats if isinstance(feats, list) else list(feats.keys())
+                for f in keys:
+                    if f not in feat_ids:
+                        errors.append(f"{lesson_id} {group_name}#{idx}: feature {f!r} not in features")
+
+
+def validate_course_pack(
+    pack_data: dict[str, Any],
+    pack_dir: Path | None = None,
+    *,
+    schemas_dir: Path = SCHEMAS_DIR,
+    expected_hanzi: list[str] | None = None,
+    check_assets: bool = True,
+) -> dict[str, Any]:
+    """全量校验课程包结构、JSON Schema、模板语义、迷宫可解性、资产路径与汉字覆盖。"""
+    errors: list[str] = []
+    pack_id = str(pack_data.get("pack_id") or "")
+    if not PACK_ID_RE.match(pack_id):
+        errors.append(f"illegal pack_id: {pack_id!r}")
+
+    try:
+        Pack.model_validate(pack_data)
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"Pack pydantic validation failed: {e}")
+
+    schemas = load_schemas(schemas_dir)
+    covered_hanzi: set[str] = set()
+    template_counts: dict[str, int] = {}
+    kind_counts: dict[str, int] = {}
+    lesson_count = 0
+
+    for w in pack_data.get("weeks", []):
+        for les in w.get("lessons", []):
+            lesson_count += 1
+            lid = str(les.get("id") or "<missing-id>")
+            kind = str(les.get("kind") or "")
+            kind_counts[kind] = kind_counts.get(kind, 0) + 1
+            for ch in les.get("hanzi") or []:
+                covered_hanzi.add(str(ch))
+
+            if kind == "template":
+                tpl = str(les.get("template") or "")
+                template_counts[tpl] = template_counts.get(tpl, 0) + 1
+                schema = schemas.get(tpl)
+                if schema is None:
+                    errors.append(f"{lid}: unknown template schema {tpl!r}")
+                else:
+                    args = les.get("args") or {}
+                    try:
+                        jsonschema.validate(args, schema)
+                    except jsonschema.ValidationError as ve:
+                        errors.append(f"{lid} ({tpl}) schema error: {ve.message} at {list(ve.path)}")
+                    else:
+                        _check_template_semantics(lid, tpl, args, errors)
+            elif kind in ("image", "video") and check_assets and pack_dir is not None:
+                src = les.get("src") or ""
+                placeholder = bool(les.get("placeholder", False))
+                try:
+                    resolved = _safe_rel_path(pack_dir, src)
+                except ValueError as ve:
+                    errors.append(f"{lid}: {ve}")
+                else:
+                    if resolved is not None and not placeholder and not resolved.is_file():
+                        errors.append(f"{lid}: missing asset {src!r}")
+
+            audio_url = les.get("audio_url")
+            if audio_url and check_assets and pack_dir is not None:
+                try:
+                    resolved_audio = _safe_rel_path(pack_dir, str(audio_url))
+                except ValueError as ve:
+                    errors.append(f"{lid}: {ve}")
+                else:
+                    if resolved_audio is not None and not resolved_audio.is_file():
+                        errors.append(f"{lid}: missing audio_url {audio_url!r}")
+
+    if expected_hanzi:
+        missing = [ch for ch in expected_hanzi if ch not in covered_hanzi]
+        if missing:
+            errors.append(f"missing {len(missing)} expected hanzi: {''.join(missing)}")
+
+    if errors:
+        raise ValidationFailure(errors)
+
+    return {
+        "pack_id": pack_id,
+        "weeks": len(pack_data.get("weeks", [])),
+        "lessons": lesson_count,
+        "kinds": kind_counts,
+        "templates": template_counts,
+        "hanzi_count": len(covered_hanzi),
+    }

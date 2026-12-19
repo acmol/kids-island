@@ -652,10 +652,152 @@ button { touch-action: manipulation; }
 .sheet-body::-webkit-scrollbar-thumb { background: #e6c48f; border-radius: 999px; border: 2px solid #fff6e6; }
 
 /* ---------- 选课抽屉 ---------- */
+.lesson-controls {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 20px 10px 24px;
+  border-bottom: 2px dashed #edd4a6;
+}
+.pack-switcher {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.pack-switcher::-webkit-scrollbar { display: none; }
+.pack-tab {
+  flex: 1 0 auto;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 2px solid #ecd09c;
+  border-radius: 18px;
+  background: #fffdf6;
+  color: #7c522c;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  box-shadow: 0 3px 0 #e6c48c;
+  transition: transform .08s ease, box-shadow .08s ease, background .15s ease;
+}
+.pack-tab:active { transform: translateY(2px); box-shadow: 0 1px 0 #e6c48c; }
+.pack-tab.active {
+  background: linear-gradient(180deg, #ffcf6e, #ffa93e);
+  border-color: #e68d22;
+  color: #4f2c0b;
+  box-shadow: 0 3px 0 #d07e19;
+}
+.pack-tab-title { font-size: 16px; line-height: 1.2; white-space: nowrap; }
+.pack-tab-meta { font-size: 12px; opacity: .82; white-space: nowrap; }
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0;
+  scrollbar-width: none;
+}
+.filter-row::-webkit-scrollbar { display: none; }
+.filter-pill {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 2px solid #eed6aa;
+  border-radius: 999px;
+  background: #fffef9;
+  color: #7e5630;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 #e6c58e;
+}
+.filter-pill:active { transform: translateY(2px); box-shadow: 0 0 0 #e6c58e; }
+.filter-pill.active {
+  background: #5cb9e8;
+  border-color: #3f93c4;
+  color: #fff;
+  box-shadow: 0 2px 0 #347aa6;
+}
+.filter-pill.week-pill.active {
+  background: #7fd47a;
+  border-color: #4ba557;
+  color: #1d4a25;
+  box-shadow: 0 2px 0 #3f8f4b;
+}
 .lesson-list { display: flex; flex-direction: column; gap: 12px; }
 .week-block { display: flex; flex-direction: column; gap: 10px; }
-.week-head { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: #8a5a2b; font-size: 18px; }
-.week-head::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #ffb347; box-shadow: 0 0 0 4px rgba(255, 179, 71, .25); }
+.week-head { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: #8a5a2b; font-size: 18px; flex-wrap: wrap; }
+.week-head::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #ffb347; box-shadow: 0 0 0 4px rgba(255, 179, 71, .25); flex: 0 0 auto; }
+.week-head-title { flex: 1 1 auto; min-width: 0; }
+.stage-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: #fff;
+  background: #ff9b45;
+  flex: 0 0 auto;
+}
+.stage-badge.stage-l1 { background: #64b86c; }
+.stage-badge.stage-l2 { background: #5599e8; }
+.stage-badge.stage-l3 { background: #9b74e8; }
+.week-hanzi-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: #fff9e8;
+  border: 2px solid #f0d7a3;
+  font-size: 14px;
+  color: #8a5a2b;
+}
+.week-hanzi-label { font-size: 13px; color: #9a6e3e; }
+.hanzi-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #fff;
+  color: #df6c2a;
+  font-size: 16px;
+  box-shadow: 0 2px 0 #ebd19e;
+}
+.parent-tip-card {
+  border-radius: 16px;
+  background: #f3fbff;
+  border: 2px solid #c9e7f6;
+  padding: 8px 12px;
+  color: #38637c;
+  font-size: 14px;
+}
+.parent-tip-summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  color: #2f6c8d;
+}
+.parent-tip-summary::-webkit-details-marker { display: none; }
+.parent-tip-summary::before { content: "▸ "; }
+.parent-tip-card[open] .parent-tip-summary::before { content: "▾ "; }
+.parent-tip-list {
+  margin: 8px 0 2px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.45;
+}
 .lesson-card {
   width: 100%;
   min-height: 80px;

@@ -43,6 +43,8 @@ SITE_AGENT_SYSTEM_PROMPT = (
     "data:{game_name:'小熊森林数数',cleared:true,reason:'cleared',score:100,stars:3,correct_count:5,total_count:5,duration_sec:18}},'*') "
     "或 window.KidsGame&&window.KidsGame.finish({game_name:'小熊森林数数',cleared:true,score:100,stars:3,correct_count:5,total_count:5,duration_sec:18})。"
     "如需记录阶段进度（静默写入本地快照、不唤醒助手），可用 type:'kids-island:game_progress' 或 window.KidsGame?.progress({step,total_steps,correct_count})。"
+    "【语音答题关单通道分流】在 speak_quest 开口说话闯关中，前端默认先本地判题，孩子说对直接过关不会打扰你；"
+    "仅当孩子读错、未命中或求助时，前端会附当前目标词上下文推送一条【语音答题未命中/求助】通知，请温柔教读或自然回应孩子。"
 )
 
 

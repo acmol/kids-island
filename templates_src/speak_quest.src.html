@@ -183,6 +183,8 @@
       round_type: cur.type,
       prompt: cur.prompt,
       target: cur.type === "say" ? cur.target : null,
+      pinyin: cur.type === "say" ? (cur.pinyin || "") : "",
+      meaning: cur.type === "say" ? (cur.meaning || "") : "",
       aliases: cur.type === "say" ? cur.aliases : [],
       scene: cur.type === "energy" ? cur.scene : (cur.token || "card"),
       energy_pct: cur.type === "energy" ? Math.round(energyPct) : null,
@@ -291,7 +293,7 @@
     var orb = Kit.$("mic-btn");
     var note = Kit.$("voice-fallback");
     if (orb) {
-      var live = !!(st && (st.status === "connected" || st.status === "mic_only" || st.micActive));
+      var live = !!(st && (st.status === "connected" || st.status === "mic_only" || st.micActive || st.asrActive));
       orb.classList.toggle("live", live);
       var lbl = orb.querySelector("span");
       if (lbl) lbl.textContent = st && st.enabled === false ? "点此开麦" : (live ? "正在听…" : "直接说话");
@@ -416,6 +418,24 @@
     pushState();
   }
 
+  function emitVoiceJudge(outcome, text, payload) {
+    if (!cur || cur.type !== "say") return;
+    Kit.emit("stage.voice_judge", {
+      outcome: outcome,
+      source: (payload && payload.source) || "voice_call",
+      utterance_id: (payload && payload.utteranceId) || "",
+      round_index: ri,
+      round_type: cur.type,
+      title: cfg.title || "开口魔法屋",
+      target: cur.target || "",
+      pinyin: cur.pinyin || "",
+      meaning: cur.meaning || "",
+      prompt: cur.prompt || "",
+      wrongs_in_round: wrongsInRound,
+      transcript: String(text || "").slice(0, 120)
+    });
+  }
+
   function handleSpoken(transcript, payload) {
     if (!cur || solved || run.finished) return;
     var text = String(transcript || "").trim();
@@ -426,19 +446,23 @@
       return;
     }
     if (payload && payload.accepted === true) {
+      emitVoiceJudge("matched", text, payload);
       completeRound(text, payload.feedback);
       return;
     }
     if (payload && payload.accepted === false) {
       handleWrongSpeech(text, payload.feedback);
+      emitVoiceJudge("unmatched", text, payload);
       return;
     }
     var targets = [cur.target].concat(cur.aliases || []);
     var m = Kit.voiceMatch.matchText(text, targets, { alternatives: payload && payload.alternatives });
     if (m.matched || (cur.acceptFree && text.length >= 2)) {
+      emitVoiceJudge("matched", text, payload);
       completeRound(text, payload && payload.feedback);
     } else {
       handleWrongSpeech(text, payload && payload.feedback);
+      emitVoiceJudge("unmatched", text, payload);
     }
   }
 
@@ -475,7 +499,8 @@
   function act(action, p) {
     if (!rounds || run.finished) return;
     if (action === "voice_answer") {
-      handleSpoken(p.spoken || p.transcript || p.text || "", p);
+      var ansPayload = Object.assign({}, p || {}, { source: (p && p.source) || "agent_action" });
+      handleSpoken(ansPayload.spoken || ansPayload.transcript || ansPayload.text || "", ansPayload);
     } else if (action === "voice_energy") {
       var lv = typeof p.level === "number" ? p.level : 0.35;
       updateBars([lv, lv, lv, lv, lv], lv);

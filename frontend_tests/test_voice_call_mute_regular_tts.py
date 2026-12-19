@@ -556,8 +556,11 @@ def test_speak_quest_demo_button_speaks_target_and_ducks_mic_in_voice_call(voice
         # 回合绝不能被示范声自己触发通过（仍停在「五」）
         assert frame.locator('[data-testid="target-glyph"]').inner_text().strip() == "五"
 
-        # 4) 示范播报结束后（含尾音保护窗），麦克风自动恢复监听（setMuted(false)）
-        wait_eval(page, "window.__sdkTest.muteHistory[window.__sdkTest.muteHistory.length - 1] === false", 4000)
+        # 4) 示范播报结束后（含尾音保护窗）：
+        #    在 speak_quest 单通道分流模式（#722）下，仍在关卡内时 AI 上行应继续保持暂停（避免示范后误放开双路拾取）；
+        #    离开 speak_quest 回到波波陪伴态后，AI 上行自动无感恢复（setMuted(false)）！
+        page.wait_for_timeout(1800)
+        assert get_state(page)["voiceRoute"]["uplinkPaused"] is True
         assert get_state(page)["subtitle"]["voiceCallMuted"] is True
         assert get_state(page)["subtitle"]["demoCalls"] >= 1
 
@@ -567,6 +570,15 @@ def test_speak_quest_demo_button_speaks_target_and_ducks_mic_in_voice_call(voice
         wait_eval(page, "window.__kidsIsland.getState().subtitle.text.includes('认真思考')", 6000)
         page.wait_for_timeout(300)
         assert page.evaluate("window.__ttsAudit.speaks.length") == speaks_after_demo
+
+        # 6) 离开 speak_quest 回到陪伴态，AI 上行自动恢复监听（setMuted(false)）
+        api_fetch(
+            page,
+            "POST",
+            "/api/agent/command",
+            {"profile_id": pid, "commands": [{"op": "stage.show", "kind": "companion", "scene": "island"}]},
+        )
+        wait_eval(page, "window.__sdkTest.muteHistory[window.__sdkTest.muteHistory.length - 1] === false", 4000)
         assert not page_errors, page_errors
     finally:
         close_page(page)

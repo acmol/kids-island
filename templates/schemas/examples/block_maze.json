@@ -3,9 +3,9 @@
     {"map": ["S..G"], "dir": "E", "allow": ["forward"], "max_blocks": 4, "prompt": "让机器人走到旗子那里"},
     {"map": ["S.#", "#..", "#.G"], "dir": "E", "allow": ["forward", "left", "right"], "max_blocks": 8}]}},
   {"name": "重复积木", "args": {"title": "长长的路", "theme": "ocean", "levels": [
-    {"map": ["S.....G"], "dir": "E", "allow": ["forward", "repeat"], "max_blocks": 3, "par_blocks": 2, "prompt": "用重复积木，走得更省力"},
-    {"map": ["S....", "####.", "G...."], "dir": "E", "allow": ["forward", "right", "repeat"], "max_blocks": 8}]}},
+    {"map": ["S.....G"], "dir": "E", "allow": ["forward", "repeat"], "allow_nested_repeat": false, "max_blocks": 3, "par_blocks": 2, "prompt": "用重复积木，走得更省力"},
+    {"map": ["S....", "####.", "G...."], "dir": "E", "allow": ["forward", "right", "repeat"], "allow_nested_repeat": true, "max_repeat_depth": 3, "max_blocks": 8}]}},
   {"name": "机关与收集", "args": {"title": "城堡寻宝", "theme": "night", "levels": [
-    {"map": ["S.*K#", "##R.#", "G*D.#"], "dir": "E", "allow": ["forward", "left", "right", "repeat"], "collectible": "diamond", "max_blocks": 14, "par_blocks": 8, "prompt": "捡钥匙开门并收齐能量晶"},
-    {"map": ["S.P.##A", "##.###*", "##X.K#D", "####A#G"], "dir": "E", "allow": ["forward", "left", "right", "repeat"], "collectible": "star", "max_blocks": 18, "par_blocks": 11, "prompt": "综合运用开关、钥匙与传送门"}]}}
+    {"map": ["S.*K#", "##R.#", "G*D.#"], "dir": "E", "allow": ["forward", "left", "right", "repeat"], "allow_nested_repeat": true, "collectible": "diamond", "max_blocks": 14, "par_blocks": 8, "prompt": "捡钥匙开门并收齐能量晶"},
+    {"map": ["S....K", "#WWWW.", "GWWWW.", "DWWWW.", ".WWWW.", "*....*"], "dir": "E", "allow": ["forward", "left", "right", "repeat"], "allow_nested_repeat": true, "max_repeat_depth": 3, "max_steps": 120, "collectible": "star", "max_blocks": 16, "par_blocks": 4, "prompt": "用重复里套重复，4 块积木拿钥匙开门通关"}]}}
 ]

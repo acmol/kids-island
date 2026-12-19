@@ -183,32 +183,68 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   .prompt{font-size:clamp(18px,3.2vh,28px);line-height:1.22}
   .program{position:relative;min-height:clamp(88px,18vh,164px);max-height:clamp(130px,29vh,234px);overflow-y:auto;padding:10px 14px 16px 12px;border-radius:24px;background:rgba(255,255,255,.68);box-shadow:inset 0 -5px 0 rgba(191,132,66,.18),0 5px 0 var(--shadow);display:flex;flex-wrap:wrap;gap:7px;align-content:flex-start;align-items:flex-start;transition:background .15s,outline-color .15s}
   .program.drop-hover{outline:3px dashed #ff9b45;outline-offset:-3px;background:rgba(255,247,222,.9)}
+  .program.drag-leaving{outline:3px dashed #ff6b6b;outline-offset:-3px;background:rgba(255,236,236,.84)}
   body[data-theme="night"] .program{background:rgba(255,255,255,.16)}
   body[data-theme="night"] .program.drop-hover{outline-color:#ffd166;background:rgba(255,255,255,.26)}
+  body[data-theme="night"] .program.drag-leaving{outline-color:#ff8f8f;background:rgba(255,107,107,.2)}
   .program .empty{color:var(--ink2);font-size:clamp(14px,2.2vh,18px);opacity:.88;align-self:center;margin:auto;text-align:center;pointer-events:none}
-  .blk{position:relative;min-width:48px;height:48px;border:0;border-radius:15px;padding:0 10px;font-family:inherit;font-size:22px;color:#fff;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 4px 0 rgba(0,0,0,.22);transition:transform .08s,opacity .12s}
+  .blk{position:relative;min-width:48px;height:48px;border:0;border-radius:15px;padding:0 10px;font-family:inherit;font-size:22px;color:#fff;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 4px 0 rgba(0,0,0,.22);transition:transform .08s,opacity .12s,box-shadow .12s}
   .blk:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+  .blk.selected{box-shadow:0 0 0 4px #ffd166,0 0 0 7px rgba(255,155,69,.42),0 4px 0 rgba(0,0,0,.22);z-index:3}
   .blk.f{background:linear-gradient(180deg,#ffbf69,#ff9b45)}
   .blk.l{background:linear-gradient(180deg,#7fd8f5,#5cb9e8)}
   .blk.r{background:linear-gradient(180deg,#a6e38a,#73cc72)}
   .blk.rep{background:linear-gradient(180deg,#c4a1ff,#9a76ea);padding:5px 9px;height:auto;min-height:48px;flex-wrap:wrap;justify-content:flex-start;gap:5px}
+  .blk.rep.depth-2{background:linear-gradient(180deg,#ff94bd,#df5b93);padding:4px 8px;min-height:44px}
+  .blk.rep.depth-3{background:linear-gradient(180deg,#62cfc9,#3399a3);padding:4px 7px;min-height:42px}
+  .blk.rep.depth-4{background:linear-gradient(180deg,#f7a96c,#dc6f42);padding:4px 7px;min-height:42px}
   .blk.rep > span{pointer-events:none}
   .blk.rep.active{box-shadow:0 0 0 4px #ffd166,0 4px 0 rgba(0,0,0,.22)}
+  .blk.rep.active.selected{box-shadow:0 0 0 4px #ffd166,0 0 0 7px rgba(255,155,69,.45),0 4px 0 rgba(0,0,0,.22)}
   .blk.rep.drop-hover{box-shadow:0 0 0 4px #ffd166,0 0 0 8px rgba(154,118,234,.5),0 4px 0 rgba(0,0,0,.22)}
+  .blk.rep.drop-invalid{box-shadow:0 0 0 4px #ff6b6b,0 0 0 8px rgba(255,107,107,.35),0 4px 0 rgba(0,0,0,.22)}
+  .blk.rep.run-parent{box-shadow:0 0 0 4px rgba(255,209,102,.92),0 4px 0 rgba(0,0,0,.22)}
   .blk.rep .body{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:60px;min-height:38px;padding:3px 7px;border-radius:11px;background:rgba(255,255,255,.28);transition:background .15s,outline-color .15s}
+  .blk.rep.depth-2 > .body{background:rgba(255,255,255,.26);outline:1.5px dashed rgba(255,255,255,.45)}
+  .blk.rep.depth-3 > .body{background:rgba(255,255,255,.24);outline:1.5px dashed rgba(255,255,255,.5)}
   .blk.rep.drop-hover > .body{outline:2.5px dashed #fff;background:rgba(255,255,255,.46)}
+  .blk.rep.drop-invalid > .body{outline:2.5px dashed #ffd5d5;background:rgba(255,107,107,.28)}
   .blk.rep .body .rep-ph{font-size:15px;opacity:.88;pointer-events:none}
   .blk.rep .cnt{min-width:44px;height:38px;border:0;border-radius:11px;background:#fff;color:#7f5ccc;font-family:inherit;font-size:18px;cursor:pointer;touch-action:manipulation;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+  .blk.rep.depth-2 > .cnt{color:#c9427c}
+  .blk.rep.depth-3 > .cnt{color:#287c86}
   .blk.is-dragging{opacity:.32;outline:3px dashed rgba(255,155,69,.8);outline-offset:-2px}
   .blk.run{outline:4px solid #fff;outline-offset:1px;box-shadow:0 0 0 7px #ffd166,0 4px 0 rgba(0,0,0,.22);transform:translateY(-3px) scale(1.07);z-index:2}
   .blk.bad{outline:4px solid #ff8f6b;outline-offset:1px;animation:shake .5s ease}
   .blk .ar{display:inline-block;font-size:24px;line-height:1;pointer-events:none}
   body.dragging-blk,body.dragging-blk *{cursor:grabbing !important}
   .drag-ghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;transform:translate(-50%,-50%) scale(1.08);opacity:.95;box-shadow:0 12px 24px rgba(0,0,0,.28),0 4px 0 rgba(0,0,0,.18);transition:none !important}
+  .drag-ghost.will-remove{background:linear-gradient(180deg,#ff8585,#e84c5c) !important;transform:translate(-50%,-50%) scale(.96) rotate(-5deg);opacity:.96;box-shadow:0 0 0 4px rgba(255,107,107,.45),0 10px 22px rgba(220,45,65,.38)}
+  .drag-ghost .rm-tag{display:none;position:absolute;top:-26px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:2px 9px;border-radius:999px;background:#e84c5c;color:#fff;font-size:13px;box-shadow:0 3px 8px rgba(0,0,0,.24)}
+  .drag-ghost.will-remove .rm-tag{display:inline-block}
   .drop-caret{position:fixed;z-index:9998;pointer-events:none;width:6px;border-radius:99px;background:#ff7b29;box-shadow:0 0 0 3px #ffd166,0 2px 8px rgba(0,0,0,.22);display:none}
   .drop-caret.in-rep{background:#fff;box-shadow:0 0 0 3px #ffd166,0 0 10px rgba(122,82,224,.65)}
-  .palette{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .palette{position:relative;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:4px 6px;border-radius:18px;transition:background .15s,outline-color .15s}
+  .palette.remove-hover{outline:3px dashed #ff6b6b;background:rgba(255,107,107,.16)}
+  .palette .palette-rm-tip{position:absolute;inset:0;display:none;align-items:center;justify-content:center;border-radius:16px;background:rgba(232,76,92,.88);color:#fff;font-size:18px;letter-spacing:.5px;pointer-events:none;z-index:5;box-shadow:0 4px 12px rgba(220,45,65,.3)}
+  .palette.remove-hover .palette-rm-tip{display:flex}
   .palette .blk{min-width:60px;height:54px;font-size:24px}
+  .blk-editor{position:fixed;left:0;top:0;z-index:60;display:none;align-items:center;gap:6px;padding:6px 8px;border-radius:18px;background:rgba(255,252,244,.97);border:2px solid #ffb347;box-shadow:0 10px 24px rgba(92,61,34,.24),0 3px 0 rgba(191,132,66,.26);max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}
+  .blk-editor.show{display:inline-flex}
+  body[data-theme="night"] .blk-editor{background:rgba(44,48,96,.97);border-color:#ffd166;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+  .blk-editor .ed-btn{min-width:44px;height:44px;padding:0 10px;border:0;border-radius:12px;font-family:inherit;font-size:18px;color:#fff;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:3px;box-shadow:0 3px 0 rgba(0,0,0,.2);transition:transform .08s,opacity .12s}
+  .blk-editor .ed-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+  .blk-editor .ed-btn:disabled{opacity:.38;cursor:default;transform:none}
+  .blk-editor .ed-btn.f{background:linear-gradient(180deg,#ffbf69,#ff9b45)}
+  .blk-editor .ed-btn.l{background:linear-gradient(180deg,#7fd8f5,#5cb9e8)}
+  .blk-editor .ed-btn.r{background:linear-gradient(180deg,#a6e38a,#73cc72)}
+  .blk-editor .ed-btn.cur{outline:3px solid #ffd166;outline-offset:1px}
+  .blk-editor .ed-btn.nav{background:linear-gradient(180deg,#b7a5e8,#8a74cc);font-size:17px}
+  .blk-editor .ed-btn.cnt{background:linear-gradient(180deg,#c4a1ff,#9a76ea);font-size:20px;font-weight:700}
+  .blk-editor .ed-btn.del{background:linear-gradient(180deg,#ff8585,#e84c5c);font-size:16px;padding:0 12px}
+  .blk-editor .ed-sep{width:2px;height:28px;border-radius:2px;background:rgba(191,132,66,.26);margin:0 1px}
+  .blk-editor .ed-cnt-lbl{min-width:34px;text-align:center;font-size:18px;color:#5c3d22;font-weight:700}
+  body[data-theme="night"] .blk-editor .ed-cnt-lbl{color:#fff6d6}
   .ctrl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
   .ctrl .btn{min-height:50px;padding:6px 16px;font-size:clamp(16px,2.7vh,22px)}
   .final{font-size:clamp(30px,6vh,54px);text-align:center;color:#ef7f3a;text-shadow:0 3px 0 rgba(255,255,255,.6);display:flex;flex-direction:column;align-items:center;gap:12px}
@@ -1019,8 +1055,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   var NAME = { f: "前进", l: "左转", r: "右转" };
   var WALL_NAME = { "#": "墙壁", R: "大石头", W: "小水洼", T: "大树桩" };
   var COLLECT_NAME = { star: "小星星", apple: "红苹果", diamond: "能量晶" };
-  var cfg, levels, li, run, argsRaw, main, lv, prog, active, running, runTok, wrongsInLevel, robotEl, cs, cellEls, solvedLevel, solvedSet, parClearedSet, hudEl, gridEl;
-  var dragState = null, suppressClickUntil = 0, caretEl = null;
+  var cfg, levels, li, run, argsRaw, main, lv, prog, active, selectedBlk, running, runTok, wrongsInLevel, robotEl, cs, cellEls, solvedLevel, solvedSet, parClearedSet, hudEl, gridEl, paletteEl;
+  var dragState = null, suppressClickUntil = 0, caretEl = null, editorEl = null;
 
   var DEFAULT_LEVELS = [
     { map: ["S.#", "#.#", "#.G"], dir: "E", allow: ["forward", "left", "right"], max_blocks: 8 },
@@ -1059,6 +1095,15 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (allow.indexOf("forward") < 0) allow.unshift("forward");
     var maxB = Kit.int(l.max_blocks, 10, 1, 24);
     var parB = l.par_blocks !== undefined && l.par_blocks !== null ? Kit.int(l.par_blocks, maxB, 1, maxB) : null;
+    var hasRep = allow.indexOf("repeat") >= 0;
+    var allowNested = false;
+    if (hasRep) {
+      if (typeof l.allow_nested_repeat === "boolean") allowNested = l.allow_nested_repeat;
+      else if (l.max_repeat_depth !== undefined && l.max_repeat_depth !== null) allowNested = Kit.int(l.max_repeat_depth, 1, 1, 4) > 1;
+      else allowNested = true;
+    }
+    var maxRepDepth = !hasRep ? 0 : (allowNested ? Kit.int(l.max_repeat_depth, 3, 2, 4) : 1);
+    var maxSteps = Kit.int(l.max_steps, 120, 16, 500);
     var col = l.collectible === "apple" || l.collectible === "diamond" ? l.collectible : "star";
     return {
       w: w, h: rows.length, walls: walls, start: start, goal: goal,
@@ -1067,7 +1112,9 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       portals: portals, portalMap: portalMap, switches: switches, bridges: bridges,
       hasAnySwitch: Object.keys(switches).length > 0,
       dir: DIR_NAME[l.dir] !== undefined ? DIR_NAME[l.dir] : 1,
-      allow: allow, maxBlocks: maxB, parBlocks: parB, collectible: col,
+      allow: allow, maxBlocks: maxB, parBlocks: parB,
+      allowNestedRepeat: allowNested, maxRepeatDepth: maxRepDepth, maxSteps: maxSteps,
+      collectible: col,
       stageLabel: Kit.str(l.stage_label, "", 20), title: Kit.str(l.title, "", 40), prompt: Kit.str(l.prompt, "", 80)
     };
   }
@@ -1077,16 +1124,102 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     return { title: Kit.str(a.title, "积木走迷宫", 30), theme: a.theme, levels: ls, idleSec: a.idle_sec, voice: a.voice !== false };
   }
 
-  /* ---------- 程序结构 ---------- */
+  /* ---------- 程序结构（支持任意深度树、嵌套循环校验与步数上限保护） ---------- */
   function newBlk(t) { return t === "rep" ? { t: "rep", n: 2, body: [] } : { t: t }; }
   function countBlocks(list) { var n = 0; list.forEach(function (b) { n += 1; if (b.t === "rep") n += countBlocks(b.body); }); return n; }
-  function flatten(list, out, path) {
-    list.forEach(function (b, i) {
-      var p = path.concat(i);
-      if (b.t === "rep") { for (var k = 0; k < b.n; k++) flatten(b.body, out, p.concat("body")); }
-      else out.push({ blk: b, t: b.t });
-    });
-    return out;
+  function findBlockLoc(list, target, parentRep) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] === target) return { list: list, index: i, parentRep: parentRep || null };
+      if (list[i].t === "rep") {
+        var sub = findBlockLoc(list[i].body, target, list[i]);
+        if (sub) return sub;
+      }
+    }
+    return null;
+  }
+  function containsBlock(ancestor, target) {
+    if (!ancestor || !target) return false;
+    if (ancestor === target) return true;
+    if (ancestor.t !== "rep") return false;
+    return ancestor.body.some(function (c) { return containsBlock(c, target); });
+  }
+  function depthOfRep(target) {
+    if (!target) return 0;
+    function walk(list, d) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] === target) return d;
+        if (list[i].t === "rep") {
+          var sub = walk(list[i].body, d + 1);
+          if (sub > 0) return sub;
+        }
+      }
+      return 0;
+    }
+    return walk(prog, 1);
+  }
+  function subtreeRepHeight(blk) {
+    if (!blk || blk.t !== "rep") return 0;
+    var best = 0;
+    blk.body.forEach(function (c) { best = Math.max(best, subtreeRepHeight(c)); });
+    return 1 + best;
+  }
+  function canNestInto(blkOrKind, parentRep) {
+    var isRep = typeof blkOrKind === "string" ? blkOrKind === "rep" : (blkOrKind && blkOrKind.t === "rep");
+    if (!isRep || !parentRep) return { ok: true };
+    if (typeof blkOrKind !== "string" && containsBlock(blkOrKind, parentRep)) {
+      return { ok: false, reason: "cycle" };
+    }
+    if (!lv.allowNestedRepeat || lv.maxRepeatDepth <= 1) {
+      return { ok: false, reason: "disabled" };
+    }
+    var parentDepth = depthOfRep(parentRep);
+    var subH = typeof blkOrKind === "string" ? 1 : subtreeRepHeight(blkOrKind);
+    if (parentDepth + subH > lv.maxRepeatDepth) {
+      return { ok: false, reason: "depth" };
+    }
+    return { ok: true };
+  }
+  function repPathOf(list, target, prefix) {
+    for (var i = 0; i < list.length; i++) {
+      var p = prefix ? prefix + "." + i : String(i);
+      if (list[i] === target) return p;
+      if (list[i].t === "rep") {
+        var sub = repPathOf(list[i].body, target, p);
+        if (sub) return sub;
+      }
+    }
+    return "";
+  }
+  function flattenProgram(list, maxDepth, maxSteps) {
+    var out = [], truncated = false, limitReason = null, maxDepthSeen = 0, overflowRep = null;
+    var depthCap = Math.max(1, maxDepth || 3);
+    var stepCap = Math.max(16, maxSteps || 120);
+    function walk(items, depth, ancestors) {
+      for (var i = 0; i < items.length; i++) {
+        if (truncated) return;
+        var b = items[i];
+        if (b.t === "rep") {
+          var nd = depth + 1;
+          if (nd > maxDepthSeen) maxDepthSeen = nd;
+          if (nd > depthCap) {
+            truncated = true; limitReason = "depth"; overflowRep = ancestors[0] || b; return;
+          }
+          if (!b.body || !b.body.length) continue;
+          var nextAnc = ancestors.concat([b]);
+          for (var k = 0; k < b.n; k++) {
+            walk(b.body, nd, nextAnc);
+            if (truncated) return;
+          }
+        } else {
+          if (out.length >= stepCap) {
+            truncated = true; limitReason = "steps"; overflowRep = ancestors[0] || b; return;
+          }
+          out.push({ blk: b, t: b.t, reps: ancestors.slice() });
+        }
+      }
+    }
+    walk(list, 0, []);
+    return { seq: out, truncated: truncated, limitReason: limitReason, maxDepthSeen: maxDepthSeen, overflowRep: overflowRep };
   }
 
   /* ---------- 模拟与全状态 BFS ---------- */
@@ -1396,9 +1529,17 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
   function clearDropVisuals() {
     var box = Kit.$("program");
-    if (box) box.classList.remove("drop-hover");
-    document.querySelectorAll(".blk.rep.drop-hover").forEach(function (e) { e.classList.remove("drop-hover"); });
+    if (box) box.classList.remove("drop-hover", "drag-leaving");
+    if (paletteEl) paletteEl.classList.remove("remove-hover");
+    document.querySelectorAll(".blk.rep.drop-hover,.blk.rep.drop-invalid").forEach(function (e) { e.classList.remove("drop-hover", "drop-invalid"); });
+    if (dragState && dragState.ghost) dragState.ghost.classList.remove("will-remove");
     if (caretEl) caretEl.style.display = "none";
+    var appEl = document.getElementById("app");
+    if (appEl) appEl.dataset.dragAction = "";
+  }
+
+  function hideEditor() {
+    if (editorEl) editorEl.classList.remove("show");
   }
 
   function cleanupDrag() {
@@ -1411,18 +1552,25 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (dragState.el) dragState.el.classList.remove("is-dragging");
     document.body.classList.remove("dragging-blk");
     var appEl = document.getElementById("app");
-    if (appEl) appEl.dataset.dragging = "0";
+    if (appEl) { appEl.dataset.dragging = "0"; appEl.dataset.dragAction = ""; }
     clearDropVisuals();
     dragState = null;
   }
 
+  function summarizeBlockPreview(body) {
+    return (body || []).map(function (c) {
+      return c.t === "rep" ? ("×" + c.n + "(" + summarizeBlockPreview(c.body) + ")") : (ARROW[c.t] || "");
+    }).join("").slice(0, 14);
+  }
+
   function buildGhost(kind, block) {
     var g = Kit.h("div", { class: "blk " + (kind === "rep" ? "rep" : kind) + " drag-ghost", testid: "drag-ghost", "aria-hidden": "true" });
+    g.appendChild(Kit.h("span", { class: "rm-tag", text: "松手撤销" }));
     if (kind === "rep") {
       var n = block ? block.n : 2;
       g.appendChild(Kit.h("span", { text: "重复 ×" + n }));
       if (block && block.body && block.body.length) {
-        var preview = Kit.h("span", { style: "font-size:16px;opacity:.92;margin-left:4px", text: block.body.map(function (c) { return ARROW[c.t] || ""; }).join("") });
+        var preview = Kit.h("span", { style: "font-size:15px;opacity:.92;margin-left:4px", text: summarizeBlockPreview(block.body) });
         g.appendChild(preview);
       }
     } else {
@@ -1486,34 +1634,66 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     };
   }
 
+  function findDeepestRepAt(list, x, y) {
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i];
+      if (b.t !== "rep" || !b._bodyEl) continue;
+      var br = b._bodyEl.getBoundingClientRect();
+      if (x >= br.left - 2 && x <= br.right + 2 && y >= br.top - 2 && y <= br.bottom + 2) {
+        var deeper = findDeepestRepAt(b.body, x, y);
+        return deeper || b;
+      }
+    }
+    return null;
+  }
+
   function computeDropTarget(x, y, drag) {
     var box = Kit.$("program");
     if (!box) return null;
-    var pr = box.getBoundingClientRect();
-    var margin = 30;
-    if (x < pr.left - margin || x > pr.right + margin || y < pr.top - margin || y > pr.bottom + margin) {
-      return null;
-    }
-    // 重要：落点完全由指针几何坐标决定，绝不被 active（默认选中的重复块）劫持
-    if (drag.kind !== "rep") {
-      for (var i = 0; i < prog.length; i++) {
-        var b = prog[i];
-        if (b.t !== "rep" || !b._bodyEl) continue;
-        var br = b._bodyEl.getBoundingClientRect();
-        if (x >= br.left - 2 && x <= br.right + 2 && y >= br.top - 2 && y <= br.bottom + 2) {
-          var slotIn = findInsertSlot(b._bodyEl, x, y);
-          return { list: b.body, parentRep: b, containerEl: b._bodyEl, index: slotIn.index, caret: slotIn.caret };
-        }
+    if (drag.source === "program" && paletteEl) {
+      var palR = paletteEl.getBoundingClientRect();
+      if (x >= palR.left - 8 && x <= palR.right + 8 && y >= palR.top - 8 && y <= palR.bottom + 8) {
+        return { action: "remove", via: "palette" };
       }
     }
+    var pr = box.getBoundingClientRect();
+    var margin = drag.source === "program" ? 16 : 28;
+    if (x < pr.left - margin || x > pr.right + margin || y < pr.top - margin || y > pr.bottom + margin) {
+      if (drag.source === "program") return { action: "remove", via: "outside" };
+      return null;
+    }
+    // 落点完全由指针几何坐标决定，绝不被 active（默认选中的重复块）劫持；支持最深一层嵌套循环命中
+    var hitRep = findDeepestRepAt(prog, x, y);
+    if (hitRep) {
+      var chk = canNestInto(drag.block || drag.kind, hitRep);
+      if (!chk.ok) {
+        return { action: "invalid", reason: chk.reason, parentRep: hitRep };
+      }
+      var slotIn = findInsertSlot(hitRep._bodyEl, x, y);
+      return { action: "drop", list: hitRep.body, parentRep: hitRep, containerEl: hitRep._bodyEl, index: slotIn.index, caret: slotIn.caret };
+    }
     var slotMain = findInsertSlot(box, x, y);
-    return { list: prog, parentRep: null, containerEl: box, index: slotMain.index, caret: slotMain.caret };
+    return { action: "drop", list: prog, parentRep: null, containerEl: box, index: slotMain.index, caret: slotMain.caret };
   }
 
   function updateDropVisuals(tgt) {
     clearDropVisuals();
+    var appEl = document.getElementById("app");
     if (!tgt) return;
     var box = Kit.$("program");
+    if (tgt.action === "remove") {
+      if (appEl) appEl.dataset.dragAction = "remove";
+      if (dragState && dragState.ghost) dragState.ghost.classList.add("will-remove");
+      if (box) box.classList.add("drag-leaving");
+      if (paletteEl && tgt.via === "palette") paletteEl.classList.add("remove-hover");
+      return;
+    }
+    if (tgt.action === "invalid") {
+      if (appEl) appEl.dataset.dragAction = "invalid";
+      if (tgt.parentRep && tgt.parentRep._el) tgt.parentRep._el.classList.add("drop-invalid");
+      return;
+    }
+    if (appEl) appEl.dataset.dragAction = dragState && dragState.source === "palette" ? "add" : "move";
     if (tgt.parentRep && tgt.parentRep._el) {
       tgt.parentRep._el.classList.add("drop-hover");
     } else if (box) {
@@ -1527,8 +1707,29 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     c.style.display = "block";
   }
 
+  function flashNestReject(reason) {
+    Kit.sfx.soft();
+    if (reason === "cycle") Kit.flash("不能把重复块放进自己里面哦", true);
+    else if (reason === "depth") Kit.flash("最多只能套 " + lv.maxRepeatDepth + " 层重复哦", true);
+    else Kit.flash("这一关先练单层重复，后面高阶关就能套重复啦", true);
+  }
+
   function commitDrop(drag, tgt) {
     if (!tgt) return;
+    if (tgt.action === "invalid") {
+      flashNestReject(tgt.reason);
+      return;
+    }
+    if (tgt.action === "remove" && drag.source === "program") {
+      var rmBlk = drag.block;
+      if (!rmBlk) return;
+      var wasRep = rmBlk.t === "rep";
+      removeBlock(rmBlk, true);
+      Kit.sfx.whoosh();
+      Kit.flash(wasRep ? "已撤销拿走整个重复块" : "已撤销拿走这块积木");
+      return;
+    }
+    if (tgt.action !== "drop") return;
     if (drag.source === "palette") {
       if (countBlocks(prog) >= lv.maxBlocks) {
         Kit.sfx.soft();
@@ -1536,13 +1737,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         Kit.say("最多只能用 <b>" + lv.maxBlocks + "</b> 块积木哦，想想怎么用得更少", { text: "最多只能用 " + lv.maxBlocks + " 块积木哦，想想怎么用得更少" });
         return;
       }
-      if (drag.kind === "rep" && tgt.parentRep) {
-        Kit.flash("重复里面不能再套重复啦", true);
-        return;
-      }
+      var chkAdd = canNestInto(drag.kind, tgt.parentRep);
+      if (!chkAdd.ok) { flashNestReject(chkAdd.reason); return; }
       var nb = newBlk(drag.kind);
       var idx = Math.max(0, Math.min(tgt.list.length, tgt.index));
       tgt.list.splice(idx, 0, nb);
+      selectedBlk = null;
       if (drag.kind === "rep") active = nb;
       else active = tgt.parentRep || null;
       Kit.sfx.pop(); clearMarks(); render();
@@ -1551,19 +1751,19 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (drag.source === "program") {
       var blk = drag.block;
       if (!blk) return;
-      if (blk.t === "rep" && tgt.parentRep) {
-        Kit.flash("重复里面不能再套重复啦", true);
-        return;
-      }
-      var origList = drag.origList;
-      var origIdx = origList.indexOf(blk);
-      if (origIdx < 0) return;
+      var chkMv = canNestInto(blk, tgt.parentRep);
+      if (!chkMv.ok) { flashNestReject(chkMv.reason); return; }
+      var loc = findBlockLoc(prog, blk);
+      if (!loc) return;
+      var origList = loc.list;
+      var origIdx = loc.index;
       var targetList = tgt.list;
       var insIdx = tgt.index;
       origList.splice(origIdx, 1);
       if (origList === targetList && insIdx > origIdx) insIdx -= 1;
       insIdx = Math.max(0, Math.min(targetList.length, insIdx));
       targetList.splice(insIdx, 0, blk);
+      selectedBlk = null;
       if (blk.t !== "rep") {
         active = tgt.parentRep || null;
       }
@@ -1601,6 +1801,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (!dragState.activeDrag) {
       if (Math.hypot(dx, dy) < 8) return;
       dragState.activeDrag = true;
+      hideEditor();
       run.touch();
       Kit.sfx.tap();
       if (dragState.el && dragState.source === "program") dragState.el.classList.add("is-dragging");
@@ -1634,30 +1835,142 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     cleanupDrag();
   }
 
-  function blkEl(b, ownerList, ownerIdx) {
-    var el;
+  function ensureEditor() {
+    if (!editorEl || !document.body.contains(editorEl)) {
+      editorEl = Kit.h("div", { class: "blk-editor", id: "blk-editor", testid: "blk-editor", role: "toolbar", "aria-label": "编辑已放置积木" });
+      editorEl.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
+      editorEl.addEventListener("click", function (ev) { ev.stopPropagation(); });
+      document.body.appendChild(editorEl);
+    }
+    return editorEl;
+  }
+
+  function renderEditor() {
+    var ed = ensureEditor();
+    if (!selectedBlk || running || solvedLevel || (dragState && dragState.activeDrag)) {
+      ed.classList.remove("show");
+      return;
+    }
+    var loc = findBlockLoc(prog, selectedBlk);
+    if (!loc || !selectedBlk._el) {
+      selectedBlk = null;
+      ed.classList.remove("show");
+      return;
+    }
+    ed.innerHTML = "";
+    var b = selectedBlk;
     if (b.t === "rep") {
-      el = Kit.h("div", { class: "blk rep" + (active === b ? " active" : ""), "data-t": "rep", "data-blk-idx": String(ownerIdx), testid: "blk-rep" });
+      var dec = Kit.h("button", { type: "button", class: "ed-btn cnt", testid: "edit-rep-dec", text: "−", "aria-label": "减少重复次数", disabled: b.n <= 2 });
+      var lbl = Kit.h("span", { class: "ed-cnt-lbl", testid: "edit-rep-val", text: "×" + b.n });
+      var inc = Kit.h("button", { type: "button", class: "ed-btn cnt", testid: "edit-rep-inc", text: "+", "aria-label": "增加重复次数", disabled: b.n >= 8 });
+      dec.addEventListener("click", function () { if (b.n > 2) { run.touch(); b.n -= 1; Kit.sfx.tap(); clearMarks(); render(); } });
+      inc.addEventListener("click", function () { if (b.n < 8) { run.touch(); b.n += 1; Kit.sfx.tap(); clearMarks(); render(); } });
+      ed.append(dec, lbl, inc, Kit.h("span", { class: "ed-sep" }));
+    } else {
+      var basics = [["forward", "f"], ["left", "l"], ["right", "r"]].filter(function (pair) { return lv.allow.indexOf(pair[0]) >= 0; });
+      if (basics.length > 1) {
+        basics.forEach(function (pair) {
+          var code = pair[1];
+          var rb = Kit.h("button", { type: "button", class: "ed-btn " + code + (b.t === code ? " cur" : ""), testid: "edit-replace-" + code, "aria-label": "替换为" + NAME[code], html: '<span class="ar">' + ARROW[code] + "</span>" });
+          rb.addEventListener("click", function () {
+            if (b.t === code) return;
+            run.touch(); b.t = code; Kit.sfx.tap(); clearMarks(); render();
+          });
+          ed.appendChild(rb);
+        });
+        ed.appendChild(Kit.h("span", { class: "ed-sep" }));
+      }
+    }
+    var mvPrev = Kit.h("button", { type: "button", class: "ed-btn nav", testid: "edit-move-prev", text: "◀", "aria-label": "前移一位", disabled: loc.index <= 0 });
+    var mvNext = Kit.h("button", { type: "button", class: "ed-btn nav", testid: "edit-move-next", text: "▶", "aria-label": "后移一位", disabled: loc.index >= loc.list.length - 1 });
+    mvPrev.addEventListener("click", function () {
+      var cur = findBlockLoc(prog, b);
+      if (!cur || cur.index <= 0) return;
+      run.touch();
+      var tmp = cur.list[cur.index - 1]; cur.list[cur.index - 1] = b; cur.list[cur.index] = tmp;
+      Kit.sfx.tap(); clearMarks(); render();
+    });
+    mvNext.addEventListener("click", function () {
+      var cur = findBlockLoc(prog, b);
+      if (!cur || cur.index >= cur.list.length - 1) return;
+      run.touch();
+      var tmp = cur.list[cur.index + 1]; cur.list[cur.index + 1] = b; cur.list[cur.index] = tmp;
+      Kit.sfx.tap(); clearMarks(); render();
+    });
+    var delBtn = Kit.h("button", { type: "button", class: "ed-btn del", testid: "edit-delete", text: "撤销", "aria-label": "撤销删除这块积木" });
+    delBtn.addEventListener("click", function () {
+      run.touch();
+      var wasRep = b.t === "rep";
+      removeBlock(b, true);
+      Kit.sfx.whoosh();
+      Kit.flash(wasRep ? "已撤销拿走整个重复块" : "已撤销拿走这块积木");
+    });
+    ed.append(mvPrev, mvNext, delBtn);
+    ed.classList.add("show");
+
+    var br = b._el.getBoundingClientRect();
+    var er = ed.getBoundingClientRect();
+    var iw = window.innerWidth || 1024, ih = window.innerHeight || 768;
+    var left = Math.max(8, Math.min(iw - er.width - 8, (br.left + br.right) / 2 - er.width / 2));
+    var top = br.top - er.height - 10;
+    if (top < 8) top = Math.min(ih - er.height - 8, br.bottom + 10);
+    ed.style.left = Math.round(left) + "px";
+    ed.style.top = Math.round(top) + "px";
+  }
+
+  function blkEl(b, ownerList, ownerIdx, depth) {
+    var el;
+    var isSel = selectedBlk === b;
+    if (b.t === "rep") {
+      var d = Math.max(1, Math.min(4, depth || 1));
+      el = Kit.h("div", {
+        class: "blk rep depth-" + d + (active === b ? " active" : "") + (isSel ? " selected" : ""),
+        "data-t": "rep", "data-blk-idx": String(ownerIdx), "data-depth": String(d),
+        "data-selected": isSel ? "1" : "0", testid: "blk-rep"
+      });
       var cnt = Kit.h("button", { type: "button", class: "cnt", testid: "rep-count", text: "×" + b.n, "aria-label": "重复次数" });
-      cnt.addEventListener("click", function (ev) { ev.stopPropagation(); if (running || Date.now() < suppressClickUntil) return; run.touch(); b.n = b.n >= 8 ? 2 : b.n + 1; Kit.sfx.tap(); render(); });
+      cnt.addEventListener("click", function (ev) { ev.stopPropagation(); if (running || Date.now() < suppressClickUntil) return; run.touch(); b.n = b.n >= 8 ? 2 : b.n + 1; Kit.sfx.tap(); clearMarks(); render(); });
       var body = Kit.h("div", { class: "body", testid: "rep-body" });
-      b.body.forEach(function (c, ci) { body.appendChild(blkEl(c, b.body, ci)); });
+      b.body.forEach(function (c, ci) { body.appendChild(blkEl(c, b.body, ci, d + 1)); });
       if (!b.body.length) body.appendChild(Kit.h("span", { class: "rep-ph", text: "放这里" }));
-      body.addEventListener("click", function (ev) { if (Date.now() < suppressClickUntil) return; if (ev.target === body) { if (running) return; active = b; Kit.sfx.tap(); render(); } });
+      body.addEventListener("click", function (ev) {
+        if (Date.now() < suppressClickUntil) return;
+        if (ev.target === body) {
+          ev.stopPropagation();
+          if (running) return;
+          run.touch(); active = b; selectedBlk = null; Kit.sfx.tap(); render();
+        }
+      });
       el.append(Kit.h("span", { text: "重复" }), cnt, body);
       el.addEventListener("click", function (ev) {
         if (running || Date.now() < suppressClickUntil || ev.target !== el) return;
-        run.touch(); if (active === b) active = null; else active = b; Kit.sfx.tap(); render();
+        ev.stopPropagation();
+        run.touch();
+        if (selectedBlk === b) { selectedBlk = null; active = null; }
+        else { selectedBlk = b; active = b; }
+        Kit.sfx.tap(); render();
       });
       el.addEventListener("pointerdown", function (ev) {
         if (ev.target && ev.target.closest && (ev.target.closest(".cnt") || (ev.target.closest(".blk") && ev.target.closest(".blk") !== el))) return;
+        ev.stopPropagation();
         beginPointerDrag(ev, { source: "program", kind: "rep", block: b, origList: ownerList, el: el });
       });
       b._bodyEl = body;
     } else {
-      el = Kit.h("button", { type: "button", class: "blk " + b.t, "data-t": b.t, "data-blk-idx": String(ownerIdx), testid: "blk-" + b.t, "aria-label": NAME[b.t] + "（点一下拿走，按住拖动）" });
+      el = Kit.h("button", {
+        type: "button", class: "blk " + b.t + (isSel ? " selected" : ""),
+        "data-t": b.t, "data-blk-idx": String(ownerIdx), "data-selected": isSel ? "1" : "0",
+        testid: "blk-" + b.t, "aria-label": NAME[b.t] + "（点一下编辑，拖出放置区撤销）"
+      });
       el.innerHTML = '<span class="ar">' + ARROW[b.t] + "</span>";
-      el.addEventListener("click", function (ev) { ev.stopPropagation(); if (running || Date.now() < suppressClickUntil) return; run.touch(); removeBlock(b); });
+      el.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        if (running || solvedLevel || Date.now() < suppressClickUntil) return;
+        run.touch();
+        if (selectedBlk === b) selectedBlk = null;
+        else { selectedBlk = b; active = null; }
+        Kit.sfx.tap(); render();
+      });
       el.addEventListener("pointerdown", function (ev) {
         ev.stopPropagation();
         beginPointerDrag(ev, { source: "program", kind: b.t, block: b, origList: ownerList, el: el });
@@ -1666,30 +1979,34 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     b._el = el;
     return el;
   }
-  function removeBlock(target) {
+  function removeBlock(target, silent) {
     (function rm(list) {
       var i = list.indexOf(target);
       if (i >= 0) { list.splice(i, 1); return true; }
       return list.some(function (b) { return b.t === "rep" && rm(b.body); });
     })(prog);
-    if (active === target) active = null;
-    Kit.sfx.pop(); clearMarks(); render();
+    if (active && containsBlock(target, active)) active = null;
+    if (selectedBlk && containsBlock(target, selectedBlk)) selectedBlk = null;
+    if (!silent) Kit.sfx.pop();
+    clearMarks(); render();
   }
   function render() {
     var box = Kit.$("program");
     if (!box) return;
     box.innerHTML = "";
-    if (!prog.length) box.appendChild(Kit.h("span", { class: "empty", text: "点或拖下面的积木，排成一条指令队伍" }));
-    prog.forEach(function (b, idx) { box.appendChild(blkEl(b, prog, idx)); });
+    if (!prog.length) box.appendChild(Kit.h("span", { class: "empty", text: "点或拖下面的积木排好队，点已放积木可编辑，拖出区域即撤销" }));
+    prog.forEach(function (b, idx) { box.appendChild(blkEl(b, prog, idx, 1)); });
     box.dataset.count = String(countBlocks(prog));
     box.dataset.code = codeOf(prog);
-    box.dataset.activeRep = active ? String(prog.indexOf(active)) : "";
+    box.dataset.activeRep = active ? repPathOf(prog, active, "") : "";
+    box.dataset.selected = selectedBlk ? (selectedBlk.t === "rep" ? "rep" : selectedBlk.t) : "";
     var runBtn = Kit.$("btn-run"); if (runBtn) runBtn.disabled = running || !prog.length;
     if (!running) updateHud(0, false, false);
+    renderEditor();
   }
   function codeOf(list) { return list.map(function (b) { return b.t === "rep" ? "R" + b.n + "(" + codeOf(b.body) + ")" : b.t.toUpperCase(); }).join(""); }
   function clearMarks() {
-    document.querySelectorAll(".blk.bad,.blk.run").forEach(function (e) { e.classList.remove("bad", "run"); });
+    document.querySelectorAll(".blk.bad,.blk.run,.blk.run-parent").forEach(function (e) { e.classList.remove("bad", "run", "run-parent"); });
     Object.keys(cellEls || {}).forEach(function (k) { cellEls[k].classList.remove("bumpcell", "nextcell"); });
   }
   function add(t) {
@@ -1701,10 +2018,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       Kit.say("最多只能用 <b>" + lv.maxBlocks + "</b> 块积木哦，想想怎么用得更少", { text: "最多只能用 " + lv.maxBlocks + " 块积木哦，想想怎么用得更少" });
       return;
     }
-    if (t === "rep" && active) { Kit.flash("重复里面不能再套重复啦", true); return; }
+    if (t === "rep" && active) {
+      var chk = canNestInto("rep", active);
+      if (!chk.ok) { flashNestReject(chk.reason); return; }
+    }
     var target = active ? active.body : prog;
     var b = newBlk(t);
     target.push(b);
+    selectedBlk = null;
     if (t === "rep") active = b;
     Kit.sfx.pop(); clearMarks(); render();
   }
@@ -1713,20 +2034,45 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   function runProgram() {
     if (running || solvedLevel || !prog.length) return;
     cleanupDrag();
+    selectedBlk = null; hideEditor();
     run.touch(); running = true; clearMarks(); resetRobot();
-    var seq = flatten(prog, [], []);
+    var flat = flattenProgram(prog, lv.maxRepeatDepth, lv.maxSteps);
+    var seq = flat.seq;
     var sim = simulate(seq);
+    if (flat.truncated && !sim.reached && sim.bump < 0) {
+      running = false;
+      document.getElementById("app").dataset.running = "0";
+      if (flat.overflowRep && flat.overflowRep._el) flat.overflowRep._el.classList.add("bad");
+      var reasonKey = flat.limitReason === "depth" ? "depth_limit" : "step_limit";
+      wrongsInLevel += 1;
+      run.wrong({ level: li, code: codeOf(prog), reason: reasonKey, max_steps: lv.maxSteps, max_depth: lv.maxRepeatDepth }, "limit", lv.goal.x + "," + lv.goal.y);
+      Kit.sfx.soft(); runBtnOn();
+      var limitMsg = flat.limitReason === "depth"
+        ? "重复嵌套太深啦（最多 " + lv.maxRepeatDepth + " 层），拆开一点试试吧"
+        : "指令展开超过 " + lv.maxSteps + " 步上限啦！为防止小机器人绕晕已自动停下，调小重复次数试试吧";
+      Kit.flash("步数超过上限，已自动停下保护～", true);
+      Kit.say(limitMsg, { text: limitMsg, speak: true });
+      return;
+    }
     var tok = ++runTok;
     var runBtn = Kit.$("btn-run"); if (runBtn) runBtn.disabled = true;
     document.getElementById("app").dataset.running = "1";
+    var stepDelay = sim.log.length > 18 ? Math.max(240, Math.round(460 - (sim.log.length - 18) * 12)) : 460;
     var i = 0;
+    function clearStepRun() {
+      document.querySelectorAll(".blk.run,.blk.run-parent").forEach(function (e) { e.classList.remove("run", "run-parent"); });
+    }
     function step() {
       if (tok !== runTok) return;
-      if (i > 0) { var prev = seq[i - 1].blk; if (prev._el) prev._el.classList.remove("run"); }
+      clearStepRun();
       if (i >= sim.log.length - 1) return finish();
-      var blk = seq[i] && seq[i].blk;
+      var curStep = seq[i];
+      var blk = curStep && curStep.blk;
       var st = sim.log[i + 1];
       if (blk && blk._el) blk._el.classList.add("run");
+      if (curStep && curStep.reps) {
+        curStep.reps.forEach(function (r) { if (r._el) r._el.classList.add("run-parent"); });
+      }
       if (st.bump) {
         Kit.sfx.soft();
         robotEl.classList.add("bump");
@@ -1744,7 +2090,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           Kit.later((function (el) { return function () { el.classList.remove("bonkcell"); }; })(bkc), 320);
         }
         i += 1;
-        Kit.later(step, 380);
+        Kit.later(step, Math.min(380, stepDelay));
         return;
       }
       var ev = st.ev || {};
@@ -1773,12 +2119,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       else if (ev.item || ev.item2) { Kit.sfx.pop(); }
       else Kit.sfx.step(Math.min(8, i + 1));
       i += 1;
-      Kit.later(step, 460);
+      Kit.later(step, stepDelay);
     }
     function finish() {
       running = false;
       document.getElementById("app").dataset.running = "0";
-      document.querySelectorAll(".blk.run").forEach(function (e) { e.classList.remove("run"); });
+      clearStepRun();
       if (sim.reached) return win();
       lose(seq, sim);
     }
@@ -1897,8 +2243,9 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
   function loadLevel() {
     cleanupDrag();
+    hideEditor();
     Kit.clearTimers(); runTok += 1;
-    lv = levels[li]; prog = []; active = null; running = false; wrongsInLevel = 0; solvedLevel = false;
+    lv = levels[li]; prog = []; active = null; selectedBlk = null; running = false; wrongsInLevel = 0; solvedLevel = false;
     var badgeText = cfg.title;
     if (lv.stageLabel) badgeText = lv.stageLabel + (lv.title ? " · " + lv.title : "");
     else if (lv.title) badgeText = cfg.title + " · " + lv.title;
@@ -1908,10 +2255,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var map = buildMap();
     var program = Kit.h("div", { class: "program", id: "program", testid: "program" });
     program.addEventListener("click", function (ev) {
-      if (running || Date.now() < suppressClickUntil || ev.target !== program || !active) return;
-      run.touch(); active = null; Kit.sfx.tap(); render();
+      if (running || Date.now() < suppressClickUntil || ev.target !== program || (!active && !selectedBlk)) return;
+      run.touch(); active = null; selectedBlk = null; Kit.sfx.tap(); render();
     });
     var pal = Kit.h("div", { class: "palette", testid: "palette" });
+    pal.appendChild(Kit.h("div", { class: "palette-rm-tip", testid: "palette-rm-tip", text: "松手撤销删除" }));
+    paletteEl = pal;
     var kinds = { forward: ["f", "前进"], left: ["l", "左转"], right: ["r", "右转"], repeat: ["rep", "重复"] };
     lv.allow.forEach(function (a) {
       var k = kinds[a];
@@ -1930,11 +2279,18 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     go.addEventListener("click", runProgram);
     undo.addEventListener("click", function () {
       if (running) return; run.touch();
+      selectedBlk = null;
       var list = active ? active.body : prog;
-      if (!list.length && active) { active = null; list = prog; }
-      list.pop(); Kit.sfx.pop(); clearMarks(); render();
+      if (!list.length && active) {
+        var loc = findBlockLoc(prog, active);
+        active = loc ? loc.parentRep : null;
+        list = active ? active.body : prog;
+      }
+      var popped = list.pop();
+      if (popped && active && containsBlock(popped, active)) active = null;
+      Kit.sfx.pop(); clearMarks(); render();
     });
-    clear.addEventListener("click", function () { if (running) return; run.touch(); prog.length = 0; active = null; clearMarks(); resetRobot(); render(); });
+    clear.addEventListener("click", function () { if (running) return; run.touch(); prog.length = 0; active = null; selectedBlk = null; clearMarks(); resetRobot(); render(); });
     var defaultPrompt = lv.items.length ? "顺路收齐宝贝，再走到旗子那里" : "排好指令，帮小机器人走到旗子那里";
     var side = Kit.h("div", { class: "side" }, [
       Kit.h("div", { class: "prompt", testid: "prompt", text: lv.prompt || defaultPrompt }),
@@ -1942,14 +2298,19 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     ]);
     main.appendChild(Kit.h("div", { class: "play" }, [map, side]));
     resetRobot(); render();
-    document.getElementById("app").dataset.level = String(li);
+    var appEl = document.getElementById("app");
+    appEl.dataset.level = String(li);
+    appEl.dataset.nestedRepeat = lv.allowNestedRepeat ? "1" : "0";
+    appEl.dataset.maxRepeatDepth = String(lv.maxRepeatDepth);
+    appEl.dataset.maxSteps = String(lv.maxSteps);
     var tipTxt;
-    if (lv.parBlocks) tipTxt = "用“重复”积木不超过 " + lv.parBlocks + " 块可拿三星徽章；最多可用 " + lv.maxBlocks + " 块";
+    if (lv.parBlocks && lv.allowNestedRepeat) tipTxt = "本关支持「重复里套重复」（最多 " + lv.maxRepeatDepth + " 层），不超过 " + lv.parBlocks + " 块拿三星；拖出放置区可撤销";
+    else if (lv.parBlocks) tipTxt = "用“重复”积木不超过 " + lv.parBlocks + " 块可拿三星徽章；最多可用 " + lv.maxBlocks + " 块";
     else if (lv.allow.indexOf("repeat") >= 0) tipTxt = "积木最多 " + lv.maxBlocks + " 块；用“重复”可以少放几块哦";
     else if (lv.hasAnySwitch) tipTxt = "先踩红色开关搭起小桥，再过河去旗子那里";
     else if (lv.hasAnyKey) tipTxt = "先去捡金钥匙，锁着的门会自动打开哦";
     else if (lv.items.length) tipTxt = "路上把所有" + (COLLECT_NAME[lv.collectible] || "小星星") + "都收齐，再去旗子那里吧";
-    else tipTxt = "点积木排队，最后按“出发”";
+    else tipTxt = "点积木排队，点已放积木可编辑，拖出放置区即撤销";
     Kit.say(tipTxt, { text: tipTxt });
     Kit.speak(Kit.$("main").querySelector(".prompt").textContent);
   }
@@ -1992,7 +2353,18 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
   Kit.chrome("积木走迷宫");
   main = Kit.$("main");
-  window.addEventListener("resize", applyGridSize);
+  window.addEventListener("resize", function () { applyGridSize(); renderEditor(); });
+  document.addEventListener("pointerdown", function () { suppressClickUntil = 0; }, true);
+  document.addEventListener("click", function (ev) {
+    if (!selectedBlk || running) return;
+    if (ev.target && ev.target.closest && (ev.target.closest(".blk") || ev.target.closest(".blk-editor"))) return;
+    selectedBlk = null; render();
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && selectedBlk && !running) {
+      selectedBlk = null; render();
+    }
+  });
   Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
 })();
 </script>

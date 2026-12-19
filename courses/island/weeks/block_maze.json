@@ -1,10 +1,10 @@
 {
   "module": "block_maze_pack",
-  "description": "小小AI启蒙岛 · 编程积木冒险岛 6 阶 35 关模块化关卡包（单点引入→至少 2 关稍复杂进阶巩固发挥价值，含实心挡板借力循环与水洼区分）",
+  "description": "小小AI启蒙岛 · 编程积木冒险岛 6 阶 37 关模块化关卡包（单点引入→至少 2 关稍复杂进阶巩固发挥价值，含实心挡板借力循环、水洼区分与中高阶嵌套循环专题）",
   "weeks": [
     {
       "week": 21,
-      "title": "编程积木冒险岛（6 阶 35 关）",
+      "title": "编程积木冒险岛（6 阶 37 关）",
       "lessons": [
         {
           "id": "maze-stage-1",
@@ -182,6 +182,7 @@
                 "map": ["S......G"],
                 "dir": "E",
                 "allow": ["forward", "repeat"],
+                "allow_nested_repeat": false,
                 "max_blocks": 9,
                 "par_blocks": 2,
                 "prompt": "路好长呀！用「重复」积木只要 2 块就能走完！"
@@ -192,6 +193,7 @@
                 "map": ["S.*.*.", "WWWWW.", "WWWWWG"],
                 "dir": "E",
                 "allow": ["forward", "right", "repeat"],
+                "allow_nested_repeat": false,
                 "collectible": "star",
                 "max_blocks": 12,
                 "par_blocks": 5,
@@ -203,10 +205,11 @@
                 "map": ["S.*.*.", "WWWWW.", "WWWWW*", "WWWWW.", "WWWWW.", "WWWWWG"],
                 "dir": "E",
                 "allow": ["forward", "right", "repeat"],
+                "allow_nested_repeat": true,
                 "collectible": "star",
                 "max_blocks": 14,
                 "par_blocks": 5,
-                "prompt": "两段长廊中间夹个右转，组合两个「重复」拿三星！"
+                "prompt": "两段长廊一模一样！组合两个「重复」或试试「重复里套重复」更省块！"
               },
               {
                 "stage_label": "第 3 阶 · 循环思维",
@@ -214,6 +217,7 @@
                 "map": ["S.WW", "W..W", "WW..", "WWWG"],
                 "dir": "E",
                 "allow": ["forward", "left", "right", "repeat"],
+                "allow_nested_repeat": true,
                 "max_blocks": 15,
                 "par_blocks": 5,
                 "prompt": "每一级阶梯走法都一样！把一串动作放进「重复」里！"
@@ -224,6 +228,7 @@
                 "map": ["S.RRR", "R*.RR", "RR*.R", "RRR*.", "RRRRG"],
                 "dir": "E",
                 "allow": ["forward", "left", "right", "repeat"],
+                "allow_nested_repeat": true,
                 "collectible": "diamond",
                 "max_blocks": 18,
                 "par_blocks": 5,
@@ -235,10 +240,11 @@
                 "map": ["S..*", "#WW.", "#WW.", "G..*"],
                 "dir": "E",
                 "allow": ["forward", "left", "right", "repeat"],
+                "allow_nested_repeat": true,
                 "collectible": "star",
                 "max_blocks": 15,
                 "par_blocks": 5,
-                "prompt": "三条边一模一样！把「走三步右转」重复 3 次拿三星！"
+                "prompt": "三条边一模一样！试试「重复×3」套「重复×3前进+右转」只要 4 块！"
               }
             ]
           },
@@ -403,7 +409,7 @@
         },
         {
           "id": "maze-stage-6",
-          "title": "第 6 阶：终极机关大城堡（3 关）",
+          "title": "第 6 阶：终极机关大城堡（5 关）",
           "domain": "coding",
           "kind": "template",
           "template": "block_maze",
@@ -417,6 +423,7 @@
                 "map": ["S.A#A.K", "###W##.", "GD.B##B"],
                 "dir": "E",
                 "allow": ["forward", "left", "right", "repeat"],
+                "allow_nested_repeat": true,
                 "max_blocks": 16,
                 "par_blocks": 8,
                 "prompt": "穿蓝门拿金钥匙，再穿紫门打开大锁门！"
@@ -427,6 +434,7 @@
                 "map": ["S..X.K#", ".P.W#.#", "###W#*#", "###GD.#"],
                 "dir": "E",
                 "allow": ["forward", "left", "right", "repeat"],
+                "allow_nested_repeat": true,
                 "collectible": "diamond",
                 "max_blocks": 20,
                 "par_blocks": 11,
@@ -438,14 +446,58 @@
                 "map": ["S.P.##A", "##.###*", "##X.K#D", "####A#G"],
                 "dir": "E",
                 "allow": ["forward", "left", "right", "repeat"],
+                "allow_nested_repeat": true,
                 "collectible": "star",
                 "max_blocks": 18,
                 "par_blocks": 10,
                 "prompt": "开关搭桥→拿钥匙→穿传送门→开门摘星终极大通关！"
+              },
+              {
+                "stage_label": "第 6 阶 · 嵌套循环",
+                "title": "6-4 双循环大回廊",
+                "map": [
+                  "S.....*",
+                  "#WWWWW.",
+                  "#WWWWW.",
+                  "#WWWWW.",
+                  "#WWWWW.",
+                  "#WWWWW.",
+                  "G.....*"
+                ],
+                "dir": "E",
+                "allow": ["forward", "left", "right", "repeat"],
+                "allow_nested_repeat": true,
+                "max_repeat_depth": 3,
+                "max_steps": 120,
+                "collectible": "star",
+                "max_blocks": 16,
+                "par_blocks": 4,
+                "prompt": "三条长廊一模一样！用「重复×3」套「重复×6前进+右转」只要 4 块！"
+              },
+              {
+                "stage_label": "第 6 阶 · 嵌套循环",
+                "title": "6-5 钥匙锁门套娃城",
+                "map": [
+                  "S....K",
+                  "#WWWW.",
+                  "GWWWW.",
+                  "DWWWW.",
+                  ".WWWW.",
+                  "*....*"
+                ],
+                "dir": "E",
+                "allow": ["forward", "left", "right", "repeat"],
+                "allow_nested_repeat": true,
+                "max_repeat_depth": 3,
+                "max_steps": 120,
+                "collectible": "star",
+                "max_blocks": 16,
+                "par_blocks": 4,
+                "prompt": "用「重复×4」套「重复×5前进+右转」，4 块积木拿钥匙开门直奔终点！"
               }
             ]
           },
-          "subtitle": "第 6 阶共 3 关：综合运用循环、挡板借力、金钥匙、传送门与开关小桥，挑战终极城堡！"
+          "subtitle": "第 6 阶共 5 关：综合运用嵌套循环、挡板借力、金钥匙、传送门与开关小桥，挑战终极城堡！"
         }
       ]
     }

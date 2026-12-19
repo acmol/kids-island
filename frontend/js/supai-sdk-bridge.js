@@ -79,6 +79,9 @@ export class SupaiSdkBridge {
       clientId: null,
       actionCount: 0,
       pushCount: 0,
+      notifyCount: 0,
+      lastNotifySummary: "",
+      lastNotifyAt: 0,
     };
   }
 
@@ -179,9 +182,15 @@ export class SupaiSdkBridge {
 
   async pushState({ notifyAgent = false, summary = "" } = {}) {
     if (!this.sdk || this.state.status !== "connected") return null;
+    const cleanSummary = String(summary || "").slice(0, 280);
     try {
-      const res = await this.sdk.pushState({ notifyAgent: !!notifyAgent, summary: String(summary || "").slice(0, 240) });
+      const res = await this.sdk.pushState({ notifyAgent: !!notifyAgent, summary: cleanSummary });
       this.state.pushCount += 1;
+      if (notifyAgent) {
+        this.state.notifyCount += 1;
+        this.state.lastNotifySummary = cleanSummary;
+        this.state.lastNotifyAt = Date.now();
+      }
       return res;
     } catch (e) {
       return null;

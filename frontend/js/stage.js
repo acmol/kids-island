@@ -60,17 +60,57 @@ function fontStyle(fontUri) {
   return `<style>@font-face{font-family:"KidsRound";src:url("${src}") format("truetype");font-display:swap}</style>`;
 }
 
-function bridgeBootstrap(args, fontUri, voiceMuted = false) {
+function makeStageNonce() {
+  try {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const arr = new Uint8Array(8);
+      window.crypto.getRandomValues(arr);
+      return Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+  } catch (e) { /* ignore */ }
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function bridgeBootstrap(args, fontUri, voiceMuted = false, stageNonce = "") {
   let argsJson = "{}";
   try {
     argsJson = JSON.stringify(args && typeof args === "object" ? args : {});
   } catch (e) { argsJson = "{}"; }
   argsJson = argsJson.replace(/</g, "\\u003c").replace(/[\u2028\u2029]/g, " ");
+  const safeNonce = JSON.stringify(String(stageNonce || "")).replace(/</g, "\\u003c");
   return `${fontStyle(fontUri)}<script>(function(){
   try { window.supai = window.supai || {}; window.supai.args = ${argsJson}; } catch (e) {}
   window.__kidsVoiceCallMuted = ${voiceMuted ? "true" : "false"};
+  var __kiNonce = ${safeNonce};
+  var __kiFinishedSent = {};
   function post(name, data) {
     try { window.parent.postMessage({ source: "kids-island-stage", stage: String(name || ""), data: data == null ? null : data }, "*"); } catch (e) {}
+  }
+  function postGame(type, data) {
+    var payload = data && typeof data === "object" ? data : {};
+    if (type === "kids-island:game_finished") {
+      var rk = payload.run_id ? String(payload.run_id) : "__default__";
+      if (__kiFinishedSent[rk]) return false;
+      __kiFinishedSent[rk] = true;
+    }
+    try {
+      window.parent.postMessage({
+        type: type,
+        protocol: "kids-island-game",
+        version: 1,
+        nonce: __kiNonce,
+        data: payload
+      }, "*");
+      return true;
+    } catch (e) { return false; }
+  }
+  if (!window.KidsGame || typeof window.KidsGame !== "object") {
+    window.KidsGame = {
+      protocol: "kids-island-game",
+      version: 1,
+      finish: function (data) { return postGame("kids-island:game_finished", data); },
+      progress: function (data) { return postGame("kids-island:game_progress", data); }
+    };
   }
   if (!window.StageBridge || typeof window.StageBridge !== "object") {
     window.StageBridge = { init: function () {}, onAct: function () {}, emit: post };
@@ -202,8 +242,8 @@ function bridgeBootstrap(args, fontUri, voiceMuted = false) {
 })();<\/script>`;
 }
 
-export function buildTemplateDocument(html, args, fontUri = null, voiceMuted = false) {
-  const snippet = bridgeBootstrap(args, fontUri, voiceMuted);
+export function buildTemplateDocument(html, args, fontUri = null, voiceMuted = false, stageNonce = "") {
+  const snippet = bridgeBootstrap(args, fontUri, voiceMuted, stageNonce);
   if (typeof html !== "string") html = "";
   const isFull = /<html[\s>]/i.test(html) || /<!doctype/i.test(html);
   if (!isFull) {
@@ -235,6 +275,7 @@ export class StageManager {
     this.token = 0;
     this.current = null;
     this.iframe = null;
+    this.stageNonce = null;
     this.videoEl = null;
     this.videoPlaying = false;
     this.bobo = null;
@@ -262,6 +303,7 @@ export class StageManager {
       if (this.options.onVideoChange) this.options.onVideoChange(false);
     }
     this.iframe = null;
+    this.stageNonce = null;
     this.bobo = null;
     this.imageState = null;
     this.root.replaceChildren();
@@ -322,10 +364,12 @@ export class StageManager {
     iframe.setAttribute("allow", "autoplay");
     iframe.setAttribute("title", meta.title || (kind === "template" ? "互动小游戏" : "互动小舞台"));
     iframe.setAttribute("data-testid", "stage-iframe");
+    const stageNonce = makeStageNonce();
     iframe.dataset.kind = kind;
     iframe.dataset.template = cmd.template || "";
-    iframe.srcdoc = buildTemplateDocument(html, args, fontUri, this.voiceMuted);
+    iframe.srcdoc = buildTemplateDocument(html, args, fontUri, this.voiceMuted, stageNonce);
     this.iframe = iframe;
+    this.stageNonce = stageNonce;
     this.root.replaceChildren(iframe);
   }
 
@@ -726,12 +770,17 @@ export class StageManager {
     return !!(this.iframe && source && source === this.iframe.contentWindow);
   }
 
+  getStageNonce() {
+    return this.stageNonce || null;
+  }
+
   getState() {
     return {
       kind: this.current ? this.current.kind : "none",
       token: this.token,
       scene: this.current && this.current.cmd ? (this.current.cmd.scene || null) : null,
       template: this.current && this.current.cmd ? (this.current.cmd.template || null) : null,
+      caption: this.current && this.current.cmd && typeof this.current.cmd.caption === "string" ? this.current.cmd.caption : null,
       videoPlaying: this.videoPlaying,
       hasIframe: !!this.iframe,
       bobo: this.bobo ? this.bobo.getState() : null,

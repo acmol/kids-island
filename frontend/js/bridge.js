@@ -32,6 +32,7 @@ export class StateBridgeClient {
     getOpenLayer,
     isRestOpen,
     getVoiceActive,
+    getGameFinishSnapshot,
     stageViewEl,
     onIdleTriggered,
     syncIntervalMs = 120000,
@@ -46,6 +47,7 @@ export class StateBridgeClient {
     this.getOpenLayer = getOpenLayer;
     this.isRestOpen = isRestOpen;
     this.getVoiceActive = getVoiceActive || (() => false);
+    this.getGameFinishSnapshot = getGameFinishSnapshot || (() => ({}));
     this.stageViewEl = stageViewEl;
     this.onIdleTriggered = onIdleTriggered || (() => {});
     this.syncIntervalMs = syncIntervalMs;
@@ -148,6 +150,7 @@ export class StateBridgeClient {
       viewport: { width: window.innerWidth || 0, height: window.innerHeight || 0 },
       stage_html_summary: this._extractStageHtmlSummary(),
       recent_actions: this.recentActions.slice(-3),
+      ...(this.getGameFinishSnapshot ? this.getGameFinishSnapshot() : {}),
     };
     return snap;
   }

@@ -82,6 +82,68 @@
 { "event": "child.speak", "transcript": "我想换成消防车数数" }
 ```
 
+### 3.3 游戏结束主动通知与 `stage_kind=html` 标准 `postMessage` 协议（#713）
+
+为让常驻站点助手在每个小游戏玩结束时第一时间感知结果并鼓励孩子，同时严格控制模型 token 与流量消耗，启蒙岛统一执行以下事件推送原则与协议：
+
+1. **克制推送原则（核心纪律）**：
+   - **仅在整局游戏结束 / 通关**（等极少数必须助手立即响应的重要节点）通过同路站点 SDK（`window.SupaiSiteSDK` → `POST /_supai/agent/state`，`notify_agent: true` + `event_summary`）向常驻站点助手主动推送**唯一一条**极简结构化通知。
+   - **绝不推送高频微事件**：单步点击、每道小题中间进度（`game_progress`）仅在前端限流静默写入状态快照，**永不触发 `notify_agent: true`**，只有孩子主动开口或助手按需查询状态时才读取快照。
+   - **同局幂等防重**：无论是内置小游戏模板（全部 9 套模板 + 课程内置 HTML，统一经 `lesson.result` 出口）还是 AI 现场生成的 HTML 小游戏，同一局结束（同一 `stageToken` + `run_id`）至多发送 1 次通知，同时施加 1200ms 冷却防刷保护。
+
+2. **`stage_kind=html` 沙箱小游戏标准 `postMessage` 协议（`protocol: "kids-island-game"`, `version: 1`）**：
+   - AI 通过 `stage_command`（`kind: "html"`）或 `remix_lesson` 现场编写的小游戏运行在 `sandbox="allow-scripts"`（无 `allow-same-origin`）隔离 iframe 内。
+   - **方式 A（零依赖原生 `postMessage`，推荐直接复制）**：
+     ```html
+     <script>
+       // 仅在整局游戏通关/结束时调用一次（切勿在单步点击或每道小题时调用）
+       function reportGameFinished() {
+         window.parent.postMessage({
+           type: "kids-island:game_finished",
+           protocol: "kids-island-game",
+           version: 1,
+           data: {
+             game_name: "小熊森林数数",   // 游戏名称（<=60字）
+             run_id: "bear-count-1",     // 可选，同一局保持不变用于幂等去重；点击“再玩一局”时可换新 id
+             cleared: true,              // 是否通关（boolean）
+             reason: "cleared",          // cleared | completed | win | finished | failed | timeout | quit | stopped
+             score: 100,                 // 可选，0..100
+             stars: 3,                   // 可选，0..3
+             correct_count: 5,           // 可选，答对题数
+             total_count: 5,             // 可选，总题数
+             wrong_count: 0,             // 可选，错误次数
+             duration_sec: 18,           // 可选，耗时（秒）；也兼容 duration_ms
+             note: "连续答对5题！"        // 可选，简短补充（<=80字）
+           }
+         }, "*");
+       }
+
+       // 可选：静默上报阶段进度（仅更新前端本地快照，绝不触发助手推送，限流 >=1s/次）
+       function reportProgress(step, totalSteps, correctCount) {
+         window.parent.postMessage({
+           type: "kids-island:game_progress",
+           protocol: "kids-island-game",
+           version: 1,
+           data: { game_name: "小熊森林数数", step: step, total_steps: totalSteps, correct_count: correctCount }
+         }, "*");
+       }
+     </script>
+     ```
+   - **方式 B（宿主自动注入的辅助对象 `window.KidsGame`）**：
+     ```javascript
+     window.KidsGame && window.KidsGame.finish({
+       game_name: "小熊森林数数", cleared: true, score: 100, stars: 3,
+       correct_count: 5, total_count: 5, duration_sec: 18
+     });
+     window.KidsGame && window.KidsGame.progress({ step: 2, total_steps: 5, correct_count: 2 });
+     ```
+
+3. **宿主安全校验边界（`frontend/js/game-finish-bridge.js`）**：
+   - **来源校验**：强制 `event.source === activeIframe.contentWindow`（拒绝来自主窗口、其他 iframe 或已销毁旧舞台的伪造消息）。
+   - **协议与版本校验**：校验 `protocol === "kids-island-game"`、`version === 1`；若携带 `nonce` 必须匹配当前舞台实例随机下发的 `stageNonce`。
+   - **体积与字段白名单**：整条消息 UTF-8 体积 `<= 4096` 字节，所有字段按白名单做类型/数值范围裁剪，并清洗脱敏 `Bearer` / `cookie` / `token` / `parent_token` 等敏感片段。
+   - **防重与防刷**：同局幂等去重 + 1200ms 结束冷却 + 单舞台上限（20 次）+ 进度 1000ms 节流；异常拦截均写入脱敏诊断日志与 `window.__kidsIsland.getState().gameFinish`。
+
 ---
 
 ## 4. 后台确定性业务与状态注入桥

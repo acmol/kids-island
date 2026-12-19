@@ -41,9 +41,24 @@ class StageAct(BaseModel):
     op: Literal["stage.act"]
     action: str = Field(min_length=1, max_length=64)
     payload: dict[str, Any] = Field(default_factory=dict)
+    target_client_id: str | None = Field(default=None, max_length=80)
 
 
-Command = Annotated[Union[StageShow, SubtitleSpeak, StageAct], Field(discriminator="op")]
+class StageEval(BaseModel):
+    op: Literal["stage.eval"]
+    request_id: str = Field(min_length=1, max_length=64)
+    code: str = Field(min_length=1, max_length=16000)
+    target_client_id: str | None = Field(default=None, max_length=80)
+
+
+class StageCapture(BaseModel):
+    op: Literal["stage.capture"]
+    request_id: str = Field(min_length=1, max_length=64)
+    reason: str = Field(default="", max_length=200)
+    target_client_id: str | None = Field(default=None, max_length=80)
+
+
+Command = Annotated[Union[StageShow, SubtitleSpeak, StageAct, StageEval, StageCapture], Field(discriminator="op")]
 command_adapter: TypeAdapter = TypeAdapter(Command)
 
 

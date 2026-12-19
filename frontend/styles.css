@@ -193,6 +193,14 @@ button { touch-action: manipulation; }
 .corner-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #ddb473; }
 .jar-btn { background: linear-gradient(180deg, #fffbe0, #ffe58f); box-shadow: 0 5px 0 #d7a33d, 0 8px 14px rgba(140, 95, 45, .16); padding-right: 12px; }
 .jar-btn:active { box-shadow: 0 1px 0 #d7a33d; }
+.call-btn { position: relative; background: linear-gradient(180deg, #e3f9e5, #b4ebb8); color: #22663a; box-shadow: 0 5px 0 #5db36d, 0 8px 14px rgba(54, 132, 67, .16); }
+.call-btn:active { box-shadow: 0 1px 0 #5db36d; }
+.call-btn.off { background: linear-gradient(180deg, #f7f2e8, #e6dccb); color: #7c6954; box-shadow: 0 5px 0 #bfb29d, 0 6px 12px rgba(120, 100, 75, .12); }
+.call-btn.off:active { box-shadow: 0 1px 0 #bfb29d; }
+.call-btn.off .call-dot { background: #b5a794; box-shadow: none; animation: none; }
+.call-dot { width: 9px; height: 9px; border-radius: 50%; background: #2fbf5d; box-shadow: 0 0 0 4px rgba(47, 191, 93, .28); flex: 0 0 auto; animation: callPulse 1.6s ease-in-out infinite; }
+.call-btn.live .call-dot { background: #19a94b; box-shadow: 0 0 0 5px rgba(25, 169, 75, .36); }
+@keyframes callPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.22); opacity: .7; } }
 .jar-count { min-width: 22px; text-align: center; font-size: clamp(20px, 2.3vw, 25px); color: #b95f1b; }
 .jar-btn.pop { animation: jarPop .65s ease; }
 @keyframes jarPop {

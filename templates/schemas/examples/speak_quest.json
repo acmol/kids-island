@@ -1,0 +1,61 @@
+[
+  {
+    "name": "自然识字与吹泡泡魔法",
+    "args": {
+      "title": "自然魔法开口秀",
+      "theme": "meadow",
+      "rounds": [
+        {
+          "type": "say",
+          "target": "日",
+          "pinyin": "rì",
+          "meaning": "太阳",
+          "aliases": ["太阳", "大太阳"],
+          "token": "sun:yellow",
+          "prompt": "大声念出「日」或「太阳」，点亮金色阳光！"
+        },
+        {
+          "type": "energy",
+          "scene": "bubble",
+          "threshold": 0.05,
+          "duration_ms": 1200,
+          "spell": "呼——",
+          "prompt": "对着麦克风吹口气，把大泡泡吹起来！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "森林叫醒小熊与风车冒险",
+    "args": {
+      "title": "森林声音大冒险",
+      "theme": "forest",
+      "rounds": [
+        {
+          "type": "say",
+          "target": "苹果",
+          "pinyin": "píng guǒ",
+          "aliases": ["红苹果", "大苹果"],
+          "token": "apple:red",
+          "prompt": "念出魔法水果「苹果」，让小树长出果子！"
+        },
+        {
+          "type": "energy",
+          "scene": "wake_bear",
+          "threshold": 0.05,
+          "duration_ms": 1200,
+          "spell": "小熊起床啦！",
+          "prompt": "大声喊「小熊起床啦！」，把瞌睡小熊叫醒！"
+        },
+        {
+          "type": "energy",
+          "scene": "windmill",
+          "threshold": 0.05,
+          "duration_ms": 1200,
+          "spell": "呼呼呼",
+          "prompt": "用力吹一吹，让七彩小风车转起来！"
+        }
+      ]
+    }
+  }
+]

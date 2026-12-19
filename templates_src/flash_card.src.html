@@ -170,6 +170,10 @@
     Kit.say("点一点<b>“看一看怎么变”</b>，看看图画怎么变成字", { text: "点一点“看一看怎么变”，看看图画怎么变成字" });
     Kit.later(function () { speakCard(c); }, 350);
     main._setFrame = setFrame;
+    Kit.reportState({
+      template: "flash_card", phase: "learn", card_index: ci, cards_total: cfg.cards.length,
+      card: { id: c.id, glyph: c.glyph, pinyin: c.pinyin, meaning: c.meaning, say: c.say }
+    });
   }
   function playEvolution(c, setFrame) {
     Kit.clearTimers();
@@ -258,10 +262,19 @@
         Kit.say("看，跳动的就是答案，点点它吧", { text: "看，跳动的就是答案，点点它吧", speak: true });
       }
     }
-    main.append(prompt, hear, tiles, peek, confirm);
+    var cue = Kit.VoiceCall.mountCue({ label: "直接念字", hint: "大声读出正确的字或意思，波波就能帮你选上哦！" });
+    var hearRow = Kit.h("div", { class: "row" }, [hear, cue]);
+    main.append(prompt, hearRow, tiles, peek, confirm);
     main.dataset.question = String(qi);
-    Kit.say("按<b>小喇叭</b>可以再听一遍", { text: "按小喇叭可以再听一遍" });
+    Kit.say("按<b>小喇叭</b>可以再听一遍，也可以直接大声念出来", { text: "按小喇叭可以再听一遍，也可以直接大声念出来" });
     Kit.later(function () { Kit.speak(q.say); }, 400);
+    Kit.reportState({
+      template: "flash_card", phase: "quiz", question_index: qi, questions_total: cfg.questions.length,
+      say: q.say, multi: q.multi,
+      answers: q.answers.map(function (id) { return { id: id, glyph: cfg.ids[id].glyph, meaning: cfg.ids[id].meaning }; }),
+      options: q.options.map(function (id) { return { id: id, glyph: cfg.ids[id].glyph, meaning: cfg.ids[id].meaning }; }),
+      hint_for_agent: "小朋友可直接念出目标字或词；Agent 听懂后发 stage.act voice_answer {glyph/id/transcript} 即可答题"
+    });
   }
   function endQuiz() {
     Kit.progress(cfg.questions.length, cfg.questions.length);
@@ -272,6 +285,55 @@
     run.finish({ rounds: cfg.questions.length, learned_chars: charsOf(cards) });
   }
 
+  function submitVoiceCard(p) {
+    if (!cfg || run.finished) return;
+    var tilesBox = main.querySelector(".tiles");
+    if (!tilesBox) {
+      // 学习阶段跟读当前字给予鼓励
+      var c = cfg.cards[ci];
+      var spoken = String(p.transcript || p.spoken || p.glyph || "").trim();
+      if (c && spoken && Kit.voiceMatch.matchText(spoken, [c.glyph, c.say, c.meaning]).matched) {
+        Kit.sfx.ok(); Kit.flash("跟读得真棒！"); Kit.bobo("happy", 600);
+      }
+      return;
+    }
+    var q = cfg.questions[qi];
+    if (!q) return;
+    var tileEls = Array.prototype.slice.call(tilesBox.querySelectorAll(".tile"));
+    var matchedIds = [];
+    if (p.id) {
+      matchedIds = [String(p.id)];
+    } else if (p.glyph) {
+      tileEls.forEach(function (t) { if (t.dataset.glyph === String(p.glyph)) matchedIds.push(t.dataset.id); });
+    } else {
+      var text = String(p.transcript || p.spoken || p.text || "").trim();
+      if (!text) return;
+      q.options.forEach(function (id) {
+        var card = cfg.ids[id];
+        if (!card) return;
+        var targets = [card.glyph, card.say, card.meaning].filter(Boolean);
+        if (Kit.voiceMatch.matchText(text, targets, { alternatives: p.alternatives }).matched) {
+          matchedIds.push(id);
+        }
+      });
+    }
+    if (!matchedIds.length) return;
+    if (q.multi) {
+      matchedIds.forEach(function (id) {
+        var el = tilesBox.querySelector('.tile[data-id="' + id + '"]');
+        if (el && !el.classList.contains("sel") && !el.classList.contains("gone")) el.click();
+      });
+      var selCount = tilesBox.querySelectorAll(".tile.sel").length;
+      if (selCount >= q.answers.length) {
+        var cbtn = main.querySelector('[data-testid="confirm"]');
+        if (cbtn) cbtn.click();
+      }
+    } else {
+      var targetEl = tilesBox.querySelector('.tile[data-id="' + matchedIds[0] + '"]');
+      if (targetEl && !targetEl.disabled) targetEl.click();
+    }
+  }
+
   function init(a) {
     argsRaw = a;
     if (run) run.dispose();
@@ -280,6 +342,7 @@
     Kit.voiceOn = cfg.voice;
     document.getElementById("badge-text").textContent = cfg.title;
     run = new Kit.Run("flash_card", { idleSec: cfg.idleSec });
+    Kit.VoiceCall.on("transcript", function (ev) { if (ev && ev.transcript) submitVoiceCard(ev); });
     ci = 0; visited = {}; learned = [];
     if (cfg.phase === "quiz") startQuiz(); else showCard();
     document.body.dataset.ready = String(Date.now());
@@ -287,7 +350,9 @@
   }
   function act(action, p) {
     if (!cfg || run.finished) return;
-    if (action === "play_evolution") {
+    if (action === "voice_answer") {
+      submitVoiceCard(p);
+    } else if (action === "play_evolution") {
       var idx = p.id ? cfg.cards.findIndex(function (c) { return c.id === p.id; }) : -1;
       if (idx >= 0 && idx !== ci && main.querySelector(".learn")) { ci = idx; showCard(); }
       if (main.querySelector(".learn") && main._setFrame) playEvolution(cfg.cards[ci], main._setFrame);

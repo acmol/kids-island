@@ -1,0 +1,278 @@
+{
+  "weeks": [
+    {
+      "week": 31,
+      "stage": "S1",
+      "title": "开口魔法屋 ① · 念字念词施魔法",
+      "summary": "通过大声念出自然汉字、动物水果、数字口令与简短儿歌，激活绘本魔法动画。",
+      "hanzi": ["日", "月", "水", "花", "鱼", "星", "果", "叶"],
+      "lessons": [
+        {
+          "id": "speak-word-01",
+          "title": "魔法自然字：日·月·水",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "speak_quest",
+          "hanzi": ["日", "月", "水"],
+          "subtitle": "大声念出自然魔法字，点亮太阳、月亮和小水滴吧！",
+          "args": {
+            "title": "魔法自然字",
+            "theme": "meadow",
+            "rounds": [
+              {"type": "say", "target": "日", "pinyin": "rì", "meaning": "太阳", "aliases": ["太阳", "大太阳"], "token": "sun:yellow", "prompt": "大声念出「日」，召唤温暖的太阳！"},
+              {"type": "say", "target": "月", "pinyin": "yuè", "meaning": "月亮", "aliases": ["月亮", "弯弯月亮"], "token": "moon:yellow", "prompt": "大声念出「月」，点亮弯弯的月亮！"},
+              {"type": "say", "target": "水", "pinyin": "shuǐ", "meaning": "小水滴", "aliases": ["水滴", "小水滴"], "token": "drop:blue", "prompt": "大声念出「水」，让小水滴跳起来！"}
+            ]
+          }
+        },
+        {
+          "id": "speak-word-02",
+          "title": "魔法小伙伴：鱼·花·星",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "speak_quest",
+          "hanzi": ["鱼", "花", "星"],
+          "subtitle": "大声喊出好朋友的名字，它们就会蹦出来和你打招呼！",
+          "args": {
+            "title": "魔法小伙伴",
+            "theme": "ocean",
+            "rounds": [
+              {"type": "say", "target": "小鱼", "pinyin": "xiǎo yú", "aliases": ["鱼", "金鱼"], "token": "fish:orange", "prompt": "大声念出「小鱼」，看它游过来！"},
+              {"type": "say", "target": "花朵", "pinyin": "huā duǒ", "aliases": ["花", "小花"], "token": "flower:pink", "prompt": "大声念出「花朵」，让小花绽放！"},
+              {"type": "say", "target": "星星", "pinyin": "xīng xing", "aliases": ["星", "小星星", "五角星"], "token": "star:yellow", "prompt": "大声念出「星星」，点亮夜空吧！"}
+            ]
+          }
+        },
+        {
+          "id": "speak-word-03",
+          "title": "水果与森林：苹果·树叶·白云",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "speak_quest",
+          "hanzi": ["果", "叶", "云"],
+          "subtitle": "念出森林里的宝贝，把水果篮装满吧！",
+          "args": {
+            "title": "森林宝贝念一念",
+            "theme": "forest",
+            "rounds": [
+              {"type": "say", "target": "苹果", "pinyin": "píng guǒ", "aliases": ["红苹果", "大苹果"], "token": "apple:red", "prompt": "大声念出「苹果」，摘下红苹果！"},
+              {"type": "say", "target": "树叶", "pinyin": "shù yè", "aliases": ["叶子", "绿叶"], "token": "leaf:green", "prompt": "大声念出「树叶」，让绿叶沙沙响！"},
+              {"type": "say", "target": "白云", "pinyin": "bái yún", "aliases": ["云朵", "云"], "token": "cloud:white", "prompt": "大声念出「白云」，呼唤软绵绵的云朵！"}
+            ]
+          }
+        },
+        {
+          "id": "speak-word-04",
+          "title": "数字魔法口令：一到五",
+          "domain": "math",
+          "kind": "template",
+          "template": "speak_quest",
+          "subtitle": "大声报出魔法数字口令，打开数字宝箱！",
+          "args": {
+            "title": "数字口令 1～5",
+            "theme": "meadow",
+            "rounds": [
+              {"type": "say", "target": "三", "pinyin": "sān", "aliases": ["3", "三个"], "token": "star:yellow", "prompt": "大声说出魔法数字「三」！"},
+              {"type": "say", "target": "五", "pinyin": "wǔ", "aliases": ["5", "五个"], "token": "heart:pink", "prompt": "大声说出魔法数字「五」！"},
+              {"type": "say", "target": "二", "pinyin": "èr", "aliases": ["2", "两", "两个"], "token": "apple:red", "prompt": "大声说出魔法数字「二」或「两」！"}
+            ]
+          }
+        },
+        {
+          "id": "speak-word-05",
+          "title": "童谣小咒语：跟波波念短句",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "speak_quest",
+          "subtitle": "跟着波波念出朗朗上口的童谣魔法咒语！",
+          "args": {
+            "title": "童谣魔法咒语",
+            "theme": "night",
+            "rounds": [
+              {"type": "say", "target": "弯弯月亮", "pinyin": "wān wān yuè liàng", "aliases": ["月亮", "弯弯的月亮"], "token": "moon:yellow", "prompt": "大声念出「弯弯月亮」！"},
+              {"type": "say", "target": "小小水滴", "pinyin": "xiǎo xiǎo shuǐ dī", "aliases": ["水滴", "小水滴"], "token": "drop:blue", "prompt": "大声念出「小小水滴」！"},
+              {"type": "say", "target": "闪闪星星", "pinyin": "shǎn shǎn xīng xing", "aliases": ["星星", "小星星", "一闪一闪亮晶晶"], "token": "star:yellow", "prompt": "大声念出「闪闪星星」！"}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 32,
+      "stage": "S2",
+      "title": "开口魔法屋 ② · 声控吹泡泡与风车",
+      "summary": "用持续的声音和吹气控制魔法能量条，体验吹泡泡、吹风车、叫醒小熊、唱彩虹、吹乌云。",
+      "lessons": [
+        {
+          "id": "speak-energy-01",
+          "title": "声控吹大彩虹泡泡",
+          "domain": "science",
+          "kind": "template",
+          "template": "speak_quest",
+          "subtitle": "深吸一口气，对着麦克风吹气或喊「呼——」，把彩虹泡泡吹大！",
+          "args": {
+            "title": "吹大彩虹泡泡",
+            "theme": "ocean",
+            "rounds": [
+              {"type": "energy", "scene": "bubble", "threshold": 0.05, "duration_ms": 1300, "spell": "呼——", "prompt": "第一颗泡泡：对着麦克风吹气，把泡泡吹大！"},
+              {"type": "energy", "scene": "bubble", "threshold": 0.06, "duration_ms": 1600, "spell": "呼——泡泡飞！", "prompt": "第二颗大泡泡：再用力吹一吹，吹出超级泡泡！"}
+            ]
+          }
+        },
+        {
+          "id": "speak-energy-02",
+          "title": "声控吹转七彩小风车",
+          "domain": "science",
+          "kind": "template",
+          "template": "speak_quest",
+          "subtitle": "用你的风魔法把七彩小风车吹得呼呼转吧！",
+          "args": {
+            "title": "吹转小风车",
+            "theme": "meadow",
+            "rounds": [
+              {"type": "energy", "scene": "windmill", "threshold": 0.05, "duration_ms": 1400, "spell": "呼呼呼", "prompt": "对着麦克风吹气，让小风车转起来！"},
+              {"type": "energy", "scene": "windmill", "threshold": 0.06, "duration_ms": 1700, "spell": "风车快快转", "prompt": "再吹久一点，让风车加速旋转！"}
+            ]
+          }
+        },
+        {
+          "id": "speak-energy-03",
+          "title": "大声叫醒瞌睡小熊",
+          "domain": "science",
+          "kind": "template",
+          "template": "speak_quest",
+          "subtitle": "小熊还在打呼噜呢，大声喊「小熊起床啦！」叫醒它吧！",
+          "args": {
+            "title": "叫醒瞌睡小熊",
+            "theme": "forest",
+            "rounds": [
+              {"type": "energy", "scene": "wake_bear", "threshold": 0.06, "duration_ms": 1400, "spell": "小熊起床啦！", "prompt": "大声喊「小熊起床啦！」，叫醒爱睡懒觉的小熊！"},
+              {"type": "energy", "scene": "wake_bear", "threshold": 0.07, "duration_ms": 1600, "spell": "太阳晒屁股啦！", "prompt": "小熊伸懒腰啦，再喊响亮一点让它跳起来！"}
+            ]
+          }
+        },
+        {
+          "id": "speak-energy-04",
+          "title": "唱出七色彩虹桥",
+          "domain": "science",
+          "kind": "template",
+          "template": "speak_quest",
+          "subtitle": "持续发出「啊——」或唱一句歌，点亮七道彩虹！",
+          "args": {
+            "title": "唱亮七色彩虹",
+            "theme": "meadow",
+            "rounds": [
+              {"type": "energy", "scene": "rainbow", "threshold": 0.05, "duration_ms": 1600, "spell": "啊——", "prompt": "拉长声音唱「啊——」，把七道彩虹全部点亮！"}
+            ]
+          }
+        },
+        {
+          "id": "speak-energy-05",
+          "title": "吹跑调皮小乌云",
+          "domain": "science",
+          "kind": "template",
+          "template": "speak_quest",
+          "subtitle": "小乌云挡住太阳啦，一起用力把它吹跑吧！",
+          "args": {
+            "title": "吹跑小乌云",
+            "theme": "ocean",
+            "rounds": [
+              {"type": "energy", "scene": "cloud", "threshold": 0.05, "duration_ms": 1500, "spell": "乌云快走开", "prompt": "用力吹气或喊「乌云快走开」，请出大太阳！"}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 33,
+      "stage": "S3",
+      "title": "开口魔法屋 ③ · 开口大冒险综合",
+      "summary": "综合运用念词、报数口算、自由对话与声音能量魔法，完成高阶开口闯关。",
+      "lessons": [
+        {
+          "id": "speak-mix-01",
+          "title": "魔法数字大声报：六到十",
+          "domain": "math",
+          "kind": "template",
+          "template": "speak_quest",
+          "subtitle": "大声念出 6 到 10 的魔法数字口令吧！",
+          "args": {
+            "title": "数字口令 6～10",
+            "theme": "meadow",
+            "rounds": [
+              {"type": "say", "target": "六", "pinyin": "liù", "aliases": ["6", "六个"], "token": "flower:pink", "prompt": "大声说出魔法数字「六」！"},
+              {"type": "say", "target": "八", "pinyin": "bā", "aliases": ["8", "八个"], "token": "star:yellow", "prompt": "大声说出魔法数字「八」！"},
+              {"type": "say", "target": "十", "pinyin": "shí", "aliases": ["10", "十个"], "token": "sun:yellow", "prompt": "大声说出魔法数字「十」！"}
+            ]
+          }
+        },
+        {
+          "id": "speak-mix-02",
+          "title": "先念咒语再吹泡泡",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "speak_quest",
+          "subtitle": "先说出魔法词，再吹出大泡泡！",
+          "args": {
+            "title": "咒语泡泡秀",
+            "theme": "ocean",
+            "rounds": [
+              {"type": "say", "target": "泡泡", "pinyin": "pào pao", "aliases": ["大泡泡", "彩虹泡泡"], "token": "circle:blue", "prompt": "先大声念出咒语「泡泡」！"},
+              {"type": "energy", "scene": "bubble", "threshold": 0.05, "duration_ms": 1400, "spell": "呼——", "prompt": "现在对着麦克风吹气，把泡泡吹上天！"}
+            ]
+          }
+        },
+        {
+          "id": "speak-mix-03",
+          "title": "森林唤醒小队",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "speak_quest",
+          "subtitle": "先跟太阳公公打招呼，再一起叫醒森林里的瞌睡小熊！",
+          "args": {
+            "title": "森林唤醒小队",
+            "theme": "forest",
+            "rounds": [
+              {"type": "say", "target": "太阳", "pinyin": "tài yáng", "aliases": ["日", "太阳公公", "早安太阳"], "token": "sun:yellow", "prompt": "大声喊「太阳」，请太阳升起来！"},
+              {"type": "energy", "scene": "wake_bear", "threshold": 0.06, "duration_ms": 1400, "spell": "小熊早安", "prompt": "现在大声喊「小熊早安」，叫醒小熊吧！"}
+            ]
+          }
+        },
+        {
+          "id": "speak-mix-04",
+          "title": "口算大声答",
+          "domain": "math",
+          "kind": "template",
+          "template": "speak_quest",
+          "subtitle": "不用点按钮，直接用声音喊出算术题的答案！",
+          "args": {
+            "title": "口算大声答",
+            "theme": "meadow",
+            "rounds": [
+              {"type": "say", "target": "5", "pinyin": "wǔ", "meaning": "2 + 3 = ?", "aliases": ["五", "等于五", "等于5"], "token": "apple:red", "prompt": "2 加 3 等于几？大声喊出答案！"},
+              {"type": "say", "target": "7", "pinyin": "qī", "meaning": "4 + 3 = ?", "aliases": ["七", "等于七", "等于7"], "token": "star:yellow", "prompt": "4 加 3 等于几？大声喊出答案！"},
+              {"type": "say", "target": "4", "pinyin": "sì", "meaning": "6 − 2 = ?", "aliases": ["四", "等于四", "等于4"], "token": "fish:orange", "prompt": "6 减 2 等于几？大声喊出答案！"}
+            ]
+          }
+        },
+        {
+          "id": "speak-mix-05",
+          "title": "启蒙岛小小演说家",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "speak_quest",
+          "subtitle": "开口说出喜欢的动物或梦想，再唱亮彩虹、吹转风车，完成终极魔法秀！",
+          "args": {
+            "title": "小小演说家终极秀",
+            "theme": "night",
+            "rounds": [
+              {"type": "say", "target": "彩虹", "pinyin": "cǎi hóng", "aliases": ["七色彩虹", "小彩虹"], "token": "heart:pink", "accept_free": true, "prompt": "大声说说你最喜欢的颜色或喊出「彩虹」！"},
+              {"type": "energy", "scene": "rainbow", "threshold": 0.05, "duration_ms": 1400, "spell": "啊——", "prompt": "拉长声音，把七色彩虹全部点亮！"},
+              {"type": "energy", "scene": "windmill", "threshold": 0.05, "duration_ms": 1400, "spell": "呼呼呼", "prompt": "最后吹转七彩小风车，庆祝通关！"}
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

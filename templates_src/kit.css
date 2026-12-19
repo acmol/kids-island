@@ -79,5 +79,17 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 .tok{display:inline-flex;align-items:center;justify-content:center;width:100%;height:100%}
 .tok svg{width:100%;height:100%;display:block;overflow:visible}
 .tok .txt{font-size:62%;line-height:1;color:var(--ink);font-weight:700}
-@media (max-height:420px){.hint{padding:6px 14px}.bobo{width:40px;height:38px}}
+
+/* 统一轻量开口提示胶囊（融入现有按钮行，不新增垂直高度） */
+.voice-cue{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;min-height:44px;padding:5px 14px;cursor:pointer;font-family:inherit;font-size:clamp(14px,2.1vh,18px);color:#22663a;white-space:nowrap;flex:0 0 auto;
+  background:linear-gradient(180deg,#e7fbe8,#bef0c2);box-shadow:0 4px 0 #5db36d;transition:transform .08s,box-shadow .08s}
+.voice-cue:active{transform:translateY(3px);box-shadow:0 1px 0 #5db36d}
+.voice-cue.off{background:linear-gradient(180deg,#f5efe4,#e4dac8);color:#7b6650;box-shadow:0 4px 0 #bfb19c}
+.voice-cue svg{width:18px;height:18px;flex:0 0 auto}
+.voice-cue .vc-bars{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
+.voice-cue .vc-bars i{display:block;width:3px;height:4px;border-radius:99px;background:#2d8d4e;transition:height .08s}
+.voice-cue.off .vc-bars{display:none}
+.voice-chip-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;flex:0 0 auto}
+
+@media (max-height:420px){.hint{padding:6px 14px}.bobo{width:40px;height:38px}.voice-cue{min-height:38px;padding:4px 11px}}
 @media (prefers-reduced-motion:reduce){.cloud,.bobo{animation:none}}

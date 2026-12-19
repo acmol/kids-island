@@ -65,6 +65,25 @@ CREATE TABLE IF NOT EXISTS daily_usage (
   seconds INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (profile_id, day)
 );
+
+CREATE TABLE IF NOT EXISTS dynamic_lessons (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_id TEXT NOT NULL,
+  pack_id TEXT NOT NULL DEFAULT 'island',
+  week INTEGER NOT NULL DEFAULT 99,
+  lesson_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  domain TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  template TEXT,
+  args_json TEXT NOT NULL DEFAULT '{}',
+  html TEXT,
+  subtitle TEXT,
+  hanzi_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL,
+  UNIQUE(owner_id, lesson_id)
+);
+CREATE INDEX IF NOT EXISTS idx_dynamic_lessons_owner ON dynamic_lessons(owner_id, pack_id);
 """
 
 

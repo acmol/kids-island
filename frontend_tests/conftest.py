@@ -72,12 +72,17 @@ def server():
 
 
 @pytest.fixture(scope="session")
-def browser():
+def playwright_inst():
     with sync_playwright() as pw:
-        # 容器 /dev/shm 仅 64MB，关掉 shm 使用避免多页面/视频解码时渲染进程不稳定
-        b = pw.chromium.launch(headless=True, args=["--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required"])
-        yield b
-        b.close()
+        yield pw
+
+
+@pytest.fixture(scope="session")
+def browser(playwright_inst):
+    # 容器 /dev/shm 仅 64MB，关掉 shm 使用避免多页面/视频解码时渲染进程不稳定
+    b = playwright_inst.chromium.launch(headless=True, args=["--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required"])
+    yield b
+    b.close()
 
 
 def open_page(browser, server, width, height, owner, device_scale_factor=2):

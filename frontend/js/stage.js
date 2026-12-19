@@ -78,12 +78,85 @@ function bridgeBootstrap(args, fontUri) {
   }
   window.addEventListener("message", function (ev) {
     var d = ev.data;
-    if (!d || d.type !== "kids-island:act") return;
-    try {
-      if (window.StageBridge && typeof window.StageBridge.onAct === "function") {
-        window.StageBridge.onAct(String(d.action || ""), d.payload && typeof d.payload === "object" ? d.payload : {});
+    if (!d || typeof d !== "object") return;
+    if (d.type === "kids-island:act") {
+      try {
+        if (window.StageBridge && typeof window.StageBridge.onAct === "function") {
+          window.StageBridge.onAct(String(d.action || ""), d.payload && typeof d.payload === "object" ? d.payload : {});
+        }
+      } catch (e) {}
+      return;
+    }
+    if (d.type === "kids-island:eval") {
+      var rid = String(d.request_id || "");
+      var code = typeof d.code === "string" ? d.code : "";
+      try {
+        var fn = new Function("Kit", "StageBridge", "document", "window", code);
+        var val = fn(window.Kit || null, window.StageBridge || null, document, window);
+        var safeVal = null;
+        try { safeVal = val === undefined ? null : JSON.parse(JSON.stringify(val)); } catch (e2) { safeVal = String(val); }
+        post("stage.eval_result", { request_id: rid, ok: true, result: safeVal, error: null });
+      } catch (err) {
+        post("stage.eval_result", { request_id: rid, ok: false, result: null, error: String((err && err.message) || err) });
       }
-    } catch (e) {}
+      return;
+    }
+    if (d.type === "kids-island:capture") {
+      var cid = String(d.request_id || "");
+      try {
+        var w = Math.min(640, Math.max(320, Math.round(window.innerWidth * 0.6)));
+        var h = Math.min(480, Math.max(240, Math.round(window.innerHeight * 0.6)));
+        var cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        var g = cv.getContext("2d");
+        var grad = g.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, "#fff6d9"); grad.addColorStop(0.5, "#ffe9c2"); grad.addColorStop(1, "#d8f3ff");
+        g.fillStyle = grad; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#4a3423"; g.font = "bold 20px sans-serif";
+        var badge = document.querySelector("[data-testid=badge]");
+        var prompt = document.querySelector("[data-testid=prompt]");
+        var hint = document.querySelector("[data-testid=hint]");
+        g.fillText((badge ? badge.textContent : document.title || "互动舞台").slice(0, 32), 20, 36);
+        g.font = "18px sans-serif";
+        if (prompt) g.fillText(prompt.textContent.trim().slice(0, 42), 20, 74);
+        var txt = (document.body && document.body.innerText || "").replace(/\s+/g, " ").trim().slice(0, 220);
+        g.font = "14px sans-serif"; g.fillStyle = "#7a5430";
+        for (var li = 0; li < 5 && li * 36 < txt.length; li++) {
+          g.fillText(txt.slice(li * 36, (li + 1) * 36), 20, 114 + li * 24);
+        }
+        if (hint && hint.textContent.trim()) {
+          g.fillStyle = "#d97734";
+          g.fillText(hint.textContent.trim().slice(0, 46), 20, h - 22);
+        }
+        var dataUrl = cv.toDataURL("image/png");
+        post("stage.capture_result", { request_id: cid, data_url: dataUrl, meta: { width: w, height: h, title: document.title || "", text_len: txt.length } });
+      } catch (err) {
+        post("stage.capture_result", { request_id: cid, error: String((err && err.message) || err) });
+      }
+      return;
+    }
+    if (d.type === "kids-island:inspect") {
+      try {
+        var buttons = [];
+        document.querySelectorAll("button,[role=button]").forEach(function (b) {
+          if (buttons.length >= 16) return;
+          var r = b.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return;
+          buttons.push({
+            testid: b.getAttribute("data-testid") || null,
+            text: (b.textContent || "").trim().slice(0, 24),
+            disabled: !!b.disabled
+          });
+        });
+        post("stage.html_summary", {
+          title: document.title || "",
+          prompt: (document.querySelector("[data-testid=prompt]") || {}).textContent || "",
+          hint: (document.querySelector("[data-testid=hint]") || {}).textContent || "",
+          text_preview: ((document.body && document.body.innerText) || "").replace(/\s+/g, " ").trim().slice(0, 320),
+          buttons: buttons
+        });
+      } catch (e) {}
+    }
   });
 })();<\/script>`;
 }
@@ -538,6 +611,64 @@ export class StageManager {
 
   reaction(state, ms) {
     if (this.bobo) this.bobo.react(state, ms);
+  }
+
+  evalInSandbox(requestId, code) {
+    if (!this.iframe || !this.iframe.contentWindow) {
+      return { sent: false, error: "当前舞台不是模板隔离沙箱，拒绝在主窗口执行 JS" };
+    }
+    try {
+      this.iframe.contentWindow.postMessage({
+        source: "kids-island-parent",
+        type: "kids-island:eval",
+        request_id: String(requestId || ""),
+        code: String(code || ""),
+      }, "*");
+      return { sent: true };
+    } catch (e) {
+      return { sent: false, error: String((e && e.message) || e) };
+    }
+  }
+
+  requestHtmlSummary() {
+    if (!this.iframe || !this.iframe.contentWindow) return false;
+    try {
+      this.iframe.contentWindow.postMessage({ source: "kids-island-parent", type: "kids-island:inspect" }, "*");
+      return true;
+    } catch (e) { return false; }
+  }
+
+  captureStage(requestId, reason = "") {
+    if (this.iframe && this.iframe.contentWindow) {
+      try {
+        this.iframe.contentWindow.postMessage({
+          source: "kids-island-parent",
+          type: "kids-island:capture",
+          request_id: String(requestId || ""),
+          reason: String(reason || ""),
+        }, "*");
+        return { mode: "iframe", sent: true };
+      } catch (e) { /* fall through */ }
+    }
+    // 非 iframe 舞台（伙伴态 / 图片 / 视频）按需合成轻量 PNG 快照
+    const cv = document.createElement("canvas");
+    cv.width = 480;
+    cv.height = 320;
+    const g = cv.getContext("2d");
+    const grad = g.createLinearGradient(0, 0, 480, 320);
+    grad.addColorStop(0, "#fff8e7");
+    grad.addColorStop(1, "#d8f3ff");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 480, 320);
+    g.fillStyle = "#4a3423";
+    g.font = "bold 20px sans-serif";
+    const kind = this.current ? this.current.kind : "companion";
+    g.fillText(`小小AI启蒙岛 · ${kind}`, 24, 42);
+    const caption = this.root.innerText.replace(/\s+/g, " ").trim().slice(0, 120);
+    g.font = "15px sans-serif";
+    g.fillStyle = "#7a5430";
+    g.fillText(caption || "波波正在主舞台陪伴中", 24, 92);
+    return { mode: "local", dataUrl: cv.toDataURL("image/png"), meta: { width: 480, height: 320, kind } };
   }
 
   isActiveFrame(source) {

@@ -2,14 +2,78 @@
   "title": "小小AI启蒙岛",
   "mode": "dynamic",
   "spa": true,
-  "description": "面向 4～5 岁起步的全屏游戏化启蒙教学站点（固定框架 × 大纲驱动课程包 × 确定性记分统计 × AI 快速导航与现场改题）",
+  "description": "面向 4～5 岁起步的全屏游戏化启蒙教学站点（固定框架 × 大纲驱动课程包 × 常驻语音 Agent 实时感知与操控舞台 × 确定性记分统计）",
   "permissions": [
     "whoami",
     "tasks:create:site_scoped",
     "tasks:message:site_scoped",
     "tasks:read:site_scoped",
+    "voice:call",
     "voice:tts",
-    "voice:asr"
+    "voice:asr",
+    "mic"
   ],
-  "api": []
+  "api": [
+    {
+      "name": "list_profiles",
+      "method": "GET",
+      "path": "/api/profiles",
+      "description": "列出当前用户下的孩子档案与星星进度"
+    },
+    {
+      "name": "get_frontend_state",
+      "method": "GET",
+      "path": "/api/profiles/{pid}/frontend/state",
+      "description": "实时查询当前活跃浏览器端的页面/游戏/HTML 结构化状态（低流量主感知通道，无需截图）"
+    },
+    {
+      "name": "get_agent_events",
+      "method": "GET",
+      "path": "/api/profiles/{pid}/agent/events",
+      "description": "读取过关、连错、切关、孩子开口等关键行为事件流"
+    },
+    {
+      "name": "navigate_lesson",
+      "method": "POST",
+      "path": "/api/stage/navigate",
+      "description": "打开或跳转到任意课程关卡（含动态新增关卡）或波波陪伴场景"
+    },
+    {
+      "name": "push_stage_command",
+      "method": "POST",
+      "path": "/api/stage/command",
+      "description": "向主舞台下发 stage.show / stage.act（含 voice_answer 替孩子口头答题）/ subtitle.speak 指令"
+    },
+    {
+      "name": "create_dynamic_lesson",
+      "method": "POST",
+      "path": "/api/courses/dynamic/lessons",
+      "description": "为当前用户动态新增或更新一节模板/自定义 HTML 互动关卡，并可选立即打开游玩"
+    },
+    {
+      "name": "request_screenshot",
+      "method": "POST",
+      "path": "/api/profiles/{pid}/frontend/screenshot/request",
+      "description": "仅在必要时向当前活跃浏览器端按需请求一张舞台截图"
+    },
+    {
+      "name": "get_screenshot",
+      "method": "GET",
+      "path": "/api/profiles/{pid}/frontend/screenshot",
+      "description": "读取按需抓拍的最新一张舞台截图"
+    },
+    {
+      "name": "eval_in_stage_sandbox",
+      "method": "POST",
+      "path": "/api/profiles/{pid}/frontend/eval",
+      "description": "向隔离的模板沙箱 iframe 安全注入短 JS 代码操控舞台交互（严禁触碰父窗口敏感数据）",
+      "needs_approval": true
+    },
+    {
+      "name": "get_eval_result",
+      "method": "GET",
+      "path": "/api/profiles/{pid}/frontend/eval/{request_id}",
+      "description": "查询沙箱内 JS 注入的返回值或报错"
+    }
+  ]
 }

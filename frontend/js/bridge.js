@@ -330,6 +330,8 @@ export class StateBridgeClient {
       if (document.visibilityState !== "visible") return;
       if (this.isRestOpen && this.isRestOpen()) return;
       if (this.getOpenLayer && this.getOpenLayer()) return;
+      // 语音通话活跃期间不自动触发 20s 卡壳常规提示，避免覆盖通话字幕与回采串扰
+      if (this.getVoiceActive && this.getVoiceActive()) return;
       const stage = this.getStageState ? this.getStageState() : {};
       if (stage.kind !== "template" && stage.kind !== "html") return;
       const idleSec = Math.floor((Date.now() - this.lastActivityAt) / 1000);

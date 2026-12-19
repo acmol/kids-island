@@ -545,6 +545,29 @@ async function handleSupaiSdkNavigate(url) {
   return { ok: true, url: u };
 }
 
+const ACTIVE_SDK_VOICE_STATES = new Set(["connecting", "connected", "listening", "speaking", "thinking", "muted"]);
+
+function isVoiceCallSuppressing() {
+  const sdk = state.supaiSdk ? state.supaiSdk.getState() : null;
+  if (sdk) {
+    if (sdk.voiceActive) return true;
+    const vs = String(sdk.voiceState || "").toLowerCase();
+    if (!sdk.voiceExplicitOff && ACTIVE_SDK_VOICE_STATES.has(vs)) return true;
+  }
+  const voice = state.voice ? state.voice.getState() : null;
+  if (voice && (voice.callActive || voice.mode === "tonglu_vcall")) return true;
+  const vc = state.voiceCall ? state.voiceCall.getState() : null;
+  if (vc && vc.enabled && (vc.status === "connected" || vc.wsConnected)) return true;
+  return false;
+}
+
+function syncVoiceCallAudioSuppression(reason = "voice_state") {
+  const muted = isVoiceCallSuppressing();
+  if (state.subtitle) state.subtitle.setVoiceCallMuted(muted, reason);
+  if (state.stage) state.stage.setVoiceMuted(muted);
+  return muted;
+}
+
 function setupStageAndSubtitles() {
   state.sfx.unlock = state.sfx.unlock.bind(state.sfx);
   state.voiceCall = new VoiceCallClient({
@@ -552,7 +575,8 @@ function setupStageAndSubtitles() {
     getProfileId: () => (state.profile ? state.profile.id : null),
     onStateChange: (vs) => {
       renderCallButton(vs);
-      if (state.stage) state.stage.act("voice.call_state", vs);
+      const muted = syncVoiceCallAudioSuppression("voice_call_client");
+      if (state.stage) state.stage.act("voice.call_state", { ...vs, voiceCallMuted: muted });
       scheduleStateReport();
     },
     onLevel: (lv) => {
@@ -565,6 +589,7 @@ function setupStageAndSubtitles() {
       if (state.stage) state.stage.act("voice.transcript", { transcript: text, isFinal: meta ? meta.is_final !== false : true });
     },
     onAgentSay: (text) => {
+      syncVoiceCallAudioSuppression("voice_call_agent_say");
       if (state.subtitle && text) state.subtitle.speak({ text, mood: "happy" }, { local: true, silent: true });
     },
   });
@@ -613,13 +638,16 @@ function setupStageAndSubtitles() {
     getPlaytime: () => state.playtime,
     getOpenLayer: () => state.openLayer,
     isRestOpen: () => state.restOpen,
-    getVoiceActive: () => !!(state.voice && state.voice.getState().callActive),
+    getVoiceActive: () => isVoiceCallSuppressing(),
     stageViewEl: dom.stageView,
     onIdleTriggered: () => { pollStageEvents(); },
   });
   state.voice = new VoiceCompanion({
     getClientId: () => (state.bridge ? state.bridge.getClientId() : "cli-local"),
-    onStateChange: (vs) => updateVoiceUi(vs),
+    onStateChange: (vs) => {
+      updateVoiceUi(vs);
+      syncVoiceCallAudioSuppression("voice_companion");
+    },
     onTranscript: (text, src) => sendChildSpeak(text, { source: src }),
     onCommand: (cmd) => applyCommand(cmd, null, null),
   });
@@ -642,10 +670,12 @@ function setupStageAndSubtitles() {
         state.voiceCall.reason = vs.detail || (vs.active ? "与波波实时通话中" : "等待点击唤醒语音");
         renderCallButton(state.voiceCall.getState());
       }
+      syncVoiceCallAudioSuppression(`sdk_voice:${(vs && vs.state) || "unknown"}`);
     },
     onTranscript: (tr) => {
       if (!tr || !tr.text) return;
       if (tr.role === "assistant") {
+        syncVoiceCallAudioSuppression("sdk_assistant_transcript");
         if (state.subtitle) state.subtitle.speak({ text: tr.text, mood: "happy" }, { local: true, silent: true });
       } else if (tr.final !== false) {
         if (state.stage) state.stage.act("voice.transcript", { transcript: tr.text, isFinal: true });
@@ -868,7 +898,9 @@ function handleStageEvent(name, data) {
     }
   } else if (name === "voice.probe") {
     if (state.stage && state.voiceCall) {
-      state.stage.act("voice.call_state", state.voiceCall.getState());
+      const muted = isVoiceCallSuppressing();
+      state.stage.act("voice.call_state", { ...state.voiceCall.getState(), voiceCallMuted: muted });
+      state.stage.act("voice.tts_mute", { muted, cancel: muted });
     }
   } else if (name === "voice.request_call") {
     if (state.voiceCall && !state.voiceCall.enabled) {
@@ -881,9 +913,11 @@ function handleStageEvent(name, data) {
     }
   } else if (name === "stage.ready") {
     document.body.dataset.stageReady = "1";
+    const muted = isVoiceCallSuppressing();
     if (state.stage && state.voiceCall) {
-      state.stage.act("voice.call_state", state.voiceCall.getState());
+      state.stage.act("voice.call_state", { ...state.voiceCall.getState(), voiceCallMuted: muted });
     }
+    if (state.stage) state.stage.act("voice.tts_mute", { muted, cancel: muted });
     if (state.stage) state.stage.requestHtmlSummary();
     scheduleStateReport(true);
     scheduleSilentSync("stage_ready");
@@ -1702,7 +1736,10 @@ function bindUi() {
 
   dom.btnVoice.addEventListener("click", () => {
     state.sfx.play("tap");
-    state.subtitle.toggleVoice();
+    const res = state.subtitle.toggleVoice();
+    if (res && res.blockedByVoiceCall) {
+      toast("语音通话中已自动静音常规播报，挂断通话后恢复", 1800);
+    }
   });
   if (dom.btnCall) {
     dom.btnCall.addEventListener("click", async () => {

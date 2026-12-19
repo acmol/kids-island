@@ -101,9 +101,17 @@
   };
   window.__kitSpeech = [];
   Kit.voiceOn = true;
+  Kit.voiceCallMuted = !!window.__kidsVoiceCallMuted;
+  Kit.stopSpeech = function () {
+    try {
+      var s = window.speechSynthesis;
+      if (s) s.cancel();
+    } catch (e) { /* ignore */ }
+  };
   Kit.speak = function (text, lang) {
     if (!text) return;
     window.__kitSpeech.push(String(text));
+    if (Kit.voiceCallMuted || window.__kidsVoiceCallMuted) return;
     var bobo = document.querySelector(".bobo");
     if (bobo) { bobo.classList.add("talk"); setTimeout(function () { bobo.classList.remove("talk"); }, Math.min(2600, 500 + String(text).length * 140)); }
     if (!Kit.voiceOn) return;
@@ -647,8 +655,20 @@
       });
     },
     _onParent: function (action, payload) {
+      if (action === "voice.tts_mute") {
+        var muted = !!(payload && payload.muted);
+        Kit.voiceCallMuted = muted;
+        window.__kidsVoiceCallMuted = muted;
+        if (muted || (payload && payload.cancel)) Kit.stopSpeech();
+        return true;
+      }
       if (action === "voice.call_state") {
         vcState = Object.assign({}, vcState, payload || {});
+        if (payload && typeof payload.voiceCallMuted === "boolean") {
+          Kit.voiceCallMuted = payload.voiceCallMuted;
+          window.__kidsVoiceCallMuted = payload.voiceCallMuted;
+          if (Kit.voiceCallMuted) Kit.stopSpeech();
+        }
         vcListeners.state.forEach(function (fn) { try { fn(vcState); } catch (e) {} });
         return true;
       }

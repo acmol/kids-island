@@ -476,9 +476,9 @@ let pollBusy = false;
 async function pollStageEvents() {
   if (pollBusy || !state.profile || !state.ready) return;
   pollBusy = true;
-  // 平台代理偶发单次请求长时间不返回；2.5 秒中断，避免卡住后续轮询
+  // 平台代理偶发单次请求长时间不返回；5 秒中断，避免误杀正常代理往返又防止卡住后续轮询
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 2500);
+  const timer = setTimeout(() => ctrl.abort(), 5000);
   try {
     const res = await fetch(`/api/profiles/${state.profile.id}/stage/events?after=${encodeURIComponent(state.lastEventId)}`, {
       credentials: "same-origin", cache: "no-store", signal: ctrl.signal,

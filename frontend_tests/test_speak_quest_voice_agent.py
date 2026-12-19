@@ -226,10 +226,20 @@ def test_default_always_on_call_and_explicit_toggle_persist(server, mic_browser,
 
 
 def test_agent_frontend_state_ondemand_screenshot_and_sandbox_eval_security(server, mic_browser, shots_dir):
-    """验证 Agent 查前端/HTML 状态（0 截图）、按需单张截图、安全沙箱 JS 注入与防越权窃取父窗口敏感数据。"""
+    """验证 Agent 查前端/HTML 状态（0 截图）、按需单张截图、严格 CSP（无 unsafe-eval）下安全沙箱 JS 注入与防越权窃取父窗口敏感数据。"""
     if server["external"]:
         pytest.skip("仅本地真实服务运行")
     page = _open_mic_page(mic_browser, server, 1024, 768, "owner-bridge-e2e")
+    # 模拟线上平台代理注入的不含 unsafe-eval 的严格 CSP，确保沙箱注入在真实线上同样可用
+    strict_csp = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss: ws:; media-src 'self' data: blob:; frame-src 'self'"
+
+    def _inject_strict_csp(route):
+        resp = route.fetch()
+        headers = dict(resp.headers)
+        headers["content-security-policy"] = strict_csp
+        route.fulfill(response=resp, headers=headers)
+
+    page.route("**/", _inject_strict_csp)
     try:
         goto_ready(page, server["base_url"])
         pid = get_state(page)["profileId"]
@@ -266,7 +276,7 @@ def test_agent_frontend_state_ondemand_screenshot_and_sandbox_eval_security(serv
         assert got_shot["data_url"].startswith("data:image/png;base64,")
         assert len(got_shot["data_url"]) > 1000
 
-        # 4. 沙箱 JS 注入：合法操控 DOM 并返回值
+        # 4. 沙箱 JS 注入：在严格 CSP（无 unsafe-eval）下合法操控 DOM 并返回值
         ev_ok = api_fetch(
             page, "POST", f"/api/profiles/{pid}/frontend/eval",
             {"code": 'document.querySelector("[data-testid=heard-bubble]").textContent = "Agent魔法注入成功！"; return { tag: document.title, target: document.querySelector("[data-testid=target-glyph]").textContent };'},
@@ -277,8 +287,16 @@ def test_agent_frontend_state_ondemand_screenshot_and_sandbox_eval_security(serv
         ))
         assert res_ok["ok"] is True and res_ok["result"]["target"] == "日"
 
+        # 4b. 语法错误注入不应挂起，应立刻回传 ok=False
+        ev_syn = api_fetch(page, "POST", f"/api/profiles/{pid}/frontend/eval", {"code": "function ( {"})
+        syn_id = ev_syn["data"]["request_id"]
+        res_syn = _wait_until(page, lambda: (
+            (r := api_fetch(page, "GET", f"/api/profiles/{pid}/frontend/eval/{syn_id}"))["data"]["status"] == "done" and r["data"]
+        ))
+        assert res_syn["ok"] is False and "SyntaxError" in (res_syn["error"] or "")
+
         # 5. 核心安全验证：沙箱 JS 试图访问父窗口 localStorage / cookie / parent.document 必须被同源策略拦下
-        page.evaluate('localStorage.setItem("secret-parent-key", "TOP_SECRET_698")')
+        page.evaluate('() => localStorage.setItem("secret-parent-key", "TOP_SECRET_698")')
         ev_sec = api_fetch(
             page, "POST", f"/api/profiles/{pid}/frontend/eval",
             {"code": 'try { return { leaked: window.parent.localStorage.getItem("secret-parent-key") }; } catch (e) { return { blocked: true, name: e.name }; }'},

@@ -90,14 +90,47 @@ function bridgeBootstrap(args, fontUri) {
     if (d.type === "kids-island:eval") {
       var rid = String(d.request_id || "");
       var code = typeof d.code === "string" ? d.code : "";
-      try {
-        var fn = new Function("Kit", "StageBridge", "document", "window", code);
-        var val = fn(window.Kit || null, window.StageBridge || null, document, window);
+      var done = false;
+      function finishEval(ok, val, errMsg) {
+        if (done) return;
+        done = true;
         var safeVal = null;
-        try { safeVal = val === undefined ? null : JSON.parse(JSON.stringify(val)); } catch (e2) { safeVal = String(val); }
-        post("stage.eval_result", { request_id: rid, ok: true, result: safeVal, error: null });
+        if (ok) {
+          try { safeVal = val === undefined ? null : JSON.parse(JSON.stringify(val)); } catch (e2) { safeVal = String(val); }
+        }
+        post("stage.eval_result", { request_id: rid, ok: !!ok, result: ok ? safeVal : null, error: ok ? null : String(errMsg || "eval failed") });
+      }
+      var cbKey = "__ki_eval_cb_" + rid.replace(/[^a-zA-Z0-9_]/g, "_");
+      window[cbKey] = finishEval;
+      var sc = document.createElement("script");
+      sc.textContent = [
+        "(function(Kit, StageBridge, document, window){",
+        "var __cb = window[" + JSON.stringify(cbKey) + "];",
+        "try { delete window[" + JSON.stringify(cbKey) + "]; } catch (e) {}",
+        "try {",
+        "  var __res = (function(Kit, StageBridge, document, window){",
+        code,
+        "  })(Kit, StageBridge, document, window);",
+        "  if (__res && typeof __res.then === 'function') {",
+        "    __res.then(function(v){ __cb(true, v, null); }, function(err){ __cb(false, null, (err && err.message) || String(err)); });",
+        "  } else {",
+        "    __cb(true, __res, null);",
+        "  }",
+        "} catch (err) {",
+        "  __cb(false, null, (err && err.message) || String(err));",
+        "}",
+        "})(window.Kit || null, window.StageBridge || null, document, window);"
+      ].join("\\n");
+      try {
+        (document.head || document.documentElement).appendChild(sc);
+        sc.remove();
+        if (!done && window[cbKey]) {
+          try { delete window[cbKey]; } catch (e3) {}
+          finishEval(false, null, "SyntaxError: injected script failed to parse");
+        }
       } catch (err) {
-        post("stage.eval_result", { request_id: rid, ok: false, result: null, error: String((err && err.message) || err) });
+        try { delete window[cbKey]; } catch (e4) {}
+        finishEval(false, null, (err && err.message) || String(err));
       }
       return;
     }

@@ -196,7 +196,8 @@
                   "三个"
                 ],
                 "token": "star:yellow",
-                "prompt": "大声说出魔法数字「三」！"
+                "visual_count": 3,
+                "prompt": "数一数有几颗星星，大声说出魔法数字「三」！"
               },
               {
                 "type": "say",
@@ -207,7 +208,8 @@
                   "五个"
                 ],
                 "token": "heart:pink",
-                "prompt": "大声说出魔法数字「五」！"
+                "visual_count": 5,
+                "prompt": "数一数有几颗爱心，大声说出魔法数字「五」！"
               },
               {
                 "type": "say",
@@ -219,7 +221,8 @@
                   "两个"
                 ],
                 "token": "apple:red",
-                "prompt": "大声说出魔法数字「二」或「两」！"
+                "visual_count": 2,
+                "prompt": "数一数有几个苹果，大声说出魔法数字「二」或「两」！"
               }
             ]
           }
@@ -299,8 +302,9 @@
                   "6",
                   "六个"
                 ],
-                "token": "flower:pink",
-                "prompt": "大声说出魔法数字「六」！"
+                "token": "apple:red",
+                "visual_count": 6,
+                "prompt": "数一数有几个红苹果，大声说出魔法数字「六」！"
               },
               {
                 "type": "say",
@@ -311,7 +315,8 @@
                   "八个"
                 ],
                 "token": "star:yellow",
-                "prompt": "大声说出魔法数字「八」！"
+                "visual_count": 8,
+                "prompt": "数一数有几颗小星星，大声说出魔法数字「八」！"
               },
               {
                 "type": "say",
@@ -321,8 +326,9 @@
                   "10",
                   "十个"
                 ],
-                "token": "sun:yellow",
-                "prompt": "大声说出魔法数字「十」！"
+                "token": "strawberry:red",
+                "visual_count": 10,
+                "prompt": "数一数有几颗甜草莓，大声说出魔法数字「十」！"
               }
             ]
           }
@@ -341,40 +347,58 @@
               {
                 "type": "say",
                 "target": "5",
+                "display_text": "2 + 3 = ?",
                 "pinyin": "wǔ",
-                "meaning": "2 + 3 = ?",
+                "meaning": "数一数合起来有几个",
                 "aliases": [
                   "五",
                   "等于五",
                   "等于5"
                 ],
                 "token": "apple:red",
+                "visual_expr": {
+                  "op": "+",
+                  "a": 2,
+                  "b": 3
+                },
                 "prompt": "2 加 3 等于几？大声喊出答案！"
               },
               {
                 "type": "say",
                 "target": "7",
+                "display_text": "4 + 3 = ?",
                 "pinyin": "qī",
-                "meaning": "4 + 3 = ?",
+                "meaning": "数一数合起来有几颗",
                 "aliases": [
                   "七",
                   "等于七",
                   "等于7"
                 ],
                 "token": "star:yellow",
+                "visual_expr": {
+                  "op": "+",
+                  "a": 4,
+                  "b": 3
+                },
                 "prompt": "4 加 3 等于几？大声喊出答案！"
               },
               {
                 "type": "say",
                 "target": "4",
+                "display_text": "6 − 2 = ?",
                 "pinyin": "sì",
-                "meaning": "6 − 2 = ?",
+                "meaning": "划去 2 条还剩几条",
                 "aliases": [
                   "四",
                   "等于四",
                   "等于4"
                 ],
                 "token": "fish:orange",
+                "visual_expr": {
+                  "op": "-",
+                  "total": 6,
+                  "take": 2
+                },
                 "prompt": "6 减 2 等于几？大声喊出答案！"
               }
             ]

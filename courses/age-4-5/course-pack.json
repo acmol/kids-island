@@ -549,8 +549,8 @@
                   "牙齿"
                 ],
                 "actors": [
-                  "heart:pink",
-                  "star:yellow"
+                  "bear:brown",
+                  "toothbrush:blue"
                 ],
                 "mood": "night",
                 "recap": "乐乐吃完糖想直接睡",
@@ -710,7 +710,7 @@
                   9,
                   10
                 ],
-                "item": "flower:pink",
+                "item": "flower:red",
                 "prompt": "花园里开了几朵小红花？"
               },
               {
@@ -1012,6 +1012,7 @@
                   "玩具"
                 ],
                 "actors": [
+                  "rabbit:white",
                   "square:blue",
                   "triangle:green"
                 ],
@@ -1896,7 +1897,7 @@
               {
                 "id": "animal",
                 "name": "小动物",
-                "token": "fish:orange"
+                "token": "paw:orange"
               }
             ],
             "features": [
@@ -1941,7 +1942,7 @@
               {
                 "id": "peach1",
                 "name": "水蜜桃",
-                "token": "circle:pink",
+                "token": "peach:pink",
                 "features": [
                   "sweet",
                   "tree"
@@ -1951,7 +1952,7 @@
               {
                 "id": "dog1",
                 "name": "小花狗",
-                "token": "bone:cream",
+                "token": "dog:cream",
                 "features": [
                   "move",
                   "eyes"
@@ -1963,7 +1964,7 @@
               {
                 "id": "pear1",
                 "name": "香梨",
-                "token": "drop:yellow",
+                "token": "pear:yellow",
                 "features": [
                   "sweet",
                   "tree"
@@ -1973,7 +1974,7 @@
               {
                 "id": "bird1",
                 "name": "小黄雀",
-                "token": "star:yellow",
+                "token": "bird:yellow",
                 "features": [
                   "move",
                   "eyes"
@@ -2876,7 +2877,7 @@
               {
                 "id": "critter",
                 "name": "小动物",
-                "token": "fish:orange"
+                "token": "paw:orange"
               }
             ],
             "features": [
@@ -2916,7 +2917,7 @@
               {
                 "id": "a1",
                 "name": "小花猫",
-                "token": "heart:pink",
+                "token": "cat:orange",
                 "features": [
                   "legs",
                   "sound"
@@ -2926,7 +2927,7 @@
               {
                 "id": "f2",
                 "name": "大橘子",
-                "token": "circle:orange",
+                "token": "orange:orange",
                 "features": [
                   "peel",
                   "juicy",
@@ -2937,7 +2938,7 @@
               {
                 "id": "a2",
                 "name": "小黄狗",
-                "token": "bone:cream",
+                "token": "dog:yellow",
                 "features": [
                   "legs",
                   "sound"
@@ -2947,7 +2948,7 @@
               {
                 "id": "f3",
                 "name": "甜草莓",
-                "token": "heart:red",
+                "token": "strawberry:red",
                 "features": [
                   "juicy",
                   "peel"
@@ -2957,7 +2958,7 @@
               {
                 "id": "a3",
                 "name": "小绵羊",
-                "token": "cloud:white",
+                "token": "sheep:white",
                 "features": [
                   "legs",
                   "sound"
@@ -2969,7 +2970,7 @@
               {
                 "id": "t1",
                 "name": "紫葡萄",
-                "token": "circle:purple",
+                "token": "grape:purple",
                 "features": [
                   "peel",
                   "juicy"
@@ -2979,7 +2980,7 @@
               {
                 "id": "t2",
                 "name": "小鸭子",
-                "token": "star:yellow",
+                "token": "duck:yellow",
                 "features": [
                   "legs",
                   "sound"
@@ -3876,12 +3877,12 @@
               {
                 "id": "flyer",
                 "name": "会飞的",
-                "token": "cloud:blue"
+                "token": "wing:blue"
               },
               {
                 "id": "walker",
                 "name": "地上走的",
-                "token": "bone:brown"
+                "token": "paw:brown"
               }
             ],
             "features": [
@@ -3910,7 +3911,7 @@
               {
                 "id": "e1",
                 "name": "小燕子",
-                "token": "leaf:blue",
+                "token": "bird:blue",
                 "features": [
                   "wings",
                   "sky",
@@ -3921,7 +3922,7 @@
               {
                 "id": "e2",
                 "name": "小蝴蝶",
-                "token": "flower:pink",
+                "token": "butterfly:pink",
                 "features": [
                   "wings",
                   "sky"
@@ -3931,7 +3932,7 @@
               {
                 "id": "e3",
                 "name": "小狗",
-                "token": "bone:brown",
+                "token": "dog:brown",
                 "features": [
                   "four_legs"
                 ],
@@ -3940,7 +3941,7 @@
               {
                 "id": "e4",
                 "name": "大象",
-                "token": "circle:gray",
+                "token": "elephant:gray",
                 "features": [
                   "four_legs",
                   "heavy"
@@ -3952,7 +3953,7 @@
               {
                 "id": "t1",
                 "name": "小企鹅",
-                "token": "drop:blue",
+                "token": "penguin:blue",
                 "features": [
                   "wings",
                   "feather",
@@ -3963,7 +3964,7 @@
               {
                 "id": "t2",
                 "name": "小蝙蝠",
-                "token": "diamond:purple",
+                "token": "bat:purple",
                 "features": [
                   "wings",
                   "sky"
@@ -4450,7 +4451,7 @@
                 ],
                 "actors": [
                   "leaf:green",
-                  "flower:pink"
+                  "butterfly:pink"
                 ],
                 "mood": "forest",
                 "recap": "毛毛虫大口吃树叶",
@@ -5948,7 +5949,7 @@
               {
                 "id": "recycle",
                 "name": "可回收",
-                "token": "drop:blue"
+                "token": "recycle:blue"
               },
               {
                 "id": "kitchen",
@@ -5978,7 +5979,7 @@
               {
                 "id": "r1",
                 "name": "纸箱子",
-                "token": "square:brown",
+                "token": "box:brown",
                 "features": [
                   "paper_plastic",
                   "clean"
@@ -5988,7 +5989,7 @@
               {
                 "id": "k1",
                 "name": "香蕉皮",
-                "token": "moon:yellow",
+                "token": "banana_peel:yellow",
                 "features": [
                   "food",
                   "wet"
@@ -5998,7 +5999,7 @@
               {
                 "id": "r2",
                 "name": "饮料瓶",
-                "token": "drop:blue",
+                "token": "bottle:blue",
                 "features": [
                   "paper_plastic",
                   "clean"
@@ -6020,7 +6021,7 @@
               {
                 "id": "t1",
                 "name": "旧报纸",
-                "token": "square:white",
+                "token": "newspaper:white",
                 "features": [
                   "paper_plastic",
                   "clean"
@@ -6030,7 +6031,7 @@
               {
                 "id": "t2",
                 "name": "苹果核",
-                "token": "apple:red",
+                "token": "apple_core:red",
                 "features": [
                   "food",
                   "wet"
@@ -6060,9 +6061,9 @@
                   "太空"
                 ],
                 "actors": [
+                  "rocket:blue",
                   "star:yellow",
-                  "moon:yellow",
-                  "cloud:white"
+                  "moon:yellow"
                 ],
                 "mood": "night",
                 "recap": "小火箭点火飞向太空",

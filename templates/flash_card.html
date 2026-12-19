@@ -255,19 +255,43 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       if (s) s.cancel();
     } catch (e) { /* ignore */ }
   };
-  Kit.speak = function (text, lang) {
+  Kit.speak = function (text, lang, opts) {
     if (!text) return;
-    window.__kitSpeech.push(String(text));
-    if (Kit.voiceCallMuted || window.__kidsVoiceCallMuted) return;
+    if (lang && typeof lang === "object") { opts = lang; lang = undefined; }
+    opts = opts || {};
+    var userInitiated = !!opts.userInitiated;
+    var spoken = String(text);
+    window.__kitSpeech.push(spoken);
+    if (!userInitiated && (Kit.voiceCallMuted || window.__kidsVoiceCallMuted)) return;
     var bobo = document.querySelector(".bobo");
-    if (bobo) { bobo.classList.add("talk"); setTimeout(function () { bobo.classList.remove("talk"); }, Math.min(2600, 500 + String(text).length * 140)); }
-    if (!Kit.voiceOn) return;
+    if (bobo) { bobo.classList.add("talk"); setTimeout(function () { bobo.classList.remove("talk"); }, Math.min(2600, 500 + spoken.length * 140)); }
+    if (!userInitiated && !Kit.voiceOn) return;
+    // 用户主动点击的示范播报（如「听波波示范」）在沙箱 iframe 内托管时，委托顶层父窗口播报：
+    // 1) 绕开 Chrome/Safari/iOS 沙箱 opaque-origin iframe 中 speechSynthesis 静默失效的问题；
+    // 2) 由父窗口在通话期间联动 SupaiSiteSDK.setMuted(true/false) 做麦克风避让，防止自激识别。
+    if (userInitiated && isHostedFrame()) {
+      Kit.emit("stage.demo_speak", {
+        text: spoken,
+        target: Kit.str(opts.target, "", 40),
+        lang: lang || "zh-CN",
+        userInitiated: true
+      });
+      return;
+    }
     try {
       var s = window.speechSynthesis;
-      if (!s) return;
-      var u = new SpeechSynthesisUtterance(String(text));
-      u.lang = lang || "zh-CN"; u.rate = 0.88; u.pitch = 1.25;
-      s.cancel(); s.speak(u);
+      if (!s || typeof window.SpeechSynthesisUtterance !== "function") return;
+      if (s.paused && typeof s.resume === "function") s.resume();
+      if (s.speaking || s.pending) s.cancel();
+      var u = new SpeechSynthesisUtterance(spoken);
+      u.lang = lang || "zh-CN"; u.rate = 0.88; u.pitch = 1.2;
+      try {
+        var voices = s.getVoices ? (s.getVoices() || []) : [];
+        var zh = voices.find(function (v) { return /^zh/i.test(v.lang) || /Chinese|中文|普通话/i.test(v.name || ""); });
+        if (zh) u.voice = zh;
+      } catch (e2) { /* ignore */ }
+      window.__kitLastUtterance = u;
+      s.speak(u);
     } catch (e) { /* ignore */ }
   };
 

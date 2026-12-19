@@ -67,6 +67,7 @@
   var cfg, rounds, ri, run, argsRaw, main, cur, solved, wrongsInRound, energyPct, decayTimer, windmillDeg;
   var learnedChars = [];
   var fallbackHoldTimer = null;
+  var demoIgnoreUntil = 0;
 
   var DEFAULT_ROUNDS = [
     { type: "say", target: "太阳", pinyin: "tài yáng", aliases: ["日", "大太阳"], token: "sun:yellow", prompt: "大声念出「太阳」，唤醒温暖阳光！" },
@@ -359,7 +360,16 @@
     if (cur.type === "say") {
       var bubble = Kit.h("div", { class: "heard-bubble", id: "heard-bubble", testid: "heard-bubble", text: "直接开口大声说，波波实时听着呢～" });
       var demoBtn = Kit.h("button", { type: "button", class: "btn blue mini-pill", testid: "demo-speak", text: "听波波示范" });
-      demoBtn.addEventListener("click", function () { run.touch(); Kit.speak(cur.sayDemo); Kit.bobo("happy", 500); });
+      demoBtn.addEventListener("click", function () {
+        run.touch();
+        var demoText = cur.sayDemo && cur.sayDemo !== cur.target
+          ? cur.sayDemo
+          : ("跟着波波念：" + cur.target + "，" + cur.target);
+        demoIgnoreUntil = Date.now() + Math.max(2200, Math.min(6000, demoText.length * 260 + 1200));
+        Kit.bobo("happy", 900);
+        Kit.flash("波波示范：" + cur.target);
+        Kit.speak(demoText, "zh-CN", { userInitiated: true, target: cur.target });
+      });
       var parentBtn = Kit.h("button", { type: "button", class: "btn green mini-pill", testid: "parent-confirm", text: "家长确认已念对" });
       parentBtn.addEventListener("click", function () {
         if (solved) return;
@@ -452,6 +462,7 @@
       applyEnergyLevel(lv);
     });
     Kit.VoiceCall.on("transcript", function (ev) {
+      if (Date.now() < demoIgnoreUntil) return;
       if (ev && ev.transcript) handleSpoken(ev.transcript, ev);
     });
 

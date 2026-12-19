@@ -256,7 +256,7 @@
                 "evolution": [
                   {
                     "caption": "图画",
-                    "token": "triangle:green"
+                    "token": "mountain:green"
                   },
                   {
                     "caption": "今字",
@@ -319,7 +319,7 @@
                   "小船"
                 ],
                 "actors": [
-                  "heart:brown",
+                  "bear:brown",
                   "drop:blue"
                 ],
                 "mood": "forest",
@@ -430,12 +430,12 @@
               {
                 "id": "bird",
                 "name": "鸟",
-                "token": "leaf:green"
+                "token": "bird:blue"
               },
               {
                 "id": "pet",
                 "name": "毛毛兽",
-                "token": "heart:pink"
+                "token": "paw:brown"
               }
             ],
             "features": [
@@ -464,7 +464,7 @@
               {
                 "id": "sparrow",
                 "name": "麻雀",
-                "token": "leaf:green",
+                "token": "bird:brown",
                 "features": [
                   "wings",
                   "fly",
@@ -475,7 +475,7 @@
               {
                 "id": "dog",
                 "name": "小狗",
-                "token": "bone:brown",
+                "token": "dog:brown",
                 "features": [
                   "fur",
                   "legs"
@@ -485,7 +485,7 @@
               {
                 "id": "eagle",
                 "name": "老鹰",
-                "token": "cloud:blue",
+                "token": "eagle:brown",
                 "features": [
                   "wings",
                   "fly",
@@ -496,7 +496,7 @@
               {
                 "id": "cat",
                 "name": "小猫",
-                "token": "heart:pink",
+                "token": "cat:orange",
                 "features": [
                   "fur",
                   "legs"
@@ -508,7 +508,7 @@
               {
                 "id": "duck",
                 "name": "小鸭子",
-                "token": "fish:orange",
+                "token": "duck:yellow",
                 "features": [
                   "wings",
                   "feather"
@@ -518,7 +518,7 @@
               {
                 "id": "bat",
                 "name": "蝙蝠",
-                "token": "diamond:purple",
+                "token": "bat:purple",
                 "features": [
                   "wings",
                   "fly",

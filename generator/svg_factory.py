@@ -438,13 +438,14 @@ def _scene_illustration(kind: str) -> str:
             '<rect x="388" y="346" width="24" height="44" fill="#7d8794"/>'
         ),
         "rainbow": (
-            '<path d="M160 320 A240 240 0 0 1 640 320" fill="none" stroke="#ff6b6b" stroke-width="20"/>'
-            '<path d="M180 320 A220 220 0 0 1 620 320" fill="none" stroke="#ffa04a" stroke-width="20"/>'
-            '<path d="M200 320 A200 200 0 0 1 600 320" fill="none" stroke="#ffd75e" stroke-width="20"/>'
-            '<path d="M220 320 A180 180 0 0 1 580 320" fill="none" stroke="#7fd47a" stroke-width="20"/>'
-            '<path d="M240 320 A160 160 0 0 1 560 320" fill="none" stroke="#6cc4ee" stroke-width="20"/>'
-            '<path d="M260 320 A140 140 0 0 1 540 320" fill="none" stroke="#b794f6" stroke-width="20"/>'
-            '<circle cx="170" cy="326" r="36" fill="#ffffff"/><circle cx="630" cy="326" r="36" fill="#ffffff"/>'
+            '<path d="M204 318 A196 196 0 0 1 596 318" fill="none" stroke="#ff6b6b" stroke-width="15"/>'
+            '<path d="M219 318 A181 181 0 0 1 581 318" fill="none" stroke="#ffa04a" stroke-width="15"/>'
+            '<path d="M234 318 A166 166 0 0 1 566 318" fill="none" stroke="#ffd75e" stroke-width="15"/>'
+            '<path d="M249 318 A151 151 0 0 1 551 318" fill="none" stroke="#7fd47a" stroke-width="15"/>'
+            '<path d="M264 318 A136 136 0 0 1 536 318" fill="none" stroke="#6cc4ee" stroke-width="15"/>'
+            '<path d="M279 318 A121 121 0 0 1 521 318" fill="none" stroke="#7b93f7" stroke-width="15"/>'
+            '<path d="M294 318 A106 106 0 0 1 506 318" fill="none" stroke="#b794f6" stroke-width="15"/>'
+            '<circle cx="212" cy="322" r="34" fill="#ffffff"/><circle cx="588" cy="322" r="34" fill="#ffffff"/>'
         ),
         "deep_breath": (
             '<circle cx="400" cy="225" r="95" fill="#d9f4ff" stroke="#6cc4ee" stroke-width="6"/>'

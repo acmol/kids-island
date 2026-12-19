@@ -247,7 +247,7 @@ weeks:
             - id: s1
               text: 晚上吃完甜甜的果冻，小熊乐乐想直接钻进被窝睡觉。
               keywords: [{word: 果冻, say: 甜甜的果冻会粘在牙齿上哦}, 牙齿]
-              actors: [heart:pink, star:yellow]
+              actors: [bear:brown, toothbrush:blue]
               mood: night
               recap: 乐乐吃完糖想直接睡
               next: s2
@@ -315,7 +315,7 @@ weeks:
           rounds:
             - {type: count, count: 6, choices: [5, 6, 7], prompt: 数一数篮子里有几个苹果？}
             - {type: count, count: 8, choices: [7, 8, 9], item: leaf:green, prompt: 点一点，有几片绿树叶？}
-            - {type: count, count: 10, choices: [8, 9, 10], item: flower:pink, prompt: 花园里开了几朵小红花？}
+            - {type: count, count: 10, choices: [8, 9, 10], item: flower:red, prompt: 花园里开了几朵小红花？}
             - {type: bond, total: 6, given: 4, extra: 2, item: egg, prompt: 篮子要凑够 6 颗蛋，再放几颗？}
       - id: w02-literacy-flash
         title: 象形字②：石、土、田、人、口、目
@@ -346,7 +346,7 @@ weeks:
             - id: s1
               text: 小兔玩完积木和画笔，地板上到处都是玩具。
               keywords: [积木, 玩具]
-              actors: [square:blue, triangle:green]
+              actors: [rabbit:white, square:blue, triangle:green]
               mood: forest
               recap: 玩具散落一地
               next: s2
@@ -533,7 +533,7 @@ weeks:
           theme: ocean
           categories:
             - {id: fruit, name: 水果, token: apple:red}
-            - {id: animal, name: 小动物, token: fish:orange}
+            - {id: animal, name: 小动物, token: paw:orange}
           features:
             - {id: sweet, name: 甜甜的}
             - {id: tree, name: 长在树上}
@@ -542,11 +542,11 @@ weeks:
           train:
             - {id: apple1, name: 红苹果, token: apple:red, features: [sweet, tree], label: fruit}
             - {id: fish1, name: 小金鱼, token: fish:orange, features: [move, eyes], label: animal}
-            - {id: peach1, name: 水蜜桃, token: circle:pink, features: [sweet, tree], label: fruit}
-            - {id: dog1, name: 小花狗, token: bone:cream, features: [move, eyes], label: animal}
+            - {id: peach1, name: 水蜜桃, token: peach:pink, features: [sweet, tree], label: fruit}
+            - {id: dog1, name: 小花狗, token: dog:cream, features: [move, eyes], label: animal}
           test:
-            - {id: pear1, name: 香梨, token: drop:yellow, features: [sweet, tree], label: fruit}
-            - {id: bird1, name: 小黄雀, token: star:yellow, features: [move, eyes], label: animal}
+            - {id: pear1, name: 香梨, token: pear:yellow, features: [sweet, tree], label: fruit}
+            - {id: bird1, name: 小黄雀, token: bird:yellow, features: [move, eyes], label: animal}
       - id: w04-science-story
         title: 安全剧场：红绿灯与不跟陌生人走
         domain: science
@@ -757,7 +757,7 @@ weeks:
           theme: forest
           categories:
             - {id: fruit, name: 水果, token: apple:red}
-            - {id: critter, name: 小动物, token: fish:orange}
+            - {id: critter, name: 小动物, token: paw:orange}
           features:
             - {id: peel, name: 有果皮}
             - {id: juicy, name: 咬着多汁}
@@ -766,14 +766,14 @@ weeks:
             - {id: tree, name: 树上结的}
           train:
             - {id: f1, name: 红苹果, token: apple:red, features: [peel, juicy, tree], label: fruit}
-            - {id: a1, name: 小花猫, token: heart:pink, features: [legs, sound], label: critter}
-            - {id: f2, name: 大橘子, token: circle:orange, features: [peel, juicy, tree], label: fruit}
-            - {id: a2, name: 小黄狗, token: bone:cream, features: [legs, sound], label: critter}
-            - {id: f3, name: 甜草莓, token: heart:red, features: [juicy, peel], label: fruit}
-            - {id: a3, name: 小绵羊, token: cloud:white, features: [legs, sound], label: critter}
+            - {id: a1, name: 小花猫, token: cat:orange, features: [legs, sound], label: critter}
+            - {id: f2, name: 大橘子, token: orange:orange, features: [peel, juicy, tree], label: fruit}
+            - {id: a2, name: 小黄狗, token: dog:yellow, features: [legs, sound], label: critter}
+            - {id: f3, name: 甜草莓, token: strawberry:red, features: [juicy, peel], label: fruit}
+            - {id: a3, name: 小绵羊, token: sheep:white, features: [legs, sound], label: critter}
           test:
-            - {id: t1, name: 紫葡萄, token: circle:purple, features: [peel, juicy], label: fruit}
-            - {id: t2, name: 小鸭子, token: star:yellow, features: [legs, sound], label: critter}
+            - {id: t1, name: 紫葡萄, token: grape:purple, features: [peel, juicy], label: fruit}
+            - {id: t2, name: 小鸭子, token: duck:yellow, features: [legs, sound], label: critter}
       - id: w06-science-story
         title: 情绪剧场：生气了怎么深呼吸
         domain: science
@@ -975,8 +975,8 @@ weeks:
           title: 会飞 vs 不会飞实验台
           theme: ocean
           categories:
-            - {id: flyer, name: 会飞的, token: cloud:blue}
-            - {id: walker, name: 地上走的, token: bone:brown}
+            - {id: flyer, name: 会飞的, token: wing:blue}
+            - {id: walker, name: 地上走的, token: paw:brown}
           features:
             - {id: wings, name: 有翅膀}
             - {id: sky, name: 爱飞天空}
@@ -984,13 +984,13 @@ weeks:
             - {id: four_legs, name: 四条腿跑}
             - {id: heavy, name: 身体重重}
           train:
-            - {id: e1, name: 小燕子, token: leaf:blue, features: [wings, sky, feather], label: flyer}
-            - {id: e2, name: 小蝴蝶, token: flower:pink, features: [wings, sky], label: flyer}
-            - {id: e3, name: 小狗, token: bone:brown, features: [four_legs], label: walker}
-            - {id: e4, name: 大象, token: circle:gray, features: [four_legs, heavy], label: walker}
+            - {id: e1, name: 小燕子, token: bird:blue, features: [wings, sky, feather], label: flyer}
+            - {id: e2, name: 小蝴蝶, token: butterfly:pink, features: [wings, sky], label: flyer}
+            - {id: e3, name: 小狗, token: dog:brown, features: [four_legs], label: walker}
+            - {id: e4, name: 大象, token: elephant:gray, features: [four_legs, heavy], label: walker}
           test:
-            - {id: t1, name: 小企鹅, token: drop:blue, features: [wings, feather, heavy], label: walker}
-            - {id: t2, name: 小蝙蝠, token: diamond:purple, features: [wings, sky], label: flyer}
+            - {id: t1, name: 小企鹅, token: penguin:blue, features: [wings, feather, heavy], label: walker}
+            - {id: t2, name: 小蝙蝠, token: bat:purple, features: [wings, sky], label: flyer}
       - id: w08-science-story
         title: 社交剧场：分享与轮流玩
         domain: science
@@ -1103,7 +1103,7 @@ weeks:
             - id: s1
               text: 绿叶上爬着一只圆滚滚的毛毛虫，它每天咔嚓咔嚓吃树叶。
               keywords: [毛毛虫, 树叶]
-              actors: [leaf:green, flower:pink]
+              actors: [leaf:green, butterfly:pink]
               mood: forest
               recap: 毛毛虫大口吃树叶
               next: s2
@@ -1421,7 +1421,7 @@ weeks:
           title: 环保垃圾分类实验台
           theme: meadow
           categories:
-            - {id: recycle, name: 可回收, token: drop:blue}
+            - {id: recycle, name: 可回收, token: recycle:blue}
             - {id: kitchen, name: 厨余垃圾, token: leaf:green}
           features:
             - {id: paper_plastic, name: 纸盒塑料}
@@ -1429,13 +1429,13 @@ weeks:
             - {id: food, name: 吃剩果皮}
             - {id: wet, name: 湿润易腐}
           train:
-            - {id: r1, name: 纸箱子, token: square:brown, features: [paper_plastic, clean], label: recycle}
-            - {id: k1, name: 香蕉皮, token: moon:yellow, features: [food, wet], label: kitchen}
-            - {id: r2, name: 饮料瓶, token: drop:blue, features: [paper_plastic, clean], label: recycle}
+            - {id: r1, name: 纸箱子, token: box:brown, features: [paper_plastic, clean], label: recycle}
+            - {id: k1, name: 香蕉皮, token: banana_peel:yellow, features: [food, wet], label: kitchen}
+            - {id: r2, name: 饮料瓶, token: bottle:blue, features: [paper_plastic, clean], label: recycle}
             - {id: k2, name: 菜叶子, token: leaf:green, features: [food, wet], label: kitchen}
           test:
-            - {id: t1, name: 旧报纸, token: square:white, features: [paper_plastic, clean], label: recycle}
-            - {id: t2, name: 苹果核, token: apple:red, features: [food, wet], label: kitchen}
+            - {id: t1, name: 旧报纸, token: newspaper:white, features: [paper_plastic, clean], label: recycle}
+            - {id: t2, name: 苹果核, token: apple_core:red, features: [food, wet], label: kitchen}
       - id: w12-science-story
         title: 毕业剧场：火箭升空与环保小卫士
         domain: science
@@ -1449,7 +1449,7 @@ weeks:
             - id: s1
               text: 倒计时 3、2、1！小火箭喷出大大的推力火焰，带着波波飞向太空。
               keywords: [火箭, 太空]
-              actors: [star:yellow, moon:yellow, cloud:white]
+              actors: [rocket:blue, star:yellow, moon:yellow]
               mood: night
               recap: 小火箭点火飞向太空
               next: s2

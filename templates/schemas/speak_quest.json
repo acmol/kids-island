@@ -28,6 +28,20 @@
               "meaning": {"type": "string", "maxLength": 30},
               "aliases": {"type": "array", "maxItems": 12, "items": {"type": "string", "minLength": 1, "maxLength": 30}},
               "token": {"type": "string", "maxLength": 40},
+              "visual_count": {"type": "integer", "minimum": 1, "maximum": 20},
+              "visual_expr": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["op"],
+                "properties": {
+                  "op": {"enum": ["+", "-"]},
+                  "a": {"type": "integer", "minimum": 1, "maximum": 15},
+                  "b": {"type": "integer", "minimum": 1, "maximum": 15},
+                  "total": {"type": "integer", "minimum": 2, "maximum": 20},
+                  "take": {"type": "integer", "minimum": 1, "maximum": 19}
+                }
+              },
+              "display_text": {"type": "string", "maxLength": 30},
               "prompt": {"type": "string", "maxLength": 80},
               "say_demo": {"type": "string", "maxLength": 60},
               "accept_free": {"type": "boolean"}

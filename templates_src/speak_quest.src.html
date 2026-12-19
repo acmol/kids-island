@@ -9,10 +9,26 @@
   .sq-stage{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(14px,3vw,36px);width:100%;max-width:min(94vw,920px);min-height:0;flex:1 1 auto}
   .magic-card{position:relative;flex:0 0 auto;width:clamp(196px,30vw,286px);height:clamp(196px,30vw,286px);border-radius:36px;background:radial-gradient(circle at 32% 28%,#fffef7,#fff2cf 72%,#ffe2a3);
     box-shadow:inset 0 -10px 0 rgba(191,132,66,.2),0 10px 0 var(--shadow),0 18px 28px rgba(140,95,40,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 14px;overflow:hidden;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),box-shadow .35s}
+  .magic-card.has-grid{width:clamp(260px,38vw,372px);height:clamp(228px,34vh,300px);padding:16px 16px 12px;gap:6px}
+  .magic-card.has-grid .magic-glyph{font-size:clamp(38px,6.8vh,62px)}
+  .magic-card.has-grid .magic-glyph.phrase{font-size:clamp(24px,4.2vh,36px)}
+  .count-grid{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%}
+  .count-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap}
+  .expr-grid{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+  .expr-group{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px 8px;border-radius:18px;background:rgba(255,255,255,.55);box-shadow:inset 0 -3px 0 rgba(191,132,66,.16)}
+  .expr-op{font-size:clamp(22px,3.6vh,30px);font-weight:700;color:#ef7f3a;line-height:1;flex:0 0 auto}
+  .cnt-item{position:relative;width:var(--csz,46px);height:var(--csz,46px);border:0;padding:0;margin:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 auto;transition:transform .16s ease,filter .16s ease}
+  .cnt-item .tok{width:100%;height:100%;display:block}
+  .cnt-item .tok svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 2px rgba(140,95,40,.22))}
+  .cnt-item.lit{transform:translateY(-2px) scale(1.08);filter:drop-shadow(0 0 6px #ffe066)}
+  .cnt-item .cnt-tick{position:absolute;right:-2px;top:-2px;min-width:19px;height:19px;padding:0 3px;border-radius:999px;background:#ff8c3a;color:#fff;font-size:12px;font-weight:700;display:none;align-items:center;justify-content:center;box-shadow:0 2px 0 #c65d18;z-index:3}
+  .cnt-item.lit .cnt-tick{display:flex}
+  .cnt-item.taken{opacity:.3;filter:grayscale(.6);cursor:default;pointer-events:none}
+  .cnt-item.taken::after{content:"";position:absolute;left:8%;right:8%;top:48%;height:4px;border-radius:99px;background:#e85d5d;transform:rotate(-28deg);box-shadow:0 1px 0 rgba(255,255,255,.75)}
   .magic-card.glow-ok{transform:scale(1.06);box-shadow:0 0 0 8px rgba(92,199,114,.35),0 10px 0 #3f9a55}
   .magic-halo{position:absolute;inset:-20%;background:radial-gradient(circle,rgba(255,215,94,.42) 0%,transparent 65%);opacity:.55;pointer-events:none;transition:opacity .3s,transform .3s}
   .magic-card.glow-ok .magic-halo{opacity:1;transform:scale(1.25)}
-  .magic-glyph{position:relative;z-index:2;font-size:clamp(56px,10vh,90px);line-height:1.02;color:var(--ink);font-family:"KidsRound","Kaiti SC","STKaiti",serif;text-shadow:0 4px 0 rgba(255,255,255,.75)}
+  .magic-glyph{position:relative;z-index:2;font-size:clamp(56px,10vh,90px);line-height:1.02;color:#4a3423;font-family:"KidsRound","Kaiti SC","STKaiti",serif;text-shadow:0 4px 0 rgba(255,255,255,.75)}
   .magic-glyph.phrase{font-size:clamp(28px,4.8vh,44px);text-align:center;line-height:1.25;padding:0 6px}
   .magic-pinyin{position:relative;z-index:2;padding:2px 14px;border-radius:999px;background:rgba(255,255,255,.88);color:var(--accent-d);font-size:clamp(14px,2.1vh,19px);box-shadow:0 3px 0 rgba(191,132,66,.18);white-space:nowrap}
   .magic-svg{position:relative;z-index:2;width:clamp(130px,22vh,200px);height:clamp(130px,22vh,200px);display:flex;align-items:center;justify-content:center}
@@ -30,7 +46,7 @@
 
   .wave-bars{display:flex;align-items:flex-end;justify-content:center;gap:6px;height:34px;padding:4px 14px;border-radius:999px;background:var(--card);box-shadow:0 4px 0 var(--shadow)}
   .wave-bars i{display:block;width:8px;height:8px;border-radius:99px;background:linear-gradient(180deg,#ff9b45,#ff6b98);transition:height .07s ease}
-  .heard-bubble{min-height:38px;max-width:min(84vw,420px);padding:6px 16px;border-radius:20px;background:rgba(255,255,255,.88);color:var(--ink2);font-size:clamp(15px,2.3vh,20px);box-shadow:0 4px 0 var(--shadow);text-align:center;line-height:1.3}
+  .heard-bubble{min-height:38px;max-width:min(84vw,420px);padding:6px 16px;border-radius:20px;background:rgba(255,255,255,.92);color:#6e4e2e;font-size:clamp(15px,2.3vh,20px);box-shadow:0 4px 0 var(--shadow);text-align:center;line-height:1.3}
   .heard-bubble b{color:#2d8d4e}
 
   /* 声控能量魔法条与动态场景 */
@@ -49,9 +65,11 @@
   @media (orientation:portrait){
     .sq-stage{flex-direction:column;gap:clamp(10px,2vh,18px)}
     .magic-card{width:clamp(176px,42vw,246px);height:clamp(176px,42vw,246px)}
+    .magic-card.has-grid{width:clamp(260px,68vw,360px);height:clamp(210px,28vh,276px)}
   }
   @media (max-height:540px){
     .magic-card{width:clamp(154px,26vh,210px);height:clamp(154px,26vh,210px)}
+    .magic-card.has-grid{width:clamp(236px,40vw,310px);height:clamp(178px,32vh,228px)}
     .mic-orb{width:76px;height:76px}
   }
 </style>
@@ -90,13 +108,38 @@
       };
     }
     var target = Kit.str(r.target, "太阳", 30) || "太阳";
+    var visualCount = null;
+    if (r.visual_count !== undefined && r.visual_count !== null) {
+      visualCount = Kit.int(r.visual_count, 1, 1, 20);
+    }
+    var visualExpr = null;
+    if (Kit.isObj(r.visual_expr) && (r.visual_expr.op === "+" || r.visual_expr.op === "-")) {
+      if (r.visual_expr.op === "+") {
+        visualExpr = { op: "+", a: Kit.int(r.visual_expr.a, 1, 1, 15), b: Kit.int(r.visual_expr.b, 1, 1, 15) };
+      } else {
+        var tot = Kit.int(r.visual_expr.total, 2, 2, 20);
+        visualExpr = { op: "-", total: tot, take: Kit.int(r.visual_expr.take, 1, 1, tot - 1) };
+      }
+    }
+    var token = Kit.str(r.token, "", 40);
+    // 防呆兜底：若目标本身是精确数字（1~20）且未显式给 visual_count/visual_expr，自动按目标数量排布，杜绝单图标误导
+    if (token && visualCount === null && !visualExpr) {
+      var trimmed = target.trim();
+      var autoNum = null;
+      if (/^\d{1,2}$/.test(trimmed)) autoNum = parseInt(trimmed, 10);
+      else if (Kit.CN.indexOf(trimmed) >= 1 && Kit.CN.indexOf(trimmed) <= 20) autoNum = Kit.CN.indexOf(trimmed);
+      if (autoNum !== null && autoNum >= 1 && autoNum <= 20) visualCount = autoNum;
+    }
     return {
       type: "say",
       target: target,
+      displayText: Kit.str(r.display_text, "", 30),
       pinyin: Kit.str(r.pinyin, "", 32),
       meaning: Kit.str(r.meaning, "", 30),
       aliases: Kit.arr(r.aliases, 12).map(function (x) { return Kit.str(x, "", 30); }).filter(Boolean),
-      token: Kit.str(r.token, "", 40),
+      token: token,
+      visualCount: visualCount,
+      visualExpr: visualExpr,
       prompt: Kit.str(r.prompt, "大声念出「" + target + "」施展魔法！", 80),
       sayDemo: Kit.str(r.say_demo, target, 60),
       acceptFree: r.accept_free === true
@@ -185,6 +228,10 @@
       target: cur.type === "say" ? cur.target : null,
       pinyin: cur.type === "say" ? (cur.pinyin || "") : "",
       meaning: cur.type === "say" ? (cur.meaning || "") : "",
+      display_text: cur.type === "say" ? (cur.displayText || cur.target) : null,
+      visual_count: cur.type === "say"
+        ? (cur.visualExpr ? (cur.visualExpr.op === "+" ? cur.visualExpr.a + cur.visualExpr.b : cur.visualExpr.total - cur.visualExpr.take) : cur.visualCount)
+        : null,
       aliases: cur.type === "say" ? cur.aliases : [],
       scene: cur.type === "energy" ? cur.scene : (cur.token || "card"),
       energy_pct: cur.type === "energy" ? Math.round(energyPct) : null,
@@ -314,6 +361,85 @@
     }
   }
 
+  function splitRows(n) {
+    if (n <= 3) return [n];
+    if (n === 4) return [2, 2];
+    if (n === 5) return [3, 2];
+    if (n === 6) return [3, 3];
+    if (n === 7) return [4, 3];
+    if (n === 8) return [4, 4];
+    if (n === 9) return [3, 3, 3];
+    if (n === 10) return [5, 5];
+    var per = Math.ceil(n / 3);
+    var out = [], rem = n;
+    while (rem > 0) { var c = Math.min(per, rem); out.push(c); rem -= c; }
+    return out;
+  }
+
+  function buildCountableVisual(token, visualCount, visualExpr) {
+    var litNow = 0;
+    function mkItem(idx, taken) {
+      var attrs = taken
+        ? { type: "button", class: "cnt-item taken", "data-taken-item": "1", "aria-hidden": "true", tabindex: "-1" }
+        : { type: "button", class: "cnt-item", "data-countable-item": "1", "data-idx": String(idx + 1), testid: "countable-" + (idx + 1), "aria-label": "第 " + (idx + 1) + " 个" };
+      var b = Kit.h("button", attrs, [Kit.token(token), Kit.h("span", { class: "cnt-tick" })]);
+      if (!taken) {
+        b.addEventListener("click", function () {
+          if (solved) return;
+          run.touch();
+          if (b.classList.contains("lit")) { Kit.sfx.tap(); Kit.hop(b); return; }
+          litNow += 1;
+          b.classList.add("lit");
+          var tick = b.querySelector(".cnt-tick");
+          if (tick) tick.textContent = String(litNow);
+          Kit.sfx.step(litNow);
+        });
+      }
+      return b;
+    }
+    function mkRowsBox(items, szPx) {
+      var box = Kit.h("div", { class: "count-grid" });
+      box.style.setProperty("--csz", szPx + "px");
+      var rows = splitRows(items.length);
+      var off = 0;
+      rows.forEach(function (cnt) {
+        var rEl = Kit.h("div", { class: "count-row" });
+        for (var i = 0; i < cnt; i++) { rEl.appendChild(items[off++]); }
+        box.appendChild(rEl);
+      });
+      return box;
+    }
+
+    if (visualExpr) {
+      if (visualExpr.op === "+") {
+        var tot = visualExpr.a + visualExpr.b;
+        var sz = tot <= 6 ? 40 : tot <= 8 ? 36 : 30;
+        var itemsA = [], itemsB = [];
+        for (var a = 0; a < visualExpr.a; a++) itemsA.push(mkItem(a, false));
+        for (var b = 0; b < visualExpr.b; b++) itemsB.push(mkItem(visualExpr.a + b, false));
+        var gA = Kit.h("div", { class: "expr-group", testid: "expr-group-a" }, [mkRowsBox(itemsA, sz)]);
+        var gB = Kit.h("div", { class: "expr-group", testid: "expr-group-b" }, [mkRowsBox(itemsB, sz)]);
+        return Kit.h("div", { class: "expr-grid", testid: "visual-grid" }, [gA, Kit.h("span", { class: "expr-op", text: "+" }), gB]);
+      }
+      // 减法：前 (total - take) 个清晰可数，后 take 个半透明划去
+      var remain = visualExpr.total - visualExpr.take;
+      var szSub = visualExpr.total <= 6 ? 44 : visualExpr.total <= 8 ? 38 : 34;
+      var allItems = [];
+      for (var s = 0; s < visualExpr.total; s++) allItems.push(mkItem(s, s >= remain));
+      var subBox = mkRowsBox(allItems, szSub);
+      subBox.setAttribute("data-testid", "visual-grid");
+      return subBox;
+    }
+
+    var n = visualCount;
+    var szN = n <= 3 ? 56 : n <= 6 ? 46 : n <= 8 ? 42 : 36;
+    var list = [];
+    for (var k = 0; k < n; k++) list.push(mkItem(k, false));
+    var grid = mkRowsBox(list, szN);
+    grid.setAttribute("data-testid", "visual-grid");
+    return grid;
+  }
+
   function loadRound() {
     cur = rounds[ri];
     solved = false;
@@ -329,16 +455,21 @@
     var card = Kit.h("div", { class: "magic-card", testid: "magic-card" }, [Kit.h("div", { class: "magic-halo" })]);
 
     if (cur.type === "say") {
-      if (cur.token) {
+      if (cur.token && (cur.visualExpr || (cur.visualCount && cur.visualCount >= 1))) {
+        card.classList.add("has-grid");
+        card.appendChild(buildCountableVisual(cur.token, cur.visualCount, cur.visualExpr));
+      } else if (cur.token) {
         var iconBox = Kit.h("div", { class: "magic-svg" }, [Kit.token(cur.token)]);
         iconBox.style.width = "clamp(58px,10vh,88px)";
         iconBox.style.height = "clamp(58px,10vh,88px)";
         card.appendChild(iconBox);
       }
-      var isPhrase = Array.from(cur.target).length >= 3;
-      card.appendChild(Kit.h("div", { class: "magic-glyph" + (isPhrase ? " phrase" : ""), testid: "target-glyph", text: cur.target }));
-      if (cur.pinyin || cur.meaning) {
-        card.appendChild(Kit.h("div", { class: "magic-pinyin", text: (cur.pinyin ? cur.pinyin + " " : "") + (cur.meaning ? "· " + cur.meaning : "") }));
+      var shown = cur.displayText || cur.target;
+      var isPhrase = Array.from(shown).length >= 3;
+      card.appendChild(Kit.h("div", { class: "magic-glyph" + (isPhrase ? " phrase" : ""), testid: "target-glyph", text: shown }));
+      var subLabel = cur.displayText ? cur.meaning : ((cur.pinyin ? cur.pinyin + " " : "") + (cur.meaning ? "· " + cur.meaning : ""));
+      if (subLabel && subLabel.trim()) {
+        card.appendChild(Kit.h("div", { class: "magic-pinyin", text: subLabel.trim() }));
       }
     } else {
       var svgBox = Kit.h("div", { class: "magic-svg", id: "energy-svg", testid: "energy-scene", html: renderEnergyScene(cur.scene, 0, false) });

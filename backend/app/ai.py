@@ -1,9 +1,12 @@
-"""AI 桥接适配层（architecture §4.1）。
+"""AI 桥接适配层（architecture §4.1、§4.2 + #621/#699）。
 
-底座阶段只定义接口并提供两个确定性实现：
-- NullProvider：不产生任何指令（纯人工游玩）。
-- MockProvider：规则引擎，用固定话术响应信号，供联调；M3 再替换为同路站点授权桥。
-Provider 只返回「指令列表」，是否发布、发到哪条通道由后端决定，Provider 永远拿不到数据库连接。
+支持 4 种确定性/平台模式：
+- none（NullProvider）：不产生任何指令（纯人工游玩）。
+- mock（MockProvider）：阶段 1 轻量规则桩（保留既有单测契约）。
+- director（DirectorProvider）：阶段 5 完整 AI 导演与现场改题引擎（4 类黄金节点 + 快速导航 + 主题改题/降难）。
+- tonglu（TongluSiteProvider）：同路动态站点授权与每用户常驻 Agent Task 适配层，平台未就绪/断网/异常时自动优雅降级。
+
+Provider 只返回「指令列表」，是否发布、发到哪条通道由后端决定，指令经协议严格校验。
 """
 from __future__ import annotations
 
@@ -16,8 +19,8 @@ class AIProvider(ABC):
 
     @abstractmethod
     def on_signal(self, signal: str, context: dict[str, Any]) -> list[dict[str, Any]]:
-        """signal: lesson.completed | stage.wrong | stage.idle | child.speak | eyecare.reached | stage.changed
-        context: 精简的状态快照（昵称、课程、成绩、今日时长等），不含其他档案数据。"""
+        """signal: stage.sync | stage.changed | lesson.completed | stage.wrong | stage.idle | child.speak | eyecare.reached
+        context: 精简的状态快照（<8KB，含昵称、课程、成绩、今日时长、最近操作等），不含其他档案数据。"""
 
 
 class NullProvider(AIProvider):
@@ -51,5 +54,37 @@ class MockProvider(AIProvider):
         return []
 
 
-def make_provider(name: str) -> AIProvider:
-    return {"none": NullProvider, "mock": MockProvider}.get(name.lower(), NullProvider)()
+class DirectorProvider(AIProvider):
+    name = "director"
+
+    def __init__(self, courses, max_html_bytes: int = 64 * 1024):
+        from .director import DirectorEngine
+
+        self._engine = DirectorEngine(courses, max_html_bytes=max_html_bytes)
+
+    def on_signal(self, signal: str, context: dict[str, Any]) -> list[dict[str, Any]]:
+        return self._engine.handle_signal(signal, context)
+
+
+def make_provider(name: str, *, settings=None, courses=None) -> AIProvider:
+    key = (name or "none").strip().lower()
+    if key == "none":
+        return NullProvider()
+    if key == "mock":
+        return MockProvider()
+    if key == "director":
+        if courses is None:
+            return MockProvider()
+        max_bytes = settings.max_html_bytes if settings is not None else 64 * 1024
+        return DirectorProvider(courses, max_html_bytes=max_bytes)
+    if key == "tonglu":
+        from .tonglu import TongluSiteProvider
+
+        fb_name = (settings.ai_fallback if settings is not None else "director").strip().lower()
+        if fb_name == "tonglu":
+            fb_name = "director"
+        fallback = make_provider(fb_name, settings=settings, courses=courses)
+        if settings is None:
+            return fallback
+        return TongluSiteProvider(settings=settings, fallback=fallback)
+    return NullProvider()

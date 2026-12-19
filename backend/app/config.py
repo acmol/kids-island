@@ -35,6 +35,12 @@ class Settings:
     allow_local_owner: bool = field(default_factory=lambda: _flag("KIDS_ALLOW_LOCAL_OWNER", True))
     timezone: str = field(default_factory=lambda: os.environ.get("KIDS_TZ", "Asia/Shanghai"))
     ai_provider: str = field(default_factory=lambda: os.environ.get("KIDS_AI_PROVIDER", "mock"))
+    # 同路平台未部署/断网/未授权时的自动降级引擎：director（本地 AI 导演）或 none（纯人工模式）
+    ai_fallback: str = field(default_factory=lambda: os.environ.get("KIDS_AI_FALLBACK", "director"))
+    # 同路动态站点后端调平台接口的基地址与站点 ID（留空时自动降级，#699 就绪后零改造切换实连）
+    tonglu_api_base: str = field(default_factory=lambda: os.environ.get("KIDS_TONGLU_API_BASE", "").strip().rstrip("/"))
+    tonglu_site_id: str = field(default_factory=lambda: os.environ.get("KIDS_TONGLU_SITE_ID", "").strip())
+    tonglu_timeout_sec: float = field(default_factory=lambda: float(os.environ.get("KIDS_TONGLU_TIMEOUT_SEC", "4.0")))
     # 家长算术锁令牌签名密钥；未配置则每次启动随机生成（重启后令牌失效）
     secret: str = field(default_factory=lambda: os.environ.get("KIDS_SECRET") or secrets.token_hex(32))
     default_daily_limit_minutes: int = 20
@@ -42,3 +48,9 @@ class Settings:
     challenge_ttl_sec: int = 120
     event_buffer_size: int = 200
     max_html_bytes: int = 64 * 1024
+    # 状态注入桥限制（对齐 #699 与 architecture §4.2）
+    bridge_max_snapshot_bytes: int = 8 * 1024
+    bridge_sync_interval_sec: int = 120
+    bridge_idle_threshold_sec: int = 20
+    bridge_screenshot_cooldown_sec: int = 10
+    bridge_screenshot_max_bytes: int = 200 * 1024

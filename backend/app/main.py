@@ -16,10 +16,13 @@ from pydantic import BaseModel, Field, ValidationError
 from . import auth, scoring
 from .agent_bridge import FrontendBridgeHub
 from .ai import AIProvider, make_provider
+from .bridge import StateBridge, serialized_size
 from .config import Settings
 from .courses import CourseStore, Lesson, catalog, lesson_command, lesson_summary, resolve_url
 from .db import connect, init_db
+from .director import build_remix_commands, validate_sandbox_html
 from .stage import StageHub, parse_command
+from .tonglu import TongluSiteProvider
 
 log = logging.getLogger("kids.app")
 MAX_PROFILES_PER_OWNER = 8
@@ -53,17 +56,26 @@ class StageWrong(BaseModel):
     consecutive_wrong: int = Field(ge=0)
     selected: Any = None
     expected: Any = None
+    client_id: str | None = None
+    snapshot: dict[str, Any] | None = None
+    recent_actions: list[dict[str, Any]] | None = None
 
 
 class StageIdle(BaseModel):
     event: Literal["stage.idle"]
     lesson_id: str | None = None
     idle_sec: int = Field(ge=0)
+    client_id: str | None = None
+    snapshot: dict[str, Any] | None = None
+    recent_actions: list[dict[str, Any]] | None = None
 
 
 class ChildSpeak(BaseModel):
     event: Literal["child.speak"]
     transcript: str = Field(max_length=500)
+    client_id: str | None = None
+    snapshot: dict[str, Any] | None = None
+    recent_actions: list[dict[str, Any]] | None = None
 
 
 UpEvent = Annotated[Union[scoring.LessonResult, StageWrong, StageIdle, ChildSpeak], Field(discriminator="event")]
@@ -74,15 +86,66 @@ class Navigate(BaseModel):
     lesson_id: str | None = None
     pack_id: str | None = None
     scene: str | None = None  # 无 lesson_id 时回到伙伴态
+    client_id: str | None = None
 
 
 class PushCommand(BaseModel):
     profile_id: int
     command: dict[str, Any]
+    target_client_id: str | None = None
 
 
 class Playtime(BaseModel):
     seconds: int = Field(ge=1, le=300)
+    client_id: str | None = None
+
+
+class BridgeSyncBody(BaseModel):
+    client_id: str = Field(min_length=4, max_length=64)
+    visibility: Literal["visible", "hidden"] = "visible"
+    voice_active: bool = False
+    reason: str = Field(default="periodic", max_length=32)
+    snapshot: dict[str, Any] = Field(default_factory=dict)
+    recent_actions: list[dict[str, Any]] | None = None
+
+
+class BridgeScreenshotRequestBody(BaseModel):
+    reason: str = Field(default="agent_inspect", max_length=120)
+    profile_id: int | None = None
+
+
+class BridgeScreenshotUploadBody(BaseModel):
+    request_id: str = Field(min_length=4, max_length=64)
+    client_id: str = Field(min_length=4, max_length=64)
+    data_url: str = Field(min_length=20)
+    width: int = Field(default=0, ge=0, le=4096)
+    height: int = Field(default=0, ge=0, le=4096)
+
+
+class RemixBody(BaseModel):
+    profile_id: int | None = None
+    theme: str | None = Field(default=None, max_length=64)
+    target: int | None = Field(default=None, ge=1, le=20)
+    difficulty: Literal["easy", "normal", "hard"] = "normal"
+    template: str | None = Field(default=None, max_length=64)
+    args_patch: dict[str, Any] | None = None
+    html: str | None = None
+    subtitle: str | None = Field(default=None, max_length=500)
+
+
+class AgentNavigateBody(BaseModel):
+    profile_id: int | None = None
+    lesson_id: str | None = None
+    pack_id: str | None = None
+    scene: str | None = None
+    subtitle: str | None = Field(default=None, max_length=500)
+
+
+class AgentCommandBody(BaseModel):
+    profile_id: int | None = None
+    command: dict[str, Any] | None = None
+    commands: list[dict[str, Any]] | None = None
+    target_client_id: str | None = None
 
 
 class FrontendStateReport(BaseModel):
@@ -181,11 +244,16 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     app.state.courses = CourseStore(settings.courses_dir)
     app.state.hub = StageHub(settings.event_buffer_size)
     app.state.bridge = FrontendBridgeHub()
-    app.state.ai = ai or make_provider(settings.ai_provider)
+    app.state.state_bridge = StateBridge(
+        max_snapshot_bytes=settings.bridge_max_snapshot_bytes,
+        screenshot_cooldown_sec=settings.bridge_screenshot_cooldown_sec,
+        screenshot_max_bytes=settings.bridge_screenshot_max_bytes,
+    )
+    app.state.ai = ai or make_provider(settings.ai_provider, settings=settings, courses=app.state.courses)
     app.state.clock = clock or (lambda: datetime.now(tz))
     app.state.courses.refresh()
-    log.info("kids backend up: packs=%s invalid=%s ai=%s", [p.pack.pack_id for p in app.state.courses.packs()],
-             list(app.state.courses.invalid), app.state.ai.name)
+    log.info("kids backend up: packs=%s invalid=%s ai=%s fallback=%s", [p.pack.pack_id for p in app.state.courses.packs()],
+             list(app.state.courses.invalid), app.state.ai.name, settings.ai_fallback)
 
     # ---- 依赖 ----
     def owner_dep(request: Request) -> str:
@@ -240,6 +308,24 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             raise HTTPException(404, "档案不存在")
         return row
 
+    def resolve_agent_profile(conn: sqlite3.Connection, owner: str, pid: int | None) -> sqlite3.Row:
+        if pid is not None:
+            return own_profile(conn, owner, pid)
+        row = conn.execute("SELECT * FROM profiles WHERE owner_id=? ORDER BY id LIMIT 1", (owner,)).fetchone()
+        if row is None:
+            raise HTTPException(404, "当前访客尚未创建孩子档案")
+        return row
+
+    def tonglu_meta(request: Request | None, owner: str) -> dict[str, str]:
+        if request is None:
+            return {"_owner_id": owner, "_site_id": settings.tonglu_site_id or "kids-island"}
+        return {
+            "_owner_id": owner,
+            "_site_id": (request.headers.get("x-supai-site") or settings.tonglu_site_id or "kids-island").strip()[:64],
+            "_supai_token": (request.headers.get("x-supai-token") or "").strip(),
+            "_tonglu_api_base": (request.headers.get("x-supai-api-base") or settings.tonglu_api_base or "").strip().rstrip("/"),
+        }
+
     def parent_guard(request: Request, owner: Owner, x_parent_token: Annotated[str | None, Header()] = None,
                      parent_token: str | None = Query(default=None)) -> str:
         # 首选请求头；平台站点反向代理会剥离自定义请求头，因此也接受 query 参数（令牌本身是短时 HMAC 签名）
@@ -265,25 +351,75 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 "parent_note": row["parent_note"], "parent_note_week": row["parent_note_week"],
                 "created_at": row["created_at"]}
 
-    def emit(pid: int, commands: list[dict[str, Any]]) -> list[int]:
+    def emit(pid: int, commands: list[dict[str, Any]], *, target_client_id: str | None = None) -> list[int]:
         ids = []
         for raw in commands:
             try:
-                ids.append(app.state.hub.publish(pid, parse_command(raw, settings.max_html_bytes))["id"])
+                cmd = parse_command(raw, settings.max_html_bytes)
+                if cmd.get("op") == "stage.show" and cmd.get("kind") == "html":
+                    validate_sandbox_html(cmd["html"], max_html_bytes=settings.max_html_bytes)
+                ids.append(app.state.hub.publish(pid, cmd, target_client_id=target_client_id)["id"])
             except (ValidationError, ValueError) as e:
                 log.warning("drop invalid command profile=%s err=%s", pid, str(e)[:200])
         return ids
 
-    def signal(pid: int, name: str, ctx: dict[str, Any]) -> list[int]:
-        return emit(pid, app.state.ai.on_signal(name, ctx))
+    def signal(
+        pid: int,
+        name: str,
+        ctx: dict[str, Any],
+        *,
+        owner: str = "",
+        request: Request | None = None,
+        client_id: str | None = None,
+        inline_snapshot: dict[str, Any] | None = None,
+        recent_actions: list[dict[str, Any]] | None = None,
+        silent: bool = False,
+    ) -> list[int]:
+        bridge: StateBridge = app.state.state_bridge
+        now_ts = app.state.clock().timestamp()
+        try:
+            merged = bridge.build_context(
+                pid,
+                base=ctx,
+                client_id=client_id,
+                inline_snapshot=inline_snapshot,
+                recent_actions=recent_actions,
+                now=now_ts,
+            )
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        payload_bytes = serialized_size(merged)
+        provider_ctx = {**merged, **tonglu_meta(request, owner or "local_owner")} if owner or request else merged
+        raw_cmds = app.state.ai.on_signal(name, provider_ctx)
+        if silent:
+            raw_cmds = []
+        target_cid = merged.get("active_client_id")
+        ids = emit(pid, raw_cmds, target_client_id=target_cid)
+        fb_reason = None
+        if isinstance(app.state.ai, TongluSiteProvider) and owner:
+            diag = app.state.ai.diag_for(owner, provider_ctx.get("_site_id"))
+            if diag.get("mode") == "fallback":
+                fb_reason = diag.get("last_reason")
+        bridge.record_trigger(
+            pid,
+            signal=name,
+            provider=app.state.ai.name,
+            client_id=merged.get("client_id"),
+            payload_bytes=payload_bytes,
+            command_ops=[c.get("op", "?") for c in raw_cmds if isinstance(c, dict)],
+            outcome="silent" if silent else ("ok" if ids else "noop"),
+            fallback_reason=fb_reason,
+            now=now_ts,
+        )
+        return ids
 
     # ---- 基础 ----
     @app.get("/healthz", tags=["system"])
     def healthz(conn: Db):
         conn.execute("SELECT 1").fetchone()
         courses: CourseStore = app.state.courses
-        return {"status": "ok", "db": "ok", "packs": [p.pack.pack_id for p in courses.packs()],
-                "invalid_packs": courses.invalid, "ai_provider": app.state.ai.name}
+        return {"status": "ok", "db": "ok", "bridge": "ok", "packs": [p.pack.pack_id for p in courses.packs()],
+                "invalid_packs": courses.invalid, "ai_provider": app.state.ai.name, "ai_fallback": settings.ai_fallback}
 
     @app.get("/_supai/whoami", tags=["system"])
     def whoami(request: Request):
@@ -360,7 +496,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         conn.execute("DELETE FROM profiles WHERE id=?", (pid,))
         conn.commit()
         app.state.hub.drop(pid)
-        app.state.bridge.drop(pid)
+        app.state.state_bridge.drop(pid)
 
     # ---- 课程 ----
     @app.get("/api/courses", tags=["courses"])
@@ -487,10 +623,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
 
     # ---- 游玩上报与统计 ----
     @app.post("/api/profiles/{pid}/lesson-result", tags=["play"])
-    def lesson_result(pid: int, body: scoring.LessonResult, owner: Owner, conn: Db):
-        return _handle_result(pid, body, owner, conn)
+    def lesson_result(pid: int, body: scoring.LessonResult, request: Request, owner: Owner, conn: Db):
+        return _handle_result(pid, body, owner, conn, request=request)
 
-    def _handle_result(pid: int, r: scoring.LessonResult, owner: str, conn: sqlite3.Connection) -> dict[str, Any]:
+    def _handle_result(pid: int, r: scoring.LessonResult, owner: str, conn: sqlite3.Connection,
+                       request: Request | None = None) -> dict[str, Any]:
         row = own_profile(conn, owner, pid)
         cs: CourseStore = app.state.courses
         found = cs.find_lesson(r.lesson_id, r.pack_id)
@@ -511,9 +648,15 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         day, now = day_now()
         out = scoring.record_result(conn, row, r, pack_id=pack_id, domain=domain, template=template,
                                     lesson_hanzi=hanzi, outfits=cs.outfits(), day=day, now=now)
+        app.state.state_bridge.record_action(
+            pid,
+            {"action": "lesson.result", "lesson_id": r.lesson_id, "score": r.score, "stars": out["stars"]},
+            now=app.state.clock().timestamp(),
+        )
         out["event_ids"] = signal(pid, "lesson.completed", {
-            "nickname": row["nickname"], "lesson_id": r.lesson_id, "domain": domain, "score": r.score,
-            "stars": out["stars"], "stars_awarded": out["stars_awarded"], "total_stars": out["total_stars"]})
+            "nickname": row["nickname"], "lesson_id": r.lesson_id, "pack_id": pack_id, "domain": domain,
+            "score": r.score, "stars": out["stars"], "stars_awarded": out["stars_awarded"],
+            "total_stars": out["total_stars"]}, owner=owner, request=request)
         app.state.bridge.push_agent_event(pid, "lesson.completed", f"完成 {r.lesson_id}，得分 {r.score}，获 {out['stars']} 颗星", {
             "lesson_id": r.lesson_id, "score": r.score, "stars": out["stars"], "total_stars": out["total_stars"]})
         log.info("lesson.result profile=%s lesson=%s score=%s stars=%s awarded=%s", pid, r.lesson_id, r.score,
@@ -521,13 +664,32 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         return out
 
     @app.post("/api/profiles/{pid}/events", tags=["play"])
-    def up_event(pid: int, body: Annotated[UpEvent, Body()], owner: Owner, conn: Db):
+    def up_event(pid: int, body: Annotated[UpEvent, Body()], request: Request, owner: Owner, conn: Db):
         if isinstance(body, scoring.LessonResult):
-            return _handle_result(pid, body, owner, conn)
+            return _handle_result(pid, body, owner, conn, request=request)
         row = own_profile(conn, owner, pid)
-        ctx = {"nickname": row["nickname"], **body.model_dump()}
+        raw = body.model_dump()
+        cid = raw.pop("client_id", None)
+        inline_snap = raw.pop("snapshot", None)
+        recent_acts = raw.pop("recent_actions", None)
+        app.state.state_bridge.record_action(
+            pid,
+            {"action": body.event, **{k: v for k, v in raw.items() if k in ("lesson_id", "consecutive_wrong", "idle_sec", "transcript")}},
+            now=app.state.clock().timestamp(),
+        )
         app.state.bridge.push_agent_event(pid, body.event, f"前端行为信号 {body.event}", body.model_dump())
-        return {"event_ids": signal(pid, body.event, ctx)}
+        ctx = {"nickname": row["nickname"], "total_stars": row["stars"], **raw}
+        ids = signal(
+            pid,
+            body.event,
+            ctx,
+            owner=owner,
+            request=request,
+            client_id=cid,
+            inline_snapshot=inline_snap,
+            recent_actions=recent_acts,
+        )
+        return {"event_ids": ids}
 
     @app.get("/api/profiles/{pid}/progress", tags=["play"])
     def get_progress(pid: int, owner: Owner, conn: Db):
@@ -554,7 +716,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         return scoring.playtime_status(conn, own_profile(conn, owner, pid), day_now()[0])
 
     @app.post("/api/profiles/{pid}/playtime", tags=["play"])
-    def add_playtime(pid: int, body: Playtime, owner: Owner, conn: Db):
+    def add_playtime(pid: int, body: Playtime, request: Request, owner: Owner, conn: Db):
         """前端心跳：每次上报实际游玩秒数。首次越过每日上限时触发一次护眼信号。"""
         row = own_profile(conn, owner, pid)
         day = day_now()[0]
@@ -564,12 +726,19 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         ids: list[int] = []
         if after["reached"] and not before["reached"]:
             log.info("eyecare reached profile=%s used=%s limit=%s", pid, after["used_seconds"], after["limit_seconds"])
-            ids = signal(pid, "eyecare.reached", {"nickname": row["nickname"], **after})
+            ids = signal(
+                pid,
+                "eyecare.reached",
+                {"nickname": row["nickname"], "total_stars": row["stars"], **after},
+                owner=owner,
+                request=request,
+                client_id=body.client_id,
+            )
         return {**after, "just_reached": bool(after["reached"] and not before["reached"]), "event_ids": ids}
 
     # ---- 舞台指令通道 ----
     @app.post("/api/stage/navigate", tags=["stage"])
-    def navigate(body: Navigate, owner: Owner, conn: Db):
+    def navigate(body: Navigate, request: Request, owner: Owner, conn: Db):
         """人工点播与 AI 导航共用：把一节课（或伙伴态）变成 stage.show 推给该档案的舞台。"""
         own_profile(conn, owner, body.profile_id)
         warnings: list[str] = []
@@ -592,20 +761,303 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 warnings.append(f"模板 {les.template} 尚未提供")
         else:
             cmds = [{"op": "stage.show", "kind": "companion", "scene": body.scene or "default"}]
-        ids = emit(body.profile_id, cmds)
-        ids += signal(body.profile_id, "stage.changed", {"lesson_id": body.lesson_id})
+        ids = emit(body.profile_id, cmds, target_client_id=body.client_id)
+        app.state.state_bridge.record_action(
+            body.profile_id,
+            {"action": "navigate", "lesson_id": body.lesson_id, "scene": body.scene},
+            now=app.state.clock().timestamp(),
+        )
         app.state.bridge.push_agent_event(body.profile_id, "stage.navigate", f"切换舞台到 {body.lesson_id or (body.scene or 'companion')}", {"lesson_id": body.lesson_id})
+        ids += signal(
+            body.profile_id,
+            "stage.changed",
+            {"lesson_id": body.lesson_id, "pack_id": body.pack_id, "scene": body.scene},
+            owner=owner,
+            request=request,
+            client_id=body.client_id,
+            silent=True,
+        )
         return {"event_ids": ids, "command": cmds[0], "warnings": warnings}
 
     @app.post("/api/stage/command", tags=["stage"])
     def push_command(body: PushCommand, owner: Owner, conn: Db):
-        """AI 导演 / 调试用：直接推一条标准指令（经协议校验与大小限制）。"""
+        """AI 导演 / 调试用：直接推一条标准指令（经协议校验、安全校验与大小限制）。"""
         own_profile(conn, owner, body.profile_id)
         try:
             cmd = parse_command(body.command, settings.max_html_bytes)
+            if cmd.get("op") == "stage.show" and cmd.get("kind") == "html":
+                validate_sandbox_html(cmd["html"], max_html_bytes=settings.max_html_bytes)
         except (ValidationError, ValueError) as e:
             raise HTTPException(422, f"指令不合法: {str(e)[:300]}")
-        return {"event_id": app.state.hub.publish(body.profile_id, cmd)["id"], "command": cmd}
+        ev = app.state.hub.publish(body.profile_id, cmd, target_client_id=body.target_client_id)
+        return {"event_id": ev["id"], "command": cmd}
+
+    # ---- 状态注入桥（Program -> AI，对齐 architecture §4.2 与 #699） ----
+    @app.post("/api/profiles/{pid}/bridge/sync", tags=["bridge"])
+    def bridge_sync(pid: int, body: BridgeSyncBody, request: Request, owner: Owner, conn: Db):
+        """定期/切页静默同步：上报 <8KB 前端/HTML 状态与多端 client_id，不打断孩子游玩。"""
+        row = own_profile(conn, owner, pid)
+        now_ts = app.state.clock().timestamp()
+        try:
+            res = app.state.state_bridge.sync_state(
+                pid,
+                client_id=body.client_id,
+                visibility=body.visibility,
+                voice_active=body.voice_active,
+                reason=body.reason,
+                snapshot=body.snapshot,
+                recent_actions=body.recent_actions,
+                now=now_ts,
+            )
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        # 静默通知 AI 适配层更新上下文，silent=True 保证不返回任何打断指令
+        signal(
+            pid,
+            "stage.sync",
+            {"nickname": row["nickname"], "total_stars": row["stars"], "sync_reason": body.reason},
+            owner=owner,
+            request=request,
+            client_id=body.client_id,
+            silent=True,
+        )
+        return res
+
+    @app.get("/api/profiles/{pid}/bridge/status", tags=["bridge"])
+    def bridge_status(pid: int, request: Request, owner: Owner, conn: Db):
+        own_profile(conn, owner, pid)
+        st = app.state.state_bridge.status(pid, now=app.state.clock().timestamp())
+        site_id = (request.headers.get("x-supai-site") or settings.tonglu_site_id or "kids-island").strip()[:64]
+        tonglu_diag = (
+            app.state.ai.diag_for(owner, site_id)
+            if isinstance(app.state.ai, TongluSiteProvider)
+            else {
+                "provider": app.state.ai.name,
+                "fallback": settings.ai_fallback,
+                "configured": bool(settings.tonglu_api_base),
+                "site_id": site_id,
+                "mode": f"local_{app.state.ai.name}",
+                "connected": False,
+                "task_binding": None,
+            }
+        )
+        return {
+            **st,
+            "ai_provider": app.state.ai.name,
+            "sync_interval_sec": settings.bridge_sync_interval_sec,
+            "idle_threshold_sec": settings.bridge_idle_threshold_sec,
+            "tonglu": tonglu_diag,
+        }
+
+    @app.get("/api/profiles/{pid}/bridge/logs", tags=["bridge"])
+    def bridge_logs(pid: int, owner: Owner, conn: Db, limit: int = Query(50, ge=1, le=50)):
+        own_profile(conn, owner, pid)
+        return {"logs": app.state.state_bridge.logs(pid, limit=limit)}
+
+    @app.post("/api/profiles/{pid}/bridge/screenshot/request", tags=["bridge"])
+    def bridge_screenshot_request(pid: int, body: BridgeScreenshotRequestBody, owner: Owner, conn: Db):
+        own_profile(conn, owner, pid)
+        try:
+            req = app.state.state_bridge.request_screenshot(
+                pid, reason=body.reason, requested_by="bridge_api", now=app.state.clock().timestamp()
+            )
+        except PermissionError as e:
+            raise HTTPException(429, str(e))
+        ev = app.state.hub.publish(
+            pid,
+            {
+                "op": "stage.act",
+                "action": "capture_snapshot",
+                "payload": {"request_id": req.request_id, "max_bytes": req.max_bytes, "reason": req.reason},
+            },
+            target_client_id=req.target_client_id,
+        )
+        return {
+            "request_id": req.request_id,
+            "target_client_id": req.target_client_id,
+            "max_bytes": req.max_bytes,
+            "event_id": ev["id"],
+        }
+
+    @app.post("/api/profiles/{pid}/bridge/screenshot", tags=["bridge"])
+    def bridge_screenshot_upload(pid: int, body: BridgeScreenshotUploadBody, owner: Owner, conn: Db):
+        own_profile(conn, owner, pid)
+        try:
+            rec = app.state.state_bridge.submit_screenshot(
+                pid,
+                request_id=body.request_id,
+                client_id=body.client_id,
+                data_url=body.data_url,
+                width=body.width,
+                height=body.height,
+                now=app.state.clock().timestamp(),
+            )
+        except PermissionError as e:
+            raise HTTPException(403, str(e))
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        return {"ok": True, "screenshot": rec.meta()}
+
+    @app.get("/api/profiles/{pid}/bridge/screenshot/latest", tags=["bridge"])
+    def bridge_screenshot_latest(pid: int, owner: Owner, conn: Db):
+        own_profile(conn, owner, pid)
+        rec = app.state.state_bridge.latest_screenshot(pid)
+        if rec is None:
+            raise HTTPException(404, "暂无按需截图")
+        return {**rec.meta(), "data_url": rec.data_url}
+
+    @app.post("/api/profiles/{pid}/bridge/remix", tags=["bridge"])
+    def bridge_remix(pid: int, body: RemixBody, owner: Owner, conn: Db):
+        own_profile(conn, owner, pid)
+        st = app.state.state_bridge.status(pid, now=app.state.clock().timestamp())
+        cur_lid = (st.get("snapshot") or {}).get("lesson_id")
+        try:
+            cmds = build_remix_commands(
+                courses=app.state.courses,
+                max_html_bytes=settings.max_html_bytes,
+                theme=body.theme,
+                target=body.target,
+                difficulty=body.difficulty,
+                template=body.template,
+                args_patch=body.args_patch,
+                custom_html=body.html,
+                subtitle=body.subtitle,
+                current_lesson_id=cur_lid,
+            )
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        ids = emit(pid, cmds, target_client_id=st.get("active_client_id"))
+        app.state.state_bridge.record_trigger(
+            pid,
+            signal="director.remix",
+            provider=app.state.ai.name,
+            client_id=st.get("active_client_id"),
+            payload_bytes=serialized_size(cmds),
+            command_ops=[c["op"] for c in cmds],
+            outcome="remixed",
+            now=app.state.clock().timestamp(),
+        )
+        return {"event_ids": ids, "commands": cmds}
+
+    # ---- 标准化站点 Agent 工具接口（对齐 site.json api[] 与 #699 site_agent:control） ----
+    @app.get("/api/agent/state", tags=["agent"])
+    def agent_state(request: Request, owner: Owner, conn: Db, profile_id: int | None = Query(default=None)):
+        """供专属 Agent 查询当前访客的实时 <8KB 前端/HTML 状态、统计摘要与活跃端，绝不含家长锁/凭据。"""
+        row = resolve_agent_profile(conn, owner, profile_id)
+        pid = row["id"]
+        today = day_now()[0]
+        bridge_st = app.state.state_bridge.status(pid, now=app.state.clock().timestamp())
+        stats_full = scoring.stats(conn, row, sorted(app.state.courses.domain_ids()), today, days=7)
+        playtime = scoring.playtime_status(conn, row, today)
+        stage = app.state.hub.state(pid)
+        out = {
+            "profile": {
+                "id": pid,
+                "nickname": row["nickname"],
+                "stars": row["stars"],
+                "difficulty": row["difficulty"],
+                "daily_limit_minutes": row["daily_limit_minutes"],
+                "parent_note": row["parent_note"][:200],
+            },
+            "active_client_id": bridge_st["active_client_id"],
+            "clients": bridge_st["clients"][:5],
+            "stage": stage["stage"],
+            "subtitle": stage["subtitle"],
+            "frontend_snapshot": bridge_st["snapshot"],
+            "recent_actions": bridge_st["recent_actions"],
+            "summary": stats_full.get("summary", {}),
+            "weak_points": (stats_full.get("weak_points") or [])[:5],
+            "playtime": playtime,
+            "latest_screenshot": bridge_st["latest_screenshot"],
+            "ai_provider": app.state.ai.name,
+        }
+        return out
+
+    @app.get("/api/agent/lessons", tags=["agent"])
+    def agent_lessons(
+        owner: Owner,
+        pack_id: str | None = Query(default=None),
+        domain: str | None = Query(default=None),
+        kind: str | None = Query(default=None),
+        q: str | None = Query(default=None, max_length=64),
+        limit: int = Query(30, ge=1, le=100),
+    ):
+        """供专属 Agent 快速检索可导航课程与模板列表。"""
+        packs = [app.state.courses.get(pack_id)] if pack_id else app.state.courses.packs()
+        items: list[dict[str, Any]] = []
+        kw = (q or "").strip().lower()
+        for lp in packs:
+            if lp is None:
+                continue
+            for w in sorted(lp.pack.weeks, key=lambda x: x.week):
+                for idx, les in enumerate(w.lessons):
+                    if domain and les.domain != domain:
+                        continue
+                    if kind and les.kind != kind:
+                        continue
+                    if kw and kw not in (les.title or "").lower() and kw not in les.id.lower() and kw not in (les.template or "").lower():
+                        continue
+                    items.append(lesson_summary(lp, les, w.week, idx))
+                    if len(items) >= limit:
+                        return {"lessons": items, "templates": list_templates()["templates"]}
+        return {"lessons": items, "templates": list_templates()["templates"]}
+
+    @app.post("/api/agent/navigate", tags=["agent"])
+    def agent_navigate(body: AgentNavigateBody, request: Request, owner: Owner, conn: Db):
+        row = resolve_agent_profile(conn, owner, body.profile_id)
+        pid = row["id"]
+        target_cid = app.state.state_bridge.active_client(pid, now=app.state.clock().timestamp())
+        res = navigate(
+            Navigate(profile_id=pid, lesson_id=body.lesson_id, pack_id=body.pack_id, scene=body.scene, client_id=target_cid),
+            request=request,
+            owner=owner,
+            conn=conn,
+        )
+        if body.subtitle:
+            extra_ids = emit(pid, [{"op": "subtitle.speak", "text": body.subtitle, "mood": "happy"}], target_client_id=target_cid)
+            res["event_ids"] = [*res["event_ids"], *extra_ids]
+        return {"profile_id": pid, "target_client_id": target_cid, **res}
+
+    @app.post("/api/agent/command", tags=["agent"])
+    def agent_command(body: AgentCommandBody, owner: Owner, conn: Db):
+        row = resolve_agent_profile(conn, owner, body.profile_id)
+        pid = row["id"]
+        raw_list = body.commands if body.commands is not None else ([body.command] if body.command is not None else [])
+        if not raw_list or len(raw_list) > 10:
+            raise HTTPException(422, "需要提供 1~10 条合法指令")
+        validated: list[dict[str, Any]] = []
+        for raw in raw_list:
+            try:
+                cmd = parse_command(raw, settings.max_html_bytes)
+                if cmd.get("op") == "stage.show" and cmd.get("kind") == "html":
+                    validate_sandbox_html(cmd["html"], max_html_bytes=settings.max_html_bytes)
+                validated.append(cmd)
+            except (ValidationError, ValueError) as e:
+                raise HTTPException(422, f"指令不合法: {str(e)[:300]}")
+        target_cid = body.target_client_id or app.state.state_bridge.active_client(pid, now=app.state.clock().timestamp())
+        ids = [app.state.hub.publish(pid, cmd, target_client_id=target_cid)["id"] for cmd in validated]
+        app.state.state_bridge.record_trigger(
+            pid,
+            signal="agent.command",
+            provider="site_agent",
+            client_id=target_cid,
+            payload_bytes=serialized_size(validated),
+            command_ops=[c["op"] for c in validated],
+            outcome="ok",
+            now=app.state.clock().timestamp(),
+        )
+        return {"profile_id": pid, "target_client_id": target_cid, "event_ids": ids, "commands": validated}
+
+    @app.post("/api/agent/remix", tags=["agent"])
+    def agent_remix(body: RemixBody, owner: Owner, conn: Db):
+        row = resolve_agent_profile(conn, owner, body.profile_id)
+        return {"profile_id": row["id"], **bridge_remix(row["id"], body, owner=owner, conn=conn)}
+
+    @app.post("/api/agent/screenshot", tags=["agent"])
+    def agent_screenshot(body: BridgeScreenshotRequestBody, owner: Owner, conn: Db):
+        row = resolve_agent_profile(conn, owner, body.profile_id)
+        res = bridge_screenshot_request(row["id"], body, owner=owner, conn=conn)
+        return {"profile_id": row["id"], **res}
 
     @app.get("/api/profiles/{pid}/stage/state", tags=["stage"])
     def stage_state(pid: int, owner: Owner, conn: Db):

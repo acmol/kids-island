@@ -1,0 +1,352 @@
+/**
+ * 状态注入桥前端模块（Program -> AI，对齐 architecture §4.2 与平台 #699）。
+ *
+ * 1. 每标签页维护独立 sessionStorage client_id，上报 visibility 与 voice_active 参与多端仲裁。
+ * 2. 定期（默认 120s）/ 切页 / 可见性变化时静默同步 <8KB 结构化前端/HTML 状态，绝不打断孩子游玩。
+ * 3. 维护最近 3 步操作队列与 20 秒停顿无操作自动检测（黄金触发 ②）。
+ * 4. 仅在服务端显式下发 capture_snapshot 时按需抓拍单张压缩脱敏图（绝不高频截图、绝不拍家长锁）。
+ */
+
+const CLIENT_ID_KEY = "kids-island:client-id";
+
+function getOrCreateClientId() {
+  try {
+    const existing = window.sessionStorage.getItem(CLIENT_ID_KEY);
+    if (existing && /^[A-Za-z0-9_.-]{4,64}$/.test(existing)) return existing;
+    const cid = `cli-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
+    window.sessionStorage.setItem(CLIENT_ID_KEY, cid);
+    return cid;
+  } catch (e) {
+    return `cli-${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+export class StateBridgeClient {
+  constructor({
+    api,
+    getProfile,
+    getStageState,
+    getCurrentLesson,
+    getSubtitleState,
+    getPlaytime,
+    getOpenLayer,
+    isRestOpen,
+    getVoiceActive,
+    stageViewEl,
+    onIdleTriggered,
+    syncIntervalMs = 120000,
+    idleThresholdSec = 20,
+  }) {
+    this.api = api;
+    this.getProfile = getProfile;
+    this.getStageState = getStageState;
+    this.getCurrentLesson = getCurrentLesson;
+    this.getSubtitleState = getSubtitleState;
+    this.getPlaytime = getPlaytime;
+    this.getOpenLayer = getOpenLayer;
+    this.isRestOpen = isRestOpen;
+    this.getVoiceActive = getVoiceActive || (() => false);
+    this.stageViewEl = stageViewEl;
+    this.onIdleTriggered = onIdleTriggered || (() => {});
+    this.syncIntervalMs = syncIntervalMs;
+    this.idleThresholdSec = idleThresholdSec;
+
+    this.clientId = getOrCreateClientId();
+    this.recentActions = [];
+    this.syncTimer = null;
+    this.idleTimer = null;
+    this.lastActivityAt = Date.now();
+    this.lastIdleSentAt = 0;
+    this.syncCount = 0;
+    this.lastSyncAt = 0;
+    this.lastSyncOk = null;
+    this.lastSnapshotBytes = 0;
+    this.activeClientId = null;
+    this.isActive = true;
+    this.screenshotCount = 0;
+    this.lastScreenshotId = null;
+    this.idleTriggerCount = 0;
+    this._syncInFlight = false;
+    this._boundVis = () => {
+      this.syncNow(document.visibilityState === "visible" ? "visibility_visible" : "visibility_hidden");
+    };
+    this._boundActivity = () => this.touchActivity();
+  }
+
+  getClientId() {
+    return this.clientId;
+  }
+
+  touchActivity() {
+    this.lastActivityAt = Date.now();
+  }
+
+  pushAction(action, detail = {}) {
+    this.touchActivity();
+    const clean = { action: String(action || "unknown").slice(0, 48), ts: Math.round(Date.now() / 1000) };
+    if (detail && typeof detail === "object") {
+      for (const [k, v] of Object.entries(detail)) {
+        if (/cookie|token|secret|password|challenge|answer/i.test(k)) continue;
+        if (typeof v === "string") clean[k] = v.slice(0, 120);
+        else if (typeof v === "number" || typeof v === "boolean") clean[k] = v;
+      }
+    }
+    this.recentActions.push(clean);
+    if (this.recentActions.length > 3) this.recentActions.shift();
+  }
+
+  _extractStageHtmlSummary() {
+    const layer = this.getOpenLayer ? this.getOpenLayer() : null;
+    if (layer === "parent-lock-layer" || layer === "parent-layer") {
+      // 严禁向 AI 暴露家长算术锁题目/答案或家长敏感层细节
+      return "[parent_private_layer]";
+    }
+    if (!this.stageViewEl) return "";
+    const parts = [];
+    const kind = this.stageViewEl.dataset.stageKind || "companion";
+    parts.push(`stage=${kind}`);
+    const caption = this.stageViewEl.querySelector('[data-testid="stage-caption"]');
+    if (caption && caption.textContent) parts.push(`caption=${caption.textContent.trim().slice(0, 80)}`);
+    const hint = this.stageViewEl.querySelector('[data-testid="companion-hint"]');
+    if (hint && hint.textContent) parts.push(`hint=${hint.textContent.trim().slice(0, 80)}`);
+    const iframe = this.stageViewEl.querySelector('iframe[data-testid="stage-iframe"]');
+    if (iframe) {
+      parts.push(`frame_title=${(iframe.getAttribute("title") || "").slice(0, 60)}`);
+      if (iframe.dataset.template) parts.push(`tpl=${iframe.dataset.template.slice(0, 40)}`);
+    }
+    return parts.join(" | ").slice(0, 360);
+  }
+
+  buildSnapshot() {
+    const profile = this.getProfile ? this.getProfile() : null;
+    const stage = this.getStageState ? this.getStageState() : {};
+    const lesson = this.getCurrentLesson ? this.getCurrentLesson() : null;
+    const sub = this.getSubtitleState ? this.getSubtitleState() : {};
+    const pt = this.getPlaytime ? this.getPlaytime() : {};
+    const layer = this.getOpenLayer ? this.getOpenLayer() : null;
+
+    const snap = {
+      stage_kind: stage.kind || "companion",
+      stage_token: stage.token || 0,
+      template: stage.template || (lesson && lesson.template) || null,
+      scene: stage.scene || null,
+      video_playing: !!stage.videoPlaying,
+      lesson_id: lesson ? lesson.id : null,
+      lesson_title: lesson ? String(lesson.title || "").slice(0, 80) : null,
+      domain: lesson ? lesson.domain : null,
+      pack_id: lesson ? lesson.pack_id : null,
+      stars: profile ? Number(profile.stars || 0) : 0,
+      subtitle_text: String(sub.text || "").slice(0, 160),
+      subtitle_mood: sub.mood || "happy",
+      open_layer: layer === "parent-lock-layer" || layer === "parent-layer" ? "parent_private" : layer,
+      rest_open: !!(this.isRestOpen && this.isRestOpen()),
+      playtime: {
+        used_seconds: Number(pt.used_seconds || 0),
+        limit_seconds: Number(pt.limit_seconds || 1200),
+        reached: !!pt.reached,
+      },
+      viewport: { width: window.innerWidth || 0, height: window.innerHeight || 0 },
+      stage_html_summary: this._extractStageHtmlSummary(),
+      recent_actions: this.recentActions.slice(-3),
+    };
+    return snap;
+  }
+
+  async syncNow(reason = "periodic") {
+    const profile = this.getProfile ? this.getProfile() : null;
+    if (!profile || this._syncInFlight) return null;
+    this._syncInFlight = true;
+    const snapshot = this.buildSnapshot();
+    const payload = {
+      client_id: this.clientId,
+      visibility: document.visibilityState === "hidden" ? "hidden" : "visible",
+      voice_active: !!(this.getVoiceActive && this.getVoiceActive()),
+      reason: String(reason || "periodic").slice(0, 32),
+      snapshot,
+      recent_actions: this.recentActions.slice(-3),
+    };
+    try {
+      const resp = await this.api.post(`/api/profiles/${profile.id}/bridge/sync`, payload);
+      this.syncCount += 1;
+      this.lastSyncAt = Date.now();
+      this.lastSyncOk = true;
+      this.lastSnapshotBytes = Number((resp && resp.snapshot_bytes) || 0);
+      this.activeClientId = (resp && resp.active_client_id) || this.clientId;
+      this.isActive = resp ? !!resp.is_active : true;
+      return resp;
+    } catch (e) {
+      this.lastSyncOk = false;
+      return null;
+    } finally {
+      this._syncInFlight = false;
+    }
+  }
+
+  async triggerIdle(idleSecOverride = null) {
+    const profile = this.getProfile ? this.getProfile() : null;
+    if (!profile) return null;
+    const lesson = this.getCurrentLesson ? this.getCurrentLesson() : null;
+    const sec = idleSecOverride != null ? Math.max(1, Math.round(Number(idleSecOverride))) : Math.floor((Date.now() - this.lastActivityAt) / 1000);
+    if (sec < this.idleThresholdSec) return null;
+    this.lastIdleSentAt = Date.now();
+    this.idleTriggerCount += 1;
+    const payload = {
+      event: "stage.idle",
+      lesson_id: lesson ? lesson.id : null,
+      idle_sec: sec,
+      client_id: this.clientId,
+      snapshot: this.buildSnapshot(),
+      recent_actions: this.recentActions.slice(-3),
+    };
+    try {
+      const resp = await this.api.post(`/api/profiles/${profile.id}/events`, payload);
+      this.onIdleTriggered(sec, resp);
+      return resp;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async captureOnDemandSnapshot(payload = {}) {
+    const profile = this.getProfile ? this.getProfile() : null;
+    const requestId = payload && payload.request_id ? String(payload.request_id) : "";
+    if (!profile || !requestId) return null;
+    const snap = this.buildSnapshot();
+    const w = 640;
+    const h = 400;
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    // 暖色绘本背景（绝不绘制家长锁/家长看板内容，天然脱敏）
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, "#cdeeff");
+    grad.addColorStop(1, "#fff6dc");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // 尝试同源绘制图片舞台真实图
+    let drewImage = false;
+    if (snap.stage_kind === "image" && this.stageViewEl) {
+      const img = this.stageViewEl.querySelector('img[data-testid="stage-image"]');
+      if (img && img.complete && img.naturalWidth > 0) {
+        try {
+          const pad = 28;
+          const maxW = w - pad * 2;
+          const maxH = h - 120;
+          const ratio = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+          const dw = img.naturalWidth * ratio;
+          const dh = img.naturalHeight * ratio;
+          ctx.drawImage(img, (w - dw) / 2, 56 + (maxH - dh) / 2, dw, dh);
+          drewImage = true;
+        } catch (e) {
+          drewImage = false;
+        }
+      }
+    }
+
+    // 顶部信息栏
+    ctx.fillStyle = "rgba(255,253,246,0.92)";
+    ctx.fillRect(16, 14, w - 32, 38);
+    ctx.fillStyle = "#7a4a24";
+    ctx.font = "bold 18px sans-serif";
+    ctx.fillText(`小小AI启蒙岛 · 舞台=${snap.stage_kind} · 星星=${snap.stars}`, 28, 39);
+
+    if (!drewImage) {
+      ctx.fillStyle = "rgba(255,255,255,0.88)";
+      ctx.fillRect(28, 68, w - 56, 224);
+      ctx.strokeStyle = "#e4bc7a";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(28, 68, w - 56, 224);
+      ctx.fillStyle = "#4a3423";
+      ctx.font = "bold 22px sans-serif";
+      ctx.fillText(`当前内容：${snap.lesson_title || snap.template || snap.scene || "波波陪伴"}`, 48, 114);
+      ctx.font = "16px sans-serif";
+      ctx.fillStyle = "#6e4e34";
+      ctx.fillText(`摘要：${String(snap.stage_html_summary || "").slice(0, 56)}`, 48, 156);
+      ctx.fillText(`活跃端：${this.clientId} · 可见性：${document.visibilityState}`, 48, 192);
+      ctx.fillText(`最近操作：${this.recentActions.map((a) => a.action).join(" -> ") || "无"}`, 48, 228);
+      if (snap.open_layer === "parent_private") {
+        ctx.fillStyle = "#b05030";
+        ctx.fillText("[家长私密页面已自动脱敏遮蔽]", 48, 266);
+      }
+    }
+
+    // 底部字幕条
+    ctx.fillStyle = "rgba(255,248,231,0.95)";
+    ctx.fillRect(16, h - 78, w - 32, 62);
+    ctx.fillStyle = "#5c3c22";
+    ctx.font = "17px sans-serif";
+    ctx.fillText(`字幕：${String(snap.subtitle_text || "").slice(0, 38)}`, 28, h - 41);
+
+    const maxBytes = Number(payload.max_bytes || 200 * 1024);
+    let dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+    if (dataUrl.length > maxBytes * 1.35) {
+      dataUrl = canvas.toDataURL("image/jpeg", 0.45);
+    }
+    try {
+      const resp = await this.api.post(`/api/profiles/${profile.id}/bridge/screenshot`, {
+        request_id: requestId,
+        client_id: this.clientId,
+        data_url: dataUrl,
+        width: w,
+        height: h,
+      });
+      this.screenshotCount += 1;
+      this.lastScreenshotId = requestId;
+      return resp;
+    } catch (e) {
+      console.warn("[kids-island] on-demand screenshot upload failed", e && e.message);
+      return null;
+    }
+  }
+
+  start() {
+    this.stop();
+    document.addEventListener("visibilitychange", this._boundVis);
+    window.addEventListener("pointerdown", this._boundActivity, { passive: true });
+    window.addEventListener("keydown", this._boundActivity, { passive: true });
+    this.syncNow("boot");
+    this.syncTimer = setInterval(() => {
+      this.syncNow("periodic");
+    }, this.syncIntervalMs);
+    this.idleTimer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      if (this.isRestOpen && this.isRestOpen()) return;
+      if (this.getOpenLayer && this.getOpenLayer()) return;
+      const stage = this.getStageState ? this.getStageState() : {};
+      if (stage.kind !== "template" && stage.kind !== "html") return;
+      const idleSec = Math.floor((Date.now() - this.lastActivityAt) / 1000);
+      const sinceLast = (Date.now() - this.lastIdleSentAt) / 1000;
+      if (idleSec >= this.idleThresholdSec && sinceLast >= 30) {
+        this.triggerIdle(idleSec);
+      }
+    }, 1000);
+  }
+
+  stop() {
+    if (this.syncTimer) { clearInterval(this.syncTimer); this.syncTimer = null; }
+    if (this.idleTimer) { clearInterval(this.idleTimer); this.idleTimer = null; }
+    document.removeEventListener("visibilitychange", this._boundVis);
+    window.removeEventListener("pointerdown", this._boundActivity);
+    window.removeEventListener("keydown", this._boundActivity);
+  }
+
+  getState() {
+    return {
+      clientId: this.clientId,
+      activeClientId: this.activeClientId,
+      isActive: this.isActive,
+      syncCount: this.syncCount,
+      lastSyncAt: this.lastSyncAt,
+      lastSyncOk: this.lastSyncOk,
+      lastSnapshotBytes: this.lastSnapshotBytes,
+      recentActions: this.recentActions.slice(-3),
+      screenshotCount: this.screenshotCount,
+      lastScreenshotId: this.lastScreenshotId,
+      idleTriggerCount: this.idleTriggerCount,
+    };
+  }
+}

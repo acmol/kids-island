@@ -1,4 +1,4 @@
-const CACHE = "kids-island-shell-v9";
+const CACHE = "kids-island-shell-v10";
 const SHELL = [
   "/",
   "/index.html",
@@ -13,6 +13,7 @@ const SHELL = [
   "/js/voice-call-client.js",
   "/js/bridge.js",
   "/js/voice.js",
+  "/js/speak-voice-router.js",
   "/js/supai-sdk-bridge.js",
   "/js/game-finish-bridge.js",
   "/manifest.webmanifest",

@@ -9,6 +9,8 @@
  *    供专属 Agent 或隔离沙箱 JS 安全调用，严禁泄露家长锁与敏感凭据。
  */
 
+import { detectUplinkPauseCapability } from "./speak-voice-router.js";
+
 function isHostedTongluOrigin() {
   try {
     const host = (window.location && window.location.hostname) || "";
@@ -77,6 +79,9 @@ export class SupaiSdkBridge {
       voiceActive: false,
       voiceMuted: false,
       voiceExplicitOff: false,
+      uplinkPaused: false,
+      uplinkPauseMethod: "none",
+      uplinkPauseReason: "",
       clientId: null,
       actionCount: 0,
       pushCount: 0,
@@ -222,6 +227,30 @@ export class SupaiSdkBridge {
       return true;
     } catch (e) {
       return false;
+    }
+  }
+
+  getUplinkPauseCapability() {
+    const cap = detectUplinkPauseCapability(this.sdk);
+    return { supported: cap.supported, method: cap.method };
+  }
+
+  setUplinkPaused(paused, reason = "") {
+    const flag = !!paused;
+    const cap = detectUplinkPauseCapability(this.sdk);
+    this.state.uplinkPauseMethod = cap.method;
+    this.state.uplinkPauseReason = String(reason || "");
+    if (!cap.supported) {
+      this.state.uplinkPaused = false;
+      return { ok: false, method: "none" };
+    }
+    try {
+      cap.apply(flag, reason);
+      this.state.uplinkPaused = flag;
+      if (cap.method === "setMuted") this.state.voiceMuted = flag;
+      return { ok: true, method: cap.method };
+    } catch (e) {
+      return { ok: false, method: cap.method };
     }
   }
 

@@ -361,7 +361,9 @@ export class StageManager {
     const iframe = document.createElement("iframe");
     iframe.className = "stage-frame";
     iframe.setAttribute("sandbox", "allow-scripts");
-    iframe.setAttribute("allow", "autoplay");
+    // 最小权限原则：仅内置受信任的 speak_quest 模板声明 microphone 权限，AI 现场 HTML 沙箱保持仅 autoplay
+    const allowMic = kind === "template" && cmd.template === "speak_quest";
+    iframe.setAttribute("allow", allowMic ? "autoplay; microphone" : "autoplay");
     iframe.setAttribute("title", meta.title || (kind === "template" ? "互动小游戏" : "互动小舞台"));
     iframe.setAttribute("data-testid", "stage-iframe");
     const stageNonce = makeStageNonce();

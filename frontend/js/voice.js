@@ -33,6 +33,7 @@ export class VoiceCompanion {
       offline: typeof navigator !== "undefined" ? navigator.onLine === false : false,
       asrSupported: !!(window.SpeechRecognition || window.webkitSpeechRecognition),
       listening: false,
+      uplinkPaused: false,
       fallbackReason: null,
     };
     this.ws = null;
@@ -177,7 +178,7 @@ export class VoiceCompanion {
         try { msg = JSON.parse(ev.data); } catch (e) { return; }
         if (!msg || typeof msg !== "object") return;
         if (msg.type === "transcript" && typeof msg.text === "string" && msg.text.trim()) {
-          this.onTranscript(msg.text.trim(), "tonglu_vcall");
+          if (!this.state.uplinkPaused) this.onTranscript(msg.text.trim(), "tonglu_vcall");
         } else if (msg.op && typeof msg.op === "string") {
           this.onCommand(msg);
         }
@@ -275,6 +276,11 @@ export class VoiceCompanion {
       this.state.listening = false;
       this._emit();
     }
+  }
+
+  setUplinkPaused(paused) {
+    this.state.uplinkPaused = !!paused;
+    this._emit();
   }
 
   getState() {

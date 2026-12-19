@@ -84,6 +84,8 @@ export class VoiceCallClient {
     this.ttsRate = 24000;
     this.oddByte = null;
     this.uplinkFrames = 0;
+    this.uplinkPaused = false;
+    this.uplinkPauseReason = "";
     this.connecting = false;
     this._seq = 0;
   }
@@ -219,6 +221,7 @@ export class VoiceCallClient {
         if (typeof ctx.createScriptProcessor === "function") {
           const proc = ctx.createScriptProcessor(2048, 1, 1);
           proc.onaudioprocess = (ev) => {
+            if (this.uplinkPaused) return;
             if (!this.ws || !this.wsReady || this.ws.readyState !== WebSocket.OPEN) return;
             if (this.ws.bufferedAmount > BACKPRESSURE_BYTES) return;
             const input = ev.inputBuffer.getChannelData(0);
@@ -473,6 +476,15 @@ export class VoiceCallClient {
     }
   }
 
+  setUplinkPaused(paused, reason = "") {
+    const next = !!paused;
+    const changed = this.uplinkPaused !== next;
+    this.uplinkPaused = next;
+    this.uplinkPauseReason = next ? String(reason || "") : "";
+    if (changed) this._notify();
+    return { ok: true, method: "voiceCallClient", paused: this.uplinkPaused };
+  }
+
   getState() {
     return {
       enabled: this.enabled,
@@ -483,6 +495,8 @@ export class VoiceCallClient {
       policyBlocked: this.policyBlocked,
       lastLevel: this.lastLevel,
       uplinkFrames: this.uplinkFrames,
+      uplinkPaused: this.uplinkPaused,
+      uplinkPauseReason: this.uplinkPauseReason,
       reason: this.reason,
       clientId: this.clientId,
     };

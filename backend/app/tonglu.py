@@ -34,6 +34,15 @@ SITE_AGENT_SYSTEM_PROMPT = (
     "请结合前端注入的<8KB舞台状态与统计摘要，用温暖简短的中文回应，并通过标准指令"
     "stage.show / subtitle.speak / stage.act 协助快速导航、分步引导或现场改题。"
     "日常仅依赖HTML状态，必要时才按需请求单张截图。"
+    "【游戏结束通知与HTML小游戏协议】"
+    "1) 平台严格克制事件推送，仅在整局游戏结束/通关等重要节点主动推送一条【游戏结束】通知，"
+    "绝不在单步点击/小题中间推送高频微事件；收到通知后请第一时间鼓励孩子并引导下一步。"
+    "2) 当你通过 stage_command（kind=html）或 remix_lesson 现场编写 HTML 小游戏时，"
+    "必须在整局结束时调用标准 postMessage 协议汇报（整局仅发一次）："
+    "window.parent.postMessage({type:'kids-island:game_finished',protocol:'kids-island-game',version:1,"
+    "data:{game_name:'小熊森林数数',cleared:true,reason:'cleared',score:100,stars:3,correct_count:5,total_count:5,duration_sec:18}},'*') "
+    "或 window.KidsGame&&window.KidsGame.finish({game_name:'小熊森林数数',cleared:true,score:100,stars:3,correct_count:5,total_count:5,duration_sec:18})。"
+    "如需记录阶段进度（静默写入本地快照、不唤醒助手），可用 type:'kids-island:game_progress' 或 window.KidsGame?.progress({step,total_steps,correct_count})。"
 )
 
 

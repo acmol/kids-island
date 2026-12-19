@@ -8,6 +8,7 @@ import { VoiceCallClient } from "./js/voice-call-client.js";
 import { StateBridgeClient } from "./js/bridge.js";
 import { VoiceCompanion } from "./js/voice.js";
 import { SupaiSdkBridge } from "./js/supai-sdk-bridge.js";
+import { GameFinishBridge, detectGameProtocolEvent, validateGameMessage } from "./js/game-finish-bridge.js";
 
 function getClientId() {
   const key = "kids-island:client-id";
@@ -160,6 +161,7 @@ const state = {
   stateReportCount: 0,
   bridge: null,
   voice: null,
+  gameFinish: null,
   syncDebounce: null,
   demoEchoGuardUntil: 0,
   demoUnduckTimer: null,
@@ -633,6 +635,33 @@ function setupStageAndSubtitles() {
     popSub: dom.rewardPopSub,
     sfx: state.sfx,
   });
+  state.gameFinish = new GameFinishBridge({
+    onNotifySdk: async ({ summary }) => {
+      if (!state.supaiSdk) return { delivered: false, reason: "sdk_unavailable" };
+      const sdkSt = state.supaiSdk.getState();
+      if (sdkSt.status !== "connected") {
+        return { delivered: false, reason: sdkSt.status || "not_connected" };
+      }
+      const res = await state.supaiSdk.pushState({ notifyAgent: true, summary });
+      return { delivered: !!res, reason: res ? "ok" : "push_failed" };
+    },
+    onStateUpdated: (eventKind, payload) => {
+      if (eventKind === "game_finished" && payload) {
+        if (state.bridge) {
+          state.bridge.pushAction("game_finished", {
+            source_type: payload.source_type,
+            game_name: payload.game_name,
+            cleared: payload.cleared,
+            score: payload.score,
+            stars: payload.stars,
+          });
+        }
+        scheduleStateReport(true);
+        scheduleSilentSync("game_finished");
+      }
+      // game_progress 严格静默留在前端状态快照，不触发后端上报与助手唤醒
+    },
+  });
   state.bridge = new StateBridgeClient({
     api: state.api,
     getProfile: () => state.profile,
@@ -643,6 +672,7 @@ function setupStageAndSubtitles() {
     getOpenLayer: () => state.openLayer,
     isRestOpen: () => state.restOpen,
     getVoiceActive: () => isVoiceCallSuppressing(),
+    getGameFinishSnapshot: () => (state.gameFinish ? state.gameFinish.getSnapshotFields() : {}),
     stageViewEl: dom.stageView,
     onIdleTriggered: () => { pollStageEvents(); },
   });
@@ -807,6 +837,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     }
     state.templateState = null;
     state.htmlSummary = null;
+    if (state.gameFinish) state.gameFinish.onStageReset();
     state.stage.show(cmd, meta || {});
     if (cmd.kind === "companion") {
       state.stage.setCompanionTalking(state.subtitle.getState().speaking);
@@ -997,10 +1028,75 @@ function postWrongSignal(data) {
   });
 }
 
+function resolveCurrentGameName(explicitName = "") {
+  const cleanExplicit = typeof explicitName === "string" ? explicitName.trim() : "";
+  if (cleanExplicit) return cleanExplicit.slice(0, 60);
+  const meta = state.currentLesson || {};
+  if (meta.title && meta.title !== "AI 现场改题") return String(meta.title).slice(0, 60);
+  const st = state.stage ? state.stage.getState() : {};
+  if (st.caption) return String(st.caption).slice(0, 60);
+  if (state.htmlSummary && state.htmlSummary.title) return String(state.htmlSummary.title).slice(0, 60);
+  if (state.stage && state.stage.iframe) {
+    const ftitle = (state.stage.iframe.getAttribute("title") || "").trim();
+    if (ftitle && ftitle !== "互动小舞台" && ftitle !== "互动小游戏") return ftitle.slice(0, 60);
+  }
+  if (meta.title) return String(meta.title).slice(0, 60);
+  return st.kind === "html" ? "AI 现场小游戏" : "互动小游戏";
+}
+
+function handleSandboxGameMessage(ev, raw) {
+  if (!state.gameFinish) return;
+  if (!state.stage || !state.stage.isActiveFrame(ev.source)) {
+    state.gameFinish.recordRejection("source_mismatch", `sourceNull=${ev.source == null}`);
+    return;
+  }
+  const checked = validateGameMessage(raw, { expectedNonce: state.stage.getStageNonce() });
+  if (!checked.ok) {
+    state.gameFinish.recordRejection(checked.reason, raw && raw.type ? String(raw.type) : "");
+    return;
+  }
+  const st = state.stage.getState();
+  if (state.bridge) state.bridge.touchActivity();
+  if (checked.kind === "game_progress") {
+    state.gameFinish.handleProgress(checked.data, {
+      stageToken: st.token,
+      fallbackGameName: resolveCurrentGameName(""),
+    });
+    return;
+  }
+  if (checked.kind === "game_finished") {
+    const meta = state.currentLesson || {};
+    const isHtmlSandbox = st.kind === "html" && (!meta.id || meta.template === "ai_remix_html");
+    const d = checked.data;
+    state.gameFinish.notifyFinish({
+      sourceType: isHtmlSandbox ? "html_sandbox" : "builtin",
+      gameName: resolveCurrentGameName(d.game_name),
+      lessonId: d.lesson_id || meta.id || "",
+      template: st.template || (isHtmlSandbox ? "html_sandbox" : (meta.template || null)),
+      stageToken: st.token,
+      runId: d.run_id || "",
+      cleared: d.cleared,
+      reason: d.reason,
+      score: d.score,
+      stars: d.stars,
+      totalStars: state.profile ? state.profile.stars : null,
+      correctCount: d.correct_count,
+      totalCount: d.total_count,
+      attempts: d.attempts,
+      wrongCount: d.wrong_count,
+      hintsUsed: d.hints_used,
+      durationSec: d.duration_sec,
+      note: d.note || "",
+    });
+  }
+}
+
 async function submitLessonResult(data) {
   if (!state.profile) return;
-  const token = state.stage.getState().token;
+  const st = state.stage.getState();
+  const token = st.token;
   if (state.resultInFlight || state.lastSubmittedToken === token) {
+    if (state.gameFinish) state.gameFinish.dedupedCount += 1;
     console.info("[kids-island] lesson.result ignored (duplicate/in-flight)", { token, inFlight: state.resultInFlight, lastToken: state.lastSubmittedToken });
     return;
   }
@@ -1008,6 +1104,7 @@ async function submitLessonResult(data) {
   state.lastSubmittedToken = token;
   const meta = state.currentLesson || {};
   const isRemix = data.template === "ai_remix_html" || String(data.lesson_id || "").startsWith("remix-") || (!meta.id && meta.template === "ai_remix_html");
+  const isHtmlSandbox = isRemix || (st.kind === "html" && !meta.id);
   const payload = {
     lesson_id: isRemix ? (data.lesson_id || `remix-${Date.now()}`) : (meta.id || data.lesson_id || `adhoc-${Date.now()}`),
     pack_id: isRemix ? null : (meta.id ? (meta.pack_id || state.catalog.pack_id) : ""),
@@ -1047,6 +1144,32 @@ async function submitLessonResult(data) {
       toast(`解锁新配饰：${names}！去换装间看看吧`, 2600);
     } else if (resp.first_clear) {
       toast(`闯关成功！获得 ${resp.stars} 颗星星`, 1700);
+    }
+    if (state.gameFinish) {
+      const totalCount = data.total_count ?? data.rounds ?? data.keywords_total ?? null;
+      const correctCount = data.correct_count != null
+        ? data.correct_count
+        : Math.max(0, payload.attempts - payload.wrong_count);
+      state.gameFinish.notifyFinish({
+        sourceType: isHtmlSandbox ? "html_sandbox" : "builtin",
+        gameName: resolveCurrentGameName(data.game_name || data.title || ""),
+        lessonId: payload.lesson_id,
+        template: payload.template,
+        stageToken: token,
+        runId: typeof data.run_id === "string" ? data.run_id : "",
+        cleared: data.cleared !== false,
+        reason: typeof data.reason === "string" ? data.reason : "cleared",
+        score: payload.score,
+        stars: resp.stars,
+        totalStars: resp.total_stars,
+        correctCount,
+        totalCount,
+        attempts: payload.attempts,
+        wrongCount: payload.wrong_count,
+        hintsUsed: payload.hints_used,
+        durationSec: payload.duration_sec,
+        note: typeof data.ending === "string" && data.ending ? `结局:${data.ending}` : "",
+      });
     }
     if (resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
     loadProgress();
@@ -1865,6 +1988,10 @@ function bindUi() {
   window.addEventListener("message", (ev) => {
     const d = ev.data;
     if (!d || typeof d !== "object") return;
+    if (detectGameProtocolEvent(d)) {
+      handleSandboxGameMessage(ev, d);
+      return;
+    }
     let name = "";
     if (typeof d.stage === "string") name = d.stage;
     else if (typeof d.event === "string") name = d.event;
@@ -1872,6 +1999,9 @@ function bindUi() {
     if (!name) return;
     if (!state.stage || !state.stage.isActiveFrame(ev.source)) {
       if (name === "lesson.result" || name === "stage.wrong") {
+        if (state.gameFinish && name === "lesson.result") {
+          state.gameFinish.recordRejection("source_mismatch", `lesson.result sourceNull=${ev.source == null}`);
+        }
         console.warn("[kids-island] bridge message ignored: source mismatch", name, "sourceNull=" + (ev.source == null));
       }
       return;
@@ -1974,6 +2104,7 @@ function publicState() {
     bridge: state.bridge ? state.bridge.getState() : null,
     voice: state.voice ? state.voice.getState() : null,
     supaiSdk: state.supaiSdk ? state.supaiSdk.getState() : null,
+    gameFinish: state.gameFinish ? state.gameFinish.getState() : null,
     selectedOutfit: state.selectedOutfit,
     unlockedOutfits: Array.from(state.unlocked),
     currentLesson: state.currentLesson ? { id: state.currentLesson.id, title: state.currentLesson.title, kind: state.currentLesson.kind } : null,
@@ -2003,5 +2134,6 @@ window.__kidsIsland = {
   bridge: state.bridge,
   voice: state.voice,
   supaiSdk: state.supaiSdk,
+  gameFinish: state.gameFinish,
 };
 boot();

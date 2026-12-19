@@ -103,12 +103,20 @@ export class VoiceCompanion {
         return this.getState();
       }
       const info = await res.json().catch(() => ({}));
-      const enabled = !!(info && (info.enabled === true || info.ws_url || info.ticket_url));
+      const enabled = !!(info && (info.enabled === true || info.ws_path || info.ws_url || info.ticket_url));
       this.state.platformSupported = enabled;
       if (!enabled) {
         this.state.callActive = false;
         this.state.mode = "local_fallback";
         this.state.fallbackReason = "platform_voice_disabled";
+        this._emit();
+        return this.getState();
+      }
+      // 若同路平台官方 SupaiSiteSDK 已接管同源语音通话，避免重复建立第二条 WS
+      if (window.__kidsSupaiSdkVoiceOwned) {
+        this.state.callActive = !this.state.userDisabled;
+        this.state.mode = this.state.userDisabled ? "user_off" : "tonglu_vcall";
+        this.state.fallbackReason = null;
         this._emit();
         return this.getState();
       }
@@ -146,16 +154,19 @@ export class VoiceCompanion {
       if (!res.ok) throw new Error(`ticket_http_${res.status}`);
       const data = await res.json().catch(() => ({}));
       const ticket = data && data.ticket ? String(data.ticket) : "";
-      const wsPath = (data && data.ws_url) || (info && info.ws_url) || "/_supai/voice-call/ws";
+      const wsPath = (data && (data.ws_path || data.ws_url)) || (info && (info.ws_path || info.ws_url)) || "/_supai/voice-call/ws";
       const wsUrl = new URL(wsPath, window.location.origin);
       wsUrl.protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      if (ticket) wsUrl.searchParams.set("ticket", ticket);
-      wsUrl.searchParams.set("client_id", this.getClientId());
 
       const ws = new WebSocket(wsUrl.toString());
       this.ws = ws;
       ws.onopen = () => {
         if (this.ws !== ws) return;
+        if (ticket) {
+          try {
+            ws.send(JSON.stringify({ type: "hello", ticket, audio: { format: "pcm_s16le", rate: 16000 } }));
+          } catch (e) { /* ignore */ }
+        }
         this.state.callActive = true;
         this.state.mode = "tonglu_vcall";
         this.state.fallbackReason = null;

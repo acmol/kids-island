@@ -274,3 +274,78 @@ def test_stage5_voice_call_toggle_and_offline_graceful_fallback(stage5_server, b
         assert not page_errors, page_errors
     finally:
         close_page(page)
+
+
+def test_stage5_supai_sdk_699_integration(stage5_server, browser):
+    """验证 #699 通用平台 SDK（/_supai/sdk.js）接入：常驻会话、白名单操控动作与家长私密标记。"""
+    page = open_page(browser, stage5_server, 1024, 768, "s5-kid-sdk")
+    page_errors = []
+    page.on("pageerror", lambda e: page_errors.append(str(e)))
+    try:
+        # 注入与线上 /_supai/sdk.js 契约一致的轻量 Stub，验证 SupaiSdkBridge 全链路装配
+        page.add_init_script(
+            """
+            window.__kidsEnableSupaiSdk = true;
+            window.__sdkCapture = { createdOpts: null, voiceOn: true };
+            window.SupaiSiteSDK = {
+              create(opts) {
+                window.__sdkCapture.createdOpts = opts;
+                return {
+                  clientId: "cl_test699",
+                  async init() {
+                    if (opts.onVoiceState) opts.onVoiceState({ state: "listening", detail: "ok", active: true, muted: false, explicitOff: false });
+                    return {
+                      task_no: 777,
+                      reused: false,
+                      needs_consent: false,
+                      voice_default_on: true,
+                      voice_enabled_pref: true,
+                      permissions: ["microphone", "voice:call", "site_agent:task", "site_agent:control"],
+                    };
+                  },
+                  async pushState(po) { return { ok: true, seq: 1, po }; },
+                  async startVoice() {
+                    window.__sdkCapture.voiceOn = true;
+                    if (opts.onVoiceState) opts.onVoiceState({ state: "listening", detail: "ok", active: true, muted: false, explicitOff: false });
+                    return { ok: true };
+                  },
+                  stopVoice() {
+                    window.__sdkCapture.voiceOn = false;
+                    if (opts.onVoiceState) opts.onVoiceState({ state: "off", detail: "user_disabled", active: false, muted: false, explicitOff: true });
+                  },
+                  async toggleVoice() {
+                    if (window.__sdkCapture.voiceOn) { this.stopVoice(); return false; }
+                    await this.startVoice(); return true;
+                  },
+                  destroy() {},
+                };
+              },
+            };
+            """
+        )
+        goto_ready(page, stage5_server["base_url"])
+        wait_eval(page, "window.__kidsIsland.getState().supaiSdk.status === 'connected'", 6000)
+        st = get_state(page)
+        assert st["supaiSdk"]["taskNo"] == 777
+        assert st["supaiSdk"]["voiceOwned"] is True
+        # 家长锁与家长看板必须标注 data-supai-private，确保平台 SDK 采集 DOM 时彻底剥离
+        assert page.get_attribute("#parent-lock-layer", "data-supai-private") == "1"
+        assert page.get_attribute("#parent-layer", "data-supai-private") == "1"
+
+        # 触发平台 SDK 注册动作：open_lesson -> 切换至互动数数课
+        res_open = page.evaluate("window.__sdkCapture.createdOpts.actions.open_lesson({ lesson_id: 'island-count' })")
+        assert res_open["ok"] is True
+        active_frame(page, '[data-testid="choice-5"]', timeout_ms=8000)
+
+        # 触发平台 SDK 注册动作：remix_lesson -> 安全沙箱挖掘机改题
+        res_remix = page.evaluate("window.__sdkCapture.createdOpts.actions.remix_lesson({ request: '换成挖掘机数数' })")
+        assert res_remix["ok"] is True
+        active_frame(page, '[data-testid="remix-stage"]', timeout_ms=8000)
+        assert page.get_attribute('[data-testid="stage-iframe"]', "sandbox") == "allow-scripts"
+
+        # 验证按需截图回调返回合法脱敏 JPEG data_url
+        shot_res = page.evaluate("window.__sdkCapture.createdOpts.onScreenshot({ maxWidth: 640, quality: 0.65 })")
+        assert shot_res["ok"] is True and shot_res["mime_type"] == "image/jpeg" and shot_res["data_url"].startswith("data:image/jpeg;base64,")
+        assert not page_errors, page_errors
+    finally:
+        close_page(page)

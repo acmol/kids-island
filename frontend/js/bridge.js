@@ -207,18 +207,15 @@ export class StateBridgeClient {
     }
   }
 
-  async captureOnDemandSnapshot(payload = {}) {
-    const profile = this.getProfile ? this.getProfile() : null;
-    const requestId = payload && payload.request_id ? String(payload.request_id) : "";
-    if (!profile || !requestId) return null;
+  renderSanitizedScreenshot({ maxWidth = 640, quality = 0.72, maxBytes = 200 * 1024 } = {}) {
     const snap = this.buildSnapshot();
-    const w = 640;
-    const h = 400;
+    const w = Math.max(160, Math.min(800, Number(maxWidth) || 640));
+    const h = Math.round(w * 0.625);
     const canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
+    if (!ctx) return { ok: false, error: "canvas_unavailable" };
 
     // 暖色绘本背景（绝不绘制家长锁/家长看板内容，天然脱敏）
     const grad = ctx.createLinearGradient(0, 0, 0, h);
@@ -281,18 +278,35 @@ export class StateBridgeClient {
     ctx.font = "17px sans-serif";
     ctx.fillText(`字幕：${String(snap.subtitle_text || "").slice(0, 38)}`, 28, h - 41);
 
-    const maxBytes = Number(payload.max_bytes || 200 * 1024);
-    let dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+    const q = Math.max(0.2, Math.min(0.9, Number(quality) || 0.72));
+    let dataUrl = canvas.toDataURL("image/jpeg", q);
     if (dataUrl.length > maxBytes * 1.35) {
       dataUrl = canvas.toDataURL("image/jpeg", 0.45);
     }
+    return {
+      ok: true,
+      mime_type: "image/jpeg",
+      width: w,
+      height: h,
+      bytes: dataUrl.length,
+      data_url: dataUrl,
+    };
+  }
+
+  async captureOnDemandSnapshot(payload = {}) {
+    const profile = this.getProfile ? this.getProfile() : null;
+    const requestId = payload && payload.request_id ? String(payload.request_id) : "";
+    if (!profile || !requestId) return null;
+    const maxBytes = Number(payload.max_bytes || 200 * 1024);
+    const rendered = this.renderSanitizedScreenshot({ maxWidth: 640, quality: 0.72, maxBytes });
+    if (!rendered || !rendered.ok) return null;
     try {
       const resp = await this.api.post(`/api/profiles/${profile.id}/bridge/screenshot`, {
         request_id: requestId,
         client_id: this.clientId,
-        data_url: dataUrl,
-        width: w,
-        height: h,
+        data_url: rendered.data_url,
+        width: rendered.width,
+        height: rendered.height,
       });
       this.screenshotCount += 1;
       this.lastScreenshotId = requestId;

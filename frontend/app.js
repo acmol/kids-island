@@ -7,6 +7,7 @@ import { kindIcon, outfitIcon, starSvg, clamp } from "./js/icons.js";
 import { VoiceCallClient } from "./js/voice-call-client.js";
 import { StateBridgeClient } from "./js/bridge.js";
 import { VoiceCompanion } from "./js/voice.js";
+import { SupaiSdkBridge } from "./js/supai-sdk-bridge.js";
 
 function getClientId() {
   const key = "kids-island:client-id";
@@ -451,6 +452,99 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
   }
 }
 
+async function handleSupaiSdkAction(name, params = {}) {
+  if (!state.profile) return { ok: false, error: "profile_not_ready" };
+  const p = params && typeof params === "object" ? params : {};
+  if (name === "open_lesson" || name === "open_level") {
+    const lid = String(p.lesson_id || p.id || "").trim();
+    if (!lid) return { ok: false, error: "missing_lesson_id" };
+    const found = state.lessonMap && state.lessonMap.get(lid);
+    if (found) {
+      await navigateToLesson(found);
+      return { ok: true, lesson_id: lid, title: found.title || lid };
+    }
+    const resp = await state.api.post("/api/agent/navigate", {
+      profile_id: state.profile.id,
+      lesson_id: lid,
+      speak: p.speak || null,
+    });
+    await pollStageEvents();
+    return { ok: true, navigated: resp };
+  }
+  if (name === "navigate_stage") {
+    const resp = await state.api.post("/api/agent/navigate", {
+      profile_id: state.profile.id,
+      lesson_id: p.lesson_id || null,
+      query: p.query || null,
+      template: p.template || null,
+      scene: p.scene || null,
+      media_id: p.media_id || null,
+      speak: p.speak || null,
+    });
+    await pollStageEvents();
+    return { ok: true, navigated: resp };
+  }
+  if (name === "stage_command") {
+    if (p.op && typeof p.op === "string") {
+      applyCommand(p, null, null);
+      return { ok: true, applied: p.op };
+    }
+    const resp = await state.api.post("/api/agent/command", {
+      profile_id: state.profile.id,
+      commands: Array.isArray(p.commands) ? p.commands : [p],
+    });
+    await pollStageEvents();
+    return { ok: true, queued: resp };
+  }
+  if (name === "voice_answer") {
+    if (state.stage) {
+      state.stage.act("voice_answer", p);
+      return { ok: true, forwarded: true };
+    }
+    return { ok: false, error: "no_stage" };
+  }
+  if (name === "remix_lesson") {
+    const resp = await state.api.post("/api/agent/remix", {
+      profile_id: state.profile.id,
+      request: String(p.request || p.theme || "现场改题").slice(0, 200),
+      template: p.template || null,
+      args: p.args || null,
+      html: p.html || null,
+      title: p.title || null,
+    });
+    await pollStageEvents();
+    return { ok: true, remixed: resp };
+  }
+  if (name === "add_level") {
+    const resp = await state.api.post("/api/courses/dynamic/lessons", {
+      profile_id: state.profile.id,
+      title: String(p.title || "波波新关卡").slice(0, 80),
+      kind: p.kind || (p.html ? "html" : "template"),
+      domain: p.domain || "logic",
+      template: p.template || null,
+      args: p.args || {},
+      html: p.html || null,
+      open_now: p.open_now !== false,
+    });
+    await pollStageEvents();
+    return { ok: true, created: resp };
+  }
+  return { ok: false, error: `unknown_action:${name}` };
+}
+
+async function handleSupaiSdkNavigate(url) {
+  const u = String(url || "").trim();
+  if (u.startsWith("#lesson:")) {
+    const lid = u.slice("#lesson:".length).trim();
+    return await handleSupaiSdkAction("open_lesson", { lesson_id: lid });
+  }
+  if (u === "/" || u === "#home" || u === "#companion") {
+    showWelcomeCompanion();
+    return { ok: true, scene: "island" };
+  }
+  return { ok: true, url: u };
+}
+
 function setupStageAndSubtitles() {
   state.sfx.unlock = state.sfx.unlock.bind(state.sfx);
   state.voiceCall = new VoiceCallClient({
@@ -528,6 +622,35 @@ function setupStageAndSubtitles() {
     onStateChange: (vs) => updateVoiceUi(vs),
     onTranscript: (text, src) => sendChildSpeak(text, { source: src }),
     onCommand: (cmd) => applyCommand(cmd, null, null),
+  });
+  state.supaiSdk = new SupaiSdkBridge({
+    getSnapshot: () => (state.bridge ? state.bridge.buildSnapshot() : {}),
+    captureCanvasDataUrl: (opts) => (state.bridge ? state.bridge.renderSanitizedScreenshot(opts) : { ok: false, error: "no_bridge" }),
+    onAction: (name, params) => handleSupaiSdkAction(name, params),
+    onNavigate: (url) => handleSupaiSdkNavigate(url),
+    onVoiceState: (vs) => {
+      if (vs && vs.voiceOwned && state.voice) {
+        state.voice.state.platformSupported = true;
+        state.voice.state.userDisabled = !!vs.explicitOff;
+        state.voice.state.callActive = !!vs.active;
+        state.voice.state.mode = vs.explicitOff ? "user_off" : (vs.active ? "tonglu_vcall" : "local_fallback");
+        updateVoiceUi(state.voice.getState());
+      }
+      if (vs && vs.voiceOwned && state.voiceCall) {
+        state.voiceCall.enabled = !vs.explicitOff;
+        state.voiceCall.status = vs.explicitOff ? "disabled" : (vs.active ? "connected" : "standby");
+        state.voiceCall.reason = vs.detail || (vs.active ? "与波波实时通话中" : "等待点击唤醒语音");
+        renderCallButton(state.voiceCall.getState());
+      }
+    },
+    onTranscript: (tr) => {
+      if (!tr || !tr.text) return;
+      if (tr.role === "assistant") {
+        if (state.subtitle) state.subtitle.speak({ text: tr.text, mood: "happy" }, { local: true, silent: true });
+      } else if (tr.final !== false) {
+        if (state.stage) state.stage.act("voice.transcript", { transcript: tr.text, isFinal: true });
+      }
+    },
   });
   window.addEventListener("resize", () => {
     if (state.rewards) state.rewards._resize();
@@ -1598,11 +1721,15 @@ function bindUi() {
     });
   }
   if (dom.btnVcallToggle) {
-    dom.btnVcallToggle.addEventListener("click", () => {
+    dom.btnVcallToggle.addEventListener("click", async () => {
       state.sfx.play("tap");
       if (!state.voice) return;
       const cur = state.voice.getState();
-      state.voice.setUserCallEnabled(cur.userDisabled);
+      const nextEnabled = cur.userDisabled;
+      if (window.__kidsSupaiSdkVoiceOwned && state.supaiSdk) {
+        await state.supaiSdk.setVoiceEnabled(nextEnabled);
+      }
+      state.voice.setUserCallEnabled(nextEnabled);
     });
   }
   if (dom.talkQuick) {
@@ -1728,6 +1855,7 @@ async function boot() {
     startEventPolling();
     startPlaytime();
     if (state.bridge) state.bridge.start();
+    if (state.supaiSdk) await state.supaiSdk.init();
     if (state.voice) state.voice.start();
     showBoot(false);
     state.ready = true;
@@ -1758,6 +1886,7 @@ function publicState() {
     rewards: state.rewards ? state.rewards.getState() : null,
     bridge: state.bridge ? state.bridge.getState() : null,
     voice: state.voice ? state.voice.getState() : null,
+    supaiSdk: state.supaiSdk ? state.supaiSdk.getState() : null,
     selectedOutfit: state.selectedOutfit,
     unlockedOutfits: Array.from(state.unlocked),
     currentLesson: state.currentLesson ? { id: state.currentLesson.id, title: state.currentLesson.title, kind: state.currentLesson.kind } : null,
@@ -1786,5 +1915,6 @@ window.__kidsIsland = {
   sendChildSpeak,
   bridge: state.bridge,
   voice: state.voice,
+  supaiSdk: state.supaiSdk,
 };
 boot();

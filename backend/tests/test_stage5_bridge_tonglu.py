@@ -470,16 +470,22 @@ def test_agent_apis_security_isolation_and_sandbox_html_guard(director_client, a
 def test_site_json_contract_and_zip_builder(tmp_path):
     root = Path(__file__).resolve().parents[2]
     site_cfg = json.loads((root / "site.json").read_text("utf-8"))
-    # 验证与 #699 权限规范完全对齐
-    scopes = set(site_cfg.get("platform_scopes") or [])
-    assert {"mic", "voice:call", "site_agent:task", "site_agent:control"} <= scopes
+    # 验证与平台 #699 实际部署规范完全对齐
+    perms = set(site_cfg.get("permissions") or [])
+    assert {"microphone", "voice:call", "site_agent:task", "site_agent:control"} <= perms
+    scopes = site_cfg.get("platform_scopes") or []
+    assert all(isinstance(item, dict) and item.get("scope") and item.get("purpose") for item in scopes)
+    scope_names = {item["scope"] for item in scopes}
+    assert {"profile:read", "tasks:read", "voice:tts", "voice:asr"} <= scope_names
+    assert site_cfg["agent"]["voice_default_on"] is True
     assert site_cfg["site_agent"]["binding_scope"] == "per_user"
     assert site_cfg["site_agent"]["state_sync_max_bytes"] == 8192
     assert site_cfg["site_agent"]["screenshot_policy"] == "on_demand_only"
     api_names = {a["name"] for a in site_cfg["api"]}
-    assert {"get_stage_state", "list_lessons", "navigate_stage", "stage_command", "remix_lesson", "request_screenshot"} <= api_names
+    assert {"get_stage_state", "list_lessons", "navigate_stage", "stage_command", "remix_lesson", "request_agent_screenshot"} <= api_names
+    assert all("{" not in a["path"] and "}" not in a["path"] for a in site_cfg["api"])
 
-    # 验证打包脚本 compat 与 full 模式
+    # 验证打包脚本 compat 与 full（含 --safe-api-only）模式
     m_compat = build_manifest(image="ghcr.io/acmol/kids-island-backend:deadbeef", mode="compat")
     assert all(not a.get("needs_approval") for a in m_compat["api"])
     assert m_compat["backend"]["env"]["KIDS_AI_PROVIDER"] == "tonglu"
@@ -489,4 +495,8 @@ def test_site_json_contract_and_zip_builder(tmp_path):
         assert zf.namelist() == ["site.json"]  # 绝不包含 index.html 覆盖后端前端
 
     m_full = build_manifest(image="ghcr.io/acmol/kids-island-backend:deadbeef", mode="full")
-    assert "mic" in m_full["platform_scopes"] and len(m_full["api"]) >= 6
+    assert {"microphone", "voice:call", "site_agent:task", "site_agent:control"} <= set(m_full["permissions"])
+    assert len(m_full["api"]) >= 10
+    m_full_safe = build_manifest(image="ghcr.io/acmol/kids-island-backend:deadbeef", mode="full", safe_api_only=True)
+    assert {"microphone", "voice:call", "site_agent:task", "site_agent:control"} <= set(m_full_safe["permissions"])
+    assert all(not a.get("needs_approval") for a in m_full_safe["api"]) and len(m_full_safe["api"]) >= 5

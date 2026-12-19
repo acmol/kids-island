@@ -44,6 +44,9 @@ class ParsedLevel:
     allow: tuple[str, ...]
     max_blocks: int
     par_blocks: int | None
+    allow_nested_repeat: bool = False
+    max_repeat_depth: int = 0
+    max_steps: int = 120
     title: str = ""
 
 
@@ -96,6 +99,19 @@ def parse_level(raw: dict[str, Any]) -> ParsedLevel:
         allow.insert(0, "forward")
     max_b = int(raw.get("max_blocks", 10))
     par_b = int(raw["par_blocks"]) if raw.get("par_blocks") is not None else None
+    has_rep = "repeat" in allow
+    if has_rep:
+        if isinstance(raw.get("allow_nested_repeat"), bool):
+            allow_nested = raw["allow_nested_repeat"]
+        elif raw.get("max_repeat_depth") is not None:
+            allow_nested = int(raw["max_repeat_depth"]) > 1
+        else:
+            allow_nested = True
+        max_rep_depth = max(2, min(4, int(raw.get("max_repeat_depth", 3)))) if allow_nested else 1
+    else:
+        allow_nested = False
+        max_rep_depth = 0
+    max_steps = max(16, min(500, int(raw.get("max_steps", 120))))
     return ParsedLevel(
         w=w, h=len(rows), walls=walls, start=start, goal=goal,
         dir=DIR_NAME.get(raw.get("dir", "E"), 1),
@@ -103,6 +119,7 @@ def parse_level(raw: dict[str, Any]) -> ParsedLevel:
         keys=frozenset(keys), doors=frozenset(doors), portal_map=portal_map,
         switches=frozenset(switches), bridges=frozenset(bridges),
         allow=tuple(allow), max_blocks=max_b, par_blocks=par_b,
+        allow_nested_repeat=allow_nested, max_repeat_depth=max_rep_depth, max_steps=max_steps,
         title=str(raw.get("title", "")),
     )
 
@@ -415,22 +432,153 @@ def solve_min_blocks_with_bumpers(
     return best[0], best[2], best[3]
 
 
+def compress_to_blocks_nested(actions: str, max_depth: int = 3) -> tuple[int, str]:
+    """区间 DP：将动作序列压缩为允许嵌套 repeat(2..8)（最深 max_depth 层）的最少积木程序。"""
+    n = len(actions)
+    if max_depth <= 0 or n == 0:
+        return n, actions.upper()
+    if max_depth == 1:
+        return compress_to_blocks(actions, allow_repeat=True)
+
+    memo: dict[tuple[int, int, int], tuple[int, str]] = {}
+
+    def dp(l: int, r: int, depth: int) -> tuple[int, str]:
+        key = (l, r, depth)
+        if key in memo:
+            return memo[key]
+        seg = actions[l:r]
+        length = r - l
+        if length == 1 or depth == 0:
+            res = (length, seg.upper())
+            memo[key] = res
+            return res
+        best_cost = length
+        best_code = seg.upper()
+        # 整段重复
+        for rep in range(2, 9):
+            if length % rep != 0:
+                continue
+            unit = length // rep
+            if seg == seg[:unit] * rep:
+                sc, scode = dp(l, l + unit, depth - 1)
+                if 1 + sc < best_cost:
+                    best_cost = 1 + sc
+                    best_code = f"R{rep}({scode})"
+        # 区间切分
+        for mid in range(l + 1, r):
+            lc, lcode = dp(l, mid, depth)
+            if lc >= best_cost:
+                continue
+            rc, rcode = dp(mid, r, depth)
+            if lc + rc < best_cost:
+                best_cost = lc + rc
+                best_code = lcode + rcode
+        res = (best_cost, best_code)
+        memo[key] = res
+        return res
+
+    return dp(0, n, max_depth)
+
+
+def expand_program(code: str, max_depth: int = 3, max_steps: int = 120) -> dict[str, Any]:
+    """解析并展开形如 R4(R5(F)R) 的积木程序，严格执行嵌套深度与总步数保护。"""
+    s = code.strip().upper()
+    pos = 0
+    blocks = 0
+
+    def parse_list() -> list[Any]:
+        nonlocal pos, blocks
+        items: list[Any] = []
+        while pos < len(s) and s[pos] != ")":
+            ch = s[pos]
+            if ch == "R" and pos + 2 < len(s) and s[pos + 1].isdigit() and s[pos + 2] == "(":
+                n = int(s[pos + 1])
+                if n < 2 or n > 8:
+                    raise ValueError(f"repeat count out of range: {n}")
+                pos += 3
+                blocks += 1
+                body = parse_list()
+                if pos >= len(s) or s[pos] != ")":
+                    raise ValueError("unclosed repeat '('")
+                pos += 1
+                items.append(("rep", n, body))
+            elif ch in ("F", "L", "R"):
+                pos += 1
+                blocks += 1
+                items.append(("op", ch.lower()))
+            else:
+                raise ValueError(f"unexpected token at {pos}: {s[pos:]!r}")
+        return items
+
+    ast = parse_list()
+    if pos != len(s):
+        raise ValueError(f"unexpected trailing token at {pos}: {s[pos:]!r}")
+
+    out: list[str] = []
+    truncated = False
+    limit_reason: str | None = None
+    max_depth_seen = 0
+
+    def walk(items: list[Any], depth: int) -> None:
+        nonlocal truncated, limit_reason, max_depth_seen
+        for node in items:
+            if truncated:
+                return
+            if node[0] == "rep":
+                nd = depth + 1
+                if nd > max_depth_seen:
+                    max_depth_seen = nd
+                if nd > max_depth:
+                    truncated = True
+                    limit_reason = "depth"
+                    return
+                if not node[2]:
+                    continue
+                for _ in range(node[1]):
+                    walk(node[2], nd)
+                    if truncated:
+                        return
+            else:
+                if len(out) >= max_steps:
+                    truncated = True
+                    limit_reason = "steps"
+                    return
+                out.append(node[1])
+
+    walk(ast, 0)
+    return {
+        "actions": "".join(out),
+        "truncated": truncated,
+        "limit_reason": limit_reason,
+        "max_depth_seen": max_depth_seen,
+        "blocks": blocks,
+    }
+
+
 def solve_best_program(lv: ParsedLevel) -> dict[str, Any]:
-    """求最短动作解并计算最优积木数（含实心挡板借力对齐与对称循环截断）。"""
+    """求最短动作解并计算最优积木数（含嵌套循环、实心挡板借力对齐与对称循环截断）。"""
     actions = solve_shortest_actions(lv)
     if actions is None:
         return {"solvable": False}
     allow_rep = "repeat" in lv.allow
-    best_blocks, best_code = compress_to_blocks(actions, allow_rep)
-    best_actions = actions
+    single_blocks, single_code = compress_to_blocks(actions, allow_rep)
+    best_blocks, best_code, best_actions = single_blocks, single_code, actions
     if allow_rep:
-        for tail in ("l", "r", "fl", "fr"):
+        tails = ("", "l", "r", "fl", "fr", "ff", "ffr", "ffl", "fffr", "fffl")
+        for tail in tails:
             cand_actions = actions + tail
             sim_t = simulate_actions(lv, cand_actions)
-            if sim_t["reached"]:
-                b, c = compress_to_blocks(cand_actions, True)
-                if b < best_blocks:
-                    best_blocks, best_code, best_actions = b, c, cand_actions
+            if not sim_t["reached"]:
+                continue
+            b1, c1 = compress_to_blocks(cand_actions, True)
+            if b1 < single_blocks:
+                single_blocks = b1
+            if b1 < best_blocks:
+                best_blocks, best_code, best_actions = b1, c1, cand_actions
+            if lv.allow_nested_repeat and lv.max_repeat_depth >= 2:
+                bn, cn = compress_to_blocks_nested(cand_actions, lv.max_repeat_depth)
+                if bn < best_blocks:
+                    best_blocks, best_code, best_actions = bn, cn, cand_actions
         bumper_opt = solve_min_blocks_with_bumpers(lv, upper_bound=best_blocks)
         if bumper_opt is not None and bumper_opt[0] < best_blocks:
             best_blocks, best_code, best_actions = bumper_opt
@@ -442,6 +590,7 @@ def solve_best_program(lv: ParsedLevel) -> dict[str, Any]:
         "best_actions": best_actions,
         "min_steps": len(actions),
         "min_blocks": best_blocks,
+        "single_loop_min_blocks": single_blocks,
         "program": best_code,
         "max_blocks": lv.max_blocks,
         "par_blocks": lv.par_blocks,

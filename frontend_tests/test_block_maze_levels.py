@@ -259,11 +259,15 @@ def test_block_maze_full_drag_and_drop_scenarios(server, browser, shots_dir):
         _drag_points(page, *_center(pal_rep_box), *_center(rep1_body_box))
         assert page.locator('[data-testid="rep-body"] [data-testid="blk-rep"]').count() == 0
 
-        # 6) 非法区域（远超程序区外）松手：安全取消、不丢块
+        # 6) 把已放积木拖出放置区外松手：触发撤销删除；从工具栏拖出到放置区外松手：安全取消不新增不删块（目标 #721）
         before_code = prog_loc.get_attribute("data-code")
         first_inner = page.locator('[data-testid="blk-rep"]').nth(0).locator('[data-testid="blk-l"]').bounding_box()
         _drag_points(page, *_center(first_inner), 40, 40)
-        assert prog_loc.get_attribute("data-code") == before_code
+        assert prog_loc.get_attribute("data-code") != before_code
+        assert prog_loc.get_attribute("data-code") == "R2()R2(F)"
+        pal_f_box = page.locator('[data-testid="pal-forward"]').bounding_box()
+        _drag_points(page, *_center(pal_f_box), 40, 40)
+        assert prog_loc.get_attribute("data-code") == "R2()R2(F)"
 
         # 7) 满块上限测试：装满 12 块后，程序区内重排仍成功，工具栏再拖新块被友好拦截
         _click(page, "clear")
@@ -520,11 +524,32 @@ def test_stage5_6_mechanics_and_main_stage_db_persistence(server, browser, shots
                 _click(fr, "clear")
             sol = solve_shortest_actions(parse_level(raw))
             assert sol is not None
-            # 若动作数超过 max_blocks，则用最优循环积木（这里 6-1..6-3 的最短动作数均 <= max_blocks）
-            _build_basic(fr, sol)
+            if len(sol) <= raw.get("max_blocks", 16):
+                _build_basic(fr, sol)
+            elif idx == 3:
+                # 6-4 双循环大回廊：R3(R6(F)R)
+                _click(fr, "pal-repeat")
+                fr.locator('[data-testid="rep-count"]').first.click(force=True)  # ×3
+                _click(fr, "pal-repeat")
+                for _ in range(4):  # ×6
+                    fr.locator('[data-testid="rep-body"] [data-testid="rep-count"]').first.click(force=True)
+                _click(fr, "pal-forward")
+                fr.locator('#program > [data-testid="blk-rep"] > [data-testid="rep-body"]').first.click(position={"x": 4, "y": 4})
+                _click(fr, "pal-right")
+            else:
+                # 6-5 钥匙锁门套娃城：R4(R5(F)R)
+                _click(fr, "pal-repeat")
+                for _ in range(2):  # ×4
+                    fr.locator('[data-testid="rep-count"]').first.click(force=True)
+                _click(fr, "pal-repeat")
+                for _ in range(3):  # ×5
+                    fr.locator('[data-testid="rep-body"] [data-testid="rep-count"]').first.click(force=True)
+                _click(fr, "pal-forward")
+                fr.locator('#program > [data-testid="blk-rep"] > [data-testid="rep-body"]').first.click(position={"x": 4, "y": 4})
+                _click(fr, "pal-right")
             _click(fr, "run")
 
-        page2.wait_for_selector("#reward-pop.show", timeout=25000)
+        page2.wait_for_selector("#reward-pop.show", timeout=35000)
         pid = get_state(page2)["profileId"]
         rows = db_rows(server["db_path"], "SELECT lesson_id, domain, score, stars, wrong_count FROM results WHERE profile_id=?", (pid,))
         assert len(rows) == 1, rows

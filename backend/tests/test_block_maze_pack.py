@@ -1,4 +1,4 @@
-"""目标 #687 & #696：编程积木迷宫 6 阶 35 关模块化加载、Schema、关卡节奏审计、挡板借力与水洼区分、安全与求解器验证。"""
+"""目标 #687 & #696 & #721：编程积木迷宫 6 阶 37 关模块化加载、Schema、关卡节奏审计、挡板借力与水洼区分、嵌套循环专题、防死循环保护、安全与求解器验证。"""
 from __future__ import annotations
 
 import copy
@@ -15,6 +15,8 @@ if str(ROOT) not in sys.path:
 
 from tools.block_maze_solver import (  # noqa: E402
     compress_to_blocks,
+    compress_to_blocks_nested,
+    expand_program,
     parse_level,
     simulate_actions,
     solve_best_program,
@@ -44,7 +46,7 @@ def _all_levels_in_order():
     return out
 
 
-def test_catalog_includes_6_stage_35_maze_levels(client):
+def test_catalog_includes_6_stage_37_maze_levels(client):
     cat = client.get("/api/courses/island/catalog").json()
     expected_counts = {
         "maze-stage-1": 8,
@@ -52,7 +54,7 @@ def test_catalog_includes_6_stage_35_maze_levels(client):
         "maze-stage-3": 6,
         "maze-stage-4": 6,
         "maze-stage-5": 6,
-        "maze-stage-6": 3,
+        "maze-stage-6": 5,
     }
     all_lessons = {les["id"]: les for w in cat["weeks"] for les in w["lessons"]}
     # 原有体验课保持兼容
@@ -66,7 +68,7 @@ def test_catalog_includes_6_stage_35_maze_levels(client):
         levels = detail["stage"]["args"]["levels"]
         assert len(levels) == want_cnt, f"{lid} 期望 {want_cnt} 关，实际 {len(levels)}"
         total_new += len(levels)
-    assert total_new == 35
+    assert total_new == 37
 
 
 def test_module_json_blocked_from_static_serving(client):
@@ -114,10 +116,10 @@ def test_all_maze_lessons_and_examples_pass_schema():
         jsonschema.validate(ex["args"], schema)
 
 
-def test_all_35_levels_solvable_with_par_and_mechanics_required():
-    """全部 35 关通过自动化求解器验证：必然可解、满足 max_blocks 与 par_blocks、且机关不可绕过。"""
+def test_all_37_levels_solvable_with_par_and_mechanics_required():
+    """全部 37 关通过自动化求解器验证：必然可解、满足 max_blocks 与 par_blocks、且机关不可绕过。"""
     levels = _all_levels_in_order()
-    assert len(levels) == 35
+    assert len(levels) == 37
     for lid, idx, raw in levels:
         lv = parse_level(raw)
         res = solve_best_program(lv)
@@ -283,3 +285,51 @@ def test_mutation_negative_solver_catches_broken_maps_and_mechanics():
     m5["par_blocks"] = 1
     res5 = solve_best_program(parse_level(m5))
     assert res5["solvable"] is True and res5["within_par"] is False
+
+    # 变异 6：关闭 6-4 的 allow_nested_repeat 后，仅靠单层循环无法达成 par_blocks=4
+    m6 = copy.deepcopy(lessons[5]["args"]["levels"][3])
+    m6["allow_nested_repeat"] = False
+    res6 = solve_best_program(parse_level(m6))
+    assert res6["solvable"] is True and res6["min_blocks"] > 4 and res6["within_par"] is False
+
+
+def test_nested_repeat_policy_and_showcase_levels_and_guard():
+    """目标 #721：低阶循环启蒙关保持单层清爽，中高阶默认允许嵌套；6-4/6-5 展现嵌套省块价值，且展开器强制深度与步数保护。"""
+    mod = _load_module()
+    lessons = {les["id"]: les["args"]["levels"] for les in mod["weeks"][0]["lessons"]}
+
+    # 低阶循环初见 3-1、3-2 保持单层清爽
+    for idx in (0, 1):
+        lv = parse_level(lessons["maze-stage-3"][idx])
+        assert lv.allow_nested_repeat is False and lv.max_repeat_depth == 1
+
+    # 中高阶 3-3..3-6 与 4/5/6 阶均允许嵌套循环
+    for idx in range(2, 6):
+        lv = parse_level(lessons["maze-stage-3"][idx])
+        assert lv.allow_nested_repeat is True and lv.max_repeat_depth >= 2
+    for lid in ("maze-stage-4", "maze-stage-5", "maze-stage-6"):
+        for raw in lessons[lid]:
+            lv = parse_level(raw)
+            assert lv.allow_nested_repeat is True and lv.max_repeat_depth >= 2
+
+    # 6-4 双循环大回廊 & 6-5 钥匙锁门套娃城：嵌套循环仅需 4 块，比单层循环至少省 3 块
+    for idx, expected_prog in ((3, "R3(R6(F)R)"), (4, "R4(R5(F)R)")):
+        lv = parse_level(lessons["maze-stage-6"][idx])
+        res = solve_best_program(lv)
+        assert res["solvable"] and res["within_par"]
+        assert res["min_blocks"] == 4
+        assert res["single_loop_min_blocks"] >= 7, f"{lv.title} 单层循环应明显多于嵌套解: {res}"
+        exp = expand_program(expected_prog, max_depth=lv.max_repeat_depth, max_steps=lv.max_steps)
+        assert exp["truncated"] is False and exp["blocks"] == 4 and exp["max_depth_seen"] == 2
+        sim = simulate_actions(lv, exp["actions"])
+        assert sim["reached"] is True, f"{lv.title} 嵌套程序 {expected_prog} 未通关: {sim}"
+
+    # 区间 DP 嵌套压缩验证
+    cost, code = compress_to_blocks_nested("fffffr" * 4, max_depth=3)
+    assert cost == 4 and code == "R4(R5(F)R)"
+
+    # 展开器防死循环保护：超步数 / 超深度严格截断
+    over_steps = expand_program("R8(R8(R8(L)))", max_depth=3, max_steps=120)
+    assert over_steps["truncated"] is True and over_steps["limit_reason"] == "steps" and len(over_steps["actions"]) == 120
+    over_depth = expand_program("R2(R2(R2(R2(F))))", max_depth=3, max_steps=120)
+    assert over_depth["truncated"] is True and over_depth["limit_reason"] == "depth" and over_depth["max_depth_seen"] == 4

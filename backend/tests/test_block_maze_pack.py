@@ -1,4 +1,4 @@
-"""目标 #687：编程积木迷宫 4 阶 24 关模块化加载、Schema、安全与自动化求解器验证。"""
+"""目标 #687 & #696：编程积木迷宫 6 阶 35 关模块化加载、Schema、关卡节奏审计、挡板借力与水洼区分、安全与求解器验证。"""
 from __future__ import annotations
 
 import copy
@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from tools.block_maze_solver import (  # noqa: E402
+    compress_to_blocks,
     parse_level,
     simulate_actions,
     solve_best_program,
@@ -33,23 +34,39 @@ def _load_module():
     return json.loads(MODULE_PATH.read_text("utf-8"))
 
 
-def test_catalog_includes_4_stage_24_maze_levels(client):
+def _all_levels_in_order():
+    mod = _load_module()
+    out = []
+    for w in mod["weeks"]:
+        for les in w["lessons"]:
+            for idx, raw in enumerate(les["args"]["levels"], 1):
+                out.append((les["id"], idx, raw))
+    return out
+
+
+def test_catalog_includes_6_stage_35_maze_levels(client):
     cat = client.get("/api/courses/island/catalog").json()
-    maze_ids = ["maze-stage-1", "maze-stage-2", "maze-stage-3", "maze-stage-4"]
+    expected_counts = {
+        "maze-stage-1": 8,
+        "maze-stage-2": 6,
+        "maze-stage-3": 6,
+        "maze-stage-4": 6,
+        "maze-stage-5": 6,
+        "maze-stage-6": 3,
+    }
     all_lessons = {les["id"]: les for w in cat["weeks"] for les in w["lessons"]}
     # 原有体验课保持兼容
     assert "island-tpl-maze" in all_lessons
-    for lid in maze_ids:
+    total_new = 0
+    for lid, want_cnt in expected_counts.items():
         assert lid in all_lessons, f"目录缺少 {lid}"
         assert all_lessons[lid]["domain"] == "coding"
         assert all_lessons[lid]["template"] == "block_maze"
-    total_new = 0
-    for lid in maze_ids:
         detail = client.get(f"/api/courses/island/lessons/{lid}").json()
         levels = detail["stage"]["args"]["levels"]
-        assert len(levels) == 6
+        assert len(levels) == want_cnt, f"{lid} 期望 {want_cnt} 关，实际 {len(levels)}"
         total_new += len(levels)
-    assert total_new == 24
+    assert total_new == 35
 
 
 def test_module_json_blocked_from_static_serving(client):
@@ -97,51 +114,142 @@ def test_all_maze_lessons_and_examples_pass_schema():
         jsonschema.validate(ex["args"], schema)
 
 
-def test_all_24_levels_solvable_with_par_and_mechanics_required():
-    """全部 24 关通过自动化求解器验证：必然可解、满足 max_blocks 与 par_blocks、且机关不可绕过。"""
+def test_all_35_levels_solvable_with_par_and_mechanics_required():
+    """全部 35 关通过自动化求解器验证：必然可解、满足 max_blocks 与 par_blocks、且机关不可绕过。"""
+    levels = _all_levels_in_order()
+    assert len(levels) == 35
+    for lid, idx, raw in levels:
+        lv = parse_level(raw)
+        res = solve_best_program(lv)
+        assert res["solvable"], f"{lid} L{idx} ({lv.title}) 不可解"
+        assert res["within_max"], f"{lid} L{idx} 最优积木 {res['min_blocks']} 超出上限 {lv.max_blocks}"
+        assert res["within_par"], f"{lid} L{idx} 最优积木 {res['min_blocks']} 超出三星目标 {lv.par_blocks}"
+        sim = res["sim"]
+        if lv.doors:
+            assert sim["opened_door"], f"{lid} L{idx} 存在锁门但解未开门"
+            no_key = copy.deepcopy(raw)
+            no_key["map"] = [r.replace("K", ".") for r in no_key["map"]]
+            assert solve_shortest_actions(parse_level(no_key)) is None, f"{lid} L{idx} 锁门可被绕过"
+        if lv.bridges:
+            assert sim["crossed_bridge"], f"{lid} L{idx} 存在断桥但解未过桥"
+            no_sw = copy.deepcopy(raw)
+            no_sw["map"] = [r.replace("P", ".") for r in no_sw["map"]]
+            assert solve_shortest_actions(parse_level(no_sw)) is None, f"{lid} L{idx} 断桥可被绕过"
+        if lv.portal_map:
+            assert sim["used_portal"], f"{lid} L{idx} 存在传送门但解未使用"
+            no_portal = copy.deepcopy(raw)
+            no_portal["map"] = [r.replace("A", "#").replace("B", "#") for r in no_portal["map"]]
+            assert solve_shortest_actions(parse_level(no_portal)) is None, f"{lid} L{idx} 传送门可被绕过"
+
+
+def test_bumper_trick_levels_require_solid_bumper_and_distinguish_water():
+    """目标 #696 R6：第 4 阶 4-1~4-3 借力关最优解真正利用实心挡板借力（bonks>=1），且换成水洼即失败。"""
     mod = _load_module()
-    checked = 0
-    for w in mod["weeks"]:
-        for les in w["lessons"]:
-            for idx, raw in enumerate(les["args"]["levels"], 1):
-                checked += 1
-                lv = parse_level(raw)
-                res = solve_best_program(lv)
-                assert res["solvable"], f"{les['id']} L{idx} 不可解"
-                assert res["within_max"], f"{les['id']} L{idx} 最优积木 {res['min_blocks']} 超出上限 {lv.max_blocks}"
-                assert res["within_par"], f"{les['id']} L{idx} 最优积木 {res['min_blocks']} 超出三星目标 {lv.par_blocks}"
-                sim = res["sim"]
-                if lv.doors:
-                    assert sim["opened_door"], f"{les['id']} L{idx} 存在锁门但解未开门"
-                if lv.bridges:
-                    assert sim["crossed_bridge"], f"{les['id']} L{idx} 存在断桥但解未过桥"
-                if lv.portal_map:
-                    assert sim["used_portal"], f"{les['id']} L{idx} 存在传送门但解未使用"
-    assert checked == 24
+    stage4 = mod["weeks"][0]["lessons"][3]["args"]["levels"]
+    for idx in (0, 1, 2):
+        raw = stage4[idx]
+        lv = parse_level(raw)
+        res = solve_best_program(lv)
+        assert res["solvable"] and res["within_par"]
+        assert res["sim"]["bumper_hits"] >= 1, f"{lv.title} 最优解应利用实心挡板借力: {res}"
+        # 对比无借力常规最短路径压缩，借力解必须显著更省积木
+        non_bumper_blocks, _ = compress_to_blocks(res["actions"], allow_repeat=True)
+        assert res["min_blocks"] <= non_bumper_blocks - 2, (
+            f"{lv.title} 借力巧解未明显优于常规解: {res['min_blocks']} vs {non_bumper_blocks}"
+        )
+        # 变异验证：把石头 R 替换为危险水洼 W 后，同一借力巧解必须踩水洼失败！
+        water_mut = copy.deepcopy(raw)
+        water_mut["map"] = [r.replace("R", "W") for r in water_mut["map"]]
+        sim_mut = simulate_actions(parse_level(water_mut), res["best_actions"])
+        assert sim_mut["reached"] is False and sim_mut["reason"] == "water", (
+            f"{lv.title} 石头换水洼后应踩水失败，实际 {sim_mut}"
+        )
+
+    # 4-3 直接多走一步进水洼 W(3,0) -> reason == 'water'
+    lv43 = parse_level(stage4[2])
+    sim_w = simulate_actions(lv43, "fff")
+    assert sim_w["reached"] is False and sim_w["reason"] == "water" and sim_w["bump"] == 2
+
+
+def test_level_pacing_gives_every_new_mechanic_at_least_two_followup_levels():
+    """目标 #696 节奏审计：每个新机制引入后至少紧接 2 关稍复杂巩固发挥价值，杜绝前期每关冒新东西。"""
+    levels = _all_levels_in_order()
+    parsed = [(lid, idx, raw, parse_level(raw)) for lid, idx, raw in levels]
+    solved = [solve_best_program(lv) for _, _, _, lv in parsed]
+
+    mechanics_order = [
+        ("right", lambda lv, res: "right" in lv.allow),
+        ("left", lambda lv, res: "left" in lv.allow),
+        ("collectible", lambda lv, res: len(lv.items) > 0),
+        ("repeat", lambda lv, res: "repeat" in lv.allow),
+        ("bumper_trick", lambda lv, res: res["sim"].get("bumper_hits", 0) > 0),
+        ("key_door", lambda lv, res: len(lv.doors) > 0),
+        ("portal", lambda lv, res: len(lv.portal_map) > 0),
+        ("switch_bridge", lambda lv, res: len(lv.bridges) > 0),
+    ]
+    first_seen: dict[str, int] = {}
+    for pos, ((_, _, _, lv), res) in enumerate(zip(parsed, solved)):
+        for name, pred in mechanics_order:
+            if name not in first_seen and pred(lv, res):
+                first_seen[name] = pos
+
+    positions = [first_seen[name] for name, _ in mechanics_order]
+    assert positions == sorted(positions), f"机制引入顺序错乱: {first_seen}"
+    assert positions[0] >= 2, f"前进基础应至少练 2 关再引出右转，实际 first right={positions[0]}"
+    for i in range(len(positions) - 1):
+        m_cur = mechanics_order[i][0]
+        m_nxt = mechanics_order[i + 1][0]
+        span = positions[i + 1] - positions[i]
+        assert span >= 3, f"机制 {m_cur}（第 {positions[i]+1} 关）到 {m_nxt}（第 {positions[i+1]+1} 关）仅隔 {span} 关，不足“1初见+2进阶”"
+
+    for name, pred in mechanics_order:
+        start = first_seen[name]
+        window = list(zip(parsed[start:start + 3], solved[start:start + 3]))
+        assert len(window) == 3
+        intro_lv = window[0][0][3]
+        intro_res = window[0][1]
+        for offset, ((lid, idx, _, lv), res) in enumerate(window):
+            assert pred(lv, res), f"{name} 巩固窗口内 {lid} L{idx} 未使用该机制"
+            if offset > 0:
+                richer = (
+                    res["min_steps"] > intro_res["min_steps"]
+                    or len(lv.items) > len(intro_lv.items)
+                    or len(lv.doors) > len(intro_lv.doors)
+                    or len(lv.bridges) > len(intro_lv.bridges)
+                    or len(lv.portal_map) > len(intro_lv.portal_map)
+                )
+                assert richer, f"{name} 进阶关 {lid} L{idx} 未比初见关更丰富"
+
+    for (lid, idx, _, lv), res in zip(parsed, solved):
+        if lid == "maze-stage-3":
+            plain_blocks, _ = compress_to_blocks(res["actions"], allow_repeat=False)
+            assert res["min_blocks"] <= plain_blocks - 3, (
+                f"{lid} L{idx} ({lv.title}) 循环省积木不明显: {res['min_blocks']} vs {plain_blocks}"
+            )
 
 
 def test_stage2_collectible_missing_cannot_win():
-    """第 2 阶 2-4 直冲终点但不摘星，必须被判 missing_items 而不能通关。"""
+    """第 2 阶 2-2 岔路先摘星：直冲终点但不摘星，必须被判 missing_items 而不能通关。"""
     mod = _load_module()
-    l24 = mod["weeks"][0]["lessons"][1]["args"]["levels"][3]
-    lv = parse_level(l24)
+    l22 = mod["weeks"][0]["lessons"][1]["args"]["levels"][1]
+    lv = parse_level(l22)
     sim = simulate_actions(lv, "fff")
     assert sim["reached"] is False
     assert sim["reason"] == "missing_items"
 
 
-def test_stage4_locked_door_and_closed_bridge_block_before_trigger():
+def test_locked_door_and_closed_bridge_block_before_trigger():
     """未拿钥匙撞门返回 door；未踩开关撞桥返回 bridge。"""
     mod = _load_module()
-    l43 = mod["weeks"][0]["lessons"][3]["args"]["levels"][2]
-    lv43 = parse_level(l43)
-    sim_bridge = simulate_actions(lv43, "ff")
+    l54 = mod["weeks"][0]["lessons"][4]["args"]["levels"][3]  # 5-4 开关搭小桥初体验
+    lv54 = parse_level(l54)
+    sim_bridge = simulate_actions(lv54, "ff")
     assert sim_bridge["reached"] is False and sim_bridge["reason"] == "bridge" and sim_bridge["bump"] == 1
 
-    # 构造直面锁门测试
-    lv_door = parse_level({"map": ["SDG", ".K."], "dir": "E", "allow": ["forward", "left", "right"], "max_blocks": 8})
-    sim_door = simulate_actions(lv_door, "f")
-    assert sim_door["reached"] is False and sim_door["reason"] == "door" and sim_door["bump"] == 0
+    l46 = mod["weeks"][0]["lessons"][3]["args"]["levels"][5]  # 4-6 一钥开双锁长廊
+    lv46 = parse_level(l46)
+    sim_door = simulate_actions(lv46, "fff")
+    assert sim_door["reached"] is False and sim_door["reason"] == "door" and sim_door["bump"] == 2
 
 
 def test_mutation_negative_solver_catches_broken_maps_and_mechanics():
@@ -151,21 +259,21 @@ def test_mutation_negative_solver_catches_broken_maps_and_mechanics():
 
     # 变异 1：封死 1-1 路径 -> 不可解
     m1 = copy.deepcopy(lessons[0]["args"]["levels"][0])
-    m1["map"] = ["S#..G"]
+    m1["map"] = ["S#.G"]
     assert solve_shortest_actions(parse_level(m1)) is None
 
-    # 变异 2：移除 4-1 金钥匙 K -> 无法开门，不可解
-    m2 = copy.deepcopy(lessons[3]["args"]["levels"][0])
+    # 变异 2：移除 4-4 金钥匙 K -> 无法开门，不可解
+    m2 = copy.deepcopy(lessons[3]["args"]["levels"][3])
     m2["map"] = [r.replace("K", ".") for r in m2["map"]]
     assert solve_shortest_actions(parse_level(m2)) is None
 
-    # 变异 3：移除 4-3 开关 P -> 断桥放不下，不可解
-    m3 = copy.deepcopy(lessons[3]["args"]["levels"][2])
+    # 变异 3：移除 5-4 开关 P -> 断桥放不下，不可解
+    m3 = copy.deepcopy(lessons[4]["args"]["levels"][3])
     m3["map"] = [r.replace("P", ".") for r in m3["map"]]
     assert solve_shortest_actions(parse_level(m3)) is None
 
-    # 变异 4：破坏 4-2 传送门配对（只留一个 A）-> 抛 ValueError
-    m4 = copy.deepcopy(lessons[3]["args"]["levels"][1])
+    # 变异 4：破坏 5-1 传送门配对（只留一个 A）-> 抛 ValueError
+    m4 = copy.deepcopy(lessons[4]["args"]["levels"][0])
     m4["map"][0] = m4["map"][0].replace("A", ".")
     with pytest.raises(ValueError, match="pair"):
         parse_level(m4)

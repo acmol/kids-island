@@ -14,9 +14,10 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
 from . import auth, scoring
+from .agent_bridge import FrontendBridgeHub
 from .ai import AIProvider, make_provider
 from .config import Settings
-from .courses import CourseStore, catalog, lesson_command, lesson_summary, resolve_url
+from .courses import CourseStore, Lesson, catalog, lesson_command, lesson_summary, resolve_url
 from .db import connect, init_db
 from .stage import StageHub, parse_command
 
@@ -84,6 +85,61 @@ class Playtime(BaseModel):
     seconds: int = Field(ge=1, le=300)
 
 
+class FrontendStateReport(BaseModel):
+    client_id: str = Field(min_length=1, max_length=80)
+    visibility: str = Field(default="visible", max_length=24)
+    call_active: bool = False
+    call_enabled: bool = True
+    viewport: dict[str, Any] = Field(default_factory=dict)
+    stage: dict[str, Any] = Field(default_factory=dict)
+    lesson: dict[str, Any] | None = None
+    template_state: dict[str, Any] | None = None
+    html_summary: dict[str, Any] | None = None
+    subtitle: dict[str, Any] | None = None
+    open_layer: str | None = None
+
+
+class ScreenshotRequestBody(BaseModel):
+    reason: str = Field(default="agent_inspect", max_length=200)
+    client_id: str | None = Field(default=None, max_length=80)
+
+
+class ScreenshotUploadBody(BaseModel):
+    request_id: str = Field(min_length=1, max_length=64)
+    client_id: str = Field(min_length=1, max_length=80)
+    data_url: str = Field(min_length=24, max_length=700_000)
+    meta: dict[str, Any] = Field(default_factory=dict)
+
+
+class StageEvalRequestBody(BaseModel):
+    code: str = Field(min_length=1, max_length=16000)
+    client_id: str | None = Field(default=None, max_length=80)
+
+
+class StageEvalResultBody(BaseModel):
+    request_id: str = Field(min_length=1, max_length=64)
+    client_id: str = Field(min_length=1, max_length=80)
+    ok: bool = True
+    result: Any = None
+    error: str | None = Field(default=None, max_length=500)
+
+
+class DynamicLessonCreate(BaseModel):
+    lesson_id: str = Field(min_length=2, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$")
+    pack_id: str = Field(default="island", max_length=64)
+    week: int = Field(default=99, ge=1, le=999)
+    title: str = Field(min_length=1, max_length=80)
+    domain: str = Field(default="literacy", max_length=32)
+    kind: Literal["template", "html"] = "template"
+    template: str | None = Field(default=None, max_length=64)
+    args: dict[str, Any] = Field(default_factory=dict)
+    html: str | None = None
+    subtitle: str | None = Field(default=None, max_length=500)
+    hanzi: list[str] = Field(default_factory=list, max_length=32)
+    profile_id: int | None = None
+    navigate_now: bool = False
+
+
 class _NoCacheDirs(StaticFiles):
     """课程包静态服务：不暴露 course-pack.json 与 weeks/*.json（含答案/配置），只给媒体与音频。"""
 
@@ -124,6 +180,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     app.state.settings = settings
     app.state.courses = CourseStore(settings.courses_dir)
     app.state.hub = StageHub(settings.event_buffer_size)
+    app.state.bridge = FrontendBridgeHub()
     app.state.ai = ai or make_provider(settings.ai_provider)
     app.state.clock = clock or (lambda: datetime.now(tz))
     app.state.courses.refresh()
@@ -143,6 +200,39 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
 
     Owner = Annotated[str, Depends(owner_dep)]
     Db = Annotated[sqlite3.Connection, Depends(db_dep)]
+
+    def try_owner(request: Request) -> str | None:
+        try:
+            return auth.resolve_owner(request, settings)[0]
+        except HTTPException:
+            return None
+
+    def row_to_dynamic_lesson(row: sqlite3.Row) -> tuple[str, Lesson, int]:
+        les = Lesson(
+            id=row["lesson_id"],
+            title=row["title"],
+            domain=row["domain"],
+            kind=row["kind"],
+            template=row["template"],
+            args=json.loads(row["args_json"] or "{}"),
+            html=row["html"],
+            subtitle=row["subtitle"],
+            hanzi=json.loads(row["hanzi_json"] or "[]"),
+        )
+        return row["pack_id"], les, int(row["week"])
+
+    def find_dynamic_lesson(conn: sqlite3.Connection, owner: str, lesson_id: str, pack_id: str | None = None) -> tuple[str, Lesson, int] | None:
+        if pack_id:
+            row = conn.execute(
+                "SELECT * FROM dynamic_lessons WHERE owner_id=? AND lesson_id=? AND pack_id=?",
+                (owner, lesson_id, pack_id),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT * FROM dynamic_lessons WHERE owner_id=? AND lesson_id=? ORDER BY id DESC LIMIT 1",
+                (owner, lesson_id),
+            ).fetchone()
+        return row_to_dynamic_lesson(row) if row else None
 
     def own_profile(conn: sqlite3.Connection, owner: str, pid: int) -> sqlite3.Row:
         row = conn.execute("SELECT * FROM profiles WHERE id=? AND owner_id=?", (pid, owner)).fetchone()
@@ -270,6 +360,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         conn.execute("DELETE FROM profiles WHERE id=?", (pid,))
         conn.commit()
         app.state.hub.drop(pid)
+        app.state.bridge.drop(pid)
 
     # ---- 课程 ----
     @app.get("/api/courses", tags=["courses"])
@@ -287,8 +378,97 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         return lp
 
     @app.get("/api/courses/{pack_id}/catalog", tags=["courses"])
-    def course_catalog(pack_id: str):
-        return catalog(_pack_or_404(pack_id))
+    def course_catalog(pack_id: str, request: Request, conn: Db):
+        lp = _pack_or_404(pack_id)
+        out = catalog(lp)
+        owner = try_owner(request)
+        if owner:
+            rows = conn.execute(
+                "SELECT * FROM dynamic_lessons WHERE owner_id=? AND pack_id=? ORDER BY week, id",
+                (owner, pack_id),
+            ).fetchall()
+            if rows:
+                by_week: dict[int, list[dict[str, Any]]] = {}
+                for r in rows:
+                    _, les, wk = row_to_dynamic_lesson(r)
+                    item = {
+                        "id": les.id, "pack_id": pack_id, "title": les.title, "domain": les.domain,
+                        "kind": les.kind, "template": les.template, "week": wk, "order": len(by_week.get(wk, [])),
+                        "placeholder": False, "asset_exists": True, "dynamic": True,
+                    }
+                    if les.hanzi:
+                        item["hanzi"] = list(les.hanzi)
+                    by_week.setdefault(wk, []).append(item)
+                    out["by_domain"].setdefault(les.domain, []).append(les.id)
+                for wk, items in sorted(by_week.items()):
+                    out["weeks"].append({"week": wk, "title": "波波现场定制关", "stage": "AI", "lessons": items})
+        return out
+
+    @app.post("/api/courses/dynamic/lessons", status_code=201, tags=["courses"])
+    def upsert_dynamic_lesson(body: DynamicLessonCreate, owner: Owner, conn: Db):
+        """Agent / 调试用：动态新增或更新一节互动关卡（持久化到当前账号 SQLite），可选立即跳关展示。"""
+        cs: CourseStore = app.state.courses
+        if body.domain not in cs.domain_ids():
+            raise HTTPException(422, f"未知领域 {body.domain!r}")
+        if body.kind == "template" and not body.template:
+            raise HTTPException(422, "kind=template 必须指定 template")
+        if body.kind == "html":
+            if not body.html or not body.html.strip():
+                raise HTTPException(422, "kind=html 必须提供 html 内容")
+            if len(body.html.encode("utf-8")) > settings.max_html_bytes:
+                raise HTTPException(422, f"html 超过 {settings.max_html_bytes} 字节上限")
+        now = day_now()[1]
+        conn.execute(
+            """INSERT INTO dynamic_lessons(owner_id,pack_id,week,lesson_id,title,domain,kind,template,args_json,html,subtitle,hanzi_json,created_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+               ON CONFLICT(owner_id, lesson_id) DO UPDATE SET
+                 pack_id=excluded.pack_id, week=excluded.week, title=excluded.title, domain=excluded.domain,
+                 kind=excluded.kind, template=excluded.template, args_json=excluded.args_json,
+                 html=excluded.html, subtitle=excluded.subtitle, hanzi_json=excluded.hanzi_json, created_at=excluded.created_at""",
+            (owner, body.pack_id, body.week, body.lesson_id, body.title.strip(), body.domain, body.kind,
+             body.template, json.dumps(body.args, ensure_ascii=False), body.html, body.subtitle,
+             json.dumps(body.hanzi, ensure_ascii=False), now),
+        )
+        conn.commit()
+        les = Lesson(
+            id=body.lesson_id, title=body.title.strip(), domain=body.domain, kind=body.kind,
+            template=body.template, args=body.args, html=body.html, subtitle=body.subtitle, hanzi=body.hanzi,
+        )
+        cmd = lesson_command(body.pack_id, les)
+        event_ids: list[int] = []
+        if body.navigate_now and body.profile_id is not None:
+            own_profile(conn, owner, body.profile_id)
+            cmds = [cmd]
+            if body.subtitle:
+                cmds.append({"op": "subtitle.speak", "text": body.subtitle})
+            event_ids = emit(body.profile_id, cmds)
+            app.state.bridge.push_agent_event(body.profile_id, "lesson.created", f"新增并打开定制关卡 {body.title}", {"lesson_id": body.lesson_id})
+        log.info("dynamic_lesson.upsert owner=%s lesson=%s kind=%s", owner, body.lesson_id, body.kind)
+        return {"lesson_id": body.lesson_id, "pack_id": body.pack_id, "week": body.week, "title": les.title,
+                "domain": les.domain, "kind": les.kind, "template": les.template, "stage": cmd, "event_ids": event_ids}
+
+    @app.get("/api/courses/dynamic/lessons", tags=["courses"])
+    def list_dynamic_lessons(owner: Owner, conn: Db, pack_id: str | None = None):
+        sql = "SELECT * FROM dynamic_lessons WHERE owner_id=?"
+        params: list[Any] = [owner]
+        if pack_id:
+            sql += " AND pack_id=?"
+            params.append(pack_id)
+        sql += " ORDER BY id DESC"
+        rows = conn.execute(sql, params).fetchall()
+        out = []
+        for r in rows:
+            pk, les, wk = row_to_dynamic_lesson(r)
+            out.append({"lesson_id": les.id, "pack_id": pk, "week": wk, "title": les.title,
+                        "domain": les.domain, "kind": les.kind, "template": les.template, "created_at": r["created_at"]})
+        return {"lessons": out}
+
+    @app.delete("/api/courses/dynamic/lessons/{lesson_id}", status_code=204, tags=["courses"])
+    def delete_dynamic_lesson(lesson_id: str, owner: Owner, conn: Db):
+        cur = conn.execute("DELETE FROM dynamic_lessons WHERE owner_id=? AND lesson_id=?", (owner, lesson_id))
+        conn.commit()
+        if cur.rowcount == 0:
+            raise HTTPException(404, "动态关卡不存在")
 
     @app.get("/api/courses/{pack_id}/lessons/{lesson_id}", tags=["courses"])
     def course_lesson(pack_id: str, lesson_id: str):
@@ -317,18 +497,25 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         if found:
             lp, les, _ = found
             pack_id, domain, template, hanzi = lp.pack.pack_id, les.domain, les.template or les.kind, les.hanzi
-        else:  # 现场改题等不在目录里的课：必须自带合法领域
-            if r.pack_id:
-                raise HTTPException(404, "课程不存在")
-            if r.domain not in cs.domain_ids():
-                raise HTTPException(422, "未知课程需要提供合法的 domain")
-            pack_id, domain, template, hanzi = "", r.domain, r.template or "adhoc", []
+        else:
+            dyn = find_dynamic_lesson(conn, owner, r.lesson_id, r.pack_id)
+            if dyn:
+                pack_id, les, _ = dyn
+                domain, template, hanzi = les.domain, les.template or les.kind, les.hanzi
+            else:  # 现场改题等不在目录里的课：必须自带合法领域
+                if r.pack_id:
+                    raise HTTPException(404, "课程不存在")
+                if r.domain not in cs.domain_ids():
+                    raise HTTPException(422, "未知课程需要提供合法的 domain")
+                pack_id, domain, template, hanzi = "", r.domain, r.template or "adhoc", []
         day, now = day_now()
         out = scoring.record_result(conn, row, r, pack_id=pack_id, domain=domain, template=template,
                                     lesson_hanzi=hanzi, outfits=cs.outfits(), day=day, now=now)
         out["event_ids"] = signal(pid, "lesson.completed", {
             "nickname": row["nickname"], "lesson_id": r.lesson_id, "domain": domain, "score": r.score,
             "stars": out["stars"], "stars_awarded": out["stars_awarded"], "total_stars": out["total_stars"]})
+        app.state.bridge.push_agent_event(pid, "lesson.completed", f"完成 {r.lesson_id}，得分 {r.score}，获 {out['stars']} 颗星", {
+            "lesson_id": r.lesson_id, "score": r.score, "stars": out["stars"], "total_stars": out["total_stars"]})
         log.info("lesson.result profile=%s lesson=%s score=%s stars=%s awarded=%s", pid, r.lesson_id, r.score,
                  out["stars"], out["stars_awarded"])
         return out
@@ -339,6 +526,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             return _handle_result(pid, body, owner, conn)
         row = own_profile(conn, owner, pid)
         ctx = {"nickname": row["nickname"], **body.model_dump()}
+        app.state.bridge.push_agent_event(pid, body.event, f"前端行为信号 {body.event}", body.model_dump())
         return {"event_ids": signal(pid, body.event, ctx)}
 
     @app.get("/api/profiles/{pid}/progress", tags=["play"])
@@ -388,12 +576,17 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         cmds: list[dict[str, Any]]
         if body.lesson_id:
             found = app.state.courses.find_lesson(body.lesson_id, body.pack_id)
-            if not found:
-                raise HTTPException(404, "课程不存在")
-            lp, les, _ = found
-            cmds = [lesson_command(lp.pack.pack_id, les)]
+            if found:
+                lp, les, _ = found
+                pk = lp.pack.pack_id
+            else:
+                dyn = find_dynamic_lesson(conn, owner, body.lesson_id, body.pack_id)
+                if not dyn:
+                    raise HTTPException(404, "课程不存在")
+                pk, les, _ = dyn
+            cmds = [lesson_command(pk, les)]
             if les.subtitle:
-                audio_url = resolve_url(lp.pack.pack_id, les.audio_url)
+                audio_url = resolve_url(pk, les.audio_url)
                 cmds.append({"op": "subtitle.speak", "text": les.subtitle, **({"audio_url": audio_url} if audio_url else {})})
             if les.kind == "template" and les.template not in list_templates()["templates"]:
                 warnings.append(f"模板 {les.template} 尚未提供")
@@ -401,6 +594,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             cmds = [{"op": "stage.show", "kind": "companion", "scene": body.scene or "default"}]
         ids = emit(body.profile_id, cmds)
         ids += signal(body.profile_id, "stage.changed", {"lesson_id": body.lesson_id})
+        app.state.bridge.push_agent_event(body.profile_id, "stage.navigate", f"切换舞台到 {body.lesson_id or (body.scene or 'companion')}", {"lesson_id": body.lesson_id})
         return {"event_ids": ids, "command": cmds[0], "warnings": warnings}
 
     @app.post("/api/stage/command", tags=["stage"])
@@ -422,6 +616,106 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     def stage_events(pid: int, owner: Owner, conn: Db, after: int = Query(0, ge=0)):
         own_profile(conn, owner, pid)
         return {"events": app.state.hub.since(pid, after)}
+
+    # ---- Agent 前端状态感知、按需截图、沙箱 JS 注入与常开通话配置 ----
+    @app.get("/api/voice-call/config", tags=["voice-call"])
+    def voice_call_config():
+        """站点默认常开通话配置：对齐同路 /web/vcall/ws 协议，由平台 #699 开放同源代理后自动直连。"""
+        return {
+            "default_enabled": True,
+            "allow_explicit_disable": True,
+            "task_scope": "per_user",
+            "audio": {"uplink_format": "pcm_s16le", "uplink_rate": 16000, "downlink_rate": 24000, "channels": 1},
+            "endpoints": {
+                "info": "/_supai/voice-call/info",
+                "ticket": "/_supai/voice-call/ticket",
+                "ws": "/_supai/voice-call/ws",
+            },
+            "platform_prereq_goal": 699,
+        }
+
+    @app.post("/api/profiles/{pid}/frontend/state", tags=["agent-bridge"])
+    def report_frontend_state(pid: int, body: FrontendStateReport, owner: Owner, conn: Db):
+        """前端节流上报当前浏览器状态与 HTML 摘要（<24KB JSON，不含截图）。"""
+        own_profile(conn, owner, pid)
+        try:
+            return app.state.bridge.report_state(pid, body.client_id, body.model_dump(exclude_none=True))
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+
+    @app.get("/api/profiles/{pid}/frontend/state", tags=["agent-bridge"])
+    def get_frontend_state(pid: int, owner: Owner, conn: Db, client_id: str | None = None):
+        """Agent 主感知接口：随时查询当前活跃浏览器端的游戏进度、题目与 HTML 结构化状态（零截图流量）。"""
+        row = own_profile(conn, owner, pid)
+        snap = app.state.bridge.get_state(pid, client_id)
+        snap["profile"] = {"id": row["id"], "nickname": row["nickname"], "stars": row["stars"], "difficulty": row["difficulty"]}
+        return snap
+
+    @app.get("/api/profiles/{pid}/agent/events", tags=["agent-bridge"])
+    def get_agent_events(pid: int, owner: Owner, conn: Db, after: int = Query(0, ge=0)):
+        """Agent 黄金节点事件流：切关、过关、答错、孩子开口等关键事件（附带精简前端快照）。"""
+        own_profile(conn, owner, pid)
+        return {"events": app.state.bridge.get_agent_events(pid, after)}
+
+    @app.post("/api/profiles/{pid}/frontend/screenshot/request", tags=["agent-bridge"])
+    def request_frontend_screenshot(pid: int, body: ScreenshotRequestBody, owner: Owner, conn: Db):
+        """Agent 按需单张截图请求：仅在确实需要看画面时触发一次 stage.capture，绝不常态高频抓拍。"""
+        own_profile(conn, owner, pid)
+        req_id = app.state.bridge.new_request_id("shot")
+        target = body.client_id or app.state.bridge.get_state(pid).get("active_client_id")
+        cmd: dict[str, Any] = {"op": "stage.capture", "request_id": req_id, "reason": body.reason}
+        if target:
+            cmd["target_client_id"] = target
+        ev = app.state.hub.publish(pid, parse_command(cmd, settings.max_html_bytes))
+        log.info("frontend.screenshot.request profile=%s req=%s target=%s", pid, req_id, target)
+        return {"request_id": req_id, "event_id": ev["id"], "target_client_id": target}
+
+    @app.post("/api/profiles/{pid}/frontend/screenshot", tags=["agent-bridge"])
+    def upload_frontend_screenshot(pid: int, body: ScreenshotUploadBody, owner: Owner, conn: Db):
+        """前端响应 stage.capture 后回传单张压缩图。"""
+        own_profile(conn, owner, pid)
+        try:
+            return app.state.bridge.save_screenshot(pid, body.request_id, body.client_id, body.data_url, body.meta)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+
+    @app.get("/api/profiles/{pid}/frontend/screenshot", tags=["agent-bridge"])
+    def get_frontend_screenshot(pid: int, owner: Owner, conn: Db, request_id: str | None = None):
+        """Agent 获取按需抓拍的单张截图。"""
+        own_profile(conn, owner, pid)
+        item = app.state.bridge.get_screenshot(pid, request_id)
+        if item is None:
+            raise HTTPException(404, "暂无对应截图")
+        return item
+
+    @app.post("/api/profiles/{pid}/frontend/eval", tags=["agent-bridge"])
+    def request_stage_eval(pid: int, body: StageEvalRequestBody, owner: Owner, conn: Db):
+        """Agent 向模板沙箱（sandbox='allow-scripts' iframe）注入短 JS，绝不在父窗口执行。"""
+        own_profile(conn, owner, pid)
+        req_id = app.state.bridge.new_request_id("eval")
+        target = body.client_id or app.state.bridge.get_state(pid).get("active_client_id")
+        cmd: dict[str, Any] = {"op": "stage.eval", "request_id": req_id, "code": body.code}
+        if target:
+            cmd["target_client_id"] = target
+        ev = app.state.hub.publish(pid, parse_command(cmd, settings.max_html_bytes))
+        rec = app.state.bridge.register_eval(pid, req_id, len(body.code), target)
+        log.info("frontend.eval.request profile=%s req=%s code_len=%s target=%s", pid, req_id, len(body.code), target)
+        return {**rec, "event_id": ev["id"]}
+
+    @app.post("/api/profiles/{pid}/frontend/eval/result", tags=["agent-bridge"])
+    def submit_stage_eval_result(pid: int, body: StageEvalResultBody, owner: Owner, conn: Db):
+        """前端回传沙箱内 JS 执行结果。"""
+        own_profile(conn, owner, pid)
+        return app.state.bridge.save_eval_result(pid, body.request_id, body.client_id, body.ok, body.result, body.error)
+
+    @app.get("/api/profiles/{pid}/frontend/eval/{request_id}", tags=["agent-bridge"])
+    def get_stage_eval_result(pid: int, request_id: str, owner: Owner, conn: Db):
+        """Agent 查询沙箱 JS 注入执行结果。"""
+        own_profile(conn, owner, pid)
+        rec = app.state.bridge.get_eval_result(pid, request_id)
+        if rec is None:
+            raise HTTPException(404, "执行记录不存在")
+        return rec
 
     @app.get("/api/profiles/{pid}/stage/stream", tags=["stage"])
     async def stage_stream(pid: int, request: Request, after: int = Query(0, ge=0),

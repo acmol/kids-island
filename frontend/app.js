@@ -4,6 +4,20 @@ import { StageManager } from "./js/stage.js";
 import { BoboView } from "./js/companion.js";
 import { Rewards } from "./js/rewards.js";
 import { kindIcon, outfitIcon, starSvg, clamp } from "./js/icons.js";
+import { VoiceCallClient } from "./js/voice-call-client.js";
+
+function getClientId() {
+  const key = "kids-island:client-id";
+  try {
+    const existing = window.sessionStorage.getItem(key);
+    if (existing) return existing;
+    const cid = `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    window.sessionStorage.setItem(key, cid);
+    return cid;
+  } catch (e) {
+    return `tab-${Date.now().toString(36)}`;
+  }
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -14,6 +28,8 @@ const dom = {
   childName: $("child-name"),
   starCount: $("star-count"),
   btnDress: $("btn-dress"),
+  btnCall: $("btn-call"),
+  callLabel: $("call-label"),
   btnLessons: $("btn-lessons"),
   btnParent: $("btn-parent"),
   subtitleRail: $("subtitle-rail"),
@@ -126,6 +142,12 @@ const state = {
   stage: null,
   subtitle: null,
   rewards: null,
+  voiceCall: null,
+  clientId: getClientId(),
+  templateState: null,
+  htmlSummary: null,
+  stateReportTimer: null,
+  stateReportCount: 0,
 };
 
 /* ---------- 基础工具 ---------- */
@@ -284,8 +306,95 @@ async function refreshProfile() {
 }
 
 /* ---------- 舞台 / 字幕 / SSE ---------- */
+function renderCallButton(vs) {
+  if (!dom.btnCall || !vs) return;
+  const on = !!vs.enabled;
+  dom.btnCall.classList.toggle("on", on);
+  dom.btnCall.classList.toggle("off", !on);
+  dom.btnCall.classList.toggle("live", vs.status === "connected" || vs.status === "mic_only");
+  dom.btnCall.setAttribute("aria-pressed", on ? "true" : "false");
+  dom.btnCall.dataset.callStatus = vs.status || "standby";
+  if (dom.callLabel) {
+    if (!on) dom.callLabel.textContent = "已关麦";
+    else if (vs.status === "connected") dom.callLabel.textContent = "通话中";
+    else if (vs.status === "mic_only") dom.callLabel.textContent = "麦已开";
+    else dom.callLabel.textContent = "通话开";
+  }
+  dom.btnCall.title = vs.reason || (on ? "语音通话已开启（点一下可关闭）" : "语音通话已关闭（点一下开启）");
+}
+
+function buildFrontendStatePayload() {
+  const st = state.stage ? state.stage.getState() : {};
+  const sub = state.subtitle ? state.subtitle.getState() : {};
+  const vc = state.voiceCall ? state.voiceCall.getState() : { enabled: true, active: false, status: "standby" };
+  return {
+    client_id: state.clientId,
+    visibility: document.visibilityState || "visible",
+    call_active: !!vc.active,
+    call_enabled: !!vc.enabled,
+    viewport: { width: window.innerWidth, height: window.innerHeight },
+    stage: {
+      kind: st.kind || "companion",
+      template: st.template || null,
+      scene: st.scene || null,
+      token: st.token || 0,
+      hasIframe: !!st.hasIframe,
+    },
+    lesson: state.currentLesson ? {
+      id: state.currentLesson.id,
+      title: state.currentLesson.title || "",
+      kind: state.currentLesson.kind || "",
+      domain: state.currentLesson.domain || "",
+      template: state.currentLesson.template || null,
+    } : null,
+    template_state: state.templateState,
+    html_summary: state.htmlSummary,
+    subtitle: { text: sub.text || "", mood: sub.mood || "happy", speaking: !!sub.speaking },
+    open_layer: state.openLayer,
+  };
+}
+
+function scheduleStateReport(immediate = false) {
+  if (!state.profile || !state.ready) return;
+  const send = () => {
+    state.stateReportTimer = null;
+    if (!state.profile) return;
+    const payload = buildFrontendStatePayload();
+    state.stateReportCount += 1;
+    state.api.post(`/api/profiles/${state.profile.id}/frontend/state`, payload).catch(() => {});
+  };
+  if (state.stateReportTimer) {
+    clearTimeout(state.stateReportTimer);
+    state.stateReportTimer = null;
+  }
+  if (immediate) send();
+  else state.stateReportTimer = setTimeout(send, 220);
+}
+
 function setupStageAndSubtitles() {
   state.sfx.unlock = state.sfx.unlock.bind(state.sfx);
+  state.voiceCall = new VoiceCallClient({
+    clientId: state.clientId,
+    getProfileId: () => (state.profile ? state.profile.id : null),
+    onStateChange: (vs) => {
+      renderCallButton(vs);
+      if (state.stage) state.stage.act("voice.call_state", vs);
+      scheduleStateReport();
+    },
+    onLevel: (lv) => {
+      if (state.stage) state.stage.act("voice.level", lv);
+    },
+    onTranscript: (text, meta) => {
+      if (state.profile && text) {
+        state.api.post(`/api/profiles/${state.profile.id}/events`, { event: "child.speak", transcript: text.slice(0, 500) }).catch(() => {});
+      }
+      if (state.stage) state.stage.act("voice.transcript", { transcript: text, isFinal: meta ? meta.is_final !== false : true });
+    },
+    onAgentSay: (text) => {
+      if (state.subtitle && text) state.subtitle.speak({ text, mood: "happy" }, { local: true, silent: true });
+    },
+  });
+  renderCallButton(state.voiceCall.getState());
   state.stage = new StageManager(dom.stageView, {
     getOutfit: () => state.selectedOutfit,
     onVideoChange: (playing) => state.subtitle.setVideoPlaying(playing),
@@ -419,20 +528,52 @@ function applyCommand(cmd, eventId, metaOverride) {
     } else if (!metaOverride && state.currentLesson && state.currentLesson.kind !== cmd.kind) {
       state.currentLesson = null;
     }
+    state.templateState = null;
+    state.htmlSummary = null;
     state.stage.show(cmd, meta || {});
     if (cmd.kind === "companion") {
       state.stage.setCompanionTalking(state.subtitle.getState().speaking);
       if (cmd.scene === "sleepy") openRestScreen("sleepy");
     }
+    scheduleStateReport(true);
     return;
   }
   if (cmd.op === "subtitle.speak") {
     state.subtitle.speak(cmd);
+    scheduleStateReport();
     return;
   }
   if (cmd.op === "stage.act") {
+    if (cmd.target_client_id && cmd.target_client_id !== state.clientId) return;
     const ok = state.stage.act(cmd.action || "", cmd.payload || {});
     if (!ok) console.info("[kids-island] stage.act ignored", cmd.action);
+    return;
+  }
+  if (cmd.op === "stage.eval") {
+    if (cmd.target_client_id && cmd.target_client_id !== state.clientId) return;
+    const res = state.stage.evalInSandbox(cmd.request_id || "", cmd.code || "");
+    if (!res.sent && state.profile) {
+      state.api.post(`/api/profiles/${state.profile.id}/frontend/eval/result`, {
+        request_id: String(cmd.request_id || ""),
+        client_id: state.clientId,
+        ok: false,
+        result: null,
+        error: res.error || "沙箱不可用",
+      }).catch(() => {});
+    }
+    return;
+  }
+  if (cmd.op === "stage.capture") {
+    if (cmd.target_client_id && cmd.target_client_id !== state.clientId) return;
+    const cap = state.stage.captureStage(cmd.request_id || "", cmd.reason || "");
+    if (cap && cap.mode === "local" && cap.dataUrl && state.profile) {
+      state.api.post(`/api/profiles/${state.profile.id}/frontend/screenshot`, {
+        request_id: String(cmd.request_id || ""),
+        client_id: state.clientId,
+        data_url: cap.dataUrl,
+        meta: cap.meta || {},
+      }).catch(() => {});
+    }
     return;
   }
   console.info("[kids-island] unknown op ignored", cmd.op);
@@ -449,8 +590,52 @@ function handleStageEvent(name, data) {
     if (transcript) {
       state.api.post(`/api/profiles/${state.profile.id}/events`, { event: "child.speak", transcript }).catch(() => {});
     }
+  } else if (name === "stage.state") {
+    state.templateState = data && typeof data === "object" ? data : null;
+    if (state.stage) state.stage.requestHtmlSummary();
+    scheduleStateReport();
+  } else if (name === "stage.html_summary") {
+    state.htmlSummary = data && typeof data === "object" ? data : null;
+    scheduleStateReport();
+  } else if (name === "stage.eval_result") {
+    if (state.profile && data && data.request_id) {
+      state.api.post(`/api/profiles/${state.profile.id}/frontend/eval/result`, {
+        request_id: String(data.request_id),
+        client_id: state.clientId,
+        ok: !!data.ok,
+        result: data.result === undefined ? null : data.result,
+        error: data.error || null,
+      }).catch(() => {});
+    }
+  } else if (name === "stage.capture_result") {
+    if (state.profile && data && data.request_id && data.data_url) {
+      state.api.post(`/api/profiles/${state.profile.id}/frontend/screenshot`, {
+        request_id: String(data.request_id),
+        client_id: state.clientId,
+        data_url: String(data.data_url),
+        meta: data.meta && typeof data.meta === "object" ? data.meta : {},
+      }).catch(() => {});
+    }
+  } else if (name === "voice.probe") {
+    if (state.stage && state.voiceCall) {
+      state.stage.act("voice.call_state", state.voiceCall.getState());
+    }
+  } else if (name === "voice.request_call") {
+    if (state.voiceCall && !state.voiceCall.enabled) {
+      state.voiceCall.setEnabled(true);
+    } else if (state.voiceCall) {
+      state.voiceCall.resumeAudio();
+      if (!state.voiceCall.micActive && !state.voiceCall.policyBlocked) {
+        state.voiceCall.connect({ auto: false });
+      }
+    }
   } else if (name === "stage.ready") {
     document.body.dataset.stageReady = "1";
+    if (state.stage && state.voiceCall) {
+      state.stage.act("voice.call_state", state.voiceCall.getState());
+    }
+    if (state.stage) state.stage.requestHtmlSummary();
+    scheduleStateReport(true);
   }
 }
 
@@ -481,7 +666,7 @@ async function submitLessonResult(data) {
   const meta = state.currentLesson || {};
   const payload = {
     lesson_id: meta.id || `adhoc-${Date.now()}`,
-    pack_id: meta.pack_id || state.catalog.pack_id,
+    pack_id: meta.id ? (meta.pack_id || state.catalog.pack_id) : "",
     domain: meta.domain || "math",
     template: meta.template || meta.kind || "template",
     score: clamp(Math.round(Number(data.score) || 0), 0, 100),
@@ -1205,6 +1390,7 @@ function showLayer(id) {
     if (node) node.hidden = lid !== id;
   }
   state.openLayer = id;
+  scheduleStateReport();
 }
 
 function closeLayer(id) {
@@ -1212,6 +1398,7 @@ function closeLayer(id) {
   if (!node || node.hidden) return;
   node.hidden = true;
   if (state.openLayer === id) state.openLayer = null;
+  scheduleStateReport();
 }
 
 function closeAllLayers() {
@@ -1223,7 +1410,11 @@ function closeAllLayers() {
 }
 
 function bindUi() {
-  document.addEventListener("pointerdown", () => state.sfx.unlock(), { passive: true });
+  document.addEventListener("pointerdown", () => {
+    state.sfx.unlock();
+    if (state.voiceCall) state.voiceCall.resumeAudio();
+  }, { passive: true });
+  document.addEventListener("visibilitychange", () => scheduleStateReport(true));
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape" && !state.restOpen && state.openLayer) {
       closeLayer(state.openLayer);
@@ -1246,6 +1437,14 @@ function bindUi() {
     state.sfx.play("tap");
     state.subtitle.toggleVoice();
   });
+  if (dom.btnCall) {
+    dom.btnCall.addEventListener("click", async () => {
+      state.sfx.play("tap");
+      if (!state.voiceCall) return;
+      const vs = await state.voiceCall.toggle();
+      toast(vs.enabled ? (vs.reason || "波波语音通话已开启") : "波波语音通话已关闭", 1800);
+    });
+  }
   dom.btnLessons.addEventListener("click", () => openLessonDrawer());
   dom.btnDress.addEventListener("click", () => openDressPanel());
   dom.btnParent.addEventListener("click", () => openParentEntry());
@@ -1284,6 +1483,7 @@ function bindUi() {
   });
 
   window.addEventListener("pagehide", () => {
+    if (state.voiceCall) state.voiceCall.disconnect("disabled", "pagehide");
     if (state.playAccum >= 1) {
       const sec = state.playAccum;
       state.playAccum = 0;
@@ -1346,6 +1546,8 @@ async function boot() {
     showBoot(false);
     state.ready = true;
     document.body.dataset.ready = "true";
+    if (state.voiceCall) state.voiceCall.init();
+    scheduleStateReport(true);
     window.dispatchEvent(new CustomEvent("kids-ready"));
   } catch (e) {
     console.error("[kids-island] boot failed", e);
@@ -1377,6 +1579,11 @@ function publicState() {
     sse: document.body.dataset.sse || null,
     sfxPlays: state.sfx.plays,
     openLayer: state.openLayer,
+    clientId: state.clientId,
+    voiceCall: state.voiceCall ? state.voiceCall.getState() : null,
+    templateState: state.templateState,
+    htmlSummary: state.htmlSummary,
+    stateReportCount: state.stateReportCount,
   };
 }
 

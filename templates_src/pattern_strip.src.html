@@ -196,14 +196,59 @@
       tray.appendChild(o);
     });
     promptEl = Kit.h("div", { class: "prompt", testid: "prompt", text: cur.prompt || "找找排队的规律，点下面选出「？」是谁！" });
-    trayLabelEl = Kit.h("div", { class: "tray-label", testid: "tray-label", text: "点一点下面的选项，补到「？」里：" });
+    var cue = Kit.VoiceCall.mountCue({ label: "说图案", hint: "直接说出问号里应该放什么图形或颜色，波波就能帮你填上哦！" });
+    trayLabelEl = Kit.h("div", { class: "tray-label voice-chip-row", testid: "tray-label" }, [
+      Kit.h("span", { text: "点下面选项或直接说出「？」是谁：" }),
+      cue
+    ]);
     var trayWrap = Kit.h("div", { class: "traywrap" }, [trayLabelEl, tray]);
     main.append(promptEl, Kit.h("div", { class: "stripwrap" }, [strip, brackets]), trayWrap);
     layoutSizes();
     main.dataset.filled = "0";
     if (cur.showGroups) showGroups(true);
-    Kit.say("先从左往右<b>读一读</b>，看看谁在重复出现", { text: "先从左往右读一读，看看谁在重复出现" });
+    Kit.say("先从左往右<b>读一读</b>，看看谁在重复出现，也可以直接说出答案哦", { text: "先从左往右读一读，看看谁在重复出现，也可以直接说出答案哦" });
     Kit.speak(promptEl.textContent);
+    reportPatternState();
+  }
+
+  function reportPatternState() {
+    if (!cur) return;
+    var filled = parseInt(main.dataset.filled || "0", 10);
+    var nextBlankIdx = cur.blanks[filled];
+    var expectSpec = nextBlankIdx !== undefined ? cur.seq[nextBlankIdx] : null;
+    Kit.reportState({
+      template: "pattern_strip",
+      round_index: ri,
+      rounds_total: rounds ? rounds.length : 0,
+      pattern: cur.pattern,
+      period: cur.period,
+      filled: filled,
+      blanks_total: cur.blanks.length,
+      expected_key: expectSpec ? Kit.tokenKey(expectSpec) : null,
+      expected_label: expectSpec ? Kit.voiceMatch.tokenLabel(expectSpec) : null,
+      options: cur.options.map(function (s) { return { key: Kit.tokenKey(s), label: Kit.voiceMatch.tokenLabel(s) }; }),
+      hint_for_agent: expectSpec ? ("当前问号期望 " + Kit.voiceMatch.tokenLabel(expectSpec) + "；发 stage.act voice_answer {key/transcript} 即可填入") : "本轮已完成"
+    });
+  }
+
+  function submitVoicePattern(p) {
+    if (!cur || run.finished) return;
+    var targetKey = p.key ? Kit.tokenKey(String(p.key)) : null;
+    if (!targetKey) {
+      var text = String(p.transcript || p.spoken || p.text || "").trim();
+      if (!text) return;
+      for (var i = 0; i < cur.options.length; i++) {
+        var spec = cur.options[i];
+        var aliases = Kit.voiceMatch.tokenAliases(spec, cur.options);
+        if (Kit.voiceMatch.matchText(text, aliases, { alternatives: p.alternatives }).matched) {
+          targetKey = Kit.tokenKey(spec);
+          break;
+        }
+      }
+    }
+    if (!targetKey) return;
+    var btn = main.querySelector('.opt[data-key="' + targetKey + '"]');
+    if (btn) btn.click();
   }
 
   function choose(spec, optEl, strip, blankEls, bump) {
@@ -221,6 +266,7 @@
       if (main.dataset.filled < blankEls.length) {
         blankEls[parseInt(main.dataset.filled, 10)].classList.add("current");
         Kit.say("对啦！继续看看下一个问号", { text: "对啦！继续看看下一个问号" });
+        reportPatternState();
       } else {
         showGroups(true);
         Kit.confetti(24); Kit.flash("找到规律啦！");
@@ -281,13 +327,16 @@
     document.getElementById("badge-text").textContent = cfg.title;
     rounds = cfg.rounds; ri = 0;
     run = new Kit.Run("pattern_strip", { idleSec: cfg.idleSec });
+    Kit.VoiceCall.on("transcript", function (ev) { if (ev && ev.transcript) submitVoicePattern(ev); });
     loadRound();
     document.body.dataset.ready = String(Date.now());
     Kit.emit("stage.ready", { template: "pattern_strip", rounds: rounds.length });
   }
   function act(action, p) {
     if (!rounds || run.finished) return;
-    if (action === "highlight_group" || action === "show_hint") {
+    if (action === "voice_answer") {
+      submitVoicePattern(p);
+    } else if (action === "highlight_group" || action === "show_hint") {
       run.hint(); showGroups(true, true);
       var per = cur.period, ids = [];
       for (var i = 0; i < per; i++) ids.push(i);

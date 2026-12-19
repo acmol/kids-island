@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>开口魔法屋（speak_quest）</title>
+<!--@kit-css-->
+<style>
+  .sq-stage{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(14px,3vw,36px);width:100%;max-width:min(94vw,920px);min-height:0;flex:1 1 auto}
+  .magic-card{position:relative;flex:0 0 auto;width:clamp(196px,30vw,286px);height:clamp(196px,30vw,286px);border-radius:36px;background:radial-gradient(circle at 32% 28%,#fffef7,#fff2cf 72%,#ffe2a3);
+    box-shadow:inset 0 -10px 0 rgba(191,132,66,.2),0 10px 0 var(--shadow),0 18px 28px rgba(140,95,40,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 14px;overflow:hidden;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),box-shadow .35s}
+  .magic-card.glow-ok{transform:scale(1.06);box-shadow:0 0 0 8px rgba(92,199,114,.35),0 10px 0 #3f9a55}
+  .magic-halo{position:absolute;inset:-20%;background:radial-gradient(circle,rgba(255,215,94,.42) 0%,transparent 65%);opacity:.55;pointer-events:none;transition:opacity .3s,transform .3s}
+  .magic-card.glow-ok .magic-halo{opacity:1;transform:scale(1.25)}
+  .magic-glyph{position:relative;z-index:2;font-size:clamp(56px,10vh,90px);line-height:1.02;color:var(--ink);font-family:"KidsRound","Kaiti SC","STKaiti",serif;text-shadow:0 4px 0 rgba(255,255,255,.75)}
+  .magic-glyph.phrase{font-size:clamp(28px,4.8vh,44px);text-align:center;line-height:1.25;padding:0 6px}
+  .magic-pinyin{position:relative;z-index:2;padding:2px 14px;border-radius:999px;background:rgba(255,255,255,.88);color:var(--accent-d);font-size:clamp(14px,2.1vh,19px);box-shadow:0 3px 0 rgba(191,132,66,.18);white-space:nowrap}
+  .magic-svg{position:relative;z-index:2;width:clamp(130px,22vh,200px);height:clamp(130px,22vh,200px);display:flex;align-items:center;justify-content:center}
+  .magic-svg svg{width:100%;height:100%;display:block;overflow:visible}
+
+  .sq-panel{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,1.8vh,16px);min-width:0;max-width:min(88vw,460px)}
+  .sq-pill-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+  .mic-orb{position:relative;width:clamp(84px,13vh,108px);height:clamp(84px,13vh,108px);border:0;border-radius:50%;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-family:inherit;
+    background:linear-gradient(180deg,#ff8fb1,#ff6290);box-shadow:0 8px 0 #c93f68,0 14px 22px rgba(201,63,104,.28);transition:transform .08s,box-shadow .08s,background .2s}
+  .mic-orb:active{transform:translateY(5px);box-shadow:0 2px 0 #c93f68}
+  .mic-orb.live{background:linear-gradient(180deg,#6ce694,#37bd68);box-shadow:0 8px 0 #238847,0 0 0 10px rgba(92,224,138,.26);animation:orbPulse 1.3s ease-in-out infinite}
+  .mic-orb svg{width:34px;height:34px}
+  .mic-orb span{font-size:13px;letter-spacing:.5px}
+  @keyframes orbPulse{0%,100%{box-shadow:0 8px 0 #238847,0 0 0 6px rgba(92,224,138,.28)}50%{box-shadow:0 8px 0 #238847,0 0 0 15px rgba(92,224,138,.1)}}
+
+  .wave-bars{display:flex;align-items:flex-end;justify-content:center;gap:6px;height:34px;padding:4px 14px;border-radius:999px;background:var(--card);box-shadow:0 4px 0 var(--shadow)}
+  .wave-bars i{display:block;width:8px;height:8px;border-radius:99px;background:linear-gradient(180deg,#ff9b45,#ff6b98);transition:height .07s ease}
+  .heard-bubble{min-height:38px;max-width:min(84vw,420px);padding:6px 16px;border-radius:20px;background:rgba(255,255,255,.88);color:var(--ink2);font-size:clamp(15px,2.3vh,20px);box-shadow:0 4px 0 var(--shadow);text-align:center;line-height:1.3}
+  .heard-bubble b{color:#2d8d4e}
+
+  /* 声控能量魔法条与动态场景 */
+  .energy-box{width:min(78vw,380px);display:flex;flex-direction:column;align-items:center;gap:6px}
+  .energy-track{width:100%;height:26px;border-radius:999px;background:rgba(255,255,255,.8);padding:4px;box-shadow:inset 0 3px 6px rgba(140,95,40,.18),0 4px 0 var(--shadow);overflow:hidden}
+  .energy-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#ffd166,#ff9b45,#5ee08a);transition:width .04s linear}
+  .energy-label{font-size:clamp(15px,2.2vh,19px);color:var(--ink2)}
+  .sq-aux{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+  .mini-pill{min-height:46px;min-width:56px;padding:6px 15px;border-radius:999px;font-size:clamp(14px,2.1vh,18px);box-shadow:0 5px 0 var(--shadow)}
+  .mini-pill.blue{box-shadow:0 5px 0 var(--blue-d)}
+  .mini-pill.green{box-shadow:0 5px 0 var(--green-d)}
+  .mini-pill:active{transform:translateY(3px)}
+  .fallback-note{font-size:clamp(13px,1.9vh,16px);color:#b0682a;background:rgba(255,244,214,.92);padding:5px 14px;border-radius:16px;text-align:center;max-width:min(86vw,440px)}
+  .final{font-size:clamp(34px,7vh,60px);text-align:center;color:#ef7f3a;text-shadow:0 3px 0 rgba(255,255,255,.6)}
+
+  @media (orientation:portrait){
+    .sq-stage{flex-direction:column;gap:clamp(10px,2vh,18px)}
+    .magic-card{width:clamp(176px,42vw,246px);height:clamp(176px,42vw,246px)}
+  }
+  @media (max-height:540px){
+    .magic-card{width:clamp(154px,26vh,210px);height:clamp(154px,26vh,210px)}
+    .mic-orb{width:76px;height:76px}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="speak-quest">
+  <div class="main" id="main"></div>
+</div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var cfg, rounds, ri, run, argsRaw, main, cur, solved, wrongsInRound, energyPct, decayTimer, windmillDeg;
+  var learnedChars = [];
+  var fallbackHoldTimer = null;
+
+  var DEFAULT_ROUNDS = [
+    { type: "say", target: "太阳", pinyin: "tài yáng", aliases: ["日", "大太阳"], token: "sun:yellow", prompt: "大声念出「太阳」，唤醒温暖阳光！" },
+    { type: "energy", scene: "bubble", threshold: 0.06, duration_ms: 1400, prompt: "对着麦克风吹气或喊「呼——」，把彩虹泡泡吹大！" },
+    { type: "energy", scene: "wake_bear", threshold: 0.06, duration_ms: 1400, prompt: "大声喊「小熊起床啦！」，把瞌睡小熊叫醒吧！" }
+  ];
+
+  function normRound(r) {
+    r = Kit.isObj(r) ? r : {};
+    var type = r.type === "energy" ? "energy" : "say";
+    if (type === "energy") {
+      var okScenes = { bubble: 1, windmill: 1, wake_bear: 1, rainbow: 1, cloud: 1 };
+      return {
+        type: "energy",
+        scene: okScenes[r.scene] ? r.scene : "bubble",
+        prompt: Kit.str(r.prompt, "对着麦克风大声喊一喊或吹口气，施展声音魔法！", 80),
+        threshold: Math.max(0.02, Math.min(0.4, Number(r.threshold) || 0.06)),
+        durationMs: Kit.int(r.duration_ms, 1400, 500, 6000),
+        spell: Kit.str(r.spell, "呼——", 24)
+      };
+    }
+    var target = Kit.str(r.target, "太阳", 30) || "太阳";
+    return {
+      type: "say",
+      target: target,
+      pinyin: Kit.str(r.pinyin, "", 32),
+      meaning: Kit.str(r.meaning, "", 30),
+      aliases: Kit.arr(r.aliases, 12).map(function (x) { return Kit.str(x, "", 30); }).filter(Boolean),
+      token: Kit.str(r.token, "", 40),
+      prompt: Kit.str(r.prompt, "大声念出「" + target + "」施展魔法！", 80),
+      sayDemo: Kit.str(r.say_demo, target, 60),
+      acceptFree: r.accept_free === true
+    };
+  }
+
+  function normalize(a) {
+    var rs = Kit.arr(a.rounds, 10).map(normRound);
+    if (!rs.length) rs = DEFAULT_ROUNDS.map(normRound);
+    return {
+      title: Kit.str(a.title, "开口魔法屋", 30),
+      theme: a.theme || "meadow",
+      rounds: rs,
+      idleSec: a.idle_sec,
+      voice: a.voice !== false
+    };
+  }
+
+  function renderEnergyScene(scene, pct, done) {
+    var p = Math.max(0, Math.min(100, pct)) / 100;
+    if (scene === "bubble") {
+      var r = 18 + p * 54;
+      var pops = done ? '<circle cx="34" cy="34" r="10" fill="#ff9fc0" opacity=".8"/><circle cx="164" cy="40" r="12" fill="#7fd8f5" opacity=".8"/><circle cx="44" cy="158" r="11" fill="#ffd75e" opacity=".8"/><circle cx="156" cy="152" r="10" fill="#8ce99a" opacity=".8"/>' : "";
+      return '<svg viewBox="0 0 200 200" aria-hidden="true">' + pops +
+        '<defs><radialGradient id="bg" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/><stop offset="48%" stop-color="#a8e8ff" stop-opacity=".58"/><stop offset="82%" stop-color="#ffb8da" stop-opacity=".55"/><stop offset="100%" stop-color="#ffe07d" stop-opacity=".75"/></radialGradient></defs>' +
+        '<circle cx="100" cy="102" r="' + r.toFixed(1) + '" fill="url(#bg)" stroke="#6cc4ee" stroke-width="4"/>' +
+        '<ellipse cx="' + (100 - r * 0.34).toFixed(1) + '" cy="' + (102 - r * 0.34).toFixed(1) + '" rx="' + (r * 0.22).toFixed(1) + '" ry="' + (r * 0.13).toFixed(1) + '" fill="#fff" opacity=".85" transform="rotate(-30 ' + (100 - r * 0.34).toFixed(1) + ' ' + (102 - r * 0.34).toFixed(1) + ')"/>' +
+        '<rect x="92" y="168" width="16" height="26" rx="8" fill="#ff9b45" stroke="#d97734" stroke-width="3"/></svg>';
+    }
+    if (scene === "windmill") {
+      var deg = (windmillDeg || 0).toFixed(1);
+      return '<svg viewBox="0 0 200 200" aria-hidden="true">' +
+        '<rect x="93" y="96" width="14" height="92" rx="7" fill="#c98b4e" stroke="#8f5d2c" stroke-width="4"/>' +
+        '<g transform="rotate(' + deg + ' 100 94)">' +
+        '<path d="M100 94 L100 22 Q132 34 128 74 Z" fill="#ff7c98" stroke="#c94668" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<path d="M100 94 L172 94 Q160 126 120 122 Z" fill="#ffd75e" stroke="#d4a017" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<path d="M100 94 L100 166 Q68 154 72 114 Z" fill="#6cc4ee" stroke="#3f93c4" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<path d="M100 94 L28 94 Q40 62 80 66 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<circle cx="100" cy="94" r="12" fill="#fff8e1" stroke="#d97734" stroke-width="4"/></g></svg>';
+    }
+    if (scene === "wake_bear") {
+      var awake = done || p >= 0.85;
+      var eyes = awake
+        ? '<circle cx="80" cy="96" r="7" fill="#3a281c"/><circle cx="120" cy="96" r="7" fill="#3a281c"/><circle cx="78" cy="94" r="2.2" fill="#fff"/><circle cx="118" cy="94" r="2.2" fill="#fff"/>'
+        : '<path d="M70 98 Q80 105 90 98 M110 98 Q120 105 130 98" fill="none" stroke="#3a281c" stroke-width="4.5" stroke-linecap="round"/>';
+      var mouth = awake
+        ? '<path d="M88 122 Q100 138 112 122" fill="#ff8fa3" stroke="#5c3820" stroke-width="3.5"/>'
+        : '<circle cx="100" cy="124" r="' + (4 + p * 4).toFixed(1) + '" fill="#5c3820"/>';
+      var zzz = awake ? '<text x="148" y="48" font-size="28" fill="#ff9b45">★</text>' : '<text x="140" y="54" font-size="24" fill="#6cc4ee" opacity="' + (1 - p * 0.7).toFixed(2) + '">Zzz</text>';
+      return '<svg viewBox="0 0 200 200" aria-hidden="true">' +
+        '<circle cx="56" cy="58" r="22" fill="#c98b4e" stroke="#8f5d2c" stroke-width="5"/><circle cx="56" cy="58" r="11" fill="#ffd1a9"/>' +
+        '<circle cx="144" cy="58" r="22" fill="#c98b4e" stroke="#8f5d2c" stroke-width="5"/><circle cx="144" cy="58" r="11" fill="#ffd1a9"/>' +
+        '<circle cx="100" cy="108" r="58" fill="#c98b4e" stroke="#8f5d2c" stroke-width="5"/>' +
+        '<ellipse cx="100" cy="122" rx="26" ry="20" fill="#ffe6c7"/>' +
+        '<ellipse cx="100" cy="112" rx="9" ry="6.5" fill="#4a3423"/>' + eyes + mouth + zzz + '</svg>';
+    }
+    if (scene === "rainbow") {
+      var cols = ["#ff6b6b", "#ffa04a", "#ffd75e", "#7fd47a", "#6cc4ee", "#8fa8ff", "#c494f6"];
+      var arcs = "";
+      for (var i = 0; i < cols.length; i++) {
+        var r2 = 82 - i * 9;
+        var lit = p >= (i + 1) / cols.length || done;
+        arcs += '<path d="M' + (100 - r2) + ' 146 A' + r2 + ' ' + r2 + ' 0 0 1 ' + (100 + r2) + ' 146" fill="none" stroke="' + cols[i] + '" stroke-width="8" stroke-linecap="round" opacity="' + (lit ? "1" : "0.18") + '"/>';
+      }
+      return '<svg viewBox="0 0 200 200" aria-hidden="true">' + arcs +
+        '<ellipse cx="44" cy="152" rx="28" ry="16" fill="#fff" stroke="#bfe3f5" stroke-width="3"/>' +
+        '<ellipse cx="156" cy="152" rx="28" ry="16" fill="#fff" stroke="#bfe3f5" stroke-width="3"/></svg>';
+    }
+    // cloud
+    var dx = (p * 74).toFixed(1);
+    return '<svg viewBox="0 0 200 200" aria-hidden="true">' +
+      '<circle cx="100" cy="100" r="' + (34 + p * 12).toFixed(1) + '" fill="#ffd75e" stroke="#ef9c24" stroke-width="5" opacity="' + (0.35 + p * 0.65).toFixed(2) + '"/>' +
+      '<g transform="translate(' + dx + ',-' + (p * 18).toFixed(1) + ')" opacity="' + (1 - p * 0.72).toFixed(2) + '">' +
+      '<path d="M52 132 C28 132 24 98 50 96 C52 66 96 58 112 82 C136 72 162 94 148 118 C162 124 156 136 138 132 Z" fill="#9fb0c4" stroke="#6f8094" stroke-width="4.5"/></g></svg>';
+  }
+
+  function pushState() {
+    if (!cur) return;
+    Kit.reportState({
+      template: "speak_quest",
+      title: cfg.title,
+      round_index: ri,
+      rounds_total: rounds.length,
+      round_type: cur.type,
+      prompt: cur.prompt,
+      target: cur.type === "say" ? cur.target : null,
+      aliases: cur.type === "say" ? cur.aliases : [],
+      scene: cur.type === "energy" ? cur.scene : (cur.token || "card"),
+      energy_pct: cur.type === "energy" ? Math.round(energyPct) : null,
+      solved: solved,
+      wrongs_in_round: wrongsInRound,
+      call_state: Kit.VoiceCall.getState(),
+      hint_for_agent: cur.type === "say"
+        ? "等待小朋友开口说出「" + cur.target + "」（可宽松语义接受）；通过请调 stage.act voice_answer {accepted:true, spoken, feedback}"
+        : "声控能量关（" + cur.scene + "），当前能量 " + Math.round(energyPct) + "%；鼓励孩子持续发声或喊「" + cur.spell + "」"
+    });
+  }
+
+  function clearDecay() {
+    if (decayTimer) { clearInterval(decayTimer); decayTimer = null; }
+    if (fallbackHoldTimer) { clearInterval(fallbackHoldTimer); fallbackHoldTimer = null; }
+  }
+
+  function completeRound(spokenText, customFeedback) {
+    if (solved || run.finished) return;
+    solved = true;
+    clearDecay();
+    run.right();
+    if (cur.type === "say" && Array.from(cur.target).length === 1 && learnedChars.indexOf(cur.target) < 0) {
+      learnedChars.push(cur.target);
+    }
+    var card = main.querySelector(".magic-card");
+    if (card) card.classList.add("glow-ok");
+    var bubble = Kit.$("heard-bubble");
+    if (bubble && spokenText) {
+      bubble.innerHTML = "听到啦：<b></b> ✨";
+      bubble.querySelector("b").textContent = spokenText;
+    }
+    var fb = customFeedback || (cur.type === "energy" ? "魔法能量满格啦！太厉害了！" : "念得真棒！魔法施展成功！");
+    Kit.sfx.ok(); Kit.confetti(28); Kit.flash(fb); Kit.bobo("happy", 800);
+    Kit.say(fb, { text: fb, speak: true });
+    pushState();
+    Kit.later(function () {
+      ri += 1;
+      if (ri >= rounds.length) finishAll();
+      else loadRound();
+    }, 1500);
+  }
+
+  function handleWrongSpeech(spokenText, customFeedback) {
+    if (solved || run.finished) return;
+    wrongsInRound += 1;
+    run.wrong({ round: ri, type: cur.type, spoken: spokenText, expected: cur.target }, spokenText, cur.target);
+    var card = main.querySelector(".magic-card");
+    if (card) Kit.shake(card);
+    Kit.sfx.soft();
+    var bubble = Kit.$("heard-bubble");
+    if (bubble) bubble.textContent = "刚才听到：「" + spokenText + "」，再试一次～";
+    var fb = customFeedback || ("再听波波念一遍，大声说出「" + cur.target + "」吧！");
+    Kit.flash("再大声念一遍试试～", true);
+    Kit.say(fb, { text: fb, speak: true });
+    pushState();
+  }
+
+  function finishAll() {
+    clearDecay();
+    Kit.progress(rounds.length, rounds.length);
+    main.innerHTML = "";
+    main.appendChild(Kit.h("div", { class: "final", testid: "final", text: "声音魔法大师，全部通关啦！" }));
+    Kit.confetti(44);
+    Kit.say("你用响亮的声音完成了全部魔法挑战，太棒啦！", { speak: true });
+    run.finish({ rounds: rounds.length, learned_chars: learnedChars.slice(0, 64) });
+    Kit.reportState({ template: "speak_quest", finished: true, rounds_total: rounds.length, learned_chars: learnedChars });
+  }
+
+  function updateBars(bars, lv) {
+    var box = Kit.$("voice-bars");
+    if (!box) return;
+    var nodes = box.querySelectorAll("i");
+    for (var i = 0; i < nodes.length; i++) {
+      var v = (bars && bars[i]) || lv || 0;
+      nodes[i].style.height = Math.max(8, Math.min(28, Math.round(8 + v * 22))) + "px";
+    }
+  }
+
+  function applyEnergyLevel(level) {
+    if (!cur || cur.type !== "energy" || solved || run.finished) return;
+    if (level >= cur.threshold) {
+      run.touch();
+      var step = (55 / cur.durationMs) * 100 * Math.min(2.2, 0.85 + level * 2.2);
+      energyPct = Math.min(100, energyPct + step);
+      windmillDeg = (windmillDeg || 0) + 12 + level * 36;
+      refreshEnergyUi();
+      if (energyPct >= 100) {
+        completeRound(cur.spell || "声音魔法", "哇！声音能量爆棚，魔法成功啦！");
+      }
+    }
+  }
+
+  function refreshEnergyUi() {
+    var fill = Kit.$("energy-fill");
+    var lbl = Kit.$("energy-label");
+    var svgBox = Kit.$("energy-svg");
+    if (fill) fill.style.width = Math.round(energyPct) + "%";
+    if (lbl) lbl.textContent = "魔法能量：" + Math.round(energyPct) + "%";
+    if (svgBox && cur && cur.type === "energy") {
+      svgBox.innerHTML = renderEnergyScene(cur.scene, energyPct, solved);
+    }
+  }
+
+  function syncCallUi(st) {
+    var orb = Kit.$("mic-btn");
+    var note = Kit.$("voice-fallback");
+    if (orb) {
+      var live = !!(st && (st.status === "connected" || st.status === "mic_only" || st.micActive));
+      orb.classList.toggle("live", live);
+      var lbl = orb.querySelector("span");
+      if (lbl) lbl.textContent = st && st.enabled === false ? "点此开麦" : (live ? "正在听…" : "直接说话");
+    }
+    if (note) {
+      if (st && st.policyBlocked) {
+        note.hidden = false;
+        note.textContent = "当前站点麦克风权限待平台放行（#699），可点下方辅助按钮体验本关～";
+      } else if (st && st.status === "denied") {
+        note.hidden = false;
+        note.textContent = "麦克风未授权，可在浏览器允许权限或点下方辅助按钮继续～";
+      } else if (st && st.enabled === false) {
+        note.hidden = false;
+        note.textContent = "通话已手动关闭，点麦克风可重新开启，或使用下方辅助按钮～";
+      } else {
+        note.hidden = true;
+      }
+    }
+  }
+
+  function loadRound() {
+    cur = rounds[ri];
+    solved = false;
+    wrongsInRound = 0;
+    energyPct = 0;
+    windmillDeg = 0;
+    clearDecay();
+    Kit.clearTimers();
+    main.innerHTML = "";
+    Kit.progress(rounds.length, ri);
+
+    var prompt = Kit.h("div", { class: "prompt", testid: "prompt", text: cur.prompt });
+    var card = Kit.h("div", { class: "magic-card", testid: "magic-card" }, [Kit.h("div", { class: "magic-halo" })]);
+
+    if (cur.type === "say") {
+      if (cur.token) {
+        var iconBox = Kit.h("div", { class: "magic-svg" }, [Kit.token(cur.token)]);
+        iconBox.style.width = "clamp(58px,10vh,88px)";
+        iconBox.style.height = "clamp(58px,10vh,88px)";
+        card.appendChild(iconBox);
+      }
+      var isPhrase = Array.from(cur.target).length >= 3;
+      card.appendChild(Kit.h("div", { class: "magic-glyph" + (isPhrase ? " phrase" : ""), testid: "target-glyph", text: cur.target }));
+      if (cur.pinyin || cur.meaning) {
+        card.appendChild(Kit.h("div", { class: "magic-pinyin", text: (cur.pinyin ? cur.pinyin + " " : "") + (cur.meaning ? "· " + cur.meaning : "") }));
+      }
+    } else {
+      var svgBox = Kit.h("div", { class: "magic-svg", id: "energy-svg", testid: "energy-scene", html: renderEnergyScene(cur.scene, 0, false) });
+      card.appendChild(svgBox);
+    }
+
+    var micOrb = Kit.h("button", { type: "button", class: "mic-orb", id: "mic-btn", testid: "mic-btn", "aria-label": "开口施展魔法" });
+    micOrb.innerHTML = Kit.VoiceCall.MIC_SVG + "<span>直接说话</span>";
+    micOrb.addEventListener("click", function () {
+      run.touch(); Kit.sfx.tap();
+      Kit.VoiceCall.requestStart();
+      if (cur.type === "say") Kit.say("波波正在认真听，大声说出「" + cur.target + "」吧！", { text: "波波正在认真听，大声说出「" + cur.target + "」吧！" });
+      else Kit.say("对着麦克风持续发出声音，看看魔法能量条涨起来！", { text: "对着麦克风持续发出声音，看看魔法能量条涨起来！" });
+    });
+
+    var waveBars = Kit.h("div", { class: "wave-bars", id: "voice-bars", testid: "voice-bars", "aria-hidden": "true" }, [
+      Kit.h("i"), Kit.h("i"), Kit.h("i"), Kit.h("i"), Kit.h("i")
+    ]);
+    var panel = Kit.h("div", { class: "sq-panel" });
+
+    if (cur.type === "say") {
+      var bubble = Kit.h("div", { class: "heard-bubble", id: "heard-bubble", testid: "heard-bubble", text: "直接开口大声说，波波实时听着呢～" });
+      var demoBtn = Kit.h("button", { type: "button", class: "btn blue mini-pill", testid: "demo-speak", text: "听波波示范" });
+      demoBtn.addEventListener("click", function () { run.touch(); Kit.speak(cur.sayDemo); Kit.bobo("happy", 500); });
+      var parentBtn = Kit.h("button", { type: "button", class: "btn green mini-pill", testid: "parent-confirm", text: "家长确认已念对" });
+      parentBtn.addEventListener("click", function () {
+        if (solved) return;
+        run.hint();
+        completeRound(cur.target + "（家长确认）", "大声念出来啦！魔法成功！");
+      });
+      var note = Kit.h("div", { class: "fallback-note", id: "voice-fallback", testid: "voice-fallback", hidden: true });
+      panel.append(micOrb, waveBars, bubble, Kit.h("div", { class: "sq-aux" }, [demoBtn, parentBtn]), note);
+    } else {
+      var fill = Kit.h("div", { class: "energy-fill", id: "energy-fill", testid: "energy-fill" });
+      var track = Kit.h("div", { class: "energy-track" }, [fill]);
+      var lbl = Kit.h("div", { class: "energy-label", id: "energy-label", testid: "energy-label", text: "魔法能量：0%" });
+      var eBox = Kit.h("div", { class: "energy-box" }, [track, lbl]);
+      var holdBtn = Kit.h("button", { type: "button", class: "btn green mini-pill", testid: "energy-fallback", text: "无麦兜底·按住帮吹气" });
+      function startHold() {
+        if (solved || fallbackHoldTimer) return;
+        run.hint();
+        fallbackHoldTimer = setInterval(function () { applyEnergyLevel(Math.max(0.28, cur.threshold * 3)); }, 70);
+      }
+      function stopHold() {
+        if (fallbackHoldTimer) { clearInterval(fallbackHoldTimer); fallbackHoldTimer = null; }
+      }
+      holdBtn.addEventListener("pointerdown", startHold);
+      holdBtn.addEventListener("pointerup", stopHold);
+      holdBtn.addEventListener("pointerleave", stopHold);
+      holdBtn.addEventListener("pointercancel", stopHold);
+      holdBtn.addEventListener("click", function () { applyEnergyLevel(Math.max(0.32, cur.threshold * 4)); });
+      var note2 = Kit.h("div", { class: "fallback-note", id: "voice-fallback", testid: "voice-fallback", hidden: true });
+      panel.append(micOrb, waveBars, eBox, Kit.h("div", { class: "sq-aux" }, [holdBtn]), note2);
+
+      decayTimer = setInterval(function () {
+        if (solved || energyPct <= 0) return;
+        energyPct = Math.max(0, energyPct - 1.2);
+        refreshEnergyUi();
+      }, 120);
+    }
+
+    main.append(prompt, Kit.h("div", { class: "sq-stage" }, [card, panel]));
+    main.dataset.round = String(ri);
+    main.dataset.roundType = cur.type;
+    syncCallUi(Kit.VoiceCall.getState());
+    Kit.say(cur.type === "say" ? "直接开口说出「<b>" + cur.target + "</b>」，魔法马上启动！" : "对着麦克风大声吹气或喊「<b>" + cur.spell + "</b>」吧！", { text: cur.prompt });
+    Kit.later(function () { Kit.speak(cur.prompt); }, 260);
+    pushState();
+  }
+
+  function handleSpoken(transcript, payload) {
+    if (!cur || solved || run.finished) return;
+    var text = String(transcript || "").trim();
+    if (!text) return;
+    if (cur.type === "energy") {
+      // 声控关收到明确语音口令也可直接加速能量
+      applyEnergyLevel(0.35);
+      return;
+    }
+    if (payload && payload.accepted === true) {
+      completeRound(text, payload.feedback);
+      return;
+    }
+    if (payload && payload.accepted === false) {
+      handleWrongSpeech(text, payload.feedback);
+      return;
+    }
+    var targets = [cur.target].concat(cur.aliases || []);
+    var m = Kit.voiceMatch.matchText(text, targets, { alternatives: payload && payload.alternatives });
+    if (m.matched || (cur.acceptFree && text.length >= 2)) {
+      completeRound(text, payload && payload.feedback);
+    } else {
+      handleWrongSpeech(text, payload && payload.feedback);
+    }
+  }
+
+  function init(a) {
+    argsRaw = a;
+    clearDecay();
+    if (run) run.dispose();
+    cfg = normalize(a);
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    document.getElementById("badge-text").textContent = cfg.title;
+    rounds = cfg.rounds;
+    ri = 0;
+    learnedChars = [];
+    run = new Kit.Run("speak_quest", { idleSec: cfg.idleSec });
+
+    Kit.VoiceCall.on("state", function (st) { syncCallUi(st); });
+    Kit.VoiceCall.on("level", function (ev) {
+      var lv = (ev && ev.level) || 0;
+      updateBars(ev && ev.bars, lv);
+      applyEnergyLevel(lv);
+    });
+    Kit.VoiceCall.on("transcript", function (ev) {
+      if (ev && ev.transcript) handleSpoken(ev.transcript, ev);
+    });
+
+    loadRound();
+    if (Kit.VoiceCall.isHosted()) Kit.emit("voice.probe", {});
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "speak_quest", rounds: rounds.length });
+  }
+
+  function act(action, p) {
+    if (!rounds || run.finished) return;
+    if (action === "voice_answer") {
+      handleSpoken(p.spoken || p.transcript || p.text || "", p);
+    } else if (action === "voice_energy") {
+      var lv = typeof p.level === "number" ? p.level : 0.35;
+      updateBars([lv, lv, lv, lv, lv], lv);
+      applyEnergyLevel(lv);
+    } else if (action === "speak") {
+      Kit.speak(Kit.str(p.text, "", 80) || (cur && cur.prompt));
+    } else if (action === "show_hint") {
+      run.hint();
+      if (cur && cur.type === "say") {
+        Kit.speak(cur.sayDemo);
+        Kit.say("跟着波波一起念：<b>" + cur.target + "</b>", { text: "跟着波波一起念：" + cur.target });
+      } else {
+        Kit.say("深吸一口气，大声喊「" + (cur && cur.spell || "呼——") + "」吧！", { speak: true });
+      }
+    } else if (action === "celebrate") {
+      Kit.confetti(30); Kit.flash("真棒！"); Kit.sfx.ok();
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  Kit.chrome("开口魔法屋");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

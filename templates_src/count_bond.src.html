@@ -928,6 +928,61 @@
     runDivAnim(false);
   }
 
+  function expectedOf(r) {
+    if (!r) return null;
+    if (r.type === "count") return r.count;
+    if (r.type === "bond") return r.total - r.given;
+    return r.ans;
+  }
+  function reportCountState(r) {
+    if (!r) return;
+    var exp = expectedOf(r);
+    Kit.reportState({
+      template: "count_bond",
+      title: cfg ? cfg.title : "",
+      round_index: ri,
+      rounds_total: rounds ? rounds.length : 0,
+      round_type: r.type,
+      prompt: (main.querySelector("[data-testid=prompt]") || {}).textContent || "",
+      equation: (main.querySelector("[data-testid=eq]") || {}).textContent || "",
+      choices: r.choices || null,
+      expected: exp,
+      solved: !!solved,
+      hint_for_agent: "小朋友可直接口头说出答案数字 " + exp + "；Agent 听懂后发 stage.act voice_answer {value:" + exp + "} 即可自动作答"
+    });
+  }
+  function submitVoiceNumber(p) {
+    if (!rounds || solved || run.finished) return;
+    var r = rounds[ri];
+    if (!r) return;
+    var num = typeof p.value === "number" && isFinite(p.value) ? Math.round(p.value)
+      : Kit.voiceMatch.parseNumber(p.transcript || p.spoken || p.text || "");
+    if (num === null) return;
+    if (r.type === "bond") {
+      var rightPlate = main.querySelector('[data-testid="plate-right"]');
+      var basketEl = main.querySelector('[data-testid="basket"]');
+      var checkBtn = main.querySelector('[data-testid="bond-check"]');
+      if (rightPlate && basketEl && checkBtn) {
+        while (rightPlate.querySelectorAll(".item").length > 0) {
+          basketEl.appendChild(rightPlate.querySelector(".item"));
+        }
+        var poolItems = Array.prototype.slice.call(basketEl.querySelectorAll(".item"));
+        for (var k = 0; k < Math.min(num, poolItems.length); k++) rightPlate.appendChild(poolItems[k]);
+        checkBtn.click();
+      }
+      return;
+    }
+    var btn = main.querySelector('[data-testid="choice-' + num + '"]');
+    if (btn && !btn.disabled) {
+      btn.click();
+    } else if (num === expectedOf(r)) {
+      var fallback = main.querySelector('.choice[data-value="' + num + '"]');
+      if (fallback) fallback.click();
+    } else {
+      Kit.flash("听到「" + num + "」，再算一算哦～", true);
+    }
+  }
+
   function loadRound() {
     var r = rounds[ri];
     solved = false; lit = 0; currentDemo = null;
@@ -943,6 +998,19 @@
     else if (r.type === "sub") loadSub(r);
     else if (r.type === "mul") loadMul(r);
     else if (r.type === "div") loadDiv(r);
+    var cue = Kit.VoiceCall.mountCue({ label: "说答案", hint: "直接大声说出答案数字，波波就能帮你选上哦！" });
+    var ops = main.querySelector(".ops-bar");
+    if (ops) {
+      ops.appendChild(cue);
+    } else {
+      var anchor = main.querySelector("#counter") || main.querySelector('[data-testid="bond-check"]');
+      if (anchor && anchor.parentNode === main) {
+        var row = Kit.h("div", { class: "voice-chip-row" });
+        main.insertBefore(row, anchor);
+        row.append(anchor, cue);
+      }
+    }
+    reportCountState(r);
   }
 
   function init(a) {
@@ -954,13 +1022,16 @@
     document.getElementById("badge-text").textContent = cfg.title;
     rounds = cfg.rounds; ri = 0;
     run = new Kit.Run("count_bond", { idleSec: cfg.idleSec });
+    Kit.VoiceCall.on("transcript", function (ev) { if (ev && ev.transcript) submitVoiceNumber(ev); });
     loadRound();
     document.body.dataset.ready = String(Date.now());
     Kit.emit("stage.ready", { template: "count_bond", rounds: rounds.length });
   }
   function act(action, p) {
     if (!rounds) return;
-    if (action === "highlight_steps" || action === "demo_count") {
+    if (action === "voice_answer") {
+      submitVoiceNumber(p);
+    } else if (action === "highlight_steps" || action === "demo_count") {
       run.hint();
       demo(p.steps, "看，波波一步一步带你演示！");
     } else if (action === "show_hint") {

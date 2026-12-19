@@ -1,0 +1,477 @@
+/**
+ * 小小AI启蒙岛 · 默认常开同路实时语音通话客户端适配层。
+ *
+ * 设计要点：
+ * - 默认任何时刻都开启通话（除非用户显式点击关闭并持久化到 localStorage）。
+ * - 完整对齐同路平台 /web/vcall/ws 协议（16kHz PCM16 上行 + 24kHz PCM 排队播放 + hello/ready/transcript/say/stop_playback/bye）。
+ * - 同时把实时本地麦克风音量电平（0 额外服务器流量）转发给模板，供声控魔法关（吹泡泡/风车/叫醒小熊）直接复用同一路麦克风。
+ * - 在平台 #699 尚未开放站点通话端点或反代尚有 permissions-policy: microphone=() 时，保持温和可控状态，绝不报错卡死。
+ */
+
+const STORAGE_KEY = "kids-island:call-enabled";
+const BACKPRESSURE_BYTES = 512 * 1024;
+
+export function checkMicPolicy() {
+  try {
+    const pp = document.permissionsPolicy || document.featurePolicy;
+    if (pp && typeof pp.allowsFeature === "function") {
+      return { checked: true, allowed: !!pp.allowsFeature("microphone") };
+    }
+  } catch (e) { /* ignore */ }
+  return { checked: false, allowed: true };
+}
+
+function readPreference() {
+  try {
+    const v = window.localStorage.getItem(STORAGE_KEY);
+    if (v === "0" || v === "false") return false;
+  } catch (e) { /* ignore */ }
+  return true; // 默认开启，除非用户显式关掉
+}
+
+function savePreference(enabled) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, enabled ? "1" : "0");
+  } catch (e) { /* ignore */ }
+}
+
+function downsampleToPcm16(float32, srcRate, dstRate = 16000) {
+  const ratio = srcRate / dstRate;
+  const outLen = Math.max(1, Math.floor(float32.length / ratio));
+  const out = new Int16Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const start = Math.floor(i * ratio);
+    const end = Math.min(float32.length, Math.floor((i + 1) * ratio));
+    let acc = 0;
+    let cnt = 0;
+    for (let j = start; j < end; j++) {
+      acc += float32[j];
+      cnt += 1;
+    }
+    const sample = cnt > 0 ? acc / cnt : float32[start] || 0;
+    const clamped = Math.max(-1, Math.min(1, sample));
+    out[i] = clamped < 0 ? Math.round(clamped * 32768) : Math.round(clamped * 32767);
+  }
+  return out;
+}
+
+export class VoiceCallClient {
+  constructor(options = {}) {
+    this.clientId = options.clientId || "client-unknown";
+    this.getProfileId = options.getProfileId || (() => null);
+    this.onStateChange = options.onStateChange || (() => {});
+    this.onLevel = options.onLevel || (() => {});
+    this.onTranscript = options.onTranscript || (() => {});
+    this.onAgentSay = options.onAgentSay || (() => {});
+
+    this.enabled = readPreference();
+    this.status = this.enabled ? "standby" : "disabled";
+    this.reason = "";
+    this.config = null;
+    this.ws = null;
+    this.wsReady = false;
+    this.stream = null;
+    this.audioCtx = null;
+    this.analyser = null;
+    this.processor = null;
+    this.levelTimer = null;
+    this.lastLevel = 0;
+    this.lastBars = [0, 0, 0, 0, 0];
+    this.policyBlocked = false;
+    this.micActive = false;
+    this.playQueueTime = 0;
+    this.playSources = [];
+    this.ttsRate = 24000;
+    this.oddByte = null;
+    this.uplinkFrames = 0;
+    this.connecting = false;
+    this._seq = 0;
+  }
+
+  _notify() {
+    this.onStateChange(this.getState());
+  }
+
+  async init() {
+    try {
+      const res = await fetch("/api/voice-call/config", { credentials: "same-origin", cache: "no-store" });
+      if (res.ok) this.config = await res.json();
+    } catch (e) { /* ignore */ }
+    if (this.enabled) {
+      await this.connect({ auto: true });
+    } else {
+      this.status = "disabled";
+      this.reason = "已手动关闭通话";
+      this._notify();
+    }
+  }
+
+  async setEnabled(next) {
+    const flag = !!next;
+    this.enabled = flag;
+    savePreference(flag);
+    if (!flag) {
+      this.disconnect("disabled", "已关闭通话");
+      return this.getState();
+    }
+    await this.connect({ auto: false });
+    return this.getState();
+  }
+
+  async toggle() {
+    return this.setEnabled(!this.enabled);
+  }
+
+  _stopAudio() {
+    if (this.levelTimer) {
+      clearInterval(this.levelTimer);
+      this.levelTimer = null;
+    }
+    if (this.processor) {
+      try { this.processor.disconnect(); } catch (e) { /* ignore */ }
+      this.processor.onaudioprocess = null;
+      this.processor = null;
+    }
+    this.stopPlayback();
+    if (this.stream) {
+      try {
+        for (const t of this.stream.getTracks()) t.stop();
+      } catch (e) { /* ignore */ }
+      this.stream = null;
+    }
+    if (this.audioCtx) {
+      try { this.audioCtx.close(); } catch (e) { /* ignore */ }
+      this.audioCtx = null;
+    }
+    this.analyser = null;
+    this.micActive = false;
+    this.lastLevel = 0;
+    this.lastBars = [0, 0, 0, 0, 0];
+  }
+
+  stopPlayback() {
+    for (const s of this.playSources) {
+      try { s.stop(); } catch (e) { /* ignore */ }
+    }
+    this.playSources = [];
+    this.playQueueTime = 0;
+    this.oddByte = null;
+  }
+
+  disconnect(nextStatus = "disabled", reason = "") {
+    this._seq += 1;
+    this.connecting = false;
+    this.wsReady = false;
+    if (this.ws) {
+      const ws = this.ws;
+      this.ws = null;
+      ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+      try {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "bye", reason: "user_close" }));
+        ws.close();
+      } catch (e) { /* ignore */ }
+    }
+    this._stopAudio();
+    this.status = nextStatus;
+    this.reason = reason;
+    this._notify();
+  }
+
+  async _openMic(seq) {
+    const pol = checkMicPolicy();
+    if (pol.checked && !pol.allowed) {
+      this.policyBlocked = true;
+      return { ok: false, code: "policy-blocked" };
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+      return { ok: false, code: "unsupported" };
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      if (seq !== this._seq || !this.enabled) {
+        for (const t of stream.getTracks()) t.stop();
+        return { ok: false, code: "aborted" };
+      }
+      this.stream = stream;
+      this.policyBlocked = false;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        const ctx = new AC();
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.55;
+        src.connect(analyser);
+
+        // 零回放增益节点拉取采样，用于连上同路 /web/vcall/ws 时发 16kHz PCM16 帧
+        const mute = ctx.createGain();
+        mute.gain.value = 0;
+        if (typeof ctx.createScriptProcessor === "function") {
+          const proc = ctx.createScriptProcessor(2048, 1, 1);
+          proc.onaudioprocess = (ev) => {
+            if (!this.ws || !this.wsReady || this.ws.readyState !== WebSocket.OPEN) return;
+            if (this.ws.bufferedAmount > BACKPRESSURE_BYTES) return;
+            const input = ev.inputBuffer.getChannelData(0);
+            const pcm = downsampleToPcm16(input, ctx.sampleRate || 48000, 16000);
+            try {
+              this.ws.send(pcm.buffer);
+              this.uplinkFrames += 1;
+            } catch (e) { /* ignore */ }
+          };
+          src.connect(proc);
+          proc.connect(mute);
+          mute.connect(ctx.destination);
+          this.processor = proc;
+        }
+        this.audioCtx = ctx;
+        this.analyser = analyser;
+
+        const timeBuf = new Float32Array(analyser.fftSize);
+        const freqBuf = new Uint8Array(analyser.frequencyBinCount);
+        this.levelTimer = setInterval(() => {
+          if (!this.enabled || seq !== this._seq || !this.analyser) return;
+          let sum = 0;
+          if (typeof this.analyser.getFloatTimeDomainData === "function") {
+            this.analyser.getFloatTimeDomainData(timeBuf);
+            for (let i = 0; i < timeBuf.length; i++) sum += timeBuf[i] * timeBuf[i];
+          }
+          const rms = Math.sqrt(sum / timeBuf.length);
+          const level = Math.min(1, Number((rms * 3.8).toFixed(3)));
+          this.analyser.getByteFrequencyData(freqBuf);
+          const bars = [];
+          const step = Math.max(1, Math.floor(freqBuf.length / 10));
+          for (let b = 0; b < 5; b++) {
+            const val = freqBuf[Math.min(freqBuf.length - 1, (b + 1) * step)] || 0;
+            bars.push(Number(Math.min(1, Math.max(level * 0.65, val / 220)).toFixed(2)));
+          }
+          this.lastLevel = level;
+          this.lastBars = bars;
+          this.onLevel({ level, rms: Number(rms.toFixed(4)), bars });
+        }, 55);
+      }
+      this.micActive = true;
+      return { ok: true };
+    } catch (e) {
+      const name = (e && e.name) || "";
+      const msg = String((e && e.message) || "").toLowerCase();
+      if (msg.includes("policy") || msg.includes("permissions policy")) {
+        this.policyBlocked = true;
+        return { ok: false, code: "policy-blocked" };
+      }
+      if (name === "NotFoundError" || name === "DevicesNotFoundError") return { ok: false, code: "no-device" };
+      return { ok: false, code: "denied" };
+    }
+  }
+
+  _playPcmBytes(arrayBuffer) {
+    if (!this.audioCtx) return;
+    if (this.audioCtx.state === "suspended") this.audioCtx.resume().catch(() => {});
+    let u8 = new Uint8Array(arrayBuffer);
+    if (this.oddByte !== null) {
+      const merged = new Uint8Array(u8.length + 1);
+      merged[0] = this.oddByte;
+      merged.set(u8, 1);
+      u8 = merged;
+      this.oddByte = null;
+    }
+    if (u8.length % 2 === 1) {
+      this.oddByte = u8[u8.length - 1];
+      u8 = u8.subarray(0, u8.length - 1);
+    }
+    if (u8.length < 2) return;
+    const samples = u8.length / 2;
+    const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    const buf = this.audioCtx.createBuffer(1, samples, this.ttsRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < samples; i++) {
+      ch[i] = view.getInt16(i * 2, true) / 32768;
+    }
+    const src = this.audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(this.audioCtx.destination);
+    const now = this.audioCtx.currentTime;
+    const startAt = Math.max(now + 0.01, this.playQueueTime);
+    src.start(startAt);
+    this.playQueueTime = startAt + buf.duration;
+    this.playSources.push(src);
+    src.onended = () => {
+      const idx = this.playSources.indexOf(src);
+      if (idx >= 0) this.playSources.splice(idx, 1);
+    };
+  }
+
+  async _tryPlatformVoiceCall(seq) {
+    // 支持测试注入 mock（验证全链路协议），或连接同路平台 #699 开放的同源通话端点
+    const endpoints = (this.config && this.config.endpoints) || {
+      info: "/_supai/voice-call/info",
+      ticket: "/_supai/voice-call/ticket",
+      ws: "/_supai/voice-call/ws",
+    };
+    const mock = window.__kidsCallMock || null;
+    let ticket = null;
+    let wsUrl = null;
+
+    if (mock && typeof mock.getTicket === "function") {
+      const tk = await mock.getTicket({ clientId: this.clientId, profileId: this.getProfileId() });
+      ticket = tk && tk.ticket;
+      wsUrl = (tk && tk.wsUrl) || null;
+    } else {
+      try {
+        const infoRes = await fetch(endpoints.info, { credentials: "same-origin", cache: "no-store" });
+        if (!infoRes.ok) return { connected: false, reason: "platform_pending" };
+        const info = await infoRes.json();
+        if (!info || !info.enabled) return { connected: false, reason: "platform_disabled" };
+        const tkRes = await fetch(endpoints.ticket, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", "X-Requested-With": "kids-island" },
+          body: JSON.stringify({ client_id: this.clientId, profile_id: this.getProfileId() }),
+        });
+        if (!tkRes.ok) return { connected: false, reason: "ticket_unavailable" };
+        const tkData = await tkRes.json();
+        ticket = tkData && tkData.ticket;
+        const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+        wsUrl = `${proto}//${window.location.host}${tkData.ws_path || endpoints.ws}`;
+      } catch (e) {
+        return { connected: false, reason: "platform_pending" };
+      }
+    }
+
+    if (!ticket || !wsUrl || seq !== this._seq || !this.enabled) {
+      return { connected: false, reason: "platform_pending" };
+    }
+
+    const WS = (mock && mock.WebSocket) || window.WebSocket;
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (res) => { if (!settled) { settled = true; resolve(res); } };
+      try {
+        const ws = new WS(wsUrl);
+        ws.binaryType = "arraybuffer";
+        this.ws = ws;
+        ws.onopen = () => {
+          if (seq !== this._seq || !this.enabled) { ws.close(); done({ connected: false }); return; }
+          ws.send(JSON.stringify({
+            type: "hello",
+            ticket,
+            client_id: this.clientId,
+            profile_id: this.getProfileId(),
+            caps: ["stage", "frontend_state"],
+          }));
+        };
+        ws.onmessage = (ev) => {
+          if (seq !== this._seq || !this.enabled) return;
+          if (ev.data instanceof ArrayBuffer) {
+            this._playPcmBytes(ev.data);
+            return;
+          }
+          let msg;
+          try { msg = JSON.parse(String(ev.data)); } catch (e) { return; }
+          if (msg.type === "ready") {
+            this.wsReady = true;
+            if (msg.tts && msg.tts.rate) this.ttsRate = Number(msg.tts.rate) || 24000;
+            this.status = "connected";
+            this.reason = "与波波实时通话中";
+            this._notify();
+            done({ connected: true });
+          } else if (msg.type === "transcript" && msg.text) {
+            this.onTranscript(String(msg.text), msg);
+          } else if (msg.type === "say" && msg.text) {
+            this.onAgentSay(String(msg.text), msg);
+          } else if (msg.type === "stop_playback") {
+            this.stopPlayback();
+          } else if (msg.type === "bye") {
+            this.wsReady = false;
+            this.status = this.micActive ? "mic_only" : "standby";
+            this.reason = msg.reason || "通话已结束";
+            this._notify();
+          }
+        };
+        ws.onerror = () => done({ connected: false, reason: "ws_error" });
+        ws.onclose = () => {
+          this.wsReady = false;
+          if (this.ws === ws) this.ws = null;
+          if (!settled) done({ connected: false, reason: "ws_closed" });
+          else if (this.enabled && seq === this._seq) {
+            this.status = this.micActive ? "mic_only" : "standby";
+            this.reason = "通话已断开，可点击重连";
+            this._notify();
+          }
+        };
+        setTimeout(() => done({ connected: false, reason: "timeout" }), 3500);
+      } catch (e) {
+        done({ connected: false, reason: "ws_error" });
+      }
+    });
+  }
+
+  async connect({ auto = false } = {}) {
+    if (!this.enabled) return;
+    if (this.connecting) return;
+    this.connecting = true;
+    this._seq += 1;
+    const seq = this._seq;
+    this.status = "connecting";
+    this.reason = "正在连接波波语音通话…";
+    this._notify();
+
+    try {
+      const mic = await this._openMic(seq);
+      if (seq !== this._seq || !this.enabled) return;
+
+      const call = await this._tryPlatformVoiceCall(seq);
+      if (seq !== this._seq || !this.enabled) return;
+
+      if (call.connected) {
+        this.status = "connected";
+        this.reason = "与波波实时通话中";
+      } else if (!mic.ok && mic.code === "policy-blocked") {
+        this.status = "standby_policy";
+        this.reason = "通话已开启，待平台放行站点麦克风（目标 #699）";
+      } else if (!mic.ok && mic.code === "denied") {
+        this.status = "denied";
+        this.reason = "请在浏览器允许麦克风，或先用按钮继续玩";
+      } else if (mic.ok) {
+        this.status = "mic_only";
+        this.reason = "麦克风已开启（声控可用，待平台 #699 开通站点通话）";
+      } else {
+        this.status = "standby";
+        this.reason = auto ? "通话默认已开启，点一下即可唤醒" : "等待平台开通站点语音通话（目标 #699）";
+      }
+      this._notify();
+    } finally {
+      if (seq === this._seq) this.connecting = false;
+    }
+  }
+
+  resumeAudio() {
+    if (this.audioCtx && this.audioCtx.state === "suspended") {
+      this.audioCtx.resume().catch(() => {});
+    }
+  }
+
+  interrupt() {
+    this.stopPlayback();
+    if (this.ws && this.wsReady && this.ws.readyState === WebSocket.OPEN) {
+      try { this.ws.send(JSON.stringify({ type: "interrupt" })); } catch (e) { /* ignore */ }
+    }
+  }
+
+  getState() {
+    return {
+      enabled: this.enabled,
+      status: this.status,
+      active: this.enabled && (this.status === "connected" || this.status === "mic_only"),
+      wsConnected: this.wsReady,
+      micActive: this.micActive,
+      policyBlocked: this.policyBlocked,
+      lastLevel: this.lastLevel,
+      uplinkFrames: this.uplinkFrames,
+      reason: this.reason,
+      clientId: this.clientId,
+    };
+  }
+}

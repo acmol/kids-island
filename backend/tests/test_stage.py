@@ -17,7 +17,10 @@ def events(client, headers, pid, after=0):
 def test_navigate_each_kind(client, alice, kid):
     nav = lambda **b: client.post("/api/stage/navigate", json={"profile_id": kid, **b}, headers=alice)
     r = nav(lesson_id="sample-math-1").json()
-    assert r["command"] == {"op": "stage.show", "kind": "template", "template": "sample_tap", "args": {"target": 5}}
+    assert r["command"] == {
+        "op": "stage.show", "kind": "template", "template": "sample_tap", "args": {"target": 5},
+        "lesson_id": "sample-math-1", "lesson_title": "点一点数一数", "domain": "math", "pack_id": "sample",
+    }
     assert len(r["event_ids"]) == 2 and r["warnings"] == []   # stage.show + 课程自带字幕
     r = nav(lesson_id="sample-image-1").json()
     assert r["command"]["kind"] == "image" and r["command"]["src"] == "/courses/sample/media/rainbow.svg"

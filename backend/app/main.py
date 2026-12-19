@@ -18,7 +18,7 @@ from .agent_bridge import FrontendBridgeHub
 from .ai import AIProvider, make_provider
 from .bridge import StateBridge, serialized_size
 from .config import Settings
-from .courses import CourseStore, Lesson, catalog, lesson_command, lesson_summary, resolve_url
+from .courses import CourseStore, Lesson, catalog, is_retired_lesson_spec, lesson_command, lesson_summary, resolve_url
 from .db import connect, init_db
 from .director import build_remix_commands, validate_sandbox_html
 from .stage import StageHub, parse_command
@@ -137,8 +137,15 @@ class AgentNavigateBody(BaseModel):
     profile_id: int | None = None
     lesson_id: str | None = None
     pack_id: str | None = None
+    kind: str | None = Field(default=None, max_length=32)
+    template: str | None = Field(default=None, max_length=64)
+    query: str | None = Field(default=None, max_length=120)
+    q: str | None = Field(default=None, max_length=120)
+    args: dict[str, Any] | None = None
     scene: str | None = None
+    media_id: str | None = Field(default=None, max_length=80)
     subtitle: str | None = Field(default=None, max_length=500)
+    speak: str | None = Field(default=None, max_length=500)
 
 
 class AgentCommandBody(BaseModel):
@@ -200,7 +207,15 @@ class DynamicLessonCreate(BaseModel):
     subtitle: str | None = Field(default=None, max_length=500)
     hanzi: list[str] = Field(default_factory=list, max_length=32)
     profile_id: int | None = None
-    navigate_now: bool = False
+    navigate_now: bool | None = None
+    open_now: bool | None = None
+
+    def should_navigate(self) -> bool:
+        if self.navigate_now is not None:
+            return bool(self.navigate_now)
+        if self.open_now is not None:
+            return bool(self.open_now)
+        return False
 
 
 class _NoCacheDirs(StaticFiles):
@@ -237,6 +252,32 @@ class _FrontendStatic(StaticFiles):
 def create_app(settings: Settings | None = None, ai: AIProvider | None = None, clock=None) -> FastAPI:
     settings = settings or Settings()
     init_db(settings.db_path)
+    # 启动迁移：仅清理 dynamic_lessons 中已下线的旧课（island-hanzi* / speak-energy* / 含 energy 回合），
+    # 绝不删除 profiles / results / wrong_items / known_hanzi，完整保留用户既有星星与历史统计。
+    _mig_conn = connect(settings.db_path)
+    try:
+        _dyn_rows = _mig_conn.execute("SELECT id, lesson_id, title, template, args_json, html FROM dynamic_lessons").fetchall()
+        _retire_ids: list[int] = []
+        for _r in _dyn_rows:
+            try:
+                _parsed_args = json.loads(_r["args_json"] or "{}")
+            except Exception:
+                _parsed_args = {}
+            _is_ret, _ = is_retired_lesson_spec(
+                lesson_id=_r["lesson_id"],
+                title=_r["title"],
+                template=_r["template"],
+                args=_parsed_args,
+                html=_r["html"],
+            )
+            if _is_ret:
+                _retire_ids.append(int(_r["id"]))
+        if _retire_ids:
+            _mig_conn.executemany("DELETE FROM dynamic_lessons WHERE id=?", [(_i,) for _i in _retire_ids])
+            _mig_conn.commit()
+            log.info("retired dynamic_lessons cleaned on startup: count=%s", len(_retire_ids))
+    finally:
+        _mig_conn.close()
     app = FastAPI(title="小小AI启蒙岛 后端", version="0.1.0",
                   description="阶段1：确定性底座——课程包、档案、记分统计、舞台指令通道、家长算术锁。")
     tz = ZoneInfo(settings.timezone)
@@ -300,7 +341,13 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 "SELECT * FROM dynamic_lessons WHERE owner_id=? AND lesson_id=? ORDER BY id DESC LIMIT 1",
                 (owner, lesson_id),
             ).fetchone()
-        return row_to_dynamic_lesson(row) if row else None
+        if not row:
+            return None
+        pk, les, wk = row_to_dynamic_lesson(row)
+        retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
+        if retired:
+            return None
+        return pk, les, wk
 
     def own_profile(conn: sqlite3.Connection, owner: str, pid: int) -> sqlite3.Row:
         row = conn.execute("SELECT * FROM profiles WHERE id=? AND owner_id=?", (pid, owner)).fetchone()
@@ -527,6 +574,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 by_week: dict[int, list[dict[str, Any]]] = {}
                 for r in rows:
                     _, les, wk = row_to_dynamic_lesson(r)
+                    retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
+                    if retired:
+                        continue
                     item = {
                         "id": les.id, "pack_id": pack_id, "title": les.title, "domain": les.domain,
                         "kind": les.kind, "template": les.template, "week": wk, "order": len(by_week.get(wk, [])),
@@ -545,7 +595,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         """Agent / 调试用：动态新增或更新一节互动关卡（持久化到当前账号 SQLite），可选立即跳关展示。"""
         cs: CourseStore = app.state.courses
         if body.domain not in cs.domain_ids():
-            raise HTTPException(422, f"未知领域 {body.domain!r}")
+            raise HTTPException(422, f"未知领域 {body.domain!r}，可选: {sorted(cs.domain_ids())}")
         if body.kind == "template" and not body.template:
             raise HTTPException(422, "kind=template 必须指定 template")
         if body.kind == "html":
@@ -553,6 +603,15 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 raise HTTPException(422, "kind=html 必须提供 html 内容")
             if len(body.html.encode("utf-8")) > settings.max_html_bytes:
                 raise HTTPException(422, f"html 超过 {settings.max_html_bytes} 字节上限")
+        retired, retire_reason = is_retired_lesson_spec(
+            lesson_id=body.lesson_id,
+            title=body.title,
+            template=body.template,
+            args=body.args,
+            html=body.html,
+        )
+        if retired:
+            raise HTTPException(422, f"该类型关卡已下线，禁止创建：{retire_reason}")
         now = day_now()[1]
         conn.execute(
             """INSERT INTO dynamic_lessons(owner_id,pack_id,week,lesson_id,title,domain,kind,template,args_json,html,subtitle,hanzi_json,created_at)
@@ -572,16 +631,20 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         )
         cmd = lesson_command(body.pack_id, les)
         event_ids: list[int] = []
-        if body.navigate_now and body.profile_id is not None:
+        nav_now = body.should_navigate()
+        if nav_now and body.profile_id is not None:
             own_profile(conn, owner, body.profile_id)
             cmds = [cmd]
             if body.subtitle:
                 cmds.append({"op": "subtitle.speak", "text": body.subtitle})
             event_ids = emit(body.profile_id, cmds)
             app.state.bridge.push_agent_event(body.profile_id, "lesson.created", f"新增并打开定制关卡 {body.title}", {"lesson_id": body.lesson_id})
-        log.info("dynamic_lesson.upsert owner=%s lesson=%s kind=%s", owner, body.lesson_id, body.kind)
+        log.info("dynamic_lesson.upsert owner=%s lesson=%s kind=%s navigate_now=%s", owner, body.lesson_id, body.kind, nav_now)
+        lesson_meta = {"id": les.id, "pack_id": body.pack_id, "week": body.week, "title": les.title,
+                       "domain": les.domain, "kind": les.kind, "template": les.template}
         return {"lesson_id": body.lesson_id, "pack_id": body.pack_id, "week": body.week, "title": les.title,
-                "domain": les.domain, "kind": les.kind, "template": les.template, "stage": cmd, "event_ids": event_ids}
+                "domain": les.domain, "kind": les.kind, "template": les.template, "navigate_now": nav_now,
+                "lesson": lesson_meta, "stage": cmd, "event_ids": event_ids}
 
     @app.get("/api/courses/dynamic/lessons", tags=["courses"])
     def list_dynamic_lessons(owner: Owner, conn: Db, pack_id: str | None = None):
@@ -595,6 +658,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         out = []
         for r in rows:
             pk, les, wk = row_to_dynamic_lesson(r)
+            retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
+            if retired:
+                continue
             out.append({"lesson_id": les.id, "pack_id": pk, "week": wk, "title": les.title,
                         "domain": les.domain, "kind": les.kind, "template": les.template, "created_at": r["created_at"]})
         return {"lessons": out}
@@ -743,6 +809,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         own_profile(conn, owner, body.profile_id)
         warnings: list[str] = []
         cmds: list[dict[str, Any]]
+        lesson_meta: dict[str, Any] | None = None
         if body.lesson_id:
             found = app.state.courses.find_lesson(body.lesson_id, body.pack_id)
             if found:
@@ -753,6 +820,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 if not dyn:
                     raise HTTPException(404, "课程不存在")
                 pk, les, _ = dyn
+            lesson_meta = {
+                "id": les.id, "title": les.title or les.id, "domain": les.domain,
+                "kind": les.kind, "template": les.template, "pack_id": pk,
+            }
             cmds = [lesson_command(pk, les)]
             if les.subtitle:
                 audio_url = resolve_url(pk, les.audio_url)
@@ -777,7 +848,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             client_id=body.client_id,
             silent=True,
         )
-        return {"event_ids": ids, "command": cmds[0], "warnings": warnings}
+        return {"event_ids": ids, "command": cmds[0], "lesson": lesson_meta, "warnings": warnings}
 
     @app.post("/api/stage/command", tags=["stage"])
     def push_command(body: PushCommand, owner: Owner, conn: Db):
@@ -976,13 +1047,14 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     @app.get("/api/agent/lessons", tags=["agent"])
     def agent_lessons(
         owner: Owner,
+        conn: Db,
         pack_id: str | None = Query(default=None),
         domain: str | None = Query(default=None),
         kind: str | None = Query(default=None),
         q: str | None = Query(default=None, max_length=64),
         limit: int = Query(30, ge=1, le=100),
     ):
-        """供专属 Agent 快速检索可导航课程与模板列表。"""
+        """供专属 Agent 快速检索可导航课程与模板列表（自动排除已下线课程）。"""
         packs = [app.state.courses.get(pack_id)] if pack_id else app.state.courses.packs()
         items: list[dict[str, Any]] = []
         kw = (q or "").strip().lower()
@@ -991,6 +1063,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 continue
             for w in sorted(lp.pack.weeks, key=lambda x: x.week):
                 for idx, les in enumerate(w.lessons):
+                    retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
+                    if retired:
+                        continue
                     if domain and les.domain != domain:
                         continue
                     if kind and les.kind != kind:
@@ -1000,21 +1075,243 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     items.append(lesson_summary(lp, les, w.week, idx))
                     if len(items) >= limit:
                         return {"lessons": items, "templates": list_templates()["templates"]}
+        # 补充当前用户未下线的动态关卡
+        if len(items) < limit:
+            sql = "SELECT * FROM dynamic_lessons WHERE owner_id=?"
+            params: list[Any] = [owner]
+            if pack_id:
+                sql += " AND pack_id=?"
+                params.append(pack_id)
+            sql += " ORDER BY id DESC"
+            for idx, r in enumerate(conn.execute(sql, params).fetchall()):
+                pk, les, wk = row_to_dynamic_lesson(r)
+                retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
+                if retired:
+                    continue
+                if domain and les.domain != domain:
+                    continue
+                if kind and les.kind != kind:
+                    continue
+                if kw and kw not in (les.title or "").lower() and kw not in les.id.lower() and kw not in (les.template or "").lower():
+                    continue
+                items.append({
+                    "id": les.id, "pack_id": pk, "title": les.title, "domain": les.domain,
+                    "kind": les.kind, "template": les.template, "week": wk, "order": idx,
+                    "placeholder": False, "asset_exists": True, "dynamic": True,
+                })
+                if len(items) >= limit:
+                    break
         return {"lessons": items, "templates": list_templates()["templates"]}
+
+    def _find_lesson_for_agent_navigate(
+        conn: sqlite3.Connection,
+        owner: str,
+        *,
+        pack_id: str | None = None,
+        kind: str | None = None,
+        template: str | None = None,
+        query: str | None = None,
+    ) -> tuple[str, Lesson] | None:
+        packs = [app.state.courses.get(pack_id)] if pack_id else sorted(
+            app.state.courses.packs(),
+            key=lambda lp: (0 if lp.pack.pack_id == "island" else (1 if lp.pack.pack_id == "age-4-5" else 2), lp.pack.pack_id),
+        )
+        kw = (query or "").strip().lower()
+        query_template_aliases = {
+            "数数": "count_bond", "算术": "count_bond", "加法": "count_bond", "减法": "count_bond", "恐龙蛋": "stage_count",
+            "迷宫": "block_maze", "积木": "block_maze", "编程": "block_maze",
+            "规律": "pattern_strip", "排排队": "pattern_strip",
+            "故事": "story_theater", "剧场": "story_theater", "绘本": "story_theater",
+            "分类": "classify_lab", "小ai": "classify_lab",
+            "识字": "flash_card", "汉字": "flash_card", "认字": "flash_card",
+            "说话": "speak_quest", "开口": "speak_quest", "口令": "speak_quest", "念字": "speak_quest",
+        }
+        alias_tpl = None
+        if kw and not template:
+            for alias_kw, tpl_name in query_template_aliases.items():
+                if alias_kw in kw:
+                    alias_tpl = tpl_name
+                    break
+
+        candidates: list[tuple[str, Lesson]] = []
+        for lp in packs:
+            if lp is None:
+                continue
+            for w in sorted(lp.pack.weeks, key=lambda x: x.week):
+                for les in w.lessons:
+                    retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
+                    if not retired:
+                        candidates.append((lp.pack.pack_id, les))
+        sql = "SELECT * FROM dynamic_lessons WHERE owner_id=?"
+        params: list[Any] = [owner]
+        if pack_id:
+            sql += " AND pack_id=?"
+            params.append(pack_id)
+        for r in conn.execute(sql + " ORDER BY id DESC", params).fetchall():
+            pk, les, _ = row_to_dynamic_lesson(r)
+            retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
+            if not retired:
+                candidates.append((pk, les))
+
+        def _match(les: Lesson, use_alias: bool = False) -> bool:
+            if kind and les.kind != kind:
+                return False
+            if template and les.template != template:
+                return False
+            if kw:
+                hay = f"{les.id} {les.title or ''} {les.template or ''} {les.domain or ''} {les.subtitle or ''}".lower()
+                if kw in hay:
+                    return True
+                if use_alias and alias_tpl and les.template == alias_tpl:
+                    return True
+                return False
+            return True
+
+        for pk, les in candidates:
+            if _match(les, use_alias=False):
+                return pk, les
+        if alias_tpl:
+            for pk, les in candidates:
+                if _match(les, use_alias=True):
+                    return pk, les
+        return None
 
     @app.post("/api/agent/navigate", tags=["agent"])
     def agent_navigate(body: AgentNavigateBody, request: Request, owner: Owner, conn: Db):
         row = resolve_agent_profile(conn, owner, body.profile_id)
         pid = row["id"]
         target_cid = app.state.state_bridge.active_client(pid, now=app.state.clock().timestamp())
+        available_templates = list_templates()["templates"]
+        valid_kinds = ("template", "html", "image", "video", "companion")
+        req_kind = (body.kind or "").strip() or None
+        req_template = (body.template or "").strip() or None
+        req_query = (body.query or body.q or "").strip() or None
+        req_lesson_id = (body.lesson_id or body.media_id or "").strip() or None
+        req_subtitle = (body.subtitle or body.speak or "").strip() or None
+
+        if req_kind and req_kind not in valid_kinds:
+            raise HTTPException(
+                422,
+                detail={
+                    "error": "invalid_kind",
+                    "message": f"不支持的舞台类型 kind={req_kind!r}，可选: {', '.join(valid_kinds)}",
+                    "available_kinds": list(valid_kinds),
+                    "available_templates": available_templates,
+                },
+            )
+
+        # 1. 明确按 lesson_id 导航（找不到直接 404，绝不静默回退 companion/default）
+        if req_lesson_id:
+            res = navigate(
+                Navigate(profile_id=pid, lesson_id=req_lesson_id, pack_id=body.pack_id, scene=body.scene, client_id=target_cid),
+                request=request,
+                owner=owner,
+                conn=conn,
+            )
+            if req_subtitle:
+                extra_ids = emit(pid, [{"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"}], target_client_id=target_cid)
+                res["event_ids"] = [*res["event_ids"], *extra_ids]
+            return {"profile_id": pid, "target_client_id": target_cid, **res}
+
+        # 2. 按 template 或 kind="template" 导航：校验合法模板，未知模板明确返回 422 + 合法模板清单
+        if req_template or req_kind == "template":
+            if not req_template:
+                raise HTTPException(
+                    422,
+                    detail={
+                        "error": "missing_template",
+                        "message": f"kind='template' 必须指定 template；可用模板: {', '.join(available_templates)}",
+                        "available_templates": available_templates,
+                    },
+                )
+            if req_template not in available_templates:
+                raise HTTPException(
+                    422,
+                    detail={
+                        "error": "unknown_template",
+                        "message": f"未知模板 {req_template!r}；可用模板: {', '.join(available_templates)}",
+                        "requested_template": req_template,
+                        "available_templates": available_templates,
+                    },
+                )
+            if body.args is not None:
+                cmd: dict[str, Any] = {"op": "stage.show", "kind": "template", "template": req_template, "args": body.args}
+                cmds = [cmd]
+                if req_subtitle:
+                    cmds.append({"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"})
+                ids = emit(pid, cmds, target_client_id=target_cid)
+                app.state.state_bridge.record_action(
+                    pid,
+                    {"action": "navigate", "template": req_template},
+                    now=app.state.clock().timestamp(),
+                )
+                return {
+                    "profile_id": pid,
+                    "target_client_id": target_cid,
+                    "event_ids": ids,
+                    "command": cmd,
+                    "lesson": None,
+                    "warnings": [],
+                }
+            matched = _find_lesson_for_agent_navigate(
+                conn, owner, pack_id=body.pack_id, kind="template", template=req_template, query=req_query
+            )
+            if not matched:
+                raise HTTPException(
+                    404,
+                    detail={
+                        "error": "lesson_not_found_for_template",
+                        "message": f"未找到匹配模板 {req_template!r}（query={req_query or ''}）的课程，请传 args 或改用 list_lessons 查询具体 lesson_id",
+                        "available_templates": available_templates,
+                    },
+                )
+            pk, les = matched
+            res = navigate(
+                Navigate(profile_id=pid, lesson_id=les.id, pack_id=pk, client_id=target_cid),
+                request=request,
+                owner=owner,
+                conn=conn,
+            )
+            if req_subtitle:
+                extra_ids = emit(pid, [{"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"}], target_client_id=target_cid)
+                res["event_ids"] = [*res["event_ids"], *extra_ids]
+            return {"profile_id": pid, "target_client_id": target_cid, **res}
+
+        # 3. 按 query 或非 companion kind（image / video / html）检索课程并导航，找不到明确 404 不静默回退
+        if req_query or (req_kind and req_kind != "companion"):
+            matched = _find_lesson_for_agent_navigate(
+                conn, owner, pack_id=body.pack_id, kind=req_kind, query=req_query
+            )
+            if not matched:
+                raise HTTPException(
+                    404,
+                    detail={
+                        "error": "lesson_not_found",
+                        "message": f"未找到匹配条件的课程（kind={req_kind or ''}, query={req_query or ''}），请先调用 list_lessons 查看可用课程",
+                        "available_templates": available_templates,
+                    },
+                )
+            pk, les = matched
+            res = navigate(
+                Navigate(profile_id=pid, lesson_id=les.id, pack_id=pk, client_id=target_cid),
+                request=request,
+                owner=owner,
+                conn=conn,
+            )
+            if req_subtitle:
+                extra_ids = emit(pid, [{"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"}], target_client_id=target_cid)
+                res["event_ids"] = [*res["event_ids"], *extra_ids]
+            return {"profile_id": pid, "target_client_id": target_cid, **res}
+
+        # 4. 明确回到伙伴态（kind="companion" / 指定 scene / 全空）
         res = navigate(
-            Navigate(profile_id=pid, lesson_id=body.lesson_id, pack_id=body.pack_id, scene=body.scene, client_id=target_cid),
+            Navigate(profile_id=pid, lesson_id=None, pack_id=body.pack_id, scene=body.scene, client_id=target_cid),
             request=request,
             owner=owner,
             conn=conn,
         )
-        if body.subtitle:
-            extra_ids = emit(pid, [{"op": "subtitle.speak", "text": body.subtitle, "mood": "happy"}], target_client_id=target_cid)
+        if req_subtitle:
+            extra_ids = emit(pid, [{"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"}], target_client_id=target_cid)
             res["event_ids"] = [*res["event_ids"], *extra_ids]
         return {"profile_id": pid, "target_client_id": target_cid, **res}
 

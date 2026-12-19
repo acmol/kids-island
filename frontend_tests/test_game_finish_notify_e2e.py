@@ -301,15 +301,15 @@ def test_builtin_game_finish_notifies_assistant_once_and_dedupes(notify_server, 
         assert gf_state["sdkDeliveredCount"] == 1
         assert gf_state["dedupedCount"] >= 2
 
-        # 2. 切到第二款内置游戏（汉字找朋友：月，kind=html 课程内嵌小游戏）验证另一出口同样触发通知
-        open_lesson(page, "island-hanzi", '[data-testid="stage-iframe"]')
-        hanzi_frame = active_frame(page, '[data-testid="hanzi-月"]')
-        hanzi_frame.locator('[data-testid="hanzi-月"]').click()
+        # 2. 切到第二款内置游戏（数一数小星星，island-count-2）验证另一出口同样触发通知
+        open_lesson(page, "island-count-2", '[data-testid="stage-iframe"]')
+        star_frame = active_frame(page, '[data-testid="choice-3"]')
+        star_frame.locator('[data-testid="choice-3"]').click()
         wait_eval(page, "window.__sdkNotifyPushes.length === 2", 6000)
         p1 = page.evaluate("window.__sdkNotifyPushes[1]")
-        assert "汉字找朋友" in p1["summary"]
+        assert "小星星" in p1["summary"]
         assert "内置小游戏" in p1["summary"]
-        assert p1["state"]["last_game_finish"]["lesson_id"] == "island-hanzi"
+        assert p1["state"]["last_game_finish"]["lesson_id"] == "island-count-2"
 
         assert not page_errors, page_errors
     finally:

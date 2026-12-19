@@ -37,22 +37,25 @@ def test_speak_quest_schema_examples_and_15_lessons_pack(client):
         with pytest.raises(jsonschema.ValidationError):
             jsonschema.validate(bad, schema)
 
-    # 3 阶 15 关模块化周课校验与静态直访 404 防护
+    # 模块化周课校验（已清理全部声控能量/吹气/大声喊关，保留 7 关纯开口念字词/口算关）与静态直访 404 防护
     week_file = ROOT / "courses" / "island" / "weeks" / "speak_quest.json"
     raw = json.loads(week_file.read_text("utf-8"))
-    assert [w["week"] for w in raw["weeks"]] == [31, 32, 33]
+    assert [w["week"] for w in raw["weeks"]] == [31, 33]
     lessons = [les for w in raw["weeks"] for les in w["lessons"]]
-    assert len(lessons) == 15
+    assert len(lessons) == 7
     for les in lessons:
         assert les["template"] == "speak_quest"
+        assert not les["id"].startswith("speak-energy")
+        assert all(r.get("type") != "energy" for r in les["args"].get("rounds", []))
         jsonschema.validate(les["args"], schema)
 
-    # 后端目录可见全部 15 关且静态路径不可直访
+    # 后端目录仅暴露合法开口念字词关且不含任何声控能量关，静态路径不可直访
     cat = client.get("/api/courses/island/catalog").json()
     ids = {les["id"] for w in cat["weeks"] for les in w["lessons"]}
     speak_ids = sorted(i for i in ids if i.startswith("speak-"))
-    assert len(speak_ids) == 15
-    assert {"speak-word-01", "speak-energy-01", "speak-mix-05"} <= set(speak_ids)
+    assert len(speak_ids) == 7
+    assert {"speak-word-01", "speak-word-05", "speak-mix-01", "speak-mix-04"} <= set(speak_ids)
+    assert not any(i.startswith("speak-energy") for i in speak_ids)
     assert client.get("/courses/island/weeks/speak_quest.json").status_code == 404
     assert client.get("/templates/speak_quest.html").status_code == 200
 

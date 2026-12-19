@@ -214,9 +214,63 @@ def lesson_summary(lp: LoadedPack, les: Lesson, week: int, order: int) -> dict[s
     }
 
 
+RETIRED_LESSON_PREFIXES = ("island-hanzi", "speak-energy")
+RETIRED_ENERGY_KEYWORDS = (
+    "对着麦克风吹气",
+    "吹大彩虹泡泡",
+    "吹转七彩小风车",
+    "吹转小风车",
+    "大声叫醒瞌睡小熊",
+    "叫醒瞌睡小熊",
+    "吹跑调皮小乌云",
+    "吹跑小乌云",
+    "魔法能量",
+    "能量条",
+)
+
+
+def is_retired_lesson_spec(
+    *,
+    lesson_id: str = "",
+    title: str = "",
+    template: str | None = None,
+    args: dict[str, Any] | None = None,
+    html: str | None = None,
+) -> tuple[bool, str]:
+    """判定已下线课程（旧版汉字找朋友、全部声控能量/吹气/大声喊能量条关卡与回合）。"""
+    lid = str(lesson_id or "").strip().lower()
+    for prefix in RETIRED_LESSON_PREFIXES:
+        if lid == prefix or lid.startswith(prefix + "-") or lid.startswith(prefix + "_"):
+            return True, f"已下线旧关卡前缀 {prefix}"
+    t_str = str(title or "")
+    if "汉字找朋友" in t_str or (html and "汉字找朋友" in html):
+        return True, "旧版「汉字找朋友」关卡已彻底下线"
+    if isinstance(args, dict):
+        rounds = args.get("rounds")
+        if isinstance(rounds, list):
+            for r in rounds:
+                if not isinstance(r, dict):
+                    continue
+                if str(r.get("type") or "").strip().lower() == "energy":
+                    return True, "声控能量/吹气/大声喊能量条回合已彻底下线"
+                prompt = str(r.get("prompt") or "")
+                if any(kw in prompt for kw in ("对着麦克风吹气", "把泡泡吹", "让小风车转", "让风车加速", "魔法能量", "能量条")):
+                    return True, "声控吹气/能量回合已彻底下线"
+    if template == "speak_quest" and any(kw in t_str for kw in RETIRED_ENERGY_KEYWORDS):
+        return True, "声控能量/吹气关卡已彻底下线"
+    return False, ""
+
+
 def lesson_command(pack_id: str, les: Lesson) -> dict[str, Any]:
-    """课程 -> 统一舞台指令（architecture §3.1 stage.show）。"""
-    cmd: dict[str, Any] = {"op": "stage.show", "kind": les.kind}
+    """课程 -> 统一舞台指令（architecture §3.1 stage.show，附带课程元信息供前端同步防错记账）。"""
+    cmd: dict[str, Any] = {
+        "op": "stage.show",
+        "kind": les.kind,
+        "lesson_id": les.id,
+        "lesson_title": les.title or les.id,
+        "domain": les.domain,
+        "pack_id": pack_id,
+    }
     if les.kind == "template":
         cmd.update(template=les.template, args=les.args)
     elif les.kind == "html":

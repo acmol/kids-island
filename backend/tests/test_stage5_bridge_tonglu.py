@@ -195,7 +195,7 @@ def test_four_golden_triggers_and_director_remix_navigation(director_client, ali
     assert evs1[-1]["command"]["op"] == "stage.act" and evs1[-1]["command"]["action"] == "celebrate"
     cursor = evs1[-1]["id"]
 
-    # 黄金触发 ②a：连错 1 次不打扰；连错 2 次分步高亮引导；连错 3 次自动降难现场改题
+    # 黄金触发 ②a：连错 1 次不打扰；连错 2 次分步高亮引导；连错 3 次/5 次绝不自动强切关卡（仅温和提示）
     r_w1 = c.post(
         f"/api/profiles/{director_kid}/events",
         json={"event": "stage.wrong", "lesson_id": "sample-math-1", "consecutive_wrong": 1, "selected": 6, "expected": 5},
@@ -220,8 +220,9 @@ def test_four_golden_triggers_and_director_remix_navigation(director_client, ali
     ).json()
     assert len(r_w3["event_ids"]) == 2
     evs3 = _events(c, alice, director_kid, after=cursor)
-    assert evs3[0]["command"]["op"] == "stage.show" and evs3[0]["command"]["kind"] == "html"
-    assert 'data-remix-target="3"' in evs3[0]["command"]["html"]
+    assert [e["command"]["op"] for e in evs3] == ["subtitle.speak", "stage.act"]
+    assert all(e["command"]["op"] != "stage.show" for e in evs3)
+    assert evs3[1]["command"]["action"] == "show_hint"
     cursor = evs3[-1]["id"]
 
     # 黄金触发 ②b：停顿 ≥ 20 秒卡壳

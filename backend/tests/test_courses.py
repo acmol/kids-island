@@ -26,13 +26,19 @@ def test_catalog_lists_weeks_domains_and_lessons(client):
 
 def test_lesson_detail_resolves_assets_and_stage_command(client):
     img = client.get("/api/courses/sample/lessons/sample-image-1").json()
-    assert img["stage"] == {"op": "stage.show", "kind": "image", "src": "/courses/sample/media/rainbow.svg",
-                            "caption": "彩虹有七种颜色"}
+    assert img["stage"] == {
+        "op": "stage.show", "kind": "image", "src": "/courses/sample/media/rainbow.svg",
+        "caption": "彩虹有七种颜色", "lesson_id": "sample-image-1", "lesson_title": "彩虹的颜色",
+        "domain": "science", "pack_id": "sample",
+    }
     assert img["asset_exists"] is True
     vid = client.get("/api/courses/sample/lessons/sample-video-1").json()
     assert vid["placeholder"] is True and vid["stage"]["kind"] == "video" and vid["stage"]["autoplay"] is True
     tpl = client.get("/api/courses/sample/lessons/sample-math-1").json()
-    assert tpl["stage"] == {"op": "stage.show", "kind": "template", "template": "sample_tap", "args": {"target": 5}}
+    assert tpl["stage"] == {
+        "op": "stage.show", "kind": "template", "template": "sample_tap", "args": {"target": 5},
+        "lesson_id": "sample-math-1", "lesson_title": "点一点数一数", "domain": "math", "pack_id": "sample",
+    }
     assert client.get("/api/courses/sample/lessons/nope").status_code == 404
     assert client.get("/api/courses/nope/catalog").status_code == 404
 

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 
 from conftest import (
     active_frame,
@@ -127,22 +128,42 @@ def test_landscape_full_flow(server, browser, shots_dir):
         assert prof["stars"] == 3 and "space_helmet" in json.loads(prof["unlocked_outfits"])
         page.wait_for_function("document.querySelector('#toast') && !document.querySelector('#toast').hidden && document.querySelector('#toast').textContent.includes('太空盔')", timeout=4000)
 
-        # 2) html 主舞台：答错一次再答对（score 82 → 2 星，验证 wrong_count / 错题信号）
-        open_lesson(page, "island-hanzi", '[data-testid="stage-iframe"][data-kind="html"]')
-        frame = active_frame(page, '[data-testid="hanzi-月"]')
+        # 2) html 主舞台：通过 stage.show(kind=html) 推安全沙箱微课，答错一次再答对（score 82 → 2 星，验证 wrong_count / 识字记账）
+        html_stage_doc = """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>沙箱互动微课</title></head>
+        <body style="margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:14px;background:#fff8e6;font-family:sans-serif">
+          <div data-testid="html-prompt">点一点星星通关</div>
+          <div>
+            <button type="button" data-testid="html-wrong">干扰项</button>
+            <button type="button" data-testid="html-right">正确项</button>
+          </div>
+          <script>
+            var wrong = 0;
+            document.querySelector('[data-testid="html-wrong"]').addEventListener('click', function(){
+              wrong += 1;
+              window.StageBridge.emit('stage.wrong', {selected: 'x', expected: 'ok', consecutive_wrong: wrong});
+            });
+            document.querySelector('[data-testid="html-right"]').addEventListener('click', function(){
+              window.StageBridge.emit('lesson.result', {lesson_id: 'adhoc-stage2-html', domain: 'literacy', score: 82, attempts: wrong + 1, wrong_count: wrong, hints_used: 0, duration_sec: 3, learned_chars: ['山', '日', '月'], wrong_details: []});
+            });
+            window.StageBridge.emit('stage.ready', {template: 'adhoc_html'});
+          </script>
+        </body></html>"""
+        assert push_command(page, {"op": "stage.show", "kind": "html", "html": html_stage_doc, "caption": "沙箱互动微课"})["status"] == 200
+        page.wait_for_selector('[data-testid="stage-iframe"][data-kind="html"]', timeout=6000)
+        frame = active_frame(page, '[data-testid="html-right"]')
         page.wait_for_timeout(350)
         assert get_state(page)["stage"]["kind"] == "html"
         shot(page, shots_dir, "07-landscape-html.png")
-        frame.locator('[data-testid="hanzi-日"]').click()
+        frame.locator('[data-testid="html-wrong"]').click()
         page.wait_for_timeout(300)
-        frame.locator('[data-testid="hanzi-月"]').click()
+        frame.locator('[data-testid="html-right"]').click()
         wait_celebrate(page, 2)
         page.wait_for_timeout(250)
         shot(page, shots_dir, "08-landscape-html-reward.png")
         st = get_state(page)
         assert st["stars"] == 5
         rows = db_rows(server["db_path"], "SELECT lesson_id, score, stars, wrong_count FROM results WHERE profile_id=? ORDER BY id", (pid,))
-        assert rows[-1] == {"lesson_id": "island-hanzi", "score": 82, "stars": 2, "wrong_count": 1}
+        assert rows[-1] == {"lesson_id": "adhoc-stage2-html", "score": 82, "stars": 2, "wrong_count": 1}
         hanzi = db_rows(server["db_path"], "SELECT hanzi FROM known_hanzi WHERE profile_id=? ORDER BY hanzi", (pid,))
         assert [r["hanzi"] for r in hanzi] == ["山", "日", "月"]
 
@@ -369,11 +390,22 @@ def test_portrait_full_flow(server, browser, shots_dir):
         assert rows == [{"lesson_id": "island-count-2", "score": 100, "stars": 3}]
 
         # html 主舞台
-        open_lesson(page, "island-hanzi", '[data-testid="stage-iframe"][data-kind="html"]')
-        frame = active_frame(page, '[data-testid="hanzi-月"]')
+        portrait_html = """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>竖屏沙箱微课</title></head>
+        <body style="margin:0;display:flex;align-items:center;justify-content:center;height:100vh;background:#fff8e6;font-family:sans-serif">
+          <button type="button" data-testid="portrait-html-go">完成竖屏微课</button>
+          <script>
+            document.querySelector('[data-testid="portrait-html-go"]').addEventListener('click', function(){
+              window.StageBridge.emit('lesson.result', {lesson_id: 'adhoc-portrait-html', domain: 'literacy', score: 100, attempts: 1, wrong_count: 0, hints_used: 0, duration_sec: 2, learned_chars: ['山', '日', '月'], wrong_details: []});
+            });
+            window.StageBridge.emit('stage.ready', {template: 'adhoc_html'});
+          </script>
+        </body></html>"""
+        assert push_command(page, {"op": "stage.show", "kind": "html", "html": portrait_html, "caption": "竖屏沙箱微课"})["status"] == 200
+        page.wait_for_selector('[data-testid="stage-iframe"][data-kind="html"]', timeout=6000)
+        frame = active_frame(page, '[data-testid="portrait-html-go"]')
         page.wait_for_timeout(350)
         shot(page, shots_dir, "portrait-05-html.png")
-        frame.locator('[data-testid="hanzi-月"]').click()
+        frame.locator('[data-testid="portrait-html-go"]').click()
         wait_celebrate(page, 2)
         page.wait_for_timeout(250)
         assert get_state(page)["stars"] == 6
@@ -471,10 +503,12 @@ def test_polling_fallback_without_sse(server, browser, shots_dir):
         token_before = get_state(page)["stage"]["token"]
         custom = "轮询兜底：没有 SSE 也能更新字幕。"
         assert push_command(page, {"op": "subtitle.speak", "text": custom, "mood": "gentle"})["status"] == 200
-        wait_text(page, custom, timeout=4000)
+        wait_text(page, custom, timeout=6500)
         assert frame.evaluate("window.__mark") == "keep" and get_state(page)["stage"]["token"] == token_before
         assert push_command(page, {"op": "stage.act", "action": "highlight_steps", "payload": {"steps": [1, 2]}})["status"] == 200
-        page.wait_for_timeout(1400)
+        deadline = time.time() + 6.5
+        while time.time() < deadline and frame.locator(".item.lit").count() < 2:
+            page.wait_for_timeout(200)
         assert frame.locator(".item.lit").count() == 2
         assert get_state(page)["stage"]["token"] == token_before
     finally:

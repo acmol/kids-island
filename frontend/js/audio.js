@@ -8,6 +8,15 @@ const MOOD_LABEL = {
   calm: "安静",
 };
 
+/** 防御性剥离平台语音/对话协议残留的 [say] / 【say】 前缀标记（#712 N-10）。 */
+export function stripSayPrefix(raw) {
+  if (typeof raw !== "string") return "";
+  let s = raw.replace(/\r\n/g, "\n");
+  // 剥离开头及每行开头可能连续出现的 [say] / 【say】 标记
+  s = s.replace(/(?:^|\n)(?:[ \t]*[\[【]\s*say\s*[\]】][ \t]*)+/gi, (m) => (m.startsWith("\n") ? "\n" : ""));
+  return s.trim();
+}
+
 function safeAudioUrl(url) {
   if (typeof url !== "string" || !url) return null;
   const u = url.trim();
@@ -211,7 +220,7 @@ export class SubtitleTrack {
   }
 
   speak(cmd, { local = false, silent = false } = {}) {
-    const text = typeof cmd.text === "string" ? cmd.text.trim() : "";
+    const text = stripSayPrefix(typeof cmd.text === "string" ? cmd.text : "");
     if (!text) return;
     const audioUrl = safeAudioUrl(cmd.audio_url);
     const mood = cmd.mood || "happy";
@@ -298,7 +307,7 @@ export class SubtitleTrack {
   }
 
   speakUserDemo(cmd, { onStart, onEnd } = {}) {
-    const text = typeof cmd.text === "string" ? cmd.text.trim() : "";
+    const text = stripSayPrefix(typeof cmd.text === "string" ? cmd.text : "");
     if (!text) return false;
     const mood = cmd.mood || "happy";
     this.token += 1;

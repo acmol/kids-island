@@ -7,6 +7,8 @@
  * 4. 仅在服务端显式下发 capture_snapshot 时按需抓拍单张压缩脱敏图（绝不高频截图、绝不拍家长锁）。
  */
 
+import { stripSayPrefix } from "./audio.js";
+
 const CLIENT_ID_KEY = "kids-island:client-id";
 
 function getOrCreateClientId() {
@@ -60,6 +62,8 @@ export class StateBridgeClient {
     this.lastActivityAt = Date.now();
     this.lastIdleSentAt = 0;
     this.syncCount = 0;
+    this.dedupedSyncCount = 0;
+    this._lastSyncSig = "";
     this.lastSyncAt = 0;
     this.lastSyncOk = null;
     this.lastSnapshotBytes = 0;
@@ -138,7 +142,7 @@ export class StateBridgeClient {
       domain: lesson ? lesson.domain : null,
       pack_id: lesson ? lesson.pack_id : null,
       stars: profile ? Number(profile.stars || 0) : 0,
-      subtitle_text: String(sub.text || "").slice(0, 160),
+      subtitle_text: stripSayPrefix(String(sub.text || "")).slice(0, 160),
       subtitle_mood: sub.mood || "happy",
       open_layer: layer === "parent-lock-layer" || layer === "parent-layer" ? "parent_private" : layer,
       rest_open: !!(this.isRestOpen && this.isRestOpen()),
@@ -155,15 +159,24 @@ export class StateBridgeClient {
     return snap;
   }
 
-  async syncNow(reason = "periodic") {
+  async syncNow(reason = "periodic", { force = false } = {}) {
     const profile = this.getProfile ? this.getProfile() : null;
     if (!profile || this._syncInFlight) return null;
-    this._syncInFlight = true;
     const snapshot = this.buildSnapshot();
+    const visibility = document.visibilityState === "hidden" ? "hidden" : "visible";
+    const voiceActive = !!(this.getVoiceActive && this.getVoiceActive());
+    const sig = JSON.stringify({ visibility, voiceActive, snapshot });
+    const now = Date.now();
+    // 去重状态同步（#712 N-08）：内容未变化且距离上次成功同步不足 60 秒时跳过无谓 POST
+    if (!force && reason !== "boot" && this.lastSyncOk === true && sig === this._lastSyncSig && (now - this.lastSyncAt) < 60000) {
+      this.dedupedSyncCount += 1;
+      return { deduped: true, active_client_id: this.activeClientId || this.clientId, is_active: this.isActive };
+    }
+    this._syncInFlight = true;
     const payload = {
       client_id: this.clientId,
-      visibility: document.visibilityState === "hidden" ? "hidden" : "visible",
-      voice_active: !!(this.getVoiceActive && this.getVoiceActive()),
+      visibility,
+      voice_active: voiceActive,
       reason: String(reason || "periodic").slice(0, 32),
       snapshot,
       recent_actions: this.recentActions.slice(-3),
@@ -173,6 +186,7 @@ export class StateBridgeClient {
       this.syncCount += 1;
       this.lastSyncAt = Date.now();
       this.lastSyncOk = true;
+      this._lastSyncSig = sig;
       this.lastSnapshotBytes = Number((resp && resp.snapshot_bytes) || 0);
       this.activeClientId = (resp && resp.active_client_id) || this.clientId;
       this.isActive = resp ? !!resp.is_active : true;

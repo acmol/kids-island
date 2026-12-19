@@ -71,8 +71,8 @@
 
   var DEFAULT_ROUNDS = [
     { type: "say", target: "太阳", pinyin: "tài yáng", aliases: ["日", "大太阳"], token: "sun:yellow", prompt: "大声念出「太阳」，唤醒温暖阳光！" },
-    { type: "energy", scene: "bubble", threshold: 0.06, duration_ms: 1400, prompt: "对着麦克风吹气或喊「呼——」，把彩虹泡泡吹大！" },
-    { type: "energy", scene: "wake_bear", threshold: 0.06, duration_ms: 1400, prompt: "大声喊「小熊起床啦！」，把瞌睡小熊叫醒吧！" }
+    { type: "say", target: "月亮", pinyin: "yuè liàng", aliases: ["月", "弯弯月亮"], token: "moon:yellow", prompt: "大声念出「月亮」，点亮弯弯的月亮！" },
+    { type: "say", target: "花朵", pinyin: "huā duǒ", aliases: ["花", "小花"], token: "flower:pink", prompt: "大声念出「花朵」，让小花绽放吧！" }
   ];
 
   function normRound(r) {

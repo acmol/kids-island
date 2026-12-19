@@ -576,6 +576,7 @@ button { touch-action: manipulation; }
 .mood-chip { background: #ffe4b8; color: #a26022; }
 .audio-chip { background: #e0f5ff; color: #357690; }
 .audio-chip.muted { background: #f3e4d8; color: #a06a44; }
+.audio-chip.voice-call-muted { background: #dff5e6; color: #246c3d; font-weight: 600; }
 .subtitle-text {
   font-size: clamp(20px, 3.5dvh, 4.4dvh);
   line-height: 1.32;

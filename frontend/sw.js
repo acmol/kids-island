@@ -1,4 +1,4 @@
-const CACHE = "kids-island-shell-v7";
+const CACHE = "kids-island-shell-v8";
 const SHELL = [
   "/",
   "/index.html",

@@ -60,7 +60,7 @@ function fontStyle(fontUri) {
   return `<style>@font-face{font-family:"KidsRound";src:url("${src}") format("truetype");font-display:swap}</style>`;
 }
 
-function bridgeBootstrap(args, fontUri) {
+function bridgeBootstrap(args, fontUri, voiceMuted = false) {
   let argsJson = "{}";
   try {
     argsJson = JSON.stringify(args && typeof args === "object" ? args : {});
@@ -68,6 +68,7 @@ function bridgeBootstrap(args, fontUri) {
   argsJson = argsJson.replace(/</g, "\\u003c").replace(/[\u2028\u2029]/g, " ");
   return `${fontStyle(fontUri)}<script>(function(){
   try { window.supai = window.supai || {}; window.supai.args = ${argsJson}; } catch (e) {}
+  window.__kidsVoiceCallMuted = ${voiceMuted ? "true" : "false"};
   function post(name, data) {
     try { window.parent.postMessage({ source: "kids-island-stage", stage: String(name || ""), data: data == null ? null : data }, "*"); } catch (e) {}
   }
@@ -80,6 +81,13 @@ function bridgeBootstrap(args, fontUri) {
     var d = ev.data;
     if (!d || typeof d !== "object") return;
     if (d.type === "kids-island:act") {
+      if (d.action === "voice.tts_mute") {
+        var mutedFlag = !!(d.payload && d.payload.muted);
+        window.__kidsVoiceCallMuted = mutedFlag;
+        if (mutedFlag) {
+          try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+        }
+      }
       try {
         if (window.StageBridge && typeof window.StageBridge.onAct === "function") {
           window.StageBridge.onAct(String(d.action || ""), d.payload && typeof d.payload === "object" ? d.payload : {});
@@ -194,8 +202,8 @@ function bridgeBootstrap(args, fontUri) {
 })();<\/script>`;
 }
 
-export function buildTemplateDocument(html, args, fontUri = null) {
-  const snippet = bridgeBootstrap(args, fontUri);
+export function buildTemplateDocument(html, args, fontUri = null, voiceMuted = false) {
+  const snippet = bridgeBootstrap(args, fontUri, voiceMuted);
   if (typeof html !== "string") html = "";
   const isFull = /<html[\s>]/i.test(html) || /<!doctype/i.test(html);
   if (!isFull) {
@@ -232,6 +240,16 @@ export class StageManager {
     this.bobo = null;
     this.imageState = null;
     this.frameErrors = 0;
+    this.voiceMuted = false;
+  }
+
+  setVoiceMuted(muted) {
+    const next = !!muted;
+    const changed = this.voiceMuted !== next;
+    this.voiceMuted = next;
+    if (this.iframe && (changed || next)) {
+      this.act("voice.tts_mute", { muted: next, cancel: next });
+    }
   }
 
   _cleanup() {
@@ -306,7 +324,7 @@ export class StageManager {
     iframe.setAttribute("data-testid", "stage-iframe");
     iframe.dataset.kind = kind;
     iframe.dataset.template = cmd.template || "";
-    iframe.srcdoc = buildTemplateDocument(html, args, fontUri);
+    iframe.srcdoc = buildTemplateDocument(html, args, fontUri, this.voiceMuted);
     this.iframe = iframe;
     this.root.replaceChildren(iframe);
   }

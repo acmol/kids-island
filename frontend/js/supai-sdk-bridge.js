@@ -146,8 +146,20 @@ export class SupaiSdkBridge {
       }
       const ownsVoice = !!(this.state.status === "connected" && this.state.permissions.includes("voice:call"));
       this.state.voiceOwned = ownsVoice;
+      if (this.sdk && typeof this.sdk.isVoiceActive === "function" && this.sdk.isVoiceActive()) {
+        this.state.voiceActive = true;
+        if (this.state.voiceState === "off") this.state.voiceState = "listening";
+      }
       window.__kidsSupaiSdkVoiceOwned = ownsVoice;
       window.__kidsSupaiSdk = this;
+      // 补发一次带最新 voiceOwned/voiceActive 的回调，避免 sdk.init() 内部同步回调时 voiceOwned 尚未就绪
+      this.onVoiceState({
+        state: this.state.voiceState,
+        detail: this.state.voiceDetail,
+        active: this.state.voiceActive,
+        explicitOff: this.state.voiceExplicitOff,
+        voiceOwned: this.state.voiceOwned,
+      });
       return this.getState();
     } catch (e) {
       const st = e && e.status ? Number(e.status) : null;

@@ -109,12 +109,41 @@ export class SubtitleTrack {
       mode: "idle",
       videoPlaying: false,
       userMuted: false,
+      voiceCallMuted: false,
+      suppressedCalls: 0,
       pending: null,
       last: null,
       ttsCalls: 0,
       audioPlays: 0,
       source: "none",
     };
+    this._syncVoiceButton();
+  }
+
+  _syncVoiceButton() {
+    if (!this.voiceBtn) return;
+    const effectiveMuted = !!(this.state.voiceCallMuted || this.state.userMuted);
+    this.voiceBtn.setAttribute("aria-pressed", String(!effectiveMuted));
+    this.voiceBtn.dataset.voiceCallMuted = this.state.voiceCallMuted ? "true" : "false";
+    if (this.state.voiceCallMuted) {
+      this.voiceBtn.title = "语音通话中，已自动静音站点常规播报（挂断通话后恢复）";
+    } else if (this.state.userMuted) {
+      this.voiceBtn.title = "站点常规语音已关闭（点一下开启）";
+    } else {
+      this.voiceBtn.title = "站点常规语音已开启（点一下关闭）";
+    }
+  }
+
+  _idleStatus() {
+    if (this.state.voiceCallMuted) return ["语音通话中 · 已静音常规播报", true, true];
+    if (this.state.videoPlaying) return ["视频声音播放中 · 旁白静音", true, false];
+    if (this.state.userMuted) return ["语音已关闭", true, false];
+    return ["准备就绪", false, false];
+  }
+
+  _applyIdleStatus() {
+    const [txt, muted, callMuted] = this._idleStatus();
+    this.setStatus(txt, muted, callMuted);
   }
 
   setMood(mood) {
@@ -125,16 +154,21 @@ export class SubtitleTrack {
     this.railEl.dataset.mood = m;
   }
 
-  setStatus(text, muted = false) {
+  setStatus(text, muted = false, voiceCallMuted = false) {
     this.statusEl.textContent = text;
     this.statusEl.classList.toggle("muted", !!muted);
+    this.statusEl.classList.toggle("voice-call-muted", !!voiceCallMuted);
   }
 
   setSpeaking(on) {
     if (this.speaking === on) return;
     this.speaking = on;
     this.railEl.classList.toggle("speaking", on);
-    this.state.mode = on ? this.state.mode : (this.state.videoPlaying ? "video-muted" : "idle");
+    if (!on) {
+      this.state.mode = this.state.voiceCallMuted
+        ? "voice-call-muted"
+        : (this.state.videoPlaying ? "video-muted" : (this.state.userMuted ? "text" : "idle"));
+    }
     this.onSpeakingChange(on);
   }
 
@@ -179,6 +213,14 @@ export class SubtitleTrack {
     this.setSpeaking(false);
     this.state.mode = "text";
 
+    if (this.state.voiceCallMuted) {
+      if (!silent) this.state.suppressedCalls += 1;
+      this.state.pending = null;
+      this.state.mode = "voice-call-muted";
+      this.setSpeaking(false);
+      this.setStatus("语音通话中 · 已静音常规播报", true, true);
+      return;
+    }
     if (this.state.videoPlaying) {
       this.state.pending = { text, audio_url: audioUrl, mood };
       this.state.mode = "video-muted";
@@ -191,7 +233,7 @@ export class SubtitleTrack {
       return;
     }
     if (silent) {
-      this.setStatus("准备就绪");
+      this._applyIdleStatus();
       return;
     }
     this._playNarration({ text, audio_url: audioUrl, mood }, this.token);
@@ -281,13 +323,39 @@ export class SubtitleTrack {
       this.audioEl = null;
     }
     this.setSpeaking(false);
-    this.state.mode = "idle";
-    if (this.state.videoPlaying) {
-      this.setStatus("视频声音播放中 · 旁白静音", true);
-    } else if (this.state.userMuted) {
-      this.setStatus("语音已关闭", true);
+    this.state.mode = this.state.voiceCallMuted ? "voice-call-muted" : (this.state.videoPlaying ? "video-muted" : (this.state.userMuted ? "text" : "idle"));
+    this._applyIdleStatus();
+  }
+
+  setVoiceCallMuted(active, reason = "") {
+    const next = !!active;
+    if (next === this.state.voiceCallMuted) {
+      if (next && (this.speaking || this.audioEl)) {
+        this.token += 1;
+        this._teardownAudio();
+        this.setSpeaking(false);
+      }
+      return;
+    }
+    this.state.voiceCallMuted = next;
+    if (this.railEl) this.railEl.dataset.voiceCallMuted = next ? "true" : "false";
+    this._syncVoiceButton();
+    console.info("[kids-island][voice-mute] subtitle", {
+      voiceCallMuted: next,
+      userMuted: this.state.userMuted,
+      reason: String(reason || ""),
+    });
+    if (next) {
+      this.token += 1;
+      this._teardownAudio();
+      this.setSpeaking(false);
+      this.state.pending = null;
+      this.state.mode = "voice-call-muted";
+      this.setStatus("语音通话中 · 已静音常规播报", true, true);
     } else {
-      this.setStatus("准备就绪");
+      this.state.pending = null;
+      this.state.mode = this.state.videoPlaying ? "video-muted" : (this.state.userMuted ? "text" : "idle");
+      this._applyIdleStatus();
     }
   }
 
@@ -299,9 +367,20 @@ export class SubtitleTrack {
       this._teardownAudio();
       this.setSpeaking(false);
       this.state.pending = null;
-      this.setStatus("视频声音播放中 · 旁白静音", true);
-      this.state.mode = "video-muted";
+      if (this.state.voiceCallMuted) {
+        this.state.mode = "voice-call-muted";
+        this.setStatus("语音通话中 · 已静音常规播报", true, true);
+      } else {
+        this.setStatus("视频声音播放中 · 旁白静音", true);
+        this.state.mode = "video-muted";
+      }
     } else {
+      if (this.state.voiceCallMuted) {
+        this.state.pending = null;
+        this.state.mode = "voice-call-muted";
+        this.setStatus("语音通话中 · 已静音常规播报", true, true);
+        return;
+      }
       if (this.state.userMuted) {
         this.state.pending = null;
         this.setStatus("语音已关闭", true);
@@ -320,8 +399,13 @@ export class SubtitleTrack {
   }
 
   toggleVoice() {
+    if (this.state.voiceCallMuted) {
+      this._syncVoiceButton();
+      this.setStatus("语音通话中 · 已静音常规播报", true, true);
+      return { blockedByVoiceCall: true, userMuted: this.state.userMuted };
+    }
     this.state.userMuted = !this.state.userMuted;
-    this.voiceBtn.setAttribute("aria-pressed", String(!this.state.userMuted));
+    this._syncVoiceButton();
     if (this.state.userMuted) {
       this.token += 1;
       this._teardownAudio();
@@ -332,11 +416,14 @@ export class SubtitleTrack {
       this.speak(this.state.last);
     } else if (this.state.videoPlaying) {
       this.setStatus("视频声音播放中 · 旁白静音", true);
+    } else {
+      this.setStatus("准备就绪");
     }
+    return { blockedByVoiceCall: false, userMuted: this.state.userMuted };
   }
 
   replay() {
-    if (this.state.last && !this.state.userMuted && !this.state.videoPlaying) {
+    if (this.state.last && !this.state.voiceCallMuted && !this.state.userMuted && !this.state.videoPlaying) {
       this.speak(this.state.last);
     }
   }
@@ -349,6 +436,8 @@ export class SubtitleTrack {
       mode: this.state.mode,
       videoPlaying: this.state.videoPlaying,
       userMuted: this.state.userMuted,
+      voiceCallMuted: this.state.voiceCallMuted,
+      suppressedCalls: this.state.suppressedCalls,
       ttsCalls: this.state.ttsCalls,
       audioPlays: this.state.audioPlays,
       source: this.state.source,

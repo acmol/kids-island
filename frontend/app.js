@@ -591,8 +591,14 @@ function handleStageEvent(name, data) {
       state.api.post(`/api/profiles/${state.profile.id}/events`, { event: "child.speak", transcript }).catch(() => {});
     }
   } else if (name === "stage.state") {
-    state.templateState = data && typeof data === "object" ? data : null;
-    if (state.stage) state.stage.requestHtmlSummary();
+    if (data && typeof data === "object") {
+      const { _html_summary: inlineSummary, ...rest } = data;
+      state.templateState = rest;
+      if (inlineSummary && typeof inlineSummary === "object") state.htmlSummary = inlineSummary;
+      else if (state.stage) state.stage.requestHtmlSummary();
+    } else {
+      state.templateState = null;
+    }
     scheduleStateReport();
   } else if (name === "stage.html_summary") {
     state.htmlSummary = data && typeof data === "object" ? data : null;

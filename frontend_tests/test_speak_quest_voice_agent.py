@@ -250,6 +250,7 @@ def test_agent_frontend_state_ondemand_screenshot_and_sandbox_eval_security(serv
             (r := api_fetch(page, "GET", f"/api/profiles/{pid}/frontend/state"))["data"].get("state")
             and r["data"]["state"].get("template_state")
             and r["data"]["state"]["template_state"].get("target") == "日"
+            and r["data"]["state"].get("html_summary")
             and r["data"]
         ))
         assert fe_state["screenshot_count"] == 0, "常态查状态不应产生任何截图"

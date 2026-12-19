@@ -21,6 +21,7 @@ const dom = {
   subtitleMood: $("subtitle-mood"),
   audioStatus: $("audio-status"),
   btnVoice: $("btn-voice"),
+  lessonControls: $("lesson-controls"),
   lessonList: $("lesson-list"),
   lessonPackSub: $("lesson-pack-sub"),
   dressPreview: $("dress-preview"),
@@ -88,6 +89,9 @@ const state = {
   packs: [],
   pack: null,
   catalog: null,
+  selectedDomain: "all",
+  selectedWeek: "all",
+  switchingPack: false,
   progress: {},
   outfits: [],
   unlocked: new Set(),
@@ -162,14 +166,53 @@ function outfitName(id) {
 
 /* ---------- 账号 / 课程初始化 ---------- */
 function buildCatalogMaps() {
-  state.domains.clear();
-  state.lessonsById.clear();
   for (const d of state.catalog.domains || []) state.domains.set(d.id, d.name || d.id);
   for (const w of state.catalog.weeks || []) {
     for (const l of w.lessons || []) {
       const lesson = { ...l, week: w.week, week_title: w.title || "", pack_id: state.catalog.pack_id };
       state.lessonsById.set(l.id, lesson);
     }
+  }
+}
+
+function mergeOutfits(list) {
+  const map = new Map();
+  for (const o of state.outfits || []) map.set(o.id, o);
+  for (const o of list || []) {
+    if (o && o.id) map.set(o.id, o);
+  }
+  state.outfits = Array.from(map.values()).sort((a, b) => Number(a.stars_required) - Number(b.stars_required));
+}
+
+function visiblePacks() {
+  const all = state.packs || [];
+  const curId = state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : null);
+  const nonSample = all.filter((p) => p.pack_id !== "sample" || p.pack_id === curId);
+  return nonSample.length ? nonSample : all;
+}
+
+async function switchPack(packId, { silent = false } = {}) {
+  if (!packId || state.switchingPack) return;
+  state.switchingPack = true;
+  try {
+    const cat = await state.api.get(`/api/courses/${encodeURIComponent(packId)}/catalog`);
+    state.pack = state.packs.find((p) => p.pack_id === packId) || { pack_id: cat.pack_id, title: cat.title };
+    state.catalog = cat;
+    state.selectedDomain = "all";
+    state.selectedWeek = "all";
+    mergeOutfits(cat.outfits || []);
+    buildCatalogMaps();
+    refreshUnlocked();
+    if (!silent) {
+      state.sfx.play("tap");
+      renderLessonDrawer();
+      if (dom.lessonList) dom.lessonList.scrollTop = 0;
+    }
+  } catch (e) {
+    console.warn("[kids-island] switch pack failed", packId, e && e.message);
+    if (!silent) toast("这个课程包暂时打不开，稍后再试吧", 1800);
+  } finally {
+    state.switchingPack = false;
   }
 }
 
@@ -496,14 +539,148 @@ function renderStarsRow(best) {
   return row;
 }
 
+function renderLessonControls() {
+  if (!dom.lessonControls || !state.catalog) return;
+  const frag = document.createDocumentFragment();
+  const packs = visiblePacks();
+  if (packs.length > 1) {
+    const switcher = h("div", { class: "pack-switcher", role: "tablist", "aria-label": "切换课程包", "data-testid": "pack-switcher" });
+    for (const p of packs) {
+      const active = p.pack_id === state.catalog.pack_id;
+      const shortTitle = (p.title || p.pack_id).replace(/^小小AI启蒙岛\s*[·・]\s*/, "");
+      const btn = h("button", {
+        type: "button",
+        role: "tab",
+        class: `pack-tab${active ? " active" : ""}`,
+        "aria-selected": active ? "true" : "false",
+        "data-testid": `pack-tab-${p.pack_id}`,
+        "data-pack-id": p.pack_id,
+      },
+        h("span", { class: "pack-tab-title", text: shortTitle }),
+        h("span", { class: "pack-tab-meta", text: `${p.weeks || 0}周 · ${p.lessons || 0}课` })
+      );
+      btn.addEventListener("click", () => {
+        if (p.pack_id !== state.catalog.pack_id) switchPack(p.pack_id);
+      });
+      switcher.appendChild(btn);
+    }
+    frag.appendChild(switcher);
+  }
+
+  const domains = state.catalog.domains || [];
+  if (domains.length > 1) {
+    const domRow = h("div", { class: "filter-row", role: "group", "aria-label": "按领域筛选", "data-testid": "domain-filters" });
+    const allBtn = h("button", {
+      type: "button",
+      class: `filter-pill${state.selectedDomain === "all" ? " active" : ""}`,
+      "data-testid": "filter-domain-all",
+      text: "全部领域",
+    });
+    allBtn.addEventListener("click", () => {
+      state.selectedDomain = "all";
+      state.sfx.play("tap");
+      renderLessonDrawer();
+    });
+    domRow.appendChild(allBtn);
+    for (const d of domains) {
+      const active = state.selectedDomain === d.id;
+      const btn = h("button", {
+        type: "button",
+        class: `filter-pill${active ? " active" : ""}`,
+        "data-domain": d.id,
+        "data-testid": `filter-domain-${d.id}`,
+        text: d.name || d.id,
+      });
+      btn.addEventListener("click", () => {
+        state.selectedDomain = d.id;
+        state.sfx.play("tap");
+        renderLessonDrawer();
+      });
+      domRow.appendChild(btn);
+    }
+    frag.appendChild(domRow);
+  }
+
+  const weeks = state.catalog.weeks || [];
+  if (weeks.length > 2) {
+    const weekRow = h("div", { class: "filter-row week-filter-row", role: "group", "aria-label": "按周次筛选", "data-testid": "week-filters" });
+    const allW = h("button", {
+      type: "button",
+      class: `filter-pill week-pill${state.selectedWeek === "all" ? " active" : ""}`,
+      "data-testid": "filter-week-all",
+      text: "全部周次",
+    });
+    allW.addEventListener("click", () => {
+      state.selectedWeek = "all";
+      state.sfx.play("tap");
+      renderLessonDrawer();
+    });
+    weekRow.appendChild(allW);
+    for (const w of weeks) {
+      const wKey = String(w.week);
+      const active = state.selectedWeek === wKey;
+      const label = w.stage ? `第${w.week}周 ${w.stage}` : `第${w.week}周`;
+      const btn = h("button", {
+        type: "button",
+        class: `filter-pill week-pill${active ? " active" : ""}`,
+        "data-week": wKey,
+        "data-testid": `filter-week-${w.week}`,
+        text: label,
+      });
+      btn.addEventListener("click", () => {
+        state.selectedWeek = wKey;
+        state.sfx.play("tap");
+        renderLessonDrawer();
+      });
+      weekRow.appendChild(btn);
+    }
+    frag.appendChild(weekRow);
+  }
+
+  dom.lessonControls.replaceChildren(frag);
+}
+
 function renderLessonDrawer() {
   if (!state.catalog) return;
-  dom.lessonPackSub.textContent = `${state.catalog.title || "课程目录"} · 点一下就能开始`;
+  renderLessonControls();
+  const totalLessons = (state.catalog.weeks || []).reduce((acc, w) => acc + (w.lessons || []).length, 0);
+  dom.lessonPackSub.textContent = `${state.catalog.title || "课程目录"} · 共 ${totalLessons} 课，点一下就能开始`;
   const frag = document.createDocumentFragment();
+  let shownCount = 0;
   for (const week of state.catalog.weeks || []) {
-    const block = h("div", { class: "week-block" });
-    block.append(h("div", { class: "week-head", text: week.title || `第 ${week.week} 周` }));
-    for (const l of week.lessons || []) {
+    if (state.selectedWeek !== "all" && String(week.week) !== state.selectedWeek) continue;
+    const filteredLessons = (week.lessons || []).filter((l) => state.selectedDomain === "all" || l.domain === state.selectedDomain);
+    if (!filteredLessons.length) continue;
+
+    const block = h("div", { class: "week-block", "data-testid": `week-block-${week.week}` });
+    const head = h("div", { class: "week-head" },
+      week.stage ? h("span", { class: `stage-badge stage-${String(week.stage).toLowerCase()}`, text: week.stage }) : null,
+      h("span", { class: "week-head-title", text: week.title || `第 ${week.week} 周` })
+    );
+    block.append(head);
+
+    if (Array.isArray(week.hanzi) && week.hanzi.length) {
+      block.append(h("div", { class: "week-hanzi-bar", "data-testid": `week-hanzi-${week.week}` },
+        h("span", { class: "week-hanzi-label", text: "本周新字：" }),
+        ...week.hanzi.slice(0, 12).map((ch) => h("span", { class: "hanzi-chip", text: ch }))
+      ));
+    }
+
+    if (Array.isArray(week.parent_tips) && week.parent_tips.length) {
+      const tipsDetails = h("details", { class: "parent-tip-card", "data-testid": `parent-tips-w${week.week}` },
+        h("summary", { class: "parent-tip-summary", text: `每日亲子 1 分钟延伸卡（${week.parent_tips.length} 条）` }),
+        h("ul", { class: "parent-tip-list" },
+          ...week.parent_tips.map((pt) => h("li", null,
+            h("strong", { text: `${pt.day || ""}${pt.activity ? "·" + pt.activity : ""}：` }),
+            h("span", { text: pt.tip || "" })
+          ))
+        )
+      );
+      block.append(tipsDetails);
+    }
+
+    for (const l of filteredLessons) {
+      shownCount += 1;
       const key = `${state.catalog.pack_id}/${l.id}`;
       const best = (state.progress[key] && state.progress[key].best_stars) || 0;
       const current = state.currentLesson && state.currentLesson.id === l.id && state.stage.getState().kind !== "companion";
@@ -512,6 +689,7 @@ function renderLessonDrawer() {
         class: `lesson-card${current ? " current" : ""}`,
         "data-testid": `lesson-${l.id}`,
         "data-kind": l.kind,
+        "data-domain": l.domain,
         "data-lesson-id": l.id,
         "aria-label": `${l.title}（${kindLabel(l.kind)}）`,
       },
@@ -533,15 +711,32 @@ function renderLessonDrawer() {
     }
     frag.appendChild(block);
   }
+  if (!shownCount) {
+    frag.appendChild(h("div", { class: "empty-tip", "data-testid": "lesson-empty", text: "当前筛选下暂时没有课程，换个周次或领域看看吧～" }));
+  }
   dom.lessonList.replaceChildren(frag);
 }
 
+async function refreshPacksSilently() {
+  try {
+    const courses = await state.api.get("/api/courses");
+    const next = courses.packs || [];
+    const oldSig = (state.packs || []).map((p) => `${p.pack_id}:${p.lessons}`).join(",");
+    const newSig = next.map((p) => `${p.pack_id}:${p.lessons}`).join(",");
+    if (oldSig !== newSig) {
+      state.packs = next;
+      if (state.openLayer === "lessons-layer") renderLessonControls();
+    }
+  } catch (e) { /* ignore */ }
+}
+
 function openLessonDrawer() {
-  // 先展示缓存进度；后台刷新进度但不在打开期间重建列表，避免点击瞬间按钮被替换
+  // 先展示缓存进度；后台刷新进度与包列表但不在打开期间重建课程卡片，避免点击瞬间按钮被替换
   showLayer("lessons-layer");
   renderLessonDrawer();
   state.sfx.play("open");
   loadProgress();
+  refreshPacksSilently();
 }
 
 async function navigateToLesson(lesson) {
@@ -1122,10 +1317,14 @@ async function boot() {
   try {
     const courses = await state.api.get("/api/courses");
     state.packs = courses.packs || [];
-    state.pack = state.packs.find((p) => p.pack_id === "island") || state.packs[0];
+    const reqPack = new URLSearchParams(window.location.search).get("pack");
+    state.pack = (reqPack && state.packs.find((p) => p.pack_id === reqPack))
+      || state.packs.find((p) => p.pack_id === "island")
+      || state.packs[0];
     if (!state.pack) throw new Error("还没有可玩的课程包");
     state.catalog = await state.api.get(`/api/courses/${encodeURIComponent(state.pack.pack_id)}/catalog`);
-    state.outfits = state.catalog.outfits || [];
+    state.outfits = [];
+    mergeOutfits(state.catalog.outfits || []);
     buildCatalogMaps();
     let profiles = await state.api.get("/api/profiles");
     if (!Array.isArray(profiles) || !profiles.length) {
@@ -1163,6 +1362,9 @@ function publicState() {
     nickname: state.profile ? state.profile.nickname : null,
     stars: state.profile ? state.profile.stars : null,
     packId: state.catalog ? state.catalog.pack_id : null,
+    availablePacks: (state.packs || []).map((p) => p.pack_id),
+    selectedDomain: state.selectedDomain,
+    selectedWeek: state.selectedWeek,
     stage: state.stage ? state.stage.getState() : null,
     subtitle: state.subtitle ? state.subtitle.getState() : null,
     rewards: state.rewards ? state.rewards.getState() : null,

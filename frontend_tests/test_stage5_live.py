@@ -140,7 +140,10 @@ def test_stage5_live_full_loop(server, browser, shots_dir):
         remix_frame.locator('[data-testid="remix-item-1"]').click()
         stars_pre_remix = get_state(page)["stars"]
         remix_frame.locator('[data-testid="choice-5"]').click()
-        wait_eval(page, f"window.__kidsIsland.getState().stars === {stars_pre_remix + 3}", 20000)
+        page.wait_for_timeout(1200)
+        # 按目标 #714 统一默认清零安全阀：AI 现场改题局默认 0 星不直刷
+        assert get_state(page)["stars"] == stars_pre_remix
+        assert get_state(page)["gameSession"]["taintedByAi"] is True
 
         # 3. AI 快速导航（看彩虹图片）+ 按需单张截图
         page.click('[data-testid="bobo-talk-btn"]')

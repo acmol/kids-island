@@ -63,7 +63,34 @@ class StageCapture(BaseModel):
     target_client_id: str | None = Field(default=None, max_length=80)
 
 
-Command = Annotated[Union[StageShow, SubtitleSpeak, StageAct, StageEval, StageCapture], Field(discriminator="op")]
+class StarsSync(BaseModel):
+    op: Literal["stars.sync"]
+    awarded: int = Field(ge=-100, le=100)
+    total_stars: int = Field(ge=0)
+    daily_earned: int = Field(default=0, ge=0)
+    daily_limit: int = Field(default=15, ge=0)
+    ai_daily_earned: int = Field(default=0, ge=0)
+    ai_daily_limit: int = Field(default=8, ge=0)
+    reason: str = Field(default="", max_length=240)
+    source_type: str = Field(default="ai_custom_game", max_length=40)
+    js_injected: bool = False
+    new_outfits: list[str] = Field(default_factory=list)
+
+
+class StageDemoMode(BaseModel):
+    op: Literal["stage.demo_mode"]
+    enabled: bool = True
+    tainted_by_ai: bool = True
+    taint_reason: str = Field(default="ai_demo", max_length=40)
+    play_mode: Literal["normal", "demo"] = "demo"
+    session_id: str | None = Field(default=None, max_length=80)
+    label: str = Field(default="波波示范中 · 本局不计星", max_length=80)
+
+
+Command = Annotated[
+    Union[StageShow, SubtitleSpeak, StageAct, StageEval, StageCapture, StarsSync, StageDemoMode],
+    Field(discriminator="op"),
+]
 command_adapter: TypeAdapter = TypeAdapter(Command)
 
 

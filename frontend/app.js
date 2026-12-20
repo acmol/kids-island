@@ -30,6 +30,9 @@ const dom = {
   app: $("app"),
   mainStage: $("main-stage"),
   stageView: $("stage-view"),
+  stageTaintBadge: $("stage-taint-badge"),
+  stageTaintText: $("stage-taint-text"),
+  btnDemoRetry: $("btn-demo-retry"),
   childName: $("child-name"),
   starCount: $("star-count"),
   btnDress: $("btn-dress"),
@@ -138,6 +141,17 @@ const state = {
   parentTokenExp: 0,
   parentChallenge: null,
   parentReport: null,
+  parentMemoryTab: "overview",
+  gameSession: {
+    sessionId: null,
+    sourceType: "builtin",
+    playMode: "normal",
+    taintedByAi: false,
+    taintReason: "",
+    jsInjected: false,
+    startedAt: 0,
+  },
+  starQuota: null,
   ready: false,
   booting: false,
   openLayer: null,
@@ -539,6 +553,81 @@ function syncLessonMetaFromResponse(resp) {
   return meta;
 }
 
+const SUPPORTED_LOCAL_STAGE_OPS = new Set([
+  "stage.show",
+  "subtitle.speak",
+  "stage.act",
+  "stage.eval",
+  "stage.capture",
+  "stars.sync",
+  "stage.demo_mode",
+]);
+
+function renderStageTaintBadge({ showRetry = false, customText = "" } = {}) {
+  if (!dom.stageTaintBadge || !dom.stageTaintText) return;
+  const gs = state.gameSession;
+  const shouldShow = !!(gs && (gs.playMode === "demo" || gs.jsInjected));
+  dom.stageTaintBadge.hidden = !shouldShow;
+  dom.stageTaintBadge.classList.toggle("js-injected", !!(gs && gs.jsInjected && gs.playMode !== "demo"));
+  if (shouldShow) {
+    dom.stageTaintText.textContent = customText || (
+      gs.playMode === "demo"
+        ? "波波示范中 · 本局不计星"
+        : "波波协助/注入中 · 本局默认不计星"
+    );
+  }
+  if (dom.btnDemoRetry) {
+    dom.btnDemoRetry.hidden = !(shouldShow && showRetry);
+  }
+}
+
+function setGameSessionState(next = {}) {
+  state.gameSession = {
+    sessionId: next.sessionId !== undefined ? next.sessionId : null,
+    sourceType: next.sourceType || "builtin",
+    playMode: next.playMode || "normal",
+    taintedByAi: !!next.taintedByAi,
+    taintReason: next.taintReason || "",
+    jsInjected: !!next.jsInjected,
+    startedAt: next.startedAt || Date.now(),
+  };
+  renderStageTaintBadge({ showRetry: false });
+}
+
+async function restartCleanChallenge() {
+  const cur = state.currentLesson;
+  setGameSessionState({ playMode: "normal", taintedByAi: false, taintReason: "", jsInjected: false, startedAt: Date.now() });
+  if (cur && cur.id) {
+    await navigateToLesson(cur);
+    toast("轮到你来独立挑战啦，加油赢星星！", 1800);
+  } else {
+    showWelcomeCompanion();
+    toast("已切回独立挑战模式！", 1600);
+  }
+}
+
+async function reportHostJsInjected(detailObj = {}) {
+  const gs = state.gameSession;
+  const isDemo = gs.playMode === "demo";
+  gs.taintedByAi = true;
+  gs.jsInjected = true;
+  gs.taintReason = isDemo ? "ai_demo" : "host_js_injected";
+  renderStageTaintBadge({ customText: isDemo ? "波波示范中 · 本局不计星" : "波波协助/注入中 · 本局默认不计星" });
+  if (!state.profile) return;
+  try {
+    const resp = await state.api.post(`/api/profiles/${state.profile.id}/game-sessions/taint`, {
+      session_id: gs.sessionId || null,
+      taint_reason: "host_js_injected",
+      detail: typeof detailObj === "string" ? detailObj.slice(0, 180) : JSON.stringify(detailObj || {}).slice(0, 180),
+    });
+    if (resp && resp.session && resp.session.session_id) {
+      gs.sessionId = resp.session.session_id;
+    }
+  } catch (e) {
+    console.warn("[kids-island] reportHostJsInjected failed", e && e.message);
+  }
+}
+
 async function handleSupaiSdkAction(name, params = {}) {
   if (!state.profile) return { ok: false, error: "profile_not_ready" };
   const p = params && typeof params === "object" ? params : {};
@@ -596,6 +685,34 @@ async function handleSupaiSdkAction(name, params = {}) {
   }
   if (name === "stage_command") {
     if (p.op && typeof p.op === "string") {
+      if (!SUPPORTED_LOCAL_STAGE_OPS.has(p.op)) {
+        return {
+          ok: false,
+          error: "unsupported_op",
+          op: p.op,
+          message: `不支持通过 stage_command 执行 op=${p.op}；发星请调用受控工具 award_stars 或 keep_score_after_js_inject`,
+        };
+      }
+      if (p.op === "stage.show" && p.kind === "html") {
+        setGameSessionState({
+          sessionId: null,
+          sourceType: "ai_custom_game",
+          playMode: "normal",
+          taintedByAi: true,
+          taintReason: "ai_custom_game",
+          jsInjected: false,
+          startedAt: Date.now(),
+        });
+        state.api.post(`/api/profiles/${state.profile.id}/game-sessions/start`, {
+          source_type: "ai_custom_game",
+          lesson_id: p.lesson_id || "",
+          title: p.lesson_title || p.caption || "AI 现场小游戏",
+          domain: p.domain || "math",
+          template: "html",
+        }).then((s) => {
+          if (s && s.session_id) state.gameSession.sessionId = s.session_id;
+        }).catch(() => {});
+      }
       applyCommand(p, null, null);
       return { ok: true, applied: p.op };
     }
@@ -1122,6 +1239,27 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
         pack_id: null,
       };
     }
+    if (cmd.kind === "html") {
+      setGameSessionState({
+        sessionId: state.gameSession.taintReason === "ai_custom_game" ? state.gameSession.sessionId : null,
+        sourceType: "ai_custom_game",
+        playMode: "normal",
+        taintedByAi: true,
+        taintReason: "ai_custom_game",
+        jsInjected: false,
+        startedAt: Date.now(),
+      });
+    } else if (cmd.kind === "companion") {
+      setGameSessionState({
+        sessionId: null,
+        sourceType: "builtin",
+        playMode: "normal",
+        taintedByAi: false,
+        taintReason: "",
+        jsInjected: false,
+        startedAt: Date.now(),
+      });
+    }
     state.templateState = null;
     state.htmlSummary = null;
     if (state.gameFinish) state.gameFinish.onStageReset();
@@ -1169,6 +1307,12 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
   }
   if (cmd.op === "stage.eval") {
     if (cmd.target_client_id && cmd.target_client_id !== state.clientId) return;
+    state.gameSession.taintedByAi = true;
+    state.gameSession.jsInjected = true;
+    if (state.gameSession.playMode !== "demo") {
+      state.gameSession.taintReason = "sandbox_js_injected";
+    }
+    renderStageTaintBadge({ customText: "波波协助/注入中 · 本局默认不计星" });
     const res = state.stage.evalInSandbox(cmd.request_id || "", cmd.code || "");
     if (!res.sent && state.profile) {
       state.api.post(`/api/profiles/${state.profile.id}/frontend/eval/result`, {
@@ -1179,6 +1323,56 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
         error: res.error || "沙箱不可用",
       }).catch(() => {});
     }
+    return;
+  }
+  if (cmd.op === "stage.demo_mode") {
+    const enabled = cmd.enabled !== false;
+    state.gameSession.playMode = cmd.play_mode || (enabled ? "demo" : "normal");
+    state.gameSession.taintedByAi = cmd.tainted_by_ai !== undefined ? !!cmd.tainted_by_ai : enabled;
+    state.gameSession.taintReason = cmd.taint_reason || (enabled ? "ai_demo" : "");
+    if (cmd.taint_reason === "host_js_injected" || cmd.taint_reason === "sandbox_js_injected") {
+      state.gameSession.jsInjected = true;
+    }
+    if (cmd.session_id) state.gameSession.sessionId = cmd.session_id;
+    renderStageTaintBadge({ customText: cmd.label || "" });
+    scheduleStateReport(true);
+    return;
+  }
+  if (cmd.op === "stars.sync") {
+    if (!state.profile) return;
+    const prevUnlocked = new Set(state.unlocked);
+    const totalStars = Math.max(0, Number(cmd.total_stars) || 0);
+    const awarded = Number(cmd.awarded) || 0;
+    const backendNew = (Array.isArray(cmd.new_outfits) ? cmd.new_outfits : []).filter(Boolean);
+    state.profile.stars = totalStars;
+    const owned = new Set(state.profile.unlocked_outfits || []);
+    for (const id of backendNew) owned.add(id);
+    state.profile.unlocked_outfits = Array.from(owned);
+    state.starQuota = {
+      daily_earned: Number(cmd.daily_earned) || 0,
+      daily_limit: Number(cmd.daily_limit) || 15,
+      ai_daily_earned: Number(cmd.ai_daily_earned) || 0,
+      ai_daily_limit: Number(cmd.ai_daily_limit) || 8,
+    };
+    refreshUnlocked();
+    updateHeader();
+    applyOutfit();
+    const newlyVisible = backendNew.filter((id) => !prevUnlocked.has(id) && state.outfits.some((o) => o.id === id));
+    if (awarded > 0) {
+      state.rewards.celebrate({
+        stars: Math.min(3, awarded),
+        starsAwarded: awarded,
+        totalStars,
+        newOutfits: newlyVisible,
+        stageRect: dom.stageView.getBoundingClientRect(),
+      });
+      toast(`太棒啦！获得 ${awarded} 颗新星星`, 2000);
+    }
+    if (newlyVisible.length) {
+      const names = newlyVisible.map((id) => outfitName(id)).join("、");
+      toast(`解锁新配饰：${names}！去换装间看看吧`, 2600);
+    }
+    scheduleStateReport(true);
     return;
   }
   if (cmd.op === "stage.capture") {
@@ -1402,6 +1596,30 @@ function handleSandboxGameMessage(ev, raw) {
     const meta = state.currentLesson || {};
     const isHtmlSandbox = st.kind === "html" && (!meta.id || meta.template === "ai_remix_html");
     const d = checked.data;
+    if (isHtmlSandbox && state.profile) {
+      const hostDur = state.gameSession.startedAt > 0
+        ? Math.max(0, Math.round((Date.now() - state.gameSession.startedAt) / 1000))
+        : (d.duration_sec || 0);
+      const qTotal = d.total_count ?? d.attempts ?? d.correct_count ?? 0;
+      const cTotal = d.correct_count ?? (d.cleared ? qTotal : 0);
+      state.api.post(`/api/profiles/${state.profile.id}/game-sessions/finish`, {
+        session_id: state.gameSession.sessionId || null,
+        game_name: resolveCurrentGameName(d.game_name),
+        lesson_id: d.lesson_id || meta.id || "",
+        domain: meta.domain || "math",
+        cleared: !!d.cleared,
+        score: d.score,
+        valid_questions: Number(qTotal) || 0,
+        correct_count: Number(cTotal) || 0,
+        wrong_count: Number(d.wrong_count) || 0,
+        host_duration_sec: hostDur,
+        evidence: { source: "postMessage:game_finished", run_id: d.run_id || "" },
+      }).then((res) => {
+        if (res && res.session && res.session.session_id) {
+          state.gameSession.sessionId = res.session.session_id;
+        }
+      }).catch(() => {});
+    }
     state.gameFinish.notifyFinish({
       sourceType: isHtmlSandbox ? "html_sandbox" : "builtin",
       gameName: resolveCurrentGameName(d.game_name),
@@ -1439,8 +1657,10 @@ async function submitLessonResult(data) {
   const meta = state.currentLesson || {};
   const isRemix = data.template === "ai_remix_html" || String(data.lesson_id || "").startsWith("remix-") || (!meta.id && meta.template === "ai_remix_html");
   const isHtmlSandbox = isRemix || (st.kind === "html" && !meta.id);
+  const gs = state.gameSession;
   const payload = {
-    lesson_id: isRemix ? (data.lesson_id || `remix-${Date.now()}`) : (meta.id || data.lesson_id || `adhoc-${Date.now()}`),
+    // 封堵 remix-${Date.now()} 无限刷星漏洞：自定义/改写游戏不再凭时间戳伪造新 lesson_id 直刷星星，统一由后端标记 ai_custom_game 默认 0 分
+    lesson_id: isRemix ? (meta.id || "ai-custom-html") : (meta.id || data.lesson_id || "adhoc-lesson"),
     pack_id: isRemix ? null : (meta.id ? (meta.pack_id || state.catalog.pack_id) : ""),
     domain: isRemix ? (data.domain || "math") : (meta.domain || data.domain || "math"),
     template: isRemix ? (data.template || "ai_remix_html") : (meta.template || meta.kind || "template"),
@@ -1450,6 +1670,10 @@ async function submitLessonResult(data) {
     hints_used: clamp(Math.round(Number(data.hints_used) || 0), 0, 1000),
     duration_sec: clamp(Math.round(Number(data.duration_sec) || 1), 0, 10800),
     wrong_details: Array.isArray(data.wrong_details) ? data.wrong_details.slice(0, 50) : [],
+    game_session_id: gs.sessionId || null,
+    play_mode: gs.playMode || "normal",
+    tainted_by_ai: !!(gs.taintedByAi || isHtmlSandbox),
+    taint_reason: gs.taintReason || (isHtmlSandbox ? "ai_custom_game" : null),
   };
   if (Array.isArray(data.learned_chars)) payload.learned_chars = data.learned_chars.slice(0, 64);
   if (state.bridge) state.bridge.pushAction("lesson_result", { lesson_id: payload.lesson_id, score: payload.score });
@@ -1461,23 +1685,45 @@ async function submitLessonResult(data) {
     const owned = new Set(state.profile.unlocked_outfits || []);
     for (const id of backendNew) owned.add(id);
     state.profile.unlocked_outfits = Array.from(owned);
+    if (resp.daily_limit != null) {
+      state.starQuota = {
+        daily_earned: Number(resp.daily_earned) || 0,
+        daily_limit: Number(resp.daily_limit) || 15,
+        ai_daily_earned: Number(resp.ai_daily_earned) || 0,
+        ai_daily_limit: Number(resp.ai_daily_limit) || 8,
+      };
+    }
     refreshUnlocked();
     if (!state.selectedOutfit && state.unlocked.has("dino_hat")) state.selectedOutfit = "dino_hat";
     updateHeader();
     applyOutfit();
     const newlyVisible = backendNew.filter((id) => !prevUnlocked.has(id) && state.outfits.some((o) => o.id === id));
-    state.rewards.celebrate({
-      stars: resp.stars,
-      starsAwarded: resp.stars_awarded,
-      totalStars: resp.total_stars,
-      newOutfits: newlyVisible,
-      stageRect: dom.stageView.getBoundingClientRect(),
-    });
-    if (newlyVisible.length) {
-      const names = newlyVisible.map((id) => outfitName(id)).join("、");
-      toast(`解锁新配饰：${names}！去换装间看看吧`, 2600);
-    } else if (resp.first_clear) {
-      toast(`闯关成功！获得 ${resp.stars} 颗星星`, 1700);
+    if (resp.play_mode === "demo" || resp.decision_status === "skipped_demo_mode") {
+      renderStageTaintBadge({ showRetry: true, customText: "波波示范完成啦 · 本局不计星" });
+      toast("波波示范完成啦！点「轮到我来试试！」自己闯关赢星星吧", 2600);
+    } else if (resp.tainted_by_ai && Number(resp.stars_awarded || 0) === 0) {
+      if (resp.decision_status === "default_zero_js_injected") {
+        renderStageTaintBadge({ showRetry: true, customText: "本局含 JS 注入 · 默认 0 颗星" });
+        toast("本局含协助注入，默认不计星", 2200);
+      } else {
+        toast("小游戏完成啦！波波正在看看你的表现～", 1800);
+      }
+    } else {
+      state.rewards.celebrate({
+        stars: resp.stars,
+        starsAwarded: resp.stars_awarded,
+        totalStars: resp.total_stars,
+        newOutfits: newlyVisible,
+        stageRect: dom.stageView.getBoundingClientRect(),
+      });
+      if (newlyVisible.length) {
+        const names = newlyVisible.map((id) => outfitName(id)).join("、");
+        toast(`解锁新配饰：${names}！去换装间看看吧`, 2600);
+      } else if (resp.decision_status === "capped_daily") {
+        toast("今天的星星罐子已经装满啦，继续开心玩吧！", 2400);
+      } else if (resp.first_clear) {
+        toast(`闯关成功！获得 ${resp.stars_awarded} 颗星星`, 1700);
+      }
     }
     if (state.gameFinish) {
       const totalCount = data.total_count ?? data.rounds ?? data.keywords_total ?? null;
@@ -1762,6 +2008,19 @@ async function navigateToLesson(lesson) {
       client_id: state.bridge ? state.bridge.getClientId() : null,
     });
     if (resp.warnings && resp.warnings.length) console.info("[kids-island] navigate warnings", resp.warnings);
+    if (resp.game_session) {
+      setGameSessionState({
+        sessionId: resp.game_session.session_id,
+        sourceType: resp.game_session.source_type || "builtin",
+        playMode: resp.game_session.play_mode || "normal",
+        taintedByAi: !!resp.game_session.tainted_by_ai,
+        taintReason: resp.game_session.taint_reason || "",
+        jsInjected: !!resp.game_session.js_injected,
+        startedAt: Date.now(),
+      });
+    } else {
+      setGameSessionState({ sessionId: null, sourceType: "builtin", playMode: "normal", taintedByAi: false, taintReason: "", jsInjected: false, startedAt: Date.now() });
+    }
     const id = Array.isArray(resp.event_ids) && resp.event_ids.length ? resp.event_ids[0] : null;
     if (resp.command) applyCommand(resp.command, id, lesson);
     if (state.pendingLessonMeta === lesson) state.pendingLessonMeta = null;
@@ -2092,6 +2351,337 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
     ));
   }
   frag.appendChild(kpiGrid);
+
+  /* ---------- #714 今日星星罐子与配额卡 ---------- */
+  const sq = rep.star_quota || {};
+  const scfg = rep.star_settings || {};
+  const totEarned = Number(sq.today_total_earned) || 0;
+  const totLimit = Number(sq.daily_total_limit || scfg.daily_total_limit || 15);
+  const aiEarned = Number(sq.today_ai_earned) || 0;
+  const aiLimit = Number(sq.daily_ai_limit ?? scfg.daily_ai_limit ?? 8);
+  const blockedCnt = Number(sq.today_blocked_or_decayed_count) || 0;
+  const totPct = clamp(totLimit > 0 ? Math.round((totEarned / totLimit) * 100) : 0, 0, 100);
+  const aiPct = clamp(aiLimit > 0 ? Math.round((aiEarned / aiLimit) * 100) : 0, 0, 100);
+  const quotaCard = h("div", { class: "panel-card", "data-testid": "parent-star-quota" },
+    h("h3", null, "今日星星罐子与配额", h("span", { class: "hint-text", text: scfg.ai_award_paused ? "AI 发星已暂停" : "双池硬限额保护中" })),
+    h("div", { class: "quota-bars" },
+      h("div", { class: "quota-row" },
+        h("div", { class: "quota-row-head" },
+          h("span", { text: "今日总星星上限" }),
+          h("span", { "data-testid": "quota-total-text", text: `${totEarned} / ${totLimit} 颗` })
+        ),
+        h("div", { class: "quota-bar-track" }, h("div", { class: "quota-bar-fill", style: `width:${totPct}%` }))
+      ),
+      h("div", { class: "quota-row" },
+        h("div", { class: "quota-row-head" },
+          h("span", { text: "其中 AI 自主奖励子上限" }),
+          h("span", { "data-testid": "quota-ai-text", text: scfg.ai_award_paused ? "已暂停（0 颗）" : `${aiEarned} / ${aiLimit} 颗` })
+        ),
+        h("div", { class: "quota-bar-track" }, h("div", { class: "quota-bar-fill ai", style: `width:${aiPct}%` }))
+      )
+    ),
+    h("div", { class: "quota-meta-line" },
+      h("span", { "data-testid": "quota-blocked-text", text: `今日触发衰减/拦截/演示不计星：${blockedCnt} 次` }),
+      h("span", { text: `重复递减：${scfg.repeat_decay_enabled !== false ? "已开启 (100%→50%→0%)" : "已关闭"}` })
+    )
+  );
+  frag.appendChild(quotaCard);
+
+  /* ---------- #714 星星发放审计明细（最近 20 条） ---------- */
+  const ledger = Array.isArray(rep.star_ledger) ? rep.star_ledger : [];
+  const ledgerCard = h("div", { class: "panel-card", "data-testid": "parent-star-ledger" },
+    h("h3", null, "星星发放审计明细", h("span", { class: "hint-text", text: `最近 ${ledger.length} 条` }))
+  );
+  if (ledger.length) {
+    const listEl = h("div", { class: "ledger-list" });
+    const srcMap = {
+      builtin_lesson: ["内置课", "badge-builtin"],
+      ai_custom_game: ["AI 现场游戏", "badge-ai"],
+      js_inject_keep_score: ["JS 注入保留", "badge-js"],
+      voice_interaction: ["语音突破", "badge-ai"],
+      parent_adjust: ["家长微调", "badge-parent"],
+    };
+    for (const item of ledger) {
+      const [srcLabel, srcCls] = srcMap[item.source_type] || [item.source_type || "其他", "badge-decay"];
+      const badges = [];
+      if (item.source_type === "js_inject_keep_score") {
+        badges.push(h("span", {
+          class: "ledger-badge badge-js",
+          "data-testid": "ledger-js-flag",
+          text: "含 JS 注入 · keep_score 保留",
+        }));
+      } else {
+        badges.push(h("span", { class: `ledger-badge ${srcCls}`, text: srcLabel }));
+        if (item.js_injected) {
+          badges.push(h("span", {
+            class: "ledger-badge badge-js",
+            "data-testid": "ledger-js-flag",
+            text: "含 JS 注入",
+          }));
+        }
+      }
+      if (item.play_mode === "demo" || item.decision_status === "skipped_demo_mode" || item.decision_status === "rejected_demo_mode") {
+        badges.push(h("span", { class: "ledger-badge badge-demo", text: "演示代玩 · 0星" }));
+      }
+      if (item.decision_status === "decayed_to_zero") {
+        badges.push(h("span", { class: "ledger-badge badge-decay", text: "重复衰减归零" }));
+      } else if (item.decision_status === "rejected_ack_mismatch") {
+        badges.push(h("span", { class: "ledger-badge badge-js", text: "ack 校验拦截" }));
+      } else if (item.decision_status === "rejected_trivial") {
+        badges.push(h("span", { class: "ledger-badge badge-decay", text: "反水局拦截" }));
+      } else if (item.decision_status === "capped_daily" || item.decision_status === "capped_ai_daily") {
+        badges.push(h("span", { class: "ledger-badge badge-decay", text: "已达今日上限" }));
+      }
+      const deltaNum = Number(item.awarded_stars) || 0;
+      const starText = deltaNum > 0 ? `+${deltaNum} ★` : (deltaNum < 0 ? `${deltaNum} ★` : "0 ★");
+      listEl.appendChild(h("div", {
+        class: `ledger-row${item.js_injected ? " flagged-js" : ""}`,
+        "data-testid": `ledger-item-${item.id}`,
+        "data-decision": item.decision_status || "",
+      },
+        h("div", { class: "ledger-top" },
+          h("div", { class: "ledger-badges" }, ...badges, h("strong", { text: item.title || item.game_or_lesson_id || "记录" })),
+          h("span", { class: `ledger-stars${deltaNum === 0 ? " zero" : ""}`, text: starText })
+        ),
+        h("div", { class: "ledger-reason", text: item.reason || item.decision_status || "" }),
+        h("div", { class: "ledger-time", text: `${item.created_at || item.day || ""}${item.difficulty_tier ? " · " + item.difficulty_tier : ""} · 余额 ${item.balance_after} 颗` })
+      ));
+    }
+    ledgerCard.appendChild(listEl);
+  } else {
+    ledgerCard.appendChild(h("div", { class: "empty-tip", text: "暂无星星发放审计记录" }));
+  }
+  frag.appendChild(ledgerCard);
+
+  /* ---------- #714 星星激励规则与家长手动微调 ---------- */
+  const starRulesCard = h("div", { class: "panel-card", "data-testid": "parent-star-rules" },
+    h("h3", null, "星星激励规则设置", h("span", { class: "hint-text", text: "随时可调上限或一键暂停 AI 发星" }))
+  );
+  const dailyTotalInput = h("input", {
+    type: "number", id: "parent-star-total-limit", min: 5, max: 30, step: 1,
+    value: String(totLimit), inputmode: "numeric", "data-testid": "parent-star-total-limit",
+  });
+  const dailyAiInput = h("input", {
+    type: "number", id: "parent-star-ai-limit", min: 0, max: 15, step: 1,
+    value: String(aiLimit), inputmode: "numeric", "data-testid": "parent-star-ai-limit",
+  });
+  const pauseAiCb = h("input", { type: "checkbox", id: "parent-pause-ai", "data-testid": "parent-pause-ai" });
+  pauseAiCb.checked = !!scfg.ai_award_paused;
+  const decayCb = h("input", { type: "checkbox", id: "parent-decay-enabled", "data-testid": "parent-decay-enabled" });
+  decayCb.checked = scfg.repeat_decay_enabled !== false;
+  const starRuleStatus = h("span", { class: "save-status", "data-testid": "parent-star-rule-status" });
+  const saveStarRuleBtn = h("button", { type: "button", class: "primary-btn", "data-testid": "parent-save-star-rules", text: "保存星星规则" });
+  saveStarRuleBtn.addEventListener("click", async () => {
+    const dt = Number(dailyTotalInput.value);
+    const da = Number(dailyAiInput.value);
+    if (!Number.isInteger(dt) || dt < 5 || dt > 30 || !Number.isInteger(da) || da < 0 || da > 15) {
+      starRuleStatus.textContent = "总上限需 5~30，AI 子上限需 0~15";
+      starRuleStatus.classList.add("err");
+      return;
+    }
+    starRuleStatus.classList.remove("err");
+    starRuleStatus.textContent = "保存中…";
+    try {
+      await state.api.patch(`/api/parent/profiles/${state.profile.id}/star-settings?parent_token=${encodeURIComponent(state.parentToken)}`, {
+        daily_total_limit: dt,
+        daily_ai_limit: da,
+        ai_award_paused: pauseAiCb.checked,
+        repeat_decay_enabled: decayCb.checked,
+      }, { "X-Parent-Token": state.parentToken });
+      starRuleStatus.textContent = `已保存：总上限 ${dt} / AI ${pauseAiCb.checked ? "已暂停" : da}`;
+      toast("星星规则已更新", 1600);
+      loadParentReport();
+    } catch (e) {
+      starRuleStatus.textContent = "保存失败，请重试";
+      starRuleStatus.classList.add("err");
+    }
+  });
+  const adjDeltaInput = h("input", { type: "number", min: -30, max: 30, value: "1", "data-testid": "parent-adjust-delta", "aria-label": "手动调整星数" });
+  const adjReasonInput = h("input", { type: "text", maxlength: 120, placeholder: "填写微调理由（必填，记入审计流水）", "data-testid": "parent-adjust-reason" });
+  const adjBtn = h("button", { type: "button", class: "mini-btn", "data-testid": "parent-adjust-btn", text: "微调星星" });
+  adjBtn.addEventListener("click", async () => {
+    const delta = Number(adjDeltaInput.value);
+    const reason = adjReasonInput.value.trim();
+    if (!Number.isInteger(delta) || delta === 0 || reason.length < 2) {
+      starRuleStatus.textContent = "请填写非零星数与至少 2 字理由";
+      starRuleStatus.classList.add("err");
+      return;
+    }
+    try {
+      const resp = await state.api.post(`/api/parent/profiles/${state.profile.id}/stars/adjust?parent_token=${encodeURIComponent(state.parentToken)}`, {
+        delta, reason,
+      }, { "X-Parent-Token": state.parentToken });
+      state.profile.stars = resp.total_stars;
+      updateHeader();
+      adjReasonInput.value = "";
+      toast(`已调整 ${delta > 0 ? "+" + delta : delta} 颗星`, 1600);
+      loadParentReport();
+    } catch (e) {
+      starRuleStatus.textContent = "微调失败，请重试";
+      starRuleStatus.classList.add("err");
+    }
+  });
+  starRulesCard.appendChild(h("div", { class: "settings-grid" },
+    h("div", { class: "field" }, h("label", { for: "parent-star-total-limit", text: "每日总星星上限（5~30 颗）" }), dailyTotalInput),
+    h("div", { class: "field" }, h("label", { for: "parent-star-ai-limit", text: "AI 自主发星每日子上限（0~15 颗，设 0 即暂停）" }), dailyAiInput),
+    h("label", { class: "checkbox-row" }, pauseAiCb, h("span", { text: "一键暂停 AI 自主发星（仅保留内置课程得星）" })),
+    h("label", { class: "checkbox-row" }, decayCb, h("span", { text: "开启同知识点重复游玩衰减（100% → 50% → 0%）" })),
+    h("div", { class: "save-row" }, saveStarRuleBtn, starRuleStatus),
+    h("div", { class: "inline-adjust-row" }, adjDeltaInput, adjReasonInput, adjBtn)
+  ));
+  frag.appendChild(starRulesCard);
+
+  /* ---------- #714 孩子细颗粒度学习记忆档案（查看 / 校正 / 回滚） ---------- */
+  const mem = rep.learning_memory || {};
+  const memSkills = Array.isArray(mem.skills) ? mem.skills : [];
+  const memRevs = Array.isArray(mem.revisions) ? mem.revisions : [];
+  const memCard = h("div", { class: "panel-card", "data-testid": "parent-learning-memory" },
+    h("h3", null, "孩子细颗粒度学习记忆档案", h("span", { class: "hint-text", text: `${mem.file_name || "profile.md"} · v${mem.version || 1}` }))
+  );
+  const memTabs = [
+    ["overview", "总览"],
+    ["math", "数学"],
+    ["literacy", "识字"],
+    ["pinyin", "拼音"],
+    ["other", "编程/科普"],
+    ["revisions", `快照回滚(${memRevs.length})`],
+  ];
+  const tabBar = h("div", { class: "memory-tabs" });
+  const memContent = h("div", { class: "memory-box", "data-testid": "parent-memory-content" });
+  const statusMap = { mastered: "【已熟练】", learning: "【学习中】", needs_review: "【需巩固】", unstarted: "【未接触】" };
+
+  function renderMemTab() {
+    const active = state.parentMemoryTab || "overview";
+    for (const btn of tabBar.querySelectorAll("button")) {
+      btn.classList.toggle("active", btn.dataset.tab === active);
+    }
+    const box = document.createDocumentFragment();
+    if (active === "overview") {
+      const ov = (mem.summary && mem.summary.domain_overview) || {};
+      for (const [k, label] of [["math", "数学"], ["literacy", "识字"], ["pinyin", "拼音"], ["coding", "编程"], ["science", "科普"]]) {
+        box.appendChild(h("div", { class: "list-row" },
+          h("span", { text: label }),
+          h("span", { class: "muted", text: ov[k] || "尚未记录" })
+        ));
+      }
+      const ms = Array.isArray(mem.milestones) ? mem.milestones : [];
+      if (ms.length) {
+        for (const m of ms.slice(0, 3)) {
+          box.appendChild(h("div", { class: "memory-skill-row" },
+            h("div", { class: "memory-skill-main" },
+              h("strong", { text: `${m.day || ""} · 【${m.category || "成长"}】` }),
+              h("span", { class: "memory-skill-note", text: m.text || "" })
+            )
+          ));
+        }
+      }
+    } else if (active === "revisions") {
+      if (!memRevs.length) {
+        box.appendChild(h("div", { class: "empty-tip", text: "暂无历史快照，档案发生更新时会自动备份" }));
+      } else {
+        for (const rv of memRevs.slice(0, 8)) {
+          const rbBtn = h("button", { type: "button", class: "mini-btn", "data-testid": `rollback-rev-${rv.id}`, text: "回滚到此版" });
+          rbBtn.addEventListener("click", async () => {
+            try {
+              await state.api.post(`/api/parent/profiles/${state.profile.id}/learning-memory/rollback?parent_token=${encodeURIComponent(state.parentToken)}`, {
+                revision_id: rv.id,
+              }, { "X-Parent-Token": state.parentToken });
+              toast(`已回滚至 v${rv.version}`, 1800);
+              loadParentReport();
+            } catch (e) {
+              toast("回滚失败，请重试", 1800);
+            }
+          });
+          box.appendChild(h("div", { class: "memory-skill-row" },
+            h("div", { class: "memory-skill-main" },
+              h("strong", { text: `v${rv.version} · ${rv.summary || rv.actor}` }),
+              h("span", { class: "ledger-time", text: rv.created_at || "" })
+            ),
+            rbBtn
+          ));
+        }
+      }
+    } else {
+      const doms = active === "other" ? ["coding", "english", "science"] : [active];
+      const filtered = memSkills.filter((s) => doms.includes(s.domain));
+      if (!filtered.length) {
+        box.appendChild(h("div", { class: "empty-tip", text: "该学科暂无细颗粒度记录，可在下方手动添加或等波波互动后写入" }));
+      } else {
+        for (const s of filtered) {
+          const delBtn = h("button", { type: "button", class: "mini-btn", "data-testid": `del-skill-${s.skill_tag}`, text: "删除" });
+          delBtn.addEventListener("click", async () => {
+            try {
+              await state.api.post(`/api/parent/profiles/${state.profile.id}/learning-memory/edit?parent_token=${encodeURIComponent(state.parentToken)}`, {
+                ops: [{ op: "delete_skill", domain: s.domain, skill_tag: s.skill_tag }],
+                summary: `家长删除知识点 ${s.skill_tag}`,
+              }, { "X-Parent-Token": state.parentToken });
+              toast("已删除并自动留存快照", 1600);
+              loadParentReport();
+            } catch (e) {
+              toast("删除失败", 1600);
+            }
+          });
+          box.appendChild(h("div", { class: "memory-skill-row", "data-testid": `mem-skill-${s.skill_tag}` },
+            h("div", { class: "memory-skill-main" },
+              h("strong", { text: `${statusMap[s.status] || s.status} ${s.label || s.skill_tag} (${s.skill_tag})` }),
+              h("span", { class: "memory-skill-note", text: s.boundary_note || "—" }),
+              s.stuck_point ? h("span", { class: "ledger-time", text: `卡壳点：${s.stuck_point}` }) : null
+            ),
+            delBtn
+          ));
+        }
+      }
+    }
+    memContent.replaceChildren(box);
+  }
+
+  for (const [tid, label] of memTabs) {
+    const b = h("button", { type: "button", class: "memory-tab", "data-tab": tid, "data-testid": `mem-tab-${tid}`, text: label });
+    b.addEventListener("click", () => {
+      state.parentMemoryTab = tid;
+      renderMemTab();
+    });
+    tabBar.appendChild(b);
+  }
+  memCard.appendChild(tabBar);
+  memCard.appendChild(memContent);
+  renderMemTab();
+
+  // 家长快捷校正知识点表单
+  const editDom = h("select", { "data-testid": "mem-edit-domain" },
+    ...[["math", "数学"], ["literacy", "识字"], ["pinyin", "拼音"], ["coding", "编程"], ["english", "英语"], ["science", "科普"]].map(([v, l]) => h("option", { value: v, text: l }))
+  );
+  const editStatus = h("select", { "data-testid": "mem-edit-status" },
+    ...[["mastered", "已熟练"], ["learning", "学习中"], ["needs_review", "需巩固"], ["unstarted", "未接触"]].map(([v, l]) => h("option", { value: v, text: l }))
+  );
+  const editTag = h("input", { type: "text", placeholder: "skill_tag（如 add_within_10）", "data-testid": "mem-edit-tag" });
+  const editNote = h("input", { type: "text", placeholder: "掌握边界说明（如 10以内加减已熟练）", "data-testid": "mem-edit-note" });
+  const editBtn = h("button", { type: "button", class: "mini-btn", "data-testid": "mem-edit-save", text: "保存校正" });
+  editBtn.addEventListener("click", async () => {
+    const tag = editTag.value.trim().toLowerCase();
+    const note = editNote.value.trim();
+    if (!/^[a-z0-9][a-z0-9_.-]{1,63}$/.test(tag)) {
+      toast("skill_tag 需 2~64 位小写字母/数字/下划线", 2000);
+      return;
+    }
+    try {
+      await state.api.post(`/api/parent/profiles/${state.profile.id}/learning-memory/edit?parent_token=${encodeURIComponent(state.parentToken)}`, {
+        ops: [{ op: "upsert_skill", domain: editDom.value, skill_tag: tag, status: editStatus.value, boundary_note: note }],
+        summary: `家长校正 ${tag}`,
+      }, { "X-Parent-Token": state.parentToken });
+      editTag.value = "";
+      editNote.value = "";
+      toast("学习档案已更新并保存快照", 1600);
+      loadParentReport();
+    } catch (e) {
+      toast("校正失败，请检查输入", 1800);
+    }
+  });
+  memCard.appendChild(h("div", { class: "memory-edit-form" },
+    h("div", { class: "memory-edit-row" }, editDom, editStatus),
+    h("div", { class: "memory-edit-row" }, editTag, editNote, editBtn)
+  ));
+  frag.appendChild(memCard);
 
   const domainCard = h("div", { class: "panel-card" },
     h("h3", null, "四大领域正确率", h("span", { class: "hint-text", text: "按答题记录计算" }))
@@ -2445,6 +3035,16 @@ function bindUi() {
     state.sfx.play("tap");
     loadParentReport();
   });
+  if (dom.btnDemoRetry) {
+    dom.btnDemoRetry.addEventListener("click", () => {
+      state.sfx.play("tap");
+      restartCleanChallenge();
+    });
+  }
+  // 监听平台 #716 通用 JS 注入事件（supai 零业务耦合）：一旦触发立即将本局置为默认清 0
+  window.addEventListener("supai:agent-js-injected", (ev) => {
+    reportHostJsInjected((ev && ev.detail) || { event: "supai:agent-js-injected" });
+  });
   dom.restContinue.addEventListener("click", () => closeRestScreen());
   dom.parentAnswer.addEventListener("input", () => {
     dom.parentAnswer.value = dom.parentAnswer.value.replace(/\D/g, "").slice(0, 4);
@@ -2583,6 +3183,8 @@ function publicState() {
     unlockedOutfits: Array.from(state.unlocked),
     currentLesson: state.currentLesson ? { id: state.currentLesson.id, title: state.currentLesson.title, kind: state.currentLesson.kind } : null,
     parentUnlocked: !!(state.parentToken && Date.now() < state.parentTokenExp),
+    gameSession: { ...state.gameSession },
+    starQuota: state.starQuota ? { ...state.starQuota } : null,
     restOpen: state.restOpen,
     playtime: { ...state.playtime },
     sse: document.body.dataset.sse || null,

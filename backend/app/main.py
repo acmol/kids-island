@@ -13,7 +13,7 @@ from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import auth, scoring
+from . import auth, learning_memory, scoring, star_policy
 from .agent_bridge import FrontendBridgeHub
 from .ai import AIProvider, make_provider
 from .bridge import StateBridge, serialized_size
@@ -493,6 +493,23 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         oid, source = auth.resolve_owner(request, settings)
         return {"id": oid, "source": source, "local": source == "local_fallback"}
 
+    _SPOOF_TRUST_KEYS = {
+        "viewer_is_site_owner_or_admin",
+        "viewer_trust",
+        "viewer_role",
+        "allow_debug_and_master_notify",
+        "is_admin",
+        "is_owner",
+        "is_site_owner",
+    }
+
+    def _strip_spoofed_trust(obj: Any) -> Any:
+        if isinstance(obj, dict):
+            return {k: _strip_spoofed_trust(v) for k, v in obj.items() if k not in _SPOOF_TRUST_KEYS}
+        if isinstance(obj, list):
+            return [_strip_spoofed_trust(v) for v in obj]
+        return obj
+
     # ---- 档案 ----
     @app.get("/api/profiles", tags=["profiles"])
     def list_profiles(owner: Owner, conn: Db):
@@ -537,12 +554,93 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     @app.get("/api/parent/profiles/{pid}/report", tags=["parent"])
     def parent_report(pid: int, owner: Parent, conn: Db, days: int = Query(7, ge=1, le=90)):
         row = own_profile(conn, owner, pid)
-        today = day_now()[0]
-        return {"profile": profile_out(row),
-                "stats": scoring.stats(conn, row, sorted(app.state.courses.domain_ids()), today, days),
-                "wrong_book": scoring.wrong_book(conn, pid),
-                "known_hanzi": scoring.known_hanzi(conn, pid),
-                "playtime": scoring.playtime_status(conn, row, today)}
+        today, now = day_now()
+        now_ts = app.state.clock().timestamp()
+        mem_dir = settings.resolved_learning_memory_dir()
+        return {
+            "profile": profile_out(row),
+            "stats": scoring.stats(conn, row, sorted(app.state.courses.domain_ids()), today, days),
+            "wrong_book": scoring.wrong_book(conn, pid),
+            "known_hanzi": scoring.known_hanzi(conn, pid),
+            "playtime": scoring.playtime_status(conn, row, today),
+            "star_quota": star_policy.get_quota(conn, row, day=today, now=now, now_ts=now_ts),
+            "star_settings": star_policy.get_star_settings(conn, pid, now),
+            "star_ledger": star_policy.list_ledger(conn, pid, limit=20),
+            "learning_memory": learning_memory.get_learning_memory(
+                conn, row, mem_dir, now=now, section="full", include_revisions=True
+            ),
+        }
+
+    @app.patch("/api/parent/profiles/{pid}/star-settings", tags=["parent"])
+    def parent_star_settings(pid: int, body: star_policy.StarSettingsPatchBody, owner: Parent, conn: Db):
+        own_profile(conn, owner, pid)
+        today, now = day_now()
+        now_ts = app.state.clock().timestamp()
+        updated = star_policy.update_star_settings(conn, pid, body, now)
+        row = own_profile(conn, owner, pid)
+        log.info("parent star settings saved profile=%s cfg=%s", pid, updated)
+        return {
+            "star_settings": updated,
+            "star_quota": star_policy.get_quota(conn, row, day=today, now=now, now_ts=now_ts),
+        }
+
+    @app.post("/api/parent/profiles/{pid}/stars/adjust", tags=["parent"])
+    def parent_stars_adjust(pid: int, body: star_policy.ParentStarAdjustBody, owner: Parent, conn: Db):
+        row = own_profile(conn, owner, pid)
+        today, now = day_now()
+        now_ts = app.state.clock().timestamp()
+        res = star_policy.parent_adjust_stars(
+            conn, row, body, outfits=app.state.courses.outfits(), day=today, now=now, now_ts=now_ts
+        )
+        sync_cmd = res.pop("sync_command", None)
+        event_ids = emit(pid, [sync_cmd]) if sync_cmd else []
+        return {**res, "event_ids": event_ids}
+
+    @app.get("/api/parent/profiles/{pid}/star-ledger", tags=["parent"])
+    def parent_star_ledger(pid: int, owner: Parent, conn: Db, limit: int = Query(20, ge=1, le=100)):
+        own_profile(conn, owner, pid)
+        return {"ledger": star_policy.list_ledger(conn, pid, limit=limit)}
+
+    @app.get("/api/parent/profiles/{pid}/learning-memory", tags=["parent"])
+    def parent_learning_memory(pid: int, owner: Parent, conn: Db):
+        row = own_profile(conn, owner, pid)
+        _, now = day_now()
+        return learning_memory.get_learning_memory(
+            conn, row, settings.resolved_learning_memory_dir(), now=now, section="full", include_revisions=True
+        )
+
+    @app.post("/api/parent/profiles/{pid}/learning-memory/edit", tags=["parent"])
+    def parent_learning_memory_edit(pid: int, body: learning_memory.LearningMemoryPatchRequest, owner: Parent, conn: Db):
+        row = own_profile(conn, owner, pid)
+        today, now = day_now()
+        try:
+            res = learning_memory.patch_learning_memory(
+                conn,
+                row,
+                settings.resolved_learning_memory_dir(),
+                body.ops,
+                actor="parent",
+                summary=body.summary or "家长看板校正",
+                day=today,
+                now=now,
+            )
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        return res
+
+    class RollbackMemoryBody(BaseModel):
+        revision_id: int = Field(ge=1)
+
+    @app.post("/api/parent/profiles/{pid}/learning-memory/rollback", tags=["parent"])
+    def parent_learning_memory_rollback(pid: int, body: RollbackMemoryBody, owner: Parent, conn: Db):
+        row = own_profile(conn, owner, pid)
+        _, now = day_now()
+        try:
+            return learning_memory.rollback_learning_memory(
+                conn, row, settings.resolved_learning_memory_dir(), body.revision_id, now=now
+            )
+        except KeyError as e:
+            raise HTTPException(404, str(e))
 
     @app.patch("/api/parent/profiles/{pid}/settings", tags=["parent"])
     def parent_settings(pid: int, body: ParentSettings, owner: Parent, conn: Db):
@@ -562,6 +660,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         own_profile(conn, owner, pid)
         conn.execute("DELETE FROM profiles WHERE id=?", (pid,))
         conn.commit()
+        learning_memory.delete_memory_file(settings.resolved_learning_memory_dir(), pid)
         app.state.hub.drop(pid)
         app.state.state_bridge.drop(pid)
 
@@ -663,6 +762,18 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         nav_now = body.should_navigate()
         if nav_now and body.profile_id is not None:
             own_profile(conn, owner, body.profile_id)
+            _, now_s = day_now()
+            star_policy.start_game_session(
+                conn,
+                body.profile_id,
+                source_type="dynamic_lesson",
+                lesson_id=body.lesson_id,
+                title=body.title.strip(),
+                domain=body.domain,
+                template=body.template or body.kind,
+                now=now_s,
+                now_ts=app.state.clock().timestamp(),
+            )
             cmds = [cmd]
             if body.subtitle:
                 cmds.append({"op": "subtitle.speak", "text": body.subtitle})
@@ -832,14 +943,22 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         row = own_profile(conn, owner, pid)
         cs: CourseStore = app.state.courses
         found = cs.find_lesson(r.lesson_id, r.pack_id)
+        is_dynamic = False
+        lesson_title = r.lesson_id
+        lesson_meta_obj: dict[str, Any] | None = None
         if found:
             lp, les, _ = found
             pack_id, domain, template, hanzi = lp.pack.pack_id, les.domain, les.template or les.kind, les.hanzi
+            lesson_title = les.title or les.id
+            lesson_meta_obj = getattr(les, "meta", None)
         else:
             dyn = find_dynamic_lesson(conn, owner, r.lesson_id, r.pack_id)
             if dyn:
+                is_dynamic = True
                 pack_id, les, _ = dyn
                 domain, template, hanzi = les.domain, les.template or les.kind, les.hanzi
+                lesson_title = les.title or les.id
+                lesson_meta_obj = getattr(les, "meta", None)
             else:  # 现场改题等不在目录里的课：必须自带合法领域
                 if r.pack_id:
                     raise HTTPException(404, "课程不存在")
@@ -847,21 +966,98 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     raise HTTPException(422, "未知课程需要提供合法的 domain")
                 pack_id, domain, template, hanzi = "", r.domain, r.template or "adhoc", []
         day, now = day_now()
-        out = scoring.record_result(conn, row, r, pack_id=pack_id, domain=domain, template=template,
-                                    lesson_hanzi=hanzi, outfits=cs.outfits(), day=day, now=now)
+        now_ts = app.state.clock().timestamp()
+
+        # 统一 tainted_by_ai 安全阀判定：覆盖 AI 演示/代玩、AI 自定义/改题/动态关、JS 注入（含 #716 与 stage.eval）
+        sess = star_policy.get_active_session(conn, pid, r.game_session_id)
+        sess_matches = False
+        if sess is not None:
+            if r.game_session_id and sess["session_id"] == r.game_session_id:
+                sess_matches = True
+            elif sess["status"] == "active" and (
+                sess["play_mode"] == "demo"
+                or bool(sess["js_injected"])
+                or (sess["lesson_id"] and sess["lesson_id"] == r.lesson_id)
+                or sess["source_type"] in ("ai_custom_game", "remix", "dynamic_lesson")
+            ):
+                sess_matches = True
+
+        is_custom_or_remix = (
+            is_dynamic
+            or r.lesson_id.startswith("remix-")
+            or (r.template in ("ai_remix_html", "html"))
+            or (not found and not is_dynamic)
+        )
+        play_mode = "normal"
+        tainted_by_ai = False
+        taint_reason = ""
+        js_injected = False
+        session_id = sess["session_id"] if (sess is not None and sess_matches) else ""
+
+        if r.play_mode == "demo" or (sess_matches and sess is not None and sess["play_mode"] == "demo"):
+            play_mode = "demo"
+            tainted_by_ai = True
+            taint_reason = "ai_demo"
+            js_injected = bool(sess["js_injected"]) if (sess_matches and sess is not None) else False
+        elif sess_matches and sess is not None and bool(sess["js_injected"]):
+            tainted_by_ai = True
+            js_injected = True
+            taint_reason = sess["taint_reason"] or "host_js_injected"
+        elif is_custom_or_remix or bool(r.tainted_by_ai) or (sess_matches and sess is not None and bool(sess["tainted_by_ai"])):
+            tainted_by_ai = True
+            taint_reason = r.taint_reason or (sess["taint_reason"] if (sess_matches and sess is not None and sess["taint_reason"]) else "ai_custom_game")
+
+        # 同步回写会话客观游玩凭证，便于后续受控发星（award_stars / keep_score_after_js_inject）读取
+        if sess_matches and sess is not None:
+            elapsed = max(0, int(round(now_ts - float(sess["started_ts"]))))
+            obj_dur = max(int(sess["host_duration_sec"]), elapsed)
+            q_total = max(int(r.attempts), int(sess["valid_questions"]))
+            c_total = max(int(sess["correct_count"]), max(0, int(r.attempts) - int(r.wrong_count)))
+            next_status = "finished" if tainted_by_ai else "settled"
+            conn.execute(
+                "UPDATE game_sessions SET ended_at=?, ended_ts=?, host_duration_sec=?, valid_questions=?, "
+                "correct_count=?, wrong_count=?, score=?, cleared=?, status=? WHERE session_id=?",
+                (now, now_ts, obj_dur, q_total, c_total, int(r.wrong_count), int(r.score), 1 if r.score >= 40 else 0, next_status, sess["session_id"]),
+            )
+            conn.commit()
+
+        out = scoring.record_result(
+            conn,
+            row,
+            r,
+            pack_id=pack_id,
+            domain=domain,
+            template=template,
+            lesson_hanzi=hanzi,
+            outfits=cs.outfits(),
+            day=day,
+            now=now,
+            now_ts=now_ts,
+            play_mode=play_mode,
+            tainted_by_ai=tainted_by_ai,
+            taint_reason=taint_reason,
+            js_injected=js_injected,
+            game_session_id=session_id,
+            lesson_title=lesson_title,
+        )
+        if lesson_meta_obj:
+            out["lesson_meta"] = star_policy.extract_meta_knowledge(
+                lesson_meta_obj, fallback_domain=domain, fallback_skill_tag=r.lesson_id
+            )
         app.state.state_bridge.record_action(
             pid,
-            {"action": "lesson.result", "lesson_id": r.lesson_id, "score": r.score, "stars": out["stars"]},
-            now=app.state.clock().timestamp(),
+            {"action": "lesson.result", "lesson_id": r.lesson_id, "score": r.score, "stars": out["stars"], "stars_awarded": out["stars_awarded"]},
+            now=now_ts,
         )
         out["event_ids"] = signal(pid, "lesson.completed", {
             "nickname": row["nickname"], "lesson_id": r.lesson_id, "pack_id": pack_id, "domain": domain,
             "score": r.score, "stars": out["stars"], "stars_awarded": out["stars_awarded"],
-            "total_stars": out["total_stars"]}, owner=owner, request=request)
-        app.state.bridge.push_agent_event(pid, "lesson.completed", f"完成 {r.lesson_id}，得分 {r.score}，获 {out['stars']} 颗星", {
-            "lesson_id": r.lesson_id, "score": r.score, "stars": out["stars"], "total_stars": out["total_stars"]})
-        log.info("lesson.result profile=%s lesson=%s score=%s stars=%s awarded=%s", pid, r.lesson_id, r.score,
-                 out["stars"], out["stars_awarded"])
+            "total_stars": out["total_stars"], "play_mode": play_mode, "tainted_by_ai": tainted_by_ai}, owner=owner, request=request)
+        app.state.bridge.push_agent_event(pid, "lesson.completed", f"完成 {r.lesson_id}，得分 {r.score}，获 {out['stars_awarded']} 颗星", {
+            "lesson_id": r.lesson_id, "score": r.score, "stars": out["stars"], "stars_awarded": out["stars_awarded"],
+            "total_stars": out["total_stars"], "tainted_by_ai": tainted_by_ai, "taint_reason": taint_reason})
+        log.info("lesson.result profile=%s lesson=%s score=%s stars=%s awarded=%s tainted=%s reason=%s", pid, r.lesson_id, r.score,
+                 out["stars"], out["stars_awarded"], tainted_by_ai, taint_reason)
         return out
 
     @app.post("/api/profiles/{pid}/events", tags=["play"])
@@ -945,8 +1141,12 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         warnings: list[str] = []
         cmds: list[dict[str, Any]]
         lesson_meta: dict[str, Any] | None = None
+        session_info: dict[str, Any] | None = None
+        _, now_s = day_now()
+        now_ts = app.state.clock().timestamp()
         if body.lesson_id:
             found = app.state.courses.find_lesson(body.lesson_id, body.pack_id)
+            is_dyn = False
             if found:
                 lp, les, _ = found
                 pk = lp.pack.pack_id
@@ -955,12 +1155,25 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 if not dyn:
                     raise HTTPException(404, "课程不存在")
                 pk, les, _ = dyn
+                is_dyn = True
             lesson_meta = {
                 "id": les.id, "title": les.title or les.id, "domain": les.domain,
                 "kind": les.kind, "template": les.template, "pack_id": pk,
             }
             if les.meta is not None:
                 lesson_meta["meta"] = compact_meta(les.meta)
+            session_info = star_policy.start_game_session(
+                conn,
+                body.profile_id,
+                source_type="dynamic_lesson" if is_dyn else "builtin",
+                lesson_id=les.id,
+                title=les.title or les.id,
+                domain=les.domain,
+                template=les.template or les.kind,
+                play_mode="normal",
+                now=now_s,
+                now_ts=now_ts,
+            )
             cmds = [lesson_command(pk, les)]
             if les.subtitle:
                 audio_url = resolve_url(pk, les.audio_url)
@@ -973,7 +1186,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         app.state.state_bridge.record_action(
             body.profile_id,
             {"action": "navigate", "lesson_id": body.lesson_id, "scene": body.scene},
-            now=app.state.clock().timestamp(),
+            now=now_ts,
         )
         app.state.bridge.push_agent_event(body.profile_id, "stage.navigate", f"切换舞台到 {body.lesson_id or (body.scene or 'companion')}", {"lesson_id": body.lesson_id})
         ids += signal(
@@ -985,7 +1198,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             client_id=body.client_id,
             silent=True,
         )
-        return {"event_ids": ids, "command": cmds[0], "lesson": lesson_meta, "warnings": warnings}
+        return {"event_ids": ids, "command": cmds[0], "lesson": lesson_meta, "warnings": warnings, "game_session": session_info}
 
     @app.post("/api/stage/command", tags=["stage"])
     def push_command(body: PushCommand, owner: Owner, conn: Db):
@@ -997,8 +1210,75 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 validate_sandbox_html(cmd["html"], max_html_bytes=settings.max_html_bytes)
         except (ValidationError, ValueError) as e:
             raise HTTPException(422, f"指令不合法: {str(e)[:300]}")
+        if cmd.get("op") == "stage.show" and cmd.get("kind") == "html":
+            _, now_s = day_now()
+            star_policy.start_game_session(
+                conn,
+                body.profile_id,
+                source_type="ai_custom_game",
+                lesson_id=cmd.get("lesson_id") or "",
+                title=cmd.get("lesson_title") or cmd.get("caption") or "AI 现场小游戏",
+                domain=cmd.get("domain") or "math",
+                template="html",
+                now=now_s,
+                now_ts=app.state.clock().timestamp(),
+            )
         ev = app.state.hub.publish(body.profile_id, cmd, target_client_id=body.target_client_id)
         return {"event_id": ev["id"], "command": cmd}
+
+    # ---- 前端宿主游戏会话、污点安全阀与配额端点 ----
+    @app.post("/api/profiles/{pid}/game-sessions/start", tags=["play"])
+    def start_profile_game_session(pid: int, body: star_policy.GameSessionStartBody, owner: Owner, conn: Db):
+        own_profile(conn, owner, pid)
+        _, now_s = day_now()
+        return star_policy.start_game_session(
+            conn,
+            pid,
+            source_type=body.source_type,
+            lesson_id=body.lesson_id,
+            title=body.title,
+            domain=body.domain,
+            template=body.template,
+            play_mode=body.play_mode,
+            now=now_s,
+            now_ts=app.state.clock().timestamp(),
+        )
+
+    @app.post("/api/profiles/{pid}/game-sessions/taint", tags=["play"])
+    def taint_profile_game_session(pid: int, body: star_policy.GameSessionTaintBody, owner: Owner, conn: Db):
+        """前端宿主捕获平台 #716 supai:agent-js-injected 等事件后即时上报污点，本局默认清 0。"""
+        own_profile(conn, owner, pid)
+        _, now_s = day_now()
+        sess = star_policy.mark_session_taint(
+            conn,
+            pid,
+            taint_reason=body.taint_reason,
+            session_id=body.session_id,
+            detail=body.detail,
+            now=now_s,
+            now_ts=app.state.clock().timestamp(),
+        )
+        return {"ok": True, "session": sess}
+
+    @app.post("/api/profiles/{pid}/game-sessions/finish", tags=["play"])
+    def finish_profile_game_session(pid: int, body: star_policy.GameSessionFinishBody, owner: Owner, conn: Db):
+        """前端宿主在收到 #713 HTML 沙箱 game_finished 时写入客观耗时与有效题数凭证（绝不直接加星）。"""
+        own_profile(conn, owner, pid)
+        _, now_s = day_now()
+        sess = star_policy.record_session_finish(
+            conn,
+            pid,
+            body,
+            now=now_s,
+            now_ts=app.state.clock().timestamp(),
+        )
+        return {"ok": True, "session": sess}
+
+    @app.get("/api/profiles/{pid}/star-quota", tags=["play"])
+    def profile_star_quota(pid: int, owner: Owner, conn: Db):
+        row = own_profile(conn, owner, pid)
+        today, now_s = day_now()
+        return star_policy.get_quota(conn, row, day=today, now=now_s, now_ts=app.state.clock().timestamp())
 
     # ---- 状态注入桥（Program -> AI，对齐 architecture §4.2 与 #699） ----
     @app.post("/api/profiles/{pid}/bridge/sync", tags=["bridge"])
@@ -1013,7 +1293,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 visibility=body.visibility,
                 voice_active=body.voice_active,
                 reason=body.reason,
-                snapshot=body.snapshot,
+                snapshot=_strip_spoofed_trust(body.snapshot),
                 recent_actions=body.recent_actions,
                 now=now_ts,
             )
@@ -1134,6 +1414,19 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             )
         except ValueError as e:
             raise HTTPException(422, str(e))
+        _, now_s = day_now()
+        now_ts = app.state.clock().timestamp()
+        sess = star_policy.start_game_session(
+            conn,
+            pid,
+            source_type="remix",
+            lesson_id=cur_lid or "",
+            title=body.theme or "AI 现场改题",
+            domain="math",
+            template=body.template or ("html" if body.html else "ai_remix_html"),
+            now=now_s,
+            now_ts=now_ts,
+        )
         ids = emit(pid, cmds, target_client_id=st.get("active_client_id"))
         app.state.state_bridge.record_trigger(
             pid,
@@ -1143,18 +1436,19 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             payload_bytes=serialized_size(cmds),
             command_ops=[c["op"] for c in cmds],
             outcome="remixed",
-            now=app.state.clock().timestamp(),
+            now=now_ts,
         )
-        return {"event_ids": ids, "commands": cmds}
+        return {"event_ids": ids, "commands": cmds, "game_session": sess}
 
     # ---- 标准化站点 Agent 工具接口（对齐 site.json api[] 与 #699 site_agent:control） ----
     @app.get("/api/agent/state", tags=["agent"])
     def agent_state(request: Request, owner: Owner, conn: Db, profile_id: int | None = Query(default=None)):
-        """供专属 Agent 查询当前访客的实时 <8KB 前端/HTML 状态、统计摘要与活跃端，绝不含家长锁/凭据。"""
+        """供专属 Agent 查询当前访客的实时 <8KB 前端/HTML 状态、统计摘要、星星配额与不可伪造的站长/管理员身份标记，绝不含家长锁/凭据。"""
         row = resolve_agent_profile(conn, owner, profile_id)
         pid = row["id"]
-        today = day_now()[0]
-        bridge_st = app.state.state_bridge.status(pid, now=app.state.clock().timestamp())
+        today, now_s = day_now()
+        now_ts = app.state.clock().timestamp()
+        bridge_st = app.state.state_bridge.status(pid, now=now_ts)
         stats_full = scoring.stats(conn, row, sorted(app.state.courses.domain_ids()), today, days=7)
         playtime = scoring.playtime_status(conn, row, today)
         stage = app.state.hub.state(pid)
@@ -1172,6 +1466,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     dyn_cur = find_dynamic_lesson(conn, owner, lid, cur_stage.get("pack_id"))
                     if dyn_cur and dyn_cur[1].meta is not None:
                         cur_lesson_meta = micro_meta(dyn_cur[1].meta)
+        trust = auth.resolve_viewer_trust_context(request, settings)
+        quota = star_policy.get_quota(conn, row, day=today, now=now_s, now_ts=now_ts)
         out = {
             "profile": {
                 "id": pid,
@@ -1181,16 +1477,29 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 "daily_limit_minutes": row["daily_limit_minutes"],
                 "parent_note": row["parent_note"][:200],
             },
+            "viewer_trust": trust,
+            "viewer_is_site_owner_or_admin": trust["viewer_is_site_owner_or_admin"],
             "active_client_id": bridge_st["active_client_id"],
             "clients": bridge_st["clients"][:5],
             "stage": stage["stage"],
             "current_lesson_meta": cur_lesson_meta,
             "subtitle": stage["subtitle"],
-            "frontend_snapshot": bridge_st["snapshot"],
+            "frontend_snapshot": _strip_spoofed_trust(bridge_st["snapshot"]),
             "recent_actions": bridge_st["recent_actions"],
             "summary": stats_full.get("summary", {}),
             "weak_points": (stats_full.get("weak_points") or [])[:5],
             "playtime": playtime,
+            "star_quota": {
+                "today_total_earned": quota["today_total_earned"],
+                "daily_total_limit": quota["daily_total_limit"],
+                "daily_total_remaining": quota["daily_total_remaining"],
+                "today_ai_earned": quota["today_ai_earned"],
+                "daily_ai_limit": quota["daily_ai_limit"],
+                "daily_ai_remaining": quota["daily_ai_remaining"],
+                "ai_award_paused": quota["ai_award_paused"],
+                "repeat_decay_enabled": quota["repeat_decay_enabled"],
+            },
+            "active_game_session": quota["active_session"],
             "latest_screenshot": bridge_st["latest_screenshot"],
             "ai_provider": app.state.ai.name,
         }
@@ -1510,6 +1819,21 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             except (ValidationError, ValueError) as e:
                 raise HTTPException(422, f"指令不合法: {str(e)[:300]}")
         target_cid = body.target_client_id or app.state.state_bridge.active_client(pid, now=app.state.clock().timestamp())
+        _, now_s = day_now()
+        now_ts = app.state.clock().timestamp()
+        for cmd in validated:
+            if cmd.get("op") == "stage.show" and cmd.get("kind") == "html":
+                star_policy.start_game_session(
+                    conn,
+                    pid,
+                    source_type="ai_custom_game",
+                    lesson_id=cmd.get("lesson_id") or "",
+                    title=cmd.get("lesson_title") or cmd.get("caption") or "AI 现场小游戏",
+                    domain=cmd.get("domain") or "math",
+                    template="html",
+                    now=now_s,
+                    now_ts=now_ts,
+                )
         ids = [app.state.hub.publish(pid, cmd, target_client_id=target_cid)["id"] for cmd in validated]
         app.state.state_bridge.record_trigger(
             pid,
@@ -1519,9 +1843,141 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             payload_bytes=serialized_size(validated),
             command_ops=[c["op"] for c in validated],
             outcome="ok",
-            now=app.state.clock().timestamp(),
+            now=now_ts,
         )
         return {"profile_id": pid, "target_client_id": target_cid, "event_ids": ids, "commands": validated}
+
+    @app.post("/api/agent/stage/demo-mode", tags=["agent"])
+    def agent_set_demo_mode(body: star_policy.DemoModeBody, owner: Owner, conn: Db):
+        """开启当前局「AI 演示/代玩模式」（单向锁定 play_mode=demo，自动关闭本局加星并广播角落角标）。"""
+        row = resolve_agent_profile(conn, owner, body.profile_id)
+        pid = row["id"]
+        _, now_s = day_now()
+        now_ts = app.state.clock().timestamp()
+        res = star_policy.set_session_demo_mode(
+            conn, pid, enabled=body.enabled, session_id=body.session_id, now=now_s, now_ts=now_ts
+        )
+        sess = res.get("session")
+        event_ids: list[int] = []
+        if body.enabled:
+            cmd = {
+                "op": "stage.demo_mode",
+                "enabled": True,
+                "tainted_by_ai": True,
+                "taint_reason": "ai_demo",
+                "play_mode": "demo",
+                "session_id": sess["session_id"] if sess else None,
+                "label": "波波示范中 · 本局不计星",
+            }
+            event_ids = emit(pid, [cmd])
+        return {"profile_id": pid, "event_ids": event_ids, **res}
+
+    @app.get("/api/agent/stars/quota", tags=["agent"])
+    def agent_star_quota(
+        owner: Owner,
+        conn: Db,
+        profile_id: int | None = Query(default=None),
+        domain: str | None = Query(default=None),
+        skill_tag: str | None = Query(default=None),
+        difficulty_tier: str | None = Query(default=None),
+    ):
+        """查询今日星星总池与 AI 子上限剩余额度、冷却状态及指定知识点重复衰减预览。"""
+        row = resolve_agent_profile(conn, owner, profile_id)
+        today, now_s = day_now()
+        return star_policy.get_quota(
+            conn,
+            row,
+            day=today,
+            now=now_s,
+            now_ts=app.state.clock().timestamp(),
+            domain=domain,
+            skill_tag=skill_tag,
+            difficulty_tier=difficulty_tier,
+        )
+
+    @app.post("/api/agent/stars/award", tags=["agent"])
+    def agent_award_stars(body: star_policy.AwardStarsBody, owner: Owner, conn: Db):
+        """自定义/AI 生成游戏或语音突破显式发星（必须显式传 reward_stars 1~3 且逐字匹配自定义游戏专属 ack，否则 HTTP 400）。"""
+        row = resolve_agent_profile(conn, owner, body.profile_id)
+        pid = row["id"]
+        today, now_s = day_now()
+        res = star_policy.award_ai_stars(
+            conn,
+            row,
+            body,
+            outfits=app.state.courses.outfits(),
+            day=today,
+            now=now_s,
+            now_ts=app.state.clock().timestamp(),
+        )
+        sync_cmd = res.pop("sync_command", None)
+        event_ids = emit(pid, [sync_cmd]) if sync_cmd else []
+        return {"profile_id": pid, "event_ids": event_ids, **res}
+
+    @app.post("/api/agent/stars/keep-score", tags=["agent"])
+    def agent_keep_score_after_js_inject(body: star_policy.KeepScoreAfterJsInjectBody, owner: Owner, conn: Db):
+        """JS 注入默认清 0 后显式保留积分（必须显式传 keep_score=1..3 + reason + 逐字匹配 JS 注入专属 ack；显式 demo 局 409 拒绝）。"""
+        row = resolve_agent_profile(conn, owner, body.profile_id)
+        pid = row["id"]
+        today, now_s = day_now()
+        res = star_policy.keep_score_after_js_inject(
+            conn,
+            row,
+            body,
+            outfits=app.state.courses.outfits(),
+            day=today,
+            now=now_s,
+            now_ts=app.state.clock().timestamp(),
+        )
+        sync_cmd = res.pop("sync_command", None)
+        event_ids = emit(pid, [sync_cmd]) if sync_cmd else []
+        return {"profile_id": pid, "event_ids": event_ids, **res}
+
+    @app.get("/api/agent/learning-memory", tags=["agent"])
+    def agent_get_learning_memory(
+        owner: Owner,
+        conn: Db,
+        profile_id: int | None = Query(default=None),
+        section: str = Query(default="summary"),
+        domain: str | None = Query(default=None),
+    ):
+        """按需读取孩子细颗粒度学习程度记忆档案（section=summary|full 或按 domain=math|literacy|pinyin|coding|english|science 查询）。"""
+        row = resolve_agent_profile(conn, owner, profile_id)
+        _, now_s = day_now()
+        try:
+            return learning_memory.get_learning_memory(
+                conn,
+                row,
+                settings.resolved_learning_memory_dir(),
+                now=now_s,
+                section="full" if section == "full" else "summary",
+                domain=domain,
+            )
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+
+    @app.post("/api/agent/learning-memory/patch", tags=["agent"])
+    def agent_patch_learning_memory(body: learning_memory.LearningMemoryPatchRequest, owner: Owner, conn: Db):
+        """结构化增量更新孩子学习程度记忆档案（单次 ≤5 条、禁删已掌握、演示局禁晋级已熟练、写前自动快照）。"""
+        row = resolve_agent_profile(conn, owner, body.profile_id)
+        pid = row["id"]
+        today, now_s = day_now()
+        sess = star_policy.get_active_session(conn, pid, body.game_session_id)
+        is_demo = bool(sess is not None and (sess["play_mode"] == "demo" or sess["taint_reason"] == "ai_demo"))
+        try:
+            return learning_memory.patch_learning_memory(
+                conn,
+                row,
+                settings.resolved_learning_memory_dir(),
+                body.ops,
+                actor="agent",
+                summary=body.summary or "波波记录学习进展",
+                day=today,
+                now=now_s,
+                is_demo_session=is_demo,
+            )
+        except ValueError as e:
+            raise HTTPException(422, str(e))
 
     @app.post("/api/agent/remix", tags=["agent"])
     def agent_remix(body: RemixBody, owner: Owner, conn: Db):
@@ -1566,16 +2022,20 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         """前端节流上报当前浏览器状态与 HTML 摘要（<24KB JSON，不含截图）。"""
         own_profile(conn, owner, pid)
         try:
-            return app.state.bridge.report_state(pid, body.client_id, body.model_dump(exclude_none=True))
+            cleaned = _strip_spoofed_trust(body.model_dump(exclude_none=True))
+            return app.state.bridge.report_state(pid, body.client_id, cleaned)
         except ValueError as e:
             raise HTTPException(422, str(e))
 
     @app.get("/api/profiles/{pid}/frontend/state", tags=["agent-bridge"])
-    def get_frontend_state(pid: int, owner: Owner, conn: Db, client_id: str | None = None):
+    def get_frontend_state(pid: int, request: Request, owner: Owner, conn: Db, client_id: str | None = None):
         """Agent 主感知接口：随时查询当前活跃浏览器端的游戏进度、题目与 HTML 结构化状态（零截图流量）。"""
         row = own_profile(conn, owner, pid)
         snap = app.state.bridge.get_state(pid, client_id)
+        trust = auth.resolve_viewer_trust_context(request, settings)
         snap["profile"] = {"id": row["id"], "nickname": row["nickname"], "stars": row["stars"], "difficulty": row["difficulty"]}
+        snap["viewer_trust"] = trust
+        snap["viewer_is_site_owner_or_admin"] = trust["viewer_is_site_owner_or_admin"]
         return snap
 
     @app.get("/api/profiles/{pid}/agent/events", tags=["agent-bridge"])
@@ -1617,17 +2077,39 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
 
     @app.post("/api/profiles/{pid}/frontend/eval", tags=["agent-bridge"])
     def request_stage_eval(pid: int, body: StageEvalRequestBody, owner: Owner, conn: Db):
-        """Agent 向模板沙箱（sandbox='allow-scripts' iframe）注入短 JS，绝不在父窗口执行。"""
+        """Agent 向模板沙箱（sandbox='allow-scripts' iframe）注入短 JS，绝不在父窗口执行；自动触发默认清零安全阀。"""
         own_profile(conn, owner, pid)
+        _, now_s = day_now()
+        now_ts = app.state.clock().timestamp()
+        sess = star_policy.mark_session_taint(
+            conn,
+            pid,
+            taint_reason="sandbox_js_injected",
+            detail="stage.eval",
+            now=now_s,
+            now_ts=now_ts,
+        )
         req_id = app.state.bridge.new_request_id("eval")
         target = body.client_id or app.state.bridge.get_state(pid).get("active_client_id")
         cmd: dict[str, Any] = {"op": "stage.eval", "request_id": req_id, "code": body.code}
         if target:
             cmd["target_client_id"] = target
         ev = app.state.hub.publish(pid, parse_command(cmd, settings.max_html_bytes))
+        emit(
+            pid,
+            [{
+                "op": "stage.demo_mode",
+                "enabled": True,
+                "tainted_by_ai": True,
+                "taint_reason": sess["taint_reason"],
+                "play_mode": sess["play_mode"],
+                "session_id": sess["session_id"],
+                "label": "波波协助/注入中 · 本局默认不计星",
+            }],
+        )
         rec = app.state.bridge.register_eval(pid, req_id, len(body.code), target)
-        log.info("frontend.eval.request profile=%s req=%s code_len=%s target=%s", pid, req_id, len(body.code), target)
-        return {**rec, "event_id": ev["id"]}
+        log.info("frontend.eval.request profile=%s req=%s code_len=%s target=%s tainted=True", pid, req_id, len(body.code), target)
+        return {**rec, "event_id": ev["id"], "game_session": sess}
 
     @app.post("/api/profiles/{pid}/frontend/eval/result", tags=["agent-bridge"])
     def submit_stage_eval_result(pid: int, body: StageEvalResultBody, owner: Owner, conn: Db):

@@ -21,6 +21,15 @@ from .config import Settings
 from .courses import CourseStore, Lesson, catalog, is_retired_lesson_spec, lesson_command, lesson_summary, resolve_url
 from .db import connect, init_db
 from .director import build_remix_commands, validate_sandbox_html
+from .knowledge import (
+    LessonMeta,
+    compact_meta,
+    compute_coverage,
+    load_knowledge_catalog,
+    micro_meta,
+    query_hanzi_stage,
+    validate_meta_against_catalog,
+)
 from .stage import StageHub, parse_command
 from .tonglu import TongluSiteProvider
 
@@ -206,6 +215,7 @@ class DynamicLessonCreate(BaseModel):
     html: str | None = None
     subtitle: str | None = Field(default=None, max_length=500)
     hanzi: list[str] = Field(default_factory=list, max_length=32)
+    meta: LessonMeta | None = None
     profile_id: int | None = None
     navigate_now: bool | None = None
     open_now: bool | None = None
@@ -317,6 +327,15 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             return None
 
     def row_to_dynamic_lesson(row: sqlite3.Row) -> tuple[str, Lesson, int]:
+        raw_meta: dict[str, Any] | None = None
+        if "meta_json" in row.keys() and row["meta_json"]:
+            try:
+                parsed_meta = json.loads(row["meta_json"])
+                if isinstance(parsed_meta, dict) and parsed_meta.get("category") and parsed_meta.get("knowledge_points"):
+                    raw_meta = parsed_meta
+            except Exception:
+                raw_meta = None
+        meta_obj = LessonMeta.model_validate(raw_meta) if raw_meta else None
         les = Lesson(
             id=row["lesson_id"],
             title=row["title"],
@@ -327,6 +346,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             html=row["html"],
             subtitle=row["subtitle"],
             hanzi=json.loads(row["hanzi_json"] or "[]"),
+            meta=meta_obj,
         )
         return row["pack_id"], les, int(row["week"])
 
@@ -584,6 +604,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     }
                     if les.hanzi:
                         item["hanzi"] = list(les.hanzi)
+                    if les.meta is not None:
+                        item["meta"] = compact_meta(les.meta)
                     by_week.setdefault(wk, []).append(item)
                     out["by_domain"].setdefault(les.domain, []).append(les.id)
                 for wk, items in sorted(by_week.items()):
@@ -612,22 +634,29 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         )
         if retired:
             raise HTTPException(422, f"该类型关卡已下线，禁止创建：{retire_reason}")
+        if body.meta is not None:
+            meta_errs = validate_meta_against_catalog(body.meta)
+            if meta_errs:
+                raise HTTPException(422, f"关卡 meta 不合法：{'; '.join(meta_errs)}")
         now = day_now()[1]
+        meta_json = json.dumps(body.meta.model_dump(exclude_none=True), ensure_ascii=False) if body.meta else "{}"
         conn.execute(
-            """INSERT INTO dynamic_lessons(owner_id,pack_id,week,lesson_id,title,domain,kind,template,args_json,html,subtitle,hanzi_json,created_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+            """INSERT INTO dynamic_lessons(owner_id,pack_id,week,lesson_id,title,domain,kind,template,args_json,html,subtitle,hanzi_json,meta_json,created_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                ON CONFLICT(owner_id, lesson_id) DO UPDATE SET
                  pack_id=excluded.pack_id, week=excluded.week, title=excluded.title, domain=excluded.domain,
                  kind=excluded.kind, template=excluded.template, args_json=excluded.args_json,
-                 html=excluded.html, subtitle=excluded.subtitle, hanzi_json=excluded.hanzi_json, created_at=excluded.created_at""",
+                 html=excluded.html, subtitle=excluded.subtitle, hanzi_json=excluded.hanzi_json,
+                 meta_json=excluded.meta_json, created_at=excluded.created_at""",
             (owner, body.pack_id, body.week, body.lesson_id, body.title.strip(), body.domain, body.kind,
              body.template, json.dumps(body.args, ensure_ascii=False), body.html, body.subtitle,
-             json.dumps(body.hanzi, ensure_ascii=False), now),
+             json.dumps(body.hanzi, ensure_ascii=False), meta_json, now),
         )
         conn.commit()
         les = Lesson(
             id=body.lesson_id, title=body.title.strip(), domain=body.domain, kind=body.kind,
-            template=body.template, args=body.args, html=body.html, subtitle=body.subtitle, hanzi=body.hanzi,
+            template=body.template, args=body.args, html=body.html, subtitle=body.subtitle,
+            hanzi=body.hanzi, meta=body.meta,
         )
         cmd = lesson_command(body.pack_id, les)
         event_ids: list[int] = []
@@ -639,9 +668,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 cmds.append({"op": "subtitle.speak", "text": body.subtitle})
             event_ids = emit(body.profile_id, cmds)
             app.state.bridge.push_agent_event(body.profile_id, "lesson.created", f"新增并打开定制关卡 {body.title}", {"lesson_id": body.lesson_id})
-        log.info("dynamic_lesson.upsert owner=%s lesson=%s kind=%s navigate_now=%s", owner, body.lesson_id, body.kind, nav_now)
-        lesson_meta = {"id": les.id, "pack_id": body.pack_id, "week": body.week, "title": les.title,
+        log.info("dynamic_lesson.upsert owner=%s lesson=%s kind=%s navigate_now=%s has_meta=%s", owner, body.lesson_id, body.kind, nav_now, body.meta is not None)
+        lesson_meta: dict[str, Any] = {"id": les.id, "pack_id": body.pack_id, "week": body.week, "title": les.title,
                        "domain": les.domain, "kind": les.kind, "template": les.template}
+        if les.meta is not None:
+            lesson_meta["meta"] = compact_meta(les.meta)
         return {"lesson_id": body.lesson_id, "pack_id": body.pack_id, "week": body.week, "title": les.title,
                 "domain": les.domain, "kind": les.kind, "template": les.template, "navigate_now": nav_now,
                 "lesson": lesson_meta, "stage": cmd, "event_ids": event_ids}
@@ -661,8 +692,13 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
             if retired:
                 continue
-            out.append({"lesson_id": les.id, "pack_id": pk, "week": wk, "title": les.title,
-                        "domain": les.domain, "kind": les.kind, "template": les.template, "created_at": r["created_at"]})
+            item_out: dict[str, Any] = {
+                "lesson_id": les.id, "pack_id": pk, "week": wk, "title": les.title,
+                "domain": les.domain, "kind": les.kind, "template": les.template, "created_at": r["created_at"],
+            }
+            if les.meta is not None:
+                item_out["meta"] = compact_meta(les.meta)
+            out.append(item_out)
         return {"lessons": out}
 
     @app.delete("/api/courses/dynamic/lessons/{lesson_id}", status_code=204, tags=["courses"])
@@ -686,6 +722,105 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     def list_templates():
         d = settings.templates_dir
         return {"templates": sorted(p.stem for p in d.glob("*.html")) if d.is_dir() else []}
+
+    # ---- 权威知识点总清单、分年级字表与覆盖度统计（弱网按需拉取，绝不首屏全量下发） ----
+    def _load_owner_dynamic_lessons(conn: sqlite3.Connection, owner: str | None) -> list[tuple[str, Lesson, int]]:
+        if not owner:
+            return []
+        rows = conn.execute("SELECT * FROM dynamic_lessons WHERE owner_id=? ORDER BY id", (owner,)).fetchall()
+        out: list[tuple[str, Lesson, int]] = []
+        for r in rows:
+            pk, les, wk = row_to_dynamic_lesson(r)
+            retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
+            if not retired:
+                out.append((pk, les, wk))
+        return out
+
+    @app.get("/api/knowledge/catalog", tags=["knowledge"])
+    def knowledge_catalog(
+        category: str | None = Query(default=None, max_length=40),
+        stage: str | None = Query(default=None, max_length=40),
+    ):
+        """按需返回权威分龄/分年级知识点总清单（支持按学科/学段过滤，避免弱网多余传输）。"""
+        cat = load_knowledge_catalog()
+        if category and category not in cat.category_map:
+            raise HTTPException(404, f"未知学科类别 {category!r}")
+        if stage and stage not in cat.stage_map:
+            raise HTTPException(404, f"未知学段 {stage!r}")
+        kps = [
+            kp.model_dump()
+            for kp in cat.knowledge_points
+            if (not category or kp.category == category) and (not stage or kp.stage == stage)
+        ]
+        return {
+            "version": cat.version,
+            "title": cat.title,
+            "standards": cat.standards,
+            "stages": [s.model_dump() for s in cat.stages],
+            "categories": [c.model_dump() for c in cat.categories],
+            "knowledge_points": kps,
+        }
+
+    @app.get("/api/knowledge/coverage", tags=["knowledge"])
+    def knowledge_coverage(
+        request: Request,
+        conn: Db,
+        pack_id: str | None = Query(default=None, max_length=64),
+        category: str | None = Query(default=None, max_length=40),
+        stage: str | None = Query(default=None, max_length=40),
+        include_sample: bool = Query(default=False),
+        include_dynamic: bool = Query(default=False),
+        include_all_missing_hanzi: bool = Query(default=False),
+    ):
+        """统计全站/按课程包/按学科/按学段的知识点与分年级识字覆盖度及缺口清单。"""
+        cat = load_knowledge_catalog()
+        if pack_id:
+            _pack_or_404(pack_id)
+        if category and category not in cat.category_map:
+            raise HTTPException(404, f"未知学科类别 {category!r}")
+        if stage and stage not in cat.stage_map:
+            raise HTTPException(404, f"未知学段 {stage!r}")
+        dyn = _load_owner_dynamic_lessons(conn, try_owner(request)) if include_dynamic else None
+        return compute_coverage(
+            app.state.courses,
+            catalog=cat,
+            pack_id=pack_id,
+            category=category,
+            stage=stage,
+            include_sample=include_sample,
+            include_all_missing_hanzi=include_all_missing_hanzi,
+            dynamic_lessons=dyn,
+        )
+
+    @app.get("/api/knowledge/hanzi", tags=["knowledge"])
+    def knowledge_hanzi_stage(
+        request: Request,
+        conn: Db,
+        stage: str = Query(..., max_length=40),
+        status: Literal["all", "covered", "missing"] = Query(default="all"),
+        offset: int = Query(default=0, ge=0, le=5000),
+        limit: int = Query(default=60, ge=1, le=200),
+        pack_id: str | None = Query(default=None, max_length=64),
+        include_sample: bool = Query(default=False),
+        include_dynamic: bool = Query(default=False),
+    ):
+        """弱网按需分页查询单个学段（学前/一上/一下/二上/二下）的权威识字表与缺失字明细。"""
+        if pack_id:
+            _pack_or_404(pack_id)
+        dyn = _load_owner_dynamic_lessons(conn, try_owner(request)) if include_dynamic else None
+        res = query_hanzi_stage(
+            app.state.courses,
+            stage,
+            offset=offset,
+            limit=limit,
+            status=status,
+            pack_id=pack_id,
+            include_sample=include_sample,
+            dynamic_lessons=dyn,
+        )
+        if res is None:
+            raise HTTPException(404, f"未知识字学段 {stage!r}")
+        return res
 
     # ---- 游玩上报与统计 ----
     @app.post("/api/profiles/{pid}/lesson-result", tags=["play"])
@@ -824,6 +959,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 "id": les.id, "title": les.title or les.id, "domain": les.domain,
                 "kind": les.kind, "template": les.template, "pack_id": pk,
             }
+            if les.meta is not None:
+                lesson_meta["meta"] = compact_meta(les.meta)
             cmds = [lesson_command(pk, les)]
             if les.subtitle:
                 audio_url = resolve_url(pk, les.audio_url)
@@ -1021,6 +1158,20 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         stats_full = scoring.stats(conn, row, sorted(app.state.courses.domain_ids()), today, days=7)
         playtime = scoring.playtime_status(conn, row, today)
         stage = app.state.hub.state(pid)
+        cur_stage = stage.get("stage") or {}
+        cur_lesson_meta: dict[str, Any] | None = None
+        if isinstance(cur_stage, dict):
+            if isinstance(cur_stage.get("meta"), dict):
+                cur_lesson_meta = cur_stage["meta"]
+            elif cur_stage.get("lesson_id"):
+                lid = str(cur_stage["lesson_id"])
+                found_cur = app.state.courses.find_lesson(lid, cur_stage.get("pack_id"))
+                if found_cur and found_cur[1].meta is not None:
+                    cur_lesson_meta = micro_meta(found_cur[1].meta)
+                else:
+                    dyn_cur = find_dynamic_lesson(conn, owner, lid, cur_stage.get("pack_id"))
+                    if dyn_cur and dyn_cur[1].meta is not None:
+                        cur_lesson_meta = micro_meta(dyn_cur[1].meta)
         out = {
             "profile": {
                 "id": pid,
@@ -1033,6 +1184,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "active_client_id": bridge_st["active_client_id"],
             "clients": bridge_st["clients"][:5],
             "stage": stage["stage"],
+            "current_lesson_meta": cur_lesson_meta,
             "subtitle": stage["subtitle"],
             "frontend_snapshot": bridge_st["snapshot"],
             "recent_actions": bridge_st["recent_actions"],
@@ -1050,11 +1202,28 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         conn: Db,
         pack_id: str | None = Query(default=None),
         domain: str | None = Query(default=None),
+        category: str | None = Query(default=None, max_length=40),
+        knowledge_point: str | None = Query(default=None, max_length=80),
+        difficulty: Literal["L1", "L2", "L3"] | None = Query(default=None),
         kind: str | None = Query(default=None),
         q: str | None = Query(default=None, max_length=64),
         limit: int = Query(30, ge=1, le=100),
     ):
-        """供专属 Agent 快速检索可导航课程与模板列表（自动排除已下线课程）。"""
+        """供专属 Agent 快速检索可导航课程与模板列表（自动排除已下线课程，支持按类别/知识点/难度筛选）。"""
+        def _meta_matches(les: Lesson) -> bool:
+            if category:
+                if les.meta is None:
+                    return False
+                if les.meta.category != category and category not in les.meta.secondary_categories:
+                    return False
+            if knowledge_point:
+                if les.meta is None or knowledge_point not in les.meta.knowledge_points:
+                    return False
+            if difficulty:
+                if les.meta is None or les.meta.difficulty != difficulty:
+                    return False
+            return True
+
         packs = [app.state.courses.get(pack_id)] if pack_id else app.state.courses.packs()
         items: list[dict[str, Any]] = []
         kw = (q or "").strip().lower()
@@ -1070,7 +1239,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                         continue
                     if kind and les.kind != kind:
                         continue
-                    if kw and kw not in (les.title or "").lower() and kw not in les.id.lower() and kw not in (les.template or "").lower():
+                    if not _meta_matches(les):
+                        continue
+                    meta_hay = " ".join((les.meta.tags if les.meta else []) + (les.meta.knowledge_points if les.meta else [])).lower()
+                    if kw and kw not in (les.title or "").lower() and kw not in les.id.lower() and kw not in (les.template or "").lower() and kw not in meta_hay:
                         continue
                     items.append(lesson_summary(lp, les, w.week, idx))
                     if len(items) >= limit:
@@ -1092,13 +1264,19 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     continue
                 if kind and les.kind != kind:
                     continue
-                if kw and kw not in (les.title or "").lower() and kw not in les.id.lower() and kw not in (les.template or "").lower():
+                if not _meta_matches(les):
                     continue
-                items.append({
+                meta_hay = " ".join((les.meta.tags if les.meta else []) + (les.meta.knowledge_points if les.meta else [])).lower()
+                if kw and kw not in (les.title or "").lower() and kw not in les.id.lower() and kw not in (les.template or "").lower() and kw not in meta_hay:
+                    continue
+                dyn_item: dict[str, Any] = {
                     "id": les.id, "pack_id": pk, "title": les.title, "domain": les.domain,
                     "kind": les.kind, "template": les.template, "week": wk, "order": idx,
                     "placeholder": False, "asset_exists": True, "dynamic": True,
-                })
+                }
+                if les.meta is not None:
+                    dyn_item["meta"] = compact_meta(les.meta)
+                items.append(dyn_item)
                 if len(items) >= limit:
                     break
         return {"lessons": items, "templates": list_templates()["templates"]}

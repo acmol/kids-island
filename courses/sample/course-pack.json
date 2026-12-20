@@ -3,14 +3,34 @@
   "title": "底座自测样例包",
   "description": "仅用于后端底座自测的最小课程包：1 个 HTML 模板课、1 个图片课、1 个视频占位课，另含 1 个识字模板课用于验证已认汉字。",
   "domains": [
-    {"id": "math", "name": "数感与逻辑"},
-    {"id": "literacy", "name": "识字与表达"},
-    {"id": "coding", "name": "编程与AI启蒙"},
-    {"id": "science", "name": "科普与习惯"}
+    {
+      "id": "math",
+      "name": "数感与逻辑"
+    },
+    {
+      "id": "literacy",
+      "name": "识字与表达"
+    },
+    {
+      "id": "coding",
+      "name": "编程与AI启蒙"
+    },
+    {
+      "id": "science",
+      "name": "科普与习惯"
+    }
   ],
   "outfits": [
-    {"id": "hat_red", "name": "红色小帽子", "stars_required": 3},
-    {"id": "cape_blue", "name": "蓝色小披风", "stars_required": 8}
+    {
+      "id": "hat_red",
+      "name": "红色小帽子",
+      "stars_required": 3
+    },
+    {
+      "id": "cape_blue",
+      "name": "蓝色小披风",
+      "stars_required": 8
+    }
   ],
   "weeks": [
     {
@@ -18,21 +38,120 @@
       "title": "样例周",
       "lessons": [
         {
-          "id": "sample-math-1", "title": "点一点数一数", "domain": "math", "kind": "template",
-          "template": "sample_tap", "args": {"target": 5},
-          "subtitle": "我们一起点一点，数到 5 吧！"
+          "id": "sample-math-1",
+          "title": "点一点数一数",
+          "domain": "math",
+          "kind": "template",
+          "template": "sample_tap",
+          "args": {
+            "target": 5
+          },
+          "subtitle": "我们一起点一点，数到 5 吧！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.count_1_5"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_3_4",
+              "preschool_4_5"
+            ],
+            "tags": [
+              "样例",
+              "点数"
+            ],
+            "learning_goals": [
+              "体验点数互动模板"
+            ]
+          }
         },
         {
-          "id": "sample-literacy-1", "title": "认一认：日、月", "domain": "literacy", "kind": "template",
-          "template": "sample_tap", "args": {"target": 2}, "hanzi": ["日", "月"]
+          "id": "sample-literacy-1",
+          "title": "认一认：日、月",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sample_tap",
+          "args": {
+            "target": 2
+          },
+          "hanzi": [
+            "日",
+            "月"
+          ],
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.pictograph_nature"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "tags": [
+              "样例",
+              "日月"
+            ],
+            "learning_goals": [
+              "体验象形识字互动模板"
+            ]
+          }
         },
         {
-          "id": "sample-image-1", "title": "彩虹的颜色", "domain": "science", "kind": "image",
-          "src": "media/rainbow.svg", "caption": "彩虹有七种颜色"
+          "id": "sample-image-1",
+          "title": "彩虹的颜色",
+          "domain": "science",
+          "kind": "image",
+          "src": "media/rainbow.svg",
+          "caption": "彩虹有七种颜色",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.rainbow_light"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "样例",
+              "彩虹图片"
+            ],
+            "learning_goals": [
+              "体验科普图卡展示"
+            ]
+          }
         },
         {
-          "id": "sample-video-1", "title": "刷牙小儿歌（视频占位）", "domain": "science", "kind": "video",
-          "src": "media/brush-teeth.mp4", "placeholder": true
+          "id": "sample-video-1",
+          "title": "刷牙小儿歌（视频占位）",
+          "domain": "science",
+          "kind": "video",
+          "src": "media/brush-teeth.mp4",
+          "placeholder": true,
+          "meta": {
+            "category": "habit_safety",
+            "knowledge_points": [
+              "habit.brush_teeth_hygiene"
+            ],
+            "difficulty": "L1",
+            "age_range": "3-5",
+            "stage_codes": [
+              "preschool_3_4",
+              "preschool_4_5"
+            ],
+            "tags": [
+              "样例",
+              "刷牙儿歌"
+            ],
+            "learning_goals": [
+              "体验科普短视频舞台"
+            ]
+          }
         }
       ]
     }

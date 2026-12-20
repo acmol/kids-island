@@ -167,7 +167,7 @@ def _build_flash_card_lesson(
         "cards": cards,
         "quiz": {"options": max(2, opt_count), "questions": questions},
     }
-    return {
+    res: dict[str, Any] = {
         "id": str(unit.get("id") or f"w{week_num:02d}-literacy-flash"),
         "title": title,
         "domain": "literacy",
@@ -178,6 +178,9 @@ def _build_flash_card_lesson(
         "subtitle": subtitle,
         "stage": stage,
     }
+    if unit.get("meta"):
+        res["meta"] = copy.deepcopy(unit["meta"])
+    return res
 
 
 def _copy_video_if_declared(unit: dict[str, Any], pack_dir: Path, curriculum_dir: Path) -> str:
@@ -242,6 +245,8 @@ def compile_week(
             }
             if u.get("hanzi"):
                 les["hanzi"] = [str(c) for c in u["hanzi"]]
+            if u.get("meta"):
+                les["meta"] = copy.deepcopy(u["meta"])
             lessons.append(les)
             continue
 
@@ -257,18 +262,19 @@ def compile_week(
                 stage=stage,
             )
             (pack_dir / rel_src).write_text(svg, "utf-8")
-            lessons.append(
-                {
-                    "id": lid,
-                    "title": str(u["title"]),
-                    "domain": domain,
-                    "kind": "image",
-                    "src": rel_src,
-                    "caption": str(u.get("caption") or u["title"]),
-                    "subtitle": str(u.get("subtitle") or u.get("caption") or u["title"]),
-                    "stage": stage,
-                }
-            )
+            les_svg: dict[str, Any] = {
+                "id": lid,
+                "title": str(u["title"]),
+                "domain": domain,
+                "kind": "image",
+                "src": rel_src,
+                "caption": str(u.get("caption") or u["title"]),
+                "subtitle": str(u.get("subtitle") or u.get("caption") or u["title"]),
+                "stage": stage,
+            }
+            if u.get("meta"):
+                les_svg["meta"] = copy.deepcopy(u["meta"])
+            lessons.append(les_svg)
             continue
 
         if kind == "hanzi_chart_svg":
@@ -285,19 +291,20 @@ def compile_week(
             ]
             svg = build_hanzi_chart_svg(week_num, stage, items)
             (pack_dir / rel_src).write_text(svg, "utf-8")
-            lessons.append(
-                {
-                    "id": lid,
-                    "title": str(u["title"]),
-                    "domain": domain,
-                    "kind": "image",
-                    "src": rel_src,
-                    "caption": str(u.get("caption") or f"第 {week_num} 周象形汉字：{'、'.join(chars)}"),
-                    "subtitle": str(u.get("subtitle") or f"来看看本周新学的字：{'、'.join(chars)}！"),
-                    "hanzi": chars,
-                    "stage": stage,
-                }
-            )
+            les_hz: dict[str, Any] = {
+                "id": lid,
+                "title": str(u["title"]),
+                "domain": domain,
+                "kind": "image",
+                "src": rel_src,
+                "caption": str(u.get("caption") or f"第 {week_num} 周象形汉字：{'、'.join(chars)}"),
+                "subtitle": str(u.get("subtitle") or f"来看看本周新学的字：{'、'.join(chars)}！"),
+                "hanzi": chars,
+                "stage": stage,
+            }
+            if u.get("meta"):
+                les_hz["meta"] = copy.deepcopy(u["meta"])
+            lessons.append(les_hz)
             continue
 
         if kind == "video":
@@ -314,6 +321,8 @@ def compile_week(
             }
             if u.get("credit"):
                 les_v["credit"] = str(u["credit"])
+            if u.get("meta"):
+                les_v["meta"] = copy.deepcopy(u["meta"])
             lessons.append(les_v)
             continue
 

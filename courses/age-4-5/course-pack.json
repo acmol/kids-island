@@ -252,7 +252,26 @@
             ]
           },
           "subtitle": "小恐龙藏了好多蛋，点一点、跟着波波一个一个数到 5 吧！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.count_1_5"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_3_4",
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第1周",
+              "1-5点数"
+            ],
+            "learning_goals": [
+              "手口一致点数1～5个物体并说出总数"
+            ]
+          }
         },
         {
           "id": "w01-literacy-flash",
@@ -469,7 +488,30 @@
             "木"
           ],
           "subtitle": "第 1 周识字小课堂！一起看图认识 日、月、山、水、火、木，再听音找一找吧！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.pictograph_nature",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "第1周",
+              "自然象形字"
+            ],
+            "learning_goals": [
+              "认识日、月、山、水、火、木并听音辨字"
+            ]
+          }
         },
         {
           "id": "w01-coding-maze",
@@ -526,7 +568,29 @@
             ]
           },
           "subtitle": "拖一拖「前进」积木，让波波直线走到小旗子那里吧！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "coding",
+            "knowledge_points": [
+              "coding.sequence_forward",
+              "math.spatial_position"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "secondary_categories": [
+              "math"
+            ],
+            "tags": [
+              "第1周",
+              "前进积木"
+            ],
+            "learning_goals": [
+              "认识顺序执行并用前进积木走直线"
+            ]
+          }
         },
         {
           "id": "w01-science-story",
@@ -608,7 +672,30 @@
             }
           },
           "subtitle": "听一听牙刷小卫士的故事，选一选保护牙齿的好办法！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "habit_safety",
+            "knowledge_points": [
+              "habit.brush_teeth_hygiene",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_3_4",
+              "preschool_4_5"
+            ],
+            "secondary_categories": [
+              "literacy"
+            ],
+            "tags": [
+              "第1周",
+              "认真刷牙"
+            ],
+            "learning_goals": [
+              "养成早晚刷牙好习惯并理解剧情因果"
+            ]
+          }
         },
         {
           "id": "w01-science-svg",
@@ -618,7 +705,27 @@
           "src": "media/w01-brush-teeth.svg",
           "caption": "早晚刷牙两分钟，上下里外亮晶晶",
           "subtitle": "看图记口诀：早上刷、晚上刷，小牙齿不怕蛀牙虫！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "habit_safety",
+            "knowledge_points": [
+              "habit.brush_teeth_hygiene"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_3_4",
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第1周",
+              "科普图卡",
+              "口腔卫生"
+            ],
+            "learning_goals": [
+              "通过图卡记住正确刷牙步骤"
+            ]
+          }
         }
       ]
     },
@@ -724,7 +831,26 @@
             ]
           },
           "subtitle": "一起来帮小刺猬数出 6 到 10 个果子，再按数凑一凑！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.count_6_10",
+              "math.count_1_5"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第2周",
+              "6-10点数"
+            ],
+            "learning_goals": [
+              "掌握6～10手口一致点数与按数取物"
+            ]
+          }
         },
         {
           "id": "w02-literacy-flash",
@@ -941,7 +1067,31 @@
             "目"
           ],
           "subtitle": "第 2 周识字小课堂！一起看图认识 石、土、田、人、口、目，再听音找一找吧！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.pictograph_nature",
+              "literacy.pictograph_body_size",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "第2周",
+              "象形字②"
+            ],
+            "learning_goals": [
+              "认识石、土、田、人、口、目六个象形字"
+            ]
+          }
         },
         {
           "id": "w02-coding-maze",
@@ -992,7 +1142,30 @@
             ]
           },
           "subtitle": "路上要转弯啦！试试用「右转」和「左转」积木走 L 形小路！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "coding",
+            "knowledge_points": [
+              "coding.turn_direction",
+              "coding.sequence_forward",
+              "math.spatial_position"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "secondary_categories": [
+              "math"
+            ],
+            "tags": [
+              "第2周",
+              "左转右转"
+            ],
+            "learning_goals": [
+              "加入左转右转积木完成L形路线规划"
+            ]
+          }
         },
         {
           "id": "w02-science-story",
@@ -1072,7 +1245,29 @@
             }
           },
           "subtitle": "小积木找不到家啦，快来帮玩具们整齐排好队吧！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "habit_safety",
+            "knowledge_points": [
+              "habit.tidy_toys",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "secondary_categories": [
+              "literacy"
+            ],
+            "tags": [
+              "第2周",
+              "玩具收纳"
+            ],
+            "learning_goals": [
+              "养成玩完玩具分类归位的好习惯"
+            ]
+          }
         },
         {
           "id": "w02-science-svg",
@@ -1082,7 +1277,29 @@
           "src": "media/w02-tidy-toys.svg",
           "caption": "玩完玩具送回家，房间整齐不绊脚",
           "subtitle": "球进圆篮、积木进方盒，每个玩具都有自己的小家！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "habit_safety",
+            "knowledge_points": [
+              "habit.tidy_toys",
+              "ai.feature_observation"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "secondary_categories": [
+              "ai_literacy"
+            ],
+            "tags": [
+              "第2周",
+              "收纳图卡"
+            ],
+            "learning_goals": [
+              "通过图卡学会按类别整理收纳玩具"
+            ]
+          }
         }
       ]
     },
@@ -1178,7 +1395,28 @@
             ]
           },
           "subtitle": "比一比谁多谁少，帮月亮姐姐数出星星和云朵吧！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.compare_quantity",
+              "math.spatial_position",
+              "math.count_6_10"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第3周",
+              "多少比较",
+              "方位"
+            ],
+            "learning_goals": [
+              "用一一对应比较多少并结合上下左右方位点数"
+            ]
+          }
         },
         {
           "id": "w03-literacy-flash",
@@ -1395,7 +1633,30 @@
             "多"
           ],
           "subtitle": "第 3 周识字小课堂！一起看图认识 耳、手、足、大、小、多，再听音找一找吧！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.pictograph_body_size",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "第3周",
+              "象形字③"
+            ],
+            "learning_goals": [
+              "认识耳、手、足、大、小、多六个字"
+            ]
+          }
         },
         {
           "id": "w03-coding-maze",
@@ -1447,7 +1708,26 @@
             ]
           },
           "subtitle": "前面有一块大石头挡路，指挥波波绕过去摘到闪亮小星星！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "coding",
+            "knowledge_points": [
+              "coding.obstacle_pathfinding",
+              "coding.turn_direction"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第3周",
+              "绕障拿星"
+            ],
+            "learning_goals": [
+              "观察障碍位置规划绕开石头收集星星路线"
+            ]
+          }
         },
         {
           "id": "w03-science-story",
@@ -1528,7 +1808,29 @@
             }
           },
           "subtitle": "地球像个慢慢转的大陀螺，太阳照到哪一边，哪一边就是白天！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.day_night_earth",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "secondary_categories": [
+              "literacy"
+            ],
+            "tags": [
+              "第3周",
+              "昼夜交替"
+            ],
+            "learning_goals": [
+              "初步了解地球转动带来白天和黑夜"
+            ]
+          }
         },
         {
           "id": "w03-science-svg",
@@ -1538,7 +1840,26 @@
           "src": "media/w03-day-night.svg",
           "caption": "地球自转不停歇，向阳白天背阳夜",
           "subtitle": "看这颗一半亮一半暗的小地球，明白白天黑夜的秘密了吗？",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.day_night_earth"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第3周",
+              "科普图卡",
+              "地球自转"
+            ],
+            "learning_goals": [
+              "看图直观理解太阳照射与昼夜交替"
+            ]
+          }
         }
       ]
     },
@@ -1642,7 +1963,27 @@
             ]
           },
           "subtitle": "图形排排队啦！找一找谁和谁轮流出现，把空位补齐吧！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.pattern_abab",
+              "math.shapes_2d"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第4周",
+              "ABAB规律",
+              "平面图形"
+            ],
+            "learning_goals": [
+              "识别ABAB交替规律并辨认常见平面图形"
+            ]
+          }
         },
         {
           "id": "w04-literacy-flash",
@@ -1859,7 +2200,31 @@
             "云"
           ],
           "subtitle": "第 4 周识字小课堂！一起看图认识 少、上、下、天、地、云，再听音找一找吧！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.pictograph_body_size",
+              "literacy.pictograph_nature",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "第4周",
+              "象形字④"
+            ],
+            "learning_goals": [
+              "认识少、上、下、天、地、云六个字"
+            ]
+          }
         },
         {
           "id": "w04-literacy-chart",
@@ -1877,7 +2242,27 @@
             "地",
             "云"
           ],
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.pictograph_body_size",
+              "literacy.pictograph_nature"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "tags": [
+              "第4周",
+              "象形字总览卡"
+            ],
+            "learning_goals": [
+              "通过总览图卡复习少、上、下、天、地、云"
+            ]
+          }
         },
         {
           "id": "w04-coding-classify",
@@ -1984,7 +2369,26 @@
             ]
           },
           "subtitle": "小 AI 刚学看世界，先观察特征给水果和小动物贴上标签吧！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "ai_literacy",
+            "knowledge_points": [
+              "ai.feature_observation",
+              "ai.supervised_classification"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第4周",
+              "特征贴标签"
+            ],
+            "learning_goals": [
+              "观察外观特征区分水果和小动物并贴标签"
+            ]
+          }
         },
         {
           "id": "w04-science-story",
@@ -2092,7 +2496,30 @@
             }
           },
           "subtitle": "过马路看信号灯，遇到陌生人给糖果也要勇敢说不哦！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "habit_safety",
+            "knowledge_points": [
+              "habit.traffic_stranger_safety",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "secondary_categories": [
+              "literacy"
+            ],
+            "tags": [
+              "第4周",
+              "红绿灯",
+              "防走失"
+            ],
+            "learning_goals": [
+              "记住红灯停绿灯行与不跟陌生人走的安全守则"
+            ]
+          }
         },
         {
           "id": "w04-science-svg",
@@ -2102,7 +2529,25 @@
           "src": "media/w04-traffic-light.svg",
           "caption": "红灯停、黄灯等、绿灯牵手走斑马线",
           "subtitle": "记住三色小灯塔：红灯停一停，绿灯安心行！",
-          "stage": "L1"
+          "stage": "L1",
+          "meta": {
+            "category": "habit_safety",
+            "knowledge_points": [
+              "habit.traffic_stranger_safety"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第4周",
+              "安全图卡"
+            ],
+            "learning_goals": [
+              "牢记红绿灯交通安全儿歌要点"
+            ]
+          }
         }
       ]
     },
@@ -2191,7 +2636,26 @@
             ]
           },
           "subtitle": "把小草莓和恐龙蛋分一分、凑一凑，看看 5 可以分成几和几！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.number_bond_5",
+              "math.count_1_5"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第5周",
+              "5以内分合"
+            ],
+            "learning_goals": [
+              "借助实物操作掌握5以内数的组成与分解"
+            ]
+          }
         },
         {
           "id": "w05-literacy-flash",
@@ -2408,7 +2872,31 @@
             "羊"
           ],
           "subtitle": "第 5 周识字小课堂！一起看图认识 鸟、鱼、虫、马、牛、羊，再听音找一找吧！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.pictograph_animals_plants",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "第5周",
+              "象形字⑤",
+              "动物字"
+            ],
+            "learning_goals": [
+              "认识鸟、鱼、虫、马、牛、羊六个动物字"
+            ]
+          }
         },
         {
           "id": "w05-coding-debug",
@@ -2460,7 +2948,29 @@
             ]
           },
           "subtitle": "前面藏着小水洼！仔细看方向，别撞墙，帮波波规划正确路线！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "coding",
+            "knowledge_points": [
+              "coding.debugging",
+              "coding.turn_direction",
+              "coding.obstacle_pathfinding"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_4_5",
+              "preschool_5_6"
+            ],
+            "tags": [
+              "第5周",
+              "抓虫子",
+              "程序调试"
+            ],
+            "learning_goals": [
+              "发现既有程序里的错误步骤并修复路线"
+            ]
+          }
         },
         {
           "id": "w05-science-story",
@@ -2541,7 +3051,29 @@
             }
           },
           "subtitle": "阳光其实藏着红橙黄绿蓝靛紫七种颜色，小雨滴是神奇的魔术师！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.rainbow_light",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "secondary_categories": [
+              "literacy"
+            ],
+            "tags": [
+              "第5周",
+              "七色彩虹"
+            ],
+            "learning_goals": [
+              "了解雨后阳光折射形成七色彩虹的原理"
+            ]
+          }
         },
         {
           "id": "w05-science-svg",
@@ -2551,7 +3083,25 @@
           "src": "media/w05-rainbow.svg",
           "caption": "阳光穿过小雨滴，七色光带排排站",
           "subtitle": "红橙黄绿蓝靛紫，数一数彩虹一共有几种颜色！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.rainbow_light"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第5周",
+              "彩虹图卡"
+            ],
+            "learning_goals": [
+              "记住彩虹七种颜色与形成条件"
+            ]
+          }
         }
       ]
     },
@@ -2640,7 +3190,27 @@
             ]
           },
           "subtitle": "帮小花篮凑齐 6 朵、7 朵和 8 朵花果吧！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.number_bond_10",
+              "math.count_6_10"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_4_5",
+              "preschool_5_6"
+            ],
+            "tags": [
+              "第6周",
+              "6-8凑数"
+            ],
+            "learning_goals": [
+              "掌握6～8的凑数与实物分合"
+            ]
+          }
         },
         {
           "id": "w06-literacy-flash",
@@ -2857,7 +3427,32 @@
             "雪"
           ],
           "subtitle": "第 6 周识字小课堂！一起看图认识 花、草、果、雨、风、雪，再听音找一找吧！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.pictograph_animals_plants",
+              "literacy.pictograph_nature",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "第6周",
+              "象形字⑥",
+              "植物天气"
+            ],
+            "learning_goals": [
+              "认识花、草、果、雨、风、雪六个字"
+            ]
+          }
         },
         {
           "id": "w06-coding-classify",
@@ -2990,7 +3585,27 @@
             ]
           },
           "subtitle": "你来当小老师！给波波喂标注样本，再出题考考它学会了没有！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "ai_literacy",
+            "knowledge_points": [
+              "ai.supervised_classification",
+              "ai.feature_observation"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_4_5",
+              "preschool_5_6"
+            ],
+            "tags": [
+              "第6周",
+              "教AI分类①"
+            ],
+            "learning_goals": [
+              "给AI提供标注样本完成水果与小动物分类训练"
+            ]
+          }
         },
         {
           "id": "w06-science-story",
@@ -3070,7 +3685,30 @@
             }
           },
           "subtitle": "积木塔倒了心里冒小火苗？跟着波波一起深呼吸，把小火苗吹走！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "habit_safety",
+            "knowledge_points": [
+              "habit.emotion_calm_breath",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "secondary_categories": [
+              "literacy"
+            ],
+            "tags": [
+              "第6周",
+              "情绪管理",
+              "深呼吸"
+            ],
+            "learning_goals": [
+              "识别生气情绪并学会用深呼吸让自己冷静"
+            ]
+          }
         },
         {
           "id": "w06-science-svg",
@@ -3080,7 +3718,25 @@
           "src": "media/w06-deep-breath.svg",
           "caption": "闻闻花香深吸气，吹吹蜡烛慢呼气",
           "subtitle": "心里着火不着急，跟着小图卡一起深呼吸三次吧！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "habit_safety",
+            "knowledge_points": [
+              "habit.emotion_calm_breath"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第6周",
+              "情绪图卡"
+            ],
+            "learning_goals": [
+              "掌握深呼吸冷静魔法三步法"
+            ]
+          }
         },
         {
           "id": "w06-science-video",
@@ -3091,7 +3747,26 @@
           "subtitle": "安静看一看，小花是怎么一点一点舒展开花瓣的吧！",
           "placeholder": false,
           "stage": "L2",
-          "credit": "CC0 视频素材：MDN interactive-examples flower"
+          "credit": "CC0 视频素材：MDN interactive-examples flower",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.plant_growth_bloom"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第6周",
+              "科普短片",
+              "植物生长"
+            ],
+            "learning_goals": [
+              "观察花朵自然绽放感受植物生命变化"
+            ]
+          }
         }
       ]
     },
@@ -3197,7 +3872,26 @@
             ]
           },
           "subtitle": "这次是两个两个手拉手！找一找 AABB 的规律把空位补全！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.pattern_aabb_abc",
+              "math.shapes_2d"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "tags": [
+              "第7周",
+              "AABB规律"
+            ],
+            "learning_goals": [
+              "识别并续接AABB成对重复规律"
+            ]
+          }
         },
         {
           "id": "w07-literacy-flash",
@@ -3414,7 +4108,32 @@
             "爸"
           ],
           "subtitle": "第 7 周识字小课堂！一起看图认识 星、门、车、船、家、爸，再听音找一找吧！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.life_family_chars",
+              "literacy.pictograph_nature",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "第7周",
+              "象形字⑦",
+              "生活家庭"
+            ],
+            "learning_goals": [
+              "认识星、门、车、船、家、爸六个字"
+            ]
+          }
         },
         {
           "id": "w07-coding-maze",
@@ -3466,7 +4185,30 @@
             ]
           },
           "subtitle": "小机器人要走 Z 字和 S 形小路回家啦，想清楚先右转还是先左转！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "coding",
+            "knowledge_points": [
+              "coding.turn_direction",
+              "coding.obstacle_pathfinding",
+              "math.spatial_position"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "secondary_categories": [
+              "math"
+            ],
+            "tags": [
+              "第7周",
+              "双转弯规划"
+            ],
+            "learning_goals": [
+              "连续规划两次转向穿越复杂迷宫"
+            ]
+          }
         },
         {
           "id": "w07-science-story",
@@ -3546,7 +4288,29 @@
             }
           },
           "subtitle": "小蚂蚁一边走路一边留下一条看不见的“香香路标”——信息素！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.animal_behavior_ants",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "secondary_categories": [
+              "literacy"
+            ],
+            "tags": [
+              "第7周",
+              "蚂蚁探路"
+            ],
+            "learning_goals": [
+              "了解蚂蚁留气味标记路线与协作搬运"
+            ]
+          }
         },
         {
           "id": "w07-science-svg",
@@ -3556,7 +4320,25 @@
           "src": "media/w07-ant-trail.svg",
           "caption": "留下气味做路标，触角一闻不迷路",
           "subtitle": "瞧，小蚂蚁排成一条整齐的小火车，靠气味路标把食物搬回家！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.animal_behavior_ants"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "tags": [
+              "第7周",
+              "蚂蚁科普图卡"
+            ],
+            "learning_goals": [
+              "通过图卡直观理解蚂蚁气味小路"
+            ]
+          }
         }
       ]
     },
@@ -3645,7 +4427,27 @@
             ]
           },
           "subtitle": "凑 9 和凑 10 超有用！快来帮小海星和贝壳凑成好朋友吧！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.number_bond_10",
+              "math.add_within_10"
+            ],
+            "difficulty": "L2",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "tags": [
+              "第8周",
+              "9-10凑数"
+            ],
+            "learning_goals": [
+              "熟练掌握9和10的组成与凑满10"
+            ]
+          }
         },
         {
           "id": "w08-literacy-flash",
@@ -3862,7 +4664,31 @@
             "飞"
           ],
           "subtitle": "第 8 周识字小课堂！一起看图认识 妈、爱、吃、喝、走、飞，再听音找一找吧！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.life_family_chars",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "第8周",
+              "象形字⑧",
+              "动词家庭"
+            ],
+            "learning_goals": [
+              "认识妈、爱、吃、喝、走、飞六个字"
+            ]
+          }
         },
         {
           "id": "w08-coding-classify",
@@ -3974,7 +4800,27 @@
             ]
           },
           "subtitle": "有的有翅膀却不太会飞，有的没羽毛却会飞！快教波波识别并帮它纠错！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "ai_literacy",
+            "knowledge_points": [
+              "ai.error_correction_feedback",
+              "ai.supervised_classification"
+            ],
+            "difficulty": "L2",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "tags": [
+              "第8周",
+              "AI纠错",
+              "边界样本"
+            ],
+            "learning_goals": [
+              "发现AI对企鹅等特例的错判并补充样本纠错"
+            ]
+          }
         },
         {
           "id": "w08-science-story",
@@ -4053,7 +4899,30 @@
             }
           },
           "subtitle": "只有一个秋千两个小朋友都想玩，怎么商量才能大家都开心呢？",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "habit_safety",
+            "knowledge_points": [
+              "habit.sharing_turn_taking",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_4_5",
+              "preschool_5_6"
+            ],
+            "secondary_categories": [
+              "literacy"
+            ],
+            "tags": [
+              "第8周",
+              "分享轮流"
+            ],
+            "learning_goals": [
+              "学会与同伴轮流玩、友善分享"
+            ]
+          }
         },
         {
           "id": "w08-science-svg",
@@ -4063,7 +4932,26 @@
           "src": "media/w08-sharing.svg",
           "caption": "你一下我一下，轮流分享笑哈哈",
           "subtitle": "就像跷跷板，两个人一起配合才能玩得高高飞起来！",
-          "stage": "L2"
+          "stage": "L2",
+          "meta": {
+            "category": "habit_safety",
+            "knowledge_points": [
+              "habit.sharing_turn_taking"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_4_5",
+              "preschool_5_6"
+            ],
+            "tags": [
+              "第8周",
+              "社交图卡"
+            ],
+            "learning_goals": [
+              "通过跷跷板图卡体会合作与轮流"
+            ]
+          }
         }
       ]
     },
@@ -4164,7 +5052,27 @@
             ]
           },
           "subtitle": "看动画讲加法故事，把两堆宝贝合起来一共有多少个呢？",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.add_within_10",
+              "math.number_bond_10"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "tags": [
+              "第9周",
+              "10以内加法"
+            ],
+            "learning_goals": [
+              "解决10以内生活情景加法问题"
+            ]
+          }
         },
         {
           "id": "w09-literacy-flash",
@@ -4381,7 +5289,31 @@
             "绿"
           ],
           "subtitle": "第 9 周识字小课堂！一起看图认识 开、关、红、黄、蓝、绿，再听音找一找吧！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.color_adj_chars",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "第9周",
+              "象形字⑨",
+              "颜色反义"
+            ],
+            "learning_goals": [
+              "认识开、关、红、黄、蓝、绿六个字"
+            ]
+          }
         },
         {
           "id": "w09-coding-loop",
@@ -4430,7 +5362,26 @@
             ]
           },
           "subtitle": "相同的动作要做两次？把它们装进「重复」积木里，更省力更聪明！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "coding",
+            "knowledge_points": [
+              "coding.loop_repeat",
+              "coding.sequence_forward"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "tags": [
+              "第9周",
+              "重复×2循环"
+            ],
+            "learning_goals": [
+              "认识循环积木并用重复×2精简指令"
+            ]
+          }
         },
         {
           "id": "w09-science-story",
@@ -4509,7 +5460,29 @@
             }
           },
           "subtitle": "胖乎乎的小毛毛虫结了个小房子睡大觉，醒来居然长出了彩色的翅膀！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.insect_metamorphosis",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "secondary_categories": [
+              "literacy"
+            ],
+            "tags": [
+              "第9周",
+              "蝴蝶蜕变"
+            ],
+            "learning_goals": [
+              "了解卵→毛毛虫→蛹→蝴蝶的生命循环"
+            ]
+          }
         },
         {
           "id": "w09-science-svg",
@@ -4519,7 +5492,25 @@
           "src": "media/w09-butterfly.svg",
           "caption": "虫卵 → 毛毛虫 → 蛹 → 美丽花蝴蝶",
           "subtitle": "大自然最神奇的变身魔术，四个阶段你都记住顺序了吗？",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.insect_metamorphosis"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "tags": [
+              "第9周",
+              "蝴蝶科普图卡"
+            ],
+            "learning_goals": [
+              "看图记住蝴蝶完全变态发育四个阶段"
+            ]
+          }
         }
       ]
     },
@@ -4620,7 +5611,27 @@
             ]
           },
           "subtitle": "小松鼠抱走几个松果后还剩几个？看清飞走的数量再点答案！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.sub_within_10",
+              "math.number_bond_10"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "tags": [
+              "第10周",
+              "10以内减法"
+            ],
+            "learning_goals": [
+              "解决10以内生活情景减法问题"
+            ]
+          }
         },
         {
           "id": "w10-literacy-flash",
@@ -4837,7 +5848,31 @@
             "慢"
           ],
           "subtitle": "第 10 周识字小课堂！一起看图认识 高、矮、长、短、快、慢，再听音找一找吧！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.color_adj_chars",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "第10周",
+              "象形字⑩",
+              "反义形容词"
+            ],
+            "learning_goals": [
+              "认识高、矮、长、短、快、慢三组反义字"
+            ]
+          }
         },
         {
           "id": "w10-coding-stairs",
@@ -4891,7 +5926,31 @@
             ]
           },
           "subtitle": "阶梯每一级长得一模一样！用「重复×3」轻松登顶拿宝石！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "coding",
+            "knowledge_points": [
+              "coding.loop_repeat",
+              "coding.turn_direction",
+              "math.pattern_abab"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "math"
+            ],
+            "tags": [
+              "第10周",
+              "重复×3阶梯"
+            ],
+            "learning_goals": [
+              "抽象阶梯重复模式并用重复×3循环通关"
+            ]
+          }
         },
         {
           "id": "w10-science-story",
@@ -4970,7 +6029,29 @@
             }
           },
           "subtitle": "很久很久以前地球上是恐龙的家园，后来天上飞来一颗大陨石……",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.dinosaurs_fossils",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "secondary_categories": [
+              "literacy"
+            ],
+            "tags": [
+              "第10周",
+              "恐龙时代"
+            ],
+            "learning_goals": [
+              "了解远古恐龙时代与环境变化科学假说"
+            ]
+          }
         },
         {
           "id": "w10-science-svg",
@@ -4980,7 +6061,25 @@
           "src": "media/w10-dinosaur.svg",
           "caption": "气候变化恐龙退场，化石留住远古秘密",
           "subtitle": "恐龙虽然离开啦，但它们的化石和鸟类亲戚一直陪伴着地球！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.dinosaurs_fossils"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "tags": [
+              "第10周",
+              "恐龙科普图卡"
+            ],
+            "learning_goals": [
+              "通过图卡认识远古恐龙与化石"
+            ]
+          }
         }
       ]
     },
@@ -5085,7 +6184,26 @@
             ]
           },
           "subtitle": "这次空位藏在队列中间啦！前后都看一看，找出躲起来的图形！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.pattern_missing_symmetry",
+              "math.pattern_aabb_abc"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "tags": [
+              "第11周",
+              "规律补缺"
+            ],
+            "learning_goals": [
+              "从上下文序列推理中间缺失图形"
+            ]
+          }
         },
         {
           "id": "w11-literacy-flash",
@@ -5258,7 +6376,32 @@
             "听"
           ],
           "subtitle": "第 11 周识字小课堂！一起看图认识 笑、哭、看、听，再听音找一找吧！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.emotion_sense_chars",
+              "literacy.hanzi_64_review",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "第11周",
+              "象形字⑪",
+              "64字集齐"
+            ],
+            "learning_goals": [
+              "认识笑、哭、看、听并集齐学前64核心字"
+            ]
+          }
         },
         {
           "id": "w11-coding-prompt",
@@ -5338,7 +6481,32 @@
             }
           },
           "subtitle": "想请小 AI 讲一个超棒的故事？只要说清「主角、地点、小麻烦、好办法」4 要素！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "ai_literacy",
+            "knowledge_points": [
+              "ai.prompt_4_elements",
+              "language.story_retelling",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "secondary_categories": [
+              "language",
+              "literacy"
+            ],
+            "tags": [
+              "第11周",
+              "提示词4要素",
+              "故事共创"
+            ],
+            "learning_goals": [
+              "用角色/场景/事件/愿望4要素与AI共创故事"
+            ]
+          }
         },
         {
           "id": "w11-science-story",
@@ -5417,7 +6585,31 @@
             }
           },
           "subtitle": "咬一口小苹果，跟着苹果宝宝一起坐滑梯去胃袋袋旅行吧！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.human_digestion",
+              "habit.brush_teeth_hygiene",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "secondary_categories": [
+              "habit_safety",
+              "literacy"
+            ],
+            "tags": [
+              "第11周",
+              "食物消化"
+            ],
+            "learning_goals": [
+              "了解食物经过消化道的旅程并养成细嚼慢咽习惯"
+            ]
+          }
         },
         {
           "id": "w11-science-svg",
@@ -5427,7 +6619,25 @@
           "src": "media/w11-digestion.svg",
           "caption": "牙齿嚼碎进胃袋，小肠吸收长高高",
           "subtitle": "跟着这条神奇的消化滑梯，看看每一口饭怎么变成力气！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.human_digestion"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "tags": [
+              "第11周",
+              "消化科普图卡"
+            ],
+            "learning_goals": [
+              "通过图卡记住食物消化小滑梯路径"
+            ]
+          }
         }
       ]
     },
@@ -5528,7 +6738,28 @@
             ]
           },
           "subtitle": "毕业第一关！找一找左右对称和复合规律，展现你的逻辑超能力！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.pattern_missing_symmetry",
+              "math.shapes_2d",
+              "math.add_within_10"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "tags": [
+              "第12周",
+              "对称拼搭",
+              "数感毕业"
+            ],
+            "learning_goals": [
+              "综合运用对称拼搭、图形与规律推理完成毕业挑战"
+            ]
+          }
         },
         {
           "id": "w12-literacy-review",
@@ -5877,7 +7108,32 @@
             "笑"
           ],
           "subtitle": "哇，你已经集齐 64 个启蒙汉字啦！来挑出 L1～L3 代表汉字当小小主播吧！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.hanzi_64_review",
+              "literacy.pictograph_nature",
+              "language.speak_clear_words"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "第12周",
+              "64字总回顾",
+              "小主播"
+            ],
+            "learning_goals": [
+              "综合复现巩固64核心象形字并鼓励朗读表达"
+            ]
+          }
         },
         {
           "id": "w12-coding-grad",
@@ -5934,7 +7190,29 @@
             ]
           },
           "subtitle": "综合运用顺序、转向、避障和重复积木，冲向启蒙岛毕业奖杯！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "coding",
+            "knowledge_points": [
+              "coding.loop_repeat",
+              "coding.obstacle_pathfinding",
+              "coding.turn_direction",
+              "coding.debugging"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "tags": [
+              "第12周",
+              "综合毕业迷宫"
+            ],
+            "learning_goals": [
+              "综合运用转向、绕障与循环完成毕业探险迷宫"
+            ]
+          }
         },
         {
           "id": "w12-coding-eco",
@@ -6041,7 +7319,31 @@
             ]
           },
           "subtitle": "毕业特别任务！教波波学会区分「可回收物」和「厨余垃圾」，一起保护地球！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "ai_literacy",
+            "knowledge_points": [
+              "ai.supervised_classification",
+              "ai.error_correction_feedback",
+              "science.space_rockets_eco"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "secondary_categories": [
+              "science"
+            ],
+            "tags": [
+              "第12周",
+              "环保AI分类",
+              "垃圾分类"
+            ],
+            "learning_goals": [
+              "结合垃圾分类环保知识训练AI识别垃圾类别"
+            ]
+          }
         },
         {
           "id": "w12-science-story",
@@ -6121,7 +7423,32 @@
             }
           },
           "subtitle": "3、2、1 点火！乘着小火箭回望蓝色地球，一起当爱护地球的毕业小卫士！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.space_rockets_eco",
+              "literacy.picture_story_comprehension",
+              "language.story_retelling"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "secondary_categories": [
+              "literacy",
+              "language"
+            ],
+            "tags": [
+              "第12周",
+              "火箭升空",
+              "环保毕业剧场"
+            ],
+            "learning_goals": [
+              "了解火箭升空常识并树牢环保责任意识"
+            ]
+          }
         },
         {
           "id": "w12-science-svg",
@@ -6131,7 +7458,25 @@
           "src": "media/w12-rocket-eco.svg",
           "caption": "探索浩瀚太空，守护蓝色地球家园",
           "subtitle": "毕业快乐！左手探索科学宇宙，右手垃圾分类爱护地球！",
-          "stage": "L3"
+          "stage": "L3",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.space_rockets_eco"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "tags": [
+              "第12周",
+              "航天环保图卡"
+            ],
+            "learning_goals": [
+              "通过毕业图卡回顾航天火箭与垃圾分类"
+            ]
+          }
         }
       ]
     }

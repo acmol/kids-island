@@ -69,6 +69,29 @@
                 "prompt": "大声念出「水」，让小水滴跳起来！"
               }
             ]
+          },
+          "meta": {
+            "category": "language",
+            "knowledge_points": [
+              "language.speak_clear_words",
+              "literacy.pictograph_nature"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "literacy"
+            ],
+            "tags": [
+              "开口念字",
+              "日月水"
+            ],
+            "learning_goals": [
+              "大声清晰读出自然象形字日、月、水"
+            ]
           }
         },
         {
@@ -122,6 +145,30 @@
                 "prompt": "大声念出「星星」，点亮夜空吧！"
               }
             ]
+          },
+          "meta": {
+            "category": "language",
+            "knowledge_points": [
+              "language.speak_clear_words",
+              "literacy.pictograph_animals_plants",
+              "literacy.pictograph_nature"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "literacy"
+            ],
+            "tags": [
+              "开口念字",
+              "鱼花星"
+            ],
+            "learning_goals": [
+              "大胆开口准确念出鱼、花、星等小伙伴汉字"
+            ]
           }
         },
         {
@@ -174,6 +221,30 @@
                 "prompt": "大声念出「白云」，呼唤软绵绵的云朵！"
               }
             ]
+          },
+          "meta": {
+            "category": "language",
+            "knowledge_points": [
+              "language.speak_clear_words",
+              "literacy.pictograph_animals_plants",
+              "literacy.pictograph_nature"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_4_5",
+              "preschool_5_6"
+            ],
+            "secondary_categories": [
+              "literacy"
+            ],
+            "tags": [
+              "开口读词",
+              "苹果树叶白云"
+            ],
+            "learning_goals": [
+              "准确清晰朗读常见双字生活与自然词语"
+            ]
           }
         },
         {
@@ -225,6 +296,31 @@
                 "prompt": "数一数有几个苹果，大声说出魔法数字「二」或「两」！"
               }
             ]
+          },
+          "meta": {
+            "category": "language",
+            "knowledge_points": [
+              "language.oral_math_expression",
+              "literacy.hanzi_number_words",
+              "math.count_1_5"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "math",
+              "literacy"
+            ],
+            "tags": [
+              "开口报数",
+              "一到五"
+            ],
+            "learning_goals": [
+              "大声报出数字一到五并对应汉字与数量"
+            ]
           }
         },
         {
@@ -272,6 +368,26 @@
                 "token": "star:yellow",
                 "prompt": "大声念出「闪闪星星」！"
               }
+            ]
+          },
+          "meta": {
+            "category": "language",
+            "knowledge_points": [
+              "language.rhyme_short_sentences",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_4_5",
+              "preschool_5_6"
+            ],
+            "tags": [
+              "童谣朗读",
+              "短句表达"
+            ],
+            "learning_goals": [
+              "跟读童谣并清晰完整地念出短句"
             ]
           }
         }
@@ -330,6 +446,32 @@
                 "visual_count": 10,
                 "prompt": "数一数有几颗甜草莓，大声说出魔法数字「十」！"
               }
+            ]
+          },
+          "meta": {
+            "category": "language",
+            "knowledge_points": [
+              "language.oral_math_expression",
+              "literacy.hanzi_number_words",
+              "math.count_6_10"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_4_5",
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "math",
+              "literacy"
+            ],
+            "tags": [
+              "开口报数",
+              "六到十"
+            ],
+            "learning_goals": [
+              "大声清晰报出6到10数字口令"
             ]
           }
         },
@@ -401,6 +543,30 @@
                 },
                 "prompt": "6 减 2 等于几？大声喊出答案！"
               }
+            ]
+          },
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.add_within_10",
+              "math.sub_within_10",
+              "language.oral_math_expression"
+            ],
+            "difficulty": "L2",
+            "age_range": "5-7",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "语音口算",
+              "心算表达"
+            ],
+            "learning_goals": [
+              "通过口头直接报出10以内加减口算答案"
             ]
           }
         }

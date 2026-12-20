@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.app.courses import PACK_ID_RE, Pack  # noqa: E402
+from backend.app.knowledge import LessonMeta, load_knowledge_catalog, validate_meta_against_catalog  # noqa: E402
 from tools.block_maze_solver import parse_level, solve_best_program  # noqa: E402
 
 SCHEMAS_DIR = ROOT / "templates" / "schemas"
@@ -167,6 +168,14 @@ def validate_course_pack(
             kind_counts[kind] = kind_counts.get(kind, 0) + 1
             for ch in les.get("hanzi") or []:
                 covered_hanzi.add(str(ch))
+
+            if les.get("meta") is not None:
+                try:
+                    m_obj = LessonMeta.model_validate(les["meta"])
+                    for merr in validate_meta_against_catalog(m_obj, load_knowledge_catalog()):
+                        errors.append(f"{lid} meta: {merr}")
+                except Exception as me:  # noqa: BLE001
+                    errors.append(f"{lid} meta invalid: {me}")
 
             if kind == "template":
                 tpl = str(les.get("template") or "")

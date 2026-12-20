@@ -12,8 +12,8 @@ export class Api {
     this.base = base;
   }
 
-  async request(path, { method = "GET", body, headers = {} } = {}) {
-    const opts = { method, credentials: "same-origin", cache: "no-store", headers: { ...headers } };
+  async request(path, { method = "GET", body, headers = {}, cache = "no-store" } = {}) {
+    const opts = { method, credentials: "same-origin", cache, headers: { ...headers } };
     if (body !== undefined) {
       opts.headers["Content-Type"] = "application/json";
       opts.body = JSON.stringify(body);
@@ -42,7 +42,7 @@ export class Api {
     return payload;
   }
 
-  get(path, headers = {}) { return this.request(path, { method: "GET", headers }); }
+  get(path, headers = {}, opts = {}) { return this.request(path, { method: "GET", headers, ...opts }); }
   post(path, body, headers = {}) { return this.request(path, { method: "POST", body, headers }); }
   patch(path, body, headers = {}) { return this.request(path, { method: "PATCH", body, headers }); }
 }

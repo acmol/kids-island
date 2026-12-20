@@ -21,9 +21,27 @@ function safeMediaSrc(src) {
 }
 
 let fontEmbedDisabled = false;
+let shellFontUriPromise = null;
+let shellFontEmbedded = false;
 
-function fontBlobToDataUri(signal) {
-  return fetch("/fonts/ZCOOLKuaiLe-Regular.ttf", { cache: "force-cache", credentials: "same-origin", signal })
+// 按需模板 HTML 内存缓存（目标 #737）：同会话回切已进入课件 0 网络请求
+const templateHtmlCache = new Map();
+const stageCacheStats = {
+  templateFetchCount: 0,
+  templateCacheHits: 0,
+};
+
+export function getStageCacheStats() {
+  return {
+    templateFetchCount: stageCacheStats.templateFetchCount,
+    templateCacheHits: stageCacheStats.templateCacheHits,
+    cachedTemplates: Array.from(templateHtmlCache.keys()),
+    shellFontEmbedded,
+  };
+}
+
+function fontBlobToDataUri(url, signal) {
+  return fetch(url, { cache: "force-cache", credentials: "same-origin", signal })
     .then((res) => (res.ok ? res.blob() : null))
     .then((blob) => new Promise((resolve) => {
       if (!blob) { resolve(null); return; }
@@ -36,28 +54,36 @@ function fontBlobToDataUri(signal) {
 
 async function embeddedFontUri() {
   if (fontEmbedDisabled) return null;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 700);
-  try {
-    const uri = await fontBlobToDataUri(ctrl.signal);
-    clearTimeout(timer);
-    if (!uri) {
+  if (shellFontUriPromise) return shellFontUriPromise;
+  shellFontUriPromise = (async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 1500);
+    try {
+      // 仅内联首页已缓存的 ~27KB kids-shell.woff2，严禁在切关时重新拉取 1.5MB 全量 TTF
+      const uri = await fontBlobToDataUri("/fonts/kids-shell.woff2", ctrl.signal);
+      clearTimeout(timer);
+      if (!uri) {
+        fontEmbedDisabled = true;
+        shellFontUriPromise = null;
+        console.info("[kids-island] sandbox shell woff2 embed unavailable; fallback to system font");
+        return null;
+      }
+      shellFontEmbedded = true;
+      return uri;
+    } catch (e) {
+      clearTimeout(timer);
       fontEmbedDisabled = true;
-      console.info("[kids-island] sandbox font embed unavailable; fallback to system font");
+      shellFontUriPromise = null;
+      console.info("[kids-island] sandbox shell woff2 embed aborted; fallback to system font");
       return null;
     }
-    return uri;
-  } catch (e) {
-    clearTimeout(timer);
-    fontEmbedDisabled = true;
-    console.info("[kids-island] sandbox font embed aborted; fallback to system font");
-    return null;
-  }
+  })();
+  return shellFontUriPromise;
 }
 
 function fontStyle(fontUri) {
-  const src = fontUri || "/fonts/ZCOOLKuaiLe-Regular.ttf";
-  return `<style>@font-face{font-family:"KidsRound";src:url("${src}") format("truetype");font-display:swap}</style>`;
+  if (!fontUri) return "";
+  return `<style>@font-face{font-family:"KidsRound";src:url("${fontUri}") format("woff2");font-display:swap}</style>`;
 }
 
 function makeStageNonce() {
@@ -245,6 +271,10 @@ function bridgeBootstrap(args, fontUri, voiceMuted = false, stageNonce = "") {
 export function buildTemplateDocument(html, args, fontUri = null, voiceMuted = false, stageNonce = "") {
   const snippet = bridgeBootstrap(args, fontUri, voiceMuted, stageNonce);
   if (typeof html !== "string") html = "";
+  if (fontUri) {
+    // 已内联轻量 WOFF2 data URI 时移除模板内指向远程字体的 @font-face，杜绝沙箱触发 1.5MB TTF 请求或 CORS 预检
+    html = html.replace(/@font-face\s*\{[^}]*\/fonts\/[^}]*\}/gi, "");
+  }
   const isFull = /<html[\s>]/i.test(html) || /<!doctype/i.test(html);
   if (!isFull) {
     return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">${snippet}</head><body style="margin:0;height:100dvh;overflow:hidden">${html}</body></html>`;
@@ -337,14 +367,21 @@ export class StageManager {
         this._mountError("模板名字不见了，先和波波玩一会儿吧。", token);
         return;
       }
-      try {
-        const res = await fetch(`/templates/${encodeURIComponent(name)}.html`, { cache: "no-store", credentials: "same-origin" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        html = await res.text();
-      } catch (e) {
-        console.warn("[kids-island] template load failed", name, e && e.message);
-        if (token === this.token) this._mountError("这个小游戏还在赶来的路上，先和波波玩一会儿吧。", token);
-        return;
+      if (templateHtmlCache.has(name)) {
+        html = templateHtmlCache.get(name);
+        stageCacheStats.templateCacheHits += 1;
+      } else {
+        try {
+          const res = await fetch(`/templates/${encodeURIComponent(name)}.html`, { cache: "default", credentials: "same-origin" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          html = await res.text();
+          templateHtmlCache.set(name, html);
+          stageCacheStats.templateFetchCount += 1;
+        } catch (e) {
+          console.warn("[kids-island] template load failed", name, e && e.message);
+          if (token === this.token) this._mountError("这个小游戏还在赶来的路上，先和波波玩一会儿吧。", token);
+          return;
+        }
       }
     } else {
       html = typeof cmd.html === "string" ? cmd.html : "";

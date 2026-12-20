@@ -1,6 +1,6 @@
 import { Api } from "./js/api.js";
 import { Sfx, SubtitleTrack, stripSayPrefix } from "./js/audio.js";
-import { StageManager } from "./js/stage.js";
+import { StageManager, getStageCacheStats } from "./js/stage.js";
 import { BoboView } from "./js/companion.js";
 import { Rewards } from "./js/rewards.js";
 import { kindIcon, outfitIcon, starSvg, clamp } from "./js/icons.js";
@@ -8,8 +8,49 @@ import { VoiceCallClient } from "./js/voice-call-client.js";
 import { StateBridgeClient } from "./js/bridge.js";
 import { VoiceCompanion } from "./js/voice.js";
 import { SupaiSdkBridge } from "./js/supai-sdk-bridge.js";
-import { GameFinishBridge, detectGameProtocolEvent, validateGameMessage } from "./js/game-finish-bridge.js";
-import { SpeakVoiceRouter } from "./js/speak-voice-router.js";
+
+const DEFAULT_GAME_FINISH_STATE = Object.freeze({
+  notifiedCount: 0,
+  sdkDeliveredCount: 0,
+  dedupedCount: 0,
+  rejectedCount: 0,
+  throttledCount: 0,
+  progressCount: 0,
+  lastRejectReason: null,
+  lastFinish: null,
+  currentProgress: null,
+  history: [],
+});
+
+const DEFAULT_VOICE_ROUTE_STATE = Object.freeze({
+  active: false,
+  lessonId: null,
+  template: null,
+  roundType: "say",
+  roundIndex: 0,
+  target: "",
+  uplinkPaused: false,
+  uplinkPauseMethod: "none",
+  pauseReasons: [],
+  pauseTransitions: 0,
+  resumeTransitions: 0,
+  demoPlaying: false,
+  assistantSpeaking: false,
+  asrSupported: false,
+  asrActive: false,
+  asrError: null,
+  localLevelActive: false,
+  localMatchedCount: 0,
+  forwardedToAiCount: 0,
+  dedupedCount: 0,
+  throttledCount: 0,
+});
+
+function isGameProtocolEvent(raw) {
+  if (!raw || typeof raw !== "object") return false;
+  const t = typeof raw.type === "string" ? raw.type : "";
+  return t === "kids-island:game_finished" || t === "kids-island:game_progress" || raw.protocol === "kids-island-game";
+}
 
 function getClientId() {
   const key = "kids-island:client-id";
@@ -118,12 +159,23 @@ const state = {
   profile: null,
   profiles: [],
   packs: [],
+  packsFetchedAt: 0,
   pack: null,
   catalog: null,
+  catalogCache: new Map(),
+  catalogFetchCount: 0,
+  catalogCacheHits: 0,
+  catalogLoading: null,
   selectedDomain: "all",
   selectedWeek: "all",
   switchingPack: false,
   progress: {},
+  progressLoaded: false,
+  loadedModules: new Set(),
+  gameFinishMod: null,
+  gameFinishPromise: null,
+  voiceRouterPromise: null,
+  speakQuestEpoch: 0,
   outfits: [],
   unlocked: new Set(),
   selectedOutfit: null,
@@ -229,6 +281,7 @@ function outfitName(id) {
 
 /* ---------- 账号 / 课程初始化 ---------- */
 function buildCatalogMaps() {
+  if (!state.catalog) return;
   for (const d of state.catalog.domains || []) state.domains.set(d.id, d.name || d.id);
   for (const w of state.catalog.weeks || []) {
     for (const l of w.lessons || []) {
@@ -236,6 +289,42 @@ function buildCatalogMaps() {
       state.lessonsById.set(l.id, lesson);
     }
   }
+}
+
+async function ensureCatalogLoaded(packId = null, { force = false } = {}) {
+  const targetId = packId || (state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : null));
+  if (!targetId) return null;
+  if (!force && state.catalogCache.has(targetId)) {
+    const cached = state.catalogCache.get(targetId);
+    state.catalogCacheHits += 1;
+    state.catalog = cached;
+    state.pack = state.packs.find((p) => p.pack_id === targetId) || { pack_id: cached.pack_id, title: cached.title };
+    mergeOutfits(cached.outfits || []);
+    buildCatalogMaps();
+    refreshUnlocked();
+    return cached;
+  }
+  if (!force && state.catalogLoading && state.catalogLoading.packId === targetId) {
+    return state.catalogLoading.promise;
+  }
+  const promise = state.api.get(`/api/courses/${encodeURIComponent(targetId)}/catalog`, {}, { cache: "default" })
+    .then((cat) => {
+      state.catalogFetchCount += 1;
+      state.catalogCache.set(targetId, cat);
+      state.catalog = cat;
+      state.pack = state.packs.find((p) => p.pack_id === targetId) || { pack_id: cat.pack_id, title: cat.title };
+      mergeOutfits(cat.outfits || []);
+      buildCatalogMaps();
+      refreshUnlocked();
+      return cat;
+    })
+    .finally(() => {
+      if (state.catalogLoading && state.catalogLoading.packId === targetId) {
+        state.catalogLoading = null;
+      }
+    });
+  state.catalogLoading = { packId: targetId, promise };
+  return promise;
 }
 
 function mergeOutfits(list) {
@@ -258,14 +347,9 @@ async function switchPack(packId, { silent = false } = {}) {
   if (!packId || state.switchingPack) return;
   state.switchingPack = true;
   try {
-    const cat = await state.api.get(`/api/courses/${encodeURIComponent(packId)}/catalog`);
-    state.pack = state.packs.find((p) => p.pack_id === packId) || { pack_id: cat.pack_id, title: cat.title };
-    state.catalog = cat;
+    await ensureCatalogLoaded(packId);
     state.selectedDomain = "all";
     state.selectedWeek = "all";
-    mergeOutfits(cat.outfits || []);
-    buildCatalogMaps();
-    refreshUnlocked();
     if (!silent) {
       state.sfx.play("tap");
       renderLessonDrawer();
@@ -327,6 +411,7 @@ async function loadProgress() {
   if (!state.profile) return;
   try {
     state.progress = (await state.api.get(`/api/profiles/${state.profile.id}/progress`)) || {};
+    state.progressLoaded = true;
   } catch (e) {
     console.warn("[kids-island] load progress failed", e && e.message);
   }
@@ -822,6 +907,117 @@ function syncVoiceCallAudioSuppression(reason = "voice_state") {
   return muted;
 }
 
+function ensureSpeakVoiceRouter() {
+  if (state.voiceRouter) return Promise.resolve(state.voiceRouter);
+  if (state.voiceRouterPromise) return state.voiceRouterPromise;
+  state.voiceRouterPromise = import("./js/speak-voice-router.js")
+    .then(({ SpeakVoiceRouter }) => {
+      state.loadedModules.add("speak-voice-router");
+      state.voiceRouter = new SpeakVoiceRouter({
+        isVoiceCallActive: () => isVoiceCallSuppressing(),
+        applyUplinkPause: (paused, reason) => {
+          let method = "none";
+          let ok = false;
+          if (state.supaiSdk && state.supaiSdk.getState().available) {
+            const res = state.supaiSdk.setUplinkPaused(paused, reason);
+            if (res && res.ok) {
+              ok = true;
+              method = res.method || "setMuted";
+            }
+          }
+          if (state.voiceCall) {
+            const vcRes = state.voiceCall.setUplinkPaused(paused, reason);
+            if (!ok && vcRes && vcRes.ok) {
+              ok = true;
+              method = vcRes.method || "voiceCallClient";
+            }
+          }
+          if (state.voice) state.voice.setUplinkPaused(paused);
+          return { ok, method };
+        },
+        needsLocalLevel: () => !(state.voiceCall && state.voiceCall.micActive),
+        onDispatchTranscript: (payload) => {
+          if (state.stage) state.stage.act("voice.transcript", payload);
+        },
+        onLocalLevel: (lv) => {
+          if (state.stage) state.stage.act("voice.level", lv);
+        },
+        onForwardToAi: async ({ summary }) => {
+          if (state.supaiSdk && state.supaiSdk.getState().status === "connected") {
+            const res = await state.supaiSdk.pushState({ notifyAgent: true, summary });
+            return { delivered: !!res, channel: "supai_sdk", reason: res ? "ok" : "push_failed" };
+          }
+          const fallback = await sendChildSpeak(summary, { source: "speak_quest_fallback", silentFallback: true });
+          return { delivered: !!fallback, channel: "backend_events", reason: fallback ? "ok" : "fallback_failed" };
+        },
+        onRouteStateChange: (vr) => {
+          if (state.stage && state.voiceCall) {
+            state.stage.act("voice.call_state", {
+              ...state.voiceCall.getState(),
+              voiceCallMuted: isVoiceCallSuppressing(),
+              uplinkPaused: !!vr.uplinkPaused,
+              asrActive: !!vr.asrActive,
+            });
+          }
+        },
+      });
+      if (window.__kidsIsland) window.__kidsIsland.voiceRouter = state.voiceRouter;
+      return state.voiceRouter;
+    })
+    .catch((e) => {
+      state.voiceRouterPromise = null;
+      console.warn("[kids-island] lazy load speak-voice-router failed", e && e.message);
+      return null;
+    });
+  return state.voiceRouterPromise;
+}
+
+function ensureGameFinishBridge() {
+  if (state.gameFinish && state.gameFinishMod) {
+    return Promise.resolve({ bridge: state.gameFinish, mod: state.gameFinishMod });
+  }
+  if (state.gameFinishPromise) return state.gameFinishPromise;
+  state.gameFinishPromise = import("./js/game-finish-bridge.js")
+    .then((mod) => {
+      state.loadedModules.add("game-finish-bridge");
+      state.gameFinishMod = mod;
+      state.gameFinish = new mod.GameFinishBridge({
+        onNotifySdk: async ({ summary }) => {
+          if (!state.supaiSdk) return { delivered: false, reason: "sdk_unavailable" };
+          const sdkSt = state.supaiSdk.getState();
+          if (sdkSt.status !== "connected") {
+            return { delivered: false, reason: sdkSt.status || "not_connected" };
+          }
+          const res = await state.supaiSdk.pushState({ notifyAgent: true, summary });
+          return { delivered: !!res, reason: res ? "ok" : "push_failed" };
+        },
+        onStateUpdated: (eventKind, payload) => {
+          if (eventKind === "game_finished" && payload) {
+            if (state.bridge) {
+              state.bridge.pushAction("game_finished", {
+                source_type: payload.source_type,
+                game_name: payload.game_name,
+                cleared: payload.cleared,
+                score: payload.score,
+                stars: payload.stars,
+              });
+            }
+            scheduleStateReport(true);
+            scheduleSilentSync("game_finished");
+          }
+        },
+      });
+      if (window.__kidsIsland) window.__kidsIsland.gameFinish = state.gameFinish;
+      return { bridge: state.gameFinish, mod };
+    })
+    .catch((e) => {
+      state.gameFinishPromise = null;
+      console.warn("[kids-island] lazy load game-finish-bridge failed", e && e.message);
+      return null;
+    });
+  return state.gameFinishPromise;
+}
+
 function setupStageAndSubtitles() {
   state.sfx.unlock = state.sfx.unlock.bind(state.sfx);
   state.voiceCall = new VoiceCallClient({
@@ -859,54 +1055,7 @@ function setupStageAndSubtitles() {
       if (state.subtitle && clean) state.subtitle.speak({ text: clean, mood: "happy" }, { local: true, silent: true });
     },
   });
-  state.voiceRouter = new SpeakVoiceRouter({
-    isVoiceCallActive: () => isVoiceCallSuppressing(),
-    applyUplinkPause: (paused, reason) => {
-      let method = "none";
-      let ok = false;
-      if (state.supaiSdk && state.supaiSdk.getState().available) {
-        const res = state.supaiSdk.setUplinkPaused(paused, reason);
-        if (res && res.ok) {
-          ok = true;
-          method = res.method || "setMuted";
-        }
-      }
-      if (state.voiceCall) {
-        const vcRes = state.voiceCall.setUplinkPaused(paused, reason);
-        if (!ok && vcRes && vcRes.ok) {
-          ok = true;
-          method = vcRes.method || "voiceCallClient";
-        }
-      }
-      if (state.voice) state.voice.setUplinkPaused(paused);
-      return { ok, method };
-    },
-    needsLocalLevel: () => !(state.voiceCall && state.voiceCall.micActive),
-    onDispatchTranscript: (payload) => {
-      if (state.stage) state.stage.act("voice.transcript", payload);
-    },
-    onLocalLevel: (lv) => {
-      if (state.stage) state.stage.act("voice.level", lv);
-    },
-    onForwardToAi: async ({ summary }) => {
-      if (state.supaiSdk && state.supaiSdk.getState().status === "connected") {
-        const res = await state.supaiSdk.pushState({ notifyAgent: true, summary });
-        return { delivered: !!res, channel: "supai_sdk", reason: res ? "ok" : "push_failed" };
-      }
-      const fallback = await sendChildSpeak(summary, { source: "speak_quest_fallback", silentFallback: true });
-      return { delivered: !!fallback, channel: "backend_events", reason: fallback ? "ok" : "fallback_failed" };
-    },
-    onRouteStateChange: (vr) => {
-      if (state.stage && state.voiceCall) {
-        state.stage.act("voice.call_state", {
-          ...state.voiceCall.getState(),
-          voiceCallMuted: isVoiceCallSuppressing(),
-          uplinkPaused: !!vr.uplinkPaused,
-          asrActive: !!vr.asrActive,
-        });
-      }
-    },
-  });
+  // speak-voice-router.js 与 game-finish-bridge.js 按需动态懒加载，首屏 0 字节开销
   renderCallButton(state.voiceCall.getState());
   state.stage = new StageManager(dom.stageView, {
     getOutfit: () => state.selectedOutfit,
@@ -942,33 +1091,6 @@ function setupStageAndSubtitles() {
     popTitle: dom.rewardPopTitle,
     popSub: dom.rewardPopSub,
     sfx: state.sfx,
-  });
-  state.gameFinish = new GameFinishBridge({
-    onNotifySdk: async ({ summary }) => {
-      if (!state.supaiSdk) return { delivered: false, reason: "sdk_unavailable" };
-      const sdkSt = state.supaiSdk.getState();
-      if (sdkSt.status !== "connected") {
-        return { delivered: false, reason: sdkSt.status || "not_connected" };
-      }
-      const res = await state.supaiSdk.pushState({ notifyAgent: true, summary });
-      return { delivered: !!res, reason: res ? "ok" : "push_failed" };
-    },
-    onStateUpdated: (eventKind, payload) => {
-      if (eventKind === "game_finished" && payload) {
-        if (state.bridge) {
-          state.bridge.pushAction("game_finished", {
-            source_type: payload.source_type,
-            game_name: payload.game_name,
-            cleared: payload.cleared,
-            score: payload.score,
-            stars: payload.stars,
-          });
-        }
-        scheduleStateReport(true);
-        scheduleSilentSync("game_finished");
-      }
-      // game_progress 严格静默留在前端状态快照，不触发后端上报与助手唤醒
-    },
   });
   state.bridge = new StateBridgeClient({
     api: state.api,
@@ -1263,24 +1385,31 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     state.templateState = null;
     state.htmlSummary = null;
     if (state.gameFinish) state.gameFinish.onStageReset();
-    if (state.voiceRouter) {
-      if (cmd.kind === "template" && cmd.template === "speak_quest") {
-        const rounds = cmd.args && Array.isArray(cmd.args.rounds) ? cmd.args.rounds : [];
-        const firstRound = rounds[0] && typeof rounds[0] === "object" ? rounds[0] : {};
-        state.voiceRouter.enterSpeakQuest({
-          lessonId: (meta && meta.id) || (state.currentLesson && state.currentLesson.id) || null,
-          title: (cmd.args && cmd.args.title) || (meta && meta.title) || "开口魔法屋",
-          template: cmd.template,
-          roundType: firstRound.type === "energy" ? "energy" : "say",
-          target: firstRound.target || "",
-          pinyin: firstRound.pinyin || "",
-          meaning: firstRound.meaning || "",
-          prompt: firstRound.prompt || "",
-          roundIndex: 0,
-        });
-      } else {
-        state.voiceRouter.exitSpeakQuest("stage_changed");
-      }
+    if (cmd.kind === "template" || cmd.kind === "html") {
+      ensureGameFinishBridge();
+    }
+    state.speakQuestEpoch += 1;
+    const sqEpoch = state.speakQuestEpoch;
+    if (cmd.kind === "template" && cmd.template === "speak_quest") {
+      const rounds = cmd.args && Array.isArray(cmd.args.rounds) ? cmd.args.rounds : [];
+      const firstRound = rounds[0] && typeof rounds[0] === "object" ? rounds[0] : {};
+      const sqInfo = {
+        lessonId: (meta && meta.id) || (state.currentLesson && state.currentLesson.id) || null,
+        title: (cmd.args && cmd.args.title) || (meta && meta.title) || "开口魔法屋",
+        template: cmd.template,
+        roundType: firstRound.type === "energy" ? "energy" : "say",
+        target: firstRound.target || "",
+        pinyin: firstRound.pinyin || "",
+        meaning: firstRound.meaning || "",
+        prompt: firstRound.prompt || "",
+        roundIndex: 0,
+      };
+      ensureSpeakVoiceRouter().then((vr) => {
+        if (!vr || state.speakQuestEpoch !== sqEpoch) return;
+        vr.enterSpeakQuest(sqInfo);
+      });
+    } else if (state.voiceRouter) {
+      state.voiceRouter.exitSpeakQuest("stage_changed");
     }
     state.stage.show(cmd, meta || {});
     if (cmd.kind === "companion") {
@@ -1572,13 +1701,15 @@ function resolveCurrentGameName(explicitName = "") {
   return st.kind === "html" ? "AI 现场小游戏" : "互动小游戏";
 }
 
-function handleSandboxGameMessage(ev, raw) {
-  if (!state.gameFinish) return;
-  if (!state.stage || !state.stage.isActiveFrame(ev.source)) {
-    state.gameFinish.recordRejection("source_mismatch", `sourceNull=${ev.source == null}`);
+async function handleSandboxGameMessage(ev, raw) {
+  const srcWin = ev.source;
+  const loaded = await ensureGameFinishBridge();
+  if (!loaded || !state.gameFinish) return;
+  if (!state.stage || !state.stage.isActiveFrame(srcWin)) {
+    state.gameFinish.recordRejection("source_mismatch", `sourceNull=${srcWin == null}`);
     return;
   }
-  const checked = validateGameMessage(raw, { expectedNonce: state.stage.getStageNonce() });
+  const checked = loaded.mod.validateGameMessage(raw, { expectedNonce: state.stage.getStageNonce() });
   if (!checked.ok) {
     state.gameFinish.recordRejection(checked.reason, raw && raw.type ? String(raw.type) : "");
     return;
@@ -1661,7 +1792,7 @@ async function submitLessonResult(data) {
   const payload = {
     // 封堵 remix-${Date.now()} 无限刷星漏洞：自定义/改写游戏不再凭时间戳伪造新 lesson_id 直刷星星，统一由后端标记 ai_custom_game 默认 0 分
     lesson_id: isRemix ? (meta.id || "ai-custom-html") : (meta.id || data.lesson_id || "adhoc-lesson"),
-    pack_id: isRemix ? null : (meta.id ? (meta.pack_id || state.catalog.pack_id) : ""),
+    pack_id: isRemix ? null : (meta.id ? (meta.pack_id || (state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : ""))) : ""),
     domain: isRemix ? (data.domain || "math") : (meta.domain || data.domain || "math"),
     template: isRemix ? (data.template || "ai_remix_html") : (meta.template || meta.kind || "template"),
     score: clamp(Math.round(Number(data.score) || 0), 0, 100),
@@ -1725,6 +1856,7 @@ async function submitLessonResult(data) {
         toast(`闯关成功！获得 ${resp.stars_awarded} 颗星星`, 1700);
       }
     }
+    if (!state.gameFinish) await ensureGameFinishBridge();
     if (state.gameFinish) {
       const totalCount = data.total_count ?? data.rounds ?? data.keywords_total ?? null;
       const correctCount = data.correct_count != null
@@ -1974,23 +2106,36 @@ function renderLessonDrawer() {
 }
 
 async function refreshPacksSilently() {
+  if (Date.now() - state.packsFetchedAt < 60000 && state.packs.length > 0) return;
   try {
     const courses = await state.api.get("/api/courses");
+    state.packsFetchedAt = Date.now();
     const next = courses.packs || [];
     const oldSig = (state.packs || []).map((p) => `${p.pack_id}:${p.lessons}`).join(",");
     const newSig = next.map((p) => `${p.pack_id}:${p.lessons}`).join(",");
     if (oldSig !== newSig) {
       state.packs = next;
+      state.catalogCache.clear();
       if (state.openLayer === "lessons-layer") renderLessonControls();
     }
   } catch (e) { /* ignore */ }
 }
 
-function openLessonDrawer() {
-  // 先展示缓存进度；后台刷新进度与包列表但不在打开期间重建课程卡片，避免点击瞬间按钮被替换
-  showLayer("lessons-layer");
-  renderLessonDrawer();
+async function openLessonDrawer() {
+  // 课程目录按需首次拉取并缓存；就绪后再展开抽屉，避免出现空列表闪烁或瞬间点击未渲染完成
   state.sfx.play("open");
+  if (!state.catalog) {
+    try {
+      await ensureCatalogLoaded();
+    } catch (e) {
+      showLayer("lessons-layer");
+      dom.lessonPackSub.textContent = "课程目录加载失败";
+      dom.lessonList.replaceChildren(h("div", { class: "empty-tip", text: "课程目录暂时打不开，请再点一次试试" }));
+      return;
+    }
+  }
+  renderLessonDrawer();
+  showLayer("lessons-layer");
   loadProgress();
   refreshPacksSilently();
 }
@@ -2004,7 +2149,7 @@ async function navigateToLesson(lesson) {
     const resp = await state.api.post("/api/stage/navigate", {
       profile_id: state.profile.id,
       lesson_id: lesson.id,
-      pack_id: state.catalog.pack_id,
+      pack_id: lesson.pack_id || (state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : null)),
       client_id: state.bridge ? state.bridge.getClientId() : null,
     });
     if (resp.warnings && resp.warnings.length) console.info("[kids-island] navigate warnings", resp.warnings);
@@ -3060,7 +3205,7 @@ function bindUi() {
   window.addEventListener("message", (ev) => {
     const d = ev.data;
     if (!d || typeof d !== "object") return;
-    if (detectGameProtocolEvent(d)) {
+    if (isGameProtocolEvent(d)) {
       handleSandboxGameMessage(ev, d);
       return;
     }
@@ -3116,25 +3261,28 @@ async function boot() {
   document.body.dataset.ready = "false";
   showBoot(true, "正在加载你的冒险地图");
   try {
-    const courses = await state.api.get("/api/courses");
+    // 首页冷启动仅并行拉取最精简的课程包摘要与孩子档案，绝不提前拉取完整课程目录或任何课件素材
+    const [courses, initialProfiles] = await Promise.all([
+      state.api.get("/api/courses"),
+      state.api.get("/api/profiles"),
+    ]);
     state.packs = courses.packs || [];
+    state.packsFetchedAt = Date.now();
     const reqPack = new URLSearchParams(window.location.search).get("pack");
     state.pack = (reqPack && state.packs.find((p) => p.pack_id === reqPack))
       || state.packs.find((p) => p.pack_id === "island")
       || state.packs[0];
     if (!state.pack) throw new Error("还没有可玩的课程包");
-    state.catalog = await state.api.get(`/api/courses/${encodeURIComponent(state.pack.pack_id)}/catalog`);
     state.outfits = [];
-    mergeOutfits(state.catalog.outfits || []);
-    buildCatalogMaps();
-    let profiles = await state.api.get("/api/profiles");
+    mergeOutfits(state.pack.outfits || []);
+    for (const d of state.pack.domains || []) state.domains.set(d.id, d.name || d.id);
+    let profiles = initialProfiles;
     if (!Array.isArray(profiles) || !profiles.length) {
       const created = await state.api.post("/api/profiles", { nickname: "小探险家", theme: "island" });
       profiles = [created];
     }
     state.profiles = profiles;
     state.profile = profiles[0];
-    await loadProgress();
     refreshUnlocked();
     loadStoredOutfit();
     updateHeader();
@@ -3167,7 +3315,7 @@ function publicState() {
     profileId: state.profile ? state.profile.id : null,
     nickname: state.profile ? state.profile.nickname : null,
     stars: state.profile ? state.profile.stars : null,
-    packId: state.catalog ? state.catalog.pack_id : null,
+    packId: state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : null),
     availablePacks: (state.packs || []).map((p) => p.pack_id),
     selectedDomain: state.selectedDomain,
     selectedWeek: state.selectedWeek,
@@ -3176,9 +3324,16 @@ function publicState() {
     rewards: state.rewards ? state.rewards.getState() : null,
     bridge: state.bridge ? state.bridge.getState() : null,
     voice: state.voice ? state.voice.getState() : null,
-    voiceRoute: state.voiceRouter ? state.voiceRouter.getState() : null,
+    voiceRoute: state.voiceRouter ? state.voiceRouter.getState() : { ...DEFAULT_VOICE_ROUTE_STATE },
     supaiSdk: state.supaiSdk ? state.supaiSdk.getState() : null,
-    gameFinish: state.gameFinish ? state.gameFinish.getState() : null,
+    gameFinish: state.gameFinish ? state.gameFinish.getState() : { ...DEFAULT_GAME_FINISH_STATE },
+    lazyLoad: {
+      catalogLoaded: !!state.catalog,
+      catalogFetchCount: state.catalogFetchCount,
+      catalogCacheHits: state.catalogCacheHits,
+      loadedModules: Array.from(state.loadedModules),
+      ...getStageCacheStats(),
+    },
     selectedOutfit: state.selectedOutfit,
     unlockedOutfits: Array.from(state.unlocked),
     currentLesson: state.currentLesson ? { id: state.currentLesson.id, title: state.currentLesson.title, kind: state.currentLesson.kind } : null,

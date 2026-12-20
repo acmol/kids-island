@@ -1,5 +1,6 @@
 """小小AI启蒙岛 · 后端确定性底座（FastAPI + SQLite）。无 AI 也能完整承载课程、记分、统计与舞台指令。"""
 import asyncio
+import hashlib
 import json
 import logging
 import sqlite3
@@ -9,7 +10,8 @@ from typing import Annotated, Any, Iterator, Literal, Union
 from zoneinfo import ZoneInfo
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import StreamingResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
@@ -18,7 +20,16 @@ from .agent_bridge import FrontendBridgeHub
 from .ai import AIProvider, make_provider
 from .bridge import StateBridge, serialized_size
 from .config import Settings
-from .courses import CourseStore, Lesson, catalog, is_retired_lesson_spec, lesson_command, lesson_summary, resolve_url
+from .courses import (
+    CourseStore,
+    Lesson,
+    catalog,
+    catalog_summary,
+    is_retired_lesson_spec,
+    lesson_command,
+    lesson_summary,
+    resolve_url,
+)
 from .db import connect, init_db
 from .director import build_remix_commands, validate_sandbox_html
 from .knowledge import (
@@ -228,21 +239,60 @@ class DynamicLessonCreate(BaseModel):
         return False
 
 
+_PRECOMPRESSED_SUFFIXES = frozenset({
+    ".woff2", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".webm", ".mp3", ".ogg", ".zip", ".gz", ".br",
+})
+
+
+class _SafeGZipMiddleware:
+    """SSE 与已压缩二进制文件直通，文本/JSON/HTML/CSS/JS/SVG 自动 Gzip 压缩（1 Mbps 弱网省流 70%+）。"""
+
+    def __init__(self, app, minimum_size: int = 500, compresslevel: int = 6):
+        self.app = app
+        self.gzip = GZipMiddleware(app, minimum_size=minimum_size, compresslevel=compresslevel)
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http":
+            await self.app(scope, receive, send)
+            return
+        path = (scope.get("path") or "").lower()
+        if path.endswith("/stage/stream") or Path(path).suffix in _PRECOMPRESSED_SUFFIXES:
+            await self.app(scope, receive, send)
+            return
+        await self.gzip(scope, receive, send)
+
+
 class _NoCacheDirs(StaticFiles):
-    """课程包静态服务：不暴露 course-pack.json 与 weeks/*.json（含答案/配置），只给媒体与音频。"""
+    """课程包静态服务：不暴露 course-pack.json 与 weeks/*.json（含答案/配置），媒体与音频长效缓存。"""
 
     async def get_response(self, path, scope):
         if Path(path).suffix.lower() == ".json":
             raise HTTPException(404)
-        return await super().get_response(path, scope)
+        resp = await super().get_response(path, scope)
+        if resp.status_code in (200, 206, 304):
+            resp.headers.setdefault("Cache-Control", "public, max-age=86400")
+        return resp
+
+
+class _CachedStatic(StaticFiles):
+    """通用静态目录（/templates、/media）：开启明确 Cache-Control 与 ETag 条件缓存。"""
+
+    def __init__(self, *args, max_age: int = 3600, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._cache_control = f"public, max-age={max_age}"
+
+    async def get_response(self, path, scope):
+        resp = await super().get_response(path, scope)
+        if resp.status_code in (200, 206, 304):
+            resp.headers.setdefault("Cache-Control", self._cache_control)
+        return resp
 
 
 class _FrontendStatic(StaticFiles):
-    """前端 PWA 托管：入口、SW 与 manifest 不缓存，保证更新后立即生效。"""
+    """前端 PWA 托管：入口、SW 与 manifest 不缓存，字体分片不可变长效缓存，壳子脚本/样式短时缓存 + ETag。"""
 
     async def get_response(self, path, scope):
         if path.startswith("fonts/") and scope.get("method") == "OPTIONS":
-            from starlette.responses import Response
             return Response(status_code=204, headers={
                 "Access-Control-Allow-Origin": "*",
                 "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
@@ -252,6 +302,13 @@ class _FrontendStatic(StaticFiles):
         resp = await super().get_response(path, scope)
         if path in {"", ".", "index.html", "sw.js", "manifest.webmanifest"} or path.endswith(".html"):
             resp.headers["Cache-Control"] = "no-cache"
+        elif path.startswith("fonts/"):
+            if path.endswith(".woff2"):
+                resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            else:
+                resp.headers["Cache-Control"] = "public, max-age=86400"
+        elif resp.status_code in (200, 206, 304):
+            resp.headers.setdefault("Cache-Control", "public, max-age=300")
         # 沙箱 iframe（opaque origin）加载 @font-face 需要跨域头
         if path.startswith("fonts/"):
             resp.headers["Access-Control-Allow-Origin"] = "*"
@@ -290,6 +347,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         _mig_conn.close()
     app = FastAPI(title="小小AI启蒙岛 后端", version="0.1.0",
                   description="阶段1：确定性底座——课程包、档案、记分统计、舞台指令通道、家长算术锁。")
+    app.add_middleware(_SafeGZipMiddleware, minimum_size=500, compresslevel=6)
     tz = ZoneInfo(settings.timezone)
     app.state.settings = settings
     app.state.courses = CourseStore(settings.courses_dir)
@@ -670,7 +728,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         cs: CourseStore = app.state.courses
         return {"packs": [{"pack_id": lp.pack.pack_id, "title": lp.pack.title, "description": lp.pack.description,
                            "weeks": len(lp.pack.weeks), "lessons": len(lp.lessons),
-                           "domains": [d.model_dump() for d in lp.pack.domains]} for lp in cs.packs()],
+                           "domains": [d.model_dump() for d in lp.pack.domains],
+                           "outfits": [o.model_dump() for o in lp.pack.outfits]} for lp in cs.packs()],
                 "invalid": cs.invalid}
 
     def _pack_or_404(pack_id: str):
@@ -680,9 +739,16 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         return lp
 
     @app.get("/api/courses/{pack_id}/catalog", tags=["courses"])
-    def course_catalog(pack_id: str, request: Request, conn: Db):
+    def course_catalog(
+        pack_id: str,
+        request: Request,
+        conn: Db,
+        view: str = Query(default="full"),
+    ):
+        if view not in ("full", "summary"):
+            raise HTTPException(422, "不支持的 view 参数，仅支持 full 或 summary")
         lp = _pack_or_404(pack_id)
-        out = catalog(lp)
+        out = catalog_summary(lp) if view == "summary" else catalog(lp)
         owner = try_owner(request)
         if owner:
             rows = conn.execute(
@@ -701,15 +767,22 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                         "kind": les.kind, "template": les.template, "week": wk, "order": len(by_week.get(wk, [])),
                         "placeholder": False, "asset_exists": True, "dynamic": True,
                     }
-                    if les.hanzi:
+                    if view == "full" and les.hanzi:
                         item["hanzi"] = list(les.hanzi)
                     if les.meta is not None:
                         item["meta"] = compact_meta(les.meta)
                     by_week.setdefault(wk, []).append(item)
-                    out["by_domain"].setdefault(les.domain, []).append(les.id)
+                    if "by_domain" in out:
+                        out["by_domain"].setdefault(les.domain, []).append(les.id)
                 for wk, items in sorted(by_week.items()):
                     out["weeks"].append({"week": wk, "title": "波波现场定制关", "stage": "AI", "lessons": items})
-        return out
+        raw_bytes = json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        etag = f'"cat-{hashlib.sha256((f"{pack_id}|{view}|{owner or ""}|").encode("utf-8") + raw_bytes).hexdigest()[:24]}"'
+        headers = {"ETag": etag, "Cache-Control": "private, max-age=60, must-revalidate", "Vary": "Accept-Encoding"}
+        inm = (request.headers.get("if-none-match") or "").strip()
+        if inm and (inm == etag or etag in {t.strip() for t in inm.split(",")}):
+            return Response(status_code=304, headers=headers)
+        return JSONResponse(content=out, headers=headers)
 
     @app.post("/api/courses/dynamic/lessons", status_code=201, tags=["courses"])
     def upsert_dynamic_lesson(body: DynamicLessonCreate, owner: Owner, conn: Db):
@@ -2176,10 +2249,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     # ---- 静态资源 ----
-    for url, path, cls in (("/templates", settings.templates_dir, StaticFiles),
-                           ("/media", settings.media_dir, StaticFiles),
-                           ("/courses", settings.courses_dir, _NoCacheDirs)):
-        app.mount(url, cls(directory=path, check_dir=False), name=url.strip("/"))
+    app.mount("/templates", _CachedStatic(directory=settings.templates_dir, check_dir=False, max_age=3600), name="templates")
+    app.mount("/media", _CachedStatic(directory=settings.media_dir, check_dir=False, max_age=86400), name="media")
+    app.mount("/courses", _NoCacheDirs(directory=settings.courses_dir, check_dir=False), name="courses")
     # 根路径最后挂载：/api、/_supai、/templates、/media、/courses 均先匹配；其余路径交给前端 PWA
     app.mount("/", _FrontendStatic(directory=settings.frontend_dir, html=True, check_dir=False), name="frontend")
     return app

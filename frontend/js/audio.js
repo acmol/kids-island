@@ -266,7 +266,7 @@ export class SubtitleTrack {
     if (audio_url) {
       try {
         const audio = new Audio();
-        audio.preload = "auto";
+        audio.preload = "none";
         audio.src = audio_url;
         audio.volume = 0.9;
         this.audioEl = audio;

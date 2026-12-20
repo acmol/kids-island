@@ -9,7 +9,46 @@
  *    供专属 Agent 或隔离沙箱 JS 安全调用，严禁泄露家长锁与敏感凭据。
  */
 
-import { detectUplinkPauseCapability } from "./speak-voice-router.js";
+// 内联轻量能力探测，避免首屏静态 import 28KB 的 speak-voice-router.js（目标 #737 按需懒加载）
+function detectUplinkPauseCapability(sdk) {
+  if (!sdk || typeof sdk !== "object") {
+    return { method: "none", supported: false, apply: () => false };
+  }
+  if (typeof sdk.setUplinkPaused === "function") {
+    return {
+      method: "setUplinkPaused",
+      supported: true,
+      apply: (paused, reason) => { sdk.setUplinkPaused(!!paused, reason); return true; },
+    };
+  }
+  if (typeof sdk.setMicPaused === "function") {
+    return {
+      method: "setMicPaused",
+      supported: true,
+      apply: (paused, reason) => { sdk.setMicPaused(!!paused, reason); return true; },
+    };
+  }
+  if (typeof sdk.pauseUplink === "function") {
+    return {
+      method: "pauseUplink",
+      supported: true,
+      apply: (paused) => {
+        if (paused) sdk.pauseUplink(true);
+        else if (typeof sdk.resumeUplink === "function") sdk.resumeUplink();
+        else sdk.pauseUplink(false);
+        return true;
+      },
+    };
+  }
+  if (typeof sdk.setMuted === "function") {
+    return {
+      method: "setMuted",
+      supported: true,
+      apply: (paused) => { sdk.setMuted(!!paused); return true; },
+    };
+  }
+  return { method: "none", supported: false, apply: () => false };
+}
 
 function isHostedTongluOrigin() {
   try {

@@ -205,3 +205,59 @@ def test_on_demand_lesson_loading_and_reopen_cache_hit(server, browser, shots_di
         shot(page, shots_dir, "737-04-speak-quest-lazy.png")
     finally:
         close_page(page)
+
+
+def _open_lesson_slow(page, lesson_id: str, wait_selector: str, timeout_ms: int = 25000):
+    page.click('[data-testid="open-lessons"]')
+    page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])', timeout=timeout_ms)
+    page.wait_for_selector(f'[data-testid="lesson-{lesson_id}"]', timeout=timeout_ms)
+    page.click(f'[data-testid="lesson-{lesson_id}"]')
+    page.wait_for_selector('[data-testid="lessons-layer"]', state="hidden", timeout=timeout_ms)
+    page.wait_for_selector(wait_selector, timeout=timeout_ms)
+
+
+def test_hanzi_magic_lazy_loading_no_full_ttf_and_cache_hit(server, browser, shots_dir):
+    """回归守卫（#737/#702）：进入 hanzi_magic 课件绝不加载 1.5MB 全量 TTF，只按需加载 gzip 模板并回切命中缓存。"""
+    page = open_page(browser, server, 1024, 768, "lazy_hanzi_owner")
+    try:
+        records = _attach_network_recorder(page, throttle_1mbps=True)
+        goto_ready(page, server["base_url"])
+        page.wait_for_timeout(400)
+
+        # 1. 进入 hanzi-theater-nature（hanzi_magic 模板）
+        idx_before = len(records)
+        _open_lesson_slow(page, "hanzi-theater-nature", 'iframe[data-testid="stage-iframe"]', timeout_ms=25000)
+        fr = active_frame(page, '[data-testid="theater-learn"]', timeout_ms=15000)
+        fr.locator('[data-testid="magic-canvas"]').wait_for(timeout=10000)
+        page.wait_for_timeout(500)
+        hz_reqs = records[idx_before:]
+        hz_paths = [r["path"] for r in hz_reqs]
+        tpl_reqs = [r for r in hz_reqs if r["path"] == "/templates/hanzi_magic.html"]
+        assert len(tpl_reqs) == 1, f"未按需加载 hanzi_magic.html: {hz_paths}"
+        assert tpl_reqs[0]["encoding"] == "gzip", f"hanzi_magic.html 未启用 gzip: {tpl_reqs[0]}"
+        assert "/fonts/ZCOOLKuaiLe-Regular.ttf" not in hz_paths, f"hanzi_magic 违规请求全量 1.5MB TTF: {hz_paths}"
+        shot(page, shots_dir, "737-05-hanzi-magic-lazy.png")
+
+        # 2. 切走再回切 hanzi-theater-nature -> 命中模板内存缓存，0 次模板网络请求
+        _open_lesson_slow(page, "island-rainbow", '[data-testid="stage-image"]', timeout_ms=20000)
+        idx_reopen = len(records)
+        _open_lesson_slow(page, "hanzi-theater-nature", 'iframe[data-testid="stage-iframe"]', timeout_ms=20000)
+        active_frame(page, '[data-testid="theater-learn"]', timeout_ms=15000)
+        reopen_paths = [r["path"] for r in records[idx_reopen:]]
+        assert "/templates/hanzi_magic.html" not in reopen_paths, f"回切 hanzi_magic 未命中缓存: {reopen_paths}"
+        assert "/fonts/ZCOOLKuaiLe-Regular.ttf" not in reopen_paths, f"回切 hanzi_magic 违规请求全量 TTF: {reopen_paths}"
+
+        # 3. 直接访问 /templates/hanzi_magic.html 同样严禁请求 1.5MB 全量 TTF，仅使用 kids-shell.woff2
+        idx_direct = len(records)
+        page.goto(f"{server['base_url']}/templates/hanzi_magic.html", wait_until="domcontentloaded", timeout=20000)
+        page.wait_for_selector('[data-testid="theater-learn"]', timeout=15000)
+        for _ in range(30):
+            if page.evaluate("document.fonts.check('16px KidsRound')"):
+                break
+            page.wait_for_timeout(150)
+        page.wait_for_timeout(400)
+        direct_paths = [r["path"] for r in records[idx_direct:]]
+        assert "/fonts/ZCOOLKuaiLe-Regular.ttf" not in direct_paths, f"直访 hanzi_magic.html 违规请求全量 TTF: {direct_paths}"
+        assert any(p == "/fonts/kids-shell.woff2" for p in direct_paths), f"直访 hanzi_magic.html 未使用 kids-shell.woff2: {direct_paths}"
+    finally:
+        close_page(page)

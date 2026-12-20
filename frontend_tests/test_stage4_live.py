@@ -84,7 +84,7 @@ def test_live_site_stage4_age_4_5_and_backward_compat(server, browser, shots_dir
         page.wait_for_selector('[data-testid="pack-tab-age-4-5"].active', timeout=20000)
         page.wait_for_selector('[data-testid="lesson-w12-science-svg"]', timeout=20000)
         _wait_eval(page, "window.__kidsIsland.getState().packId === 'age-4-5'")
-        assert page.locator(".lesson-card").count() >= 75
+        assert page.locator(".lesson-card").count() >= 77
         page.locator('[data-testid="parent-tips-w1"] summary').click()
         page.wait_for_timeout(300)
         shot(page, shots_dir, f"live-stage4-catalog-{tag}.png")

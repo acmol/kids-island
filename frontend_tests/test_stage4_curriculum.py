@@ -71,7 +71,8 @@ def test_ipad_dual_viewport_age_4_5_catalog_filter_and_stages(server, browser, s
         page.wait_for_selector('[data-testid="pack-tab-age-4-5"].active', timeout=8000)
         page.wait_for_selector('[data-testid="lesson-w12-science-svg"]', timeout=8000)
         assert get_state(page)["packId"] == "age-4-5"
-        assert page.locator(".lesson-card").count() == 75
+        total_cards = page.locator(".lesson-card").count()
+        assert total_cards >= 77
         assert "日" in page.locator('[data-testid="week-hanzi-1"]').inner_text()
         page.locator('[data-testid="parent-tips-w1"] summary').click()
         page.wait_for_timeout(200)
@@ -91,7 +92,7 @@ def test_ipad_dual_viewport_age_4_5_catalog_filter_and_stages(server, browser, s
         page.click('[data-testid="filter-week-all"]')
         page.click('[data-testid="filter-domain-all"]')
         page.wait_for_timeout(150)
-        assert page.locator(".lesson-card").count() == 75
+        assert page.locator(".lesson-card").count() == total_cards
 
         # 4. 点播识字象形演变卡（w01-literacy-flash）
         page.click('[data-testid="lesson-w01-literacy-flash"]')

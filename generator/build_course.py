@@ -309,8 +309,16 @@ def _copy_video_if_declared(unit: dict[str, Any], pack_dir: Path, curriculum_dir
             if pack_dir.resolve() not in dst.parents:
                 raise ValueError(f"illegal video output path: {src_rel!r}")
             dst.parent.mkdir(parents=True, exist_ok=True)
-            if not dst.is_file() or dst.stat().st_size != src_path.stat().st_size:
+            if dst != src_path and (not dst.is_file() or dst.stat().st_size != src_path.stat().st_size):
                 shutil.copy2(src_path, dst)
+            # 若存在配套的 .webm 双格式源也一并拷贝，保证跨浏览器离线可播
+            if src_path.suffix.lower() == ".mp4":
+                webm_src = src_path.with_suffix(".webm")
+                webm_dst = dst.with_suffix(".webm")
+                if webm_src.is_file() and webm_dst != webm_src and (
+                    not webm_dst.is_file() or webm_dst.stat().st_size != webm_src.stat().st_size
+                ):
+                    shutil.copy2(webm_src, webm_dst)
     return src_rel
 
 

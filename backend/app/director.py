@@ -452,6 +452,14 @@ class DirectorEngine:
         cmds.append(sub)
         return cmds
 
+    @staticmethod
+    def _note_snippet(context: dict[str, Any]) -> str:
+        raw = str(context.get("parent_note") or "").strip()
+        if not raw:
+            return ""
+        clean = re.sub(r"\s+", " ", raw)[:80]
+        return clean
+
     def handle_signal(self, signal: str, context: dict[str, Any]) -> list[dict[str, Any]]:
         # 定期/切页静默同步：只更新视野，绝不打断孩子
         if signal in ("stage.sync", "stage.changed"):
@@ -461,6 +469,20 @@ class DirectorEngine:
         snap = context.get("snapshot") if isinstance(context.get("snapshot"), dict) else {}
         lesson_id = context.get("lesson_id") or snap.get("lesson_id")
         pack_id = context.get("pack_id") or snap.get("pack_id")
+        parent_note = self._note_snippet(context)
+
+        # 家长叮嘱直达 AI 导演：仅在明确要求立即轻声转达时发字幕，常规保存保持静默不打断孩子
+        if signal == "parent.note_updated":
+            if not context.get("deliver_now") or not parent_note:
+                return []
+            return [
+                {
+                    "op": "subtitle.speak",
+                    "text": f"波波悄悄告诉你，爸爸妈妈给{nick}留了小叮嘱：{parent_note}",
+                    "mood": "gentle",
+                },
+                {"op": "stage.act", "action": "happy", "payload": {"reason": "parent_note"}},
+            ]
 
         # 黄金触发 ①：过关收尾
         if signal == "lesson.completed":
@@ -468,12 +490,13 @@ class DirectorEngine:
             total_stars = int(context.get("total_stars") or 0)
             nxt = self._next_lesson(lesson_id, pack_id)
             next_hint = f"想继续挑战「{nxt[1].title}」就告诉波波哦！" if nxt else "点波波可以开启下一场冒险哦！"
+            note_tail = f" 爸爸妈妈还叮嘱：{parent_note}。" if parent_note else ""
             if stars >= 3:
-                text = f"{nick}太厉害啦！满分拿到 3 颗大星星，现在一共有 {total_stars} 颗星！{next_hint}"
+                text = f"{nick}太厉害啦！满分拿到 3 颗大星星，现在一共有 {total_stars} 颗星！{note_tail}{next_hint}"
             elif stars > 0:
-                text = f"{nick}真棒，拿到 {stars} 颗星星！{next_hint}"
+                text = f"{nick}真棒，拿到 {stars} 颗星星！{note_tail}{next_hint}"
             else:
-                text = f"{nick}已经很努力啦，波波陪你再来一次，一定能拿星星！"
+                text = f"{nick}已经很努力啦，波波陪你再来一次，一定能拿星星！{note_tail}"
             return [
                 {"op": "subtitle.speak", "text": text[:500], "mood": "excited" if stars >= 3 else "gentle"},
                 {"op": "stage.act", "action": "celebrate", "payload": {"stars": stars, "lesson_id": lesson_id}},
@@ -519,11 +542,12 @@ class DirectorEngine:
             used_min = max(1, round(int(context.get("used_seconds") or 60) / 60))
             total_stars = context.get("total_stars")
             star_part = f"今天已经攒到 {total_stars} 颗星星啦，" if total_stars is not None else ""
+            note_part = f"记得爸爸妈妈的叮嘱：{parent_note}。" if parent_note else ""
             return [
                 {"op": "stage.show", "kind": "companion", "scene": "sleepy"},
                 {
                     "op": "subtitle.speak",
-                    "text": f"波波打了个哈欠～{nick}今天已经认真玩了 {used_min} 分钟，{star_part}让小眼睛看一看远处休息一下，明天再一起玩吧！",
+                    "text": f"波波打了个哈欠～{nick}今天已经认真玩了 {used_min} 分钟，{star_part}{note_part}让小眼睛看一看远处休息一下，明天再一起玩吧！"[:500],
                     "mood": "sleepy",
                 },
             ]
@@ -619,10 +643,12 @@ class DirectorEngine:
         total_stars = context.get("total_stars")
         stage_title = snap.get("lesson_title") or ""
         recent_n = len(context.get("recent_actions") or [])
+        parent_note = self._note_snippet(context)
+        note_part = f" 爸爸妈妈悄悄叮嘱：{parent_note}。" if parent_note else ""
         if stage_title:
-            msg = f"嗨{nick}，波波在陪你玩「{stage_title}」呢！可以说「换成挖掘机」「帮帮我」或「下一关」哦！"
+            msg = f"嗨{nick}，波波在陪你玩「{stage_title}」呢！{note_part}可以说「换成挖掘机」「帮帮我」或「下一关」哦！"
         elif total_stars is not None:
-            msg = f"嗨{nick}，你已经有 {total_stars} 颗星星啦！想玩「数数」「迷宫」「看彩虹」，还是「换成消防车」？直接告诉波波吧！"
+            msg = f"嗨{nick}，你已经有 {total_stars} 颗星星啦！{note_part}想玩「数数」「迷宫」「看彩虹」，还是「换成消防车」？直接告诉波波吧！"
         else:
-            msg = f"嗨{nick}，我是波波（已同步最近 {recent_n} 步状态）！告诉我你想玩什么，我马上帮你变出来！"
+            msg = f"嗨{nick}，我是波波（已同步最近 {recent_n} 步状态）！{note_part}告诉我你想玩什么，我马上帮你变出来！"
         return [{"op": "subtitle.speak", "text": msg[:500], "mood": "happy"}]

@@ -57,6 +57,12 @@ class ProfileCreate(BaseModel):
 class ProfilePatch(BaseModel):
     nickname: str | None = Field(default=None, min_length=1, max_length=20)
     theme: str | None = Field(default=None, max_length=32)
+    equipped_outfit: str | None = Field(default=None, max_length=64)
+
+
+class SundayTaskBody(BaseModel):
+    completed: bool = True
+    note: str = Field(default="", max_length=200)
 
 
 class ParentSettings(BaseModel):
@@ -470,8 +476,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         return f"{y}-W{w:02d}"
 
     def profile_out(row: sqlite3.Row) -> dict[str, Any]:
+        keys = row.keys()
+        eq = row["equipped_outfit"] if "equipped_outfit" in keys else ""
         return {"id": row["id"], "nickname": row["nickname"], "theme": row["theme"], "stars": row["stars"],
                 "unlocked_outfits": json.loads(row["unlocked_outfits"]),
+                "equipped_outfit": eq or "",
                 "daily_limit_minutes": row["daily_limit_minutes"], "difficulty": row["difficulty"],
                 "parent_note": row["parent_note"], "parent_note_week": row["parent_note_week"],
                 "created_at": row["created_at"]}
@@ -591,8 +600,16 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     @app.patch("/api/profiles/{pid}", tags=["profiles"])
     def patch_profile(pid: int, body: ProfilePatch, owner: Owner, conn: Db):
         row = own_profile(conn, owner, pid)
-        conn.execute("UPDATE profiles SET nickname=?, theme=? WHERE id=?",
-                     ((body.nickname or row["nickname"]).strip(), body.theme or row["theme"], pid))
+        eq = row["equipped_outfit"] if "equipped_outfit" in row.keys() else ""
+        if body.equipped_outfit is not None:
+            cand = body.equipped_outfit.strip()
+            if cand:
+                owned = set(json.loads(row["unlocked_outfits"])) | set(scoring.unlocked_for(row["stars"], app.state.courses.outfits()))
+                if cand not in owned:
+                    raise HTTPException(403, "该配饰尚未解锁")
+            eq = cand
+        conn.execute("UPDATE profiles SET nickname=?, theme=?, equipped_outfit=? WHERE id=?",
+                     ((body.nickname or row["nickname"]).strip(), body.theme or row["theme"], eq, pid))
         conn.commit()
         return profile_out(own_profile(conn, owner, pid))
 
@@ -610,17 +627,27 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         return {"parent_token": tok, "expires_in": settings.parent_token_ttl_sec}
 
     @app.get("/api/parent/profiles/{pid}/report", tags=["parent"])
-    def parent_report(pid: int, owner: Parent, conn: Db, days: int = Query(7, ge=1, le=90)):
+    def parent_report(pid: int, owner: Parent, conn: Db, days: int = Query(7, ge=1, le=90), weeks: int = Query(4, ge=1, le=12)):
         row = own_profile(conn, owner, pid)
         today, now = day_now()
         now_ts = app.state.clock().timestamp()
         mem_dir = settings.resolved_learning_memory_dir()
+        note_text = (row["parent_note"] or "").strip()
         return {
             "profile": profile_out(row),
             "stats": scoring.stats(conn, row, sorted(app.state.courses.domain_ids()), today, days),
+            "weekly_trend": scoring.weekly_trend(conn, pid, today, weeks),
+            "hanzi_heatmap": scoring.hanzi_heatmap(conn, pid, app.state.courses),
+            "sunday_tasks": scoring.sunday_tasks(conn, pid, app.state.courses),
             "wrong_book": scoring.wrong_book(conn, pid),
             "known_hanzi": scoring.known_hanzi(conn, pid),
             "playtime": scoring.playtime_status(conn, row, today),
+            "parent_note_sync": {
+                "note": note_text,
+                "week": row["parent_note_week"] or "",
+                "synced_to_director": bool(note_text),
+                "ai_provider": app.state.ai.name,
+            },
             "star_quota": star_policy.get_quota(conn, row, day=today, now=now, now_ts=now_ts),
             "star_settings": star_policy.get_star_settings(conn, pid, now),
             "star_ledger": star_policy.list_ledger(conn, pid, limit=20),
@@ -628,6 +655,46 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 conn, row, mem_dir, now=now, section="full", include_revisions=True
             ),
         }
+
+    @app.post("/api/parent/profiles/{pid}/sunday-tasks/{week}", tags=["parent"])
+    def toggle_sunday_task(pid: int, week: int, body: SundayTaskBody, owner: Parent, conn: Db):
+        own_profile(conn, owner, pid)
+        if week < 1 or week > 12:
+            raise HTTPException(422, "周次必须在 1～12 之间")
+        now = day_now()[1]
+        res = scoring.set_sunday_task(conn, pid, week, body.completed, body.note, now)
+        log.info("parent sunday_task profile=%s week=%s completed=%s", pid, week, res["completed"])
+        return {**res, "sunday_tasks": scoring.sunday_tasks(conn, pid, app.state.courses)}
+
+    @app.post("/api/parent/profiles/{pid}/note/deliver", tags=["parent"])
+    def deliver_parent_note(pid: int, request: Request, owner: Parent, conn: Db):
+        """将当前已保存的家长叮嘱交由 AI 导演立刻轻声转达给孩子，便于家长验证直达闭环。"""
+        row = own_profile(conn, owner, pid)
+        note_text = (row["parent_note"] or "").strip()
+        if not note_text:
+            raise HTTPException(422, "请先填写并保存爸爸妈妈的叮嘱")
+        ids = signal(
+            pid,
+            "parent.note_updated",
+            {
+                "nickname": row["nickname"],
+                "total_stars": row["stars"],
+                "parent_note": note_text,
+                "parent_note_week": row["parent_note_week"],
+                "deliver_now": True,
+            },
+            owner=owner,
+            request=request,
+        )
+        # 当 ai_provider=none 时，仍发一条确定性温柔字幕保证家长测试可验证
+        if not ids:
+            ids = emit(pid, [{
+                "op": "subtitle.speak",
+                "text": f"波波悄悄告诉你，爸爸妈妈给{row['nickname']}留了小叮嘱：{note_text[:80]}",
+                "mood": "gentle",
+            }])
+        app.state.bridge.push_agent_event(pid, "parent.note_delivered", f"已转达家长叮嘱：{note_text[:60]}", {"parent_note": note_text[:200]})
+        return {"ok": True, "event_ids": ids, "parent_note": note_text, "ai_provider": app.state.ai.name}
 
     @app.patch("/api/parent/profiles/{pid}/star-settings", tags=["parent"])
     def parent_star_settings(pid: int, body: star_policy.StarSettingsPatchBody, owner: Parent, conn: Db):
@@ -701,15 +768,42 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             raise HTTPException(404, str(e))
 
     @app.patch("/api/parent/profiles/{pid}/settings", tags=["parent"])
-    def parent_settings(pid: int, body: ParentSettings, owner: Parent, conn: Db):
+    def parent_settings(pid: int, body: ParentSettings, request: Request, owner: Parent, conn: Db):
         row = own_profile(conn, owner, pid)
         note, note_week = row["parent_note"], row["parent_note_week"]
-        if body.parent_note is not None:
+        note_changed = body.parent_note is not None
+        if note_changed:
             note, note_week = body.parent_note.strip(), week_key()
         conn.execute("UPDATE profiles SET daily_limit_minutes=?, difficulty=?, parent_note=?, parent_note_week=? WHERE id=?",
                      (body.daily_limit_minutes or row["daily_limit_minutes"], body.difficulty or row["difficulty"],
                       note, note_week, pid))
         conn.commit()
+        if note_changed:
+            app.state.state_bridge.record_action(
+                pid,
+                {"action": "parent.note_updated", "week": note_week, "has_note": bool(note)},
+                now=app.state.clock().timestamp(),
+            )
+            app.state.bridge.push_agent_event(
+                pid,
+                "parent.note_updated",
+                f"家长更新本周叮嘱（{note_week}）" if note else "家长清空本周叮嘱",
+                {"parent_note": note[:200], "parent_note_week": note_week},
+            )
+            signal(
+                pid,
+                "parent.note_updated",
+                {
+                    "nickname": row["nickname"],
+                    "total_stars": row["stars"],
+                    "parent_note": note,
+                    "parent_note_week": note_week,
+                    "deliver_now": False,
+                },
+                owner=owner,
+                request=request,
+                silent=True,
+            )
         log.info("parent settings saved profile=%s fields=%s", pid, sorted(body.model_dump(exclude_none=True)))
         return profile_out(own_profile(conn, owner, pid))
 
@@ -1125,7 +1219,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         out["event_ids"] = signal(pid, "lesson.completed", {
             "nickname": row["nickname"], "lesson_id": r.lesson_id, "pack_id": pack_id, "domain": domain,
             "score": r.score, "stars": out["stars"], "stars_awarded": out["stars_awarded"],
-            "total_stars": out["total_stars"], "play_mode": play_mode, "tainted_by_ai": tainted_by_ai}, owner=owner, request=request)
+            "total_stars": out["total_stars"], "play_mode": play_mode, "tainted_by_ai": tainted_by_ai,
+            "parent_note": row["parent_note"], "parent_note_week": row["parent_note_week"]}, owner=owner, request=request)
         app.state.bridge.push_agent_event(pid, "lesson.completed", f"完成 {r.lesson_id}，得分 {r.score}，获 {out['stars_awarded']} 颗星", {
             "lesson_id": r.lesson_id, "score": r.score, "stars": out["stars"], "stars_awarded": out["stars_awarded"],
             "total_stars": out["total_stars"], "tainted_by_ai": tainted_by_ai, "taint_reason": taint_reason})
@@ -1148,7 +1243,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             now=app.state.clock().timestamp(),
         )
         app.state.bridge.push_agent_event(pid, body.event, f"前端行为信号 {body.event}", body.model_dump())
-        ctx = {"nickname": row["nickname"], "total_stars": row["stars"], **raw}
+        ctx = {"nickname": row["nickname"], "total_stars": row["stars"],
+               "parent_note": row["parent_note"], "parent_note_week": row["parent_note_week"], **raw}
         ids = signal(
             pid,
             body.event,
@@ -1199,7 +1295,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             ids = signal(
                 pid,
                 "eyecare.reached",
-                {"nickname": row["nickname"], "total_stars": row["stars"], **after},
+                {"nickname": row["nickname"], "total_stars": row["stars"],
+                 "parent_note": row["parent_note"], "parent_note_week": row["parent_note_week"], **after},
                 owner=owner,
                 request=request,
                 client_id=body.client_id,
@@ -2111,7 +2208,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         row = own_profile(conn, owner, pid)
         snap = app.state.bridge.get_state(pid, client_id)
         trust = auth.resolve_viewer_trust_context(request, settings)
-        snap["profile"] = {"id": row["id"], "nickname": row["nickname"], "stars": row["stars"], "difficulty": row["difficulty"]}
+        snap["profile"] = {
+            "id": row["id"], "nickname": row["nickname"], "stars": row["stars"],
+            "difficulty": row["difficulty"], "parent_note": (row["parent_note"] or "")[:200],
+            "parent_note_week": row["parent_note_week"] or "",
+        }
         snap["viewer_trust"] = trust
         snap["viewer_is_site_owner_or_admin"] = trust["viewer_is_site_owner_or_admin"]
         return snap

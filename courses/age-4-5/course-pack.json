@@ -117,17 +117,19 @@
     },
     {
       "id": "vid-brush-teeth",
-      "title": "巴氏刷牙儿歌（待录制/导入）",
+      "title": "巴氏刷牙儿歌（原创绘本短片）",
       "week": 1,
-      "src": "media/brush-teeth-placeholder.mp4",
-      "status": "placeholder"
+      "src": "media/brush-teeth-song.mp4",
+      "license": "CC0 (Project original procedural animation & melody)",
+      "status": "ready"
     },
     {
       "id": "vid-rocket-launch",
-      "title": "火箭升空科普短片（待录制/导入）",
+      "title": "小小火箭升空记（原创科普短片）",
       "week": 12,
-      "src": "media/rocket-launch-placeholder.mp4",
-      "status": "placeholder"
+      "src": "media/rocket-launch.mp4",
+      "license": "CC0 (Project original procedural animation & melody)",
+      "status": "ready"
     }
   ],
   "outfits": [
@@ -858,6 +860,37 @@
             ],
             "learning_goals": [
               "通过图卡记住正确刷牙步骤"
+            ]
+          }
+        },
+        {
+          "id": "w01-science-video",
+          "title": "习惯儿歌：巴氏刷牙歌",
+          "domain": "science",
+          "kind": "video",
+          "src": "media/brush-teeth-song.mp4",
+          "subtitle": "跟着刷牙歌画小圈，早晚刷牙两分钟，小牙齿亮晶晶！",
+          "placeholder": false,
+          "stage": "L1",
+          "credit": "CC0 (原创自绘动画与旋律)",
+          "meta": {
+            "category": "habit_safety",
+            "knowledge_points": [
+              "habit.brush_teeth_hygiene"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_3_4",
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第1周",
+              "刷牙儿歌",
+              "口腔卫生"
+            ],
+            "learning_goals": [
+              "跟着节奏儿歌掌握巴氏刷牙上下画圈动作"
             ]
           }
         }
@@ -9193,6 +9226,36 @@
             ],
             "learning_goals": [
               "通过毕业图卡回顾航天火箭与垃圾分类"
+            ]
+          }
+        },
+        {
+          "id": "w12-science-video",
+          "title": "科普短片：小小火箭升空记",
+          "domain": "science",
+          "kind": "video",
+          "src": "media/rocket-launch.mp4",
+          "subtitle": "3、2、1 点火起飞！跟着小火箭冲向星空，回望美丽的蓝色地球！",
+          "placeholder": false,
+          "stage": "L3",
+          "credit": "CC0 (原创自绘动画与旋律)",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.space_rockets_eco"
+            ],
+            "difficulty": "L3",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "tags": [
+              "第12周",
+              "火箭科普短片",
+              "环保启蒙"
+            ],
+            "learning_goals": [
+              "通过轻量化动画理解火箭升空与保护蓝色地球"
             ]
           }
         }

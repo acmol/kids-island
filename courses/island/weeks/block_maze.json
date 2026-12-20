@@ -19,78 +19,156 @@
               {
                 "stage_label": "第 1 阶 · 方向感",
                 "title": "1-1 迈出第一步",
-                "map": ["S..G"],
+                "map": [
+                  "S..G"
+                ],
                 "dir": "E",
-                "allow": ["forward"],
+                "allow": [
+                  "forward"
+                ],
                 "max_blocks": 5,
                 "prompt": "点或拖前进积木，帮小机器人直走到小红旗！"
               },
               {
                 "stage_label": "第 1 阶 · 方向感",
                 "title": "1-2 长直道数步走",
-                "map": ["S....G"],
+                "map": [
+                  "S....G"
+                ],
                 "dir": "E",
-                "allow": ["forward"],
+                "allow": [
+                  "forward"
+                ],
                 "max_blocks": 7,
                 "prompt": "数一数前面有几格，稳稳走到远一点的小红旗！"
               },
               {
                 "stage_label": "第 1 阶 · 方向感",
                 "title": "1-3 第一次右转",
-                "map": ["S..#", "##.#", "##G#"],
+                "map": [
+                  "S..#",
+                  "##.#",
+                  "##G#"
+                ],
                 "dir": "E",
-                "allow": ["forward", "right"],
+                "allow": [
+                  "forward",
+                  "right"
+                ],
                 "max_blocks": 8,
                 "prompt": "走到路口向右转，再去找到小红旗！"
               },
               {
                 "stage_label": "第 1 阶 · 方向感",
                 "title": "1-4 两次右转 U 形弯",
-                "map": ["S...#", "###.#", "G...#"],
+                "map": [
+                  "S...#",
+                  "###.#",
+                  "G...#"
+                ],
                 "dir": "E",
-                "allow": ["forward", "right"],
+                "allow": [
+                  "forward",
+                  "right"
+                ],
                 "max_blocks": 12,
                 "prompt": "连续用两次右转，绕过 U 形小路找到红旗！"
               },
               {
                 "stage_label": "第 1 阶 · 方向感",
                 "title": "1-5 顺时针小方阵",
-                "map": ["S...#", "###.#", "#G#.#", "#...#"],
+                "map": [
+                  "S...#",
+                  "###.#",
+                  "#G#.#",
+                  "#...#"
+                ],
                 "dir": "E",
-                "allow": ["forward", "right"],
+                "allow": [
+                  "forward",
+                  "right"
+                ],
                 "max_blocks": 16,
                 "prompt": "只用右转连拐三次弯，绕进草地院子拿红旗！"
               },
               {
                 "stage_label": "第 1 阶 · 方向感",
                 "title": "1-6 第一次左转",
-                "map": ["##G#", "##.#", "S..#"],
+                "map": [
+                  "##G#",
+                  "##.#",
+                  "S..#"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left"],
+                "allow": [
+                  "forward",
+                  "left"
+                ],
                 "max_blocks": 8,
                 "prompt": "认识新积木「左转」！先向前再左转找上面的红旗！"
               },
               {
                 "stage_label": "第 1 阶 · 方向感",
                 "title": "1-7 之字小弯道",
-                "map": ["S..##", "##.##", "##..G"],
+                "map": [
+                  "S..##",
+                  "##.##",
+                  "##..G"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right"
+                ],
                 "max_blocks": 10,
                 "prompt": "先右转再左转，左右配合走过之字弯道！"
               },
               {
                 "stage_label": "第 1 阶 · 方向感",
                 "title": "1-8 草地转转乐",
-                "map": ["S..##", "##.##", "#..##", "#.###", "#...G"],
+                "map": [
+                  "S..##",
+                  "##.##",
+                  "#..##",
+                  "#.###",
+                  "#...G"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right"
+                ],
                 "max_blocks": 16,
                 "prompt": "仔细分辨每一次左转和右转，走出草地迷宫！"
               }
             ]
           },
-          "subtitle": "第 1 阶共 8 关：前进→右转连练 3 关→左转与左右配合连练 3 关，扎实练出方向感！"
+          "subtitle": "第 1 阶共 8 关：前进→右转连练 3 关→左转与左右配合连练 3 关，扎实练出方向感！",
+          "meta": {
+            "category": "coding",
+            "knowledge_points": [
+              "coding.sequence_forward",
+              "coding.turn_direction",
+              "math.spatial_position"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "secondary_categories": [
+              "math"
+            ],
+            "tags": [
+              "编程第1阶",
+              "前进与转向"
+            ],
+            "learning_goals": [
+              "掌握顺序前进与左右转向积木建立空间朝向感"
+            ]
+          }
         },
         {
           "id": "maze-stage-2",
@@ -105,9 +183,16 @@
               {
                 "stage_label": "第 2 阶 · 绕障收集",
                 "title": "2-1 绕过圆石头摘星",
-                "map": ["S.R.G", "..*.."],
+                "map": [
+                  "S.R.G",
+                  "..*.."
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right"
+                ],
                 "collectible": "star",
                 "max_blocks": 12,
                 "prompt": "绕开圆石头，顺路摘起小星星再去小红旗！"
@@ -115,9 +200,17 @@
               {
                 "stage_label": "第 2 阶 · 绕障收集",
                 "title": "2-2 岔路先摘星",
-                "map": ["S..G#", "#.W.#", "#*..#"],
+                "map": [
+                  "S..G#",
+                  "#.W.#",
+                  "#*..#"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right"
+                ],
                 "collectible": "star",
                 "max_blocks": 14,
                 "prompt": "别踩水洼也别急着冲红旗！先绕下去把星星收齐！"
@@ -125,9 +218,17 @@
               {
                 "stage_label": "第 2 阶 · 绕障收集",
                 "title": "2-3 双星绕水弯",
-                "map": ["S.*.#", "WW..#", "###*G"],
+                "map": [
+                  "S.*.#",
+                  "WW..#",
+                  "###*G"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right"
+                ],
                 "collectible": "star",
                 "max_blocks": 12,
                 "prompt": "蓝色水洼踩上去会滑倒！绕开水洼收齐 2 颗小星星！"
@@ -135,9 +236,17 @@
               {
                 "stage_label": "第 2 阶 · 绕障收集",
                 "title": "2-4 树桩小径摘苹果",
-                "map": ["S..TT", "TT.*.", "G*..T"],
+                "map": [
+                  "S..TT",
+                  "TT.*.",
+                  "G*..T"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right"
+                ],
                 "collectible": "apple",
                 "max_blocks": 14,
                 "prompt": "绕开森林大树桩，折返摘齐 2 个红苹果！"
@@ -145,9 +254,18 @@
               {
                 "stage_label": "第 2 阶 · 绕障收集",
                 "title": "2-5 森林三颗星",
-                "map": ["S.*RR", "T..W#", "#.*.#", "#T.*G"],
+                "map": [
+                  "S.*RR",
+                  "T..W#",
+                  "#.*.#",
+                  "#T.*G"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right"
+                ],
                 "collectible": "star",
                 "max_blocks": 15,
                 "prompt": "大石头挡路、水洼会滑倒！避开障碍收齐 3 颗星星！"
@@ -155,16 +273,48 @@
               {
                 "stage_label": "第 2 阶 · 绕障收集",
                 "title": "2-6 丰收大果园",
-                "map": ["S.*..#", "RW.W.#", "G*.*.#"],
+                "map": [
+                  "S.*..#",
+                  "RW.W.#",
+                  "G*.*.#"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right"
+                ],
                 "collectible": "apple",
                 "max_blocks": 16,
                 "prompt": "绕果园大回环走一圈，把 3 个红苹果全部收齐！"
               }
             ]
           },
-          "subtitle": "第 2 阶共 6 关：初见收集星星，连练 5 关绕障寻宝，分清石头挡板与危险水洼！"
+          "subtitle": "第 2 阶共 6 关：初见收集星星，连练 5 关绕障寻宝，分清石头挡板与危险水洼！",
+          "meta": {
+            "category": "coding",
+            "knowledge_points": [
+              "coding.obstacle_pathfinding",
+              "coding.turn_direction",
+              "math.spatial_position"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_4_5",
+              "preschool_5_6"
+            ],
+            "secondary_categories": [
+              "math"
+            ],
+            "tags": [
+              "编程第2阶",
+              "绕障寻宝"
+            ],
+            "learning_goals": [
+              "分辨挡板与水洼并规划绕障收集星星路径"
+            ]
+          }
         },
         {
           "id": "maze-stage-3",
@@ -179,9 +329,14 @@
               {
                 "stage_label": "第 3 阶 · 循环思维",
                 "title": "3-1 魔法长廊",
-                "map": ["S......G"],
+                "map": [
+                  "S......G"
+                ],
                 "dir": "E",
-                "allow": ["forward", "repeat"],
+                "allow": [
+                  "forward",
+                  "repeat"
+                ],
                 "allow_nested_repeat": false,
                 "max_blocks": 9,
                 "par_blocks": 2,
@@ -190,9 +345,17 @@
               {
                 "stage_label": "第 3 阶 · 循环思维",
                 "title": "3-2 长廊尽头拐弯摘星",
-                "map": ["S.*.*.", "WWWWW.", "WWWWWG"],
+                "map": [
+                  "S.*.*.",
+                  "WWWWW.",
+                  "WWWWWG"
+                ],
                 "dir": "E",
-                "allow": ["forward", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "right",
+                  "repeat"
+                ],
                 "allow_nested_repeat": false,
                 "collectible": "star",
                 "max_blocks": 12,
@@ -202,9 +365,20 @@
               {
                 "stage_label": "第 3 阶 · 循环思维",
                 "title": "3-3 海洋双长廊",
-                "map": ["S.*.*.", "WWWWW.", "WWWWW*", "WWWWW.", "WWWWW.", "WWWWWG"],
+                "map": [
+                  "S.*.*.",
+                  "WWWWW.",
+                  "WWWWW*",
+                  "WWWWW.",
+                  "WWWWW.",
+                  "WWWWWG"
+                ],
                 "dir": "E",
-                "allow": ["forward", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "right",
+                  "repeat"
+                ],
                 "allow_nested_repeat": true,
                 "collectible": "star",
                 "max_blocks": 14,
@@ -214,9 +388,19 @@
               {
                 "stage_label": "第 3 阶 · 循环思维",
                 "title": "3-4 锯齿小阶梯",
-                "map": ["S.WW", "W..W", "WW..", "WWWG"],
+                "map": [
+                  "S.WW",
+                  "W..W",
+                  "WW..",
+                  "WWWG"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "allow_nested_repeat": true,
                 "max_blocks": 15,
                 "par_blocks": 5,
@@ -225,9 +409,20 @@
               {
                 "stage_label": "第 3 阶 · 循环思维",
                 "title": "3-5 宝石大阶梯",
-                "map": ["S.RRR", "R*.RR", "RR*.R", "RRR*.", "RRRRG"],
+                "map": [
+                  "S.RRR",
+                  "R*.RR",
+                  "RR*.R",
+                  "RRR*.",
+                  "RRRRG"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "allow_nested_repeat": true,
                 "collectible": "diamond",
                 "max_blocks": 18,
@@ -237,9 +432,19 @@
               {
                 "stage_label": "第 3 阶 · 循环思维",
                 "title": "3-6 回字星光场",
-                "map": ["S..*", "#WW.", "#WW.", "G..*"],
+                "map": [
+                  "S..*",
+                  "#WW.",
+                  "#WW.",
+                  "G..*"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "allow_nested_repeat": true,
                 "collectible": "star",
                 "max_blocks": 15,
@@ -248,7 +453,31 @@
               }
             ]
           },
-          "subtitle": "第 3 阶共 6 关：直走重复→重复外接指令→双循环→阶梯与回字对称，让循环真正省积木！"
+          "subtitle": "第 3 阶共 6 关：直走重复→重复外接指令→双循环→阶梯与回字对称，让循环真正省积木！",
+          "meta": {
+            "category": "coding",
+            "knowledge_points": [
+              "coding.loop_repeat",
+              "coding.nested_loop",
+              "math.pattern_abab"
+            ],
+            "difficulty": "L2",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "math"
+            ],
+            "tags": [
+              "编程第3阶",
+              "循环与对称"
+            ],
+            "learning_goals": [
+              "识别重复模式并运用单层与双循环精简积木"
+            ]
+          }
         },
         {
           "id": "maze-stage-4",
@@ -263,9 +492,18 @@
               {
                 "stage_label": "第 4 阶 · 挡板借力",
                 "title": "4-1 石头借力拐大弯",
-                "map": ["S...#", "WWW.#", "G...#", "###R#"],
+                "map": [
+                  "S...#",
+                  "WWW.#",
+                  "G...#",
+                  "###R#"
+                ],
                 "dir": "E",
-                "allow": ["forward", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "right",
+                  "repeat"
+                ],
                 "max_blocks": 12,
                 "par_blocks": 5,
                 "prompt": "大石头可以安心撞停对齐！试试「重复×3（前前前右）」只要 5 块！"
@@ -273,9 +511,18 @@
               {
                 "stage_label": "第 4 阶 · 挡板借力",
                 "title": "4-2 双石方阵摘三星",
-                "map": ["#S.*R", "#GW.#", "#.W.#", "R*.*#"],
+                "map": [
+                  "#S.*R",
+                  "#GW.#",
+                  "#.W.#",
+                  "R*.*#"
+                ],
                 "dir": "E",
-                "allow": ["forward", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "right",
+                  "repeat"
+                ],
                 "collectible": "star",
                 "max_blocks": 14,
                 "par_blocks": 5,
@@ -284,9 +531,19 @@
               {
                 "stage_label": "第 4 阶 · 挡板借力",
                 "title": "4-3 避水撞石小阶梯",
-                "map": ["S..WWW", "WW.*RW", "WWW..*", "WWWWWG"],
+                "map": [
+                  "S..WWW",
+                  "WW.*RW",
+                  "WWW..*",
+                  "WWWWWG"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "collectible": "star",
                 "max_blocks": 16,
                 "par_blocks": 6,
@@ -295,9 +552,18 @@
               {
                 "stage_label": "第 4 阶 · 钥匙开门",
                 "title": "4-4 金钥匙初体验",
-                "map": ["S..K#", "#RR.#", "#G.D."],
+                "map": [
+                  "S..K#",
+                  "#RR.#",
+                  "#G.D."
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "max_blocks": 14,
                 "par_blocks": 6,
                 "prompt": "先去捡闪亮的金钥匙，锁着的门就会自动打开！"
@@ -305,9 +571,18 @@
               {
                 "stage_label": "第 4 阶 · 钥匙开门",
                 "title": "4-5 钥匙与双能量晶",
-                "map": ["S.*K#", "##R.#", "G*D.#"],
+                "map": [
+                  "S.*K#",
+                  "##R.#",
+                  "G*D.#"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "collectible": "diamond",
                 "max_blocks": 14,
                 "par_blocks": 6,
@@ -316,9 +591,18 @@
               {
                 "stage_label": "第 4 阶 · 钥匙开门",
                 "title": "4-6 一钥开双锁长廊",
-                "map": ["S..D*DG", ".#.####", ".K..###"],
+                "map": [
+                  "S..D*DG",
+                  ".#.####",
+                  ".K..###"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "collectible": "star",
                 "max_blocks": 16,
                 "par_blocks": 10,
@@ -326,7 +610,28 @@
               }
             ]
           },
-          "subtitle": "第 4 阶共 6 关：前 3 关玩转“石头挡板借力对齐 + 避开水洼”，后 3 关专攻金钥匙开门！"
+          "subtitle": "第 4 阶共 6 关：前 3 关玩转“石头挡板借力对齐 + 避开水洼”，后 3 关专攻金钥匙开门！",
+          "meta": {
+            "category": "coding",
+            "knowledge_points": [
+              "coding.state_key_gate",
+              "coding.obstacle_pathfinding",
+              "coding.debugging"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_up"
+            ],
+            "tags": [
+              "编程第4阶",
+              "挡板借力",
+              "金钥匙"
+            ],
+            "learning_goals": [
+              "掌握借力对齐与先取钥匙再开门的前置状态逻辑"
+            ]
+          }
         },
         {
           "id": "maze-stage-5",
@@ -341,9 +646,18 @@
               {
                 "stage_label": "第 5 阶 · 传送门",
                 "title": "5-1 蓝色传送门初体验",
-                "map": ["S.AR#.G", "###R#.*", "###R#A."],
+                "map": [
+                  "S.AR#.G",
+                  "###R#.*",
+                  "###R#A."
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "collectible": "star",
                 "max_blocks": 12,
                 "par_blocks": 7,
@@ -352,9 +666,20 @@
               {
                 "stage_label": "第 5 阶 · 传送门",
                 "title": "5-2 传送门星光走廊",
-                "map": ["S.A####", "WWWWWWW", "A.*.*.*", "WWWWWW.", "WWWWWWG"],
+                "map": [
+                  "S.A####",
+                  "WWWWWWW",
+                  "A.*.*.*",
+                  "WWWWWW.",
+                  "WWWWWWG"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "collectible": "star",
                 "max_blocks": 14,
                 "par_blocks": 5,
@@ -363,9 +688,19 @@
               {
                 "stage_label": "第 5 阶 · 传送门",
                 "title": "5-3 双色传送迷阵",
-                "map": ["S..A#B.", "###W#W*", "A*.W#WG", "#.*B###"],
+                "map": [
+                  "S..A#B.",
+                  "###W#W*",
+                  "A*.W#WG",
+                  "#.*B###"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "collectible": "star",
                 "max_blocks": 16,
                 "par_blocks": 10,
@@ -374,9 +709,17 @@
               {
                 "stage_label": "第 5 阶 · 开关搭桥",
                 "title": "5-4 开关搭小桥初体验",
-                "map": ["S.X.G", ".PW##"],
+                "map": [
+                  "S.X.G",
+                  ".PW##"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "max_blocks": 14,
                 "par_blocks": 9,
                 "prompt": "先去踩红色开关放下小桥，再稳稳走过小河！"
@@ -384,9 +727,19 @@
               {
                 "stage_label": "第 5 阶 · 开关搭桥",
                 "title": "5-5 双桥寻宝河",
-                "map": ["S..X*.", ".PW##.", "###W#X", "##G*.."],
+                "map": [
+                  "S..X*.",
+                  ".PW##.",
+                  "###W#X",
+                  "##G*.."
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "collectible": "star",
                 "max_blocks": 20,
                 "par_blocks": 12,
@@ -395,9 +748,17 @@
               {
                 "stage_label": "第 5 阶 · 开关搭桥",
                 "title": "5-6 长桥循环冲刺",
-                "map": ["S..XX*XG", ".P.WWWWW"],
+                "map": [
+                  "S..XX*XG",
+                  ".P.WWWWW"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "collectible": "star",
                 "max_blocks": 16,
                 "par_blocks": 10,
@@ -405,7 +766,28 @@
               }
             ]
           },
-          "subtitle": "第 5 阶共 6 关：前 3 关专攻单双传送门，后 3 关专攻开关搭小桥，逐个练透！"
+          "subtitle": "第 5 阶共 6 关：前 3 关专攻单双传送门，后 3 关专攻开关搭小桥，逐个练透！",
+          "meta": {
+            "category": "coding",
+            "knowledge_points": [
+              "coding.portal_bridge_combo",
+              "coding.state_key_gate",
+              "coding.loop_repeat"
+            ],
+            "difficulty": "L3",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_down"
+            ],
+            "tags": [
+              "编程第5阶",
+              "传送门",
+              "开关小桥"
+            ],
+            "learning_goals": [
+              "推理单双传送门落点与开关搭桥的先后顺序"
+            ]
+          }
         },
         {
           "id": "maze-stage-6",
@@ -420,9 +802,18 @@
               {
                 "stage_label": "第 6 阶 · 机关综合",
                 "title": "6-1 传送寻钥大冒险",
-                "map": ["S.A#A.K", "###W##.", "GD.B##B"],
+                "map": [
+                  "S.A#A.K",
+                  "###W##.",
+                  "GD.B##B"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "allow_nested_repeat": true,
                 "max_blocks": 16,
                 "par_blocks": 8,
@@ -431,9 +822,19 @@
               {
                 "stage_label": "第 6 阶 · 机关综合",
                 "title": "6-2 开关钥匙双机关",
-                "map": ["S..X.K#", ".P.W#.#", "###W#*#", "###GD.#"],
+                "map": [
+                  "S..X.K#",
+                  ".P.W#.#",
+                  "###W#*#",
+                  "###GD.#"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "allow_nested_repeat": true,
                 "collectible": "diamond",
                 "max_blocks": 20,
@@ -443,9 +844,19 @@
               {
                 "stage_label": "第 6 阶 · 终极挑战",
                 "title": "6-3 终极机关城堡",
-                "map": ["S.P.##A", "##.###*", "##X.K#D", "####A#G"],
+                "map": [
+                  "S.P.##A",
+                  "##.###*",
+                  "##X.K#D",
+                  "####A#G"
+                ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "allow_nested_repeat": true,
                 "collectible": "star",
                 "max_blocks": 18,
@@ -465,7 +876,12 @@
                   "G.....*"
                 ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "allow_nested_repeat": true,
                 "max_repeat_depth": 3,
                 "max_steps": 120,
@@ -486,7 +902,12 @@
                   "*....*"
                 ],
                 "dir": "E",
-                "allow": ["forward", "left", "right", "repeat"],
+                "allow": [
+                  "forward",
+                  "left",
+                  "right",
+                  "repeat"
+                ],
                 "allow_nested_repeat": true,
                 "max_repeat_depth": 3,
                 "max_steps": 120,
@@ -497,7 +918,30 @@
               }
             ]
           },
-          "subtitle": "第 6 阶共 5 关：综合运用嵌套循环、挡板借力、金钥匙、传送门与开关小桥，挑战终极城堡！"
+          "subtitle": "第 6 阶共 5 关：综合运用嵌套循环、挡板借力、金钥匙、传送门与开关小桥，挑战终极城堡！",
+          "meta": {
+            "category": "coding",
+            "knowledge_points": [
+              "coding.portal_bridge_combo",
+              "coding.nested_loop",
+              "coding.state_key_gate",
+              "coding.debugging"
+            ],
+            "difficulty": "L3",
+            "age_range": "6-8",
+            "stage_codes": [
+              "grade1_down",
+              "grade2_up"
+            ],
+            "tags": [
+              "编程第6阶",
+              "终极机关城堡",
+              "嵌套循环"
+            ],
+            "learning_goals": [
+              "综合运用嵌套循环与全部机关解开城堡迷宫"
+            ]
+          }
         }
       ]
     }

@@ -61,8 +61,24 @@
       "name": "list_lessons",
       "method": "GET",
       "path": "/api/agent/lessons",
-      "desc": "按课程包、领域、类型或关键词查询可快速导航的课程、媒体与通用模板清单",
-      "description": "按课程包、领域、类型或关键词查询可快速导航的课程、媒体与通用模板清单",
+      "desc": "按课程包、领域、学科类别、知识点 ID、难度、类型或关键词查询可快速导航的课程、媒体与通用模板清单（含结构化多知识点 meta）",
+      "description": "按课程包、领域、学科类别、知识点 ID、难度、类型或关键词查询可快速导航的课程、媒体与通用模板清单（含结构化多知识点 meta）",
+      "needs_approval": false
+    },
+    {
+      "name": "get_knowledge_coverage",
+      "method": "GET",
+      "path": "/api/knowledge/coverage",
+      "desc": "按需查询全站或指定课程包/学科/学段的权威知识点与分年级识字大纲覆盖率、薄弱点与缺失缺口清单",
+      "description": "按需查询全站或指定课程包/学科/学段的权威知识点与分年级识字大纲覆盖率、薄弱点与缺失缺口清单",
+      "needs_approval": false
+    },
+    {
+      "name": "get_knowledge_catalog",
+      "method": "GET",
+      "path": "/api/knowledge/catalog",
+      "desc": "按需查询启蒙岛权威分龄/分年级知识点总清单（支持按学科 category 或学段 stage 筛选）",
+      "description": "按需查询启蒙岛权威分龄/分年级知识点总清单（支持按学科 category 或学段 stage 筛选）",
       "needs_approval": false
     },
     {

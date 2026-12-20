@@ -10,6 +10,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from .knowledge import LessonMeta, compact_meta, micro_meta
+
 log = logging.getLogger("kids.courses")
 
 PACK_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
@@ -48,6 +50,7 @@ class Lesson(BaseModel):
     audio_url: str | None = None
     hanzi: list[str] = Field(default_factory=list)
     placeholder: bool = False
+    meta: LessonMeta | None = None
 
     @model_validator(mode="after")
     def _check_kind(self) -> "Lesson":
@@ -207,11 +210,14 @@ def lesson_summary(lp: LoadedPack, les: Lesson, week: int, order: int) -> dict[s
     exists = True
     if asset and not asset.startswith(("/", "http")):
         exists = (lp.root / asset).is_file()
-    return {
+    out: dict[str, Any] = {
         "id": les.id, "pack_id": lp.pack.pack_id, "title": les.title, "domain": les.domain,
         "kind": les.kind, "template": les.template, "week": week, "order": order,
         "placeholder": les.placeholder, "asset_exists": exists or les.placeholder,
     }
+    if les.meta is not None:
+        out["meta"] = compact_meta(les.meta)
+    return out
 
 
 RETIRED_LESSON_PREFIXES = ("island-hanzi", "speak-energy")

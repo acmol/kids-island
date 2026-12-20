@@ -1,1487 +1,4141 @@
 # 小小AI启蒙岛 · 4～5 岁 AI 启蒙教学大纲（12 周三阶结构化源）
-# 严格映射 docs/curriculum-4-5.md：修改本文件并运行 generator/build_course.py 即可重新生成课程包，无需改框架代码。
+# 严格映射 docs/curriculum-4-5.md 与 docs/curriculum-standards.md：修改本文件并运行 generator/build_course.py 即可重新生成课程包，无需改框架代码。
 
 pack_id: age-4-5
 title: 小小AI启蒙岛 · 4～5岁12周启蒙课
 age_range: 4-5
 require_full_hanzi_bank: true
-description: >-
-  面向 4～5 岁（幼儿园中班起步）的 12 周三阶 AI 启蒙课程包：
-  L1 启蒙（第 1～4 周）→ L2 进阶（第 5～8 周）→ L3 挑战（第 9～12 周），
-  覆盖数感与逻辑、识字与表达（64 个高频象形汉字）、编程与 AI 启蒙、科普与习惯四大领域，
-  每日 10～12 分钟，周日为无屏幕护眼亲子日。
-
+description: 面向 4～5 岁（幼儿园中班起步）的 12 周三阶 AI 启蒙课程包： L1 启蒙（第 1～4 周）→ L2 进阶（第 5～8 周）→ L3 挑战（第 9～12 周）， 覆盖数感与逻辑、识字与表达（64 个高频象形汉字）、编程与
+  AI 启蒙、科普与习惯四大领域， 每日 10～12 分钟，周日为无屏幕护眼亲子日。
 domains:
-  - id: math
-    name: 数感与逻辑
-    weight: 30
-  - id: literacy
-    name: 识字与表达
-    weight: 25
-  - id: coding
-    name: 编程与AI启蒙
-    weight: 25
-  - id: science
-    name: 科普与习惯
-    weight: 20
-
+- id: math
+  name: 数感与逻辑
+  weight: 30
+- id: literacy
+  name: 识字与表达
+  weight: 25
+- id: coding
+  name: 编程与AI启蒙
+  weight: 25
+- id: science
+  name: 科普与习惯
+  weight: 20
 stages:
-  - id: L1
-    name: L1 启蒙
-    weeks: [1, 2, 3, 4]
-    goal: 10 以内点数与 ABAB 规律、24 个自然与人体象形字、顺序思维与好习惯启蒙
-  - id: L2
-    name: L2 进阶
-    weeks: [5, 6, 7, 8]
-    goal: 5～10 分合与 AABB/ABC 规律、24 个动物生活字、调试思维与教小 AI 分类纠错
-  - id: L3
-    name: L3 挑战
-    weeks: [9, 10, 11, 12]
-    goal: 10 以内情景加减与规律推理、16 个动作形容字（累计 64 字）、循环思维与提示词 4 要素
-
+- id: L1
+  name: L1 启蒙
+  weeks:
+  - 1
+  - 2
+  - 3
+  - 4
+  goal: 10 以内点数与 ABAB 规律、24 个自然与人体象形字、顺序思维与好习惯启蒙
+- id: L2
+  name: L2 进阶
+  weeks:
+  - 5
+  - 6
+  - 7
+  - 8
+  goal: 5～10 分合与 AABB/ABC 规律、24 个动物生活字、调试思维与教小 AI 分类纠错
+- id: L3
+  name: L3 挑战
+  weeks:
+  - 9
+  - 10
+  - 11
+  - 12
+  goal: 10 以内情景加减与规律推理、16 个动作形容字（累计 64 字）、循环思维与提示词 4 要素
 outfits:
-  - id: dino_hat
-    name: 恐龙帽
-    stars_required: 0
-  - id: space_helmet
-    name: 太空盔
-    stars_required: 3
-  - id: magic_hat
-    name: 魔法帽
-    stars_required: 4
-  - id: doctor_glasses
-    name: 博士镜
-    stars_required: 5
-  - id: crown
-    name: 小皇冠
-    stars_required: 6
-
+- id: dino_hat
+  name: 恐龙帽
+  stars_required: 0
+- id: space_helmet
+  name: 太空盔
+  stars_required: 3
+- id: magic_hat
+  name: 魔法帽
+  stars_required: 4
+- id: doctor_glasses
+  name: 博士镜
+  stars_required: 5
+- id: crown
+  name: 小皇冠
+  stars_required: 6
 weekly_rhythm:
-  - day: 周一
-    theme: 数感与逻辑主修
-    duration_min: 12
-    parent_tip: 晚饭分水果练习实物凑数
-  - day: 周二
-    theme: 象形识字 + 故事共创与复述
-    duration_min: 12
-    parent_tip: 睡前请孩子当小主播复述今天的故事
-  - day: 周三
-    theme: 图形积木走迷宫 + 方位感
-    duration_min: 12
-    parent_tip: 客厅玩“人肉小机器人”口令行走游戏
-  - day: 周四
-    theme: 十万个为什么 + 好习惯情景剧
-    duration_min: 10
-    parent_tip: 洗漱或过马路时请孩子当小老师教玩偶
-  - day: 周五
-    theme: 教小 AI 分类 + 逻辑综合
-    duration_min: 12
-    parent_tip: 整理玩具或逛超市时按特征一起分类
-  - day: 周六
-    theme: 四合一主题大冒险（本周串联剧场）
-    duration_min: 12
-    parent_tip: 盘点本周星星，给伙伴选新配饰
-  - day: 周日
-    theme: 无屏幕护眼亲子日
-    duration_min: 0
-    screen_free: true
-    parent_tip: 15 分钟桌游/积木/户外自然寻宝
-
+- day: 周一
+  theme: 数感与逻辑主修
+  duration_min: 12
+  parent_tip: 晚饭分水果练习实物凑数
+- day: 周二
+  theme: 象形识字 + 故事共创与复述
+  duration_min: 12
+  parent_tip: 睡前请孩子当小主播复述今天的故事
+- day: 周三
+  theme: 图形积木走迷宫 + 方位感
+  duration_min: 12
+  parent_tip: 客厅玩“人肉小机器人”口令行走游戏
+- day: 周四
+  theme: 十万个为什么 + 好习惯情景剧
+  duration_min: 10
+  parent_tip: 洗漱或过马路时请孩子当小老师教玩偶
+- day: 周五
+  theme: 教小 AI 分类 + 逻辑综合
+  duration_min: 12
+  parent_tip: 整理玩具或逛超市时按特征一起分类
+- day: 周六
+  theme: 四合一主题大冒险（本周串联剧场）
+  duration_min: 12
+  parent_tip: 盘点本周星星，给伙伴选新配饰
+- day: 周日
+  theme: 无屏幕护眼亲子日
+  duration_min: 0
+  screen_free: true
+  parent_tip: 15 分钟桌游/积木/户外自然寻宝
 video_manifest:
-  - id: vid-flower
-    title: 花开了（自然观察短片）
-    week: 6
-    src: media/flower.mp4
-    license: CC0 (MDN interactive-examples)
-    status: ready
-  - id: vid-brush-teeth
-    title: 巴氏刷牙儿歌（待录制/导入）
-    week: 1
-    src: media/brush-teeth-placeholder.mp4
-    status: placeholder
-  - id: vid-rocket-launch
-    title: 火箭升空科普短片（待录制/导入）
-    week: 12
-    src: media/rocket-launch-placeholder.mp4
-    status: placeholder
-
-# 64 个高频启蒙汉字分阶表（L1: 24 字, L2: 24 字, L3: 16 字）
+- id: vid-flower
+  title: 花开了（自然观察短片）
+  week: 6
+  src: media/flower.mp4
+  license: CC0 (MDN interactive-examples)
+  status: ready
+- id: vid-brush-teeth
+  title: 巴氏刷牙儿歌（待录制/导入）
+  week: 1
+  src: media/brush-teeth-placeholder.mp4
+  status: placeholder
+- id: vid-rocket-launch
+  title: 火箭升空科普短片（待录制/导入）
+  week: 12
+  src: media/rocket-launch-placeholder.mp4
+  status: placeholder
 hanzi_bank:
-  # L1 第 1 周
-  - {id: ri, glyph: 日, stage: L1, week: 1, pinyin: rì, meaning: 太阳, say: 日，太阳的日, words: [日出, 生日]}
-  - {id: yue, glyph: 月, stage: L1, week: 1, pinyin: yuè, meaning: 月亮, say: 月，月亮的月, words: [月亮, 弯月]}
-  - {id: shan, glyph: 山, stage: L1, week: 1, pinyin: shān, meaning: 大山, say: 山，大山的山, words: [高山, 山坡]}
-  - {id: shui, glyph: 水, stage: L1, week: 1, pinyin: shuǐ, meaning: 流水, say: 水，流水的水, words: [喝水, 河水]}
-  - {id: huo, glyph: 火, stage: L1, week: 1, pinyin: huǒ, meaning: 火焰, say: 火，火焰的火, words: [大火, 火车]}
-  - {id: mu_wood, glyph: 木, stage: L1, week: 1, pinyin: mù, meaning: 树木, say: 木，树木的木, words: [木头, 积木]}
-  # L1 第 2 周
-  - {id: shi, glyph: 石, stage: L1, week: 2, pinyin: shí, meaning: 石头, say: 石，石头的石, words: [石头, 宝石]}
-  - {id: tu, glyph: 土, stage: L1, week: 2, pinyin: tǔ, meaning: 泥土, say: 土，泥土的土, words: [泥土, 土地]}
-  - {id: tian_field, glyph: 田, stage: L1, week: 2, pinyin: tián, meaning: 田地, say: 田，田地的田, words: [水田, 麦田]}
-  - {id: ren, glyph: 人, stage: L1, week: 2, pinyin: rén, meaning: 小人, say: 人，大人的仁人, words: [大人, 好人]}
-  - {id: kou, glyph: 口, stage: L1, week: 2, pinyin: kǒu, meaning: 嘴巴, say: 口，嘴巴的口, words: [门口, 开口]}
-  - {id: mu_eye, glyph: 目, stage: L1, week: 2, pinyin: mù, meaning: 眼睛, say: 目，眼睛的目, words: [目光, 题目]}
-  # L1 第 3 周
-  - {id: er, glyph: 耳, stage: L1, week: 3, pinyin: ěr, meaning: 耳朵, say: 耳，耳朵的耳, words: [耳朵, 木耳]}
-  - {id: shou, glyph: 手, stage: L1, week: 3, pinyin: shǒu, meaning: 小手, say: 手，小手的手, words: [洗手, 拍手]}
-  - {id: zu, glyph: 足, stage: L1, week: 3, pinyin: zú, meaning: 小脚, say: 足，足球的足, words: [足球, 手足]}
-  - {id: da, glyph: 大, stage: L1, week: 3, pinyin: dà, meaning: 很大, say: 大，大小的大, words: [大象, 长大]}
-  - {id: xiao, glyph: 小, stage: L1, week: 3, pinyin: xiǎo, meaning: 很小, say: 小，大小的小, words: [小鸟, 小手]}
-  - {id: duo, glyph: 多, stage: L1, week: 3, pinyin: duō, meaning: 很多, say: 多，多少的多, words: [好多, 多数]}
-  # L1 第 4 周
-  - {id: shao, glyph: 少, stage: L1, week: 4, pinyin: shǎo, meaning: 很少, say: 少，多少的少, words: [多少, 少数]}
-  - {id: shang, glyph: 上, stage: L1, week: 4, pinyin: shàng, meaning: 上面, say: 上，上下的上, words: [上面, 上山]}
-  - {id: xia, glyph: 下, stage: L1, week: 4, pinyin: xià, meaning: 下面, say: 下，上下的下, words: [下面, 下雨]}
-  - {id: tian_sky, glyph: 天, stage: L1, week: 4, pinyin: tiān, meaning: 天空, say: 天，天空的天, words: [蓝天, 白天]}
-  - {id: di, glyph: 地, stage: L1, week: 4, pinyin: dì, meaning: 大地, say: 地，大地的地, words: [大地, 草地]}
-  - {id: yun, glyph: 云, stage: L1, week: 4, pinyin: yún, meaning: 白云, say: 云，白云的云, words: [白云, 乌云]}
-  # L2 第 5 周
-  - {id: niao, glyph: 鸟, stage: L2, week: 5, pinyin: niǎo, meaning: 小鸟, say: 鸟，小鸟的鸟, words: [小鸟, 飞鸟]}
-  - {id: yu, glyph: 鱼, stage: L2, week: 5, pinyin: yú, meaning: 小鱼, say: 鱼，小鱼的鱼, words: [金鱼, 鱼儿]}
-  - {id: chong, glyph: 虫, stage: L2, week: 5, pinyin: chóng, meaning: 小虫, say: 虫，小虫的虫, words: [毛毛虫, 益虫]}
-  - {id: ma_horse, glyph: 马, stage: L2, week: 5, pinyin: mǎ, meaning: 小马, say: 马，小马的马, words: [白马, 马路]}
-  - {id: niu, glyph: 牛, stage: L2, week: 5, pinyin: niú, meaning: 小牛, say: 牛，小牛的牛, words: [奶牛, 黄牛]}
-  - {id: yang, glyph: 羊, stage: L2, week: 5, pinyin: yáng, meaning: 小羊, say: 羊，小羊的羊, words: [山羊, 绵羊]}
-  # L2 第 6 周
-  - {id: hua, glyph: 花, stage: L2, week: 6, pinyin: huā, meaning: 花朵, say: 花，花朵的花, words: [红花, 花园]}
-  - {id: cao, glyph: 草, stage: L2, week: 6, pinyin: cǎo, meaning: 小草, say: 草，小草的草, words: [青草, 草地]}
-  - {id: guo, glyph: 果, stage: L2, week: 6, pinyin: guǒ, meaning: 水果, say: 果，水果的果, words: [苹果, 果汁]}
-  - {id: yu_rain, glyph: 雨, stage: L2, week: 6, pinyin: yǔ, meaning: 下雨, say: 雨，下雨的雨, words: [雨滴, 雨伞]}
-  - {id: feng, glyph: 风, stage: L2, week: 6, pinyin: fēng, meaning: 微风, say: 风，大风的风, words: [微风, 风筝]}
-  - {id: xue, glyph: 雪, stage: L2, week: 6, pinyin: xuě, meaning: 雪花, say: 雪，雪花的雪, words: [雪人, 白雪]}
-  # L2 第 7 周
-  - {id: xing, glyph: 星, stage: L2, week: 7, pinyin: xīng, meaning: 星星, say: 星，星星的星, words: [星星, 星空]}
-  - {id: men, glyph: 门, stage: L2, week: 7, pinyin: mén, meaning: 大门, say: 门，大门的门, words: [开门, 门口]}
-  - {id: che, glyph: 车, stage: L2, week: 7, pinyin: chē, meaning: 小车, say: 车，汽车的车, words: [汽车, 火车]}
-  - {id: chuan, glyph: 船, stage: L2, week: 7, pinyin: chuán, meaning: 小船, say: 船，小船的船, words: [帆船, 飞船]}
-  - {id: jia, glyph: 家, stage: L2, week: 7, pinyin: jiā, meaning: 家庭, say: 家，回家的家, words: [回家, 大家]}
-  - {id: ba, glyph: 爸, stage: L2, week: 7, pinyin: bà, meaning: 爸爸, say: 爸，爸爸的爸, words: [爸爸, 老爸]}
-  # L2 第 8 周
-  - {id: ma_mom, glyph: 妈, stage: L2, week: 8, pinyin: mā, meaning: 妈妈, say: 妈，妈妈的妈, words: [妈妈, 爸妈]}
-  - {id: ai, glyph: 爱, stage: L2, week: 8, pinyin: ài, meaning: 爱心, say: 爱，爱心的爱, words: [爱心, 爱护]}
-  - {id: chi, glyph: 吃, stage: L2, week: 8, pinyin: chī, meaning: 吃饭, say: 吃，吃饭的吃, words: [吃饭, 吃果]}
-  - {id: he, glyph: 喝, stage: L2, week: 8, pinyin: hē, meaning: 喝水, say: 喝，喝水的喝, words: [喝水, 喝奶]}
-  - {id: zou, glyph: 走, stage: L2, week: 8, pinyin: zǒu, meaning: 走路, say: 走，走路的走, words: [走路, 走开]}
-  - {id: fei, glyph: 飞, stage: L2, week: 8, pinyin: fēi, meaning: 飞翔, say: 飞，飞翔的飞, words: [飞鸟, 飞机]}
-  # L3 第 9 周
-  - {id: kai, glyph: 开, stage: L3, week: 9, pinyin: kāi, meaning: 打开, say: 开，打开的开, words: [开门, 开心]}
-  - {id: guan, glyph: 关, stage: L3, week: 9, pinyin: guān, meaning: 关闭, say: 关，关门的关, words: [关灯, 关心]}
-  - {id: hong, glyph: 红, stage: L3, week: 9, pinyin: hóng, meaning: 红色, say: 红，红色的红, words: [红花, 红灯]}
-  - {id: huang, glyph: 黄, stage: L3, week: 9, pinyin: huáng, meaning: 黄色, say: 黄，黄色的黄, words: [黄灯, 香蕉黄]}
-  - {id: lan, glyph: 蓝, stage: L3, week: 9, pinyin: lán, meaning: 蓝色, say: 蓝，蓝色的蓝, words: [蓝天, 蓝色]}
-  - {id: lv, glyph: 绿, stage: L3, week: 9, pinyin: lǜ, meaning: 绿色, say: 绿，绿色的绿, words: [绿灯, 绿叶]}
-  # L3 第 10 周
-  - {id: gao, glyph: 高, stage: L3, week: 10, pinyin: gāo, meaning: 很高, say: 高，高矮的高, words: [高山, 高兴]}
-  - {id: ai_short, glyph: 矮, stage: L3, week: 10, pinyin: ǎi, meaning: 矮小, say: 矮，高矮的矮, words: [矮小, 矮墙]}
-  - {id: chang, glyph: 长, stage: L3, week: 10, pinyin: cháng, meaning: 很长, say: 长，长短的长, words: [长颈鹿, 很长]}
-  - {id: duan, glyph: 短, stage: L3, week: 10, pinyin: duǎn, meaning: 很短, say: 短，长短的短, words: [短尺, 长短]}
-  - {id: kuai, glyph: 快, stage: L3, week: 10, pinyin: kuài, meaning: 很快, say: 快，快慢的快, words: [快乐, 跑得快]}
-  - {id: man, glyph: 慢, stage: L3, week: 10, pinyin: màn, meaning: 慢慢, say: 慢，快慢的慢, words: [慢慢, 慢走]}
-  # L3 第 11 周
-  - {id: xiao_smile, glyph: 笑, stage: L3, week: 11, pinyin: xiào, meaning: 微笑, say: 笑，微笑的笑, words: [开心笑, 笑脸]}
-  - {id: ku, glyph: 哭, stage: L3, week: 11, pinyin: kū, meaning: 哭泣, say: 哭，哭泣的哭, words: [不哭, 哭鼻子]}
-  - {id: kan, glyph: 看, stage: L3, week: 11, pinyin: kàn, meaning: 看见, say: 看，看见的看, words: [看书, 看见]}
-  - {id: ting, glyph: 听, stage: L3, week: 11, pinyin: tīng, meaning: 倾听, say: 听，听话的听, words: [听故事, 听见]}
-
+- id: ri
+  glyph: 日
+  stage: L1
+  week: 1
+  pinyin: rì
+  meaning: 太阳
+  say: 日，太阳的日
+  words:
+  - 日出
+  - 生日
+- id: yue
+  glyph: 月
+  stage: L1
+  week: 1
+  pinyin: yuè
+  meaning: 月亮
+  say: 月，月亮的月
+  words:
+  - 月亮
+  - 弯月
+- id: shan
+  glyph: 山
+  stage: L1
+  week: 1
+  pinyin: shān
+  meaning: 大山
+  say: 山，大山的山
+  words:
+  - 高山
+  - 山坡
+- id: shui
+  glyph: 水
+  stage: L1
+  week: 1
+  pinyin: shuǐ
+  meaning: 流水
+  say: 水，流水的水
+  words:
+  - 喝水
+  - 河水
+- id: huo
+  glyph: 火
+  stage: L1
+  week: 1
+  pinyin: huǒ
+  meaning: 火焰
+  say: 火，火焰的火
+  words:
+  - 大火
+  - 火车
+- id: mu_wood
+  glyph: 木
+  stage: L1
+  week: 1
+  pinyin: mù
+  meaning: 树木
+  say: 木，树木的木
+  words:
+  - 木头
+  - 积木
+- id: shi
+  glyph: 石
+  stage: L1
+  week: 2
+  pinyin: shí
+  meaning: 石头
+  say: 石，石头的石
+  words:
+  - 石头
+  - 宝石
+- id: tu
+  glyph: 土
+  stage: L1
+  week: 2
+  pinyin: tǔ
+  meaning: 泥土
+  say: 土，泥土的土
+  words:
+  - 泥土
+  - 土地
+- id: tian_field
+  glyph: 田
+  stage: L1
+  week: 2
+  pinyin: tián
+  meaning: 田地
+  say: 田，田地的田
+  words:
+  - 水田
+  - 麦田
+- id: ren
+  glyph: 人
+  stage: L1
+  week: 2
+  pinyin: rén
+  meaning: 小人
+  say: 人，大人的仁人
+  words:
+  - 大人
+  - 好人
+- id: kou
+  glyph: 口
+  stage: L1
+  week: 2
+  pinyin: kǒu
+  meaning: 嘴巴
+  say: 口，嘴巴的口
+  words:
+  - 门口
+  - 开口
+- id: mu_eye
+  glyph: 目
+  stage: L1
+  week: 2
+  pinyin: mù
+  meaning: 眼睛
+  say: 目，眼睛的目
+  words:
+  - 目光
+  - 题目
+- id: er
+  glyph: 耳
+  stage: L1
+  week: 3
+  pinyin: ěr
+  meaning: 耳朵
+  say: 耳，耳朵的耳
+  words:
+  - 耳朵
+  - 木耳
+- id: shou
+  glyph: 手
+  stage: L1
+  week: 3
+  pinyin: shǒu
+  meaning: 小手
+  say: 手，小手的手
+  words:
+  - 洗手
+  - 拍手
+- id: zu
+  glyph: 足
+  stage: L1
+  week: 3
+  pinyin: zú
+  meaning: 小脚
+  say: 足，足球的足
+  words:
+  - 足球
+  - 手足
+- id: da
+  glyph: 大
+  stage: L1
+  week: 3
+  pinyin: dà
+  meaning: 很大
+  say: 大，大小的大
+  words:
+  - 大象
+  - 长大
+- id: xiao
+  glyph: 小
+  stage: L1
+  week: 3
+  pinyin: xiǎo
+  meaning: 很小
+  say: 小，大小的小
+  words:
+  - 小鸟
+  - 小手
+- id: duo
+  glyph: 多
+  stage: L1
+  week: 3
+  pinyin: duō
+  meaning: 很多
+  say: 多，多少的多
+  words:
+  - 好多
+  - 多数
+- id: shao
+  glyph: 少
+  stage: L1
+  week: 4
+  pinyin: shǎo
+  meaning: 很少
+  say: 少，多少的少
+  words:
+  - 多少
+  - 少数
+- id: shang
+  glyph: 上
+  stage: L1
+  week: 4
+  pinyin: shàng
+  meaning: 上面
+  say: 上，上下的上
+  words:
+  - 上面
+  - 上山
+- id: xia
+  glyph: 下
+  stage: L1
+  week: 4
+  pinyin: xià
+  meaning: 下面
+  say: 下，上下的下
+  words:
+  - 下面
+  - 下雨
+- id: tian_sky
+  glyph: 天
+  stage: L1
+  week: 4
+  pinyin: tiān
+  meaning: 天空
+  say: 天，天空的天
+  words:
+  - 蓝天
+  - 白天
+- id: di
+  glyph: 地
+  stage: L1
+  week: 4
+  pinyin: dì
+  meaning: 大地
+  say: 地，大地的地
+  words:
+  - 大地
+  - 草地
+- id: yun
+  glyph: 云
+  stage: L1
+  week: 4
+  pinyin: yún
+  meaning: 白云
+  say: 云，白云的云
+  words:
+  - 白云
+  - 乌云
+- id: niao
+  glyph: 鸟
+  stage: L2
+  week: 5
+  pinyin: niǎo
+  meaning: 小鸟
+  say: 鸟，小鸟的鸟
+  words:
+  - 小鸟
+  - 飞鸟
+- id: yu
+  glyph: 鱼
+  stage: L2
+  week: 5
+  pinyin: yú
+  meaning: 小鱼
+  say: 鱼，小鱼的鱼
+  words:
+  - 金鱼
+  - 鱼儿
+- id: chong
+  glyph: 虫
+  stage: L2
+  week: 5
+  pinyin: chóng
+  meaning: 小虫
+  say: 虫，小虫的虫
+  words:
+  - 毛毛虫
+  - 益虫
+- id: ma_horse
+  glyph: 马
+  stage: L2
+  week: 5
+  pinyin: mǎ
+  meaning: 小马
+  say: 马，小马的马
+  words:
+  - 白马
+  - 马路
+- id: niu
+  glyph: 牛
+  stage: L2
+  week: 5
+  pinyin: niú
+  meaning: 小牛
+  say: 牛，小牛的牛
+  words:
+  - 奶牛
+  - 黄牛
+- id: yang
+  glyph: 羊
+  stage: L2
+  week: 5
+  pinyin: yáng
+  meaning: 小羊
+  say: 羊，小羊的羊
+  words:
+  - 山羊
+  - 绵羊
+- id: hua
+  glyph: 花
+  stage: L2
+  week: 6
+  pinyin: huā
+  meaning: 花朵
+  say: 花，花朵的花
+  words:
+  - 红花
+  - 花园
+- id: cao
+  glyph: 草
+  stage: L2
+  week: 6
+  pinyin: cǎo
+  meaning: 小草
+  say: 草，小草的草
+  words:
+  - 青草
+  - 草地
+- id: guo
+  glyph: 果
+  stage: L2
+  week: 6
+  pinyin: guǒ
+  meaning: 水果
+  say: 果，水果的果
+  words:
+  - 苹果
+  - 果汁
+- id: yu_rain
+  glyph: 雨
+  stage: L2
+  week: 6
+  pinyin: yǔ
+  meaning: 下雨
+  say: 雨，下雨的雨
+  words:
+  - 雨滴
+  - 雨伞
+- id: feng
+  glyph: 风
+  stage: L2
+  week: 6
+  pinyin: fēng
+  meaning: 微风
+  say: 风，大风的风
+  words:
+  - 微风
+  - 风筝
+- id: xue
+  glyph: 雪
+  stage: L2
+  week: 6
+  pinyin: xuě
+  meaning: 雪花
+  say: 雪，雪花的雪
+  words:
+  - 雪人
+  - 白雪
+- id: xing
+  glyph: 星
+  stage: L2
+  week: 7
+  pinyin: xīng
+  meaning: 星星
+  say: 星，星星的星
+  words:
+  - 星星
+  - 星空
+- id: men
+  glyph: 门
+  stage: L2
+  week: 7
+  pinyin: mén
+  meaning: 大门
+  say: 门，大门的门
+  words:
+  - 开门
+  - 门口
+- id: che
+  glyph: 车
+  stage: L2
+  week: 7
+  pinyin: chē
+  meaning: 小车
+  say: 车，汽车的车
+  words:
+  - 汽车
+  - 火车
+- id: chuan
+  glyph: 船
+  stage: L2
+  week: 7
+  pinyin: chuán
+  meaning: 小船
+  say: 船，小船的船
+  words:
+  - 帆船
+  - 飞船
+- id: jia
+  glyph: 家
+  stage: L2
+  week: 7
+  pinyin: jiā
+  meaning: 家庭
+  say: 家，回家的家
+  words:
+  - 回家
+  - 大家
+- id: ba
+  glyph: 爸
+  stage: L2
+  week: 7
+  pinyin: bà
+  meaning: 爸爸
+  say: 爸，爸爸的爸
+  words:
+  - 爸爸
+  - 老爸
+- id: ma_mom
+  glyph: 妈
+  stage: L2
+  week: 8
+  pinyin: mā
+  meaning: 妈妈
+  say: 妈，妈妈的妈
+  words:
+  - 妈妈
+  - 爸妈
+- id: ai
+  glyph: 爱
+  stage: L2
+  week: 8
+  pinyin: ài
+  meaning: 爱心
+  say: 爱，爱心的爱
+  words:
+  - 爱心
+  - 爱护
+- id: chi
+  glyph: 吃
+  stage: L2
+  week: 8
+  pinyin: chī
+  meaning: 吃饭
+  say: 吃，吃饭的吃
+  words:
+  - 吃饭
+  - 吃果
+- id: he
+  glyph: 喝
+  stage: L2
+  week: 8
+  pinyin: hē
+  meaning: 喝水
+  say: 喝，喝水的喝
+  words:
+  - 喝水
+  - 喝奶
+- id: zou
+  glyph: 走
+  stage: L2
+  week: 8
+  pinyin: zǒu
+  meaning: 走路
+  say: 走，走路的走
+  words:
+  - 走路
+  - 走开
+- id: fei
+  glyph: 飞
+  stage: L2
+  week: 8
+  pinyin: fēi
+  meaning: 飞翔
+  say: 飞，飞翔的飞
+  words:
+  - 飞鸟
+  - 飞机
+- id: kai
+  glyph: 开
+  stage: L3
+  week: 9
+  pinyin: kāi
+  meaning: 打开
+  say: 开，打开的开
+  words:
+  - 开门
+  - 开心
+- id: guan
+  glyph: 关
+  stage: L3
+  week: 9
+  pinyin: guān
+  meaning: 关闭
+  say: 关，关门的关
+  words:
+  - 关灯
+  - 关心
+- id: hong
+  glyph: 红
+  stage: L3
+  week: 9
+  pinyin: hóng
+  meaning: 红色
+  say: 红，红色的红
+  words:
+  - 红花
+  - 红灯
+- id: huang
+  glyph: 黄
+  stage: L3
+  week: 9
+  pinyin: huáng
+  meaning: 黄色
+  say: 黄，黄色的黄
+  words:
+  - 黄灯
+  - 香蕉黄
+- id: lan
+  glyph: 蓝
+  stage: L3
+  week: 9
+  pinyin: lán
+  meaning: 蓝色
+  say: 蓝，蓝色的蓝
+  words:
+  - 蓝天
+  - 蓝色
+- id: lv
+  glyph: 绿
+  stage: L3
+  week: 9
+  pinyin: lǜ
+  meaning: 绿色
+  say: 绿，绿色的绿
+  words:
+  - 绿灯
+  - 绿叶
+- id: gao
+  glyph: 高
+  stage: L3
+  week: 10
+  pinyin: gāo
+  meaning: 很高
+  say: 高，高矮的高
+  words:
+  - 高山
+  - 高兴
+- id: ai_short
+  glyph: 矮
+  stage: L3
+  week: 10
+  pinyin: ǎi
+  meaning: 矮小
+  say: 矮，高矮的矮
+  words:
+  - 矮小
+  - 矮墙
+- id: chang
+  glyph: 长
+  stage: L3
+  week: 10
+  pinyin: cháng
+  meaning: 很长
+  say: 长，长短的长
+  words:
+  - 长颈鹿
+  - 很长
+- id: duan
+  glyph: 短
+  stage: L3
+  week: 10
+  pinyin: duǎn
+  meaning: 很短
+  say: 短，长短的短
+  words:
+  - 短尺
+  - 长短
+- id: kuai
+  glyph: 快
+  stage: L3
+  week: 10
+  pinyin: kuài
+  meaning: 很快
+  say: 快，快慢的快
+  words:
+  - 快乐
+  - 跑得快
+- id: man
+  glyph: 慢
+  stage: L3
+  week: 10
+  pinyin: màn
+  meaning: 慢慢
+  say: 慢，快慢的慢
+  words:
+  - 慢慢
+  - 慢走
+- id: xiao_smile
+  glyph: 笑
+  stage: L3
+  week: 11
+  pinyin: xiào
+  meaning: 微笑
+  say: 笑，微笑的笑
+  words:
+  - 开心笑
+  - 笑脸
+- id: ku
+  glyph: 哭
+  stage: L3
+  week: 11
+  pinyin: kū
+  meaning: 哭泣
+  say: 哭，哭泣的哭
+  words:
+  - 不哭
+  - 哭鼻子
+- id: kan
+  glyph: 看
+  stage: L3
+  week: 11
+  pinyin: kàn
+  meaning: 看见
+  say: 看，看见的看
+  words:
+  - 看书
+  - 看见
+- id: ting
+  glyph: 听
+  stage: L3
+  week: 11
+  pinyin: tīng
+  meaning: 倾听
+  say: 听，听话的听
+  words:
+  - 听故事
+  - 听见
 weeks:
-  # ==================== L1 启蒙（第 1～4 周） ====================
-  - week: 1
-    stage: L1
-    title: 第 1 周 · 初探启蒙岛（1～5 点数 & 自然六字）
-    theme: meadow
-    summary: 手口一致数 1～5，认识自然界 6 个象形字，养成认真刷牙好习惯，用「前进」积木走直线。
-    focus:
-      math: 1～5 手口一致点数
-      literacy: 日、月、山、水、火、木
-      science: 认真刷牙不长虫
-      coding: 认识「前进」积木走直线
-    hanzi: [日, 月, 山, 水, 火, 木]
-    parent_tips:
-      - {day: 周一, activity: 数感主修, tip: 晚饭摆碗筷时，让孩子边点边数 1 到 5。}
-      - {day: 周二, activity: 象形识字, tip: 散步时指一指太阳、大树和小河，说说「日、木、水」。}
-      - {day: 周三, activity: 积木走直线, tip: 在客厅玩“小机器人前进 3 步”口令游戏。}
-      - {day: 周四, activity: 刷牙习惯, tip: 睡前请孩子当小老师，给毛绒玩偶示范上下刷牙。}
-      - {day: 周日, activity: 无屏幕亲子日, tip: 户外自然寻宝：找一片树叶、一颗小石头和一朵云。}
-    units:
-      - id: w01-math-count
-        title: 1～5 手口一致点数
-        domain: math
-        kind: template
-        template: count_bond
-        subtitle: 小恐龙藏了好多蛋，点一点、跟着波波一个一个数到 5 吧！
-        args:
-          title: 1～5 恐龙蛋点数
-          theme: meadow
-          item: egg
-          rounds:
-            - {type: count, count: 2, choices: [1, 2, 3], prompt: 点一点，有几颗恐龙蛋？}
-            - {type: count, count: 4, choices: [3, 4, 5], item: apple:red, prompt: 数一数有几个红苹果？}
-            - {type: count, count: 5, choices: [4, 5, 6], item: star:yellow, prompt: 天上有几颗亮星星？}
-      - id: w01-literacy-flash
-        title: 象形字①：日、月、山、水、火、木
-        domain: literacy
-        kind: flash_card_auto
-      - id: w01-coding-maze
-        title: 认识「前进」积木走直线
-        domain: coding
-        kind: template
-        template: block_maze
-        subtitle: 拖一拖「前进」积木，让波波直线走到小旗子那里吧！
-        args:
-          title: 直线小冒险
-          theme: meadow
-          levels:
-            - {map: ["S.G"], dir: E, allow: [forward], max_blocks: 3, par_blocks: 2, stage_label: L1 第1周, title: 第一步出发, prompt: 放 2 块「前进」积木，走到旗子旁}
-            - {map: ["S..G"], dir: E, allow: [forward], max_blocks: 4, par_blocks: 3, stage_label: L1 第1周, title: 直线三连步, prompt: 数一数有几格，放 3 块「前进」}
-            - {map: ["S...G"], dir: E, allow: [forward], max_blocks: 5, par_blocks: 4, stage_label: L1 第1周, title: 远一点的旗子, prompt: 放 4 块「前进」积木拿到大旗子}
-      - id: w01-science-story
-        title: 好习惯剧场：认真刷牙不长虫
-        domain: science
-        kind: template
-        template: story_theater
-        subtitle: 听一听牙刷小卫士的故事，选一选保护牙齿的好办法！
-        args:
-          title: 认真刷牙不长虫
-          theme: meadow
-          scenes:
-            - id: s1
-              text: 晚上吃完甜甜的果冻，小熊乐乐想直接钻进被窝睡觉。
-              keywords: [{word: 果冻, say: 甜甜的果冻会粘在牙齿上哦}, 牙齿]
-              actors: [bear:brown, toothbrush:blue]
-              mood: night
-              recap: 乐乐吃完糖想直接睡
-              next: s2
-            - id: s2
-              text: 牙刷小卫士跳出来问：睡前应该先做什么呀？
-              ask: 你来帮乐乐选一选！
-              mood: warm
-              recap: 牙刷小卫士来提醒
-              choices:
-                - {label: 认真刷牙再睡觉, next: good, correct: true}
-                - {label: 不刷牙直接睡, next: bad, correct: false, hint: 糖渣会招来蛀牙小虫哦}
-            - id: good
-              text: 上刷刷、下刷刷、里里外外刷干净！牙齿白白亮亮，小虫子全跑光啦！
-              keywords: [上刷刷, 牙齿]
-              mood: day
-              ending: 牙齿亮晶晶
-              recap: 认真刷牙打跑小虫
-            - id: bad
-              text: 半夜小熊牙疼醒了，以后每天早晚都要认真刷牙两分钟哦。
-              keywords: [刷牙]
-              mood: night
-              ending: 记住要刷牙
-              recap: 记住早晚要刷牙
-          retell:
-            prompt: 请把保护牙齿的小故事讲给波波听
-            points: [吃完甜食要刷牙, 上下里外刷干净, 牙齿白亮不长虫]
-      - id: w01-science-svg
-        title: 科普图卡：刷牙小卫士
-        domain: science
-        kind: science_svg
-        slug: w01-brush-teeth
-        scene_kind: brush_teeth
-        caption: 早晚刷牙两分钟，上下里外亮晶晶
-        subtitle: 看图记口诀：早上刷、晚上刷，小牙齿不怕蛀牙虫！
-        highlights: [早晚各一次, 上下刷干净, 睡前不吃糖]
-
-  - week: 2
-    stage: L1
-    title: 第 2 周 · 森林小管家（6～10 点数 & 转向积木）
-    theme: forest
-    summary: 点数 6～10 与按数取物，认识石土田人口目，养成玩具回家好习惯，加入左右转走 L 形路。
-    focus:
-      math: 6～10 点数与按数取物
-      literacy: 石、土、田、人、口、目
-      science: 玩具回家好习惯
-      coding: 加入「左转/右转」走 L 形路
-    hanzi: [石, 土, 田, 人, 口, 目]
-    parent_tips:
-      - {day: 周一, activity: 按数取物, tip: 买菜或拿水果时请孩子帮忙取出 7 颗小番茄。}
-      - {day: 周二, activity: 识字复现, tip: 照镜子指指自己的「口」和「目」，说说它们长什么样。}
-      - {day: 周三, activity: 左右转向, tip: 客厅地面放一条毛巾当拐弯点，练习“前进→右转→前进”。}
-      - {day: 周四, activity: 玩具回家, tip: 每天睡前 2 分钟和孩子比赛把积木送回收纳盒。}
-      - {day: 周日, activity: 无屏幕亲子日, tip: 和家人一起搭积木城堡，玩完一起给积木分类回家。}
-    units:
-      - id: w02-math-count
-        title: 6～10 点数与按数取物
-        domain: math
-        kind: template
-        template: count_bond
-        subtitle: 一起来帮小刺猬数出 6 到 10 个果子，再按数凑一凑！
-        args:
-          title: 6～10 森林数果子
-          theme: forest
-          item: apple:red
-          rounds:
-            - {type: count, count: 6, choices: [5, 6, 7], prompt: 数一数篮子里有几个苹果？}
-            - {type: count, count: 8, choices: [7, 8, 9], item: leaf:green, prompt: 点一点，有几片绿树叶？}
-            - {type: count, count: 10, choices: [8, 9, 10], item: flower:red, prompt: 花园里开了几朵小红花？}
-            - {type: bond, total: 6, given: 4, extra: 2, item: egg, prompt: 篮子要凑够 6 颗蛋，再放几颗？}
-      - id: w02-literacy-flash
-        title: 象形字②：石、土、田、人、口、目
-        domain: literacy
-        kind: flash_card_auto
-      - id: w02-coding-maze
-        title: 加入「左转/右转」走 L 形路
-        domain: coding
-        kind: template
-        template: block_maze
-        subtitle: 路上要转弯啦！试试用「右转」和「左转」积木走 L 形小路！
-        args:
-          title: L 形弯道探险
-          theme: forest
-          levels:
-            - {map: ["S..", "##.", "##G"], dir: E, allow: [forward, left, right], max_blocks: 7, par_blocks: 5, stage_label: L1 第2周, title: 右转小弯道, prompt: 前进 2 步，右转，再前进 2 步}
-            - {map: ["##G", "##.", "S.."], dir: E, allow: [forward, left, right], max_blocks: 7, par_blocks: 5, stage_label: L1 第2周, title: 左转上山坡, prompt: 前进 2 步，左转，再前进 2 步}
-      - id: w02-science-story
-        title: 好习惯剧场：玩具回家啦
-        domain: science
-        kind: template
-        template: story_theater
-        subtitle: 小积木找不到家啦，快来帮玩具们整齐排好队吧！
-        args:
-          title: 玩具回家好习惯
-          theme: forest
-          scenes:
-            - id: s1
-              text: 小兔玩完积木和画笔，地板上到处都是玩具。
-              keywords: [积木, 玩具]
-              actors: [rabbit:white, square:blue, triangle:green]
-              mood: forest
-              recap: 玩具散落一地
-              next: s2
-            - id: s2
-              text: 吃饭时间到啦，小兔应该先做什么呢？
-              ask: 选一选好习惯吧
-              mood: warm
-              recap: 吃饭前要收拾
-              choices:
-                - {label: 先送玩具回盒子再吃饭, next: ok, correct: true}
-                - {label: 不管它直接跑去玩, next: oops, correct: false, hint: 踩到地上玩具容易滑倒摔疼哦}
-            - id: ok
-              text: 积木进黄盒，小车进蓝盒！客厅整整齐齐，小兔开心去吃饭。
-              keywords: [整齐, 盒子]
-              mood: day
-              ending: 整理小能手
-              recap: 分类送玩具回家
-            - id: oops
-              text: 哎呀差点绊倒！小兔赶紧把积木收好，下次玩完就送它回家。
-              keywords: [收好]
-              mood: warm
-              ending: 下次记得收
-              recap: 地上不乱放玩具
-          retell:
-            prompt: 说说怎么帮玩具找到自己的家
-            points: [玩完不乱扔, 按盒子送回家, 地面整齐不摔跤]
-      - id: w02-science-svg
-        title: 科普图卡：玩具回家收纳箱
-        domain: science
-        kind: science_svg
-        slug: w02-tidy-toys
-        scene_kind: tidy_toys
-        caption: 玩完玩具送回家，房间整齐不绊脚
-        subtitle: 球进圆篮、积木进方盒，每个玩具都有自己的小家！
-        highlights: [玩完立刻收, 分类放整齐, 走路不绊脚]
-
-  - week: 3
-    stage: L1
-    title: 第 3 周 · 昼夜与方位（多少比较 & 绕石拿星）
-    theme: night
-    summary: 练习多少比较与上下左右，认读耳手足大小多，探索白天黑夜的奥秘，绕开石头收集星星。
-    focus:
-      math: 多少比较 + 上下左右
-      literacy: 耳、手、足、大、小、多
-      science: 白天黑夜是怎么来的
-      coding: 绕开 1 块石头拿星星
-    hanzi: [耳, 手, 足, 大, 小, 多]
-    parent_tips:
-      - {day: 周一, activity: 多少比较, tip: 两只碗分别装 3 颗和 5 颗坚果，问孩子哪碗多、多几个。}
-      - {day: 周二, activity: 身体识字, tip: 玩“指五官”游戏：老师说「耳/手/足」，孩子快速指出来。}
-      - {day: 周三, activity: 绕障行走, tip: 在客厅放一个靠垫当大石头，让孩子规划路线绕过去拿玩具。}
-      - {day: 周四, activity: 昼夜小实验, tip: 用手电筒当太阳、橘子当地球，转动橘子看亮面和暗面。}
-      - {day: 周日, activity: 无屏幕亲子日, tip: 傍晚一起散步看天色从亮变暗，数一数刚出来的星星。}
-    units:
-      - id: w03-math-compare
-        title: 多少比较与方位点数
-        domain: math
-        kind: template
-        template: count_bond
-        subtitle: 比一比谁多谁少，帮月亮姐姐数出星星和云朵吧！
-        args:
-          title: 星空比多少
-          theme: night
-          item: star:yellow
-          rounds:
-            - {type: count, count: 7, choices: [5, 7, 9], prompt: 上面一排有几颗亮星星？}
-            - {type: bond, total: 5, given: 3, extra: 2, item: moon:yellow, prompt: 已经有了 3 颗，再加几颗变成 5 颗？}
-            - {type: add, a: 3, b: 2, choices: [4, 5, 6], item: star:yellow, prompt: 左边 3 颗、右边 2 颗，合起来几颗？}
-      - id: w03-literacy-flash
-        title: 象形字③：耳、手、足、大、小、多
-        domain: literacy
-        kind: flash_card_auto
-      - id: w03-coding-maze
-        title: 绕开石头拿星星
-        domain: coding
-        kind: template
-        template: block_maze
-        subtitle: 前面有一块大石头挡路，指挥波波绕过去摘到闪亮小星星！
-        args:
-          title: 绕石摘星星
-          theme: night
-          levels:
-            - {map: ["SR*G", "...."], dir: E, allow: [forward, left, right], max_blocks: 10, par_blocks: 9, collectible: star, stage_label: L1 第3周, title: 绕过圆石头, prompt: 绕开石头 R，经过星星 * 再到旗子 G}
-            - {map: ["S.*.", "#R#.", "###G"], dir: E, allow: [forward, left, right], max_blocks: 8, par_blocks: 6, collectible: star, stage_label: L1 第3周, title: 摘星右转弯, prompt: 先直走摘到星星，再右转到达终点}
-      - id: w03-science-story
-        title: 十万个为什么：白天和黑夜
-        domain: science
-        kind: template
-        template: story_theater
-        subtitle: 地球像个慢慢转的大陀螺，太阳照到哪一边，哪一边就是白天！
-        args:
-          title: 白天黑夜是怎么来的
-          theme: night
-          scenes:
-            - id: s1
-              text: 小猫咪看着窗外问：太阳公公晚上去哪儿睡觉啦？
-              keywords: [太阳, 晚上]
-              actors: [sun:yellow, moon:yellow]
-              mood: night
-              recap: 小猫好奇太阳去哪了
-              next: s2
-            - id: s2
-              text: 波波拿出地球仪：其实是地球自己慢慢转圈圈哦！
-              ask: 太阳照到的那一面是什么时间？
-              mood: day
-              recap: 地球像陀螺慢慢转
-              choices:
-                - {label: 亮亮的白天, next: bright, correct: true}
-                - {label: 黑黑的夜晚, next: dark, correct: false, hint: 有太阳光照着的地方亮堂堂的哦}
-            - id: bright
-              text: 答对啦！地球转到背对太阳的那一面，就变成了安静的夜晚。
-              keywords: [地球, 白天, 夜晚]
-              mood: day
-              ending: 昼夜小博士
-              recap: 照到太阳是白天，背对是黑夜
-            - id: dark
-              text: 太阳照着的地方亮亮的，是白天；背对太阳才是夜晚哦！
-              keywords: [白天, 夜晚]
-              mood: night
-              ending: 记住地球会转
-              recap: 太阳照到才是白天
-          retell:
-            prompt: 用自己的话讲讲为什么会有白天和黑夜
-            points: [太阳一直发着光, 地球自己慢慢转, 照到是白天背对是黑夜]
-      - id: w03-science-svg
-        title: 科普图卡：地球转呀转（昼夜交替）
-        domain: science
-        kind: science_svg
-        slug: w03-day-night
-        scene_kind: day_night
-        caption: 地球自转不停歇，向阳白天背阳夜
-        subtitle: 看这颗一半亮一半暗的小地球，明白白天黑夜的秘密了吗？
-        highlights: [太阳一直发光, 地球自己转动, 亮面白天暗面夜]
-
-  - week: 4
-    stage: L1
-    title: 第 4 周 · 规律与安全（ABAB 规律 & 特征贴标签）
-    theme: ocean
-    summary: 发现 ABAB 交替规律与认图形，认完 L1 全部 24 字，学会红绿灯与防走失安全，给水果动物贴直观特征标签。
-    focus:
-      math: ABAB 交替规律 + 认图形
-      literacy: 少、上、下、天、地、云
-      science: 红绿灯与不跟陌生人走
-      coding: 给水果/动物贴直观特征标签
-    hanzi: [少, 上, 下, 天, 地, 云]
-    parent_tips:
-      - {day: 周一, activity: ABAB 规律, tip: 用筷子和勺子摆出“筷-勺-筷-勺”，请孩子接着往下摆。}
-      - {day: 周二, activity: L1 24 字总结, tip: 睡前翻看第 1～4 周的 24 个自然与人体字，贴上小贴纸庆祝！}
-      - {day: 周四, activity: 安全演练, tip: 过马路时让孩子当交通小指挥官，念“红灯停、绿灯行”。}
-      - {day: 周五, activity: 观察特征, tip: 逛超市水果区，一起找“红红的”“圆圆的”“有叶子”的水果。}
-      - {day: 周日, activity: 无屏幕亲子日, tip: 玩“家庭安全小剧场”，演练和爸妈走散后原地找穿制服的叔叔阿姨。}
-    units:
-      - id: w04-math-pattern
-        title: ABAB 交替规律 + 认图形
-        domain: math
-        kind: template
-        template: pattern_strip
-        subtitle: 图形排排队啦！找一找谁和谁轮流出现，把空位补齐吧！
-        args:
-          title: ABAB 图形排排队
-          theme: ocean
-          rounds:
-            - {pattern: ABAB, length: 6, blanks: [5], tokens: {A: "circle:red", B: "star:yellow"}, show_groups: true, prompt: 红圆、黄星轮流排，最后一个是谁？}
-            - {pattern: ABAB, length: 6, blanks: [4, 5], tokens: {A: "square:blue", B: "triangle:green"}, prompt: 蓝方块、绿三角，接着排两个！}
-            - {pattern: ABAB, length: 8, blanks: [6, 7], tokens: {A: "heart:pink", B: "drop:blue"}, prompt: 粉爱心、蓝水滴，最后两个是谁？}
-      - id: w04-literacy-flash
-        title: 象形字④：少、上、下、天、地、云
-        domain: literacy
-        kind: flash_card_auto
-      - id: w04-literacy-chart
-        title: 象形字总览卡（第 4 周）
-        domain: literacy
-        kind: hanzi_chart_svg
-        slug: w04-hanzi-chart
-        caption: 第 4 周六字图卡：少、上、下、天、地、云
-      - id: w04-coding-classify
-        title: 观察特征贴标签：水果还是小动物
-        domain: coding
-        kind: template
-        template: classify_lab
-        subtitle: 小 AI 刚学看世界，先观察特征给水果和小动物贴上标签吧！
-        args:
-          title: 特征小标签实验室
-          theme: ocean
-          categories:
-            - {id: fruit, name: 水果, token: apple:red}
-            - {id: animal, name: 小动物, token: paw:orange}
-          features:
-            - {id: sweet, name: 甜甜的}
-            - {id: tree, name: 长在树上}
-            - {id: move, name: 会自己动}
-            - {id: eyes, name: 有眼睛}
-          train:
-            - {id: apple1, name: 红苹果, token: apple:red, features: [sweet, tree], label: fruit}
-            - {id: fish1, name: 小金鱼, token: fish:orange, features: [move, eyes], label: animal}
-            - {id: peach1, name: 水蜜桃, token: peach:pink, features: [sweet, tree], label: fruit}
-            - {id: dog1, name: 小花狗, token: dog:cream, features: [move, eyes], label: animal}
-          test:
-            - {id: pear1, name: 香梨, token: pear:yellow, features: [sweet, tree], label: fruit}
-            - {id: bird1, name: 小黄雀, token: bird:yellow, features: [move, eyes], label: animal}
-      - id: w04-science-story
-        title: 安全剧场：红绿灯与不跟陌生人走
-        domain: science
-        kind: template
-        template: story_theater
-        subtitle: 过马路看信号灯，遇到陌生人给糖果也要勇敢说不哦！
-        args:
-          title: 安全小卫士
-          theme: ocean
-          scenes:
-            - id: s1
-              text: 乐乐和妈妈来到斑马线前，红灯正亮着。
-              keywords: [斑马线, 红灯]
-              actors: [circle:red, circle:green]
-              mood: day
-              recap: 斑马线前红灯亮
-              next: s2
-            - id: s2
-              text: 红灯亮时，乐乐应该怎么做？
-              ask: 选一选安全做法！
-              mood: day
-              recap: 判断红灯怎么走
-              choices:
-                - {label: 停下来等绿灯再牵手过, next: s3, correct: true}
-                - {label: 趁没车赶紧跑过去, next: warn1, correct: false, hint: 红灯停、绿灯行，乱跑很危险哦}
-            - id: warn1
-              text: 汽车随时可能开过来！记住“红灯停、绿灯行”，安全第一。
-              keywords: [红灯停]
-              mood: warm
-              next: s3
-              recap: 牢记红灯停绿灯行
-            - id: s3
-              text: 到了公园，一个不认识的叔叔拿糖果叫乐乐跟他走。
-              ask: 遇到陌生人给糖怎么办？
-              mood: warm
-              recap: 陌生人拿糖果搭话
-              choices:
-                - {label: 摇摇头拒绝，立刻回到妈妈身边, next: safe, correct: true}
-                - {label: 拿了糖果跟他去玩, next: danger, correct: false, hint: 不能拿陌生人东西，更不能跟他走哦}
-            - id: safe
-              text: 太棒了！不拿陌生人的糖、不跟陌生人走，乐乐是真正的安全小卫士！
-              keywords: [安全小卫士]
-              mood: day
-              ending: 安全满分
-              recap: 拒绝陌生人回到爸妈身边
-            - id: danger
-              text: 一定要立刻大声说“我不认识你”，跑回爸爸妈妈身边哦！
-              keywords: [爸爸妈妈]
-              mood: night
-              ending: 牢记防走失
-              recap: 不跟陌生人走
-          retell:
-            prompt: 把过马路和防走失口诀讲给波波听
-            points: [红灯停绿灯行, 牵紧大人过斑马线, 不拿陌生人糖果不跟走]
-      - id: w04-science-svg
-        title: 科普图卡：红绿灯安全歌
-        domain: science
-        kind: science_svg
-        slug: w04-traffic-light
-        scene_kind: traffic_light
-        caption: 红灯停、黄灯等、绿灯牵手走斑马线
-        subtitle: 记住三色小灯塔：红灯停一停，绿灯安心行！
-        highlights: [红灯停一停, 黄灯等一等, 绿灯牵手走]
-
-  # ==================== L2 进阶（第 5～8 周） ====================
-  - week: 5
-    stage: L2
-    title: 第 5 周 · 彩虹与调试（5 以内分合 & 抓虫子）
-    theme: meadow
-    summary: 掌握 5 以内实物分与合，认识 6 个常见动物字，探秘七色彩虹，开启调试思维帮错路线抓虫子。
-    focus:
-      math: 5 以内实物分与合
-      literacy: 鸟、鱼、虫、马、牛、羊
-      science: 彩虹为什么有七种颜色
-      coding: 抓虫子：找出错的 1 步指令
-    hanzi: [鸟, 鱼, 虫, 马, 牛, 羊]
-    parent_tips:
-      - {day: 周一, activity: 5 的分合, tip: 拿 5 颗蓝莓藏进左右手，让孩子猜另一只手里有几颗。}
-      - {day: 周二, activity: 动物象形字, tip: 绘本里找到鸟、鱼、虫、马、牛、羊，一起模仿它们的叫声。}
-      - {day: 周三, activity: 找错调试, tip: 家长故意给一个错口令，请孩子当“小侦探”把错的那步改对！}
-      - {day: 周四, activity: 彩虹实验, tip: 阳光下对着喷水壶喷出的细雾看一看能不能找到小彩虹。}
-      - {day: 周日, activity: 无屏幕亲子日, tip: 画一幅七色彩虹画，并在草地上画上 6 种小动物。}
-    units:
-      - id: w05-math-bond
-        title: 5 以内实物分与合
-        domain: math
-        kind: template
-        template: count_bond
-        subtitle: 把小草莓和恐龙蛋分一分、凑一凑，看看 5 可以分成几和几！
-        args:
-          title: 5 以内分与合
-          theme: meadow
-          item: apple:red
-          rounds:
-            - {type: bond, total: 4, given: 1, extra: 2, prompt: 凑够 4 个红苹果，还要放几个？}
-            - {type: bond, total: 5, given: 2, extra: 2, item: egg, prompt: 凑够 5 颗恐龙蛋，还要放几颗？}
-            - {type: bond, total: 5, given: 3, extra: 2, item: star:yellow, prompt: 已有 3 颗星，再加几颗满 5 颗？}
-      - id: w05-literacy-flash
-        title: 象形字⑤：鸟、鱼、虫、马、牛、羊
-        domain: literacy
-        kind: flash_card_auto
-      - id: w05-coding-debug
-        title: 抓虫子：修好错路线走迷宫
-        domain: coding
-        kind: template
-        template: block_maze
-        subtitle: 前面藏着小水洼！仔细看方向，别撞墙，帮波波规划正确路线！
-        args:
-          title: 迷宫抓虫小侦探
-          theme: meadow
-          levels:
-            - {map: ["S.W", "#.#", "#.G"], dir: E, allow: [forward, left, right], max_blocks: 8, par_blocks: 6, stage_label: L2 第5周, title: 避开小水洼, prompt: 走 1 步就右转，别踩进水洼 W 哦}
-            - {map: ["S.*", "##.", "G.."], dir: E, allow: [forward, left, right], max_blocks: 10, par_blocks: 8, collectible: star, stage_label: L2 第5周, title: U 形折返拿星, prompt: 摘到星星后两次右转回家}
-      - id: w05-science-story
-        title: 十万个为什么：彩虹为什么有七种颜色
-        domain: science
-        kind: template
-        template: story_theater
-        subtitle: 阳光其实藏着红橙黄绿蓝靛紫七种颜色，小雨滴是神奇的魔术师！
-        args:
-          title: 七色彩虹的秘密
-          theme: meadow
-          scenes:
-            - id: s1
-              text: 刚下完太阳雨，天空挂起一座弯弯的七色彩虹桥。
-              keywords: [太阳雨, 彩虹]
-              actors: [sun:yellow, drop:blue, cloud:white]
-              mood: day
-              recap: 雨后出现七色彩虹
-              next: s2
-            - id: s2
-              text: 波波问：是谁把白色的阳光拆成七种颜色的呀？
-              ask: 选出彩虹魔术师！
-              mood: day
-              recap: 寻找彩虹魔术师
-              choices:
-                - {label: 空气里的小水滴折射阳光, next: ok, correct: true}
-                - {label: 天上的小鸟用颜料涂的, next: funny, correct: false, hint: 虽然很浪漫，其实是太阳光和小水滴变的魔术哦}
-            - id: ok
-              text: 真聪明！阳光穿过小水滴会发生折射，藏在里面的七种颜色就排队亮相啦！
-              keywords: [小水滴, 七种颜色]
-              mood: day
-              ending: 彩虹小科学家
-              recap: 阳光穿过小水滴变出彩虹
-            - id: funny
-              text: 哈哈好有想象力！记住哦，太阳光加小水滴才能变出七色彩虹。
-              keywords: [太阳光, 小水滴]
-              mood: warm
-              ending: 记住了彩虹原理
-              recap: 阳光加小水滴出现彩虹
-          retell:
-            prompt: 给波波讲一讲彩虹是怎么变出来的
-            points: [雨后空气里有小水滴, 太阳光照进小水滴, 变出七种颜色的彩虹]
-      - id: w05-science-svg
-        title: 科普图卡：七色彩虹桥
-        domain: science
-        kind: science_svg
-        slug: w05-rainbow
-        scene_kind: rainbow
-        caption: 阳光穿过小雨滴，七色光带排排站
-        subtitle: 红橙黄绿蓝靛紫，数一数彩虹一共有几种颜色！
-        highlights: [太阳光藏七色, 雨滴像三棱镜, 雨后出太阳可见]
-
-  - week: 6
-    stage: L2
-    title: 第 6 周 · 花园与分类（6～8 凑数 & 教波波分类①）
-    theme: forest
-    summary: 练习 6～8 的凑数分物，认读花草果雨风雪，学会生气时深呼吸，教波波区分水果和小动物。
-    focus:
-      math: 6～8 的凑数分物
-      literacy: 花、草、果、雨、风、雪
-      science: 生气了怎么深呼吸
-      coding: 教波波分类①：水果 vs 小动物
-    hanzi: [花, 草, 果, 雨, 风, 雪]
-    parent_tips:
-      - {day: 周一, activity: 6～8 凑数, tip: 用 8 块积木玩“分成两堆”，看看有几种不同分法。}
-      - {day: 周二, activity: 自然天气字, tip: 看天气预报时，指认「雨、风、雪」和公园里的「花、草、果」。}
-      - {day: 周四, activity: 情绪小工具, tip: 一起练习“闻花香（吸气）→吹蜡烛（呼气）”深呼吸 3 次。}
-      - {day: 周五, activity: AI 分类思维, tip: 整理桌面文具和零食时，问孩子“你是看什么特征分开的？”。}
-      - {day: 周日, activity: 无屏幕亲子日, tip: 去公园捡落叶与花瓣做一幅自然拼贴画。}
-    units:
-      - id: w06-math-bond
-        title: 6～8 的凑数分物
-        domain: math
-        kind: template
-        template: count_bond
-        subtitle: 帮小花篮凑齐 6 朵、7 朵和 8 朵花果吧！
-        args:
-          title: 6～8 花园凑数
-          theme: forest
-          item: flower:pink
-          rounds:
-            - {type: bond, total: 6, given: 2, extra: 2, prompt: 凑齐 6 朵花，还要摘几朵？}
-            - {type: bond, total: 7, given: 4, extra: 2, item: apple:red, prompt: 篮子里已有 4 个果子，凑够 7 个还要几个？}
-            - {type: bond, total: 8, given: 5, extra: 2, item: leaf:green, prompt: 凑齐 8 片叶子，还要几片？}
-      - id: w06-literacy-flash
-        title: 象形字⑥：花、草、果、雨、风、雪
-        domain: literacy
-        kind: flash_card_auto
-      - id: w06-coding-classify
-        title: 教波波分类①：水果 vs 小动物
-        domain: coding
-        kind: template
-        template: classify_lab
-        subtitle: 你来当小老师！给波波喂标注样本，再出题考考它学会了没有！
-        args:
-          title: 教波波分水果和动物
-          theme: forest
-          categories:
-            - {id: fruit, name: 水果, token: apple:red}
-            - {id: critter, name: 小动物, token: paw:orange}
-          features:
-            - {id: peel, name: 有果皮}
-            - {id: juicy, name: 咬着多汁}
-            - {id: legs, name: 有小脚}
-            - {id: sound, name: 会叫唤}
-            - {id: tree, name: 树上结的}
-          train:
-            - {id: f1, name: 红苹果, token: apple:red, features: [peel, juicy, tree], label: fruit}
-            - {id: a1, name: 小花猫, token: cat:orange, features: [legs, sound], label: critter}
-            - {id: f2, name: 大橘子, token: orange:orange, features: [peel, juicy, tree], label: fruit}
-            - {id: a2, name: 小黄狗, token: dog:yellow, features: [legs, sound], label: critter}
-            - {id: f3, name: 甜草莓, token: strawberry:red, features: [juicy, peel], label: fruit}
-            - {id: a3, name: 小绵羊, token: sheep:white, features: [legs, sound], label: critter}
-          test:
-            - {id: t1, name: 紫葡萄, token: grape:purple, features: [peel, juicy], label: fruit}
-            - {id: t2, name: 小鸭子, token: duck:yellow, features: [legs, sound], label: critter}
-      - id: w06-science-story
-        title: 情绪剧场：生气了怎么深呼吸
-        domain: science
-        kind: template
-        template: story_theater
-        subtitle: 积木塔倒了心里冒小火苗？跟着波波一起深呼吸，把小火苗吹走！
-        args:
-          title: 生气了深呼吸
-          theme: forest
-          scenes:
-            - id: s1
-              text: 乐乐搭了好久的积木塔哗啦倒了，心里气鼓鼓的想大喊！
-              keywords: [气鼓鼓, 积木塔]
-              actors: [square:orange, heart:pink]
-              mood: warm
-              recap: 积木倒了很生气
-              next: s2
-            - id: s2
-              text: 心里冒小火苗的时候，怎么让自己慢慢平静下来呢？
-              ask: 帮乐乐选一个好办法！
-              mood: forest
-              recap: 寻找平静小办法
-              choices:
-                - {label: 闻花香深吸气，吹蜡烛慢呼气, next: calm, correct: true}
-                - {label: 乱扔积木发脾气, next: mess, correct: false, hint: 乱扔玩具会砸到人，积木也会哭的哦}
-            - id: calm
-              text: 吸气一二三，呼气一二三！小火苗变小了，乐乐笑着重新搭起了更高的城堡！
-              keywords: [吸气, 呼气, 平静]
-              mood: day
-              ending: 情绪小主人
-              recap: 深呼吸三下心情平静
-            - id: mess
-              text: 扔完心里还是不开心。先停下来深呼吸三下，再好好说出来会更舒服哦。
-              keywords: [深呼吸]
-              mood: warm
-              ending: 下次先深呼吸
-              recap: 不乱扔东西先深呼吸
-          retell:
-            prompt: 教教波波生气时的深呼吸小魔法
-            points: [发现自己生气了, 闻花香慢慢吸气, 吹蜡烛慢慢呼气]
-      - id: w06-science-svg
-        title: 科普图卡：深呼吸冷静魔法
-        domain: science
-        kind: science_svg
-        slug: w06-deep-breath
-        scene_kind: deep_breath
-        caption: 闻闻花香深吸气，吹吹蜡烛慢呼气
-        subtitle: 心里着火不着急，跟着小图卡一起深呼吸三次吧！
-        highlights: [停一停数到三, 鼻子慢慢吸气, 嘴巴轻轻吹气]
-      - id: w06-science-video
-        title: 自然短片：小花慢慢开放了
-        domain: science
-        kind: video
-        src: media/flower.mp4
-        copy_from: courses/island/media/flower.mp4
-        credit: CC0 视频素材：MDN interactive-examples flower
-        subtitle: 安静看一看，小花是怎么一点一点舒展开花瓣的吧！
-
-  - week: 7
-    stage: L2
-    title: 第 7 周 · 星空与路径（AABB 规律 & 连续双转弯）
-    theme: night
-    summary: 掌握 AABB 规律与长短高矮排序，认识星门车船家爸，探索蚂蚁排长队不迷路，挑战连续两次转弯迷宫。
-    focus:
-      math: AABB 规律 + 长短高矮排序
-      literacy: 星、门、车、船、家、爸
-      science: 蚂蚁排长队怎么不迷路
-      coding: 连续两次转弯的迷宫规划
-    hanzi: [星, 门, 车, 船, 家, 爸]
-    parent_tips:
-      - {day: 周一, activity: AABB 规律, tip: 用红蓝乐高拼“红红蓝蓝红红蓝蓝”，请孩子自己发明一组新规律。}
-      - {day: 周二, activity: 生活识字, tip: 出门坐车或回家开门时，让孩子找找「门、车、家」三个字。}
-      - {day: 周三, activity: 连续转弯, tip: 用胶带在地上贴一条 Z 字路，练习“直走→右转→直走→左转”。}
-      - {day: 周四, activity: 观察小蚂蚁, tip: 公园遇到小蚂蚁时蹲下来看它们是不是排着队走同一条路。}
-      - {day: 周日, activity: 无屏幕亲子日, tip: 用家里 3 只不同长短的铅笔和玩具，玩“从短到长排排队”。}
-    units:
-      - id: w07-math-pattern
-        title: AABB 规律排排队
-        domain: math
-        kind: template
-        template: pattern_strip
-        subtitle: 这次是两个两个手拉手！找一找 AABB 的规律把空位补全！
-        args:
-          title: AABB 星空规律
-          theme: night
-          rounds:
-            - {pattern: AABB, length: 8, blanks: [6, 7], tokens: {A: "star:yellow", B: "moon:blue"}, show_groups: true, prompt: 两颗星、两个月亮，最后两个是谁？}
-            - {pattern: AABB, length: 8, blanks: [5, 7], tokens: {A: "flower:pink", B: "leaf:green"}, prompt: 两朵花、两片叶，补上空着的位置！}
-            - {pattern: ABC, length: 9, blanks: [7, 8], tokens: {A: "circle:red", B: "square:blue", C: "triangle:green"}, prompt: 升级挑战：红圆、蓝方、绿三角！}
-      - id: w07-literacy-flash
-        title: 象形字⑦：星、门、车、船、家、爸
-        domain: literacy
-        kind: flash_card_auto
-      - id: w07-coding-maze
-        title: 连续两次转弯迷宫规划
-        domain: coding
-        kind: template
-        template: block_maze
-        subtitle: 小机器人要走 Z 字和 S 形小路回家啦，想清楚先右转还是先左转！
-        args:
-          title: 双转弯大规划
-          theme: night
-          levels:
-            - {map: ["S.##", "#.##", "#..G"], dir: E, allow: [forward, left, right], max_blocks: 10, par_blocks: 8, stage_label: L2 第7周, title: Z 字小弯道, prompt: 右转向下，再左转向右到达旗子}
-            - {map: ["S.*#", "##.#", "##.G"], dir: E, allow: [forward, left, right], max_blocks: 10, par_blocks: 8, collectible: star, stage_label: L2 第7周, title: 摘星双拐角, prompt: 摘到星星后右转向下，再左转到终点}
-      - id: w07-science-story
-        title: 十万个为什么：蚂蚁排长队怎么不迷路
-        domain: science
-        kind: template
-        template: story_theater
-        subtitle: 小蚂蚁一边走路一边留下一条看不见的“香香路标”——信息素！
-        args:
-          title: 蚂蚁寻路小秘密
-          theme: night
-          scenes:
-            - id: s1
-              text: 草地上有一长排小蚂蚁，一只跟着一只搬着饼干渣回家。
-              keywords: [小蚂蚁, 饼干渣]
-              actors: [leaf:green, star:yellow]
-              mood: forest
-              recap: 小蚂蚁排长队搬食物
-              next: s2
-            - id: s2
-              text: 蚂蚁眼睛不大，它们靠什么认路不掉队呢？
-              ask: 猜猜小蚂蚁的认路法宝！
-              mood: forest
-              recap: 蚂蚁靠什么不迷路
-              choices:
-                - {label: 留下气味路标并用触角闻, next: ok, correct: true}
-                - {label: 每只蚂蚁都带着手机导航, next: funny, correct: false, hint: 小蚂蚁没有手机，它们用触角闻同伴留下的气味哦}
-            - id: ok
-              text: 对啦！前面的蚂蚁在路上留下特别的气味，后面的蚂蚁用触角一闻就能找到家！
-              keywords: [气味, 触角]
-              mood: day
-              ending: 昆虫观察家
-              recap: 蚂蚁靠气味和触角认路
-            - id: funny
-              text: 哈哈好可爱！记住哦，蚂蚁是靠触角闻气味路标排长队的。
-              keywords: [触角, 气味]
-              mood: warm
-              ending: 学会蚂蚁小知识
-              recap: 触角闻气味不迷路
-          retell:
-            prompt: 给爸爸妈妈讲讲小蚂蚁怎么找回家的路
-            points: [领路蚂蚁留下气味, 同伴用触角闻气味, 一只跟着一只不迷路]
-      - id: w07-science-svg
-        title: 科普图卡：蚂蚁气味小路
-        domain: science
-        kind: science_svg
-        slug: w07-ant-trail
-        scene_kind: ant_trail
-        caption: 留下气味做路标，触角一闻不迷路
-        subtitle: 瞧，小蚂蚁排成一条整齐的小火车，靠气味路标把食物搬回家！
-        highlights: [路上留气味, 触角当雷达, 团结搬食物]
-
-  - week: 8
-    stage: L2
-    title: 第 8 周 · 分享与纠错（9～10 凑数 & 教波波分类②）
-    theme: ocean
-    summary: 掌握 9～10 凑数，认完 L2 全部 24 字（累计 48 字），学会分享轮流，体验教波波区分会飞与不会飞并纠错。
-    focus:
-      math: 9～10 的凑数 + 双特征分类
-      literacy: 妈、爱、吃、喝、走、飞
-      science: 分享与轮流玩游戏
-      coding: 教波波分类②：会飞 vs 不会飞（含纠错）
-    hanzi: [妈, 爱, 吃, 喝, 走, 飞]
-    parent_tips:
-      - {day: 周一, activity: 凑十歌, tip: 伸出十根手指玩“凑十对碰”：家长出 6，孩子迅速出 4。}
-      - {day: 周二, activity: 温暖动词, tip: 吃饭喝水时说说「吃、喝、爱」，给妈妈一个大拥抱。}
-      - {day: 周四, activity: 轮流计时, tip: 和小伙伴玩滑梯或玩具时，约定“每人玩 2 分钟轮流换”。}
-      - {day: 周五, activity: AI 纠错意识, tip: 告诉孩子：小 AI 也会猜错，好老师会耐心帮它改对！}
-      - {day: 周日, activity: 无屏幕亲子日, tip: 家庭拼图或桌游，每人轮流掷骰子，享受合作乐趣。}
-    units:
-      - id: w08-math-bond
-        title: 9～10 的凑数大挑战
-        domain: math
-        kind: template
-        template: count_bond
-        subtitle: 凑 9 和凑 10 超有用！快来帮小海星和贝壳凑成好朋友吧！
-        args:
-          title: 9～10 凑十小达人
-          theme: ocean
-          item: star:yellow
-          rounds:
-            - {type: bond, total: 9, given: 5, extra: 2, prompt: 凑够 9 颗海星，还要放几颗？}
-            - {type: bond, total: 10, given: 6, extra: 2, item: fish:orange, prompt: 凑满 10 条小鱼，还要放几条？}
-            - {type: bond, total: 10, given: 7, extra: 2, item: drop:blue, prompt: 已有 7 颗水珠，凑满 10 颗还要几颗？}
-      - id: w08-literacy-flash
-        title: 象形字⑧：妈、爱、吃、喝、走、飞
-        domain: literacy
-        kind: flash_card_auto
-      - id: w08-coding-classify
-        title: 教波波分类②：会飞 vs 不会飞（含纠错）
-        domain: coding
-        kind: template
-        template: classify_lab
-        subtitle: 有的有翅膀却不太会飞，有的没羽毛却会飞！快教波波识别并帮它纠错！
-        args:
-          title: 会飞 vs 不会飞实验台
-          theme: ocean
-          categories:
-            - {id: flyer, name: 会飞的, token: wing:blue}
-            - {id: walker, name: 地上走的, token: paw:brown}
-          features:
-            - {id: wings, name: 有翅膀}
-            - {id: sky, name: 爱飞天空}
-            - {id: feather, name: 有羽毛}
-            - {id: four_legs, name: 四条腿跑}
-            - {id: heavy, name: 身体重重}
-          train:
-            - {id: e1, name: 小燕子, token: bird:blue, features: [wings, sky, feather], label: flyer}
-            - {id: e2, name: 小蝴蝶, token: butterfly:pink, features: [wings, sky], label: flyer}
-            - {id: e3, name: 小狗, token: dog:brown, features: [four_legs], label: walker}
-            - {id: e4, name: 大象, token: elephant:gray, features: [four_legs, heavy], label: walker}
-          test:
-            - {id: t1, name: 小企鹅, token: penguin:blue, features: [wings, feather, heavy], label: walker}
-            - {id: t2, name: 小蝙蝠, token: bat:purple, features: [wings, sky], label: flyer}
-      - id: w08-science-story
-        title: 社交剧场：分享与轮流玩
-        domain: science
-        kind: template
-        template: story_theater
-        subtitle: 只有一个秋千两个小朋友都想玩，怎么商量才能大家都开心呢？
-        args:
-          title: 分享与轮流真快乐
-          theme: ocean
-          scenes:
-            - id: s1
-              text: 公园里只剩一个秋千，乐乐和小猴子都想马上荡秋千。
-              keywords: [秋千, 轮流]
-              actors: [heart:pink, star:yellow]
-              mood: day
-              recap: 两个朋友都想玩秋千
-              next: s2
-            - id: s2
-              text: 怎么玩才能让两个好朋友都笑眯眯的呢？
-              ask: 你来出个好主意！
-              mood: warm
-              recap: 商量怎么一起玩
-              choices:
-                - {label: 商量好数到 10 轮流荡，互相推一推, next: happy, correct: true}
-                - {label: 推开对方自己一直占着, next: sad, correct: false, hint: 推人会让好朋友难过，大家就玩不到一起了哦}
-            - id: happy
-              text: 你推我一下，我推你一下！轮流玩原来比一个人玩还要有趣！
-              keywords: [轮流玩, 好朋友]
-              mood: day
-              ending: 分享小天使
-              recap: 轮流玩耍加倍快乐
-            - id: sad
-              text: 一个人占着秋千好孤单。快说声对不起，约好轮流玩吧！
-              keywords: [轮流]
-              mood: warm
-              ending: 学会轮流商量
-              recap: 有商有量交朋友
-          retell:
-            prompt: 说说和好朋友想玩同一个玩具时可以怎么办
-            points: [不推不抢好好说话, 约定时间轮流玩, 分享让快乐翻倍]
-      - id: w08-science-svg
-        title: 科普图卡：快乐跷跷板（分享轮流）
-        domain: science
-        kind: science_svg
-        slug: w08-sharing
-        scene_kind: sharing
-        caption: 你一下我一下，轮流分享笑哈哈
-        subtitle: 就像跷跷板，两个人一起配合才能玩得高高飞起来！
-        highlights: [好好说出来, 约定轮流玩, 分享更开心]
-
-  # ==================== L3 挑战（第 9～12 周） ====================
-  - week: 9
-    stage: L3
-    title: 第 9 周 · 蝴蝶与循环（10 以内加法 & 重复×2）
-    theme: meadow
-    summary: 用生活情景学 10 以内加法，认识开关红黄蓝绿，观察毛毛虫变蝴蝶，首次使用「重复×2」循环积木。
-    focus:
-      math: 10 以内情景加法故事
-      literacy: 开、关、红、黄、蓝、绿
-      science: 毛毛虫怎么变成蝴蝶
-      coding: 认识「重复×2」循环积木
-    hanzi: [开, 关, 红, 黄, 蓝, 绿]
-    parent_tips:
-      - {day: 周一, activity: 情景加法, tip: 盘子里有 4 颗草莓，再放 3 颗，让孩子讲一个加法小故事。}
-      - {day: 周二, activity: 颜色找字, tip: 家里找一找「红、黄、蓝、绿」四色物品，随手关灯说说「开、关」。}
-      - {day: 周三, activity: 循环思维, tip: 刷牙或拍手时说“拍手 2 次再转身，重复 2 遍！”。}
-      - {day: 周四, activity: 生命蜕变, tip: 用四张小纸片画卵→毛毛虫→茧→蝴蝶，按顺序排一排。}
-      - {day: 周日, activity: 无屏幕亲子日, tip: 户外寻找一只小昆虫或花朵，画下它的颜色。}
-    units:
-      - id: w09-math-add
-        title: 10 以内情景加法故事
-        domain: math
-        kind: template
-        template: count_bond
-        subtitle: 看动画讲加法故事，把两堆宝贝合起来一共有多少个呢？
-        args:
-          title: 10 以内加法小故事
-          theme: meadow
-          item: apple:red
-          rounds:
-            - {type: add, a: 2, b: 3, choices: [4, 5, 6], prompt: 树上有 2 个苹果，又长出 3 个，一共几个？}
-            - {type: add, a: 4, b: 3, choices: [6, 7, 8], item: flower:pink, prompt: 左边 4 朵花、右边 3 朵花，合起来几朵？}
-            - {type: add, a: 5, b: 4, choices: [8, 9, 10], item: star:yellow, prompt: 已有 5 颗星，又飞来 4 颗，现在几颗？}
-      - id: w09-literacy-flash
-        title: 象形字⑨：开、关、红、黄、蓝、绿
-        domain: literacy
-        kind: flash_card_auto
-      - id: w09-coding-loop
-        title: 认识「重复×2」循环积木
-        domain: coding
-        kind: template
-        template: block_maze
-        subtitle: 相同的动作要做两次？把它们装进「重复」积木里，更省力更聪明！
-        args:
-          title: 重复×2 循环起步
-          theme: meadow
-          levels:
-            - {map: ["S...G"], dir: E, allow: [forward, repeat], max_blocks: 4, par_blocks: 2, stage_label: L3 第9周, title: 重复前进省积木, prompt: 用 1 块「重复×4」包住「前进」，只要 2 块积木！}
-            - {map: ["S.#", "#..", "##G"], dir: E, allow: [forward, left, right, repeat], max_blocks: 8, par_blocks: 5, stage_label: L3 第9周, title: 重复×2 小阶梯, prompt: 把「前进-右转-前进-左转」装进重复×2，5 块积木通关！}
-      - id: w09-science-story
-        title: 十万个为什么：毛毛虫怎么变成蝴蝶
-        domain: science
-        kind: template
-        template: story_theater
-        subtitle: 胖乎乎的小毛毛虫结了个小房子睡大觉，醒来居然长出了彩色的翅膀！
-        args:
-          title: 毛毛虫变蝴蝶
-          theme: meadow
-          scenes:
-            - id: s1
-              text: 绿叶上爬着一只圆滚滚的毛毛虫，它每天咔嚓咔嚓吃树叶。
-              keywords: [毛毛虫, 树叶]
-              actors: [leaf:green, butterfly:pink]
-              mood: forest
-              recap: 毛毛虫大口吃树叶
-              next: s2
-            - id: s2
-              text: 吃饱后，毛毛虫给自己织了一个暖暖的小茧睡起来。它醒来会变成谁呢？
-              ask: 猜猜小茧里会飞出谁？
-              mood: warm
-              recap: 毛毛虫结茧睡大觉
-              choices:
-                - {label: 漂亮的彩色蝴蝶, next: fly, correct: true}
-                - {label: 一条大金鱼, next: fish, correct: false, hint: 小茧挂在树枝上，里面会变成会飞的小昆虫哦}
-            - id: fly
-              text: 哇！小茧裂开了，一只展开彩色翅膀的蝴蝶飞上了蓝天！
-              keywords: [翅膀, 蝴蝶]
-              mood: day
-              ending: 神奇的蜕变
-              recap: 卵→毛毛虫→蛹→蝴蝶
-            - id: fish
-              text: 金鱼住在水里，毛毛虫结茧后会蜕变成美丽的蝴蝶哦！
-              keywords: [蝴蝶]
-              mood: day
-              ending: 记住蝴蝶四阶段
-              recap: 毛毛虫变蝴蝶
-          retell:
-            prompt: 用“先…然后…最后…”讲讲毛毛虫怎么变蝴蝶
-            points: [先是小小虫卵孵出毛毛虫, 然后吃饱结茧睡一觉, 最后破茧飞出花蝴蝶]
-      - id: w09-science-svg
-        title: 科普图卡：蝴蝶的奇妙变形记
-        domain: science
-        kind: science_svg
-        slug: w09-butterfly
-        scene_kind: butterfly
-        caption: 虫卵 → 毛毛虫 → 蛹 → 美丽花蝴蝶
-        subtitle: 大自然最神奇的变身魔术，四个阶段你都记住顺序了吗？
-        highlights: [① 小小虫卵, ② 吃叶毛毛虫, ③ 结蛹变蝴蝶]
-
-  - week: 10
-    stage: L3
-    title: 第 10 周 · 恐龙与阶梯（10 以内减法 & 重复×3）
-    theme: forest
-    summary: 用实物动画学 10 以内减法，认识高矮长短快慢 3 对反义字，探索恐龙不见之谜，用「重复×3」走阶梯迷宫。
-    focus:
-      math: 10 以内情景减法故事
-      literacy: 高、矮、长、短、快、慢
-      science: 恐龙为什么不见了
-      coding: 用「重复×3」走阶梯迷宫
-    hanzi: [高, 矮, 长, 短, 快, 慢]
-    parent_tips:
-      - {day: 周一, activity: 情景减法, tip: 盘子里有 7 块小饼干，吃掉 2 块还剩几块？边吃边演小故事。}
-      - {day: 周二, activity: 反义词对对碰, tip: 家长说「高/长/快」，请孩子立刻抢答「矮/短/慢」并做动作。}
-      - {day: 周三, activity: 阶梯循环, tip: 爬楼梯时数一数：“抬左脚、抬右脚，重复 3 次！”}
-      - {day: 周四, activity: 恐龙小知识, tip: 告诉孩子科学家是通过地下的恐龙化石认识它们的。}
-      - {day: 周日, activity: 无屏幕亲子日, tip: 用橡皮泥印出叶子或小恐龙脚印，制作自己的“小化石”。}
-    units:
-      - id: w10-math-sub
-        title: 10 以内情景减法故事
-        domain: math
-        kind: template
-        template: count_bond
-        subtitle: 小松鼠抱走几个松果后还剩几个？看清飞走的数量再点答案！
-        args:
-          title: 10 以内减法小故事
-          theme: forest
-          item: apple:red
-          rounds:
-            - {type: sub, total: 5, take: 2, choices: [2, 3, 4], prompt: 5 个苹果吃掉 2 个，还剩几个？}
-            - {type: sub, total: 8, take: 3, choices: [4, 5, 6], item: egg, prompt: 8 颗恐龙蛋孵走了 3 颗，还剩几颗？}
-            - {type: sub, total: 10, take: 4, choices: [5, 6, 7], item: star:yellow, prompt: 10 颗星星躲进云里 4 颗，还剩几颗？}
-      - id: w10-literacy-flash
-        title: 象形字⑩：高、矮、长、短、快、慢
-        domain: literacy
-        kind: flash_card_auto
-      - id: w10-coding-stairs
-        title: 用「重复×3」走阶梯迷宫
-        domain: coding
-        kind: template
-        template: block_maze
-        subtitle: 阶梯每一级长得一模一样！用「重复×3」轻松登顶拿宝石！
-        args:
-          title: 重复×3 阶梯迷宫
-          theme: forest
-          levels:
-            - {map: ["S.##", "#..#", "##.G"], dir: E, allow: [forward, left, right, repeat], max_blocks: 10, par_blocks: 6, stage_label: L3 第10周, title: 二级小阶梯, prompt: 把「前进-右转-前进-左转」放进重复积木试试！}
-            - {map: ["S.###", "#..##", "##..#", "###.G"], dir: E, allow: [forward, left, right, repeat], max_blocks: 12, par_blocks: 6, stage_label: L3 第10周, title: 三级宝石阶梯, prompt: 同样动作重复 3 次，只要 6 块积木就能通关！}
-      - id: w10-science-story
-        title: 十万个为什么：恐龙为什么不见了
-        domain: science
-        kind: template
-        template: story_theater
-        subtitle: 很久很久以前地球上是恐龙的家园，后来天上飞来一颗大陨石……
-        args:
-          title: 恐龙为什么不见了
-          theme: forest
-          scenes:
-            - id: s1
-              text: 在 6600 万年前，森林里住着高大的长颈龙和威风的霸王龙。
-              keywords: [恐龙, 森林]
-              actors: [egg:cream, leaf:green]
-              mood: forest
-              recap: 远古地球住着恐龙
-              next: s2
-            - id: s2
-              text: 后来一颗巨大的小行星撞到地球，尘土遮住阳光，天气变冷了。科学家是怎么知道恐龙存在过的呢？
-              ask: 选出科学家找到的证据！
-              mood: night
-              recap: 环境剧变恐龙消失
-              choices:
-                - {label: 在地层里挖出了恐龙化石, next: ok, correct: true}
-                - {label: 恐龙给我们发了微信照片, next: joke, correct: false, hint: 那时候还没有人类和手机呢，石头里的化石保存了它们的秘密哦}
-            - id: ok
-              text: 太厉害了！恐龙骨头和脚印变成了石头里的化石，还有很多小鸟是恐龙的远房亲戚哦！
-              keywords: [化石, 小鸟]
-              mood: day
-              ending: 恐龙考古学家
-              recap: 化石让我们认识恐龙
-            - id: joke
-              text: 哈哈好幽默！记住哦，科学家是通过石头里的恐龙化石认识它们的。
-              keywords: [恐龙化石]
-              mood: warm
-              ending: 记住恐龙化石
-              recap: 化石记录远古历史
-          retell:
-            prompt: 讲一讲恐龙为什么不见了，以及我们怎么知道它们
-            points: [很久前恐龙住在地球, 小行星撞击让天气变冷, 科学家靠化石认识恐龙]
-      - id: w10-science-svg
-        title: 科普图卡：远古恐龙时代
-        domain: science
-        kind: science_svg
-        slug: w10-dinosaur
-        scene_kind: dinosaur
-        caption: 气候变化恐龙退场，化石留住远古秘密
-        subtitle: 恐龙虽然离开啦，但它们的化石和鸟类亲戚一直陪伴着地球！
-        highlights: [远古地球霸主, 陨石改变气候, 化石讲述历史]
-
-  - week: 11
-    stage: L3
-    title: 第 11 周 · 表达与提示词（规律补缺 & 4 要素讲故事）
-    theme: ocean
-    summary: 挑战规律补缺与推理，认完 64 字最后 4 字（笑哭看听），了解食物消化旅程，学会用 4 要素清晰给小 AI 提故事需求。
-    focus:
-      math: 规律补缺 + 四宫格初探
-      literacy: 笑、哭、看、听（+ 复述）
-      science: 食物吃下去去哪儿了
-      coding: 提示词启蒙：4 要素清晰描述故事
-    hanzi: [笑, 哭, 看, 听]
-    parent_tips:
-      - {day: 周一, activity: 规律补缺, tip: 摆一排水果故意藏起中间一个，请孩子当侦探猜少了谁。}
-      - {day: 周二, activity: 三格复述, tip: 读完绘本后请孩子用“先…然后…最后…”复述 3 句话！}
-      - {day: 周四, activity: 细嚼慢咽, tip: 吃饭时提醒“牙齿小磨坊嚼碎食物，胃袋袋才不辛苦”。}
-      - {day: 周五, activity: 4 要素提示词, tip: 睡前请孩子用“主角+地点+麻烦+办法”四要素编一个原创故事！}
-      - {day: 周日, activity: 无屏幕亲子日, tip: 一起画 3 格连环画，当小小绘本作家讲给家人听。}
-    units:
-      - id: w11-math-pattern
-        title: 规律补缺大侦探
-        domain: math
-        kind: template
-        template: pattern_strip
-        subtitle: 这次空位藏在队列中间啦！前后都看一看，找出躲起来的图形！
-        args:
-          title: 中间补缺推理
-          theme: ocean
-          rounds:
-            - {pattern: ABC, length: 6, blanks: [2, 5], tokens: {A: "circle:red", B: "star:yellow", C: "square:blue"}, show_groups: true, prompt: 缺了中间和末尾两个，仔细推理！}
-            - {pattern: AABB, length: 8, blanks: [3, 6], tokens: {A: "heart:pink", B: "diamond:purple"}, prompt: 两颗心、两颗钻，补齐中间空位！}
-            - {pattern: ABAC, length: 8, blanks: [3, 7], tokens: {A: "sun:yellow", B: "cloud:white", C: "moon:blue"}, prompt: 终极推理：太阳、云、太阳、月亮！}
-      - id: w11-literacy-flash
-        title: 象形字⑪：笑、哭、看、听（64 字集齐！）
-        domain: literacy
-        kind: flash_card_auto
-      - id: w11-coding-prompt
-        title: 提示词启蒙：4 要素共创好故事
-        domain: coding
-        kind: template
-        template: story_theater
-        subtitle: 想请小 AI 讲一个超棒的故事？只要说清「主角、地点、小麻烦、好办法」4 要素！
-        args:
-          title: 小小提示词导演
-          theme: ocean
-          scenes:
-            - id: s1
-              text: 波波想请小 AI 编一个新故事，如果只说“讲个故事”，小 AI 会挠头不知道讲啥。
-              keywords: [小 AI, 提示词]
-              actors: [star:yellow, cloud:blue]
-              mood: day
-              recap: 只说一句话太模糊啦
-              next: s2
-            - id: s2
-              text: 怎么向小 AI 说需求，它才能马上讲出你最喜欢的探险故事呢？
-              ask: 选出最清楚的提示词！
-              mood: warm
-              recap: 练习清晰表达需求
-              choices:
-                - {label: 说清主角小熊、地点海底、麻烦丢钥匙、办法请章鱼帮忙, next: clear, correct: true}
-                - {label: 随便讲一个什么都行, next: vague, correct: false, hint: 把主角、地点、发生什么事说清楚，小 AI 才懂你哦}
-            - id: clear
-              text: 叮咚！4 要素齐全！小 AI 立刻变出了《小熊海底寻钥匙》大电影，真精彩！
-              keywords: [主角, 地点, 4 要素]
-              mood: sea
-              ending: 提示词小导演
-              recap: 4 要素让 AI 听懂你
-            - id: vague
-              text: 说得越清楚，小 AI 画得讲得越像你心里想的样子哦！
-              keywords: [说清楚]
-              mood: warm
-              ending: 记住故事 4 要素
-              recap: 主角地点麻烦办法
-          retell:
-            prompt: 用“先…然后…最后…”说出故事提示词的 4 个要素
-            points: [先定主角和地点, 然后说出遇到的小麻烦, 最后加上解决的好办法]
-      - id: w11-science-story
-        title: 十万个为什么：食物吃下去去哪儿了
-        domain: science
-        kind: template
-        template: story_theater
-        subtitle: 咬一口小苹果，跟着苹果宝宝一起坐滑梯去胃袋袋旅行吧！
-        args:
-          title: 食物的奇妙旅行
-          theme: ocean
-          scenes:
-            - id: s1
-              text: 咔嚓！苹果块先在嘴巴里被牙齿嚼碎，坐着食道滑梯滑进胃袋袋。
-              keywords: [牙齿, 胃袋袋]
-              actors: [apple:red, heart:pink]
-              mood: warm
-              recap: 牙齿嚼碎进胃袋
-              next: s2
-            - id: s2
-              text: 怎样吃东西才能帮胃袋袋省力气、吸收更多营养长高高呢？
-              ask: 选一选健康吃饭好习惯！
-              mood: day
-              recap: 保护小肚子
-              choices:
-                - {label: 慢慢嚼碎再咽下去, next: ok, correct: true}
-                - {label: 一大口不嚼直接吞, next: oops, correct: false, hint: 不嚼碎胃袋袋会累坏、还容易噎到哦}
-            - id: ok
-              text: 营养被小肠宝宝吸收变成能量，剩下的废料变成便便排出去，身体棒棒哒！
-              keywords: [小肠, 能量]
-              mood: day
-              ending: 健康小达人
-              recap: 细嚼慢咽吸收营养
-            - id: oops
-              text: 哎呀小肚子鼓鼓的！记住以后吃饭要坐好、细嚼慢咽哦。
-              keywords: [细嚼慢咽]
-              mood: warm
-              ending: 记住慢慢嚼
-              recap: 吃饭细嚼慢咽
-          retell:
-            prompt: 用“先…然后…最后…”讲一讲苹果在肚子里的旅行
-            points: [先由牙齿嚼碎滑进胃, 然后小肠吸收营养变能量, 最后废物排出体外]
-      - id: w11-science-svg
-        title: 科普图卡：食物消化小滑梯
-        domain: science
-        kind: science_svg
-        slug: w11-digestion
-        scene_kind: digestion
-        caption: 牙齿嚼碎进胃袋，小肠吸收长高高
-        subtitle: 跟着这条神奇的消化滑梯，看看每一口饭怎么变成力气！
-        highlights: [嘴巴细细嚼, 胃袋磨成糊, 小肠吸营养]
-
-  - week: 12
-    stage: L3
-    title: 第 12 周 · 启蒙岛毕业大冒险（64 字总回顾 & 综合闯关）
-    theme: night
-    summary: 综合运用对称规律、64 字绘本回顾、火箭升空与环保分类、循环迷宫大冒险，光荣毕业！
-    focus:
-      math: 对称拼搭 + 综合大闯关
-      literacy: 64 字绘本总回顾与小主播秀
-      science: 火箭升空与环保小卫士
-      coding: 综合毕业探险
-    hanzi: [日, 月, 山, 水, 鸟, 花, 星, 爱, 开, 红, 高, 笑]
-    parent_tips:
-      - {day: 周一, activity: 对称魔法, tip: 对折彩纸剪出一个爱心或蝴蝶，展开看左右一模一样的对称美！}
-      - {day: 周二, activity: 小主播秀, tip: 录一段 30 秒小视频，请孩子展示自己最喜欢的 5 个汉字和 1 个故事。}
-      - {day: 周四, activity: 环保小卫士, tip: 家里垃圾桶贴上分类小图，请孩子帮忙把矿泉水瓶放进可回收桶。}
-      - {day: 周六, activity: 毕业颁奖, tip: 盘点 12 周的星星和已认 64 字，给波波戴上小皇冠庆祝毕业！}
-      - {day: 周日, activity: 无屏幕亲子日, tip: 举办一场“小小AI启蒙岛毕业派对”，全家一起玩桌游和户外寻宝。}
-    units:
-      - id: w12-math-grad
-        title: 对称拼搭与数感毕业大闯关
-        domain: math
-        kind: template
-        template: pattern_strip
-        subtitle: 毕业第一关！找一找左右对称和复合规律，展现你的逻辑超能力！
-        args:
-          title: 对称规律毕业关
-          theme: night
-          rounds:
-            - {sequence: ["star:yellow", "heart:pink", "diamond:purple", "diamond:purple", "heart:pink", "star:yellow"], blanks: [4, 5], prompt: 像照镜子一样左右对称，补全右边！}
-            - {pattern: ABC, length: 9, blanks: [5, 8], tokens: {A: "sun:yellow", B: "moon:blue", C: "star:orange"}, show_groups: true, prompt: 太阳、月亮、星星，完成毕业队列！}
-      - id: w12-literacy-review
-        title: 64 字总回顾 · 小主播毕业秀
-        domain: literacy
-        kind: flash_card_auto
-        stage_title: 64 字毕业精选卡
-        subtitle: 哇，你已经集齐 64 个启蒙汉字啦！来挑出 L1～L3 代表汉字当小小主播吧！
-      - id: w12-coding-grad
-        title: 综合毕业探险迷宫
-        domain: coding
-        kind: template
-        template: block_maze
-        subtitle: 综合运用顺序、转向、避障和重复积木，冲向启蒙岛毕业奖杯！
-        args:
-          title: 启蒙岛毕业大探险
-          theme: night
-          levels:
-            - {map: ["S..*", "###.", "G..*"], dir: E, allow: [forward, left, right, repeat], max_blocks: 14, par_blocks: 10, collectible: star, stage_label: L3 毕业关, title: 收集双星冲终点, prompt: 摘齐两颗毕业星再冲向终点旗子！}
-            - {map: ["S.*R#", "##.##", "#..*#", "#.#.#", "#...G"], dir: E, allow: [forward, left, right, repeat], max_blocks: 16, par_blocks: 13, collectible: diamond, stage_label: L3 毕业关, title: 毕业终极宝藏, prompt: 绕开石头收集两颗宝石到达终点！}
-      - id: w12-coding-eco
-        title: 环保小卫士：教 AI 垃圾分类
-        domain: coding
-        kind: template
-        template: classify_lab
-        subtitle: 毕业特别任务！教波波学会区分「可回收物」和「厨余垃圾」，一起保护地球！
-        args:
-          title: 环保垃圾分类实验台
-          theme: meadow
-          categories:
-            - {id: recycle, name: 可回收, token: recycle:blue}
-            - {id: kitchen, name: 厨余垃圾, token: leaf:green}
-          features:
-            - {id: paper_plastic, name: 纸盒塑料}
-            - {id: clean, name: 干干硬硬}
-            - {id: food, name: 吃剩果皮}
-            - {id: wet, name: 湿润易腐}
-          train:
-            - {id: r1, name: 纸箱子, token: box:brown, features: [paper_plastic, clean], label: recycle}
-            - {id: k1, name: 香蕉皮, token: banana_peel:yellow, features: [food, wet], label: kitchen}
-            - {id: r2, name: 饮料瓶, token: bottle:blue, features: [paper_plastic, clean], label: recycle}
-            - {id: k2, name: 菜叶子, token: leaf:green, features: [food, wet], label: kitchen}
-          test:
-            - {id: t1, name: 旧报纸, token: newspaper:white, features: [paper_plastic, clean], label: recycle}
-            - {id: t2, name: 苹果核, token: apple_core:red, features: [food, wet], label: kitchen}
-      - id: w12-science-story
-        title: 毕业剧场：火箭升空与环保小卫士
-        domain: science
-        kind: template
-        template: story_theater
-        subtitle: 3、2、1 点火！乘着小火箭回望蓝色地球，一起当爱护地球的毕业小卫士！
-        args:
-          title: 火箭升空与环保卫士
-          theme: night
-          scenes:
-            - id: s1
-              text: 倒计时 3、2、1！小火箭喷出大大的推力火焰，带着波波飞向太空。
-              keywords: [火箭, 太空]
-              actors: [rocket:blue, star:yellow, moon:yellow]
-              mood: night
-              recap: 小火箭点火飞向太空
-              next: s2
-            - id: s2
-              text: 从太空看下去，地球像一颗美丽的蓝宝石！回到地球后我们怎么保护它呢？
-              ask: 选出环保小卫士的做法！
-              mood: sea
-              recap: 从太空看见蓝色地球
-              choices:
-                - {label: 垃圾分类、随手关灯、节约用水, next: hero, correct: true}
-                - {label: 垃圾随手扔到草地上, next: oops, correct: false, hint: 垃圾会污染小草和小河，要放进分类垃圾桶哦}
-            - id: hero
-              text: 恭喜你完成 12 周全部冒险！你已经是爱思考、会表达、懂环保的启蒙岛毕业生啦！
-              keywords: [垃圾分类, 毕业生]
-              mood: day
-              ending: 光荣毕业啦
-              recap: 环保行动守护蓝色地球
-            - id: oops
-              text: 爱护地球从小事做起：把纸屑果皮送回对应垃圾桶，地球就会一直美美哒！
-              keywords: [垃圾桶]
-              mood: warm
-              ending: 一起爱护地球
-              recap: 不乱扔垃圾
-          retell:
-            prompt: 恭喜毕业！当小主播说说你最喜欢的启蒙岛故事和环保行动
-            points: [火箭靠推力飞向太空, 地球是美丽的蓝色家园, 垃圾分类节约水电保护地球]
-      - id: w12-science-svg
-        title: 科普图卡：火箭升空与环保小卫士
-        domain: science
-        kind: science_svg
-        slug: w12-rocket-eco
-        scene_kind: rocket_eco
-        caption: 探索浩瀚太空，守护蓝色地球家园
-        subtitle: 毕业快乐！左手探索科学宇宙，右手垃圾分类爱护地球！
-        highlights: [火箭推力升空, 蓝色地球家园, 环保从我做起]
+- week: 1
+  stage: L1
+  title: 第 1 周 · 初探启蒙岛（1～5 点数 & 自然六字）
+  theme: meadow
+  summary: 手口一致数 1～5，认识自然界 6 个象形字，养成认真刷牙好习惯，用「前进」积木走直线。
+  focus:
+    math: 1～5 手口一致点数
+    literacy: 日、月、山、水、火、木
+    science: 认真刷牙不长虫
+    coding: 认识「前进」积木走直线
+  hanzi:
+  - 日
+  - 月
+  - 山
+  - 水
+  - 火
+  - 木
+  parent_tips:
+  - day: 周一
+    activity: 数感主修
+    tip: 晚饭摆碗筷时，让孩子边点边数 1 到 5。
+  - day: 周二
+    activity: 象形识字
+    tip: 散步时指一指太阳、大树和小河，说说「日、木、水」。
+  - day: 周三
+    activity: 积木走直线
+    tip: 在客厅玩“小机器人前进 3 步”口令游戏。
+  - day: 周四
+    activity: 刷牙习惯
+    tip: 睡前请孩子当小老师，给毛绒玩偶示范上下刷牙。
+  - day: 周日
+    activity: 无屏幕亲子日
+    tip: 户外自然寻宝：找一片树叶、一颗小石头和一朵云。
+  units:
+  - id: w01-math-count
+    title: 1～5 手口一致点数
+    domain: math
+    kind: template
+    template: count_bond
+    subtitle: 小恐龙藏了好多蛋，点一点、跟着波波一个一个数到 5 吧！
+    args:
+      title: 1～5 恐龙蛋点数
+      theme: meadow
+      item: egg
+      rounds:
+      - type: count
+        count: 2
+        choices:
+        - 1
+        - 2
+        - 3
+        prompt: 点一点，有几颗恐龙蛋？
+      - type: count
+        count: 4
+        choices:
+        - 3
+        - 4
+        - 5
+        item: apple:red
+        prompt: 数一数有几个红苹果？
+      - type: count
+        count: 5
+        choices:
+        - 4
+        - 5
+        - 6
+        item: star:yellow
+        prompt: 天上有几颗亮星星？
+    meta:
+      category: math
+      knowledge_points:
+      - math.count_1_5
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_3_4
+      - preschool_4_5
+      tags:
+      - 第1周
+      - 1-5点数
+      learning_goals:
+      - 手口一致点数1～5个物体并说出总数
+  - id: w01-literacy-flash
+    title: 象形字①：日、月、山、水、火、木
+    domain: literacy
+    kind: flash_card_auto
+    meta:
+      category: literacy
+      knowledge_points:
+      - literacy.pictograph_nature
+      - language.listening_instruction
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      - grade1_up
+      secondary_categories:
+      - language
+      tags:
+      - 第1周
+      - 自然象形字
+      learning_goals:
+      - 认识日、月、山、水、火、木并听音辨字
+  - id: w01-coding-maze
+    title: 认识「前进」积木走直线
+    domain: coding
+    kind: template
+    template: block_maze
+    subtitle: 拖一拖「前进」积木，让波波直线走到小旗子那里吧！
+    args:
+      title: 直线小冒险
+      theme: meadow
+      levels:
+      - map:
+        - S.G
+        dir: E
+        allow:
+        - forward
+        max_blocks: 3
+        par_blocks: 2
+        stage_label: L1 第1周
+        title: 第一步出发
+        prompt: 放 2 块「前进」积木，走到旗子旁
+      - map:
+        - S..G
+        dir: E
+        allow:
+        - forward
+        max_blocks: 4
+        par_blocks: 3
+        stage_label: L1 第1周
+        title: 直线三连步
+        prompt: 数一数有几格，放 3 块「前进」
+      - map:
+        - S...G
+        dir: E
+        allow:
+        - forward
+        max_blocks: 5
+        par_blocks: 4
+        stage_label: L1 第1周
+        title: 远一点的旗子
+        prompt: 放 4 块「前进」积木拿到大旗子
+    meta:
+      category: coding
+      knowledge_points:
+      - coding.sequence_forward
+      - math.spatial_position
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      secondary_categories:
+      - math
+      tags:
+      - 第1周
+      - 前进积木
+      learning_goals:
+      - 认识顺序执行并用前进积木走直线
+  - id: w01-science-story
+    title: 好习惯剧场：认真刷牙不长虫
+    domain: science
+    kind: template
+    template: story_theater
+    subtitle: 听一听牙刷小卫士的故事，选一选保护牙齿的好办法！
+    args:
+      title: 认真刷牙不长虫
+      theme: meadow
+      scenes:
+      - id: s1
+        text: 晚上吃完甜甜的果冻，小熊乐乐想直接钻进被窝睡觉。
+        keywords:
+        - word: 果冻
+          say: 甜甜的果冻会粘在牙齿上哦
+        - 牙齿
+        actors:
+        - bear:brown
+        - toothbrush:blue
+        mood: night
+        recap: 乐乐吃完糖想直接睡
+        next: s2
+      - id: s2
+        text: 牙刷小卫士跳出来问：睡前应该先做什么呀？
+        ask: 你来帮乐乐选一选！
+        mood: warm
+        recap: 牙刷小卫士来提醒
+        choices:
+        - label: 认真刷牙再睡觉
+          next: good
+          correct: true
+        - label: 不刷牙直接睡
+          next: bad
+          correct: false
+          hint: 糖渣会招来蛀牙小虫哦
+      - id: good
+        text: 上刷刷、下刷刷、里里外外刷干净！牙齿白白亮亮，小虫子全跑光啦！
+        keywords:
+        - 上刷刷
+        - 牙齿
+        mood: day
+        ending: 牙齿亮晶晶
+        recap: 认真刷牙打跑小虫
+      - id: bad
+        text: 半夜小熊牙疼醒了，以后每天早晚都要认真刷牙两分钟哦。
+        keywords:
+        - 刷牙
+        mood: night
+        ending: 记住要刷牙
+        recap: 记住早晚要刷牙
+      retell:
+        prompt: 请把保护牙齿的小故事讲给波波听
+        points:
+        - 吃完甜食要刷牙
+        - 上下里外刷干净
+        - 牙齿白亮不长虫
+    meta:
+      category: habit_safety
+      knowledge_points:
+      - habit.brush_teeth_hygiene
+      - literacy.picture_story_comprehension
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_3_4
+      - preschool_4_5
+      secondary_categories:
+      - literacy
+      tags:
+      - 第1周
+      - 认真刷牙
+      learning_goals:
+      - 养成早晚刷牙好习惯并理解剧情因果
+  - id: w01-science-svg
+    title: 科普图卡：刷牙小卫士
+    domain: science
+    kind: science_svg
+    slug: w01-brush-teeth
+    scene_kind: brush_teeth
+    caption: 早晚刷牙两分钟，上下里外亮晶晶
+    subtitle: 看图记口诀：早上刷、晚上刷，小牙齿不怕蛀牙虫！
+    highlights:
+    - 早晚各一次
+    - 上下刷干净
+    - 睡前不吃糖
+    meta:
+      category: habit_safety
+      knowledge_points:
+      - habit.brush_teeth_hygiene
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_3_4
+      - preschool_4_5
+      tags:
+      - 第1周
+      - 科普图卡
+      - 口腔卫生
+      learning_goals:
+      - 通过图卡记住正确刷牙步骤
+- week: 2
+  stage: L1
+  title: 第 2 周 · 森林小管家（6～10 点数 & 转向积木）
+  theme: forest
+  summary: 点数 6～10 与按数取物，认识石土田人口目，养成玩具回家好习惯，加入左右转走 L 形路。
+  focus:
+    math: 6～10 点数与按数取物
+    literacy: 石、土、田、人、口、目
+    science: 玩具回家好习惯
+    coding: 加入「左转/右转」走 L 形路
+  hanzi:
+  - 石
+  - 土
+  - 田
+  - 人
+  - 口
+  - 目
+  parent_tips:
+  - day: 周一
+    activity: 按数取物
+    tip: 买菜或拿水果时请孩子帮忙取出 7 颗小番茄。
+  - day: 周二
+    activity: 识字复现
+    tip: 照镜子指指自己的「口」和「目」，说说它们长什么样。
+  - day: 周三
+    activity: 左右转向
+    tip: 客厅地面放一条毛巾当拐弯点，练习“前进→右转→前进”。
+  - day: 周四
+    activity: 玩具回家
+    tip: 每天睡前 2 分钟和孩子比赛把积木送回收纳盒。
+  - day: 周日
+    activity: 无屏幕亲子日
+    tip: 和家人一起搭积木城堡，玩完一起给积木分类回家。
+  units:
+  - id: w02-math-count
+    title: 6～10 点数与按数取物
+    domain: math
+    kind: template
+    template: count_bond
+    subtitle: 一起来帮小刺猬数出 6 到 10 个果子，再按数凑一凑！
+    args:
+      title: 6～10 森林数果子
+      theme: forest
+      item: apple:red
+      rounds:
+      - type: count
+        count: 6
+        choices:
+        - 5
+        - 6
+        - 7
+        prompt: 数一数篮子里有几个苹果？
+      - type: count
+        count: 8
+        choices:
+        - 7
+        - 8
+        - 9
+        item: leaf:green
+        prompt: 点一点，有几片绿树叶？
+      - type: count
+        count: 10
+        choices:
+        - 8
+        - 9
+        - 10
+        item: flower:red
+        prompt: 花园里开了几朵小红花？
+      - type: bond
+        total: 6
+        given: 4
+        extra: 2
+        item: egg
+        prompt: 篮子要凑够 6 颗蛋，再放几颗？
+    meta:
+      category: math
+      knowledge_points:
+      - math.count_6_10
+      - math.count_1_5
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      tags:
+      - 第2周
+      - 6-10点数
+      learning_goals:
+      - 掌握6～10手口一致点数与按数取物
+  - id: w02-literacy-flash
+    title: 象形字②：石、土、田、人、口、目
+    domain: literacy
+    kind: flash_card_auto
+    meta:
+      category: literacy
+      knowledge_points:
+      - literacy.pictograph_nature
+      - literacy.pictograph_body_size
+      - language.listening_instruction
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      - grade1_up
+      secondary_categories:
+      - language
+      tags:
+      - 第2周
+      - 象形字②
+      learning_goals:
+      - 认识石、土、田、人、口、目六个象形字
+  - id: w02-coding-maze
+    title: 加入「左转/右转」走 L 形路
+    domain: coding
+    kind: template
+    template: block_maze
+    subtitle: 路上要转弯啦！试试用「右转」和「左转」积木走 L 形小路！
+    args:
+      title: L 形弯道探险
+      theme: forest
+      levels:
+      - map:
+        - S..
+        - '##.'
+        - '##G'
+        dir: E
+        allow:
+        - forward
+        - left
+        - right
+        max_blocks: 7
+        par_blocks: 5
+        stage_label: L1 第2周
+        title: 右转小弯道
+        prompt: 前进 2 步，右转，再前进 2 步
+      - map:
+        - '##G'
+        - '##.'
+        - S..
+        dir: E
+        allow:
+        - forward
+        - left
+        - right
+        max_blocks: 7
+        par_blocks: 5
+        stage_label: L1 第2周
+        title: 左转上山坡
+        prompt: 前进 2 步，左转，再前进 2 步
+    meta:
+      category: coding
+      knowledge_points:
+      - coding.turn_direction
+      - coding.sequence_forward
+      - math.spatial_position
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      secondary_categories:
+      - math
+      tags:
+      - 第2周
+      - 左转右转
+      learning_goals:
+      - 加入左转右转积木完成L形路线规划
+  - id: w02-science-story
+    title: 好习惯剧场：玩具回家啦
+    domain: science
+    kind: template
+    template: story_theater
+    subtitle: 小积木找不到家啦，快来帮玩具们整齐排好队吧！
+    args:
+      title: 玩具回家好习惯
+      theme: forest
+      scenes:
+      - id: s1
+        text: 小兔玩完积木和画笔，地板上到处都是玩具。
+        keywords:
+        - 积木
+        - 玩具
+        actors:
+        - rabbit:white
+        - square:blue
+        - triangle:green
+        mood: forest
+        recap: 玩具散落一地
+        next: s2
+      - id: s2
+        text: 吃饭时间到啦，小兔应该先做什么呢？
+        ask: 选一选好习惯吧
+        mood: warm
+        recap: 吃饭前要收拾
+        choices:
+        - label: 先送玩具回盒子再吃饭
+          next: ok
+          correct: true
+        - label: 不管它直接跑去玩
+          next: oops
+          correct: false
+          hint: 踩到地上玩具容易滑倒摔疼哦
+      - id: ok
+        text: 积木进黄盒，小车进蓝盒！客厅整整齐齐，小兔开心去吃饭。
+        keywords:
+        - 整齐
+        - 盒子
+        mood: day
+        ending: 整理小能手
+        recap: 分类送玩具回家
+      - id: oops
+        text: 哎呀差点绊倒！小兔赶紧把积木收好，下次玩完就送它回家。
+        keywords:
+        - 收好
+        mood: warm
+        ending: 下次记得收
+        recap: 地上不乱放玩具
+      retell:
+        prompt: 说说怎么帮玩具找到自己的家
+        points:
+        - 玩完不乱扔
+        - 按盒子送回家
+        - 地面整齐不摔跤
+    meta:
+      category: habit_safety
+      knowledge_points:
+      - habit.tidy_toys
+      - literacy.picture_story_comprehension
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      secondary_categories:
+      - literacy
+      tags:
+      - 第2周
+      - 玩具收纳
+      learning_goals:
+      - 养成玩完玩具分类归位的好习惯
+  - id: w02-science-svg
+    title: 科普图卡：玩具回家收纳箱
+    domain: science
+    kind: science_svg
+    slug: w02-tidy-toys
+    scene_kind: tidy_toys
+    caption: 玩完玩具送回家，房间整齐不绊脚
+    subtitle: 球进圆篮、积木进方盒，每个玩具都有自己的小家！
+    highlights:
+    - 玩完立刻收
+    - 分类放整齐
+    - 走路不绊脚
+    meta:
+      category: habit_safety
+      knowledge_points:
+      - habit.tidy_toys
+      - ai.feature_observation
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      secondary_categories:
+      - ai_literacy
+      tags:
+      - 第2周
+      - 收纳图卡
+      learning_goals:
+      - 通过图卡学会按类别整理收纳玩具
+- week: 3
+  stage: L1
+  title: 第 3 周 · 昼夜与方位（多少比较 & 绕石拿星）
+  theme: night
+  summary: 练习多少比较与上下左右，认读耳手足大小多，探索白天黑夜的奥秘，绕开石头收集星星。
+  focus:
+    math: 多少比较 + 上下左右
+    literacy: 耳、手、足、大、小、多
+    science: 白天黑夜是怎么来的
+    coding: 绕开 1 块石头拿星星
+  hanzi:
+  - 耳
+  - 手
+  - 足
+  - 大
+  - 小
+  - 多
+  parent_tips:
+  - day: 周一
+    activity: 多少比较
+    tip: 两只碗分别装 3 颗和 5 颗坚果，问孩子哪碗多、多几个。
+  - day: 周二
+    activity: 身体识字
+    tip: 玩“指五官”游戏：老师说「耳/手/足」，孩子快速指出来。
+  - day: 周三
+    activity: 绕障行走
+    tip: 在客厅放一个靠垫当大石头，让孩子规划路线绕过去拿玩具。
+  - day: 周四
+    activity: 昼夜小实验
+    tip: 用手电筒当太阳、橘子当地球，转动橘子看亮面和暗面。
+  - day: 周日
+    activity: 无屏幕亲子日
+    tip: 傍晚一起散步看天色从亮变暗，数一数刚出来的星星。
+  units:
+  - id: w03-math-compare
+    title: 多少比较与方位点数
+    domain: math
+    kind: template
+    template: count_bond
+    subtitle: 比一比谁多谁少，帮月亮姐姐数出星星和云朵吧！
+    args:
+      title: 星空比多少
+      theme: night
+      item: star:yellow
+      rounds:
+      - type: count
+        count: 7
+        choices:
+        - 5
+        - 7
+        - 9
+        prompt: 上面一排有几颗亮星星？
+      - type: bond
+        total: 5
+        given: 3
+        extra: 2
+        item: moon:yellow
+        prompt: 已经有了 3 颗，再加几颗变成 5 颗？
+      - type: add
+        a: 3
+        b: 2
+        choices:
+        - 4
+        - 5
+        - 6
+        item: star:yellow
+        prompt: 左边 3 颗、右边 2 颗，合起来几颗？
+    meta:
+      category: math
+      knowledge_points:
+      - math.compare_quantity
+      - math.spatial_position
+      - math.count_6_10
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      tags:
+      - 第3周
+      - 多少比较
+      - 方位
+      learning_goals:
+      - 用一一对应比较多少并结合上下左右方位点数
+  - id: w03-literacy-flash
+    title: 象形字③：耳、手、足、大、小、多
+    domain: literacy
+    kind: flash_card_auto
+    meta:
+      category: literacy
+      knowledge_points:
+      - literacy.pictograph_body_size
+      - language.listening_instruction
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      - grade1_up
+      secondary_categories:
+      - language
+      tags:
+      - 第3周
+      - 象形字③
+      learning_goals:
+      - 认识耳、手、足、大、小、多六个字
+  - id: w03-coding-maze
+    title: 绕开石头拿星星
+    domain: coding
+    kind: template
+    template: block_maze
+    subtitle: 前面有一块大石头挡路，指挥波波绕过去摘到闪亮小星星！
+    args:
+      title: 绕石摘星星
+      theme: night
+      levels:
+      - map:
+        - SR*G
+        - '....'
+        dir: E
+        allow:
+        - forward
+        - left
+        - right
+        max_blocks: 10
+        par_blocks: 9
+        collectible: star
+        stage_label: L1 第3周
+        title: 绕过圆石头
+        prompt: 绕开石头 R，经过星星 * 再到旗子 G
+      - map:
+        - S.*.
+        - '#R#.'
+        - '###G'
+        dir: E
+        allow:
+        - forward
+        - left
+        - right
+        max_blocks: 8
+        par_blocks: 6
+        collectible: star
+        stage_label: L1 第3周
+        title: 摘星右转弯
+        prompt: 先直走摘到星星，再右转到达终点
+    meta:
+      category: coding
+      knowledge_points:
+      - coding.obstacle_pathfinding
+      - coding.turn_direction
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      tags:
+      - 第3周
+      - 绕障拿星
+      learning_goals:
+      - 观察障碍位置规划绕开石头收集星星路线
+  - id: w03-science-story
+    title: 十万个为什么：白天和黑夜
+    domain: science
+    kind: template
+    template: story_theater
+    subtitle: 地球像个慢慢转的大陀螺，太阳照到哪一边，哪一边就是白天！
+    args:
+      title: 白天黑夜是怎么来的
+      theme: night
+      scenes:
+      - id: s1
+        text: 小猫咪看着窗外问：太阳公公晚上去哪儿睡觉啦？
+        keywords:
+        - 太阳
+        - 晚上
+        actors:
+        - sun:yellow
+        - moon:yellow
+        mood: night
+        recap: 小猫好奇太阳去哪了
+        next: s2
+      - id: s2
+        text: 波波拿出地球仪：其实是地球自己慢慢转圈圈哦！
+        ask: 太阳照到的那一面是什么时间？
+        mood: day
+        recap: 地球像陀螺慢慢转
+        choices:
+        - label: 亮亮的白天
+          next: bright
+          correct: true
+        - label: 黑黑的夜晚
+          next: dark
+          correct: false
+          hint: 有太阳光照着的地方亮堂堂的哦
+      - id: bright
+        text: 答对啦！地球转到背对太阳的那一面，就变成了安静的夜晚。
+        keywords:
+        - 地球
+        - 白天
+        - 夜晚
+        mood: day
+        ending: 昼夜小博士
+        recap: 照到太阳是白天，背对是黑夜
+      - id: dark
+        text: 太阳照着的地方亮亮的，是白天；背对太阳才是夜晚哦！
+        keywords:
+        - 白天
+        - 夜晚
+        mood: night
+        ending: 记住地球会转
+        recap: 太阳照到才是白天
+      retell:
+        prompt: 用自己的话讲讲为什么会有白天和黑夜
+        points:
+        - 太阳一直发着光
+        - 地球自己慢慢转
+        - 照到是白天背对是黑夜
+    meta:
+      category: science
+      knowledge_points:
+      - science.day_night_earth
+      - literacy.picture_story_comprehension
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      secondary_categories:
+      - literacy
+      tags:
+      - 第3周
+      - 昼夜交替
+      learning_goals:
+      - 初步了解地球转动带来白天和黑夜
+  - id: w03-science-svg
+    title: 科普图卡：地球转呀转（昼夜交替）
+    domain: science
+    kind: science_svg
+    slug: w03-day-night
+    scene_kind: day_night
+    caption: 地球自转不停歇，向阳白天背阳夜
+    subtitle: 看这颗一半亮一半暗的小地球，明白白天黑夜的秘密了吗？
+    highlights:
+    - 太阳一直发光
+    - 地球自己转动
+    - 亮面白天暗面夜
+    meta:
+      category: science
+      knowledge_points:
+      - science.day_night_earth
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      tags:
+      - 第3周
+      - 科普图卡
+      - 地球自转
+      learning_goals:
+      - 看图直观理解太阳照射与昼夜交替
+- week: 4
+  stage: L1
+  title: 第 4 周 · 规律与安全（ABAB 规律 & 特征贴标签）
+  theme: ocean
+  summary: 发现 ABAB 交替规律与认图形，认完 L1 全部 24 字，学会红绿灯与防走失安全，给水果动物贴直观特征标签。
+  focus:
+    math: ABAB 交替规律 + 认图形
+    literacy: 少、上、下、天、地、云
+    science: 红绿灯与不跟陌生人走
+    coding: 给水果/动物贴直观特征标签
+  hanzi:
+  - 少
+  - 上
+  - 下
+  - 天
+  - 地
+  - 云
+  parent_tips:
+  - day: 周一
+    activity: ABAB 规律
+    tip: 用筷子和勺子摆出“筷-勺-筷-勺”，请孩子接着往下摆。
+  - day: 周二
+    activity: L1 24 字总结
+    tip: 睡前翻看第 1～4 周的 24 个自然与人体字，贴上小贴纸庆祝！
+  - day: 周四
+    activity: 安全演练
+    tip: 过马路时让孩子当交通小指挥官，念“红灯停、绿灯行”。
+  - day: 周五
+    activity: 观察特征
+    tip: 逛超市水果区，一起找“红红的”“圆圆的”“有叶子”的水果。
+  - day: 周日
+    activity: 无屏幕亲子日
+    tip: 玩“家庭安全小剧场”，演练和爸妈走散后原地找穿制服的叔叔阿姨。
+  units:
+  - id: w04-math-pattern
+    title: ABAB 交替规律 + 认图形
+    domain: math
+    kind: template
+    template: pattern_strip
+    subtitle: 图形排排队啦！找一找谁和谁轮流出现，把空位补齐吧！
+    args:
+      title: ABAB 图形排排队
+      theme: ocean
+      rounds:
+      - pattern: ABAB
+        length: 6
+        blanks:
+        - 5
+        tokens:
+          A: circle:red
+          B: star:yellow
+        show_groups: true
+        prompt: 红圆、黄星轮流排，最后一个是谁？
+      - pattern: ABAB
+        length: 6
+        blanks:
+        - 4
+        - 5
+        tokens:
+          A: square:blue
+          B: triangle:green
+        prompt: 蓝方块、绿三角，接着排两个！
+      - pattern: ABAB
+        length: 8
+        blanks:
+        - 6
+        - 7
+        tokens:
+          A: heart:pink
+          B: drop:blue
+        prompt: 粉爱心、蓝水滴，最后两个是谁？
+    meta:
+      category: math
+      knowledge_points:
+      - math.pattern_abab
+      - math.shapes_2d
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      tags:
+      - 第4周
+      - ABAB规律
+      - 平面图形
+      learning_goals:
+      - 识别ABAB交替规律并辨认常见平面图形
+  - id: w04-literacy-flash
+    title: 象形字④：少、上、下、天、地、云
+    domain: literacy
+    kind: flash_card_auto
+    meta:
+      category: literacy
+      knowledge_points:
+      - literacy.pictograph_body_size
+      - literacy.pictograph_nature
+      - language.listening_instruction
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      - grade1_up
+      secondary_categories:
+      - language
+      tags:
+      - 第4周
+      - 象形字④
+      learning_goals:
+      - 认识少、上、下、天、地、云六个字
+  - id: w04-literacy-chart
+    title: 象形字总览卡（第 4 周）
+    domain: literacy
+    kind: hanzi_chart_svg
+    slug: w04-hanzi-chart
+    caption: 第 4 周六字图卡：少、上、下、天、地、云
+    meta:
+      category: literacy
+      knowledge_points:
+      - literacy.pictograph_body_size
+      - literacy.pictograph_nature
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      - grade1_up
+      tags:
+      - 第4周
+      - 象形字总览卡
+      learning_goals:
+      - 通过总览图卡复习少、上、下、天、地、云
+  - id: w04-coding-classify
+    title: 观察特征贴标签：水果还是小动物
+    domain: coding
+    kind: template
+    template: classify_lab
+    subtitle: 小 AI 刚学看世界，先观察特征给水果和小动物贴上标签吧！
+    args:
+      title: 特征小标签实验室
+      theme: ocean
+      categories:
+      - id: fruit
+        name: 水果
+        token: apple:red
+      - id: animal
+        name: 小动物
+        token: paw:orange
+      features:
+      - id: sweet
+        name: 甜甜的
+      - id: tree
+        name: 长在树上
+      - id: move
+        name: 会自己动
+      - id: eyes
+        name: 有眼睛
+      train:
+      - id: apple1
+        name: 红苹果
+        token: apple:red
+        features:
+        - sweet
+        - tree
+        label: fruit
+      - id: fish1
+        name: 小金鱼
+        token: fish:orange
+        features:
+        - move
+        - eyes
+        label: animal
+      - id: peach1
+        name: 水蜜桃
+        token: peach:pink
+        features:
+        - sweet
+        - tree
+        label: fruit
+      - id: dog1
+        name: 小花狗
+        token: dog:cream
+        features:
+        - move
+        - eyes
+        label: animal
+      test:
+      - id: pear1
+        name: 香梨
+        token: pear:yellow
+        features:
+        - sweet
+        - tree
+        label: fruit
+      - id: bird1
+        name: 小黄雀
+        token: bird:yellow
+        features:
+        - move
+        - eyes
+        label: animal
+    meta:
+      category: ai_literacy
+      knowledge_points:
+      - ai.feature_observation
+      - ai.supervised_classification
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      tags:
+      - 第4周
+      - 特征贴标签
+      learning_goals:
+      - 观察外观特征区分水果和小动物并贴标签
+  - id: w04-science-story
+    title: 安全剧场：红绿灯与不跟陌生人走
+    domain: science
+    kind: template
+    template: story_theater
+    subtitle: 过马路看信号灯，遇到陌生人给糖果也要勇敢说不哦！
+    args:
+      title: 安全小卫士
+      theme: ocean
+      scenes:
+      - id: s1
+        text: 乐乐和妈妈来到斑马线前，红灯正亮着。
+        keywords:
+        - 斑马线
+        - 红灯
+        actors:
+        - circle:red
+        - circle:green
+        mood: day
+        recap: 斑马线前红灯亮
+        next: s2
+      - id: s2
+        text: 红灯亮时，乐乐应该怎么做？
+        ask: 选一选安全做法！
+        mood: day
+        recap: 判断红灯怎么走
+        choices:
+        - label: 停下来等绿灯再牵手过
+          next: s3
+          correct: true
+        - label: 趁没车赶紧跑过去
+          next: warn1
+          correct: false
+          hint: 红灯停、绿灯行，乱跑很危险哦
+      - id: warn1
+        text: 汽车随时可能开过来！记住“红灯停、绿灯行”，安全第一。
+        keywords:
+        - 红灯停
+        mood: warm
+        next: s3
+        recap: 牢记红灯停绿灯行
+      - id: s3
+        text: 到了公园，一个不认识的叔叔拿糖果叫乐乐跟他走。
+        ask: 遇到陌生人给糖怎么办？
+        mood: warm
+        recap: 陌生人拿糖果搭话
+        choices:
+        - label: 摇摇头拒绝，立刻回到妈妈身边
+          next: safe
+          correct: true
+        - label: 拿了糖果跟他去玩
+          next: danger
+          correct: false
+          hint: 不能拿陌生人东西，更不能跟他走哦
+      - id: safe
+        text: 太棒了！不拿陌生人的糖、不跟陌生人走，乐乐是真正的安全小卫士！
+        keywords:
+        - 安全小卫士
+        mood: day
+        ending: 安全满分
+        recap: 拒绝陌生人回到爸妈身边
+      - id: danger
+        text: 一定要立刻大声说“我不认识你”，跑回爸爸妈妈身边哦！
+        keywords:
+        - 爸爸妈妈
+        mood: night
+        ending: 牢记防走失
+        recap: 不跟陌生人走
+      retell:
+        prompt: 把过马路和防走失口诀讲给波波听
+        points:
+        - 红灯停绿灯行
+        - 牵紧大人过斑马线
+        - 不拿陌生人糖果不跟走
+    meta:
+      category: habit_safety
+      knowledge_points:
+      - habit.traffic_stranger_safety
+      - literacy.picture_story_comprehension
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      secondary_categories:
+      - literacy
+      tags:
+      - 第4周
+      - 红绿灯
+      - 防走失
+      learning_goals:
+      - 记住红灯停绿灯行与不跟陌生人走的安全守则
+  - id: w04-science-svg
+    title: 科普图卡：红绿灯安全歌
+    domain: science
+    kind: science_svg
+    slug: w04-traffic-light
+    scene_kind: traffic_light
+    caption: 红灯停、黄灯等、绿灯牵手走斑马线
+    subtitle: 记住三色小灯塔：红灯停一停，绿灯安心行！
+    highlights:
+    - 红灯停一停
+    - 黄灯等一等
+    - 绿灯牵手走
+    meta:
+      category: habit_safety
+      knowledge_points:
+      - habit.traffic_stranger_safety
+      difficulty: L1
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      tags:
+      - 第4周
+      - 安全图卡
+      learning_goals:
+      - 牢记红绿灯交通安全儿歌要点
+- week: 5
+  stage: L2
+  title: 第 5 周 · 彩虹与调试（5 以内分合 & 抓虫子）
+  theme: meadow
+  summary: 掌握 5 以内实物分与合，认识 6 个常见动物字，探秘七色彩虹，开启调试思维帮错路线抓虫子。
+  focus:
+    math: 5 以内实物分与合
+    literacy: 鸟、鱼、虫、马、牛、羊
+    science: 彩虹为什么有七种颜色
+    coding: 抓虫子：找出错的 1 步指令
+  hanzi:
+  - 鸟
+  - 鱼
+  - 虫
+  - 马
+  - 牛
+  - 羊
+  parent_tips:
+  - day: 周一
+    activity: 5 的分合
+    tip: 拿 5 颗蓝莓藏进左右手，让孩子猜另一只手里有几颗。
+  - day: 周二
+    activity: 动物象形字
+    tip: 绘本里找到鸟、鱼、虫、马、牛、羊，一起模仿它们的叫声。
+  - day: 周三
+    activity: 找错调试
+    tip: 家长故意给一个错口令，请孩子当“小侦探”把错的那步改对！
+  - day: 周四
+    activity: 彩虹实验
+    tip: 阳光下对着喷水壶喷出的细雾看一看能不能找到小彩虹。
+  - day: 周日
+    activity: 无屏幕亲子日
+    tip: 画一幅七色彩虹画，并在草地上画上 6 种小动物。
+  units:
+  - id: w05-math-bond
+    title: 5 以内实物分与合
+    domain: math
+    kind: template
+    template: count_bond
+    subtitle: 把小草莓和恐龙蛋分一分、凑一凑，看看 5 可以分成几和几！
+    args:
+      title: 5 以内分与合
+      theme: meadow
+      item: apple:red
+      rounds:
+      - type: bond
+        total: 4
+        given: 1
+        extra: 2
+        prompt: 凑够 4 个红苹果，还要放几个？
+      - type: bond
+        total: 5
+        given: 2
+        extra: 2
+        item: egg
+        prompt: 凑够 5 颗恐龙蛋，还要放几颗？
+      - type: bond
+        total: 5
+        given: 3
+        extra: 2
+        item: star:yellow
+        prompt: 已有 3 颗星，再加几颗满 5 颗？
+    meta:
+      category: math
+      knowledge_points:
+      - math.number_bond_5
+      - math.count_1_5
+      difficulty: L2
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      tags:
+      - 第5周
+      - 5以内分合
+      learning_goals:
+      - 借助实物操作掌握5以内数的组成与分解
+  - id: w05-literacy-flash
+    title: 象形字⑤：鸟、鱼、虫、马、牛、羊
+    domain: literacy
+    kind: flash_card_auto
+    meta:
+      category: literacy
+      knowledge_points:
+      - literacy.pictograph_animals_plants
+      - language.listening_instruction
+      difficulty: L2
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      - grade1_up
+      secondary_categories:
+      - language
+      tags:
+      - 第5周
+      - 象形字⑤
+      - 动物字
+      learning_goals:
+      - 认识鸟、鱼、虫、马、牛、羊六个动物字
+  - id: w05-coding-debug
+    title: 抓虫子：修好错路线走迷宫
+    domain: coding
+    kind: template
+    template: block_maze
+    subtitle: 前面藏着小水洼！仔细看方向，别撞墙，帮波波规划正确路线！
+    args:
+      title: 迷宫抓虫小侦探
+      theme: meadow
+      levels:
+      - map:
+        - S.W
+        - '#.#'
+        - '#.G'
+        dir: E
+        allow:
+        - forward
+        - left
+        - right
+        max_blocks: 8
+        par_blocks: 6
+        stage_label: L2 第5周
+        title: 避开小水洼
+        prompt: 走 1 步就右转，别踩进水洼 W 哦
+      - map:
+        - S.*
+        - '##.'
+        - G..
+        dir: E
+        allow:
+        - forward
+        - left
+        - right
+        max_blocks: 10
+        par_blocks: 8
+        collectible: star
+        stage_label: L2 第5周
+        title: U 形折返拿星
+        prompt: 摘到星星后两次右转回家
+    meta:
+      category: coding
+      knowledge_points:
+      - coding.debugging
+      - coding.turn_direction
+      - coding.obstacle_pathfinding
+      difficulty: L2
+      age_range: 4-6
+      stage_codes:
+      - preschool_4_5
+      - preschool_5_6
+      tags:
+      - 第5周
+      - 抓虫子
+      - 程序调试
+      learning_goals:
+      - 发现既有程序里的错误步骤并修复路线
+  - id: w05-science-story
+    title: 十万个为什么：彩虹为什么有七种颜色
+    domain: science
+    kind: template
+    template: story_theater
+    subtitle: 阳光其实藏着红橙黄绿蓝靛紫七种颜色，小雨滴是神奇的魔术师！
+    args:
+      title: 七色彩虹的秘密
+      theme: meadow
+      scenes:
+      - id: s1
+        text: 刚下完太阳雨，天空挂起一座弯弯的七色彩虹桥。
+        keywords:
+        - 太阳雨
+        - 彩虹
+        actors:
+        - sun:yellow
+        - drop:blue
+        - cloud:white
+        mood: day
+        recap: 雨后出现七色彩虹
+        next: s2
+      - id: s2
+        text: 波波问：是谁把白色的阳光拆成七种颜色的呀？
+        ask: 选出彩虹魔术师！
+        mood: day
+        recap: 寻找彩虹魔术师
+        choices:
+        - label: 空气里的小水滴折射阳光
+          next: ok
+          correct: true
+        - label: 天上的小鸟用颜料涂的
+          next: funny
+          correct: false
+          hint: 虽然很浪漫，其实是太阳光和小水滴变的魔术哦
+      - id: ok
+        text: 真聪明！阳光穿过小水滴会发生折射，藏在里面的七种颜色就排队亮相啦！
+        keywords:
+        - 小水滴
+        - 七种颜色
+        mood: day
+        ending: 彩虹小科学家
+        recap: 阳光穿过小水滴变出彩虹
+      - id: funny
+        text: 哈哈好有想象力！记住哦，太阳光加小水滴才能变出七色彩虹。
+        keywords:
+        - 太阳光
+        - 小水滴
+        mood: warm
+        ending: 记住了彩虹原理
+        recap: 阳光加小水滴出现彩虹
+      retell:
+        prompt: 给波波讲一讲彩虹是怎么变出来的
+        points:
+        - 雨后空气里有小水滴
+        - 太阳光照进小水滴
+        - 变出七种颜色的彩虹
+    meta:
+      category: science
+      knowledge_points:
+      - science.rainbow_light
+      - literacy.picture_story_comprehension
+      difficulty: L2
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      secondary_categories:
+      - literacy
+      tags:
+      - 第5周
+      - 七色彩虹
+      learning_goals:
+      - 了解雨后阳光折射形成七色彩虹的原理
+  - id: w05-science-svg
+    title: 科普图卡：七色彩虹桥
+    domain: science
+    kind: science_svg
+    slug: w05-rainbow
+    scene_kind: rainbow
+    caption: 阳光穿过小雨滴，七色光带排排站
+    subtitle: 红橙黄绿蓝靛紫，数一数彩虹一共有几种颜色！
+    highlights:
+    - 太阳光藏七色
+    - 雨滴像三棱镜
+    - 雨后出太阳可见
+    meta:
+      category: science
+      knowledge_points:
+      - science.rainbow_light
+      difficulty: L2
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      tags:
+      - 第5周
+      - 彩虹图卡
+      learning_goals:
+      - 记住彩虹七种颜色与形成条件
+- week: 6
+  stage: L2
+  title: 第 6 周 · 花园与分类（6～8 凑数 & 教波波分类①）
+  theme: forest
+  summary: 练习 6～8 的凑数分物，认读花草果雨风雪，学会生气时深呼吸，教波波区分水果和小动物。
+  focus:
+    math: 6～8 的凑数分物
+    literacy: 花、草、果、雨、风、雪
+    science: 生气了怎么深呼吸
+    coding: 教波波分类①：水果 vs 小动物
+  hanzi:
+  - 花
+  - 草
+  - 果
+  - 雨
+  - 风
+  - 雪
+  parent_tips:
+  - day: 周一
+    activity: 6～8 凑数
+    tip: 用 8 块积木玩“分成两堆”，看看有几种不同分法。
+  - day: 周二
+    activity: 自然天气字
+    tip: 看天气预报时，指认「雨、风、雪」和公园里的「花、草、果」。
+  - day: 周四
+    activity: 情绪小工具
+    tip: 一起练习“闻花香（吸气）→吹蜡烛（呼气）”深呼吸 3 次。
+  - day: 周五
+    activity: AI 分类思维
+    tip: 整理桌面文具和零食时，问孩子“你是看什么特征分开的？”。
+  - day: 周日
+    activity: 无屏幕亲子日
+    tip: 去公园捡落叶与花瓣做一幅自然拼贴画。
+  units:
+  - id: w06-math-bond
+    title: 6～8 的凑数分物
+    domain: math
+    kind: template
+    template: count_bond
+    subtitle: 帮小花篮凑齐 6 朵、7 朵和 8 朵花果吧！
+    args:
+      title: 6～8 花园凑数
+      theme: forest
+      item: flower:pink
+      rounds:
+      - type: bond
+        total: 6
+        given: 2
+        extra: 2
+        prompt: 凑齐 6 朵花，还要摘几朵？
+      - type: bond
+        total: 7
+        given: 4
+        extra: 2
+        item: apple:red
+        prompt: 篮子里已有 4 个果子，凑够 7 个还要几个？
+      - type: bond
+        total: 8
+        given: 5
+        extra: 2
+        item: leaf:green
+        prompt: 凑齐 8 片叶子，还要几片？
+    meta:
+      category: math
+      knowledge_points:
+      - math.number_bond_10
+      - math.count_6_10
+      difficulty: L2
+      age_range: 4-6
+      stage_codes:
+      - preschool_4_5
+      - preschool_5_6
+      tags:
+      - 第6周
+      - 6-8凑数
+      learning_goals:
+      - 掌握6～8的凑数与实物分合
+  - id: w06-literacy-flash
+    title: 象形字⑥：花、草、果、雨、风、雪
+    domain: literacy
+    kind: flash_card_auto
+    meta:
+      category: literacy
+      knowledge_points:
+      - literacy.pictograph_animals_plants
+      - literacy.pictograph_nature
+      - language.listening_instruction
+      difficulty: L2
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      - grade1_up
+      secondary_categories:
+      - language
+      tags:
+      - 第6周
+      - 象形字⑥
+      - 植物天气
+      learning_goals:
+      - 认识花、草、果、雨、风、雪六个字
+  - id: w06-coding-classify
+    title: 教波波分类①：水果 vs 小动物
+    domain: coding
+    kind: template
+    template: classify_lab
+    subtitle: 你来当小老师！给波波喂标注样本，再出题考考它学会了没有！
+    args:
+      title: 教波波分水果和动物
+      theme: forest
+      categories:
+      - id: fruit
+        name: 水果
+        token: apple:red
+      - id: critter
+        name: 小动物
+        token: paw:orange
+      features:
+      - id: peel
+        name: 有果皮
+      - id: juicy
+        name: 咬着多汁
+      - id: legs
+        name: 有小脚
+      - id: sound
+        name: 会叫唤
+      - id: tree
+        name: 树上结的
+      train:
+      - id: f1
+        name: 红苹果
+        token: apple:red
+        features:
+        - peel
+        - juicy
+        - tree
+        label: fruit
+      - id: a1
+        name: 小花猫
+        token: cat:orange
+        features:
+        - legs
+        - sound
+        label: critter
+      - id: f2
+        name: 大橘子
+        token: orange:orange
+        features:
+        - peel
+        - juicy
+        - tree
+        label: fruit
+      - id: a2
+        name: 小黄狗
+        token: dog:yellow
+        features:
+        - legs
+        - sound
+        label: critter
+      - id: f3
+        name: 甜草莓
+        token: strawberry:red
+        features:
+        - juicy
+        - peel
+        label: fruit
+      - id: a3
+        name: 小绵羊
+        token: sheep:white
+        features:
+        - legs
+        - sound
+        label: critter
+      test:
+      - id: t1
+        name: 紫葡萄
+        token: grape:purple
+        features:
+        - peel
+        - juicy
+        label: fruit
+      - id: t2
+        name: 小鸭子
+        token: duck:yellow
+        features:
+        - legs
+        - sound
+        label: critter
+    meta:
+      category: ai_literacy
+      knowledge_points:
+      - ai.supervised_classification
+      - ai.feature_observation
+      difficulty: L2
+      age_range: 4-6
+      stage_codes:
+      - preschool_4_5
+      - preschool_5_6
+      tags:
+      - 第6周
+      - 教AI分类①
+      learning_goals:
+      - 给AI提供标注样本完成水果与小动物分类训练
+  - id: w06-science-story
+    title: 情绪剧场：生气了怎么深呼吸
+    domain: science
+    kind: template
+    template: story_theater
+    subtitle: 积木塔倒了心里冒小火苗？跟着波波一起深呼吸，把小火苗吹走！
+    args:
+      title: 生气了深呼吸
+      theme: forest
+      scenes:
+      - id: s1
+        text: 乐乐搭了好久的积木塔哗啦倒了，心里气鼓鼓的想大喊！
+        keywords:
+        - 气鼓鼓
+        - 积木塔
+        actors:
+        - square:orange
+        - heart:pink
+        mood: warm
+        recap: 积木倒了很生气
+        next: s2
+      - id: s2
+        text: 心里冒小火苗的时候，怎么让自己慢慢平静下来呢？
+        ask: 帮乐乐选一个好办法！
+        mood: forest
+        recap: 寻找平静小办法
+        choices:
+        - label: 闻花香深吸气，吹蜡烛慢呼气
+          next: calm
+          correct: true
+        - label: 乱扔积木发脾气
+          next: mess
+          correct: false
+          hint: 乱扔玩具会砸到人，积木也会哭的哦
+      - id: calm
+        text: 吸气一二三，呼气一二三！小火苗变小了，乐乐笑着重新搭起了更高的城堡！
+        keywords:
+        - 吸气
+        - 呼气
+        - 平静
+        mood: day
+        ending: 情绪小主人
+        recap: 深呼吸三下心情平静
+      - id: mess
+        text: 扔完心里还是不开心。先停下来深呼吸三下，再好好说出来会更舒服哦。
+        keywords:
+        - 深呼吸
+        mood: warm
+        ending: 下次先深呼吸
+        recap: 不乱扔东西先深呼吸
+      retell:
+        prompt: 教教波波生气时的深呼吸小魔法
+        points:
+        - 发现自己生气了
+        - 闻花香慢慢吸气
+        - 吹蜡烛慢慢呼气
+    meta:
+      category: habit_safety
+      knowledge_points:
+      - habit.emotion_calm_breath
+      - literacy.picture_story_comprehension
+      difficulty: L2
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      secondary_categories:
+      - literacy
+      tags:
+      - 第6周
+      - 情绪管理
+      - 深呼吸
+      learning_goals:
+      - 识别生气情绪并学会用深呼吸让自己冷静
+  - id: w06-science-svg
+    title: 科普图卡：深呼吸冷静魔法
+    domain: science
+    kind: science_svg
+    slug: w06-deep-breath
+    scene_kind: deep_breath
+    caption: 闻闻花香深吸气，吹吹蜡烛慢呼气
+    subtitle: 心里着火不着急，跟着小图卡一起深呼吸三次吧！
+    highlights:
+    - 停一停数到三
+    - 鼻子慢慢吸气
+    - 嘴巴轻轻吹气
+    meta:
+      category: habit_safety
+      knowledge_points:
+      - habit.emotion_calm_breath
+      difficulty: L2
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      tags:
+      - 第6周
+      - 情绪图卡
+      learning_goals:
+      - 掌握深呼吸冷静魔法三步法
+  - id: w06-science-video
+    title: 自然短片：小花慢慢开放了
+    domain: science
+    kind: video
+    src: media/flower.mp4
+    copy_from: courses/island/media/flower.mp4
+    credit: CC0 视频素材：MDN interactive-examples flower
+    subtitle: 安静看一看，小花是怎么一点一点舒展开花瓣的吧！
+    meta:
+      category: science
+      knowledge_points:
+      - science.plant_growth_bloom
+      difficulty: L2
+      age_range: 4-5
+      stage_codes:
+      - preschool_4_5
+      tags:
+      - 第6周
+      - 科普短片
+      - 植物生长
+      learning_goals:
+      - 观察花朵自然绽放感受植物生命变化
+- week: 7
+  stage: L2
+  title: 第 7 周 · 星空与路径（AABB 规律 & 连续双转弯）
+  theme: night
+  summary: 掌握 AABB 规律与长短高矮排序，认识星门车船家爸，探索蚂蚁排长队不迷路，挑战连续两次转弯迷宫。
+  focus:
+    math: AABB 规律 + 长短高矮排序
+    literacy: 星、门、车、船、家、爸
+    science: 蚂蚁排长队怎么不迷路
+    coding: 连续两次转弯的迷宫规划
+  hanzi:
+  - 星
+  - 门
+  - 车
+  - 船
+  - 家
+  - 爸
+  parent_tips:
+  - day: 周一
+    activity: AABB 规律
+    tip: 用红蓝乐高拼“红红蓝蓝红红蓝蓝”，请孩子自己发明一组新规律。
+  - day: 周二
+    activity: 生活识字
+    tip: 出门坐车或回家开门时，让孩子找找「门、车、家」三个字。
+  - day: 周三
+    activity: 连续转弯
+    tip: 用胶带在地上贴一条 Z 字路，练习“直走→右转→直走→左转”。
+  - day: 周四
+    activity: 观察小蚂蚁
+    tip: 公园遇到小蚂蚁时蹲下来看它们是不是排着队走同一条路。
+  - day: 周日
+    activity: 无屏幕亲子日
+    tip: 用家里 3 只不同长短的铅笔和玩具，玩“从短到长排排队”。
+  units:
+  - id: w07-math-pattern
+    title: AABB 规律排排队
+    domain: math
+    kind: template
+    template: pattern_strip
+    subtitle: 这次是两个两个手拉手！找一找 AABB 的规律把空位补全！
+    args:
+      title: AABB 星空规律
+      theme: night
+      rounds:
+      - pattern: AABB
+        length: 8
+        blanks:
+        - 6
+        - 7
+        tokens:
+          A: star:yellow
+          B: moon:blue
+        show_groups: true
+        prompt: 两颗星、两个月亮，最后两个是谁？
+      - pattern: AABB
+        length: 8
+        blanks:
+        - 5
+        - 7
+        tokens:
+          A: flower:pink
+          B: leaf:green
+        prompt: 两朵花、两片叶，补上空着的位置！
+      - pattern: ABC
+        length: 9
+        blanks:
+        - 7
+        - 8
+        tokens:
+          A: circle:red
+          B: square:blue
+          C: triangle:green
+        prompt: 升级挑战：红圆、蓝方、绿三角！
+    meta:
+      category: math
+      knowledge_points:
+      - math.pattern_aabb_abc
+      - math.shapes_2d
+      difficulty: L2
+      age_range: 4-6
+      stage_codes:
+      - preschool_5_6
+      tags:
+      - 第7周
+      - AABB规律
+      learning_goals:
+      - 识别并续接AABB成对重复规律
+  - id: w07-literacy-flash
+    title: 象形字⑦：星、门、车、船、家、爸
+    domain: literacy
+    kind: flash_card_auto
+    meta:
+      category: literacy
+      knowledge_points:
+      - literacy.life_family_chars
+      - literacy.pictograph_nature
+      - language.listening_instruction
+      difficulty: L2
+      age_range: 4-6
+      stage_codes:
+      - preschool_5_6
+      - grade1_up
+      secondary_categories:
+      - language
+      tags:
+      - 第7周
+      - 象形字⑦
+      - 生活家庭
+      learning_goals:
+      - 认识星、门、车、船、家、爸六个字
+  - id: w07-coding-maze
+    title: 连续两次转弯迷宫规划
+    domain: coding
+    kind: template
+    template: block_maze
+    subtitle: 小机器人要走 Z 字和 S 形小路回家啦，想清楚先右转还是先左转！
+    args:
+      title: 双转弯大规划
+      theme: night
+      levels:
+      - map:
+        - S.##
+        - '#.##'
+        - '#..G'
+        dir: E
+        allow:
+        - forward
+        - left
+        - right
+        max_blocks: 10
+        par_blocks: 8
+        stage_label: L2 第7周
+        title: Z 字小弯道
+        prompt: 右转向下，再左转向右到达旗子
+      - map:
+        - S.*#
+        - '##.#'
+        - '##.G'
+        dir: E
+        allow:
+        - forward
+        - left
+        - right
+        max_blocks: 10
+        par_blocks: 8
+        collectible: star
+        stage_label: L2 第7周
+        title: 摘星双拐角
+        prompt: 摘到星星后右转向下，再左转到终点
+    meta:
+      category: coding
+      knowledge_points:
+      - coding.turn_direction
+      - coding.obstacle_pathfinding
+      - math.spatial_position
+      difficulty: L2
+      age_range: 4-6
+      stage_codes:
+      - preschool_5_6
+      secondary_categories:
+      - math
+      tags:
+      - 第7周
+      - 双转弯规划
+      learning_goals:
+      - 连续规划两次转向穿越复杂迷宫
+  - id: w07-science-story
+    title: 十万个为什么：蚂蚁排长队怎么不迷路
+    domain: science
+    kind: template
+    template: story_theater
+    subtitle: 小蚂蚁一边走路一边留下一条看不见的“香香路标”——信息素！
+    args:
+      title: 蚂蚁寻路小秘密
+      theme: night
+      scenes:
+      - id: s1
+        text: 草地上有一长排小蚂蚁，一只跟着一只搬着饼干渣回家。
+        keywords:
+        - 小蚂蚁
+        - 饼干渣
+        actors:
+        - leaf:green
+        - star:yellow
+        mood: forest
+        recap: 小蚂蚁排长队搬食物
+        next: s2
+      - id: s2
+        text: 蚂蚁眼睛不大，它们靠什么认路不掉队呢？
+        ask: 猜猜小蚂蚁的认路法宝！
+        mood: forest
+        recap: 蚂蚁靠什么不迷路
+        choices:
+        - label: 留下气味路标并用触角闻
+          next: ok
+          correct: true
+        - label: 每只蚂蚁都带着手机导航
+          next: funny
+          correct: false
+          hint: 小蚂蚁没有手机，它们用触角闻同伴留下的气味哦
+      - id: ok
+        text: 对啦！前面的蚂蚁在路上留下特别的气味，后面的蚂蚁用触角一闻就能找到家！
+        keywords:
+        - 气味
+        - 触角
+        mood: day
+        ending: 昆虫观察家
+        recap: 蚂蚁靠气味和触角认路
+      - id: funny
+        text: 哈哈好可爱！记住哦，蚂蚁是靠触角闻气味路标排长队的。
+        keywords:
+        - 触角
+        - 气味
+        mood: warm
+        ending: 学会蚂蚁小知识
+        recap: 触角闻气味不迷路
+      retell:
+        prompt: 给爸爸妈妈讲讲小蚂蚁怎么找回家的路
+        points:
+        - 领路蚂蚁留下气味
+        - 同伴用触角闻气味
+        - 一只跟着一只不迷路
+    meta:
+      category: science
+      knowledge_points:
+      - science.animal_behavior_ants
+      - literacy.picture_story_comprehension
+      difficulty: L2
+      age_range: 4-6
+      stage_codes:
+      - preschool_5_6
+      secondary_categories:
+      - literacy
+      tags:
+      - 第7周
+      - 蚂蚁探路
+      learning_goals:
+      - 了解蚂蚁留气味标记路线与协作搬运
+  - id: w07-science-svg
+    title: 科普图卡：蚂蚁气味小路
+    domain: science
+    kind: science_svg
+    slug: w07-ant-trail
+    scene_kind: ant_trail
+    caption: 留下气味做路标，触角一闻不迷路
+    subtitle: 瞧，小蚂蚁排成一条整齐的小火车，靠气味路标把食物搬回家！
+    highlights:
+    - 路上留气味
+    - 触角当雷达
+    - 团结搬食物
+    meta:
+      category: science
+      knowledge_points:
+      - science.animal_behavior_ants
+      difficulty: L2
+      age_range: 4-6
+      stage_codes:
+      - preschool_5_6
+      tags:
+      - 第7周
+      - 蚂蚁科普图卡
+      learning_goals:
+      - 通过图卡直观理解蚂蚁气味小路
+- week: 8
+  stage: L2
+  title: 第 8 周 · 分享与纠错（9～10 凑数 & 教波波分类②）
+  theme: ocean
+  summary: 掌握 9～10 凑数，认完 L2 全部 24 字（累计 48 字），学会分享轮流，体验教波波区分会飞与不会飞并纠错。
+  focus:
+    math: 9～10 的凑数 + 双特征分类
+    literacy: 妈、爱、吃、喝、走、飞
+    science: 分享与轮流玩游戏
+    coding: 教波波分类②：会飞 vs 不会飞（含纠错）
+  hanzi:
+  - 妈
+  - 爱
+  - 吃
+  - 喝
+  - 走
+  - 飞
+  parent_tips:
+  - day: 周一
+    activity: 凑十歌
+    tip: 伸出十根手指玩“凑十对碰”：家长出 6，孩子迅速出 4。
+  - day: 周二
+    activity: 温暖动词
+    tip: 吃饭喝水时说说「吃、喝、爱」，给妈妈一个大拥抱。
+  - day: 周四
+    activity: 轮流计时
+    tip: 和小伙伴玩滑梯或玩具时，约定“每人玩 2 分钟轮流换”。
+  - day: 周五
+    activity: AI 纠错意识
+    tip: 告诉孩子：小 AI 也会猜错，好老师会耐心帮它改对！
+  - day: 周日
+    activity: 无屏幕亲子日
+    tip: 家庭拼图或桌游，每人轮流掷骰子，享受合作乐趣。
+  units:
+  - id: w08-math-bond
+    title: 9～10 的凑数大挑战
+    domain: math
+    kind: template
+    template: count_bond
+    subtitle: 凑 9 和凑 10 超有用！快来帮小海星和贝壳凑成好朋友吧！
+    args:
+      title: 9～10 凑十小达人
+      theme: ocean
+      item: star:yellow
+      rounds:
+      - type: bond
+        total: 9
+        given: 5
+        extra: 2
+        prompt: 凑够 9 颗海星，还要放几颗？
+      - type: bond
+        total: 10
+        given: 6
+        extra: 2
+        item: fish:orange
+        prompt: 凑满 10 条小鱼，还要放几条？
+      - type: bond
+        total: 10
+        given: 7
+        extra: 2
+        item: drop:blue
+        prompt: 已有 7 颗水珠，凑满 10 颗还要几颗？
+    meta:
+      category: math
+      knowledge_points:
+      - math.number_bond_10
+      - math.add_within_10
+      difficulty: L2
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      - grade1_up
+      tags:
+      - 第8周
+      - 9-10凑数
+      learning_goals:
+      - 熟练掌握9和10的组成与凑满10
+  - id: w08-literacy-flash
+    title: 象形字⑧：妈、爱、吃、喝、走、飞
+    domain: literacy
+    kind: flash_card_auto
+    meta:
+      category: literacy
+      knowledge_points:
+      - literacy.life_family_chars
+      - language.listening_instruction
+      difficulty: L2
+      age_range: 4-6
+      stage_codes:
+      - preschool_5_6
+      - grade1_up
+      secondary_categories:
+      - language
+      tags:
+      - 第8周
+      - 象形字⑧
+      - 动词家庭
+      learning_goals:
+      - 认识妈、爱、吃、喝、走、飞六个字
+  - id: w08-coding-classify
+    title: 教波波分类②：会飞 vs 不会飞（含纠错）
+    domain: coding
+    kind: template
+    template: classify_lab
+    subtitle: 有的有翅膀却不太会飞，有的没羽毛却会飞！快教波波识别并帮它纠错！
+    args:
+      title: 会飞 vs 不会飞实验台
+      theme: ocean
+      categories:
+      - id: flyer
+        name: 会飞的
+        token: wing:blue
+      - id: walker
+        name: 地上走的
+        token: paw:brown
+      features:
+      - id: wings
+        name: 有翅膀
+      - id: sky
+        name: 爱飞天空
+      - id: feather
+        name: 有羽毛
+      - id: four_legs
+        name: 四条腿跑
+      - id: heavy
+        name: 身体重重
+      train:
+      - id: e1
+        name: 小燕子
+        token: bird:blue
+        features:
+        - wings
+        - sky
+        - feather
+        label: flyer
+      - id: e2
+        name: 小蝴蝶
+        token: butterfly:pink
+        features:
+        - wings
+        - sky
+        label: flyer
+      - id: e3
+        name: 小狗
+        token: dog:brown
+        features:
+        - four_legs
+        label: walker
+      - id: e4
+        name: 大象
+        token: elephant:gray
+        features:
+        - four_legs
+        - heavy
+        label: walker
+      test:
+      - id: t1
+        name: 小企鹅
+        token: penguin:blue
+        features:
+        - wings
+        - feather
+        - heavy
+        label: walker
+      - id: t2
+        name: 小蝙蝠
+        token: bat:purple
+        features:
+        - wings
+        - sky
+        label: flyer
+    meta:
+      category: ai_literacy
+      knowledge_points:
+      - ai.error_correction_feedback
+      - ai.supervised_classification
+      difficulty: L2
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      tags:
+      - 第8周
+      - AI纠错
+      - 边界样本
+      learning_goals:
+      - 发现AI对企鹅等特例的错判并补充样本纠错
+  - id: w08-science-story
+    title: 社交剧场：分享与轮流玩
+    domain: science
+    kind: template
+    template: story_theater
+    subtitle: 只有一个秋千两个小朋友都想玩，怎么商量才能大家都开心呢？
+    args:
+      title: 分享与轮流真快乐
+      theme: ocean
+      scenes:
+      - id: s1
+        text: 公园里只剩一个秋千，乐乐和小猴子都想马上荡秋千。
+        keywords:
+        - 秋千
+        - 轮流
+        actors:
+        - heart:pink
+        - star:yellow
+        mood: day
+        recap: 两个朋友都想玩秋千
+        next: s2
+      - id: s2
+        text: 怎么玩才能让两个好朋友都笑眯眯的呢？
+        ask: 你来出个好主意！
+        mood: warm
+        recap: 商量怎么一起玩
+        choices:
+        - label: 商量好数到 10 轮流荡，互相推一推
+          next: happy
+          correct: true
+        - label: 推开对方自己一直占着
+          next: sad
+          correct: false
+          hint: 推人会让好朋友难过，大家就玩不到一起了哦
+      - id: happy
+        text: 你推我一下，我推你一下！轮流玩原来比一个人玩还要有趣！
+        keywords:
+        - 轮流玩
+        - 好朋友
+        mood: day
+        ending: 分享小天使
+        recap: 轮流玩耍加倍快乐
+      - id: sad
+        text: 一个人占着秋千好孤单。快说声对不起，约好轮流玩吧！
+        keywords:
+        - 轮流
+        mood: warm
+        ending: 学会轮流商量
+        recap: 有商有量交朋友
+      retell:
+        prompt: 说说和好朋友想玩同一个玩具时可以怎么办
+        points:
+        - 不推不抢好好说话
+        - 约定时间轮流玩
+        - 分享让快乐翻倍
+    meta:
+      category: habit_safety
+      knowledge_points:
+      - habit.sharing_turn_taking
+      - literacy.picture_story_comprehension
+      difficulty: L2
+      age_range: 4-6
+      stage_codes:
+      - preschool_4_5
+      - preschool_5_6
+      secondary_categories:
+      - literacy
+      tags:
+      - 第8周
+      - 分享轮流
+      learning_goals:
+      - 学会与同伴轮流玩、友善分享
+  - id: w08-science-svg
+    title: 科普图卡：快乐跷跷板（分享轮流）
+    domain: science
+    kind: science_svg
+    slug: w08-sharing
+    scene_kind: sharing
+    caption: 你一下我一下，轮流分享笑哈哈
+    subtitle: 就像跷跷板，两个人一起配合才能玩得高高飞起来！
+    highlights:
+    - 好好说出来
+    - 约定轮流玩
+    - 分享更开心
+    meta:
+      category: habit_safety
+      knowledge_points:
+      - habit.sharing_turn_taking
+      difficulty: L2
+      age_range: 4-6
+      stage_codes:
+      - preschool_4_5
+      - preschool_5_6
+      tags:
+      - 第8周
+      - 社交图卡
+      learning_goals:
+      - 通过跷跷板图卡体会合作与轮流
+- week: 9
+  stage: L3
+  title: 第 9 周 · 蝴蝶与循环（10 以内加法 & 重复×2）
+  theme: meadow
+  summary: 用生活情景学 10 以内加法，认识开关红黄蓝绿，观察毛毛虫变蝴蝶，首次使用「重复×2」循环积木。
+  focus:
+    math: 10 以内情景加法故事
+    literacy: 开、关、红、黄、蓝、绿
+    science: 毛毛虫怎么变成蝴蝶
+    coding: 认识「重复×2」循环积木
+  hanzi:
+  - 开
+  - 关
+  - 红
+  - 黄
+  - 蓝
+  - 绿
+  parent_tips:
+  - day: 周一
+    activity: 情景加法
+    tip: 盘子里有 4 颗草莓，再放 3 颗，让孩子讲一个加法小故事。
+  - day: 周二
+    activity: 颜色找字
+    tip: 家里找一找「红、黄、蓝、绿」四色物品，随手关灯说说「开、关」。
+  - day: 周三
+    activity: 循环思维
+    tip: 刷牙或拍手时说“拍手 2 次再转身，重复 2 遍！”。
+  - day: 周四
+    activity: 生命蜕变
+    tip: 用四张小纸片画卵→毛毛虫→茧→蝴蝶，按顺序排一排。
+  - day: 周日
+    activity: 无屏幕亲子日
+    tip: 户外寻找一只小昆虫或花朵，画下它的颜色。
+  units:
+  - id: w09-math-add
+    title: 10 以内情景加法故事
+    domain: math
+    kind: template
+    template: count_bond
+    subtitle: 看动画讲加法故事，把两堆宝贝合起来一共有多少个呢？
+    args:
+      title: 10 以内加法小故事
+      theme: meadow
+      item: apple:red
+      rounds:
+      - type: add
+        a: 2
+        b: 3
+        choices:
+        - 4
+        - 5
+        - 6
+        prompt: 树上有 2 个苹果，又长出 3 个，一共几个？
+      - type: add
+        a: 4
+        b: 3
+        choices:
+        - 6
+        - 7
+        - 8
+        item: flower:pink
+        prompt: 左边 4 朵花、右边 3 朵花，合起来几朵？
+      - type: add
+        a: 5
+        b: 4
+        choices:
+        - 8
+        - 9
+        - 10
+        item: star:yellow
+        prompt: 已有 5 颗星，又飞来 4 颗，现在几颗？
+    meta:
+      category: math
+      knowledge_points:
+      - math.add_within_10
+      - math.number_bond_10
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      - grade1_up
+      tags:
+      - 第9周
+      - 10以内加法
+      learning_goals:
+      - 解决10以内生活情景加法问题
+  - id: w09-literacy-flash
+    title: 象形字⑨：开、关、红、黄、蓝、绿
+    domain: literacy
+    kind: flash_card_auto
+    meta:
+      category: literacy
+      knowledge_points:
+      - literacy.color_adj_chars
+      - language.listening_instruction
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      - grade1_up
+      secondary_categories:
+      - language
+      tags:
+      - 第9周
+      - 象形字⑨
+      - 颜色反义
+      learning_goals:
+      - 认识开、关、红、黄、蓝、绿六个字
+  - id: w09-coding-loop
+    title: 认识「重复×2」循环积木
+    domain: coding
+    kind: template
+    template: block_maze
+    subtitle: 相同的动作要做两次？把它们装进「重复」积木里，更省力更聪明！
+    args:
+      title: 重复×2 循环起步
+      theme: meadow
+      levels:
+      - map:
+        - S...G
+        dir: E
+        allow:
+        - forward
+        - repeat
+        max_blocks: 4
+        par_blocks: 2
+        stage_label: L3 第9周
+        title: 重复前进省积木
+        prompt: 用 1 块「重复×4」包住「前进」，只要 2 块积木！
+      - map:
+        - S.#
+        - '#..'
+        - '##G'
+        dir: E
+        allow:
+        - forward
+        - left
+        - right
+        - repeat
+        max_blocks: 8
+        par_blocks: 5
+        stage_label: L3 第9周
+        title: 重复×2 小阶梯
+        prompt: 把「前进-右转-前进-左转」装进重复×2，5 块积木通关！
+    meta:
+      category: coding
+      knowledge_points:
+      - coding.loop_repeat
+      - coding.sequence_forward
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      tags:
+      - 第9周
+      - 重复×2循环
+      learning_goals:
+      - 认识循环积木并用重复×2精简指令
+  - id: w09-science-story
+    title: 十万个为什么：毛毛虫怎么变成蝴蝶
+    domain: science
+    kind: template
+    template: story_theater
+    subtitle: 胖乎乎的小毛毛虫结了个小房子睡大觉，醒来居然长出了彩色的翅膀！
+    args:
+      title: 毛毛虫变蝴蝶
+      theme: meadow
+      scenes:
+      - id: s1
+        text: 绿叶上爬着一只圆滚滚的毛毛虫，它每天咔嚓咔嚓吃树叶。
+        keywords:
+        - 毛毛虫
+        - 树叶
+        actors:
+        - leaf:green
+        - butterfly:pink
+        mood: forest
+        recap: 毛毛虫大口吃树叶
+        next: s2
+      - id: s2
+        text: 吃饱后，毛毛虫给自己织了一个暖暖的小茧睡起来。它醒来会变成谁呢？
+        ask: 猜猜小茧里会飞出谁？
+        mood: warm
+        recap: 毛毛虫结茧睡大觉
+        choices:
+        - label: 漂亮的彩色蝴蝶
+          next: fly
+          correct: true
+        - label: 一条大金鱼
+          next: fish
+          correct: false
+          hint: 小茧挂在树枝上，里面会变成会飞的小昆虫哦
+      - id: fly
+        text: 哇！小茧裂开了，一只展开彩色翅膀的蝴蝶飞上了蓝天！
+        keywords:
+        - 翅膀
+        - 蝴蝶
+        mood: day
+        ending: 神奇的蜕变
+        recap: 卵→毛毛虫→蛹→蝴蝶
+      - id: fish
+        text: 金鱼住在水里，毛毛虫结茧后会蜕变成美丽的蝴蝶哦！
+        keywords:
+        - 蝴蝶
+        mood: day
+        ending: 记住蝴蝶四阶段
+        recap: 毛毛虫变蝴蝶
+      retell:
+        prompt: 用“先…然后…最后…”讲讲毛毛虫怎么变蝴蝶
+        points:
+        - 先是小小虫卵孵出毛毛虫
+        - 然后吃饱结茧睡一觉
+        - 最后破茧飞出花蝴蝶
+    meta:
+      category: science
+      knowledge_points:
+      - science.insect_metamorphosis
+      - literacy.picture_story_comprehension
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      secondary_categories:
+      - literacy
+      tags:
+      - 第9周
+      - 蝴蝶蜕变
+      learning_goals:
+      - 了解卵→毛毛虫→蛹→蝴蝶的生命循环
+  - id: w09-science-svg
+    title: 科普图卡：蝴蝶的奇妙变形记
+    domain: science
+    kind: science_svg
+    slug: w09-butterfly
+    scene_kind: butterfly
+    caption: 虫卵 → 毛毛虫 → 蛹 → 美丽花蝴蝶
+    subtitle: 大自然最神奇的变身魔术，四个阶段你都记住顺序了吗？
+    highlights:
+    - ① 小小虫卵
+    - ② 吃叶毛毛虫
+    - ③ 结蛹变蝴蝶
+    meta:
+      category: science
+      knowledge_points:
+      - science.insect_metamorphosis
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      tags:
+      - 第9周
+      - 蝴蝶科普图卡
+      learning_goals:
+      - 看图记住蝴蝶完全变态发育四个阶段
+- week: 10
+  stage: L3
+  title: 第 10 周 · 恐龙与阶梯（10 以内减法 & 重复×3）
+  theme: forest
+  summary: 用实物动画学 10 以内减法，认识高矮长短快慢 3 对反义字，探索恐龙不见之谜，用「重复×3」走阶梯迷宫。
+  focus:
+    math: 10 以内情景减法故事
+    literacy: 高、矮、长、短、快、慢
+    science: 恐龙为什么不见了
+    coding: 用「重复×3」走阶梯迷宫
+  hanzi:
+  - 高
+  - 矮
+  - 长
+  - 短
+  - 快
+  - 慢
+  parent_tips:
+  - day: 周一
+    activity: 情景减法
+    tip: 盘子里有 7 块小饼干，吃掉 2 块还剩几块？边吃边演小故事。
+  - day: 周二
+    activity: 反义词对对碰
+    tip: 家长说「高/长/快」，请孩子立刻抢答「矮/短/慢」并做动作。
+  - day: 周三
+    activity: 阶梯循环
+    tip: 爬楼梯时数一数：“抬左脚、抬右脚，重复 3 次！”
+  - day: 周四
+    activity: 恐龙小知识
+    tip: 告诉孩子科学家是通过地下的恐龙化石认识它们的。
+  - day: 周日
+    activity: 无屏幕亲子日
+    tip: 用橡皮泥印出叶子或小恐龙脚印，制作自己的“小化石”。
+  units:
+  - id: w10-math-sub
+    title: 10 以内情景减法故事
+    domain: math
+    kind: template
+    template: count_bond
+    subtitle: 小松鼠抱走几个松果后还剩几个？看清飞走的数量再点答案！
+    args:
+      title: 10 以内减法小故事
+      theme: forest
+      item: apple:red
+      rounds:
+      - type: sub
+        total: 5
+        take: 2
+        choices:
+        - 2
+        - 3
+        - 4
+        prompt: 5 个苹果吃掉 2 个，还剩几个？
+      - type: sub
+        total: 8
+        take: 3
+        choices:
+        - 4
+        - 5
+        - 6
+        item: egg
+        prompt: 8 颗恐龙蛋孵走了 3 颗，还剩几颗？
+      - type: sub
+        total: 10
+        take: 4
+        choices:
+        - 5
+        - 6
+        - 7
+        item: star:yellow
+        prompt: 10 颗星星躲进云里 4 颗，还剩几颗？
+    meta:
+      category: math
+      knowledge_points:
+      - math.sub_within_10
+      - math.number_bond_10
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      - grade1_up
+      tags:
+      - 第10周
+      - 10以内减法
+      learning_goals:
+      - 解决10以内生活情景减法问题
+  - id: w10-literacy-flash
+    title: 象形字⑩：高、矮、长、短、快、慢
+    domain: literacy
+    kind: flash_card_auto
+    meta:
+      category: literacy
+      knowledge_points:
+      - literacy.color_adj_chars
+      - language.listening_instruction
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      - grade1_up
+      secondary_categories:
+      - language
+      tags:
+      - 第10周
+      - 象形字⑩
+      - 反义形容词
+      learning_goals:
+      - 认识高、矮、长、短、快、慢三组反义字
+  - id: w10-coding-stairs
+    title: 用「重复×3」走阶梯迷宫
+    domain: coding
+    kind: template
+    template: block_maze
+    subtitle: 阶梯每一级长得一模一样！用「重复×3」轻松登顶拿宝石！
+    args:
+      title: 重复×3 阶梯迷宫
+      theme: forest
+      levels:
+      - map:
+        - S.##
+        - '#..#'
+        - '##.G'
+        dir: E
+        allow:
+        - forward
+        - left
+        - right
+        - repeat
+        max_blocks: 10
+        par_blocks: 6
+        stage_label: L3 第10周
+        title: 二级小阶梯
+        prompt: 把「前进-右转-前进-左转」放进重复积木试试！
+      - map:
+        - S.###
+        - '#..##'
+        - '##..#'
+        - '###.G'
+        dir: E
+        allow:
+        - forward
+        - left
+        - right
+        - repeat
+        max_blocks: 12
+        par_blocks: 6
+        stage_label: L3 第10周
+        title: 三级宝石阶梯
+        prompt: 同样动作重复 3 次，只要 6 块积木就能通关！
+    meta:
+      category: coding
+      knowledge_points:
+      - coding.loop_repeat
+      - coding.turn_direction
+      - math.pattern_abab
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      - grade1_up
+      secondary_categories:
+      - math
+      tags:
+      - 第10周
+      - 重复×3阶梯
+      learning_goals:
+      - 抽象阶梯重复模式并用重复×3循环通关
+  - id: w10-science-story
+    title: 十万个为什么：恐龙为什么不见了
+    domain: science
+    kind: template
+    template: story_theater
+    subtitle: 很久很久以前地球上是恐龙的家园，后来天上飞来一颗大陨石……
+    args:
+      title: 恐龙为什么不见了
+      theme: forest
+      scenes:
+      - id: s1
+        text: 在 6600 万年前，森林里住着高大的长颈龙和威风的霸王龙。
+        keywords:
+        - 恐龙
+        - 森林
+        actors:
+        - egg:cream
+        - leaf:green
+        mood: forest
+        recap: 远古地球住着恐龙
+        next: s2
+      - id: s2
+        text: 后来一颗巨大的小行星撞到地球，尘土遮住阳光，天气变冷了。科学家是怎么知道恐龙存在过的呢？
+        ask: 选出科学家找到的证据！
+        mood: night
+        recap: 环境剧变恐龙消失
+        choices:
+        - label: 在地层里挖出了恐龙化石
+          next: ok
+          correct: true
+        - label: 恐龙给我们发了微信照片
+          next: joke
+          correct: false
+          hint: 那时候还没有人类和手机呢，石头里的化石保存了它们的秘密哦
+      - id: ok
+        text: 太厉害了！恐龙骨头和脚印变成了石头里的化石，还有很多小鸟是恐龙的远房亲戚哦！
+        keywords:
+        - 化石
+        - 小鸟
+        mood: day
+        ending: 恐龙考古学家
+        recap: 化石让我们认识恐龙
+      - id: joke
+        text: 哈哈好幽默！记住哦，科学家是通过石头里的恐龙化石认识它们的。
+        keywords:
+        - 恐龙化石
+        mood: warm
+        ending: 记住恐龙化石
+        recap: 化石记录远古历史
+      retell:
+        prompt: 讲一讲恐龙为什么不见了，以及我们怎么知道它们
+        points:
+        - 很久前恐龙住在地球
+        - 小行星撞击让天气变冷
+        - 科学家靠化石认识恐龙
+    meta:
+      category: science
+      knowledge_points:
+      - science.dinosaurs_fossils
+      - literacy.picture_story_comprehension
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      secondary_categories:
+      - literacy
+      tags:
+      - 第10周
+      - 恐龙时代
+      learning_goals:
+      - 了解远古恐龙时代与环境变化科学假说
+  - id: w10-science-svg
+    title: 科普图卡：远古恐龙时代
+    domain: science
+    kind: science_svg
+    slug: w10-dinosaur
+    scene_kind: dinosaur
+    caption: 气候变化恐龙退场，化石留住远古秘密
+    subtitle: 恐龙虽然离开啦，但它们的化石和鸟类亲戚一直陪伴着地球！
+    highlights:
+    - 远古地球霸主
+    - 陨石改变气候
+    - 化石讲述历史
+    meta:
+      category: science
+      knowledge_points:
+      - science.dinosaurs_fossils
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      tags:
+      - 第10周
+      - 恐龙科普图卡
+      learning_goals:
+      - 通过图卡认识远古恐龙与化石
+- week: 11
+  stage: L3
+  title: 第 11 周 · 表达与提示词（规律补缺 & 4 要素讲故事）
+  theme: ocean
+  summary: 挑战规律补缺与推理，认完 64 字最后 4 字（笑哭看听），了解食物消化旅程，学会用 4 要素清晰给小 AI 提故事需求。
+  focus:
+    math: 规律补缺 + 四宫格初探
+    literacy: 笑、哭、看、听（+ 复述）
+    science: 食物吃下去去哪儿了
+    coding: 提示词启蒙：4 要素清晰描述故事
+  hanzi:
+  - 笑
+  - 哭
+  - 看
+  - 听
+  parent_tips:
+  - day: 周一
+    activity: 规律补缺
+    tip: 摆一排水果故意藏起中间一个，请孩子当侦探猜少了谁。
+  - day: 周二
+    activity: 三格复述
+    tip: 读完绘本后请孩子用“先…然后…最后…”复述 3 句话！
+  - day: 周四
+    activity: 细嚼慢咽
+    tip: 吃饭时提醒“牙齿小磨坊嚼碎食物，胃袋袋才不辛苦”。
+  - day: 周五
+    activity: 4 要素提示词
+    tip: 睡前请孩子用“主角+地点+麻烦+办法”四要素编一个原创故事！
+  - day: 周日
+    activity: 无屏幕亲子日
+    tip: 一起画 3 格连环画，当小小绘本作家讲给家人听。
+  units:
+  - id: w11-math-pattern
+    title: 规律补缺大侦探
+    domain: math
+    kind: template
+    template: pattern_strip
+    subtitle: 这次空位藏在队列中间啦！前后都看一看，找出躲起来的图形！
+    args:
+      title: 中间补缺推理
+      theme: ocean
+      rounds:
+      - pattern: ABC
+        length: 6
+        blanks:
+        - 2
+        - 5
+        tokens:
+          A: circle:red
+          B: star:yellow
+          C: square:blue
+        show_groups: true
+        prompt: 缺了中间和末尾两个，仔细推理！
+      - pattern: AABB
+        length: 8
+        blanks:
+        - 3
+        - 6
+        tokens:
+          A: heart:pink
+          B: diamond:purple
+        prompt: 两颗心、两颗钻，补齐中间空位！
+      - pattern: ABAC
+        length: 8
+        blanks:
+        - 3
+        - 7
+        tokens:
+          A: sun:yellow
+          B: cloud:white
+          C: moon:blue
+        prompt: 终极推理：太阳、云、太阳、月亮！
+    meta:
+      category: math
+      knowledge_points:
+      - math.pattern_missing_symmetry
+      - math.pattern_aabb_abc
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      tags:
+      - 第11周
+      - 规律补缺
+      learning_goals:
+      - 从上下文序列推理中间缺失图形
+  - id: w11-literacy-flash
+    title: 象形字⑪：笑、哭、看、听（64 字集齐！）
+    domain: literacy
+    kind: flash_card_auto
+    meta:
+      category: literacy
+      knowledge_points:
+      - literacy.emotion_sense_chars
+      - literacy.hanzi_64_review
+      - language.listening_instruction
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      - grade1_up
+      secondary_categories:
+      - language
+      tags:
+      - 第11周
+      - 象形字⑪
+      - 64字集齐
+      learning_goals:
+      - 认识笑、哭、看、听并集齐学前64核心字
+  - id: w11-coding-prompt
+    title: 提示词启蒙：4 要素共创好故事
+    domain: coding
+    kind: template
+    template: story_theater
+    subtitle: 想请小 AI 讲一个超棒的故事？只要说清「主角、地点、小麻烦、好办法」4 要素！
+    args:
+      title: 小小提示词导演
+      theme: ocean
+      scenes:
+      - id: s1
+        text: 波波想请小 AI 编一个新故事，如果只说“讲个故事”，小 AI 会挠头不知道讲啥。
+        keywords:
+        - 小 AI
+        - 提示词
+        actors:
+        - star:yellow
+        - cloud:blue
+        mood: day
+        recap: 只说一句话太模糊啦
+        next: s2
+      - id: s2
+        text: 怎么向小 AI 说需求，它才能马上讲出你最喜欢的探险故事呢？
+        ask: 选出最清楚的提示词！
+        mood: warm
+        recap: 练习清晰表达需求
+        choices:
+        - label: 说清主角小熊、地点海底、麻烦丢钥匙、办法请章鱼帮忙
+          next: clear
+          correct: true
+        - label: 随便讲一个什么都行
+          next: vague
+          correct: false
+          hint: 把主角、地点、发生什么事说清楚，小 AI 才懂你哦
+      - id: clear
+        text: 叮咚！4 要素齐全！小 AI 立刻变出了《小熊海底寻钥匙》大电影，真精彩！
+        keywords:
+        - 主角
+        - 地点
+        - 4 要素
+        mood: sea
+        ending: 提示词小导演
+        recap: 4 要素让 AI 听懂你
+      - id: vague
+        text: 说得越清楚，小 AI 画得讲得越像你心里想的样子哦！
+        keywords:
+        - 说清楚
+        mood: warm
+        ending: 记住故事 4 要素
+        recap: 主角地点麻烦办法
+      retell:
+        prompt: 用“先…然后…最后…”说出故事提示词的 4 个要素
+        points:
+        - 先定主角和地点
+        - 然后说出遇到的小麻烦
+        - 最后加上解决的好办法
+    meta:
+      category: ai_literacy
+      knowledge_points:
+      - ai.prompt_4_elements
+      - language.story_retelling
+      - literacy.picture_story_comprehension
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      secondary_categories:
+      - language
+      - literacy
+      tags:
+      - 第11周
+      - 提示词4要素
+      - 故事共创
+      learning_goals:
+      - 用角色/场景/事件/愿望4要素与AI共创故事
+  - id: w11-science-story
+    title: 十万个为什么：食物吃下去去哪儿了
+    domain: science
+    kind: template
+    template: story_theater
+    subtitle: 咬一口小苹果，跟着苹果宝宝一起坐滑梯去胃袋袋旅行吧！
+    args:
+      title: 食物的奇妙旅行
+      theme: ocean
+      scenes:
+      - id: s1
+        text: 咔嚓！苹果块先在嘴巴里被牙齿嚼碎，坐着食道滑梯滑进胃袋袋。
+        keywords:
+        - 牙齿
+        - 胃袋袋
+        actors:
+        - apple:red
+        - heart:pink
+        mood: warm
+        recap: 牙齿嚼碎进胃袋
+        next: s2
+      - id: s2
+        text: 怎样吃东西才能帮胃袋袋省力气、吸收更多营养长高高呢？
+        ask: 选一选健康吃饭好习惯！
+        mood: day
+        recap: 保护小肚子
+        choices:
+        - label: 慢慢嚼碎再咽下去
+          next: ok
+          correct: true
+        - label: 一大口不嚼直接吞
+          next: oops
+          correct: false
+          hint: 不嚼碎胃袋袋会累坏、还容易噎到哦
+      - id: ok
+        text: 营养被小肠宝宝吸收变成能量，剩下的废料变成便便排出去，身体棒棒哒！
+        keywords:
+        - 小肠
+        - 能量
+        mood: day
+        ending: 健康小达人
+        recap: 细嚼慢咽吸收营养
+      - id: oops
+        text: 哎呀小肚子鼓鼓的！记住以后吃饭要坐好、细嚼慢咽哦。
+        keywords:
+        - 细嚼慢咽
+        mood: warm
+        ending: 记住慢慢嚼
+        recap: 吃饭细嚼慢咽
+      retell:
+        prompt: 用“先…然后…最后…”讲一讲苹果在肚子里的旅行
+        points:
+        - 先由牙齿嚼碎滑进胃
+        - 然后小肠吸收营养变能量
+        - 最后废物排出体外
+    meta:
+      category: science
+      knowledge_points:
+      - science.human_digestion
+      - habit.brush_teeth_hygiene
+      - literacy.picture_story_comprehension
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      secondary_categories:
+      - habit_safety
+      - literacy
+      tags:
+      - 第11周
+      - 食物消化
+      learning_goals:
+      - 了解食物经过消化道的旅程并养成细嚼慢咽习惯
+  - id: w11-science-svg
+    title: 科普图卡：食物消化小滑梯
+    domain: science
+    kind: science_svg
+    slug: w11-digestion
+    scene_kind: digestion
+    caption: 牙齿嚼碎进胃袋，小肠吸收长高高
+    subtitle: 跟着这条神奇的消化滑梯，看看每一口饭怎么变成力气！
+    highlights:
+    - 嘴巴细细嚼
+    - 胃袋磨成糊
+    - 小肠吸营养
+    meta:
+      category: science
+      knowledge_points:
+      - science.human_digestion
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      tags:
+      - 第11周
+      - 消化科普图卡
+      learning_goals:
+      - 通过图卡记住食物消化小滑梯路径
+- week: 12
+  stage: L3
+  title: 第 12 周 · 启蒙岛毕业大冒险（64 字总回顾 & 综合闯关）
+  theme: night
+  summary: 综合运用对称规律、64 字绘本回顾、火箭升空与环保分类、循环迷宫大冒险，光荣毕业！
+  focus:
+    math: 对称拼搭 + 综合大闯关
+    literacy: 64 字绘本总回顾与小主播秀
+    science: 火箭升空与环保小卫士
+    coding: 综合毕业探险
+  hanzi:
+  - 日
+  - 月
+  - 山
+  - 水
+  - 鸟
+  - 花
+  - 星
+  - 爱
+  - 开
+  - 红
+  - 高
+  - 笑
+  parent_tips:
+  - day: 周一
+    activity: 对称魔法
+    tip: 对折彩纸剪出一个爱心或蝴蝶，展开看左右一模一样的对称美！
+  - day: 周二
+    activity: 小主播秀
+    tip: 录一段 30 秒小视频，请孩子展示自己最喜欢的 5 个汉字和 1 个故事。
+  - day: 周四
+    activity: 环保小卫士
+    tip: 家里垃圾桶贴上分类小图，请孩子帮忙把矿泉水瓶放进可回收桶。
+  - day: 周六
+    activity: 毕业颁奖
+    tip: 盘点 12 周的星星和已认 64 字，给波波戴上小皇冠庆祝毕业！
+  - day: 周日
+    activity: 无屏幕亲子日
+    tip: 举办一场“小小AI启蒙岛毕业派对”，全家一起玩桌游和户外寻宝。
+  units:
+  - id: w12-math-grad
+    title: 对称拼搭与数感毕业大闯关
+    domain: math
+    kind: template
+    template: pattern_strip
+    subtitle: 毕业第一关！找一找左右对称和复合规律，展现你的逻辑超能力！
+    args:
+      title: 对称规律毕业关
+      theme: night
+      rounds:
+      - sequence:
+        - star:yellow
+        - heart:pink
+        - diamond:purple
+        - diamond:purple
+        - heart:pink
+        - star:yellow
+        blanks:
+        - 4
+        - 5
+        prompt: 像照镜子一样左右对称，补全右边！
+      - pattern: ABC
+        length: 9
+        blanks:
+        - 5
+        - 8
+        tokens:
+          A: sun:yellow
+          B: moon:blue
+          C: star:orange
+        show_groups: true
+        prompt: 太阳、月亮、星星，完成毕业队列！
+    meta:
+      category: math
+      knowledge_points:
+      - math.pattern_missing_symmetry
+      - math.shapes_2d
+      - math.add_within_10
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      tags:
+      - 第12周
+      - 对称拼搭
+      - 数感毕业
+      learning_goals:
+      - 综合运用对称拼搭、图形与规律推理完成毕业挑战
+  - id: w12-literacy-review
+    title: 64 字总回顾 · 小主播毕业秀
+    domain: literacy
+    kind: flash_card_auto
+    stage_title: 64 字毕业精选卡
+    subtitle: 哇，你已经集齐 64 个启蒙汉字啦！来挑出 L1～L3 代表汉字当小小主播吧！
+    meta:
+      category: literacy
+      knowledge_points:
+      - literacy.hanzi_64_review
+      - literacy.pictograph_nature
+      - language.speak_clear_words
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      - grade1_up
+      secondary_categories:
+      - language
+      tags:
+      - 第12周
+      - 64字总回顾
+      - 小主播
+      learning_goals:
+      - 综合复现巩固64核心象形字并鼓励朗读表达
+  - id: w12-coding-grad
+    title: 综合毕业探险迷宫
+    domain: coding
+    kind: template
+    template: block_maze
+    subtitle: 综合运用顺序、转向、避障和重复积木，冲向启蒙岛毕业奖杯！
+    args:
+      title: 启蒙岛毕业大探险
+      theme: night
+      levels:
+      - map:
+        - S..*
+        - '###.'
+        - G..*
+        dir: E
+        allow:
+        - forward
+        - left
+        - right
+        - repeat
+        max_blocks: 14
+        par_blocks: 10
+        collectible: star
+        stage_label: L3 毕业关
+        title: 收集双星冲终点
+        prompt: 摘齐两颗毕业星再冲向终点旗子！
+      - map:
+        - S.*R#
+        - '##.##'
+        - '#..*#'
+        - '#.#.#'
+        - '#...G'
+        dir: E
+        allow:
+        - forward
+        - left
+        - right
+        - repeat
+        max_blocks: 16
+        par_blocks: 13
+        collectible: diamond
+        stage_label: L3 毕业关
+        title: 毕业终极宝藏
+        prompt: 绕开石头收集两颗宝石到达终点！
+    meta:
+      category: coding
+      knowledge_points:
+      - coding.loop_repeat
+      - coding.obstacle_pathfinding
+      - coding.turn_direction
+      - coding.debugging
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      - grade1_up
+      tags:
+      - 第12周
+      - 综合毕业迷宫
+      learning_goals:
+      - 综合运用转向、绕障与循环完成毕业探险迷宫
+  - id: w12-coding-eco
+    title: 环保小卫士：教 AI 垃圾分类
+    domain: coding
+    kind: template
+    template: classify_lab
+    subtitle: 毕业特别任务！教波波学会区分「可回收物」和「厨余垃圾」，一起保护地球！
+    args:
+      title: 环保垃圾分类实验台
+      theme: meadow
+      categories:
+      - id: recycle
+        name: 可回收
+        token: recycle:blue
+      - id: kitchen
+        name: 厨余垃圾
+        token: leaf:green
+      features:
+      - id: paper_plastic
+        name: 纸盒塑料
+      - id: clean
+        name: 干干硬硬
+      - id: food
+        name: 吃剩果皮
+      - id: wet
+        name: 湿润易腐
+      train:
+      - id: r1
+        name: 纸箱子
+        token: box:brown
+        features:
+        - paper_plastic
+        - clean
+        label: recycle
+      - id: k1
+        name: 香蕉皮
+        token: banana_peel:yellow
+        features:
+        - food
+        - wet
+        label: kitchen
+      - id: r2
+        name: 饮料瓶
+        token: bottle:blue
+        features:
+        - paper_plastic
+        - clean
+        label: recycle
+      - id: k2
+        name: 菜叶子
+        token: leaf:green
+        features:
+        - food
+        - wet
+        label: kitchen
+      test:
+      - id: t1
+        name: 旧报纸
+        token: newspaper:white
+        features:
+        - paper_plastic
+        - clean
+        label: recycle
+      - id: t2
+        name: 苹果核
+        token: apple_core:red
+        features:
+        - food
+        - wet
+        label: kitchen
+    meta:
+      category: ai_literacy
+      knowledge_points:
+      - ai.supervised_classification
+      - ai.error_correction_feedback
+      - science.space_rockets_eco
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      secondary_categories:
+      - science
+      tags:
+      - 第12周
+      - 环保AI分类
+      - 垃圾分类
+      learning_goals:
+      - 结合垃圾分类环保知识训练AI识别垃圾类别
+  - id: w12-science-story
+    title: 毕业剧场：火箭升空与环保小卫士
+    domain: science
+    kind: template
+    template: story_theater
+    subtitle: 3、2、1 点火！乘着小火箭回望蓝色地球，一起当爱护地球的毕业小卫士！
+    args:
+      title: 火箭升空与环保卫士
+      theme: night
+      scenes:
+      - id: s1
+        text: 倒计时 3、2、1！小火箭喷出大大的推力火焰，带着波波飞向太空。
+        keywords:
+        - 火箭
+        - 太空
+        actors:
+        - rocket:blue
+        - star:yellow
+        - moon:yellow
+        mood: night
+        recap: 小火箭点火飞向太空
+        next: s2
+      - id: s2
+        text: 从太空看下去，地球像一颗美丽的蓝宝石！回到地球后我们怎么保护它呢？
+        ask: 选出环保小卫士的做法！
+        mood: sea
+        recap: 从太空看见蓝色地球
+        choices:
+        - label: 垃圾分类、随手关灯、节约用水
+          next: hero
+          correct: true
+        - label: 垃圾随手扔到草地上
+          next: oops
+          correct: false
+          hint: 垃圾会污染小草和小河，要放进分类垃圾桶哦
+      - id: hero
+        text: 恭喜你完成 12 周全部冒险！你已经是爱思考、会表达、懂环保的启蒙岛毕业生啦！
+        keywords:
+        - 垃圾分类
+        - 毕业生
+        mood: day
+        ending: 光荣毕业啦
+        recap: 环保行动守护蓝色地球
+      - id: oops
+        text: 爱护地球从小事做起：把纸屑果皮送回对应垃圾桶，地球就会一直美美哒！
+        keywords:
+        - 垃圾桶
+        mood: warm
+        ending: 一起爱护地球
+        recap: 不乱扔垃圾
+      retell:
+        prompt: 恭喜毕业！当小主播说说你最喜欢的启蒙岛故事和环保行动
+        points:
+        - 火箭靠推力飞向太空
+        - 地球是美丽的蓝色家园
+        - 垃圾分类节约水电保护地球
+    meta:
+      category: science
+      knowledge_points:
+      - science.space_rockets_eco
+      - literacy.picture_story_comprehension
+      - language.story_retelling
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      secondary_categories:
+      - literacy
+      - language
+      tags:
+      - 第12周
+      - 火箭升空
+      - 环保毕业剧场
+      learning_goals:
+      - 了解火箭升空常识并树牢环保责任意识
+  - id: w12-science-svg
+    title: 科普图卡：火箭升空与环保小卫士
+    domain: science
+    kind: science_svg
+    slug: w12-rocket-eco
+    scene_kind: rocket_eco
+    caption: 探索浩瀚太空，守护蓝色地球家园
+    subtitle: 毕业快乐！左手探索科学宇宙，右手垃圾分类爱护地球！
+    highlights:
+    - 火箭推力升空
+    - 蓝色地球家园
+    - 环保从我做起
+    meta:
+      category: science
+      knowledge_points:
+      - science.space_rockets_eco
+      difficulty: L3
+      age_range: 5-6
+      stage_codes:
+      - preschool_5_6
+      tags:
+      - 第12周
+      - 航天环保图卡
+      learning_goals:
+      - 通过毕业图卡回顾航天火箭与垃圾分类

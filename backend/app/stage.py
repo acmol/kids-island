@@ -25,6 +25,7 @@ class StageShow(BaseModel):
     lesson_title: str | None = None
     domain: str | None = None
     pack_id: str | None = None
+    meta: dict[str, Any] | None = None
 
     @model_validator(mode="after")
     def _check(self) -> "StageShow":

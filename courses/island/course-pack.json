@@ -67,7 +67,27 @@
             ],
             "theme": "dino"
           },
-          "subtitle": "小恐龙藏了 5 颗蛋，数一数，点出正确的数字吧！"
+          "subtitle": "小恐龙藏了 5 颗蛋，数一数，点出正确的数字吧！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.count_1_5",
+              "math.count_6_10"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_3_4",
+              "preschool_4_5"
+            ],
+            "tags": [
+              "点数",
+              "恐龙蛋"
+            ],
+            "learning_goals": [
+              "手口一致点数恐龙蛋并选出总数"
+            ]
+          }
         },
         {
           "id": "island-rainbow",
@@ -77,7 +97,29 @@
           "src": "media/rainbow-scene.svg",
           "caption": "雨过天晴，七色彩虹挂天空",
           "audio_url": "audio/welcome.wav",
-          "subtitle": "雨停了，天空挂起一道彩虹。一起看看有哪几种颜色？"
+          "subtitle": "雨停了，天空挂起一道彩虹。一起看看有哪几种颜色？",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.rainbow_light",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "secondary_categories": [
+              "literacy"
+            ],
+            "tags": [
+              "彩虹",
+              "光学科普"
+            ],
+            "learning_goals": [
+              "认识七色彩虹的形成与颜色顺序"
+            ]
+          }
         },
         {
           "id": "island-flower",
@@ -86,7 +128,25 @@
           "kind": "video",
           "src": "media/flower.mp4",
           "credit": "CC0 视频素材：MDN interactive-examples flower",
-          "subtitle": "看一看，小花是怎么慢慢开放的呢？"
+          "subtitle": "看一看，小花是怎么慢慢开放的呢？",
+          "meta": {
+            "category": "science",
+            "knowledge_points": [
+              "science.plant_growth_bloom"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "植物生长",
+              "自然观察"
+            ],
+            "learning_goals": [
+              "观察花朵慢慢绽放了解植物生命力"
+            ]
+          }
         },
         {
           "id": "island-bobo",
@@ -94,7 +154,30 @@
           "domain": "science",
           "kind": "companion",
           "scene": "dino_valley",
-          "subtitle": "你好呀，我是波波！点一点我，我会开心地跳起来哦。"
+          "subtitle": "你好呀，我是波波！点一点我，我会开心地跳起来哦。",
+          "meta": {
+            "category": "language",
+            "knowledge_points": [
+              "language.polite_greeting",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L1",
+            "age_range": "3-5",
+            "stage_codes": [
+              "preschool_3_4",
+              "preschool_4_5"
+            ],
+            "secondary_categories": [
+              "habit_safety"
+            ],
+            "tags": [
+              "波波陪伴",
+              "礼貌问候"
+            ],
+            "learning_goals": [
+              "与伙伴波波自然打招呼并回应对话"
+            ]
+          }
         },
         {
           "id": "island-count-2",
@@ -111,7 +194,26 @@
             ],
             "theme": "star"
           },
-          "subtitle": "夜空里有几颗小星星？数一数，点出正确的数字吧！"
+          "subtitle": "夜空里有几颗小星星？数一数，点出正确的数字吧！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.count_1_5",
+              "math.count_6_10"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "点数",
+              "小星星"
+            ],
+            "learning_goals": [
+              "点数星空中的小星星巩固数与量对应"
+            ]
+          }
         }
       ]
     },
@@ -157,7 +259,28 @@
               }
             ]
           },
-          "subtitle": "一个一个点亮数一数，再来凑一凑！"
+          "subtitle": "一个一个点亮数一数，再来凑一凑！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.count_1_5",
+              "math.number_bond_5",
+              "math.number_bond_10"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "preschool_5_6"
+            ],
+            "tags": [
+              "点数",
+              "凑数分合"
+            ],
+            "learning_goals": [
+              "在实物操作中完成点数与数的分合"
+            ]
+          }
         },
         {
           "id": "island-tpl-pattern",
@@ -200,7 +323,26 @@
               }
             ]
           },
-          "subtitle": "看一看，谁在重复出现？把空位补上吧！"
+          "subtitle": "看一看，谁在重复出现？把空位补上吧！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.pattern_abab",
+              "math.shapes_2d"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "规律",
+              "图形"
+            ],
+            "learning_goals": [
+              "观察图形与颜色交替规律并续接排排队"
+            ]
+          }
         },
         {
           "id": "island-tpl-flash",
@@ -299,7 +441,30 @@
             "月",
             "山"
           ],
-          "subtitle": "看看字是怎么变出来的，再听音找一找！"
+          "subtitle": "看看字是怎么变出来的，再听音找一找！",
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.pictograph_nature",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "象形字",
+              "日月山"
+            ],
+            "learning_goals": [
+              "看图识记日、月、山并听音辨认"
+            ]
+          }
         },
         {
           "id": "island-tpl-story",
@@ -376,7 +541,31 @@
               ]
             }
           },
-          "subtitle": "听故事，点一点黄色的词，再选一选！"
+          "subtitle": "听故事，点一点黄色的词，再选一选！",
+          "meta": {
+            "category": "literacy",
+            "knowledge_points": [
+              "literacy.picture_story_comprehension",
+              "language.story_retelling",
+              "habit.sharing_turn_taking"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "secondary_categories": [
+              "language",
+              "habit_safety"
+            ],
+            "tags": [
+              "互动剧场",
+              "小熊过河"
+            ],
+            "learning_goals": [
+              "理解绘本情节并做出勇敢互助的剧情选择"
+            ]
+          }
         },
         {
           "id": "island-tpl-maze",
@@ -415,7 +604,26 @@
               }
             ]
           },
-          "subtitle": "拼一拼积木，让小机器人走到旗子那里！"
+          "subtitle": "拼一拼积木，让小机器人走到旗子那里！",
+          "meta": {
+            "category": "coding",
+            "knowledge_points": [
+              "coding.sequence_forward",
+              "coding.turn_direction"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "积木编程",
+              "顺序与转向"
+            ],
+            "learning_goals": [
+              "用前进和转向积木规划路线走迷宫"
+            ]
+          }
         },
         {
           "id": "island-tpl-classify",
@@ -528,7 +736,26 @@
               }
             ]
           },
-          "subtitle": "你来当老师，教小 AI 分一分，再考考它！"
+          "subtitle": "你来当老师，教小 AI 分一分，再考考它！",
+          "meta": {
+            "category": "ai_literacy",
+            "knowledge_points": [
+              "ai.feature_observation",
+              "ai.supervised_classification"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "AI分类",
+              "特征观察"
+            ],
+            "learning_goals": [
+              "观察动物特征教小AI完成分类训练与测试"
+            ]
+          }
         }
       ]
     }

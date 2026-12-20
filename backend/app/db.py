@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS dynamic_lessons (
   html TEXT,
   subtitle TEXT,
   hanzi_json TEXT NOT NULL DEFAULT '[]',
+  meta_json TEXT NOT NULL DEFAULT '{}',
   created_at TEXT NOT NULL,
   UNIQUE(owner_id, lesson_id)
 );
@@ -105,6 +106,10 @@ def init_db(path: Path) -> None:
     try:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA)
+        # 幂等迁移：老库 dynamic_lessons 补齐 meta_json 列，完整保留既有数据与星星
+        dyn_cols = {r[1] for r in conn.execute("PRAGMA table_info(dynamic_lessons)").fetchall()}
+        if "meta_json" not in dyn_cols:
+            conn.execute("ALTER TABLE dynamic_lessons ADD COLUMN meta_json TEXT NOT NULL DEFAULT '{}'")
         conn.commit()
     finally:
         conn.close()

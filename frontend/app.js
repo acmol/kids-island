@@ -373,6 +373,13 @@ function buildFrontendStatePayload() {
       kind: state.currentLesson.kind || "",
       domain: state.currentLesson.domain || "",
       template: state.currentLesson.template || null,
+      meta: state.currentLesson.meta ? {
+        category: state.currentLesson.meta.category || "",
+        difficulty: state.currentLesson.meta.difficulty || "L1",
+        knowledge_points: Array.isArray(state.currentLesson.meta.knowledge_points)
+          ? state.currentLesson.meta.knowledge_points.slice(0, 6)
+          : [],
+      } : null,
     } : null,
     template_state: state.templateState,
     html_summary: state.htmlSummary,
@@ -1665,6 +1672,27 @@ function renderLessonDrawer() {
       const key = `${state.catalog.pack_id}/${l.id}`;
       const best = (state.progress[key] && state.progress[key].best_stars) || 0;
       const current = state.currentLesson && state.currentLesson.id === l.id && state.stage.getState().kind !== "companion";
+      const meta = l.meta && typeof l.meta === "object" ? l.meta : null;
+      const kpIds = meta && Array.isArray(meta.knowledge_points) ? meta.knowledge_points : [];
+      const kpNames = meta && Array.isArray(meta.knowledge_point_names) && meta.knowledge_point_names.length
+        ? meta.knowledge_point_names
+        : kpIds;
+      const diff = meta && meta.difficulty ? meta.difficulty : "";
+      const metaRowKids = [
+        h("span", { class: "kind-chip", "data-kind": l.kind, text: kindLabel(l.kind) }),
+        h("span", { text: (meta && meta.category_name) || domainName(l.domain) }),
+      ];
+      if (diff) {
+        metaRowKids.push(h("span", { class: `diff-chip diff-${diff.toLowerCase()}`, text: diff }));
+      }
+      if (kpIds.length) {
+        metaRowKids.push(h("span", {
+          class: "kp-chip",
+          "data-testid": `lesson-kp-${l.id}`,
+          title: `知识点：${kpNames.join("、")}`,
+          text: `${kpIds.length}个知识点`,
+        }));
+      }
       const btn = h("button", {
         type: "button",
         class: `lesson-card${current ? " current" : ""}`,
@@ -1672,15 +1700,16 @@ function renderLessonDrawer() {
         "data-kind": l.kind,
         "data-domain": l.domain,
         "data-lesson-id": l.id,
-        "aria-label": `${l.title}（${kindLabel(l.kind)}）`,
+        "data-category": (meta && meta.category) || "",
+        "data-difficulty": diff,
+        "data-kp-count": String(kpIds.length),
+        title: kpNames.length ? `${l.title} · 知识点：${kpNames.join("、")}` : (l.title || l.id),
+        "aria-label": `${l.title}（${kindLabel(l.kind)}${kpIds.length ? `，含${kpIds.length}个知识点` : ""}）`,
       },
         h("span", { class: "lesson-icon", "data-domain": l.domain, html: kindIcon(l.kind) }),
         h("span", { class: "lesson-info" },
           h("span", { class: "lesson-title", text: l.title || l.id }),
-          h("span", { class: "lesson-meta" },
-            h("span", { class: "kind-chip", "data-kind": l.kind, text: kindLabel(l.kind) }),
-            h("span", { text: domainName(l.domain) })
-          )
+          h("span", { class: "lesson-meta" }, ...metaRowKids)
         ),
         h("span", { class: "lesson-best" },
           renderStarsRow(best),
@@ -1916,11 +1945,16 @@ async function openParentPanel() {
 async function loadParentReport() {
   if (!state.profile || !state.parentToken) return;
   try {
-    const rep = await state.api.get(`/api/parent/profiles/${state.profile.id}/report?parent_token=${encodeURIComponent(state.parentToken)}`, {
-      "X-Parent-Token": state.parentToken,
-    });
+    // 弱网按需拉取：仅当打开家长看板时并发请求轻量覆盖度摘要，首屏绝不加载全量字库/知识点目录
+    const [rep, cov] = await Promise.all([
+      state.api.get(`/api/parent/profiles/${state.profile.id}/report?parent_token=${encodeURIComponent(state.parentToken)}`, {
+        "X-Parent-Token": state.parentToken,
+      }),
+      state.api.get("/api/knowledge/coverage").catch(() => null),
+    ]);
     state.parentReport = rep;
-    renderParentReport(rep);
+    state.knowledgeCoverage = cov;
+    renderParentReport(rep, cov);
   } catch (e) {
     if (e && e.status === 403) {
       state.parentToken = null;
@@ -1932,7 +1966,106 @@ async function loadParentReport() {
   }
 }
 
-function renderParentReport(rep) {
+function buildKnowledgeCoverageCard(cov) {
+  const s = (cov && cov.summary) || {};
+  const hz = (cov && cov.hanzi_coverage) || {};
+  const card = h("div", { class: "panel-card", "data-testid": "knowledge-coverage-card" },
+    h("h3", null,
+      "教学大纲与知识点覆盖度",
+      h("span", {
+        class: "hint-text",
+        "data-testid": "coverage-summary-text",
+        text: `${s.covered_knowledge_points || 0}/${s.total_knowledge_points || 0}（${s.coverage_pct || 0}%）· ${s.multi_kp_lessons || 0}关含多知识点`,
+      })
+    )
+  );
+
+  const catList = h("div", { class: "domain-list cov-cat-list" });
+  for (const c of (cov.by_category || [])) {
+    const pct = clamp(Math.round(Number(c.coverage_pct) || 0), 0, 100);
+    const zeroCls = pct === 0 ? " cov-zero" : "";
+    catList.appendChild(h("div", {
+      class: `domain-row cov-row${zeroCls}`,
+      "data-testid": `cov-cat-${c.category}`,
+      "data-coverage-pct": String(c.coverage_pct || 0),
+    },
+      h("span", { class: "domain-name", text: c.name || c.category }),
+      h("span", { class: "domain-bar" }, h("i", { style: `width:${pct}%` })),
+      h("span", { class: "domain-value", text: `${c.covered}/${c.total} (${pct}%)` })
+    ));
+  }
+  card.appendChild(catList);
+
+  const hzStages = hz.stages || [];
+  if (hzStages.length) {
+    card.appendChild(h("div", { class: "cov-subhead" },
+      h("span", { text: `权威分阶段识字覆盖（一二年级 1600 字累计 ${hz.grade1_2_unique_covered || 0}/${hz.grade1_2_unique_target || 1600}，${hz.grade1_2_coverage_pct || 0}%）` })
+    ));
+    const hzList = h("div", { class: "cov-hanzi-list", "data-testid": "cov-hanzi-list" });
+    for (const st of hzStages) {
+      const box = h("div", { class: "cov-hanzi-item", "data-testid": `cov-hanzi-${st.id}` });
+      const row = h("div", { class: "cov-hanzi-row" },
+        h("span", { class: "cov-hanzi-name", text: st.name }),
+        h("span", { class: "cov-hanzi-stat", text: `${st.covered_count}/${st.target_count}（${st.coverage_pct}%）` })
+      );
+      if (st.missing_count > 0) {
+        const preview = h("div", { class: "cov-missing-chars", hidden: true, "data-testid": `cov-missing-chars-${st.id}` });
+        const btn = h("button", {
+          type: "button",
+          class: "cov-missing-btn",
+          "data-testid": `btn-load-missing-${st.id}`,
+          text: `看缺字(${st.missing_count})`,
+        });
+        btn.addEventListener("click", async () => {
+          if (!preview.hidden) {
+            preview.hidden = true;
+            btn.textContent = `看缺字(${st.missing_count})`;
+            return;
+          }
+          preview.hidden = false;
+          if (!preview.dataset.loaded) {
+            preview.textContent = "按需加载中…";
+            try {
+              const resp = await state.api.get(`/api/knowledge/hanzi?stage=${encodeURIComponent(st.id)}&status=missing&offset=0&limit=40`);
+              const chars = (resp.items || []).map((it) => it.char).join(" ");
+              const more = st.missing_count > 40 ? ` …等共 ${st.missing_count} 字` : "";
+              preview.textContent = chars ? `待补识字（前40字）：${chars}${more}` : "已全部覆盖";
+              preview.dataset.loaded = "1";
+            } catch (e) {
+              preview.textContent = "加载失败，请稍后重试";
+            }
+          }
+          btn.textContent = "收起";
+        });
+        row.appendChild(btn);
+        box.appendChild(row);
+        box.appendChild(preview);
+      } else {
+        box.appendChild(row);
+      }
+      hzList.appendChild(box);
+    }
+    card.appendChild(hzList);
+  }
+
+  const uncovered = (cov.gaps && cov.gaps.uncovered) || [];
+  if (uncovered.length) {
+    const gapList = h("ul", { class: "cov-gap-list" });
+    for (const g of uncovered) {
+      gapList.appendChild(h("li", null,
+        h("strong", { text: g.name }),
+        h("span", { class: "muted", text: `（${g.category} · ${g.stage} · ${g.difficulty}）` })
+      ));
+    }
+    card.appendChild(h("details", { class: "cov-gap-details", "data-testid": "cov-gap-details" },
+      h("summary", { text: `待补齐知识点缺口清单（共 ${uncovered.length} 项，按需展开）` }),
+      gapList
+    ));
+  }
+  return card;
+}
+
+function renderParentReport(rep, cov = state.knowledgeCoverage) {
   if (!rep) return;
   const prof = rep.profile || state.profile;
   const stats = rep.stats || {};
@@ -1976,6 +2109,10 @@ function renderParentReport(rep) {
   }
   domainCard.appendChild(domainList);
   frag.appendChild(domainCard);
+
+  if (cov && cov.summary) {
+    frag.appendChild(buildKnowledgeCoverageCard(cov));
+  }
 
   const dailyCard = h("div", { class: "panel-card" },
     h("h3", null, "最近 7 天游玩", h("span", { class: "hint-text", text: "每日护眼时长" }))

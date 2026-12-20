@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kids-island.local/schemas/science_lab.json",
+  "title": "science_lab 模板参数",
+  "description": "面向 4-5 岁幼儿的零识字动手科普实验 / 因果探索玩具模板，100% 离线可玩并支持 #699 常开语音 AI 陪玩答疑。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["lab"],
+  "properties": {
+    "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "theme": { "type": "string", "enum": ["meadow", "ocean", "forest", "night"] },
+    "lab": {
+      "type": "string",
+      "enum": [
+        "rain_cycle",
+        "float_sink",
+        "color_mix",
+        "brush_teeth",
+        "tidy_room",
+        "day_night",
+        "traffic_safety",
+        "rainbow_prism",
+        "breath_windmill",
+        "ant_trail",
+        "seesaw_share",
+        "butterfly_life",
+        "dino_dig",
+        "digestion_slide",
+        "rocket_eco"
+      ]
+    },
+    "intro": { "type": "string", "maxLength": 120 },
+    "takeaway": { "type": "string", "maxLength": 120 },
+    "goal_steps": { "type": "integer", "minimum": 1, "maximum": 12 },
+    "idle_sec": { "type": "integer", "minimum": 1, "maximum": 600 },
+    "voice": { "type": "boolean" }
+  }
+}

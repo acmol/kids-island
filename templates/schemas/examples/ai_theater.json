@@ -1,0 +1,40 @@
+[
+  {
+    "name": "小熊开挖掘机飞月球（太空共创剧场）",
+    "args": {
+      "title": "小熊月球大冒险",
+      "theme": "night",
+      "world": "meadow",
+      "hero": "bear",
+      "vehicle": "none",
+      "props": [],
+      "intro": "小熊乐乐准备出发探险啦！开口说或点下面奇思妙想，和波波一起导演故事吧！",
+      "prompts": [
+        { "id": "p-exc", "label": "让小熊开挖掘机", "action": "vehicle:excavator", "say": "酷！黄色大挖掘机开来啦，点一下还能挥动铲斗！" },
+        { "id": "p-wings", "label": "装上彩虹大翅膀", "action": "prop:wings", "say": "哇！彩虹翅膀展开，准备起飞咯！" },
+        { "id": "p-dino", "label": "叫上小恐龙一起去", "action": "prop:dino_pal", "say": "小恐龙蹦上副驾驶，大喊出发！" },
+        { "id": "p-space", "label": "轰隆隆飞去奶酪月球", "action": "world:space", "say": "3、2、1 点火升空！点右上角奶酪月球挖宝藏吧！" }
+      ],
+      "min_beats": 2
+    }
+  },
+  {
+    "name": "海底寻宝小潜艇（深海共创剧场）",
+    "args": {
+      "title": "海底寻宝小潜艇",
+      "theme": "ocean",
+      "world": "ocean",
+      "hero": "rabbit",
+      "vehicle": "submarine",
+      "props": [],
+      "intro": "小白兔坐着黄色小潜艇潜入蔚蓝海底啦！你最想在海底变出什么神奇奇遇？",
+      "prompts": [
+        { "id": "p-dino", "label": "请小恐龙当领航员", "action": "prop:dino_pal", "say": "小恐龙戴上潜水镜一起潜入海底！" },
+        { "id": "p-chest", "label": "变出会发光的海底宝箱", "action": "prop:treasure", "say": "哇！珊瑚旁边出现一只闪闪发光的大宝箱，快点开看看！" },
+        { "id": "p-wings", "label": "给潜艇装上彩虹翼", "action": "prop:wings", "say": "潜艇长出彩虹翅膀，在水里滑翔得超快！" },
+        { "id": "p-rainbow", "label": "冲出水面飞向彩虹云", "action": "world:rainbow", "say": "哗啦！潜艇冲出海面飞上了七色彩虹天空！" }
+      ],
+      "min_beats": 2
+    }
+  }
+]

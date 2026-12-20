@@ -100,18 +100,17 @@ def test_ipad_desktop_touch_targets_weak_network_and_media_polish(browser, serve
     page.click('[data-testid="open-lessons"]')
     page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])')
     page.click('[data-testid="pack-tab-age-4-5"]')
-    page.wait_for_selector('[data-testid="lesson-w01-science-svg"]')
+    page.wait_for_selector('[data-testid="lesson-w01-science-lab"]')
     _assert_all_buttons_touch_friendly(page, "ipad_landscape_lessons")
 
-    # 2. 按需打开升级版科普图解 SVG（刷牙小卫士）
+    # 2. 按需打开新版动手科普实验（刷牙大作战）
     before_n = len(reqs)
-    page.click('[data-testid="lesson-w01-science-svg"]')
-    page.wait_for_selector('[data-testid="stage-image"]')
-    page.wait_for_function("() => { const i = document.querySelector('[data-testid=\"stage-image\"]'); return i && i.complete && i.naturalWidth > 0; }")
+    page.click('[data-testid="lesson-w01-science-lab"]')
+    page.wait_for_selector('[data-testid="stage-iframe"]')
     new_reqs = reqs[before_n:]
-    svg_reqs = [(u, st, cc) for u, st, cc in new_reqs if "w01-brush-teeth.svg" in u]
-    assert svg_reqs and svg_reqs[0][1] == 200 and "max-age=" in svg_reqs[0][2], f"科普图卡未按需加载或缺少缓存头: {new_reqs}"
-    _shot(page, shots_dir, "02_ipad_science_svg_brush_teeth.png")
+    lab_reqs = [(u, st, cc) for u, st, cc in new_reqs if "science_lab.html" in u]
+    assert lab_reqs and lab_reqs[0][1] == 200, f"动手科普实验未按需加载: {new_reqs}"
+    _shot(page, shots_dir, "02_ipad_science_lab_brush_teeth.png")
 
     # 3. 按需打开原创《习惯儿歌：巴氏刷牙歌》短片，验证非 auto 预加载、仅按需加载当前视频、真播、旁白静音与四路混音降音
     before_vid_n = len(reqs)
@@ -145,10 +144,10 @@ def test_ipad_desktop_touch_targets_weak_network_and_media_polish(browser, serve
     page.wait_for_function("() => { const v = document.querySelector('[data-testid=\"stage-video\"]'); return v && !v.paused; }", timeout=15000)
     _shot(page, shots_dir, "04_ipad_video_rocket_launch.png")
 
-    # 切离视频回到科普图卡，验证视频完全释放且混音恢复 1.0
+    # 切离视频回到动手科普实验，验证视频完全释放且混音恢复 1.0
     page.click('[data-testid="open-lessons"]')
-    page.click('[data-testid="lesson-w12-science-svg"]')
-    page.wait_for_selector('[data-testid="stage-image"]')
+    page.click('[data-testid="lesson-w12-science-lab"]')
+    page.wait_for_selector('[data-testid="stage-iframe"]')
     st_after_vid = page.evaluate("() => window.__kidsIsland.getState()")
     assert st_after_vid["stage"]["videoPlaying"] is False
     assert st_after_vid["subtitle"]["videoPlaying"] is False

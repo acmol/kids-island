@@ -82,9 +82,9 @@ def test_live_site_stage4_age_4_5_and_backward_compat(server, browser, shots_dir
         # 切换到 age-4-5 12 周课程包
         page.click('[data-testid="pack-tab-age-4-5"]')
         page.wait_for_selector('[data-testid="pack-tab-age-4-5"].active', timeout=20000)
-        page.wait_for_selector('[data-testid="lesson-w12-science-svg"]', timeout=20000)
+        page.wait_for_selector('[data-testid="lesson-w12-science-lab"]', timeout=20000)
         _wait_eval(page, "window.__kidsIsland.getState().packId === 'age-4-5'")
-        assert page.locator(".lesson-card").count() >= 77
+        assert page.locator(".lesson-card").count() == 74
         page.locator('[data-testid="parent-tips-w1"] summary').click()
         page.wait_for_timeout(300)
         shot(page, shots_dir, f"live-stage4-catalog-{tag}.png")
@@ -104,10 +104,11 @@ def test_live_site_stage4_age_4_5_and_backward_compat(server, browser, shots_dir
         if tag == "landscape":
             page.click('[data-testid="open-lessons"]')
             page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])', timeout=15000)
-            page.click('[data-testid="lesson-w01-science-svg"]')
-            page.wait_for_selector('[data-testid="stage-image"]', timeout=20000)
+            page.click('[data-testid="lesson-w01-science-lab"]')
+            page.wait_for_selector('[data-testid="stage-iframe"]', timeout=20000)
+            active_frame(page, '[data-testid="science-lab"]', timeout=20000)
             page.wait_for_timeout(500)
-            shot(page, shots_dir, "live-stage4-science-svg-landscape.png")
+            shot(page, shots_dir, "live-stage4-science-lab-landscape.png")
 
             page.click('[data-testid="open-lessons"]')
             page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])', timeout=15000)

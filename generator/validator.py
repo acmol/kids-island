@@ -17,7 +17,9 @@ from backend.app.knowledge import LessonMeta, load_knowledge_catalog, validate_m
 from tools.block_maze_solver import parse_level, solve_best_program  # noqa: E402
 
 SCHEMAS_DIR = ROOT / "templates" / "schemas"
-KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic", "story_theater", "block_maze", "classify_lab")
+KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic",
+    "science_lab",
+    "ai_theater", "story_theater", "block_maze", "classify_lab")
 
 
 class ValidationFailure(ValueError):

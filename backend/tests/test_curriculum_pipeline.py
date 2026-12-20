@@ -57,9 +57,9 @@ def test_committed_age_4_5_pack_passes_full_validation_and_api(client):
     assert summary["weeks"] == 12
     assert summary["hanzi_count"] == 64
     assert set(summary["templates"].keys()) == {
-        "count_bond", "pattern_strip", "flash_card", "hanzi_magic", "story_theater", "block_maze", "classify_lab"
+        "count_bond", "pattern_strip", "flash_card", "hanzi_magic", "science_lab", "ai_theater", "block_maze", "classify_lab"
     }
-    assert summary["kinds"]["image"] >= 12
+    assert summary["kinds"]["image"] >= 1
     assert summary["kinds"]["video"] >= 1
 
     # 后端目录与详情 API 透传阶段/新字/亲子延伸卡，且保留 island 全部既有课程
@@ -261,11 +261,11 @@ def test_mutation_negative_validator_catches_broken_packs():
     with pytest.raises(ValidationFailure, match="missing 1 expected hanzi: 听"):
         validate_course_pack(m3, PACK_DIR, expected_hanzi=EXPECTED_ALL_64)
 
-    # 变异 4：破坏 story_theater 悬空 next 引用
+    # 变异 4：破坏 science_lab 非法实验 ID -> Schema 校验报错
     m4 = copy.deepcopy(base)
-    st_les = next(l for l in m4["weeks"][0]["lessons"] if l["template"] == "story_theater")
-    st_les["args"]["scenes"][0]["next"] = "non_existent_scene"
-    with pytest.raises(ValidationFailure, match="not found"):
+    sl_les = next(l for l in m4["weeks"][0]["lessons"] if l.get("template") == "science_lab")
+    sl_les["args"]["lab"] = "non_existent_lab"
+    with pytest.raises(ValidationFailure, match="schema error"):
         validate_course_pack(m4, PACK_DIR)
 
     # 变异 5：classify_lab 使用未声明特征
@@ -277,7 +277,7 @@ def test_mutation_negative_validator_catches_broken_packs():
 
     # 变异 6：图片课指向不存在文件
     m6 = copy.deepcopy(base)
-    img_les = next(l for l in m6["weeks"][0]["lessons"] if l["kind"] == "image")
+    img_les = next(l for l in m6["weeks"][3]["lessons"] if l["kind"] == "image")
     img_les["src"] = "media/does-not-exist.svg"
     with pytest.raises(ValidationFailure, match="missing asset"):
         validate_course_pack(m6, PACK_DIR)

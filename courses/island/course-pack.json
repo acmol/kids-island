@@ -467,105 +467,188 @@
           }
         },
         {
-          "id": "island-tpl-story",
-          "title": "小熊过河",
+          "id": "island-ai-theater",
+          "title": "AI 语音共创剧场：小熊月球大冒险",
           "domain": "literacy",
           "kind": "template",
-          "template": "story_theater",
-          "args": {
-            "title": "小熊过河",
-            "theme": "forest",
-            "scenes": [
-              {
-                "id": "a",
-                "text": "小熊走到河边，看见一座小桥和一条小船。",
-                "keywords": [
-                  "小桥",
-                  "小船"
-                ],
-                "actors": [
-                  "bear:brown",
-                  "drop:blue"
-                ],
-                "mood": "forest",
-                "recap": "小熊到了河边",
-                "next": "b"
-              },
-              {
-                "id": "b",
-                "text": "河水有点急，小熊要怎么过河呢？",
-                "ask": "你觉得小熊该怎么办？",
-                "mood": "sea",
-                "recap": "小熊要过河",
-                "choices": [
-                  {
-                    "label": "走小桥",
-                    "next": "ok",
-                    "correct": true
-                  },
-                  {
-                    "label": "跳进河里",
-                    "next": "no",
-                    "correct": false,
-                    "hint": "河水很急，跳下去会有危险哦"
-                  }
-                ]
-              },
-              {
-                "id": "ok",
-                "text": "小熊慢慢走过小桥，安全到了对岸。",
-                "keywords": [
-                  "小桥"
-                ],
-                "mood": "day",
-                "ending": "安全过河",
-                "recap": "小熊走小桥过河"
-              },
-              {
-                "id": "no",
-                "text": "小熊被河水冲走了，幸好有朋友帮忙。下次要走小桥。",
-                "keywords": [
-                  "朋友"
-                ],
-                "mood": "night",
-                "ending": "下次走小桥",
-                "recap": "小熊差点被冲走"
-              }
-            ],
-            "retell": {
-              "prompt": "把小熊过河的故事讲给波波听",
-              "points": [
-                "小熊在河边",
-                "它选了小桥",
-                "安全过河"
-              ]
-            }
-          },
-          "subtitle": "听故事，点一点黄色的词，再选一选！",
+          "template": "ai_theater",
           "meta": {
-            "category": "literacy",
+            "category": "language",
+            "secondary_categories": [
+              "ai_literacy",
+              "literacy"
+            ],
             "knowledge_points": [
-              "literacy.picture_story_comprehension",
               "language.story_retelling",
-              "habit.sharing_turn_taking"
+              "ai.prompt_4_elements",
+              "literacy.picture_story_comprehension"
             ],
             "difficulty": "L1",
             "age_range": "4-5",
             "stage_codes": [
               "preschool_4_5"
             ],
-            "secondary_categories": [
-              "language",
-              "habit_safety"
-            ],
             "tags": [
-              "互动剧场",
-              "小熊过河"
+              "AI语音剧场",
+              "互动共创",
+              "绘本导演"
             ],
             "learning_goals": [
-              "理解绘本情节并做出勇敢互助的剧情选择"
+              "通过实时语音或奇思妙想按钮改编绘本剧情，激发故事创编与表达欲"
             ]
-          }
+          },
+          "args": {
+            "title": "小熊月球大冒险",
+            "theme": "night",
+            "world": "meadow",
+            "hero": "bear",
+            "vehicle": "none",
+            "props": [],
+            "intro": "小熊乐乐准备去探险啦！开口说“开挖掘机”“飞去月球”或点下面按钮一起编故事！",
+            "prompts": [
+              {
+                "id": "p-exc",
+                "label": "让小熊开挖掘机",
+                "action": "vehicle:excavator",
+                "say": "酷！黄色大挖掘机开来啦，点一下还能挥动铲斗！"
+              },
+              {
+                "id": "p-wings",
+                "label": "装上彩虹大翅膀",
+                "action": "prop:wings",
+                "say": "哇！彩虹大翅膀展开，准备起飞咯！"
+              },
+              {
+                "id": "p-dino",
+                "label": "叫上小恐龙一起去",
+                "action": "prop:dino_pal",
+                "say": "小恐龙蹦上副驾驶，大喊出发！"
+              },
+              {
+                "id": "p-space",
+                "label": "轰隆隆飞去奶酪月球",
+                "action": "world:space",
+                "say": "3、2、1 点火升空！点右上角奶酪月球挖宝藏吧！"
+              }
+            ],
+            "min_beats": 2
+          },
+          "subtitle": "张嘴说或点奇思妙想，和波波一起把故事演出来吧！"
+        },
+        {
+          "id": "island-lab-rain",
+          "title": "动手实验：小水滴造雨机",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "secondary_categories": [
+              "habit_safety"
+            ],
+            "knowledge_points": [
+              "science.water_air_weather",
+              "science.plant_growth_bloom"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "动手实验",
+              "造雨机",
+              "水循环"
+            ],
+            "learning_goals": [
+              "动手拖拽太阳晒河、吹风聚云、戳乌云下雨，直观感知水循环与植物开花"
+            ]
+          },
+          "args": {
+            "title": "小水滴造雨机",
+            "theme": "meadow",
+            "lab": "rain_cycle",
+            "intro": "把太阳拖到小河上方晒一晒，一起造一场神奇的小雨吧！",
+            "takeaway": "太阳晒水变白云，风吹聚成大乌云，下雨浇花出彩虹，这就是神奇的水循环！"
+          },
+          "subtitle": "拖太阳晒小河、吹风聚乌云、戳云下大雨，亲手玩懂水循环！"
+        },
+        {
+          "id": "island-lab-float",
+          "title": "动手实验：浮沉魔法池",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "secondary_categories": [
+              "coding"
+            ],
+            "knowledge_points": [
+              "science.materials_properties",
+              "science.simple_tools_engineering",
+              "science.water_air_weather"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "动手实验",
+              "浮沉魔法池",
+              "空心小船"
+            ],
+            "learning_goals": [
+              "验证木块石头鸭子浮沉并把橡皮泥捏成空心小船浮起，体验浮力因果"
+            ]
+          },
+          "args": {
+            "title": "浮沉魔法池",
+            "theme": "ocean",
+            "lab": "float_sink",
+            "intro": "把宝贝丢进水池看谁浮谁沉，再挑战把橡皮泥捏成空心小船！",
+            "takeaway": "轻又装满空气的东西会浮起来，把实心橡皮泥捏成空心小船也能稳稳浮在水面！"
+          },
+          "subtitle": "把物品丢进水池试浮沉，再把橡皮泥捏成小船见证浮力魔法！"
+        },
+        {
+          "id": "island-lab-color",
+          "title": "动手实验：魔法混色盘",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "secondary_categories": [
+              "ai_literacy"
+            ],
+            "knowledge_points": [
+              "science.rainbow_light",
+              "science.materials_properties"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "动手实验",
+              "三原色混色",
+              "色彩魔法"
+            ],
+            "learning_goals": [
+              "亲手混合红黄蓝颜料调出橙绿紫，感受三原色色彩变化"
+            ]
+          },
+          "args": {
+            "title": "魔法混色盘",
+            "theme": "meadow",
+            "lab": "color_mix",
+            "intro": "挑两种原色颜料倒进大锅里搅一搅，调出橙色、绿色和紫色！",
+            "takeaway": "红黄变橙、黄蓝变绿、红蓝变紫，红黄蓝三原色能调出五彩缤纷的世界！"
+          },
+          "subtitle": "倒进红黄蓝三原色魔法颜料，亲手调出五彩缤纷的新颜色！"
         },
         {
           "id": "island-tpl-maze",

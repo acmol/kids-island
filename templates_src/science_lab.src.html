@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>动手科普实验台（science_lab）</title>
+<!--@kit-css-->
+<style>
+  .lab-shell{width:100%;max-width:960px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(6px,1.2vh,12px);align-items:stretch;justify-content:center}
+  .lab-canvas-wrap{position:relative;flex:1 1 auto;min-height:220px;border-radius:28px;overflow:hidden;border:4px solid #fff;background:linear-gradient(180deg,#cfefff 0%,#f7fcff 64%,#90da7a 64%,#6dc464 100%);box-shadow:0 8px 0 var(--shadow),0 14px 24px rgba(80,55,25,.12);touch-action:none}
+  .lab-canvas-wrap.ocean-bg{background:linear-gradient(180deg,#e4f6ff 0%,#fffaf0 100%)}
+  .lab-canvas-wrap.space-bg{background:radial-gradient(circle at 75% 24%,#3c4496 0%,#1d2152 60%,#121536 100%)}
+  .lab-canvas-wrap.warm-bg{background:linear-gradient(180deg,#fff3d6 0%,#ffe5bf 100%)}
+  .lab-canvas-wrap.storm-bg{background:linear-gradient(180deg,#6480a6 0%,#95afc9 58%,#75bd68 58%,#59a556 100%)}
+  .lab-hud{position:absolute;top:10px;left:12px;right:12px;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+  .lab-pills{display:flex;gap:5px;flex-wrap:wrap;background:rgba(255,255,255,.92);padding:4px 10px;border-radius:999px;box-shadow:0 3px 0 rgba(0,0,0,.08);font-size:clamp(11px,1.7vh,14px);font-weight:700}
+  .lab-pill{padding:2px 9px;border-radius:999px;background:#efe5d2;color:#826649;transition:all .2s}
+  .lab-pill.now{background:#ff943b;color:#fff}
+  .lab-pill.done{background:#5ec46c;color:#fff}
+  .lab-stat{background:rgba(255,255,255,.92);border-radius:999px;padding:4px 12px;font-size:clamp(12px,1.8vh,15px);font-weight:800;color:#b85a14;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+  .lab-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:2px 2px}
+  .lab-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .lbtn{border:0;border-radius:22px;padding:clamp(7px,1.2vh,11px) clamp(12px,1.8vw,18px);font-family:inherit;font-size:clamp(14px,2.2vh,18px);font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(180deg,#ffae52,#ff852e);box-shadow:0 5px 0 #cc6016;transition:transform .1s,box-shadow .1s}
+  .lbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #cc6016}
+  .lbtn.blue{background:linear-gradient(180deg,#70caf5,#44a8de);box-shadow:0 5px 0 #2b7fad}
+  .lbtn.green{background:linear-gradient(180deg,#82dd86,#52ba5b);box-shadow:0 5px 0 #368b3e}
+  .lbtn.purple{background:linear-gradient(180deg,#b092f8,#845be3);box-shadow:0 5px 0 #623eb8}
+  .lbtn.soft{background:#fff4dd;color:var(--ink);box-shadow:0 4px 0 #dfc292}
+  .lbtn:disabled{opacity:.42;cursor:not-allowed}
+  .lbtn.glow{animation:lbtnPulse 1.2s ease-in-out infinite}
+  @keyframes lbtnPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  .scene-svg{position:absolute;inset:0;width:100%;height:100%}
+  .fx-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+  .touch-target{cursor:pointer;transition:transform .2s cubic-bezier(.34,1.5,.64,1);transform-box:fill-box;transform-origin:center}
+  .touch-target:hover{transform:scale(1.05)}
+  .touch-target.pop{animation:tpop .45s ease}
+  @keyframes tpop{0%,100%{transform:scale(1)}45%{transform:scale(1.16)}75%{transform:scale(.95)}}
+
+  /* Float & Sink split layout inside canvas-wrap */
+  .fs-grid{position:absolute;inset:0;display:grid;grid-template-columns:1.3fr 1fr;gap:0}
+  .fs-tank-col{position:relative;padding:12px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+  .fs-tank{position:relative;width:100%;height:100%;max-height:310px;border:5px solid #79bee3;border-top:0;border-radius:0 0 24px 24px;background:rgba(255,255,255,.55);overflow:hidden}
+  .fs-items{position:absolute;inset:0;z-index:4;pointer-events:none}
+  .fs-obj{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .fs-obj svg{width:46px;height:40px}
+  .fs-obj span{font-size:11px;font-weight:800;padding:1px 6px;border-radius:99px;background:rgba(255,255,255,.94);color:var(--ink)}
+  .fs-tray-col{padding:10px 12px;background:#fff8ea;border-left:2px dashed #ead0a1;display:flex;flex-direction:column;justify-content:space-between;gap:6px;overflow:hidden}
+  .fs-tray{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .fs-card{border:3px solid #efd5a8;border-radius:16px;background:#fffdf8;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;box-shadow:0 3px 0 #dfc08c;font-family:inherit;touch-action:none}
+  .fs-card.used{opacity:.58;background:#f7f0e0}
+  .fs-card svg{width:38px;height:32px}
+  .fs-card .nm{font-size:12px;font-weight:800;color:var(--ink)}
+  .fs-card .st{font-size:10px;font-weight:700;color:#2f8a48}
+  .fs-card .st.sink{color:#2f79ae}
+  .fs-clay{background:#ffeed4;border:2px solid #f4bc74;border-radius:16px;padding:7px 9px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+  .fs-clay-txt{font-size:12px;font-weight:800;color:#a85010}
+  .drag-sun{position:absolute;left:44px;top:62px;width:88px;height:88px;z-index:12;cursor:grab;touch-action:none;display:flex;align-items:center;justify-content:center}
+  .drag-sun:active{cursor:grabbing}
+  .lab-banner{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:12;background:rgba(255,253,246,.95);padding:6px 16px;border-radius:999px;font-size:clamp(13px,2vh,16px);font-weight:800;color:#b85814;box-shadow:0 4px 12px rgba(0,0,0,.14);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s}
+  .lab-banner.show{opacity:1}
+  .done-badge{position:absolute;left:12px;right:12px;bottom:12px;z-index:20;background:rgba(255,252,244,.96);border:3px solid #f7c77a;border-radius:20px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 22px rgba(90,60,20,.18);text-align:left}
+  .done-badge h2{margin:0 0 2px;font-size:clamp(16px,2.5vh,22px);color:#ef7b32}
+  .done-badge p{margin:0;max-width:600px;font-size:clamp(12px,1.8vh,15px);color:var(--ink);line-height:1.38}
+  @media (orientation:portrait){
+    .fs-grid{grid-template-columns:1fr;grid-template-rows:1.1fr 1fr}
+    .fs-tray-col{border-left:0;border-top:2px dashed #ead0a1}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="science-lab">
+  <div class="main" id="main"></div>
+</div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var cfg, run, argsRaw, main, rafId = 0, stepDone = 0, stepTotal = 3, completed = false;
+  var currentLabCtrl = null;
+  var voiceCueEl = null;
+
+  var LAB_META = {
+    rain_cycle: { title: "小水滴造雨机", steps: 3, intro: "把太阳拖到小河上方晒一晒，一起造一场神奇的小雨吧！", takeaway: "太阳晒水变白云，风吹聚成大乌云，下雨浇花出彩虹，这就是神奇的水循环！" },
+    float_sink: { title: "浮沉魔法池", steps: 4, intro: "把宝贝丢进魔法水池看谁浮谁沉，再把橡皮泥捏成空心小船试试看！", takeaway: "轻又装满空气的东西会浮起来，把实心橡皮泥捏成空心小船也能稳稳浮在水面！" },
+    color_mix: { title: "魔法混色盘", steps: 3, intro: "选两种原色颜料倒进大锅里搅一搅，调出橙色、绿色和紫色魔法！", takeaway: "红黄变橙、黄蓝变绿、红蓝变紫，红黄蓝三原色能调出五彩缤纷的世界！" },
+    brush_teeth: { title: "刷牙大作战", steps: 4, intro: "拖动或点按小牙刷，把藏在牙齿上的蛀牙小虫全部刷成白泡泡吧！", takeaway: "早晚上下里外认真刷牙，蛀牙小虫全跑光，小牙齿亮晶晶！" },
+    tidy_room: { title: "玩具大搬家", steps: 6, intro: "地上乱糟糟的，把散落的玩具和绘本送回各自的家吧！", takeaway: "玩完玩具分类送回家，房间整整齐齐，走路也不容易绊倒！" },
+    day_night: { title: "转转小地球", steps: 3, intro: "转动小地球仪，看看太阳照到哪一边变成白天、哪一边变成星星夜晚！", takeaway: "太阳一直发着光，地球自己慢慢转，照到太阳是白天，背对太阳是夜晚！" },
+    traffic_safety: { title: "安全小指挥官", steps: 3, intro: "先按红绿灯让汽车停下，再护送小熊过斑马线，记住拒绝陌生人糖果哦！", takeaway: "红灯停、绿灯行，牵紧大人走斑马线；不拿陌生人糖果、不跟陌生人走！" },
+    rainbow_prism: { title: "彩虹魔法光", steps: 4, intro: "朝太阳光喷一喷细水雾变出七色彩虹，再点七道光带弹奏彩虹音阶吧！", takeaway: "白色阳光藏着红橙黄绿青蓝紫七种颜色，穿过小水滴就会变出七色彩虹！" },
+    breath_windmill: { title: "深呼吸小风车", steps: 3, intro: "生气小火苗冒出来啦！先点闻花香吸气，再点呼气吹转大风车灭掉小火苗！", takeaway: "生气时先停一停，闻花香深吸气、吹风车慢呼气三次，心情马上变平静！" },
+    ant_trail: { title: "蚂蚁气味路标", steps: 4, intro: "点亮草地上绕开水洼的香香路标，带蚂蚁大军排长队搬饼干回家吧！", takeaway: "领路小蚂蚁会在路上留下气味路标，同伴用触角闻着气味就能排长队不迷路！" },
+    seesaw_share: { title: "快乐跷跷板", steps: 3, intro: "小熊一个人坐跷跷板玩不起来，快请好朋友一起坐，再轮流推秋千吧！", takeaway: "和朋友好好商量、轮流分享玩玩具，快乐会像跷跷板一样翻倍哦！" },
+    butterfly_life: { title: "蝴蝶蜕变魔法", steps: 4, intro: "点虫卵孵出毛毛虫，喂饱绿树叶结出小茧，见证美丽花蝴蝶破茧飞翔！", takeaway: "蝴蝶一生要经历虫卵、毛毛虫、蛹、蝴蝶四个奇妙的变身阶段！" },
+    dino_dig: { title: "恐龙化石考古", steps: 4, intro: "拿小考古刷扫开沙堆，挖出地底 4 块远古恐龙化石拼出大恐龙吧！", takeaway: "恐龙虽然离开了，但科学家通过石头里的恐龙化石知道了它们的故事！" },
+    digestion_slide: { title: "食物消化大滑梯", steps: 4, intro: "咬一口红苹果，按顺序体验牙齿嚼碎、食道滑梯、胃袋揉碎和小肠充能！", takeaway: "细嚼慢咽帮胃袋省力气，小肠把营养变成能量让我们长高高！" },
+    rocket_eco: { title: "火箭与环保卫士", steps: 5, intro: "先拼装 3 段小火箭点火飞向太空，再做好垃圾分类守护蓝色地球！", takeaway: "火箭靠推力冲向太空，垃圾分类让美丽的蓝色地球永远干干净净！" }
+  };
+
+  /* ---------- 拟声音效（纯 Web Audio 合成） ---------- */
+  function foleyNoise(dur, freq, vol) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!window.__labAc) window.__labAc = new AC();
+      var c = window.__labAc;
+      if (c.state === "suspended") c.resume();
+      var buf = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      var s = c.createBufferSource(); s.buffer = buf;
+      var f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq || 900;
+      var g = c.createGain();
+      g.gain.setValueAtTime(0.001, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(vol || 0.08, c.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+      s.connect(f); f.connect(g); g.connect(c.destination);
+      s.start();
+    } catch (e) {}
+  }
+  var foley = {
+    bubble: function () { Kit.tone(390 + Math.random() * 180, 0.1, 0, "sine", 0.1); },
+    wind: function () { foleyNoise(0.55, 520, 0.08); Kit.tone(280, 0.35, 0.04, "sine", 0.06); },
+    rain: function () { foleyNoise(0.75, 1400, 0.06); for (var i = 0; i < 5; i++) Kit.tone(860 + i * 90, 0.06, i * 0.1, "sine", 0.06); },
+    splash: function (heavy) { foleyNoise(heavy ? 0.25 : 0.16, heavy ? 420 : 1200, heavy ? 0.12 : 0.08); Kit.tone(heavy ? 180 : 480, 0.15, 0.01, "triangle", 0.12); },
+    brush: function () { foleyNoise(0.18, 1700, 0.07); Kit.sfx.pop(); },
+    rocket: function () { foleyNoise(0.7, 300, 0.12); Kit.tone(180, 0.6, 0, "sawtooth", 0.06); },
+    note: function (idx) { var sc = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77]; Kit.tone(sc[idx % sc.length], 0.28, 0, "triangle", 0.14); }
+  };
+
+  function reportProgress(detail) {
+    try {
+      window.parent.postMessage({
+        type: "kids-island:game_progress",
+        protocol: "kids-island-game",
+        version: 1,
+        data: Object.assign({
+          game_name: cfg.title,
+          lab: cfg.lab,
+          step: stepDone,
+          total_steps: stepTotal,
+          correct_count: stepDone
+        }, detail || {})
+      }, "*");
+    } catch (e) {}
+    Kit.emit("stage.state", Object.assign({ template: "science_lab", lab: cfg.lab, step: stepDone, total_steps: stepTotal, completed: completed }, detail || {}));
+  }
+
+  function showBanner(msg) {
+    var el = Kit.$("lab-banner");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.remove("show"); }, 2200);
+  }
+
+  function setProgress(done, total, msg) {
+    stepDone = Math.min(total, done);
+    stepTotal = total;
+    Kit.progress(total, Math.min(stepDone, total));
+    if (msg) {
+      Kit.say(msg, { text: msg, speak: true });
+      showBanner(msg);
+    }
+    reportProgress({ note: msg || "" });
+    if (stepDone >= total && !completed) {
+      completed = true;
+      Kit.confetti(34);
+      Kit.sfx.ok();
+      Kit.bobo("happy", 900);
+      Kit.later(showCompleteOverlay, 950);
+    }
+  }
+
+  function showCompleteOverlay() {
+    var wrap = Kit.$("lab-wrap");
+    if (!wrap || Kit.$("done-badge")) return;
+    var ov = Kit.h("div", { class: "done-badge", id: "done-badge", testid: "lab-complete" }, [
+      Kit.h("div", { style: "min-width:0;flex:1" }, [
+        Kit.h("h2", { text: "实验大成功！" }),
+        Kit.h("p", { text: cfg.takeaway })
+      ]),
+      Kit.h("button", { type: "button", class: "lbtn green", style: "flex:0 0 auto", testid: "lab-replay", text: "再玩一次" })
+    ]);
+    ov.querySelector('[data-testid="lab-replay"]').addEventListener("click", function () {
+      Kit.sfx.pop();
+      init(argsRaw || {});
+    });
+    wrap.appendChild(ov);
+    Kit.say(cfg.takeaway, { text: cfg.takeaway, speak: true });
+    run.right();
+    run.finish({ lab: cfg.lab, steps_done: stepDone, steps_total: stepTotal, completed: true });
+  }
+
+  function normalize(a) {
+    a = Kit.isObj(a) ? a : {};
+    var lab = LAB_META[a.lab] ? a.lab : "rain_cycle";
+    var m = LAB_META[lab];
+    return {
+      lab: lab,
+      title: Kit.str(a.title, m.title, 40),
+      theme: a.theme || "meadow",
+      intro: Kit.str(a.intro, m.intro, 120),
+      takeaway: Kit.str(a.takeaway, m.takeaway, 120),
+      idleSec: a.idle_sec,
+      voice: a.voice !== false
+    };
+  }
+
+  /* ==================== 15 个真实动手科普实验渲染器 ==================== */
+
+  function mountRainCycle(wrap, bar) {
+    wrap.innerHTML =
+      '<canvas class="fx-canvas" id="fx-c"></canvas>' +
+      '<div class="lab-hud"><div class="lab-pills"><span class="lab-pill now" id="rp-1">① 晒小河</span><span class="lab-pill" id="rp-2">② 吹风聚云</span><span class="lab-pill" id="rp-3">③ 下雨开花</span></div><div class="lab-stat" id="rp-temp">水温 22°C</div></div>' +
+      '<svg class="scene-svg" viewBox="0 0 900 420">' +
+        '<g id="rc-rainbow" opacity="0" style="transition:opacity 1s">' +
+          '<path d="M210 270 A240 240 0 0 1 690 270" fill="none" stroke="#ff5e5e" stroke-width="11"/>' +
+          '<path d="M222 270 A228 228 0 0 1 678 270" fill="none" stroke="#ff9f43" stroke-width="11"/>' +
+          '<path d="M234 270 A216 216 0 0 1 666 270" fill="none" stroke="#ffe156" stroke-width="11"/>' +
+          '<path d="M246 270 A204 204 0 0 1 654 270" fill="none" stroke="#6bd46e" stroke-width="11"/>' +
+          '<path d="M258 270 A192 192 0 0 1 642 270" fill="none" stroke="#48d1cc" stroke-width="11"/>' +
+          '<path d="M270 270 A180 180 0 0 1 630 270" fill="none" stroke="#4f9cf9" stroke-width="11"/>' +
+          '<path d="M282 270 A168 168 0 0 1 618 270" fill="none" stroke="#a67bf5" stroke-width="11"/>' +
+        '</g>' +
+        '<path id="rc-river" d="M20 276 Q220 248 415 276 L415 420 L20 420 Z" fill="#4cbdf0" stroke="#a5e4ff" stroke-width="5"/>' +
+        '<g id="rc-clouds" opacity="0" style="transition:all .7s">' +
+          '<path id="rc-c1" d="M180 124 C158 124 155 100 174 97 C178 78 208 74 220 88 C236 82 258 94 252 110 C266 114 262 126 244 124 Z" fill="#fff" stroke="#b9ddf2" stroke-width="4" style="transition:transform .7s"/>' +
+          '<g class="touch-target" id="rc-maincloud" data-testid="lab-cloud">' +
+            '<path id="rc-cpath" d="M470 124 C446 124 442 96 464 93 C470 68 508 62 522 82 C542 72 574 86 568 106 C584 111 580 126 558 124 Z" fill="#fff" stroke="#b9ddf2" stroke-width="4"/>' +
+            '<circle cx="500" cy="102" r="3.5" fill="#3a4c5e"/><circle cx="524" cy="102" r="3.5" fill="#3a4c5e"/>' +
+            '<path d="M506 111 Q512 116 518 111" fill="none" stroke="#3a4c5e" stroke-width="3" stroke-linecap="round"/>' +
+          '</g>' +
+        '</g>' +
+        '<g id="rc-flowers" transform="translate(650,280)">' +
+          '<g id="rc-fl1" style="transition:transform .8s;transform-origin:0 90px;transform:rotate(18deg) scaleY(.78)">' +
+            '<path d="M0 90 Q-4 45 0 12" stroke="#399944" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+            '<circle cx="0" cy="-12" r="14" fill="#ff89a6"/><circle cx="18" cy="0" r="14" fill="#ff89a6"/><circle cx="11" cy="20" r="14" fill="#ff89a6"/><circle cx="-11" cy="20" r="14" fill="#ff89a6"/><circle cx="-18" cy="0" r="14" fill="#ff89a6"/><circle cx="0" cy="4" r="13" fill="#ffd94a"/>' +
+          '</g>' +
+          '<g id="rc-fl2" transform="translate(105,12)" style="transition:transform .8s;transform-origin:0 80px;transform:rotate(16deg) scaleY(.76)">' +
+            '<path d="M0 80 Q4 44 0 16" stroke="#399944" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+            '<circle cx="0" cy="-4" r="12" fill="#b494ff"/><circle cx="15" cy="7" r="12" fill="#b494ff"/><circle cx="9" cy="24" r="12" fill="#b494ff"/><circle cx="-9" cy="24" r="12" fill="#b494ff"/><circle cx="-15" cy="7" r="12" fill="#b494ff"/><circle cx="0" cy="10" r="11" fill="#ffe066"/>' +
+          '</g>' +
+        '</g>' +
+      '</svg>' +
+      '<div class="drag-sun" id="rc-sun" data-testid="rc-sun"><svg viewBox="0 0 100 100" width="84" height="84"><g stroke="#ffb830" stroke-width="6" stroke-linecap="round"><line x1="50" y1="6" x2="50" y2="16"/><line x1="50" y1="84" x2="50" y2="94"/><line x1="6" y1="50" x2="16" y2="50"/><line x1="84" y1="50" x2="94" y2="50"/><line x1="19" y1="19" x2="26" y2="26"/><line x1="74" y1="74" x2="81" y2="81"/><line x1="81" y1="19" x2="74" y2="26"/><line x1="26" y1="74" x2="19" y2="81"/></g><circle cx="50" cy="50" r="28" fill="#ffd94a" stroke="#f09c1e" stroke-width="4"/><circle cx="41" cy="46" r="3.5" fill="#593a1d"/><circle cx="59" cy="46" r="3.5" fill="#593a1d"/><path d="M42 56 Q50 63 58 56" fill="none" stroke="#593a1d" stroke-width="3.5" stroke-linecap="round"/></svg></div>' +
+      '<div class="lab-banner" id="lab-banner"></div>';
+
+    var b1 = Kit.h("button", { type: "button", class: "lbtn glow", testid: "lab-act-1", text: "① 拖太阳晒小河" });
+    var b2 = Kit.h("button", { type: "button", class: "lbtn blue", testid: "lab-act-2", text: "② 呼呼吹风聚乌云", disabled: true });
+    var b3 = Kit.h("button", { type: "button", class: "lbtn green", testid: "lab-act-3", text: "③ 戳乌云下大雨", disabled: true });
+    bar.append(b1, b2, b3);
+
+    var phase = 0, parts = [];
+    var c = Kit.$("fx-c"), ctx = c.getContext("2d");
+    function sz() { c.width = wrap.clientWidth || 800; c.height = wrap.clientHeight || 360; }
+    sz();
+
+    function doHeat() {
+      if (phase >= 1) return;
+      phase = 1; run.touch(); foley.bubble();
+      Kit.$("rc-sun").style.left = "20%"; Kit.$("rc-sun").style.top = "36%";
+      Kit.$("rp-temp").textContent = "水温 36°C";
+      Kit.$("rp-1").className = "lab-pill done"; Kit.$("rp-2").className = "lab-pill now";
+      Kit.$("rc-clouds").setAttribute("opacity", "1");
+      b1.classList.remove("glow"); b2.disabled = false; b2.classList.add("glow");
+      for (var i = 0; i < 24; i++) parts.push({ kind: "v", x: c.width * (0.1 + Math.random() * 0.3), y: c.height * 0.72, vy: -(1.2 + Math.random() * 1.4), a: 0.9 });
+      setProgress(1, 3, "水被太阳晒暖，变成水蒸气升上天变成小白云啦！");
+    }
+    function doWind() {
+      if (phase !== 1) return;
+      phase = 2; run.touch(); foley.wind();
+      Kit.$("rc-c1").style.transform = "translateX(260px)";
+      Kit.$("rc-c1").style.opacity = "0";
+      Kit.$("rc-cpath").setAttribute("fill", "#6c87a8");
+      Kit.$("rc-cpath").setAttribute("stroke", "#4d6787");
+      wrap.classList.add("storm-bg");
+      Kit.$("rp-2").className = "lab-pill done"; Kit.$("rp-3").className = "lab-pill now";
+      b2.classList.remove("glow"); b2.disabled = true; b3.disabled = false; b3.classList.add("glow");
+      for (var i = 0; i < 10; i++) parts.push({ kind: "w", x: 10, y: 60 + i * 12, vx: 11, a: 0.9 });
+      setProgress(2, 3, "风宝宝把白云聚成胖乌云啦！快戳乌云下大雨！");
+    }
+    function doRain() {
+      if (phase !== 2) return;
+      phase = 3; run.touch(); foley.rain();
+      b3.classList.remove("glow"); b3.disabled = true;
+      for (var i = 0; i < 50; i++) parts.push({ kind: "r", x: c.width * (0.52 + Math.random() * 0.34), y: 110 + Math.random() * 40, vy: 6 + Math.random() * 3, a: 0.9 });
+      Kit.later(function () {
+        wrap.classList.remove("storm-bg");
+        Kit.$("rc-cpath").setAttribute("fill", "#fff");
+        Kit.$("rc-rainbow").setAttribute("opacity", "1");
+        Kit.$("rc-fl1").style.transform = "rotate(0deg) scale(1.12)";
+        Kit.$("rc-fl2").style.transform = "rotate(0deg) scale(1.12)";
+        Kit.$("rp-3").className = "lab-pill done";
+        setProgress(3, 3, "下雨啦！小花喝饱水盛开，雨后天空挂出七色彩虹！");
+      }, 650);
+    }
+
+    var sun = Kit.$("rc-sun"), drag = false, ox = 0, oy = 0;
+    sun.addEventListener("pointerdown", function (e) { drag = true; sun.setPointerCapture(e.pointerId); var r = sun.getBoundingClientRect(); ox = e.clientX - r.left; oy = e.clientY - r.top; Kit.sfx.pop(); });
+    sun.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      var wr = wrap.getBoundingClientRect();
+      var x = Kit.clamp(e.clientX - wr.left - ox, 0, wr.width - 88);
+      var y = Kit.clamp(e.clientY - wr.top - oy, 36, wr.height - 96);
+      sun.style.left = x + "px"; sun.style.top = y + "px";
+      if (x < wr.width * 0.48 && y > wr.height * 0.28) doHeat();
+    });
+    sun.addEventListener("pointerup", function () { drag = false; });
+    Kit.$("rc-maincloud").addEventListener("click", doRain);
+    b1.addEventListener("click", doHeat); b2.addEventListener("click", doWind); b3.addEventListener("click", doRain);
+
+    function loop() {
+      ctx.clearRect(0, 0, c.width, c.height);
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var p = parts[i];
+        if (p.kind === "v") { p.y += p.vy; p.a -= 0.012; if (p.a <= 0) { parts.splice(i, 1); continue; } ctx.fillStyle = "rgba(255,255,255," + p.a + ")"; ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, 6.28); ctx.fill(); }
+        else if (p.kind === "w") { p.x += p.vx; p.a -= 0.02; if (p.a <= 0) { parts.splice(i, 1); continue; } ctx.strokeStyle = "rgba(255,255,255," + p.a + ")"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 56, p.y); ctx.stroke(); }
+        else if (p.kind === "r") { p.y += p.vy; if (p.y > c.height - 16) { parts.splice(i, 1); continue; } ctx.strokeStyle = "#48a9eb"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 2, p.y + 14); ctx.stroke(); }
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+    rafId = requestAnimationFrame(loop);
+    currentLabCtrl = { next: function () { if (phase === 0) doHeat(); else if (phase === 1) doWind(); else if (phase === 2) doRain(); } };
+  }
+
+  function mountFloatSink(wrap, bar) {
+    wrap.className = "lab-canvas-wrap ocean-bg";
+    var SVGS = {
+      boat: '<svg viewBox="0 0 80 70"><path d="M10 46 L70 46 L59 62 L21 62 Z" fill="#d98b44" stroke="#8f531d" stroke-width="4"/><line x1="40" y1="10" x2="40" y2="46" stroke="#8f531d" stroke-width="4"/><polygon points="40,12 66,40 40,40" fill="#fff" stroke="#52b8ec" stroke-width="3.5"/></svg>',
+      stone: '<svg viewBox="0 0 80 70"><path d="M14 54 C8 40 16 20 34 16 C52 12 68 24 70 42 C72 56 58 62 38 62 C24 62 18 60 14 54 Z" fill="#959fad" stroke="#5c6573" stroke-width="4"/></svg>',
+      apple: '<svg viewBox="0 0 80 70"><path d="M40 24 C24 14 10 26 14 46 C18 62 30 66 40 62 C50 66 62 62 66 46 C70 26 56 14 40 24 Z" fill="#ff5f5f" stroke="#c93636" stroke-width="4"/><path d="M44 16 C54 10 64 14 62 22 C54 25 46 22 44 16 Z" fill="#73d474"/></svg>',
+      key: '<svg viewBox="0 0 80 70"><circle cx="24" cy="36" r="14" fill="#d9a538" stroke="#8f6717" stroke-width="4"/><circle cx="24" cy="36" r="5" fill="#fffdf8"/><path d="M38 36 H68 V46 H60 V41 H53 V47 H46 V36" fill="#d9a538" stroke="#8f6717" stroke-width="4"/></svg>',
+      duck: '<svg viewBox="0 0 80 70"><ellipse cx="44" cy="46" rx="22" ry="15" fill="#ffd94a" stroke="#d49818" stroke-width="4"/><circle cx="28" cy="28" r="14" fill="#ffd94a" stroke="#d49818" stroke-width="4"/><polygon points="15,28 5,32 16,36" fill="#ff8930"/><circle cx="24" cy="25" r="2.8" fill="#2c2420"/></svg>',
+      sponge: '<svg viewBox="0 0 80 70"><rect x="12" y="18" width="56" height="36" rx="10" fill="#ffe266" stroke="#d4a017" stroke-width="4"/><circle cx="26" cy="30" r="4" fill="#e5b82e"/><circle cx="48" cy="36" r="4" fill="#e5b82e"/></svg>',
+      clayBall: '<svg viewBox="0 0 80 70"><circle cx="40" cy="36" r="21" fill="#ff7b6b" stroke="#c94b3b" stroke-width="4"/></svg>',
+      clayBoat: '<svg viewBox="0 0 80 70"><path d="M8 30 Q40 56 72 30 L62 52 Q40 62 18 52 Z" fill="#ff7b6b" stroke="#c94b3b" stroke-width="4"/></svg>'
+    };
+    var ITEMS = [
+      { id: "boat", name: "小木船", floats: true, slot: 0.16, say: "小木船轻又装着空气，稳稳浮在水面！" },
+      { id: "stone", name: "大石头", floats: false, slot: 0.30, say: "大石头沉重紧实，扑通沉到水底啦！" },
+      { id: "duck", name: "小黄鸭", floats: true, slot: 0.46, say: "小黄鸭肚子里全是空气，像泳圈一样浮着！" },
+      { id: "key", name: "铁钥匙", floats: false, slot: 0.64, say: "铁钥匙是金属做的，一下子沉到底啦！" },
+      { id: "apple", name: "红苹果", floats: true, slot: 0.78, say: "红苹果肉里有微小气孔，居然浮起来啦！" },
+      { id: "sponge", name: "吸水海绵", floats: "sponge", slot: 0.86, say: "海绵先浮着，吸满水变重后就会慢慢沉下去哦！" }
+    ];
+    wrap.innerHTML =
+      '<div class="fs-grid">' +
+        '<div class="fs-tank-col"><div class="fs-tank" id="fs-tank" data-testid="fs-tank"><canvas class="fx-canvas" id="fs-c"></canvas><div class="fs-items" id="fs-items"></div></div></div>' +
+        '<div class="fs-tray-col">' +
+          '<div class="fs-tray" id="fs-tray"></div>' +
+          '<div class="fs-clay" data-testid="fs-clay"><span class="fs-clay-txt" id="clay-lbl">橡皮泥：实心球</span><div style="display:flex;gap:6px"><button type="button" class="lbtn purple" style="padding:5px 10px;font-size:13px" id="clay-shape" data-testid="clay-shape">捏成小船</button><button type="button" class="lbtn" style="padding:5px 10px;font-size:13px" id="clay-drop" data-testid="clay-drop">丢进水池</button></div></div>' +
+        '</div>' +
+      '</div><div class="lab-banner" id="lab-banner"></div>';
+
+    var tray = Kit.$("fs-tray"), tank = Kit.$("fs-tank"), layer = Kit.$("fs-items"), cv = Kit.$("fs-c"), ctx = cv.getContext("2d");
+    var bodies = [], tested = {}, clayBoat = false, clayFloated = false;
+    var cols = new Array(28).fill(0), vel = new Array(28).fill(0);
+
+    function resize() { cv.width = tank.clientWidth || 400; cv.height = tank.clientHeight || 260; }
+    resize();
+
+    function checkDone(msg) {
+      var n = Object.keys(tested).length;
+      var prog = Math.min(3, n) + (clayFloated ? 1 : 0);
+      setProgress(prog, 4, msg);
+    }
+
+    function drop(it) {
+      run.touch();
+      bodies = bodies.filter(function (b) { if (b.id === it.id) { b.el.remove(); return false; } return true; });
+      var w = cv.width || 400;
+      var el = Kit.h("div", { class: "fs-obj", testid: "in-tank-" + it.id });
+      el.innerHTML = SVGS[it.svg || it.id] + "<span>" + it.name + "</span>";
+      layer.appendChild(el);
+      bodies.push({ id: it.id, floats: it.floats, x: Kit.clamp(it.slot * w, 38, w - 38), y: 20, vy: 0, sp: false, t: 0, ph: Math.random() * 6, el: el });
+      if (it.id !== "clay") tested[it.id] = true;
+      if (it.id === "clay" && it.floats) clayFloated = true;
+      renderTray();
+      checkDone(it.say);
+    }
+
+    function renderTray() {
+      tray.innerHTML = "";
+      ITEMS.forEach(function (it) {
+        var b = Kit.h("button", { type: "button", class: "fs-card" + (tested[it.id] ? " used" : ""), testid: "tray-" + it.id });
+        var st = tested[it.id] ? (it.floats === true ? "浮起来" : it.floats === false ? "沉下去" : "先浮后沉") : "点/拖试";
+        b.innerHTML = SVGS[it.id] + '<span class="nm">' + it.name + '</span><span class="st' + (it.floats === false ? " sink" : "") + '">' + st + "</span>";
+        b.addEventListener("click", function () { drop(it); });
+        tray.appendChild(b);
+      });
+    }
+    renderTray();
+
+    Kit.$("clay-shape").addEventListener("click", function () {
+      run.touch(); clayBoat = !clayBoat; Kit.sfx.pop();
+      Kit.$("clay-lbl").textContent = clayBoat ? "橡皮泥：空心小船" : "橡皮泥：实心球";
+      this.textContent = clayBoat ? "揉回圆球" : "捏成小船";
+      showBanner(clayBoat ? "捏成空心小船啦，快丢进水池！" : "揉回实心球啦！");
+    });
+    Kit.$("clay-drop").addEventListener("click", function () {
+      drop({
+        id: "clay",
+        svg: clayBoat ? "clayBoat" : "clayBall",
+        name: clayBoat ? "橡皮泥船" : "橡皮泥球",
+        floats: clayBoat,
+        slot: 0.56,
+        say: clayBoat ? "哇塞！捏成空心小船的橡皮泥居然稳稳浮起来啦！" : "实心橡皮泥球沉到底了，试试点「捏成小船」！"
+      });
+    });
+
+    var clearBtn = Kit.h("button", { type: "button", class: "lbtn soft", testid: "lab-clear", text: "清空水池" });
+    clearBtn.addEventListener("click", function () { bodies.forEach(function (b) { b.el.remove(); }); bodies = []; Kit.sfx.pop(); });
+    bar.append(clearBtn);
+
+    function loop() {
+      var w = cv.width, h = cv.height, baseY = h * 0.45 - Math.min(24, bodies.length * 4);
+      for (var i = 0; i < cols.length; i++) { vel[i] += -0.05 * cols[i]; vel[i] *= 0.9; cols[i] += vel[i]; }
+      bodies.forEach(function (b) {
+        b.ph += 0.06;
+        var inW = b.y >= baseY - 4;
+        if (inW && !b.sp) { b.sp = true; foley.splash(b.floats === false); var idx = Kit.clamp(Math.floor(b.x / w * cols.length), 1, cols.length - 2); vel[idx] += b.floats === false ? 10 : 5; }
+        var fl = b.floats === true;
+        if (b.floats === "sponge") { if (inW) b.t += 1; fl = b.t < 140; }
+        if (!inW) { b.vy += 0.5; b.y += b.vy; }
+        else if (fl) { b.vy += (baseY + Math.sin(b.ph) * 4 - b.y) * 0.1; b.vy *= 0.84; b.y += b.vy; }
+        else { b.y = Math.min(h - 32, b.y + 2.8); }
+        b.el.style.left = b.x + "px"; b.el.style.top = b.y + "px";
+      });
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(72,188,242,0.58)";
+      ctx.beginPath(); ctx.moveTo(0, h);
+      for (var j = 0; j < cols.length; j++) ctx.lineTo(j / (cols.length - 1) * w, baseY + cols[j] + Math.sin(Date.now() * 0.003 + j * 0.5) * 2);
+      ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+      rafId = requestAnimationFrame(loop);
+    }
+    rafId = requestAnimationFrame(loop);
+    currentLabCtrl = { next: function () { var u = ITEMS.find(function (x) { return !tested[x.id]; }); if (u) drop(u); else { clayBoat = true; Kit.$("clay-drop").click(); } } };
+  }
+
+  function mountColorMix(wrap, bar) {
+    wrap.className = "lab-canvas-wrap warm-bg";
+    wrap.innerHTML =
+      '<div class="lab-hud"><div class="lab-pills"><span class="lab-pill" id="cm-o">橙色(红+黄)</span><span class="lab-pill" id="cm-g">绿色(黄+蓝)</span><span class="lab-pill" id="cm-p">紫色(红+蓝)</span></div><div class="lab-stat" id="cm-cnt">已调出 0/3 种</div></div>' +
+      '<svg class="scene-svg" viewBox="0 0 900 420">' +
+        '<ellipse cx="450" cy="350" rx="185" ry="26" fill="rgba(160,110,50,.18)"/>' +
+        '<path d="M290 190 H610 L580 335 Q450 370 320 335 Z" fill="#545b70" stroke="#363c4d" stroke-width="8" stroke-linejoin="round"/>' +
+        '<ellipse id="cm-liquid" cx="450" cy="195" rx="150" ry="30" fill="#e6f4ff" stroke="#fff" stroke-width="6" style="transition:fill .45s"/>' +
+        '<circle id="cm-b1" cx="410" cy="190" r="12" fill="rgba(255,255,255,.55)"/><circle id="cm-b2" cx="495" cy="200" r="9" fill="rgba(255,255,255,.55)"/>' +
+        '<text id="cm-label" x="450" y="285" text-anchor="middle" font-size="28" font-weight="bold" fill="#fff">选两种颜色倒进大锅！</text>' +
+      '</svg><div class="lab-banner" id="lab-banner"></div>';
+    var picked = [], found = {};
+    var MIX = {
+      "blue+red": { k: "p", col: "#9b6bf2", name: "魔法紫色", say: "红加蓝变成浪漫的紫色啦！" },
+      "red+yellow": { k: "o", col: "#ff9234", name: "阳光橙色", say: "红加黄变成暖暖的橙色啦！" },
+      "blue+yellow": { k: "g", col: "#5ec96c", name: "森林绿色", say: "黄加蓝变成青翠的绿色啦！" }
+    };
+    var COL = { red: "#ff5c5c", yellow: "#ffd447", blue: "#4cb4f5" };
+    function add(c) {
+      run.touch(); foley.bubble();
+      if (picked.indexOf(c) >= 0) return;
+      picked.push(c);
+      if (picked.length === 1) {
+        Kit.$("cm-liquid").setAttribute("fill", COL[c]);
+        Kit.$("cm-label").textContent = "再倒一种颜色试试！";
+        showBanner("倒进第一份颜料，再选另一种颜色！");
+      } else {
+        var key = picked.slice().sort().join("+");
+        var res = MIX[key];
+        picked = [];
+        if (res) {
+          Kit.$("cm-liquid").setAttribute("fill", res.col);
+          Kit.$("cm-label").textContent = res.name + "！";
+          found[res.k] = true;
+          Kit.$("cm-" + res.k).className = "lab-pill done";
+          var n = Object.keys(found).length;
+          Kit.$("cm-cnt").textContent = "已调出 " + n + "/3 种";
+          Kit.sfx.ok();
+          setProgress(n, 3, res.say);
+        }
+      }
+    }
+    [["red", "倒红颜料", "lbtn"], ["yellow", "倒黄颜料", "lbtn soft"], ["blue", "倒蓝颜料", "lbtn blue"]].forEach(function (x) {
+      var b = Kit.h("button", { type: "button", class: x[2], testid: "mix-" + x[0], text: x[1] });
+      b.addEventListener("click", function () { add(x[0]); });
+      bar.append(b);
+    });
+    currentLabCtrl = { next: function () { if (!found.o) { add("red"); add("yellow"); } else if (!found.g) { add("yellow"); add("blue"); } else { add("red"); add("blue"); } } };
+  }
+
+  /* 通用多步骤高质量手绘 SVG 因果互动实验构建器（覆盖 W1-W12 全部科普主题，每关独有场景与触控动画） */
+  function mountInteractiveSvgLab(wrap, bar, spec) {
+    if (spec.bgClass) wrap.className = "lab-canvas-wrap " + spec.bgClass;
+    var pills = spec.steps.map(function (s, i) { return '<span class="lab-pill' + (i === 0 ? " now" : "") + '" id="sp-' + i + '">' + s.pill + "</span>"; }).join("");
+    wrap.innerHTML =
+      '<div class="lab-hud"><div class="lab-pills">' + pills + '</div><div class="lab-stat" id="sp-stat">进度 0/' + spec.steps.length + "</div></div>" +
+      '<svg class="scene-svg" viewBox="0 0 900 420" id="sp-svg">' + spec.svg + "</svg>" +
+      '<div class="lab-banner" id="lab-banner"></div>';
+
+    var cur = 0, doneSet = {};
+    var btns = [];
+
+    function runStep(idx) {
+      if (doneSet[idx]) return;
+      if (spec.ordered && idx !== cur) {
+        Kit.sfx.soft();
+        showBanner("先完成亮起来的那一步哦！");
+        return;
+      }
+      run.touch();
+      doneSet[idx] = true;
+      cur = Object.keys(doneSet).length;
+      if (spec.steps[idx].foley && foley[spec.steps[idx].foley]) foley[spec.steps[idx].foley]();
+      else Kit.sfx.pop();
+      if (spec.onStep) spec.onStep(idx, cur);
+      Kit.$("sp-" + idx).className = "lab-pill done";
+      if (spec.ordered && Kit.$("sp-" + cur)) Kit.$("sp-" + cur).className = "lab-pill now";
+      Kit.$("sp-stat").textContent = "进度 " + cur + "/" + spec.steps.length;
+      btns.forEach(function (b, bi) {
+        if (doneSet[bi]) { b.disabled = true; b.classList.remove("glow"); }
+        else if (spec.ordered) { b.disabled = bi !== cur; b.classList.toggle("glow", bi === cur); }
+      });
+      setProgress(cur, spec.steps.length, spec.steps[idx].say);
+    }
+
+    spec.steps.forEach(function (s, i) {
+      var b = Kit.h("button", { type: "button", class: "lbtn " + (s.cls || "") + (i === 0 ? " glow" : ""), testid: "lab-step-" + i, text: s.btn, disabled: spec.ordered && i > 0 ? true : false });
+      b.addEventListener("click", function () { runStep(i); });
+      btns.push(b);
+      bar.append(b);
+      if (s.targetId && Kit.$(s.targetId)) {
+        Kit.$(s.targetId).addEventListener("click", function () { runStep(i); });
+        Kit.$(s.targetId).addEventListener("pointerenter", function (e) { if (spec.scrub && e.buttons > 0) runStep(i); });
+      }
+    });
+    currentLabCtrl = { next: function () { for (var i = 0; i < spec.steps.length; i++) if (!doneSet[i]) { runStep(i); break; } } };
+  }
+
+  function buildLabSpec(lab) {
+    if (lab === "brush_teeth") return {
+      bgClass: "warm-bg", ordered: false, scrub: true,
+      svg: '<rect x="170" y="96" width="560" height="240" rx="70" fill="#ff9eb0" stroke="#e26e84" stroke-width="8"/>' +
+        '<rect x="210" y="138" width="480" height="156" rx="48" fill="#5e2a38"/>' +
+        '<g fill="#fffdf8" stroke="#dbe7f2" stroke-width="4"><rect x="236" y="144" width="96" height="68" rx="18"/><rect x="344" y="144" width="96" height="68" rx="18"/><rect x="460" y="144" width="96" height="68" rx="18"/><rect x="568" y="144" width="96" height="68" rx="18"/><rect x="236" y="220" width="96" height="68" rx="18"/><rect x="344" y="220" width="96" height="68" rx="18"/><rect x="460" y="220" width="96" height="68" rx="18"/><rect x="568" y="220" width="96" height="68" rx="18"/></g>' +
+        '<g class="touch-target" id="g-0" data-testid="germ-0"><circle cx="284" cy="178" r="22" fill="#77c959" stroke="#3c8a2a" stroke-width="4"/><circle cx="277" cy="174" r="3" fill="#222"/><circle cx="291" cy="174" r="3" fill="#222"/></g>' +
+        '<g class="touch-target" id="g-1" data-testid="germ-1"><circle cx="508" cy="178" r="22" fill="#77c959" stroke="#3c8a2a" stroke-width="4"/><circle cx="501" cy="174" r="3" fill="#222"/><circle cx="515" cy="174" r="3" fill="#222"/></g>' +
+        '<g class="touch-target" id="g-2" data-testid="germ-2"><circle cx="392" cy="254" r="22" fill="#77c959" stroke="#3c8a2a" stroke-width="4"/><circle cx="385" cy="250" r="3" fill="#222"/><circle cx="399" cy="250" r="3" fill="#222"/></g>' +
+        '<g class="touch-target" id="g-3" data-testid="germ-3"><circle cx="616" cy="254" r="22" fill="#77c959" stroke="#3c8a2a" stroke-width="4"/><circle cx="609" cy="250" r="3" fill="#222"/><circle cx="623" cy="250" r="3" fill="#222"/></g>' +
+        '<g id="brush-bar" transform="translate(220,340)" style="transition:transform .35s"><rect x="0" y="0" width="230" height="26" rx="13" fill="#52b8ec" stroke="#2c7fa8" stroke-width="4"/><rect x="190" y="-14" width="46" height="18" rx="6" fill="#fff"/></g>',
+      steps: [
+        { pill: "左上牙", btn: "刷左上牙", targetId: "g-0", foley: "brush", say: "沙沙沙！左上牙的蛀牙小虫变成白泡泡冲走啦！" },
+        { pill: "右上牙", btn: "刷右上牙", targetId: "g-1", foley: "brush", cls: "blue", say: "刷得好干净！右上牙亮晶晶！" },
+        { pill: "左下牙", btn: "刷左下牙", targetId: "g-2", foley: "brush", cls: "green", say: "下排牙齿也刷出香香的泡泡啦！" },
+        { pill: "右下牙", btn: "刷右下牙", targetId: "g-3", foley: "brush", cls: "purple", say: "最后一只小虫逃跑啦，小白牙闪闪发光！" }
+      ],
+      onStep: function (i) {
+        var el = Kit.$("g-" + i); if (el) el.setAttribute("opacity", "0");
+        var xs = [190, 410, 290, 510];
+        Kit.$("brush-bar").setAttribute("transform", "translate(" + xs[i] + ",336)");
+      }
+    };
+
+    if (lab === "tidy_room") return {
+      bgClass: "warm-bg", ordered: false,
+      svg: '<rect x="120" y="250" width="240" height="130" rx="22" fill="#ffd452" stroke="#d49317" stroke-width="6"/><text x="240" y="330" text-anchor="middle" font-size="24" font-weight="bold" fill="#6b4010">玩具收纳箱</text>' +
+        '<rect x="540" y="250" width="240" height="130" rx="22" fill="#70caf5" stroke="#2f85b8" stroke-width="6"/><text x="660" y="330" text-anchor="middle" font-size="24" font-weight="bold" fill="#184b6e">绘本画笔盒</text>' +
+        '<g class="touch-target" id="ty-0" style="transition:all .45s"><circle cx="170" cy="145" r="34" fill="#ff6b6b" stroke="#c93e3e" stroke-width="5"/><text x="170" y="198" text-anchor="middle" font-size="16" font-weight="bold" fill="#593a1d">皮球</text></g>' +
+        '<g class="touch-target" id="ty-1" style="transition:all .45s"><rect x="280" y="116" width="64" height="64" rx="12" fill="#6fd474" stroke="#3e9644" stroke-width="5"/><text x="312" y="198" text-anchor="middle" font-size="16" font-weight="bold" fill="#593a1d">积木</text></g>' +
+        '<g class="touch-target" id="ty-2" style="transition:all .45s"><rect x="405" y="124" width="84" height="44" rx="12" fill="#ffa04a" stroke="#c96b1c" stroke-width="5"/><circle cx="425" cy="172" r="10" fill="#444"/><circle cx="468" cy="172" r="10" fill="#444"/><text x="447" y="198" text-anchor="middle" font-size="16" font-weight="bold" fill="#593a1d">小汽车</text></g>' +
+        '<g class="touch-target" id="ty-3" style="transition:all .45s"><rect x="550" y="114" width="60" height="68" rx="8" fill="#ff9fb5" stroke="#c95670" stroke-width="5"/><text x="580" y="198" text-anchor="middle" font-size="16" font-weight="bold" fill="#593a1d">绘本</text></g>' +
+        '<g class="touch-target" id="ty-4" style="transition:all .45s"><rect x="660" y="122" width="24" height="60" rx="6" fill="#a885f7" stroke="#6d47c2" stroke-width="4"/><polygon points="660,122 672,102 684,122" fill="#ffd94a"/><text x="672" y="198" text-anchor="middle" font-size="16" font-weight="bold" fill="#593a1d">蜡笔</text></g>' +
+        '<g class="touch-target" id="ty-5" style="transition:all .45s"><rect x="745" y="116" width="64" height="64" rx="10" fill="#ffe266" stroke="#c99b18" stroke-width="5"/><text x="777" y="198" text-anchor="middle" font-size="16" font-weight="bold" fill="#593a1d">画板</text></g>',
+      steps: [
+        { pill: "皮球", btn: "收皮球", targetId: "ty-0", say: "红皮球咕噜滚进黄色玩具箱啦！" },
+        { pill: "积木", btn: "收积木", targetId: "ty-1", say: "绿积木排整齐进玩具箱啦！" },
+        { pill: "小车", btn: "收小车", targetId: "ty-2", say: "嘀嘀！小汽车开回玩具车库啦！" },
+        { pill: "绘本", btn: "收绘本", targetId: "ty-3", cls: "blue", say: "小绘本放进蓝色绘本盒啦！" },
+        { pill: "蜡笔", btn: "收蜡笔", targetId: "ty-4", cls: "blue", say: "彩色蜡笔找到自己的小家啦！" },
+        { pill: "画板", btn: "收画板", targetId: "ty-5", cls: "green", say: "客厅变干净啦，走路不会绊倒！" }
+      ],
+      onStep: function (i) { var e = Kit.$("ty-" + i); if (e) { e.style.transform = "translateY(115px) scale(.2)"; e.style.opacity = "0"; } }
+    };
+
+    if (lab === "day_night") return {
+      bgClass: "space-bg", ordered: true,
+      svg: '<circle cx="135" cy="210" r="66" fill="#ffd94a" stroke="#f29b1d" stroke-width="6"/>' +
+        '<g stroke="#ffe066" stroke-width="5" stroke-dasharray="10 10" stroke-linecap="round"><line x1="215" y1="150" x2="340" y2="150"/><line x1="220" y1="210" x2="335" y2="210"/><line x1="215" y1="270" x2="340" y2="270"/></g>' +
+        '<g id="dn-globe" style="transition:transform .8s cubic-bezier(.34,1.3,.64,1);transform-origin:520px 210px">' +
+          '<circle cx="520" cy="210" r="118" fill="#5ec2f0" stroke="#9be0ff" stroke-width="6"/>' +
+          '<path d="M520 92 A118 118 0 0 1 520 328 Z" fill="#1e3159" opacity=".68"/>' +
+          '<g transform="translate(442,190)"><rect x="-18" y="0" width="36" height="28" rx="4" fill="#fff2cc" stroke="#b8732a" stroke-width="3"/><polygon points="-22,2 0,-18 22,2" fill="#ff785a"/><text x="0" y="46" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">小猫家</text></g>' +
+          '<g transform="translate(598,190)"><circle cx="0" cy="10" r="16" fill="#fff" stroke="#333" stroke-width="3"/><circle cx="-12" cy="-2" r="6" fill="#333"/><circle cx="12" cy="-2" r="6" fill="#333"/><text x="0" y="46" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">熊猫家</text></g>' +
+        '</g>' +
+        '<circle cx="770" cy="100" r="5" fill="#fff4a8"/><circle cx="820" cy="160" r="4" fill="#fff"/><circle cx="750" cy="260" r="4" fill="#ffe066"/>',
+      steps: [
+        { pill: "① 观察白天", btn: "① 看太阳照小猫家", say: "太阳公公照着左边，小猫家亮堂堂是白天，对面熊猫家正在睡觉！" },
+        { pill: "② 转半圈变夜晚", btn: "② 转动地球半圈", cls: "blue", say: "地球转过来啦！小猫家转到背面变成星星夜晚，熊猫家天亮起床啦！" },
+        { pill: "③ 再转回白天", btn: "③ 再转一圈迎日出", cls: "green", say: "地球天天自己转圈圈，所以白天和黑夜每天都会轮流来！" }
+      ],
+      onStep: function (i) {
+        var deg = [0, 180, 360][i];
+        Kit.$("dn-globe").style.transform = "rotate(" + deg + "deg)";
+      }
+    };
+
+    if (lab === "traffic_safety") return {
+      ordered: true,
+      svg: '<rect x="0" y="230" width="900" height="190" fill="#6b7485"/>' +
+        '<g fill="#fff"><rect x="380" y="246" width="120" height="18" rx="4"/><rect x="380" y="280" width="120" height="18" rx="4"/><rect x="380" y="314" width="120" height="18" rx="4"/><rect x="380" y="348" width="120" height="18" rx="4"/></g>' +
+        '<g class="touch-target" id="tf-light" data-testid="tf-light"><rect x="145" y="76" width="66" height="146" rx="18" fill="#3c404d" stroke="#222" stroke-width="5"/><circle id="tf-r" cx="178" cy="112" r="20" fill="#552222"/><circle id="tf-g" cx="178" cy="176" r="20" fill="#6ee075"/></g>' +
+        '<g id="tf-car" transform="translate(560,262)" style="transition:transform .7s"><rect x="0" y="20" width="146" height="50" rx="14" fill="#ff6b6b" stroke="#b83535" stroke-width="4"/><path d="M26 20 L46 -6 H106 L122 20 Z" fill="#bfeaff" stroke="#b83535" stroke-width="4"/><circle cx="34" cy="72" r="14" fill="#2d313d"/><circle cx="112" cy="72" r="14" fill="#2d313d"/></g>' +
+        '<g id="tf-bear" transform="translate(420,362)" style="transition:transform .8s"><circle cx="0" cy="0" r="24" fill="#c98548" stroke="#7d4a20" stroke-width="4"/><circle cx="-16" cy="-16" r="9" fill="#b8763e"/><circle cx="16" cy="-16" r="9" fill="#b8763e"/><circle cx="-8" cy="-4" r="3" fill="#222"/><circle cx="8" cy="-4" r="3" fill="#222"/></g>' +
+        '<g id="tf-mom" transform="translate(430,175)"><circle cx="0" cy="0" r="24" fill="#ff9fb5" stroke="#c95670" stroke-width="4"/><text x="0" y="42" text-anchor="middle" font-size="16" font-weight="bold" fill="#4a3423">妈妈在安全区</text></g>',
+      steps: [
+        { pill: "① 亮红灯停车", btn: "① 点红灯让汽车停下", targetId: "tf-light", say: "汽车红灯亮起，小汽车稳稳停在斑马线外啦！" },
+        { pill: "② 走斑马线", btn: "② 护送小熊过马路", cls: "green", say: "行人绿灯亮啦！小熊安全走过斑马线！" },
+        { pill: "③ 拒绝陌生人", btn: "③ 拒绝糖果跑回妈妈身边", cls: "blue", say: "真勇敢！不拿陌生人糖果，稳稳回到妈妈身边！" }
+      ],
+      onStep: function (i) {
+        if (i === 0) { Kit.$("tf-r").setAttribute("fill", "#ff4d4d"); Kit.$("tf-g").setAttribute("fill", "#274a2b"); Kit.$("tf-car").setAttribute("transform", "translate(530,262)"); }
+        if (i === 1) { Kit.$("tf-bear").setAttribute("transform", "translate(420,248)"); }
+        if (i === 2) { Kit.$("tf-bear").setAttribute("transform", "translate(390,185)"); }
+      }
+    };
+
+    if (lab === "rainbow_prism") return {
+      ordered: true,
+      svg: '<circle cx="120" cy="115" r="52" fill="#ffd94a" stroke="#f09c1e" stroke-width="5"/>' +
+        '<line id="rb-beam" x1="175" y1="125" x2="430" y2="220" stroke="#fff3a8" stroke-width="18" stroke-linecap="round" opacity=".8"/>' +
+        '<g id="rb-arcs" opacity="0" style="transition:opacity .7s">' +
+          '<path class="touch-target" d="M220 340 A250 250 0 0 1 720 340" fill="none" stroke="#ff5c5c" stroke-width="16"/>' +
+          '<path class="touch-target" d="M236 340 A234 234 0 0 1 704 340" fill="none" stroke="#ff9f43" stroke-width="16"/>' +
+          '<path class="touch-target" d="M252 340 A218 218 0 0 1 688 340" fill="none" stroke="#ffe156" stroke-width="16"/>' +
+          '<path class="touch-target" d="M268 340 A202 202 0 0 1 672 340" fill="none" stroke="#6bd46e" stroke-width="16"/>' +
+          '<path class="touch-target" d="M284 340 A186 186 0 0 1 656 340" fill="none" stroke="#48d1cc" stroke-width="16"/>' +
+          '<path class="touch-target" d="M300 340 A170 170 0 0 1 640 340" fill="none" stroke="#4f9cf9" stroke-width="16"/>' +
+          '<path class="touch-target" d="M316 340 A154 154 0 0 1 624 340" fill="none" stroke="#a67bf5" stroke-width="16"/>' +
+        '</g>' +
+        '<g class="touch-target" id="rb-spray" transform="translate(360,245)"><rect x="0" y="18" width="56" height="72" rx="16" fill="#52b8ec" stroke="#2c7fa8" stroke-width="4"/><rect x="14" y="0" width="28" height="22" rx="6" fill="#fff" stroke="#2c7fa8" stroke-width="4"/></g>',
+      steps: [
+        { pill: "① 喷出水雾", btn: "① 朝阳光喷细水雾", targetId: "rb-spray", foley: "rain", say: "哇！阳光穿过小水滴，变出红橙黄绿青蓝紫七色彩虹！" },
+        { pill: "② 弹高音红橙黄", btn: "② 弹一弹红橙黄光带", cls: "soft", say: "叮咚！红橙黄三道彩虹唱起了暖暖的歌！" },
+        { pill: "③ 弹青绿蓝紫", btn: "③ 弹一弹绿青蓝紫光带", cls: "blue", say: "叮咚咚！七种颜色合起来就是白色的太阳光哦！" },
+        { pill: "④ 奏响彩虹曲", btn: "④ 弹奏完整七色彩虹", cls: "green", say: "太美妙啦，你已经掌握阳光折射彩虹的秘密！" }
+      ],
+      onStep: function (i) {
+        if (i === 0) Kit.$("rb-arcs").setAttribute("opacity", "1");
+        if (i === 1) { foley.note(0); Kit.later(function () { foley.note(1); }, 150); Kit.later(function () { foley.note(2); }, 300); }
+        if (i === 2) { foley.note(3); Kit.later(function () { foley.note(4); }, 140); Kit.later(function () { foley.note(5); }, 280); Kit.later(function () { foley.note(6); }, 420); }
+        if (i === 3) { for (var k = 0; k < 7; k++) (function (n) { Kit.later(function () { foley.note(n); }, n * 100); })(k); }
+      }
+    };
+
+    if (lab === "breath_windmill") return {
+      ordered: true,
+      svg: '<g transform="translate(260,245)"><circle cx="0" cy="0" r="64" fill="#ffe7c2" stroke="#c98548" stroke-width="5"/><circle cx="-22" cy="-12" r="6" fill="#333"/><circle cx="22" cy="-12" r="6" fill="#333"/><path id="bw-mouth" d="M-22 26 Q0 8 22 26" fill="none" stroke="#c94444" stroke-width="5" stroke-linecap="round"/></g>' +
+        '<g id="bw-flames"><path id="bw-f0" d="M210 150 Q220 112 232 150 Z" fill="#ff6b45"/><path id="bw-f1" d="M248 142 Q260 98 272 142 Z" fill="#ff9234"/><path id="bw-f2" d="M286 150 Q298 112 310 150 Z" fill="#ff6b45"/></g>' +
+        '<line x1="620" y1="205" x2="620" y2="380" stroke="#8f5d2c" stroke-width="12" stroke-linecap="round"/>' +
+        '<g id="bw-wheel" style="transition:transform 1s cubic-bezier(.2,.8,.3,1);transform-origin:620px 205px">' +
+          '<path d="M620 205 L560 130 L620 140 Z" fill="#ff6b6b"/><path d="M620 205 L695 145 L685 205 Z" fill="#ffd94a"/><path d="M620 205 L680 280 L620 270 Z" fill="#6fd474"/><path d="M620 205 L545 265 L555 205 Z" fill="#52b8ec"/>' +
+          '<circle cx="620" cy="205" r="14" fill="#fff" stroke="#666" stroke-width="4"/>' +
+        '</g>',
+      steps: [
+        { pill: "① 第 1 次深呼吸", btn: "① 闻花香吸气·慢慢呼", foley: "wind", say: "呼——大风车转起来，第一朵生气小火苗熄灭啦！" },
+        { pill: "② 第 2 次深呼吸", btn: "② 再深深呼气转风车", cls: "blue", foley: "wind", say: "呼——第二朵火苗也变小飞走啦，心里舒服多了！" },
+        { pill: "③ 第 3 次深呼吸", btn: "③ 第三次平静深呼吸", cls: "green", foley: "wind", say: "所有小火苗全吹灭啦，乐乐露出了开心的大笑脸！" }
+      ],
+      onStep: function (i) {
+        Kit.$("bw-f" + i).setAttribute("opacity", "0");
+        Kit.$("bw-wheel").style.transform = "rotate(" + ((i + 1) * 420) + "deg)";
+        if (i === 2) Kit.$("bw-mouth").setAttribute("d", "M-22 14 Q0 36 22 14");
+      }
+    };
+
+    if (lab === "ant_trail") return {
+      ordered: true,
+      svg: '<ellipse cx="450" cy="240" rx="95" ry="44" fill="#5ac6f5" stroke="#a6e6ff" stroke-width="5"/><text x="450" y="246" text-anchor="middle" font-size="16" font-weight="bold" fill="#fff">小水洼</text>' +
+        '<path d="M120 260 Q280 95 450 115 T780 250" fill="none" stroke="#e8c88e" stroke-width="26" stroke-linecap="round"/>' +
+        '<circle cx="115" cy="260" r="40" fill="#c98b4e" stroke="#8a5624" stroke-width="5"/><text x="115" y="266" text-anchor="middle" font-size="16" font-weight="bold" fill="#fff">蚂蚁家</text>' +
+        '<circle cx="785" cy="250" r="34" fill="#f7c873" stroke="#b87d28" stroke-width="5"/><text x="785" y="256" text-anchor="middle" font-size="16" font-weight="bold" fill="#593a1d">饼干</text>' +
+        '<circle class="touch-target" id="at-0" cx="250" cy="145" r="24" fill="#fff4c4" stroke="#e0a832" stroke-width="5"/>' +
+        '<circle class="touch-target" id="at-1" cx="450" cy="115" r="24" fill="#fff4c4" stroke="#e0a832" stroke-width="5"/>' +
+        '<circle class="touch-target" id="at-2" cx="650" cy="155" r="24" fill="#fff4c4" stroke="#e0a832" stroke-width="5"/>' +
+        '<g id="at-ant" transform="translate(150,235)" style="transition:transform .7s"><circle cx="0" cy="0" r="12" fill="#5c3920"/><circle cx="18" cy="-4" r="10" fill="#5c3920"/><circle cx="34" cy="-8" r="9" fill="#5c3920"/></g>',
+      steps: [
+        { pill: "① 涂第 1 站气味", btn: "① 绕过水洼涂气味", targetId: "at-0", say: "香香路标亮起来了，小蚂蚁挥着触角闻到啦！" },
+        { pill: "② 涂第 2 站气味", btn: "② 继续往前涂气味", targetId: "at-1", cls: "blue", say: "小蚂蚁顺着气味路标稳稳绕开了大水洼！" },
+        { pill: "③ 涂到饼干旁", btn: "③ 连到饼干堆", targetId: "at-2", cls: "green", say: "找到香喷喷的饼干啦！快呼唤同伴来搬！" },
+        { pill: "④ 排长队搬回家", btn: "④ 蚂蚁大军搬饼干回家", cls: "purple", say: "蚂蚁排成整齐小火车，靠触角闻气味把饼干搬回家啦！" }
+      ],
+      onStep: function (i) {
+        if (i < 3) Kit.$("at-" + i).setAttribute("fill", "#ffd94a");
+        var pts = [[240, 145], [440, 115], [650, 155], [160, 235]];
+        Kit.$("at-ant").setAttribute("transform", "translate(" + pts[i][0] + "," + pts[i][1] + ")");
+      }
+    };
+
+    if (lab === "seesaw_share") return {
+      ordered: true,
+      svg: '<polygon points="450,248 405,340 495,340" fill="#ff9234" stroke="#c96212" stroke-width="5"/>' +
+        '<g id="ss-board" style="transition:transform .6s;transform-origin:450px 248px;transform:rotate(-16deg)">' +
+          '<rect x="200" y="236" width="500" height="22" rx="11" fill="#c98b4e" stroke="#7d4a20" stroke-width="4"/>' +
+          '<circle cx="255" cy="200" r="30" fill="#c98548" stroke="#7d4a20" stroke-width="4"/>' +
+          '<circle id="ss-pal" cx="645" cy="200" r="30" fill="#ff9fb5" stroke="#c95670" stroke-width="4" opacity="0" style="transition:opacity .5s"/>' +
+        '</g>' +
+        '<g id="ss-hearts" opacity="0" style="transition:opacity .5s"><path d="M450 148 C425 128 425 104 440 98 C447 95 450 102 450 106 C450 102 453 95 460 98 C475 104 475 128 450 148 Z" fill="#ff6b8b"/></g>',
+      steps: [
+        { pill: "① 邀请好朋友", btn: "① 请好朋友坐上跷跷板", say: "好朋友坐上来了，跷跷板一下子平衡起来啦！" },
+        { pill: "② 轮流荡高高", btn: "② 你一下我一下轮流玩", cls: "blue", say: "哈哈好开心！一上一下配合着玩才有趣！" },
+        { pill: "③ 收获友谊爱心", btn: "③ 互相击掌分享快乐", cls: "green", say: "分享和轮流玩让两个好朋友都笑眯眯！" }
+      ],
+      onStep: function (i) {
+        if (i === 0) { Kit.$("ss-pal").setAttribute("opacity", "1"); Kit.$("ss-board").style.transform = "rotate(0deg)"; }
+        if (i === 1) { Kit.$("ss-board").style.transform = "rotate(12deg)"; Kit.later(function () { Kit.$("ss-board").style.transform = "rotate(-10deg)"; }, 450); }
+        if (i === 2) { Kit.$("ss-board").style.transform = "rotate(0deg)"; Kit.$("ss-hearts").setAttribute("opacity", "1"); }
+      }
+    };
+
+    if (lab === "butterfly_life") return {
+      ordered: true,
+      svg: '<path d="M80 260 Q450 220 820 250" fill="none" stroke="#8f5d2c" stroke-width="18" stroke-linecap="round"/>' +
+        '<g id="bf-egg"><ellipse cx="220" cy="232" rx="22" ry="28" fill="#fff4cc" stroke="#d49e1c" stroke-width="5"/></g>' +
+        '<g id="bf-worm" opacity="0" style="transition:all .5s"><circle cx="340" cy="232" r="18" fill="#77d67a"/><circle cx="370" cy="226" r="18" fill="#8ee391"/><circle cx="400" cy="232" r="18" fill="#77d67a"/><circle cx="428" cy="224" r="20" fill="#ff9fb5"/><circle cx="434" cy="220" r="3.5" fill="#222"/></g>' +
+        '<g id="bf-cocoon" opacity="0" style="transition:all .5s"><ellipse cx="560" cy="285" rx="28" ry="44" fill="#e0bd89" stroke="#8f5d2c" stroke-width="5"/></g>' +
+        '<g id="bf-fly" opacity="0" transform="translate(700,150)" style="transition:all .7s"><ellipse cx="-26" cy="-6" rx="34" ry="26" fill="#ff8fa3" stroke="#d4506a" stroke-width="4"/><ellipse cx="26" cy="-6" rx="34" ry="26" fill="#ffd94a" stroke="#d49c18" stroke-width="4"/><ellipse cx="-22" cy="22" rx="24" ry="18" fill="#70caf5"/><ellipse cx="22" cy="22" rx="24" ry="18" fill="#b494ff"/><rect x="-6" y="-22" width="12" height="60" rx="6" fill="#5c3a20"/></g>',
+      steps: [
+        { pill: "① 孵出毛毛虫", btn: "① 点虫卵孵出毛毛虫", say: "咔嚓！小小虫卵孵出一条可爱的绿毛毛虫！" },
+        { pill: "② 喂饱绿树叶", btn: "② 喂绿树叶长大", cls: "green", say: "咔嚓咔嚓吃饱树叶，毛毛虫长得圆滚滚啦！" },
+        { pill: "③ 结出暖暖茧", btn: "③ 织小茧睡一觉", cls: "soft", say: "毛毛虫吐丝织成暖暖的小蛹，正在悄悄变身哦！" },
+        { pill: "④ 破茧变蝴蝶", btn: "④ 点小茧飞出花蝴蝶", cls: "purple", say: "哇！小茧裂开，一只展开彩色翅膀的花蝴蝶飞向蓝天！" }
+      ],
+      onStep: function (i) {
+        if (i === 0) Kit.$("bf-worm").setAttribute("opacity", "1");
+        if (i === 1) Kit.$("bf-worm").setAttribute("transform", "scale(1.16) translate(-45,-30)");
+        if (i === 2) Kit.$("bf-cocoon").setAttribute("opacity", "1");
+        if (i === 3) { Kit.$("bf-fly").setAttribute("opacity", "1"); Kit.$("bf-fly").setAttribute("transform", "translate(680,118) scale(1.14)"); }
+      }
+    };
+
+    if (lab === "dino_dig") return {
+      bgClass: "warm-bg", ordered: false, scrub: true,
+      svg: '<rect x="110" y="96" width="680" height="270" rx="30" fill="#e6be7e" stroke="#b88742" stroke-width="8"/>' +
+        '<g id="dd-skel" stroke="#fffdf5" stroke-width="10" stroke-linecap="round" fill="none">' +
+          '<circle cx="290" cy="185" r="32" fill="#fffdf5"/><circle cx="282" cy="178" r="5" fill="#b88742"/>' +
+          '<path d="M324 204 Q430 225 560 220"/><path d="M390 218 V290 M440 220 V290 M490 220 V285"/><path d="M560 220 Q640 215 700 185"/>' +
+        '</g>' +
+        '<ellipse class="touch-target" id="sd-0" cx="290" cy="188" rx="68" ry="52" fill="#d4a059" stroke="#b8823c" stroke-width="4"/>' +
+        '<ellipse class="touch-target" id="sd-1" cx="425" cy="240" rx="74" ry="58" fill="#d4a059" stroke="#b8823c" stroke-width="4"/>' +
+        '<ellipse class="touch-target" id="sd-2" cx="545" cy="238" rx="72" ry="56" fill="#d4a059" stroke="#b8823c" stroke-width="4"/>' +
+        '<ellipse class="touch-target" id="sd-3" cx="668" cy="200" rx="68" ry="50" fill="#d4a059" stroke="#b8823c" stroke-width="4"/>',
+      steps: [
+        { pill: "① 恐龙头骨", btn: "扫开沙堆①", targetId: "sd-0", foley: "brush", say: "扫开泥沙，挖出大恐龙的头骨化石啦！" },
+        { pill: "② 肋骨化石", btn: "扫开沙堆②", targetId: "sd-1", cls: "blue", foley: "brush", say: "哇！是一排整齐的恐龙肋骨化石！" },
+        { pill: "③ 脊椎化石", btn: "扫开沙堆③", targetId: "sd-2", cls: "green", foley: "brush", say: "长长的恐龙脊椎露出来啦！" },
+        { pill: "④ 尾巴化石", btn: "扫开沙堆④", targetId: "sd-3", cls: "purple", foley: "brush", say: "完整恐龙化石拼好啦，科学家就是靠化石认识远古恐龙的！" }
+      ],
+      onStep: function (i) { var e = Kit.$("sd-" + i); if (e) e.setAttribute("opacity", "0"); }
+    };
+
+    if (lab === "digestion_slide") return {
+      bgClass: "warm-bg", ordered: true,
+      svg: '<rect x="190" y="76" width="520" height="296" rx="46" fill="#fffdf6" stroke="#e2b97e" stroke-width="6"/>' +
+        '<path d="M310 140 H430 V220 Q430 270 500 270 Q570 270 570 315 H360" fill="none" stroke="#ffbd82" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<text x="270" y="146" font-size="18" font-weight="bold" fill="#8f4a1c">① 牙齿</text>' +
+        '<text x="462" y="218" font-size="18" font-weight="bold" fill="#8f4a1c">② 胃袋袋</text>' +
+        '<text x="588" y="316" font-size="18" font-weight="bold" fill="#8f4a1c">③ 小肠</text>' +
+        '<g id="dg-apple" transform="translate(310,140)" style="transition:transform .7s"><circle cx="0" cy="0" r="20" fill="#ff5f5f" stroke="#c93636" stroke-width="4"/></g>' +
+        '<rect x="740" y="140" width="76" height="160" rx="14" fill="#eee" stroke="#7d8794" stroke-width="5"/><rect id="dg-bat" x="748" y="280" width="60" height="12" rx="6" fill="#5ec96c" style="transition:all .6s"/><text x="778" y="328" text-anchor="middle" font-size="16" font-weight="bold" fill="#3b8a42">能量</text>',
+      steps: [
+        { pill: "① 牙齿细细嚼", btn: "① 咔嚓嚼碎苹果", say: "咔嚓咔嚓！牙齿小磨坊把苹果嚼成小小块啦！" },
+        { pill: "② 滑进胃袋袋", btn: "② 坐食道滑梯进胃袋", cls: "blue", say: "嗖——苹果块滑进胃袋袋里磨成暖暖的果泥！" },
+        { pill: "③ 小肠吸营养", btn: "③ 小肠吸收营养", cls: "green", say: "小肠宝宝正在把营养变成能量送往全身！" },
+        { pill: "④ 能量满格", btn: "④ 能量电池充满电", cls: "purple", say: "能量电池 100% 充满啦，细嚼慢咽才能长得高高壮壮！" }
+      ],
+      onStep: function (i) {
+        var pos = [[365, 140], [435, 238], [555, 295], [380, 315]][i];
+        Kit.$("dg-apple").setAttribute("transform", "translate(" + pos[0] + "," + pos[1] + ") scale(" + (1 - i * 0.14) + ")");
+        var hs = [36, 76, 114, 144][i];
+        Kit.$("dg-bat").setAttribute("y", String(292 - hs));
+        Kit.$("dg-bat").setAttribute("height", String(hs));
+      }
+    };
+
+    /* rocket_eco */
+    return {
+      bgClass: "space-bg", ordered: true,
+      svg: '<g id="rk-ship" transform="translate(230,220)" style="transition:transform 1s cubic-bezier(.3,1.2,.4,1)">' +
+          '<polygon id="rk-nose" opacity=".28" points="50,-85 16,-25 84,-25" fill="#ff6b6b" stroke="#fff" stroke-width="4"/>' +
+          '<rect id="rk-body" opacity=".28" x="16" y="-25" width="68" height="82" rx="10" fill="#fff" stroke="#70caf5" stroke-width="4"/><circle cx="50" cy="14" r="16" fill="#70caf5"/>' +
+          '<path id="rk-fin" opacity=".28" d="M16 32 L-8 66 H16 Z M84 32 L108 66 H84 Z" fill="#ffd94a"/>' +
+          '<polygon id="rk-flame" opacity="0" points="28,60 50,122 72,60" fill="#ff852e"/>' +
+        '</g>' +
+        '<g transform="translate(610,165)"><circle cx="0" cy="0" r="68" fill="#4cbdf0" stroke="#9be0ff" stroke-width="5"/><path d="M-36 -20 Q-10 -40 16 -10 Q32 8 10 34 Q-20 40 -36 10 Z" fill="#73d474"/></g>' +
+        '<rect x="490" y="275" width="110" height="90" rx="14" fill="#4cbdf0" stroke="#fff" stroke-width="4"/><text x="545" y="328" text-anchor="middle" font-size="18" font-weight="bold" fill="#fff">可回收蓝桶</text>' +
+        '<rect x="630" y="275" width="110" height="90" rx="14" fill="#68cc70" stroke="#fff" stroke-width="4"/><text x="685" y="328" text-anchor="middle" font-size="18" font-weight="bold" fill="#fff">厨余绿桶</text>',
+      steps: [
+        { pill: "① 装推进尾翼", btn: "① 装上尾翼与箭身", say: "火箭箭身和尾翼咔哒组装好啦！" },
+        { pill: "② 装红色整流罩", btn: "② 装上火箭头", cls: "blue", say: "尖尖的火箭头装好，准备倒计时发射！" },
+        { pill: "③ 3-2-1 点火升空", btn: "③ 点火飞向太空", cls: "purple", foley: "rocket", say: "3、2、1 点火！火箭喷出火焰冲上太空看到蓝色地球啦！" },
+        { pill: "④ 回收饮料瓶", btn: "④ 饮料瓶投蓝桶", cls: "blue", say: "干净塑料瓶送进可回收蓝桶，可以变废为宝！" },
+        { pill: "⑤ 厨余投绿桶", btn: "⑤ 果皮投厨余绿桶", cls: "green", say: "地球亮晶晶！你是爱科学又爱环保的毕业小卫士！" }
+      ],
+      onStep: function (i) {
+        if (i === 0) { Kit.$("rk-body").setAttribute("opacity", "1"); Kit.$("rk-fin").setAttribute("opacity", "1"); }
+        if (i === 1) Kit.$("rk-nose").setAttribute("opacity", "1");
+        if (i === 2) { Kit.$("rk-flame").setAttribute("opacity", "1"); Kit.$("rk-ship").setAttribute("transform", "translate(230,118)"); }
+      }
+    };
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (run) run.dispose();
+    cfg = normalize(a);
+    stepDone = 0; completed = false; currentLabCtrl = null;
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    Kit.$("badge-text").textContent = cfg.title;
+    run = new Kit.Run("science_lab", { idleSec: cfg.idleSec });
+
+    main.innerHTML = "";
+    var wrap = Kit.h("div", { class: "lab-canvas-wrap", id: "lab-wrap", testid: "lab-stage" });
+    var actions = Kit.h("div", { class: "lab-actions", id: "lab-actions" });
+    var bar = Kit.h("div", { class: "lab-bar" }, [actions]);
+    voiceCueEl = Kit.VoiceCall.mountCue({ label: "可语音问波波", hint: "做实验时有任何为什么，直接问波波哦！", testid: "lab-voice-cue" });
+    bar.appendChild(voiceCueEl);
+    main.appendChild(Kit.h("div", { class: "lab-shell" }, [wrap, bar]));
+
+    if (cfg.lab === "rain_cycle") mountRainCycle(wrap, actions);
+    else if (cfg.lab === "float_sink") mountFloatSink(wrap, actions);
+    else if (cfg.lab === "color_mix") mountColorMix(wrap, actions);
+    else mountInteractiveSvgLab(wrap, actions, buildLabSpec(cfg.lab));
+
+    stepTotal = LAB_META[cfg.lab].steps;
+    Kit.progress(stepTotal, 0);
+    Kit.say(cfg.intro, { text: cfg.intro, speak: true });
+    reportProgress({ note: "started" });
+
+    // 监听 #699 语音转写：支持孩子口头喊“下一步/下雨/重玩”等联动
+    Kit.VoiceCall.on("transcript", function (tr) {
+      var txt = String((tr && tr.transcript) || "");
+      if (!txt || completed) return;
+      if (/重玩|再来一次/.test(txt)) { init(argsRaw || {}); return; }
+      if (/下一步|帮我|太阳|吹风|下雨|转|刷牙|点火/.test(txt) && currentLabCtrl && currentLabCtrl.next) {
+        currentLabCtrl.next();
+      }
+    });
+
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "science_lab", lab: cfg.lab, steps: stepTotal });
+  }
+
+  function act(action, p) {
+    if (!cfg) return;
+    if (action === "show_hint" || action === "highlight_steps") {
+      run.hint();
+      var nextBtn = main.querySelector(".lbtn:not(:disabled)");
+      if (nextBtn) { nextBtn.classList.add("glow"); Kit.hop(nextBtn); }
+      Kit.say("跟着亮起来的按钮动手试一试吧！", { text: "跟着亮起来的按钮动手试一试吧！", speak: true });
+    } else if (action === "trigger_step" && currentLabCtrl && currentLabCtrl.next) {
+      currentLabCtrl.next();
+    } else if (action === "ai_comment" && p && p.text) {
+      showBanner(String(p.text).slice(0, 60));
+      Kit.say(String(p.text).slice(0, 120), { text: String(p.text).slice(0, 120), speak: true });
+    } else if (action === "celebrate") {
+      Kit.confetti(30); Kit.sfx.ok(); Kit.flash("你真棒！");
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  Kit.chrome("动手科普实验");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

@@ -1650,8 +1650,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .sunday-nav::-webkit-scrollbar { display: none; }
 .sunday-wk-btn {
   flex: 0 0 auto;
-  min-width: 48px;
-  min-height: 48px;
+  min-width: 50px;
+  min-height: 50px;
   padding: 0 10px;
   border-radius: 14px;
   border: 2px solid #ead2a4;

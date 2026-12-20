@@ -137,7 +137,7 @@ def _build_flash_card_lesson(
         questions.append(
             {
                 "say": f"请找出：{target['say']}"[:60],
-                "prompt": f"听一听，点出「{target['meaning']}」的字"[:60],
+                "prompt": "仔细辨别声音，点出波波念的字",
                 "answers": [target["id"]],
                 "options": picked_opts,
             }
@@ -148,7 +148,7 @@ def _build_flash_card_lesson(
         questions.append(
             {
                 "say": f"请找出：{a['glyph']} 和 {b['glyph']}"[:60],
-                "prompt": f"挑出「{a['meaning']}」和「{b['meaning']}」两个字"[:60],
+                "prompt": "仔细辨别声音，选出波波念的两个字",
                 "answers": [a["id"], b["id"]],
                 "options": picked_opts,
             }
@@ -181,6 +181,119 @@ def _build_flash_card_lesson(
     if unit.get("meta"):
         res["meta"] = copy.deepcopy(unit["meta"])
     return res
+
+
+def _build_hanzi_magic_lesson(
+    week_num: int,
+    stage: str,
+    theme: str,
+    week_hanzi: list[str],
+    hanzi_bank: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """为每周 4～5 岁核心汉字编译全新绘本级 hanzi_magic 互动课（活画魔法剧场主力 + 手电筒寻字/造字积木融合）。"""
+    chars = list(week_hanzi)
+    # 第 5 周（动物）与第 6 周（植物天气）采用魔法手电筒全景寻字；其余周次主力为活画魔法剧场
+    mode = "flashlight" if week_num in (5, 6) else "theater"
+    world_map = {
+        1: "valley",
+        2: "animal_meadow",
+        3: "action_park",
+        4: "starry_garden",
+        7: "home_room",
+        8: "home_room",
+        9: "color_studio",
+        10: "action_park",
+        11: "action_park",
+    }
+    fl_spots = [
+        {"x": 22, "y": 28},
+        {"x": 76, "y": 24},
+        {"x": 26, "y": 68},
+        {"x": 52, "y": 54},
+        {"x": 76, "y": 72},
+        {"x": 42, "y": 30},
+    ]
+    cards: list[dict[str, Any]] = []
+    for idx, ch in enumerate(chars):
+        meta = hanzi_bank.get(ch) or {}
+        cid = str(meta.get("id") or f"w{week_num}_m{idx + 1}")[:20]
+        pinyin = str(meta.get("pinyin") or "")[:16]
+        meaning = str(meta.get("meaning") or ch)[:20]
+        say = str(meta.get("say") or f"{ch}，{meaning}的{ch}")[:40]
+        pic_svg, line_svg = hanzi_evolution_svgs(ch)
+        card: dict[str, Any] = {
+            "id": cid,
+            "glyph": ch,
+            "pinyin": pinyin,
+            "meaning": meaning,
+            "learn_say": f"{ch}！{say}"[:70],
+            "blind_say": f"竖起小耳朵听好啦：{say}"[:70],
+            "post_say": f"答对啦！这就是{ch}！"[:60],
+            "pic_svg": pic_svg,
+            "oracle_svg": line_svg,
+            "spell_cue": "施展魔法唤醒宝贝",
+            "spell_done": f"太棒啦！魔法生效，变出了{meaning}！"[:56],
+        }
+        if mode == "flashlight":
+            sp = fl_spots[idx % len(fl_spots)]
+            card["spot"] = {"x": sp["x"], "y": sp["y"], "label": "神秘宝贝"}
+        cards.append(card)
+
+    mode_label = "魔法手电筒寻字" if mode == "flashlight" else "活画魔法剧场"
+    title = f"{mode_label} · 第{week_num}周"[:40]
+    subtitle = (
+        f"第 {week_num} 周魔法识字大冒险！先玩转图画魔法，再来听声音找字吧！"
+    )
+    args: dict[str, Any] = {
+        "title": title,
+        "theme": "night" if (mode == "flashlight" and week_num == 6) else theme,
+        "mode": mode,
+        "seed": week_num * 31 + len(chars),
+        "cards": cards,
+        "quiz": {"rounds": min(4, len(cards)), "options": min(4, len(cards))},
+    }
+    if mode == "theater":
+        args["world_scene"] = world_map.get(week_num, "valley")
+    else:
+        args["flashlight_scene"] = "sunny_farm" if week_num == 5 else "night_forest"
+    kp_by_week = {
+        1: ["literacy.pictograph_nature", "language.listening_instruction", "literacy.grade1_up_300"],
+        2: ["literacy.pictograph_nature", "literacy.pictograph_body_size", "language.listening_instruction"],
+        3: ["literacy.pictograph_body_size", "language.listening_instruction"],
+        4: ["literacy.pictograph_nature", "literacy.pictograph_body_size", "language.listening_instruction"],
+        5: ["literacy.pictograph_animals_plants", "language.listening_instruction"],
+        6: ["literacy.pictograph_animals_plants", "literacy.pictograph_nature", "language.listening_instruction"],
+        7: ["literacy.life_family_chars", "literacy.pictograph_nature", "language.listening_instruction"],
+        8: ["literacy.life_family_chars", "language.listening_instruction"],
+        9: ["literacy.color_adj_chars", "language.listening_instruction"],
+        10: ["literacy.color_adj_chars", "language.listening_instruction"],
+        11: ["literacy.emotion_sense_chars", "literacy.stroke_order_radicals", "language.listening_instruction"],
+        12: ["literacy.hanzi_64_review", "language.listening_instruction"],
+    }
+    stage_diff = stage if stage in ("L1", "L2", "L3") else "L1"
+    kps = kp_by_week.get(week_num, ["literacy.hanzi_64_review", "language.listening_instruction"])
+    return {
+        "id": f"w{week_num:02d}-literacy-magic",
+        "title": title,
+        "domain": "literacy",
+        "kind": "template",
+        "template": "hanzi_magic",
+        "args": args,
+        "hanzi": chars,
+        "subtitle": subtitle,
+        "stage": stage,
+        "meta": {
+            "category": "literacy",
+            "secondary_categories": ["language"],
+            "knowledge_points": kps,
+            "difficulty": stage_diff,
+            "age_range": "4-5",
+            "stage_codes": ["preschool_4_5", "grade1_up"],
+            "tags": ["绘本识字", mode_label, f"第{week_num}周"],
+            "learning_goals": [f"通过{mode_label}掌握本周新字并通过零泄题语音辨字巩固"],
+            "play_mode": mode,
+        },
+    }
 
 
 def _copy_video_if_declared(unit: dict[str, Any], pack_dir: Path, curriculum_dir: Path) -> str:
@@ -227,6 +340,9 @@ def compile_week(
 
         if kind == "flash_card_auto":
             lessons.append(_build_flash_card_lesson(week_num, stage, theme, u, week_hanzi, hanzi_bank))
+            # 同步产出本周绘本级多玩法 hanzi_magic 主力识字关（活画魔法剧场 / 魔法手电筒寻字）
+            if week_hanzi:
+                lessons.append(_build_hanzi_magic_lesson(week_num, stage, theme, week_hanzi, hanzi_bank))
             continue
 
         if kind == "template":

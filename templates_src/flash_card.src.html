@@ -198,17 +198,42 @@
     return out.slice(0, 64);
   }
 
-  /* ---------- 听音挑战 ---------- */
+  /* ---------- 听音挑战（强制零泄题红线） ---------- */
+  function sanitizeFlashPrompt(raw, answers, multi) {
+    var defText = multi ? "仔细辨别声音，选出波波念的两个字，再按“选好了”" : "仔细辨别声音，点出波波念的字";
+    if (!raw) return defText;
+    var low = String(raw).toLowerCase();
+    for (var i = 0; i < answers.length; i++) {
+      var c = cfg.ids[answers[i]];
+      if (!c) continue;
+      if (c.glyph && low.indexOf(c.glyph.toLowerCase()) >= 0) return defText;
+      if (c.pinyin && low.indexOf(c.pinyin.toLowerCase()) >= 0) return defText;
+    }
+    return raw;
+  }
   function startQuiz() { qi = 0; learned = []; showQuestion(); }
   function showQuestion() {
     var q = cfg.questions[qi];
     Kit.clearTimers();
     main.innerHTML = "";
     Kit.progress(cfg.questions.length, qi);
+    var forbidden = [];
+    q.answers.forEach(function (id) {
+      var c = cfg.ids[id];
+      if (!c) return;
+      if (c.glyph) forbidden.push(c.glyph);
+      if (c.pinyin) forbidden.push(c.pinyin);
+    });
+    var badgeEl = document.getElementById("badge-text");
+    if (badgeEl) {
+      var titleHasLeak = forbidden.some(function (tok) { return tok && cfg.title.toLowerCase().indexOf(tok.toLowerCase()) >= 0; });
+      badgeEl.textContent = titleHasLeak ? "语音辨字挑战" : cfg.title;
+    }
+    Kit.emit("stage.blind_mode", { active: true, forbidden: forbidden, safe_subtitle: "仔细辨别声音，点出波波念的字！" });
     var selected = {};
     var wrongs = 0;
     var peek = Kit.h("div", { class: "peek", testid: "peek" });
-    var prompt = Kit.h("div", { class: "prompt", testid: "prompt", text: q.prompt || (q.multi ? "听一听，把对的都选出来，再按“选好了”" : "听一听，是哪一个？") });
+    var prompt = Kit.h("div", { class: "prompt", testid: "prompt", text: sanitizeFlashPrompt(q.prompt, q.answers, q.multi) });
     var hear = Kit.h("button", { type: "button", class: "btn pink speaker", testid: "replay", html: SPK + "再听一遍" });
     hear.addEventListener("click", function () { run.touch(); Kit.speak(q.say); });
     var tiles = Kit.h("div", { class: "tiles", testid: "tiles" });
@@ -277,6 +302,9 @@
     });
   }
   function endQuiz() {
+    Kit.emit("stage.blind_mode", { active: false });
+    var badgeEl = document.getElementById("badge-text");
+    if (badgeEl) badgeEl.textContent = cfg.title;
     Kit.progress(cfg.questions.length, cfg.questions.length);
     main.innerHTML = "";
     main.appendChild(Kit.h("div", { class: "final", testid: "final", text: "全部听对啦，真棒！" }));

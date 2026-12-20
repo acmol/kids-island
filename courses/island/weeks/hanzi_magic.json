@@ -1,0 +1,752 @@
+{
+  "weeks": [
+    {
+      "week": 3,
+      "title": "汉字魔法岛 · 三套全新识字玩法",
+      "lessons": [
+        {
+          "id": "hanzi-theater-nature",
+          "title": "活画魔法剧场 · 自然四宝",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "hanzi_magic",
+          "args": {
+            "title": "活画魔法剧场 · 自然四宝",
+            "theme": "meadow",
+            "mode": "theater",
+            "world_scene": "valley",
+            "seed": 101,
+            "cards": [
+              {
+                "id": "ri",
+                "glyph": "日",
+                "pinyin": "rì",
+                "meaning": "太阳",
+                "learn_say": "日！圆圆的太阳公公，变成汉字就是日！",
+                "blind_say": "竖起小耳朵听好啦：日，太阳公公的那个字！",
+                "post_say": "太棒啦！这就是日，太阳的日！",
+                "spell_cue": "照亮黑夜天空",
+                "spell_done": "哇！太阳升起来，山谷亮堂堂啦！",
+                "spell_gentle": "天上需要发光发热照亮山谷的魔法字哦，换一个试试！"
+              },
+              {
+                "id": "shui",
+                "glyph": "水",
+                "pinyin": "shuǐ",
+                "meaning": "流水",
+                "learn_say": "水！哗啦啦的小河波纹，变成汉字就是水！",
+                "blind_say": "仔细听哦：水，哗啦啦流淌的那个字！",
+                "post_say": "找对啦！这就是水，流水的水！",
+                "spell_cue": "浇醒口渴小花",
+                "spell_done": "哗啦啦！小花喝饱了水，砰地开花啦！",
+                "spell_gentle": "口渴的小花最需要清凉流淌的魔法字哦！"
+              },
+              {
+                "id": "huo",
+                "glyph": "火",
+                "pinyin": "huǒ",
+                "meaning": "火焰",
+                "learn_say": "火！暖暖跳动的小火苗，变成汉字就是火！",
+                "blind_say": "听一听波波念的是谁：火，暖洋洋会跳动的那个字！",
+                "post_say": "厉害！这就是火，火焰的火！",
+                "spell_cue": "煮热冰凉汤锅",
+                "spell_done": "呼啦！小火苗把汤煮得咕嘟咕嘟香喷喷！",
+                "spell_gentle": "冰凉的汤锅需要暖洋洋会跳动的魔法字哦！"
+              },
+              {
+                "id": "mu",
+                "glyph": "木",
+                "pinyin": "mù",
+                "meaning": "树木",
+                "learn_say": "木！长着树枝和树根的大树，变成汉字就是木！",
+                "blind_say": "小耳朵注意听：木，长着树枝和树根的那个字！",
+                "post_say": "全对啦！这就是木，树木的木！",
+                "spell_cue": "搭座木桥过河",
+                "spell_done": "咔哒！大木桥搭好啦，小熊开心地过河啦！",
+                "spell_gentle": "小河上需要结实的大树干搭桥，找找看是哪个字呀？"
+              }
+            ]
+          },
+          "hanzi": [
+            "日",
+            "水",
+            "火",
+            "木"
+          ],
+          "subtitle": "戳一戳自然图画变魔法，把字拖进山谷改变世界，再来盲听找一找！",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "knowledge_points": [
+              "literacy.pictograph_nature",
+              "language.listening_instruction",
+              "literacy.grade1_up_300"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "tags": [
+              "活画魔法剧场",
+              "自然象形字",
+              "零泄题盲听"
+            ],
+            "learning_goals": [
+              "通过活画演变与拖拽施法掌握日、水、火、木并盲听辨认"
+            ],
+            "play_mode": "theater"
+          }
+        },
+        {
+          "id": "hanzi-theater-garden",
+          "title": "活画魔法剧场 · 星空花园",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "hanzi_magic",
+          "args": {
+            "title": "活画魔法剧场 · 星空花园",
+            "theme": "ocean",
+            "mode": "theater",
+            "world_scene": "starry_garden",
+            "seed": 102,
+            "cards": [
+              {
+                "id": "yue",
+                "glyph": "月",
+                "pinyin": "yuè",
+                "meaning": "月亮",
+                "learn_say": "月！夜空里弯弯像小船，变成汉字就是月！",
+                "blind_say": "竖起小耳朵听好：月，夜空里弯弯像小船的那个字！",
+                "post_say": "答对啦！这就是月，弯弯的月亮！",
+                "spell_cue": "挂上弯弯夜灯",
+                "spell_done": "弯弯月牙升上夜空啦！"
+              },
+              {
+                "id": "shan",
+                "glyph": "山",
+                "pinyin": "shān",
+                "meaning": "大山",
+                "learn_say": "山！高高低低三个峰头，变成汉字就是山！",
+                "blind_say": "仔细听声音哦：山，高高低低三座峰头的那个字！",
+                "post_say": "找对啦！这就是山，高高的大山！",
+                "spell_cue": "升起青青峰峦",
+                "spell_done": "哇，青翠的高峰拔地而起啦！"
+              },
+              {
+                "id": "hua",
+                "glyph": "花",
+                "pinyin": "huā",
+                "meaning": "花朵",
+                "learn_say": "花！香喷喷的五瓣小花，变成汉字就是花！",
+                "blind_say": "听一听波波念的是谁：花，花园里香喷喷绽放的那个字！",
+                "post_say": "真棒！这就是花，美丽的花朵！",
+                "spell_cue": "种出香香花苞",
+                "spell_done": "叮咚！花园里开满粉红花朵啦！"
+              },
+              {
+                "id": "yu_rain",
+                "glyph": "雨",
+                "pinyin": "yǔ",
+                "meaning": "下雨",
+                "learn_say": "雨！云朵落下滴答小水滴，变成汉字就是雨！",
+                "blind_say": "小耳朵注意听：雨，云朵里滴答滴答落下来的那个字！",
+                "post_say": "全对啦！这就是雨，滴答落下的雨！",
+                "spell_cue": "呼唤云朵洒滴",
+                "spell_done": "滴答滴答！清凉小雨滋润整座花园啦！"
+              }
+            ]
+          },
+          "hanzi": [
+            "月",
+            "山",
+            "花",
+            "雨"
+          ],
+          "subtitle": "点亮星空花园的四个汉字魔法，学完再来听声音闯关吧！",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "knowledge_points": [
+              "literacy.pictograph_nature",
+              "literacy.pictograph_animals_plants",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "tags": [
+              "活画魔法剧场",
+              "星空花园",
+              "零泄题盲听"
+            ],
+            "learning_goals": [
+              "通过活画演变与情景施法掌握月、山、花、雨并盲听辨认"
+            ],
+            "play_mode": "theater"
+          }
+        },
+        {
+          "id": "hanzi-blocks-huiyi",
+          "title": "汉字积木造字工坊 · 会意拼字",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "hanzi_magic",
+          "args": {
+            "title": "汉字积木造字工坊 · 会意拼字",
+            "theme": "forest",
+            "mode": "blocks",
+            "seed": 201,
+            "recipes": [
+              {
+                "id": "kan",
+                "glyph": "看",
+                "pinyin": "kàn",
+                "meaning": "看见",
+                "parts": [
+                  "手",
+                  "目"
+                ],
+                "distractors": [
+                  "木",
+                  "日"
+                ],
+                "scene_key": "kan",
+                "cue": "把手搭在眼睛上面往远处望，拼出什么字？",
+                "fused_say": "咔哒！手搭在目上往远处望，拼出了看！",
+                "blind_say": "小耳朵听好：把手搭在眼睛上往远处望的那个字，看！",
+                "post_say": "找对啦！手加目就是看！"
+              },
+              {
+                "id": "xiu",
+                "glyph": "休",
+                "pinyin": "xiū",
+                "meaning": "休息",
+                "parts": [
+                  "人",
+                  "木"
+                ],
+                "distractors": [
+                  "日",
+                  "目"
+                ],
+                "scene_key": "xiu",
+                "cue": "小人走累了靠在大树旁歇一会儿，拼拼看！",
+                "fused_say": "咔哒！人靠着木头大树歇一会儿，拼出了休！",
+                "blind_say": "竖起小耳朵听：小人靠在大树旁歇一会儿的那个字，休！",
+                "post_say": "太聪明了！人加木就是休！"
+              },
+              {
+                "id": "ming",
+                "glyph": "明",
+                "pinyin": "míng",
+                "meaning": "明亮",
+                "parts": [
+                  "日",
+                  "月"
+                ],
+                "distractors": [
+                  "人",
+                  "手"
+                ],
+                "scene_key": "ming",
+                "cue": "太阳和月亮一起照亮世界，拼拼看！",
+                "fused_say": "咔哒！太阳日加上月亮月，照得亮堂堂，拼出了明！",
+                "blind_say": "仔细听声音：太阳和月亮一起照得亮堂堂的那个字，明！",
+                "post_say": "答对啦！日加月就是明！"
+              },
+              {
+                "id": "lin",
+                "glyph": "林",
+                "pinyin": "lín",
+                "meaning": "树林",
+                "parts": [
+                  "木",
+                  "木"
+                ],
+                "distractors": [
+                  "日",
+                  "人"
+                ],
+                "scene_key": "lin",
+                "cue": "两棵大树手拉手变成小树林，拼拼看！",
+                "fused_say": "咔哒！两棵木手拉手，拼出了树林的林！",
+                "blind_say": "听一听波波念的是谁：两棵大树手拉手变成树林的那个字，林！",
+                "post_say": "全对啦！木加木就是林！"
+              },
+              {
+                "id": "jian",
+                "glyph": "尖",
+                "pinyin": "jiān",
+                "meaning": "尖尖",
+                "parts": [
+                  "小",
+                  "大"
+                ],
+                "distractors": [
+                  "土",
+                  "木"
+                ],
+                "scene_key": "jian",
+                "cue": "上面很小、下面很大，像削好的铅笔头，拼拼看！",
+                "fused_say": "咔哒！上小下大，拼出了尖尖的尖！",
+                "blind_say": "竖起小耳朵听：上面小下面大、像小山顶一样的那个字，尖！",
+                "post_say": "厉害！上小下大就是尖！"
+              },
+              {
+                "id": "chen",
+                "glyph": "尘",
+                "pinyin": "chén",
+                "meaning": "灰尘",
+                "parts": [
+                  "小",
+                  "土"
+                ],
+                "distractors": [
+                  "大",
+                  "日"
+                ],
+                "scene_key": "chen",
+                "cue": "风一吹飘起好多细细小小的小土粒，拼拼看！",
+                "fused_say": "咔哒！细小的土粒，拼出了灰尘的尘！",
+                "blind_say": "听声音找字哦：风一吹飘起来的细小土粒，那个字是尘！",
+                "post_say": "真棒！小加土就是尘！"
+              }
+            ]
+          },
+          "hanzi": [
+            "看",
+            "休",
+            "明",
+            "林",
+            "尖",
+            "尘"
+          ],
+          "subtitle": "像搭乐高一样拼出神奇会意字，再竖起小耳朵听音闯关吧！",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "knowledge_points": [
+              "literacy.stroke_order_radicals",
+              "literacy.emotion_sense_chars",
+              "literacy.grade1_up_300",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "tags": [
+              "造字积木工坊",
+              "会意字",
+              "零泄题盲听"
+            ],
+            "learning_goals": [
+              "拖动汉字部件拼出看、休、明、林、尖、尘并理解会意构字规律"
+            ],
+            "play_mode": "blocks"
+          }
+        },
+        {
+          "id": "hanzi-blocks-radicals",
+          "title": "汉字积木造字工坊 · 偏旁家族",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "hanzi_magic",
+          "args": {
+            "title": "汉字积木造字工坊 · 偏旁家族",
+            "theme": "meadow",
+            "mode": "blocks",
+            "seed": 202,
+            "recipes": [
+              {
+                "id": "hua_r",
+                "glyph": "花",
+                "pinyin": "huā",
+                "meaning": "花朵",
+                "parts": [
+                  "艹",
+                  "化"
+                ],
+                "distractors": [
+                  "口",
+                  "雨"
+                ],
+                "scene_key": "hua",
+                "cue": "草字头戴在头上，变出春天香喷喷的植物宝贝！",
+                "fused_say": "咔哒！草字头加上化，拼出了花朵的花！",
+                "blind_say": "听声音找字：草字头家族里香喷喷绽放的那个字，花！",
+                "post_say": "答对啦！草字头加化就是花！"
+              },
+              {
+                "id": "cao_r",
+                "glyph": "草",
+                "pinyin": "cǎo",
+                "meaning": "小草",
+                "parts": [
+                  "艹",
+                  "早"
+                ],
+                "distractors": [
+                  "口",
+                  "雨"
+                ],
+                "scene_key": "cao",
+                "cue": "草字头加上早晨的早，铺成绿油油的大地毯！",
+                "fused_say": "咔哒！草字头加上早，拼出了小草的草！",
+                "blind_say": "竖起小耳朵听：草字头家族里绿油油软绵绵的那个字，草！",
+                "post_say": "找对啦！草字头加早就是草！"
+              },
+              {
+                "id": "chi_r",
+                "glyph": "吃",
+                "pinyin": "chī",
+                "meaning": "吃饭",
+                "parts": [
+                  "口",
+                  "乞"
+                ],
+                "distractors": [
+                  "艹",
+                  "雨"
+                ],
+                "scene_key": "chi",
+                "cue": "张开小嘴巴品尝美味苹果，和口字旁做朋友！",
+                "fused_say": "咔哒！口字旁加上乞，拼出了吃饭的吃！",
+                "blind_say": "仔细听哦：口字旁家族里张开嘴品尝美味的那个字，吃！",
+                "post_say": "厉害！口字旁加乞就是吃！"
+              },
+              {
+                "id": "he_r",
+                "glyph": "喝",
+                "pinyin": "hē",
+                "meaning": "喝水",
+                "parts": [
+                  "口",
+                  "曷"
+                ],
+                "distractors": [
+                  "艹",
+                  "雨"
+                ],
+                "scene_key": "he",
+                "cue": "咕噜咕噜用嘴巴饮下清凉水，找找口字旁好朋友！",
+                "fused_say": "咔哒！口字旁加上曷，拼出了喝水的喝！",
+                "blind_say": "听一听波波念的是谁：口字旁家族里咕噜咕噜饮水的那个字，喝！",
+                "post_say": "真棒！口字旁加曷就是喝！"
+              },
+              {
+                "id": "xue_r",
+                "glyph": "雪",
+                "pinyin": "xuě",
+                "meaning": "雪花",
+                "parts": [
+                  "雨",
+                  "彐"
+                ],
+                "distractors": [
+                  "艹",
+                  "口"
+                ],
+                "scene_key": "xue",
+                "cue": "冬天冷冷的，雨字头落下来变成白白凉凉的晶体！",
+                "fused_say": "咔哒！雨字头加上彐，拼出了雪花的雪！",
+                "blind_say": "小耳朵注意听：雨字头家族里冬天白茫茫飘落的那个字，雪！",
+                "post_say": "全对啦！雨字头加彐就是雪！"
+              }
+            ]
+          },
+          "hanzi": [
+            "花",
+            "草",
+            "吃",
+            "喝",
+            "雪"
+          ],
+          "subtitle": "帮草字头、口字旁和雨字头找到同家族好朋友，再盲听巩固！",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "knowledge_points": [
+              "literacy.stroke_order_radicals",
+              "literacy.pictograph_animals_plants",
+              "literacy.life_family_chars",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "tags": [
+              "造字积木工坊",
+              "偏旁部首",
+              "零泄题盲听"
+            ],
+            "learning_goals": [
+              "认识草字头、口字旁、雨字头并拼认花、草、吃、喝、雪"
+            ],
+            "play_mode": "blocks"
+          }
+        },
+        {
+          "id": "hanzi-flashlight-forest",
+          "title": "魔法手电筒 · 夜游森林寻字",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "hanzi_magic",
+          "args": {
+            "title": "魔法手电筒 · 夜游森林寻字",
+            "theme": "night",
+            "mode": "flashlight",
+            "flashlight_scene": "night_forest",
+            "seed": 301,
+            "cards": [
+              {
+                "id": "yue_f",
+                "glyph": "月",
+                "pinyin": "yuè",
+                "meaning": "月亮",
+                "learn_say": "月！夜空里弯弯的月牙，这就是月！",
+                "blind_say": "竖起小耳朵：月，夜空里弯弯像小船的那个字！",
+                "post_say": "找对啦！这就是月！",
+                "spot": {
+                  "x": 76,
+                  "y": 24,
+                  "label": "夜空弯月"
+                }
+              },
+              {
+                "id": "xing_f",
+                "glyph": "星",
+                "pinyin": "xīng",
+                "meaning": "星星",
+                "learn_say": "星！夜空里一闪一闪发光，这就是星！",
+                "blind_say": "仔细听哦：星，在夜空里眨眼睛闪闪亮的那个字！",
+                "post_say": "答对啦！这就是星！",
+                "spot": {
+                  "x": 30,
+                  "y": 22,
+                  "label": "闪亮星光"
+                }
+              },
+              {
+                "id": "niao_f",
+                "glyph": "鸟",
+                "pinyin": "niǎo",
+                "meaning": "小鸟",
+                "learn_say": "鸟！站在树枝上啾啾唱，这就是鸟！",
+                "blind_say": "听声音找字：鸟，拍拍翅膀在枝头唱歌的那个字！",
+                "post_say": "真棒！这就是鸟！",
+                "spot": {
+                  "x": 20,
+                  "y": 48,
+                  "label": "枝头小鸟"
+                }
+              },
+              {
+                "id": "yu_f",
+                "glyph": "鱼",
+                "pinyin": "yú",
+                "meaning": "小鱼",
+                "learn_say": "鱼！在森林小河里游来游去，这就是鱼！",
+                "blind_say": "小耳朵听好：鱼，在小河里吐泡泡游水的那个字！",
+                "post_say": "厉害！这就是鱼！",
+                "spot": {
+                  "x": 70,
+                  "y": 76,
+                  "label": "小河游鱼"
+                }
+              },
+              {
+                "id": "hua_f",
+                "glyph": "花",
+                "pinyin": "huā",
+                "meaning": "花朵",
+                "learn_say": "花！草地上绽放的五瓣小花，这就是花！",
+                "blind_say": "听一听波波念的是谁：花，草地上香喷喷绽放的那个字！",
+                "post_say": "全对啦！这就是花！",
+                "spot": {
+                  "x": 38,
+                  "y": 74,
+                  "label": "草地花朵"
+                }
+              }
+            ]
+          },
+          "hanzi": [
+            "月",
+            "星",
+            "鸟",
+            "鱼",
+            "花"
+          ],
+          "subtitle": "拖动魔法手电筒照亮夜游森林，把藏起来的汉字收进图鉴再盲听找字！",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "knowledge_points": [
+              "literacy.pictograph_nature",
+              "literacy.pictograph_animals_plants",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "tags": [
+              "魔法手电筒",
+              "全景绘本寻字",
+              "零泄题盲听"
+            ],
+            "learning_goals": [
+              "在夜游森林全景画中探索收集月、星、鸟、鱼、花并盲听辨字"
+            ],
+            "play_mode": "flashlight"
+          }
+        },
+        {
+          "id": "hanzi-flashlight-farm",
+          "title": "魔法手电筒 · 阳光农场寻字",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "hanzi_magic",
+          "args": {
+            "title": "魔法手电筒 · 阳光农场寻字",
+            "theme": "meadow",
+            "mode": "flashlight",
+            "flashlight_scene": "sunny_farm",
+            "seed": 302,
+            "cards": [
+              {
+                "id": "ri_f",
+                "glyph": "日",
+                "pinyin": "rì",
+                "meaning": "太阳",
+                "learn_say": "日！高挂天空暖洋洋的太阳公公，这就是日！",
+                "blind_say": "竖起小耳朵：日，暖洋洋照亮大地的那个字！",
+                "post_say": "找对啦！这就是日！",
+                "spot": {
+                  "x": 78,
+                  "y": 24,
+                  "label": "天空太阳"
+                }
+              },
+              {
+                "id": "shan_f",
+                "glyph": "山",
+                "pinyin": "shān",
+                "meaning": "大山",
+                "learn_say": "山！远处高高低低的绿色峰峦，这就是山！",
+                "blind_say": "仔细听哦：山，远处高高低低三座峰头的那个字！",
+                "post_say": "答对啦！这就是山！",
+                "spot": {
+                  "x": 34,
+                  "y": 36,
+                  "label": "远处青峰"
+                }
+              },
+              {
+                "id": "ma_f",
+                "glyph": "马",
+                "pinyin": "mǎ",
+                "meaning": "小马",
+                "learn_say": "马！在草原上哒哒奔跑的小马，这就是马！",
+                "blind_say": "听声音找字：马，在草原上哒哒奔跑的那个字！",
+                "post_say": "真棒！这就是马！",
+                "spot": {
+                  "x": 28,
+                  "y": 72,
+                  "label": "草原小马"
+                }
+              },
+              {
+                "id": "niu_f",
+                "glyph": "牛",
+                "pinyin": "niú",
+                "meaning": "小牛",
+                "learn_say": "牛！长着弯弯犄角哞哞叫的小牛，这就是牛！",
+                "blind_say": "小耳朵听好：牛，长着弯弯犄角哞哞叫的那个字！",
+                "post_say": "厉害！这就是牛！",
+                "spot": {
+                  "x": 54,
+                  "y": 74,
+                  "label": "农场小牛"
+                }
+              },
+              {
+                "id": "yang_f",
+                "glyph": "羊",
+                "pinyin": "yáng",
+                "meaning": "小羊",
+                "learn_say": "羊！毛茸茸白白嫩嫩咩咩叫的小羊，这就是羊！",
+                "blind_say": "听一听波波念的是谁：羊，毛茸茸咩咩叫的那个字！",
+                "post_say": "全对啦！这就是羊！",
+                "spot": {
+                  "x": 78,
+                  "y": 72,
+                  "label": "草地小羊"
+                }
+              }
+            ]
+          },
+          "hanzi": [
+            "日",
+            "山",
+            "马",
+            "牛",
+            "羊"
+          ],
+          "subtitle": "用手电筒光束在阳光农场找齐五个宝贝汉字，再来听音闯关吧！",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "knowledge_points": [
+              "literacy.pictograph_nature",
+              "literacy.pictograph_animals_plants",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "tags": [
+              "魔法手电筒",
+              "阳光农场寻字",
+              "零泄题盲听"
+            ],
+            "learning_goals": [
+              "在阳光农场全景画中探索收集日、山、马、牛、羊并盲听辨字"
+            ],
+            "play_mode": "flashlight"
+          }
+        }
+      ]
+    }
+  ]
+}

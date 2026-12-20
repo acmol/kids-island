@@ -188,6 +188,7 @@ const state = {
   demoEchoGuardUntil: 0,
   demoUnduckTimer: null,
   demoDuckingMic: false,
+  blindMode: { active: false, forbidden: [], safeText: "" },
 };
 
 /* ---------- 基础工具 ---------- */
@@ -1262,6 +1263,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     }
     state.templateState = null;
     state.htmlSummary = null;
+    state.blindMode = { active: false, forbidden: [], safeText: "" };
     if (state.gameFinish) state.gameFinish.onStageReset();
     if (state.voiceRouter) {
       if (cmd.kind === "template" && cmd.template === "speak_quest") {
@@ -1295,7 +1297,15 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     return;
   }
   if (cmd.op === "subtitle.speak") {
-    state.subtitle.speak(cmd);
+    let speakCmd = cmd;
+    if (state.blindMode && state.blindMode.active && typeof cmd.text === "string") {
+      const low = cmd.text.toLowerCase();
+      const leaked = (state.blindMode.forbidden || []).some((tok) => tok && low.includes(String(tok).toLowerCase()));
+      if (leaked) {
+        speakCmd = { ...cmd, text: state.blindMode.safeText || "竖起小耳朵仔细听，点出对应的汉字吧！" };
+      }
+    }
+    state.subtitle.speak(speakCmd);
     scheduleStateReport();
     return;
   }
@@ -1442,6 +1452,20 @@ function handleStageEvent(name, data) {
     }
   } else if (name === "stage.demo_speak") {
     handleUserDemoSpeak(data && typeof data === "object" ? data : {});
+  } else if (name === "stage.blind_mode") {
+    const active = !!(data && data.active);
+    const forbidden = active && Array.isArray(data.forbidden)
+      ? data.forbidden.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 24)
+      : [];
+    const safeText = active && typeof data.safe_subtitle === "string" && data.safe_subtitle.trim()
+      ? data.safe_subtitle.trim().slice(0, 80)
+      : "仔细辨别声音，点出波波念的魔法字！";
+    state.blindMode = { active, forbidden, safeText };
+    if (active && state.subtitle) {
+      // 立即静默覆盖主舞台底部字幕，避免课前包含汉字清单的 subtitle 留在屏幕上泄题
+      state.subtitle.speak({ text: safeText, mood: "curious" }, { local: true, silent: true });
+    }
+    scheduleStateReport();
   } else if (name === "voice.probe") {
     if (state.stage && state.voiceCall) {
       const muted = isVoiceCallSuppressing();

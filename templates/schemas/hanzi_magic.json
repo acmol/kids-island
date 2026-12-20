@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kids-island.local/schemas/hanzi_magic.json",
+  "title": "hanzi_magic 绘本多玩法识字模板参数（活画魔法剧场 / 汉字积木造字工坊 / 魔法手电筒寻字）",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": { "type": "string", "maxLength": 40 },
+    "theme": { "type": "string", "enum": ["meadow", "ocean", "forest", "night"] },
+    "mode": { "type": "string", "enum": ["theater", "blocks", "flashlight"] },
+    "world_scene": {
+      "type": "string",
+      "enum": ["valley", "starry_garden", "animal_meadow", "home_room", "color_studio", "action_park"]
+    },
+    "flashlight_scene": {
+      "type": "string",
+      "enum": ["night_forest", "sunny_farm", "ocean_sky", "home_town"]
+    },
+    "seed": { "type": "integer" },
+    "voice": { "type": "boolean" },
+    "idle_sec": { "type": "integer", "minimum": 5, "maximum": 300 },
+    "cards": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "glyph"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "glyph": { "type": "string", "minLength": 1, "maxLength": 4 },
+          "pinyin": { "type": "string", "maxLength": 16 },
+          "meaning": { "type": "string", "maxLength": 24 },
+          "learn_say": { "type": "string", "maxLength": 80 },
+          "blind_say": { "type": "string", "maxLength": 80 },
+          "post_say": { "type": "string", "maxLength": 80 },
+          "pic_svg": { "type": "string", "maxLength": 12000 },
+          "oracle_svg": { "type": "string", "maxLength": 12000 },
+          "spell_cue": { "type": "string", "maxLength": 40 },
+          "spell_done": { "type": "string", "maxLength": 60 },
+          "spell_gentle": { "type": "string", "maxLength": 60 },
+          "spot": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "x": { "type": "number", "minimum": 8, "maximum": 92 },
+              "y": { "type": "number", "minimum": 12, "maximum": 88 },
+              "label": { "type": "string", "maxLength": 20 }
+            }
+          }
+        }
+      }
+    },
+    "recipes": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "glyph", "parts"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "glyph": { "type": "string", "minLength": 1, "maxLength": 4 },
+          "pinyin": { "type": "string", "maxLength": 16 },
+          "meaning": { "type": "string", "maxLength": 24 },
+          "parts": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "string", "minLength": 1, "maxLength": 4 }
+          },
+          "part_labels": {
+            "type": "object",
+            "additionalProperties": { "type": "string", "maxLength": 12 }
+          },
+          "distractors": {
+            "type": "array",
+            "maxItems": 4,
+            "items": { "type": "string", "minLength": 1, "maxLength": 4 }
+          },
+          "cue": { "type": "string", "maxLength": 60 },
+          "fused_say": { "type": "string", "maxLength": 80 },
+          "blind_say": { "type": "string", "maxLength": 80 },
+          "post_say": { "type": "string", "maxLength": 80 },
+          "scene_key": { "type": "string", "maxLength": 24 },
+          "before_svg": { "type": "string", "maxLength": 12000 },
+          "after_svg": { "type": "string", "maxLength": 12000 }
+        }
+      }
+    },
+    "quiz": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rounds": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "options": { "type": "integer", "minimum": 2, "maximum": 4 },
+        "questions": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["answers"],
+            "properties": {
+              "say": { "type": "string", "maxLength": 80 },
+              "prompt": { "type": "string", "maxLength": 60 },
+              "answers": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 2,
+                "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+              },
+              "options": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 4,
+                "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

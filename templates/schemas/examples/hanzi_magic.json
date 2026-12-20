@@ -1,0 +1,52 @@
+{
+  "template": "hanzi_magic",
+  "variants": [
+    {
+      "name": "theater_nature",
+      "args": {
+        "title": "活画魔法剧场 · 自然四宝",
+        "theme": "meadow",
+        "mode": "theater",
+        "world_scene": "valley",
+        "seed": 7,
+        "cards": [
+          { "id": "ri", "glyph": "日", "pinyin": "rì", "meaning": "太阳", "learn_say": "日！圆圆的太阳公公，变成汉字就是日！", "blind_say": "竖起小耳朵听好啦：日，太阳公公的那个字！", "spell_cue": "照亮黑夜天空", "spell_done": "哇！太阳升起来，山谷亮堂堂啦！" },
+          { "id": "shui", "glyph": "水", "pinyin": "shuǐ", "meaning": "流水", "learn_say": "水！哗啦啦的小河波纹，变成汉字就是水！", "blind_say": "仔细听哦：水，哗啦啦流淌的那个字！", "spell_cue": "浇醒口渴小花", "spell_done": "哗啦啦！小花喝饱了水，砰地开花啦！" },
+          { "id": "huo", "glyph": "火", "pinyin": "huǒ", "meaning": "火焰", "learn_say": "火！暖暖跳动的小火苗，变成汉字就是火！", "blind_say": "听一听波波念的是谁：火，暖洋洋会跳动的那个字！", "spell_cue": "煮热冰凉汤锅", "spell_done": "呼啦！小火苗把汤煮得咕嘟咕嘟香喷喷！" },
+          { "id": "mu", "glyph": "木", "pinyin": "mù", "meaning": "树木", "learn_say": "木！长着树枝和树根的大树，变成汉字就是木！", "blind_say": "小耳朵注意听：木，长着树枝和树根的那个字！", "spell_cue": "搭座木桥过河", "spell_done": "咔哒！大木桥搭好啦，小熊开心跑过河！" }
+        ]
+      }
+    },
+    {
+      "name": "blocks_huiyi",
+      "args": {
+        "title": "汉字积木造字工坊 · 会意拼字",
+        "theme": "forest",
+        "mode": "blocks",
+        "seed": 11,
+        "recipes": [
+          { "id": "kan", "glyph": "看", "pinyin": "kàn", "meaning": "看见", "parts": ["手", "目"], "distractors": ["木", "日"], "scene_key": "kan", "cue": "把手搭在眼睛上面往远处望，拼出什么字？", "fused_say": "咔哒！手搭在目上往远处望，拼出了看！", "blind_say": "小耳朵听好：把手搭在眼睛上往远处望的那个字，看！" },
+          { "id": "xiu", "glyph": "休", "pinyin": "xiū", "meaning": "休息", "parts": ["人", "木"], "distractors": ["日", "目"], "scene_key": "xiu", "cue": "小人走累了靠着大树歇一会儿，拼拼看！", "fused_say": "咔哒！人靠着木头大树歇一会儿，拼出了休！", "blind_say": "竖起小耳朵听：小人靠在大树旁歇一会儿的那个字，休！" },
+          { "id": "ming", "glyph": "明", "pinyin": "míng", "meaning": "明亮", "parts": ["日", "月"], "distractors": ["人", "手"], "scene_key": "ming", "cue": "太阳和月亮一起照亮世界，拼拼看！", "fused_say": "咔哒！太阳日加上月亮月，拼出了明亮的明！", "blind_say": "仔细听声音：太阳和月亮一起照得亮堂堂的那个字，明！" },
+          { "id": "lin", "glyph": "林", "pinyin": "lín", "meaning": "树林", "parts": ["木", "木"], "distractors": ["日", "人"], "scene_key": "lin", "cue": "两棵大树手拉手变成小树林，拼拼看！", "fused_say": "咔哒！两棵木手拉手，拼出了树林的林！", "blind_say": "听一听波波念的是谁：两棵大树手拉手变成树林的那个字，林！" }
+        ]
+      }
+    },
+    {
+      "name": "flashlight_forest",
+      "args": {
+        "title": "魔法手电筒 · 夜游森林寻字",
+        "theme": "night",
+        "mode": "flashlight",
+        "flashlight_scene": "night_forest",
+        "seed": 19,
+        "cards": [
+          { "id": "yue", "glyph": "月", "pinyin": "yuè", "meaning": "月亮", "blind_say": "听好声音哦：月，夜空里弯弯像小船的那个字！", "spot": { "x": 76, "y": 24, "label": "弯弯月牙" } },
+          { "id": "xing", "glyph": "星", "pinyin": "xīng", "meaning": "星星", "blind_say": "竖起小耳朵：星，夜空里一闪一闪发光的那个字！", "spot": { "x": 28, "y": 22, "label": "亮亮星星" } },
+          { "id": "niao", "glyph": "鸟", "pinyin": "niǎo", "meaning": "小鸟", "blind_say": "仔细听哦：鸟，停在树枝上啾啾唱的那个字！", "spot": { "x": 24, "y": 54, "label": "枝头小鸟" } },
+          { "id": "yu", "glyph": "鱼", "pinyin": "yú", "meaning": "小鱼", "blind_say": "听声音找字：鱼，在小河里吐泡泡游水的那个字！", "spot": { "x": 72, "y": 74, "label": "河里小鱼" } }
+        ]
+      }
+    }
+  ]
+}

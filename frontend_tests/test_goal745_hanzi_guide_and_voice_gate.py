@@ -299,7 +299,8 @@ def test_w01_literacy_magic_visual_guide_and_voice_call_echo_gate_full_flow(serv
         assert "照亮黑夜变白天" in texts[0] and "挂起弯弯夜明灯" in texts[1]
         shot(page, shots_dir, "745-02-after-world-guide.png")
 
-        # 点击阶段②「听提示」按钮，验证顶层发声 + 上行麦门控
+        # 点击阶段②「听提示」按钮，验证顶层发声 + 上行麦门控（先等进场播报 350ms 防回声尾音释放）
+        wait_eval(page, "window.__sdk745.uplinkPaused === false", 4000)
         page.evaluate("() => { window.__ttsAudit.speaks.length = 0; window.__sdk745.setUplinkCalls.length = 0; }")
         fr.locator('[data-testid="btn-world-hear"]').click()
         wait_eval(page, "window.__ttsAudit.speaks.some(t => t.includes('照亮黑夜变白天'))", 4000)
@@ -427,6 +428,7 @@ def test_flash_card_blind_quiz_and_replay_work_in_voice_call(server_745, browser
             fr.locator('[data-testid="next-card"]').click()
             page.wait_for_timeout(120)
         fr.locator('[data-testid="replay"]').wait_for(timeout=6000)
+        wait_eval(page, "window.__sdk745.uplinkPaused === false", 4000)
 
         page.evaluate("() => { window.__ttsAudit.speaks.length = 0; window.__sdk745.setUplinkCalls.length = 0; }")
         fr.locator('[data-testid="replay"]').click()

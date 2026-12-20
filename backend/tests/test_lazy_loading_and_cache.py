@@ -162,3 +162,27 @@ def test_font_chunks_manifest_and_sw_shell_guards():
         "ZCOOLKuaiLe-Regular.ttf",
     ):
         assert forbidden not in shell_block, f"sw.js SHELL 严禁预载非首屏/课件资源: {forbidden}"
+
+
+def test_all_templates_match_sources_and_forbid_full_ttf():
+    """回归守卫（#737 返修）：全站全部 templates/*.html 必须与 templates_src/ 一致，且严禁任何模板引用 1.5MB 全量 TTF。"""
+    from tools.build_templates import build_all
+
+    built = build_all()
+    templates_dir = REPO_ROOT / "templates"
+    stale = [
+        name
+        for name, expected in built.items()
+        if not (templates_dir / f"{name}.html").is_file()
+        or (templates_dir / f"{name}.html").read_text("utf-8") != expected
+    ]
+    assert stale == [], f"templates/ 与 templates_src/ 不一致，请运行 python tools/build_templates.py: {stale}"
+
+    offenders: list[str] = []
+    for p in sorted(templates_dir.glob("*.html")):
+        if "ZCOOLKuaiLe-Regular.ttf" in p.read_text("utf-8"):
+            offenders.append(f"templates/{p.name}")
+    for p in sorted((REPO_ROOT / "templates_src").glob("*")):
+        if p.is_file() and "ZCOOLKuaiLe-Regular.ttf" in p.read_text("utf-8"):
+            offenders.append(f"templates_src/{p.name}")
+    assert offenders == [], f"以下模板仍引用 1.5MB 全量 ZCOOLKuaiLe-Regular.ttf: {offenders}"

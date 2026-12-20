@@ -339,6 +339,16 @@ export class StageManager {
     this.root.replaceChildren();
   }
 
+  showLoading(message = "小游戏正在打开…") {
+    this.token += 1;
+    this._cleanup();
+    this.root.dataset.stageKind = "loading";
+    this.root.dataset.stageToken = String(this.token);
+    const loading = el("div", "stage-loading", message);
+    loading.id = "stage-loading";
+    this.root.replaceChildren(loading);
+  }
+
   show(cmd, meta = {}) {
     this.token += 1;
     const token = this.token;

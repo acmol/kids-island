@@ -2142,6 +2142,9 @@ async function openLessonDrawer() {
 
 async function navigateToLesson(lesson) {
   if (!lesson || !state.profile) return;
+  if (state.stage) {
+    state.stage.showLoading(lesson.kind === "template" ? "小游戏正在打开…" : "小舞台正在打开…");
+  }
   closeLayer("lessons-layer");
   state.sfx.play("tap");
   state.pendingLessonMeta = lesson;

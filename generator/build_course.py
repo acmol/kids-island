@@ -183,6 +183,84 @@ def _build_flash_card_lesson(
     return res
 
 
+HANZI_SPELL_CUES: dict[str, str] = {
+    "日": "照亮黑夜变白天",
+    "月": "挂起弯弯夜明灯",
+    "山": "升起青青高矮峰",
+    "水": "浇醒口渴小花苗",
+    "火": "煮热冰凉汤锅啦",
+    "木": "搭座稳桥过大河",
+    "石": "铺出稳稳鹅卵路",
+    "土": "培好肥沃小花园",
+    "田": "种满金黄香稻穗",
+    "人": "叫来热心小伙伴",
+    "口": "张嘴唱响欢快歌",
+    "目": "睁亮双眼看远方",
+    "耳": "竖起双翼听歌声",
+    "手": "伸掌接住彩色球",
+    "足": "迈步跑向终点线",
+    "大": "吹出超级巨泡泡",
+    "小": "变出迷你袖珍伞",
+    "多": "装满整筐甜甜果",
+    "少": "留下一颗珍贵星",
+    "上": "搭起云梯往天爬",
+    "下": "顺着滑梯滑草坪",
+    "天": "展开湛蓝广阔空",
+    "地": "铺开绿油油草原",
+    "云": "飘来软绵绵棉花",
+    "鸟": "唤醒枝头百灵唱",
+    "鱼": "放进池塘摆尾游",
+    "虫": "藏进草丛爬呀爬",
+    "马": "奔腾草原哒哒跑",
+    "牛": "哞哞耕地力气足",
+    "羊": "咩咩吃草白毛卷",
+    "花": "绽放五瓣香缤纷",
+    "草": "钻出嫩绿春芽儿",
+    "果": "挂满枝头甜滋滋",
+    "雨": "洒下清凉滴答滴",
+    "风": "吹转彩色小风车",
+    "雪": "飘落晶莹白绒片",
+    "星": "点亮夜空眨呀眨",
+    "门": "推开木扇进屋来",
+    "车": "发动轮子嘟嘟跑",
+    "船": "扬起白帆渡碧波",
+    "家": "点亮温馨暖灯屋",
+    "爸": "高大肩膀扛起我",
+    "妈": "温柔拥抱哄我睡",
+    "爱": "送上暖暖红心意",
+    "吃": "品尝香喷喷美餐",
+    "喝": "咕咚补充清凉饮",
+    "走": "稳稳迈开轻快步",
+    "飞": "展开翅膀冲云霄",
+    "开": "拧动钥匙启宝箱",
+    "关": "轻轻合拢防风窗",
+    "红": "涂出鲜艳熟番茄",
+    "黄": "涂出灿烂向日葵",
+    "蓝": "涂出清澈晴朗海",
+    "绿": "涂出翠嫩新树叶",
+    "高": "搭起直冲云端塔",
+    "矮": "变出贴地小板凳",
+    "长": "拉出蜿蜒绵延绳",
+    "短": "剪出迷你小小尺",
+    "快": "加速冲刺像闪电",
+    "慢": "悠闲爬行像蜗牛",
+    "笑": "弯起嘴角乐哈哈",
+    "哭": "滴落伤心小泪珠",
+    "看": "搭手遮眉望远处",
+    "听": "凑近海螺辨涛声",
+}
+
+
+def _spell_cue_for(ch: str, meaning: str) -> str:
+    cue = HANZI_SPELL_CUES.get(ch)
+    if cue and ch not in cue:
+        return cue
+    clean_meaning = meaning.replace(ch, "").strip()
+    if clean_meaning:
+        return f"召唤魔法{clean_meaning}"[:16]
+    return f"点亮第{ord(ch) % 9 + 1}号魔法阵"
+
+
 def _build_hanzi_magic_lesson(
     week_num: int,
     stage: str,
@@ -221,6 +299,7 @@ def _build_hanzi_magic_lesson(
         meaning = str(meta.get("meaning") or ch)[:20]
         say = str(meta.get("say") or f"{ch}，{meaning}的{ch}")[:40]
         pic_svg, line_svg = hanzi_evolution_svgs(ch)
+        cue = _spell_cue_for(ch, meaning)
         card: dict[str, Any] = {
             "id": cid,
             "glyph": ch,
@@ -231,8 +310,9 @@ def _build_hanzi_magic_lesson(
             "post_say": f"答对啦！这就是{ch}！"[:60],
             "pic_svg": pic_svg,
             "oracle_svg": line_svg,
-            "spell_cue": "施展魔法唤醒宝贝",
+            "spell_cue": cue,
             "spell_done": f"太棒啦！魔法生效，变出了{meaning}！"[:56],
+            "spell_gentle": f"这个框想{cue}哦，看看图画轮廓再换一个字试试！"[:56],
         }
         if mode == "flashlight":
             sp = fl_spots[idx % len(fl_spots)]

@@ -159,3 +159,48 @@ def test_hanzi_magic_svg_and_source_security_clean():
                         raw = str(card.get(field) or "").lower().replace("http://www.w3.org/2000/svg", "")
                         for bad in ("<script", "onerror=", "onload=", "javascript:", "http://", "https://"):
                             assert bad not in raw, f"{les.id} {card.get('id')} {field} contains {bad}"
+
+
+def test_745_all_theater_spell_cues_unique_non_generic_and_zero_glyph_leak():
+    """目标 #745：全 12 周与体验包全部 hanzi_magic theater 课前 4 框情景提示互不重复、非占位词、绝不泄目标字。"""
+    cs = CourseStore(ROOT / "courses")
+    checked = 0
+    for lp in cs.packs():
+        for w in lp.pack.weeks:
+            for les in w.lessons:
+                if les.template != "hanzi_magic":
+                    continue
+                args = les.args or {}
+                if (args.get("mode") or "theater") != "theater":
+                    continue
+                world_cards = (args.get("cards") or [])[:4]
+                assert len(world_cards) >= 2, les.id
+                cues = [str(c.get("spell_cue") or "").strip() for c in world_cards]
+                assert len(set(cues)) == len(cues), f"{les.id} 存在重复 spell_cue: {cues}"
+                for c in world_cards:
+                    cue = str(c.get("spell_cue") or "").strip()
+                    glyph = str(c.get("glyph") or "")
+                    assert cue and cue != "施展魔法唤醒宝贝", f"{les.id}({glyph}) 仍为占位词: {cue!r}"
+                    assert glyph not in cue, f"{les.id}({glyph}) spell_cue 泄字: {cue!r}"
+                checked += 1
+    assert checked >= 12
+
+
+def test_745_mutation_validator_rejects_duplicate_or_placeholder_spell_cues():
+    """目标 #745 反向变异验证：故意将 w01-literacy-magic 恢复为相同占位词或泄出目标字，校验器必须报错拒绝。"""
+    pack_dir = ROOT / "courses" / "age-4-5"
+    base = json.loads((pack_dir / "course-pack.json").read_text("utf-8"))
+
+    m_dup = copy.deepcopy(base)
+    hm = next(l for l in m_dup["weeks"][0]["lessons"] if l["id"] == "w01-literacy-magic")
+    for c in hm["args"]["cards"][:4]:
+        c["spell_cue"] = "施展魔法唤醒宝贝"
+    with pytest.raises(ValidationFailure, match="duplicate theater spell_cue"):
+        validate_course_pack(m_dup, pack_dir)
+
+    m_leak = copy.deepcopy(base)
+    hm2 = next(l for l in m_leak["weeks"][0]["lessons"] if l["id"] == "w01-literacy-magic")
+    hm2["args"]["cards"][0]["spell_cue"] = "拖来点亮日出"
+    with pytest.raises(ValidationFailure, match="leaks target glyph '日'"):
+        validate_course_pack(m_leak, pack_dir)
+

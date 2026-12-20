@@ -537,8 +537,9 @@
                 "post_say": "答对啦！这就是日！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"50\" r=\"24\" fill=\"#ffd75e\" stroke=\"#e09020\" stroke-width=\"5\"/><g stroke=\"#ffaa33\" stroke-width=\"5\" stroke-linecap=\"round\"><line x1=\"50\" y1=\"10\" x2=\"50\" y2=\"20\"/><line x1=\"50\" y1=\"80\" x2=\"50\" y2=\"90\"/><line x1=\"10\" y1=\"50\" x2=\"20\" y2=\"50\"/><line x1=\"80\" y1=\"50\" x2=\"90\" y2=\"50\"/><line x1=\"22\" y1=\"22\" x2=\"29\" y2=\"29\"/><line x1=\"71\" y1=\"71\" x2=\"78\" y2=\"78\"/><line x1=\"78\" y1=\"22\" x2=\"71\" y2=\"29\"/><line x1=\"29\" y1=\"71\" x2=\"22\" y2=\"78\"/></g></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"50\" r=\"30\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\"/><circle cx=\"50\" cy=\"50\" r=\"6\" fill=\"#8f5d2c\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了太阳！"
+                "spell_cue": "照亮黑夜变白天",
+                "spell_done": "太棒啦！魔法生效，变出了太阳！",
+                "spell_gentle": "这个框想照亮黑夜变白天哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "yue",
@@ -550,8 +551,9 @@
                 "post_say": "答对啦！这就是月！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M64 14 C36 18 22 38 24 58 C26 78 44 90 66 86 C48 80 42 66 42 52 C42 36 50 24 64 14 Z\" fill=\"#ffd75e\" stroke=\"#d49a18\" stroke-width=\"5\" stroke-linejoin=\"round\"/><circle cx=\"72\" cy=\"30\" r=\"4\" fill=\"#fff0a6\"/><circle cx=\"78\" cy=\"48\" r=\"3\" fill=\"#fff0a6\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M64 16 C40 22 30 42 32 60 C34 78 48 88 64 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/><line x1=\"48\" y1=\"48\" x2=\"60\" y2=\"48\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了月亮！"
+                "spell_cue": "挂起弯弯夜明灯",
+                "spell_done": "太棒啦！魔法生效，变出了月亮！",
+                "spell_gentle": "这个框想挂起弯弯夜明灯哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "shan",
@@ -563,8 +565,9 @@
                 "post_say": "答对啦！这就是山！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M10 82 L32 38 L50 62 L68 24 L90 82 Z\" fill=\"#7fd47a\" stroke=\"#4ba557\" stroke-width=\"5\" stroke-linejoin=\"round\"/><path d=\"M60 40 L68 24 L76 40 Z\" fill=\"#ffffff\" opacity=\"0.85\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M22 36 L22 78 L78 78 L78 40 M50 22 L50 78\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了大山！"
+                "spell_cue": "升起青青高矮峰",
+                "spell_done": "太棒啦！魔法生效，变出了大山！",
+                "spell_gentle": "这个框想升起青青高矮峰哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "shui",
@@ -576,8 +579,9 @@
                 "post_say": "答对啦！这就是水！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M22 24 Q34 40 22 56 Q10 72 22 86\" fill=\"none\" stroke=\"#6cc4ee\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M50 16 Q64 38 50 56 Q36 74 50 88\" fill=\"none\" stroke=\"#3f93c4\" stroke-width=\"8\" stroke-linecap=\"round\"/><path d=\"M78 24 Q90 40 78 56 Q66 72 78 86\" fill=\"none\" stroke=\"#6cc4ee\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 18 L50 84 M26 36 Q38 50 24 68 M74 36 Q62 50 76 68\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了流水！"
+                "spell_cue": "浇醒口渴小花苗",
+                "spell_done": "太棒啦！魔法生效，变出了流水！",
+                "spell_gentle": "这个框想浇醒口渴小花苗哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "huo",
@@ -589,8 +593,9 @@
                 "post_say": "答对啦！这就是火！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 12 C68 34 80 48 76 68 C73 82 62 90 50 90 C38 90 27 82 24 68 C20 48 32 34 50 12 Z\" fill=\"#ff7a45\" stroke=\"#d94826\" stroke-width=\"4\"/><path d=\"M50 38 C60 52 64 62 60 74 C57 82 54 85 50 85 C46 85 43 82 40 74 C36 62 40 52 50 38 Z\" fill=\"#ffd75e\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 20 C50 56 38 72 24 84 M50 56 C58 68 68 78 78 84 M28 42 L34 54 M72 42 L66 54\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了火焰！"
+                "spell_cue": "煮热冰凉汤锅啦",
+                "spell_done": "太棒啦！魔法生效，变出了火焰！",
+                "spell_gentle": "这个框想煮热冰凉汤锅啦哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "mu_wood",
@@ -602,8 +607,9 @@
                 "post_say": "答对啦！这就是木！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><line x1=\"50\" y1=\"36\" x2=\"50\" y2=\"86\" stroke=\"#a66b38\" stroke-width=\"10\" stroke-linecap=\"round\"/><circle cx=\"50\" cy=\"34\" r=\"24\" fill=\"#7fd47a\" stroke=\"#4ba557\" stroke-width=\"5\"/><circle cx=\"32\" cy=\"42\" r=\"14\" fill=\"#8fe08a\"/><circle cx=\"68\" cy=\"42\" r=\"14\" fill=\"#8fe08a\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 16 L50 86 M22 40 Q50 50 78 40 M24 80 Q50 62 76 80\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了树木！"
+                "spell_cue": "搭座稳桥过大河",
+                "spell_done": "太棒啦！魔法生效，变出了树木！",
+                "spell_gentle": "这个框想搭座稳桥过大河哦，看看图画轮廓再换一个字试试！"
               }
             ],
             "quiz": {
@@ -1228,8 +1234,9 @@
                 "post_say": "答对啦！这就是石！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M18 30 L84 30 L84 42 L36 42 L24 82 L14 82 Z\" fill=\"#c98b4e\" stroke=\"#8f5d2c\" stroke-width=\"4\"/><ellipse cx=\"58\" cy=\"68\" rx=\"22\" ry=\"16\" fill=\"#b8c0cc\" stroke=\"#7d8794\" stroke-width=\"5\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M18 26 L80 26 M38 26 L22 76 M40 54 L76 54 L76 80 L40 80 Z\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了石头！"
+                "spell_cue": "铺出稳稳鹅卵路",
+                "spell_done": "太棒啦！魔法生效，变出了石头！",
+                "spell_gentle": "这个框想铺出稳稳鹅卵路哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "tu",
@@ -1241,8 +1248,9 @@
                 "post_say": "答对啦！这就是土！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12 82 L88 82\" stroke=\"#8f5d2c\" stroke-width=\"8\" stroke-linecap=\"round\"/><path d=\"M24 82 Q50 32 76 82 Z\" fill=\"#c98b4e\" stroke=\"#8f5d2c\" stroke-width=\"5\"/><path d=\"M50 22 L50 48 M50 32 Q62 22 66 32\" fill=\"none\" stroke=\"#4ba557\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 18 L50 82 M28 48 L72 48 M16 82 L84 82\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了泥土！"
+                "spell_cue": "培好肥沃小花园",
+                "spell_done": "太棒啦！魔法生效，变出了泥土！",
+                "spell_gentle": "这个框想培好肥沃小花园哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "tian_field",
@@ -1254,8 +1262,9 @@
                 "post_say": "答对啦！这就是田！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"16\" y=\"18\" width=\"68\" height=\"64\" rx=\"10\" fill=\"#a8e38a\" stroke=\"#4ba557\" stroke-width=\"5\"/><line x1=\"50\" y1=\"18\" x2=\"50\" y2=\"82\" stroke=\"#4ba557\" stroke-width=\"5\"/><line x1=\"16\" y1=\"50\" x2=\"84\" y2=\"50\" stroke=\"#4ba557\" stroke-width=\"5\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"20\" y=\"20\" width=\"60\" height=\"60\" rx=\"6\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\"/><line x1=\"50\" y1=\"20\" x2=\"50\" y2=\"80\" stroke=\"#8f5d2c\" stroke-width=\"6\"/><line x1=\"20\" y1=\"50\" x2=\"80\" y2=\"50\" stroke=\"#8f5d2c\" stroke-width=\"6\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了田地！"
+                "spell_cue": "种满金黄香稻穗",
+                "spell_done": "太棒啦！魔法生效，变出了田地！",
+                "spell_gentle": "这个框想种满金黄香稻穗哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "ren",
@@ -1267,8 +1276,9 @@
                 "post_say": "答对啦！这就是人！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"24\" r=\"13\" fill=\"#ffd9b3\" stroke=\"#d98c4a\" stroke-width=\"4\"/><path d=\"M50 38 L50 58 M50 58 L30 86 M50 58 L70 86 M30 48 L70 48\" fill=\"none\" stroke=\"#5599e8\" stroke-width=\"8\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M54 20 C48 48 36 70 22 84 M48 48 C58 64 68 76 78 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了小人！"
+                "spell_cue": "叫来热心小伙伴",
+                "spell_done": "太棒啦！魔法生效，变出了小人！",
+                "spell_gentle": "这个框想叫来热心小伙伴哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "kou",
@@ -1280,8 +1290,9 @@
                 "post_say": "答对啦！这就是口！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M22 46 Q50 32 78 46 Q74 78 50 78 Q26 78 22 46 Z\" fill=\"#ff9fb5\" stroke=\"#d9647f\" stroke-width=\"5\"/><path d=\"M36 52 Q50 48 64 52\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"22\" y=\"28\" width=\"56\" height=\"44\" rx=\"8\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了嘴巴！"
+                "spell_cue": "张嘴唱响欢快歌",
+                "spell_done": "太棒啦！魔法生效，变出了嘴巴！",
+                "spell_gentle": "这个框想张嘴唱响欢快歌哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "mu_eye",
@@ -1293,8 +1304,9 @@
                 "post_say": "答对啦！这就是目！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12 50 Q50 20 88 50 Q50 80 12 50 Z\" fill=\"#ffffff\" stroke=\"#4a3423\" stroke-width=\"5\"/><circle cx=\"50\" cy=\"50\" r=\"14\" fill=\"#5599e8\"/><circle cx=\"50\" cy=\"50\" r=\"6\" fill=\"#2c2420\"/><circle cx=\"55\" cy=\"45\" r=\"3\" fill=\"#ffffff\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"28\" y=\"18\" width=\"44\" height=\"64\" rx=\"6\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\"/><line x1=\"28\" y1=\"40\" x2=\"72\" y2=\"40\" stroke=\"#8f5d2c\" stroke-width=\"6\"/><line x1=\"28\" y1=\"60\" x2=\"72\" y2=\"60\" stroke=\"#8f5d2c\" stroke-width=\"6\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了眼睛！"
+                "spell_cue": "睁亮双眼看远方",
+                "spell_done": "太棒啦！魔法生效，变出了眼睛！",
+                "spell_gentle": "这个框想睁亮双眼看远方哦，看看图画轮廓再换一个字试试！"
               }
             ],
             "quiz": {
@@ -1874,8 +1886,9 @@
                 "post_say": "答对啦！这就是耳！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M58 18 C32 18 22 42 28 62 C32 76 46 86 58 80 C68 75 68 62 56 58 C46 54 44 42 54 36 C64 30 68 18 58 18 Z\" fill=\"#ffd9b3\" stroke=\"#d98c4a\" stroke-width=\"5\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M24 22 L76 22 M34 22 L34 74 M66 22 L66 84 M34 42 L66 42 M34 58 L66 58 M22 76 L76 68\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了耳朵！"
+                "spell_cue": "竖起双翼听歌声",
+                "spell_done": "太棒啦！魔法生效，变出了耳朵！",
+                "spell_gentle": "这个框想竖起双翼听歌声哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "shou",
@@ -1887,8 +1900,9 @@
                 "post_say": "答对啦！这就是手！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"30\" y=\"46\" width=\"40\" height=\"36\" rx=\"14\" fill=\"#ffd9b3\" stroke=\"#d98c4a\" stroke-width=\"4\"/><g stroke=\"#d98c4a\" stroke-width=\"7\" stroke-linecap=\"round\"><line x1=\"34\" y1=\"48\" x2=\"26\" y2=\"26\"/><line x1=\"44\" y1=\"46\" x2=\"42\" y2=\"18\"/><line x1=\"56\" y1=\"46\" x2=\"58\" y2=\"18\"/><line x1=\"66\" y1=\"48\" x2=\"74\" y2=\"26\"/></g></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M64 18 L34 26 M26 42 L74 42 M20 60 L80 60 M50 24 L50 82 Q50 88 40 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了小手！"
+                "spell_cue": "伸掌接住彩色球",
+                "spell_done": "太棒啦！魔法生效，变出了小手！",
+                "spell_gentle": "这个框想伸掌接住彩色球哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "zu",
@@ -1900,8 +1914,9 @@
                 "post_say": "答对啦！这就是足！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"36\" y=\"16\" width=\"28\" height=\"24\" rx=\"6\" fill=\"#ffd9b3\" stroke=\"#d98c4a\" stroke-width=\"4\"/><path d=\"M50 40 L50 66 L76 66 L76 80 L28 80 L28 66 L36 66\" fill=\"#6cc4ee\" stroke=\"#3f93c4\" stroke-width=\"5\" stroke-linejoin=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"34\" y=\"18\" width=\"32\" height=\"22\" rx=\"4\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\"/><path d=\"M50 40 L50 76 M50 56 L72 56 M34 56 L22 82 M36 64 L78 82\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了小脚！"
+                "spell_cue": "迈步跑向终点线",
+                "spell_done": "太棒啦！魔法生效，变出了小脚！",
+                "spell_gentle": "这个框想迈步跑向终点线哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "da",
@@ -1913,8 +1928,9 @@
                 "post_say": "答对啦！这就是大！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"22\" r=\"11\" fill=\"#ffd75e\" stroke=\"#d4a017\" stroke-width=\"4\"/><path d=\"M18 46 L82 46 M50 34 L50 58 L26 84 M50 58 L74 84\" fill=\"none\" stroke=\"#ff7a45\" stroke-width=\"8\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M18 44 L82 44 M50 18 L50 54 L22 84 M50 54 L78 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了很大！"
+                "spell_cue": "吹出超级巨泡泡",
+                "spell_done": "太棒啦！魔法生效，变出了很大！",
+                "spell_gentle": "这个框想吹出超级巨泡泡哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "xiao",
@@ -1926,8 +1942,9 @@
                 "post_say": "答对啦！这就是小！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"50\" r=\"14\" fill=\"#ff9fb5\" stroke=\"#d9647f\" stroke-width=\"4\"/><circle cx=\"24\" cy=\"56\" r=\"7\" fill=\"#ffd75e\"/><circle cx=\"76\" cy=\"56\" r=\"7\" fill=\"#ffd75e\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 20 L50 82 Q50 86 42 82 M30 46 L20 66 M70 46 L80 66\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了很小！"
+                "spell_cue": "变出迷你袖珍伞",
+                "spell_done": "太棒啦！魔法生效，变出了很小！",
+                "spell_gentle": "这个框想变出迷你袖珍伞哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "duo",
@@ -1939,8 +1956,9 @@
                 "post_say": "答对啦！这就是多！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"30\" cy=\"34\" r=\"12\" fill=\"#ff6b6b\"/><circle cx=\"54\" cy=\"30\" r=\"12\" fill=\"#ffd75e\"/><circle cx=\"74\" cy=\"40\" r=\"12\" fill=\"#7fd47a\"/><circle cx=\"38\" cy=\"64\" r=\"12\" fill=\"#6cc4ee\"/><circle cx=\"64\" cy=\"68\" r=\"12\" fill=\"#b794f6\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M36 22 L22 44 M34 26 L62 26 L36 52 M48 50 L32 76 M46 56 L76 56 L46 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了很多！"
+                "spell_cue": "装满整筐甜甜果",
+                "spell_done": "太棒啦！魔法生效，变出了很多！",
+                "spell_gentle": "这个框想装满整筐甜甜果哦，看看图画轮廓再换一个字试试！"
               }
             ],
             "quiz": {
@@ -2556,8 +2574,9 @@
                 "post_say": "答对啦！这就是少！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"52\" r=\"14\" fill=\"#6cc4ee\" stroke=\"#3f93c4\" stroke-width=\"4\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 20 L50 62 M28 40 L20 56 M72 40 L80 56 M70 46 L26 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了很少！"
+                "spell_cue": "留下一颗珍贵星",
+                "spell_done": "太棒啦！魔法生效，变出了很少！",
+                "spell_gentle": "这个框想留下一颗珍贵星哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "shang",
@@ -2569,8 +2588,9 @@
                 "post_say": "答对啦！这就是上！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><line x1=\"16\" y1=\"76\" x2=\"84\" y2=\"76\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M50 20 L68 42 L56 42 L56 68 L44 68 L44 42 L32 42 Z\" fill=\"#ff9b45\" stroke=\"#d97734\" stroke-width=\"4\" stroke-linejoin=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 20 L50 78 M50 48 L74 48 M18 78 L82 78\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了上面！"
+                "spell_cue": "搭起云梯往天爬",
+                "spell_done": "太棒啦！魔法生效，变出了上面！",
+                "spell_gentle": "这个框想搭起云梯往天爬哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "xia",
@@ -2582,8 +2602,9 @@
                 "post_say": "答对啦！这就是下！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><line x1=\"16\" y1=\"24\" x2=\"84\" y2=\"24\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M50 82 L68 60 L56 60 L56 34 L44 34 L44 60 L32 60 Z\" fill=\"#6cc4ee\" stroke=\"#3f93c4\" stroke-width=\"4\" stroke-linejoin=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M18 24 L82 24 M50 24 L50 82 M50 48 L72 60\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了下面！"
+                "spell_cue": "顺着滑梯滑草坪",
+                "spell_done": "太棒啦！魔法生效，变出了下面！",
+                "spell_gentle": "这个框想顺着滑梯滑草坪哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "tian_sky",
@@ -2595,8 +2616,9 @@
                 "post_say": "答对啦！这就是天！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"10\" y=\"14\" width=\"80\" height=\"44\" rx=\"16\" fill=\"#8fd8ff\"/><circle cx=\"72\" cy=\"30\" r=\"10\" fill=\"#ffd75e\"/><path d=\"M22 44 Q32 34 42 44 Q50 38 56 46 L20 46 Z\" fill=\"#ffffff\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M22 24 L78 24 M18 46 L82 46 M50 24 L50 56 L22 84 M50 56 L78 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了天空！"
+                "spell_cue": "展开湛蓝广阔空",
+                "spell_done": "太棒啦！魔法生效，变出了天空！",
+                "spell_gentle": "这个框想展开湛蓝广阔空哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "di",
@@ -2608,8 +2630,9 @@
                 "post_say": "答对啦！这就是地！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M10 60 Q50 44 90 60 L90 86 L10 86 Z\" fill=\"#7fd47a\" stroke=\"#4ba557\" stroke-width=\"4\"/><circle cx=\"34\" cy=\"70\" r=\"5\" fill=\"#ffd75e\"/><circle cx=\"68\" cy=\"72\" r=\"5\" fill=\"#ff9fb5\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M16 48 L38 48 M28 24 L28 74 M16 78 L40 68 M48 48 L82 38 L80 64 M62 24 L62 66 M50 36 L50 78 Q50 84 82 82\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了大地！"
+                "spell_cue": "铺开绿油油草原",
+                "spell_done": "太棒啦！魔法生效，变出了大地！",
+                "spell_gentle": "这个框想铺开绿油油草原哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "yun",
@@ -2621,8 +2644,9 @@
                 "post_say": "答对啦！这就是云！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M24 70 C10 70 8 48 24 46 C26 26 54 22 62 38 C76 32 92 46 84 62 C92 66 88 74 76 72 Z\" fill=\"#ffffff\" stroke=\"#6cc4ee\" stroke-width=\"5\" stroke-linejoin=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M26 28 L74 28 M18 48 L82 48 M46 48 L26 76 L74 72 M66 60 L78 80\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了白云！"
+                "spell_cue": "飘来软绵绵棉花",
+                "spell_done": "太棒啦！魔法生效，变出了白云！",
+                "spell_gentle": "这个框想飘来软绵绵棉花哦，看看图画轮廓再换一个字试试！"
               }
             ],
             "quiz": {
@@ -3314,8 +3338,9 @@
                 "post_say": "答对啦！这就是鸟！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><ellipse cx=\"52\" cy=\"54\" rx=\"24\" ry=\"18\" fill=\"#6cc4ee\" stroke=\"#3f93c4\" stroke-width=\"4\"/><circle cx=\"34\" cy=\"36\" r=\"14\" fill=\"#6cc4ee\" stroke=\"#3f93c4\" stroke-width=\"4\"/><polygon points=\"20,36 10,40 20,44\" fill=\"#ffa04a\"/><circle cx=\"30\" cy=\"33\" r=\"3\" fill=\"#2c2420\"/><path d=\"M74 52 L90 42 L84 60 Z\" fill=\"#3f93c4\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M48 16 L36 28 L36 62 L76 62 L68 84 L54 80 M36 44 L66 44 M20 74 L82 74\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
+                "spell_cue": "唤醒枝头百灵唱",
                 "spell_done": "太棒啦！魔法生效，变出了小鸟！",
+                "spell_gentle": "这个框想唤醒枝头百灵唱哦，看看图画轮廓再换一个字试试！",
                 "spot": {
                   "x": 22,
                   "y": 28,
@@ -3332,8 +3357,9 @@
                 "post_say": "答对啦！这就是鱼！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M74 50 L92 32 L92 68 Z\" fill=\"#ffa04a\" stroke=\"#d97734\" stroke-width=\"4\"/><ellipse cx=\"46\" cy=\"50\" rx=\"30\" ry=\"22\" fill=\"#ffa04a\" stroke=\"#d97734\" stroke-width=\"4\"/><circle cx=\"30\" cy=\"44\" r=\"4\" fill=\"#2c2420\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M46 18 L32 34 L68 34 M28 40 L72 40 L68 68 L32 68 Z M50 40 L50 68 M30 54 L70 54 M20 82 L80 82\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
+                "spell_cue": "放进池塘摆尾游",
                 "spell_done": "太棒啦！魔法生效，变出了小鱼！",
+                "spell_gentle": "这个框想放进池塘摆尾游哦，看看图画轮廓再换一个字试试！",
                 "spot": {
                   "x": 76,
                   "y": 24,
@@ -3350,8 +3376,9 @@
                 "post_say": "答对啦！这就是虫！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"24\" cy=\"58\" r=\"11\" fill=\"#7fd47a\" stroke=\"#4ba557\" stroke-width=\"4\"/><circle cx=\"44\" cy=\"52\" r=\"11\" fill=\"#a8e38a\" stroke=\"#4ba557\" stroke-width=\"4\"/><circle cx=\"64\" cy=\"56\" r=\"11\" fill=\"#7fd47a\" stroke=\"#4ba557\" stroke-width=\"4\"/><circle cx=\"80\" cy=\"48\" r=\"12\" fill=\"#ff9fb5\" stroke=\"#d9647f\" stroke-width=\"4\"/><circle cx=\"84\" cy=\"45\" r=\"3\" fill=\"#2c2420\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"26\" y=\"34\" width=\"48\" height=\"24\" rx=\"4\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\"/><path d=\"M50 18 L50 78 M24 80 L76 74 M70 66 L82 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
+                "spell_cue": "藏进草丛爬呀爬",
                 "spell_done": "太棒啦！魔法生效，变出了小虫！",
+                "spell_gentle": "这个框想藏进草丛爬呀爬哦，看看图画轮廓再换一个字试试！",
                 "spot": {
                   "x": 26,
                   "y": 68,
@@ -3368,8 +3395,9 @@
                 "post_say": "答对啦！这就是马！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"30\" y=\"42\" width=\"42\" height=\"24\" rx=\"10\" fill=\"#c98b4e\" stroke=\"#8f5d2c\" stroke-width=\"4\"/><rect x=\"22\" y=\"22\" width=\"18\" height=\"26\" rx=\"8\" fill=\"#c98b4e\" stroke=\"#8f5d2c\" stroke-width=\"4\"/><line x1=\"36\" y1=\"66\" x2=\"36\" y2=\"86\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/><line x1=\"64\" y1=\"66\" x2=\"64\" y2=\"86\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M26 24 L68 24 L62 50 L28 50 L28 62 L76 62 L68 84 L56 80 M20 74 L76 74\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
+                "spell_cue": "奔腾草原哒哒跑",
                 "spell_done": "太棒啦！魔法生效，变出了小马！",
+                "spell_gentle": "这个框想奔腾草原哒哒跑哦，看看图画轮廓再换一个字试试！",
                 "spot": {
                   "x": 52,
                   "y": 54,
@@ -3386,8 +3414,9 @@
                 "post_say": "答对啦！这就是牛！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><ellipse cx=\"50\" cy=\"56\" rx=\"24\" ry=\"22\" fill=\"#fff0cf\" stroke=\"#8f5d2c\" stroke-width=\"5\"/><path d=\"M30 40 Q18 22 30 16 M70 40 Q82 22 70 16\" fill=\"none\" stroke=\"#c98b4e\" stroke-width=\"6\" stroke-linecap=\"round\"/><circle cx=\"42\" cy=\"50\" r=\"3\" fill=\"#2c2420\"/><circle cx=\"58\" cy=\"50\" r=\"3\" fill=\"#2c2420\"/><ellipse cx=\"50\" cy=\"66\" rx=\"12\" ry=\"8\" fill=\"#ff9fb5\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M32 22 L24 44 M28 38 L74 38 M18 58 L82 58 M50 18 L50 86\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
+                "spell_cue": "哞哞耕地力气足",
                 "spell_done": "太棒啦！魔法生效，变出了小牛！",
+                "spell_gentle": "这个框想哞哞耕地力气足哦，看看图画轮廓再换一个字试试！",
                 "spot": {
                   "x": 76,
                   "y": 72,
@@ -3404,8 +3433,9 @@
                 "post_say": "答对啦！这就是羊！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"54\" r=\"24\" fill=\"#ffffff\" stroke=\"#b8c0cc\" stroke-width=\"5\"/><path d=\"M30 36 C16 26 18 14 32 22 M70 36 C84 26 82 14 68 22\" fill=\"none\" stroke=\"#c98b4e\" stroke-width=\"6\" stroke-linecap=\"round\"/><circle cx=\"42\" cy=\"52\" r=\"3\" fill=\"#2c2420\"/><circle cx=\"58\" cy=\"52\" r=\"3\" fill=\"#2c2420\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M34 18 L42 30 M66 18 L58 30 M24 36 L76 36 M28 52 L72 52 M18 68 L82 68 M50 36 L50 86\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
+                "spell_cue": "咩咩吃草白毛卷",
                 "spell_done": "太棒啦！魔法生效，变出了小羊！",
+                "spell_gentle": "这个框想咩咩吃草白毛卷哦，看看图画轮廓再换一个字试试！",
                 "spot": {
                   "x": 42,
                   "y": 30,
@@ -3982,8 +4012,9 @@
                 "post_say": "答对啦！这就是花！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"28\" r=\"14\" fill=\"#ff9fb5\"/><circle cx=\"70\" cy=\"44\" r=\"14\" fill=\"#ff9fb5\"/><circle cx=\"62\" cy=\"66\" r=\"14\" fill=\"#ff9fb5\"/><circle cx=\"38\" cy=\"66\" r=\"14\" fill=\"#ff9fb5\"/><circle cx=\"30\" cy=\"44\" r=\"14\" fill=\"#ff9fb5\"/><circle cx=\"50\" cy=\"48\" r=\"12\" fill=\"#ffd75e\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 26 L80 26 M36 16 L36 34 M64 16 L64 34 M32 46 L22 76 M32 58 L32 82 M56 44 L56 80 Q56 84 80 82 M76 48 L56 64\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
+                "spell_cue": "绽放五瓣香缤纷",
                 "spell_done": "太棒啦！魔法生效，变出了花朵！",
+                "spell_gentle": "这个框想绽放五瓣香缤纷哦，看看图画轮廓再换一个字试试！",
                 "spot": {
                   "x": 22,
                   "y": 28,
@@ -4000,8 +4031,9 @@
                 "post_say": "答对啦！这就是草！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M24 82 Q24 44 16 28 M42 82 Q44 40 50 22 M60 82 Q62 46 72 30 M76 82 Q80 54 86 42\" fill=\"none\" stroke=\"#4ba557\" stroke-width=\"8\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 24 L80 24 M36 16 L36 32 M64 16 L64 32 M30 38 L70 38 L70 58 L30 58 Z M20 72 L80 72 M50 58 L50 86\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
+                "spell_cue": "钻出嫩绿春芽儿",
                 "spell_done": "太棒啦！魔法生效，变出了小草！",
+                "spell_gentle": "这个框想钻出嫩绿春芽儿哦，看看图画轮廓再换一个字试试！",
                 "spot": {
                   "x": 76,
                   "y": 24,
@@ -4018,8 +4050,9 @@
                 "post_say": "答对啦！这就是果！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"54\" r=\"26\" fill=\"#ff6b6b\" stroke=\"#c94444\" stroke-width=\"5\"/><path d=\"M50 28 Q54 16 62 12\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"5\" stroke-linecap=\"round\"/><ellipse cx=\"64\" cy=\"22\" rx=\"10\" ry=\"6\" fill=\"#7fd47a\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"26\" y=\"18\" width=\"48\" height=\"32\" rx=\"4\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\"/><path d=\"M26 34 L74 34 M50 18 L50 86 M18 62 L82 62 M50 62 L24 84 M50 62 L76 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
+                "spell_cue": "挂满枝头甜滋滋",
                 "spell_done": "太棒啦！魔法生效，变出了水果！",
+                "spell_gentle": "这个框想挂满枝头甜滋滋哦，看看图画轮廓再换一个字试试！",
                 "spot": {
                   "x": 26,
                   "y": 68,
@@ -4036,8 +4069,9 @@
                 "post_say": "答对啦！这就是雨！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M22 44 C12 44 12 26 26 26 C30 14 54 12 60 24 C74 20 86 30 80 44 Z\" fill=\"#b8d8f0\" stroke=\"#6cc4ee\" stroke-width=\"4\"/><g stroke=\"#3f93c4\" stroke-width=\"6\" stroke-linecap=\"round\"><line x1=\"30\" y1=\"54\" x2=\"26\" y2=\"70\"/><line x1=\"50\" y1=\"56\" x2=\"46\" y2=\"74\"/><line x1=\"70\" y1=\"54\" x2=\"66\" y2=\"70\"/></g></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 22 L80 22 M22 40 L22 80 M22 40 L78 40 L78 80 M50 22 L50 80\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/><circle cx=\"36\" cy=\"54\" r=\"4\" fill=\"#8f5d2c\"/><circle cx=\"36\" cy=\"68\" r=\"4\" fill=\"#8f5d2c\"/><circle cx=\"64\" cy=\"54\" r=\"4\" fill=\"#8f5d2c\"/><circle cx=\"64\" cy=\"68\" r=\"4\" fill=\"#8f5d2c\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
+                "spell_cue": "洒下清凉滴答滴",
                 "spell_done": "太棒啦！魔法生效，变出了下雨！",
+                "spell_gentle": "这个框想洒下清凉滴答滴哦，看看图画轮廓再换一个字试试！",
                 "spot": {
                   "x": 52,
                   "y": 54,
@@ -4054,8 +4088,9 @@
                 "post_say": "答对啦！这就是风！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M14 36 Q48 24 72 36 Q84 42 74 50 Q66 54 62 46\" fill=\"none\" stroke=\"#6cc4ee\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M18 58 Q54 48 80 60 Q88 66 78 74\" fill=\"none\" stroke=\"#8fe0a3\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M26 22 C26 56 24 72 16 84 M26 22 L72 22 C70 58 74 78 86 82 M42 40 L62 72 M62 40 L40 72\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
+                "spell_cue": "召唤魔法微",
                 "spell_done": "太棒啦！魔法生效，变出了微风！",
+                "spell_gentle": "这个框想召唤魔法微哦，看看图画轮廓再换一个字试试！",
                 "spot": {
                   "x": 76,
                   "y": 72,
@@ -4072,8 +4107,9 @@
                 "post_say": "答对啦！这就是雪！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><g stroke=\"#6cc4ee\" stroke-width=\"6\" stroke-linecap=\"round\"><line x1=\"50\" y1=\"14\" x2=\"50\" y2=\"86\"/><line x1=\"14\" y1=\"50\" x2=\"86\" y2=\"50\"/><line x1=\"24\" y1=\"24\" x2=\"76\" y2=\"76\"/><line x1=\"76\" y1=\"24\" x2=\"24\" y2=\"76\"/></g><circle cx=\"50\" cy=\"50\" r=\"10\" fill=\"#ffffff\" stroke=\"#6cc4ee\" stroke-width=\"4\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 20 L80 20 M24 34 L76 34 M50 20 L50 52 M28 58 L72 58 L72 82 L28 82 M32 70 L70 70\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
+                "spell_cue": "飘落晶莹白绒片",
                 "spell_done": "太棒啦！魔法生效，变出了雪花！",
+                "spell_gentle": "这个框想飘落晶莹白绒片哦，看看图画轮廓再换一个字试试！",
                 "spot": {
                   "x": 42,
                   "y": 30,
@@ -4807,8 +4843,9 @@
                 "post_say": "答对啦！这就是星！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 10 L62 36 L90 39 L69 58 L75 86 L50 71 L25 86 L31 58 L10 39 L38 36 Z\" fill=\"#ffd75e\" stroke=\"#d4a017\" stroke-width=\"5\" stroke-linejoin=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"30\" y=\"16\" width=\"40\" height=\"26\" rx=\"4\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\"/><path d=\"M30 29 L70 29 M32 56 L72 56 M26 70 L74 70 M20 84 L80 84 M50 48 L50 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了星星！"
+                "spell_cue": "点亮夜空眨呀眨",
+                "spell_done": "太棒啦！魔法生效，变出了星星！",
+                "spell_gentle": "这个框想点亮夜空眨呀眨哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "men",
@@ -4820,8 +4857,9 @@
                 "post_say": "答对啦！这就是门！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"20\" y=\"16\" width=\"28\" height=\"68\" rx=\"4\" fill=\"#c98b4e\" stroke=\"#8f5d2c\" stroke-width=\"4\"/><rect x=\"52\" y=\"16\" width=\"28\" height=\"68\" rx=\"4\" fill=\"#c98b4e\" stroke=\"#8f5d2c\" stroke-width=\"4\"/><circle cx=\"42\" cy=\"52\" r=\"4\" fill=\"#ffd75e\"/><circle cx=\"58\" cy=\"52\" r=\"4\" fill=\"#ffd75e\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M26 24 L26 84 M44 22 L76 22 L76 84 L66 78 M32 18 L38 26\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了大门！"
+                "spell_cue": "推开木扇进屋来",
+                "spell_done": "太棒啦！魔法生效，变出了大门！",
+                "spell_gentle": "这个框想推开木扇进屋来哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "che",
@@ -4833,8 +4871,9 @@
                 "post_say": "答对啦！这就是车！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"16\" y=\"38\" width=\"68\" height=\"28\" rx=\"10\" fill=\"#ff6b6b\" stroke=\"#c94444\" stroke-width=\"4\"/><path d=\"M28 38 L38 22 L64 22 L72 38 Z\" fill=\"#8fd8ff\" stroke=\"#c94444\" stroke-width=\"4\"/><circle cx=\"32\" cy=\"70\" r=\"11\" fill=\"#4a4a55\"/><circle cx=\"68\" cy=\"70\" r=\"11\" fill=\"#4a4a55\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M22 26 L78 26 M40 26 L26 56 L74 56 M18 70 L82 70 M50 18 L50 86\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了小车！"
+                "spell_cue": "发动轮子嘟嘟跑",
+                "spell_done": "太棒啦！魔法生效，变出了小车！",
+                "spell_gentle": "这个框想发动轮子嘟嘟跑哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "chuan",
@@ -4846,8 +4885,9 @@
                 "post_say": "答对啦！这就是船！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M14 60 L86 60 L74 80 L26 80 Z\" fill=\"#ffa04a\" stroke=\"#d97734\" stroke-width=\"4\"/><polygon points=\"48,18 48,56 76,56\" fill=\"#ffffff\" stroke=\"#6cc4ee\" stroke-width=\"4\"/><line x1=\"48\" y1=\"16\" x2=\"48\" y2=\"60\" stroke=\"#8f5d2c\" stroke-width=\"5\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 34 L42 34 L42 82 M16 54 L46 50 M54 24 L78 24 L78 46 M54 58 L78 58 L78 80 L54 80 Z\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了小船！"
+                "spell_cue": "扬起白帆渡碧波",
+                "spell_done": "太棒啦！魔法生效，变出了小船！",
+                "spell_gentle": "这个框想扬起白帆渡碧波哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "jia",
@@ -4859,8 +4899,9 @@
                 "post_say": "答对啦！这就是家！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><polygon points=\"50,14 14,46 86,46\" fill=\"#ff9b45\" stroke=\"#d97734\" stroke-width=\"4\"/><rect x=\"24\" y=\"46\" width=\"52\" height=\"38\" rx=\"4\" fill=\"#fff0cf\" stroke=\"#c98b4e\" stroke-width=\"4\"/><rect x=\"42\" y=\"58\" width=\"16\" height=\"26\" rx=\"3\" fill=\"#c98b4e\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 14 L50 22 M20 26 L80 26 M20 26 L18 36 M80 26 L82 36 M28 40 L72 40 M50 40 L30 62 M50 48 L64 82\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了家庭！"
+                "spell_cue": "点亮温馨暖灯屋",
+                "spell_done": "太棒啦！魔法生效，变出了家庭！",
+                "spell_gentle": "这个框想点亮温馨暖灯屋哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "ba",
@@ -4872,8 +4913,9 @@
                 "post_say": "答对啦！这就是爸！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"34\" r=\"18\" fill=\"#ffd9b3\" stroke=\"#d98c4a\" stroke-width=\"4\"/><path d=\"M24 84 Q50 56 76 84 Z\" fill=\"#5599e8\"/><circle cx=\"44\" cy=\"32\" r=\"3\" fill=\"#2c2420\"/><circle cx=\"56\" cy=\"32\" r=\"3\" fill=\"#2c2420\"/><path d=\"M44 42 Q50 46 56 42\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M36 20 L22 36 M64 20 L78 36 M40 34 L62 52 M60 34 L38 52 M30 58 L70 58 L70 72 L30 72 L30 82 L76 82\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了爸爸！"
+                "spell_cue": "高大肩膀扛起我",
+                "spell_done": "太棒啦！魔法生效，变出了爸爸！",
+                "spell_gentle": "这个框想高大肩膀扛起我哦，看看图画轮廓再换一个字试试！"
               }
             ],
             "quiz": {
@@ -5406,8 +5448,9 @@
                 "post_say": "答对啦！这就是妈！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"34\" r=\"18\" fill=\"#ffd9b3\" stroke=\"#d98c4a\" stroke-width=\"4\"/><path d=\"M24 84 Q50 56 76 84 Z\" fill=\"#ff9fb5\"/><circle cx=\"44\" cy=\"32\" r=\"3\" fill=\"#2c2420\"/><circle cx=\"56\" cy=\"32\" r=\"3\" fill=\"#2c2420\"/><path d=\"M44 42 Q50 47 56 42\" fill=\"none\" stroke=\"#d9647f\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M32 22 L24 58 L42 74 M42 38 L22 80 M16 48 L44 44 M52 24 L80 24 L74 56 L50 56 L50 66 L82 66 L76 82\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了妈妈！"
+                "spell_cue": "温柔拥抱哄我睡",
+                "spell_done": "太棒啦！魔法生效，变出了妈妈！",
+                "spell_gentle": "这个框想温柔拥抱哄我睡哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "ai",
@@ -5419,8 +5462,9 @@
                 "post_say": "答对啦！这就是爱！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 82 C16 56 14 28 32 20 C42 16 48 24 50 32 C52 24 58 16 68 20 C86 28 84 56 50 82 Z\" fill=\"#ff6b8b\" stroke=\"#d94464\" stroke-width=\"5\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M24 22 L76 18 M20 40 L80 40 M24 54 L76 54 M46 42 L26 80 M42 62 L76 82\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了爱心！"
+                "spell_cue": "送上暖暖红心意",
+                "spell_done": "太棒啦！魔法生效，变出了爱心！",
+                "spell_gentle": "这个框想送上暖暖红心意哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "chi",
@@ -5432,8 +5476,9 @@
                 "post_say": "答对啦！这就是吃！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"54\" r=\"26\" fill=\"#fff0cf\" stroke=\"#d4a017\" stroke-width=\"5\"/><circle cx=\"42\" cy=\"48\" r=\"8\" fill=\"#ff6b6b\"/><circle cx=\"58\" cy=\"58\" r=\"8\" fill=\"#7fd47a\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"18\" y=\"30\" width=\"22\" height=\"32\" rx=\"4\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\"/><path d=\"M56 18 L48 40 M54 32 L82 32 M50 50 L74 50 L54 80 Q54 84 82 82\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了吃饭！"
+                "spell_cue": "品尝香喷喷美餐",
+                "spell_done": "太棒啦！魔法生效，变出了吃饭！",
+                "spell_gentle": "这个框想品尝香喷喷美餐哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "he",
@@ -5445,8 +5490,9 @@
                 "post_say": "答对啦！这就是喝！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"30\" y=\"28\" width=\"40\" height=\"52\" rx=\"8\" fill=\"#8fd8ff\" stroke=\"#3f93c4\" stroke-width=\"5\"/><path d=\"M70 40 Q84 40 84 54 Q84 68 70 68\" fill=\"none\" stroke=\"#3f93c4\" stroke-width=\"5\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"16\" y=\"30\" width=\"20\" height=\"30\" rx=\"4\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\"/><rect x=\"46\" y=\"20\" width=\"32\" height=\"22\" rx=\"4\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\"/><path d=\"M46 56 L82 56 L78 82 L46 82\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了喝水！"
+                "spell_cue": "咕咚补充清凉饮",
+                "spell_done": "太棒啦！魔法生效，变出了喝水！",
+                "spell_gentle": "这个框想咕咚补充清凉饮哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "zou",
@@ -5458,8 +5504,9 @@
                 "post_say": "答对啦！这就是走！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"54\" cy=\"22\" r=\"10\" fill=\"#ffd9b3\" stroke=\"#d98c4a\" stroke-width=\"4\"/><path d=\"M52 34 L46 58 L28 80 M46 58 L70 80 M34 46 L68 42\" fill=\"none\" stroke=\"#4ba557\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M28 32 L72 32 M50 16 L50 48 M18 48 L82 48 M50 48 L50 76 M50 62 L72 62 M34 58 L20 84 M32 68 L80 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了走路！"
+                "spell_cue": "稳稳迈开轻快步",
+                "spell_done": "太棒啦！魔法生效，变出了走路！",
+                "spell_gentle": "这个框想稳稳迈开轻快步哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "fei",
@@ -5471,8 +5518,9 @@
                 "post_say": "答对啦！这就是飞！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M16 58 Q34 26 50 44 Q66 26 84 58\" fill=\"none\" stroke=\"#6cc4ee\" stroke-width=\"8\" stroke-linecap=\"round\"/><circle cx=\"50\" cy=\"48\" r=\"10\" fill=\"#ffd75e\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M24 24 L64 24 C56 54 66 76 82 82 M64 42 L78 34 M66 56 L82 64\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了飞翔！"
+                "spell_cue": "展开翅膀冲云霄",
+                "spell_done": "太棒啦！魔法生效，变出了飞翔！",
+                "spell_gentle": "这个框想展开翅膀冲云霄哦，看看图画轮廓再换一个字试试！"
               }
             ],
             "quiz": {
@@ -6146,8 +6194,9 @@
                 "post_say": "答对啦！这就是开！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"14\" y=\"22\" width=\"22\" height=\"58\" rx=\"4\" fill=\"#ffa04a\" stroke=\"#d97734\" stroke-width=\"4\"/><rect x=\"64\" y=\"22\" width=\"22\" height=\"58\" rx=\"4\" fill=\"#ffa04a\" stroke=\"#d97734\" stroke-width=\"4\"/><circle cx=\"50\" cy=\"50\" r=\"12\" fill=\"#ffd75e\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M22 28 L78 28 M16 54 L84 54 M38 28 L34 82 M64 28 L64 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了打开！"
+                "spell_cue": "拧动钥匙启宝箱",
+                "spell_done": "太棒啦！魔法生效，变出了打开！",
+                "spell_gentle": "这个框想拧动钥匙启宝箱哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "guan",
@@ -6159,8 +6208,9 @@
                 "post_say": "答对啦！这就是关！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"24\" y=\"24\" width=\"26\" height=\"56\" rx=\"4\" fill=\"#c98b4e\" stroke=\"#8f5d2c\" stroke-width=\"4\"/><rect x=\"50\" y=\"24\" width=\"26\" height=\"56\" rx=\"4\" fill=\"#c98b4e\" stroke=\"#8f5d2c\" stroke-width=\"4\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M34 18 L42 30 M66 18 L58 30 M24 38 L76 38 M18 58 L82 58 M50 38 L50 62 L24 84 M50 62 L76 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了关闭！"
+                "spell_cue": "轻轻合拢防风窗",
+                "spell_done": "太棒啦！魔法生效，变出了关闭！",
+                "spell_gentle": "这个框想轻轻合拢防风窗哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "hong",
@@ -6172,8 +6222,9 @@
                 "post_say": "答对啦！这就是红！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"#ff6b6b\" stroke=\"#c94444\" stroke-width=\"6\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M28 22 L18 46 L34 46 L20 68 L38 64 M48 34 L80 34 M64 34 L64 74 M44 74 L84 74\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了红色！"
+                "spell_cue": "涂出鲜艳熟番茄",
+                "spell_done": "太棒啦！魔法生效，变出了红色！",
+                "spell_gentle": "这个框想涂出鲜艳熟番茄哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "huang",
@@ -6185,8 +6236,9 @@
                 "post_say": "答对啦！这就是黄！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"#ffd75e\" stroke=\"#d4a017\" stroke-width=\"6\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 26 L80 26 M36 16 L36 36 M64 16 L64 36 M24 44 L76 44 L76 68 L24 68 Z M50 44 L50 68 M34 74 L22 86 M66 74 L78 86\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了黄色！"
+                "spell_cue": "涂出灿烂向日葵",
+                "spell_done": "太棒啦！魔法生效，变出了黄色！",
+                "spell_gentle": "这个框想涂出灿烂向日葵哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "lan",
@@ -6198,8 +6250,9 @@
                 "post_say": "答对啦！这就是蓝！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"#6cc4ee\" stroke=\"#3f93c4\" stroke-width=\"6\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 22 L80 22 M36 14 L36 30 M64 14 L64 30 M26 38 L26 56 M40 36 L40 58 M54 44 L78 44 M24 64 L76 64 L76 82 L24 82 Z\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了蓝色！"
+                "spell_cue": "涂出清澈晴朗海",
+                "spell_done": "太棒啦！魔法生效，变出了蓝色！",
+                "spell_gentle": "这个框想涂出清澈晴朗海哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "lv",
@@ -6211,8 +6264,9 @@
                 "post_say": "答对啦！这就是绿！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"#7fd47a\" stroke=\"#4ba557\" stroke-width=\"6\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M28 22 L18 46 L34 46 L20 68 L38 64 M48 24 L76 24 L72 44 M46 46 L82 46 M64 46 L64 84 M50 60 L44 74 M76 60 L82 74\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了绿色！"
+                "spell_cue": "涂出翠嫩新树叶",
+                "spell_done": "太棒啦！魔法生效，变出了绿色！",
+                "spell_gentle": "这个框想涂出翠嫩新树叶哦，看看图画轮廓再换一个字试试！"
               }
             ],
             "quiz": {
@@ -6822,8 +6876,9 @@
                 "post_say": "答对啦！这就是高！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"34\" y=\"16\" width=\"32\" height=\"68\" rx=\"6\" fill=\"#6cc4ee\" stroke=\"#3f93c4\" stroke-width=\"5\"/><polygon points=\"50,6 28,22 72,22\" fill=\"#ff9b45\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 14 L50 22 M20 24 L80 24 M34 32 L66 32 L66 46 L34 46 Z M22 56 L78 56 L78 84 M22 56 L22 84 M38 64 L62 64 L62 76 L38 76 Z\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了很高！"
+                "spell_cue": "搭起直冲云端塔",
+                "spell_done": "太棒啦！魔法生效，变出了很高！",
+                "spell_gentle": "这个框想搭起直冲云端塔哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "ai_short",
@@ -6835,8 +6890,9 @@
                 "post_say": "答对啦！这就是矮！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"26\" y=\"54\" width=\"48\" height=\"30\" rx=\"8\" fill=\"#8fe0a3\" stroke=\"#4ba557\" stroke-width=\"5\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M22 36 L42 36 M32 22 L32 76 M52 24 L80 20 M66 22 L66 50 M50 62 L82 62 M60 54 L54 82 M74 58 L64 82\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了矮小！"
+                "spell_cue": "变出贴地小板凳",
+                "spell_done": "太棒啦！魔法生效，变出了矮小！",
+                "spell_gentle": "这个框想变出贴地小板凳哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "chang",
@@ -6848,8 +6904,9 @@
                 "post_say": "答对啦！这就是长！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"10\" y=\"42\" width=\"80\" height=\"18\" rx=\"9\" fill=\"#ffa04a\" stroke=\"#d97734\" stroke-width=\"5\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M68 20 L34 38 M20 50 L82 50 M38 22 L38 80 L58 70 M46 50 L78 82\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了很长！"
+                "spell_cue": "拉出蜿蜒绵延绳",
+                "spell_done": "太棒啦！魔法生效，变出了很长！",
+                "spell_gentle": "这个框想拉出蜿蜒绵延绳哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "duan",
@@ -6861,8 +6918,9 @@
                 "post_say": "答对啦！这就是短！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"34\" y=\"42\" width=\"32\" height=\"18\" rx=\"9\" fill=\"#b794f6\" stroke=\"#7f5ccc\" stroke-width=\"5\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 38 L42 38 M32 22 L32 78 M50 24 L82 24 M52 38 L78 38 L78 56 L52 56 Z M48 80 L84 80\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了很短！"
+                "spell_cue": "剪出迷你小小尺",
+                "spell_done": "太棒啦！魔法生效，变出了很短！",
+                "spell_gentle": "这个框想剪出迷你小小尺哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "kuai",
@@ -6874,8 +6932,9 @@
                 "post_say": "答对啦！这就是快！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M16 54 L66 54 M52 36 L74 54 L52 72\" fill=\"none\" stroke=\"#ff6b6b\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><line x1=\"14\" y1=\"36\" x2=\"36\" y2=\"36\" stroke=\"#ffd75e\" stroke-width=\"6\" stroke-linecap=\"round\"/><line x1=\"14\" y1=\"72\" x2=\"36\" y2=\"72\" stroke=\"#ffd75e\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M26 20 L26 84 M16 42 L14 56 M34 38 L38 48 M44 36 L78 36 L74 56 M40 56 L84 56 M60 20 L60 56 L42 84 M60 56 L82 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了很快！"
+                "spell_cue": "加速冲刺像闪电",
+                "spell_done": "太棒啦！魔法生效，变出了很快！",
+                "spell_gentle": "这个框想加速冲刺像闪电哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "man",
@@ -6887,8 +6946,9 @@
                 "post_say": "答对啦！这就是慢！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"48\" cy=\"56\" r=\"22\" fill=\"#ffa04a\" stroke=\"#d97734\" stroke-width=\"5\"/><path d=\"M24 76 L76 76 Q84 76 84 68\" fill=\"none\" stroke=\"#7fd47a\" stroke-width=\"8\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M24 20 L24 84 M42 20 L78 20 L78 38 L42 38 Z M42 46 L80 46 L80 58 L42 58 Z M46 66 L76 66 L50 84 M50 68 L78 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了慢慢！"
+                "spell_cue": "悠闲爬行像蜗牛",
+                "spell_done": "太棒啦！魔法生效，变出了慢慢！",
+                "spell_gentle": "这个框想悠闲爬行像蜗牛哦，看看图画轮廓再换一个字试试！"
               }
             ],
             "quiz": {
@@ -7395,8 +7455,9 @@
                 "post_say": "答对啦！这就是笑！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"50\" r=\"34\" fill=\"#ffd75e\" stroke=\"#d4a017\" stroke-width=\"5\"/><path d=\"M32 42 Q38 34 44 42 M56 42 Q62 34 68 42\" fill=\"none\" stroke=\"#4a3423\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M32 58 Q50 76 68 58\" fill=\"none\" stroke=\"#d94444\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M24 26 L44 26 M56 26 L78 26 M24 54 L76 54 M50 40 L50 62 L24 84 M50 62 L76 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了微笑！"
+                "spell_cue": "弯起嘴角乐哈哈",
+                "spell_done": "太棒啦！魔法生效，变出了微笑！",
+                "spell_gentle": "这个框想弯起嘴角乐哈哈哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "ku",
@@ -7408,8 +7469,9 @@
                 "post_say": "答对啦！这就是哭！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"50\" r=\"34\" fill=\"#c9e9ff\" stroke=\"#6cc4ee\" stroke-width=\"5\"/><circle cx=\"38\" cy=\"42\" r=\"4\" fill=\"#4a3423\"/><circle cx=\"62\" cy=\"42\" r=\"4\" fill=\"#4a3423\"/><path d=\"M36 66 Q50 56 64 66\" fill=\"none\" stroke=\"#4a3423\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M38 50 L36 60 M62 50 L64 60\" stroke=\"#3f93c4\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"20\" y=\"20\" width=\"22\" height=\"18\" rx=\"3\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\"/><rect x=\"58\" y=\"20\" width=\"22\" height=\"18\" rx=\"3\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\"/><path d=\"M20 56 L80 56 M50 42 L50 64 L24 84 M50 64 L76 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了哭泣！"
+                "spell_cue": "滴落伤心小泪珠",
+                "spell_done": "太棒啦！魔法生效，变出了哭泣！",
+                "spell_gentle": "这个框想滴落伤心小泪珠哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "kan",
@@ -7421,8 +7483,9 @@
                 "post_say": "答对啦！这就是看！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 26 Q50 14 80 26\" fill=\"none\" stroke=\"#d98c4a\" stroke-width=\"8\" stroke-linecap=\"round\"/><path d=\"M22 58 Q50 38 78 58 Q50 78 22 58 Z\" fill=\"#ffffff\" stroke=\"#4a3423\" stroke-width=\"4\"/><circle cx=\"50\" cy=\"58\" r=\"9\" fill=\"#5599e8\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M68 18 L28 24 M22 36 L78 36 M18 48 L82 48 M48 22 L32 60 M36 56 L68 56 L68 84 L36 84 Z M36 70 L68 70\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了看见！"
+                "spell_cue": "搭手遮眉望远处",
+                "spell_done": "太棒啦！魔法生效，变出了看见！",
+                "spell_gentle": "这个框想搭手遮眉望远处哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "ting",
@@ -7434,8 +7497,9 @@
                 "post_say": "答对啦！这就是听！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M34 32 C22 32 18 46 22 58 C26 68 36 70 40 62\" fill=\"none\" stroke=\"#d98c4a\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M54 38 Q66 50 54 62 M66 28 Q84 50 66 72\" fill=\"none\" stroke=\"#6cc4ee\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"18\" y=\"28\" width=\"22\" height=\"32\" rx=\"4\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\"/><path d=\"M78 20 L52 30 L52 78 M52 46 L84 46 M68 46 L68 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了倾听！"
+                "spell_cue": "凑近海螺辨涛声",
+                "spell_done": "太棒啦！魔法生效，变出了倾听！",
+                "spell_gentle": "这个框想凑近海螺辨涛声哦，看看图画轮廓再换一个字试试！"
               }
             ],
             "quiz": {
@@ -8109,8 +8173,9 @@
                 "post_say": "答对啦！这就是日！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"50\" r=\"24\" fill=\"#ffd75e\" stroke=\"#e09020\" stroke-width=\"5\"/><g stroke=\"#ffaa33\" stroke-width=\"5\" stroke-linecap=\"round\"><line x1=\"50\" y1=\"10\" x2=\"50\" y2=\"20\"/><line x1=\"50\" y1=\"80\" x2=\"50\" y2=\"90\"/><line x1=\"10\" y1=\"50\" x2=\"20\" y2=\"50\"/><line x1=\"80\" y1=\"50\" x2=\"90\" y2=\"50\"/><line x1=\"22\" y1=\"22\" x2=\"29\" y2=\"29\"/><line x1=\"71\" y1=\"71\" x2=\"78\" y2=\"78\"/><line x1=\"78\" y1=\"22\" x2=\"71\" y2=\"29\"/><line x1=\"29\" y1=\"71\" x2=\"22\" y2=\"78\"/></g></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"50\" r=\"30\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\"/><circle cx=\"50\" cy=\"50\" r=\"6\" fill=\"#8f5d2c\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了太阳！"
+                "spell_cue": "照亮黑夜变白天",
+                "spell_done": "太棒啦！魔法生效，变出了太阳！",
+                "spell_gentle": "这个框想照亮黑夜变白天哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "yue",
@@ -8122,8 +8187,9 @@
                 "post_say": "答对啦！这就是月！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M64 14 C36 18 22 38 24 58 C26 78 44 90 66 86 C48 80 42 66 42 52 C42 36 50 24 64 14 Z\" fill=\"#ffd75e\" stroke=\"#d49a18\" stroke-width=\"5\" stroke-linejoin=\"round\"/><circle cx=\"72\" cy=\"30\" r=\"4\" fill=\"#fff0a6\"/><circle cx=\"78\" cy=\"48\" r=\"3\" fill=\"#fff0a6\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M64 16 C40 22 30 42 32 60 C34 78 48 88 64 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/><line x1=\"48\" y1=\"48\" x2=\"60\" y2=\"48\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了月亮！"
+                "spell_cue": "挂起弯弯夜明灯",
+                "spell_done": "太棒啦！魔法生效，变出了月亮！",
+                "spell_gentle": "这个框想挂起弯弯夜明灯哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "shan",
@@ -8135,8 +8201,9 @@
                 "post_say": "答对啦！这就是山！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M10 82 L32 38 L50 62 L68 24 L90 82 Z\" fill=\"#7fd47a\" stroke=\"#4ba557\" stroke-width=\"5\" stroke-linejoin=\"round\"/><path d=\"M60 40 L68 24 L76 40 Z\" fill=\"#ffffff\" opacity=\"0.85\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M22 36 L22 78 L78 78 L78 40 M50 22 L50 78\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了大山！"
+                "spell_cue": "升起青青高矮峰",
+                "spell_done": "太棒啦！魔法生效，变出了大山！",
+                "spell_gentle": "这个框想升起青青高矮峰哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "shui",
@@ -8148,8 +8215,9 @@
                 "post_say": "答对啦！这就是水！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M22 24 Q34 40 22 56 Q10 72 22 86\" fill=\"none\" stroke=\"#6cc4ee\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M50 16 Q64 38 50 56 Q36 74 50 88\" fill=\"none\" stroke=\"#3f93c4\" stroke-width=\"8\" stroke-linecap=\"round\"/><path d=\"M78 24 Q90 40 78 56 Q66 72 78 86\" fill=\"none\" stroke=\"#6cc4ee\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 18 L50 84 M26 36 Q38 50 24 68 M74 36 Q62 50 76 68\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了流水！"
+                "spell_cue": "浇醒口渴小花苗",
+                "spell_done": "太棒啦！魔法生效，变出了流水！",
+                "spell_gentle": "这个框想浇醒口渴小花苗哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "niao",
@@ -8161,8 +8229,9 @@
                 "post_say": "答对啦！这就是鸟！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><ellipse cx=\"52\" cy=\"54\" rx=\"24\" ry=\"18\" fill=\"#6cc4ee\" stroke=\"#3f93c4\" stroke-width=\"4\"/><circle cx=\"34\" cy=\"36\" r=\"14\" fill=\"#6cc4ee\" stroke=\"#3f93c4\" stroke-width=\"4\"/><polygon points=\"20,36 10,40 20,44\" fill=\"#ffa04a\"/><circle cx=\"30\" cy=\"33\" r=\"3\" fill=\"#2c2420\"/><path d=\"M74 52 L90 42 L84 60 Z\" fill=\"#3f93c4\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M48 16 L36 28 L36 62 L76 62 L68 84 L54 80 M36 44 L66 44 M20 74 L82 74\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了小鸟！"
+                "spell_cue": "唤醒枝头百灵唱",
+                "spell_done": "太棒啦！魔法生效，变出了小鸟！",
+                "spell_gentle": "这个框想唤醒枝头百灵唱哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "hua",
@@ -8174,8 +8243,9 @@
                 "post_say": "答对啦！这就是花！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"28\" r=\"14\" fill=\"#ff9fb5\"/><circle cx=\"70\" cy=\"44\" r=\"14\" fill=\"#ff9fb5\"/><circle cx=\"62\" cy=\"66\" r=\"14\" fill=\"#ff9fb5\"/><circle cx=\"38\" cy=\"66\" r=\"14\" fill=\"#ff9fb5\"/><circle cx=\"30\" cy=\"44\" r=\"14\" fill=\"#ff9fb5\"/><circle cx=\"50\" cy=\"48\" r=\"12\" fill=\"#ffd75e\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 26 L80 26 M36 16 L36 34 M64 16 L64 34 M32 46 L22 76 M32 58 L32 82 M56 44 L56 80 Q56 84 80 82 M76 48 L56 64\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了花朵！"
+                "spell_cue": "绽放五瓣香缤纷",
+                "spell_done": "太棒啦！魔法生效，变出了花朵！",
+                "spell_gentle": "这个框想绽放五瓣香缤纷哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "xing",
@@ -8187,8 +8257,9 @@
                 "post_say": "答对啦！这就是星！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 10 L62 36 L90 39 L69 58 L75 86 L50 71 L25 86 L31 58 L10 39 L38 36 Z\" fill=\"#ffd75e\" stroke=\"#d4a017\" stroke-width=\"5\" stroke-linejoin=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"30\" y=\"16\" width=\"40\" height=\"26\" rx=\"4\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\"/><path d=\"M30 29 L70 29 M32 56 L72 56 M26 70 L74 70 M20 84 L80 84 M50 48 L50 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了星星！"
+                "spell_cue": "点亮夜空眨呀眨",
+                "spell_done": "太棒啦！魔法生效，变出了星星！",
+                "spell_gentle": "这个框想点亮夜空眨呀眨哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "ai",
@@ -8200,8 +8271,9 @@
                 "post_say": "答对啦！这就是爱！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 82 C16 56 14 28 32 20 C42 16 48 24 50 32 C52 24 58 16 68 20 C86 28 84 56 50 82 Z\" fill=\"#ff6b8b\" stroke=\"#d94464\" stroke-width=\"5\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M24 22 L76 18 M20 40 L80 40 M24 54 L76 54 M46 42 L26 80 M42 62 L76 82\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了爱心！"
+                "spell_cue": "送上暖暖红心意",
+                "spell_done": "太棒啦！魔法生效，变出了爱心！",
+                "spell_gentle": "这个框想送上暖暖红心意哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "kai",
@@ -8213,8 +8285,9 @@
                 "post_say": "答对啦！这就是开！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"14\" y=\"22\" width=\"22\" height=\"58\" rx=\"4\" fill=\"#ffa04a\" stroke=\"#d97734\" stroke-width=\"4\"/><rect x=\"64\" y=\"22\" width=\"22\" height=\"58\" rx=\"4\" fill=\"#ffa04a\" stroke=\"#d97734\" stroke-width=\"4\"/><circle cx=\"50\" cy=\"50\" r=\"12\" fill=\"#ffd75e\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M22 28 L78 28 M16 54 L84 54 M38 28 L34 82 M64 28 L64 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了打开！"
+                "spell_cue": "拧动钥匙启宝箱",
+                "spell_done": "太棒啦！魔法生效，变出了打开！",
+                "spell_gentle": "这个框想拧动钥匙启宝箱哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "hong",
@@ -8226,8 +8299,9 @@
                 "post_say": "答对啦！这就是红！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"50\" r=\"32\" fill=\"#ff6b6b\" stroke=\"#c94444\" stroke-width=\"6\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M28 22 L18 46 L34 46 L20 68 L38 64 M48 34 L80 34 M64 34 L64 74 M44 74 L84 74\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了红色！"
+                "spell_cue": "涂出鲜艳熟番茄",
+                "spell_done": "太棒啦！魔法生效，变出了红色！",
+                "spell_gentle": "这个框想涂出鲜艳熟番茄哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "gao",
@@ -8239,8 +8313,9 @@
                 "post_say": "答对啦！这就是高！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"34\" y=\"16\" width=\"32\" height=\"68\" rx=\"6\" fill=\"#6cc4ee\" stroke=\"#3f93c4\" stroke-width=\"5\"/><polygon points=\"50,6 28,22 72,22\" fill=\"#ff9b45\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M50 14 L50 22 M20 24 L80 24 M34 32 L66 32 L66 46 L34 46 Z M22 56 L78 56 L78 84 M22 56 L22 84 M38 64 L62 64 L62 76 L38 76 Z\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了很高！"
+                "spell_cue": "搭起直冲云端塔",
+                "spell_done": "太棒啦！魔法生效，变出了很高！",
+                "spell_gentle": "这个框想搭起直冲云端塔哦，看看图画轮廓再换一个字试试！"
               },
               {
                 "id": "xiao_smile",
@@ -8252,8 +8327,9 @@
                 "post_say": "答对啦！这就是笑！",
                 "pic_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"50\" cy=\"50\" r=\"34\" fill=\"#ffd75e\" stroke=\"#d4a017\" stroke-width=\"5\"/><path d=\"M32 42 Q38 34 44 42 M56 42 Q62 34 68 42\" fill=\"none\" stroke=\"#4a3423\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M32 58 Q50 76 68 58\" fill=\"none\" stroke=\"#d94444\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
                 "oracle_svg": "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M24 26 L44 26 M56 26 L78 26 M24 54 L76 54 M50 40 L50 62 L24 84 M50 62 L76 84\" fill=\"none\" stroke=\"#8f5d2c\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
-                "spell_cue": "施展魔法唤醒宝贝",
-                "spell_done": "太棒啦！魔法生效，变出了微笑！"
+                "spell_cue": "弯起嘴角乐哈哈",
+                "spell_done": "太棒啦！魔法生效，变出了微笑！",
+                "spell_gentle": "这个框想弯起嘴角乐哈哈哦，看看图画轮廓再换一个字试试！"
               }
             ],
             "quiz": {

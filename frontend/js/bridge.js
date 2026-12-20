@@ -346,20 +346,9 @@ export class StateBridgeClient {
     this.syncTimer = setInterval(() => {
       this.syncNow("periodic");
     }, this.syncIntervalMs);
-    this.idleTimer = setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      if (this.isRestOpen && this.isRestOpen()) return;
-      if (this.getOpenLayer && this.getOpenLayer()) return;
-      // 语音通话活跃期间不自动触发 20s 卡壳常规提示，避免覆盖通话字幕与回采串扰
-      if (this.getVoiceActive && this.getVoiceActive()) return;
-      const stage = this.getStageState ? this.getStageState() : {};
-      if (stage.kind !== "template" && stage.kind !== "html") return;
-      const idleSec = Math.floor((Date.now() - this.lastActivityAt) / 1000);
-      const sinceLast = (Date.now() - this.lastIdleSentAt) / 1000;
-      if (idleSec >= this.idleThresholdSec && sinceLast >= 30) {
-        this.triggerIdle(idleSec);
-      }
-    }, 1000);
+    // 目标 #745：彻底去掉无意义的定时循环催促播报（不再每 20s/30s 自动发送 stage.idle 喊“是不是在认真思考呀”）；
+    // 保留显式 triggerIdle(sec) 接口供按需/测试触发，且前端对 idle_nag 始终保持静默文字与视觉高亮。
+    this.idleTimer = null;
   }
 
   stop() {

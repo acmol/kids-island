@@ -10,44 +10,169 @@
  */
 
 // 内联轻量能力探测，避免首屏静态 import 28KB 的 speak-voice-router.js（目标 #737 按需懒加载）
-function detectUplinkPauseCapability(sdk) {
-  if (!sdk || typeof sdk !== "object") {
-    return { method: "none", supported: false, apply: () => false };
+export function detectUplinkPauseCapability(sdk) {
+  const hasWinSupai = typeof window !== "undefined" && window.supai && typeof window.supai.setUplinkPaused === "function";
+  if (sdk && typeof sdk === "object") {
+    if (typeof sdk.setUplinkPaused === "function") {
+      return {
+        method: "setUplinkPaused",
+        supported: true,
+        apply: (paused, reason) => { sdk.setUplinkPaused(!!paused, reason); return true; },
+        isPaused: () => (typeof sdk.isUplinkPaused === "function" ? !!sdk.isUplinkPaused() : null),
+      };
+    }
+    if (typeof sdk.setMicPaused === "function") {
+      return {
+        method: "setMicPaused",
+        supported: true,
+        apply: (paused, reason) => { sdk.setMicPaused(!!paused, reason); return true; },
+        isPaused: () => (typeof sdk.isUplinkPaused === "function" ? !!sdk.isUplinkPaused() : null),
+      };
+    }
+    if (typeof sdk.pauseUplink === "function") {
+      return {
+        method: "pauseUplink",
+        supported: true,
+        apply: (paused) => {
+          if (paused) sdk.pauseUplink(true);
+          else if (typeof sdk.resumeUplink === "function") sdk.resumeUplink();
+          else sdk.pauseUplink(false);
+          return true;
+        },
+        isPaused: () => null,
+      };
+    }
+    if (typeof sdk.setMuted === "function") {
+      return {
+        method: "setMuted",
+        supported: true,
+        apply: (paused) => { sdk.setMuted(!!paused); return true; },
+        isPaused: () => null,
+      };
+    }
   }
-  if (typeof sdk.setUplinkPaused === "function") {
+  if (hasWinSupai) {
     return {
-      method: "setUplinkPaused",
+      method: "window.supai.setUplinkPaused",
       supported: true,
-      apply: (paused, reason) => { sdk.setUplinkPaused(!!paused, reason); return true; },
+      apply: (paused, reason) => { window.supai.setUplinkPaused(!!paused, reason); return true; },
+      isPaused: () => (window.supai.voice && typeof window.supai.voice.isUplinkPaused === "function"
+        ? !!window.supai.voice.isUplinkPaused()
+        : null),
     };
   }
-  if (typeof sdk.setMicPaused === "function") {
+  return { method: "none", supported: false, apply: () => false, isPaused: () => null };
+}
+
+/**
+ * 常驻轻量上行麦引用计数门控（目标 #745）：
+ * 统一协调 speak_quest 单通道分流（"speak_quest"）与网页教学/盲听播报防回声（"web_tts"）。
+ * 每次 acquire/release/reconcile 均对照真实 SDK 状态校准，彻底根除 _lastAppliedPaused 假锁死与懒加载空窗。
+ */
+export class UplinkGate {
+  constructor({ isVoiceCallActive, applyUplinkPause, isActuallyPaused, onStateChange } = {}) {
+    this.isVoiceCallActive = isVoiceCallActive || (() => false);
+    this.applyUplinkPause = applyUplinkPause || (() => ({ ok: false, method: "none", sdkApplied: false }));
+    this.isActuallyPaused = isActuallyPaused || (() => null);
+    this.onStateChange = onStateChange || (() => {});
+    this.reasons = new Set();
+    this.paused = false;
+    this.sdkApplied = false;
+    this.method = "none";
+    this.pauseCount = 0;
+    this.resumeCount = 0;
+    this.reconcileFixes = 0;
+    this.lastReason = "";
+    this._syncing = false;
+  }
+
+  acquire(reason, detail = "") {
+    if (!reason) return this.getState();
+    this.reasons.add(String(reason));
+    this.reconcile(detail || `acquire:${reason}`);
+    return this.getState();
+  }
+
+  release(reason, detail = "") {
+    if (!reason) return this.getState();
+    this.reasons.delete(String(reason));
+    this.reconcile(detail || `release:${reason}`);
+    return this.getState();
+  }
+
+  has(reason) {
+    return this.reasons.has(String(reason));
+  }
+
+  reconcile(trigger = "sync") {
+    if (this._syncing) return this.getState();
+    this._syncing = true;
+    try {
+      const shouldPause = this.reasons.size > 0;
+      const callActive = !!this.isVoiceCallActive();
+      const actual = this.isActuallyPaused();
+
+      if (shouldPause) {
+        if (callActive) {
+          const needsApply = !this.paused || !this.sdkApplied || actual === false;
+          if (needsApply) {
+            const wasFixing = this.paused && (actual === false || !this.sdkApplied);
+            const res = this.applyUplinkPause(true, trigger) || {};
+            if (res.method && res.method !== "none") this.method = res.method;
+            this.paused = true;
+            this.sdkApplied = res.sdkApplied !== undefined ? !!res.sdkApplied : !!res.ok;
+            this.lastReason = String(trigger || "");
+            if (wasFixing) this.reconcileFixes += 1;
+            else this.pauseCount += 1;
+            console.info("[kids-island][uplink-gate] paused", {
+              trigger,
+              reasons: Array.from(this.reasons),
+              method: this.method,
+              sdkApplied: this.sdkApplied,
+              reconcileFix: wasFixing,
+            });
+          }
+        } else {
+          // 通话尚未连上：清除已应用标记，待通话连接回调 reconcile 时立即补暂停
+          this.paused = false;
+          this.sdkApplied = false;
+        }
+      } else if (this.paused || this.sdkApplied || actual === true) {
+        const res = this.applyUplinkPause(false, trigger) || {};
+        if (res.method && res.method !== "none") this.method = res.method;
+        const wasPaused = this.paused || actual === true;
+        this.paused = false;
+        this.sdkApplied = false;
+        this.lastReason = String(trigger || "");
+        if (wasPaused) {
+          this.resumeCount += 1;
+          console.info("[kids-island][uplink-gate] resumed", {
+            trigger,
+            method: this.method,
+          });
+        }
+      }
+      try { this.onStateChange(this.getState()); } catch (e) { /* ignore */ }
+    } finally {
+      this._syncing = false;
+    }
+    return this.getState();
+  }
+
+  getState() {
+    const actual = this.isActuallyPaused();
     return {
-      method: "setMicPaused",
-      supported: true,
-      apply: (paused, reason) => { sdk.setMicPaused(!!paused, reason); return true; },
+      paused: this.paused,
+      sdkApplied: this.sdkApplied,
+      sdkActuallyPaused: actual,
+      method: this.method,
+      reasons: Array.from(this.reasons),
+      pauseCount: this.pauseCount,
+      resumeCount: this.resumeCount,
+      reconcileFixes: this.reconcileFixes,
+      lastReason: this.lastReason,
     };
   }
-  if (typeof sdk.pauseUplink === "function") {
-    return {
-      method: "pauseUplink",
-      supported: true,
-      apply: (paused) => {
-        if (paused) sdk.pauseUplink(true);
-        else if (typeof sdk.resumeUplink === "function") sdk.resumeUplink();
-        else sdk.pauseUplink(false);
-        return true;
-      },
-    };
-  }
-  if (typeof sdk.setMuted === "function") {
-    return {
-      method: "setMuted",
-      supported: true,
-      apply: (paused) => { sdk.setMuted(!!paused); return true; },
-    };
-  }
-  return { method: "none", supported: false, apply: () => false };
 }
 
 function isHostedTongluOrigin() {
@@ -170,6 +295,9 @@ export class SupaiSdkBridge {
           this.state.voiceDetail = (vs && vs.detail) || "";
           this.state.voiceActive = !!(vs && vs.active);
           this.state.voiceMuted = !!(vs && vs.muted);
+          if (vs && typeof vs.uplinkPaused === "boolean") {
+            this.state.uplinkPaused = vs.uplinkPaused;
+          }
           this.state.voiceExplicitOff = !!(vs && vs.explicitOff);
           this.onVoiceState({ ...vs, voiceOwned: this.state.voiceOwned });
         },
@@ -274,6 +402,21 @@ export class SupaiSdkBridge {
     return { supported: cap.supported, method: cap.method };
   }
 
+  isUplinkActuallyPaused() {
+    if (!this.sdk) {
+      const cap = detectUplinkPauseCapability(null);
+      if (cap.supported) return cap.isPaused();
+      return null;
+    }
+    if (typeof this.sdk.isUplinkPaused === "function") {
+      try { return !!this.sdk.isUplinkPaused(); } catch (e) { /* ignore */ }
+    }
+    if (this.state.uplinkPauseMethod === "setMuted") {
+      return !!this.state.voiceMuted;
+    }
+    return !!this.state.uplinkPaused;
+  }
+
   setUplinkPaused(paused, reason = "") {
     const flag = !!paused;
     const cap = detectUplinkPauseCapability(this.sdk);
@@ -281,15 +424,15 @@ export class SupaiSdkBridge {
     this.state.uplinkPauseReason = String(reason || "");
     if (!cap.supported) {
       this.state.uplinkPaused = false;
-      return { ok: false, method: "none" };
+      return { ok: false, method: "none", sdkApplied: false };
     }
     try {
       cap.apply(flag, reason);
       this.state.uplinkPaused = flag;
       if (cap.method === "setMuted") this.state.voiceMuted = flag;
-      return { ok: true, method: cap.method };
+      return { ok: true, method: cap.method, sdkApplied: true };
     } catch (e) {
-      return { ok: false, method: cap.method };
+      return { ok: false, method: cap.method, sdkApplied: false };
     }
   }
 

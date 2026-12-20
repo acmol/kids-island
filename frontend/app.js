@@ -7,7 +7,7 @@ import { kindIcon, outfitIcon, starSvg, clamp } from "./js/icons.js";
 import { VoiceCallClient } from "./js/voice-call-client.js";
 import { StateBridgeClient } from "./js/bridge.js";
 import { VoiceCompanion } from "./js/voice.js";
-import { SupaiSdkBridge } from "./js/supai-sdk-bridge.js";
+import { SupaiSdkBridge, UplinkGate } from "./js/supai-sdk-bridge.js";
 
 const DEFAULT_GAME_FINISH_STATE = Object.freeze({
   notifiedCount: 0,
@@ -176,6 +176,8 @@ const state = {
   gameFinishPromise: null,
   voiceRouterPromise: null,
   speakQuestEpoch: 0,
+  pendingSpeakQuestState: null,
+  uplinkGate: null,
   outfits: [],
   unlocked: new Set(),
   selectedOutfit: null,
@@ -939,6 +941,39 @@ function syncVoiceCallAudioSuppression(reason = "voice_state") {
   return muted;
 }
 
+function applyUnifiedUplinkPause(paused, reason) {
+  let method = "none";
+  let ok = false;
+  let sdkApplied = false;
+  const sdkSt = state.supaiSdk ? state.supaiSdk.getState() : null;
+  if (state.supaiSdk && (sdkSt.available || state.supaiSdk.sdk)) {
+    const res = state.supaiSdk.setUplinkPaused(paused, reason);
+    if (res && res.ok) {
+      ok = true;
+      sdkApplied = !!res.sdkApplied;
+      method = res.method || "setUplinkPaused";
+    }
+  }
+  if (state.voiceCall) {
+    const vcRes = state.voiceCall.setUplinkPaused(paused, reason);
+    if (!ok && vcRes && vcRes.ok) {
+      ok = true;
+      method = vcRes.method || "voiceCallClient";
+    }
+  }
+  if (state.voice) state.voice.setUplinkPaused(paused);
+  // 若平台 SDK 即将接管或可用但尚未真正应用到 SDK，明确标记 sdkApplied=false，待 SDK 连上后由 reconcile 补齐
+  const expectSdk = !!(state.supaiSdk && (sdkSt.available || sdkSt.status === "loading" || sdkSt.status === "connected" || window.SupaiSiteSDK));
+  return { ok, method, sdkApplied: expectSdk ? sdkApplied : ok };
+}
+
+function isUnifiedUplinkActuallyPaused() {
+  if (state.supaiSdk && (state.supaiSdk.sdk || state.supaiSdk.getState().available)) {
+    return state.supaiSdk.isUplinkActuallyPaused();
+  }
+  return null;
+}
+
 function ensureSpeakVoiceRouter() {
   if (state.voiceRouter) return Promise.resolve(state.voiceRouter);
   if (state.voiceRouterPromise) return state.voiceRouterPromise;
@@ -947,26 +982,9 @@ function ensureSpeakVoiceRouter() {
       state.loadedModules.add("speak-voice-router");
       state.voiceRouter = new SpeakVoiceRouter({
         isVoiceCallActive: () => isVoiceCallSuppressing(),
-        applyUplinkPause: (paused, reason) => {
-          let method = "none";
-          let ok = false;
-          if (state.supaiSdk && state.supaiSdk.getState().available) {
-            const res = state.supaiSdk.setUplinkPaused(paused, reason);
-            if (res && res.ok) {
-              ok = true;
-              method = res.method || "setMuted";
-            }
-          }
-          if (state.voiceCall) {
-            const vcRes = state.voiceCall.setUplinkPaused(paused, reason);
-            if (!ok && vcRes && vcRes.ok) {
-              ok = true;
-              method = vcRes.method || "voiceCallClient";
-            }
-          }
-          if (state.voice) state.voice.setUplinkPaused(paused);
-          return { ok, method };
-        },
+        applyUplinkPause: applyUnifiedUplinkPause,
+        isActuallyPaused: isUnifiedUplinkActuallyPaused,
+        uplinkGate: state.uplinkGate,
         needsLocalLevel: () => !(state.voiceCall && state.voiceCall.micActive),
         onDispatchTranscript: (payload) => {
           if (state.stage) state.stage.act("voice.transcript", payload);
@@ -987,7 +1005,7 @@ function ensureSpeakVoiceRouter() {
             state.stage.act("voice.call_state", {
               ...state.voiceCall.getState(),
               voiceCallMuted: isVoiceCallSuppressing(),
-              uplinkPaused: !!vr.uplinkPaused,
+              uplinkPaused: !!(vr.uplinkPaused || (state.uplinkGate && state.uplinkGate.paused)),
               asrActive: !!vr.asrActive,
             });
           }
@@ -1052,19 +1070,36 @@ function ensureGameFinishBridge() {
 
 function setupStageAndSubtitles() {
   state.sfx.unlock = state.sfx.unlock.bind(state.sfx);
+  state.uplinkGate = new UplinkGate({
+    isVoiceCallActive: () => isVoiceCallSuppressing(),
+    applyUplinkPause: applyUnifiedUplinkPause,
+    isActuallyPaused: isUnifiedUplinkActuallyPaused,
+    onStateChange: (gs) => {
+      if (state.stage && state.voiceCall) {
+        const vr = state.voiceRouter ? state.voiceRouter.getState() : null;
+        state.stage.act("voice.call_state", {
+          ...state.voiceCall.getState(),
+          voiceCallMuted: isVoiceCallSuppressing(),
+          uplinkPaused: !!gs.paused,
+          asrActive: !!(vr && vr.asrActive),
+        });
+      }
+    },
+  });
   state.voiceCall = new VoiceCallClient({
     clientId: state.clientId,
     getProfileId: () => (state.profile ? state.profile.id : null),
     onStateChange: (vs) => {
       renderCallButton(vs);
       const muted = syncVoiceCallAudioSuppression("voice_call_client");
+      if (state.uplinkGate) state.uplinkGate.reconcile("voice_call_client");
       if (state.voiceRouter) state.voiceRouter.syncVoiceCallConnection("voice_call_client");
       if (state.stage) {
         const vr = state.voiceRouter ? state.voiceRouter.getState() : null;
         state.stage.act("voice.call_state", {
           ...vs,
           voiceCallMuted: muted,
-          uplinkPaused: !!(vr && vr.uplinkPaused),
+          uplinkPaused: !!(vr && vr.uplinkPaused) || !!(state.uplinkGate && state.uplinkGate.paused),
           asrActive: !!(vr && vr.asrActive),
         });
       }
@@ -1173,8 +1208,14 @@ function setupStageAndSubtitles() {
         renderCallButton(state.voiceCall.getState());
       }
       syncVoiceCallAudioSuppression(`sdk_voice:${(vs && vs.state) || "unknown"}`);
+      const sdkStateName = String((vs && vs.state) || "").toLowerCase();
+      if (state.subtitle) {
+        state.subtitle.setAssistantSpeaking(sdkStateName === "speaking");
+      }
+      if (state.uplinkGate) {
+        state.uplinkGate.reconcile(`sdk_voice:${sdkStateName || "unknown"}`);
+      }
       if (state.voiceRouter) {
-        const sdkStateName = String((vs && vs.state) || "").toLowerCase();
         state.voiceRouter.setAssistantSpeaking(sdkStateName === "speaking");
         state.voiceRouter.syncVoiceCallConnection(`sdk_voice:${sdkStateName || "unknown"}`);
       }
@@ -1428,7 +1469,10 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     }
     state.speakQuestEpoch += 1;
     const sqEpoch = state.speakQuestEpoch;
+    state.pendingSpeakQuestState = null;
     if (cmd.kind === "template" && cmd.template === "speak_quest") {
+      // 0ms 零空窗：切入 speak_quest 立即同步暂停外部 AI 语音上行，绝不等 speak-voice-router.js 懒加载完成
+      if (state.uplinkGate) state.uplinkGate.acquire("speak_quest", "stage_show");
       const rounds = cmd.args && Array.isArray(cmd.args.rounds) ? cmd.args.rounds : [];
       const firstRound = rounds[0] && typeof rounds[0] === "object" ? rounds[0] : {};
       const sqInfo = {
@@ -1445,9 +1489,13 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
       ensureSpeakVoiceRouter().then((vr) => {
         if (!vr || state.speakQuestEpoch !== sqEpoch) return;
         vr.enterSpeakQuest(sqInfo);
+        if (state.pendingSpeakQuestState) {
+          vr.updateStageState(state.pendingSpeakQuestState);
+        }
       });
-    } else if (state.voiceRouter) {
-      state.voiceRouter.exitSpeakQuest("stage_changed");
+    } else {
+      if (state.voiceRouter) state.voiceRouter.exitSpeakQuest("stage_changed");
+      if (state.uplinkGate) state.uplinkGate.release("speak_quest", "stage_changed");
     }
     state.stage.show(cmd, meta || {});
     if (cmd.kind === "companion") {
@@ -1582,8 +1630,14 @@ function handleStageEvent(name, data) {
     if (data && typeof data === "object") {
       const { _html_summary: inlineSummary, ...rest } = data;
       state.templateState = rest;
-      if (state.voiceRouter && rest.template === "speak_quest") {
-        state.voiceRouter.updateStageState(rest);
+      if (rest.template === "speak_quest") {
+        state.pendingSpeakQuestState = rest;
+        if (rest.finished === true && state.uplinkGate) {
+          state.uplinkGate.release("speak_quest", "lesson_finished");
+        }
+        if (state.voiceRouter) {
+          state.voiceRouter.updateStageState(rest);
+        }
       }
       if (inlineSummary && typeof inlineSummary === "object") state.htmlSummary = inlineSummary;
       else if (state.stage) state.stage.requestHtmlSummary();
@@ -1673,50 +1727,61 @@ function handleStageEvent(name, data) {
 
 function handleUserDemoSpeak(data) {
   if (!state.subtitle) return;
-  const text = String((data && data.text) || "").trim().slice(0, 120);
+  const text = String((data && data.text) || "").trim().slice(0, 140);
   if (!text) return;
-  if (state.demoUnduckTimer) {
-    clearTimeout(state.demoUnduckTimer);
-    state.demoUnduckTimer = null;
-  }
-  state.demoEchoGuardUntil = Date.now() + 9000;
-  if (state.voiceRouter) {
-    state.voiceRouter.beginDemoSpeak(9000);
-    state.demoDuckingMic = state.voiceRouter.uplinkPaused;
-  } else {
-    const sdkState = state.supaiSdk ? state.supaiSdk.getState() : null;
-    const shouldDuckMic = !!(sdkState && sdkState.voiceActive && !sdkState.voiceMuted) || state.demoDuckingMic;
-    if (shouldDuckMic && state.supaiSdk) {
-      state.demoDuckingMic = true;
-      state.supaiSdk.setMicMuted(true);
-    }
-  }
-  console.info("[kids-island][voice-demo] play", {
-    textLen: text.length,
-    inVoiceCall: isVoiceCallSuppressing(),
-    micDucking: state.demoDuckingMic,
-    speakQuestActive: !!(state.voiceRouter && state.voiceRouter.active),
-  });
+  const userInitiated = data && data.userInitiated !== undefined ? !!data.userInitiated : true;
+  const essentialPrompt = !!(data && data.essentialPrompt);
+  const keepSubtitle = !!(
+    (data && data.keepSubtitle)
+    || (state.blindMode && state.blindMode.active)
+  );
   state.subtitle.speakUserDemo(
     { text, mood: "happy" },
     {
+      userInitiated,
+      essentialPrompt,
+      keepSubtitle,
+      onStart: () => {
+        if (state.demoUnduckTimer) {
+          clearTimeout(state.demoUnduckTimer);
+          state.demoUnduckTimer = null;
+        }
+        state.demoEchoGuardUntil = Date.now() + 9000;
+        if (state.uplinkGate) {
+          state.uplinkGate.acquire("web_tts", userInitiated ? "user_demo_start" : "essential_prompt_start");
+          state.demoDuckingMic = state.uplinkGate.paused;
+        }
+        if (state.voiceRouter) {
+          state.voiceRouter.beginDemoSpeak(9000);
+          state.demoDuckingMic = state.voiceRouter.uplinkPaused || state.demoDuckingMic;
+        }
+        console.info("[kids-island][voice-demo] play", {
+          textLen: text.length,
+          userInitiated,
+          essentialPrompt,
+          keepSubtitle,
+          inVoiceCall: isVoiceCallSuppressing(),
+          micDucking: state.demoDuckingMic,
+          uplinkMethod: state.uplinkGate ? state.uplinkGate.method : "none",
+          speakQuestActive: !!(state.voiceRouter && state.voiceRouter.active),
+        });
+      },
       onEnd: () => {
         state.demoEchoGuardUntil = Date.now() + 450;
         if (state.voiceRouter) {
           state.voiceRouter.endDemoSpeak(350);
+        }
+        if (state.demoUnduckTimer) {
+          clearTimeout(state.demoUnduckTimer);
+          state.demoUnduckTimer = null;
+        }
+        state.demoUnduckTimer = setTimeout(() => {
+          state.demoUnduckTimer = null;
           state.demoDuckingMic = false;
-          return;
-        }
-        if (state.demoDuckingMic && state.supaiSdk) {
-          state.demoUnduckTimer = setTimeout(() => {
-            state.demoUnduckTimer = null;
-            if (state.demoDuckingMic && state.supaiSdk) {
-              state.demoDuckingMic = false;
-              const curSdk = state.supaiSdk.getState();
-              if (curSdk && curSdk.voiceActive) state.supaiSdk.setMicMuted(false);
-            }
-          }, 350);
-        }
+          if (state.uplinkGate) {
+            state.uplinkGate.release("web_tts", "web_tts_end");
+          }
+        }, 350);
       },
     }
   );
@@ -2210,11 +2275,12 @@ async function navigateToLesson(lesson) {
   closeLayer("parent-layer");
   state.sfx.play("tap");
   state.pendingLessonMeta = lesson;
+  const reqPackId = lesson.pack_id || (state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : null));
   try {
     const resp = await state.api.post("/api/stage/navigate", {
       profile_id: state.profile.id,
       lesson_id: lesson.id,
-      pack_id: lesson.pack_id || (state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : null)),
+      pack_id: reqPackId,
       client_id: state.bridge ? state.bridge.getClientId() : null,
     });
     if (resp.warnings && resp.warnings.length) console.info("[kids-island] navigate warnings", resp.warnings);
@@ -2232,7 +2298,7 @@ async function navigateToLesson(lesson) {
       setGameSessionState({ sessionId: null, sourceType: "builtin", playMode: "normal", taintedByAi: false, taintReason: "", jsInjected: false, startedAt: Date.now() });
     }
     const id = Array.isArray(resp.event_ids) && resp.event_ids.length ? resp.event_ids[0] : null;
-    if (resp.command) applyCommand(resp.command, id, { ...lesson, pack_id: (resp.lesson && resp.lesson.pack_id) || targetPack });
+    if (resp.command) applyCommand(resp.command, id, { ...lesson, pack_id: (resp.lesson && resp.lesson.pack_id) || reqPackId });
     if (state.pendingLessonMeta === lesson) state.pendingLessonMeta = null;
   } catch (e) {
     state.pendingLessonMeta = null;
@@ -3684,6 +3750,10 @@ function bindUi() {
 
   window.addEventListener("pagehide", () => {
     if (state.voiceRouter) state.voiceRouter.exitSpeakQuest("pagehide");
+    if (state.uplinkGate) {
+      state.uplinkGate.release("speak_quest", "pagehide");
+      state.uplinkGate.release("web_tts", "pagehide");
+    }
     if (state.voiceCall) state.voiceCall.disconnect("disabled", "pagehide");
     if (state.playAccum >= 1) {
       const sec = state.playAccum;
@@ -3748,6 +3818,7 @@ async function boot() {
     startPlaytime();
     if (state.bridge) state.bridge.start();
     if (state.supaiSdk) await state.supaiSdk.init();
+    if (state.uplinkGate) state.uplinkGate.reconcile("post_sdk_init");
     if (state.voice) state.voice.start();
     showBoot(false);
     state.ready = true;
@@ -3780,6 +3851,7 @@ function publicState() {
     bridge: state.bridge ? state.bridge.getState() : null,
     voice: state.voice ? state.voice.getState() : null,
     voiceRoute: state.voiceRouter ? state.voiceRouter.getState() : { ...DEFAULT_VOICE_ROUTE_STATE },
+    uplinkGate: state.uplinkGate ? state.uplinkGate.getState() : null,
     supaiSdk: state.supaiSdk ? state.supaiSdk.getState() : null,
     gameFinish: state.gameFinish ? state.gameFinish.getState() : { ...DEFAULT_GAME_FINISH_STATE },
     lazyLoad: {
@@ -3826,6 +3898,7 @@ window.__kidsIsland = {
   bridge: state.bridge,
   voice: state.voice,
   voiceRouter: state.voiceRouter,
+  uplinkGate: state.uplinkGate,
   supaiSdk: state.supaiSdk,
   gameFinish: state.gameFinish,
 };

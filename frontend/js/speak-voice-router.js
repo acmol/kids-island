@@ -94,6 +94,8 @@ export class SpeakVoiceRouter {
   constructor(options = {}) {
     this.isVoiceCallActive = options.isVoiceCallActive || (() => false);
     this.applyUplinkPause = options.applyUplinkPause || (() => ({ ok: false, method: "none" }));
+    this.isActuallyPaused = options.isActuallyPaused || (() => null);
+    this.uplinkGate = options.uplinkGate || null;
     this.needsLocalLevel = options.needsLocalLevel || (() => false);
     this.onDispatchTranscript = options.onDispatchTranscript || (() => {});
     this.onForwardToAi = options.onForwardToAi || (async () => ({ delivered: false, channel: "none" }));
@@ -185,24 +187,40 @@ export class SpeakVoiceRouter {
   }
 
   _syncUplinkPause(reason = "sync") {
+    if (this.uplinkGate) {
+      if (this.pauseReasons.has("speak_quest")) this.uplinkGate.acquire("speak_quest", reason);
+      else this.uplinkGate.release("speak_quest", reason);
+      if (this.pauseReasons.has("demo_speak")) this.uplinkGate.acquire("demo_speak", reason);
+      else this.uplinkGate.release("demo_speak", reason);
+      const gs = this.uplinkGate.reconcile(reason);
+      this.uplinkPaused = !!gs.paused;
+      if (gs.method && gs.method !== "none") this.uplinkPauseMethod = gs.method;
+      this.pauseTransitions = gs.pauseCount;
+      this.resumeTransitions = gs.resumeCount;
+      this._lastAppliedPaused = !!gs.sdkApplied;
+      this._emitState();
+      return;
+    }
     if (this._syncingUplink) return;
     this._syncingUplink = true;
     try {
       const shouldPause = this.pauseReasons.size > 0;
       const callActive = !!this.isVoiceCallActive();
+      const actual = this.isActuallyPaused();
 
       if (shouldPause) {
         if (callActive) {
-          if (!this.uplinkPaused || !this._lastAppliedPaused) {
-            this.uplinkPaused = true;
-            this._lastAppliedPaused = true;
-            this.pauseTransitions += 1;
+          if (!this.uplinkPaused || !this._lastAppliedPaused || actual === false) {
             const res = this.applyUplinkPause(true, reason) || {};
-            if (res.method) this.uplinkPauseMethod = res.method;
+            if (res.method && res.method !== "none") this.uplinkPauseMethod = res.method;
+            this.uplinkPaused = true;
+            this._lastAppliedPaused = res.sdkApplied !== undefined ? !!res.sdkApplied : !!res.ok;
+            this.pauseTransitions += 1;
             console.info("[kids-island][voice-route] uplink paused", {
               reason,
               pauseReasons: Array.from(this.pauseReasons),
               method: this.uplinkPauseMethod,
+              sdkApplied: this._lastAppliedPaused,
               lessonId: this.lessonId,
             });
           }
@@ -211,8 +229,8 @@ export class SpeakVoiceRouter {
           this.uplinkPaused = false;
           this._lastAppliedPaused = false;
         }
-      } else if (this.uplinkPaused || this._lastAppliedPaused) {
-        const wasPaused = this.uplinkPaused;
+      } else if (this.uplinkPaused || this._lastAppliedPaused || actual === true) {
+        const wasPaused = this.uplinkPaused || actual === true;
         this.uplinkPaused = false;
         this._lastAppliedPaused = false;
         const res = this.applyUplinkPause(false, reason) || {};
@@ -514,6 +532,15 @@ export class SpeakVoiceRouter {
   }
 
   syncVoiceCallConnection(reason = "voice_state") {
+    if (this.uplinkGate) {
+      const gs = this.uplinkGate.reconcile(reason);
+      this.uplinkPaused = !!gs.paused;
+      if (gs.method && gs.method !== "none") this.uplinkPauseMethod = gs.method;
+      this.pauseTransitions = gs.pauseCount;
+      this.resumeTransitions = gs.resumeCount;
+      this._emitState();
+      return;
+    }
     if (this.pauseReasons.size > 0) {
       this._syncUplinkPause(reason);
     } else {

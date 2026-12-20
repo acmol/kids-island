@@ -31,6 +31,11 @@ def _unlock_parent(page) -> None:
     page.click('[data-testid="keypad-ok"]')
     page.wait_for_selector('[data-testid="parent-layer"]:not([hidden])')
     page.wait_for_selector('[data-testid="hanzi-heatmap-grid"]')
+    # 等待弹窗 popIn(scale .92->1, 240ms) 入场动画完全结束，避免在缩放中间帧测量 48px 热区产生子像素抖动
+    page.wait_for_function(
+        "() => { const s = document.querySelector('#parent-layer .sheet'); return !s || !s.getAnimations || s.getAnimations().every(a => a.playState !== 'running'); }",
+        timeout=5000,
+    )
 
 
 def _assert_all_buttons_touch_friendly(page, context_label: str) -> None:

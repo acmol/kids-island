@@ -317,3 +317,23 @@ def catalog(lp: LoadedPack) -> dict[str, Any]:
         if key in p_extra and p_extra[key] is not None:
             out[key] = p_extra[key]
     return out
+
+
+def catalog_summary(lp: LoadedPack) -> dict[str, Any]:
+    """极简课程目录摘要（目标 #737 弱网分层）：仅返回选课卡片必需的元数据，绝不携带大体积扩展/课件详情字段。"""
+    weeks = []
+    for w in sorted(lp.pack.weeks, key=lambda x: x.week):
+        items = [lesson_summary(lp, les, w.week, i) for i, les in enumerate(w.lessons)]
+        w_out: dict[str, Any] = {"week": w.week, "title": w.title, "lessons": items}
+        w_extra = w.model_extra or {}
+        if w_extra.get("stage") is not None:
+            w_out["stage"] = w_extra["stage"]
+        weeks.append(w_out)
+    return {
+        "pack_id": lp.pack.pack_id,
+        "title": lp.pack.title,
+        "description": lp.pack.description,
+        "domains": [d.model_dump() for d in lp.pack.domains],
+        "weeks": weeks,
+        "outfits": [o.model_dump() for o in lp.pack.outfits],
+    }

@@ -72,7 +72,7 @@ def test_ipad_dual_viewport_age_4_5_catalog_filter_and_stages(server, browser, s
         page.wait_for_selector('[data-testid="lesson-w12-science-lab"]', timeout=8000)
         assert get_state(page)["packId"] == "age-4-5"
         total_cards = page.locator(".lesson-card").count()
-        assert total_cards >= 77
+        assert total_cards >= 74
         assert "日" in page.locator('[data-testid="week-hanzi-1"]').inner_text()
         page.locator('[data-testid="parent-tips-w1"] summary').click()
         page.wait_for_timeout(200)

@@ -201,16 +201,20 @@ def test_semantic_illustrations_and_stage_count_e2e(server, browser, shots_dir):
         fr_sc2 = active_frame(page, '[data-testid="items"]')
         assert fr_sc2.locator('[data-testid="items"] .item').count() == 3
 
-        # 4) age-4-5 课程包 w05-science-svg 七色彩虹桥
+        # 4) age-4-5 课程包 w05-science-lab 七色彩虹魔法光动手实验（含 7 条不同颜色彩虹弧）
         page.click('[data-testid="open-lessons"]')
         page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])')
         page.click('[data-testid="pack-tab-age-4-5"]')
         page.wait_for_selector('[data-testid="pack-tab-age-4-5"].active', timeout=8000)
-        page.locator('[data-testid="lesson-w05-science-svg"]').scroll_into_view_if_needed()
-        page.click('[data-testid="lesson-w05-science-svg"]')
-        page.wait_for_selector('[data-testid="stage-image"]', timeout=10000)
-        page.wait_for_timeout(300)
-        shot(page, shots_dir, "723-w05-rainbow-poster.png")
+        page.locator('[data-testid="lesson-w05-science-lab"]').scroll_into_view_if_needed()
+        page.click('[data-testid="lesson-w05-science-lab"]')
+        page.wait_for_selector('[data-testid="stage-iframe"]', timeout=10000)
+        fr_rb = active_frame(page, '[data-testid="science-lab"]')
+        fr_rb.locator('[data-testid="lab-step-0"]').click(force=True)
+        page.wait_for_timeout(350)
+        rb_strokes = fr_rb.evaluate("Array.from(document.querySelectorAll('#rb-arcs path[stroke]')).map(p => p.getAttribute('stroke'))")
+        assert len(rb_strokes) == 7 and len(set(rb_strokes)) == 7, f"彩虹实验应含 7 条不同色彩弧，实际 {rb_strokes}"
+        shot(page, shots_dir, "723-w05-rainbow-lab.png")
 
         assert not [x for x in page._kids_logs if x[0] == "pageerror"], f"前端异常: {page._kids_logs}"
     finally:

@@ -271,9 +271,14 @@ def playtime_status(conn: sqlite3.Connection, profile: sqlite3.Row, day: str) ->
 
 
 def wrong_book(conn: sqlite3.Connection, pid: int, include_resolved: bool = False, limit: int = 100) -> list[dict[str, Any]]:
-    q = "SELECT * FROM wrong_items WHERE profile_id=?" + ("" if include_resolved else " AND resolved=0") + " ORDER BY id DESC LIMIT ?"
-    return [{"id": r["id"], "lesson_id": r["lesson_id"], "domain": r["domain"], "detail": json.loads(r["detail"]),
-             "resolved": bool(r["resolved"]), "created_at": r["created_at"]} for r in conn.execute(q, (pid, limit))]
+    q = (
+        "SELECT w.*, COALESCE(r.pack_id, '') AS pack_id "
+        "FROM wrong_items w LEFT JOIN results r ON r.id = w.result_id "
+        "WHERE w.profile_id=?" + ("" if include_resolved else " AND w.resolved=0") + " ORDER BY w.id DESC LIMIT ?"
+    )
+    return [{"id": r["id"], "lesson_id": r["lesson_id"], "pack_id": r["pack_id"], "domain": r["domain"],
+             "detail": json.loads(r["detail"]), "resolved": bool(r["resolved"]), "created_at": r["created_at"]}
+            for r in conn.execute(q, (pid, limit))]
 
 
 def known_hanzi(conn: sqlite3.Connection, pid: int) -> list[dict[str, Any]]:
@@ -334,3 +339,270 @@ def stats(conn: sqlite3.Connection, profile: sqlite3.Row, domain_ids: list[str],
     daily = [{"day": d, "play_seconds": play.get(d, 0), "lesson_seconds": res[d]["dur"] if d in res else 0,
               "results": res[d]["n"] if d in res else 0, "stars_awarded": res[d]["st"] if d in res else 0} for d in span]
     return {"summary": summary, "domains": domains, "weak_points": weak, "daily": daily}
+
+
+def weekly_trend(conn: sqlite3.Connection, pid: int, today: str, weeks: int = 4) -> list[dict[str, Any]]:
+    """按自然周（周一～周日）聚合最近 N 周真实游玩与学习趋势，100% 源自数据库。"""
+    end_day = date.fromisoformat(today)
+    cur_monday = end_day - timedelta(days=end_day.weekday())
+    first_monday = cur_monday - timedelta(days=7 * (max(1, weeks) - 1))
+    first_iso = first_monday.isoformat()
+    play_rows = dict(conn.execute(
+        "SELECT day, seconds FROM daily_usage WHERE profile_id=? AND day>=?",
+        (pid, first_iso),
+    ).fetchall())
+    res_rows = conn.execute(
+        "SELECT day, COUNT(*) n, COALESCE(SUM(stars_awarded),0) st, COALESCE(SUM(score),0) score_sum, "
+        "COALESCE(SUM(duration_sec),0) dur FROM results WHERE profile_id=? AND day>=? GROUP BY day",
+        (pid, first_iso),
+    ).fetchall()
+    res_by_day = {r["day"]: r for r in res_rows}
+
+    out: list[dict[str, Any]] = []
+    for idx in range(max(1, weeks)):
+        ws = first_monday + timedelta(days=idx * 7)
+        we = ws + timedelta(days=6)
+        iso_y, iso_w, _ = ws.isocalendar()
+        play_sec = 0
+        lesson_sec = 0
+        results_n = 0
+        stars_sum = 0
+        score_sum = 0
+        active_days = 0
+        for d_off in range(7):
+            d_str = (ws + timedelta(days=d_off)).isoformat()
+            ps = int(play_rows.get(d_str, 0) or 0)
+            rr = res_by_day.get(d_str)
+            play_sec += ps
+            if rr:
+                results_n += int(rr["n"] or 0)
+                stars_sum += int(rr["st"] or 0)
+                score_sum += int(rr["score_sum"] or 0)
+                lesson_sec += int(rr["dur"] or 0)
+            if ps > 0 or (rr and int(rr["n"] or 0) > 0):
+                active_days += 1
+        out.append({
+            "iso_week": f"{iso_y}-W{iso_w:02d}",
+            "week_start": ws.isoformat(),
+            "week_end": we.isoformat(),
+            "week_label": f"{ws.month}/{ws.day}~{we.month}/{we.day}",
+            "play_seconds": play_sec,
+            "play_minutes": round(play_sec / 60, 1),
+            "lesson_seconds": lesson_sec,
+            "results": results_n,
+            "stars_awarded": stars_sum,
+            "avg_score": round(score_sum / results_n, 1) if results_n > 0 else None,
+            "active_days": active_days,
+            "is_current": idx == max(1, weeks) - 1,
+        })
+    return out
+
+
+def hanzi_heatmap(conn: sqlite3.Connection, pid: int, courses) -> dict[str, Any]:
+    """构建 64 个高频启蒙汉字掌握热力图（与 known_hanzi / results 真实数据 100% 一致）。
+
+    掌握等级 level:
+      0 = 未接触
+      1 = 学习中（练过对应识字关，尚未点亮或未达标）
+      2 = 已认识（已记入 known_hanzi）
+      3 = 熟练掌握（已记入 known_hanzi 且对应课拿过 3 星或练习 ≥2 次）
+    """
+    known_map = {
+        r["hanzi"]: {"lesson_id": r["lesson_id"], "first_seen": r["first_seen"]}
+        for r in conn.execute(
+            "SELECT hanzi, lesson_id, first_seen FROM known_hanzi WHERE profile_id=?",
+            (pid,),
+        ).fetchall()
+    }
+    res_map = {
+        r["lesson_id"]: {
+            "plays": int(r["n"] or 0),
+            "best_stars": int(r["s"] or 0),
+            "best_score": int(r["sc"] or 0),
+            "last_played": r["last_at"],
+        }
+        for r in conn.execute(
+            "SELECT lesson_id, COUNT(*) n, MAX(stars) s, MAX(score) sc, MAX(created_at) last_at "
+            "FROM results WHERE profile_id=? GROUP BY lesson_id",
+            (pid,),
+        ).fetchall()
+    }
+
+    entries: dict[str, dict[str, Any]] = {}
+    lp = courses.get("age-4-5") if courses is not None else None
+    if lp is not None:
+        for w in sorted(lp.pack.weeks, key=lambda x: x.week):
+            stage = str(getattr(w, "stage", None) or ("L1" if w.week <= 4 else ("L2" if w.week <= 8 else "L3")))
+            flash_lesson = next((l for l in w.lessons if l.template == "flash_card"), None)
+            literacy_lesson_ids = [
+                l.id for l in w.lessons if l.template in ("flash_card", "hanzi_magic")
+            ]
+            card_meta: dict[str, dict[str, str]] = {}
+            if flash_lesson and isinstance(flash_lesson.args, dict):
+                for c in flash_lesson.args.get("cards") or []:
+                    if isinstance(c, dict) and c.get("glyph"):
+                        card_meta[str(c["glyph"])] = {
+                            "pinyin": str(c.get("pinyin") or ""),
+                            "meaning": str(c.get("meaning") or ""),
+                        }
+            week_hanzi = list(getattr(w, "hanzi", None) or (flash_lesson.hanzi if flash_lesson else []))
+            for ch in week_hanzi:
+                if ch in entries:
+                    for lid in literacy_lesson_ids:
+                        if lid not in entries[ch]["lesson_ids"]:
+                            entries[ch]["lesson_ids"].append(lid)
+                    continue
+                cm = card_meta.get(ch) or {}
+                entries[ch] = {
+                    "glyph": ch,
+                    "week": w.week,
+                    "stage": stage,
+                    "pinyin": cm.get("pinyin", ""),
+                    "meaning": cm.get("meaning", ""),
+                    "pack_id": lp.pack.pack_id,
+                    "lesson_id": flash_lesson.id if flash_lesson else (literacy_lesson_ids[0] if literacy_lesson_ids else None),
+                    "lesson_ids": list(literacy_lesson_ids),
+                }
+
+    # 若孩子认识了 64 字表之外的汉字（如动态关卡），不遗漏统计
+    items: list[dict[str, Any]] = []
+    stage_summary: dict[str, dict[str, int]] = {
+        "L1": {"total": 0, "known": 0, "mastered": 0, "learning": 0},
+        "L2": {"total": 0, "known": 0, "mastered": 0, "learning": 0},
+        "L3": {"total": 0, "known": 0, "mastered": 0, "learning": 0},
+    }
+    known_in_bank = 0
+    mastered_count = 0
+    learning_count = 0
+    for ch, meta in entries.items():
+        kinfo = known_map.get(ch)
+        lids = list(dict.fromkeys(meta["lesson_ids"] + ([kinfo["lesson_id"]] if kinfo and kinfo.get("lesson_id") else [])))
+        plays = sum(res_map[lid]["plays"] for lid in lids if lid in res_map)
+        best_stars = max((res_map[lid]["best_stars"] for lid in lids if lid in res_map), default=0)
+        best_score = max((res_map[lid]["best_score"] for lid in lids if lid in res_map), default=0)
+        if kinfo:
+            level = 3 if (best_stars >= 3 or plays >= 2) else 2
+            known_in_bank += 1
+            if level == 3:
+                mastered_count += 1
+        elif plays > 0:
+            level = 1
+            learning_count += 1
+        else:
+            level = 0
+        st = meta["stage"] if meta["stage"] in stage_summary else "L1"
+        stage_summary[st]["total"] += 1
+        if level >= 2:
+            stage_summary[st]["known"] += 1
+        if level == 3:
+            stage_summary[st]["mastered"] += 1
+        elif level == 1:
+            stage_summary[st]["learning"] += 1
+        items.append({
+            "glyph": ch,
+            "week": meta["week"],
+            "stage": st,
+            "pinyin": meta["pinyin"],
+            "meaning": meta["meaning"],
+            "pack_id": meta["pack_id"],
+            "lesson_id": meta["lesson_id"],
+            "level": level,
+            "known": bool(kinfo),
+            "plays": plays,
+            "best_stars": best_stars,
+            "best_score": best_score,
+            "first_seen": kinfo["first_seen"] if kinfo else None,
+        })
+
+    extra_known = [ch for ch in known_map if ch not in entries]
+    return {
+        "total": len(items),
+        "known": known_in_bank,
+        "known_total_all": len(known_map),
+        "extra_known": extra_known,
+        "mastered": mastered_count,
+        "learning": learning_count,
+        "unseen": max(0, len(items) - known_in_bank - learning_count),
+        "by_stage": stage_summary,
+        "items": items,
+    }
+
+
+SUNDAY_TASK_GUIDES: dict[int, dict[str, Any]] = {
+    1: {"materials": ["户外落叶/小石头", "小布袋"], "duration_min": 15, "steps": ["和孩子走出家门，寻找 1 片树叶、1 颗小石头和天上的云", "让孩子边指边数 1~5，说出对应的自然字「日/山/水/木」", "回家把小宝贝排成一排，请孩子介绍今天的发现"]},
+    2: {"materials": ["积木或常见玩具", "2 个收纳篮"], "duration_min": 15, "steps": ["全家一起用积木搭一座小城堡", "按颜色或形状约定 2 个收纳篮的规则", "倒数 3 分钟，一起把玩具送回对应的家"]},
+    3: {"materials": ["手电筒", "小皮球或橘子"], "duration_min": 15, "steps": ["傍晚出门看天色从亮变暗，数一数第一批亮起来的星星", "回家关灯用手电筒照小皮球，演示地球转动产生白天和黑夜", "请孩子说说晚上为什么要早睡"]},
+    4: {"materials": ["家里的红黄绿卡纸或玩具"], "duration_min": 15, "steps": ["布置客厅“马路”，爸妈举红黄绿牌当红绿灯，孩子按规则过马路", "演练走散安全小剧场：停在原地、找穿制服的叔叔阿姨求助", "复习爸爸妈妈的称呼与安全口诀"]},
+    5: {"materials": ["七色彩笔", "白纸"], "duration_min": 15, "steps": ["和孩子一起按红橙黄绿青蓝紫画出七色彩虹", "在彩虹下的草地上画 3~6 种喜欢的小动物并数一数总数", "请孩子把画讲成一个 3 句话的小故事"]},
+    6: {"materials": ["公园落叶与花瓣", "胶棒与卡纸"], "duration_min": 20, "steps": ["户外捡拾不同形状和颜色的落叶与花瓣", "按形状大小分类后拼成一只小蝴蝶或一棵树", "一起深呼吸三次，感受户外微风和大自然气息"]},
+    7: {"materials": ["3~5 支不同长短的铅笔或吸管"], "duration_min": 15, "steps": ["把家里长短不一的铅笔或小玩具混在一起", "请孩子按“从短到长”排成一队，再试着按“ABAB/AABB”排队", "用身体当小机器人，按爸妈口令前进、左转、右转找宝藏"]},
+    8: {"materials": ["家庭拼图或飞行棋/桌游"], "duration_min": 20, "steps": ["选一款简单拼图或掷骰子桌游，约定每人轮流一次", "掷出点数后让孩子自己点数前进，感受加减变化", "结束时互相拥抱，夸夸彼此轮流等待的好习惯"]},
+    9: {"materials": ["放大镜（可选）", "画本与彩笔"], "duration_min": 15, "steps": ["去花园或小区草坪观察一只小蚂蚁或蝴蝶，不打扰小动物", "说出它身上的颜色（红/黄/蓝/绿）和身体特点", "回家把观察到的小生命画进自然笔记"]},
+    10: {"materials": ["橡皮泥/黏土", "树叶或恐龙模型"], "duration_min": 15, "steps": ["把橡皮泥压成小饼，用树叶或小恐龙脚印压出清晰纹路", "对比“高矮/长短/快慢”，聊聊恐龙时代的故事", "晾干当成孩子的专属“小小自然化石”收藏"]},
+    11: {"materials": ["A4 纸折成 3 格", "彩笔"], "duration_min": 15, "steps": ["把白纸分成 3 格：开头、遇到了什么、开心结局", "由孩子口述剧情并涂鸦，爸妈帮忙写上关键词", "晚饭后请孩子当绘本小主播讲给全家听"]},
+    12: {"materials": ["本周星星记录", "小贴纸或自制奖状"], "duration_min": 20, "steps": ["举办“小小AI启蒙岛毕业派对”，回顾 12 周学会的本领", "一起完成一轮客厅寻宝或合作桌游", "由孩子给自己颁一颗“护眼与探索小勋章”，约定继续保持好习惯"]},
+}
+
+
+def sunday_tasks(conn: sqlite3.Connection, pid: int, courses) -> dict[str, Any]:
+    """返回 12 周「每周日无屏幕亲子实操任务卡」与真实打卡记录。"""
+    logs = {
+        int(r["week"]): {"completed": bool(r["completed"]), "note": r["note"], "completed_at": r["completed_at"]}
+        for r in conn.execute(
+            "SELECT week, completed, note, completed_at FROM sunday_task_logs WHERE profile_id=?",
+            (pid,),
+        ).fetchall()
+    }
+    items: list[dict[str, Any]] = []
+    lp = courses.get("age-4-5") if courses is not None else None
+    weeks_src = sorted(lp.pack.weeks, key=lambda x: x.week) if lp is not None else []
+    for w in weeks_src:
+        wk = int(w.week)
+        stage = str(getattr(w, "stage", None) or ("L1" if wk <= 4 else ("L2" if wk <= 8 else "L3")))
+        tips = getattr(w, "parent_tips", None) or []
+        sun = next((t for t in tips if isinstance(t, dict) and "周日" in str(t.get("day") or "")), None)
+        tip_text = str(sun.get("tip") or "") if sun else ""
+        guide = SUNDAY_TASK_GUIDES.get(wk) or {
+            "materials": ["家中常见物品"],
+            "duration_min": 15,
+            "steps": [tip_text or "和孩子一起开展 15 分钟无屏幕亲子互动"],
+        }
+        lg = logs.get(wk)
+        items.append({
+            "week": wk,
+            "stage": stage,
+            "week_title": w.title,
+            "activity": (sun.get("activity") if sun else None) or "无屏幕亲子实操日",
+            "tip": tip_text or guide["steps"][0],
+            "materials": guide["materials"],
+            "duration_min": guide["duration_min"],
+            "steps": guide["steps"],
+            "completed": bool(lg and lg["completed"]),
+            "note": lg["note"] if lg else "",
+            "completed_at": lg["completed_at"] if (lg and lg["completed"]) else None,
+        })
+    completed_count = sum(1 for it in items if it["completed"])
+    next_uncompleted = next((it["week"] for it in items if not it["completed"]), items[-1]["week"] if items else 1)
+    return {
+        "total": len(items),
+        "completed_count": completed_count,
+        "recommended_week": next_uncompleted,
+        "items": items,
+    }
+
+
+def set_sunday_task(
+    conn: sqlite3.Connection,
+    pid: int,
+    week: int,
+    completed: bool,
+    note: str,
+    now: str,
+) -> dict[str, Any]:
+    conn.execute(
+        "INSERT INTO sunday_task_logs(profile_id, week, completed, note, completed_at) VALUES (?,?,?,?,?) "
+        "ON CONFLICT(profile_id, week) DO UPDATE SET completed=excluded.completed, note=excluded.note, completed_at=excluded.completed_at",
+        (pid, int(week), 1 if completed else 0, (note or "").strip()[:200], now),
+    )
+    conn.commit()
+    return {"week": int(week), "completed": bool(completed), "note": (note or "").strip()[:200], "completed_at": now if completed else None}

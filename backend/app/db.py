@@ -207,6 +207,15 @@ CREATE TABLE IF NOT EXISTS learning_memory_revisions (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_learning_memory_rev_profile ON learning_memory_revisions(profile_id, version DESC);
+
+CREATE TABLE IF NOT EXISTS sunday_task_logs (
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  week INTEGER NOT NULL,
+  completed INTEGER NOT NULL DEFAULT 1,
+  note TEXT NOT NULL DEFAULT '',
+  completed_at TEXT NOT NULL,
+  PRIMARY KEY (profile_id, week)
+);
 """
 
 _RESULTS_EXTRA_COLS: tuple[tuple[str, str], ...] = (
@@ -224,7 +233,7 @@ def init_db(path: Path) -> None:
     try:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA)
-        # 幂等迁移：老库 dynamic_lessons 补齐 meta_json 列，完整保留既有数据与星星
+        # 幂等迁移：老库 dynamic_lessons 补齐 meta_json 列、profiles 补齐 equipped_outfit 列，完整保留既有数据与星星
         dyn_cols = {r[1] for r in conn.execute("PRAGMA table_info(dynamic_lessons)").fetchall()}
         if "meta_json" not in dyn_cols:
             conn.execute("ALTER TABLE dynamic_lessons ADD COLUMN meta_json TEXT NOT NULL DEFAULT '{}'")
@@ -232,6 +241,9 @@ def init_db(path: Path) -> None:
         for col_name, col_def in _RESULTS_EXTRA_COLS:
             if col_name not in existing_cols:
                 conn.execute(f"ALTER TABLE results ADD COLUMN {col_name} {col_def}")
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(profiles)").fetchall()}
+        if "equipped_outfit" not in cols:
+            conn.execute("ALTER TABLE profiles ADD COLUMN equipped_outfit TEXT NOT NULL DEFAULT ''")
         conn.commit()
     finally:
         conn.close()

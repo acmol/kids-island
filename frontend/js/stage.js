@@ -325,7 +325,12 @@ export class StageManager {
 
   _cleanup() {
     if (this.videoEl) {
-      try { this.videoEl.pause(); } catch (e) { /* ignore */ }
+      try {
+        this.videoEl.pause();
+        this.videoEl.querySelectorAll("source").forEach((s) => s.remove());
+        this.videoEl.removeAttribute("src");
+        this.videoEl.load();
+      } catch (e) { /* ignore */ }
       this.videoEl = null;
     }
     if (this.videoPlaying) {
@@ -452,6 +457,8 @@ export class StageManager {
     const img = document.createElement("img");
     img.className = "stage-image";
     img.alt = typeof cmd.caption === "string" && cmd.caption ? cmd.caption : (meta.title || "绘本插画");
+    img.decoding = "async";
+    img.loading = "lazy";
     img.src = src;
     img.draggable = false;
     img.dataset.testid = "stage-image";
@@ -547,8 +554,9 @@ export class StageManager {
     const video = document.createElement("video");
     video.setAttribute("playsinline", "");
     video.setAttribute("webkit-playsinline", "");
-    video.preload = "metadata";
+    video.preload = cmd.autoplay ? "metadata" : "none";
     video.dataset.testid = "stage-video";
+    video.dataset.preload = video.preload;
     const addSource = (url, type) => {
       const s = document.createElement("source");
       s.src = url;
@@ -576,13 +584,16 @@ export class StageManager {
     playBtn.dataset.testid = "video-toggle";
     playBtn.setAttribute("aria-label", "播放或暂停");
     playBtn.innerHTML = PLAY_ICON;
+    const progressHit = el("div", "video-progress-hit");
+    progressHit.dataset.testid = "video-progress-hit";
     const progress = el("div", "video-progress");
     progress.dataset.testid = "video-progress";
     const fill = document.createElement("i");
     progress.appendChild(fill);
+    progressHit.appendChild(progress);
     const timeEl = el("span", "video-time", "0:00 / 0:00");
     timeEl.dataset.testid = "video-time";
-    controls.append(playBtn, progress, timeEl);
+    controls.append(playBtn, progressHit, timeEl);
 
     let failed = false;
     const showFallback = () => {
@@ -634,8 +645,12 @@ export class StageManager {
     });
     video.addEventListener("timeupdate", updateTime);
     video.addEventListener("loadedmetadata", updateTime);
+    let lastToggleTs = 0;
     const togglePlay = () => {
       if (failed) return;
+      const now = Date.now();
+      if (now - lastToggleTs < 240) return;
+      lastToggleTs = now;
       if (video.paused || video.ended) {
         if (video.ended) video.currentTime = 0;
         const p = video.play();
@@ -647,7 +662,7 @@ export class StageManager {
     bigPlay.addEventListener("click", togglePlay);
     playBtn.addEventListener("click", togglePlay);
     video.addEventListener("click", togglePlay);
-    progress.addEventListener("click", (ev) => {
+    progressHit.addEventListener("click", (ev) => {
       if (!isFinite(video.duration) || video.duration <= 0) return;
       const rect = progress.getBoundingClientRect();
       const ratio = clamp((ev.clientX - rect.left) / rect.width, 0, 1);

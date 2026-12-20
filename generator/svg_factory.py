@@ -404,98 +404,199 @@ def hanzi_evolution_svgs(glyph: str, color: str = "#ffd75e") -> tuple[str, str]:
 
 
 def _scene_illustration(kind: str) -> str:
-    """为 12 周科普/习惯主题生成可识别的绘本风中央图形。"""
+    """为 12 周科普/习惯主题生成绘本级分步图解中央图形（纯白名单几何/文字，零脚本零外链）。"""
     scenes: dict[str, str] = {
         "brush_teeth": (
-            '<rect x="250" y="135" width="300" height="190" rx="46" fill="#fffaf0" stroke="#e2b97e" stroke-width="6"/>'
-            '<rect x="295" y="185" width="46" height="58" rx="14" fill="#ffffff" stroke="#d5e8f6" stroke-width="5"/>'
-            '<rect x="350" y="185" width="46" height="58" rx="14" fill="#ffffff" stroke="#d5e8f6" stroke-width="5"/>'
-            '<rect x="405" y="185" width="46" height="58" rx="14" fill="#ffffff" stroke="#d5e8f6" stroke-width="5"/>'
-            '<rect x="460" y="185" width="46" height="58" rx="14" fill="#ffffff" stroke="#d5e8f6" stroke-width="5"/>'
-            '<rect x="280" y="268" width="240" height="22" rx="11" fill="#6cc4ee" stroke="#3f93c4" stroke-width="4"/>'
-            '<rect x="468" y="246" width="54" height="24" rx="6" fill="#fff3b0" stroke="#e0a835" stroke-width="4"/>'
-            '<circle cx="318" cy="172" r="10" fill="#a8e6ff" opacity="0.9"/><circle cx="496" cy="166" r="12" fill="#a8e6ff" opacity="0.9"/>'
+            # 微笑牙齿小剧场 + 巴氏画圈箭头 + 泡泡闪星
+            '<rect x="170" y="96" width="460" height="236" rx="46" fill="#fffaf0" stroke="#e4bc7b" stroke-width="6"/>'
+            '<rect x="206" y="126" width="388" height="104" rx="34" fill="#ffe2e8" stroke="#f2a2b4" stroke-width="4"/>'
+            '<g fill="#ffffff" stroke="#b9dcf2" stroke-width="4">'
+            '<rect x="234" y="142" width="54" height="66" rx="16"/><rect x="298" y="142" width="54" height="66" rx="16"/>'
+            '<rect x="362" y="142" width="54" height="66" rx="16"/><rect x="426" y="142" width="54" height="66" rx="16"/>'
+            '<rect x="490" y="142" width="54" height="66" rx="16"/></g>'
+            '<path d="M262 174 A22 22 0 1 1 284 192" fill="none" stroke="#3f93c4" stroke-width="5" stroke-dasharray="6 4" stroke-linecap="round"/>'
+            '<polygon points="288,186 286,200 274,194" fill="#3f93c4"/>'
+            '<path d="M402 174 A22 22 0 1 1 424 192" fill="none" stroke="#3f93c4" stroke-width="5" stroke-dasharray="6 4" stroke-linecap="round"/>'
+            '<polygon points="428,186 426,200 414,194" fill="#3f93c4"/>'
+            '<rect x="232" y="256" width="290" height="26" rx="13" fill="#59bce8" stroke="#2f7ca8" stroke-width="4"/>'
+            '<rect x="456" y="226" width="70" height="32" rx="8" fill="#fff2a6" stroke="#d99d24" stroke-width="4"/>'
+            '<g stroke="#d99d24" stroke-width="3"><line x1="470" y1="228" x2="470" y2="256"/><line x1="486" y1="228" x2="486" y2="256"/><line x1="502" y1="228" x2="502" y2="256"/><line x1="516" y1="228" x2="516" y2="256"/></g>'
+            '<circle cx="246" cy="128" r="14" fill="#dff6ff" stroke="#7fd1f2" stroke-width="3"/>'
+            '<circle cx="540" cy="124" r="16" fill="#dff6ff" stroke="#7fd1f2" stroke-width="3"/>'
+            '<circle cx="566" cy="148" r="9" fill="#ffffff" stroke="#7fd1f2" stroke-width="2.5"/>'
+            '<path d="M350 296 Q388 312 426 296" fill="none" stroke="#e97b25" stroke-width="5" stroke-linecap="round"/>'
         ),
         "tidy_toys": (
-            '<rect x="235" y="190" width="330" height="145" rx="28" fill="#ffd75e" stroke="#d49a18" stroke-width="6"/>'
-            '<rect x="220" y="168" width="360" height="34" rx="16" fill="#ff9b45" stroke="#d97734" stroke-width="5"/>'
-            '<circle cx="315" cy="148" r="24" fill="#ff6b6b" stroke="#c94444" stroke-width="4"/>'
-            '<rect x="372" y="122" width="48" height="48" rx="10" fill="#6cc4ee" stroke="#3f93c4" stroke-width="4"/>'
-            '<polygon points="480,120 512,170 448,170" fill="#7fd47a" stroke="#4ba557" stroke-width="4"/>'
+            # 三色分类收纳箱 + 玩具飞入弧线
+            '<rect x="130" y="204" width="166" height="122" rx="22" fill="#ffd966" stroke="#c98e1b" stroke-width="5"/>'
+            '<rect x="120" y="184" width="186" height="28" rx="14" fill="#ff9f43" stroke="#c96b18" stroke-width="4"/>'
+            '<rect x="318" y="204" width="166" height="122" rx="22" fill="#9bdcff" stroke="#3c87b5" stroke-width="5"/>'
+            '<rect x="308" y="184" width="186" height="28" rx="14" fill="#52b4ea" stroke="#2c759e" stroke-width="4"/>'
+            '<rect x="506" y="204" width="166" height="122" rx="22" fill="#a6e8a4" stroke="#44994d" stroke-width="5"/>'
+            '<rect x="496" y="184" width="186" height="28" rx="14" fill="#63cb6d" stroke="#36843f" stroke-width="4"/>'
+            '<circle cx="212" cy="130" r="24" fill="#ff6b6b" stroke="#c73c3c" stroke-width="4"/>'
+            '<rect x="378" y="108" width="46" height="46" rx="10" fill="#6cc4ee" stroke="#347da8" stroke-width="4"/>'
+            '<polygon points="588,104 618,154 558,154" fill="#7fd47a" stroke="#429648" stroke-width="4"/>'
+            '<path d="M212 158 L212 180 M401 158 L401 180 M588 158 L588 180" stroke="#8a5a2b" stroke-width="5" stroke-dasharray="5 4" stroke-linecap="round"/>'
+            '<text x="213" y="274" text-anchor="middle" font-size="22" font-weight="bold" fill="#7a4a12" font-family="sans-serif">球类家</text>'
+            '<text x="401" y="274" text-anchor="middle" font-size="22" font-weight="bold" fill="#1f5a7d" font-family="sans-serif">积木家</text>'
+            '<text x="589" y="274" text-anchor="middle" font-size="22" font-weight="bold" fill="#23612b" font-family="sans-serif">绘本家</text>'
         ),
         "day_night": (
-            '<circle cx="400" cy="235" r="112" fill="#6cc4ee" stroke="#3f93c4" stroke-width="6"/>'
-            '<path d="M400 123 A112 112 0 0 1 400 347 Z" fill="#2d4468"/>'
-            '<circle cx="220" cy="180" r="44" fill="#ffd75e" stroke="#e09020" stroke-width="5"/>'
-            '<path d="M610 148 C582 152 570 174 574 196 C578 216 598 228 618 222 C598 214 592 198 594 182 C596 168 602 156 610 148 Z" fill="#fff0a6" stroke="#d4a017" stroke-width="4"/>'
-            '<circle cx="570" cy="138" r="6" fill="#ffd75e"/><circle cx="640" cy="196" r="5" fill="#ffd75e"/>'
+            # 太阳照射 + 地球自转轴与旋转箭头 + 昼夜半球 + 弯月星空
+            '<rect x="400" y="96" width="290" height="240" rx="34" fill="#273c68" opacity="0.92"/>'
+            '<rect x="110" y="96" width="290" height="240" rx="34" fill="#dff5ff" opacity="0.9"/>'
+            '<circle cx="204" cy="178" r="46" fill="#ffd75e" stroke="#e09020" stroke-width="5"/>'
+            '<g stroke="#ffa834" stroke-width="5" stroke-linecap="round">'
+            '<line x1="262" y1="178" x2="296" y2="178"/><line x1="252" y1="146" x2="282" y2="132"/><line x1="252" y1="210" x2="282" y2="224"/></g>'
+            '<circle cx="400" cy="216" r="96" fill="#67c2ef" stroke="#2f7ca8" stroke-width="6"/>'
+            '<path d="M350 164 Q380 156 392 188 Q364 214 334 198 Z" fill="#7fd47a"/>'
+            '<path d="M400 120 A96 96 0 0 1 400 312 Z" fill="#1e3157" opacity="0.88"/>'
+            '<line x1="400" y1="98" x2="400" y2="334" stroke="#ffd75e" stroke-width="4" stroke-dasharray="7 5"/>'
+            '<path d="M356 284 Q400 308 444 284" fill="none" stroke="#ff9b45" stroke-width="6" stroke-linecap="round"/>'
+            '<polygon points="448,280 434,276 440,292" fill="#ff9b45"/>'
+            '<path d="M618 140 C588 144 574 166 578 190 C582 212 602 226 624 218 C602 210 596 194 598 176 C600 162 608 148 618 140 Z" fill="#fff0a6" stroke="#d4a017" stroke-width="4"/>'
+            '<circle cx="546" cy="144" r="6" fill="#ffd75e"/><circle cx="644" cy="214" r="5" fill="#ffd75e"/><circle cx="556" cy="264" r="4" fill="#fff4b8"/>'
+            '<text x="204" y="294" text-anchor="middle" font-size="22" font-weight="bold" fill="#8f5416" font-family="sans-serif">面向太阳 · 白天</text>'
+            '<text x="588" y="294" text-anchor="middle" font-size="22" font-weight="bold" fill="#ffe89c" font-family="sans-serif">背向太阳 · 黑夜</text>'
         ),
         "traffic_light": (
-            '<rect x="342" y="110" width="116" height="236" rx="30" fill="#4a4a55" stroke="#2c2c34" stroke-width="6"/>'
-            '<circle cx="400" cy="162" r="26" fill="#ff6b6b" stroke="#c94444" stroke-width="4"/>'
-            '<circle cx="400" cy="228" r="26" fill="#ffd75e" stroke="#d4a017" stroke-width="4"/>'
-            '<circle cx="400" cy="294" r="26" fill="#7fd47a" stroke="#4ba557" stroke-width="4"/>'
-            '<rect x="388" y="346" width="24" height="44" fill="#7d8794"/>'
+            # 斑马线马路 + 立体红绿灯 + 三条醒目安全口诀标牌
+            '<rect x="112" y="268" width="576" height="66" rx="18" fill="#5e6573"/>'
+            '<g fill="#ffffff"><rect x="148" y="290" width="52" height="22" rx="6"/><rect x="228" y="290" width="52" height="22" rx="6"/><rect x="520" y="290" width="52" height="22" rx="6"/><rect x="600" y="290" width="52" height="22" rx="6"/></g>'
+            '<rect x="348" y="96" width="104" height="206" rx="28" fill="#3a3d47" stroke="#1f2128" stroke-width="6"/>'
+            '<circle cx="400" cy="142" r="24" fill="#ff5f5f" stroke="#c93636" stroke-width="4"/>'
+            '<circle cx="400" cy="200" r="24" fill="#ffd447" stroke="#cf9612" stroke-width="4"/>'
+            '<circle cx="400" cy="258" r="24" fill="#63d471" stroke="#369444" stroke-width="4"/>'
+            '<rect x="390" y="302" width="20" height="32" fill="#7d8794"/>'
+            '<rect x="128" y="118" width="184" height="44" rx="22" fill="#ffe4e4" stroke="#ff7070" stroke-width="4"/>'
+            '<text x="220" y="147" text-anchor="middle" font-size="20" font-weight="bold" fill="#b82c2c" font-family="sans-serif">红灯停 · 站稳</text>'
+            '<rect x="488" y="176" width="184" height="44" rx="22" fill="#fff4d1" stroke="#e0a928" stroke-width="4"/>'
+            '<text x="580" y="205" text-anchor="middle" font-size="20" font-weight="bold" fill="#9c6b0a" font-family="sans-serif">黄灯等一等</text>'
+            '<rect x="488" y="232" width="184" height="44" rx="22" fill="#def9e1" stroke="#54b862" stroke-width="4"/>'
+            '<text x="580" y="261" text-anchor="middle" font-size="20" font-weight="bold" fill="#216e2d" font-family="sans-serif">绿灯牵手走</text>'
         ),
         "rainbow": (
-            '<path d="M204 318 A196 196 0 0 1 596 318" fill="none" stroke="#ff6b6b" stroke-width="15"/>'
-            '<path d="M219 318 A181 181 0 0 1 581 318" fill="none" stroke="#ffa04a" stroke-width="15"/>'
-            '<path d="M234 318 A166 166 0 0 1 566 318" fill="none" stroke="#ffd75e" stroke-width="15"/>'
-            '<path d="M249 318 A151 151 0 0 1 551 318" fill="none" stroke="#7fd47a" stroke-width="15"/>'
-            '<path d="M264 318 A136 136 0 0 1 536 318" fill="none" stroke="#6cc4ee" stroke-width="15"/>'
-            '<path d="M279 318 A121 121 0 0 1 521 318" fill="none" stroke="#7b93f7" stroke-width="15"/>'
-            '<path d="M294 318 A106 106 0 0 1 506 318" fill="none" stroke="#b794f6" stroke-width="15"/>'
-            '<circle cx="212" cy="322" r="34" fill="#ffffff"/><circle cx="588" cy="322" r="34" fill="#ffffff"/>'
+            # 雨滴+阳光折射成七色彩虹桥 + 云朵
+            '<circle cx="176" cy="144" r="36" fill="#ffd75e" stroke="#e09020" stroke-width="5"/>'
+            '<path d="M222 152 L286 184" stroke="#ffb83a" stroke-width="5" stroke-dasharray="8 6" stroke-linecap="round"/>'
+            '<path d="M204 316 A196 196 0 0 1 596 316" fill="none" stroke="#ff6b6b" stroke-width="15"/>'
+            '<path d="M219 316 A181 181 0 0 1 581 316" fill="none" stroke="#ffa04a" stroke-width="15"/>'
+            '<path d="M234 316 A166 166 0 0 1 566 316" fill="none" stroke="#ffd75e" stroke-width="15"/>'
+            '<path d="M249 316 A151 151 0 0 1 551 316" fill="none" stroke="#7fd47a" stroke-width="15"/>'
+            '<path d="M264 316 A136 136 0 0 1 536 316" fill="none" stroke="#6cc4ee" stroke-width="15"/>'
+            '<path d="M279 316 A121 121 0 0 1 521 316" fill="none" stroke="#7b93f7" stroke-width="15"/>'
+            '<path d="M294 316 A106 106 0 0 1 506 316" fill="none" stroke="#b794f6" stroke-width="15"/>'
+            '<g fill="#ffffff" stroke="#b5e0f7" stroke-width="4">'
+            '<circle cx="196" cy="316" r="34"/><circle cx="232" cy="310" r="28"/>'
+            '<circle cx="568" cy="310" r="28"/><circle cx="604" cy="316" r="34"/></g>'
+            '<g fill="#6cc4ee"><ellipse cx="626" cy="144" rx="8" ry="14"/><ellipse cx="654" cy="166" rx="7" ry="12"/><ellipse cx="606" cy="176" rx="7" ry="12"/></g>'
         ),
         "deep_breath": (
-            '<circle cx="400" cy="225" r="95" fill="#d9f4ff" stroke="#6cc4ee" stroke-width="6"/>'
-            '<circle cx="400" cy="225" r="64" fill="#fff8d6" stroke="#ffd75e" stroke-width="5"/>'
-            '<path d="M366 218 Q380 204 394 218 M406 218 Q420 204 434 218" fill="none" stroke="#4a3423" stroke-width="5" stroke-linecap="round"/>'
-            '<path d="M376 244 Q400 264 424 244" fill="none" stroke="#ef7f3a" stroke-width="5" stroke-linecap="round"/>'
-            '<path d="M220 225 Q260 190 290 225 M510 225 Q540 190 580 225" fill="none" stroke="#6cc4ee" stroke-width="6" stroke-linecap="round"/>'
+            # 3步闻花香吹蜡烛深呼吸图解
+            '<rect x="116" y="128" width="166" height="178" rx="28" fill="#fffdf6" stroke="#7fd47a" stroke-width="5"/>'
+            '<circle cx="199" cy="192" r="28" fill="#ff9fb5"/><circle cx="199" cy="192" r="12" fill="#ffd75e"/>'
+            '<line x1="199" y1="220" x2="199" y2="262" stroke="#4ba557" stroke-width="6" stroke-linecap="round"/>'
+            '<text x="199" y="290" text-anchor="middle" font-size="19" font-weight="bold" fill="#2f6e37" font-family="sans-serif">1. 闻闻花香</text>'
+            '<rect x="317" y="114" width="166" height="196" rx="28" fill="#dff5ff" stroke="#5cb8e6" stroke-width="5"/>'
+            '<circle cx="400" cy="198" r="46" fill="#fff8d6" stroke="#f0b63a" stroke-width="5"/>'
+            '<path d="M378 192 Q388 182 398 192 M404 192 Q414 182 424 192" fill="none" stroke="#4a3423" stroke-width="4" stroke-linecap="round"/>'
+            '<path d="M384 214 Q400 228 416 214" fill="none" stroke="#ef7f3a" stroke-width="4" stroke-linecap="round"/>'
+            '<text x="400" y="290" text-anchor="middle" font-size="19" font-weight="bold" fill="#206385" font-family="sans-serif">2. 停 2 秒</text>'
+            '<rect x="518" y="128" width="166" height="178" rx="28" fill="#fff5e6" stroke="#ff9b45" stroke-width="5"/>'
+            '<rect x="588" y="196" width="24" height="62" rx="6" fill="#ff9fb5" stroke="#d9647f" stroke-width="4"/>'
+            '<path d="M600 158 C612 174 612 188 600 194 C588 188 588 174 600 158 Z" fill="#ffd75e" stroke="#ef7f3a" stroke-width="3"/>'
+            '<path d="M542 182 Q564 174 580 182" fill="none" stroke="#6cc4ee" stroke-width="5" stroke-linecap="round"/>'
+            '<text x="601" y="290" text-anchor="middle" font-size="19" font-weight="bold" fill="#9a5018" font-family="sans-serif">3. 慢慢吹气</text>'
         ),
         "ant_trail": (
-            '<path d="M140 300 Q280 220 400 265 T660 210" fill="none" stroke="#e2b97e" stroke-width="18" stroke-dasharray="18 14" stroke-linecap="round"/>'
-            '<g fill="#6b4428"><circle cx="240" cy="260" r="14"/><circle cx="264" cy="256" r="11"/><circle cx="284" cy="252" r="10"/>'
-            '<circle cx="420" cy="264" r="14"/><circle cx="444" cy="258" r="11"/><circle cx="464" cy="252" r="10"/>'
-            '<circle cx="580" cy="228" r="14"/><circle cx="604" cy="222" r="11"/><circle cx="624" cy="216" r="10"/></g>'
+            # 气味虚线小路 + 蚂蚁队列 + 食物饼干 + 蚁巢
+            '<circle cx="152" cy="286" r="44" fill="#d9a86c" stroke="#9a642c" stroke-width="5"/>'
+            '<text x="152" y="294" text-anchor="middle" font-size="20" font-weight="bold" fill="#fffdf6" font-family="sans-serif">蚁巢</text>'
+            '<path d="M196 274 Q320 196 420 250 T626 196" fill="none" stroke="#e2a84b" stroke-width="16" stroke-dasharray="16 12" stroke-linecap="round"/>'
+            '<g fill="#5c3920">'
+            '<circle cx="272" cy="242" r="13"/><circle cx="294" cy="236" r="10"/><circle cx="312" cy="232" r="9"/>'
+            '<circle cx="422" cy="252" r="13"/><circle cx="444" cy="246" r="10"/><circle cx="462" cy="242" r="9"/>'
+            '<circle cx="548" cy="222" r="13"/><circle cx="570" cy="216" r="10"/><circle cx="588" cy="212" r="9"/></g>'
+            '<circle cx="654" cy="184" r="34" fill="#ffd75e" stroke="#d4931c" stroke-width="5"/>'
+            '<circle cx="644" cy="176" r="4" fill="#8f5d2c"/><circle cx="662" cy="182" r="4" fill="#8f5d2c"/><circle cx="650" cy="196" r="4" fill="#8f5d2c"/>'
+            '<text x="410" y="160" text-anchor="middle" font-size="21" font-weight="bold" fill="#8a5422" font-family="sans-serif">触角闻气味 · 排成一队搬食物</text>'
         ),
         "sharing": (
-            '<polygon points="400,265 360,335 440,335" fill="#ff9b45" stroke="#d97734" stroke-width="5"/>'
-            '<line x1="210" y1="258" x2="590" y2="258" stroke="#8f5d2c" stroke-width="14" stroke-linecap="round"/>'
-            '<circle cx="260" cy="216" r="30" fill="#ff9fb5" stroke="#d9647f" stroke-width="5"/>'
-            '<circle cx="540" cy="216" r="30" fill="#6cc4ee" stroke="#3f93c4" stroke-width="5"/>'
-            '<path d="M400 185 C375 166 375 144 390 138 C397 135 400 142 400 146 C400 142 403 135 410 138 C425 144 425 166 400 185 Z" fill="#ff6b8b"/>'
+            # 快乐跷跷板 + 两个笑脸小伙伴 + 爱心气泡
+            '<polygon points="400,262 356,332 444,332" fill="#ff9b45" stroke="#d97734" stroke-width="5"/>'
+            '<line x1="196" y1="256" x2="604" y2="256" stroke="#8f5d2c" stroke-width="14" stroke-linecap="round"/>'
+            '<circle cx="254" cy="210" r="36" fill="#ff9fb5" stroke="#d9647f" stroke-width="5"/>'
+            '<circle cx="242" cy="204" r="4" fill="#4a3423"/><circle cx="266" cy="204" r="4" fill="#4a3423"/>'
+            '<path d="M242 220 Q254 232 266 220" fill="none" stroke="#4a3423" stroke-width="3.5" stroke-linecap="round"/>'
+            '<circle cx="546" cy="210" r="36" fill="#73c8f2" stroke="#3687b5" stroke-width="5"/>'
+            '<circle cx="534" cy="204" r="4" fill="#4a3423"/><circle cx="558" cy="204" r="4" fill="#4a3423"/>'
+            '<path d="M534 220 Q546 232 558 220" fill="none" stroke="#4a3423" stroke-width="3.5" stroke-linecap="round"/>'
+            '<path d="M400 184 C368 158 368 130 388 122 C397 118 400 128 400 134 C400 128 403 118 412 122 C432 130 432 158 400 184 Z" fill="#ff6b8b"/>'
+            '<text x="400" y="218" text-anchor="middle" font-size="20" font-weight="bold" fill="#8a4b24" font-family="sans-serif">你一次 · 我一次</text>'
         ),
         "butterfly": (
-            '<circle cx="195" cy="240" r="24" fill="#fff0cf" stroke="#d4a017" stroke-width="5"/>'
-            '<g><circle cx="310" cy="244" r="14" fill="#7fd47a"/><circle cx="332" cy="240" r="14" fill="#8fe08a"/><circle cx="354" cy="244" r="14" fill="#7fd47a"/></g>'
-            '<ellipse cx="455" cy="240" rx="22" ry="34" fill="#d9b484" stroke="#8f5d2c" stroke-width="5"/>'
-            '<ellipse cx="575" cy="224" rx="28" ry="22" fill="#ff9fb5" stroke="#d9647f" stroke-width="4"/>'
-            '<ellipse cx="625" cy="224" rx="28" ry="22" fill="#ffd75e" stroke="#d4a017" stroke-width="4"/>'
-            '<rect x="594" y="206" width="12" height="58" rx="6" fill="#6b4428"/>'
+            # 4阶段生命周期卡片 + 循环箭头：卵 → 毛毛虫 → 蛹 → 蝴蝶
+            '<g fill="#fffdf6" stroke="#e4bc7b" stroke-width="4">'
+            '<rect x="108" y="148" width="124" height="148" rx="22"/><rect x="260" y="148" width="124" height="148" rx="22"/>'
+            '<rect x="412" y="148" width="124" height="148" rx="22"/><rect x="564" y="148" width="128" height="148" rx="22"/></g>'
+            '<ellipse cx="170" cy="208" rx="28" ry="18" fill="#7fd47a"/><circle cx="170" cy="204" r="10" fill="#fff0cf" stroke="#d4a017" stroke-width="3"/>'
+            '<g><circle cx="292" cy="212" r="12" fill="#7fd47a"/><circle cx="312" cy="206" r="12" fill="#9ae68f"/><circle cx="332" cy="212" r="12" fill="#7fd47a"/><circle cx="350" cy="204" r="13" fill="#ff9fb5"/></g>'
+            '<ellipse cx="474" cy="210" rx="20" ry="34" fill="#d9b484" stroke="#8f5d2c" stroke-width="4"/>'
+            '<ellipse cx="608" cy="204" rx="22" ry="18" fill="#ff9fb5" stroke="#d9647f" stroke-width="3"/>'
+            '<ellipse cx="648" cy="204" rx="22" ry="18" fill="#ffd75e" stroke="#d4a017" stroke-width="3"/>'
+            '<rect x="623" y="186" width="10" height="46" rx="5" fill="#6b4428"/>'
+            '<g stroke="#ef7f3a" stroke-width="5" stroke-linecap="round">'
+            '<line x1="236" y1="216" x2="256" y2="216"/><line x1="388" y1="216" x2="408" y2="216"/><line x1="540" y1="216" x2="560" y2="216"/></g>'
+            '<text x="170" y="276" text-anchor="middle" font-size="18" font-weight="bold" fill="#6b4428" font-family="sans-serif">1. 小卵</text>'
+            '<text x="322" y="276" text-anchor="middle" font-size="18" font-weight="bold" fill="#6b4428" font-family="sans-serif">2. 毛毛虫</text>'
+            '<text x="474" y="276" text-anchor="middle" font-size="18" font-weight="bold" fill="#6b4428" font-family="sans-serif">3. 小蛹</text>'
+            '<text x="628" y="276" text-anchor="middle" font-size="18" font-weight="bold" fill="#6b4428" font-family="sans-serif">4. 花蝴蝶</text>'
         ),
         "dinosaur": (
-            '<ellipse cx="405" cy="255" rx="95" ry="56" fill="#7fd47a" stroke="#4ba557" stroke-width="6"/>'
-            '<circle cx="305" cy="196" r="36" fill="#7fd47a" stroke="#4ba557" stroke-width="6"/>'
-            '<circle cx="294" cy="188" r="6" fill="#2c2420"/>'
-            '<path d="M495 256 L565 232 L512 282 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="5"/>'
-            '<rect x="348" y="298" width="26" height="44" rx="10" fill="#4ba557"/>'
-            '<rect x="438" y="298" width="26" height="44" rx="10" fill="#4ba557"/>'
-            '<circle cx="590" cy="148" r="24" fill="#ffa04a" stroke="#d97734" stroke-width="5"/>'
+            # 远古火山 + 可爱恐龙 + 恐龙化石印记
+            '<polygon points="540,316 616,162 692,316" fill="#c98b5b" stroke="#8f5d2c" stroke-width="5"/>'
+            '<path d="M598 198 L616 162 L634 198 Z" fill="#ff7a45"/>'
+            '<circle cx="616" cy="136" r="16" fill="#ffe1a8" opacity="0.85"/>'
+            '<ellipse cx="326" cy="244" rx="94" ry="54" fill="#7fd47a" stroke="#4ba557" stroke-width="6"/>'
+            '<circle cx="232" cy="186" r="36" fill="#7fd47a" stroke="#4ba557" stroke-width="6"/>'
+            '<circle cx="222" cy="178" r="6" fill="#2c2420"/>'
+            '<path d="M214 198 Q230 208 244 198" fill="none" stroke="#2c2420" stroke-width="3.5" stroke-linecap="round"/>'
+            '<path d="M416 246 L496 220 L432 276 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="5"/>'
+            '<rect x="272" y="286" width="26" height="42" rx="10" fill="#4ba557"/>'
+            '<rect x="358" y="286" width="26" height="42" rx="10" fill="#4ba557"/>'
+            '<ellipse cx="520" cy="296" rx="46" ry="26" fill="#f3dfc1" stroke="#b58d5a" stroke-width="4"/>'
+            '<text x="520" y="302" text-anchor="middle" font-size="16" font-weight="bold" fill="#7a5228" font-family="sans-serif">恐龙化石</text>'
         ),
         "digestion": (
-            '<rect x="275" y="136" width="250" height="206" rx="46" fill="#fffaf0" stroke="#e2b97e" stroke-width="6"/>'
-            '<circle cx="400" cy="176" r="20" fill="#ff6b6b" stroke="#c94444" stroke-width="4"/>'
-            '<path d="M400 198 L400 232 Q400 264 432 264 Q456 264 456 286 Q456 312 368 312" fill="none" stroke="#ff9b45" stroke-width="18" stroke-linecap="round"/>'
+            # 食物消化小旅行 3站图解：嘴巴咀嚼 → 小胃袋搅拌 → 吸收营养长高高
+            '<rect x="164" y="106" width="472" height="222" rx="42" fill="#fffaf0" stroke="#e4bc7b" stroke-width="6"/>'
+            '<circle cx="246" cy="184" r="34" fill="#ffe0e6" stroke="#ef7a96" stroke-width="4"/>'
+            '<circle cx="246" cy="184" r="14" fill="#ff6b6b"/>'
+            '<text x="246" y="246" text-anchor="middle" font-size="18" font-weight="bold" fill="#8f3d52" font-family="sans-serif">1. 细嚼慢咽</text>'
+            '<path d="M286 184 L344 184" stroke="#ff9b45" stroke-width="8" stroke-linecap="round"/>'
+            '<ellipse cx="402" cy="196" rx="46" ry="38" fill="#ffd98c" stroke="#d98b24" stroke-width="5"/>'
+            '<text x="402" y="203" text-anchor="middle" font-size="18" font-weight="bold" fill="#7a4a12" font-family="sans-serif">小胃袋</text>'
+            '<text x="402" y="262" text-anchor="middle" font-size="18" font-weight="bold" fill="#8a5a18" font-family="sans-serif">2. 搅成营养糊</text>'
+            '<path d="M454 196 L508 196" stroke="#63cb6d" stroke-width="8" stroke-linecap="round"/>'
+            '<rect x="514" y="150" width="90" height="84" rx="22" fill="#d9f6e2" stroke="#4ba557" stroke-width="5"/>'
+            '<text x="559" y="198" text-anchor="middle" font-size="20" font-weight="bold" fill="#236b2d" font-family="sans-serif">长高高</text>'
+            '<text x="559" y="262" text-anchor="middle" font-size="18" font-weight="bold" fill="#236b2d" font-family="sans-serif">3. 吸收能量</text>'
         ),
         "rocket_eco": (
-            '<path d="M310 120 C346 156 356 210 356 270 L264 270 C264 210 274 156 310 120 Z" fill="#ffffff" stroke="#3f93c4" stroke-width="6"/>'
-            '<circle cx="310" cy="204" r="22" fill="#8fd8ff" stroke="#3f93c4" stroke-width="5"/>'
-            '<polygon points="264,250 236,294 264,284" fill="#ff6b6b"/><polygon points="356,250 384,294 356,284" fill="#ff6b6b"/>'
-            '<polygon points="288,274 310,330 332,274" fill="#ffd75e"/>'
-            '<rect x="465" y="205" width="76" height="96" rx="12" fill="#7fd47a" stroke="#4ba557" stroke-width="5"/>'
-            '<rect x="556" y="205" width="76" height="96" rx="12" fill="#6cc4ee" stroke="#3f93c4" stroke-width="5"/>'
+            # 小火箭飞向星空 + 绿色地球与分类环保箱
+            '<path d="M250 108 C288 144 298 198 298 258 L202 258 C202 198 212 144 250 108 Z" fill="#ffffff" stroke="#3f93c4" stroke-width="6"/>'
+            '<path d="M250 108 C272 126 284 148 290 166 L210 166 C216 148 228 126 250 108 Z" fill="#ff6b6b"/>'
+            '<circle cx="250" cy="204" r="22" fill="#8fd8ff" stroke="#3f93c4" stroke-width="5"/>'
+            '<polygon points="202,238 172,284 202,272" fill="#ff6b6b"/><polygon points="298,238 328,284 298,272" fill="#ff6b6b"/>'
+            '<polygon points="226,262 250,322 274,262" fill="#ffd75e"/>'
+            '<circle cx="430" cy="176" r="56" fill="#6cc4ee" stroke="#3482b0" stroke-width="5"/>'
+            '<path d="M398 156 Q424 142 448 166 Q434 196 404 190 Z" fill="#7fd47a"/>'
+            '<path d="M446 184 Q472 184 470 210 Q442 218 438 198 Z" fill="#7fd47a"/>'
+            '<rect x="524" y="196" width="84" height="106" rx="14" fill="#7fd47a" stroke="#3f914a" stroke-width="5"/>'
+            '<rect x="618" y="196" width="84" height="106" rx="14" fill="#6cc4ee" stroke="#3482b0" stroke-width="5"/>'
+            '<text x="566" y="256" text-anchor="middle" font-size="18" font-weight="bold" fill="#ffffff" font-family="sans-serif">厨余</text>'
+            '<text x="660" y="256" text-anchor="middle" font-size="18" font-weight="bold" fill="#ffffff" font-family="sans-serif">回收</text>'
         ),
     }
     return scenes.get(kind, scenes["rainbow"])
@@ -509,30 +610,32 @@ def build_science_poster_svg(
     week: int,
     stage: str,
 ) -> str:
-    """生成 800×500 绘本风科普/习惯图解 SVG（纯矢量、零脚本、零外链，上下留出舞台安全区防遮挡）。"""
+    """生成 800×500 绘本风科普/习惯图解 SVG（纯矢量、零脚本、零外链，上下留足舞台安全区防遮挡）。"""
     safe_title = escape(title[:28])
     safe_sub = escape(subtitle[:42])
-    safe_badge = escape(f"{stage} · 第 {week} 周科普图卡")
+    safe_badge = escape(f"{stage} · 第 {week} 周科普图解")
     pills = []
-    xs = [168, 400, 632]
+    xs = [166, 400, 634]
     for i, item in enumerate(highlights[:3]):
         cx = xs[i]
         pills.append(
-            f'<rect x="{cx - 98}" y="346" width="196" height="44" rx="22" fill="#fffdf6" stroke="#e5bd80" stroke-width="4"/>'
-            f'<text x="{cx}" y="375" text-anchor="middle" font-size="18" fill="#5e3d21" font-family="sans-serif">{escape(item[:11])}</text>'
+            f'<rect x="{cx - 102}" y="352" width="204" height="42" rx="21" fill="#fffdf6" stroke="#e5bd80" stroke-width="4"/>'
+            f'<text x="{cx}" y="380" text-anchor="middle" font-size="18" font-weight="bold" fill="#5e3d21" font-family="sans-serif">{escape(item[:11])}</text>'
         )
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">'
         '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">'
-        '<stop offset="0%" stop-color="#dff4ff"/><stop offset="58%" stop-color="#fff8e1"/><stop offset="100%" stop-color="#e5f8d6"/>'
+        '<stop offset="0%" stop-color="#d7f2ff"/><stop offset="56%" stop-color="#fff8e3"/><stop offset="100%" stop-color="#e3f7d4"/>'
         '</linearGradient></defs>'
         '<rect width="800" height="500" fill="url(#sky)"/>'
-        '<path d="M0 370 Q200 330 400 365 T800 355 L800 500 L0 500 Z" fill="#b4e89a" opacity="0.78"/>'
-        '<rect x="284" y="44" width="232" height="36" rx="18" fill="#ff9b45"/>'
-        f'<text x="400" y="68" text-anchor="middle" font-size="18" fill="#ffffff" font-family="sans-serif">{safe_badge}</text>'
-        f'<text x="400" y="114" text-anchor="middle" font-size="30" font-weight="bold" fill="#543820" font-family="sans-serif">{safe_title}</text>'
-        f'<g transform="translate(80, 44) scale(0.8)">{_scene_illustration(scene_kind)}</g>'
-        f'<text x="400" y="330" text-anchor="middle" font-size="20" fill="#6b4b2a" font-family="sans-serif">{safe_sub}</text>'
+        '<circle cx="94" cy="76" r="24" fill="#ffffff" opacity="0.65"/><circle cx="118" cy="72" r="20" fill="#ffffff" opacity="0.65"/>'
+        '<circle cx="708" cy="80" r="22" fill="#ffffff" opacity="0.6"/><circle cx="732" cy="76" r="18" fill="#ffffff" opacity="0.6"/>'
+        '<path d="M0 398 Q200 364 400 392 T800 384 L800 500 L0 500 Z" fill="#b4e89a" opacity="0.78"/>'
+        '<rect x="276" y="22" width="248" height="34" rx="17" fill="#ff9b45"/>'
+        f'<text x="400" y="45" text-anchor="middle" font-size="17" font-weight="bold" fill="#ffffff" font-family="sans-serif">{safe_badge}</text>'
+        f'<text x="400" y="88" text-anchor="middle" font-size="27" font-weight="bold" fill="#543820" font-family="sans-serif">{safe_title}</text>'
+        f'<g transform="translate(116, 36) scale(0.71)">{_scene_illustration(scene_kind)}</g>'
+        f'<text x="400" y="332" text-anchor="middle" font-size="19" fill="#6b4b2a" font-family="sans-serif">{safe_sub}</text>'
         f'{"".join(pills)}'
         '</svg>\n'
     )

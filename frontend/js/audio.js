@@ -34,6 +34,30 @@ export class Sfx {
     this.plays = 0;
     this.log = [];
     this.enabled = true;
+    this.duckReasons = { video: false, voiceCall: false, narration: false };
+    this.mixGain = 1.0;
+  }
+
+  setMixDuck(patch = {}) {
+    if (patch && typeof patch === "object") {
+      if ("video" in patch) this.duckReasons.video = !!patch.video;
+      if ("voiceCall" in patch) this.duckReasons.voiceCall = !!patch.voiceCall;
+      if ("narration" in patch) this.duckReasons.narration = !!patch.narration;
+    }
+    if (this.duckReasons.video) this.mixGain = 0.32;
+    else if (this.duckReasons.voiceCall) this.mixGain = 0.42;
+    else if (this.duckReasons.narration) this.mixGain = 0.52;
+    else this.mixGain = 1.0;
+    return this.mixGain;
+  }
+
+  getMixState() {
+    return {
+      enabled: this.enabled,
+      mixGain: this.mixGain,
+      duckReasons: { ...this.duckReasons },
+      plays: this.plays,
+    };
   }
 
   unlock() {
@@ -49,6 +73,7 @@ export class Sfx {
 
   tone(freq, delay, dur, type = "triangle", vol = 0.14) {
     if (!this.enabled || !this.ctx) return;
+    const effVol = Math.max(0.002, vol * this.mixGain);
     try {
       const t0 = this.ctx.currentTime + (delay || 0);
       const osc = this.ctx.createOscillator();
@@ -56,7 +81,7 @@ export class Sfx {
       osc.type = type;
       osc.frequency.setValueAtTime(freq, t0);
       gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(effVol, t0 + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       osc.connect(gain);
       gain.connect(this.ctx.destination);

@@ -35,8 +35,8 @@ def clock():
 @pytest.fixture
 def settings(tmp_path) -> Settings:
     courses = tmp_path / "courses"
-    # 大体积演示视频不参与后端单测，避免每个用例复制十几 MB 拖慢 CI / 占满 /tmp
-    shutil.copytree(ROOT / "courses", courses, ignore=shutil.ignore_patterns("flower.mp4", "flower.webm"))
+    # 大体积演示视频不参与后端单测，避免每个用例复制拖慢 CI / 占满 /tmp
+    shutil.copytree(ROOT / "courses", courses, ignore=shutil.ignore_patterns("*.mp4", "*.webm"))
     templates = tmp_path / "templates"
     shutil.copytree(ROOT / "templates", templates)
     (tmp_path / "media").mkdir()

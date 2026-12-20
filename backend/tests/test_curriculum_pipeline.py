@@ -57,7 +57,7 @@ def test_committed_age_4_5_pack_passes_full_validation_and_api(client):
     assert summary["weeks"] == 12
     assert summary["hanzi_count"] == 64
     assert set(summary["templates"].keys()) == {
-        "count_bond", "pattern_strip", "flash_card", "story_theater", "block_maze", "classify_lab"
+        "count_bond", "pattern_strip", "flash_card", "hanzi_magic", "story_theater", "block_maze", "classify_lab"
     }
     assert summary["kinds"]["image"] >= 12
     assert summary["kinds"]["video"] >= 1
@@ -253,10 +253,11 @@ def test_mutation_negative_validator_catches_broken_packs():
     with pytest.raises(ValidationFailure, match="unsolvable maze"):
         validate_course_pack(m2, PACK_DIR)
 
-    # 变异 3：删除第 11 周一个字 -> 64 汉字覆盖失败
+    # 变异 3：删除第 11 周所有包含「听」的课中该字 -> 64 汉字覆盖失败
     m3 = copy.deepcopy(base)
-    w11_flash = next(l for l in m3["weeks"][10]["lessons"] if l["id"] == "w11-literacy-flash")
-    w11_flash["hanzi"] = [ch for ch in w11_flash["hanzi"] if ch != "听"]
+    for les in m3["weeks"][10]["lessons"]:
+        if "听" in (les.get("hanzi") or []):
+            les["hanzi"] = [ch for ch in les["hanzi"] if ch != "听"]
     with pytest.raises(ValidationFailure, match="missing 1 expected hanzi: 听"):
         validate_course_pack(m3, PACK_DIR, expected_hanzi=EXPECTED_ALL_64)
 

@@ -1301,7 +1301,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "规律": "pattern_strip", "排排队": "pattern_strip",
             "故事": "story_theater", "剧场": "story_theater", "绘本": "story_theater",
             "分类": "classify_lab", "小ai": "classify_lab",
-            "识字": "flash_card", "汉字": "flash_card", "认字": "flash_card",
+            "识字": "hanzi_magic", "汉字": "hanzi_magic", "认字": "hanzi_magic",
+            "造字": "hanzi_magic", "拼字": "hanzi_magic", "手电筒": "hanzi_magic", "魔法剧场": "hanzi_magic",
             "说话": "speak_quest", "开口": "speak_quest", "口令": "speak_quest", "念字": "speak_quest",
         }
         alias_tpl = None
@@ -1345,6 +1346,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 return False
             return True
 
+        if alias_tpl and kw in query_template_aliases:
+            for pk, les in candidates:
+                if (not kind or les.kind == kind) and (not template or les.template == template) and les.template == alias_tpl:
+                    return pk, les
         for pk, les in candidates:
             if _match(les, use_alias=False):
                 return pk, les

@@ -17,7 +17,7 @@ from backend.app.knowledge import LessonMeta, load_knowledge_catalog, validate_m
 from tools.block_maze_solver import parse_level, solve_best_program  # noqa: E402
 
 SCHEMAS_DIR = ROOT / "templates" / "schemas"
-KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "story_theater", "block_maze", "classify_lab")
+KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic", "story_theater", "block_maze", "classify_lab")
 
 
 class ValidationFailure(ValueError):
@@ -82,14 +82,50 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
                     errors.append(f"{lesson_id} round#{idx}: div ans={ans} not in choices={r['choices']}")
 
     elif template == "flash_card":
-        card_ids = {c.get("id") for c in args.get("cards", []) if c.get("id")}
+        cards_by_id = {c.get("id"): c for c in args.get("cards", []) if c.get("id")}
+        card_ids = set(cards_by_id.keys())
         for idx, q in enumerate((args.get("quiz") or {}).get("questions", []), 1):
+            prompt = str(q.get("prompt") or "")
+            prompt_low = prompt.lower()
             for cid in q.get("answers", []):
                 if cid not in card_ids:
                     errors.append(f"{lesson_id} quiz#{idx}: answer id {cid!r} not in cards")
+                else:
+                    card = cards_by_id[cid]
+                    glyph = str(card.get("glyph") or "")
+                    pinyin = str(card.get("pinyin") or "")
+                    if glyph and glyph in prompt:
+                        errors.append(f"{lesson_id} quiz#{idx}: blind quiz spoiler leak glyph {glyph!r} in prompt {prompt!r}")
+                    if pinyin and pinyin.lower() in prompt_low:
+                        errors.append(f"{lesson_id} quiz#{idx}: blind quiz spoiler leak pinyin {pinyin!r} in prompt {prompt!r}")
             for cid in q.get("options", []):
                 if cid not in card_ids:
                     errors.append(f"{lesson_id} quiz#{idx}: option id {cid!r} not in cards")
+
+    elif template == "hanzi_magic":
+        mode = args.get("mode") or "theater"
+        pool = args.get("recipes", []) if mode == "blocks" else args.get("cards", [])
+        if not pool:
+            errors.append(f"{lesson_id}: hanzi_magic mode={mode!r} requires non-empty {'recipes' if mode == 'blocks' else 'cards'}")
+        items_by_id = {x.get("id"): x for x in pool if x.get("id")}
+        item_ids = set(items_by_id.keys())
+        for idx, q in enumerate((args.get("quiz") or {}).get("questions", []), 1):
+            prompt = str(q.get("prompt") or "")
+            prompt_low = prompt.lower()
+            for cid in q.get("answers", []):
+                if cid not in item_ids:
+                    errors.append(f"{lesson_id} quiz#{idx}: answer id {cid!r} not in items")
+                else:
+                    it = items_by_id[cid]
+                    glyph = str(it.get("glyph") or "")
+                    pinyin = str(it.get("pinyin") or "")
+                    if glyph and glyph in prompt:
+                        errors.append(f"{lesson_id} quiz#{idx}: blind quiz spoiler leak glyph {glyph!r} in prompt {prompt!r}")
+                    if pinyin and pinyin.lower() in prompt_low:
+                        errors.append(f"{lesson_id} quiz#{idx}: blind quiz spoiler leak pinyin {pinyin!r} in prompt {prompt!r}")
+            for cid in q.get("options", []):
+                if cid not in item_ids:
+                    errors.append(f"{lesson_id} quiz#{idx}: option id {cid!r} not in items")
 
     elif template == "story_theater":
         scenes = args.get("scenes", [])

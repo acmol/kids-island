@@ -45,7 +45,7 @@ def _switch_to_age_4_5(page):
     page.wait_for_selector('[data-testid="pack-tab-age-4-5"]')
     page.click('[data-testid="pack-tab-age-4-5"]')
     page.wait_for_selector('[data-testid="pack-tab-age-4-5"].active', timeout=8000)
-    page.wait_for_selector('[data-testid="lesson-w12-science-svg"]', timeout=8000)
+    page.wait_for_selector('[data-testid="lesson-w12-science-lab"]', timeout=8000)
 
 
 @pytest.mark.parametrize("viewport", [(1024, 768, "landscape"), (768, 1024, "portrait")])
@@ -69,7 +69,7 @@ def test_ipad_dual_viewport_age_4_5_catalog_filter_and_stages(server, browser, s
         # 2. 切换至 4～5 岁 12 周课程包，验证 12 周、阶段徽章、新字条与亲子延伸卡
         page.click('[data-testid="pack-tab-age-4-5"]')
         page.wait_for_selector('[data-testid="pack-tab-age-4-5"].active', timeout=8000)
-        page.wait_for_selector('[data-testid="lesson-w12-science-svg"]', timeout=8000)
+        page.wait_for_selector('[data-testid="lesson-w12-science-lab"]', timeout=8000)
         assert get_state(page)["packId"] == "age-4-5"
         total_cards = page.locator(".lesson-card").count()
         assert total_cards >= 77
@@ -107,8 +107,9 @@ def test_ipad_dual_viewport_age_4_5_catalog_filter_and_stages(server, browser, s
         # 5. 点播科普图卡 SVG（w01-science-svg）
         page.click('[data-testid="open-lessons"]')
         page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])')
-        page.click('[data-testid="lesson-w01-science-svg"]')
-        page.wait_for_selector('[data-testid="stage-image"]', timeout=10000)
+        page.click('[data-testid="lesson-w01-science-lab"]')
+        page.wait_for_selector('[data-testid="stage-iframe"]', timeout=10000)
+        active_frame(page, '[data-testid="science-lab"]')
         page.wait_for_timeout(350)
         assert_layout(page, w, h, f"s4-science-svg-{tag}")
         shot(page, shots_dir, f"stage4-science-svg-{tag}.png")

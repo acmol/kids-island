@@ -729,141 +729,6 @@
           }
         },
         {
-          "id": "w01-science-story",
-          "title": "好习惯剧场：认真刷牙不长虫",
-          "domain": "science",
-          "kind": "template",
-          "template": "story_theater",
-          "args": {
-            "title": "认真刷牙不长虫",
-            "theme": "meadow",
-            "scenes": [
-              {
-                "id": "s1",
-                "text": "晚上吃完甜甜的果冻，小熊乐乐想直接钻进被窝睡觉。",
-                "keywords": [
-                  {
-                    "word": "果冻",
-                    "say": "甜甜的果冻会粘在牙齿上哦"
-                  },
-                  "牙齿"
-                ],
-                "actors": [
-                  "bear:brown",
-                  "toothbrush:blue"
-                ],
-                "mood": "night",
-                "recap": "乐乐吃完糖想直接睡",
-                "next": "s2"
-              },
-              {
-                "id": "s2",
-                "text": "牙刷小卫士跳出来问：睡前应该先做什么呀？",
-                "ask": "你来帮乐乐选一选！",
-                "mood": "warm",
-                "recap": "牙刷小卫士来提醒",
-                "choices": [
-                  {
-                    "label": "认真刷牙再睡觉",
-                    "next": "good",
-                    "correct": true
-                  },
-                  {
-                    "label": "不刷牙直接睡",
-                    "next": "bad",
-                    "correct": false,
-                    "hint": "糖渣会招来蛀牙小虫哦"
-                  }
-                ]
-              },
-              {
-                "id": "good",
-                "text": "上刷刷、下刷刷、里里外外刷干净！牙齿白白亮亮，小虫子全跑光啦！",
-                "keywords": [
-                  "上刷刷",
-                  "牙齿"
-                ],
-                "mood": "day",
-                "ending": "牙齿亮晶晶",
-                "recap": "认真刷牙打跑小虫"
-              },
-              {
-                "id": "bad",
-                "text": "半夜小熊牙疼醒了，以后每天早晚都要认真刷牙两分钟哦。",
-                "keywords": [
-                  "刷牙"
-                ],
-                "mood": "night",
-                "ending": "记住要刷牙",
-                "recap": "记住早晚要刷牙"
-              }
-            ],
-            "retell": {
-              "prompt": "请把保护牙齿的小故事讲给波波听",
-              "points": [
-                "吃完甜食要刷牙",
-                "上下里外刷干净",
-                "牙齿白亮不长虫"
-              ]
-            }
-          },
-          "subtitle": "听一听牙刷小卫士的故事，选一选保护牙齿的好办法！",
-          "stage": "L1",
-          "meta": {
-            "category": "habit_safety",
-            "knowledge_points": [
-              "habit.brush_teeth_hygiene",
-              "literacy.picture_story_comprehension"
-            ],
-            "difficulty": "L1",
-            "age_range": "4-5",
-            "stage_codes": [
-              "preschool_3_4",
-              "preschool_4_5"
-            ],
-            "secondary_categories": [
-              "literacy"
-            ],
-            "tags": [
-              "第1周",
-              "认真刷牙"
-            ],
-            "learning_goals": [
-              "养成早晚刷牙好习惯并理解剧情因果"
-            ]
-          }
-        },
-        {
-          "id": "w01-science-svg",
-          "title": "科普图卡：刷牙小卫士",
-          "domain": "science",
-          "kind": "image",
-          "src": "media/w01-brush-teeth.svg",
-          "caption": "早晚刷牙两分钟，上下里外亮晶晶",
-          "subtitle": "看图记口诀：早上刷、晚上刷，小牙齿不怕蛀牙虫！",
-          "stage": "L1",
-          "meta": {
-            "category": "habit_safety",
-            "knowledge_points": [
-              "habit.brush_teeth_hygiene"
-            ],
-            "difficulty": "L1",
-            "age_range": "4-5",
-            "stage_codes": [
-              "preschool_3_4",
-              "preschool_4_5"
-            ],
-            "tags": [
-              "第1周",
-              "科普图卡",
-              "口腔卫生"
-            ],
-            "learning_goals": [
-              "通过图卡记住正确刷牙步骤"
-            ]
-          }
-        },
-        {
           "id": "w01-science-video",
           "title": "习惯儿歌：巴氏刷牙歌",
           "domain": "science",
@@ -891,6 +756,87 @@
             ],
             "learning_goals": [
               "跟着节奏儿歌掌握巴氏刷牙上下画圈动作"
+            ]
+          }
+        },
+        {
+          "id": "w01-science-lab",
+          "title": "动手实验：刷牙大作战",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "args": {
+            "title": "刷牙大作战",
+            "theme": "meadow",
+            "lab": "brush_teeth",
+            "intro": "吃完甜甜的果冻啦！快拿小牙刷把 4 只蛀牙小虫刷成白泡泡！",
+            "takeaway": "早晚上下里外认真刷牙，蛀牙小虫全跑光，小牙齿亮晶晶！"
+          },
+          "subtitle": "拖动或点按小牙刷，把藏在牙齿上的蛀牙小虫全部刷成白泡泡吧！",
+          "stage": "L1",
+          "meta": {
+            "category": "habit_safety",
+            "secondary_categories": [
+              "science"
+            ],
+            "knowledge_points": [
+              "habit.brush_teeth_hygiene",
+              "science.human_digestion"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_3_4",
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第1周",
+              "动手实验",
+              "刷牙习惯",
+              "口腔卫生"
+            ],
+            "learning_goals": [
+              "亲手操作小牙刷赶走蛀牙虫，掌握早晚上下里外刷牙步骤"
+            ]
+          }
+        },
+        {
+          "id": "w01-science-rain",
+          "title": "动手实验：小水滴造雨机",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "args": {
+            "title": "小水滴造雨机",
+            "theme": "meadow",
+            "lab": "rain_cycle",
+            "intro": "小花口渴耷拉脑袋啦！把太阳公公拖到小河上方试试看！",
+            "takeaway": "太阳晒水变白云，风吹聚成大乌云，下雨浇花出彩虹，这就是神奇的水循环！"
+          },
+          "subtitle": "把太阳拖到小河上方升温变白云，吹风聚乌云再下雨浇花看彩虹！",
+          "stage": "L1",
+          "meta": {
+            "category": "science",
+            "secondary_categories": [
+              "habit_safety"
+            ],
+            "knowledge_points": [
+              "science.water_air_weather",
+              "science.plant_growth_bloom"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第1周",
+              "动手实验",
+              "水循环",
+              "造雨机"
+            ],
+            "learning_goals": [
+              "通过拖太阳晒河、吹风聚云、戳乌云下雨，直观理解蒸发-凝结-降水因果链"
             ]
           }
         }
@@ -1469,118 +1415,25 @@
           }
         },
         {
-          "id": "w02-science-story",
-          "title": "好习惯剧场：玩具回家啦",
+          "id": "w02-science-lab",
+          "title": "动手实验：玩具大搬家",
           "domain": "science",
           "kind": "template",
-          "template": "story_theater",
+          "template": "science_lab",
           "args": {
-            "title": "玩具回家好习惯",
+            "title": "玩具大搬家",
             "theme": "forest",
-            "scenes": [
-              {
-                "id": "s1",
-                "text": "小兔玩完积木和画笔，地板上到处都是玩具。",
-                "keywords": [
-                  "积木",
-                  "玩具"
-                ],
-                "actors": [
-                  "rabbit:white",
-                  "square:blue",
-                  "triangle:green"
-                ],
-                "mood": "forest",
-                "recap": "玩具散落一地",
-                "next": "s2"
-              },
-              {
-                "id": "s2",
-                "text": "吃饭时间到啦，小兔应该先做什么呢？",
-                "ask": "选一选好习惯吧",
-                "mood": "warm",
-                "recap": "吃饭前要收拾",
-                "choices": [
-                  {
-                    "label": "先送玩具回盒子再吃饭",
-                    "next": "ok",
-                    "correct": true
-                  },
-                  {
-                    "label": "不管它直接跑去玩",
-                    "next": "oops",
-                    "correct": false,
-                    "hint": "踩到地上玩具容易滑倒摔疼哦"
-                  }
-                ]
-              },
-              {
-                "id": "ok",
-                "text": "积木进黄盒，小车进蓝盒！客厅整整齐齐，小兔开心去吃饭。",
-                "keywords": [
-                  "整齐",
-                  "盒子"
-                ],
-                "mood": "day",
-                "ending": "整理小能手",
-                "recap": "分类送玩具回家"
-              },
-              {
-                "id": "oops",
-                "text": "哎呀差点绊倒！小兔赶紧把积木收好，下次玩完就送它回家。",
-                "keywords": [
-                  "收好"
-                ],
-                "mood": "warm",
-                "ending": "下次记得收",
-                "recap": "地上不乱放玩具"
-              }
-            ],
-            "retell": {
-              "prompt": "说说怎么帮玩具找到自己的家",
-              "points": [
-                "玩完不乱扔",
-                "按盒子送回家",
-                "地面整齐不摔跤"
-              ]
-            }
+            "lab": "tidy_room",
+            "intro": "玩完游戏要帮玩具回家啦！把 6 件宝贝分别送进玩具箱和绘本盒！",
+            "takeaway": "玩完玩具分类送回家，房间整整齐齐，走路也不容易绊倒！"
           },
-          "subtitle": "小积木找不到家啦，快来帮玩具们整齐排好队吧！",
+          "subtitle": "地板上到处是散落玩具，动手把玩具和绘本分类送回各自的家吧！",
           "stage": "L1",
           "meta": {
             "category": "habit_safety",
-            "knowledge_points": [
-              "habit.tidy_toys",
-              "literacy.picture_story_comprehension"
-            ],
-            "difficulty": "L1",
-            "age_range": "4-5",
-            "stage_codes": [
-              "preschool_4_5"
-            ],
             "secondary_categories": [
-              "literacy"
+              "ai_literacy"
             ],
-            "tags": [
-              "第2周",
-              "玩具收纳"
-            ],
-            "learning_goals": [
-              "养成玩完玩具分类归位的好习惯"
-            ]
-          }
-        },
-        {
-          "id": "w02-science-svg",
-          "title": "科普图卡：玩具回家收纳箱",
-          "domain": "science",
-          "kind": "image",
-          "src": "media/w02-tidy-toys.svg",
-          "caption": "玩完玩具送回家，房间整齐不绊脚",
-          "subtitle": "球进圆篮、积木进方盒，每个玩具都有自己的小家！",
-          "stage": "L1",
-          "meta": {
-            "category": "habit_safety",
             "knowledge_points": [
               "habit.tidy_toys",
               "ai.feature_observation"
@@ -1590,15 +1443,55 @@
             "stage_codes": [
               "preschool_4_5"
             ],
+            "tags": [
+              "第2周",
+              "动手实验",
+              "玩具收纳",
+              "分类观察"
+            ],
+            "learning_goals": [
+              "按类别把散落玩具与绘本送回各自的家，建立物品归位与特征分类意识"
+            ]
+          }
+        },
+        {
+          "id": "w02-science-float",
+          "title": "动手实验：浮沉魔法池",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "args": {
+            "title": "浮沉魔法池",
+            "theme": "ocean",
+            "lab": "float_sink",
+            "intro": "猜猜谁会浮起来、谁会沉下去？拖进水池试一试，再挑战橡皮泥变小船！",
+            "takeaway": "轻又装满空气的东西会浮起来，把实心橡皮泥捏成空心小船也能稳稳浮在水面！"
+          },
+          "subtitle": "把木船、石头、海绵丢进水池看浮沉，再把橡皮泥捏成空心小船！",
+          "stage": "L1",
+          "meta": {
+            "category": "science",
             "secondary_categories": [
-              "ai_literacy"
+              "coding"
+            ],
+            "knowledge_points": [
+              "science.materials_properties",
+              "science.simple_tools_engineering",
+              "science.water_air_weather"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
             ],
             "tags": [
               "第2周",
-              "收纳图卡"
+              "动手实验",
+              "浮沉原理",
+              "空心小船"
             ],
             "learning_goals": [
-              "通过图卡学会按类别整理收纳玩具"
+              "通过投物测试并把实心橡皮泥捏成空心小船浮起，体验材料材质与浮力关系"
             ]
           }
         }
@@ -2164,121 +2057,101 @@
           }
         },
         {
-          "id": "w03-science-story",
-          "title": "十万个为什么：白天和黑夜",
+          "id": "w03-science-lab",
+          "title": "动手实验：转转小地球（昼夜交替）",
           "domain": "science",
           "kind": "template",
-          "template": "story_theater",
+          "template": "science_lab",
           "args": {
-            "title": "白天黑夜是怎么来的",
+            "title": "转转小地球",
             "theme": "night",
-            "scenes": [
-              {
-                "id": "s1",
-                "text": "小猫咪看着窗外问：太阳公公晚上去哪儿睡觉啦？",
-                "keywords": [
-                  "太阳",
-                  "晚上"
-                ],
-                "actors": [
-                  "sun:yellow",
-                  "moon:yellow"
-                ],
-                "mood": "night",
-                "recap": "小猫好奇太阳去哪了",
-                "next": "s2"
-              },
-              {
-                "id": "s2",
-                "text": "波波拿出地球仪：其实是地球自己慢慢转圈圈哦！",
-                "ask": "太阳照到的那一面是什么时间？",
-                "mood": "day",
-                "recap": "地球像陀螺慢慢转",
-                "choices": [
-                  {
-                    "label": "亮亮的白天",
-                    "next": "bright",
-                    "correct": true
-                  },
-                  {
-                    "label": "黑黑的夜晚",
-                    "next": "dark",
-                    "correct": false,
-                    "hint": "有太阳光照着的地方亮堂堂的哦"
-                  }
-                ]
-              },
-              {
-                "id": "bright",
-                "text": "答对啦！地球转到背对太阳的那一面，就变成了安静的夜晚。",
-                "keywords": [
-                  "地球",
-                  "白天",
-                  "夜晚"
-                ],
-                "mood": "day",
-                "ending": "昼夜小博士",
-                "recap": "照到太阳是白天，背对是黑夜"
-              },
-              {
-                "id": "dark",
-                "text": "太阳照着的地方亮亮的，是白天；背对太阳才是夜晚哦！",
-                "keywords": [
-                  "白天",
-                  "夜晚"
-                ],
-                "mood": "night",
-                "ending": "记住地球会转",
-                "recap": "太阳照到才是白天"
-              }
-            ],
-            "retell": {
-              "prompt": "用自己的话讲讲为什么会有白天和黑夜",
-              "points": [
-                "太阳一直发着光",
-                "地球自己慢慢转",
-                "照到是白天背对是黑夜"
-              ]
-            }
+            "lab": "day_night",
+            "intro": "太阳公公晚上去哪儿睡觉啦？转动小地球仪就能发现白天黑夜的秘密！",
+            "takeaway": "太阳一直发着光，地球自己慢慢转，照到太阳是白天，背对太阳是夜晚！"
           },
-          "subtitle": "地球像个慢慢转的大陀螺，太阳照到哪一边，哪一边就是白天！",
+          "subtitle": "亲手转动小地球仪，看太阳照到哪一边是白天、背对太阳变成夜晚！",
           "stage": "L1",
           "meta": {
             "category": "science",
+            "secondary_categories": [
+              "ai_literacy"
+            ],
             "knowledge_points": [
               "science.day_night_earth",
-              "literacy.picture_story_comprehension"
+              "ai.feature_observation"
             ],
             "difficulty": "L1",
             "age_range": "4-5",
             "stage_codes": [
               "preschool_4_5"
             ],
-            "secondary_categories": [
-              "literacy"
-            ],
             "tags": [
               "第3周",
+              "动手实验",
+              "地球自转",
               "昼夜交替"
             ],
             "learning_goals": [
-              "初步了解地球转动带来白天和黑夜"
+              "亲手转动小地球仪，理解太阳照射产生白天、背光产生黑夜的自然规律"
             ]
           }
         },
         {
-          "id": "w03-science-svg",
-          "title": "科普图卡：地球转呀转（昼夜交替）",
+          "id": "w03-story-ai",
+          "title": "AI 语音共创剧场：太空昼夜奇遇记",
           "domain": "science",
-          "kind": "image",
-          "src": "media/w03-day-night.svg",
-          "caption": "地球自转不停歇，向阳白天背阳夜",
-          "subtitle": "看这颗一半亮一半暗的小地球，明白白天黑夜的秘密了吗？",
+          "kind": "template",
+          "template": "ai_theater",
+          "args": {
+            "title": "太空昼夜奇遇记",
+            "theme": "night",
+            "world": "space",
+            "hero": "rabbit",
+            "vehicle": "rocket",
+            "props": [
+              "wings"
+            ],
+            "intro": "白天和黑夜怎么来的？开口说或点下方奇思妙想，带小白兔乘火箭去太空编故事吧！",
+            "min_beats": 2,
+            "prompts": [
+              {
+                "id": "p-rocket",
+                "label": "发射超级小火箭",
+                "action": "vehicle:rocket",
+                "say": "轰隆隆！小白兔的火箭冲向星空啦！"
+              },
+              {
+                "id": "p-space",
+                "label": "飞去奶酪月球",
+                "action": "world:space",
+                "say": "点右上角奶酪月球，看看背对太阳的星星夜晚！"
+              },
+              {
+                "id": "p-dino",
+                "label": "邀小恐龙当宇航员",
+                "action": "prop:dino_pal",
+                "say": "小恐龙戴上头盔来当副驾驶咯！"
+              },
+              {
+                "id": "p-rainbow",
+                "label": "飞回彩虹白天",
+                "action": "world:rainbow",
+                "say": "哇！地球转到太阳这边，天亮啦！"
+              }
+            ]
+          },
+          "subtitle": "一起来玩「AI 语音共创剧场：太空昼夜奇遇记」吧！",
           "stage": "L1",
           "meta": {
-            "category": "science",
+            "category": "language",
+            "secondary_categories": [
+              "science",
+              "ai_literacy"
+            ],
             "knowledge_points": [
-              "science.day_night_earth"
+              "science.day_night_earth",
+              "language.story_retelling",
+              "ai.prompt_4_elements"
             ],
             "difficulty": "L1",
             "age_range": "4-5",
@@ -2287,11 +2160,12 @@
             ],
             "tags": [
               "第3周",
-              "科普图卡",
-              "地球自转"
+              "AI语音剧场",
+              "昼夜太空",
+              "故事共创"
             ],
             "learning_goals": [
-              "看图直观理解太阳照射与昼夜交替"
+              "结合昼夜交替科普，用语音或按钮创编太空冒险绘本"
             ]
           }
         }
@@ -2959,116 +2833,98 @@
           }
         },
         {
-          "id": "w04-science-story",
-          "title": "安全剧场：红绿灯与不跟陌生人走",
+          "id": "w04-science-lab",
+          "title": "动手实验：斑马线安全小指挥官",
           "domain": "science",
           "kind": "template",
-          "template": "story_theater",
+          "template": "science_lab",
           "args": {
-            "title": "安全小卫士",
+            "title": "安全小指挥官",
             "theme": "ocean",
-            "scenes": [
-              {
-                "id": "s1",
-                "text": "乐乐和妈妈来到斑马线前，红灯正亮着。",
-                "keywords": [
-                  "斑马线",
-                  "红灯"
-                ],
-                "actors": [
-                  "circle:red",
-                  "circle:green"
-                ],
-                "mood": "day",
-                "recap": "斑马线前红灯亮",
-                "next": "s2"
-              },
-              {
-                "id": "s2",
-                "text": "红灯亮时，乐乐应该怎么做？",
-                "ask": "选一选安全做法！",
-                "mood": "day",
-                "recap": "判断红灯怎么走",
-                "choices": [
-                  {
-                    "label": "停下来等绿灯再牵手过",
-                    "next": "s3",
-                    "correct": true
-                  },
-                  {
-                    "label": "趁没车赶紧跑过去",
-                    "next": "warn1",
-                    "correct": false,
-                    "hint": "红灯停、绿灯行，乱跑很危险哦"
-                  }
-                ]
-              },
-              {
-                "id": "warn1",
-                "text": "汽车随时可能开过来！记住“红灯停、绿灯行”，安全第一。",
-                "keywords": [
-                  "红灯停"
-                ],
-                "mood": "warm",
-                "next": "s3",
-                "recap": "牢记红灯停绿灯行"
-              },
-              {
-                "id": "s3",
-                "text": "到了公园，一个不认识的叔叔拿糖果叫乐乐跟他走。",
-                "ask": "遇到陌生人给糖怎么办？",
-                "mood": "warm",
-                "recap": "陌生人拿糖果搭话",
-                "choices": [
-                  {
-                    "label": "摇摇头拒绝，立刻回到妈妈身边",
-                    "next": "safe",
-                    "correct": true
-                  },
-                  {
-                    "label": "拿了糖果跟他去玩",
-                    "next": "danger",
-                    "correct": false,
-                    "hint": "不能拿陌生人东西，更不能跟他走哦"
-                  }
-                ]
-              },
-              {
-                "id": "safe",
-                "text": "太棒了！不拿陌生人的糖、不跟陌生人走，乐乐是真正的安全小卫士！",
-                "keywords": [
-                  "安全小卫士"
-                ],
-                "mood": "day",
-                "ending": "安全满分",
-                "recap": "拒绝陌生人回到爸妈身边"
-              },
-              {
-                "id": "danger",
-                "text": "一定要立刻大声说“我不认识你”，跑回爸爸妈妈身边哦！",
-                "keywords": [
-                  "爸爸妈妈"
-                ],
-                "mood": "night",
-                "ending": "牢记防走失",
-                "recap": "不跟陌生人走"
-              }
-            ],
-            "retell": {
-              "prompt": "把过马路和防走失口诀讲给波波听",
-              "points": [
-                "红灯停绿灯行",
-                "牵紧大人过斑马线",
-                "不拿陌生人糖果不跟走"
-              ]
-            }
+            "lab": "traffic_safety",
+            "intro": "来当小小交通指挥官！先亮红灯拦停汽车，再护送小熊安全找妈妈！",
+            "takeaway": "红灯停、绿灯行，牵紧大人走斑马线；不拿陌生人糖果、不跟陌生人走！"
           },
-          "subtitle": "过马路看信号灯，遇到陌生人给糖果也要勇敢说不哦！",
+          "subtitle": "按红绿灯让汽车停下、护送小熊过斑马线，再勇敢拒绝陌生人糖果！",
           "stage": "L1",
           "meta": {
             "category": "habit_safety",
+            "secondary_categories": [
+              "language"
+            ],
             "knowledge_points": [
               "habit.traffic_stranger_safety",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第4周",
+              "动手实验",
+              "交通安全",
+              "防走失自护"
+            ],
+            "learning_goals": [
+              "实操红绿灯过斑马线与拒绝陌生人糖果，养成核心外出安全自护能力"
+            ]
+          }
+        },
+        {
+          "id": "w04-story-ai",
+          "title": "AI 语音共创剧场：海底寻宝小潜艇",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "ai_theater",
+          "args": {
+            "title": "海底寻宝小潜艇",
+            "theme": "ocean",
+            "world": "ocean",
+            "hero": "rabbit",
+            "vehicle": "submarine",
+            "props": [],
+            "intro": "小白兔开着黄色小潜艇潜入海底啦！张嘴说或点下面按钮一起改剧情！",
+            "prompts": [
+              {
+                "id": "p-dino",
+                "label": "请小恐龙当领航员",
+                "action": "prop:dino_pal",
+                "say": "小恐龙戴上潜水镜一起潜入深海啦！"
+              },
+              {
+                "id": "p-chest",
+                "label": "变出海底发光宝箱",
+                "action": "prop:treasure",
+                "say": "珊瑚旁边出现发光大宝箱，快点开看看！"
+              },
+              {
+                "id": "p-wings",
+                "label": "给潜艇装彩虹翅膀",
+                "action": "prop:wings",
+                "say": "潜艇长出彩虹翅膀，在水里滑翔超快！"
+              },
+              {
+                "id": "p-rainbow",
+                "label": "冲出海面飞上彩虹",
+                "action": "world:rainbow",
+                "say": "哗啦！潜艇冲出海面飞上了七色彩虹天空！"
+              }
+            ],
+            "min_beats": 2
+          },
+          "subtitle": "开口说或点奇思妙想，和波波一起导演小白兔海底寻宝大冒险！",
+          "stage": "L1",
+          "meta": {
+            "category": "language",
+            "secondary_categories": [
+              "ai_literacy",
+              "literacy"
+            ],
+            "knowledge_points": [
+              "language.story_retelling",
+              "ai.prompt_4_elements",
               "literacy.picture_story_comprehension"
             ],
             "difficulty": "L1",
@@ -3076,44 +2932,14 @@
             "stage_codes": [
               "preschool_4_5"
             ],
-            "secondary_categories": [
-              "literacy"
-            ],
             "tags": [
               "第4周",
-              "红绿灯",
-              "防走失"
+              "AI语音剧场",
+              "海底探险",
+              "故事共创"
             ],
             "learning_goals": [
-              "记住红灯停绿灯行与不跟陌生人走的安全守则"
-            ]
-          }
-        },
-        {
-          "id": "w04-science-svg",
-          "title": "科普图卡：红绿灯安全歌",
-          "domain": "science",
-          "kind": "image",
-          "src": "media/w04-traffic-light.svg",
-          "caption": "红灯停、黄灯等、绿灯牵手走斑马线",
-          "subtitle": "记住三色小灯塔：红灯停一停，绿灯安心行！",
-          "stage": "L1",
-          "meta": {
-            "category": "habit_safety",
-            "knowledge_points": [
-              "habit.traffic_stranger_safety"
-            ],
-            "difficulty": "L1",
-            "age_range": "4-5",
-            "stage_codes": [
-              "preschool_4_5"
-            ],
-            "tags": [
-              "第4周",
-              "安全图卡"
-            ],
-            "learning_goals": [
-              "牢记红绿灯交通安全儿歌要点"
+              "用开口说或奇思妙想按钮共创海底绘本剧情，锻炼有序表达与想象力"
             ]
           }
         }
@@ -3704,133 +3530,82 @@
           }
         },
         {
-          "id": "w05-science-story",
-          "title": "十万个为什么：彩虹为什么有七种颜色",
+          "id": "w05-science-lab",
+          "title": "动手实验：彩虹魔法光（阳光折射）",
           "domain": "science",
           "kind": "template",
-          "template": "story_theater",
+          "template": "science_lab",
           "args": {
-            "title": "七色彩虹的秘密",
+            "title": "彩虹魔法光",
             "theme": "meadow",
-            "scenes": [
-              {
-                "id": "s1",
-                "text": "刚下完太阳雨，天空挂起一座弯弯的七色彩虹桥。",
-                "keywords": [
-                  "太阳雨",
-                  "彩虹"
-                ],
-                "actors": [
-                  "sun:yellow",
-                  "drop:blue",
-                  "cloud:white"
-                ],
-                "mood": "day",
-                "recap": "雨后出现七色彩虹",
-                "next": "s2"
-              },
-              {
-                "id": "s2",
-                "text": "波波问：是谁把白色的阳光拆成七种颜色的呀？",
-                "ask": "选出彩虹魔术师！",
-                "mood": "day",
-                "recap": "寻找彩虹魔术师",
-                "choices": [
-                  {
-                    "label": "空气里的小水滴折射阳光",
-                    "next": "ok",
-                    "correct": true
-                  },
-                  {
-                    "label": "天上的小鸟用颜料涂的",
-                    "next": "funny",
-                    "correct": false,
-                    "hint": "虽然很浪漫，其实是太阳光和小水滴变的魔术哦"
-                  }
-                ]
-              },
-              {
-                "id": "ok",
-                "text": "真聪明！阳光穿过小水滴会发生折射，藏在里面的七种颜色就排队亮相啦！",
-                "keywords": [
-                  "小水滴",
-                  "七种颜色"
-                ],
-                "mood": "day",
-                "ending": "彩虹小科学家",
-                "recap": "阳光穿过小水滴变出彩虹"
-              },
-              {
-                "id": "funny",
-                "text": "哈哈好有想象力！记住哦，太阳光加小水滴才能变出七色彩虹。",
-                "keywords": [
-                  "太阳光",
-                  "小水滴"
-                ],
-                "mood": "warm",
-                "ending": "记住了彩虹原理",
-                "recap": "阳光加小水滴出现彩虹"
-              }
-            ],
-            "retell": {
-              "prompt": "给波波讲一讲彩虹是怎么变出来的",
-              "points": [
-                "雨后空气里有小水滴",
-                "太阳光照进小水滴",
-                "变出七种颜色的彩虹"
-              ]
-            }
+            "lab": "rainbow_prism",
+            "intro": "白色阳光里其实藏着七种颜色！快朝太阳喷出细水雾变出彩虹吧！",
+            "takeaway": "白色阳光藏着红橙黄绿青蓝紫七种颜色，穿过小水滴就会变出七色彩虹！"
           },
-          "subtitle": "阳光其实藏着红橙黄绿蓝靛紫七种颜色，小雨滴是神奇的魔术师！",
+          "subtitle": "朝阳光喷一喷细水雾折射出七色彩虹，再点七道光带弹彩虹音阶！",
           "stage": "L2",
           "meta": {
             "category": "science",
+            "secondary_categories": [
+              "ai_literacy"
+            ],
             "knowledge_points": [
               "science.rainbow_light",
-              "literacy.picture_story_comprehension"
+              "science.water_air_weather"
             ],
-            "difficulty": "L2",
+            "difficulty": "L1",
             "age_range": "4-5",
             "stage_codes": [
               "preschool_4_5"
             ],
-            "secondary_categories": [
-              "literacy"
-            ],
             "tags": [
               "第5周",
+              "动手实验",
+              "光的色散",
               "七色彩虹"
             ],
             "learning_goals": [
-              "了解雨后阳光折射形成七色彩虹的原理"
+              "朝阳光喷细水雾变出七色彩虹并弹奏彩虹音阶，认识白光色散与七色顺序"
             ]
           }
         },
         {
-          "id": "w05-science-svg",
-          "title": "科普图卡：七色彩虹桥",
+          "id": "w05-science-color",
+          "title": "动手实验：魔法混色实验室",
           "domain": "science",
-          "kind": "image",
-          "src": "media/w05-rainbow.svg",
-          "caption": "阳光穿过小雨滴，七色光带排排站",
-          "subtitle": "红橙黄绿蓝靛紫，数一数彩虹一共有几种颜色！",
+          "kind": "template",
+          "template": "science_lab",
+          "args": {
+            "title": "魔法混色盘",
+            "theme": "meadow",
+            "lab": "color_mix",
+            "intro": "小魔法锅准备好啦！挑两种原色颜料倒进去，看看能变出什么神奇新颜色！",
+            "takeaway": "红黄变橙、黄蓝变绿、红蓝变紫，红黄蓝三原色能调出五彩缤纷的世界！"
+          },
+          "subtitle": "把红、黄、蓝三原色颜料倒进大锅里混合，调出橙色、绿色和紫色！",
           "stage": "L2",
           "meta": {
             "category": "science",
-            "knowledge_points": [
-              "science.rainbow_light"
+            "secondary_categories": [
+              "ai_literacy"
             ],
-            "difficulty": "L2",
+            "knowledge_points": [
+              "science.rainbow_light",
+              "science.materials_properties"
+            ],
+            "difficulty": "L1",
             "age_range": "4-5",
             "stage_codes": [
               "preschool_4_5"
             ],
             "tags": [
               "第5周",
-              "彩虹图卡"
+              "动手实验",
+              "三原色",
+              "混色魔法"
             ],
             "learning_goals": [
-              "记住彩虹七种颜色与形成条件"
+              "动手将红黄蓝三原色两两混合调出橙绿紫，理解色彩合成规律"
             ]
           }
         }
@@ -4503,137 +4278,6 @@
           }
         },
         {
-          "id": "w06-science-story",
-          "title": "情绪剧场：生气了怎么深呼吸",
-          "domain": "science",
-          "kind": "template",
-          "template": "story_theater",
-          "args": {
-            "title": "生气了深呼吸",
-            "theme": "forest",
-            "scenes": [
-              {
-                "id": "s1",
-                "text": "乐乐搭了好久的积木塔哗啦倒了，心里气鼓鼓的想大喊！",
-                "keywords": [
-                  "气鼓鼓",
-                  "积木塔"
-                ],
-                "actors": [
-                  "square:orange",
-                  "heart:pink"
-                ],
-                "mood": "warm",
-                "recap": "积木倒了很生气",
-                "next": "s2"
-              },
-              {
-                "id": "s2",
-                "text": "心里冒小火苗的时候，怎么让自己慢慢平静下来呢？",
-                "ask": "帮乐乐选一个好办法！",
-                "mood": "forest",
-                "recap": "寻找平静小办法",
-                "choices": [
-                  {
-                    "label": "闻花香深吸气，吹蜡烛慢呼气",
-                    "next": "calm",
-                    "correct": true
-                  },
-                  {
-                    "label": "乱扔积木发脾气",
-                    "next": "mess",
-                    "correct": false,
-                    "hint": "乱扔玩具会砸到人，积木也会哭的哦"
-                  }
-                ]
-              },
-              {
-                "id": "calm",
-                "text": "吸气一二三，呼气一二三！小火苗变小了，乐乐笑着重新搭起了更高的城堡！",
-                "keywords": [
-                  "吸气",
-                  "呼气",
-                  "平静"
-                ],
-                "mood": "day",
-                "ending": "情绪小主人",
-                "recap": "深呼吸三下心情平静"
-              },
-              {
-                "id": "mess",
-                "text": "扔完心里还是不开心。先停下来深呼吸三下，再好好说出来会更舒服哦。",
-                "keywords": [
-                  "深呼吸"
-                ],
-                "mood": "warm",
-                "ending": "下次先深呼吸",
-                "recap": "不乱扔东西先深呼吸"
-              }
-            ],
-            "retell": {
-              "prompt": "教教波波生气时的深呼吸小魔法",
-              "points": [
-                "发现自己生气了",
-                "闻花香慢慢吸气",
-                "吹蜡烛慢慢呼气"
-              ]
-            }
-          },
-          "subtitle": "积木塔倒了心里冒小火苗？跟着波波一起深呼吸，把小火苗吹走！",
-          "stage": "L2",
-          "meta": {
-            "category": "habit_safety",
-            "knowledge_points": [
-              "habit.emotion_calm_breath",
-              "literacy.picture_story_comprehension"
-            ],
-            "difficulty": "L2",
-            "age_range": "4-5",
-            "stage_codes": [
-              "preschool_4_5"
-            ],
-            "secondary_categories": [
-              "literacy"
-            ],
-            "tags": [
-              "第6周",
-              "情绪管理",
-              "深呼吸"
-            ],
-            "learning_goals": [
-              "识别生气情绪并学会用深呼吸让自己冷静"
-            ]
-          }
-        },
-        {
-          "id": "w06-science-svg",
-          "title": "科普图卡：深呼吸冷静魔法",
-          "domain": "science",
-          "kind": "image",
-          "src": "media/w06-deep-breath.svg",
-          "caption": "闻闻花香深吸气，吹吹蜡烛慢呼气",
-          "subtitle": "心里着火不着急，跟着小图卡一起深呼吸三次吧！",
-          "stage": "L2",
-          "meta": {
-            "category": "habit_safety",
-            "knowledge_points": [
-              "habit.emotion_calm_breath"
-            ],
-            "difficulty": "L2",
-            "age_range": "4-5",
-            "stage_codes": [
-              "preschool_4_5"
-            ],
-            "tags": [
-              "第6周",
-              "情绪图卡"
-            ],
-            "learning_goals": [
-              "掌握深呼吸冷静魔法三步法"
-            ]
-          }
-        },
-        {
           "id": "w06-science-video",
           "title": "自然短片：小花慢慢开放了",
           "domain": "science",
@@ -4660,6 +4304,117 @@
             ],
             "learning_goals": [
               "观察花朵自然绽放感受植物生命变化"
+            ]
+          }
+        },
+        {
+          "id": "w06-science-lab",
+          "title": "动手实验：深呼吸小风车（情绪冷静）",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "args": {
+            "title": "深呼吸小风车",
+            "theme": "forest",
+            "lab": "breath_windmill",
+            "intro": "小火苗冒出来啦！点下面按钮练习闻花香吸气、慢呼气吹转大风车！",
+            "takeaway": "生气时先停一停，闻花香深吸气、吹风车慢呼气三次，心情马上变平静！"
+          },
+          "subtitle": "生气小火苗冒出来时，跟着做 3 次温柔深呼吸吹转大风车冷静心情！",
+          "stage": "L2",
+          "meta": {
+            "category": "habit_safety",
+            "secondary_categories": [
+              "science"
+            ],
+            "knowledge_points": [
+              "habit.emotion_calm_breath",
+              "science.water_air_weather"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第6周",
+              "动手实验",
+              "深呼吸冷静",
+              "情绪管理"
+            ],
+            "learning_goals": [
+              "通过闻花香吸气、吹转小风车慢呼气灭小火苗，掌握情绪自我安抚方法"
+            ]
+          }
+        },
+        {
+          "id": "w06-story-ai",
+          "title": "AI 语音共创剧场：彩虹心情小帆船",
+          "domain": "science",
+          "kind": "template",
+          "template": "ai_theater",
+          "args": {
+            "title": "彩虹心情小帆船",
+            "theme": "meadow",
+            "world": "rainbow",
+            "hero": "cat",
+            "vehicle": "sailboat",
+            "props": [],
+            "intro": "小花猫心情变晴朗啦！开口说或点下方按钮，一起导演彩虹海上的快乐故事吧！",
+            "min_beats": 2,
+            "prompts": [
+              {
+                "id": "p-boat",
+                "label": "扬起心情小帆船",
+                "action": "vehicle:sailboat",
+                "say": "呼呼海风吹，小帆船平稳出发！"
+              },
+              {
+                "id": "p-rainbow",
+                "label": "变出七色彩虹桥",
+                "action": "world:rainbow",
+                "say": "深呼吸三次，天空出现亮晶晶的彩虹桥！"
+              },
+              {
+                "id": "p-wings",
+                "label": "给帆船装上大翅膀",
+                "action": "prop:wings",
+                "say": "太酷啦！帆船长出翅膀飞上云朵！"
+              },
+              {
+                "id": "p-chest",
+                "label": "找到快乐大宝箱",
+                "action": "prop:treasure",
+                "say": "打开宝箱，里面装满好心情和星星！"
+              }
+            ]
+          },
+          "subtitle": "一起来玩「AI 语音共创剧场：彩虹心情小帆船」吧！",
+          "stage": "L2",
+          "meta": {
+            "category": "language",
+            "secondary_categories": [
+              "habit_safety",
+              "literacy"
+            ],
+            "knowledge_points": [
+              "habit.emotion_calm_breath",
+              "language.story_retelling",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5"
+            ],
+            "tags": [
+              "第6周",
+              "AI语音剧场",
+              "情绪表达",
+              "故事共创"
+            ],
+            "learning_goals": [
+              "通过角色扮演与语音共创，用积极语言表达情绪并分享快乐"
             ]
           }
         }
@@ -5240,132 +4995,42 @@
           }
         },
         {
-          "id": "w07-science-story",
-          "title": "十万个为什么：蚂蚁排长队怎么不迷路",
+          "id": "w07-science-lab",
+          "title": "动手实验：蚂蚁气味路标大迁徙",
           "domain": "science",
           "kind": "template",
-          "template": "story_theater",
+          "template": "science_lab",
           "args": {
-            "title": "蚂蚁寻路小秘密",
+            "title": "蚂蚁气味路标",
             "theme": "night",
-            "scenes": [
-              {
-                "id": "s1",
-                "text": "草地上有一长排小蚂蚁，一只跟着一只搬着饼干渣回家。",
-                "keywords": [
-                  "小蚂蚁",
-                  "饼干渣"
-                ],
-                "actors": [
-                  "leaf:green",
-                  "star:yellow"
-                ],
-                "mood": "forest",
-                "recap": "小蚂蚁排长队搬食物",
-                "next": "s2"
-              },
-              {
-                "id": "s2",
-                "text": "蚂蚁眼睛不大，它们靠什么认路不掉队呢？",
-                "ask": "猜猜小蚂蚁的认路法宝！",
-                "mood": "forest",
-                "recap": "蚂蚁靠什么不迷路",
-                "choices": [
-                  {
-                    "label": "留下气味路标并用触角闻",
-                    "next": "ok",
-                    "correct": true
-                  },
-                  {
-                    "label": "每只蚂蚁都带着手机导航",
-                    "next": "funny",
-                    "correct": false,
-                    "hint": "小蚂蚁没有手机，它们用触角闻同伴留下的气味哦"
-                  }
-                ]
-              },
-              {
-                "id": "ok",
-                "text": "对啦！前面的蚂蚁在路上留下特别的气味，后面的蚂蚁用触角一闻就能找到家！",
-                "keywords": [
-                  "气味",
-                  "触角"
-                ],
-                "mood": "day",
-                "ending": "昆虫观察家",
-                "recap": "蚂蚁靠气味和触角认路"
-              },
-              {
-                "id": "funny",
-                "text": "哈哈好可爱！记住哦，蚂蚁是靠触角闻气味路标排长队的。",
-                "keywords": [
-                  "触角",
-                  "气味"
-                ],
-                "mood": "warm",
-                "ending": "学会蚂蚁小知识",
-                "recap": "触角闻气味不迷路"
-              }
-            ],
-            "retell": {
-              "prompt": "给爸爸妈妈讲讲小蚂蚁怎么找回家的路",
-              "points": [
-                "领路蚂蚁留下气味",
-                "同伴用触角闻气味",
-                "一只跟着一只不迷路"
-              ]
-            }
+            "lab": "ant_trail",
+            "intro": "小蚂蚁要绕过水洼搬饼干！依次点亮香香气味路标，帮它们不迷路！",
+            "takeaway": "领路小蚂蚁会在路上留下气味路标，同伴用触角闻着气味就能排长队不迷路！"
           },
-          "subtitle": "小蚂蚁一边走路一边留下一条看不见的“香香路标”——信息素！",
+          "subtitle": "点亮绕开水洼的香香信息素路标，带领小蚂蚁排长队搬饼干回家！",
           "stage": "L2",
           "meta": {
             "category": "science",
+            "secondary_categories": [
+              "coding"
+            ],
             "knowledge_points": [
               "science.animal_behavior_ants",
-              "literacy.picture_story_comprehension"
+              "ai.feature_observation"
             ],
             "difficulty": "L2",
-            "age_range": "4-6",
+            "age_range": "4-5",
             "stage_codes": [
-              "preschool_5_6"
-            ],
-            "secondary_categories": [
-              "literacy"
+              "preschool_4_5"
             ],
             "tags": [
               "第7周",
-              "蚂蚁探路"
+              "动手实验",
+              "蚂蚁信息素",
+              "动物观察"
             ],
             "learning_goals": [
-              "了解蚂蚁留气味标记路线与协作搬运"
-            ]
-          }
-        },
-        {
-          "id": "w07-science-svg",
-          "title": "科普图卡：蚂蚁气味小路",
-          "domain": "science",
-          "kind": "image",
-          "src": "media/w07-ant-trail.svg",
-          "caption": "留下气味做路标，触角一闻不迷路",
-          "subtitle": "瞧，小蚂蚁排成一条整齐的小火车，靠气味路标把食物搬回家！",
-          "stage": "L2",
-          "meta": {
-            "category": "science",
-            "knowledge_points": [
-              "science.animal_behavior_ants"
-            ],
-            "difficulty": "L2",
-            "age_range": "4-6",
-            "stage_codes": [
-              "preschool_5_6"
-            ],
-            "tags": [
-              "第7周",
-              "蚂蚁科普图卡"
-            ],
-            "learning_goals": [
-              "通过图卡直观理解蚂蚁气味小路"
+              "点亮绕开水洼的气味路标引导蚂蚁搬食物，理解蚂蚁气味通讯与协作"
             ]
           }
         }
@@ -5985,133 +5650,115 @@
           }
         },
         {
-          "id": "w08-science-story",
-          "title": "社交剧场：分享与轮流玩",
+          "id": "w08-science-lab",
+          "title": "动手实验：快乐跷跷板（分享与平衡）",
           "domain": "science",
           "kind": "template",
-          "template": "story_theater",
+          "template": "science_lab",
           "args": {
-            "title": "分享与轮流真快乐",
+            "title": "快乐跷跷板",
             "theme": "ocean",
-            "scenes": [
-              {
-                "id": "s1",
-                "text": "公园里只剩一个秋千，乐乐和小猴子都想马上荡秋千。",
-                "keywords": [
-                  "秋千",
-                  "轮流"
-                ],
-                "actors": [
-                  "heart:pink",
-                  "star:yellow"
-                ],
-                "mood": "day",
-                "recap": "两个朋友都想玩秋千",
-                "next": "s2"
-              },
-              {
-                "id": "s2",
-                "text": "怎么玩才能让两个好朋友都笑眯眯的呢？",
-                "ask": "你来出个好主意！",
-                "mood": "warm",
-                "recap": "商量怎么一起玩",
-                "choices": [
-                  {
-                    "label": "商量好数到 10 轮流荡，互相推一推",
-                    "next": "happy",
-                    "correct": true
-                  },
-                  {
-                    "label": "推开对方自己一直占着",
-                    "next": "sad",
-                    "correct": false,
-                    "hint": "推人会让好朋友难过，大家就玩不到一起了哦"
-                  }
-                ]
-              },
-              {
-                "id": "happy",
-                "text": "你推我一下，我推你一下！轮流玩原来比一个人玩还要有趣！",
-                "keywords": [
-                  "轮流玩",
-                  "好朋友"
-                ],
-                "mood": "day",
-                "ending": "分享小天使",
-                "recap": "轮流玩耍加倍快乐"
-              },
-              {
-                "id": "sad",
-                "text": "一个人占着秋千好孤单。快说声对不起，约好轮流玩吧！",
-                "keywords": [
-                  "轮流"
-                ],
-                "mood": "warm",
-                "ending": "学会轮流商量",
-                "recap": "有商有量交朋友"
-              }
-            ],
-            "retell": {
-              "prompt": "说说和好朋友想玩同一个玩具时可以怎么办",
-              "points": [
-                "不推不抢好好说话",
-                "约定时间轮流玩",
-                "分享让快乐翻倍"
-              ]
-            }
+            "lab": "seesaw_share",
+            "intro": "小熊一个人坐跷跷板玩不起来，快请好朋友坐上另一端一起轮流玩吧！",
+            "takeaway": "和朋友好好商量、轮流分享玩玩具，快乐会像跷跷板一样翻倍哦！"
           },
-          "subtitle": "只有一个秋千两个小朋友都想玩，怎么商量才能大家都开心呢？",
+          "subtitle": "邀请好朋友一起坐上跷跷板体验杠杆平衡与轮流分享的加倍快乐！",
           "stage": "L2",
           "meta": {
             "category": "habit_safety",
+            "secondary_categories": [
+              "science"
+            ],
             "knowledge_points": [
               "habit.sharing_turn_taking",
-              "literacy.picture_story_comprehension"
+              "science.simple_tools_engineering"
             ],
             "difficulty": "L2",
-            "age_range": "4-6",
+            "age_range": "4-5",
             "stage_codes": [
-              "preschool_4_5",
-              "preschool_5_6"
-            ],
-            "secondary_categories": [
-              "literacy"
+              "preschool_4_5"
             ],
             "tags": [
               "第8周",
-              "分享轮流"
+              "动手实验",
+              "轮流分享",
+              "杠杆平衡"
             ],
             "learning_goals": [
-              "学会与同伴轮流玩、友善分享"
+              "邀请好朋友共坐跷跷板并轮流推秋千，体验杠杆平衡与友善分享"
             ]
           }
         },
         {
-          "id": "w08-science-svg",
-          "title": "科普图卡：快乐跷跷板（分享轮流）",
-          "domain": "science",
-          "kind": "image",
-          "src": "media/w08-sharing.svg",
-          "caption": "你一下我一下，轮流分享笑哈哈",
-          "subtitle": "就像跷跷板，两个人一起配合才能玩得高高飞起来！",
+          "id": "w08-story-ai",
+          "title": "AI 语音共创剧场：恐龙森林大冒险",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "ai_theater",
+          "args": {
+            "title": "恐龙森林大冒险",
+            "theme": "forest",
+            "world": "forest",
+            "hero": "cat",
+            "vehicle": "sailboat",
+            "props": [
+              "dino_pal"
+            ],
+            "intro": "小花猫和小恐龙在森林小河边发现一条小帆船！开口说或点按钮改剧情吧！",
+            "prompts": [
+              {
+                "id": "p-exc",
+                "label": "把帆船变成大挖掘机",
+                "action": "vehicle:excavator",
+                "say": "哇！帆船变身成黄色大挖掘机啦！"
+              },
+              {
+                "id": "p-wings",
+                "label": "长出彩虹大翅膀",
+                "action": "prop:wings",
+                "say": "彩虹翅膀一挥，大树上空也能飞！"
+              },
+              {
+                "id": "p-rainbow",
+                "label": "飞进七色彩虹云端",
+                "action": "world:rainbow",
+                "say": "嗖的一下冲上七色彩虹云朵啦！"
+              },
+              {
+                "id": "p-space",
+                "label": "直奔太空奶酪月球",
+                "action": "world:space",
+                "say": "飞到太空啦，快点月球挖发光奶酪！"
+              }
+            ],
+            "min_beats": 2
+          },
+          "subtitle": "张嘴说出你的奇思妙想，和小恐龙、小花猫一起在神奇森林编故事！",
           "stage": "L2",
           "meta": {
-            "category": "habit_safety",
+            "category": "language",
+            "secondary_categories": [
+              "ai_literacy",
+              "literacy"
+            ],
             "knowledge_points": [
-              "habit.sharing_turn_taking"
+              "language.story_retelling",
+              "ai.prompt_4_elements",
+              "literacy.picture_story_comprehension"
             ],
             "difficulty": "L2",
-            "age_range": "4-6",
+            "age_range": "4-5",
             "stage_codes": [
-              "preschool_4_5",
-              "preschool_5_6"
+              "preschool_4_5"
             ],
             "tags": [
               "第8周",
-              "社交图卡"
+              "AI语音剧场",
+              "恐龙森林",
+              "故事共创"
             ],
             "learning_goals": [
-              "通过跷跷板图卡体会合作与轮流"
+              "自由切换角色、载具与森林世界，和波波实时语音共创冒险绘本"
             ]
           }
         }
@@ -6679,131 +6326,115 @@
           }
         },
         {
-          "id": "w09-science-story",
-          "title": "十万个为什么：毛毛虫怎么变成蝴蝶",
+          "id": "w09-science-lab",
+          "title": "动手实验：蝴蝶的奇妙蜕变魔法",
           "domain": "science",
           "kind": "template",
-          "template": "story_theater",
+          "template": "science_lab",
           "args": {
-            "title": "毛毛虫变蝴蝶",
+            "title": "蝴蝶蜕变魔法",
             "theme": "meadow",
-            "scenes": [
-              {
-                "id": "s1",
-                "text": "绿叶上爬着一只圆滚滚的毛毛虫，它每天咔嚓咔嚓吃树叶。",
-                "keywords": [
-                  "毛毛虫",
-                  "树叶"
-                ],
-                "actors": [
-                  "leaf:green",
-                  "butterfly:pink"
-                ],
-                "mood": "forest",
-                "recap": "毛毛虫大口吃树叶",
-                "next": "s2"
-              },
-              {
-                "id": "s2",
-                "text": "吃饱后，毛毛虫给自己织了一个暖暖的小茧睡起来。它醒来会变成谁呢？",
-                "ask": "猜猜小茧里会飞出谁？",
-                "mood": "warm",
-                "recap": "毛毛虫结茧睡大觉",
-                "choices": [
-                  {
-                    "label": "漂亮的彩色蝴蝶",
-                    "next": "fly",
-                    "correct": true
-                  },
-                  {
-                    "label": "一条大金鱼",
-                    "next": "fish",
-                    "correct": false,
-                    "hint": "小茧挂在树枝上，里面会变成会飞的小昆虫哦"
-                  }
-                ]
-              },
-              {
-                "id": "fly",
-                "text": "哇！小茧裂开了，一只展开彩色翅膀的蝴蝶飞上了蓝天！",
-                "keywords": [
-                  "翅膀",
-                  "蝴蝶"
-                ],
-                "mood": "day",
-                "ending": "神奇的蜕变",
-                "recap": "卵→毛毛虫→蛹→蝴蝶"
-              },
-              {
-                "id": "fish",
-                "text": "金鱼住在水里，毛毛虫结茧后会蜕变成美丽的蝴蝶哦！",
-                "keywords": [
-                  "蝴蝶"
-                ],
-                "mood": "day",
-                "ending": "记住蝴蝶四阶段",
-                "recap": "毛毛虫变蝴蝶"
-              }
-            ],
-            "retell": {
-              "prompt": "用“先…然后…最后…”讲讲毛毛虫怎么变蝴蝶",
-              "points": [
-                "先是小小虫卵孵出毛毛虫",
-                "然后吃饱结茧睡一觉",
-                "最后破茧飞出花蝴蝶"
-              ]
-            }
+            "lab": "butterfly_life",
+            "intro": "树枝上有一颗小小虫卵！按顺序动手照顾它，见证毛毛虫变花蝴蝶！",
+            "takeaway": "蝴蝶一生要经历虫卵、毛毛虫、蛹、蝴蝶四个奇妙的变身阶段！"
           },
-          "subtitle": "胖乎乎的小毛毛虫结了个小房子睡大觉，醒来居然长出了彩色的翅膀！",
+          "subtitle": "亲手孵化虫卵、喂绿叶养胖毛毛虫、结出暖暖茧，见证蝴蝶破茧飞翔！",
           "stage": "L3",
           "meta": {
             "category": "science",
+            "secondary_categories": [
+              "ai_literacy"
+            ],
             "knowledge_points": [
               "science.insect_metamorphosis",
-              "literacy.picture_story_comprehension"
+              "science.plant_growth_bloom"
             ],
-            "difficulty": "L3",
-            "age_range": "5-6",
+            "difficulty": "L2",
+            "age_range": "4-5",
             "stage_codes": [
-              "preschool_5_6"
-            ],
-            "secondary_categories": [
-              "literacy"
+              "preschool_4_5"
             ],
             "tags": [
               "第9周",
-              "蝴蝶蜕变"
+              "动手实验",
+              "蝴蝶蜕变",
+              "生命周期"
             ],
             "learning_goals": [
-              "了解卵→毛毛虫→蛹→蝴蝶的生命循环"
+              "亲手孵化虫卵、喂叶结茧并见证破茧成蝶，掌握昆虫完全变态四阶段"
             ]
           }
         },
         {
-          "id": "w09-science-svg",
-          "title": "科普图卡：蝴蝶的奇妙变形记",
+          "id": "w09-story-ai",
+          "title": "AI 语音共创剧场：蝴蝶秘密大森林",
           "domain": "science",
-          "kind": "image",
-          "src": "media/w09-butterfly.svg",
-          "caption": "虫卵 → 毛毛虫 → 蛹 → 美丽花蝴蝶",
-          "subtitle": "大自然最神奇的变身魔术，四个阶段你都记住顺序了吗？",
+          "kind": "template",
+          "template": "ai_theater",
+          "args": {
+            "title": "蝴蝶秘密大森林",
+            "theme": "meadow",
+            "world": "forest",
+            "hero": "rabbit",
+            "vehicle": "none",
+            "props": [
+              "wings"
+            ],
+            "intro": "小白兔带着彩虹翅膀走进蝴蝶森林啦！开口说或点下方奇思妙想，共创森林大冒险！",
+            "min_beats": 2,
+            "prompts": [
+              {
+                "id": "p-forest",
+                "label": "飞进秘密大森林",
+                "action": "world:forest",
+                "say": "绿油油的大森林里藏着花蝴蝶和宝箱！"
+              },
+              {
+                "id": "p-wings",
+                "label": "挥动彩虹蝴蝶翼",
+                "action": "prop:wings",
+                "say": "扑棱棱！像刚破茧的小蝴蝶一样飞起来！"
+              },
+              {
+                "id": "p-dino",
+                "label": "遇见热心小恐龙",
+                "action": "prop:dino_pal",
+                "say": "小恐龙摇着尾巴带我们找花蜜！"
+              },
+              {
+                "id": "p-chest",
+                "label": "打开森林花蜜宝箱",
+                "action": "prop:treasure",
+                "say": "点一下宝箱，满满的春天惊喜飞出来！"
+              }
+            ]
+          },
+          "subtitle": "一起来玩「AI 语音共创剧场：蝴蝶秘密大森林」吧！",
           "stage": "L3",
           "meta": {
-            "category": "science",
-            "knowledge_points": [
-              "science.insect_metamorphosis"
+            "category": "language",
+            "secondary_categories": [
+              "science",
+              "literacy"
             ],
-            "difficulty": "L3",
-            "age_range": "5-6",
+            "knowledge_points": [
+              "science.insect_metamorphosis",
+              "language.story_retelling",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L2",
+            "age_range": "4-5",
             "stage_codes": [
-              "preschool_5_6"
+              "preschool_4_5"
             ],
             "tags": [
               "第9周",
-              "蝴蝶科普图卡"
+              "AI语音剧场",
+              "自然森林",
+              "故事共创"
             ],
             "learning_goals": [
-              "看图记住蝴蝶完全变态发育四个阶段"
+              "迁移蝴蝶蜕变与春天自然认知，创编完整的森林冒险故事"
             ]
           }
         }
@@ -7381,131 +7012,42 @@
           }
         },
         {
-          "id": "w10-science-story",
-          "title": "十万个为什么：恐龙为什么不见了",
+          "id": "w10-science-lab",
+          "title": "动手实验：恐龙化石考古沙盘",
           "domain": "science",
           "kind": "template",
-          "template": "story_theater",
+          "template": "science_lab",
           "args": {
-            "title": "恐龙为什么不见了",
+            "title": "恐龙化石考古",
             "theme": "forest",
-            "scenes": [
-              {
-                "id": "s1",
-                "text": "在 6600 万年前，森林里住着高大的长颈龙和威风的霸王龙。",
-                "keywords": [
-                  "恐龙",
-                  "森林"
-                ],
-                "actors": [
-                  "egg:cream",
-                  "leaf:green"
-                ],
-                "mood": "forest",
-                "recap": "远古地球住着恐龙",
-                "next": "s2"
-              },
-              {
-                "id": "s2",
-                "text": "后来一颗巨大的小行星撞到地球，尘土遮住阳光，天气变冷了。科学家是怎么知道恐龙存在过的呢？",
-                "ask": "选出科学家找到的证据！",
-                "mood": "night",
-                "recap": "环境剧变恐龙消失",
-                "choices": [
-                  {
-                    "label": "在地层里挖出了恐龙化石",
-                    "next": "ok",
-                    "correct": true
-                  },
-                  {
-                    "label": "恐龙给我们发了微信照片",
-                    "next": "joke",
-                    "correct": false,
-                    "hint": "那时候还没有人类和手机呢，石头里的化石保存了它们的秘密哦"
-                  }
-                ]
-              },
-              {
-                "id": "ok",
-                "text": "太厉害了！恐龙骨头和脚印变成了石头里的化石，还有很多小鸟是恐龙的远房亲戚哦！",
-                "keywords": [
-                  "化石",
-                  "小鸟"
-                ],
-                "mood": "day",
-                "ending": "恐龙考古学家",
-                "recap": "化石让我们认识恐龙"
-              },
-              {
-                "id": "joke",
-                "text": "哈哈好幽默！记住哦，科学家是通过石头里的恐龙化石认识它们的。",
-                "keywords": [
-                  "恐龙化石"
-                ],
-                "mood": "warm",
-                "ending": "记住恐龙化石",
-                "recap": "化石记录远古历史"
-              }
-            ],
-            "retell": {
-              "prompt": "讲一讲恐龙为什么不见了，以及我们怎么知道它们",
-              "points": [
-                "很久前恐龙住在地球",
-                "小行星撞击让天气变冷",
-                "科学家靠化石认识恐龙"
-              ]
-            }
+            "lab": "dino_dig",
+            "intro": "地底沙层里藏着 6600 万年前的秘密！用小刷子扫开 4 堆泥沙挖化石！",
+            "takeaway": "恐龙虽然离开了，但科学家通过石头里的恐龙化石知道了它们的故事！"
           },
-          "subtitle": "很久很久以前地球上是恐龙的家园，后来天上飞来一颗大陨石……",
+          "subtitle": "拿小考古刷扫开泥沙，挖出 4 块远古恐龙化石拼出完整大恐龙骨架！",
           "stage": "L3",
           "meta": {
             "category": "science",
+            "secondary_categories": [
+              "ai_literacy"
+            ],
             "knowledge_points": [
               "science.dinosaurs_fossils",
-              "literacy.picture_story_comprehension"
+              "science.simple_tools_engineering"
             ],
-            "difficulty": "L3",
-            "age_range": "5-6",
+            "difficulty": "L2",
+            "age_range": "4-5",
             "stage_codes": [
-              "preschool_5_6"
-            ],
-            "secondary_categories": [
-              "literacy"
+              "preschool_4_5"
             ],
             "tags": [
               "第10周",
-              "恐龙时代"
+              "动手实验",
+              "恐龙化石",
+              "考古沙盘"
             ],
             "learning_goals": [
-              "了解远古恐龙时代与环境变化科学假说"
-            ]
-          }
-        },
-        {
-          "id": "w10-science-svg",
-          "title": "科普图卡：远古恐龙时代",
-          "domain": "science",
-          "kind": "image",
-          "src": "media/w10-dinosaur.svg",
-          "caption": "气候变化恐龙退场，化石留住远古秘密",
-          "subtitle": "恐龙虽然离开啦，但它们的化石和鸟类亲戚一直陪伴着地球！",
-          "stage": "L3",
-          "meta": {
-            "category": "science",
-            "knowledge_points": [
-              "science.dinosaurs_fossils"
-            ],
-            "difficulty": "L3",
-            "age_range": "5-6",
-            "stage_codes": [
-              "preschool_5_6"
-            ],
-            "tags": [
-              "第10周",
-              "恐龙科普图卡"
-            ],
-            "learning_goals": [
-              "通过图卡认识远古恐龙与化石"
+              "用小考古刷扫开沙堆挖掘并拼接 4 块远古化石，理解科学家如何研究恐龙"
             ]
           }
         }
@@ -7938,238 +7480,114 @@
           }
         },
         {
-          "id": "w11-coding-prompt",
-          "title": "提示词启蒙：4 要素共创好故事",
+          "id": "w11-coding-ai-theater",
+          "title": "AI 语音共创剧场：4 要素编大电影",
           "domain": "coding",
           "kind": "template",
-          "template": "story_theater",
+          "template": "ai_theater",
           "args": {
-            "title": "小小提示词导演",
+            "title": "小小 AI 故事导演",
             "theme": "ocean",
-            "scenes": [
+            "world": "meadow",
+            "hero": "bear",
+            "vehicle": "none",
+            "props": [],
+            "intro": "想让小 AI 演你心里的故事？说清主角、座驾、魔法和目的地，马上开拍！",
+            "prompts": [
               {
-                "id": "s1",
-                "text": "波波想请小 AI 编一个新故事，如果只说“讲个故事”，小 AI 会挠头不知道讲啥。",
-                "keywords": [
-                  "小 AI",
-                  "提示词"
-                ],
-                "actors": [
-                  "star:yellow",
-                  "cloud:blue"
-                ],
-                "mood": "day",
-                "recap": "只说一句话太模糊啦",
-                "next": "s2"
+                "id": "p-hero",
+                "label": "选主角：小恐龙上场",
+                "action": "hero:dino",
+                "say": "主角就位！小恐龙闪亮登场！"
               },
               {
-                "id": "s2",
-                "text": "怎么向小 AI 说需求，它才能马上讲出你最喜欢的探险故事呢？",
-                "ask": "选出最清楚的提示词！",
-                "mood": "warm",
-                "recap": "练习清晰表达需求",
-                "choices": [
-                  {
-                    "label": "说清主角小熊、地点海底、麻烦丢钥匙、办法请章鱼帮忙",
-                    "next": "clear",
-                    "correct": true
-                  },
-                  {
-                    "label": "随便讲一个什么都行",
-                    "next": "vague",
-                    "correct": false,
-                    "hint": "把主角、地点、发生什么事说清楚，小 AI 才懂你哦"
-                  }
-                ]
+                "id": "p-veh",
+                "label": "选座驾：超级小火箭",
+                "action": "vehicle:rocket",
+                "say": "座驾搞定！白色小火箭准备点火！"
               },
               {
-                "id": "clear",
-                "text": "叮咚！4 要素齐全！小 AI 立刻变出了《小熊海底寻钥匙》大电影，真精彩！",
-                "keywords": [
-                  "主角",
-                  "地点",
-                  "4 要素"
-                ],
-                "mood": "sea",
-                "ending": "提示词小导演",
-                "recap": "4 要素让 AI 听懂你"
+                "id": "p-magic",
+                "label": "加魔法：彩虹大翅膀",
+                "action": "prop:wings",
+                "say": "魔法道具加载成功，彩虹翅膀超酷！"
               },
               {
-                "id": "vague",
-                "text": "说得越清楚，小 AI 画得讲得越像你心里想的样子哦！",
-                "keywords": [
-                  "说清楚"
-                ],
-                "mood": "warm",
-                "ending": "记住故事 4 要素",
-                "recap": "主角地点麻烦办法"
+                "id": "p-place",
+                "label": "定地点：飞向奶酪月球",
+                "action": "world:space",
+                "say": "4 要素齐全！《恐龙火箭月球大电影》正式开演！"
               }
             ],
-            "retell": {
-              "prompt": "用“先…然后…最后…”说出故事提示词的 4 个要素",
-              "points": [
-                "先定主角和地点",
-                "然后说出遇到的小麻烦",
-                "最后加上解决的好办法"
-              ]
-            }
+            "min_beats": 3
           },
-          "subtitle": "想请小 AI 讲一个超棒的故事？只要说清「主角、地点、小麻烦、好办法」4 要素！",
+          "subtitle": "用「主角 + 座驾 + 魔法 + 目的地」向波波说清创意，现场导演大片！",
           "stage": "L3",
           "meta": {
             "category": "ai_literacy",
+            "secondary_categories": [
+              "language",
+              "literacy"
+            ],
             "knowledge_points": [
               "ai.prompt_4_elements",
               "language.story_retelling",
               "literacy.picture_story_comprehension"
             ],
             "difficulty": "L3",
-            "age_range": "5-6",
+            "age_range": "4-5",
             "stage_codes": [
-              "preschool_5_6"
-            ],
-            "secondary_categories": [
-              "language",
-              "literacy"
+              "preschool_4_5",
+              "grade1_up"
             ],
             "tags": [
               "第11周",
+              "AI语音剧场",
               "提示词4要素",
-              "故事共创"
+              "导演大电影"
             ],
             "learning_goals": [
-              "用角色/场景/事件/愿望4要素与AI共创故事"
+              "用角色/场景/载具/愿望 4 要素指令实时指挥 AI 剧场，建立提示词启蒙认知"
             ]
           }
         },
         {
-          "id": "w11-science-story",
-          "title": "十万个为什么：食物吃下去去哪儿了",
+          "id": "w11-science-lab",
+          "title": "动手实验：食物消化大滑梯",
           "domain": "science",
           "kind": "template",
-          "template": "story_theater",
+          "template": "science_lab",
           "args": {
-            "title": "食物的奇妙旅行",
+            "title": "食物消化大滑梯",
             "theme": "ocean",
-            "scenes": [
-              {
-                "id": "s1",
-                "text": "咔嚓！苹果块先在嘴巴里被牙齿嚼碎，坐着食道滑梯滑进胃袋袋。",
-                "keywords": [
-                  "牙齿",
-                  "胃袋袋"
-                ],
-                "actors": [
-                  "apple:red",
-                  "heart:pink"
-                ],
-                "mood": "warm",
-                "recap": "牙齿嚼碎进胃袋",
-                "next": "s2"
-              },
-              {
-                "id": "s2",
-                "text": "怎样吃东西才能帮胃袋袋省力气、吸收更多营养长高高呢？",
-                "ask": "选一选健康吃饭好习惯！",
-                "mood": "day",
-                "recap": "保护小肚子",
-                "choices": [
-                  {
-                    "label": "慢慢嚼碎再咽下去",
-                    "next": "ok",
-                    "correct": true
-                  },
-                  {
-                    "label": "一大口不嚼直接吞",
-                    "next": "oops",
-                    "correct": false,
-                    "hint": "不嚼碎胃袋袋会累坏、还容易噎到哦"
-                  }
-                ]
-              },
-              {
-                "id": "ok",
-                "text": "营养被小肠宝宝吸收变成能量，剩下的废料变成便便排出去，身体棒棒哒！",
-                "keywords": [
-                  "小肠",
-                  "能量"
-                ],
-                "mood": "day",
-                "ending": "健康小达人",
-                "recap": "细嚼慢咽吸收营养"
-              },
-              {
-                "id": "oops",
-                "text": "哎呀小肚子鼓鼓的！记住以后吃饭要坐好、细嚼慢咽哦。",
-                "keywords": [
-                  "细嚼慢咽"
-                ],
-                "mood": "warm",
-                "ending": "记住慢慢嚼",
-                "recap": "吃饭细嚼慢咽"
-              }
-            ],
-            "retell": {
-              "prompt": "用“先…然后…最后…”讲一讲苹果在肚子里的旅行",
-              "points": [
-                "先由牙齿嚼碎滑进胃",
-                "然后小肠吸收营养变能量",
-                "最后废物排出体外"
-              ]
-            }
+            "lab": "digestion_slide",
+            "intro": "咬一口脆红苹果！按顺序操作看看食物在肚子里是怎么变成力气的！",
+            "takeaway": "细嚼慢咽帮胃袋省力气，小肠把营养变成能量让我们长高高！"
           },
-          "subtitle": "咬一口小苹果，跟着苹果宝宝一起坐滑梯去胃袋袋旅行吧！",
+          "subtitle": "动手体验红苹果被牙齿嚼碎、滑进胃袋磨成泥、小肠吸收变成能量电池！",
           "stage": "L3",
           "meta": {
             "category": "science",
+            "secondary_categories": [
+              "habit_safety"
+            ],
             "knowledge_points": [
               "science.human_digestion",
-              "habit.brush_teeth_hygiene",
-              "literacy.picture_story_comprehension"
+              "habit.brush_teeth_hygiene"
             ],
-            "difficulty": "L3",
-            "age_range": "5-6",
+            "difficulty": "L2",
+            "age_range": "4-5",
             "stage_codes": [
-              "preschool_5_6"
-            ],
-            "secondary_categories": [
-              "habit_safety",
-              "literacy"
+              "preschool_4_5"
             ],
             "tags": [
               "第11周",
-              "食物消化"
+              "动手实验",
+              "人体消化",
+              "健康饮食"
             ],
             "learning_goals": [
-              "了解食物经过消化道的旅程并养成细嚼慢咽习惯"
-            ]
-          }
-        },
-        {
-          "id": "w11-science-svg",
-          "title": "科普图卡：食物消化小滑梯",
-          "domain": "science",
-          "kind": "image",
-          "src": "media/w11-digestion.svg",
-          "caption": "牙齿嚼碎进胃袋，小肠吸收长高高",
-          "subtitle": "跟着这条神奇的消化滑梯，看看每一口饭怎么变成力气！",
-          "stage": "L3",
-          "meta": {
-            "category": "science",
-            "knowledge_points": [
-              "science.human_digestion"
-            ],
-            "difficulty": "L3",
-            "age_range": "5-6",
-            "stage_codes": [
-              "preschool_5_6"
-            ],
-            "tags": [
-              "第11周",
-              "消化科普图卡"
-            ],
-            "learning_goals": [
-              "通过图卡记住食物消化小滑梯路径"
+              "操作苹果经过咀嚼、食道滑梯、胃袋揉碎与小肠充能，认识消化系统分工"
             ]
           }
         }
@@ -9097,139 +8515,6 @@
           }
         },
         {
-          "id": "w12-science-story",
-          "title": "毕业剧场：火箭升空与环保小卫士",
-          "domain": "science",
-          "kind": "template",
-          "template": "story_theater",
-          "args": {
-            "title": "火箭升空与环保卫士",
-            "theme": "night",
-            "scenes": [
-              {
-                "id": "s1",
-                "text": "倒计时 3、2、1！小火箭喷出大大的推力火焰，带着波波飞向太空。",
-                "keywords": [
-                  "火箭",
-                  "太空"
-                ],
-                "actors": [
-                  "rocket:blue",
-                  "star:yellow",
-                  "moon:yellow"
-                ],
-                "mood": "night",
-                "recap": "小火箭点火飞向太空",
-                "next": "s2"
-              },
-              {
-                "id": "s2",
-                "text": "从太空看下去，地球像一颗美丽的蓝宝石！回到地球后我们怎么保护它呢？",
-                "ask": "选出环保小卫士的做法！",
-                "mood": "sea",
-                "recap": "从太空看见蓝色地球",
-                "choices": [
-                  {
-                    "label": "垃圾分类、随手关灯、节约用水",
-                    "next": "hero",
-                    "correct": true
-                  },
-                  {
-                    "label": "垃圾随手扔到草地上",
-                    "next": "oops",
-                    "correct": false,
-                    "hint": "垃圾会污染小草和小河，要放进分类垃圾桶哦"
-                  }
-                ]
-              },
-              {
-                "id": "hero",
-                "text": "恭喜你完成 12 周全部冒险！你已经是爱思考、会表达、懂环保的启蒙岛毕业生啦！",
-                "keywords": [
-                  "垃圾分类",
-                  "毕业生"
-                ],
-                "mood": "day",
-                "ending": "光荣毕业啦",
-                "recap": "环保行动守护蓝色地球"
-              },
-              {
-                "id": "oops",
-                "text": "爱护地球从小事做起：把纸屑果皮送回对应垃圾桶，地球就会一直美美哒！",
-                "keywords": [
-                  "垃圾桶"
-                ],
-                "mood": "warm",
-                "ending": "一起爱护地球",
-                "recap": "不乱扔垃圾"
-              }
-            ],
-            "retell": {
-              "prompt": "恭喜毕业！当小主播说说你最喜欢的启蒙岛故事和环保行动",
-              "points": [
-                "火箭靠推力飞向太空",
-                "地球是美丽的蓝色家园",
-                "垃圾分类节约水电保护地球"
-              ]
-            }
-          },
-          "subtitle": "3、2、1 点火！乘着小火箭回望蓝色地球，一起当爱护地球的毕业小卫士！",
-          "stage": "L3",
-          "meta": {
-            "category": "science",
-            "knowledge_points": [
-              "science.space_rockets_eco",
-              "literacy.picture_story_comprehension",
-              "language.story_retelling"
-            ],
-            "difficulty": "L3",
-            "age_range": "5-6",
-            "stage_codes": [
-              "preschool_5_6"
-            ],
-            "secondary_categories": [
-              "literacy",
-              "language"
-            ],
-            "tags": [
-              "第12周",
-              "火箭升空",
-              "环保毕业剧场"
-            ],
-            "learning_goals": [
-              "了解火箭升空常识并树牢环保责任意识"
-            ]
-          }
-        },
-        {
-          "id": "w12-science-svg",
-          "title": "科普图卡：火箭升空与环保小卫士",
-          "domain": "science",
-          "kind": "image",
-          "src": "media/w12-rocket-eco.svg",
-          "caption": "探索浩瀚太空，守护蓝色地球家园",
-          "subtitle": "毕业快乐！左手探索科学宇宙，右手垃圾分类爱护地球！",
-          "stage": "L3",
-          "meta": {
-            "category": "science",
-            "knowledge_points": [
-              "science.space_rockets_eco"
-            ],
-            "difficulty": "L3",
-            "age_range": "5-6",
-            "stage_codes": [
-              "preschool_5_6"
-            ],
-            "tags": [
-              "第12周",
-              "航天环保图卡"
-            ],
-            "learning_goals": [
-              "通过毕业图卡回顾航天火箭与垃圾分类"
-            ]
-          }
-        },
-        {
           "id": "w12-science-video",
           "title": "科普短片：小小火箭升空记",
           "domain": "science",
@@ -9256,6 +8541,121 @@
             ],
             "learning_goals": [
               "通过轻量化动画理解火箭升空与保护蓝色地球"
+            ]
+          }
+        },
+        {
+          "id": "w12-science-lab",
+          "title": "毕业实验：火箭升空与环保分类",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "args": {
+            "title": "火箭与环保卫士",
+            "theme": "night",
+            "lab": "rocket_eco",
+            "intro": "启蒙岛毕业大实验！先组装火箭飞向太空，再把垃圾分进蓝绿环保桶！",
+            "takeaway": "火箭靠推力冲向太空，垃圾分类让美丽的蓝色地球永远干干净净！"
+          },
+          "subtitle": "亲手拼装 3 段火箭 3-2-1 点火升空，再做好垃圾分类守护蓝色地球！",
+          "stage": "L3",
+          "meta": {
+            "category": "science",
+            "secondary_categories": [
+              "habit_safety"
+            ],
+            "knowledge_points": [
+              "science.space_rockets_eco",
+              "science.simple_tools_engineering"
+            ],
+            "difficulty": "L3",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "tags": [
+              "第12周",
+              "毕业实验",
+              "航天火箭",
+              "垃圾分类环保"
+            ],
+            "learning_goals": [
+              "亲手组装三段火箭发射升空并完成地球垃圾分类，树立航天梦想与环保意识"
+            ]
+          }
+        },
+        {
+          "id": "w12-story-ai",
+          "title": "毕业大电影：小小宇航员AI共创剧场",
+          "domain": "science",
+          "kind": "template",
+          "template": "ai_theater",
+          "args": {
+            "title": "毕业大电影：小小宇航员",
+            "theme": "night",
+            "world": "space",
+            "hero": "bear",
+            "vehicle": "rocket",
+            "props": [
+              "wings"
+            ],
+            "intro": "12 周毕业庆典开始啦！大声说出你的星际梦想，和波波导演一部太空环保毕业大电影吧！",
+            "min_beats": 2,
+            "prompts": [
+              {
+                "id": "p-rocket",
+                "label": "点燃毕业超级火箭",
+                "action": "vehicle:rocket",
+                "say": "3、2、1！毕业火箭轰鸣升空！"
+              },
+              {
+                "id": "p-space",
+                "label": "登陆奶酪月球站",
+                "action": "world:space",
+                "say": "点一下奶酪月球，和小熊插上探险旗！"
+              },
+              {
+                "id": "p-dino",
+                "label": "宇宙恐龙来喝彩",
+                "action": "prop:dino_pal",
+                "say": "太空小恐龙为你12周毕业鼓掌啦！"
+              },
+              {
+                "id": "p-chest",
+                "label": "开启毕业星光宝箱",
+                "action": "prop:treasure",
+                "say": "点开星光宝箱，收获满满毕业荣耀！"
+              }
+            ]
+          },
+          "subtitle": "一起来玩「毕业大电影：小小宇航员AI共创剧场」吧！",
+          "stage": "L3",
+          "meta": {
+            "category": "ai_literacy",
+            "secondary_categories": [
+              "science",
+              "language"
+            ],
+            "knowledge_points": [
+              "science.space_rockets_eco",
+              "ai.prompt_4_elements",
+              "language.story_retelling"
+            ],
+            "difficulty": "L3",
+            "age_range": "4-5",
+            "stage_codes": [
+              "preschool_4_5",
+              "grade1_up"
+            ],
+            "tags": [
+              "第12周",
+              "毕业大电影",
+              "AI语音剧场",
+              "星际探险"
+            ],
+            "learning_goals": [
+              "综合运用角色/场景/载具/愿望 4 要素，用语音导演毕业太空故事"
             ]
           }
         }

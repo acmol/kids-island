@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kids-island.local/schemas/ai_theater.json",
+  "title": "ai_theater 模板参数",
+  "description": "AI 实时语音共创绘本剧场模板：深度对接 #699 常开语音与常驻 AI 导演实时操控舞台，同时提供离线 4 要素点选共创与舞台彩蛋机关。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["world"],
+  "properties": {
+    "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "theme": { "type": "string", "enum": ["meadow", "ocean", "forest", "night"] },
+    "world": { "type": "string", "enum": ["meadow", "space", "ocean", "forest", "rainbow"] },
+    "hero": { "type": "string", "enum": ["bear", "dino", "rabbit", "cat"] },
+    "vehicle": { "type": "string", "enum": ["none", "excavator", "rocket", "submarine", "sailboat"] },
+    "props": {
+      "type": "array",
+      "maxItems": 6,
+      "items": { "type": "string", "enum": ["wings", "dino_pal", "moon", "treasure", "rainbow_arc", "stars"] }
+    },
+    "intro": { "type": "string", "maxLength": 140 },
+    "prompts": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "action"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "label": { "type": "string", "minLength": 1, "maxLength": 36 },
+          "action": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "say": { "type": "string", "maxLength": 100 }
+        }
+      }
+    },
+    "min_beats": { "type": "integer", "minimum": 1, "maximum": 6 },
+    "idle_sec": { "type": "integer", "minimum": 1, "maximum": 600 },
+    "voice": { "type": "boolean" }
+  }
+}

@@ -26,7 +26,7 @@ from conftest import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-TEMPLATES = ["count_bond", "pattern_strip", "flash_card", "story_theater", "block_maze", "classify_lab"]
+TEMPLATES = ["count_bond", "pattern_strip", "flash_card", "science_lab", "ai_theater", "block_maze", "classify_lab"]
 
 
 def load_schema(tid):
@@ -60,7 +60,8 @@ BAD_ARGS = {
     "count_bond": {"rounds": [{"type": "count", "count": 99}]},
     "pattern_strip": {"rounds": [{"pattern": "AB1"}]},
     "flash_card": {"cards": []},
-    "story_theater": {"scenes": [{"text": ""}]},
+    "science_lab": {"lab": "bad_lab"},
+    "ai_theater": {"world": "bad_world"},
     "block_maze": {"levels": [{"map": ["SG"], "allow": ["jump"]}]},
     "classify_lab": {"categories": [{"id": "a", "name": "x"}], "features": [], "train": []},
 }
@@ -177,24 +178,30 @@ def play_flash_card(fr, page, shots=None):
     return 1
 
 
-def play_story_theater(fr, page, shots=None):
-    wait_visible(fr, "kw-小桥")
-    click(fr, "kw-小桥")
-    assert fr.locator(".kw.tapped").count() == 1
+def play_science_lab(fr, page, shots=None):
+    wait_visible(fr, "lab-act-1")
+    click(fr, "lab-act-1")
+    page.wait_for_timeout(150)
+    click(fr, "lab-act-2")
+    page.wait_for_timeout(150)
     if shots:
-        shots("story")
-    click(fr, "next-scene")
-    wait_visible(fr, "choice-1")
-    click(fr, "choice-1")  # 跳进河里：错误分支
-    assert len(wrongs(fr)) == 1
-    click(fr, "choice-0")
-    wait_visible(fr, "to-retell")
-    click(fr, "to-retell")
-    wait_visible(fr, "point-0")
-    for i in range(3):
-        click(fr, f"point-{i}")
-    click(fr, "retell-done")
-    return 1
+        shots("science-lab")
+    click(fr, "lab-act-3")
+    wait_visible(fr, "lab-complete")
+    return 0
+
+
+def play_ai_theater(fr, page, shots=None):
+    wait_visible(fr, "prompt-0")
+    click(fr, "prompt-0")
+    page.wait_for_timeout(150)
+    click(fr, "prompt-3")
+    page.wait_for_timeout(200)
+    if shots:
+        shots("ai-theater")
+    click(fr, "theater-finish")
+    wait_visible(fr, "theater-complete")
+    return 0
 
 
 def build(fr, codes):
@@ -268,14 +275,16 @@ PLAY = {
     "count_bond": play_count_bond,
     "pattern_strip": play_pattern_strip,
     "flash_card": play_flash_card,
-    "story_theater": play_story_theater,
+    "science_lab": play_science_lab,
+    "ai_theater": play_ai_theater,
     "block_maze": play_block_maze,
     "classify_lab": play_classify_lab,
 }
 
 LESSON = {
     "count_bond": "island-tpl-count-bond", "pattern_strip": "island-tpl-pattern", "flash_card": "island-tpl-flash",
-    "story_theater": "island-tpl-story", "block_maze": "island-tpl-maze", "classify_lab": "island-tpl-classify",
+    "science_lab": "island-lab-rain", "ai_theater": "island-ai-theater",
+    "block_maze": "island-tpl-maze", "classify_lab": "island-tpl-classify",
 }
 
 
@@ -295,7 +304,7 @@ def test_pack_lessons_match_schema(tid):
     jsonschema.validate(les["args"], load_schema(tid))
 
 
-EXPECT_WRONG = {"count_bond": 2, "pattern_strip": 1, "flash_card": 1 + 0, "story_theater": 1, "block_maze": 1, "classify_lab": 1}
+EXPECT_WRONG = {"count_bond": 2, "pattern_strip": 1, "flash_card": 1 + 0, "science_lab": 0, "ai_theater": 0, "block_maze": 1, "classify_lab": 1}
 
 
 @pytest.mark.parametrize("tid", TEMPLATES)
@@ -323,7 +332,10 @@ def test_direct_playthrough_ipad_landscape(server, browser, shots_dir, tid):
         assert res["template"] == tid
         assert res["wrong_count"] == EXPECT_WRONG[tid], res
         assert len(res["wrong_details"]) == res["wrong_count"]
-        assert 40 <= res["score"] < 100 and res["attempts"] >= 1 and res["duration_sec"] >= 1
+        if EXPECT_WRONG[tid] == 0:
+            assert res["score"] == 100 and res["attempts"] >= 1 and res["duration_sec"] >= 1
+        else:
+            assert 40 <= res["score"] < 100 and res["attempts"] >= 1 and res["duration_sec"] >= 1
         assert len(wrongs(page)) == res["wrong_count"]
         if tid == "flash_card":
             assert set(res["learned_chars"]) >= {"日", "月", "山"}

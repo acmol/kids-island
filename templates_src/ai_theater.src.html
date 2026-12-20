@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>AI 语音共创绘本剧场（ai_theater）</title>
+<!--@kit-css-->
+<style>
+  .th-shell{width:100%;max-width:960px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(6px,1.2vh,11px);align-items:stretch;justify-content:center}
+  .th-stage{position:relative;flex:1 1 auto;min-height:220px;border-radius:28px;overflow:hidden;border:4px solid #fff;box-shadow:0 8px 0 var(--shadow),0 14px 24px rgba(60,40,90,.14);background:linear-gradient(180deg,#92daff 0%,#dcf4ff 60%,#88d672 60%,#61ba5e 100%);transition:background .8s ease}
+  .th-stage[data-world="space"]{background:radial-gradient(circle at 75% 24%,#3f459c 0%,#1d2052 58%,#111334 100%)}
+  .th-stage[data-world="ocean"]{background:linear-gradient(180deg,#4bc0ee 0%,#1f79b5 64%,#e6c785 64%,#cda75e 100%)}
+  .th-stage[data-world="forest"]{background:linear-gradient(180deg,#bfeaa8 0%,#e9fad9 56%,#5eb367 56%,#418e4b 100%)}
+  .th-stage[data-world="rainbow"]{background:linear-gradient(180deg,#89d3ff 0%,#ffe5ef 58%,#fff4c4 100%)}
+  .th-hud{position:absolute;top:10px;left:12px;right:12px;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .th-beats{background:rgba(255,255,255,.92);color:#5c38a3;padding:4px 12px;border-radius:999px;font-size:clamp(12px,1.8vh,15px);font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.1)}
+  .th-svg{position:absolute;inset:0;width:100%;height:100%}
+  .prop-hit{cursor:pointer;transition:transform .2s ease;transform-box:fill-box;transform-origin:center}
+  .prop-hit:hover{transform:scale(1.07)}
+  .prop-hit.pop{animation:thPop .5s ease}
+  @keyframes thPop{0%,100%{transform:scale(1)}40%{transform:scale(1.18)}75%{transform:scale(.95)}}
+  .th-banner{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:12;background:rgba(255,255,255,.95);color:#56319c;padding:6px 18px;border-radius:999px;font-size:clamp(13px,2vh,16px);font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,.16);white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
+  .th-banner.show{opacity:1}
+  .th-dock{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .th-chips{display:flex;gap:7px;flex-wrap:wrap;flex:1 1 auto}
+  .tchip{border:2px solid #d5c0fb;border-radius:999px;padding:clamp(6px,1.1vh,10px) clamp(11px,1.6vw,16px);font-family:inherit;font-size:clamp(13px,2vh,16px);font-weight:800;background:#fff;color:#57339e;cursor:pointer;box-shadow:0 4px 0 #d5c0fb;transition:transform .1s,background .15s}
+  .tchip:active{transform:translateY(2px)}
+  .tchip.on{background:linear-gradient(180deg,#a688f7,#7e55e0);color:#fff;border-color:#6840c4;box-shadow:0 4px 0 #5531a8}
+  .tfin{border:0;border-radius:999px;padding:clamp(7px,1.2vh,11px) clamp(14px,2vw,20px);font-family:inherit;font-size:clamp(14px,2.1vh,17px);font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(180deg,#80dc84,#50b858);box-shadow:0 5px 0 #358a3c}
+  .tfin:disabled{opacity:.45;cursor:not-allowed}
+  .th-done{position:absolute;left:12px;right:12px;bottom:12px;z-index:20;background:rgba(255,252,248,.96);border:3px solid #cbb3fb;border-radius:20px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 8px 22px rgba(70,40,120,.2);text-align:left}
+  .th-done h2{margin:0 0 2px;font-size:clamp(16px,2.5vh,22px);color:#7e55e0}
+  .th-done p{margin:0;max-width:580px;font-size:clamp(12px,1.8vh,15px);color:var(--ink);line-height:1.38}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="ai-theater">
+  <div class="main" id="main"></div>
+</div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var cfg, run, argsRaw, main, st, finished = false;
+
+  var DEFAULT_PROMPTS = [
+    { id: "p-exc", label: "让小熊开挖掘机", action: "vehicle:excavator", say: "酷！黄色大挖掘机开来啦，点一下还能挥动铲斗！" },
+    { id: "p-wings", label: "装上彩虹大翅膀", action: "prop:wings", say: "哇！彩虹大翅膀展开，准备起飞咯！" },
+    { id: "p-dino", label: "叫上小恐龙一起去", action: "prop:dino_pal", say: "小恐龙蹦上副驾驶，大喊出发！" },
+    { id: "p-space", label: "飞去奶酪月球", action: "world:space", say: "3、2、1 点火升空！点右上角奶酪月球挖宝藏吧！" }
+  ];
+
+  function normalize(a) {
+    a = Kit.isObj(a) ? a : {};
+    var worlds = { meadow: 1, space: 1, ocean: 1, forest: 1, rainbow: 1 };
+    var heroes = { bear: 1, dino: 1, rabbit: 1, cat: 1 };
+    var vehs = { none: 1, excavator: 1, rocket: 1, submarine: 1, sailboat: 1 };
+    var prompts = Kit.arr(a.prompts, 6).map(function (p, i) {
+      if (!Kit.isObj(p) || !p.label || !p.action) return null;
+      return { id: Kit.str(p.id, "p" + i, 24), label: Kit.str(p.label, "", 36), action: Kit.str(p.action, "", 24), say: Kit.str(p.say, "", 100) };
+    }).filter(Boolean);
+    if (prompts.length < 2) prompts = DEFAULT_PROMPTS;
+    return {
+      title: Kit.str(a.title, "AI 语音共创剧场", 40),
+      theme: a.theme || "night",
+      world: worlds[a.world] ? a.world : "meadow",
+      hero: heroes[a.hero] ? a.hero : "bear",
+      vehicle: vehs[a.vehicle] ? a.vehicle : "none",
+      props: Kit.arr(a.props, 6),
+      intro: Kit.str(a.intro, "开口说或点下面奇思妙想，和波波一起导演专属大冒险吧！", 140),
+      prompts: prompts,
+      minBeats: Kit.int(a.min_beats, 2, 1, 6),
+      idleSec: a.idle_sec,
+      voice: a.voice !== false
+    };
+  }
+
+  function heroSvg(kind) {
+    if (kind === "rabbit") return '<ellipse cx="-12" cy="-26" rx="7" ry="18" fill="#fff" stroke="#c7b2c9" stroke-width="3.5"/><ellipse cx="12" cy="-26" rx="7" ry="18" fill="#fff" stroke="#c7b2c9" stroke-width="3.5"/><circle cx="0" cy="4" r="24" fill="#fff" stroke="#c7b2c9" stroke-width="4"/><circle cx="-8" cy="0" r="3.2" fill="#333"/><circle cx="8" cy="0" r="3.2" fill="#333"/><circle cx="0" cy="8" r="3.5" fill="#ff8fa3"/>';
+    if (kind === "cat") return '<polygon points="-20,-10 -12,-28 -2,-14" fill="#ffa85c" stroke="#c96f24" stroke-width="3"/><polygon points="20,-10 12,-28 2,-14" fill="#ffa85c" stroke="#c96f24" stroke-width="3"/><circle cx="0" cy="4" r="24" fill="#ffbe78" stroke="#c96f24" stroke-width="4"/><circle cx="-8" cy="0" r="3.2" fill="#333"/><circle cx="8" cy="0" r="3.2" fill="#333"/><path d="M-5 10 Q0 15 5 10" fill="none" stroke="#5a3418" stroke-width="2.5"/>';
+    if (kind === "dino") return '<polygon points="-14,-16 -6,-30 2,-16" fill="#ffd24d"/><polygon points="4,-16 13,-28 20,-14" fill="#ff923c"/><circle cx="0" cy="4" r="24" fill="#77d67a" stroke="#3f9646" stroke-width="4"/><circle cx="-8" cy="-2" r="3.2" fill="#222"/><circle cx="8" cy="-2" r="3.2" fill="#222"/><path d="M-6 10 Q2 17 10 10" fill="none" stroke="#222" stroke-width="2.6"/>';
+    return '<circle cx="-17" cy="-14" r="11" fill="#b8763e" stroke="#7d4a20" stroke-width="3.5"/><circle cx="17" cy="-14" r="11" fill="#b8763e" stroke="#7d4a20" stroke-width="3.5"/><circle cx="0" cy="4" r="25" fill="#c98548" stroke="#7d4a20" stroke-width="4"/><ellipse cx="0" cy="11" rx="10" ry="7" fill="#ffe6c4"/><circle cx="-9" cy="-2" r="3.5" fill="#222"/><circle cx="9" cy="-2" r="3.5" fill="#222"/><circle cx="0" cy="7" r="3.5" fill="#4a301c"/>';
+  }
+
+  function vehicleSvg(kind) {
+    if (kind === "excavator") return '<g id="veh-arm" style="transition:transform .3s;transform-origin:152px 62px"><path d="M150 62 L212 18 L252 52" fill="none" stroke="#e59a18" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M240 44 L280 46 L268 82 C252 84 238 72 240 44 Z" fill="#ff9b26" stroke="#b86b0d" stroke-width="4"/></g><rect x="20" y="34" width="136" height="64" rx="16" fill="#ffd23f" stroke="#d48e15" stroke-width="5"/><rect x="34" y="0" width="106" height="46" rx="14" fill="#dff6ff" stroke="#d48e15" stroke-width="5"/><rect x="8" y="90" width="160" height="30" rx="15" fill="#464b59" stroke="#2c303a" stroke-width="4"/><circle cx="34" cy="105" r="9" fill="#9aa3b5"/><circle cx="88" cy="105" r="9" fill="#9aa3b5"/><circle cx="142" cy="105" r="9" fill="#9aa3b5"/>';
+    if (kind === "submarine") return '<rect x="66" y="-12" width="14" height="24" rx="4" fill="#ffd23f" stroke="#c98814" stroke-width="3"/><ellipse cx="90" cy="56" rx="82" ry="44" fill="#ffd23f" stroke="#c98814" stroke-width="5"/><circle cx="56" cy="54" r="18" fill="#bfeaff" stroke="#c98814" stroke-width="4"/><circle cx="114" cy="54" r="18" fill="#bfeaff" stroke="#c98814" stroke-width="4"/><polygon points="2,42 -22,26 -22,82 2,68" fill="#ff852e"/>';
+    if (kind === "rocket") return '<path d="M18 32 H146 C178 32 198 56 198 56 C198 56 178 80 146 80 H18 Z" fill="#fff" stroke="#4499d4" stroke-width="5"/><circle cx="86" cy="56" r="18" fill="#bfeaff" stroke="#4499d4" stroke-width="4"/><polygon points="18,32 -12,12 18,52" fill="#ff6b6b"/><polygon points="18,80 -12,100 18,60" fill="#ff6b6b"/>';
+    if (kind === "sailboat") return '<path d="M10 66 L168 66 L144 102 L34 102 Z" fill="#d98b44" stroke="#8f531d" stroke-width="5"/><line x1="88" y1="-16" x2="88" y2="66" stroke="#8f531d" stroke-width="6"/><polygon points="88,-12 152,54 88,54" fill="#fff" stroke="#52b8ec" stroke-width="4"/>';
+    return "";
+  }
+
+  function showBanner(txt) {
+    var b = Kit.$("th-banner");
+    if (!b) return;
+    b.textContent = txt;
+    b.classList.add("show");
+    clearTimeout(b._t);
+    b._t = setTimeout(function () { b.classList.remove("show"); }, 2400);
+  }
+
+  function reportState(note) {
+    var snap = {
+      template: "ai_theater",
+      world: st.world,
+      hero: st.hero,
+      vehicle: st.vehicle,
+      props: Object.keys(st.props).filter(function (k) { return st.props[k]; }),
+      beats: st.beats,
+      note: note || ""
+    };
+    try {
+      window.parent.postMessage({
+        type: "kids-island:game_progress",
+        protocol: "kids-island-game",
+        version: 1,
+        data: { game_name: cfg.title, step: st.beats, total_steps: cfg.minBeats, correct_count: st.beats, story_state: snap }
+      }, "*");
+    } catch (e) {}
+    Kit.emit("stage.state", snap);
+  }
+
+  function renderScene() {
+    var stage = Kit.$("th-stage");
+    if (!stage) return;
+    stage.dataset.world = st.world;
+    Kit.$("th-ground").setAttribute("fill", st.world === "space" ? "#4e538c" : st.world === "ocean" ? "#d9b468" : st.world === "forest" ? "#50a65a" : "#77cf6d");
+    Kit.$("th-stars").setAttribute("opacity", st.world === "space" || st.props.stars ? "1" : "0");
+    Kit.$("th-moon-wrap").setAttribute("opacity", st.world === "space" || st.props.moon ? "1" : "0");
+    Kit.$("th-rainbow-wrap").setAttribute("opacity", st.world === "rainbow" || st.props.rainbow_arc ? "1" : "0");
+    Kit.$("th-chest-wrap").setAttribute("opacity", st.world === "ocean" || st.props.treasure ? "1" : "0");
+    Kit.$("th-wings").setAttribute("opacity", st.props.wings ? "1" : "0");
+    Kit.$("th-dino").setAttribute("opacity", st.props.dino_pal ? "1" : "0");
+    Kit.$("th-hero-slot").innerHTML = heroSvg(st.hero);
+    Kit.$("th-veh-slot").innerHTML = vehicleSvg(st.vehicle);
+    var fly = st.world === "space" || st.world === "rainbow" || st.props.wings;
+    Kit.$("th-flame").setAttribute("opacity", fly && st.vehicle !== "none" ? "1" : "0");
+    Kit.$("th-actor-group").setAttribute("transform", fly ? "translate(230,122) rotate(-10)" : "translate(275,186)");
+    Kit.$("th-beats").textContent = "已共创 " + st.beats + " 个剧情创意";
+    var fin = Kit.$("th-fin");
+    if (fin) fin.disabled = st.beats < cfg.minBeats;
+    Kit.progress(cfg.minBeats, Math.min(st.beats, cfg.minBeats));
+  }
+
+  function applyAction(action, customSay) {
+    if (finished) return;
+    run.touch();
+    var parts = String(action || "").split(":");
+    var kind = parts[0], val = parts[1] || "";
+    var msg = customSay || "";
+    if (kind === "world" && val) {
+      st.world = val;
+      if (val === "space") st.props.moon = true;
+      if (val === "ocean") st.props.treasure = true;
+      if (val === "rainbow") st.props.rainbow_arc = true;
+      Kit.sfx.whoosh();
+      msg = msg || "哇！整个故事舞台瞬间切换新世界啦！";
+    } else if (kind === "hero" && val) {
+      st.hero = val; Kit.sfx.pop();
+      msg = msg || "新主角闪亮登场啦！";
+    } else if (kind === "vehicle" && val) {
+      st.vehicle = val; Kit.sfx.ok();
+      msg = msg || "超级座驾开上舞台啦，点一下试试彩蛋！";
+    } else if (kind === "prop" && val) {
+      st.props[val] = true; Kit.sfx.ok();
+      msg = msg || "哇，舞台变出了新魔法道具！";
+    }
+    st.beats += 1;
+    renderScene();
+    if (msg) {
+      showBanner(msg);
+      Kit.say(msg, { text: msg, speak: true });
+      Kit.bobo("happy", 600);
+    }
+    reportState(action);
+  }
+
+  function finishTheater() {
+    if (finished) return;
+    finished = true;
+    Kit.confetti(38);
+    Kit.sfx.ok();
+    var stage = Kit.$("th-stage");
+    var summary = "太有想象力啦！你和波波一起导演了《" + cfg.title + "》的精彩大冒险！";
+    var ov = Kit.h("div", { class: "th-done", testid: "theater-complete" }, [
+      Kit.h("div", { style: "min-width:0;flex:1" }, [
+        Kit.h("h2", { text: "小小导演太棒啦！" }),
+        Kit.h("p", { text: summary })
+      ]),
+      Kit.h("button", { type: "button", class: "tfin", style: "flex:0 0 auto", testid: "theater-replay", text: "再编一个新故事" })
+    ]);
+    ov.querySelector('[data-testid="theater-replay"]').addEventListener("click", function () { Kit.sfx.pop(); init(argsRaw || {}); });
+    stage.appendChild(ov);
+    Kit.say(summary, { text: summary, speak: true });
+    run.right();
+    run.finish({ title: cfg.title, world: st.world, hero: st.hero, vehicle: st.vehicle, beats: st.beats });
+  }
+
+  function handleVoice(transcript) {
+    var t = String(transcript || "");
+    if (!t || finished) return;
+    if (/挖掘机|挖土机/.test(t)) applyAction("vehicle:excavator", "收到！立刻把大挖掘机开上舞台！");
+    else if (/火箭|飞船/.test(t)) applyAction("vehicle:rocket", "收到！超级小火箭点火准备！");
+    else if (/潜艇|潜水/.test(t)) applyAction("vehicle:submarine", "收到！黄色小潜艇潜入深海！");
+    else if (/帆船|小船/.test(t)) applyAction("vehicle:sailboat", "收到！小帆船扬帆起航！");
+    else if (/翅膀/.test(t)) applyAction("prop:wings", "酷！彩虹大翅膀展开啦！");
+    else if (/恐龙/.test(t)) applyAction("prop:dino_pal", "小恐龙大喊“带我一个！”蹦上车啦！");
+    else if (/月球|太空|宇宙/.test(t)) applyAction("world:space", "轰隆隆！一起飞向奶酪月球！");
+    else if (/海底|海洋|水里/.test(t)) applyAction("world:ocean", "哗啦啦！潜入神奇的蓝蓝海底！");
+    else if (/彩虹/.test(t)) applyAction("world:rainbow", "哇！天空挂出七色彩虹桥！");
+    else if (/森林/.test(t)) applyAction("world:forest", "来到绿油油的恐龙大森林啦！");
+    else if (/宝箱|宝藏/.test(t)) applyAction("prop:treasure", "闪闪发光的神秘大宝箱出现啦！");
+    else if (/兔子/.test(t)) applyAction("hero:rabbit", "小白兔蹦蹦跳跳来当主角啦！");
+    else if (/小猫|猫咪/.test(t)) applyAction("hero:cat", "喵呜，小花猫来当主角啦！");
+    else if (/演完|讲完|领星星/.test(t) && st.beats >= cfg.minBeats) finishTheater();
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (run) run.dispose();
+    cfg = normalize(a);
+    finished = false;
+    st = { world: cfg.world, hero: cfg.hero, vehicle: cfg.vehicle, props: {}, beats: 0 };
+    cfg.props.forEach(function (k) { st.props[k] = true; });
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    Kit.$("badge-text").textContent = cfg.title;
+    run = new Kit.Run("ai_theater", { idleSec: cfg.idleSec });
+
+    main.innerHTML = "";
+    var stage = Kit.h("div", { class: "th-stage", id: "th-stage", testid: "theater-stage" });
+    stage.innerHTML =
+      '<div class="th-hud"><div class="th-beats" id="th-beats" data-testid="theater-beats">已共创 0 个剧情创意</div><div id="th-vc-slot"></div></div>' +
+      '<svg class="th-svg" viewBox="0 0 900 390">' +
+        '<g id="th-stars" opacity="0" style="transition:opacity .7s"><circle cx="110" cy="82" r="3.5" fill="#fff6a8"/><circle cx="240" cy="64" r="2.8" fill="#fff"/><circle cx="380" cy="92" r="4" fill="#ffd75e"/><circle cx="530" cy="68" r="2.8" fill="#fff"/><circle cx="620" cy="145" r="3" fill="#fff6a8"/></g>' +
+        '<g id="th-rainbow-wrap" opacity="0" style="transition:opacity .7s"><path d="M180 280 A270 270 0 0 1 720 280" fill="none" stroke="#ff5c5c" stroke-width="12"/><path d="M192 280 A258 258 0 0 1 708 280" fill="none" stroke="#ff9f43" stroke-width="12"/><path d="M204 280 A246 246 0 0 1 696 280" fill="none" stroke="#ffe156" stroke-width="12"/><path d="M216 280 A234 234 0 0 1 684 280" fill="none" stroke="#6bd46e" stroke-width="12"/><path d="M228 280 A222 222 0 0 1 672 280" fill="none" stroke="#48d1cc" stroke-width="12"/><path d="M240 280 A210 210 0 0 1 660 280" fill="none" stroke="#4f9cf9" stroke-width="12"/><path d="M252 280 A198 198 0 0 1 648 280" fill="none" stroke="#a67bf5" stroke-width="12"/></g>' +
+        '<path id="th-ground" d="M0 288 Q240 258 480 284 T900 274 L900 390 L0 390 Z" fill="#77cf6d"/>' +
+        '<g id="th-moon-wrap" opacity="0" transform="translate(748,136)" style="transition:opacity .6s"><g class="prop-hit" id="prop-moon" data-testid="prop-moon"><circle cx="0" cy="0" r="58" fill="#ffe89c" stroke="#e5be54" stroke-width="5"/><circle cx="-20" cy="-12" r="11" fill="#efd072"/><circle cx="16" cy="14" r="14" fill="#efd072"/><text x="0" y="78" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffe89c">点月球挖奶酪</text></g></g>' +
+        '<g id="th-chest-wrap" opacity="0" transform="translate(730,270)" style="transition:opacity .6s"><g class="prop-hit" id="prop-chest" data-testid="prop-chest"><rect x="-38" y="-20" width="76" height="50" rx="10" fill="#c97b32" stroke="#7d4716" stroke-width="4"/><rect x="-38" y="-20" width="76" height="18" rx="6" fill="#ffd23f" stroke="#7d4716" stroke-width="4"/><circle cx="0" cy="-2" r="7" fill="#ff6b8b"/></g></g>' +
+        '<g id="th-actor-group" transform="translate(275,186)" style="transition:transform .85s cubic-bezier(.34,1.3,.64,1)">' +
+          '<g id="th-wings" opacity="0" style="transition:opacity .5s"><path d="M-16 42 C-104 -22 -142 22 -108 70 C-80 90 -32 78 -8 64 Z" fill="#ff8fa3" stroke="#fff" stroke-width="4"/><path d="M-18 54 C-92 16 -116 48 -92 78 C-68 94 -34 84 -12 72 Z" fill="#ffd166"/><path d="M162 42 C250 -22 288 22 254 70 C226 90 178 78 154 64 Z" fill="#ff8fa3" stroke="#fff" stroke-width="4"/><path d="M164 54 C238 16 262 48 238 78 C214 94 180 84 158 72 Z" fill="#ffd166"/></g>' +
+          '<polygon id="th-flame" opacity="0" points="-42,72 18,52 18,92" fill="#ff7436"/>' +
+          '<g class="prop-hit" id="th-veh-slot" data-testid="prop-vehicle"></g>' +
+          '<g transform="translate(64,16)"><g class="prop-hit" id="th-hero-slot" data-testid="prop-hero"></g></g>' +
+          '<g id="th-dino" opacity="0" transform="translate(118,18)" style="transition:opacity .5s"><g class="prop-hit" id="prop-dino" data-testid="prop-dino">' + heroSvg("dino") + '</g></g>' +
+        '</g>' +
+      '</svg>' +
+      '<div class="th-banner" id="th-banner"></div>';
+
+    stage.querySelector("#th-vc-slot").appendChild(Kit.VoiceCall.mountCue({ label: "开口改剧情", hint: "直接大声说“开挖掘机”“飞去月球”或“装上彩虹翅膀”吧！", testid: "theater-voice-cue" }));
+
+    var chips = Kit.h("div", { class: "th-chips" });
+    cfg.prompts.forEach(function (p, idx) {
+      var b = Kit.h("button", { type: "button", class: "tchip", testid: "prompt-" + idx, text: p.label });
+      b.addEventListener("click", function () { b.classList.add("on"); applyAction(p.action, p.say); });
+      chips.appendChild(b);
+    });
+    var finBtn = Kit.h("button", { type: "button", class: "tfin", id: "th-fin", testid: "theater-finish", text: "演完领星星", disabled: true });
+    finBtn.addEventListener("click", finishTheater);
+
+    main.appendChild(Kit.h("div", { class: "th-shell" }, [stage, Kit.h("div", { class: "th-dock" }, [chips, finBtn])]));
+
+    // 舞台道具点击彩蛋
+    stage.querySelector("#prop-moon").addEventListener("click", function () {
+      Kit.sfx.ok(); Kit.restart(this, "pop");
+      showBanner("挖到一块会发光的月亮奶酪！");
+      Kit.say("哇！挖出了一块香喷喷的发光奶酪！", { text: "哇！挖出了一块香喷喷的发光奶酪！", speak: true });
+    });
+    stage.querySelector("#prop-chest").addEventListener("click", function () {
+      Kit.sfx.ok(); Kit.restart(this, "pop");
+      showBanner("宝箱打开啦，里面装满发光珍珠！");
+      Kit.say("海底宝箱里藏着好多亮晶晶的珍珠！", { text: "海底宝箱里藏着好多亮晶晶的珍珠！", speak: true });
+    });
+    stage.querySelector("#th-hero-slot").addEventListener("click", function () {
+      Kit.sfx.pop(); Kit.restart(this, "pop");
+      showBanner("主角开心地挥手打招呼！");
+    });
+    stage.querySelector("#th-veh-slot").addEventListener("click", function () {
+      Kit.sfx.pop();
+      var arm = Kit.$("veh-arm");
+      if (arm) { arm.style.transform = "rotate(-22deg)"; Kit.later(function () { arm.style.transform = "rotate(0deg)"; }, 380); }
+      showBanner("咔嚓咔嚓！超级座驾启动魔法机关！");
+    });
+    stage.querySelector("#prop-dino").addEventListener("click", function () {
+      Kit.sfx.pop(); Kit.restart(this, "pop");
+      showBanner("小恐龙开心地打了个喷嚏喷出小星星！");
+    });
+
+    renderScene();
+    Kit.say(cfg.intro, { text: cfg.intro, speak: true });
+    reportState("init");
+    Kit.VoiceCall.on("transcript", function (tr) { handleVoice(tr && tr.transcript); });
+
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "ai_theater", world: st.world, hero: st.hero });
+  }
+
+  function act(action, p) {
+    if (!cfg) return;
+    p = p || {};
+    if (action === "set_world" && p.world) applyAction("world:" + p.world, p.say);
+    else if (action === "set_hero" && p.hero) applyAction("hero:" + p.hero, p.say);
+    else if (action === "set_vehicle" && p.vehicle) applyAction("vehicle:" + p.vehicle, p.say);
+    else if ((action === "add_prop" || action === "toggle_prop") && p.prop) applyAction("prop:" + p.prop, p.say);
+    else if (action === "apply_story_beat") {
+      if (p.world) st.world = p.world;
+      if (p.hero) st.hero = p.hero;
+      if (p.vehicle) st.vehicle = p.vehicle;
+      if (p.prop) st.props[p.prop] = true;
+      st.beats += 1; renderScene();
+      var msg = p.say || p.text || "哇，波波导演变出了新剧情！";
+      showBanner(msg); Kit.say(msg, { text: msg, speak: true }); reportState("ai_beat");
+    } else if (action === "speak_story" && p.text) {
+      showBanner(String(p.text).slice(0, 60));
+      Kit.say(String(p.text).slice(0, 120), { text: String(p.text).slice(0, 120), speak: true });
+    } else if (action === "show_hint") {
+      run.hint();
+      var btn = main.querySelector(".tchip:not(.on)");
+      if (btn) Kit.hop(btn);
+      Kit.say("点下面紫色的奇思妙想按钮，或者直接大声告诉波波你想变出什么！", { text: "点下面紫色的奇思妙想按钮，或者直接大声告诉波波你想变出什么！", speak: true });
+    } else if (action === "celebrate") {
+      Kit.confetti(30); Kit.sfx.ok();
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  Kit.chrome("AI 语音共创剧场");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

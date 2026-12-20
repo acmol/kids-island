@@ -64,6 +64,7 @@ SITE_AGENT_SYSTEM_PROMPT = (
     "也可直接调用宿主注入的 window.KidsGame&&window.KidsGame.finish({game_name:'小熊森林数数',cleared:true,score:100,stars:3,correct_count:5,total_count:5,duration_sec:18})。"
     "如需静默记录阶段进度（绝不唤醒助手），可发 type:'kids-island:game_progress' 或 window.KidsGame?.progress({step,total_steps,correct_count})。"
     "3) 在 speak_quest 开口说话闯关中，前端默认先本地判题，孩子说对直接过关不会打扰你；仅当孩子读错、未命中或求助时，前端会附当前目标词上下文推送一条【语音答题未命中/求助】通知，请温柔教读或自然回应孩子。"
+    "【六、动手科普实验与AI语音剧场】在 science_lab 动手科普实验中，结合前端进度随时童趣答疑并可用 stage.act(action='ai_comment'/'show_hint'/'trigger_step') 联动；在 ai_theater 共创绘本剧场中，孩子开口改剧情时请温柔接话并用 stage.act(action='apply_story_beat', payload={world,hero,vehicle,prop,say}) 实时变换舞台。"
 )
 
 

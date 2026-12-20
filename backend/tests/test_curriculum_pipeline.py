@@ -57,9 +57,9 @@ def test_committed_age_4_5_pack_passes_full_validation_and_api(client):
     assert summary["weeks"] == 12
     assert summary["hanzi_count"] == 64
     assert set(summary["templates"].keys()) == {
-        "count_bond", "pattern_strip", "flash_card", "hanzi_magic", "story_theater", "block_maze", "classify_lab"
+        "count_bond", "pattern_strip", "flash_card", "hanzi_magic", "science_lab", "ai_theater", "block_maze", "classify_lab"
     }
-    assert summary["kinds"]["image"] >= 12
+    assert summary["kinds"]["image"] >= 1
     assert summary["kinds"]["video"] >= 1
 
     # 后端目录与详情 API 透传阶段/新字/亲子延伸卡，且保留 island 全部既有课程

@@ -386,21 +386,26 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (lang && typeof lang === "object") { opts = lang; lang = undefined; }
     opts = opts || {};
     var userInitiated = !!opts.userInitiated;
+    var essentialPrompt = !!opts.essentialPrompt;
+    var keepSubtitle = !!opts.keepSubtitle;
     var spoken = String(text);
     window.__kitSpeech.push(spoken);
-    if (!userInitiated && (Kit.voiceCallMuted || window.__kidsVoiceCallMuted)) return;
+    if (!userInitiated && !essentialPrompt && (Kit.voiceCallMuted || window.__kidsVoiceCallMuted)) return;
     var bobo = document.querySelector(".bobo");
     if (bobo) { bobo.classList.add("talk"); setTimeout(function () { bobo.classList.remove("talk"); }, Math.min(2600, 500 + spoken.length * 140)); }
     if (!userInitiated && !Kit.voiceOn) return;
-    // 用户主动点击的示范播报（如「听波波示范」）在沙箱 iframe 内托管时，委托顶层父窗口播报：
+    // 用户主动点按发音（userInitiated）与核心教学/盲听出题（essentialPrompt）在托管沙箱 iframe 内统一委托顶层父窗口播报：
     // 1) 绕开 Chrome/Safari/iOS 沙箱 opaque-origin iframe 中 speechSynthesis 静默失效的问题；
-    // 2) 由父窗口在通话期间联动 SupaiSiteSDK.setMuted(true/false) 做麦克风避让，防止自激识别。
-    if (userInitiated && isHostedFrame()) {
+    // 2) 由父窗口在通话期间协调 AI 错峰（不叠音）并联动上行麦门控（播报期间静音上行麦 + 尾音窗恢复），彻底防回声；
+    // 3) 盲听题透传 keepSubtitle=true，确保父窗口底部字幕严守零泄题红线。
+    if ((userInitiated || essentialPrompt) && isHostedFrame()) {
       Kit.emit("stage.demo_speak", {
         text: spoken,
         target: Kit.str(opts.target, "", 40),
         lang: lang || "zh-CN",
-        userInitiated: true
+        userInitiated: userInitiated,
+        essentialPrompt: essentialPrompt,
+        keepSubtitle: keepSubtitle
       });
       return;
     }

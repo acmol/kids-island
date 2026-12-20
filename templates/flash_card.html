@@ -260,21 +260,26 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (lang && typeof lang === "object") { opts = lang; lang = undefined; }
     opts = opts || {};
     var userInitiated = !!opts.userInitiated;
+    var essentialPrompt = !!opts.essentialPrompt;
+    var keepSubtitle = !!opts.keepSubtitle;
     var spoken = String(text);
     window.__kitSpeech.push(spoken);
-    if (!userInitiated && (Kit.voiceCallMuted || window.__kidsVoiceCallMuted)) return;
+    if (!userInitiated && !essentialPrompt && (Kit.voiceCallMuted || window.__kidsVoiceCallMuted)) return;
     var bobo = document.querySelector(".bobo");
     if (bobo) { bobo.classList.add("talk"); setTimeout(function () { bobo.classList.remove("talk"); }, Math.min(2600, 500 + spoken.length * 140)); }
     if (!userInitiated && !Kit.voiceOn) return;
-    // 用户主动点击的示范播报（如「听波波示范」）在沙箱 iframe 内托管时，委托顶层父窗口播报：
+    // 用户主动点按发音（userInitiated）与核心教学/盲听出题（essentialPrompt）在托管沙箱 iframe 内统一委托顶层父窗口播报：
     // 1) 绕开 Chrome/Safari/iOS 沙箱 opaque-origin iframe 中 speechSynthesis 静默失效的问题；
-    // 2) 由父窗口在通话期间联动 SupaiSiteSDK.setMuted(true/false) 做麦克风避让，防止自激识别。
-    if (userInitiated && isHostedFrame()) {
+    // 2) 由父窗口在通话期间协调 AI 错峰（不叠音）并联动上行麦门控（播报期间静音上行麦 + 尾音窗恢复），彻底防回声；
+    // 3) 盲听题透传 keepSubtitle=true，确保父窗口底部字幕严守零泄题红线。
+    if ((userInitiated || essentialPrompt) && isHostedFrame()) {
       Kit.emit("stage.demo_speak", {
         text: spoken,
         target: Kit.str(opts.target, "", 40),
         lang: lang || "zh-CN",
-        userInitiated: true
+        userInitiated: userInitiated,
+        essentialPrompt: essentialPrompt,
+        keepSubtitle: keepSubtitle
       });
       return;
     }
@@ -1228,7 +1233,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     void big;
     return box;
   }
-  function speakCard(c) { Kit.speak(c.say); }
+  function speakCard(c, opts) { Kit.speak(c.say, "zh-CN", Object.assign({ essentialPrompt: true, target: c.glyph }, opts || {})); }
 
   /* ---------- 学习 ---------- */
   function showCard() {
@@ -1262,7 +1267,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var last = ci === cfg.cards.length - 1;
     var next = Kit.h("button", { type: "button", class: "btn green", testid: "next-card", text: last ? (cfg.phase === "learn" ? "学完啦" : "去玩听音挑战") : "下一个" });
     play.addEventListener("click", function () { run.touch(); playEvolution(c, setFrame); });
-    hear.addEventListener("click", function () { run.touch(); speakCard(c); Kit.bobo("happy", 500); });
+    hear.addEventListener("click", function () { run.touch(); speakCard(c, { userInitiated: true }); Kit.bobo("happy", 500); });
     next.addEventListener("click", function () {
       run.touch(); Kit.sfx.pop();
       if (!last) { ci += 1; showCard(); return; }
@@ -1342,7 +1347,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var peek = Kit.h("div", { class: "peek", testid: "peek" });
     var prompt = Kit.h("div", { class: "prompt", testid: "prompt", text: sanitizeFlashPrompt(q.prompt, q.answers, q.multi) });
     var hear = Kit.h("button", { type: "button", class: "btn pink speaker", testid: "replay", html: SPK + "再听一遍" });
-    hear.addEventListener("click", function () { run.touch(); Kit.speak(q.say); });
+    hear.addEventListener("click", function () { run.touch(); Kit.speak(q.say, "zh-CN", { userInitiated: true, keepSubtitle: true }); });
     var tiles = Kit.h("div", { class: "tiles", testid: "tiles" });
     var confirm = Kit.h("button", { type: "button", class: "btn green", testid: "confirm", text: "选好了", disabled: q.multi ? null : "" });
     if (!q.multi) confirm.style.display = "none";
@@ -1381,7 +1386,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       if (t) { Kit.shake(t); t.classList.add("gone"); } else { Kit.shake(tiles); tiles.querySelectorAll(".tile.sel").forEach(function (x) { if (q.answers.indexOf(x.dataset.id) < 0) { x.classList.remove("sel"); x.classList.add("gone"); selected[x.dataset.id] = false; } }); }
       if (wrongs === 1) {
         Kit.say("别着急，<b>竖起小耳朵</b>再听一遍", { text: "别着急，竖起小耳朵再听一遍", speak: false });
-        Kit.later(function () { Kit.speak(q.say); }, 500);
+        Kit.later(function () { Kit.speak(q.say, "zh-CN", { essentialPrompt: true, keepSubtitle: true }); }, 500);
       } else if (wrongs === 2) {
         run.hint();
         var target = cfg.ids[q.answers[0]];
@@ -1399,7 +1404,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     main.append(prompt, hearRow, tiles, peek, confirm);
     main.dataset.question = String(qi);
     Kit.say("按<b>小喇叭</b>可以再听一遍，也可以直接大声念出来", { text: "按小喇叭可以再听一遍，也可以直接大声念出来" });
-    Kit.later(function () { Kit.speak(q.say); }, 400);
+    Kit.later(function () { Kit.speak(q.say, "zh-CN", { essentialPrompt: true, keepSubtitle: true }); }, 400);
     Kit.reportState({
       template: "flash_card", phase: "quiz", question_index: qi, questions_total: cfg.questions.length,
       say: q.say, multi: q.multi,
@@ -1492,9 +1497,9 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       if (idx >= 0 && idx !== ci && main.querySelector(".learn")) { ci = idx; showCard(); }
       if (main.querySelector(".learn") && main._setFrame) playEvolution(cfg.cards[ci], main._setFrame);
     } else if (action === "speak") {
-      Kit.speak(Kit.str(p.text, "", 60) || (cfg.cards[ci] && cfg.cards[ci].say));
+      Kit.speak(Kit.str(p.text, "", 60) || (cfg.cards[ci] && cfg.cards[ci].say), "zh-CN", { userInitiated: true });
     } else if (action === "replay_sound") {
-      var q = cfg.questions[qi]; if (q && main.querySelector(".tiles")) Kit.speak(q.say);
+      var q = cfg.questions[qi]; if (q && main.querySelector(".tiles")) Kit.speak(q.say, "zh-CN", { userInitiated: true, keepSubtitle: true });
     } else if (action === "show_hint") {
       run.hint();
       var tiles = main.querySelectorAll(".tile");

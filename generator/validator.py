@@ -109,6 +109,24 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
         pool = args.get("recipes", []) if mode == "blocks" else args.get("cards", [])
         if not pool:
             errors.append(f"{lesson_id}: hanzi_magic mode={mode!r} requires non-empty {'recipes' if mode == 'blocks' else 'cards'}")
+        if mode == "theater" and len(pool) >= 2:
+            world_cards = pool[:4]
+            cues_seen: dict[str, str] = {}
+            generic_count = 0
+            for cidx, card in enumerate(world_cards, 1):
+                cue = str(card.get("spell_cue") or "").strip()
+                glyph = str(card.get("glyph") or "")
+                if not cue or cue == "施展魔法唤醒宝贝":
+                    generic_count += 1
+                if glyph and cue and glyph in cue:
+                    errors.append(f"{lesson_id} card#{cidx}: theater spell_cue {cue!r} leaks target glyph {glyph!r}")
+                if cue:
+                    if cue in cues_seen:
+                        errors.append(f"{lesson_id} card#{cidx}: duplicate theater spell_cue {cue!r} (same as {cues_seen[cue]})")
+                    else:
+                        cues_seen[cue] = f"card#{cidx}({glyph})"
+            if generic_count >= 2:
+                errors.append(f"{lesson_id}: theater cards have {generic_count} generic/empty spell_cue placeholders")
         items_by_id = {x.get("id"): x for x in pool if x.get("id")}
         item_ids = set(items_by_id.keys())
         for idx, q in enumerate((args.get("quiz") or {}).get("questions", []), 1):

@@ -1,4 +1,4 @@
-const CACHE = "kids-island-shell-v12";
+const CACHE = "kids-island-shell-v13";
 
 // 仅预缓存站点最精简基础外壳（严禁在此放入课程课件、模板、音视频、大图标或玩法专用模块）
 const SHELL = [
@@ -67,8 +67,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 站点外壳与已触发过的按需课件模块走运行时缓存（stale-while-revalidate）
-  if (ON_DEMAND_LESSON_MODULES.has(url.pathname) || SHELL.includes(url.pathname)) {
+  // JS 模块采用网络优先 + 离线缓存回退（目标 #745：确保部署更新在首次访问立即生效，杜绝旧版语音路由/静音代码滞留）
+  if (ON_DEMAND_LESSON_MODULES.has(url.pathname) || (SHELL.includes(url.pathname) && url.pathname.endsWith(".js"))) {
+    event.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // 非 JS 静态资源（CSS/SVG/字体图标）走运行时缓存（stale-while-revalidate）
+  if (SHELL.includes(url.pathname)) {
     event.respondWith(
       caches.match(req).then((cached) => {
         const network = fetch(req).then((res) => {

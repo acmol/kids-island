@@ -527,13 +527,19 @@ class DirectorEngine:
                 {"op": "stage.act", "action": "highlight_steps", "payload": {"lesson_id": lesson_id, "steps": steps, "consecutive_wrong": wrong_n}},
             ]
 
-        # 黄金触发 ②b：无操作停顿 ≥ 20 秒卡壳
+        # 黄金触发 ②b：无操作停顿 ≥ 20 秒卡壳（目标 #745：标注 category=idle_nag，仅视觉高亮与静默文字，绝不循环发声催促）
         if signal == "stage.idle":
             idle_sec = int(context.get("idle_sec") or 0)
             if idle_sec < 20:
                 return []
             return [
-                {"op": "subtitle.speak", "text": f"{nick}，是不是在认真思考呀？波波给你一个小提示，我们一起试试吧！", "mood": "curious"},
+                {
+                    "op": "subtitle.speak",
+                    "text": f"{nick}，是不是在认真思考呀？波波给你一个小提示，我们一起试试吧！",
+                    "mood": "curious",
+                    "category": "idle_nag",
+                    "silent": True,
+                },
                 {"op": "stage.act", "action": "show_hint", "payload": {"lesson_id": lesson_id, "reason": "idle", "idle_sec": idle_sec}},
             ]
 

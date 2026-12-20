@@ -139,6 +139,9 @@ export class SubtitleTrack {
     this.speaking = false;
     this._activeUtterance = null;
     this._onFinishOnce = null;
+    this._assistantSpeaking = false;
+    this._deferredPrompt = null;
+    this._deferredTimer = null;
     this.state = {
       text: "",
       mood: "happy",
@@ -148,6 +151,8 @@ export class SubtitleTrack {
       voiceCallMuted: false,
       suppressedCalls: 0,
       demoCalls: 0,
+      essentialCalls: 0,
+      deferredCalls: 0,
       pending: null,
       last: null,
       ttsCalls: 0,
@@ -163,7 +168,7 @@ export class SubtitleTrack {
     this.voiceBtn.setAttribute("aria-pressed", String(!effectiveMuted));
     this.voiceBtn.dataset.voiceCallMuted = this.state.voiceCallMuted ? "true" : "false";
     if (this.state.voiceCallMuted) {
-      this.voiceBtn.title = "语音通话中，已自动静音站点常规播报（挂断通话后恢复）";
+      this.voiceBtn.title = "语音通话中 · 教学读题自动防回声协调（挂断通话后恢复常规播报）";
     } else if (this.state.userMuted) {
       this.voiceBtn.title = "站点常规语音已关闭（点一下开启）";
     } else {
@@ -172,7 +177,7 @@ export class SubtitleTrack {
   }
 
   _idleStatus() {
-    if (this.state.voiceCallMuted) return ["语音通话中 · 已静音常规播报", true, true];
+    if (this.state.voiceCallMuted) return ["语音通话中 · 防回声协调（常规旁白已静音）", true, true];
     if (this.state.videoPlaying) return ["视频声音播放中 · 旁白静音", true, false];
     if (this.state.userMuted) return ["语音已关闭", true, false];
     return ["准备就绪", false, false];
@@ -247,6 +252,7 @@ export class SubtitleTrack {
   speak(cmd, { local = false, silent = false } = {}) {
     const text = stripSayPrefix(typeof cmd.text === "string" ? cmd.text : "");
     if (!text) return;
+    const isIdleNag = !!(cmd && (cmd.category === "idle_nag" || cmd.silent === true || text.includes("是不是在认真思考呀")));
     const audioUrl = safeAudioUrl(cmd.audio_url);
     const mood = cmd.mood || "happy";
     this.state.text = text;
@@ -260,12 +266,20 @@ export class SubtitleTrack {
     this.setSpeaking(false);
     this.state.mode = "text";
 
+    if (isIdleNag) {
+      if (!silent) this.state.suppressedCalls += 1;
+      this.state.pending = null;
+      this.setSpeaking(false);
+      this._applyIdleStatus();
+      return;
+    }
+
     if (this.state.voiceCallMuted) {
       if (!silent) this.state.suppressedCalls += 1;
       this.state.pending = null;
       this.state.mode = "voice-call-muted";
       this.setSpeaking(false);
-      this.setStatus("语音通话中 · 已静音常规播报", true, true);
+      this.setStatus("语音通话中 · 防回声协调（常规旁白已静音）", true, true);
       return;
     }
     if (this.state.videoPlaying) {
@@ -331,29 +345,90 @@ export class SubtitleTrack {
     this._fallbackTts(text, token);
   }
 
-  speakUserDemo(cmd, { onStart, onEnd } = {}) {
+  _clearDeferredPrompt() {
+    this._deferredPrompt = null;
+    if (this._deferredTimer) {
+      clearTimeout(this._deferredTimer);
+      this._deferredTimer = null;
+    }
+  }
+
+  setAssistantSpeaking(speaking) {
+    const next = !!speaking;
+    if (this._assistantSpeaking === next) return;
+    this._assistantSpeaking = next;
+    if (!next && this._deferredPrompt) {
+      const queued = this._deferredPrompt;
+      this._clearDeferredPrompt();
+      if (Date.now() - queued.createdAt <= 8000) {
+        this._deferredTimer = setTimeout(() => {
+          this._deferredTimer = null;
+          if (!this._assistantSpeaking) {
+            this._executeCoordinatedDemo(queued.cmd, queued.opts);
+          }
+        }, 250);
+      }
+    }
+  }
+
+  speakUserDemo(cmd, opts = {}) {
+    const text = stripSayPrefix(typeof cmd.text === "string" ? cmd.text : "");
+    if (!text) return false;
+    const userInitiated = opts.userInitiated !== false;
+    const essentialPrompt = !!opts.essentialPrompt;
+
+    // 核心自动读题尊重用户手动全站静音与视频播放；用户显式点按「再播一遍 / 听读音 / 听波波示范」一律放行发声
+    if (!userInitiated && essentialPrompt && (this.state.userMuted || this.state.videoPlaying)) {
+      return false;
+    }
+
+    // 与 AI 语音通话防叠音：AI 正在说话时，非手势触发的核心教学读题进入单槽错峰队列，等 AI 说完再播
+    if (!userInitiated && essentialPrompt && this.state.voiceCallMuted && this._assistantSpeaking) {
+      this._clearDeferredPrompt();
+      this._deferredPrompt = { cmd: { ...cmd, text }, opts, createdAt: Date.now() };
+      this.state.deferredCalls += 1;
+      console.info("[kids-island][voice-demo] deferred while assistant speaking", {
+        textLen: text.length,
+        deferredCalls: this.state.deferredCalls,
+      });
+      return true;
+    }
+
+    this._clearDeferredPrompt();
+    return this._executeCoordinatedDemo({ ...cmd, text }, opts);
+  }
+
+  _executeCoordinatedDemo(cmd, { onStart, onEnd, keepSubtitle = false, essentialPrompt = false, userInitiated = true } = {}) {
     const text = stripSayPrefix(typeof cmd.text === "string" ? cmd.text : "");
     if (!text) return false;
     const mood = cmd.mood || "happy";
+    const sourceTag = !userInitiated && essentialPrompt ? "essential_prompt" : "user_demo";
     this.token += 1;
     this._teardownAudio();
     this.setSpeaking(false);
-    this.state.text = text;
-    this.state.source = "user_demo";
+    this.state.source = sourceTag;
     this.state.demoCalls += 1;
-    this.textEl.textContent = text;
+    if (essentialPrompt) this.state.essentialCalls += 1;
+    // 盲听模式严禁把含目标字的播报正文写入父窗口底部字幕（严守 #702 双层零泄题红线）
+    if (!keepSubtitle) {
+      this.state.text = text;
+      this.textEl.textContent = text;
+    }
     this.setMood(mood);
     this._onFinishOnce = typeof onEnd === "function" ? onEnd : null;
     if (typeof onStart === "function") {
       try { onStart(); } catch (e) { /* ignore */ }
     }
-    this._fallbackTts(text, this.token, { statusLabel: this.state.voiceCallMuted ? "波波示范发音（通话避让中）" : "波波示范发音" });
+    const label = this.state.voiceCallMuted
+      ? (essentialPrompt && !userInitiated ? "教学播报中 · 麦克风暂避" : "波波示范发音 · 麦克风暂避")
+      : (essentialPrompt && !userInitiated ? "正在播报课程题目" : "波波示范发音");
+    this._fallbackTts(text, this.token, { statusLabel: label, sourceTag });
     return true;
   }
 
-  _fallbackTts(text, token, { statusLabel = null } = {}) {
+  _fallbackTts(text, token, { statusLabel = null, sourceTag = null } = {}) {
     this.state.mode = "tts";
-    this.state.source = statusLabel ? "user_demo" : "tts";
+    this.state.source = sourceTag || (statusLabel ? "user_demo" : "tts");
     this.state.ttsCalls += 1;
     this.setStatus(statusLabel || "浏览器中文朗读");
     this.setSpeaking(true);
@@ -401,8 +476,9 @@ export class SubtitleTrack {
 
   setVoiceCallMuted(active, reason = "") {
     const next = !!active;
+    const isProtectedPlayback = this.state.source === "user_demo" || this.state.source === "essential_prompt";
     if (next === this.state.voiceCallMuted) {
-      if (next && (this.speaking || this.audioEl) && this.state.source !== "user_demo") {
+      if (next && (this.speaking || this.audioEl) && !isProtectedPlayback) {
         this.token += 1;
         this._teardownAudio();
         this.setSpeaking(false);
@@ -418,13 +494,18 @@ export class SubtitleTrack {
       reason: String(reason || ""),
     });
     if (next) {
-      this.token += 1;
-      this._teardownAudio();
-      this.setSpeaking(false);
+      if (!isProtectedPlayback) {
+        this.token += 1;
+        this._teardownAudio();
+        this.setSpeaking(false);
+      }
       this.state.pending = null;
-      this.state.mode = "voice-call-muted";
-      this.setStatus("语音通话中 · 已静音常规播报", true, true);
+      if (!this.speaking) {
+        this.state.mode = "voice-call-muted";
+        this.setStatus("语音通话中 · 防回声协调（常规旁白已静音）", true, true);
+      }
     } else {
+      this._clearDeferredPrompt();
       this.state.pending = null;
       this.state.mode = this.state.videoPlaying ? "video-muted" : (this.state.userMuted ? "text" : "idle");
       this._applyIdleStatus();
@@ -473,7 +554,7 @@ export class SubtitleTrack {
   toggleVoice() {
     if (this.state.voiceCallMuted) {
       this._syncVoiceButton();
-      this.setStatus("语音通话中 · 已静音常规播报", true, true);
+      this.setStatus("语音通话中 · 防回声协调（常规旁白已静音）", true, true);
       return { blockedByVoiceCall: true, userMuted: this.state.userMuted };
     }
     this.state.userMuted = !this.state.userMuted;
@@ -494,10 +575,16 @@ export class SubtitleTrack {
     return { blockedByVoiceCall: false, userMuted: this.state.userMuted };
   }
 
-  replay() {
-    if (this.state.last && !this.state.voiceCallMuted && !this.state.userMuted && !this.state.videoPlaying) {
-      this.speak(this.state.last);
+  replay({ onStart, onEnd } = {}) {
+    if (!this.state.last || this.state.videoPlaying) return false;
+    if (this.state.voiceCallMuted) {
+      return this.speakUserDemo(this.state.last, { userInitiated: true, onStart, onEnd });
     }
+    if (!this.state.userMuted) {
+      this.speak(this.state.last);
+      return true;
+    }
+    return false;
   }
 
   getState() {
@@ -509,8 +596,12 @@ export class SubtitleTrack {
       videoPlaying: this.state.videoPlaying,
       userMuted: this.state.userMuted,
       voiceCallMuted: this.state.voiceCallMuted,
+      assistantSpeaking: this._assistantSpeaking,
+      hasDeferredPrompt: !!this._deferredPrompt,
       suppressedCalls: this.state.suppressedCalls,
       demoCalls: this.state.demoCalls,
+      essentialCalls: this.state.essentialCalls,
+      deferredCalls: this.state.deferredCalls,
       ttsCalls: this.state.ttsCalls,
       audioPlays: this.state.audioPlays,
       source: this.state.source,

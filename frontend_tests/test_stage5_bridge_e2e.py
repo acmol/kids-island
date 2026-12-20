@@ -178,12 +178,16 @@ def test_stage5_full_golden_triggers_remix_screenshot_and_layout(stage5_server, 
         wait_eval(page, "window.__kidsIsland.getState().subtitle.text.includes('挖掘机')", 6000)
         shot(page, shots_dir, "s5-06-ai-remix-excavator.png")
 
-        # 在 AI 现场改题生成的挖掘机微关卡里真实点数并答对，验证记分闭环！
+        # 在 AI 现场改题生成的挖掘机微关卡里真实点数并答对：
+        # 按目标 #714 默认清零安全阀，AI 改题/自定义 HTML 局默认 0 星（不直刷加星），须助手显式调用 award_stars + 专属 ack 才入账
         remix_frame.locator('[data-testid="remix-item-1"]').click()
         remix_frame.locator('[data-testid="remix-item-2"]').click()
         stars_pre_remix = get_state(page)["stars"]
         remix_frame.locator('[data-testid="choice-5"]').click()
-        wait_eval(page, f"window.__kidsIsland.getState().stars === {stars_pre_remix + 3}", 8000)
+        page.wait_for_timeout(800)
+        st_post_remix = get_state(page)
+        assert st_post_remix["stars"] == stars_pre_remix, f"AI 改题游戏默认应 0 星不直刷: {st_post_remix['stars']} vs {stars_pre_remix}"
+        assert st_post_remix["gameSession"]["taintedByAi"] is True
         shot(page, shots_dir, "s5-07-ai-remix-scored.png")
 
         # 5. AI 快速导航：通过语音浮层说“看彩虹图片” -> 秒切 image 舞台

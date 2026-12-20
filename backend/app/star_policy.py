@@ -1,0 +1,1480 @@
+"""启蒙岛星星激励、统一 tainted_by_ai 默认清零安全阀、双专属 ack 契约与后端硬约束引擎（目标 #714 · 方案 A 平衡教育版）。"""
+from __future__ import annotations
+
+import json
+import logging
+import secrets
+import sqlite3
+from datetime import date, timedelta
+from typing import Any, Literal
+
+from fastapi import HTTPException
+from pydantic import BaseModel, Field
+
+from . import learning_memory
+
+log = logging.getLogger("kids.star_policy")
+
+# ---------- 【用户已定】双场景专属固定文本 ack 契约 ----------
+CUSTOM_GAME_ACK = (
+    "我知道积分是用来奖励学习到新知识的，必须严防孩子诱导、把控难度匹配、遵守重复游玩递减与每日上限"
+)
+JS_INJECT_ACK = (
+    "我知道如果演示有可能让用户无法获得学习提升，积分会默认清0，如果想使用keep_score保留积分，必须确保用户还能获得学习成长"
+)
+
+# ---------- 方案 A（平衡教育版）默认常量 ----------
+DEFAULT_DAILY_TOTAL_LIMIT = 15
+DEFAULT_DAILY_AI_LIMIT = 8
+MIN_DAILY_TOTAL_LIMIT = 5
+MAX_DAILY_TOTAL_LIMIT = 30
+MIN_DAILY_AI_LIMIT = 0
+MAX_DAILY_AI_LIMIT = 15
+
+AI_GLOBAL_COOLDOWN_SEC = 90
+SAME_SKILL_COOLDOWN_SEC = 600
+VOICE_COOLDOWN_SEC = 180
+REPEAT_DECAY_WINDOW_DAYS = 7
+
+AI_SOURCE_TYPES = ("ai_custom_game", "voice_interaction", "js_inject_keep_score")
+
+# 难度档 -> (单局硬上限星数, 最短客观耗时秒, 最少有效题数, 最低正确率)
+TIER_RULES: dict[str, dict[str, Any]] = {
+    "L1_intro": {"max_stars": 1, "min_duration_sec": 15, "min_questions": 3, "min_accuracy": 0.0},
+    "L2_practice": {"max_stars": 2, "min_duration_sec": 25, "min_questions": 4, "min_accuracy": 0.70},
+    "L3_challenge": {"max_stars": 3, "min_duration_sec": 40, "min_questions": 5, "min_accuracy": 0.80},
+    "voice_breakthrough": {"max_stars": 1, "min_duration_sec": 0, "min_questions": 0, "min_accuracy": 0.0},
+}
+
+
+# ---------- Pydantic 请求模型 ----------
+class DemoModeBody(BaseModel):
+    profile_id: int | None = None
+    enabled: bool = True
+    session_id: str | None = Field(default=None, max_length=80)
+    reason: str = Field(default="AI 演示/代玩示范", max_length=160)
+
+
+class GameSessionStartBody(BaseModel):
+    source_type: Literal["builtin", "ai_custom_game", "remix", "dynamic_lesson"] = "builtin"
+    lesson_id: str = Field(default="", max_length=128)
+    title: str = Field(default="", max_length=120)
+    domain: str = Field(default="", max_length=32)
+    template: str = Field(default="", max_length=64)
+    play_mode: Literal["normal", "demo"] = "normal"
+
+
+class GameSessionTaintBody(BaseModel):
+    session_id: str | None = Field(default=None, max_length=80)
+    taint_reason: Literal["host_js_injected", "sandbox_js_injected", "ai_custom_game", "ai_demo"] = "host_js_injected"
+    detail: str = Field(default="", max_length=200)
+
+
+class GameSessionFinishBody(BaseModel):
+    session_id: str | None = Field(default=None, max_length=80)
+    game_name: str = Field(default="", max_length=120)
+    lesson_id: str = Field(default="", max_length=128)
+    domain: str = Field(default="", max_length=32)
+    cleared: bool = True
+    score: int | None = Field(default=None, ge=0, le=100)
+    valid_questions: int = Field(default=0, ge=0, le=500)
+    correct_count: int = Field(default=0, ge=0, le=500)
+    wrong_count: int = Field(default=0, ge=0, le=500)
+    host_duration_sec: int | None = Field(default=None, ge=0, le=10800)
+    evidence: dict[str, Any] = Field(default_factory=dict)
+
+
+class AwardStarsBody(BaseModel):
+    profile_id: int | None = None
+    source_type: Literal["ai_custom_game", "voice_interaction"] = "ai_custom_game"
+    reward_stars: int | None = None
+    ack: str | None = None
+    difficulty_tier: Literal["L1_intro", "L2_practice", "L3_challenge", "voice_breakthrough"] = "L1_intro"
+    domain: str = Field(default="math", max_length=32)
+    skill_tag: str = Field(default="general_practice", min_length=2, max_length=64)
+    knowledge_points: list[str] | None = Field(default=None, max_length=16)
+    meta: dict[str, Any] | None = None
+    title: str = Field(default="", max_length=120)
+    game_session_id: str | None = Field(default=None, max_length=80)
+    reason: str = Field(default="", max_length=240)
+    idempotency_key: str | None = Field(default=None, max_length=120)
+    # 可选客观补充（后端以 session 宿主记录为准，不轻信沙箱夸大值）
+    valid_questions: int | None = Field(default=None, ge=0, le=500)
+    correct_count: int | None = Field(default=None, ge=0, le=500)
+    duration_sec: int | None = Field(default=None, ge=0, le=10800)
+
+
+class KeepScoreAfterJsInjectBody(BaseModel):
+    profile_id: int | None = None
+    game_session_id: str | None = Field(default=None, max_length=80)
+    keep_score: int | None = None
+    ack: str | None = None
+    difficulty_tier: Literal["L1_intro", "L2_practice", "L3_challenge"] = "L1_intro"
+    domain: str = Field(default="math", max_length=32)
+    skill_tag: str = Field(default="general_practice", min_length=2, max_length=64)
+    knowledge_points: list[str] | None = Field(default=None, max_length=16)
+    meta: dict[str, Any] | None = None
+    title: str = Field(default="", max_length=120)
+    reason: str = Field(default="", max_length=240)
+    idempotency_key: str | None = Field(default=None, max_length=120)
+    valid_questions: int | None = Field(default=None, ge=0, le=500)
+    correct_count: int | None = Field(default=None, ge=0, le=500)
+    duration_sec: int | None = Field(default=None, ge=0, le=10800)
+
+
+def extract_meta_knowledge(
+    meta: Any,
+    *,
+    fallback_domain: str = "math",
+    fallback_skill_tag: str = "general_practice",
+    explicit_knowledge_points: list[str] | None = None,
+) -> dict[str, Any]:
+    """兼容 #735 关卡 meta（dict 或 Pydantic LessonMeta，含 category 与多知识点数组 knowledge_points）；未挂 meta 时平稳回退现有字段。"""
+    if hasattr(meta, "model_dump"):
+        m = meta.model_dump()
+    elif isinstance(meta, dict):
+        m = meta
+    else:
+        m = {}
+    raw_cat = str(m.get("category") or "").strip().lower()
+    category = raw_cat or (fallback_domain or "math").strip().lower()
+    raw_kps: list[Any] = []
+    if isinstance(explicit_knowledge_points, list) and explicit_knowledge_points:
+        raw_kps.extend(explicit_knowledge_points)
+    if isinstance(m.get("knowledge_points"), list):
+        raw_kps.extend(m["knowledge_points"])
+    kps: list[str] = []
+    for item in raw_kps:
+        if isinstance(item, str) and item.strip():
+            val = item.strip().lower()[:64]
+        elif isinstance(item, dict):
+            val = str(item.get("id") or item.get("skill_tag") or item.get("code") or "").strip().lower()[:64]
+        else:
+            val = ""
+        if val and val not in kps:
+            kps.append(val)
+    if not kps:
+        fb = (fallback_skill_tag or "general_practice").strip().lower()[:64]
+        if fb:
+            kps = [fb]
+    return {
+        "category": category,
+        "knowledge_points": kps,
+        "primary_skill_tag": kps[0] if kps else "general_practice",
+        "from_meta": bool(raw_cat or m.get("knowledge_points")),
+    }
+
+
+class StarSettingsPatchBody(BaseModel):
+    daily_total_limit: int | None = Field(default=None, ge=MIN_DAILY_TOTAL_LIMIT, le=MAX_DAILY_TOTAL_LIMIT)
+    daily_ai_limit: int | None = Field(default=None, ge=MIN_DAILY_AI_LIMIT, le=MAX_DAILY_AI_LIMIT)
+    repeat_decay_enabled: bool | None = None
+    ai_award_paused: bool | None = None
+
+
+class ParentStarAdjustBody(BaseModel):
+    delta: int = Field(ge=-30, le=30)
+    reason: str = Field(min_length=2, max_length=200)
+
+
+# ---------- 配置与配额辅助 ----------
+def get_star_settings(conn: sqlite3.Connection, pid: int, now: str) -> dict[str, Any]:
+    row = conn.execute("SELECT * FROM profile_star_settings WHERE profile_id=?", (pid,)).fetchone()
+    if row is None:
+        conn.execute(
+            "INSERT OR IGNORE INTO profile_star_settings(profile_id,daily_total_limit,daily_ai_limit,"
+            "repeat_decay_enabled,ai_award_paused,updated_at) VALUES (?,?,?,?,?,?)",
+            (pid, DEFAULT_DAILY_TOTAL_LIMIT, DEFAULT_DAILY_AI_LIMIT, 1, 0, now),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM profile_star_settings WHERE profile_id=?", (pid,)).fetchone()
+    return {
+        "profile_id": pid,
+        "daily_total_limit": int(row["daily_total_limit"]),
+        "daily_ai_limit": int(row["daily_ai_limit"]),
+        "repeat_decay_enabled": bool(row["repeat_decay_enabled"]),
+        "ai_award_paused": bool(row["ai_award_paused"]),
+        "updated_at": row["updated_at"],
+    }
+
+
+def update_star_settings(conn: sqlite3.Connection, pid: int, patch: StarSettingsPatchBody, now: str) -> dict[str, Any]:
+    cur = get_star_settings(conn, pid, now)
+    daily_total = patch.daily_total_limit if patch.daily_total_limit is not None else cur["daily_total_limit"]
+    daily_ai = patch.daily_ai_limit if patch.daily_ai_limit is not None else cur["daily_ai_limit"]
+    decay_en = patch.repeat_decay_enabled if patch.repeat_decay_enabled is not None else cur["repeat_decay_enabled"]
+    paused = patch.ai_award_paused if patch.ai_award_paused is not None else cur["ai_award_paused"]
+    # AI 子上限自动不大于总上限
+    if daily_ai > daily_total:
+        daily_ai = daily_total
+    conn.execute(
+        "UPDATE profile_star_settings SET daily_total_limit=?, daily_ai_limit=?, repeat_decay_enabled=?, "
+        "ai_award_paused=?, updated_at=? WHERE profile_id=?",
+        (daily_total, daily_ai, 1 if decay_en else 0, 1 if paused else 0, now, pid),
+    )
+    conn.commit()
+    return get_star_settings(conn, pid, now)
+
+
+def canonical_skill_key_for(domain: str, skill_tag: str, difficulty_tier: str) -> str:
+    dom = (domain or "general").strip().lower()
+    tag = (skill_tag or "general_practice").strip().lower()
+    tier = (difficulty_tier or "L1_intro").strip()
+    return f"skill:{dom}:{tag}:{tier}"
+
+
+def _today_usage_counts(conn: sqlite3.Connection, pid: int, day: str) -> tuple[int, int, int]:
+    tot = int(
+        conn.execute(
+            "SELECT COALESCE(SUM(awarded_stars),0) FROM star_ledger "
+            "WHERE profile_id=? AND day=? AND awarded_stars>0 AND source_type!='parent_adjust'",
+            (pid, day),
+        ).fetchone()[0]
+    )
+    ai_tot = int(
+        conn.execute(
+            "SELECT COALESCE(SUM(awarded_stars),0) FROM star_ledger "
+            "WHERE profile_id=? AND day=? AND awarded_stars>0 AND source_type IN ('ai_custom_game','voice_interaction','js_inject_keep_score')",
+            (pid, day),
+        ).fetchone()[0]
+    )
+    blocked = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM star_ledger WHERE profile_id=? AND day=? AND decision_status NOT IN ('awarded','already_best')",
+            (pid, day),
+        ).fetchone()[0]
+    )
+    return tot, ai_tot, blocked
+
+
+def _cooldowns(conn: sqlite3.Connection, pid: int, now_ts: float, skill_key: str | None = None) -> dict[str, int]:
+    last_ai = conn.execute(
+        "SELECT MAX(created_ts) FROM star_ledger WHERE profile_id=? AND awarded_stars>0 "
+        "AND source_type IN ('ai_custom_game','voice_interaction','js_inject_keep_score')",
+        (pid,),
+    ).fetchone()[0]
+    last_voice = conn.execute(
+        "SELECT MAX(created_ts) FROM star_ledger WHERE profile_id=? AND awarded_stars>0 AND source_type='voice_interaction'",
+        (pid,),
+    ).fetchone()[0]
+    global_rem = max(0, int(round(AI_GLOBAL_COOLDOWN_SEC - (now_ts - float(last_ai))))) if last_ai is not None else 0
+    voice_rem = max(0, int(round(VOICE_COOLDOWN_SEC - (now_ts - float(last_voice))))) if last_voice is not None else 0
+    skill_rem = 0
+    if skill_key:
+        last_sk = conn.execute(
+            "SELECT MAX(created_ts) FROM star_ledger WHERE profile_id=? AND awarded_stars>0 AND canonical_skill_key=?",
+            (pid, skill_key),
+        ).fetchone()[0]
+        if last_sk is not None:
+            skill_rem = max(0, int(round(SAME_SKILL_COOLDOWN_SEC - (now_ts - float(last_sk)))))
+    return {
+        "global_cooldown_remaining_sec": global_rem,
+        "voice_cooldown_remaining_sec": voice_rem,
+        "skill_cooldown_remaining_sec": skill_rem,
+    }
+
+
+def _recent_skill_awards(conn: sqlite3.Connection, pid: int, skill_key: str, today: str) -> int:
+    start_day = (date.fromisoformat(today) - timedelta(days=REPEAT_DECAY_WINDOW_DAYS - 1)).isoformat()
+    return int(
+        conn.execute(
+            "SELECT COUNT(*) FROM star_ledger WHERE profile_id=? AND canonical_skill_key=? "
+            "AND day>=? AND awarded_stars>0 AND play_mode!='demo' AND source_type!='parent_adjust'",
+            (pid, skill_key, start_day),
+        ).fetchone()[0]
+    )
+
+
+def compute_decay(
+    conn: sqlite3.Connection,
+    pid: int,
+    *,
+    domain: str,
+    skill_tag: str,
+    difficulty_tier: str,
+    base_stars: int,
+    today: str,
+    repeat_decay_enabled: bool,
+    knowledge_points: list[str] | None = None,
+) -> tuple[float, int, int, bool]:
+    """返回 (decay_factor, decayed_stars, recent_7d_awards, mastered)。
+    兼容 #735 多知识点数组：若包含任一未熟练的新知识点，不会因旧知识点已熟练而误归零；全部均已熟练才按 mastered 归零。
+    """
+    kps = [k.strip().lower() for k in (knowledge_points or []) if isinstance(k, str) and k.strip()]
+    if not kps:
+        kps = [skill_tag.strip().lower()]
+    primary_key = canonical_skill_key_for(domain, kps[0], difficulty_tier)
+    recent = _recent_skill_awards(conn, pid, primary_key, today)
+    mastered = all(learning_memory.is_skill_mastered(conn, pid, domain, kp) for kp in kps)
+    if not repeat_decay_enabled:
+        return 1.0, base_stars, recent, mastered
+    if mastered:
+        return 0.0, 0, recent, True
+    if recent == 0:
+        return 1.0, base_stars, recent, False
+    if recent == 1:
+        return 0.5, base_stars // 2, recent, False
+    return 0.0, 0, recent, False
+
+
+# ---------- 游戏会话与污点安全阀管理 ----------
+def _session_dict(row: sqlite3.Row | None) -> dict[str, Any] | None:
+    if row is None:
+        return None
+    return {
+        "session_id": row["session_id"],
+        "profile_id": int(row["profile_id"]),
+        "source_type": row["source_type"],
+        "lesson_id": row["lesson_id"],
+        "title": row["title"],
+        "domain": row["domain"],
+        "template": row["template"],
+        "play_mode": row["play_mode"],
+        "tainted_by_ai": bool(row["tainted_by_ai"]),
+        "taint_reason": row["taint_reason"],
+        "js_injected": bool(row["js_injected"]),
+        "js_inject_count": int(row["js_inject_count"]),
+        "keep_score_applied": bool(row["keep_score_applied"]),
+        "keep_score_stars": int(row["keep_score_stars"]),
+        "started_at": row["started_at"],
+        "started_ts": float(row["started_ts"]),
+        "ended_at": row["ended_at"],
+        "host_duration_sec": int(row["host_duration_sec"]),
+        "valid_questions": int(row["valid_questions"]),
+        "correct_count": int(row["correct_count"]),
+        "wrong_count": int(row["wrong_count"]),
+        "score": row["score"],
+        "cleared": bool(row["cleared"]),
+        "status": row["status"],
+    }
+
+
+def get_active_session(conn: sqlite3.Connection, pid: int, session_id: str | None = None) -> sqlite3.Row | None:
+    if session_id:
+        return conn.execute(
+            "SELECT * FROM game_sessions WHERE session_id=? AND profile_id=?",
+            (session_id, pid),
+        ).fetchone()
+    return conn.execute(
+        "SELECT * FROM game_sessions WHERE profile_id=? AND status IN ('active','finished') "
+        "ORDER BY started_ts DESC, rowid DESC LIMIT 1",
+        (pid,),
+    ).fetchone()
+
+
+def start_game_session(
+    conn: sqlite3.Connection,
+    pid: int,
+    *,
+    source_type: str = "builtin",
+    lesson_id: str = "",
+    title: str = "",
+    domain: str = "",
+    template: str = "",
+    play_mode: str = "normal",
+    now: str,
+    now_ts: float,
+) -> dict[str, Any]:
+    sid = f"gs-{secrets.token_hex(8)}"
+    is_custom = source_type in ("ai_custom_game", "remix", "dynamic_lesson") or template in ("ai_remix_html", "html") or lesson_id.startswith("remix-")
+    tainted = 1 if (play_mode == "demo" or is_custom) else 0
+    taint_reason = "ai_demo" if play_mode == "demo" else ("ai_custom_game" if is_custom else "")
+    # 将同档案此前未关闭的旧 active 会话标记为 superseded，避免旧局污点误串到新局
+    conn.execute(
+        "UPDATE game_sessions SET status='superseded' WHERE profile_id=? AND status='active'",
+        (pid,),
+    )
+    conn.execute(
+        """INSERT INTO game_sessions(session_id,profile_id,source_type,lesson_id,title,domain,template,
+           play_mode,tainted_by_ai,taint_reason,js_injected,js_inject_count,keep_score_applied,keep_score_stars,
+           started_at,started_ts,status)
+           VALUES (?,?,?,?,?,?,?,?,?,?,0,0,0,0,?,?,'active')""",
+        (sid, pid, source_type, lesson_id, title[:120], domain, template, play_mode, tainted, taint_reason, now, now_ts),
+    )
+    conn.commit()
+    row = conn.execute("SELECT * FROM game_sessions WHERE session_id=?", (sid,)).fetchone()
+    log.info("game_session.start profile=%s sid=%s source=%s tainted=%s reason=%s", pid, sid, source_type, bool(tainted), taint_reason)
+    return _session_dict(row)  # type: ignore[return-value]
+
+
+def set_session_demo_mode(
+    conn: sqlite3.Connection,
+    pid: int,
+    *,
+    enabled: bool,
+    session_id: str | None,
+    now: str,
+    now_ts: float,
+) -> dict[str, Any]:
+    row = get_active_session(conn, pid, session_id)
+    if not enabled:
+        if row is not None and row["play_mode"] == "demo":
+            raise HTTPException(
+                409,
+                detail={
+                    "error": "demo_mode_locked",
+                    "message": "AI 演示/代玩模式单向锁定，禁止中途切回 normal 计星；请点击「轮到我来试试！」重开一局干净的新挑战。",
+                    "session_id": row["session_id"],
+                },
+            )
+        return {"ok": True, "play_mode": "normal", "tainted_by_ai": False, "session": _session_dict(row)}
+
+    if row is None or row["status"] == "settled":
+        sess = start_game_session(conn, pid, source_type="builtin", play_mode="demo", now=now, now_ts=now_ts)
+        return {"ok": True, "play_mode": "demo", "tainted_by_ai": True, "taint_reason": "ai_demo", "session": sess}
+
+    conn.execute(
+        "UPDATE game_sessions SET play_mode='demo', tainted_by_ai=1, taint_reason='ai_demo' WHERE session_id=?",
+        (row["session_id"],),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM game_sessions WHERE session_id=?", (row["session_id"],)).fetchone()
+    log.info("game_session.demo_mode profile=%s sid=%s locked=True", pid, row["session_id"])
+    return {
+        "ok": True,
+        "play_mode": "demo",
+        "tainted_by_ai": True,
+        "taint_reason": "ai_demo",
+        "session": _session_dict(updated),
+    }
+
+
+def mark_session_taint(
+    conn: sqlite3.Connection,
+    pid: int,
+    *,
+    taint_reason: str,
+    session_id: str | None = None,
+    detail: str = "",
+    now: str,
+    now_ts: float,
+) -> dict[str, Any]:
+    row = get_active_session(conn, pid, session_id)
+    if row is None or row["status"] == "settled":
+        created = start_game_session(conn, pid, source_type="builtin", now=now, now_ts=now_ts)
+        row = conn.execute("SELECT * FROM game_sessions WHERE session_id=?", (created["session_id"],)).fetchone()
+    assert row is not None
+    sid = row["session_id"]
+    is_js = taint_reason in ("host_js_injected", "sandbox_js_injected")
+    # 若已是 ai_demo 单向锁定，则保留 ai_demo 原因（不降级为可 keep_score）
+    next_reason = "ai_demo" if row["play_mode"] == "demo" or row["taint_reason"] == "ai_demo" else taint_reason
+    next_play_mode = "demo" if next_reason == "ai_demo" else row["play_mode"]
+    ev = json.loads(row["evidence_json"] or "{}")
+    taints = list(ev.get("taints") or [])
+    taints.append({"reason": taint_reason, "detail": detail[:120], "at": now})
+    ev["taints"] = taints[-10:]
+    conn.execute(
+        "UPDATE game_sessions SET play_mode=?, tainted_by_ai=1, taint_reason=?, "
+        "js_injected=CASE WHEN ? THEN 1 ELSE js_injected END, "
+        "js_inject_count=js_inject_count + CASE WHEN ? THEN 1 ELSE 0 END, "
+        "evidence_json=? WHERE session_id=?",
+        (next_play_mode, next_reason, 1 if is_js else 0, 1 if is_js else 0, json.dumps(ev, ensure_ascii=False), sid),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM game_sessions WHERE session_id=?", (sid,)).fetchone()
+    log.info("game_session.taint profile=%s sid=%s reason=%s js_injected=%s", pid, sid, next_reason, bool(updated["js_injected"]))
+    return _session_dict(updated)  # type: ignore[return-value]
+
+
+def record_session_finish(
+    conn: sqlite3.Connection,
+    pid: int,
+    body: GameSessionFinishBody,
+    *,
+    now: str,
+    now_ts: float,
+) -> dict[str, Any]:
+    row = get_active_session(conn, pid, body.session_id)
+    if row is None:
+        created = start_game_session(
+            conn,
+            pid,
+            source_type="ai_custom_game",
+            lesson_id=body.lesson_id,
+            title=body.game_name,
+            domain=body.domain,
+            template="html",
+            now=now,
+            now_ts=now_ts,
+        )
+        row = conn.execute("SELECT * FROM game_sessions WHERE session_id=?", (created["session_id"],)).fetchone()
+    assert row is not None
+    elapsed = max(0, int(round(now_ts - float(row["started_ts"]))))
+    # 客观耗时始终以服务端时钟 (now_ts - started_ts) 为权威基准，杜绝伪造超长耗时，也避免前端本地时钟差异误清零
+    obj_dur = elapsed
+    ev = json.loads(row["evidence_json"] or "{}")
+    ev["finish"] = {
+        "game_name": body.game_name[:120],
+        "cleared": body.cleared,
+        "score": body.score,
+        "valid_questions": body.valid_questions,
+        "correct_count": body.correct_count,
+        "wrong_count": body.wrong_count,
+        "host_duration_sec": obj_dur,
+        "elapsed_server_sec": elapsed,
+        "extra": body.evidence,
+        "at": now,
+    }
+    conn.execute(
+        "UPDATE game_sessions SET title=CASE WHEN ?!='' THEN ? ELSE title END, "
+        "domain=CASE WHEN ?!='' THEN ? ELSE domain END, "
+        "ended_at=?, ended_ts=?, host_duration_sec=?, valid_questions=?, correct_count=?, wrong_count=?, "
+        "score=?, cleared=?, evidence_json=?, status='finished' WHERE session_id=?",
+        (
+            body.game_name,
+            body.game_name[:120],
+            body.domain,
+            body.domain,
+            now,
+            now_ts,
+            obj_dur,
+            body.valid_questions,
+            body.correct_count,
+            body.wrong_count,
+            body.score,
+            1 if body.cleared else 0,
+            json.dumps(ev, ensure_ascii=False),
+            row["session_id"],
+        ),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM game_sessions WHERE session_id=?", (row["session_id"],)).fetchone()
+    return _session_dict(updated)  # type: ignore[return-value]
+
+
+# ---------- 配额查询 ----------
+def get_quota(
+    conn: sqlite3.Connection,
+    profile: sqlite3.Row,
+    *,
+    day: str,
+    now: str,
+    now_ts: float,
+    domain: str | None = None,
+    skill_tag: str | None = None,
+    difficulty_tier: str | None = None,
+) -> dict[str, Any]:
+    pid = int(profile["id"])
+    cfg = get_star_settings(conn, pid, now)
+    tot_earned, ai_earned, blocked_cnt = _today_usage_counts(conn, pid, day)
+    tot_rem = max(0, cfg["daily_total_limit"] - tot_earned)
+    ai_rem = 0 if cfg["ai_award_paused"] else max(0, min(tot_rem, cfg["daily_ai_limit"] - ai_earned))
+    skill_key = (
+        canonical_skill_key_for(domain, skill_tag, difficulty_tier or "L1_intro")
+        if domain and skill_tag
+        else None
+    )
+    cd = _cooldowns(conn, pid, now_ts, skill_key=skill_key)
+    active_sess = _session_dict(get_active_session(conn, pid))
+    out: dict[str, Any] = {
+        "profile_id": pid,
+        "day": day,
+        "total_stars": int(profile["stars"]),
+        "today_total_earned": tot_earned,
+        "daily_total_limit": cfg["daily_total_limit"],
+        "daily_total_remaining": tot_rem,
+        "today_ai_earned": ai_earned,
+        "daily_ai_limit": cfg["daily_ai_limit"],
+        "daily_ai_remaining": ai_rem,
+        "ai_award_paused": cfg["ai_award_paused"],
+        "repeat_decay_enabled": cfg["repeat_decay_enabled"],
+        "today_blocked_or_decayed_count": blocked_cnt,
+        **cd,
+        "active_session": active_sess,
+    }
+    if domain and skill_tag:
+        tier = difficulty_tier if difficulty_tier in TIER_RULES else "L1_intro"
+        tier_max = TIER_RULES[tier]["max_stars"]
+        factor, decayed, recent, mastered = compute_decay(
+            conn,
+            pid,
+            domain=domain,
+            skill_tag=skill_tag,
+            difficulty_tier=tier,
+            base_stars=tier_max,
+            today=day,
+            repeat_decay_enabled=cfg["repeat_decay_enabled"],
+        )
+        out["skill_preview"] = {
+            "canonical_skill_key": skill_key,
+            "difficulty_tier": tier,
+            "tier_max_stars": tier_max,
+            "recent_7d_awards": recent,
+            "is_mastered": mastered,
+            "next_decay_factor": factor,
+            "next_max_awardable_stars": min(decayed, ai_rem, tot_rem),
+        }
+    return out
+
+
+# ---------- 写入流水与同步工具 ----------
+def _insert_ledger(
+    conn: sqlite3.Connection,
+    *,
+    pid: int,
+    day: str,
+    now: str,
+    now_ts: float,
+    source_type: str,
+    play_mode: str,
+    tainted_by_ai: bool,
+    taint_reason: str,
+    js_injected: bool,
+    game_or_lesson_id: str,
+    game_session_id: str,
+    title: str,
+    domain: str,
+    skill_tag: str,
+    difficulty_tier: str,
+    canonical_skill_key: str,
+    requested_stars: int,
+    decay_factor: float,
+    awarded_stars: int,
+    balance_after: int,
+    ack_verified: bool,
+    decision_status: str,
+    reason: str,
+    evidence: dict[str, Any],
+    idempotency_key: str | None = None,
+) -> int:
+    cur = conn.execute(
+        """INSERT INTO star_ledger(
+             profile_id,day,created_at,created_ts,source_type,play_mode,tainted_by_ai,taint_reason,js_injected,
+             game_or_lesson_id,game_session_id,title,domain,skill_tag,difficulty_tier,canonical_skill_key,
+             requested_stars,decay_factor,awarded_stars,balance_after,ack_verified,decision_status,
+             reason,evidence_json,idempotency_key
+           ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (
+            pid,
+            day,
+            now,
+            now_ts,
+            source_type,
+            play_mode,
+            1 if tainted_by_ai else 0,
+            taint_reason,
+            1 if js_injected else 0,
+            game_or_lesson_id,
+            game_session_id,
+            title[:120],
+            domain,
+            skill_tag,
+            difficulty_tier,
+            canonical_skill_key,
+            requested_stars,
+            decay_factor,
+            awarded_stars,
+            balance_after,
+            1 if ack_verified else 0,
+            decision_status,
+            reason[:240],
+            json.dumps(evidence, ensure_ascii=False),
+            idempotency_key,
+        ),
+    )
+    return int(cur.lastrowid)
+
+
+def _apply_stars_to_profile(
+    conn: sqlite3.Connection,
+    profile: sqlite3.Row,
+    delta: int,
+    outfits,
+) -> tuple[int, list[str]]:
+    pid = int(profile["id"])
+    cur_stars = int(profile["stars"])
+    new_total = max(0, cur_stars + delta)
+    owned = set(json.loads(profile["unlocked_outfits"] or "[]"))
+    new_outfits = [o.id for o in outfits if o.stars_required <= new_total and o.id not in owned]
+    if delta != 0 or new_outfits:
+        conn.execute(
+            "UPDATE profiles SET stars=?, unlocked_outfits=? WHERE id=?",
+            (new_total, json.dumps(sorted(owned | set(new_outfits))), pid),
+        )
+    return new_total, new_outfits
+
+
+def build_stars_sync_command(
+    *,
+    awarded: int,
+    total_stars: int,
+    daily_earned: int,
+    daily_limit: int,
+    ai_daily_earned: int,
+    ai_daily_limit: int,
+    reason: str,
+    source_type: str,
+    js_injected: bool,
+    new_outfits: list[str],
+) -> dict[str, Any]:
+    return {
+        "op": "stars.sync",
+        "awarded": awarded,
+        "total_stars": total_stars,
+        "daily_earned": daily_earned,
+        "daily_limit": daily_limit,
+        "ai_daily_earned": ai_daily_earned,
+        "ai_daily_limit": ai_daily_limit,
+        "reason": reason[:240],
+        "source_type": source_type,
+        "js_injected": js_injected,
+        "new_outfits": new_outfits,
+    }
+
+
+def list_ledger(conn: sqlite3.Connection, pid: int, limit: int = 20) -> list[dict[str, Any]]:
+    rows = conn.execute(
+        "SELECT * FROM star_ledger WHERE profile_id=? ORDER BY id DESC LIMIT ?",
+        (pid, limit),
+    ).fetchall()
+    out = []
+    for r in rows:
+        out.append(
+            {
+                "id": int(r["id"]),
+                "day": r["day"],
+                "created_at": r["created_at"],
+                "source_type": r["source_type"],
+                "play_mode": r["play_mode"],
+                "tainted_by_ai": bool(r["tainted_by_ai"]),
+                "taint_reason": r["taint_reason"],
+                "js_injected": bool(r["js_injected"]),
+                "game_or_lesson_id": r["game_or_lesson_id"],
+                "game_session_id": r["game_session_id"],
+                "title": r["title"],
+                "domain": r["domain"],
+                "skill_tag": r["skill_tag"],
+                "difficulty_tier": r["difficulty_tier"],
+                "canonical_skill_key": r["canonical_skill_key"],
+                "requested_stars": int(r["requested_stars"]),
+                "decay_factor": float(r["decay_factor"]),
+                "awarded_stars": int(r["awarded_stars"]),
+                "balance_after": int(r["balance_after"]),
+                "ack_verified": bool(r["ack_verified"]),
+                "decision_status": r["decision_status"],
+                "reason": r["reason"],
+            }
+        )
+    return out
+
+
+# ---------- 场景一：AI 自定义游戏 / 纯语音突破显式发星 ----------
+def award_ai_stars(
+    conn: sqlite3.Connection,
+    profile: sqlite3.Row,
+    body: AwardStarsBody,
+    *,
+    outfits,
+    day: str,
+    now: str,
+    now_ts: float,
+) -> dict[str, Any]:
+    pid = int(profile["id"])
+    # 1. 必须显式指定具体星数（拒绝模糊默认给满分）
+    if body.reward_stars is None or not isinstance(body.reward_stars, int) or body.reward_stars < 1 or body.reward_stars > 3:
+        raise HTTPException(
+            400,
+            detail={
+                "error": "missing_or_invalid_reward_stars",
+                "message": "自定义游戏与 AI 自主发星默认积分清零；显式设为非 0 时必须指定具体目标星数 reward_stars（整数 1~3），并逐字填写专属 ack 准则。",
+                "expected_ack": CUSTOM_GAME_ACK,
+            },
+        )
+    # 2. 强校验自定义游戏专属固定文本 ack（逐字匹配，否则 HTTP 400 + 回显完整准则）
+    if (body.ack or "") != CUSTOM_GAME_ACK:
+        _insert_ledger(
+            conn,
+            pid=pid,
+            day=day,
+            now=now,
+            now_ts=now_ts,
+            source_type=body.source_type,
+            play_mode="normal",
+            tainted_by_ai=True,
+            taint_reason="ai_custom_game",
+            js_injected=False,
+            game_or_lesson_id=body.game_session_id or "",
+            game_session_id=body.game_session_id or "",
+            title=body.title or body.skill_tag,
+            domain=body.domain,
+            skill_tag=body.skill_tag,
+            difficulty_tier=body.difficulty_tier,
+            canonical_skill_key=canonical_skill_key_for(body.domain, body.skill_tag, body.difficulty_tier),
+            requested_stars=body.reward_stars,
+            decay_factor=0.0,
+            awarded_stars=0,
+            balance_after=int(profile["stars"]),
+            ack_verified=False,
+            decision_status="rejected_ack_mismatch",
+            reason=body.reason or "ack 缺失或逐字不匹配",
+            evidence={"provided_ack_len": len(body.ack or "")},
+        )
+        conn.commit()
+        raise HTTPException(
+            400,
+            detail={
+                "error": "custom_game_ack_mismatch",
+                "message": f"自定义/AI 发星必须逐字传入专属 ack 参数以确认奖励准则，本局维持 0 颗星。请传 ack=\"{CUSTOM_GAME_ACK}\"",
+                "expected_ack": CUSTOM_GAME_ACK,
+            },
+        )
+
+    # 3. 幂等键检查
+    idem = body.idempotency_key or (f"award:{pid}:{body.game_session_id}" if body.game_session_id else None)
+    if idem:
+        prev = conn.execute(
+            "SELECT * FROM star_ledger WHERE profile_id=? AND idempotency_key=?",
+            (pid, idem),
+        ).fetchone()
+        if prev is not None:
+            return {
+                "ok": prev["decision_status"] == "awarded",
+                "idempotent_replay": True,
+                "ledger_id": int(prev["id"]),
+                "decision_status": prev["decision_status"],
+                "awarded_stars": int(prev["awarded_stars"]),
+                "total_stars": int(profile["stars"]),
+                "decay_factor": float(prev["decay_factor"]),
+                "canonical_skill_key": prev["canonical_skill_key"],
+                "sync_command": None,
+            }
+
+    # 4. 查找关联会话，校验是否处于 AI 演示/代玩模式
+    sess = get_active_session(conn, pid, body.game_session_id) if body.source_type == "ai_custom_game" else None
+    if sess is not None and (sess["play_mode"] == "demo" or sess["taint_reason"] == "ai_demo"):
+        _insert_ledger(
+            conn,
+            pid=pid,
+            day=day,
+            now=now,
+            now_ts=now_ts,
+            source_type=body.source_type,
+            play_mode="demo",
+            tainted_by_ai=True,
+            taint_reason="ai_demo",
+            js_injected=bool(sess["js_injected"]),
+            game_or_lesson_id=sess["lesson_id"] or sess["session_id"],
+            game_session_id=sess["session_id"],
+            title=body.title or sess["title"],
+            domain=body.domain,
+            skill_tag=body.skill_tag,
+            difficulty_tier=body.difficulty_tier,
+            canonical_skill_key=canonical_skill_key_for(body.domain, body.skill_tag, body.difficulty_tier),
+            requested_stars=body.reward_stars,
+            decay_factor=0.0,
+            awarded_stars=0,
+            balance_after=int(profile["stars"]),
+            ack_verified=True,
+            decision_status="rejected_demo_mode",
+            reason=body.reason or "演示/代玩局严禁加星",
+            evidence={"session_id": sess["session_id"]},
+        )
+        conn.commit()
+        raise HTTPException(
+            409,
+            detail={
+                "error": "rejected_demo_mode",
+                "message": "当前局处于 AI 演示/代玩模式（play_mode=demo），单向锁定 0 颗星，严禁发星。",
+                "session_id": sess["session_id"],
+            },
+        )
+
+    tier = "voice_breakthrough" if body.source_type == "voice_interaction" else body.difficulty_tier
+    if body.source_type == "ai_custom_game" and tier == "voice_breakthrough":
+        tier = "L1_intro"
+    rule = TIER_RULES[tier]
+    meta_kp = extract_meta_knowledge(
+        body.meta,
+        fallback_domain=body.domain,
+        fallback_skill_tag=body.skill_tag,
+        explicit_knowledge_points=body.knowledge_points,
+    )
+    eff_domain = meta_kp["category"]
+    eff_skill_tag = meta_kp["primary_skill_tag"]
+    eff_kps = meta_kp["knowledge_points"]
+    skill_key = canonical_skill_key_for(eff_domain, eff_skill_tag, tier)
+    cfg = get_star_settings(conn, pid, now)
+    tot_earned, ai_earned, _ = _today_usage_counts(conn, pid, day)
+
+    def _reject(status_code: str, msg: str, ev_extra: dict[str, Any] | None = None) -> dict[str, Any]:
+        lid = _insert_ledger(
+            conn,
+            pid=pid,
+            day=day,
+            now=now,
+            now_ts=now_ts,
+            source_type=body.source_type,
+            play_mode="normal",
+            tainted_by_ai=True,
+            taint_reason="ai_custom_game" if body.source_type == "ai_custom_game" else "voice_interaction",
+            js_injected=bool(sess["js_injected"]) if sess else False,
+            game_or_lesson_id=(sess["lesson_id"] or sess["session_id"]) if sess else body.skill_tag,
+            game_session_id=sess["session_id"] if sess else (body.game_session_id or ""),
+            title=body.title or (sess["title"] if sess else body.skill_tag),
+            domain=body.domain,
+            skill_tag=body.skill_tag,
+            difficulty_tier=tier,
+            canonical_skill_key=skill_key,
+            requested_stars=body.reward_stars or 0,
+            decay_factor=0.0,
+            awarded_stars=0,
+            balance_after=int(profile["stars"]),
+            ack_verified=True,
+            decision_status=status_code,
+            reason=body.reason or msg,
+            evidence=ev_extra or {},
+            idempotency_key=idem if status_code in ("decayed_to_zero", "capped_daily", "capped_ai_daily") else None,
+        )
+        conn.commit()
+        return {
+            "ok": False,
+            "ledger_id": lid,
+            "decision_status": status_code,
+            "message": msg,
+            "awarded_stars": 0,
+            "total_stars": int(profile["stars"]),
+            "decay_factor": 0.0,
+            "canonical_skill_key": skill_key,
+            "sync_command": None,
+        }
+
+    # 5. 家长暂停 AI 发星或 AI 子上限为 0
+    if cfg["ai_award_paused"] or cfg["daily_ai_limit"] <= 0:
+        return _reject("rejected_paused", "家长已暂停 AI 自主发星（每日 AI 子上限为 0 或开关已暂停）")
+
+    # 6. 反水局硬门槛与客观凭证校验
+    ev_info: dict[str, Any] = {"tier": tier}
+    if body.source_type == "voice_interaction":
+        if len((body.reason or "").strip()) < 6:
+            return _reject("rejected_trivial", "纯语音突破发星必须在 reason 写明孩子具体学到的新知识（≥6字）")
+    else:
+        # 优先取宿主记录的 game_session 客观凭证，未传 session 时检查 body 提供的客观字段
+        if sess is not None:
+            elapsed = max(0, int(round(now_ts - float(sess["started_ts"]))))
+            dur = int(sess["host_duration_sec"]) if int(sess["host_duration_sec"]) > 0 else elapsed
+            if body.duration_sec is not None:
+                dur = min(dur, int(body.duration_sec)) if dur > 0 else 0
+            q_cnt = int(sess["valid_questions"]) if int(sess["valid_questions"]) > 0 else int(body.valid_questions or 0)
+            c_cnt = int(sess["correct_count"]) if int(sess["valid_questions"]) > 0 else int(body.correct_count or 0)
+        else:
+            dur = int(body.duration_sec or 0)
+            q_cnt = int(body.valid_questions or 0)
+            c_cnt = int(body.correct_count or 0)
+        acc = (c_cnt / q_cnt) if q_cnt > 0 else 0.0
+        ev_info.update({"host_duration_sec": dur, "valid_questions": q_cnt, "correct_count": c_cnt, "accuracy": round(acc, 3)})
+        if dur < rule["min_duration_sec"] or q_cnt < rule["min_questions"] or acc < rule["min_accuracy"]:
+            return _reject(
+                "rejected_trivial",
+                f"未达到 {tier} 反水局门槛（需耗时≥{rule['min_duration_sec']}s、有效题数≥{rule['min_questions']}、正确率≥{int(rule['min_accuracy']*100)}%；实测 {dur}s/{q_cnt}题/{int(acc*100)}%）",
+                ev_info,
+            )
+
+    # 7. 双层冷却校验
+    cd = _cooldowns(conn, pid, now_ts, skill_key=skill_key)
+    if body.source_type == "voice_interaction" and cd["voice_cooldown_remaining_sec"] > 0:
+        return _reject("rejected_cooldown", f"纯语音发星冷却中（还剩 {cd['voice_cooldown_remaining_sec']} 秒）", cd)
+    if cd["global_cooldown_remaining_sec"] > 0:
+        return _reject("rejected_cooldown", f"AI 发星全局冷却中（还剩 {cd['global_cooldown_remaining_sec']} 秒）", cd)
+    if cd["skill_cooldown_remaining_sec"] > 0:
+        return _reject("rejected_cooldown", f"同知识点冷却中（还剩 {cd['skill_cooldown_remaining_sec']} 秒）", cd)
+
+    # 8. 难度单局硬上限截断 + 重复游玩阶梯衰减
+    tier_capped = min(int(body.reward_stars), int(rule["max_stars"]))
+    decay_factor, decayed, recent_cnt, mastered = compute_decay(
+        conn,
+        pid,
+        domain=eff_domain,
+        skill_tag=eff_skill_tag,
+        difficulty_tier=tier,
+        base_stars=tier_capped,
+        today=day,
+        repeat_decay_enabled=cfg["repeat_decay_enabled"],
+        knowledge_points=eff_kps,
+    )
+    ev_info.update({
+        "tier_capped": tier_capped,
+        "recent_7d_awards": recent_cnt,
+        "is_mastered": mastered,
+        "decay_factor": decay_factor,
+        "knowledge_points": eff_kps,
+        "meta_category": eff_domain,
+    })
+    if decayed <= 0:
+        msg = "该知识点孩子已熟练掌握，同难度重玩不再加星（照样欢迎开心巩固）" if mastered else "近 7 天同知识点重复游玩已衰减归零，鼓励升难度或学新内容赢新星"
+        return _reject("decayed_to_zero", msg, ev_info)
+
+    # 9. 双池每日限额裁切
+    tot_rem = max(0, cfg["daily_total_limit"] - tot_earned)
+    ai_rem = max(0, cfg["daily_ai_limit"] - ai_earned)
+    if ai_rem <= 0:
+        return _reject("capped_ai_daily", f"今日 AI 自主发星额度已满（{ai_earned}/{cfg['daily_ai_limit']}）", ev_info)
+    if tot_rem <= 0:
+        return _reject("capped_daily", f"今日总星星罐子已满（{tot_earned}/{cfg['daily_total_limit']}）", ev_info)
+
+    awarded = min(decayed, tot_rem, ai_rem)
+    new_total, new_outfits = _apply_stars_to_profile(conn, profile, awarded, outfits)
+    lid = _insert_ledger(
+        conn,
+        pid=pid,
+        day=day,
+        now=now,
+        now_ts=now_ts,
+        source_type=body.source_type,
+        play_mode="normal",
+        tainted_by_ai=True,
+        taint_reason="ai_custom_game" if body.source_type == "ai_custom_game" else "voice_interaction",
+        js_injected=bool(sess["js_injected"]) if sess else False,
+        game_or_lesson_id=(sess["lesson_id"] or sess["session_id"]) if sess else body.skill_tag,
+        game_session_id=sess["session_id"] if sess else (body.game_session_id or ""),
+        title=body.title or (sess["title"] if sess else body.skill_tag),
+        domain=body.domain,
+        skill_tag=body.skill_tag,
+        difficulty_tier=tier,
+        canonical_skill_key=skill_key,
+        requested_stars=int(body.reward_stars),
+        decay_factor=decay_factor,
+        awarded_stars=awarded,
+        balance_after=new_total,
+        ack_verified=True,
+        decision_status="awarded",
+        reason=body.reason or "独立掌握新知识点",
+        evidence=ev_info,
+        idempotency_key=idem,
+    )
+    if sess is not None:
+        conn.execute("UPDATE game_sessions SET status='settled' WHERE session_id=?", (sess["session_id"],))
+    conn.commit()
+    sync_cmd = build_stars_sync_command(
+        awarded=awarded,
+        total_stars=new_total,
+        daily_earned=tot_earned + awarded,
+        daily_limit=cfg["daily_total_limit"],
+        ai_daily_earned=ai_earned + awarded,
+        ai_daily_limit=cfg["daily_ai_limit"],
+        reason=body.reason or "独立掌握新知识点",
+        source_type=body.source_type,
+        js_injected=bool(sess["js_injected"]) if sess else False,
+        new_outfits=new_outfits,
+    )
+    log.info(
+        "stars.awarded profile=%s source=%s tier=%s req=%s decay=%.2f awarded=%s total=%s",
+        pid, body.source_type, tier, body.reward_stars, decay_factor, awarded, new_total,
+    )
+    return {
+        "ok": True,
+        "ledger_id": lid,
+        "decision_status": "awarded",
+        "awarded_stars": awarded,
+        "requested_stars": int(body.reward_stars),
+        "decay_factor": decay_factor,
+        "total_stars": new_total,
+        "new_outfits": new_outfits,
+        "canonical_skill_key": skill_key,
+        "daily_earned": tot_earned + awarded,
+        "daily_limit": cfg["daily_total_limit"],
+        "ai_daily_earned": ai_earned + awarded,
+        "ai_daily_limit": cfg["daily_ai_limit"],
+        "sync_command": sync_cmd,
+    }
+
+
+# ---------- 场景二：JS 注入默认清 0 后显式保留积分（keep_score=x + 专属 ack） ----------
+def keep_score_after_js_inject(
+    conn: sqlite3.Connection,
+    profile: sqlite3.Row,
+    body: KeepScoreAfterJsInjectBody,
+    *,
+    outfits,
+    day: str,
+    now: str,
+    now_ts: float,
+) -> dict[str, Any]:
+    pid = int(profile["id"])
+    # 1. 必须显式指定具体星数 keep_score=x (1~3)
+    if body.keep_score is None or not isinstance(body.keep_score, int) or body.keep_score < 1 or body.keep_score > 3:
+        raise HTTPException(
+            400,
+            detail={
+                "error": "missing_or_invalid_keep_score",
+                "message": "注入 JS 后本局默认清 0；显式声明不清零时必须同时传入具体星数 keep_score（整数 1~3）与 JS 注入专属 ack，绝不接受模糊恢复满分。",
+                "expected_ack": JS_INJECT_ACK,
+            },
+        )
+    # 2. 强校验 JS 注入专属固定文本 ack
+    if (body.ack or "") != JS_INJECT_ACK:
+        _insert_ledger(
+            conn,
+            pid=pid,
+            day=day,
+            now=now,
+            now_ts=now_ts,
+            source_type="js_inject_keep_score",
+            play_mode="normal",
+            tainted_by_ai=True,
+            taint_reason="host_js_injected",
+            js_injected=True,
+            game_or_lesson_id=body.game_session_id or "",
+            game_session_id=body.game_session_id or "",
+            title=body.title or body.skill_tag,
+            domain=body.domain,
+            skill_tag=body.skill_tag,
+            difficulty_tier=body.difficulty_tier,
+            canonical_skill_key=canonical_skill_key_for(body.domain, body.skill_tag, body.difficulty_tier),
+            requested_stars=body.keep_score,
+            decay_factor=0.0,
+            awarded_stars=0,
+            balance_after=int(profile["stars"]),
+            ack_verified=False,
+            decision_status="rejected_ack_mismatch",
+            reason=body.reason or "JS 注入专属 ack 缺失或逐字不匹配",
+            evidence={"provided_ack_len": len(body.ack or "")},
+        )
+        conn.commit()
+        raise HTTPException(
+            400,
+            detail={
+                "error": "keep_score_ack_mismatch",
+                "message": f"注入 JS 后使用 keep_score 保留积分必须逐字传入 JS 注入专属 ack，本局维持 0 颗星。请传 ack=\"{JS_INJECT_ACK}\"",
+                "expected_ack": JS_INJECT_ACK,
+            },
+        )
+    # 3. 强制填写理由说明“为何注入 JS 仍确保孩子独立学习成长”
+    if len((body.reason or "").strip()) < 6:
+        raise HTTPException(
+            400,
+            detail={
+                "error": "missing_reason",
+                "message": "使用 keep_score 保留积分必须在 reason 中说明为何注入 JS 未剥夺孩子的独立学习成长（≥6字）。",
+            },
+        )
+
+    # 4. 查找会话并硬拦显式 play_mode="demo"
+    sess = get_active_session(conn, pid, body.game_session_id)
+    if sess is None:
+        raise HTTPException(
+            404,
+            detail={"error": "session_not_found", "message": "未找到对应的游戏会话，无法保留积分"},
+        )
+    if sess["play_mode"] == "demo" or sess["taint_reason"] == "ai_demo":
+        _insert_ledger(
+            conn,
+            pid=pid,
+            day=day,
+            now=now,
+            now_ts=now_ts,
+            source_type="js_inject_keep_score",
+            play_mode="demo",
+            tainted_by_ai=True,
+            taint_reason="ai_demo",
+            js_injected=bool(sess["js_injected"]),
+            game_or_lesson_id=sess["lesson_id"] or sess["session_id"],
+            game_session_id=sess["session_id"],
+            title=body.title or sess["title"],
+            domain=body.domain,
+            skill_tag=body.skill_tag,
+            difficulty_tier=body.difficulty_tier,
+            canonical_skill_key=canonical_skill_key_for(body.domain, body.skill_tag, body.difficulty_tier),
+            requested_stars=body.keep_score,
+            decay_factor=0.0,
+            awarded_stars=0,
+            balance_after=int(profile["stars"]),
+            ack_verified=True,
+            decision_status="rejected_demo_mode",
+            reason=body.reason,
+            evidence={"session_id": sess["session_id"]},
+        )
+        conn.commit()
+        raise HTTPException(
+            409,
+            detail={
+                "error": "rejected_demo_mode",
+                "message": "显式 AI 演示/代玩局（play_mode=demo）单向锁死禁止使用 keep_score 保留积分。",
+                "session_id": sess["session_id"],
+            },
+        )
+    if not sess["js_injected"]:
+        raise HTTPException(
+            400,
+            detail={
+                "error": "session_not_js_injected",
+                "message": "该会话未发生 JS 注入，请勿调用 keep_score_after_js_inject（自定义游戏请用 award_stars）。",
+                "session_id": sess["session_id"],
+            },
+        )
+
+    # 5. 幂等校验
+    idem = body.idempotency_key or f"keep:{pid}:{sess['session_id']}"
+    prev = conn.execute(
+        "SELECT * FROM star_ledger WHERE profile_id=? AND idempotency_key=?",
+        (pid, idem),
+    ).fetchone()
+    if prev is not None:
+        return {
+            "ok": prev["decision_status"] == "awarded",
+            "idempotent_replay": True,
+            "ledger_id": int(prev["id"]),
+            "decision_status": prev["decision_status"],
+            "awarded_stars": int(prev["awarded_stars"]),
+            "total_stars": int(profile["stars"]),
+            "js_injected": True,
+            "sync_command": None,
+        }
+
+    cfg = get_star_settings(conn, pid, now)
+    tot_earned, ai_earned, _ = _today_usage_counts(conn, pid, day)
+    rule = TIER_RULES[body.difficulty_tier]
+    meta_kp = extract_meta_knowledge(
+        body.meta,
+        fallback_domain=body.domain,
+        fallback_skill_tag=body.skill_tag,
+        explicit_knowledge_points=body.knowledge_points,
+    )
+    eff_domain = meta_kp["category"]
+    eff_skill_tag = meta_kp["primary_skill_tag"]
+    eff_kps = meta_kp["knowledge_points"]
+    skill_key = canonical_skill_key_for(eff_domain, eff_skill_tag, body.difficulty_tier)
+
+    def _reject(status_code: str, msg: str, ev_extra: dict[str, Any] | None = None) -> dict[str, Any]:
+        lid = _insert_ledger(
+            conn,
+            pid=pid,
+            day=day,
+            now=now,
+            now_ts=now_ts,
+            source_type="js_inject_keep_score",
+            play_mode="normal",
+            tainted_by_ai=True,
+            taint_reason=sess["taint_reason"] or "host_js_injected",
+            js_injected=True,
+            game_or_lesson_id=sess["lesson_id"] or sess["session_id"],
+            game_session_id=sess["session_id"],
+            title=body.title or sess["title"] or body.skill_tag,
+            domain=body.domain,
+            skill_tag=body.skill_tag,
+            difficulty_tier=body.difficulty_tier,
+            canonical_skill_key=skill_key,
+            requested_stars=int(body.keep_score or 0),
+            decay_factor=0.0,
+            awarded_stars=0,
+            balance_after=int(profile["stars"]),
+            ack_verified=True,
+            decision_status=status_code,
+            reason=body.reason,
+            evidence=ev_extra or {},
+            idempotency_key=idem if status_code in ("decayed_to_zero", "capped_daily", "capped_ai_daily") else None,
+        )
+        conn.commit()
+        return {
+            "ok": False,
+            "ledger_id": lid,
+            "decision_status": status_code,
+            "message": msg,
+            "awarded_stars": 0,
+            "total_stars": int(profile["stars"]),
+            "js_injected": True,
+            "sync_command": None,
+        }
+
+    if cfg["ai_award_paused"] or cfg["daily_ai_limit"] <= 0:
+        return _reject("rejected_paused", "家长已暂停 AI 发星与保留积分")
+
+    # 客观反水局校验
+    elapsed = max(0, int(round(now_ts - float(sess["started_ts"]))))
+    dur = int(sess["host_duration_sec"]) if int(sess["host_duration_sec"]) > 0 else elapsed
+    if body.duration_sec is not None:
+        dur = min(dur, int(body.duration_sec)) if dur > 0 else 0
+    q_cnt = int(sess["valid_questions"]) if int(sess["valid_questions"]) > 0 else int(body.valid_questions or 0)
+    c_cnt = int(sess["correct_count"]) if int(sess["valid_questions"]) > 0 else int(body.correct_count or 0)
+    acc = (c_cnt / q_cnt) if q_cnt > 0 else 0.0
+    ev_info = {
+        "session_id": sess["session_id"],
+        "taint_reason": sess["taint_reason"],
+        "js_inject_count": int(sess["js_inject_count"]),
+        "host_duration_sec": dur,
+        "valid_questions": q_cnt,
+        "correct_count": c_cnt,
+        "accuracy": round(acc, 3),
+    }
+    if dur < rule["min_duration_sec"] or q_cnt < rule["min_questions"] or acc < rule["min_accuracy"]:
+        return _reject(
+            "rejected_trivial",
+            f"JS 注入局保留积分未达到 {body.difficulty_tier} 反水局门槛（耗时 {dur}s/{rule['min_duration_sec']}s，题数 {q_cnt}/{rule['min_questions']}）",
+            ev_info,
+        )
+
+    # 冷却
+    cd = _cooldowns(conn, pid, now_ts, skill_key=skill_key)
+    if cd["global_cooldown_remaining_sec"] > 0:
+        return _reject("rejected_cooldown", f"AI 发星全局冷却中（还剩 {cd['global_cooldown_remaining_sec']} 秒）", cd)
+    if cd["skill_cooldown_remaining_sec"] > 0:
+        return _reject("rejected_cooldown", f"同知识点冷却中（还剩 {cd['skill_cooldown_remaining_sec']} 秒）", cd)
+
+    # 难度档裁切 + 重复衰减 + 双池每日配额四重裁切
+    tier_capped = min(int(body.keep_score), int(rule["max_stars"]))
+    decay_factor, decayed, recent_cnt, mastered = compute_decay(
+        conn,
+        pid,
+        domain=eff_domain,
+        skill_tag=eff_skill_tag,
+        difficulty_tier=body.difficulty_tier,
+        base_stars=tier_capped,
+        today=day,
+        repeat_decay_enabled=cfg["repeat_decay_enabled"],
+        knowledge_points=eff_kps,
+    )
+    ev_info.update({
+        "tier_capped": tier_capped,
+        "recent_7d_awards": recent_cnt,
+        "is_mastered": mastered,
+        "decay_factor": decay_factor,
+        "knowledge_points": eff_kps,
+        "meta_category": eff_domain,
+    })
+    if decayed <= 0:
+        return _reject("decayed_to_zero", "该知识点已熟练或近 7 天重复衰减归零，维持 0 颗星", ev_info)
+
+    tot_rem = max(0, cfg["daily_total_limit"] - tot_earned)
+    ai_rem = max(0, cfg["daily_ai_limit"] - ai_earned)
+    if ai_rem <= 0:
+        return _reject("capped_ai_daily", f"今日 AI 自主发星子上限已满（{ai_earned}/{cfg['daily_ai_limit']}）", ev_info)
+    if tot_rem <= 0:
+        return _reject("capped_daily", f"今日总星星上限已满（{tot_earned}/{cfg['daily_total_limit']}）", ev_info)
+
+    awarded = min(decayed, tot_rem, ai_rem)
+    new_total, new_outfits = _apply_stars_to_profile(conn, profile, awarded, outfits)
+    lid = _insert_ledger(
+        conn,
+        pid=pid,
+        day=day,
+        now=now,
+        now_ts=now_ts,
+        source_type="js_inject_keep_score",
+        play_mode="normal",
+        tainted_by_ai=True,
+        taint_reason=sess["taint_reason"] or "host_js_injected",
+        js_injected=True,
+        game_or_lesson_id=sess["lesson_id"] or sess["session_id"],
+        game_session_id=sess["session_id"],
+        title=body.title or sess["title"] or body.skill_tag,
+        domain=body.domain,
+        skill_tag=body.skill_tag,
+        difficulty_tier=body.difficulty_tier,
+        canonical_skill_key=skill_key,
+        requested_stars=int(body.keep_score),
+        decay_factor=decay_factor,
+        awarded_stars=awarded,
+        balance_after=new_total,
+        ack_verified=True,
+        decision_status="awarded",
+        reason=f"【含 JS 注入 · keep_score 保留】{body.reason.strip()}",
+        evidence=ev_info,
+        idempotency_key=idem,
+    )
+    conn.execute(
+        "UPDATE game_sessions SET keep_score_applied=1, keep_score_stars=?, status='settled' WHERE session_id=?",
+        (awarded, sess["session_id"]),
+    )
+    conn.commit()
+    sync_cmd = build_stars_sync_command(
+        awarded=awarded,
+        total_stars=new_total,
+        daily_earned=tot_earned + awarded,
+        daily_limit=cfg["daily_total_limit"],
+        ai_daily_earned=ai_earned + awarded,
+        ai_daily_limit=cfg["daily_ai_limit"],
+        reason=f"含 JS 注入保留积分：{body.reason.strip()}",
+        source_type="js_inject_keep_score",
+        js_injected=True,
+        new_outfits=new_outfits,
+    )
+    log.info(
+        "stars.keep_score profile=%s sid=%s keep=%s awarded=%s total=%s",
+        pid, sess["session_id"], body.keep_score, awarded, new_total,
+    )
+    return {
+        "ok": True,
+        "ledger_id": lid,
+        "decision_status": "awarded",
+        "awarded_stars": awarded,
+        "requested_stars": int(body.keep_score),
+        "decay_factor": decay_factor,
+        "total_stars": new_total,
+        "new_outfits": new_outfits,
+        "js_injected": True,
+        "flagged_for_parent": True,
+        "canonical_skill_key": skill_key,
+        "daily_earned": tot_earned + awarded,
+        "daily_limit": cfg["daily_total_limit"],
+        "ai_daily_earned": ai_earned + awarded,
+        "ai_daily_limit": cfg["daily_ai_limit"],
+        "sync_command": sync_cmd,
+    }
+
+
+# ---------- 家长手动微调星星 ----------
+def parent_adjust_stars(
+    conn: sqlite3.Connection,
+    profile: sqlite3.Row,
+    body: ParentStarAdjustBody,
+    *,
+    outfits,
+    day: str,
+    now: str,
+    now_ts: float,
+) -> dict[str, Any]:
+    if body.delta == 0:
+        raise HTTPException(422, "调整星数不能为 0")
+    pid = int(profile["id"])
+    cfg = get_star_settings(conn, pid, now)
+    tot_earned, ai_earned, _ = _today_usage_counts(conn, pid, day)
+    before = int(profile["stars"])
+    new_total, new_outfits = _apply_stars_to_profile(conn, profile, body.delta, outfits)
+    actual_delta = new_total - before
+    lid = _insert_ledger(
+        conn,
+        pid=pid,
+        day=day,
+        now=now,
+        now_ts=now_ts,
+        source_type="parent_adjust",
+        play_mode="normal",
+        tainted_by_ai=False,
+        taint_reason="",
+        js_injected=False,
+        game_or_lesson_id="parent_manual",
+        game_session_id="",
+        title="家长手动微调",
+        domain="",
+        skill_tag="",
+        difficulty_tier="",
+        canonical_skill_key="",
+        requested_stars=body.delta,
+        decay_factor=1.0,
+        awarded_stars=actual_delta,
+        balance_after=new_total,
+        ack_verified=True,
+        decision_status="awarded",
+        reason=body.reason.strip(),
+        evidence={"before": before, "after": new_total},
+    )
+    conn.commit()
+    sync_cmd = build_stars_sync_command(
+        awarded=actual_delta,
+        total_stars=new_total,
+        daily_earned=tot_earned,
+        daily_limit=cfg["daily_total_limit"],
+        ai_daily_earned=ai_earned,
+        ai_daily_limit=cfg["daily_ai_limit"],
+        reason=f"家长微调：{body.reason.strip()}",
+        source_type="parent_adjust",
+        js_injected=False,
+        new_outfits=new_outfits,
+    )
+    return {
+        "ok": True,
+        "ledger_id": lid,
+        "delta": actual_delta,
+        "total_stars": new_total,
+        "new_outfits": new_outfits,
+        "sync_command": sync_cmd,
+    }

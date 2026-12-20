@@ -19,6 +19,11 @@ def _flag(name: str, default: bool) -> bool:
 @dataclass
 class Settings:
     db_path: Path = field(default_factory=lambda: Path(os.environ.get("KIDS_DB", ROOT / "data" / "kids.db")))
+    learning_memory_dir: Path | None = field(
+        default_factory=lambda: Path(os.environ["KIDS_LEARNING_MEMORY_DIR"])
+        if os.environ.get("KIDS_LEARNING_MEMORY_DIR", "").strip()
+        else None
+    )
     courses_dir: Path = field(default_factory=lambda: Path(os.environ.get("KIDS_COURSES_DIR", ROOT / "courses")))
     templates_dir: Path = field(default_factory=lambda: Path(os.environ.get("KIDS_TEMPLATES_DIR", ROOT / "templates")))
     media_dir: Path = field(default_factory=lambda: Path(os.environ.get("KIDS_MEDIA_DIR", ROOT / "media")))
@@ -54,3 +59,11 @@ class Settings:
     bridge_idle_threshold_sec: int = 20
     bridge_screenshot_cooldown_sec: int = 10
     bridge_screenshot_max_bytes: int = 200 * 1024
+
+    def resolved_learning_memory_dir(self) -> Path:
+        """返回孩子学习程度记忆档案独立落盘目录，严格禁止指向属主个人 /data/memory。"""
+        base = self.learning_memory_dir if self.learning_memory_dir is not None else (self.db_path.parent / "learning_memory")
+        resolved = base.resolve()
+        if str(resolved) == "/data/memory" or str(resolved).startswith("/data/memory/"):
+            raise ValueError("学习记忆档案严禁写入或读取 /data/memory 目录")
+        return resolved

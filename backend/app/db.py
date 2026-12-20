@@ -97,7 +97,125 @@ CREATE TABLE IF NOT EXISTS site_agent_bindings (
   updated_at TEXT NOT NULL,
   PRIMARY KEY (site_id, owner_id)
 );
+
+CREATE TABLE IF NOT EXISTS profile_star_settings (
+  profile_id INTEGER PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE,
+  daily_total_limit INTEGER NOT NULL DEFAULT 15,
+  daily_ai_limit INTEGER NOT NULL DEFAULT 8,
+  repeat_decay_enabled INTEGER NOT NULL DEFAULT 1,
+  ai_award_paused INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS game_sessions (
+  session_id TEXT PRIMARY KEY,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  source_type TEXT NOT NULL DEFAULT 'builtin',
+  lesson_id TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL DEFAULT '',
+  domain TEXT NOT NULL DEFAULT '',
+  template TEXT NOT NULL DEFAULT '',
+  play_mode TEXT NOT NULL DEFAULT 'normal',
+  tainted_by_ai INTEGER NOT NULL DEFAULT 0,
+  taint_reason TEXT NOT NULL DEFAULT '',
+  js_injected INTEGER NOT NULL DEFAULT 0,
+  js_inject_count INTEGER NOT NULL DEFAULT 0,
+  keep_score_applied INTEGER NOT NULL DEFAULT 0,
+  keep_score_stars INTEGER NOT NULL DEFAULT 0,
+  started_at TEXT NOT NULL,
+  started_ts REAL NOT NULL,
+  ended_at TEXT,
+  ended_ts REAL,
+  host_duration_sec INTEGER NOT NULL DEFAULT 0,
+  valid_questions INTEGER NOT NULL DEFAULT 0,
+  correct_count INTEGER NOT NULL DEFAULT 0,
+  wrong_count INTEGER NOT NULL DEFAULT 0,
+  score INTEGER,
+  cleared INTEGER NOT NULL DEFAULT 0,
+  evidence_json TEXT NOT NULL DEFAULT '{}',
+  status TEXT NOT NULL DEFAULT 'active'
+);
+CREATE INDEX IF NOT EXISTS idx_game_sessions_profile ON game_sessions(profile_id, started_ts DESC);
+
+CREATE TABLE IF NOT EXISTS star_ledger (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  day TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  created_ts REAL NOT NULL,
+  source_type TEXT NOT NULL,
+  play_mode TEXT NOT NULL DEFAULT 'normal',
+  tainted_by_ai INTEGER NOT NULL DEFAULT 0,
+  taint_reason TEXT NOT NULL DEFAULT '',
+  js_injected INTEGER NOT NULL DEFAULT 0,
+  game_or_lesson_id TEXT NOT NULL DEFAULT '',
+  game_session_id TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL DEFAULT '',
+  domain TEXT NOT NULL DEFAULT '',
+  skill_tag TEXT NOT NULL DEFAULT '',
+  difficulty_tier TEXT NOT NULL DEFAULT '',
+  canonical_skill_key TEXT NOT NULL DEFAULT '',
+  requested_stars INTEGER NOT NULL DEFAULT 0,
+  decay_factor REAL NOT NULL DEFAULT 1.0,
+  awarded_stars INTEGER NOT NULL DEFAULT 0,
+  balance_after INTEGER NOT NULL DEFAULT 0,
+  ack_verified INTEGER NOT NULL DEFAULT 0,
+  decision_status TEXT NOT NULL,
+  reason TEXT NOT NULL DEFAULT '',
+  evidence_json TEXT NOT NULL DEFAULT '{}',
+  idempotency_key TEXT UNIQUE
+);
+CREATE INDEX IF NOT EXISTS idx_star_ledger_profile_day ON star_ledger(profile_id, day, id DESC);
+CREATE INDEX IF NOT EXISTS idx_star_ledger_skill_key ON star_ledger(profile_id, canonical_skill_key, day);
+
+CREATE TABLE IF NOT EXISTS learning_skills (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  domain TEXT NOT NULL,
+  skill_tag TEXT NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'learning',
+  boundary_note TEXT NOT NULL DEFAULT '',
+  stuck_point TEXT NOT NULL DEFAULT '',
+  practice_count INTEGER NOT NULL DEFAULT 0,
+  recent_accuracy REAL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(profile_id, domain, skill_tag)
+);
+CREATE INDEX IF NOT EXISTS idx_learning_skills_profile ON learning_skills(profile_id, domain);
+
+CREATE TABLE IF NOT EXISTS learning_memory_meta (
+  profile_id INTEGER PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE,
+  version INTEGER NOT NULL DEFAULT 1,
+  age_pace TEXT NOT NULL DEFAULT '',
+  interests_json TEXT NOT NULL DEFAULT '[]',
+  learning_hanzi_json TEXT NOT NULL DEFAULT '[]',
+  mistake_pairs_json TEXT NOT NULL DEFAULT '[]',
+  oral_note TEXT NOT NULL DEFAULT '',
+  milestones_json TEXT NOT NULL DEFAULT '[]',
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS learning_memory_revisions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  version INTEGER NOT NULL,
+  actor TEXT NOT NULL DEFAULT 'agent',
+  summary TEXT NOT NULL DEFAULT '',
+  snapshot_json TEXT NOT NULL,
+  markdown TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_learning_memory_rev_profile ON learning_memory_revisions(profile_id, version DESC);
 """
+
+_RESULTS_EXTRA_COLS: tuple[tuple[str, str], ...] = (
+    ("play_mode", "TEXT NOT NULL DEFAULT 'normal'"),
+    ("tainted_by_ai", "INTEGER NOT NULL DEFAULT 0"),
+    ("taint_reason", "TEXT NOT NULL DEFAULT ''"),
+    ("js_injected", "INTEGER NOT NULL DEFAULT 0"),
+    ("game_session_id", "TEXT NOT NULL DEFAULT ''"),
+)
 
 
 def init_db(path: Path) -> None:
@@ -110,6 +228,10 @@ def init_db(path: Path) -> None:
         dyn_cols = {r[1] for r in conn.execute("PRAGMA table_info(dynamic_lessons)").fetchall()}
         if "meta_json" not in dyn_cols:
             conn.execute("ALTER TABLE dynamic_lessons ADD COLUMN meta_json TEXT NOT NULL DEFAULT '{}'")
+        existing_cols = {row[1] for row in conn.execute("PRAGMA table_info(results)").fetchall()}
+        for col_name, col_def in _RESULTS_EXTRA_COLS:
+            if col_name not in existing_cols:
+                conn.execute(f"ALTER TABLE results ADD COLUMN {col_name} {col_def}")
         conn.commit()
     finally:
         conn.close()

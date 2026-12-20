@@ -157,13 +157,23 @@ def test_landscape_full_flow(server, browser, shots_dir):
         frame.locator('[data-testid="html-wrong"]').click()
         page.wait_for_timeout(300)
         frame.locator('[data-testid="html-right"]').click()
-        wait_celebrate(page, 2)
-        page.wait_for_timeout(250)
+        page.wait_for_timeout(500)
         shot(page, shots_dir, "08-landscape-html-reward.png")
-        st = get_state(page)
-        assert st["stars"] == 5
-        rows = db_rows(server["db_path"], "SELECT lesson_id, score, stars, wrong_count FROM results WHERE profile_id=? ORDER BY id", (pid,))
-        assert rows[-1] == {"lesson_id": "adhoc-stage2-html", "score": 82, "stars": 2, "wrong_count": 1}
+        # 目标 #714 默认清零安全阀：AI/自定义 HTML 沙箱默认 0 星且不污染识字与统计
+        st_html = get_state(page)
+        assert st_html["stars"] == 3 and st_html["gameSession"]["taintedByAi"] is True
+        rows_html = db_rows(server["db_path"], "SELECT lesson_id, score, stars, stars_awarded, wrong_count, tainted_by_ai FROM results WHERE profile_id=? ORDER BY id", (pid,))
+        assert rows_html[-1] == {"lesson_id": "ai-custom-html", "score": 82, "stars": 2, "stars_awarded": 0, "wrong_count": 1, "tainted_by_ai": 1}
+
+        # 再通过真实内置识字课结算（score 82, wrong 1 → +2 星至 5 星、识字 3 字），供后续换装间与家长看板全量核验
+        lit_res = api_fetch(page, "POST", f"/api/profiles/{pid}/lesson-result", {
+            "lesson_id": "sample-literacy-1", "pack_id": "sample", "domain": "literacy", "template": "flash_card",
+            "score": 82, "attempts": 2, "wrong_count": 1, "hints_used": 0, "duration_sec": 12,
+            "learned_chars": ["山", "日", "月"], "wrong_details": [],
+        })
+        assert lit_res["status"] == 200 and lit_res["data"]["stars_awarded"] == 2 and lit_res["data"]["total_stars"] == 5
+        assert push_command(page, {"op": "stars.sync", "awarded": 2, "total_stars": 5, "daily_earned": 5, "daily_limit": 15, "new_outfits": lit_res["data"]["new_outfits"]})["status"] == 200
+        page.wait_for_function("window.__kidsIsland.getState().stars === 5", timeout=6000)
         hanzi = db_rows(server["db_path"], "SELECT hanzi FROM known_hanzi WHERE profile_id=? ORDER BY hanzi", (pid,))
         assert [r["hanzi"] for r in hanzi] == ["山", "日", "月"]
 
@@ -406,8 +416,18 @@ def test_portrait_full_flow(server, browser, shots_dir):
         page.wait_for_timeout(350)
         shot(page, shots_dir, "portrait-05-html.png")
         frame.locator('[data-testid="portrait-html-go"]').click()
-        wait_celebrate(page, 2)
-        page.wait_for_timeout(250)
+        page.wait_for_timeout(500)
+        # 目标 #714 默认清零安全阀：自定义 HTML 沙箱默认 0 星不直刷
+        assert get_state(page)["stars"] == 3 and get_state(page)["gameSession"]["taintedByAi"] is True
+        # 再通过真实内置识字课结算（+3 星至 6 星、识字 3 字），用于后续 6 星解锁小皇冠配饰与家长看板核验
+        lit_p = api_fetch(page, "POST", f"/api/profiles/{pid}/lesson-result", {
+            "lesson_id": "sample-literacy-1", "pack_id": "sample", "domain": "literacy", "template": "flash_card",
+            "score": 100, "attempts": 1, "wrong_count": 0, "hints_used": 0, "duration_sec": 12,
+            "learned_chars": ["山", "日", "月"], "wrong_details": [],
+        })
+        assert lit_p["status"] == 200 and lit_p["data"]["stars_awarded"] == 3 and lit_p["data"]["total_stars"] == 6
+        assert push_command(page, {"op": "stars.sync", "awarded": 3, "total_stars": 6, "daily_earned": 6, "daily_limit": 15, "new_outfits": lit_p["data"]["new_outfits"]})["status"] == 200
+        page.wait_for_function("window.__kidsIsland.getState().stars === 6", timeout=6000)
         assert get_state(page)["stars"] == 6
 
         # image 主舞台
@@ -482,7 +502,7 @@ def test_portrait_full_flow(server, browser, shots_dir):
         page.click('[data-testid="close-parent"]')
         page.wait_for_timeout(250)
         assert_layout(page, 768, 1024, "竖屏结束状态")
-        rows = db_rows(server["db_path"], "SELECT COUNT(*) AS n FROM results WHERE profile_id=?", (pid,))[0]
+        rows = db_rows(server["db_path"], "SELECT COUNT(*) AS n FROM results WHERE profile_id=? AND tainted_by_ai=0", (pid,))[0]
         assert rows["n"] == 2
         assert not page_errors, page_errors
     finally:

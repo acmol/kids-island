@@ -1,0 +1,493 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kids-island.local/schemas/master_syllabus.schema.json",
+  "title": "Kids Island K-G5 Master Syllabus",
+  "description": "小小AI启蒙岛幼儿园小班至小学五年级（K-G5）全学科综合教学大纲、现状盘点、缺口矩阵与补齐游戏立项路线图 Schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "title",
+    "generated_at",
+    "goal_ref",
+    "scope",
+    "meta_alignment",
+    "sources",
+    "stages",
+    "subjects",
+    "modules",
+    "current_inventory",
+    "gap_matrix",
+    "game_roadmap"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 5
+    },
+    "generated_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "goal_ref": {
+      "type": "string",
+      "pattern": "^#[0-9]+$"
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min_stage", "max_stage", "target_age_range", "parallel_goals", "notes"],
+      "properties": {
+        "min_stage": { "type": "string" },
+        "max_stage": { "type": "string" },
+        "target_age_range": { "type": "string" },
+        "parallel_goals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["goal_ref", "title", "status", "covered_module_ids"],
+            "properties": {
+              "goal_ref": { "type": "string", "pattern": "^#[0-9]+$" },
+              "title": { "type": "string", "minLength": 2 },
+              "status": { "type": "string", "enum": ["in_progress", "planned", "done"] },
+              "covered_module_ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string" }
+              }
+            }
+          }
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "meta_alignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "catalog_ref",
+        "catalog_version",
+        "existing_stage_codes",
+        "extended_stage_codes",
+        "existing_categories",
+        "extended_categories",
+        "difficulty_scale",
+        "skill_key_pattern"
+      ],
+      "properties": {
+        "catalog_ref": { "type": "string" },
+        "catalog_version": { "type": "string" },
+        "existing_stage_codes": {
+          "type": "array",
+          "minItems": 7,
+          "items": { "type": "string" }
+        },
+        "extended_stage_codes": {
+          "type": "array",
+          "minItems": 6,
+          "items": { "type": "string" }
+        },
+        "existing_categories": {
+          "type": "array",
+          "minItems": 8,
+          "items": { "type": "string" }
+        },
+        "extended_categories": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "domain", "description"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]+$" },
+              "name": { "type": "string", "minLength": 2 },
+              "domain": { "type": "string", "enum": ["math", "literacy", "coding", "science", "english"] },
+              "description": { "type": "string", "minLength": 4 }
+            }
+          }
+        },
+        "difficulty_scale": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "label", "stage_hint", "in_existing_meta"],
+            "properties": {
+              "code": { "type": "string", "pattern": "^L[1-5]$" },
+              "label": { "type": "string" },
+              "stage_hint": { "type": "string" },
+              "in_existing_meta": { "type": "boolean" }
+            }
+          }
+        },
+        "skill_key_pattern": { "type": "string" }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "source_type",
+          "organization",
+          "title",
+          "url",
+          "version_or_year",
+          "coverage_stages",
+          "key_takeaways"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^src\\.[a-z0-9_]+$" },
+          "source_type": {
+            "type": "string",
+            "enum": ["national_standard", "textbook", "premium_institution", "international_standard"]
+          },
+          "organization": { "type": "string", "minLength": 2 },
+          "title": { "type": "string", "minLength": 3 },
+          "url": { "type": "string", "pattern": "^https?://" },
+          "version_or_year": { "type": "string" },
+          "coverage_stages": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "key_takeaways": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 5 }
+          }
+        }
+      }
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "order",
+          "name",
+          "grade_group",
+          "age_range",
+          "meta_stage_codes",
+          "in_existing_catalog",
+          "cognitive_profile",
+          "grade_benchmarks"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "preschool_3_4",
+              "preschool_4_5",
+              "preschool_5_6",
+              "grade1",
+              "grade2",
+              "grade3",
+              "grade4",
+              "grade5"
+            ]
+          },
+          "order": { "type": "integer", "minimum": 1, "maximum": 8 },
+          "name": { "type": "string", "minLength": 3 },
+          "grade_group": { "type": "string", "enum": ["kindergarten", "lower_primary", "middle_primary", "upper_primary"] },
+          "age_range": { "type": "string", "pattern": "^[0-9]+-[0-9]+$" },
+          "meta_stage_codes": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "in_existing_catalog": { "type": "boolean" },
+          "cognitive_profile": { "type": "string", "minLength": 10 },
+          "grade_benchmarks": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["chinese", "math_logic", "english", "science_life"],
+            "properties": {
+              "chinese": { "type": "string", "minLength": 6 },
+              "math_logic": { "type": "string", "minLength": 6 },
+              "english": { "type": "string", "minLength": 6 },
+              "science_life": { "type": "string", "minLength": 6 }
+            }
+          }
+        }
+      }
+    },
+    "subjects": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "domain_mapping", "meta_categories", "description", "sub_domains"],
+        "properties": {
+          "id": { "type": "string", "enum": ["chinese", "math_logic", "english", "science_life"] },
+          "name": { "type": "string", "minLength": 2 },
+          "domain_mapping": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "meta_categories": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "description": { "type": "string", "minLength": 6 },
+          "sub_domains": {
+            "type": "array",
+            "minItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "name", "description"],
+              "properties": {
+                "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]+$" },
+                "name": { "type": "string", "minLength": 2 },
+                "description": { "type": "string", "minLength": 4 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "modules": {
+      "type": "array",
+      "minItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "stage_id",
+          "semester",
+          "meta_stage_codes",
+          "subject_id",
+          "sub_domain_id",
+          "meta_category",
+          "title",
+          "difficulty",
+          "knowledge_points",
+          "target_metrics",
+          "recommended_game_patterns",
+          "prerequisites",
+          "existing_catalog_kp_ids",
+          "coverage_status",
+          "parallel_goal_ref",
+          "source_refs"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+\\.[a-z0-9_]+$" },
+          "stage_id": { "type": "string" },
+          "semester": { "type": "string", "enum": ["all", "up", "down"] },
+          "meta_stage_codes": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "subject_id": { "type": "string", "enum": ["chinese", "math_logic", "english", "science_life"] },
+          "sub_domain_id": { "type": "string" },
+          "meta_category": { "type": "string" },
+          "title": { "type": "string", "minLength": 4 },
+          "difficulty": { "type": "string", "enum": ["L1", "L2", "L3", "L4", "L5"] },
+          "knowledge_points": {
+            "type": "array",
+            "minItems": 2,
+            "items": { "type": "string", "minLength": 3 }
+          },
+          "target_metrics": { "type": "string", "minLength": 6 },
+          "recommended_game_patterns": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 4 }
+          },
+          "prerequisites": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "existing_catalog_kp_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "coverage_status": {
+            "type": "string",
+            "enum": ["covered", "partial", "in_progress_parallel", "gap"]
+          },
+          "parallel_goal_ref": {
+            "type": ["string", "null"]
+          },
+          "source_refs": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^src\\.[a-z0-9_]+$" }
+          }
+        }
+      }
+    },
+    "current_inventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "audit_date",
+        "audit_command",
+        "total_formal_lessons",
+        "sample_lessons",
+        "lessons_with_meta",
+        "meta_coverage_pct",
+        "multi_kp_lessons",
+        "existing_catalog_kp_total",
+        "existing_catalog_kp_covered",
+        "existing_catalog_kp_uncovered",
+        "existing_catalog_kp_weak",
+        "existing_hanzi_unique_covered",
+        "grade1_2_hanzi_coverage_pct",
+        "course_packs",
+        "templates"
+      ],
+      "properties": {
+        "audit_date": { "type": "string" },
+        "audit_command": { "type": "string" },
+        "total_formal_lessons": { "type": "integer", "minimum": 1 },
+        "sample_lessons": { "type": "integer", "minimum": 0 },
+        "lessons_with_meta": { "type": "integer", "minimum": 1 },
+        "meta_coverage_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "multi_kp_lessons": { "type": "integer", "minimum": 0 },
+        "existing_catalog_kp_total": { "type": "integer", "minimum": 1 },
+        "existing_catalog_kp_covered": { "type": "integer", "minimum": 0 },
+        "existing_catalog_kp_uncovered": { "type": "integer", "minimum": 0 },
+        "existing_catalog_kp_weak": { "type": "integer", "minimum": 0 },
+        "existing_hanzi_unique_covered": { "type": "integer", "minimum": 0 },
+        "grade1_2_hanzi_coverage_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "course_packs": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "week_count", "lesson_count", "scope_note"],
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "week_count": { "type": "integer", "minimum": 1 },
+              "lesson_count": { "type": "integer", "minimum": 1 },
+              "scope_note": { "type": "string" }
+            }
+          }
+        },
+        "templates": {
+          "type": "array",
+          "minItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "has_schema", "formal_usage_count", "role"],
+            "properties": {
+              "id": { "type": "string" },
+              "has_schema": { "type": "boolean" },
+              "formal_usage_count": { "type": "integer", "minimum": 0 },
+              "role": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "gap_matrix": {
+      "type": "array",
+      "minItems": 32,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stage_id",
+          "subject_id",
+          "status",
+          "existing_lesson_estimate",
+          "module_ids",
+          "existing_highlights",
+          "key_gaps",
+          "parallel_note"
+        ],
+        "properties": {
+          "stage_id": { "type": "string" },
+          "subject_id": { "type": "string", "enum": ["chinese", "math_logic", "english", "science_life"] },
+          "status": { "type": "string", "enum": ["covered", "partial", "in_progress_parallel", "gap"] },
+          "existing_lesson_estimate": { "type": "integer", "minimum": 0 },
+          "module_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "existing_highlights": { "type": "string" },
+          "key_gaps": { "type": "string" },
+          "parallel_note": { "type": "string" }
+        }
+      }
+    },
+    "game_roadmap": {
+      "type": "array",
+      "minItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "priority",
+          "title",
+          "subject_id",
+          "stage_ids",
+          "module_ids",
+          "template_strategy",
+          "core_gameplay",
+          "estimated_effort",
+          "dependencies",
+          "acceptance_criteria",
+          "compliance_and_assets"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^G-P[0-2]-[0-9]{2}$" },
+          "priority": { "type": "string", "enum": ["P0", "P1", "P2"] },
+          "title": { "type": "string", "minLength": 6 },
+          "subject_id": { "type": "string", "enum": ["chinese", "math_logic", "english", "science_life"] },
+          "stage_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "module_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "template_strategy": { "type": "string", "minLength": 6 },
+          "core_gameplay": { "type": "string", "minLength": 15 },
+          "estimated_effort": { "type": "string", "minLength": 4 },
+          "dependencies": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "acceptance_criteria": {
+            "type": "array",
+            "minItems": 2,
+            "items": { "type": "string", "minLength": 8 }
+          },
+          "compliance_and_assets": { "type": "string", "minLength": 6 }
+        }
+      }
+    }
+  }
+}

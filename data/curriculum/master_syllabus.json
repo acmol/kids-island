@@ -1,0 +1,3550 @@
+{
+  "schema_version": "1.0.0",
+  "title": "小小AI启蒙岛 K–G5（幼儿园小班至小学五年级）权威与高端教培综合教学大纲",
+  "generated_at": "2026-12-22",
+  "goal_ref": "#790",
+  "scope": {
+    "min_stage": "preschool_3_4",
+    "max_stage": "grade5",
+    "target_age_range": "3-11",
+    "parallel_goals": [
+      {
+        "goal_ref": "#791",
+        "title": "启蒙岛全量分年级识字大纲实装（幼儿园至小学五年级全部大纲字、按需懒加载与分级识字玩法）并上线",
+        "status": "in_progress",
+        "covered_module_ids": [
+          "k45.chinese.pictograph_64_story",
+          "k56.chinese.hanzi_bridge_story",
+          "g1.chinese.hanzi_700_strokes",
+          "g2.chinese.hanzi_1600_dictionary",
+          "g3.chinese.hanzi_2100_vocab",
+          "g4.chinese.hanzi_2500_grammar",
+          "g5.chinese.hanzi_3000_etymology"
+        ]
+      },
+      {
+        "goal_ref": "#792",
+        "title": "启蒙岛完整汉语拼音学习体系与绘本互动游戏（23声母/24韵母/16整体认读/声调拼读规则）并上线",
+        "status": "in_progress",
+        "covered_module_ids": [
+          "k56.chinese.pinyin_intro",
+          "g1.chinese.pinyin_complete"
+        ]
+      }
+    ],
+    "notes": "本总纲整合国家权威课标与头部高端教培公开体系，为启蒙岛 K–G5 全学科课程建设、#735 知识图谱升级及主控逐项派发补齐游戏提供唯一结构化蓝图。与并行目标 #791/#792 严格协同，不重复立项。"
+  },
+  "meta_alignment": {
+    "catalog_ref": "backend/data/knowledge_catalog.json",
+    "catalog_version": "1.0.0",
+    "existing_stage_codes": [
+      "preschool_3_4",
+      "preschool_4_5",
+      "preschool_5_6",
+      "grade1_up",
+      "grade1_down",
+      "grade2_up",
+      "grade2_down"
+    ],
+    "extended_stage_codes": [
+      "grade3_up",
+      "grade3_down",
+      "grade4_up",
+      "grade4_down",
+      "grade5_up",
+      "grade5_down"
+    ],
+    "existing_categories": [
+      "math",
+      "literacy",
+      "pinyin",
+      "language",
+      "coding",
+      "ai_literacy",
+      "science",
+      "habit_safety"
+    ],
+    "extended_categories": [
+      {
+        "id": "english",
+        "name": "英语启蒙与分级阅读",
+        "domain": "english",
+        "description": "自然拼读 Phonics、主题听说词汇、RAZ/课标分级阅读与情境表达（拟由 G-P0-01 写入 knowledge_catalog.json）"
+      }
+    ],
+    "difficulty_scale": [
+      {
+        "code": "L1",
+        "label": "启蒙感知",
+        "stage_hint": "3–5 岁小中班 / 零基础起步",
+        "in_existing_meta": true
+      },
+      {
+        "code": "L2",
+        "label": "基础掌握",
+        "stage_hint": "5–7 岁大班至一年级",
+        "in_existing_meta": true
+      },
+      {
+        "code": "L3",
+        "label": "进阶综合",
+        "stage_hint": "7–9 岁二至三年级",
+        "in_existing_meta": true
+      },
+      {
+        "code": "L4",
+        "label": "拓展建模",
+        "stage_hint": "9–11 岁四至五年级课标与思维进阶（拟扩展）",
+        "in_existing_meta": false
+      },
+      {
+        "code": "L5",
+        "label": "拔高思辨",
+        "stage_hint": "五年级高端培优/竞赛启蒙与跨学科项目（拟扩展）",
+        "in_existing_meta": false
+      }
+    ],
+    "skill_key_pattern": "skill:<domain>:<skill_tag>:<difficulty>"
+  },
+  "sources": [
+    {
+      "id": "src.moe_guide_3_6",
+      "source_type": "national_standard",
+      "organization": "中华人民共和国教育部",
+      "title": "《3–6岁儿童学习与发展指南》（教基二〔2012〕4号）",
+      "url": "https://www.moe.gov.cn/srcsite/A06/s3327/201210/t20121015_143254.html",
+      "version_or_year": "2012",
+      "coverage_stages": [
+        "preschool_3_4",
+        "preschool_4_5",
+        "preschool_5_6"
+      ],
+      "key_takeaways": [
+        "语言领域分为倾听与表达、阅读与书写准备2方面6目标，明确在生活和游戏中培养阅读兴趣与书写心理准备，反对提前机械抄写",
+        "科学领域数学认知设3大目标：感知数学有用有趣、理解数量关系（小班5以内点数、中班10以内数概念、大班10以内分合与实物加减）、感知形状与空间方位",
+        "健康与社会领域强调生活自理、情绪调节、安全自护与同伴合作规则意识"
+      ]
+    },
+    {
+      "id": "src.moe_chinese_2022",
+      "source_type": "national_standard",
+      "organization": "中华人民共和国教育部",
+      "title": "《义务教育语文课程标准（2022年版）》",
+      "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html",
+      "version_or_year": "2022",
+      "coverage_stages": [
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "key_takeaways": [
+        "识字量分学段硬指标：第一学段（1–2年级）认1600字/写800字；第二学段（3–4年级）累计认2500字/写1600字；第三学段（5–6年级）累计认3000字/写2500字",
+        "第一学段明确掌握23声母、24韵母、四声调及16个整体认读音节，学会音序检字法与部首检字法",
+        "设立基础型（语言文字积累与梳理）、发展型（实用性阅读与交流、文学阅读与创意表达、思辨性阅读与表达）与拓展型（整本书阅读、跨学科学习）六大学习任务群，小学必背优秀古诗词75首"
+      ]
+    },
+    {
+      "id": "src.pep_chinese_g1_g5",
+      "source_type": "textbook",
+      "organization": "人民教育出版社（教育部统编教材）",
+      "title": "统编版（部编版）小学语文一至五年级上下册教材体系与识字表",
+      "url": "https://www.jyb.cn/",
+      "version_or_year": "2016-2024修订版",
+      "coverage_stages": [
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "key_takeaways": [
+        "坚持识写分流：1上约认300/写100、1下约认400/写200、2上约认450/写250、2下约认450/写250；3–4年级每册认250–300+/写250左右；5年级每册认200+/写180左右，5年级末累计逼近3000认字目标",
+        "首创语文要素双线组元与阅读策略单元：3上预测、4上提问、5上提高阅读速度",
+        "小古文梯度进阶：3上《司马光》、3下《守株待兔》、4上《精卫填海》《王戎不取道旁李》、4下《囊萤夜读》《铁杵成针》、5上《古人谈读书》、5下《自相矛盾》《杨氏之子》"
+      ]
+    },
+    {
+      "id": "src.moe_math_2022",
+      "source_type": "national_standard",
+      "organization": "中华人民共和国教育部",
+      "title": "《义务教育数学课程标准（2022年版）》",
+      "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html",
+      "version_or_year": "2022",
+      "coverage_stages": [
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "key_takeaways": [
+        "四大领域贯通：数与代数、图形与几何、统计与概率、综合与实践（跨学科主题与量感融入综合与实践）",
+        "第一学段（1–2）：万以内数与四则基础、平面立体直观感知、人民币/钟表/长度量感、数据分类",
+        "第二学段（3–4）：万以上大数、小数与分数初步、多位数乘除与运算律、周长面积与角/三角形/四边形、数对与图形运动、条形/折线统计图",
+        "第三学段（5–6，覆盖5年级）：因数倍数质合数、小数分数四则运算、简易方程与等式性质、多边形与长方体正方体体积表面积、可能性与统计分析"
+      ]
+    },
+    {
+      "id": "src.moe_english_2022",
+      "source_type": "national_standard",
+      "organization": "中华人民共和国教育部",
+      "title": "《义务教育英语课程标准（2022年版）》",
+      "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html",
+      "version_or_year": "2022",
+      "coverage_stages": [
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "key_takeaways": [
+        "新增预备级（1–2年级）：侧重听做、说唱、玩演与语音感知，掌握约100–150生活具象词汇与简单交际用语，不强求拼写",
+        "一级（3–4年级）：打牢自然拼读与核心句型，小学基础词表423词+各地拓展约200–300词，课外阅读量达1500–2000词",
+        "二级（5–6年级）：累计核心词汇800–1000词，课外阅读量达4000–5000词，能在主题语境中听读并完成短文表达"
+      ]
+    },
+    {
+      "id": "src.moe_science_2022",
+      "source_type": "national_standard",
+      "organization": "中华人民共和国教育部",
+      "title": "《义务教育科学课程标准（2022年版）》",
+      "url": "https://www.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html",
+      "version_or_year": "2022",
+      "coverage_stages": [
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "key_takeaways": [
+        "凝练13个学科核心概念（物质科学4个、生命科学4个、地球与宇宙3个、技术与工程2个）及4个跨学科概念（物质与能量、结构与功能、系统与模型、稳定与变化）",
+        "1–2年级侧重感官观察、材料分类、动植物外形、天气昼夜与简单工具",
+        "3–4年级深化物态变化、溶解、电路磁铁、声音光影、岩石土壤、生命周期与食物链",
+        "5年级进阶光与热传导、机械斜面杠杆、地球板块/水循环、生态系统、人体神经与工程原型迭代设计"
+      ]
+    },
+    {
+      "id": "src.csta_k12_cs",
+      "source_type": "international_standard",
+      "organization": "CSTA（美国计算机科学教师协会）",
+      "title": "CSTA K–12 Computer Science Standards（Level 1A K–2 & Level 1B 3–5）",
+      "url": "https://csteachers.org/k12standards/",
+      "version_or_year": "2017/现行标准",
+      "coverage_stages": [
+        "preschool_4_5",
+        "preschool_5_6",
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "key_takeaways": [
+        "Level 1A（K–2）：顺序指令、循环重复、事件触发、调试找错、数据采集与模式分类",
+        "Level 1B（3–5）：1B-AP-09变量存储、1B-AP-10顺序/事件/循环/条件判断组合、1B-AP-11任务分解与函数封装、1B-AP-15系统调试及1B-DA-05数据可视化分析"
+      ]
+    },
+    {
+      "id": "src.xes_mobi_math",
+      "source_type": "premium_institution",
+      "organization": "好未来 · 学而思（摩比爱数学 / 学而思培优）",
+      "title": "摩比爱数学（萌芽/探索/飞跃）与学而思培优小学数学七大模块体系",
+      "url": "https://www.xueersi.com/",
+      "version_or_year": "公开教研体系",
+      "coverage_stages": [
+        "preschool_3_4",
+        "preschool_4_5",
+        "preschool_5_6",
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "key_takeaways": [
+        "学前3–6岁分萌芽（3–4岁）、探索（4–5岁）、飞跃（5–6岁）三阶18册，坚持CPA具象—形象—抽象实物操作路径",
+        "小学1–5年级构建七大思维模块：计算巧算、数论、几何（平面五大模型/立体展开）、计数（加乘原理/容斥/抽屉）、组合推理（幻方/最值/博弈）、经典应用题（和差倍/鸡兔同笼/盈亏/植树/牛吃草）与行程问题（相遇追及/流水行船）"
+      ]
+    },
+    {
+      "id": "src.xes_dayuwen",
+      "source_type": "premium_institution",
+      "organization": "好未来 · 学而思大语文",
+      "title": "学而思大语文“通史博文·知人论世”分级课程大纲",
+      "url": "https://www.duozhi.com/",
+      "version_or_year": "公开课纲体系",
+      "coverage_stages": [
+        "preschool_5_6",
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "key_takeaways": [
+        "强调“通史博文、知人论世”，将历史时间轴、作者生平与经典作品融合教学，打通文学常识、精读理解与创意表达闭环",
+        "低年级切入蒙学韵文（《声律启蒙》）、寓言童话与汉字演变；中高年级沿先秦两汉—魏晋—唐宋诗词—明清四大名著与世界经典脉络推进"
+      ]
+    },
+    {
+      "id": "src.huohua_l1_l9",
+      "source_type": "premium_institution",
+      "organization": "火花思维（Huohua）",
+      "title": "火花思维逻辑思维 L1–L9 九阶五大模块课程体系",
+      "url": "https://www.huohua.cn/",
+      "version_or_year": "公开九阶体系",
+      "coverage_stages": [
+        "preschool_3_4",
+        "preschool_4_5",
+        "preschool_5_6",
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "key_takeaways": [
+        "覆盖3–12岁L1–L9螺旋进阶，核心围绕五大模块：数感运用、图形空间、逻辑关系（等量代换/数独/条件推理）、生活运用与益智策略游戏",
+        "交互设计强调用故事情境驱动探究，先动手摆弄具象教具再归纳抽象规律，高度契合启蒙岛绘本交互范式"
+      ]
+    },
+    {
+      "id": "src.gaosi_math",
+      "source_type": "premium_institution",
+      "organization": "高思教育（爱学习 / 高思数学导引）",
+      "title": "《高思学校竞赛数学导引》小学1–5年级思维进阶目录",
+      "url": "https://www.aixuexi.com/",
+      "version_or_year": "公开体系目录",
+      "coverage_stages": [
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "key_takeaways": [
+        "1–2年级侧重图文算式、移多补少、竖式谜、排队年龄、真假话推理与图形计数",
+        "3年级为思维分水岭（高斯求和、和倍/差倍、植树/方阵、割补面积与数阵图）",
+        "4–5年级系统深化整除/质合数、鸡兔同笼、盈亏、方程建模、相遇追及、流水行船、排列组合与抽屉/容斥原理"
+      ]
+    },
+    {
+      "id": "src.ihuman_suite",
+      "source_type": "premium_institution",
+      "organization": "洪恩教育（iHuman）",
+      "title": "洪恩识字（1300字）、洪恩拼音（63要素）与洪恩数学（L1–L4）产品体系",
+      "url": "https://www.ihuman.com/",
+      "version_or_year": "公开课程体系",
+      "coverage_stages": [
+        "preschool_3_4",
+        "preschool_4_5",
+        "preschool_5_6",
+        "grade1",
+        "grade2"
+      ],
+      "key_takeaways": [
+        "洪恩识字1300字采用“玩—认—练—写—说/测”多环节闭环，并配对子集分级绘本让孩子即学即读",
+        "洪恩拼音覆盖63个拼音要素与401个音节组合，通过“玩、调、读、说、拼”配合语音发音反馈与拼音绘本落地",
+        "洪恩数学L1–L4围绕数与量、趣味计算、空间图形、逻辑推理四模块螺旋上升"
+      ]
+    },
+    {
+      "id": "src.banma_s1_s5",
+      "source_type": "premium_institution",
+      "organization": "斑马启蒙（斑马AI学）",
+      "title": "斑马思维 / 斑马语文 / 斑马英语 S1–S5 分级体系",
+      "url": "https://www.banmaapp.com/",
+      "version_or_year": "公开分级体系",
+      "coverage_stages": [
+        "preschool_3_4",
+        "preschool_4_5",
+        "preschool_5_6",
+        "grade1",
+        "grade2"
+      ],
+      "key_takeaways": [
+        "以短时高频（10–15分钟/天）AI互动动画形成“看—练—说—测”闭环，S1–S5平滑衔接幼儿园至小学低段",
+        "斑马英语强调Phonics自然拼读+主题高频词+AI开口跟读+分层绘本；斑马语文融合字源动画、古诗吟诵与看图表达"
+      ]
+    },
+    {
+      "id": "src.raz_xdf_cambridge",
+      "source_type": "international_standard",
+      "organization": "Learning A-Z（RAZ）/ 新东方少儿英语 / 剑桥英语（YLE）",
+      "title": "RAZ（aa–Z2）蓝思分级、自然拼读 Phonics 与剑桥少儿英语（Starters/Movers/Flyers）对照体系",
+      "url": "https://www.xdf.cn/",
+      "version_or_year": "现行国际对标体系",
+      "coverage_stages": [
+        "preschool_3_4",
+        "preschool_4_5",
+        "preschool_5_6",
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "key_takeaways": [
+        "RAZ aa–C（BR–160L）：幼儿园阶段，字母音与CVC短元音，积累300–500听力/认读词",
+        "RAZ D–J（160L–400L，对标剑桥Starters）：小学1年级，长短元音+Sight Words见词能读，词汇500–1000",
+        "RAZ K–P（400L–700L，对标剑桥Movers）：小学2–3年级，辅音连缀/元音组合/多音节拼读，非虚构科普比例提升，词汇1000–2000",
+        "RAZ Q–Z（700L–1100L+，对标剑桥Flyers/KET）：小学4–5年级进入流利章节阅读与文本思辨，词汇2000–3500+"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "preschool_3_4",
+      "order": 1,
+      "name": "幼儿园小班（3–4 岁）",
+      "grade_group": "kindergarten",
+      "age_range": "3-4",
+      "meta_stage_codes": [
+        "preschool_3_4"
+      ],
+      "in_existing_catalog": true,
+      "cognitive_profile": "直觉行动思维为主，专注时长 5–8 分钟，依赖具象图画、声音与大动作点触交互，重在建立安全感、生活习惯与感官认知。",
+      "grade_benchmarks": {
+        "chinese": "听懂普通话指令、敢说礼貌短语、爱看单幅绘本（不要求系统识字写字）",
+        "math_logic": "5 以内手口一致点数、大小多少比较、认识圆/三角/正方形与上下前后里外方位",
+        "english": "磨耳朵韵律儿歌与常见动物/颜色/身体部位语音感知（RAZ aa 启蒙，约 30–50 听力词）",
+        "science_life": "感官观察常见天气与动植物，养成刷牙洗手、礼貌问候与不乱跑安全习惯"
+      }
+    },
+    {
+      "id": "preschool_4_5",
+      "order": 2,
+      "name": "幼儿园中班（4–5 岁）",
+      "grade_group": "kindergarten",
+      "age_range": "4-5",
+      "meta_stage_codes": [
+        "preschool_4_5"
+      ],
+      "in_existing_catalog": true,
+      "cognitive_profile": "具体形象思维萌芽，专注时长 8–12 分钟，能理解简单因果、分类与交替规律，适合故事化互动游戏与象形启蒙。",
+      "grade_benchmarks": {
+        "chinese": "结合图画与象形演化认读 50–80 个高频核心字（启蒙岛64字），复述简短故事、朗读童谣",
+        "math_logic": "10 以内点数/按数取物/5 以内分合加减、ABAB 交替规律、左右方位、顺序与转向积木编程",
+        "english": "26 字母名与常见主题词听辨跟读、简单问候句型（RAZ aa–A，累计 80–150 听力词）",
+        "science_life": "探究昼夜、彩虹、植物开花等现象，初步体验 AI 特征贴标签分类，培养整理收纳与情绪冷静法"
+      }
+    },
+    {
+      "id": "preschool_5_6",
+      "order": 3,
+      "name": "幼儿园大班 / 幼小衔接（5–6 岁）",
+      "grade_group": "kindergarten",
+      "age_range": "5-6",
+      "meta_stage_codes": [
+        "preschool_5_6"
+      ],
+      "in_existing_catalog": true,
+      "cognitive_profile": "具象思维向逻辑推理过渡，专注时长 12–15 分钟，具备较强规则意识，适合系统幼小衔接（严禁超前机械刷题抄写）。",
+      "grade_benchmarks": {
+        "chinese": "累计识读 120–200 高频启蒙字、掌握 6 单韵母与四声调感知、连贯复述与看图创编故事、建立握笔坐姿意识",
+        "math_logic": "10 以内数的分合与加减应用、AABB/ABC/对称补缺规律、常见立体图形、等量代换启蒙、单层循环与程序调试",
+        "english": "26 字母自然拼读本音（Letter Sounds）与 CVC 简单短元音拼读（RAZ A–C，累计 200–350 词）",
+        "science_life": "探究蚂蚁通讯、蝴蝶蜕变、恐龙化石、人体消化、航天环保，建立规则合作与 AI 样本纠错/四要素提示词思维"
+      }
+    },
+    {
+      "id": "grade1",
+      "order": 4,
+      "name": "小学一年级（6–7 岁 · 上/下册）",
+      "grade_group": "lower_primary",
+      "age_range": "6-7",
+      "meta_stage_codes": [
+        "grade1_up",
+        "grade1_down"
+      ],
+      "in_existing_catalog": true,
+      "cognitive_profile": "正式进入小学第一学段，开始建立文字符号系统、标准拼音解码工具与规范计算策略，专注时长 15–20 分钟。",
+      "grade_benchmarks": {
+        "chinese": "系统掌握全套汉语拼音（23声母/24韵母/16整体认读/两拼三拼与jqx碰ü规则）；累计认识约 700 字（1上300+1下400）、会写约 300 字；认识常见偏旁部首与基本笔顺；背诵 15+ 首启蒙古诗与看图写话",
+        "math_logic": "20 以内凑十法进位加与破十法退位减、100 以内数与加减法、认识钟表时间与人民币换算、平面图形拼组、移多补少与排队问题、嵌套循环与钥匙机关编程",
+        "english": "对标新课标预备级与 RAZ D–J（剑桥 Starters 起步）：长短元音 Phonics、高频 Sight Words、日常自我介绍/颜色/数字/家庭句型（累计 350–600 词）",
+        "science_life": "观察常见材料（木/纸/塑/金）、水与空气特征、常见天气与季节变化、校园与家庭安全自理"
+      }
+    },
+    {
+      "id": "grade2",
+      "order": 5,
+      "name": "小学二年级（7–8 岁 · 上/下册）",
+      "grade_group": "lower_primary",
+      "age_range": "7-8",
+      "meta_stage_codes": [
+        "grade2_up",
+        "grade2_down"
+      ],
+      "in_existing_catalog": true,
+      "cognitive_profile": "自主阅读爆发期与运算结构跃迁期（从加减走向乘除），抽象逻辑萌芽，开始接触成语、查字典与简单生活建模。",
+      "grade_benchmarks": {
+        "chinese": "完成第一学段课标目标：累计认识约 1600 字（2上450+2下450）、会写约 800 字；熟练音序/部首查字典；积累成语/近反义词/量词搭配；流畅朗读并写完整段落（看图写话进阶）",
+        "math_logic": "万以内数认识、表内乘法口诀与表内除法/带余除法、加减乘除混合运算、长度单位（厘米/米）与角/周长启蒙、数据收集统计、竖式谜/简单和差/鸡兔同笼启蒙与多机关路径编程",
+        "english": "对标预备级高阶至一级过渡（RAZ G–L，剑桥 Starters 达标）：常见辅音连缀与字母组合拼读、一般现在时/There be 简单句型、短篇绘本自主阅读（累计 600–1000 词）",
+        "science_life": "简单工具与动手搭建、磁铁性质、植物器官与生长条件、人体感官与健康习惯"
+      }
+    },
+    {
+      "id": "grade3",
+      "order": 6,
+      "name": "小学三年级（8–9 岁 · 上/下册）",
+      "grade_group": "middle_primary",
+      "age_range": "8-9",
+      "meta_stage_codes": [
+        "grade3_up",
+        "grade3_down"
+      ],
+      "in_existing_catalog": false,
+      "cognitive_profile": "小学思维分水岭（由具象向抽象逻辑与篇章阅读跃迁），正式进入语文习作、小古文、英语一级与多模块数学建模。",
+      "grade_benchmarks": {
+        "chinese": "累计认识约 2050–2100 字（3上+3下新增约 450–500 字）、会写约 1250 字；掌握“预测”阅读策略；读懂首批小古文（《司马光》《守株待兔》）；掌握比喻/拟人修辞与 300 字命题习作",
+        "math_logic": "多位数加减乘除与四则巧算、分数与小数初步、长正方形周长与面积割补、时分秒与质量单位、和倍/差倍/植树/方阵/高斯求和建模、CSTA Level 1B 条件分支与事件驱动编程",
+        "english": "对标新课标一级（RAZ K–N，剑桥 Movers 起步）：进阶 Phonics 与多音节解码、400+ 校内核心词与累计 1000–1400 拓展阅读词、课外阅读 1500+ 词、日常主题对话与仿写短句",
+        "science_life": "水的三态变化与溶解过滤、空气占据空间与风的形成、常见动物生命周期、物体运动与摩擦力、设计制作简易测量工具"
+      }
+    },
+    {
+      "id": "grade4",
+      "order": 7,
+      "name": "小学四年级（9–10 岁 · 上/下册）",
+      "grade_group": "middle_primary",
+      "age_range": "9-10",
+      "meta_stage_codes": [
+        "grade4_up",
+        "grade4_down"
+      ],
+      "in_existing_catalog": false,
+      "cognitive_profile": "抽象逻辑思维快速成长期，能够进行多步推理、控制变量科学实验、长篇章节阅读和结构化写作。",
+      "grade_benchmarks": {
+        "chinese": "完成第二学段课标目标：累计认识约 2500 字、会写约 1600 字；掌握“提问”阅读策略与批注阅读；精读小古文（《精卫填海》《王戎不取道旁李》《囊萤夜读》）；掌握复句关联词、病句修改与 400 字叙事/写景习作",
+        "math_logic": "亿以内大数、三位数乘两位数与除数是两位数除法、五大运算律巧算、小数性质与加减、角/平行四边形/梯形/三角形内角和、条形/折线统计、鸡兔同笼/盈亏/相遇追及与加乘原理计数、变量与列表编程",
+        "english": "对标新课标一级达标（RAZ N–Q，剑桥 Movers 达标）：累计掌握 600–700 校内核心词与 1500–2000 拓展阅读词、一般过去时/现在进行时/形容词比较级、非虚构科普短文阅读与 5 句主题段落写作",
+        "science_life": "声音产生传播、简单电路与导体绝缘体、岩石矿物与土壤、营养消化与呼吸、控制变量对比实验与工程原型测试"
+      }
+    },
+    {
+      "id": "grade5",
+      "order": 8,
+      "name": "小学五年级（10–11 岁 · 上/下册）",
+      "grade_group": "upper_primary",
+      "age_range": "10-11",
+      "meta_stage_codes": [
+        "grade5_up",
+        "grade5_down"
+      ],
+      "in_existing_catalog": false,
+      "cognitive_profile": "高阶抽象与系统建模能力成型，具备代数方程思维、科学系统观、跨文化长篇阅读与独立问题拆解能力。",
+      "grade_benchmarks": {
+        "chinese": "逼近第三学段课标目标：累计认识约 2800–3000 字、会写约 2100–2300 字；掌握“提高阅读速度”策略与整本书思辨阅读（四大名著/民间故事导读）；精读《古人谈读书》《自相矛盾》《杨氏之子》；完成 450–500 字说明文与写人记事习作",
+        "math_logic": "小数与分数四则运算、因数倍数/质合数/整除数论、简易方程与列方程解应用题、多边形面积与长正方体表面积体积、数对与图形变换、可能性初步、工程/流水行船/抽屉与容斥思维、函数模块化与克隆编程",
+        "english": "对标新课标二级（RAZ Q–U，剑桥 Flyers 达标/衔接 KET）：累计核心词 800–1000+（拓展阅读 2500–3500 词）、课外阅读 4000+ 词、一般将来时/常见时态综合、章节书信息提取与 60–80 词短文表达",
+        "science_life": "光的反射折射与热传递、简易机械（杠杆/滑轮/斜面）、地球表面地形演化与水循环、生态系统食物网与环保工程设计"
+      }
+    }
+  ],
+  "subjects": [
+    {
+      "id": "chinese",
+      "name": "语文与人文阅读",
+      "domain_mapping": [
+        "literacy"
+      ],
+      "meta_categories": [
+        "literacy",
+        "pinyin",
+        "language"
+      ],
+      "description": "融合教育部语文课标、统编1–5年级教材、洪恩识字/拼音、斑马语文与学而思大语文，覆盖识字写字、汉语拼音、词语成语、句段语法、古诗词与小古文、阅读策略与表达。",
+      "sub_domains": [
+        {
+          "id": "hanzi_literacy",
+          "name": "识字与写字",
+          "description": "象形启蒙、统编1–5年级识字表与写字表、笔顺结构、偏旁部首与查字典"
+        },
+        {
+          "id": "pinyin",
+          "name": "汉语拼音",
+          "description": "23声母、24韵母、16整体认读、四声轻声、两拼三拼与jqx省点规则"
+        },
+        {
+          "id": "vocabulary_idioms",
+          "name": "词语与成语",
+          "description": "量词搭配、近反义词、多音字辨析、成语典故与四字词语运用"
+        },
+        {
+          "id": "sentence_grammar",
+          "name": "句段与语法",
+          "description": "标点符号、扩句缩句、把/被字句、关联复句、修辞手法与病句修改"
+        },
+        {
+          "id": "classical_poetry_prose",
+          "name": "古诗词与小古文",
+          "description": "必背75首古诗词、蒙学韵文、统编小学小古文断句释义与通史文学常识"
+        },
+        {
+          "id": "reading_expression",
+          "name": "阅读理解与表达",
+          "description": "绘本听读、口语朗读复述、预测/提问/提速阅读策略、整本书阅读与分阶写话习作"
+        }
+      ]
+    },
+    {
+      "id": "math_logic",
+      "name": "数学与逻辑编程思维",
+      "domain_mapping": [
+        "math",
+        "coding"
+      ],
+      "meta_categories": [
+        "math",
+        "coding",
+        "ai_literacy"
+      ],
+      "description": "融合教育部数学课标、摩比爱数学、学而思培优七大模块、火花思维L1–L9、高思导引与CSTA K–5标准，覆盖数感运算、图形几何、应用题建模、量感统计、逻辑组合与编程/AI思维。",
+      "sub_domains": [
+        {
+          "id": "number_operations",
+          "name": "数感与运算",
+          "description": "点数分合、四则运算、巧算运算律、小数分数、数论因数倍数与简易方程"
+        },
+        {
+          "id": "geometry_space",
+          "name": "图形与空间几何",
+          "description": "空间方位、平面立体图形、对称旋转平移、角周长面积与表面积体积"
+        },
+        {
+          "id": "word_problems_modeling",
+          "name": "应用题与数学建模",
+          "description": "生活情境建模、和差倍/植树/鸡兔同笼/盈亏/行程/工程与方程建模"
+        },
+        {
+          "id": "measurement_data",
+          "name": "量感测量与统计概率",
+          "description": "钟表时间、人民币、长度质量单位、数据分类、条形/折线统计图与可能性"
+        },
+        {
+          "id": "logic_combinatorics",
+          "name": "逻辑推理与组合计数",
+          "description": "规律序列、等量代换、真假推理、数独幻方、加乘原理、抽屉与容斥原理"
+        },
+        {
+          "id": "coding_ai",
+          "name": "计算思维、编程与 AI 启蒙",
+          "description": "顺序转向、调试、循环嵌套、条件分支、变量列表、函数模块化与AI分类/提示词"
+        }
+      ]
+    },
+    {
+      "id": "english",
+      "name": "英语启蒙与分级阅读",
+      "domain_mapping": [
+        "english"
+      ],
+      "meta_categories": [
+        "english"
+      ],
+      "description": "对标教育部2022英语课标（预备级/一级/二级）、RAZ（aa–U）蓝思分级、Phonics自然拼读、斑马英语与新东方/剑桥少儿英语（Starters/Movers/Flyers）。",
+      "sub_domains": [
+        {
+          "id": "phonics_pronunciation",
+          "name": "语音意识与自然拼读",
+          "description": "韵律磨耳朵、26字母本音、CVC短元音、长元音、辅音连缀与多音节解码"
+        },
+        {
+          "id": "vocabulary_listening",
+          "name": "主题词汇与听力输入",
+          "description": "生活/自然/校园/科普高频主题词与 Sight Words 听辨认读"
+        },
+        {
+          "id": "graded_reading",
+          "name": "分级阅读与信息理解",
+          "description": "RAZ aa–U 虚构故事与非虚构科普分级阅读、主旨细节推理"
+        },
+        {
+          "id": "speaking_writing",
+          "name": "情境口语与基础表达",
+          "description": "高频日常对话、语音跟读评测、核心语法句型与小学短段落表达"
+        }
+      ]
+    },
+    {
+      "id": "science_life",
+      "name": "科学探究、动手实验与成长素养",
+      "domain_mapping": [
+        "science"
+      ],
+      "meta_categories": [
+        "science",
+        "habit_safety"
+      ],
+      "description": "对标《3–6岁指南》健康社会科学领域与教育部2022科学课标13个学科核心概念+4个跨学科概念，强调动手交互实验、工程设计与生活习惯自护。",
+      "sub_domains": [
+        {
+          "id": "matter_energy",
+          "name": "物质、能量与物理现象",
+          "description": "常见材料、水与空气三态、溶解、声光电热磁与简易机械力学"
+        },
+        {
+          "id": "life_science",
+          "name": "生命科学与人体健康",
+          "description": "动植物特征与生命周期、昆虫蜕变、人体消化呼吸神经与生态食物网"
+        },
+        {
+          "id": "earth_space",
+          "name": "地球、宇宙与自然环境",
+          "description": "昼夜四季天气、彩虹天文、恐龙地质、岩石水循环与航天环保"
+        },
+        {
+          "id": "engineering_tech",
+          "name": "技术、工程与动手设计",
+          "description": "认识工具、控制变量实验、工程原型搭建测试与环保方案设计"
+        },
+        {
+          "id": "habit_sel_safety",
+          "name": "好习惯、情绪管理与安全自护",
+          "description": "卫生收纳、交通安全防走失、情绪调节、社交合作、时间管理与数字安全"
+        }
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "k34.chinese.listen_speak_picture",
+      "stage_id": "preschool_3_4",
+      "semester": "all",
+      "meta_stage_codes": [
+        "preschool_3_4"
+      ],
+      "subject_id": "chinese",
+      "sub_domain_id": "reading_expression",
+      "meta_category": "language",
+      "title": "小班倾听表达、礼貌问候与单幅绘本感知",
+      "difficulty": "L1",
+      "knowledge_points": [
+        "听懂日常指令并做出动作回应",
+        "使用请、谢谢、你好、再见等礼貌问候语",
+        "观察单幅绘本画面说出主要角色与动作"
+      ],
+      "target_metrics": "能完成 5+ 类礼貌问候对话并听懂 2 步以内生活指令；不进行超前写字训练",
+      "recommended_game_patterns": [
+        "复用 story_theater / ai_theater 与角色互动问候",
+        "复用 speak_quest 语音跟读清晰短词"
+      ],
+      "prerequisites": [],
+      "existing_catalog_kp_ids": [
+        "language.listening_instruction",
+        "language.polite_greeting"
+      ],
+      "coverage_status": "covered",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_guide_3_6",
+        "src.banma_s1_s5"
+      ]
+    },
+    {
+      "id": "k34.math.count5_shapes2d",
+      "stage_id": "preschool_3_4",
+      "semester": "all",
+      "meta_stage_codes": [
+        "preschool_3_4"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "number_operations",
+      "meta_category": "math",
+      "title": "5 以内手口一致点数、大小比较与基本平面图形",
+      "difficulty": "L1",
+      "knowledge_points": [
+        "1–5 手口一致点数并说出总数",
+        "感知并区分大小、多少、高矮与上下/前后/里外",
+        "辨认圆形、三角形、正方形等常见平面图形"
+      ],
+      "target_metrics": "5 以内点数准确率 ≥95%，能独立配对 4 种常见平面图形",
+      "recommended_game_patterns": [
+        "复用 count_bond 实物点触数数与配对",
+        "复用 classify_lab 形状与大小分类"
+      ],
+      "prerequisites": [],
+      "existing_catalog_kp_ids": [
+        "math.count_1_5",
+        "math.shapes_2d"
+      ],
+      "coverage_status": "covered",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_guide_3_6",
+        "src.xes_mobi_math",
+        "src.huohua_l1_l9"
+      ]
+    },
+    {
+      "id": "k34.english.rhyme_listening",
+      "stage_id": "preschool_3_4",
+      "semester": "all",
+      "meta_stage_codes": [
+        "preschool_3_4"
+      ],
+      "subject_id": "english",
+      "sub_domain_id": "vocabulary_listening",
+      "meta_category": "english",
+      "title": "英语韵律磨耳朵与高频具象词感知（RAZ aa 起步）",
+      "difficulty": "L1",
+      "knowledge_points": [
+        "英文韵律儿歌听辨与节奏跟拍",
+        "常见动物、水果、颜色、身体部位听音指图",
+        "Hello / Bye-bye / Thank you 简单打招呼回应"
+      ],
+      "target_metrics": "累计 30–50 个英语听力具象词，对应 RAZ aa 启蒙感知，零拼写压力",
+      "recommended_game_patterns": [
+        "复用 flash_card + 真人发音点选寻图",
+        "复用 speak_quest 英文词汇跟读鼓励"
+      ],
+      "prerequisites": [],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.raz_xdf_cambridge",
+        "src.banma_s1_s5"
+      ]
+    },
+    {
+      "id": "k34.science.hygiene_nature_senses",
+      "stage_id": "preschool_3_4",
+      "semester": "all",
+      "meta_stage_codes": [
+        "preschool_3_4"
+      ],
+      "subject_id": "science_life",
+      "sub_domain_id": "habit_sel_safety",
+      "meta_category": "habit_safety",
+      "title": "生活自理好习惯与自然感官初探",
+      "difficulty": "L1",
+      "knowledge_points": [
+        "认真刷牙、七步洗手与基本卫生自理",
+        "认识晴天、雨天、小花小草等身边自然事物",
+        "听从安全提示不跟陌生人走"
+      ],
+      "target_metrics": "掌握 4 项基础生活卫生与日常安全互动流程",
+      "recommended_game_patterns": [
+        "复用 science_lab 动手模拟刷牙/感官探索",
+        "复用 story_theater 儿歌动画引导"
+      ],
+      "prerequisites": [],
+      "existing_catalog_kp_ids": [
+        "habit.brush_teeth_hygiene"
+      ],
+      "coverage_status": "covered",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_guide_3_6"
+      ]
+    },
+    {
+      "id": "k45.chinese.pictograph_64_story",
+      "stage_id": "preschool_4_5",
+      "semester": "all",
+      "meta_stage_codes": [
+        "preschool_4_5"
+      ],
+      "subject_id": "chinese",
+      "sub_domain_id": "hanzi_literacy",
+      "meta_category": "literacy",
+      "title": "中班象形高频汉字启蒙（自然/人体/动植物）与绘本表达",
+      "difficulty": "L1",
+      "knowledge_points": [
+        "自然象形字、人体方位字与常见动植物汉字字形字义联想",
+        "绘本多幅画面情节推测与清晰开口读词",
+        "朗读简短押韵童谣并用完整短句表达"
+      ],
+      "target_metrics": "趣味认读 50–80 个高频象形核心字（启蒙岛 64 字体系基石），敢于完整复述 3–4 句故事",
+      "recommended_game_patterns": [
+        "复用 hanzi_magic（活画剧场/造字工坊/手电筒寻字）",
+        "复用 speak_quest 与 ai_theater 共创故事"
+      ],
+      "prerequisites": [
+        "k34.chinese.listen_speak_picture"
+      ],
+      "existing_catalog_kp_ids": [
+        "literacy.pictograph_nature",
+        "literacy.pictograph_body_size",
+        "literacy.pictograph_animals_plants",
+        "literacy.picture_story_comprehension",
+        "language.speak_clear_words",
+        "language.rhyme_short_sentences"
+      ],
+      "coverage_status": "covered",
+      "parallel_goal_ref": "#791",
+      "source_refs": [
+        "src.moe_guide_3_6",
+        "src.ihuman_suite",
+        "src.banma_s1_s5"
+      ]
+    },
+    {
+      "id": "k45.math.count10_bond5_pattern",
+      "stage_id": "preschool_4_5",
+      "semester": "all",
+      "meta_stage_codes": [
+        "preschool_4_5"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "number_operations",
+      "meta_category": "math",
+      "title": "10 以内点数比较、5 以内分合加减、ABAB 规律与空间方位",
+      "difficulty": "L1",
+      "knowledge_points": [
+        "6–10 点数、按数取物与一一对应数量比较",
+        "5 以内数的分与合及实物加减法启蒙",
+        "ABAB 交替规律识别与以自身为中心的左右/上下/前后空间方位"
+      ],
+      "target_metrics": "熟练完成 10 以内点数比较与 5 以内实物分合加减，识别 ABAB 规律并区分左右方位",
+      "recommended_game_patterns": [
+        "复用 count_bond 实物拆分合并交互",
+        "复用 pattern_strip 拖拽补齐交替规律"
+      ],
+      "prerequisites": [
+        "k34.math.count5_shapes2d"
+      ],
+      "existing_catalog_kp_ids": [
+        "math.count_6_10",
+        "math.compare_quantity",
+        "math.spatial_position",
+        "math.pattern_abab",
+        "math.number_bond_5",
+        "math.add_within_5",
+        "math.sub_within_5"
+      ],
+      "coverage_status": "covered",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_guide_3_6",
+        "src.xes_mobi_math",
+        "src.huohua_l1_l9",
+        "src.ihuman_suite"
+      ]
+    },
+    {
+      "id": "k45.math.coding_ai_basics",
+      "stage_id": "preschool_4_5",
+      "semester": "all",
+      "meta_stage_codes": [
+        "preschool_4_5"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "coding_ai",
+      "meta_category": "coding",
+      "title": "顺序转向积木迷宫与特征分类 AI 启蒙",
+      "difficulty": "L1",
+      "knowledge_points": [
+        "顺序前进指令、左转/右转方向规划与避障收集路径",
+        "观察物体多维特征（颜色/形状/用途）并贴标签",
+        "教小 AI 通过样本进行监督分类预测"
+      ],
+      "target_metrics": "独立拼出 4–6 步含转向与避障路径积木；完成 2 组双维度特征分类训练",
+      "recommended_game_patterns": [
+        "复用 block_maze 图形化积木路径迷宫",
+        "复用 classify_lab 训练小 AI 分类样本"
+      ],
+      "prerequisites": [
+        "k34.math.count5_shapes2d"
+      ],
+      "existing_catalog_kp_ids": [
+        "coding.sequence_forward",
+        "coding.turn_direction",
+        "coding.obstacle_pathfinding",
+        "ai.feature_observation",
+        "ai.supervised_classification"
+      ],
+      "coverage_status": "covered",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.csta_k12_cs",
+        "src.huohua_l1_l9"
+      ]
+    },
+    {
+      "id": "k45.english.letters_themes_a",
+      "stage_id": "preschool_4_5",
+      "semester": "all",
+      "meta_stage_codes": [
+        "preschool_4_5"
+      ],
+      "subject_id": "english",
+      "sub_domain_id": "phonics_pronunciation",
+      "meta_category": "english",
+      "title": "26 字母感知与生活主题听说（RAZ aa–A）",
+      "difficulty": "L1",
+      "knowledge_points": [
+        "26 个英文字母歌与大小写趣味图形认读",
+        "家庭成员、食物、交通工具、数字 1–10 主题听说",
+        "I like... / It is a... 基础句型跟读互动"
+      ],
+      "target_metrics": "累计听辨 80–150 高频词，能识别 26 个字母并用 3–4 词短句表达喜好",
+      "recommended_game_patterns": [
+        "新建 english_phonics_lab 字母精灵点触跟读模板",
+        "复用 flash_card + speak_quest 主题听说闯关"
+      ],
+      "prerequisites": [
+        "k34.english.rhyme_listening"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.raz_xdf_cambridge",
+        "src.banma_s1_s5"
+      ]
+    },
+    {
+      "id": "k45.science.nature_habits_sel",
+      "stage_id": "preschool_4_5",
+      "semester": "all",
+      "meta_stage_codes": [
+        "preschool_4_5"
+      ],
+      "subject_id": "science_life",
+      "sub_domain_id": "earth_space",
+      "meta_category": "science",
+      "title": "昼夜彩虹植物探索与收纳安全情绪好习惯",
+      "difficulty": "L1",
+      "knowledge_points": [
+        "感知地球自转昼夜交替、光的色散彩虹与种子发芽开花",
+        "玩具自主分类收纳、红绿灯交通与防走失自护",
+        "觉察生气/难过情绪并用深呼吸冷静法、学会分享轮流"
+      ],
+      "target_metrics": "完成 3 个自然现象动手实验与 4 类生活习惯/社交安全情景模拟",
+      "recommended_game_patterns": [
+        "复用 science_lab 动手拨动太阳/棱镜/浇水实验",
+        "复用 ai_theater 情绪与安全情境互动"
+      ],
+      "prerequisites": [
+        "k34.science.hygiene_nature_senses"
+      ],
+      "existing_catalog_kp_ids": [
+        "science.day_night_earth",
+        "science.rainbow_light",
+        "science.plant_growth_bloom",
+        "habit.tidy_toys",
+        "habit.traffic_stranger_safety",
+        "habit.emotion_calm_breath",
+        "habit.sharing_turn_taking"
+      ],
+      "coverage_status": "covered",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_guide_3_6",
+        "src.moe_science_2022"
+      ]
+    },
+    {
+      "id": "k56.chinese.hanzi_bridge_story",
+      "stage_id": "preschool_5_6",
+      "semester": "all",
+      "meta_stage_codes": [
+        "preschool_5_6"
+      ],
+      "subject_id": "chinese",
+      "sub_domain_id": "hanzi_literacy",
+      "meta_category": "literacy",
+      "title": "幼小衔接高频汉字（120–200字）、连贯故事复述与口语表达",
+      "difficulty": "L2",
+      "knowledge_points": [
+        "家庭生活动作字、颜色反义词、情绪感官字及 64 核心字综合认读",
+        "拓展幼小衔接高频字至 120–200 字，能在简短分级绘本中指读",
+        "按顺序连贯复述与创编故事、口头报数与心算清晰表达"
+      ],
+      "target_metrics": "累计认读 120–200 启蒙字（零机械抄写压力），能围绕 4 要素完整讲述一段小故事",
+      "recommended_game_patterns": [
+        "复用 hanzi_magic 绘本寻字与词语搭配",
+        "复用 ai_theater 故事共创与 speak_quest 朗读复述"
+      ],
+      "prerequisites": [
+        "k45.chinese.pictograph_64_story"
+      ],
+      "existing_catalog_kp_ids": [
+        "literacy.life_family_chars",
+        "literacy.color_adj_chars",
+        "literacy.emotion_sense_chars",
+        "literacy.hanzi_64_review",
+        "language.oral_math_expression",
+        "language.story_retelling"
+      ],
+      "coverage_status": "partial",
+      "parallel_goal_ref": "#791",
+      "source_refs": [
+        "src.moe_guide_3_6",
+        "src.ihuman_suite",
+        "src.xes_dayuwen"
+      ]
+    },
+    {
+      "id": "k56.chinese.pinyin_intro",
+      "stage_id": "preschool_5_6",
+      "semester": "all",
+      "meta_stage_codes": [
+        "preschool_5_6"
+      ],
+      "subject_id": "chinese",
+      "sub_domain_id": "pinyin",
+      "meta_category": "pinyin",
+      "title": "幼小衔接拼音启蒙：6 个单韵母与四声调感知",
+      "difficulty": "L1",
+      "knowledge_points": [
+        "6 个单韵母（a o e i u ü）口型、形象与标准发音",
+        "汉语拼音四声调（一声平/二声扬/三声拐弯/四声降）及轻声听辨",
+        "声调儿歌与趣味音高滑梯互动感知"
+      ],
+      "target_metrics": "准确认读 6 个单韵母并分辨四声调，为一年级完整拼音系统打好语音意识基础",
+      "recommended_game_patterns": [
+        "待 #792 落地 pinyin_island 声调过山车与口型动画模板",
+        "配标准普通话离线音频（hugolpz/audio-cmn CC-BY-SA-3.0）"
+      ],
+      "prerequisites": [
+        "k45.chinese.pictograph_64_story"
+      ],
+      "existing_catalog_kp_ids": [
+        "pinyin.single_finals",
+        "pinyin.four_tones"
+      ],
+      "coverage_status": "in_progress_parallel",
+      "parallel_goal_ref": "#792",
+      "source_refs": [
+        "src.moe_chinese_2022",
+        "src.ihuman_suite"
+      ]
+    },
+    {
+      "id": "k56.math.bond10_ops10_shapes3d",
+      "stage_id": "preschool_5_6",
+      "semester": "all",
+      "meta_stage_codes": [
+        "preschool_5_6"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "number_operations",
+      "meta_category": "math",
+      "title": "10 以内分合加减、复合规律、立体图形与等量代换启蒙",
+      "difficulty": "L2",
+      "knowledge_points": [
+        "6–10 凑数与十的组成（凑十法前置核心）、10 以内加减法应用",
+        "AABB / ABC 复合规律、规律补缺与对称推理",
+        "立体图形辨认（球/正方体/长方体/圆柱）与趣味天平等量代换启蒙"
+      ],
+      "target_metrics": "熟练口算 10 以内加减与 10 的分合；辨认 4 种立体图形并解决 1 步天平等量代换",
+      "recommended_game_patterns": [
+        "复用 count_bond & pattern_strip",
+        "新建 shape_3d_space 立体积木旋转与天平代换互动模板"
+      ],
+      "prerequisites": [
+        "k45.math.count10_bond5_pattern"
+      ],
+      "existing_catalog_kp_ids": [
+        "math.pattern_aabb_abc",
+        "math.pattern_missing_symmetry",
+        "math.number_bond_10",
+        "math.add_within_10",
+        "math.sub_within_10",
+        "math.shapes_3d"
+      ],
+      "coverage_status": "partial",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_guide_3_6",
+        "src.xes_mobi_math",
+        "src.huohua_l1_l9"
+      ]
+    },
+    {
+      "id": "k56.math.loop_debug_ai_prompt",
+      "stage_id": "preschool_5_6",
+      "semester": "all",
+      "meta_stage_codes": [
+        "preschool_5_6"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "coding_ai",
+      "meta_category": "coding",
+      "title": "循环思维、程序调试与 AI 样本纠错/四要素提示词",
+      "difficulty": "L2",
+      "knowledge_points": [
+        "发现错误指令并调试修复（Debugging）",
+        "使用重复×N 循环积木压缩重复路径",
+        "发现 AI 分类错判并补充边界样本纠错、用角色/场景/事件/愿望 4 要素构建提示词"
+      ],
+      "target_metrics": "独立修复 3 类迷宫 Bug 并用循环积木通关；完成 AI 错判纠错与故事提示词共创",
+      "recommended_game_patterns": [
+        "复用 block_maze 循环与调试关",
+        "复用 classify_lab 纠错关与 ai_theater 四要素共创"
+      ],
+      "prerequisites": [
+        "k45.math.coding_ai_basics"
+      ],
+      "existing_catalog_kp_ids": [
+        "coding.debugging",
+        "coding.loop_repeat",
+        "ai.error_correction_feedback",
+        "ai.prompt_4_elements"
+      ],
+      "coverage_status": "covered",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.csta_k12_cs"
+      ]
+    },
+    {
+      "id": "k56.english.phonics_cvc_c",
+      "stage_id": "preschool_5_6",
+      "semester": "all",
+      "meta_stage_codes": [
+        "preschool_5_6"
+      ],
+      "subject_id": "english",
+      "sub_domain_id": "phonics_pronunciation",
+      "meta_category": "english",
+      "title": "自然拼读起步：26 字母本音与 CVC 短元音拼读（RAZ A–C）",
+      "difficulty": "L2",
+      "knowledge_points": [
+        "26 个字母自然拼读本音（Letter Sounds）听辨配对",
+        "短元音 a/e/i/o/u 与 CVC 词族（cat/dog/pig/sun/bed）趣味拼合",
+        "RAZ A–C 级重复句式图画读本听读理解"
+      ],
+      "target_metrics": "掌握 26 字母本音与 40+ CVC 单词拼读，累计 200–350 词（蓝思 BR–160L）",
+      "recommended_game_patterns": [
+        "新建 english_phonics_lab 字母火车拼读 + CVC 魔术工坊",
+        "配绘本短句跟读互动（复用 speak_quest 语音识别或纯本地音频）"
+      ],
+      "prerequisites": [
+        "k45.english.letters_themes_a"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.raz_xdf_cambridge",
+        "src.banma_s1_s5"
+      ]
+    },
+    {
+      "id": "k56.science.life_digestion_space",
+      "stage_id": "preschool_5_6",
+      "semester": "all",
+      "meta_stage_codes": [
+        "preschool_5_6"
+      ],
+      "subject_id": "science_life",
+      "sub_domain_id": "life_science",
+      "meta_category": "science",
+      "title": "生命蜕变、动物通讯、人体消化与航天环保探索",
+      "difficulty": "L2",
+      "knowledge_points": [
+        "蚂蚁气味信息素通讯与蝴蝶完全变态发育过程",
+        "远古恐龙时代认知与人体消化器官旅程",
+        "航天火箭多级发射原理与垃圾四分类环保行动"
+      ],
+      "target_metrics": "完成 5 项大班动手科普实验并能口头复述因果链条",
+      "recommended_game_patterns": [
+        "复用 science_lab 多步骤交互仿真实验"
+      ],
+      "prerequisites": [
+        "k45.science.nature_habits_sel"
+      ],
+      "existing_catalog_kp_ids": [
+        "science.animal_behavior_ants",
+        "science.insect_metamorphosis",
+        "science.dinosaurs_fossils",
+        "science.human_digestion",
+        "science.space_rockets_eco"
+      ],
+      "coverage_status": "covered",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_guide_3_6",
+        "src.moe_science_2022"
+      ]
+    },
+    {
+      "id": "g1.chinese.pinyin_complete",
+      "stage_id": "grade1",
+      "semester": "up",
+      "meta_stage_codes": [
+        "grade1_up"
+      ],
+      "subject_id": "chinese",
+      "sub_domain_id": "pinyin",
+      "meta_category": "pinyin",
+      "title": "完整汉语拼音体系：23声母/24韵母/16整体认读与拼读规则",
+      "difficulty": "L2",
+      "knowledge_points": [
+        "23 个声母标准认读与清浊音、平翘舌（z/c/s vs zh/ch/sh）辨析",
+        "8 复韵母 + 1 特殊韵母 er + 5 前鼻韵母 + 4 后鼻韵母（共 18 个）",
+        "16 个整体认读音节直呼认读",
+        "两拼音节、三拼音节（介母 i/u/ü）拼读、标调口诀与 j/q/x/y 碰 ü 省两点规则"
+      ],
+      "target_metrics": "100% 掌握 63 个拼音要素与 400+ 常用音节拼读，能独立借助拼音朗读注音绘本",
+      "recommended_game_patterns": [
+        "并行目标 #792 落地完整 pinyin_island 互动模板（声母韵母拼合轨道、声调滑梯、平翘舌辨音、拼音连连看）"
+      ],
+      "prerequisites": [
+        "k56.chinese.pinyin_intro"
+      ],
+      "existing_catalog_kp_ids": [
+        "pinyin.initials_23",
+        "pinyin.compound_nasal_finals",
+        "pinyin.whole_syllables_16",
+        "pinyin.blending_rules"
+      ],
+      "coverage_status": "in_progress_parallel",
+      "parallel_goal_ref": "#792",
+      "source_refs": [
+        "src.moe_chinese_2022",
+        "src.pep_chinese_g1_g5",
+        "src.ihuman_suite"
+      ]
+    },
+    {
+      "id": "g1.chinese.hanzi_700_strokes",
+      "stage_id": "grade1",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade1_up",
+        "grade1_down"
+      ],
+      "subject_id": "chinese",
+      "sub_domain_id": "hanzi_literacy",
+      "meta_category": "literacy",
+      "title": "一年级上下册全量识字（约 700 字）、笔画笔顺与偏旁部首",
+      "difficulty": "L2",
+      "knowledge_points": [
+        "汉字数字一至十及统编一年级上册《识字表》（约 300 字）会认",
+        "统编一年级下册《识字表》（约 400 字）会认，累计约 700 字",
+        "基本笔画名称、先横后竖/先撇后捺等笔顺规则与常见偏旁部首归类（如三点水、木字旁、草字头）",
+        "一年级写字表约 300 字结构感知与描红规范"
+      ],
+      "target_metrics": "1上 300 字 + 1下 400 字全量可按单元闯关学习，支持按需懒加载笔顺演示",
+      "recommended_game_patterns": [
+        "并行目标 #791 扩展 hanzi_magic 分年级懒加载字库与偏旁部首造字工坊",
+        "可选按需集成 hanzi-writer（MIT）+ makemeahanzi 子集单字笔顺描红"
+      ],
+      "prerequisites": [
+        "k56.chinese.hanzi_bridge_story"
+      ],
+      "existing_catalog_kp_ids": [
+        "literacy.hanzi_number_words",
+        "literacy.grade1_up_300",
+        "literacy.grade1_down_400",
+        "literacy.stroke_order_radicals"
+      ],
+      "coverage_status": "in_progress_parallel",
+      "parallel_goal_ref": "#791",
+      "source_refs": [
+        "src.moe_chinese_2022",
+        "src.pep_chinese_g1_g5",
+        "src.ihuman_suite"
+      ]
+    },
+    {
+      "id": "g1.chinese.poetry_sentence_g1",
+      "stage_id": "grade1",
+      "semester": "down",
+      "meta_stage_codes": [
+        "grade1_up",
+        "grade1_down"
+      ],
+      "subject_id": "chinese",
+      "sub_domain_id": "classical_poetry_prose",
+      "meta_category": "literacy",
+      "title": "一年级启蒙古诗、量词反义词与看图说完整句",
+      "difficulty": "L2",
+      "knowledge_points": [
+        "统编一年级必背古诗诵读与意境理解（如《咏鹅》《江南》《画》《静夜思》《春晓》《寻隐者不遇》《池上》《小池》）",
+        "常用量词搭配、基础反义词、叠词与简单成语故事积累",
+        "句号/问号/感叹号认识与“谁+在哪里+干什么”完整句表达"
+      ],
+      "target_metrics": "会背并理解 12–15 首一年级经典古诗，能用四要素说写一句通顺完整的话",
+      "recommended_game_patterns": [
+        "新建 poetry_garden 飞花令/诗句拼图/古诗情境交互画卷",
+        "新建 sentence_builder 词块拖拽造句与标点小火车"
+      ],
+      "prerequisites": [
+        "k56.chinese.hanzi_bridge_story"
+      ],
+      "existing_catalog_kp_ids": [
+        "literacy.poetry_idioms_g12"
+      ],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_chinese_2022",
+        "src.pep_chinese_g1_g5",
+        "src.xes_dayuwen"
+      ]
+    },
+    {
+      "id": "g1.math.ops20_ops100",
+      "stage_id": "grade1",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade1_up",
+        "grade1_down"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "number_operations",
+      "meta_category": "math",
+      "title": "20 以内凑十/破十法、加减互逆与 100 以内数感加减",
+      "difficulty": "L2",
+      "knowledge_points": [
+        "20 以内进位加法（凑十法拆小数凑大数）与退位减法（破十法/想加算减）",
+        "加减互逆关系、连加连减与加减混合运算",
+        "100 以内数位（个位/十位）、大小比较、整十数与两位数加减一位数/两位数（含进退位）"
+      ],
+      "target_metrics": "20 以内口算 100% 熟练，100 以内两位数加减竖式/心算达标",
+      "recommended_game_patterns": [
+        "复用并拓展 count_bond 计数器十格阵/小棒捆扎模式（覆盖 100 以内进退位）",
+        "增设凑十/破十拆分动画引导"
+      ],
+      "prerequisites": [
+        "k56.math.bond10_ops10_shapes3d"
+      ],
+      "existing_catalog_kp_ids": [
+        "math.add_within_20_make10",
+        "math.sub_within_20_borrow",
+        "math.add_sub_mixed",
+        "math.add_sub_within_100"
+      ],
+      "coverage_status": "partial",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_math_2022",
+        "src.xes_mobi_math",
+        "src.gaosi_math"
+      ]
+    },
+    {
+      "id": "g1.math.clock_money_logic",
+      "stage_id": "grade1",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade1_up",
+        "grade1_down"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "measurement_data",
+      "meta_category": "math",
+      "title": "认识钟表时间、人民币购物换算与一年级思维建模",
+      "difficulty": "L2",
+      "knowledge_points": [
+        "认识钟表时针/分针，读拨整点、半点与经过时间",
+        "认识人民币面值（元/角/分）、1元=10角=100分换算与模拟超市找零",
+        "一年级经典思维题：移多补少、排队问题（含自己/不含自己）、图文代换算式"
+      ],
+      "target_metrics": "能准确拨出任意整点/半点/5分刻度；完成 20 元以内模拟购物找零；掌握排队与移多补少画图法",
+      "recommended_game_patterns": [
+        "新建 life_math_studio（互动拨钟表 + 小小商店人民币收银找零）",
+        "新建 logic_puzzle_lab（排队小人可视化队列 + 移多补少积木天平）"
+      ],
+      "prerequisites": [
+        "k56.math.bond10_ops10_shapes3d"
+      ],
+      "existing_catalog_kp_ids": [
+        "math.clock_time",
+        "math.money_rmb"
+      ],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_math_2022",
+        "src.gaosi_math",
+        "src.huohua_l1_l9"
+      ]
+    },
+    {
+      "id": "g1.math.coding_nested_state",
+      "stage_id": "grade1",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade1_up",
+        "grade1_down"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "coding_ai",
+      "meta_category": "coding",
+      "title": "嵌套循环、前置机关条件与多机关组合编程",
+      "difficulty": "L3",
+      "knowledge_points": [
+        "双层嵌套循环抽象对称与阶梯路径",
+        "理解状态与前置条件（先取金钥匙才能开门、借力挡板）",
+        "多机关协同推理（传送门配对、开关桥状态切换）"
+      ],
+      "target_metrics": "使用嵌套循环与状态规划独立通关 6+ 个中高阶积木迷宫",
+      "recommended_game_patterns": [
+        "复用 block_maze 已实现的高阶嵌套循环与多机关模板"
+      ],
+      "prerequisites": [
+        "k56.math.loop_debug_ai_prompt"
+      ],
+      "existing_catalog_kp_ids": [
+        "coding.nested_loop",
+        "coding.state_key_gate",
+        "coding.portal_bridge_combo"
+      ],
+      "coverage_status": "covered",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.csta_k12_cs"
+      ]
+    },
+    {
+      "id": "g1.english.phonics_starters_dj",
+      "stage_id": "grade1",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade1_up",
+        "grade1_down"
+      ],
+      "subject_id": "english",
+      "sub_domain_id": "phonics_pronunciation",
+      "meta_category": "english",
+      "title": "一年级自然拼读基础、高频词与 RAZ D–J 启蒙阅读",
+      "difficulty": "L2",
+      "knowledge_points": [
+        "长元音（Magic e: a_e/i_e/o_e/u_e）与常见双元音组合拼读",
+        "Dolch Pre-Primer/Primer 高频词（Sight Words 60–100 词）瞬时认读",
+        "新课标预备级生活交际句型（问候/年龄/文具/天气）与 RAZ D–J 短句阅读"
+      ],
+      "target_metrics": "实现基础“见词能读”，累计听说认读 350–600 词（对标剑桥 Starters 起步，160L–350L）",
+      "recommended_game_patterns": [
+        "复用 english_phonics_lab 魔法 e 变音动画与 Sight Words 打地鼠",
+        "新建 english_reader 交互分级点读绘本（支持单句跟读与理解小测）"
+      ],
+      "prerequisites": [
+        "k56.english.phonics_cvc_c"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_english_2022",
+        "src.raz_xdf_cambridge",
+        "src.banma_s1_s5"
+      ]
+    },
+    {
+      "id": "g1.science.materials_water_air",
+      "stage_id": "grade1",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade1_up",
+        "grade1_down"
+      ],
+      "subject_id": "science_life",
+      "sub_domain_id": "matter_energy",
+      "meta_category": "science",
+      "title": "常见物体材料特征、水与空气状态及天气变化",
+      "difficulty": "L2",
+      "knowledge_points": [
+        "观察并比较木头、纸、塑料、金属、玻璃等材料的软硬/透光/沉浮/吸水特征",
+        "探究水的流动性、无固定形状、溶解与水的三态初体验",
+        "感知空气存在、风的方向强弱与常见天气符号（晴/阴/雨/雪/风）"
+      ],
+      "target_metrics": "完成材料沉浮与吸水实验、水与空气对比实验并能正确归类 6 种天气现象",
+      "recommended_game_patterns": [
+        "复用 science_lab 沉浮水槽、风向风车与天气观测台实验"
+      ],
+      "prerequisites": [
+        "k56.science.life_digestion_space"
+      ],
+      "existing_catalog_kp_ids": [
+        "science.materials_properties",
+        "science.water_air_weather"
+      ],
+      "coverage_status": "covered",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_science_2022"
+      ]
+    },
+    {
+      "id": "g2.chinese.hanzi_1600_dictionary",
+      "stage_id": "grade2",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade2_up",
+        "grade2_down"
+      ],
+      "subject_id": "chinese",
+      "sub_domain_id": "hanzi_literacy",
+      "meta_category": "literacy",
+      "title": "二年级全量识字（达标 1600 字）、形声字规律与查字典",
+      "difficulty": "L3",
+      "knowledge_points": [
+        "统编二年级上册《识字表》（约 450 字）与下册《识字表》（约 450 字）",
+        "利用形声字“声旁表音、形旁表义”批量归类识字与形近字辨析",
+        "音序查字法（大写字母表）与部首查字法实战运用",
+        "二年级写字表约 500 字（一二年级累计 800 会写字）结构规范"
+      ],
+      "target_metrics": "完成第一学段 1600 认字 / 800 写字课标总目标；独立用音序法与部首法查生字",
+      "recommended_game_patterns": [
+        "并行目标 #791 实装二年级上下册全量分级识字与形声字家族拆拼",
+        "新建 dictionary_detective 互动部首/音序查字典小侦探玩法"
+      ],
+      "prerequisites": [
+        "g1.chinese.hanzi_700_strokes",
+        "g1.chinese.pinyin_complete"
+      ],
+      "existing_catalog_kp_ids": [
+        "literacy.grade2_up_450",
+        "literacy.grade2_down_450"
+      ],
+      "coverage_status": "in_progress_parallel",
+      "parallel_goal_ref": "#791",
+      "source_refs": [
+        "src.moe_chinese_2022",
+        "src.pep_chinese_g1_g5",
+        "src.ihuman_suite"
+      ]
+    },
+    {
+      "id": "g2.chinese.vocab_poetry_paragraph",
+      "stage_id": "grade2",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade2_up",
+        "grade2_down"
+      ],
+      "subject_id": "chinese",
+      "sub_domain_id": "vocabulary_idioms",
+      "meta_category": "literacy",
+      "title": "二年级成语多音字、把/被字句、必背古诗与看图写话进阶",
+      "difficulty": "L3",
+      "knowledge_points": [
+        "二年级必背古诗（《登鹳雀楼》《望庐山瀑布》《敕勒歌》《村居》《咏柳》《绝句》《晓出净慈寺送林子方》等）",
+        "常用多音字语境辨音、近反义词与寓言成语（坐井观天/刻舟求剑/亡羊补牢/揠苗助长）",
+        "“把”字句与“被”字句互换、比喻句启蒙与多图连贯看图写话（80–150 字）"
+      ],
+      "target_metrics": "累计掌握 25+ 首古诗、40+ 寓言成语与高频多音字，能完整写出 3–5 句连贯小段落",
+      "recommended_game_patterns": [
+        "复用 poetry_garden 寓言成语剧场与古诗意象拼图",
+        "复用 sentence_builder 句式魔方（把/被字句转换 + 多音字语境选音）"
+      ],
+      "prerequisites": [
+        "g1.chinese.poetry_sentence_g1"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_chinese_2022",
+        "src.pep_chinese_g1_g5",
+        "src.xes_dayuwen"
+      ]
+    },
+    {
+      "id": "g2.math.mul_div_four_ops",
+      "stage_id": "grade2",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade2_up",
+        "grade2_down"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "number_operations",
+      "meta_category": "math",
+      "title": "表内乘除法、带余除法、万以内数与四则混合运算",
+      "difficulty": "L3",
+      "knowledge_points": [
+        "乘法意义（等量分组/矩阵阵列/跳数）与九九乘法口诀熟练运用",
+        "除法意义（平均分与包含除）、表内整除及带余数除法（余数 < 除数）",
+        "先乘除后加减、带小括号的四则混合运算与万以内数的读写比较"
+      ],
+      "target_metrics": "九九表内乘除脱口而出，掌握带余除法检验与万以内数位理解",
+      "recommended_game_patterns": [
+        "复用 count_bond 乘除阵列与综合运算关",
+        "新增带余除法分装糖果与算式优先级阶梯闯关"
+      ],
+      "prerequisites": [
+        "g1.math.ops20_ops100"
+      ],
+      "existing_catalog_kp_ids": [
+        "math.mul_skip_count",
+        "math.mul_table_basic",
+        "math.div_equal_share",
+        "math.four_ops_comprehensive"
+      ],
+      "coverage_status": "partial",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_math_2022",
+        "src.gaosi_math"
+      ]
+    },
+    {
+      "id": "g2.math.measure_geometry_logic",
+      "stage_id": "grade2",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade2_up",
+        "grade2_down"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "measurement_data",
+      "meta_category": "math",
+      "title": "长度测量、角与周长启蒙、数据统计与二年级思维趣题",
+      "difficulty": "L3",
+      "knowledge_points": [
+        "长度单位（厘米/米/分米）与直尺实测、角（直角/锐角/钝角）与轴对称/平移旋转感知",
+        "简单数据收集整理（正字计数与象形统计图）",
+        "二年级高端思维：竖式谜、简单和差问题、年龄差不变、鸡兔同笼画图启蒙、真假话逻辑推理"
+      ],
+      "target_metrics": "正确读尺并完成米/厘米换算；掌握画线段图解简单和差与 3 人真假话排除推理",
+      "recommended_game_patterns": [
+        "复用 life_math_studio 虚拟直尺测量与角的量角器发现",
+        "复用 logic_puzzle_lab 竖式谜填数、真假话侦探推理与动物脚数拼装（鸡兔同笼启蒙）"
+      ],
+      "prerequisites": [
+        "g1.math.clock_money_logic"
+      ],
+      "existing_catalog_kp_ids": [
+        "math.length_measurement"
+      ],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_math_2022",
+        "src.xes_mobi_math",
+        "src.gaosi_math",
+        "src.huohua_l1_l9"
+      ]
+    },
+    {
+      "id": "g2.english.phonics_blends_movers_prep",
+      "stage_id": "grade2",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade2_up",
+        "grade2_down"
+      ],
+      "subject_id": "english",
+      "sub_domain_id": "graded_reading",
+      "meta_category": "english",
+      "title": "二年级辅音连缀自然拼读、核心句型与 RAZ G–L 桥梁阅读",
+      "difficulty": "L2",
+      "knowledge_points": [
+        "辅音连缀（bl/cl/fr/st/tr 等）与字母组合（sh/ch/th/wh/ee/ea/oo/ar/or）解码",
+        "核心句型：There be 句型、can 能力表达、现在进行时启蒙与日常动词短语",
+        "RAZ G–L 级故事与初阶非虚构绘本自主朗读与 Wh- 细节问答"
+      ],
+      "target_metrics": "累计认读 600–1000 词，达标剑桥 Starters 并衔接 Movers（300L–500L）",
+      "recommended_game_patterns": [
+        "复用 english_phonics_lab 辅音连缀音素拆拼关卡",
+        "复用 english_reader 桥梁绘本点读+图文问答"
+      ],
+      "prerequisites": [
+        "g1.english.phonics_starters_dj"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_english_2022",
+        "src.raz_xdf_cambridge"
+      ]
+    },
+    {
+      "id": "g2.science.tools_magnet_plants",
+      "stage_id": "grade2",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade2_up",
+        "grade2_down"
+      ],
+      "subject_id": "science_life",
+      "sub_domain_id": "engineering_tech",
+      "meta_category": "science",
+      "title": "简单工具搭建、磁铁奥秘与植物器官生长探究",
+      "difficulty": "L3",
+      "knowledge_points": [
+        "认识并选用身边常见工具（剪刀/螺丝刀/尺/放大镜）完成动手小制作",
+        "磁铁同极相斥/异极相吸与磁极指示南北方向实验",
+        "认识植物根茎叶花果实种子器官及阳光/水对生长的影响"
+      ],
+      "target_metrics": "完成工具选用、磁铁探宝与植物生长对比 3 组交互实验",
+      "recommended_game_patterns": [
+        "复用 science_lab 磁力场交互实验与工具箱搭建挑战"
+      ],
+      "prerequisites": [
+        "g1.science.materials_water_air"
+      ],
+      "existing_catalog_kp_ids": [
+        "science.simple_tools_engineering"
+      ],
+      "coverage_status": "partial",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_science_2022"
+      ]
+    },
+    {
+      "id": "g3.chinese.hanzi_2100_vocab",
+      "stage_id": "grade3",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade3_up",
+        "grade3_down"
+      ],
+      "subject_id": "chinese",
+      "sub_domain_id": "hanzi_literacy",
+      "meta_category": "literacy",
+      "title": "三年级分册识字（累计约 2100 字）、成语归类与词语辨析",
+      "difficulty": "L3",
+      "knowledge_points": [
+        "统编三年级上下册《识字表》（约新增 450–500 会认字）与《写字表》（约 450–500 会写字）",
+        "易错同音字/形近字/多音字辨析与词义联系上下文理解",
+        "季节、寓言、身体部位、数字类成语系统归类积累"
+      ],
+      "target_metrics": "累计认字达 2050–2100 字，会写约 1250 字，掌握 60+ 三年级核心成语与多音字",
+      "recommended_game_patterns": [
+        "并行目标 #791 扩展三年级分册识字库与形近字排雷玩法",
+        "新建 idiom_vocab_arena 成语接龙/典故连连看/语境选词"
+      ],
+      "prerequisites": [
+        "g2.chinese.hanzi_1600_dictionary"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "in_progress_parallel",
+      "parallel_goal_ref": "#791",
+      "source_refs": [
+        "src.moe_chinese_2022",
+        "src.pep_chinese_g1_g5"
+      ]
+    },
+    {
+      "id": "g3.chinese.classical_reading_writing",
+      "stage_id": "grade3",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade3_up",
+        "grade3_down"
+      ],
+      "subject_id": "chinese",
+      "sub_domain_id": "reading_expression",
+      "meta_category": "literacy",
+      "title": "三年级小古文入门、“预测”阅读策略、修辞句段与 300 字习作",
+      "difficulty": "L3",
+      "knowledge_points": [
+        "首批文言文精读断句与注释对照：《司马光》（3上）、《守株待兔》（3下）及三年级必背古诗",
+        "统编阅读策略单元“预测”：结合标题/插图/线索合理推测后续情节并验证",
+        "比喻、拟人、排比修辞识别，围绕一个中心句写一段话与 300 字日记/童话/观察习作"
+      ],
+      "target_metrics": "能准确停顿朗读并翻译 2 篇课内小古文+12 首古诗；掌握“总—分”构段与预测阅读法",
+      "recommended_game_patterns": [
+        "复用 poetry_garden 增加小古文断句切分与文白词卡配对模式",
+        "新建 reading_detective 互动阅读策略闯关（悬念预测卡+修辞/中心句标亮）"
+      ],
+      "prerequisites": [
+        "g2.chinese.vocab_poetry_paragraph"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_chinese_2022",
+        "src.pep_chinese_g1_g5",
+        "src.xes_dayuwen"
+      ]
+    },
+    {
+      "id": "g3.math.multidigit_fraction_decimal",
+      "stage_id": "grade3",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade3_up",
+        "grade3_down"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "number_operations",
+      "meta_category": "math",
+      "title": "多位数乘除巧算、分数小数初步与高斯等差求和",
+      "difficulty": "L3",
+      "knowledge_points": [
+        "万以内加减竖式、多位数乘一位数/两位数乘两位数、除数是一位数除法及估算",
+        "分数初步认识（几分之一/几分之几、同分母加减）与一位小数认识及加减",
+        "加减乘除基准数/凑整巧算与等差数列求和（高斯求和）启蒙"
+      ],
+      "target_metrics": "熟练掌握多位数乘除竖式与同分母分数/简单小数加减，能用配对法算等差数列和",
+      "recommended_game_patterns": [
+        "新建 math_lab_g35（分数切披萨可视操作 + 竖式分步拆解 + 高斯配对阶梯动画）"
+      ],
+      "prerequisites": [
+        "g2.math.mul_div_four_ops"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_math_2022",
+        "src.xes_mobi_math",
+        "src.gaosi_math"
+      ]
+    },
+    {
+      "id": "g3.math.area_word_problems_g3",
+      "stage_id": "grade3",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade3_up",
+        "grade3_down"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "word_problems_modeling",
+      "meta_category": "math",
+      "title": "周长面积割补与三年级经典应用题建模（和倍/差倍/植树/方阵）",
+      "difficulty": "L4",
+      "knowledge_points": [
+        "长方形与正方形周长、面积公式及不规则图形“平移补全/割补法”求周长面积",
+        "线段图建模：和倍问题、差倍问题、年龄问题进阶",
+        "间隔模型与周期规律：植树问题（两端种/一端种/封闭环形）、方阵问题与周期余数",
+        "时间（24时计时法/年月日）与质量单位（克/千克/吨）换算"
+      ],
+      "target_metrics": "能用线段图独立建模 4 类三年级经典应用题，掌握凹凸图形平移求周长与割补求面积",
+      "recommended_game_patterns": [
+        "新建 word_problem_atelier 交互画线段图与动态植树/方阵可视化模拟器",
+        "新建 geometry_sandbox 网格割补平移变形面积实验室"
+      ],
+      "prerequisites": [
+        "g2.math.measure_geometry_logic"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_math_2022",
+        "src.xes_mobi_math",
+        "src.gaosi_math",
+        "src.huohua_l1_l9"
+      ]
+    },
+    {
+      "id": "g3.math.coding_conditionals_events",
+      "stage_id": "grade3",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade3_up",
+        "grade3_down"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "coding_ai",
+      "meta_category": "coding",
+      "title": "CSTA Level 1B 启航：事件驱动、条件分支与坐标逻辑编程",
+      "difficulty": "L3",
+      "knowledge_points": [
+        "条件判断积木（如果…那么… / 如果…否则…）与传感器侦测（碰墙/碰颜色）",
+        "事件触发机制与舞台二维坐标系定位基础",
+        "逻辑运算（与/或/非）与简单数独/数阵图逻辑推理"
+      ],
+      "target_metrics": "用条件分支与循环组合通关 8+ 个自适应迷宫/接物小游戏逻辑任务",
+      "recommended_game_patterns": [
+        "升级 block_maze 推出 Level 1B 模式（加入 if-else 条件传感器块与坐标网格显示）"
+      ],
+      "prerequisites": [
+        "g1.math.coding_nested_state"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.csta_k12_cs",
+        "src.huohua_l1_l9"
+      ]
+    },
+    {
+      "id": "g3.english.level1_phonics_movers",
+      "stage_id": "grade3",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade3_up",
+        "grade3_down"
+      ],
+      "subject_id": "english",
+      "sub_domain_id": "graded_reading",
+      "meta_category": "english",
+      "title": "三年级新课标一级英语：多音节拼读、核心语法与 RAZ K–N 阅读",
+      "difficulty": "L3",
+      "knowledge_points": [
+        "复杂元音组合、r 控制元音与双/多音节单词切分拼读",
+        "新课标一级核心主题词（校园/饮食/爱好/季节/时间），累计校内 400+ / 拓展 1000–1400 词",
+        "名词单复数、人称物主代词、一般现在时三单与 RAZ K–N 非虚构科普短篇阅读"
+      ],
+      "target_metrics": "达标课标一级起步，课外阅读量达 1500+ 词（400L–600L，对标剑桥 Movers 前半段）",
+      "recommended_game_patterns": [
+        "复用 english_reader 章节短文精读+细节定位高亮+词汇闪卡巩固",
+        "复用 speak_quest / AI 对话进行校园与生活主题情境对话"
+      ],
+      "prerequisites": [
+        "g2.english.phonics_blends_movers_prep"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_english_2022",
+        "src.raz_xdf_cambridge"
+      ]
+    },
+    {
+      "id": "g3.science.states_motion_lifecycle",
+      "stage_id": "grade3",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade3_up",
+        "grade3_down"
+      ],
+      "subject_id": "science_life",
+      "sub_domain_id": "matter_energy",
+      "meta_category": "science",
+      "title": "水三态与溶解过滤、空气力学、动物生命周期与太阳系初探",
+      "difficulty": "L3",
+      "knowledge_points": [
+        "蒸发、沸腾、凝结、融化等水的三态变化与食盐/沙子溶解过滤分离实验",
+        "空气有质量且可压缩、热空气上升原理与物体直线/曲线运动及斜面速度对比",
+        "蚕/鸟/哺乳动物生命周期、太阳/地球/月球三球相对运动与月相变化"
+      ],
+      "target_metrics": "完成 6 组三年级控制变量仿真实验并记录实验现象结论",
+      "recommended_game_patterns": [
+        "扩展 science_lab 支持温度滑块（加热/降温观察三态）、过滤装置组装与三球仪动画"
+      ],
+      "prerequisites": [
+        "g2.science.tools_magnet_plants"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_science_2022"
+      ]
+    },
+    {
+      "id": "g4.chinese.hanzi_2500_grammar",
+      "stage_id": "grade4",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade4_up",
+        "grade4_down"
+      ],
+      "subject_id": "chinese",
+      "sub_domain_id": "sentence_grammar",
+      "meta_category": "literacy",
+      "title": "四年级分册识字（达标 2500 字）、复句关联词与病句修改",
+      "difficulty": "L4",
+      "knowledge_points": [
+        "统编四年级上下册《识字表》（累计达第二学段 2500 会认字、1600 会写字课标线）",
+        "8 类常见复句关联词（因果/转折/假设/条件/递进/并列/选择/取舍）精准运用",
+        "6 类常见小学病句诊断与修改符号（成分残缺/搭配不当/重复啰嗦/词序颠倒/前后矛盾/指代不明）",
+        "扩句、缩句、直述句改转述句与反问句陈述句互换"
+      ],
+      "target_metrics": "完成 2500 认字课标大关；病句诊所与句式转换正确率 ≥90%",
+      "recommended_game_patterns": [
+        "并行目标 #791 实装四年级上下册全量识字闯关",
+        "升级 sentence_builder 为“语法句型医院”（病句手术台 + 关联词桥梁拼接 + 转述句魔方）"
+      ],
+      "prerequisites": [
+        "g3.chinese.hanzi_2100_vocab"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "in_progress_parallel",
+      "parallel_goal_ref": "#791",
+      "source_refs": [
+        "src.moe_chinese_2022",
+        "src.pep_chinese_g1_g5"
+      ]
+    },
+    {
+      "id": "g4.chinese.classical_question_writing",
+      "stage_id": "grade4",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade4_up",
+        "grade4_down"
+      ],
+      "subject_id": "chinese",
+      "sub_domain_id": "reading_expression",
+      "meta_category": "literacy",
+      "title": "四年级小古文群读、“提问”与批注阅读策略及 400 字叙事写景",
+      "difficulty": "L4",
+      "knowledge_points": [
+        "四年级课内小古文精读：《精卫填海》《王戎不取道旁李》（4上）、《囊萤夜读》《铁杵成针》（4下）",
+        "统编阅读策略单元“提问”：从内容、写法、启示多角度提炼高价值问题并作批注",
+        "边塞诗/田园诗大语文通史脉络（王昌龄/王翰/杨万里/范成大知人论世）",
+        "按时间/空间顺序写 400 字叙事、游记与动物观察习作"
+      ],
+      "target_metrics": "精读 4 篇小古文 + 15 首古诗并理解历史背景；掌握批注提问法与 400 字谋篇结构",
+      "recommended_game_patterns": [
+        "复用 reading_detective 批注提问清单与中心思想归纳挑战",
+        "复用 poetry_garden 通史时空地图（唐宋诗人行迹与诗词关联探索）"
+      ],
+      "prerequisites": [
+        "g3.chinese.classical_reading_writing"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_chinese_2022",
+        "src.pep_chinese_g1_g5",
+        "src.xes_dayuwen"
+      ]
+    },
+    {
+      "id": "g4.math.bignum_laws_decimals",
+      "stage_id": "grade4",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade4_up",
+        "grade4_down"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "number_operations",
+      "meta_category": "math",
+      "title": "大数读写改写、三位数乘除、五大运算律巧算与小数性质",
+      "difficulty": "L4",
+      "knowledge_points": [
+        "亿以内及亿以上大数读写、数级与四舍五入求近似数",
+        "三位数乘两位数、除数是两位数的试商调商与商不变规律",
+        "加法交换/结合律、乘法交换/结合/分配律及提取公因数巧算",
+        "小数的意义、小数点移动引起大小变化、小数的加减混合运算"
+      ],
+      "target_metrics": "熟练运用五大运算律完成简便计算；掌握小数点移位与两位数除法试商",
+      "recommended_game_patterns": [
+        "复用 math_lab_g35 乘法分配律面积拆解动画 + 小数点滑轨实验室"
+      ],
+      "prerequisites": [
+        "g3.math.multidigit_fraction_decimal"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_math_2022",
+        "src.xes_mobi_math",
+        "src.gaosi_math"
+      ]
+    },
+    {
+      "id": "g4.math.geometry_polygons_stats",
+      "stage_id": "grade4",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade4_up",
+        "grade4_down"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "geometry_space",
+      "meta_category": "math",
+      "title": "线角量度、三角形四边形特性、三视图与条形/折线统计",
+      "difficulty": "L4",
+      "knowledge_points": [
+        "线段/射线/直线、平行与垂直、量角器画角与周角平角关系",
+        "三角形三边关系、内角和 180° 证明、平行四边形与梯形高与面积铺垫",
+        "立体组合块从前/上/左三视图观察、轴对称补全与平移运动",
+        "复式条形统计图、平均数意义及折线变化趋势读取"
+      ],
+      "target_metrics": "能用虚拟量角器精准量角画角，掌握三角形内角和推理与三视图空间还原",
+      "recommended_game_patterns": [
+        "复用 geometry_sandbox 互动量角器、三角形撕角拼 180° 动画、3D 积木三视图投影台",
+        "新建 data_chart_lab 交互拖拽生成统计图与平均数“移多补少”演示"
+      ],
+      "prerequisites": [
+        "g3.math.area_word_problems_g3"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_math_2022",
+        "src.huohua_l1_l9"
+      ]
+    },
+    {
+      "id": "g4.math.modeling_trip_counting",
+      "stage_id": "grade4",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade4_up",
+        "grade4_down"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "word_problems_modeling",
+      "meta_category": "math",
+      "title": "四年级高端思维：鸡兔同笼、盈亏问题、相遇追及与加乘原理",
+      "difficulty": "L4",
+      "knowledge_points": [
+        "鸡兔同笼假设法（抬脚法/置换法）与拓展变式（租船/得分问题）",
+        "盈亏问题双盈/双亏/一盈一亏建模与最优统筹规划（烙饼/沏茶问题）",
+        "基础行程问题：路程=速度×时间、相向相遇与同向追及动态可视化",
+        "计数模块：分类加法原理、分步乘法原理与树形图/标数法不重不漏计数"
+      ],
+      "target_metrics": "掌握 4 大核心思维模型并能用动态图示拆解 2–3 步综合应用题",
+      "recommended_game_patterns": [
+        "复用 word_problem_atelier 动态小车相遇追及时间轴模拟器 + 鸡兔同笼假设法动画",
+        "复用 logic_puzzle_lab 统筹时间甘特图排班 + 路线标数计数迷宫"
+      ],
+      "prerequisites": [
+        "g3.math.area_word_problems_g3"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.xes_mobi_math",
+        "src.gaosi_math",
+        "src.huohua_l1_l9"
+      ]
+    },
+    {
+      "id": "g4.math.coding_variables_lists",
+      "stage_id": "grade4",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade4_up",
+        "grade4_down"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "coding_ai",
+      "meta_category": "coding",
+      "title": "CSTA Level 1B 进阶：变量、列表数据与多条件算法编程",
+      "difficulty": "L4",
+      "knowledge_points": [
+        "变量（Variables）概念：计分器、倒计时、步数统计与状态标志位",
+        "列表（Lists）基础：按索引存取一组词条/分数并遍历查找最大值",
+        "多条件嵌套（if / else if / else）与数学规律绘图（循环画正多边形）"
+      ],
+      "target_metrics": "独立使用变量与列表完成 4+ 个可运行逻辑小任务（记分闯关/多边形画笔）",
+      "recommended_game_patterns": [
+        "升级 block_maze 推出变量计数器、画笔多边形与列表存储任务关卡"
+      ],
+      "prerequisites": [
+        "g3.math.coding_conditionals_events"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.csta_k12_cs"
+      ]
+    },
+    {
+      "id": "g4.english.level1_mastery_nq",
+      "stage_id": "grade4",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade4_up",
+        "grade4_down"
+      ],
+      "subject_id": "english",
+      "sub_domain_id": "graded_reading",
+      "meta_category": "english",
+      "title": "四年级课标一级达标：时态句型、RAZ N–Q 阅读与短段落表达",
+      "difficulty": "L3",
+      "knowledge_points": [
+        "达标新课标一级 600–700 校内核心词（拓展阅读词汇 1500–2000 词）",
+        "一般过去时（规则与高频不规则动词）、现在进行时、形容词比较级与方位介词",
+        "RAZ N–Q 级短篇故事与科普文本阅读（抓主旨、因果推断、猜词义）",
+        "仿写 5–6 句结构清晰的英文主题小段落（My Weekend / My Favorite Animal）"
+      ],
+      "target_metrics": "课外累计阅读 2000+ 词（550L–750L），达标剑桥 Movers，能口头/书面输出 5 句主题段落",
+      "recommended_game_patterns": [
+        "复用 english_reader 增加时间轴动词时态匹配与主旨推理卡片",
+        "复用 ai_theater 英语双语情景短剧共创"
+      ],
+      "prerequisites": [
+        "g3.english.level1_phonics_movers"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_english_2022",
+        "src.raz_xdf_cambridge"
+      ]
+    },
+    {
+      "id": "g4.science.sound_circuit_earth_body",
+      "stage_id": "grade4",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade4_up",
+        "grade4_down"
+      ],
+      "subject_id": "science_life",
+      "sub_domain_id": "matter_energy",
+      "meta_category": "science",
+      "title": "声学振动、简单电路导体、岩石土壤与人体呼吸营养实验",
+      "difficulty": "L4",
+      "knowledge_points": [
+        "声音由振动产生、音高与音量影响因素及隔音降噪工程设计",
+        "简单闭合电路连接、串联/并联初探、导体与绝缘体检测及用电安全",
+        "常见岩石矿物特征与土壤成分分析",
+        "人体呼吸系统气体交换、平衡膳食营养宝塔与牙齿消化保护"
+      ],
+      "target_metrics": "能亲手连亮串并联电路、用检测器区分 8 种导体/绝缘体并完成营养配餐实验",
+      "recommended_game_patterns": [
+        "扩展 science_lab 新增电子电路接线沙盒、虚拟琴弦音高实验台与营养餐盘配置器"
+      ],
+      "prerequisites": [
+        "g3.science.states_motion_lifecycle"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_science_2022"
+      ]
+    },
+    {
+      "id": "g5.chinese.hanzi_3000_etymology",
+      "stage_id": "grade5",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade5_up",
+        "grade5_down"
+      ],
+      "subject_id": "chinese",
+      "sub_domain_id": "hanzi_literacy",
+      "meta_category": "literacy",
+      "title": "五年级分册识字（逼近 3000 课标总量）与汉字文化探究",
+      "difficulty": "L4",
+      "knowledge_points": [
+        "统编五年级上下册《识字表》（每册约 200–350 字，5年级末累计逼近 2800–3000 会认字）与《写字表》",
+        "综合性学习“遨游汉字王国”：甲骨文→金文→小篆→隶书→楷书演变、谐音歇后语与形声/会意造字法",
+        "高阶易混字形、词语感情色彩（褒义/贬义/中性）与成语精准语境辨析"
+      ],
+      "target_metrics": "全量覆盖统编五年级上下册大纲字并衔接六年级 3000 字总目标；能独立完成汉字字源分类",
+      "recommended_game_patterns": [
+        "并行目标 #791 完成五年级上下册全量识字库与汉字字源博物馆互动",
+        "复用 idiom_vocab_arena 感情色彩与高阶易错成语辨析擂台"
+      ],
+      "prerequisites": [
+        "g4.chinese.hanzi_2500_grammar"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "in_progress_parallel",
+      "parallel_goal_ref": "#791",
+      "source_refs": [
+        "src.moe_chinese_2022",
+        "src.pep_chinese_g1_g5",
+        "src.xes_dayuwen"
+      ]
+    },
+    {
+      "id": "g5.chinese.speed_reading_classics_writing",
+      "stage_id": "grade5",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade5_up",
+        "grade5_down"
+      ],
+      "subject_id": "chinese",
+      "sub_domain_id": "reading_expression",
+      "meta_category": "literacy",
+      "title": "五年级“提速”阅读策略、小古文名著思辨与说明/写人习作",
+      "difficulty": "L5",
+      "knowledge_points": [
+        "统编阅读策略单元“提高阅读速度”：不回读、连词成句、抓中心句与关键词扫读（目标 ≥300 字/分钟）",
+        "五年级小古文精读：《古人谈读书》（5上）、《自相矛盾》《杨氏之子》（5下）及爱国/山水田园古诗词鉴赏",
+        "整本书阅读与大语文名著导读：中国四大名著选段人物分析（《草船借箭》《景阳冈》《猴王出世》）",
+        "说明方法识别与运用（列数字/举例子/作比较/打比方）及 450–500 字写人记事/说明文提纲构思"
+      ],
+      "target_metrics": "默读提速训练达 300+ 字/分且理解正确率 ≥85%；精读 3 篇高阶小古文并掌握 4 大说明方法",
+      "recommended_game_patterns": [
+        "升级 reading_detective 增加计时提速阅读挑战（逐行遮罩防回读 + 说明方法标签配对）",
+        "复用 poetry_garden 拓展四大名著人物关系图谱与文言思辨辩论卡"
+      ],
+      "prerequisites": [
+        "g4.chinese.classical_question_writing"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_chinese_2022",
+        "src.pep_chinese_g1_g5",
+        "src.xes_dayuwen"
+      ]
+    },
+    {
+      "id": "g5.math.decimal_fraction_number_theory",
+      "stage_id": "grade5",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade5_up",
+        "grade5_down"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "number_operations",
+      "meta_category": "math",
+      "title": "小数乘除、分数通分约分四则运算与小学数论核心（因数倍数质合）",
+      "difficulty": "L4",
+      "knowledge_points": [
+        "小数乘法、小数除法（商的近似值/循环小数）及分段计费实际应用",
+        "因数与倍数、2/3/5/9 整除特征、质数与合数、分解质因数、最大公因数与最小公倍数",
+        "分数基本性质、约分与通分、异分母分数加减法与分数小数互化"
+      ],
+      "target_metrics": "熟练完成小数乘除与异分母分数加减；掌握质因数分解与短除法求 GCD/LCM",
+      "recommended_game_patterns": [
+        "复用 math_lab_g35 埃拉托斯特尼筛法抓质数游戏、质因数分解树与分数通分可视对比条"
+      ],
+      "prerequisites": [
+        "g4.math.bignum_laws_decimals"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_math_2022",
+        "src.xes_mobi_math",
+        "src.gaosi_math"
+      ]
+    },
+    {
+      "id": "g5.math.equation_geometry_volume",
+      "stage_id": "grade5",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade5_up",
+        "grade5_down"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "geometry_space",
+      "meta_category": "math",
+      "title": "用字母表示数与简易方程、多边形面积及长正方体表面积体积",
+      "difficulty": "L4",
+      "knowledge_points": [
+        "用字母表示数、等式天平性质、解一步/两步简易方程与列方程解应用题",
+        "平行四边形、三角形、梯形与组合图形面积推导（转化割补思想）",
+        "长方体与正方体展开图（11种正方体展开图）、棱长、表面积、体积与容积（排水法测不规则物体体积）",
+        "数对确定位置与图形旋转 90°/180° 精准作图"
+      ],
+      "target_metrics": "熟练列方程解含单未知数应用题；掌握多边形面积转化与长正方体表面积/体积/排水法",
+      "recommended_game_patterns": [
+        "复用 geometry_sandbox 3D 展开图折叠动画、排水溢水杯体积模拟器与多边形剪切拼合演示",
+        "新建 equation_balance 互动代数天平解方程工坊"
+      ],
+      "prerequisites": [
+        "g4.math.geometry_polygons_stats"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_math_2022",
+        "src.xes_mobi_math",
+        "src.gaosi_math"
+      ]
+    },
+    {
+      "id": "g5.math.olympiad_prob_coding",
+      "stage_id": "grade5",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade5_up",
+        "grade5_down"
+      ],
+      "subject_id": "math_logic",
+      "sub_domain_id": "logic_combinatorics",
+      "meta_category": "math",
+      "title": "五年级进阶思维（复杂行程/工程/抽屉容斥/可能性）与模块化编程",
+      "difficulty": "L5",
+      "knowledge_points": [
+        "复杂行程与经典建模：流水行船、火车过桥、环形跑道与工程问题（单位“1”思想）",
+        "组合数学：抽屉原理（鸽巢原理）、容斥原理（韦恩图重叠）、找次品最优三分策略与随机事件可能性大小",
+        "CSTA Level 1B 顶峰：任务分解、自定义函数积木（含参数）、克隆逻辑与完整跨学科项目调试"
+      ],
+      "target_metrics": "掌握韦恩图容斥与找次品最优称量策略；能用自定义函数积木完成模块化编程挑战",
+      "recommended_game_patterns": [
+        "复用 word_problem_atelier 火车过桥/流水行船物理速度合成仿真器与天平找次品策略博弈",
+        "复用 block_maze 推出自定义子程序（My Blocks）模块化挑战关"
+      ],
+      "prerequisites": [
+        "g4.math.modeling_trip_counting",
+        "g4.math.coding_variables_lists"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_math_2022",
+        "src.xes_mobi_math",
+        "src.gaosi_math",
+        "src.csta_k12_cs"
+      ]
+    },
+    {
+      "id": "g5.english.level2_flyers_qu",
+      "stage_id": "grade5",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade5_up",
+        "grade5_down"
+      ],
+      "subject_id": "english",
+      "sub_domain_id": "graded_reading",
+      "meta_category": "english",
+      "title": "五年级新课标二级英语：时态综合、RAZ Q–U 章节阅读与短文表达",
+      "difficulty": "L4",
+      "knowledge_points": [
+        "达标新课标二级核心词汇（800–1000 校内核心词，拓展阅读 2500–3500 词）",
+        "一般将来时（will / be going to）、情态动词、形容词最高级与四大基础时态综合辨析",
+        "RAZ Q–U 级桥梁章节书与科学人文长文阅读（推理观点、思维导图归纳）",
+        "60–80 词英文主题短文组织（书信/活动计划/故事续写）与流利主题口语陈述"
+      ],
+      "target_metrics": "课外阅读量达 4000+ 词（700L–950L），达标剑桥 Flyers 并衔接 KET，独立完成 60+ 词短文",
+      "recommended_game_patterns": [
+        "复用 english_reader 篇章思辨导图+四大时态时间轴诊断游戏",
+        "复用 ai_theater 高阶双语采访/辩论与短文润色陪练"
+      ],
+      "prerequisites": [
+        "g4.english.level1_mastery_nq"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_english_2022",
+        "src.raz_xdf_cambridge"
+      ]
+    },
+    {
+      "id": "g5.science.optics_mechanics_ecosystem",
+      "stage_id": "grade5",
+      "semester": "all",
+      "meta_stage_codes": [
+        "grade5_up",
+        "grade5_down"
+      ],
+      "subject_id": "science_life",
+      "sub_domain_id": "engineering_tech",
+      "meta_category": "science",
+      "title": "光热传递、简易机械、地形水循环、生态食物网与工程原型迭代",
+      "difficulty": "L4",
+      "knowledge_points": [
+        "光的直线传播、反射（潜望镜）与折射，热传导/对流/辐射与保温材料对比",
+        "简易机械（杠杆省力费力判定、定/动滑轮、斜面与轮轴）力学仿真",
+        "地震火山与流水侵蚀塑造地表、地球水循环及生态系统食物链/食物网平衡",
+        "工程设计全流程（明确需求→约束权衡→原型制作→测试数据→迭代改进）与网络数字安全素养"
+      ],
+      "target_metrics": "完成 5 组五年级高阶仿真实验（光路潜望镜/杠杆平衡/食物网扰动/保温杯工程迭代）",
+      "recommended_game_patterns": [
+        "升级 science_lab 推出光路反射镜摆件、杠杆力臂砝码平衡与生态食物网动态平衡模拟器"
+      ],
+      "prerequisites": [
+        "g4.science.sound_circuit_earth_body"
+      ],
+      "existing_catalog_kp_ids": [],
+      "coverage_status": "gap",
+      "parallel_goal_ref": null,
+      "source_refs": [
+        "src.moe_science_2022"
+      ]
+    }
+  ],
+  "current_inventory": {
+    "audit_date": "2026-12-22",
+    "audit_command": "python3 tools/check_knowledge_coverage.py --json",
+    "total_formal_lessons": 135,
+    "sample_lessons": 4,
+    "lessons_with_meta": 135,
+    "meta_coverage_pct": 100.0,
+    "multi_kp_lessons": 130,
+    "existing_catalog_kp_total": 81,
+    "existing_catalog_kp_covered": 66,
+    "existing_catalog_kp_uncovered": 15,
+    "existing_catalog_kp_weak": 7,
+    "existing_hanzi_unique_covered": 70,
+    "grade1_2_hanzi_coverage_pct": 4.3,
+    "course_packs": [
+      {
+        "id": "age-4-5",
+        "title": "小小AI启蒙岛 · 4～5岁12周启蒙课",
+        "week_count": 12,
+        "lesson_count": 74,
+        "scope_note": "主力综合启蒙课包：覆盖 4–5 岁中班为主，延伸至 3–4 岁小班与 5–6 岁大班/1上启蒙"
+      },
+      {
+        "id": "island",
+        "title": "启蒙岛主岛课程与专项周（含 arithmetic/block_maze/hanzi_magic/speak_quest）",
+        "week_count": 12,
+        "lesson_count": 61,
+        "scope_note": "基础2周14关 + 算术专项28关（覆盖至2下四则）+ 积木迷宫6关（至1下/2上）+ 魔法汉字6关（64核心字）+ 开口挑战7关"
+      },
+      {
+        "id": "sample",
+        "title": "阶段1最小自测课程包（不计入正式覆盖率）",
+        "week_count": 1,
+        "lesson_count": 4,
+        "scope_note": "开发与测试用最小契约样例包"
+      }
+    ],
+    "templates": [
+      {
+        "id": "count_bond",
+        "has_schema": true,
+        "formal_usage_count": 37,
+        "role": "数数、分合、加减乘除算术互动核心模板"
+      },
+      {
+        "id": "hanzi_magic",
+        "has_schema": true,
+        "formal_usage_count": 18,
+        "role": "三合一绘本识字引擎（活画剧场/造字工坊/手电筒寻字），#791将扩展至K–G5全量"
+      },
+      {
+        "id": "science_lab",
+        "has_schema": true,
+        "formal_usage_count": 18,
+        "role": "动手科普互动实验引擎（昼夜/彩虹/消化/太空/材料等）"
+      },
+      {
+        "id": "block_maze",
+        "has_schema": true,
+        "formal_usage_count": 15,
+        "role": "图形化积木编程迷宫（顺序/转向/调试/循环/嵌套循环/多机关）"
+      },
+      {
+        "id": "flash_card",
+        "has_schema": true,
+        "formal_usage_count": 13,
+        "role": "多媒体闪卡认读模板"
+      },
+      {
+        "id": "ai_theater",
+        "has_schema": true,
+        "formal_usage_count": 8,
+        "role": "AI 实时语音共创绘本剧场"
+      },
+      {
+        "id": "speak_quest",
+        "has_schema": true,
+        "formal_usage_count": 7,
+        "role": "语音开口跟读与口头心算闯关模板"
+      },
+      {
+        "id": "pattern_strip",
+        "has_schema": true,
+        "formal_usage_count": 5,
+        "role": "ABAB/AABB/ABC/对称规律补齐模板"
+      },
+      {
+        "id": "classify_lab",
+        "has_schema": true,
+        "formal_usage_count": 5,
+        "role": "特征观察与教小 AI 监督学习分类纠错实验室"
+      },
+      {
+        "id": "story_theater",
+        "has_schema": true,
+        "formal_usage_count": 0,
+        "role": "绘本故事与视频剧场模板（早期 4 关使用内联/L1–L3 形态，后续多转向 ai_theater/science_lab）"
+      },
+      {
+        "id": "stage_count",
+        "has_schema": false,
+        "formal_usage_count": 2,
+        "role": "阶段2早期演示数数模板（已被 count_bond 替代演进）"
+      },
+      {
+        "id": "sample_tap",
+        "has_schema": false,
+        "formal_usage_count": 0,
+        "role": "阶段1 StageBridge 契约自测样例模板（仅 sample 包使用）"
+      }
+    ]
+  },
+  "gap_matrix": [
+    {
+      "stage_id": "preschool_3_4",
+      "subject_id": "chinese",
+      "status": "covered",
+      "existing_lesson_estimate": 6,
+      "module_ids": [
+        "k34.chinese.listen_speak_picture"
+      ],
+      "existing_highlights": "已有倾听指令、礼貌问候（island-bobo）与语音读词基础关",
+      "key_gaps": "礼貌问候与童谣短句均仅1关（薄弱项），需补充3–4岁低龄绘本指认",
+      "parallel_note": "无并行冲突"
+    },
+    {
+      "stage_id": "preschool_3_4",
+      "subject_id": "math_logic",
+      "status": "covered",
+      "existing_lesson_estimate": 10,
+      "module_ids": [
+        "k34.math.count5_shapes2d"
+      ],
+      "existing_highlights": "已覆盖1–5点数、基本平面图形与大小感知（age-4-5 W1 + island 基础周）",
+      "key_gaps": "高矮长短实测比较与上下前后里外独立游戏关较少",
+      "parallel_note": "无并行冲突"
+    },
+    {
+      "stage_id": "preschool_3_4",
+      "subject_id": "english",
+      "status": "gap",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "k34.english.rhyme_listening"
+      ],
+      "existing_highlights": "尚无英语关卡",
+      "key_gaps": "3–4岁英语韵律磨耳朵与具象词听辨完全空白（RAZ aa 起步）",
+      "parallel_note": "待新建英语启蒙体系"
+    },
+    {
+      "stage_id": "preschool_3_4",
+      "subject_id": "science_life",
+      "status": "covered",
+      "existing_lesson_estimate": 6,
+      "module_ids": [
+        "k34.science.hygiene_nature_senses"
+      ],
+      "existing_highlights": "已有刷牙好习惯（W1）、日常感官探索与安全引导",
+      "key_gaps": "缺更多生活自理（穿衣/洗手/防走失）互动小实验",
+      "parallel_note": "无并行冲突"
+    },
+    {
+      "stage_id": "preschool_4_5",
+      "subject_id": "chinese",
+      "status": "covered",
+      "existing_lesson_estimate": 32,
+      "module_ids": [
+        "k45.chinese.pictograph_64_story"
+      ],
+      "existing_highlights": "已100%覆盖64个学前象形核心字（hanzi_magic+flash_card）与绘本/开口表达",
+      "key_gaps": "需保持与#791新字库平滑衔接，补充更多童谣跟读关（目前薄弱）",
+      "parallel_note": "#791 正在扩展全量分年级识字库"
+    },
+    {
+      "stage_id": "preschool_4_5",
+      "subject_id": "math_logic",
+      "status": "covered",
+      "existing_lesson_estimate": 38,
+      "module_ids": [
+        "k45.math.count10_bond5_pattern",
+        "k45.math.coding_ai_basics"
+      ],
+      "existing_highlights": "全面覆盖10以内点数/比较/5以内分合加减/ABAB规律/积木迷宫/AI分类",
+      "key_gaps": "图形拼搭变形与空间相对位置视角题偏少",
+      "parallel_note": "无并行冲突"
+    },
+    {
+      "stage_id": "preschool_4_5",
+      "subject_id": "english",
+      "status": "gap",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "k45.english.letters_themes_a"
+      ],
+      "existing_highlights": "尚无英语关卡",
+      "key_gaps": "26字母趣味感知与生活主题听说（RAZ aa–A）完全空白",
+      "parallel_note": "待新建英语启蒙体系"
+    },
+    {
+      "stage_id": "preschool_4_5",
+      "subject_id": "science_life",
+      "status": "covered",
+      "existing_lesson_estimate": 20,
+      "module_ids": [
+        "k45.science.nature_habits_sel"
+      ],
+      "existing_highlights": "全面覆盖昼夜/彩虹/植物生长/收纳/红绿灯/深呼吸/分享共7大主题实验与故事",
+      "key_gaps": "动物感官与四季生活观察可进一步丰富",
+      "parallel_note": "无并行冲突"
+    },
+    {
+      "stage_id": "preschool_5_6",
+      "subject_id": "chinese",
+      "status": "partial",
+      "existing_lesson_estimate": 18,
+      "module_ids": [
+        "k56.chinese.hanzi_bridge_story",
+        "k56.chinese.pinyin_intro"
+      ],
+      "existing_highlights": "已覆盖生活/颜色/情绪字与64字复习、故事复述与口头报数",
+      "key_gaps": "1) 幼小衔接高频字仅到64字（距120–200字有缺口）；2) 6单韵母与四声调目前0关",
+      "parallel_note": "#791 负责扩至全量分级识字；#792 负责完整汉语拼音上线"
+    },
+    {
+      "stage_id": "preschool_5_6",
+      "subject_id": "math_logic",
+      "status": "partial",
+      "existing_lesson_estimate": 28,
+      "module_ids": [
+        "k56.math.bond10_ops10_shapes3d",
+        "k56.math.loop_debug_ai_prompt"
+      ],
+      "existing_highlights": "已覆盖10以内分合加减、AABB/ABC/对称规律、循环与调试、AI纠错与四要素提示词",
+      "key_gaps": "立体图形辨认（math.shapes_3d）为0关；等量代换与逻辑推理启蒙空白",
+      "parallel_note": "需优先补齐立体图形与幼小衔接逻辑游戏"
+    },
+    {
+      "stage_id": "preschool_5_6",
+      "subject_id": "english",
+      "status": "gap",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "k56.english.phonics_cvc_c"
+      ],
+      "existing_highlights": "尚无英语关卡",
+      "key_gaps": "26字母本音 Phonics 与 CVC 短元音拼读（RAZ A–C）完全空白",
+      "parallel_note": "待新建自然拼读启蒙游戏"
+    },
+    {
+      "stage_id": "preschool_5_6",
+      "subject_id": "science_life",
+      "status": "covered",
+      "existing_lesson_estimate": 12,
+      "module_ids": [
+        "k56.science.life_digestion_space"
+      ],
+      "existing_highlights": "已覆盖蚂蚁通讯、蝴蝶蜕变、恐龙、人体消化、航天火箭与垃圾分类",
+      "key_gaps": "蚂蚁通讯与恐龙科普各仅1关（薄弱项），缺简单工具/时间规划实践",
+      "parallel_note": "无并行冲突"
+    },
+    {
+      "stage_id": "grade1",
+      "subject_id": "chinese",
+      "status": "in_progress_parallel",
+      "existing_lesson_estimate": 14,
+      "module_ids": [
+        "g1.chinese.pinyin_complete",
+        "g1.chinese.hanzi_700_strokes",
+        "g1.chinese.poetry_sentence_g1"
+      ],
+      "existing_highlights": "仅覆盖一年级上册62/300字（20.7%）与少量汉字数字/开口关",
+      "key_gaps": "1) 汉语拼音全部6项为0%；2) 1上缺238字、1下缺400字；3) 一年级古诗/量词/看图写话句子游戏为0关",
+      "parallel_note": "#791 实装全量识字；#792 实装完整汉语拼音；古诗与造句待新立项"
+    },
+    {
+      "stage_id": "grade1",
+      "subject_id": "math_logic",
+      "status": "partial",
+      "existing_lesson_estimate": 19,
+      "module_ids": [
+        "g1.math.ops20_ops100",
+        "g1.math.clock_money_logic",
+        "g1.math.coding_nested_state"
+      ],
+      "existing_highlights": "已覆盖20以内凑十/破十加减、加减互逆、嵌套循环与钥匙/传送门编程",
+      "key_gaps": "100以内加减（math.add_sub_within_100）、钟表时间（math.clock_time）、人民币（math.money_rmb）均为0关；缺排队/移多补少思维关",
+      "parallel_note": "属于 P0 刚需补齐项（4个既有目录未覆盖KP）"
+    },
+    {
+      "stage_id": "grade1",
+      "subject_id": "english",
+      "status": "gap",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "g1.english.phonics_starters_dj"
+      ],
+      "existing_highlights": "尚无英语关卡",
+      "key_gaps": "新课标预备级、长元音 Phonics、Sight Words 与 RAZ D–J 完全空白",
+      "parallel_note": "待新立项英语自然拼读与分级读本"
+    },
+    {
+      "stage_id": "grade1",
+      "subject_id": "science_life",
+      "status": "covered",
+      "existing_lesson_estimate": 4,
+      "module_ids": [
+        "g1.science.materials_water_air"
+      ],
+      "existing_highlights": "已有材料特征与水/空气/天气对应科普实验关",
+      "key_gaps": "缺更多动手对比实验（沉浮、吸水、风向观测）与校园安全任务",
+      "parallel_note": "无并行冲突"
+    },
+    {
+      "stage_id": "grade2",
+      "subject_id": "chinese",
+      "status": "in_progress_parallel",
+      "existing_lesson_estimate": 2,
+      "module_ids": [
+        "g2.chinese.hanzi_1600_dictionary",
+        "g2.chinese.vocab_poetry_paragraph"
+      ],
+      "existing_highlights": "2上仅覆盖4/477字（0.8%）、2下仅覆盖1/459字（0.2%）",
+      "key_gaps": "1) 2上+2下约900字严重缺失；2) 查字典、成语多音字、把/被字句、古诗与看图写话完全空白",
+      "parallel_note": "#791 实装二年级全量识字；查字典/古诗成语/造句待新立项"
+    },
+    {
+      "stage_id": "grade2",
+      "subject_id": "math_logic",
+      "status": "partial",
+      "existing_lesson_estimate": 13,
+      "module_ids": [
+        "g2.math.mul_div_four_ops",
+        "g2.math.measure_geometry_logic"
+      ],
+      "existing_highlights": "已覆盖表内乘除与四则运算基础（arithmetic.json 12关+block_maze 1关）",
+      "key_gaps": "长度测量（math.length_measurement）为0关；万以内数、带余除法、角与周长、竖式谜/和差/鸡兔同笼启蒙空白",
+      "parallel_note": "属于 P0/P1 重点补齐项"
+    },
+    {
+      "stage_id": "grade2",
+      "subject_id": "english",
+      "status": "gap",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "g2.english.phonics_blends_movers_prep"
+      ],
+      "existing_highlights": "尚无英语关卡",
+      "key_gaps": "辅音连缀 Phonics、There be/进行时句型与 RAZ G–L 桥梁读本完全空白",
+      "parallel_note": "待新立项英语体系承接"
+    },
+    {
+      "stage_id": "grade2",
+      "subject_id": "science_life",
+      "status": "partial",
+      "existing_lesson_estimate": 2,
+      "module_ids": [
+        "g2.science.tools_magnet_plants"
+      ],
+      "existing_highlights": "仅有少量简单工具搭建启蒙关",
+      "key_gaps": "磁铁南北极实验、植物器官生长控制变量实验空白",
+      "parallel_note": "待扩充 science_lab 小学低段实验包"
+    },
+    {
+      "stage_id": "grade3",
+      "subject_id": "chinese",
+      "status": "in_progress_parallel",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "g3.chinese.hanzi_2100_vocab",
+        "g3.chinese.classical_reading_writing"
+      ],
+      "existing_highlights": "尚无三年级语文关卡（#735目录也未覆盖3–5年级）",
+      "key_gaps": "三年级识字、成语辨析、首批小古文（《司马光》《守株待兔》）、“预测”阅读策略与300字习作完全空白",
+      "parallel_note": "#791 覆盖三年级识字；小古文/阅读策略/成语待新立项"
+    },
+    {
+      "stage_id": "grade3",
+      "subject_id": "math_logic",
+      "status": "gap",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "g3.math.multidigit_fraction_decimal",
+        "g3.math.area_word_problems_g3",
+        "g3.math.coding_conditionals_events"
+      ],
+      "existing_highlights": "尚无三年级数学与编程关卡",
+      "key_gaps": "多位数乘除、分数小数初步、周长面积割补、和倍/差倍/植树/方阵建模及条件分支编程完全空白",
+      "parallel_note": "三年级为思维分水岭，列入 P1 核心补齐"
+    },
+    {
+      "stage_id": "grade3",
+      "subject_id": "english",
+      "status": "gap",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "g3.english.level1_phonics_movers"
+      ],
+      "existing_highlights": "尚无三年级英语关卡",
+      "key_gaps": "新课标一级核心词、多音节拼读、一般现在时三单与 RAZ K–N 阅读完全空白",
+      "parallel_note": "列入 P1 英语分级核心补齐"
+    },
+    {
+      "stage_id": "grade3",
+      "subject_id": "science_life",
+      "status": "gap",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "g3.science.states_motion_lifecycle"
+      ],
+      "existing_highlights": "尚无三年级科学关卡",
+      "key_gaps": "水三态/溶解过滤、空气力学、动物生命周期与三球仪月相实验完全空白",
+      "parallel_note": "列入 P2 科学实验拓展"
+    },
+    {
+      "stage_id": "grade4",
+      "subject_id": "chinese",
+      "status": "in_progress_parallel",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "g4.chinese.hanzi_2500_grammar",
+        "g4.chinese.classical_question_writing"
+      ],
+      "existing_highlights": "尚无四年级语文关卡",
+      "key_gaps": "四年级识字（2500字达标线）、复句关联词、病句修改、小古文（《精卫填海》《王戎不取道旁李》）与“提问”阅读策略完全空白",
+      "parallel_note": "#791 覆盖四年级识字；语法病句/阅读策略/古诗文待新立项"
+    },
+    {
+      "stage_id": "grade4",
+      "subject_id": "math_logic",
+      "status": "gap",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "g4.math.bignum_laws_decimals",
+        "g4.math.geometry_polygons_stats",
+        "g4.math.modeling_trip_counting",
+        "g4.math.coding_variables_lists"
+      ],
+      "existing_highlights": "尚无四年级数学与编程关卡",
+      "key_gaps": "大数、五大运算律巧算、角/三角形/梯形/三视图、鸡兔同笼/盈亏/相遇追及/加乘计数、变量列表编程完全空白",
+      "parallel_note": "列入 P1/P2 高阶数学与编程沙盒"
+    },
+    {
+      "stage_id": "grade4",
+      "subject_id": "english",
+      "status": "gap",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "g4.english.level1_mastery_nq"
+      ],
+      "existing_highlights": "尚无四年级英语关卡",
+      "key_gaps": "新课标一级达标词汇、过去时/比较级、RAZ N–Q 阅读与短段落写作完全空白",
+      "parallel_note": "由英语分级阅读引擎逐级扩充内容包"
+    },
+    {
+      "stage_id": "grade4",
+      "subject_id": "science_life",
+      "status": "gap",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "g4.science.sound_circuit_earth_body"
+      ],
+      "existing_highlights": "尚无四年级科学关卡",
+      "key_gaps": "声音振动、串并联电路与导体绝缘体、岩石土壤、呼吸营养实验完全空白",
+      "parallel_note": "列入 P2 物理电路互动实验包"
+    },
+    {
+      "stage_id": "grade5",
+      "subject_id": "chinese",
+      "status": "in_progress_parallel",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "g5.chinese.hanzi_3000_etymology",
+        "g5.chinese.speed_reading_classics_writing"
+      ],
+      "existing_highlights": "尚无五年级语文关卡",
+      "key_gaps": "五年级识字（逼近3000字）、汉字字源文化、“提速”阅读策略、四大名著思辨与《自相矛盾》《杨氏之子》小古文完全空白",
+      "parallel_note": "#791 覆盖五年级识字；提速阅读与古诗文思辨待新立项"
+    },
+    {
+      "stage_id": "grade5",
+      "subject_id": "math_logic",
+      "status": "gap",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "g5.math.decimal_fraction_number_theory",
+        "g5.math.equation_geometry_volume",
+        "g5.math.olympiad_prob_coding"
+      ],
+      "existing_highlights": "尚无五年级数学与编程关卡",
+      "key_gaps": "小数分数四则、因数倍数质合数论、简易方程、多边形与长正方体表面积体积、工程/流水行船/抽屉容斥、自定义函数编程完全空白",
+      "parallel_note": "列入 P1/P2 方程天平与 3D 几何沙盒"
+    },
+    {
+      "stage_id": "grade5",
+      "subject_id": "english",
+      "status": "gap",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "g5.english.level2_flyers_qu"
+      ],
+      "existing_highlights": "尚无五年级英语关卡",
+      "key_gaps": "新课标二级词汇、一般将来时与四时态综合、RAZ Q–U 章节阅读与60词短文完全空白",
+      "parallel_note": "由英语分级阅读引擎与 AI 双语剧场承接"
+    },
+    {
+      "stage_id": "grade5",
+      "subject_id": "science_life",
+      "status": "gap",
+      "existing_lesson_estimate": 0,
+      "module_ids": [
+        "g5.science.optics_mechanics_ecosystem"
+      ],
+      "existing_highlights": "尚无五年级科学关卡",
+      "key_gaps": "光热传递、杠杆滑轮简易机械、地形水循环、生态食物网与工程原型迭代实验完全空白",
+      "parallel_note": "列入 P2 高阶物理生态工程实验包"
+    }
+  ],
+  "game_roadmap": [
+    {
+      "id": "G-P0-01",
+      "priority": "P0",
+      "title": "扩展 #735 知识图谱至 K–G5 全学段与英语学科（升级 knowledge_catalog.json）",
+      "subject_id": "chinese",
+      "stage_ids": [
+        "preschool_3_4",
+        "preschool_4_5",
+        "preschool_5_6",
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "module_ids": [
+        "g3.chinese.hanzi_2100_vocab",
+        "g4.chinese.hanzi_2500_grammar",
+        "g5.chinese.hanzi_3000_etymology",
+        "k34.english.rhyme_listening"
+      ],
+      "template_strategy": "基础数据与后端 Meta 校验升级（扩展 backend/data/knowledge_catalog.json 新增 grade3_up~grade5_down 与 english 类别，保持 100% 向后兼容）",
+      "core_gameplay": "为后续所有 3–5 年级与英语新游戏提供统一的多知识点 Meta ID、学段过滤、家长看板覆盖度统计与 #714 星星技能键（skill:english:...）支撑。",
+      "estimated_effort": "S（1–2 天）",
+      "dependencies": [
+        "#790"
+      ],
+      "acceptance_criteria": [
+        "knowledge_catalog.json 扩展至 13 个学期代码（preschool_3_4 至 grade5_down）并新增 english 类别与 domain",
+        "既有 135 节关卡与 test_knowledge_meta.py / check_knowledge_coverage.py 100% 兼容通过",
+        "家长看板 API /api/knowledge/coverage 支持按 K–G5 与英语维度展示覆盖率"
+      ],
+      "compliance_and_assets": "纯结构化教育事实元数据，无第三方版权风险；接口保持按需拉取，不进入首屏包"
+    },
+    {
+      "id": "G-P0-02",
+      "priority": "P0",
+      "title": "生活数学实战工坊：立体图形、钟表时间、人民币购物与直尺测量（补齐 K–G2 数学 4 大空白）",
+      "subject_id": "math_logic",
+      "stage_ids": [
+        "preschool_5_6",
+        "grade1",
+        "grade2"
+      ],
+      "module_ids": [
+        "k56.math.bond10_ops10_shapes3d",
+        "g1.math.clock_money_logic",
+        "g2.math.measure_geometry_logic"
+      ],
+      "template_strategy": "新建通用交互模板 templates/life_math_studio.html（带 JSON Schema），包含拨钟表、小小商店收银台、直尺拖拽测量、立体积木透视 4 种模式",
+      "core_gameplay": "1) 拨动可交互时针/分针完成小动物日程打卡；2) 在绘本集市拖拽元/角/分纸币硬币买水果并算找零；3) 拖动虚拟厘米直尺对齐零刻度测量恐龙脚印与铅笔；4) 旋转/滚动物体辨别球、圆柱、长方体与正方体。",
+      "estimated_effort": "M（3–4 天）",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "完整覆盖 #735 既有未覆盖的 4 个数学 KP：math.shapes_3d、math.clock_time、math.money_rmb、math.length_measurement",
+        "100% 满屏触控绘本画布，零 AI 也可独立完整通关并上报 game_finish",
+        "附 Playwright 横竖屏 E2E 实测与脱敏截图，1 Mbps 弱网单关按需加载"
+      ],
+      "compliance_and_assets": "全自绘矢量 SVG 钟表、虚拟启蒙代币与积木图形（避免使用真实人民币高清扫描图，采用儿童卡通代币样式合规表达面值）"
+    },
+    {
+      "id": "G-P0-03",
+      "priority": "P0",
+      "title": "100 以内数感进退位与竖式小棒工坊（补齐一年级下册核心计算缺口）",
+      "subject_id": "math_logic",
+      "stage_ids": [
+        "grade1",
+        "grade2"
+      ],
+      "module_ids": [
+        "g1.math.ops20_ops100",
+        "g2.math.mul_div_four_ops"
+      ],
+      "template_strategy": "升级复用 templates/count_bond.html（新增 place_value_100 十进制小棒捆扎/拆捆模式与 remainder_div 带余数分装模式）",
+      "core_gameplay": "用“10根一捆”动画直观演示两位数加减的满十进一与退一当十，支持 100 以内数位拨珠、进退位笔算拆解以及二年级带余数除法分糖果（余数直观留在盘外）。",
+      "estimated_effort": "S（2–3 天）",
+      "dependencies": [],
+      "acceptance_criteria": [
+        "完整覆盖既有未覆盖 KP math.add_sub_within_100，新增 12+ 节 1下–2下分阶关卡",
+        "不破坏既有 37 节 count_bond 关卡，模板源码与产物 --check 一致",
+        "支持触控拖拽捆扎/拆捆小棒，零泄题盲测逻辑完备"
+      ],
+      "compliance_and_assets": "纯前端 Canvas/SVG 渲染，零外部素材依赖，体积极轻"
+    },
+    {
+      "id": "G-P0-04",
+      "priority": "P0",
+      "title": "古诗词花园与成语寓言互动剧场（覆盖 1–5 年级必背古诗与低龄成语）",
+      "subject_id": "chinese",
+      "stage_ids": [
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "module_ids": [
+        "g1.chinese.poetry_sentence_g1",
+        "g2.chinese.vocab_poetry_paragraph",
+        "g3.chinese.classical_reading_writing",
+        "g4.chinese.classical_question_writing",
+        "g5.chinese.speed_reading_classics_writing"
+      ],
+      "template_strategy": "新建通用交互模板 templates/poetry_garden.html（支持“诗画寻意象 + 飞花令拼句 + 节奏吟诵 + 小古文断句切分”四玩法，数据按年级懒加载）",
+      "core_gameplay": "每首古诗/小古文呈现一幅可交互水墨绘本画卷：先点画中景物解锁诗句意境，再玩诗句卡片拼装与飞花令关键字填空；3–5 年级解锁“竹简断句”滑刀切分文言文停顿与重点字词配对。",
+      "estimated_effort": "M（4–5 天）",
+      "dependencies": [
+        "G-P0-01"
+      ],
+      "acceptance_criteria": [
+        "首期内置 1–2 年级 20+ 首必背古诗与 20+ 寓言成语（补齐 literacy.poetry_idioms_g12），并预置 3–5 年级首批小古文样例（《司马光》《守株待兔》《精卫填海》《自相矛盾》）",
+        "诗文数据按单关 JSON 懒加载，严禁首屏打包全部 75 首文本/音频",
+        "通过 JSON Schema 校验、Playwright 交互测试与防回声语音播报验收"
+      ],
+      "compliance_and_assets": "唐宋古诗词与经典小古文属公版文化内容，零版权纠纷；配图使用自绘矢量水墨 SVG"
+    },
+    {
+      "id": "G-P0-05",
+      "priority": "P0",
+      "title": "自然拼读魔法岛（Phonics 字母音、CVC 与常见组合，填补 K–G2 英语空白）",
+      "subject_id": "english",
+      "stage_ids": [
+        "preschool_3_4",
+        "preschool_4_5",
+        "preschool_5_6",
+        "grade1",
+        "grade2"
+      ],
+      "module_ids": [
+        "k34.english.rhyme_listening",
+        "k45.english.letters_themes_a",
+        "k56.english.phonics_cvc_c",
+        "g1.english.phonics_starters_dj",
+        "g2.english.phonics_blends_movers_prep"
+      ],
+      "template_strategy": "新建 templates/english_phonics_lab.html（字母发音精灵、CVC 拼读小火车、Magic-e 变音魔棒、Sight Words 气泡捕捉四合一模板）",
+      "core_gameplay": "对标 RAZ aa–L 与新课标预备级：3–4 岁听音选图磨耳朵；5–6 岁把 c-a-t 音素车厢连起来发出完整读音；1–2 年级操作魔法 e 棒把 cap 变成 cape，并结合语音跟读或本地纯点选通关。",
+      "estimated_effort": "M（4–5 天）",
+      "dependencies": [
+        "G-P0-01"
+      ],
+      "acceptance_criteria": [
+        "覆盖 26 字母本音、5 组短元音 CVC、长元音 Magic-e 与首批高频辅音连缀共 24+ 节分级关卡",
+        "每个音素与单词配有清晰离线/按需标准英文发音音频，支持无麦克风纯触控通关",
+        "严格遵守 1 Mbps 单关懒加载，不在首屏预载全部英文音频"
+      ],
+      "compliance_and_assets": "配图复用 Twemoji（CC-BY-4.0）/ OpenMoji（CC-BY-SA-4.0）或自绘 SVG；英文单词发音可使用合规开源语音库或预生成短音频按单关懒加载"
+    },
+    {
+      "id": "G-P1-01",
+      "priority": "P1",
+      "title": "句型语法医院与词块造句火车（覆盖 1–5 年级句段语法、修辞与病句修改）",
+      "subject_id": "chinese",
+      "stage_ids": [
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "module_ids": [
+        "g1.chinese.poetry_sentence_g1",
+        "g2.chinese.vocab_poetry_paragraph",
+        "g4.chinese.hanzi_2500_grammar"
+      ],
+      "template_strategy": "新建 templates/sentence_builder.html（词块拼句、标点贴纸、把/被字句转换、关联词搭桥、病句手术台五种题型）",
+      "core_gameplay": "1–2 年级拖动词块车厢拼出“谁+在哪+干什么”并贴上正确标点；3–5 年级化身“语法医生”用删/增/调/换修改符号治疗病句、为复句架设关联词桥梁并识别比喻/拟人/排比修辞。",
+      "estimated_effort": "M（3–4 天）",
+      "dependencies": [
+        "G-P0-01"
+      ],
+      "acceptance_criteria": [
+        "覆盖 1–5 年级全部句段语法核心题型，不少于 20 节分层关卡",
+        "提供清晰即时错因反馈（如为何不能混用“虽然…但是…”和“因为…所以…”）",
+        "全触控拖拽+点击双模式适配 iPad 与桌面，避免复杂拼音打字门槛"
+      ],
+      "compliance_and_assets": "纯原创教学例句与自绘矢量 UI，零第三方教材扫描素材"
+    },
+    {
+      "id": "G-P1-02",
+      "priority": "P1",
+      "title": "查字典小侦探与词语成语擂台（音序/部首查字法 + 多音字与成语辨析）",
+      "subject_id": "chinese",
+      "stage_ids": [
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "module_ids": [
+        "g2.chinese.hanzi_1600_dictionary",
+        "g2.chinese.vocab_poetry_paragraph",
+        "g3.chinese.hanzi_2100_vocab",
+        "g5.chinese.hanzi_3000_etymology"
+      ],
+      "template_strategy": "新建 templates/idiom_vocab_arena.html（模拟翻页字典检索 + 成语典故拼图 + 多音字语境选音 + 形近字排雷）",
+      "core_gameplay": "给孩子一本会动画翻页的“魔法小字典”，分三步练习音序法（找大写字母→找音节→翻页码）和部首法（定部首→数剩余笔画→查字义）；同时设多音字变音开关与成语语境连连看。",
+      "estimated_effort": "M（3–4 天）",
+      "dependencies": [
+        "#791",
+        "#792",
+        "G-P0-01"
+      ],
+      "acceptance_criteria": [
+        "完整还原音序查字法与部首查字法交互流程，关联 #791 字库部首/笔画/拼音数据",
+        "内置 2–5 年级高频多音字 60+ 组、成语 100+ 条，按关卡分片懒加载",
+        "支持盲听辨音与错题自动记入学习档案"
+      ],
+      "compliance_and_assets": "字典部首/笔画数据可基于 makemeahanzi（ARPL）与 python-pinyin（MIT）构建期按需抽取，保留许可证声明"
+    },
+    {
+      "id": "G-P1-03",
+      "priority": "P1",
+      "title": "数学逻辑思维游乐场（1–5 年级火花/高思经典建模：排队、等量代换、鸡兔同笼、行程与线段图）",
+      "subject_id": "math_logic",
+      "stage_ids": [
+        "preschool_5_6",
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "module_ids": [
+        "k56.math.bond10_ops10_shapes3d",
+        "g1.math.clock_money_logic",
+        "g2.math.measure_geometry_logic",
+        "g3.math.area_word_problems_g3",
+        "g4.math.modeling_trip_counting",
+        "g5.math.olympiad_prob_coding"
+      ],
+      "template_strategy": "新建 templates/word_problem_atelier.html（可视化教具建模台：排队队列、天平等量代换、动态线段图、鸡兔抬脚动画、双车相遇追及时间轴、植树间隔模型）",
+      "core_gameplay": "把高思/学而思/火花最经典的思维母题全部做成可动手拖拉的绘本物理模拟器：让孩子自己拉长线段图看和倍差倍、点按钮让小兔抬起两只前脚秒懂鸡兔同笼、拉时间滑块观察两辆小火车相向相遇。",
+      "estimated_effort": "L（5–6 天）",
+      "dependencies": [
+        "G-P0-01"
+      ],
+      "acceptance_criteria": [
+        "至少实现 6 种可视化建模组件，覆盖 K 大班等量代换至 G5 行程/植树/鸡兔同笼共 24+ 关",
+        "每题先具象操作验证再出算式结果，严禁做成枯燥纯文字选择题",
+        "所有题目带自动确定性验算器，保证题意与数值 100% 严密无矛盾"
+      ],
+      "compliance_and_assets": "纯原创 SVG 教具与物理动画，严禁直接照搬商业机构原题文字与插图"
+    },
+    {
+      "id": "G-P1-04",
+      "priority": "P1",
+      "title": "高阶计算与数论实验台（3–5 年级分数小数、运算律拆解、质数筛与代数天平方程）",
+      "subject_id": "math_logic",
+      "stage_ids": [
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "module_ids": [
+        "g3.math.multidigit_fraction_decimal",
+        "g4.math.bignum_laws_decimals",
+        "g5.math.decimal_fraction_number_theory",
+        "g5.math.equation_geometry_volume"
+      ],
+      "template_strategy": "新建 templates/math_lab_g35.html（分数切分通分器、小数点滑轨、乘法分配律矩形拼合、质数筛网、等式代数天平五合一模板）",
+      "core_gameplay": "用切分披萨/巧克力条直观通分约分；滑动小数点观察数位放大缩小；在百数表上点亮质数并自动筛除倍数（埃拉托斯特尼筛法）；在互动天平两端同时减砝码/平分求解未知数 x。",
+      "estimated_effort": "L（5–6 天）",
+      "dependencies": [
+        "G-P0-01"
+      ],
+      "acceptance_criteria": [
+        "覆盖 3–5 年级分数、小数、运算律、质合数/GCD/LCM 与简易方程 5 大核心主题共 25+ 关",
+        "天平解方程支持任意合法等式变换步骤反馈，引导理解“等式性质”而非死背移项",
+        "完整 schema 校验与 Playwright 交互验收通过"
+      ],
+      "compliance_and_assets": "纯前端 SVG/Canvas 数学实验室，零版权素材负担"
+    },
+    {
+      "id": "G-P1-05",
+      "priority": "P1",
+      "title": "分级英语互动绘本馆（对标 RAZ D–U 与课标一级/二级，含听读、跟读与理解测验）",
+      "subject_id": "english",
+      "stage_ids": [
+        "grade1",
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "module_ids": [
+        "g1.english.phonics_starters_dj",
+        "g2.english.phonics_blends_movers_prep",
+        "g3.english.level1_phonics_movers",
+        "g4.english.level1_mastery_nq",
+        "g5.english.level2_flyers_qu"
+      ],
+      "template_strategy": "新建 templates/english_reader.html（双模式翻页读本：点词发声释义 + 整句跟读高亮 + 书后 Wh- 理解/时态测验，按单本 JSON 懒加载）",
+      "core_gameplay": "对标 RAZ 蓝思分级与剑桥 Starters/Movers/Flyers，自研原创分级绘本（虚构故事 + 非虚构科普各占一半），支持孩子点任意生词听读并收集进个人单词本，读完闯 3 道趣味图文理解关。",
+      "estimated_effort": "L（5–6 天）",
+      "dependencies": [
+        "G-P0-01",
+        "G-P0-05"
+      ],
+      "acceptance_criteria": [
+        "首期上线 5 个梯度（G1–G5）共 15+ 篇原创分级读物（覆盖虚构故事与科普非虚构）",
+        "支持离线/按需单页点读发音与无麦克风纯触控理解测验，语音通话期自动遵守防回声静音门控",
+        "每本读物独立 JSON 按需拉取，首屏零体积增量"
+      ],
+      "compliance_and_assets": "严禁搬运 RAZ 原版扫描页或版权文本；全部英文分级故事与科普文章须原创编写并配合规矢量插画（OpenMoji/自绘 SVG）"
+    },
+    {
+      "id": "G-P1-06",
+      "priority": "P1",
+      "title": "阅读策略小侦探（覆盖统编 3–5 年级预测/提问/提速阅读与说明方法）",
+      "subject_id": "chinese",
+      "stage_ids": [
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "module_ids": [
+        "g3.chinese.classical_reading_writing",
+        "g4.chinese.classical_question_writing",
+        "g5.chinese.speed_reading_classics_writing"
+      ],
+      "template_strategy": "新建 templates/reading_detective.html（悬念预测翻牌、彩色批注提问笔、防回读提速聚光灯、说明方法标签配对）",
+      "core_gameplay": "精准还原统编语文三大阅读策略单元：3 年级边读边预测下段剧情再揭晓验证；4 年级用三色荧光笔从“内容/写法/启示”三个维度提问批注；5 年级在温和的逐行阅读光带引导下训练不回读扫读并测算有效阅读速度与理解率。",
+      "estimated_effort": "M（4–5 天）",
+      "dependencies": [
+        "G-P0-01"
+      ],
+      "acceptance_criteria": [
+        "覆盖预测、提问批注、提高阅读速度与说明方法 4 大核心训练模式，至少 16 篇原创分级短文",
+        "提速模式给出阅读速度（字/分）与理解正确率双指标，防止只求快不求懂",
+        "全触控高亮批注流畅适配 iPad 竖屏与横屏"
+      ],
+      "compliance_and_assets": "原创分级短文与公版经典名著节选（如四大名著公版改编段落），无版权争议"
+    },
+    {
+      "id": "G-P1-07",
+      "priority": "P1",
+      "title": "几何空间沙盒（3–5 年级量角器、面积割补、3D 展开图折叠与排水体积实验）",
+      "subject_id": "math_logic",
+      "stage_ids": [
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "module_ids": [
+        "g3.math.area_word_problems_g3",
+        "g4.math.geometry_polygons_stats",
+        "g5.math.equation_geometry_volume"
+      ],
+      "template_strategy": "新建 templates/geometry_sandbox.html（虚拟量角器、网格剪刀割补台、正方体11种展开图折叠动画、三视图投影灯与溢水杯体积测量）",
+      "core_gameplay": "让抽象几何看得见摸得着：用虚拟剪刀把平行四边形剪下三角形平移拼成长方形；把三角形三个角撕下拼出 180° 平角；一键把 2D 展开图折成 3D 魔方；把不规则石头放入量筒看液面上升求体积。",
+      "estimated_effort": "L（5 天）",
+      "dependencies": [
+        "G-P0-01"
+      ],
+      "acceptance_criteria": [
+        "覆盖周长平移、多边形面积割补、量角画角、三角形内角和、三视图、长正方体展开图与排水体积 7 大交互模块",
+        "提供 20+ 节 3–5 年级渐进挑战关并接入统一 Meta 与星星奖励体系",
+        "Canvas/SVG 交互在低端平板与无头浏览器 60fps 流畅运行"
+      ],
+      "compliance_and_assets": "纯前端几何渲染实现，零外部重量级 3D 引擎依赖，确保 1 Mbps 弱网秒开"
+    },
+    {
+      "id": "G-P2-01",
+      "priority": "P2",
+      "title": "积木编程 Level 1B 升级（3–5 年级条件分支、变量计数、列表与自定义函数块）",
+      "subject_id": "math_logic",
+      "stage_ids": [
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "module_ids": [
+        "g3.math.coding_conditionals_events",
+        "g4.math.coding_variables_lists",
+        "g5.math.olympiad_prob_coding"
+      ],
+      "template_strategy": "升级复用 templates/block_maze.html（新增 if-else 传感器块、变量计数器面板、画笔轨迹与自定义函数块 My Blocks）",
+      "core_gameplay": "延续启蒙岛成熟的 block_maze 引擎并对齐 CSTA Level 1B：3 年级用“如果前方是墙→右转”自动走迷宫；4 年级用变量统计宝石数并用循环画笔绘制正多边形与雪花；5 年级封装自定义函数积木复用复杂机关动作。",
+      "estimated_effort": "M（4–5 天）",
+      "dependencies": [
+        "G-P0-01"
+      ],
+      "acceptance_criteria": [
+        "向后 100% 兼容既有 15 节 block_maze 关卡与 tools/block_maze_solver.py 求解器校验",
+        "新增 18+ 节 3–5 年级条件分支、变量画笔与自定义函数关卡，且全部通过求解器验证有解",
+        "支持单步执行高亮与变量实时监控，便于孩子自主 Debug"
+      ],
+      "compliance_and_assets": "复用现有自研 block_maze 架构，无外部依赖"
+    },
+    {
+      "id": "G-P2-02",
+      "priority": "P2",
+      "title": "小学物理与电路动手实验室（3–5 年级水三态、声光电热、串并联电路与简易机械）",
+      "subject_id": "science_life",
+      "stage_ids": [
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "module_ids": [
+        "g3.science.states_motion_lifecycle",
+        "g4.science.sound_circuit_earth_body",
+        "g5.science.optics_mechanics_ecosystem"
+      ],
+      "template_strategy": "扩展复用 templates/science_lab.html（新增物理仿真插件：加热制冷三态仪、电子电路面包板、光路潜望镜、杠杆滑轮平衡台）",
+      "core_gameplay": "完全遵循教育部 2022 科学课标 13 核心概念：孩子可自由连接电池/开关/小灯泡测试串并联与导体绝缘体，拨动反光镜让激光击中靶心，在杠杆两端挂不同克数砝码发现省力规律。",
+      "estimated_effort": "L（5–6 天）",
+      "dependencies": [
+        "G-P0-01"
+      ],
+      "acceptance_criteria": [
+        "新增 15+ 个覆盖 3–5 年级物质与能量核心概念的交互仿真实验",
+        "每个实验具备真实控制变量（至少 2 个可调参数）与实时物理状态反馈，而非静态翻页 PPT",
+        "与既有 18 节 science_lab 关卡完全兼容并通过回归测试"
+      ],
+      "compliance_and_assets": "全自绘矢量实验器材 SVG，严禁盗用商业物理仿真素材"
+    },
+    {
+      "id": "G-P2-03",
+      "priority": "P2",
+      "title": "生命、地球宇宙与工程迭代实验室（3–5 年级月相三球仪、岩石水循环、生态食物网与工程原型）",
+      "subject_id": "science_life",
+      "stage_ids": [
+        "grade2",
+        "grade3",
+        "grade4",
+        "grade5"
+      ],
+      "module_ids": [
+        "g2.science.tools_magnet_plants",
+        "g3.science.states_motion_lifecycle",
+        "g4.science.sound_circuit_earth_body",
+        "g5.science.optics_mechanics_ecosystem"
+      ],
+      "template_strategy": "扩展复用 templates/science_lab.html（新增三球仪天体运转、营养餐盘配比、生态食物网扰动仿真、保温杯/降落伞工程设计测试台）",
+      "core_gameplay": "旋转月球观察初一到十五月相变化；在草原食物网中移走某种生物实时观察种群连锁震荡；选材料搭“超级保温杯”测 30 分钟降温曲线并迭代改进方案。",
+      "estimated_effort": "M（4–5 天）",
+      "dependencies": [
+        "G-P0-01"
+      ],
+      "acceptance_criteria": [
+        "新增 12+ 个覆盖生命科学、地球宇宙与技术工程核心概念的仿真实验",
+        "每个工程实验包含“设计选材→运行测试→查看数据→改进复测”完整工程闭环",
+        "通过 JSON Schema 校验与跨视口 E2E 截图验收"
+      ],
+      "compliance_and_assets": "原创科普图解与自绘矢量图形，严守儿童科学准确性"
+    },
+    {
+      "id": "G-P2-04",
+      "priority": "P2",
+      "title": "统计图、概率转盘与组合博弈工坊（3–5 年级数据分析、抽屉容斥与找次品策略）",
+      "subject_id": "math_logic",
+      "stage_ids": [
+        "grade2",
+        "grade4",
+        "grade5"
+      ],
+      "module_ids": [
+        "g2.math.measure_geometry_logic",
+        "g4.math.geometry_polygons_stats",
+        "g5.math.olympiad_prob_coding"
+      ],
+      "template_strategy": "新建 templates/data_chart_lab.html（交互统计图表生成器、幸运转盘大数实验器、韦恩图重叠涂色板、天平找次品策略博弈）",
+      "core_gameplay": "收集森林动物喜爱水果数据自动生成条形/折线图并拖动柱子体验“移多补少求平均数”；自定义转盘红蓝面积做 10/100 次模拟抽奖理解随机可能性；用天平在 3 次以内找出 27 个球里的轻次品。",
+      "estimated_effort": "M（3–4 天）",
+      "dependencies": [
+        "G-P0-01"
+      ],
+      "acceptance_criteria": [
+        "覆盖统计图表、平均数、随机可能性、容斥韦恩图与找次品最优策略共 15+ 关",
+        "支持确定性种子/可控演示模式，确保自动化 E2E 测试结果稳定可复现",
+        "1 Mbps 弱网单关按需加载无卡顿"
+      ],
+      "compliance_and_assets": "纯前端 SVG 图表与交互动画，零外部图表库 CDN 依赖"
+    }
+  ]
+}

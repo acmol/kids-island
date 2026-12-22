@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>分年级大纲识字闯关（hanzi_grade）</title>
+<!--@kit-css-->
+<style>
+  .main{flex-direction:column;gap:clamp(6px,1.2vh,12px);padding:clamp(4px,1vh,10px) clamp(10px,2vw,20px);width:100%;max-width:1040px;margin:0 auto;justify-content:center}
+  .hg-steps{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+  .hg-pill{padding:3px 11px;border-radius:999px;font-size:clamp(11px,1.6vh,13px);font-weight:800;background:rgba(255,255,255,.84);color:#7b5a3c;border:2px solid rgba(214,175,118,.38)}
+  .hg-pill.on{background:linear-gradient(135deg,#ff9f43,#ff793f);color:#fff;border-color:#fff;box-shadow:0 3px 0 #d65c1b}
+  .hg-pill.done{background:#dff7e6;color:#1f7a41;border-color:#97dfa9}
+
+  .hg-board{width:100%;background:rgba(255,253,248,.97);--ink:#473222;--ink2:#7b5a3c;color:#473222;
+    border-radius:clamp(20px,2.8vw,30px);padding:clamp(10px,1.8vh,18px) clamp(12px,2vw,22px);
+    box-shadow:0 8px 0 rgba(210,170,112,.34),0 14px 24px rgba(100,65,25,.12);border:3px solid #fff;
+    display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.5vh,13px);min-height:0;flex:1 1 auto;justify-content:center;overflow:hidden}
+  .hg-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .hg-grade-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#fff1d6;border:2px solid #f0be6b;color:#8c4b14;font-size:clamp(12px,1.7vh,14px);font-weight:800}
+  .hg-tier-tag{padding:3px 10px;border-radius:999px;font-size:clamp(11px,1.5vh,13px);font-weight:800}
+  .hg-tier-tag.lower{background:#e7f9ec;color:#1f7a41;border:1.5px solid #8fd8a2}
+  .hg-tier-tag.upper{background:#eaf4ff;color:#235c9c;border:1.5px solid #96c5f5}
+
+  /* 阶段 1：识字小课堂卡片 */
+  .hg-learn{width:100%;display:grid;grid-template-columns:minmax(150px,0.85fr) 1.35fr;gap:clamp(12px,2.2vw,22px);align-items:center;min-height:0}
+  .hg-card-left{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.2vh,10px)}
+  .hg-py-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+  .hg-pinyin{font-size:clamp(20px,3.2vh,28px);font-weight:900;color:#d95d1e;letter-spacing:.5px}
+  .hg-write-badge{padding:2px 9px;border-radius:999px;font-size:clamp(11px,1.5vh,12px);font-weight:800}
+  .hg-write-badge.w{background:#fff0cf;color:#a85510;border:1.5px solid #f0b254}
+  .hg-write-badge.r{background:#e7f9ec;color:#1f7a41;border:1.5px solid #8fd8a2}
+  .hg-tz{position:relative;width:clamp(112px,20vh,156px);height:clamp(112px,20vh,156px);border-radius:22px;background:#fffdf6;border:3.5px solid #e6a85c;
+    box-shadow:0 7px 0 #d6af74,0 12px 18px rgba(140,95,38,.14);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .hg-tz::before,.hg-tz::after{content:"";position:absolute;pointer-events:none}
+  .hg-tz::before{left:50%;top:10px;bottom:10px;border-left:2px dashed rgba(230,168,92,.45)}
+  .hg-tz::after{top:50%;left:10px;right:10px;border-top:2px dashed rgba(230,168,92,.45)}
+  .hg-gl{position:relative;z-index:2;line-height:1;font-size:clamp(66px,12.2vh,98px);font-family:"Kaiti SC","STKaiti","KaiTi","KidsRound","Noto Serif CJK SC",serif;color:#3d2718}
+  .hg-spk-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;border:0;
+    background:linear-gradient(135deg,#47b2f5,#2b88d8);color:#fff;font-size:clamp(12px,1.8vh,15px);font-weight:800;cursor:pointer;box-shadow:0 4px 0 #1f66a8}
+  .hg-spk-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #1f66a8}
+
+  .hg-card-right{display:flex;flex-direction:column;gap:clamp(6px,1.1vh,10px);min-width:0}
+  .hg-meta-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .hg-chip{padding:3px 10px;border-radius:999px;background:#fff5e0;border:1.5px solid #e8c78c;color:#7a4e1e;font-size:clamp(11px,1.6vh,13px);font-weight:800}
+  .hg-chip.poly{background:#f3ebff;border-color:#c6a4f7;color:#5c2fa6}
+  .hg-words{display:flex;gap:8px;flex-wrap:wrap}
+  .hg-word-btn{padding:5px 12px;border-radius:14px;border:2px solid #f0be6b;background:linear-gradient(180deg,#fffef9,#ffefc7);
+    color:#5d3716;font-size:clamp(14px,2.1vh,18px);font-weight:800;cursor:pointer;box-shadow:0 3px 0 #d5a356}
+  .hg-word-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #d5a356}
+  .hg-box{padding:7px 12px;border-radius:14px;background:#fffaf0;border:1.5px solid #ecd5ab;font-size:clamp(12px,1.8vh,15px);line-height:1.45;color:#533720}
+  .hg-box b{color:#c95817}
+  .hg-box.mnemonic{background:#f2fbf4;border-color:#b6e3c2;color:#245936}
+  .hg-poly-list{display:flex;gap:6px;flex-wrap:wrap;font-size:clamp(11px,1.6vh,13px);color:#5c2fa6;font-weight:700}
+
+  .hg-pocket{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:6px 10px;border-radius:16px;background:#fff6e4;border:2px dashed #e9c283}
+  .hg-slot{width:clamp(34px,5.4vh,44px);height:clamp(34px,5.4vh,44px);border-radius:12px;border:2px solid #e5c690;background:#fff;
+    font-size:clamp(18px,2.9vh,24px);font-weight:800;font-family:"Kaiti SC","STKaiti","KaiTi","KidsRound",serif;color:#8c6c4a;cursor:pointer;padding:0;transition:all .16s}
+  .hg-slot.seen{background:#ebfaef;border-color:#68c482;color:#1e6e38}
+  .hg-slot.cur{background:linear-gradient(180deg,#fffef4,#ffe4a3);border-color:#ff9436;color:#c94c14;box-shadow:0 0 0 3px rgba(255,152,48,.34)}
+  .hg-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+  .hg-actions .btn{min-height:clamp(40px,6vh,48px);padding:6px 18px;font-size:clamp(14px,2.1vh,17px)}
+
+  /* 阶段 2：梯度闯关 */
+  .hg-quiz{width:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,14px)}
+  .hg-q-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:999px;background:linear-gradient(135deg,#ff9f43,#ff793f);color:#fff;font-size:clamp(12px,1.8vh,14px);font-weight:900;box-shadow:0 3px 0 #c9551b}
+  .hg-q-prompt{font-size:clamp(16px,2.6vh,23px);font-weight:900;color:#473222;text-align:center;line-height:1.4;max-width:94%}
+  .hg-q-sent{padding:8px 16px;border-radius:16px;background:#fff7e4;border:2px solid #f0cb88;font-size:clamp(15px,2.3vh,20px);font-weight:800;color:#5a3717;text-align:center;max-width:94%;line-height:1.45}
+  .hg-q-clue{font-size:clamp(12px,1.8vh,14px);font-weight:700;color:#8c5d2c;background:#fffaf0;padding:4px 12px;border-radius:999px;border:1.5px dashed #e2bd80}
+  .hg-orb{position:relative;width:clamp(86px,14vh,114px);height:clamp(86px,14vh,114px);border-radius:50%;border:0;
+    background:linear-gradient(145deg,#ff94b4,#ff5989);color:#fff;cursor:pointer;
+    box-shadow:0 7px 0 #cc3962,0 12px 20px rgba(235,75,120,.26);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .hg-orb:active{transform:translateY(3px);box-shadow:0 4px 0 #cc3962}
+  .hg-orb span{font-size:clamp(11px,1.7vh,13px);font-weight:800}
+
+  .hg-opts{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,1.8vw,16px);width:100%}
+  .hg-opt{min-width:clamp(82px,14vh,116px);min-height:clamp(78px,13.5vh,110px);padding:8px 14px;border-radius:20px;border:3.5px solid #e6a85c;
+    background:linear-gradient(180deg,#fffef8,#fff0cc);box-shadow:0 6px 0 #d5a153,0 10px 16px rgba(140,95,38,.12);
+    cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:clamp(42px,7.5vh,60px);
+    font-family:"Kaiti SC","STKaiti","KaiTi","KidsRound",serif;color:#3d2718;font-weight:800;transition:transform .1s,background .2s}
+  .hg-opt.py-opt{font-family:"KidsRound","PingFang SC",sans-serif;font-size:clamp(22px,3.6vh,30px);min-width:clamp(108px,18vw,144px);min-height:clamp(62px,10vh,78px);color:#5c2fa6;border-color:#b694f0;background:linear-gradient(180deg,#fdfaff,#efe4ff);box-shadow:0 6px 0 #8f69d6}
+  .hg-opt:active:not(:disabled){transform:translateY(4px)}
+  .hg-opt.ok{background:#e4fce8;border-color:#4ec27a;box-shadow:0 6px 0 #2f9657;color:#1d6e38;animation:hopy .45s ease}
+  .hg-opt.bad{animation:shake .42s ease;opacity:.45}
+  .hg-opt.pulse{animation:pulse .9s ease-in-out infinite}
+
+  .hg-read-box{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .hg-explain{display:none;padding:6px 14px;border-radius:16px;background:#e8faee;border:2px solid #7de09e;color:#1d6b37;font-size:clamp(13px,1.9vh,16px);font-weight:800;text-align:center;max-width:94%}
+  .hg-explain.show{display:block}
+
+  /* 阶段 3：通关结算 */
+  .hg-final{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,14px);text-align:center}
+  .hg-final h3{margin:0;font-size:clamp(20px,3.4vh,28px);color:#d85a18}
+  .hg-final p{margin:0;font-size:clamp(14px,2.1vh,18px);color:#6e4b2c;font-weight:700}
+  .hg-medal-chars{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:92%}
+  .hg-medal-chip{padding:6px 12px;border-radius:14px;background:linear-gradient(180deg,#fffef5,#ffe6aa);border:2px solid #f0b14d;
+    font-size:clamp(20px,3.2vh,26px);font-family:"Kaiti SC","STKaiti","KaiTi","KidsRound",serif;color:#473222;box-shadow:0 4px 0 #d49840}
+
+  .hg-orb svg{width:32px;height:32px;display:block}
+  .hg-spk-btn svg{width:16px;height:16px;display:block;flex:0 0 auto}
+  @media (max-width:720px){
+    .hg-board{padding:8px 10px;gap:6px;justify-content:space-between;overflow-y:auto}
+    .hg-head{gap:4px}
+    .hg-grade-tag{padding:2px 8px;font-size:11px}
+    .hg-tier-tag{padding:2px 7px;font-size:10px}
+    .hg-pill{padding:2px 7px;font-size:10px}
+    .hg-learn{grid-template-columns:108px 1fr;gap:8px;align-items:start}
+    .hg-card-left{gap:4px}
+    .hg-pinyin{font-size:18px}
+    .hg-write-badge{padding:1px 6px;font-size:10px}
+    .hg-tz{width:84px;height:84px;border-radius:16px}
+    .hg-gl{font-size:52px}
+    .hg-spk-btn{padding:4px 10px;font-size:11px}
+    .hg-card-right{gap:5px}
+    .hg-chip{padding:2px 7px;font-size:10px}
+    .hg-word-btn{padding:3px 8px;font-size:13px;border-radius:10px}
+    .hg-box{padding:5px 8px;font-size:11.5px;line-height:1.35}
+    .hg-pocket{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:4px 8px;gap:5px;flex:0 0 auto}
+    .hg-slot{flex:0 0 auto;width:32px;height:32px;font-size:17px;border-radius:10px}
+    .hg-actions{gap:6px;flex-wrap:nowrap;width:100%}
+    .hg-actions .btn{min-height:38px;min-width:0;flex:1 1 auto;padding:4px 8px;font-size:13px;border-radius:16px}
+    .hg-opt{min-width:68px;min-height:64px;font-size:34px}
+    .hg-opt.py-opt{min-width:96px;min-height:52px;font-size:20px}
+  }
+</style>
+</head>
+<body>
+<div id="app" class="app"><div class="main" id="main"></div></div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var main, cfg, run;
+  var phase = "learn"; // learn | quiz | done
+  var ci = 0;
+  var seenMap = {};
+  var qi = 0;
+  var qSolved = false;
+  var argsRaw = null;
+  var finishSent = false;
+
+  var SPEAKER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6c.7-.5 1.7 0 1.7.9v11c0 .9-1 1.4-1.7.9l-4.8-3.9H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+  var DEFAULT_ARGS = {
+    unit_id: "hanzi-preschool_4_5-u01",
+    title: "小中班启蒙 · 第1关 自然山水",
+    theme: "meadow",
+    grade_id: "kindergarten",
+    grade_name: "幼儿园",
+    stage_id: "preschool_4_5",
+    term: "小中班",
+    unit_no: 1,
+    unit_theme: "自然山水",
+    play_tier: "lower",
+    difficulty: "L1",
+    age_range: "4-5",
+    entries: [
+      { char: "日", pinyin: "rì", polyphones: [], write_required: false, radical: "日", structure: "独体字", words: ["日出", "日子", "红日"], sentence: "清晨太阳公公升起，迎来了美丽日出。", mnemonic: "日字旁，像圆圆太阳公公。", confusables: ["目", "白", "田"] },
+      { char: "月", pinyin: "yuè", polyphones: [], write_required: false, radical: "月", structure: "独体字", words: ["月亮", "月光", "弯月"], sentence: "夜空里挂着弯弯的月亮。", mnemonic: "像弯弯的小船月亮。", confusables: ["目", "日", "用"] },
+      { char: "山", pinyin: "shān", polyphones: [], write_required: false, radical: "山", structure: "独体字", words: ["高山", "山水", "山峰"], sentence: "远处连绵着青翠的高山。", mnemonic: "三座高高低低的山峰。", confusables: ["出", "石", "土"] },
+      { char: "水", pinyin: "shuǐ", polyphones: [], write_required: false, radical: "水", structure: "独体字", words: ["流水", "河水", "水果"], sentence: "小河里的流水哗啦啦唱着歌。", mnemonic: "像波纹流淌的清澈小河。", confusables: ["冰", "木", "火"] }
+    ],
+    rounds: [
+      { type: "blind_listen", badge: "听音辨字", target_char: "日", target_pinyin: "rì", say: "竖起小耳朵听好啦，找出日出的日字！", prompt: "听波波读音，点出对应的汉字卡片", answer: "日", options: ["月", "日", "山", "水"], explain: "「日」（rì），组词：日出、日子" },
+      { type: "word_match", badge: "组词配对", target_char: "月", target_pinyin: "yuè", say: "帮词语找回缺少的汉字：月亮", prompt: "把正确的字送进词语里：（？）亮", answer: "月", options: ["山", "水", "月", "日"], explain: "正确词语是「月亮」！" }
+    ]
+  };
+
+  function normalize(raw) {
+    var a = Kit.isObj(raw) && Array.isArray(raw.entries) && raw.entries.length ? raw : DEFAULT_ARGS;
+    return {
+      unit_id: Kit.str(a.unit_id, "hanzi-demo-u01", 64),
+      title: Kit.str(a.title, "分年级大纲识字", 60),
+      theme: Kit.str(a.theme, "meadow", 16),
+      grade_id: Kit.str(a.grade_id, "kindergarten", 24),
+      grade_name: Kit.str(a.grade_name, "幼儿园", 16),
+      stage_id: Kit.str(a.stage_id, "preschool_4_5", 32),
+      term: Kit.str(a.term, "", 16),
+      unit_no: Kit.int(a.unit_no, 1, 1, 999),
+      unit_theme: Kit.str(a.unit_theme, "主题识字", 32),
+      play_tier: a.play_tier === "upper" ? "upper" : "lower",
+      difficulty: Kit.str(a.difficulty, "L1", 8),
+      entries: a.entries.slice(0, 12),
+      rounds: Array.isArray(a.rounds) && a.rounds.length ? a.rounds.slice(0, 10) : DEFAULT_ARGS.rounds,
+      idleSec: Kit.int(a.idle_sec, 25, 5, 300)
+    };
+  }
+
+  function setBlindMode(active, forbiddenChars, forbiddenPy) {
+    var list = [];
+    if (active) {
+      if (forbiddenChars) list.push(String(forbiddenChars));
+      if (forbiddenPy) list.push(String(forbiddenPy));
+    }
+    Kit.emit("stage.blind_mode", {
+      active: !!active,
+      forbidden: list,
+      safe_text: "竖起小耳朵听波波读音，点出对应的汉字卡片吧！"
+    });
+  }
+
+  function updateBadge(txt) {
+    var b = Kit.$("badge-text");
+    if (b) b.textContent = txt;
+  }
+
+  function renderSteps(stepIdx) {
+    var labels = ["1 认字小课堂", cfg.play_tier === "upper" ? "2 进阶闯关" : "2 趣味闯关", "3 收获星星"];
+    return Kit.h("div", { class: "hg-steps", testid: "hg-steps" }, labels.map(function (lb, i) {
+      return Kit.h("span", { class: "hg-pill" + (i < stepIdx ? " done" : i === stepIdx ? " on" : ""), text: lb });
+    }));
+  }
+
+  function emitState(extra) {
+    var base = {
+      template: "hanzi_grade",
+      unit_id: cfg.unit_id,
+      grade_id: cfg.grade_id,
+      stage_id: cfg.stage_id,
+      play_tier: cfg.play_tier,
+      phase: phase,
+      char_index: ci,
+      question_index: qi,
+      total_chars: cfg.entries.length,
+      total_rounds: cfg.rounds.length
+    };
+    if (extra) Object.keys(extra).forEach(function (k) { base[k] = extra[k]; });
+    Kit.reportState(base);
+  }
+
+  function renderLearn() {
+    phase = "learn";
+    setBlindMode(false);
+    updateBadge(cfg.title);
+    var e = cfg.entries[ci];
+    seenMap[e.char] = true;
+    Kit.progress(cfg.entries.length, ci);
+    main.innerHTML = "";
+
+    var board = Kit.h("div", { class: "hg-board", testid: "hg-learn-board" });
+    var head = Kit.h("div", { class: "hg-head" }, [
+      Kit.h("span", { class: "hg-grade-tag", testid: "hg-grade-tag", text: cfg.grade_name + (cfg.term ? "·" + cfg.term : "") + " 第" + cfg.unit_no + "关" }),
+      renderSteps(0),
+      Kit.h("span", { class: "hg-tier-tag " + cfg.play_tier, text: cfg.play_tier === "upper" ? "中高阶·辨析语境" : "低龄·听音跟读" })
+    ]);
+    board.appendChild(head);
+
+    // 卡片主体
+    var pyRow = Kit.h("div", { class: "hg-py-row" }, [
+      Kit.h("span", { class: "hg-pinyin", testid: "hg-char-pinyin", text: e.pinyin }),
+      Kit.h("span", { class: "hg-write-badge " + (e.write_required ? "w" : "r"), testid: "hg-write-badge", text: e.write_required ? "会写字" : "会认字" })
+    ]);
+    var tz = Kit.h("button", { type: "button", class: "hg-tz", testid: "hg-char-card", "aria-label": "点读汉字 " + e.char }, [
+      Kit.h("span", { class: "hg-gl", testid: "hg-char-glyph", text: e.char })
+    ]);
+    var speakChar = function () {
+      Kit.sfx.pop();
+      Kit.hop(tz);
+      var w0 = (e.words && e.words[0]) || e.char;
+      Kit.speak(e.char + "，" + w0 + "！" + (e.sentence || ""), "zh-CN", { userInitiated: true, target: e.char });
+    };
+    tz.addEventListener("click", speakChar);
+
+    var spkBtn = Kit.h("button", { type: "button", class: "hg-spk-btn", testid: "hg-btn-speak" }, [
+      Kit.h("span", { html: SPEAKER_SVG }),
+      Kit.h("span", { text: "听波波读" })
+    ]);
+    spkBtn.addEventListener("click", speakChar);
+
+    var left = Kit.h("div", { class: "hg-card-left" }, [pyRow, tz, spkBtn]);
+
+    var chips = [
+      Kit.h("span", { class: "hg-chip", testid: "hg-char-radical", text: "部首：" + (e.radical || "—") }),
+      Kit.h("span", { class: "hg-chip", testid: "hg-char-structure", text: e.structure || "汉字" })
+    ];
+    if (Array.isArray(e.polyphones) && e.polyphones.length >= 2) {
+      chips.push(Kit.h("span", { class: "hg-chip poly", testid: "hg-char-poly-tag", text: "多音字(" + e.polyphones.length + "音)" }));
+    }
+
+    var wordsRow = Kit.h("div", { class: "hg-words", testid: "hg-char-words" }, (e.words || []).map(function (w) {
+      var wb = Kit.h("button", { type: "button", class: "hg-word-btn", text: w });
+      wb.addEventListener("click", function () {
+        Kit.sfx.tap();
+        Kit.speak(w, "zh-CN", { userInitiated: true, target: w });
+      });
+      return wb;
+    }));
+
+    var rightKids = [
+      Kit.h("div", { class: "hg-meta-chips" }, chips),
+      wordsRow
+    ];
+    if (Array.isArray(e.polyphones) && e.polyphones.length >= 2) {
+      rightKids.push(Kit.h("div", { class: "hg-poly-list", testid: "hg-poly-detail", text: "常见读音：" + e.polyphones.map(function (p) { return p.pinyin + "（" + (p.words || []).slice(0, 2).join("/") + "）"; }).join(" · ") }));
+    }
+    rightKids.push(Kit.h("div", { class: "hg-box", testid: "hg-char-sentence", text: "例句：" + (e.sentence || "") }));
+    rightKids.push(Kit.h("div", { class: "hg-box mnemonic", testid: "hg-char-mnemonic", text: "记忆小窍门：" + (e.mnemonic || "") }));
+
+    var right = Kit.h("div", { class: "hg-card-right" }, rightKids);
+    board.appendChild(Kit.h("div", { class: "hg-learn" }, [left, right]));
+
+    // 底部本关字卡口袋
+    var pocket = Kit.h("div", { class: "hg-pocket", testid: "hg-pocket" }, cfg.entries.map(function (it, idx) {
+      var cls = "hg-slot" + (seenMap[it.char] ? " seen" : "") + (idx === ci ? " cur" : "");
+      var sb = Kit.h("button", { type: "button", class: cls, testid: "hg-slot-" + idx, text: it.char });
+      sb.addEventListener("click", function () {
+        Kit.sfx.tap();
+        ci = idx;
+        renderLearn();
+      });
+      return sb;
+    }));
+    board.appendChild(pocket);
+
+    var prevBtn = Kit.h("button", { type: "button", class: "btn ghost", testid: "hg-btn-prev", text: "上一个", disabled: ci === 0 });
+    prevBtn.addEventListener("click", function () { if (ci > 0) { Kit.sfx.tap(); ci -= 1; renderLearn(); } });
+    var nextBtn = Kit.h("button", { type: "button", class: "btn blue", testid: "hg-btn-next", text: ci < cfg.entries.length - 1 ? "下一个字 →" : "去闯关！" });
+    nextBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      if (ci < cfg.entries.length - 1) { ci += 1; renderLearn(); }
+      else { startQuiz(); }
+    });
+    var quizBtn = Kit.h("button", { type: "button", class: "btn green", testid: "hg-btn-start-quiz", text: "直接开始闯关 ▶" });
+    quizBtn.addEventListener("click", function () { Kit.sfx.pop(); startQuiz(); });
+
+    board.appendChild(Kit.h("div", { class: "hg-actions" }, [prevBtn, nextBtn, quizBtn]));
+    main.appendChild(board);
+
+    Kit.say("点一点大汉字或词语听读音，看完就可以进入" + (cfg.play_tier === "upper" ? "进阶辨析闯关" : "趣味识字闯关") + "啦！", { text: "点一点大汉字或词语听读音，看完就能闯关赢星星！" });
+    emitState({ current_char: e.char });
+  }
+
+  function startQuiz() {
+    phase = "quiz";
+    qi = 0;
+    renderQuizRound();
+  }
+
+  function renderQuizRound() {
+    if (qi >= cfg.rounds.length) {
+      finishAll();
+      return;
+    }
+    qSolved = false;
+    var q = cfg.rounds[qi];
+    var isBlind = q.type === "blind_listen";
+    setBlindMode(isBlind, q.target_char, q.target_pinyin);
+    updateBadge(isBlind ? "听音寻字（盲听）" : (cfg.grade_name + " · " + (q.badge || "识字闯关")));
+    Kit.progress(cfg.rounds.length, qi);
+    main.innerHTML = "";
+
+    var board = Kit.h("div", { class: "hg-board", testid: "hg-quiz-board", "data-round-type": q.type });
+    board.appendChild(Kit.h("div", { class: "hg-head" }, [
+      Kit.h("span", { class: "hg-q-badge", testid: "hg-q-badge", text: (q.badge || "闯关") + " · 第 " + (qi + 1) + "/" + cfg.rounds.length + " 题" }),
+      renderSteps(1),
+      Kit.h("span", { class: "hg-tier-tag " + cfg.play_tier, text: cfg.grade_name + (cfg.term ? "·" + cfg.term : "") })
+    ]));
+
+    var wrap = Kit.h("div", { class: "hg-quiz", testid: "hg-quiz-wrap" });
+    wrap.appendChild(Kit.h("div", { class: "hg-q-prompt", testid: "hg-q-prompt", text: q.prompt || "请选择正确答案" }));
+
+    if (q.sentence && q.type !== "blind_listen" && q.type !== "read_aloud") {
+      wrap.appendChild(Kit.h("div", { class: "hg-q-sent", testid: "hg-q-sent", text: q.sentence }));
+    }
+    if (q.clue && !isBlind) {
+      wrap.appendChild(Kit.h("div", { class: "hg-q-clue", testid: "hg-q-clue", text: q.clue }));
+    }
+
+    var explain = Kit.h("div", { class: "hg-explain", testid: "hg-explain", text: q.explain || "答对啦！" });
+
+    var advance = function () {
+      Kit.later(function () {
+        qi += 1;
+        renderQuizRound();
+      }, 950);
+    };
+
+    if (q.type === "read_aloud") {
+      // 低年级开口跟读巩固题
+      var rBox = Kit.h("div", { class: "hg-read-box" });
+      var tz = Kit.h("div", { class: "hg-tz", testid: "hg-read-char" }, [
+        Kit.h("span", { class: "hg-gl", text: q.target_char })
+      ]);
+      var info = Kit.h("div", { class: "hg-q-sent", text: q.target_pinyin + " · " + (q.words || []).slice(0, 3).join(" / ") });
+      var btnListen = Kit.h("button", { type: "button", class: "btn blue", testid: "hg-btn-demo-read", text: "听示范跟读" });
+      btnListen.addEventListener("click", function () {
+        Kit.sfx.tap();
+        Kit.speak(q.say || q.target_char, "zh-CN", { userInitiated: true, target: q.target_char });
+      });
+      var btnDone = Kit.h("button", { type: "button", class: "btn green", testid: "hg-btn-read-done", text: "我大声读好啦！" });
+      btnDone.addEventListener("click", function () {
+        if (qSolved) return;
+        qSolved = true;
+        run.right();
+        Kit.sfx.ok();
+        Kit.confetti(18);
+        Kit.flash("读得真棒！");
+        explain.classList.add("show");
+        btnDone.disabled = true;
+        advance();
+      });
+      rBox.append(tz, info, Kit.h("div", { class: "hg-actions" }, [btnListen, btnDone]));
+      wrap.appendChild(rBox);
+      wrap.appendChild(explain);
+      board.appendChild(wrap);
+      main.appendChild(board);
+      Kit.say("先听波波示范，再大声跟着念出来吧！", { text: "跟着波波大声念出来吧！" });
+      Kit.later(function () { Kit.speak(q.say || q.target_char, "zh-CN", { essentialPrompt: true, target: q.target_char }); }, 280);
+      emitState({ round_type: q.type, target: q.target_char });
+      return;
+    }
+
+    if (isBlind) {
+      var orb = Kit.h("button", { type: "button", class: "hg-orb", testid: "hg-blind-orb", "aria-label": "重听读音" }, [
+        Kit.h("span", { html: SPEAKER_SVG }),
+        Kit.h("span", { text: "点我听音" })
+      ]);
+      orb.addEventListener("click", function () {
+        Kit.sfx.tap();
+        Kit.speak(q.say, "zh-CN", { userInitiated: true, keepSubtitle: true, target: q.target_char });
+      });
+      wrap.appendChild(orb);
+    }
+
+    var isPyMode = q.type === "polyphone";
+    var optsRow = Kit.h("div", { class: "hg-opts", testid: "hg-opts" });
+    (q.options || []).forEach(function (optVal, oi) {
+      var btn = Kit.h("button", {
+        type: "button",
+        class: "hg-opt" + (isPyMode ? " py-opt" : ""),
+        testid: "hg-opt-" + oi,
+        "data-val": optVal,
+        "data-correct": optVal === q.answer ? "1" : "0",
+        text: optVal
+      });
+      btn.addEventListener("click", function () {
+        if (qSolved) return;
+        if (optVal === q.answer) {
+          qSolved = true;
+          run.right();
+          btn.classList.add("ok");
+          Kit.sfx.ok();
+          Kit.bobo("happy");
+          Kit.confetti(18);
+          Kit.flash("答对啦！");
+          explain.classList.add("show");
+          if (isBlind) setBlindMode(false);
+          advance();
+        } else {
+          btn.classList.add("bad");
+          run.wrong({ round: qi + 1, type: q.type, selected: optVal, expected: q.answer }, optVal, q.answer);
+          Kit.sfx.soft();
+          Kit.flash("再想想看哦～", true);
+          Kit.later(function () { btn.classList.remove("bad"); }, 500);
+        }
+      });
+      optsRow.appendChild(btn);
+    });
+    wrap.appendChild(optsRow);
+    wrap.appendChild(explain);
+    board.appendChild(wrap);
+    main.appendChild(board);
+
+    if (isBlind) {
+      Kit.say("竖起小耳朵听读音，点出对应的汉字卡片吧！", { text: "竖起小耳朵听读音，点出对应的汉字卡片吧！" });
+      Kit.later(function () { Kit.speak(q.say, "zh-CN", { essentialPrompt: true, keepSubtitle: true, target: q.target_char }); }, 320);
+    } else {
+      Kit.say(q.badge + "：仔细看题，选出最准确的一项吧！", { text: q.badge + "：仔细看题，选出最准确的一项吧！" });
+    }
+    emitState({ round_type: q.type, blind_mode: isBlind, option_count: (q.options || []).length });
+  }
+
+  function finishAll() {
+    phase = "done";
+    setBlindMode(false);
+    updateBadge(cfg.title);
+    Kit.progress(cfg.rounds.length, cfg.rounds.length);
+    main.innerHTML = "";
+    var learned = cfg.entries.map(function (e) { return e.char; }).filter(function (c) { return c && c.length === 1; });
+
+    var board = Kit.h("div", { class: "hg-board", testid: "final" });
+    board.appendChild(Kit.h("div", { class: "hg-head" }, [
+      Kit.h("span", { class: "hg-grade-tag", text: cfg.grade_name + (cfg.term ? "·" + cfg.term : "") + " 通关" }),
+      renderSteps(2),
+      Kit.h("span", { class: "hg-tier-tag " + cfg.play_tier, text: "已解锁 " + learned.length + " 个大纲字" })
+    ]));
+    var box = Kit.h("div", { class: "hg-final" }, [
+      Kit.h("h3", { testid: "hg-final-title", text: "太棒啦！本关大纲识字通关！" }),
+      Kit.h("p", { text: cfg.title + " · 得分 " + run.score() + " 分" }),
+      Kit.h("div", { class: "hg-medal-chars", testid: "hg-learned-chars" }, learned.map(function (c) {
+        return Kit.h("span", { class: "hg-medal-chip", text: c });
+      }))
+    ]);
+    board.appendChild(box);
+    main.appendChild(board);
+
+    Kit.confetti(36);
+    Kit.sfx.ok();
+    Kit.say("恭喜通关！你又掌握了 " + learned.length + " 个大纲汉字！", { text: "恭喜通关！" });
+    var res = run.finish({ rounds: cfg.rounds.length, learned_chars: learned });
+    if (!finishSent && window.KidsGame && typeof window.KidsGame.finish === "function") {
+      finishSent = true;
+      window.KidsGame.finish({
+        run_id: cfg.unit_id + "-" + Date.now(),
+        game_id: cfg.unit_id,
+        title: cfg.title,
+        score: res ? res.score : run.score(),
+        wrong_count: run.wrongCount,
+        attempts: run.attempts,
+        correct_count: Math.max(0, run.attempts - run.wrongCount),
+        total_count: cfg.rounds.length,
+        learned_chars: learned
+      });
+    }
+    emitState({ completed: true, score: res ? res.score : run.score(), learned_chars: learned });
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (run) run.dispose();
+    cfg = normalize(a);
+    Kit.theme(cfg.theme);
+    updateBadge(cfg.title);
+    run = new Kit.Run("hanzi_grade", { idleSec: cfg.idleSec });
+    ci = 0; seenMap = {}; qi = 0; qSolved = false; finishSent = false;
+    renderLearn();
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "hanzi_grade", unit_id: cfg.unit_id, grade_id: cfg.grade_id, chars: cfg.entries.length, rounds: cfg.rounds.length });
+  }
+
+  function act(action, p) {
+    if (!cfg || !run || run.finished) return;
+    if (action === "show_hint") {
+      run.hint();
+      if (phase === "quiz" && cfg.rounds[qi]) {
+        main.querySelectorAll(".hg-opt").forEach(function (el) {
+          el.classList.toggle("pulse", el.getAttribute("data-correct") === "1");
+        });
+      }
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  Kit.chrome("分年级大纲识字");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

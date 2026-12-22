@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import auth, learning_memory, scoring, star_policy
+from . import auth, hanzi_bank, learning_memory, scoring, star_policy
 from .agent_bridge import FrontendBridgeHub
 from .ai import AIProvider, make_provider
 from .bridge import StateBridge, serialized_size
@@ -1100,6 +1100,73 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             raise HTTPException(404, f"未知识字学段 {stage!r}")
         return res
 
+    # ---- 分年级全量识字大纲按需懒加载（目标 #791 + #737 弱网红线） ----
+    def _hanzi_progress_for_profile(
+        conn: sqlite3.Connection, owner: str | None, profile_id: int | None
+    ) -> tuple[dict[str, dict[str, Any]], set[str]]:
+        if not owner or profile_id is None:
+            return {}, set()
+        row = conn.execute("SELECT id FROM profiles WHERE id=? AND owner_id=?", (profile_id, owner)).fetchone()
+        if row is None:
+            return {}, set()
+        prog = scoring.progress(conn, profile_id)
+        known = {r["hanzi"] for r in scoring.known_hanzi(conn, profile_id)}
+        return prog, known
+
+    @app.get("/api/hanzi/index", tags=["hanzi"])
+    def hanzi_grade_index(
+        request: Request,
+        conn: Db,
+        profile_id: int | None = Query(default=None, ge=1),
+    ):
+        """按需返回幼儿园至五年级轻量目录索引（不含单字条目，gzip ~1.1KB），支持 ETag 条件缓存。"""
+        owner = try_owner(request)
+        prog, known = _hanzi_progress_for_profile(conn, owner, profile_id)
+        out = hanzi_bank.index_with_progress(progress_map=prog, known_chars=known)
+        raw_bytes = json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        etag = f'"hzidx-{hashlib.sha256(raw_bytes).hexdigest()[:24]}"'
+        headers = {"ETag": etag, "Cache-Control": "private, max-age=60, must-revalidate", "Vary": "Accept-Encoding"}
+        inm = (request.headers.get("if-none-match") or "").strip()
+        if inm and (inm == etag or etag in {t.strip() for t in inm.split(",")}):
+            return Response(status_code=304, headers=headers)
+        return JSONResponse(content=out, headers=headers)
+
+    @app.get("/api/hanzi/grades/{grade_id}", tags=["hanzi"])
+    def hanzi_grade_units(
+        grade_id: str,
+        request: Request,
+        conn: Db,
+        stage_id: str | None = Query(default=None, max_length=32),
+        profile_id: int | None = Query(default=None, ge=1),
+    ):
+        """按需拉取单个年级或单个学期的单元目录（不含单字完整词条与题干，保障弱网流畅）。"""
+        owner = try_owner(request)
+        prog, known = _hanzi_progress_for_profile(conn, owner, profile_id)
+        out = hanzi_bank.get_grade_or_stage_units(grade_id, stage_id=stage_id, progress_map=prog, known_chars=known)
+        if out is None:
+            raise HTTPException(404, f"未知识字年级或学段 {grade_id!r}")
+        raw_bytes = json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        etag = f'"hzgrd-{hashlib.sha256(raw_bytes).hexdigest()[:24]}"'
+        headers = {"ETag": etag, "Cache-Control": "private, max-age=60, must-revalidate", "Vary": "Accept-Encoding"}
+        inm = (request.headers.get("if-none-match") or "").strip()
+        if inm and (inm == etag or etag in {t.strip() for t in inm.split(",")}):
+            return Response(status_code=304, headers=headers)
+        return JSONResponse(content=out, headers=headers)
+
+    @app.get("/api/hanzi/units/{unit_id}", tags=["hanzi"])
+    def hanzi_unit_detail(unit_id: str, request: Request):
+        """按需拉取单个 6–10 字识字单元完整条目与 Meta。"""
+        unit = hanzi_bank.get_unit_raw(unit_id)
+        if unit is None:
+            raise HTTPException(404, f"未知识字单元 {unit_id!r}")
+        raw_bytes = json.dumps(unit, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        etag = f'"hzunit-{hashlib.sha256(raw_bytes).hexdigest()[:24]}"'
+        headers = {"ETag": etag, "Cache-Control": "public, max-age=3600, must-revalidate", "Vary": "Accept-Encoding"}
+        inm = (request.headers.get("if-none-match") or "").strip()
+        if inm and (inm == etag or etag in {t.strip() for t in inm.split(",")}):
+            return Response(status_code=304, headers=headers)
+        return JSONResponse(content=unit, headers=headers)
+
     # ---- 游玩上报与统计 ----
     @app.post("/api/profiles/{pid}/lesson-result", tags=["play"])
     def lesson_result(pid: int, body: scoring.LessonResult, request: Request, owner: Owner, conn: Db):
@@ -1111,6 +1178,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         cs: CourseStore = app.state.courses
         found = cs.find_lesson(r.lesson_id, r.pack_id)
         is_dynamic = False
+        is_builtin_virtual = False
         lesson_title = r.lesson_id
         lesson_meta_obj: dict[str, Any] | None = None
         if found:
@@ -1119,19 +1187,27 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             lesson_title = les.title or les.id
             lesson_meta_obj = getattr(les, "meta", None)
         else:
-            dyn = find_dynamic_lesson(conn, owner, r.lesson_id, r.pack_id)
-            if dyn:
-                is_dynamic = True
-                pack_id, les, _ = dyn
+            hz_unit = hanzi_bank.build_unit_lesson(r.lesson_id) if r.pack_id in (None, "", hanzi_bank.VIRTUAL_PACK_ID) else None
+            if hz_unit:
+                is_builtin_virtual = True
+                pack_id, les, _ = hz_unit
                 domain, template, hanzi = les.domain, les.template or les.kind, les.hanzi
                 lesson_title = les.title or les.id
                 lesson_meta_obj = getattr(les, "meta", None)
-            else:  # 现场改题等不在目录里的课：必须自带合法领域
-                if r.pack_id:
-                    raise HTTPException(404, "课程不存在")
-                if r.domain not in cs.domain_ids():
-                    raise HTTPException(422, "未知课程需要提供合法的 domain")
-                pack_id, domain, template, hanzi = "", r.domain, r.template or "adhoc", []
+            else:
+                dyn = find_dynamic_lesson(conn, owner, r.lesson_id, r.pack_id)
+                if dyn:
+                    is_dynamic = True
+                    pack_id, les, _ = dyn
+                    domain, template, hanzi = les.domain, les.template or les.kind, les.hanzi
+                    lesson_title = les.title or les.id
+                    lesson_meta_obj = getattr(les, "meta", None)
+                else:  # 现场改题等不在目录里的课：必须自带合法领域
+                    if r.pack_id:
+                        raise HTTPException(404, "课程不存在")
+                    if r.domain not in cs.domain_ids():
+                        raise HTTPException(422, "未知课程需要提供合法的 domain")
+                    pack_id, domain, template, hanzi = "", r.domain, r.template or "adhoc", []
         day, now = day_now()
         now_ts = app.state.clock().timestamp()
 
@@ -1153,7 +1229,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             is_dynamic
             or r.lesson_id.startswith("remix-")
             or (r.template in ("ai_remix_html", "html"))
-            or (not found and not is_dynamic)
+            or (not found and not is_builtin_virtual and not is_dynamic)
         )
         play_mode = "normal"
         tainted_by_ai = False
@@ -1321,11 +1397,15 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 lp, les, _ = found
                 pk = lp.pack.pack_id
             else:
-                dyn = find_dynamic_lesson(conn, owner, body.lesson_id, body.pack_id)
-                if not dyn:
-                    raise HTTPException(404, "课程不存在")
-                pk, les, _ = dyn
-                is_dyn = True
+                hz_unit = hanzi_bank.build_unit_lesson(body.lesson_id) if body.pack_id in (None, "", hanzi_bank.VIRTUAL_PACK_ID) else None
+                if hz_unit:
+                    pk, les, _ = hz_unit
+                else:
+                    dyn = find_dynamic_lesson(conn, owner, body.lesson_id, body.pack_id)
+                    if not dyn:
+                        raise HTTPException(404, "课程不存在")
+                    pk, les, _ = dyn
+                    is_dyn = True
             lesson_meta = {
                 "id": les.id, "title": les.title or les.id, "domain": les.domain,
                 "kind": les.kind, "template": les.template, "pack_id": pk,

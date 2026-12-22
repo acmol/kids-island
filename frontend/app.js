@@ -168,6 +168,15 @@ const state = {
   catalogLoading: null,
   selectedDomain: "all",
   selectedWeek: "all",
+  drawerMode: "packs", // packs | hanzi_grades
+  hanziIndex: null,
+  hanziIndexFetchCount: 0,
+  hanziGradeCache: new Map(),
+  hanziGradeFetchCount: 0,
+  hanziGradeCacheHits: 0,
+  selectedHanziGrade: "kindergarten",
+  selectedHanziStage: "",
+  hanziLoading: false,
   switchingPack: false,
   progress: {},
   progressLoaded: false,
@@ -2010,6 +2019,10 @@ async function submitLessonResult(data) {
     }
     if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
     loadProgress();
+    if (payload.pack_id === "hanzi-curriculum" || String(payload.lesson_id || "").startsWith("hanzi-")) {
+      state.hanziIndex = null;
+      state.hanziGradeCache.clear();
+    }
   } catch (e) {
     console.error("[kids-island] lesson-result failed", e);
     state.lastSubmittedToken = null;
@@ -2030,32 +2043,238 @@ function renderStarsRow(best) {
   return row;
 }
 
+async function ensureHanziIndexLoaded({ force = false } = {}) {
+  if (!force && state.hanziIndex) return state.hanziIndex;
+  const pidQ = state.profile ? `?profile_id=${encodeURIComponent(state.profile.id)}` : "";
+  const data = await state.api.get(`/api/hanzi/index${pidQ}`, {}, { cache: "default" });
+  state.hanziIndexFetchCount += 1;
+  state.hanziIndex = data;
+  return data;
+}
+
+async function ensureHanziGradeLoaded(gradeId, { force = false } = {}) {
+  const gid = gradeId || state.selectedHanziGrade || "kindergarten";
+  if (!force && state.hanziGradeCache.has(gid)) {
+    state.hanziGradeCacheHits += 1;
+    return state.hanziGradeCache.get(gid);
+  }
+  const pidQ = state.profile ? `?profile_id=${encodeURIComponent(state.profile.id)}` : "";
+  const data = await state.api.get(`/api/hanzi/grades/${encodeURIComponent(gid)}${pidQ}`, {}, { cache: "default" });
+  state.hanziGradeFetchCount += 1;
+  state.hanziGradeCache.set(gid, data);
+  return data;
+}
+
+async function openHanziGradesView(gradeId = null) {
+  state.drawerMode = "hanzi_grades";
+  if (gradeId) {
+    state.selectedHanziGrade = gradeId;
+    state.selectedHanziStage = "";
+  }
+  state.hanziLoading = true;
+  renderLessonControls();
+  dom.lessonPackSub.textContent = "正在按需加载分年级识字大纲…";
+  dom.lessonList.replaceChildren(h("div", { class: "empty-tip", text: "正在按需加载该年级识字单元…" }));
+  try {
+    const idx = await ensureHanziIndexLoaded();
+    const validGrade = (idx.grades || []).find((g) => g.grade_id === state.selectedHanziGrade) || (idx.grades || [])[0];
+    if (validGrade) state.selectedHanziGrade = validGrade.grade_id;
+    const gradeData = await ensureHanziGradeLoaded(state.selectedHanziGrade);
+    if (gradeData && Array.isArray(gradeData.stages) && gradeData.stages.length) {
+      if (!gradeData.stages.some((s) => s.stage_id === state.selectedHanziStage)) {
+        state.selectedHanziStage = gradeData.stages[0].stage_id;
+      }
+    }
+    state.hanziLoading = false;
+    renderLessonDrawer();
+    if (dom.lessonList) dom.lessonList.scrollTop = 0;
+  } catch (e) {
+    state.hanziLoading = false;
+    console.warn("[kids-island] load hanzi grades failed", e && e.message);
+    dom.lessonPackSub.textContent = "分年级识字大纲加载失败";
+    dom.lessonList.replaceChildren(h("div", { class: "empty-tip", text: "识字大纲暂时打不开，请点重试" }));
+  }
+}
+
+function renderHanziGradesDrawer() {
+  renderLessonControls();
+  const idx = state.hanziIndex;
+  const gData = state.hanziGradeCache.get(state.selectedHanziGrade);
+  if (!idx || !gData) {
+    dom.lessonPackSub.textContent = "分年级识字大纲 · 按需加载中";
+    dom.lessonList.replaceChildren(h("div", { class: "empty-tip", text: "正在加载当前年级识字单元…" }));
+    return;
+  }
+  const activeStage = (gData.stages || []).find((s) => s.stage_id === state.selectedHanziStage) || (gData.stages || [])[0];
+  if (!activeStage) {
+    dom.lessonList.replaceChildren(h("div", { class: "empty-tip", text: "该年级暂无识字单元" }));
+    return;
+  }
+  const tierTip = activeStage.play_tier === "upper"
+    ? "形近字辨析 · 多音字辨音 · 组词填空 · 语境选字"
+    : "绘本识字卡 · 听音辨字 · 组词配对 · 开口跟读";
+  dom.lessonPackSub.textContent = `幼儿园至五年级全量 ${idx.total_unique_chars || 3000} 大纲字 · 当前：${activeStage.short_name}（${activeStage.char_count}字 / ${activeStage.unit_count}关）`;
+
+  const frag = document.createDocumentFragment();
+  const pct = activeStage.unit_count > 0 ? Math.round((activeStage.cleared_units / activeStage.unit_count) * 100) : 0;
+  const banner = h("div", { class: "hz-stage-banner", "data-testid": `hz-stage-banner-${activeStage.stage_id}` },
+    h("div", { class: "hz-banner-top" },
+      h("div", { class: "hz-banner-title" },
+        h("strong", { text: activeStage.name }),
+        h("span", { class: `hz-tier-pill ${activeStage.play_tier}`, text: activeStage.play_tier === "upper" ? "中高年级进阶玩法" : "低龄启蒙玩法" })
+      ),
+      h("span", { class: "hz-banner-stat", "data-testid": "hz-stage-stat", text: `已通关 ${activeStage.cleared_units}/${activeStage.unit_count} 关 · 已认 ${activeStage.known_chars}/${activeStage.char_count} 字` })
+    ),
+    h("div", { class: "hz-banner-sub", text: `玩法：${tierTip} · 会写字 ${activeStage.write_count} · 多音字 ${activeStage.polyphone_count}` }),
+    h("div", { class: "hz-progress-track", "aria-label": `本学期进度 ${pct}%` },
+      h("i", { style: `width:${clamp(pct, 0, 100)}%` })
+    )
+  );
+  frag.appendChild(banner);
+
+  const grid = h("div", { class: "hz-unit-grid", "data-testid": "hz-unit-grid" });
+  for (const u of activeStage.units || []) {
+    const key = `hanzi-curriculum/${u.unit_id}`;
+    const best = Math.max(Number(u.best_stars || 0), Number((state.progress[key] && state.progress[key].best_stars) || 0));
+    const current = state.currentLesson && state.currentLesson.id === u.unit_id && state.stage.getState().kind !== "companion";
+    const card = h("button", {
+      type: "button",
+      class: `lesson-card hz-unit-card${current ? " current" : ""}`,
+      "data-testid": `hanzi-unit-${u.unit_id}`,
+      "data-unit-id": u.unit_id,
+      "data-grade-id": u.grade_id,
+      "data-stage-id": u.stage_id,
+      "data-play-tier": u.play_tier,
+      "aria-label": `${u.title}，共${u.char_count}字`,
+    },
+      h("div", { class: "hz-unit-head" },
+        h("span", { class: "hz-unit-no", text: `第 ${u.unit_no} 关` }),
+        h("span", { class: "hz-unit-theme", text: u.theme }),
+        h("span", { class: `diff-chip diff-${String(u.difficulty || "L1").toLowerCase()}`, text: u.difficulty || "L1" })
+      ),
+      h("div", { class: "hz-unit-chars" },
+        ...(u.chars || []).map((ch) => h("span", { class: "hanzi-chip", text: ch }))
+      ),
+      h("div", { class: "hz-unit-foot" },
+        h("span", { class: "hz-unit-meta", text: `${u.char_count}字${u.write_count ? ` · 会写${u.write_count}` : ""}${u.polyphone_count ? ` · 多音${u.polyphone_count}` : ""}` }),
+        h("span", { class: "lesson-best" }, renderStarsRow(best), h("span", { text: best > 0 ? `${best}星` : "去闯关" }))
+      )
+    );
+    card.addEventListener("click", () => {
+      navigateToLesson({
+        id: u.unit_id,
+        pack_id: "hanzi-curriculum",
+        title: u.title,
+        domain: "literacy",
+        kind: "template",
+        template: "hanzi_grade",
+        meta: u.meta || null,
+      });
+    });
+    grid.appendChild(card);
+  }
+  frag.appendChild(grid);
+  dom.lessonList.replaceChildren(frag);
+}
+
 function renderLessonControls() {
-  if (!dom.lessonControls || !state.catalog) return;
+  if (!dom.lessonControls) return;
+  if (state.drawerMode !== "hanzi_grades" && !state.catalog) return;
   const frag = document.createDocumentFragment();
   const packs = visiblePacks();
-  if (packs.length > 1) {
-    const switcher = h("div", { class: "pack-switcher", role: "tablist", "aria-label": "切换课程包", "data-testid": "pack-switcher" });
-    for (const p of packs) {
-      const active = p.pack_id === state.catalog.pack_id;
-      const shortTitle = (p.title || p.pack_id).replace(/^小小AI启蒙岛\s*[·・]\s*/, "");
-      const btn = h("button", {
-        type: "button",
-        role: "tab",
-        class: `pack-tab${active ? " active" : ""}`,
-        "aria-selected": active ? "true" : "false",
-        "data-testid": `pack-tab-${p.pack_id}`,
-        "data-pack-id": p.pack_id,
-      },
-        h("span", { class: "pack-tab-title", text: shortTitle }),
-        h("span", { class: "pack-tab-meta", text: `${p.weeks || 0}周 · ${p.lessons || 0}课` })
-      );
-      btn.addEventListener("click", () => {
-        if (p.pack_id !== state.catalog.pack_id) switchPack(p.pack_id);
-      });
-      switcher.appendChild(btn);
+  const switcher = h("div", { class: "pack-switcher", role: "tablist", "aria-label": "切换课程包与识字大纲", "data-testid": "pack-switcher" });
+  for (const p of packs) {
+    const active = state.drawerMode === "packs" && state.catalog && p.pack_id === state.catalog.pack_id;
+    const shortTitle = (p.title || p.pack_id).replace(/^小小AI启蒙岛\s*[·・]\s*/, "");
+    const btn = h("button", {
+      type: "button",
+      role: "tab",
+      class: `pack-tab${active ? " active" : ""}`,
+      "aria-selected": active ? "true" : "false",
+      "data-testid": `pack-tab-${p.pack_id}`,
+      "data-pack-id": p.pack_id,
+    },
+      h("span", { class: "pack-tab-title", text: shortTitle }),
+      h("span", { class: "pack-tab-meta", text: `${p.weeks || 0}周 · ${p.lessons || 0}课` })
+    );
+    btn.addEventListener("click", () => {
+      const wasHanzi = state.drawerMode === "hanzi_grades";
+      state.drawerMode = "packs";
+      if (wasHanzi && state.catalog && p.pack_id === state.catalog.pack_id) {
+        state.sfx.play("tap");
+        renderLessonDrawer();
+      } else {
+        switchPack(p.pack_id);
+      }
+    });
+    switcher.appendChild(btn);
+  }
+  const hzActive = state.drawerMode === "hanzi_grades";
+  const hzTab = h("button", {
+    type: "button",
+    role: "tab",
+    class: `pack-tab hz-curriculum-tab${hzActive ? " active" : ""}`,
+    "aria-selected": hzActive ? "true" : "false",
+    "data-testid": "pack-tab-hanzi-curriculum",
+    "data-pack-id": "hanzi-curriculum",
+  },
+    h("span", { class: "pack-tab-title", text: "分年级识字大纲" }),
+    h("span", { class: "pack-tab-meta", text: "幼儿园~五年级 · 3000字" })
+  );
+  hzTab.addEventListener("click", () => {
+    state.sfx.play("tap");
+    openHanziGradesView();
+  });
+  switcher.appendChild(hzTab);
+  frag.appendChild(switcher);
+
+  if (state.drawerMode === "hanzi_grades") {
+    const idx = state.hanziIndex;
+    if (idx && Array.isArray(idx.grades) && idx.grades.length) {
+      const gRow = h("div", { class: "filter-row hz-grade-row", role: "tablist", "aria-label": "选择年级", "data-testid": "hanzi-grade-switcher" });
+      for (const g of idx.grades) {
+        const active = g.grade_id === state.selectedHanziGrade;
+        const gBtn = h("button", {
+          type: "button",
+          role: "tab",
+          class: `filter-pill hz-grade-pill${active ? " active" : ""}`,
+          "aria-selected": active ? "true" : "false",
+          "data-testid": `hanzi-grade-${g.grade_id}`,
+          "data-grade-id": g.grade_id,
+          text: `${g.grade_name} (${g.total_chars}字)`,
+        });
+        gBtn.addEventListener("click", () => {
+          state.sfx.play("tap");
+          openHanziGradesView(g.grade_id);
+        });
+        gRow.appendChild(gBtn);
+      }
+      frag.appendChild(gRow);
+
+      const gData = state.hanziGradeCache.get(state.selectedHanziGrade);
+      if (gData && Array.isArray(gData.stages) && gData.stages.length > 1) {
+        const sRow = h("div", { class: "filter-row hz-stage-row", role: "group", "aria-label": "选择学期与分级", "data-testid": "hanzi-stage-switcher" });
+        for (const st of gData.stages) {
+          const active = st.stage_id === state.selectedHanziStage;
+          const sBtn = h("button", {
+            type: "button",
+            class: `filter-pill week-pill${active ? " active" : ""}`,
+            "data-testid": `hanzi-stage-${st.stage_id}`,
+            "data-stage-id": st.stage_id,
+            text: `${st.term} · ${st.char_count}字 (${st.unit_count}关)`,
+          });
+          sBtn.addEventListener("click", () => {
+            state.selectedHanziStage = st.stage_id;
+            state.sfx.play("tap");
+            renderHanziGradesDrawer();
+          });
+          sRow.appendChild(sBtn);
+        }
+        frag.appendChild(sRow);
+      }
     }
-    frag.appendChild(switcher);
+    dom.lessonControls.replaceChildren(frag);
+    return;
   }
 
   const domains = state.catalog.domains || [];
@@ -2132,6 +2351,10 @@ function renderLessonControls() {
 }
 
 function renderLessonDrawer() {
+  if (state.drawerMode === "hanzi_grades") {
+    renderHanziGradesDrawer();
+    return;
+  }
   if (!state.catalog) return;
   renderLessonControls();
   const totalLessons = (state.catalog.weeks || []).reduce((acc, w) => acc + (w.lessons || []).length, 0);
@@ -2259,8 +2482,13 @@ async function openLessonDrawer() {
       return;
     }
   }
-  renderLessonDrawer();
-  showLayer("lessons-layer");
+  if (state.drawerMode === "hanzi_grades" && (!state.hanziIndex || !state.hanziGradeCache.has(state.selectedHanziGrade))) {
+    showLayer("lessons-layer");
+    await openHanziGradesView(state.selectedHanziGrade);
+  } else {
+    renderLessonDrawer();
+    showLayer("lessons-layer");
+  }
   loadProgress();
   refreshPacksSilently();
 }
@@ -2533,8 +2761,11 @@ function buildKnowledgeCoverageCard(cov) {
 
   const hzStages = hz.stages || [];
   if (hzStages.length) {
+    const g15Target = hz.grade1_5_unique_target || hz.all_grades_unique_target || 3000;
+    const g15Cov = hz.grade1_5_unique_covered != null ? hz.grade1_5_unique_covered : (hz.grade1_2_unique_covered || 0);
+    const g15Pct = hz.grade1_5_coverage_pct != null ? hz.grade1_5_coverage_pct : (hz.grade1_2_coverage_pct || 0);
     card.appendChild(h("div", { class: "cov-subhead" },
-      h("span", { text: `权威分阶段识字覆盖（一二年级 1600 字累计 ${hz.grade1_2_unique_covered || 0}/${hz.grade1_2_unique_target || 1600}，${hz.grade1_2_coverage_pct || 0}%）` })
+      h("span", { text: `权威分阶段识字覆盖（幼儿园~五年级 ${g15Cov}/${g15Target} 字，${g15Pct}%；一二年级 ${hz.grade1_2_unique_covered || 0}/${hz.grade1_2_unique_target || 1600}）` })
     ));
     const hzList = h("div", { class: "cov-hanzi-list", "data-testid": "cov-hanzi-list" });
     for (const st of hzStages) {
@@ -2543,41 +2774,46 @@ function buildKnowledgeCoverageCard(cov) {
         h("span", { class: "cov-hanzi-name", text: st.name }),
         h("span", { class: "cov-hanzi-stat", text: `${st.covered_count}/${st.target_count}（${st.coverage_pct}%）` })
       );
-      if (st.missing_count > 0) {
-        const preview = h("div", { class: "cov-missing-chars", hidden: true, "data-testid": `cov-missing-chars-${st.id}` });
-        const btn = h("button", {
-          type: "button",
-          class: "cov-missing-btn",
-          "data-testid": `btn-load-missing-${st.id}`,
-          text: `看缺字(${st.missing_count})`,
-        });
-        btn.addEventListener("click", async () => {
-          if (!preview.hidden) {
-            preview.hidden = true;
-            btn.textContent = `看缺字(${st.missing_count})`;
-            return;
-          }
-          preview.hidden = false;
-          if (!preview.dataset.loaded) {
-            preview.textContent = "按需加载中…";
-            try {
-              const resp = await state.api.get(`/api/knowledge/hanzi?stage=${encodeURIComponent(st.id)}&status=missing&offset=0&limit=40`);
-              const chars = (resp.items || []).map((it) => it.char).join(" ");
+      const hasMissing = Number(st.missing_count || 0) > 0;
+      const preview = h("div", { class: "cov-missing-chars", hidden: true, "data-testid": `cov-missing-chars-${st.id}` });
+      const closedLabel = hasMissing ? `看缺字(${st.missing_count})` : `看字表(${st.target_count})`;
+      const btn = h("button", {
+        type: "button",
+        class: "cov-missing-btn",
+        "data-testid": `btn-load-missing-${st.id}`,
+        text: closedLabel,
+      });
+      btn.addEventListener("click", async () => {
+        if (!preview.hidden) {
+          preview.hidden = true;
+          btn.textContent = closedLabel;
+          return;
+        }
+        preview.hidden = false;
+        if (!preview.dataset.loaded) {
+          preview.textContent = "按需加载中…";
+          try {
+            const qStatus = hasMissing ? "missing" : "all";
+            const resp = await state.api.get(`/api/knowledge/hanzi?stage=${encodeURIComponent(st.id)}&status=${qStatus}&offset=0&limit=40`);
+            const items = resp.items || [];
+            const chars = items.map((it) => (it.pinyin ? `${it.char}(${it.pinyin})` : it.char)).join(" ");
+            if (hasMissing) {
               const more = st.missing_count > 40 ? ` …等共 ${st.missing_count} 字` : "";
               preview.textContent = chars ? `待补识字（前40字）：${chars}${more}` : "已全部覆盖";
-              preview.dataset.loaded = "1";
-            } catch (e) {
-              preview.textContent = "加载失败，请稍后重试";
+            } else {
+              const more = st.target_count > 40 ? ` …等共 ${st.target_count} 字` : "";
+              preview.textContent = chars ? `已全覆盖大纲字（前40字）：${chars}${more}` : "已全部覆盖";
             }
+            preview.dataset.loaded = "1";
+          } catch (e) {
+            preview.textContent = "加载失败，请稍后重试";
           }
-          btn.textContent = "收起";
-        });
-        row.appendChild(btn);
-        box.appendChild(row);
-        box.appendChild(preview);
-      } else {
-        box.appendChild(row);
-      }
+        }
+        btn.textContent = "收起";
+      });
+      row.appendChild(btn);
+      box.appendChild(row);
+      box.appendChild(preview);
       hzList.appendChild(box);
     }
     card.appendChild(hzList);
@@ -3858,6 +4094,10 @@ function publicState() {
       catalogLoaded: !!state.catalog,
       catalogFetchCount: state.catalogFetchCount,
       catalogCacheHits: state.catalogCacheHits,
+      hanziIndexFetchCount: state.hanziIndexFetchCount,
+      hanziGradeFetchCount: state.hanziGradeFetchCount,
+      hanziGradeCacheHits: state.hanziGradeCacheHits,
+      loadedHanziGrades: Array.from(state.hanziGradeCache.keys()),
       loadedModules: Array.from(state.loadedModules),
       ...getStageCacheStats(),
     },

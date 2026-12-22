@@ -21,6 +21,7 @@ from backend.app.courses import CourseStore  # noqa: E402
 from backend.app.knowledge import (  # noqa: E402
     compute_coverage,
     load_knowledge_catalog,
+    validate_catalog_integrity,
     validate_meta_against_catalog,
 )
 
@@ -38,6 +39,8 @@ def main() -> int:
     packs = store.packs()
 
     errors: list[str] = []
+    for cerr in validate_catalog_integrity(cat):
+        errors.append(f"knowledge_catalog: {cerr}")
     if store.invalid:
         for pk, msg in store.invalid.items():
             errors.append(f"课程包 {pk} 加载失败: {msg}")
@@ -70,20 +73,25 @@ def main() -> int:
             f"多知识点关: {s['multi_kp_lessons']}"
         )
         print(
-            f"权威知识点: {s['covered_knowledge_points']}/{s['total_knowledge_points']} "
-            f"({s['coverage_pct']}%) | 未覆盖: {s['uncovered_count']} | 薄弱(仅1关): {s['weak_count']}"
+            f"权威知识点: 总计 {s['total_knowledge_points']} | "
+            f"已有实体关覆盖: {s['lesson_covered_count']} ({s['coverage_pct']}%) | "
+            f"图谱已建待补关: {s['planned_only_count']} | 薄弱(仅1关): {s['weak_count']} | "
+            f"DAG 无环: {'OK' if s['catalog_dag_ok'] else 'FAIL'}"
         )
-        print("\n[分学科覆盖率]")
+        print(
+            f"图谱规模: {s['catalog_categories_count']} 学科类别 × {s['catalog_stages_count']} 学期代码 (v{cov['catalog_version']})"
+        )
+        print("\n[分学科覆盖率（已有实体关 / 图谱已建待补关）]")
         for c in cov["by_category"]:
             print(
-                f"  - {c['name']} ({c['category']}): {c['covered']}/{c['total']} ({c['coverage_pct']}%) | "
-                f"关卡数={c['lesson_count']} | 缺口={c['uncovered']}"
+                f"  - {c['name']} ({c['category']}): 实关覆盖 {c['covered']}/{c['total']} ({c['coverage_pct']}%) | "
+                f"待补关={c['planned_only']} | 关卡数={c['lesson_count']}"
             )
-        print("\n[分学段/年级覆盖率]")
+        print("\n[分学段/年级覆盖率（已有实体关 / 图谱已建待补关）]")
         for st in cov["by_stage"]:
             print(
-                f"  - {st['name']} ({st['stage']}): {st['covered']}/{st['total']} ({st['coverage_pct']}%) | "
-                f"关卡数={st['lesson_count']} | 缺口={st['uncovered']}"
+                f"  - {st['name']} ({st['stage']}): 实关覆盖 {st['covered']}/{st['total']} ({st['coverage_pct']}%) | "
+                f"待补关={st['planned_only']} | 关卡数={st['lesson_count']}"
             )
         print("\n[分阶段权威识字表覆盖率]")
         hz = cov["hanzi_coverage"]

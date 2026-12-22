@@ -32,11 +32,15 @@ def test_master_syllabus_passes_full_validation(syllabus_bundle):
     assert errors == [], f"Unexpected syllabus validation errors: {errors}"
     assert summary["ok"] is True
     assert summary["stages_count"] == len(REQUIRED_STAGES) == 8
+    assert summary["catalog_stages_count"] == 13
+    assert summary["catalog_categories_count"] == 9
     assert summary["subjects_count"] == len(REQUIRED_SUBJECTS) == 4
     assert summary["gap_matrix_cells"] == 32
+    assert summary["modules_mapped"] == f"{summary['modules_count']}/{summary['modules_count']}"
     assert summary["mapped_existing_kps"] == f"{len(catalog['knowledge_points'])}/{len(catalog['knowledge_points'])}"
+    assert summary["catalog_kp_dag_ok"] is True
     assert summary["sources_count"] >= 12
-    assert summary["modules_count"] >= 40
+    assert summary["modules_count"] == 51
     assert summary["roadmap_count"] >= 12
 
 
@@ -118,6 +122,36 @@ def test_negative_mutation_prerequisite_cycle_fails_validation(syllabus_bundle):
     errors, summary = validate_syllabus(mutated, schema, catalog)
     assert summary["ok"] is False
     assert any("Cycle detected in prerequisites" in e for e in errors)
+
+
+def test_negative_mutation_catalog_kp_cycle_and_english_mismatch_fail_validation(syllabus_bundle):
+    """Mutation guard (#793): KP prerequisite cycle or english category/domain mismatch in catalog must fail."""
+    data, schema, catalog = syllabus_bundle
+    # 1. KP DAG cycle
+    cat_cycle = copy.deepcopy(catalog)
+    k0 = cat_cycle["knowledge_points"][0]["id"]
+    k1 = cat_cycle["knowledge_points"][1]["id"]
+    cat_cycle["knowledge_points"][0].setdefault("prerequisites", []).append(k1)
+    cat_cycle["knowledge_points"][1].setdefault("prerequisites", []).append(k0)
+    errs_c, sum_c = validate_syllabus(data, schema, cat_cycle)
+    assert sum_c["ok"] is False
+    assert sum_c["catalog_kp_dag_ok"] is False
+    assert any("Cycle detected in KP prerequisites" in e for e in errs_c)
+
+    # 2. English category/domain mismatch
+    cat_en = copy.deepcopy(catalog)
+    en_kp = next(kp for kp in cat_en["knowledge_points"] if kp["category"] == "english")
+    en_kp["domain"] = "math"
+    errs_e, sum_e = validate_syllabus(data, schema, cat_en)
+    assert sum_e["ok"] is False
+    assert any("Domain mismatch for category 'english'" in e for e in errs_e)
+
+    # 3. Module missing KP mapping
+    mod_empty = copy.deepcopy(data)
+    mod_empty["modules"][2]["existing_catalog_kp_ids"] = []
+    errs_m, sum_m = validate_syllabus(mod_empty, schema, catalog)
+    assert sum_m["ok"] is False
+    assert any("no mapped catalog KP IDs" in e for e in errs_m)
 
 
 def test_markdown_master_syllabus_doc_exists_and_matches_core_sections():

@@ -36,7 +36,7 @@
   },
   "meta_alignment": {
     "catalog_ref": "backend/data/knowledge_catalog.json",
-    "catalog_version": "1.0.0",
+    "catalog_version": "2.0.0",
     "existing_stage_codes": [
       "preschool_3_4",
       "preschool_4_5",
@@ -44,9 +44,7 @@
       "grade1_up",
       "grade1_down",
       "grade2_up",
-      "grade2_down"
-    ],
-    "extended_stage_codes": [
+      "grade2_down",
       "grade3_up",
       "grade3_down",
       "grade4_up",
@@ -54,6 +52,7 @@
       "grade5_up",
       "grade5_down"
     ],
+    "extended_stage_codes": [],
     "existing_categories": [
       "math",
       "literacy",
@@ -62,16 +61,10 @@
       "coding",
       "ai_literacy",
       "science",
-      "habit_safety"
+      "habit_safety",
+      "english"
     ],
-    "extended_categories": [
-      {
-        "id": "english",
-        "name": "英语启蒙与分级阅读",
-        "domain": "english",
-        "description": "自然拼读 Phonics、主题听说词汇、RAZ/课标分级阅读与情境表达（拟由 G-P0-01 写入 knowledge_catalog.json）"
-      }
-    ],
+    "extended_categories": [],
     "difficulty_scale": [
       {
         "code": "L1",
@@ -94,14 +87,14 @@
       {
         "code": "L4",
         "label": "拓展建模",
-        "stage_hint": "9–11 岁四至五年级课标与思维进阶（拟扩展）",
-        "in_existing_meta": false
+        "stage_hint": "9–11 岁四至五年级课标与思维进阶",
+        "in_existing_meta": true
       },
       {
         "code": "L5",
         "label": "拔高思辨",
-        "stage_hint": "五年级高端培优/竞赛启蒙与跨学科项目（拟扩展）",
-        "in_existing_meta": false
+        "stage_hint": "五年级高端培优/竞赛启蒙与跨学科项目",
+        "in_existing_meta": true
       }
     ],
     "skill_key_pattern": "skill:<domain>:<skill_tag>:<difficulty>"
@@ -499,7 +492,7 @@
         "grade3_up",
         "grade3_down"
       ],
-      "in_existing_catalog": false,
+      "in_existing_catalog": true,
       "cognitive_profile": "小学思维分水岭（由具象向抽象逻辑与篇章阅读跃迁），正式进入语文习作、小古文、英语一级与多模块数学建模。",
       "grade_benchmarks": {
         "chinese": "累计认识约 2050–2100 字（3上+3下新增约 450–500 字）、会写约 1250 字；掌握“预测”阅读策略；读懂首批小古文（《司马光》《守株待兔》）；掌握比喻/拟人修辞与 300 字命题习作",
@@ -518,7 +511,7 @@
         "grade4_up",
         "grade4_down"
       ],
-      "in_existing_catalog": false,
+      "in_existing_catalog": true,
       "cognitive_profile": "抽象逻辑思维快速成长期，能够进行多步推理、控制变量科学实验、长篇章节阅读和结构化写作。",
       "grade_benchmarks": {
         "chinese": "完成第二学段课标目标：累计认识约 2500 字、会写约 1600 字；掌握“提问”阅读策略与批注阅读；精读小古文（《精卫填海》《王戎不取道旁李》《囊萤夜读》）；掌握复句关联词、病句修改与 400 字叙事/写景习作",
@@ -537,7 +530,7 @@
         "grade5_up",
         "grade5_down"
       ],
-      "in_existing_catalog": false,
+      "in_existing_catalog": true,
       "cognitive_profile": "高阶抽象与系统建模能力成型，具备代数方程思维、科学系统观、跨文化长篇阅读与独立问题拆解能力。",
       "grade_benchmarks": {
         "chinese": "逼近第三学段课标目标：累计认识约 2800–3000 字、会写约 2100–2300 字；掌握“提高阅读速度”策略与整本书思辨阅读（四大名著/民间故事导读）；精读《古人谈读书》《自相矛盾》《杨氏之子》；完成 450–500 字说明文与写人记事习作",
@@ -805,7 +798,10 @@
         "复用 speak_quest 英文词汇跟读鼓励"
       ],
       "prerequisites": [],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "english.rhyme_rhythm",
+        "english.basic_concrete_words"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -993,7 +989,10 @@
       "prerequisites": [
         "k34.english.rhyme_listening"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "english.alphabet_26_forms",
+        "english.daily_themes_intro"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -1073,7 +1072,8 @@
         "literacy.emotion_sense_chars",
         "literacy.hanzi_64_review",
         "language.oral_math_expression",
-        "language.story_retelling"
+        "language.story_retelling",
+        "literacy.preschool_bridge_150"
       ],
       "coverage_status": "partial",
       "parallel_goal_ref": "#791",
@@ -1222,7 +1222,11 @@
       "prerequisites": [
         "k45.english.letters_themes_a"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "english.letter_sounds_26",
+        "english.phonics_cvc_short_vowels",
+        "english.raz_ac_picture_reading"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -1525,7 +1529,11 @@
       "prerequisites": [
         "k56.english.phonics_cvc_c"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "english.phonics_magic_e_long_vowels",
+        "english.sight_words_dolch_100",
+        "english.starters_speaking_raz_dj"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -1599,7 +1607,8 @@
       ],
       "existing_catalog_kp_ids": [
         "literacy.grade2_up_450",
-        "literacy.grade2_down_450"
+        "literacy.grade2_down_450",
+        "literacy.dictionary_pinyin_radical"
       ],
       "coverage_status": "in_progress_parallel",
       "parallel_goal_ref": "#791",
@@ -1635,7 +1644,11 @@
       "prerequisites": [
         "g1.chinese.poetry_sentence_g1"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "literacy.poetry_idioms_g2",
+        "literacy.polyphone_antonym_vocab",
+        "literacy.ba_bei_sentence_writing"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -1710,7 +1723,8 @@
         "g1.math.clock_money_logic"
       ],
       "existing_catalog_kp_ids": [
-        "math.length_measurement"
+        "math.length_measurement",
+        "math.angles_data_logic_g2"
       ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
@@ -1747,7 +1761,11 @@
       "prerequisites": [
         "g1.english.phonics_starters_dj"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "english.phonics_blends_digraphs",
+        "english.core_patterns_there_be_can",
+        "english.raz_gl_bridge_reading"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -1781,7 +1799,8 @@
         "g1.science.materials_water_air"
       ],
       "existing_catalog_kp_ids": [
-        "science.simple_tools_engineering"
+        "science.simple_tools_engineering",
+        "science.magnets_plant_organs"
       ],
       "coverage_status": "partial",
       "parallel_goal_ref": null,
@@ -1815,7 +1834,12 @@
       "prerequisites": [
         "g2.chinese.hanzi_1600_dictionary"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "literacy.grade3_up_250",
+        "literacy.grade3_down_250",
+        "literacy.confusable_polyphone_g35",
+        "literacy.homophone_idiom_g3"
+      ],
       "coverage_status": "in_progress_parallel",
       "parallel_goal_ref": "#791",
       "source_refs": [
@@ -1849,7 +1873,11 @@
       "prerequisites": [
         "g2.chinese.vocab_poetry_paragraph"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "literacy.classical_chinese_intro_g3",
+        "literacy.reading_strategy_predict",
+        "literacy.rhetoric_paragraph_writing_g3"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -1883,7 +1911,11 @@
       "prerequisites": [
         "g2.math.mul_div_four_ops"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "math.multidigit_mul_div",
+        "math.fractions_decimals_intro",
+        "math.arithmetic_tricks_gauss"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -1919,7 +1951,11 @@
       "prerequisites": [
         "g2.math.measure_geometry_logic"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "math.perimeter_area_cut_fill",
+        "math.word_problem_sum_diff_mult",
+        "math.interval_tree_cycle_units"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -1954,7 +1990,11 @@
       "prerequisites": [
         "g1.math.coding_nested_state"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "coding.conditionals_if_else",
+        "coding.events_2d_coordinates",
+        "coding.boolean_logic_sudoku"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -1988,7 +2028,11 @@
       "prerequisites": [
         "g2.english.phonics_blends_movers_prep"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "english.phonics_multisyllable_r_vowel",
+        "english.level1_vocab_present_simple",
+        "english.raz_kn_nonfiction_reading"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -2021,7 +2065,11 @@
       "prerequisites": [
         "g2.science.tools_magnet_plants"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "science.water_states_dissolve_filter",
+        "science.air_mechanics_motion",
+        "science.animal_lifecycle_moon_phases"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -2055,7 +2103,13 @@
       "prerequisites": [
         "g3.chinese.hanzi_2100_vocab"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "literacy.grade4_up_250",
+        "literacy.grade4_down_250",
+        "literacy.context_vocab_g35",
+        "literacy.complex_sentence_conjunctions",
+        "literacy.sick_sentence_diagnosis"
+      ],
       "coverage_status": "in_progress_parallel",
       "parallel_goal_ref": "#791",
       "source_refs": [
@@ -2090,7 +2144,11 @@
       "prerequisites": [
         "g3.chinese.classical_reading_writing"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "literacy.classical_chinese_g4",
+        "literacy.reading_strategy_questioning",
+        "literacy.narrative_scenery_writing_g4"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -2125,7 +2183,11 @@
       "prerequisites": [
         "g3.math.multidigit_fraction_decimal"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "math.big_numbers_rounding",
+        "math.five_operation_laws",
+        "math.decimal_properties_ops"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -2161,7 +2223,11 @@
       "prerequisites": [
         "g3.math.area_word_problems_g3"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "math.lines_angles_triangles_quads",
+        "math.three_views_symmetry_motion",
+        "math.bar_line_charts_average"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -2196,7 +2262,11 @@
       "prerequisites": [
         "g3.math.area_word_problems_g3"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "math.chicken_rabbit_surplus_deficit",
+        "math.motion_meeting_chasing",
+        "math.counting_add_mul_principle"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -2230,7 +2300,11 @@
       "prerequisites": [
         "g3.math.coding_conditionals_events"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "coding.variables_state_counters",
+        "coding.lists_indexing_traversal",
+        "coding.multi_branch_geometry_draw"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -2264,7 +2338,11 @@
       "prerequisites": [
         "g3.english.level1_phonics_movers"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "english.level1_mastery_past_comp",
+        "english.raz_nq_inference_reading",
+        "english.short_paragraph_writing_g4"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -2298,7 +2376,12 @@
       "prerequisites": [
         "g3.science.states_motion_lifecycle"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "science.sound_vibration_pitch",
+        "science.simple_circuits_conductors",
+        "science.rocks_minerals_soil",
+        "science.respiration_nutrition_health"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -2331,7 +2414,11 @@
       "prerequisites": [
         "g4.chinese.hanzi_2500_grammar"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "literacy.grade5_up_200",
+        "literacy.grade5_down_200",
+        "literacy.hanzi_evolution_etymology"
+      ],
       "coverage_status": "in_progress_parallel",
       "parallel_goal_ref": "#791",
       "source_refs": [
@@ -2367,7 +2454,12 @@
       "prerequisites": [
         "g4.chinese.classical_question_writing"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "literacy.reading_strategy_speed",
+        "literacy.classical_chinese_g5",
+        "literacy.four_classics_character_analysis",
+        "literacy.expository_methods_writing_g5"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -2401,7 +2493,11 @@
       "prerequisites": [
         "g4.math.bignum_laws_decimals"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "math.decimal_mul_div_billing",
+        "math.number_theory_factors_primes",
+        "math.fraction_reduction_common_denom"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -2437,7 +2533,11 @@
       "prerequisites": [
         "g4.math.geometry_polygons_stats"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "math.algebra_simple_equations",
+        "math.polygon_area_transformation",
+        "math.cuboid_nets_surface_volume"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -2473,7 +2573,11 @@
         "g4.math.modeling_trip_counting",
         "g4.math.coding_variables_lists"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "math.advanced_motion_work_problems",
+        "math.pigeonhole_inclusion_probability",
+        "coding.modular_functions_clones"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -2510,7 +2614,11 @@
       "prerequisites": [
         "g4.english.level1_mastery_nq"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "english.level2_vocab_future_tenses",
+        "english.raz_qu_chapter_reading",
+        "english.essay_oral_presentation_g5"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -2544,7 +2652,12 @@
       "prerequisites": [
         "g4.science.sound_circuit_earth_body"
       ],
-      "existing_catalog_kp_ids": [],
+      "existing_catalog_kp_ids": [
+        "science.optics_reflection_heat_transfer",
+        "science.simple_machines_levers_pulleys",
+        "science.landforms_water_cycle_foodweb",
+        "science.engineering_prototype_digital_safety"
+      ],
       "coverage_status": "gap",
       "parallel_goal_ref": null,
       "source_refs": [
@@ -2560,12 +2673,12 @@
     "lessons_with_meta": 135,
     "meta_coverage_pct": 100.0,
     "multi_kp_lessons": 130,
-    "existing_catalog_kp_total": 81,
-    "existing_catalog_kp_covered": 66,
-    "existing_catalog_kp_uncovered": 15,
+    "existing_catalog_kp_total": 173,
+    "existing_catalog_kp_covered": 79,
+    "existing_catalog_kp_uncovered": 94,
     "existing_catalog_kp_weak": 7,
-    "existing_hanzi_unique_covered": 70,
-    "grade1_2_hanzi_coverage_pct": 4.3,
+    "existing_hanzi_unique_covered": 3000,
+    "grade1_2_hanzi_coverage_pct": 100.0,
     "course_packs": [
       {
         "id": "age-4-5",

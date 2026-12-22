@@ -89,7 +89,7 @@
         },
         "extended_stage_codes": {
           "type": "array",
-          "minItems": 6,
+          "minItems": 0,
           "items": { "type": "string" }
         },
         "existing_categories": {
@@ -99,7 +99,7 @@
         },
         "extended_categories": {
           "type": "array",
-          "minItems": 1,
+          "minItems": 0,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -321,6 +321,7 @@
           },
           "existing_catalog_kp_ids": {
             "type": "array",
+            "minItems": 1,
             "items": { "type": "string" }
           },
           "coverage_status": {

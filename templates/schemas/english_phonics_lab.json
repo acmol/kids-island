@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "english_phonics_lab",
+  "description": "小小AI启蒙岛 · 自然拼读魔法岛四合一绘本互动模板（26字母名与自然本音 / CVC拼读小火车 / Magic-e魔法棒与二合字母 / Sight Words气泡捕捉与语境拼句）",
+  "type": "object",
+  "required": ["title", "mode"],
+  "additionalProperties": true,
+  "properties": {
+    "title": {"type": "string", "minLength": 1, "maxLength": 56},
+    "theme": {"type": "string", "enum": ["meadow", "ocean", "forest", "night"]},
+    "mode": {
+      "type": "string",
+      "enum": ["letter_sounds", "cvc_train", "magic_e", "sight_words"]
+    },
+    "focus": {"type": "string", "enum": ["form", "sound", "rhyme"]},
+    "stage_label": {"type": "string", "maxLength": 40},
+    "voice": {"type": "boolean"},
+    "allow_voice": {"type": "boolean"},
+    "seed": {"type": "integer"},
+    "idle_sec": {"type": "integer", "minimum": 3, "maximum": 120},
+    "cards": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": ["id", "letter", "ipa", "word", "meaning", "speak"],
+        "additionalProperties": true,
+        "properties": {
+          "id": {"type": "string", "minLength": 1, "maxLength": 32},
+          "letter": {"type": "string", "minLength": 1, "maxLength": 16},
+          "display": {"type": "string", "maxLength": 20},
+          "ipa": {"type": "string", "minLength": 1, "maxLength": 24},
+          "sound_cue": {"type": "string", "maxLength": 24},
+          "chant": {"type": "string", "maxLength": 100},
+          "word": {"type": "string", "minLength": 1, "maxLength": 32},
+          "meaning": {"type": "string", "minLength": 1, "maxLength": 32},
+          "speak": {"type": "string", "minLength": 1, "maxLength": 120},
+          "sound_speak": {"type": "string", "maxLength": 120},
+          "quiz_prompt": {"type": "string", "maxLength": 90},
+          "quiz_kind": {"type": "string", "enum": ["sound_to_letter", "initial_match"]},
+          "token": {"type": "string", "maxLength": 40}
+        }
+      }
+    },
+    "cvc_rounds": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["onset", "vowel", "coda", "word", "meaning", "onset_choices", "vowel_choices", "coda_choices"],
+        "additionalProperties": true,
+        "properties": {
+          "onset": {"type": "string", "minLength": 1, "maxLength": 4},
+          "vowel": {"type": "string", "enum": ["a", "e", "i", "o", "u"]},
+          "coda": {"type": "string", "minLength": 1, "maxLength": 4},
+          "word": {"type": "string", "minLength": 3, "maxLength": 10},
+          "ipa": {"type": "string", "maxLength": 24},
+          "meaning": {"type": "string", "minLength": 1, "maxLength": 32},
+          "onset_choices": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 4}, "minItems": 2, "maxItems": 5},
+          "vowel_choices": {"type": "array", "items": {"type": "string", "enum": ["a", "e", "i", "o", "u"]}, "minItems": 2, "maxItems": 5},
+          "coda_choices": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 4}, "minItems": 2, "maxItems": 5},
+          "prompt": {"type": "string", "maxLength": 96},
+          "speak": {"type": "string", "maxLength": 120},
+          "token": {"type": "string", "maxLength": 40}
+        }
+      }
+    },
+    "magic_rounds": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "additionalProperties": true,
+        "properties": {
+          "kind": {"type": "string", "enum": ["magic_e", "digraph_build"]},
+          "base_word": {"type": "string", "minLength": 2, "maxLength": 12},
+          "magic_word": {"type": "string", "minLength": 3, "maxLength": 13},
+          "vowel": {"type": "string", "enum": ["a", "e", "i", "o", "u"]},
+          "base_ipa": {"type": "string", "maxLength": 24},
+          "magic_ipa": {"type": "string", "maxLength": 24},
+          "base_meaning": {"type": "string", "maxLength": 32},
+          "magic_meaning": {"type": "string", "maxLength": 32},
+          "base_token": {"type": "string", "maxLength": 40},
+          "magic_token": {"type": "string", "maxLength": 40},
+          "quiz_target": {"type": "string", "maxLength": 16},
+          "digraph": {"type": "string", "minLength": 2, "maxLength": 4},
+          "before": {"type": "string", "maxLength": 8},
+          "after": {"type": "string", "maxLength": 8},
+          "word": {"type": "string", "maxLength": 16},
+          "ipa": {"type": "string", "maxLength": 24},
+          "meaning": {"type": "string", "maxLength": 32},
+          "choices": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 4}, "minItems": 2, "maxItems": 5},
+          "token": {"type": "string", "maxLength": 40},
+          "prompt": {"type": "string", "maxLength": 100},
+          "speak": {"type": "string", "maxLength": 140}
+        }
+      }
+    },
+    "sight_rounds": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["kind", "answer", "options", "prompt", "speak"],
+        "additionalProperties": true,
+        "properties": {
+          "kind": {"type": "string", "enum": ["bubble_catch", "sentence_fill"]},
+          "answer": {"type": "string", "minLength": 1, "maxLength": 24},
+          "options": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 24}, "minItems": 2, "maxItems": 5},
+          "sentence_template": {"type": "string", "maxLength": 120},
+          "full_sentence": {"type": "string", "maxLength": 140},
+          "meaning": {"type": "string", "maxLength": 64},
+          "prompt": {"type": "string", "minLength": 1, "maxLength": 100},
+          "speak": {"type": "string", "minLength": 1, "maxLength": 140},
+          "aliases": {"type": "array", "items": {"type": "string"}, "maxLength": 10},
+          "token": {"type": "string", "maxLength": 40}
+        }
+      }
+    }
+  }
+}

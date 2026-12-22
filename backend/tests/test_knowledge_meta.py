@@ -167,8 +167,8 @@ def test_knowledge_coverage_and_hanzi_on_demand_api(client: TestClient):
     assert by_cat["pinyin"]["covered"] == 6
     assert by_cat["pinyin"]["uncovered"] == 0
     assert by_cat["pinyin"]["coverage_pct"] == 100.0
-    assert by_cat["english"]["covered"] == 0
-    assert by_cat["english"]["planned_only"] == 22
+    assert by_cat["english"]["covered"] >= 13
+    assert by_cat["english"]["planned_only"] == 22 - by_cat["english"]["covered"]
     assert by_cat["math"]["covered"] >= 18
     assert by_cat["coding"]["covered"] >= 6
     by_st = {st["stage"]: st for st in cov["by_stage"]}

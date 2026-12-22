@@ -1,0 +1,153 @@
+[
+  {
+    "name": "letter_sounds_sat",
+    "args": {
+      "title": "字母精灵岛 · S A T 自然音",
+      "theme": "meadow",
+      "mode": "letter_sounds",
+      "focus": "sound",
+      "stage_label": "幼儿园大班 · K大班",
+      "seed": 79701,
+      "cards": [
+        {
+          "id": "s",
+          "letter": "s",
+          "display": "Ss",
+          "ipa": "/s/",
+          "sound_cue": "sss",
+          "chant": "S says /s/, /s/ /s/ sun!",
+          "word": "sun",
+          "meaning": "太阳",
+          "speak": "S, sss, sun",
+          "sound_speak": "sss, sun",
+          "token": "sun:yellow"
+        },
+        {
+          "id": "a",
+          "letter": "a",
+          "display": "Aa",
+          "ipa": "/æ/",
+          "sound_cue": "ah",
+          "chant": "A says /æ/, /æ/ /æ/ apple!",
+          "word": "apple",
+          "meaning": "苹果",
+          "speak": "A, ah, apple",
+          "sound_speak": "ah, apple",
+          "token": "apple:red"
+        },
+        {
+          "id": "t",
+          "letter": "t",
+          "display": "Tt",
+          "ipa": "/t/",
+          "sound_cue": "tuh",
+          "chant": "T says /t/, /t/ /t/ tiger!",
+          "word": "tiger",
+          "meaning": "老虎",
+          "speak": "T, tuh, tiger",
+          "sound_speak": "tuh, tiger",
+          "token": "paw:orange"
+        }
+      ]
+    }
+  },
+  {
+    "name": "cvc_train_short_a",
+    "args": {
+      "title": "CVC 拼读小火车 · 短元音 a",
+      "theme": "ocean",
+      "mode": "cvc_train",
+      "stage_label": "幼小衔接 · K大班–G1",
+      "seed": 79702,
+      "cvc_rounds": [
+        {
+          "onset": "c",
+          "vowel": "a",
+          "coda": "t",
+          "word": "cat",
+          "ipa": "/kæt/",
+          "meaning": "小猫",
+          "onset_choices": ["c", "b", "m"],
+          "vowel_choices": ["a", "e", "o"],
+          "coda_choices": ["t", "p", "g"],
+          "prompt": "把三节音素车厢拼成「小猫」的英文词！",
+          "speak": "c, a, t, cat",
+          "token": "cat:orange"
+        }
+      ]
+    }
+  },
+  {
+    "name": "magic_e_and_digraph",
+    "args": {
+      "title": "Magic-e 魔法棒与二合字母",
+      "theme": "night",
+      "mode": "magic_e",
+      "stage_label": "小学一年级–二年级",
+      "seed": 79703,
+      "magic_rounds": [
+        {
+          "kind": "magic_e",
+          "base_word": "cap",
+          "magic_word": "cape",
+          "vowel": "a",
+          "base_ipa": "/kæp/",
+          "magic_ipa": "/keɪp/",
+          "base_meaning": "鸭舌帽",
+          "magic_meaning": "魔法披风",
+          "base_token": "circle:blue",
+          "magic_token": "star:yellow",
+          "quiz_target": "cape",
+          "prompt": "把魔法 e 放进词尾，看 cap 怎样变身成 cape！",
+          "speak": "cap turns into cape"
+        },
+        {
+          "kind": "digraph_build",
+          "digraph": "sh",
+          "before": "",
+          "after": "ip",
+          "word": "ship",
+          "ipa": "/ʃɪp/",
+          "meaning": "大轮船",
+          "choices": ["sh", "ch", "th", "ph"],
+          "token": "fish:blue",
+          "prompt": "选出正确的二合字母魔法石，拼出「大轮船」！",
+          "speak": "sh, ship"
+        }
+      ]
+    }
+  },
+  {
+    "name": "sight_words_bubble_and_sentence",
+    "args": {
+      "title": "高频词气泡与绘本拼句",
+      "theme": "forest",
+      "mode": "sight_words",
+      "stage_label": "小学一年级 · G1",
+      "allow_voice": true,
+      "seed": 79704,
+      "sight_rounds": [
+        {
+          "kind": "bubble_catch",
+          "answer": "see",
+          "options": ["see", "the", "and", "can"],
+          "meaning": "看见",
+          "prompt": "仔细听读音，戳破对应的魔法高频词气泡！",
+          "speak": "see",
+          "token": "sun:yellow"
+        },
+        {
+          "kind": "sentence_fill",
+          "answer": "see",
+          "options": ["see", "red", "run"],
+          "sentence_template": "I ___ a red dog.",
+          "full_sentence": "I see a red dog.",
+          "meaning": "我看见一只红色的小狗。",
+          "prompt": "把合适的高频词放进句子空白处吧！",
+          "speak": "I see a red dog.",
+          "token": "dog:red"
+        }
+      ]
+    }
+  }
+]

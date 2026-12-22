@@ -398,10 +398,11 @@ export class SubtitleTrack {
     return this._executeCoordinatedDemo({ ...cmd, text }, opts);
   }
 
-  _executeCoordinatedDemo(cmd, { onStart, onEnd, keepSubtitle = false, essentialPrompt = false, userInitiated = true } = {}) {
+  _executeCoordinatedDemo(cmd, { onStart, onEnd, keepSubtitle = false, essentialPrompt = false, userInitiated = true, lang = null } = {}) {
     const text = stripSayPrefix(typeof cmd.text === "string" ? cmd.text : "");
     if (!text) return false;
     const mood = cmd.mood || "happy";
+    const ttsLang = (typeof (lang || cmd.lang) === "string" && (lang || cmd.lang).trim()) ? String(lang || cmd.lang).trim() : "zh-CN";
     const sourceTag = !userInitiated && essentialPrompt ? "essential_prompt" : "user_demo";
     this.token += 1;
     this._teardownAudio();
@@ -422,15 +423,16 @@ export class SubtitleTrack {
     const label = this.state.voiceCallMuted
       ? (essentialPrompt && !userInitiated ? "教学播报中 · 麦克风暂避" : "波波示范发音 · 麦克风暂避")
       : (essentialPrompt && !userInitiated ? "正在播报课程题目" : "波波示范发音");
-    this._fallbackTts(text, this.token, { statusLabel: label, sourceTag });
+    this._fallbackTts(text, this.token, { statusLabel: label, sourceTag, lang: ttsLang });
     return true;
   }
 
-  _fallbackTts(text, token, { statusLabel = null, sourceTag = null } = {}) {
+  _fallbackTts(text, token, { statusLabel = null, sourceTag = null, lang = "zh-CN" } = {}) {
     this.state.mode = "tts";
     this.state.source = sourceTag || (statusLabel ? "user_demo" : "tts");
     this.state.ttsCalls += 1;
-    this.setStatus(statusLabel || "浏览器中文朗读");
+    const isEn = /^en/i.test(lang || "");
+    this.setStatus(statusLabel || (isEn ? "英语标准发音朗读" : "浏览器中文朗读"));
     this.setSpeaking(true);
     const finish = () => this._finish(token);
     const estimate = Math.max(1800, Math.min(9000, text.length * 220 + 1200));
@@ -441,13 +443,15 @@ export class SubtitleTrack {
         if (synth.paused && typeof synth.resume === "function") synth.resume();
         if (synth.speaking || synth.pending) synth.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = "zh-CN";
-        u.rate = 0.92;
-        u.pitch = 1.12;
+        u.lang = lang || "zh-CN";
+        u.rate = isEn ? 0.86 : 0.92;
+        u.pitch = isEn ? 1.08 : 1.12;
         try {
           const voices = synth.getVoices() || [];
-          const zh = voices.find((v) => /^zh/i.test(v.lang) || /Chinese|中文|普通话/i.test(v.name || ""));
-          if (zh) u.voice = zh;
+          const picked = isEn
+            ? (voices.find((v) => /^en[-_]?US/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang) || /English/i.test(v.name || "")))
+            : voices.find((v) => /^zh/i.test(v.lang) || /Chinese|中文|普通话/i.test(v.name || ""));
+          if (picked) u.voice = picked;
         } catch (e) { /* ignore */ }
         u.onend = finish;
         u.onerror = finish;

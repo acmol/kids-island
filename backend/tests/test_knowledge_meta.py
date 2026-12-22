@@ -28,7 +28,7 @@ def test_authority_catalog_and_hanzi_curriculum_integrity():
     assert cat.version == "2.0.0"
     assert len(cat.categories) == 9
     assert len(cat.stages) == 13
-    assert len(cat.knowledge_points) == 170
+    assert len(cat.knowledge_points) == 173
     assert validate_catalog_integrity(cat) == []
     # 关键学科（含英语、拼音、数学、识字、编程、AI、科普、习惯、语言）全部在册
     for req_cat in ("math", "literacy", "pinyin", "language", "coding", "ai_literacy", "science", "habit_safety", "english"):
@@ -135,7 +135,7 @@ def test_knowledge_coverage_and_hanzi_on_demand_api(client: TestClient):
     r_cat = client.get("/api/knowledge/catalog")
     assert r_cat.status_code == 200
     cat_body = r_cat.json()
-    assert len(cat_body["knowledge_points"]) == 170
+    assert len(cat_body["knowledge_points"]) == 173
     assert len(cat_body["categories"]) == 9
     assert len(cat_body["stages"]) == 13
 
@@ -148,21 +148,21 @@ def test_knowledge_coverage_and_hanzi_on_demand_api(client: TestClient):
     assert len(r_g3.json()["knowledge_points"]) >= 18
     assert all(kp["stage"] in ("grade3_up", "grade3_down") for kp in r_g3.json()["knowledge_points"])
 
-    # 2. 全站覆盖度默认轻量响应（不携带全量 1600 个 missing_chars，保障 1 Mbps 弱网轻量）
+    # 2. 全站覆盖度默认轻量响应（不携带全量 3000 个 missing_chars，保障 1 Mbps 弱网轻量）
     r_cov = client.get("/api/knowledge/coverage")
     assert r_cov.status_code == 200
     assert len(r_cov.content) < 40_000, f"覆盖度摘要响应过大: {len(r_cov.content)} bytes"
     cov = r_cov.json()
     s = cov["summary"]
-    assert s["total_lessons"] >= 135
+    assert s["total_lessons"] >= 547
     assert s["lessons_with_meta"] == s["total_lessons"]
-    assert s["multi_kp_lessons"] >= 60
-    assert s["lesson_covered_count"] == s["covered_knowledge_points"] == 66
-    assert s["planned_only_count"] == s["uncovered_count"] == 104
+    assert s["multi_kp_lessons"] >= 540
+    assert s["lesson_covered_count"] == s["covered_knowledge_points"] == 79
+    assert s["planned_only_count"] == s["uncovered_count"] == 94
     assert s["catalog_stages_count"] == 13
     assert s["catalog_categories_count"] == 9
     assert s["catalog_dag_ok"] is True
-    assert 0 < s["coverage_pct"] < 100  # 既覆盖现有课程又真实暴露课标缺口（如拼音、英语与 3–5 年级）
+    assert 0 < s["coverage_pct"] < 100  # 既覆盖现有课程与 #791 识字库又真实暴露课标缺口（如拼音、英语与 3–5 年级非识字学科）
     by_cat = {c["category"]: c for c in cov["by_category"]}
     assert by_cat["pinyin"]["covered"] == 0
     assert by_cat["pinyin"]["uncovered"] == 6

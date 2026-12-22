@@ -1072,7 +1072,8 @@
         "literacy.emotion_sense_chars",
         "literacy.hanzi_64_review",
         "language.oral_math_expression",
-        "language.story_retelling"
+        "language.story_retelling",
+        "literacy.preschool_bridge_150"
       ],
       "coverage_status": "partial",
       "parallel_goal_ref": "#791",
@@ -1836,6 +1837,7 @@
       "existing_catalog_kp_ids": [
         "literacy.grade3_up_250",
         "literacy.grade3_down_250",
+        "literacy.confusable_polyphone_g35",
         "literacy.homophone_idiom_g3"
       ],
       "coverage_status": "in_progress_parallel",
@@ -2104,6 +2106,7 @@
       "existing_catalog_kp_ids": [
         "literacy.grade4_up_250",
         "literacy.grade4_down_250",
+        "literacy.context_vocab_g35",
         "literacy.complex_sentence_conjunctions",
         "literacy.sick_sentence_diagnosis"
       ],
@@ -2670,12 +2673,12 @@
     "lessons_with_meta": 135,
     "meta_coverage_pct": 100.0,
     "multi_kp_lessons": 130,
-    "existing_catalog_kp_total": 170,
-    "existing_catalog_kp_covered": 66,
-    "existing_catalog_kp_uncovered": 104,
+    "existing_catalog_kp_total": 173,
+    "existing_catalog_kp_covered": 79,
+    "existing_catalog_kp_uncovered": 94,
     "existing_catalog_kp_weak": 7,
-    "existing_hanzi_unique_covered": 70,
-    "grade1_2_hanzi_coverage_pct": 4.3,
+    "existing_hanzi_unique_covered": 3000,
+    "grade1_2_hanzi_coverage_pct": 100.0,
     "course_packs": [
       {
         "id": "age-4-5",

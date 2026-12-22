@@ -128,7 +128,7 @@
       "id": "literacy",
       "name": "识字与阅读",
       "domain": "literacy",
-      "description": "象形字启蒙、统编一二年级识字表、绘本阅读理解与书写准备"
+      "description": "幼儿园启蒙高频字、统编小学一至五年级全量识字大纲、形近/多音辨析与语境应用"
     },
     {
       "id": "pinyin",
@@ -1489,6 +1489,153 @@
       "module_id": "k45.science.nature_habits_sel"
     },
     {
+      "id": "literacy.preschool_bridge_150",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "preschool_bridge_150",
+      "name": "大班幼小衔接高频启蒙字（150 字）",
+      "stage": "preschool_5_6",
+      "age_range": "5-6",
+      "difficulty": "L1",
+      "source": "教育部《3-6岁指南》& 幼小衔接高频字表",
+      "description": "结合生活、自然与校园主题认读 150 个幼小衔接高频字并能组词朗读",
+      "prerequisites": [
+        "literacy.hanzi_64_review"
+      ],
+      "module_id": "k56.chinese.hanzi_bridge_story"
+    },
+    {
+      "id": "literacy.grade3_up_250",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "grade3_up_250",
+      "name": "统编三年级上册大纲字库（250 字）",
+      "stage": "grade3_up",
+      "age_range": "8-9",
+      "difficulty": "L2",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段",
+      "description": "掌握三年级上册 250 个大纲字字音、部首结构与常用组词",
+      "prerequisites": [
+        "literacy.grade2_down_450",
+        "literacy.dictionary_pinyin_radical"
+      ],
+      "module_id": "g3.chinese.hanzi_2100_vocab"
+    },
+    {
+      "id": "literacy.grade3_down_250",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "grade3_down_250",
+      "name": "统编三年级下册大纲字库（250 字）",
+      "stage": "grade3_down",
+      "age_range": "8-9",
+      "difficulty": "L2",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段",
+      "description": "掌握三年级下册 250 个大纲字字音、形近辨析与语境应用",
+      "prerequisites": [
+        "literacy.grade3_up_250"
+      ],
+      "module_id": "g3.chinese.hanzi_2100_vocab"
+    },
+    {
+      "id": "literacy.grade4_up_250",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "grade4_up_250",
+      "name": "统编四年级上册大纲字库（250 字）",
+      "stage": "grade4_up",
+      "age_range": "9-10",
+      "difficulty": "L3",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段",
+      "description": "掌握四年级上册 250 个大纲字并在阅读写作中规范使用",
+      "prerequisites": [
+        "literacy.grade3_down_250"
+      ],
+      "module_id": "g4.chinese.hanzi_2500_grammar"
+    },
+    {
+      "id": "literacy.grade4_down_250",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "grade4_down_250",
+      "name": "统编四年级下册大纲字库（250 字）",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L3",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段",
+      "description": "掌握四年级下册 250 个大纲字，达成第二学段累计识字 2500 字目标",
+      "prerequisites": [
+        "literacy.grade4_up_250"
+      ],
+      "module_id": "g4.chinese.hanzi_2500_grammar"
+    },
+    {
+      "id": "literacy.grade5_up_200",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "grade5_up_200",
+      "name": "统编五年级上册大纲字库（200 字）",
+      "stage": "grade5_up",
+      "age_range": "10-11",
+      "difficulty": "L3",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第三学段",
+      "description": "掌握五年级上册 200 个大纲字及复杂词句精准选字",
+      "prerequisites": [
+        "literacy.grade4_down_250"
+      ],
+      "module_id": "g5.chinese.hanzi_3000_etymology"
+    },
+    {
+      "id": "literacy.grade5_down_200",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "grade5_down_200",
+      "name": "统编五年级下册大纲字库（200 字）",
+      "stage": "grade5_down",
+      "age_range": "10-11",
+      "difficulty": "L3",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第三学段",
+      "description": "掌握五年级下册 200 个大纲字，向小学 3000 常用字目标稳步迈进",
+      "prerequisites": [
+        "literacy.grade5_up_200"
+      ],
+      "module_id": "g5.chinese.hanzi_3000_etymology"
+    },
+    {
+      "id": "literacy.confusable_polyphone_g35",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "confusable_polyphone_g35",
+      "name": "中高年级形近字辨析与多音字辨音",
+      "stage": "grade3_up",
+      "age_range": "8-11",
+      "difficulty": "L2",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二、三学段",
+      "description": "能准确区分常见形近字并结合词句语境读准高频多音字",
+      "prerequisites": [
+        "literacy.polyphone_antonym_vocab",
+        "literacy.grade3_up_250"
+      ],
+      "module_id": "g3.chinese.hanzi_2100_vocab"
+    },
+    {
+      "id": "literacy.context_vocab_g35",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "context_vocab_g35",
+      "name": "中高年级组词填空与语境选字",
+      "stage": "grade4_up",
+      "age_range": "9-11",
+      "difficulty": "L3",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二、三学段",
+      "description": "能在真实句子语境中选择准确汉字完成组词与填空表达",
+      "prerequisites": [
+        "literacy.confusable_polyphone_g35",
+        "literacy.grade4_up_250"
+      ],
+      "module_id": "g4.chinese.hanzi_2500_grammar"
+    },
+    {
       "id": "english.rhyme_rhythm",
       "category": "english",
       "domain": "english",
@@ -1917,39 +2064,6 @@
       "module_id": "g2.chinese.vocab_poetry_paragraph"
     },
     {
-      "id": "literacy.grade3_up_250",
-      "category": "literacy",
-      "domain": "literacy",
-      "skill_tag": "grade3_up_250",
-      "name": "统编三年级上册识字表（约 250 字）",
-      "stage": "grade3_up",
-      "age_range": "8-9",
-      "difficulty": "L3",
-      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段 & 统编三上",
-      "description": "系统认读统编三年级上册《识字表》会认字并配合写字表规范书写结构",
-      "prerequisites": [
-        "literacy.grade2_down_450",
-        "literacy.dictionary_pinyin_radical"
-      ],
-      "module_id": "g3.chinese.hanzi_2100_vocab"
-    },
-    {
-      "id": "literacy.grade3_down_250",
-      "category": "literacy",
-      "domain": "literacy",
-      "skill_tag": "grade3_down_250",
-      "name": "统编三年级下册识字表（约 250 字，累计 ~2100 字）",
-      "stage": "grade3_down",
-      "age_range": "8-9",
-      "difficulty": "L3",
-      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段 & 统编三下",
-      "description": "系统认读统编三年级下册《识字表》，使小学累计识字量达约 2100 字",
-      "prerequisites": [
-        "literacy.grade3_up_250"
-      ],
-      "module_id": "g3.chinese.hanzi_2100_vocab"
-    },
-    {
       "id": "literacy.homophone_idiom_g3",
       "category": "literacy",
       "domain": "literacy",
@@ -2015,38 +2129,6 @@
         "literacy.reading_strategy_predict"
       ],
       "module_id": "g3.chinese.classical_reading_writing"
-    },
-    {
-      "id": "literacy.grade4_up_250",
-      "category": "literacy",
-      "domain": "literacy",
-      "skill_tag": "grade4_up_250",
-      "name": "统编四年级上册识字表（约 250 字）",
-      "stage": "grade4_up",
-      "age_range": "9-10",
-      "difficulty": "L4",
-      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段 & 统编四上",
-      "description": "系统认读统编四年级上册《识字表》会认字，巩固高年级复杂合体字结构",
-      "prerequisites": [
-        "literacy.grade3_down_250"
-      ],
-      "module_id": "g4.chinese.hanzi_2500_grammar"
-    },
-    {
-      "id": "literacy.grade4_down_250",
-      "category": "literacy",
-      "domain": "literacy",
-      "skill_tag": "grade4_down_250",
-      "name": "统编四年级下册识字表（达标 2500 会认字）",
-      "stage": "grade4_down",
-      "age_range": "9-10",
-      "difficulty": "L4",
-      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段 & 统编四下",
-      "description": "完成统编四年级下册《识字表》，累计达到课标第二学段 2500 常用汉字目标",
-      "prerequisites": [
-        "literacy.grade4_up_250"
-      ],
-      "module_id": "g4.chinese.hanzi_2500_grammar"
     },
     {
       "id": "literacy.complex_sentence_conjunctions",
@@ -2129,38 +2211,6 @@
         "literacy.reading_strategy_questioning"
       ],
       "module_id": "g4.chinese.classical_question_writing"
-    },
-    {
-      "id": "literacy.grade5_up_200",
-      "category": "literacy",
-      "domain": "literacy",
-      "skill_tag": "grade5_up_200",
-      "name": "统编五年级上册识字表（约 200 字）",
-      "stage": "grade5_up",
-      "age_range": "10-11",
-      "difficulty": "L4",
-      "source": "教育部《义务教育语文课程标准（2022年版）》第三学段 & 统编五上",
-      "description": "系统认读统编五年级上册《识字表》会认字，掌握高阶易混字形辨析",
-      "prerequisites": [
-        "literacy.grade4_down_250"
-      ],
-      "module_id": "g5.chinese.hanzi_3000_etymology"
-    },
-    {
-      "id": "literacy.grade5_down_200",
-      "category": "literacy",
-      "domain": "literacy",
-      "skill_tag": "grade5_down_200",
-      "name": "统编五年级下册识字表（逼近 3000 课标总量）",
-      "stage": "grade5_down",
-      "age_range": "10-11",
-      "difficulty": "L4",
-      "source": "教育部《义务教育语文课程标准（2022年版）》第三学段 & 统编五下",
-      "description": "完成统编五年级下册《识字表》，使小学累计识字逼近 2800–3000 课标总量",
-      "prerequisites": [
-        "literacy.grade5_up_200"
-      ],
-      "module_id": "g5.chinese.hanzi_3000_etymology"
     },
     {
       "id": "literacy.hanzi_evolution_etymology",

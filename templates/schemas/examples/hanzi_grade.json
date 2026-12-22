@@ -1,0 +1,54 @@
+{
+  "unit_id": "hanzi-grade3_up-u01",
+  "title": "三年级上册 · 第1关 校园童趣与表达",
+  "theme": "forest",
+  "grade_id": "grade3",
+  "grade_name": "三年级",
+  "stage_id": "grade3_up",
+  "term": "上册",
+  "unit_no": 1,
+  "unit_theme": "校园童趣与表达",
+  "play_tier": "upper",
+  "difficulty": "L2",
+  "age_range": "8-9",
+  "entries": [
+    {
+      "char": "坝",
+      "pinyin": "bà",
+      "polyphones": [],
+      "write_required": true,
+      "radical": "土",
+      "structure": "左右结构",
+      "words": ["大坝", "堤坝", "水坝"],
+      "sentence": "雄伟的三峡大坝横跨长江两岸。",
+      "mnemonic": "左右结构，部首「土」（提土旁，多与土地建筑有关），常组词「大坝」。",
+      "confusables": ["圣", "堰", "埃"]
+    },
+    {
+      "char": "扮",
+      "pinyin": "bàn",
+      "polyphones": [],
+      "write_required": true,
+      "radical": "扌",
+      "structure": "左右结构",
+      "words": ["打扮", "装扮", "扮演"],
+      "sentence": "同学们把教室打扮得喜气洋洋。",
+      "mnemonic": "左右结构，部首「扌」（提手旁，多与手部动作有关），常组词「打扮」。",
+      "confusables": ["粉", "份", "纷"]
+    }
+  ],
+  "rounds": [
+    {
+      "type": "confusable",
+      "badge": "形近字辨析",
+      "target_char": "坝",
+      "target_pinyin": "bà",
+      "say": "火眼金睛辨形近字，选出大坝中正确的汉字！",
+      "prompt": "火眼金睛：哪一个才是「大【 ？ 】」的正确汉字？",
+      "clue": "提示：读音 bà，部首「土」",
+      "answer": "坝",
+      "options": ["坝", "圣", "堰", "埃"],
+      "explain": "正确答案是「坝」（土部，大坝）。"
+    }
+  ]
+}

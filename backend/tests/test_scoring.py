@@ -83,7 +83,7 @@ def test_domain_accuracy_weak_points_and_daily(client, alice, kid, clock):
     result(client, alice, kid, lesson_id="sample-image-1", score=90, wrong_count=0, duration_sec=20)
     st = client.get(f"/api/profiles/{kid}/stats?days=3", headers=alice).json()
     dom = {d["domain"]: d for d in st["domains"]}
-    assert set(dom) == {"math", "literacy", "coding", "science"}
+    assert set(dom) == {"math", "literacy", "coding", "science", "english"}
     assert dom["math"]["results"] == 2 and dom["math"]["avg_score"] == 75.0 and dom["math"]["accuracy"] == 0.75
     assert dom["math"]["clean_rate"] == 0.5
     assert dom["science"]["accuracy"] == 0.9 and dom["science"]["clean_rate"] == 1.0

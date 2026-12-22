@@ -1682,6 +1682,40 @@ function handleStageEvent(name, data) {
             state.uplinkGate.release("speak_quest", rest.finished === true ? "lesson_finished" : "pinyin_phase_exit");
           }
         }
+      } else if (rest.template === "english_phonics_lab") {
+        const enterPhonicsVoice = (
+          rest.mode === "sight_words"
+          && rest.allow_voice !== false
+          && rest.finished !== true
+        );
+        if (enterPhonicsVoice) {
+          state.pendingSpeakQuestState = rest;
+          if (state.uplinkGate) state.uplinkGate.acquire("speak_quest", "phonics_sight_words");
+          const curEpoch = state.speakQuestEpoch;
+          const enInfo = {
+            lessonId: (state.currentLesson && state.currentLesson.id) || null,
+            title: rest.title || (state.currentLesson && state.currentLesson.title) || "英语自然拼读跟读",
+            template: "english_phonics_lab",
+            roundType: "say",
+            target: rest.target || "",
+            pinyin: "",
+            meaning: "",
+            prompt: rest.prompt || "",
+            roundIndex: Number(rest.round_index) || 0,
+          };
+          ensureSpeakVoiceRouter().then((vr) => {
+            if (!vr || state.speakQuestEpoch !== curEpoch) return;
+            if (!vr.active) vr.enterSpeakQuest(enInfo);
+            vr.updateStageState(state.pendingSpeakQuestState || rest);
+          });
+        } else {
+          if (state.voiceRouter && state.voiceRouter.active && state.voiceRouter.template === "english_phonics_lab") {
+            state.voiceRouter.exitSpeakQuest(rest.finished === true ? "lesson_finished" : "phonics_phase_exit");
+          }
+          if (state.uplinkGate) {
+            state.uplinkGate.release("speak_quest", rest.finished === true ? "lesson_finished" : "phonics_phase_exit");
+          }
+        }
       }
       if (inlineSummary && typeof inlineSummary === "object") state.htmlSummary = inlineSummary;
       else if (state.stage) state.stage.requestHtmlSummary();
@@ -1779,9 +1813,11 @@ function handleUserDemoSpeak(data) {
     (data && data.keepSubtitle)
     || (state.blindMode && state.blindMode.active)
   );
+  const lang = typeof (data && data.lang) === "string" && data.lang.trim() ? data.lang.trim().slice(0, 16) : "zh-CN";
   state.subtitle.speakUserDemo(
-    { text, mood: "happy" },
+    { text, mood: "happy", lang },
     {
+      lang,
       userInitiated,
       essentialPrompt,
       keepSubtitle,

@@ -1,16 +1,15 @@
 {
   "version": "2.0.0",
-  "title": "小小AI启蒙岛 · 全站权威分龄/分年级知识点总清单",
+  "title": "小小AI启蒙岛 · 全站 K–G5 全学段与英语学科权威知识点总清单",
   "standards": [
     "教育部《3-6岁儿童学习与发展指南》（2012）",
-    "教育部《义务教育语文课程标准（2022年版）》第一学段（1-2年级）",
-    "教育部《义务教育数学课程标准（2022年版）》第一学段（1-2年级）",
-    "教育部《义务教育科学课程标准（2022年版）》第一学段（1-2年级）",
+    "教育部《义务教育语文课程标准（2022年版）》第一至第三学段（1-5年级）",
+    "教育部《义务教育数学课程标准（2022年版）》第一至第三学段（1-5年级）",
+    "教育部《义务教育英语课程标准（2022年版）》预备级至二级（K-5年级）",
+    "教育部《义务教育科学课程标准（2022年版）》第一至第三学段（1-5年级）",
     "汉语拼音方案（23声母/24韵母/16整体认读音节）",
-    "CSTA K-2 计算思维标准 & 启蒙岛4-5岁大纲",
-    "教育部《义务教育语文课程标准（2022年版）》第一至三学段（幼儿园至小学五年级 3000 常用大纲字）",
-    "教育部《义务教育语文课程标准（2022年版）》第一至三学段（幼儿园至小学五年级 3000 常用大纲字）",
-    "教育部《义务教育语文课程标准（2022年版）》第一至三学段（幼儿园至小学五年级 3000 常用大纲字）"
+    "CSTA K-12 Level 1A / Level 1B 计算思维标准（K-5年级）",
+    "RAZ Reading A-Z (aa-U) / 剑桥少儿英语 / 高思·学而思·火花教培进阶体系"
   ],
   "stages": [
     {
@@ -18,6 +17,7 @@
       "name": "3–4 岁（小班启蒙）",
       "age_range": "3-4",
       "order": 1,
+      "stage_group": "preschool_3_4",
       "source": "教育部《3-6岁儿童学习与发展指南》"
     },
     {
@@ -25,6 +25,7 @@
       "name": "4–5 岁（中班启蒙）",
       "age_range": "4-5",
       "order": 2,
+      "stage_group": "preschool_4_5",
       "source": "教育部《3-6岁儿童学习与发展指南》"
     },
     {
@@ -32,6 +33,7 @@
       "name": "5–6 岁（大班/幼小衔接）",
       "age_range": "5-6",
       "order": 3,
+      "stage_group": "preschool_5_6",
       "source": "教育部《3-6岁儿童学习与发展指南》"
     },
     {
@@ -39,6 +41,7 @@
       "name": "一年级上册（6–7 岁）",
       "age_range": "6-7",
       "order": 4,
+      "stage_group": "grade1",
       "source": "教育部《义务教育课程标准（2022年版）》第一学段"
     },
     {
@@ -46,6 +49,7 @@
       "name": "一年级下册（6–7 岁）",
       "age_range": "6-7",
       "order": 5,
+      "stage_group": "grade1",
       "source": "教育部《义务教育课程标准（2022年版）》第一学段"
     },
     {
@@ -53,6 +57,7 @@
       "name": "二年级上册（7–8 岁）",
       "age_range": "7-8",
       "order": 6,
+      "stage_group": "grade2",
       "source": "教育部《义务教育课程标准（2022年版）》第一学段"
     },
     {
@@ -60,6 +65,7 @@
       "name": "二年级下册（7–8 岁）",
       "age_range": "7-8",
       "order": 7,
+      "stage_group": "grade2",
       "source": "教育部《义务教育课程标准（2022年版）》第一学段"
     },
     {
@@ -67,6 +73,7 @@
       "name": "三年级上册（8–9 岁）",
       "age_range": "8-9",
       "order": 8,
+      "stage_group": "grade3",
       "source": "教育部《义务教育课程标准（2022年版）》第二学段"
     },
     {
@@ -74,6 +81,7 @@
       "name": "三年级下册（8–9 岁）",
       "age_range": "8-9",
       "order": 9,
+      "stage_group": "grade3",
       "source": "教育部《义务教育课程标准（2022年版）》第二学段"
     },
     {
@@ -81,6 +89,7 @@
       "name": "四年级上册（9–10 岁）",
       "age_range": "9-10",
       "order": 10,
+      "stage_group": "grade4",
       "source": "教育部《义务教育课程标准（2022年版）》第二学段"
     },
     {
@@ -88,6 +97,7 @@
       "name": "四年级下册（9–10 岁）",
       "age_range": "9-10",
       "order": 11,
+      "stage_group": "grade4",
       "source": "教育部《义务教育课程标准（2022年版）》第二学段"
     },
     {
@@ -95,6 +105,7 @@
       "name": "五年级上册（10–11 岁）",
       "age_range": "10-11",
       "order": 12,
+      "stage_group": "grade5",
       "source": "教育部《义务教育课程标准（2022年版）》第三学段"
     },
     {
@@ -102,6 +113,7 @@
       "name": "五年级下册（10–11 岁）",
       "age_range": "10-11",
       "order": 13,
+      "stage_group": "grade5",
       "source": "教育部《义务教育课程标准（2022年版）》第三学段"
     }
   ],
@@ -153,6 +165,12 @@
       "name": "好习惯、情绪与安全",
       "domain": "science",
       "description": "生活卫生、整理收纳、交通安全、防走失、情绪调节与社交分享"
+    },
+    {
+      "id": "english",
+      "name": "英语启蒙与分级阅读",
+      "domain": "english",
+      "description": "自然拼读 Phonics、高频词、主题听说词汇、RAZ/课标分级阅读、基础语法与情境表达"
     }
   ],
   "knowledge_points": [
@@ -166,7 +184,9 @@
       "age_range": "3-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·数学认知",
-      "description": "手口一致点数 5 以内物体并说出总数"
+      "description": "手口一致点数 5 以内物体并说出总数",
+      "prerequisites": [],
+      "module_id": "k34.math.count5_shapes2d"
     },
     {
       "id": "math.count_6_10",
@@ -178,7 +198,11 @@
       "age_range": "4-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·数学认知",
-      "description": "准确点数 6～10 个物体并理解数字与数量对应"
+      "description": "准确点数 6～10 个物体并理解数字与数量对应",
+      "prerequisites": [
+        "math.count_1_5"
+      ],
+      "module_id": "k45.math.count10_bond5_pattern"
     },
     {
       "id": "math.compare_quantity",
@@ -190,7 +214,11 @@
       "age_range": "4-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·数学认知",
-      "description": "用一一对应法比较两组物体的多、少与一样多"
+      "description": "用一一对应法比较两组物体的多、少与一样多",
+      "prerequisites": [
+        "math.count_1_5"
+      ],
+      "module_id": "k45.math.count10_bond5_pattern"
     },
     {
       "id": "math.spatial_position",
@@ -202,7 +230,11 @@
       "age_range": "4-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·数学认知",
-      "description": "辨认上下、前后、里外及以自身为中心的左右方位"
+      "description": "辨认上下、前后、里外及以自身为中心的左右方位",
+      "prerequisites": [
+        "math.shapes_2d"
+      ],
+      "module_id": "k45.math.count10_bond5_pattern"
     },
     {
       "id": "math.shapes_2d",
@@ -214,7 +246,9 @@
       "age_range": "3-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·数学认知",
-      "description": "辨认圆形、三角形、正方形、长方形等常见平面图形"
+      "description": "辨认圆形、三角形、正方形、长方形等常见平面图形",
+      "prerequisites": [],
+      "module_id": "k34.math.count5_shapes2d"
     },
     {
       "id": "math.pattern_abab",
@@ -226,7 +260,11 @@
       "age_range": "4-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·数学认知",
-      "description": "发现并续接 ABAB 两项交替排列规律"
+      "description": "发现并续接 ABAB 两项交替排列规律",
+      "prerequisites": [
+        "math.shapes_2d"
+      ],
+      "module_id": "k45.math.count10_bond5_pattern"
     },
     {
       "id": "math.pattern_aabb_abc",
@@ -238,7 +276,11 @@
       "age_range": "4-6",
       "difficulty": "L2",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·数学认知",
-      "description": "识别并续接 AABB、ABC 等三项或成对重复规律"
+      "description": "识别并续接 AABB、ABC 等三项或成对重复规律",
+      "prerequisites": [
+        "math.pattern_abab"
+      ],
+      "module_id": "k56.math.bond10_ops10_shapes3d"
     },
     {
       "id": "math.pattern_missing_symmetry",
@@ -250,7 +292,11 @@
       "age_range": "5-6",
       "difficulty": "L3",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·数学认知",
-      "description": "在序列中间推理缺失元素并感知轴对称拼搭"
+      "description": "在序列中间推理缺失元素并感知轴对称拼搭",
+      "prerequisites": [
+        "math.pattern_aabb_abc"
+      ],
+      "module_id": "k56.math.bond10_ops10_shapes3d"
     },
     {
       "id": "math.number_bond_5",
@@ -262,7 +308,11 @@
       "age_range": "4-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·数学认知",
-      "description": "借助实物理解 5 以内数的组成与分解"
+      "description": "借助实物理解 5 以内数的组成与分解",
+      "prerequisites": [
+        "math.count_1_5"
+      ],
+      "module_id": "k45.math.count10_bond5_pattern"
     },
     {
       "id": "math.number_bond_10",
@@ -274,7 +324,12 @@
       "age_range": "4-6",
       "difficulty": "L2",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·数学认知",
-      "description": "掌握 6～10 的分合与“凑满 10”的好朋友数组合"
+      "description": "掌握 6～10 的分合与“凑满 10”的好朋友数组合",
+      "prerequisites": [
+        "math.count_6_10",
+        "math.number_bond_5"
+      ],
+      "module_id": "k56.math.bond10_ops10_shapes3d"
     },
     {
       "id": "math.add_within_5",
@@ -286,7 +341,11 @@
       "age_range": "4-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·数学认知",
-      "description": "理解把两组实物合起来的加法含义并计算 5 以内加法"
+      "description": "理解把两组实物合起来的加法含义并计算 5 以内加法",
+      "prerequisites": [
+        "math.number_bond_5"
+      ],
+      "module_id": "k45.math.count10_bond5_pattern"
     },
     {
       "id": "math.add_within_10",
@@ -298,7 +357,12 @@
       "age_range": "5-6",
       "difficulty": "L2",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·数学认知",
-      "description": "熟练计算 10 以内情景加法与口算"
+      "description": "熟练计算 10 以内情景加法与口算",
+      "prerequisites": [
+        "math.add_within_5",
+        "math.number_bond_10"
+      ],
+      "module_id": "k56.math.bond10_ops10_shapes3d"
     },
     {
       "id": "math.add_within_20_make10",
@@ -310,7 +374,12 @@
       "age_range": "5-7",
       "difficulty": "L2",
       "source": "教育部《义务教育数学课程标准（2022年版）》第一学段",
-      "description": "运用“凑十法”拆数进位计算 20 以内加法"
+      "description": "运用“凑十法”拆数进位计算 20 以内加法",
+      "prerequisites": [
+        "math.add_within_10",
+        "math.number_bond_10"
+      ],
+      "module_id": "g1.math.ops20_ops100"
     },
     {
       "id": "math.sub_within_5",
@@ -322,7 +391,11 @@
       "age_range": "4-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·数学认知",
-      "description": "理解从总数中拿走一部分的减法含义并计算 5 以内减法"
+      "description": "理解从总数中拿走一部分的减法含义并计算 5 以内减法",
+      "prerequisites": [
+        "math.number_bond_5"
+      ],
+      "module_id": "k45.math.count10_bond5_pattern"
     },
     {
       "id": "math.sub_within_10",
@@ -334,7 +407,12 @@
       "age_range": "5-6",
       "difficulty": "L2",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·数学认知",
-      "description": "熟练计算 10 以内情景减法与求剩余"
+      "description": "熟练计算 10 以内情景减法与求剩余",
+      "prerequisites": [
+        "math.sub_within_5",
+        "math.number_bond_10"
+      ],
+      "module_id": "k56.math.bond10_ops10_shapes3d"
     },
     {
       "id": "math.sub_within_20_borrow",
@@ -346,7 +424,12 @@
       "age_range": "6-7",
       "difficulty": "L2",
       "source": "教育部《义务教育数学课程标准（2022年版）》第一学段",
-      "description": "运用破十法或想加算减完成 20 以内退位减法"
+      "description": "运用破十法或想加算减完成 20 以内退位减法",
+      "prerequisites": [
+        "math.sub_within_10",
+        "math.add_within_20_make10"
+      ],
+      "module_id": "g1.math.ops20_ops100"
     },
     {
       "id": "math.add_sub_mixed",
@@ -358,7 +441,12 @@
       "age_range": "6-7",
       "difficulty": "L3",
       "source": "教育部《义务教育数学课程标准（2022年版）》第一学段",
-      "description": "辨清加号与减号，理解加减互逆关系并完成混合计算"
+      "description": "辨清加号与减号，理解加减互逆关系并完成混合计算",
+      "prerequisites": [
+        "math.add_within_20_make10",
+        "math.sub_within_20_borrow"
+      ],
+      "module_id": "g1.math.ops20_ops100"
     },
     {
       "id": "math.mul_skip_count",
@@ -370,7 +458,11 @@
       "age_range": "6-8",
       "difficulty": "L2",
       "source": "教育部《义务教育数学课程标准（2022年版）》第一学段",
-      "description": "通过 2/3/4/5 个一组跳着数和方阵理解乘法的意义"
+      "description": "通过 2/3/4/5 个一组跳着数和方阵理解乘法的意义",
+      "prerequisites": [
+        "math.add_sub_within_100"
+      ],
+      "module_id": "g2.math.mul_div_four_ops"
     },
     {
       "id": "math.mul_table_basic",
@@ -382,7 +474,11 @@
       "age_range": "7-8",
       "difficulty": "L3",
       "source": "教育部《义务教育数学课程标准（2022年版）》第一学段",
-      "description": "借助方阵与乘法口诀完成表内乘法进阶运算"
+      "description": "借助方阵与乘法口诀完成表内乘法进阶运算",
+      "prerequisites": [
+        "math.mul_skip_count"
+      ],
+      "module_id": "g2.math.mul_div_four_ops"
     },
     {
       "id": "math.div_equal_share",
@@ -394,7 +490,11 @@
       "age_range": "7-8",
       "difficulty": "L2",
       "source": "教育部《义务教育数学课程标准（2022年版）》第一学段",
-      "description": "通过平均分篮子理解除法含义并完成表内整除"
+      "description": "通过平均分篮子理解除法含义并完成表内整除",
+      "prerequisites": [
+        "math.mul_table_basic"
+      ],
+      "module_id": "g2.math.mul_div_four_ops"
     },
     {
       "id": "math.four_ops_comprehensive",
@@ -406,7 +506,13 @@
       "age_range": "7-8",
       "difficulty": "L3",
       "source": "教育部《义务教育数学课程标准（2022年版）》第一学段",
-      "description": "辨析加减乘除运算符号并完成四则综合挑战"
+      "description": "辨析加减乘除运算符号并完成四则综合挑战",
+      "prerequisites": [
+        "math.mul_table_basic",
+        "math.div_equal_share",
+        "math.add_sub_mixed"
+      ],
+      "module_id": "g2.math.mul_div_four_ops"
     },
     {
       "id": "math.shapes_3d",
@@ -418,7 +524,12 @@
       "age_range": "5-7",
       "difficulty": "L2",
       "source": "教育部《义务教育数学课程标准（2022年版）》第一学段",
-      "description": "辨认常见立体图形并感知平面图形与立体图形的关系"
+      "description": "辨认常见立体图形并感知平面图形与立体图形的关系",
+      "prerequisites": [
+        "math.shapes_2d",
+        "math.spatial_position"
+      ],
+      "module_id": "k56.math.bond10_ops10_shapes3d"
     },
     {
       "id": "math.add_sub_within_100",
@@ -430,7 +541,11 @@
       "age_range": "6-7",
       "difficulty": "L3",
       "source": "教育部《义务教育数学课程标准（2022年版）》第一学段",
-      "description": "理解十位个位、数位组成并进行 100 以内加减"
+      "description": "理解十位个位、数位组成并进行 100 以内加减",
+      "prerequisites": [
+        "math.add_sub_mixed"
+      ],
+      "module_id": "g1.math.ops20_ops100"
     },
     {
       "id": "math.clock_time",
@@ -442,7 +557,11 @@
       "age_range": "6-7",
       "difficulty": "L2",
       "source": "教育部《义务教育数学课程标准（2022年版）》第一学段",
-      "description": "认读时针分针，建立整点、半点与一分钟时间观念"
+      "description": "认读时针分针，建立整点、半点与一分钟时间观念",
+      "prerequisites": [
+        "math.count_6_10"
+      ],
+      "module_id": "g1.math.clock_money_logic"
     },
     {
       "id": "math.money_rmb",
@@ -454,7 +573,12 @@
       "age_range": "6-7",
       "difficulty": "L2",
       "source": "教育部《义务教育数学课程标准（2022年版）》第一学段",
-      "description": "认识元角分面值并进行简单购物付钱与找零"
+      "description": "认识元角分面值并进行简单购物付钱与找零",
+      "prerequisites": [
+        "math.add_within_10",
+        "math.add_sub_within_100"
+      ],
+      "module_id": "g1.math.clock_money_logic"
     },
     {
       "id": "math.length_measurement",
@@ -466,7 +590,12 @@
       "age_range": "7-8",
       "difficulty": "L2",
       "source": "教育部《义务教育数学课程标准（2022年版）》第一学段",
-      "description": "建立厘米和米的长度观念并用直尺测量物体"
+      "description": "建立厘米和米的长度观念并用直尺测量物体",
+      "prerequisites": [
+        "math.compare_quantity",
+        "math.add_sub_within_100"
+      ],
+      "module_id": "g2.math.measure_geometry_logic"
     },
     {
       "id": "literacy.pictograph_nature",
@@ -478,7 +607,11 @@
       "age_range": "4-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》语言领域",
-      "description": "通过图画到文字的演变认识高频自然象形字"
+      "description": "通过图画到文字的演变认识高频自然象形字",
+      "prerequisites": [
+        "language.listening_instruction"
+      ],
+      "module_id": "k45.chinese.pictograph_64_story"
     },
     {
       "id": "literacy.pictograph_body_size",
@@ -490,7 +623,11 @@
       "age_range": "4-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》语言领域",
-      "description": "认识常见人体器官与大小、多少、上下反义字"
+      "description": "认识常见人体器官与大小、多少、上下反义字",
+      "prerequisites": [
+        "literacy.pictograph_nature"
+      ],
+      "module_id": "k45.chinese.pictograph_64_story"
     },
     {
       "id": "literacy.pictograph_animals_plants",
@@ -502,7 +639,11 @@
       "age_range": "4-5",
       "difficulty": "L2",
       "source": "教育部《3-6岁儿童学习与发展指南》语言领域",
-      "description": "认识生活中常见小动物、植物与水果汉字"
+      "description": "认识生活中常见小动物、植物与水果汉字",
+      "prerequisites": [
+        "literacy.pictograph_nature"
+      ],
+      "module_id": "k45.chinese.pictograph_64_story"
     },
     {
       "id": "literacy.life_family_chars",
@@ -514,7 +655,12 @@
       "age_range": "4-6",
       "difficulty": "L2",
       "source": "教育部《3-6岁儿童学习与发展指南》语言领域",
-      "description": "认识家庭称谓、交通工具与日常动词汉字"
+      "description": "认识家庭称谓、交通工具与日常动词汉字",
+      "prerequisites": [
+        "literacy.pictograph_body_size",
+        "literacy.pictograph_animals_plants"
+      ],
+      "module_id": "k56.chinese.hanzi_bridge_story"
     },
     {
       "id": "literacy.color_adj_chars",
@@ -526,7 +672,11 @@
       "age_range": "4-6",
       "difficulty": "L3",
       "source": "教育部《3-6岁儿童学习与发展指南》语言领域",
-      "description": "认识基础颜色词与高矮、长短、快慢、开关成对反义字"
+      "description": "认识基础颜色词与高矮、长短、快慢、开关成对反义字",
+      "prerequisites": [
+        "literacy.life_family_chars"
+      ],
+      "module_id": "k56.chinese.hanzi_bridge_story"
     },
     {
       "id": "literacy.emotion_sense_chars",
@@ -538,7 +688,11 @@
       "age_range": "4-6",
       "difficulty": "L3",
       "source": "教育部《3-6岁儿童学习与发展指南》语言领域",
-      "description": "认识表达情绪与感官行为的高频汉字"
+      "description": "认识表达情绪与感官行为的高频汉字",
+      "prerequisites": [
+        "literacy.life_family_chars"
+      ],
+      "module_id": "k56.chinese.hanzi_bridge_story"
     },
     {
       "id": "literacy.hanzi_64_review",
@@ -550,7 +704,12 @@
       "age_range": "4-6",
       "difficulty": "L3",
       "source": "教育部《3-6岁儿童学习与发展指南》语言领域",
-      "description": "听音辨形综合复现与巩固 64 个学前启蒙核心字"
+      "description": "听音辨形综合复现与巩固 64 个学前启蒙核心字",
+      "prerequisites": [
+        "literacy.color_adj_chars",
+        "literacy.emotion_sense_chars"
+      ],
+      "module_id": "k56.chinese.hanzi_bridge_story"
     },
     {
       "id": "literacy.hanzi_number_words",
@@ -562,7 +721,12 @@
       "age_range": "4-6",
       "difficulty": "L1",
       "source": "教育部《义务教育语文课程标准（2022年版）》第一学段",
-      "description": "准确认读并口头对应汉字数字一至十"
+      "description": "准确认读并口头对应汉字数字一至十",
+      "prerequisites": [
+        "literacy.hanzi_64_review",
+        "math.count_6_10"
+      ],
+      "module_id": "g1.chinese.hanzi_700_strokes"
     },
     {
       "id": "literacy.picture_story_comprehension",
@@ -574,7 +738,11 @@
       "age_range": "4-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》语言领域",
-      "description": "观察绘本画面线索理解故事因果并做出合理选择"
+      "description": "观察绘本画面线索理解故事因果并做出合理选择",
+      "prerequisites": [
+        "language.listening_instruction"
+      ],
+      "module_id": "k45.chinese.pictograph_64_story"
     },
     {
       "id": "literacy.grade1_up_300",
@@ -586,7 +754,11 @@
       "age_range": "6-7",
       "difficulty": "L2",
       "source": "教育部《义务教育语文课程标准（2022年版）》第一学段",
-      "description": "系统认读统编一年级上册《识字表》300 个会认字"
+      "description": "系统认读统编一年级上册《识字表》300 个会认字",
+      "prerequisites": [
+        "literacy.hanzi_64_review"
+      ],
+      "module_id": "g1.chinese.hanzi_700_strokes"
     },
     {
       "id": "literacy.grade1_down_400",
@@ -598,7 +770,12 @@
       "age_range": "6-7",
       "difficulty": "L2",
       "source": "教育部《义务教育语文课程标准（2022年版）》第一学段",
-      "description": "系统认读统编一年级下册《识字表》400 个会认字"
+      "description": "系统认读统编一年级下册《识字表》400 个会认字",
+      "prerequisites": [
+        "literacy.grade1_up_300",
+        "literacy.stroke_order_radicals"
+      ],
+      "module_id": "g1.chinese.hanzi_700_strokes"
     },
     {
       "id": "literacy.grade2_up_450",
@@ -610,7 +787,12 @@
       "age_range": "7-8",
       "difficulty": "L3",
       "source": "教育部《义务教育语文课程标准（2022年版）》第一学段",
-      "description": "系统认读统编二年级上册《识字表》450 个会认字"
+      "description": "系统认读统编二年级上册《识字表》450 个会认字",
+      "prerequisites": [
+        "literacy.grade1_down_400",
+        "pinyin.blending_rules"
+      ],
+      "module_id": "g2.chinese.hanzi_1600_dictionary"
     },
     {
       "id": "literacy.grade2_down_450",
@@ -622,7 +804,11 @@
       "age_range": "7-8",
       "difficulty": "L3",
       "source": "教育部《义务教育语文课程标准（2022年版）》第一学段",
-      "description": "系统认读统编二年级下册《识字表》450 个会认字"
+      "description": "系统认读统编二年级下册《识字表》450 个会认字",
+      "prerequisites": [
+        "literacy.grade2_up_450"
+      ],
+      "module_id": "g2.chinese.hanzi_1600_dictionary"
     },
     {
       "id": "literacy.stroke_order_radicals",
@@ -634,7 +820,11 @@
       "age_range": "6-7",
       "difficulty": "L2",
       "source": "教育部《义务教育语文课程标准（2022年版）》第一学段",
-      "description": "认识横竖撇捺折等基本笔画、常见部首与规范笔顺规则"
+      "description": "认识横竖撇捺折等基本笔画、常见部首与规范笔顺规则",
+      "prerequisites": [
+        "literacy.grade1_up_300"
+      ],
+      "module_id": "g1.chinese.hanzi_700_strokes"
     },
     {
       "id": "literacy.poetry_idioms_g12",
@@ -646,7 +836,12 @@
       "age_range": "6-8",
       "difficulty": "L3",
       "source": "教育部《义务教育语文课程标准（2022年版）》第一学段",
-      "description": "诵读并理解《静夜思》《咏柳》等小学低年级课标必背古诗"
+      "description": "诵读并理解《静夜思》《咏柳》等小学低年级课标必背古诗",
+      "prerequisites": [
+        "literacy.grade1_up_300",
+        "language.rhyme_short_sentences"
+      ],
+      "module_id": "g1.chinese.poetry_sentence_g1"
     },
     {
       "id": "pinyin.single_finals",
@@ -658,7 +853,11 @@
       "age_range": "5-7",
       "difficulty": "L1",
       "source": "教育部《义务教育语文课程标准（2022年版）》第一学段",
-      "description": "准确认读与发准 6 个单韵母及其口型"
+      "description": "准确认读与发准 6 个单韵母及其口型",
+      "prerequisites": [
+        "language.speak_clear_words"
+      ],
+      "module_id": "k56.chinese.pinyin_intro"
     },
     {
       "id": "pinyin.four_tones",
@@ -670,7 +869,11 @@
       "age_range": "5-7",
       "difficulty": "L1",
       "source": "教育部《义务教育语文课程标准（2022年版）》第一学段",
-      "description": "区分阴平、阳平、上声、去声四声调并正确标调"
+      "description": "区分阴平、阳平、上声、去声四声调并正确标调",
+      "prerequisites": [
+        "pinyin.single_finals"
+      ],
+      "module_id": "k56.chinese.pinyin_intro"
     },
     {
       "id": "pinyin.initials_23",
@@ -682,7 +885,12 @@
       "age_range": "6-7",
       "difficulty": "L2",
       "source": "教育部《义务教育语文课程标准（2022年版）》第一学段",
-      "description": "掌握 b p m f 至 y w 全部 23 个声母，区分平舌与翘舌"
+      "description": "掌握 b p m f 至 y w 全部 23 个声母，区分平舌与翘舌",
+      "prerequisites": [
+        "pinyin.single_finals",
+        "pinyin.four_tones"
+      ],
+      "module_id": "g1.chinese.pinyin_complete"
     },
     {
       "id": "pinyin.compound_nasal_finals",
@@ -694,7 +902,12 @@
       "age_range": "6-7",
       "difficulty": "L2",
       "source": "教育部《义务教育语文课程标准（2022年版）》第一学段",
-      "description": "掌握 ai ei ui 等复韵母及 an en in / ang eng ing ong 前后鼻韵母"
+      "description": "掌握 ai ei ui 等复韵母及 an en in / ang eng ing ong 前后鼻韵母",
+      "prerequisites": [
+        "pinyin.single_finals",
+        "pinyin.four_tones"
+      ],
+      "module_id": "g1.chinese.pinyin_complete"
     },
     {
       "id": "pinyin.whole_syllables_16",
@@ -706,7 +919,12 @@
       "age_range": "6-7",
       "difficulty": "L2",
       "source": "教育部《义务教育语文课程标准（2022年版）》第一学段",
-      "description": "整体直呼 zhi chi shi ri zi ci si yi wu yu ye yue yuan yin yun ying"
+      "description": "整体直呼 zhi chi shi ri zi ci si yi wu yu ye yue yuan yin yun ying",
+      "prerequisites": [
+        "pinyin.initials_23",
+        "pinyin.single_finals"
+      ],
+      "module_id": "g1.chinese.pinyin_complete"
     },
     {
       "id": "pinyin.blending_rules",
@@ -718,7 +936,13 @@
       "age_range": "6-7",
       "difficulty": "L3",
       "source": "教育部《义务教育语文课程标准（2022年版）》第一学段",
-      "description": "熟练拼读两拼与三拼音节，掌握 j q x 与 ü 相拼省点规则"
+      "description": "熟练拼读两拼与三拼音节，掌握 j q x 与 ü 相拼省点规则",
+      "prerequisites": [
+        "pinyin.initials_23",
+        "pinyin.compound_nasal_finals",
+        "pinyin.whole_syllables_16"
+      ],
+      "module_id": "g1.chinese.pinyin_complete"
     },
     {
       "id": "language.listening_instruction",
@@ -730,7 +954,9 @@
       "age_range": "3-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》语言领域",
-      "description": "安静专注听懂普通话指令与问题提示"
+      "description": "安静专注听懂普通话指令与问题提示",
+      "prerequisites": [],
+      "module_id": "k34.chinese.listen_speak_picture"
     },
     {
       "id": "language.speak_clear_words",
@@ -742,7 +968,11 @@
       "age_range": "4-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》语言领域",
-      "description": "愿意大声清晰读出单字、词语与数字口令"
+      "description": "愿意大声清晰读出单字、词语与数字口令",
+      "prerequisites": [
+        "language.listening_instruction"
+      ],
+      "module_id": "k45.chinese.pictograph_64_story"
     },
     {
       "id": "language.rhyme_short_sentences",
@@ -754,7 +984,11 @@
       "age_range": "4-6",
       "difficulty": "L2",
       "source": "教育部《3-6岁儿童学习与发展指南》语言领域",
-      "description": "跟读节奏明快的童谣并用完整短句表达想法"
+      "description": "跟读节奏明快的童谣并用完整短句表达想法",
+      "prerequisites": [
+        "language.speak_clear_words"
+      ],
+      "module_id": "k45.chinese.pictograph_64_story"
     },
     {
       "id": "language.oral_math_expression",
@@ -766,7 +1000,12 @@
       "age_range": "5-7",
       "difficulty": "L2",
       "source": "教育部《3-6岁儿童学习与发展指南》语言领域",
-      "description": "用语音流利说出数字与简单口算答案"
+      "description": "用语音流利说出数字与简单口算答案",
+      "prerequisites": [
+        "language.rhyme_short_sentences",
+        "math.count_6_10"
+      ],
+      "module_id": "k56.chinese.hanzi_bridge_story"
     },
     {
       "id": "language.polite_greeting",
@@ -778,7 +1017,11 @@
       "age_range": "3-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》语言领域",
-      "description": "自然打招呼、主动使用礼貌用语并回应同伴对话"
+      "description": "自然打招呼、主动使用礼貌用语并回应同伴对话",
+      "prerequisites": [
+        "language.listening_instruction"
+      ],
+      "module_id": "k34.chinese.listen_speak_picture"
     },
     {
       "id": "language.story_retelling",
@@ -790,7 +1033,12 @@
       "age_range": "5-6",
       "difficulty": "L3",
       "source": "教育部《3-6岁儿童学习与发展指南》语言领域",
-      "description": "按时间顺序完整复述故事并尝试表达角色情感"
+      "description": "按时间顺序完整复述故事并尝试表达角色情感",
+      "prerequisites": [
+        "literacy.picture_story_comprehension",
+        "language.rhyme_short_sentences"
+      ],
+      "module_id": "k56.chinese.hanzi_bridge_story"
     },
     {
       "id": "coding.sequence_forward",
@@ -802,7 +1050,11 @@
       "age_range": "4-5",
       "difficulty": "L1",
       "source": "CSTA K-2 计算思维标准 & 启蒙岛4-5岁大纲",
-      "description": "理解程序按顺序一步步执行，使用前进积木走直线"
+      "description": "理解程序按顺序一步步执行，使用前进积木走直线",
+      "prerequisites": [
+        "math.spatial_position"
+      ],
+      "module_id": "k45.math.coding_ai_basics"
     },
     {
       "id": "coding.turn_direction",
@@ -814,7 +1066,11 @@
       "age_range": "4-5",
       "difficulty": "L1",
       "source": "CSTA K-2 计算思维标准 & 启蒙岛4-5岁大纲",
-      "description": "结合角色朝向规划左转、右转完成 L 形与连续转弯路线"
+      "description": "结合角色朝向规划左转、右转完成 L 形与连续转弯路线",
+      "prerequisites": [
+        "coding.sequence_forward"
+      ],
+      "module_id": "k45.math.coding_ai_basics"
     },
     {
       "id": "coding.obstacle_pathfinding",
@@ -826,7 +1082,11 @@
       "age_range": "4-6",
       "difficulty": "L2",
       "source": "CSTA K-2 计算思维标准 & 启蒙岛4-5岁大纲",
-      "description": "分辨石头挡板与危险水洼，规划绕障收集星星路径"
+      "description": "分辨石头挡板与危险水洼，规划绕障收集星星路径",
+      "prerequisites": [
+        "coding.turn_direction"
+      ],
+      "module_id": "k45.math.coding_ai_basics"
     },
     {
       "id": "coding.debugging",
@@ -838,7 +1098,11 @@
       "age_range": "4-6",
       "difficulty": "L2",
       "source": "CSTA K-2 计算思维标准 & 启蒙岛4-5岁大纲",
-      "description": "观察运行结果定位错误步骤，增删改积木修复路线"
+      "description": "观察运行结果定位错误步骤，增删改积木修复路线",
+      "prerequisites": [
+        "coding.obstacle_pathfinding"
+      ],
+      "module_id": "k56.math.loop_debug_ai_prompt"
     },
     {
       "id": "coding.loop_repeat",
@@ -850,7 +1114,12 @@
       "age_range": "5-6",
       "difficulty": "L2",
       "source": "CSTA K-2 计算思维标准 & 启蒙岛4-5岁大纲",
-      "description": "发现重复模式并用循环积木精简程序步数"
+      "description": "发现重复模式并用循环积木精简程序步数",
+      "prerequisites": [
+        "coding.obstacle_pathfinding",
+        "math.pattern_abab"
+      ],
+      "module_id": "k56.math.loop_debug_ai_prompt"
     },
     {
       "id": "coding.nested_loop",
@@ -862,7 +1131,12 @@
       "age_range": "5-7",
       "difficulty": "L3",
       "source": "CSTA K-2 计算思维标准 & 启蒙岛4-5岁大纲",
-      "description": "在循环内嵌套循环或组合双循环完成阶梯/回字路线"
+      "description": "在循环内嵌套循环或组合双循环完成阶梯/回字路线",
+      "prerequisites": [
+        "coding.loop_repeat",
+        "coding.debugging"
+      ],
+      "module_id": "g1.math.coding_nested_state"
     },
     {
       "id": "coding.state_key_gate",
@@ -874,7 +1148,11 @@
       "age_range": "6-7",
       "difficulty": "L3",
       "source": "CSTA K-2 计算思维标准 & 启蒙岛4-5岁大纲",
-      "description": "理解先拿钥匙再开门与利用石头挡板借力对齐的状态逻辑"
+      "description": "理解先拿钥匙再开门与利用石头挡板借力对齐的状态逻辑",
+      "prerequisites": [
+        "coding.debugging"
+      ],
+      "module_id": "g1.math.coding_nested_state"
     },
     {
       "id": "coding.portal_bridge_combo",
@@ -886,7 +1164,12 @@
       "age_range": "6-8",
       "difficulty": "L3",
       "source": "CSTA K-2 计算思维标准 & 启蒙岛4-5岁大纲",
-      "description": "综合调度传送门、开关小桥与嵌套循环解决复杂迷宫"
+      "description": "综合调度传送门、开关小桥与嵌套循环解决复杂迷宫",
+      "prerequisites": [
+        "coding.nested_loop",
+        "coding.state_key_gate"
+      ],
+      "module_id": "g1.math.coding_nested_state"
     },
     {
       "id": "ai.feature_observation",
@@ -898,7 +1181,11 @@
       "age_range": "4-5",
       "difficulty": "L1",
       "source": "CSTA K-2 计算思维标准 & 启蒙岛4-5岁大纲",
-      "description": "提取颜色、形状、属性等特征给事物打分类标签"
+      "description": "提取颜色、形状、属性等特征给事物打分类标签",
+      "prerequisites": [
+        "math.shapes_2d"
+      ],
+      "module_id": "k45.math.coding_ai_basics"
     },
     {
       "id": "ai.supervised_classification",
@@ -910,7 +1197,11 @@
       "age_range": "4-6",
       "difficulty": "L2",
       "source": "CSTA K-2 计算思维标准 & 启蒙岛4-5岁大纲",
-      "description": "体验给 AI 喂样本进行训练并观察模型测试分类"
+      "description": "体验给 AI 喂样本进行训练并观察模型测试分类",
+      "prerequisites": [
+        "ai.feature_observation"
+      ],
+      "module_id": "k45.math.coding_ai_basics"
     },
     {
       "id": "ai.error_correction_feedback",
@@ -922,7 +1213,11 @@
       "age_range": "5-6",
       "difficulty": "L2",
       "source": "CSTA K-2 计算思维标准 & 启蒙岛4-5岁大纲",
-      "description": "识别边界特例错判，通过补充训练数据改进模型判断"
+      "description": "识别边界特例错判，通过补充训练数据改进模型判断",
+      "prerequisites": [
+        "ai.supervised_classification"
+      ],
+      "module_id": "k56.math.loop_debug_ai_prompt"
     },
     {
       "id": "ai.prompt_4_elements",
@@ -934,7 +1229,12 @@
       "age_range": "5-6",
       "difficulty": "L3",
       "source": "CSTA K-2 计算思维标准 & 启蒙岛4-5岁大纲",
-      "description": "用清晰完整的 4 要素向 AI 表达创作需求共创故事"
+      "description": "用清晰完整的 4 要素向 AI 表达创作需求共创故事",
+      "prerequisites": [
+        "ai.error_correction_feedback",
+        "language.story_retelling"
+      ],
+      "module_id": "k56.math.loop_debug_ai_prompt"
     },
     {
       "id": "science.day_night_earth",
@@ -946,7 +1246,9 @@
       "age_range": "4-6",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·科学探究",
-      "description": "初步理解地球转动带来白天与黑夜交替现象"
+      "description": "初步理解地球转动带来白天与黑夜交替现象",
+      "prerequisites": [],
+      "module_id": "k45.science.nature_habits_sel"
     },
     {
       "id": "science.rainbow_light",
@@ -958,7 +1260,9 @@
       "age_range": "4-6",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·科学探究",
-      "description": "认识彩虹七种颜色并初步了解雨后阳光折射成虹"
+      "description": "认识彩虹七种颜色并初步了解雨后阳光折射成虹",
+      "prerequisites": [],
+      "module_id": "k45.science.nature_habits_sel"
     },
     {
       "id": "science.plant_growth_bloom",
@@ -970,7 +1274,9 @@
       "age_range": "4-6",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·科学探究",
-      "description": "观察花朵绽放过程，了解植物生长需要阳光和水"
+      "description": "观察花朵绽放过程，了解植物生长需要阳光和水",
+      "prerequisites": [],
+      "module_id": "k45.science.nature_habits_sel"
     },
     {
       "id": "science.animal_behavior_ants",
@@ -982,7 +1288,11 @@
       "age_range": "4-6",
       "difficulty": "L2",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·科学探究",
-      "description": "了解蚂蚁依靠信息素气味标记路径与团队协作"
+      "description": "了解蚂蚁依靠信息素气味标记路径与团队协作",
+      "prerequisites": [
+        "science.plant_growth_bloom"
+      ],
+      "module_id": "k56.science.life_digestion_space"
     },
     {
       "id": "science.insect_metamorphosis",
@@ -994,7 +1304,11 @@
       "age_range": "5-6",
       "difficulty": "L2",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·科学探究",
-      "description": "认识卵→毛毛虫→蛹→蝴蝶的生命蜕变周期"
+      "description": "认识卵→毛毛虫→蛹→蝴蝶的生命蜕变周期",
+      "prerequisites": [
+        "science.animal_behavior_ants"
+      ],
+      "module_id": "k56.science.life_digestion_space"
     },
     {
       "id": "science.dinosaurs_fossils",
@@ -1006,7 +1320,11 @@
       "age_range": "5-6",
       "difficulty": "L2",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·科学探究",
-      "description": "了解恐龙生活年代与环境剧变导致灭绝的科学假说"
+      "description": "了解恐龙生活年代与环境剧变导致灭绝的科学假说",
+      "prerequisites": [
+        "science.day_night_earth"
+      ],
+      "module_id": "k56.science.life_digestion_space"
     },
     {
       "id": "science.human_digestion",
@@ -1018,7 +1336,11 @@
       "age_range": "5-6",
       "difficulty": "L2",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·科学探究",
-      "description": "了解口腔→食道→胃→肠的消化过程与细嚼慢咽好处"
+      "description": "了解口腔→食道→胃→肠的消化过程与细嚼慢咽好处",
+      "prerequisites": [
+        "habit.brush_teeth_hygiene"
+      ],
+      "module_id": "k56.science.life_digestion_space"
     },
     {
       "id": "science.space_rockets_eco",
@@ -1030,7 +1352,12 @@
       "age_range": "5-6",
       "difficulty": "L3",
       "source": "教育部《3-6岁儿童学习与发展指南》科学领域·科学探究",
-      "description": "了解火箭反推升空常识并践行四类垃圾分类保护地球"
+      "description": "了解火箭反推升空常识并践行四类垃圾分类保护地球",
+      "prerequisites": [
+        "science.day_night_earth",
+        "habit.tidy_toys"
+      ],
+      "module_id": "k56.science.life_digestion_space"
     },
     {
       "id": "science.materials_properties",
@@ -1042,7 +1369,12 @@
       "age_range": "6-7",
       "difficulty": "L2",
       "source": "教育部《义务教育科学课程标准（2022年版）》第一学段",
-      "description": "观察并比较木头、纸张、塑料、金属等材料的软硬沉浮特征"
+      "description": "观察并比较木头、纸张、塑料、金属等材料的软硬沉浮特征",
+      "prerequisites": [
+        "science.plant_growth_bloom",
+        "habit.tidy_toys"
+      ],
+      "module_id": "g1.science.materials_water_air"
     },
     {
       "id": "science.water_air_weather",
@@ -1054,7 +1386,12 @@
       "age_range": "6-7",
       "difficulty": "L2",
       "source": "教育部《义务教育科学课程标准（2022年版）》第一学段",
-      "description": "认识水的流动与三态启蒙、无色无味的空气及天气对生活影响"
+      "description": "认识水的流动与三态启蒙、无色无味的空气及天气对生活影响",
+      "prerequisites": [
+        "science.day_night_earth",
+        "science.rainbow_light"
+      ],
+      "module_id": "g1.science.materials_water_air"
     },
     {
       "id": "science.simple_tools_engineering",
@@ -1066,7 +1403,11 @@
       "age_range": "7-8",
       "difficulty": "L3",
       "source": "教育部《义务教育科学课程标准（2022年版）》第一学段",
-      "description": "认识放大镜、剪刀、直尺、杠杆滑轮等简单工具功能"
+      "description": "认识放大镜、剪刀、直尺、杠杆滑轮等简单工具功能",
+      "prerequisites": [
+        "science.materials_properties"
+      ],
+      "module_id": "g2.science.tools_magnet_plants"
     },
     {
       "id": "habit.brush_teeth_hygiene",
@@ -1078,7 +1419,9 @@
       "age_range": "3-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》健康与社会领域",
-      "description": "养成早晚正确刷牙、饭后漱口预防蛀牙的健康习惯"
+      "description": "养成早晚正确刷牙、饭后漱口预防蛀牙的健康习惯",
+      "prerequisites": [],
+      "module_id": "k34.science.hygiene_nature_senses"
     },
     {
       "id": "habit.tidy_toys",
@@ -1090,7 +1433,11 @@
       "age_range": "4-5",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》健康与社会领域",
-      "description": "玩完玩具主动按类归位，培养自理与秩序感"
+      "description": "玩完玩具主动按类归位，培养自理与秩序感",
+      "prerequisites": [
+        "habit.brush_teeth_hygiene"
+      ],
+      "module_id": "k45.science.nature_habits_sel"
     },
     {
       "id": "habit.traffic_stranger_safety",
@@ -1102,7 +1449,11 @@
       "age_range": "4-6",
       "difficulty": "L1",
       "source": "教育部《3-6岁儿童学习与发展指南》健康与社会领域",
-      "description": "牢记红灯停绿灯行、过马路牵手、不跟陌生人走的安全守则"
+      "description": "牢记红灯停绿灯行、过马路牵手、不跟陌生人走的安全守则",
+      "prerequisites": [
+        "language.listening_instruction"
+      ],
+      "module_id": "k45.science.nature_habits_sel"
     },
     {
       "id": "habit.emotion_calm_breath",
@@ -1114,7 +1465,11 @@
       "age_range": "4-6",
       "difficulty": "L2",
       "source": "教育部《3-6岁儿童学习与发展指南》健康与社会领域",
-      "description": "识别生气/着急情绪，学会通过深呼吸和平静表达调节情绪"
+      "description": "识别生气/着急情绪，学会通过深呼吸和平静表达调节情绪",
+      "prerequisites": [
+        "language.listening_instruction"
+      ],
+      "module_id": "k45.science.nature_habits_sel"
     },
     {
       "id": "habit.sharing_turn_taking",
@@ -1126,7 +1481,12 @@
       "age_range": "4-6",
       "difficulty": "L2",
       "source": "教育部《3-6岁儿童学习与发展指南》健康与社会领域",
-      "description": "学会与小伙伴轮流玩、分享玩具并协商解决小冲突"
+      "description": "学会与小伙伴轮流玩、分享玩具并协商解决小冲突",
+      "prerequisites": [
+        "language.polite_greeting",
+        "habit.emotion_calm_breath"
+      ],
+      "module_id": "k45.science.nature_habits_sel"
     },
     {
       "id": "literacy.preschool_bridge_150",
@@ -1138,7 +1498,11 @@
       "age_range": "5-6",
       "difficulty": "L1",
       "source": "教育部《3-6岁指南》& 幼小衔接高频字表",
-      "description": "结合生活、自然与校园主题认读 150 个幼小衔接高频字并能组词朗读"
+      "description": "结合生活、自然与校园主题认读 150 个幼小衔接高频字并能组词朗读",
+      "prerequisites": [
+        "literacy.hanzi_64_review"
+      ],
+      "module_id": "k56.chinese.hanzi_bridge_story"
     },
     {
       "id": "literacy.grade3_up_250",
@@ -1150,7 +1514,12 @@
       "age_range": "8-9",
       "difficulty": "L2",
       "source": "教育部《义务教育语文课程标准（2022年版）》第二学段",
-      "description": "掌握三年级上册 250 个大纲字字音、部首结构与常用组词"
+      "description": "掌握三年级上册 250 个大纲字字音、部首结构与常用组词",
+      "prerequisites": [
+        "literacy.grade2_down_450",
+        "literacy.dictionary_pinyin_radical"
+      ],
+      "module_id": "g3.chinese.hanzi_2100_vocab"
     },
     {
       "id": "literacy.grade3_down_250",
@@ -1162,7 +1531,11 @@
       "age_range": "8-9",
       "difficulty": "L2",
       "source": "教育部《义务教育语文课程标准（2022年版）》第二学段",
-      "description": "掌握三年级下册 250 个大纲字字音、形近辨析与语境应用"
+      "description": "掌握三年级下册 250 个大纲字字音、形近辨析与语境应用",
+      "prerequisites": [
+        "literacy.grade3_up_250"
+      ],
+      "module_id": "g3.chinese.hanzi_2100_vocab"
     },
     {
       "id": "literacy.grade4_up_250",
@@ -1174,7 +1547,11 @@
       "age_range": "9-10",
       "difficulty": "L3",
       "source": "教育部《义务教育语文课程标准（2022年版）》第二学段",
-      "description": "掌握四年级上册 250 个大纲字并在阅读写作中规范使用"
+      "description": "掌握四年级上册 250 个大纲字并在阅读写作中规范使用",
+      "prerequisites": [
+        "literacy.grade3_down_250"
+      ],
+      "module_id": "g4.chinese.hanzi_2500_grammar"
     },
     {
       "id": "literacy.grade4_down_250",
@@ -1186,7 +1563,11 @@
       "age_range": "9-10",
       "difficulty": "L3",
       "source": "教育部《义务教育语文课程标准（2022年版）》第二学段",
-      "description": "掌握四年级下册 250 个大纲字，达成第二学段累计识字 2500 字目标"
+      "description": "掌握四年级下册 250 个大纲字，达成第二学段累计识字 2500 字目标",
+      "prerequisites": [
+        "literacy.grade4_up_250"
+      ],
+      "module_id": "g4.chinese.hanzi_2500_grammar"
     },
     {
       "id": "literacy.grade5_up_200",
@@ -1198,7 +1579,11 @@
       "age_range": "10-11",
       "difficulty": "L3",
       "source": "教育部《义务教育语文课程标准（2022年版）》第三学段",
-      "description": "掌握五年级上册 200 个大纲字及复杂词句精准选字"
+      "description": "掌握五年级上册 200 个大纲字及复杂词句精准选字",
+      "prerequisites": [
+        "literacy.grade4_down_250"
+      ],
+      "module_id": "g5.chinese.hanzi_3000_etymology"
     },
     {
       "id": "literacy.grade5_down_200",
@@ -1210,7 +1595,11 @@
       "age_range": "10-11",
       "difficulty": "L3",
       "source": "教育部《义务教育语文课程标准（2022年版）》第三学段",
-      "description": "掌握五年级下册 200 个大纲字，向小学 3000 常用字目标稳步迈进"
+      "description": "掌握五年级下册 200 个大纲字，向小学 3000 常用字目标稳步迈进",
+      "prerequisites": [
+        "literacy.grade5_up_200"
+      ],
+      "module_id": "g5.chinese.hanzi_3000_etymology"
     },
     {
       "id": "literacy.confusable_polyphone_g35",
@@ -1222,7 +1611,12 @@
       "age_range": "8-11",
       "difficulty": "L2",
       "source": "教育部《义务教育语文课程标准（2022年版）》第二、三学段",
-      "description": "能准确区分常见形近字并结合词句语境读准高频多音字"
+      "description": "能准确区分常见形近字并结合词句语境读准高频多音字",
+      "prerequisites": [
+        "literacy.polyphone_antonym_vocab",
+        "literacy.grade3_up_250"
+      ],
+      "module_id": "g3.chinese.hanzi_2100_vocab"
     },
     {
       "id": "literacy.context_vocab_g35",
@@ -1234,7 +1628,1396 @@
       "age_range": "9-11",
       "difficulty": "L3",
       "source": "教育部《义务教育语文课程标准（2022年版）》第二、三学段",
-      "description": "能在真实句子语境中选择准确汉字完成组词与填空表达"
+      "description": "能在真实句子语境中选择准确汉字完成组词与填空表达",
+      "prerequisites": [
+        "literacy.confusable_polyphone_g35",
+        "literacy.grade4_up_250"
+      ],
+      "module_id": "g4.chinese.hanzi_2500_grammar"
+    },
+    {
+      "id": "english.rhyme_rhythm",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_rhyme_rhythm",
+      "name": "英语韵律儿歌听辨与节奏跟拍",
+      "stage": "preschool_3_4",
+      "age_range": "3-4",
+      "difficulty": "L1",
+      "source": "RAZ Reading A-Z (aa) & 斑马/洪恩少儿英语启蒙大纲",
+      "description": "在英文韵律儿歌中建立语音语感，配合节奏跟拍与简单动作回应",
+      "prerequisites": [
+        "language.listening_instruction"
+      ],
+      "module_id": "k34.english.rhyme_listening"
+    },
+    {
+      "id": "english.basic_concrete_words",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_basic_concrete_words",
+      "name": "高频具象词听音指图与基础问候",
+      "stage": "preschool_3_4",
+      "age_range": "3-4",
+      "difficulty": "L1",
+      "source": "RAZ Reading A-Z (aa) & 剑桥少儿英语启蒙",
+      "description": "听音辨认常见动物、水果、颜色、身体部位，并用 Hello/Bye-bye/Thank you 互动问候",
+      "prerequisites": [
+        "english.rhyme_rhythm"
+      ],
+      "module_id": "k34.english.rhyme_listening"
+    },
+    {
+      "id": "english.alphabet_26_forms",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_alphabet_26_forms",
+      "name": "26 个英文字母歌与大小写认读",
+      "stage": "preschool_4_5",
+      "age_range": "4-5",
+      "difficulty": "L1",
+      "source": "RAZ Reading A-Z (aa-A) & 自然拼读起步标准",
+      "description": "跟唱 26 个英文字母歌并完成大小写字母趣味图形配对认读",
+      "prerequisites": [
+        "english.basic_concrete_words"
+      ],
+      "module_id": "k45.english.letters_themes_a"
+    },
+    {
+      "id": "english.daily_themes_intro",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_daily_themes_intro",
+      "name": "生活主题听说与 I like / It is a 句型",
+      "stage": "preschool_4_5",
+      "age_range": "4-5",
+      "difficulty": "L1",
+      "source": "教育部《义务教育英语课程标准（2022年版）》预备级 & RAZ aa-A",
+      "description": "掌握家庭、食物、交通、数字 1–10 主题听说并跟读 I like... / It is a... 基础句型",
+      "prerequisites": [
+        "english.alphabet_26_forms"
+      ],
+      "module_id": "k45.english.letters_themes_a"
+    },
+    {
+      "id": "english.letter_sounds_26",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_letter_sounds_26",
+      "name": "26 字母自然拼读本音（Letter Sounds）",
+      "stage": "preschool_5_6",
+      "age_range": "5-6",
+      "difficulty": "L2",
+      "source": "Phonics 自然拼读体系 & 教育部《英语课程标准（2022年版）》预备级",
+      "description": "准确区分 26 个英文字母名与自然拼读本音，完成听音辨首音配对",
+      "prerequisites": [
+        "english.alphabet_26_forms"
+      ],
+      "module_id": "k56.english.phonics_cvc_c"
+    },
+    {
+      "id": "english.phonics_cvc_short_vowels",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_phonics_cvc",
+      "name": "短元音与 CVC 词族拼读（a/e/i/o/u）",
+      "stage": "preschool_5_6",
+      "age_range": "5-6",
+      "difficulty": "L2",
+      "source": "Phonics 自然拼读体系 & RAZ A-C",
+      "description": "拼读短元音 a/e/i/o/u 构成的 CVC 词族（如 cat/dog/pig/sun/bed）",
+      "prerequisites": [
+        "english.letter_sounds_26"
+      ],
+      "module_id": "k56.english.phonics_cvc_c"
+    },
+    {
+      "id": "english.raz_ac_picture_reading",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_raz_ac_reading",
+      "name": "RAZ A–C 重复句式绘本听读理解",
+      "stage": "preschool_5_6",
+      "age_range": "5-6",
+      "difficulty": "L2",
+      "source": "RAZ Reading A-Z (A-C) 分级阅读体系",
+      "description": "借助图画线索听读理解 RAZ A–C 级高频重复句型小绘本",
+      "prerequisites": [
+        "english.daily_themes_intro",
+        "english.phonics_cvc_short_vowels"
+      ],
+      "module_id": "k56.english.phonics_cvc_c"
+    },
+    {
+      "id": "english.phonics_magic_e_long_vowels",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_phonics_magic_e",
+      "name": "Magic e 长元音与常见双元音组合",
+      "stage": "grade1_up",
+      "age_range": "6-7",
+      "difficulty": "L2",
+      "source": "Phonics 自然拼读体系 & 教育部《英语课程标准（2022年版）》预备级",
+      "description": "掌握 a_e/i_e/o_e/u_e 长元音规律及 ai/ay/oa 等常见元音组合解码",
+      "prerequisites": [
+        "english.phonics_cvc_short_vowels"
+      ],
+      "module_id": "g1.english.phonics_starters_dj"
+    },
+    {
+      "id": "english.sight_words_dolch_100",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_sight_words_100",
+      "name": "Dolch 高频词（Sight Words 60–100 词）",
+      "stage": "grade1_up",
+      "age_range": "6-7",
+      "difficulty": "L2",
+      "source": "Dolch Sight Words & 剑桥少儿英语 Starters",
+      "description": "瞬时认读 Pre-Primer 与 Primer 阶段高频功能词，提升句段阅读流畅度",
+      "prerequisites": [
+        "english.raz_ac_picture_reading"
+      ],
+      "module_id": "g1.english.phonics_starters_dj"
+    },
+    {
+      "id": "english.starters_speaking_raz_dj",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_starters_raz_dj",
+      "name": "一年级生活交际句型与 RAZ D–J 短句阅读",
+      "stage": "grade1_down",
+      "age_range": "6-7",
+      "difficulty": "L2",
+      "source": "教育部《英语课程标准（2022年版）》预备级 & RAZ D-J",
+      "description": "围绕问候、年龄、文具、天气主题进行情境对话并阅读 RAZ D–J 级短句读本",
+      "prerequisites": [
+        "english.phonics_magic_e_long_vowels",
+        "english.sight_words_dolch_100"
+      ],
+      "module_id": "g1.english.phonics_starters_dj"
+    },
+    {
+      "id": "english.phonics_blends_digraphs",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_phonics_blends",
+      "name": "辅音连缀与字母组合解码（sh/ch/th/ee/oo）",
+      "stage": "grade2_up",
+      "age_range": "7-8",
+      "difficulty": "L2",
+      "source": "Phonics 自然拼读体系 & 剑桥少儿英语 Movers 衔接",
+      "description": "解码 bl/cl/fr/st/tr 等辅音连缀及 sh/ch/th/wh/ee/ea/oo/ar/or 组合音",
+      "prerequisites": [
+        "english.phonics_magic_e_long_vowels"
+      ],
+      "module_id": "g2.english.phonics_blends_movers_prep"
+    },
+    {
+      "id": "english.core_patterns_there_be_can",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_patterns_there_be_can",
+      "name": "There be / can 句型与现在进行时启蒙",
+      "stage": "grade2_up",
+      "age_range": "7-8",
+      "difficulty": "L2",
+      "source": "教育部《英语课程标准（2022年版）》预备级–一级衔接",
+      "description": "熟练使用 There be 存在句、can 能力表达、日常动词短语及正在进行的动作描述",
+      "prerequisites": [
+        "english.starters_speaking_raz_dj"
+      ],
+      "module_id": "g2.english.phonics_blends_movers_prep"
+    },
+    {
+      "id": "english.raz_gl_bridge_reading",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_raz_gl_bridge",
+      "name": "RAZ G–L 桥梁绘本朗读与 Wh- 细节问答",
+      "stage": "grade2_down",
+      "age_range": "7-8",
+      "difficulty": "L2",
+      "source": "RAZ Reading A-Z (G-L) & 新东方分级阅读体系",
+      "description": "自主朗读 RAZ G–L 故事与初阶非虚构绘本，准确回答 Who/What/Where/When 问题",
+      "prerequisites": [
+        "english.phonics_blends_digraphs",
+        "english.core_patterns_there_be_can"
+      ],
+      "module_id": "g2.english.phonics_blends_movers_prep"
+    },
+    {
+      "id": "english.phonics_multisyllable_r_vowel",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_phonics_multisyllable",
+      "name": "r 控制元音与多音节单词切分拼读",
+      "stage": "grade3_up",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "教育部《义务教育英语课程标准（2022年版）》一级 & Phonics 高阶",
+      "description": "掌握复杂元音组合、r 控制元音及双/多音节词按音节切分拼读技巧",
+      "prerequisites": [
+        "english.phonics_blends_digraphs"
+      ],
+      "module_id": "g3.english.level1_phonics_movers"
+    },
+    {
+      "id": "english.level1_vocab_present_simple",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_level1_present_simple",
+      "name": "新课标一级主题词、名词复数与一般现在时三单",
+      "stage": "grade3_up",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "教育部《义务教育英语课程标准（2022年版）》一级",
+      "description": "积累校园/饮食/爱好/季节/时间核心词，掌握名词单复数、代词及一般现在时三单变化",
+      "prerequisites": [
+        "english.core_patterns_there_be_can"
+      ],
+      "module_id": "g3.english.level1_phonics_movers"
+    },
+    {
+      "id": "english.raz_kn_nonfiction_reading",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_raz_kn_nonfiction",
+      "name": "RAZ K–N 科普与故事短篇阅读理解",
+      "stage": "grade3_down",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "RAZ Reading A-Z (K-N) & 剑桥少儿英语 Movers",
+      "description": "阅读 RAZ K–N 级非虚构科普与故事文本，提取核心信息与关键事实",
+      "prerequisites": [
+        "english.raz_gl_bridge_reading",
+        "english.phonics_multisyllable_r_vowel",
+        "english.level1_vocab_present_simple"
+      ],
+      "module_id": "g3.english.level1_phonics_movers"
+    },
+    {
+      "id": "english.level1_mastery_past_comp",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_past_tense_comparative",
+      "name": "一般过去时、形容词比较级与一级词汇达标",
+      "stage": "grade4_up",
+      "age_range": "9-10",
+      "difficulty": "L3",
+      "source": "教育部《义务教育英语课程标准（2022年版）》一级达标",
+      "description": "掌握规则与高频不规则动词过去时、形容词比较级、方位介词及 600–700 校内核心词",
+      "prerequisites": [
+        "english.level1_vocab_present_simple"
+      ],
+      "module_id": "g4.english.level1_mastery_nq"
+    },
+    {
+      "id": "english.raz_nq_inference_reading",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_raz_nq_inference",
+      "name": "RAZ N–Q 主旨归纳、因果推断与上下文猜词",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L3",
+      "source": "RAZ Reading A-Z (N-Q) & 剑桥 Movers/Flyers",
+      "description": "阅读 RAZ N–Q 级短篇故事与科普文章，练习抓主旨、因果推断与联系语境猜词义",
+      "prerequisites": [
+        "english.raz_kn_nonfiction_reading",
+        "english.level1_mastery_past_comp"
+      ],
+      "module_id": "g4.english.level1_mastery_nq"
+    },
+    {
+      "id": "english.short_paragraph_writing_g4",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_short_paragraph_g4",
+      "name": "四年级英文主题小段落仿写（5–6 句）",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L3",
+      "source": "教育部《义务教育英语课程标准（2022年版）》一级",
+      "description": "围绕 My Weekend / My Favorite Animal 等主题仿写结构清晰的 5–6 句英文小段落",
+      "prerequisites": [
+        "english.level1_mastery_past_comp"
+      ],
+      "module_id": "g4.english.level1_mastery_nq"
+    },
+    {
+      "id": "english.level2_vocab_future_tenses",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_level2_four_tenses",
+      "name": "新课标二级词汇、一般将来时与四大时态综合",
+      "stage": "grade5_up",
+      "age_range": "10-11",
+      "difficulty": "L4",
+      "source": "教育部《义务教育英语课程标准（2022年版）》二级",
+      "description": "掌握 will / be going to 将来时、情态动词、最高级与一般现在/进行/过去/将来四时态综合辨析",
+      "prerequisites": [
+        "english.level1_mastery_past_comp"
+      ],
+      "module_id": "g5.english.level2_flyers_qu"
+    },
+    {
+      "id": "english.raz_qu_chapter_reading",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_raz_qu_chapter",
+      "name": "RAZ Q–U 章节书长文推理与思维导图归纳",
+      "stage": "grade5_down",
+      "age_range": "10-11",
+      "difficulty": "L4",
+      "source": "RAZ Reading A-Z (Q-U) & 剑桥少儿英语 Flyers",
+      "description": "阅读 RAZ Q–U 桥梁章节书与科学人文长文，提炼观点逻辑并用思维导图复盘",
+      "prerequisites": [
+        "english.raz_nq_inference_reading",
+        "english.level2_vocab_future_tenses"
+      ],
+      "module_id": "g5.english.level2_flyers_qu"
+    },
+    {
+      "id": "english.essay_oral_presentation_g5",
+      "category": "english",
+      "domain": "english",
+      "skill_tag": "en_essay_oral_g5",
+      "name": "五年级英文主题短文（60–80 词）与口语陈述",
+      "stage": "grade5_down",
+      "age_range": "10-11",
+      "difficulty": "L4",
+      "source": "教育部《义务教育英语课程标准（2022年版）》二级 & 剑桥 Flyers",
+      "description": "组织 60–80 词英文书信/计划/续写短文，并完成连贯流利的英文主题口语陈述",
+      "prerequisites": [
+        "english.short_paragraph_writing_g4",
+        "english.level2_vocab_future_tenses"
+      ],
+      "module_id": "g5.english.level2_flyers_qu"
+    },
+    {
+      "id": "literacy.dictionary_pinyin_radical",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "dictionary_lookup",
+      "name": "形声字归类与音序/部首查字典",
+      "stage": "grade2_down",
+      "age_range": "7-8",
+      "difficulty": "L3",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第一学段 & 统编二年级",
+      "description": "利用形声字声旁表音、形旁表义规律归类识字，熟练使用音序查字法与部首查字法",
+      "prerequisites": [
+        "literacy.grade2_up_450",
+        "pinyin.blending_rules",
+        "literacy.stroke_order_radicals"
+      ],
+      "module_id": "g2.chinese.hanzi_1600_dictionary"
+    },
+    {
+      "id": "literacy.poetry_idioms_g2",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "poetry_idioms_g2",
+      "name": "二年级必背古诗诵读与寓言成语",
+      "stage": "grade2_up",
+      "age_range": "7-8",
+      "difficulty": "L3",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第一学段 & 统编二年级",
+      "description": "诵读《登鹳雀楼》《望庐山瀑布》《敕勒歌》《村居》等古诗，理解坐井观天/亡羊补牢等寓言成语",
+      "prerequisites": [
+        "literacy.poetry_idioms_g12"
+      ],
+      "module_id": "g2.chinese.vocab_poetry_paragraph"
+    },
+    {
+      "id": "literacy.polyphone_antonym_vocab",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "polyphone_antonym_g2",
+      "name": "常用多音字语境辨音与近反义词",
+      "stage": "grade2_up",
+      "age_range": "7-8",
+      "difficulty": "L3",
+      "source": "统编版小学语文二年级上下册",
+      "description": "在具体词句语境中区分高频多音字读音，准确配对常用近义词与反义词",
+      "prerequisites": [
+        "literacy.grade2_up_450",
+        "pinyin.blending_rules"
+      ],
+      "module_id": "g2.chinese.vocab_poetry_paragraph"
+    },
+    {
+      "id": "literacy.ba_bei_sentence_writing",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "ba_bei_sentence_g2",
+      "name": "把/被字句转换、比喻启蒙与多图看图写话",
+      "stage": "grade2_down",
+      "age_range": "7-8",
+      "difficulty": "L3",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第一学段",
+      "description": "掌握“把”字句与“被”字句互换、基础比喻句及 80–150 字多图连贯看图写话",
+      "prerequisites": [
+        "literacy.poetry_idioms_g2",
+        "language.story_retelling"
+      ],
+      "module_id": "g2.chinese.vocab_poetry_paragraph"
+    },
+    {
+      "id": "literacy.homophone_idiom_g3",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "homophone_idiom_g3",
+      "name": "三年级同音/形近字辨析与分类成语积累",
+      "stage": "grade3_down",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "统编版小学语文三年级 & 大语文教培体系",
+      "description": "辨析易错同音字、形近字与多音字，按季节/寓言/身体/数字主题归类运用成语",
+      "prerequisites": [
+        "literacy.polyphone_antonym_vocab",
+        "literacy.grade3_up_250"
+      ],
+      "module_id": "g3.chinese.hanzi_2100_vocab"
+    },
+    {
+      "id": "literacy.classical_chinese_intro_g3",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "classical_chinese_g3",
+      "name": "三年级小古文入门（《司马光》《守株待兔》）与必背古诗",
+      "stage": "grade3_up",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段 & 统编三年级",
+      "description": "掌握首批课内文言文朗读断句与注释对照理解，背诵并赏析三年级课标古诗",
+      "prerequisites": [
+        "literacy.poetry_idioms_g2"
+      ],
+      "module_id": "g3.chinese.classical_reading_writing"
+    },
+    {
+      "id": "literacy.reading_strategy_predict",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "reading_strategy_predict",
+      "name": "统编“预测”阅读策略（标题/插图/线索推演）",
+      "stage": "grade3_up",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "统编版小学语文三年级上册阅读策略单元",
+      "description": "运用文章标题、插图和前后文线索一边阅读一边合理预测情节并验证修正",
+      "prerequisites": [
+        "literacy.picture_story_comprehension",
+        "literacy.grade3_up_250"
+      ],
+      "module_id": "g3.chinese.classical_reading_writing"
+    },
+    {
+      "id": "literacy.rhetoric_paragraph_writing_g3",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "rhetoric_writing_g3",
+      "name": "比喻/拟人/排比修辞与中心句 300 字习作",
+      "stage": "grade3_down",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段",
+      "description": "识别并仿写比喻、拟人、排比句，围绕中心句写出结构完整的 300 字日记/观察习作",
+      "prerequisites": [
+        "literacy.ba_bei_sentence_writing",
+        "literacy.reading_strategy_predict"
+      ],
+      "module_id": "g3.chinese.classical_reading_writing"
+    },
+    {
+      "id": "literacy.complex_sentence_conjunctions",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "complex_conjunctions_g4",
+      "name": "8 类复句关联词运用与句式转换",
+      "stage": "grade4_up",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段 & 统编四年级",
+      "description": "精准运用因果/转折/假设/条件/递进/并列/选择/取舍关联词，熟练扩缩句及直述转述互换",
+      "prerequisites": [
+        "literacy.ba_bei_sentence_writing",
+        "literacy.homophone_idiom_g3"
+      ],
+      "module_id": "g4.chinese.hanzi_2500_grammar"
+    },
+    {
+      "id": "literacy.sick_sentence_diagnosis",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "sick_sentence_g4",
+      "name": "小学 6 类常见病句诊断与修改符号",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "统编版小学语文四年级语文园地",
+      "description": "诊断成分残缺、搭配不当、重复啰嗦、词序颠倒、前后矛盾、指代不明等病句并规范修改",
+      "prerequisites": [
+        "literacy.complex_sentence_conjunctions"
+      ],
+      "module_id": "g4.chinese.hanzi_2500_grammar"
+    },
+    {
+      "id": "literacy.classical_chinese_g4",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "classical_chinese_g4",
+      "name": "四年级小古文群读与边塞/田园诗词鉴赏",
+      "stage": "grade4_up",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "统编版小学语文四年级上下册 & 大语文通史",
+      "description": "精读《精卫填海》《王戎不取道旁李》《囊萤夜读》《铁杵成针》，结合知人论世鉴赏边塞与田园诗",
+      "prerequisites": [
+        "literacy.classical_chinese_intro_g3"
+      ],
+      "module_id": "g4.chinese.classical_question_writing"
+    },
+    {
+      "id": "literacy.reading_strategy_questioning",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "reading_strategy_question",
+      "name": "统编“提问”与批注阅读策略",
+      "stage": "grade4_up",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "统编版小学语文四年级上册阅读策略与批注单元",
+      "description": "从课文内容、写作手法与生活启示多角度提出高价值问题并规范做旁批笔记",
+      "prerequisites": [
+        "literacy.reading_strategy_predict"
+      ],
+      "module_id": "g4.chinese.classical_question_writing"
+    },
+    {
+      "id": "literacy.narrative_scenery_writing_g4",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "narrative_writing_g4",
+      "name": "四年级叙事、游记与观察写景习作（400 字）",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段",
+      "description": "按时间或移步换景空间顺序谋篇布局，完成 400 字以上叙事、游记与动物观察习作",
+      "prerequisites": [
+        "literacy.rhetoric_paragraph_writing_g3",
+        "literacy.reading_strategy_questioning"
+      ],
+      "module_id": "g4.chinese.classical_question_writing"
+    },
+    {
+      "id": "literacy.hanzi_evolution_etymology",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "hanzi_etymology_g5",
+      "name": "汉字演变字源文化与词语感情色彩辨析",
+      "stage": "grade5_down",
+      "age_range": "10-11",
+      "difficulty": "L4",
+      "source": "统编版小学语文五年级下册“遨游汉字王国”综合性学习",
+      "description": "探究甲骨文至楷书字形演变、谐音歇后语与造字法，精准辨析词语褒贬色彩与成语语境",
+      "prerequisites": [
+        "literacy.grade5_up_200",
+        "literacy.dictionary_pinyin_radical"
+      ],
+      "module_id": "g5.chinese.hanzi_3000_etymology"
+    },
+    {
+      "id": "literacy.reading_strategy_speed",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "reading_strategy_speed",
+      "name": "统编“提高阅读速度”策略（≥300 字/分钟）",
+      "stage": "grade5_up",
+      "age_range": "10-11",
+      "difficulty": "L5",
+      "source": "统编版小学语文五年级上册阅读策略单元",
+      "description": "运用不回读、连词成句、抓中心句与关键词扫读提升默读效率与信息提炼准度",
+      "prerequisites": [
+        "literacy.reading_strategy_questioning"
+      ],
+      "module_id": "g5.chinese.speed_reading_classics_writing"
+    },
+    {
+      "id": "literacy.classical_chinese_g5",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "classical_chinese_g5",
+      "name": "五年级小古文思辨（《自相矛盾》《杨氏之子》）与诗词鉴赏",
+      "stage": "grade5_down",
+      "age_range": "10-11",
+      "difficulty": "L5",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第三学段 & 统编五年级",
+      "description": "精读《古人谈读书》《自相矛盾》《杨氏之子》，剖析逻辑思维并鉴赏爱国与山水田园古诗词",
+      "prerequisites": [
+        "literacy.classical_chinese_g4"
+      ],
+      "module_id": "g5.chinese.speed_reading_classics_writing"
+    },
+    {
+      "id": "literacy.four_classics_character_analysis",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "four_classics_g5",
+      "name": "整本书阅读与中国四大名著人物思辨",
+      "stage": "grade5_down",
+      "age_range": "10-11",
+      "difficulty": "L5",
+      "source": "统编版五年级下册“快乐读书吧” & 大语文名著导读",
+      "description": "结合《草船借箭》《景阳冈》《猴王出世》等名著选段开展人物性格对比与整本书思辨阅读",
+      "prerequisites": [
+        "literacy.reading_strategy_speed",
+        "literacy.classical_chinese_g5"
+      ],
+      "module_id": "g5.chinese.speed_reading_classics_writing"
+    },
+    {
+      "id": "literacy.expository_methods_writing_g5",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "expository_writing_g5",
+      "name": "说明方法识别运用与 500 字写人/说明习作",
+      "stage": "grade5_up",
+      "age_range": "10-11",
+      "difficulty": "L5",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第三学段",
+      "description": "识别并运用列数字、举例子、作比较、打比方等说明方法，完成 450–500 字写人记事或说明文提纲与习作",
+      "prerequisites": [
+        "literacy.narrative_scenery_writing_g4",
+        "literacy.sick_sentence_diagnosis"
+      ],
+      "module_id": "g5.chinese.speed_reading_classics_writing"
+    },
+    {
+      "id": "math.angles_data_logic_g2",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "angles_data_logic_g2",
+      "name": "角的辨认、数据整理与二年级趣味思维建模",
+      "stage": "grade2_down",
+      "age_range": "7-8",
+      "difficulty": "L3",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第一学段 & 火花/高思二年级思维",
+      "description": "辨认直角/锐角/钝角与平移轴对称，用正字法统计数据并求解竖式谜、简单和差与年龄差问题",
+      "prerequisites": [
+        "math.length_measurement",
+        "math.shapes_3d"
+      ],
+      "module_id": "g2.math.measure_geometry_logic"
+    },
+    {
+      "id": "math.multidigit_mul_div",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "multidigit_mul_div_g3",
+      "name": "多位数乘除法竖式与估算（两位数乘两位数）",
+      "stage": "grade3_up",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第二学段 & 人教版三年级",
+      "description": "掌握万以内加减竖式、多位数乘一位数、两位数乘两位数及除数是一位数笔算与估算",
+      "prerequisites": [
+        "math.four_ops_comprehensive"
+      ],
+      "module_id": "g3.math.multidigit_fraction_decimal"
+    },
+    {
+      "id": "math.fractions_decimals_intro",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "fractions_decimals_intro",
+      "name": "分数初步认识与一位小数加减",
+      "stage": "grade3_down",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第二学段",
+      "description": "理解几分之一与几分之几的含义、同分母简单加减，初步认识一位小数并完成小数加减",
+      "prerequisites": [
+        "math.div_equal_share",
+        "math.multidigit_mul_div"
+      ],
+      "module_id": "g3.math.multidigit_fraction_decimal"
+    },
+    {
+      "id": "math.arithmetic_tricks_gauss",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "arithmetic_gauss_g3",
+      "name": "凑整基准数巧算与等差数列高斯求和",
+      "stage": "grade3_down",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "高思/学而思三年级数学思维大纲",
+      "description": "运用加减乘除凑整、基准数巧算与首尾配对等差数列求和（高斯求和）提速解题",
+      "prerequisites": [
+        "math.multidigit_mul_div"
+      ],
+      "module_id": "g3.math.multidigit_fraction_decimal"
+    },
+    {
+      "id": "math.perimeter_area_cut_fill",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "perimeter_area_g3",
+      "name": "长正方形周长面积与平移割补法",
+      "stage": "grade3_up",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第二学段 & 学而思三年级",
+      "description": "掌握长方形/正方形周长与面积公式，运用平移补全和割补法求解不规则图形周长与面积",
+      "prerequisites": [
+        "math.length_measurement",
+        "math.multidigit_mul_div"
+      ],
+      "module_id": "g3.math.area_word_problems_g3"
+    },
+    {
+      "id": "math.word_problem_sum_diff_mult",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "word_problem_g3",
+      "name": "线段图建模：和倍、差倍与年龄进阶问题",
+      "stage": "grade3_down",
+      "age_range": "8-9",
+      "difficulty": "L4",
+      "source": "高思/火花/学而思三年级思维大纲",
+      "description": "用动态线段图分析倍比与差量关系，系统求解和倍、差倍及年龄进阶应用题",
+      "prerequisites": [
+        "math.angles_data_logic_g2",
+        "math.multidigit_mul_div"
+      ],
+      "module_id": "g3.math.area_word_problems_g3"
+    },
+    {
+      "id": "math.interval_tree_cycle_units",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "interval_cycle_units_g3",
+      "name": "植树方阵周期模型与时间/质量单位换算",
+      "stage": "grade3_down",
+      "age_range": "8-9",
+      "difficulty": "L4",
+      "source": "教育部《数学课程标准（2022年版）》第二学段 & 高思三年级",
+      "description": "掌握植树间隔模型、方阵问题、周期余数规律及 24 时计时法、年月日、克/千克/吨换算",
+      "prerequisites": [
+        "math.clock_time",
+        "math.word_problem_sum_diff_mult"
+      ],
+      "module_id": "g3.math.area_word_problems_g3"
+    },
+    {
+      "id": "math.big_numbers_rounding",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "big_numbers_g4",
+      "name": "大数读写改写与三位数乘除试商调商",
+      "stage": "grade4_up",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第二学段 & 人教版四上",
+      "description": "读写亿以内及亿以上大数、四舍五入求近似数，熟练三位数乘两位数与两位数除法试商调商",
+      "prerequisites": [
+        "math.multidigit_mul_div"
+      ],
+      "module_id": "g4.math.bignum_laws_decimals"
+    },
+    {
+      "id": "math.five_operation_laws",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "five_op_laws_g4",
+      "name": "五大运算律与提取公因数巧算",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第二学段 & 人教版四下",
+      "description": "灵活应用加法交换/结合律、乘法交换/结合/分配律及提取公因数完成简便运算",
+      "prerequisites": [
+        "math.big_numbers_rounding",
+        "math.arithmetic_tricks_gauss"
+      ],
+      "module_id": "g4.math.bignum_laws_decimals"
+    },
+    {
+      "id": "math.decimal_properties_ops",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "decimal_ops_g4",
+      "name": "小数的性质、小数点移动与小数加减混合",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第二学段 & 人教版四下",
+      "description": "理解小数数位意义与小数点左右移动规律，熟练计算多位数小数加减混合运算",
+      "prerequisites": [
+        "math.fractions_decimals_intro",
+        "math.five_operation_laws"
+      ],
+      "module_id": "g4.math.bignum_laws_decimals"
+    },
+    {
+      "id": "math.lines_angles_triangles_quads",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "lines_triangles_quads_g4",
+      "name": "线角量度、三角形内角和与平行四边形梯形",
+      "stage": "grade4_up",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第二学段",
+      "description": "区分线射线直线、平行垂直与量角画角，掌握三角形三边关系、内角和 180° 及四边形高",
+      "prerequisites": [
+        "math.angles_data_logic_g2",
+        "math.perimeter_area_cut_fill"
+      ],
+      "module_id": "g4.math.geometry_polygons_stats"
+    },
+    {
+      "id": "math.three_views_symmetry_motion",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "three_views_g4",
+      "name": "立体组合三视图、轴对称补全与图形平移",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第二学段",
+      "description": "从前/上/左三视图观察正方体组合块，精准完成轴对称图形补全与方格平移作图",
+      "prerequisites": [
+        "math.shapes_3d",
+        "math.lines_angles_triangles_quads"
+      ],
+      "module_id": "g4.math.geometry_polygons_stats"
+    },
+    {
+      "id": "math.bar_line_charts_average",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "charts_average_g4",
+      "name": "复式条形统计图、折线趋势与平均数",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第二学段",
+      "description": "绘制并分析复式条形统计图与折线变化趋势，理解平均数的移多补少统计意义",
+      "prerequisites": [
+        "math.angles_data_logic_g2",
+        "math.big_numbers_rounding"
+      ],
+      "module_id": "g4.math.geometry_polygons_stats"
+    },
+    {
+      "id": "math.chicken_rabbit_surplus_deficit",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "chicken_rabbit_g4",
+      "name": "鸡兔同笼假设法、盈亏问题与统筹优化",
+      "stage": "grade4_up",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "人教版四年级数学广角 & 高思/学而思四年级思维",
+      "description": "用抬脚假设法/置换法解鸡兔同笼及变式，建立双盈/双亏/一盈一亏与烙饼沏茶统筹模型",
+      "prerequisites": [
+        "math.word_problem_sum_diff_mult"
+      ],
+      "module_id": "g4.math.modeling_trip_counting"
+    },
+    {
+      "id": "math.motion_meeting_chasing",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "motion_meeting_g4",
+      "name": "行程问题基础：速度时间路程与相遇追及",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "高思/学而思四年级数学思维大纲",
+      "description": "运用路程=速度×时间及动态时间轴线段图求解相向相遇与同向追及行程问题",
+      "prerequisites": [
+        "math.interval_tree_cycle_units",
+        "math.chicken_rabbit_surplus_deficit"
+      ],
+      "module_id": "g4.math.modeling_trip_counting"
+    },
+    {
+      "id": "math.counting_add_mul_principle",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "counting_principles_g4",
+      "name": "加乘计数原理与树形图/标数法",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "高思/学而思四年级组合计数大纲",
+      "description": "掌握分类加法原理、分步乘法原理及树形图/网格标数法做到不重不漏计数",
+      "prerequisites": [
+        "math.interval_tree_cycle_units"
+      ],
+      "module_id": "g4.math.modeling_trip_counting"
+    },
+    {
+      "id": "math.decimal_mul_div_billing",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "decimal_mul_div_g5",
+      "name": "小数乘除法、循环小数与分段计费应用",
+      "stage": "grade5_up",
+      "age_range": "10-11",
+      "difficulty": "L4",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第三学段 & 人教版五上",
+      "description": "熟练计算小数乘法与小数除法、商的近似值与循环小数，解决水电出租车分段计费问题",
+      "prerequisites": [
+        "math.decimal_properties_ops"
+      ],
+      "module_id": "g5.math.decimal_fraction_number_theory"
+    },
+    {
+      "id": "math.number_theory_factors_primes",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "number_theory_g5",
+      "name": "因数倍数、2/3/5/9 整除特征与质合数论",
+      "stage": "grade5_down",
+      "age_range": "10-11",
+      "difficulty": "L4",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第三学段 & 人教版五下",
+      "description": "掌握因数倍数、整除特征、质数合数、分解质因数及最大公因数/最小公倍数求解",
+      "prerequisites": [
+        "math.five_operation_laws"
+      ],
+      "module_id": "g5.math.decimal_fraction_number_theory"
+    },
+    {
+      "id": "math.fraction_reduction_common_denom",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "fraction_ops_g5",
+      "name": "分数约分通分、异分母加减与分小互化",
+      "stage": "grade5_down",
+      "age_range": "10-11",
+      "difficulty": "L4",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第三学段 & 人教版五下",
+      "description": "运用分数基本性质进行约分与通分，完成异分母分数加减法及分数小数互化",
+      "prerequisites": [
+        "math.fractions_decimals_intro",
+        "math.number_theory_factors_primes"
+      ],
+      "module_id": "g5.math.decimal_fraction_number_theory"
+    },
+    {
+      "id": "math.algebra_simple_equations",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "simple_equations_g5",
+      "name": "用字母表示数、等式天平性质与简易方程",
+      "stage": "grade5_up",
+      "age_range": "10-11",
+      "difficulty": "L4",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第三学段 & 人教版五上",
+      "description": "用字母表达数量关系，利用等式天平性质解一步/两步方程并列方程解应用题",
+      "prerequisites": [
+        "math.five_operation_laws",
+        "math.decimal_mul_div_billing"
+      ],
+      "module_id": "g5.math.equation_geometry_volume"
+    },
+    {
+      "id": "math.polygon_area_transformation",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "polygon_area_g5",
+      "name": "多边形面积割补推导、数对与图形旋转",
+      "stage": "grade5_up",
+      "age_range": "10-11",
+      "difficulty": "L4",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第三学段 & 人教版五上",
+      "description": "用转化割补法推导平行四边形、三角形、梯形与组合图形面积，用数对定位并做 90°/180° 旋转",
+      "prerequisites": [
+        "math.lines_angles_triangles_quads",
+        "math.three_views_symmetry_motion"
+      ],
+      "module_id": "g5.math.equation_geometry_volume"
+    },
+    {
+      "id": "math.cuboid_nets_surface_volume",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "cuboid_volume_g5",
+      "name": "长正方体 11 种展开图、表面积与体积容积",
+      "stage": "grade5_down",
+      "age_range": "10-11",
+      "difficulty": "L4",
+      "source": "教育部《义务教育数学课程标准（2022年版）》第三学段 & 人教版五下",
+      "description": "辨识正方体 11 种展开图，计算长正方体棱长、表面积、体积与排水法测不规则物体体积",
+      "prerequisites": [
+        "math.polygon_area_transformation",
+        "math.decimal_mul_div_billing"
+      ],
+      "module_id": "g5.math.equation_geometry_volume"
+    },
+    {
+      "id": "math.advanced_motion_work_problems",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "advanced_motion_work_g5",
+      "name": "复杂行程（流水/过桥/环形）与工程单位“1”建模",
+      "stage": "grade5_down",
+      "age_range": "10-11",
+      "difficulty": "L5",
+      "source": "高思/学而思五年级培优思维大纲",
+      "description": "建立流水行船、火车过桥、环形跑道与工程单位“1”抽象模型并结合方程求解",
+      "prerequisites": [
+        "math.motion_meeting_chasing",
+        "math.algebra_simple_equations",
+        "math.fraction_reduction_common_denom"
+      ],
+      "module_id": "g5.math.olympiad_prob_coding"
+    },
+    {
+      "id": "math.pigeonhole_inclusion_probability",
+      "category": "math",
+      "domain": "math",
+      "skill_tag": "pigeonhole_prob_g5",
+      "name": "抽屉原理、容斥韦恩图、找次品三分与可能性",
+      "stage": "grade5_down",
+      "age_range": "10-11",
+      "difficulty": "L5",
+      "source": "人教版五年级数学广角 & 高思五年级组合思维",
+      "description": "应用抽屉原理、容斥原理重叠计数、找次品三分最优化策略并定性定量评估事件可能性",
+      "prerequisites": [
+        "math.counting_add_mul_principle",
+        "math.bar_line_charts_average"
+      ],
+      "module_id": "g5.math.olympiad_prob_coding"
+    },
+    {
+      "id": "coding.conditionals_if_else",
+      "category": "coding",
+      "domain": "coding",
+      "skill_tag": "conditionals_if_else",
+      "name": "条件判断分支（if / else）与传感器侦测",
+      "stage": "grade3_up",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "CSTA K-12 Level 1B (Grades 3-5) 计算思维标准",
+      "description": "使用如果…那么/如果…否则积木结合碰墙、碰颜色等侦测条件控制角色智能决策",
+      "prerequisites": [
+        "coding.portal_bridge_combo"
+      ],
+      "module_id": "g3.math.coding_conditionals_events"
+    },
+    {
+      "id": "coding.events_2d_coordinates",
+      "category": "coding",
+      "domain": "coding",
+      "skill_tag": "events_2d_coords",
+      "name": "事件驱动机制与舞台二维坐标系定位",
+      "stage": "grade3_up",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "CSTA K-12 Level 1B (Grades 3-5) 计算思维标准",
+      "description": "理解点击/广播事件触发并行执行，利用 (x, y) 二维坐标系精准控制角色位置",
+      "prerequisites": [
+        "coding.portal_bridge_combo",
+        "math.spatial_position"
+      ],
+      "module_id": "g3.math.coding_conditionals_events"
+    },
+    {
+      "id": "coding.boolean_logic_sudoku",
+      "category": "coding",
+      "domain": "coding",
+      "skill_tag": "boolean_logic_g3",
+      "name": "布尔逻辑运算（与/或/非）与数独数阵推理",
+      "stage": "grade3_down",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "CSTA K-12 Level 1B & 小学逻辑思维大纲",
+      "description": "组合 AND/OR/NOT 布尔条件并完成四宫/六宫数独及数阵图严谨排除推理",
+      "prerequisites": [
+        "coding.conditionals_if_else"
+      ],
+      "module_id": "g3.math.coding_conditionals_events"
+    },
+    {
+      "id": "coding.variables_state_counters",
+      "category": "coding",
+      "domain": "coding",
+      "skill_tag": "variables_counters_g4",
+      "name": "变量状态管理（计分器/倒计时/标志位）",
+      "stage": "grade4_up",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "CSTA K-12 Level 1B (Grades 3-5) 数据与算法标准",
+      "description": "声明、初始化与更新变量，实现游戏计分器、倒计时与开关状态标志位",
+      "prerequisites": [
+        "coding.conditionals_if_else",
+        "coding.events_2d_coordinates"
+      ],
+      "module_id": "g4.math.coding_variables_lists"
+    },
+    {
+      "id": "coding.lists_indexing_traversal",
+      "category": "coding",
+      "domain": "coding",
+      "skill_tag": "lists_traversal_g4",
+      "name": "列表数据结构：索引存取与遍历找最值",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "CSTA K-12 Level 1B (Grades 3-5) 数据结构标准",
+      "description": "使用列表存取一组词条或成绩，通过循环索引遍历求和与查找最大值",
+      "prerequisites": [
+        "coding.variables_state_counters",
+        "coding.nested_loop"
+      ],
+      "module_id": "g4.math.coding_variables_lists"
+    },
+    {
+      "id": "coding.multi_branch_geometry_draw",
+      "category": "coding",
+      "domain": "coding",
+      "skill_tag": "multi_branch_geom_g4",
+      "name": "多条件嵌套分支与数学循环绘图（正多边形）",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "CSTA K-12 Level 1B & 跨学科数学编程",
+      "description": "构建 if/else if/else 多分支逻辑，结合角度外角和规律用循环绘制正多边形与曼陀罗图案",
+      "prerequisites": [
+        "coding.boolean_logic_sudoku",
+        "coding.variables_state_counters",
+        "math.lines_angles_triangles_quads"
+      ],
+      "module_id": "g4.math.coding_variables_lists"
+    },
+    {
+      "id": "coding.modular_functions_clones",
+      "category": "coding",
+      "domain": "coding",
+      "skill_tag": "modular_functions_g5",
+      "name": "任务分解、含参自定义函数积木与克隆调试",
+      "stage": "grade5_down",
+      "age_range": "10-11",
+      "difficulty": "L5",
+      "source": "CSTA K-12 Level 1B (Grades 3-5) 模块化编程顶峰",
+      "description": "将复杂任务拆分为可复用含参函数积木，结合克隆实例逻辑完成跨学科互动作品调试",
+      "prerequisites": [
+        "coding.lists_indexing_traversal",
+        "coding.multi_branch_geometry_draw",
+        "math.algebra_simple_equations"
+      ],
+      "module_id": "g5.math.olympiad_prob_coding"
+    },
+    {
+      "id": "science.magnets_plant_organs",
+      "category": "science",
+      "domain": "science",
+      "skill_tag": "science_magnets_plants_g2",
+      "name": "磁铁南北极奥秘与植物六大器官生长探究",
+      "stage": "grade2_down",
+      "age_range": "7-8",
+      "difficulty": "L3",
+      "source": "教育部《义务教育科学课程标准（2022年版）》第一学段",
+      "description": "探究磁铁同极相斥/异极相吸及指极性，观察植物根茎叶花果实种子器官与光照水分关系",
+      "prerequisites": [
+        "science.simple_tools_engineering",
+        "science.plant_growth_bloom"
+      ],
+      "module_id": "g2.science.tools_magnet_plants"
+    },
+    {
+      "id": "science.water_states_dissolve_filter",
+      "category": "science",
+      "domain": "science",
+      "skill_tag": "science_water_states_g3",
+      "name": "水的三态变化与食盐/沙子溶解过滤分离",
+      "stage": "grade3_up",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "教育部《义务教育科学课程标准（2022年版）》第二学段",
+      "description": "实验探究蒸发、沸腾、凝结、融化过程，设计溶解—过滤—蒸发流程分离食盐与沙子",
+      "prerequisites": [
+        "science.water_air_weather"
+      ],
+      "module_id": "g3.science.states_motion_lifecycle"
+    },
+    {
+      "id": "science.air_mechanics_motion",
+      "category": "science",
+      "domain": "science",
+      "skill_tag": "science_air_motion_g3",
+      "name": "空气质量压缩、热空气上升与斜面运动速度",
+      "stage": "grade3_up",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "教育部《义务教育科学课程标准（2022年版）》第二学段",
+      "description": "验证空气有质量且可压缩、热空气上升成风，对比物体直线/曲线运动及斜面坡度对速度影响",
+      "prerequisites": [
+        "science.water_air_weather",
+        "science.simple_tools_engineering"
+      ],
+      "module_id": "g3.science.states_motion_lifecycle"
+    },
+    {
+      "id": "science.animal_lifecycle_moon_phases",
+      "category": "science",
+      "domain": "science",
+      "skill_tag": "science_lifecycle_moon_g3",
+      "name": "动物生命周期与日地月三球运动及月相变化",
+      "stage": "grade3_down",
+      "age_range": "8-9",
+      "difficulty": "L3",
+      "source": "教育部《义务教育科学课程标准（2022年版）》第二学段",
+      "description": "对比蚕、鸟类与哺乳动物生命周期，模拟太阳、地球与月球相对运动及一月内月相盈亏规律",
+      "prerequisites": [
+        "science.insect_metamorphosis",
+        "science.day_night_earth"
+      ],
+      "module_id": "g3.science.states_motion_lifecycle"
+    },
+    {
+      "id": "science.sound_vibration_pitch",
+      "category": "science",
+      "domain": "science",
+      "skill_tag": "science_sound_g4",
+      "name": "声音振动产生、音高音量与隔音工程设计",
+      "stage": "grade4_up",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "教育部《义务教育科学课程标准（2022年版）》第二学段",
+      "description": "探究物体振动发声及弦长松紧/振幅对音高音量的影响，设计简易隔音降噪方案",
+      "prerequisites": [
+        "science.air_mechanics_motion"
+      ],
+      "module_id": "g4.science.sound_circuit_earth_body"
+    },
+    {
+      "id": "science.simple_circuits_conductors",
+      "category": "science",
+      "domain": "science",
+      "skill_tag": "science_circuits_g4",
+      "name": "简单闭合电路、串并联初探与导体绝缘体检测",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "教育部《义务教育科学课程标准（2022年版）》第二学段",
+      "description": "连接电池/开关/灯泡闭合电路，区分串联并联、检测常见导体与绝缘体并牢记用电安全",
+      "prerequisites": [
+        "science.materials_properties",
+        "science.magnets_plant_organs"
+      ],
+      "module_id": "g4.science.sound_circuit_earth_body"
+    },
+    {
+      "id": "science.rocks_minerals_soil",
+      "category": "science",
+      "domain": "science",
+      "skill_tag": "science_rocks_soil_g4",
+      "name": "岩石矿物特征辨识与土壤成分分析",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "教育部《义务教育科学课程标准（2022年版）》第二学段",
+      "description": "从硬度、光泽、条痕辨识常见岩石矿物，实验分析沙质土/黏质土/壤土成分与渗水性",
+      "prerequisites": [
+        "science.water_states_dissolve_filter",
+        "science.magnets_plant_organs"
+      ],
+      "module_id": "g4.science.sound_circuit_earth_body"
+    },
+    {
+      "id": "science.respiration_nutrition_health",
+      "category": "science",
+      "domain": "science",
+      "skill_tag": "science_respiration_g4",
+      "name": "人体呼吸气体交换、膳食营养宝塔与护牙消化",
+      "stage": "grade4_up",
+      "age_range": "9-10",
+      "difficulty": "L4",
+      "source": "教育部《义务教育科学课程标准（2022年版）》第二学段",
+      "description": "理解吸气呼气气体交换过程与肺活量意义，按平衡膳食宝塔搭配营养并保护牙齿消化系统",
+      "prerequisites": [
+        "science.human_digestion",
+        "science.animal_lifecycle_moon_phases"
+      ],
+      "module_id": "g4.science.sound_circuit_earth_body"
+    },
+    {
+      "id": "science.optics_reflection_heat_transfer",
+      "category": "science",
+      "domain": "science",
+      "skill_tag": "science_optics_heat_g5",
+      "name": "光直线传播反射折射（潜望镜）与热传递保温",
+      "stage": "grade5_up",
+      "age_range": "10-11",
+      "difficulty": "L4",
+      "source": "教育部《义务教育科学课程标准（2022年版）》第三学段",
+      "description": "实验验证光直线传播、平面镜反射（潜望镜）与折射，对比热传导/对流/辐射并优选保温材料",
+      "prerequisites": [
+        "science.rainbow_light",
+        "science.sound_vibration_pitch"
+      ],
+      "module_id": "g5.science.optics_mechanics_ecosystem"
+    },
+    {
+      "id": "science.simple_machines_levers_pulleys",
+      "category": "science",
+      "domain": "science",
+      "skill_tag": "science_machines_g5",
+      "name": "简易机械力学仿真（杠杆/定动滑轮/斜面/轮轴）",
+      "stage": "grade5_up",
+      "age_range": "10-11",
+      "difficulty": "L4",
+      "source": "教育部《义务教育科学课程标准（2022年版）》第三学段",
+      "description": "判定省力/费力/等臂杠杆，仿真测试定滑轮、动滑轮、滑轮组、斜面与轮轴的力学规律",
+      "prerequisites": [
+        "science.air_mechanics_motion",
+        "science.simple_circuits_conductors"
+      ],
+      "module_id": "g5.science.optics_mechanics_ecosystem"
+    },
+    {
+      "id": "science.landforms_water_cycle_foodweb",
+      "category": "science",
+      "domain": "science",
+      "skill_tag": "science_landforms_eco_g5",
+      "name": "地表地形演变、地球水循环与生态系统食物网",
+      "stage": "grade5_down",
+      "age_range": "10-11",
+      "difficulty": "L4",
+      "source": "教育部《义务教育科学课程标准（2022年版）》第三学段",
+      "description": "了解地震火山与流水侵蚀对地形的塑造，理解地球水循环机制及生态食物链/食物网平衡",
+      "prerequisites": [
+        "science.rocks_minerals_soil",
+        "science.water_states_dissolve_filter",
+        "science.space_rockets_eco"
+      ],
+      "module_id": "g5.science.optics_mechanics_ecosystem"
+    },
+    {
+      "id": "science.engineering_prototype_digital_safety",
+      "category": "science",
+      "domain": "science",
+      "skill_tag": "science_engineering_g5",
+      "name": "工程设计原型迭代全流程与网络数字安全素养",
+      "stage": "grade5_down",
+      "age_range": "10-11",
+      "difficulty": "L4",
+      "source": "教育部《义务教育科学课程标准（2022年版）》第三学段 & 信息科技素养",
+      "description": "实践明确需求→约束权衡→原型制作→数据测试→迭代改进工程闭环，建立隐私保护与防沉迷数字安全素养",
+      "prerequisites": [
+        "science.simple_machines_levers_pulleys",
+        "habit.traffic_stranger_safety"
+      ],
+      "module_id": "g5.science.optics_mechanics_ecosystem"
     }
   ]
 }

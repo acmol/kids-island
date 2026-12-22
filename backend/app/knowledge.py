@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+from collections import deque
 import json
 import re
 from functools import lru_cache
@@ -37,7 +38,7 @@ class LessonMeta(BaseModel):
     secondary_categories: list[str] = Field(default_factory=list, max_length=8)
     tags: list[str] = Field(default_factory=list, max_length=16)
     knowledge_points: list[str] = Field(min_length=1, max_length=24)
-    difficulty: Literal["L1", "L2", "L3"] = "L1"
+    difficulty: Literal["L1", "L2", "L3", "L4", "L5"] = "L1"
     age_range: str = Field(default="4-5", max_length=16)
     stage_codes: list[str] = Field(default_factory=list, max_length=8)
     learning_goals: list[str] = Field(default_factory=list, max_length=10)
@@ -95,6 +96,7 @@ class KnowledgeStage(BaseModel):
     age_range: str
     order: int
     source: str = ""
+    stage_group: str = ""
 
 
 class KnowledgeCategory(BaseModel):
@@ -112,9 +114,11 @@ class KnowledgePoint(BaseModel):
     name: str
     stage: str
     age_range: str
-    difficulty: Literal["L1", "L2", "L3"]
+    difficulty: Literal["L1", "L2", "L3", "L4", "L5"]
     source: str = ""
     description: str = ""
+    prerequisites: list[str] = Field(default_factory=list)
+    module_id: str = ""
 
 
 class KnowledgeCatalog(BaseModel):
@@ -149,6 +153,88 @@ def load_knowledge_catalog(path: Path | None = None) -> KnowledgeCatalog:
 def load_hanzi_curriculum(path: Path | None = None) -> dict[str, Any]:
     target = path or HANZI_CURRICULUM_PATH
     return json.loads(target.read_text("utf-8"))
+
+
+ALLOWED_CATALOG_DOMAINS = frozenset({"math", "literacy", "coding", "science", "english"})
+
+
+def validate_catalog_integrity(catalog: KnowledgeCatalog | None = None) -> list[str]:
+    """校验知识图谱自身完整性：学段有序唯一、类别/领域一致、KP 格式与前置依赖零悬空且 DAG 无环。"""
+    cat = catalog or load_knowledge_catalog()
+    errors: list[str] = []
+
+    stage_ids: set[str] = set()
+    stage_orders: list[int] = []
+    for st in cat.stages:
+        if st.id in stage_ids:
+            errors.append(f"重复学段 ID: {st.id!r}")
+        stage_ids.add(st.id)
+        stage_orders.append(st.order)
+    expected_orders = list(range(1, len(cat.stages) + 1))
+    if stage_orders != expected_orders:
+        errors.append(f"学段 order 必须严格递增为 1..{len(cat.stages)}，实际: {stage_orders}")
+
+    cat_map: dict[str, KnowledgeCategory] = {}
+    for c in cat.categories:
+        if c.id in cat_map:
+            errors.append(f"重复学科类别 ID: {c.id!r}")
+        cat_map[c.id] = c
+        if c.domain not in ALLOWED_CATALOG_DOMAINS:
+            errors.append(f"学科类别 {c.id!r} 的 domain 非法: {c.domain!r}")
+
+    kp_map: dict[str, KnowledgePoint] = {}
+    for kp in cat.knowledge_points:
+        if kp.id in kp_map:
+            errors.append(f"重复知识点 ID: {kp.id!r}")
+        kp_map[kp.id] = kp
+        if not KP_ID_RE.match(kp.id):
+            errors.append(f"知识点 ID 格式非法: {kp.id!r}")
+        if not kp.skill_tag or ":" in kp.skill_tag:
+            errors.append(f"知识点 {kp.id} 的 skill_tag 非法: {kp.skill_tag!r}")
+        if not AGE_RANGE_RE.match(kp.age_range):
+            errors.append(f"知识点 {kp.id} 的 age_range 格式非法: {kp.age_range!r}")
+        if kp.category not in cat_map:
+            errors.append(f"知识点 {kp.id} 引用未知类别 category={kp.category!r}")
+        elif kp.domain != cat_map[kp.category].domain:
+            errors.append(
+                f"知识点 {kp.id} 分类与领域错配: category={kp.category!r} 期望 domain={cat_map[kp.category].domain!r}，实际 {kp.domain!r}"
+            )
+        if kp.stage not in stage_ids:
+            errors.append(f"知识点 {kp.id} 引用未知学段 stage={kp.stage!r}")
+
+    # 前置依赖引用合法性 + Kahn 拓扑排序 DAG 无环校验
+    indegree: dict[str, int] = {kp_id: 0 for kp_id in kp_map}
+    adj: dict[str, list[str]] = {kp_id: [] for kp_id in kp_map}
+    for kp_id, kp in kp_map.items():
+        seen_pre: set[str] = set()
+        for pre in kp.prerequisites:
+            if pre == kp_id:
+                errors.append(f"知识点 {kp_id} 存在自引用前置依赖")
+                continue
+            if pre in seen_pre:
+                errors.append(f"知识点 {kp_id} 存在重复前置依赖: {pre!r}")
+                continue
+            seen_pre.add(pre)
+            if pre not in kp_map:
+                errors.append(f"知识点 {kp_id} 引用悬空前置依赖: {pre!r}")
+                continue
+            adj[pre].append(kp_id)
+            indegree[kp_id] += 1
+
+    queue = deque(kp_id for kp_id, deg in indegree.items() if deg == 0)
+    visited = 0
+    while queue:
+        cur = queue.popleft()
+        visited += 1
+        for nxt in adj[cur]:
+            indegree[nxt] -= 1
+            if indegree[nxt] == 0:
+                queue.append(nxt)
+    if visited != len(kp_map):
+        cycle_nodes = sorted(kp_id for kp_id, deg in indegree.items() if deg > 0)
+        errors.append(f"知识点前置依赖图存在环（非 DAG）: {cycle_nodes}")
+
+    return errors
 
 
 def validate_meta_against_catalog(
@@ -327,6 +413,8 @@ def compute_coverage(
     stage: str | None = None,
     include_sample: bool = False,
     include_all_missing_hanzi: bool = False,
+    include_all_gaps: bool = False,
+    gap_sample_limit: int = 3,
     dynamic_lessons: list[tuple[str, "Lesson", int]] | None = None,
 ) -> dict[str, Any]:
     """计算全站（或指定课程包/学科/学段）知识点与识字大纲覆盖度及缺口诊断。"""
@@ -416,6 +504,7 @@ def compute_coverage(
         c_uncov = [kp for kp in c_kps if len(kp_lessons[kp.id]) == 0]
         c_weak = [kp for kp in c_kps if len(kp_lessons[kp.id]) == 1]
         c_tot = len(c_kps)
+        c_sample = c_uncov if include_all_gaps else c_uncov[:gap_sample_limit]
         by_category.append(
             {
                 "category": c.id,
@@ -424,12 +513,14 @@ def compute_coverage(
                 "total": c_tot,
                 "covered": len(c_cov),
                 "uncovered": len(c_uncov),
+                "planned_only": len(c_uncov),
                 "weak": len(c_weak),
                 "coverage_pct": round((len(c_cov) / c_tot) * 100, 1) if c_tot else 0.0,
                 "lesson_count": len(cat_lessons.get(c.id, set())),
+                "missing_points_total": len(c_uncov),
                 "missing_points": [
                     {"id": kp.id, "name": kp.name, "stage": kp.stage, "difficulty": kp.difficulty}
-                    for kp in c_uncov
+                    for kp in c_sample
                 ],
             }
         )
@@ -443,19 +534,23 @@ def compute_coverage(
         s_cov = [kp for kp in s_kps if len(kp_lessons[kp.id]) > 0]
         s_uncov = [kp for kp in s_kps if len(kp_lessons[kp.id]) == 0]
         s_tot = len(s_kps)
+        s_sample = s_uncov if include_all_gaps else s_uncov[:gap_sample_limit]
         by_stage.append(
             {
                 "stage": st.id,
+                "stage_group": st.stage_group or st.id,
                 "name": st.name,
                 "age_range": st.age_range,
                 "total": s_tot,
                 "covered": len(s_cov),
                 "uncovered": len(s_uncov),
+                "planned_only": len(s_uncov),
                 "coverage_pct": round((len(s_cov) / s_tot) * 100, 1) if s_tot else 0.0,
                 "lesson_count": len(stage_lessons.get(st.id, set())),
+                "missing_points_total": len(s_uncov),
                 "missing_points": [
                     {"id": kp.id, "name": kp.name, "category": kp.category, "difficulty": kp.difficulty}
-                    for kp in s_uncov
+                    for kp in s_sample
                 ],
             }
         )
@@ -465,6 +560,23 @@ def compute_coverage(
         hanzi_curriculum,
         include_all_missing=include_all_missing_hanzi,
     )
+    catalog_integrity_errors = validate_catalog_integrity(cat)
+
+    uncovered_items = []
+    for kp in uncovered_kps:
+        item: dict[str, Any] = {
+            "id": kp.id,
+            "name": kp.name,
+            "category": kp.category,
+            "stage": kp.stage,
+            "difficulty": kp.difficulty,
+        }
+        if include_all_gaps:
+            item["coverage_state"] = "planned_only"
+            item["source"] = kp.source
+            item["module_id"] = kp.module_id
+            item["prerequisites"] = list(kp.prerequisites)
+        uncovered_items.append(item)
 
     return {
         "catalog_version": cat.version,
@@ -481,26 +593,21 @@ def compute_coverage(
             "multi_kp_lessons": multi_kp_lessons,
             "total_knowledge_points": total_kp_cnt,
             "covered_knowledge_points": cov_kp_cnt,
+            "lesson_covered_count": cov_kp_cnt,
             "uncovered_count": len(uncovered_kps),
+            "planned_only_count": len(uncovered_kps),
             "weak_count": len(weak_kps),
             "coverage_pct": cov_pct,
             "dangling_refs_count": len(dangling_refs),
             "total_hanzi_covered": len(covered_hanzi),
+            "catalog_stages_count": len(cat.stages),
+            "catalog_categories_count": len(cat.categories),
+            "catalog_dag_ok": len(catalog_integrity_errors) == 0,
         },
         "by_category": by_category,
         "by_stage": by_stage,
         "gaps": {
-            "uncovered": [
-                {
-                    "id": kp.id,
-                    "name": kp.name,
-                    "category": kp.category,
-                    "stage": kp.stage,
-                    "difficulty": kp.difficulty,
-                    "source": kp.source,
-                }
-                for kp in uncovered_kps
-            ],
+            "uncovered": uncovered_items,
             "weak": [
                 {
                     "id": kp.id,

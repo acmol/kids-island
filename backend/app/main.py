@@ -883,8 +883,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     def upsert_dynamic_lesson(body: DynamicLessonCreate, owner: Owner, conn: Db):
         """Agent / 调试用：动态新增或更新一节互动关卡（持久化到当前账号 SQLite），可选立即跳关展示。"""
         cs: CourseStore = app.state.courses
-        if body.domain not in cs.domain_ids():
-            raise HTTPException(422, f"未知领域 {body.domain!r}，可选: {sorted(cs.domain_ids())}")
+        allowed_domains = cs.domain_ids() | {c.domain for c in load_knowledge_catalog().categories}
+        if body.domain not in allowed_domains:
+            raise HTTPException(422, f"未知领域 {body.domain!r}，可选: {sorted(allowed_domains)}")
         if body.kind == "template" and not body.template:
             raise HTTPException(422, "kind=template 必须指定 template")
         if body.kind == "html":
@@ -1019,17 +1020,25 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     def knowledge_catalog(
         category: str | None = Query(default=None, max_length=40),
         stage: str | None = Query(default=None, max_length=40),
+        stage_group: str | None = Query(default=None, max_length=40),
     ):
-        """按需返回权威分龄/分年级知识点总清单（支持按学科/学段过滤，避免弱网多余传输）。"""
+        """按需返回权威分龄/分年级知识点总清单（支持按学科/学段/学段组过滤，避免弱网多余传输）。"""
         cat = load_knowledge_catalog()
         if category and category not in cat.category_map:
             raise HTTPException(404, f"未知学科类别 {category!r}")
         if stage and stage not in cat.stage_map:
             raise HTTPException(404, f"未知学段 {stage!r}")
+        group_stages: set[str] | None = None
+        if stage_group:
+            group_stages = {s.id for s in cat.stages if (s.stage_group or s.id) == stage_group}
+            if not group_stages:
+                raise HTTPException(404, f"未知学段组 {stage_group!r}")
         kps = [
             kp.model_dump()
             for kp in cat.knowledge_points
-            if (not category or kp.category == category) and (not stage or kp.stage == stage)
+            if (not category or kp.category == category)
+            and (not stage or kp.stage == stage)
+            and (group_stages is None or kp.stage in group_stages)
         ]
         return {
             "version": cat.version,
@@ -1050,6 +1059,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         include_sample: bool = Query(default=False),
         include_dynamic: bool = Query(default=False),
         include_all_missing_hanzi: bool = Query(default=False),
+        include_all_gaps: bool = Query(default=False),
     ):
         """统计全站/按课程包/按学科/按学段的知识点与分年级识字覆盖度及缺口清单。"""
         cat = load_knowledge_catalog()
@@ -1068,6 +1078,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             stage=stage,
             include_sample=include_sample,
             include_all_missing_hanzi=include_all_missing_hanzi,
+            include_all_gaps=include_all_gaps,
             dynamic_lessons=dyn,
         )
 
@@ -1232,7 +1243,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 else:  # 现场改题等不在目录里的课：必须自带合法领域
                     if r.pack_id:
                         raise HTTPException(404, "课程不存在")
-                    if r.domain not in cs.domain_ids():
+                    allowed_domains = cs.domain_ids() | {c.domain for c in load_knowledge_catalog().categories}
+                    if r.domain not in allowed_domains:
                         raise HTTPException(422, "未知课程需要提供合法的 domain")
                     pack_id, domain, template, hanzi = "", r.domain, r.template or "adhoc", []
         day, now = day_now()

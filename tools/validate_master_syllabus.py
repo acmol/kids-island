@@ -82,11 +82,13 @@ def validate_syllabus(
         errors.append("[sources] Duplicate source IDs detected")
     source_id_set = set(source_ids)
 
-    # 5. Alignment with #735 knowledge_catalog.json
+    # 5. Alignment with #735 / #793 knowledge_catalog.json
     meta_align = data.get("meta_alignment", {})
     catalog_stages = [s["id"] for s in catalog.get("stages", [])]
     catalog_categories = [c["id"] for c in catalog.get("categories", [])]
-    catalog_kp_ids = {kp["id"] for kp in catalog.get("knowledge_points", [])}
+    catalog_category_map = {c["id"]: c for c in catalog.get("categories", [])}
+    catalog_kp_map = {kp["id"]: kp for kp in catalog.get("knowledge_points", [])}
+    catalog_kp_ids = set(catalog_kp_map.keys())
 
     if meta_align.get("existing_stage_codes") != catalog_stages:
         errors.append(
@@ -98,6 +100,45 @@ def validate_syllabus(
             f"[meta_alignment] existing_categories mismatch with catalog: "
             f"{meta_align.get('existing_categories')} != {catalog_categories}"
         )
+
+    # 5b. Validate knowledge_catalog.json internal integrity & KP prerequisite DAG acyclicity
+    kp_indegree: dict[str, int] = {kp_id: 0 for kp_id in catalog_kp_map}
+    kp_adj: dict[str, list[str]] = {kp_id: [] for kp_id in catalog_kp_map}
+    catalog_stage_set = set(catalog_stages)
+    for kp_id, kp in catalog_kp_map.items():
+        kp_cat = kp.get("category")
+        kp_stage = kp.get("stage")
+        if kp_cat not in catalog_category_map:
+            errors.append(f"[catalog:{kp_id}] Unknown category '{kp_cat}'")
+        elif kp.get("domain") != catalog_category_map[kp_cat].get("domain"):
+            errors.append(
+                f"[catalog:{kp_id}] Domain mismatch for category '{kp_cat}': "
+                f"expected '{catalog_category_map[kp_cat].get('domain')}', got '{kp.get('domain')}'"
+            )
+        if kp_stage not in catalog_stage_set:
+            errors.append(f"[catalog:{kp_id}] Unknown stage '{kp_stage}'")
+        for pre_kp in kp.get("prerequisites", []):
+            if pre_kp == kp_id:
+                errors.append(f"[catalog:{kp_id}] Self-referencing KP prerequisite")
+            elif pre_kp not in catalog_kp_map:
+                errors.append(f"[catalog:{kp_id}] Dangling KP prerequisite '{pre_kp}'")
+            else:
+                kp_adj[pre_kp].append(kp_id)
+                kp_indegree[kp_id] += 1
+
+    kp_queue = deque(k for k, deg in kp_indegree.items() if deg == 0)
+    kp_visited = 0
+    while kp_queue:
+        cur_kp = kp_queue.popleft()
+        kp_visited += 1
+        for nxt_kp in kp_adj[cur_kp]:
+            kp_indegree[nxt_kp] -= 1
+            if kp_indegree[nxt_kp] == 0:
+                kp_queue.append(nxt_kp)
+    catalog_kp_dag_ok = kp_visited == len(catalog_kp_map)
+    if not catalog_kp_dag_ok:
+        cycle_kps = sorted(k for k, deg in kp_indegree.items() if deg > 0)
+        errors.append(f"[catalog] Cycle detected in KP prerequisites: {cycle_kps}")
 
     allowed_stage_codes = set(meta_align.get("existing_stage_codes", [])) | set(
         meta_align.get("extended_stage_codes", [])
@@ -156,11 +197,22 @@ def validate_syllabus(
             elif pre_id == mid:
                 errors.append(f"[modules:{mid}] Self-referencing prerequisite")
 
-        for kp_id in m.get("existing_catalog_kp_ids", []):
+        mod_kps = m.get("existing_catalog_kp_ids", [])
+        if not mod_kps:
+            errors.append(f"[modules:{mid}] Module has no mapped catalog KP IDs")
+        mod_stage_set = set(m.get("meta_stage_codes", []))
+        for kp_id in mod_kps:
             if kp_id not in catalog_kp_ids:
                 errors.append(
                     f"[modules:{mid}] Dangling existing_catalog_kp_id '{kp_id}' not in knowledge_catalog.json"
                 )
+            else:
+                kp_obj = catalog_kp_map[kp_id]
+                if kp_obj.get("stage") not in mod_stage_set:
+                    errors.append(
+                        f"[modules:{mid}] KP '{kp_id}' stage '{kp_obj.get('stage')}' "
+                        f"not in module meta_stage_codes {sorted(mod_stage_set)}"
+                    )
             mapped_catalog_kps.append(kp_id)
 
         if st_id in stage_map and subj_id in sub_domains_by_subject:
@@ -264,14 +316,19 @@ def validate_syllabus(
             f"!= actual catalog count {len(catalog_kp_ids)}"
         )
 
+    modules_mapped_count = sum(1 for m in data["modules"] if m.get("existing_catalog_kp_ids"))
     summary = {
         "ok": len(errors) == 0,
         "error_count": len(errors),
         "sources_count": len(source_ids),
         "stages_count": len(stage_ids),
+        "catalog_stages_count": len(catalog_stages),
+        "catalog_categories_count": len(catalog_categories),
         "subjects_count": len(subject_ids),
         "modules_count": len(module_ids),
+        "modules_mapped": f"{modules_mapped_count}/{len(module_ids)}",
         "mapped_existing_kps": f"{len(set(mapped_catalog_kps))}/{len(catalog_kp_ids)}",
+        "catalog_kp_dag_ok": catalog_kp_dag_ok,
         "gap_matrix_cells": len(gap_cells),
         "gap_status_breakdown": dict(Counter(c["status"] for c in data["gap_matrix"])),
         "roadmap_count": len(roadmap_ids),

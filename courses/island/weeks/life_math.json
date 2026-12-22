@@ -1,0 +1,1198 @@
+{
+  "weeks": [
+    {
+      "week": 41,
+      "title": "生活数学 ① · 立体图形工坊（K大班–G1）",
+      "lessons": [
+        {
+          "id": "lm-shapes3d-01",
+          "title": "滚一滚·叠一叠：立体图形初探",
+          "domain": "math",
+          "kind": "template",
+          "template": "life_math_studio",
+          "args": {
+            "title": "立体图形实验台",
+            "theme": "meadow",
+            "mode": "shapes_3d",
+            "intro": "把正方体、长方体、圆柱和球体放上木斜坡和堆叠台，看看谁会滚、谁能稳稳堆高高！",
+            "takeaway": "球体圆圆的能四面滚动却叠不住；圆柱横着能滚竖着能叠；正方体和长方体平平的能稳稳堆高高！",
+            "rounds": [
+              {
+                "type": "lab_roll_stack",
+                "prompt": "把积木放上木斜坡做实验：选出所有会咕噜噜滚下来的图形！",
+                "experiment": "roll",
+                "shapes": [
+                  "cube",
+                  "cuboid",
+                  "cylinder",
+                  "sphere"
+                ],
+                "expected": [
+                  "cylinder",
+                  "sphere"
+                ],
+                "hint": "正方体和长方体平平的不会滚，圆柱和球体有圆圆的面会滚下来哦！"
+              },
+              {
+                "type": "lab_roll_stack",
+                "prompt": "再试试堆叠台：选出所有能平平稳稳堆高高的图形！",
+                "experiment": "stack",
+                "shapes": [
+                  "cube",
+                  "cuboid",
+                  "cylinder",
+                  "sphere"
+                ],
+                "expected": [
+                  "cube",
+                  "cuboid",
+                  "cylinder"
+                ],
+                "hint": "只有圆溜溜的球体没有平平的面会滚走，其余三个都能稳稳堆高高！"
+              },
+              {
+                "type": "lab_roll_stack",
+                "prompt": "哪一个图形怎么放都能朝四面八方自由滚动？",
+                "experiment": "roll_all",
+                "shapes": [
+                  "cube",
+                  "cuboid",
+                  "cylinder",
+                  "sphere"
+                ],
+                "expected": [
+                  "sphere"
+                ],
+                "hint": "找一找全身都是弯弯的曲面、没有平面的那个图形！"
+              }
+            ]
+          },
+          "subtitle": "把立体图形放上木斜坡和堆叠台，亲手试出谁会滚、谁能稳稳堆高高！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.shapes_3d",
+              "math.shapes_2d"
+            ],
+            "difficulty": "L1",
+            "age_range": "5-6",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "tags": [
+              "立体图形",
+              "滚动与堆叠",
+              "幼小衔接"
+            ],
+            "learning_goals": [
+              "通过斜坡滚动与堆叠实验直观区分球体、圆柱、正方体与长方体特征"
+            ]
+          }
+        },
+        {
+          "id": "lm-shapes3d-02",
+          "title": "生活寻宝：实物与立体图形配对",
+          "domain": "math",
+          "kind": "template",
+          "template": "life_math_studio",
+          "args": {
+            "title": "生活实物立体配对",
+            "theme": "forest",
+            "mode": "shapes_3d",
+            "intro": "生活中藏着好多立体图形好朋友！把魔方、牛奶盒、饮料罐和足球送回对应的图形篮子吧！",
+            "takeaway": "魔方和骰子是正方体，牛奶盒和书本是长方体，小鼓和笔筒是圆柱，足球和橘子是球体！",
+            "rounds": [
+              {
+                "type": "real_match",
+                "prompt": "第一关：把魔方、牛奶盒、饮料罐和足球送进对应的立体图形篮子！",
+                "objects": [
+                  {
+                    "id": "m1",
+                    "item": "rubik",
+                    "label": "魔方",
+                    "shape": "cube"
+                  },
+                  {
+                    "id": "m2",
+                    "item": "milk_box",
+                    "label": "牛奶盒",
+                    "shape": "cuboid"
+                  },
+                  {
+                    "id": "m3",
+                    "item": "soda_can",
+                    "label": "饮料罐",
+                    "shape": "cylinder"
+                  },
+                  {
+                    "id": "m4",
+                    "item": "football",
+                    "label": "足球",
+                    "shape": "sphere"
+                  }
+                ]
+              },
+              {
+                "type": "real_match",
+                "prompt": "第二关：看看骰子、文具盒、小鼓和橘子分别像哪个立体图形？",
+                "objects": [
+                  {
+                    "id": "m5",
+                    "item": "dice",
+                    "label": "骰子",
+                    "shape": "cube"
+                  },
+                  {
+                    "id": "m6",
+                    "item": "pencil_box",
+                    "label": "文具盒",
+                    "shape": "cuboid"
+                  },
+                  {
+                    "id": "m7",
+                    "item": "drum",
+                    "label": "小鼓",
+                    "shape": "cylinder"
+                  },
+                  {
+                    "id": "m8",
+                    "item": "orange",
+                    "label": "橘子",
+                    "shape": "sphere"
+                  }
+                ]
+              },
+              {
+                "type": "real_match",
+                "prompt": "第三关：礼物盒、故事书、笔筒和地球仪也来找图形朋友啦！",
+                "objects": [
+                  {
+                    "id": "m9",
+                    "item": "gift_box",
+                    "label": "方礼物盒",
+                    "shape": "cube"
+                  },
+                  {
+                    "id": "m10",
+                    "item": "book",
+                    "label": "故事书",
+                    "shape": "cuboid"
+                  },
+                  {
+                    "id": "m11",
+                    "item": "cup",
+                    "label": "笔筒",
+                    "shape": "cylinder"
+                  },
+                  {
+                    "id": "m12",
+                    "item": "globe",
+                    "label": "地球仪",
+                    "shape": "sphere"
+                  }
+                ]
+              }
+            ]
+          },
+          "subtitle": "仔细观察身边的小物品，把它们送进长得像的立体图形篮子里！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.shapes_3d",
+              "math.spatial_position"
+            ],
+            "difficulty": "L2",
+            "age_range": "5-7",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "tags": [
+              "立体图形",
+              "生活实物配对",
+              "几何空间"
+            ],
+            "learning_goals": [
+              "将日常生活物品抽象归纳为正方体、长方体、圆柱与球体"
+            ]
+          }
+        },
+        {
+          "id": "lm-shapes3d-03",
+          "title": "积木城堡大清点：立体图形计数挑战",
+          "domain": "math",
+          "kind": "template",
+          "template": "life_math_studio",
+          "args": {
+            "title": "积木城堡大清点",
+            "theme": "ocean",
+            "mode": "shapes_3d",
+            "intro": "波波搭了一座彩色立体积木城堡，点一点目标图形，数清每种积木各有几个吧！",
+            "takeaway": "按顺序从左到右、从下往上分类数积木，一个不漏一个不重！",
+            "rounds": [
+              {
+                "type": "castle_count",
+                "prompt": "点一点城堡里的「圆柱」积木，数一数一共有几个圆柱？",
+                "blocks": [
+                  {
+                    "shape": "cylinder",
+                    "x": 1,
+                    "y": 1,
+                    "color": "green"
+                  },
+                  {
+                    "shape": "cuboid",
+                    "x": 2,
+                    "y": 1,
+                    "color": "blue"
+                  },
+                  {
+                    "shape": "cylinder",
+                    "x": 3,
+                    "y": 1,
+                    "color": "green"
+                  },
+                  {
+                    "shape": "cube",
+                    "x": 4,
+                    "y": 1,
+                    "color": "orange"
+                  },
+                  {
+                    "shape": "cylinder",
+                    "x": 5,
+                    "y": 1,
+                    "color": "green"
+                  },
+                  {
+                    "shape": "sphere",
+                    "x": 3,
+                    "y": 2,
+                    "color": "purple"
+                  }
+                ],
+                "target_shape": "cylinder",
+                "choices": [
+                  2,
+                  3,
+                  4
+                ],
+                "hint": "找上下平圆、中间圆溜溜的绿色圆柱，点一个数一个哦！"
+              },
+              {
+                "type": "castle_count",
+                "prompt": "数一数这座城堡里一共有几个「正方体」积木？",
+                "blocks": [
+                  {
+                    "shape": "cube",
+                    "x": 1,
+                    "y": 1,
+                    "color": "orange"
+                  },
+                  {
+                    "shape": "cube",
+                    "x": 2,
+                    "y": 1,
+                    "color": "red"
+                  },
+                  {
+                    "shape": "cuboid",
+                    "x": 3,
+                    "y": 1,
+                    "color": "blue"
+                  },
+                  {
+                    "shape": "cube",
+                    "x": 4,
+                    "y": 1,
+                    "color": "yellow"
+                  },
+                  {
+                    "shape": "cube",
+                    "x": 2,
+                    "y": 2,
+                    "color": "orange"
+                  },
+                  {
+                    "shape": "sphere",
+                    "x": 4,
+                    "y": 2,
+                    "color": "purple"
+                  },
+                  {
+                    "shape": "cylinder",
+                    "x": 5,
+                    "y": 1,
+                    "color": "green"
+                  }
+                ],
+                "target_shape": "cube",
+                "choices": [
+                  3,
+                  4,
+                  5
+                ],
+                "hint": "四个面都方方正正一样大的才是正方体，别把长长的长方体算进去哦！"
+              },
+              {
+                "type": "castle_count",
+                "prompt": "最后清点一下，屋顶和地上共有几个「球体」？",
+                "blocks": [
+                  {
+                    "shape": "cuboid",
+                    "x": 1,
+                    "y": 1,
+                    "color": "blue"
+                  },
+                  {
+                    "shape": "cylinder",
+                    "x": 2,
+                    "y": 1,
+                    "color": "green"
+                  },
+                  {
+                    "shape": "cuboid",
+                    "x": 3,
+                    "y": 1,
+                    "color": "blue"
+                  },
+                  {
+                    "shape": "cylinder",
+                    "x": 4,
+                    "y": 1,
+                    "color": "green"
+                  },
+                  {
+                    "shape": "sphere",
+                    "x": 2,
+                    "y": 2,
+                    "color": "pink"
+                  },
+                  {
+                    "shape": "sphere",
+                    "x": 4,
+                    "y": 2,
+                    "color": "purple"
+                  }
+                ],
+                "target_shape": "sphere",
+                "choices": [
+                  1,
+                  2,
+                  3
+                ],
+                "hint": "找屋顶上圆溜溜的小彩球！"
+              }
+            ]
+          },
+          "subtitle": "在立体城堡里按形状分类点一点，数出正方体、圆柱和球体的数量吧！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.shapes_3d",
+              "math.count_6_10"
+            ],
+            "difficulty": "L3",
+            "age_range": "6-7",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "tags": [
+              "立体图形计数",
+              "积木城堡",
+              "分类统计"
+            ],
+            "learning_goals": [
+              "在复杂组合立体图形中准确辨认并分类计数指定立体图形"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 42,
+      "title": "生活数学 ② · 拨钟表认时间（G1–G2）",
+      "lessons": [
+        {
+          "id": "lm-clock-01",
+          "title": "小熊的一天：拨动整点与半点",
+          "domain": "math",
+          "kind": "template",
+          "template": "life_math_studio",
+          "args": {
+            "title": "小熊日程拨钟表",
+            "theme": "meadow",
+            "mode": "clock",
+            "intro": "拨动时针和分针，帮小熊按时起床、吃午饭、看绘本吧！",
+            "takeaway": "分针指着 12 就是整点，分针指着 6 就是半点（30 分），此时时针正好走到两个数字正中间！",
+            "rounds": [
+              {
+                "type": "set_time",
+                "prompt": "早上 7:00 小熊起床啦！拖动指针或点按钮，把钟面拨到 7:00！",
+                "scene": "wakeup",
+                "start_hour": 6,
+                "start_minute": 0,
+                "target_hour": 7,
+                "target_minute": 0,
+                "step_minutes": 30,
+                "show_digital": true,
+                "hint": "7:00 是整点，短时针指着 7，长分针指着 12！"
+              },
+              {
+                "type": "set_time",
+                "prompt": "中午 12:30 吃午餐啦！把钟面拨到 12:30（十二点半）！",
+                "scene": "lunch",
+                "start_hour": 12,
+                "start_minute": 0,
+                "target_hour": 12,
+                "target_minute": 30,
+                "step_minutes": 30,
+                "show_digital": true,
+                "hint": "半点的时候，分针走半圈指着 6，也就是 30 分！"
+              },
+              {
+                "type": "read_clock",
+                "prompt": "看一看钟面，小熊晚上几点半准备上床睡觉啦？",
+                "scene": "sleep",
+                "target_hour": 8,
+                "target_minute": 30,
+                "options": [
+                  "8:00",
+                  "8:30",
+                  "9:30"
+                ],
+                "hint": "短时针走过了 8 还没到 9，长分针指着 6，是 8 点半哦！"
+              }
+            ]
+          },
+          "subtitle": "拖动钟面指针或点加减按钮，学会拨整点和半点时间吧！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.clock_time",
+              "math.count_6_10"
+            ],
+            "difficulty": "L1",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_up"
+            ],
+            "tags": [
+              "认识钟表",
+              "整点与半点",
+              "日常作息"
+            ],
+            "learning_goals": [
+              "区分时针与分针，准确拨动并认读整点与半点时间"
+            ]
+          }
+        },
+        {
+          "id": "lm-clock-02",
+          "title": "准时小达人：认识几时几分（5分刻度）",
+          "domain": "math",
+          "kind": "template",
+          "template": "life_math_studio",
+          "args": {
+            "title": "几时几分拨钟台",
+            "theme": "ocean",
+            "mode": "clock",
+            "intro": "分针每走一大格就是 5 分钟！用 5 的跳数拨出准确的几时几分吧！",
+            "takeaway": "钟面有 12 个大格，分针走 1 大格是 5 分钟：指 3 是 15 分，指 6 是 30 分，指 9 是 45 分！",
+            "rounds": [
+              {
+                "type": "set_time",
+                "prompt": "8:15 上第一节数学课！拨出 8:15（分针指着数字 3）吧！",
+                "scene": "school",
+                "start_hour": 8,
+                "start_minute": 0,
+                "target_hour": 8,
+                "target_minute": 15,
+                "step_minutes": 5,
+                "show_digital": true,
+                "hint": "分针走 3 大格就是 5、10、15 分钟哦！"
+              },
+              {
+                "type": "set_time",
+                "prompt": "下午 4:45 放学回家啦！把钟面拨到 4:45 吧！",
+                "scene": "play",
+                "start_hour": 4,
+                "start_minute": 30,
+                "target_hour": 4,
+                "target_minute": 45,
+                "step_minutes": 5,
+                "show_digital": true,
+                "hint": "从 4:30 再往前拨 15 分钟（3 个 5 分）就是 4:45！"
+              },
+              {
+                "type": "read_clock",
+                "prompt": "晚饭香喷喷！看钟面选出正确的开饭时间！",
+                "scene": "dinner",
+                "target_hour": 6,
+                "target_minute": 20,
+                "options": [
+                  "6:04",
+                  "6:20",
+                  "4:30"
+                ],
+                "hint": "分针指着 4，走了 4 个大格，4 × 5 = 20 分钟，所以是 6:20！"
+              }
+            ]
+          },
+          "subtitle": "分针每走一大格是 5 分钟，亲手拨出和认读几时几分吧！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.clock_time",
+              "math.add_within_20_make10"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-8",
+            "stage_codes": [
+              "grade1_up",
+              "grade2_up"
+            ],
+            "tags": [
+              "几时几分",
+              "5分刻度",
+              "钟表认读"
+            ],
+            "learning_goals": [
+              "掌握分针每大格5分钟的规律，能准确拨读任意5分刻度时间"
+            ]
+          }
+        },
+        {
+          "id": "lm-clock-03",
+          "title": "时间魔法师：经过时间与日程推算",
+          "domain": "math",
+          "kind": "template",
+          "template": "life_math_studio",
+          "args": {
+            "title": "经过时间推算工坊",
+            "theme": "night",
+            "mode": "clock",
+            "intro": "先看清开始时间，再把分针向前拨出经过的分钟数，推算活动结束是几点！",
+            "takeaway": "1 小时 = 60 分钟，计算经过时间时分针满 60 分钟，时针就要向前进 1 小时！",
+            "rounds": [
+              {
+                "type": "elapsed_time",
+                "prompt": "上午 9:00 开始读绘本，读了 30 分钟，读完是几点？拨出结束时间！",
+                "scene": "read",
+                "start_hour": 9,
+                "start_minute": 0,
+                "add_minutes": 30,
+                "target_hour": 9,
+                "target_minute": 30,
+                "step_minutes": 15,
+                "show_digital": true,
+                "hint": "从 9:00 往后拨 30 分钟，就是 9:30！"
+              },
+              {
+                "type": "elapsed_time",
+                "prompt": "下午 2:45 开始踢足球，踢了 30 分钟，结束时是几点？注意跨整点哦！",
+                "scene": "play",
+                "start_hour": 2,
+                "start_minute": 45,
+                "add_minutes": 30,
+                "target_hour": 3,
+                "target_minute": 15,
+                "step_minutes": 15,
+                "show_digital": true,
+                "hint": "2:45 先过 15 分钟到 3:00，再过 15 分钟就是 3:15！"
+              },
+              {
+                "type": "elapsed_time",
+                "prompt": "晚上 7:20 开始拼积木，玩了 1 小时 10 分钟，收拾积木时是几点？",
+                "scene": "sleep",
+                "start_hour": 7,
+                "start_minute": 20,
+                "add_minutes": 70,
+                "target_hour": 8,
+                "target_minute": 30,
+                "step_minutes": 5,
+                "show_digital": true,
+                "hint": "先加 1 小时到 8:20，再加 10 分钟就是 8:30！"
+              }
+            ]
+          },
+          "subtitle": "动手拨动指针体验经过时间，攻克跨整点的时间推算挑战！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.clock_time",
+              "math.add_sub_within_100"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "tags": [
+              "经过时间",
+              "跨整点计算",
+              "时间规划"
+            ],
+            "learning_goals": [
+              "理解1小时=60分钟，通过拨钟完成跨整点的经过时间计算"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 43,
+      "title": "生活数学 ③ · 小超市人民币购物（G1–G2）",
+      "lessons": [
+        {
+          "id": "lm-money-01",
+          "title": "认识元和角：绘本果蔬小集市",
+          "domain": "math",
+          "kind": "template",
+          "template": "life_math_studio",
+          "args": {
+            "title": "绘本果蔬小集市",
+            "theme": "meadow",
+            "mode": "money",
+            "intro": "欢迎来到绘本果蔬集市！用 1 角、5 角和 1 元启蒙代币完成换算和买水果吧！",
+            "takeaway": "1 元 = 10 角，2 个 5 角也是 1 元！元和角合起来付钱真方便！",
+            "rounds": [
+              {
+                "type": "exchange",
+                "prompt": "元角小天平：1 元等于几个 5 角？把 5 角放上右盘让天平变平！",
+                "source_jiao": 10,
+                "available_denoms": [
+                  1,
+                  5
+                ],
+                "hint": "5 角 + 5 角 = 10 角 = 1 元，放 2 枚 5 角试试！"
+              },
+              {
+                "type": "pay_exact",
+                "prompt": "一根甜香蕉 1 元 5 角，请放进正好 1 元 5 角的代币结账！",
+                "items": [
+                  {
+                    "name": "甜香蕉",
+                    "icon": "banana",
+                    "price_jiao": 15
+                  }
+                ],
+                "available_denoms": [
+                  1,
+                  5,
+                  10
+                ],
+                "hint": "先放 1 个 1 元，再放 1 个 5 角，正好 1 元 5 角！"
+              },
+              {
+                "type": "pay_exact",
+                "prompt": "买一个 2 元的红苹果和一块 5 角的橡皮，一共要付多少钱？",
+                "items": [
+                  {
+                    "name": "红苹果",
+                    "icon": "apple",
+                    "price_jiao": 20
+                  },
+                  {
+                    "name": "小橡皮",
+                    "icon": "eraser",
+                    "price_jiao": 5
+                  }
+                ],
+                "available_denoms": [
+                  1,
+                  5,
+                  10
+                ],
+                "hint": "2 元加上 5 角一共 2 元 5 角，放 2 枚 1 元和 1 枚 5 角！"
+              }
+            ]
+          },
+          "subtitle": "在绘本小集市动手用启蒙代币换算元和角，给水果文具结账吧！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.money_rmb",
+              "math.add_within_10"
+            ],
+            "difficulty": "L1",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_down"
+            ],
+            "tags": [
+              "认识人民币",
+              "元角换算",
+              "模拟购物"
+            ],
+            "learning_goals": [
+              "认识1角、5角、1元面值与1元=10角换算，完成简单凑钱付款"
+            ]
+          }
+        },
+        {
+          "id": "lm-money-02",
+          "title": "小小收银员：20元以内付款与找零",
+          "domain": "math",
+          "kind": "template",
+          "template": "life_math_studio",
+          "args": {
+            "title": "小小超市收银员",
+            "theme": "forest",
+            "mode": "money",
+            "intro": "今天你当小超市收银员！既要凑出正好付款，还要帮客人准确算出找零哦！",
+            "takeaway": "找零公式：客人付的钱 - 商品总价 = 应该找回的零钱！",
+            "rounds": [
+              {
+                "type": "pay_exact",
+                "prompt": "买一盒 3 元 5 角的牛奶和一本 4 元的笔记本，凑出正好 7 元 5 角付款！",
+                "items": [
+                  {
+                    "name": "鲜牛奶",
+                    "icon": "milk",
+                    "price_jiao": 35
+                  },
+                  {
+                    "name": "笔记本",
+                    "icon": "notebook",
+                    "price_jiao": 40
+                  }
+                ],
+                "available_denoms": [
+                  5,
+                  10,
+                  50,
+                  100
+                ],
+                "hint": "3元5角 + 4元 = 7元5角，可以放 1 张 5 元 + 2 枚 1 元 + 1 枚 5 角！"
+              },
+              {
+                "type": "make_change",
+                "prompt": "小熊买了 6 元的绘本故事书，付了 10 元，请你拿出正确的零钱找给它！",
+                "items": [
+                  {
+                    "name": "绘本故事书",
+                    "icon": "book",
+                    "price_jiao": 60
+                  }
+                ],
+                "paid_jiao": 100,
+                "available_denoms": [
+                  5,
+                  10,
+                  50
+                ],
+                "hint": "10 元 - 6 元 = 4 元，拿出 4 枚 1 元吧！"
+              },
+              {
+                "type": "make_change",
+                "prompt": "买 12 元 5 角的小蛋糕，客人付了 20 元，需要找回多少钱？",
+                "items": [
+                  {
+                    "name": "草莓蛋糕",
+                    "icon": "cake",
+                    "price_jiao": 125
+                  }
+                ],
+                "paid_jiao": 200,
+                "available_denoms": [
+                  5,
+                  10,
+                  50,
+                  100
+                ],
+                "hint": "20 元 - 12 元 5 角 = 7 元 5 角（5元 + 2个1元 + 5角）！"
+              }
+            ]
+          },
+          "subtitle": "当一回小超市收银员，亲手凑出 20 元以内商品总价并找回准确零钱！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.money_rmb",
+              "math.add_within_20_make10",
+              "math.sub_within_20_borrow"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-8",
+            "stage_codes": [
+              "grade1_down",
+              "grade2_up"
+            ],
+            "tags": [
+              "模拟收银",
+              "找零计算",
+              "人民币应用"
+            ],
+            "learning_goals": [
+              "综合运用20以内加减法完成多商品总价凑钱与收银找零"
+            ]
+          }
+        },
+        {
+          "id": "lm-money-03",
+          "title": "大采购挑战：50元大面值换算与找零",
+          "domain": "math",
+          "kind": "template",
+          "template": "life_math_studio",
+          "args": {
+            "title": "大面值换算与找零挑战",
+            "theme": "ocean",
+            "mode": "money",
+            "intro": "认识 20 元和 50 元大面值启蒙代币，挑战周末野餐大采购的换算与找零！",
+            "takeaway": "1 张 50 元可以换成 2 张 20 元加 1 张 10 元，先凑整十再算找零又快又准！",
+            "rounds": [
+              {
+                "type": "exchange",
+                "prompt": "把 1 张 50 元换成 20 元和 10 元组合放上右盘，让天平平衡！",
+                "source_jiao": 500,
+                "available_denoms": [
+                  50,
+                  100,
+                  200
+                ],
+                "hint": "比如 20元 + 20元 + 10元 = 50元，或者 5 张 10 元都可以！"
+              },
+              {
+                "type": "pay_exact",
+                "prompt": "周末大采购：玩具车 26 元 + 大西瓜 12 元，一共要付多少元？",
+                "items": [
+                  {
+                    "name": "玩具小车",
+                    "icon": "toy_car",
+                    "price_jiao": 260
+                  },
+                  {
+                    "name": "大西瓜",
+                    "icon": "watermelon",
+                    "price_jiao": 120
+                  }
+                ],
+                "available_denoms": [
+                  10,
+                  50,
+                  100,
+                  200
+                ],
+                "hint": "26 + 12 = 38 元（20元 + 10元 + 5元 + 3个1元）！"
+              },
+              {
+                "type": "make_change",
+                "prompt": "玩具车 26 元 + 果汁 6 元 5 角，客人付了 50 元，要找回多少钱？",
+                "items": [
+                  {
+                    "name": "玩具小车",
+                    "icon": "toy_car",
+                    "price_jiao": 260
+                  },
+                  {
+                    "name": "鲜橙果汁",
+                    "icon": "juice",
+                    "price_jiao": 65
+                  }
+                ],
+                "paid_jiao": 500,
+                "available_denoms": [
+                  5,
+                  10,
+                  50,
+                  100,
+                  200
+                ],
+                "hint": "总价 32 元 5 角，50 元 - 32 元 5 角 = 17 元 5 角（10元 + 5元 + 2个1元 + 5角）！"
+              }
+            ]
+          },
+          "subtitle": "挑战 20 元与 50 元大面值等价换算、多商品总价与精确找零！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.money_rmb",
+              "math.add_sub_within_100"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade1_down",
+              "grade2_down"
+            ],
+            "tags": [
+              "大面值换算",
+              "50元找零",
+              "百以内应用"
+            ],
+            "learning_goals": [
+              "熟练进行10/20/50元等价换算并完成50元以内含元角的复杂找零"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 44,
+      "title": "生活数学 ④ · 小木匠直尺测量（G2）",
+      "lessons": [
+        {
+          "id": "lm-ruler-01",
+          "title": "对齐0刻度：厘米直尺量文具",
+          "domain": "math",
+          "kind": "template",
+          "template": "life_math_studio",
+          "args": {
+            "title": "0刻度直尺测量台",
+            "theme": "meadow",
+            "mode": "ruler",
+            "intro": "拖动木头直尺，把 0 刻度稳稳对齐物品左端，再看看右端指着几厘米！",
+            "takeaway": "用直尺量物体时，一端一定要对齐 0 刻度线，直尺放平贴紧，另一端对着几就是几厘米！",
+            "rounds": [
+              {
+                "type": "measure_cm",
+                "prompt": "把直尺的 0 刻度对齐「橡皮擦」左端，量一量它有几厘米长？",
+                "object_name": "双色橡皮擦",
+                "object_icon": "eraser",
+                "length_cm": 5,
+                "align_zero": true,
+                "fixed_start_cm": 2,
+                "choices": [
+                  4,
+                  5,
+                  6
+                ],
+                "hint": "先拖动直尺或点「对齐 0 刻度」，再看右端橙色虚线对着数字几！"
+              },
+              {
+                "type": "measure_cm",
+                "prompt": "拖动直尺对齐 0 刻度，量一量「彩色铅笔」有多长？",
+                "object_name": "彩色铅笔",
+                "object_icon": "pencil",
+                "length_cm": 9,
+                "align_zero": true,
+                "fixed_start_cm": 3,
+                "choices": [
+                  8,
+                  9,
+                  10
+                ],
+                "hint": "对齐 0 刻度后，看笔尖尖端对准的厘米刻度！"
+              },
+              {
+                "type": "measure_cm",
+                "prompt": "哇，是一枚远古「恐龙脚印」！快用直尺对齐 0 刻度量出它的长度！",
+                "object_name": "恐龙脚印",
+                "object_icon": "dino_footprint",
+                "length_cm": 7,
+                "align_zero": true,
+                "fixed_start_cm": 2,
+                "choices": [
+                  6,
+                  7,
+                  8
+                ],
+                "hint": "把 0 刻度对准脚印最左端，读出最右端的数字！"
+              }
+            ]
+          },
+          "subtitle": "动手拖动厘米直尺对齐 0 刻度，量一量橡皮、铅笔和恐龙脚印有多长！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.length_measurement",
+              "math.compare_quantity"
+            ],
+            "difficulty": "L1",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up"
+            ],
+            "tags": [
+              "直尺测量",
+              "0刻度对齐",
+              "厘米量感"
+            ],
+            "learning_goals": [
+              "掌握直尺0刻度对齐的正确测量方法并准确读出整厘米长度"
+            ]
+          }
+        },
+        {
+          "id": "lm-ruler-02",
+          "title": "断尺大挑战：非0刻度巧妙读数",
+          "domain": "math",
+          "kind": "template",
+          "template": "life_math_studio",
+          "args": {
+            "title": "断尺测量大挑战",
+            "theme": "forest",
+            "mode": "ruler",
+            "intro": "哎呀，小木匠的直尺摔断了没有 0 刻度！用「终点刻度 - 起点刻度」照样能准确量出来！",
+            "takeaway": "断尺测量小秘诀：物品实际长度 = 终点刻度 - 起点刻度，也可以数中间跨过了几大格！",
+            "rounds": [
+              {
+                "type": "measure_cm",
+                "prompt": "断尺从 2 厘米开始量起，「红蜡笔」右端对着 8 厘米，蜡笔实际长几厘米？",
+                "object_name": "红蜡笔",
+                "object_icon": "crayon",
+                "length_cm": 6,
+                "align_zero": false,
+                "fixed_start_cm": 2,
+                "choices": [
+                  6,
+                  8,
+                  10
+                ],
+                "hint": "终点 8 减去起点 2，8 - 2 = 6 厘米！也可以点「数一数有几大格」！"
+              },
+              {
+                "type": "measure_cm",
+                "prompt": "「绿树叶」左端对齐 3 厘米，右端对着 10 厘米，树叶有多长？",
+                "object_name": "绿树叶",
+                "object_icon": "leaf",
+                "length_cm": 7,
+                "align_zero": false,
+                "fixed_start_cm": 3,
+                "choices": [
+                  7,
+                  10,
+                  13
+                ],
+                "hint": "千万别直接读 10 哦，要算 10 - 3 = 7 厘米！"
+              },
+              {
+                "type": "measure_cm",
+                "prompt": "「金钥匙」左端对齐 4 厘米，右端对着 13 厘米，它长几厘米？",
+                "object_name": "金钥匙",
+                "object_icon": "key",
+                "length_cm": 9,
+                "align_zero": false,
+                "fixed_start_cm": 4,
+                "choices": [
+                  8,
+                  9,
+                  13
+                ],
+                "hint": "用 13 减去起点 4，13 - 4 = 9 厘米！"
+              }
+            ]
+          },
+          "subtitle": "遇到没有 0 刻度的断尺怎么办？用终点减起点或数大格巧妙测出长度！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.length_measurement",
+              "math.sub_within_20_borrow"
+            ],
+            "difficulty": "L2",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up"
+            ],
+            "tags": [
+              "断尺测量",
+              "非0刻度",
+              "差值思维"
+            ],
+            "learning_goals": [
+              "掌握非0刻度（断尺）测量的终点减起点原理与大格计数法"
+            ]
+          }
+        },
+        {
+          "id": "lm-ruler-03",
+          "title": "厘米和米：生活长度估测与换算",
+          "domain": "math",
+          "kind": "template",
+          "template": "life_math_studio",
+          "args": {
+            "title": "厘米与米换算工坊",
+            "theme": "ocean",
+            "mode": "ruler",
+            "intro": "量铅笔用厘米，量教室门用米！熟练掌握 1 米 = 100 厘米并完成实测综合挑战！",
+            "takeaway": "1 米 = 100 厘米！短小的文具用厘米(cm)，高大的门和大树用米(m)！",
+            "rounds": [
+              {
+                "type": "unit_convert",
+                "prompt": "想一想：1 米长的彩带等于多少厘米？",
+                "question_kind": "m_to_cm",
+                "visual_a": "1 米 = ? 厘米",
+                "object_icon": "ribbon",
+                "options": [
+                  "10 厘米",
+                  "100 厘米",
+                  "1000 厘米"
+                ],
+                "answer": "100 厘米",
+                "hint": "记住黄金进率：1 米 = 100 厘米！"
+              },
+              {
+                "type": "unit_convert",
+                "prompt": "教室的大门高大约是 2（  ），应该选哪个长度单位更合适？",
+                "question_kind": "estimate_unit",
+                "visual_a": "教室大门高约 2 ?",
+                "object_icon": "wood_plank",
+                "options": [
+                  "厘米 (cm)",
+                  "米 (m)"
+                ],
+                "answer": "米 (m)",
+                "hint": "2 厘米才像一块小橡皮那么宽，大门比人还高，应该用米(m)！"
+              },
+              {
+                "type": "unit_convert",
+                "prompt": "1 米 30 厘米长的木条，一共是多少厘米？",
+                "question_kind": "m_to_cm",
+                "visual_a": "1米30厘米 = ? 厘米",
+                "object_icon": "wood_plank",
+                "options": [
+                  "40 厘米",
+                  "103 厘米",
+                  "130 厘米"
+                ],
+                "answer": "130 厘米",
+                "hint": "先把 1 米变成 100 厘米，再加上 30 厘米就是 130 厘米！"
+              },
+              {
+                "type": "measure_cm",
+                "prompt": "综合压轴：把直尺 0 刻度对齐「魔法画笔」左端，量出它的长度！",
+                "object_name": "魔法画笔",
+                "object_icon": "brush",
+                "length_cm": 11,
+                "align_zero": true,
+                "fixed_start_cm": 2,
+                "choices": [
+                  10,
+                  11,
+                  12
+                ],
+                "hint": "对齐 0 刻度后，看画笔笔尖对着 11 厘米哦！"
+              }
+            ]
+          },
+          "subtitle": "掌握 1 米 = 100 厘米单位换算、生活长度估测与直尺实测综合挑战！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.length_measurement",
+              "math.add_sub_within_100"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "tags": [
+              "厘米与米",
+              "单位换算",
+              "长度估测"
+            ],
+            "learning_goals": [
+              "掌握1米=100厘米的换算与生活物体长度单位合理估测"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

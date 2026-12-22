@@ -1876,6 +1876,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "识字": "hanzi_magic", "汉字": "hanzi_magic", "认字": "hanzi_magic",
             "造字": "hanzi_magic", "拼字": "hanzi_magic", "手电筒": "hanzi_magic", "魔法剧场": "hanzi_magic",
             "说话": "speak_quest", "开口": "speak_quest", "口令": "speak_quest", "念字": "speak_quest",
+            "生活数学": "life_math_studio", "立体图形": "life_math_studio", "正方体": "life_math_studio",
+            "长方体": "life_math_studio", "圆柱": "life_math_studio", "球体": "life_math_studio",
+            "钟表": "life_math_studio", "拨钟": "life_math_studio", "看时间": "life_math_studio",
+            "人民币": "life_math_studio", "找零": "life_math_studio", "超市": "life_math_studio",
+            "直尺": "life_math_studio", "测量": "life_math_studio", "厘米": "life_math_studio",
         }
         alias_tpl = None
         if kw and not template:

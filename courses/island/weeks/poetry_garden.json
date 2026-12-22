@@ -1,0 +1,2517 @@
+{
+  "weeks": [
+    {
+      "week": 51,
+      "title": "古诗词花园 ① · 一年级诗画启蒙（G1 必背 12 首）",
+      "stage": "grade1_down",
+      "lessons": [
+        {
+          "id": "pg-g1-poem-01",
+          "title": "童趣三诗：《咏鹅·画·江南》",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "poem_canvas",
+            "title": "童趣三诗 · 咏鹅画江南",
+            "theme": "meadow",
+            "intro": "点亮水墨荷塘里的白鹅红掌，再动手拼出《画》和《江南》的名句！",
+            "takeaway": "《咏鹅》《画》《江南》色彩鲜明、朗朗上口，你已经掌握啦！",
+            "rounds": [
+              {
+                "type": "imagery_explore",
+                "prompt": "点一点荷塘画卷里的 2 处景物，解锁《咏鹅》的诗句意境！",
+                "scene": "lotus_pond",
+                "poem_title": "咏鹅",
+                "author": "〔唐〕骆宾王",
+                "lines": [
+                  "鹅，鹅，鹅，",
+                  "曲项向天歌。",
+                  "白毛浮绿水，",
+                  "红掌拨清波。"
+                ],
+                "hotspots": [
+                  {
+                    "id": "goose",
+                    "label": "白毛浮水",
+                    "x": 68,
+                    "y": 62,
+                    "line_index": 2,
+                    "note": "雪白的羽毛轻轻浮在碧绿的池水上，白绿相衬真好看。"
+                  },
+                  {
+                    "id": "lotus",
+                    "label": "碧波荷韵",
+                    "x": 33,
+                    "y": 54,
+                    "line_index": 3,
+                    "note": "红红的鹅掌轻轻划动清澈水波，满池生机勃勃。"
+                  }
+                ],
+                "appreciation": "骆宾王七岁写《咏鹅》，用“白毛、绿水、红掌、清波”勾勒出鲜活画面。"
+              },
+              {
+                "type": "line_puzzle",
+                "prompt": "把宣纸词块按顺序拼成谜语诗《画》的第一句！",
+                "scene": "waterfall_mountain",
+                "poem_title": "画",
+                "author": "〔唐〕王维",
+                "context_line": "下句：近听水无声。",
+                "chunks": [
+                  "远看",
+                  "山",
+                  "有色"
+                ],
+                "rhythm_tip": "五言节奏：远看 / 山 / 有色，和下句“近听水无声”远近对照。",
+                "appreciation": "远远看去山色青翠，走近却听不见流水声——原来这是一幅山水画！"
+              },
+              {
+                "type": "feihua_eye",
+                "prompt": "飞花令「东」字令：选出正确的方位印章补全《江南》！",
+                "scene": "lotus_pond",
+                "token_word": "东",
+                "poem_title": "江南",
+                "author": "汉乐府",
+                "before_blank": "鱼戏莲叶",
+                "after_blank": "，鱼戏莲叶西。",
+                "answer": "东",
+                "options": [
+                  "东",
+                  "上",
+                  "天",
+                  "中"
+                ],
+                "appreciation": "小鱼在莲叶东西南北自由嬉戏，写出了江南采莲的欢快景象。"
+              }
+            ]
+          },
+          "hanzi": [
+            "鹅",
+            "白",
+            "绿",
+            "红",
+            "山",
+            "水",
+            "莲",
+            "东"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "古诗",
+              "一年级",
+              "诗画意境"
+            ],
+            "knowledge_points": [
+              "literacy.poetry_idioms_g12",
+              "language.rhyme_short_sentences"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_up",
+              "grade1_down"
+            ],
+            "learning_goals": [
+              "诵读理解《咏鹅》《画》《江南》",
+              "感受色彩与方位意象"
+            ]
+          }
+        },
+        {
+          "id": "pg-g1-poem-02",
+          "title": "明月春晨：《静夜思·春晓·悯农》",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "poem_canvas",
+            "title": "明月春晨 · 静夜思春晓",
+            "theme": "night",
+            "intro": "抬头望床前明月，再迎春晓鸟鸣，珍惜每一粒粮食！",
+            "takeaway": "明月思乡、春晨惜花、粒粒皆辛苦，三首名诗全通关！",
+            "rounds": [
+              {
+                "type": "imagery_explore",
+                "prompt": "点一点静夜水墨画里的 2 处景物，感受《静夜思》的思乡情！",
+                "scene": "moonlight",
+                "poem_title": "静夜思",
+                "author": "〔唐〕李白",
+                "lines": [
+                  "床前明月光，",
+                  "疑是地上霜。",
+                  "举头望明月，",
+                  "低头思故乡。"
+                ],
+                "hotspots": [
+                  {
+                    "id": "moon",
+                    "label": "高悬明月",
+                    "x": 74,
+                    "y": 28,
+                    "line_index": 2,
+                    "note": "抬头望着皎洁圆月，游子不由想起远方的家。"
+                  },
+                  {
+                    "id": "frost",
+                    "label": "床前似霜",
+                    "x": 34,
+                    "y": 72,
+                    "line_index": 1,
+                    "note": "银白的月光铺在地上，像秋夜一层薄薄的白霜。"
+                  }
+                ],
+                "appreciation": "《静夜思》语言质朴清新，借一轮明月写尽思念故乡之情。"
+              },
+              {
+                "type": "line_puzzle",
+                "prompt": "按顺序拼出《春晓》第一句，听一听春晨鸟鸣！",
+                "scene": "spring_willow",
+                "poem_title": "春晓",
+                "author": "〔唐〕孟浩然",
+                "context_line": "下句：处处闻啼鸟。",
+                "chunks": [
+                  "春眠",
+                  "不觉",
+                  "晓"
+                ],
+                "rhythm_tip": "五言节奏：春眠 / 不觉 / 晓，“晓”指天刚亮。",
+                "appreciation": "春天睡得香甜，不知不觉天已亮，耳边传来清脆鸟鸣。"
+              },
+              {
+                "type": "feihua_eye",
+                "prompt": "飞花令「苦」字令：盖上印章补全《悯农》名句！",
+                "scene": "village_kite",
+                "token_word": "苦",
+                "poem_title": "悯农（其二）",
+                "author": "〔唐〕李绅",
+                "before_blank": "谁知盘中餐，粒粒皆辛",
+                "after_blank": "。",
+                "answer": "苦",
+                "options": [
+                  "苦",
+                  "甜",
+                  "香",
+                  "白"
+                ],
+                "appreciation": "农民烈日锄禾十分辛苦，每一粒粮食都值得我们珍惜。"
+              }
+            ]
+          },
+          "hanzi": [
+            "明",
+            "月",
+            "霜",
+            "故",
+            "乡",
+            "春",
+            "晓",
+            "苦"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "古诗",
+              "一年级",
+              "飞花令"
+            ],
+            "knowledge_points": [
+              "literacy.poetry_idioms_g12",
+              "language.rhyme_short_sentences"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_up",
+              "grade1_down"
+            ],
+            "learning_goals": [
+              "诵读理解《静夜思》《春晓》《悯农》",
+              "掌握五言诗句朗读节奏"
+            ]
+          }
+        },
+        {
+          "id": "pg-g1-poem-03",
+          "title": "夏荷松林：《小池·池上·寻隐者不遇》",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "poem_canvas",
+            "title": "夏荷松林 · 小池池上",
+            "theme": "forest",
+            "intro": "去初夏荷塘找蜻蜓和小娃，再去青松深处寻访隐者吧！",
+            "takeaway": "初夏荷塘灵动有趣，松下问答简洁传神！",
+            "rounds": [
+              {
+                "type": "imagery_explore",
+                "prompt": "点一点初夏荷塘里的 2 处景物，解锁《小池》的细腻观察！",
+                "scene": "lotus_pond",
+                "poem_title": "小池",
+                "author": "〔宋〕杨万里",
+                "lines": [
+                  "泉眼无声惜细流，",
+                  "树阴照水爱晴柔。",
+                  "小荷才露尖尖角，",
+                  "早有蜻蜓立上头。"
+                ],
+                "hotspots": [
+                  {
+                    "id": "lotus_bud",
+                    "label": "小荷尖角",
+                    "x": 35,
+                    "y": 44,
+                    "line_index": 2,
+                    "note": "嫩嫩的小荷叶才刚刚露出水面尖尖的一角。"
+                  },
+                  {
+                    "id": "dragonfly",
+                    "label": "立上蜻蜓",
+                    "x": 45,
+                    "y": 26,
+                    "line_index": 3,
+                    "note": "机灵的小蜻蜓早已轻轻停在荷叶尖上，充满童趣。"
+                  }
+                ],
+                "appreciation": "杨万里细致入微地捕捉到“小荷”与“蜻蜓”相映成趣的初夏瞬间。"
+              },
+              {
+                "type": "line_puzzle",
+                "prompt": "拼出《池上》第一句，看看顽皮小娃在做什么！",
+                "scene": "lotus_pond",
+                "poem_title": "池上",
+                "author": "〔唐〕白居易",
+                "context_line": "下句：偷采白莲回。",
+                "chunks": [
+                  "小娃",
+                  "撑",
+                  "小艇"
+                ],
+                "rhythm_tip": "五言节奏：小娃 / 撑 / 小艇，“艇”是轻巧的小船。",
+                "appreciation": "小娃偷采白莲却忘了身后浮萍被小船划开一道痕迹，天真可爱。"
+              },
+              {
+                "type": "feihua_eye",
+                "prompt": "飞花令「山」字令：选出诗眼印章补全《寻隐者不遇》！",
+                "scene": "waterfall_mountain",
+                "token_word": "山",
+                "poem_title": "寻隐者不遇",
+                "author": "〔唐〕贾岛",
+                "before_blank": "只在此",
+                "after_blank": "中，云深不知处。",
+                "answer": "山",
+                "options": [
+                  "山",
+                  "林",
+                  "村",
+                  "河"
+                ],
+                "appreciation": "松下问童子，一问三答层层递进，云雾缭绕意境空灵。"
+              }
+            ]
+          },
+          "hanzi": [
+            "泉",
+            "荷",
+            "角",
+            "蜓",
+            "娃",
+            "采",
+            "云",
+            "山"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "古诗",
+              "一年级",
+              "初夏意象"
+            ],
+            "knowledge_points": [
+              "literacy.poetry_idioms_g12",
+              "language.rhyme_short_sentences"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_down"
+            ],
+            "learning_goals": [
+              "诵读理解《小池》《池上》《寻隐者不遇》",
+              "体会诗眼动感描写"
+            ]
+          }
+        },
+        {
+          "id": "pg-g1-poem-04",
+          "title": "星月清风：《古朗月行·风·赠汪伦》",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "poem_canvas",
+            "title": "星月清风 · 古朗月行",
+            "theme": "ocean",
+            "intro": "看李白把月亮想象成白玉盘，再感受清风拂叶与深厚友情！",
+            "takeaway": "一年级 12 首必背古诗花园全部点亮，太厉害啦！",
+            "rounds": [
+              {
+                "type": "imagery_explore",
+                "prompt": "点一点夜空画卷里的 2 处景物，看看李白小时候把月亮当成了什么！",
+                "scene": "moonlight",
+                "poem_title": "古朗月行（节选）",
+                "author": "〔唐〕李白",
+                "lines": [
+                  "小时不识月，",
+                  "呼作白玉盘。",
+                  "又疑瑶台镜，",
+                  "飞在青云端。"
+                ],
+                "hotspots": [
+                  {
+                    "id": "jade_plate",
+                    "label": "白玉圆盘",
+                    "x": 74,
+                    "y": 28,
+                    "line_index": 1,
+                    "note": "圆圆亮亮的月亮，在孩子眼里就像一只洁白的白玉盘。"
+                  },
+                  {
+                    "id": "cloud_sky",
+                    "label": "青云高挂",
+                    "x": 42,
+                    "y": 32,
+                    "line_index": 3,
+                    "note": "又像仙人梳妆用的宝镜，轻轻飞挂在青云之上。"
+                  }
+                ],
+                "appreciation": "用“白玉盘”“瑶台镜”两个奇特比喻，写出了孩童仰望明月的天真想象。"
+              },
+              {
+                "type": "line_puzzle",
+                "prompt": "拼出《风》第一句，看看看不见的风藏在哪里！",
+                "scene": "spring_willow",
+                "poem_title": "风",
+                "author": "〔唐〕李峤",
+                "context_line": "下句：能开二月花。",
+                "chunks": [
+                  "解落",
+                  "三秋",
+                  "叶"
+                ],
+                "rhythm_tip": "“解落”就是能吹落，“三秋叶”指深秋的树叶。",
+                "appreciation": "全诗不见一个“风”字，却通过落叶、开花、起浪、斜竹写出风的力量。"
+              },
+              {
+                "type": "feihua_eye",
+                "prompt": "飞花令「水」字令：补全《赠汪伦》歌颂友情的千古名句！",
+                "scene": "waterfall_mountain",
+                "token_word": "水",
+                "poem_title": "赠汪伦",
+                "author": "〔唐〕李白",
+                "before_blank": "桃花潭",
+                "after_blank": "深千尺，不及汪伦送我情。",
+                "answer": "水",
+                "options": [
+                  "水",
+                  "花",
+                  "岸",
+                  "波"
+                ],
+                "appreciation": "用千尺深的潭水来比喻朋友情谊，夸张又真挚动人。"
+              }
+            ]
+          },
+          "hanzi": [
+            "玉",
+            "盘",
+            "镜",
+            "云",
+            "风",
+            "叶",
+            "潭",
+            "情"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "古诗",
+              "一年级",
+              "比喻想象"
+            ],
+            "knowledge_points": [
+              "literacy.poetry_idioms_g12",
+              "language.rhyme_short_sentences"
+            ],
+            "difficulty": "L3",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_up",
+              "grade1_down"
+            ],
+            "learning_goals": [
+              "诵读理解《古朗月行》《风》《赠汪伦》",
+              "感受比喻与夸张修辞"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 52,
+      "title": "古诗词花园 ② · 二年级山水古诗与寓言成语（G2）",
+      "stage": "grade2_up",
+      "lessons": [
+        {
+          "id": "pg-g2-poem-01",
+          "title": "登高飞瀑：《登鹳雀楼·望庐山瀑布·梅花》",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "poem_canvas",
+            "title": "登高望远 · 鹳雀楼与庐山",
+            "theme": "ocean",
+            "intro": "登上鹳雀楼远望黄河入海，再看庐山飞瀑与凌寒梅花！",
+            "takeaway": "站得高才能看得远，大自然壮丽画卷尽收眼底！",
+            "rounds": [
+              {
+                "type": "imagery_explore",
+                "prompt": "点一点山水楼阁画卷里的 3 处景物，解锁《登鹳雀楼》！",
+                "scene": "waterfall_mountain",
+                "poem_title": "登鹳雀楼",
+                "author": "〔唐〕王之涣",
+                "lines": [
+                  "白日依山尽，",
+                  "黄河入海流。",
+                  "欲穷千里目，",
+                  "更上一层楼。"
+                ],
+                "hotspots": [
+                  {
+                    "id": "sun",
+                    "label": "夕阳依山",
+                    "x": 79,
+                    "y": 24,
+                    "line_index": 0,
+                    "note": "傍晚的太阳紧贴着远山缓缓落下，晚霞满天。"
+                  },
+                  {
+                    "id": "tower",
+                    "label": "更上高楼",
+                    "x": 23,
+                    "y": 48,
+                    "line_index": 3,
+                    "note": "想看到千里之外更壮阔的风景，就要再登上一层楼。"
+                  },
+                  {
+                    "id": "river",
+                    "label": "黄河奔流",
+                    "x": 55,
+                    "y": 84,
+                    "line_index": 1,
+                    "note": "滔滔黄河奔腾向前，一路涌向辽阔大海。"
+                  }
+                ],
+                "appreciation": "前两句写景气势雄浑，后两句“更上一层楼”蕴含不断进取的哲理。"
+              },
+              {
+                "type": "line_puzzle",
+                "prompt": "把宣纸词块拼成《望庐山瀑布》气势磅礴的第三句！",
+                "scene": "waterfall_mountain",
+                "poem_title": "望庐山瀑布",
+                "author": "〔唐〕李白",
+                "context_line": "下句：疑是银河落九天。",
+                "chunks": [
+                  "飞流",
+                  "直下",
+                  "三千尺"
+                ],
+                "rhythm_tip": "七言节奏：飞流 / 直下 / 三千尺，写出瀑布奔泻的速度与高度。",
+                "appreciation": "李白极富浪漫想象，把高空倾泻的瀑布比作九天坠落的银河。"
+              },
+              {
+                "type": "feihua_eye",
+                "prompt": "飞花令「雪」字令：选出诗眼印章补全王安石的《梅花》！",
+                "scene": "bamboo_courtyard",
+                "token_word": "雪",
+                "poem_title": "梅花",
+                "author": "〔宋〕王安石",
+                "before_blank": "遥知不是",
+                "after_blank": "，为有暗香来。",
+                "answer": "雪",
+                "options": [
+                  "雪",
+                  "霜",
+                  "云",
+                  "玉"
+                ],
+                "appreciation": "远远看去梅花洁白如雪，但随风飘来的幽幽清香让人知道那是梅花。"
+              }
+            ]
+          },
+          "hanzi": [
+            "楼",
+            "尽",
+            "黄",
+            "瀑",
+            "布",
+            "银",
+            "梅",
+            "香"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "古诗",
+              "二年级",
+              "山水哲理"
+            ],
+            "knowledge_points": [
+              "literacy.poetry_idioms_g2",
+              "literacy.poetry_idioms_g12"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up"
+            ],
+            "learning_goals": [
+              "背诵理解《登鹳雀楼》《望庐山瀑布》《梅花》",
+              "体会登高望远的进取精神"
+            ]
+          }
+        },
+        {
+          "id": "pg-g2-poem-02",
+          "title": "草原寒江：《敕勒歌·夜宿山寺·江雪》",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "poem_canvas",
+            "title": "草原寒江 · 敕勒歌与江雪",
+            "theme": "night",
+            "intro": "去辽阔阴山看风吹草低，再登高楼摘星辰、赏寒江独钓！",
+            "takeaway": "从辽阔草原到宁静雪江，古诗带你游历天地四方！",
+            "rounds": [
+              {
+                "type": "imagery_explore",
+                "prompt": "点一点塞外草原画卷里的 2 处景物，解锁《敕勒歌》！",
+                "scene": "frontier_desert",
+                "poem_title": "敕勒歌",
+                "author": "北朝民歌",
+                "lines": [
+                  "敕勒川，阴山下。",
+                  "天似穹庐，笼盖四野。",
+                  "天苍苍，野茫茫，",
+                  "风吹草低见牛羊。"
+                ],
+                "hotspots": [
+                  {
+                    "id": "sky",
+                    "label": "天似穹庐",
+                    "x": 65,
+                    "y": 32,
+                    "line_index": 1,
+                    "note": "天空像巨大的圆顶帐篷，四面笼罩着无边草原。"
+                  },
+                  {
+                    "id": "grass",
+                    "label": "风吹草低",
+                    "x": 38,
+                    "y": 76,
+                    "line_index": 3,
+                    "note": "微风吹弯丰茂牧草，成群牛羊立刻显露出来（见读 xiàn）。"
+                  }
+                ],
+                "appreciation": "这首北朝民歌粗犷豪迈，“风吹草低见牛羊”画出水草丰美的动态画卷。"
+              },
+              {
+                "type": "line_puzzle",
+                "prompt": "拼出《夜宿山寺》第一句，感受山寺高楼入云的气势！",
+                "scene": "moonlight",
+                "poem_title": "夜宿山寺",
+                "author": "〔唐〕李白",
+                "context_line": "下句：手可摘星辰。",
+                "chunks": [
+                  "危楼",
+                  "高",
+                  "百尺"
+                ],
+                "rhythm_tip": "“危楼”指高耸的楼，并非危险的楼哦！",
+                "appreciation": "高楼耸入云霄仿佛伸手就能摘下星星，怕惊动天上仙人不敢高声说话。"
+              },
+              {
+                "type": "feihua_eye",
+                "prompt": "飞花令「雪」字令：盖上印章补全《江雪》末句！",
+                "scene": "moonlight",
+                "token_word": "雪",
+                "poem_title": "江雪",
+                "author": "〔唐〕柳宗元",
+                "before_blank": "孤舟蓑笠翁，独钓寒江",
+                "after_blank": "。",
+                "answer": "雪",
+                "options": [
+                  "雪",
+                  "鱼",
+                  "月",
+                  "霜"
+                ],
+                "appreciation": "千山万径人鸟绝迹，唯有老翁冒雪垂钓，画面寂静而孤傲。"
+              }
+            ]
+          },
+          "hanzi": [
+            "苍",
+            "茫",
+            "野",
+            "危",
+            "辰",
+            "孤",
+            "舟",
+            "钓"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "古诗",
+              "二年级",
+              "民歌绝句"
+            ],
+            "knowledge_points": [
+              "literacy.poetry_idioms_g2",
+              "literacy.poetry_idioms_g12"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up"
+            ],
+            "learning_goals": [
+              "背诵理解《敕勒歌》《夜宿山寺》《江雪》",
+              "区分古今字义如危楼、见牛羊"
+            ]
+          }
+        },
+        {
+          "id": "pg-g2-poem-03",
+          "title": "四季名篇：《村居·咏柳·草·绝句·晓出净慈寺》",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "poem_canvas",
+            "title": "四季名篇 · 村居咏柳五首",
+            "theme": "meadow",
+            "intro": "一口气畅游春风放风筝、绿柳垂丝、原上春草与夏日西湖荷花！",
+            "takeaway": "二年级五首四季名诗连闯成功，1–2 年级 23 首必背古诗全收录！",
+            "rounds": [
+              {
+                "type": "imagery_explore",
+                "prompt": "点一点春风村居画卷里的 2 处景物，解锁《村居》！",
+                "scene": "village_kite",
+                "poem_title": "村居",
+                "author": "〔清〕高鼎",
+                "lines": [
+                  "草长莺飞二月天，",
+                  "拂堤杨柳醉春烟。",
+                  "儿童散学归来早，",
+                  "忙趁东风放纸鸢。"
+                ],
+                "hotspots": [
+                  {
+                    "id": "kite",
+                    "label": "东风纸鸢",
+                    "x": 68,
+                    "y": 32,
+                    "line_index": 3,
+                    "note": "纸鸢就是风筝！孩子们放学早早回家，趁着春风放风筝。"
+                  },
+                  {
+                    "id": "cottage",
+                    "label": "草长村居",
+                    "x": 24,
+                    "y": 62,
+                    "line_index": 0,
+                    "note": "农历二月青草抽芽、黄莺飞舞，田园充满春意。"
+                  }
+                ],
+                "appreciation": "把早春的自然风光和儿童放风筝的欢快身影融合得生机勃勃。"
+              },
+              {
+                "type": "line_puzzle",
+                "prompt": "拼出《咏柳》第一句，看看春风把柳树打扮成什么样！",
+                "scene": "spring_willow",
+                "poem_title": "咏柳",
+                "author": "〔唐〕贺知章",
+                "context_line": "下句：万条垂下绿丝绦。",
+                "chunks": [
+                  "碧玉",
+                  "妆成",
+                  "一树高"
+                ],
+                "rhythm_tip": "七言节奏：碧玉 / 妆成 / 一树高，把嫩绿柳叶比作碧玉。",
+                "appreciation": "巧用“碧玉”“绿丝绦”“二月春风似剪刀”写出早春柳树轻盈之美。"
+              },
+              {
+                "type": "feihua_eye",
+                "prompt": "飞花令「春」字令：补全白居易《赋得古原草送别》名句！",
+                "scene": "village_kite",
+                "token_word": "春",
+                "poem_title": "赋得古原草送别",
+                "author": "〔唐〕白居易",
+                "before_blank": "野火烧不尽，",
+                "after_blank": "风吹又生。",
+                "answer": "春",
+                "options": [
+                  "春",
+                  "秋",
+                  "东",
+                  "清"
+                ],
+                "appreciation": "赞美野草顽强不屈的生命力，只要春风一吹便生机盎然。"
+              },
+              {
+                "type": "feihua_eye",
+                "prompt": "飞花令「花」字令：补全杨万里夏日西湖名句！",
+                "scene": "lotus_pond",
+                "token_word": "花",
+                "poem_title": "晓出净慈寺送林子方",
+                "author": "〔宋〕杨万里",
+                "before_blank": "接天莲叶无穷碧，映日荷",
+                "after_blank": "别样红。",
+                "answer": "花",
+                "options": [
+                  "花",
+                  "叶",
+                  "塘",
+                  "香"
+                ],
+                "appreciation": "无边翠绿的莲叶连着天空，朝阳映照下的荷花红得格外娇艳。"
+              },
+              {
+                "type": "line_puzzle",
+                "prompt": "最后一关：拼出杜甫《绝句》有声有色的第一句！",
+                "scene": "spring_willow",
+                "poem_title": "绝句",
+                "author": "〔唐〕杜甫",
+                "context_line": "下句：一行白鹭上青天。",
+                "chunks": [
+                  "两个",
+                  "黄鹂",
+                  "鸣",
+                  "翠柳"
+                ],
+                "rhythm_tip": "“黄、翠、白、青”四种颜色交织，画中有声！",
+                "appreciation": "一句一景、色彩明丽，写尽成都草堂春光之美。"
+              }
+            ]
+          },
+          "hanzi": [
+            "莺",
+            "柳",
+            "鸢",
+            "碧",
+            "莲",
+            "荷",
+            "鹂",
+            "鹭"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "古诗",
+              "二年级",
+              "四季风光"
+            ],
+            "knowledge_points": [
+              "literacy.poetry_idioms_g2",
+              "literacy.poetry_idioms_g12"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_down"
+            ],
+            "learning_goals": [
+              "背诵理解《村居》《咏柳》《草》《绝句》《晓出净慈寺》",
+              "品味色彩与动静意境"
+            ]
+          }
+        },
+        {
+          "id": "pg-g2-idiom-01",
+          "title": "寓言成语剧场 ①：坐井观天·亡羊补牢·揠苗助长",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "idiom_theater",
+            "title": "寓言成语小剧场 ①",
+            "theme": "meadow",
+            "intro": "翻开三幕国风寓言分镜，给每个故事挂上最贴切的成语木匾，再探秘古今词义！",
+            "takeaway": "眼界要开阔、知错立刻改、成长不急躁，寓言成语藏着大智慧！",
+            "rounds": [
+              {
+                "type": "fable_story",
+                "prompt": "翻看三幕寓言故事，选出最符合这个故事的成语木匾！",
+                "scene": "fable_stage",
+                "story_title": "井底的小青蛙",
+                "frames": [
+                  {
+                    "caption": "第一幕 · 井底抬头",
+                    "icon": "frog",
+                    "speech": "青蛙一直住在深井里，每天抬头只看见圆圆的井口。"
+                  },
+                  {
+                    "caption": "第二幕 · 小鸟做客",
+                    "icon": "bird",
+                    "speech": "小鸟飞累了歇在井沿说：我飞了一百多里，天无边无际！"
+                  },
+                  {
+                    "caption": "第三幕 · 固执争辩",
+                    "icon": "frog",
+                    "speech": "青蛙摆手大笑：别骗人啦，天不过井口那么大！"
+                  }
+                ],
+                "answer": "坐井观天",
+                "options": [
+                  "坐井观天",
+                  "亡羊补牢",
+                  "揠苗助长",
+                  "狐假虎威"
+                ],
+                "meaning": "比喻眼界狭小、见识短浅，看问题只看到很小的一部分。"
+              },
+              {
+                "type": "fable_story",
+                "prompt": "翻看养羊人的故事，选出对应的成语木匾！",
+                "scene": "fable_stage",
+                "story_title": "修补破洞的羊圈",
+                "frames": [
+                  {
+                    "caption": "第一幕 · 羊圈破洞",
+                    "icon": "sheep",
+                    "speech": "养羊人的羊圈破了个窟窿，夜里狼钻进来叼走了一只羊。"
+                  },
+                  {
+                    "caption": "第二幕 · 不听劝告",
+                    "icon": "wolf",
+                    "speech": "邻居劝他快修羊圈，他却说羊都丢了还修啥，结果又丢了一只。"
+                  },
+                  {
+                    "caption": "第三幕 · 赶紧修补",
+                    "icon": "farmer",
+                    "speech": "他立刻找木条堵住窟窿，从此再也没有丢过羊！"
+                  }
+                ],
+                "answer": "亡羊补牢",
+                "options": [
+                  "亡羊补牢",
+                  "掩耳盗铃",
+                  "画蛇添足",
+                  "井底之蛙"
+                ],
+                "meaning": "出了差错后及时想办法补救，还不算晚（亡：丢失；牢：羊圈）。"
+              },
+              {
+                "type": "fable_story",
+                "prompt": "翻看宋国农夫拔禾苗的故事，选出对应的成语木匾！",
+                "scene": "fable_stage",
+                "story_title": "心急的种田人",
+                "frames": [
+                  {
+                    "caption": "第一幕 · 盼苗快长",
+                    "icon": "farmer",
+                    "speech": "农夫天天去田里转悠，总嫌禾苗长得太慢了。"
+                  },
+                  {
+                    "caption": "第二幕 · 动手拔苗",
+                    "icon": "tree",
+                    "speech": "他把田里禾苗一棵棵往高处拔了一截，累得筋疲力尽。"
+                  },
+                  {
+                    "caption": "第三幕 · 禾苗枯死",
+                    "icon": "farmer",
+                    "speech": "第二天儿子跑去一看，所有禾苗根都松了，全枯死了！"
+                  }
+                ],
+                "answer": "揠苗助长",
+                "options": [
+                  "揠苗助长",
+                  "守株待兔",
+                  "刻舟求剑",
+                  "自相矛盾"
+                ],
+                "meaning": "比喻违背事物自然发展规律，急于求成反而把事情弄糟。"
+              },
+              {
+                "type": "word_origin_match",
+                "prompt": "古今词义探秘：把左边的寓言成语关键字与右边的现代意思连起来！",
+                "scene": "fable_stage",
+                "pairs": [
+                  {
+                    "id": "w1",
+                    "left": "亡羊补牢 · 亡",
+                    "badge": "古义",
+                    "right": "丢失、逃跑"
+                  },
+                  {
+                    "id": "w2",
+                    "left": "狐假虎威 · 假",
+                    "badge": "古义",
+                    "right": "借用、凭借"
+                  },
+                  {
+                    "id": "w3",
+                    "left": "揠苗助长 · 揠",
+                    "badge": "古义",
+                    "right": "用力拔起"
+                  },
+                  {
+                    "id": "w4",
+                    "left": "掩耳盗铃 · 盗",
+                    "badge": "古义",
+                    "right": "偷窃、偷走"
+                  }
+                ],
+                "summary": "抓住“亡、假、揠、盗”这些古词本义，一下就记牢了四大寓言成语！"
+              }
+            ]
+          },
+          "hanzi": [
+            "井",
+            "观",
+            "亡",
+            "牢",
+            "揠",
+            "苗",
+            "狐",
+            "威"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "成语",
+              "寓言",
+              "二年级"
+            ],
+            "knowledge_points": [
+              "literacy.poetry_idioms_g2",
+              "language.story_retelling"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "learning_goals": [
+              "通过分镜剧场理解坐井观天/亡羊补牢/揠苗助长",
+              "掌握成语中古今关键字词义"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 53,
+      "title": "成语剧场与小古文 ③ · 三年级分类成语与文言入门（G3）",
+      "stage": "grade3_up",
+      "lessons": [
+        {
+          "id": "pg-g3-idiom-01",
+          "title": "分类成语剧场 ②：画龙点睛·刻舟求剑与四季数字成语",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "idiom_theater",
+            "title": "分类成语剧场 ②",
+            "theme": "meadow",
+            "intro": "先看画龙点睛与刻舟求剑两幕经典剧场，再把四季成语与数字成语精准归位！",
+            "takeaway": "你已经积累了 20+ 个高频寓言、四季与数字成语，出口成章啦！",
+            "rounds": [
+              {
+                "type": "fable_story",
+                "prompt": "翻看画家张僧繇画龙的传奇故事，选出正确的成语木匾！",
+                "scene": "fable_stage",
+                "story_title": "安乐寺壁画神龙",
+                "frames": [
+                  {
+                    "caption": "第一幕 · 画龙不点睛",
+                    "icon": "dragon",
+                    "speech": "张僧繇在寺庙墙上画了四条巨龙，却唯独没有点上眼睛。"
+                  },
+                  {
+                    "caption": "第二幕 · 执笔点瞳",
+                    "icon": "scroll",
+                    "speech": "众人请求看看奇迹，他提笔给两条龙轻轻点上了黑亮眼珠。"
+                  },
+                  {
+                    "caption": "第三幕 · 破壁飞天",
+                    "icon": "dragon",
+                    "speech": "霎时雷电交加，点上眼睛的两条龙腾云驾雾飞上天空！"
+                  }
+                ],
+                "answer": "画龙点睛",
+                "options": [
+                  "画龙点睛",
+                  "叶公好龙",
+                  "盲人摸象",
+                  "杯弓蛇影"
+                ],
+                "meaning": "比喻写文章或说话在关键处加上一两句精妙之笔，使内容格外传神。"
+              },
+              {
+                "type": "fable_story",
+                "prompt": "翻看楚人渡江找宝剑的故事，挂上最贴切的成语木匾！",
+                "scene": "fable_stage",
+                "story_title": "船舷刻记号",
+                "frames": [
+                  {
+                    "caption": "第一幕 · 宝剑坠江",
+                    "icon": "boat",
+                    "speech": "楚国人坐船过江，一不小心把心爱的宝剑掉进江水里。"
+                  },
+                  {
+                    "caption": "第二幕 · 船边刻痕",
+                    "icon": "sword",
+                    "speech": "他不慌不忙在船舷刻了一道记号：我的剑就是从这儿掉下去的！"
+                  },
+                  {
+                    "caption": "第三幕 · 船动剑留",
+                    "icon": "boat",
+                    "speech": "船靠岸停下后他从记号处跳下去找，可船已走远，怎么找得到？"
+                  }
+                ],
+                "answer": "刻舟求剑",
+                "options": [
+                  "刻舟求剑",
+                  "南辕北辙",
+                  "掩耳盗铃",
+                  "画蛇添足"
+                ],
+                "meaning": "比喻拘泥成法、不知随着情况变化而变通（舟：小船；求：寻找）。"
+              },
+              {
+                "type": "word_origin_match",
+                "prompt": "四季成语分类归位：把左边的成语和右边的季节画面连起来！",
+                "scene": "spring_willow",
+                "pairs": [
+                  {
+                    "id": "s1",
+                    "left": "春暖花开",
+                    "badge": "春",
+                    "right": "春风温暖、百花盛开"
+                  },
+                  {
+                    "id": "s2",
+                    "left": "骄阳似火",
+                    "badge": "夏",
+                    "right": "盛夏烈日像火一样炙热"
+                  },
+                  {
+                    "id": "s3",
+                    "left": "秋高气爽",
+                    "badge": "秋",
+                    "right": "秋天天空高远、气候凉爽"
+                  },
+                  {
+                    "id": "s4",
+                    "left": "冰天雪地",
+                    "badge": "冬",
+                    "right": "寒冬漫天冰雪、十分寒冷"
+                  }
+                ],
+                "summary": "按春夏秋冬四季分类记成语，写景作文立刻文采飞扬！"
+              },
+              {
+                "type": "word_origin_match",
+                "prompt": "数字与身体成语探秘：把左边的成语和右边的意思配对！",
+                "scene": "fable_stage",
+                "pairs": [
+                  {
+                    "id": "n1",
+                    "left": "百发百中",
+                    "badge": "数字",
+                    "right": "形容射箭或预测非常准确"
+                  },
+                  {
+                    "id": "n2",
+                    "left": "四面八方",
+                    "badge": "数字",
+                    "right": "泛指周围各个方向"
+                  },
+                  {
+                    "id": "n3",
+                    "left": "提心吊胆",
+                    "badge": "身体",
+                    "right": "形容十分担心害怕"
+                  },
+                  {
+                    "id": "n4",
+                    "left": "手忙脚乱",
+                    "badge": "身体",
+                    "right": "形容做事慌张没有条理"
+                  }
+                ],
+                "summary": "数字成语和身体部位成语形象生动，记得在日常说话和作文中活用哦！"
+              }
+            ]
+          },
+          "hanzi": [
+            "睛",
+            "舟",
+            "剑",
+            "暖",
+            "爽",
+            "百",
+            "吊",
+            "慌"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "成语",
+              "分类积累",
+              "三年级"
+            ],
+            "knowledge_points": [
+              "literacy.homophone_idiom_g3",
+              "literacy.poetry_idioms_g2"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "learning_goals": [
+              "理解画龙点睛/刻舟求剑寓言典故",
+              "按四季/数字/身体主题分类掌握高频成语"
+            ]
+          }
+        },
+        {
+          "id": "pg-g3-poem-01",
+          "title": "三年级名诗飞花令：《山行·望天门山·饮湖上初晴后雨》",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "poem_canvas",
+            "title": "山水诗画 · 山行与西湖",
+            "theme": "forest",
+            "intro": "漫步深秋红枫山径，顺江望天门山开，再赏晴雨皆美的西湖！",
+            "takeaway": "唐宋山水绝句如画般动人，写景观察法学到手啦！",
+            "rounds": [
+              {
+                "type": "imagery_explore",
+                "prompt": "点一点深秋山林画卷里的 2 处景物，解锁杜牧《山行》！",
+                "scene": "waterfall_mountain",
+                "poem_title": "山行",
+                "author": "〔唐〕杜牧",
+                "lines": [
+                  "远上寒山石径斜，",
+                  "白云生处有人家。",
+                  "停车坐爱枫林晚，",
+                  "霜叶红于二月花。"
+                ],
+                "hotspots": [
+                  {
+                    "id": "path",
+                    "label": "石径人家",
+                    "x": 28,
+                    "y": 46,
+                    "line_index": 1,
+                    "note": "弯弯曲曲的石子路伸向寒山深处，白云缭绕处还有几户人家。"
+                  },
+                  {
+                    "id": "maple",
+                    "label": "霜叶枫红",
+                    "x": 74,
+                    "y": 30,
+                    "line_index": 3,
+                    "note": "经霜打过的枫叶红得比二月的春花还要鲜艳（坐：因为）。"
+                  }
+                ],
+                "appreciation": "打破“悲秋”传统，赞美秋霜枫叶胜过春花的生机与绚丽。"
+              },
+              {
+                "type": "line_puzzle",
+                "prompt": "拼出李白《望天门山》动态十足的第三句！",
+                "scene": "waterfall_mountain",
+                "poem_title": "望天门山",
+                "author": "〔唐〕李白",
+                "context_line": "下句：孤帆一片日边来。",
+                "chunks": [
+                  "两岸",
+                  "青山",
+                  "相对",
+                  "出"
+                ],
+                "rhythm_tip": "一个“出”字，写出乘船行进时两岸青山迎面扑来的动态感！",
+                "appreciation": "碧水东流、青山相对、红日白帆，画卷宏伟壮阔。"
+              },
+              {
+                "type": "feihua_eye",
+                "prompt": "飞花令「宜」字令：选出诗眼补全苏轼咏西湖名句！",
+                "scene": "lotus_pond",
+                "token_word": "宜",
+                "poem_title": "饮湖上初晴后雨",
+                "author": "〔宋〕苏轼",
+                "before_blank": "欲把西湖比西子，淡妆浓抹总相",
+                "after_blank": "。",
+                "answer": "宜",
+                "options": [
+                  "宜",
+                  "同",
+                  "似",
+                  "依"
+                ],
+                "appreciation": "晴天水光潋滟、雨天山色空蒙，无论淡妆浓抹都恰到好处。"
+              }
+            ]
+          },
+          "hanzi": [
+            "径",
+            "斜",
+            "枫",
+            "霜",
+            "楚",
+            "帆",
+            "妆",
+            "宜"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "古诗",
+              "三年级",
+              "山水写景"
+            ],
+            "knowledge_points": [
+              "literacy.classical_chinese_intro_g3",
+              "literacy.homophone_idiom_g3"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_up"
+            ],
+            "learning_goals": [
+              "背诵赏析《山行》《望天门山》《饮湖上初晴后雨》",
+              "体会“坐”“出”“宜”炼字之妙"
+            ]
+          }
+        },
+        {
+          "id": "pg-g3-classical-01",
+          "title": "小古文竹简 ①：《司马光》（破瓮救友）",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "bamboo_scroll",
+            "title": "竹简小古文 · 司马光",
+            "theme": "forest",
+            "intro": "欢迎来到三年级第一篇课内小古文！先给竹简点上红斜杠断句，再解开古文词义！",
+            "takeaway": "司马光沉着冷静、逆向思考砸缸放水救友，短短 30 字精彩绝伦！",
+            "rounds": [
+              {
+                "type": "slash_break",
+                "prompt": "点击竹简字与字之间的缝隙，标出《司马光》前半句的 2 处停顿！",
+                "scene": "bamboo_courtyard",
+                "work_title": "司马光",
+                "source": "《宋史·司马光传》",
+                "raw_text": "群儿戏于庭一儿登瓮足跌没水中",
+                "breaks": [
+                  5,
+                  9
+                ],
+                "punctuated": "群儿戏于庭，一儿登瓮，足跌没水中。",
+                "translation": "一群孩子在庭院里玩耍，一个孩子爬上大缸，脚一滑掉进水里被淹没了。",
+                "hint": "按三件事断句：群儿戏于庭 / 一儿登瓮 / 足跌没水中。"
+              },
+              {
+                "type": "gloss_pair",
+                "prompt": "把《司马光》里的文言关键字与现代解释一一配对！",
+                "scene": "bamboo_courtyard",
+                "work_title": "司马光",
+                "excerpt": "群儿戏于庭，一儿登瓮，足跌没水中。众皆弃去，光持石击瓮破之，水迸，儿得活。",
+                "pairs": [
+                  {
+                    "id": "sm1",
+                    "word": "庭",
+                    "meaning": "庭院"
+                  },
+                  {
+                    "id": "sm2",
+                    "word": "瓮",
+                    "meaning": "口小肚大的陶器大缸"
+                  },
+                  {
+                    "id": "sm3",
+                    "word": "皆",
+                    "meaning": "全、都"
+                  },
+                  {
+                    "id": "sm4",
+                    "word": "迸",
+                    "meaning": "水流猛然涌出"
+                  }
+                ]
+              },
+              {
+                "type": "meaning_quest",
+                "prompt": "通读《司马光》全文，选出司马光救人的机智做法！",
+                "scene": "bamboo_courtyard",
+                "work_title": "司马光",
+                "source": "《宋史·司马光传》",
+                "full_text": "群儿戏于庭，一儿登瓮，足跌没水中。众皆弃去，光持石击瓮破之，水迸，儿得活。",
+                "question": "别的小伙伴都吓跑了，司马光是怎样救出掉进大缸的孩子的？",
+                "answer": "沉着冷静，拿石头砸破大缸让水涌出来",
+                "options": [
+                  "沉着冷静，拿石头砸破大缸让水涌出来",
+                  "自己爬进大缸把小伙伴拉上来",
+                  "跑回屋里慢慢找梯子",
+                  "站在旁边大哭等待路人帮忙"
+                ],
+                "takeaway": "别人都想让人离开水，司马光巧用“破瓮放水”让水离开人，沉着又机智！"
+              }
+            ]
+          },
+          "hanzi": [
+            "司",
+            "庭",
+            "登",
+            "瓮",
+            "跌",
+            "皆",
+            "持",
+            "迸"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "小古文",
+              "竹简断句",
+              "司马光"
+            ],
+            "knowledge_points": [
+              "literacy.classical_chinese_intro_g3",
+              "language.story_retelling"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_up"
+            ],
+            "learning_goals": [
+              "掌握《司马光》朗读停顿与断句",
+              "借助注释理解庭/瓮/皆/迸并复述故事"
+            ]
+          }
+        },
+        {
+          "id": "pg-g3-classical-02",
+          "title": "小古文竹简 ②：《守株待兔》（寓言思辨）",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "bamboo_scroll",
+            "title": "竹简小古文 · 守株待兔",
+            "theme": "meadow",
+            "intro": "给《守株待兔》的竹简点上断句，辨一辨古语里的“走”和今天有什么不同！",
+            "takeaway": "把偶然当成必然、不劳而获终究一无所获，唯有踏实努力才靠谱！",
+            "rounds": [
+              {
+                "type": "slash_break",
+                "prompt": "点击竹简字缝，给《守株待兔》的核心句标出 2 处停顿！",
+                "scene": "bamboo_courtyard",
+                "work_title": "守株待兔",
+                "source": "《韩非子·五蠹》",
+                "raw_text": "兔走触株折颈而死因释其耒而守株冀复得兔",
+                "breaks": [
+                  4,
+                  8,
+                  15
+                ],
+                "punctuated": "兔走触株，折颈而死。因释其耒而守株，冀复得兔。",
+                "translation": "一只野兔疾跑撞在树桩上，撞断脖子死了。于是他放下农具守在树桩旁，希望能再捡到兔子。",
+                "hint": "分四小句：兔走触株 / 折颈而死 / 因释其耒而守株 / 冀复得兔。"
+              },
+              {
+                "type": "gloss_pair",
+                "prompt": "古今词义大发现：把《守株待兔》的文言关键词和白话意思配对！",
+                "scene": "bamboo_courtyard",
+                "work_title": "守株待兔",
+                "excerpt": "宋人有耕者。田中有株。兔走触株，折颈而死。因释其耒而守株，冀复得兔。兔不可复得，而身为宋国笑。",
+                "pairs": [
+                  {
+                    "id": "sz1",
+                    "word": "走",
+                    "meaning": "跑、疾奔（古义）"
+                  },
+                  {
+                    "id": "sz2",
+                    "word": "触",
+                    "meaning": "撞到"
+                  },
+                  {
+                    "id": "sz3",
+                    "word": "释",
+                    "meaning": "放下"
+                  },
+                  {
+                    "id": "sz4",
+                    "word": "冀",
+                    "meaning": "希望"
+                  }
+                ]
+              },
+              {
+                "type": "meaning_quest",
+                "prompt": "读完《守株待兔》全文，想想那个宋国农夫为什么被全国人笑话？",
+                "scene": "bamboo_courtyard",
+                "work_title": "守株待兔",
+                "source": "《韩非子·五蠹》",
+                "full_text": "宋人有耕者。田中有株。兔走触株，折颈而死。因释其耒而守株，冀复得兔。兔不可复得，而身为宋国笑。",
+                "question": "农夫“身为宋国笑”的根本原因是什么？",
+                "answer": "把偶然捡兔当成常态，放弃耕种妄想不劳而获",
+                "options": [
+                  "把偶然捡兔当成常态，放弃耕种妄想不劳而获",
+                  "他选的树桩不够高大结实",
+                  "野兔跑得太快他没有追上",
+                  "他不会做美味的烤兔子"
+                ],
+                "takeaway": "好运可遇不可求，主动耕耘、踏实努力才能收获稳稳的果实！"
+              }
+            ]
+          },
+          "hanzi": [
+            "宋",
+            "耕",
+            "株",
+            "触",
+            "颈",
+            "释",
+            "耒",
+            "冀"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "小古文",
+              "竹简断句",
+              "守株待兔"
+            ],
+            "knowledge_points": [
+              "literacy.classical_chinese_intro_g3",
+              "literacy.homophone_idiom_g3"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_down"
+            ],
+            "learning_goals": [
+              "准确断句朗读《守株待兔》",
+              "掌握古今异义词“走=跑”“释=放下”“冀=希望”"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 54,
+      "title": "小古文与边塞田园 ④ · 四年级群读与诗词鉴赏（G4）",
+      "stage": "grade4_up",
+      "lessons": [
+        {
+          "id": "pg-g4-classical-01",
+          "title": "小古文竹简 ③：《精卫填海》（神话志向）",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "bamboo_scroll",
+            "title": "竹简小古文 · 精卫填海",
+            "theme": "ocean",
+            "intro": "走进《山海经》古老神话，在竹简上标出停顿，感受精卫矢志不渝的力量！",
+            "takeaway": "小小精卫衔木石填东海，千年传颂执着坚韧的精神！",
+            "rounds": [
+              {
+                "type": "slash_break",
+                "prompt": "给《精卫填海》竹简标出 2 处停顿，读出节奏感！",
+                "scene": "bamboo_courtyard",
+                "work_title": "精卫填海",
+                "source": "《山海经·北山经》",
+                "raw_text": "女娃游于东海溺而不返故为精卫",
+                "breaks": [
+                  6,
+                  10
+                ],
+                "punctuated": "女娃游于东海，溺而不返，故为精卫。",
+                "translation": "炎帝的小女儿女娃去东海游玩，溺水身亡再没回来，因此化为精卫鸟。",
+                "hint": "按因果顺序断句：女娃游于东海 / 溺而不返 / 故为精卫。"
+              },
+              {
+                "type": "gloss_pair",
+                "prompt": "把《精卫填海》中的文言关键字和现代释义连起来！",
+                "scene": "bamboo_courtyard",
+                "work_title": "精卫填海",
+                "excerpt": "炎帝之少女，名曰女娃。女娃游于东海，溺而不返，故为精卫，常衔西山之木石，以堙于东海。",
+                "pairs": [
+                  {
+                    "id": "jw1",
+                    "word": "少女",
+                    "meaning": "小女儿（古义）"
+                  },
+                  {
+                    "id": "jw2",
+                    "word": "溺",
+                    "meaning": "溺水、淹没"
+                  },
+                  {
+                    "id": "jw3",
+                    "word": "故",
+                    "meaning": "因此、所以"
+                  },
+                  {
+                    "id": "jw4",
+                    "word": "堙",
+                    "meaning": "填塞"
+                  }
+                ]
+              },
+              {
+                "type": "meaning_quest",
+                "prompt": "读完《精卫填海》，说说这个神话最打动人的精神是什么？",
+                "scene": "bamboo_courtyard",
+                "work_title": "精卫填海",
+                "source": "《山海经·北山经》",
+                "full_text": "炎帝之少女，名曰女娃。女娃游于东海，溺而不返，故为精卫，常衔西山之木石，以堙于东海。",
+                "question": "精卫鸟“常衔西山之木石，以堙于东海”赞美了什么品质？",
+                "answer": "面对巨大困难仍不屈不挠、坚持到底的毅力",
+                "options": [
+                  "面对巨大困难仍不屈不挠、坚持到底的毅力",
+                  "喜欢到处收集西山的小树枝筑巢",
+                  "害怕大海从此再也不敢靠近水边",
+                  "想在东海边搭一座漂亮的小石桥"
+                ],
+                "takeaway": "“精卫填海”象征古人征服自然、不畏艰难、持之以恒的伟大志向！"
+              }
+            ]
+          },
+          "hanzi": [
+            "帝",
+            "曰",
+            "溺",
+            "返",
+            "衔",
+            "堙",
+            "精",
+            "卫"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "小古文",
+              "竹简断句",
+              "精卫填海"
+            ],
+            "knowledge_points": [
+              "literacy.classical_chinese_g4",
+              "literacy.classical_chinese_intro_g3"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "learning_goals": [
+              "准确断句朗读《精卫填海》",
+              "理解古义“少女=小女儿”“堙=填塞”与神话精神"
+            ]
+          }
+        },
+        {
+          "id": "pg-g4-classical-02",
+          "title": "小古文竹简 ④：《王戎不取道旁李》（观察推理）",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "bamboo_scroll",
+            "title": "竹简小古文 · 王戎不取道旁李",
+            "theme": "forest",
+            "intro": "七岁王戎一眼识破道旁苦李！先在竹简断句，再一起体验古人的严谨推理！",
+            "takeaway": "遇事不盲从、多观察勤思考，这就是王戎的智慧！",
+            "rounds": [
+              {
+                "type": "slash_break",
+                "prompt": "给《王戎不取道旁李》竹简标出 2 处停顿！",
+                "scene": "bamboo_courtyard",
+                "work_title": "王戎不取道旁李",
+                "source": "《世说新语·雅量》",
+                "raw_text": "看道边李树多子折枝诸儿竞走取之唯戎不动",
+                "breaks": [
+                  9,
+                  15
+                ],
+                "punctuated": "看道边李树多子折枝，诸儿竞走取之，唯戎不动。",
+                "translation": "看见路边李树结满果实压弯树枝，孩子们争着跑去摘，只有王戎站在原地不动。",
+                "hint": "分三段画面：看道边李树多子折枝 / 诸儿竞走取之 / 唯戎不动。"
+              },
+              {
+                "type": "gloss_pair",
+                "prompt": "解开《王戎不取道旁李》的 4 个核心古词密码！",
+                "scene": "bamboo_courtyard",
+                "work_title": "王戎不取道旁李",
+                "excerpt": "王戎七岁，尝与诸小儿游。看道边李树多子折枝，诸儿竞走取之，唯戎不动。人问之，答曰：“树在道边而多子，此必苦李。”取之，信然。",
+                "pairs": [
+                  {
+                    "id": "wr1",
+                    "word": "尝",
+                    "meaning": "曾经"
+                  },
+                  {
+                    "id": "wr2",
+                    "word": "竞走",
+                    "meaning": "争着跑过去"
+                  },
+                  {
+                    "id": "wr3",
+                    "word": "唯",
+                    "meaning": "只有"
+                  },
+                  {
+                    "id": "wr4",
+                    "word": "信然",
+                    "meaning": "的确如此"
+                  }
+                ]
+              },
+              {
+                "type": "meaning_quest",
+                "prompt": "品读《王戎不取道旁李》，王戎的推理逻辑是什么？",
+                "scene": "bamboo_courtyard",
+                "work_title": "王戎不取道旁李",
+                "source": "《世说新语·雅量》",
+                "full_text": "王戎七岁，尝与诸小儿游。看道边李树多子折枝，诸儿竞走取之，唯戎不动。人问之，答曰：“树在道边而多子，此必苦李。”取之，信然。",
+                "question": "王戎还没尝过，为什么断定路边李树上结的“此必苦李”？",
+                "answer": "如果李子甘甜，长在人来人往的路边早就被摘光了",
+                "options": [
+                  "如果李子甘甜，长在人来人往的路边早就被摘光了",
+                  "树枝被压弯说明李子还没熟透",
+                  "王戎个子太小够不到树上的李子",
+                  "路边的李树通常都不允许行人采摘"
+                ],
+                "takeaway": "善于从日常现象中做反推思考，不人云亦云，就是优秀的逻辑力！"
+              }
+            ]
+          },
+          "hanzi": [
+            "戎",
+            "尝",
+            "诸",
+            "竞",
+            "唯",
+            "折",
+            "苦",
+            "信"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "小古文",
+              "竹简断句",
+              "逻辑推理"
+            ],
+            "knowledge_points": [
+              "literacy.classical_chinese_g4",
+              "literacy.classical_chinese_intro_g3"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "learning_goals": [
+              "准确断句朗读《王戎不取道旁李》",
+              "学习通过观察生活常理进行严谨推理"
+            ]
+          }
+        },
+        {
+          "id": "pg-g4-classical-03",
+          "title": "小古文竹简 ⑤：《囊萤夜读·铁杵成针》（勤学双璧）",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "bamboo_scroll",
+            "title": "竹简小古文 · 囊萤与铁杵",
+            "theme": "night",
+            "intro": "走近车胤借萤火夜读、李白见老媪磨铁杵的勤学佳话！",
+            "takeaway": "囊萤夜读勤奋好学，铁杵成针功到自然成！",
+            "rounds": [
+              {
+                "type": "slash_break",
+                "prompt": "给《囊萤夜读》开头竹简标出 2 处停顿！",
+                "scene": "bamboo_courtyard",
+                "work_title": "囊萤夜读",
+                "source": "《晋书·车胤传》",
+                "raw_text": "胤恭勤不倦博学多通家贫不常得油",
+                "breaks": [
+                  5,
+                  9
+                ],
+                "punctuated": "胤恭勤不倦，博学多通。家贫不常得油。",
+                "translation": "车胤肃敬勤勉不知疲倦，知识广博通达。家里贫穷不能经常买到灯油。",
+                "hint": "分三小句：胤恭勤不倦 / 博学多通 / 家贫不常得油。"
+              },
+              {
+                "type": "gloss_pair",
+                "prompt": "把《囊萤夜读》与《铁杵成针》里的 4 个重点词与解释连线！",
+                "scene": "bamboo_courtyard",
+                "work_title": "囊萤夜读·铁杵成针",
+                "excerpt": "胤恭勤不倦，夏月则练囊盛数十萤火以照书。太白过是溪，逢老媪方磨铁杵，感其意，还卒业。",
+                "pairs": [
+                  {
+                    "id": "ny1",
+                    "word": "恭勤",
+                    "meaning": "肃敬勤勉"
+                  },
+                  {
+                    "id": "ny2",
+                    "word": "练囊",
+                    "meaning": "白色薄绢做的口袋"
+                  },
+                  {
+                    "id": "ny3",
+                    "word": "方",
+                    "meaning": "正在"
+                  },
+                  {
+                    "id": "ny4",
+                    "word": "卒业",
+                    "meaning": "完成学业"
+                  }
+                ]
+              },
+              {
+                "type": "meaning_quest",
+                "prompt": "读完《铁杵成针》，李白为什么“感其意，还卒业”？",
+                "scene": "bamboo_courtyard",
+                "work_title": "铁杵成针",
+                "source": "《方舆胜览》",
+                "full_text": "磨针溪，在象耳山下。世传李太白读书山中，未成，弃去。过是溪，逢老媪方磨铁杵。问之，曰：“欲作针。”太白感其意，还卒业。",
+                "question": "李白看到老奶奶要把粗铁棒磨成绣花针，受到什么触动？",
+                "answer": "明白只要下苦功夫坚持不懈，再难的学业也能学成",
+                "options": [
+                  "明白只要下苦功夫坚持不懈，再难的学业也能学成",
+                  "觉得小溪边风景太美想留下来画画",
+                  "想帮老奶奶一起打铁做农具",
+                  "觉得自己下山太累了只好回山里休息"
+                ],
+                "takeaway": "“只要功夫深，铁杵磨成针”，学习最怕半途而废，坚持就会发光！"
+              }
+            ]
+          },
+          "hanzi": [
+            "胤",
+            "恭",
+            "倦",
+            "囊",
+            "萤",
+            "媪",
+            "杵",
+            "卒"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "小古文",
+              "竹简断句",
+              "勤学励志"
+            ],
+            "knowledge_points": [
+              "literacy.classical_chinese_g4",
+              "literacy.homophone_idiom_g3"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "learning_goals": [
+              "掌握《囊萤夜读》《铁杵成针》文言断句与注释",
+              "领悟坚持勤学的可贵品质"
+            ]
+          }
+        },
+        {
+          "id": "pg-g4-poem-01",
+          "title": "四年级边塞与田园：《出塞·凉州词·宿新市徐公店·四时田园》",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "poem_canvas",
+            "title": "边塞豪情与田园雅趣",
+            "theme": "meadow",
+            "intro": "一边是万里长征的边塞明月，一边是菜花蝶舞的宋代田园，一起鉴赏吧！",
+            "takeaway": "盛唐边塞诗豪迈苍凉，南宋田园诗清新闲适，对比赏析更有味！",
+            "rounds": [
+              {
+                "type": "imagery_explore",
+                "prompt": "点一点边塞大漠画卷里的 2 处景物，品读王昌龄《出塞》！",
+                "scene": "frontier_desert",
+                "poem_title": "出塞",
+                "author": "〔唐〕王昌龄",
+                "lines": [
+                  "秦时明月汉时关，",
+                  "万里长征人未还。",
+                  "但使龙城飞将在，",
+                  "不教胡马度阴山。"
+                ],
+                "hotspots": [
+                  {
+                    "id": "pass",
+                    "label": "边关烽火",
+                    "x": 24,
+                    "y": 58,
+                    "line_index": 0,
+                    "note": "从秦汉延续至今的明月与边关，写出戍边征战历史之悠久。"
+                  },
+                  {
+                    "id": "desert_sun",
+                    "label": "大漠长征",
+                    "x": 68,
+                    "y": 42,
+                    "line_index": 3,
+                    "note": "盼望像李广一样的良将镇守边疆，守护家国安宁（教读 jiāo）。"
+                  }
+                ],
+                "appreciation": "被誉为“唐人七绝压卷之作”，苍凉雄壮中饱含保家卫国之志。"
+              },
+              {
+                "type": "line_puzzle",
+                "prompt": "拼出王翰《凉州词》豪情万丈的第一句！",
+                "scene": "frontier_desert",
+                "poem_title": "凉州词",
+                "author": "〔唐〕王翰",
+                "context_line": "下句：欲饮琵琶马上催。",
+                "chunks": [
+                  "葡萄",
+                  "美酒",
+                  "夜光杯"
+                ],
+                "rhythm_tip": "七言节奏：葡萄 / 美酒 / 夜光杯，色彩绚丽、气势豪迈。",
+                "appreciation": "写出边塞将士战前畅饮的豪迈气概与从容无畏的英雄本色。"
+              },
+              {
+                "type": "feihua_eye",
+                "prompt": "飞花令「蝶」字令：补全杨万里《宿新市徐公店》童趣名句！",
+                "scene": "village_kite",
+                "token_word": "蝶",
+                "poem_title": "宿新市徐公店",
+                "author": "〔宋〕杨万里",
+                "before_blank": "儿童急走追黄",
+                "after_blank": "，飞入菜花无处寻。",
+                "answer": "蝶",
+                "options": [
+                  "蝶",
+                  "莺",
+                  "蜂",
+                  "燕"
+                ],
+                "appreciation": "黄色的蝴蝶飞进金黄油菜花丛瞬间隐身，抓拍出田园最生动的一幕。"
+              },
+              {
+                "type": "feihua_eye",
+                "prompt": "飞花令「人」字令：补全范成大《四时田园杂兴》宁静之句！",
+                "scene": "village_kite",
+                "token_word": "人",
+                "poem_title": "四时田园杂兴（其二十五）",
+                "author": "〔宋〕范成大",
+                "before_blank": "日长篱落无",
+                "after_blank": "过，惟有蜻蜓蛱蝶飞。",
+                "answer": "人",
+                "options": [
+                  "人",
+                  "车",
+                  "鸟",
+                  "风"
+                ],
+                "appreciation": "初夏白昼渐长，农人都下田忙碌去了，篱笆旁唯有蜻蜓蝴蝶飞舞，以动衬静。"
+              }
+            ]
+          },
+          "hanzi": [
+            "塞",
+            "秦",
+            "征",
+            "葡",
+            "萄",
+            "琵",
+            "篱",
+            "蝶"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "边塞诗",
+              "田园诗",
+              "四年级"
+            ],
+            "knowledge_points": [
+              "literacy.classical_chinese_g4",
+              "literacy.poetry_idioms_g2"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "learning_goals": [
+              "鉴赏《出塞》《凉州词》《宿新市徐公店》《四时田园杂兴》",
+              "对比边塞豪情与田园闲趣"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 55,
+      "title": "小古文思辨与家国情怀 ⑤ · 五年级文言思辨与名篇（G5）",
+      "stage": "grade5_down",
+      "lessons": [
+        {
+          "id": "pg-g5-classical-01",
+          "title": "小古文竹简 ⑥：《自相矛盾》（逻辑思辨）",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "bamboo_scroll",
+            "title": "竹简小古文 · 自相矛盾",
+            "theme": "meadow",
+            "intro": "楚人夸口矛最锋利、盾最坚固，旁人一句反问让他哑口无言！来竹简断句拆解逻辑吧！",
+            "takeaway": "说话办事要前后一致、实事求是，不可夸大其词自相矛盾！",
+            "rounds": [
+              {
+                "type": "slash_break",
+                "prompt": "给《自相矛盾》最精彩的辩论句标出 3 处停顿！",
+                "scene": "bamboo_courtyard",
+                "work_title": "自相矛盾",
+                "source": "《韩非子·难一》",
+                "raw_text": "以子之矛陷子之盾何如其人弗能应也",
+                "breaks": [
+                  4,
+                  8,
+                  10
+                ],
+                "punctuated": "以子之矛，陷子之盾，何如？其人弗能应也。",
+                "translation": "用你的矛去刺你的盾，会怎么样呢？卖矛和盾的人回答不上来了。",
+                "hint": "分四处停顿：以子之矛 / 陷子之盾 / 何如 / 其人弗能应也。"
+              },
+              {
+                "type": "gloss_pair",
+                "prompt": "把《自相矛盾》中的 4 个关键文言词与现代意思配对！",
+                "scene": "bamboo_courtyard",
+                "work_title": "自相矛盾",
+                "excerpt": "楚人有鬻盾与矛者，誉之曰：“吾盾之坚，物莫能陷也。”又誉其矛曰：“吾矛之利，于物无不陷也。”或曰：“以子之矛陷子之盾，何如？”其人弗能应也。",
+                "pairs": [
+                  {
+                    "id": "md1",
+                    "word": "鬻",
+                    "meaning": "卖、售卖"
+                  },
+                  {
+                    "id": "md2",
+                    "word": "誉",
+                    "meaning": "夸耀、称赞"
+                  },
+                  {
+                    "id": "md3",
+                    "word": "陷",
+                    "meaning": "刺破、穿透"
+                  },
+                  {
+                    "id": "md4",
+                    "word": "弗能应",
+                    "meaning": "回答不上来"
+                  }
+                ]
+              },
+              {
+                "type": "meaning_quest",
+                "prompt": "思辨挑战：面对旁观者的提问，楚人为什么“弗能应也”？",
+                "scene": "bamboo_courtyard",
+                "work_title": "自相矛盾",
+                "source": "《韩非子·难一》",
+                "full_text": "楚人有鬻盾与矛者，誉之曰：“吾盾之坚，物莫能陷也。”又誉其矛曰：“吾矛之利，于物无不陷也。”或曰：“以子之矛陷子之盾，何如？”其人弗能应也。夫不可陷之盾与无不陷之矛，不可同世而立。",
+                "question": "为什么楚人无论回答“能刺破”还是“刺不破”，都会自己打脸？",
+                "answer": "说刺破则盾不坚，说刺不破则矛不利，两句吹牛互相抵触",
+                "options": [
+                  "说刺破则盾不坚，说刺不破则矛不利，两句吹牛互相抵触",
+                  "因为楚人把矛和盾落在家中没带出来",
+                  "因为旁观者声音太大吓到了楚人",
+                  "因为楚人想留着矛和盾自己使用不愿卖"
+                ],
+                "takeaway": "“夫不可陷之盾与无不陷之矛，不可同世而立”，逻辑自洽是思辨的第一步！"
+              }
+            ]
+          },
+          "hanzi": [
+            "矛",
+            "盾",
+            "鬻",
+            "誉",
+            "吾",
+            "陷",
+            "弗",
+            "立"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "小古文",
+              "竹简断句",
+              "逻辑思辨"
+            ],
+            "knowledge_points": [
+              "literacy.classical_chinese_g5",
+              "literacy.classical_chinese_g4"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "learning_goals": [
+              "掌握《自相矛盾》断句与鬻/誉/陷/弗能应词义",
+              "剖析两难反问背后的逻辑矛盾"
+            ]
+          }
+        },
+        {
+          "id": "pg-g5-classical-02",
+          "title": "小古文竹简 ⑦：《杨氏之子》（言语机智）",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "bamboo_scroll",
+            "title": "竹简小古文 · 杨氏之子",
+            "theme": "forest",
+            "intro": "九岁孩童巧借姓氏幽默应答长辈，礼貌又机敏！来竹简工坊细细品读！",
+            "takeaway": "杨氏之子“未闻孔雀是夫子家禽”，以退为进、幽默得体！",
+            "rounds": [
+              {
+                "type": "slash_break",
+                "prompt": "给《杨氏之子》开头竹简标出 3 处停顿！",
+                "scene": "bamboo_courtyard",
+                "work_title": "杨氏之子",
+                "source": "《世说新语·言语》",
+                "raw_text": "梁国杨氏子九岁甚聪惠孔君平诣其父父不在",
+                "breaks": [
+                  7,
+                  10,
+                  16
+                ],
+                "punctuated": "梁国杨氏子九岁，甚聪惠。孔君平诣其父，父不在。",
+                "translation": "梁国姓杨人家的孩子九岁了，非常聪明机智。孔君平来拜访他的父亲，恰巧父亲不在家。",
+                "hint": "分四处停顿：梁国杨氏子九岁 / 甚聪惠 / 孔君平诣其父 / 父不在。"
+              },
+              {
+                "type": "gloss_pair",
+                "prompt": "把《杨氏之子》的 4 个核心古词与现代释义连线！",
+                "scene": "bamboo_courtyard",
+                "work_title": "杨氏之子",
+                "excerpt": "梁国杨氏子九岁，甚聪惠。孔君平诣其父，父不在，乃呼儿出。为设果，果有杨梅。孔指以示儿曰：“此是君家果。”儿应声答曰：“未闻孔雀是夫子家禽。”",
+                "pairs": [
+                  {
+                    "id": "ys1",
+                    "word": "甚",
+                    "meaning": "很、非常"
+                  },
+                  {
+                    "id": "ys2",
+                    "word": "惠",
+                    "meaning": "同“慧”，有智慧"
+                  },
+                  {
+                    "id": "ys3",
+                    "word": "诣",
+                    "meaning": "拜访"
+                  },
+                  {
+                    "id": "ys4",
+                    "word": "家禽",
+                    "meaning": "您家的鸟（古义非今义）"
+                  }
+                ]
+              },
+              {
+                "type": "meaning_quest",
+                "prompt": "品读对话：杨氏之子的回答究竟妙在哪里？",
+                "scene": "bamboo_courtyard",
+                "work_title": "杨氏之子",
+                "source": "《世说新语·言语》",
+                "full_text": "梁国杨氏子九岁，甚聪惠。孔君平诣其父，父不在，乃呼儿出。为设果，果有杨梅。孔指以示儿曰：“此是君家果。”儿应声答曰：“未闻孔雀是夫子家禽。”",
+                "question": "为什么说“未闻孔雀是夫子家禽”比直接说“孔雀是夫子家禽”更妙？",
+                "answer": "既机智借孔姓反击，又用“未闻”委婉含蓄，不失对长辈的礼貌",
+                "options": [
+                  "既机智借孔姓反击，又用“未闻”委婉含蓄，不失对长辈的礼貌",
+                  "因为杨氏之子真的没见过孔雀长什么样",
+                  "因为他不想把杨梅分给孔君平吃",
+                  "因为孔君平家里养了很多孔雀"
+                ],
+                "takeaway": "善用婉转的否定句“未闻”，既显思维敏捷，又显家教修养，堪称言语典范！"
+              }
+            ]
+          },
+          "hanzi": [
+            "梁",
+            "聪",
+            "惠",
+            "诣",
+            "乃",
+            "设",
+            "禽",
+            "闻"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "小古文",
+              "竹简断句",
+              "言语艺术"
+            ],
+            "knowledge_points": [
+              "literacy.classical_chinese_g5",
+              "literacy.classical_chinese_g4"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "learning_goals": [
+              "准确断句朗读《杨氏之子》",
+              "辨析“家禽”古今异义并赏析应答机智与礼貌"
+            ]
+          }
+        },
+        {
+          "id": "pg-g5-classical-03",
+          "title": "小古文竹简 ⑧：《古人谈读书》（治学良法）",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "bamboo_scroll",
+            "title": "竹简小古文 · 古人谈读书",
+            "theme": "ocean",
+            "intro": "聆听孔子与朱熹跨越千年的读书秘籍，在竹简上断出清晰节奏！",
+            "takeaway": "敏而好学、不耻下问、心到眼到口到，好方法让读书事半功倍！",
+            "rounds": [
+              {
+                "type": "slash_break",
+                "prompt": "给《论语》读书名言竹简标出 3 处停顿！",
+                "scene": "bamboo_courtyard",
+                "work_title": "古人谈读书（一）",
+                "source": "《论语》",
+                "raw_text": "敏而好学不耻下问默而识之学而不厌",
+                "breaks": [
+                  4,
+                  8,
+                  12
+                ],
+                "punctuated": "敏而好学，不耻下问。默而识之，学而不厌。",
+                "translation": "聪敏勤勉又爱学习，不以向不如自己的人请教为耻；默默记住所学知识，学习永不满足。",
+                "hint": "四个工整的四字短语：敏而好学 / 不耻下问 / 默而识之 / 学而不厌。"
+              },
+              {
+                "type": "gloss_pair",
+                "prompt": "把《古人谈读书》的 4 个核心文言字词与现代解释连起来！",
+                "scene": "bamboo_courtyard",
+                "work_title": "古人谈读书",
+                "excerpt": "敏而好学，不耻下问。默而识之，学而不厌，诲人不倦。余尝谓读书有三到，谓心到、眼到、口到。",
+                "pairs": [
+                  {
+                    "id": "ds1",
+                    "word": "敏",
+                    "meaning": "聪敏勤勉"
+                  },
+                  {
+                    "id": "ds2",
+                    "word": "耻",
+                    "meaning": "以……为耻"
+                  },
+                  {
+                    "id": "ds3",
+                    "word": "识",
+                    "meaning": "记住（读 zhì）"
+                  },
+                  {
+                    "id": "ds4",
+                    "word": "厌",
+                    "meaning": "满足"
+                  }
+                ]
+              },
+              {
+                "type": "meaning_quest",
+                "prompt": "读完朱熹的“读书三到”，思考哪一到最为关键？",
+                "scene": "bamboo_courtyard",
+                "work_title": "古人谈读书（二）",
+                "source": "〔宋〕朱熹",
+                "full_text": "余尝谓读书有三到，谓心到、眼到、口到。心不在此，则眼不看仔细，心眼既不专一，却只漫浪诵读，决不能记，记亦不能久也。三到之中，心到最急。",
+                "question": "朱熹为什么强调“三到之中，心到最急（最重要）”？",
+                "answer": "只有用心专注思考，眼睛和嘴巴才能真正跟上并记得长久",
+                "options": [
+                  "只有用心专注思考，眼睛和嘴巴才能真正跟上并记得长久",
+                  "因为读书时声音太小别人听不见",
+                  "因为默读比朗读速度快得多",
+                  "因为心到以后就不需要用眼睛看书了"
+                ],
+                "takeaway": "“心到最急”——专注思考是高效学习的发动机，心既到矣，眼口岂不到乎！"
+              }
+            ]
+          },
+          "hanzi": [
+            "敏",
+            "耻",
+            "默",
+            "识",
+            "厌",
+            "诲",
+            "谓",
+            "急"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "小古文",
+              "竹简断句",
+              "读书方法"
+            ],
+            "knowledge_points": [
+              "literacy.classical_chinese_g5",
+              "literacy.classical_chinese_g4"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "learning_goals": [
+              "掌握《古人谈读书》断句与“识(zhì)”“厌”等古义",
+              "理解心到眼到口到学习策略"
+            ]
+          }
+        },
+        {
+          "id": "pg-g5-poem-01",
+          "title": "五年级家国山水：《示儿·题临安邸·山居秋暝·枫桥夜泊》",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "poetry_garden",
+          "args": {
+            "mode": "poem_canvas",
+            "title": "家国情怀与山水秋韵",
+            "theme": "night",
+            "intro": "既赏王维空山秋雨、张继寒山钟声，更铭记陆游与林升的家国忧思！",
+            "takeaway": "G1–G5 古诗词花园、成语剧场与小古文竹简全学段通关，国学底蕴满满！",
+            "rounds": [
+              {
+                "type": "imagery_explore",
+                "prompt": "点一点秋夜山林画卷里的 2 处景物，品读王维《山居秋暝》！",
+                "scene": "moonlight",
+                "poem_title": "山居秋暝",
+                "author": "〔唐〕王维",
+                "lines": [
+                  "空山新雨后，",
+                  "天气晚来秋。",
+                  "明月松间照，",
+                  "清泉石上流。"
+                ],
+                "hotspots": [
+                  {
+                    "id": "pine_moon",
+                    "label": "明月照松",
+                    "x": 74,
+                    "y": 28,
+                    "line_index": 2,
+                    "note": "皎洁月光透过松针洒落林间，画面静谧清幽。"
+                  },
+                  {
+                    "id": "spring_stone",
+                    "label": "清泉流石",
+                    "x": 46,
+                    "y": 76,
+                    "line_index": 3,
+                    "note": "雨后清澈山泉在青石上淙淙流淌，以动衬静、诗中有画。"
+                  }
+                ],
+                "appreciation": "苏轼盛赞王维“诗中有画”，明月照松与清泉流石构成绝美山水画卷。"
+              },
+              {
+                "type": "line_puzzle",
+                "prompt": "拼出陆游临终绝笔《示儿》感人至深的第三句！",
+                "scene": "frontier_desert",
+                "poem_title": "示儿",
+                "author": "〔宋〕陆游",
+                "context_line": "下句：家祭无忘告乃翁。",
+                "chunks": [
+                  "王师",
+                  "北定",
+                  "中原日"
+                ],
+                "rhythm_tip": "“乃翁”指你们的父亲，陆游至死仍盼祖国统一。",
+                "appreciation": "全诗字字真挚，洋溢着诗人至死不渝的深沉爱国情怀。"
+              },
+              {
+                "type": "feihua_eye",
+                "prompt": "飞花令「霜」字令：补全张继《枫桥夜泊》千古名句！",
+                "scene": "moonlight",
+                "token_word": "霜",
+                "poem_title": "枫桥夜泊",
+                "author": "〔唐〕张继",
+                "before_blank": "月落乌啼",
+                "after_blank": "满天，江枫渔火对愁眠。",
+                "answer": "霜",
+                "options": [
+                  "霜",
+                  "雪",
+                  "云",
+                  "风"
+                ],
+                "appreciation": "短短二十八字将秋夜月落、乌啼、霜寒、渔火与寒山寺钟声融为一幅静夜图。"
+              },
+              {
+                "type": "feihua_eye",
+                "prompt": "飞花令「山」字令：补全林升忧国名篇《题临安邸》！",
+                "scene": "waterfall_mountain",
+                "token_word": "山",
+                "poem_title": "题临安邸",
+                "author": "〔宋〕林升",
+                "before_blank": "山外青",
+                "after_blank": "楼外楼，西湖歌舞几时休。",
+                "answer": "山",
+                "options": [
+                  "山",
+                  "云",
+                  "松",
+                  "天"
+                ],
+                "appreciation": "辛辣讽刺南宋权贵沉迷西湖歌舞、忘却失地山河，饱含深切忧患意识。"
+              }
+            ]
+          },
+          "hanzi": [
+            "暝",
+            "泉",
+            "祭",
+            "乃",
+            "翁",
+            "啼",
+            "泊",
+            "邸"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "爱国诗",
+              "山水诗",
+              "五年级"
+            ],
+            "knowledge_points": [
+              "literacy.classical_chinese_g5",
+              "literacy.classical_chinese_g4"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "learning_goals": [
+              "鉴赏《山居秋暝》《示儿》《枫桥夜泊》《题临安邸》",
+              "领会诗中有画与家国情怀"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

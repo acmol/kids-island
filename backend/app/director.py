@@ -616,6 +616,7 @@ class DirectorEngine:
                 return self._lesson_to_commands(nxt[0], nxt[1], f"好呀！波波马上带你跳到「{nxt[1].title}」！")
 
         nav_rules = [
+            (("古诗", "诗词", "飞花令", "成语", "寓言", "小古文", "文言文", "竹简", "断句", "司马光", "守株待兔", "精卫填海", "自相矛盾", "杨氏之子", "王戎"), {"template": "poetry_garden"}),
             (("自然拼读", "phonics", "英语", "英文", "cvc", "magic-e", "高频词", "sight words", "字母音"), {"template": "english_phonics_lab"}),
             (("立体图形", "正方体", "长方体", "圆柱", "球体", "钟表", "看时间", "拨钟", "人民币", "买东西", "超市", "找零", "直尺", "量长度", "厘米", "生活数学"), {"template": "life_math_studio"}),
             (("实验", "科普", "科学", "造雨", "浮沉", "混色", "刷牙", "恐龙化石"), {"template": "science_lab"}),

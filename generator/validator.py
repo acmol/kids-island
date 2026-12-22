@@ -25,7 +25,7 @@ from tools.block_maze_solver import parse_level, solve_best_program  # noqa: E40
 
 SCHEMAS_DIR = ROOT / "templates" / "schemas"
 KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic",
-    "life_math_studio", "pinyin_magic", "english_phonics_lab",
+    "life_math_studio", "pinyin_magic", "english_phonics_lab", "poetry_garden",
     "science_lab",
     "ai_theater", "story_theater", "block_maze", "classify_lab")
 
@@ -331,6 +331,73 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
                 elif rt == "unit_convert":
                     if r["answer"] not in r.get("options", []):
                         errors.append(f"{lesson_id} round#{idx}: unit_convert answer {r['answer']!r} not in options={r.get('options')}")
+
+    elif template == "poetry_garden":
+        mode = args.get("mode")
+        punct_chars = set("，。！？、；：,.!?;:（）()《》“”‘’\"' \t\n")
+        for idx, r in enumerate(args.get("rounds", []), 1):
+            rt = r.get("type")
+            if mode == "poem_canvas":
+                if rt == "imagery_explore":
+                    lines = r.get("lines") or []
+                    hs_ids: set[str] = set()
+                    for hs in r.get("hotspots") or []:
+                        hid = str(hs.get("id") or "")
+                        if hid in hs_ids:
+                            errors.append(f"{lesson_id} round#{idx}: duplicate hotspot id {hid!r}")
+                        hs_ids.add(hid)
+                        li = int(hs.get("line_index", -1))
+                        if li < 0 or li >= len(lines):
+                            errors.append(f"{lesson_id} round#{idx}: hotspot {hid!r} line_index={li} out of range [0..{len(lines) - 1}]")
+                elif rt == "line_puzzle":
+                    chunks = list(r.get("chunks") or [])
+                    distractors = list(r.get("distractors") or [])
+                    overlap = set(chunks) & set(distractors)
+                    if overlap:
+                        errors.append(f"{lesson_id} round#{idx}: line_puzzle distractors overlap chunks: {sorted(overlap)}")
+                elif rt == "feihua_eye":
+                    if r.get("answer") not in (r.get("options") or []):
+                        errors.append(f"{lesson_id} round#{idx}: feihua_eye answer {r.get('answer')!r} not in options={r.get('options')}")
+            elif mode == "idiom_theater":
+                if rt == "fable_story":
+                    if r.get("answer") not in (r.get("options") or []):
+                        errors.append(f"{lesson_id} round#{idx}: fable_story answer {r.get('answer')!r} not in options={r.get('options')}")
+                elif rt == "word_origin_match":
+                    pairs = r.get("pairs") or []
+                    pids = [p.get("id") for p in pairs]
+                    if len(pids) != len(set(pids)):
+                        errors.append(f"{lesson_id} round#{idx}: duplicate pair id in word_origin_match")
+                    lefts = [p.get("left") for p in pairs]
+                    rights = [p.get("right") for p in pairs]
+                    if len(lefts) != len(set(lefts)) or len(rights) != len(set(rights)):
+                        errors.append(f"{lesson_id} round#{idx}: duplicate left/right text in word_origin_match")
+            elif mode == "bamboo_scroll":
+                if rt == "slash_break":
+                    raw = str(r.get("raw_text") or "")
+                    if any(ch in punct_chars for ch in raw):
+                        errors.append(f"{lesson_id} round#{idx}: slash_break raw_text contains punctuation: {raw!r}")
+                    breaks = list(r.get("breaks") or [])
+                    if len(breaks) != len(set(breaks)):
+                        errors.append(f"{lesson_id} round#{idx}: slash_break duplicate break positions {breaks}")
+                    for b in breaks:
+                        if not isinstance(b, int) or b < 1 or b >= len(raw):
+                            errors.append(f"{lesson_id} round#{idx}: slash_break index {b} out of range [1..{len(raw) - 1}]")
+                    stripped_punc = "".join(ch for ch in str(r.get("punctuated") or "") if ch not in punct_chars)
+                    if stripped_punc != raw:
+                        errors.append(f"{lesson_id} round#{idx}: slash_break punctuated text mismatch raw_text ({stripped_punc!r} != {raw!r})")
+                elif rt == "gloss_pair":
+                    excerpt = str(r.get("excerpt") or "")
+                    pairs = r.get("pairs") or []
+                    pids = [p.get("id") for p in pairs]
+                    if len(pids) != len(set(pids)):
+                        errors.append(f"{lesson_id} round#{idx}: duplicate pair id in gloss_pair")
+                    for p in pairs:
+                        w = str(p.get("word") or "")
+                        if w and w not in excerpt:
+                            errors.append(f"{lesson_id} round#{idx}: gloss_pair word {w!r} not found in excerpt")
+                elif rt == "meaning_quest":
+                    if r.get("answer") not in (r.get("options") or []):
+                        errors.append(f"{lesson_id} round#{idx}: meaning_quest answer {r.get('answer')!r} not in options={r.get('options')}")
 
     elif template == "english_phonics_lab":
         mode = str(args.get("mode") or "")

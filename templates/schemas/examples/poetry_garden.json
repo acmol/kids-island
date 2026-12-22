@@ -1,0 +1,142 @@
+[
+  {
+    "name": "诗画飞花令示例（静夜思）",
+    "args": {
+      "title": "明月诗画花园",
+      "theme": "night",
+      "mode": "poem_canvas",
+      "intro": "点亮水墨画里的明月和白霜，再亲手拼出诗句吧！",
+      "takeaway": "你已经读懂了李白抬头望月、思念故乡的心情！",
+      "rounds": [
+        {
+          "type": "imagery_explore",
+          "prompt": "点一点水墨画卷里的 2 处景物，解锁《静夜思》的意境！",
+          "scene": "moonlight",
+          "poem_title": "静夜思",
+          "author": "〔唐〕李白",
+          "lines": ["床前明月光，", "疑是地上霜。", "举头望明月，", "低头思故乡。"],
+          "hotspots": [
+            { "id": "moon", "label": "窗外明月", "x": 74, "y": 28, "line_index": 2, "note": "一轮明亮的圆月挂在夜空，让诗人想起远方的家。" },
+            { "id": "frost", "label": "月光似霜", "x": 34, "y": 72, "line_index": 1, "note": "银白的月光洒在床前，亮得像秋夜地上的白霜。" }
+          ],
+          "appreciation": "短短二十字，借一轮明月写出游子浓浓的思乡之情。"
+        },
+        {
+          "type": "line_puzzle",
+          "prompt": "把打乱的宣纸词块按顺序拼成《静夜思》第一句！",
+          "scene": "moonlight",
+          "poem_title": "静夜思",
+          "author": "〔唐〕李白",
+          "context_line": "下句：疑是地上霜。",
+          "chunks": ["床前", "明月", "光"],
+          "rhythm_tip": "五言诗常用“二二一”节奏朗读：床前 / 明月 / 光。",
+          "appreciation": "先写地点“床前”，再写皎洁的“明月光”，画面感十足。"
+        },
+        {
+          "type": "feihua_eye",
+          "prompt": "飞花令「月」字令：选出正确的诗眼印章盖进诗句！",
+          "scene": "moonlight",
+          "token_word": "月",
+          "poem_title": "静夜思",
+          "author": "〔唐〕李白",
+          "before_blank": "举头望明",
+          "after_blank": "，低头思故乡。",
+          "answer": "月",
+          "options": ["月", "日", "云", "星"],
+          "appreciation": "“举头望明月”与“低头思故乡”动作对照，余韵悠长。"
+        }
+      ]
+    }
+  },
+  {
+    "name": "成语寓言小剧场示例（坐井观天与词义探秘）",
+    "args": {
+      "title": "成语寓言小剧场",
+      "theme": "meadow",
+      "mode": "idiom_theater",
+      "intro": "翻开三幕绘本小剧场，给寓言挂上最贴切的成语木匾吧！",
+      "takeaway": "看懂故事背后的道理，成语就能活学活用！",
+      "rounds": [
+        {
+          "type": "fable_story",
+          "prompt": "依次翻看故事分镜，选出最符合这个寓言的成语木匾！",
+          "scene": "fable_stage",
+          "story_title": "井底的小青蛙",
+          "frames": [
+            { "caption": "第一幕 · 井底仰望", "icon": "frog", "speech": "青蛙一直住在深井里，每天抬头看圆圆的井口。" },
+            { "caption": "第二幕 · 小鸟来访", "icon": "bird", "speech": "小鸟飞来歇在井沿说：我飞了一百多里，天无边无际！" },
+            { "caption": "第三幕 · 各执一词", "icon": "frog", "speech": "青蛙笑着摆手：别吹牛啦，天不过井口那么大！" }
+          ],
+          "answer": "坐井观天",
+          "options": ["坐井观天", "亡羊补牢", "画蛇添足", "刻舟求剑"],
+          "meaning": "比喻眼界狭小、见识短浅，看问题只看到很小的一部分。"
+        },
+        {
+          "type": "word_origin_match",
+          "prompt": "古今词义探秘：把左边的成语关键字与右边的现代意思连起来！",
+          "scene": "fable_stage",
+          "pairs": [
+            { "id": "p1", "left": "亡羊补牢 · 亡", "badge": "古义", "right": "丢失、逃跑" },
+            { "id": "p2", "left": "守株待兔 · 株", "badge": "古义", "right": "露在地面上的树桩" },
+            { "id": "p3", "left": "刻舟求剑 · 舟", "badge": "古义", "right": "小船" }
+          ],
+          "summary": "摸清成语里藏着的古汉字本义，记成语又快又牢！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "小古文竹简断句示例（司马光）",
+    "args": {
+      "title": "竹简小古文 · 司马光",
+      "theme": "forest",
+      "mode": "bamboo_scroll",
+      "intro": "拿起朱砂毛笔在竹简字缝间点出停顿，再解开古文词义密码！",
+      "takeaway": "司马光遇事冷静机智，破瓮救友传颂千年！",
+      "rounds": [
+        {
+          "type": "slash_break",
+          "prompt": "点击竹简字与字之间的缝隙，标出《司马光》的朗读断句！",
+          "scene": "bamboo_courtyard",
+          "work_title": "司马光",
+          "source": "《宋史·司马光传》",
+          "raw_text": "群儿戏于庭一儿登瓮足跌没水中",
+          "breaks": [5, 9],
+          "punctuated": "群儿戏于庭，一儿登瓮，足跌没水中。",
+          "translation": "一群孩子在庭院里玩耍，一个孩子爬上大水缸，脚一滑掉进水里被淹没了。",
+          "hint": "按三件事切分：先写“群儿戏于庭”，再写“一儿登瓮”，最后写“足跌没水中”。"
+        },
+        {
+          "type": "gloss_pair",
+          "prompt": "把《司马光》里的文言关键字与白话解释配成一对！",
+          "scene": "bamboo_courtyard",
+          "work_title": "司马光",
+          "excerpt": "群儿戏于庭，一儿登瓮，足跌没水中。众皆弃去，光持石击瓮破之，水迸，儿得活。",
+          "pairs": [
+            { "id": "g1", "word": "庭", "meaning": "庭院" },
+            { "id": "g2", "word": "瓮", "meaning": "口小肚大的陶器大缸" },
+            { "id": "g3", "word": "皆", "meaning": "全、都" },
+            { "id": "g4", "word": "迸", "meaning": "水流涌出" }
+          ]
+        },
+        {
+          "type": "meaning_quest",
+          "prompt": "读完《司马光》全文，想想司马光最了不起的地方是什么？",
+          "scene": "bamboo_courtyard",
+          "work_title": "司马光",
+          "source": "《宋史·司马光传》",
+          "full_text": "群儿戏于庭，一儿登瓮，足跌没水中。众皆弃去，光持石击瓮破之，水迸，儿得活。",
+          "question": "别的小伙伴都吓跑了，司马光怎样救出掉进大缸的孩子？",
+          "answer": "沉着冷静，拿石头砸破大缸让水流出来",
+          "options": [
+            "沉着冷静，拿石头砸破大缸让水流出来",
+            "自己跳进大缸把小伙伴背出来",
+            "跑回家找大人慢慢来救",
+            "站在缸边大声哭喊求助"
+          ],
+          "takeaway": "危急关头保持冷静、逆向思考（让水离开人），就能化险为夷！"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kids-island.local/schemas/hanzi_grade.json",
+  "title": "hanzi_grade 分年级大纲识字互动模板参数（幼儿园至小学五年级梯度识字闯关）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entries", "rounds"],
+  "properties": {
+    "unit_id": { "type": "string", "minLength": 2, "maxLength": 64 },
+    "title": { "type": "string", "maxLength": 64 },
+    "theme": { "type": "string", "enum": ["meadow", "ocean", "forest", "night"] },
+    "grade_id": { "type": "string", "enum": ["kindergarten", "grade1", "grade2", "grade3", "grade4", "grade5"] },
+    "grade_name": { "type": "string", "maxLength": 16 },
+    "stage_id": { "type": "string", "maxLength": 32 },
+    "term": { "type": "string", "maxLength": 16 },
+    "unit_no": { "type": "integer", "minimum": 1, "maximum": 999 },
+    "unit_theme": { "type": "string", "maxLength": 40 },
+    "play_tier": { "type": "string", "enum": ["lower", "upper"] },
+    "difficulty": { "type": "string", "enum": ["L1", "L2", "L3"] },
+    "age_range": { "type": "string", "maxLength": 16 },
+    "idle_sec": { "type": "integer", "minimum": 5, "maximum": 300 },
+    "entries": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": ["char", "pinyin", "radical", "structure", "words", "sentence", "mnemonic"],
+        "properties": {
+          "char": { "type": "string", "minLength": 1, "maxLength": 1 },
+          "pinyin": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "polyphones": { "type": "array", "maxItems": 6 },
+          "write_required": { "type": "boolean" },
+          "radical": { "type": "string", "minLength": 1, "maxLength": 8 },
+          "structure": { "type": "string", "minLength": 1, "maxLength": 16 },
+          "words": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "type": "string" } },
+          "sentence": { "type": "string", "minLength": 2, "maxLength": 120 },
+          "mnemonic": { "type": "string", "minLength": 2, "maxLength": 120 },
+          "confusables": { "type": "array", "maxItems": 4, "items": { "type": "string" } }
+        }
+      }
+    },
+    "rounds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["type", "prompt", "answer"],
+        "properties": {
+          "type": { "type": "string", "enum": ["blind_listen", "word_match", "read_aloud", "confusable", "polyphone", "word_fill", "context_choice"] },
+          "badge": { "type": "string", "maxLength": 24 },
+          "target_char": { "type": "string", "maxLength": 4 },
+          "target_pinyin": { "type": "string", "maxLength": 24 },
+          "say": { "type": "string", "maxLength": 120 },
+          "prompt": { "type": "string", "maxLength": 160 },
+          "sentence": { "type": "string", "maxLength": 160 },
+          "clue": { "type": "string", "maxLength": 100 },
+          "word_preview": { "type": "string", "maxLength": 40 },
+          "highlight_word": { "type": "string", "maxLength": 20 },
+          "answer": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "options": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "type": "string" } },
+          "words": { "type": "array", "items": { "type": "string" } },
+          "explain": { "type": "string", "maxLength": 160 }
+        }
+      }
+    }
+  }
+}

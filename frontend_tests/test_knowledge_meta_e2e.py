@@ -78,7 +78,8 @@ def test_knowledge_meta_lazy_load_and_parent_coverage_e2e(browser, server, shots
             "() => { const el = document.querySelector('[data-testid=\"cov-missing-chars-grade1_up\"]'); return !!(el && !el.hidden && el.dataset.loaded === '1'); }",
         )
         assert any("/api/knowledge/hanzi" in u and "stage=grade1_up" in u for u in knowledge_requests)
-        assert "待补识字" in missing_box.inner_text()
+        box_txt = missing_box.inner_text()
+        assert ("待补识字" in box_txt) or ("已全覆盖大纲字" in box_txt), box_txt
 
         # 展开缺口清单并截图
         gap_details = page.locator('[data-testid="cov-gap-details"]')

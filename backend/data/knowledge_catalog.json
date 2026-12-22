@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "title": "小小AI启蒙岛 · 全站权威分龄/分年级知识点总清单",
   "standards": [
     "教育部《3-6岁儿童学习与发展指南》（2012）",
@@ -7,7 +7,10 @@
     "教育部《义务教育数学课程标准（2022年版）》第一学段（1-2年级）",
     "教育部《义务教育科学课程标准（2022年版）》第一学段（1-2年级）",
     "汉语拼音方案（23声母/24韵母/16整体认读音节）",
-    "CSTA K-2 计算思维标准 & 启蒙岛4-5岁大纲"
+    "CSTA K-2 计算思维标准 & 启蒙岛4-5岁大纲",
+    "教育部《义务教育语文课程标准（2022年版）》第一至三学段（幼儿园至小学五年级 3000 常用大纲字）",
+    "教育部《义务教育语文课程标准（2022年版）》第一至三学段（幼儿园至小学五年级 3000 常用大纲字）",
+    "教育部《义务教育语文课程标准（2022年版）》第一至三学段（幼儿园至小学五年级 3000 常用大纲字）"
   ],
   "stages": [
     {
@@ -58,6 +61,48 @@
       "age_range": "7-8",
       "order": 7,
       "source": "教育部《义务教育课程标准（2022年版）》第一学段"
+    },
+    {
+      "id": "grade3_up",
+      "name": "三年级上册（8–9 岁）",
+      "age_range": "8-9",
+      "order": 8,
+      "source": "教育部《义务教育课程标准（2022年版）》第二学段"
+    },
+    {
+      "id": "grade3_down",
+      "name": "三年级下册（8–9 岁）",
+      "age_range": "8-9",
+      "order": 9,
+      "source": "教育部《义务教育课程标准（2022年版）》第二学段"
+    },
+    {
+      "id": "grade4_up",
+      "name": "四年级上册（9–10 岁）",
+      "age_range": "9-10",
+      "order": 10,
+      "source": "教育部《义务教育课程标准（2022年版）》第二学段"
+    },
+    {
+      "id": "grade4_down",
+      "name": "四年级下册（9–10 岁）",
+      "age_range": "9-10",
+      "order": 11,
+      "source": "教育部《义务教育课程标准（2022年版）》第二学段"
+    },
+    {
+      "id": "grade5_up",
+      "name": "五年级上册（10–11 岁）",
+      "age_range": "10-11",
+      "order": 12,
+      "source": "教育部《义务教育课程标准（2022年版）》第三学段"
+    },
+    {
+      "id": "grade5_down",
+      "name": "五年级下册（10–11 岁）",
+      "age_range": "10-11",
+      "order": 13,
+      "source": "教育部《义务教育课程标准（2022年版）》第三学段"
     }
   ],
   "categories": [
@@ -71,7 +116,7 @@
       "id": "literacy",
       "name": "识字与阅读",
       "domain": "literacy",
-      "description": "象形字启蒙、统编一二年级识字表、绘本阅读理解与书写准备"
+      "description": "幼儿园启蒙高频字、统编小学一至五年级全量识字大纲、形近/多音辨析与语境应用"
     },
     {
       "id": "pinyin",
@@ -1082,6 +1127,114 @@
       "difficulty": "L2",
       "source": "教育部《3-6岁儿童学习与发展指南》健康与社会领域",
       "description": "学会与小伙伴轮流玩、分享玩具并协商解决小冲突"
+    },
+    {
+      "id": "literacy.preschool_bridge_150",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "preschool_bridge_150",
+      "name": "大班幼小衔接高频启蒙字（150 字）",
+      "stage": "preschool_5_6",
+      "age_range": "5-6",
+      "difficulty": "L1",
+      "source": "教育部《3-6岁指南》& 幼小衔接高频字表",
+      "description": "结合生活、自然与校园主题认读 150 个幼小衔接高频字并能组词朗读"
+    },
+    {
+      "id": "literacy.grade3_up_250",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "grade3_up_250",
+      "name": "统编三年级上册大纲字库（250 字）",
+      "stage": "grade3_up",
+      "age_range": "8-9",
+      "difficulty": "L2",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段",
+      "description": "掌握三年级上册 250 个大纲字字音、部首结构与常用组词"
+    },
+    {
+      "id": "literacy.grade3_down_250",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "grade3_down_250",
+      "name": "统编三年级下册大纲字库（250 字）",
+      "stage": "grade3_down",
+      "age_range": "8-9",
+      "difficulty": "L2",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段",
+      "description": "掌握三年级下册 250 个大纲字字音、形近辨析与语境应用"
+    },
+    {
+      "id": "literacy.grade4_up_250",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "grade4_up_250",
+      "name": "统编四年级上册大纲字库（250 字）",
+      "stage": "grade4_up",
+      "age_range": "9-10",
+      "difficulty": "L3",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段",
+      "description": "掌握四年级上册 250 个大纲字并在阅读写作中规范使用"
+    },
+    {
+      "id": "literacy.grade4_down_250",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "grade4_down_250",
+      "name": "统编四年级下册大纲字库（250 字）",
+      "stage": "grade4_down",
+      "age_range": "9-10",
+      "difficulty": "L3",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二学段",
+      "description": "掌握四年级下册 250 个大纲字，达成第二学段累计识字 2500 字目标"
+    },
+    {
+      "id": "literacy.grade5_up_200",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "grade5_up_200",
+      "name": "统编五年级上册大纲字库（200 字）",
+      "stage": "grade5_up",
+      "age_range": "10-11",
+      "difficulty": "L3",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第三学段",
+      "description": "掌握五年级上册 200 个大纲字及复杂词句精准选字"
+    },
+    {
+      "id": "literacy.grade5_down_200",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "grade5_down_200",
+      "name": "统编五年级下册大纲字库（200 字）",
+      "stage": "grade5_down",
+      "age_range": "10-11",
+      "difficulty": "L3",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第三学段",
+      "description": "掌握五年级下册 200 个大纲字，向小学 3000 常用字目标稳步迈进"
+    },
+    {
+      "id": "literacy.confusable_polyphone_g35",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "confusable_polyphone_g35",
+      "name": "中高年级形近字辨析与多音字辨音",
+      "stage": "grade3_up",
+      "age_range": "8-11",
+      "difficulty": "L2",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二、三学段",
+      "description": "能准确区分常见形近字并结合词句语境读准高频多音字"
+    },
+    {
+      "id": "literacy.context_vocab_g35",
+      "category": "literacy",
+      "domain": "literacy",
+      "skill_tag": "context_vocab_g35",
+      "name": "中高年级组词填空与语境选字",
+      "stage": "grade4_up",
+      "age_range": "9-11",
+      "difficulty": "L3",
+      "source": "教育部《义务教育语文课程标准（2022年版）》第二、三学段",
+      "description": "能在真实句子语境中选择准确汉字完成组词与填空表达"
     }
   ]
 }

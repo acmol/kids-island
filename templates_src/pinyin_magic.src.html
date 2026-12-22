@@ -293,7 +293,18 @@
     return wrap;
   }
 
+  var SAFE_BLIND_SUB = "竖起小耳朵仔细听，点出波波念的拼音卡片吧！";
+
+  function setBlindMode(active, forbiddenList) {
+    Kit.emit("stage.blind_mode", {
+      active: !!active,
+      forbidden: active ? (forbiddenList || []) : [],
+      safe_subtitle: active ? SAFE_BLIND_SUB : ""
+    });
+  }
+
   function finishLesson(summaryText, totalRounds) {
+    setBlindMode(false, []);
     phase = "done";
     Kit.progress(totalRounds, totalRounds);
     main.innerHTML = "";
@@ -409,6 +420,13 @@
     solved = false;
     var totalSteps = cfg.cards.length + quizList.length;
     Kit.progress(totalSteps, cfg.cards.length + quizIdx);
+    var forbiddenTokens = [];
+    cfg.cards.forEach(function (x) {
+      if (x.symbol) forbiddenTokens.push(x.symbol);
+      if (x.word) forbiddenTokens.push(x.word);
+      if (x.word_pinyin) forbiddenTokens.push(x.word_pinyin);
+    });
+    setBlindMode(true, forbiddenTokens);
 
     main.innerHTML = "";
     var board = Kit.h("div", { class: "pm-board", testid: "mode-card-quiz" });
@@ -422,7 +440,7 @@
 
     function speakTarget(userInitiated) {
       Kit.sfx.tap();
-      Kit.speak("请找出拼音：" + target.speak, "zh-CN", { userInitiated: !!userInitiated, essentialPrompt: !userInitiated });
+      Kit.speak("请找出拼音：" + target.speak, "zh-CN", { userInitiated: !!userInitiated, essentialPrompt: !userInitiated, keepSubtitle: true });
     }
     board.appendChild(makeGuide("听音找一找", "竖起小耳朵听波波念，点出对应的拼音卡片！", function () { speakTarget(true); }));
 
@@ -468,8 +486,8 @@
     board.appendChild(optRow);
     main.appendChild(board);
 
-    Kit.say("听一听波波念的是哪一个拼音宝宝？", { text: "听一听波波念的是哪一个拼音宝宝？" });
-    Kit.speak("请找出拼音：" + target.speak, "zh-CN", { essentialPrompt: true });
+    Kit.say(SAFE_BLIND_SUB, { text: SAFE_BLIND_SUB });
+    Kit.speak("请找出拼音：" + target.speak, "zh-CN", { essentialPrompt: true, keepSubtitle: true });
     Kit.reportState({ template: "pinyin_magic", mode: "card_learn", phase: "quiz", round_index: quizIdx, target: target.symbol });
   }
 
@@ -692,11 +710,21 @@
         resSym.textContent = preview.marked;
         if (preview.dropped) {
           magicBanner.className = "bf-magic show";
-          magicBanner.innerHTML = '<span class="bf-dots" aria-hidden="true"><i></i><i></i></span>' +
-            '<span class="py-font">摘帽子魔法：' + selIni + ' + ' + (needMed ? selMed + ' + ' : '') + selFin + ' → <b>' + preview.marked + '</b>！小 ü 见了 j q x y 就脱帽！</span>';
+          var dots = Kit.h("span", { class: "bf-dots", "aria-hidden": "true" }, [Kit.h("i"), Kit.h("i")]);
+          var txtSpan = Kit.h("span", { class: "py-font" }, [
+            "摘帽子魔法：" + selIni + " + " + (needMed ? selMed + " + " : "") + selFin + " → ",
+            Kit.h("b", { text: preview.marked }),
+            "！小 ü 见了 j q x y 就脱帽！"
+          ]);
+          magicBanner.replaceChildren(dots, txtSpan);
         } else if (preview.keptNL) {
           magicBanner.className = "bf-magic show keep";
-          magicBanner.innerHTML = '<span class="py-font">护帽提示：' + selIni + ' + ' + selFin + ' → <b>' + preview.marked + '</b>！n、l 遇见小 ü 两点牢牢留着！</span>';
+          var keepSpan = Kit.h("span", { class: "py-font" }, [
+            "护帽提示：" + selIni + " + " + selFin + " → ",
+            Kit.h("b", { text: preview.marked }),
+            "！n、l 遇见小 ü 两点牢牢留着！"
+          ]);
+          magicBanner.replaceChildren(keepSpan);
         } else {
           magicBanner.className = "bf-magic";
           magicBanner.textContent = "";
@@ -850,7 +878,7 @@
     board.appendChild(goBtn);
     main.appendChild(board);
     Kit.say(p0.tip || "点一点易混音卡片，听听它们的区别吧！", { text: p0.tip || "点一点易混音卡片，听听它们的区别吧！" });
-    Kit.reportState({ template: "pinyin_magic", mode: "confusable_lab", phase: "compare" });
+    Kit.reportState({ template: "pinyin_magic", mode: "confusable_lab", phase: "compare", allow_voice: !!cfg.allowVoice });
   }
 
   function passConfusableRound(sourceLabel, spokenText) {
@@ -926,13 +954,15 @@
     main.appendChild(board);
 
     Kit.say(q.prompt, { text: q.prompt });
-    Kit.speak(q.speak, "zh-CN", { essentialPrompt: true });
+    Kit.speak(q.speak, "zh-CN", { essentialPrompt: true, keepSubtitle: true });
     Kit.reportState({
       template: "pinyin_magic",
       mode: "confusable_lab",
       phase: "quiz",
+      allow_voice: !!cfg.allowVoice,
       round_type: cfg.allowVoice ? "say" : "click",
       round_index: cfIdx,
+      title: cfg.title,
       target: q.display_word || q.answer,
       pinyin: q.syllable_hint || q.answer,
       prompt: q.prompt

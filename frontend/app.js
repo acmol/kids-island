@@ -1470,29 +1470,20 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     state.speakQuestEpoch += 1;
     const sqEpoch = state.speakQuestEpoch;
     state.pendingSpeakQuestState = null;
-    const isPinyinVoiceMode = (
-      cmd.kind === "template"
-      && cmd.template === "pinyin_magic"
-      && cmd.args
-      && cmd.args.mode === "confusable_lab"
-      && cmd.args.allow_voice !== false
-    );
-    if ((cmd.kind === "template" && cmd.template === "speak_quest") || isPinyinVoiceMode) {
-      // 0ms 零空窗：切入语音答题关立即同步暂停外部 AI 语音上行，绝不等 speak-voice-router.js 懒加载完成
+    if (cmd.kind === "template" && cmd.template === "speak_quest") {
+      // 0ms 零空窗：切入 speak_quest 立即同步暂停外部 AI 语音上行，绝不等 speak-voice-router.js 懒加载完成
       if (state.uplinkGate) state.uplinkGate.acquire("speak_quest", "stage_show");
       const rounds = cmd.args && Array.isArray(cmd.args.rounds) ? cmd.args.rounds : [];
       const firstRound = rounds[0] && typeof rounds[0] === "object" ? rounds[0] : {};
-      const challenges = cmd.args && Array.isArray(cmd.args.challenges) ? cmd.args.challenges : [];
-      const firstCh = challenges[0] && typeof challenges[0] === "object" ? challenges[0] : {};
       const sqInfo = {
         lessonId: (meta && meta.id) || (state.currentLesson && state.currentLesson.id) || null,
-        title: (cmd.args && cmd.args.title) || (meta && meta.title) || (isPinyinVoiceMode ? "拼音辨析跟读" : "开口魔法屋"),
+        title: (cmd.args && cmd.args.title) || (meta && meta.title) || "开口魔法屋",
         template: cmd.template,
-        roundType: (!isPinyinVoiceMode && firstRound.type === "energy") ? "energy" : "say",
-        target: isPinyinVoiceMode ? (firstCh.display_word || firstCh.answer || "") : (firstRound.target || ""),
-        pinyin: isPinyinVoiceMode ? (firstCh.syllable_hint || firstCh.answer || "") : (firstRound.pinyin || ""),
-        meaning: isPinyinVoiceMode ? "" : (firstRound.meaning || ""),
-        prompt: isPinyinVoiceMode ? (firstCh.prompt || "") : (firstRound.prompt || ""),
+        roundType: firstRound.type === "energy" ? "energy" : "say",
+        target: firstRound.target || "",
+        pinyin: firstRound.pinyin || "",
+        meaning: firstRound.meaning || "",
+        prompt: firstRound.prompt || "",
         roundIndex: 0,
       };
       ensureSpeakVoiceRouter().then((vr) => {
@@ -1639,13 +1630,48 @@ function handleStageEvent(name, data) {
     if (data && typeof data === "object") {
       const { _html_summary: inlineSummary, ...rest } = data;
       state.templateState = rest;
-      if (rest.template === "speak_quest" || (rest.template === "pinyin_magic" && (rest.mode === "confusable_lab" || rest.finished === true))) {
+      if (rest.template === "speak_quest") {
         state.pendingSpeakQuestState = rest;
         if (rest.finished === true && state.uplinkGate) {
           state.uplinkGate.release("speak_quest", "lesson_finished");
         }
         if (state.voiceRouter) {
           state.voiceRouter.updateStageState(rest);
+        }
+      } else if (rest.template === "pinyin_magic") {
+        const enterPinyinVoice = (
+          rest.mode === "confusable_lab"
+          && rest.phase === "quiz"
+          && rest.allow_voice !== false
+          && rest.finished !== true
+        );
+        if (enterPinyinVoice) {
+          state.pendingSpeakQuestState = rest;
+          if (state.uplinkGate) state.uplinkGate.acquire("speak_quest", "pinyin_quiz");
+          const curEpoch = state.speakQuestEpoch;
+          const pyInfo = {
+            lessonId: (state.currentLesson && state.currentLesson.id) || null,
+            title: rest.title || (state.currentLesson && state.currentLesson.title) || "拼音辨析跟读",
+            template: "pinyin_magic",
+            roundType: "say",
+            target: rest.target || "",
+            pinyin: rest.pinyin || "",
+            meaning: "",
+            prompt: rest.prompt || "",
+            roundIndex: Number(rest.round_index) || 0,
+          };
+          ensureSpeakVoiceRouter().then((vr) => {
+            if (!vr || state.speakQuestEpoch !== curEpoch) return;
+            if (!vr.active) vr.enterSpeakQuest(pyInfo);
+            vr.updateStageState(state.pendingSpeakQuestState || rest);
+          });
+        } else {
+          if (state.voiceRouter && state.voiceRouter.active && state.voiceRouter.template === "pinyin_magic") {
+            state.voiceRouter.exitSpeakQuest(rest.finished === true ? "lesson_finished" : "pinyin_phase_exit");
+          }
+          if (state.uplinkGate) {
+            state.uplinkGate.release("speak_quest", rest.finished === true ? "lesson_finished" : "pinyin_phase_exit");
+          }
         }
       }
       if (inlineSummary && typeof inlineSummary === "object") state.htmlSummary = inlineSummary;
@@ -1789,6 +1815,9 @@ function handleUserDemoSpeak(data) {
           state.demoDuckingMic = false;
           if (state.uplinkGate) {
             state.uplinkGate.release("web_tts", "web_tts_end");
+          }
+          if (state.voiceRouter) {
+            state.voiceRouter.syncVoiceCallConnection("web_tts_end");
           }
         }, 350);
       },

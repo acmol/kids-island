@@ -7,7 +7,7 @@ from backend.app.config import ROOT
 def test_healthz_and_openapi(client):
     h = client.get("/healthz")
     assert h.status_code == 200 and h.json()["status"] == "ok"
-    assert h.json()["packs"] == ["age-4-5", "island", "sample"]
+    assert h.json()["packs"] == ["age-4-5", "island", "pinyin", "sample"]
     spec = client.get("/openapi.json").json()
     for p in ("/api/stage/navigate", "/api/profiles/{pid}/lesson-result", "/_supai/whoami", "/healthz"):
         assert p in spec["paths"]
@@ -52,7 +52,7 @@ def test_generic_loader_hot_loads_other_age_and_domains(client, settings):
     d.mkdir()
     (d / "course-pack.json").write_text(json.dumps(pack), "utf-8")
     packs = {p["pack_id"] for p in client.get("/api/courses").json()["packs"]}
-    assert packs == {"age-4-5", "age-9-10", "island", "sample"}
+    assert packs == {"age-4-5", "age-9-10", "island", "pinyin", "sample"}
     cat = client.get("/api/courses/age-9-10/catalog").json()
     assert cat["by_domain"] == {"english": ["e-1"]} and cat["weeks"][0]["week"] == 3
     assert client.get("/api/courses/age-9-10/lessons/e-1").json()["stage"]["html"] == "<p>red</p>"
@@ -68,7 +68,7 @@ def test_invalid_pack_is_reported_not_fatal(client, settings):
     dup.mkdir()
     (dup / "course-pack.json").write_text("{not json", "utf-8")
     r = client.get("/api/courses").json()
-    assert [p["pack_id"] for p in r["packs"]] == ["age-4-5", "island", "sample"]
+    assert [p["pack_id"] for p in r["packs"]] == ["age-4-5", "island", "pinyin", "sample"]
     assert "undeclared" in r["invalid"]["broken"] and "dup" in r["invalid"]
     assert client.get("/healthz").json()["invalid_packs"].keys() >= {"broken", "dup"}
 
@@ -86,7 +86,7 @@ def test_static_routes(client):
     assert "StageBridge" in client.get("/templates/sample_tap.html").text
     assert client.get("/courses/sample/media/rainbow.svg").headers["content-type"].startswith("image/svg")
     assert client.get("/courses/sample/course-pack.json").status_code == 404  # 不暴露课程包配置
-    assert client.get("/api/templates").json() == {"templates": ["ai_theater", "block_maze", "classify_lab", "count_bond", "flash_card", "hanzi_grade", "hanzi_magic", "life_math_studio", "pattern_strip", "sample_tap", "science_lab", "speak_quest", "stage_count", "story_theater"]}
+    assert client.get("/api/templates").json() == {"templates": ["ai_theater", "block_maze", "classify_lab", "count_bond", "flash_card", "hanzi_grade", "hanzi_magic", "life_math_studio", "pattern_strip", "pinyin_magic", "sample_tap", "science_lab", "speak_quest", "stage_count", "story_theater"]}
     assert client.get("/media/none.png").status_code == 404
 
 

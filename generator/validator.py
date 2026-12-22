@@ -14,11 +14,12 @@ if str(ROOT) not in sys.path:
 
 from backend.app.courses import PACK_ID_RE, Pack  # noqa: E402
 from backend.app.knowledge import LessonMeta, load_knowledge_catalog, validate_meta_against_catalog  # noqa: E402
+from backend.app.pinyin_rules import apply_tone_mark, blend_syllable  # noqa: E402
 from tools.block_maze_solver import parse_level, solve_best_program  # noqa: E402
 
 SCHEMAS_DIR = ROOT / "templates" / "schemas"
 KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic",
-    "life_math_studio",
+    "life_math_studio", "pinyin_magic",
     "science_lab",
     "ai_theater", "story_theater", "block_maze", "classify_lab")
 
@@ -147,6 +148,55 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
             for cid in q.get("options", []):
                 if cid not in item_ids:
                     errors.append(f"{lesson_id} quiz#{idx}: option id {cid!r} not in items")
+
+    elif template == "pinyin_magic":
+        mode = str(args.get("mode") or "")
+        if mode == "card_learn":
+            if not args.get("cards"):
+                errors.append(f"{lesson_id}: pinyin_magic mode=card_learn requires non-empty cards")
+        elif mode == "tone_slide":
+            rounds = args.get("tone_rounds") or []
+            if not rounds:
+                errors.append(f"{lesson_id}: pinyin_magic mode=tone_slide requires non-empty tone_rounds")
+            for idx, r in enumerate(rounds, 1):
+                try:
+                    expected_marked = apply_tone_mark(r["syllable"], int(r["tone"]))
+                except Exception as exc:  # noqa: BLE001
+                    errors.append(f"{lesson_id} tone_round#{idx}: invalid syllable/tone ({exc})")
+                    continue
+                if r.get("marked") and r["marked"] != expected_marked:
+                    errors.append(
+                        f"{lesson_id} tone_round#{idx}: marked={r['marked']!r} != expected {expected_marked!r}"
+                    )
+        elif mode == "blend_factory":
+            rounds = args.get("blend_rounds") or []
+            if not rounds:
+                errors.append(f"{lesson_id}: pinyin_magic mode=blend_factory requires non-empty blend_rounds")
+            for idx, r in enumerate(rounds, 1):
+                try:
+                    blend_syllable(r.get("initial", ""), r.get("final", ""), medial=r.get("medial", ""), tone=int(r["tone"]))
+                except Exception as exc:  # noqa: BLE001
+                    errors.append(f"{lesson_id} blend_round#{idx}: invalid blend ({exc})")
+                ini_choices = r.get("initial_choices")
+                if ini_choices is not None and r.get("initial") not in ini_choices:
+                    errors.append(f"{lesson_id} blend_round#{idx}: initial {r.get('initial')!r} not in initial_choices")
+                fin_choices = r.get("final_choices")
+                if fin_choices is not None and r.get("final") not in fin_choices:
+                    errors.append(f"{lesson_id} blend_round#{idx}: final {r.get('final')!r} not in final_choices")
+        elif mode == "confusable_lab":
+            challenges = args.get("challenges") or []
+            if not challenges:
+                errors.append(f"{lesson_id}: pinyin_magic mode=confusable_lab requires non-empty challenges")
+            for idx, ch in enumerate(challenges, 1):
+                if ch.get("answer") not in (ch.get("options") or []):
+                    errors.append(f"{lesson_id} challenge#{idx}: answer {ch.get('answer')!r} not in options")
+        elif mode == "word_bridge":
+            rounds = args.get("bridge_rounds") or []
+            if not rounds:
+                errors.append(f"{lesson_id}: pinyin_magic mode=word_bridge requires non-empty bridge_rounds")
+            for idx, wr in enumerate(rounds, 1):
+                if wr.get("answer") not in (wr.get("options") or []):
+                    errors.append(f"{lesson_id} bridge_round#{idx}: answer {wr.get('answer')!r} not in options")
 
     elif template == "story_theater":
         scenes = args.get("scenes", [])

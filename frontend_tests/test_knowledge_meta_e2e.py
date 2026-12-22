@@ -66,7 +66,7 @@ def test_knowledge_meta_lazy_load_and_parent_coverage_e2e(browser, server, shots
 
         summary_txt = page.locator('[data-testid="coverage-summary-text"]').inner_text()
         assert "多知识点" in summary_txt and "%" in summary_txt
-        assert page.locator('[data-testid="cov-cat-pinyin"]').get_attribute("data-coverage-pct") in ("0", "0.0")
+        assert page.locator('[data-testid="cov-cat-pinyin"]').get_attribute("data-coverage-pct") in ("100", "100.0")
 
         # 5. 点击一年级上册「看缺字」，验证按需懒加载 /api/knowledge/hanzi?stage=grade1_up
         btn_missing = page.locator('[data-testid="btn-load-missing-grade1_up"]')

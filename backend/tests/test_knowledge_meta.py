@@ -154,18 +154,19 @@ def test_knowledge_coverage_and_hanzi_on_demand_api(client: TestClient):
     assert len(r_cov.content) < 40_000, f"覆盖度摘要响应过大: {len(r_cov.content)} bytes"
     cov = r_cov.json()
     s = cov["summary"]
-    assert s["total_lessons"] >= 547
+    assert s["total_lessons"] >= 565
     assert s["lessons_with_meta"] == s["total_lessons"]
-    assert s["multi_kp_lessons"] >= 540
-    assert s["lesson_covered_count"] == s["covered_knowledge_points"] >= 84
+    assert s["multi_kp_lessons"] >= 555
+    assert s["lesson_covered_count"] == s["covered_knowledge_points"] >= 90
     assert s["planned_only_count"] == s["uncovered_count"] == s["total_knowledge_points"] - s["lesson_covered_count"]
     assert s["catalog_stages_count"] == 13
     assert s["catalog_categories_count"] == 9
     assert s["catalog_dag_ok"] is True
-    assert 0 < s["coverage_pct"] < 100  # 既覆盖现有课程与 #791 识字库又真实暴露课标缺口（如拼音、英语与 3–5 年级非识字学科）
+    assert 0 < s["coverage_pct"] < 100  # 既覆盖现有课程、#791 识字库与 #792 完整拼音，又真实暴露课标缺口（如英语与 3–5 年级非识字学科）
     by_cat = {c["category"]: c for c in cov["by_category"]}
-    assert by_cat["pinyin"]["covered"] == 0
-    assert by_cat["pinyin"]["uncovered"] == 6
+    assert by_cat["pinyin"]["covered"] == 6
+    assert by_cat["pinyin"]["uncovered"] == 0
+    assert by_cat["pinyin"]["coverage_pct"] == 100.0
     assert by_cat["english"]["covered"] == 0
     assert by_cat["english"]["planned_only"] == 22
     assert by_cat["math"]["covered"] >= 18

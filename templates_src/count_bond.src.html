@@ -128,6 +128,180 @@
     .tray{min-height:clamp(94px,18vh,148px);padding-top:15px}
     .choice{min-height:clamp(58px,10.5vh,78px);font-size:clamp(30px,5.6vh,44px)}
   }
+
+  /* ==================== 100 以内位值小棒与竖式工坊样式（#795） ==================== */
+  .stick-single{display:inline-flex;align-items:center;justify-content:center;width:clamp(10px,1.5vw,15px);height:clamp(34px,5.4vh,50px);flex:0 0 auto;transition:transform .22s ease,opacity .25s ease,filter .22s ease}
+  .stick-single svg,.stick-bundle svg{width:100%;height:100%;display:block}
+  .stick-single.borrowed{filter:drop-shadow(0 0 6px #ffd166);animation:dropIn .32s ease both}
+  .stick-single.bundling{transform:translateX(-20px) scale(.6);opacity:.35;filter:drop-shadow(0 0 8px #ffb830)}
+  .stick-single.struck{opacity:.25;transform:scale(.84) rotate(-14deg);position:relative}
+  .stick-single.struck::after{content:"";position:absolute;left:-2px;right:-2px;top:48%;height:3px;border-radius:99px;background:#e85d5d;transform:rotate(-28deg)}
+  .stick-bundle{position:relative;display:inline-flex;align-items:center;justify-content:center;width:clamp(36px,4.8vw,48px);height:clamp(42px,6.4vh,58px);flex:0 0 auto;cursor:pointer;border:0;padding:0;background:transparent;transition:transform .2s ease,opacity .25s ease,filter .2s ease}
+  .stick-bundle:hover{transform:translateY(-3px)}
+  .stick-bundle.pop-in{animation:pop .36s ease both;filter:drop-shadow(0 0 8px #ffd166)}
+  .stick-bundle.struck{opacity:.25;transform:scale(.86) rotate(-8deg)}
+  .stick-bundle.struck::after{content:"";position:absolute;left:4%;right:4%;top:48%;height:4px;border-radius:99px;background:#e85d5d;transform:rotate(-24deg)}
+  .stick-bundle.lit,.stick-single.lit{transform:translateY(-4px) scale(1.08);filter:drop-shadow(0 0 8px #ffe066)}
+
+  /* 位值工坊（place_value） */
+  .pv-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.2vh,12px);width:100%;max-width:min(96vw,880px);flex:1 1 auto;min-height:0}
+  .pv-cols{display:flex;align-items:stretch;justify-content:center;gap:clamp(10px,2vw,20px);width:100%;flex:1 1 auto;min-height:0}
+  .pv-col{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:clamp(6px,1vh,10px);padding:clamp(10px,1.6vh,16px) clamp(10px,1.6vw,18px);border-radius:26px;background:rgba(255,255,255,.76);box-shadow:inset 0 -6px 0 rgba(191,132,66,.2),0 5px 0 var(--shadow);border:3px solid transparent;transition:border-color .22s,box-shadow .22s}
+  body[data-theme="night"] .pv-col{background:rgba(255,255,255,.15)}
+  .pv-col.tens-col{border-color:rgba(255,155,69,.42)}
+  .pv-col.ones-col{border-color:rgba(92,185,232,.42)}
+  .pv-col.ready-bundle{border-color:#ff9f43;background:rgba(255,247,212,.92);box-shadow:0 0 0 5px rgba(255,209,102,.35),0 5px 0 var(--shadow)}
+  body[data-theme="night"] .pv-col.ready-bundle{background:rgba(255,232,148,.22)}
+  .pv-col.drag-over{border-style:dashed;border-color:#5cc772;box-shadow:0 0 0 5px rgba(92,199,114,.3)}
+  .pv-head{display:flex;align-items:center;justify-content:space-between;width:100%;gap:6px}
+  .pv-tag{padding:3px 12px;border-radius:999px;font-size:clamp(13px,2vh,18px);font-weight:700;color:#fff;background:linear-gradient(180deg,#ffad5a,#ef7f3a)}
+  .pv-col.ones-col .pv-tag{background:linear-gradient(180deg,#6fcdf2,#46a7dc)}
+  .pv-digit{min-width:38px;padding:2px 10px;border-radius:14px;background:#fff4d8;color:#d96c22;font-size:clamp(22px,3.6vh,32px);font-weight:700;text-align:center;box-shadow:inset 0 -3px 0 rgba(217,119,52,.18)}
+  .pv-col.ones-col .pv-digit{background:#e6f7ff;color:#2a7fb2}
+  body[data-theme="night"] .pv-digit{background:rgba(255,255,255,.2);color:#ffe58a}
+  .pv-tray{flex:1 1 auto;min-height:clamp(66px,13vh,126px);width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:clamp(4px,.9vh,8px) clamp(5px,.8vw,9px);padding:6px;border-radius:18px;background:rgba(255,250,236,.65)}
+  body[data-theme="night"] .pv-tray{background:rgba(0,0,0,.14)}
+  .pv-empty{font-size:clamp(13px,1.9vh,16px);color:var(--ink2);opacity:.72}
+  .pv-ctrl{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;width:100%}
+  .pv-btn{min-height:46px;min-width:46px;padding:4px 12px;border-radius:18px;font-size:clamp(14px,2.1vh,18px);box-shadow:0 4px 0 var(--accent-d)}
+  .pv-btn.blue{box-shadow:0 4px 0 var(--blue-d)}
+  .pv-btn.green{box-shadow:0 4px 0 var(--green-d)}
+  .pv-btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--accent-d)}
+  .pv-footer{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.6vw,16px);flex-wrap:wrap;width:100%;flex:0 0 auto}
+  .pv-readout{padding:6px 16px;border-radius:999px;background:var(--card);font-size:clamp(15px,2.4vh,21px);color:var(--ink);box-shadow:0 4px 0 var(--shadow);text-align:center}
+  .pv-readout b{color:#ef7f3a;font-size:1.18em}
+  body[data-theme="night"] .pv-readout b{color:#ffe16b}
+  .pv-readout.warn b{color:#d9534f}
+  .pv-check-btn{min-height:52px;min-width:118px;padding:6px 20px;border-radius:22px;font-size:clamp(18px,2.8vh,24px);box-shadow:0 5px 0 var(--green-d)}
+
+  /* 位值比大小（compare） */
+  .cmp-row{display:flex;align-items:stretch;justify-content:center;gap:clamp(8px,1.8vw,20px);width:100%;max-width:min(96vw,880px);flex:1 1 auto;min-height:0}
+  .cmp-card{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;padding:clamp(10px,1.6vh,16px);border-radius:26px;background:rgba(255,255,255,.78);box-shadow:inset 0 -6px 0 rgba(191,132,66,.18),0 5px 0 var(--shadow)}
+  body[data-theme="night"] .cmp-card{background:rgba(255,255,255,.15)}
+  .cmp-num{font-size:clamp(34px,6vh,54px);font-weight:700;color:#ef7f3a;line-height:1}
+  body[data-theme="night"] .cmp-num{color:#ffe58a}
+  .cmp-sub{font-size:clamp(13px,2vh,17px);color:var(--ink2)}
+  .cmp-sticks{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:6px;border-radius:16px;background:rgba(255,250,236,.7);width:100%;min-height:clamp(60px,11vh,100px)}
+  body[data-theme="night"] .cmp-sticks{background:rgba(0,0,0,.14)}
+  .cmp-mid{flex:0 0 auto;align-self:center;width:clamp(54px,8vh,74px);height:clamp(54px,8vh,74px);border-radius:50%;background:#fff3cf;border:4px dashed #ff9b45;display:flex;align-items:center;justify-content:center;font-size:clamp(30px,5.2vh,44px);font-weight:700;color:#ef7f3a;box-shadow:0 4px 0 var(--shadow)}
+  .cmp-mid.ok{background:#5cc772;border-style:solid;border-color:#3f9a55;color:#fff}
+  .cmp-btn{min-width:clamp(84px,13vw,124px);min-height:clamp(58px,10vh,76px);font-size:clamp(30px,5.2vh,44px);border-radius:24px;padding:4px 16px}
+
+  /* 竖式工坊（vertical_add / vertical_sub / vertical_puzzle） */
+  .vw-stage{display:flex;align-items:stretch;justify-content:center;gap:clamp(10px,2vw,22px);width:100%;max-width:min(96vw,920px);flex:1 1 auto;min-height:0}
+  .sticks-panel{flex:1.25 1 0;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:clamp(6px,1vh,10px);padding:clamp(10px,1.5vh,14px);border-radius:24px;background:rgba(255,255,255,.76);box-shadow:inset 0 -5px 0 rgba(191,132,66,.18),0 5px 0 var(--shadow)}
+  body[data-theme="night"] .sticks-panel{background:rgba(255,255,255,.15)}
+  .sp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1 1 auto;min-height:0}
+  .sp-col{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:16px;background:rgba(255,250,236,.72);min-height:0}
+  body[data-theme="night"] .sp-col{background:rgba(0,0,0,.15)}
+  .sp-col-head{font-size:clamp(12px,1.8vh,16px);font-weight:700;color:var(--accent-d);background:#fff;padding:2px 10px;border-radius:999px;box-shadow:0 2px 0 var(--shadow)}
+  .sp-col.ones .sp-col-head{color:#2a7fb2}
+  body[data-theme="night"] .sp-col-head{background:#4f5aa6;color:#ffe58a}
+  .sp-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;width:100%;min-height:clamp(34px,6vh,54px);padding:2px}
+  .sp-row + .sp-row{border-top:2px dashed rgba(191,132,66,.26);padding-top:5px}
+  .sp-actions{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+  .sp-act-btn{min-height:46px;padding:5px 14px;border-radius:999px;font-size:clamp(14px,2.1vh,18px);box-shadow:0 4px 0 var(--accent-d)}
+  .sp-act-btn.blue{box-shadow:0 4px 0 var(--blue-d)}
+  .sp-act-btn.done{background:linear-gradient(180deg,#9fe58a,#5cc772);box-shadow:0 4px 0 var(--ok-d)}
+
+  /* 标准竖式卡片 */
+  .vboard-card{flex:0 0 auto;min-width:clamp(210px,28vw,285px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:clamp(10px,1.6vh,16px) clamp(14px,2vw,24px);border-radius:26px;background:rgba(255,255,255,.92);box-shadow:inset 0 -6px 0 rgba(191,132,66,.18),0 6px 0 var(--shadow)}
+  body[data-theme="night"] .vboard-card{background:rgba(40,48,108,.76)}
+  .vgrid{display:grid;grid-template-columns:clamp(32px,4.5vw,44px) clamp(50px,7vw,66px) clamp(50px,7vw,66px);align-items:center;justify-items:center;row-gap:clamp(3px,.7vh,6px);column-gap:4px}
+  .v-hdr{font-size:clamp(12px,1.8vh,15px);font-weight:700;padding:1px 10px;border-radius:999px;color:#fff;background:#ff9b45}
+  .v-hdr.ones{background:#5cb9e8}
+  .v-cell{position:relative;width:clamp(44px,6.2vw,58px);height:clamp(42px,6.2vh,56px);display:flex;align-items:center;justify-content:center;font-size:clamp(26px,4.6vh,40px);font-weight:700;color:var(--ink)}
+  .v-op{font-size:clamp(26px,4.6vh,40px);font-weight:700;color:#ef7f3a}
+  body[data-theme="night"] .v-op{color:#ffe58a}
+  .v-line{grid-column:1 / -1;width:100%;height:4px;border-radius:99px;background:var(--ink);margin:2px 0}
+  .v-carry{position:absolute;right:-6px;bottom:-4px;width:22px;height:22px;border-radius:50%;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px dashed rgba(232,93,93,.45);color:rgba(232,93,93,.45);background:rgba(255,245,240,.85);transition:all .25s ease}
+  .v-carry[data-active="1"]{border-style:solid;border-color:#d93829;background:#ff5a4f;color:#fff;transform:scale(1.18);box-shadow:0 2px 6px rgba(217,56,41,.38)}
+  .v-borrow-dot{position:absolute;top:-5px;left:50%;transform:translateX(-50%);width:12px;height:12px;border-radius:50%;border:2px dashed rgba(232,93,93,.45);background:transparent;transition:all .25s ease}
+  .v-borrow-dot[data-active="1"]{border-style:solid;border-color:#d93829;background:#ff5a4f;transform:translateX(-50%) scale(1.15);box-shadow:0 0 8px rgba(255,90,79,.6)}
+  .v-mini-note{position:absolute;top:-11px;right:-14px;font-size:12px;font-weight:700;color:#d93829;background:#fff0ec;border:1px solid rgba(217,56,41,.28);padding:0 5px;border-radius:8px;white-space:nowrap;opacity:0;transition:opacity .25s;z-index:2}
+  .v-mini-note.show{opacity:1}
+  .v-slot{width:clamp(44px,6.2vw,58px);height:clamp(42px,6.2vh,56px);border-radius:14px;border:3px solid #f0b254;background:#fff9e6;color:#d96c22;font-family:inherit;font-size:clamp(26px,4.5vh,38px);font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .16s ease;padding:0}
+  body[data-theme="night"] .v-slot{background:rgba(255,255,255,.16);color:#ffe58a;border-color:#ffd166}
+  .v-slot.active{border-color:#ef7f3a;background:#fff1c4;box-shadow:0 0 0 4px rgba(255,179,71,.38);transform:scale(1.06)}
+  body[data-theme="night"] .v-slot.active{background:rgba(255,220,120,.3)}
+  .v-slot.ok{border-color:#3f9a55;background:#5cc772;color:#fff;box-shadow:none}
+  .v-slot.err{border-color:#e85d5d;background:#ffe2df;color:#c93b3b}
+  .v-slot.mystery{border-style:dashed;background:linear-gradient(180deg,#fff7d6,#ffeab0)}
+
+  /* 紧凑数字键盘 */
+  .numpad{display:flex;align-items:center;justify-content:center;gap:clamp(4px,.8vw,8px);flex-wrap:wrap;width:100%;max-width:min(96vw,880px);flex:0 0 auto}
+  .pad-key{min-width:clamp(44px,6.6vw,60px);min-height:clamp(44px,6.8vh,56px);padding:4px 8px;border:0;border-radius:16px;font-family:inherit;font-size:clamp(20px,3.2vh,28px);font-weight:700;color:var(--ink);background:linear-gradient(180deg,#fffdf8,#f8e8c8);box-shadow:0 4px 0 rgba(180,125,58,.36);cursor:pointer;transition:transform .08s,box-shadow .08s}
+  .pad-key:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 rgba(180,125,58,.36)}
+  .pad-key.act-clear{background:linear-gradient(180deg,#ffd8d2,#f5a79c);color:#7d261d;box-shadow:0 4px 0 #c4685c;font-size:clamp(15px,2.2vh,20px);padding:4px 12px}
+  .pad-key.act-ok{background:linear-gradient(180deg,#9fe58a,#5cc772);color:#fff;box-shadow:0 4px 0 var(--ok-d);font-size:clamp(16px,2.4vh,21px);padding:4px 16px}
+  body[data-theme="night"] .pad-key{background:rgba(255,255,255,.22);color:#fff8e7;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+  body[data-theme="night"] .pad-key.act-ok{background:linear-gradient(180deg,#86dc72,#4db863);color:#fff}
+
+  /* 两步连加连减混合竖式 */
+  .chain-stage{display:flex;align-items:stretch;justify-content:center;gap:clamp(10px,2vw,24px);width:100%;max-width:min(96vw,840px);flex:1 1 auto;min-height:0}
+  .chain-card{position:relative;flex:1 1 0;max-width:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:clamp(10px,1.5vh,14px);border-radius:26px;background:rgba(255,255,255,.88);border:3px solid transparent;box-shadow:0 5px 0 var(--shadow);transition:all .25s}
+  body[data-theme="night"] .chain-card{background:rgba(40,48,108,.76)}
+  .chain-card.active{border-color:#ff9b45;box-shadow:0 0 0 4px rgba(255,179,71,.28),0 5px 0 var(--shadow)}
+  .chain-card.locked{opacity:.55;filter:grayscale(.2)}
+  .chain-card.done{border-color:#5cc772;background:rgba(232,252,230,.92)}
+  body[data-theme="night"] .chain-card.done{background:rgba(60,130,80,.35)}
+  .chain-badge{padding:2px 12px;border-radius:999px;font-size:clamp(12px,1.9vh,16px);font-weight:700;background:#ff9b45;color:#fff}
+  .chain-card.done .chain-badge{background:#5cc772}
+  .chain-arrow{align-self:center;font-size:clamp(26px,4.5vh,38px);color:#ef7f3a;font-weight:700;flex:0 0 auto}
+
+  /* 窄屏与竖屏深度适配（390×844 手机屏 / 768×1024 iPad 竖屏零溢出、零遮挡） */
+  @media (max-width:680px){
+    .app{padding:4px 8px;gap:3px}
+    .top{gap:6px}
+    .badge{padding:3px 10px;font-size:13px}
+    .main{gap:4px;justify-content:space-evenly}
+    .prompt{font-size:14px;line-height:1.18}
+    .ops-bar{gap:6px}
+    .eq-pill{padding:2px 10px;font-size:15px}
+    .voice-cue{min-height:30px;padding:2px 9px;font-size:12px}
+    .dock{min-height:34px;gap:6px}
+    .bobo{width:32px;height:30px}
+    .bobo::before,.bobo::after{top:10px;width:6px;height:7px}
+    .bobo::before{left:8px}.bobo::after{right:8px}
+    .bobo i{left:12px;bottom:6px;width:8px;height:4px}
+    .hint{padding:4px 10px;font-size:12px;line-height:1.25;border-radius:14px}
+    .vw-stage{flex-direction:column;gap:4px;align-items:center;flex:0 1 auto}
+    .sticks-panel{width:100%;flex:0 0 auto;padding:5px 6px;gap:4px;border-radius:16px}
+    .sp-grid{gap:5px}
+    .sp-col{padding:3px 4px;gap:2px;border-radius:12px}
+    .sp-col-head{font-size:11px;padding:1px 7px}
+    .sp-row{min-height:22px;gap:2px;padding:1px}
+    .sp-row + .sp-row{padding-top:3px}
+    .stick-single{width:7px;height:20px}
+    .stick-bundle{width:23px;height:26px}
+    .sp-act-btn{min-height:32px;font-size:12px;padding:2px 10px}
+    .vboard-card{width:100%;max-width:320px;min-width:0;padding:5px 10px;gap:2px;border-radius:18px;flex:0 0 auto}
+    .vgrid{grid-template-columns:24px 42px 42px;row-gap:1px}
+    .v-hdr{font-size:11px;padding:0 7px}
+    .v-cell,.v-slot{width:38px;height:32px;font-size:21px;border-radius:10px}
+    .v-op{font-size:21px}
+    .v-line{height:3px;margin:1px 0}
+    .v-carry{width:18px;height:18px;font-size:11px;right:-4px;bottom:-3px}
+    .v-borrow-dot{width:10px;height:10px;top:-3px}
+    .v-mini-note{font-size:10px;top:-9px;right:-11px;padding:0 3px}
+    .numpad{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:366px}
+    .pad-key{min-width:0;width:100%;min-height:38px;font-size:18px;padding:2px;border-radius:12px}
+    .pad-key.act-clear,.pad-key.act-ok{font-size:13px;padding:2px 3px}
+    .pv-cols{gap:6px}
+    .pv-col{padding:6px;gap:4px;border-radius:18px}
+    .pv-tray{min-height:54px;gap:3px}
+    .pv-btn{min-height:38px;min-width:38px;padding:2px 6px;font-size:12px;border-radius:12px}
+    .pv-readout{font-size:12px;padding:4px 10px}
+    .pv-check-btn{min-height:40px;min-width:92px;font-size:15px;padding:4px 12px}
+    .cmp-row{gap:6px}
+    .cmp-card{padding:8px 6px;border-radius:18px}
+    .cmp-num{font-size:28px}
+    .cmp-mid{width:44px;height:44px;font-size:24px}
+    .cmp-btn{min-width:74px;min-height:56px;font-size:28px}
+    .chain-stage{gap:6px}
+    .chain-card{padding:5px 4px;border-radius:16px}
+    .chain-arrow{font-size:18px}
+  }
 </style>
 </head>
 <body>
@@ -147,7 +321,7 @@
     blue: ["#6cc4ee", "#3f93c4"], purple: ["#b794f6", "#7f5ccc"], pink: ["#ff9fc0", "#d9647f"], brown: ["#c98b4e", "#8f5d2c"],
     cream: ["#fff0cf", "#d6a356"]
   };
-  var EXTRA_DEFAULT = { strawberry: "red", banana: "yellow", carrot: "orange", block: "blue", dino: "green", chick: "yellow", cookie: "brown", candy: "pink" };
+  var EXTRA_DEFAULT = { strawberry: "red", banana: "yellow", carrot: "orange", block: "blue", dino: "green", chick: "yellow", cookie: "brown", candy: "pink", stick: "orange" };
   var EXTRA_SHAPES = {
     strawberry: function (f, s) {
       return '<path d="M50 92 C24 84 14 54 20 34 C24 22 38 20 50 24 C62 20 76 22 80 34 C86 54 76 84 50 92 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>' +
@@ -193,6 +367,10 @@
       return '<path d="M8 34 L26 46 L26 54 L8 66 Z M92 34 L74 46 L74 54 L92 66 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
         '<circle cx="50" cy="50" r="26" fill="' + f + '" stroke="' + s + '" stroke-width="5.5"/>' +
         '<path d="M34 36 Q50 50 66 36 M34 64 Q50 50 66 64" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="5" stroke-linecap="round"/>';
+    },
+    stick: function (f, s) {
+      return '<rect x="38" y="8" width="24" height="84" rx="12" fill="' + f + '" stroke="' + s + '" stroke-width="5.5"/>' +
+        '<rect x="44" y="16" width="6" height="66" rx="3" fill="rgba(255,255,255,.42)"/>';
     }
   };
   function mkToken(spec) {
@@ -236,7 +414,7 @@
 
   function normRound(r, dflt) {
     r = Kit.isObj(r) ? r : {};
-    var validTypes = { count: 1, bond: 1, add: 1, sub: 1, mul: 1, div: 1 };
+    var validTypes = { count: 1, bond: 1, add: 1, sub: 1, mul: 1, div: 1, place_value: 1, vertical_add: 1, vertical_sub: 1, vertical_puzzle: 1 };
     var type = validTypes[r.type] ? r.type : "count";
     var o = { type: type, item: Kit.str(r.item, dflt.item, 40), prompt: Kit.str(r.prompt, "", 80) };
     if (type === "count") {
@@ -271,6 +449,61 @@
       o.total = Math.max(o.groups, Math.min(36, Math.round(rawTotal / o.groups) * o.groups));
       o.ans = Math.round(o.total / o.groups);
       o.choices = buildChoices(r.choices, o.ans, 1, 36);
+    } else if (type === "place_value") {
+      o.mode = (r.mode === "read" || r.mode === "compare") ? r.mode : "build";
+      if (o.mode === "compare") {
+        o.left = Kit.int(r.left, 24, 1, 99);
+        o.right = Kit.int(r.right, 19, 1, 99);
+        o.ans = o.left > o.right ? ">" : (o.left < o.right ? "<" : "=");
+      } else {
+        o.target = Kit.int(r.target, 24, 1, 99);
+        o.initTens = Kit.int(r.init_tens, 0, 0, 9);
+        o.initOnes = Kit.int(r.init_ones, 0, 0, 19);
+        o.autoBundle = !!r.auto_bundle;
+        o.requireBundle = r.require_bundle !== false;
+        o.ans = o.target;
+        if (o.mode === "read") o.choices = buildChoices(r.choices, o.target, 1, 99);
+      }
+    } else if (type === "vertical_add") {
+      o.a = Kit.int(r.a, 27, 1, 98);
+      o.b = Kit.int(r.b, 15, 1, Math.max(1, 99 - o.a));
+      o.ans = o.a + o.b;
+      o.carry = ((o.a % 10) + (o.b % 10)) >= 10;
+      o.inputMode = r.input_mode === "choices" ? "choices" : "digits";
+      o.showSticks = r.show_sticks !== false;
+      if (o.inputMode === "choices") o.choices = buildChoices(r.choices, o.ans, 1, 99);
+    } else if (type === "vertical_sub") {
+      o.a = Kit.int(r.a, 42, 2, 99);
+      o.b = Kit.int(r.b, 17, 1, o.a - 1);
+      o.ans = o.a - o.b;
+      o.borrow = (o.a % 10) < (o.b % 10);
+      o.inputMode = r.input_mode === "choices" ? "choices" : "digits";
+      o.showSticks = r.show_sticks !== false;
+      if (o.inputMode === "choices") o.choices = buildChoices(r.choices, o.ans, 0, 99);
+    } else if (type === "vertical_puzzle") {
+      o.mode = r.mode === "chain" ? "chain" : "mystery";
+      if (o.mode === "chain") {
+        o.a = Kit.int(r.a, 24, 1, 99);
+        o.op1 = r.op1 === "-" ? "-" : "+";
+        o.b = Kit.int(r.b, 18, 1, 99);
+        o.mid = o.op1 === "+" ? (o.a + o.b) : (o.a - o.b);
+        if (o.mid < 0 || o.mid > 99) { o.op1 = "+"; o.b = Math.min(o.b, 99 - o.a); o.mid = o.a + o.b; }
+        o.op2 = r.op2 === "-" ? "-" : "+";
+        o.c = Kit.int(r.c, 12, 1, 99);
+        o.ans = o.op2 === "+" ? (o.mid + o.c) : (o.mid - o.c);
+        if (o.ans < 0 || o.ans > 99) { o.op2 = "-"; o.c = Math.min(o.c, o.mid); o.ans = o.mid - o.c; }
+      } else {
+        o.op = r.op === "-" ? "-" : "+";
+        o.a = Kit.int(r.a, 27, 1, 99);
+        o.b = Kit.int(r.b, 15, 1, 99);
+        if (o.op === "+" && o.a + o.b > 99) o.b = Math.max(1, 99 - o.a);
+        if (o.op === "-" && o.a <= o.b) { var tmp = o.a; o.a = Math.max(12, o.b + 5); o.b = Math.min(tmp, o.a - 1); }
+        o.ans = o.op === "+" ? (o.a + o.b) : (o.a - o.b);
+        var allowedSlots = { a_tens: 1, a_ones: 1, b_tens: 1, b_ones: 1, ans_tens: 1, ans_ones: 1 };
+        var bl = Kit.arr(r.blanks, 4).filter(function (s, idx, arr) { return allowedSlots[s] && arr.indexOf(s) === idx; });
+        o.blanks = bl.length ? bl : ["a_ones", "b_tens"];
+        o.hint = Kit.str(r.hint, "", 100);
+      }
     }
     return o;
   }
@@ -928,6 +1161,1037 @@
     runDivAnim(false);
   }
 
+  /* ==================== 7. 100 以内小棒与竖式纯校验核心逻辑（#795） ==================== */
+  var Logic = window.__countBondLogic = {
+    checkPlaceValue: function (tens, ones, target, requireBundle) {
+      var val = tens * 10 + ones;
+      if (val !== target) {
+        return { ok: false, reason: val < target ? "too_small" : "too_large", value: val, expected: target };
+      }
+      if (requireBundle !== false && ones >= 10) {
+        return { ok: false, reason: "need_bundle", value: val, expected: target };
+      }
+      return { ok: true, reason: "ok", value: val, expected: target };
+    },
+    checkVerticalAdd: function (a, b, tensStr, onesStr) {
+      var expected = a + b;
+      var carry = ((a % 10) + (b % 10)) >= 10 ? 1 : 0;
+      if (onesStr === "" || onesStr === null || onesStr === undefined) {
+        return { ok: false, reason: "incomplete", expected: expected, carry: carry };
+      }
+      var ones = parseInt(onesStr, 10);
+      var tens = (tensStr === "" || tensStr === null || tensStr === undefined) ? 0 : parseInt(tensStr, 10);
+      if (expected >= 10 && (tensStr === "" || tensStr === null || tensStr === undefined)) {
+        return { ok: false, reason: "incomplete", expected: expected, carry: carry };
+      }
+      var val = tens * 10 + ones;
+      if (val === expected) return { ok: true, reason: "ok", value: val, expected: expected, carry: carry };
+      var expOnes = expected % 10;
+      if (ones !== expOnes) return { ok: false, reason: "ones_wrong", value: val, expected: expected, carry: carry };
+      if (carry && tens === Math.floor(a / 10) + Math.floor(b / 10)) {
+        return { ok: false, reason: "forgot_carry", value: val, expected: expected, carry: carry };
+      }
+      return { ok: false, reason: "tens_wrong", value: val, expected: expected, carry: carry };
+    },
+    checkVerticalSub: function (a, b, tensStr, onesStr) {
+      var expected = a - b;
+      var borrow = (a % 10) < (b % 10) ? 1 : 0;
+      if (onesStr === "" || onesStr === null || onesStr === undefined) {
+        return { ok: false, reason: "incomplete", expected: expected, borrow: borrow };
+      }
+      var ones = parseInt(onesStr, 10);
+      var tens = (tensStr === "" || tensStr === null || tensStr === undefined) ? 0 : parseInt(tensStr, 10);
+      if (expected >= 10 && (tensStr === "" || tensStr === null || tensStr === undefined)) {
+        return { ok: false, reason: "incomplete", expected: expected, borrow: borrow };
+      }
+      var val = tens * 10 + ones;
+      if (val === expected) return { ok: true, reason: "ok", value: val, expected: expected, borrow: borrow };
+      var expOnes = expected % 10;
+      if (ones !== expOnes) return { ok: false, reason: "ones_wrong", value: val, expected: expected, borrow: borrow };
+      if (borrow && tens === Math.floor(a / 10) - Math.floor(b / 10)) {
+        return { ok: false, reason: "forgot_borrow", value: val, expected: expected, borrow: borrow };
+      }
+      return { ok: false, reason: "tens_wrong", value: val, expected: expected, borrow: borrow };
+    },
+    checkVerticalPuzzle: function (op, a, b, blanks, filled) {
+      var ans = op === "+" ? (a + b) : (a - b);
+      var map = {
+        a_tens: a >= 10 ? Math.floor(a / 10) : 0,
+        a_ones: a % 10,
+        b_tens: b >= 10 ? Math.floor(b / 10) : 0,
+        b_ones: b % 10,
+        ans_tens: ans >= 10 ? Math.floor(ans / 10) : 0,
+        ans_ones: ans % 10
+      };
+      for (var i = 0; i < blanks.length; i++) {
+        var k = blanks[i];
+        if (filled[k] === "" || filled[k] === null || filled[k] === undefined) {
+          return { ok: false, reason: "incomplete", missing: k };
+        }
+        map[k] = parseInt(filled[k], 10);
+      }
+      var ua = map.a_tens * 10 + map.a_ones;
+      var ub = map.b_tens * 10 + map.b_ones;
+      var uans = map.ans_tens * 10 + map.ans_ones;
+      if ((blanks.indexOf("a_tens") >= 0 && a >= 10 && map.a_tens === 0) ||
+          (blanks.indexOf("b_tens") >= 0 && b >= 10 && map.b_tens === 0) ||
+          (blanks.indexOf("ans_tens") >= 0 && ans >= 10 && map.ans_tens === 0)) {
+        return { ok: false, reason: "leading_zero", ua: ua, ub: ub, uans: uans };
+      }
+      var calc = op === "+" ? (ua + ub) : (ua - ub);
+      if (calc !== uans) {
+        return { ok: false, reason: "mismatch", ua: ua, ub: ub, uans: uans, expectedCalc: calc };
+      }
+      return { ok: true, reason: "ok", ua: ua, ub: ub, uans: uans };
+    }
+  };
+
+  function mkSingleStickEl(variant) {
+    var col = variant === "b" ? ["#6cc4ee", "#3484b5"] : ["#ffb155", "#c86d22"];
+    var sp = Kit.h("span", { class: "stick-single" + (variant === "borrowed" ? " borrowed" : ""), "aria-hidden": "true" });
+    sp.innerHTML = '<svg viewBox="0 0 22 72"><rect x="4" y="3" width="14" height="66" rx="7" fill="' + col[0] + '" stroke="' + col[1] + '" stroke-width="3"/><rect x="7" y="9" width="3.5" height="52" rx="2" fill="rgba(255,255,255,.45)"/></svg>';
+    return sp;
+  }
+  function mkBundleEl(variant, label) {
+    var col = variant === "b" ? ["#6cc4ee", "#3484b5"] : ["#ffb155", "#c86d22"];
+    var b = Kit.h("button", { type: "button", class: "stick-bundle", "aria-label": label || "一捆十根小棒" });
+    var bars = "";
+    for (var i = 0; i < 5; i++) {
+      var x = 11 + i * 11;
+      bars += '<rect x="' + x + '" y="6" width="10" height="72" rx="5" fill="' + col[0] + '" stroke="' + col[1] + '" stroke-width="2.4"/>';
+    }
+    b.innerHTML = '<svg viewBox="0 0 76 86">' + bars +
+      '<rect x="6" y="34" width="64" height="15" rx="7" fill="#ff5e5b" stroke="#b82f2d" stroke-width="2.5"/>' +
+      '<circle cx="38" cy="41.5" r="12" fill="#fffdf6" stroke="#d93829" stroke-width="2.5"/>' +
+      '<text x="38" y="46.5" text-anchor="middle" font-size="14" font-weight="700" fill="#d93829">10</text></svg>';
+    return b;
+  }
+  function mkNumPad(onDigit, onClear, onCheck, checkText) {
+    var pad = Kit.h("div", { class: "numpad", testid: "numpad" });
+    for (var d = 0; d <= 9; d++) {
+      (function (digit) {
+        var k = Kit.h("button", { type: "button", class: "pad-key", testid: "pad-" + digit, "aria-label": "数字 " + digit, text: String(digit) });
+        k.addEventListener("click", function () { if (solved) return; run.touch(); Kit.sfx.tap(); onDigit(String(digit)); });
+        pad.appendChild(k);
+      })(d);
+    }
+    var clr = Kit.h("button", { type: "button", class: "pad-key act-clear", testid: "pad-clear", text: "清除" });
+    clr.addEventListener("click", function () { if (solved) return; run.touch(); Kit.sfx.soft(); onClear(); });
+    var ok = Kit.h("button", { type: "button", class: "pad-key act-ok", testid: "v-check", text: checkText || "检查 ✓" });
+    ok.addEventListener("click", function () { if (solved) return; run.touch(); onCheck(); });
+    pad.append(clr, ok);
+    return pad;
+  }
+
+  /* ==================== 8. 新题型：place_value（100 以内位值小棒与比大小） ==================== */
+  function loadPlaceValue(r) {
+    if (r.mode === "read") {
+      var tens = Math.floor(r.target / 10), ones = r.target % 10;
+      var counter = Kit.h("div", { class: "counter", id: "counter", testid: "counter", html: "点小棒数一数：<b>0</b>" });
+      var tensTray = Kit.h("div", { class: "pv-tray", testid: "pv-tens-tray" });
+      var onesTray = Kit.h("div", { class: "pv-tray", testid: "pv-ones-tray" });
+      var sumLit = 0;
+      function updateReadCounter() { counter.innerHTML = "点亮计数：<b>" + sumLit + "</b>"; }
+      for (var t = 0; t < tens; t++) {
+        (function (idx) {
+          var b = mkBundleEl("a", "第 " + (idx + 1) + " 捆十");
+          b.setAttribute("data-testid", "pv-bundle-" + idx);
+          b.addEventListener("click", function () {
+            if (solved) return;
+            run.touch();
+            if (b.classList.contains("lit")) { Kit.sfx.tap(); Kit.hop(b); return; }
+            b.classList.add("lit"); sumLit += 10; Kit.sfx.step(idx + 1); updateReadCounter(); Kit.speak(cnNum(sumLit));
+          });
+          tensTray.appendChild(b);
+        })(t);
+      }
+      if (!tens) tensTray.appendChild(Kit.h("span", { class: "pv-empty", text: "十位是 0 捆" }));
+      for (var u = 0; u < ones; u++) {
+        (function (idx) {
+          var s = mkSingleStickEl("a");
+          s.style.cursor = "pointer";
+          s.setAttribute("data-testid", "pv-stick-" + idx);
+          s.addEventListener("click", function () {
+            if (solved) return;
+            run.touch();
+            if (s.classList.contains("lit")) { Kit.sfx.tap(); return; }
+            s.classList.add("lit"); sumLit += 1; Kit.sfx.step(tens + idx + 1); updateReadCounter(); Kit.speak(cnNum(sumLit));
+          });
+          onesTray.appendChild(s);
+        })(u);
+      }
+      if (!ones) onesTray.appendChild(Kit.h("span", { class: "pv-empty", text: "个位是 0 根" }));
+      var tensCol = Kit.h("div", { class: "pv-col tens-col", testid: "pv-tens-box" }, [
+        Kit.h("div", { class: "pv-head" }, [Kit.h("span", { class: "pv-tag", text: "十位（10根一捆）" }), Kit.h("span", { class: "pv-digit", text: String(tens) })]),
+        tensTray
+      ]);
+      var onesCol = Kit.h("div", { class: "pv-col ones-col", testid: "pv-ones-box" }, [
+        Kit.h("div", { class: "pv-head" }, [Kit.h("span", { class: "pv-tag", text: "个位（单根）" }), Kit.h("span", { class: "pv-digit", text: String(ones) })]),
+        onesTray
+      ]);
+      var stage = Kit.h("div", { class: "pv-stage", testid: "pv-stage", "data-mode": "read" }, [
+        Kit.h("div", { class: "pv-cols" }, [tensCol, onesCol]),
+        counter
+      ]);
+      var choices = mkChoices(r.choices, r.target, function (b) { correct(b); }, function (v) {
+        run.wrong({ round: ri, type: "place_value", mode: "read", selected: v, expected: r.target }, v, r.target);
+        Kit.shake(stage); Kit.sfx.soft(); Kit.flash("先数有几捆十，再数几根一～", true);
+        run.hint();
+        Kit.say("十位有 <b>" + tens + " 捆</b>就是 " + (tens * 10) + "，个位有 <b>" + ones + " 根</b>，合起来是多少呢？", { speak: true });
+      });
+      var p = Kit.h("div", { class: "prompt", testid: "prompt", text: r.prompt || "数一数有几捆十和几根一，一共是多少？" });
+      main.append(p, stage, choices);
+      Kit.say("点一点每一捆十位小棒和单根小棒，读出这个两位数吧！", { text: "点一点每一捆十位小棒和单根小棒，读出这个两位数吧！" });
+      Kit.speak(p.textContent);
+      return;
+    }
+
+    if (r.mode === "compare") {
+      function mkSide(num, tid) {
+        var t = Math.floor(num / 10), u = num % 10;
+        var st = Kit.h("div", { class: "cmp-sticks" });
+        for (var i = 0; i < t; i++) st.appendChild(mkBundleEl("a", "十位捆"));
+        for (var j = 0; j < u; j++) st.appendChild(mkSingleStickEl("a"));
+        return Kit.h("div", { class: "cmp-card", testid: tid }, [
+          Kit.h("div", { class: "cmp-num", text: String(num) }),
+          Kit.h("div", { class: "cmp-sub", text: t + " 个十 · " + u + " 个一" }),
+          st
+        ]);
+      }
+      var mid = Kit.h("div", { class: "cmp-mid", testid: "cmp-slot", text: "?" });
+      var row = Kit.h("div", { class: "cmp-row", testid: "pv-stage", "data-mode": "compare" }, [
+        mkSide(r.left, "cmp-left"), mid, mkSide(r.right, "cmp-right")
+      ]);
+      var box = Kit.h("div", { class: "choices", testid: "choices" });
+      var symMap = [{ sym: "<", id: "cmp-lt", lbl: "小于" }, { sym: "=", id: "cmp-eq", lbl: "等于" }, { sym: ">", id: "cmp-gt", lbl: "大于" }];
+      symMap.forEach(function (it) {
+        var b = Kit.h("button", { type: "button", class: "btn choice cmp-btn", testid: it.id, "data-value": it.sym, "aria-label": it.lbl, text: it.sym });
+        b.addEventListener("click", function () {
+          if (solved) return;
+          if (it.sym === r.ans) {
+            mid.textContent = it.sym; mid.classList.add("ok");
+            correct(b);
+            return;
+          }
+          b.classList.add("tried"); b.disabled = true;
+          run.wrong({ round: ri, type: "place_value", mode: "compare", left: r.left, right: r.right, selected: it.sym, expected: r.ans }, it.sym, r.ans);
+          Kit.shake(row); Kit.sfx.soft(); Kit.flash("先比十位，再比个位哦～", true);
+          run.hint();
+          var lt = Math.floor(r.left / 10), rt = Math.floor(r.right / 10);
+          var tip = lt !== rt
+            ? ("比大小先看十位：" + r.left + " 有 " + lt + " 捆十，" + r.right + " 有 " + rt + " 捆十，哪边捆数多呢？")
+            : ("十位都是 " + lt + " 捆一样多，就比个位：" + (r.left % 10) + " 根和 " + (r.right % 10) + " 根比一比！");
+          Kit.say(tip, { speak: true });
+        });
+        box.appendChild(b);
+      });
+      var p = Kit.h("div", { class: "prompt", testid: "prompt", text: r.prompt || ("比一比 " + r.left + " 和 " + r.right + "，选出正确的符号！") });
+      main.append(p, row, box);
+      Kit.say("先比<b>十位有几捆</b>，十位一样再比<b>个位有几根</b>！", { text: "先比十位有几捆，十位一样再比个位有几根！" });
+      Kit.speak(p.textContent);
+      return;
+    }
+
+    /* mode === "build"：动手摆数 + 满十捆绑 / 拆一捆成十根 */
+    var tens = r.initTens, ones = r.initOnes;
+    var tensDigit = Kit.h("span", { class: "pv-digit", testid: "pv-tens-count", text: String(tens) });
+    var onesDigit = Kit.h("span", { class: "pv-digit", testid: "pv-ones-count", text: String(ones) });
+    var tensTray = Kit.h("div", { class: "pv-tray", testid: "pv-tens-tray" });
+    var onesTray = Kit.h("div", { class: "pv-tray", testid: "pv-ones-tray" });
+    var btnAddTen = Kit.h("button", { type: "button", class: "btn pv-btn", testid: "pv-add-ten", text: "+1捆十" });
+    var btnSubTen = Kit.h("button", { type: "button", class: "btn ghost pv-btn", testid: "pv-sub-ten", text: "−1捆" });
+    var btnUnbundle = Kit.h("button", { type: "button", class: "btn blue pv-btn", testid: "pv-unbundle", text: "拆1捆→10根" });
+    var btnAddOne = Kit.h("button", { type: "button", class: "btn blue pv-btn", testid: "pv-add-one", text: "+1根一" });
+    var btnSubOne = Kit.h("button", { type: "button", class: "btn ghost pv-btn", testid: "pv-sub-one", text: "−1根" });
+    var btnBundle = Kit.h("button", { type: "button", class: "btn green pv-btn", testid: "pv-bundle", text: "满十捆1捆" });
+    var tensCol = Kit.h("div", { class: "pv-col tens-col", testid: "pv-tens-box" }, [
+      Kit.h("div", { class: "pv-head" }, [Kit.h("span", { class: "pv-tag", text: "十位（10根一捆）" }), tensDigit]),
+      tensTray,
+      Kit.h("div", { class: "pv-ctrl" }, [btnAddTen, btnSubTen, btnUnbundle])
+    ]);
+    var onesCol = Kit.h("div", { class: "pv-col ones-col", testid: "pv-ones-box" }, [
+      Kit.h("div", { class: "pv-head" }, [Kit.h("span", { class: "pv-tag", text: "个位（单根小棒）" }), onesDigit]),
+      onesTray,
+      Kit.h("div", { class: "pv-ctrl" }, [btnAddOne, btnSubOne, btnBundle])
+    ]);
+    var readout = Kit.h("div", { class: "pv-readout", testid: "pv-readout" });
+    var checkBtn = Kit.h("button", { type: "button", class: "btn green pv-check-btn", testid: "pv-check", text: "摆好啦 ✓" });
+    var stage = Kit.h("div", { class: "pv-stage", testid: "pv-stage", "data-mode": "build", "data-tens": String(tens), "data-ones": String(ones), "data-value": String(tens * 10 + ones) }, [
+      Kit.h("div", { class: "pv-cols" }, [tensCol, onesCol]),
+      Kit.h("div", { class: "pv-footer" }, [readout, checkBtn])
+    ]);
+
+    function doBundle() {
+      if (ones < 10 || tens >= 9) return;
+      ones -= 10; tens += 1;
+      Kit.sfx.ok(); Kit.bobo("happy", 500);
+      renderBuild(true);
+      Kit.say("满十进一！10 根单根小棒捆成 <b>1 捆十位小棒</b>啦！", { speak: true });
+    }
+    function doUnbundle() {
+      if (tens <= 0 || ones > 10) return;
+      tens -= 1; ones += 10;
+      Kit.sfx.whoosh();
+      renderBuild(false, true);
+      Kit.say("退一当十！1 捆十位小棒拆成 <b>10 根单根小棒</b>放到个位啦！", { speak: true });
+    }
+    function renderBuild(justBundled, justUnbundled) {
+      tensDigit.textContent = String(tens);
+      onesDigit.textContent = String(ones);
+      stage.dataset.tens = String(tens);
+      stage.dataset.ones = String(ones);
+      stage.dataset.value = String(tens * 10 + ones);
+      tensTray.innerHTML = "";
+      onesTray.innerHTML = "";
+      if (!tens) {
+        tensTray.appendChild(Kit.h("span", { class: "pv-empty", text: "点「+1捆十」或满十捆过来" }));
+      } else {
+        for (var i = 0; i < tens; i++) {
+          var b = mkBundleEl("a", "十位小棒捆，点击或拖到个位可拆捆");
+          b.setAttribute("draggable", "true");
+          if (justBundled && i === tens - 1) b.classList.add("pop-in");
+          b.addEventListener("dragstart", function (ev) { if (ev.dataTransfer) ev.dataTransfer.setData("text/plain", "unbundle"); });
+          b.addEventListener("click", function () { if (!solved) { run.touch(); doUnbundle(); } });
+          tensTray.appendChild(b);
+        }
+      }
+      if (!ones) {
+        onesTray.appendChild(Kit.h("span", { class: "pv-empty", text: "点「+1根一」摆单根小棒" }));
+      } else {
+        for (var j = 0; j < ones; j++) {
+          var s = mkSingleStickEl(justUnbundled && j >= ones - 10 ? "borrowed" : "a");
+          if (ones >= 10) {
+            s.setAttribute("draggable", "true");
+            s.addEventListener("dragstart", function (ev) { if (ev.dataTransfer) ev.dataTransfer.setData("text/plain", "bundle"); });
+          }
+          onesTray.appendChild(s);
+        }
+      }
+      var canBundle = ones >= 10 && tens < 9;
+      onesCol.classList.toggle("ready-bundle", canBundle);
+      btnBundle.disabled = !canBundle;
+      btnBundle.classList.toggle("pulse", canBundle);
+      btnAddTen.disabled = tens >= 9;
+      btnSubTen.disabled = tens <= 0;
+      btnUnbundle.disabled = tens <= 0 || ones > 10;
+      btnAddOne.disabled = ones >= 19;
+      btnSubOne.disabled = ones <= 0;
+      var total = tens * 10 + ones;
+      readout.classList.toggle("warn", canBundle);
+      readout.innerHTML = canBundle
+        ? ("现在 " + tens + " 捆 + " + ones + " 根 = <b>" + total + "</b>（满10根可捆成1捆！）")
+        : ("现在：<b>" + tens + "</b> 个十 + <b>" + ones + "</b> 个一 = <b>" + total + "</b>");
+    }
+
+    /* 拖拽双向捆绑 / 拆捆 */
+    tensCol.addEventListener("dragover", function (ev) { if (ones >= 10) { ev.preventDefault(); tensCol.classList.add("drag-over"); } });
+    tensCol.addEventListener("dragleave", function () { tensCol.classList.remove("drag-over"); });
+    tensCol.addEventListener("drop", function (ev) { ev.preventDefault(); tensCol.classList.remove("drag-over"); if (!solved && ones >= 10) { run.touch(); doBundle(); } });
+    onesCol.addEventListener("dragover", function (ev) { if (tens > 0 && ones <= 10) { ev.preventDefault(); onesCol.classList.add("drag-over"); } });
+    onesCol.addEventListener("dragleave", function () { onesCol.classList.remove("drag-over"); });
+    onesCol.addEventListener("drop", function (ev) { ev.preventDefault(); onesCol.classList.remove("drag-over"); if (!solved && tens > 0 && ones <= 10) { run.touch(); doUnbundle(); } });
+
+    btnAddTen.addEventListener("click", function () { if (solved || tens >= 9) return; run.touch(); tens += 1; Kit.sfx.pop(); renderBuild(); });
+    btnSubTen.addEventListener("click", function () { if (solved || tens <= 0) return; run.touch(); tens -= 1; Kit.sfx.tap(); renderBuild(); });
+    btnUnbundle.addEventListener("click", function () { if (solved) return; run.touch(); doUnbundle(); });
+    btnAddOne.addEventListener("click", function () {
+      if (solved || ones >= 19) return;
+      run.touch(); ones += 1; Kit.sfx.pop(); renderBuild();
+      if (r.autoBundle && ones >= 10 && tens < 9) Kit.later(doBundle, 260);
+    });
+    btnSubOne.addEventListener("click", function () { if (solved || ones <= 0) return; run.touch(); ones -= 1; Kit.sfx.tap(); renderBuild(); });
+    btnBundle.addEventListener("click", function () { if (solved) return; run.touch(); doBundle(); });
+
+    checkBtn.addEventListener("click", function () {
+      if (solved) return;
+      var res = Logic.checkPlaceValue(tens, ones, r.target, r.requireBundle);
+      if (res.ok) { correct(checkBtn); return; }
+      if (res.reason === "need_bundle") {
+        Kit.shake(onesCol); Kit.sfx.soft(); Kit.flash("满 10 根先捆成 1 捆哦！", true);
+        Kit.say("总数已经是 " + r.target + " 啦！快点「<b>满十捆1捆</b>」把 10 根捆成十位小棒吧！", { speak: true });
+        return;
+      }
+      run.wrong({ round: ri, type: "place_value", mode: "build", selected: res.value, expected: r.target }, res.value, r.target);
+      Kit.shake(stage); Kit.sfx.soft(); Kit.flash("再调整一下十位和个位～", true);
+      run.hint();
+      var wt = Math.floor(r.target / 10), wu = r.target % 10;
+      Kit.say("目标数是 <b>" + r.target + "</b>，需要 <b>" + wt + " 捆十位小棒</b>和 <b>" + wu + " 根个位小棒</b>哦！", { speak: true });
+    });
+
+    currentDemo = function (_steps, say) {
+      tens = Math.floor(r.target / 10); ones = r.target % 10;
+      renderBuild(true);
+      Kit.say(say || ("看，" + r.target + " 就是 " + tens + " 捆十和 " + ones + " 根一！"), { speak: true });
+    };
+
+    var p = Kit.h("div", { class: "prompt", testid: "prompt", text: r.prompt || ("请用小棒摆出 " + r.target + "（满 10 根记得捆成 1 捆哦）") });
+    main.append(p, stage);
+    renderBuild();
+    Kit.say("十位每捆是 10，个位每根是 1，凑出 <b>" + r.target + "</b> 再按「摆好啦」", { text: "十位每捆是 10，个位每根是 1，凑出 " + r.target + " 再按「摆好啦」" });
+    Kit.speak(p.textContent);
+  }
+
+  /* ==================== 9. 新题型：vertical_add（小棒满十进位联动标准加法竖式） ==================== */
+  function loadVerticalAdd(r) {
+    var aT = Math.floor(r.a / 10), aU = r.a % 10;
+    var bT = Math.floor(r.b / 10), bU = r.b % 10;
+    var needTensSlot = r.ans >= 10;
+    var carried = false;
+    var slots = { tens: "", ones: "" };
+    var activeSlot = "ones";
+
+    var sticksPanel = null, tensRowA, tensRowB, onesRowA, onesRowB, actBtn;
+    if (r.showSticks) {
+      tensRowA = Kit.h("div", { class: "sp-row", testid: "sticks-a-tens" });
+      tensRowB = Kit.h("div", { class: "sp-row", testid: "sticks-b-tens" });
+      onesRowA = Kit.h("div", { class: "sp-row", testid: "sticks-a-ones" });
+      onesRowB = Kit.h("div", { class: "sp-row", testid: "sticks-b-ones" });
+      actBtn = Kit.h("button", {
+        type: "button",
+        class: "btn sp-act-btn" + (r.carry ? " pulse" : " blue"),
+        testid: r.carry ? "btn-carry-bundle" : "btn-combine-sticks",
+        text: r.carry ? "凑十捆一捆（进位 +1）" : "合在一起看一看"
+      });
+      sticksPanel = Kit.h("div", { class: "sticks-panel", testid: "sticks-panel", "data-carried": "0", "data-combined": "0" }, [
+        Kit.h("div", { class: "sp-grid" }, [
+          Kit.h("div", { class: "sp-col tens" }, [Kit.h("span", { class: "sp-col-head", text: "十位（10根一捆）" }), tensRowA, tensRowB]),
+          Kit.h("div", { class: "sp-col ones" }, [Kit.h("span", { class: "sp-col-head", text: "个位（单根小棒）" }), onesRowA, onesRowB])
+        ]),
+        Kit.h("div", { class: "sp-actions" }, [actBtn])
+      ]);
+    }
+
+    var carryMark = Kit.h("span", { class: "v-carry", testid: "carry-mark", "data-active": "0", text: "1" });
+    var bTensCell = Kit.h("div", { class: "v-cell" }, [
+      document.createTextNode(bT ? String(bT) : ""),
+      r.carry ? carryMark : null
+    ]);
+    var slotTens = needTensSlot ? Kit.h("button", { type: "button", class: "v-slot", testid: "ans-tens", "aria-label": "十位答案", text: "" }) : Kit.h("div", { class: "v-cell" });
+    var slotOnes = Kit.h("button", { type: "button", class: "v-slot active", testid: "ans-ones", "aria-label": "个位答案", text: "" });
+    var ansRowNodes;
+    if (r.inputMode === "choices") {
+      slotTens = Kit.h("div", { class: "v-cell", testid: "ans-tens-disp", text: r.ans >= 10 ? "?" : "" });
+      slotOnes = Kit.h("div", { class: "v-cell", testid: "ans-ones-disp", text: "?" });
+      ansRowNodes = [Kit.h("div", { class: "v-cell" }), slotTens, slotOnes];
+    } else {
+      ansRowNodes = [Kit.h("div", { class: "v-cell" }), slotTens, slotOnes];
+    }
+
+    var vgrid = Kit.h("div", { class: "vgrid", testid: "vgrid" }, [
+      Kit.h("div", { class: "v-cell" }), Kit.h("span", { class: "v-hdr", text: "十" }), Kit.h("span", { class: "v-hdr ones", text: "个" }),
+      Kit.h("div", { class: "v-cell" }), Kit.h("div", { class: "v-cell", text: aT ? String(aT) : "" }), Kit.h("div", { class: "v-cell", text: String(aU) }),
+      Kit.h("div", { class: "v-op", text: "+" }), bTensCell, Kit.h("div", { class: "v-cell", text: String(bU) }),
+      Kit.h("div", { class: "v-line" })
+    ].concat(ansRowNodes));
+    var eqTag = Kit.h("div", { class: "eq-pill", testid: "eq", html: "<span>" + r.a + '</span><span class="sym">+</span><span>' + r.b + '</span><span class="sym">=</span><span class="eq-ans" data-testid="eq-ans">?</span>' });
+    var vboard = Kit.h("div", { class: "vboard-card", testid: "vertical-board" }, [vgrid]);
+    var stage = Kit.h("div", { class: "vw-stage", testid: "vadd-stage" }, sticksPanel ? [sticksPanel, vboard] : [vboard]);
+
+    function renderAddSticks(bundled) {
+      if (!sticksPanel) return;
+      tensRowA.innerHTML = ""; tensRowB.innerHTML = ""; onesRowA.innerHTML = ""; onesRowB.innerHTML = "";
+      for (var i = 0; i < aT; i++) tensRowA.appendChild(mkBundleEl("a", "加数十位"));
+      if (!aT) tensRowA.appendChild(Kit.h("span", { class: "pv-empty", text: "0 捆" }));
+      for (var j = 0; j < bT; j++) tensRowB.appendChild(mkBundleEl("b", "加数十位"));
+      if (bundled && r.carry) {
+        var newB = mkBundleEl("a", "进位新捆");
+        newB.classList.add("pop-in");
+        newB.setAttribute("data-testid", "carried-bundle");
+        tensRowB.appendChild(newB);
+      } else if (!bT) {
+        tensRowB.appendChild(Kit.h("span", { class: "pv-empty", text: "0 捆" }));
+      }
+      if (bundled && r.carry) {
+        var remOnes = (aU + bU) - 10;
+        onesRowA.appendChild(Kit.h("span", { class: "pv-empty", text: "满 10 根已捆进十位！" }));
+        for (var k = 0; k < remOnes; k++) onesRowB.appendChild(mkSingleStickEl("b"));
+        if (!remOnes) onesRowB.appendChild(Kit.h("span", { class: "pv-empty", text: "个位剩 0 根" }));
+      } else {
+        for (var m = 0; m < aU; m++) onesRowA.appendChild(mkSingleStickEl("a"));
+        if (!aU) onesRowA.appendChild(Kit.h("span", { class: "pv-empty", text: "0 根" }));
+        for (var n = 0; n < bU; n++) onesRowB.appendChild(mkSingleStickEl("b"));
+        if (!bU) onesRowB.appendChild(Kit.h("span", { class: "pv-empty", text: "0 根" }));
+      }
+    }
+
+    function triggerAddSticksAnim(customSay) {
+      if (!sticksPanel) return;
+      if (r.carry) {
+        carried = true;
+        sticksPanel.dataset.carried = "1";
+        carryMark.dataset.active = "1";
+        actBtn.classList.remove("pulse"); actBtn.classList.add("done");
+        actBtn.textContent = "已凑十进位（十位 +1 ✓）";
+        renderAddSticks(true);
+        Kit.sfx.ok(); Kit.bobo("happy", 500);
+        var rem = (aU + bU) - 10;
+        Kit.say(customSay || ("个位 " + aU + " + " + bU + " = " + (aU + bU) + "，满十捆成 1 捆进到十位（看竖式进位小 1），个位还剩 <b>" + rem + "</b>！"), { speak: true });
+      } else {
+        sticksPanel.dataset.combined = "1";
+        actBtn.classList.add("done");
+        actBtn.textContent = "个位 " + (aU + bU) + " · 十位 " + (aT + bT);
+        Kit.sfx.whoosh();
+        Kit.say(customSay || ("个位 " + aU + " + " + bU + " = " + (aU + bU) + "，十位 " + aT + " + " + bT + " = " + (aT + bT) + "，合起来是多少呢？"), { speak: true });
+      }
+    }
+    if (actBtn) actBtn.addEventListener("click", function () { if (!solved) { run.touch(); triggerAddSticksAnim(); } });
+    currentDemo = function (_steps, say) { triggerAddSticksAnim(say); };
+    renderAddSticks(false);
+
+    var opsBar = Kit.h("div", { class: "ops-bar" }, [eqTag]);
+    var p = Kit.h("div", { class: "prompt", testid: "prompt", text: r.prompt || ("算一算竖式：" + r.a + " + " + r.b + " = ?（从个位算起）") });
+
+    if (r.inputMode === "choices") {
+      var choices = mkChoices(r.choices, r.ans, function (b) {
+        eqTag.classList.add("ok"); eqTag.querySelector(".eq-ans").textContent = String(r.ans);
+        if (r.carry) carryMark.dataset.active = "1";
+        slotTens.textContent = r.ans >= 10 ? String(Math.floor(r.ans / 10)) : "";
+        slotOnes.textContent = String(r.ans % 10);
+        correct(b);
+      }, function (v) {
+        run.wrong({ round: ri, type: "vertical_add", a: r.a, b: r.b, selected: v, expected: r.ans }, v, r.ans);
+        Kit.shake(stage); Kit.sfx.soft(); Kit.flash("先点小棒凑十看看哦～", true);
+        run.hint(); triggerAddSticksAnim();
+      });
+      main.append(p, opsBar, stage, choices);
+    } else {
+      function setFocus(which) {
+        if (which === "tens" && !needTensSlot) which = "ones";
+        activeSlot = which;
+        if (needTensSlot) slotTens.classList.toggle("active", activeSlot === "tens");
+        slotOnes.classList.toggle("active", activeSlot === "ones");
+      }
+      function paintSlots() {
+        if (needTensSlot) { slotTens.textContent = slots.tens; slotTens.classList.remove("err"); }
+        slotOnes.textContent = slots.ones; slotOnes.classList.remove("err");
+      }
+      if (needTensSlot) slotTens.addEventListener("click", function () { if (!solved) { run.touch(); setFocus("tens"); } });
+      slotOnes.addEventListener("click", function () { if (!solved) { run.touch(); setFocus("ones"); } });
+
+      function submitDigits() {
+        var res = Logic.checkVerticalAdd(r.a, r.b, slots.tens, slots.ones);
+        if (res.ok) {
+          eqTag.classList.add("ok"); eqTag.querySelector(".eq-ans").textContent = String(r.ans);
+          if (r.carry) carryMark.dataset.active = "1";
+          if (needTensSlot) slotTens.classList.add("ok");
+          slotOnes.classList.add("ok");
+          correct(pad.querySelector('[data-testid="v-check"]'));
+          return;
+        }
+        if (res.reason === "incomplete") {
+          Kit.flash("请把十位和个位都填好再检查哦～", true);
+          Kit.sfx.soft();
+          if (slots.ones === "") setFocus("ones"); else if (needTensSlot) setFocus("tens");
+          return;
+        }
+        run.wrong({ round: ri, type: "vertical_add", a: r.a, b: r.b, selected: res.value, expected: r.ans, reason: res.reason }, res.value, r.ans);
+        Kit.shake(vboard); Kit.sfx.soft();
+        if (res.reason === "ones_wrong") {
+          slotOnes.classList.add("err"); setFocus("ones");
+          Kit.flash("个位再算一算哦～", true);
+        } else {
+          if (needTensSlot) { slotTens.classList.add("err"); setFocus("tens"); }
+          Kit.flash(res.reason === "forgot_carry" ? "别忘了加上进位小 1 哦！" : "十位再算一算哦～", true);
+        }
+        run.hint();
+        if (res.reason === "forgot_carry") {
+          triggerAddSticksAnim("个位满十向十位进了 1，所以十位是 " + aT + " + " + bT + " + 1 = " + Math.floor(r.ans / 10) + " 哦！");
+        } else {
+          triggerAddSticksAnim();
+        }
+      }
+
+      var pad = mkNumPad(function (d) {
+        slots[activeSlot] = d;
+        paintSlots();
+        if (activeSlot === "ones" && needTensSlot && slots.tens === "") setFocus("tens");
+      }, function () {
+        slots[activeSlot] = "";
+        paintSlots();
+      }, submitDigits, "检查 ✓");
+
+      stage._fillAnswer = function (num) {
+        if (needTensSlot) slots.tens = String(Math.floor(num / 10));
+        slots.ones = String(num % 10);
+        paintSlots();
+        submitDigits();
+      };
+      main.append(p, opsBar, stage, pad);
+      setFocus("ones");
+    }
+
+    Kit.say(r.carry ? "先点「<b>凑十捆一捆</b>」看满十进一，再从个位算起填竖式！" : "数位对齐，从<b>个位</b>算起填好竖式吧！", {
+      text: r.carry ? "先点「凑十捆一捆」看满十进一，再从个位算起填竖式！" : "数位对齐，从个位算起填好竖式吧！"
+    });
+    Kit.speak(p.textContent);
+  }
+
+  /* ==================== 10. 新题型：vertical_sub（小棒拆捆借十联动标准减法竖式） ==================== */
+  function loadVerticalSub(r) {
+    var aT = Math.floor(r.a / 10), aU = r.a % 10;
+    var bT = Math.floor(r.b / 10), bU = r.b % 10;
+    var needTensSlot = r.a >= 10;
+    var slots = { tens: "", ones: "" };
+    var activeSlot = "ones";
+
+    var sticksPanel = null, tensRow, onesRow, actBtn;
+    if (r.showSticks) {
+      tensRow = Kit.h("div", { class: "sp-row", testid: "sticks-sub-tens" });
+      onesRow = Kit.h("div", { class: "sp-row", testid: "sticks-sub-ones" });
+      actBtn = Kit.h("button", {
+        type: "button",
+        class: "btn sp-act-btn" + (r.borrow ? " pulse" : " blue"),
+        testid: r.borrow ? "btn-borrow-unbundle" : "btn-take-sticks",
+        text: r.borrow ? "拆一捆借十（退位 ·）" : "划掉拿走看一看"
+      });
+      sticksPanel = Kit.h("div", { class: "sticks-panel", testid: "sticks-panel", "data-borrowed": "0", "data-taken": "0" }, [
+        Kit.h("div", { class: "sp-grid" }, [
+          Kit.h("div", { class: "sp-col tens" }, [Kit.h("span", { class: "sp-col-head", text: "十位（10根一捆）" }), tensRow]),
+          Kit.h("div", { class: "sp-col ones" }, [Kit.h("span", { class: "sp-col-head", text: "个位（单根小棒）" }), onesRow])
+        ]),
+        Kit.h("div", { class: "sp-actions" }, [actBtn])
+      ]);
+    }
+
+    var borrowDot = Kit.h("span", { class: "v-borrow-dot", testid: "borrow-dot", "data-active": "0" });
+    var tensNote = Kit.h("span", { class: "v-mini-note", testid: "borrow-tens-note", text: String(Math.max(0, aT - 1)) });
+    var onesNote = Kit.h("span", { class: "v-mini-note", testid: "borrow-ones-note", text: String(aU + 10) });
+    var aTensCell = Kit.h("div", { class: "v-cell" }, [
+      document.createTextNode(aT ? String(aT) : ""),
+      r.borrow ? borrowDot : null,
+      r.borrow ? tensNote : null
+    ]);
+    var aOnesCell = Kit.h("div", { class: "v-cell" }, [
+      document.createTextNode(String(aU)),
+      r.borrow ? onesNote : null
+    ]);
+
+    var slotTens = needTensSlot
+      ? Kit.h("button", { type: "button", class: "v-slot", testid: "ans-tens", "aria-label": "十位答案", text: "" })
+      : Kit.h("div", { class: "v-cell" });
+    var slotOnes = Kit.h("button", { type: "button", class: "v-slot active", testid: "ans-ones", "aria-label": "个位答案", text: "" });
+    if (r.inputMode === "choices") {
+      slotTens = Kit.h("div", { class: "v-cell", testid: "ans-tens-disp", text: r.ans >= 10 ? "?" : "" });
+      slotOnes = Kit.h("div", { class: "v-cell", testid: "ans-ones-disp", text: "?" });
+    }
+
+    var vgrid = Kit.h("div", { class: "vgrid", testid: "vgrid" }, [
+      Kit.h("div", { class: "v-cell" }), Kit.h("span", { class: "v-hdr", text: "十" }), Kit.h("span", { class: "v-hdr ones", text: "个" }),
+      Kit.h("div", { class: "v-cell" }), aTensCell, aOnesCell,
+      Kit.h("div", { class: "v-op", text: "−" }), Kit.h("div", { class: "v-cell", text: bT ? String(bT) : "" }), Kit.h("div", { class: "v-cell", text: String(bU) }),
+      Kit.h("div", { class: "v-line" }),
+      Kit.h("div", { class: "v-cell" }), slotTens, slotOnes
+    ]);
+    var eqTag = Kit.h("div", { class: "eq-pill", testid: "eq", html: "<span>" + r.a + '</span><span class="sym">−</span><span>' + r.b + '</span><span class="sym">=</span><span class="eq-ans" data-testid="eq-ans">?</span>' });
+    var vboard = Kit.h("div", { class: "vboard-card", testid: "vertical-board" }, [vgrid]);
+    var stage = Kit.h("div", { class: "vw-stage", testid: "vsub-stage" }, sticksPanel ? [sticksPanel, vboard] : [vboard]);
+
+    function renderSubSticks(unbundledAndStruck) {
+      if (!sticksPanel) return;
+      tensRow.innerHTML = ""; onesRow.innerHTML = "";
+      var curTens = (unbundledAndStruck && r.borrow) ? (aT - 1) : aT;
+      var curOnes = (unbundledAndStruck && r.borrow) ? (aU + 10) : aU;
+      for (var i = 0; i < curTens; i++) {
+        var b = mkBundleEl("a", "十位小棒捆");
+        if (unbundledAndStruck && i >= curTens - bT) b.classList.add("struck");
+        tensRow.appendChild(b);
+      }
+      if (!curTens) tensRow.appendChild(Kit.h("span", { class: "pv-empty", text: r.borrow && unbundledAndStruck ? "已拆捆借给个位" : "0 捆" }));
+      for (var j = 0; j < curOnes; j++) {
+        var s = mkSingleStickEl(unbundledAndStruck && r.borrow && j >= aU ? "borrowed" : "a");
+        if (unbundledAndStruck && j >= curOnes - bU) s.classList.add("struck");
+        onesRow.appendChild(s);
+      }
+      if (!curOnes) onesRow.appendChild(Kit.h("span", { class: "pv-empty", text: "0 根" }));
+    }
+
+    function triggerSubSticksAnim(customSay) {
+      if (!sticksPanel) return;
+      if (r.borrow) {
+        sticksPanel.dataset.borrowed = "1";
+        sticksPanel.dataset.taken = "1";
+        borrowDot.dataset.active = "1";
+        tensNote.classList.add("show");
+        onesNote.classList.add("show");
+        actBtn.classList.remove("pulse"); actBtn.classList.add("done");
+        actBtn.textContent = "已拆捆借十（退位 · ✓）";
+        renderSubSticks(true);
+        Kit.sfx.whoosh(); Kit.bobo("happy", 500);
+        Kit.say(customSay || ("个位 " + aU + " 减 " + bU + " 不够减！拆开 1 捆借 10，个位变成 " + (aU + 10) + " − " + bU + " = <b>" + ((aU + 10) - bU) + "</b>，十位还剩 " + (aT - 1) + " − " + bT + "！"), { speak: true });
+      } else {
+        sticksPanel.dataset.taken = "1";
+        actBtn.classList.add("done");
+        actBtn.textContent = "已划掉 " + r.b + " 看看剩余";
+        renderSubSticks(true);
+        Kit.sfx.whoosh();
+        Kit.say(customSay || ("个位 " + aU + " − " + bU + " = " + (aU - bU) + "，十位 " + aT + " − " + bT + " = " + (aT - bT) + "，看看剩下多少！"), { speak: true });
+      }
+    }
+    if (actBtn) actBtn.addEventListener("click", function () { if (!solved) { run.touch(); triggerSubSticksAnim(); } });
+    currentDemo = function (_steps, say) { triggerSubSticksAnim(say); };
+    renderSubSticks(false);
+
+    var opsBar = Kit.h("div", { class: "ops-bar" }, [eqTag]);
+    var p = Kit.h("div", { class: "prompt", testid: "prompt", text: r.prompt || ("算一算竖式：" + r.a + " − " + r.b + " = ?（从个位算起）") });
+
+    if (r.inputMode === "choices") {
+      var choices = mkChoices(r.choices, r.ans, function (b) {
+        eqTag.classList.add("ok"); eqTag.querySelector(".eq-ans").textContent = String(r.ans);
+        if (r.borrow) borrowDot.dataset.active = "1";
+        slotTens.textContent = r.ans >= 10 ? String(Math.floor(r.ans / 10)) : "";
+        slotOnes.textContent = String(r.ans % 10);
+        correct(b);
+      }, function (v) {
+        run.wrong({ round: ri, type: "vertical_sub", a: r.a, b: r.b, selected: v, expected: r.ans }, v, r.ans);
+        Kit.shake(stage); Kit.sfx.soft(); Kit.flash("点一点拆捆借十看看哦～", true);
+        run.hint(); triggerSubSticksAnim();
+      });
+      main.append(p, opsBar, stage, choices);
+    } else {
+      function setFocus(which) {
+        if (which === "tens" && !needTensSlot) which = "ones";
+        activeSlot = which;
+        if (needTensSlot) slotTens.classList.toggle("active", activeSlot === "tens");
+        slotOnes.classList.toggle("active", activeSlot === "ones");
+      }
+      function paintSlots() {
+        if (needTensSlot) { slotTens.textContent = slots.tens; slotTens.classList.remove("err"); }
+        slotOnes.textContent = slots.ones; slotOnes.classList.remove("err");
+      }
+      if (needTensSlot) slotTens.addEventListener("click", function () { if (!solved) { run.touch(); setFocus("tens"); } });
+      slotOnes.addEventListener("click", function () { if (!solved) { run.touch(); setFocus("ones"); } });
+
+      function submitDigits() {
+        var res = Logic.checkVerticalSub(r.a, r.b, slots.tens, slots.ones);
+        if (res.ok) {
+          eqTag.classList.add("ok"); eqTag.querySelector(".eq-ans").textContent = String(r.ans);
+          if (r.borrow) borrowDot.dataset.active = "1";
+          if (needTensSlot && (r.ans >= 10 || slots.tens !== "")) slotTens.classList.add("ok");
+          slotOnes.classList.add("ok");
+          correct(pad.querySelector('[data-testid="v-check"]'));
+          return;
+        }
+        if (res.reason === "incomplete") {
+          Kit.flash("请把竖式答案填完整再检查哦～", true);
+          Kit.sfx.soft();
+          if (slots.ones === "") setFocus("ones"); else if (needTensSlot) setFocus("tens");
+          return;
+        }
+        run.wrong({ round: ri, type: "vertical_sub", a: r.a, b: r.b, selected: res.value, expected: r.ans, reason: res.reason }, res.value, r.ans);
+        Kit.shake(vboard); Kit.sfx.soft();
+        if (res.reason === "ones_wrong") {
+          slotOnes.classList.add("err"); setFocus("ones");
+          Kit.flash(r.borrow ? "个位不够减，记得借十再减哦！" : "个位再算一算哦～", true);
+        } else {
+          if (needTensSlot) { slotTens.classList.add("err"); setFocus("tens"); }
+          Kit.flash(res.reason === "forgot_borrow" ? "十位被借走 1 啦，要先减 1 哦！" : "十位再算一算哦～", true);
+        }
+        run.hint();
+        if (res.reason === "forgot_borrow") {
+          triggerSubSticksAnim("看退位借位点：十位 " + aT + " 借走 1 变成 " + (aT - 1) + "，" + (aT - 1) + " − " + bT + " = " + Math.floor(r.ans / 10) + " 哦！");
+        } else {
+          triggerSubSticksAnim();
+        }
+      }
+
+      var pad = mkNumPad(function (d) {
+        slots[activeSlot] = d;
+        paintSlots();
+        if (activeSlot === "ones" && r.ans >= 10 && needTensSlot && slots.tens === "") setFocus("tens");
+      }, function () {
+        slots[activeSlot] = "";
+        paintSlots();
+      }, submitDigits, "检查 ✓");
+
+      stage._fillAnswer = function (num) {
+        if (needTensSlot) slots.tens = num >= 10 ? String(Math.floor(num / 10)) : "";
+        slots.ones = String(num % 10);
+        paintSlots();
+        submitDigits();
+      };
+      main.append(p, opsBar, stage, pad);
+      setFocus("ones");
+    }
+
+    Kit.say(r.borrow ? "个位不够减时，先点「<b>拆一捆借十</b>」看看退位点，再算竖式！" : "数位对齐，从<b>个位</b>开始减一减吧！", {
+      text: r.borrow ? "个位不够减时，先点「拆一捆借十」看看退位点，再算竖式！" : "数位对齐，从个位开始减一减吧！"
+    });
+    Kit.speak(p.textContent);
+  }
+
+  /* ==================== 11. 新题型：vertical_puzzle（趣味竖式谜 & 两位数连加连减混合竖式） ==================== */
+  function loadVerticalPuzzle(r) {
+    if (r.mode === "chain") {
+      var stepDone = false;
+      var curStep = 1;
+      var curField = "ones";
+      var s1 = { tens: "", ones: "" }, s2 = { tens: "", ones: "" };
+      var op1Sym = r.op1 === "-" ? "−" : "+";
+      var op2Sym = r.op2 === "-" ? "−" : "+";
+      var needS1T = r.mid >= 10, needS2T = r.ans >= 10;
+      var c1Carry = r.op1 === "+" && ((r.a % 10) + (r.b % 10) >= 10);
+      var c1Borrow = r.op1 === "-" && ((r.a % 10) < (r.b % 10));
+      var c2Carry = r.op2 === "+" && ((r.mid % 10) + (r.c % 10) >= 10);
+      var c2Borrow = r.op2 === "-" && ((r.mid % 10) < (r.c % 10));
+
+      var eqTag = Kit.h("div", { class: "eq-pill", testid: "chain-eq", html: "<span>" + r.a + '</span><span class="sym">' + op1Sym + "</span><span>" + r.b + '</span><span class="sym">' + op2Sym + "</span><span>" + r.c + '</span><span class="sym">=</span><span class="eq-ans" data-testid="eq-ans">?</span>' });
+      var hintBtn = Kit.h("button", { type: "button", class: "btn blue sp-act-btn", testid: "btn-chain-hint", text: "进退位提示" });
+      var opsBar = Kit.h("div", { class: "ops-bar" }, [eqTag, hintBtn]);
+
+      var s1Mark = c1Carry ? Kit.h("span", { class: "v-carry", testid: "chain-s1-mark", "data-active": "0", text: "1" })
+        : (c1Borrow ? Kit.h("span", { class: "v-borrow-dot", testid: "chain-s1-mark", "data-active": "0" }) : null);
+      var s2Mark = c2Carry ? Kit.h("span", { class: "v-carry", testid: "chain-s2-mark", "data-active": "0", text: "1" })
+        : (c2Borrow ? Kit.h("span", { class: "v-borrow-dot", testid: "chain-s2-mark", "data-active": "0" }) : null);
+
+      var s1TensBtn = needS1T ? Kit.h("button", { type: "button", class: "v-slot", testid: "chain-s1-tens", text: "" }) : Kit.h("div", { class: "v-cell" });
+      var s1OnesBtn = Kit.h("button", { type: "button", class: "v-slot active", testid: "chain-s1-ones", text: "" });
+      var card1 = Kit.h("div", { class: "chain-card active", testid: "chain-step-1" }, [
+        Kit.h("span", { class: "chain-badge", text: "第 1 步" }),
+        Kit.h("div", { class: "vgrid" }, [
+          Kit.h("div", { class: "v-cell" }), Kit.h("span", { class: "v-hdr", text: "十" }), Kit.h("span", { class: "v-hdr ones", text: "个" }),
+          Kit.h("div", { class: "v-cell" }), Kit.h("div", { class: "v-cell" }, [document.createTextNode(r.a >= 10 ? String(Math.floor(r.a / 10)) : ""), c1Borrow ? s1Mark : null]), Kit.h("div", { class: "v-cell", text: String(r.a % 10) }),
+          Kit.h("div", { class: "v-op", text: op1Sym }), Kit.h("div", { class: "v-cell" }, [document.createTextNode(r.b >= 10 ? String(Math.floor(r.b / 10)) : ""), c1Carry ? s1Mark : null]), Kit.h("div", { class: "v-cell", text: String(r.b % 10) }),
+          Kit.h("div", { class: "v-line" }),
+          Kit.h("div", { class: "v-cell" }), s1TensBtn, s1OnesBtn
+        ])
+      ]);
+
+      var s2MidTens = Kit.h("div", { class: "v-cell", testid: "chain-s2-mid-tens" }, [document.createTextNode("?"), c2Borrow ? s2Mark : null]);
+      var s2MidOnes = Kit.h("div", { class: "v-cell", testid: "chain-s2-mid-ones", text: "?" });
+      var s2TensBtn = needS2T ? Kit.h("button", { type: "button", class: "v-slot", testid: "chain-s2-tens", text: "" }) : Kit.h("div", { class: "v-cell" });
+      var s2OnesBtn = Kit.h("button", { type: "button", class: "v-slot", testid: "chain-s2-ones", text: "" });
+      var card2 = Kit.h("div", { class: "chain-card locked", testid: "chain-step-2" }, [
+        Kit.h("span", { class: "chain-badge", text: "第 2 步" }),
+        Kit.h("div", { class: "vgrid" }, [
+          Kit.h("div", { class: "v-cell" }), Kit.h("span", { class: "v-hdr", text: "十" }), Kit.h("span", { class: "v-hdr ones", text: "个" }),
+          Kit.h("div", { class: "v-cell" }), s2MidTens, s2MidOnes,
+          Kit.h("div", { class: "v-op", text: op2Sym }), Kit.h("div", { class: "v-cell" }, [document.createTextNode(r.c >= 10 ? String(Math.floor(r.c / 10)) : ""), c2Carry ? s2Mark : null]), Kit.h("div", { class: "v-cell", text: String(r.c % 10) }),
+          Kit.h("div", { class: "v-line" }),
+          Kit.h("div", { class: "v-cell" }), s2TensBtn, s2OnesBtn
+        ])
+      ]);
+
+      var stage = Kit.h("div", { class: "chain-stage", testid: "vchain-stage", "data-step": "1" }, [
+        card1, Kit.h("span", { class: "chain-arrow", "aria-hidden": "true", text: "→" }), card2
+      ]);
+
+      function refreshChainFocus() {
+        [s1TensBtn, s1OnesBtn, s2TensBtn, s2OnesBtn].forEach(function (el) { el.classList.remove("active"); });
+        if (curStep === 1) {
+          if (curField === "tens" && needS1T) s1TensBtn.classList.add("active"); else { curField = "ones"; s1OnesBtn.classList.add("active"); }
+        } else {
+          if (curField === "tens" && needS2T) s2TensBtn.classList.add("active"); else { curField = "ones"; s2OnesBtn.classList.add("active"); }
+        }
+      }
+      if (needS1T) s1TensBtn.addEventListener("click", function () { if (!solved && curStep === 1) { curField = "tens"; refreshChainFocus(); } });
+      s1OnesBtn.addEventListener("click", function () { if (!solved && curStep === 1) { curField = "ones"; refreshChainFocus(); } });
+      if (needS2T) s2TensBtn.addEventListener("click", function () { if (!solved && curStep === 2) { curField = "tens"; refreshChainFocus(); } });
+      s2OnesBtn.addEventListener("click", function () { if (!solved && curStep === 2) { curField = "ones"; refreshChainFocus(); } });
+
+      hintBtn.addEventListener("click", function () {
+        if (solved) return;
+        run.touch(); run.hint();
+        if (curStep === 1) {
+          if (s1Mark) s1Mark.dataset.active = "1";
+          Kit.say("第 1 步先算 " + r.a + " " + op1Sym + " " + r.b + (c1Carry ? "，注意个位满十向十位进 1！" : c1Borrow ? "，注意个位不够减要向十位借 1！" : "，数位对齐直接算！"), { speak: true });
+        } else {
+          if (s2Mark) s2Mark.dataset.active = "1";
+          Kit.say("第 2 步算 " + r.mid + " " + op2Sym + " " + r.c + (c2Carry ? "，注意个位满十向十位进 1！" : c2Borrow ? "，注意个位不够减要向十位借 1！" : "，数位对齐直接算！"), { speak: true });
+        }
+      });
+
+      function checkChainStep() {
+        if (curStep === 1) {
+          var res1 = r.op1 === "+" ? Logic.checkVerticalAdd(r.a, r.b, s1.tens, s1.ones) : Logic.checkVerticalSub(r.a, r.b, s1.tens, s1.ones);
+          if (res1.ok) {
+            stepDone = true; curStep = 2; curField = "ones";
+            stage.dataset.step = "2";
+            if (s1Mark) s1Mark.dataset.active = "1";
+            if (needS1T) s1TensBtn.classList.add("ok");
+            s1OnesBtn.classList.add("ok");
+            card1.classList.remove("active"); card1.classList.add("done");
+            card2.classList.remove("locked"); card2.classList.add("active");
+            s2MidTens.firstChild.nodeValue = r.mid >= 10 ? String(Math.floor(r.mid / 10)) : "";
+            s2MidOnes.textContent = String(r.mid % 10);
+            Kit.sfx.ok(); Kit.flash("第 1 步对啦！接着算第 2 步");
+            Kit.say("真棒！" + r.a + " " + op1Sym + " " + r.b + " = <b>" + r.mid + "</b>，现在算第 2 步：" + r.mid + " " + op2Sym + " " + r.c + "！", { speak: true });
+            refreshChainFocus();
+            return;
+          }
+          if (res1.reason === "incomplete") { Kit.flash("先把第 1 步答案填完整哦～", true); Kit.sfx.soft(); return; }
+          run.wrong({ round: ri, type: "vertical_puzzle", mode: "chain", step: 1, selected: res1.value, expected: r.mid }, res1.value, r.mid);
+          Kit.shake(card1); Kit.sfx.soft(); Kit.flash("第 1 步再算一算哦～", true);
+          if (s1Mark) s1Mark.dataset.active = "1";
+          return;
+        }
+        var res2 = r.op2 === "+" ? Logic.checkVerticalAdd(r.mid, r.c, s2.tens, s2.ones) : Logic.checkVerticalSub(r.mid, r.c, s2.tens, s2.ones);
+        if (res2.ok) {
+          if (s2Mark) s2Mark.dataset.active = "1";
+          if (needS2T) s2TensBtn.classList.add("ok");
+          s2OnesBtn.classList.add("ok");
+          card2.classList.remove("active"); card2.classList.add("done");
+          eqTag.classList.add("ok"); eqTag.querySelector(".eq-ans").textContent = String(r.ans);
+          correct(pad.querySelector('[data-testid="v-check"]'));
+          return;
+        }
+        if (res2.reason === "incomplete") { Kit.flash("先把第 2 步答案填完整哦～", true); Kit.sfx.soft(); return; }
+        run.wrong({ round: ri, type: "vertical_puzzle", mode: "chain", step: 2, selected: res2.value, expected: r.ans }, res2.value, r.ans);
+        Kit.shake(card2); Kit.sfx.soft(); Kit.flash("第 2 步再算一算哦～", true);
+        if (s2Mark) s2Mark.dataset.active = "1";
+      }
+
+      var pad = mkNumPad(function (d) {
+        if (curStep === 1) {
+          s1[curField] = d;
+          if (needS1T) s1TensBtn.textContent = s1.tens;
+          s1OnesBtn.textContent = s1.ones;
+          if (curField === "ones" && needS1T && s1.tens === "") { curField = "tens"; refreshChainFocus(); }
+        } else {
+          s2[curField] = d;
+          if (needS2T) s2TensBtn.textContent = s2.tens;
+          s2OnesBtn.textContent = s2.ones;
+          if (curField === "ones" && needS2T && s2.tens === "") { curField = "tens"; refreshChainFocus(); }
+        }
+      }, function () {
+        if (curStep === 1) { s1[curField] = ""; if (needS1T) s1TensBtn.textContent = s1.tens; s1OnesBtn.textContent = s1.ones; }
+        else { s2[curField] = ""; if (needS2T) s2TensBtn.textContent = s2.tens; s2OnesBtn.textContent = s2.ones; }
+      }, checkChainStep, "检查 ✓");
+
+      stage._fillAnswer = function (num) {
+        if (curStep === 1) {
+          if (needS1T) { s1.tens = String(Math.floor(num / 10)); s1TensBtn.textContent = s1.tens; }
+          s1.ones = String(num % 10); s1OnesBtn.textContent = s1.ones;
+        } else {
+          if (needS2T) { s2.tens = String(Math.floor(num / 10)); s2TensBtn.textContent = s2.tens; }
+          s2.ones = String(num % 10); s2OnesBtn.textContent = s2.ones;
+        }
+        checkChainStep();
+      };
+      var p = Kit.h("div", { class: "prompt", testid: "prompt", text: r.prompt || ("两步竖式连算：" + r.a + " " + op1Sym + " " + r.b + " " + op2Sym + " " + r.c + " = ?") });
+      main.append(p, opsBar, stage, pad);
+      Kit.say("从左到右分两步：先算第 1 步 <b>" + r.a + " " + op1Sym + " " + r.b + "</b>，再把结果接着算第 2 步！", {
+        text: "从左到右分两步：先算第 1 步 " + r.a + " " + op1Sym + " " + r.b + "，再把结果接着算第 2 步！"
+      });
+      Kit.speak(p.textContent);
+      return;
+    }
+
+    /* mode === "mystery"：高思/学而思启蒙趣味竖式谜 */
+    var opSym = r.op === "-" ? "−" : "+";
+    var hasCarry = r.op === "+" && ((r.a % 10) + (r.b % 10) >= 10);
+    var hasBorrow = r.op === "-" && ((r.a % 10) < (r.b % 10));
+    var orderRank = { a_ones: 1, b_ones: 2, ans_ones: 3, a_tens: 4, b_tens: 5, ans_tens: 6 };
+    var orderedBlanks = r.blanks.slice().sort(function (x, y) { return (orderRank[x] || 9) - (orderRank[y] || 9); });
+    var filled = {};
+    orderedBlanks.forEach(function (k) { filled[k] = ""; });
+    var slotEls = {};
+    var activeKey = orderedBlanks[0];
+
+    var carryMark = hasCarry ? Kit.h("span", { class: "v-carry", testid: "carry-mark", "data-active": "0", text: "1" }) : null;
+    var borrowDot = hasBorrow ? Kit.h("span", { class: "v-borrow-dot", testid: "borrow-dot", "data-active": "0" }) : null;
+
+    var trueDigits = {
+      a_tens: r.a >= 10 ? String(Math.floor(r.a / 10)) : "",
+      a_ones: String(r.a % 10),
+      b_tens: r.b >= 10 ? String(Math.floor(r.b / 10)) : "",
+      b_ones: String(r.b % 10),
+      ans_tens: r.ans >= 10 ? String(Math.floor(r.ans / 10)) : "",
+      ans_ones: String(r.ans % 10)
+    };
+    function mkPuzzleCell(slotKey, extraNode) {
+      if (orderedBlanks.indexOf(slotKey) >= 0) {
+        var b = Kit.h("button", { type: "button", class: "v-slot mystery" + (slotKey === activeKey ? " active" : ""), testid: "blank-" + slotKey, "aria-label": "竖式谜空格 " + slotKey, text: "?" });
+        if (extraNode) b.appendChild(extraNode);
+        b.addEventListener("click", function () { if (!solved) { run.touch(); setPuzzleFocus(slotKey); } });
+        slotEls[slotKey] = b;
+        return b;
+      }
+      var cell = Kit.h("div", { class: "v-cell" }, [document.createTextNode(trueDigits[slotKey]), extraNode || null]);
+      return cell;
+    }
+    function setPuzzleFocus(k) {
+      activeKey = k;
+      orderedBlanks.forEach(function (bk) { slotEls[bk].classList.toggle("active", bk === activeKey); });
+    }
+    function paintPuzzleSlot(k) {
+      var el = slotEls[k];
+      if (!el) return;
+      el.classList.remove("err");
+      var extra = el.querySelector(".v-carry, .v-borrow-dot");
+      el.textContent = filled[k] === "" ? "?" : filled[k];
+      if (extra) el.appendChild(extra);
+    }
+
+    var vgrid = Kit.h("div", { class: "vgrid", testid: "vgrid" }, [
+      Kit.h("div", { class: "v-cell" }), Kit.h("span", { class: "v-hdr", text: "十" }), Kit.h("span", { class: "v-hdr ones", text: "个" }),
+      Kit.h("div", { class: "v-cell" }), mkPuzzleCell("a_tens", borrowDot), mkPuzzleCell("a_ones"),
+      Kit.h("div", { class: "v-op", text: opSym }), mkPuzzleCell("b_tens", carryMark), mkPuzzleCell("b_ones"),
+      Kit.h("div", { class: "v-line" }),
+      Kit.h("div", { class: "v-cell" }), mkPuzzleCell("ans_tens"), mkPuzzleCell("ans_ones")
+    ]);
+    var vboard = Kit.h("div", { class: "vboard-card", testid: "vertical-board" }, [vgrid]);
+    var hintBtn = Kit.h("button", { type: "button", class: "btn blue sp-act-btn", testid: "btn-puzzle-hint", text: "看推理提示" });
+    var opsBar = Kit.h("div", { class: "ops-bar" }, [
+      Kit.h("div", { class: "eq-pill", testid: "eq", text: "趣味竖式谜（找出藏起来的数字）" }),
+      hintBtn
+    ]);
+    var stage = Kit.h("div", { class: "vw-stage", testid: "vpuzzle-stage" }, [vboard]);
+
+    function showPuzzleHint() {
+      if (carryMark) carryMark.dataset.active = "1";
+      if (borrowDot) borrowDot.dataset.active = "1";
+      var autoHint = r.hint || (r.op === "+"
+        ? ("先看个位：" + (orderedBlanks.indexOf("a_ones") >= 0 ? "□" : (r.a % 10)) + " + " + (orderedBlanks.indexOf("b_ones") >= 0 ? "□" : (r.b % 10)) + " 个位是 " + (r.ans % 10) + (hasCarry ? "（满十向十位进 1！）" : "（不进位）") + "，再推理十位！")
+        : ("先看个位：" + (orderedBlanks.indexOf("a_ones") >= 0 ? "□" : (r.a % 10)) + " − " + (orderedBlanks.indexOf("b_ones") >= 0 ? "□" : (r.b % 10)) + " 个位是 " + (r.ans % 10) + (hasBorrow ? "（不够减，向十位借 1 当 10！）" : "（不用退位）") + "，再推理十位！"));
+      Kit.say(autoHint, { speak: true });
+    }
+    hintBtn.addEventListener("click", function () { if (!solved) { run.touch(); run.hint(); showPuzzleHint(); } });
+    currentDemo = function () { showPuzzleHint(); };
+
+    function submitPuzzle() {
+      var res = Logic.checkVerticalPuzzle(r.op, r.a, r.b, orderedBlanks, filled);
+      if (res.ok) {
+        if (carryMark) carryMark.dataset.active = "1";
+        if (borrowDot) borrowDot.dataset.active = "1";
+        orderedBlanks.forEach(function (bk) { slotEls[bk].classList.remove("active"); slotEls[bk].classList.add("ok"); });
+        var eqEl = main.querySelector('[data-testid="eq"]');
+        if (eqEl) { eqEl.classList.add("ok"); eqEl.textContent = res.ua + " " + opSym + " " + res.ub + " = " + res.uans + " ✓"; }
+        correct(pad.querySelector('[data-testid="v-check"]'));
+        return;
+      }
+      if (res.reason === "incomplete") {
+        Kit.flash("还有空格没填完哦，填好再检验～", true);
+        Kit.sfx.soft();
+        setPuzzleFocus(res.missing);
+        return;
+      }
+      run.wrong({ round: ri, type: "vertical_puzzle", mode: "mystery", op: r.op, a: r.a, b: r.b, filled: Object.assign({}, filled), reason: res.reason }, filled, trueDigits);
+      Kit.shake(vboard); Kit.sfx.soft();
+      orderedBlanks.forEach(function (bk) { slotEls[bk].classList.add("err"); });
+      Kit.flash(res.reason === "leading_zero" ? "两位数的十位不能是 0 哦～" : "算式两边还不相等，再推理一次～", true);
+      run.hint();
+      showPuzzleHint();
+    }
+
+    var pad = mkNumPad(function (d) {
+      filled[activeKey] = d;
+      paintPuzzleSlot(activeKey);
+      var idx = orderedBlanks.indexOf(activeKey);
+      for (var step = 1; step <= orderedBlanks.length; step++) {
+        var nk = orderedBlanks[(idx + step) % orderedBlanks.length];
+        if (filled[nk] === "") { setPuzzleFocus(nk); break; }
+      }
+    }, function () {
+      filled[activeKey] = "";
+      paintPuzzleSlot(activeKey);
+    }, submitPuzzle, "检验竖式谜 ✓");
+
+    var p = Kit.h("div", { class: "prompt", testid: "prompt", text: r.prompt || "小侦探破案啦：把竖式里藏起来的数字填回去！" });
+    main.append(p, opsBar, stage, pad);
+    Kit.say("竖式谜小窍门：<b>先从个位推理</b>，再看有没有进位或退位算十位！", { text: "竖式谜小窍门：先从个位推理，再看有没有进位或退位算十位！" });
+    Kit.speak(p.textContent);
+  }
+
   function expectedOf(r) {
     if (!r) return null;
     if (r.type === "count") return r.count;
@@ -955,9 +2219,22 @@
     if (!rounds || solved || run.finished) return;
     var r = rounds[ri];
     if (!r) return;
+    var rawTxt = String(p.transcript || p.spoken || p.text || "");
+    if (r.type === "place_value" && r.mode === "compare") {
+      if (rawTxt.indexOf("大于") >= 0 || rawTxt.indexOf("大") >= 0) { var gt = main.querySelector('[data-testid="cmp-gt"]'); if (gt && !gt.disabled) gt.click(); return; }
+      if (rawTxt.indexOf("小于") >= 0 || rawTxt.indexOf("小") >= 0) { var lt = main.querySelector('[data-testid="cmp-lt"]'); if (lt && !lt.disabled) lt.click(); return; }
+      if (rawTxt.indexOf("等于") >= 0 || rawTxt.indexOf("一样") >= 0) { var eqB = main.querySelector('[data-testid="cmp-eq"]'); if (eqB && !eqB.disabled) eqB.click(); return; }
+    }
     var num = typeof p.value === "number" && isFinite(p.value) ? Math.round(p.value)
-      : Kit.voiceMatch.parseNumber(p.transcript || p.spoken || p.text || "");
+      : Kit.voiceMatch.parseNumber(rawTxt);
     if (num === null) return;
+    if (r.type === "vertical_add" || r.type === "vertical_sub" || (r.type === "vertical_puzzle" && r.mode === "chain")) {
+      var stg = main.querySelector(".vw-stage, .chain-stage");
+      if (stg && typeof stg._fillAnswer === "function") {
+        stg._fillAnswer(num);
+        return;
+      }
+    }
     if (r.type === "bond") {
       var rightPlate = main.querySelector('[data-testid="plate-right"]');
       var basketEl = main.querySelector('[data-testid="basket"]');
@@ -998,8 +2275,12 @@
     else if (r.type === "sub") loadSub(r);
     else if (r.type === "mul") loadMul(r);
     else if (r.type === "div") loadDiv(r);
+    else if (r.type === "place_value") loadPlaceValue(r);
+    else if (r.type === "vertical_add") loadVerticalAdd(r);
+    else if (r.type === "vertical_sub") loadVerticalSub(r);
+    else if (r.type === "vertical_puzzle") loadVerticalPuzzle(r);
     var cue = Kit.VoiceCall.mountCue({ label: "说答案", hint: "直接大声说出答案数字，波波就能帮你选上哦！" });
-    var ops = main.querySelector(".ops-bar");
+    var ops = main.querySelector(".ops-bar") || main.querySelector(".pv-footer");
     if (ops) {
       ops.appendChild(cue);
     } else {

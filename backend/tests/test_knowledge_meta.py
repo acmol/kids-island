@@ -17,21 +17,38 @@ COURSES_DIR = ROOT / "courses"
 
 
 def test_authority_catalog_and_hanzi_curriculum_integrity():
-    """权威知识点总清单与分阶段识字字库完整性（含 #714 skill_tag 互通字段）。"""
-    from backend.app.knowledge import load_hanzi_curriculum, load_knowledge_catalog
+    """权威知识点总清单（K–G5 全学段 + 英语学科）与分阶段识字字库完整性（含 #714 skill_tag 与 DAG 无环）。"""
+    from backend.app.knowledge import (
+        load_hanzi_curriculum,
+        load_knowledge_catalog,
+        validate_catalog_integrity,
+    )
 
     cat = load_knowledge_catalog()
-    assert len(cat.categories) >= 8
-    assert len(cat.stages) >= 7
-    assert len(cat.knowledge_points) >= 70
-    # 关键学科（含拼音、数学、识字、编程、AI、科普、习惯、语言）全部在册
-    for req_cat in ("math", "literacy", "pinyin", "language", "coding", "ai_literacy", "science", "habit_safety"):
+    assert cat.version == "2.0.0"
+    assert len(cat.categories) == 9
+    assert len(cat.stages) == 13
+    assert len(cat.knowledge_points) == 170
+    assert validate_catalog_integrity(cat) == []
+    # 关键学科（含英语、拼音、数学、识字、编程、AI、科普、习惯、语言）全部在册
+    for req_cat in ("math", "literacy", "pinyin", "language", "coding", "ai_literacy", "science", "habit_safety", "english"):
         assert req_cat in cat.category_map
-    # 每个知识点均具备 #714 互通所需的 domain 与 skill_tag
+    assert cat.category_map["english"].domain == "english"
+    # K小班至小学五年级下册共 13 个有序学期代码（8 学段）全部在册
+    expected_stages = [
+        "preschool_3_4", "preschool_4_5", "preschool_5_6",
+        "grade1_up", "grade1_down", "grade2_up", "grade2_down",
+        "grade3_up", "grade3_down", "grade4_up", "grade4_down",
+        "grade5_up", "grade5_down",
+    ]
+    assert [s.id for s in cat.stages] == expected_stages
+    assert len({s.stage_group for s in cat.stages}) == 8
+    # 每个知识点均具备 #714 互通所需的 domain、skill_tag、合法 difficulty 与非空 module_id
     for kp in cat.knowledge_points:
-        assert kp.domain in ("math", "literacy", "coding", "science")
+        assert kp.domain in ("math", "literacy", "coding", "science", "english")
         assert kp.skill_tag and ":" not in kp.skill_tag
-        assert kp.difficulty in ("L1", "L2", "L3")
+        assert kp.difficulty in ("L1", "L2", "L3", "L4", "L5")
+        assert kp.module_id
 
     hc = load_hanzi_curriculum()
     stage_map = {s["id"]: s for s in hc["stages"]}
@@ -41,6 +58,42 @@ def test_authority_catalog_and_hanzi_curriculum_integrity():
     assert stage_map["grade2_up"]["char_count"] >= 450
     assert stage_map["grade2_down"]["char_count"] >= 450
     assert hc["grade1_2_unique_count"] == 1600
+
+
+def test_catalog_integrity_negative_mutations():
+    """反向变异守卫：非法学段、英语分类/领域错配、KP 前置依赖成环与悬空引用必须全部被拦截。"""
+    import copy
+    from backend.app.knowledge import KnowledgeCatalog, load_knowledge_catalog, validate_catalog_integrity
+
+    raw = load_knowledge_catalog().model_dump()
+
+    # 1. 非法学段
+    bad_stage = copy.deepcopy(raw)
+    bad_stage["knowledge_points"][0]["stage"] = "grade9_unknown"
+    errs_stage = validate_catalog_integrity(KnowledgeCatalog.model_validate(bad_stage))
+    assert any("未知学段" in e for e in errs_stage), errs_stage
+
+    # 2. 英语分类与领域错配
+    bad_en = copy.deepcopy(raw)
+    en_kp = next(kp for kp in bad_en["knowledge_points"] if kp["category"] == "english")
+    en_kp["domain"] = "literacy"
+    errs_en = validate_catalog_integrity(KnowledgeCatalog.model_validate(bad_en))
+    assert any("分类与领域错配" in e for e in errs_en), errs_en
+
+    # 3. 制造 KP 前置依赖环（非 DAG）
+    bad_cycle = copy.deepcopy(raw)
+    k0 = bad_cycle["knowledge_points"][0]["id"]
+    k1 = bad_cycle["knowledge_points"][1]["id"]
+    bad_cycle["knowledge_points"][0]["prerequisites"].append(k1)
+    bad_cycle["knowledge_points"][1]["prerequisites"].append(k0)
+    errs_cycle = validate_catalog_integrity(KnowledgeCatalog.model_validate(bad_cycle))
+    assert any("存在环" in e for e in errs_cycle), errs_cycle
+
+    # 4. 悬空前置依赖引用
+    bad_dangling = copy.deepcopy(raw)
+    bad_dangling["knowledge_points"][0]["prerequisites"].append("english.nonexistent_kp")
+    errs_dangling = validate_catalog_integrity(KnowledgeCatalog.model_validate(bad_dangling))
+    assert any("悬空前置依赖" in e for e in errs_dangling), errs_dangling
 
 
 def test_all_builtin_lessons_have_valid_multi_kp_meta_and_no_dangling_ids():
@@ -78,12 +131,22 @@ def test_all_builtin_lessons_have_valid_multi_kp_meta_and_no_dangling_ids():
 
 def test_knowledge_coverage_and_hanzi_on_demand_api(client: TestClient):
     """覆盖度统计接口与按需分学段识字查询接口（弱网默认轻量、不首屏全量下发 1600 字）。"""
-    # 1. 知识点总清单
+    # 1. 知识点总清单（支持按学科、学段与学段组过滤）
     r_cat = client.get("/api/knowledge/catalog")
     assert r_cat.status_code == 200
     cat_body = r_cat.json()
-    assert len(cat_body["knowledge_points"]) >= 70
-    assert len(cat_body["categories"]) >= 8
+    assert len(cat_body["knowledge_points"]) == 170
+    assert len(cat_body["categories"]) == 9
+    assert len(cat_body["stages"]) == 13
+
+    r_en = client.get("/api/knowledge/catalog", params={"category": "english"})
+    assert r_en.status_code == 200
+    assert len(r_en.json()["knowledge_points"]) == 22
+
+    r_g3 = client.get("/api/knowledge/catalog", params={"stage_group": "grade3"})
+    assert r_g3.status_code == 200
+    assert len(r_g3.json()["knowledge_points"]) >= 18
+    assert all(kp["stage"] in ("grade3_up", "grade3_down") for kp in r_g3.json()["knowledge_points"])
 
     # 2. 全站覆盖度默认轻量响应（不携带全量 1600 个 missing_chars，保障 1 Mbps 弱网轻量）
     r_cov = client.get("/api/knowledge/coverage")
@@ -91,15 +154,25 @@ def test_knowledge_coverage_and_hanzi_on_demand_api(client: TestClient):
     assert len(r_cov.content) < 40_000, f"覆盖度摘要响应过大: {len(r_cov.content)} bytes"
     cov = r_cov.json()
     s = cov["summary"]
-    assert s["total_lessons"] >= 115
+    assert s["total_lessons"] >= 135
     assert s["lessons_with_meta"] == s["total_lessons"]
     assert s["multi_kp_lessons"] >= 60
-    assert 0 < s["coverage_pct"] < 100  # 既覆盖现有课程又真实暴露课标缺口（如拼音）
+    assert s["lesson_covered_count"] == s["covered_knowledge_points"] == 66
+    assert s["planned_only_count"] == s["uncovered_count"] == 104
+    assert s["catalog_stages_count"] == 13
+    assert s["catalog_categories_count"] == 9
+    assert s["catalog_dag_ok"] is True
+    assert 0 < s["coverage_pct"] < 100  # 既覆盖现有课程又真实暴露课标缺口（如拼音、英语与 3–5 年级）
     by_cat = {c["category"]: c for c in cov["by_category"]}
     assert by_cat["pinyin"]["covered"] == 0
     assert by_cat["pinyin"]["uncovered"] == 6
+    assert by_cat["english"]["covered"] == 0
+    assert by_cat["english"]["planned_only"] == 22
     assert by_cat["math"]["covered"] >= 18
     assert by_cat["coding"]["covered"] >= 6
+    by_st = {st["stage"]: st for st in cov["by_stage"]}
+    for st_code in ("grade3_up", "grade3_down", "grade4_up", "grade4_down", "grade5_up", "grade5_down"):
+        assert st_code in by_st and by_st[st_code]["planned_only"] > 0
 
     # 3. 识字大纲覆盖：默认摘要仅含样本缺失字，不含全量 1600 字数组
     hc_map = {st["id"]: st for st in cov["hanzi_coverage"]["stages"]}
@@ -126,9 +199,11 @@ def test_knowledge_coverage_and_hanzi_on_demand_api(client: TestClient):
     assert len(hz["items"]) == 50
     assert all("char" in it and "covered" in it for it in hz["items"])
 
-    # 6. 非法学段 / 非法 pack_id 安全拦截
+    # 6. 非法学段 / 非法 pack_id / 非法 stage_group 安全拦截
     assert client.get("/api/knowledge/hanzi", params={"stage": "../etc/passwd"}).status_code == 404
     assert client.get("/api/knowledge/coverage", params={"pack_id": "../bad"}).status_code == 404
+    assert client.get("/api/knowledge/catalog", params={"stage_group": "../bad"}).status_code == 404
+    assert client.get("/api/knowledge/catalog", params={"category": "' OR 1=1--"}).status_code == 404
 
 
 def test_dynamic_lesson_multi_kp_meta_and_backward_compat(client: TestClient):
@@ -202,6 +277,33 @@ def test_dynamic_lesson_multi_kp_meta_and_backward_compat(client: TestClient):
     st = st_resp.json()
     assert st.get("current_lesson_meta") is not None
     assert st["current_lesson_meta"]["knowledge_points"] == ["literacy.pictograph_nature", "pinyin.initials_23"]
+
+    # 7. 支持新增英语领域（english）与 G5 高阶难度（L4）动态关卡及 #714 技能键互通
+    en_body = {
+        "lesson_id": "dyn-en-g5-01",
+        "pack_id": "island",
+        "title": "RAZ Q-U 章节书英语探索",
+        "domain": "english",
+        "kind": "template",
+        "template": "flash_card",
+        "args": {"title": "English", "cards": [], "quiz": {"options": 2, "questions": []}},
+        "meta": {
+            "category": "english",
+            "tags": ["RAZ", "五年级"],
+            "knowledge_points": ["english.level2_vocab_future_tenses", "english.raz_qu_chapter_reading"],
+            "difficulty": "L4",
+            "age_range": "10-11",
+            "stage_codes": ["grade5_up", "grade5_down"],
+        },
+    }
+    r_en = client.post("/api/courses/dynamic/lessons", json=en_body)
+    assert r_en.status_code == 201, r_en.text
+    assert r_en.json()["domain"] == "english"
+    assert r_en.json()["lesson"]["meta"]["difficulty"] == "L4"
+
+    # 非法高学段 stage_code 仍须被 422 拦截
+    bad_st = {**en_body, "lesson_id": "dyn-en-bad-st", "meta": {**en_body["meta"], "stage_codes": ["grade9_up"]}}
+    assert client.post("/api/courses/dynamic/lessons", json=bad_st).status_code == 422
 
 
 def test_sqlite_legacy_dynamic_lessons_idempotent_migration(tmp_path: Path):

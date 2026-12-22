@@ -1,0 +1,127 @@
+[
+  {
+    "name": "立体图形工坊（滚动堆叠 + 实物配对 + 积木城堡计数）",
+    "args": {
+      "title": "立体图形工坊",
+      "theme": "meadow",
+      "mode": "shapes_3d",
+      "intro": "放上斜坡滚一滚、叠一叠，认识正方体、长方体、圆柱和球体吧！",
+      "takeaway": "球体会向各个方向滚动，圆柱横着能滚竖着能叠，正方体和长方体平平的能稳稳堆高高！",
+      "rounds": [
+        {
+          "type": "lab_roll_stack",
+          "prompt": "把积木放到木斜坡上试一试：选出所有能咕噜噜滚下来的图形！",
+          "experiment": "roll",
+          "shapes": ["cube", "cuboid", "cylinder", "sphere"],
+          "expected": ["cylinder", "sphere"],
+          "hint": "点下面每个积木放上斜坡看看谁会滚下来哦！"
+        },
+        {
+          "type": "real_match",
+          "prompt": "把生活里的小宝贝送进长得像的立体图形篮子里吧！",
+          "objects": [
+            { "id": "o1", "item": "rubik", "label": "魔方", "shape": "cube" },
+            { "id": "o2", "item": "milk_box", "label": "牛奶盒", "shape": "cuboid" },
+            { "id": "o3", "item": "soda_can", "label": "饮料罐", "shape": "cylinder" },
+            { "id": "o4", "item": "football", "label": "足球", "shape": "sphere" }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "拨钟表认时间（整点/半点 + 经过时间）",
+    "args": {
+      "title": "小熊日程拨钟表",
+      "theme": "ocean",
+      "mode": "clock",
+      "intro": "动手拨一拨时针和分针，帮小熊准时打卡一天的好习惯吧！",
+      "takeaway": "短胖的是时针、长细的是分针，分针指 12 是整点、指 6 是半点，走一大格是 5 分钟！",
+      "rounds": [
+        {
+          "type": "set_time",
+          "prompt": "早上 7:00 小熊起床啦！拨动指针把钟面调到 7:00 吧！",
+          "scene": "wakeup",
+          "start_hour": 6,
+          "start_minute": 0,
+          "target_hour": 7,
+          "target_minute": 0,
+          "step_minutes": 30,
+          "show_digital": true
+        },
+        {
+          "type": "elapsed_time",
+          "prompt": "下午 3:00 开始画画，画了 30 分钟后是几点？拨出结束时间！",
+          "scene": "play",
+          "start_hour": 3,
+          "start_minute": 0,
+          "add_minutes": 30,
+          "target_hour": 3,
+          "target_minute": 30,
+          "step_minutes": 15,
+          "show_digital": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "小超市人民币购物（凑钱付款 + 收银找零）",
+    "args": {
+      "title": "小小水果超市收银台",
+      "theme": "forest",
+      "mode": "money",
+      "intro": "欢迎光临绘本小超市！把启蒙代币放进收银盘，学会凑钱付款和算找零！",
+      "takeaway": "1 元等于 10 角，买东西算好总价再凑钱，付多出来的钱要准确找零哦！",
+      "rounds": [
+        {
+          "type": "pay_exact",
+          "prompt": "一个红苹果 3 元 5 角，请放进正好 3 元 5 角的启蒙代币结账！",
+          "items": [
+            { "name": "红苹果", "icon": "apple", "price_jiao": 35 }
+          ],
+          "available_denoms": [1, 5, 10, 50]
+        },
+        {
+          "type": "make_change",
+          "prompt": "买一本 6 元的故事书，客人付了 10 元，请你找回正确的零钱！",
+          "items": [
+            { "name": "绘本故事书", "icon": "book", "price_jiao": 60 }
+          ],
+          "paid_jiao": 100,
+          "available_denoms": [5, 10, 50]
+        }
+      ]
+    }
+  },
+  {
+    "name": "小木匠直尺测量（0 刻度对齐 + 断尺进阶 + 单位换算）",
+    "args": {
+      "title": "小木匠直尺测量台",
+      "theme": "meadow",
+      "mode": "ruler",
+      "intro": "拖动木头直尺对齐物体左端，量一量它们各有几厘米长吧！",
+      "takeaway": "量长度先对齐 0 刻度看右端；用断尺非 0 刻度测量时，用终点刻度减去起点刻度就是长度！",
+      "rounds": [
+        {
+          "type": "measure_cm",
+          "prompt": "把直尺的 0 刻度对齐彩色铅笔左端，量一量铅笔有几厘米？",
+          "object_name": "彩色铅笔",
+          "object_icon": "pencil",
+          "length_cm": 8,
+          "align_zero": true,
+          "fixed_start_cm": 2,
+          "choices": [7, 8, 9]
+        },
+        {
+          "type": "unit_convert",
+          "prompt": "1 米长的木条等于多少厘米呢？",
+          "question_kind": "m_to_cm",
+          "visual_a": "1 米 = ? 厘米",
+          "object_icon": "wood_plank",
+          "options": ["10 厘米", "100 厘米", "1000 厘米"],
+          "answer": "100 厘米"
+        }
+      ]
+    }
+  }
+]

@@ -616,6 +616,7 @@ class DirectorEngine:
                 return self._lesson_to_commands(nxt[0], nxt[1], f"好呀！波波马上带你跳到「{nxt[1].title}」！")
 
         nav_rules = [
+            (("立体图形", "正方体", "长方体", "圆柱", "球体", "钟表", "看时间", "拨钟", "人民币", "买东西", "超市", "找零", "直尺", "量长度", "厘米", "生活数学"), {"template": "life_math_studio"}),
             (("实验", "科普", "科学", "造雨", "浮沉", "混色", "刷牙", "恐龙化石"), {"template": "science_lab"}),
             (("彩虹", "图片", "插画", "看图"), {"kind": "image"}),
             (("视频", "短片", "动画", "小花", "儿歌"), {"kind": "video"}),

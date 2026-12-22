@@ -19,7 +19,7 @@ from tools.block_maze_solver import parse_level, solve_best_program  # noqa: E40
 
 SCHEMAS_DIR = ROOT / "templates" / "schemas"
 KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic",
-    "pinyin_magic",
+    "life_math_studio", "pinyin_magic",
     "science_lab",
     "ai_theater", "story_theater", "block_maze", "classify_lab")
 
@@ -240,6 +240,91 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
                 for f in keys:
                     if f not in feat_ids:
                         errors.append(f"{lesson_id} {group_name}#{idx}: feature {f!r} not in features")
+
+    elif template == "life_math_studio":
+        def _can_make_amount(target: int, denoms: list[int], max_coins: int = 18) -> bool:
+            if target <= 0 or not denoms:
+                return False
+            inf = max_coins + 1
+            dp = [inf] * (target + 1)
+            dp[0] = 0
+            for d in denoms:
+                if d <= 0:
+                    continue
+                for v in range(d, target + 1):
+                    if dp[v - d] + 1 < dp[v]:
+                        dp[v] = dp[v - d] + 1
+            return dp[target] <= max_coins
+
+        mode = args.get("mode")
+        for idx, r in enumerate(args.get("rounds", []), 1):
+            rt = r.get("type")
+            if mode == "shapes_3d":
+                if rt == "lab_roll_stack":
+                    shapes_set = set(r.get("shapes", []))
+                    exp_set = set(r.get("expected", []))
+                    if not exp_set.issubset(shapes_set):
+                        errors.append(f"{lesson_id} round#{idx}: expected {sorted(exp_set)} not subset of shapes {sorted(shapes_set)}")
+                    exp_kind = r.get("experiment")
+                    if exp_kind == "roll":
+                        phys = shapes_set & {"cylinder", "sphere"}
+                    elif exp_kind == "stack":
+                        phys = shapes_set & {"cube", "cuboid", "cylinder"}
+                    else:
+                        phys = shapes_set & {"sphere"}
+                    if exp_set != phys:
+                        errors.append(f"{lesson_id} round#{idx}: physics mismatch for experiment={exp_kind!r}, expected={sorted(exp_set)} != {sorted(phys)}")
+                elif rt == "real_match":
+                    oids = [o["id"] for o in r.get("objects", [])]
+                    if len(oids) != len(set(oids)):
+                        errors.append(f"{lesson_id} round#{idx}: duplicate object id in real_match")
+                elif rt == "castle_count":
+                    cnt = sum(1 for b in r.get("blocks", []) if b.get("shape") == r.get("target_shape"))
+                    if cnt not in r.get("choices", []):
+                        errors.append(f"{lesson_id} round#{idx}: castle_count answer={cnt} not in choices={r.get('choices')}")
+            elif mode == "clock":
+                if rt == "elapsed_time":
+                    start_m = ((r["start_hour"] % 12) * 60 + r["start_minute"]) % 720
+                    target_m = ((r["target_hour"] % 12) * 60 + r["target_minute"]) % 720
+                    if (start_m + r["add_minutes"]) % 720 != target_m:
+                        errors.append(
+                            f"{lesson_id} round#{idx}: elapsed_time mismatch "
+                            f"{r['start_hour']}:{r['start_minute']:02d} + {r['add_minutes']}m != {r['target_hour']}:{r['target_minute']:02d}"
+                        )
+                elif rt == "read_clock":
+                    fmt = f"{r['target_hour']}:{r['target_minute']:02d}"
+                    if fmt not in r.get("options", []):
+                        errors.append(f"{lesson_id} round#{idx}: read_clock target {fmt!r} not in options={r.get('options')}")
+            elif mode == "money":
+                denoms = list(r.get("available_denoms", []))
+                if rt == "pay_exact":
+                    total = sum(it["price_jiao"] for it in r.get("items", []))
+                    if not _can_make_amount(total, denoms):
+                        errors.append(f"{lesson_id} round#{idx}: pay_exact total={total} not constructible from {denoms}")
+                elif rt == "make_change":
+                    total = sum(it["price_jiao"] for it in r.get("items", []))
+                    paid = r["paid_jiao"]
+                    if paid <= total:
+                        errors.append(f"{lesson_id} round#{idx}: make_change paid_jiao={paid} <= total={total}")
+                    elif not _can_make_amount(paid - total, denoms):
+                        errors.append(f"{lesson_id} round#{idx}: make_change change={paid - total} not constructible from {denoms}")
+                elif rt == "exchange":
+                    src = r["source_jiao"]
+                    if src in denoms:
+                        errors.append(f"{lesson_id} round#{idx}: exchange source_jiao={src} should not appear in available_denoms")
+                    if not _can_make_amount(src, denoms):
+                        errors.append(f"{lesson_id} round#{idx}: exchange source_jiao={src} not constructible from {denoms}")
+            elif mode == "ruler":
+                if rt == "measure_cm":
+                    if r["length_cm"] not in r.get("choices", []):
+                        errors.append(f"{lesson_id} round#{idx}: measure_cm length_cm={r['length_cm']} not in choices={r.get('choices')}")
+                    if r.get("align_zero") is False:
+                        fstart = int(r.get("fixed_start_cm") or 0)
+                        if fstart < 1 or fstart + r["length_cm"] > 15:
+                            errors.append(f"{lesson_id} round#{idx}: broken ruler fixed_start_cm={fstart} + length={r['length_cm']} out of [1..15]")
+                elif rt == "unit_convert":
+                    if r["answer"] not in r.get("options", []):
+                        errors.append(f"{lesson_id} round#{idx}: unit_convert answer {r['answer']!r} not in options={r.get('options')}")
 
 
 def validate_course_pack(

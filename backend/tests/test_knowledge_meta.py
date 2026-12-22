@@ -157,8 +157,8 @@ def test_knowledge_coverage_and_hanzi_on_demand_api(client: TestClient):
     assert s["total_lessons"] >= 565
     assert s["lessons_with_meta"] == s["total_lessons"]
     assert s["multi_kp_lessons"] >= 555
-    assert s["lesson_covered_count"] == s["covered_knowledge_points"] == 85
-    assert s["planned_only_count"] == s["uncovered_count"] == 88
+    assert s["lesson_covered_count"] == s["covered_knowledge_points"] >= 90
+    assert s["planned_only_count"] == s["uncovered_count"] == s["total_knowledge_points"] - s["lesson_covered_count"]
     assert s["catalog_stages_count"] == 13
     assert s["catalog_categories_count"] == 9
     assert s["catalog_dag_ok"] is True

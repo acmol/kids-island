@@ -1,0 +1,102 @@
+{
+  "version": "1.0.0",
+  "title": "小小AI启蒙岛 · 完整汉语拼音教学大纲（幼小衔接～小学二年级）",
+  "standards": [
+    "中华人民共和国《汉语拼音方案》",
+    "教育部《义务教育语文课程标准（2022年版）》第一学段（1-2年级）",
+    "统编版小学语文一年级上册《汉语拼音》单元教学体系",
+    "洪恩拼音 / 学而思幼小衔接 / 斑马拼音五阶多感官进阶教学法"
+  ],
+  "pedagogy_notes": {
+    "audience": "幼儿园中大班（幼小衔接 4-6 岁）～小学一年级系统学习、二年级易混巩固",
+    "principles": [
+      "形音联动：每个声韵母配标准四线三格占格 + 形象记忆口诀 + 童趣视觉图元",
+      "声调可视化：四声调过山车轨道动效 + 标调口诀实操（有a不放过，没a找oe，iu并列标在后）",
+      "拼读具象化：声母+介母+韵母+声调拼装工厂，动态演绎 j q x y 见 ü 摘帽子规则并对照 n l 保留两点",
+      "易混攻坚：针对幼小衔接高频失分点（b/d/p/q、平翘舌 zcs/zhchsh、前后鼻音 an/ang en/eng in/ing）单设听辨与跟读实验室",
+      "学以致用：16 个整体认读音节直呼 + 看拼音识词/短句拼读综合关，衔接小学自主阅读"
+    ]
+  },
+  "tone_rules": {
+    "rhyme": "有 a 不放过，没 a 找 o e，i u 并列标在后，单个韵母不用说，轻声上面不标调。",
+    "tones": [
+      {"tone": 1, "name": "一声（阴平）", "mark": "ˉ", "chant": "一声平，平平直直往前飞", "examples": ["ā", "ō", "ē", "ī", "ū", "ǖ"]},
+      {"tone": 2, "name": "二声（阳平）", "mark": "ˊ", "chant": "二声扬，就像小车爬山坡", "examples": ["á", "ó", "é", "í", "ú", "ǘ"]},
+      {"tone": 3, "name": "三声（上声）", "mark": "ˇ", "chant": "三声拐弯，先下山谷再上坡", "examples": ["ǎ", "ǒ", "ě", "ǐ", "ǔ", "ǚ"]},
+      {"tone": 4, "name": "四声（去声）", "mark": "ˋ", "chant": "四声降，坐着滑梯咻一下", "examples": ["à", "ò", "è", "ì", "ù", "ǜ"]},
+      {"tone": 0, "name": "轻声", "mark": "", "chant": "轻声又轻又短，头上不戴小帽子", "examples": ["ma", "ba", "de", "le"]}
+    ]
+  },
+  "jqxy_u_rule": {
+    "rhyme": "小 ü 有礼貌，见了 j q x y 就脱帽（去掉两点还读 ü）！",
+    "contrast": "n、l 遇上小 ü 时不脱帽，保留两点（nü、lü）！",
+    "examples": [
+      {"initial": "j", "final": "ü", "tone": 1, "result": "jū", "word": "居住"},
+      {"initial": "q", "final": "ü", "tone": 4, "result": "qù", "word": "去玩"},
+      {"initial": "x", "final": "üe", "tone": 3, "result": "xuě", "word": "雪花"},
+      {"initial": "y", "final": "ü", "tone": 2, "result": "yú", "word": "小鱼"},
+      {"initial": "n", "final": "ü", "tone": 3, "result": "nǚ", "word": "女孩", "keep_dots": true},
+      {"initial": "l", "final": "ü", "tone": 4, "result": "lǜ", "word": "绿色", "keep_dots": true}
+    ]
+  },
+  "stages": [
+    {
+      "id": "stage_1",
+      "order": 1,
+      "grade_label": "幼儿园中大班（幼小衔接）",
+      "stage_codes": ["preschool_4_5", "preschool_5_6"],
+      "title": "阶段一：6 个单韵母与四声调",
+      "knowledge_points": ["pinyin.single_finals", "pinyin.four_tones"],
+      "items": ["a", "o", "e", "i", "u", "ü"],
+      "lessons": ["pinyin-s1-aoe", "pinyin-s1-iuu", "pinyin-s1-tones"]
+    },
+    {
+      "id": "stage_2",
+      "order": 2,
+      "grade_label": "幼小衔接～一年级上册",
+      "stage_codes": ["preschool_5_6", "grade1_up"],
+      "title": "阶段二：23 个声母与形近/平翘舌辨析",
+      "knowledge_points": ["pinyin.initials_23"],
+      "items": ["b", "p", "m", "f", "d", "t", "n", "l", "g", "k", "h", "j", "q", "x", "zh", "ch", "sh", "r", "z", "c", "s", "y", "w"],
+      "lessons": ["pinyin-s2-bpmf", "pinyin-s2-dtnl", "pinyin-s2-gkh-jqx", "pinyin-s2-zcs-zhchshr", "pinyin-s2-yw-bdpq", "pinyin-s2-flat-retro"]
+    },
+    {
+      "id": "stage_3",
+      "order": 3,
+      "grade_label": "一年级上册核心",
+      "stage_codes": ["grade1_up"],
+      "title": "阶段三：两拼音节、三拼音节与 j q x y + ü 摘帽子规则",
+      "knowledge_points": ["pinyin.blending_rules", "pinyin.four_tones"],
+      "items": ["two_part", "three_part", "j+ü->ju", "q+ü->qu", "x+ü->xu", "y+ü->yu", "n+ü->nü", "l+ü->lü"],
+      "lessons": ["pinyin-s3-two-blend", "pinyin-s3-three-blend", "pinyin-s3-jqxy-u"]
+    },
+    {
+      "id": "stage_4",
+      "order": 4,
+      "grade_label": "一年级上册～一年级下册",
+      "stage_codes": ["grade1_up", "grade1_down"],
+      "title": "阶段四：18 个复韵母与前后鼻韵母",
+      "knowledge_points": ["pinyin.compound_nasal_finals", "pinyin.four_tones"],
+      "items": ["ai", "ei", "ui", "ao", "ou", "iu", "ie", "üe", "er", "an", "en", "in", "un", "ün", "ang", "eng", "ing", "ong"],
+      "lessons": ["pinyin-s4-compound", "pinyin-s4-nasal", "pinyin-s4-nasal-diff"]
+    },
+    {
+      "id": "stage_5",
+      "order": 5,
+      "grade_label": "一年级～二年级易混巩固",
+      "stage_codes": ["grade1_up", "grade1_down", "grade2_up"],
+      "title": "阶段五：16 个整体认读音节与看拼音识词综合",
+      "knowledge_points": ["pinyin.whole_syllables_16", "pinyin.blending_rules"],
+      "items": ["zhi", "chi", "shi", "ri", "zi", "ci", "si", "yi", "wu", "yu", "ye", "yue", "yuan", "yin", "yun", "ying"],
+      "lessons": ["pinyin-s5-whole-1", "pinyin-s5-whole-2", "pinyin-s5-word-bridge"]
+    }
+  ],
+  "inventory": {
+    "initials_23": ["b", "p", "m", "f", "d", "t", "n", "l", "g", "k", "h", "j", "q", "x", "zh", "ch", "sh", "r", "z", "c", "s", "y", "w"],
+    "single_finals_6": ["a", "o", "e", "i", "u", "ü"],
+    "compound_finals_9": ["ai", "ei", "ui", "ao", "ou", "iu", "ie", "üe", "er"],
+    "front_nasal_finals_5": ["an", "en", "in", "un", "ün"],
+    "back_nasal_finals_4": ["ang", "eng", "ing", "ong"],
+    "whole_syllables_16": ["zhi", "chi", "shi", "ri", "zi", "ci", "si", "yi", "wu", "yu", "ye", "yue", "yuan", "yin", "yun", "ying"]
+  }
+}

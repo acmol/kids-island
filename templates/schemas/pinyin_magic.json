@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pinyin_magic",
+  "description": "小小AI启蒙岛 · 汉语拼音五合一绘本互动模板（声韵母认知卡 / 声调过山车与标调规则 / 拼读组装与jqxy摘帽工厂 / 易混音辨析与可选跟读 / 看拼音识词短句综合）",
+  "type": "object",
+  "required": ["title", "mode"],
+  "additionalProperties": true,
+  "properties": {
+    "title": {"type": "string", "minLength": 1, "maxLength": 48},
+    "theme": {"type": "string", "enum": ["meadow", "ocean", "forest", "night"]},
+    "mode": {
+      "type": "string",
+      "enum": ["card_learn", "tone_slide", "blend_factory", "confusable_lab", "word_bridge"]
+    },
+    "stage_label": {"type": "string", "maxLength": 40},
+    "voice": {"type": "boolean"},
+    "allow_voice": {"type": "boolean"},
+    "seed": {"type": "integer"},
+    "idle_sec": {"type": "integer", "minimum": 3, "maximum": 120},
+    "cards": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "required": ["id", "symbol", "chant", "speak"],
+        "additionalProperties": true,
+        "properties": {
+          "id": {"type": "string", "minLength": 1, "maxLength": 32},
+          "symbol": {"type": "string", "minLength": 1, "maxLength": 12},
+          "display": {"type": "string", "maxLength": 16},
+          "kind": {
+            "type": "string",
+            "enum": ["single_final", "initial", "compound_final", "special_final", "front_nasal", "back_nasal", "whole", "final"]
+          },
+          "chant": {"type": "string", "minLength": 1, "maxLength": 80},
+          "mouth_tip": {"type": "string", "maxLength": 80},
+          "word": {"type": "string", "maxLength": 24},
+          "word_pinyin": {"type": "string", "maxLength": 32},
+          "speak": {"type": "string", "minLength": 1, "maxLength": 100},
+          "token": {"type": "string", "maxLength": 40},
+          "color": {"type": "string", "maxLength": 24}
+        }
+      }
+    },
+    "tone_rounds": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": ["kind", "syllable", "tone", "prompt"],
+        "additionalProperties": true,
+        "properties": {
+          "kind": {"type": "string", "enum": ["ride", "mark_rule"]},
+          "syllable": {"type": "string", "minLength": 1, "maxLength": 12},
+          "tone": {"type": "integer", "minimum": 0, "maximum": 4},
+          "marked": {"type": "string", "maxLength": 12},
+          "word": {"type": "string", "maxLength": 24},
+          "prompt": {"type": "string", "minLength": 1, "maxLength": 90},
+          "speak": {"type": "string", "maxLength": 100},
+          "rule_hint": {"type": "string", "maxLength": 90},
+          "token": {"type": "string", "maxLength": 40}
+        }
+      }
+    },
+    "blend_rounds": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": ["initial", "final", "tone", "word", "prompt"],
+        "additionalProperties": true,
+        "properties": {
+          "initial": {"type": "string", "maxLength": 4},
+          "medial": {"type": "string", "maxLength": 2},
+          "final": {"type": "string", "minLength": 1, "maxLength": 8},
+          "tone": {"type": "integer", "minimum": 0, "maximum": 4},
+          "initial_choices": {"type": "array", "items": {"type": "string"}, "minLength": 2, "maxLength": 6},
+          "medial_choices": {"type": "array", "items": {"type": "string"}, "maxLength": 4},
+          "final_choices": {"type": "array", "items": {"type": "string"}, "minLength": 2, "maxLength": 6},
+          "tone_choices": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 4}, "maxLength": 5},
+          "word": {"type": "string", "minLength": 1, "maxLength": 24},
+          "prompt": {"type": "string", "minLength": 1, "maxLength": 90},
+          "speak": {"type": "string", "maxLength": 120},
+          "token": {"type": "string", "maxLength": 40}
+        }
+      }
+    },
+    "pairs": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": ["title", "tip", "items"],
+        "additionalProperties": true,
+        "properties": {
+          "title": {"type": "string", "maxLength": 40},
+          "tip": {"type": "string", "maxLength": 90},
+          "items": {
+            "type": "array",
+            "minLength": 2,
+            "maxLength": 4,
+            "items": {
+              "type": "object",
+              "required": ["symbol", "chant", "speak"],
+              "additionalProperties": true,
+              "properties": {
+                "symbol": {"type": "string", "minLength": 1, "maxLength": 12},
+                "chant": {"type": "string", "maxLength": 60},
+                "word": {"type": "string", "maxLength": 24},
+                "speak": {"type": "string", "maxLength": 90}
+              }
+            }
+          }
+        }
+      }
+    },
+    "challenges": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": ["answer", "options", "prompt", "speak"],
+        "additionalProperties": true,
+        "properties": {
+          "answer": {"type": "string", "minLength": 1, "maxLength": 16},
+          "display_word": {"type": "string", "maxLength": 24},
+          "syllable_hint": {"type": "string", "maxLength": 24},
+          "options": {"type": "array", "items": {"type": "string"}, "minLength": 2, "maxLength": 4},
+          "aliases": {"type": "array", "items": {"type": "string"}, "maxLength": 10},
+          "prompt": {"type": "string", "minLength": 1, "maxLength": 90},
+          "speak": {"type": "string", "minLength": 1, "maxLength": 100},
+          "token": {"type": "string", "maxLength": 40}
+        }
+      }
+    },
+    "bridge_rounds": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": ["pinyin", "answer", "options", "prompt"],
+        "additionalProperties": true,
+        "properties": {
+          "pinyin": {"type": "string", "minLength": 1, "maxLength": 64},
+          "answer": {"type": "string", "minLength": 1, "maxLength": 32},
+          "options": {"type": "array", "items": {"type": "string"}, "minLength": 2, "maxLength": 4},
+          "prompt": {"type": "string", "minLength": 1, "maxLength": 90},
+          "speak": {"type": "string", "maxLength": 120},
+          "note": {"type": "string", "maxLength": 80},
+          "token": {"type": "string", "maxLength": 40}
+        }
+      }
+    }
+  }
+}

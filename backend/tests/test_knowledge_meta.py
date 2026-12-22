@@ -96,8 +96,9 @@ def test_knowledge_coverage_and_hanzi_on_demand_api(client: TestClient):
     assert s["multi_kp_lessons"] >= 60
     assert 0 < s["coverage_pct"] < 100  # 既覆盖现有课程又真实暴露课标缺口（如拼音）
     by_cat = {c["category"]: c for c in cov["by_category"]}
-    assert by_cat["pinyin"]["covered"] == 0
-    assert by_cat["pinyin"]["uncovered"] == 6
+    assert by_cat["pinyin"]["covered"] == 6
+    assert by_cat["pinyin"]["uncovered"] == 0
+    assert by_cat["pinyin"]["coverage_pct"] == 100.0
     assert by_cat["math"]["covered"] >= 18
     assert by_cat["coding"]["covered"] >= 6
 

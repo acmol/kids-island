@@ -1,0 +1,80 @@
+{
+  "template": "pinyin_magic",
+  "examples": [
+    {
+      "name": "单韵母认知卡（card_learn）",
+      "args": {
+        "title": "单韵母 a o e 认知馆",
+        "theme": "meadow",
+        "mode": "card_learn",
+        "stage_label": "幼小衔接",
+        "cards": [
+          {"id": "a", "symbol": "a", "kind": "single_final", "chant": "张大嘴巴 a a a", "word": "阿姨", "word_pinyin": "ā yí", "speak": "a，张大嘴巴 a a a，阿姨的 ā", "token": "sun:yellow"},
+          {"id": "o", "symbol": "o", "kind": "single_final", "chant": "圆圆嘴巴 o o o", "word": "公鸡喔喔", "word_pinyin": "ō ō", "speak": "o，圆圆嘴巴 o o o，公鸡喔喔叫", "token": "bird:orange"},
+          {"id": "e", "symbol": "e", "kind": "single_final", "chant": "扁扁嘴巴 e e e", "word": "白鹅", "word_pinyin": "bái é", "speak": "e，扁扁嘴巴 e e e，白鹅的 é", "token": "duck:white"}
+        ]
+      }
+    },
+    {
+      "name": "声调过山车与标调规则（tone_slide）",
+      "args": {
+        "title": "四声调过山车与标调歌",
+        "theme": "ocean",
+        "mode": "tone_slide",
+        "stage_label": "幼小衔接",
+        "tone_rounds": [
+          {"kind": "ride", "syllable": "a", "tone": 1, "marked": "ā", "word": "阿姨", "prompt": "听听声音，选出平平直直的一声 ā！", "speak": "ā，一声平，阿姨的 ā", "token": "star:yellow"},
+          {"kind": "mark_rule", "syllable": "liu", "tone": 2, "marked": "liú", "word": "流水", "prompt": "i 和 u 并列，声调帽子该戴在谁头上？", "speak": "liú，流水的流，i u 并列标在后！", "rule_hint": "i u 并列标在后", "token": "drop:blue"}
+        ]
+      }
+    },
+    {
+      "name": "拼读组装与 j q x y 摘帽子（blend_factory）",
+      "args": {
+        "title": "j q x y 摘帽子魔法工坊",
+        "theme": "forest",
+        "mode": "blend_factory",
+        "stage_label": "一年级上",
+        "blend_rounds": [
+          {"initial": "j", "final": "ü", "tone": 1, "initial_choices": ["j", "b", "d"], "final_choices": ["ü", "a", "o"], "tone_choices": [1, 2, 3, 4], "word": "居住", "prompt": "把 j 和 ü 拼在一起，看看小 ü 的魔法变化！", "speak": "j，ü，jū，小 ü 见了 j 就脱帽！", "token": "flower:pink"},
+          {"initial": "n", "final": "ü", "tone": 3, "initial_choices": ["n", "j", "q"], "final_choices": ["ü", "u", "e"], "tone_choices": [1, 2, 3, 4], "word": "女孩", "prompt": "把 n 和 ü 拼在一起，两点要留着哦！", "speak": "n，ü，nǚ，女孩的 nǚ，两点不能丢！", "token": "heart:pink"}
+        ]
+      }
+    },
+    {
+      "name": "易混音辨析与可选跟读（confusable_lab）",
+      "args": {
+        "title": "b d p q 辨析实验室",
+        "theme": "meadow",
+        "mode": "confusable_lab",
+        "stage_label": "一年级上",
+        "allow_voice": true,
+        "pairs": [
+          {
+            "title": "半圆方向口诀",
+            "tip": "右下半圆 b，左下半圆 d，右上半圆 p，左上半圆 q",
+            "items": [
+              {"symbol": "b", "chant": "右下半圆 b b b", "word": "菠萝 bō", "speak": "b，右下半圆 b，菠萝的 b"},
+              {"symbol": "d", "chant": "左下半圆 d d d", "word": "大鼓 dǎ", "speak": "d，左下半圆 d，大鼓的 d"}
+            ]
+          }
+        ],
+        "challenges": [
+          {"answer": "b", "display_word": "菠萝", "syllable_hint": "bō", "options": ["b", "d", "p", "q"], "aliases": ["b", "波", "菠萝", "bo"], "prompt": "听声音找一找「菠萝 bō」的声母，也可以开口跟读！", "speak": "b，菠萝的 b", "token": "apple:red"}
+        ]
+      }
+    },
+    {
+      "name": "看拼音识词综合关（word_bridge）",
+      "args": {
+        "title": "看拼音识词大闯关",
+        "theme": "meadow",
+        "mode": "word_bridge",
+        "stage_label": "二年级巩固",
+        "bridge_rounds": [
+          {"pinyin": "xī guā", "answer": "西瓜", "options": ["西瓜", "苹果", "香蕉"], "prompt": "拼一拼上面的拼音，点出对应的词语吧！", "speak": "xī guā，西瓜！", "note": "三拼音节 g-u-ā → guā", "token": "apple:green"}
+        ]
+      }
+    }
+  ]
+}

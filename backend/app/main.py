@@ -41,6 +41,7 @@ from .knowledge import (
     query_hanzi_stage,
     validate_meta_against_catalog,
 )
+from .pinyin_rules import load_pinyin_curriculum, validate_pinyin_pack_coverage
 from .stage import StageHub, parse_command
 from .tonglu import TongluSiteProvider
 
@@ -1100,6 +1101,32 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             raise HTTPException(404, f"未知识字学段 {stage!r}")
         return res
 
+    @app.get("/api/knowledge/pinyin", tags=["knowledge"])
+    def knowledge_pinyin_curriculum(
+        stage: str | None = Query(default=None, max_length=40),
+        pack_id: str = Query(default="pinyin", max_length=64),
+    ):
+        """弱网按需查询权威 5 阶段汉语拼音教学大纲与实时课程覆盖审计。"""
+        lp = _pack_or_404(pack_id)
+        cur = load_pinyin_curriculum()
+        stages = list(cur.get("stages") or [])
+        if stage:
+            stages = [s for s in stages if s.get("id") == stage]
+            if not stages:
+                raise HTTPException(404, f"未知拼音阶段 {stage!r}")
+        raw_pack = lp.pack.model_dump()
+        coverage = validate_pinyin_pack_coverage(raw_pack)
+        return {
+            "version": cur.get("version"),
+            "title": cur.get("title"),
+            "standards": cur.get("standards", []),
+            "tone_rules": cur.get("tone_rules", {}),
+            "jqxy_u_rule": cur.get("jqxy_u_rule", {}),
+            "stages": stages,
+            "inventory": cur.get("inventory", {}),
+            "coverage": coverage,
+        }
+
     # ---- 游玩上报与统计 ----
     @app.post("/api/profiles/{pid}/lesson-result", tags=["play"])
     def lesson_result(pid: int, body: scoring.LessonResult, request: Request, owner: Owner, conn: Db):
@@ -1783,6 +1810,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "分类": "classify_lab", "小ai": "classify_lab",
             "识字": "hanzi_magic", "汉字": "hanzi_magic", "认字": "hanzi_magic",
             "造字": "hanzi_magic", "拼字": "hanzi_magic", "手电筒": "hanzi_magic", "魔法剧场": "hanzi_magic",
+            "拼音": "pinyin_magic", "声母": "pinyin_magic", "韵母": "pinyin_magic", "声调": "pinyin_magic",
+            "拼读": "pinyin_magic", "整体认读": "pinyin_magic", "摘帽子": "pinyin_magic",
             "说话": "speak_quest", "开口": "speak_quest", "口令": "speak_quest", "念字": "speak_quest",
         }
         alias_tpl = None

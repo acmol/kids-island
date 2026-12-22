@@ -1470,20 +1470,29 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     state.speakQuestEpoch += 1;
     const sqEpoch = state.speakQuestEpoch;
     state.pendingSpeakQuestState = null;
-    if (cmd.kind === "template" && cmd.template === "speak_quest") {
-      // 0ms 零空窗：切入 speak_quest 立即同步暂停外部 AI 语音上行，绝不等 speak-voice-router.js 懒加载完成
+    const isPinyinVoiceMode = (
+      cmd.kind === "template"
+      && cmd.template === "pinyin_magic"
+      && cmd.args
+      && cmd.args.mode === "confusable_lab"
+      && cmd.args.allow_voice !== false
+    );
+    if ((cmd.kind === "template" && cmd.template === "speak_quest") || isPinyinVoiceMode) {
+      // 0ms 零空窗：切入语音答题关立即同步暂停外部 AI 语音上行，绝不等 speak-voice-router.js 懒加载完成
       if (state.uplinkGate) state.uplinkGate.acquire("speak_quest", "stage_show");
       const rounds = cmd.args && Array.isArray(cmd.args.rounds) ? cmd.args.rounds : [];
       const firstRound = rounds[0] && typeof rounds[0] === "object" ? rounds[0] : {};
+      const challenges = cmd.args && Array.isArray(cmd.args.challenges) ? cmd.args.challenges : [];
+      const firstCh = challenges[0] && typeof challenges[0] === "object" ? challenges[0] : {};
       const sqInfo = {
         lessonId: (meta && meta.id) || (state.currentLesson && state.currentLesson.id) || null,
-        title: (cmd.args && cmd.args.title) || (meta && meta.title) || "开口魔法屋",
+        title: (cmd.args && cmd.args.title) || (meta && meta.title) || (isPinyinVoiceMode ? "拼音辨析跟读" : "开口魔法屋"),
         template: cmd.template,
-        roundType: firstRound.type === "energy" ? "energy" : "say",
-        target: firstRound.target || "",
-        pinyin: firstRound.pinyin || "",
-        meaning: firstRound.meaning || "",
-        prompt: firstRound.prompt || "",
+        roundType: (!isPinyinVoiceMode && firstRound.type === "energy") ? "energy" : "say",
+        target: isPinyinVoiceMode ? (firstCh.display_word || firstCh.answer || "") : (firstRound.target || ""),
+        pinyin: isPinyinVoiceMode ? (firstCh.syllable_hint || firstCh.answer || "") : (firstRound.pinyin || ""),
+        meaning: isPinyinVoiceMode ? "" : (firstRound.meaning || ""),
+        prompt: isPinyinVoiceMode ? (firstCh.prompt || "") : (firstRound.prompt || ""),
         roundIndex: 0,
       };
       ensureSpeakVoiceRouter().then((vr) => {
@@ -1630,7 +1639,7 @@ function handleStageEvent(name, data) {
     if (data && typeof data === "object") {
       const { _html_summary: inlineSummary, ...rest } = data;
       state.templateState = rest;
-      if (rest.template === "speak_quest") {
+      if (rest.template === "speak_quest" || (rest.template === "pinyin_magic" && (rest.mode === "confusable_lab" || rest.finished === true))) {
         state.pendingSpeakQuestState = rest;
         if (rest.finished === true && state.uplinkGate) {
           state.uplinkGate.release("speak_quest", "lesson_finished");

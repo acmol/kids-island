@@ -904,6 +904,119 @@ button { touch-action: manipulation; }
   color: #1d4a25;
   box-shadow: 0 2px 0 #3f8f4b;
 }
+.pack-tab.hz-curriculum-tab {
+  border-color: #93d6a4;
+  background: linear-gradient(180deg, #f3fff5, #e3faea);
+  color: #1f6a37;
+  box-shadow: 0 3px 0 #74c288;
+}
+.pack-tab.hz-curriculum-tab.active {
+  background: linear-gradient(180deg, #68d388, #3fb364);
+  border-color: #2f9650;
+  color: #fff;
+  box-shadow: 0 3px 0 #267b41;
+}
+.hz-grade-pill.active {
+  background: linear-gradient(180deg, #ffb44c, #ff8c2e);
+  border-color: #dc721a;
+  color: #fff;
+  box-shadow: 0 2px 0 #b85c12;
+}
+.hz-stage-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #fffaf0, #fff0d1);
+  border: 2px solid #f0cb88;
+  box-shadow: 0 4px 0 rgba(215, 165, 92, .25);
+}
+.hz-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hz-banner-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: #5b3716;
+  font-size: 16px;
+}
+.hz-tier-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.hz-tier-pill.lower { background: #e5faeb; color: #1d743b; border: 1px solid #8bd8a1; }
+.hz-tier-pill.upper { background: #e8f3ff; color: #205796; border: 1px solid #96c2f2; }
+.hz-banner-stat { font-size: 13px; font-weight: 700; color: #9c5b1e; }
+.hz-banner-sub { font-size: 13px; color: #7a5533; line-height: 1.4; }
+.hz-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(214, 170, 102, .28);
+  overflow: hidden;
+}
+.hz-progress-track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #62cf7c, #ffb444);
+  transition: width .25s ease;
+}
+.hz-unit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.hz-unit-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px 14px;
+  text-align: left;
+}
+.hz-unit-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hz-unit-no {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffebc2;
+  color: #8c4a12;
+  font-size: 12px;
+  font-weight: 800;
+}
+.hz-unit-theme {
+  flex: 1 1 auto;
+  font-size: 15px;
+  font-weight: 800;
+  color: #4a321d;
+  min-width: 0;
+}
+.hz-unit-chars {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.hz-unit-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: #8c643c;
+}
+.hz-unit-meta { font-weight: 600; }
 .lesson-list { display: flex; flex-direction: column; gap: 12px; }
 .week-block { display: flex; flex-direction: column; gap: 10px; }
 .week-head { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: #8a5a2b; font-size: 18px; flex-wrap: wrap; }

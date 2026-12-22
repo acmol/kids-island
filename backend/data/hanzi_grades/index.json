@@ -1,0 +1,258 @@
+{
+  "version": "2.0.0",
+  "title": "小小AI启蒙岛 · 幼儿园至小学五年级全量分年级识字大纲",
+  "standard": "教育部《3-6岁儿童学习与发展指南》&《义务教育语文课程标准（2022年版）》（幼儿园至小学五年级全量分年级识字大纲）",
+  "total_unique_chars": 3000,
+  "grade1_2_unique_chars": 1600,
+  "grade1_5_unique_chars": 3000,
+  "total_stages": 12,
+  "total_units": 412,
+  "grades": [
+    {
+      "grade_id": "kindergarten",
+      "grade_name": "幼儿园",
+      "order": 0,
+      "age_range": "4-5",
+      "play_tier": "lower",
+      "total_chars": 214,
+      "total_units": 27,
+      "stages": [
+        {
+          "stage_id": "preschool_4_5",
+          "term": "小中班",
+          "term_order": 1,
+          "name": "幼儿园 · 小中班启蒙核心字",
+          "short_name": "小中班启蒙",
+          "age_range": "4-5",
+          "difficulty": "L1",
+          "play_tier": "lower",
+          "char_count": 64,
+          "write_count": 0,
+          "polyphone_count": 3,
+          "unit_count": 8,
+          "shard_file": "preschool_4_5.json"
+        },
+        {
+          "stage_id": "preschool_5_6",
+          "term": "大班衔接",
+          "term_order": 2,
+          "name": "幼儿园 · 大班幼小衔接高频字",
+          "short_name": "大班幼小衔接",
+          "age_range": "5-6",
+          "difficulty": "L1",
+          "play_tier": "lower",
+          "char_count": 150,
+          "write_count": 38,
+          "polyphone_count": 3,
+          "unit_count": 19,
+          "shard_file": "preschool_5_6.json"
+        }
+      ]
+    },
+    {
+      "grade_id": "grade1",
+      "grade_name": "一年级",
+      "order": 1,
+      "age_range": "6-7",
+      "play_tier": "lower",
+      "total_chars": 703,
+      "total_units": 89,
+      "stages": [
+        {
+          "stage_id": "grade1_up",
+          "term": "上册",
+          "term_order": 1,
+          "name": "统编版小学语文 · 一年级上册识字表",
+          "short_name": "一年级上册",
+          "age_range": "6-7",
+          "difficulty": "L1",
+          "play_tier": "lower",
+          "char_count": 300,
+          "write_count": 102,
+          "polyphone_count": 22,
+          "unit_count": 38,
+          "shard_file": "grade1_up.json"
+        },
+        {
+          "stage_id": "grade1_down",
+          "term": "下册",
+          "term_order": 2,
+          "name": "统编版小学语文 · 一年级下册识字表",
+          "short_name": "一年级下册",
+          "age_range": "6-7",
+          "difficulty": "L1",
+          "play_tier": "lower",
+          "char_count": 403,
+          "write_count": 202,
+          "polyphone_count": 26,
+          "unit_count": 51,
+          "shard_file": "grade1_down.json"
+        }
+      ]
+    },
+    {
+      "grade_id": "grade2",
+      "grade_name": "二年级",
+      "order": 2,
+      "age_range": "7-8",
+      "play_tier": "lower",
+      "total_chars": 936,
+      "total_units": 118,
+      "stages": [
+        {
+          "stage_id": "grade2_up",
+          "term": "上册",
+          "term_order": 1,
+          "name": "统编版小学语文 · 二年级上册识字表",
+          "short_name": "二年级上册",
+          "age_range": "7-8",
+          "difficulty": "L2",
+          "play_tier": "lower",
+          "char_count": 477,
+          "write_count": 253,
+          "polyphone_count": 38,
+          "unit_count": 60,
+          "shard_file": "grade2_up.json"
+        },
+        {
+          "stage_id": "grade2_down",
+          "term": "下册",
+          "term_order": 2,
+          "name": "统编版小学语文 · 二年级下册识字表",
+          "short_name": "二年级下册",
+          "age_range": "7-8",
+          "difficulty": "L2",
+          "play_tier": "lower",
+          "char_count": 459,
+          "write_count": 252,
+          "polyphone_count": 18,
+          "unit_count": 58,
+          "shard_file": "grade2_down.json"
+        }
+      ]
+    },
+    {
+      "grade_id": "grade3",
+      "grade_name": "三年级",
+      "order": 3,
+      "age_range": "8-9",
+      "play_tier": "upper",
+      "total_chars": 500,
+      "total_units": 64,
+      "stages": [
+        {
+          "stage_id": "grade3_up",
+          "term": "上册",
+          "term_order": 1,
+          "name": "统编版小学语文 · 三年级上册大纲字库",
+          "short_name": "三年级上册",
+          "age_range": "8-9",
+          "difficulty": "L2",
+          "play_tier": "upper",
+          "char_count": 250,
+          "write_count": 200,
+          "polyphone_count": 6,
+          "unit_count": 32,
+          "shard_file": "grade3_up.json"
+        },
+        {
+          "stage_id": "grade3_down",
+          "term": "下册",
+          "term_order": 2,
+          "name": "统编版小学语文 · 三年级下册大纲字库",
+          "short_name": "三年级下册",
+          "age_range": "8-9",
+          "difficulty": "L2",
+          "play_tier": "upper",
+          "char_count": 250,
+          "write_count": 200,
+          "polyphone_count": 8,
+          "unit_count": 32,
+          "shard_file": "grade3_down.json"
+        }
+      ]
+    },
+    {
+      "grade_id": "grade4",
+      "grade_name": "四年级",
+      "order": 4,
+      "age_range": "9-10",
+      "play_tier": "upper",
+      "total_chars": 500,
+      "total_units": 64,
+      "stages": [
+        {
+          "stage_id": "grade4_up",
+          "term": "上册",
+          "term_order": 1,
+          "name": "统编版小学语文 · 四年级上册大纲字库",
+          "short_name": "四年级上册",
+          "age_range": "9-10",
+          "difficulty": "L3",
+          "play_tier": "upper",
+          "char_count": 250,
+          "write_count": 200,
+          "polyphone_count": 4,
+          "unit_count": 32,
+          "shard_file": "grade4_up.json"
+        },
+        {
+          "stage_id": "grade4_down",
+          "term": "下册",
+          "term_order": 2,
+          "name": "统编版小学语文 · 四年级下册大纲字库",
+          "short_name": "四年级下册",
+          "age_range": "9-10",
+          "difficulty": "L3",
+          "play_tier": "upper",
+          "char_count": 250,
+          "write_count": 200,
+          "polyphone_count": 5,
+          "unit_count": 32,
+          "shard_file": "grade4_down.json"
+        }
+      ]
+    },
+    {
+      "grade_id": "grade5",
+      "grade_name": "五年级",
+      "order": 5,
+      "age_range": "10-11",
+      "play_tier": "upper",
+      "total_chars": 400,
+      "total_units": 50,
+      "stages": [
+        {
+          "stage_id": "grade5_up",
+          "term": "上册",
+          "term_order": 1,
+          "name": "统编版小学语文 · 五年级上册大纲字库",
+          "short_name": "五年级上册",
+          "age_range": "10-11",
+          "difficulty": "L3",
+          "play_tier": "upper",
+          "char_count": 200,
+          "write_count": 170,
+          "polyphone_count": 1,
+          "unit_count": 25,
+          "shard_file": "grade5_up.json"
+        },
+        {
+          "stage_id": "grade5_down",
+          "term": "下册",
+          "term_order": 2,
+          "name": "统编版小学语文 · 五年级下册大纲字库",
+          "short_name": "五年级下册",
+          "age_range": "10-11",
+          "difficulty": "L3",
+          "play_tier": "upper",
+          "char_count": 200,
+          "write_count": 170,
+          "polyphone_count": 2,
+          "unit_count": 25,
+          "shard_file": "grade5_down.json"
+        }
+      ]
+    }
+  ]
+}

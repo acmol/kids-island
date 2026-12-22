@@ -257,14 +257,20 @@ def compute_hanzi_coverage(
     sample_limit: int = 24,
     include_all_missing: bool = False,
 ) -> dict[str, Any]:
-    """按权威分阶段字表统计当前启蒙岛汉字覆盖度（弱网默认只返样本缺失字，不返 1600 全量）。"""
+    """按权威分阶段字表统计当前启蒙岛汉字覆盖度（弱网默认只返样本缺失字，不返全量字数组）。"""
     hc = hanzi_curriculum or load_hanzi_curriculum()
     stage_stats: list[dict[str, Any]] = []
     g12_target: set[str] = set()
+    g15_target: set[str] = set()
+    all_target: set[str] = set()
     for st in hc.get("stages", []):
         chars: list[str] = list(st.get("chars") or [])
-        if str(st.get("id", "")).startswith("grade"):
+        sid = str(st.get("id", ""))
+        all_target.update(chars)
+        if sid.startswith(("grade1_", "grade2_")):
             g12_target.update(chars)
+        if sid.startswith("grade"):
+            g15_target.update(chars)
         covered = [c for c in chars if c in covered_chars]
         missing = [c for c in chars if c not in covered_chars]
         target_cnt = len(chars)
@@ -272,6 +278,9 @@ def compute_hanzi_coverage(
         pct = round((cov_cnt / target_cnt) * 100, 1) if target_cnt else 0.0
         entry: dict[str, Any] = {
             "id": st["id"],
+            "grade_id": st.get("grade_id", ""),
+            "grade_name": st.get("grade_name", ""),
+            "term": st.get("term", ""),
             "name": st["name"],
             "age_range": st.get("age_range", ""),
             "curriculum_ref_count": st.get("curriculum_ref_count", target_cnt),
@@ -288,12 +297,22 @@ def compute_hanzi_coverage(
 
     g12_covered = g12_target & covered_chars
     g12_pct = round((len(g12_covered) / len(g12_target)) * 100, 1) if g12_target else 0.0
+    g15_covered = g15_target & covered_chars
+    g15_pct = round((len(g15_covered) / len(g15_target)) * 100, 1) if g15_target else 0.0
+    all_covered = all_target & covered_chars
+    all_pct = round((len(all_covered) / len(all_target)) * 100, 1) if all_target else 0.0
     return {
         "standard": hc.get("standard", ""),
         "total_unique_covered_chars": len(covered_chars),
         "grade1_2_unique_target": len(g12_target),
         "grade1_2_unique_covered": len(g12_covered),
         "grade1_2_coverage_pct": g12_pct,
+        "grade1_5_unique_target": len(g15_target),
+        "grade1_5_unique_covered": len(g15_covered),
+        "grade1_5_coverage_pct": g15_pct,
+        "all_grades_unique_target": len(all_target),
+        "all_grades_unique_covered": len(all_covered),
+        "all_grades_coverage_pct": all_pct,
         "stages": stage_stats,
     }
 
@@ -326,26 +345,24 @@ def compute_coverage(
     lessons_with_meta = 0
     multi_kp_lessons = 0
     dangling_refs: list[dict[str, str]] = []
+    total_lesson_count = len(lessons)
 
-    for pk, les in lessons:
-        ref_id = f"{pk}/{les.id}"
-        for ch in les.hanzi or []:
-            if "\u4e00" <= str(ch) <= "\u9fff":
-                covered_hanzi.add(str(ch))
-        if les.meta is None:
-            continue
+    def _accumulate_meta(ref_id: str, meta_obj: LessonMeta | None) -> None:
+        nonlocal lessons_with_meta, multi_kp_lessons
+        if meta_obj is None:
+            return
         lessons_with_meta += 1
-        if len(les.meta.knowledge_points) >= 2:
+        if len(meta_obj.knowledge_points) >= 2:
             multi_kp_lessons += 1
-        if les.meta.category in cat_lessons:
-            cat_lessons[les.meta.category].add(ref_id)
-        for sc in les.meta.secondary_categories:
+        if meta_obj.category in cat_lessons:
+            cat_lessons[meta_obj.category].add(ref_id)
+        for sc in meta_obj.secondary_categories:
             if sc in cat_lessons:
                 cat_lessons[sc].add(ref_id)
-        for st_code in les.meta.stage_codes:
+        for st_code in meta_obj.stage_codes:
             if st_code in stage_lessons:
                 stage_lessons[st_code].add(ref_id)
-        for kp_id in les.meta.knowledge_points:
+        for kp_id in meta_obj.knowledge_points:
             if kp_id in kp_lessons:
                 kp_lessons[kp_id].append(ref_id)
                 kp_obj = cat.kp_map[kp_id]
@@ -353,6 +370,26 @@ def compute_coverage(
                 stage_lessons[kp_obj.stage].add(ref_id)
             else:
                 dangling_refs.append({"lesson": ref_id, "knowledge_point": kp_id})
+
+    for pk, les in lessons:
+        ref_id = f"{pk}/{les.id}"
+        for ch in les.hanzi or []:
+            if "\u4e00" <= str(ch) <= "\u9fff":
+                covered_hanzi.add(str(ch))
+        _accumulate_meta(ref_id, les.meta)
+
+    # 纳入全量分年级识字大纲按需单元（仅全站或指定 hanzi-curriculum 时统计，不干扰单包统计）
+    from . import hanzi_bank
+
+    if pack_id is None or pack_id == hanzi_bank.VIRTUAL_PACK_ID:
+        for pk, u in hanzi_bank.iter_all_unit_summaries():
+            total_lesson_count += 1
+            ref_id = f"{pk}/{u['unit_id']}"
+            for ch in u.get("chars") or []:
+                if "\u4e00" <= str(ch) <= "\u9fff":
+                    covered_hanzi.add(str(ch))
+            u_meta = LessonMeta.model_validate(u["meta"]) if u.get("meta") else None
+            _accumulate_meta(ref_id, u_meta)
 
     # 筛选目标知识点集合
     target_kps = [
@@ -438,9 +475,9 @@ def compute_coverage(
             "include_sample": include_sample,
         },
         "summary": {
-            "total_lessons": len(lessons),
+            "total_lessons": total_lesson_count,
             "lessons_with_meta": lessons_with_meta,
-            "meta_coverage_pct": round((lessons_with_meta / len(lessons)) * 100, 1) if lessons else 0.0,
+            "meta_coverage_pct": round((lessons_with_meta / total_lesson_count) * 100, 1) if total_lesson_count else 0.0,
             "multi_kp_lessons": multi_kp_lessons,
             "total_knowledge_points": total_kp_cnt,
             "covered_knowledge_points": cov_kp_cnt,
@@ -507,6 +544,19 @@ def query_hanzi_stage(
         for ch in les.hanzi or []:
             char_lessons.setdefault(str(ch), []).append(f"{pk}/{les.id}")
 
+    from . import hanzi_bank
+
+    entry_map: dict[str, dict[str, Any]] = {}
+    shard = hanzi_bank.load_stage_shard(stage_id)
+    if shard:
+        for u in shard.get("units", []):
+            uid = u["unit_id"]
+            for e in u.get("entries", []):
+                ch = str(e["char"])
+                entry_map[ch] = e
+                if pack_id is None or pack_id == hanzi_bank.VIRTUAL_PACK_ID:
+                    char_lessons.setdefault(ch, []).append(f"{hanzi_bank.VIRTUAL_PACK_ID}/{uid}")
+
     all_chars: list[str] = list(target_stage.get("chars") or [])
     items_full = []
     cov_cnt = 0
@@ -519,7 +569,15 @@ def query_hanzi_stage(
             continue
         if status == "missing" and is_cov:
             continue
-        items_full.append({"char": ch, "covered": is_cov, "lessons": lids[:5]})
+        em = entry_map.get(ch)
+        row_item: dict[str, Any] = {"char": ch, "covered": is_cov, "lessons": lids[:5]}
+        if em:
+            row_item["pinyin"] = em.get("pinyin", "")
+            row_item["radical"] = em.get("radical", "")
+            row_item["write_required"] = bool(em.get("write_required"))
+            row_item["unit_id"] = em.get("unit_id", "")
+            row_item["words"] = list(em.get("words") or [])[:3]
+        items_full.append(row_item)
 
     page = items_full[offset : offset + limit]
     target_cnt = len(all_chars)

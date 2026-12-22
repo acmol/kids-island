@@ -1,0 +1,876 @@
+{
+  "weeks": [
+    {
+      "week": 17,
+      "title": "算术工坊 ① · 100 以内数感与位值小棒",
+      "lessons": [
+        {
+          "id": "pv100-num-01",
+          "title": "认识十位与个位：满十捆一捆",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "满十捆一捆",
+            "theme": "meadow",
+            "item": "stick:orange",
+            "rounds": [
+              {
+                "type": "place_value",
+                "mode": "build",
+                "target": 14,
+                "init_tens": 0,
+                "init_ones": 12,
+                "require_bundle": true,
+                "prompt": "先把满 10 根的小棒捆成 1 捆十，再摆出 14！"
+              },
+              {
+                "type": "place_value",
+                "mode": "build",
+                "target": 23,
+                "init_tens": 1,
+                "init_ones": 11,
+                "require_bundle": true,
+                "prompt": "个位有 11 根小棒啦！先满十捆一捆，再凑出 23！"
+              },
+              {
+                "type": "place_value",
+                "mode": "read",
+                "target": 35,
+                "choices": [30, 35, 53],
+                "prompt": "数一数有几捆十和几根一，一共是多少？"
+              }
+            ]
+          },
+          "subtitle": "10 根小棒捆成 1 捆就是 1 个十，认识十位和个位！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.add_sub_within_100",
+              "math.number_bond_10"
+            ],
+            "difficulty": "L1",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_down"
+            ],
+            "tags": [
+              "100以内数的认识",
+              "位值小棒",
+              "满十进一"
+            ],
+            "learning_goals": [
+              "通过 10 根小棒捆成 1 捆理解十进制位值与两位数读写"
+            ]
+          }
+        },
+        {
+          "id": "pv100-num-02",
+          "title": "百以内摆小棒：拆捆与自由组合",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "小棒自由组合",
+            "theme": "forest",
+            "item": "stick:orange",
+            "rounds": [
+              {
+                "type": "place_value",
+                "mode": "build",
+                "target": 46,
+                "init_tens": 2,
+                "init_ones": 6,
+                "auto_bundle": true,
+                "require_bundle": true,
+                "prompt": "现在是 26，再添几捆十位小棒变成 46 呢？"
+              },
+              {
+                "type": "place_value",
+                "mode": "build",
+                "target": 58,
+                "init_tens": 6,
+                "init_ones": 0,
+                "require_bundle": true,
+                "prompt": "现有 6 捆（60），点「拆1捆→10根」再拿走 2 根摆出 58！"
+              },
+              {
+                "type": "place_value",
+                "mode": "read",
+                "target": 72,
+                "choices": [27, 70, 72],
+                "prompt": "7 捆十和 2 根一合起来是哪个数？"
+              }
+            ]
+          },
+          "subtitle": "动手捆绑与拆捆小棒，玩转 100 以内的数位组成！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.add_sub_within_100",
+              "math.number_bond_10"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_down"
+            ],
+            "tags": [
+              "100以内数的组成",
+              "拆捆",
+              "数感"
+            ],
+            "learning_goals": [
+              "在捆绑与拆捆操作中体会 1 个十等于 10 个一的位值关系"
+            ]
+          }
+        },
+        {
+          "id": "pv100-num-03",
+          "title": "100 以内比大小：先比十位再比个位",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "小棒比大小",
+            "theme": "ocean",
+            "item": "stick:orange",
+            "rounds": [
+              {
+                "type": "place_value",
+                "mode": "compare",
+                "left": 42,
+                "right": 38,
+                "prompt": "比一比 42 和 38：先看十位有几捆！"
+              },
+              {
+                "type": "place_value",
+                "mode": "compare",
+                "left": 54,
+                "right": 59,
+                "prompt": "54 和 59 十位一样多，比一比个位吧！"
+              },
+              {
+                "type": "place_value",
+                "mode": "compare",
+                "left": 67,
+                "right": 67,
+                "prompt": "看看 67 和 67 谁更大，还是相等呢？"
+              }
+            ]
+          },
+          "subtitle": "比大小有口诀：先比十位捆数，十位相同再比个位根数！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.add_sub_within_100",
+              "math.compare_quantity"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_down"
+            ],
+            "tags": [
+              "100以内比大小",
+              "十位优先"
+            ],
+            "learning_goals": [
+              "借助十位捆与个位根直观掌握 100 以内数的大小比较方法"
+            ]
+          }
+        },
+        {
+          "id": "pv100-num-04",
+          "title": "百数探险：大数位值大闯关",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "百数位值闯关",
+            "theme": "night",
+            "item": "stick:orange",
+            "rounds": [
+              {
+                "type": "place_value",
+                "mode": "read",
+                "target": 89,
+                "choices": [88, 89, 98],
+                "prompt": "数数星空里的十位捆和单根小棒，一共是多少？"
+              },
+              {
+                "type": "place_value",
+                "mode": "compare",
+                "left": 81,
+                "right": 79,
+                "prompt": "81 和 79 谁更大？别被个位 9 骗了哦！"
+              },
+              {
+                "type": "place_value",
+                "mode": "build",
+                "target": 64,
+                "init_tens": 5,
+                "init_ones": 12,
+                "require_bundle": true,
+                "prompt": "把 5 捆 12 根先捆成规范位值，再调成 64！"
+              }
+            ]
+          },
+          "subtitle": "读大数、比大小、捆小棒综合热身，成为百数小达人！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.add_sub_within_100",
+              "math.compare_quantity"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_down"
+            ],
+            "tags": [
+              "百数探险",
+              "数位综合"
+            ],
+            "learning_goals": [
+              "综合运用读数、比大小与满十捆绑巩固 100 以内数感"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 18,
+      "title": "算术工坊 ② · 20 以内凑十与破十竖式启蒙",
+      "lessons": [
+        {
+          "id": "pv100-add20-01",
+          "title": "20 以内凑十小棒竖式（进位加）",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "20以内凑十竖式",
+            "theme": "meadow",
+            "item": "stick:orange",
+            "rounds": [
+              {
+                "type": "vertical_add",
+                "a": 8,
+                "b": 5,
+                "input_mode": "choices",
+                "choices": [12, 13, 14],
+                "show_sticks": true,
+                "prompt": "点「凑十捆一捆」，看 8 + 5 满十进位变 13！"
+              },
+              {
+                "type": "vertical_add",
+                "a": 9,
+                "b": 6,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "用小棒凑十进位，把 9 + 6 的竖式填完整！"
+              },
+              {
+                "type": "vertical_add",
+                "a": 7,
+                "b": 8,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "7 + 8 满十进一，从个位算起填好竖式！"
+              }
+            ]
+          },
+          "subtitle": "把 20 以内凑十法与竖式进位小 1 对应起来，一眼看懂进位！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.add_within_20_make10",
+              "math.add_sub_within_100"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_up",
+              "grade1_down"
+            ],
+            "tags": [
+              "凑十法",
+              "进位竖式启蒙"
+            ],
+            "learning_goals": [
+              "通过凑十捆绑小棒理解 20 以内进位加法与竖式进位小 1"
+            ]
+          }
+        },
+        {
+          "id": "pv100-sub20-01",
+          "title": "20 以内破十小棒竖式（退位减）",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "20以内破十竖式",
+            "theme": "ocean",
+            "item": "stick:orange",
+            "rounds": [
+              {
+                "type": "vertical_sub",
+                "a": 13,
+                "b": 5,
+                "input_mode": "choices",
+                "choices": [7, 8, 9],
+                "show_sticks": true,
+                "prompt": "3 减 5 不够减！点「拆一捆借十」看看 13 − 5！"
+              },
+              {
+                "type": "vertical_sub",
+                "a": 14,
+                "b": 6,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "拆开 1 捆借 10，把 14 − 6 的结果填进竖式！"
+              },
+              {
+                "type": "vertical_sub",
+                "a": 15,
+                "b": 8,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "看退位借位点，用破十法算出 15 − 8！"
+              }
+            ]
+          },
+          "subtitle": "个位不够减就拆 1 捆借十，竖式退位点清清楚楚！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.sub_within_20_borrow",
+              "math.add_sub_within_100"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_down"
+            ],
+            "tags": [
+              "破十法",
+              "退位竖式启蒙"
+            ],
+            "learning_goals": [
+              "通过拆捆借十小棒理解 20 以内退位减法与竖式退位借位点"
+            ]
+          }
+        },
+        {
+          "id": "pv100-mix20-01",
+          "title": "20 以内进退位综合竖式工坊",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "20以内进退位混合",
+            "theme": "forest",
+            "item": "stick:orange",
+            "rounds": [
+              {
+                "type": "vertical_add",
+                "a": 8,
+                "b": 9,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "看清加号：8 + 9 满十要向十位进 1 哦！"
+              },
+              {
+                "type": "vertical_sub",
+                "a": 16,
+                "b": 7,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "看清减号：16 − 7 个位不够减，拆捆借十吧！"
+              },
+              {
+                "type": "vertical_add",
+                "a": 14,
+                "b": 5,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "14 + 5 需要进位吗？数位对齐算一算！"
+              }
+            ]
+          },
+          "subtitle": "分辨加减符号和进退位条件，20 以内竖式稳稳过关！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.add_within_20_make10",
+              "math.sub_within_20_borrow",
+              "math.add_sub_mixed"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_down"
+            ],
+            "tags": [
+              "进退位辨析",
+              "加减混合"
+            ],
+            "learning_goals": [
+              "在 20 以内混合竖式中准确辨析加减运算与进退位时机"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 19,
+      "title": "算术工坊 ③ · 100 以内两位数加减标准竖式",
+      "lessons": [
+        {
+          "id": "pv100-add100-01",
+          "title": "两位数不进位加法竖式（数位对齐）",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "两位数不进位加",
+            "theme": "meadow",
+            "item": "stick:orange",
+            "rounds": [
+              {
+                "type": "vertical_add",
+                "a": 23,
+                "b": 14,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "个位对齐个位、十位对齐十位，算 23 + 14！"
+              },
+              {
+                "type": "vertical_add",
+                "a": 41,
+                "b": 35,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "先算个位 1 + 5，再算十位 4 + 3，算出 41 + 35！"
+              },
+              {
+                "type": "vertical_add",
+                "a": 52,
+                "b": 26,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "把两堆小棒合在一起，完成 52 + 26 的竖式！"
+              }
+            ]
+          },
+          "subtitle": "两位数加法第一步：相同数位对齐，从个位加起！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.add_sub_within_100",
+              "math.add_within_10"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_down",
+              "grade2_up"
+            ],
+            "tags": [
+              "两位数加法",
+              "数位对齐",
+              "竖式计算"
+            ],
+            "learning_goals": [
+              "掌握 100 以内两位数不进位加法竖式的对齐与计算规范"
+            ]
+          }
+        },
+        {
+          "id": "pv100-add100-02",
+          "title": "两位数进位加法：小棒满十进一",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "两位数进位加法",
+            "theme": "night",
+            "item": "stick:orange",
+            "rounds": [
+              {
+                "type": "vertical_add",
+                "a": 27,
+                "b": 15,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "27 + 15：点「凑十捆一捆」看个位满十进 1！"
+              },
+              {
+                "type": "vertical_add",
+                "a": 38,
+                "b": 26,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "38 + 26：十位别忘加上进位小 1 哦！"
+              },
+              {
+                "type": "vertical_add",
+                "a": 49,
+                "b": 34,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "挑战 49 + 34，从个位算起填出竖式答案！"
+              }
+            ]
+          },
+          "subtitle": "个位满十向十位进 1，小棒捆扎与竖式进位小 1 实时同步！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.add_sub_within_100",
+              "math.add_within_20_make10"
+            ],
+            "difficulty": "L2",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade1_down",
+              "grade2_up"
+            ],
+            "tags": [
+              "两位数进位加",
+              "满十进一",
+              "小棒联动竖式"
+            ],
+            "learning_goals": [
+              "熟练运用满十进一规则完成 100 以内两位数进位加法竖式"
+            ]
+          }
+        },
+        {
+          "id": "pv100-sub100-01",
+          "title": "两位数不退位减法竖式（对齐相减）",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "两位数不退位减",
+            "theme": "forest",
+            "item": "stick:orange",
+            "rounds": [
+              {
+                "type": "vertical_sub",
+                "a": 46,
+                "b": 23,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "先算个位 6 − 3，再算十位 4 − 2，算 46 − 23！"
+              },
+              {
+                "type": "vertical_sub",
+                "a": 68,
+                "b": 35,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "划掉拿走 35 根小棒，填出 68 − 35 的竖式！"
+              },
+              {
+                "type": "vertical_sub",
+                "a": 89,
+                "b": 42,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "数位对齐，从个位开始完成 89 − 42！"
+              }
+            ]
+          },
+          "subtitle": "两位数减法打基础：个位减个位、十位减十位，轻松看清剩余！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.add_sub_within_100",
+              "math.sub_within_10"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_down",
+              "grade2_up"
+            ],
+            "tags": [
+              "两位数减法",
+              "数位对齐",
+              "竖式计算"
+            ],
+            "learning_goals": [
+              "掌握 100 以内两位数不退位减法竖式的对齐与计算规范"
+            ]
+          }
+        },
+        {
+          "id": "pv100-sub100-02",
+          "title": "两位数退位减法：拆捆借十点亮退位点",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "两位数退位减法",
+            "theme": "ocean",
+            "item": "stick:orange",
+            "rounds": [
+              {
+                "type": "vertical_sub",
+                "a": 42,
+                "b": 17,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "42 − 17：个位 2 减 7 不够减，点「拆一捆借十」！"
+              },
+              {
+                "type": "vertical_sub",
+                "a": 53,
+                "b": 28,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "53 − 28：十位上有退位点，记得先减 1 再减 2 哦！"
+              },
+              {
+                "type": "vertical_sub",
+                "a": 70,
+                "b": 36,
+                "input_mode": "digits",
+                "show_sticks": true,
+                "prompt": "整十退位挑战 70 − 36：拆 1 捆变 10 根再减 6！"
+              }
+            ]
+          },
+          "subtitle": "退一当十不再忘！十位拆捆小棒与竖式退位借位点同步联动！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.add_sub_within_100",
+              "math.sub_within_20_borrow"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade1_down",
+              "grade2_up"
+            ],
+            "tags": [
+              "两位数退位减",
+              "退一当十",
+              "整十退位"
+            ],
+            "learning_goals": [
+              "攻克两位数退位减法与整十退位竖式计算难点"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 20,
+      "title": "算术工坊 ④ · 连加连减混合与趣味竖式谜",
+      "lessons": [
+        {
+          "id": "pv100-chain-01",
+          "title": "两位数连加与连减两步竖式",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "两步竖式连加连减",
+            "theme": "meadow",
+            "item": "stick:orange",
+            "rounds": [
+              {
+                "type": "vertical_puzzle",
+                "mode": "chain",
+                "a": 24,
+                "op1": "+",
+                "b": 18,
+                "op2": "+",
+                "c": 15,
+                "prompt": "两位数连加：先算 24 + 18，再把结果加 15！"
+              },
+              {
+                "type": "vertical_puzzle",
+                "mode": "chain",
+                "a": 62,
+                "op1": "-",
+                "b": 17,
+                "op2": "-",
+                "c": 19,
+                "prompt": "两位数连减：先算 62 − 17，再接着减 19！"
+              },
+              {
+                "type": "vertical_puzzle",
+                "mode": "chain",
+                "a": 35,
+                "op1": "+",
+                "b": 27,
+                "op2": "+",
+                "c": 19,
+                "prompt": "连加进位挑战：35 + 27 + 19，一步步算准！"
+              }
+            ]
+          },
+          "subtitle": "连加连减分两步竖式，第 1 步结果稳稳接力给第 2 步！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.add_sub_within_100",
+              "math.add_sub_mixed"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up"
+            ],
+            "tags": [
+              "两位数连加",
+              "两位数连减",
+              "两步竖式"
+            ],
+            "learning_goals": [
+              "掌握 100 以内两位数连加与连减的两步竖式接力计算"
+            ]
+          }
+        },
+        {
+          "id": "pv100-chain-02",
+          "title": "两位数加减混合两步竖式大挑战",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "加减混合两步竖式",
+            "theme": "ocean",
+            "item": "stick:orange",
+            "rounds": [
+              {
+                "type": "vertical_puzzle",
+                "mode": "chain",
+                "a": 45,
+                "op1": "+",
+                "b": 28,
+                "op2": "-",
+                "c": 19,
+                "prompt": "先加后减：先算 45 + 28，再用和减去 19！"
+              },
+              {
+                "type": "vertical_puzzle",
+                "mode": "chain",
+                "a": 71,
+                "op1": "-",
+                "b": 26,
+                "op2": "+",
+                "c": 18,
+                "prompt": "先减后加：先算 71 − 26，再把差加上 18！"
+              },
+              {
+                "type": "vertical_puzzle",
+                "mode": "chain",
+                "a": 54,
+                "op1": "-",
+                "b": 18,
+                "op2": "+",
+                "c": 29,
+                "prompt": "混合进退位挑战：54 − 18 + 29 = ?"
+              }
+            ]
+          },
+          "subtitle": "从左到右先算第一步、再算第二步，进位退位一目了然！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.add_sub_within_100",
+              "math.add_sub_mixed"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "tags": [
+              "加减混合",
+              "两步竖式",
+              "运算顺序"
+            ],
+            "learning_goals": [
+              "按从左到右顺序熟练完成 100 以内两位数加减混合竖式"
+            ]
+          }
+        },
+        {
+          "id": "pv100-puzzle-01",
+          "title": "思维启蒙：加法与减法趣味竖式谜",
+          "domain": "math",
+          "kind": "template",
+          "template": "count_bond",
+          "args": {
+            "title": "趣味竖式谜侦探",
+            "theme": "night",
+            "item": "stick:orange",
+            "rounds": [
+              {
+                "type": "vertical_puzzle",
+                "mode": "mystery",
+                "op": "+",
+                "a": 27,
+                "b": 36,
+                "blanks": ["a_ones", "b_tens"],
+                "hint": "先看个位：□ + 6 的个位是 3，说明 7 + 6 = 13（向十位进 1）；再看十位：2 + □ + 1 = 6，所以 □ = 3！",
+                "prompt": "加法竖式谜：先从个位推理，找出藏起来的数字！"
+              },
+              {
+                "type": "vertical_puzzle",
+                "mode": "mystery",
+                "op": "-",
+                "a": 52,
+                "b": 18,
+                "blanks": ["a_ones", "b_tens"],
+                "hint": "先看个位：□ − 8 的个位是 4，说明不够减借了十，12 − 8 = 4，所以个位填 2；十位 5 退 1 剩 4，4 − □ = 3，十位填 1！",
+                "prompt": "减法竖式谜：留意退位借十，推理出两个未知数！"
+              },
+              {
+                "type": "vertical_puzzle",
+                "mode": "mystery",
+                "op": "+",
+                "a": 48,
+                "b": 35,
+                "blanks": ["a_tens", "b_ones"],
+                "hint": "先看个位：8 + □ 的个位是 3，说明 8 + 5 = 13（向十位进 1）；再看十位：□ + 3 + 1 = 8，所以十位填 4！",
+                "prompt": "进阶竖式谜：找出进位藏着的秘密数字吧！"
+              }
+            ]
+          },
+          "subtitle": "高思/学而思低年段思维启蒙：做竖式小侦探，巧用进退位破案！",
+          "meta": {
+            "category": "math",
+            "knowledge_points": [
+              "math.add_sub_within_100",
+              "math.add_sub_mixed"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "tags": [
+              "竖式谜",
+              "数学思维",
+              "进退位推理"
+            ],
+            "learning_goals": [
+              "运用进位与退位逆向推理完成 100 以内加减法趣味竖式谜"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "kids-island/count_bond",
   "title": "count_bond 参数",
-  "description": "点数高亮计数（count）、分堆凑数（bond）与实物动画四则运算（add / sub / mul / div）。不含任何固定题目或年龄段，全部由 rounds 给出。",
+  "description": "点数高亮计数（count）、分堆凑数（bond）、实物动画四则运算（add / sub / mul / div）以及 100 以内位值小棒与标准竖式工坊（place_value / vertical_add / vertical_sub / vertical_puzzle）。不含任何固定题目或年龄段，全部由 rounds 给出。",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -11,7 +11,7 @@
     "voice": {"type": "boolean"},
     "idle_sec": {"type": "integer", "minimum": 1, "maximum": 600},
     "seed": {"type": ["integer", "string"]},
-    "item": {"type": "string", "maxLength": 40, "description": "默认物品 token，如 egg / apple:red / strawberry:red / star:yellow / dino:green"},
+    "item": {"type": "string", "maxLength": 40, "description": "默认物品 token，如 egg / apple:red / strawberry:red / star:yellow / dino:green / stick:orange"},
     "rounds": {
       "type": "array", "minItems": 1, "maxItems": 12,
       "items": {
@@ -84,6 +84,78 @@
               "item": {"type": "string", "maxLength": 40},
               "prompt": {"type": "string", "maxLength": 80}
             }
+          },
+          {
+            "type": "object", "additionalProperties": false, "required": ["type", "mode"],
+            "properties": {
+              "type": {"const": "place_value"},
+              "mode": {"enum": ["build", "read", "compare"]},
+              "target": {"type": "integer", "minimum": 1, "maximum": 99},
+              "init_tens": {"type": "integer", "minimum": 0, "maximum": 9},
+              "init_ones": {"type": "integer", "minimum": 0, "maximum": 19},
+              "auto_bundle": {"type": "boolean"},
+              "require_bundle": {"type": "boolean"},
+              "left": {"type": "integer", "minimum": 1, "maximum": 99},
+              "right": {"type": "integer", "minimum": 1, "maximum": 99},
+              "choices": {"type": "array", "maxItems": 6, "items": {"type": "integer", "minimum": 0, "maximum": 99}},
+              "item": {"type": "string", "maxLength": 40},
+              "prompt": {"type": "string", "maxLength": 80}
+            },
+            "allOf": [
+              {"if": {"properties": {"mode": {"const": "build"}}}, "then": {"required": ["target"]}},
+              {"if": {"properties": {"mode": {"const": "read"}}}, "then": {"required": ["target"]}},
+              {"if": {"properties": {"mode": {"const": "compare"}}}, "then": {"required": ["left", "right"]}}
+            ]
+          },
+          {
+            "type": "object", "additionalProperties": false, "required": ["type", "a", "b"],
+            "properties": {
+              "type": {"const": "vertical_add"},
+              "a": {"type": "integer", "minimum": 1, "maximum": 98},
+              "b": {"type": "integer", "minimum": 1, "maximum": 98},
+              "input_mode": {"enum": ["digits", "choices"]},
+              "choices": {"type": "array", "maxItems": 6, "items": {"type": "integer", "minimum": 0, "maximum": 99}},
+              "show_sticks": {"type": "boolean"},
+              "item": {"type": "string", "maxLength": 40},
+              "prompt": {"type": "string", "maxLength": 80}
+            }
+          },
+          {
+            "type": "object", "additionalProperties": false, "required": ["type", "a", "b"],
+            "properties": {
+              "type": {"const": "vertical_sub"},
+              "a": {"type": "integer", "minimum": 2, "maximum": 99},
+              "b": {"type": "integer", "minimum": 1, "maximum": 98},
+              "input_mode": {"enum": ["digits", "choices"]},
+              "choices": {"type": "array", "maxItems": 6, "items": {"type": "integer", "minimum": 0, "maximum": 99}},
+              "show_sticks": {"type": "boolean"},
+              "item": {"type": "string", "maxLength": 40},
+              "prompt": {"type": "string", "maxLength": 80}
+            }
+          },
+          {
+            "type": "object", "additionalProperties": false, "required": ["type", "mode", "a", "b"],
+            "properties": {
+              "type": {"const": "vertical_puzzle"},
+              "mode": {"enum": ["mystery", "chain"]},
+              "op": {"enum": ["+", "-"]},
+              "a": {"type": "integer", "minimum": 1, "maximum": 99},
+              "b": {"type": "integer", "minimum": 1, "maximum": 99},
+              "blanks": {
+                "type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true,
+                "items": {"enum": ["a_tens", "a_ones", "b_tens", "b_ones", "ans_tens", "ans_ones"]}
+              },
+              "hint": {"type": "string", "maxLength": 100},
+              "op1": {"enum": ["+", "-"]},
+              "op2": {"enum": ["+", "-"]},
+              "c": {"type": "integer", "minimum": 1, "maximum": 99},
+              "item": {"type": "string", "maxLength": 40},
+              "prompt": {"type": "string", "maxLength": 80}
+            },
+            "allOf": [
+              {"if": {"properties": {"mode": {"const": "mystery"}}}, "then": {"required": ["op", "blanks"]}},
+              {"if": {"properties": {"mode": {"const": "chain"}}}, "then": {"required": ["op1", "op2", "c"]}}
+            ]
           }
         ]
       }

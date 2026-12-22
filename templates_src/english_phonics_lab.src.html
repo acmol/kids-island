@@ -1,0 +1,1420 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>自然拼读魔法岛 · 四合一绘本互动模板（english_phonics_lab）</title>
+<!--@kit-css-->
+<style>
+  .en-font{font-family:"Nunito","Quicksand","DejaVu Sans","PingFang SC","Helvetica Neue",Arial,sans-serif;font-variant-ligatures:none}
+  .main{flex-direction:column;gap:clamp(6px,1.2vh,12px);padding:clamp(2px,0.8vh,8px) clamp(8px,1.8vw,20px);width:100%;max-width:1040px;margin:0 auto;justify-content:center}
+
+  .ep-board{width:100%;background:rgba(255,253,248,.97);--ink:#3d2c1e;--ink2:#6f5238;color:var(--ink);
+    border-radius:clamp(20px,2.8vw,30px);padding:clamp(8px,1.5vh,16px) clamp(10px,2vw,20px);
+    box-shadow:0 8px 0 rgba(206,166,112,.36),0 14px 24px rgba(85,55,20,.12);border:3px solid #fff;
+    display:flex;flex-direction:column;align-items:center;gap:clamp(7px,1.3vh,12px);min-height:0;flex:1 1 auto;justify-content:center;overflow:hidden}
+  .ep-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .ep-h2{margin:0;font-size:clamp(15px,2.3vh,21px);font-weight:900;color:var(--ink)}
+  .ep-pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .ep-pill{padding:3px 11px;border-radius:999px;font-size:clamp(11px,1.6vh,13px);font-weight:800;background:#eef8ff;color:#1e628f;border:2px solid #9ad3f5}
+  .ep-pill.on{background:linear-gradient(135deg,#ff9447,#ff6240);color:#fff;border-color:#fff;box-shadow:0 3px 0 #c9461d}
+  .ep-pill.done{background:#e2f9ea;color:#1b773c;border-color:#8ee0a6}
+
+  .ep-guide{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;border-radius:16px;
+    background:linear-gradient(90deg,#fff5d6 0%,#ffe8be 100%);border:2px solid #f4b74d;box-shadow:0 3px 0 rgba(215,152,58,.2)}
+  .ep-guide-main{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+  .ep-step-tag{flex:0 0 auto;padding:2px 9px;border-radius:999px;background:linear-gradient(135deg,#6c63ff,#4895ef);color:#fff;font-size:clamp(11px,1.6vh,13px);font-weight:900;white-space:nowrap}
+  .ep-guide-txt{font-size:clamp(12px,1.9vh,16px);font-weight:800;color:#5a3719;line-height:1.3}
+  .ep-spk-btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;border:0;cursor:pointer;
+    background:linear-gradient(135deg,#4bb5f5,#2884d6);color:#fff;font-size:clamp(12px,1.7vh,14px);font-weight:800;box-shadow:0 3px 0 #1b5f9e;white-space:nowrap}
+  .ep-spk-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #1b5f9e}
+  .ep-spk-btn svg{width:16px;height:16px;flex:0 0 auto}
+
+  /* 英文四线三格规范卡 */
+  .en-lines{position:relative;border-radius:22px;background:#fffef9;border:3px solid #eab364;
+    box-shadow:0 6px 0 #d5ad72,0 10px 16px rgba(135,90,34,.12);
+    display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .en-lines::before{content:"";position:absolute;left:12px;right:12px;top:25%;bottom:25%;
+    border-top:2px solid rgba(92,185,232,.52);border-bottom:2px solid rgba(92,185,232,.52);pointer-events:none}
+  .en-lines::after{content:"";position:absolute;left:12px;right:12px;top:12%;bottom:12%;
+    border-top:1.5px dashed rgba(255,126,126,.44);border-bottom:1.5px dashed rgba(255,126,126,.44);pointer-events:none}
+  .en-sym{position:relative;z-index:2;font-weight:900;line-height:1.06;color:#392514;letter-spacing:.5px}
+
+  /* ---------- 模式 1：letter_sounds 26 字母精灵与盲听零泄题 ---------- */
+  .ls-grid{width:100%;display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(10px,2vw,20px);align-items:center}
+  .ls-card{width:100%;min-height:clamp(150px,26vh,218px);padding:12px;cursor:pointer;flex-direction:column;gap:6px;transition:transform .14s}
+  .ls-card:active{transform:scale(.98)}
+  .ls-card .en-sym{font-size:clamp(54px,11vh,92px);color:#e05a17}
+  .ls-ipa{position:relative;z-index:2;padding:3px 14px;border-radius:999px;background:#eef8ff;border:2px solid #96d2f5;color:#1b628f;font-size:clamp(14px,2.2vh,18px);font-weight:900}
+  .ls-side{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.2vh,11px);width:100%}
+  .ls-pic{width:clamp(70px,11.5vh,98px);height:clamp(70px,11.5vh,98px);border-radius:22px;background:#fff7e3;border:3px solid #f2cf94;
+    display:flex;align-items:center;justify-content:center;padding:8px}
+  .ls-word{font-size:clamp(18px,3vh,24px);font-weight:900;color:#2f5c8f;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+  .ls-word span.cn{font-size:.78em;color:#7d5329;background:#fff2d6;padding:2px 10px;border-radius:999px}
+  .ls-chant{width:100%;padding:7px 12px;border-radius:16px;background:#f2fbff;border:2px solid #b5e0f7;color:#1c587d;
+    font-size:clamp(13px,2vh,16px);font-weight:800;text-align:center;line-height:1.3}
+  .ls-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .ls-acts .btn{min-height:clamp(38px,5.6vh,48px);padding:5px 14px;font-size:clamp(13px,1.9vh,16px)}
+  .ls-tray{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;background:#fff6e4;border-radius:16px;padding:6px 10px;border:2px dashed #e9c283}
+  .ls-chip{min-width:clamp(42px,6.5vh,54px);height:clamp(36px,5.5vh,46px);padding:0 10px;border-radius:12px;border:2px solid #e7ca96;background:#fff;
+    font-size:clamp(16px,2.5vh,21px);font-weight:900;color:#8c7456;cursor:pointer;transition:all .16s}
+  .ls-chip.seen{background:linear-gradient(180deg,#fffdf4,#ffe7b0);border-color:#f2a63a;color:#4a3019;box-shadow:0 3px 0 #d59740}
+  .ls-chip.cur{box-shadow:0 0 0 3px #4db8f0,0 3px 0 #2b8cc2;color:#196294}
+
+  .ep-orb{position:relative;width:clamp(88px,14.5vh,118px);height:clamp(88px,14.5vh,118px);border-radius:50%;border:0;
+    background:linear-gradient(145deg,#7b74ff,#4b8df8);color:#fff;cursor:pointer;
+    box-shadow:0 8px 0 #335ec2,0 12px 20px rgba(75,115,235,.28);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+  .ep-orb:active{transform:translateY(4px);box-shadow:0 4px 0 #335ec2}
+  .ep-orb span{font-size:clamp(11px,1.7vh,14px);font-weight:800}
+  .ep-opts{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,1.8vw,16px);width:100%}
+  .ep-opt{min-width:clamp(92px,15vw,138px);height:clamp(74px,12.5vh,102px);padding:6px 14px;cursor:pointer;transition:transform .12s,border-color .2s;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+  .ep-opt .en-sym{font-size:clamp(30px,5.6vh,48px)}
+  .ep-opt:active{transform:translateY(3px)}
+  .ep-opt.ok{background:#e7fce9;border-color:#4ec27a;box-shadow:0 6px 0 #2f9657;animation:hopy .45s ease}
+  .ep-opt.bad{animation:shake .4s ease;opacity:.45}
+
+  /* ---------- 模式 2：cvc_train 拼读小火车（拖拽 + 点选双通） ---------- */
+  .tr-clue{display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 16px;border-radius:20px;
+    background:#f4fbff;border:2px solid #a9dcf7}
+  .tr-clue-pic{width:clamp(54px,8.5vh,74px);height:clamp(54px,8.5vh,74px);display:flex;align-items:center;justify-content:center}
+  .tr-clue-txt{display:flex;flex-direction:column;gap:2px}
+  .tr-clue-cn{font-size:clamp(18px,3vh,24px);font-weight:900;color:#285580}
+  .tr-clue-sub{font-size:clamp(11px,1.7vh,14px);font-weight:700;color:#6284a3}
+
+  .tr-track{width:100%;display:flex;align-items:flex-end;justify-content:center;gap:clamp(6px,1.2vw,12px);padding:8px 10px 14px;
+    border-radius:22px;background:linear-gradient(180deg,#eef9ff 0%,#e5f6e8 76%,#d2e8c5 76%,#c5dfa8 100%);
+    border:2.5px solid #9fd4f2;position:relative;flex-wrap:wrap}
+  .tr-engine{width:clamp(64px,10vw,86px);height:clamp(66px,10.5vh,84px);border-radius:18px 24px 12px 12px;border:0;cursor:pointer;
+    background:linear-gradient(180deg,#ff8066,#e64b35);color:#fff;box-shadow:0 5px 0 #a82e1e;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:900;position:relative}
+  .tr-engine:active{transform:translateY(2px)}
+  .tr-engine span{font-size:clamp(10px,1.5vh,12px)}
+  .tr-car{position:relative;min-width:clamp(70px,11.5vw,98px);height:clamp(68px,11vh,86px);border-radius:18px;border:3px dashed #d6a256;
+    background:#fffbf0;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all .18s;padding:0 8px}
+  .tr-car::after{content:"";position:absolute;bottom:-7px;left:14%;right:14%;height:10px;
+    background:radial-gradient(circle 4.5px at 22% 50%,#4a3a2c 92%,transparent 100%),radial-gradient(circle 4.5px at 78% 50%,#4a3a2c 92%,transparent 100%);pointer-events:none}
+  .tr-car .car-lbl{font-size:10px;font-weight:800;color:#8c6230;line-height:1}
+  .tr-car .car-val{font-size:clamp(30px,5.2vh,44px);font-weight:900;color:#c7b08e;line-height:1.05}
+  .tr-car.vowel{border-color:#ff7d8a;background:#fff4f6}
+  .tr-car.vowel .car-lbl{color:#c23c52}
+  .tr-car.filled{border-style:solid;border-color:#f0a33c;background:linear-gradient(180deg,#fffef6,#ffe6ab);box-shadow:0 5px 0 #d1923d}
+  .tr-car.filled .car-val{color:#3c2512}
+  .tr-car.vowel.filled{border-color:#ff5b76;background:linear-gradient(180deg,#fff5f7,#ffd1da);box-shadow:0 5px 0 #cc3e58}
+  .tr-car.vowel.filled .car-val{color:#b51f3b}
+  .tr-car.drag-over{transform:scale(1.06);box-shadow:0 0 0 4px rgba(77,184,240,.45)}
+  .tr-car.pulse{transform:translateY(-6px) scale(1.08);border-color:#44bd6d;box-shadow:0 0 0 5px rgba(68,189,109,.3)}
+  .tr-car.bad{animation:shake .4s ease;border-color:#e85252}
+
+  .tr-blended{padding:4px 14px;border-radius:999px;background:#e5fce9;border:2.5px solid #4ec27a;color:#1b763b;
+    font-size:clamp(16px,2.8vh,22px);font-weight:900;display:none;align-items:center;gap:8px}
+  .tr-blended.show{display:inline-flex;animation:epPop .4s cubic-bezier(.34,1.56,.64,1)}
+
+  .tr-trays{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px,1.2vw,12px)}
+  .tr-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 10px;border-radius:16px;background:#fff7e6;border:2px dashed #e6be80}
+  .tr-group.vowel{background:#fff2f5;border-color:#f5a3b0}
+  .tr-g-lbl{font-size:11px;font-weight:900;color:#8c5a24}
+  .tr-group.vowel .tr-g-lbl{color:#b8384e}
+  .tr-tile{min-width:clamp(46px,7vh,58px);height:clamp(42px,6.4vh,52px);padding:0 10px;border-radius:14px;border:2.5px solid #eab159;
+    background:linear-gradient(180deg,#fffef8,#fde3a4);box-shadow:0 4px 0 #c99446;font-size:clamp(22px,3.4vh,28px);font-weight:900;color:#4a3019;cursor:grab;user-select:none;transition:transform .1s}
+  .tr-tile:active{transform:translateY(2px);cursor:grabbing}
+  .tr-tile.vowel{border-color:#f28094;background:linear-gradient(180deg,#fff8fa,#ffd2dc);box-shadow:0 4px 0 #c9586e;color:#a8203a}
+  .tr-tile.sel{background:linear-gradient(180deg,#7edcff,#3faee8);border-color:#227db3;color:#fff;box-shadow:0 4px 0 #1b6594}
+
+  /* ---------- 模式 3：magic_e 魔法棒变身 & 二合字母魔法石 ---------- */
+  .me-stage{width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,22px);flex-wrap:wrap}
+  .me-word-box{min-width:clamp(190px,30vw,280px);min-height:clamp(112px,18vh,148px);padding:12px 18px;flex-direction:column;gap:6px;transition:all .35s}
+  .me-word-box.transformed{background:linear-gradient(180deg,#fffdf2,#fef0c7);border-color:#9b5de5;box-shadow:0 0 0 5px rgba(155,93,229,.22),0 6px 0 #6f3bb8}
+  .me-letters{display:flex;align-items:center;justify-content:center;gap:3px;position:relative;z-index:2}
+  .me-ch{font-size:clamp(42px,7.5vh,64px);font-weight:900;color:#3d2817;transition:all .35s;display:inline-block}
+  .me-ch.v-long{color:#8c2ee8;transform:scale(1.12);text-shadow:0 0 12px rgba(155,93,229,.35)}
+  .me-ch.e-magic{color:#ff4d8d;animation:epPop .45s cubic-bezier(.34,1.56,.64,1)}
+  .me-e-slot{display:inline-flex;align-items:center;justify-content:center;min-width:clamp(42px,6.5vh,56px);height:clamp(50px,8vh,64px);
+    margin-left:4px;border-radius:14px;border:3px dashed #b57cf6;background:rgba(181,124,246,.12);
+    font-size:clamp(22px,3.6vh,30px);font-weight:900;color:#955ae0;transition:all .2s}
+  .me-e-slot.drag-over{transform:scale(1.1);background:rgba(181,124,246,.28);border-style:solid}
+
+  .me-wand-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    min-width:clamp(106px,16vw,138px);min-height:clamp(100px,16vh,132px);padding:10px 14px;border-radius:24px;border:3px solid #fff;cursor:grab;
+    background:linear-gradient(145deg,#b06eff,#ff5fa2);color:#fff;
+    box-shadow:0 7px 0 #7b35b8,0 12px 22px rgba(155,75,215,.32);font-weight:900;transition:transform .14s;user-select:none}
+  .me-wand-btn:hover{transform:translateY(-2px)}
+  .me-wand-btn:active{transform:translateY(3px)}
+  .me-wand-btn .wand-e{font-size:clamp(34px,6vh,50px);line-height:1}
+  .me-wand-btn .wand-lbl{font-size:clamp(11px,1.7vh,14px)}
+
+  .me-compare{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 14px;border-radius:18px;
+    background:#f7f0ff;border:2px solid #d1b3ff;font-size:clamp(13px,2vh,16px);font-weight:800;color:#56298f}
+  .me-pic-card{display:flex;align-items:center;gap:10px;padding:6px 14px;border-radius:18px;background:#fff8e6;border:2px solid #f0cb86}
+  .me-pic-box{width:clamp(52px,8vh,68px);height:clamp(52px,8vh,68px);display:flex;align-items:center;justify-content:center}
+
+  .dg-word-row{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 20px;min-height:clamp(88px,15vh,120px)}
+  .dg-part{font-size:clamp(40px,7vh,60px);font-weight:900;color:#3d2817;position:relative;z-index:2}
+  .dg-slot{min-width:clamp(68px,11vw,94px);height:clamp(58px,9.5vh,76px);border-radius:16px;border:3px dashed #5ca8f2;background:#eef7ff;
+    display:inline-flex;align-items:center;justify-content:center;font-size:clamp(34px,6vh,52px);font-weight:900;color:#2774bd;position:relative;z-index:2;transition:all .2s}
+  .dg-slot.filled{border-style:solid;border-color:#48be73;background:#e8fced;color:#1b763b;box-shadow:0 4px 0 #2d8f52}
+  .dg-slot.drag-over{transform:scale(1.07);background:#d9efff}
+
+  /* ---------- 模式 4：sight_words 魔法气泡 & 绘本语境拼句 ---------- */
+  .sw-bubbles{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,2vw,18px);padding:6px 0}
+  .sw-bubble{min-width:clamp(100px,16vw,144px);height:clamp(82px,13.5vh,108px);padding:0 16px;border-radius:999px;border:3px solid #fff;cursor:pointer;
+    font-size:clamp(22px,3.8vh,32px);font-weight:900;color:#244468;
+    background:radial-gradient(circle at 30% 28%,#ffffff 0%,#d7f2ff 45%,#9ad8fa 100%);
+    box-shadow:0 7px 0 #5ca6d4,0 12px 18px rgba(72,152,212,.24);transition:transform .14s}
+  .sw-bubble:nth-child(2n){background:radial-gradient(circle at 30% 28%,#ffffff 0%,#ffe3f0 45%,#ffb5d5 100%);box-shadow:0 7px 0 #d6719d;color:#78244b}
+  .sw-bubble:nth-child(3n){background:radial-gradient(circle at 30% 28%,#ffffff 0%,#fff3cc 45%,#ffd978 100%);box-shadow:0 7px 0 #cfa032;color:#6e460d}
+  .sw-bubble:active{transform:scale(.94)}
+  .sw-bubble.ok{background:#e4fce8!important;color:#1b763b!important;box-shadow:0 6px 0 #319c57!important;animation:hopy .45s ease}
+  .sw-bubble.bad{animation:shake .4s ease;opacity:.45}
+
+  .sw-sent-card{width:100%;max-width:740px;padding:12px 18px;border-radius:22px;background:#fffef8;border:3px solid #eab364;
+    box-shadow:0 6px 0 #d4ac70;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .sw-sent-line{font-size:clamp(22px,4vh,34px);font-weight:900;color:#392616;text-align:center;line-height:1.4;
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
+  .sw-blank{display:inline-flex;align-items:center;justify-content:center;min-width:clamp(84px,14vw,122px);height:clamp(42px,6.8vh,54px);
+    padding:0 12px;border-radius:14px;border:3px dashed #4ea6e8;background:#edf7ff;color:#2774bd;font-size:inherit;font-weight:900;transition:all .2s}
+  .sw-blank.filled{border-style:solid;border-color:#44bd6d;background:#e6fce9;color:#1b763b}
+  .sw-blank.drag-over{transform:scale(1.06);background:#d5eeff}
+  .sw-meaning{font-size:clamp(13px,2vh,16px);font-weight:800;color:#7a552f;background:#fff4db;padding:3px 12px;border-radius:999px}
+  .sw-voice-bar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+  .sw-heard{padding:3px 11px;border-radius:999px;background:#eef8ff;color:#23618f;font-size:clamp(11px,1.7vh,14px);font-weight:800}
+
+  .ep-final{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px}
+  .ep-ready-glow{animation:epGlow 1.5s ease-in-out infinite}
+  @keyframes epGlow{0%,100%{box-shadow:0 7px 0 var(--green-d),0 0 0 0 rgba(78,194,122,.45)}50%{box-shadow:0 7px 0 var(--green-d),0 0 0 10px rgba(78,194,122,0)}}
+  @keyframes epPop{0%{transform:scale(.82);opacity:0}100%{transform:none;opacity:1}}
+  .ep-final h3{margin:0;font-size:clamp(22px,4vh,30px);color:#df6119}
+  .ep-final p{margin:0;font-size:clamp(14px,2.2vh,17px);color:var(--ink2);max-width:520px}
+
+  @media (orientation:portrait){
+    .ls-grid{grid-template-columns:1fr;gap:8px}
+    .ls-card{min-height:clamp(116px,17vh,154px)}
+  }
+  @media (max-width:480px){
+    .ep-board{padding:6px 8px;gap:5px;overflow-y:auto;justify-content:flex-start}
+    .ep-head{display:none}
+    .ep-guide{padding:4px 8px}
+    .ep-guide-txt{font-size:11px}
+    .tr-clue{padding:4px 10px;gap:8px}
+    .tr-clue-pic{width:40px;height:40px}
+    .tr-clue-cn{font-size:15px}
+    .tr-clue-sub{display:none}
+    .tr-track{padding:6px 6px 10px;gap:5px}
+    .tr-engine{width:50px;height:52px}
+    .tr-car{min-width:56px;height:52px}
+    .tr-car .car-val{font-size:24px}
+    .tr-trays{gap:4px}
+    .tr-group{padding:4px 8px;gap:4px}
+    .tr-tile{min-width:38px;height:34px;font-size:17px}
+    .me-word-box{min-width:166px;min-height:86px}
+    .me-ch{font-size:34px}
+    .me-wand-btn{min-width:92px;min-height:78px;padding:7px 10px}
+    .sw-bubble{min-width:86px;height:66px;font-size:19px}
+    .ep-opt{min-width:82px;height:64px}
+    .btn{min-height:38px;padding:5px 14px;font-size:14px}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="english-phonics-lab">
+  <div class="main" id="main"></div>
+</div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var cfg, run, main;
+  var phase = "explore";
+  var cardIdx = 0, seenCards = {}, quizList = [], quizIdx = 0, solved = false;
+  var cvcIdx = 0, selOnset = "", selVowel = "", selCoda = "";
+  var magicIdx = 0, magicTransformed = false, magicPhase = "transform";
+  var sightIdx = 0;
+  var practicedItems = [];
+
+  var MINI_SPK = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  var BIG_SPK = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  var MEDAL_SVG = '<svg width="76" height="76" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="48" r="34" fill="#ffd75e" stroke="#e09419" stroke-width="5"/><path d="M50 24 L57 40 L74 42 L61 53 L65 70 L50 61 L35 70 L39 53 L26 42 L43 40 Z" fill="#fff7cf" stroke="#d98916" stroke-width="2.5"/></svg>';
+  var TRAIN_SVG = '<svg width="32" height="28" viewBox="0 0 36 30" fill="none" aria-hidden="true"><rect x="4" y="10" width="24" height="14" rx="4" fill="#fff" fill-opacity=".95"/><rect x="18" y="4" width="8" height="7" rx="2" fill="#ffd75e"/><circle cx="10" cy="25" r="3.5" fill="#3a281c"/><circle cx="22" cy="25" r="3.5" fill="#3a281c"/></svg>';
+  var WAND_STAR_SVG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l2.6 6.2L21 9l-4.8 4.2 1.4 6.5L12 16.4 6.4 19.7l1.4-6.5L3 9l6.4-.8L12 2z" fill="#ffe566" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+
+  /* ---------- 英语发音协调器（托管态走父窗口 #707/#722 防回声 + en-US 透传；独立态原生 en-US 语音） ---------- */
+  function speakEn(text, opts) {
+    if (!text) return;
+    opts = opts || {};
+    var spoken = String(text).trim();
+    if (!spoken) return;
+    if (Kit.VoiceCall.isHosted()) {
+      Kit.speak(spoken, "en-US", {
+        userInitiated: !!opts.userInitiated,
+        essentialPrompt: !!opts.essentialPrompt,
+        keepSubtitle: !!opts.keepSubtitle,
+        target: opts.target || ""
+      });
+      return;
+    }
+    window.__kitSpeech = window.__kitSpeech || [];
+    window.__kitSpeech.push(spoken);
+    var userInitiated = !!opts.userInitiated;
+    var essentialPrompt = !!opts.essentialPrompt;
+    if (!userInitiated && !essentialPrompt && (Kit.voiceCallMuted || window.__kidsVoiceCallMuted)) return;
+    if (!userInitiated && !Kit.voiceOn) return;
+    try {
+      var s = window.speechSynthesis;
+      if (!s || typeof window.SpeechSynthesisUtterance !== "function") return;
+      if (s.paused && typeof s.resume === "function") s.resume();
+      if (s.speaking || s.pending) s.cancel();
+      var u = new SpeechSynthesisUtterance(spoken);
+      u.lang = "en-US";
+      u.rate = 0.86;
+      u.pitch = 1.08;
+      try {
+        var voices = s.getVoices ? (s.getVoices() || []) : [];
+        var en = voices.find(function (v) { return /^en[-_]?US/i.test(v.lang); }) ||
+          voices.find(function (v) { return /^en/i.test(v.lang) || /English/i.test(v.name || ""); });
+        if (en) u.voice = en;
+      } catch (e2) { /* ignore */ }
+      window.__kitLastUtterance = u;
+      s.speak(u);
+    } catch (e) { /* ignore */ }
+  }
+
+  function playMagicChime() {
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) {
+      Kit.tone(f, 0.18, i * 0.065, "sine", 0.14);
+    });
+  }
+
+  function playTrainChug() {
+    [392, 493.88, 587.33, 783.99].forEach(function (f, i) {
+      Kit.tone(f, 0.14, i * 0.09, "triangle", 0.15);
+    });
+  }
+
+  function recordItem(label) {
+    if (label && practicedItems.indexOf(label) < 0) practicedItems.push(label);
+  }
+
+  var SAFE_BLIND_SUB = "竖起小耳朵仔细听，找出正确的自然拼读卡片吧！";
+
+  function setBlindMode(active, forbiddenList) {
+    Kit.emit("stage.blind_mode", {
+      active: !!active,
+      forbidden: active ? (forbiddenList || []) : [],
+      safe_subtitle: active ? SAFE_BLIND_SUB : ""
+    });
+  }
+
+  function tokenNode(tok, size) {
+    var box = Kit.h("div", { class: "ep-tok-wrap", "aria-hidden": "true" });
+    box.style.width = (size || 72) + "px";
+    box.style.height = (size || 72) + "px";
+    box.style.display = "inline-flex";
+    box.style.alignItems = "center";
+    box.style.justifyContent = "center";
+    box.appendChild(Kit.token(tok || "star:yellow"));
+    return box;
+  }
+
+  function makeGuide(tag, text, onSpeak, btnLabel) {
+    var spk = Kit.h("button", { type: "button", class: "ep-spk-btn", testid: "btn-replay-guide" });
+    spk.innerHTML = MINI_SPK;
+    spk.appendChild(Kit.h("span", { text: btnLabel || "听发音" }));
+    spk.addEventListener("click", function () { if (onSpeak) onSpeak(); });
+    return Kit.h("div", { class: "ep-guide", testid: "ep-guide" }, [
+      Kit.h("div", { class: "ep-guide-main" }, [
+        Kit.h("span", { class: "ep-step-tag", text: tag }),
+        Kit.h("span", { class: "ep-guide-txt", text: text })
+      ]),
+      spk
+    ]);
+  }
+
+  function finishLesson(summaryText, totalSteps) {
+    setBlindMode(false, []);
+    phase = "done";
+    Kit.progress(totalSteps, totalSteps);
+    main.innerHTML = "";
+    var board = Kit.h("div", { class: "ep-board ep-final", testid: "phonics-complete" });
+    var medal = Kit.h("div", { "aria-hidden": "true" });
+    medal.innerHTML = MEDAL_SVG;
+    board.appendChild(medal);
+    board.appendChild(Kit.h("h3", { text: "太棒啦！自然拼读魔法通关！" }));
+    board.appendChild(Kit.h("p", { text: summaryText }));
+    if (practicedItems.length) {
+      var tray = Kit.h("div", { class: "ls-tray", testid: "practiced-summary" });
+      practicedItems.slice(0, 10).forEach(function (it) {
+        tray.appendChild(Kit.h("span", { class: "ls-chip seen en-font", text: it }));
+      });
+      board.appendChild(tray);
+    }
+    main.appendChild(board);
+    Kit.sfx.ok();
+    Kit.confetti(34);
+    Kit.bobo("happy", 1000);
+    Kit.say(summaryText, { text: summaryText });
+    Kit.reportState({
+      template: "english_phonics_lab",
+      mode: cfg.mode,
+      phase: "done",
+      finished: true,
+      title: cfg.title
+    });
+    run.finish({
+      completed: true,
+      summary: summaryText,
+      detail: { mode: cfg.mode, practiced: practicedItems.slice() }
+    });
+  }
+
+  /* =========================================================
+     模式 1：letter_sounds（26 字母精灵探索 + 盲听零泄题闯关）
+     ========================================================= */
+  function renderLetterExplore() {
+    setBlindMode(false, []);
+    var cards = cfg.cards;
+    var c = cards[cardIdx];
+    seenCards[c.id] = true;
+    recordItem(c.display || c.letter.toUpperCase());
+    var seenCount = Object.keys(seenCards).length;
+    Kit.progress(cards.length + quizList.length, seenCount - 1);
+
+    main.innerHTML = "";
+    var board = Kit.h("div", { class: "ep-board", testid: "mode-letter-explore" });
+    board.appendChild(Kit.h("div", { class: "ep-head" }, [
+      Kit.h("h2", { class: "ep-h2", text: cfg.title }),
+      Kit.h("div", { class: "ep-pills" }, [
+        cfg.stageLabel ? Kit.h("span", { class: "ep-pill", text: cfg.stageLabel }) : null,
+        Kit.h("span", { class: "ep-pill on", text: "① 字母精灵 " + seenCount + "/" + cards.length }),
+        Kit.h("span", { class: "ep-pill", text: "② 盲听闯关" })
+      ])
+    ]));
+
+    function speakCardFull(userInit) {
+      Kit.sfx.tap();
+      speakEn(c.speak, { userInitiated: !!userInit, essentialPrompt: !userInit });
+    }
+    function speakCardSound(userInit) {
+      Kit.sfx.pop();
+      speakEn(c.sound_speak || (c.sound_cue ? (c.sound_cue + ", " + c.word) : c.word), {
+        userInitiated: !!userInit,
+        essentialPrompt: !userInit
+      });
+    }
+
+    board.appendChild(makeGuide(
+      "点一点听发音",
+      "认识字母精灵「" + (c.display || c.letter) + "」，听听它的字母名和自然拼读音！",
+      function () { speakCardFull(true); },
+      "再听一遍"
+    ));
+
+    var grid = Kit.h("div", { class: "ls-grid" });
+    var letterCard = Kit.h("button", { type: "button", class: "en-lines ls-card", testid: "letter-card-main" }, [
+      Kit.h("span", { class: "en-sym en-font", text: c.display || (c.letter.toUpperCase() + c.letter.toLowerCase()) }),
+      Kit.h("span", { class: "ls-ipa en-font", text: c.ipa + (c.sound_cue ? (" · " + c.sound_cue) : "") })
+    ]);
+    letterCard.addEventListener("click", function () {
+      Kit.hop(letterCard);
+      speakCardFull(true);
+    });
+    grid.appendChild(letterCard);
+
+    var side = Kit.h("div", { class: "ls-side" });
+    var pic = Kit.h("div", { class: "ls-pic" }, [tokenNode(c.token, 72)]);
+    pic.addEventListener("click", function () { Kit.hop(pic); speakCardSound(true); });
+    side.appendChild(pic);
+    side.appendChild(Kit.h("div", { class: "ls-word en-font" }, [
+      Kit.h("span", { text: c.word }),
+      Kit.h("span", { class: "cn", text: c.meaning })
+    ]));
+    if (c.chant) {
+      side.appendChild(Kit.h("div", { class: "ls-chant en-font", text: c.chant }));
+    }
+    var acts = Kit.h("div", { class: "ls-acts" });
+    var btnName = Kit.h("button", { type: "button", class: "btn blue", testid: "btn-say-name", text: "听字母名" });
+    btnName.addEventListener("click", function () { speakCardFull(true); });
+    var btnSound = Kit.h("button", { type: "button", class: "btn orange", testid: "btn-say-sound", text: "听自然音" });
+    btnSound.addEventListener("click", function () { speakCardSound(true); });
+    var allSeen = seenCount >= cards.length;
+    var btnGo = Kit.h("button", {
+      type: "button",
+      class: "btn green" + (allSeen ? " ep-ready-glow" : ""),
+      testid: "btn-start-letter-quiz",
+      text: allSeen ? "去盲听闯关 →" : "直接去闯关 →"
+    });
+    btnGo.addEventListener("click", function () {
+      Kit.sfx.ok();
+      phase = "quiz";
+      quizIdx = 0;
+      renderLetterQuiz();
+    });
+    acts.append(btnName, btnSound, btnGo);
+    side.appendChild(acts);
+    grid.appendChild(side);
+    board.appendChild(grid);
+
+    var tray = Kit.h("div", { class: "ls-tray", testid: "letter-tray" });
+    cards.forEach(function (item, i) {
+      var chip = Kit.h("button", {
+        type: "button",
+        class: "ls-chip en-font" + (seenCards[item.id] ? " seen" : "") + (i === cardIdx ? " cur" : ""),
+        testid: "letter-chip-" + item.id,
+        text: item.display || item.letter.toUpperCase()
+      });
+      chip.addEventListener("click", function () {
+        Kit.sfx.tap();
+        cardIdx = i;
+        renderLetterExplore();
+      });
+      tray.appendChild(chip);
+    });
+    board.appendChild(tray);
+    main.appendChild(board);
+
+    Kit.say("点一点字母精灵卡片，听听英文发音吧！", { text: "点一点字母精灵卡片，听听英文发音吧！" });
+    speakEn(c.speak, { essentialPrompt: true });
+    Kit.reportState({
+      template: "english_phonics_lab",
+      mode: "letter_sounds",
+      phase: "explore",
+      title: cfg.title,
+      round_index: cardIdx
+    });
+  }
+
+  function renderLetterQuiz() {
+    var target = quizList[quizIdx];
+    setBlindMode(true, [target.letter, target.word, target.display]);
+    solved = false;
+    var totalSteps = cfg.cards.length + quizList.length;
+    Kit.progress(totalSteps, cfg.cards.length + quizIdx);
+
+    main.innerHTML = "";
+    var board = Kit.h("div", { class: "ep-board", testid: "mode-letter-quiz" });
+    board.appendChild(Kit.h("div", { class: "ep-head" }, [
+      Kit.h("h2", { class: "ep-h2", text: cfg.title + " · 盲听寻音" }),
+      Kit.h("div", { class: "ep-pills" }, [
+        Kit.h("span", { class: "ep-pill done", text: "① 字母精灵 ✓" }),
+        Kit.h("span", { class: "ep-pill on", text: "② 第 " + (quizIdx + 1) + "/" + quizList.length + " 题" })
+      ])
+    ]));
+
+    // 严守盲听零泄题红线：界面提示与底部字幕严禁出现目标字母或目标单词
+    var blindPrompt = target.quiz_prompt || "仔细听魔法音球发音，找出对应的字母精灵！";
+    var blindAudio = target.sound_speak || target.word;
+    function replayBlind(userInit) {
+      Kit.sfx.tap();
+      speakEn(blindAudio, { userInitiated: !!userInit, essentialPrompt: !userInit, keepSubtitle: true });
+    }
+
+    board.appendChild(makeGuide("盲听寻精灵", blindPrompt, function () { replayBlind(true); }, "再播发音"));
+
+    var orb = Kit.h("button", { type: "button", class: "ep-orb", testid: "phonics-orb", "aria-label": "听魔法音球发音" });
+    orb.innerHTML = BIG_SPK;
+    orb.appendChild(Kit.h("span", { text: "点我听音" }));
+    orb.addEventListener("click", function () { Kit.hop(orb); replayBlind(true); });
+    board.appendChild(orb);
+
+    var distractors = Kit.shuffle(cfg.cards.filter(function (x) { return x.id !== target.id; }), Kit.rng(cfg.seed + quizIdx * 17))
+      .slice(0, Math.min(3, cfg.cards.length - 1));
+    var options = Kit.shuffle([target].concat(distractors), Kit.rng(cfg.seed + quizIdx * 31 + 5));
+
+    var optRow = Kit.h("div", { class: "ep-opts", testid: "letter-quiz-options" });
+    options.forEach(function (opt) {
+      var isInitialMatch = target.quiz_kind === "initial_match";
+      var kids = isInitialMatch
+        ? [tokenNode(opt.token, 52), Kit.h("span", { class: "en-sym en-font", text: opt.display || opt.letter.toUpperCase() })]
+        : [Kit.h("span", { class: "en-sym en-font", text: opt.display || (opt.letter.toUpperCase() + opt.letter.toLowerCase()) })];
+      var btn = Kit.h("button", {
+        type: "button",
+        class: "en-lines ep-opt",
+        testid: "letter-opt-" + opt.id
+      }, kids);
+      if (isInitialMatch) btn.querySelector(".en-sym").style.fontSize = "clamp(18px,3vh,24px)";
+      btn.addEventListener("click", function () {
+        if (solved || run.finished) return;
+        if (opt.id === target.id) {
+          solved = true;
+          run.right();
+          recordItem(target.display || target.letter.toUpperCase());
+          btn.classList.add("ok");
+          Kit.sfx.ok();
+          Kit.confetti(22);
+          Kit.bobo("happy", 700);
+          Kit.flash("听得真准！" + (target.display || target.letter) + " · " + target.ipa + " · " + target.word + " (" + target.meaning + ")");
+          Kit.later(function () {
+            quizIdx += 1;
+            if (quizIdx >= quizList.length) finishLesson("太厉害啦！这一组字母精灵和自然拼读音全部通关！", totalSteps);
+            else renderLetterQuiz();
+          }, 950);
+        } else {
+          run.wrong({ round: quizIdx, picked: opt.id, expected: target.id }, opt.id, target.id);
+          btn.classList.add("bad");
+          Kit.sfx.soft();
+          Kit.flash("再点一下魔法音球仔细听听哦～", true);
+        }
+      });
+      optRow.appendChild(btn);
+    });
+    board.appendChild(optRow);
+    main.appendChild(board);
+
+    Kit.say(blindPrompt, { text: blindPrompt });
+    speakEn(blindAudio, { essentialPrompt: true, keepSubtitle: true });
+    Kit.reportState({
+      template: "english_phonics_lab",
+      mode: "letter_sounds",
+      phase: "quiz",
+      blind: true,
+      title: cfg.title,
+      round_index: quizIdx
+    });
+  }
+
+  /* =========================================================
+     模式 2：cvc_train（CVC 拼读小火车 · 拖拽/点按装车 + 分段连读）
+     ========================================================= */
+  function renderCvcTrain() {
+    var rounds = cfg.cvcRounds;
+    var r = rounds[cvcIdx];
+    solved = false;
+    selOnset = "";
+    selVowel = "";
+    selCoda = "";
+    Kit.progress(rounds.length, cvcIdx);
+
+    main.innerHTML = "";
+    var board = Kit.h("div", { class: "ep-board", testid: "mode-cvc-train" });
+    board.appendChild(Kit.h("div", { class: "ep-head" }, [
+      Kit.h("h2", { class: "ep-h2", text: cfg.title }),
+      Kit.h("div", { class: "ep-pills" }, [
+        cfg.stageLabel ? Kit.h("span", { class: "ep-pill", text: cfg.stageLabel }) : null,
+        Kit.h("span", { class: "ep-pill on", text: "拼读火车 " + (cvcIdx + 1) + "/" + rounds.length })
+      ])
+    ]));
+
+    function speakTargetClue(userInit) {
+      Kit.sfx.tap();
+      speakEn(r.speak || (r.onset + ", " + r.vowel + ", " + r.coda + ", " + r.word), {
+        userInitiated: !!userInit,
+        essentialPrompt: !userInit,
+        keepSubtitle: true
+      });
+    }
+
+    var promptTxt = r.prompt || ("把音素积木装上三节车厢，拼出「" + r.meaning + "」的英文词！");
+    board.appendChild(makeGuide("拼读小火车", promptTxt, function () { speakTargetClue(true); }, "听拼读示范"));
+
+    var clue = Kit.h("div", { class: "tr-clue", testid: "cvc-clue" }, [
+      Kit.h("div", { class: "tr-clue-pic" }, [tokenNode(r.token, 56)]),
+      Kit.h("div", { class: "tr-clue-txt" }, [
+        Kit.h("div", { class: "tr-clue-cn", text: "目标词义：" + r.meaning }),
+        Kit.h("div", { class: "tr-clue-sub", text: "拖动或点击下方音素块，依次装进 首辅音 · 短元音 · 尾辅音 车厢" })
+      ])
+    ]);
+    board.appendChild(clue);
+
+    var track = Kit.h("div", { class: "tr-track", testid: "cvc-train-track" });
+    var engine = Kit.h("button", { type: "button", class: "tr-engine", testid: "btn-train-whistle" });
+    engine.innerHTML = TRAIN_SVG;
+    engine.appendChild(Kit.h("span", { text: "听音发车" }));
+    engine.addEventListener("click", function () {
+      var parts = [selOnset, selVowel, selCoda].filter(Boolean);
+      if (parts.length) {
+        Kit.sfx.pop();
+        speakEn(parts.join(", "), { userInitiated: true });
+      } else {
+        speakTargetClue(true);
+      }
+    });
+    track.appendChild(engine);
+
+    function makeCarriage(slotKey, label, isVowel) {
+      var car = Kit.h("button", {
+        type: "button",
+        class: "tr-car" + (isVowel ? " vowel" : ""),
+        testid: "slot-" + slotKey
+      }, [
+        Kit.h("span", { class: "car-lbl", text: label }),
+        Kit.h("span", { class: "car-val en-font", text: "?" })
+      ]);
+      car.addEventListener("click", function () {
+        if (solved || run.finished) return;
+        if (slotKey === "onset" && selOnset) selOnset = "";
+        else if (slotKey === "vowel" && selVowel) selVowel = "";
+        else if (slotKey === "coda" && selCoda) selCoda = "";
+        syncTrainUI();
+      });
+      car.addEventListener("dragover", function (ev) {
+        ev.preventDefault();
+        car.classList.add("drag-over");
+      });
+      car.addEventListener("dragleave", function () { car.classList.remove("drag-over"); });
+      car.addEventListener("drop", function (ev) {
+        ev.preventDefault();
+        car.classList.remove("drag-over");
+        if (solved || run.finished) return;
+        var raw = ev.dataTransfer ? ev.dataTransfer.getData("text/plain") : "";
+        var parts = raw.split(":");
+        var draggedSlot = parts[0], val = parts[1];
+        if (draggedSlot === slotKey && val) {
+          assignPart(slotKey, val);
+        } else if (val) {
+          Kit.sfx.soft();
+          Kit.shake(car);
+        }
+      });
+      return car;
+    }
+
+    var carOnset = makeCarriage("onset", "首辅音", false);
+    var carVowel = makeCarriage("vowel", "短元音", true);
+    var carCoda = makeCarriage("coda", "尾辅音", false);
+    track.append(carOnset, carVowel, carCoda);
+    board.appendChild(track);
+
+    var blendedBanner = Kit.h("div", { class: "tr-blended en-font", testid: "cvc-blended-word" });
+    board.appendChild(blendedBanner);
+
+    var trays = Kit.h("div", { class: "tr-trays" });
+    var tileNodes = { onset: [], vowel: [], coda: [] };
+
+    function buildGroup(slotKey, label, list, isVowel) {
+      var grp = Kit.h("div", { class: "tr-group" + (isVowel ? " vowel" : ""), testid: "tray-" + slotKey }, [
+        Kit.h("span", { class: "tr-g-lbl", text: label })
+      ]);
+      list.forEach(function (ch) {
+        var btn = Kit.h("button", {
+          type: "button",
+          class: "tr-tile en-font" + (isVowel ? " vowel" : ""),
+          draggable: "true",
+          testid: "tile-" + slotKey + "-" + ch,
+          text: ch
+        });
+        btn.addEventListener("dragstart", function (ev) {
+          if (ev.dataTransfer) ev.dataTransfer.setData("text/plain", slotKey + ":" + ch);
+        });
+        btn.addEventListener("click", function () {
+          if (solved || run.finished) return;
+          assignPart(slotKey, ch);
+        });
+        tileNodes[slotKey].push({ val: ch, el: btn });
+        grp.appendChild(btn);
+      });
+      trays.appendChild(grp);
+    }
+
+    buildGroup("onset", "首辅音", r.onset_choices, false);
+    buildGroup("vowel", "短元音", r.vowel_choices, true);
+    buildGroup("coda", "尾辅音", r.coda_choices, false);
+    board.appendChild(trays);
+
+    var goBtn = Kit.h("button", {
+      type: "button",
+      class: "btn green",
+      testid: "btn-blend-go",
+      text: "拼读小火车出发！"
+    });
+    goBtn.addEventListener("click", evaluateCvc);
+    board.appendChild(goBtn);
+    main.appendChild(board);
+
+    function assignPart(slotKey, val) {
+      if (slotKey === "onset") selOnset = val;
+      else if (slotKey === "vowel") selVowel = val;
+      else if (slotKey === "coda") selCoda = val;
+      Kit.sfx.step(slotKey === "onset" ? 1 : slotKey === "vowel" ? 3 : 5);
+      speakEn(val, { userInitiated: true, keepSubtitle: true });
+      syncTrainUI();
+    }
+
+    function syncTrainUI() {
+      var map = [
+        [carOnset, selOnset],
+        [carVowel, selVowel],
+        [carCoda, selCoda]
+      ];
+      map.forEach(function (pair) {
+        var el = pair[0], v = pair[1];
+        el.querySelector(".car-val").textContent = v || "?";
+        el.classList.toggle("filled", !!v);
+        el.classList.remove("bad");
+      });
+      ["onset", "vowel", "coda"].forEach(function (k) {
+        var cur = k === "onset" ? selOnset : k === "vowel" ? selVowel : selCoda;
+        tileNodes[k].forEach(function (t) { t.el.classList.toggle("sel", t.val === cur); });
+      });
+      var ready = !!(selOnset && selVowel && selCoda);
+      goBtn.classList.toggle("ep-ready-glow", ready);
+    }
+
+    function evaluateCvc() {
+      if (solved || run.finished) return;
+      if (!selOnset || !selVowel || !selCoda) {
+        Kit.sfx.soft();
+        Kit.flash("先把三节音素车厢都装满再发车哦～", true);
+        return;
+      }
+      var built = (selOnset + selVowel + selCoda).toLowerCase();
+      if (built === r.word.toLowerCase()) {
+        solved = true;
+        run.right();
+        recordItem(r.word);
+        playTrainChug();
+        [carOnset, carVowel, carCoda].forEach(function (car, i) {
+          Kit.later(function () { car.classList.add("pulse"); }, i * 160);
+        });
+        blendedBanner.textContent = r.onset + " - " + r.vowel + " - " + r.coda + "  →  " + r.word + (r.ipa ? (" " + r.ipa) : "") + " · " + r.meaning;
+        blendedBanner.classList.add("show");
+        Kit.confetti(26);
+        Kit.bobo("happy", 800);
+        Kit.flash("拼读成功！" + r.word + "（" + r.meaning + "）");
+        speakEn(r.word, { essentialPrompt: true });
+        Kit.later(function () {
+          cvcIdx += 1;
+          if (cvcIdx >= rounds.length) finishLesson("呜呜——CVC 拼读小火车全部顺利到站，太棒啦！", rounds.length);
+          else renderCvcTrain();
+        }, 1200);
+      } else {
+        run.wrong({ round: cvcIdx, built: built, expected: r.word }, built, r.word);
+        Kit.sfx.soft();
+        var wrongParts = [];
+        if (selOnset !== r.onset) { carOnset.classList.add("bad"); wrongParts.push("首辅音"); }
+        if (selVowel !== r.vowel) { carVowel.classList.add("bad"); wrongParts.push("短元音"); }
+        if (selCoda !== r.coda) { carCoda.classList.add("bad"); wrongParts.push("尾辅音"); }
+        Kit.flash("再检查一下「" + wrongParts.join("、") + "」车厢吧！", true);
+      }
+    }
+
+    syncTrainUI();
+    Kit.say(promptTxt, { text: promptTxt });
+    speakTargetClue(false);
+    Kit.reportState({
+      template: "english_phonics_lab",
+      mode: "cvc_train",
+      phase: "build",
+      title: cfg.title,
+      round_index: cvcIdx
+    });
+  }
+
+  /* =========================================================
+     模式 3：magic_e（Magic-e 魔法棒变身 + 二合字母 Digraphs 魔法石）
+     ========================================================= */
+  function renderMagicRound() {
+    var rounds = cfg.magicRounds;
+    var r = rounds[magicIdx];
+    if (r.kind === "digraph_build") {
+      renderDigraphBuild(r, rounds.length);
+    } else {
+      magicTransformed = false;
+      magicPhase = "transform";
+      renderMagicTransform(r, rounds.length);
+    }
+  }
+
+  function renderMagicTransform(r, totalRounds) {
+    solved = false;
+    Kit.progress(totalRounds, magicIdx);
+    main.innerHTML = "";
+
+    var board = Kit.h("div", { class: "ep-board", testid: "mode-magic-e" });
+    board.appendChild(Kit.h("div", { class: "ep-head" }, [
+      Kit.h("h2", { class: "ep-h2", text: cfg.title }),
+      Kit.h("div", { class: "ep-pills" }, [
+        cfg.stageLabel ? Kit.h("span", { class: "ep-pill", text: cfg.stageLabel }) : null,
+        Kit.h("span", { class: "ep-pill on", text: "魔法变身 " + (magicIdx + 1) + "/" + totalRounds })
+      ])
+    ]));
+
+    var promptTxt = r.prompt || ("把魔法 e 拖到词尾或点击魔法棒，看 " + r.base_word + " 怎样变成长元音！");
+    board.appendChild(makeGuide("Magic-e 魔法棒", promptTxt, function () {
+      Kit.sfx.tap();
+      speakEn(magicTransformed ? r.magic_word : r.base_word, { userInitiated: true });
+    }, "听单词发音"));
+
+    var picCard = Kit.h("div", { class: "me-pic-card", testid: "magic-pic-card" }, [
+      Kit.h("div", { class: "me-pic-box", id: "me-pic-box" }, [tokenNode(r.base_token || "circle:blue", 54)]),
+      Kit.h("div", { class: "tr-clue-txt" }, [
+        Kit.h("div", { class: "tr-clue-cn", id: "me-meaning-txt", text: r.base_word + " · " + (r.base_meaning || "短元音词") }),
+        Kit.h("div", { class: "tr-clue-sub en-font", id: "me-ipa-txt", text: "短元音 " + (r.base_ipa || "") })
+      ])
+    ]);
+    board.appendChild(picCard);
+
+    var stage = Kit.h("div", { class: "me-stage" });
+    var wordBox = Kit.h("div", { class: "en-lines me-word-box", testid: "magic-word-box" });
+    var lettersWrap = Kit.h("div", { class: "me-letters en-font", testid: "magic-letters" });
+    var vowelNodes = [];
+    Array.from(r.base_word).forEach(function (ch) {
+      var sp = Kit.h("span", { class: "me-ch", text: ch });
+      if (ch.toLowerCase() === (r.vowel || "").toLowerCase()) vowelNodes.push(sp);
+      lettersWrap.appendChild(sp);
+    });
+    var eSlot = Kit.h("span", { class: "me-e-slot en-font", testid: "magic-e-slot", text: "+e?" });
+    lettersWrap.appendChild(eSlot);
+    wordBox.appendChild(lettersWrap);
+    stage.appendChild(wordBox);
+
+    var wandIcon = Kit.h("span", { class: "wand-e en-font" });
+    wandIcon.style.display = "inline-flex";
+    wandIcon.style.alignItems = "center";
+    wandIcon.style.gap = "5px";
+    wandIcon.innerHTML = WAND_STAR_SVG;
+    wandIcon.appendChild(Kit.h("span", { text: "e" }));
+    var wandBtn = Kit.h("button", {
+      type: "button",
+      class: "me-wand-btn",
+      draggable: "true",
+      testid: "magic-e-wand"
+    }, [
+      wandIcon,
+      Kit.h("span", { class: "wand-lbl", text: "拖到词尾 / 点我施法" })
+    ]);
+    stage.appendChild(wandBtn);
+    board.appendChild(stage);
+
+    var cmpBar = Kit.h("div", { class: "me-compare en-font", testid: "magic-compare" });
+    cmpBar.style.display = "none";
+    board.appendChild(cmpBar);
+
+    var actsRow = Kit.h("div", { class: "ls-acts" });
+    var btnHearBase = Kit.h("button", { type: "button", class: "btn blue", testid: "btn-hear-base", text: "先听短音 " + r.base_word });
+    btnHearBase.addEventListener("click", function () {
+      Kit.sfx.tap();
+      speakEn(r.base_word, { userInitiated: true });
+    });
+    var btnNextQuiz = Kit.h("button", { type: "button", class: "btn green ep-ready-glow", testid: "btn-magic-next-quiz", text: "听音辨长短音 →" });
+    btnNextQuiz.style.display = "none";
+    btnNextQuiz.addEventListener("click", function () {
+      Kit.sfx.ok();
+      magicPhase = "contrast";
+      renderMagicContrast(r, totalRounds);
+    });
+    actsRow.append(btnHearBase, btnNextQuiz);
+    board.appendChild(actsRow);
+    main.appendChild(board);
+
+    function triggerMagicE() {
+      if (magicTransformed) {
+        playMagicChime();
+        speakEn(r.magic_word, { userInitiated: true });
+        return;
+      }
+      magicTransformed = true;
+      recordItem(r.base_word + "→" + r.magic_word);
+      playMagicChime();
+      Kit.confetti(28);
+      Kit.bobo("happy", 800);
+      wordBox.classList.add("transformed");
+      vowelNodes.forEach(function (vn) { vn.classList.add("v-long"); });
+      eSlot.className = "me-ch e-magic en-font";
+      eSlot.textContent = "e";
+      wandBtn.style.opacity = "0.82";
+      wandBtn.querySelector(".wand-lbl").textContent = "魔法已生效 ★";
+
+      var pb = Kit.$("me-pic-box");
+      if (pb) {
+        pb.innerHTML = "";
+        pb.appendChild(tokenNode(r.magic_token || "star:yellow", 54));
+      }
+      var mt = Kit.$("me-meaning-txt");
+      if (mt) mt.textContent = r.magic_word + " · " + (r.magic_meaning || "长元音词");
+      var it = Kit.$("me-ipa-txt");
+      if (it) it.textContent = "长元音变身 " + (r.magic_ipa || "");
+
+      cmpBar.textContent = r.base_word + " " + (r.base_ipa || "") + " (" + (r.base_meaning || "") + ")  + e →  " +
+        r.magic_word + " " + (r.magic_ipa || "") + " (" + (r.magic_meaning || "") + ")";
+      cmpBar.style.display = "flex";
+      btnNextQuiz.style.display = "inline-flex";
+
+      Kit.flash("哇！魔法 e 让 " + r.base_word + " 变成了 " + r.magic_word + "！");
+      speakEn(r.speak || (r.base_word + " turns into " + r.magic_word), { userInitiated: true });
+      Kit.reportState({
+        template: "english_phonics_lab",
+        mode: "magic_e",
+        phase: "transformed",
+        title: cfg.title,
+        round_index: magicIdx,
+        base_word: r.base_word,
+        magic_word: r.magic_word
+      });
+    }
+
+    wandBtn.addEventListener("click", triggerMagicE);
+    wandBtn.addEventListener("dragstart", function (ev) {
+      if (ev.dataTransfer) ev.dataTransfer.setData("text/plain", "magic-e");
+    });
+    eSlot.addEventListener("dragover", function (ev) { ev.preventDefault(); eSlot.classList.add("drag-over"); });
+    eSlot.addEventListener("dragleave", function () { eSlot.classList.remove("drag-over"); });
+    eSlot.addEventListener("drop", function (ev) {
+      ev.preventDefault();
+      eSlot.classList.remove("drag-over");
+      triggerMagicE();
+    });
+
+    Kit.say(promptTxt, { text: promptTxt });
+    speakEn(r.base_word, { essentialPrompt: true });
+    Kit.reportState({
+      template: "english_phonics_lab",
+      mode: "magic_e",
+      phase: "transform",
+      title: cfg.title,
+      round_index: magicIdx
+    });
+  }
+
+  function renderMagicContrast(r, totalRounds) {
+    solved = false;
+    var targetWord = (r.quiz_target || r.magic_word).toLowerCase();
+    setBlindMode(true, [targetWord, r.base_word, r.magic_word]);
+    main.innerHTML = "";
+    var board = Kit.h("div", { class: "ep-board", testid: "mode-magic-contrast" });
+    board.appendChild(Kit.h("div", { class: "ep-head" }, [
+      Kit.h("h2", { class: "ep-h2", text: cfg.title + " · 听音辨长短音" }),
+      Kit.h("div", { class: "ep-pills" }, [
+        Kit.h("span", { class: "ep-pill done", text: "① 魔法变身 ✓" }),
+        Kit.h("span", { class: "ep-pill on", text: "② 第 " + (magicIdx + 1) + "/" + totalRounds + " 组辨音" })
+      ])
+    ]));
+
+    var blindPrompt = "仔细听读音，点出刚才听到的那个单词！";
+    function replayContrast(userInit) {
+      Kit.sfx.tap();
+      speakEn(targetWord, { userInitiated: !!userInit, essentialPrompt: !userInit, keepSubtitle: true });
+    }
+    board.appendChild(makeGuide("长短音小耳朵", blindPrompt, function () { replayContrast(true); }, "再听单词"));
+
+    var orb = Kit.h("button", { type: "button", class: "ep-orb", testid: "contrast-orb" });
+    orb.innerHTML = BIG_SPK;
+    orb.appendChild(Kit.h("span", { text: "点我听音" }));
+    orb.addEventListener("click", function () { Kit.hop(orb); replayContrast(true); });
+    board.appendChild(orb);
+
+    var opts = [
+      { word: r.base_word, ipa: r.base_ipa || "", meaning: r.base_meaning || "" },
+      { word: r.magic_word, ipa: r.magic_ipa || "", meaning: r.magic_meaning || "" }
+    ];
+    var optRow = Kit.h("div", { class: "ep-opts", testid: "contrast-options" });
+    opts.forEach(function (it) {
+      var btn = Kit.h("button", {
+        type: "button",
+        class: "en-lines ep-opt",
+        testid: "contrast-opt-" + it.word.toLowerCase()
+      }, [
+        Kit.h("span", { class: "en-sym en-font", text: it.word }),
+        Kit.h("span", { class: "ls-ipa en-font", text: it.ipa || it.meaning })
+      ]);
+      btn.addEventListener("click", function () {
+        if (solved || run.finished) return;
+        if (it.word.toLowerCase() === targetWord) {
+          solved = true;
+          run.right();
+          btn.classList.add("ok");
+          Kit.sfx.ok();
+          Kit.confetti(22);
+          Kit.bobo("happy", 700);
+          Kit.flash("听辨正确！" + it.word + "（" + it.meaning + "）");
+          Kit.later(function () {
+            magicIdx += 1;
+            if (magicIdx >= totalRounds) finishLesson("太厉害啦！Magic-e 魔法变身与长短元音听辨全部通关！", totalRounds);
+            else renderMagicRound();
+          }, 950);
+        } else {
+          run.wrong({ round: magicIdx, picked: it.word, expected: targetWord }, it.word, targetWord);
+          btn.classList.add("bad");
+          Kit.sfx.soft();
+          Kit.flash("再听听是短元音还是带魔法 e 的长元音哦～", true);
+        }
+      });
+      optRow.appendChild(btn);
+    });
+    board.appendChild(optRow);
+    main.appendChild(board);
+
+    Kit.say(blindPrompt, { text: blindPrompt });
+    speakEn(targetWord, { essentialPrompt: true, keepSubtitle: true });
+    Kit.reportState({
+      template: "english_phonics_lab",
+      mode: "magic_e",
+      phase: "contrast",
+      blind: true,
+      title: cfg.title,
+      round_index: magicIdx
+    });
+  }
+
+  function renderDigraphBuild(r, totalRounds) {
+    solved = false;
+    Kit.progress(totalRounds, magicIdx);
+    main.innerHTML = "";
+
+    var board = Kit.h("div", { class: "ep-board", testid: "mode-digraph-build" });
+    board.appendChild(Kit.h("div", { class: "ep-head" }, [
+      Kit.h("h2", { class: "ep-h2", text: cfg.title }),
+      Kit.h("div", { class: "ep-pills" }, [
+        cfg.stageLabel ? Kit.h("span", { class: "ep-pill", text: cfg.stageLabel }) : null,
+        Kit.h("span", { class: "ep-pill on", text: "字母组合 " + (magicIdx + 1) + "/" + totalRounds })
+      ])
+    ]));
+
+    function speakDigraph(userInit) {
+      Kit.sfx.tap();
+      speakEn(r.speak || (r.digraph + ", " + r.word), { userInitiated: !!userInit, essentialPrompt: !userInit, keepSubtitle: true });
+    }
+    var promptTxt = r.prompt || ("把正确的字母组合魔法石拖入或点入空槽，拼出「" + r.meaning + "」！ ");
+    board.appendChild(makeGuide("二合字母工坊", promptTxt, function () { speakDigraph(true); }, "听发音"));
+
+    board.appendChild(Kit.h("div", { class: "tr-clue" }, [
+      Kit.h("div", { class: "tr-clue-pic" }, [tokenNode(r.token, 56)]),
+      Kit.h("div", { class: "tr-clue-txt" }, [
+        Kit.h("div", { class: "tr-clue-cn", text: "词义：" + (r.meaning || "") }),
+        Kit.h("div", { class: "tr-clue-sub en-font", text: "音标提示：" + (r.ipa || "") })
+      ])
+    ]));
+
+    var wordFrame = Kit.h("div", { class: "en-lines dg-word-row", testid: "digraph-word-frame" });
+    var slot = Kit.h("span", { class: "dg-slot en-font", testid: "digraph-slot", text: "___" });
+    if (r.before) wordFrame.appendChild(Kit.h("span", { class: "dg-part en-font", text: r.before }));
+    wordFrame.appendChild(slot);
+    if (r.after) wordFrame.appendChild(Kit.h("span", { class: "dg-part en-font", text: r.after }));
+    board.appendChild(wordFrame);
+
+    function tryDigraph(choice, btnEl) {
+      if (solved || run.finished) return;
+      if (choice.toLowerCase() === r.digraph.toLowerCase()) {
+        solved = true;
+        run.right();
+        recordItem(r.digraph + "·" + r.word);
+        slot.textContent = r.digraph;
+        slot.classList.add("filled");
+        if (btnEl) btnEl.classList.add("sel");
+        playMagicChime();
+        Kit.confetti(24);
+        Kit.bobo("happy", 750);
+        Kit.flash("合体成功！" + r.digraph + " → " + r.word + "（" + (r.meaning || "") + "）");
+        speakEn(r.word, { essentialPrompt: true });
+        Kit.later(function () {
+          magicIdx += 1;
+          if (magicIdx >= totalRounds) finishLesson("二合字母与字母组合解码全部通关，太厉害啦！", totalRounds);
+          else renderMagicRound();
+        }, 1050);
+      } else {
+        run.wrong({ round: magicIdx, picked: choice, expected: r.digraph }, choice, r.digraph);
+        if (btnEl) Kit.shake(btnEl);
+        Kit.shake(slot);
+        Kit.sfx.soft();
+        Kit.flash("再听听组合音，换一块魔法石试试～", true);
+      }
+    }
+
+    slot.addEventListener("dragover", function (ev) { ev.preventDefault(); slot.classList.add("drag-over"); });
+    slot.addEventListener("dragleave", function () { slot.classList.remove("drag-over"); });
+    slot.addEventListener("drop", function (ev) {
+      ev.preventDefault();
+      slot.classList.remove("drag-over");
+      var ch = ev.dataTransfer ? ev.dataTransfer.getData("text/plain") : "";
+      if (ch) tryDigraph(ch, null);
+    });
+
+    var tilesRow = Kit.h("div", { class: "tr-trays", testid: "digraph-choices" });
+    (r.choices || []).forEach(function (dg) {
+      var btn = Kit.h("button", {
+        type: "button",
+        class: "tr-tile en-font",
+        draggable: "true",
+        testid: "digraph-tile-" + dg,
+        text: dg
+      });
+      btn.addEventListener("dragstart", function (ev) {
+        if (ev.dataTransfer) ev.dataTransfer.setData("text/plain", dg);
+      });
+      btn.addEventListener("click", function () { tryDigraph(dg, btn); });
+      tilesRow.appendChild(btn);
+    });
+    board.appendChild(tilesRow);
+    main.appendChild(board);
+
+    Kit.say(promptTxt, { text: promptTxt });
+    speakDigraph(false);
+    Kit.reportState({
+      template: "english_phonics_lab",
+      mode: "magic_e",
+      phase: "digraph_build",
+      title: cfg.title,
+      round_index: magicIdx
+    });
+  }
+
+  /* =========================================================
+     模式 4：sight_words（高频词气泡捕捉 & 绘本语境拼句，支持 #722 可选跟读）
+     ========================================================= */
+  function passSightRound(spokenText) {
+    if (solved || run.finished) return;
+    var rounds = cfg.sightRounds;
+    var r = rounds[sightIdx];
+    solved = true;
+    run.right();
+    recordItem(r.answer);
+    Kit.sfx.ok();
+    Kit.confetti(24);
+    Kit.bobo("happy", 750);
+    var msg = spokenText
+      ? ("听到「" + spokenText + "」，太棒啦！")
+      : (r.kind === "sentence_fill" ? ("拼句成功！" + (r.full_sentence || r.answer)) : ("抓住高频词啦！" + r.answer + (r.meaning ? (" · " + r.meaning) : "")));
+    Kit.flash(msg);
+    speakEn(r.full_sentence || r.answer, { essentialPrompt: true });
+    Kit.later(function () {
+      sightIdx += 1;
+      if (sightIdx >= rounds.length) finishLesson("高频词气泡与绘本拼句全部通关，你可以读英文小绘本啦！", rounds.length);
+      else renderSightRound();
+    }, 1050);
+  }
+
+  function renderSightRound() {
+    var rounds = cfg.sightRounds;
+    var r = rounds[sightIdx];
+    solved = false;
+    Kit.progress(rounds.length, sightIdx);
+
+    main.innerHTML = "";
+    var isSentence = r.kind === "sentence_fill";
+    setBlindMode(!isSentence, !isSentence ? [r.answer] : []);
+    var board = Kit.h("div", { class: "ep-board", testid: isSentence ? "mode-sight-sentence" : "mode-sight-bubble" });
+    board.appendChild(Kit.h("div", { class: "ep-head" }, [
+      Kit.h("h2", { class: "ep-h2", text: cfg.title }),
+      Kit.h("div", { class: "ep-pills" }, [
+        cfg.stageLabel ? Kit.h("span", { class: "ep-pill", text: cfg.stageLabel }) : null,
+        Kit.h("span", { class: "ep-pill on", text: (isSentence ? "语境拼句 " : "高频词气泡 ") + (sightIdx + 1) + "/" + rounds.length })
+      ])
+    ]));
+
+    function speakSight(userInit) {
+      Kit.sfx.tap();
+      speakEn(r.speak, { userInitiated: !!userInit, essentialPrompt: !userInit, keepSubtitle: true });
+    }
+    board.appendChild(makeGuide(isSentence ? "绘本拼句" : "盲听抓气泡", r.prompt, function () { speakSight(true); }, "再听发音"));
+
+    if (!isSentence) {
+      var orb = Kit.h("button", { type: "button", class: "ep-orb", testid: "sight-orb" });
+      orb.innerHTML = BIG_SPK;
+      orb.appendChild(Kit.h("span", { text: "听高频词" }));
+      orb.addEventListener("click", function () { Kit.hop(orb); speakSight(true); });
+      board.appendChild(orb);
+
+      var bRow = Kit.h("div", { class: "sw-bubbles", testid: "sight-bubbles" });
+      r.options.forEach(function (opt) {
+        var b = Kit.h("button", { type: "button", class: "sw-bubble en-font", testid: "bubble-opt-" + opt.toLowerCase(), text: opt });
+        b.addEventListener("click", function () {
+          if (solved || run.finished) return;
+          if (opt.toLowerCase() === r.answer.toLowerCase()) {
+            b.classList.add("ok");
+            passSightRound("");
+          } else {
+            run.wrong({ round: sightIdx, picked: opt, expected: r.answer }, opt, r.answer);
+            b.classList.add("bad");
+            Kit.sfx.soft();
+            Kit.flash("再听一遍魔法音球，找找对应的气泡哦～", true);
+          }
+        });
+        bRow.appendChild(b);
+      });
+      board.appendChild(bRow);
+    } else {
+      var card = Kit.h("div", { class: "sw-sent-card", testid: "sentence-card" });
+      if (r.token) card.appendChild(tokenNode(r.token, 58));
+
+      var blankEl = Kit.h("span", { class: "sw-blank en-font", testid: "sentence-blank", text: "___" });
+      var line = Kit.h("div", { class: "sw-sent-line en-font" });
+      var tpl = String(r.sentence_template || "___");
+      var pieces = tpl.split("___");
+      if (pieces[0] && pieces[0].trim()) line.appendChild(Kit.h("span", { text: pieces[0].trim() }));
+      line.appendChild(blankEl);
+      if (pieces[1] && pieces[1].trim()) line.appendChild(Kit.h("span", { text: pieces[1].trim() }));
+      card.appendChild(line);
+      if (r.meaning) card.appendChild(Kit.h("div", { class: "sw-meaning", text: r.meaning }));
+      board.appendChild(card);
+
+      function tryWord(w, btnEl) {
+        if (solved || run.finished) return;
+        if (w.toLowerCase() === r.answer.toLowerCase()) {
+          blankEl.textContent = r.answer;
+          blankEl.classList.add("filled");
+          if (btnEl) btnEl.classList.add("sel");
+          passSightRound("");
+        } else {
+          run.wrong({ round: sightIdx, picked: w, expected: r.answer }, w, r.answer);
+          if (btnEl) Kit.shake(btnEl);
+          Kit.shake(blankEl);
+          Kit.sfx.soft();
+          Kit.flash("读一读整句话，换一个高频词试试看！", true);
+        }
+      }
+
+      blankEl.addEventListener("dragover", function (ev) { ev.preventDefault(); blankEl.classList.add("drag-over"); });
+      blankEl.addEventListener("dragleave", function () { blankEl.classList.remove("drag-over"); });
+      blankEl.addEventListener("drop", function (ev) {
+        ev.preventDefault();
+        blankEl.classList.remove("drag-over");
+        var w = ev.dataTransfer ? ev.dataTransfer.getData("text/plain") : "";
+        if (w) tryWord(w, null);
+      });
+
+      var wRow = Kit.h("div", { class: "tr-trays", testid: "sentence-word-tiles" });
+      r.options.forEach(function (opt) {
+        var btn = Kit.h("button", {
+          type: "button",
+          class: "tr-tile en-font",
+          draggable: "true",
+          testid: "word-tile-" + opt.toLowerCase(),
+          text: opt
+        });
+        btn.addEventListener("dragstart", function (ev) {
+          if (ev.dataTransfer) ev.dataTransfer.setData("text/plain", opt);
+        });
+        btn.addEventListener("click", function () { tryWord(opt, btn); });
+        wRow.appendChild(btn);
+      });
+      board.appendChild(wRow);
+    }
+
+    var vBar = Kit.h("div", { class: "sw-voice-bar" });
+    if (cfg.allowVoice) {
+      vBar.appendChild(Kit.VoiceCall.mountCue({ label: "也可开口跟读", hint: "点选或拖动即可通关，有麦克风也能大声读出英文词哦！" }));
+    }
+    vBar.appendChild(Kit.h("div", {
+      class: "sw-heard",
+      id: "sw-heard",
+      testid: "sw-heard",
+      text: cfg.allowVoice ? "静默点击即可过关，也可开口跟读英文词～" : "点选或拖动词块即可通关！"
+    }));
+    board.appendChild(vBar);
+    main.appendChild(board);
+
+    Kit.say(r.prompt, { text: r.prompt });
+    speakSight(false);
+    Kit.reportState({
+      template: "english_phonics_lab",
+      mode: "sight_words",
+      phase: isSentence ? "sentence_fill" : "bubble_catch",
+      allow_voice: !!cfg.allowVoice,
+      round_type: cfg.allowVoice ? "say" : "click",
+      blind: !isSentence,
+      round_index: sightIdx,
+      title: cfg.title,
+      target: r.answer,
+      prompt: r.prompt
+    });
+  }
+
+  /* ---------- 接入 #722 语音答题分流（供 sight_words 可选开口跟读使用） ---------- */
+  function handleTranscript(ev) {
+    if (!ev || !ev.transcript || cfg.mode !== "sight_words" || solved || run.finished) return;
+    var r = cfg.sightRounds[sightIdx];
+    if (!r) return;
+    var targets = [r.answer, r.full_sentence].concat(r.aliases || []).filter(Boolean);
+    var res = Kit.voiceMatch.matchText(ev.transcript, targets, { alternatives: ev.alternatives || [] });
+    var hb = Kit.$("sw-heard");
+    if (res.matched) {
+      if (hb) hb.textContent = "听到啦：「" + ev.transcript + "」✓";
+      Kit.emit("stage.voice_judge", {
+        outcome: "matched",
+        source: ev.source || "local_asr",
+        utterance_id: ev.utteranceId || "",
+        target: r.answer,
+        transcript: ev.transcript,
+        round_index: sightIdx,
+        title: cfg.title
+      });
+      passSightRound(ev.transcript);
+    } else {
+      if (hb) hb.textContent = "刚才听到：「" + ev.transcript + "」，再读一次或点选卡片～";
+      Kit.emit("stage.voice_judge", {
+        outcome: "unmatched",
+        source: ev.source || "local_asr",
+        utterance_id: ev.utteranceId || "",
+        target: r.answer,
+        transcript: ev.transcript,
+        round_index: sightIdx,
+        title: cfg.title
+      });
+    }
+  }
+
+  /* ---------- 初始化与入口 ---------- */
+  var DEFAULT_CARDS = [
+    { id: "a", letter: "a", display: "Aa", ipa: "/æ/", sound_cue: "ah", chant: "A says /æ/, /æ/ /æ/ apple!", word: "apple", meaning: "苹果", speak: "A, ah, apple", sound_speak: "ah, apple", token: "apple:red" },
+    { id: "b", letter: "b", display: "Bb", ipa: "/b/", sound_cue: "buh", chant: "B says /b/, /b/ /b/ bear!", word: "bear", meaning: "小熊", speak: "B, buh, bear", sound_speak: "buh, bear", token: "bear:brown" },
+    { id: "c", letter: "c", display: "Cc", ipa: "/k/", sound_cue: "kuh", chant: "C says /k/, /k/ /k/ cat!", word: "cat", meaning: "小猫", speak: "C, kuh, cat", sound_speak: "kuh, cat", token: "cat:orange" }
+  ];
+
+  function normalize(a) {
+    a = Kit.isObj(a) ? a : {};
+    var okModes = { letter_sounds: 1, cvc_train: 1, magic_e: 1, sight_words: 1 };
+    var mode = okModes[a.mode] ? a.mode : "letter_sounds";
+    var cards = Kit.arr(a.cards, 12);
+    if (mode === "letter_sounds" && !cards.length) cards = DEFAULT_CARDS;
+    return {
+      title: Kit.str(a.title, "自然拼读魔法岛", 56),
+      theme: a.theme || "meadow",
+      mode: mode,
+      focus: Kit.str(a.focus, "sound", 16),
+      stageLabel: Kit.str(a.stage_label, "", 40),
+      voice: a.voice !== false,
+      allowVoice: a.allow_voice !== false,
+      seed: Kit.int(a.seed, 797, 1, 999999),
+      idleSec: a.idle_sec,
+      cards: cards,
+      cvcRounds: Kit.arr(a.cvc_rounds, 10),
+      magicRounds: Kit.arr(a.magic_rounds, 10),
+      sightRounds: Kit.arr(a.sight_rounds, 10)
+    };
+  }
+
+  Kit.chrome("自然拼读魔法岛");
+  main = Kit.$("main");
+
+  Kit.bridge({
+    init: function (a) {
+      cfg = normalize(a);
+      Kit.theme(cfg.theme);
+      Kit.voiceOn = cfg.voice;
+      Kit.$("badge-text").textContent = cfg.title;
+      practicedItems = [];
+      cardIdx = 0; seenCards = {}; quizIdx = 0;
+      cvcIdx = 0; magicIdx = 0; sightIdx = 0;
+      if (run && typeof run.dispose === "function") run.dispose();
+      run = new Kit.Run("english_phonics_lab", { idleSec: cfg.idleSec });
+
+      if (cfg.mode === "sight_words" && cfg.allowVoice) {
+        Kit.VoiceCall.on("transcript", handleTranscript);
+      }
+
+      if (cfg.mode === "letter_sounds") {
+        phase = "explore";
+        quizList = Kit.shuffle(cfg.cards.slice(), Kit.rng(cfg.seed)).slice(0, Math.min(4, cfg.cards.length));
+        renderLetterExplore();
+      } else if (cfg.mode === "cvc_train") {
+        phase = "build";
+        renderCvcTrain();
+      } else if (cfg.mode === "magic_e") {
+        phase = "transform";
+        renderMagicRound();
+      } else if (cfg.mode === "sight_words") {
+        phase = "play";
+        renderSightRound();
+      }
+    },
+    act: function (action, payload) {
+      if (action === "voice_answer" && payload && payload.accepted && cfg.mode === "sight_words") {
+        passSightRound(Kit.str(payload.spoken, "", 40));
+      } else if (action === "show_hint") {
+        Kit.flash("再点一次听发音按钮，跟着节奏拼一拼吧！");
+      }
+    },
+    touch: function () { if (run) run.touch(); }
+  });
+})();
+</script>
+</body>
+</html>

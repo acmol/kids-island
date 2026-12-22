@@ -15,11 +15,17 @@ if str(ROOT) not in sys.path:
 from backend.app.courses import PACK_ID_RE, Pack  # noqa: E402
 from backend.app.knowledge import LessonMeta, load_knowledge_catalog, validate_meta_against_catalog  # noqa: E402
 from backend.app.pinyin_rules import apply_tone_mark, blend_syllable  # noqa: E402
+from backend.app.phonics_rules import (  # noqa: E402
+    validate_cvc_round,
+    validate_letter_sounds_args,
+    validate_magic_e_round,
+    validate_sight_round,
+)
 from tools.block_maze_solver import parse_level, solve_best_program  # noqa: E402
 
 SCHEMAS_DIR = ROOT / "templates" / "schemas"
 KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic",
-    "life_math_studio", "pinyin_magic", "poetry_garden",
+    "life_math_studio", "pinyin_magic", "english_phonics_lab", "poetry_garden",
     "science_lab",
     "ai_theater", "story_theater", "block_maze", "classify_lab")
 
@@ -392,6 +398,35 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
                 elif rt == "meaning_quest":
                     if r.get("answer") not in (r.get("options") or []):
                         errors.append(f"{lesson_id} round#{idx}: meaning_quest answer {r.get('answer')!r} not in options={r.get('options')}")
+
+    elif template == "english_phonics_lab":
+        mode = str(args.get("mode") or "")
+        if mode == "letter_sounds":
+            for e in validate_letter_sounds_args(args):
+                errors.append(f"{lesson_id}: {e}")
+        elif mode == "cvc_train":
+            rounds = args.get("cvc_rounds") or []
+            if not rounds:
+                errors.append(f"{lesson_id}: english_phonics_lab mode=cvc_train requires non-empty cvc_rounds")
+            for idx, r in enumerate(rounds, 1):
+                for e in validate_cvc_round(r):
+                    errors.append(f"{lesson_id} cvc_round#{idx}: {e}")
+        elif mode == "magic_e":
+            rounds = args.get("magic_rounds") or []
+            if not rounds:
+                errors.append(f"{lesson_id}: english_phonics_lab mode=magic_e requires non-empty magic_rounds")
+            for idx, r in enumerate(rounds, 1):
+                for e in validate_magic_e_round(r):
+                    errors.append(f"{lesson_id} magic_round#{idx}: {e}")
+        elif mode == "sight_words":
+            rounds = args.get("sight_rounds") or []
+            if not rounds:
+                errors.append(f"{lesson_id}: english_phonics_lab mode=sight_words requires non-empty sight_rounds")
+            for idx, r in enumerate(rounds, 1):
+                for e in validate_sight_round(r):
+                    errors.append(f"{lesson_id} sight_round#{idx}: {e}")
+        else:
+            errors.append(f"{lesson_id}: english_phonics_lab unknown mode {mode!r}")
 
 
 def validate_course_pack(

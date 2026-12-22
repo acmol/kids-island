@@ -3,7 +3,7 @@
 ## 验收范围与检查项
 1. **构建、Schema 与全站一致性**
    - `python3 tools/build_templates.py --check` 通过；
-   - `python3 tools/check_knowledge_coverage.py` 0 错误，全站 611 关 100% 含合法 Meta，6 大语文古诗/成语/小古文 KP 全部 ≥ 3 关覆盖；
+   - `python3 tools/check_knowledge_coverage.py` 0 错误，全站 635 关（含 #797 英语 24 关与 #796 古诗词/成语/小古文 20 关）100% 含合法 Meta，6 大语文古诗/成语/小古文 KP 全部 ≥ 3 关覆盖，英语自然拼读 13/22 覆盖零回退；
    - `python3 tools/validate_master_syllabus.py --json` 0 错误，未改动 `knowledge_catalog.json` 与 `master_syllabus.json`。
 2. **后端专项与全量回归**
    - `pytest backend/tests/test_poetry_garden.py` 全部通过（含 5 组反向变异断言）；

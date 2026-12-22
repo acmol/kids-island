@@ -42,6 +42,7 @@ from .knowledge import (
     validate_meta_against_catalog,
 )
 from .pinyin_rules import load_pinyin_curriculum, validate_pinyin_pack_coverage
+from .phonics_rules import load_phonics_curriculum_summary, validate_english_pack_coverage
 from .stage import StageHub, parse_command
 from .tonglu import TongluSiteProvider
 
@@ -1138,6 +1139,27 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "coverage": coverage,
         }
 
+    @app.get("/api/knowledge/phonics", tags=["knowledge"])
+    def knowledge_phonics_curriculum(
+        stage: str | None = Query(default=None, max_length=40),
+        pack_id: str = Query(default="english", max_length=64),
+    ):
+        """弱网按需查询自然拼读魔法岛 K–G2 教学大纲与实时课程覆盖审计。"""
+        lp = _pack_or_404(pack_id)
+        cur = load_phonics_curriculum_summary()
+        stages = list(cur.get("stages") or [])
+        if stage:
+            stages = [s for s in stages if s.get("id") == stage]
+            if not stages:
+                raise HTTPException(404, f"未知自然拼读阶段 {stage!r}")
+        raw_pack = lp.pack.model_dump()
+        coverage = validate_english_pack_coverage(raw_pack)
+        return {
+            **cur,
+            "stages": stages,
+            "coverage": coverage,
+        }
+
     # ---- 分年级全量识字大纲按需懒加载（目标 #791 + #737 弱网红线） ----
     def _hanzi_progress_for_profile(
         conn: sqlite3.Connection, owner: str | None, profile_id: int | None
@@ -1905,6 +1927,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "分类": "classify_lab", "小ai": "classify_lab",
             "识字": "hanzi_magic", "汉字": "hanzi_magic", "认字": "hanzi_magic",
             "造字": "hanzi_magic", "拼字": "hanzi_magic", "手电筒": "hanzi_magic", "魔法剧场": "hanzi_magic",
+            "自然拼读": "english_phonics_lab", "英语": "english_phonics_lab", "英文": "english_phonics_lab",
+            "phonics": "english_phonics_lab", "字母": "english_phonics_lab", "cvc": "english_phonics_lab",
+            "magic-e": "english_phonics_lab", "魔法e": "english_phonics_lab", "高频词": "english_phonics_lab",
+            "sight words": "english_phonics_lab", "二合字母": "english_phonics_lab",
             "拼音": "pinyin_magic", "声母": "pinyin_magic", "韵母": "pinyin_magic", "声调": "pinyin_magic",
             "拼读": "pinyin_magic", "整体认读": "pinyin_magic", "摘帽子": "pinyin_magic",
             "说话": "speak_quest", "开口": "speak_quest", "口令": "speak_quest", "念字": "speak_quest",

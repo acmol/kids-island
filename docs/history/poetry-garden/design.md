@@ -1,8 +1,8 @@
 # 目标 #796（G-P0-04）古诗词花园与成语寓言互动剧场设计文档
 
-## 1. 需求定位与零冲突边界
+## 1. 需求定位与模块化边界
 - 源自 `#790`（`acmol/kids-island#31`）K–G5 补齐路线图 `G-P0-04`，在 `#793`（173 KP 知识图谱底座）之上补齐小学 1–5 年级古诗词、成语寓言与小古文语文核心体验。
-- **零冲突架构**：不修改 `backend/data/knowledge_catalog.json`、`data/curriculum/master_syllabus.json` 与 `courses/island/course-pack.json`，全部 20 节分级关卡通过 `courses/island/weeks/poetry_garden.json`（周号 51–55）由 `CourseStore._merge_week_modules()` 自动加载，与并行 `#797`（英语自然拼读）零冲突。
+- **模块化隔离与主干解冲突**：不修改 `backend/data/knowledge_catalog.json`、`data/curriculum/master_syllabus.json` 与 `courses/island/course-pack.json`，全部 20 节分级关卡通过 `courses/island/weeks/poetry_garden.json`（周号 51–55）由 `CourseStore._merge_week_modules()` 自动加载；在 `#797`（英语自然拼读，`7b72e380`）合入主干后，已同步对齐 `origin/master` 并妥善合并 `director.py`、`main.py`、`test_courses.py`、`validator.py` 4 个共享注册/测试文件，确保 `#797` 自然拼读魔法岛 100% 零回退。
 
 ## 2. 通用国风交互模板 `poetry_garden`
 - 源文件：`templates_src/poetry_garden.src.html` → `templates/poetry_garden.html`（`tools/build_templates.py --check` 强校验一致）；

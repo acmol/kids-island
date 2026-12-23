@@ -616,6 +616,7 @@ class DirectorEngine:
                 return self._lesson_to_commands(nxt[0], nxt[1], f"好呀！波波马上带你跳到「{nxt[1].title}」！")
 
         nav_rules = [
+            (("查字典", "字典", "音序", "部首", "检字表", "多音字", "近义词", "反义词", "成语接龙", "成语擂台", "词语擂台", "词语辨析", "感情色彩", "褒义", "贬义"), {"template": "idiom_vocab_arena"}),
             (("造句", "句型", "语法", "标点", "句号", "问号", "感叹号", "把字句", "被字句", "关联词", "病句", "修辞", "扩句", "缩句", "反问句"), {"template": "sentence_builder"}),
             (("古诗", "诗词", "飞花令", "成语", "寓言", "小古文", "文言文", "竹简", "断句", "司马光", "守株待兔", "精卫填海", "自相矛盾", "杨氏之子", "王戎"), {"template": "poetry_garden"}),
             (("自然拼读", "phonics", "英语", "英文", "cvc", "magic-e", "高频词", "sight words", "字母音"), {"template": "english_phonics_lab"}),

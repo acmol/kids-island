@@ -10,6 +10,74 @@
 
 const STORAGE_KEY = "kids-island:call-enabled";
 const BACKPRESSURE_BYTES = 512 * 1024;
+const SDK_CONNECTED_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted"]);
+
+export function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true } = {}) {
+  const s = sdkState && typeof sdkState === "object" ? sdkState : {};
+  const explicitOff = !!(s.explicitOff || s.voiceExplicitOff);
+  if (!requestedEnabled || explicitOff) {
+    return {
+      enabled: false,
+      status: "disabled",
+      reason: "已关闭通话",
+      errorCode: "",
+      micError: false,
+    };
+  }
+
+  const rawState = String(s.voiceState || s.state || "off").toLowerCase();
+  const okFlag = typeof s.ok === "boolean" ? s.ok : null;
+  const micError = !!(s.micError || s.voiceMicError);
+  const errorCode = String(s.errorCode || s.voiceErrorCode || "");
+  const detail = String(s.voiceDetail || s.detail || s.voiceError || s.error || "").trim().slice(0, 200);
+  const active = !!(s.voiceActive || s.active);
+
+  if (okFlag === false || rawState === "error" || micError) {
+    const isDenied =
+      errorCode === "denied" ||
+      errorCode === "policy-blocked" ||
+      (micError && errorCode !== "no-device");
+    const status = isDenied ? "denied" : "error";
+    const fallbackReason = isDenied
+      ? "麦克风权限被拒绝，请在浏览器允许麦克风后重试"
+      : "语音连接失败，请稍后点击重试";
+    return {
+      enabled: false,
+      status,
+      reason: detail || fallbackReason,
+      errorCode: errorCode || (isDenied ? "denied" : "connect-failed"),
+      micError,
+    };
+  }
+
+  if (SDK_CONNECTED_STATES.has(rawState) || (active && rawState !== "off" && rawState !== "connecting")) {
+    return {
+      enabled: true,
+      status: "connected",
+      reason: "与波波实时通话中（同路平台 SDK）",
+      errorCode: "",
+      micError: false,
+    };
+  }
+
+  if (rawState === "connecting") {
+    return {
+      enabled: true,
+      status: "connecting",
+      reason: detail || "正在连接波波语音通话…",
+      errorCode: "",
+      micError: false,
+    };
+  }
+
+  return {
+    enabled: false,
+    status: "standby",
+    reason: detail || "等待点击唤醒语音",
+    errorCode: "",
+    micError: false,
+  };
+}
 
 export function checkMicPolicy() {
   try {
@@ -67,6 +135,8 @@ export class VoiceCallClient {
     this.enabled = readPreference();
     this.status = this.enabled ? "standby" : "disabled";
     this.reason = "";
+    this.errorCode = "";
+    this.micError = false;
     this.config = null;
     this.ws = null;
     this.wsReady = false;
@@ -108,16 +178,38 @@ export class VoiceCallClient {
     }
   }
 
+  applySdkVoiceState(sdkState, { requestedEnabled = true } = {}) {
+    const mapped = mapSdkVoiceStateToCallState(sdkState, { requestedEnabled });
+    this.enabled = mapped.enabled;
+    this.status = mapped.status;
+    this.reason = mapped.reason;
+    this.errorCode = mapped.errorCode;
+    this.micError = mapped.micError;
+    this._notify();
+    return this.getState();
+  }
+
   async setEnabled(next) {
     const flag = !!next;
     this.enabled = flag;
     savePreference(flag);
     if (window.__kidsSupaiSdkVoiceOwned && window.__kidsSupaiSdk) {
-      await window.__kidsSupaiSdk.setVoiceEnabled(flag);
-      this.status = flag ? "connected" : "disabled";
-      this.reason = flag ? "与波波实时通话中（同路平台 SDK）" : "已关闭通话";
+      if (!flag) {
+        await window.__kidsSupaiSdk.setVoiceEnabled(false);
+        this.status = "disabled";
+        this.reason = "已关闭通话";
+        this.errorCode = "";
+        this.micError = false;
+        this._notify();
+        return this.getState();
+      }
+      this.status = "connecting";
+      this.reason = "正在连接波波语音通话…";
+      this.errorCode = "";
+      this.micError = false;
       this._notify();
-      return this.getState();
+      const res = await window.__kidsSupaiSdk.setVoiceEnabled(true);
+      return this.applySdkVoiceState(res, { requestedEnabled: true });
     }
     if (!flag) {
       this.disconnect("disabled", "已关闭通话");
@@ -128,6 +220,9 @@ export class VoiceCallClient {
   }
 
   async toggle() {
+    if (this.status === "denied" || this.status === "error" || this.status === "standby") {
+      return this.setEnabled(true);
+    }
     return this.setEnabled(!this.enabled);
   }
 
@@ -421,9 +516,19 @@ export class VoiceCallClient {
   async connect({ auto = false } = {}) {
     if (!this.enabled) return;
     if (window.__kidsSupaiSdkVoiceOwned) {
-      this.status = "connected";
-      this.reason = "与波波实时通话中（同路平台 SDK）";
-      this._notify();
+      const sdkState = window.__kidsSupaiSdk && typeof window.__kidsSupaiSdk.getState === "function"
+        ? window.__kidsSupaiSdk.getState()
+        : null;
+      if (sdkState) {
+        this.applySdkVoiceState(sdkState, { requestedEnabled: !sdkState.voiceExplicitOff });
+      } else {
+        this.enabled = false;
+        this.status = "standby";
+        this.reason = "等待点击唤醒语音";
+        this.errorCode = "";
+        this.micError = false;
+        this._notify();
+      }
       return;
     }
     if (this.connecting) return;
@@ -498,6 +603,8 @@ export class VoiceCallClient {
       uplinkPaused: this.uplinkPaused,
       uplinkPauseReason: this.uplinkPauseReason,
       reason: this.reason,
+      errorCode: this.errorCode,
+      micError: this.micError,
       clientId: this.clientId,
     };
   }

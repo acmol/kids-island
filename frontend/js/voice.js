@@ -113,11 +113,17 @@ export class VoiceCompanion {
         this._emit();
         return this.getState();
       }
-      // 若同路平台官方 SupaiSiteSDK 已接管同源语音通话，避免重复建立第二条 WS
+      // 若同路平台官方 SupaiSiteSDK 已接管同源语音通话，避免重复建立第二条 WS，并对照 SDK 真实状态
       if (window.__kidsSupaiSdkVoiceOwned) {
-        this.state.callActive = !this.state.userDisabled;
-        this.state.mode = this.state.userDisabled ? "user_off" : "tonglu_vcall";
-        this.state.fallbackReason = null;
+        const sdkState = window.__kidsSupaiSdk && typeof window.__kidsSupaiSdk.getState === "function"
+          ? window.__kidsSupaiSdk.getState()
+          : null;
+        const isErr = !!(sdkState && (sdkState.voiceState === "error" || sdkState.voiceMicError));
+        const isActive = !!(sdkState && sdkState.voiceActive && !isErr);
+        const explicitOff = !!(this.state.userDisabled || (sdkState && sdkState.voiceExplicitOff));
+        this.state.callActive = !explicitOff && isActive;
+        this.state.mode = explicitOff ? "user_off" : (isErr ? "voice_error" : (isActive ? "tonglu_vcall" : "local_fallback"));
+        this.state.fallbackReason = isErr ? (sdkState.voiceErrorCode || "sdk_voice_error") : null;
         this._emit();
         return this.getState();
       }

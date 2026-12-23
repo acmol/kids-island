@@ -476,14 +476,20 @@ async function refreshProfile() {
 /* ---------- 舞台 / 字幕 / SSE ---------- */
 function renderCallButton(vs) {
   if (!dom.btnCall || !vs) return;
-  const on = !!vs.enabled;
+  const isError = vs.status === "denied" || vs.status === "error";
+  const on = !!vs.enabled && !isError;
   dom.btnCall.classList.toggle("on", on);
-  dom.btnCall.classList.toggle("off", !on);
+  dom.btnCall.classList.toggle("off", !on && !isError);
+  dom.btnCall.classList.toggle("error", isError);
+  dom.btnCall.classList.toggle("denied", vs.status === "denied");
   dom.btnCall.classList.toggle("live", vs.status === "connected" || vs.status === "mic_only");
   dom.btnCall.setAttribute("aria-pressed", on ? "true" : "false");
   dom.btnCall.dataset.callStatus = vs.status || "standby";
   if (dom.callLabel) {
-    if (!on) dom.callLabel.textContent = "已关麦";
+    if (vs.status === "denied") dom.callLabel.textContent = "麦离线";
+    else if (vs.status === "error") dom.callLabel.textContent = "已离线";
+    else if (vs.status === "connecting") dom.callLabel.textContent = "准备中";
+    else if (!on) dom.callLabel.textContent = "已关麦";
     else if (vs.status === "connected") dom.callLabel.textContent = "通话中";
     else if (vs.status === "mic_only") dom.callLabel.textContent = "麦已开";
     else dom.callLabel.textContent = "通话开";
@@ -572,6 +578,7 @@ function updateVoiceUi(vstate) {
   if (dom.talkVcallStatus) {
     const labelMap = {
       tonglu_vcall: "同路常开语音通话：已连接（随时可说）",
+      voice_error: "同路语音暂未连上（请检查麦克风权限或稍后重试）",
       local_fallback: "本地语音伴随模式（人工点播与快捷对话均可用）",
       user_off: "常开通话已手动关闭（点右侧可随时重开）",
       offline: "离线人工游玩模式（课程与记分正常可用）",
@@ -1203,21 +1210,22 @@ function setupStageAndSubtitles() {
     onAction: (name, params) => handleSupaiSdkAction(name, params),
     onNavigate: (url) => handleSupaiSdkNavigate(url),
     onVoiceState: (vs) => {
+      const sdkStateName = String((vs && vs.state) || "").toLowerCase();
+      const isSdkError = sdkStateName === "error" || !!(vs && vs.micError);
       if (vs && vs.voiceOwned && state.voice) {
         state.voice.state.platformSupported = true;
         state.voice.state.userDisabled = !!vs.explicitOff;
-        state.voice.state.callActive = !!vs.active;
-        state.voice.state.mode = vs.explicitOff ? "user_off" : (vs.active ? "tonglu_vcall" : "local_fallback");
+        state.voice.state.callActive = !isSdkError && !!vs.active;
+        state.voice.state.mode = vs.explicitOff
+          ? "user_off"
+          : (isSdkError ? "voice_error" : (vs.active ? "tonglu_vcall" : "local_fallback"));
+        state.voice.state.fallbackReason = isSdkError ? (vs.errorCode || "sdk_voice_error") : null;
         updateVoiceUi(state.voice.getState());
       }
       if (vs && vs.voiceOwned && state.voiceCall) {
-        state.voiceCall.enabled = !vs.explicitOff;
-        state.voiceCall.status = vs.explicitOff ? "disabled" : (vs.active ? "connected" : "standby");
-        state.voiceCall.reason = vs.detail || (vs.active ? "与波波实时通话中" : "等待点击唤醒语音");
-        renderCallButton(state.voiceCall.getState());
+        state.voiceCall.applySdkVoiceState(vs, { requestedEnabled: !vs.explicitOff });
       }
-      syncVoiceCallAudioSuppression(`sdk_voice:${(vs && vs.state) || "unknown"}`);
-      const sdkStateName = String((vs && vs.state) || "").toLowerCase();
+      syncVoiceCallAudioSuppression(`sdk_voice:${sdkStateName || "unknown"}`);
       if (state.subtitle) {
         state.subtitle.setAssistantSpeaking(sdkStateName === "speaking");
       }
@@ -3957,7 +3965,11 @@ function bindUi() {
       state.sfx.play("tap");
       if (!state.voiceCall) return;
       const vs = await state.voiceCall.toggle();
-      toast(vs.enabled ? (vs.reason || "波波语音通话已开启") : "波波语音通话已关闭", 1800);
+      if (vs.status === "denied" || vs.status === "error") {
+        toast(vs.reason || "语音连接失败，请检查麦克风权限后重试", 2800);
+      } else {
+        toast(vs.enabled ? (vs.reason || "波波语音通话已开启") : "波波语音通话已关闭", 1800);
+      }
     });
   }
   if (dom.btnBoboTalk) {
@@ -3973,9 +3985,13 @@ function bindUi() {
       state.sfx.play("tap");
       if (!state.voice) return;
       const cur = state.voice.getState();
-      const nextEnabled = cur.userDisabled;
+      const nextEnabled = cur.userDisabled || cur.mode === "voice_error";
       if (window.__kidsSupaiSdkVoiceOwned && state.supaiSdk) {
-        await state.supaiSdk.setVoiceEnabled(nextEnabled);
+        const res = await state.supaiSdk.setVoiceEnabled(nextEnabled);
+        if (nextEnabled && res && res.ok === false) {
+          toast(res.detail || res.error || "语音连接失败，请检查麦克风权限后重试", 2800);
+          return;
+        }
       }
       state.voice.setUserCallEnabled(nextEnabled);
     });

@@ -9,6 +9,77 @@
  *    供专属 Agent 或隔离沙箱 JS 安全调用，严禁泄露家长锁与敏感凭据。
  */
 
+const CONNECTED_VOICE_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted"]);
+
+export function isSdkVoiceConnectedState(stateName) {
+  return CONNECTED_VOICE_STATES.has(String(stateName || "").toLowerCase());
+}
+
+export function classifySdkVoiceError(source) {
+  const src = source && typeof source === "object" ? source : { message: source != null ? String(source) : "" };
+  const name = String(src.name || src.errorCode || src.code || "").trim();
+  const rawDetail = String(src.detail || src.error || src.message || "").trim().slice(0, 160);
+  const low = `${name} ${rawDetail}`.toLowerCase();
+
+  const isPolicy = low.includes("permissions policy") || low.includes("policy-blocked") || low.includes("policy");
+  const isDenied =
+    name === "NotAllowedError" ||
+    name === "PermissionDeniedError" ||
+    name === "SecurityError" ||
+    low.includes("notallowed") ||
+    low.includes("permission denied") ||
+    low.includes("denied") ||
+    rawDetail.includes("拒绝") ||
+    rawDetail.includes("未授权") ||
+    rawDetail.includes("麦克风权限");
+  const isNoDevice =
+    name === "NotFoundError" ||
+    name === "DevicesNotFoundError" ||
+    low.includes("notfound") ||
+    low.includes("no device") ||
+    rawDetail.includes("未检测到麦克风");
+  const micError = !!(
+    src.micError ||
+    isPolicy ||
+    isDenied ||
+    isNoDevice ||
+    name === "NotReadableError" ||
+    name === "TrackStartError" ||
+    low.includes("microphone") ||
+    low.includes("getusermedia") ||
+    rawDetail.includes("麦克风")
+  );
+
+  let code = "connect-failed";
+  let friendly = "语音连接失败，请稍后点击重试";
+  if (isPolicy) {
+    code = "policy-blocked";
+    friendly = "麦克风权限被站点策略限制，请稍后再试";
+  } else if (isDenied) {
+    code = "denied";
+    friendly = "麦克风权限被拒绝，请在浏览器允许麦克风后重试";
+  } else if (isNoDevice) {
+    code = "no-device";
+    friendly = "未检测到可用麦克风，请检查设备后重试";
+  } else if (micError) {
+    code = "mic-error";
+    friendly = "麦克风启动失败，请检查权限或设备后重试";
+  }
+
+  const hasCjk = /[\u4e00-\u9fff]/.test(rawDetail);
+  const detail = rawDetail
+    ? (hasCjk ? rawDetail : `${friendly}（${rawDetail}）`).slice(0, 200)
+    : friendly;
+
+  return {
+    code,
+    micError,
+    message: friendly,
+    detail,
+    rawDetail,
+  };
+}
+
 // 内联轻量能力探测，避免首屏静态 import 28KB 的 speak-voice-router.js（目标 #737 按需懒加载）
 export function detectUplinkPauseCapability(sdk) {
   const hasWinSupai = typeof window !== "undefined" && window.supai && typeof window.supai.setUplinkPaused === "function";
@@ -243,6 +314,9 @@ export class SupaiSdkBridge {
       voiceActive: false,
       voiceMuted: false,
       voiceExplicitOff: false,
+      voiceMicError: false,
+      voiceErrorCode: "",
+      voiceError: "",
       uplinkPaused: false,
       uplinkPauseMethod: "none",
       uplinkPauseReason: "",
@@ -291,15 +365,62 @@ export class SupaiSdkBridge {
           ? async (opts) => this.captureCanvasDataUrl(opts || {})
           : undefined,
         onVoiceState: (vs) => {
-          this.state.voiceState = (vs && vs.state) || "off";
-          this.state.voiceDetail = (vs && vs.detail) || "";
-          this.state.voiceActive = !!(vs && vs.active);
-          this.state.voiceMuted = !!(vs && vs.muted);
+          const stateName = String((vs && vs.state) || "off").toLowerCase();
+          const isErr = stateName === "error" || !!(vs && vs.micError);
           if (vs && typeof vs.uplinkPaused === "boolean") {
             this.state.uplinkPaused = vs.uplinkPaused;
           }
+          if (isErr) {
+            const classified = classifySdkVoiceError(vs);
+            this.state.voiceState = "error";
+            this.state.voiceDetail = classified.detail;
+            this.state.voiceActive = false;
+            this.state.voiceMuted = false;
+            this.state.voiceExplicitOff = !!(vs && vs.explicitOff);
+            this.state.voiceMicError = classified.micError;
+            this.state.voiceErrorCode = classified.code;
+            this.state.voiceError = classified.message;
+            console.info("[kids-island][voice-sdk] onVoiceState error", {
+              code: classified.code,
+              micError: classified.micError,
+              detail: classified.detail.slice(0, 80),
+            });
+            this.onVoiceState({
+              ...vs,
+              state: "error",
+              active: false,
+              muted: false,
+              explicitOff: this.state.voiceExplicitOff,
+              micError: classified.micError,
+              errorCode: classified.code,
+              error: classified.message,
+              detail: classified.detail,
+              voiceOwned: this.state.voiceOwned,
+            });
+            return;
+          }
+          this.state.voiceState = stateName;
+          this.state.voiceDetail = (vs && vs.detail) ? String(vs.detail).slice(0, 200) : "";
+          this.state.voiceActive = vs && typeof vs.active === "boolean"
+            ? vs.active
+            : isSdkVoiceConnectedState(stateName);
+          this.state.voiceMuted = !!(vs && vs.muted);
           this.state.voiceExplicitOff = !!(vs && vs.explicitOff);
-          this.onVoiceState({ ...vs, voiceOwned: this.state.voiceOwned });
+          this.state.voiceMicError = false;
+          this.state.voiceErrorCode = "";
+          this.state.voiceError = "";
+          this.onVoiceState({
+            ...vs,
+            state: this.state.voiceState,
+            detail: this.state.voiceDetail,
+            active: this.state.voiceActive,
+            muted: this.state.voiceMuted,
+            explicitOff: this.state.voiceExplicitOff,
+            micError: false,
+            errorCode: "",
+            error: "",
+            voiceOwned: this.state.voiceOwned,
+          });
         },
         onTranscript: (tr) => {
           this.onTranscript(tr);
@@ -323,18 +444,21 @@ export class SupaiSdkBridge {
       }
       const ownsVoice = !!(this.state.status === "connected" && this.state.permissions.includes("voice:call"));
       this.state.voiceOwned = ownsVoice;
-      if (this.sdk && typeof this.sdk.isVoiceActive === "function" && this.sdk.isVoiceActive()) {
+      if (this.state.voiceState !== "error" && this.sdk && typeof this.sdk.isVoiceActive === "function" && this.sdk.isVoiceActive()) {
         this.state.voiceActive = true;
         if (this.state.voiceState === "off") this.state.voiceState = "listening";
       }
       window.__kidsSupaiSdkVoiceOwned = ownsVoice;
       window.__kidsSupaiSdk = this;
-      // 补发一次带最新 voiceOwned/voiceActive 的回调，避免 sdk.init() 内部同步回调时 voiceOwned 尚未就绪
+      // 补发一次带最新 voiceOwned/voiceActive/error 的回调，避免 sdk.init() 内部同步回调时 voiceOwned 尚未就绪
       this.onVoiceState({
         state: this.state.voiceState,
         detail: this.state.voiceDetail,
         active: this.state.voiceActive,
         explicitOff: this.state.voiceExplicitOff,
+        micError: this.state.voiceMicError,
+        errorCode: this.state.voiceErrorCode,
+        error: this.state.voiceError,
         voiceOwned: this.state.voiceOwned,
       });
       return this.getState();
@@ -372,13 +496,187 @@ export class SupaiSdkBridge {
   }
 
   async setVoiceEnabled(enabled) {
-    if (!this.sdk) return this.getState();
-    if (enabled) {
-      await this.sdk.startVoice({ explicit: true }).catch(() => {});
-    } else {
-      this.sdk.stopVoice();
+    const flag = !!enabled;
+    if (!this.sdk) {
+      if (flag) {
+        return {
+          ...this.getState(),
+          ok: false,
+          connected: false,
+          error: "语音服务未就绪",
+          errorCode: "sdk-unavailable",
+          micError: false,
+          detail: "语音服务未就绪",
+        };
+      }
+      return { ...this.getState(), ok: true, connected: false, error: "", errorCode: "", micError: false };
     }
-    return this.getState();
+    if (!flag) {
+      this.state.voiceMicError = false;
+      this.state.voiceErrorCode = "";
+      this.state.voiceError = "";
+      this.sdk.stopVoice();
+      this.state.voiceActive = false;
+      this.state.voiceExplicitOff = true;
+      this.state.voiceState = "off";
+      return { ...this.getState(), ok: true, connected: false, error: "", errorCode: "", micError: false };
+    }
+
+    this.state.voiceMicError = false;
+    this.state.voiceErrorCode = "";
+    this.state.voiceError = "";
+    try {
+      const res = await this.sdk.startVoice({ explicit: true });
+      const resFailed = res === false || (res && typeof res === "object" && res.ok === false);
+      const stateFailed = this.state.voiceState === "error" || this.state.voiceMicError;
+      if (resFailed || stateFailed) {
+        const errSource = (res && typeof res === "object" && (res.error || res.detail || res.micError || res.code || res.name))
+          ? {
+              ...res,
+              detail: res.detail || res.error || this.state.voiceDetail || this.state.voiceError,
+              micError: !!(res.micError || this.state.voiceMicError),
+              errorCode: res.errorCode || res.code || this.state.voiceErrorCode,
+            }
+          : {
+              state: "error",
+              detail: this.state.voiceDetail || this.state.voiceError,
+              micError: this.state.voiceMicError,
+              errorCode: this.state.voiceErrorCode,
+            };
+        const classified = classifySdkVoiceError(errSource);
+        this.state.voiceState = "error";
+        this.state.voiceActive = false;
+        this.state.voiceExplicitOff = false;
+        this.state.voiceMicError = classified.micError;
+        this.state.voiceErrorCode = classified.code;
+        this.state.voiceError = classified.message;
+        this.state.voiceDetail = classified.detail;
+        console.info("[kids-island][voice-sdk] startVoice failed result", {
+          code: classified.code,
+          micError: classified.micError,
+          detail: classified.detail.slice(0, 80),
+        });
+        this.onVoiceState({
+          state: "error",
+          active: false,
+          muted: false,
+          explicitOff: false,
+          micError: classified.micError,
+          errorCode: classified.code,
+          error: classified.message,
+          detail: classified.detail,
+          voiceOwned: this.state.voiceOwned,
+        });
+        return {
+          ...this.getState(),
+          ok: false,
+          connected: false,
+          error: classified.message,
+          errorCode: classified.code,
+          micError: classified.micError,
+          detail: classified.detail,
+        };
+      }
+
+      const sdkSaysActive = typeof this.sdk.isVoiceActive === "function" && !!this.sdk.isVoiceActive();
+      const connected = isSdkVoiceConnectedState(this.state.voiceState) || this.state.voiceActive || sdkSaysActive;
+      if (connected) {
+        if (this.state.voiceState === "off" || !this.state.voiceState) {
+          this.state.voiceState = "listening";
+        }
+        this.state.voiceActive = true;
+        this.state.voiceExplicitOff = false;
+        return {
+          ...this.getState(),
+          ok: true,
+          connected: true,
+          pending: false,
+          error: "",
+          errorCode: "",
+          micError: false,
+        };
+      }
+
+      if (this.state.voiceState === "connecting") {
+        return {
+          ...this.getState(),
+          ok: true,
+          connected: false,
+          pending: true,
+          error: "",
+          errorCode: "",
+          micError: false,
+        };
+      }
+
+      // startVoice 未抛错但也未进入 listening/connected/connecting，按失败处理避免误显通话中
+      const fallback = classifySdkVoiceError({ detail: this.state.voiceDetail || "语音未成功连接，请点击重试" });
+      this.state.voiceState = "error";
+      this.state.voiceActive = false;
+      this.state.voiceExplicitOff = false;
+      this.state.voiceMicError = fallback.micError;
+      this.state.voiceErrorCode = fallback.code;
+      this.state.voiceError = fallback.message;
+      this.state.voiceDetail = fallback.detail;
+      console.info("[kids-island][voice-sdk] startVoice did not connect", {
+        state: this.state.voiceState,
+        code: fallback.code,
+      });
+      this.onVoiceState({
+        state: "error",
+        active: false,
+        muted: false,
+        explicitOff: false,
+        micError: fallback.micError,
+        errorCode: fallback.code,
+        error: fallback.message,
+        detail: fallback.detail,
+        voiceOwned: this.state.voiceOwned,
+      });
+      return {
+        ...this.getState(),
+        ok: false,
+        connected: false,
+        error: fallback.message,
+        errorCode: fallback.code,
+        micError: fallback.micError,
+        detail: fallback.detail,
+      };
+    } catch (err) {
+      const classified = classifySdkVoiceError(err);
+      this.state.voiceState = "error";
+      this.state.voiceActive = false;
+      this.state.voiceExplicitOff = false;
+      this.state.voiceMicError = classified.micError;
+      this.state.voiceErrorCode = classified.code;
+      this.state.voiceError = classified.message;
+      this.state.voiceDetail = classified.detail;
+      console.info("[kids-island][voice-sdk] startVoice rejected", {
+        code: classified.code,
+        micError: classified.micError,
+        detail: classified.detail.slice(0, 80),
+      });
+      this.onVoiceState({
+        state: "error",
+        active: false,
+        muted: false,
+        explicitOff: false,
+        micError: classified.micError,
+        errorCode: classified.code,
+        error: classified.message,
+        detail: classified.detail,
+        voiceOwned: this.state.voiceOwned,
+      });
+      return {
+        ...this.getState(),
+        ok: false,
+        connected: false,
+        error: classified.message,
+        errorCode: classified.code,
+        micError: classified.micError,
+        detail: classified.detail,
+      };
+    }
   }
 
   async toggleVoice() {

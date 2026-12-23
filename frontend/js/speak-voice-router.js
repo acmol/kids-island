@@ -367,7 +367,8 @@ export class SpeakVoiceRouter {
     const rec = this._asrInstance;
     this._asrInstance = null;
     if (rec) {
-      rec.onstart = rec.onresult = rec.onerror = rec.onend = null;
+      const noop = () => {};
+      rec.onstart = rec.onresult = rec.onerror = rec.onend = noop;
       try {
         if (typeof rec.abort === "function") rec.abort();
         else if (typeof rec.stop === "function") rec.stop();
@@ -464,8 +465,13 @@ export class SpeakVoiceRouter {
     this._asrPermanentError = false;
     this.asrError = null;
 
-    // 关键时序：先暂停外部 AI 语音上行，再启动本地单路采集，防止麦克风抢占与双路重听
+    // 关键时序：先暂停外部 AI 语音上行，再按需启动本地单路采集，防止麦克风抢占与双路重听
     this.pauseReasons.add("speak_quest");
+    if (meta.demoPlaying) {
+      this.demoPlaying = true;
+      this.echoGuardUntil = this.nowFn() + 9000;
+      this.pauseReasons.add("demo_speak");
+    }
     this._syncUplinkPause("enter_speak_quest");
 
     if (this.roundType === "say") {

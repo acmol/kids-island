@@ -1550,13 +1550,10 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
       };
       ensureSpeakVoiceRouter().then((vr) => {
         if (!vr || state.speakQuestEpoch !== sqEpoch) return;
-        vr.enterSpeakQuest(sqInfo);
+        const alreadySpeaking = !!(state.subtitle && state.subtitle.speaking);
+        vr.enterSpeakQuest({ ...sqInfo, demoPlaying: alreadySpeaking });
         if (state.pendingSpeakQuestState) {
           vr.updateStageState(state.pendingSpeakQuestState);
-        }
-        // 若进关导语在 speak-voice-router 懒加载完成前已开始播报，立即同步 demoPlaying 暂停本地 ASR，杜绝导语尾音期丢字竞态
-        if (state.subtitle && state.subtitle.speaking) {
-          vr.beginDemoSpeak(9000);
         }
       });
     } else {

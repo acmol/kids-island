@@ -1906,12 +1906,13 @@ function handleLocalSpeechLifecycle(phase, localSpeech, meta = {}) {
       if (state.voiceRouter) state.voiceRouter.endDemoSpeak(120);
       releaseNow();
     } else {
-      state.demoEchoGuardUntil = Date.now() + 420;
-      if (state.voiceRouter) state.voiceRouter.endDemoSpeak(350);
+      const tailMs = state.voiceRouter && state.voiceRouter.active ? 240 : 180;
+      state.demoEchoGuardUntil = Date.now() + tailMs + 60;
+      if (state.voiceRouter) state.voiceRouter.endDemoSpeak(tailMs);
       state.demoUnduckTimer = setTimeout(() => {
         state.demoUnduckTimer = null;
         releaseNow();
-      }, 350);
+      }, tailMs);
     }
     if (state.supaiSdk) {
       state.supaiSdk.reportLocalSpeechEnd(localSpeech);

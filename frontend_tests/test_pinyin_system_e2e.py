@@ -285,9 +285,12 @@ def test_pinyin_voice_routing_722_and_echo_gate_707_e2e(server, browser):
         goto_ready(page, server["base_url"])
         page.wait_for_timeout(400)
 
-        # 1. 进入 confusable_lab 的对比显微镜阶段（phase="compare"）：绝不提前抢占 AI 语音上行（无语音黑洞）
+        # 1. 进入 confusable_lab 的对比显微镜阶段（phase="compare"）：进关导语播完后自动释放上行，绝不提前抢占 AI 语音上行（无语音黑洞）
         fr = _open_pinyin_lesson(page, "pinyin-s2-yw-bdpq", '[data-testid="mode-confusable-compare"]')
-        page.wait_for_timeout(350)
+        page.wait_for_function(
+            "() => !window.__kidsIsland.getState().localSpeech.speaking && window.__sdk722.uplinkPaused === false",
+            timeout=4000,
+        )
         st_cmp = get_state(page)
         assert st_cmp["voiceRoute"]["active"] is False, st_cmp["voiceRoute"]
         assert st_cmp["voiceRoute"]["uplinkPaused"] is False, st_cmp["voiceRoute"]

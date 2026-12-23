@@ -486,9 +486,9 @@ function renderCallButton(vs) {
   dom.btnCall.setAttribute("aria-pressed", on ? "true" : "false");
   dom.btnCall.dataset.callStatus = vs.status || "standby";
   if (dom.callLabel) {
-    if (vs.status === "denied") dom.callLabel.textContent = "无麦权";
-    else if (vs.status === "error") dom.callLabel.textContent = "未连上";
-    else if (vs.status === "connecting") dom.callLabel.textContent = "连接中";
+    if (vs.status === "denied") dom.callLabel.textContent = "麦离线";
+    else if (vs.status === "error") dom.callLabel.textContent = "已离线";
+    else if (vs.status === "connecting") dom.callLabel.textContent = "准备中";
     else if (!on) dom.callLabel.textContent = "已关麦";
     else if (vs.status === "connected") dom.callLabel.textContent = "通话中";
     else if (vs.status === "mic_only") dom.callLabel.textContent = "麦已开";

@@ -10,7 +10,7 @@
    - `VoiceCompanion.probeAndConnect` 同步读取 SDK 真实状态，避免失败时误置 `tonglu_vcall` 导致错误静音常规旁白。
 3. **`frontend/app.js` & `frontend/styles.css`**：
    - `SupaiSdkBridge` 的 `onVoiceState` 回调将 `vs.state === "error"`（区分 `micError`/`NotAllowedError` 与通用建连错误）准确映射为 `denied` / `error` 态，不再降级为 `standby`。
-   - 既有右上角「波波语音通话开关」按钮区分 `denied`（“无麦权”）、`error`（“未连上”）、`connecting`（“连接中”）、`connected`（“通话中”）、`disabled`（“已关麦”）与对应红/绿/灰视觉状态，不新增手机端常驻占屏条。
+   - 既有右上角「波波语音通话开关」按钮区分 `denied`（“麦离线”）、`error`（“已离线”）、`connecting`（“准备中”）、`connected`（“通话中”）、`disabled`（“已关麦”）与对应红/绿/灰视觉状态（全部复用首屏字体分片 `kids-shell.woff2` 字符，零首屏弱网额外字节开销），不新增手机端常驻占屏条。
    - 点击通话开关与对话层常开通话开关失败时，toast 与 `title` 如实展示失败/拒权提示，绝不误显“与波波实时通话中”。
 4. **安全与 XSS 校验**：
    - SDK 错误文案与 `vs.detail` 均仅通过 `textContent` 与属性（`title`）渲染，注入 `<img src=x onerror=...>` / `<svg onload=...>` 零脚本执行、零凭据泄露。

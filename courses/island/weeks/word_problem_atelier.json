@@ -1,0 +1,2399 @@
+{
+  "weeks": [
+    {
+      "week": 81,
+      "title": "数学逻辑游乐场 ① · 大班排队与水果天平启蒙（K大班）",
+      "lessons": [
+        {
+          "id": "wpa-k56-queue-01",
+          "title": "排队领气球（前后不漏自己）",
+          "subtitle": "把小动物排进队伍里，记住把自己也算上！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "age_range": "5-6",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "math.add_within_10",
+              "math.number_bond_10"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "queue_line"
+            ]
+          },
+          "args": {
+            "mode": "queue_line",
+            "title": "排队领气球（前后不漏自己）",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "subtype": "total_by_front_back",
+                "prompt": "小熊猫排队领气球，它前面有 2 只，后面有 3 只。先排好队伍，算一算一共有几只？",
+                "hero_name": "小熊猫",
+                "hero_icon": "panda",
+                "front": 2,
+                "back": 3,
+                "answer": 6,
+                "unit": "只",
+                "choices": [
+                  5,
+                  6,
+                  7
+                ],
+                "formula": "2 + 1 + 3 = 6（只）",
+                "hint": "前面 2 只、后面 3 只，别忘了把小熊猫自己加上去！",
+                "explanation": "前面 2 只 + 小熊猫自己 1 只 + 后面 3 只 = 6 只！"
+              },
+              {
+                "subtype": "total_by_front_back",
+                "prompt": "小兔子排队坐旋转木马，它前面有 4 只，后面有 2 只。排好队数一数，一共几只？",
+                "hero_name": "小兔子",
+                "hero_icon": "rabbit",
+                "front": 4,
+                "back": 2,
+                "answer": 7,
+                "unit": "只",
+                "choices": [
+                  6,
+                  7,
+                  8
+                ],
+                "formula": "4 + 1 + 2 = 7（只）",
+                "hint": "先在前面排 4 位、后面排 2 位，连同小兔子一起数！",
+                "explanation": "前面 4 只 + 小兔子 1 只 + 后面 2 只 = 7 只！"
+              },
+              {
+                "subtype": "total_by_front_back",
+                "prompt": "小狐狸排队领草莓冰激凌，前面有 3 只，后面有 5 只。这一排一共有几只？",
+                "hero_name": "小狐狸",
+                "hero_icon": "fox",
+                "front": 3,
+                "back": 5,
+                "answer": 9,
+                "unit": "只",
+                "choices": [
+                  8,
+                  9,
+                  10
+                ],
+                "formula": "3 + 1 + 5 = 9（只）",
+                "hint": "前 3 后 5，再加上小狐狸自己 1 只！",
+                "explanation": "3 + 1 + 5 = 9 只，排队千万别漏掉主角自己哦！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-k56-queue-02",
+          "title": "队头队尾数两遍（防重算）",
+          "subtitle": "从前数和从后数都会数到主角，重合了要减 1 哦！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "age_range": "5-6",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "math.add_within_10",
+              "math.sub_within_10"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "queue_line"
+            ]
+          },
+          "args": {
+            "mode": "queue_line",
+            "title": "队头队尾数两遍（防重算）",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "subtype": "total_by_ranks",
+                "prompt": "小熊去参观恐龙馆，从前往后数排第 3，从后往前数排第 4。标出位置双向数一数，一共几只？",
+                "hero_name": "小熊",
+                "hero_icon": "bear",
+                "from_front": 3,
+                "from_back": 4,
+                "answer": 6,
+                "unit": "只",
+                "choices": [
+                  6,
+                  7,
+                  8
+                ],
+                "formula": "3 + 4 - 1 = 6（只）",
+                "hint": "先点第 3 位放好小熊，再点双向数一数，看看小熊被数了几次！",
+                "explanation": "小熊被重复数了 2 次，所以 3 + 4 - 1 = 6 只！"
+              },
+              {
+                "subtype": "total_by_ranks",
+                "prompt": "小黄鸭排成一队过桥，从前往后它排第 4，从后往前它排第 5。这一队一共有几只？",
+                "hero_name": "小黄鸭",
+                "hero_icon": "duck",
+                "from_front": 4,
+                "from_back": 5,
+                "answer": 8,
+                "unit": "只",
+                "choices": [
+                  7,
+                  8,
+                  9
+                ],
+                "formula": "4 + 5 - 1 = 8（只）",
+                "hint": "把 4 和 5 相加时，小黄鸭算了两次，记得减去 1！",
+                "explanation": "4 + 5 - 1 = 8 只，双向数重复的那 1 次一定要减掉！"
+              },
+              {
+                "subtype": "total_by_ranks",
+                "prompt": "小花猫排在画展队伍里，从前数排第 5，从后数排第 5。算算队伍里总共有几只？",
+                "hero_name": "小花猫",
+                "hero_icon": "cat",
+                "from_front": 5,
+                "from_back": 5,
+                "answer": 9,
+                "unit": "只",
+                "choices": [
+                  8,
+                  9,
+                  10
+                ],
+                "formula": "5 + 5 - 1 = 9（只）",
+                "hint": "5 加 5 得 10，小花猫被数了两次，要减 1！",
+                "explanation": "5 + 5 - 1 = 9 只，防重算减 1 掌握得真棒！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-k56-balance-01",
+          "title": "果园小天平（一换多启蒙）",
+          "subtitle": "往天平右盘放上水果砝码，看看几个才刚好平衡！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "age_range": "5-6",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "math.number_bond_10",
+              "math.add_within_10",
+              "math.pattern_missing_symmetry"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "balance_sub"
+            ]
+          },
+          "args": {
+            "mode": "balance_sub",
+            "title": "果园小天平（一换多启蒙）",
+            "theme": "forest",
+            "rounds": [
+              {
+                "subtype": "direct_scale",
+                "prompt": "1 个大西瓜和 2 个红苹果一样重。现在左盘放了 3 个大西瓜，右盘放几个红苹果能平衡？",
+                "item_a": {
+                  "name": "西瓜",
+                  "icon": "watermelon"
+                },
+                "item_b": {
+                  "name": "苹果",
+                  "icon": "apple"
+                },
+                "left_count": 1,
+                "right_count": 2,
+                "query_count": 3,
+                "answer": 6,
+                "unit": "个",
+                "choices": [
+                  5,
+                  6,
+                  8
+                ],
+                "formula": "3 × 2 = 6（个）",
+                "hint": "1 个西瓜换 2 个苹果，3 个西瓜要放 3 组 2 个苹果！",
+                "explanation": "2 + 2 + 2 = 6 个红苹果，天平稳稳归零平衡！"
+              },
+              {
+                "subtype": "direct_scale",
+                "prompt": "1 个金菠萝和 3 颗小草莓一样重。左盘放了 2 个金菠萝，右盘放几颗草莓能平衡？",
+                "item_a": {
+                  "name": "菠萝",
+                  "icon": "pineapple"
+                },
+                "item_b": {
+                  "name": "草莓",
+                  "icon": "strawberry"
+                },
+                "left_count": 1,
+                "right_count": 3,
+                "query_count": 2,
+                "answer": 6,
+                "unit": "颗",
+                "choices": [
+                  5,
+                  6,
+                  9
+                ],
+                "formula": "2 × 3 = 6（颗）",
+                "hint": "每个菠萝放 3 颗草莓，2 个菠萝一共放 2 组！",
+                "explanation": "3 + 3 = 6 颗草莓，左右重量刚好一样！"
+              },
+              {
+                "subtype": "direct_scale",
+                "prompt": "1 个水蜜桃和 2 个黄鸭梨一样重。左盘放了 4 个水蜜桃，右盘需要放几个黄鸭梨？",
+                "item_a": {
+                  "name": "蜜桃",
+                  "icon": "peach"
+                },
+                "item_b": {
+                  "name": "鸭梨",
+                  "icon": "pear"
+                },
+                "left_count": 1,
+                "right_count": 2,
+                "query_count": 4,
+                "answer": 8,
+                "unit": "个",
+                "choices": [
+                  6,
+                  8,
+                  10
+                ],
+                "formula": "4 × 2 = 8（个）",
+                "hint": "放 4 组 2 个鸭梨看看天平指针归零了没有！",
+                "explanation": "4 个蜜桃可以等量换成 4 × 2 = 8 个黄鸭梨！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-k56-balance-02",
+          "title": "森林跷跷板（多换多等量换）",
+          "subtitle": "观察 2 换 4 或 1 换 4 的动物跷跷板，找出隐藏平衡！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "preschool_5_6"
+            ],
+            "age_range": "5-6",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "math.number_bond_10",
+              "math.add_within_10"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "balance_sub"
+            ]
+          },
+          "args": {
+            "mode": "balance_sub",
+            "title": "森林跷跷板（多换多等量换）",
+            "theme": "forest",
+            "rounds": [
+              {
+                "subtype": "direct_scale",
+                "prompt": "1 只小棕熊和 4 只小黄鸭一样重。左盘坐了 2 只小棕熊，右盘要坐几只小黄鸭才平衡？",
+                "item_a": {
+                  "name": "棕熊",
+                  "icon": "bear"
+                },
+                "item_b": {
+                  "name": "黄鸭",
+                  "icon": "duck"
+                },
+                "left_count": 1,
+                "right_count": 4,
+                "query_count": 2,
+                "answer": 8,
+                "unit": "只",
+                "choices": [
+                  6,
+                  8,
+                  10
+                ],
+                "formula": "2 × 4 = 8（只）",
+                "hint": "每只棕熊换 4 只黄鸭，2 只棕熊换 2 个 4！",
+                "explanation": "4 + 4 = 8 只小黄鸭，跷跷板稳稳平啦！"
+              },
+              {
+                "subtype": "direct_scale",
+                "prompt": "2 只小白兔和 6 个红苹果一样重。左盘只放 1 只小白兔，右盘放几个红苹果就平衡？",
+                "item_a": {
+                  "name": "白兔",
+                  "icon": "rabbit"
+                },
+                "item_b": {
+                  "name": "苹果",
+                  "icon": "apple"
+                },
+                "left_count": 2,
+                "right_count": 6,
+                "query_count": 1,
+                "answer": 3,
+                "unit": "个",
+                "choices": [
+                  2,
+                  3,
+                  4
+                ],
+                "formula": "6 ÷ 2 = 3（个）",
+                "hint": "2 只白兔对应 6 个苹果，平均分成两半，1 只白兔对应几个？",
+                "explanation": "两边各取一半：1 只小白兔 = 6 ÷ 2 = 3 个红苹果！"
+              },
+              {
+                "subtype": "direct_scale",
+                "prompt": "2 只小花猫和 8 颗草莓一样重。左盘放 3 只小花猫，右盘要放几颗草莓才平衡？",
+                "item_a": {
+                  "name": "花猫",
+                  "icon": "cat"
+                },
+                "item_b": {
+                  "name": "草莓",
+                  "icon": "strawberry"
+                },
+                "left_count": 2,
+                "right_count": 8,
+                "query_count": 3,
+                "answer": 12,
+                "unit": "颗",
+                "choices": [
+                  10,
+                  12,
+                  16
+                ],
+                "formula": "8 ÷ 2 × 3 = 12（颗）",
+                "hint": "先算 1 只花猫 = 4 颗草莓，再算 3 只花猫需要几颗！",
+                "explanation": "1 只花猫 = 4 颗草莓，3 只花猫 = 3 × 4 = 12 颗草莓！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 82,
+      "title": "数学逻辑游乐场 ② · 一年级排队区间与连环代换（G1）",
+      "lessons": [
+        {
+          "id": "wpa-g1-queue-01",
+          "title": "排队侦探：两人之间有几位",
+          "subtitle": "点亮队列里两位小伙伴，数清他们中间隔了多少人！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade1_up",
+              "grade1_down"
+            ],
+            "age_range": "6-7",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "math.clock_time",
+              "math.sub_within_10"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "queue_line"
+            ]
+          },
+          "args": {
+            "mode": "queue_line",
+            "title": "排队侦探：两人之间有几位",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "subtype": "between_two",
+                "prompt": "排队等校车时，小熊猫排第 3，小兔子排第 8。标出两位后数一数，它们之间有几位？",
+                "hero_name": "小熊猫",
+                "hero_icon": "panda",
+                "peer_name": "小兔子",
+                "peer_icon": "rabbit",
+                "pos_a": 3,
+                "pos_b": 8,
+                "total": 10,
+                "answer": 4,
+                "unit": "位",
+                "choices": [
+                  4,
+                  5,
+                  6
+                ],
+                "formula": "8 - 3 - 1 = 4（位）",
+                "hint": "中间不含第 3 位也不含第 8 位，只有第 4、5、6、7 位！",
+                "explanation": "8 - 3 - 1 = 4 位，算两人之间时记得两端都要减去！"
+              },
+              {
+                "subtype": "between_two",
+                "prompt": "小熊排在书店队伍第 2 位，小狐狸排第 9 位。请标出两位，算算他们之间有几位？",
+                "hero_name": "小熊",
+                "hero_icon": "bear",
+                "peer_name": "小狐狸",
+                "peer_icon": "fox",
+                "pos_a": 2,
+                "pos_b": 9,
+                "total": 11,
+                "answer": 6,
+                "unit": "位",
+                "choices": [
+                  6,
+                  7,
+                  8
+                ],
+                "formula": "9 - 2 - 1 = 6（位）",
+                "hint": "点第 2 位和第 9 位，看看金色高亮区亮了几格！",
+                "explanation": "第 3 到第 8 位共 9 - 2 - 1 = 6 位小伙伴！"
+              },
+              {
+                "subtype": "between_two",
+                "prompt": "运动会进场队列里，小黄鸭排第 4，小花猫排第 12。它们之间隔了几位小伙伴？",
+                "hero_name": "小黄鸭",
+                "hero_icon": "duck",
+                "peer_name": "小花猫",
+                "peer_icon": "cat",
+                "pos_a": 4,
+                "pos_b": 12,
+                "total": 13,
+                "answer": 7,
+                "unit": "位",
+                "choices": [
+                  7,
+                  8,
+                  9
+                ],
+                "formula": "12 - 4 - 1 = 7（位）",
+                "hint": "大数减小数再减 1，就是夹在中间的人数！",
+                "explanation": "12 - 4 - 1 = 7 位，中间区间一目了然！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-g1-queue-02",
+          "title": "排队总动员（三种模型混合战）",
+          "subtitle": "分辨前+后+1、从前从后-1与两人之间，做队列小司令！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade1_up",
+              "grade1_down"
+            ],
+            "age_range": "6-7",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "math.clock_time",
+              "math.money_rmb"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "queue_line"
+            ]
+          },
+          "args": {
+            "mode": "queue_line",
+            "title": "排队总动员（三种模型混合战）",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "subtype": "total_by_front_back",
+                "prompt": "小兔子去超市结账，它前面有 5 位，后面有 6 位。排好队算一算，一共几位？",
+                "hero_name": "小兔子",
+                "hero_icon": "rabbit",
+                "front": 5,
+                "back": 6,
+                "answer": 12,
+                "unit": "位",
+                "choices": [
+                  11,
+                  12,
+                  13
+                ],
+                "formula": "5 + 1 + 6 = 12（位）",
+                "hint": "前 5 位、后 6 位，加上小兔子自己 1 位！",
+                "explanation": "5 + 1 + 6 = 12 位，别漏掉主角自己！"
+              },
+              {
+                "subtype": "total_by_ranks",
+                "prompt": "小狐狸在电影院检票，从前数排第 6，从后数排第 7。这一列一共有几位？",
+                "hero_name": "小狐狸",
+                "hero_icon": "fox",
+                "from_front": 6,
+                "from_back": 7,
+                "answer": 12,
+                "unit": "位",
+                "choices": [
+                  11,
+                  12,
+                  13
+                ],
+                "formula": "6 + 7 - 1 = 12（位）",
+                "hint": "从前数和从后数都数到了小狐狸，要减 1！",
+                "explanation": "6 + 7 - 1 = 12 位！"
+              },
+              {
+                "subtype": "between_two",
+                "prompt": "小熊猫排第 5，小熊排第 13。点出两位，算算他们之间有几位小伙伴？",
+                "hero_name": "小熊猫",
+                "hero_icon": "panda",
+                "peer_name": "小熊",
+                "peer_icon": "bear",
+                "pos_a": 5,
+                "pos_b": 13,
+                "total": 14,
+                "answer": 7,
+                "unit": "位",
+                "choices": [
+                  7,
+                  8,
+                  9
+                ],
+                "formula": "13 - 5 - 1 = 7（位）",
+                "hint": "两人之间不含第 5 位和第 13 位！",
+                "explanation": "13 - 5 - 1 = 7 位，三种排队模型全部通关！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-g1-balance-01",
+          "title": "三层连环天平（搭桥等量换）",
+          "subtitle": "先借中间水果做桥梁，再把大水果一口气换成小草莓！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade1_up",
+              "grade1_down"
+            ],
+            "age_range": "6-7",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "math.money_rmb",
+              "math.add_within_10"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "balance_sub"
+            ]
+          },
+          "args": {
+            "mode": "balance_sub",
+            "title": "三层连环天平（搭桥等量换）",
+            "theme": "forest",
+            "rounds": [
+              {
+                "subtype": "chain_scale",
+                "prompt": "1 个西瓜 = 2 个菠萝，1 个菠萝 = 3 个苹果。那么 1 个西瓜等于几个苹果？",
+                "item_a": {
+                  "name": "西瓜",
+                  "icon": "watermelon"
+                },
+                "item_b": {
+                  "name": "菠萝",
+                  "icon": "pineapple"
+                },
+                "item_c": {
+                  "name": "苹果",
+                  "icon": "apple"
+                },
+                "a_to_b": 2,
+                "b_to_c": 3,
+                "query_a": 1,
+                "answer": 6,
+                "unit": "个",
+                "choices": [
+                  5,
+                  6,
+                  8
+                ],
+                "formula": "1 × 2 × 3 = 6（个）",
+                "hint": "先把 1 个西瓜换成 2 个菠萝，再把每个菠萝换成 3 个苹果！",
+                "explanation": "1 西瓜 → 2 菠萝 → 2 × 3 = 6 个苹果！"
+              },
+              {
+                "subtype": "chain_scale",
+                "prompt": "1 个菠萝 = 3 个蜜桃，1 个蜜桃 = 2 颗草莓。那么 2 个菠萝等于几颗草莓？",
+                "item_a": {
+                  "name": "菠萝",
+                  "icon": "pineapple"
+                },
+                "item_b": {
+                  "name": "蜜桃",
+                  "icon": "peach"
+                },
+                "item_c": {
+                  "name": "草莓",
+                  "icon": "strawberry"
+                },
+                "a_to_b": 3,
+                "b_to_c": 2,
+                "query_a": 2,
+                "answer": 12,
+                "unit": "颗",
+                "choices": [
+                  10,
+                  12,
+                  14
+                ],
+                "formula": "2 × 3 × 2 = 12（颗）",
+                "hint": "2 个菠萝先变成 6 个蜜桃，再放 6 组 2 颗草莓！",
+                "explanation": "2 菠萝 → 6 蜜桃 → 6 × 2 = 12 颗草莓！"
+              },
+              {
+                "subtype": "chain_scale",
+                "prompt": "1 只棕熊 = 2 只花猫，1 只花猫 = 4 只黄鸭。那么 2 只棕熊和几只黄鸭一样重？",
+                "item_a": {
+                  "name": "棕熊",
+                  "icon": "bear"
+                },
+                "item_b": {
+                  "name": "花猫",
+                  "icon": "cat"
+                },
+                "item_c": {
+                  "name": "黄鸭",
+                  "icon": "duck"
+                },
+                "a_to_b": 2,
+                "b_to_c": 4,
+                "query_a": 2,
+                "answer": 16,
+                "unit": "只",
+                "choices": [
+                  12,
+                  16,
+                  18
+                ],
+                "formula": "2 × 2 × 4 = 16（只）",
+                "hint": "2 只棕熊先换成 4 只花猫，每只花猫再换 4 只黄鸭！",
+                "explanation": "2 棕熊 → 4 花猫 → 4 × 4 = 16 只黄鸭！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-g1-balance-02",
+          "title": "图文天平解密码（移多补少与倍比）",
+          "subtitle": "把不同水果替换成同一种，就能立刻看穿每颗水果代表几！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade1_up",
+              "grade1_down"
+            ],
+            "age_range": "6-7",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.money_rmb",
+              "math.clock_time"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "balance_sub"
+            ]
+          },
+          "args": {
+            "mode": "balance_sub",
+            "title": "图文天平解密码（移多补少与倍比）",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "subtype": "sum_diff_scale",
+                "prompt": "苹果 + 草莓 = 12 克，且 1 个苹果 = 2 颗草莓。先替换成同种水果配平，算算 1 颗草莓重几克？",
+                "item_a": {
+                  "name": "苹果",
+                  "icon": "apple"
+                },
+                "item_b": {
+                  "name": "草莓",
+                  "icon": "strawberry"
+                },
+                "sum_ab": 12,
+                "ratio": 2,
+                "query_target": "B",
+                "answer": 4,
+                "unit": "克",
+                "choices": [
+                  3,
+                  4,
+                  6
+                ],
+                "formula": "12 ÷ (2 + 1) = 4",
+                "hint": "把 1 个苹果换成 2 颗草莓，左盘一共是 3 颗草莓 = 12！",
+                "explanation": "3 颗草莓 = 12，所以 1 颗草莓 = 4，1 个苹果 = 8！"
+              },
+              {
+                "subtype": "sum_diff_scale",
+                "prompt": "蜜桃 + 鸭梨 = 16 克，且 1 个蜜桃 = 3 个鸭梨。天平替换后算一算，1 个蜜桃重几克？",
+                "item_a": {
+                  "name": "蜜桃",
+                  "icon": "peach"
+                },
+                "item_b": {
+                  "name": "鸭梨",
+                  "icon": "pear"
+                },
+                "sum_ab": 16,
+                "ratio": 3,
+                "query_target": "A",
+                "answer": 12,
+                "unit": "克",
+                "choices": [
+                  4,
+                  10,
+                  12
+                ],
+                "formula": "16 ÷ (3 + 1) × 3 = 12",
+                "hint": "先算出 4 个鸭梨 = 16 得鸭梨 = 4，再算蜜桃是鸭梨的 3 倍！",
+                "explanation": "鸭梨 = 16 ÷ 4 = 4，所以蜜桃 = 4 × 3 = 12！"
+              },
+              {
+                "subtype": "sum_diff_scale",
+                "prompt": "西瓜 + 菠萝 = 14 克，且 西瓜 − 菠萝 = 4 克。两边消去差值配平，算算西瓜重几克？",
+                "item_a": {
+                  "name": "西瓜",
+                  "icon": "watermelon"
+                },
+                "item_b": {
+                  "name": "菠萝",
+                  "icon": "pineapple"
+                },
+                "sum_ab": 14,
+                "diff_ab": 4,
+                "query_target": "A",
+                "answer": 9,
+                "unit": "克",
+                "choices": [
+                  5,
+                  8,
+                  9
+                ],
+                "formula": "(14 + 4) ÷ 2 = 9",
+                "hint": "减去差值 4 后 2 个菠萝 = 10，得菠萝 = 5，西瓜再加 4！",
+                "explanation": "菠萝 = (14 - 4) ÷ 2 = 5，西瓜 = 5 + 4 = 9！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 83,
+      "title": "数学逻辑游乐场 ③ · 二年级线段图和差与逻辑建模（G2）",
+      "lessons": [
+        {
+          "id": "wpa-g2-queue-01",
+          "title": "二年级队列标尺挑战",
+          "subtitle": "把直尺刻度思维搬进队伍里，巧解大数排队题！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "age_range": "7-8",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.angles_data_logic_g2",
+              "math.length_measurement"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "queue_line"
+            ]
+          },
+          "args": {
+            "mode": "queue_line",
+            "title": "二年级队列标尺挑战",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "subtype": "total_by_ranks",
+                "prompt": "合唱团排成一排，小熊猫从左数排第 8，从右数排第 7。一共有几位小歌手？",
+                "hero_name": "小熊猫",
+                "hero_icon": "panda",
+                "from_front": 8,
+                "from_back": 7,
+                "answer": 14,
+                "unit": "位",
+                "choices": [
+                  13,
+                  14,
+                  15
+                ],
+                "formula": "8 + 7 - 1 = 14（位）",
+                "hint": "小熊猫被从左、从右各数了一遍，总数要减 1！",
+                "explanation": "8 + 7 - 1 = 14 位！"
+              },
+              {
+                "subtype": "between_two",
+                "prompt": "图书角借书队里，小狐狸排第 4，小兔子排第 15。它们中间隔着几位同学？",
+                "hero_name": "小狐狸",
+                "hero_icon": "fox",
+                "peer_name": "小兔子",
+                "peer_icon": "rabbit",
+                "pos_a": 4,
+                "pos_b": 15,
+                "total": 16,
+                "answer": 10,
+                "unit": "位",
+                "choices": [
+                  10,
+                  11,
+                  12
+                ],
+                "formula": "15 - 4 - 1 = 10（位）",
+                "hint": "15 减 4 还要减去小兔子自己这 1 位，才是两人之间！",
+                "explanation": "15 - 4 - 1 = 10 位！"
+              },
+              {
+                "subtype": "total_by_front_back",
+                "prompt": "航模展示台前，小熊前面有 7 位，后面有 8 位。排好队算一算总共几位？",
+                "hero_name": "小熊",
+                "hero_icon": "bear",
+                "front": 7,
+                "back": 8,
+                "answer": 16,
+                "unit": "位",
+                "choices": [
+                  15,
+                  16,
+                  17
+                ],
+                "formula": "7 + 1 + 8 = 16（位）",
+                "hint": "前 7 后 8，别忘记加上小熊自己！",
+                "explanation": "7 + 1 + 8 = 16 位！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-g2-balance-01",
+          "title": "二年级天平代数侦探",
+          "subtitle": "用天平同时处理和差与倍比，提前解锁方程直觉！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "age_range": "7-8",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.angles_data_logic_g2",
+              "math.length_measurement"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "balance_sub"
+            ]
+          },
+          "args": {
+            "mode": "balance_sub",
+            "title": "二年级天平代数侦探",
+            "theme": "forest",
+            "rounds": [
+              {
+                "subtype": "sum_diff_scale",
+                "prompt": "菠萝 + 苹果 = 25 克，且 1 个菠萝 = 4 个苹果。配平天平后求 1 个苹果重几克？",
+                "item_a": {
+                  "name": "菠萝",
+                  "icon": "pineapple"
+                },
+                "item_b": {
+                  "name": "苹果",
+                  "icon": "apple"
+                },
+                "sum_ab": 25,
+                "ratio": 4,
+                "query_target": "B",
+                "answer": 5,
+                "unit": "克",
+                "choices": [
+                  4,
+                  5,
+                  6
+                ],
+                "formula": "25 ÷ (4 + 1) = 5",
+                "hint": "把 1 个菠萝换成 4 个苹果，一共 5 个苹果 = 25！",
+                "explanation": "5 个苹果 = 25，所以 1 个苹果 = 5！"
+              },
+              {
+                "subtype": "sum_diff_scale",
+                "prompt": "西瓜 + 蜜桃 = 36 克，且 西瓜 − 蜜桃 = 8 克。消去差值后配平，算算蜜桃重几克？",
+                "item_a": {
+                  "name": "西瓜",
+                  "icon": "watermelon"
+                },
+                "item_b": {
+                  "name": "蜜桃",
+                  "icon": "peach"
+                },
+                "sum_ab": 36,
+                "diff_ab": 8,
+                "query_target": "B",
+                "answer": 14,
+                "unit": "克",
+                "choices": [
+                  14,
+                  18,
+                  22
+                ],
+                "formula": "(36 - 8) ÷ 2 = 14",
+                "hint": "36 减去差值 8 得 28，就是 2 个蜜桃的重量！",
+                "explanation": "蜜桃 = (36 - 8) ÷ 2 = 14，西瓜 = 22！"
+              },
+              {
+                "subtype": "chain_scale",
+                "prompt": "1 只棕熊 = 3 只白兔，1 只白兔 = 3 只黄鸭。那么 2 只棕熊等于几只黄鸭？",
+                "item_a": {
+                  "name": "棕熊",
+                  "icon": "bear"
+                },
+                "item_b": {
+                  "name": "白兔",
+                  "icon": "rabbit"
+                },
+                "item_c": {
+                  "name": "黄鸭",
+                  "icon": "duck"
+                },
+                "a_to_b": 3,
+                "b_to_c": 3,
+                "query_a": 2,
+                "answer": 18,
+                "unit": "只",
+                "choices": [
+                  12,
+                  16,
+                  18
+                ],
+                "formula": "2 × 3 × 3 = 18（只）",
+                "hint": "2 只棕熊先换成 6 只白兔，每只白兔再换 3 只黄鸭！",
+                "explanation": "2 × 3 = 6 只白兔，6 × 3 = 18 只黄鸭！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-g2-bar-01",
+          "title": "彩色线段图：和差问题切齐看",
+          "subtitle": "把长的那条线段截去多出来的差，两条一样长立刻平分！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "age_range": "7-8",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.angles_data_logic_g2",
+              "math.length_measurement"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "bar_model"
+            ]
+          },
+          "args": {
+            "mode": "bar_model",
+            "title": "彩色线段图：和差问题切齐看",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "subtype": "sum_diff",
+                "prompt": "红绳和蓝绳一共长 28 厘米，红绳比蓝绳长 6 厘米。截齐线段图，求蓝绳长多少厘米？",
+                "label_large": "红绳",
+                "label_small": "蓝绳",
+                "total": 28,
+                "diff": 6,
+                "query_target": "small",
+                "answer": 11,
+                "unit": "厘米",
+                "choices": [
+                  11,
+                  14,
+                  17
+                ],
+                "formula": "(28 - 6) ÷ 2 = 11（厘米）",
+                "hint": "先截去红绳多出的 6 厘米，剩下 22 厘米平均分给两条一样长的绳子！",
+                "explanation": "(28 - 6) ÷ 2 = 11 厘米（蓝绳），红绳是 17 厘米！"
+              },
+              {
+                "subtype": "sum_diff",
+                "prompt": "书架上故事书和科普书共 34 本，故事书比科普书多 8 本。求故事书有多少本？",
+                "label_large": "故事书",
+                "label_small": "科普书",
+                "total": 34,
+                "diff": 8,
+                "query_target": "large",
+                "answer": 21,
+                "unit": "本",
+                "choices": [
+                  13,
+                  19,
+                  21
+                ],
+                "formula": "(34 + 8) ÷ 2 = 21（本）",
+                "hint": "先算出科普书 = (34 - 8) ÷ 2 = 13 本，故事书再加 8 本！",
+                "explanation": "科普书 13 本，故事书 13 + 8 = 21 本！"
+              },
+              {
+                "subtype": "sum_diff",
+                "prompt": "两盒彩笔共有 46 支，大盒比小盒多 10 支。截齐线段图算算大盒有几支？",
+                "label_large": "大盒彩笔",
+                "label_small": "小盒彩笔",
+                "total": 46,
+                "diff": 10,
+                "query_target": "large",
+                "answer": 28,
+                "unit": "支",
+                "choices": [
+                  18,
+                  26,
+                  28
+                ],
+                "formula": "(46 + 10) ÷ 2 = 28（支）",
+                "hint": "小盒 = (46 - 10) ÷ 2 = 18 支，大盒 = 18 + 10！",
+                "explanation": "大盒有 (46 + 10) ÷ 2 = 28 支！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-g2-bar-02",
+          "title": "年龄差不变：线段图巧算岁数",
+          "subtitle": "无论过多少年，哥哥和妹妹的年龄差永远不变哦！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "age_range": "7-8",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.angles_data_logic_g2",
+              "math.word_problem_sum_diff_mult"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "bar_model"
+            ]
+          },
+          "args": {
+            "mode": "bar_model",
+            "title": "年龄差不变：线段图巧算岁数",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "subtype": "sum_diff",
+                "prompt": "姐姐和弟弟今年年龄和是 20 岁，姐姐比弟弟大 4 岁。用线段图算算弟弟今年几岁？",
+                "label_large": "姐姐",
+                "label_small": "弟弟",
+                "total": 20,
+                "diff": 4,
+                "query_target": "small",
+                "answer": 8,
+                "unit": "岁",
+                "choices": [
+                  8,
+                  10,
+                  12
+                ],
+                "formula": "(20 - 4) ÷ 2 = 8（岁）",
+                "hint": "截去姐姐多出的 4 岁，剩下 16 岁平均分成 2 份！",
+                "explanation": "弟弟 (20 - 4) ÷ 2 = 8 岁，姐姐 12 岁，8 + 12 = 20 岁！"
+              },
+              {
+                "subtype": "sum_diff",
+                "prompt": "妈妈和乐乐年龄和是 42 岁，妈妈比乐乐大 26 岁。算一算妈妈今年多少岁？",
+                "label_large": "妈妈",
+                "label_small": "乐乐",
+                "total": 42,
+                "diff": 26,
+                "query_target": "large",
+                "answer": 34,
+                "unit": "岁",
+                "choices": [
+                  8,
+                  32,
+                  34
+                ],
+                "formula": "(42 + 26) ÷ 2 = 34（岁）",
+                "hint": "先求乐乐 (42 - 26) ÷ 2 = 8 岁，妈妈 = 8 + 26！",
+                "explanation": "乐乐 8 岁，妈妈 34 岁，年龄差 26 岁永远不变！"
+              },
+              {
+                "subtype": "sum_diff",
+                "prompt": "3 年后哥哥和妹妹年龄和是 30 岁，哥哥一直比妹妹大 6 岁。3 年后哥哥几岁？",
+                "label_large": "3年后哥哥",
+                "label_small": "3年后妹妹",
+                "total": 30,
+                "diff": 6,
+                "query_target": "large",
+                "answer": 18,
+                "unit": "岁",
+                "choices": [
+                  12,
+                  16,
+                  18
+                ],
+                "formula": "(30 + 6) ÷ 2 = 18（岁）",
+                "hint": "3 年后两人年龄差还是 6 岁，直接套和差线段图！",
+                "explanation": "3 年后妹妹 12 岁，哥哥 (30 + 6) ÷ 2 = 18 岁！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 84,
+      "title": "数学逻辑游乐场 ④ · 三年级和倍差倍、植树与鸡兔启蒙（G3）",
+      "lessons": [
+        {
+          "id": "wpa-g3-bar-01",
+          "title": "动态线段图：和倍与差倍建模",
+          "subtitle": "拉长并切出几等份，一眼找到总份数和份数差！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.word_problem_sum_diff_mult",
+              "math.perimeter_area_cut_fill"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "bar_model"
+            ]
+          },
+          "args": {
+            "mode": "bar_model",
+            "title": "动态线段图：和倍与差倍建模",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "subtype": "sum_mult",
+                "prompt": "松鼠哥哥和妹妹共采了 36 颗松果，哥哥是妹妹的 3 倍。切分线段图，妹妹采了多少颗？",
+                "label_large": "松鼠哥哥",
+                "label_small": "松鼠妹妹",
+                "total": 36,
+                "mult": 3,
+                "extra": 0,
+                "query_target": "small",
+                "answer": 9,
+                "unit": "颗",
+                "choices": [
+                  9,
+                  12,
+                  27
+                ],
+                "formula": "36 ÷ (3 + 1) = 9（颗）",
+                "hint": "妹妹 1 份，哥哥 3 份，一共 4 等份对应 36 颗！",
+                "explanation": "每份 = 36 ÷ (3 + 1) = 9 颗，哥哥 27 颗！"
+              },
+              {
+                "subtype": "diff_mult",
+                "prompt": "长颈鹿比小斑马高 24 分米，且长颈鹿身高是小斑马的 4 倍。切分线段图，求小斑马高多少分米？",
+                "label_large": "长颈鹿",
+                "label_small": "小斑马",
+                "diff": 24,
+                "mult": 4,
+                "extra": 0,
+                "query_target": "small",
+                "answer": 8,
+                "unit": "分米",
+                "choices": [
+                  6,
+                  8,
+                  32
+                ],
+                "formula": "24 ÷ (4 - 1) = 8（分米）",
+                "hint": "4 份比 1 份多出 3 份，这 3 份正好是 24 分米！",
+                "explanation": "份数差 4 - 1 = 3 份，每份 = 24 ÷ 3 = 8 分米！"
+              },
+              {
+                "subtype": "sum_mult",
+                "prompt": "科普馆机器人和无人机模型共 45 架，无人机是机器人的 4 倍。无人机有多少架？",
+                "label_large": "无人机",
+                "label_small": "机器人",
+                "total": 45,
+                "mult": 4,
+                "extra": 0,
+                "query_target": "large",
+                "answer": 36,
+                "unit": "架",
+                "choices": [
+                  9,
+                  32,
+                  36
+                ],
+                "formula": "45 ÷ (4 + 1) × 4 = 36（架）",
+                "hint": "总份数 5 份得每份 9 架，无人机占 4 份哦！",
+                "explanation": "机器人 45 ÷ 5 = 9 架，无人机 9 × 4 = 36 架！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-g3-tree-01",
+          "title": "植树间隔 ① · 直道两端与一端",
+          "subtitle": "先选对规则再在树坑种苗，亲眼验证“棵数与间隔数”！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.interval_tree_cycle_units",
+              "math.perimeter_area_cut_fill"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "tree_interval"
+            ]
+          },
+          "args": {
+            "mode": "tree_interval",
+            "title": "植树间隔 ① · 直道两端与一端",
+            "theme": "forest",
+            "rounds": [
+              {
+                "subtype": "both_ends",
+                "prompt": "一条 40 米长的公园直道一侧，每隔 5 米栽 1 棵银杏树，两端都要栽。一共要栽多少棵？",
+                "road_len": 40,
+                "gap": 5,
+                "sides": 1,
+                "ask": "trees",
+                "item_label": "银杏树",
+                "dist_unit": "米",
+                "answer": 9,
+                "unit": "棵",
+                "choices": [
+                  7,
+                  8,
+                  9,
+                  10
+                ],
+                "formula": "40 ÷ 5 + 1 = 9（棵）",
+                "hint": "40 ÷ 5 = 8 个间隔，两端都栽棵数 = 间隔数 + 1！",
+                "explanation": "8 个间隔 + 1 = 9 棵银杏树！"
+              },
+              {
+                "subtype": "one_end",
+                "prompt": "一条 36 米长的小路一侧，每隔 6 米竖 1 盏路灯，起点是校门不竖、终点竖（只栽一端）。共需几盏？",
+                "road_len": 36,
+                "gap": 6,
+                "sides": 1,
+                "ask": "trees",
+                "item_label": "路灯",
+                "dist_unit": "米",
+                "answer": 6,
+                "unit": "盏",
+                "choices": [
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "formula": "36 ÷ 6 = 6（盏）",
+                "hint": "只栽一端时，1 个间隔正好配 1 盏路灯！",
+                "explanation": "只栽一端棵数等于间隔数：36 ÷ 6 = 6 盏！"
+              },
+              {
+                "subtype": "both_ends",
+                "prompt": "操场 60 米跑道一侧，每隔 6 米插 1 面彩旗，起点和终点都要插。一共插多少面彩旗？",
+                "road_len": 60,
+                "gap": 6,
+                "sides": 1,
+                "ask": "trees",
+                "item_label": "彩旗",
+                "dist_unit": "米",
+                "answer": 11,
+                "unit": "面",
+                "choices": [
+                  9,
+                  10,
+                  11,
+                  12
+                ],
+                "formula": "60 ÷ 6 + 1 = 11（面）",
+                "hint": "60 ÷ 6 = 10 个间隔，两端都插记得 +1！",
+                "explanation": "两端都插：10 + 1 = 11 面彩旗！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-g3-tree-02",
+          "title": "植树间隔 ② · 两端不栽与封闭环形",
+          "subtitle": "两栋教学楼之间两端不栽要减 1，环形花坛首尾相连等于间隔数！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.interval_tree_cycle_units",
+              "math.word_problem_sum_diff_mult"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "tree_interval"
+            ]
+          },
+          "args": {
+            "mode": "tree_interval",
+            "title": "植树间隔 ② · 两端不栽与封闭环形",
+            "theme": "forest",
+            "rounds": [
+              {
+                "subtype": "no_ends",
+                "prompt": "两座雕塑之间相距 35 米，每隔 5 米栽 1 棵樱花树，两端因为有雕塑都不栽。一共栽几棵？",
+                "road_len": 35,
+                "gap": 5,
+                "sides": 1,
+                "ask": "trees",
+                "item_label": "樱花树",
+                "dist_unit": "米",
+                "answer": 6,
+                "unit": "棵",
+                "choices": [
+                  6,
+                  7,
+                  8
+                ],
+                "formula": "35 ÷ 5 - 1 = 6（棵）",
+                "hint": "35 ÷ 5 = 7 个间隔，两端都不栽要减 1！",
+                "explanation": "两端不栽：7 - 1 = 6 棵樱花树！"
+              },
+              {
+                "subtype": "closed_ring",
+                "prompt": "一个周长 48 米的圆形大花坛，沿着花坛边每隔 6 米放 1 盆向日葵。一共要放几盆？",
+                "road_len": 48,
+                "gap": 6,
+                "sides": 1,
+                "ask": "trees",
+                "item_label": "向日葵",
+                "dist_unit": "米",
+                "answer": 8,
+                "unit": "盆",
+                "choices": [
+                  7,
+                  8,
+                  9
+                ],
+                "formula": "48 ÷ 6 = 8（盆）",
+                "hint": "封闭环形首尾相接，棵数就等于间隔数！",
+                "explanation": "封闭环形不加也不减：48 ÷ 6 = 8 盆！"
+              },
+              {
+                "subtype": "closed_ring",
+                "prompt": "周长 72 米的椭圆形池塘四周，每隔 8 米栽 1 棵垂柳。池塘一圈一共栽几棵垂柳？",
+                "road_len": 72,
+                "gap": 8,
+                "sides": 1,
+                "ask": "trees",
+                "item_label": "垂柳",
+                "dist_unit": "米",
+                "answer": 9,
+                "unit": "棵",
+                "choices": [
+                  8,
+                  9,
+                  10
+                ],
+                "formula": "72 ÷ 8 = 9（棵）",
+                "hint": "绕池塘一圈是封闭环形，直接用周长除以间距！",
+                "explanation": "72 ÷ 8 = 9 棵垂柳，间隔模型全通啦！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-g3-cr-01",
+          "title": "鸡兔抬脚魔法场（假设法启蒙）",
+          "subtitle": "吹响哨子让小动物全员抬脚，一眼算出笼子里有几只小兔！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.word_problem_sum_diff_mult",
+              "math.chicken_rabbit_surplus_deficit"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "chicken_rabbit"
+            ]
+          },
+          "args": {
+            "mode": "chicken_rabbit",
+            "title": "鸡兔抬脚魔法场（假设法启蒙）",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "prompt": "农场里有小鸡和小兔共 6 只，一共有 16 只脚。吹哨抬脚配一配，有几只小兔？",
+                "heads": 6,
+                "legs": 16,
+                "small_legs": 2,
+                "big_legs": 4,
+                "small_label": "小鸡",
+                "big_label": "小兔",
+                "leg_unit": "只脚",
+                "scene_kind": "farm",
+                "query_target": "big",
+                "answer": 2,
+                "unit": "只",
+                "choices": [
+                  2,
+                  3,
+                  4
+                ],
+                "formula": "(16 - 6 × 2) ÷ (4 - 2) = 2（只）",
+                "hint": "假设全是小鸡有 12 只脚，多出 4 只脚，每只兔多 2 只脚！",
+                "explanation": "16 - 12 = 4 只多余脚，4 ÷ 2 = 2 只小兔，4 只小鸡！"
+              },
+              {
+                "prompt": "草地上有小鸡和小兔共 8 只，数一数共有 22 只脚。吹哨配平后，有几只小兔？",
+                "heads": 8,
+                "legs": 22,
+                "small_legs": 2,
+                "big_legs": 4,
+                "small_label": "小鸡",
+                "big_label": "小兔",
+                "leg_unit": "只脚",
+                "scene_kind": "farm",
+                "query_target": "big",
+                "answer": 3,
+                "unit": "只",
+                "choices": [
+                  3,
+                  4,
+                  5
+                ],
+                "formula": "(22 - 8 × 2) ÷ (4 - 2) = 3（只）",
+                "hint": "假设全是小鸡 16 只脚，还差 6 只脚需要换成兔子！",
+                "explanation": "(22 - 16) ÷ 2 = 3 只小兔！"
+              },
+              {
+                "prompt": "围栏里有小鸡和小兔共 9 只，共有 26 只脚。用抬脚法算一算，有几只小鸡？",
+                "heads": 9,
+                "legs": 26,
+                "small_legs": 2,
+                "big_legs": 4,
+                "small_label": "小鸡",
+                "big_label": "小兔",
+                "leg_unit": "只脚",
+                "scene_kind": "farm",
+                "query_target": "small",
+                "answer": 5,
+                "unit": "只",
+                "choices": [
+                  4,
+                  5,
+                  6
+                ],
+                "formula": "9 - (26 - 9 × 2) ÷ 2 = 5（只）",
+                "hint": "先算出小兔 4 只，再用总数 9 减去 4 就是小鸡哦！",
+                "explanation": "小兔 (26 - 18) ÷ 2 = 4 只，小鸡 9 - 4 = 5 只！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 85,
+      "title": "数学逻辑游乐场 ⑤ · 四年级几倍多几、租船假设法与相遇追及（G4）",
+      "lessons": [
+        {
+          "id": "wpa-g4-bar-01",
+          "title": "线段图进阶：几倍多几与几倍少几",
+          "subtitle": "先把多出或少出的尾巴调齐成整倍数，再用线段图秒解！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.word_problem_sum_diff_mult",
+              "math.counting_add_mul_principle"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "bar_model"
+            ]
+          },
+          "args": {
+            "mode": "bar_model",
+            "title": "线段图进阶：几倍多几与几倍少几",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "subtype": "sum_mult",
+                "prompt": "甲、乙两筐苹果共 53 个，甲筐比乙筐的 3 倍还多 5 个。调齐线段图，求乙筐有多少个？",
+                "label_large": "甲筐",
+                "label_small": "乙筐",
+                "total": 53,
+                "mult": 3,
+                "extra": 5,
+                "query_target": "small",
+                "answer": 12,
+                "unit": "个",
+                "choices": [
+                  12,
+                  14,
+                  41
+                ],
+                "formula": "(53 - 5) ÷ (3 + 1) = 12（个）",
+                "hint": "先去掉多出的 5 个变成 48 个，正好对应 1 + 3 = 4 等份！",
+                "explanation": "(53 - 5) ÷ 4 = 12 个（乙筐），甲筐 12 × 3 + 5 = 41 个！"
+              },
+              {
+                "subtype": "diff_mult",
+                "prompt": "百科全书比绘本多 34 页，且百科全书是绘本的 3 倍还多 4 页。求绘本有多少页？",
+                "label_large": "百科全书",
+                "label_small": "绘本",
+                "diff": 34,
+                "mult": 3,
+                "extra": 4,
+                "query_target": "small",
+                "answer": 15,
+                "unit": "页",
+                "choices": [
+                  15,
+                  17,
+                  49
+                ],
+                "formula": "(34 - 4) ÷ (3 - 1) = 15（页）",
+                "hint": "差值 34 减掉多出的 4 页剩 30 页，对应 3 - 1 = 2 份！",
+                "explanation": "(34 - 4) ÷ 2 = 15 页（绘本），百科全书 49 页！"
+              },
+              {
+                "subtype": "sum_mult",
+                "prompt": "手工社折了 68 颗彩星，蓝星比黄星的 4 倍少 2 颗。先补齐 2 颗凑整倍，求蓝星几颗？",
+                "label_large": "蓝星",
+                "label_small": "黄星",
+                "total": 68,
+                "mult": 4,
+                "extra": -2,
+                "query_target": "large",
+                "answer": 54,
+                "unit": "颗",
+                "choices": [
+                  14,
+                  54,
+                  56
+                ],
+                "formula": "(68 + 2) ÷ (4 + 1) × 4 - 2 = 54（颗）",
+                "hint": "给蓝星补 2 颗总和变成 70，5 等份得黄星 14 颗！",
+                "explanation": "黄星 (68 + 2) ÷ 5 = 14 颗，蓝星 14 × 4 - 2 = 54 颗！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-g4-cr-01",
+          "title": "假设法大变身：租船、车轮与龟鹤",
+          "subtitle": "不只是小鸡和小兔，租大小船和两轮三轮车都能用假设法！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.chicken_rabbit_surplus_deficit",
+              "math.counting_add_mul_principle"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "chicken_rabbit"
+            ]
+          },
+          "args": {
+            "mode": "chicken_rabbit",
+            "title": "假设法大变身：租船、车轮与龟鹤",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "prompt": "班级春游租了大船和小船共 10 条，坐满 46 人。大船坐 6 人、小船坐 4 人，租了几条大船？",
+                "heads": 10,
+                "legs": 46,
+                "small_legs": 4,
+                "big_legs": 6,
+                "small_label": "小船",
+                "big_label": "大船",
+                "leg_unit": "人",
+                "scene_kind": "boat",
+                "query_target": "big",
+                "answer": 3,
+                "unit": "条",
+                "choices": [
+                  3,
+                  4,
+                  7
+                ],
+                "formula": "(46 - 10 × 4) ÷ (6 - 4) = 3（条）",
+                "hint": "假设全租小船坐 40 人，还差 6 人，每换 1 条大船多坐 2 人！",
+                "explanation": "(46 - 40) ÷ 2 = 3 条大船，7 条小船！"
+              },
+              {
+                "prompt": "车棚停着自行车和三轮车共 12 辆，共有 29 个车轮。用假设法算一算有几辆三轮车？",
+                "heads": 12,
+                "legs": 29,
+                "small_legs": 2,
+                "big_legs": 3,
+                "small_label": "两轮车",
+                "big_label": "三轮车",
+                "leg_unit": "个轮",
+                "scene_kind": "bike",
+                "query_target": "big",
+                "answer": 5,
+                "unit": "辆",
+                "choices": [
+                  5,
+                  6,
+                  7
+                ],
+                "formula": "(29 - 12 × 2) ÷ (3 - 2) = 5（辆）",
+                "hint": "假设全是两轮车共 24 个轮，多出的 5 个轮就是 5 辆三轮车！",
+                "explanation": "(29 - 24) ÷ (3 - 2) = 5 辆三轮车！"
+              },
+              {
+                "prompt": "荷塘里有仙鹤（2 脚）和乌龟（4 脚）共 11 只，共有 32 只脚。算一算仙鹤有几只？",
+                "heads": 11,
+                "legs": 32,
+                "small_legs": 2,
+                "big_legs": 4,
+                "small_label": "仙鹤",
+                "big_label": "乌龟",
+                "leg_unit": "只脚",
+                "scene_kind": "farm",
+                "query_target": "small",
+                "answer": 6,
+                "unit": "只",
+                "choices": [
+                  5,
+                  6,
+                  7
+                ],
+                "formula": "11 - (32 - 11 × 2) ÷ 2 = 6（只）",
+                "hint": "先算乌龟 (32 - 22) ÷ 2 = 5 只，再用 11 减 5 得仙鹤！",
+                "explanation": "乌龟 5 只，仙鹤 11 - 5 = 6 只！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-g4-motion-01",
+          "title": "双车时间轴 ① · 相向相遇速度和",
+          "subtitle": "拖动时间滑块观察两车靠近，相遇时间 = 总路程 ÷ 速度和！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.motion_meeting_chasing",
+              "math.chicken_rabbit_surplus_deficit"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "motion_timeline"
+            ]
+          },
+          "args": {
+            "mode": "motion_timeline",
+            "title": "双车时间轴 ① · 相向相遇速度和",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "subtype": "meeting",
+                "prompt": "晨光站和彩虹站相距 450 米，红列车每秒 40 米、蓝列车每秒 50 米同时相向开出。几秒相遇？",
+                "distance": 450,
+                "speed_a": 40,
+                "speed_b": 50,
+                "label_a": "红列车",
+                "label_b": "蓝列车",
+                "dist_unit": "米",
+                "time_unit": "秒",
+                "ask": "time",
+                "answer": 5,
+                "unit": "秒",
+                "choices": [
+                  4,
+                  5,
+                  6,
+                  9
+                ],
+                "formula": "450 ÷ (40 + 50) = 5（秒）",
+                "hint": "两车每秒一共靠近 40 + 50 = 90 米！",
+                "explanation": "相遇时间 = 450 ÷ 90 = 5 秒！"
+              },
+              {
+                "subtype": "meeting",
+                "prompt": "东西两镇相距 560 千米，快车每时 80 千米、货车每时 60 千米同时相对出发。几小时相遇？",
+                "distance": 560,
+                "speed_a": 80,
+                "speed_b": 60,
+                "label_a": "快车",
+                "label_b": "货车",
+                "dist_unit": "千米",
+                "time_unit": "时",
+                "ask": "time",
+                "answer": 4,
+                "unit": "小时",
+                "choices": [
+                  3,
+                  4,
+                  5,
+                  7
+                ],
+                "formula": "560 ÷ (80 + 60) = 4（小时）",
+                "hint": "速度和是 80 + 60 = 140 千米/时！",
+                "explanation": "560 ÷ 140 = 4 小时后两车精准相遇！"
+              },
+              {
+                "subtype": "meeting",
+                "prompt": "林荫跑道长 720 米，小晴每分走 55 米、小宇每分走 65 米同时相向走。几分钟后相遇？",
+                "distance": 720,
+                "speed_a": 55,
+                "speed_b": 65,
+                "label_a": "小晴",
+                "label_b": "小宇",
+                "dist_unit": "米",
+                "time_unit": "分",
+                "ask": "time",
+                "answer": 6,
+                "unit": "分钟",
+                "choices": [
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "formula": "720 ÷ (55 + 65) = 6（分钟）",
+                "hint": "两人每分钟合走 55 + 65 = 120 米！",
+                "explanation": "720 ÷ 120 = 6 分钟相遇！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-g4-motion-02",
+          "title": "双车时间轴 ② · 同向追及速度差",
+          "subtitle": "快车在后追慢车，每单位时间缩短一个速度差！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.motion_meeting_chasing",
+              "math.counting_add_mul_principle"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "motion_timeline"
+            ]
+          },
+          "args": {
+            "mode": "motion_timeline",
+            "title": "双车时间轴 ② · 同向追及速度差",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "subtype": "chasing",
+                "prompt": "慢车在前方领先 120 米，每秒行 20 米；快车在后每秒行 40 米同向追赶。几秒追上？",
+                "distance": 120,
+                "speed_a": 20,
+                "speed_b": 40,
+                "label_a": "慢车",
+                "label_b": "快车",
+                "dist_unit": "米",
+                "time_unit": "秒",
+                "ask": "time",
+                "answer": 6,
+                "unit": "秒",
+                "choices": [
+                  4,
+                  5,
+                  6,
+                  8
+                ],
+                "formula": "120 ÷ (40 - 20) = 6（秒）",
+                "hint": "快车每秒比慢车多跑 40 - 20 = 20 米！",
+                "explanation": "追及时间 = 路程差 120 ÷ 速度差 20 = 6 秒！"
+              },
+              {
+                "subtype": "chasing",
+                "prompt": "小货车领先 180 千米，每时 50 千米；巡逻车在后每时 80 千米同向追赶。几小时追上？",
+                "distance": 180,
+                "speed_a": 50,
+                "speed_b": 80,
+                "label_a": "货车",
+                "label_b": "巡逻车",
+                "dist_unit": "千米",
+                "time_unit": "时",
+                "ask": "time",
+                "answer": 6,
+                "unit": "小时",
+                "choices": [
+                  4,
+                  5,
+                  6,
+                  9
+                ],
+                "formula": "180 ÷ (80 - 50) = 6（小时）",
+                "hint": "速度差是 80 - 50 = 30 千米/时！",
+                "explanation": "180 ÷ 30 = 6 小时追上！"
+              },
+              {
+                "subtype": "chasing",
+                "prompt": "小舟在前方领先 150 米，每分行 45 米；快艇在后每分行 75 米同向追赶。几分钟追上？",
+                "distance": 150,
+                "speed_a": 45,
+                "speed_b": 75,
+                "label_a": "小舟",
+                "label_b": "快艇",
+                "dist_unit": "米",
+                "time_unit": "分",
+                "ask": "time",
+                "answer": 5,
+                "unit": "分钟",
+                "choices": [
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "formula": "150 ÷ (75 - 45) = 5（分钟）",
+                "hint": "每分钟缩短 75 - 45 = 30 米差距！",
+                "explanation": "150 ÷ 30 = 5 分钟追上！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 86,
+      "title": "数学逻辑游乐场 ⑥ · 五年级火车过桥、复杂行程与高阶建模（G5）",
+      "lessons": [
+        {
+          "id": "wpa-g5-motion-01",
+          "title": "火车过桥仿真：车头进到车尾出",
+          "subtitle": "拉动时间轴亲眼看清：完全通过大桥的总路程 = 桥长 + 车身长！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.advanced_motion_work_problems",
+              "math.motion_meeting_chasing"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "motion_timeline"
+            ]
+          },
+          "args": {
+            "mode": "motion_timeline",
+            "title": "火车过桥仿真：车头进到车尾出",
+            "theme": "night",
+            "rounds": [
+              {
+                "subtype": "bridge_train",
+                "prompt": "一列长 120 米的复兴号列车以每秒 30 米的速度通过一座长 360 米的大桥，从车头上桥到车尾离桥需几秒？",
+                "train_len": 120,
+                "bridge_len": 360,
+                "speed_a": 30,
+                "label_a": "列车",
+                "dist_unit": "米",
+                "time_unit": "秒",
+                "ask": "time",
+                "answer": 16,
+                "unit": "秒",
+                "choices": [
+                  12,
+                  14,
+                  16,
+                  18
+                ],
+                "formula": "(360 + 120) ÷ 30 = 16（秒）",
+                "hint": "车尾完全离开大桥时，列车一共行了 桥长 + 车长 = 480 米！",
+                "explanation": "(360 + 120) ÷ 30 = 480 ÷ 30 = 16 秒！"
+              },
+              {
+                "subtype": "bridge_train",
+                "prompt": "一列长 150 米的观光火车以每秒 25 米的速度穿过一条长 450 米的山洞隧道，完全通过需几秒？",
+                "train_len": 150,
+                "bridge_len": 450,
+                "speed_a": 25,
+                "label_a": "观光车",
+                "dist_unit": "米",
+                "time_unit": "秒",
+                "ask": "time",
+                "answer": 24,
+                "unit": "秒",
+                "choices": [
+                  18,
+                  20,
+                  24,
+                  26
+                ],
+                "formula": "(450 + 150) ÷ 25 = 24（秒）",
+                "hint": "完全穿过隧道总路程 = 450 + 150 = 600 米！",
+                "explanation": "600 ÷ 25 = 24 秒！"
+              },
+              {
+                "subtype": "bridge_train",
+                "prompt": "一列长 200 米的货运专列以每秒 40 米的速度驶过长 600 米的跨江大桥，完全过桥需几秒？",
+                "train_len": 200,
+                "bridge_len": 600,
+                "speed_a": 40,
+                "label_a": "货列",
+                "dist_unit": "米",
+                "time_unit": "秒",
+                "ask": "time",
+                "answer": 20,
+                "unit": "秒",
+                "choices": [
+                  15,
+                  18,
+                  20,
+                  22
+                ],
+                "formula": "(600 + 200) ÷ 40 = 20（秒）",
+                "hint": "别漏掉 200 米车身长度，总路程是 800 米！",
+                "explanation": "800 ÷ 40 = 20 秒！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-g5-motion-02",
+          "title": "进阶行程：相遇追及反求路程",
+          "subtitle": "先在时间轴上定位相遇或追及瞬间，再反算单车行驶路程！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.advanced_motion_work_problems",
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "motion_timeline"
+            ]
+          },
+          "args": {
+            "mode": "motion_timeline",
+            "title": "进阶行程：相遇追及反求路程",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "subtype": "meeting",
+                "prompt": "甲乙两港相距 600 千米，客轮每时 70 千米、货轮每时 50 千米相向开出。相遇时客轮行了多少千米？",
+                "distance": 600,
+                "speed_a": 70,
+                "speed_b": 50,
+                "label_a": "客轮",
+                "label_b": "货轮",
+                "dist_unit": "千米",
+                "time_unit": "时",
+                "ask": "dist_a",
+                "answer": 350,
+                "unit": "千米",
+                "choices": [
+                  250,
+                  300,
+                  350,
+                  400
+                ],
+                "formula": "600 ÷ (70 + 50) × 70 = 350（千米）",
+                "hint": "先在时间轴找到 5 小时相遇，再看客轮已行 5 × 70 千米！",
+                "explanation": "相遇时间 5 小时，客轮行了 5 × 70 = 350 千米！"
+              },
+              {
+                "subtype": "chasing",
+                "prompt": "慢车领先 200 千米以每时 60 千米行驶，快车每时 100 千米同向追赶。追上时快车一共行了多少千米？",
+                "distance": 200,
+                "speed_a": 60,
+                "speed_b": 100,
+                "label_a": "慢车",
+                "label_b": "快车",
+                "dist_unit": "千米",
+                "time_unit": "时",
+                "ask": "dist_b",
+                "answer": 500,
+                "unit": "千米",
+                "choices": [
+                  300,
+                  400,
+                  500,
+                  600
+                ],
+                "formula": "200 ÷ (100 - 60) × 100 = 500（千米）",
+                "hint": "先算追及时间 200 ÷ 40 = 5 小时，再乘快车速度 100！",
+                "explanation": "5 小时追上，快车共行 5 × 100 = 500 千米！"
+              },
+              {
+                "subtype": "meeting",
+                "prompt": "两城相距 900 千米，动车每时 110 千米、特快每时 70 千米相向出发。相遇时特快行了多少千米？",
+                "distance": 900,
+                "speed_a": 110,
+                "speed_b": 70,
+                "label_a": "动车",
+                "label_b": "特快",
+                "dist_unit": "千米",
+                "time_unit": "时",
+                "ask": "dist_b",
+                "answer": 350,
+                "unit": "千米",
+                "choices": [
+                  300,
+                  350,
+                  450,
+                  550
+                ],
+                "formula": "900 ÷ (110 + 70) × 70 = 350（千米）",
+                "hint": "速度和 180 千米/时，5 小时相遇，特快行 5 × 70！",
+                "explanation": "相遇时间 5 小时，特快行驶 5 × 70 = 350 千米！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-g5-tree-01",
+          "title": "高阶植树：道路双侧与反求全长",
+          "subtitle": "留心“道路两侧”要乘 2，还有根据棵数倒推道路全长的逆向建模！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.interval_tree_cycle_units",
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "tree_interval"
+            ]
+          },
+          "args": {
+            "mode": "tree_interval",
+            "title": "高阶植树：道路双侧与反求全长",
+            "theme": "forest",
+            "rounds": [
+              {
+                "subtype": "both_ends",
+                "prompt": "一条 80 米长的迎宾大道【两侧】每隔 10 米栽 1 棵香樟树，两端都要栽。两侧一共栽多少棵？",
+                "road_len": 80,
+                "gap": 10,
+                "sides": 2,
+                "ask": "trees",
+                "item_label": "香樟树",
+                "dist_unit": "米",
+                "answer": 18,
+                "unit": "棵",
+                "choices": [
+                  9,
+                  16,
+                  18,
+                  20
+                ],
+                "formula": "(80 ÷ 10 + 1) × 2 = 18（棵）",
+                "hint": "先算一侧 8 + 1 = 9 棵，大道两侧别忘了乘 2！",
+                "explanation": "单侧 9 棵，道路两侧 9 × 2 = 18 棵！"
+              },
+              {
+                "subtype": "no_ends",
+                "prompt": "两座亭子之间的一条 60 米长廊【两侧】，每隔 6 米挂 1 盏灯笼，两端亭子处不挂。两侧共挂几盏？",
+                "road_len": 60,
+                "gap": 6,
+                "sides": 2,
+                "ask": "trees",
+                "item_label": "灯笼",
+                "dist_unit": "米",
+                "answer": 18,
+                "unit": "盏",
+                "choices": [
+                  9,
+                  18,
+                  20,
+                  22
+                ],
+                "formula": "(60 ÷ 6 - 1) × 2 = 18（盏）",
+                "hint": "一侧两端不挂是 10 - 1 = 9 盏，两侧乘 2！",
+                "explanation": "单侧 9 盏，两侧共 9 × 2 = 18 盏！"
+              },
+              {
+                "subtype": "both_ends",
+                "prompt": "一条直路一侧从头到尾栽了 11 棵梧桐树（两端都栽），相邻两棵相距 8 米。这条直路全长多少米？",
+                "road_len": 80,
+                "gap": 8,
+                "sides": 1,
+                "ask": "length",
+                "item_label": "梧桐树",
+                "dist_unit": "米",
+                "answer": 80,
+                "unit": "米",
+                "choices": [
+                  72,
+                  80,
+                  88,
+                  96
+                ],
+                "formula": "(11 - 1) × 8 = 80（米）",
+                "hint": "11 棵树之间有 11 - 1 = 10 个间隔，每个间隔 8 米！",
+                "explanation": "间隔数 = 11 - 1 = 10，总长 = 10 × 8 = 80 米！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "wpa-g5-cr-01",
+          "title": "五年级综合假设法巅峰赛",
+          "subtitle": "挑战大数量租车、观光船与科普舱假设法，百发百中！",
+          "domain": "math",
+          "kind": "template",
+          "template": "word_problem_atelier",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.chicken_rabbit_surplus_deficit",
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "word_problem_atelier",
+              "chicken_rabbit"
+            ]
+          },
+          "args": {
+            "mode": "chicken_rabbit",
+            "title": "五年级综合假设法巅峰赛",
+            "theme": "night",
+            "rounds": [
+              {
+                "prompt": "研学营租用大巴（8 人）和小巴（5 人）共 14 辆，刚好坐满 91 人。大巴租了多少辆？",
+                "heads": 14,
+                "legs": 91,
+                "small_legs": 5,
+                "big_legs": 8,
+                "small_label": "小巴",
+                "big_label": "大巴",
+                "leg_unit": "人",
+                "scene_kind": "bike",
+                "query_target": "big",
+                "answer": 7,
+                "unit": "辆",
+                "choices": [
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "formula": "(91 - 14 × 5) ÷ (8 - 5) = 7（辆）",
+                "hint": "假设全是小巴坐 70 人，少坐 21 人，每换 1 辆大巴多坐 3 人！",
+                "explanation": "(91 - 70) ÷ 3 = 7 辆大巴，7 辆小巴！"
+              },
+              {
+                "prompt": "湖心岛游船共 15 条，豪华船坐 8 人、木舟坐 4 人，共载客 88 人。木舟有几条？",
+                "heads": 15,
+                "legs": 88,
+                "small_legs": 4,
+                "big_legs": 8,
+                "small_label": "木舟",
+                "big_label": "豪华船",
+                "leg_unit": "人",
+                "scene_kind": "boat",
+                "query_target": "small",
+                "answer": 8,
+                "unit": "条",
+                "choices": [
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "formula": "15 - (88 - 15 × 4) ÷ (8 - 4) = 8（条）",
+                "hint": "先算豪华船 (88 - 60) ÷ 4 = 7 条，再用 15 减 7 得木舟！",
+                "explanation": "豪华船 7 条，木舟 15 - 7 = 8 条！"
+              },
+              {
+                "prompt": "星际农场里机器鸟（2 脚）和探索兽（4 脚）共 16 个，共有 46 只脚。探索兽有几个？",
+                "heads": 16,
+                "legs": 46,
+                "small_legs": 2,
+                "big_legs": 4,
+                "small_label": "机器鸟",
+                "big_label": "探索兽",
+                "leg_unit": "只脚",
+                "scene_kind": "farm",
+                "query_target": "big",
+                "answer": 7,
+                "unit": "个",
+                "choices": [
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "formula": "(46 - 16 × 2) ÷ (4 - 2) = 7（个）",
+                "hint": "假设全是机器鸟共 32 只脚，多出 14 只脚除以 2！",
+                "explanation": "(46 - 32) ÷ 2 = 7 个探索兽，9 只机器鸟！"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

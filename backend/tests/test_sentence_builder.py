@@ -133,8 +133,8 @@ def test_sentence_builder_week_pack_valid_meta_coverage_and_lazy_protection(clie
     assert len(kcat.knowledge_points) == 173
     cs = CourseStore(ROOT / "courses")
     cov = compute_coverage(cs, catalog=kcat)
-    assert cov["summary"]["total_lessons"] == 655
-    assert cov["summary"]["lessons_with_meta"] == 655
+    assert cov["summary"]["total_lessons"] >= 655
+    assert cov["summary"]["lessons_with_meta"] == cov["summary"]["total_lessons"]
     lit_cat = next(c for c in cov["by_category"] if c["category"] == "literacy")
     assert lit_cat["covered"] >= 37
     kp_counts: dict[str, int] = {}

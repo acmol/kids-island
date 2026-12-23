@@ -26,7 +26,7 @@ from tools.block_maze_solver import parse_level, solve_best_program  # noqa: E40
 SCHEMAS_DIR = ROOT / "templates" / "schemas"
 KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic",
     "life_math_studio", "pinyin_magic", "english_phonics_lab", "poetry_garden",
-    "sentence_builder", "science_lab",
+    "sentence_builder", "idiom_vocab_arena", "science_lab",
     "ai_theater", "story_theater", "block_maze", "classify_lab")
 
 
@@ -589,6 +589,186 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
                             )
             else:
                 errors.append(f"{lesson_id}: sentence_builder unknown mode {mode!r}")
+
+    elif template == "idiom_vocab_arena":
+        mode = str(args.get("mode") or "")
+        rounds = args.get("rounds") or []
+        if not rounds:
+            errors.append(f"{lesson_id}: idiom_vocab_arena requires non-empty rounds")
+        for idx, r in enumerate(rounds, 1):
+            rt = str(r.get("type") or "")
+            if mode == "pinyin_dict":
+                if rt != "pinyin_lookup":
+                    errors.append(f"{lesson_id} round#{idx}: pinyin_dict requires type='pinyin_lookup', got {rt!r}")
+                    continue
+                ch = str(r.get("target_char") or "")
+                word = str(r.get("word") or "")
+                sent = str(r.get("context_sentence") or "")
+                letter = str(r.get("phonetic_letter") or "")
+                syllable = str(r.get("syllable") or "")
+                letter_opts = r.get("letter_options") or []
+                syl_opts = r.get("syllable_options") or []
+                tpage = r.get("target_page")
+                if ch and ch not in word:
+                    errors.append(f"{lesson_id} round#{idx}: pinyin_dict target_char {ch!r} not in word {word!r}")
+                if ch and ch not in sent:
+                    errors.append(f"{lesson_id} round#{idx}: pinyin_dict target_char {ch!r} not in context_sentence")
+                if letter not in letter_opts:
+                    errors.append(f"{lesson_id} round#{idx}: pinyin_dict phonetic_letter {letter!r} not in letter_options={letter_opts}")
+                if syllable and syllable[0].upper() != letter:
+                    errors.append(
+                        f"{lesson_id} round#{idx}: pinyin_dict syllable {syllable!r} does not start with phonetic_letter {letter!r}"
+                    )
+                matched_syl = [s for s in syl_opts if s.get("syllable") == syllable]
+                if not matched_syl:
+                    errors.append(f"{lesson_id} round#{idx}: pinyin_dict syllable {syllable!r} not in syllable_options")
+                elif matched_syl[0].get("page") != tpage:
+                    errors.append(
+                        f"{lesson_id} round#{idx}: pinyin_dict target_page={tpage} != syllable option page={matched_syl[0].get('page')}"
+                    )
+                mids = [m.get("id") for m in (r.get("meanings") or [])]
+                if len(mids) != len(set(mids)):
+                    errors.append(f"{lesson_id} round#{idx}: pinyin_dict duplicate meaning ids {mids}")
+                if r.get("correct_meaning_id") not in mids:
+                    errors.append(
+                        f"{lesson_id} round#{idx}: pinyin_dict correct_meaning_id {r.get('correct_meaning_id')!r} not in {mids}"
+                    )
+
+            elif mode == "radical_dict":
+                if rt != "radical_lookup":
+                    errors.append(f"{lesson_id} round#{idx}: radical_dict requires type='radical_lookup', got {rt!r}")
+                    continue
+                ch = str(r.get("target_char") or "")
+                word = str(r.get("word") or "")
+                sent = str(r.get("context_sentence") or "")
+                rad = str(r.get("radical") or "")
+                rad_opts = r.get("radical_options") or []
+                rad_strokes = int(r.get("radical_strokes") or 0)
+                rem_strokes = int(r.get("remaining_strokes") or 0)
+                tot_strokes = int(r.get("total_strokes") or 0)
+                stroke_choices = r.get("stroke_choices") or []
+                entries = r.get("index_entries") or []
+                if ch and ch not in word:
+                    errors.append(f"{lesson_id} round#{idx}: radical_dict target_char {ch!r} not in word {word!r}")
+                if ch and ch not in sent:
+                    errors.append(f"{lesson_id} round#{idx}: radical_dict target_char {ch!r} not in context_sentence")
+                matched_rad = [o for o in rad_opts if o.get("radical") == rad]
+                if not matched_rad:
+                    errors.append(f"{lesson_id} round#{idx}: radical_dict radical {rad!r} not in radical_options")
+                elif int(matched_rad[0].get("strokes") or 0) != rad_strokes:
+                    errors.append(
+                        f"{lesson_id} round#{idx}: radical_dict radical_strokes={rad_strokes} != option strokes={matched_rad[0].get('strokes')}"
+                    )
+                if rad_strokes + rem_strokes != tot_strokes:
+                    errors.append(
+                        f"{lesson_id} round#{idx}: radical_dict strokes mismatch ({rad_strokes}+{rem_strokes} != {tot_strokes})"
+                    )
+                if rem_strokes not in stroke_choices:
+                    errors.append(
+                        f"{lesson_id} round#{idx}: radical_dict remaining_strokes={rem_strokes} not in stroke_choices={stroke_choices}"
+                    )
+                matched_entry = [e for e in entries if e.get("char") == ch]
+                if not matched_entry:
+                    errors.append(f"{lesson_id} round#{idx}: radical_dict target_char {ch!r} not in index_entries")
+                elif int(matched_entry[0].get("strokes") or -1) != rem_strokes:
+                    errors.append(
+                        f"{lesson_id} round#{idx}: radical_dict index_entry strokes={matched_entry[0].get('strokes')} != remaining_strokes={rem_strokes}"
+                    )
+                mids = [m.get("id") for m in (r.get("meanings") or [])]
+                if len(mids) != len(set(mids)):
+                    errors.append(f"{lesson_id} round#{idx}: radical_dict duplicate meaning ids {mids}")
+                if r.get("correct_meaning_id") not in mids:
+                    errors.append(
+                        f"{lesson_id} round#{idx}: radical_dict correct_meaning_id {r.get('correct_meaning_id')!r} not in {mids}"
+                    )
+
+            elif mode == "polyphone_theater":
+                if rt != "polyphone_switch":
+                    errors.append(f"{lesson_id} round#{idx}: polyphone_theater requires type='polyphone_switch', got {rt!r}")
+                    continue
+                ch = str(r.get("target_char") or "")
+                readings = r.get("readings") or []
+                rids = [x.get("id") for x in readings]
+                pinyins = [x.get("pinyin") for x in readings]
+                if len(rids) != len(set(rids)):
+                    errors.append(f"{lesson_id} round#{idx}: polyphone_theater duplicate reading ids {rids}")
+                if len(pinyins) != len(set(pinyins)):
+                    errors.append(f"{lesson_id} round#{idx}: polyphone_theater duplicate reading pinyins {pinyins}")
+                scenes = r.get("scenes") or []
+                sids = [s.get("id") for s in scenes]
+                if len(sids) != len(set(sids)):
+                    errors.append(f"{lesson_id} round#{idx}: polyphone_theater duplicate scene ids {sids}")
+                used_readings = set()
+                for sidx, sc in enumerate(scenes, 1):
+                    crid = sc.get("correct_reading_id")
+                    if crid not in rids:
+                        errors.append(
+                            f"{lesson_id} round#{idx} scene#{sidx}: correct_reading_id {crid!r} not in readings {rids}"
+                        )
+                    else:
+                        used_readings.add(crid)
+                    if ch and ch not in str(sc.get("word") or ""):
+                        errors.append(f"{lesson_id} round#{idx} scene#{sidx}: target_char {ch!r} not in word")
+                    if ch and ch not in str(sc.get("sentence") or ""):
+                        errors.append(f"{lesson_id} round#{idx} scene#{sidx}: target_char {ch!r} not in sentence")
+                if len(used_readings) < 2:
+                    errors.append(f"{lesson_id} round#{idx}: polyphone_theater scenes must cover at least 2 distinct readings")
+
+            elif mode == "vocab_idiom_arena":
+                if rt == "antonym_scale":
+                    pairs = r.get("pairs") or []
+                    pids = [p.get("id") for p in pairs]
+                    lefts = [p.get("left") for p in pairs]
+                    rights = [p.get("right") for p in pairs]
+                    if len(pids) != len(set(pids)):
+                        errors.append(f"{lesson_id} round#{idx}: antonym_scale duplicate pair ids {pids}")
+                    if len(lefts) != len(set(lefts)):
+                        errors.append(f"{lesson_id} round#{idx}: antonym_scale duplicate left words {lefts}")
+                    if len(rights) != len(set(rights)):
+                        errors.append(f"{lesson_id} round#{idx}: antonym_scale duplicate right words {rights}")
+                elif rt == "idiom_chain":
+                    start = r.get("start_idiom") or {}
+                    prev_text = str(start.get("text") or "")
+                    steps = r.get("steps") or []
+                    for sidx, st in enumerate(steps, 1):
+                        ans = str(st.get("answer") or "")
+                        opts = st.get("options") or []
+                        if ans not in opts:
+                            errors.append(f"{lesson_id} round#{idx} step#{sidx}: idiom_chain answer {ans!r} not in options={opts}")
+                        if prev_text and ans and ans[0] != prev_text[-1]:
+                            errors.append(
+                                f"{lesson_id} round#{idx} step#{sidx}: idiom_chain broken link ({prev_text!r} -> {ans!r})"
+                            )
+                        prev_text = ans
+                elif rt == "context_arena":
+                    before = str(r.get("sentence_before") or "")
+                    after = str(r.get("sentence_after") or "")
+                    ans = str(r.get("answer") or "")
+                    full = str(r.get("full_sentence") or "")
+                    opts = r.get("options") or []
+                    opt_texts = [o.get("text") for o in opts]
+                    if len(opt_texts) != len(set(opt_texts)):
+                        errors.append(f"{lesson_id} round#{idx}: context_arena duplicate option texts {opt_texts}")
+                    matched_opt = [o for o in opts if o.get("text") == ans]
+                    if not matched_opt:
+                        errors.append(f"{lesson_id} round#{idx}: context_arena answer {ans!r} not in options")
+                    built = f"{before}{ans}{after}"
+                    if built != full:
+                        errors.append(
+                            f"{lesson_id} round#{idx}: context_arena full_sentence mismatch ({built!r} != {full!r})"
+                        )
+                    if r.get("check_tone"):
+                        ct = r.get("correct_tone")
+                        if not ct:
+                            errors.append(f"{lesson_id} round#{idx}: context_arena check_tone=true requires correct_tone")
+                        elif matched_opt and matched_opt[0].get("tone") != ct:
+                            errors.append(
+                                f"{lesson_id} round#{idx}: context_arena correct_tone={ct!r} != answer option tone={matched_opt[0].get('tone')!r}"
+                            )
+                else:
+                    errors.append(f"{lesson_id} round#{idx}: vocab_idiom_arena unsupported round type {rt!r}")
+            else:
+                errors.append(f"{lesson_id}: idiom_vocab_arena unknown mode {mode!r}")
 
 
 def validate_course_pack(

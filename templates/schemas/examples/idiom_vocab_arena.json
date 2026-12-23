@@ -1,0 +1,184 @@
+[
+  {
+    "name": "音序查字典小侦探示例（G2）",
+    "args": {
+      "mode": "pinyin_dict",
+      "title": "音序查字典小侦探",
+      "theme": "meadow",
+      "rounds": [
+        {
+          "type": "pinyin_lookup",
+          "prompt": "用音序查字法查「诚」字，找对它在「诚实守信」里的意思！",
+          "target_char": "诚",
+          "context_sentence": "做人要诚实守信，答应别人的事一定要做到。",
+          "word": "诚实",
+          "pinyin": "chéng",
+          "phonetic_letter": "C",
+          "letter_options": ["C", "S", "Z", "H"],
+          "syllable": "cheng",
+          "syllable_options": [
+            { "syllable": "chen", "page": 59 },
+            { "syllable": "cheng", "page": 62 },
+            { "syllable": "ceng", "page": 48 }
+          ],
+          "target_page": 62,
+          "meanings": [
+            { "id": "m1", "text": "真心实意，不虚假", "example": "诚实、诚恳" },
+            { "id": "m2", "text": "的确、实在（多用于古诗文）", "example": "诚然、诚非易事" }
+          ],
+          "correct_meaning_id": "m1",
+          "radical": "讠",
+          "strokes": 8,
+          "hint": "「诚」读 chéng，音序是第一个字母的大写 C，注意后鼻音 eng！",
+          "explanation": "音序查字三步走：先找大写字母 C，再找不带调音节 cheng（第 62 页），结合「诚实」选‘真心实意’！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "部首查字典工坊示例（G3）",
+    "args": {
+      "mode": "radical_dict",
+      "title": "部首查字典工坊",
+      "theme": "sunny",
+      "rounds": [
+        {
+          "type": "radical_lookup",
+          "prompt": "拆出「溪」字的部首、数清剩余笔画，拖动放大镜查出它的意思！",
+          "target_char": "溪",
+          "context_sentence": "清澈的小溪顺着山谷欢快地流淌。",
+          "word": "小溪",
+          "pinyin": "xī",
+          "structure": "左右结构",
+          "radical": "氵",
+          "radical_name": "三点水",
+          "radical_options": [
+            { "radical": "氵", "name": "三点水", "strokes": 3 },
+            { "radical": "冫", "name": "两点水", "strokes": 2 },
+            { "radical": "大", "name": "大字旁", "strokes": 3 },
+            { "radical": "爫", "name": "爪字头", "strokes": 4 }
+          ],
+          "radical_strokes": 3,
+          "remaining_strokes": 10,
+          "total_strokes": 13,
+          "stroke_choices": [9, 10, 11, 13],
+          "index_entries": [
+            { "char": "涂", "pinyin": "tú", "page": 495, "strokes": 7 },
+            { "char": "溜", "pinyin": "liū", "page": 302, "strokes": 10 },
+            { "char": "溪", "pinyin": "xī", "page": 530, "strokes": 10 },
+            { "char": "溶", "pinyin": "róng", "page": 416, "strokes": 10 }
+          ],
+          "meanings": [
+            { "id": "m1", "text": "山里的小河沟", "example": "小溪、溪水" },
+            { "id": "m2", "text": "溪流汇成的深潭", "example": "清溪、幽溪" }
+          ],
+          "correct_meaning_id": "m1",
+          "hint": "和水有关的字多查三点水「氵」（3画），右边「奚」共 10 画！",
+          "explanation": "部首查字三步走：先定部首「氵」（3画），再数剩余「奚」10 画（总 13 画），在检字表第 530 页找到「溪」表示山里的小河沟。"
+        }
+      ]
+    }
+  },
+  {
+    "name": "多音字变声剧场示例（G3）",
+    "args": {
+      "mode": "polyphone_theater",
+      "title": "多音字变声剧场",
+      "theme": "forest",
+      "rounds": [
+        {
+          "type": "polyphone_switch",
+          "prompt": "汉字「乐」有两副嗓音！把正确读音徽章贴到两幕生活剧场里吧！",
+          "target_char": "乐",
+          "readings": [
+            { "id": "r1", "pinyin": "yuè", "meaning_tag": "音乐·乐器" },
+            { "id": "r2", "pinyin": "lè", "meaning_tag": "快乐·喜悦" }
+          ],
+          "scenes": [
+            {
+              "id": "s1",
+              "scene_icon": "music",
+              "word": "音乐",
+              "sentence": "音乐教室里传出清脆的钢琴声。",
+              "correct_reading_id": "r1",
+              "meaning": "指有节奏和旋律的声音或乐器"
+            },
+            {
+              "id": "s2",
+              "scene_icon": "park",
+              "word": "快乐",
+              "sentence": "小朋友们在草地上快乐地放风筝。",
+              "correct_reading_id": "r2",
+              "meaning": "指欢喜、愉快的心情"
+            }
+          ],
+          "hint": "和声音、曲子有关读 yuè，和高兴、开心有关读 lè！",
+          "explanation": "多音字按词义定读音：音乐/乐器读 yuè，快乐/欢乐读 lè！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "词语成语擂台示例（G5）",
+    "args": {
+      "mode": "vocab_idiom_arena",
+      "title": "词语成语擂台",
+      "theme": "ocean",
+      "rounds": [
+        {
+          "type": "antonym_scale",
+          "prompt": "把左边的词语和右边对应的反义词配对，让天平保持平衡！",
+          "relation": "antonym",
+          "pairs": [
+            { "id": "p1", "left": "谦虚", "right": "骄傲", "tip": "虚心不自满 vs 自高自大" },
+            { "id": "p2", "left": "炎热", "right": "寒冷", "tip": "气温很高 vs 气温很低" },
+            { "id": "p3", "left": "清晰", "right": "模糊", "tip": "看得很清楚 vs 看不清轮廓" }
+          ],
+          "hint": "想一想意思正好相反的一对好朋友！",
+          "explanation": "谦虚↔骄傲、炎热↔寒冷、清晰↔模糊，掌握反义词能让表达对比更鲜明！"
+        },
+        {
+          "type": "idiom_chain",
+          "prompt": "按首尾同字规则点亮成语灯笼桥，连成一条闪亮的成语长龙！",
+          "theme_tag": "自然芬芳",
+          "start_idiom": { "text": "鸟语花香", "pinyin": "niǎo yǔ huā xiāng", "meaning": "鸟儿鸣叫，花儿飘香，形容景色宜人" },
+          "steps": [
+            {
+              "answer": "香飘十里",
+              "pinyin": "xiāng piāo shí lǐ",
+              "meaning": "香气飘散到很远的地方",
+              "options": ["香飘十里", "花好月圆", "绿树成荫"]
+            },
+            {
+              "answer": "里应外合",
+              "pinyin": "lǐ yìng wài hé",
+              "meaning": "里面接应、外面配合，齐心协作",
+              "options": ["十全十美", "里应外合", "山清水秀"]
+            }
+          ],
+          "hint": "看清上一个成语的最后一个字，下一个成语要以它开头哦！",
+          "explanation": "鸟语花香→香飘十里→里应外合，首尾字「香」「里」紧紧相连！"
+        },
+        {
+          "type": "context_arena",
+          "prompt": "为诸葛亮选出最恰当的成语，再判断它的褒贬感情色彩！",
+          "arena_badge": "褒贬辨析",
+          "sentence_before": "诸葛亮",
+          "sentence_after": "，巧借东风大破曹军。",
+          "answer": "足智多谋",
+          "options": [
+            { "text": "足智多谋", "tone": "positive", "brief": "聪明机智、善于谋划（褒义）" },
+            { "text": "诡计多端", "tone": "negative", "brief": "坏主意非常多（贬义）" },
+            { "text": "处心积虑", "tone": "negative", "brief": "长期暗中费心盘算坏事（贬义）" }
+          ],
+          "full_sentence": "诸葛亮足智多谋，巧借东风大破曹军。",
+          "check_tone": true,
+          "correct_tone": "positive",
+          "pitfall_tip": "「足智多谋」与「诡计多端」都指主意多，但前者赞美智慧（褒义），后者批评狡诈（贬义）。",
+          "hint": "句中赞美诸葛亮的聪明才智，要选褒义词哦！",
+          "explanation": "辨析近义成语要看感情色彩：「足智多谋」是褒义词，适合赞美智勇双全的人物。"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,4521 @@
+{
+  "weeks": [
+    {
+      "week": 71,
+      "title": "查字典小侦探 ① · 二年级音序部首法与多音字启蒙（G2）",
+      "lessons": [
+        {
+          "id": "iva-g2-pinyin-01",
+          "title": "音序查字典 ①：认识音序三步法",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "用音序查字法找大写字母、查音节页码并定位字义",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "二年级",
+              "音序查字典",
+              "查字典小侦探"
+            ],
+            "knowledge_points": [
+              "literacy.dictionary_pinyin_radical",
+              "literacy.grade2_up_450"
+            ],
+            "difficulty": "L2",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "learning_goals": [
+              "掌握音序查字法三步流程：确定大写音序字母、检索无调音节与结合语境选定字义"
+            ]
+          },
+          "args": {
+            "mode": "pinyin_dict",
+            "title": "音序查字典 ①：认识音序三步法",
+            "theme": "meadow",
+            "takeaway": "太棒了！你已经学会了音序查字典三步走，查任何会读的字都不发愁！",
+            "rounds": [
+              {
+                "type": "pinyin_lookup",
+                "prompt": "用音序查字法查「诚」字，找对它在「诚实守信」里的意思！",
+                "target_char": "诚",
+                "context_sentence": "做人要诚实守信，答应别人的事一定要做到。",
+                "word": "诚实",
+                "pinyin": "chéng",
+                "phonetic_letter": "C",
+                "letter_options": [
+                  "C",
+                  "S",
+                  "Z",
+                  "H"
+                ],
+                "syllable": "cheng",
+                "syllable_options": [
+                  {
+                    "syllable": "chen",
+                    "page": 59
+                  },
+                  {
+                    "syllable": "cheng",
+                    "page": 62
+                  },
+                  {
+                    "syllable": "ceng",
+                    "page": 48
+                  }
+                ],
+                "target_page": 62,
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "真心实意，不虚假",
+                    "example": "诚实、诚恳"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "的确、实在（多用于书面）",
+                    "example": "诚然、诚非易事"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "radical": "讠",
+                "strokes": 8,
+                "hint": "「诚」读 chéng，第一个字母大写是 C，注意后鼻音 eng！",
+                "explanation": "音序查字三步：先找大写字母 C，再查不带调音节 cheng（第 62 页），结合「诚实」选‘真心实意’。"
+              },
+              {
+                "type": "pinyin_lookup",
+                "prompt": "查一查「暖」字，看看它在「温暖」里是什么意思！",
+                "target_char": "暖",
+                "context_sentence": "春天的阳光照在身上真温暖。",
+                "word": "温暖",
+                "pinyin": "nuǎn",
+                "phonetic_letter": "N",
+                "letter_options": [
+                  "L",
+                  "N",
+                  "M",
+                  "U"
+                ],
+                "syllable": "nuan",
+                "syllable_options": [
+                  {
+                    "syllable": "nan",
+                    "page": 356
+                  },
+                  {
+                    "syllable": "nuan",
+                    "page": 367
+                  },
+                  {
+                    "syllable": "luan",
+                    "page": 318
+                  }
+                ],
+                "target_page": 367,
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "温和，不冷",
+                    "example": "温暖、暖和"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "使变暖",
+                    "example": "暖手、暖暖身子"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "radical": "日",
+                "strokes": 13,
+                "hint": "分清鼻音 n 和边音 l，「暖」读 nuǎn，音序是 N！",
+                "explanation": "「暖」音序 N、音节 nuan（第 367 页），在「温暖」中表示‘温和，不冷’。"
+              },
+              {
+                "type": "pinyin_lookup",
+                "prompt": "小侦探出动！用音序法查「朗」字，找到「晴朗」的意思！",
+                "target_char": "朗",
+                "context_sentence": "雨过天晴，天空变得格外晴朗。",
+                "word": "晴朗",
+                "pinyin": "lǎng",
+                "phonetic_letter": "L",
+                "letter_options": [
+                  "L",
+                  "N",
+                  "R",
+                  "A"
+                ],
+                "syllable": "lang",
+                "syllable_options": [
+                  {
+                    "syllable": "lan",
+                    "page": 274
+                  },
+                  {
+                    "syllable": "lang",
+                    "page": 277
+                  },
+                  {
+                    "syllable": "liang",
+                    "page": 292
+                  }
+                ],
+                "target_page": 277,
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "光线充足、明亮无云",
+                    "example": "晴朗、明朗"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "声音清晰响亮",
+                    "example": "朗读、书声朗朗"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "radical": "月",
+                "strokes": 10,
+                "hint": "「朗」读 lǎng，音序大写 L，注意和「朗读」的意思区分哦！",
+                "explanation": "「朗」音序 L、音节 lang，在「晴朗」中指天空光线充足、明亮无云。"
+              },
+              {
+                "type": "pinyin_lookup",
+                "prompt": "用音序法查「望」字，确定它在「盼望」里的准确字义！",
+                "target_char": "望",
+                "context_sentence": "大家都在盼望周末去植物园春游。",
+                "word": "盼望",
+                "pinyin": "wàng",
+                "phonetic_letter": "W",
+                "letter_options": [
+                  "W",
+                  "U",
+                  "M",
+                  "V"
+                ],
+                "syllable": "wang",
+                "syllable_options": [
+                  {
+                    "syllable": "wan",
+                    "page": 506
+                  },
+                  {
+                    "syllable": "wang",
+                    "page": 511
+                  },
+                  {
+                    "syllable": "weng",
+                    "page": 517
+                  }
+                ],
+                "target_page": 511,
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "向远处看",
+                    "example": "眺望、东张西望"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "希图、盼着实现",
+                    "example": "盼望、希望"
+                  },
+                  {
+                    "id": "m3",
+                    "text": "拜访、探看",
+                    "example": "看望、探望"
+                  }
+                ],
+                "correct_meaning_id": "m2",
+                "radical": "月",
+                "strokes": 11,
+                "hint": "「望」读 wàng，音序 W；「盼望」是心里期待的意思！",
+                "explanation": "一字多义要看语境：「望」在「盼望」中表示期待、盼着实现。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g2-pinyin-02",
+          "title": "音序查字典 ②：平翘舌与零声母排雷",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "攻克 Z/ZH、C/CH、S/SH 与零声母音序查字易错点",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "二年级",
+              "音序查字典",
+              "平翘舌辨音"
+            ],
+            "knowledge_points": [
+              "literacy.dictionary_pinyin_radical",
+              "pinyin.initials_23"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "learning_goals": [
+              "熟练处理 zh/ch/sh 只取首字母、平翘舌区分与零声母音序检索"
+            ]
+          },
+          "args": {
+            "mode": "pinyin_dict",
+            "title": "音序查字典 ②：平翘舌与零声母排雷",
+            "theme": "sunny",
+            "takeaway": "音序排雷全通关！记住 zh/ch/sh 的音序分别是 Z、C、S，再也不踩坑！",
+            "rounds": [
+              {
+                "type": "pinyin_lookup",
+                "prompt": "注意平翘舌！查出「赞」字的音序、音节与「称赞」中的字义。",
+                "target_char": "赞",
+                "context_sentence": "老师称赞小宇写字既工整又认真。",
+                "word": "称赞",
+                "pinyin": "zàn",
+                "phonetic_letter": "Z",
+                "letter_options": [
+                  "Z",
+                  "C",
+                  "S",
+                  "J"
+                ],
+                "syllable": "zan",
+                "syllable_options": [
+                  {
+                    "syllable": "zan",
+                    "page": 612
+                  },
+                  {
+                    "syllable": "zhan",
+                    "page": 623
+                  },
+                  {
+                    "syllable": "zang",
+                    "page": 614
+                  }
+                ],
+                "target_page": 612,
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "夸奖、称扬",
+                    "example": "称赞、赞美"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "帮助、支持",
+                    "example": "赞助、赞成"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "radical": "贝",
+                "strokes": 16,
+                "hint": "「赞」是平舌音 zàn，音节是 zan，不是 zhan 哦！",
+                "explanation": "平舌音「赞」查 Z 栏的 zan，在「称赞」中表示夸奖、称扬。"
+              },
+              {
+                "type": "pinyin_lookup",
+                "prompt": "零声母查字挑战！用音序法查「安」字在「安静」里的意思。",
+                "target_char": "安",
+                "context_sentence": "自习课上，教室里非常安静。",
+                "word": "安静",
+                "pinyin": "ān",
+                "phonetic_letter": "A",
+                "letter_options": [
+                  "A",
+                  "E",
+                  "O",
+                  "N"
+                ],
+                "syllable": "an",
+                "syllable_options": [
+                  {
+                    "syllable": "ai",
+                    "page": 3
+                  },
+                  {
+                    "syllable": "an",
+                    "page": 5
+                  },
+                  {
+                    "syllable": "ang",
+                    "page": 8
+                  }
+                ],
+                "target_page": 5,
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "平静、没有声音或吵闹",
+                    "example": "安静、安宁"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "装上、放置",
+                    "example": "安装、安灯泡"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "radical": "宀",
+                "strokes": 6,
+                "hint": "零声母音节「ān」直接以韵母首字母大写 A 作为音序！",
+                "explanation": "零声母字「安」音序是 A、音节 an，在「安静」中表示平静无声。"
+              },
+              {
+                "type": "pinyin_lookup",
+                "prompt": "查一查「赏」字，分清翘舌音与后鼻音，选出「欣赏」中的义项！",
+                "target_char": "赏",
+                "context_sentence": "中秋夜，全家人在阳台上欣赏明月。",
+                "word": "欣赏",
+                "pinyin": "shǎng",
+                "phonetic_letter": "S",
+                "letter_options": [
+                  "S",
+                  "X",
+                  "C",
+                  "Z"
+                ],
+                "syllable": "shang",
+                "syllable_options": [
+                  {
+                    "syllable": "shan",
+                    "page": 432
+                  },
+                  {
+                    "syllable": "shang",
+                    "page": 436
+                  },
+                  {
+                    "syllable": "sang",
+                    "page": 424
+                  }
+                ],
+                "target_page": 436,
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "因爱好某种事物而观看领略",
+                    "example": "欣赏、赏月"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "把财物奖给有功的人",
+                    "example": "奖赏、赏赐"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "radical": "贝",
+                "strokes": 12,
+                "hint": "注意！翘舌音 sh 查字典时，音序只写第一个大写字母 S！",
+                "explanation": "声母 zh/ch/sh 的音序都只取首字母 Z/C/S！「赏」查 S → shang。"
+              },
+              {
+                "type": "pinyin_lookup",
+                "prompt": "用音序法查「勇」字，看看整体认读样式音节怎么查！",
+                "target_char": "勇",
+                "context_sentence": "面对困难，我们要勇敢地迈出第一步。",
+                "word": "勇敢",
+                "pinyin": "yǒng",
+                "phonetic_letter": "Y",
+                "letter_options": [
+                  "Y",
+                  "I",
+                  "W",
+                  "R"
+                ],
+                "syllable": "yong",
+                "syllable_options": [
+                  {
+                    "syllable": "you",
+                    "page": 592
+                  },
+                  {
+                    "syllable": "yong",
+                    "page": 596
+                  },
+                  {
+                    "syllable": "yun",
+                    "page": 607
+                  }
+                ],
+                "target_page": 596,
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "有胆量、不怕困难危险",
+                    "example": "勇敢、英勇"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "古代指士兵",
+                    "example": "义勇"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "radical": "力",
+                "strokes": 9,
+                "hint": "「勇」读 yǒng，音序是大写 Y，音节 yong！",
+                "explanation": "「勇」音序 Y、音节 yong（第 596 页），在「勇敢」中表示有胆量、不怕困难。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g2-radical-01",
+          "title": "部首查字典 ①：木水人言常见偏旁",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "拆分常见偏旁部首、数清剩余笔画并用放大镜检字",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "二年级",
+              "部首查字典",
+              "形声字偏旁"
+            ],
+            "knowledge_points": [
+              "literacy.dictionary_pinyin_radical",
+              "literacy.grade2_down_450"
+            ],
+            "difficulty": "L2",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "learning_goals": [
+              "掌握部首查字法四步流程：定部首、数余画、查部首检字表与选定语境字义"
+            ]
+          },
+          "args": {
+            "mode": "radical_dict",
+            "title": "部首查字典 ①：木水人言常见偏旁",
+            "theme": "forest",
+            "takeaway": "部首工坊首战告捷！遇到不会读的生字，就能靠部首查字法查个明白！",
+            "rounds": [
+              {
+                "type": "radical_lookup",
+                "prompt": "拆出「溪」字的部首、数清剩余笔画，拖动放大镜查出它的意思！",
+                "target_char": "溪",
+                "context_sentence": "清澈的小溪顺着山谷叮咚流淌。",
+                "word": "小溪",
+                "pinyin": "xī",
+                "structure": "左右结构",
+                "radical": "氵",
+                "radical_name": "三点水",
+                "radical_options": [
+                  {
+                    "radical": "氵",
+                    "name": "三点水",
+                    "strokes": 3
+                  },
+                  {
+                    "radical": "冫",
+                    "name": "两点水",
+                    "strokes": 2
+                  },
+                  {
+                    "radical": "大",
+                    "name": "大字旁",
+                    "strokes": 3
+                  },
+                  {
+                    "radical": "爫",
+                    "name": "爪字头",
+                    "strokes": 4
+                  }
+                ],
+                "radical_strokes": 3,
+                "remaining_strokes": 10,
+                "total_strokes": 13,
+                "stroke_choices": [
+                  9,
+                  10,
+                  11,
+                  13
+                ],
+                "index_entries": [
+                  {
+                    "char": "涂",
+                    "pinyin": "tú",
+                    "page": 495,
+                    "strokes": 7
+                  },
+                  {
+                    "char": "溜",
+                    "pinyin": "liū",
+                    "page": 302,
+                    "strokes": 10
+                  },
+                  {
+                    "char": "溪",
+                    "pinyin": "xī",
+                    "page": 530,
+                    "strokes": 10
+                  },
+                  {
+                    "char": "溶",
+                    "pinyin": "róng",
+                    "page": 416,
+                    "strokes": 10
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "山里的小河沟",
+                    "example": "小溪、溪水"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "溪流流经的幽静山谷",
+                    "example": "幽溪、清溪"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "hint": "和水有关的字查三点水「氵」（3画），总画 13 减 3 等于 10 画！",
+                "explanation": "「溪」查「氵」部（3画），除去部首余 10 画（总 13 画），在检字表第 530 页表示山里的小河沟。"
+              },
+              {
+                "type": "radical_lookup",
+                "prompt": "用部首查字法拆解「枫」字，看看「枫叶」里的「枫」怎么查！",
+                "target_char": "枫",
+                "context_sentence": "深秋时节，山坡上的枫叶红得像晚霞。",
+                "word": "枫叶",
+                "pinyin": "fēng",
+                "structure": "左右结构",
+                "radical": "木",
+                "radical_name": "木字旁",
+                "radical_options": [
+                  {
+                    "radical": "木",
+                    "name": "木字旁",
+                    "strokes": 4
+                  },
+                  {
+                    "radical": "几",
+                    "name": "几字框",
+                    "strokes": 2
+                  },
+                  {
+                    "radical": "风",
+                    "name": "风字部",
+                    "strokes": 4
+                  },
+                  {
+                    "radical": "禾",
+                    "name": "禾木旁",
+                    "strokes": 5
+                  }
+                ],
+                "radical_strokes": 4,
+                "remaining_strokes": 4,
+                "total_strokes": 8,
+                "stroke_choices": [
+                  3,
+                  4,
+                  5,
+                  8
+                ],
+                "index_entries": [
+                  {
+                    "char": "枝",
+                    "pinyin": "zhī",
+                    "page": 635,
+                    "strokes": 4
+                  },
+                  {
+                    "char": "枫",
+                    "pinyin": "fēng",
+                    "page": 135,
+                    "strokes": 4
+                  },
+                  {
+                    "char": "松",
+                    "pinyin": "sōng",
+                    "page": 467,
+                    "strokes": 4
+                  },
+                  {
+                    "char": "柏",
+                    "pinyin": "bǎi",
+                    "page": 12,
+                    "strokes": 5
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "一种落叶乔木，秋天叶子变红",
+                    "example": "枫树、枫叶"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "指枫木制成的器具",
+                    "example": "枫香"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "hint": "和树木有关查「木」字旁（4画），右边「风」也是 4 画！",
+                "explanation": "形声字「枫」左形右声：查形旁「木」（4画），余画「风」4画（共8画）。"
+              },
+              {
+                "type": "radical_lookup",
+                "prompt": "拆出「信」字的部首并数清余画，找出它在「书信」里的字义！",
+                "target_char": "信",
+                "context_sentence": "我给远方的外婆写了一封长长的书信。",
+                "word": "书信",
+                "pinyin": "xìn",
+                "structure": "左右结构",
+                "radical": "亻",
+                "radical_name": "单人旁",
+                "radical_options": [
+                  {
+                    "radical": "亻",
+                    "name": "单人旁",
+                    "strokes": 2
+                  },
+                  {
+                    "radical": "言",
+                    "name": "言字部",
+                    "strokes": 7
+                  },
+                  {
+                    "radical": "口",
+                    "name": "口字旁",
+                    "strokes": 3
+                  },
+                  {
+                    "radical": "彳",
+                    "name": "双人旁",
+                    "strokes": 3
+                  }
+                ],
+                "radical_strokes": 2,
+                "remaining_strokes": 7,
+                "total_strokes": 9,
+                "stroke_choices": [
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "index_entries": [
+                  {
+                    "char": "伴",
+                    "pinyin": "bàn",
+                    "page": 16,
+                    "strokes": 5
+                  },
+                  {
+                    "char": "信",
+                    "pinyin": "xìn",
+                    "page": 556,
+                    "strokes": 7
+                  },
+                  {
+                    "char": "保",
+                    "pinyin": "bǎo",
+                    "page": 20,
+                    "strokes": 7
+                  },
+                  {
+                    "char": "俊",
+                    "pinyin": "jùn",
+                    "page": 251,
+                    "strokes": 7
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "诚实、不欺骗",
+                    "example": "信用、守信"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "书函、寄给别人的文字消息",
+                    "example": "书信、信封"
+                  },
+                  {
+                    "id": "m3",
+                    "text": "任凭、随意",
+                    "example": "信步、信口开河"
+                  }
+                ],
+                "correct_meaning_id": "m2",
+                "hint": "「信」是左右结构，先查左边的单人旁「亻」（2画），右边「言」7画！",
+                "explanation": "「信」查「亻」部（2画）余 7 画（共 9 画），在「书信」中表示寄给别人的书函。"
+              },
+              {
+                "type": "radical_lookup",
+                "prompt": "用部首查字工坊拆解「论」字，找到「讨论」对应的意思！",
+                "target_char": "论",
+                "context_sentence": "小组同学正在热烈地讨论实验方案。",
+                "word": "讨论",
+                "pinyin": "lùn",
+                "structure": "左右结构",
+                "radical": "讠",
+                "radical_name": "言字旁",
+                "radical_options": [
+                  {
+                    "radical": "讠",
+                    "name": "言字旁",
+                    "strokes": 2
+                  },
+                  {
+                    "radical": "人",
+                    "name": "人字头",
+                    "strokes": 2
+                  },
+                  {
+                    "radical": "匕",
+                    "name": "匕字部",
+                    "strokes": 2
+                  },
+                  {
+                    "radical": "氵",
+                    "name": "三点水",
+                    "strokes": 3
+                  }
+                ],
+                "radical_strokes": 2,
+                "remaining_strokes": 4,
+                "total_strokes": 6,
+                "stroke_choices": [
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "index_entries": [
+                  {
+                    "char": "讲",
+                    "pinyin": "jiǎng",
+                    "page": 225,
+                    "strokes": 4
+                  },
+                  {
+                    "char": "许",
+                    "pinyin": "xǔ",
+                    "page": 564,
+                    "strokes": 4
+                  },
+                  {
+                    "char": "论",
+                    "pinyin": "lùn",
+                    "page": 321,
+                    "strokes": 4
+                  },
+                  {
+                    "char": "评",
+                    "pinyin": "píng",
+                    "page": 384,
+                    "strokes": 5
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "分析、说明事理或彼此交换意见",
+                    "example": "讨论、议论"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "按照某种标准计算",
+                    "example": "论斤、不论"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "hint": "说话、议论都和语言有关，查言字旁「讠」（2画），右边「仑」4画！",
+                "explanation": "「论」查「讠」部（2画），余画 4 画（总 6 画），在「讨论」中指分析交流意见。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g2-polyphone-01",
+          "title": "多音字变声剧场 ①：乐·长·好·发",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "在生活词句剧场中读准二年级高频多音字",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "二年级",
+              "多音字",
+              "语境辨音"
+            ],
+            "knowledge_points": [
+              "literacy.polyphone_antonym_vocab",
+              "literacy.grade2_up_450"
+            ],
+            "difficulty": "L2",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "learning_goals": [
+              "能根据生活词句语境准确辨读二年级高频多音字（乐/长/好/发）"
+            ]
+          },
+          "args": {
+            "mode": "polyphone_theater",
+            "title": "多音字变声剧场 ①：乐·长·好·发",
+            "theme": "meadow",
+            "takeaway": "变声剧场掌声雷动！按词语意思辨读音，多音字一点也不难！",
+            "rounds": [
+              {
+                "type": "polyphone_switch",
+                "prompt": "汉字「乐」有两副嗓音！把正确读音徽章贴到两幕剧场里吧！",
+                "target_char": "乐",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "yuè",
+                    "meaning_tag": "音乐·乐器"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "lè",
+                    "meaning_tag": "快乐·喜悦"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "music",
+                    "word": "音乐",
+                    "sentence": "音乐教室里传出清脆动听的钢琴声。",
+                    "correct_reading_id": "r1",
+                    "meaning": "指乐曲或乐器发出的声音"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "park",
+                    "word": "快乐",
+                    "sentence": "小朋友们在草地上快乐地放风筝。",
+                    "correct_reading_id": "r2",
+                    "meaning": "指欢喜、愉快的心情"
+                  }
+                ],
+                "hint": "和声音曲子有关读 yuè，和开心高兴有关读 lè！",
+                "explanation": "多音字按词义定音：音乐、乐器读 yuè；快乐、欢乐读 lè。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "给多音字「长」配音！区分「长短」和「长大」的不同读音。",
+                "target_char": "长",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "cháng",
+                    "meaning_tag": "长度·时间久"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "zhǎng",
+                    "meaning_tag": "生长·年纪大"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "nature",
+                    "word": "长颈鹿",
+                    "sentence": "长颈鹿伸着长长的脖子吃树叶。",
+                    "correct_reading_id": "r1",
+                    "meaning": "两点之间距离大"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "park",
+                    "word": "长大",
+                    "sentence": "小树苗喝饱了雨水，一天天长大了。",
+                    "correct_reading_id": "r2",
+                    "meaning": "发育、成长、增加"
+                  }
+                ],
+                "hint": "形容距离长短读 cháng，表示生长变大读 zhǎng！",
+                "explanation": "长短、长城读 cháng；长大、班长、生长读 zhǎng。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "多音字「好」变声啦！为「好人」和「好学」贴上正确读音徽章。",
+                "target_char": "好",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "hǎo",
+                    "meaning_tag": "优良·友好"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "hào",
+                    "meaning_tag": "喜爱·喜好"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "school",
+                    "word": "好朋友",
+                    "sentence": "乐乐和米粒是一对形影不离的好朋友。",
+                    "correct_reading_id": "r1",
+                    "meaning": "友爱、亲密、优秀"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "book",
+                    "word": "好学",
+                    "sentence": "她勤奋好学，经常去图书馆借科普书。",
+                    "correct_reading_id": "r2",
+                    "meaning": "非常喜欢、爱好"
+                  }
+                ],
+                "hint": "表示‘喜欢、爱’的意思时读第四声 hào（爱好、好学、好奇）！",
+                "explanation": "好朋友、好事读 hǎo；好学、好奇、爱好读 hào。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "点亮「发」字双幕剧场！分清「发现」和「头发」怎么读。",
+                "target_char": "发",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "fā",
+                    "meaning_tag": "发出·发现"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "fà",
+                    "meaning_tag": "头发·毛发"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "nature",
+                    "word": "发现",
+                    "sentence": "我在石头缝里发现了一只小瓢虫。",
+                    "correct_reading_id": "r1",
+                    "meaning": "经过观察找到新事物"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "home",
+                    "word": "白发",
+                    "sentence": "爷爷笑眯眯的，满头白发像雪一样亮。",
+                    "correct_reading_id": "r2",
+                    "meaning": "人头上长的毛发"
+                  }
+                ],
+                "hint": "只有表示‘头发、毛发’时读第四声 fà，其余大多读第一声 fā！",
+                "explanation": "头发、白发、理发读 fà；发现、出发、发芽读 fā。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g2-antonym-01",
+          "title": "词语天平 ①：二年级近反义词配对",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "用近义词和反义词天平练就精准词汇感",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "二年级",
+              "近义词",
+              "反义词",
+              "词语天平"
+            ],
+            "knowledge_points": [
+              "literacy.polyphone_antonym_vocab",
+              "literacy.grade2_down_450"
+            ],
+            "difficulty": "L2",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "learning_goals": [
+              "熟练辨析并运用二年级常用近义词、反义词与高频情境成语"
+            ]
+          },
+          "args": {
+            "mode": "vocab_idiom_arena",
+            "title": "词语天平 ①：二年级近反义词配对",
+            "theme": "sunny",
+            "takeaway": "词语天平稳稳平衡！你对近反义词的感觉越来越敏锐啦！",
+            "rounds": [
+              {
+                "type": "antonym_scale",
+                "prompt": "把左边的词语和右边对应的反义词配对，让天平保持平衡！",
+                "relation": "antonym",
+                "pairs": [
+                  {
+                    "id": "p1",
+                    "left": "炎热",
+                    "right": "寒冷",
+                    "tip": "夏天酷热 vs 冬天冰冷"
+                  },
+                  {
+                    "id": "p2",
+                    "left": "清晰",
+                    "right": "模糊",
+                    "tip": "看得很清楚 vs 看不真切"
+                  },
+                  {
+                    "id": "p3",
+                    "left": "谦虚",
+                    "right": "骄傲",
+                    "tip": "虚心不自满 vs 自高自大"
+                  }
+                ],
+                "hint": "找意思正好相反的一对词放上天平两端！",
+                "explanation": "炎热↔寒冷、清晰↔模糊、谦虚↔骄傲，反义词对比鲜明好记忆！"
+              },
+              {
+                "type": "antonym_scale",
+                "prompt": "这一轮是近义词天平！把意思相近的好朋友词语配成一对吧！",
+                "relation": "synonym",
+                "pairs": [
+                  {
+                    "id": "p1",
+                    "left": "美丽",
+                    "right": "漂亮",
+                    "tip": "都形容好看动人"
+                  },
+                  {
+                    "id": "p2",
+                    "left": "立刻",
+                    "right": "马上",
+                    "tip": "都表示很快、紧接着"
+                  },
+                  {
+                    "id": "p3",
+                    "left": "中心",
+                    "right": "中央",
+                    "tip": "都指最中间的位置"
+                  }
+                ],
+                "hint": "想想哪两个词放进句子里意思差不多！",
+                "explanation": "美丽≈漂亮、立刻≈马上、中心≈中央，积累近义词能让说话更丰富！"
+              },
+              {
+                "type": "antonym_scale",
+                "prompt": "再挑战一组反义词天平：把意思相反的词语一一配平！",
+                "relation": "antonym",
+                "pairs": [
+                  {
+                    "id": "p1",
+                    "left": "仔细",
+                    "right": "马虎",
+                    "tip": "认真细致 vs 粗心大意"
+                  },
+                  {
+                    "id": "p2",
+                    "left": "安静",
+                    "right": "热闹",
+                    "tip": "静悄悄 vs 喧闹欢腾"
+                  },
+                  {
+                    "id": "p3",
+                    "left": "容易",
+                    "right": "困难",
+                    "tip": "做起来不费力 vs 很有挑战"
+                  }
+                ],
+                "hint": "仔细的反义词是不认真——找找「马虎」吧！",
+                "explanation": "仔细↔马虎、安静↔热闹、容易↔困难，都是二年级常用反义词。"
+              },
+              {
+                "type": "context_arena",
+                "prompt": "把最贴切的词语填入生活句子，赢下本关擂台！",
+                "arena_badge": "精准选词",
+                "sentence_before": "听了这个好消息，小朋友们",
+                "sentence_after": "地欢呼起来。",
+                "answer": "兴高采烈",
+                "options": [
+                  {
+                    "text": "兴高采烈",
+                    "tone": "positive",
+                    "brief": "兴致高、精神饱满，十分高兴"
+                  },
+                  {
+                    "text": "垂头丧气",
+                    "tone": "negative",
+                    "brief": "低着头，情绪低落失望"
+                  },
+                  {
+                    "text": "闷闷不乐",
+                    "tone": "negative",
+                    "brief": "心里不痛快，不开心"
+                  }
+                ],
+                "full_sentence": "听了这个好消息，小朋友们兴高采烈地欢呼起来。",
+                "pitfall_tip": "「兴高采烈」的「采」是神采的意思，不要写成「彩」哦！",
+                "hint": "句子里有「好消息」和「欢呼」，要选表示非常高兴的成语！",
+                "explanation": "「兴高采烈」形容兴致勃勃、非常开心，和「欢呼」完美呼应。"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 72,
+      "title": "查字典与成语擂台 ② · 三年级部首工坊、多音字与成语接龙（G3）",
+      "lessons": [
+        {
+          "id": "iva-g3-pinyin-01",
+          "title": "音序查字典 ③：一字多义语境定位",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "用音序查字法攻克三年级多义字在词句中的精准义项",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "三年级",
+              "音序查字典",
+              "一字多义"
+            ],
+            "knowledge_points": [
+              "literacy.dictionary_pinyin_radical",
+              "literacy.context_vocab_g35"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "learning_goals": [
+              "能熟练运用音序查字法并在多个字典义项中据语境精准定位词义"
+            ]
+          },
+          "args": {
+            "mode": "pinyin_dict",
+            "title": "音序查字典 ③：一字多义语境定位",
+            "theme": "ocean",
+            "takeaway": "一字多义查字满星！据词定意是你阅读理解的秘密武器！",
+            "rounds": [
+              {
+                "type": "pinyin_lookup",
+                "prompt": "用音序法查「疾」字，确定它在「疾飞」里的准确意思！",
+                "target_char": "疾",
+                "context_sentence": "燕子贴着水面疾飞，转眼间就掠过湖面。",
+                "word": "疾飞",
+                "pinyin": "jí",
+                "phonetic_letter": "J",
+                "letter_options": [
+                  "J",
+                  "Q",
+                  "X",
+                  "Z"
+                ],
+                "syllable": "ji",
+                "syllable_options": [
+                  {
+                    "syllable": "ji",
+                    "page": 212
+                  },
+                  {
+                    "syllable": "jie",
+                    "page": 230
+                  },
+                  {
+                    "syllable": "jin",
+                    "page": 235
+                  }
+                ],
+                "target_page": 212,
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "疾病、身体不舒服",
+                    "example": "疾病、积劳成疾"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "急速、猛烈、很快",
+                    "example": "疾飞、疾风知劲草"
+                  },
+                  {
+                    "id": "m3",
+                    "text": "痛恨、厌恶",
+                    "example": "疾恶如仇"
+                  }
+                ],
+                "correct_meaning_id": "m2",
+                "radical": "疒",
+                "strokes": 10,
+                "hint": "「转眼间就掠过」说明飞得非常快，选表示‘急速’的义项！",
+                "explanation": "「疾」查 J → ji，在「疾飞」中不是生病，而是‘急速、很快’的意思。"
+              },
+              {
+                "type": "pinyin_lookup",
+                "prompt": "查一查「素」字，看看它在「朴素」里对应哪一条字义！",
+                "target_char": "素",
+                "context_sentence": "老爷爷虽然衣着朴素，却总是乐于助人。",
+                "word": "朴素",
+                "pinyin": "sù",
+                "phonetic_letter": "S",
+                "letter_options": [
+                  "S",
+                  "C",
+                  "X",
+                  "Z"
+                ],
+                "syllable": "su",
+                "syllable_options": [
+                  {
+                    "syllable": "su",
+                    "page": 470
+                  },
+                  {
+                    "syllable": "shu",
+                    "page": 453
+                  },
+                  {
+                    "syllable": "sou",
+                    "page": 469
+                  }
+                ],
+                "target_page": 470,
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "本色、白色",
+                    "example": "素白、银装素裹"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "不华丽、简单自然",
+                    "example": "朴素、素雅"
+                  },
+                  {
+                    "id": "m3",
+                    "text": "向来、一向",
+                    "example": "素不相识"
+                  }
+                ],
+                "correct_meaning_id": "m2",
+                "radical": "糸",
+                "strokes": 10,
+                "hint": "「衣着朴素」形容穿着简单大方、不华丽！",
+                "explanation": "「素」音序 S、音节 su，在「朴素」中意为‘不华丽、简单自然’。"
+              },
+              {
+                "type": "pinyin_lookup",
+                "prompt": "用音序法查「负」字，找对它在「负重」中的字义！",
+                "target_char": "负",
+                "context_sentence": "骆驼在沙漠里负重前行，一步一个脚印。",
+                "word": "负重",
+                "pinyin": "fù",
+                "phonetic_letter": "F",
+                "letter_options": [
+                  "F",
+                  "H",
+                  "P",
+                  "B"
+                ],
+                "syllable": "fu",
+                "syllable_options": [
+                  {
+                    "syllable": "fa",
+                    "page": 124
+                  },
+                  {
+                    "syllable": "fu",
+                    "page": 139
+                  },
+                  {
+                    "syllable": "fo",
+                    "page": 138
+                  }
+                ],
+                "target_page": 139,
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "背、驮着东西",
+                    "example": "负重、负荆请罪"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "失败（与胜相对）",
+                    "example": "胜负、不分胜负"
+                  },
+                  {
+                    "id": "m3",
+                    "text": "享有、具有",
+                    "example": "久负盛名"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "radical": "贝",
+                "strokes": 6,
+                "hint": "骆驼背着重物在沙漠行走，「负」在这里是‘背、驮’！",
+                "explanation": "「负」查 F → fu，在「负重」中表示背着、驮着重物。"
+              },
+              {
+                "type": "pinyin_lookup",
+                "prompt": "查出「举」字的音序与音节，并定位「举世闻名」里的字义！",
+                "target_char": "举",
+                "context_sentence": "万里长城是举世闻名的伟大建筑。",
+                "word": "举世闻名",
+                "pinyin": "jǔ",
+                "phonetic_letter": "J",
+                "letter_options": [
+                  "J",
+                  "G",
+                  "Q",
+                  "X"
+                ],
+                "syllable": "ju",
+                "syllable_options": [
+                  {
+                    "syllable": "jiu",
+                    "page": 244
+                  },
+                  {
+                    "syllable": "ju",
+                    "page": 245
+                  },
+                  {
+                    "syllable": "jun",
+                    "page": 251
+                  }
+                ],
+                "target_page": 245,
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "向上抬、托起",
+                    "example": "举手、举重"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "全、整个",
+                    "example": "举世闻名、举国欢庆"
+                  },
+                  {
+                    "id": "m3",
+                    "text": "推选、推荐",
+                    "example": "选举、推举"
+                  }
+                ],
+                "correct_meaning_id": "m2",
+                "radical": "丶",
+                "strokes": 9,
+                "hint": "「举世闻名」意思是全世界都知道它，所以「举」是‘全’！",
+                "explanation": "「举」在「举世闻名」「举国欢庆」中都表示‘全、整个’。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g3-radical-01",
+          "title": "部首查字典 ②：包围结构与易错部首",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "攻克半包围、全包围及上下结构汉字的部首拆解",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "三年级",
+              "部首查字典",
+              "包围结构"
+            ],
+            "knowledge_points": [
+              "literacy.dictionary_pinyin_radical",
+              "literacy.grade3_up_250"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "learning_goals": [
+              "掌握半包围、全包围与上下结构汉字的部首选取规律及余画精确计算"
+            ]
+          },
+          "args": {
+            "mode": "radical_dict",
+            "title": "部首查字典 ②：包围结构与易错部首",
+            "theme": "meadow",
+            "takeaway": "包围结构与易错部首全部拿下！部首查字典功力大增！",
+            "rounds": [
+              {
+                "type": "radical_lookup",
+                "prompt": "半包围结构挑战！拆出「庭」字的部首、数清余画并用放大镜定位。",
+                "target_char": "庭",
+                "context_sentence": "清晨，古老的庭院里飘着淡淡的桂花香。",
+                "word": "庭院",
+                "pinyin": "tíng",
+                "structure": "半包围结构",
+                "radical": "广",
+                "radical_name": "广字旁",
+                "radical_options": [
+                  {
+                    "radical": "广",
+                    "name": "广字旁",
+                    "strokes": 3
+                  },
+                  {
+                    "radical": "廴",
+                    "name": "建字底",
+                    "strokes": 2
+                  },
+                  {
+                    "radical": "厂",
+                    "name": "厂字旁",
+                    "strokes": 2
+                  },
+                  {
+                    "radical": "壬",
+                    "name": "壬字部",
+                    "strokes": 4
+                  }
+                ],
+                "radical_strokes": 3,
+                "remaining_strokes": 6,
+                "total_strokes": 9,
+                "stroke_choices": [
+                  5,
+                  6,
+                  7,
+                  9
+                ],
+                "index_entries": [
+                  {
+                    "char": "底",
+                    "pinyin": "dǐ",
+                    "page": 94,
+                    "strokes": 5
+                  },
+                  {
+                    "char": "庭",
+                    "pinyin": "tíng",
+                    "page": 489,
+                    "strokes": 6
+                  },
+                  {
+                    "char": "度",
+                    "pinyin": "dù",
+                    "page": 109,
+                    "strokes": 6
+                  },
+                  {
+                    "char": "座",
+                    "pinyin": "zuò",
+                    "page": 667,
+                    "strokes": 7
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "堂前的院子",
+                    "example": "庭院、前庭"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "审判案件的场所",
+                    "example": "法庭、开庭"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "hint": "半包围的字一般查外框！「庭」查「广」部（3画），里面「廷」6画！",
+                "explanation": "半包围字优先查外框部首：「庭」查「广」（3画）余 6 画（共 9 画）。"
+              },
+              {
+                "type": "radical_lookup",
+                "prompt": "全包围结构来啦！拆出「围」字的部首并数清里面的剩余笔画。",
+                "target_char": "围",
+                "context_sentence": "大家围着篝火唱起了欢快的歌谣。",
+                "word": "围绕",
+                "pinyin": "wéi",
+                "structure": "全包围结构",
+                "radical": "囗",
+                "radical_name": "国字框",
+                "radical_options": [
+                  {
+                    "radical": "囗",
+                    "name": "国字框",
+                    "strokes": 3
+                  },
+                  {
+                    "radical": "口",
+                    "name": "口字旁",
+                    "strokes": 3
+                  },
+                  {
+                    "radical": "韦",
+                    "name": "韦字部",
+                    "strokes": 4
+                  },
+                  {
+                    "radical": "冂",
+                    "name": "同字框",
+                    "strokes": 2
+                  }
+                ],
+                "radical_strokes": 3,
+                "remaining_strokes": 4,
+                "total_strokes": 7,
+                "stroke_choices": [
+                  3,
+                  4,
+                  5,
+                  7
+                ],
+                "index_entries": [
+                  {
+                    "char": "园",
+                    "pinyin": "yuán",
+                    "page": 603,
+                    "strokes": 4
+                  },
+                  {
+                    "char": "围",
+                    "pinyin": "wéi",
+                    "page": 514,
+                    "strokes": 4
+                  },
+                  {
+                    "char": "图",
+                    "pinyin": "tú",
+                    "page": 495,
+                    "strokes": 5
+                  },
+                  {
+                    "char": "国",
+                    "pinyin": "guó",
+                    "page": 173,
+                    "strokes": 5
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "环绕、四周拦挡",
+                    "example": "围绕、围墙"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "四周的长度",
+                    "example": "腰围、胸围"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "hint": "全包围的字查大口框「囗」（国字框，3画），里面「韦」4画！",
+                "explanation": "全包围字查「囗」（3画），「围」余画 4 画（共 7 画），表示环绕。"
+              },
+              {
+                "type": "radical_lookup",
+                "prompt": "上下结构拆部首！查出「翠」字的部首和余画，找出「翠绿」的意思。",
+                "target_char": "翠",
+                "context_sentence": "雨后的竹林一片翠绿，生机勃勃。",
+                "word": "翠绿",
+                "pinyin": "cuì",
+                "structure": "上下结构",
+                "radical": "羽",
+                "radical_name": "羽字头",
+                "radical_options": [
+                  {
+                    "radical": "羽",
+                    "name": "羽字头",
+                    "strokes": 6
+                  },
+                  {
+                    "radical": "卒",
+                    "name": "卒字底",
+                    "strokes": 8
+                  },
+                  {
+                    "radical": "十",
+                    "name": "十字部",
+                    "strokes": 2
+                  },
+                  {
+                    "radical": "亠",
+                    "name": "京字头",
+                    "strokes": 2
+                  }
+                ],
+                "radical_strokes": 6,
+                "remaining_strokes": 8,
+                "total_strokes": 14,
+                "stroke_choices": [
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "index_entries": [
+                  {
+                    "char": "翁",
+                    "pinyin": "wēng",
+                    "page": 517,
+                    "strokes": 4
+                  },
+                  {
+                    "char": "翅",
+                    "pinyin": "chì",
+                    "page": 65,
+                    "strokes": 4
+                  },
+                  {
+                    "char": "翠",
+                    "pinyin": "cuì",
+                    "page": 81,
+                    "strokes": 8
+                  },
+                  {
+                    "char": "翡",
+                    "pinyin": "fěi",
+                    "page": 131,
+                    "strokes": 8
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "像翠鸟羽毛那样青绿的颜色",
+                    "example": "翠绿、苍翠"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "翠鸟，一种羽毛艳丽的小鸟",
+                    "example": "翡翠"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "hint": "「翠」字上面是「羽」（6画），下面「卒」是 8 画（总 14 画）！",
+                "explanation": "「翠」查「羽」部（6画）余 8 画，在「翠绿」中指青绿鲜亮的颜色。"
+              },
+              {
+                "type": "radical_lookup",
+                "prompt": "挑战「逐」字的部首查字法！注意走之底「辶」的笔画数哦。",
+                "target_char": "逐",
+                "context_sentence": "小花猫在院子里追逐一只飞舞的蝴蝶。",
+                "word": "追逐",
+                "pinyin": "zhú",
+                "structure": "半包围结构",
+                "radical": "辶",
+                "radical_name": "走之底",
+                "radical_options": [
+                  {
+                    "radical": "辶",
+                    "name": "走之底",
+                    "strokes": 3
+                  },
+                  {
+                    "radical": "豕",
+                    "name": "豕字部",
+                    "strokes": 7
+                  },
+                  {
+                    "radical": "廴",
+                    "name": "建字底",
+                    "strokes": 2
+                  },
+                  {
+                    "radical": "走",
+                    "name": "走字旁",
+                    "strokes": 7
+                  }
+                ],
+                "radical_strokes": 3,
+                "remaining_strokes": 7,
+                "total_strokes": 10,
+                "stroke_choices": [
+                  6,
+                  7,
+                  8,
+                  10
+                ],
+                "index_entries": [
+                  {
+                    "char": "迎",
+                    "pinyin": "yíng",
+                    "page": 589,
+                    "strokes": 4
+                  },
+                  {
+                    "char": "追",
+                    "pinyin": "zhuī",
+                    "page": 655,
+                    "strokes": 6
+                  },
+                  {
+                    "char": "逐",
+                    "pinyin": "zhú",
+                    "page": 652,
+                    "strokes": 7
+                  },
+                  {
+                    "char": "途",
+                    "pinyin": "tú",
+                    "page": 495,
+                    "strokes": 7
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "追赶、奔跑着追",
+                    "example": "追逐、逐鹿"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "依次、挨着顺序",
+                    "example": "逐渐、逐一"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "hint": "走之底「辶」共 3 画（点、横折折撇、捺），里面「豕」7 画！",
+                "explanation": "「逐」查「辶」（3画）余 7 画（共 10 画），在「追逐」中意为追赶。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g3-polyphone-01",
+          "title": "多音字变声剧场 ②：假·几·中·处",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "攻克统编三年级课文高频易错多音字",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "三年级",
+              "多音字",
+              "词性定音"
+            ],
+            "knowledge_points": [
+              "literacy.confusable_polyphone_g35",
+              "literacy.polyphone_antonym_vocab"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "learning_goals": [
+              "结合词性与语境准确辨读三年级易错多音字（假/几/中/处）"
+            ]
+          },
+          "args": {
+            "mode": "polyphone_theater",
+            "title": "多音字变声剧场 ②：假·几·中·处",
+            "theme": "forest",
+            "takeaway": "三年级多音字剧场大获全胜！按词性定读音又准又快！",
+            "rounds": [
+              {
+                "type": "polyphone_switch",
+                "prompt": "三年级高频考点「假」！分清「真假」和「放假」怎么变声。",
+                "target_char": "假",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "jiǎ",
+                    "meaning_tag": "不真实·借用"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "jià",
+                    "meaning_tag": "休假·假期"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "book",
+                    "word": "假山",
+                    "sentence": "公园池塘边堆砌着一座造型奇特的假山。",
+                    "correct_reading_id": "r1",
+                    "meaning": "人工仿造的、非天然的"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "travel",
+                    "word": "假期",
+                    "sentence": "暑假假期里，我和爸爸去海边捡贝壳。",
+                    "correct_reading_id": "r2",
+                    "meaning": "放假休息的日子"
+                  }
+                ],
+                "hint": "和‘放假、请假、假期’有关读第四声 jià，其余读第三声 jiǎ！",
+                "explanation": "放假、假期、请假读 jià；真假、假山、假如读 jiǎ。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "给「几」字配音！注意「几乎」和「几个」的声调差别。",
+                "target_char": "几",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "jī",
+                    "meaning_tag": "几乎·茶几"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "jǐ",
+                    "meaning_tag": "几个·数量"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "home",
+                    "word": "几乎",
+                    "sentence": "大雪下了一整夜，几乎把小路全盖住了。",
+                    "correct_reading_id": "r1",
+                    "meaning": "差不多、接近于"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "market",
+                    "word": "几个",
+                    "sentence": "篮子里还剩下几个红彤彤的大苹果？",
+                    "correct_reading_id": "r2",
+                    "meaning": "询问或表示不定的少数"
+                  }
+                ],
+                "hint": "「几乎」「茶几」读第一声 jī，问数量读第三声 jǐ！",
+                "explanation": "几乎、茶几读 jī；几个、几时读 jǐ，千万别把「几乎」读错哦。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "多音字「中」变声啦！为「中间」和「打中」贴上正确读音。",
+                "target_char": "中",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "zhōng",
+                    "meaning_tag": "中间·里面"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "zhòng",
+                    "meaning_tag": "击中·中奖"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "school",
+                    "word": "中间",
+                    "sentence": "操场中间立着一根高高的旗杆。",
+                    "correct_reading_id": "r1",
+                    "meaning": "中心位置"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "sport",
+                    "word": "中靶",
+                    "sentence": "小射手拉满弓弦，一箭正中靶心。",
+                    "correct_reading_id": "r2",
+                    "meaning": "正对上、击中目标"
+                  }
+                ],
+                "hint": "表示击中、命中、中奖、中暑时读第四声 zhòng！",
+                "explanation": "中间、中国读 zhōng；中靶、中奖、猜中读 zhòng。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "点亮「处」字双幕舞台！区分动词「处理」和名词「到处」。",
+                "target_char": "处",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "chǔ",
+                    "meaning_tag": "动词：处理·相处"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "chù",
+                    "meaning_tag": "名词：地方·处所"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "school",
+                    "word": "相处",
+                    "sentence": "同学们在班里团结友爱，和睦相处。",
+                    "correct_reading_id": "r1",
+                    "meaning": "彼此来往、共同生活"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "park",
+                    "word": "到处",
+                    "sentence": "春天来了，公园里到处都是盛开的鲜花。",
+                    "correct_reading_id": "r2",
+                    "meaning": "各个地方"
+                  }
+                ],
+                "hint": "当动词（处理、相处、处罚）读 chǔ，指地方/优点（到处、好处）读 chù！",
+                "explanation": "口诀记牢：动词读 chǔ（处理、相处），名词读 chù（到处、益处）。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g3-chain-01",
+          "title": "成语接龙灯笼桥 ①：自然与数字成语",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "按首尾同字规则点亮三年级高频分类成语长龙",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "三年级",
+              "成语接龙",
+              "分类成语"
+            ],
+            "knowledge_points": [
+              "literacy.homophone_idiom_g3",
+              "literacy.context_vocab_g35"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "learning_goals": [
+              "掌握三年级自然/数字/神态分类成语释义并完成首尾同字成语接龙"
+            ]
+          },
+          "args": {
+            "mode": "vocab_idiom_arena",
+            "title": "成语接龙灯笼桥 ①：自然与数字成语",
+            "theme": "sunny",
+            "takeaway": "四座成语灯笼桥全部点亮！你的成语宝库越来越丰盛了！",
+            "rounds": [
+              {
+                "type": "idiom_chain",
+                "prompt": "点亮自然风景成语灯笼桥！注意每个成语首尾相连的字哦。",
+                "theme_tag": "山水自然",
+                "start_idiom": {
+                  "text": "鸟语花香",
+                  "pinyin": "niǎo yǔ huā xiāng",
+                  "meaning": "鸟儿啼鸣，花朵飘香，形容春景迷人"
+                },
+                "steps": [
+                  {
+                    "answer": "香飘十里",
+                    "pinyin": "xiāng piāo shí lǐ",
+                    "meaning": "香气飘散到十里以外，非常浓郁",
+                    "options": [
+                      "香飘十里",
+                      "花团锦簇",
+                      "万紫千红"
+                    ]
+                  },
+                  {
+                    "answer": "里应外合",
+                    "pinyin": "lǐ yìng wài hé",
+                    "meaning": "里面接应、外面配合，齐心协力",
+                    "options": [
+                      "十全十美",
+                      "里应外合",
+                      "风和日丽"
+                    ]
+                  }
+                ],
+                "hint": "先找「香」字开头，再找「里」字开头的成语！",
+                "explanation": "鸟语花香→香飘十里→里应外合，首尾「香」「里」环环相扣！"
+              },
+              {
+                "type": "idiom_chain",
+                "prompt": "挑战数字成语灯笼桥！把三条数字与勤学成语连起来！",
+                "theme_tag": "数字成语",
+                "start_idiom": {
+                  "text": "一心一意",
+                  "pinyin": "yī xīn yī yì",
+                  "meaning": "心意专一，全神贯注"
+                },
+                "steps": [
+                  {
+                    "answer": "意气风发",
+                    "pinyin": "yì qì fēng fā",
+                    "meaning": "形容精神振奋，气概豪迈",
+                    "options": [
+                      "意气风发",
+                      "心旷神怡",
+                      "一帆风顺"
+                    ]
+                  },
+                  {
+                    "answer": "发奋图强",
+                    "pinyin": "fā fèn tú qiáng",
+                    "meaning": "振作精神，努力谋求进步强大",
+                    "options": [
+                      "风调雨顺",
+                      "发奋图强",
+                      "气宇轩昂"
+                    ]
+                  }
+                ],
+                "hint": "上一个尾字是「意」，下一个要以「意」开头，接着以「发」开头！",
+                "explanation": "一心一意→意气风发→发奋图强，都是积极向上的好成语！"
+              },
+              {
+                "type": "idiom_chain",
+                "prompt": "接通四季与气象成语灯笼桥，看谁接得又快又稳！",
+                "theme_tag": "气象风物",
+                "start_idiom": {
+                  "text": "风和日丽",
+                  "pinyin": "fēng hé rì lì",
+                  "meaning": "微风和煦，阳光明媚"
+                },
+                "steps": [
+                  {
+                    "answer": "丽日蓝天",
+                    "pinyin": "lì rì lán tiān",
+                    "meaning": "明媚的阳光与蔚蓝的天空",
+                    "options": [
+                      "丽日蓝天",
+                      "和颜悦色",
+                      "日新月异"
+                    ]
+                  },
+                  {
+                    "answer": "天高云淡",
+                    "pinyin": "tiān gāo yún dàn",
+                    "meaning": "天气晴朗，天空高远，云朵轻薄",
+                    "options": [
+                      "蓝天白云",
+                      "天高云淡",
+                      "日积月累"
+                    ]
+                  }
+                ],
+                "hint": "顺着「丽」和「天」两个接龙字点亮灯笼吧！",
+                "explanation": "风和日丽→丽日蓝天→天高云淡，写景作文都能直接用上！"
+              },
+              {
+                "type": "idiom_chain",
+                "prompt": "最后一桥！用身体与神态成语完成压轴接龙！",
+                "theme_tag": "神态动作",
+                "start_idiom": {
+                  "text": "目瞪口呆",
+                  "pinyin": "mù dèng kǒu dāi",
+                  "meaning": "形容吃惊或受惊而愣住的样子"
+                },
+                "steps": [
+                  {
+                    "answer": "呆若木鸡",
+                    "pinyin": "dāi ruò mù jī",
+                    "meaning": "形容吓傻或惊愣得像木头鸡一样不动",
+                    "options": [
+                      "呆若木鸡",
+                      "口若悬河",
+                      "目不转睛"
+                    ]
+                  },
+                  {
+                    "answer": "鸡飞狗跳",
+                    "pinyin": "jī fēi gǒu tiào",
+                    "meaning": "形容被惊扰得一片混乱的样子",
+                    "options": [
+                      "木已成舟",
+                      "鸡飞狗跳",
+                      "若无其事"
+                    ]
+                  }
+                ],
+                "hint": "抓住尾字「呆」和「鸡」，画面感十足的成语马上接通！",
+                "explanation": "目瞪口呆→呆若木鸡→鸡飞狗跳，记住成语意思能帮你生动写故事！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g3-context-01",
+          "title": "词语擂台 ①：形近词排雷与精准选词",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "辨析三年级易混近义词与形近词，实战语境填词",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "三年级",
+              "近义词辨析",
+              "形近词排雷"
+            ],
+            "knowledge_points": [
+              "literacy.homophone_idiom_g3",
+              "literacy.context_vocab_g35"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "learning_goals": [
+              "准确区分陆续/连续/继续、激烈/热烈/猛烈等高频近义词与形近词的搭配语境"
+            ]
+          },
+          "args": {
+            "mode": "vocab_idiom_arena",
+            "title": "词语擂台 ①：形近词排雷与精准选词",
+            "theme": "ocean",
+            "takeaway": "形近词排雷大满贯！你的用词精准度已经达到小作家水平啦！",
+            "rounds": [
+              {
+                "type": "context_arena",
+                "prompt": "辨析近义词「连续 / 陆续 / 继续」，把最准的词填入句子！",
+                "arena_badge": "近义词辨析",
+                "sentence_before": "上课铃响了，同学们",
+                "sentence_after": "走进教室坐好。",
+                "answer": "陆续",
+                "options": [
+                  {
+                    "text": "陆续",
+                    "tone": "neutral",
+                    "brief": "有先有后，时断时续地接连不断"
+                  },
+                  {
+                    "text": "连续",
+                    "tone": "neutral",
+                    "brief": "一个接一个中间不间断"
+                  },
+                  {
+                    "text": "继续",
+                    "tone": "neutral",
+                    "brief": "停顿后接着做原来的事"
+                  }
+                ],
+                "full_sentence": "上课铃响了，同学们陆续走进教室坐好。",
+                "pitfall_tip": "同学进教室是有先有后、分批进入的，用「陆续」最贴切！",
+                "hint": "想想同学们进教室是一批接一批有先有后，还是中间完全不停歇？",
+                "explanation": "「陆续」强调有先有后；「连续」强调不间断（连续下雨三天）；「继续」强调接着做。"
+              },
+              {
+                "type": "context_arena",
+                "prompt": "形近词排雷！选出最适合写海底景色的词语。",
+                "arena_badge": "形近词排雷",
+                "sentence_before": "海底的珊瑚礁形态各异，色彩",
+                "sentence_after": "，宛如童话宫殿。",
+                "answer": "瑰丽",
+                "options": [
+                  {
+                    "text": "瑰丽",
+                    "tone": "positive",
+                    "brief": "异常美丽、奇特华美"
+                  },
+                  {
+                    "text": "秀丽",
+                    "tone": "positive",
+                    "brief": "清秀美丽（多形容山川风景）"
+                  },
+                  {
+                    "text": "艳丽",
+                    "tone": "positive",
+                    "brief": "色彩鲜明而美丽（多形容花朵衣着）"
+                  }
+                ],
+                "full_sentence": "海底的珊瑚礁形态各异，色彩瑰丽，宛如童话宫殿。",
+                "pitfall_tip": "「瑰丽」常形容奇特而绚丽的自然奇观（如海底珊瑚、晚霞）。",
+                "hint": "统编三年级《富饶的西沙群岛》里就用过这个词形容海底奇景哦！",
+                "explanation": "「瑰丽」带有奇特壮美之意，最适合描绘珊瑚礁与童话般的奇观。"
+              },
+              {
+                "type": "context_arena",
+                "prompt": "辨析「热烈 / 猛烈 / 激烈」，为足球赛选出最准的词语！",
+                "arena_badge": "精准选词",
+                "sentence_before": "两支小足球队展开了一场",
+                "sentence_after": "的冠军争夺赛。",
+                "answer": "激烈",
+                "options": [
+                  {
+                    "text": "激烈",
+                    "tone": "neutral",
+                    "brief": "双方对抗紧张、竞争很强"
+                  },
+                  {
+                    "text": "热烈",
+                    "tone": "positive",
+                    "brief": "情绪高涨、兴奋欢快（如掌声、欢迎）"
+                  },
+                  {
+                    "text": "猛烈",
+                    "tone": "neutral",
+                    "brief": "气势大、力量强（如狂风、炮火）"
+                  }
+                ],
+                "full_sentence": "两支小足球队展开了一场激烈的冠军争夺赛。",
+                "pitfall_tip": "比赛/争论用「激烈」，掌声/讨论用「热烈」，风雨/攻势用「猛烈」。",
+                "hint": "形容比赛对抗非常紧张精彩，常用哪个“烈”字词？",
+                "explanation": "掌握固定搭配：激烈的比赛、热烈的掌声、猛烈的暴风。"
+              },
+              {
+                "type": "antonym_scale",
+                "prompt": "压轴近义词天平！把三年级课文中的近义词精准配平。",
+                "relation": "synonym",
+                "pairs": [
+                  {
+                    "id": "p1",
+                    "left": "留意",
+                    "right": "注意",
+                    "tip": "都指留心观察不忽略"
+                  },
+                  {
+                    "id": "p2",
+                    "left": "辽阔",
+                    "right": "广阔",
+                    "tip": "都形容面积宽广无边"
+                  },
+                  {
+                    "id": "p3",
+                    "left": "急忙",
+                    "right": "连忙",
+                    "tip": "都表示赶快行动"
+                  }
+                ],
+                "hint": "把意思最相近的词语分别点选配成一对！",
+                "explanation": "留意≈注意、辽阔≈广阔、急忙≈连忙，词语辨析擂台全通关！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 73,
+      "title": "部首与成语擂台 ③ · 四年级疑难部首、多音字与易错成语（G4）",
+      "lessons": [
+        {
+          "id": "iva-g4-radical-01",
+          "title": "部首查字典 ③：多部首字与独体字取部法",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "掌握“取上不取下、取外不取内、独体查起笔”等进阶查字规则",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "四年级",
+              "疑难部首",
+              "部首查字典"
+            ],
+            "knowledge_points": [
+              "literacy.dictionary_pinyin_radical",
+              "literacy.grade4_up_250"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "learning_goals": [
+              "掌握独体字起笔定部、多部首字优先取形旁等四年级进阶部首查字规律"
+            ]
+          },
+          "args": {
+            "mode": "radical_dict",
+            "title": "部首查字典 ③：多部首字与独体字取部法",
+            "theme": "ocean",
+            "takeaway": "疑难部首全部拆解成功！你已经是名副其实的字典大师啦！",
+            "rounds": [
+              {
+                "type": "radical_lookup",
+                "prompt": "独体字怎么定部首？用起笔定部首法查出「承」字！",
+                "target_char": "承",
+                "context_sentence": "我们要继承和发扬中华民族勤俭节约的美德。",
+                "word": "继承",
+                "pinyin": "chéng",
+                "structure": "独体字",
+                "radical": "乛",
+                "radical_name": "横撇/折笔部",
+                "radical_options": [
+                  {
+                    "radical": "乛",
+                    "name": "横撇/折笔部",
+                    "strokes": 1
+                  },
+                  {
+                    "radical": "手",
+                    "name": "手字部",
+                    "strokes": 4
+                  },
+                  {
+                    "radical": "水",
+                    "name": "水字部",
+                    "strokes": 4
+                  },
+                  {
+                    "radical": "乙",
+                    "name": "乙字部",
+                    "strokes": 1
+                  }
+                ],
+                "radical_strokes": 1,
+                "remaining_strokes": 7,
+                "total_strokes": 8,
+                "stroke_choices": [
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "index_entries": [
+                  {
+                    "char": "书",
+                    "pinyin": "shū",
+                    "page": 452,
+                    "strokes": 3
+                  },
+                  {
+                    "char": "买",
+                    "pinyin": "mǎi",
+                    "page": 325,
+                    "strokes": 5
+                  },
+                  {
+                    "char": "承",
+                    "pinyin": "chéng",
+                    "page": 62,
+                    "strokes": 7
+                  },
+                  {
+                    "char": "眉",
+                    "pinyin": "méi",
+                    "page": 334,
+                    "strokes": 8
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "托着、接着",
+                    "example": "承担、承重"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "继续、接续前人事业",
+                    "example": "继承、传承"
+                  }
+                ],
+                "correct_meaning_id": "m2",
+                "hint": "独体字没有明显偏旁时查第一笔！「承」第一笔是横撇（1画），余下 7 画！",
+                "explanation": "独体字查起笔：「承」起笔折笔（1画）余 7 画（共 8 画），在「继承」中指接续传承。"
+              },
+              {
+                "type": "radical_lookup",
+                "prompt": "上下都是部首怎么办？拆解「攀」字，学会查常用底/头规则！",
+                "target_char": "攀",
+                "context_sentence": "登山队员手脚并用，勇敢地攀登主峰。",
+                "word": "攀登",
+                "pinyin": "pān",
+                "structure": "上下结构",
+                "radical": "手",
+                "radical_name": "手字底",
+                "radical_options": [
+                  {
+                    "radical": "手",
+                    "name": "手字底",
+                    "strokes": 4
+                  },
+                  {
+                    "radical": "木",
+                    "name": "木字旁",
+                    "strokes": 4
+                  },
+                  {
+                    "radical": "大",
+                    "name": "大字部",
+                    "strokes": 3
+                  },
+                  {
+                    "radical": "爻",
+                    "name": "爻字部",
+                    "strokes": 4
+                  }
+                ],
+                "radical_strokes": 4,
+                "remaining_strokes": 15,
+                "total_strokes": 19,
+                "stroke_choices": [
+                  13,
+                  14,
+                  15,
+                  16
+                ],
+                "index_entries": [
+                  {
+                    "char": "掌",
+                    "pinyin": "zhǎng",
+                    "page": 627,
+                    "strokes": 8
+                  },
+                  {
+                    "char": "摩",
+                    "pinyin": "mó",
+                    "page": 343,
+                    "strokes": 11
+                  },
+                  {
+                    "char": "擎",
+                    "pinyin": "qíng",
+                    "page": 401,
+                    "strokes": 12
+                  },
+                  {
+                    "char": "攀",
+                    "pinyin": "pān",
+                    "page": 371,
+                    "strokes": 15
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "抓住东西向上爬",
+                    "example": "攀登、攀岩"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "拉扯、高附关系",
+                    "example": "高攀、攀谈"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "hint": "「攀」是用手抓着往上爬，查表义形旁「手」（4画），共 19 画减 4 等于 15 画！",
+                "explanation": "「攀」下面有形旁「手」（4画），除去「手」剩「樊」15 画（总 19 画）。"
+              },
+              {
+                "type": "radical_lookup",
+                "prompt": "拆出「融」字的部首，数清剩余笔画并在检字表中定位它！",
+                "target_char": "融",
+                "context_sentence": "春天到了，山顶的积雪渐渐融化成了溪水。",
+                "word": "融化",
+                "pinyin": "róng",
+                "structure": "左右结构",
+                "radical": "虫",
+                "radical_name": "虫字旁",
+                "radical_options": [
+                  {
+                    "radical": "虫",
+                    "name": "虫字旁",
+                    "strokes": 6
+                  },
+                  {
+                    "radical": "鬲",
+                    "name": "鬲字部",
+                    "strokes": 10
+                  },
+                  {
+                    "radical": "口",
+                    "name": "口字旁",
+                    "strokes": 3
+                  },
+                  {
+                    "radical": "一",
+                    "name": "横部",
+                    "strokes": 1
+                  }
+                ],
+                "radical_strokes": 6,
+                "remaining_strokes": 10,
+                "total_strokes": 16,
+                "stroke_choices": [
+                  9,
+                  10,
+                  11,
+                  12
+                ],
+                "index_entries": [
+                  {
+                    "char": "虹",
+                    "pinyin": "hóng",
+                    "page": 188,
+                    "strokes": 3
+                  },
+                  {
+                    "char": "蜂",
+                    "pinyin": "fēng",
+                    "page": 135,
+                    "strokes": 7
+                  },
+                  {
+                    "char": "蝶",
+                    "pinyin": "dié",
+                    "page": 103,
+                    "strokes": 9
+                  },
+                  {
+                    "char": "融",
+                    "pinyin": "róng",
+                    "page": 416,
+                    "strokes": 10
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "固体受热变成液体",
+                    "example": "融化、冰雪消融"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "调和、融合在一起",
+                    "example": "融洽、水乳交融"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "hint": "「融」右边是常见部首「虫」（6画），左边「鬲」共 10 画（总 16 画）！",
+                "explanation": "左难右易取右部：「融」查「虫」（6画）余 10 画，在「融化」中指冰雪受热变水。"
+              },
+              {
+                "type": "radical_lookup",
+                "prompt": "拆解「凭」字！看看它在「任凭」里查什么部首、剩几画。",
+                "target_char": "凭",
+                "context_sentence": "小猫在阳台上晒太阳，任凭谁呼唤也不肯下来。",
+                "word": "任凭",
+                "pinyin": "píng",
+                "structure": "上下结构",
+                "radical": "几",
+                "radical_name": "几字底",
+                "radical_options": [
+                  {
+                    "radical": "几",
+                    "name": "几字底",
+                    "strokes": 2
+                  },
+                  {
+                    "radical": "亻",
+                    "name": "单人旁",
+                    "strokes": 2
+                  },
+                  {
+                    "radical": "壬",
+                    "name": "壬字部",
+                    "strokes": 4
+                  },
+                  {
+                    "radical": "心",
+                    "name": "心字底",
+                    "strokes": 4
+                  }
+                ],
+                "radical_strokes": 2,
+                "remaining_strokes": 6,
+                "total_strokes": 8,
+                "stroke_choices": [
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "index_entries": [
+                  {
+                    "char": "凡",
+                    "pinyin": "fán",
+                    "page": 126,
+                    "strokes": 1
+                  },
+                  {
+                    "char": "凤",
+                    "pinyin": "fèng",
+                    "page": 137,
+                    "strokes": 2
+                  },
+                  {
+                    "char": "凯",
+                    "pinyin": "kǎi",
+                    "page": 254,
+                    "strokes": 6
+                  },
+                  {
+                    "char": "凭",
+                    "pinyin": "píng",
+                    "page": 384,
+                    "strokes": 6
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "依靠、凭借",
+                    "example": "凭借、凭栏"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "无论、听任",
+                    "example": "任凭、凭你去说"
+                  }
+                ],
+                "correct_meaning_id": "m2",
+                "hint": "「凭」下面「几」（2画）是规范部首，上面「任」6画（总8画）！",
+                "explanation": "「凭」查「几」部（2画）余 6 画，在「任凭」中表示无论、听任。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g4-polyphone-01",
+          "title": "多音字变声剧场 ③：薄·系·降·曲",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "攻克统编四年级上册高频必考多音字",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "四年级",
+              "多音字",
+              "语境辨音"
+            ],
+            "knowledge_points": [
+              "literacy.confusable_polyphone_g35",
+              "literacy.grade4_up_250"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "learning_goals": [
+              "精准辨析四年级上册高频易错多音字（薄/系/降/曲）的语体与语义读音"
+            ]
+          },
+          "args": {
+            "mode": "polyphone_theater",
+            "title": "多音字变声剧场 ③：薄·系·降·曲",
+            "theme": "meadow",
+            "takeaway": "四年级多音字专场大成功！连最容易读错的「薄」和「系」都被你拿下了！",
+            "rounds": [
+              {
+                "type": "polyphone_switch",
+                "prompt": "四年级常考易错字「薄」！分清口语「薄片」与书面语「薄弱」。",
+                "target_char": "薄",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "báo",
+                    "meaning_tag": "口语单用：不厚"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "bó",
+                    "meaning_tag": "书面复词：微薄·薄雾"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "home",
+                    "word": "薄饼",
+                    "sentence": "妈妈烙的葱花薄饼又香又脆。",
+                    "correct_reading_id": "r1",
+                    "meaning": "扁平物体上下两面距离小（与厚相对）"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "nature",
+                    "word": "薄雾",
+                    "sentence": "清晨的江面上笼罩着一层淡淡的薄雾。",
+                    "correct_reading_id": "r2",
+                    "meaning": "轻微、稀薄、淡薄"
+                  }
+                ],
+                "hint": "日常口语形容纸/饼不厚读 báo，书面语「薄雾」「薄弱」「单薄」读 bó！",
+                "explanation": "薄饼、厚薄读 báo；薄雾、薄弱、刻薄读 bó（另有薄荷读 bò）。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "给「系」字变声！区分「系鞋带」和「关系」的不同读音。",
+                "target_char": "系",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "jì",
+                    "meaning_tag": "动作：打结·拴住"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "xì",
+                    "meaning_tag": "系统·联系"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "sport",
+                    "word": "系鞋带",
+                    "sentence": "跑步之前，先把松开的鞋带系紧哦！",
+                    "correct_reading_id": "r1",
+                    "meaning": "结、扣、把带子拴住"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "book",
+                    "word": "关系",
+                    "sentence": "科学家研究了蝙蝠探路与雷达之间的关系。",
+                    "correct_reading_id": "r2",
+                    "meaning": "事物之间互相联结的状态"
+                  }
+                ],
+                "hint": "表示动手打结（系鞋带、系红领巾）读 jì，其余抽象关系读 xì！",
+                "explanation": "系鞋带、系扣子读 jì；关系、联系、太阳系读 xì。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "多音字「降」登场！区分「降落」和「投降」怎么读。",
+                "target_char": "降",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "jiàng",
+                    "meaning_tag": "落下·减少"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "xiáng",
+                    "meaning_tag": "屈服·制服"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "travel",
+                    "word": "降落",
+                    "sentence": "银白色的客机平稳地降落在机场跑道上。",
+                    "correct_reading_id": "r1",
+                    "meaning": "从高处往下落"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "stage",
+                    "word": "投降",
+                    "sentence": "面对英勇的守城将士，敌军只好举旗投降。",
+                    "correct_reading_id": "r2",
+                    "meaning": "认输屈服"
+                  }
+                ],
+                "hint": "往下落（降落、降温）读 jiàng，屈服/制服（投降、降龙伏虎）读 xiáng！",
+                "explanation": "降落、下降读 jiàng；投降、降服读 xiáng。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "为「曲」字点亮两幕剧场：区分「弯曲」和「歌曲」！",
+                "target_char": "曲",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "qū",
+                    "meaning_tag": "弯曲·不直"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "qǔ",
+                    "meaning_tag": "歌曲·乐曲"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "nature",
+                    "word": "弯曲",
+                    "sentence": "一条弯曲的石板小路通向山腰的凉亭。",
+                    "correct_reading_id": "r1",
+                    "meaning": "不直、弯折"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "music",
+                    "word": "乐曲",
+                    "sentence": "小提琴手演奏了一首悠扬动听的乐曲。",
+                    "correct_reading_id": "r2",
+                    "meaning": "可以唱或演奏的曲调"
+                  }
+                ],
+                "hint": "和音乐曲调有关读第三声 qǔ，表示弯弯曲曲不直读第一声 qū！",
+                "explanation": "弯曲、曲折读 qū；乐曲、歌曲、戏曲读 qǔ。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g4-polyphone-02",
+          "title": "多音字变声剧场 ④：率·塞·屏·强",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "攻克统编四年级下册高频必考多音字",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "四年级",
+              "多音字",
+              "课文高频考点"
+            ],
+            "knowledge_points": [
+              "literacy.confusable_polyphone_g35",
+              "literacy.grade4_down_250"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "learning_goals": [
+              "攻克四年级下册高频易错多音字（率/塞/屏/强），掌握据义定音技巧"
+            ]
+          },
+          "args": {
+            "mode": "polyphone_theater",
+            "title": "多音字变声剧场 ④：率·塞·屏·强",
+            "theme": "forest",
+            "takeaway": "四年级多音字排雷满分！朗读课文再也不怕读破音啦！",
+            "rounds": [
+              {
+                "type": "polyphone_switch",
+                "prompt": "给「率」字配音！区分「率领」和「效率」的读音。",
+                "target_char": "率",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "shuài",
+                    "meaning_tag": "带领·坦率"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "lǜ",
+                    "meaning_tag": "比率·效率"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "park",
+                    "word": "率领",
+                    "sentence": "母鸡率领一群毛茸茸的小鸡在草地觅食。",
+                    "correct_reading_id": "r1",
+                    "meaning": "带领、领着前行"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "school",
+                    "word": "效率",
+                    "sentence": "列好学习计划后，我的作业效率提高了很多。",
+                    "correct_reading_id": "r2",
+                    "meaning": "单位时间内完成工作的程度或比值"
+                  }
+                ],
+                "hint": "和数学比例/速度有关（效率、圆周率）读 lǜ，带领/坦率读 shuài！",
+                "explanation": "率领、草率、坦率读 shuài；效率、频率、圆周率读 lǜ。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "多音字「塞」三音常见考两音！区分「边塞」与「堵塞」。",
+                "target_char": "塞",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "sài",
+                    "meaning_tag": "边界险要处"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "sè",
+                    "meaning_tag": "书面：阻隔不通"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "nature",
+                    "word": "边塞",
+                    "sentence": "古代边塞诗常常描绘大漠孤烟的壮阔景象。",
+                    "correct_reading_id": "r1",
+                    "meaning": "边界上的险要关口"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "travel",
+                    "word": "堵塞",
+                    "sentence": "下大雨后，落叶把路边的排水口堵塞了。",
+                    "correct_reading_id": "r2",
+                    "meaning": "堵住、使通道不通畅"
+                  }
+                ],
+                "hint": "「边塞、出塞、塞外」读 sài；「堵塞、茅塞顿开」读 sè！",
+                "explanation": "边塞读 sài；堵塞读 sè；口语动作‘塞进去’读 sāi。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "给「屏」字变声！区分「屏息凝视」和「屏幕」。",
+                "target_char": "屏",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "bǐng",
+                    "meaning_tag": "抑止·收住呼吸"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "píng",
+                    "meaning_tag": "遮挡物·屏幕"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "home",
+                    "word": "屏息凝视",
+                    "sentence": "小花猫屏息凝视着洞口，一动也不动。",
+                    "correct_reading_id": "r1",
+                    "meaning": "抑止呼吸，聚精会神地看"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "school",
+                    "word": "屏幕",
+                    "sentence": "科学课上，大屏幕展示了火箭升空的画面。",
+                    "correct_reading_id": "r2",
+                    "meaning": "显示图像的屏面或遮挡物"
+                  }
+                ],
+                "hint": "老舍《猫》里的「屏息凝视」读 bǐng，意为憋住气息！",
+                "explanation": "屏息、屏气读 bǐng；屏幕、屏风、孔雀开屏读 píng。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "压轴多音字「强」：区分「强大」和「倔强」！",
+                "target_char": "强",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "qiáng",
+                    "meaning_tag": "健壮·力量大"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "jiàng",
+                    "meaning_tag": "固执·不肯屈服"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "sport",
+                    "word": "强壮",
+                    "sentence": "坚持每天跳绳和跑步，我的身体越来越强壮。",
+                    "correct_reading_id": "r1",
+                    "meaning": "体力充沛、健壮有力"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "stage",
+                    "word": "倔强",
+                    "sentence": "这棵长在石缝里的小松树透着一股倔强。",
+                    "correct_reading_id": "r2",
+                    "meaning": "性格刚强不屈、固执"
+                  }
+                ],
+                "hint": "「倔强」是个超级高频考点，读 jiàng 而不是 qiáng 哦！",
+                "explanation": "强壮、强大读 qiáng；倔强读 jiàng；勉强、强迫读 qiǎng。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g4-antonym-01",
+          "title": "词语天平 ②：四年级高级近反义词配对",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "辨析书面语近义词与反义词，丰富习作词汇库",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "四年级",
+              "近反义词",
+              "词语搭配"
+            ],
+            "knowledge_points": [
+              "literacy.context_vocab_g35",
+              "literacy.polyphone_antonym_vocab"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "learning_goals": [
+              "熟练运用四年级书面语近反义词并区分近义词在语境中的细微差别"
+            ]
+          },
+          "args": {
+            "mode": "vocab_idiom_arena",
+            "title": "词语天平 ②：四年级高级近反义词配对",
+            "theme": "sunny",
+            "takeaway": "高级近反义词天平全胜！你的书面词汇表达力大大升级！",
+            "rounds": [
+              {
+                "type": "antonym_scale",
+                "prompt": "把四年级常用书面语和它们的近义词一一配平吧！",
+                "relation": "synonym",
+                "pairs": [
+                  {
+                    "id": "p1",
+                    "left": "敏锐",
+                    "right": "灵敏",
+                    "tip": "都形容感觉或眼光非常尖锐迅速"
+                  },
+                  {
+                    "id": "p2",
+                    "left": "慰藉",
+                    "right": "安慰",
+                    "tip": "都指安抚心灵、带来温暖"
+                  },
+                  {
+                    "id": "p3",
+                    "left": "倘若",
+                    "right": "假如",
+                    "tip": "都表示假设条件"
+                  },
+                  {
+                    "id": "p4",
+                    "left": "宽敞",
+                    "right": "宽阔",
+                    "tip": "都形容空间宽大开阔"
+                  }
+                ],
+                "hint": "「慰藉」是四年级《天窗》里的优美词语，意思是‘安慰’！",
+                "explanation": "敏锐≈灵敏、慰藉≈安慰、倘若≈假如、宽敞≈宽阔。"
+              },
+              {
+                "type": "antonym_scale",
+                "prompt": "反义词天平挑战！为这四组四年级重点词找准反义词。",
+                "relation": "antonym",
+                "pairs": [
+                  {
+                    "id": "p1",
+                    "left": "镇静",
+                    "right": "慌张",
+                    "tip": "沉着不乱 vs 紧张失措"
+                  },
+                  {
+                    "id": "p2",
+                    "left": "迟钝",
+                    "right": "敏捷",
+                    "tip": "反应慢 vs 动作思维快"
+                  },
+                  {
+                    "id": "p3",
+                    "left": "稀疏",
+                    "right": "茂密",
+                    "tip": "稀稀拉拉 vs 浓密繁盛"
+                  },
+                  {
+                    "id": "p4",
+                    "left": "局促",
+                    "right": "从容",
+                    "tip": "拘束不安 vs 镇定舒缓"
+                  }
+                ],
+                "hint": "「局促不安」形容拘谨紧张，它的反义词是镇定大方的「从容」！",
+                "explanation": "镇静↔慌张、迟钝↔敏捷、稀疏↔茂密、局促↔从容。"
+              },
+              {
+                "type": "context_arena",
+                "prompt": "辨析近义词「寂静 / 幽静 / 宁静」，填入最传神的一个！",
+                "arena_badge": "近义词精辨",
+                "sentence_before": "月光照在林间小道上，四周显得格外",
+                "sentence_after": "清幽。",
+                "answer": "幽静",
+                "options": [
+                  {
+                    "text": "幽静",
+                    "tone": "positive",
+                    "brief": "幽雅寂静，常形容山林小径"
+                  },
+                  {
+                    "text": "寂静",
+                    "tone": "neutral",
+                    "brief": "没有一点声音，非常静"
+                  },
+                  {
+                    "text": "冷静",
+                    "tone": "positive",
+                    "brief": "头脑清醒沉着不冲动"
+                  }
+                ],
+                "full_sentence": "月光照在林间小道上，四周显得格外幽静清幽。",
+                "pitfall_tip": "「幽静」带有景致幽雅之美，描写林间小道、公园深处最合适。",
+                "hint": "描写「林间小道」的静谧雅致，要选带‘幽雅’意味的词哦！",
+                "explanation": "「幽静」重在幽雅清静，与林间小道、月夜相得益彰。"
+              },
+              {
+                "type": "context_arena",
+                "prompt": "辨析「开辟 / 开垦 / 开拓」，选出最恰当的动词！",
+                "arena_badge": "动词搭配",
+                "sentence_before": "航天员们为人类探索深空",
+                "sentence_after": "了崭新的航道。",
+                "answer": "开辟",
+                "options": [
+                  {
+                    "text": "开辟",
+                    "tone": "positive",
+                    "brief": "打开通路、创立新领域或航道"
+                  },
+                  {
+                    "text": "开垦",
+                    "tone": "neutral",
+                    "brief": "把荒地翻耕成农田"
+                  },
+                  {
+                    "text": "开朗",
+                    "tone": "positive",
+                    "brief": "性格乐观爽朗（形容词）"
+                  }
+                ],
+                "full_sentence": "航天员们为人类探索深空开辟了崭新的航道。",
+                "pitfall_tip": "「开垦」只配荒地/农田；「开辟」可配道路、航道、新天地。",
+                "hint": "荒地才能「开垦」，打开新航道要用哪个词？",
+                "explanation": "「开辟航道」「开辟新天地」是规范动宾搭配。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g4-context-01",
+          "title": "成语擂台 ②：四年级高频易错成语实战",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "攻克神话、人物与写景类高频易错成语的语境运用",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "四年级",
+              "易错成语",
+              "语境擂台"
+            ],
+            "knowledge_points": [
+              "literacy.context_vocab_g35",
+              "literacy.homophone_idiom_g3"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "learning_goals": [
+              "准确理解并在具体语境中运用四年级写景、人物品质与易错辨析成语"
+            ]
+          },
+          "args": {
+            "mode": "vocab_idiom_arena",
+            "title": "成语擂台 ②：四年级高频易错成语实战",
+            "theme": "meadow",
+            "takeaway": "四年级成语擂台夺冠！高频易错成语的用法和字形你全记牢了！",
+            "rounds": [
+              {
+                "type": "context_arena",
+                "prompt": "选出最贴合钱塘江大潮气势的成语，注意别和近义成语混淆！",
+                "arena_badge": "写景成语",
+                "sentence_before": "浪潮越来越近，发出",
+                "sentence_after": "般的巨响，仿佛大地都在颤动。",
+                "answer": "山崩地裂",
+                "options": [
+                  {
+                    "text": "山崩地裂",
+                    "tone": "neutral",
+                    "brief": "山岳倒塌大地裂开，形容声响极大"
+                  },
+                  {
+                    "text": "鸦雀无声",
+                    "tone": "neutral",
+                    "brief": "连乌鸦麻雀声音都没有，极安静"
+                  },
+                  {
+                    "text": "窃窃私语",
+                    "tone": "neutral",
+                    "brief": "暗地里小声说话"
+                  }
+                ],
+                "full_sentence": "浪潮越来越近，发出山崩地裂般的巨响，仿佛大地都在颤动。",
+                "pitfall_tip": "「山崩地裂」极言声势惊天动地，与「鸦雀无声」正好相反。",
+                "hint": "句中有「巨响」「大地颤动」，选形容声音极其震撼的成语！",
+                "explanation": "「山崩地裂」贴切写出大潮排山倒海的磅礴声势。"
+              },
+              {
+                "type": "context_arena",
+                "prompt": "为这位公正的裁判选出最恰当的人物品质成语！",
+                "arena_badge": "人物品质",
+                "sentence_before": "包公断案向来",
+                "sentence_after": "，从不徇私偏袒任何人。",
+                "answer": "铁面无私",
+                "options": [
+                  {
+                    "text": "铁面无私",
+                    "tone": "positive",
+                    "brief": "形容公正严明，不讲私情"
+                  },
+                  {
+                    "text": "随遇而安",
+                    "tone": "neutral",
+                    "brief": "适应各种环境，在任何境遇中都能安然自得"
+                  },
+                  {
+                    "text": "精疲力竭",
+                    "tone": "neutral",
+                    "brief": "精神和力气都消耗光了，极度疲惫"
+                  }
+                ],
+                "full_sentence": "包公断案向来铁面无私，从不徇私偏袒任何人。",
+                "pitfall_tip": "「铁面无私」「秉公执法」常用来赞美刚正不阿的人物。",
+                "hint": "关键线索是「从不徇私偏袒」，找和‘公正无私’有关的成语！",
+                "explanation": "「铁面无私」精准刻画不畏权贵、公正严明的品格。"
+              },
+              {
+                "type": "context_arena",
+                "prompt": "易错成语排雷！选出能正确形容大家认真听讲神态的成语。",
+                "arena_badge": "易错成语",
+                "sentence_before": "科技馆的机器人演示太精彩了，同学们看得",
+                "sentence_after": "。",
+                "answer": "目不转睛",
+                "options": [
+                  {
+                    "text": "目不转睛",
+                    "tone": "positive",
+                    "brief": "眼珠一动不动地盯着看，注意力极集中"
+                  },
+                  {
+                    "text": "左顾右盼",
+                    "tone": "neutral",
+                    "brief": "向左右两边看，形容不专心或寻找什么"
+                  },
+                  {
+                    "text": "走马观花",
+                    "tone": "negative",
+                    "brief": "粗略看一遍，不深入细致"
+                  }
+                ],
+                "full_sentence": "科技馆的机器人演示太精彩了，同学们看得目不转睛。",
+                "pitfall_tip": "「目不转睛」的「睛」是目字旁（眼珠），常误写成「晴」或「精」！",
+                "hint": "因为太精彩，大家连眼珠都舍不得转动一下！",
+                "explanation": "「目不转睛」形容看得出神入迷，与「精彩」完美匹配。"
+              },
+              {
+                "type": "context_arena",
+                "prompt": "四年级易错辨析！形容面对突发危险沉着冷静，应选哪个成语？",
+                "arena_badge": "易错成语",
+                "sentence_before": "船长在浓雾与风浪中",
+                "sentence_after": "，冷静指挥乘客有序撤离。",
+                "answer": "临危不惧",
+                "options": [
+                  {
+                    "text": "临危不惧",
+                    "tone": "positive",
+                    "brief": "面临危难时毫不畏惧，镇定勇敢"
+                  },
+                  {
+                    "text": "惊慌失措",
+                    "tone": "negative",
+                    "brief": "吓得慌了手脚，不知该怎么办"
+                  },
+                  {
+                    "text": "无能为力",
+                    "tone": "neutral",
+                    "brief": "使不上力气，没有办法解决"
+                  }
+                ],
+                "full_sentence": "船长在浓雾与风浪中临危不惧，冷静指挥乘客有序撤离。",
+                "pitfall_tip": "「临危不惧」强调遇到危险不害怕，反义成语是「惊慌失措」。",
+                "hint": "船长「冷静指挥」，说明他面对危险毫不畏惧！",
+                "explanation": "「临危不惧」高度赞美危急关头镇定自若的英雄品质。"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 74,
+      "title": "词汇成语巅峰擂台 ④ · 五年级字源字典、多音字与褒贬色彩（G5）",
+      "lessons": [
+        {
+          "id": "iva-g5-radical-01",
+          "title": "部首查字典 ④：字源文化与古今一字多义",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "结合五年级“遨游汉字王国”探究形声/会意部首与古今多义",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "五年级",
+              "字源文化",
+              "部首查字典"
+            ],
+            "knowledge_points": [
+              "literacy.hanzi_evolution_etymology",
+              "literacy.dictionary_pinyin_radical"
+            ],
+            "difficulty": "L4",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "learning_goals": [
+              "结合汉字演变字源精准运用部首查字法并区分古今多义项"
+            ]
+          },
+          "args": {
+            "mode": "radical_dict",
+            "title": "部首查字典 ④：字源文化与古今一字多义",
+            "theme": "forest",
+            "takeaway": "汉字字源与字典探秘大通关！每个偏旁背后都藏着中华文化的智慧！",
+            "rounds": [
+              {
+                "type": "radical_lookup",
+                "prompt": "汉字字源探秘！拆出「鼎」字的部首、数清余画，查出「一言九鼎」的字义。",
+                "target_char": "鼎",
+                "context_sentence": "爷爷答应的事从不食言，在村里一向一言九鼎。",
+                "word": "一言九鼎",
+                "pinyin": "dǐng",
+                "structure": "上下结构",
+                "radical": "目",
+                "radical_name": "目字部",
+                "radical_options": [
+                  {
+                    "radical": "目",
+                    "name": "目字部",
+                    "strokes": 5
+                  },
+                  {
+                    "radical": "鼎",
+                    "name": "鼎字部",
+                    "strokes": 12
+                  },
+                  {
+                    "radical": "片",
+                    "name": "片字部",
+                    "strokes": 4
+                  },
+                  {
+                    "radical": "木",
+                    "name": "木字部",
+                    "strokes": 4
+                  }
+                ],
+                "radical_strokes": 5,
+                "remaining_strokes": 7,
+                "total_strokes": 12,
+                "stroke_choices": [
+                  6,
+                  7,
+                  8,
+                  9
+                ],
+                "index_entries": [
+                  {
+                    "char": "省",
+                    "pinyin": "shěng",
+                    "page": 443,
+                    "strokes": 4
+                  },
+                  {
+                    "char": "真",
+                    "pinyin": "zhēn",
+                    "page": 631,
+                    "strokes": 5
+                  },
+                  {
+                    "char": "督",
+                    "pinyin": "dū",
+                    "page": 107,
+                    "strokes": 8
+                  },
+                  {
+                    "char": "鼎",
+                    "pinyin": "dǐng",
+                    "page": 104,
+                    "strokes": 7
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "古代煮东西的青铜重器，比喻分量重、信用大",
+                    "example": "一言九鼎、问鼎"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "正当、正在盛大之时",
+                    "example": "鼎盛、春秋鼎盛"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "hint": "「鼎」共 12 画，在现代字典中可查上部「目」（5画），余下 7 画！",
+                "explanation": "「鼎」原象形青铜三足两耳重器，查「目」（5画）余 7 画，在「一言九鼎」中比喻说话极有分量。"
+              },
+              {
+                "type": "radical_lookup",
+                "prompt": "查一查「典」字的部首与余画，定位它在「经典」里的字义！",
+                "target_char": "典",
+                "context_sentence": "《西游记》是中国古典文学中永不过时的经典名著。",
+                "word": "经典",
+                "pinyin": "diǎn",
+                "structure": "上下结构",
+                "radical": "八",
+                "radical_name": "八字底",
+                "radical_options": [
+                  {
+                    "radical": "八",
+                    "name": "八字底",
+                    "strokes": 2
+                  },
+                  {
+                    "radical": "曲",
+                    "name": "曲字部",
+                    "strokes": 6
+                  },
+                  {
+                    "radical": "冂",
+                    "name": "同字框",
+                    "strokes": 2
+                  },
+                  {
+                    "radical": "丨",
+                    "name": "竖部",
+                    "strokes": 1
+                  }
+                ],
+                "radical_strokes": 2,
+                "remaining_strokes": 6,
+                "total_strokes": 8,
+                "stroke_choices": [
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "index_entries": [
+                  {
+                    "char": "共",
+                    "pinyin": "gòng",
+                    "page": 162,
+                    "strokes": 4
+                  },
+                  {
+                    "char": "具",
+                    "pinyin": "jù",
+                    "page": 247,
+                    "strokes": 6
+                  },
+                  {
+                    "char": "典",
+                    "pinyin": "diǎn",
+                    "page": 100,
+                    "strokes": 6
+                  },
+                  {
+                    "char": "兼",
+                    "pinyin": "jiān",
+                    "page": 220,
+                    "strokes": 8
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "可以作为标准、法则的重要书籍或典范",
+                    "example": "经典、字典"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "隆重的仪式",
+                    "example": "庆典、典礼"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "hint": "甲骨文「典」像双手捧着竹简！现查底部「八」（2画），上面「曲」6画！",
+                "explanation": "「典」本义为重要典籍，查「八」部（2画）余 6 画（共 8 画），在「经典」中指最具代表性的典范著作。"
+              },
+              {
+                "type": "radical_lookup",
+                "prompt": "字源小侦探！拆出「诣」字的部首并数清余画，找出「造诣」的意思。",
+                "target_char": "诣",
+                "context_sentence": "这位书法家在楷书和行书方面都有极深的造诣。",
+                "word": "造诣",
+                "pinyin": "yì",
+                "structure": "左右结构",
+                "radical": "讠",
+                "radical_name": "言字旁",
+                "radical_options": [
+                  {
+                    "radical": "讠",
+                    "name": "言字旁",
+                    "strokes": 2
+                  },
+                  {
+                    "radical": "日",
+                    "name": "日字旁",
+                    "strokes": 4
+                  },
+                  {
+                    "radical": "旨",
+                    "name": "旨字部",
+                    "strokes": 6
+                  },
+                  {
+                    "radical": "匕",
+                    "name": "匕字部",
+                    "strokes": 2
+                  }
+                ],
+                "radical_strokes": 2,
+                "remaining_strokes": 6,
+                "total_strokes": 8,
+                "stroke_choices": [
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "index_entries": [
+                  {
+                    "char": "诚",
+                    "pinyin": "chéng",
+                    "page": 62,
+                    "strokes": 6
+                  },
+                  {
+                    "char": "话",
+                    "pinyin": "huà",
+                    "page": 195,
+                    "strokes": 6
+                  },
+                  {
+                    "char": "诣",
+                    "pinyin": "yì",
+                    "page": 584,
+                    "strokes": 6
+                  },
+                  {
+                    "char": "详",
+                    "pinyin": "xiáng",
+                    "page": 544,
+                    "strokes": 6
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "拜访、到某人处去（古文常用）",
+                    "example": "诣其父"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "学问或艺术所达到的高深境界",
+                    "example": "造诣、苦心孤诣"
+                  }
+                ],
+                "correct_meaning_id": "m2",
+                "hint": "《杨氏之子》里「孔君平诣其父」是拜访，而「造诣」指学问艺术的深厚水平！",
+                "explanation": "「诣」查「讠」（2画）余「旨」6 画，古文意为拜访，现代常用词「造诣」指学艺达到的境界。"
+              },
+              {
+                "type": "radical_lookup",
+                "prompt": "拆出「策」字的部首，结合古代竹简字源查清「良策」的含义！",
+                "target_char": "策",
+                "context_sentence": "大家集思广益，终于想出一条化解难题的良策。",
+                "word": "良策",
+                "pinyin": "cè",
+                "structure": "上下结构",
+                "radical": "⺮",
+                "radical_name": "竹字头",
+                "radical_options": [
+                  {
+                    "radical": "⺮",
+                    "name": "竹字头",
+                    "strokes": 6
+                  },
+                  {
+                    "radical": "木",
+                    "name": "木字底",
+                    "strokes": 4
+                  },
+                  {
+                    "radical": "束",
+                    "name": "束字部",
+                    "strokes": 7
+                  },
+                  {
+                    "radical": "艹",
+                    "name": "草字头",
+                    "strokes": 3
+                  }
+                ],
+                "radical_strokes": 6,
+                "remaining_strokes": 6,
+                "total_strokes": 12,
+                "stroke_choices": [
+                  5,
+                  6,
+                  7,
+                  8
+                ],
+                "index_entries": [
+                  {
+                    "char": "笔",
+                    "pinyin": "bǐ",
+                    "page": 26,
+                    "strokes": 4
+                  },
+                  {
+                    "char": "第",
+                    "pinyin": "dì",
+                    "page": 96,
+                    "strokes": 5
+                  },
+                  {
+                    "char": "等",
+                    "pinyin": "děng",
+                    "page": 92,
+                    "strokes": 6
+                  },
+                  {
+                    "char": "策",
+                    "pinyin": "cè",
+                    "page": 48,
+                    "strokes": 6
+                  }
+                ],
+                "meanings": [
+                  {
+                    "id": "m1",
+                    "text": "古代写字的竹简，引申为计谋、办法",
+                    "example": "良策、计策、束手无策"
+                  },
+                  {
+                    "id": "m2",
+                    "text": "赶马的竹鞭，引申为鞭策鼓励",
+                    "example": "策马奔腾、鞭策"
+                  }
+                ],
+                "correct_meaning_id": "m1",
+                "hint": "古代谋略都写在竹简上，所以「策」查竹字头「⺮」（6画），下面 6 画！",
+                "explanation": "从竹字头看字源：「策」本指竹简/马鞭，在「良策」中引申为好计谋、好办法。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g5-polyphone-01",
+          "title": "多音字变声剧场 ⑤：便·冠·划·间",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "攻克统编五年级上册高频必考多音字",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "五年级",
+              "多音字",
+              "语境辨音"
+            ],
+            "knowledge_points": [
+              "literacy.confusable_polyphone_g35",
+              "literacy.grade5_up_200"
+            ],
+            "difficulty": "L4",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "learning_goals": [
+              "掌握五年级上册核心易错多音字（便/冠/划/间）并能按词义与词性准确读音"
+            ]
+          },
+          "args": {
+            "mode": "polyphone_theater",
+            "title": "多音字变声剧场 ⑤：便·冠·划·间",
+            "theme": "ocean",
+            "takeaway": "五年级多音字第一关全亮！课文里的易错读音全被你收入囊中！",
+            "rounds": [
+              {
+                "type": "polyphone_switch",
+                "prompt": "五年级经典课文《落花生》高频字「便」！区分「便宜」和「方便」。",
+                "target_char": "便",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "pián",
+                    "meaning_tag": "价钱低·实惠"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "biàn",
+                    "meaning_tag": "便利·顺便"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "market",
+                    "word": "便宜",
+                    "sentence": "花生的价钱便宜，谁都可以买来吃。",
+                    "correct_reading_id": "r1",
+                    "meaning": "价格低廉、实惠"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "travel",
+                    "word": "方便",
+                    "sentence": "地铁开通后，大家出门上学更加方便了。",
+                    "correct_reading_id": "r2",
+                    "meaning": "便利、不费事"
+                  }
+                ],
+                "hint": "「便宜」「大腹便便」读 pián，其余表示便利/就（方便、顺便）读 biàn！",
+                "explanation": "便宜读 pián yi；方便、便利、顺便读 biàn。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "给「冠」字变声！区分名词「桂冠/皇冠」和动词/第一名「冠军」。",
+                "target_char": "冠",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "guān",
+                    "meaning_tag": "帽子·鸡冠"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "guàn",
+                    "meaning_tag": "居第一位·戴帽"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "park",
+                    "word": "树冠",
+                    "sentence": "大榕树撑起像绿伞一样茂密的树冠。",
+                    "correct_reading_id": "r1",
+                    "meaning": "形状像帽子的顶部"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "sport",
+                    "word": "冠军",
+                    "sentence": "猎豹是陆地上当之无愧的奔跑冠军。",
+                    "correct_reading_id": "r2",
+                    "meaning": "超出众人、位列第一"
+                  }
+                ],
+                "hint": "指帽子或像帽子的顶部（皇冠、树冠、鸡冠）读第一声 guān，第一名「冠军」读第四声 guàn！",
+                "explanation": "桂冠、树冠、怒发冲冠读 guān；冠军、夺冠读 guàn。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "多音字「划」变声！区分「划船」和「计划」。",
+                "target_char": "划",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "huá",
+                    "meaning_tag": "拨水·划算"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "huà",
+                    "meaning_tag": "筹划·划分"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "travel",
+                    "word": "划船",
+                    "sentence": "周末我们在湖面上轻轻划船赏荷花。",
+                    "correct_reading_id": "r1",
+                    "meaning": "用桨拨水使船前进"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "school",
+                    "word": "计划",
+                    "sentence": "新学期伊始，我制定了详细的阅读计划。",
+                    "correct_reading_id": "r2",
+                    "meaning": "预先拟定的方案和打算"
+                  }
+                ],
+                "hint": "划船、划算、划火柴读第二声 huá；计划、规划、划分读第四声 huà！",
+                "explanation": "划船、划算读 huá；计划、策划、划分读 huà。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "点亮「间」字剧场！区分「空间」和「间隔」。",
+                "target_char": "间",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "jiān",
+                    "meaning_tag": "中间·房间·时间"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "jiàn",
+                    "meaning_tag": "隔开·空隙"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "home",
+                    "word": "房间",
+                    "sentence": "阳光透过窗户洒满了整洁的小房间。",
+                    "correct_reading_id": "r1",
+                    "meaning": "房屋内隔成的空间"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "nature",
+                    "word": "间隔",
+                    "sentence": "小溪里的搭石按照大约二尺的间隔摆得平平整整。",
+                    "correct_reading_id": "r2",
+                    "meaning": "事物在空间或时间上的距离与空隙"
+                  }
+                ],
+                "hint": "《搭石》里的「间隔」「间断」「黑白相间」都读第四声 jiàn！",
+                "explanation": "时间、房间、中间读 jiān；间隔、间断、离间读 jiàn。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g5-polyphone-02",
+          "title": "多音字变声剧场 ⑥：泊·供·监·吓",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "攻克统编五年级下册与名著阅读高频多音字",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "五年级",
+              "名著多音字",
+              "总检阅"
+            ],
+            "knowledge_points": [
+              "literacy.confusable_polyphone_g35",
+              "literacy.grade5_down_200"
+            ],
+            "difficulty": "L4",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "learning_goals": [
+              "熟练辨读五年级下册与四大名著选篇中的高阶易错多音字（泊/供/监/吓）"
+            ]
+          },
+          "args": {
+            "mode": "polyphone_theater",
+            "title": "多音字变声剧场 ⑥：泊·供·监·吓",
+            "theme": "meadow",
+            "takeaway": "高阶多音字总检阅满分通关！古诗名著朗读都能字正腔圆！",
+            "rounds": [
+              {
+                "type": "polyphone_switch",
+                "prompt": "古诗名著高频字「泊」！区分「停泊」和「湖泊」。",
+                "target_char": "泊",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "bó",
+                    "meaning_tag": "停船靠岸·淡泊"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "pō",
+                    "meaning_tag": "大湖·水泊"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "travel",
+                    "word": "停泊",
+                    "sentence": "夕阳西下，几艘渔船静静地停泊在港湾里。",
+                    "correct_reading_id": "r1",
+                    "meaning": "船只靠岸停留"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "nature",
+                    "word": "湖泊",
+                    "sentence": "青藏高原上镶嵌着许多碧蓝如镜的湖泊。",
+                    "correct_reading_id": "r2",
+                    "meaning": "天然聚水的大湖"
+                  }
+                ],
+                "hint": "只有「湖泊」「水泊梁山」「血泊」读 pō，停船「停泊」「漂泊」读 bó！",
+                "explanation": "停泊、漂泊、淡泊读 bó；湖泊、水泊、血泊读 pō。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "给「供」字配音！区分「提供」和「供耕织 / 供奉」。",
+                "target_char": "供",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "gōng",
+                    "meaning_tag": "供给·提供"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "gòng",
+                    "meaning_tag": "祭祀·从事·口供"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "school",
+                    "word": "提供",
+                    "sentence": "图书馆为我们提供了丰富的少儿百科全书。",
+                    "correct_reading_id": "r1",
+                    "meaning": "供给、拿出来供人使用"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "book",
+                    "word": "供品",
+                    "sentence": "古人在传统节庆时会摆放瓜果作为祭祀供品。",
+                    "correct_reading_id": "r2",
+                    "meaning": "祭祀献上的物品（也如诗句‘也傍桑阴学种瓜’前‘童孙未解供耕织’读 gòng）"
+                  }
+                ],
+                "hint": "提供、供应读第一声 gōng；供品、口供、供耕织读第四声 gòng！",
+                "explanation": "提供、供应、供给读 gōng；供品、供奉、供耕织读 gòng。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "古典名著常考字「监」！区分「监督」和「国子监 / 太监」。",
+                "target_char": "监",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "jiān",
+                    "meaning_tag": "督察·监视"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "jiàn",
+                    "meaning_tag": "古代官署·监生"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "school",
+                    "word": "监督",
+                    "sentence": "值日班长认真监督大家按时做好眼保健操。",
+                    "correct_reading_id": "r1",
+                    "meaning": "察看并督促"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "stage",
+                    "word": "国子监",
+                    "sentence": "北京的国子监曾是古代国家的最高学府。",
+                    "correct_reading_id": "r2",
+                    "meaning": "古代官署或学府名（如国子监、监生）"
+                  }
+                ],
+                "hint": "在古代官署名（国子监、钦天监）及「监生」里读第四声 jiàn！",
+                "explanation": "监督、监测读 jiān；国子监、严监生读 jiàn。"
+              },
+              {
+                "type": "polyphone_switch",
+                "prompt": "压轴辨音「吓」！区分「吓唬」和书面语「恐吓」。",
+                "target_char": "吓",
+                "readings": [
+                  {
+                    "id": "r1",
+                    "pinyin": "xià",
+                    "meaning_tag": "使害怕·吓一跳"
+                  },
+                  {
+                    "id": "r2",
+                    "pinyin": "hè",
+                    "meaning_tag": "书面：威吓·恐吓"
+                  }
+                ],
+                "scenes": [
+                  {
+                    "id": "s1",
+                    "scene_icon": "home",
+                    "word": "吓了一跳",
+                    "sentence": "突然响起的雷声把窗台上的小猫吓了一跳。",
+                    "correct_reading_id": "r1",
+                    "meaning": "使受惊害怕"
+                  },
+                  {
+                    "id": "s2",
+                    "scene_icon": "stage",
+                    "word": "恐吓",
+                    "sentence": "勇敢的少年绝不会被坏人的恐吓所屈服。",
+                    "correct_reading_id": "r2",
+                    "meaning": "威胁恫吓"
+                  }
+                ],
+                "hint": "「恐吓」「威吓」是书面语读 hè，口语「吓一跳」「吓唬」读 xià！",
+                "explanation": "吓一跳、吓唬读 xià；恐吓、威吓、恫吓读 hè。"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g5-chain-01",
+          "title": "成语接龙灯笼桥 ②：勤学思辨高阶成语",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "以五年级高频励志、思辨与经典成语点亮三节灯笼长桥",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "五年级",
+              "成语接龙",
+              "高阶成语"
+            ],
+            "knowledge_points": [
+              "literacy.hanzi_evolution_etymology",
+              "literacy.homophone_idiom_g3"
+            ],
+            "difficulty": "L4",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "learning_goals": [
+              "积累五年级励志、谋略与风采类高阶成语并熟练运用首尾接龙"
+            ]
+          },
+          "args": {
+            "mode": "vocab_idiom_arena",
+            "title": "成语接龙灯笼桥 ②：勤学思辨高阶成语",
+            "theme": "sunny",
+            "takeaway": "五年级成语灯笼桥全线通明！你的成语储备已经冲进巅峰段位！",
+            "rounds": [
+              {
+                "type": "idiom_chain",
+                "prompt": "点亮勤学修身成语灯笼桥！连续接通三节灯笼赢高分！",
+                "theme_tag": "勤学励志",
+                "start_idiom": {
+                  "text": "学而不厌",
+                  "pinyin": "xué ér bù yàn",
+                  "meaning": "学习总不感到满足，十分勤奋"
+                },
+                "steps": [
+                  {
+                    "answer": "厌故喜新",
+                    "pinyin": "yàn gù xǐ xīn",
+                    "meaning": "讨厌旧的，喜欢新的",
+                    "options": [
+                      "厌故喜新",
+                      "温故知新",
+                      "学富五车"
+                    ]
+                  },
+                  {
+                    "answer": "新陈代谢",
+                    "pinyin": "xīn chén dài xiè",
+                    "meaning": "旧事物不断消亡，新事物不断产生",
+                    "options": [
+                      "新陈代谢",
+                      "故步自封",
+                      "喜出望外"
+                    ]
+                  },
+                  {
+                    "answer": "谢天谢地",
+                    "pinyin": "xiè tiān xiè dì",
+                    "meaning": "表示极其庆幸与感激",
+                    "options": [
+                      "陈词滥调",
+                      "谢天谢地",
+                      "代代相传"
+                    ]
+                  }
+                ],
+                "hint": "盯紧每节尾字：厌 → 新 → 谢，一气呵成点亮三节灯笼！",
+                "explanation": "学而不厌→厌故喜新→新陈代谢→谢天谢地，四连灯笼全亮！"
+              },
+              {
+                "type": "idiom_chain",
+                "prompt": "接通智慧谋略成语长龙，看看哪一条成语最对口！",
+                "theme_tag": "智慧谋略",
+                "start_idiom": {
+                  "text": "集思广益",
+                  "pinyin": "jí sī guǎng yì",
+                  "meaning": "集中大家的智慧，广泛吸收有益意见"
+                },
+                "steps": [
+                  {
+                    "answer": "益寿延年",
+                    "pinyin": "yì shòu yán nián",
+                    "meaning": "增加寿命，延缓衰老",
+                    "options": [
+                      "益寿延年",
+                      "思前想后",
+                      "广开言路"
+                    ]
+                  },
+                  {
+                    "answer": "年富力强",
+                    "pinyin": "nián fù lì qiáng",
+                    "meaning": "年纪轻、精力充沛、干劲十足",
+                    "options": [
+                      "年富力强",
+                      "寿比南山",
+                      "延年益寿"
+                    ]
+                  }
+                ],
+                "hint": "从「益」字起笔接龙，再顺着「年」字接下去！",
+                "explanation": "集思广益→益寿延年→年富力强，首尾字丝丝入扣！"
+              },
+              {
+                "type": "idiom_chain",
+                "prompt": "挑战同心协力成语桥！用合作与毅力成语点亮全桥。",
+                "theme_tag": "团结毅力",
+                "start_idiom": {
+                  "text": "同心协力",
+                  "pinyin": "tóng xīn xié lì",
+                  "meaning": "心往一处想，劲往一处使，共同努力"
+                },
+                "steps": [
+                  {
+                    "answer": "力挽狂澜",
+                    "pinyin": "lì wǎn kuáng lán",
+                    "meaning": "比喻尽力挽回险恶局势",
+                    "options": [
+                      "力挽狂澜",
+                      "心领神会",
+                      "协力同心"
+                    ]
+                  },
+                  {
+                    "answer": "澜倒波随",
+                    "pinyin": "lán dǎo bō suí",
+                    "meaning": "比喻言行随波逐流，缺乏主见",
+                    "options": [
+                      "狂风暴雨",
+                      "澜倒波随",
+                      "挽弓搭箭"
+                    ]
+                  }
+                ],
+                "hint": "抓住「力」和「澜」两个接龙字，解锁新成语吧！",
+                "explanation": "同心协力→力挽狂澜→澜倒波随，又新认识了一组高级成语！"
+              },
+              {
+                "type": "idiom_chain",
+                "prompt": "压轴成语灯笼桥！用气势恢宏的成语收官吧！",
+                "theme_tag": "风采气度",
+                "start_idiom": {
+                  "text": "海纳百川",
+                  "pinyin": "hǎi nà bǎi chuān",
+                  "meaning": "大海容纳百条河流，比喻胸怀宽广"
+                },
+                "steps": [
+                  {
+                    "answer": "川流不息",
+                    "pinyin": "chuān liú bù xī",
+                    "meaning": "像河水那样流淌不停，形容人车络绎不绝",
+                    "options": [
+                      "川流不息",
+                      "百折不挠",
+                      "海阔天空"
+                    ]
+                  },
+                  {
+                    "answer": "息息相关",
+                    "pinyin": "xī xī xiāng guān",
+                    "meaning": "彼此呼吸相通，形容关系非常密切",
+                    "options": [
+                      "流连忘返",
+                      "息息相关",
+                      "不屈不挠"
+                    ]
+                  }
+                ],
+                "hint": "先找「川」字开头，再找「息」字开头的成语！",
+                "explanation": "海纳百川→川流不息→息息相关，每一条都是高分作文金句！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "iva-g5-context-01",
+          "title": "词语擂台 ③：褒贬感情色彩巅峰对决",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "idiom_vocab_arena",
+          "subtitle": "双步实战：先据语境选词，再精准判定褒义、贬义或中性感情色彩",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "五年级",
+              "褒贬色彩",
+              "词语成语擂台"
+            ],
+            "knowledge_points": [
+              "literacy.hanzi_evolution_etymology",
+              "literacy.context_vocab_g35"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "learning_goals": [
+              "精准辨析褒义、贬义与中性词语/成语的感情色彩并在语境中正确运用"
+            ]
+          },
+          "args": {
+            "mode": "vocab_idiom_arena",
+            "title": "词语擂台 ③：褒贬感情色彩巅峰对决",
+            "theme": "ocean",
+            "takeaway": "巅峰擂主诞生！你不仅会用成语，还能一眼识破词语的褒贬感情色彩！",
+            "rounds": [
+              {
+                "type": "context_arena",
+                "prompt": "为诸葛亮选出最恰当的成语，再盖上它的感情色彩印章！",
+                "arena_badge": "褒贬辨析",
+                "sentence_before": "诸葛亮",
+                "sentence_after": "，草船借箭巧胜曹军。",
+                "answer": "足智多谋",
+                "options": [
+                  {
+                    "text": "足智多谋",
+                    "tone": "positive",
+                    "brief": "聪明机智、善于谋划（褒义）"
+                  },
+                  {
+                    "text": "诡计多端",
+                    "tone": "negative",
+                    "brief": "坏主意非常多、狡诈（贬义）"
+                  },
+                  {
+                    "text": "处心积虑",
+                    "tone": "negative",
+                    "brief": "长期暗中费心盘算坏事（贬义）"
+                  }
+                ],
+                "full_sentence": "诸葛亮足智多谋，草船借箭巧胜曹军。",
+                "check_tone": true,
+                "correct_tone": "positive",
+                "pitfall_tip": "「足智多谋」与「诡计多端」都指主意多，但褒贬截然相反！",
+                "hint": "句中赞美诸葛亮的智慧，先选褒义成语再盖‘褒义’印章！",
+                "explanation": "「足智多谋」是褒义词，赞美智勇双全；「诡计多端」「处心积虑」是贬义词。"
+              },
+              {
+                "type": "context_arena",
+                "prompt": "辨析褒贬！句子批评反派人物，选准成语并判定感情色彩。",
+                "arena_badge": "褒贬辨析",
+                "sentence_before": "那个骗子",
+                "sentence_after": "，结果很快就被机智的警察识破了。",
+                "answer": "处心积虑",
+                "options": [
+                  {
+                    "text": "处心积虑",
+                    "tone": "negative",
+                    "brief": "长期费尽心思谋划坏事（贬义）"
+                  },
+                  {
+                    "text": "呕心沥血",
+                    "tone": "positive",
+                    "brief": "耗尽心血做有益的事业（褒义）"
+                  },
+                  {
+                    "text": "深思熟虑",
+                    "tone": "positive",
+                    "brief": "深入细致地反复思考（褒义）"
+                  }
+                ],
+                "full_sentence": "那个骗子处心积虑，结果很快就被机智的警察识破了。",
+                "check_tone": true,
+                "correct_tone": "negative",
+                "pitfall_tip": "同样是费尽心思：做好事赞美用「呕心沥血」，干坏事批评用「处心积虑」！",
+                "hint": "主语是「骗子」，要用带批评意味的贬义成语！",
+                "explanation": "「处心积虑」是典型的贬义成语，绝不能误用来夸奖辛勤工作的老师或科学家。"
+              },
+              {
+                "type": "context_arena",
+                "prompt": "再辨一组超级高频褒贬对子：为坚持实验的科学家选词并盖章！",
+                "arena_badge": "褒贬辨析",
+                "sentence_before": "袁隆平爷爷为了杂交水稻事业",
+                "sentence_after": "，造福了亿万人民。",
+                "answer": "鞠躬尽瘁",
+                "options": [
+                  {
+                    "text": "鞠躬尽瘁",
+                    "tone": "positive",
+                    "brief": "恭敬谨慎、竭尽心力贡献一生（褒义）"
+                  },
+                  {
+                    "text": "得意忘形",
+                    "tone": "negative",
+                    "brief": "高兴得失去常态、忘乎所以（贬义）"
+                  },
+                  {
+                    "text": "随波逐流",
+                    "tone": "negative",
+                    "brief": "没有立场主见，盲目跟风（贬义）"
+                  }
+                ],
+                "full_sentence": "袁隆平爷爷为了杂交水稻事业鞠躬尽瘁，造福了亿万人民。",
+                "check_tone": true,
+                "correct_tone": "positive",
+                "pitfall_tip": "「鞠躬尽瘁」出自诸葛亮《后出师表》，是最高规格的褒义敬词。",
+                "hint": "句中表达对科学家的崇高敬意，选褒义词并盖上‘褒义’印章！",
+                "explanation": "「鞠躬尽瘁」是褒义成语，表达对无私奉献者的深深敬意。"
+              },
+              {
+                "type": "context_arena",
+                "prompt": "最后一战！识别中性客观描述词语，完成褒贬中性全通关！",
+                "arena_badge": "中性词辨析",
+                "sentence_before": "经过三次反复测量，实验小组记录下了最终的",
+                "sentence_after": "。",
+                "answer": "结果",
+                "options": [
+                  {
+                    "text": "结果",
+                    "tone": "neutral",
+                    "brief": "事物发展后产生的状态（中性）"
+                  },
+                  {
+                    "text": "后果",
+                    "tone": "negative",
+                    "brief": "多指不良或有害的结局（偏贬义）"
+                  },
+                  {
+                    "text": "成果",
+                    "tone": "positive",
+                    "brief": "工作或学习取得的好收获（褒义）"
+                  }
+                ],
+                "full_sentence": "经过三次反复测量，实验小组记录下了最终的结果。",
+                "check_tone": true,
+                "correct_tone": "neutral",
+                "pitfall_tip": "「成果」（褒义）、「结果」（中性）、「后果」（贬义）是小学最经典的三色词组！",
+                "hint": "科学测量客观记录数据，不带好坏偏见，要选中性词！",
+                "explanation": "成果（褒）、结果（中）、后果（贬）——精准分辨感情色彩，写话立意绝不跑偏！"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

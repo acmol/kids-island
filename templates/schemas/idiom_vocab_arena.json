@@ -1,0 +1,331 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kids-island.local/schemas/idiom_vocab_arena.json",
+  "title": "idiom_vocab_arena",
+  "description": "启蒙岛查字典小侦探与词语成语擂台：音序查字典、部首查字典工坊、多音字变声剧场与词语成语擂台（近反义词天平/成语接龙/语境与褒贬辨析）",
+  "type": "object",
+  "required": ["mode", "rounds"],
+  "additionalProperties": false,
+  "properties": {
+    "mode": {
+      "type": "string",
+      "enum": ["pinyin_dict", "radical_dict", "polyphone_theater", "vocab_idiom_arena"]
+    },
+    "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "theme": {
+      "type": "string",
+      "enum": ["sunny", "meadow", "ocean", "forest", "space", "night"]
+    },
+    "intro": { "type": "string", "maxLength": 140 },
+    "takeaway": { "type": "string", "maxLength": 140 },
+    "voice": { "type": "boolean" },
+    "idle_sec": { "type": "number", "minimum": 10, "maximum": 120 },
+    "rounds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/pinyinLookupRound" },
+          { "$ref": "#/$defs/radicalLookupRound" },
+          { "$ref": "#/$defs/polyphoneSwitchRound" },
+          { "$ref": "#/$defs/antonymScaleRound" },
+          { "$ref": "#/$defs/idiomChainRound" },
+          { "$ref": "#/$defs/contextArenaRound" }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "meaningItem": {
+      "type": "object",
+      "required": ["id", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "example": { "type": "string", "maxLength": 32 }
+      }
+    },
+    "pinyinLookupRound": {
+      "type": "object",
+      "required": [
+        "type", "prompt", "target_char", "context_sentence", "word", "pinyin",
+        "phonetic_letter", "letter_options", "syllable", "syllable_options",
+        "target_page", "meanings", "correct_meaning_id", "explanation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "pinyin_lookup" },
+        "prompt": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "target_char": { "type": "string", "minLength": 1, "maxLength": 1 },
+        "context_sentence": { "type": "string", "minLength": 4, "maxLength": 80 },
+        "word": { "type": "string", "minLength": 2, "maxLength": 12 },
+        "pinyin": { "type": "string", "minLength": 1, "maxLength": 12 },
+        "phonetic_letter": { "type": "string", "pattern": "^[A-Z]$" },
+        "letter_options": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[A-Z]$" }
+        },
+        "syllable": { "type": "string", "pattern": "^[a-z]{1,8}$" },
+        "syllable_options": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["syllable", "page"],
+            "additionalProperties": false,
+            "properties": {
+              "syllable": { "type": "string", "pattern": "^[a-z]{1,8}$" },
+              "page": { "type": "integer", "minimum": 1, "maximum": 999 }
+            }
+          }
+        },
+        "target_page": { "type": "integer", "minimum": 1, "maximum": 999 },
+        "meanings": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/meaningItem" }
+        },
+        "correct_meaning_id": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "radical": { "type": "string", "minLength": 1, "maxLength": 2 },
+        "strokes": { "type": "integer", "minimum": 1, "maximum": 36 },
+        "hint": { "type": "string", "maxLength": 100 },
+        "explanation": { "type": "string", "minLength": 4, "maxLength": 160 }
+      }
+    },
+    "radicalLookupRound": {
+      "type": "object",
+      "required": [
+        "type", "prompt", "target_char", "context_sentence", "word", "pinyin",
+        "structure", "radical", "radical_name", "radical_options",
+        "radical_strokes", "remaining_strokes", "total_strokes", "stroke_choices",
+        "index_entries", "meanings", "correct_meaning_id", "explanation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "radical_lookup" },
+        "prompt": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "target_char": { "type": "string", "minLength": 1, "maxLength": 1 },
+        "context_sentence": { "type": "string", "minLength": 4, "maxLength": 80 },
+        "word": { "type": "string", "minLength": 2, "maxLength": 12 },
+        "pinyin": { "type": "string", "minLength": 1, "maxLength": 12 },
+        "structure": { "type": "string", "minLength": 2, "maxLength": 12 },
+        "radical": { "type": "string", "minLength": 1, "maxLength": 2 },
+        "radical_name": { "type": "string", "minLength": 1, "maxLength": 12 },
+        "radical_options": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["radical", "name", "strokes"],
+            "additionalProperties": false,
+            "properties": {
+              "radical": { "type": "string", "minLength": 1, "maxLength": 2 },
+              "name": { "type": "string", "minLength": 1, "maxLength": 12 },
+              "strokes": { "type": "integer", "minimum": 1, "maximum": 14 }
+            }
+          }
+        },
+        "radical_strokes": { "type": "integer", "minimum": 1, "maximum": 14 },
+        "remaining_strokes": { "type": "integer", "minimum": 0, "maximum": 26 },
+        "total_strokes": { "type": "integer", "minimum": 1, "maximum": 36 },
+        "stroke_choices": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 0, "maximum": 26 }
+        },
+        "index_entries": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": ["char", "pinyin", "page", "strokes"],
+            "additionalProperties": false,
+            "properties": {
+              "char": { "type": "string", "minLength": 1, "maxLength": 1 },
+              "pinyin": { "type": "string", "minLength": 1, "maxLength": 12 },
+              "page": { "type": "integer", "minimum": 1, "maximum": 999 },
+              "strokes": { "type": "integer", "minimum": 0, "maximum": 26 }
+            }
+          }
+        },
+        "meanings": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/meaningItem" }
+        },
+        "correct_meaning_id": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "hint": { "type": "string", "maxLength": 100 },
+        "explanation": { "type": "string", "minLength": 4, "maxLength": 160 }
+      }
+    },
+    "polyphoneSwitchRound": {
+      "type": "object",
+      "required": ["type", "prompt", "target_char", "readings", "scenes", "explanation"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "polyphone_switch" },
+        "prompt": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "target_char": { "type": "string", "minLength": 1, "maxLength": 1 },
+        "readings": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["id", "pinyin", "meaning_tag"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 16 },
+              "pinyin": { "type": "string", "minLength": 1, "maxLength": 12 },
+              "meaning_tag": { "type": "string", "minLength": 1, "maxLength": 24 }
+            }
+          }
+        },
+        "scenes": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["id", "scene_icon", "word", "sentence", "correct_reading_id", "meaning"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 16 },
+              "scene_icon": {
+                "type": "string",
+                "enum": ["music", "park", "school", "home", "nature", "book", "market", "sport", "travel", "stage"]
+              },
+              "word": { "type": "string", "minLength": 2, "maxLength": 12 },
+              "sentence": { "type": "string", "minLength": 4, "maxLength": 80 },
+              "correct_reading_id": { "type": "string", "minLength": 1, "maxLength": 16 },
+              "meaning": { "type": "string", "minLength": 2, "maxLength": 40 }
+            }
+          }
+        },
+        "hint": { "type": "string", "maxLength": 100 },
+        "explanation": { "type": "string", "minLength": 4, "maxLength": 160 }
+      }
+    },
+    "antonymScaleRound": {
+      "type": "object",
+      "required": ["type", "prompt", "relation", "pairs", "explanation"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "antonym_scale" },
+        "prompt": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "relation": { "type": "string", "enum": ["synonym", "antonym"] },
+        "pairs": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["id", "left", "right", "tip"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 16 },
+              "left": { "type": "string", "minLength": 1, "maxLength": 10 },
+              "right": { "type": "string", "minLength": 1, "maxLength": 10 },
+              "tip": { "type": "string", "minLength": 2, "maxLength": 48 }
+            }
+          }
+        },
+        "hint": { "type": "string", "maxLength": 100 },
+        "explanation": { "type": "string", "minLength": 4, "maxLength": 160 }
+      }
+    },
+    "idiomChainRound": {
+      "type": "object",
+      "required": ["type", "prompt", "theme_tag", "start_idiom", "steps", "explanation"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "idiom_chain" },
+        "prompt": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "theme_tag": { "type": "string", "minLength": 2, "maxLength": 20 },
+        "start_idiom": {
+          "type": "object",
+          "required": ["text", "pinyin", "meaning"],
+          "additionalProperties": false,
+          "properties": {
+            "text": { "type": "string", "minLength": 4, "maxLength": 6 },
+            "pinyin": { "type": "string", "minLength": 4, "maxLength": 40 },
+            "meaning": { "type": "string", "minLength": 2, "maxLength": 60 }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["answer", "pinyin", "meaning", "options"],
+            "additionalProperties": false,
+            "properties": {
+              "answer": { "type": "string", "minLength": 4, "maxLength": 6 },
+              "pinyin": { "type": "string", "minLength": 4, "maxLength": 40 },
+              "meaning": { "type": "string", "minLength": 2, "maxLength": 60 },
+              "options": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 4,
+                "uniqueItems": true,
+                "items": { "type": "string", "minLength": 4, "maxLength": 6 }
+              }
+            }
+          }
+        },
+        "hint": { "type": "string", "maxLength": 100 },
+        "explanation": { "type": "string", "minLength": 4, "maxLength": 160 }
+      }
+    },
+    "contextArenaRound": {
+      "type": "object",
+      "required": [
+        "type", "prompt", "arena_badge", "sentence_before", "sentence_after",
+        "answer", "options", "full_sentence", "pitfall_tip", "explanation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "context_arena" },
+        "prompt": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "arena_badge": { "type": "string", "minLength": 2, "maxLength": 16 },
+        "sentence_before": { "type": "string", "maxLength": 60 },
+        "sentence_after": { "type": "string", "maxLength": 60 },
+        "answer": { "type": "string", "minLength": 2, "maxLength": 10 },
+        "options": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["text", "tone", "brief"],
+            "additionalProperties": false,
+            "properties": {
+              "text": { "type": "string", "minLength": 2, "maxLength": 10 },
+              "tone": { "type": "string", "enum": ["positive", "negative", "neutral"] },
+              "brief": { "type": "string", "minLength": 2, "maxLength": 48 }
+            }
+          }
+        },
+        "full_sentence": { "type": "string", "minLength": 4, "maxLength": 100 },
+        "check_tone": { "type": "boolean" },
+        "correct_tone": { "type": "string", "enum": ["positive", "negative", "neutral"] },
+        "pitfall_tip": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "hint": { "type": "string", "maxLength": 100 },
+        "explanation": { "type": "string", "minLength": 4, "maxLength": 160 }
+      }
+    }
+  }
+}

@@ -564,12 +564,15 @@ export class SpeakVoiceRouter {
   endDemoSpeak(cooldownMs = 380) {
     const waitMs = Math.max(120, Number(cooldownMs) || 380);
     this.demoPlaying = false;
-    // 示范播报已实际结束：把回声保护窗收敛为精确的尾音冷却窗，避免残留预估的 9s 上界吞掉孩子后续作答
-    this.echoGuardUntil = this.assistantSpeaking ? this.nowFn() + 10000 : this.nowFn() + Math.max(waitMs, 380);
+    // 示范播报已实际结束：回声保护窗严格对齐冷却定时器 waitMs，确保本地 ASR 重启瞬间绝不再落入 echoGuardUntil 黑洞
+    this.echoGuardUntil = this.assistantSpeaking ? this.nowFn() + 10000 : this.nowFn() + waitMs;
     if (this._demoCooldownTimer) clearTimeout(this._demoCooldownTimer);
     this._demoCooldownTimer = setTimeout(() => {
       this._demoCooldownTimer = null;
       this.pauseReasons.delete("demo_speak");
+      if (!this.demoPlaying && !this.assistantSpeaking) {
+        this.echoGuardUntil = Math.min(this.echoGuardUntil, this.nowFn());
+      }
       // 若仍在 speak_quest 中，pauseReasons 仍含 "speak_quest"，AI 上行继续保持暂停，仅恢复本地 ASR！
       this._syncUplinkPause("demo_end");
       if (this._shouldRunLocalAsr()) {

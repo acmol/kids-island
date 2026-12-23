@@ -388,6 +388,7 @@ def test_speak_quest_single_channel_routing_full_loop(routing_server, browser, s
         assert page.evaluate("window.__sdk722.uplinkPaused === true")
 
         # 5. 点击「听波波示范」→ 播音期间本地 ASR 暂停且 AI 上行保持暂停，播完后在 speak_quest 内 AI 上行仍暂停、本地 ASR 恢复
+        page.evaluate("window.__ttsAudit722.speaks.length = 0")
         fr.locator('[data-testid="demo-speak"]').click()
         wait_eval(page, "window.__ttsAudit722.speaks.some((s) => s.includes('月'))", 4000)
         assert page.evaluate("window.__asrTest.active === false"), "示范播音期间必须暂停本地 ASR"

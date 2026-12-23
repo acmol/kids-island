@@ -1,0 +1,1536 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>句型语法医院与词块造句火车（sentence_builder）</title>
+<!--@kit-css-->
+<style>
+  .sb-shell{width:100%;max-width:960px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,.8vh,8px);align-items:stretch;justify-content:center}
+  .sb-prompt{flex:0 0 auto;background:rgba(255,251,240,.96);border-radius:18px;padding:clamp(5px,.8vh,9px) clamp(10px,1.8vw,18px);
+    font-size:clamp(14px,2.2vh,19px);font-weight:800;line-height:1.32;color:#3b2d1f;text-align:center;
+    box-shadow:0 4px 0 rgba(145,108,65,.22);border:2px solid #e3cfab}
+  body[data-theme="night"] .sb-prompt{background:rgba(24,30,66,.84);color:#fff6dc;border-color:rgba(255,226,148,.38)}
+
+  .sb-board{position:relative;flex:1 1 auto;min-height:155px;border-radius:24px;overflow-x:hidden;overflow-y:auto;
+    border:3px solid #dccba9;background:linear-gradient(180deg,#fcf8ec 0%,#f2e6ce 100%);
+    box-shadow:0 6px 0 rgba(136,100,60,.22),0 12px 22px rgba(65,45,24,.12);
+    display:flex;flex-direction:column;padding:clamp(7px,1.1vh,12px);gap:clamp(6px,1vh,10px);color:#3a2c1e}
+  .sb-board.mode-train{background:linear-gradient(180deg,#f7f9ef 0%,#eef3df 56%,#efe2c6 100%)}
+  .sb-board.mode-punc{background:linear-gradient(180deg,#f8f6ef 0%,#eee8da 100%)}
+  .sb-board.mode-track{background:linear-gradient(180deg,#f2f7f3 0%,#e5efe6 58%,#ebe1cc 100%)}
+  .sb-board.mode-clinic{background:linear-gradient(180deg,#f4faf8 0%,#e6f3ef 65%,#eef6f2 100%);border-color:#a8d5c9}
+  body[data-theme="night"] .sb-board{background:linear-gradient(180deg,#242f61 0%,#333a78 100%);border-color:rgba(255,228,158,.42);color:#fff8e6}
+
+  .sb-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .sb-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;flex:1 1 auto}
+
+  .sbtn{border:0;border-radius:18px;min-height:44px;min-width:48px;padding:6px clamp(12px,1.8vw,18px);cursor:pointer;font-family:inherit;
+    font-size:clamp(14px,2vh,17px);font-weight:800;color:#fff;background:linear-gradient(180deg,#d85a47,#b93b2a);
+    box-shadow:0 4px 0 #892519;transition:transform .08s,box-shadow .08s,filter .18s;touch-action:manipulation;white-space:nowrap}
+  .sbtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #892519}
+  .sbtn.jade{background:linear-gradient(180deg,#4ea876,#348257);box-shadow:0 4px 0 #235c3d}
+  .sbtn.gold{background:linear-gradient(180deg,#eb9e3c,#cb791b);box-shadow:0 4px 0 #91530d}
+  .sbtn.sky{background:linear-gradient(180deg,#4d9bd6,#2f7bb6);box-shadow:0 4px 0 #1f5580}
+  .sbtn.paper{background:#fffaf0;color:#4a3521;border:2px solid #d9c095;box-shadow:0 4px 0 #c5aa7d}
+  .sbtn:disabled{opacity:.45;cursor:not-allowed}
+  .sbtn.glow{animation:sbPulse 1.1s ease-in-out infinite}
+  @keyframes sbPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+
+  .sb-tag{display:inline-flex;align-items:center;justify-content:center;padding:3px 10px;border-radius:999px;
+    background:#c94132;color:#fff9f0;font-size:clamp(11px,1.6vh,13px);font-weight:800;letter-spacing:.5px;flex:0 0 auto}
+  .sb-tag.jade{background:#348257}
+  .sb-tag.sky{background:#2f7bb6}
+  .sb-tag.gold{background:#c97c1c}
+  .sb-tag.plum{background:#7d54b2}
+
+  .sb-hd-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex:0 0 auto}
+  .sb-hd-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .sb-note{background:rgba(52,130,87,.12);border-left:4px solid #3c8d60;border-radius:12px;padding:7px 11px;
+    font-size:clamp(12px,1.8vh,15px);line-height:1.42;color:#234f36;font-weight:700}
+  .sb-note.warn{background:rgba(216,90,71,.12);border-left-color:#c94132;color:#7e251a}
+  body[data-theme="night"] .sb-note{background:rgba(120,210,160,.16);color:#ddf9e6}
+  body[data-theme="night"] .sb-note.warn{background:rgba(255,140,120,.2);color:#ffd6ce}
+
+  /* ---------- Mode 1: 词块造句火车 ---------- */
+  .tr-stage{display:flex;flex-direction:column;gap:clamp(6px,1vh,10px);flex:1 1 auto;min-height:0;justify-content:space-between}
+  .tr-banner{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center;background:rgba(255,253,247,.9);
+    border:2px solid #d9c49d;border-radius:16px;padding:6px 10px;flex:0 0 auto}
+  .tr-scene-svg{width:130px;height:66px;border-radius:12px;overflow:hidden;border:1.5px solid #c9b58f;background:#e8f2dd}
+  .tr-scene-svg svg{width:100%;height:100%;display:block}
+  .tr-base-box{font-size:clamp(12px,1.8vh,15px);font-weight:800;color:#62482c;margin-top:3px}
+  .tr-legend{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .tr-pill{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;border:1.5px solid transparent}
+
+  /* 车厢角色色系 */
+  .role-who{background:#fff3d6;border-color:#e2a83b;color:#7a4b0b}
+  .role-when{background:#e7f4ff;border-color:#5ba5d9;color:#1d547f}
+  .role-where{background:#e5f7ec;border-color:#51ab73;color:#1d5e37}
+  .role-action{background:#ffeae6;border-color:#e06d5b;color:#872618}
+  .role-mod{background:#f2ebff;border-color:#9a74d8;color:#4c2a85}
+  .role-object{background:#fff0e0;border-color:#e38c42;color:#82420d}
+  .role-connect{background:#e5f6f8;border-color:#3fa2b3;color:#175966}
+  .role-ending{background:#f5f0e4;border-color:#b89c6e;color:#5c4524}
+
+  .tr-track-zone{position:relative;border-radius:18px;border:2.5px dashed #b99968;background:linear-gradient(180deg,rgba(255,254,249,.94) 0%,rgba(247,236,210,.94) 76%,rgba(218,192,150,.85) 100%);
+    padding:clamp(8px,1.2vh,12px) 10px 14px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+  .tr-rail-line{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;position:relative;z-index:2;transition:transform .65s ease-in}
+  .tr-rail-line.departing{transform:translateX(14%)}
+  .tr-engine{width:64px;height:52px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+  .tr-engine svg{width:64px;height:52px;display:block}
+  .tr-sleeper{height:10px;border-radius:6px;background:repeating-linear-gradient(90deg,#7c5332 0 12px,transparent 12px 22px);
+    border-top:3px solid #6b7280;border-bottom:2px solid #8a603b;opacity:.72;margin-top:2px}
+
+  .tr-slot{min-width:clamp(60px,9vw,90px);min-height:48px;padding:5px 10px;border-radius:14px;border:2px dashed #c4a678;
+    background:rgba(255,250,238,.82);color:#8f7450;font-family:inherit;font-size:clamp(15px,2.2vh,19px);font-weight:900;
+    cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:all .15s;position:relative}
+  .tr-slot.drag-over{border-color:#348257;background:#e3f8eb;transform:scale(1.04)}
+  .tr-slot.filled{border-style:solid;border-width:2.5px;box-shadow:0 4px 0 rgba(90,60,30,.22)}
+  .tr-slot.ok{background:#e2f7e8!important;border-color:#2f8554!important;color:#1d5935!important}
+  .tr-slot small{font-size:10px;font-weight:800;opacity:.82;line-height:1}
+  .tr-end-punct{font-size:clamp(22px,3.2vh,28px);font-weight:900;color:#b93b2a;padding:0 4px;align-self:center}
+
+  .tr-pool{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.2vw,10px);flex-wrap:wrap;padding:4px 0}
+  .tr-car{min-width:clamp(62px,9vw,88px);min-height:48px;padding:6px 12px;border-radius:15px;border:2.5px solid #cfa870;
+    font-family:inherit;font-size:clamp(15px,2.3vh,20px);font-weight:900;cursor:grab;
+    box-shadow:0 4px 0 rgba(120,86,44,.28);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    transition:transform .1s,opacity .15s;touch-action:manipulation;user-select:none}
+  .tr-car:active:not(:disabled){transform:translateY(3px)}
+  .tr-car.used{opacity:.3;pointer-events:none}
+  .tr-car small{font-size:10px;font-weight:800;opacity:.82;line-height:1}
+
+  /* ---------- Mode 2: 标点信号灯工坊 ---------- */
+  .pn-stage{display:flex;flex-direction:column;gap:clamp(6px,1.1vh,11px);flex:1 1 auto;min-height:0;justify-content:space-between}
+  .pn-top{display:grid;grid-template-columns:124px 1fr;gap:10px;align-items:center;background:rgba(255,252,245,.94);
+    border:2px solid #dcd0b8;border-radius:18px;padding:8px 12px}
+  .pn-tower{width:120px;height:78px;border-radius:14px;background:#26323d;border:2px solid #495a69;
+    display:flex;align-items:center;justify-content:center;gap:8px;padding:6px}
+  .pn-lamp{width:22px;height:22px;border-radius:50%;background:#404e5a;border:2px solid #1a232b;transition:all .2s}
+  .pn-lamp.lit-red{background:#ff5c5c;box-shadow:0 0 12px #ff5c5c}
+  .pn-lamp.lit-amber{background:#ffbe3b;box-shadow:0 0 12px #ffbe3b}
+  .pn-lamp.lit-blue{background:#47b2ff;box-shadow:0 0 12px #47b2ff}
+  .pn-lamp.lit-orange{background:#ff8833;box-shadow:0 0 12px #ff8833}
+  .pn-lamp.lit-purple{background:#c07dff;box-shadow:0 0 12px #c07dff}
+  .pn-lamp.lit-green{background:#4dd483;box-shadow:0 0 14px #4dd483}
+  .pn-mood-title{font-size:clamp(14px,2.1vh,18px);font-weight:900;color:#3c2c1d}
+  .pn-mood-desc{font-size:clamp(12px,1.8vh,14px);color:#6c5539;font-weight:700;margin-top:3px}
+
+  .pn-sentence-card{background:#fffdf7;border:2.5px solid #d9c49d;border-radius:20px;padding:clamp(12px,2vh,20px) clamp(10px,2vw,18px);
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 2px;
+    font-size:clamp(18px,3vh,26px);font-weight:900;line-height:1.7;color:#352618;box-shadow:inset 0 2px 6px rgba(130,96,52,.08)}
+  .pn-seg{white-space:pre-wrap}
+  .pn-slot{min-width:46px;min-height:46px;padding:2px 8px;margin:0 3px;border-radius:14px;border:2.5px dashed #c87b2d;
+    background:#fff4e2;color:#b56517;font-family:inherit;font-size:clamp(20px,3.2vh,28px);font-weight:900;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;transition:all .15s;vertical-align:middle}
+  .pn-slot.active{border-style:solid;border-color:#2f7bb6;background:#e6f4ff;box-shadow:0 0 0 3px rgba(47,123,182,.25)}
+  .pn-slot.filled{border-style:solid;border-color:#cc7921;background:#ffefd4;color:#6c3605}
+  .pn-slot.ok{border-color:#2f8554;background:#dff7e7;color:#1d5935}
+  .pn-slot.bad{border-color:#c94132;background:#ffe7e4;color:#a82417}
+
+  .pn-palette{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.5vw,14px);flex-wrap:wrap}
+  .pn-key{min-width:62px;min-height:54px;padding:6px 12px;border-radius:16px;border:2.5px solid #d5ba8b;
+    background:linear-gradient(180deg,#fffef9,#f8ecd4);color:#3a2818;font-family:inherit;cursor:grab;
+    box-shadow:0 4px 0 #c0a372;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    transition:transform .1s;touch-action:manipulation}
+  .pn-key strong{font-size:clamp(22px,3.4vh,28px);line-height:1}
+  .pn-key span{font-size:11px;font-weight:800;color:#785d3d;line-height:1.1}
+  .pn-key:active{transform:translateY(3px)}
+
+  /* ---------- Mode 3: 把被字句与关联词变轨器 ---------- */
+  .tk-stage{display:flex;flex-direction:column;gap:clamp(6px,1vh,10px);flex:1 1 auto;min-height:0;justify-content:space-between}
+  .tk-origin-card{background:rgba(255,253,247,.94);border:2px solid #c6d7c9;border-radius:16px;padding:8px 12px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .tk-origin-sent{font-size:clamp(16px,2.5vh,22px);font-weight:900;color:#2b3d2f}
+  .tk-switches{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+  .tk-sw{min-height:52px;padding:8px 12px;border-radius:16px;border:2.5px solid #b6cab9;background:#fffdf8;color:#2e4433;
+    font-family:inherit;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:2px;box-shadow:0 4px 0 #9db5a1;transition:all .15s}
+  .tk-sw strong{font-size:clamp(15px,2.2vh,18px);font-weight:900}
+  .tk-sw small{font-size:12px;color:#5c7460;font-weight:700}
+  .tk-sw.selected{border-color:#2f8554;background:#e4f7ea;box-shadow:0 4px 0 #266a43}
+  .tk-sw.locked{border-color:#2f8554;background:#d8f4e1}
+  .tk-sw.wrong{border-color:#c94132;background:#ffeae7}
+
+  /* 关联词铁轨桥 */
+  .cb-bridge{background:#fffdf7;border:2.5px solid #b6cab9;border-radius:20px;padding:clamp(10px,1.8vh,16px);
+    font-size:clamp(16px,2.5vh,22px);font-weight:900;line-height:1.8;color:#2a3b2e;text-align:center}
+  .cb-slot{display:inline-flex;align-items:center;justify-content:center;min-width:74px;min-height:42px;padding:2px 10px;margin:0 4px;
+    border-radius:12px;border:2.5px dashed #348257;background:#eefaf2;color:#236742;font-family:inherit;font-size:clamp(15px,2.3vh,20px);
+    font-weight:900;cursor:pointer;vertical-align:middle}
+  .cb-slot.filled{border-style:solid;background:#d7f3e0;color:#174f2f}
+  .cb-slot.bad{border-color:#c94132;background:#ffe8e5;color:#9c2216}
+  .cb-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cb-col{background:rgba(255,253,247,.9);border:2px solid #cad9cd;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+  .cb-col-hd{font-size:12px;font-weight:900;color:#3d6b4c;text-align:center}
+  .cb-opts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .cb-opt{min-height:44px;min-width:68px;padding:6px 12px;border-radius:14px;border:2px solid #b8ceb9;background:#fff;color:#29402e;
+    font-family:inherit;font-size:clamp(14px,2.1vh,18px);font-weight:900;cursor:grab;box-shadow:0 3px 0 #9db89f;touch-action:manipulation}
+  .cb-opt.picked{background:#348257;color:#fff;border-color:#225d3c;box-shadow:0 3px 0 #1a492f}
+
+  /* ---------- Mode 4: 病句小医院 ---------- */
+  .cl-stage{display:flex;flex-direction:column;gap:clamp(6px,1vh,10px);flex:1 1 auto;min-height:0;justify-content:space-between}
+  .cl-chart-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#fff;
+    border:2px solid #b3ddd1;border-radius:16px;padding:7px 12px}
+  .cl-doc-badge{display:flex;align-items:center;gap:8px;font-size:clamp(13px,2vh,16px);font-weight:900;color:#1e5d4d}
+  .cl-step-pill{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;background:#e4f6f0;color:#1e6957;border:1.5px solid #9bd2c1}
+
+  .cl-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .cl-tool{min-height:54px;padding:6px 8px;border-radius:16px;border:2.5px solid #b8dcd2;background:#fff;color:#214e42;
+    font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    box-shadow:0 4px 0 #9ec9bc;transition:all .15s;touch-action:manipulation}
+  .cl-tool strong{font-size:clamp(15px,2.3vh,19px);font-weight:900}
+  .cl-tool small{font-size:11px;font-weight:700;color:#517d71}
+  .cl-tool.active{background:linear-gradient(180deg,#3da287,#2a7e68);color:#fff;border-color:#1c5e4d;box-shadow:0 4px 0 #16483b}
+  .cl-tool.active small{color:#dffaf2}
+  .cl-tool.wrong{border-color:#c94132;background:#ffece9}
+
+  .cl-sentence-box{background:#fff;border:2.5px solid #9ecfc2;border-radius:20px;padding:clamp(10px,1.8vh,16px);
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 4px;min-height:74px}
+  .cl-tok{min-height:46px;padding:6px 11px;border-radius:13px;border:2px solid #cce6de;background:#f4fbf9;color:#1d3f36;
+    font-family:inherit;font-size:clamp(16px,2.5vh,22px);font-weight:900;cursor:pointer;transition:all .15s;touch-action:manipulation}
+  .cl-tok:hover:not(:disabled){border-color:#348f77;background:#e5f7f1}
+  .cl-tok.picked{border-color:#d87e28;background:#fff2dc;color:#804308;box-shadow:0 0 0 3px rgba(216,126,40,.22)}
+  .cl-tok.deleted{text-decoration:line-through;background:#ffe9e6;border-color:#d45142;color:#a9281b;opacity:.75}
+  .cl-tok.healed{background:#dff7e7;border-color:#2f8554;color:#1b5734}
+  .cl-gap{min-width:34px;min-height:42px;padding:0 6px;border-radius:12px;border:2px dashed #3ca085;background:#e8f8f3;
+    color:#23755f;font-family:inherit;font-size:18px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  .cl-gap.picked{border-style:solid;background:#348257;color:#fff}
+
+  .cl-medbox{background:#f7fcfb;border:2px dashed #8bcab8;border-radius:16px;padding:8px 10px;
+    display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+  .cl-med-label{font-size:13px;font-weight:900;color:#246856;width:100%;text-align:center}
+  .cl-med-opt{min-height:44px;padding:6px 14px;border-radius:14px;border:2px solid #7ec2ae;background:#fff;color:#1f4f42;
+    font-family:inherit;font-size:clamp(15px,2.2vh,18px);font-weight:900;cursor:pointer;box-shadow:0 3px 0 #79b8a5}
+  .cl-med-opt:active{transform:translateY(2px)}
+
+  .cl-heal-card{background:#e6f8ec;border:2px solid #48a16c;border-radius:16px;padding:8px 12px;color:#1b5231;display:flex;flex-direction:column;gap:4px}
+  .cl-heal-sent{font-size:clamp(16px,2.5vh,21px);font-weight:900;color:#144628}
+
+  @media (max-width:640px){
+    .tr-banner,.pn-top{grid-template-columns:1fr;text-align:center}
+    .tr-scene-svg,.pn-tower{margin:0 auto;height:50px}
+    .tr-stage,.pn-stage,.tk-stage,.cl-stage{flex:0 0 auto;justify-content:flex-start;gap:5px}
+    .cb-cols{grid-template-columns:1fr}
+    .tk-switches{grid-template-columns:repeat(2,1fr);gap:6px}
+    .tk-sw{min-height:44px;padding:5px 7px}
+    .tk-sw strong{font-size:13px}
+    .tk-sw small{font-size:10px;line-height:1.2}
+    .cl-chart-hd{padding:5px 8px;gap:4px}
+    .cl-step-pill{font-size:11px;padding:2px 7px}
+    .cl-tools{grid-template-columns:repeat(4,1fr);gap:5px}
+    .cl-tool{min-height:44px;padding:4px 3px;border-radius:12px}
+    .cl-tool strong{font-size:13px}
+    .cl-tool small{font-size:10px;line-height:1.1}
+    .cl-sentence-box{min-height:52px;padding:7px 6px;gap:5px 4px}
+    .cl-tok{min-height:38px;font-size:14px;padding:4px 8px}
+    .sb-prompt{font-size:13px;padding:5px 9px}
+    .sb-board{padding:6px 7px;gap:5px}
+    .sb-note{padding:5px 8px;font-size:12px;line-height:1.3}
+    .tk-origin-card{padding:5px 8px;gap:4px}
+    .tk-origin-sent{font-size:14px}
+    .tr-track-zone{padding:6px 6px 8px;flex-shrink:0}
+    .tr-engine{width:46px;height:38px}
+    .tr-engine svg{width:46px;height:38px}
+    .tr-slot,.tr-car{min-width:52px;min-height:40px;padding:3px 7px;font-size:13px}
+    .pn-sentence-card{font-size:17px;padding:9px 8px}
+    .sbtn{min-height:38px;padding:4px 9px;font-size:13px}
+  }
+</style>
+</head>
+<body>
+<div id="app" class="app" data-testid="sentence-builder">
+  <main id="main" class="main"></main>
+</div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var main, cfg, run, argsRaw;
+  var roundIdx = 0;
+  var completed = false;
+  var advancing = false;
+  var activeRoundState = {};
+
+  var MODE_DEFAULTS = {
+    train_compose: {
+      title: "词块造句火车",
+      intro: "把词块车厢按正确语序挂上铁轨，鸣笛发车吧！",
+      takeaway: "小小列车长真厉害，句型组装又快又通顺！"
+    },
+    punctuation_signal: {
+      title: "标点信号灯工坊",
+      intro: "在句子停顿处挂上合适的标点信号灯，让语气活起来！",
+      takeaway: "每一盏标点信号灯都点亮啦，你的语气感真棒！"
+    },
+    track_switch: {
+      title: "句型变轨与关联词铁桥",
+      intro: "拨动轨道道岔或架设关联词铁桥，让语法专列顺利通行！",
+      takeaway: "变轨调度和关联词搭桥全部顺利通车啦！"
+    },
+    sentence_clinic: {
+      title: "病句小医院",
+      intro: "化身语法小医生，选对增删调换器械给病句治病！",
+      takeaway: "妙手回春！所有病句小病人全都康复出院啦！"
+    }
+  };
+
+  var ROLE_LABELS = {
+    who: "谁/主语",
+    when: "什么时候",
+    where: "在哪里",
+    action: "干什么",
+    mod: "修饰/修辞",
+    object: "对象/宾语",
+    connect: "连接词",
+    ending: "收尾"
+  };
+
+  var PUNCT_INFO = {
+    "，": { name: "逗号", lamp: "lit-amber", mood: "短暂停顿换口气" },
+    "。": { name: "句号", lamp: "lit-green", mood: "陈述平稳收尾" },
+    "？": { name: "问号", lamp: "lit-blue", mood: "好奇提问语气上扬" },
+    "！": { name: "感叹号", lamp: "lit-orange", mood: "惊喜赞叹语气强烈" },
+    "：": { name: "冒号", lamp: "lit-purple", mood: "提示下面要说的话" },
+    "“": { name: "前引号", lamp: "lit-purple", mood: "人物说话开始啦" },
+    "”": { name: "后引号", lamp: "lit-purple", mood: "人物说话结束啦" },
+    "、": { name: "顿号", lamp: "lit-amber", mood: "并列词语轻轻隔开" },
+    "；": { name: "分号", lamp: "lit-amber", mood: "并列分句清晰停顿" }
+  };
+
+  /* 关联词家族表：用于拦截跨家族混搭并给出精准童趣解释 */
+  var CONJ_FAMILY = {
+    "因为": "因果", "所以": "因果", "既然": "因果", "就": "条件/假设/因果",
+    "虽然": "转折", "但是": "转折", "尽管": "转折", "还是": "转折", "可是": "转折",
+    "不仅": "递进", "而且": "递进", "不但": "递进", "还": "递进",
+    "如果": "假设", "即使": "假设", "也": "假设/并列",
+    "只要": "条件", "只有": "条件", "才": "条件", "无论": "条件", "都": "条件",
+    "一边": "并列", "一面": "并列", "既": "并列", "又": "并列",
+    "不是": "选择", "而是": "选择", "或者": "选择", "与其": "取舍", "不如": "取舍", "宁可": "取舍", "也不": "取舍"
+  };
+
+  var SCENE_SVGS = {
+    sunlit_station:
+      '<svg viewBox="0 0 260 130">' +
+      '<rect width="260" height="130" fill="#dff2ff"/>' +
+      '<circle cx="218" cy="28" r="16" fill="#ffd452"/>' +
+      '<path d="M0 95 Q65 72 135 86 T260 80 L260 130 L0 130 Z" fill="#9fd68b"/>' +
+      '<rect x="18" y="48" width="68" height="46" rx="4" fill="#fff5e1" stroke="#b37c42" stroke-width="3"/>' +
+      '<polygon points="10,50 52,24 94,50" fill="#d45843" stroke="#993221" stroke-width="2.5"/>' +
+      '<rect x="42" y="68" width="20" height="26" rx="3" fill="#c48a4d"/>' +
+      '<line x1="0" y1="112" x2="260" y2="112" stroke="#6c523b" stroke-width="5"/>' +
+      '<line x1="0" y1="118" x2="260" y2="118" stroke="#8a6c4e" stroke-width="3" stroke-dasharray="10 8"/>' +
+      '</svg>',
+    meadow_track:
+      '<svg viewBox="0 0 260 130">' +
+      '<rect width="260" height="130" fill="#e6f7ea"/>' +
+      '<ellipse cx="52" cy="30" rx="22" ry="11" fill="#fff"/>' +
+      '<ellipse cx="188" cy="26" rx="26" ry="12" fill="#fff"/>' +
+      '<path d="M0 84 Q80 62 160 82 T260 76 L260 130 L0 130 Z" fill="#89cc7a"/>' +
+      '<circle cx="48" cy="78" r="16" fill="#53a463"/><rect x="45" y="88" width="6" height="14" fill="#855832"/>' +
+      '<circle cx="215" cy="74" r="18" fill="#469658"/><rect x="212" y="86" width="6" height="16" fill="#855832"/>' +
+      '<line x1="0" y1="112" x2="260" y2="112" stroke="#6c523b" stroke-width="5"/>' +
+      '</svg>',
+    river_bridge:
+      '<svg viewBox="0 0 260 130">' +
+      '<rect width="260" height="130" fill="#e2f3fc"/>' +
+      '<rect x="0" y="92" width="260" height="38" fill="#7ec9eb"/>' +
+      '<path d="M12 96 Q70 50 130 96 Q190 50 248 96" fill="none" stroke="#c75943" stroke-width="6"/>' +
+      '<line x1="0" y1="96" x2="260" y2="96" stroke="#7d4a2a" stroke-width="6"/>' +
+      '<path d="M22 114 Q52 108 82 114 T142 114 T202 114 T252 114" stroke="#fff" stroke-width="2.5" fill="none" opacity=".7"/>' +
+      '</svg>',
+    star_express:
+      '<svg viewBox="0 0 260 130">' +
+      '<rect width="260" height="130" fill="#2c3a6e"/>' +
+      '<circle cx="215" cy="30" r="14" fill="#ffe484"/>' +
+      '<circle cx="42" cy="24" r="3" fill="#fff3b0"/><circle cx="96" cy="36" r="2.5" fill="#fff3b0"/>' +
+      '<circle cx="152" cy="20" r="3.5" fill="#fff3b0"/><circle cx="176" cy="48" r="2" fill="#fff3b0"/>' +
+      '<path d="M0 95 Q90 74 180 92 T260 88 L260 130 L0 130 Z" fill="#3a527a"/>' +
+      '<line x1="0" y1="110" x2="260" y2="110" stroke="#e2b963" stroke-width="4"/>' +
+      '</svg>'
+  };
+
+  var ENGINE_SVG =
+    '<svg viewBox="0 0 76 60">' +
+    '<circle cx="16" cy="14" r="6" fill="#fff" opacity=".82"/>' +
+    '<circle cx="26" cy="8" r="4.5" fill="#fff" opacity=".7"/>' +
+    '<rect x="12" y="18" width="10" height="16" rx="2" fill="#465362"/>' +
+    '<rect x="8" y="30" width="38" height="20" rx="5" fill="#d44d3c" stroke="#8c2518" stroke-width="2.5"/>' +
+    '<rect x="40" y="18" width="26" height="32" rx="4" fill="#e69d35" stroke="#995b12" stroke-width="2.5"/>' +
+    '<rect x="46" y="24" width="14" height="11" rx="2" fill="#d9f2ff" stroke="#8c5b1a" stroke-width="1.5"/>' +
+    '<polygon points="8,42 2,50 8,50" fill="#465362"/>' +
+    '<circle cx="20" cy="52" r="6" fill="#384452" stroke="#f5d27a" stroke-width="2"/>' +
+    '<circle cx="38" cy="52" r="6" fill="#384452" stroke="#f5d27a" stroke-width="2"/>' +
+    '<circle cx="56" cy="52" r="6" fill="#384452" stroke="#f5d27a" stroke-width="2"/>' +
+    '</svg>';
+
+  var STETHOSCOPE_SVG =
+    '<svg viewBox="0 0 40 40" width="26" height="26">' +
+    '<circle cx="20" cy="20" r="18" fill="#d8f5ec" stroke="#2c8a71" stroke-width="2.5"/>' +
+    '<rect x="17" y="9" width="6" height="22" rx="2" fill="#d94e3f"/>' +
+    '<rect x="9" y="17" width="22" height="6" rx="2" fill="#d94e3f"/>' +
+    '</svg>';
+
+  function reportProgress(extra) {
+    if (!cfg) return;
+    var payload = {
+      template: "sentence_builder",
+      mode: cfg.mode,
+      round: roundIdx + 1,
+      total_rounds: cfg.rounds.length,
+      completed: completed,
+      state: activeRoundState
+    };
+    if (extra) Object.keys(extra).forEach(function (k) { payload[k] = extra[k]; });
+    Kit.reportState(payload);
+  }
+
+  function speakReading(text) {
+    if (!text) return;
+    Kit.speak(String(text), "zh-CN", { userInitiated: true });
+  }
+
+  function playWhistle() {
+    Kit.tone(587.33, 0.16, 0, "triangle", 0.16);
+    Kit.tone(783.99, 0.28, 0.14, "triangle", 0.18);
+  }
+
+  function nextRoundOrFinish() {
+    if (completed || advancing) return;
+    if (roundIdx + 1 < cfg.rounds.length) {
+      advancing = true;
+      Kit.later(function () {
+        roundIdx += 1;
+        advancing = false;
+        renderRound();
+      }, 760);
+    } else {
+      completed = true;
+      Kit.progress(cfg.rounds.length, cfg.rounds.length);
+      Kit.confetti(34);
+      Kit.sfx.ok();
+      Kit.bobo("happy", 900);
+      var msg = cfg.takeaway || MODE_DEFAULTS[cfg.mode].takeaway;
+      Kit.flash("全关通过！");
+      Kit.say(msg, { text: msg, speak: true });
+      reportProgress({ completed: true });
+      if (run) {
+        run.finish({
+          completed: true,
+          mode: cfg.mode,
+          rounds_completed: cfg.rounds.length,
+          title: cfg.title
+        });
+      }
+    }
+  }
+
+  function wrongFeedback(msg, detail, sel, exp) {
+    Kit.sfx.soft();
+    Kit.flash("再检查一下～", true);
+    Kit.say(msg, { text: msg, speak: true });
+    if (run) run.wrong(detail || {}, sel, exp);
+    var board = Kit.$("sb-board");
+    if (board) Kit.shake(board);
+    reportProgress({ last_wrong: msg });
+  }
+
+  function rightFeedback(msg, flashTxt) {
+    playWhistle();
+    Kit.bobo("happy", 650);
+    Kit.flash(flashTxt || "发车成功！");
+    if (msg) Kit.say(msg, { text: msg, speak: true });
+    if (run) run.right();
+  }
+
+  /* ==================== 通用词块造句火车挂载器（复用于 Mode 1 与 Mode 3 transform） ==================== */
+  function mountTrainComposer(opts) {
+    var chunks = opts.chunks || [];
+    var distractors = opts.distractors || [];
+    var acceptedOrders = opts.acceptedOrders && opts.acceptedOrders.length
+      ? opts.acceptedOrders
+      : [chunks.map(function (c) { return c.id; })];
+    var showRoleHints = opts.showRoleHints !== false;
+    var endPunct = opts.endPunct || "";
+    var targetLen = chunks.length;
+
+    var allCars = chunks.map(function (c) {
+      return { id: c.id, text: c.text, role: c.role, isDistractor: false };
+    }).concat(distractors.map(function (d) {
+      return { id: d.id, text: d.text, role: d.role, isDistractor: true, why_wrong: d.why_wrong };
+    }));
+    var seed = (opts.seedText || "").length * 97 + roundIdx * 41 + allCars.length * 13;
+    var poolCars = Kit.shuffle(allCars, Kit.rng(seed));
+    if (poolCars.length >= targetLen) {
+      var headIds = poolCars.slice(0, targetLen).map(function (x) { return x.id; }).join(",");
+      var firstValid = acceptedOrders[0].join(",");
+      if (headIds === firstValid && poolCars.length > 1) {
+        var tmp = poolCars[0]; poolCars[0] = poolCars[1]; poolCars[1] = tmp;
+      }
+    }
+
+    var placed = new Array(targetLen).fill(null);
+    var solved = false;
+    var draggingCarId = null;
+
+    var trackZone = Kit.h("div", { class: "tr-track-zone", testid: "train-track-zone" });
+    var railLine = Kit.h("div", { class: "tr-rail-line", testid: "train-rail-line" });
+    var sleeper = Kit.h("div", { class: "tr-sleeper", "aria-hidden": "true" });
+    trackZone.append(railLine, sleeper);
+
+    var poolEl = Kit.h("div", { class: "tr-pool", testid: "train-pool" });
+    var feedbackNote = Kit.h("div", { class: "sb-note", style: "display:none", testid: "train-feedback" });
+
+    function findCar(carId) {
+      for (var i = 0; i < poolCars.length; i++) if (poolCars[i].id === carId) return poolCars[i];
+      return null;
+    }
+
+    function placeCarAt(car, slotIdx) {
+      if (solved || completed) return;
+      if (opts.canInteract && !opts.canInteract()) return;
+      // 若已在某个槽中则先移出
+      var prev = placed.indexOf(car);
+      if (prev >= 0) placed[prev] = null;
+      var idx = slotIdx;
+      if (idx === undefined || idx === null || idx < 0 || idx >= targetLen) {
+        idx = placed.indexOf(null);
+      }
+      if (idx < 0) return;
+      Kit.sfx.pop();
+      placed[idx] = car;
+      redraw();
+      reportProgress({ placed_ids: placed.map(function (p) { return p ? p.id : null; }) });
+    }
+
+    function redraw() {
+      railLine.innerHTML = "";
+      var engine = Kit.h("div", { class: "tr-engine", "aria-hidden": "true" });
+      engine.innerHTML = ENGINE_SVG;
+      railLine.appendChild(engine);
+
+      for (var i = 0; i < targetLen; i++) {
+        (function (idx) {
+          var item = placed[idx];
+          var cls = "tr-slot" + (item ? " filled role-" + item.role : "") + (solved ? " ok" : "");
+          var slotBtn = Kit.h("button", {
+            type: "button",
+            class: cls,
+            testid: "train-slot-" + idx,
+            "data-slot-idx": String(idx)
+          });
+          if (item) {
+            slotBtn.appendChild(Kit.h("span", { text: item.text }));
+            if (showRoleHints && ROLE_LABELS[item.role]) {
+              slotBtn.appendChild(Kit.h("small", { text: ROLE_LABELS[item.role] }));
+            }
+          } else {
+            slotBtn.appendChild(Kit.h("span", { text: String(idx + 1) }));
+            if (showRoleHints && chunks[idx] && ROLE_LABELS[chunks[idx].role]) {
+              slotBtn.appendChild(Kit.h("small", { text: ROLE_LABELS[chunks[idx].role] }));
+            }
+          }
+          slotBtn.addEventListener("click", function () {
+            if (solved || completed || !placed[idx]) return;
+            Kit.sfx.tap();
+            placed[idx] = null;
+            redraw();
+          });
+          slotBtn.addEventListener("dragover", function (ev) {
+            ev.preventDefault();
+            slotBtn.classList.add("drag-over");
+          });
+          slotBtn.addEventListener("dragleave", function () {
+            slotBtn.classList.remove("drag-over");
+          });
+          slotBtn.addEventListener("drop", function (ev) {
+            ev.preventDefault();
+            slotBtn.classList.remove("drag-over");
+            var cid = draggingCarId || (ev.dataTransfer ? ev.dataTransfer.getData("text/plain") : "");
+            var car = findCar(cid);
+            if (car) placeCarAt(car, idx);
+          });
+          railLine.appendChild(slotBtn);
+        })(i);
+      }
+      if (endPunct) {
+        railLine.appendChild(Kit.h("span", { class: "tr-end-punct", text: endPunct }));
+      }
+
+      poolEl.innerHTML = "";
+      poolCars.forEach(function (car) {
+        var used = placed.indexOf(car) >= 0;
+        var carBtn = Kit.h("button", {
+          type: "button",
+          class: "tr-car role-" + car.role + (used ? " used" : ""),
+          testid: "train-car-" + car.id,
+          "data-car-id": car.id,
+          "data-text": car.text,
+          draggable: used ? "false" : "true",
+          disabled: used || solved
+        });
+        carBtn.appendChild(Kit.h("span", { text: car.text }));
+        if (showRoleHints && ROLE_LABELS[car.role]) {
+          carBtn.appendChild(Kit.h("small", { text: ROLE_LABELS[car.role] }));
+        }
+        carBtn.addEventListener("click", function () {
+          placeCarAt(car, null);
+        });
+        carBtn.addEventListener("dragstart", function (ev) {
+          draggingCarId = car.id;
+          try { ev.dataTransfer.setData("text/plain", car.id); } catch (e) { /* ignore */ }
+        });
+        carBtn.addEventListener("dragend", function () {
+          draggingCarId = null;
+        });
+        poolEl.appendChild(carBtn);
+      });
+    }
+
+    function resetAll() {
+      if (solved || completed) return;
+      Kit.sfx.tap();
+      placed = new Array(targetLen).fill(null);
+      feedbackNote.style.display = "none";
+      redraw();
+    }
+
+    function checkAnswer() {
+      if (solved || completed) return;
+      if (opts.canInteract && !opts.canInteract()) return;
+      if (placed.some(function (p) { return !p; })) {
+        feedbackNote.style.display = "block";
+        feedbackNote.className = "sb-note warn";
+        feedbackNote.textContent = "还有空车厢没挂满哦，先把所有空位都挂上词块车厢吧！";
+        wrongFeedback(feedbackNote.textContent, { reason: "incomplete" });
+        return;
+      }
+      // 先查是否误挂了干扰车厢
+      var badCar = null;
+      for (var i = 0; i < placed.length; i++) {
+        if (placed[i].isDistractor) { badCar = placed[i]; break; }
+      }
+      if (badCar) {
+        feedbackNote.style.display = "block";
+        feedbackNote.className = "sb-note warn";
+        feedbackNote.textContent = badCar.why_wrong || ("「" + badCar.text + "」不太合适挂在这列火车上，点它卸下来换一节吧！");
+        wrongFeedback(feedbackNote.textContent, { distractor: badCar.id }, badCar.text, opts.targetSentence);
+        return;
+      }
+      var curIds = placed.map(function (p) { return p.id; });
+      var curKey = curIds.join(",");
+      var matched = acceptedOrders.some(function (ord) { return ord.join(",") === curKey; });
+      if (matched) {
+        solved = true;
+        redraw();
+        railLine.classList.add("departing");
+        var builtSentence = placed.map(function (p) { return p.text; }).join("") + endPunct;
+        feedbackNote.style.display = "block";
+        feedbackNote.className = "sb-note";
+        feedbackNote.textContent = "发车成功：" + builtSentence + " — " + opts.explanation;
+        if (opts.onSolved) opts.onSolved(builtSentence);
+      } else {
+        var curSent = placed.map(function (p) { return p.text; }).join("") + endPunct;
+        var msg = opts.hint || ("现在拼出的是「" + curSent + "」，语序读起来不太通顺，试试点车厢卸下重排吧！");
+        feedbackNote.style.display = "block";
+        feedbackNote.className = "sb-note warn";
+        feedbackNote.textContent = msg;
+        wrongFeedback(msg, { selected: curSent }, curSent, opts.targetSentence);
+      }
+    }
+
+    redraw();
+    return {
+      trackZone: trackZone,
+      poolEl: poolEl,
+      feedbackNote: feedbackNote,
+      resetAll: resetAll,
+      checkAnswer: checkAnswer
+    };
+  }
+
+  /* ==================== Mode 1: 词块造句火车 ==================== */
+  function renderTrainCompose(round, board, actions) {
+    var stage = Kit.h("div", { class: "tr-stage", testid: "train-compose" });
+
+    var banner = Kit.h("div", { class: "tr-banner" });
+    var sceneBox = Kit.h("div", { class: "tr-scene-svg" });
+    sceneBox.innerHTML = SCENE_SVGS[round.scene] || SCENE_SVGS.sunlit_station;
+    var info = Kit.h("div", {});
+    var hd = Kit.h("div", { class: "sb-hd-left" }, [
+      Kit.h("span", { class: "sb-tag", text: round.rhetoric_tag || "造句火车" }),
+      Kit.h("span", { style: "font-weight:900;font-size:15px", text: "点击或拖拽车厢挂接上轨" })
+    ]);
+    info.appendChild(hd);
+    if (round.base_sentence) {
+      info.appendChild(Kit.h("div", { class: "tr-base-box", testid: "train-base-sentence", text: "原句参考：" + round.base_sentence }));
+    }
+    if (round.show_role_hints !== false) {
+      var legend = Kit.h("div", { class: "tr-legend" });
+      var seenRoles = {};
+      (round.chunks || []).forEach(function (c) {
+        if (!seenRoles[c.role] && ROLE_LABELS[c.role]) {
+          seenRoles[c.role] = true;
+          legend.appendChild(Kit.h("span", { class: "tr-pill role-" + c.role, text: ROLE_LABELS[c.role] }));
+        }
+      });
+      info.appendChild(legend);
+    }
+    banner.append(sceneBox, info);
+
+    var composer = mountTrainComposer({
+      chunks: round.chunks,
+      distractors: round.distractors,
+      acceptedOrders: round.accepted_orders,
+      showRoleHints: round.show_role_hints,
+      endPunct: round.end_punct,
+      targetSentence: round.target_sentence,
+      explanation: round.explanation,
+      hint: round.hint,
+      seedText: round.target_sentence,
+      onSolved: function (sent) {
+        activeRoundState = { type: round.type, solved: true, sentence: sent };
+        rightFeedback(sent + "！" + round.explanation, "鸣笛发车！");
+        nextRoundOrFinish();
+      }
+    });
+
+    stage.append(banner, composer.trackZone, composer.poolEl, composer.feedbackNote);
+    board.appendChild(stage);
+
+    var readBtn = Kit.h("button", { type: "button", class: "sbtn paper", testid: "sb-read-btn", text: "听题目" });
+    var resetBtn = Kit.h("button", { type: "button", class: "sbtn paper", testid: "sb-reset-btn", text: "卸车重排" });
+    var checkBtn = Kit.h("button", { type: "button", class: "sbtn jade", testid: "sb-check-btn", text: "鸣笛发车！" });
+    readBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      speakReading((round.base_sentence ? "原句：" + round.base_sentence + "。" : "") + round.prompt);
+    });
+    resetBtn.addEventListener("click", composer.resetAll);
+    checkBtn.addEventListener("click", composer.checkAnswer);
+    actions.append(readBtn, resetBtn, checkBtn);
+    activeRoundState = { type: round.type, solved: false };
+  }
+
+  /* ==================== Mode 2: 标点信号灯工坊 ==================== */
+  function renderPunctuationSignal(round, board, actions) {
+    var answers = round.answers || [];
+    var segments = round.segments || [];
+    var palette = round.palette || ["，", "。", "？", "！"];
+    var placed = new Array(answers.length).fill("");
+    var activeSlot = 0;
+    var solved = false;
+    var draggingSym = null;
+
+    var stage = Kit.h("div", { class: "pn-stage", testid: "punctuation-signal" });
+
+    var top = Kit.h("div", { class: "pn-top" });
+    var tower = Kit.h("div", { class: "pn-tower", testid: "signal-tower" });
+    var lampRed = Kit.h("span", { class: "pn-lamp", testid: "lamp-0" });
+    var lampMid = Kit.h("span", { class: "pn-lamp", testid: "lamp-1" });
+    var lampRight = Kit.h("span", { class: "pn-lamp", testid: "lamp-2" });
+    tower.append(lampRed, lampMid, lampRight);
+
+    var moodBox = Kit.h("div", {});
+    var moodTitle = Kit.h("div", { class: "pn-mood-title", testid: "signal-mood-title", text: "语气提示：" + round.mood_hint });
+    var moodDesc = Kit.h("div", { class: "pn-mood-desc", testid: "signal-mood-desc", text: "点击或拖放下方标点灯牌到发光灯位，看看信号灯怎么变化！" });
+    moodBox.append(moodTitle, moodDesc);
+    top.append(tower, moodBox);
+
+    var sentCard = Kit.h("div", { class: "pn-sentence-card", testid: "punc-sentence-card" });
+    var palRow = Kit.h("div", { class: "pn-palette", testid: "punc-palette" });
+    var noteEl = Kit.h("div", { class: "sb-note", style: "display:none", testid: "punc-feedback" });
+    stage.append(top, sentCard, palRow, noteEl);
+    board.appendChild(stage);
+
+    function updateTower(sym, allOk) {
+      lampRed.className = "pn-lamp";
+      lampMid.className = "pn-lamp";
+      lampRight.className = "pn-lamp";
+      if (allOk) {
+        lampRed.classList.add("lit-green");
+        lampMid.classList.add("lit-green");
+        lampRight.classList.add("lit-green");
+        return;
+      }
+      var info = PUNCT_INFO[sym];
+      if (!info) return;
+      if (sym === "。" || sym === "，" || sym === "、" || sym === "；") lampMid.classList.add(info.lamp);
+      else if (sym === "？" || sym === "！") lampRight.classList.add(info.lamp);
+      else lampRed.classList.add(info.lamp);
+      moodDesc.textContent = "已装上「" + info.name + " " + sym + "」：" + info.mood;
+    }
+
+    function placeSym(sym, slotIdx) {
+      if (solved || completed) return;
+      var idx = (slotIdx !== undefined && slotIdx !== null) ? slotIdx : activeSlot;
+      if (idx < 0 || idx >= answers.length) idx = 0;
+      Kit.sfx.pop();
+      placed[idx] = sym;
+      updateTower(sym, false);
+      // 自动跳到下一个空槽
+      var nextEmpty = placed.indexOf("");
+      if (nextEmpty >= 0) activeSlot = nextEmpty;
+      redraw();
+      reportProgress({ placed: placed.slice() });
+    }
+
+    function redraw(badIndices) {
+      badIndices = badIndices || [];
+      sentCard.innerHTML = "";
+      for (var i = 0; i < segments.length; i++) {
+        if (segments[i]) {
+          sentCard.appendChild(Kit.h("span", { class: "pn-seg", text: segments[i] }));
+        }
+        if (i < answers.length) {
+          (function (sIdx) {
+            var val = placed[sIdx];
+            var cls = "pn-slot" +
+              (sIdx === activeSlot && !solved ? " active" : "") +
+              (val ? " filled" : "") +
+              (solved ? " ok" : "") +
+              (badIndices.indexOf(sIdx) >= 0 ? " bad" : "");
+            var sBtn = Kit.h("button", {
+              type: "button",
+              class: cls,
+              testid: "punc-slot-" + sIdx,
+              text: val || "●"
+            });
+            sBtn.addEventListener("click", function () {
+              if (solved || completed) return;
+              Kit.sfx.tap();
+              if (activeSlot === sIdx && placed[sIdx]) {
+                placed[sIdx] = "";
+              }
+              activeSlot = sIdx;
+              redraw();
+            });
+            sBtn.addEventListener("dragover", function (ev) { ev.preventDefault(); });
+            sBtn.addEventListener("drop", function (ev) {
+              ev.preventDefault();
+              var sym = draggingSym || (ev.dataTransfer ? ev.dataTransfer.getData("text/plain") : "");
+              if (sym) placeSym(sym, sIdx);
+            });
+            sentCard.appendChild(sBtn);
+          })(i);
+        }
+      }
+    }
+
+    palette.forEach(function (sym, idx) {
+      var info = PUNCT_INFO[sym] || { name: "标点" };
+      var keyBtn = Kit.h("button", {
+        type: "button",
+        class: "pn-key",
+        testid: "punc-key-" + idx,
+        "data-sym": sym,
+        draggable: "true"
+      }, [
+        Kit.h("strong", { text: sym }),
+        Kit.h("span", { text: info.name })
+      ]);
+      keyBtn.addEventListener("click", function () { placeSym(sym, activeSlot); });
+      keyBtn.addEventListener("dragstart", function (ev) {
+        draggingSym = sym;
+        try { ev.dataTransfer.setData("text/plain", sym); } catch (e) { /* ignore */ }
+      });
+      keyBtn.addEventListener("dragend", function () { draggingSym = null; });
+      palRow.appendChild(keyBtn);
+    });
+
+    var readBtn = Kit.h("button", { type: "button", class: "sbtn paper", testid: "sb-read-btn", text: "读一读语气" });
+    var resetBtn = Kit.h("button", { type: "button", class: "sbtn paper", testid: "sb-reset-btn", text: "清空标点" });
+    var checkBtn = Kit.h("button", { type: "button", class: "sbtn jade", testid: "sb-check-btn", text: "点亮信号灯！" });
+    actions.append(readBtn, resetBtn, checkBtn);
+
+    readBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      speakReading(segments.join("，") + "。" + round.mood_hint);
+    });
+    resetBtn.addEventListener("click", function () {
+      if (solved || completed) return;
+      Kit.sfx.tap();
+      placed = new Array(answers.length).fill("");
+      activeSlot = 0;
+      noteEl.style.display = "none";
+      updateTower("", false);
+      redraw();
+    });
+    checkBtn.addEventListener("click", function () {
+      if (solved || completed) return;
+      var emptyIdx = placed.indexOf("");
+      if (emptyIdx >= 0) {
+        activeSlot = emptyIdx;
+        noteEl.style.display = "block";
+        noteEl.className = "sb-note warn";
+        noteEl.textContent = "第 " + (emptyIdx + 1) + " 个信号灯位还是空的，快挂上标点吧！";
+        redraw([emptyIdx]);
+        wrongFeedback(noteEl.textContent, { empty_slot: emptyIdx });
+        return;
+      }
+      var bad = [];
+      for (var i = 0; i < answers.length; i++) {
+        if (placed[i] !== answers[i]) bad.push(i);
+      }
+      if (!bad.length) {
+        solved = true;
+        updateTower("", true);
+        redraw([]);
+        noteEl.style.display = "block";
+        noteEl.className = "sb-note";
+        noteEl.textContent = "信号全绿：" + round.full_sentence + " — " + round.explanation;
+        activeRoundState = { type: "signal_place", solved: true, sentence: round.full_sentence };
+        rightFeedback(round.full_sentence + " " + round.explanation, "信号灯全亮！");
+        nextRoundOrFinish();
+      } else {
+        var firstBad = bad[0];
+        var wrongSym = placed[firstBad];
+        var customMsg = (round.slot_feedback && round.slot_feedback[String(firstBad)]) ||
+          (round.wrong_feedback && round.wrong_feedback[wrongSym]) ||
+          round.hint ||
+          ("第 " + (firstBad + 1) + " 个灯位的「" + wrongSym + "」语气不太对，再听听句子的语气换一盏灯吧！");
+        activeSlot = firstBad;
+        noteEl.style.display = "block";
+        noteEl.className = "sb-note warn";
+        noteEl.textContent = customMsg;
+        redraw(bad);
+        wrongFeedback(customMsg, { bad_slots: bad, placed: placed }, wrongSym, answers[firstBad]);
+      }
+    });
+
+    redraw([]);
+    activeRoundState = { type: "signal_place", solved: false };
+  }
+
+  /* ==================== Mode 3: 把/被字句与关联词变轨器 ==================== */
+  function renderTrackSwitch(round, board, actions) {
+    if (round.type === "transform_switch") {
+      var stage = Kit.h("div", { class: "tk-stage", testid: "track-transform" });
+      var switchLocked = false;
+
+      var originCard = Kit.h("div", { class: "tk-origin-card" }, [
+        Kit.h("div", {}, [
+          Kit.h("span", { class: "sb-tag sky", text: round.source_label }),
+          Kit.h("div", { class: "tk-origin-sent", style: "margin-top:4px", testid: "transform-source", text: round.source_sentence })
+        ]),
+        Kit.h("span", { class: "sb-tag gold", testid: "transform-target-label", text: round.target_label })
+      ]);
+
+      var swRow = Kit.h("div", { class: "tk-switches", testid: "transform-switches" });
+      var swNote = Kit.h("div", { class: "sb-note", testid: "transform-switch-note", text: "第一步：先拨动正确的铁路道岔开关，再挂接变轨后的词块车厢！" });
+
+      var composer = mountTrainComposer({
+        chunks: round.chunks,
+        distractors: round.distractors,
+        showRoleHints: true,
+        endPunct: round.end_punct,
+        targetSentence: round.target_sentence,
+        explanation: round.explanation,
+        hint: round.hint,
+        seedText: round.target_sentence,
+        canInteract: function () {
+          if (!switchLocked) {
+            swNote.className = "sb-note warn";
+            swNote.textContent = "请先点击上面的道岔开关完成变轨，再挂接词块车厢哦！";
+            wrongFeedback(swNote.textContent, { reason: "switch_not_set" });
+            return false;
+          }
+          return true;
+        },
+        onSolved: function (sent) {
+          activeRoundState = { type: "transform_switch", solved: true, sentence: sent };
+          rightFeedback(sent + "！" + round.explanation, "变轨通车！");
+          nextRoundOrFinish();
+        }
+      });
+
+      (round.switches || []).forEach(function (sw) {
+        var btn = Kit.h("button", {
+          type: "button",
+          class: "tk-sw",
+          testid: "switch-" + sw.id,
+          "data-switch-id": sw.id
+        }, [
+          Kit.h("strong", { text: "⇄ " + sw.label }),
+          Kit.h("small", { text: sw.desc })
+        ]);
+        btn.addEventListener("click", function () {
+          if (switchLocked || completed) return;
+          if (sw.id === round.correct_switch) {
+            switchLocked = true;
+            Kit.sfx.ok();
+            swRow.querySelectorAll("button").forEach(function (b) { b.classList.remove("wrong"); });
+            btn.classList.add("locked");
+            swNote.className = "sb-note";
+            swNote.textContent = "道岔已切至" + sw.label + "！第二步：现在点击或拖拽下方词块车厢，按新句式排好队吧！";
+            Kit.say("道岔切换成功！快来排好车厢吧！", { text: swNote.textContent, speak: true });
+            reportProgress({ switch_locked: sw.id });
+          } else {
+            btn.classList.add("wrong");
+            Kit.shake(btn);
+            var msg = (round.switch_wrong_feedback && round.switch_wrong_feedback[sw.id]) ||
+              ("这条轨道是「" + sw.label + "」，和目标「" + round.target_label + "」不一致，再拨另一条道岔试试！");
+            swNote.className = "sb-note warn";
+            swNote.textContent = msg;
+            wrongFeedback(msg, { wrong_switch: sw.id }, sw.id, round.correct_switch);
+          }
+        });
+        swRow.appendChild(btn);
+      });
+
+      stage.append(originCard, swRow, swNote, composer.trackZone, composer.poolEl, composer.feedbackNote);
+      board.appendChild(stage);
+
+      var readBtn = Kit.h("button", { type: "button", class: "sbtn paper", testid: "sb-read-btn", text: "朗读原句" });
+      var resetBtn = Kit.h("button", { type: "button", class: "sbtn paper", testid: "sb-reset-btn", text: "重排车厢" });
+      var checkBtn = Kit.h("button", { type: "button", class: "sbtn jade", testid: "sb-check-btn", text: "鸣笛变轨！" });
+      readBtn.addEventListener("click", function () {
+        Kit.sfx.tap();
+        speakReading(round.source_sentence + "。" + round.target_label);
+      });
+      resetBtn.addEventListener("click", composer.resetAll);
+      checkBtn.addEventListener("click", composer.checkAnswer);
+      actions.append(readBtn, resetBtn, checkBtn);
+      activeRoundState = { type: "transform_switch", solved: false };
+      return;
+    }
+
+    /* conjunction_bridge: 关联词铁轨搭桥 */
+    var segs = round.segments || ["", "", ""];
+    var pair = round.correct_pair || ["", ""];
+    var pickFirst = "";
+    var pickSecond = "";
+    var solvedCb = false;
+    var dragBridge = null;
+
+    var cbStage = Kit.h("div", { class: "tk-stage", testid: "conjunction-bridge" });
+    var hdRow = Kit.h("div", { class: "sb-hd-row" }, [
+      Kit.h("div", { class: "sb-hd-left" }, [
+        Kit.h("span", { class: "sb-tag jade", text: round.relation_type }),
+        Kit.h("span", { style: "font-weight:900;font-size:15px", text: "选出成对关联词，合拢断轨铁桥！" })
+      ])
+    ]);
+
+    var bridgeBox = Kit.h("div", { class: "cb-bridge", testid: "cb-bridge-box" });
+    var cols = Kit.h("div", { class: "cb-cols" });
+    var col1 = Kit.h("div", { class: "cb-col" }, [Kit.h("div", { class: "cb-col-hd", text: "① 前半句关联词桥板" })]);
+    var opts1 = Kit.h("div", { class: "cb-opts", testid: "cb-opts-first" });
+    col1.appendChild(opts1);
+    var col2 = Kit.h("div", { class: "cb-col" }, [Kit.h("div", { class: "cb-col-hd", text: "② 后半句关联词桥板" })]);
+    var opts2 = Kit.h("div", { class: "cb-opts", testid: "cb-opts-second" });
+    col2.appendChild(opts2);
+    cols.append(col1, col2);
+
+    var cbNote = Kit.h("div", { class: "sb-note", style: "display:none", testid: "cb-feedback" });
+    cbStage.append(hdRow, bridgeBox, cols, cbNote);
+    board.appendChild(cbStage);
+
+    function redrawBridge(bad) {
+      bridgeBox.innerHTML = "";
+      if (segs[0]) bridgeBox.appendChild(Kit.h("span", { text: segs[0] }));
+      var s1 = Kit.h("button", {
+        type: "button",
+        class: "cb-slot" + (pickFirst ? " filled" : "") + (bad ? " bad" : ""),
+        testid: "cb-slot-0",
+        text: pickFirst || "前关联词"
+      });
+      s1.addEventListener("click", function () { if (!solvedCb) { pickFirst = ""; redrawBridge(false); } });
+      s1.addEventListener("dragover", function (ev) { ev.preventDefault(); });
+      s1.addEventListener("drop", function (ev) {
+        ev.preventDefault();
+        if (dragBridge && dragBridge.side === 0 && !solvedCb) { pickFirst = dragBridge.val; Kit.sfx.pop(); redrawBridge(false); }
+      });
+      bridgeBox.appendChild(s1);
+      bridgeBox.appendChild(Kit.h("span", { text: segs[1] }));
+      var s2 = Kit.h("button", {
+        type: "button",
+        class: "cb-slot" + (pickSecond ? " filled" : "") + (bad ? " bad" : ""),
+        testid: "cb-slot-1",
+        text: pickSecond || "后关联词"
+      });
+      s2.addEventListener("click", function () { if (!solvedCb) { pickSecond = ""; redrawBridge(false); } });
+      s2.addEventListener("dragover", function (ev) { ev.preventDefault(); });
+      s2.addEventListener("drop", function (ev) {
+        ev.preventDefault();
+        if (dragBridge && dragBridge.side === 1 && !solvedCb) { pickSecond = dragBridge.val; Kit.sfx.pop(); redrawBridge(false); }
+      });
+      bridgeBox.appendChild(s2);
+      if (segs[2]) bridgeBox.appendChild(Kit.h("span", { text: segs[2] }));
+
+      opts1.querySelectorAll("button").forEach(function (b) {
+        b.classList.toggle("picked", b.getAttribute("data-val") === pickFirst);
+      });
+      opts2.querySelectorAll("button").forEach(function (b) {
+        b.classList.toggle("picked", b.getAttribute("data-val") === pickSecond);
+      });
+    }
+
+    (round.options_first || []).forEach(function (w, idx) {
+      var b = Kit.h("button", { type: "button", class: "cb-opt", testid: "cb-first-" + idx, "data-val": w, draggable: "true", text: w });
+      b.addEventListener("click", function () {
+        if (solvedCb || completed) return;
+        Kit.sfx.pop();
+        pickFirst = w;
+        redrawBridge(false);
+      });
+      b.addEventListener("dragstart", function () { dragBridge = { side: 0, val: w }; });
+      b.addEventListener("dragend", function () { dragBridge = null; });
+      opts1.appendChild(b);
+    });
+    (round.options_second || []).forEach(function (w, idx) {
+      var b = Kit.h("button", { type: "button", class: "cb-opt", testid: "cb-second-" + idx, "data-val": w, draggable: "true", text: w });
+      b.addEventListener("click", function () {
+        if (solvedCb || completed) return;
+        Kit.sfx.pop();
+        pickSecond = w;
+        redrawBridge(false);
+      });
+      b.addEventListener("dragstart", function () { dragBridge = { side: 1, val: w }; });
+      b.addEventListener("dragend", function () { dragBridge = null; });
+      opts2.appendChild(b);
+    });
+
+    var readBtn = Kit.h("button", { type: "button", class: "sbtn paper", testid: "sb-read-btn", text: "读一读分句" });
+    var resetBtn = Kit.h("button", { type: "button", class: "sbtn paper", testid: "sb-reset-btn", text: "拆桥重选" });
+    var checkBtn = Kit.h("button", { type: "button", class: "sbtn jade", testid: "sb-check-btn", text: "合拢铁桥！" });
+    actions.append(readBtn, resetBtn, checkBtn);
+
+    readBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      speakReading(segs[0] + "，" + segs[1] + "，" + segs[2]);
+    });
+    resetBtn.addEventListener("click", function () {
+      if (solvedCb || completed) return;
+      Kit.sfx.tap();
+      pickFirst = "";
+      pickSecond = "";
+      cbNote.style.display = "none";
+      redrawBridge(false);
+    });
+    checkBtn.addEventListener("click", function () {
+      if (solvedCb || completed) return;
+      if (!pickFirst || !pickSecond) {
+        cbNote.style.display = "block";
+        cbNote.className = "sb-note warn";
+        cbNote.textContent = "前后两块关联词桥板都要铺上，铁桥才能合拢通车哦！";
+        wrongFeedback(cbNote.textContent, { reason: "incomplete_bridge" });
+        return;
+      }
+      if (pickFirst === pair[0] && pickSecond === pair[1]) {
+        solvedCb = true;
+        redrawBridge(false);
+        cbNote.style.display = "block";
+        cbNote.className = "sb-note";
+        cbNote.textContent = "铁桥合拢：" + round.full_sentence + " — " + round.explanation;
+        activeRoundState = { type: "conjunction_bridge", solved: true, pair: pair };
+        rightFeedback(round.full_sentence + " " + round.explanation, "铁桥合拢通车！");
+        nextRoundOrFinish();
+      } else {
+        var key = pickFirst + "|" + pickSecond;
+        var mf = round.mismatch_feedback || {};
+        var msg = mf[key] || mf[pickFirst] || mf[pickSecond];
+        if (!msg) {
+          var f1 = CONJ_FAMILY[pickFirst];
+          var f2 = CONJ_FAMILY[pickSecond];
+          if (f1 && f2 && f1 !== f2) {
+            msg = "「" + pickFirst + "」偏向" + f1 + "家族，而「" + pickSecond + "」偏向" + f2 + "家族，不能跨家族混搭哦！本题是" + round.relation_type + "。";
+          } else {
+            msg = round.hint || ("「" + pickFirst + "……" + pickSecond + "……」和这句的" + round.relation_type + "不太吻合，再换一对关联词试试！");
+          }
+        }
+        cbNote.style.display = "block";
+        cbNote.className = "sb-note warn";
+        cbNote.textContent = msg;
+        redrawBridge(true);
+        wrongFeedback(msg, { selected_pair: [pickFirst, pickSecond] }, key, pair.join("|"));
+      }
+    });
+
+    redrawBridge(false);
+    activeRoundState = { type: "conjunction_bridge", solved: false };
+  }
+
+  /* ==================== Mode 4: 病句小医院（增/删/调/换四器械） ==================== */
+  var CLINIC_TOOLS = [
+    { id: "insert", symbol: "＋ 增", desc: "补缺失成分" },
+    { id: "delete", symbol: "✕ 删", desc: "去重复多余" },
+    { id: "swap", symbol: "⇄ 调", desc: "换颠倒语序" },
+    { id: "replace", symbol: "↻ 换", desc: "改不当搭配" }
+  ];
+
+  function renderSentenceClinic(round, board, actions) {
+    var tokens = (round.tokens || []).slice();
+    var correctTool = round.type;
+    var selectedTool = null;
+    var pickedIndex = -1;
+    var swapFirst = -1;
+    var solved = false;
+
+    var stage = Kit.h("div", { class: "cl-stage", testid: "sentence-clinic" });
+
+    var hd = Kit.h("div", { class: "cl-chart-hd" });
+    var docBadge = Kit.h("div", { class: "cl-doc-badge" });
+    var iconWrap = Kit.h("span", { "aria-hidden": "true" });
+    iconWrap.innerHTML = STETHOSCOPE_SVG;
+    docBadge.append(iconWrap, Kit.h("span", { text: "语法小医院 · 门诊病历" }));
+    var stepPill = Kit.h("span", { class: "cl-step-pill", testid: "clinic-step-pill", text: "第 1 步：选对修改器械" });
+    hd.append(docBadge, stepPill);
+
+    var toolsRow = Kit.h("div", { class: "cl-tools", testid: "clinic-tools" });
+    var sentBox = Kit.h("div", { class: "cl-sentence-box", testid: "clinic-sentence-box" });
+    var medBox = Kit.h("div", { class: "cl-medbox", style: "display:none", testid: "clinic-medbox" });
+    var diagNote = Kit.h("div", { class: "sb-note", testid: "clinic-feedback", text: "仔细读一读下面的病句，先从工具箱挑选正确的「增 / 删 / 调 / 换」器械！" });
+    var healCard = Kit.h("div", { class: "cl-heal-card", style: "display:none", testid: "clinic-heal-card" });
+
+    stage.append(hd, toolsRow, sentBox, medBox, diagNote, healCard);
+    board.appendChild(stage);
+
+    function finishClinic(healedText) {
+      solved = true;
+      medBox.style.display = "none";
+      stepPill.textContent = "康复出院 · 病因：" + round.illness_name;
+      diagNote.style.display = "none";
+      healCard.style.display = "flex";
+      healCard.innerHTML = "";
+      healCard.append(
+        Kit.h("div", { style: "font-size:12px;font-weight:900;color:#2b784b", text: "✓ 诊断病历：" + round.illness_name + "（已治愈）" }),
+        Kit.h("div", { class: "cl-heal-sent", testid: "clinic-healed-sentence", text: healedText }),
+        Kit.h("div", { style: "font-size:13px;font-weight:700", text: round.explanation })
+      );
+      activeRoundState = { type: correctTool, solved: true, illness: round.illness_name, healed: healedText };
+      rightFeedback("治疗成功！" + healedText + " " + round.explanation, "康复出院！");
+      nextRoundOrFinish();
+    }
+
+    function renderSentenceTokens() {
+      sentBox.innerHTML = "";
+      if (selectedTool === "insert" && !solved) {
+        for (var g = 0; g <= tokens.length; g++) {
+          (function (gapIdx) {
+            var gapBtn = Kit.h("button", {
+              type: "button",
+              class: "cl-gap" + (pickedIndex === gapIdx ? " picked" : ""),
+              testid: "clinic-gap-" + gapIdx,
+              text: "＋"
+            });
+            gapBtn.addEventListener("click", function () {
+              if (solved || completed) return;
+              Kit.sfx.pop();
+              if (gapIdx === round.insert_index) {
+                pickedIndex = gapIdx;
+                renderSentenceTokens();
+                showMedOptions("太准啦！从药箱选出缺失的词语补进这个缺口：", round.insert_options || [], function (word) {
+                  if (word === round.insert_word) {
+                    var patched = tokens.slice();
+                    patched.splice(gapIdx, 0, word);
+                    finishClinic(patched.join(""));
+                  } else {
+                    var msg = "补上「" + word + "」后还是不太通顺，再换一个合适的词补进去吧！";
+                    diagNote.className = "sb-note warn";
+                    diagNote.textContent = msg;
+                    wrongFeedback(msg, { wrong_insert_word: word }, word, round.insert_word);
+                  }
+                });
+              } else {
+                var gMsg = round.hint || "缺失的成分不在这个位置，再读一遍看看哪里缺了个词哦！";
+                diagNote.className = "sb-note warn";
+                diagNote.textContent = gMsg;
+                wrongFeedback(gMsg, { wrong_gap: gapIdx }, String(gapIdx), String(round.insert_index));
+              }
+            });
+            sentBox.appendChild(gapBtn);
+          })(g);
+          if (g < tokens.length) {
+            sentBox.appendChild(Kit.h("span", { class: "cl-tok", style: "cursor:default", text: tokens[g] }));
+          }
+        }
+        return;
+      }
+
+      tokens.forEach(function (tok, idx) {
+        var cls = "cl-tok" +
+          (idx === pickedIndex || idx === swapFirst ? " picked" : "") +
+          (solved ? " healed" : "");
+        var tBtn = Kit.h("button", {
+          type: "button",
+          class: cls,
+          testid: "clinic-tok-" + idx,
+          "data-tok-idx": String(idx),
+          text: tok,
+          disabled: solved
+        });
+        tBtn.addEventListener("click", function () {
+          if (solved || completed) return;
+          if (!selectedTool) {
+            diagNote.className = "sb-note warn";
+            diagNote.textContent = "先在上面选好「增 / 删 / 调 / 换」器械，再给病句动手术哦！";
+            wrongFeedback(diagNote.textContent, { reason: "tool_not_selected" });
+            return;
+          }
+          Kit.sfx.pop();
+          if (selectedTool === "delete") {
+            var acc = round.accepted_indices && round.accepted_indices.length ? round.accepted_indices : [round.target_index];
+            if (acc.indexOf(idx) >= 0) {
+              tBtn.classList.add("deleted");
+              var healed = tokens.filter(function (_, i) { return i !== idx; }).join("");
+              finishClinic(healed);
+            } else {
+              var dMsg = "「" + tok + "」是句子的核心词，删掉就不通了！找找哪个词是多余重复或矛盾的吧。";
+              diagNote.className = "sb-note warn";
+              diagNote.textContent = dMsg;
+              wrongFeedback(dMsg, { wrong_del: idx }, tok, tokens[round.target_index]);
+            }
+          } else if (selectedTool === "replace") {
+            if (idx === round.target_index) {
+              pickedIndex = idx;
+              renderSentenceTokens();
+              showMedOptions("找到了生病的词「" + tok + "」！从药箱挑一个最恰当的词替换它：", round.replacement_options || [], function (word) {
+                if (word === round.replacement) {
+                  var patched = tokens.slice();
+                  patched[idx] = word;
+                  finishClinic(patched.join(""));
+                } else {
+                  var rMsg = "换成「" + word + "」搭配还是有点怪，再挑一个试试看！";
+                  diagNote.className = "sb-note warn";
+                  diagNote.textContent = rMsg;
+                  wrongFeedback(rMsg, { wrong_rep: word }, word, round.replacement);
+                }
+              });
+            } else {
+              var pMsg = "「" + tok + "」本身没毛病，再仔细查查哪一个词和前后搭配不当！";
+              diagNote.className = "sb-note warn";
+              diagNote.textContent = pMsg;
+              wrongFeedback(pMsg, { wrong_target: idx }, tok, tokens[round.target_index]);
+            }
+          } else if (selectedTool === "swap") {
+            if (swapFirst < 0) {
+              swapFirst = idx;
+              diagNote.className = "sb-note";
+              diagNote.textContent = "已选中「" + tok + "」，再点另一个需要交换位置的词块！";
+              renderSentenceTokens();
+            } else if (swapFirst === idx) {
+              swapFirst = -1;
+              renderSentenceTokens();
+            } else {
+              var pair = round.swap_indices || [];
+              var okSwap = (swapFirst === pair[0] && idx === pair[1]) || (swapFirst === pair[1] && idx === pair[0]);
+              if (okSwap) {
+                var swapped = tokens.slice();
+                var tmp = swapped[swapFirst]; swapped[swapFirst] = swapped[idx]; swapped[idx] = tmp;
+                tokens = swapped;
+                swapFirst = -1;
+                renderSentenceTokens();
+                finishClinic(tokens.join(""));
+              } else {
+                var sMsg = "把「" + tokens[swapFirst] + "」和「" + tok + "」互换后语序还是不对，想想哪两件事的先后顺序颠倒啦！";
+                swapFirst = -1;
+                diagNote.className = "sb-note warn";
+                diagNote.textContent = sMsg;
+                renderSentenceTokens();
+                wrongFeedback(sMsg, { wrong_swap: [swapFirst, idx] });
+              }
+            }
+          }
+        });
+        sentBox.appendChild(tBtn);
+      });
+    }
+
+    function showMedOptions(label, options, onPick) {
+      medBox.style.display = "flex";
+      medBox.innerHTML = "";
+      medBox.appendChild(Kit.h("div", { class: "cl-med-label", text: label }));
+      options.forEach(function (opt, idx) {
+        var b = Kit.h("button", { type: "button", class: "cl-med-opt", testid: "clinic-med-" + idx, "data-val": opt, text: opt });
+        b.addEventListener("click", function () {
+          if (solved || completed) return;
+          Kit.sfx.tap();
+          onPick(opt);
+        });
+        medBox.appendChild(b);
+      });
+    }
+
+    CLINIC_TOOLS.forEach(function (tool) {
+      var btn = Kit.h("button", {
+        type: "button",
+        class: "cl-tool",
+        testid: "clinic-tool-" + tool.id,
+        "data-tool": tool.id
+      }, [
+        Kit.h("strong", { text: tool.symbol }),
+        Kit.h("small", { text: tool.desc })
+      ]);
+      btn.addEventListener("click", function () {
+        if (solved || completed) return;
+        if (tool.id === correctTool) {
+          selectedTool = tool.id;
+          pickedIndex = -1;
+          swapFirst = -1;
+          Kit.sfx.ok();
+          toolsRow.querySelectorAll("button").forEach(function (b) { b.classList.remove("active", "wrong"); });
+          btn.classList.add("active");
+          var stepHintMap = {
+            delete: "第 2 步：点选病句中多余重复或矛盾的词块剪掉它",
+            replace: "第 2 步：先点生病的词块，再从药箱选词替换",
+            insert: "第 2 步：点选病句中缺词的「＋」缺口补全成分",
+            swap: "第 2 步：依次点击两个语序颠倒的词块互换位置"
+          };
+          stepPill.textContent = stepHintMap[tool.id];
+          diagNote.className = "sb-note";
+          diagNote.textContent = "器械选对啦（" + tool.symbol + "）！" + stepHintMap[tool.id] + "。";
+          Kit.say(diagNote.textContent, { text: diagNote.textContent, speak: true });
+          renderSentenceTokens();
+          reportProgress({ tool_selected: tool.id });
+        } else {
+          btn.classList.add("wrong");
+          Kit.shake(btn);
+          var wMap = round.wrong_tool_feedback || {};
+          var msg = wMap[tool.id] || ("这句病句不太适合用「" + tool.symbol + "」器械，再读一遍听听哪里生病了！");
+          diagNote.className = "sb-note warn";
+          diagNote.textContent = msg;
+          wrongFeedback(msg, { wrong_tool: tool.id }, tool.id, correctTool);
+        }
+      });
+      toolsRow.appendChild(btn);
+    });
+
+    var readBtn = Kit.h("button", { type: "button", class: "sbtn paper", testid: "sb-read-btn", text: "听病句" });
+    readBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      speakReading(tokens.join(""));
+    });
+    actions.appendChild(readBtn);
+
+    renderSentenceTokens();
+    activeRoundState = { type: correctTool, solved: false };
+  }
+
+  /* ==================== 回合渲染与初始化 ==================== */
+  function renderRound() {
+    var round = cfg.rounds[roundIdx];
+    if (!round) return;
+    main.innerHTML = "";
+    var promptEl = Kit.h("div", { class: "sb-prompt", testid: "prompt", text: round.prompt });
+    var modeClsMap = {
+      train_compose: "mode-train",
+      punctuation_signal: "mode-punc",
+      track_switch: "mode-track",
+      sentence_clinic: "mode-clinic"
+    };
+    var board = Kit.h("div", { class: "sb-board " + (modeClsMap[cfg.mode] || "mode-train"), id: "sb-board", testid: "sb-board" });
+    var actions = Kit.h("div", { class: "sb-actions", id: "sb-actions" });
+    var bar = Kit.h("div", { class: "sb-bar" }, [actions]);
+    bar.appendChild(Kit.VoiceCall.mountCue({ label: "可语音问波波", hint: "造句、标点、把被字句、关联词和病句，随时问波波哦！", testid: "sb-voice-cue" }));
+
+    main.appendChild(Kit.h("div", { class: "sb-shell" }, [promptEl, board, bar]));
+
+    if (cfg.mode === "train_compose") renderTrainCompose(round, board, actions);
+    else if (cfg.mode === "punctuation_signal") renderPunctuationSignal(round, board, actions);
+    else if (cfg.mode === "track_switch") renderTrackSwitch(round, board, actions);
+    else renderSentenceClinic(round, board, actions);
+
+    Kit.progress(cfg.rounds.length, roundIdx);
+    Kit.say(round.prompt, { text: round.prompt, speak: true });
+    reportProgress({ note: "round_" + (roundIdx + 1) });
+  }
+
+  function normalize(a) {
+    a = Kit.isObj(a) ? a : {};
+    var mode = MODE_DEFAULTS[a.mode] ? a.mode : "train_compose";
+    var def = MODE_DEFAULTS[mode];
+    var rounds = Kit.arr(a.rounds, 8);
+    if (!rounds.length) {
+      rounds = [{
+        type: "four_elements",
+        prompt: "把车厢按“谁 + 在哪里 + 干什么”挂上小火车！",
+        scene: "sunlit_station",
+        rhetoric_tag: "四要素成句",
+        show_role_hints: true,
+        chunks: [
+          { id: "c1", text: "小白兔", role: "who" },
+          { id: "c2", text: "在草地上", role: "where" },
+          { id: "c3", text: "采蘑菇", role: "action" }
+        ],
+        end_punct: "。",
+        target_sentence: "小白兔在草地上采蘑菇。",
+        explanation: "谁 + 在哪里 + 干什么，加上句号就是完整通顺的一句话！"
+      }];
+    }
+    return {
+      mode: mode,
+      title: Kit.str(a.title, def.title, 40),
+      theme: a.theme || "meadow",
+      intro: Kit.str(a.intro, def.intro, 140),
+      takeaway: Kit.str(a.takeaway, def.takeaway, 140),
+      rounds: rounds,
+      idleSec: a.idle_sec,
+      voice: a.voice !== false
+    };
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (run) run.dispose();
+    cfg = normalize(a);
+    roundIdx = 0;
+    completed = false;
+    advancing = false;
+    activeRoundState = {};
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    Kit.$("badge-text").textContent = cfg.title;
+    run = new Kit.Run("sentence_builder", { idleSec: cfg.idleSec });
+
+    renderRound();
+
+    Kit.VoiceCall.on("transcript", function (tr) {
+      var txt = String((tr && tr.transcript) || "");
+      if (!txt || completed) return;
+      if (/重玩|再来一次/.test(txt)) { init(argsRaw || {}); return; }
+      if (/提示|帮帮我|怎么玩/.test(txt)) { act("show_hint", {}); return; }
+      if (/朗读|读一遍|念一遍/.test(txt)) { act("read_aloud", {}); }
+    });
+
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "sentence_builder", mode: cfg.mode, rounds: cfg.rounds.length });
+  }
+
+  function act(action, p) {
+    if (!cfg) return;
+    if (action === "show_hint" || action === "highlight_steps") {
+      run.hint();
+      var r = cfg.rounds[roundIdx] || {};
+      var msg = r.hint || "仔细读一遍句子，按步骤点击或拖拽试试看！";
+      Kit.say(msg, { text: msg, speak: true });
+      var primary = main.querySelector(".sbtn.jade, .cl-tool:not(.active), .tk-sw:not(.locked)");
+      if (primary) { primary.classList.add("glow"); Kit.hop(primary); }
+    } else if (action === "read_aloud") {
+      var rb = main.querySelector('[data-testid="sb-read-btn"]');
+      if (rb) rb.click();
+    } else if (action === "ai_comment" && p && p.text) {
+      var txt = String(p.text).slice(0, 120);
+      Kit.say(txt, { text: txt, speak: true });
+    } else if (action === "celebrate") {
+      Kit.confetti(28); Kit.sfx.ok(); Kit.flash("语法小达人！");
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  window.__sentenceBuilder = {
+    getState: function () {
+      return {
+        mode: cfg ? cfg.mode : null,
+        roundIdx: roundIdx,
+        totalRounds: cfg ? cfg.rounds.length : 0,
+        completed: completed,
+        roundState: Object.assign({}, activeRoundState)
+      };
+    }
+  };
+
+  Kit.chrome("句型语法医院");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

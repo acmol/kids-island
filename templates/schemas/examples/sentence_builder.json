@@ -1,0 +1,158 @@
+[
+  {
+    "name": "词块造句火车示例（G1 四要素造句）",
+    "args": {
+      "mode": "train_compose",
+      "title": "词块造句火车 · 四要素",
+      "theme": "meadow",
+      "intro": "把主语、地点、动作车厢按顺序挂上铁轨，鸣笛发车！",
+      "takeaway": "你已经学会用“谁+在哪里+干什么”拼出通顺完整的好句子啦！",
+      "rounds": [
+        {
+          "type": "four_elements",
+          "prompt": "把车厢按“谁 + 在哪里 + 干什么”挂上小火车！",
+          "scene": "sunlit_station",
+          "rhetoric_tag": "四要素成句",
+          "show_role_hints": true,
+          "chunks": [
+            { "id": "c1", "text": "小白兔", "role": "who" },
+            { "id": "c2", "text": "在草地上", "role": "where" },
+            { "id": "c3", "text": "采蘑菇", "role": "action" }
+          ],
+          "distractors": [
+            { "id": "d1", "text": "游泳", "role": "action", "why_wrong": "在草地上可游不了泳哦，小白兔是在草地上采蘑菇！" }
+          ],
+          "end_punct": "。",
+          "target_sentence": "小白兔在草地上采蘑菇。",
+          "explanation": "“小白兔”是主语（谁），“在草地上”是地点，“采蘑菇”是动作，句末加上句号就是完整句！",
+          "hint": "先放“谁”（小白兔），再放“在哪里”（在草地上），最后放“干什么”（采蘑菇）。"
+        }
+      ]
+    }
+  },
+  {
+    "name": "标点信号灯工坊示例（G1–G2 句末与对话标点）",
+    "args": {
+      "mode": "punctuation_signal",
+      "title": "标点信号灯 · 语气停顿",
+      "theme": "meadow",
+      "intro": "给句子的停顿处挂上合适的标点信号灯，听听语气怎么变化！",
+      "takeaway": "问句用问号、感叹用感叹号、陈述用句号，标点让句子会说话！",
+      "rounds": [
+        {
+          "type": "signal_place",
+          "prompt": "读一读语气，在停顿灯位挂上正确的标点信号灯！",
+          "mood_hint": "好奇发问的语气",
+          "segments": ["小燕子", "你从南方飞回来了吗", ""],
+          "answers": ["，", "？"],
+          "palette": ["，", "。", "？", "！"],
+          "wrong_feedback": {
+            "。": "句末有“吗”字在提问，要用蓝色问号灯，不能用句号哦！",
+            "！": "这是好奇询问，不是惊喜感叹，试试蓝色问号灯吧！"
+          },
+          "full_sentence": "小燕子，你从南方飞回来了吗？",
+          "explanation": "呼唤“小燕子”后用逗号短停，句末带疑问词“吗”，所以亮起蓝色问号信号灯！",
+          "hint": "呼唤后面挂逗号，提问句尾挂问号。"
+        }
+      ]
+    }
+  },
+  {
+    "name": "把/被字句与关联词变轨器示例（G2–G4）",
+    "args": {
+      "mode": "track_switch",
+      "title": "句型变轨器 · 把被字句与关联词",
+      "theme": "forest",
+      "intro": "拨动轨道道岔或架设关联词铁桥，让语法专列顺利通行！",
+      "takeaway": "把被字句互转和关联词搭桥都难不倒你，真是铁路总调度！",
+      "rounds": [
+        {
+          "type": "transform_switch",
+          "prompt": "先拨动「把」字轨道岔，再把词块车厢排成正确的把字句！",
+          "source_label": "原句（普通陈述句）",
+          "source_sentence": "春风吹绿了柳条。",
+          "target_label": "变轨为「把」字句",
+          "switches": [
+            { "id": "ba", "label": "「把」字轨", "desc": "主动者 + 把 + 对象 + 动作" },
+            { "id": "bei", "label": "「被」字轨", "desc": "对象 + 被 + 主动者 + 动作" }
+          ],
+          "correct_switch": "ba",
+          "switch_wrong_feedback": {
+            "bei": "这题要变轨成「把」字句哦，请把道岔拨到「把」字轨！"
+          },
+          "chunks": [
+            { "id": "c1", "text": "春风", "role": "who" },
+            { "id": "c2", "text": "把", "role": "connect" },
+            { "id": "c3", "text": "柳条", "role": "object" },
+            { "id": "c4", "text": "吹绿了", "role": "action" }
+          ],
+          "end_punct": "。",
+          "target_sentence": "春风把柳条吹绿了。",
+          "explanation": "谁做动作（春风）放最前面，接着挂“把”，再放被作用的对象（柳条），最后放“吹绿了”！",
+          "hint": "按“春风 + 把 + 柳条 + 吹绿了”挂接车厢。"
+        },
+        {
+          "type": "conjunction_bridge",
+          "prompt": "观察前后两句的转折关系，铺上成对的关联词铁轨桥！",
+          "relation_type": "转折关系",
+          "segments": ["", "今天下起了小雨，", "同学们依然按时到校了。"],
+          "correct_pair": ["虽然", "但是"],
+          "options_first": ["虽然", "因为", "如果"],
+          "options_second": ["但是", "所以", "就"],
+          "mismatch_feedback": {
+            "虽然|所以": "“虽然”表示转折，要和“但是”手拉手；“所以”属于因果家族，不能跨家族混搭哦！",
+            "因为|但是": "“因为”是因果家族，“但是”是转折家族，不能混用！前后意思转折，选“虽然……但是……”。"
+          },
+          "full_sentence": "虽然今天下起了小雨，但是同学们依然按时到校了。",
+          "explanation": "下雨和依然按时到校形成意思上的转折，必须用转折关联词“虽然……但是……”接通铁轨！",
+          "hint": "前后意思相反/转折，用“虽然……但是……”。"
+        }
+      ]
+    }
+  },
+  {
+    "name": "病句小医院示例（G3–G5 增删调换四器械）",
+    "args": {
+      "mode": "sentence_clinic",
+      "title": "病句小医院 · 语法小医生",
+      "theme": "forest",
+      "intro": "先选「增/删/调/换」修改器械，再动手给病句治病！",
+      "takeaway": "语法小医生妙手回春，病句全都康复出院啦！",
+      "rounds": [
+        {
+          "type": "delete",
+          "prompt": "这句话读起来有点啰嗦，拿起合适器械治好它吧！",
+          "illness_name": "语义重复",
+          "tokens": ["我", "忍不住", "不禁", "笑出了声。"],
+          "target_index": 2,
+          "accepted_indices": [1, 2],
+          "wrong_tool_feedback": {
+            "insert": "这句话不缺成分，而是多了意思重复的词哦，试试「删」号剪刀！",
+            "swap": "调换顺序还是重复啦，请用「删」号剪刀去掉多余词语！",
+            "replace": "这里只需要删掉一个重复词，不用换词哦！"
+          },
+          "healed_sentence": "我忍不住笑出了声。",
+          "explanation": "“忍不住”和“不禁”意思完全重复，用修改符号「删」去掉其中一个，句子立刻变清爽！",
+          "hint": "先选「删」剪刀，再剪掉“不禁”或“忍不住”。"
+        },
+        {
+          "type": "insert",
+          "prompt": "听听这句话：谁高兴得跳起来了？快用器械补全成分！",
+          "illness_name": "成分残缺（缺主语）",
+          "tokens": ["听了", "这个好消息，", "高兴得", "跳了起来。"],
+          "insert_index": 2,
+          "insert_word": "大家",
+          "insert_options": ["大家", "慢慢地", "非常"],
+          "wrong_tool_feedback": {
+            "delete": "句子本来就少了主语，不能再删啦，请选「增」号补位器！",
+            "swap": "换语序补不出缺失的主语哦，试试「增」号！",
+            "replace": "没有用错的词，只是少了“谁”，请选「增」号！"
+          },
+          "healed_sentence": "听了这个好消息，大家高兴得跳了起来。",
+          "explanation": "“听了这个好消息”后面没有交代是谁高兴，用「增」号在“高兴得”前补上主语“大家”就完整了！",
+          "hint": "先选「增」号，点“高兴得”前面的缺口，补上主语“大家”。"
+        }
+      ]
+    }
+  }
+]

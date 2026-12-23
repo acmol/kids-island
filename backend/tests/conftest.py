@@ -40,9 +40,13 @@ def settings(tmp_path) -> Settings:
     templates = tmp_path / "templates"
     shutil.copytree(ROOT / "templates", templates)
     (tmp_path / "media").mkdir()
-    return Settings(db_path=tmp_path / "t.db", courses_dir=courses, templates_dir=templates,
-                    media_dir=tmp_path / "media", secret="test-secret", ai_provider="mock",
-                    allow_local_owner=True)
+    try:
+        yield Settings(db_path=tmp_path / "t.db", courses_dir=courses, templates_dir=templates,
+                       media_dir=tmp_path / "media", secret="test-secret", ai_provider="mock",
+                       allow_local_owner=True)
+    finally:
+        shutil.rmtree(courses, ignore_errors=True)
+        shutil.rmtree(templates, ignore_errors=True)
 
 
 @pytest.fixture

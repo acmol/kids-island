@@ -1,0 +1,412 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kids-island.local/schemas/sentence_builder.json",
+  "title": "启蒙岛句型语法医院与词块造句火车模板参数（sentence_builder）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mode", "title", "rounds"],
+  "properties": {
+    "mode": {
+      "type": "string",
+      "enum": ["train_compose", "punctuation_signal", "track_switch", "sentence_clinic"],
+      "description": "四大动手语法玩法：train_compose（词块造句火车）、punctuation_signal（标点信号灯工坊）、track_switch（把被字句与关联词变轨器）、sentence_clinic（病句小医院）"
+    },
+    "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "theme": { "type": "string", "enum": ["meadow", "ocean", "forest", "night"] },
+    "intro": { "type": "string", "maxLength": 140 },
+    "takeaway": { "type": "string", "maxLength": 140 },
+    "voice": { "type": "boolean" },
+    "idle_sec": { "type": "integer", "minimum": 10, "maximum": 300 },
+    "rounds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": { "type": "object" }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "mode": { "const": "train_compose" } } },
+      "then": {
+        "properties": {
+          "rounds": {
+            "items": { "$ref": "#/$defs/trainComposeRound" }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "mode": { "const": "punctuation_signal" } } },
+      "then": {
+        "properties": {
+          "rounds": {
+            "items": { "$ref": "#/$defs/punctuationSignalRound" }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "mode": { "const": "track_switch" } } },
+      "then": {
+        "properties": {
+          "rounds": {
+            "items": {
+              "oneOf": [
+                { "$ref": "#/$defs/transformSwitchRound" },
+                { "$ref": "#/$defs/conjunctionBridgeRound" }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "mode": { "const": "sentence_clinic" } } },
+      "then": {
+        "properties": {
+          "rounds": {
+            "items": {
+              "oneOf": [
+                { "$ref": "#/$defs/clinicDeleteRound" },
+                { "$ref": "#/$defs/clinicReplaceRound" },
+                { "$ref": "#/$defs/clinicInsertRound" },
+                { "$ref": "#/$defs/clinicSwapRound" }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "chunkRole": {
+      "type": "string",
+      "enum": ["who", "when", "where", "action", "mod", "object", "connect", "ending"]
+    },
+    "chunkItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text", "role"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "role": { "$ref": "#/$defs/chunkRole" }
+      }
+    },
+    "distractorChunk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text", "role", "why_wrong"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "role": { "$ref": "#/$defs/chunkRole" },
+        "why_wrong": { "type": "string", "minLength": 2, "maxLength": 100 }
+      }
+    },
+    "trainComposeRound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "prompt", "scene", "chunks", "end_punct", "target_sentence", "explanation"],
+      "properties": {
+        "type": { "type": "string", "enum": ["four_elements", "expand_shrink", "rhetoric_build"] },
+        "prompt": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "scene": { "type": "string", "enum": ["sunlit_station", "meadow_track", "river_bridge", "star_express"] },
+        "base_sentence": { "type": "string", "maxLength": 80 },
+        "rhetoric_tag": { "type": "string", "maxLength": 24 },
+        "show_role_hints": { "type": "boolean" },
+        "chunks": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/chunkItem" }
+        },
+        "accepted_orders": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 8,
+            "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+          }
+        },
+        "distractors": {
+          "type": "array",
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/distractorChunk" }
+        },
+        "end_punct": { "type": "string", "enum": ["。", "！", "？", ""] },
+        "target_sentence": { "type": "string", "minLength": 3, "maxLength": 90 },
+        "explanation": { "type": "string", "minLength": 4, "maxLength": 140 },
+        "hint": { "type": "string", "maxLength": 120 }
+      }
+    },
+    "punctSymbol": {
+      "type": "string",
+      "enum": ["，", "。", "？", "！", "：", "“", "”", "、", "；"]
+    },
+    "punctuationSignalRound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "prompt", "mood_hint", "segments", "answers", "palette", "full_sentence", "explanation"],
+      "properties": {
+        "type": { "const": "signal_place" },
+        "prompt": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "mood_hint": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "segments": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 7,
+          "items": { "type": "string", "maxLength": 50 }
+        },
+        "answers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": { "$ref": "#/$defs/punctSymbol" }
+        },
+        "palette": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/punctSymbol" }
+        },
+        "slot_feedback": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 100 }
+        },
+        "wrong_feedback": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 100 }
+        },
+        "full_sentence": { "type": "string", "minLength": 3, "maxLength": 110 },
+        "explanation": { "type": "string", "minLength": 4, "maxLength": 140 },
+        "hint": { "type": "string", "maxLength": 120 }
+      }
+    },
+    "switchOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "desc"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "desc": { "type": "string", "minLength": 2, "maxLength": 50 }
+      }
+    },
+    "transformSwitchRound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "prompt", "source_label", "source_sentence", "target_label", "switches", "correct_switch", "chunks", "end_punct", "target_sentence", "explanation"],
+      "properties": {
+        "type": { "const": "transform_switch" },
+        "prompt": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "source_label": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "source_sentence": { "type": "string", "minLength": 3, "maxLength": 90 },
+        "target_label": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "switches": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/switchOption" }
+        },
+        "correct_switch": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "switch_wrong_feedback": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 120 }
+        },
+        "chunks": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/chunkItem" }
+        },
+        "distractors": {
+          "type": "array",
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/distractorChunk" }
+        },
+        "end_punct": { "type": "string", "enum": ["。", "！", "？", ""] },
+        "target_sentence": { "type": "string", "minLength": 3, "maxLength": 90 },
+        "explanation": { "type": "string", "minLength": 4, "maxLength": 140 },
+        "hint": { "type": "string", "maxLength": 120 }
+      }
+    },
+    "conjunctionBridgeRound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "prompt", "relation_type", "segments", "correct_pair", "options_first", "options_second", "full_sentence", "explanation"],
+      "properties": {
+        "type": { "const": "conjunction_bridge" },
+        "prompt": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "relation_type": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "segments": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "string", "maxLength": 60 }
+        },
+        "correct_pair": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "string", "minLength": 1, "maxLength": 16 }
+        },
+        "options_first": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 16 }
+        },
+        "options_second": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 16 }
+        },
+        "mismatch_feedback": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 140 }
+        },
+        "full_sentence": { "type": "string", "minLength": 4, "maxLength": 120 },
+        "explanation": { "type": "string", "minLength": 4, "maxLength": 140 },
+        "hint": { "type": "string", "maxLength": 120 }
+      }
+    },
+    "clinicCommonProps": {
+      "wrong_tool_feedback": {
+        "type": "object",
+        "additionalProperties": { "type": "string", "maxLength": 120 }
+      }
+    },
+    "clinicDeleteRound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "prompt", "illness_name", "tokens", "target_index", "healed_sentence", "explanation"],
+      "properties": {
+        "type": { "const": "delete" },
+        "prompt": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "illness_name": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "tokens": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 10,
+          "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+        },
+        "target_index": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "accepted_indices": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 0, "maximum": 9 }
+        },
+        "wrong_tool_feedback": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 120 }
+        },
+        "healed_sentence": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "explanation": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "hint": { "type": "string", "maxLength": 120 }
+      }
+    },
+    "clinicReplaceRound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "prompt", "illness_name", "tokens", "target_index", "replacement", "replacement_options", "healed_sentence", "explanation"],
+      "properties": {
+        "type": { "const": "replace" },
+        "prompt": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "illness_name": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "tokens": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 10,
+          "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+        },
+        "target_index": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "replacement": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "replacement_options": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+        },
+        "wrong_tool_feedback": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 120 }
+        },
+        "healed_sentence": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "explanation": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "hint": { "type": "string", "maxLength": 120 }
+      }
+    },
+    "clinicInsertRound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "prompt", "illness_name", "tokens", "insert_index", "insert_word", "insert_options", "healed_sentence", "explanation"],
+      "properties": {
+        "type": { "const": "insert" },
+        "prompt": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "illness_name": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "tokens": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 10,
+          "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+        },
+        "insert_index": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "insert_word": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "insert_options": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+        },
+        "wrong_tool_feedback": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 120 }
+        },
+        "healed_sentence": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "explanation": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "hint": { "type": "string", "maxLength": 120 }
+      }
+    },
+    "clinicSwapRound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "prompt", "illness_name", "tokens", "swap_indices", "healed_sentence", "explanation"],
+      "properties": {
+        "type": { "const": "swap" },
+        "prompt": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "illness_name": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "tokens": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 10,
+          "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+        },
+        "swap_indices": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 0, "maximum": 9 }
+        },
+        "wrong_tool_feedback": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 120 }
+        },
+        "healed_sentence": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "explanation": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "hint": { "type": "string", "maxLength": 120 }
+      }
+    }
+  }
+}

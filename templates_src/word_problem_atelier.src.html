@@ -1,0 +1,1278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>数学逻辑思维游乐场（word_problem_atelier）</title>
+<!--@kit-css-->
+<style>
+  .wpa-shell{width:100%;max-width:980px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,.75vh,8px);align-items:stretch;justify-content:center}
+  .wpa-prompt{flex:0 0 auto;background:rgba(255,252,242,.96);border-radius:18px;padding:clamp(5px,.75vh,9px) clamp(10px,1.8vw,18px);
+    font-size:clamp(13px,2.05vh,18px);font-weight:800;line-height:1.34;color:#342619;text-align:center;
+    box-shadow:0 4px 0 rgba(140,104,62,.2);border:2px solid #e2cfa8}
+  body[data-theme="night"] .wpa-prompt{background:rgba(24,32,68,.88);color:#fff6de;border-color:rgba(255,226,148,.38)}
+
+  .wpa-board{position:relative;flex:1 1 auto;min-height:150px;border-radius:22px;overflow-x:hidden;overflow-y:auto;
+    border:3px solid #d9c59d;background:linear-gradient(180deg,#fdf9ee 0%,#f2e7d0 100%);
+    box-shadow:0 6px 0 rgba(132,96,55,.2),0 10px 20px rgba(60,42,20,.1);
+    display:flex;flex-direction:column;padding:clamp(6px,1vh,11px);gap:clamp(5px,.85vh,9px);color:#352718}
+  .wpa-board.mode-queue{background:linear-gradient(180deg,#f5fbf2 0%,#e5f3df 100%);border-color:#98c996}
+  .wpa-board.mode-balance{background:linear-gradient(180deg,#fff9ee 0%,#f7e8ca 100%);border-color:#d9b06e}
+  .wpa-board.mode-bar{background:linear-gradient(180deg,#f1f8ff 0%,#e0effd 100%);border-color:#8dbce0}
+  .wpa-board.mode-cr{background:linear-gradient(180deg,#f7fbed 0%,#e7f3cf 100%);border-color:#a2c972}
+  .wpa-board.mode-motion{background:linear-gradient(180deg,#eef7ff 0%,#dcebfb 100%);border-color:#78afd9}
+  .wpa-board.mode-tree{background:linear-gradient(180deg,#f2fbf4 0%,#def2e2 100%);border-color:#7bbf8f}
+  body[data-theme="night"] .wpa-board{background:linear-gradient(180deg,#232f62 0%,#303974 100%);border-color:rgba(255,228,158,.42);color:#fff8e6}
+
+  .wpa-steps{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;flex:0 0 auto}
+  .wpa-step{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:clamp(11px,1.55vh,13px);font-weight:800;
+    background:#efe4cc;color:#745939;border:1.5px solid #d4bc92}
+  .wpa-step.active{background:#d45b3e;color:#fff;border-color:#a33a22}
+  .wpa-step.done{background:#2f8554;color:#fff;border-color:#20633d}
+
+  .wpa-arena{flex:1 0 auto;min-height:110px;background:rgba(255,255,255,.78);border:2px solid rgba(160,128,84,.28);border-radius:18px;
+    padding:clamp(6px,.9vh,10px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,.7vh,7px);min-width:0}
+  body[data-theme="night"] .wpa-arena{background:rgba(18,24,54,.62);border-color:rgba(255,226,148,.28)}
+
+  .wpa-svg-wrap{width:100%;max-width:740px;display:flex;align-items:center;justify-content:center;min-width:0}
+  .wpa-svg-wrap svg{width:100%;height:auto;max-height:clamp(98px,20vh,170px);display:block;overflow:visible}
+
+  .wpa-ctrl-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;width:100%}
+  .wpa-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:#fff7e2;border:1.5px solid #dfbe82;
+    font-size:clamp(12px,1.7vh,14px);font-weight:800;color:#6c4616}
+  .wpa-pill.ok{background:#daf5e4;border-color:#2f8554;color:#1a5a36}
+  .wpa-pill.info{background:#e6f3ff;border-color:#4d9bd6;color:#1f5885}
+  body[data-theme="night"] .wpa-pill{background:rgba(255,235,180,.14);color:#ffe9ad;border-color:rgba(255,226,148,.4)}
+
+  .wbtn{border:0;border-radius:15px;min-height:40px;min-width:42px;padding:5px clamp(10px,1.6vw,16px);cursor:pointer;font-family:inherit;
+    font-size:clamp(13px,1.85vh,16px);font-weight:800;color:#fff;background:linear-gradient(180deg,#e0674a,#be4429);
+    box-shadow:0 3px 0 #8c2c17;transition:transform .08s,box-shadow .08s,filter .15s;touch-action:manipulation;white-space:nowrap}
+  .wbtn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #8c2c17}
+  .wbtn.jade{background:linear-gradient(180deg,#4da876,#328255);box-shadow:0 3px 0 #215b3a}
+  .wbtn.sky{background:linear-gradient(180deg,#4c9cd8,#2d7bb6);box-shadow:0 3px 0 #1d5580}
+  .wbtn.gold{background:linear-gradient(180deg,#eda03e,#cc7b1a);box-shadow:0 3px 0 #93550d}
+  .wbtn.plum{background:linear-gradient(180deg,#8d67c8,#6b45a8);box-shadow:0 3px 0 #4a2c79}
+  .wbtn.paper{background:#fffbf0;color:#4a341e;border:2px solid #d5ba8d;box-shadow:0 3px 0 #bfa273}
+  .wbtn.selected{outline:3px solid #2f8554;background:#daf5e4;color:#1a5a36;border-color:#2f8554}
+  .wbtn:disabled{opacity:.42;cursor:not-allowed}
+  .wbtn.glow{animation:wpaPulse 1.05s ease-in-out infinite}
+  @keyframes wpaPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+  @keyframes wpaShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .shake{animation:wpaShake .32s ease}
+
+  /* 答题解锁区 */
+  .wpa-answer-box{flex:0 0 auto;border-radius:16px;padding:clamp(6px,.9vh,10px) clamp(8px,1.4vw,14px);
+    background:rgba(255,253,245,.94);border:2px dashed #d3b482;display:flex;flex-direction:column;gap:6px;align-items:center}
+  .wpa-answer-box.unlocked{border-style:solid;border-color:#3a9360;background:linear-gradient(180deg,#f5fff8 0%,#e9faef 100%)}
+  body[data-theme="night"] .wpa-answer-box{background:rgba(22,30,64,.82);border-color:rgba(255,226,148,.4);color:#fff8e6}
+  .wpa-lock-msg{font-size:clamp(12px,1.75vh,14px);font-weight:800;color:#825a26;text-align:center}
+  .wpa-answer-box.unlocked .wpa-lock-msg{color:#1f683d}
+  body[data-theme="night"] .wpa-lock-msg{color:#ffe49b}
+  .wpa-choices{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.6vw,14px);flex-wrap:wrap;width:100%}
+  .wpa-choice{min-width:clamp(74px,16vw,108px);min-height:44px;padding:6px 14px;border-radius:16px;border:2.5px solid #d4b077;
+    background:linear-gradient(180deg,#fffdf6,#f9ecd0);color:#3a2714;font-family:inherit;font-size:clamp(16px,2.4vh,21px);font-weight:900;
+    cursor:pointer;box-shadow:0 4px 0 #c29e65;transition:all .12s;touch-action:manipulation}
+  .wpa-choice:hover:not(:disabled){background:#fff3d4;transform:translateY(-1px)}
+  .wpa-choice:disabled{opacity:.42;cursor:not-allowed}
+  .wpa-choice.ok{background:#daf5e4;border-color:#2f8554;color:#175431;box-shadow:0 3px 0 #236941}
+  .wpa-choice.err{background:#ffe5e0;border-color:#c94132;color:#8c2216}
+
+  .wpa-note{width:100%;background:rgba(47,133,84,.12);border-left:4px solid #2f8554;border-radius:12px;padding:6px 10px;
+    font-size:clamp(12px,1.75vh,14px);line-height:1.4;color:#1e4d32;font-weight:800;text-align:left}
+  body[data-theme="night"] .wpa-note{background:rgba(110,210,150,.18);color:#defae8}
+
+  .wpa-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .wpa-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;flex:1 1 auto}
+
+  /* 排队槽位 */
+  .q-line{display:flex;align-items:flex-end;justify-content:center;gap:clamp(3px,.8vw,7px);flex-wrap:wrap;width:100%;padding:4px 2px}
+  .q-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:clamp(38px,7vw,54px);
+    padding:4px 3px;border-radius:14px;border:2px solid #cbe0c5;background:#fff;cursor:pointer;transition:all .14s;touch-action:manipulation;font-family:inherit}
+  .q-slot svg{width:clamp(28px,5.2vw,42px);height:clamp(28px,5.2vw,42px);display:block}
+  .q-slot .q-idx{font-size:11px;font-weight:900;color:#5b7355;line-height:1.1}
+  .q-slot .q-tag{font-size:10px;font-weight:900;padding:1px 5px;border-radius:999px;background:#e8f5e5;color:#2c693c;margin-top:1px;white-space:nowrap}
+  .q-slot.hero{border-color:#d95b3d;background:#fff2ec;box-shadow:0 3px 0 rgba(217,91,61,.28)}
+  .q-slot.hero .q-tag{background:#d95b3d;color:#fff}
+  .q-slot.peer{border-color:#2f7bb6;background:#edf6ff;box-shadow:0 3px 0 rgba(47,123,182,.25)}
+  .q-slot.peer .q-tag{background:#2f7bb6;color:#fff}
+  .q-slot.mid-hl{border-color:#e59d2c;background:#fff7db;box-shadow:0 0 0 2px rgba(235,160,50,.35)}
+  .q-slot.double-hl{border-color:#8d4ec8;background:#f5ecff;box-shadow:0 0 0 3px rgba(141,78,200,.28)}
+
+  /* 鸡兔草地 */
+  .cr-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(4px,.9vw,8px);width:100%;max-width:740px}
+  .cr-card{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:clamp(54px,10vw,74px);padding:4px;
+    border-radius:14px;border:2px solid #c3d9a1;background:#fffdf6;cursor:pointer;transition:transform .16s,border-color .16s,background .16s;
+    touch-action:manipulation;font-family:inherit}
+  .cr-card svg{width:clamp(38px,6.5vw,52px);height:clamp(36px,6vw,48px);display:block}
+  .cr-card span{font-size:11px;font-weight:900;color:#4a5e2c}
+  .cr-card.big{border-color:#e07b39;background:#fff3e6}
+  .cr-card.lifted{transform:translateY(-3px);box-shadow:0 4px 0 rgba(120,160,60,.25)}
+
+  /* 时间轴滑块 */
+  .mt-slider-wrap{display:flex;align-items:center;gap:8px;width:100%;max-width:680px;padding:2px 6px}
+  .mt-slider{flex:1 1 auto;accent-color:#2d7bb6;height:28px;cursor:pointer}
+  .mt-time-badge{min-width:68px;text-align:center;padding:4px 9px;border-radius:12px;background:#2d7bb6;color:#fff;font-size:clamp(13px,1.9vh,16px);font-weight:900}
+
+  /* 植树规则胶囊 */
+  .tree-rules{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+  .tree-rules .wbtn{min-height:32px;padding:3px 9px;font-size:clamp(11px,1.55vh,13px);border-radius:12px}
+  .mode-motion .wpa-svg-wrap svg{max-height:clamp(92px,16vh,126px)}
+  .mode-tree .wpa-svg-wrap svg{max-height:clamp(94px,16.5vh,132px)}
+
+  @media (max-width: 520px){
+    .wpa-prompt{font-size:13px;padding:6px 10px}
+    .wpa-board{padding:6px;gap:5px}
+    .wpa-arena{padding:6px 5px;gap:5px}
+    .wpa-svg-wrap svg{max-height:132px}
+    .wbtn{min-height:38px;padding:4px 10px;font-size:12.5px;white-space:normal;line-height:1.2}
+    .wpa-choice{min-width:72px;min-height:40px;font-size:16px;padding:4px 10px}
+    .q-slot{min-width:36px;padding:3px 2px}
+    .q-slot svg{width:26px;height:26px}
+    .cr-card{min-width:46px;padding:2px}
+    .cr-card svg{width:30px;height:28px}
+    .cr-card span{font-size:10px}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="word-problem-atelier"><div class="main" id="main"></div></div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var cfg = null;
+  var argsRaw = null;
+  var run = null;
+  var main = null;
+  var roundIdx = 0;
+  var completed = false;
+  var advancing = false;
+  var activeRoundState = {};
+
+  var MODE_DEFAULTS = {
+    queue_line: {
+      title: "排队小队列",
+      cls: "mode-queue",
+      intro: "先动手排好小队伍、标出位置，再数出正确人数！",
+      takeaway: "太棒啦！排队问题防漏算、防重算你全都掌握了！"
+    },
+    balance_sub: {
+      title: "天平等量代换",
+      cls: "mode-balance",
+      intro: "往天平托盘放上合适的砝码让天平平衡，就能轻松算出等量关系！",
+      takeaway: "赞！等量代换小天平被你玩得明明白白！"
+    },
+    bar_model: {
+      title: "动态线段图工坊",
+      cls: "mode-bar",
+      intro: "拉动并切分彩色线段条，看清每份对应的数量再列算式！",
+      takeaway: "真厉害！和差、和倍、差倍线段图建模全都难不倒你！"
+    },
+    chicken_rabbit: {
+      title: "鸡兔抬脚魔法场",
+      cls: "mode-cr",
+      intro: "先吹哨让全体抬脚，再把多余的脚分配给兔子，一秒破题！",
+      takeaway: "满分假设法大师！鸡兔同笼和变式题都被你轻松拿下！"
+    },
+    motion_timeline: {
+      title: "双车行程时间轴",
+      cls: "mode-motion",
+      intro: "拖动或播放时间轴滑块，亲眼看两车相遇、追及或火车过桥！",
+      takeaway: "太酷啦！速度和、速度差与火车过桥路程你已经彻底看透！"
+    },
+    tree_interval: {
+      title: "植树间隔小公园",
+      cls: "mode-tree",
+      intro: "先选对植树规则并种满小树苗，数清间隔数与棵数的关系！",
+      takeaway: "了不起！两端都栽、只栽一端、两端不栽和封闭环形全掌握！"
+    }
+  };
+
+  /* ==================== 纯原创绘本 SVG 图标库（零外链） ==================== */
+  var ICONS = {
+    panda: '<svg viewBox="0 0 48 48"><circle cx="13" cy="13" r="6" fill="#2f3238"/><circle cx="35" cy="13" r="6" fill="#2f3238"/><circle cx="24" cy="26" r="16" fill="#fff" stroke="#2f3238" stroke-width="2.5"/><ellipse cx="18" cy="24" rx="4.5" ry="5.5" fill="#2f3238"/><ellipse cx="30" cy="24" rx="4.5" ry="5.5" fill="#2f3238"/><circle cx="18.5" cy="23" r="1.7" fill="#fff"/><circle cx="29.5" cy="23" r="1.7" fill="#fff"/><ellipse cx="24" cy="30" rx="3" ry="2" fill="#2f3238"/><path d="M21 34 Q24 37 27 34" fill="none" stroke="#2f3238" stroke-width="2" stroke-linecap="round"/></svg>',
+    rabbit: '<svg viewBox="0 0 48 48"><ellipse cx="18" cy="12" rx="4" ry="10" fill="#fff" stroke="#c88d8d" stroke-width="2"/><ellipse cx="30" cy="12" rx="4" ry="10" fill="#fff" stroke="#c88d8d" stroke-width="2"/><ellipse cx="18" cy="12" rx="2" ry="6" fill="#ffc4cf"/><ellipse cx="30" cy="12" rx="2" ry="6" fill="#ffc4cf"/><circle cx="24" cy="29" r="13" fill="#fff" stroke="#c88d8d" stroke-width="2.2"/><circle cx="19" cy="28" r="2.2" fill="#3a2828"/><circle cx="29" cy="28" r="2.2" fill="#3a2828"/><ellipse cx="24" cy="32" rx="2.5" ry="1.8" fill="#ff8fa3"/></svg>',
+    bear: '<svg viewBox="0 0 48 48"><circle cx="13" cy="15" r="6" fill="#c68642" stroke="#85511f" stroke-width="2"/><circle cx="35" cy="15" r="6" fill="#c68642" stroke="#85511f" stroke-width="2"/><circle cx="24" cy="27" r="15" fill="#c68642" stroke="#85511f" stroke-width="2.2"/><ellipse cx="24" cy="31" rx="7" ry="5" fill="#f6d8b3"/><circle cx="19" cy="24" r="2.2" fill="#3b2616"/><circle cx="29" cy="24" r="2.2" fill="#3b2616"/><ellipse cx="24" cy="29" rx="2.8" ry="2" fill="#4d311a"/></svg>',
+    fox: '<svg viewBox="0 0 48 48"><polygon points="10,22 14,7 22,17" fill="#ef7e36" stroke="#a64b17" stroke-width="2"/><polygon points="38,22 34,7 26,17" fill="#ef7e36" stroke="#a64b17" stroke-width="2"/><path d="M10 24 Q24 12 38 24 Q34 40 24 42 Q14 40 10 24Z" fill="#ef7e36" stroke="#a64b17" stroke-width="2.2"/><path d="M12 28 Q24 34 36 28 Q32 40 24 42 Q16 40 12 28Z" fill="#fff6e6"/><circle cx="19" cy="25" r="2.2" fill="#2d2018"/><circle cx="29" cy="25" r="2.2" fill="#2d2018"/><circle cx="24" cy="33" r="2.5" fill="#2d2018"/></svg>',
+    duck: '<svg viewBox="0 0 48 48"><circle cx="24" cy="26" r="15" fill="#ffd95a" stroke="#c59418" stroke-width="2.2"/><circle cx="18" cy="23" r="2.2" fill="#322818"/><circle cx="30" cy="23" r="2.2" fill="#322818"/><ellipse cx="24" cy="30" rx="6" ry="3.6" fill="#ff8f3a" stroke="#c45c14" stroke-width="1.8"/></svg>',
+    cat: '<svg viewBox="0 0 48 48"><polygon points="11,22 14,9 22,16" fill="#ffb86c" stroke="#b8742a" stroke-width="2"/><polygon points="37,22 34,9 26,16" fill="#ffb86c" stroke="#b8742a" stroke-width="2"/><circle cx="24" cy="28" r="14" fill="#ffb86c" stroke="#b8742a" stroke-width="2.2"/><circle cx="19" cy="26" r="2.2" fill="#3a2717"/><circle cx="29" cy="26" r="2.2" fill="#3a2717"/><path d="M21 32 Q24 35 27 32" fill="none" stroke="#3a2717" stroke-width="2" stroke-linecap="round"/></svg>',
+    watermelon: '<svg viewBox="0 0 48 48"><circle cx="24" cy="25" r="17" fill="#3d9c5a" stroke="#24693a" stroke-width="2.5"/><path d="M16 10 Q20 25 16 40 M24 8 Q24 25 24 42 M32 10 Q28 25 32 40" stroke="#1e5930" stroke-width="3" fill="none"/></svg>',
+    pineapple: '<svg viewBox="0 0 48 48"><path d="M24 6 L19 16 L24 13 L29 16 Z M16 10 L21 17 M32 10 L27 17" fill="#46a35c" stroke="#2d753f" stroke-width="2"/><ellipse cx="24" cy="29" rx="12" ry="14" fill="#f7b733" stroke="#b87d14" stroke-width="2.2"/><path d="M16 24 L32 34 M32 24 L16 34" stroke="#c98918" stroke-width="1.8"/></svg>',
+    apple: '<svg viewBox="0 0 48 48"><path d="M24 16 C14 11 7 21 10 32 C13 42 20 44 24 41 C28 44 35 42 38 32 C41 21 34 11 24 16Z" fill="#ef5b5b" stroke="#b52d2d" stroke-width="2.2"/><path d="M24 16 Q25 10 29 8" stroke="#7d4a1e" stroke-width="2.8" fill="none" stroke-linecap="round"/><ellipse cx="30" cy="12" rx="5" ry="2.6" fill="#63be69" stroke="#37853d" stroke-width="1.5"/></svg>',
+    peach: '<svg viewBox="0 0 48 48"><path d="M24 14 C13 13 9 24 13 34 C16 41 22 43 24 43 C26 43 32 41 35 34 C39 24 35 13 24 14Z" fill="#ff9fb0" stroke="#cf5b72" stroke-width="2.2"/><path d="M24 15 Q26 27 24 42" stroke="#e47288" stroke-width="1.8" fill="none"/><ellipse cx="30" cy="12" rx="5" ry="2.6" fill="#63be69" stroke="#37853d" stroke-width="1.5"/></svg>',
+    pear: '<svg viewBox="0 0 48 48"><path d="M24 13 C29 13 31 19 32 23 C36 28 36 39 24 42 C12 39 12 28 16 23 C17 19 19 13 24 13Z" fill="#d9de54" stroke="#969c24" stroke-width="2.2"/><path d="M24 13 L26 8" stroke="#7d4a1e" stroke-width="2.5" stroke-linecap="round"/></svg>',
+    strawberry: '<svg viewBox="0 0 48 48"><path d="M24 42 C13 36 10 21 15 16 C19 13 29 13 33 16 C38 21 35 36 24 42Z" fill="#ff5468" stroke="#b82538" stroke-width="2.2"/><path d="M16 15 L24 11 L32 15 L27 18 L24 14 L21 18 Z" fill="#52b35d"/><circle cx="20" cy="24" r="1.4" fill="#ffe89e"/><circle cx="28" cy="24" r="1.4" fill="#ffe89e"/><circle cx="24" cy="31" r="1.4" fill="#ffe89e"/></svg>'
+  };
+
+  function iconSvg(name) { return ICONS[name] || ICONS.panda; }
+  function escHtml(s) {
+    return String(s === undefined || s === null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function reportProgress(extra) {
+    if (!cfg) return;
+    var payload = {
+      template: "word_problem_atelier",
+      mode: cfg.mode,
+      round: roundIdx + 1,
+      total_rounds: cfg.rounds.length,
+      completed: completed,
+      state: activeRoundState
+    };
+    if (extra) Object.keys(extra).forEach(function (k) { payload[k] = extra[k]; });
+    Kit.reportState(payload);
+  }
+
+  function speakText(text) {
+    if (!text) return;
+    Kit.speak(String(text), "zh-CN", { userInitiated: true });
+  }
+
+  function nextRoundOrFinish() {
+    if (completed || advancing) return;
+    if (roundIdx + 1 < cfg.rounds.length) {
+      advancing = true;
+      Kit.later(function () {
+        roundIdx += 1;
+        advancing = false;
+        renderRound();
+      }, 820);
+    } else {
+      completed = true;
+      Kit.progress(cfg.rounds.length, cfg.rounds.length);
+      Kit.confetti(34);
+      Kit.sfx.ok();
+      Kit.bobo("happy", 900);
+      var msg = cfg.takeaway || MODE_DEFAULTS[cfg.mode].takeaway;
+      Kit.flash("全关通过！");
+      Kit.say(msg, { text: msg, speak: true });
+      reportProgress({ completed: true });
+      if (run) {
+        run.finish({
+          completed: true,
+          mode: cfg.mode,
+          rounds_completed: cfg.rounds.length,
+          title: cfg.title
+        });
+      }
+    }
+  }
+
+  /* 公共两步骨架：Step1 物理操作解锁 → Step2 选答案 */
+  function createTwoStepShell(board, round) {
+    var stepsEl = Kit.h("div", { class: "wpa-steps" });
+    var arena = Kit.h("div", { class: "wpa-arena", testid: "wpa-arena" });
+    var ansBox = Kit.h("div", { class: "wpa-answer-box", testid: "wpa-answer-box" });
+    var lockMsg = Kit.h("div", { class: "wpa-lock-msg", testid: "wpa-lock-msg", text: "🔒 第 1 步：先动手操作上方教具验证关系，即可解锁答题！" });
+    var choicesRow = Kit.h("div", { class: "wpa-choices", testid: "wpa-choices" });
+    var noteBox = Kit.h("div", { class: "wpa-note", style: "display:none", testid: "wpa-explain" });
+    ansBox.append(lockMsg, choicesRow, noteBox);
+    board.append(stepsEl, arena, ansBox);
+
+    var unlocked = false;
+    var solved = false;
+    var choiceBtns = [];
+
+    function renderSteps() {
+      stepsEl.innerHTML = "";
+      stepsEl.appendChild(Kit.h("span", { class: "wpa-step " + (unlocked ? "done" : "active"), text: unlocked ? "① 物理建模 ✓" : "① 动手建模型" }));
+      stepsEl.appendChild(Kit.h("span", { class: "wpa-step " + (solved ? "done" : (unlocked ? "active" : "")), text: solved ? "② 算式通关 ✓" : "② 选算式与答案" }));
+    }
+
+    (round.choices || []).forEach(function (val) {
+      var btn = Kit.h("button", {
+        class: "wpa-choice",
+        type: "button",
+        disabled: true,
+        testid: "wpa-choice-" + val,
+        text: String(val) + " " + (round.unit || "")
+      });
+      btn.addEventListener("click", function () {
+        if (!unlocked || solved || completed) return;
+        run.touch();
+        if (val === round.answer) {
+          solved = true;
+          btn.classList.add("ok");
+          choiceBtns.forEach(function (b) { b.disabled = true; });
+          renderSteps();
+          noteBox.style.display = "block";
+          noteBox.textContent = "✨ 算式：" + round.formula + " — " + round.explanation;
+          Kit.sfx.step(roundIdx + 3);
+          Kit.bobo("happy", 600);
+          Kit.flash("答对啦！");
+          activeRoundState.solved = true;
+          reportProgress({ solved: true });
+          nextRoundOrFinish();
+        } else {
+          btn.classList.add("err", "shake");
+          run.wrong({ selected: val, expected: round.answer });
+          Kit.sfx.soft();
+          Kit.flash("再看一眼上方模型！", true);
+          Kit.later(function () { btn.classList.remove("shake"); }, 360);
+        }
+      });
+      choiceBtns.push(btn);
+      choicesRow.appendChild(btn);
+    });
+
+    renderSteps();
+
+    return {
+      arena: arena,
+      unlock: function (summaryText) {
+        if (unlocked) return;
+        unlocked = true;
+        activeRoundState.unlocked = true;
+        ansBox.classList.add("unlocked");
+        lockMsg.textContent = "✅ " + (summaryText || "模型验证成功！现在选出正确答案吧：");
+        choiceBtns.forEach(function (b) { b.disabled = false; });
+        renderSteps();
+        Kit.sfx.pop();
+        Kit.bobo("happy", 450);
+        reportProgress({ unlocked: true });
+        try { ansBox.scrollIntoView({ behavior: "instant", block: "nearest" }); } catch (e) {}
+      },
+      isUnlocked: function () { return unlocked; },
+      isSolved: function () { return solved; }
+    };
+  }
+
+  /* ==================== Mode 1: 排队小队列 (queue_line) ==================== */
+  function renderQueueLine(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var sub = round.subtype;
+    var heroIcon = round.hero_icon || "panda";
+    var peerIcon = round.peer_icon || "rabbit";
+    var fillerIcons = ["bear", "fox", "duck", "cat", "rabbit", "panda"].filter(function (k) { return k !== heroIcon && k !== peerIcon; });
+
+    var statusPill = Kit.h("div", { class: "wpa-pill info", testid: "wpa-q-status" });
+    var lineEl = Kit.h("div", { class: "q-line", testid: "wpa-q-line" });
+    var ctrlRow = Kit.h("div", { class: "wpa-ctrl-row" });
+    arena.append(statusPill, lineEl, ctrlRow);
+
+    if (sub === "total_by_front_back") {
+      var curFront = 0, curBack = 0;
+      activeRoundState = { mode: "queue_line", subtype: sub, curFront: 0, curBack: 0, unlocked: false };
+
+      function drawFB() {
+        lineEl.innerHTML = "";
+        for (var i = 0; i < curFront; i++) {
+          var s = Kit.h("div", { class: "q-slot" });
+          s.innerHTML = iconSvg(fillerIcons[i % fillerIcons.length]);
+          s.appendChild(Kit.h("span", { class: "q-idx", text: "前" + (i + 1) }));
+          lineEl.appendChild(s);
+        }
+        var hs = Kit.h("div", { class: "q-slot hero", testid: "wpa-q-hero" });
+        hs.innerHTML = iconSvg(heroIcon);
+        hs.appendChild(Kit.h("span", { class: "q-tag", text: round.hero_name }));
+        lineEl.appendChild(hs);
+        for (var j = 0; j < curBack; j++) {
+          var bs = Kit.h("div", { class: "q-slot" });
+          bs.innerHTML = iconSvg(fillerIcons[(j + 2) % fillerIcons.length]);
+          bs.appendChild(Kit.h("span", { class: "q-idx", text: "后" + (j + 1) }));
+          lineEl.appendChild(bs);
+        }
+        activeRoundState.curFront = curFront;
+        activeRoundState.curBack = curBack;
+        var matched = (curFront === round.front && curBack === round.back);
+        statusPill.className = "wpa-pill " + (matched ? "ok" : "info");
+        statusPill.textContent = "前面 " + curFront + " 位 + " + round.hero_name + " 1 位 + 后面 " + curBack + " 位（目标：前 " + round.front + " 后 " + round.back + "）";
+        if (matched) shell.unlock("排好啦！前 " + round.front + " + 主角 1 + 后 " + round.back + "，快选总人数！");
+      }
+
+      var bFAdd = Kit.h("button", { class: "wbtn sky", type: "button", testid: "wpa-q-front-inc", text: "➕ 前面排 1 位" });
+      var bFSub = Kit.h("button", { class: "wbtn paper", type: "button", testid: "wpa-q-front-dec", text: "➖ 前面减 1" });
+      var bBAdd = Kit.h("button", { class: "wbtn jade", type: "button", testid: "wpa-q-back-inc", text: "➕ 后面排 1 位" });
+      var bBSub = Kit.h("button", { class: "wbtn paper", type: "button", testid: "wpa-q-back-dec", text: "➖ 后面减 1" });
+      bFAdd.addEventListener("click", function () { if (curFront < 10) { curFront++; Kit.sfx.tap(); drawFB(); } });
+      bFSub.addEventListener("click", function () { if (curFront > 0) { curFront--; Kit.sfx.tap(); drawFB(); } });
+      bBAdd.addEventListener("click", function () { if (curBack < 10) { curBack++; Kit.sfx.tap(); drawFB(); } });
+      bBSub.addEventListener("click", function () { if (curBack > 0) { curBack--; Kit.sfx.tap(); drawFB(); } });
+      ctrlRow.append(bFAdd, bFSub, bBAdd, bBSub);
+      drawFB();
+    } else if (sub === "total_by_ranks") {
+      var total = round.from_front + round.from_back - 1;
+      var markedPos = null;
+      var scanned = false;
+      activeRoundState = { mode: "queue_line", subtype: sub, markedPos: null, scanned: false, unlocked: false };
+
+      function drawRanks() {
+        lineEl.innerHTML = "";
+        for (var pos = 1; pos <= total; pos++) {
+          (function (p) {
+            var isHero = (markedPos === p);
+            var cls = "q-slot" + (isHero ? (scanned ? " double-hl" : " hero") : (scanned ? " mid-hl" : ""));
+            var btn = Kit.h("button", { class: cls, type: "button", testid: "wpa-q-slot-" + p });
+            btn.innerHTML = iconSvg(isHero ? heroIcon : fillerIcons[p % fillerIcons.length]);
+            btn.appendChild(Kit.h("span", { class: "q-idx", text: "第" + p + "位" }));
+            if (isHero) btn.appendChild(Kit.h("span", { class: "q-tag", text: scanned ? "数了2次!" : round.hero_name }));
+            btn.addEventListener("click", function () {
+              run.touch();
+              if (p === round.from_front) {
+                markedPos = p;
+                activeRoundState.markedPos = p;
+                Kit.sfx.step(2);
+                drawRanks();
+              } else {
+                btn.classList.add("shake");
+                Kit.sfx.soft();
+                Kit.flash("从前往后数第 " + round.from_front + " 位在哪里呢？", true);
+                Kit.later(function () { btn.classList.remove("shake"); }, 350);
+              }
+            });
+            lineEl.appendChild(btn);
+          })(pos);
+        }
+        if (!markedPos) {
+          statusPill.className = "wpa-pill info";
+          statusPill.textContent = "先点出从前往后第 " + round.from_front + " 位放上「" + round.hero_name + "」";
+        } else if (!scanned) {
+          statusPill.className = "wpa-pill info";
+          statusPill.textContent = "已放好「" + round.hero_name + "」！再点「双向数一数」看它被数了几次";
+        } else {
+          statusPill.className = "wpa-pill ok";
+          statusPill.textContent = "从前数 " + round.from_front + " 位、从后数 " + round.from_back + " 位，「" + round.hero_name + "」被重复数了 2 次！";
+        }
+        scanBtn.disabled = !markedPos || scanned;
+      }
+
+      var scanBtn = Kit.h("button", { class: "wbtn plum", type: "button", disabled: true, testid: "wpa-q-scan", text: "🔍 从前、从后双向数一数" });
+      scanBtn.addEventListener("click", function () {
+        if (!markedPos || scanned) return;
+        scanned = true;
+        activeRoundState.scanned = true;
+        drawRanks();
+        shell.unlock("主角重复数了 1 次要减 1！快选出总人数：");
+      });
+      ctrlRow.append(scanBtn);
+      drawRanks();
+    } else {
+      var tot = round.total || (Math.max(round.pos_a, round.pos_b) + 1);
+      var pickedA = false, pickedB = false;
+      var lo = Math.min(round.pos_a, round.pos_b), hi = Math.max(round.pos_a, round.pos_b);
+      activeRoundState = { mode: "queue_line", subtype: sub, pickedA: false, pickedB: false, unlocked: false };
+
+      function drawBetween() {
+        lineEl.innerHTML = "";
+        for (var pos = 1; pos <= tot; pos++) {
+          (function (p) {
+            var isA = pickedA && p === round.pos_a;
+            var isB = pickedB && p === round.pos_b;
+            var isMid = pickedA && pickedB && p > lo && p < hi;
+            var cls = "q-slot" + (isA ? " hero" : isB ? " peer" : isMid ? " mid-hl" : "");
+            var btn = Kit.h("button", { class: cls, type: "button", testid: "wpa-q-slot-" + p });
+            btn.innerHTML = iconSvg(isA ? heroIcon : isB ? peerIcon : fillerIcons[p % fillerIcons.length]);
+            btn.appendChild(Kit.h("span", { class: "q-idx", text: "第" + p + "位" }));
+            if (isA) btn.appendChild(Kit.h("span", { class: "q-tag", text: round.hero_name }));
+            else if (isB) btn.appendChild(Kit.h("span", { class: "q-tag", text: round.peer_name || "小伙伴" }));
+            else if (isMid) btn.appendChild(Kit.h("span", { class: "q-tag", text: "中间第" + (p - lo) }));
+            btn.addEventListener("click", function () {
+              run.touch();
+              if (!pickedA && p === round.pos_a) {
+                pickedA = true; activeRoundState.pickedA = true; Kit.sfx.step(2); drawBetween();
+              } else if (!pickedB && p === round.pos_b) {
+                pickedB = true; activeRoundState.pickedB = true; Kit.sfx.step(3); drawBetween();
+              } else {
+                btn.classList.add("shake"); Kit.sfx.soft();
+                Kit.flash("分别点第 " + round.pos_a + " 位和第 " + round.pos_b + " 位哦！", true);
+                Kit.later(function () { btn.classList.remove("shake"); }, 350);
+              }
+            });
+            lineEl.appendChild(btn);
+          })(pos);
+        }
+        if (pickedA && pickedB) {
+          statusPill.className = "wpa-pill ok";
+          statusPill.textContent = "高亮区间就是两人之间（不含甲乙），一共 " + (hi - lo - 1) + " 位！";
+          shell.unlock("中间区间已全部亮起！快选出两人之间的人数：");
+        } else {
+          statusPill.className = "wpa-pill info";
+          statusPill.textContent = "请在队列中点出第 " + round.pos_a + " 位（" + round.hero_name + "）和第 " + round.pos_b + " 位（" + (round.peer_name || "小伙伴") + "）";
+        }
+      }
+      drawBetween();
+    }
+  }
+
+  /* ==================== Mode 2: 天平等量代换 (balance_sub) ==================== */
+  function renderBalanceSub(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var sub = round.subtype;
+    var ruleBar = Kit.h("div", { class: "wpa-pill info", testid: "wpa-bal-rule" });
+    var svgWrap = Kit.h("div", { class: "wpa-svg-wrap" });
+    var ctrlRow = Kit.h("div", { class: "wpa-ctrl-row" });
+    arena.append(ruleBar, svgWrap, ctrlRow);
+
+    function renderScaleSvg(leftLabel, rightLabel, diffWeight, balanced, leftCountTxt, rightCountTxt) {
+      var tilt = balanced ? 0 : Kit.clamp(diffWeight * 4.5, -13, 13);
+      var col = balanced ? "#2f8554" : "#d95b3d";
+      svgWrap.innerHTML =
+        '<svg viewBox="0 0 420 156" role="img" aria-label="物理天平">' +
+        '<rect x="148" y="138" width="124" height="12" rx="6" fill="#9c6a32"/>' +
+        '<rect x="204" y="34" width="12" height="106" rx="5" fill="#ba8240"/>' +
+        '<polygon points="210,18 202,34 218,34" fill="' + col + '"/>' +
+        '<circle cx="210" cy="38" r="7" fill="' + col + '"/>' +
+        '<g transform="rotate(' + tilt.toFixed(1) + ' 210 38)">' +
+          '<line x1="66" y1="38" x2="354" y2="38" stroke="#7d4f1e" stroke-width="7" stroke-linecap="round"/>' +
+          '<line x1="78" y1="38" x2="54" y2="96" stroke="#a67c46" stroke-width="2.5"/>' +
+          '<line x1="78" y1="38" x2="102" y2="96" stroke="#a67c46" stroke-width="2.5"/>' +
+          '<path d="M36 96 Q78 114 120 96 Z" fill="#f0a244" stroke="#b36c1b" stroke-width="2.5"/>' +
+          '<rect x="28" y="54" width="100" height="38" rx="10" fill="#fffaf0" stroke="#d8b57d" stroke-width="2"/>' +
+          '<text x="78" y="71" text-anchor="middle" font-size="13" font-weight="800" fill="#4a3117" id="wpa-svg-left-top"></text>' +
+          '<text x="78" y="87" text-anchor="middle" font-size="12" font-weight="800" fill="#b84a28" id="wpa-svg-left-sub"></text>' +
+          '<line x1="342" y1="38" x2="318" y2="96" stroke="#a67c46" stroke-width="2.5"/>' +
+          '<line x1="342" y1="38" x2="366" y2="96" stroke="#a67c46" stroke-width="2.5"/>' +
+          '<path d="M300 96 Q342 114 384 96 Z" fill="' + (balanced ? "#4da876" : "#539ed8") + '" stroke="#28648f" stroke-width="2.5"/>' +
+          '<rect x="292" y="54" width="100" height="38" rx="10" fill="#fffaf0" stroke="#9fc4df" stroke-width="2"/>' +
+          '<text x="342" y="71" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4466" id="wpa-svg-right-top"></text>' +
+          '<text x="342" y="87" text-anchor="middle" font-size="12" font-weight="800" fill="#2f8554" id="wpa-svg-right-sub"></text>' +
+        '</g>' +
+        '<text x="210" y="132" text-anchor="middle" font-size="13" font-weight="900" fill="' + col + '">' +
+        (balanced ? "⚖️ 完美平衡！" : (diffWeight > 0 ? "⬅ 左盘更重，右盘再放些" : "➡ 右盘更重，取走一些")) +
+        '</text></svg>';
+      var lt = svgWrap.querySelector("#wpa-svg-left-top");
+      var ls = svgWrap.querySelector("#wpa-svg-left-sub");
+      var rt = svgWrap.querySelector("#wpa-svg-right-top");
+      var rs = svgWrap.querySelector("#wpa-svg-right-sub");
+      if (lt) lt.textContent = leftLabel;
+      if (ls) ls.textContent = leftCountTxt;
+      if (rt) rt.textContent = rightLabel;
+      if (rs) rs.textContent = rightCountTxt;
+    }
+
+    if (sub === "direct_scale") {
+      var expected = (round.query_count * round.right_count) / round.left_count;
+      var curRight = 0;
+      ruleBar.textContent = "已知：" + round.left_count + " 个" + round.item_a.name + " ＝ " + round.right_count + " 个" + round.item_b.name;
+      activeRoundState = { mode: "balance_sub", subtype: sub, curRight: 0, target: expected, unlocked: false };
+
+      function drawDirect() {
+        var bal = (curRight === expected);
+        activeRoundState.curRight = curRight;
+        renderScaleSvg(
+          round.query_count + " 个" + round.item_a.name,
+          curRight + " 个" + round.item_b.name,
+          expected - curRight,
+          bal,
+          "目标左盘",
+          bal ? "刚好相等！" : "继续配平"
+        );
+        if (bal) shell.unlock("天平平衡啦！" + round.query_count + " 个" + round.item_a.name + " ＝ " + expected + " 个" + round.item_b.name + "！");
+      }
+
+      var bAdd = Kit.h("button", { class: "wbtn jade", type: "button", testid: "wpa-bal-add", text: "➕ 右盘放 1 个" + round.item_b.name });
+      var bSub = Kit.h("button", { class: "wbtn paper", type: "button", testid: "wpa-bal-sub", text: "➖ 取走 1 个" });
+      var bGrp = Kit.h("button", { class: "wbtn sky", type: "button", testid: "wpa-bal-add-group", text: "✨ 换一组（+" + round.right_count + "）" });
+      bAdd.addEventListener("click", function () { if (curRight < 28) { curRight++; Kit.sfx.tap(); drawDirect(); } });
+      bSub.addEventListener("click", function () { if (curRight > 0) { curRight--; Kit.sfx.tap(); drawDirect(); } });
+      bGrp.addEventListener("click", function () { if (curRight + round.right_count <= 28) { curRight += round.right_count; Kit.sfx.step(2); drawDirect(); } });
+      ctrlRow.append(bAdd, bGrp, bSub);
+      drawDirect();
+    } else if (sub === "chain_scale") {
+      var step1Done = false;
+      var midB = round.query_a * round.a_to_b;
+      var targetC = midB * round.b_to_c;
+      var curC = 0;
+      var cName = (round.item_c && round.item_c.name) || "小砝码";
+      ruleBar.textContent = "已知：1 " + round.item_a.name + "＝" + round.a_to_b + " " + round.item_b.name + "，1 " + round.item_b.name + "＝" + round.b_to_c + " " + cName;
+      activeRoundState = { mode: "balance_sub", subtype: sub, step1Done: false, curC: 0, target: targetC, unlocked: false };
+
+      function drawChain() {
+        var bal = step1Done && (curC === targetC);
+        activeRoundState.step1Done = step1Done;
+        activeRoundState.curC = curC;
+        renderScaleSvg(
+          step1Done ? (midB + " 个" + round.item_b.name) : (round.query_a + " 个" + round.item_a.name),
+          curC + " 个" + cName,
+          targetC - curC,
+          bal,
+          step1Done ? "已替换成" + round.item_b.name : "先换成" + round.item_b.name,
+          bal ? "连环配平！" : "放 " + cName
+        );
+        bStep1.disabled = step1Done;
+        bAddC.disabled = !step1Done;
+        bGrpC.disabled = !step1Done;
+        bSubC.disabled = !step1Done || curC <= 0;
+        if (bal) shell.unlock("两步连环代换平衡啦！共需要 " + targetC + " 个" + cName + "！");
+      }
+
+      var bStep1 = Kit.h("button", { class: "wbtn gold", type: "button", testid: "wpa-bal-step1", text: "🔄 第一步：把" + round.item_a.name + "换成" + round.item_b.name });
+      var bGrpC = Kit.h("button", { class: "wbtn sky", type: "button", disabled: true, testid: "wpa-bal-add-group", text: "✨ 放 1 组（+" + round.b_to_c + " " + cName + "）" });
+      var bAddC = Kit.h("button", { class: "wbtn jade", type: "button", disabled: true, testid: "wpa-bal-add", text: "➕ 放 1 个" + cName });
+      var bSubC = Kit.h("button", { class: "wbtn paper", type: "button", disabled: true, testid: "wpa-bal-sub", text: "➖ 取走 1 个" });
+      bStep1.addEventListener("click", function () { step1Done = true; Kit.sfx.pop(); drawChain(); });
+      bGrpC.addEventListener("click", function () { if (curC + round.b_to_c <= 36) { curC += round.b_to_c; Kit.sfx.step(2); drawChain(); } });
+      bAddC.addEventListener("click", function () { if (curC < 36) { curC++; Kit.sfx.tap(); drawChain(); } });
+      bSubC.addEventListener("click", function () { if (curC > 0) { curC--; Kit.sfx.tap(); drawChain(); } });
+      ctrlRow.append(bStep1, bGrpC, bAddC, bSubC);
+      drawChain();
+    } else {
+      var transformed = false;
+      var hasRatio = round.ratio !== undefined && round.ratio !== null;
+      var valB = hasRatio ? (round.sum_ab / (round.ratio + 1)) : ((round.sum_ab - round.diff_ab) / 2);
+      var valA = round.sum_ab - valB;
+      var unitCount = hasRatio ? (round.ratio + 1) : 2;
+      var rhsTarget = hasRatio ? round.sum_ab : (round.sum_ab - round.diff_ab);
+      var curBGuess = Math.max(1, valB - 2);
+      ruleBar.textContent = hasRatio
+        ? ("已知：" + round.item_a.name + "＋" + round.item_b.name + "＝" + round.sum_ab + "，且 1 " + round.item_a.name + "＝" + round.ratio + " " + round.item_b.name)
+        : ("已知：" + round.item_a.name + "＋" + round.item_b.name + "＝" + round.sum_ab + "，且 " + round.item_a.name + "－" + round.item_b.name + "＝" + round.diff_ab);
+      activeRoundState = { mode: "balance_sub", subtype: sub, transformed: false, curB: curBGuess, targetB: valB, unlocked: false };
+
+      function drawSumDiff() {
+        var curLeftSum = transformed ? (unitCount * curBGuess) : 0;
+        var bal = transformed && (curLeftSum === rhsTarget);
+        activeRoundState.transformed = transformed;
+        activeRoundState.curB = curBGuess;
+        renderScaleSvg(
+          transformed ? (unitCount + " 个" + round.item_b.name + " ＝ " + curLeftSum) : (round.item_a.name + " ＋ " + round.item_b.name),
+          "目标重量 " + (transformed ? rhsTarget : round.sum_ab),
+          transformed ? (rhsTarget - curLeftSum) : 3,
+          bal,
+          transformed ? ("试 1个" + round.item_b.name + "=" + curBGuess) : "先点代换统一",
+          bal ? (round.item_b.name + "=" + valB + "，" + round.item_a.name + "=" + valA) : "调大或调小"
+        );
+        bTrans.disabled = transformed;
+        bInc.disabled = !transformed;
+        bDec.disabled = !transformed || curBGuess <= 1;
+        if (bal) shell.unlock("平衡推算成功！" + round.item_b.name + "=" + valB + "，" + round.item_a.name + "=" + valA + "！");
+      }
+
+      var bTrans = Kit.h("button", { class: "wbtn gold", type: "button", testid: "wpa-bal-transform", text: hasRatio ? ("🔄 把" + round.item_a.name + "替换成" + round.ratio + "个" + round.item_b.name) : ("🔄 两边减去差值 " + round.diff_ab) });
+      var bInc = Kit.h("button", { class: "wbtn jade", type: "button", disabled: true, testid: "wpa-bal-add", text: "➕ 1个" + round.item_b.name + " +1" });
+      var bDec = Kit.h("button", { class: "wbtn paper", type: "button", disabled: true, testid: "wpa-bal-sub", text: "➖ 1个" + round.item_b.name + " -1" });
+      bTrans.addEventListener("click", function () { transformed = true; Kit.sfx.pop(); drawSumDiff(); });
+      bInc.addEventListener("click", function () { if (curBGuess < 120) { curBGuess++; Kit.sfx.tap(); drawSumDiff(); } });
+      bDec.addEventListener("click", function () { if (curBGuess > 1) { curBGuess--; Kit.sfx.tap(); drawSumDiff(); } });
+      ctrlRow.append(bTrans, bInc, bDec);
+      drawSumDiff();
+    }
+  }
+
+  /* ==================== Mode 3: 动态线段图 (bar_model) ==================== */
+  function renderBarModel(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var sub = round.subtype;
+    var infoPill = Kit.h("div", { class: "wpa-pill info", testid: "wpa-bar-status" });
+    var svgWrap = Kit.h("div", { class: "wpa-svg-wrap" });
+    var ctrlRow = Kit.h("div", { class: "wpa-ctrl-row" });
+    arena.append(infoPill, svgWrap, ctrlRow);
+
+    if (sub === "sum_diff") {
+      var cutDone = false, splitDone = false;
+      var small = (round.total - round.diff) / 2;
+      var large = (round.total + round.diff) / 2;
+      activeRoundState = { mode: "bar_model", subtype: sub, cutDone: false, splitDone: false, unlocked: false };
+
+      function drawSD() {
+        var baseW = 190, diffW = 90;
+        var svg = '<svg viewBox="0 0 460 144">' +
+          '<text x="14" y="42" font-size="14" font-weight="800" fill="#225580">' + escHtml(Kit.str(round.label_small, "小数", 12)) + '</text>' +
+          '<rect x="92" y="22" width="' + baseW + '" height="30" rx="8" fill="#5aa8e2" stroke="#296ea3" stroke-width="2.5"/>' +
+          '<text x="' + (92 + baseW / 2) + '" y="42" text-anchor="middle" font-size="14" font-weight="900" fill="#fff">' + (splitDone ? small : "1 份") + '</text>' +
+          '<text x="14" y="98" font-size="14" font-weight="800" fill="#9c4618">' + escHtml(Kit.str(round.label_large, "大数", 12)) + '</text>' +
+          '<rect x="92" y="78" width="' + baseW + '" height="30" rx="8" fill="#f09a43" stroke="#b56516" stroke-width="2.5"/>' +
+          '<text x="' + (92 + baseW / 2) + '" y="98" text-anchor="middle" font-size="14" font-weight="900" fill="#fff">' + (splitDone ? small : "1 份") + '</text>' +
+          '<rect x="' + (92 + baseW + (cutDone ? 12 : 0)) + '" y="78" width="' + diffW + '" height="30" rx="8" fill="' + (cutDone ? "#ffe3d8" : "#e36446") + '" stroke="#b83b1f" stroke-width="2.5" ' + (cutDone ? 'stroke-dasharray="6 4"' : '') + '/>' +
+          '<text x="' + (92 + baseW + (cutDone ? 12 : 0) + diffW / 2) + '" y="98" text-anchor="middle" font-size="13" font-weight="900" fill="' + (cutDone ? "#b83b1f" : "#fff") + '">多 ' + round.diff + '</text>' +
+          '<path d="M402 22 Q416 22 416 65 Q416 108 402 108" fill="none" stroke="#476680" stroke-width="3"/>' +
+          '<text x="424" y="69" font-size="13" font-weight="900" fill="#2c4e6b">共' + round.total + '</text>' +
+          '<text x="230" y="132" text-anchor="middle" font-size="13" font-weight="900" fill="#246e42">' +
+          (splitDone ? ("两份等长共 " + (round.total - round.diff) + " → 每份 = " + small + "，大数 = " + large) : (cutDone ? ("截去多出的 " + round.diff + "，剩下 2 段一样长共 " + (round.total - round.diff)) : ("先截去大数多出的 " + round.diff + "，让两条线段一样长！"))) +
+          '</text></svg>';
+        svgWrap.innerHTML = svg;
+        bCut.disabled = cutDone;
+        bSplit.disabled = !cutDone || splitDone;
+        infoPill.className = "wpa-pill " + (splitDone ? "ok" : "info");
+        infoPill.textContent = splitDone ? ("已求出：小=" + small + "，大=" + large) : (cutDone ? "两条线段齐平啦！再平均分成 2 份" : "第 1 步：截去多出的差值 " + round.diff);
+      }
+
+      var bCut = Kit.h("button", { class: "wbtn gold", type: "button", testid: "wpa-bar-cut", text: "✂️ 截去多出的 " + round.diff });
+      var bSplit = Kit.h("button", { class: "wbtn jade", type: "button", disabled: true, testid: "wpa-bar-split", text: "➗ 平均分成 2 等份" });
+      bCut.addEventListener("click", function () { cutDone = true; activeRoundState.cutDone = true; Kit.sfx.pop(); drawSD(); });
+      bSplit.addEventListener("click", function () { splitDone = true; activeRoundState.splitDone = true; drawSD(); shell.unlock("线段图对齐并分出每份啦！快选正确答案："); });
+      ctrlRow.append(bCut, bSplit);
+      drawSD();
+    } else {
+      var mult = round.mult;
+      var extra = round.extra || 0;
+      var isSum = (sub === "sum_mult");
+      var parts = isSum ? (mult + 1) : (mult - 1);
+      var baseVal = isSum ? (round.total - extra) : (round.diff - extra);
+      var smallV = baseVal / parts;
+      var largeV = smallV * mult + extra;
+      var curSlices = 1;
+      var extraMarked = (extra === 0);
+      var unitShown = false;
+      activeRoundState = { mode: "bar_model", subtype: sub, curSlices: 1, targetSlices: mult, extraMarked: extraMarked, unitShown: false, unlocked: false };
+
+      function drawMult() {
+        var segW = Math.min(62, Math.floor(270 / Math.max(mult, 2)));
+        var smallBar = '<rect x="92" y="22" width="' + segW + '" height="30" rx="7" fill="#5aa8e2" stroke="#296ea3" stroke-width="2.5"/>' +
+          '<text x="' + (92 + segW / 2) + '" y="42" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">' + (unitShown ? smallV : "1份") + '</text>';
+        var largeBars = "";
+        for (var k = 0; k < curSlices; k++) {
+          var bx = 92 + k * (segW + 3);
+          largeBars += '<rect x="' + bx + '" y="76" width="' + segW + '" height="30" rx="7" fill="#f09a43" stroke="#b56516" stroke-width="2.5"/>' +
+            '<text x="' + (bx + segW / 2) + '" y="96" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">' + (unitShown ? smallV : ("第" + (k + 1) + "份")) + '</text>';
+        }
+        var extraSvg = "";
+        if (extra !== 0) {
+          var ex = 92 + curSlices * (segW + 3) + 4;
+          extraSvg = '<rect x="' + ex + '" y="76" width="58" height="30" rx="7" fill="' + (extraMarked ? "#e0674a" : "#f5d7c8") + '" stroke="#a83b22" stroke-width="2" ' + (extraMarked ? '' : 'stroke-dasharray="5 3"') + '/>' +
+            '<text x="' + (ex + 29) + '" y="96" text-anchor="middle" font-size="12" font-weight="900" fill="' + (extraMarked ? "#fff" : "#a83b22") + '">' + (extra > 0 ? ("+" + extra) : String(extra)) + '</text>';
+        }
+        var summaryTxt = isSum
+          ? ("合计 " + round.total + (extra !== 0 ? ("，调齐后 " + baseVal + " ÷ " + parts + " 份") : (" ÷ " + parts + " 份")))
+          : ("相差 " + round.diff + (extra !== 0 ? ("，调齐后 " + baseVal + " ÷ " + parts + " 份") : (" ÷ " + parts + " 份")));
+        svgWrap.innerHTML = '<svg viewBox="0 0 460 142">' +
+          '<text x="12" y="42" font-size="14" font-weight="800" fill="#225580">' + escHtml(Kit.str(round.label_small, "小数", 12)) + '</text>' +
+          smallBar +
+          '<text x="12" y="96" font-size="14" font-weight="800" fill="#9c4618">' + escHtml(Kit.str(round.label_large, "大数", 12)) + '</text>' +
+          largeBars + extraSvg +
+          '<text x="230" y="132" text-anchor="middle" font-size="13" font-weight="900" fill="#246e42">' +
+          escHtml(unitShown ? ("每 1 份 = " + smallV + "，" + round.label_large + " = " + largeV) : (summaryTxt + "（已拉出 " + curSlices + "/" + mult + " 份）")) +
+          '</text></svg>';
+
+        activeRoundState.curSlices = curSlices;
+        activeRoundState.extraMarked = extraMarked;
+        activeRoundState.unitShown = unitShown;
+        bSlice.disabled = (curSlices >= mult);
+        if (bExtra) bExtra.disabled = (curSlices < mult || extraMarked);
+        bUnit.disabled = (curSlices < mult || !extraMarked || unitShown);
+        infoPill.className = "wpa-pill " + (unitShown ? "ok" : "info");
+        infoPill.textContent = unitShown
+          ? ("1 份 = " + smallV + "，" + round.label_large + " = " + largeV)
+          : (curSlices < mult ? ("把「" + round.label_large + "」拉长切出 " + mult + " 等份（当前 " + curSlices + " 份）") : (!extraMarked ? "再标出多/少出的尾巴段" : "点「算出 1 份」点亮每份数值！"));
+      }
+
+      var bSlice = Kit.h("button", { class: "wbtn sky", type: "button", testid: "wpa-bar-slice", text: "➕ 切出 1 等份（目标 " + mult + " 份）" });
+      bSlice.addEventListener("click", function () { if (curSlices < mult) { curSlices++; Kit.sfx.step(curSlices); drawMult(); } });
+      ctrlRow.appendChild(bSlice);
+      var bExtra = null;
+      if (extra !== 0) {
+        bExtra = Kit.h("button", { class: "wbtn gold", type: "button", disabled: true, testid: "wpa-bar-extra", text: "✨ 标出" + (extra > 0 ? ("多出的 " + extra) : ("少出的 " + Math.abs(extra))) });
+        bExtra.addEventListener("click", function () { extraMarked = true; Kit.sfx.pop(); drawMult(); });
+        ctrlRow.appendChild(bExtra);
+      }
+      var bUnit = Kit.h("button", { class: "wbtn jade", type: "button", disabled: true, testid: "wpa-bar-unit", text: "🔍 算出 1 份的长度" });
+      bUnit.addEventListener("click", function () {
+        unitShown = true;
+        drawMult();
+        shell.unlock("线段图每份数值清晰显现！请选出正确答案：");
+      });
+      ctrlRow.appendChild(bUnit);
+      drawMult();
+    }
+  }
+
+  /* ==================== Mode 4: 鸡兔抬脚动画 (chicken_rabbit) ==================== */
+  function renderChickenRabbit(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var heads = round.heads;
+    var targetLegs = round.legs;
+    var sLegs = round.small_legs || 2;
+    var bLegs = round.big_legs || 4;
+    var sLabel = round.small_label || "小鸡";
+    var bLabel = round.big_label || "小兔";
+    var legUnit = round.leg_unit || "只脚";
+    var scene = round.scene_kind || "farm";
+
+    var whistled = false;
+    var bigCount = 0;
+    var targetBig = (targetLegs - heads * sLegs) / (bLegs - sLegs);
+    activeRoundState = { mode: "chicken_rabbit", whistled: false, bigCount: 0, targetBig: targetBig, unlocked: false };
+
+    var meterPill = Kit.h("div", { class: "wpa-pill info", testid: "wpa-cr-meter" });
+    var grid = Kit.h("div", { class: "cr-grid", testid: "wpa-cr-grid" });
+    var ctrlRow = Kit.h("div", { class: "wpa-ctrl-row" });
+    arena.append(meterPill, grid, ctrlRow);
+
+    function critterSvg(isBig, lifted) {
+      var legY = lifted ? 34 : 43;
+      if (scene === "boat") {
+        return '<svg viewBox="0 0 56 48">' +
+          '<path d="M6 30 Q28 42 50 30 L44 38 Q28 44 12 38 Z" fill="' + (isBig ? "#d96b38" : "#4b9cd3") + '" stroke="#2c4358" stroke-width="2"/>' +
+          '<rect x="16" y="16" width="24" height="14" rx="4" fill="' + (isBig ? "#ffe1b8" : "#dff2ff") + '" stroke="#4a5f70" stroke-width="2"/>' +
+          '<text x="28" y="27" text-anchor="middle" font-size="11" font-weight="900" fill="#2c3e50">' + (isBig ? bLegs : sLegs) + '人</text></svg>';
+      }
+      if (scene === "bike") {
+        return '<svg viewBox="0 0 56 48">' +
+          '<rect x="10" y="16" width="36" height="16" rx="6" fill="' + (isBig ? "#e67e22" : "#3498db") + '" stroke="#2c3e50" stroke-width="2"/>' +
+          '<circle cx="17" cy="' + (lifted ? 33 : 38) + '" r="5" fill="#34495e"/><circle cx="39" cy="' + (lifted ? 33 : 38) + '" r="5" fill="#34495e"/>' +
+          (isBig ? '<circle cx="28" cy="' + (lifted ? 33 : 38) + '" r="4.5" fill="#e74c3c"/>' : '') +
+          '<text x="28" y="28" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">' + (isBig ? bLegs : sLegs) + '轮</text></svg>';
+      }
+      if (isBig) {
+        return '<svg viewBox="0 0 56 48">' +
+          '<ellipse cx="22" cy="11" rx="3.5" ry="8" fill="#fff" stroke="#c08080" stroke-width="1.8"/>' +
+          '<ellipse cx="34" cy="11" rx="3.5" ry="8" fill="#fff" stroke="#c08080" stroke-width="1.8"/>' +
+          '<ellipse cx="28" cy="26" rx="14" ry="11" fill="#fff6f6" stroke="#c08080" stroke-width="2"/>' +
+          '<circle cx="23" cy="24" r="2" fill="#3a2525"/><circle cx="33" cy="24" r="2" fill="#3a2525"/>' +
+          '<line x1="17" y1="35" x2="15" y2="' + legY + '" stroke="#b86b52" stroke-width="3" stroke-linecap="round"/>' +
+          '<line x1="24" y1="36" x2="23" y2="43" stroke="#b86b52" stroke-width="3" stroke-linecap="round"/>' +
+          '<line x1="32" y1="36" x2="33" y2="43" stroke="#b86b52" stroke-width="3" stroke-linecap="round"/>' +
+          '<line x1="39" y1="35" x2="41" y2="' + legY + '" stroke="#b86b52" stroke-width="3" stroke-linecap="round"/>' +
+          '</svg>';
+      }
+      return '<svg viewBox="0 0 56 48">' +
+        '<circle cx="28" cy="24" r="12" fill="#ffd95a" stroke="#c7911a" stroke-width="2"/>' +
+        '<polygon points="39,23 46,26 39,29" fill="#f07f2e"/>' +
+        '<circle cx="31" cy="21" r="2" fill="#332515"/>' +
+        '<line x1="24" y1="35" x2="21" y2="' + legY + '" stroke="#c77d1a" stroke-width="3" stroke-linecap="round"/>' +
+        '<line x1="32" y1="35" x2="35" y2="' + legY + '" stroke="#c77d1a" stroke-width="3" stroke-linecap="round"/>' +
+        '</svg>';
+    }
+
+    function drawCR() {
+      grid.innerHTML = "";
+      var smallCount = heads - bigCount;
+      var curLegs = smallCount * sLegs + bigCount * bLegs;
+      var diff = targetLegs - curLegs;
+      activeRoundState.whistled = whistled;
+      activeRoundState.bigCount = bigCount;
+
+      for (var i = 0; i < heads; i++) {
+        (function (idx) {
+          var isBig = idx < bigCount;
+          var card = Kit.h("button", {
+            class: "cr-card" + (isBig ? " big" : "") + (whistled ? " lifted" : ""),
+            type: "button",
+            testid: "wpa-cr-item-" + (idx + 1)
+          });
+          card.innerHTML = critterSvg(isBig, whistled);
+          card.appendChild(Kit.h("span", { text: (isBig ? bLabel : sLabel) + "·" + (isBig ? bLegs : sLegs) }));
+          card.addEventListener("click", function () {
+            if (!whistled) {
+              Kit.flash("先点「吹哨抬脚」启动假设法！", true);
+              return;
+            }
+            run.touch();
+            if (isBig) bigCount = Math.max(0, bigCount - 1);
+            else bigCount = Math.min(heads, bigCount + 1);
+            Kit.sfx.tap();
+            drawCR();
+          });
+          grid.appendChild(card);
+        })(i);
+      }
+
+      var ok = whistled && (curLegs === targetLegs);
+      meterPill.className = "wpa-pill " + (ok ? "ok" : "info");
+      if (!whistled) {
+        meterPill.textContent = "共 " + heads + " 个，先吹哨假设全是" + sLabel + "（" + heads + "×" + sLegs + "=" + (heads * sLegs) + legUnit + "）";
+      } else if (ok) {
+        meterPill.textContent = "🎉 刚好 " + targetLegs + legUnit + "！" + bLabel + " " + bigCount + "，" + sLabel + " " + smallCount;
+      } else {
+        meterPill.textContent = bLabel + " " + bigCount + " + " + sLabel + " " + smallCount + " = " + curLegs + legUnit + "（目标 " + targetLegs + "，差 " + (diff > 0 ? ("+" + diff) : String(diff)) + "）";
+      }
+      bWhistle.disabled = whistled;
+      bMore.disabled = !whistled || bigCount >= heads;
+      bLess.disabled = !whistled || bigCount <= 0;
+      if (ok) shell.unlock("假设法配平成功！" + bLabel + "=" + bigCount + "，" + sLabel + "=" + smallCount + "，选答案吧！");
+    }
+
+    var bWhistle = Kit.h("button", { class: "wbtn gold", type: "button", testid: "wpa-cr-whistle", text: "📢 吹哨抬脚（假设全是" + sLabel + "）" });
+    var bMore = Kit.h("button", { class: "wbtn jade", type: "button", disabled: true, testid: "wpa-cr-more-big", text: "➕ 变 1 个" + bLabel + "（+" + (bLegs - sLegs) + legUnit + "）" });
+    var bLess = Kit.h("button", { class: "wbtn paper", type: "button", disabled: true, testid: "wpa-cr-less-big", text: "➖ 变回 1 个" + sLabel });
+    bWhistle.addEventListener("click", function () { whistled = true; Kit.sfx.whoosh(); drawCR(); });
+    bMore.addEventListener("click", function () { if (bigCount < heads) { bigCount++; Kit.sfx.step(bigCount); drawCR(); } });
+    bLess.addEventListener("click", function () { if (bigCount > 0) { bigCount--; Kit.sfx.tap(); drawCR(); } });
+    ctrlRow.append(bWhistle, bMore, bLess);
+    drawCR();
+  }
+
+  /* ==================== Mode 5: 双车相遇追及时间轴 (motion_timeline) ==================== */
+  function renderMotionTimeline(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var sub = round.subtype;
+    var du = round.dist_unit || "米";
+    var tu = round.time_unit || "秒";
+    var labelA = round.label_a || "红列车";
+    var labelB = round.label_b || "蓝列车";
+
+    var targetT = 1;
+    if (sub === "meeting") targetT = round.distance / (round.speed_a + round.speed_b);
+    else if (sub === "chasing") targetT = round.distance / (round.speed_b - round.speed_a);
+    else targetT = (round.train_len + round.bridge_len) / round.speed_a;
+    var maxT = Math.max(targetT + 2, 6);
+    var curT = 0;
+    var playTimer = null;
+    activeRoundState = { mode: "motion_timeline", subtype: sub, curT: 0, targetT: targetT, unlocked: false };
+
+    var infoPill = Kit.h("div", { class: "wpa-pill info", testid: "wpa-mt-status" });
+    var svgWrap = Kit.h("div", { class: "wpa-svg-wrap" });
+    var sliderWrap = Kit.h("div", { class: "mt-slider-wrap" });
+    var slider = Kit.h("input", { class: "mt-slider", type: "range", min: "0", max: String(maxT), step: "1", value: "0", testid: "wpa-mt-slider" });
+    var tBadge = Kit.h("div", { class: "mt-time-badge", testid: "wpa-mt-time", text: "0 " + tu });
+    sliderWrap.append(Kit.h("span", { style: "font-size:12px;font-weight:800", text: "时间轴" }), slider, tBadge);
+    var ctrlRow = Kit.h("div", { class: "wpa-ctrl-row" });
+    arena.append(infoPill, svgWrap, sliderWrap, ctrlRow);
+
+    function stopPlay() { if (playTimer) { clearInterval(playTimer); playTimer = null; } }
+
+    function drawMT() {
+      slider.value = String(curT);
+      tBadge.textContent = curT + " " + tu;
+      activeRoundState.curT = curT;
+      var hit = (curT === targetT);
+
+      if (sub === "meeting") {
+        var dist = round.distance;
+        var posA = Math.min(dist, curT * round.speed_a);
+        var posB = Math.max(0, dist - curT * round.speed_b);
+        var xA = 36 + (posA / dist) * 388;
+        var xB = 36 + (posB / dist) * 388;
+        var gap = Math.max(0, dist - curT * (round.speed_a + round.speed_b));
+        svgWrap.innerHTML = '<svg viewBox="0 0 460 132">' +
+          '<rect x="26" y="76" width="408" height="12" rx="6" fill="#c7d8e8"/>' +
+          '<line x1="36" y1="82" x2="' + xA.toFixed(1) + '" y2="82" stroke="#e05a47" stroke-width="6" stroke-linecap="round"/>' +
+          '<line x1="' + xB.toFixed(1) + '" y1="82" x2="424" y2="82" stroke="#3684c9" stroke-width="6" stroke-linecap="round"/>' +
+          '<g transform="translate(' + (xA - 22).toFixed(1) + ',42)"><rect width="44" height="26" rx="7" fill="#e05a47" stroke="#992c1d" stroke-width="2"/><rect x="25" y="5" width="12" height="9" rx="2" fill="#dff4ff"/><circle cx="11" cy="27" r="4.5" fill="#2c3e50"/><circle cx="33" cy="27" r="4.5" fill="#2c3e50"/></g>' +
+          '<g transform="translate(' + (xB - 22).toFixed(1) + ',42)"><rect width="44" height="26" rx="7" fill="#3684c9" stroke="#1e5382" stroke-width="2"/><rect x="7" y="5" width="12" height="9" rx="2" fill="#dff4ff"/><circle cx="11" cy="27" r="4.5" fill="#2c3e50"/><circle cx="33" cy="27" r="4.5" fill="#2c3e50"/></g>' +
+          (hit ? '<circle cx="' + xA.toFixed(1) + '" cy="36" r="14" fill="#ffd95a" stroke="#d48814" stroke-width="2.5"/><text x="' + xA.toFixed(1) + '" y="41" text-anchor="middle" font-size="13" font-weight="900" fill="#7c3e08">遇!</text>' : '') +
+          '<text x="36" y="114" font-size="12" font-weight="800" fill="#a83220">' + escHtml(labelA) + '已行 ' + (curT * round.speed_a) + escHtml(du) + '</text>' +
+          '<text x="424" y="114" text-anchor="end" font-size="12" font-weight="800" fill="#1f5d94">' + escHtml(labelB) + '已行 ' + (curT * round.speed_b) + escHtml(du) + '</text>' +
+          '<text x="230" y="20" text-anchor="middle" font-size="13" font-weight="900" fill="' + (hit ? "#1f7543" : "#2c4c6b") + '">总距 ' + dist + escHtml(du) + ' · 速度和 ' + (round.speed_a + round.speed_b) + escHtml(du) + '/' + escHtml(tu) + '</text>' +
+          '</svg>';
+        infoPill.className = "wpa-pill " + (hit ? "ok" : "info");
+        infoPill.textContent = hit ? ("🎉 t=" + targetT + tu + " 精准相遇！" + labelA + "行 " + (targetT * round.speed_a) + du + "，" + labelB + "行 " + (targetT * round.speed_b) + du) : ("当前两车还相距 " + gap + du + "（继续拖动时间轴）");
+      } else if (sub === "chasing") {
+        var totalSpan = round.distance + maxT * round.speed_a;
+        var posB2 = Math.min(totalSpan, curT * round.speed_b);
+        var posA2 = Math.min(totalSpan, round.distance + curT * round.speed_a);
+        var xB2 = 34 + (posB2 / totalSpan) * 390;
+        var xA2 = 34 + (posA2 / totalSpan) * 390;
+        var gap2 = posA2 - posB2;
+        svgWrap.innerHTML = '<svg viewBox="0 0 460 132">' +
+          '<rect x="26" y="76" width="408" height="12" rx="6" fill="#c7d8e8"/>' +
+          '<g transform="translate(' + (xB2 - 20).toFixed(1) + ',44)"><rect width="40" height="24" rx="7" fill="#3684c9" stroke="#1e5382" stroke-width="2"/><circle cx="10" cy="25" r="4" fill="#2c3e50"/><circle cx="30" cy="25" r="4" fill="#2c3e50"/></g>' +
+          '<g transform="translate(' + (xA2 - 20).toFixed(1) + ',44)"><rect width="40" height="24" rx="7" fill="#e05a47" stroke="#992c1d" stroke-width="2"/><circle cx="10" cy="25" r="4" fill="#2c3e50"/><circle cx="30" cy="25" r="4" fill="#2c3e50"/></g>' +
+          (hit ? '<circle cx="' + xB2.toFixed(1) + '" cy="34" r="14" fill="#ffd95a" stroke="#d48814" stroke-width="2.5"/><text x="' + xB2.toFixed(1) + '" y="39" text-anchor="middle" font-size="12" font-weight="900" fill="#7c3e08">追上!</text>' : '') +
+          '<text x="34" y="114" font-size="12" font-weight="800" fill="#1f5d94">' + escHtml(labelB) + '(快)已行 ' + (curT * round.speed_b) + escHtml(du) + '</text>' +
+          '<text x="426" y="114" text-anchor="end" font-size="12" font-weight="800" fill="#a83220">' + escHtml(labelA) + '(慢)领先起跑 ' + round.distance + escHtml(du) + '</text>' +
+          '<text x="230" y="20" text-anchor="middle" font-size="13" font-weight="900" fill="' + (hit ? "#1f7543" : "#2c4c6b") + '">初始路程差 ' + round.distance + escHtml(du) + ' · 速度差 ' + (round.speed_b - round.speed_a) + escHtml(du) + '/' + escHtml(tu) + '</text>' +
+          '</svg>';
+        infoPill.className = "wpa-pill " + (hit ? "ok" : "info");
+        infoPill.textContent = hit ? ("🎉 t=" + targetT + tu + " 刚好追上！" + labelB + "共行 " + (targetT * round.speed_b) + du) : (gap2 > 0 ? ("还差 " + gap2 + du + " 追上") : ("已经超过啦，往回调一点找刚好追上的时刻！"));
+      } else {
+        var totalD = round.train_len + round.bridge_len;
+        var bridgeX = 130, bridgeW = 190;
+        var trainW = Math.max(36, Math.round((round.train_len / round.bridge_len) * bridgeW));
+        var progress = (curT * round.speed_a) / totalD;
+        var tailX = (bridgeX - trainW) + progress * (bridgeW + trainW);
+        svgWrap.innerHTML = '<svg viewBox="0 0 460 132">' +
+          '<rect x="20" y="82" width="420" height="8" rx="4" fill="#a8bed1"/>' +
+          '<rect x="' + bridgeX + '" y="76" width="' + bridgeW + '" height="16" rx="4" fill="#d99748" stroke="#8f5b1e" stroke-width="2"/>' +
+          '<text x="' + (bridgeX + bridgeW / 2) + '" y="110" text-anchor="middle" font-size="12" font-weight="800" fill="#8f5b1e">大桥长 ' + round.bridge_len + escHtml(du) + '</text>' +
+          '<rect x="' + tailX.toFixed(1) + '" y="50" width="' + trainW + '" height="24" rx="6" fill="#3684c9" stroke="#1e5382" stroke-width="2"/>' +
+          '<text x="' + (tailX + trainW / 2).toFixed(1) + '" y="66" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">车身' + round.train_len + '</text>' +
+          '<text x="230" y="22" text-anchor="middle" font-size="13" font-weight="900" fill="' + (hit ? "#1f7543" : "#2c4c6b") + '">完全过桥总路程 = 桥长 + 车长 = ' + totalD + escHtml(du) + ' · 已行 ' + (curT * round.speed_a) + escHtml(du) + '</text>' +
+          '</svg>';
+        infoPill.className = "wpa-pill " + (hit ? "ok" : "info");
+        infoPill.textContent = hit ? ("🎉 t=" + targetT + tu + " 车尾刚好完全离开大桥！") : ("车头从上桥到车尾离桥共需走 " + totalD + du + "，当前已走 " + (curT * round.speed_a) + du);
+      }
+
+      if (hit) {
+        stopPlay();
+        shell.unlock("时间轴精准命中关键时刻 t = " + targetT + tu + "！快选正确答案：");
+      }
+    }
+
+    slider.addEventListener("input", function () {
+      stopPlay();
+      curT = parseInt(slider.value, 10) || 0;
+      run.touch();
+      drawMT();
+    });
+
+    var bStep = Kit.h("button", { class: "wbtn sky", type: "button", testid: "wpa-mt-step", text: "⏩ +1 " + tu });
+    var bPlay = Kit.h("button", { class: "wbtn jade", type: "button", testid: "wpa-mt-play", text: "▶ 自动驶向目标时刻" });
+    bStep.addEventListener("click", function () {
+      stopPlay();
+      if (curT < maxT) { curT++; Kit.sfx.tap(); drawMT(); }
+    });
+    bPlay.addEventListener("click", function () {
+      stopPlay();
+      if (curT >= targetT) curT = 0;
+      drawMT();
+      playTimer = setInterval(function () {
+        if (curT < targetT) { curT++; Kit.sfx.tap(); drawMT(); }
+        else stopPlay();
+      }, 220);
+    });
+    ctrlRow.append(bStep, bPlay);
+    drawMT();
+  }
+
+  /* ==================== Mode 6: 植树间隔模型 (tree_interval) ==================== */
+  function renderTreeInterval(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var sub = round.subtype;
+    var intervals = round.road_len / round.gap;
+    var sides = round.sides || 1;
+    var itemLabel = round.item_label || "树苗";
+    var du = round.dist_unit || "米";
+    var ruleSelected = false;
+    var targetOneSide = (sub === "both_ends") ? (intervals + 1) : (sub === "no_ends" ? (intervals - 1) : intervals);
+    var planted = [];
+    activeRoundState = { mode: "tree_interval", subtype: sub, intervals: intervals, ruleSelected: false, planted: 0, unlocked: false };
+
+    var infoPill = Kit.h("div", { class: "wpa-pill info", testid: "wpa-tree-status" });
+    var ruleRow = Kit.h("div", { class: "tree-rules", testid: "wpa-tree-rules" });
+    var svgWrap = Kit.h("div", { class: "wpa-svg-wrap" });
+    var ctrlRow = Kit.h("div", { class: "wpa-ctrl-row" });
+    arena.append(infoPill, ruleRow, svgWrap, ctrlRow);
+
+    var RULES = [
+      { id: "both_ends", label: "两端都栽（+1）" },
+      { id: "one_end", label: "只栽一端（＝间隔）" },
+      { id: "no_ends", label: "两端不栽（-1）" },
+      { id: "closed_ring", label: "封闭环形（＝间隔）" }
+    ];
+
+    function slotPositions() {
+      var pts = [];
+      if (sub === "closed_ring") {
+        for (var i = 0; i < intervals; i++) {
+          var a = (i / intervals) * Math.PI * 2 - Math.PI / 2;
+          pts.push({ idx: i, x: 230 + Math.cos(a) * 124, y: 78 + Math.sin(a) * 44, allowed: true });
+        }
+      } else {
+        for (var j = 0; j <= intervals; j++) {
+          var x = 42 + (j / intervals) * 376;
+          var allowed = (sub === "both_ends") || (sub === "one_end" && j < intervals) || (sub === "no_ends" && j > 0 && j < intervals);
+          pts.push({ idx: j, x: x, y: 84, allowed: allowed });
+        }
+      }
+      return pts;
+    }
+
+    function drawTree() {
+      var pts = slotPositions();
+      var svg = '<svg viewBox="0 0 460 144">';
+      if (sub === "closed_ring") {
+        svg += '<ellipse cx="230" cy="78" rx="124" ry="44" fill="#eef9ee" stroke="#78b884" stroke-width="8"/>';
+        svg += '<text x="230" y="68" text-anchor="middle" font-size="13" font-weight="900" fill="#2c6b3d">环形共 ' + intervals + ' 个间隔</text>';
+        svg += '<text x="230" y="84" text-anchor="middle" font-size="11" font-weight="800" fill="#4f7c58">每段 ' + round.gap + escHtml(du) + '</text>';
+      } else {
+        svg += '<line x1="42" y1="84" x2="418" y2="84" stroke="#9ec49f" stroke-width="10" stroke-linecap="round"/>';
+        for (var k = 0; k < intervals; k++) {
+          var x1 = 42 + (k / intervals) * 376;
+          var x2 = 42 + ((k + 1) / intervals) * 376;
+          var xm = (x1 + x2) / 2;
+          svg += '<path d="M' + x1.toFixed(1) + ' 88 Q' + xm.toFixed(1) + ' 112 ' + x2.toFixed(1) + ' 88" fill="none" stroke="#e09b3d" stroke-width="2.2" stroke-dasharray="4 3"/>';
+        }
+        svg += '<text x="230" y="130" text-anchor="middle" font-size="12" font-weight="900" fill="#5e4b25">共 ' + intervals + ' 个间隔（每段 ' + round.gap + escHtml(du) + (sides === 2 ? ' · 道路双侧 ×2' : '') + '）</text>';
+      }
+      pts.forEach(function (pt) {
+        var hasTree = planted.indexOf(pt.idx) >= 0;
+        if (!pt.allowed) {
+          svg += '<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="7" fill="#f3d8d2" stroke="#c96555" stroke-width="2"/><text x="' + pt.x.toFixed(1) + '" y="' + (pt.y + 4).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="900" fill="#a83b2b">×</text>';
+        } else if (hasTree) {
+          svg += '<g transform="translate(' + pt.x.toFixed(1) + ',' + pt.y.toFixed(1) + ')">' +
+            '<rect x="-3" y="-12" width="6" height="14" rx="2" fill="#8b5a2b"/>' +
+            '<circle cx="0" cy="-22" r="13" fill="#46a360" stroke="#286e3b" stroke-width="2"/>' +
+            '<circle cx="-4" cy="-25" r="3" fill="#ffd95a"/></g>';
+        } else {
+          svg += '<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="9" fill="#fffaf0" stroke="#46a360" stroke-width="2.5" stroke-dasharray="3 2"/>';
+        }
+      });
+      svg += '</svg>';
+      svgWrap.innerHTML = svg;
+
+      activeRoundState.ruleSelected = ruleSelected;
+      activeRoundState.planted = planted.length;
+      var done = ruleSelected && planted.length === targetOneSide;
+      infoPill.className = "wpa-pill " + (done ? "ok" : "info");
+      if (!ruleSelected) {
+        infoPill.textContent = "第 1 步：先根据题意点击正确的植树规则！";
+      } else if (!done) {
+        infoPill.textContent = "间隔数 = " + intervals + " · 已种单侧 " + planted.length + "/" + targetOneSide + " 棵" + itemLabel;
+      } else {
+        infoPill.textContent = "🌳 间隔 " + intervals + " 段 → 单侧 " + targetOneSide + " 棵" + (sides === 2 ? (" × 双侧 2 = " + (targetOneSide * 2) + " 棵！") : "！");
+      }
+      bPlant1.disabled = !ruleSelected || done;
+      bPlantAll.disabled = !ruleSelected || done;
+      if (done) shell.unlock("树苗全部按规则种满啦！间隔数与棵数一目了然，快选答案：");
+    }
+
+    RULES.forEach(function (rl) {
+      var rb = Kit.h("button", { class: "wbtn paper", type: "button", testid: "wpa-tree-rule-" + rl.id, text: rl.label });
+      rb.addEventListener("click", function () {
+        if (ruleSelected) return;
+        run.touch();
+        if (rl.id === sub) {
+          ruleSelected = true;
+          rb.classList.add("selected");
+          Kit.sfx.step(2);
+          drawTree();
+        } else {
+          rb.classList.add("shake");
+          Kit.sfx.soft();
+          Kit.flash("再读读题目，两端要不要栽？是不是环形？", true);
+          Kit.later(function () { rb.classList.remove("shake"); }, 350);
+        }
+      });
+      ruleRow.appendChild(rb);
+    });
+
+    var bPlant1 = Kit.h("button", { class: "wbtn jade", type: "button", disabled: true, testid: "wpa-tree-plant-one", text: "🌱 种 1 棵" + itemLabel });
+    var bPlantAll = Kit.h("button", { class: "wbtn sky", type: "button", disabled: true, testid: "wpa-tree-auto", text: "✨ 按规则种满" + itemLabel });
+    bPlant1.addEventListener("click", function () {
+      var pts = slotPositions().filter(function (p) { return p.allowed && planted.indexOf(p.idx) < 0; });
+      if (pts.length) { planted.push(pts[0].idx); Kit.sfx.tap(); drawTree(); }
+    });
+    bPlantAll.addEventListener("click", function () {
+      planted = slotPositions().filter(function (p) { return p.allowed; }).map(function (p) { return p.idx; });
+      Kit.sfx.pop();
+      drawTree();
+    });
+    ctrlRow.append(bPlant1, bPlantAll);
+    drawTree();
+  }
+
+  /* ==================== 回合渲染与初始化 ==================== */
+  function renderRound() {
+    var round = cfg.rounds[roundIdx];
+    if (!round) return;
+    main.innerHTML = "";
+    var promptEl = Kit.h("div", { class: "wpa-prompt", testid: "prompt", text: round.prompt });
+    var modeDef = MODE_DEFAULTS[cfg.mode] || MODE_DEFAULTS.queue_line;
+    var board = Kit.h("div", { class: "wpa-board " + modeDef.cls, id: "wpa-board", testid: "wpa-board" });
+    var actions = Kit.h("div", { class: "wpa-actions", id: "wpa-actions" });
+
+    var readBtn = Kit.h("button", { class: "wbtn gold", type: "button", testid: "wpa-read-btn", text: "🔊 朗读题目" });
+    readBtn.addEventListener("click", function () { speakText(round.prompt); });
+    var resetBtn = Kit.h("button", { class: "wbtn paper", type: "button", testid: "wpa-reset-tool", text: "🔄 重置教具" });
+    resetBtn.addEventListener("click", function () { Kit.sfx.tap(); renderRound(); });
+    var hintBtn = Kit.h("button", { class: "wbtn plum", type: "button", testid: "wpa-hint-btn", text: "💡 思路提示" });
+    hintBtn.addEventListener("click", function () { act("show_hint", {}); });
+    actions.append(readBtn, resetBtn, hintBtn);
+
+    var bar = Kit.h("div", { class: "wpa-bar" }, [actions]);
+    bar.appendChild(Kit.VoiceCall.mountCue({ label: "可语音问波波", hint: "先动手操作教具观察规律，有疑问随时问波波哦！", testid: "wpa-voice-cue" }));
+
+    main.appendChild(Kit.h("div", { class: "wpa-shell" }, [promptEl, board, bar]));
+
+    if (cfg.mode === "queue_line") renderQueueLine(round, board);
+    else if (cfg.mode === "balance_sub") renderBalanceSub(round, board);
+    else if (cfg.mode === "bar_model") renderBarModel(round, board);
+    else if (cfg.mode === "chicken_rabbit") renderChickenRabbit(round, board);
+    else if (cfg.mode === "motion_timeline") renderMotionTimeline(round, board);
+    else renderTreeInterval(round, board);
+
+    Kit.progress(cfg.rounds.length, roundIdx);
+    Kit.say(round.prompt, { text: round.prompt, speak: true });
+    reportProgress({ note: "round_" + (roundIdx + 1) });
+  }
+
+  function normalize(a) {
+    a = Kit.isObj(a) ? a : {};
+    var mode = MODE_DEFAULTS[a.mode] ? a.mode : "queue_line";
+    var def = MODE_DEFAULTS[mode];
+    var rounds = Kit.arr(a.rounds, 8);
+    if (!rounds.length) {
+      rounds = [{
+        subtype: "total_by_front_back",
+        prompt: "小熊猫前面有 3 位小伙伴，后面有 2 位小伙伴，排好队算一算一共有几位？",
+        hero_name: "小熊猫",
+        hero_icon: "panda",
+        front: 3,
+        back: 2,
+        answer: 6,
+        unit: "位",
+        choices: [5, 6, 7],
+        formula: "3 + 1 + 2 = 6（位）",
+        hint: "前面 3 位、后面 2 位，别忘了加上小熊猫自己 1 位！",
+        explanation: "3 + 1 + 2 = 6 位！"
+      }];
+    }
+    return {
+      mode: mode,
+      title: Kit.str(a.title, def.title, 40),
+      theme: a.theme || "meadow",
+      intro: Kit.str(a.intro, def.intro, 160),
+      takeaway: Kit.str(a.takeaway, def.takeaway, 160),
+      rounds: rounds,
+      idleSec: a.idle_sec,
+      voice: a.voice !== false
+    };
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (run) run.dispose();
+    cfg = normalize(a);
+    roundIdx = 0;
+    completed = false;
+    advancing = false;
+    activeRoundState = {};
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    Kit.$("badge-text").textContent = cfg.title;
+    run = new Kit.Run("word_problem_atelier", { idleSec: cfg.idleSec });
+
+    renderRound();
+
+    Kit.VoiceCall.on("transcript", function (tr) {
+      var txt = String((tr && tr.transcript) || "");
+      if (!txt || completed) return;
+      if (/重玩|再来一次/.test(txt)) { init(argsRaw || {}); return; }
+      if (/提示|帮帮我|怎么玩/.test(txt)) { act("show_hint", {}); return; }
+      if (/朗读|读一遍|念一遍/.test(txt)) { act("read_aloud", {}); }
+    });
+
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "word_problem_atelier", mode: cfg.mode, rounds: cfg.rounds.length });
+  }
+
+  function act(action, p) {
+    if (!cfg) return;
+    if (action === "show_hint" || action === "highlight_steps") {
+      run.hint();
+      var r = cfg.rounds[roundIdx] || {};
+      var msg = r.hint || "先动手操作上方教具验证关系，再看算式选答案！";
+      Kit.say(msg, { text: msg, speak: true });
+      var primary = main.querySelector(".wpa-arena .wbtn:not(:disabled), .wpa-choice:not(:disabled)");
+      if (primary) { primary.classList.add("glow"); Kit.hop(primary); }
+    } else if (action === "read_aloud") {
+      var rb = main.querySelector('[data-testid="wpa-read-btn"]');
+      if (rb) rb.click();
+    } else if (action === "ai_comment" && p && p.text) {
+      var txt = String(p.text).slice(0, 120);
+      Kit.say(txt, { text: txt, speak: true });
+    } else if (action === "celebrate") {
+      Kit.confetti(28); Kit.sfx.ok(); Kit.flash("思维小达人！");
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  window.__wordProblemAtelier = {
+    getState: function () {
+      return {
+        mode: cfg ? cfg.mode : null,
+        roundIdx: roundIdx,
+        totalRounds: cfg ? cfg.rounds.length : 0,
+        completed: completed,
+        roundState: Object.assign({}, activeRoundState)
+      };
+    }
+  };
+
+  Kit.chrome("数学逻辑思维游乐场");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

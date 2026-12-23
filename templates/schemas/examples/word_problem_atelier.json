@@ -1,0 +1,159 @@
+[
+  {
+    "name": "排队小队列示例（前后人数防漏自己）",
+    "args": {
+      "mode": "queue_line",
+      "title": "排队小队列",
+      "theme": "meadow",
+      "rounds": [
+        {
+          "subtype": "total_by_front_back",
+          "prompt": "小熊猫去领气球，它前面排了 3 只小动物，后面排了 2 只小动物。请先排好队伍，再算一算一共有几只？",
+          "hero_name": "小熊猫",
+          "hero_icon": "panda",
+          "front": 3,
+          "back": 2,
+          "answer": 6,
+          "unit": "只",
+          "choices": [5, 6, 7],
+          "formula": "3 + 1 + 2 = 6（只）",
+          "hint": "别忘了把小熊猫自己也算进去哦！",
+          "explanation": "前面 3 只 + 小熊猫自己 1 只 + 后面 2 只 = 6 只！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "天平等量代换示例（一步等量代换）",
+    "args": {
+      "mode": "balance_sub",
+      "title": "天平等量代换",
+      "theme": "forest",
+      "rounds": [
+        {
+          "subtype": "direct_scale",
+          "prompt": "1 个大西瓜和 3 个红苹果一样重。现在左盘放了 2 个大西瓜，右盘放几个红苹果能让天平平衡？",
+          "item_a": { "name": "西瓜", "icon": "watermelon" },
+          "item_b": { "name": "苹果", "icon": "apple" },
+          "left_count": 1,
+          "right_count": 3,
+          "query_count": 2,
+          "answer": 6,
+          "unit": "个",
+          "choices": [5, 6, 8],
+          "formula": "2 × 3 = 6（个）",
+          "hint": "1 个西瓜换 3 个苹果，2 个西瓜就放 2 组 3 个苹果。",
+          "explanation": "2 个西瓜 = 3 + 3 = 6 个苹果，天平稳稳平衡啦！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "动态线段图示例（和倍问题）",
+    "args": {
+      "mode": "bar_model",
+      "title": "动态线段图工坊",
+      "theme": "ocean",
+      "rounds": [
+        {
+          "subtype": "sum_mult",
+          "prompt": "蓝海豚和黄小鱼一共收集了 24 颗贝壳，蓝海豚的贝壳是黄小鱼的 3 倍。先切分线段图，再求黄小鱼有几颗？",
+          "label_large": "蓝海豚",
+          "label_small": "黄小鱼",
+          "total": 24,
+          "mult": 3,
+          "extra": 0,
+          "query_target": "small",
+          "answer": 6,
+          "unit": "颗",
+          "choices": [6, 8, 12],
+          "formula": "24 ÷ (3 + 1) = 6（颗）",
+          "hint": "黄小鱼占 1 份，蓝海豚占 3 份，一共是 4 等份！",
+          "explanation": "合起来 1 + 3 = 4 份对应 24 颗，每份 24 ÷ 4 = 6 颗。"
+        }
+      ]
+    }
+  },
+  {
+    "name": "鸡兔抬脚动画示例",
+    "args": {
+      "mode": "chicken_rabbit",
+      "title": "鸡兔抬脚魔法场",
+      "theme": "meadow",
+      "rounds": [
+        {
+          "prompt": "草地上有小鸡和小兔共 8 只，数一数一共有 22 只脚。吹哨让它们抬脚，算算有几只小兔？",
+          "heads": 8,
+          "legs": 22,
+          "small_legs": 2,
+          "big_legs": 4,
+          "small_label": "小鸡",
+          "big_label": "小兔",
+          "leg_unit": "只脚",
+          "scene_kind": "farm",
+          "query_target": "big",
+          "answer": 3,
+          "unit": "只",
+          "choices": [2, 3, 4, 5],
+          "formula": "(22 - 8 × 2) ÷ (4 - 2) = 3（只）",
+          "hint": "假设全是小鸡共 16 只脚，多出的 6 只脚每 2 只就是 1 只小兔！",
+          "explanation": "多出 22 - 16 = 6 只脚，每只小兔比小鸡多 2 只脚，所以有 6 ÷ 2 = 3 只小兔！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "双车相遇追及时间轴示例",
+    "args": {
+      "mode": "motion_timeline",
+      "title": "双车行程时间轴",
+      "theme": "ocean",
+      "rounds": [
+        {
+          "subtype": "meeting",
+          "prompt": "阳光站和星光站相距 450 米，红列车每秒 40 米、蓝列车每秒 50 米同时相向开出。拖动时间轴，几秒后相遇？",
+          "distance": 450,
+          "speed_a": 40,
+          "speed_b": 50,
+          "label_a": "红列车",
+          "label_b": "蓝列车",
+          "dist_unit": "米",
+          "time_unit": "秒",
+          "ask": "time",
+          "answer": 5,
+          "unit": "秒",
+          "choices": [4, 5, 6, 9],
+          "formula": "450 ÷ (40 + 50) = 5（秒）",
+          "hint": "两车每秒合起来靠近 40 + 50 = 90 米！",
+          "explanation": "速度和是 90 米/秒，450 ÷ 90 = 5 秒刚好在轨道上相遇！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "植树间隔模型示例",
+    "args": {
+      "mode": "tree_interval",
+      "title": "植树间隔小公园",
+      "theme": "forest",
+      "rounds": [
+        {
+          "subtype": "both_ends",
+          "prompt": "一条 30 米长的林荫小路一侧，每隔 5 米栽一棵树苗，两端都要栽。先在树坑种树，再算一共栽几棵？",
+          "road_len": 30,
+          "gap": 5,
+          "sides": 1,
+          "ask": "trees",
+          "item_label": "小树苗",
+          "dist_unit": "米",
+          "answer": 7,
+          "unit": "棵",
+          "choices": [5, 6, 7, 8],
+          "formula": "30 ÷ 5 + 1 = 7（棵）",
+          "hint": "30 米每 5 米一段共有 6 个间隔，两端都栽要加 1 棵！",
+          "explanation": "间隔数 = 30 ÷ 5 = 6，两端都栽棵数 = 6 + 1 = 7 棵！"
+        }
+      ]
+    }
+  }
+]

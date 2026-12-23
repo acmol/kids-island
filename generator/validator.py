@@ -21,12 +21,13 @@ from backend.app.phonics_rules import (  # noqa: E402
     validate_magic_e_round,
     validate_sight_round,
 )
+from backend.app.word_problem_solver import VALID_MODES as WPA_MODES, validate_word_problem_round  # noqa: E402
 from tools.block_maze_solver import parse_level, solve_best_program  # noqa: E402
 
 SCHEMAS_DIR = ROOT / "templates" / "schemas"
 KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic",
     "life_math_studio", "pinyin_magic", "english_phonics_lab", "poetry_garden",
-    "sentence_builder", "idiom_vocab_arena", "science_lab",
+    "sentence_builder", "idiom_vocab_arena", "word_problem_atelier", "science_lab",
     "ai_theater", "story_theater", "block_maze", "classify_lab")
 
 
@@ -769,6 +770,18 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
                     errors.append(f"{lesson_id} round#{idx}: vocab_idiom_arena unsupported round type {rt!r}")
             else:
                 errors.append(f"{lesson_id}: idiom_vocab_arena unknown mode {mode!r}")
+
+    elif template == "word_problem_atelier":
+        mode = str(args.get("mode") or "")
+        if mode not in WPA_MODES:
+            errors.append(f"{lesson_id}: word_problem_atelier unknown mode {mode!r}")
+            return
+        rounds = args.get("rounds") or []
+        if not rounds:
+            errors.append(f"{lesson_id}: word_problem_atelier requires non-empty rounds")
+            return
+        for idx, r in enumerate(rounds, 1):
+            errors.extend(validate_word_problem_round(lesson_id, idx, mode, r))
 
 
 def validate_course_pack(

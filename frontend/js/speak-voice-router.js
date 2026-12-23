@@ -564,7 +564,8 @@ export class SpeakVoiceRouter {
   endDemoSpeak(cooldownMs = 380) {
     const waitMs = Math.max(120, Number(cooldownMs) || 380);
     this.demoPlaying = false;
-    // 示范播报已实际结束：回声保护窗严格对齐冷却定时器 waitMs，确保本地 ASR 重启瞬间绝不再落入 echoGuardUntil 黑洞
+    // 硬不变式：冷却窗期间绝不保持 asrActive=true，避免本地 ASR 看似就绪却被 echoGuardUntil 静默丢字
+    if (this.asrActive) this._stopLocalAsr();
     this.echoGuardUntil = this.assistantSpeaking ? this.nowFn() + 10000 : this.nowFn() + waitMs;
     if (this._demoCooldownTimer) clearTimeout(this._demoCooldownTimer);
     this._demoCooldownTimer = setTimeout(() => {

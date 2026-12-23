@@ -1,0 +1,3605 @@
+{
+  "weeks": [
+    {
+      "week": 61,
+      "title": "句型火车与标点信号灯 ① · 一年级完整句与语气标点（G1）",
+      "stage": "grade1_up",
+      "lessons": [
+        {
+          "id": "sb-g1-train-01",
+          "title": "词块造句火车① · 谁在哪里干什么",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "train_compose",
+            "title": "造句火车 · 谁在哪干什么",
+            "theme": "meadow",
+            "intro": "把“谁 + 在哪里 + 干什么”三节车厢挂上铁轨，鸣笛发车！",
+            "takeaway": "你已经能把主语、地点和动作稳稳拼成通顺的完整句啦！",
+            "rounds": [
+              {
+                "type": "four_elements",
+                "prompt": "按“谁 + 在哪里 + 干什么”把车厢挂上造句火车！",
+                "scene": "sunlit_station",
+                "rhetoric_tag": "三要素成句",
+                "show_role_hints": true,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "小白兔",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "在草地上",
+                    "role": "where"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "采蘑菇",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "小白兔在草地上采蘑菇。",
+                "explanation": "“小白兔”是谁，“在草地上”是地点，“采蘑菇”是动作，拼起来通顺又生动！",
+                "hint": "先放“小白兔”，再放“在草地上”，最后放“采蘑菇”。",
+                "distractors": [
+                  {
+                    "id": "d1",
+                    "text": "游来游去",
+                    "role": "action",
+                    "why_wrong": "草地上没有河水，小白兔不能在草地上游来游去哦！"
+                  }
+                ]
+              },
+              {
+                "type": "four_elements",
+                "prompt": "小鱼在哪里做什么？选对车厢鸣笛发车！",
+                "scene": "river_bridge",
+                "rhetoric_tag": "三要素成句",
+                "show_role_hints": true,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "小金鱼",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "在池塘里",
+                    "role": "where"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "吐泡泡",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "小金鱼在池塘里吐泡泡。",
+                "explanation": "主语“小金鱼”搭配地点“在池塘里”与动作“吐泡泡”，画面感满满！",
+                "hint": "先放“小金鱼”，再放“在池塘里”，最后放“吐泡泡”。",
+                "distractors": [
+                  {
+                    "id": "d1",
+                    "text": "放风筝",
+                    "role": "action",
+                    "why_wrong": "小金鱼在水里吐泡泡，可不会在池塘里放风筝哦！"
+                  }
+                ]
+              },
+              {
+                "type": "four_elements",
+                "prompt": "把小鸟唱歌的词块车厢按语序挂好！",
+                "scene": "meadow_track",
+                "rhetoric_tag": "三要素成句",
+                "show_role_hints": true,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "小黄鹂",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "在树枝上",
+                    "role": "where"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "唱着歌",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "小黄鹂在树枝上唱着歌。",
+                "explanation": "“谁 + 在哪里 + 干什么”是最稳的完整句公式，句尾别忘了句号。",
+                "hint": "先放“小黄鹂”，再放“在树枝上”，最后放“唱着歌”。"
+              },
+              {
+                "type": "four_elements",
+                "prompt": "小朋友们在操场上做什么？拼出完整的一句话！",
+                "scene": "sunlit_station",
+                "rhetoric_tag": "三要素成句",
+                "show_role_hints": true,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "小朋友",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "在操场上",
+                    "role": "where"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "踢足球",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "小朋友在操场上踢足球。",
+                "explanation": "“小朋友在操场上踢足球。”人物、地点、动作三要素齐备！",
+                "hint": "先放“小朋友”，再放“在操场上”，最后放“踢足球”。"
+              }
+            ]
+          },
+          "hanzi": [
+            "兔",
+            "草",
+            "鱼",
+            "鸟",
+            "树",
+            "操",
+            "足",
+            "球"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "造句",
+              "四要素",
+              "一年级",
+              "词块火车"
+            ],
+            "knowledge_points": [
+              "language.rhyme_short_sentences",
+              "literacy.picture_story_comprehension"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_up",
+              "grade1_down"
+            ],
+            "estimated_minutes": 4
+          }
+        },
+        {
+          "id": "sb-g1-train-02",
+          "title": "词块造句火车② · 时间地点四要素专列",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "train_compose",
+            "title": "造句火车 · 四要素专列",
+            "theme": "meadow",
+            "intro": "加上“什么时候”车厢，拼出更丰满的四要素完整句！",
+            "takeaway": "时间、人物、地点、动作四节车厢全挂稳，看图写话不再难！",
+            "rounds": [
+              {
+                "type": "four_elements",
+                "prompt": "用“什么时候 + 谁 + 在哪里 + 干什么”拼出清晨画面！",
+                "scene": "sunlit_station",
+                "rhetoric_tag": "四要素成句",
+                "show_role_hints": true,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "清晨，",
+                    "role": "when"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "小公鸡",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "在院子里",
+                    "role": "where"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "喔喔叫",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "清晨，小公鸡在院子里喔喔叫。",
+                "explanation": "加上时间“清晨，”，句子就能把事情发生的时间和地点交代得一清二楚！",
+                "hint": "时间放最前：清晨，+ 小公鸡 + 在院子里 + 喔喔叫。"
+              },
+              {
+                "type": "four_elements",
+                "prompt": "拼出放学后的温馨画面（时间或人物放前面都可以通顺哦）！",
+                "scene": "meadow_track",
+                "rhetoric_tag": "四要素成句",
+                "show_role_hints": true,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "放学后",
+                    "role": "when"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "乐乐",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "在书桌前",
+                    "role": "where"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "认真写字",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "放学后乐乐在书桌前认真写字。",
+                "explanation": "“放学后乐乐在书桌前认真写字。”或“乐乐放学后在书桌前认真写字。”都是通顺好句！",
+                "hint": "先交代“放学后”和“乐乐”，再放“在书桌前”和“认真写字”。",
+                "accepted_orders": [
+                  [
+                    "c1",
+                    "c2",
+                    "c3",
+                    "c4"
+                  ],
+                  [
+                    "c2",
+                    "c1",
+                    "c3",
+                    "c4"
+                  ]
+                ]
+              },
+              {
+                "type": "four_elements",
+                "prompt": "把夏夜数星星的四节车厢挂上星空专列！",
+                "scene": "star_express",
+                "rhetoric_tag": "四要素成句",
+                "show_role_hints": true,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "夏天的夜晚，",
+                    "role": "when"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "妹妹",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "在阳台上",
+                    "role": "where"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "数星星",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "夏天的夜晚，妹妹在阳台上数星星。",
+                "explanation": "时间“夏天的夜晚，”引领全句，四要素齐全，画面像绘本一样美！",
+                "hint": "先挂“夏天的夜晚，”，再按谁、在哪、干什么排好车厢。",
+                "distractors": [
+                  {
+                    "id": "d1",
+                    "text": "堆雪人",
+                    "role": "action",
+                    "why_wrong": "夏天的夜晚可没有雪，不会在阳台上堆雪人哦！"
+                  }
+                ]
+              },
+              {
+                "type": "four_elements",
+                "prompt": "周末一家人去公园啦，把四节车厢挂稳发车！",
+                "scene": "river_bridge",
+                "rhetoric_tag": "四要素成句",
+                "show_role_hints": true,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "星期天",
+                    "role": "when"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "爸爸和我",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "在湖边",
+                    "role": "where"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "放风筝",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "星期天爸爸和我在湖边放风筝。",
+                "explanation": "“星期天”和“爸爸和我”都能做开头，加上“在湖边放风筝”四要素完整！",
+                "hint": "把“星期天”“爸爸和我”“在湖边”“放风筝”按通顺顺序挂上铁轨。",
+                "accepted_orders": [
+                  [
+                    "c1",
+                    "c2",
+                    "c3",
+                    "c4"
+                  ],
+                  [
+                    "c2",
+                    "c1",
+                    "c3",
+                    "c4"
+                  ]
+                ]
+              }
+            ]
+          },
+          "hanzi": [
+            "清",
+            "晨",
+            "院",
+            "放",
+            "桌",
+            "星",
+            "湖",
+            "风"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "造句",
+              "四要素",
+              "看图写话",
+              "一年级"
+            ],
+            "knowledge_points": [
+              "language.rhyme_short_sentences",
+              "language.story_retelling"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_up",
+              "grade1_down"
+            ],
+            "estimated_minutes": 4
+          }
+        },
+        {
+          "id": "sb-g1-punc-01",
+          "title": "标点信号灯① · 句号、问号与感叹号",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "punctuation_signal",
+            "title": "标点信号灯 · 句末三剑客",
+            "theme": "meadow",
+            "intro": "听听每句话的语气，挂上句号、问号或感叹号信号灯！",
+            "takeaway": "陈述用句号、提问用问号、赞叹用感叹号，标点让语气活灵活现！",
+            "rounds": [
+              {
+                "type": "signal_place",
+                "prompt": "读读这句话：是在告诉我们一件事，请挂上正确的句末信号灯！",
+                "mood_hint": "平稳陈述一件事实",
+                "segments": [
+                  "春天来了，柳树发芽了",
+                  ""
+                ],
+                "answers": [
+                  "。"
+                ],
+                "palette": [
+                  "。",
+                  "？",
+                  "！"
+                ],
+                "full_sentence": "春天来了，柳树发芽了。",
+                "explanation": "平稳地把一件事情说完，句末要挂绿色句号灯「。」！",
+                "hint": "陈述句没有疑问词也没有强烈感叹词，挂句号「。」。",
+                "wrong_feedback": {
+                  "？": "这句话是在告诉我们柳树发芽了，不是在发问哦，试试句号！",
+                  "！": "句中没有“真”“多么”等强烈感叹词，平稳陈述用句号更合适！"
+                }
+              },
+              {
+                "type": "signal_place",
+                "prompt": "句尾有个“吗”字在好奇发问，该点亮哪盏信号灯？",
+                "mood_hint": "好奇发问的语气",
+                "segments": [
+                  "小云朵，你要飘到哪里去呀",
+                  ""
+                ],
+                "answers": [
+                  "？"
+                ],
+                "palette": [
+                  "。",
+                  "？",
+                  "！"
+                ],
+                "full_sentence": "小云朵，你要飘到哪里去呀？",
+                "explanation": "句子里有疑问词“哪里”，语气上扬在提问，句末亮起蓝色问号灯「？」！",
+                "hint": "“哪里”是在问问题，要选蓝色问号「？」。",
+                "wrong_feedback": {
+                  "。": "句子里在问“哪里去呀”，提问不能用句号，要用问号！",
+                  "！": "这是好奇询问目的地，不是惊呼感叹，挂蓝色问号灯！"
+                }
+              },
+              {
+                "type": "signal_place",
+                "prompt": "看到雨后的大彩虹真惊喜呀！挂上最配的语气信号灯！",
+                "mood_hint": "惊喜赞叹的语气",
+                "segments": [
+                  "雨后的彩虹真美丽呀",
+                  ""
+                ],
+                "answers": [
+                  "！"
+                ],
+                "palette": [
+                  "。",
+                  "？",
+                  "！"
+                ],
+                "full_sentence": "雨后的彩虹真美丽呀！",
+                "explanation": "“真……呀”表达了满满的惊喜与赞美，要用橙色感叹号灯「！」！",
+                "hint": "感叹赞美“真美丽呀”，选橙色感叹号「！」。",
+                "wrong_feedback": {
+                  "？": "这不是在问问题，而是在赞美彩虹真美，挂感叹号哦！",
+                  "。": "“真美丽呀”感情很强烈，挂感叹号「！」更能读出惊喜感！"
+                }
+              },
+              {
+                "type": "signal_place",
+                "prompt": "听听这一问一答两句话，同时点亮两盏信号灯吧！",
+                "mood_hint": "先提问，再惊喜回答",
+                "segments": [
+                  "你看见那只花蝴蝶了吗",
+                  "它飞得真高呀",
+                  ""
+                ],
+                "answers": [
+                  "？",
+                  "！"
+                ],
+                "palette": [
+                  "，",
+                  "。",
+                  "？",
+                  "！"
+                ],
+                "full_sentence": "你看见那只花蝴蝶了吗？它飞得真高呀！",
+                "explanation": "前句有“吗”是疑问句挂「？」，后句有“真……呀”是感叹句挂「！」！",
+                "hint": "第一盏灯是提问挂「？」，第二盏灯是赞叹挂「！」。"
+              }
+            ]
+          },
+          "hanzi": [
+            "春",
+            "柳",
+            "芽",
+            "云",
+            "彩",
+            "虹",
+            "蝴",
+            "蝶"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "标点符号",
+              "句号问号感叹号",
+              "一年级"
+            ],
+            "knowledge_points": [
+              "language.rhyme_short_sentences",
+              "literacy.poetry_idioms_g12"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_up",
+              "grade1_down"
+            ],
+            "estimated_minutes": 4
+          }
+        },
+        {
+          "id": "sb-g1-punc-02",
+          "title": "标点信号灯② · 逗号停顿与完整短句",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "punctuation_signal",
+            "title": "标点信号灯 · 逗号换气站",
+            "theme": "ocean",
+            "intro": "一句话还没说完要换口气，挂上黄色逗号灯；说完再挂句末灯！",
+            "takeaway": "中间停顿用逗号，句尾按语气选句号、问号或感叹号，节奏真清晰！",
+            "rounds": [
+              {
+                "type": "signal_place",
+                "prompt": "句中停顿换气挂逗号，句末平稳收尾挂句号！",
+                "mood_hint": "先换气停顿，再平稳说完",
+                "segments": [
+                  "清晨的太阳升起来了",
+                  "大地变得暖洋洋的",
+                  ""
+                ],
+                "answers": [
+                  "，",
+                  "。"
+                ],
+                "palette": [
+                  "，",
+                  "。",
+                  "？",
+                  "！"
+                ],
+                "full_sentence": "清晨的太阳升起来了，大地变得暖洋洋的。",
+                "explanation": "两分句连在一起描写清晨，中间用逗号「，」轻停，句末用句号「。」收尾！",
+                "hint": "第 1 盏灯挂逗号「，」，第 2 盏灯挂句号「。」。"
+              },
+              {
+                "type": "signal_place",
+                "prompt": "呼唤小燕子后先停一停，再发出好奇的提问！",
+                "mood_hint": "呼唤停顿 + 疑问上扬",
+                "segments": [
+                  "小燕子",
+                  "你为什么飞得这么低呀",
+                  ""
+                ],
+                "answers": [
+                  "，",
+                  "？"
+                ],
+                "palette": [
+                  "，",
+                  "。",
+                  "？",
+                  "！"
+                ],
+                "full_sentence": "小燕子，你为什么飞得这么低呀？",
+                "explanation": "呼唤“小燕子”后挂逗号「，」，后面有“为什么”发问，句末挂问号「？」！",
+                "hint": "呼唤后挂逗号，问原因句尾挂问号。"
+              },
+              {
+                "type": "signal_place",
+                "prompt": "下雨了，快感受惊喜的语气点亮两盏灯！",
+                "mood_hint": "停顿 + 欢呼赞叹",
+                "segments": [
+                  "下过一场春雨",
+                  "竹笋长得多快呀",
+                  ""
+                ],
+                "answers": [
+                  "，",
+                  "！"
+                ],
+                "palette": [
+                  "，",
+                  "。",
+                  "？",
+                  "！"
+                ],
+                "full_sentence": "下过一场春雨，竹笋长得多快呀！",
+                "explanation": "前句交代背景挂逗号「，」，后句“多快呀”充满惊叹，挂感叹号「！」！",
+                "hint": "中间停顿挂逗号「，」，感叹“多快呀”挂感叹号「！」。"
+              },
+              {
+                "type": "signal_place",
+                "prompt": "完整的小段落有三处停顿，来当一回标点小站长！",
+                "mood_hint": "两处句中停顿 + 平稳收尾",
+                "segments": [
+                  "天黑了",
+                  "月亮爬上树梢",
+                  "森林安静地睡着了",
+                  ""
+                ],
+                "answers": [
+                  "，",
+                  "，",
+                  "。"
+                ],
+                "palette": [
+                  "，",
+                  "。",
+                  "？",
+                  "！"
+                ],
+                "full_sentence": "天黑了，月亮爬上树梢，森林安静地睡着了。",
+                "explanation": "连续描写夜晚景象，前两处未说完挂逗号「，」，最后收尾挂句号「。」！",
+                "hint": "前两处换气都挂逗号，最后一句说完挂句号。"
+              }
+            ]
+          },
+          "hanzi": [
+            "暖",
+            "燕",
+            "低",
+            "竹",
+            "笋",
+            "梢",
+            "静",
+            "睡"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "逗号",
+              "标点停顿",
+              "一年级"
+            ],
+            "knowledge_points": [
+              "language.rhyme_short_sentences",
+              "literacy.poetry_idioms_g12"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-7",
+            "stage_codes": [
+              "grade1_down"
+            ],
+            "estimated_minutes": 4
+          }
+        }
+      ]
+    },
+    {
+      "week": 62,
+      "title": "句型变轨与对话标点 ② · 二年级把被字句、扩句与引号（G2）",
+      "stage": "grade2_down",
+      "lessons": [
+        {
+          "id": "sb-g2-track-01",
+          "title": "铁路变轨器① · 陈述句变把字句与被字句",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "track_switch",
+            "title": "铁路变轨器 · 把被字句初体验",
+            "theme": "forest",
+            "intro": "先拨动「把」字轨或「被」字轨道岔，再把词块车厢排对位置！",
+            "takeaway": "主动者在前用「把」，承受者在前用「被」，你已经成为句型小调度！",
+            "rounds": [
+              {
+                "type": "transform_switch",
+                "prompt": "先把道岔拨向「把」字轨，再把原句变成通顺的把字句！",
+                "source_label": "原句（陈述句）",
+                "source_sentence": "春风吹绿了柳条。",
+                "target_label": "变轨为「把」字句",
+                "switches": [
+                  {
+                    "id": "ba",
+                    "label": "「把」字轨",
+                    "desc": "主动者 + 把 + 对象 + 动作"
+                  },
+                  {
+                    "id": "bei",
+                    "label": "「被」字轨",
+                    "desc": "对象 + 被 + 主动者 + 动作"
+                  }
+                ],
+                "correct_switch": "ba",
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "春风",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "把",
+                    "role": "connect"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "柳条",
+                    "role": "object"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "吹绿了",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "春风把柳条吹绿了。",
+                "explanation": "把字句口诀：谁做动作（春风）放前面，接着挂“把”，再放对象（柳条）和动作（吹绿了）！",
+                "hint": "先拨「把」字轨，再按“春风 + 把 + 柳条 + 吹绿了”排车厢。",
+                "switch_wrong_feedback": {
+                  "bei": "这题目标牌写着变轨为「把」字句哦，请拨向「把」字轨！"
+                }
+              },
+              {
+                "type": "transform_switch",
+                "prompt": "这次要变轨为「被」字句！想想谁放在最前面？",
+                "source_label": "原句（陈述句）",
+                "source_sentence": "雨水打湿了小花伞。",
+                "target_label": "变轨为「被」字句",
+                "switches": [
+                  {
+                    "id": "ba",
+                    "label": "「把」字轨",
+                    "desc": "主动者 + 把 + 对象 + 动作"
+                  },
+                  {
+                    "id": "bei",
+                    "label": "「被」字轨",
+                    "desc": "对象 + 被 + 主动者 + 动作"
+                  }
+                ],
+                "correct_switch": "bei",
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "小花伞",
+                    "role": "object"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "被",
+                    "role": "connect"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "雨水",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "打湿了",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "小花伞被雨水打湿了。",
+                "explanation": "被字句口诀：承受动作的对象（小花伞）放最前，接着“被”+主动者（雨水）+动作（打湿了）！",
+                "hint": "先拨「被」字轨，再按“小花伞 + 被 + 雨水 + 打湿了”挂车厢。",
+                "switch_wrong_feedback": {
+                  "ba": "目标牌要求变成「被」字句，快拨动「被」字轨开关吧！"
+                }
+              },
+              {
+                "type": "transform_switch",
+                "prompt": "把小猫吃小鱼的陈述句变轨成「把」字句！",
+                "source_label": "原句（陈述句）",
+                "source_sentence": "小花猫吃完了小鱼干。",
+                "target_label": "变轨为「把」字句",
+                "switches": [
+                  {
+                    "id": "ba",
+                    "label": "「把」字轨",
+                    "desc": "主动者 + 把 + 对象 + 动作"
+                  },
+                  {
+                    "id": "bei",
+                    "label": "「被」字轨",
+                    "desc": "对象 + 被 + 主动者 + 动作"
+                  }
+                ],
+                "correct_switch": "ba",
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "小花猫",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "把",
+                    "role": "connect"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "小鱼干",
+                    "role": "object"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "吃完了",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "小花猫把小鱼干吃完了。",
+                "explanation": "主动者“小花猫”在前，“小鱼干”紧跟在“把”字后面，动作“吃完了”收尾！",
+                "hint": "先拨「把」字轨，按“小花猫 + 把 + 小鱼干 + 吃完了”排列。",
+                "distractors": [
+                  {
+                    "id": "d1",
+                    "text": "被",
+                    "role": "connect",
+                    "why_wrong": "这是把字句，不需要“被”字车厢哦！"
+                  }
+                ]
+              },
+              {
+                "type": "transform_switch",
+                "prompt": "大风吹走了落叶，请变轨为「被」字句！",
+                "source_label": "原句（陈述句）",
+                "source_sentence": "秋风吹落了金黄的树叶。",
+                "target_label": "变轨为「被」字句",
+                "switches": [
+                  {
+                    "id": "ba",
+                    "label": "「把」字轨",
+                    "desc": "主动者 + 把 + 对象 + 动作"
+                  },
+                  {
+                    "id": "bei",
+                    "label": "「被」字轨",
+                    "desc": "对象 + 被 + 主动者 + 动作"
+                  }
+                ],
+                "correct_switch": "bei",
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "金黄的树叶",
+                    "role": "object"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "被",
+                    "role": "connect"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "秋风",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "吹落了",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "金黄的树叶被秋风吹落了。",
+                "explanation": "修饰语“金黄的”要跟着“树叶”一起移到最前面：金黄的树叶被秋风吹落了。",
+                "hint": "先拨「被」字轨，按“金黄的树叶 + 被 + 秋风 + 吹落了”排列。"
+              }
+            ]
+          },
+          "hanzi": [
+            "把",
+            "被",
+            "伞",
+            "湿",
+            "干",
+            "秋",
+            "黄",
+            "落"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "把字句",
+              "被字句",
+              "句式转换",
+              "二年级"
+            ],
+            "knowledge_points": [
+              "literacy.ba_bei_sentence_writing",
+              "language.story_retelling"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "estimated_minutes": 4
+          }
+        },
+        {
+          "id": "sb-g2-track-02",
+          "title": "铁路变轨器② · 把字句与被字句双向互换",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "track_switch",
+            "title": "铁路变轨器 · 把被双向互转",
+            "theme": "forest",
+            "intro": "把字句和被字句就像铁路双轨：交换前后两节车厢，再换上「把」或「被」！",
+            "takeaway": "把被互换三步法（换字、对调前后、保持动作不变）你全掌握啦！",
+            "rounds": [
+              {
+                "type": "transform_switch",
+                "prompt": "原句是「把」字句，请变轨互换为「被」字句！",
+                "source_label": "原句（把字句）",
+                "source_sentence": "姐姐把房间整理得干干净净。",
+                "target_label": "互换为「被」字句",
+                "switches": [
+                  {
+                    "id": "ba",
+                    "label": "保持「把」字轨",
+                    "desc": "姐姐在前"
+                  },
+                  {
+                    "id": "bei",
+                    "label": "切换「被」字轨",
+                    "desc": "房间换到最前面"
+                  }
+                ],
+                "correct_switch": "bei",
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "房间",
+                    "role": "object"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "被",
+                    "role": "connect"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "姐姐",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "整理得干干净净",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "房间被姐姐整理得干干净净。",
+                "explanation": "把字句改被字句：把“房间”和“姐姐”交换位置，把“把”换成“被”，动作部分照搬！",
+                "hint": "先切换「被」字轨，再按“房间 + 被 + 姐姐 + 整理得干干净净”排好。"
+              },
+              {
+                "type": "transform_switch",
+                "prompt": "原句是「被」字句，请变轨互换为「把」字句！",
+                "source_label": "原句（被字句）",
+                "source_sentence": "迷路的小鸟被少先队员送回了树林。",
+                "target_label": "互换为「把」字句",
+                "switches": [
+                  {
+                    "id": "ba",
+                    "label": "切换「把」字轨",
+                    "desc": "少先队员换到最前面"
+                  },
+                  {
+                    "id": "bei",
+                    "label": "保持「被」字轨",
+                    "desc": "小鸟在前"
+                  }
+                ],
+                "correct_switch": "ba",
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "少先队员",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "把",
+                    "role": "connect"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "迷路的小鸟",
+                    "role": "object"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "送回了树林",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "少先队员把迷路的小鸟送回了树林。",
+                "explanation": "被字句改把字句：主动者“少先队员”站排头，挂上“把”，再接“迷路的小鸟”与“送回了树林”！",
+                "hint": "先拨向「把」字轨，让“少先队员”站在最前面。"
+              },
+              {
+                "type": "transform_switch",
+                "prompt": "把这句「把」字句变轨为「被」字句，别丢掉修饰语哦！",
+                "source_label": "原句（把字句）",
+                "source_sentence": "大雪把宽阔的田野盖上了棉被。",
+                "target_label": "互换为「被」字句",
+                "switches": [
+                  {
+                    "id": "ba",
+                    "label": "保持「把」字轨",
+                    "desc": "大雪在前"
+                  },
+                  {
+                    "id": "bei",
+                    "label": "切换「被」字轨",
+                    "desc": "宽阔的田野换到最前"
+                  }
+                ],
+                "correct_switch": "bei",
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "宽阔的田野",
+                    "role": "object"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "被",
+                    "role": "connect"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "大雪",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "盖上了棉被",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "宽阔的田野被大雪盖上了棉被。",
+                "explanation": "整体搬家不丢字：“宽阔的田野”整体换到排头，变成“宽阔的田野被大雪盖上了棉被。”",
+                "hint": "先拨「被」字轨，按“宽阔的田野 + 被 + 大雪 + 盖上了棉被”排列。"
+              },
+              {
+                "type": "transform_switch",
+                "prompt": "最后冲刺！把「被」字句精准变回「把」字句！",
+                "source_label": "原句（被字句）",
+                "source_sentence": "那道难题被聪明的奇奇解开了。",
+                "target_label": "互换为「把」字句",
+                "switches": [
+                  {
+                    "id": "ba",
+                    "label": "切换「把」字轨",
+                    "desc": "聪明的奇奇换到最前"
+                  },
+                  {
+                    "id": "bei",
+                    "label": "保持「被」字轨",
+                    "desc": "难题在前"
+                  }
+                ],
+                "correct_switch": "ba",
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "聪明的奇奇",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "把",
+                    "role": "connect"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "那道难题",
+                    "role": "object"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "解开了",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "聪明的奇奇把那道难题解开了。",
+                "explanation": "意思完全不变，但语气更强调“聪明的奇奇”主动完成了动作！",
+                "hint": "先拨「把」字轨，按“聪明的奇奇 + 把 + 那道难题 + 解开了”排车厢。"
+              }
+            ]
+          },
+          "hanzi": [
+            "整",
+            "理",
+            "迷",
+            "阔",
+            "棉",
+            "聪",
+            "难",
+            "解"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "把被互换",
+              "句型变轨",
+              "二年级"
+            ],
+            "knowledge_points": [
+              "literacy.ba_bei_sentence_writing",
+              "literacy.poetry_idioms_g2"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_down"
+            ],
+            "estimated_minutes": 4
+          }
+        },
+        {
+          "id": "sb-g2-train-01",
+          "title": "词块造句火车③ · 扩句魔法加修饰与比喻启蒙",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "train_compose",
+            "title": "造句火车 · 扩句与比喻启蒙",
+            "theme": "meadow",
+            "intro": "给简单的主干句挂上“怎样的”“怎样地”修饰车厢，让句子像画一样生动！",
+            "takeaway": "加上形容词、副词和像字比喻，你的看图写话立刻光彩照人！",
+            "rounds": [
+              {
+                "type": "expand_shrink",
+                "prompt": "给原句挂上两节修饰车厢，把句子扩写得更具体生动！",
+                "scene": "meadow_track",
+                "rhetoric_tag": "扩句魔法",
+                "show_role_hints": true,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "洁白的",
+                    "role": "mod"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "天鹅",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "在清澈的湖面上",
+                    "role": "where"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "悠闲地",
+                    "role": "mod"
+                  },
+                  {
+                    "id": "c5",
+                    "text": "游着",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "洁白的天鹅在清澈的湖面上悠闲地游着。",
+                "explanation": "“洁白的”写颜色，“清澈的”写湖水，“悠闲地”写神态，原句“天鹅游着”立刻活了起来！",
+                "hint": "修饰谁就紧贴在谁前面：洁白的 + 天鹅 + 在清澈的湖面上 + 悠闲地 + 游着。",
+                "base_sentence": "天鹅在湖面上游着。"
+              },
+              {
+                "type": "expand_shrink",
+                "prompt": "把原句扩写成色彩鲜明、动作生动的长句子！",
+                "scene": "sunlit_station",
+                "rhetoric_tag": "扩句魔法",
+                "show_role_hints": true,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "火红的",
+                    "role": "mod"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "枫叶",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "慢慢地",
+                    "role": "mod"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "飘落下来",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "火红的枫叶慢慢地飘落下来。",
+                "explanation": "“的”字修饰名词（火红的枫叶），“地”字修饰动作（慢慢地飘落），扩句又准又美！",
+                "hint": "按“火红的 + 枫叶 + 慢慢地 + 飘落下来”挂接车厢。",
+                "base_sentence": "枫叶飘落下来。",
+                "distractors": [
+                  {
+                    "id": "d1",
+                    "text": "高兴地",
+                    "role": "mod",
+                    "why_wrong": "枫叶不会“高兴地”飘落，用“慢慢地”描写下落更贴切！"
+                  }
+                ]
+              },
+              {
+                "type": "rhetoric_build",
+                "prompt": "挂上“像……”车厢，拼出一句可爱的比喻句！",
+                "scene": "star_express",
+                "rhetoric_tag": "比喻句启蒙",
+                "show_role_hints": true,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "弯弯的月牙",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "像",
+                    "role": "connect"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "一只金色的小船",
+                    "role": "mod"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "挂在夜空",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "弯弯的月牙像一只金色的小船挂在夜空。",
+                "explanation": "把“弯弯的月牙”比作“一只金色的小船”，抓住形状弯弯的相似点，就是好比喻！",
+                "hint": "按“弯弯的月牙 + 像 + 一只金色的小船 + 挂在夜空”拼装。"
+              },
+              {
+                "type": "rhetoric_build",
+                "prompt": "把蒲公英种子比作小降落伞，拼出优美比喻句！",
+                "scene": "meadow_track",
+                "rhetoric_tag": "比喻句启蒙",
+                "show_role_hints": true,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "蒲公英的种子",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "仿佛",
+                    "role": "connect"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "一把把小降落伞",
+                    "role": "mod"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "随风起舞",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "蒲公英的种子仿佛一把把小降落伞随风起舞。",
+                "explanation": "比喻词不仅有“像”，还可以用“仿佛、好像、犹如”！",
+                "hint": "先放本体“蒲公英的种子”，再接“仿佛 + 一把把小降落伞 + 随风起舞”。"
+              }
+            ]
+          },
+          "hanzi": [
+            "洁",
+            "鹅",
+            "澈",
+            "枫",
+            "飘",
+            "牙",
+            "蒲",
+            "伞"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "扩句",
+              "比喻句",
+              "看图写话",
+              "二年级"
+            ],
+            "knowledge_points": [
+              "literacy.ba_bei_sentence_writing",
+              "literacy.polyphone_antonym_vocab"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "estimated_minutes": 4
+          }
+        },
+        {
+          "id": "sb-g2-punc-01",
+          "title": "标点信号灯③ · 说话的冒号与双引号",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "punctuation_signal",
+            "title": "标点信号灯 · 人物对话工坊",
+            "theme": "ocean",
+            "intro": "人物开口说话啦！用冒号提示、双引号把原话稳稳包起来！",
+            "takeaway": "“某某说：‘……’”四连标点你已经彻底学会，写对话零出错！",
+            "rounds": [
+              {
+                "type": "signal_place",
+                "prompt": "妈妈开口说话啦！在“说”后面挂冒号和前引号，句尾挂句号和后引号！",
+                "mood_hint": "提示语在前的人物陈述对话",
+                "segments": [
+                  "妈妈笑着说",
+                  "",
+                  "今天的月亮真圆呀",
+                  "",
+                  ""
+                ],
+                "answers": [
+                  "：",
+                  "“",
+                  "！",
+                  "”"
+                ],
+                "palette": [
+                  "：",
+                  "“",
+                  "”",
+                  "。",
+                  "！",
+                  "？"
+                ],
+                "full_sentence": "妈妈笑着说：“今天的月亮真圆呀！”",
+                "explanation": "提示语在前用冒号「：」，说话内容用「“……”」包起来，感叹号「！」放在后引号里面！",
+                "hint": "依次挂入：冒号「：」、前引号「“」、感叹号「！」、后引号「”」。"
+              },
+              {
+                "type": "signal_place",
+                "prompt": "小熊好奇地问小松鼠，点亮对话提问的四盏信号灯！",
+                "mood_hint": "提示语在前的人物疑问对话",
+                "segments": [
+                  "小熊问",
+                  "",
+                  "你捡了多少颗松果呀",
+                  "",
+                  ""
+                ],
+                "answers": [
+                  "：",
+                  "“",
+                  "？",
+                  "”"
+                ],
+                "palette": [
+                  "：",
+                  "“",
+                  "”",
+                  "。",
+                  "！",
+                  "？"
+                ],
+                "full_sentence": "小熊问：“你捡了多少颗松果呀？”",
+                "explanation": "“问”后面同样用冒号+前引号，问句的问号「？」要稳稳放进后引号里！",
+                "hint": "按顺序挂：冒号「：」、前引号「“」、问号「？」、后引号「”」。"
+              },
+              {
+                "type": "signal_place",
+                "prompt": "老师表扬了大家，挂好冒号、双引号与句末标点！",
+                "mood_hint": "老师平稳夸奖的话语",
+                "segments": [
+                  "老师点头说",
+                  "",
+                  "大家今天的朗读很整齐",
+                  "",
+                  ""
+                ],
+                "answers": [
+                  "：",
+                  "“",
+                  "。",
+                  "”"
+                ],
+                "palette": [
+                  "：",
+                  "“",
+                  "”",
+                  "，",
+                  "。",
+                  "！"
+                ],
+                "full_sentence": "老师点头说：“大家今天的朗读很整齐。”",
+                "explanation": "平稳的话语在后引号前面挂句号「。」：老师点头说：“大家今天的朗读很整齐。”",
+                "hint": "按顺序挂：冒号「：」、前引号「“」、句号「。」、后引号「”」。"
+              },
+              {
+                "type": "signal_place",
+                "prompt": "小青蛙发出邀请啦，这次说话里还有逗号停顿哦！",
+                "mood_hint": "带句中停顿的人物对话",
+                "segments": [
+                  "青蛙大声喊",
+                  "",
+                  "伙伴们",
+                  "快来荷叶上听故事吧",
+                  "",
+                  ""
+                ],
+                "answers": [
+                  "：",
+                  "“",
+                  "，",
+                  "！",
+                  "”"
+                ],
+                "palette": [
+                  "：",
+                  "“",
+                  "”",
+                  "，",
+                  "。",
+                  "！"
+                ],
+                "full_sentence": "青蛙大声喊：“伙伴们，快来荷叶上听故事吧！”",
+                "explanation": "“喊”字带出激动对话：冒号引出，引号包住全文，呼唤后挂逗号，句尾挂感叹号！",
+                "hint": "依次挂入「：」「“」「，」「！」「”」。"
+              }
+            ]
+          },
+          "hanzi": [
+            "笑",
+            "圆",
+            "捡",
+            "松",
+            "齐",
+            "喊",
+            "伙",
+            "荷"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "冒号",
+              "双引号",
+              "对话标点",
+              "二年级"
+            ],
+            "knowledge_points": [
+              "literacy.ba_bei_sentence_writing",
+              "literacy.poetry_idioms_g2"
+            ],
+            "difficulty": "L3",
+            "age_range": "7-8",
+            "stage_codes": [
+              "grade2_down"
+            ],
+            "estimated_minutes": 4
+          }
+        }
+      ]
+    },
+    {
+      "week": 63,
+      "title": "修辞专列与病句初诊室 ③ · 三年级修辞、顿号与增删调换（G3）",
+      "stage": "grade3_down",
+      "lessons": [
+        {
+          "id": "sb-g3-train-01",
+          "title": "词块造句火车④ · 比喻、拟人与排比修辞专列",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "train_compose",
+            "title": "造句火车 · 三大修辞专列",
+            "theme": "meadow",
+            "intro": "运用比喻、拟人和排比三种修辞车厢，让三年级习作生动精彩！",
+            "takeaway": "比喻抓相似、拟人赋动作、排比增气势，三大修辞全收入囊中！",
+            "rounds": [
+              {
+                "type": "rhetoric_build",
+                "prompt": "把小溪写得像顽皮的孩子，拼出一句灵动的拟人句！",
+                "scene": "river_bridge",
+                "rhetoric_tag": "拟人修辞",
+                "show_role_hints": false,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "清澈的小溪",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "一路欢笑着，",
+                    "role": "action"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "蹦蹦跳跳地",
+                    "role": "mod"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "奔向远方",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "清澈的小溪一路欢笑着，蹦蹦跳跳地奔向远方。",
+                "explanation": "把小溪当作人来写，赋予它“欢笑”“蹦蹦跳跳”人的神态与动作，这就是拟人！",
+                "hint": "按“清澈的小溪 + 一路欢笑着，+ 蹦蹦跳跳地 + 奔向远方”挂车厢。"
+              },
+              {
+                "type": "rhetoric_build",
+                "prompt": "用拟人修辞写出清晨向日葵的模样！",
+                "scene": "sunlit_station",
+                "rhetoric_tag": "拟人修辞",
+                "show_role_hints": false,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "清晨，",
+                    "role": "when"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "向日葵",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "迎着朝阳",
+                    "role": "mod"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "露出了灿烂的笑脸",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "清晨，向日葵迎着朝阳露出了灿烂的笑脸。",
+                "explanation": "花朵本来没有笑脸，“露出了灿烂的笑脸”让向日葵充满生机！",
+                "hint": "时间开头：清晨，+ 向日葵 + 迎着朝阳 + 露出了灿烂的笑脸。"
+              },
+              {
+                "type": "rhetoric_build",
+                "prompt": "三组结构相同的短语排成队，拼出一句气势满满的排比句！",
+                "scene": "meadow_track",
+                "rhetoric_tag": "排比修辞",
+                "show_role_hints": false,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "春天的风",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "吹绿了柳枝，",
+                    "role": "action"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "吹红了桃花，",
+                    "role": "action"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "吹醒了沉睡的大地",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "春天的风吹绿了柳枝，吹红了桃花，吹醒了沉睡的大地。",
+                "explanation": "连用三个“吹……了……”相同结构的短语，节奏明快、气势充沛，这就是排比句！",
+                "hint": "先挂主语“春天的风”，再依次挂三个“吹……了……”车厢。",
+                "accepted_orders": [
+                  [
+                    "c1",
+                    "c2",
+                    "c3",
+                    "c4"
+                  ],
+                  [
+                    "c1",
+                    "c3",
+                    "c2",
+                    "c4"
+                  ]
+                ]
+              },
+              {
+                "type": "rhetoric_build",
+                "prompt": "拼出一句画面瑰丽的比喻句来描写秋天的银杏叶！",
+                "scene": "meadow_track",
+                "rhetoric_tag": "比喻修辞",
+                "show_role_hints": false,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "一片片银杏叶",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "宛如",
+                    "role": "connect"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "一把把金色的小扇子，",
+                    "role": "mod"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "扇走了夏天的炎热",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "一片片银杏叶宛如一把把金色的小扇子，扇走了夏天的炎热。",
+                "explanation": "既用“宛如小扇子”构成比喻，又顺势承接“扇走炎热”，写景习作满分加分句！",
+                "hint": "按“一片片银杏叶 + 宛如 + 一把把金色的小扇子，+ 扇走了夏天的炎热”挂接。"
+              }
+            ]
+          },
+          "hanzi": [
+            "溪",
+            "蹦",
+            "葵",
+            "灿",
+            "醒",
+            "银",
+            "杏",
+            "扇"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "比喻",
+              "拟人",
+              "排比",
+              "三年级"
+            ],
+            "knowledge_points": [
+              "literacy.rhetoric_paragraph_writing_g3",
+              "literacy.homophone_idiom_g3"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "estimated_minutes": 4
+          }
+        },
+        {
+          "id": "sb-g3-punc-01",
+          "title": "标点信号灯④ · 顿号并列与对话提示语在后",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "punctuation_signal",
+            "title": "标点信号灯 · 顿号与提示语变化",
+            "theme": "ocean",
+            "intro": "并列短词用顿号「、」轻轻隔开；提示语在句子后面时，末尾用句号！",
+            "takeaway": "顿号隔并列、提示语在后用句号、提示语在中间用逗号，对话标点全通透！",
+            "rounds": [
+              {
+                "type": "signal_place",
+                "prompt": "果园里并列的水果名称之间，要用比逗号更短促的顿号「、」哦！",
+                "mood_hint": "并列词语停顿 + 陈述收尾",
+                "segments": [
+                  "果园里有红彤彤的苹果",
+                  "黄澄澄的梨子",
+                  "紫莹莹的葡萄",
+                  ""
+                ],
+                "answers": [
+                  "、",
+                  "、",
+                  "。"
+                ],
+                "palette": [
+                  "、",
+                  "，",
+                  "。",
+                  "！"
+                ],
+                "full_sentence": "果园里有红彤彤的苹果、黄澄澄的梨子、紫莹莹的葡萄。",
+                "explanation": "句子里并列的词语（苹果、梨子、葡萄）之间挂顿号「、」，停顿比逗号更轻快！",
+                "hint": "前两个并列水果之间都挂顿号「、」，句末挂句号「。」。",
+                "wrong_feedback": {
+                  "，": "并列的短词语之间要用更轻快的顿号「、」，不要用逗号哦！"
+                }
+              },
+              {
+                "type": "signal_place",
+                "prompt": "注意看！提示语“爸爸笑着说”跑到了句尾，它后面应该挂什么标点？",
+                "mood_hint": "提示语在后的对话",
+                "segments": [
+                  "",
+                  "这幅水墨画构图真巧妙",
+                  "",
+                  "爸爸笑着说",
+                  ""
+                ],
+                "answers": [
+                  "“",
+                  "！",
+                  "”",
+                  "。"
+                ],
+                "palette": [
+                  "“",
+                  "”",
+                  "：",
+                  "，",
+                  "。",
+                  "！"
+                ],
+                "full_sentence": "“这幅水墨画构图真巧妙！”爸爸笑着说。",
+                "explanation": "提示语在最后面时，说话内容照常加引号，“爸爸笑着说”后面必须用句号「。」收尾，不能用冒号！",
+                "hint": "先用双引号包住赞叹的话，提示语在句尾挂句号「。」。",
+                "wrong_feedback": {
+                  "：": "提示语在最后面，后面已经没有话要引出了，不能用冒号，要用句号「。」！"
+                }
+              },
+              {
+                "type": "signal_place",
+                "prompt": "提示语夹在两句说话中间时，“奶奶叮嘱道”后面千万别用冒号，要用逗号！",
+                "mood_hint": "提示语在中间的对话",
+                "segments": [
+                  "“路上滑",
+                  "”奶奶叮嘱道",
+                  "",
+                  "慢点走，别摔着",
+                  "”"
+                ],
+                "answers": [
+                  "，",
+                  "，",
+                  "“",
+                  "。"
+                ],
+                "palette": [
+                  "“",
+                  "”",
+                  "，",
+                  "：",
+                  "。"
+                ],
+                "full_sentence": "“路上滑，”奶奶叮嘱道，“慢点走，别摔着。”",
+                "explanation": "记住口诀：提示语在前用冒号，提示语在中间用逗号「，」，提示语在后用句号！",
+                "hint": "“奶奶叮嘱道”在两段话中间，所以它后面挂逗号「，」！",
+                "slot_feedback": {
+                  "1": "提示语在中间时，后面要用逗号「，」，不能用冒号「：」哦！"
+                }
+              },
+              {
+                "type": "signal_place",
+                "prompt": "并列爱好用顿号，最后读出欢快赞叹语气！",
+                "mood_hint": "并列顿号 + 感叹收尾",
+                "segments": [
+                  "校园社团可丰富了",
+                  "有书法",
+                  "围棋",
+                  "合唱和机器人",
+                  ""
+                ],
+                "answers": [
+                  "，",
+                  "、",
+                  "、",
+                  "！"
+                ],
+                "palette": [
+                  "、",
+                  "，",
+                  "。",
+                  "！"
+                ],
+                "full_sentence": "校园社团可丰富了，有书法、围棋、合唱和机器人！",
+                "explanation": "总起句后用逗号，并列社团名称之间挂顿号「、」，感叹丰富挂感叹号「！」！",
+                "hint": "依次挂入「，」「、」「、」「！」。"
+              }
+            ]
+          },
+          "hanzi": [
+            "葡",
+            "萄",
+            "构",
+            "巧",
+            "叮",
+            "嘱",
+            "棋",
+            "团"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "顿号",
+              "提示语位置",
+              "标点符号",
+              "三年级"
+            ],
+            "knowledge_points": [
+              "literacy.rhetoric_paragraph_writing_g3",
+              "literacy.homophone_idiom_g3"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "estimated_minutes": 4
+          }
+        },
+        {
+          "id": "sb-g3-clinic-01",
+          "title": "病句小医院① · 增补缺省与删除啰嗦",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "sentence_clinic",
+            "title": "病句小医院 · 增删初诊室",
+            "theme": "forest",
+            "intro": "化身三年级语法小医生：缺成分用「增」，词重复用「删」！",
+            "takeaway": "增补缺主语、删除重复词，小医生第一天出诊大获全胜！",
+            "rounds": [
+              {
+                "type": "delete",
+                "prompt": "读读这句话：有没有两个意思一模一样的词挤在一起？选器械治好它！",
+                "illness_name": "语义重复",
+                "tokens": [
+                  "听到这个笑话，",
+                  "我",
+                  "忍不住",
+                  "不禁",
+                  "笑出了声。"
+                ],
+                "target_index": 3,
+                "healed_sentence": "听到这个笑话，我忍不住笑出了声。",
+                "explanation": "“忍不住”和“不禁”意思完全相同，用「删」号去掉其中一个，句子立刻变精炼！",
+                "hint": "先选「✕ 删」剪刀，再剪掉“不禁”或“忍不住”。",
+                "accepted_indices": [
+                  2,
+                  3
+                ],
+                "wrong_tool_feedback": {
+                  "insert": "句子不缺词，反而多了意思重复的词，试试「✕ 删」号吧！",
+                  "swap": "交换位置还是重复啰嗦哦，请选「✕ 删」剪刀！",
+                  "replace": "这里只需剪掉多余的重复词，不用换词！"
+                }
+              },
+              {
+                "type": "insert",
+                "prompt": "听听这句话：谁高兴得拍起手来？句子缺了主角，快选器械补齐！",
+                "illness_name": "成分残缺（缺主语）",
+                "tokens": [
+                  "看了",
+                  "精彩的杂技表演，",
+                  "高兴得",
+                  "拍起手来。"
+                ],
+                "insert_index": 2,
+                "insert_word": "同学们",
+                "insert_options": [
+                  "同学们",
+                  "非常",
+                  "轻轻地"
+                ],
+                "healed_sentence": "看了精彩的杂技表演，同学们高兴得拍起手来。",
+                "explanation": "“看了精彩的杂技表演”后面缺少主语（谁），用「＋ 增」补上“同学们”，句子才完整！",
+                "hint": "先选「＋ 增」号，点“高兴得”前面的缺口，补入“同学们”。",
+                "wrong_tool_feedback": {
+                  "delete": "句子本来就少了主语，不能再删啦，请用「＋ 增」补成分！",
+                  "swap": "调换顺序还是不知道是谁在拍手，选「＋ 增」补主语！",
+                  "replace": "没有写错的词，只是缺了主语，请选「＋ 增」！"
+                }
+              },
+              {
+                "type": "delete",
+                "prompt": "找找这句话里哪个词和后面的意思重复了，用修改符号删掉它！",
+                "illness_name": "语义重复",
+                "tokens": [
+                  "花园里",
+                  "开满了",
+                  "五颜六色的",
+                  "各种各样",
+                  "鲜花。"
+                ],
+                "target_index": 3,
+                "healed_sentence": "花园里开满了五颜六色的鲜花。",
+                "explanation": "“五颜六色的”和“各种各样”放在一起略显累赘，删去多余叠加修饰，句子更流畅！",
+                "hint": "选「✕ 删」剪刀，剪掉多余的“各种各样”。",
+                "wrong_tool_feedback": {
+                  "insert": "修饰语已经太多太挤啦，不需要再增加词语哦！",
+                  "replace": "把多余的词剪掉即可，请选「✕ 删」器械！"
+                }
+              },
+              {
+                "type": "insert",
+                "prompt": "“大家正在认真地”后面少了做什么，快用修改器械补上动词！",
+                "illness_name": "成分残缺（缺谓语）",
+                "tokens": [
+                  "清晨的教室里，",
+                  "同学们正在",
+                  "认真地",
+                  "课文。"
+                ],
+                "insert_index": 3,
+                "insert_word": "朗读",
+                "insert_options": [
+                  "朗读",
+                  "教室",
+                  "书包"
+                ],
+                "healed_sentence": "清晨的教室里，同学们正在认真地朗读课文。",
+                "explanation": "“认真地”后面直接接“课文”缺了动词（谓语），补上“朗读”就通顺完整啦！",
+                "hint": "先选「＋ 增」号，点“课文。”前面的缺口，补入“朗读”。",
+                "wrong_tool_feedback": {
+                  "delete": "这句话少了动词，不能删掉“课文”哦，请选「＋ 增」！",
+                  "swap": "交换位置还是没有动词，请选「＋ 增」补上动词！"
+                }
+              }
+            ]
+          },
+          "hanzi": [
+            "忍",
+            "禁",
+            "杂",
+            "技",
+            "颜",
+            "朗",
+            "诊",
+            "疗"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "病句修改",
+              "增号删号",
+              "语义重复",
+              "成分残缺",
+              "三年级"
+            ],
+            "knowledge_points": [
+              "literacy.sick_sentence_diagnosis",
+              "literacy.rhetoric_paragraph_writing_g3"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_down"
+            ],
+            "estimated_minutes": 4
+          }
+        },
+        {
+          "id": "sb-g3-clinic-02",
+          "title": "病句小医院② · 调换语序与更换搭配",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "sentence_clinic",
+            "title": "病句小医院 · 调换语序与搭配",
+            "theme": "forest",
+            "intro": "词语前后顺序颠倒用「调」，动宾搭配不对用「换」，继续接诊！",
+            "takeaway": "增、删、调、换四大修改器械你已经全部会熟练操作啦！",
+            "rounds": [
+              {
+                "type": "swap",
+                "prompt": "读读先后顺序：是先改正再讨论，还是先讨论再改正？快选器械治病！",
+                "illness_name": "语序颠倒",
+                "tokens": [
+                  "班会上，",
+                  "大家",
+                  "改正",
+                  "并",
+                  "讨论",
+                  "了值日计划。"
+                ],
+                "swap_indices": [
+                  2,
+                  4
+                ],
+                "healed_sentence": "班会上，大家讨论并改正了值日计划。",
+                "explanation": "按事情发展的先后逻辑，应该先“讨论”再“改正”，用「⇄ 调」号互换这两个词就通顺啦！",
+                "hint": "先选「⇄ 调」号，再依次点击“改正”和“讨论”互换位置。",
+                "wrong_tool_feedback": {
+                  "delete": "两个动作都需要保留，只是先后顺序反了，试试「⇄ 调」号！",
+                  "insert": "不缺成分，只是先后次序颠倒，选「⇄ 调」号！",
+                  "replace": "词本身没写错，只需要把先后次序对调哦！"
+                }
+              },
+              {
+                "type": "replace",
+                "prompt": "“发挥”能和“水平”搭配吗？还是和“作用/优点”搭配？挑对器械换词！",
+                "illness_name": "搭配不当",
+                "tokens": [
+                  "经过刻苦训练，",
+                  "小宇的",
+                  "游泳水平",
+                  "有了很大",
+                  "发扬。"
+                ],
+                "target_index": 4,
+                "replacement": "提高。",
+                "replacement_options": [
+                  "提高。",
+                  "发现。",
+                  "发明。"
+                ],
+                "healed_sentence": "经过刻苦训练，小宇的游泳水平有了很大提高。",
+                "explanation": "“水平”不能和“发扬”搭配（发扬常配“精神/传统”），应把“发扬”换成“提高”！",
+                "hint": "选「↻ 换」号，点“发扬。”并换成“提高。”。",
+                "wrong_tool_feedback": {
+                  "delete": "把“发扬”删掉句子就没收尾动词了，请用「↻ 换」改搭配！",
+                  "swap": "调换语序也解决不了“水平发扬”的搭配错误，试试「↻ 换」！"
+                }
+              },
+              {
+                "type": "swap",
+                "prompt": "看看秋天的果园：是先收获再成熟，还是先成熟再收获？",
+                "illness_name": "语序颠倒",
+                "tokens": [
+                  "秋天到了，",
+                  "果园里的苹果",
+                  "陆续",
+                  "收获",
+                  "并",
+                  "成熟",
+                  "了。"
+                ],
+                "swap_indices": [
+                  3,
+                  5
+                ],
+                "healed_sentence": "秋天到了，果园里的苹果陆续成熟并收获了。",
+                "explanation": "果子要先长“成熟”才能被“收获”，用「⇄ 调」对调顺序符合自然规律！",
+                "hint": "先选「⇄ 调」号，依次点击“收获”和“成熟”。",
+                "wrong_tool_feedback": {
+                  "delete": "两个词都表达完整意思，只是次序反了，选「⇄ 调」号！"
+                }
+              },
+              {
+                "type": "replace",
+                "prompt": "听听声音能不能用眼睛“看见”？找到生病的动词换掉它！",
+                "illness_name": "搭配不当",
+                "tokens": [
+                  "走进音乐教室，",
+                  "我",
+                  "看见",
+                  "一阵悠扬的",
+                  "钢琴声。"
+                ],
+                "target_index": 2,
+                "replacement": "听见",
+                "replacement_options": [
+                  "听见",
+                  "摸到",
+                  "闻到"
+                ],
+                "healed_sentence": "走进音乐教室，我听见一阵悠扬的钢琴声。",
+                "explanation": "“钢琴声”是声音，看不见只能用耳朵“听见”，把“看见”换成“听见”立刻康复！",
+                "hint": "选「↻ 换」号，点“看见”并换成“听见”。",
+                "wrong_tool_feedback": {
+                  "delete": "删掉动词句子就缺谓语了，应该用「↻ 换」把“看见”换成“听见”！"
+                }
+              }
+            ]
+          },
+          "hanzi": [
+            "讨",
+            "论",
+            "训",
+            "扬",
+            "熟",
+            "悠",
+            "琴",
+            "值"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "病句修改",
+              "调号换号",
+              "语序颠倒",
+              "搭配不当",
+              "三年级"
+            ],
+            "knowledge_points": [
+              "literacy.sick_sentence_diagnosis",
+              "literacy.rhetoric_paragraph_writing_g3"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_down"
+            ],
+            "estimated_minutes": 4
+          }
+        }
+      ]
+    },
+    {
+      "week": 64,
+      "title": "关联词铁桥与六类病句门诊 ④ · 四年级八类复句与综合病句（G4）",
+      "stage": "grade4_up",
+      "lessons": [
+        {
+          "id": "sb-g4-track-01",
+          "title": "关联词变轨器① · 因果、转折与递进复句桥",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "track_switch",
+            "title": "关联词铁桥 · 因果转折递进",
+            "theme": "forest",
+            "intro": "分辨前后分句的逻辑关系，选出同家族成对关联词合拢铁桥，绝不跨家族混搭！",
+            "takeaway": "因果、转折、递进三大核心复句铁桥全通车，绝不混用“虽然…所以…”！",
+            "rounds": [
+              {
+                "type": "conjunction_bridge",
+                "prompt": "前句说下雨，后句说依然按时到校——这是什么关系？铺上成对关联词！",
+                "relation_type": "转折关系",
+                "segments": [
+                  "",
+                  "今天早晨下着大雨，",
+                  "同学们依然按时到校了。"
+                ],
+                "correct_pair": [
+                  "虽然",
+                  "但是"
+                ],
+                "options_first": [
+                  "虽然",
+                  "因为",
+                  "不仅"
+                ],
+                "options_second": [
+                  "但是",
+                  "所以",
+                  "而且"
+                ],
+                "full_sentence": "虽然今天早晨下着大雨，但是同学们依然按时到校了。",
+                "explanation": "下雨与按时到校形成意思转折，必须用转折家族的“虽然……但是……”！",
+                "hint": "前后意思转折，选“虽然”+“但是”。",
+                "mismatch_feedback": {
+                  "虽然|所以": "“虽然”是转折家族，要和“但是”配对；“所以”是因果家族，不能混用“虽然……所以……”！",
+                  "因为|但是": "“因为”是因果家族，“但是”是转折家族，不能跨家族混搭哦！"
+                }
+              },
+              {
+                "type": "conjunction_bridge",
+                "prompt": "前句是原因，后句是结果，架起因果关系的铁轨桥！",
+                "relation_type": "因果关系",
+                "segments": [
+                  "",
+                  "她每天坚持观察并记录植物成长，",
+                  "她的观察日记写得特别细致。"
+                ],
+                "correct_pair": [
+                  "因为",
+                  "所以"
+                ],
+                "options_first": [
+                  "因为",
+                  "虽然",
+                  "如果"
+                ],
+                "options_second": [
+                  "所以",
+                  "但是",
+                  "而且"
+                ],
+                "full_sentence": "因为她每天坚持观察并记录植物成长，所以她的观察日记写得特别细致。",
+                "explanation": "每天坚持观察是原因，日记细致是结果，因果关系用“因为……所以……”！",
+                "hint": "前因后果，选“因为”+“所以”。",
+                "mismatch_feedback": {
+                  "因为|但是": "前因后果不能用转折词“但是”，应搭配“所以”！",
+                  "虽然|所以": "“虽然”和“所以”不能混用，这句是前因后果，用“因为……所以……”！"
+                }
+              },
+              {
+                "type": "conjunction_bridge",
+                "prompt": "后句意思比前句更进一层，请铺上递进关联词桥板！",
+                "relation_type": "递进关系",
+                "segments": [
+                  "这座古老的石桥",
+                  "设计十分坚固，",
+                  "桥身上的雕刻非常精美。"
+                ],
+                "correct_pair": [
+                  "不仅",
+                  "而且"
+                ],
+                "options_first": [
+                  "不仅",
+                  "因为",
+                  "虽然"
+                ],
+                "options_second": [
+                  "而且",
+                  "所以",
+                  "但是"
+                ],
+                "full_sentence": "这座古老的石桥不仅设计十分坚固，而且桥身上的雕刻非常精美。",
+                "explanation": "既坚固又更进一步夸赞雕刻精美，层层递进用“不仅……而且……”！",
+                "hint": "意思更进一层，选“不仅”+“而且”。",
+                "mismatch_feedback": {
+                  "不仅|但是": "前后都是夸赞石桥的优点，没有转折，递进关系应搭配“而且”！"
+                }
+              },
+              {
+                "type": "conjunction_bridge",
+                "prompt": "再考一道进阶转折句：虽然遇到困难，却没有放弃！",
+                "relation_type": "转折关系",
+                "segments": [
+                  "",
+                  "实验前两次都失败了，",
+                  "小科学家还是坚持找到了原因。"
+                ],
+                "correct_pair": [
+                  "尽管",
+                  "可是"
+                ],
+                "options_first": [
+                  "尽管",
+                  "既然",
+                  "不但"
+                ],
+                "options_second": [
+                  "可是",
+                  "所以",
+                  "而且"
+                ],
+                "full_sentence": "尽管实验前两次都失败了，可是小科学家还是坚持找到了原因。",
+                "explanation": "“尽管……可是……”同样属于转折关系，让文章的表达更加丰富多样！",
+                "hint": "前后转折，选“尽管”+“可是”。",
+                "mismatch_feedback": {
+                  "尽管|所以": "“尽管”属于转折家族，不能配因果词“所以”，要搭配“可是”！"
+                }
+              }
+            ]
+          },
+          "hanzi": [
+            "虽",
+            "因",
+            "坚",
+            "固",
+            "雕",
+            "刻",
+            "尽",
+            "科"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "关联词",
+              "因果转折递进",
+              "复句",
+              "四年级"
+            ],
+            "knowledge_points": [
+              "literacy.complex_sentence_conjunctions",
+              "literacy.narrative_scenery_writing_g4"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "estimated_minutes": 4
+          }
+        },
+        {
+          "id": "sb-g4-track-02",
+          "title": "关联词变轨器② · 假设、条件、并列与选择复句桥",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "track_switch",
+            "title": "关联词铁桥 · 假设条件并列选择",
+            "theme": "ocean",
+            "intro": "集齐四年级 8 类复句关联词，细心分辨“只要…就…”与“只有…才…”！",
+            "takeaway": "八大复句关系逻辑清晰，你的长难句组织力已经达到四年级顶尖水平！",
+            "rounds": [
+              {
+                "type": "conjunction_bridge",
+                "prompt": "“明天不下雨”是还没发生的假设情况，铺上假设关联词！",
+                "relation_type": "假设关系",
+                "segments": [
+                  "",
+                  "明天天气晴朗，我们",
+                  "去植物园写生。"
+                ],
+                "correct_pair": [
+                  "如果",
+                  "就"
+                ],
+                "options_first": [
+                  "如果",
+                  "只有",
+                  "因为"
+                ],
+                "options_second": [
+                  "就",
+                  "才",
+                  "但是"
+                ],
+                "full_sentence": "如果明天天气晴朗，我们就去植物园写生。",
+                "explanation": "提出一种假设情况并说明相应结果，用假设关系“如果……就……”！",
+                "hint": "假设关系选“如果”+“就”。",
+                "mismatch_feedback": {
+                  "如果|才": "“如果”通常搭配“就”；“才”常和“只有”手拉手哦！",
+                  "只有|就": "“只有”要搭配“才”，这里提出假设情况，选“如果……就……”！"
+                }
+              },
+              {
+                "type": "conjunction_bridge",
+                "prompt": "注意！“刻苦钻研”是必须具备的唯一条件，该用哪对条件关联词？",
+                "relation_type": "条件关系（必要条件）",
+                "segments": [
+                  "",
+                  "持之以恒地练习，",
+                  "能练出一手好字。"
+                ],
+                "correct_pair": [
+                  "只有",
+                  "才"
+                ],
+                "options_first": [
+                  "只有",
+                  "只要",
+                  "虽然"
+                ],
+                "options_second": [
+                  "才",
+                  "就",
+                  "所以"
+                ],
+                "full_sentence": "只有持之以恒地练习，才能练出一手好字。",
+                "explanation": "“只有……才……”强调不可或缺的必要条件，而“只要……就……”表示充分条件！",
+                "hint": "必要条件选“只有”+“才”。",
+                "mismatch_feedback": {
+                  "只有|就": "“只有”必须和“才”搭档，不能写成“只有……就……”！",
+                  "只要|才": "“只要”和“就”搭档，“只有”和“才”搭档，不要串门哦！"
+                }
+              },
+              {
+                "type": "conjunction_bridge",
+                "prompt": "两个动作或特点同时具备、不分轻重，铺上并列关联词！",
+                "relation_type": "并列关系",
+                "segments": [
+                  "这本百科绘本",
+                  "图画精美，",
+                  "语言通俗易懂。"
+                ],
+                "correct_pair": [
+                  "既",
+                  "又"
+                ],
+                "options_first": [
+                  "既",
+                  "如果",
+                  "虽然"
+                ],
+                "options_second": [
+                  "又",
+                  "就",
+                  "但是"
+                ],
+                "full_sentence": "这本百科绘本既图画精美，又语言通俗易懂。",
+                "explanation": "两个优点并列存在、同等重要，用并列关系“既……又……”！",
+                "hint": "并列优点选“既”+“又”。"
+              },
+              {
+                "type": "conjunction_bridge",
+                "prompt": "否定前一个、肯定后一个，构成清晰的选择复句！",
+                "relation_type": "选择关系",
+                "segments": [
+                  "取得好成绩",
+                  "靠临时抱佛脚，",
+                  "靠平时的点滴积累。"
+                ],
+                "correct_pair": [
+                  "不是",
+                  "而是"
+                ],
+                "options_first": [
+                  "不是",
+                  "不仅",
+                  "因为"
+                ],
+                "options_second": [
+                  "而是",
+                  "而且",
+                  "所以"
+                ],
+                "full_sentence": "取得好成绩不是靠临时抱佛脚，而是靠平时的点滴积累。",
+                "explanation": "“不是……而是……”先否定错误做法，再强调正确做法，对比鲜明！",
+                "hint": "否前肯后，选“不是”+“而是”。"
+              }
+            ]
+          },
+          "hanzi": [
+            "晴",
+            "恒",
+            "练",
+            "百",
+            "俗",
+            "积",
+            "累",
+            "临"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "假设复句",
+              "条件复句",
+              "并列选择",
+              "四年级"
+            ],
+            "knowledge_points": [
+              "literacy.complex_sentence_conjunctions",
+              "literacy.narrative_scenery_writing_g4"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "estimated_minutes": 4
+          }
+        },
+        {
+          "id": "sb-g4-punc-01",
+          "title": "标点信号灯⑤ · 分号并列与写景游记多停顿标点",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "punctuation_signal",
+            "title": "标点信号灯 · 分号与写景排比",
+            "theme": "meadow",
+            "intro": "当并列的两个分句内部已经有逗号时，分句之间用分号「；」层次最清楚！",
+            "takeaway": "顿号、逗号、分号层层分明，你的四年级游记写景段落更有韵律感！",
+            "rounds": [
+              {
+                "type": "signal_place",
+                "prompt": "两个并列分句里都有逗号了，它们中间的大分隔要挂分号「；」哦！",
+                "mood_hint": "并列分句分层停顿",
+                "segments": [
+                  "清晨，雾气笼罩山谷",
+                  "正午，阳光洒满林间",
+                  ""
+                ],
+                "answers": [
+                  "；",
+                  "。"
+                ],
+                "palette": [
+                  "；",
+                  "、",
+                  "？",
+                  "。"
+                ],
+                "full_sentence": "清晨，雾气笼罩山谷；正午，阳光洒满林间。",
+                "explanation": "前后两个结构对称的并列分句，内部已含逗号，中间用分号「；」把层次拉得清清楚楚！",
+                "hint": "两个分句之间挂分号「；」，句末挂句号「。」。",
+                "wrong_feedback": {
+                  "、": "顿号只隔开短词语，隔开带逗号的大分句要用分号「；」！"
+                }
+              },
+              {
+                "type": "signal_place",
+                "prompt": "描写瀑布飞流的排比写景句，依次挂好顿号、分号与感叹号！",
+                "mood_hint": "并列写景 + 惊叹收尾",
+                "segments": [
+                  "山上的泉水清澈",
+                  "甘甜",
+                  "山下的瀑布奔腾",
+                  "壮观",
+                  ""
+                ],
+                "answers": [
+                  "、",
+                  "；",
+                  "、",
+                  "！"
+                ],
+                "palette": [
+                  "、",
+                  "；",
+                  "。",
+                  "！"
+                ],
+                "full_sentence": "山上的泉水清澈、甘甜；山下的瀑布奔腾、壮观！",
+                "explanation": "清澈与甘甜、奔腾与壮观是词间并列用顿号「、」，上下两层之间用分号「；」，末尾赞叹用「！」！",
+                "hint": "短词并列挂「、」，两层之间挂「；」，句末挂「！」。"
+              },
+              {
+                "type": "signal_place",
+                "prompt": "在游记里引用导游的一段介绍，点亮四盏精准标点灯！",
+                "mood_hint": "游记引语 + 并列景点",
+                "segments": [
+                  "导游指着远山介绍",
+                  "",
+                  "这里以奇松",
+                  "怪石闻名天下",
+                  "",
+                  ""
+                ],
+                "answers": [
+                  "：",
+                  "“",
+                  "、",
+                  "。",
+                  "”"
+                ],
+                "palette": [
+                  "：",
+                  "“",
+                  "”",
+                  "、",
+                  "。",
+                  "？"
+                ],
+                "full_sentence": "导游指着远山介绍：“这里以奇松、怪石闻名天下。”",
+                "explanation": "提示语在前用「：」「“」，并列景观“奇松、怪石”间用顿号「、」，句尾「。」在后引号内！",
+                "hint": "依次挂入「：」「“」「、」「。」「”」。"
+              },
+              {
+                "type": "signal_place",
+                "prompt": "四季写景排比长句，用分号把春夏秋三季优雅隔开！",
+                "mood_hint": "排比写景分层",
+                "segments": [
+                  "春天，草木萌发",
+                  "夏天，蝉鸣悠长",
+                  "秋天，硕果累累",
+                  ""
+                ],
+                "answers": [
+                  "；",
+                  "；",
+                  "。"
+                ],
+                "palette": [
+                  "；",
+                  "、",
+                  "？",
+                  "。"
+                ],
+                "full_sentence": "春天，草木萌发；夏天，蝉鸣悠长；秋天，硕果累累。",
+                "explanation": "三个并列季节分句内部都用了逗号，彼此之间用分号「；」，收尾挂句号「。」！",
+                "hint": "两处季节分隔都挂分号「；」，句末挂句号「。」。"
+              }
+            ]
+          },
+          "hanzi": [
+            "雾",
+            "谷",
+            "洒",
+            "瀑",
+            "壮",
+            "奇",
+            "萌",
+            "硕"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "分号",
+              "游记写景",
+              "标点层次",
+              "四年级"
+            ],
+            "knowledge_points": [
+              "literacy.narrative_scenery_writing_g4",
+              "literacy.complex_sentence_conjunctions"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "estimated_minutes": 4
+          }
+        },
+        {
+          "id": "sb-g4-clinic-01",
+          "title": "病句小医院③ · 四年级六类常见病句综合会诊",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "sentence_clinic",
+            "title": "病句小医院 · 四年级综合会诊",
+            "theme": "forest",
+            "intro": "四年级语文园地综合门诊：成分残缺、前后矛盾、搭配不当与语序颠倒同台会诊！",
+            "takeaway": "综合会诊全部准确施治，四年级病句考点稳稳拿下！",
+            "rounds": [
+              {
+                "type": "delete",
+                "prompt": "“大约”和“左右”都表示估算，挤在一起重复啦，快动手删掉一个！",
+                "illness_name": "语义重复（约数叠加）",
+                "tokens": [
+                  "这座博物馆",
+                  "大约",
+                  "有",
+                  "两百年",
+                  "左右",
+                  "的历史。"
+                ],
+                "target_index": 4,
+                "healed_sentence": "这座博物馆大约有两百年的历史。",
+                "explanation": "“大约”和“左右”都表概数，只能留一个！删掉“左右”变成“这座博物馆大约有两百年的历史。”",
+                "hint": "先选「✕ 删」号，剪掉重复的概数词“左右”或“大约”。",
+                "accepted_indices": [
+                  1,
+                  4
+                ],
+                "wrong_tool_feedback": {
+                  "insert": "概数词已经重复了，请选「✕ 删」剪掉多余的一个！"
+                }
+              },
+              {
+                "type": "insert",
+                "prompt": "“通过这次活动，使我明白了道理”少了主语，谁明白了道理？快补上或调整！",
+                "illness_name": "成分残缺（缺主语）",
+                "tokens": [
+                  "在科技馆",
+                  "参观了一整天，",
+                  "学到了",
+                  "许多天文知识。"
+                ],
+                "insert_index": 2,
+                "insert_word": "我们",
+                "insert_options": [
+                  "我们",
+                  "非常",
+                  "轻轻"
+                ],
+                "healed_sentence": "在科技馆参观了一整天，我们学到了许多天文知识。",
+                "explanation": "前面“在科技馆参观了一整天”只是地点和经历，缺少主语，用「＋ 增」补上“我们”就完整啦！",
+                "hint": "先选「＋ 增」号，点“学到了”前面的缺口，补上“我们”。",
+                "wrong_tool_feedback": {
+                  "delete": "本来就缺少主语，请选「＋ 增」号补上主语！"
+                }
+              },
+              {
+                "type": "replace",
+                "prompt": "“克服”通常搭配“困难”，和“错误”搭配得不太合适哦！",
+                "illness_name": "搭配不当",
+                "tokens": [
+                  "小峰虚心接受建议，",
+                  "很快",
+                  "克服",
+                  "了",
+                  "粗心的缺点。"
+                ],
+                "target_index": 2,
+                "replacement": "改正",
+                "replacement_options": [
+                  "改正",
+                  "保护",
+                  "坚持"
+                ],
+                "healed_sentence": "小峰虚心接受建议，很快改正了粗心的缺点。",
+                "explanation": "“克服”常配“困难”，“缺点”应当搭配“改正”或“克服”改为“改正”，表达更规范！",
+                "hint": "选「↻ 换」号，点“克服”并换成“改正”。",
+                "wrong_tool_feedback": {
+                  "delete": "不能删掉动词，应该用「↻ 换」把“克服”换成“改正”！"
+                }
+              },
+              {
+                "type": "swap",
+                "prompt": "读一读词序：是先“发现”再“解决”，还是先“解决”再“发现”？选器械调顺！",
+                "illness_name": "语序颠倒",
+                "tokens": [
+                  "实验课上，",
+                  "同学们",
+                  "迅速",
+                  "解决",
+                  "并",
+                  "发现",
+                  "了电路故障。"
+                ],
+                "swap_indices": [
+                  3,
+                  5
+                ],
+                "healed_sentence": "实验课上，同学们迅速发现并解决了电路故障。",
+                "explanation": "必须先“发现”故障，才能再去“解决”故障，用「⇄ 调」对调两个动词才合乎事理！",
+                "hint": "先选「⇄ 调」号，再依次点击“解决”和“发现”互换位置。",
+                "wrong_tool_feedback": {
+                  "delete": "发现和解决都不可少，只是先后次序反了，请用「⇄ 调」号！",
+                  "replace": "词语本身很准确，只需要用「⇄ 调」交换先后位置！"
+                }
+              }
+            ]
+          },
+          "hanzi": [
+            "博",
+            "馆",
+            "约",
+            "科",
+            "虚",
+            "克",
+            "缺",
+            "典"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "综合病句",
+              "四年级语文园地",
+              "增删调换"
+            ],
+            "knowledge_points": [
+              "literacy.sick_sentence_diagnosis",
+              "literacy.complex_sentence_conjunctions"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "estimated_minutes": 4
+          }
+        }
+      ]
+    },
+    {
+      "week": 65,
+      "title": "高阶句式与疑难病句专家号 ⑤ · 五年级反问、缩句说明与疑难病句（G5）",
+      "stage": "grade5_up",
+      "lessons": [
+        {
+          "id": "sb-g5-track-01",
+          "title": "铁路变轨器③ · 陈述句与反问句双向变轨",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "track_switch",
+            "title": "铁路变轨器 · 陈述与反问互转",
+            "theme": "ocean",
+            "intro": "陈述句改反问句：加反问词、反转肯定/否定、句号变问号，语义不变语气更强！",
+            "takeaway": "陈述句与反问句双向转换不丢意、不反转原义，五年级句型高手就是你！",
+            "rounds": [
+              {
+                "type": "transform_switch",
+                "prompt": "把陈述句变轨为反问句，注意原意必须保持不变（保护环境是责任）！",
+                "source_label": "原句（陈述句）",
+                "source_sentence": "保护环境是我们共同的责任。",
+                "target_label": "变轨为「反问句」",
+                "switches": [
+                  {
+                    "id": "rhet",
+                    "label": "「反问」轨",
+                    "desc": "加难道/不/吗 + 问号"
+                  },
+                  {
+                    "id": "plain",
+                    "label": "「陈述」轨",
+                    "desc": "平稳陈述 + 句号"
+                  }
+                ],
+                "correct_switch": "rhet",
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "保护环境",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "难道",
+                    "role": "connect"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "不是",
+                    "role": "mod"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "我们共同的责任",
+                    "role": "object"
+                  },
+                  {
+                    "id": "c5",
+                    "text": "吗",
+                    "role": "ending"
+                  }
+                ],
+                "end_punct": "？",
+                "target_sentence": "保护环境难道不是我们共同的责任吗？",
+                "explanation": "陈述改反问三步法：加上“难道……吗”，把肯定词“是”反转成否定词“不是”，句号变问号！",
+                "hint": "先拨向「反问」轨，按“保护环境 + 难道 + 不是 + 我们共同的责任 + 吗”挂车厢。",
+                "switch_wrong_feedback": {
+                  "plain": "目标要求变轨为反问句，请拨动「反问」轨开关！"
+                }
+              },
+              {
+                "type": "transform_switch",
+                "prompt": "把反问句变回平稳的陈述句，去掉反问词并恢复肯定语气！",
+                "source_label": "原句（反问句）",
+                "source_sentence": "这么美的桂花香，怎能不让人陶醉呢？",
+                "target_label": "变轨为「陈述句」",
+                "switches": [
+                  {
+                    "id": "rhet",
+                    "label": "「反问」轨",
+                    "desc": "保留怎能不/呢 + 问号"
+                  },
+                  {
+                    "id": "plain",
+                    "label": "「陈述」轨",
+                    "desc": "去反问词 + 肯定表达 + 句号"
+                  }
+                ],
+                "correct_switch": "plain",
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "这么美的桂花香，",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "真",
+                    "role": "mod"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "让人陶醉",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "这么美的桂花香，真让人陶醉。",
+                "explanation": "反问改陈述：去掉“怎能”“呢”，否定变肯定（“不让人陶醉”→“让人陶醉”），问号换句号！",
+                "hint": "先拨向「陈述」轨，按“这么美的桂花香，+ 真 + 让人陶醉”挂车厢。"
+              },
+              {
+                "type": "transform_switch",
+                "prompt": "把否定陈述句变轨为反问句，记得否定要变肯定（不删错语义）！",
+                "source_label": "原句（陈述句）",
+                "source_sentence": "我们不能忘记先辈的奉献。",
+                "target_label": "变轨为「反问句」",
+                "switches": [
+                  {
+                    "id": "rhet",
+                    "label": "「反问」轨",
+                    "desc": "加怎么能/呢 + 问号"
+                  },
+                  {
+                    "id": "plain",
+                    "label": "「陈述」轨",
+                    "desc": "平稳陈述 + 句号"
+                  }
+                ],
+                "correct_switch": "rhet",
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "我们",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "怎么能",
+                    "role": "connect"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "忘记",
+                    "role": "action"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "先辈的奉献",
+                    "role": "object"
+                  },
+                  {
+                    "id": "c5",
+                    "text": "呢",
+                    "role": "ending"
+                  }
+                ],
+                "end_punct": "？",
+                "target_sentence": "我们怎么能忘记先辈的奉献呢？",
+                "explanation": "原句已有否定词“不能”，改反问时去掉“不”，变成“我们怎么能忘记先辈的奉献呢？”意思完全一致！",
+                "hint": "先拨「反问」轨，按“我们 + 怎么能 + 忘记 + 先辈的奉献 + 呢”挂车厢。",
+                "distractors": [
+                  {
+                    "id": "d1",
+                    "text": "不忘记",
+                    "role": "action",
+                    "why_wrong": "如果说“怎么能不忘记”，就变成“应该忘记”，和原意完全相反啦！"
+                  }
+                ]
+              },
+              {
+                "type": "transform_switch",
+                "prompt": "再练一题反问改陈述，稳稳守住句子原意！",
+                "source_label": "原句（反问句）",
+                "source_sentence": "勤劳的蜜蜂难道不值得我们赞美吗？",
+                "target_label": "变轨为「陈述句」",
+                "switches": [
+                  {
+                    "id": "rhet",
+                    "label": "「反问」轨",
+                    "desc": "保留难道不/吗"
+                  },
+                  {
+                    "id": "plain",
+                    "label": "「陈述」轨",
+                    "desc": "去反问词变肯定句号"
+                  }
+                ],
+                "correct_switch": "plain",
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "勤劳的蜜蜂",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "非常",
+                    "role": "mod"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "值得我们赞美",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "勤劳的蜜蜂非常值得我们赞美。",
+                "explanation": "去掉“难道”“不”“吗”，问号改句号，句意仍是赞美勤劳的蜜蜂！",
+                "hint": "拨向「陈述」轨，按“勤劳的蜜蜂 + 非常 + 值得我们赞美”排好车厢。"
+              }
+            ]
+          },
+          "hanzi": [
+            "责",
+            "任",
+            "桂",
+            "醉",
+            "辈",
+            "献",
+            "勤",
+            "赞"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "反问句",
+              "陈述句",
+              "句式转换",
+              "五年级"
+            ],
+            "knowledge_points": [
+              "literacy.complex_sentence_conjunctions",
+              "literacy.hanzi_evolution_etymology"
+            ],
+            "difficulty": "L4",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "estimated_minutes": 4
+          }
+        },
+        {
+          "id": "sb-g5-track-02",
+          "title": "关联词变轨器③ · 高阶取舍、无条件与多重逻辑",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "track_switch",
+            "title": "关联词铁桥 · 五年级高阶复句",
+            "theme": "forest",
+            "intro": "挑战五年级高阶复句：取舍（与其…不如… / 宁可…也不…）与无条件（无论…都…）！",
+            "takeaway": "高阶取舍与无条件复句精准驾驭，议论与说理文表达更有力！",
+            "rounds": [
+              {
+                "type": "conjunction_bridge",
+                "prompt": "两者之中舍弃“抱怨”、选择“行动”，请铺上取舍关联词！",
+                "relation_type": "取舍关系（舍前取后）",
+                "segments": [
+                  "遇到难题时，",
+                  "站在原地抱怨，",
+                  "静下心来寻找突破口。"
+                ],
+                "correct_pair": [
+                  "与其",
+                  "不如"
+                ],
+                "options_first": [
+                  "与其",
+                  "宁可",
+                  "虽然"
+                ],
+                "options_second": [
+                  "不如",
+                  "也不",
+                  "但是"
+                ],
+                "full_sentence": "遇到难题时，与其站在原地抱怨，不如静下心来寻找突破口。",
+                "explanation": "“与其……不如……”表示舍弃前者、选择后者，常用来提出积极建议！",
+                "hint": "舍前取后选“与其”+“不如”。",
+                "mismatch_feedback": {
+                  "宁可|也不": "“宁可……也不……”是取前舍后（宁愿抱怨也不找办法），意思正好反啦！这里应选“与其……不如……”。",
+                  "与其|也不": "“与其”要和“不如”配对，不能和“也不”混搭哦！"
+                }
+              },
+              {
+                "type": "conjunction_bridge",
+                "prompt": "这次是取前舍后：宁愿自己多吃点苦，也不放弃承诺！",
+                "relation_type": "取舍关系（取前舍后）",
+                "segments": [
+                  "守信的探险队员",
+                  "自己多背些行囊，",
+                  "让队友独自涉险。"
+                ],
+                "correct_pair": [
+                  "宁可",
+                  "也不"
+                ],
+                "options_first": [
+                  "宁可",
+                  "与其",
+                  "因为"
+                ],
+                "options_second": [
+                  "也不",
+                  "不如",
+                  "所以"
+                ],
+                "full_sentence": "守信的探险队员宁可自己多背些行囊，也不让队友独自涉险。",
+                "explanation": "“宁可……也不……”先说愿意承担的选择，后说坚决不做的事情，态度鲜明！",
+                "hint": "取前舍后选“宁可”+“也不”。",
+                "mismatch_feedback": {
+                  "与其|不如": "“与其……不如……”是舍前取后，会变成“不如让队友涉险”，语义反啦！应选“宁可……也不……”。"
+                }
+              },
+              {
+                "type": "conjunction_bridge",
+                "prompt": "任何天气都不影响结果，铺上“无条件关系”铁轨桥！",
+                "relation_type": "无条件关系",
+                "segments": [
+                  "",
+                  "寒风多么凛冽，松树",
+                  "挺直腰杆傲立在山坡上。"
+                ],
+                "correct_pair": [
+                  "无论",
+                  "都"
+                ],
+                "options_first": [
+                  "无论",
+                  "如果",
+                  "因为"
+                ],
+                "options_second": [
+                  "都",
+                  "就",
+                  "所以"
+                ],
+                "full_sentence": "无论寒风多么凛冽，松树都挺直腰杆傲立在山坡上。",
+                "explanation": "“无论……都……”表示在任何条件下结果都不会改变！",
+                "hint": "无条件关系选“无论”+“都”。",
+                "mismatch_feedback": {
+                  "无论|就": "“无论”要和“都”或“也”搭档，不能配“就”哦！"
+                }
+              },
+              {
+                "type": "conjunction_bridge",
+                "prompt": "哪怕只是微小的假设让步，也要坚持真理！",
+                "relation_type": "让步假设关系",
+                "segments": [
+                  "",
+                  "前方的山路再陡峭，我们",
+                  "要一步一个脚印登上顶峰。"
+                ],
+                "correct_pair": [
+                  "即使",
+                  "也"
+                ],
+                "options_first": [
+                  "即使",
+                  "只有",
+                  "既然"
+                ],
+                "options_second": [
+                  "也",
+                  "才",
+                  "就"
+                ],
+                "full_sentence": "即使前方的山路再陡峭，我们也要一步一个脚印登上顶峰。",
+                "explanation": "“即使……也……”先退一步假设最难的情况，再强调结果不变，极具说服力！",
+                "hint": "让步假设选“即使”+“也”。",
+                "mismatch_feedback": {
+                  "即使|才": "“即使”与“也”是一对固定搭档，不要写成“即使……才……”！"
+                }
+              }
+            ]
+          },
+          "hanzi": [
+            "怨",
+            "突",
+            "囊",
+            "涉",
+            "凛",
+            "傲",
+            "陡",
+            "峰"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "取舍复句",
+              "无条件复句",
+              "关联词辨析",
+              "五年级"
+            ],
+            "knowledge_points": [
+              "literacy.complex_sentence_conjunctions",
+              "literacy.expository_methods_writing_g5"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "estimated_minutes": 4
+          }
+        },
+        {
+          "id": "sb-g5-train-01",
+          "title": "词块造句火车⑤ · 缩句提主干与说明方法专列",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "train_compose",
+            "title": "造句火车 · 缩句与说明方法",
+            "theme": "night",
+            "intro": "五年级进阶双技能：去掉枝叶留主干（缩句），再组装列数字、作比较说明句！",
+            "takeaway": "缩句留主干不改原意，说明方法精准有力，五年级阅读习作双提升！",
+            "rounds": [
+              {
+                "type": "expand_shrink",
+                "prompt": "把下面长句缩到最简主干（留谁+干什么+什么，去掉枝叶修饰与多余干扰词）！",
+                "scene": "star_express",
+                "rhetoric_tag": "缩句提主干",
+                "show_role_hints": false,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "气象卫星",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "传回了",
+                    "role": "action"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "云图",
+                    "role": "object"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "气象卫星传回了云图。",
+                "explanation": "删去“高悬在太空中的”“不断向地面”“清晰的”，保留主谓宾主干“气象卫星传回了云图。”！",
+                "hint": "找准谁（气象卫星）+ 做了什么（传回了）+ 什么（云图），不要挂修饰词。",
+                "base_sentence": "高悬在太空中的气象卫星不断向地面传回了清晰的云图。",
+                "distractors": [
+                  {
+                    "id": "d1",
+                    "text": "清晰的",
+                    "role": "mod",
+                    "why_wrong": "“清晰的”是修饰语（枝叶），缩句时要删掉哦！"
+                  },
+                  {
+                    "id": "d2",
+                    "text": "高悬的",
+                    "role": "mod",
+                    "why_wrong": "“高悬的”是定语枝叶，缩句只保留核心主干！"
+                  }
+                ]
+              },
+              {
+                "type": "expand_shrink",
+                "prompt": "把这句写景长句精准缩句，保留完整主干且不能删掉“着”字哦！",
+                "scene": "river_bridge",
+                "rhetoric_tag": "缩句提主干",
+                "show_role_hints": false,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "湖面",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "倒映着",
+                    "role": "action"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "晚霞",
+                    "role": "object"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "湖面倒映着晚霞。",
+                "explanation": "缩句铁律：保留“着/了/过”维持时态，“平静的湖面静静地倒映着火红的晚霞。”缩为“湖面倒映着晚霞。”！",
+                "hint": "留主干“湖面 + 倒映着 + 晚霞”，去掉修饰词。",
+                "base_sentence": "平静的湖面静静地倒映着火红的晚霞。",
+                "distractors": [
+                  {
+                    "id": "d1",
+                    "text": "平静的",
+                    "role": "mod",
+                    "why_wrong": "“平静的”是修饰语，缩句必须去掉枝叶！"
+                  }
+                ]
+              },
+              {
+                "type": "rhetoric_build",
+                "prompt": "挂接词块拼出一句运用「列数字 + 作比较」的精准说明文句子！",
+                "scene": "star_express",
+                "rhetoric_tag": "列数字·作比较",
+                "show_role_hints": false,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "太阳的体积",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "大约相当于",
+                    "role": "connect"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "一百三十万个地球",
+                    "role": "mod"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "那么大",
+                    "role": "ending"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "太阳的体积大约相当于一百三十万个地球那么大。",
+                "explanation": "“一百三十万个”是列数字，拿地球和太阳对照是作比较，把抽象大小讲得清清楚楚！",
+                "hint": "按“太阳的体积 + 大约相当于 + 一百三十万个地球 + 那么大”排车厢。"
+              },
+              {
+                "type": "rhetoric_build",
+                "prompt": "用「打比方」说明方法形象介绍松鼠的尾巴！",
+                "scene": "meadow_track",
+                "rhetoric_tag": "打比方说明",
+                "show_role_hints": false,
+                "chunks": [
+                  {
+                    "id": "c1",
+                    "text": "松鼠蓬松的大尾巴",
+                    "role": "who"
+                  },
+                  {
+                    "id": "c2",
+                    "text": "像",
+                    "role": "connect"
+                  },
+                  {
+                    "id": "c3",
+                    "text": "一把轻巧的小伞，",
+                    "role": "mod"
+                  },
+                  {
+                    "id": "c4",
+                    "text": "能帮助它保持平衡",
+                    "role": "action"
+                  }
+                ],
+                "end_punct": "。",
+                "target_sentence": "松鼠蓬松的大尾巴像一把轻巧的小伞，能帮助它保持平衡。",
+                "explanation": "在说明文中用比喻介绍事物特征叫“打比方”，既准确又生动有趣！",
+                "hint": "按“松鼠蓬松的大尾巴 + 像 + 一把轻巧的小伞，+ 能帮助它保持平衡”排列。"
+              }
+            ]
+          },
+          "hanzi": [
+            "卫",
+            "映",
+            "霞",
+            "体",
+            "积",
+            "蓬",
+            "衡",
+            "概"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "缩句",
+              "说明方法",
+              "列数字作比较",
+              "五年级"
+            ],
+            "knowledge_points": [
+              "literacy.expository_methods_writing_g5",
+              "literacy.hanzi_evolution_etymology"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "estimated_minutes": 4
+          }
+        },
+        {
+          "id": "sb-g5-clinic-01",
+          "title": "病句小医院④ · 五年级疑难病句专家号",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "sentence_builder",
+          "args": {
+            "mode": "sentence_clinic",
+            "title": "病句小医院 · 五年级专家号",
+            "theme": "forest",
+            "intro": "五年级专家门诊：挑战前后矛盾、归类不当、两面不对应与指代不明四大高阶病句！",
+            "takeaway": "语法专家号完美收官！小学全阶段 6 大类病句你都能火眼金睛一针见血！",
+            "rounds": [
+              {
+                "type": "delete",
+                "prompt": "“几乎”表示差不多、“全部”表示一个不落，放一起前后矛盾啦！用器械治好它！",
+                "illness_name": "前后矛盾",
+                "tokens": [
+                  "这场科普讲座太精彩了，",
+                  "礼堂里的座位",
+                  "几乎",
+                  "全都",
+                  "坐满了。"
+                ],
+                "target_index": 2,
+                "healed_sentence": "这场科普讲座太精彩了，礼堂里的座位全都坐满了。",
+                "explanation": "“几乎”和“全都”互相矛盾，用「✕ 删」去掉“几乎”变成“礼堂里的座位全都坐满了。”（或去掉“全都”）立刻清晰严谨！",
+                "hint": "先选「✕ 删」剪刀，剪掉互相矛盾的“几乎”或“全都”。",
+                "accepted_indices": [
+                  2,
+                  3
+                ],
+                "wrong_tool_feedback": {
+                  "insert": "这句话不是缺词，而是“几乎”和“全都”前后矛盾，试试「✕ 删」剪刀！",
+                  "swap": "调换顺序“全都几乎”还是矛盾哦，请选「✕ 删」！"
+                }
+              },
+              {
+                "type": "delete",
+                "prompt": "“西红柿”是蔬菜不是水果，却混进水果堆里了（归类不当）！快动手治疗！",
+                "illness_name": "归类不当",
+                "tokens": [
+                  "果盘里摆着",
+                  "苹果、",
+                  "香蕉、",
+                  "西红柿",
+                  "和橘子等水果。"
+                ],
+                "target_index": 3,
+                "healed_sentence": "果盘里摆着苹果、香蕉、和橘子等水果。",
+                "explanation": "苹果、香蕉、橘子都是水果，而“西红柿”通常归为蔬菜，删掉“西红柿”分类就严谨啦！",
+                "hint": "选「✕ 删」剪刀，剪掉不属于水果的“西红柿”。",
+                "wrong_tool_feedback": {
+                  "swap": "调换位置，西红柿还是混在水果里哦，请选「✕ 删」！",
+                  "insert": "不需要增加词语，而是要删掉归类不当的词！"
+                }
+              },
+              {
+                "type": "replace",
+                "prompt": "前句说“能否”（两面），后句只说“关键在于刻苦”（一面）——找出生病词改一致！",
+                "illness_name": "两面与一面不对应",
+                "tokens": [
+                  "学习成绩",
+                  "能否提高，",
+                  "关键在于",
+                  "每天",
+                  "努力。"
+                ],
+                "target_index": 1,
+                "replacement": "的提高，",
+                "replacement_options": [
+                  "的提高，",
+                  "是否下降，",
+                  "能不能，"
+                ],
+                "healed_sentence": "学习成绩的提高，关键在于每天努力。",
+                "explanation": "把“能否提高，”换成“的提高，”使前后保持一面对应，逻辑立刻严密通顺！",
+                "hint": "选「↻ 换」号，点“能否提高，”换成“的提高，”。",
+                "wrong_tool_feedback": {
+                  "delete": "删掉“能否提高，”主语就不完整了，用「↻ 换」把“能否”改成单面！"
+                }
+              },
+              {
+                "type": "replace",
+                "prompt": "成语感情色彩用反啦！夸奖大家团结，怎么能用贬义词“勾结”呢？",
+                "illness_name": "感情色彩不当",
+                "tokens": [
+                  "拔河比赛时，",
+                  "全班同学",
+                  "互相勾结，",
+                  "齐心协力",
+                  "赢得了冠军。"
+                ],
+                "target_index": 2,
+                "replacement": "互相配合，",
+                "replacement_options": [
+                  "互相配合，",
+                  "各自为战，",
+                  "垂头丧气，"
+                ],
+                "healed_sentence": "拔河比赛时，全班同学互相配合，齐心协力赢得了冠军。",
+                "explanation": "“勾结”是贬义词，描写同学团结协作应该用褒义词“互相配合，”！",
+                "hint": "选「↻ 换」号，点贬义词“互相勾结，”换成褒义词“互相配合，”。",
+                "wrong_tool_feedback": {
+                  "swap": "调换顺序还是贬义词哦，必须用「↻ 换」换成褒义词！",
+                  "insert": "不缺成分，而是用错了感情色彩的词，请选「↻ 换」！"
+                }
+              }
+            ]
+          },
+          "hanzi": [
+            "扫",
+            "蕉",
+            "橘",
+            "蔬",
+            "键",
+            "冠",
+            "协",
+            "贬"
+          ],
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "疑难病句",
+              "归类不当",
+              "前后矛盾",
+              "感情色彩",
+              "五年级"
+            ],
+            "knowledge_points": [
+              "literacy.sick_sentence_diagnosis",
+              "literacy.hanzi_evolution_etymology"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "estimated_minutes": 4
+          }
+        }
+      ]
+    }
+  ]
+}

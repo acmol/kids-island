@@ -26,7 +26,7 @@ from tools.block_maze_solver import parse_level, solve_best_program  # noqa: E40
 SCHEMAS_DIR = ROOT / "templates" / "schemas"
 KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic",
     "life_math_studio", "pinyin_magic", "english_phonics_lab", "poetry_garden",
-    "science_lab",
+    "sentence_builder", "science_lab",
     "ai_theater", "story_theater", "block_maze", "classify_lab")
 
 
@@ -427,6 +427,168 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
                     errors.append(f"{lesson_id} sight_round#{idx}: {e}")
         else:
             errors.append(f"{lesson_id}: english_phonics_lab unknown mode {mode!r}")
+
+    elif template == "sentence_builder":
+        mode = str(args.get("mode") or "")
+        rounds = args.get("rounds") or []
+        if not rounds:
+            errors.append(f"{lesson_id}: sentence_builder requires non-empty rounds")
+        for idx, r in enumerate(rounds, 1):
+            rt = str(r.get("type") or "")
+            if mode == "train_compose":
+                chunks = r.get("chunks") or []
+                distractors = r.get("distractors") or []
+                cids = [c.get("id") for c in chunks]
+                dids = [d.get("id") for d in distractors]
+                if len(cids) != len(set(cids)):
+                    errors.append(f"{lesson_id} round#{idx}: train_compose duplicate chunk ids {cids}")
+                overlap = set(cids) & set(dids)
+                if overlap:
+                    errors.append(f"{lesson_id} round#{idx}: train_compose distractor ids overlap chunks: {sorted(overlap)}")
+                built = "".join(str(c.get("text") or "") for c in chunks) + str(r.get("end_punct") or "")
+                target = str(r.get("target_sentence") or "")
+                if built != target:
+                    errors.append(
+                        f"{lesson_id} round#{idx}: train_compose target_sentence mismatch ({built!r} != {target!r})"
+                    )
+                for oi, order in enumerate(r.get("accepted_orders") or [], 1):
+                    if set(order) != set(cids) or len(order) != len(cids):
+                        errors.append(
+                            f"{lesson_id} round#{idx}: train_compose accepted_orders#{oi} {order} does not match chunk ids {cids}"
+                        )
+            elif mode == "punctuation_signal":
+                segments = r.get("segments") or []
+                answers = r.get("answers") or []
+                palette = r.get("palette") or []
+                if len(segments) != len(answers) + 1:
+                    errors.append(
+                        f"{lesson_id} round#{idx}: punctuation_signal len(segments)={len(segments)} != len(answers)+1={len(answers) + 1}"
+                    )
+                for ans in answers:
+                    if ans not in palette:
+                        errors.append(
+                            f"{lesson_id} round#{idx}: punctuation_signal answer {ans!r} not in palette={palette}"
+                        )
+                if len(segments) == len(answers) + 1:
+                    built = "".join(
+                        str(segments[i]) + (str(answers[i]) if i < len(answers) else "")
+                        for i in range(len(segments))
+                    )
+                    full = str(r.get("full_sentence") or "")
+                    if built != full:
+                        errors.append(
+                            f"{lesson_id} round#{idx}: punctuation_signal full_sentence mismatch ({built!r} != {full!r})"
+                        )
+            elif mode == "track_switch":
+                if rt == "transform_switch":
+                    switches = r.get("switches") or []
+                    sids = [s.get("id") for s in switches]
+                    if len(sids) != len(set(sids)):
+                        errors.append(f"{lesson_id} round#{idx}: transform_switch duplicate switch ids {sids}")
+                    if r.get("correct_switch") not in sids:
+                        errors.append(
+                            f"{lesson_id} round#{idx}: transform_switch correct_switch {r.get('correct_switch')!r} not in {sids}"
+                        )
+                    chunks = r.get("chunks") or []
+                    distractors = r.get("distractors") or []
+                    cids = [c.get("id") for c in chunks]
+                    dids = [d.get("id") for d in distractors]
+                    if len(cids) != len(set(cids)):
+                        errors.append(f"{lesson_id} round#{idx}: transform_switch duplicate chunk ids {cids}")
+                    if set(cids) & set(dids):
+                        errors.append(f"{lesson_id} round#{idx}: transform_switch distractor ids overlap chunks")
+                    built = "".join(str(c.get("text") or "") for c in chunks) + str(r.get("end_punct") or "")
+                    target = str(r.get("target_sentence") or "")
+                    if built != target:
+                        errors.append(
+                            f"{lesson_id} round#{idx}: transform_switch target_sentence mismatch ({built!r} != {target!r})"
+                        )
+                elif rt == "conjunction_bridge":
+                    segs = r.get("segments") or []
+                    pair = r.get("correct_pair") or []
+                    opt1 = r.get("options_first") or []
+                    opt2 = r.get("options_second") or []
+                    if len(segs) != 3 or len(pair) != 2:
+                        errors.append(f"{lesson_id} round#{idx}: conjunction_bridge requires 3 segments and 2 correct_pair items")
+                    else:
+                        if pair[0] not in opt1:
+                            errors.append(f"{lesson_id} round#{idx}: conjunction_bridge first {pair[0]!r} not in options_first={opt1}")
+                        if pair[1] not in opt2:
+                            errors.append(f"{lesson_id} round#{idx}: conjunction_bridge second {pair[1]!r} not in options_second={opt2}")
+                        built = f"{segs[0]}{pair[0]}{segs[1]}{pair[1]}{segs[2]}"
+                        full = str(r.get("full_sentence") or "")
+                        if built != full:
+                            errors.append(
+                                f"{lesson_id} round#{idx}: conjunction_bridge full_sentence mismatch ({built!r} != {full!r})"
+                            )
+            elif mode == "sentence_clinic":
+                tokens = list(r.get("tokens") or [])
+                healed = str(r.get("healed_sentence") or "")
+                n_tok = len(tokens)
+                if rt == "delete":
+                    ti = r.get("target_index")
+                    acc = list(r.get("accepted_indices") or ([ti] if isinstance(ti, int) else []))
+                    if not isinstance(ti, int) or ti < 0 or ti >= n_tok:
+                        errors.append(f"{lesson_id} round#{idx}: clinic delete target_index {ti} out of range [0..{n_tok - 1}]")
+                    else:
+                        if ti not in acc:
+                            errors.append(f"{lesson_id} round#{idx}: clinic delete target_index {ti} not in accepted_indices={acc}")
+                        for ai in acc:
+                            if not isinstance(ai, int) or ai < 0 or ai >= n_tok:
+                                errors.append(f"{lesson_id} round#{idx}: clinic delete accepted index {ai} out of range")
+                        built = "".join(tok for i, tok in enumerate(tokens) if i != ti)
+                        if built != healed:
+                            errors.append(
+                                f"{lesson_id} round#{idx}: clinic delete healed_sentence mismatch ({built!r} != {healed!r})"
+                            )
+                elif rt == "replace":
+                    ti = r.get("target_index")
+                    rep = str(r.get("replacement") or "")
+                    opts = r.get("replacement_options") or []
+                    if not isinstance(ti, int) or ti < 0 or ti >= n_tok:
+                        errors.append(f"{lesson_id} round#{idx}: clinic replace target_index {ti} out of range [0..{n_tok - 1}]")
+                    else:
+                        if rep not in opts:
+                            errors.append(f"{lesson_id} round#{idx}: clinic replace replacement {rep!r} not in replacement_options={opts}")
+                        if rep == tokens[ti]:
+                            errors.append(f"{lesson_id} round#{idx}: clinic replace replacement {rep!r} equals original token")
+                        patched = tokens[:]
+                        patched[ti] = rep
+                        built = "".join(patched)
+                        if built != healed:
+                            errors.append(
+                                f"{lesson_id} round#{idx}: clinic replace healed_sentence mismatch ({built!r} != {healed!r})"
+                            )
+                elif rt == "insert":
+                    ii = r.get("insert_index")
+                    iw = str(r.get("insert_word") or "")
+                    opts = r.get("insert_options") or []
+                    if not isinstance(ii, int) or ii < 0 or ii > n_tok:
+                        errors.append(f"{lesson_id} round#{idx}: clinic insert insert_index {ii} out of range [0..{n_tok}]")
+                    else:
+                        if iw not in opts:
+                            errors.append(f"{lesson_id} round#{idx}: clinic insert word {iw!r} not in insert_options={opts}")
+                        patched = tokens[:]
+                        patched.insert(ii, iw)
+                        built = "".join(patched)
+                        if built != healed:
+                            errors.append(
+                                f"{lesson_id} round#{idx}: clinic insert healed_sentence mismatch ({built!r} != {healed!r})"
+                            )
+                elif rt == "swap":
+                    pair = r.get("swap_indices") or []
+                    if len(pair) != 2 or not all(isinstance(x, int) and 0 <= x < n_tok for x in pair) or pair[0] == pair[1]:
+                        errors.append(f"{lesson_id} round#{idx}: clinic swap invalid swap_indices={pair}")
+                    else:
+                        patched = tokens[:]
+                        patched[pair[0]], patched[pair[1]] = patched[pair[1]], patched[pair[0]]
+                        built = "".join(patched)
+                        if built != healed:
+                            errors.append(
+                                f"{lesson_id} round#{idx}: clinic swap healed_sentence mismatch ({built!r} != {healed!r})"
+                            )
+            else:
+                errors.append(f"{lesson_id}: sentence_builder unknown mode {mode!r}")
 
 
 def validate_course_pack(

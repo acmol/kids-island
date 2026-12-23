@@ -86,7 +86,7 @@ def test_static_routes(client):
     assert "StageBridge" in client.get("/templates/sample_tap.html").text
     assert client.get("/courses/sample/media/rainbow.svg").headers["content-type"].startswith("image/svg")
     assert client.get("/courses/sample/course-pack.json").status_code == 404  # 不暴露课程包配置
-    assert client.get("/api/templates").json() == {"templates": ["ai_theater", "block_maze", "classify_lab", "count_bond", "english_phonics_lab", "flash_card", "hanzi_grade", "hanzi_magic", "life_math_studio", "pattern_strip", "pinyin_magic", "poetry_garden", "sample_tap", "science_lab", "speak_quest", "stage_count", "story_theater"]}
+    assert client.get("/api/templates").json() == {"templates": ["ai_theater", "block_maze", "classify_lab", "count_bond", "english_phonics_lab", "flash_card", "hanzi_grade", "hanzi_magic", "life_math_studio", "pattern_strip", "pinyin_magic", "poetry_garden", "sample_tap", "science_lab", "sentence_builder", "speak_quest", "stage_count", "story_theater"]}
     assert client.get("/media/none.png").status_code == 404
 
 

@@ -271,6 +271,9 @@ button { touch-action: manipulation; }
 .call-btn.off { background: linear-gradient(180deg, #f7f2e8, #e6dccb); color: #7c6954; box-shadow: 0 5px 0 #bfb29d, 0 6px 12px rgba(120, 100, 75, .12); }
 .call-btn.off:active { box-shadow: 0 1px 0 #bfb29d; }
 .call-btn.off .call-dot { background: #b5a794; box-shadow: none; animation: none; }
+.call-btn.error { background: linear-gradient(180deg, #fff0ec, #ffd5cb); color: #a63222; box-shadow: 0 5px 0 #d97a6c, 0 6px 12px rgba(180, 68, 52, .16); }
+.call-btn.error:active { box-shadow: 0 1px 0 #d97a6c; }
+.call-btn.error .call-dot { background: #e04836; box-shadow: 0 0 0 4px rgba(224, 72, 54, .24); animation: none; }
 .call-dot { width: 9px; height: 9px; border-radius: 50%; background: #2fbf5d; box-shadow: 0 0 0 4px rgba(47, 191, 93, .28); flex: 0 0 auto; animation: callPulse 1.6s ease-in-out infinite; }
 .call-btn.live .call-dot { background: #19a94b; box-shadow: 0 0 0 5px rgba(25, 169, 75, .36); }
 @keyframes callPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.22); opacity: .7; } }
@@ -704,6 +707,7 @@ button { touch-action: manipulation; }
   background: #ffd15c;
 }
 .talk-orb[data-voice-mode="tonglu_vcall"] .talk-dot { background: #36d374; box-shadow: 0 0 8px rgba(54, 211, 116, .75); }
+.talk-orb[data-voice-mode="voice_error"] .talk-dot { background: #e04836; box-shadow: 0 0 6px rgba(224, 72, 54, .55); }
 .talk-orb[data-voice-mode="local_fallback"] .talk-dot { background: #ffb03b; }
 .talk-orb[data-voice-mode="user_off"],
 .talk-orb[data-voice-mode="offline"] { background: linear-gradient(180deg, #dce4e8, #bcc9d0); box-shadow: 0 5px 0 #8f9ea6; }

@@ -1,4 +1,4 @@
-const CACHE = "kids-island-shell-v13";
+const CACHE = "kids-island-shell-v14";
 
 // 仅预缓存站点最精简基础外壳（严禁在此放入课程课件、模板、音视频、大图标或玩法专用模块）
 const SHELL = [
@@ -7,6 +7,7 @@ const SHELL = [
   "/styles.css",
   "/app.js",
   "/js/api.js",
+  "/js/audio-arbiter.js",
   "/js/audio.js",
   "/js/stage.js",
   "/js/companion.js",

@@ -215,7 +215,7 @@ def layout_metrics(page):
             const stage = document.querySelector('#main-stage').getBoundingClientRect();
             const rail = document.querySelector('#subtitle-rail').getBoundingClientRect();
             const view = document.querySelector('#stage-view').getBoundingClientRect();
-            const selectors = ['.brand', '.corner-btn', '#subtitle-rail', '#subtitle-text', '#btn-voice', '#stage-view'];
+            const selectors = ['.brand', '.corner-btn', '#subtitle-rail', '#subtitle-text', '#audio-status', '#btn-bobo-talk', '#stage-view'];
             const outside = [];
             for (const sel of selectors) {
               for (const el of document.querySelectorAll(sel)) {

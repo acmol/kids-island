@@ -1,15 +1,11 @@
-"""目标 #707 回归测试：语音通话期间自动打断并全面抑制站点常规语音/TTS（父页面 + 沙箱模板 iframe + 20s 卡壳提示）。
+"""目标 #707 / #821 回归测试：单一音频仲裁与通话零叠音（已移除「网站播报开关」）。
 
-严格对照 Task 2100 真实故障现场（2026-12-19T10:14:42Z & 10:15:24Z）：
-1. 开启 #699 语音通话（SupaiSiteSDK active/listening/speaking 或 VoiceCallClient connected）后立即取消正在播报的常规 TTS 与 <audio> 配音；
-2. 通话期间在 story_theater 场景下（自动朗读、点读关键词、听故事按钮、切换新幕）与 20s 卡壳触发节点下：
-   - 父窗口 speechSynthesis.speak / <audio>.play 次数严格为 0；
-   - 沙箱 iframe 内 Kit.speak -> speechSynthesis.speak 次数严格为 0；
-   - 20s 自动 idleTimer 不在通话期间刷屏触发 stage.idle；
-   - 即使后端下发 subtitle.speak（如 Task 2100 原文“小探险家，是不是在认真思考呀？波波给你一个小提示，我们一起试试吧！”），也仅静默更新字幕文字，绝不发声；
-3. 通话界面现有状态区清晰标识“通话中 · 已静音常规播报”，通话中误点语音开关不会泄漏常规播报；
-4. 退出通话后，按通话前原样恢复用户原本的站点语音开关状态（原开→恢复开；原关→保持关），并恢复 iframe 朗读能力；
-5. 覆盖 SupaiSiteSDK.init() 内同步发出 onVoiceState({active:true}) 的竞态边界与 <audio> 课程配音打断。
+升级对齐目标 #821 新音频交互契约：
+1. 页面已彻底移除偷懒的「网站播报开关」（#btn-voice / data-testid="voice-toggle"）；
+2. 通话待命态（listening，AI 未说话、用户未说话）下：进关/story_theater 正常由父窗口仲裁后本地播报并同步 localSpeech 给 AI，轻音效始终保留，不再一刀切变哑巴；
+3. 一旦 AI 开始说话（SDK speaking）或用户开口打断（user_speaking / onLocalSpeechInterrupt），毫秒级打断正在进行的本地 TTS / <audio> 配音，同一时刻活跃人声源 <= 1（零叠音）；
+4. AI 说话期间，新的自动导语（story_theater 自动朗读 / subtitle.speak）让路不抢声（0 叠音），20s 卡壳催促语（idle_nag）永远保持静默 0 发声；
+5. speak_quest 中点击「听波波示范」经顶层父窗口清晰播报目标字词并联动上行麦防回声门控，保护窗内回采不自激过关，离开关卡自动恢复上行监听。
 """
 from __future__ import annotations
 
@@ -39,7 +35,7 @@ from conftest import (
 
 pytestmark = pytest.mark.skipif(
     bool(os.environ.get("KIDS_E2E_BASE_URL")),
-    reason="本地真实服务 #707 语音通话静音回归测试",
+    reason="本地真实服务 #707/#821 单一音频仲裁回归测试",
 )
 
 TTS_AUDIT_INIT_SCRIPT = """
@@ -148,10 +144,18 @@ MOCK_SDK_SCRIPT_TEMPLATE = """
   window.__sdkTest = {
     opts: null,
     voiceActive: __INIT_ACTIVE__,
+    muteHistory: [],
+    localSpeechStarts: [],
+    localSpeechEnds: [],
     emitVoice(st) {
       this.voiceActive = !!(st && st.active);
       if (this.opts && typeof this.opts.onVoiceState === "function") {
         this.opts.onVoiceState(st);
+      }
+    },
+    emitInterrupt(info) {
+      if (this.opts && typeof this.opts.onLocalSpeechInterrupt === "function") {
+        this.opts.onLocalSpeechInterrupt(info || { reason: "user_barge_in" });
       }
     },
     emitAssistantTranscript(text) {
@@ -182,6 +186,8 @@ MOCK_SDK_SCRIPT_TEMPLATE = """
           };
         },
         async pushState(po) { return { ok: true, seq: 1, po }; },
+        reportLocalSpeechStart(info) { window.__sdkTest.localSpeechStarts.push(info); },
+        reportLocalSpeechEnd(info) { window.__sdkTest.localSpeechEnds.push(info); },
         async startVoice() {
           window.__sdkTest.emitVoice({ state: "listening", detail: "started", active: true, muted: false, explicitOff: false });
           return { ok: true };
@@ -190,7 +196,6 @@ MOCK_SDK_SCRIPT_TEMPLATE = """
           window.__sdkTest.emitVoice({ state: "off", detail: "user_disabled", active: false, muted: false, explicitOff: true });
         },
         setMuted(m) {
-          window.__sdkTest.muteHistory = window.__sdkTest.muteHistory || [];
           window.__sdkTest.muteHistory.push(!!m);
           window.__sdkTest.muted = !!m;
           if (opts.onVoiceState) {
@@ -265,7 +270,7 @@ def wait_eval(page, expr, timeout=8000):
 
 
 def test_voice_call_interrupts_and_suppresses_story_theater_and_idle_tts(voice_mute_server, browser, shots_dir):
-    """完整复现 Task 2100 现场：进入通话立即打断、通话期间 story_theater 与 20s 卡壳常规 TTS=0、退出平滑恢复。"""
+    """验证 #821 单一音频仲裁：无播报开关、进关本地播报 + AI 开口毫秒级打断零叠音 + AI 说话期自动导语让路 + 20s idle_nag 静默。"""
     page = open_page(browser, voice_mute_server, 1024, 768, "kid-707-main")
     page_errors = []
     page.on("pageerror", lambda e: page_errors.append(str(e)))
@@ -275,9 +280,13 @@ def test_voice_call_interrupts_and_suppresses_story_theater_and_idle_tts(voice_m
         goto_ready(page, voice_mute_server["base_url"])
         wait_eval(page, "window.__kidsIsland.getState().supaiSdk.status === 'connected'", 6000)
 
+        # 目标 #821：页面彻底不存在“网站播报开关”
+        assert page.locator('[data-testid="voice-toggle"]').count() == 0
+        assert page.locator("#btn-voice").count() == 0
+
         pid = get_state(page)["profileId"]
 
-        # 1. 通话未开启前：进入 story_theater 场景，验证常规 TTS 原本正常工作
+        # 1. 进入 story_theater 场景：由父窗口仲裁统一播报（不再出现 iframe 与父窗口双声打架）
         nav = api_fetch(
             page,
             "POST",
@@ -294,59 +303,42 @@ def test_voice_call_interrupts_and_suppresses_story_theater_and_idle_tts(voice_m
         frame = active_frame(page, '[data-testid="story-theater"]', timeout_ms=8000)
         wait_eval(page, "window.__kidsIsland.getState().subtitle.speaking === true", 6000)
         assert page.evaluate("window.__ttsAudit.speaks.length") >= 1
-        # 等待 story_theater 300ms 自动朗读触发
-        page.wait_for_timeout(450)
-        assert frame.evaluate("window.__ttsAudit.speaks.length") >= 1
+        assert get_state(page)["localSpeech"]["speaking"] is True
 
-        # 2. 开启语音通话（模拟 #699 SupaiSiteSDK 进入 listening / speaking）
+        # 2. 开启语音通话并进入 AI 说话态（speaking）：毫秒级打断正在播报的本地语音，同刻发声源 <= 1
         cancels_before = page.evaluate("window.__ttsAudit.cancels")
-        iframe_cancels_before = frame.evaluate("window.__ttsAudit.cancels")
-        page.evaluate("window.__sdkTest.emitVoice({ state: 'listening', detail: 'in_call', active: true, muted: false, explicitOff: false })")
-        wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallMuted === true", 4000)
+        page.evaluate("window.__sdkTest.emitVoice({ state: 'speaking', detail: 'agent_talking', active: true, muted: false, explicitOff: false })")
+        wait_eval(page, "window.__kidsIsland.getState().subtitle.assistantSpeaking === true", 4000)
 
-        # 立即打断正在播报的父页面与 iframe 常规语音
-        st_in_call = get_state(page)
-        assert st_in_call["subtitle"]["speaking"] is False
-        assert st_in_call["subtitle"]["voiceCallMuted"] is True
+        st_ai = get_state(page)
+        assert st_ai["subtitle"]["speaking"] is False
+        assert st_ai["localSpeech"]["speaking"] is False
+        assert st_ai["audioArbiter"]["activeChannel"] == "ai"
+        assert st_ai["audioArbiter"]["activeSpeakerCount"] == 1
+        assert st_ai["audioArbiter"]["metrics"]["overlapViolations"] == 0
         assert page.evaluate("window.__ttsAudit.cancels") > cancels_before
-        assert frame.evaluate("window.__ttsAudit.cancels") > iframe_cancels_before
-        assert frame.evaluate("window.Kit && window.Kit.voiceCallMuted === true")
+        assert "波波说话中" in page.locator('[data-testid="audio-status"]').inner_text()
+        shot(page, shots_dir, "707-01-in-call-ai-speaking-zero-overlap.png")
 
-        # UI 清晰标识“通话中 · 已静音常规播报”
-        audio_status_text = page.locator('[data-testid="audio-status"]').inner_text()
-        assert "通话中" in audio_status_text and "静音" in audio_status_text, f"audio-status 未清晰标识: {audio_status_text}"
-        assert page.get_attribute('[data-testid="voice-toggle"]', "aria-pressed") == "false"
-        assert page.get_attribute('[data-testid="voice-toggle"]', "data-voice-call-muted") == "true"
-        shot(page, shots_dir, "707-01-in-call-muted-story-theater.png")
-
-        # 3. 通话期间清零计数器，逐一触发 Task 2100 全部常规发声场景 -> 常规 TTS 必须严格为 0！
+        # 3. AI 正在说话期间：story_theater 动作、重开绘本、subtitle.speak 与 20s idle_nag 全部让路 0 叠音！
         page.evaluate("window.__ttsAudit.speaks.length = 0; window.__ttsAudit.audioPlays.length = 0;")
-        frame.evaluate("window.__ttsAudit.speaks.length = 0;")
-        tts_calls_before = get_state(page)["subtitle"]["ttsCalls"]
-        audio_plays_before = get_state(page)["subtitle"]["audioPlays"]
         suppressed_before = get_state(page)["subtitle"]["suppressedCalls"]
 
-        # 3a. 模拟常驻 Agent 正在说话
-        page.evaluate("window.__sdkTest.emitVoice({ state: 'speaking', detail: 'agent_talking', active: true, muted: false, explicitOff: false })")
         page.evaluate("window.__sdkTest.emitAssistantTranscript('你好呀小探险家，波波正在和你实时通话！')")
-
-        # 3b. story_theater 内点击“听故事”、点读关键词、切换“下一幕”（会触发 Kit.later(readScene, 300)）
         frame.locator('[data-testid="read"]').click()
         frame.locator('[data-testid="kw-牛奶"]').click()
         frame.locator('[data-testid="next-scene"]').click()
-        page.wait_for_timeout(500)
+        page.wait_for_timeout(450)
 
-        # 3c. 验证 20s 自动 idleTimer 在通话期间不自动触发 stage.idle
+        # 20s 自动 idleTimer 已移除；手动触发 idle_nag 永不发声
         idle_before = get_state(page)["bridge"]["idleTriggerCount"]
         page.evaluate("window.__kidsIsland.bridge.lastActivityAt = Date.now() - 25000; window.__kidsIsland.bridge.lastIdleSentAt = 0;")
-        page.wait_for_timeout(1400)
-        assert get_state(page)["bridge"]["idleTriggerCount"] == idle_before, "通话期间 20s 自动 idleTimer 不应自动触发 stage.idle"
+        page.wait_for_timeout(900)
+        assert get_state(page)["bridge"]["idleTriggerCount"] == idle_before
 
-        # 3d. 手动触发黄金节点 20s 卡壳上报（模拟后端下发 Task 2100 真实提示语）
         page.evaluate("window.__kidsIsland.bridge.triggerIdle(22)")
         wait_eval(page, "window.__kidsIsland.getState().subtitle.text.includes('认真思考')", 6000)
 
-        # 3e. 后端直接下发带 audio_url 的课程配音 subtitle.speak
         cmd_audio = api_fetch(
             page,
             "POST",
@@ -354,14 +346,13 @@ def test_voice_call_interrupts_and_suppresses_story_theater_and_idle_tts(voice_m
             {
                 "profile_id": pid,
                 "commands": [
-                    {"op": "subtitle.speak", "text": "配音测试字幕应静默更新", "audio_url": "/media/fake-narration.mp3", "mood": "gentle"},
+                    {"op": "subtitle.speak", "text": "AI说话期间自动配音应让路不叠音", "audio_url": "/media/fake-narration.mp3", "mood": "gentle"},
                 ],
             },
         )
         assert cmd_audio["status"] == 200
-        wait_eval(page, "window.__kidsIsland.getState().subtitle.text.includes('配音测试字幕应静默更新')", 6000)
+        wait_eval(page, "window.__kidsIsland.getState().subtitle.text.includes('让路不叠音')", 6000)
 
-        # 3f. 重新加载一个全新的 story_theater iframe（验证初始化阶段无 300ms 抢跑发声）
         cmd_reload = api_fetch(
             page,
             "POST",
@@ -369,70 +360,42 @@ def test_voice_call_interrupts_and_suppresses_story_theater_and_idle_tts(voice_m
             {
                 "profile_id": pid,
                 "commands": [
-                    {"op": "stage.show", "kind": "template", "template": "story_theater", "args": {"title": "通话中重开绘本"}},
+                    {"op": "stage.show", "kind": "template", "template": "story_theater", "args": {"title": "AI说话中重开绘本"}},
                 ],
             },
         )
         assert cmd_reload["status"] == 200
         frame2 = active_frame(page, '[data-testid="story-theater"]', timeout_ms=8000)
-        page.wait_for_timeout(600)
+        page.wait_for_timeout(500)
 
-        # 3g. 通话中点击语音按钮也不应泄漏常规播报
-        page.click('[data-testid="voice-toggle"]')
-        page.wait_for_timeout(200)
-
-        # 核心断言：全通道常规 TTS 与 <audio> 播报严格为 0！
-        st_after_call_events = get_state(page)
-        assert page.evaluate("window.__ttsAudit.speaks.length") == 0, f"通话期间父窗口泄漏 TTS: {page.evaluate('window.__ttsAudit.speaks')}"
-        assert page.evaluate("window.__ttsAudit.audioPlays.length") == 0, f"通话期间父窗口泄漏 <audio>: {page.evaluate('window.__ttsAudit.audioPlays')}"
-        assert frame.evaluate("window.__ttsAudit.speaks.length") == 0 if not frame.is_detached() else True
-        assert frame2.evaluate("window.__ttsAudit.speaks.length") == 0, f"通话期间重开 story_theater 泄漏 TTS: {frame2.evaluate('window.__ttsAudit.speaks')}"
-        assert st_after_call_events["subtitle"]["ttsCalls"] == tts_calls_before
-        assert st_after_call_events["subtitle"]["audioPlays"] == audio_plays_before
-        assert st_after_call_events["subtitle"]["suppressedCalls"] >= suppressed_before + 2
-        assert st_after_call_events["subtitle"]["speaking"] is False
-        # 安全边界验证：iframe 严格沙箱隔离 + 家长私密层标记 + 公共状态无凭据泄露
+        # 核心断言：AI 说话期间全通道常规 TTS 与 <audio> 严格为 0，零叠音！
+        st_after = get_state(page)
+        assert page.evaluate("window.__ttsAudit.speaks.length") == 0, f"AI说话期间泄漏 TTS: {page.evaluate('window.__ttsAudit.speaks')}"
+        assert page.evaluate("window.__ttsAudit.audioPlays.length") == 0
+        assert frame2.evaluate("window.__ttsAudit.speaks.length") == 0
+        assert st_after["subtitle"]["suppressedCalls"] >= suppressed_before + 2
+        assert st_after["audioArbiter"]["metrics"]["overlapViolations"] == 0
+        assert st_after["audioArbiter"]["metrics"]["maxConcurrentSpeakers"] <= 1
+        # 安全边界验证
         assert page.get_attribute('[data-testid="stage-iframe"]', "sandbox") == "allow-scripts"
         assert page.get_attribute("#parent-lock-layer", "data-supai-private") == "1"
         assert page.get_attribute("#parent-layer", "data-supai-private") == "1"
-        state_dump = str(st_after_call_events)
+        state_dump = str(st_after)
         assert "parent_token" not in state_dump and "707-e2e-secret" not in state_dump
-        shot(page, shots_dir, "707-02-in-call-after-idle-and-story-zero-tts.png")
+        shot(page, shots_dir, "707-02-ai-speaking-zero-overlap.png")
 
-        # 4. 退出语音通话 -> 自动恢复通话前（开启态）的站点常规语音与 iframe 朗读
-        page.evaluate("window.__sdkTest.emitVoice({ state: 'off', detail: 'user_hangup', active: false, muted: false, explicitOff: true })")
-        wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallMuted === false", 4000)
-        st_restored = get_state(page)
-        assert st_restored["subtitle"]["userMuted"] is False
-        assert page.get_attribute('[data-testid="voice-toggle"]', "aria-pressed") == "true"
-        assert page.get_attribute('[data-testid="voice-toggle"]', "data-voice-call-muted") == "false"
-        assert page.locator('[data-testid="audio-status"]').inner_text() == "准备就绪"
-
-        # 退出后常规播报与 story_theater 朗读均恢复正常
-        cmd_after = api_fetch(
-            page,
-            "POST",
-            "/api/agent/command",
-            {"profile_id": pid, "commands": [{"op": "subtitle.speak", "text": "挂断通话后常规播报恢复啦！", "mood": "happy"}]},
-        )
-        assert cmd_after["status"] == 200
-        wait_eval(page, "window.__ttsAudit.speaks.length >= 1", 6000)
+        # 4. AI 说完回到 listening（通话仍在线）：无需任何手动开关，点「听故事」立刻清晰播报并同步 localSpeech 给波波
+        page.evaluate("window.__sdkTest.emitVoice({ state: 'listening', detail: 'ai_done', active: true, muted: false, explicitOff: false })")
+        wait_eval(page, "window.__kidsIsland.getState().subtitle.assistantSpeaking === false", 4000)
         frame2.locator('[data-testid="read"]').click()
-        page.wait_for_timeout(200)
-        assert frame2.evaluate("window.__ttsAudit.speaks.length") >= 1
-        shot(page, shots_dir, "707-03-after-call-restored.png")
+        wait_eval(page, "window.__ttsAudit.speaks.length >= 1", 4000)
+        assert len(page.evaluate("window.__sdkTest.localSpeechStarts")) >= 1
 
-        # 5. 通话前用户已手动静音 -> 进入再退出通话后应保持手动静音
-        page.click('[data-testid="voice-toggle"]')
-        assert get_state(page)["subtitle"]["userMuted"] is True
-        assert page.get_attribute('[data-testid="voice-toggle"]', "aria-pressed") == "false"
-        page.evaluate("window.__sdkTest.emitVoice({ state: 'listening', detail: 'rejoin', active: true, muted: false, explicitOff: false })")
-        wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallMuted === true", 4000)
-        page.evaluate("window.__sdkTest.emitVoice({ state: 'off', detail: 'hangup2', active: false, muted: false, explicitOff: true })")
-        wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallMuted === false", 4000)
-        assert get_state(page)["subtitle"]["userMuted"] is True
-        assert page.get_attribute('[data-testid="voice-toggle"]', "aria-pressed") == "false"
-        assert page.locator('[data-testid="audio-status"]').inner_text() == "语音已关闭"
+        # 5. 用户开口打断（onLocalSpeechInterrupt）瞬间停播
+        page.evaluate("window.__sdkTest.emitInterrupt({ reason: 'user_barge_in' })")
+        wait_eval(page, "window.__kidsIsland.getState().localSpeech.speaking === false", 3000)
+        assert get_state(page)["audioArbiter"]["metrics"]["interruptCount"] >= 2
+        shot(page, shots_dir, "707-03-listening-coordinated-and-bargein.png")
 
         assert not page_errors, page_errors
     finally:
@@ -440,7 +403,7 @@ def test_voice_call_interrupts_and_suppresses_story_theater_and_idle_tts(voice_m
 
 
 def test_voice_call_boot_active_sdk_race_and_audio_element_interrupt(voice_mute_server, browser):
-    """验证冷启动时 SupaiSiteSDK.init() 同步回调 active:true 的竞态修复，以及 <audio> 配音被实时打断。"""
+    """验证冷启动通话态同步，以及 <audio> 课程配音在 AI 开口时被毫秒级实时打断。"""
     page = open_page(browser, voice_mute_server, 1024, 768, "kid-707-boot-active")
     page_errors = []
     page.on("pageerror", lambda e: page_errors.append(str(e)))
@@ -449,32 +412,11 @@ def test_voice_call_boot_active_sdk_race_and_audio_element_interrupt(voice_mute_
         page.add_init_script(MOCK_SDK_SCRIPT_TEMPLATE.replace("__INIT_ACTIVE__", "true"))
         goto_ready(page, voice_mute_server["base_url"])
         wait_eval(page, "window.__kidsIsland.getState().supaiSdk.status === 'connected'", 6000)
-        wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallMuted === true", 4000)
+        wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallActive === true", 4000)
 
         pid = get_state(page)["profileId"]
-        # 启动即处于通话态：直接打开 story_theater，全程常规 TTS 必须为 0
+        # 通话待命态（listening，AI 未说话）：播放一轨 <audio> 课程配音正常发声，随后 AI 开口立刻 pause 打断
         page.evaluate("window.__ttsAudit.speaks.length = 0; window.__ttsAudit.audioPlays.length = 0;")
-        nav = api_fetch(
-            page,
-            "POST",
-            "/api/agent/command",
-            {
-                "profile_id": pid,
-                "commands": [
-                    {"op": "stage.show", "kind": "template", "template": "story_theater", "args": {}},
-                    {"op": "subtitle.speak", "text": "冷启动通话态不应发声", "mood": "happy"},
-                ],
-            },
-        )
-        assert nav["status"] == 200
-        frame = active_frame(page, '[data-testid="story-theater"]', timeout_ms=8000)
-        page.wait_for_timeout(600)
-        assert page.evaluate("window.__ttsAudit.speaks.length") == 0
-        assert frame.evaluate("window.__ttsAudit.speaks.length") == 0
-
-        # 退出通话后播放一轨 <audio> 课程配音，再立刻切回通话态，确认 <audio>.pause() 被立即调用
-        page.evaluate("window.__sdkTest.emitVoice({ state: 'off', detail: 'off', active: false, muted: false, explicitOff: true })")
-        wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallMuted === false", 4000)
         api_fetch(
             page,
             "POST",
@@ -483,38 +425,32 @@ def test_voice_call_boot_active_sdk_race_and_audio_element_interrupt(voice_mute_
         )
         wait_eval(page, "window.__ttsAudit.audioPlays.length >= 1", 6000)
         pauses_before = page.evaluate("window.__ttsAudit.audioPauses")
-        page.evaluate("window.__sdkTest.emitVoice({ state: 'connecting', detail: 'dialing', active: false, muted: false, explicitOff: false })")
-        wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallMuted === true", 4000)
+        page.evaluate("window.__sdkTest.emitVoice({ state: 'speaking', detail: 'ai_interrupts_audio', active: true, muted: false, explicitOff: false })")
+        wait_eval(page, "window.__kidsIsland.getState().localSpeech.speaking === false", 4000)
         assert page.evaluate("window.__ttsAudit.audioPauses") > pauses_before
         assert get_state(page)["subtitle"]["speaking"] is False
+        assert get_state(page)["audioArbiter"]["metrics"]["overlapViolations"] == 0
         assert not page_errors, page_errors
     finally:
         close_page(page)
 
 
 def test_speak_quest_demo_button_speaks_target_and_ducks_mic_in_voice_call(voice_mute_server, browser, shots_dir):
-    """复现并回归属主 11:18 UTC 反馈（speak-word-04「听波波示范」）：
-    1. 在 #699 语音通话开启态下打开 speak-word-04（「数字魔法口令：一到五」），自动念题 260ms 必须保持静音（0 次 TTS）；
-    2. 推进到目标「五」回合，点击「听波波示范」按钮：
-       - 必须经顶层父窗口清晰播报包含「五」的示范音（绕开沙箱 iframe speechSynthesis 静音缺陷）；
-       - 通话期间自动临时静音麦克风（sdk.setMuted(true)），播完后自动恢复（sdk.setMuted(false)）；
-       - 播报保护窗内回采的被动 ASR 转录「五」不得自激过关；
-       - 播报后站点自动背景提示（如 20s 卡壳 subtitle.speak）仍保持严格静音（0 次 TTS）。
-    """
+    """验证 speak-word-04：点击「听波波示范」经顶层发声、上行麦避让防回采自激、20s idle_nag 静默、离关恢复上行。"""
     page = open_page(browser, voice_mute_server, 1024, 768, "kid-707-speak-demo")
     page_errors = []
     page.on("pageerror", lambda e: page_errors.append(str(e)))
     try:
+        page.add_init_script("window.__ttsFakeDurMs = 500;")
         page.add_init_script(TTS_AUDIT_INIT_SCRIPT)
         page.add_init_script(MOCK_SDK_SCRIPT_TEMPLATE.replace("__INIT_ACTIVE__", "true"))
         goto_ready(page, voice_mute_server["base_url"])
         wait_eval(page, "window.__kidsIsland.getState().supaiSdk.status === 'connected'", 6000)
-        wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallMuted === true", 4000)
+        wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallActive === true", 4000)
 
         pid = get_state(page)["profileId"]
         page.evaluate("window.__ttsAudit.speaks.length = 0; window.__sdkTest.muteHistory = [];")
 
-        # 打开真实课程 speak-word-04（第 1 题「三」，第 2 题「五」）
         nav = api_fetch(
             page,
             "POST",
@@ -523,55 +459,41 @@ def test_speak_quest_demo_button_speaks_target_and_ducks_mic_in_voice_call(voice
         )
         assert nav["status"] == 200
         frame = active_frame(page, '[data-testid="speak-quest"]', timeout_ms=8000)
-        # 等待 260ms 自动朗读定时器跑完：通话期间自动念题必须保持严格 0 次发声
-        page.wait_for_timeout(500)
-        assert page.evaluate("window.__ttsAudit.speaks.length") == 0, f"自动念题不应发声: {page.evaluate('window.__ttsAudit.speaks')}"
-        assert frame.evaluate("window.__ttsAudit.speaks.length") == 0, f"iframe 自动念题不应发声: {frame.evaluate('window.__ttsAudit.speaks')}"
 
-        # 通过第 1 题「三」，进入第 2 题「五」（属主原话场景）
+        # 推进到第 2 题「五」
         frame.locator('[data-testid="parent-confirm"]').click()
-        wait_eval(page, "document.querySelector('[data-testid=\"stage-iframe\"]') !== null", 4000)
         frame.locator('[data-testid="target-glyph"]', has_text="五").wait_for(timeout=6000)
-        page.wait_for_timeout(500)
-        # 切入第 2 题的自动提示音依然必须为 0
-        assert page.evaluate("window.__ttsAudit.speaks.length") == 0
-        assert frame.evaluate("window.__ttsAudit.speaks.length") == 0
+        page.wait_for_timeout(700)
 
-        # 关键动作：用户明确主动点击「听波波示范」
+        # 清零统计后主动点击「听波波示范」
+        page.evaluate("window.__ttsAudit.speaks.length = 0;")
         frame.locator('[data-testid="demo-speak"]').click()
-        # 1) 顶层父窗口必须收到并播报含目标字词「五」的示范音
         wait_eval(page, "window.__ttsAudit.speaks.some((t) => t.includes('五'))", 4000)
         parent_speaks = page.evaluate("window.__ttsAudit.speaks.slice()")
         assert any("五" in s for s in parent_speaks), f"顶层父窗口未播报目标字「五」: {parent_speaks}"
-        # 2) 界面应弹出即时视觉示范反馈
         assert "五" in frame.locator('[data-testid="feedback"]').inner_text()
         shot(page, shots_dir, "707-04-speak-quest-demo-five.png")
 
-        # 3) 通话中播报示范时应触发麦克风临时静音避让（setMuted(true)），且回采窗内的被动转录不得自激过关
+        # 通话中播报示范触发上行麦静音避让，且回采窗内的被动转录「五」不得自激过关
         mute_hist_mid = page.evaluate("window.__sdkTest.muteHistory.slice()")
         assert True in mute_hist_mid, f"通话期间播报示范未临时静音麦克风: {mute_hist_mid}"
-        # 模拟示范声被麦克风回采产生被动用户转录「五」
         page.evaluate("window.__sdkTest.opts.onTranscript({ role: 'user', text: '五', final: true })")
         page.wait_for_timeout(200)
-        # 回合绝不能被示范声自己触发通过（仍停在「五」）
         assert frame.locator('[data-testid="target-glyph"]').inner_text().strip() == "五"
 
-        # 4) 示范播报结束后（含尾音保护窗）：
-        #    在 speak_quest 单通道分流模式（#722）下，仍在关卡内时 AI 上行应继续保持暂停（避免示范后误放开双路拾取）；
-        #    离开 speak_quest 回到波波陪伴态后，AI 上行自动无感恢复（setMuted(false)）！
-        page.wait_for_timeout(1800)
+        # 示范结束后仍在 speak_quest 内，AI 上行继续保持暂停
+        page.wait_for_timeout(1000)
         assert get_state(page)["voiceRoute"]["uplinkPaused"] is True
-        assert get_state(page)["subtitle"]["voiceCallMuted"] is True
         assert get_state(page)["subtitle"]["demoCalls"] >= 1
 
-        # 5) 示范结束后，站点自动背景提示（如 20s 卡壳提示语）仍必须严格保持 0 次发声
+        # 20s 卡壳催促语仍严格保持 0 发声
         speaks_after_demo = page.evaluate("window.__ttsAudit.speaks.length")
         page.evaluate("window.__kidsIsland.bridge.triggerIdle(22)")
         wait_eval(page, "window.__kidsIsland.getState().subtitle.text.includes('认真思考')", 6000)
         page.wait_for_timeout(300)
         assert page.evaluate("window.__ttsAudit.speaks.length") == speaks_after_demo
 
-        # 6) 离开 speak_quest 回到陪伴态，AI 上行自动恢复监听（setMuted(false)）
+        # 离开 speak_quest 回到陪伴态，AI 上行自动恢复监听（setMuted(false)）
         api_fetch(
             page,
             "POST",

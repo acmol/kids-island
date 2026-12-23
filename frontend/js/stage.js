@@ -147,10 +147,13 @@ function bridgeBootstrap(args, fontUri, voiceMuted = false, stageNonce = "") {
     var d = ev.data;
     if (!d || typeof d !== "object") return;
     if (d.type === "kids-island:act") {
+      if (d.action === "voice.tts_stop") {
+        try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+      }
       if (d.action === "voice.tts_mute") {
         var mutedFlag = !!(d.payload && d.payload.muted);
         window.__kidsVoiceCallMuted = mutedFlag;
-        if (mutedFlag) {
+        if (mutedFlag || (d.payload && d.payload.cancel)) {
           try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
         }
       }
@@ -320,6 +323,12 @@ export class StageManager {
     this.voiceMuted = next;
     if (this.iframe && (changed || next)) {
       this.act("voice.tts_mute", { muted: next, cancel: next });
+    }
+  }
+
+  stopTemplateSpeech(reason = "arbiter_stop") {
+    if (this.iframe) {
+      this.act("voice.tts_stop", { reason: String(reason || "arbiter_stop"), cancel: true });
     }
   }
 

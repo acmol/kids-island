@@ -9,10 +9,25 @@
  *    供专属 Agent 或隔离沙箱 JS 安全调用，严禁泄露家长锁与敏感凭据。
  */
 
-const CONNECTED_VOICE_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted"]);
+const CONNECTED_VOICE_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
 
 export function isSdkVoiceConnectedState(stateName) {
   return CONNECTED_VOICE_STATES.has(String(stateName || "").toLowerCase());
+}
+
+export function extractSdkSpeakerFlags(vs) {
+  const s = vs && typeof vs === "object" ? vs : {};
+  const stateName = String(s.state || "off").toLowerCase();
+  const aiSpeaking = stateName === "speaking" || !!s.aiSpeaking || !!s.assistantSpeaking;
+  const userSpeaking = (
+    stateName === "user_speaking"
+    || stateName === "user-speaking"
+    || !!s.userSpeaking
+    || !!s.user_speaking
+    || !!s.vadActive
+    || !!s.interruptLocalSpeech
+  );
+  return { stateName, aiSpeaking, userSpeaking };
 }
 
 export function classifySdkVoiceError(source) {
@@ -291,6 +306,7 @@ export class SupaiSdkBridge {
     onNavigate,
     onVoiceState,
     onTranscript,
+    onLocalSpeechInterrupt,
   }) {
     this.getSnapshot = getSnapshot || (() => ({}));
     this.captureCanvasDataUrl = captureCanvasDataUrl || null;
@@ -298,6 +314,7 @@ export class SupaiSdkBridge {
     this.onNavigate = onNavigate || null;
     this.onVoiceState = onVoiceState || (() => {});
     this.onTranscript = onTranscript || (() => {});
+    this.onLocalSpeechInterrupt = onLocalSpeechInterrupt || (() => {});
 
     this.sdk = null;
     this.state = {
@@ -317,6 +334,11 @@ export class SupaiSdkBridge {
       voiceMicError: false,
       voiceErrorCode: "",
       voiceError: "",
+      aiSpeaking: false,
+      userSpeaking: false,
+      localSpeechReportStarts: 0,
+      localSpeechReportEnds: 0,
+      localSpeechInterrupts: 0,
       uplinkPaused: false,
       uplinkPauseMethod: "none",
       uplinkPauseReason: "",
@@ -365,7 +387,7 @@ export class SupaiSdkBridge {
           ? async (opts) => this.captureCanvasDataUrl(opts || {})
           : undefined,
         onVoiceState: (vs) => {
-          const stateName = String((vs && vs.state) || "off").toLowerCase();
+          const { stateName, aiSpeaking, userSpeaking } = extractSdkSpeakerFlags(vs);
           const isErr = stateName === "error" || !!(vs && vs.micError);
           if (vs && typeof vs.uplinkPaused === "boolean") {
             this.state.uplinkPaused = vs.uplinkPaused;
@@ -376,6 +398,8 @@ export class SupaiSdkBridge {
             this.state.voiceDetail = classified.detail;
             this.state.voiceActive = false;
             this.state.voiceMuted = false;
+            this.state.aiSpeaking = false;
+            this.state.userSpeaking = false;
             this.state.voiceExplicitOff = !!(vs && vs.explicitOff);
             this.state.voiceMicError = classified.micError;
             this.state.voiceErrorCode = classified.code;
@@ -390,6 +414,8 @@ export class SupaiSdkBridge {
               state: "error",
               active: false,
               muted: false,
+              aiSpeaking: false,
+              userSpeaking: false,
               explicitOff: this.state.voiceExplicitOff,
               micError: classified.micError,
               errorCode: classified.code,
@@ -405,6 +431,8 @@ export class SupaiSdkBridge {
             ? vs.active
             : isSdkVoiceConnectedState(stateName);
           this.state.voiceMuted = !!(vs && vs.muted);
+          this.state.aiSpeaking = aiSpeaking;
+          this.state.userSpeaking = userSpeaking;
           this.state.voiceExplicitOff = !!(vs && vs.explicitOff);
           this.state.voiceMicError = false;
           this.state.voiceErrorCode = "";
@@ -415,12 +443,21 @@ export class SupaiSdkBridge {
             detail: this.state.voiceDetail,
             active: this.state.voiceActive,
             muted: this.state.voiceMuted,
+            aiSpeaking: this.state.aiSpeaking,
+            userSpeaking: this.state.userSpeaking,
             explicitOff: this.state.voiceExplicitOff,
             micError: false,
             errorCode: "",
             error: "",
             voiceOwned: this.state.voiceOwned,
           });
+        },
+        onLocalSpeechInterrupt: (info) => {
+          this.state.localSpeechInterrupts += 1;
+          const payload = info && typeof info === "object"
+            ? info
+            : { reason: typeof info === "string" ? info : "sdk_local_speech_interrupt" };
+          this.onLocalSpeechInterrupt(payload);
         },
         onTranscript: (tr) => {
           this.onTranscript(tr);
@@ -455,6 +492,8 @@ export class SupaiSdkBridge {
         state: this.state.voiceState,
         detail: this.state.voiceDetail,
         active: this.state.voiceActive,
+        aiSpeaking: this.state.aiSpeaking,
+        userSpeaking: this.state.userSpeaking,
         explicitOff: this.state.voiceExplicitOff,
         micError: this.state.voiceMicError,
         errorCode: this.state.voiceErrorCode,
@@ -493,6 +532,61 @@ export class SupaiSdkBridge {
     } catch (e) {
       return null;
     }
+  }
+
+  /**
+   * 通知平台 SDK 本地非 AI 播报开始（向后兼容探测 #820 新增 reportLocalSpeechStart，并静默 pushState 刷新 localSpeech）。
+   */
+  reportLocalSpeechStart(localSpeech = {}) {
+    this.state.localSpeechReportStarts += 1;
+    const payload = {
+      speaking: true,
+      currentText: String(localSpeech.currentText || "").slice(0, 120),
+      lastSpokenText: String(localSpeech.lastSpokenText || "").slice(0, 120),
+      source: String(localSpeech.source || "local"),
+    };
+    let sdkMethodCalled = false;
+    try {
+      if (this.sdk && typeof this.sdk.reportLocalSpeechStart === "function") {
+        this.sdk.reportLocalSpeechStart(payload);
+        sdkMethodCalled = true;
+      } else if (typeof window !== "undefined" && window.supai && typeof window.supai.reportLocalSpeechStart === "function") {
+        window.supai.reportLocalSpeechStart(payload);
+        sdkMethodCalled = true;
+      }
+    } catch (e) { /* ignore */ }
+    if (this.sdk && this.state.status === "connected") {
+      this.pushState({ notifyAgent: false, summary: "" }).catch(() => {});
+    }
+    return { ok: true, sdkMethodCalled };
+  }
+
+  /**
+   * 通知平台 SDK 本地非 AI 播报结束（向后兼容探测 #820 新增 reportLocalSpeechEnd，并静默 pushState 刷新 localSpeech）。
+   */
+  reportLocalSpeechEnd(localSpeech = {}) {
+    this.state.localSpeechReportEnds += 1;
+    const payload = {
+      speaking: false,
+      currentText: "",
+      lastSpokenText: String(localSpeech.lastSpokenText || "").slice(0, 120),
+      endedAt: localSpeech.endedAt || Date.now(),
+      source: String(localSpeech.source || "local"),
+    };
+    let sdkMethodCalled = false;
+    try {
+      if (this.sdk && typeof this.sdk.reportLocalSpeechEnd === "function") {
+        this.sdk.reportLocalSpeechEnd(payload);
+        sdkMethodCalled = true;
+      } else if (typeof window !== "undefined" && window.supai && typeof window.supai.reportLocalSpeechEnd === "function") {
+        window.supai.reportLocalSpeechEnd(payload);
+        sdkMethodCalled = true;
+      }
+    } catch (e) { /* ignore */ }
+    if (this.sdk && this.state.status === "connected") {
+      this.pushState({ notifyAgent: false, summary: "" }).catch(() => {});
+    }
+    return { ok: true, sdkMethodCalled };
   }
 
   async setVoiceEnabled(enabled) {

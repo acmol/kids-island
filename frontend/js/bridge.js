@@ -30,6 +30,7 @@ export class StateBridgeClient {
     getStageState,
     getCurrentLesson,
     getSubtitleState,
+    getLocalSpeech,
     getPlaytime,
     getOpenLayer,
     isRestOpen,
@@ -46,6 +47,7 @@ export class StateBridgeClient {
     this.getStageState = getStageState;
     this.getCurrentLesson = getCurrentLesson;
     this.getSubtitleState = getSubtitleState;
+    this.getLocalSpeech = getLocalSpeech || null;
     this.getPlaytime = getPlaytime;
     this.getOpenLayer = getOpenLayer;
     this.isRestOpen = isRestOpen;
@@ -130,6 +132,9 @@ export class StateBridgeClient {
     const stage = this.getStageState ? this.getStageState() : {};
     const lesson = this.getCurrentLesson ? this.getCurrentLesson() : null;
     const sub = this.getSubtitleState ? this.getSubtitleState() : {};
+    const localSpeech = this.getLocalSpeech
+      ? this.getLocalSpeech()
+      : (sub && sub.localSpeech ? sub.localSpeech : { speaking: !!sub.speaking, currentText: "", lastSpokenText: "", endedAt: null, source: "none" });
     const pt = this.getPlaytime ? this.getPlaytime() : {};
     const layer = this.getOpenLayer ? this.getOpenLayer() : null;
 
@@ -146,6 +151,13 @@ export class StateBridgeClient {
       stars: profile ? Number(profile.stars || 0) : 0,
       subtitle_text: stripSayPrefix(String(sub.text || "")).slice(0, 160),
       subtitle_mood: sub.mood || "happy",
+      localSpeech: {
+        speaking: !!localSpeech.speaking,
+        currentText: String(localSpeech.currentText || "").slice(0, 120),
+        lastSpokenText: String(localSpeech.lastSpokenText || "").slice(0, 120),
+        endedAt: localSpeech.endedAt != null ? Number(localSpeech.endedAt) : null,
+        source: String(localSpeech.source || "none").slice(0, 32),
+      },
       open_layer: layer === "parent-lock-layer" || layer === "parent-layer" ? "parent_private" : layer,
       rest_open: !!(this.isRestOpen && this.isRestOpen()),
       playtime: {

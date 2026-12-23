@@ -367,7 +367,8 @@ export class SpeakVoiceRouter {
     const rec = this._asrInstance;
     this._asrInstance = null;
     if (rec) {
-      rec.onstart = rec.onresult = rec.onerror = rec.onend = null;
+      const noop = () => {};
+      rec.onstart = rec.onresult = rec.onerror = rec.onend = noop;
       try {
         if (typeof rec.abort === "function") rec.abort();
         else if (typeof rec.stop === "function") rec.stop();
@@ -464,8 +465,13 @@ export class SpeakVoiceRouter {
     this._asrPermanentError = false;
     this.asrError = null;
 
-    // 关键时序：先暂停外部 AI 语音上行，再启动本地单路采集，防止麦克风抢占与双路重听
+    // 关键时序：先暂停外部 AI 语音上行，再按需启动本地单路采集，防止麦克风抢占与双路重听
     this.pauseReasons.add("speak_quest");
+    if (meta.demoPlaying) {
+      this.demoPlaying = true;
+      this.echoGuardUntil = this.nowFn() + 9000;
+      this.pauseReasons.add("demo_speak");
+    }
     this._syncUplinkPause("enter_speak_quest");
 
     if (this.roundType === "say") {
@@ -564,12 +570,16 @@ export class SpeakVoiceRouter {
   endDemoSpeak(cooldownMs = 380) {
     const waitMs = Math.max(120, Number(cooldownMs) || 380);
     this.demoPlaying = false;
-    // 示范播报已实际结束：把回声保护窗收敛为精确的尾音冷却窗，避免残留预估的 9s 上界吞掉孩子后续作答
-    this.echoGuardUntil = this.assistantSpeaking ? this.nowFn() + 10000 : this.nowFn() + Math.max(waitMs, 380);
+    // 硬不变式：冷却窗期间绝不保持 asrActive=true，避免本地 ASR 看似就绪却被 echoGuardUntil 静默丢字
+    if (this.asrActive) this._stopLocalAsr();
+    this.echoGuardUntil = this.assistantSpeaking ? this.nowFn() + 10000 : this.nowFn() + waitMs;
     if (this._demoCooldownTimer) clearTimeout(this._demoCooldownTimer);
     this._demoCooldownTimer = setTimeout(() => {
       this._demoCooldownTimer = null;
       this.pauseReasons.delete("demo_speak");
+      if (!this.demoPlaying && !this.assistantSpeaking) {
+        this.echoGuardUntil = Math.min(this.echoGuardUntil, this.nowFn());
+      }
       // 若仍在 speak_quest 中，pauseReasons 仍含 "speak_quest"，AI 上行继续保持暂停，仅恢复本地 ASR！
       this._syncUplinkPause("demo_end");
       if (this._shouldRunLocalAsr()) {

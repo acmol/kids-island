@@ -516,7 +516,7 @@ def test_speak_word_05_single_channel_routing_and_late_sdk_reconcile(server_745,
 
 
 def test_w01_literacy_magic_mobile_portrait_and_silent_mode_playable(server_745, browser, shots_dir):
-    """验证 iPad 竖屏 (768×1024)、手机端 (390×844) 与纯静音态（userMuted=true）下视觉引导清晰且独立可玩。"""
+    """验证 iPad 竖屏 (768×1024)、手机端 (390×844) 下无冗余播报开关且视觉引导清晰独立可玩。"""
     for vw, vh, tag in ((768, 1024, "ipad-portrait"), (390, 844, "mobile")):
         page = open_page(browser, server_745, vw, vh, f"kid-745-{tag}")
         page_errors = []
@@ -525,9 +525,9 @@ def test_w01_literacy_magic_mobile_portrait_and_silent_mode_playable(server_745,
             page.add_init_script(TTS_AUDIT_INIT_SCRIPT)
             goto_ready(page, server_745["base_url"])
             pid = get_state(page)["profileId"]
-            # 手动关闭全站声音（纯静音态）
-            page.click('[data-testid="voice-toggle"]')
-            assert get_state(page)["subtitle"]["userMuted"] is True
+            # 目标 #821：已彻底移除手动「网站播报开关」
+            assert page.locator('[data-testid="voice-toggle"]').count() == 0
+            assert page.locator('#btn-voice').count() == 0
 
             nav = api_fetch(page, "POST", "/api/stage/navigate", {"profile_id": pid, "pack_id": "age-4-5", "lesson_id": "w01-literacy-magic"})
             assert nav["status"] == 200

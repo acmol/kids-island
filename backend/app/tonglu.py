@@ -60,6 +60,7 @@ SITE_AGENT_SYSTEM_PROMPT = (
     "window.parent.postMessage({type:'kids-island:game_finished',protocol:'kids-island-game',version:1,data:{game_name:'小熊森林数数',cleared:true,reason:'cleared',score:100,stars:3,correct_count:5,total_count:5,duration_sec:18}},'*')；"
     "或调 window.KidsGame&&window.KidsGame.finish({game_name:'小熊森林数数',cleared:true,score:100,stars:3,correct_count:5,total_count:5,duration_sec:18})；静默进度发 type:'kids-island:game_progress' 或 window.KidsGame?.progress({step,total_steps,correct_count})。"
     "3) speak_quest 开口闯关本地判题，说对直接过关不打扰；仅读错/未命中/求助时推送【语音答题未命中/求助】，请温柔教读。"
+    "4) 本地播报协同：前端状态含 localSpeech（speaking/currentText/lastSpokenText/endedAt）；若 speaking=true 或刚播完同一句导语/题目，勿抢话或重复念题，等孩子回应或顺着已播内容继续引导；你开口或孩子开口时站点会自动中断本地播报。"
     "【六、核心互动模板与舞台联动】"
     "science_lab（科普实验）可用 stage.act('ai_comment'/'show_hint'/'trigger_step')；"
     "life_math_studio（图形/钟表/超市找零/直尺）可用 show_hint/ai_comment；"

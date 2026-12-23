@@ -623,28 +623,6 @@ button { touch-action: manipulation; }
   background: radial-gradient(circle, rgba(255, 211, 92, .28), transparent 70%);
   pointer-events: none;
 }
-.voice-orb {
-  width: 58px;
-  height: 58px;
-  flex: 0 0 auto;
-  border: 0;
-  border-radius: 50%;
-  background: linear-gradient(180deg, #ffd166, #ffb03b);
-  box-shadow: 0 5px 0 #d48927, 0 8px 14px rgba(160, 105, 30, .22);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform .08s ease, box-shadow .08s ease;
-}
-.voice-orb:active { transform: translateY(4px); box-shadow: 0 1px 0 #d48927; }
-.voice-orb .voice-icon { width: 30px; height: 30px; }
-.voice-orb .mute-line { display: none; }
-.voice-orb[aria-pressed="false"] { background: linear-gradient(180deg, #e9e2d4, #cfc6b6); box-shadow: 0 5px 0 #a89d8c; }
-.voice-orb[aria-pressed="false"] .mute-line { display: block; }
-.voice-orb[aria-pressed="false"] .wave1, .voice-orb[aria-pressed="false"] .wave2 { display: none; }
-.subtitle-rail.speaking .voice-orb { animation: orbPulse 1.05s ease-in-out infinite; }
-@keyframes orbPulse { 0%, 100% { box-shadow: 0 5px 0 #d48927, 0 0 0 0 rgba(255, 176, 59, .42); } 50% { box-shadow: 0 5px 0 #d48927, 0 0 0 12px rgba(255, 176, 59, 0); } }
 .subtitle-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .subtitle-meta { display: flex; align-items: center; gap: 8px; }
 .mood-chip, .audio-chip {
@@ -660,6 +638,9 @@ button { touch-action: manipulation; }
 .audio-chip { background: #e0f5ff; color: #357690; }
 .audio-chip.muted { background: #f3e4d8; color: #a06a44; }
 .audio-chip.voice-call-muted { background: #dff5e6; color: #246c3d; font-weight: 600; }
+.audio-chip.local-speaking { background: #fff0cc; color: #a65c14; font-weight: 600; }
+.audio-chip.ai-speaking { background: #d6f5ec; color: #196b59; font-weight: 600; }
+.audio-chip.user-speaking { background: #dbeeff; color: #1d5d96; font-weight: 600; }
 .subtitle-text {
   font-size: clamp(20px, 3.5dvh, 4.4dvh);
   line-height: 1.32;
@@ -1515,7 +1496,6 @@ button { touch-action: manipulation; }
   .brand-island { width: 40px; height: 40px; }
   .corner-btn { padding: 0 11px; gap: 4px; border-radius: 18px; }
   .subtitle-rail { padding: 8px 14px; gap: 10px; border-radius: 26px; border-width: 3px; }
-  .voice-orb { width: 54px; height: 54px; }
   .subtitle-wave { display: none; }
   .sheet.drawer { width: min(94vw, 580px); }
   .dress-body { grid-template-columns: 1fr; grid-template-rows: minmax(180px, 42%) minmax(0, 1fr); padding: 2px 14px 14px; }
@@ -1536,7 +1516,7 @@ button { touch-action: manipulation; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cloud, .companion-spark, .bobo-body-group, .bobo-art, .bobo-eyes,
-  .call-dot, .subtitle-rail.speaking .voice-orb, .subtitle-rail.speaking .subtitle-wave i { animation: none !important; }
+  .call-dot, .subtitle-rail.speaking .subtitle-wave i { animation: none !important; }
 }
 
 /* ---------- 额外动效与降级 ---------- */

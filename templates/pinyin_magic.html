@@ -397,25 +397,27 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var keepSubtitle = !!opts.keepSubtitle;
     var spoken = String(text);
     window.__kitSpeech.push(spoken);
-    if (!userInitiated && !essentialPrompt && (Kit.voiceCallMuted || window.__kidsVoiceCallMuted)) return;
     var bobo = document.querySelector(".bobo");
     if (bobo) { bobo.classList.add("talk"); setTimeout(function () { bobo.classList.remove("talk"); }, Math.min(2600, 500 + spoken.length * 140)); }
     if (!userInitiated && !Kit.voiceOn) return;
-    // 用户主动点按发音（userInitiated）与核心教学/盲听出题（essentialPrompt）在托管沙箱 iframe 内统一委托顶层父窗口播报：
-    // 1) 绕开 Chrome/Safari/iOS 沙箱 opaque-origin iframe 中 speechSynthesis 静默失效的问题；
-    // 2) 由父窗口在通话期间协调 AI 错峰（不叠音）并联动上行麦门控（播报期间静音上行麦 + 尾音窗恢复），彻底防回声；
-    // 3) 盲听题透传 keepSubtitle=true，确保父窗口底部字幕严守零泄题红线。
-    if ((userInitiated || essentialPrompt) && isHostedFrame()) {
+    // 目标 #821：托管于父窗口时，所有非 AI 播报（进关导语、自动读题、点小喇叭、盲听出题）统一委托给顶层父窗口 AudioArbiter 仲裁：
+    // 1) 同一时刻至多 1 个人声源发声（用户开口 > AI 说话 > 本地播报），彻底消除 iframe 与父窗口/AI 双声打架；
+    // 2) 绕开 Chrome/Safari/iOS 沙箱 opaque-origin iframe 中 speechSynthesis 静默失效的问题；
+    // 3) 统一同步 localSpeech 给 AI 助手波波，并联动上行麦防回声与看门狗自愈；
+    // 4) 盲听题透传 keepSubtitle=true，严守 #702 双层零泄题红线。
+    if (isHostedFrame()) {
       Kit.emit("stage.demo_speak", {
         text: spoken,
         target: Kit.str(opts.target, "", 40),
         lang: lang || "zh-CN",
         userInitiated: userInitiated,
         essentialPrompt: essentialPrompt,
-        keepSubtitle: keepSubtitle
+        keepSubtitle: keepSubtitle,
+        auto: !(userInitiated || essentialPrompt)
       });
       return;
     }
+    if (!userInitiated && !essentialPrompt && (Kit.voiceCallMuted || window.__kidsVoiceCallMuted)) return;
     try {
       var s = window.speechSynthesis;
       if (!s || typeof window.SpeechSynthesisUtterance !== "function") return;
@@ -1200,6 +1202,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       });
     },
     _onParent: function (action, payload) {
+      if (action === "voice.tts_stop") {
+        Kit.stopSpeech();
+        return true;
+      }
       if (action === "voice.tts_mute") {
         var muted = !!(payload && payload.muted);
         Kit.voiceCallMuted = muted;

@@ -1,3 +1,5 @@
+import { AudioArbiter } from "./audio-arbiter.js";
+
 const MOOD_LABEL = {
   happy: "开心",
   gentle: "温柔",
@@ -28,13 +30,17 @@ function safeAudioUrl(url) {
   return null;
 }
 
+/**
+ * 第一层音频：非人声轻提示音效（SFX）。
+ * 始终保持启用，绝不因开启语音通话而被封杀；仅在视频/AI说话/用户说话/本地播报时轻柔闪避增益，避免回采与抢声。
+ */
 export class Sfx {
   constructor() {
     this.ctx = null;
     this.plays = 0;
     this.log = [];
     this.enabled = true;
-    this.duckReasons = { video: false, voiceCall: false, narration: false };
+    this.duckReasons = { video: false, voiceCall: false, aiSpeaking: false, userSpeaking: false, narration: false };
     this.mixGain = 1.0;
   }
 
@@ -42,10 +48,13 @@ export class Sfx {
     if (patch && typeof patch === "object") {
       if ("video" in patch) this.duckReasons.video = !!patch.video;
       if ("voiceCall" in patch) this.duckReasons.voiceCall = !!patch.voiceCall;
+      if ("aiSpeaking" in patch) this.duckReasons.aiSpeaking = !!patch.aiSpeaking;
+      if ("userSpeaking" in patch) this.duckReasons.userSpeaking = !!patch.userSpeaking;
       if ("narration" in patch) this.duckReasons.narration = !!patch.narration;
     }
     if (this.duckReasons.video) this.mixGain = 0.32;
-    else if (this.duckReasons.voiceCall) this.mixGain = 0.42;
+    else if (this.duckReasons.userSpeaking || this.duckReasons.aiSpeaking) this.mixGain = 0.36;
+    else if (this.duckReasons.voiceCall) this.mixGain = 0.44;
     else if (this.duckReasons.narration) this.mixGain = 0.52;
     else this.mixGain = 1.0;
     return this.mixGain;
@@ -125,30 +134,46 @@ export class Sfx {
   }
 }
 
+/**
+ * 第二层音频执行器：字幕轨 + 单一音频仲裁器（无「网站播报开关」）。
+ * 统一承载站点本地非 AI 播报（进关导语、课程配音 <audio>、读题与小喇叭示范），
+ * 一切发声经 AudioArbiter 仲裁：用户开口 > AI 波波说话 > 本地非 AI 播报，严保零叠音与超时自愈。
+ */
 export class SubtitleTrack {
-  constructor({ textEl, railEl, moodEl, statusEl, voiceBtn, onSpeakingChange }) {
+  constructor({
+    textEl,
+    railEl,
+    moodEl,
+    statusEl,
+    arbiter = null,
+    onSpeakingChange,
+    onLocalSpeechLifecycle,
+    onStopExternalLocalAudio,
+    onMixDuckChange,
+  }) {
     this.textEl = textEl;
     this.railEl = railEl;
     this.moodEl = moodEl;
     this.statusEl = statusEl;
-    this.voiceBtn = voiceBtn;
     this.onSpeakingChange = onSpeakingChange || (() => {});
+    this.onLocalSpeechLifecycle = onLocalSpeechLifecycle || (() => {});
+    this.onStopExternalLocalAudio = onStopExternalLocalAudio || (() => {});
+    this.onMixDuckChange = onMixDuckChange || (() => {});
+
     this.token = 0;
     this.audioEl = null;
     this.ttsTimer = null;
     this.speaking = false;
     this._activeUtterance = null;
     this._onFinishOnce = null;
-    this._assistantSpeaking = false;
-    this._deferredPrompt = null;
-    this._deferredTimer = null;
+    this._activeArbiterToken = 0;
+
     this.state = {
       text: "",
       mood: "happy",
       mode: "idle",
       videoPlaying: false,
-      userMuted: false,
-      voiceCallMuted: false,
+      voiceCallActive: false,
       suppressedCalls: 0,
       demoCalls: 0,
       essentialCalls: 0,
@@ -159,57 +184,89 @@ export class SubtitleTrack {
       audioPlays: 0,
       source: "none",
     };
-    this._syncVoiceButton();
-  }
 
-  _syncVoiceButton() {
-    if (!this.voiceBtn) return;
-    const effectiveMuted = !!(this.state.voiceCallMuted || this.state.userMuted);
-    this.voiceBtn.setAttribute("aria-pressed", String(!effectiveMuted));
-    this.voiceBtn.dataset.voiceCallMuted = this.state.voiceCallMuted ? "true" : "false";
-    if (this.state.voiceCallMuted) {
-      this.voiceBtn.title = "语音通话中 · 教学读题自动防回声协调（挂断通话后恢复常规播报）";
-    } else if (this.state.userMuted) {
-      this.voiceBtn.title = "站点常规语音已关闭（点一下开启）";
-    } else {
-      this.voiceBtn.title = "站点常规语音已开启（点一下关闭）";
-    }
+    this.arbiter = arbiter || new AudioArbiter({
+      onStopLocalPlayback: (reason) => {
+        this._teardownPlaybackOnly();
+        try { this.onStopExternalLocalAudio(reason); } catch (e) { /* ignore */ }
+        this.setSpeaking(false);
+        this._applyIdleStatus();
+      },
+      onExecuteDeferred: (deferredPayload) => {
+        if (!deferredPayload) return;
+        this._executeCoordinatedDemo(deferredPayload.cmd, deferredPayload.opts);
+      },
+      onLocalSpeechChange: (phase, localSpeech, meta) => {
+        try {
+          this.onLocalSpeechLifecycle(phase, localSpeech, meta);
+        } catch (e) { /* ignore */ }
+      },
+      onMixDuckChange: (duckPatch) => {
+        try { this.onMixDuckChange(duckPatch); } catch (e) { /* ignore */ }
+      },
+      onStateChange: () => {
+        this._syncIdleVisualState();
+      },
+    });
+    this._applyIdleStatus();
   }
 
   _idleStatus() {
-    if (this.state.voiceCallMuted) return ["语音通话中 · 防回声协调（常规旁白已静音）", true, true];
-    if (this.state.videoPlaying) return ["视频声音播放中 · 旁白静音", true, false];
-    if (this.state.userMuted) return ["语音已关闭", true, false];
-    return ["准备就绪", false, false];
+    if (this.arbiter.userSpeaking) return ["正在听你说", false, "user-speaking"];
+    if (this.arbiter.aiSpeaking) return ["波波说话中", false, "ai-speaking"];
+    if (this.state.videoPlaying) return ["视频声音播放中 · 旁白静音", true, "video-muted"];
+    if (this.state.voiceCallActive) return ["智能语音协调中", false, "voice-call-muted"];
+    return ["准备就绪", false, "idle"];
   }
 
   _applyIdleStatus() {
-    const [txt, muted, callMuted] = this._idleStatus();
-    this.setStatus(txt, muted, callMuted);
+    const [txt, muted, badgeState] = this._idleStatus();
+    this.setStatus(txt, muted, badgeState);
+  }
+
+  _syncIdleVisualState() {
+    if (!this.speaking) {
+      this.state.mode = this.arbiter.userSpeaking
+        ? "user-speaking"
+        : (this.arbiter.aiSpeaking
+          ? "ai-speaking"
+          : (this.state.videoPlaying
+            ? "video-muted"
+            : (this.state.voiceCallActive ? "voice-call-coordinated" : "idle")));
+      this._applyIdleStatus();
+    }
   }
 
   setMood(mood) {
     const m = mood && MOOD_LABEL[mood] ? mood : "happy";
     this.state.mood = m;
-    this.moodEl.textContent = MOOD_LABEL[m];
-    this.moodEl.dataset.mood = m;
-    this.railEl.dataset.mood = m;
+    if (this.moodEl) {
+      this.moodEl.textContent = MOOD_LABEL[m];
+      this.moodEl.dataset.mood = m;
+    }
+    if (this.railEl) this.railEl.dataset.mood = m;
   }
 
-  setStatus(text, muted = false, voiceCallMuted = false) {
+  setStatus(text, muted = false, badgeState = "") {
+    if (!this.statusEl) return;
     this.statusEl.textContent = text;
     this.statusEl.classList.toggle("muted", !!muted);
-    this.statusEl.classList.toggle("voice-call-muted", !!voiceCallMuted);
+    const isCallBadge = badgeState === true || badgeState === "voice-call-muted";
+    this.statusEl.classList.toggle("voice-call-muted", isCallBadge);
+    this.statusEl.classList.toggle("ai-speaking", badgeState === "ai-speaking");
+    this.statusEl.classList.toggle("user-speaking", badgeState === "user-speaking");
+    this.statusEl.classList.toggle("local-speaking", badgeState === "local-speaking");
+    if (typeof badgeState === "string" && badgeState) {
+      this.statusEl.dataset.audioState = badgeState;
+    }
   }
 
   setSpeaking(on) {
     if (this.speaking === on) return;
     this.speaking = on;
-    this.railEl.classList.toggle("speaking", on);
+    if (this.railEl) this.railEl.classList.toggle("speaking", on);
     if (!on) {
-      this.state.mode = this.state.voiceCallMuted
-        ? "voice-call-muted"
-        : (this.state.videoPlaying ? "video-muted" : (this.state.userMuted ? "text" : "idle"));
+      this._syncIdleVisualState();
     }
     this.onSpeakingChange(on);
   }
@@ -222,9 +279,11 @@ export class SubtitleTrack {
     }
   }
 
-  _teardownAudio() {
+  _teardownPlaybackOnly() {
+    this.token += 1;
     if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
     this._activeUtterance = null;
+    this._activeArbiterToken = 0;
     if (this.audioEl) {
       try {
         this.audioEl.onplaying = null;
@@ -242,65 +301,88 @@ export class SubtitleTrack {
     this._flushFinishCallback();
   }
 
-  stopSpeech(statusText) {
-    this.token += 1;
-    this._teardownAudio();
+  _teardownAudio(reason = "teardown") {
+    this._teardownPlaybackOnly();
+    if (this.arbiter.localSpeech.speaking) {
+      this.arbiter.stopLocalSpeech(reason, { isInterrupt: false, silentState: true });
+    }
+  }
+
+  stopSpeech(statusText, reason = "stop_speech") {
+    this.arbiter.stopLocalSpeech(reason, { isInterrupt: false });
     this.setSpeaking(false);
     if (statusText) this.setStatus(statusText);
   }
 
-  speak(cmd, { local = false, silent = false } = {}) {
+  interruptLocalSpeech(reason = "external_interrupt", opts = {}) {
+    return this.arbiter.interruptLocalSpeech(reason, opts);
+  }
+
+  speak(cmd, { local = false, silent = false, onStart, onEnd } = {}) {
     const text = stripSayPrefix(typeof cmd.text === "string" ? cmd.text : "");
-    if (!text) return;
+    if (!text) return false;
     const isIdleNag = !!(cmd && (cmd.category === "idle_nag" || cmd.silent === true || text.includes("是不是在认真思考呀")));
     const audioUrl = safeAudioUrl(cmd.audio_url);
     const mood = cmd.mood || "happy";
     this.state.text = text;
     this.state.last = { text, audio_url: audioUrl, mood };
     this.state.source = local ? "local" : "command";
-    this.textEl.textContent = text;
+    if (this.textEl) this.textEl.textContent = text;
     this.setMood(mood);
 
-    this.token += 1;
-    this._teardownAudio();
-    this.setSpeaking(false);
-    this.state.mode = "text";
+    if (silent) {
+      // 仅更新字幕（如 AI 说话的同步文字或首屏欢迎静默文字），不打断也不抢占本地声道
+      if (!this.speaking) {
+        this.state.mode = "text";
+        this._applyIdleStatus();
+      }
+      return false;
+    }
 
     if (isIdleNag) {
-      if (!silent) this.state.suppressedCalls += 1;
+      this.state.suppressedCalls += 1;
       this.state.pending = null;
-      this.setSpeaking(false);
       this._applyIdleStatus();
-      return;
+      return false;
     }
 
-    if (this.state.voiceCallMuted) {
-      if (!silent) this.state.suppressedCalls += 1;
-      this.state.pending = null;
-      this.state.mode = "voice-call-muted";
-      this.setSpeaking(false);
-      this.setStatus("语音通话中 · 防回声协调（常规旁白已静音）", true, true);
-      return;
-    }
     if (this.state.videoPlaying) {
+      this._teardownAudio("video_playing");
+      this.setSpeaking(false);
       this.state.pending = { text, audio_url: audioUrl, mood };
       this.state.mode = "video-muted";
-      this.setSpeaking(false);
-      this.setStatus("视频声音优先 · 旁白静音", true);
-      return;
+      this.setStatus("视频声音优先 · 旁白静音", true, "video-muted");
+      return false;
     }
-    if (this.state.userMuted) {
-      this.setStatus("语音已关闭", true);
-      return;
+
+    const decision = this.arbiter.requestLocalSpeech({
+      text,
+      audioUrl,
+      source: audioUrl ? "audio_file" : "narration",
+      userInitiated: false,
+      essentialPrompt: false,
+      keepSubtitle: false,
+      watchdogMs: Number(cmd.watchdogMs) || 0,
+    });
+
+    if (!decision.allowed) {
+      this.state.suppressedCalls += 1;
+      this.state.pending = null;
+      this._syncIdleVisualState();
+      return false;
     }
-    if (silent) {
-      this._applyIdleStatus();
-      return;
+
+    this._onFinishOnce = typeof onEnd === "function" ? onEnd : null;
+    this._activeArbiterToken = decision.token;
+    if (typeof onStart === "function") {
+      try { onStart(); } catch (e) { /* ignore */ }
     }
-    this._playNarration({ text, audio_url: audioUrl, mood }, this.token);
+    this.token += 1;
+    this._playNarration({ text, audio_url: audioUrl, mood }, this.token, decision.token);
+    return true;
   }
 
-  _playNarration(payload, token) {
+  _playNarration(payload, token, arbiterToken) {
     const { text, audio_url } = payload;
     if (audio_url) {
       try {
@@ -316,25 +398,24 @@ export class SubtitleTrack {
           this.state.audioPlays += 1;
           this.state.mode = "audio";
           this.state.source = "audio_file";
-          this.setStatus("正在播放课程语音");
+          this.setStatus("正在播放课程语音", false, "local-speaking");
           this.setSpeaking(true);
         };
         audio.onended = () => {
           if (token !== this.token) return;
-          this._finish(token);
+          this._finish(token, arbiterToken, "audio_ended");
         };
         audio.onerror = () => {
           if (token !== this.token) return;
           this.audioEl = null;
-          this._fallbackTts(text, token);
+          this._fallbackTts(text, token, { arbiterToken });
         };
         const p = audio.play();
         if (p && typeof p.catch === "function") {
           p.catch(() => {
             if (token !== this.token) return;
-            // 浏览器拦截自动播放或文件不可播：降级为浏览器中文朗读
             this.audioEl = null;
-            this._fallbackTts(text, token);
+            this._fallbackTts(text, token, { arbiterToken });
           });
         }
         return;
@@ -342,33 +423,15 @@ export class SubtitleTrack {
         // fall through to TTS
       }
     }
-    this._fallbackTts(text, token);
+    this._fallbackTts(text, token, { arbiterToken });
   }
 
-  _clearDeferredPrompt() {
-    this._deferredPrompt = null;
-    if (this._deferredTimer) {
-      clearTimeout(this._deferredTimer);
-      this._deferredTimer = null;
-    }
+  setAssistantSpeaking(speaking, reason = "sdk_ai_speaking") {
+    this.arbiter.setAiSpeaking(!!speaking, reason);
   }
 
-  setAssistantSpeaking(speaking) {
-    const next = !!speaking;
-    if (this._assistantSpeaking === next) return;
-    this._assistantSpeaking = next;
-    if (!next && this._deferredPrompt) {
-      const queued = this._deferredPrompt;
-      this._clearDeferredPrompt();
-      if (Date.now() - queued.createdAt <= 8000) {
-        this._deferredTimer = setTimeout(() => {
-          this._deferredTimer = null;
-          if (!this._assistantSpeaking) {
-            this._executeCoordinatedDemo(queued.cmd, queued.opts);
-          }
-        }, 250);
-      }
-    }
+  setUserSpeaking(speaking, reason = "user_speaking", opts = {}) {
+    this.arbiter.setUserSpeaking(!!speaking, reason, opts);
   }
 
   speakUserDemo(cmd, opts = {}) {
@@ -376,42 +439,84 @@ export class SubtitleTrack {
     if (!text) return false;
     const userInitiated = opts.userInitiated !== false;
     const essentialPrompt = !!opts.essentialPrompt;
+    const keepSubtitle = !!opts.keepSubtitle;
+    const redactSpeech = opts.redactSpeech !== undefined ? !!opts.redactSpeech : keepSubtitle;
+    const sourceTag = userInitiated
+      ? "user_demo"
+      : (essentialPrompt ? "essential_prompt" : "template_auto");
 
-    // 核心自动读题尊重用户手动全站静音与视频播放；用户显式点按「再播一遍 / 听读音 / 听波波示范」一律放行发声
-    if (!userInitiated && essentialPrompt && (this.state.userMuted || this.state.videoPlaying)) {
+    if (!userInitiated && this.state.videoPlaying) {
       return false;
     }
 
-    // 与 AI 语音通话防叠音：AI 正在说话时，非手势触发的核心教学读题进入单槽错峰队列，等 AI 说完再播
-    if (!userInitiated && essentialPrompt && this.state.voiceCallMuted && this._assistantSpeaking) {
-      this._clearDeferredPrompt();
-      this._deferredPrompt = { cmd: { ...cmd, text }, opts, createdAt: Date.now() };
+    const decision = this.arbiter.requestLocalSpeech({
+      text,
+      userInitiated,
+      essentialPrompt,
+      keepSubtitle,
+      redactSpeech,
+      source: sourceTag,
+      watchdogMs: Number(opts.watchdogMs || cmd.watchdogMs) || 0,
+      deferredPayload: { cmd: { ...cmd, text }, opts },
+    });
+
+    if (decision.deferred) {
       this.state.deferredCalls += 1;
-      console.info("[kids-island][voice-demo] deferred while assistant speaking", {
-        textLen: text.length,
-        deferredCalls: this.state.deferredCalls,
-      });
       return true;
     }
+    if (!decision.allowed) {
+      this.state.suppressedCalls += 1;
+      return false;
+    }
 
-    this._clearDeferredPrompt();
-    return this._executeCoordinatedDemo({ ...cmd, text }, opts);
+    return this._startCoordinatedDemoPlayback({ ...cmd, text }, opts, decision.token, sourceTag);
   }
 
-  _executeCoordinatedDemo(cmd, { onStart, onEnd, keepSubtitle = false, essentialPrompt = false, userInitiated = true, lang = null } = {}) {
+  _executeCoordinatedDemo(cmd, opts = {}) {
+    const text = stripSayPrefix(typeof cmd.text === "string" ? cmd.text : "");
+    if (!text) return false;
+    const userInitiated = opts.userInitiated !== false;
+    const essentialPrompt = !!opts.essentialPrompt;
+    const keepSubtitle = !!opts.keepSubtitle;
+    const redactSpeech = opts.redactSpeech !== undefined ? !!opts.redactSpeech : keepSubtitle;
+    const sourceTag = userInitiated
+      ? "user_demo"
+      : (essentialPrompt ? "essential_prompt" : "template_auto");
+
+    const decision = this.arbiter.requestLocalSpeech({
+      text,
+      userInitiated,
+      essentialPrompt,
+      keepSubtitle,
+      redactSpeech,
+      source: sourceTag,
+      watchdogMs: Number(opts.watchdogMs || cmd.watchdogMs) || 0,
+    });
+    if (!decision.allowed) {
+      this.state.suppressedCalls += 1;
+      return false;
+    }
+    return this._startCoordinatedDemoPlayback({ ...cmd, text }, opts, decision.token, sourceTag);
+  }
+
+  _startCoordinatedDemoPlayback(
+    cmd,
+    { onStart, onEnd, keepSubtitle = false, essentialPrompt = false, userInitiated = true, lang = null } = {},
+    arbiterToken,
+    sourceTag
+  ) {
     const text = stripSayPrefix(typeof cmd.text === "string" ? cmd.text : "");
     if (!text) return false;
     const mood = cmd.mood || "happy";
     const ttsLang = (typeof (lang || cmd.lang) === "string" && (lang || cmd.lang).trim()) ? String(lang || cmd.lang).trim() : "zh-CN";
-    const sourceTag = !userInitiated && essentialPrompt ? "essential_prompt" : "user_demo";
-    this.token += 1;
-    this._teardownAudio();
-    this.setSpeaking(false);
+
+    this._teardownPlaybackOnly();
+    this._activeArbiterToken = arbiterToken;
     this.state.source = sourceTag;
     this.state.demoCalls += 1;
     if (essentialPrompt) this.state.essentialCalls += 1;
     // 盲听模式严禁把含目标字的播报正文写入父窗口底部字幕（严守 #702 双层零泄题红线）
-    if (!keepSubtitle) {
+    if (!keepSubtitle && this.textEl) {
       this.state.text = text;
       this.textEl.textContent = text;
     }
@@ -420,23 +525,24 @@ export class SubtitleTrack {
     if (typeof onStart === "function") {
       try { onStart(); } catch (e) { /* ignore */ }
     }
-    const label = this.state.voiceCallMuted
-      ? (essentialPrompt && !userInitiated ? "教学播报中 · 麦克风暂避" : "波波示范发音 · 麦克风暂避")
-      : (essentialPrompt && !userInitiated ? "正在播报课程题目" : "波波示范发音");
-    this._fallbackTts(text, this.token, { statusLabel: label, sourceTag, lang: ttsLang });
+    const label = this.state.voiceCallActive
+      ? (userInitiated ? "波波示范发音 · 智能防叠音" : "正在播报题目 · 智能防叠音")
+      : (userInitiated ? "波波示范发音" : "正在播报课程题目");
+    this.token += 1;
+    this._fallbackTts(text, this.token, { statusLabel: label, sourceTag, lang: ttsLang, arbiterToken });
     return true;
   }
 
-  _fallbackTts(text, token, { statusLabel = null, sourceTag = null, lang = "zh-CN" } = {}) {
+  _fallbackTts(text, token, { statusLabel = null, sourceTag = null, lang = "zh-CN", arbiterToken = 0 } = {}) {
     this.state.mode = "tts";
     this.state.source = sourceTag || (statusLabel ? "user_demo" : "tts");
     this.state.ttsCalls += 1;
     const isEn = /^en/i.test(lang || "");
-    this.setStatus(statusLabel || (isEn ? "英语标准发音朗读" : "浏览器中文朗读"));
+    this.setStatus(statusLabel || (isEn ? "英语标准发音朗读" : "正在播报题目"), false, "local-speaking");
     this.setSpeaking(true);
-    const finish = () => this._finish(token);
+    const finish = (reason = "tts_ended") => this._finish(token, arbiterToken, reason);
     const estimate = Math.max(1800, Math.min(9000, text.length * 220 + 1200));
-    this.ttsTimer = setTimeout(finish, estimate);
+    this.ttsTimer = setTimeout(() => finish("tts_timer_fallback"), estimate);
     try {
       if ("speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function") {
         const synth = window.speechSynthesis;
@@ -453,15 +559,15 @@ export class SubtitleTrack {
             : voices.find((v) => /^zh/i.test(v.lang) || /Chinese|中文|普通话/i.test(v.name || ""));
           if (picked) u.voice = picked;
         } catch (e) { /* ignore */ }
-        u.onend = finish;
-        u.onerror = finish;
+        u.onend = () => finish("tts_onend");
+        u.onerror = () => finish("tts_onerror");
         this._activeUtterance = u;
         synth.speak(u);
       }
-    } catch (e) { /* 定时兜底会结束说话态 */ }
+    } catch (e) { /* 定时与看门狗兜底会结束说话态 */ }
   }
 
-  _finish(token) {
+  _finish(token, arbiterToken = 0, reason = "ended") {
     if (token !== this.token) return;
     if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
     this._activeUtterance = null;
@@ -472,136 +578,84 @@ export class SubtitleTrack {
       } catch (e) { /* ignore */ }
       this.audioEl = null;
     }
+    this._activeArbiterToken = 0;
     this.setSpeaking(false);
-    this.state.mode = this.state.voiceCallMuted ? "voice-call-muted" : (this.state.videoPlaying ? "video-muted" : (this.state.userMuted ? "text" : "idle"));
-    this._applyIdleStatus();
+    if (arbiterToken) {
+      this.arbiter.finishLocalSpeech(arbiterToken, reason);
+    } else if (this.arbiter.localSpeech.speaking) {
+      this.arbiter.finishLocalSpeech(null, reason);
+    }
+    this._syncIdleVisualState();
     this._flushFinishCallback();
   }
 
-  setVoiceCallMuted(active, reason = "") {
+  /**
+   * 同步语音通话活跃态（不再一刀切封杀进关非 AI 播报，交由 AudioArbiter 按“用户 > AI > 本地”实时仲裁）。
+   */
+  setVoiceCallActive(active, reason = "") {
     const next = !!active;
-    const isProtectedPlayback = this.state.source === "user_demo" || this.state.source === "essential_prompt";
-    if (next === this.state.voiceCallMuted) {
-      if (next && (this.speaking || this.audioEl) && !isProtectedPlayback) {
-        this.token += 1;
-        this._teardownAudio();
-        this.setSpeaking(false);
-      }
-      return;
-    }
-    this.state.voiceCallMuted = next;
-    if (this.railEl) this.railEl.dataset.voiceCallMuted = next ? "true" : "false";
-    this._syncVoiceButton();
-    console.info("[kids-island][voice-mute] subtitle", {
-      voiceCallMuted: next,
-      userMuted: this.state.userMuted,
+    if (next === this.state.voiceCallActive) return;
+    this.state.voiceCallActive = next;
+    if (this.railEl) this.railEl.dataset.voiceCallActive = next ? "true" : "false";
+    this.arbiter.setVoiceCallActive(next, reason);
+    console.info("[kids-island][audio-arbiter] voiceCallActive", {
+      voiceCallActive: next,
       reason: String(reason || ""),
     });
-    if (next) {
-      if (!isProtectedPlayback) {
-        this.token += 1;
-        this._teardownAudio();
-        this.setSpeaking(false);
-      }
-      this.state.pending = null;
-      if (!this.speaking) {
-        this.state.mode = "voice-call-muted";
-        this.setStatus("语音通话中 · 防回声协调（常规旁白已静音）", true, true);
-      }
-    } else {
-      this._clearDeferredPrompt();
-      this.state.pending = null;
-      this.state.mode = this.state.videoPlaying ? "video-muted" : (this.state.userMuted ? "text" : "idle");
-      this._applyIdleStatus();
-    }
+    this._syncIdleVisualState();
+  }
+
+  // 向后兼容旧调用名
+  setVoiceCallMuted(active, reason = "") {
+    this.setVoiceCallActive(active, reason);
   }
 
   setVideoPlaying(playing) {
-    if (this.state.videoPlaying === playing) return;
-    this.state.videoPlaying = playing;
-    if (playing) {
-      this.token += 1;
-      this._teardownAudio();
-      this.setSpeaking(false);
+    const next = !!playing;
+    if (this.state.videoPlaying === next) return;
+    this.state.videoPlaying = next;
+    this.arbiter.setVideoPlaying(next, "video_change");
+    if (next) {
       this.state.pending = null;
-      if (this.state.voiceCallMuted) {
-        this.state.mode = "voice-call-muted";
-        this.setStatus("语音通话中 · 已静音常规播报", true, true);
-      } else {
-        this.setStatus("视频声音播放中 · 旁白静音", true);
-        this.state.mode = "video-muted";
-      }
+      this.state.mode = "video-muted";
+      this.setStatus("视频声音播放中 · 旁白静音", true, "video-muted");
     } else {
-      if (this.state.voiceCallMuted) {
-        this.state.pending = null;
-        this.state.mode = "voice-call-muted";
-        this.setStatus("语音通话中 · 已静音常规播报", true, true);
-        return;
-      }
-      if (this.state.userMuted) {
-        this.state.pending = null;
-        this.setStatus("语音已关闭", true);
-        return;
-      }
       if (this.state.pending) {
         const pending = this.state.pending;
         this.state.pending = null;
-        this.token += 1;
-        this._playNarration(pending, this.token);
+        this.speak(pending);
       } else {
-        this.state.mode = "idle";
-        this.setStatus("准备就绪");
+        this._syncIdleVisualState();
       }
     }
-  }
-
-  toggleVoice() {
-    if (this.state.voiceCallMuted) {
-      this._syncVoiceButton();
-      this.setStatus("语音通话中 · 防回声协调（常规旁白已静音）", true, true);
-      return { blockedByVoiceCall: true, userMuted: this.state.userMuted };
-    }
-    this.state.userMuted = !this.state.userMuted;
-    this._syncVoiceButton();
-    if (this.state.userMuted) {
-      this.token += 1;
-      this._teardownAudio();
-      this.setSpeaking(false);
-      this.state.mode = "text";
-      this.setStatus("语音已关闭", true);
-    } else if (this.state.last && !this.state.videoPlaying) {
-      this.speak(this.state.last);
-    } else if (this.state.videoPlaying) {
-      this.setStatus("视频声音播放中 · 旁白静音", true);
-    } else {
-      this.setStatus("准备就绪");
-    }
-    return { blockedByVoiceCall: false, userMuted: this.state.userMuted };
   }
 
   replay({ onStart, onEnd } = {}) {
     if (!this.state.last || this.state.videoPlaying) return false;
-    if (this.state.voiceCallMuted) {
-      return this.speakUserDemo(this.state.last, { userInitiated: true, onStart, onEnd });
-    }
-    if (!this.state.userMuted) {
-      this.speak(this.state.last);
-      return true;
-    }
-    return false;
+    return this.speakUserDemo(this.state.last, { userInitiated: true, onStart, onEnd });
+  }
+
+  getLocalSpeech() {
+    return this.arbiter.getLocalSpeech();
   }
 
   getState() {
+    const arb = this.arbiter.getState();
     return {
       text: this.state.text,
       mood: this.state.mood,
       speaking: this.speaking,
       mode: this.state.mode,
       videoPlaying: this.state.videoPlaying,
-      userMuted: this.state.userMuted,
-      voiceCallMuted: this.state.voiceCallMuted,
-      assistantSpeaking: this._assistantSpeaking,
-      hasDeferredPrompt: !!this._deferredPrompt,
+      voiceCallActive: this.state.voiceCallActive,
+      // 兼容既有监控/回归脚本（#745/#812）检测当前是否处于语音通话协调态
+      voiceCallMuted: this.state.voiceCallActive,
+      assistantSpeaking: arb.aiSpeaking,
+      userSpeaking: arb.userSpeaking,
+      activeChannel: arb.activeChannel,
+      activeSpeakerCount: arb.activeSpeakerCount,
+      hasDeferredPrompt: arb.hasDeferredPrompt,
+      localSpeech: arb.localSpeech,
       suppressedCalls: this.state.suppressedCalls,
       demoCalls: this.state.demoCalls,
       essentialCalls: this.state.essentialCalls,

@@ -72,6 +72,44 @@ def test_voice_call_config_defaults_enabled(client):
     assert d["platform_prereq_goal"] == 699
 
 
+def test_local_speech_frontend_state_and_prompt_contract(client):
+    """验证目标 #821：frontend/state 接受并回传 localSpeech，且三处 system_prompt 含 localSpeech 协同指引并 <= 4000 字。"""
+    pid = _mk_profile(client, OWNER_A)
+    r_ls = client.post(
+        f"/api/profiles/{pid}/frontend/state",
+        json={
+            "client_id": "cli-local-speech-821",
+            "visibility": "visible",
+            "call_active": True,
+            "call_enabled": True,
+            "stage": {"kind": "template", "template": "story_theater", "token": 2, "hasIframe": True},
+            "localSpeech": {
+                "speaking": True,
+                "currentText": "小熊早起喝牛奶",
+                "lastSpokenText": "故事马上开始啦",
+                "endedAt": None,
+                "source": "template_auto",
+            },
+        },
+        headers=OWNER_A,
+    )
+    assert r_ls.status_code == 200
+    g_ls = client.get(
+        f"/api/profiles/{pid}/frontend/state",
+        params={"client_id": "cli-local-speech-821"},
+        headers=OWNER_A,
+    )
+    assert g_ls.status_code == 200
+    af = g_ls.json().get("state") or {}
+    assert af.get("localSpeech", {}).get("speaking") is True
+    assert af.get("localSpeech", {}).get("currentText") == "小熊早起喝牛奶"
+    manifest = json.loads((Path(__file__).resolve().parents[2] / "site.json").read_text(encoding="utf-8"))
+    from backend.app.tonglu import SITE_AGENT_SYSTEM_PROMPT
+    assert manifest["agent"]["system_prompt"] == manifest["site_agent"]["system_prompt"] == SITE_AGENT_SYSTEM_PROMPT
+    assert "localSpeech" in SITE_AGENT_SYSTEM_PROMPT
+    assert len(SITE_AGENT_SYSTEM_PROMPT) <= 4000
+
+
 def test_frontend_state_multi_client_arbitration_and_size_limit(client):
     pid = _mk_profile(client, OWNER_A)
 

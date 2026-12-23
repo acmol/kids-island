@@ -85,7 +85,6 @@ const dom = {
   subtitleText: $("subtitle-text"),
   subtitleMood: $("subtitle-mood"),
   audioStatus: $("audio-status"),
-  btnVoice: $("btn-voice"),
   btnBoboTalk: $("btn-bobo-talk"),
   talkModeDesc: $("talk-mode-desc"),
   talkVcallStatus: $("talk-vcall-status"),
@@ -251,6 +250,7 @@ const state = {
   demoEchoGuardUntil: 0,
   demoUnduckTimer: null,
   demoDuckingMic: false,
+  micBargeStreak: 0,
   blindMode: { active: false, forbidden: [], safeText: "" },
   actionGuards: new Map(),
   parentTrendMode: "weekly",
@@ -531,6 +531,7 @@ function buildFrontendStatePayload() {
     template_state: state.templateState,
     html_summary: state.htmlSummary,
     subtitle: { text: stripSayPrefix(sub.text || ""), mood: sub.mood || "happy", speaking: !!sub.speaking },
+    localSpeech: state.subtitle ? state.subtitle.getLocalSpeech() : { speaking: false, currentText: "", lastSpokenText: "", endedAt: null, source: "none" },
     open_layer: state.openLayer,
   };
 }
@@ -933,7 +934,7 @@ async function handleSupaiSdkNavigate(url) {
   return { ok: true, url: u };
 }
 
-const ACTIVE_SDK_VOICE_STATES = new Set(["connecting", "connected", "listening", "speaking", "thinking", "muted"]);
+const ACTIVE_SDK_VOICE_STATES = new Set(["connecting", "connected", "listening", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
 
 function isVoiceCallSuppressing() {
   const sdk = state.supaiSdk ? state.supaiSdk.getState() : null;
@@ -950,11 +951,11 @@ function isVoiceCallSuppressing() {
 }
 
 function syncVoiceCallAudioSuppression(reason = "voice_state") {
-  const muted = isVoiceCallSuppressing();
-  if (state.subtitle) state.subtitle.setVoiceCallMuted(muted, reason);
-  if (state.stage) state.stage.setVoiceMuted(muted);
-  if (state.sfx) state.sfx.setMixDuck({ voiceCall: muted });
-  return muted;
+  const active = isVoiceCallSuppressing();
+  if (state.subtitle) state.subtitle.setVoiceCallActive(active, reason);
+  if (state.stage) state.stage.setVoiceMuted(active);
+  if (state.sfx) state.sfx.setMixDuck({ voiceCall: active });
+  return active;
 }
 
 function applyUnifiedUplinkPause(paused, reason) {
@@ -1123,9 +1124,24 @@ function setupStageAndSubtitles() {
     },
     onLevel: (lv) => {
       if (state.stage) state.stage.act("voice.level", lv);
+      // 本地麦克风检测到正常音量人声且未处于播报防回声避让期时，连续 3 帧触发用户开口打断本地非 AI 播报
+      const rms = lv && typeof lv.rms === "number" ? lv.rms : 0;
+      const uplinkPaused = !!(state.demoDuckingMic || (state.uplinkGate && state.uplinkGate.paused));
+      if (state.subtitle && state.subtitle.speaking && !uplinkPaused && rms >= 0.075) {
+        state.micBargeStreak += 1;
+        if (state.micBargeStreak >= 3) {
+          state.micBargeStreak = 0;
+          state.subtitle.interruptLocalSpeech("local_mic_barge_in", { pulseUserMs: 1200 });
+        }
+      } else {
+        state.micBargeStreak = 0;
+      }
     },
     onTranscript: (text, meta) => {
       if (Date.now() < state.demoEchoGuardUntil) return;
+      if (state.subtitle && text) {
+        state.subtitle.interruptLocalSpeech("voice_call_user_transcript", { pulseUserMs: 1200 });
+      }
       if (state.voiceRouter && state.voiceRouter.shouldIgnorePassiveTranscript()) return;
       if (state.profile && text) {
         state.api.post(`/api/profiles/${state.profile.id}/events`, { event: "child.speak", transcript: text.slice(0, 500) }).catch(() => {});
@@ -1135,7 +1151,10 @@ function setupStageAndSubtitles() {
     onAgentSay: (text) => {
       syncVoiceCallAudioSuppression("voice_call_agent_say");
       const clean = stripSayPrefix(text);
-      if (state.subtitle && clean) state.subtitle.speak({ text: clean, mood: "happy" }, { local: true, silent: true });
+      if (state.subtitle) {
+        state.subtitle.interruptLocalSpeech("voice_call_agent_say");
+        if (clean) state.subtitle.speak({ text: clean, mood: "happy" }, { local: true, silent: true });
+      }
     },
   });
   // speak-voice-router.js 与 game-finish-bridge.js 按需动态懒加载，首屏 0 字节开销
@@ -1164,10 +1183,18 @@ function setupStageAndSubtitles() {
     railEl: dom.subtitleRail,
     moodEl: dom.subtitleMood,
     statusEl: dom.audioStatus,
-    voiceBtn: dom.btnVoice,
     onSpeakingChange: (speaking) => {
       if (state.stage) state.stage.setCompanionTalking(speaking);
       if (state.sfx) state.sfx.setMixDuck({ narration: !!speaking });
+    },
+    onLocalSpeechLifecycle: (phase, localSpeech, meta) => {
+      handleLocalSpeechLifecycle(phase, localSpeech, meta);
+    },
+    onStopExternalLocalAudio: (reason) => {
+      if (state.stage) state.stage.stopTemplateSpeech(reason);
+    },
+    onMixDuckChange: (duckPatch) => {
+      if (state.sfx) state.sfx.setMixDuck(duckPatch);
     },
   });
   state.rewards = new Rewards({
@@ -1186,6 +1213,7 @@ function setupStageAndSubtitles() {
     getStageState: () => (state.stage ? state.stage.getState() : {}),
     getCurrentLesson: () => state.currentLesson,
     getSubtitleState: () => (state.subtitle ? state.subtitle.getState() : {}),
+    getLocalSpeech: () => (state.subtitle ? state.subtitle.getLocalSpeech() : null),
     getPlaytime: () => state.playtime,
     getOpenLayer: () => state.openLayer,
     isRestOpen: () => state.restOpen,
@@ -1212,6 +1240,8 @@ function setupStageAndSubtitles() {
     onVoiceState: (vs) => {
       const sdkStateName = String((vs && vs.state) || "").toLowerCase();
       const isSdkError = sdkStateName === "error" || !!(vs && vs.micError);
+      const aiSpeaking = !isSdkError && !!(vs && (vs.aiSpeaking || sdkStateName === "speaking"));
+      const userSpeaking = !isSdkError && !!(vs && (vs.userSpeaking || sdkStateName === "user_speaking" || sdkStateName === "user-speaking"));
       if (vs && vs.voiceOwned && state.voice) {
         state.voice.state.platformSupported = true;
         state.voice.state.userDisabled = !!vs.explicitOff;
@@ -1227,14 +1257,21 @@ function setupStageAndSubtitles() {
       }
       syncVoiceCallAudioSuppression(`sdk_voice:${sdkStateName || "unknown"}`);
       if (state.subtitle) {
-        state.subtitle.setAssistantSpeaking(sdkStateName === "speaking");
+        state.subtitle.setUserSpeaking(userSpeaking, `sdk_voice:${sdkStateName || "user"}`);
+        state.subtitle.setAssistantSpeaking(aiSpeaking, `sdk_voice:${sdkStateName || "ai"}`);
       }
       if (state.uplinkGate) {
         state.uplinkGate.reconcile(`sdk_voice:${sdkStateName || "unknown"}`);
       }
       if (state.voiceRouter) {
-        state.voiceRouter.setAssistantSpeaking(sdkStateName === "speaking");
+        state.voiceRouter.setAssistantSpeaking(aiSpeaking);
         state.voiceRouter.syncVoiceCallConnection(`sdk_voice:${sdkStateName || "unknown"}`);
+      }
+    },
+    onLocalSpeechInterrupt: (info) => {
+      const reason = String((info && info.reason) || "sdk_local_speech_interrupt");
+      if (state.subtitle) {
+        state.subtitle.interruptLocalSpeech(reason, { pulseUserMs: 1200 });
       }
     },
     onTranscript: (tr) => {
@@ -1242,17 +1279,25 @@ function setupStageAndSubtitles() {
       if (tr.role === "assistant") {
         syncVoiceCallAudioSuppression("sdk_assistant_transcript");
         const clean = stripSayPrefix(tr.text);
-        if (state.subtitle && clean) state.subtitle.speak({ text: clean, mood: "happy" }, { local: true, silent: true });
-      } else if (tr.final !== false) {
+        if (state.subtitle) {
+          state.subtitle.interruptLocalSpeech("sdk_assistant_transcript");
+          if (clean) state.subtitle.speak({ text: clean, mood: "happy" }, { local: true, silent: true });
+        }
+      } else {
         if (Date.now() < state.demoEchoGuardUntil) {
           console.info("[kids-island][voice-demo] ignored echoed transcript during demo playback");
           return;
         }
-        if (state.voiceRouter && state.voiceRouter.shouldIgnorePassiveTranscript()) {
-          console.info("[kids-island][voice-route] ignored passive sdk transcript in single-channel mode");
-          return;
+        if (state.subtitle) {
+          state.subtitle.interruptLocalSpeech("sdk_user_transcript", { pulseUserMs: 1200 });
         }
-        if (state.stage) state.stage.act("voice.transcript", { transcript: tr.text, isFinal: true, source: "sdk_voice" });
+        if (tr.final !== false) {
+          if (state.voiceRouter && state.voiceRouter.shouldIgnorePassiveTranscript()) {
+            console.info("[kids-island][voice-route] ignored passive sdk transcript in single-channel mode");
+            return;
+          }
+          if (state.stage) state.stage.act("voice.transcript", { transcript: tr.text, isFinal: true, source: "sdk_voice" });
+        }
       }
     },
   });
@@ -1505,7 +1550,8 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
       };
       ensureSpeakVoiceRouter().then((vr) => {
         if (!vr || state.speakQuestEpoch !== sqEpoch) return;
-        vr.enterSpeakQuest(sqInfo);
+        const alreadySpeaking = !!(state.subtitle && state.subtitle.speaking);
+        vr.enterSpeakQuest({ ...sqInfo, demoPlaying: alreadySpeaking });
         if (state.pendingSpeakQuestState) {
           vr.updateStageState(state.pendingSpeakQuestState);
         }
@@ -1811,16 +1857,95 @@ function handleStageEvent(name, data) {
   }
 }
 
+function handleLocalSpeechLifecycle(phase, localSpeech, meta = {}) {
+  const reason = String((meta && meta.reason) || phase || "");
+  if (phase === "start") {
+    if (state.demoUnduckTimer) {
+      clearTimeout(state.demoUnduckTimer);
+      state.demoUnduckTimer = null;
+    }
+    state.demoEchoGuardUntil = Date.now() + 9000;
+    if (state.uplinkGate) {
+      state.uplinkGate.acquire("web_tts", `local_speech_start:${(meta && meta.source) || "local"}`);
+      state.demoDuckingMic = state.uplinkGate.paused;
+    }
+    if (state.voiceRouter) {
+      state.voiceRouter.beginDemoSpeak(9000);
+      state.demoDuckingMic = state.voiceRouter.uplinkPaused || state.demoDuckingMic;
+    }
+    if (state.supaiSdk) {
+      state.supaiSdk.reportLocalSpeechStart(localSpeech);
+    }
+    scheduleStateReport(true);
+    console.info("[kids-island][audio-arbiter] local speech start", {
+      source: localSpeech && localSpeech.source,
+      textLen: localSpeech && localSpeech.currentText ? localSpeech.currentText.length : 0,
+      inVoiceCall: isVoiceCallSuppressing(),
+      micDucking: state.demoDuckingMic,
+      uplinkMethod: state.uplinkGate ? state.uplinkGate.method : "none",
+    });
+    return;
+  }
+
+  if (phase === "end") {
+    const immediateRelease = !!(meta && (meta.interrupted || reason === "watchdog_timeout"));
+    if (state.demoUnduckTimer) {
+      clearTimeout(state.demoUnduckTimer);
+      state.demoUnduckTimer = null;
+    }
+    const releaseNow = () => {
+      state.demoDuckingMic = false;
+      if (state.uplinkGate) {
+        state.uplinkGate.release("web_tts", immediateRelease ? `web_tts_${reason}` : "web_tts_end");
+      }
+      if (state.voiceRouter) {
+        state.voiceRouter.syncVoiceCallConnection("web_tts_end");
+      }
+    };
+    if (immediateRelease) {
+      state.demoEchoGuardUntil = 0;
+      if (state.voiceRouter) state.voiceRouter.endDemoSpeak(120);
+      releaseNow();
+    } else {
+      const tailMs = state.voiceRouter && state.voiceRouter.active ? 240 : 180;
+      state.demoEchoGuardUntil = Date.now() + tailMs + 60;
+      if (state.voiceRouter) state.voiceRouter.endDemoSpeak(tailMs);
+      state.demoUnduckTimer = setTimeout(() => {
+        state.demoUnduckTimer = null;
+        releaseNow();
+      }, tailMs);
+    }
+    if (state.supaiSdk) {
+      state.supaiSdk.reportLocalSpeechEnd(localSpeech);
+    }
+    scheduleStateReport(true);
+    console.info("[kids-island][audio-arbiter] local speech end", {
+      reason,
+      interrupted: !!(meta && meta.interrupted),
+      lastTextLen: localSpeech && localSpeech.lastSpokenText ? localSpeech.lastSpokenText.length : 0,
+    });
+  }
+}
+
 function handleUserDemoSpeak(data) {
   if (!state.subtitle) return;
   const text = String((data && data.text) || "").trim().slice(0, 140);
   if (!text) return;
-  const userInitiated = data && data.userInitiated !== undefined ? !!data.userInitiated : true;
+  const isAuto = !!(data && data.auto);
+  const userInitiated = isAuto
+    ? false
+    : (data && data.userInitiated !== undefined ? !!data.userInitiated : true);
   const essentialPrompt = !!(data && data.essentialPrompt);
-  const keepSubtitle = !!(
+  // 开口答题单通道收音活跃期（speak_quest）：自动切题提示让路给孩子开口，不打断本地 ASR；点击「听波波示范」正常放行
+  if (isAuto && !userInitiated && !essentialPrompt && state.voiceRouter && state.voiceRouter.active) {
+    return;
+  }
+  const blindActive = !!(
     (data && data.keepSubtitle)
     || (state.blindMode && state.blindMode.active)
   );
+  // 模板自动播报保持底部主字幕不被短词覆盖，同时非盲听场景仍向 AI 同步真实 localSpeech.currentText
+  const keepSubtitle = blindActive || isAuto;
   const lang = typeof (data && data.lang) === "string" && data.lang.trim() ? data.lang.trim().slice(0, 16) : "zh-CN";
   state.subtitle.speakUserDemo(
     { text, mood: "happy", lang },
@@ -1829,51 +1954,7 @@ function handleUserDemoSpeak(data) {
       userInitiated,
       essentialPrompt,
       keepSubtitle,
-      onStart: () => {
-        if (state.demoUnduckTimer) {
-          clearTimeout(state.demoUnduckTimer);
-          state.demoUnduckTimer = null;
-        }
-        state.demoEchoGuardUntil = Date.now() + 9000;
-        if (state.uplinkGate) {
-          state.uplinkGate.acquire("web_tts", userInitiated ? "user_demo_start" : "essential_prompt_start");
-          state.demoDuckingMic = state.uplinkGate.paused;
-        }
-        if (state.voiceRouter) {
-          state.voiceRouter.beginDemoSpeak(9000);
-          state.demoDuckingMic = state.voiceRouter.uplinkPaused || state.demoDuckingMic;
-        }
-        console.info("[kids-island][voice-demo] play", {
-          textLen: text.length,
-          userInitiated,
-          essentialPrompt,
-          keepSubtitle,
-          inVoiceCall: isVoiceCallSuppressing(),
-          micDucking: state.demoDuckingMic,
-          uplinkMethod: state.uplinkGate ? state.uplinkGate.method : "none",
-          speakQuestActive: !!(state.voiceRouter && state.voiceRouter.active),
-        });
-      },
-      onEnd: () => {
-        state.demoEchoGuardUntil = Date.now() + 450;
-        if (state.voiceRouter) {
-          state.voiceRouter.endDemoSpeak(350);
-        }
-        if (state.demoUnduckTimer) {
-          clearTimeout(state.demoUnduckTimer);
-          state.demoUnduckTimer = null;
-        }
-        state.demoUnduckTimer = setTimeout(() => {
-          state.demoUnduckTimer = null;
-          state.demoDuckingMic = false;
-          if (state.uplinkGate) {
-            state.uplinkGate.release("web_tts", "web_tts_end");
-          }
-          if (state.voiceRouter) {
-            state.voiceRouter.syncVoiceCallConnection("web_tts_end");
-          }
-        }, 350);
-      },
+      redactSpeech: blindActive,
     }
   );
 }
@@ -3953,13 +4034,13 @@ function bindUi() {
     });
   }
 
-  dom.btnVoice.addEventListener("click", () => {
-    state.sfx.play("tap");
-    const res = state.subtitle.toggleVoice();
-    if (res && res.blockedByVoiceCall) {
-      toast("语音通话中已自动静音常规播报，挂断通话后恢复", 1800);
-    }
-  });
+  if (dom.subtitleText) {
+    dom.subtitleText.addEventListener("click", () => {
+      if (state.blindMode && state.blindMode.active) return;
+      state.sfx.play("tap");
+      if (state.subtitle) state.subtitle.replay();
+    });
+  }
   if (dom.btnCall) {
     dom.btnCall.addEventListener("click", async () => {
       state.sfx.play("tap");
@@ -4173,6 +4254,8 @@ function publicState() {
     selectedWeek: state.selectedWeek,
     stage: state.stage ? state.stage.getState() : null,
     subtitle: state.subtitle ? state.subtitle.getState() : null,
+    localSpeech: state.subtitle ? state.subtitle.getLocalSpeech() : null,
+    audioArbiter: state.subtitle && state.subtitle.arbiter ? state.subtitle.arbiter.getState() : null,
     rewards: state.rewards ? state.rewards.getState() : null,
     bridge: state.bridge ? state.bridge.getState() : null,
     voice: state.voice ? state.voice.getState() : null,
@@ -4225,6 +4308,9 @@ window.__kidsIsland = {
   refreshPlaytime: () => sendPlaytime(1),
   syncNow: syncPlaytimeAndProfile,
   sendChildSpeak,
+  subtitle: state.subtitle,
+  audioArbiter: state.subtitle ? state.subtitle.arbiter : null,
+  sfx: state.sfx,
   bridge: state.bridge,
   voice: state.voice,
   voiceRouter: state.voiceRouter,

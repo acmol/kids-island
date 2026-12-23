@@ -194,6 +194,7 @@ class FrontendStateReport(BaseModel):
     template_state: dict[str, Any] | None = None
     html_summary: dict[str, Any] | None = None
     subtitle: dict[str, Any] | None = None
+    localSpeech: dict[str, Any] | None = None
     open_layer: str | None = None
 
 

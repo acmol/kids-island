@@ -1,0 +1,2265 @@
+{
+  "weeks": [
+    {
+      "week": 87,
+      "title": "高阶计算实验台 ① · 三年级分数切分与一位小数（G3）",
+      "lessons": [
+        {
+          "id": "mlg-g3-frac-01",
+          "title": "披萨等分坊（认识几分之几）",
+          "subtitle": "把披萨切成相等的份数并涂色，认识分子与分母！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.fractions_decimals_intro",
+              "math.multidigit_mul_div"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "fraction_lab"
+            ]
+          },
+          "args": {
+            "mode": "fraction_lab",
+            "title": "披萨等分坊（认识几分之几）",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "subtype": "build",
+                "shape": "pizza",
+                "prompt": "把圆披萨平均切成 4 等份，并涂出其中 3 份，这表示哪个分数？",
+                "target_num": 3,
+                "target_den": 4,
+                "answer": "3/4",
+                "choices": [
+                  "1/4",
+                  "3/4",
+                  "4/3"
+                ],
+                "formula": "平均分 4 份取 3 份 = 3/4",
+                "hint": "先点「切分份数」调到 4，再点 3 块披萨涂上颜色！",
+                "explanation": "分母 4 表示平均分成 4 份，分子 3 表示取了 3 份，写作 3/4！"
+              },
+              {
+                "subtype": "build",
+                "shape": "choco",
+                "prompt": "把巧克力条平均切成 6 等份，并涂出 5 份，表示哪个分数？",
+                "target_num": 5,
+                "target_den": 6,
+                "answer": "5/6",
+                "choices": [
+                  "5/6",
+                  "1/6",
+                  "5/5"
+                ],
+                "formula": "平均分 6 份取 5 份 = 5/6",
+                "hint": "切分份数调到 6，点第 5 格即可一次涂出 5 份！",
+                "explanation": "把整体 1 平均分成 6 份，取其中 5 份就是 5/6！"
+              },
+              {
+                "subtype": "build",
+                "shape": "pizza",
+                "prompt": "把水果派平均切成 8 等份，分给小伙伴 5 份，表示哪个分数？",
+                "target_num": 5,
+                "target_den": 8,
+                "answer": "5/8",
+                "choices": [
+                  "3/8",
+                  "5/8",
+                  "5/6"
+                ],
+                "formula": "平均分 8 份取 5 份 = 5/8",
+                "hint": "先调切分份数到 8，再涂亮 5 份！",
+                "explanation": "分母是总份数 8，分子是取出的 5 份，即 5/8！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g3-frac-02",
+          "title": "同分母巧克力比大小",
+          "subtitle": "每份大小相同，分子越多涂色越长！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.fractions_decimals_intro",
+              "math.fraction_reduction_common_denom"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "fraction_lab"
+            ]
+          },
+          "args": {
+            "mode": "fraction_lab",
+            "title": "同分母巧克力比大小",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "subtype": "compare",
+                "shape": "choco",
+                "prompt": "对齐两根 6 等份巧克力条，比较 3/6 和 5/6 的大小！",
+                "num_a": 3,
+                "den_a": 6,
+                "num_b": 5,
+                "den_b": 6,
+                "answer": "<",
+                "choices": [
+                  ">",
+                  "<"
+                ],
+                "formula": "3/6 < 5/6（同分母看分子 3 < 5）",
+                "hint": "点击「对齐比较长度」，看看哪一条涂得更长！",
+                "explanation": "分母都是 6，3 份比 5 份少，所以 3/6 < 5/6！"
+              },
+              {
+                "subtype": "compare",
+                "shape": "choco",
+                "prompt": "对齐两根 8 等份巧克力条，比较 7/8 和 5/8 的大小！",
+                "num_a": 7,
+                "den_a": 8,
+                "num_b": 5,
+                "den_b": 8,
+                "answer": ">",
+                "choices": [
+                  ">",
+                  "<"
+                ],
+                "formula": "7/8 > 5/8（同分母看分子 7 > 5）",
+                "hint": "每份都是 1/8，比较 7 份和 5 份！",
+                "explanation": "分母相同，分子 7 > 5，因此 7/8 > 5/8！"
+              },
+              {
+                "subtype": "compare",
+                "shape": "choco",
+                "prompt": "对齐两根 5 等份巧克力条，比较 2/5 和 4/5 的大小！",
+                "num_a": 2,
+                "den_a": 5,
+                "num_b": 4,
+                "den_b": 5,
+                "answer": "<",
+                "choices": [
+                  ">",
+                  "<"
+                ],
+                "formula": "2/5 < 4/5（同分母看分子 2 < 4）",
+                "hint": "对齐长度一眼看出 2 份比 4 份短！",
+                "explanation": "同分母分数比较，分子越小分数越小，2/5 < 4/5！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g3-frac-03",
+          "title": "同分母分数拼盘加减",
+          "subtitle": "分母不变、分子相加减，拼在一起看清结果！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.fractions_decimals_intro",
+              "math.arithmetic_tricks_gauss"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "fraction_lab"
+            ]
+          },
+          "args": {
+            "mode": "fraction_lab",
+            "title": "同分母分数拼盘加减",
+            "theme": "forest",
+            "rounds": [
+              {
+                "subtype": "add_sub",
+                "shape": "choco",
+                "prompt": "把 2/5 块和 1/5 块巧克力拼在一起，一共有多少块？",
+                "num_a": 2,
+                "den_a": 5,
+                "num_b": 1,
+                "den_b": 5,
+                "op": "+",
+                "answer": "3/5",
+                "choices": [
+                  "3/10",
+                  "3/5",
+                  "2/5"
+                ],
+                "formula": "2/5 + 1/5 = 3/5",
+                "hint": "点击「合并涂色块」，分母 5 不变，分子 2+1=3！",
+                "explanation": "2 个 1/5 加上 1 个 1/5 是 3 个 1/5，即 3/5！"
+              },
+              {
+                "subtype": "add_sub",
+                "shape": "choco",
+                "prompt": "从 7/8 块巧克力里吃掉 4/8 块，还剩下多少块？",
+                "num_a": 7,
+                "den_a": 8,
+                "num_b": 4,
+                "den_b": 8,
+                "op": "-",
+                "answer": "3/8",
+                "choices": [
+                  "3/8",
+                  "1/2",
+                  "3/4"
+                ],
+                "formula": "7/8 - 4/8 = 3/8",
+                "hint": "点击「取走涂色块」，7 份取走 4 份剩 3 份！",
+                "explanation": "分母不变仍是 8，分子 7 - 4 = 3，还剩 3/8！"
+              },
+              {
+                "subtype": "add_sub",
+                "shape": "choco",
+                "prompt": "把 3/7 块和 4/7 块巧克力合在一起，正好凑成多少？",
+                "num_a": 3,
+                "den_a": 7,
+                "num_b": 4,
+                "den_b": 7,
+                "op": "+",
+                "answer": "1",
+                "choices": [
+                  "6/7",
+                  "1",
+                  "7/14"
+                ],
+                "formula": "3/7 + 4/7 = 7/7 = 1",
+                "hint": "3 份加 4 份正好凑满 7 份，就是一整块 1！",
+                "explanation": "7/7 就是一整块巧克力，化简写作 1！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g3-dec-01",
+          "title": "一位小数列车对齐加减",
+          "subtitle": "把小数点卡进绿色中轴线，再逐位算加减！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.fractions_decimals_intro",
+              "math.decimal_properties_ops"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "decimal_rail"
+            ]
+          },
+          "args": {
+            "mode": "decimal_rail",
+            "title": "一位小数列车对齐加减",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "subtype": "add_sub",
+                "prompt": "先对齐小数点再计算：笔记本 1.4 元，橡皮 2.3 元，一共多少元？",
+                "a": "1.4",
+                "b": "2.3",
+                "op": "+",
+                "unit": "元",
+                "answer": "3.7",
+                "choices": [
+                  "3.6",
+                  "3.7",
+                  "3.9"
+                ],
+                "formula": "1.4 + 2.3 = 3.7",
+                "hint": "点「对齐小数点」，十分位 4+3=7，个位 1+2=3！",
+                "explanation": "对齐小数点后，个位 1+2=3，十分位 0.4+0.3=0.7，合起来 3.7 元！"
+              },
+              {
+                "subtype": "add_sub",
+                "prompt": "彩带长 5.8 米，剪去 2.5 米做蝴蝶结，还剩多少米？",
+                "a": "5.8",
+                "b": "2.5",
+                "op": "-",
+                "unit": "米",
+                "answer": "3.3",
+                "choices": [
+                  "3.2",
+                  "3.3",
+                  "2.3"
+                ],
+                "formula": "5.8 - 2.5 = 3.3",
+                "hint": "小数点对齐，8-5=3，5-2=3！",
+                "explanation": "5.8 - 2.5 = 3.3 米，相同数位对齐相减最稳当！"
+              },
+              {
+                "subtype": "add_sub",
+                "prompt": "水壶里原有 3.6 升水，又倒入 4.7 升水（注意进位），现在有多少升？",
+                "a": "3.6",
+                "b": "4.7",
+                "op": "+",
+                "unit": "升",
+                "answer": "8.3",
+                "choices": [
+                  "7.3",
+                  "8.2",
+                  "8.3"
+                ],
+                "formula": "3.6 + 4.7 = 8.3",
+                "hint": "十分位 6+7=13 满十向个位进 1！",
+                "explanation": "0.6+0.7=1.3，加上 3+4=7，一共是 8.3 升！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g3-area-01",
+          "title": "两位数拆整十乘法工坊",
+          "subtitle": "把两位数拆成整十和个位，用面积块秒算两位数乘法！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.multidigit_mul_div",
+              "math.arithmetic_tricks_gauss"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "area_distributive"
+            ]
+          },
+          "args": {
+            "mode": "area_distributive",
+            "title": "两位数拆整十乘法工坊",
+            "theme": "forest",
+            "rounds": [
+              {
+                "subtype": "split_add",
+                "prompt": "把 4 × 13 的大矩形拆成 4×10 和 4×3 两块，算出总面积！",
+                "a": 4,
+                "b": 10,
+                "c": 3,
+                "unit": "格",
+                "answer": 52,
+                "choices": [
+                  48,
+                  52,
+                  56
+                ],
+                "formula": "4×13 = 4×10 + 4×3 = 40 + 12 = 52",
+                "hint": "先点「沿虚线拆分矩形」，再分别点左右两块算出 40 和 12！",
+                "explanation": "13 拆成 10+3，4×10=40，4×3=12，合起来 52！"
+              },
+              {
+                "subtype": "split_add",
+                "prompt": "把 6 × 15 的矩形拆成 6×10 和 6×5 两块，算一算 6 × 15 等于多少？",
+                "a": 6,
+                "b": 10,
+                "c": 5,
+                "unit": "格",
+                "answer": 90,
+                "choices": [
+                  80,
+                  90,
+                  96
+                ],
+                "formula": "6×15 = 6×10 + 6×5 = 60 + 30 = 90",
+                "hint": "左块 6×10=60，右块 6×5=30，合起来是多少？",
+                "explanation": "6×10=60 加上 6×5=30，正好等于 90！"
+              },
+              {
+                "subtype": "split_add",
+                "prompt": "把 7 × 14 拆成 7×10 和 7×4 两块拼图，总共有多少格？",
+                "a": 7,
+                "b": 10,
+                "c": 4,
+                "unit": "格",
+                "answer": 98,
+                "choices": [
+                  94,
+                  98,
+                  102
+                ],
+                "formula": "7×14 = 7×10 + 7×4 = 70 + 28 = 98",
+                "hint": "拆开后左块 70 格、右块 28 格！",
+                "explanation": "70 + 28 = 98，把两位数拆成整十和个位超好算！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 88,
+      "title": "高阶计算实验台 ② · 四年级小数点滑轨与小数加减（G4）",
+      "lessons": [
+        {
+          "id": "mlg-g4-dec-01",
+          "title": "小数点右移放大镜（×10/100/1000）",
+          "subtitle": "向右滑动小数点，观察十进位值表如何放大 10/100/1000 倍！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.decimal_properties_ops",
+              "math.big_numbers_rounding"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "decimal_rail"
+            ]
+          },
+          "args": {
+            "mode": "decimal_rail",
+            "title": "小数点右移放大镜",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "subtype": "shift",
+                "prompt": "把 2.4 扩大到原来的 10 倍，将小数点向右滑 1 位，变成多少？",
+                "base_value": "2.4",
+                "shift_steps": 1,
+                "answer": "24",
+                "choices": [
+                  "0.24",
+                  "24",
+                  "240"
+                ],
+                "formula": "2.4 × 10 = 24",
+                "hint": "点一次「小数点右移 1 位 (×10)」，看看数字在数位表上怎么跳！",
+                "explanation": "乘 10 小数点右移 1 位，2.4 变成 24！"
+              },
+              {
+                "subtype": "shift",
+                "prompt": "把 0.35 扩大到原来的 100 倍，将小数点向右滑 2 位，结果是多少？",
+                "base_value": "0.35",
+                "shift_steps": 2,
+                "answer": "35",
+                "choices": [
+                  "3.5",
+                  "35",
+                  "350"
+                ],
+                "formula": "0.35 × 100 = 35",
+                "hint": "乘 100 需要连续点击「右移 1 位」2 次！",
+                "explanation": "0.35 右移 1 位是 3.5，右移 2 位是 35！"
+              },
+              {
+                "subtype": "shift",
+                "prompt": "把 1.28 扩大到原来的 1000 倍（注意末尾补 0），向右滑 3 位是多少？",
+                "base_value": "1.28",
+                "shift_steps": 3,
+                "answer": "1280",
+                "choices": [
+                  "128",
+                  "1280",
+                  "12800"
+                ],
+                "formula": "1.28 × 1000 = 1280",
+                "hint": "小数点右移 3 位，位数不够时在末尾用 0 占位！",
+                "explanation": "1.28 → 12.8 → 128 → 1280，放大 1000 倍是 1280！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g4-dec-02",
+          "title": "小数点左移缩小镜（÷10/100/1000）",
+          "subtitle": "向左滑动小数点，观察数值如何缩小到十分之一、百分之一！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.decimal_properties_ops",
+              "math.big_numbers_rounding"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "decimal_rail"
+            ]
+          },
+          "args": {
+            "mode": "decimal_rail",
+            "title": "小数点左移缩小镜",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "subtype": "shift",
+                "prompt": "把 45 缩小到原来的 1/10（÷10），将小数点向左滑 1 位是多少？",
+                "base_value": "45",
+                "shift_steps": -1,
+                "answer": "4.5",
+                "choices": [
+                  "0.45",
+                  "4.5",
+                  "450"
+                ],
+                "formula": "45 ÷ 10 = 4.5",
+                "hint": "点一次「小数点左移 1 位 (÷10)」！",
+                "explanation": "除以 10 小数点左移 1 位，45 缩小为 4.5！"
+              },
+              {
+                "subtype": "shift",
+                "prompt": "把 36.5 除以 100，将小数点向左滑 2 位，结果是多少？",
+                "base_value": "36.5",
+                "shift_steps": -2,
+                "answer": "0.365",
+                "choices": [
+                  "3.65",
+                  "0.365",
+                  "0.0365"
+                ],
+                "formula": "36.5 ÷ 100 = 0.365",
+                "hint": "连续点击「左移 1 位」2 次，整数部分空位补 0！",
+                "explanation": "36.5 → 3.65 → 0.365，缩小到 1/100 是 0.365！"
+              },
+              {
+                "subtype": "shift",
+                "prompt": "把 820 除以 1000，将小数点向左滑 3 位，结果是多少？",
+                "base_value": "820",
+                "shift_steps": -3,
+                "answer": "0.82",
+                "choices": [
+                  "8.2",
+                  "0.82",
+                  "0.082"
+                ],
+                "formula": "820 ÷ 1000 = 0.82",
+                "hint": "左移 3 位后末尾多余的 0 可以化简省略哦！",
+                "explanation": "820 ÷ 1000 = 0.820，根据小数性质化简为 0.82！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g4-dec-03",
+          "title": "两位小数精准对齐加减",
+          "subtitle": "遇到两位小数加减，先锁紧小数点中轴线，再注意进退位！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.decimal_properties_ops",
+              "math.fractions_decimals_intro"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "decimal_rail"
+            ]
+          },
+          "args": {
+            "mode": "decimal_rail",
+            "title": "两位小数精准对齐加减",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "subtype": "add_sub",
+                "prompt": "对齐小数点计算：3.25 + 1.45 等于多少？（末尾 0 化简）",
+                "a": "3.25",
+                "b": "1.45",
+                "op": "+",
+                "answer": "4.7",
+                "choices": [
+                  "4.6",
+                  "4.7",
+                  "4.8"
+                ],
+                "formula": "3.25 + 1.45 = 4.70 = 4.7",
+                "hint": "百分位 5+5=10 进 1，结果末尾的 0 化简掉！",
+                "explanation": "3.25 + 1.45 = 4.70，化简后是 4.7！"
+              },
+              {
+                "subtype": "add_sub",
+                "prompt": "跳远比赛小明跳了 6.42 米，小亮跳了 2.18 米，相差多少米？",
+                "a": "6.42",
+                "b": "2.18",
+                "op": "-",
+                "unit": "米",
+                "answer": "4.24",
+                "choices": [
+                  "4.24",
+                  "4.34",
+                  "4.14"
+                ],
+                "formula": "6.42 - 2.18 = 4.24",
+                "hint": "百分位 2 不够减 8，向十分位借 1 当 10！",
+                "explanation": "对齐小数点借位计算：6.42 - 2.18 = 4.24 米！"
+              },
+              {
+                "subtype": "add_sub",
+                "prompt": "两筐苹果分别重 4.75 千克和 2.65 千克，一共重多少千克？",
+                "a": "4.75",
+                "b": "2.65",
+                "op": "+",
+                "unit": "千克",
+                "answer": "7.4",
+                "choices": [
+                  "7.3",
+                  "7.4",
+                  "6.4"
+                ],
+                "formula": "4.75 + 2.65 = 7.40 = 7.4",
+                "hint": "先对齐小数点，再逐位进位求和！",
+                "explanation": "0.75 + 0.65 = 1.4，加上 4 + 2 = 6，共 7.4 千克！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g4-area-01",
+          "title": "乘法分配律矩形拆拼入门",
+          "subtitle": "把大矩形拆成两块易算矩形：a×(b+c) = a×b + a×c！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.five_operation_laws",
+              "math.multidigit_mul_div"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "area_distributive"
+            ]
+          },
+          "args": {
+            "mode": "area_distributive",
+            "title": "乘法分配律矩形拆拼入门",
+            "theme": "forest",
+            "rounds": [
+              {
+                "subtype": "split_add",
+                "prompt": "用分配律拆分矩形计算：8 × (10 + 2) 等于多少？",
+                "a": 8,
+                "b": 10,
+                "c": 2,
+                "answer": 96,
+                "choices": [
+                  88,
+                  96,
+                  104
+                ],
+                "formula": "8×(10+2) = 8×10 + 8×2 = 80 + 16 = 96",
+                "hint": "沿虚线拆开，左块 8×10=80，右块 8×2=16！",
+                "explanation": "8×10 + 8×2 = 80 + 16 = 96！"
+              },
+              {
+                "subtype": "split_add",
+                "prompt": "把 9 × 15 拆成 9×10 和 9×5 两块面积块，算出总积！",
+                "a": 9,
+                "b": 10,
+                "c": 5,
+                "answer": 135,
+                "choices": [
+                  125,
+                  135,
+                  145
+                ],
+                "formula": "9×15 = 9×10 + 9×5 = 90 + 45 = 135",
+                "hint": "拆分后点亮左块 90 和右块 45！",
+                "explanation": "9×(10+5) = 90 + 45 = 135！"
+              },
+              {
+                "subtype": "split_add",
+                "prompt": "把 12 × 13 拆成 12×10 和 12×3 两块，算出 12 × 13！",
+                "a": 12,
+                "b": 10,
+                "c": 3,
+                "answer": 156,
+                "choices": [
+                  146,
+                  156,
+                  166
+                ],
+                "formula": "12×13 = 12×10 + 12×3 = 120 + 36 = 156",
+                "hint": "左块 120 加上右块 36，心算一下就出结果！",
+                "explanation": "120 + 36 = 156，拆数让两位数乘法变轻松！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g4-area-02",
+          "title": "提取公因数磁吸拼凑整十",
+          "subtitle": "两块同高矩形磁吸合体，逆用分配律凑整秒算！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.five_operation_laws",
+              "math.arithmetic_tricks_gauss"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "area_distributive"
+            ]
+          },
+          "args": {
+            "mode": "area_distributive",
+            "title": "提取公因数磁吸拼凑整十",
+            "theme": "forest",
+            "rounds": [
+              {
+                "subtype": "merge_factor",
+                "prompt": "把 6×7 + 6×3 两块同高矩形磁吸拼合，提取公因数 6 后总面积是多少？",
+                "a": 6,
+                "b": 7,
+                "c": 3,
+                "sign": "+",
+                "answer": 60,
+                "choices": [
+                  54,
+                  60,
+                  66
+                ],
+                "formula": "6×7 + 6×3 = 6×(7+3) = 6×10 = 60",
+                "hint": "点「磁吸拼合公因数 6」，底边 7+3 凑成整十 10！",
+                "explanation": "提取公因数 6 得到 6×10 = 60！"
+              },
+              {
+                "subtype": "merge_factor",
+                "prompt": "逆用分配律拼合 14×6 + 14×4，秒算结果是多少？",
+                "a": 14,
+                "b": 6,
+                "c": 4,
+                "sign": "+",
+                "answer": 140,
+                "choices": [
+                  120,
+                  140,
+                  160
+                ],
+                "formula": "14×6 + 14×4 = 14×(6+4) = 14×10 = 140",
+                "hint": "两块高度都是 14，拼合底边 6+4=10！",
+                "explanation": "14 × (6 + 4) = 14 × 10 = 140！"
+              },
+              {
+                "subtype": "merge_factor",
+                "prompt": "提取公因数 23 拼合 23×8 + 23×2，结果是多少？",
+                "a": 23,
+                "b": 8,
+                "c": 2,
+                "sign": "+",
+                "answer": 230,
+                "choices": [
+                  210,
+                  230,
+                  250
+                ],
+                "formula": "23×8 + 23×2 = 23×(8+2) = 23×10 = 230",
+                "hint": "8 和 2 凑成 10，23 乘 10 立刻得 230！",
+                "explanation": "提取公因数 23，23×10 = 230！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 89,
+      "title": "高阶计算实验台 ③ · 四年级五大运算律与巧算工坊（G4）",
+      "lessons": [
+        {
+          "id": "mlg-g4-area-03",
+          "title": "减法分配律面积裁剪巧算",
+          "subtitle": "两块同高矩形相减：a×b - a×c = a×(b - c)！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.five_operation_laws",
+              "math.polygon_area_transformation"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "area_distributive"
+            ]
+          },
+          "args": {
+            "mode": "area_distributive",
+            "title": "减法分配律面积裁剪巧算",
+            "theme": "forest",
+            "rounds": [
+              {
+                "subtype": "merge_factor",
+                "prompt": "大花坛 8×15 裁去重叠的 8×5，提取公因数 8 算出剩余面积！",
+                "a": 8,
+                "b": 15,
+                "c": 5,
+                "sign": "-",
+                "answer": 80,
+                "choices": [
+                  72,
+                  80,
+                  88
+                ],
+                "formula": "8×15 - 8×5 = 8×(15-5) = 8×10 = 80",
+                "hint": "点击「提取公因数 8 裁去重叠」，15-5=10！",
+                "explanation": "8 × (15 - 5) = 8 × 10 = 80！"
+              },
+              {
+                "subtype": "merge_factor",
+                "prompt": "巧算 12×17 - 12×7，提取公因数 12 后结果是多少？",
+                "a": 12,
+                "b": 17,
+                "c": 7,
+                "sign": "-",
+                "answer": 120,
+                "choices": [
+                  110,
+                  120,
+                  130
+                ],
+                "formula": "12×17 - 12×7 = 12×(17-7) = 12×10 = 120",
+                "hint": "17 减 7 刚好等于 10！",
+                "explanation": "12 × (17 - 7) = 12 × 10 = 120！"
+              },
+              {
+                "subtype": "merge_factor",
+                "prompt": "巧算 9×24 - 9×4，先裁去重叠块再算结果！",
+                "a": 9,
+                "b": 24,
+                "c": 4,
+                "sign": "-",
+                "answer": 180,
+                "choices": [
+                  160,
+                  180,
+                  200
+                ],
+                "formula": "9×24 - 9×4 = 9×(24-4) = 9×20 = 180",
+                "hint": "24 减 4 凑成整十 20，9 乘 20 等于 180！",
+                "explanation": "提取公因数 9，得到 9×20 = 180！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g4-area-04",
+          "title": "黄金搭档乘法结合律",
+          "subtitle": "25×4=100、125×8=1000，交换结合先凑整百整千！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.five_operation_laws",
+              "math.big_numbers_rounding"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "area_distributive"
+            ]
+          },
+          "args": {
+            "mode": "area_distributive",
+            "title": "黄金搭档乘法结合律",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "subtype": "associative",
+                "prompt": "用乘法交换律与结合律配对黄金搭档，巧算 25 × 7 × 4！",
+                "a": 25,
+                "b": 7,
+                "c": 4,
+                "pair_indices": [
+                  0,
+                  2
+                ],
+                "answer": 700,
+                "choices": [
+                  600,
+                  700,
+                  800
+                ],
+                "formula": "25×7×4 = (25×4)×7 = 100×7 = 700",
+                "hint": "25 和 4 是凑 100 的黄金搭档，先配对它们！",
+                "explanation": "先算 25×4=100，再乘 7 得 700！"
+              },
+              {
+                "subtype": "associative",
+                "prompt": "配对黄金搭档 125 和 8，秒算 125 × 5 × 8！",
+                "a": 125,
+                "b": 5,
+                "c": 8,
+                "pair_indices": [
+                  0,
+                  2
+                ],
+                "answer": 5000,
+                "choices": [
+                  4000,
+                  5000,
+                  6000
+                ],
+                "formula": "125×5×8 = (125×8)×5 = 1000×5 = 5000",
+                "hint": "125 × 8 = 1000，再乘 5 立刻得出 5000！",
+                "explanation": "(125×8)×5 = 1000×5 = 5000！"
+              },
+              {
+                "subtype": "associative",
+                "prompt": "配对黄金搭档 25 和 4，巧算 25 × 9 × 4！",
+                "a": 25,
+                "b": 9,
+                "c": 4,
+                "pair_indices": [
+                  0,
+                  2
+                ],
+                "answer": 900,
+                "choices": [
+                  800,
+                  900,
+                  1000
+                ],
+                "formula": "25×9×4 = (25×4)×9 = 100×9 = 900",
+                "hint": "先把 25 与 4 磁吸配对成 100！",
+                "explanation": "100 × 9 = 900，黄金搭档让连乘变口算！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g4-area-05",
+          "title": "拆整百大数分配律巧算",
+          "subtitle": "把 103、105、102 拆成 100 加几，大数乘法一步秒出！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.five_operation_laws",
+              "math.big_numbers_rounding"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "area_distributive"
+            ]
+          },
+          "args": {
+            "mode": "area_distributive",
+            "title": "拆整百大数分配律巧算",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "subtype": "split_add",
+                "prompt": "把 6 × 103 拆成 6×100 与 6×3 两块，巧算总积！",
+                "a": 6,
+                "b": 100,
+                "c": 3,
+                "answer": 618,
+                "choices": [
+                  608,
+                  618,
+                  628
+                ],
+                "formula": "6×103 = 6×100 + 6×3 = 600 + 18 = 618",
+                "hint": "把 103 拆成 100+3，左块 600、右块 18！",
+                "explanation": "600 + 18 = 618！"
+              },
+              {
+                "subtype": "split_add",
+                "prompt": "把 4 × 105 拆成 4×100 与 4×5 两块，算出结果！",
+                "a": 4,
+                "b": 100,
+                "c": 5,
+                "answer": 420,
+                "choices": [
+                  405,
+                  420,
+                  440
+                ],
+                "formula": "4×105 = 4×100 + 4×5 = 400 + 20 = 420",
+                "hint": "拆分后 400 加 20 等于多少？",
+                "explanation": "4×100 + 4×5 = 400 + 20 = 420！"
+              },
+              {
+                "subtype": "split_add",
+                "prompt": "把 8 × 102 拆成 8×100 与 8×2 两块，算出总积！",
+                "a": 8,
+                "b": 100,
+                "c": 2,
+                "answer": 816,
+                "choices": [
+                  806,
+                  816,
+                  826
+                ],
+                "formula": "8×102 = 8×100 + 8×2 = 800 + 16 = 816",
+                "hint": "拆成整百加 2，800 + 16 = 816！",
+                "explanation": "8×(100+2) = 800 + 16 = 816！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g4-dec-04",
+          "title": "小数放大成整数乘法初探",
+          "subtitle": "先滑轨放大成整数算出积，再把小数点精准滑回原位！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down",
+              "grade5_up"
+            ],
+            "age_range": "9-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.decimal_properties_ops",
+              "math.decimal_mul_div_billing"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "decimal_rail"
+            ]
+          },
+          "args": {
+            "mode": "decimal_rail",
+            "title": "小数放大成整数乘法初探",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "subtype": "mul_div",
+                "prompt": "每支铅笔 0.6 元，买 4 支需要多少元？先放大成整数算再归位！",
+                "a": "0.6",
+                "b": "4",
+                "op": "*",
+                "unit": "元",
+                "answer": "2.4",
+                "choices": [
+                  "2.4",
+                  "24",
+                  "0.24"
+                ],
+                "formula": "0.6 × 4 = 2.4",
+                "hint": "6×4=24，因数共有 1 位小数，小数点左移 1 位得 2.4！",
+                "explanation": "先算 6×4=24，再左移 1 位小数点得 2.4 元！"
+              },
+              {
+                "subtype": "mul_div",
+                "prompt": "每瓶牛奶 1.5 升，买 3 瓶一共多少升？",
+                "a": "1.5",
+                "b": "3",
+                "op": "*",
+                "unit": "升",
+                "answer": "4.5",
+                "choices": [
+                  "3.5",
+                  "4.5",
+                  "45"
+                ],
+                "formula": "1.5 × 3 = 4.5",
+                "hint": "放大成 15×3=45，再左移 1 位小数点！",
+                "explanation": "15×3=45，小数点左移 1 位得 4.5 升！"
+              },
+              {
+                "subtype": "mul_div",
+                "prompt": "每盒草莓 2.4 千克，买 5 盒一共重多少千克？",
+                "a": "2.4",
+                "b": "5",
+                "op": "*",
+                "unit": "千克",
+                "answer": "12",
+                "choices": [
+                  "1.2",
+                  "12",
+                  "120"
+                ],
+                "formula": "2.4 × 5 = 12.0 = 12",
+                "hint": "24×5=120，左移 1 位是 12.0，化简为 12！",
+                "explanation": "2.4 × 5 = 12 千克，小数末尾的 0 可省略！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g4-frac-01",
+          "title": "巧克力条等值约分入门",
+          "subtitle": "分子分母同时除以公因数，涂色面积不变、分数变最简！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down",
+              "grade5_down"
+            ],
+            "age_range": "9-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.fractions_decimals_intro",
+              "math.fraction_reduction_common_denom"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "fraction_lab"
+            ]
+          },
+          "args": {
+            "mode": "fraction_lab",
+            "title": "巧克力条等值约分入门",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "subtype": "simplify",
+                "shape": "choco",
+                "prompt": "把 2/4 分子分母同时除以公因数约分，最简分数是多少？",
+                "num_a": 2,
+                "den_a": 4,
+                "answer": "1/2",
+                "choices": [
+                  "1/2",
+                  "1/4",
+                  "2/3"
+                ],
+                "formula": "2/4 = (2÷2)/(4÷2) = 1/2",
+                "hint": "点击「分子分母 ÷2」，看上下两条巧克力涂色一样长！",
+                "explanation": "2 和 4 同时除以 2，约分成最简分数 1/2！"
+              },
+              {
+                "subtype": "simplify",
+                "shape": "choco",
+                "prompt": "把 4/6 约分成最简分数，结果是多少？",
+                "num_a": 4,
+                "den_a": 6,
+                "answer": "2/3",
+                "choices": [
+                  "1/3",
+                  "2/3",
+                  "3/4"
+                ],
+                "formula": "4/6 = (4÷2)/(6÷2) = 2/3",
+                "hint": "4 和 6 都是偶数，同时除以公因数 2！",
+                "explanation": "4÷2=2，6÷2=3，4/6 约分为 2/3！"
+              },
+              {
+                "subtype": "simplify",
+                "shape": "choco",
+                "prompt": "把 6/8 约分成最简分数，最简结果是哪一个？",
+                "num_a": 6,
+                "den_a": 8,
+                "answer": "3/4",
+                "choices": [
+                  "2/4",
+                  "3/4",
+                  "3/8"
+                ],
+                "formula": "6/8 = (6÷2)/(8÷2) = 3/4",
+                "hint": "点击「分子分母 ÷2」，6/8 立刻变成最简分数！",
+                "explanation": "6 和 8 同时除以最大公因数 2，得到 3/4！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 90,
+      "title": "高阶计算实验台 ④ · 五年级通分约分、小数乘除与质数筛网（G5）",
+      "lessons": [
+        {
+          "id": "mlg-g5-frac-01",
+          "title": "异分母通分比大小",
+          "subtitle": "找最小公倍数通分切齐，两根异分母巧克力立见高下！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.fraction_reduction_common_denom",
+              "math.number_theory_factors_primes"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "fraction_lab"
+            ]
+          },
+          "args": {
+            "mode": "fraction_lab",
+            "title": "异分母通分比大小",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "subtype": "compare",
+                "shape": "choco",
+                "prompt": "先把 1/2 和 2/3 通分成同分母 6，再比较谁更大！",
+                "num_a": 1,
+                "den_a": 2,
+                "num_b": 2,
+                "den_b": 3,
+                "answer": "<",
+                "choices": [
+                  ">",
+                  "<"
+                ],
+                "formula": "1/2 = 3/6 < 4/6 = 2/3，填 <",
+                "hint": "点「通分切成 6 等份」，再点「对齐比较长度」！",
+                "explanation": "1/2=3/6，2/3=4/6，3/6 < 4/6，所以 1/2 < 2/3！"
+              },
+              {
+                "subtype": "compare",
+                "shape": "choco",
+                "prompt": "把 2/3 和 3/4 通分切到 12 等份，比较它们的大小！",
+                "num_a": 2,
+                "den_a": 3,
+                "num_b": 3,
+                "den_b": 4,
+                "answer": "<",
+                "choices": [
+                  ">",
+                  "<"
+                ],
+                "formula": "2/3 = 8/12 < 9/12 = 3/4，填 <",
+                "hint": "3 和 4 的最小公倍数是 12，通分后比 8/12 和 9/12！",
+                "explanation": "8/12 < 9/12，所以 2/3 < 3/4！"
+              },
+              {
+                "subtype": "compare",
+                "shape": "choco",
+                "prompt": "把 5/6 和 3/4 通分切到 12 等份，比较谁更大！",
+                "num_a": 5,
+                "den_a": 6,
+                "num_b": 3,
+                "den_b": 4,
+                "answer": ">",
+                "choices": [
+                  ">",
+                  "<"
+                ],
+                "formula": "5/6 = 10/12 > 9/12 = 3/4，填 >",
+                "hint": "6 和 4 的最小公倍数是 12，通分后比较 10/12 和 9/12！",
+                "explanation": "10/12 > 9/12，因此 5/6 > 3/4！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g5-frac-02",
+          "title": "异分母通分加减工坊",
+          "subtitle": "先通分切到相同等份再加减，结果记得化成最简分数！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.fraction_reduction_common_denom",
+              "math.number_theory_factors_primes"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "fraction_lab"
+            ]
+          },
+          "args": {
+            "mode": "fraction_lab",
+            "title": "异分母通分加减工坊",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "subtype": "add_sub",
+                "shape": "choco",
+                "prompt": "把 1/2 和 1/3 通分后再合并，算出 1/2 + 1/3！",
+                "num_a": 1,
+                "den_a": 2,
+                "num_b": 1,
+                "den_b": 3,
+                "op": "+",
+                "answer": "5/6",
+                "choices": [
+                  "2/5",
+                  "5/6",
+                  "3/5"
+                ],
+                "formula": "1/2 + 1/3 = 3/6 + 2/6 = 5/6",
+                "hint": "先通分成 6 等份，再把 3 份和 2 份拼在一起！",
+                "explanation": "3/6 + 2/6 = 5/6！"
+              },
+              {
+                "subtype": "add_sub",
+                "shape": "choco",
+                "prompt": "把 3/4 和 1/6 通分到 12 等份再相减，3/4 - 1/6 等于多少？",
+                "num_a": 3,
+                "den_a": 4,
+                "num_b": 1,
+                "den_b": 6,
+                "op": "-",
+                "answer": "7/12",
+                "choices": [
+                  "1/2",
+                  "7/12",
+                  "5/12"
+                ],
+                "formula": "3/4 - 1/6 = 9/12 - 2/12 = 7/12",
+                "hint": "4 和 6 的最小公倍数是 12，9/12 减 2/12！",
+                "explanation": "通分后 9/12 - 2/12 = 7/12！"
+              },
+              {
+                "subtype": "add_sub",
+                "shape": "choco",
+                "prompt": "把 2/3 和 1/4 通分到 12 等份再相加，2/3 + 1/4 等于多少？",
+                "num_a": 2,
+                "den_a": 3,
+                "num_b": 1,
+                "den_b": 4,
+                "op": "+",
+                "answer": "11/12",
+                "choices": [
+                  "3/7",
+                  "11/12",
+                  "5/6"
+                ],
+                "formula": "2/3 + 1/4 = 8/12 + 3/12 = 11/12",
+                "hint": "8/12 加 3/12 一共是 11/12！",
+                "explanation": "2/3 = 8/12，1/4 = 3/12，合起来是 11/12！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g5-dec-01",
+          "title": "小数乘除法与小数点归位",
+          "subtitle": "乘除小数先利用滑轨变整数，再用数位规律精准归位！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.decimal_mul_div_billing",
+              "math.decimal_properties_ops"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "decimal_rail"
+            ]
+          },
+          "args": {
+            "mode": "decimal_rail",
+            "title": "小数乘除法与小数点归位",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "subtype": "mul_div",
+                "prompt": "滑轨放大再归位：计算 1.2 × 0.5 等于多少？",
+                "a": "1.2",
+                "b": "0.5",
+                "op": "*",
+                "answer": "0.6",
+                "choices": [
+                  "0.06",
+                  "0.6",
+                  "6"
+                ],
+                "formula": "1.2 × 0.5 = 0.60 = 0.6",
+                "hint": "12×5=60，两个因数共 2 位小数，左移 2 位是 0.6！",
+                "explanation": "12×5=60，小数点左移 2 位得 0.60，化简为 0.6！"
+              },
+              {
+                "subtype": "mul_div",
+                "prompt": "黄金搭档进小数：计算 2.5 × 0.4 等于多少？",
+                "a": "2.5",
+                "b": "0.4",
+                "op": "*",
+                "answer": "1",
+                "choices": [
+                  "0.1",
+                  "1",
+                  "10"
+                ],
+                "formula": "2.5 × 0.4 = 1.00 = 1",
+                "hint": "25×4=100，左移 2 位小数点正好是 1！",
+                "explanation": "25×4=100，左移 2 位得 1.00，即 1！"
+              },
+              {
+                "subtype": "mul_div",
+                "prompt": "商不变性质滑轨：把 3.6 ÷ 0.6 同时扩大 10 倍变成整数除，商是多少？",
+                "a": "3.6",
+                "b": "0.6",
+                "op": "/",
+                "answer": "6",
+                "choices": [
+                  "0.6",
+                  "6",
+                  "60"
+                ],
+                "formula": "3.6 ÷ 0.6 = 36 ÷ 6 = 6",
+                "hint": "被除数和除数同时右移 1 位，商完全不变！",
+                "explanation": "3.6÷0.6 转化为 36÷6 = 6！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g5-prime-01",
+          "title": "埃拉托斯特尼质数筛网入门",
+          "subtitle": "划掉 1，依次点亮最小质数并动画筛除全部倍数！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.number_theory_factors_primes",
+              "math.arithmetic_tricks_gauss"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "prime_sieve"
+            ]
+          },
+          "args": {
+            "mode": "prime_sieve",
+            "title": "埃拉托斯特尼质数筛网入门",
+            "theme": "night",
+            "rounds": [
+              {
+                "subtype": "sieve_primes",
+                "prompt": "在 1~20 的数网中先点掉 1，再依次点击质数 2 和 3 筛除倍数，一共有几个质数？",
+                "limit": 20,
+                "ask": "count",
+                "unit": "个",
+                "answer": 8,
+                "choices": [
+                  7,
+                  8,
+                  9
+                ],
+                "formula": "20以内质数有 2,3,5,7,11,13,17,19，共 8 个",
+                "hint": "依次点击 1、2、3（或点「筛除下一步」），数一数闪耀金光的质数！",
+                "explanation": "20 以内共有 8 个质数，注意 1 既不是质数也不是合数，2 是唯一偶质数！"
+              },
+              {
+                "subtype": "sieve_primes",
+                "prompt": "在 1~30 的数网中依次划掉 1，并用质数 2、3、5 筛除倍数，共有几个质数？",
+                "limit": 30,
+                "ask": "count",
+                "unit": "个",
+                "answer": 10,
+                "choices": [
+                  9,
+                  10,
+                  11
+                ],
+                "formula": "30以内质数共 10 个（多了 23 和 29）",
+                "hint": "只需筛到 5（因为 7×7=49>30），剩下的全都是质数！",
+                "explanation": "30 以内质数在 20 以内 8 个基础上多了 23 和 29，共 10 个！"
+              },
+              {
+                "subtype": "sieve_primes",
+                "prompt": "在 1~50 的数网中筛出全部质数，50 以内最大的质数是哪一个？",
+                "limit": 50,
+                "ask": "max_prime",
+                "answer": 47,
+                "choices": [
+                  43,
+                  47,
+                  49
+                ],
+                "formula": "49 = 7×7 是合数，50 以内最大质数是 47",
+                "hint": "49 会被 7 筛掉哦！看最后亮着金光的数字是谁！",
+                "explanation": "49=7×7、48 和 50 是偶数，因此 50 以内最大质数是 47！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g5-prime-02",
+          "title": "百数质数筛进阶挑战",
+          "subtitle": "在更大数网中掌握第 n 个质数与合数识别，破除 51/57/91 陷阱！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.number_theory_factors_primes",
+              "math.multidigit_mul_div"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "prime_sieve"
+            ]
+          },
+          "args": {
+            "mode": "prime_sieve",
+            "title": "百数质数筛进阶挑战",
+            "theme": "night",
+            "rounds": [
+              {
+                "subtype": "sieve_primes",
+                "prompt": "用埃氏筛法筛出 1~30 的质数，排在第 6 个的质数是多少？",
+                "limit": 30,
+                "ask": "nth_prime",
+                "nth": 6,
+                "answer": 13,
+                "choices": [
+                  11,
+                  13,
+                  17
+                ],
+                "formula": "前 6 个质数：2, 3, 5, 7, 11, 13，第 6 个是 13",
+                "hint": "筛完后从 2 开始数第 6 个亮金光的数！",
+                "explanation": "2(第1)、3(第2)、5(第3)、7(第4)、11(第5)、13(第6)！"
+              },
+              {
+                "subtype": "sieve_primes",
+                "prompt": "在 1~60 的数网中筛出全部质数（注意 51=3×17、57=3×19），共有几个质数？",
+                "limit": 60,
+                "ask": "count",
+                "unit": "个",
+                "answer": 17,
+                "choices": [
+                  16,
+                  17,
+                  18
+                ],
+                "formula": "60以内质数共 17 个（51、57 都被 3 筛掉）",
+                "hint": "筛完 2、3、5、7 的倍数后，顶部状态栏会统计质数总数！",
+                "explanation": "51=3×17、57=3×19 都是合数，1~60 共有 17 个质数！"
+              },
+              {
+                "subtype": "sieve_primes",
+                "prompt": "在 1~100 百数筛网中筛完 2、3、5、7 的倍数（91=7×13），百以内共有几个质数？",
+                "limit": 100,
+                "ask": "count",
+                "unit": "个",
+                "answer": 25,
+                "choices": [
+                  24,
+                  25,
+                  26
+                ],
+                "formula": "100以内质数共 25 个（最大 97，91=7×13 为合数）",
+                "hint": "只需筛 2、3、5、7 四个基质数，因为 11×11=121>100！",
+                "explanation": "100 以内恰好有 25 个质数，91=7×13 容易看错是质数，被 7 筛掉啦！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g5-prime-03",
+          "title": "双色因数网找最大公因数（GCD）",
+          "subtitle": "蓝橙双色标出两数因数，重叠的金色大格子就是最大公因数！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.number_theory_factors_primes",
+              "math.fraction_reduction_common_denom"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "prime_sieve"
+            ]
+          },
+          "args": {
+            "mode": "prime_sieve",
+            "title": "双色因数网找最大公因数",
+            "theme": "night",
+            "rounds": [
+              {
+                "subtype": "gcd_grid",
+                "prompt": "分别标出 12 和 18 的因数，观察双色重叠格，最大公因数 GCD(12, 18) 是多少？",
+                "num_a": 12,
+                "num_b": 18,
+                "answer": 6,
+                "choices": [
+                  3,
+                  6,
+                  9
+                ],
+                "formula": "公因数 1,2,3,6，最大公因数 GCD(12,18) = 6",
+                "hint": "点蓝色和橙色两个按钮，看重叠变绿的格子中最大的是几！",
+                "explanation": "12 和 18 的公因数有 1,2,3,6，最大公因数是 6！"
+              },
+              {
+                "subtype": "gcd_grid",
+                "prompt": "在因数网上找出 16 和 24 的最大公因数 GCD(16, 24)！",
+                "num_a": 16,
+                "num_b": 24,
+                "answer": 8,
+                "choices": [
+                  4,
+                  8,
+                  12
+                ],
+                "formula": "公因数 1,2,4,8，最大公因数 GCD(16,24) = 8",
+                "hint": "把 16 和 24 的因数都点亮，金色光环格就是最大公因数！",
+                "explanation": "16=8×2、24=8×3，最大公因数是 8！"
+              },
+              {
+                "subtype": "gcd_grid",
+                "prompt": "找出 18 和 27 的最大公因数 GCD(18, 27)！",
+                "num_a": 18,
+                "num_b": 27,
+                "answer": 9,
+                "choices": [
+                  3,
+                  6,
+                  9
+                ],
+                "formula": "公因数 1,3,9，最大公因数 GCD(18,27) = 9",
+                "hint": "18 和 27 都是 9 的倍数哦！",
+                "explanation": "18 和 27 的最大公因数是 9，约分 18/27 时直接除以 9 得 2/3！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 91,
+      "title": "高阶计算实验台 ⑤ · 五年级最小公倍数与等式代数天平（G5）",
+      "lessons": [
+        {
+          "id": "mlg-g5-prime-04",
+          "title": "青蛙跳格找最小公倍数（LCM）",
+          "subtitle": "两路倍数在数网上同时跳格，首次相遇的金色格就是最小公倍数！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.number_theory_factors_primes",
+              "math.fraction_reduction_common_denom"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "prime_sieve"
+            ]
+          },
+          "args": {
+            "mode": "prime_sieve",
+            "title": "青蛙跳格找最小公倍数",
+            "theme": "night",
+            "rounds": [
+              {
+                "subtype": "lcm_grid",
+                "prompt": "蓝青蛙每次跳 4 格、橙青蛙每次跳 6 格，它们首次相遇在哪一格（LCM(4,6)）？",
+                "num_a": 4,
+                "num_b": 6,
+                "limit": 30,
+                "answer": 12,
+                "choices": [
+                  12,
+                  18,
+                  24
+                ],
+                "formula": "4 和 6 的最小公倍数 LCM(4,6) = 12",
+                "hint": "点两个跳格按钮，看最早同时跳到的金色格！",
+                "explanation": "4 的倍数 4,8,12… 与 6 的倍数 6,12… 最早在 12 相遇！"
+              },
+              {
+                "subtype": "lcm_grid",
+                "prompt": "分别跳出 6 和 8 的倍数，找到它们的最小公倍数 LCM(6, 8)！",
+                "num_a": 6,
+                "num_b": 8,
+                "limit": 40,
+                "answer": 24,
+                "choices": [
+                  16,
+                  24,
+                  48
+                ],
+                "formula": "6 和 8 的最小公倍数 LCM(6,8) = 24",
+                "hint": "不是 6×8=48 哦，看看更早相遇的公倍数是几！",
+                "explanation": "6×4=24 且 8×3=24，最小公倍数是 24！"
+              },
+              {
+                "subtype": "lcm_grid",
+                "prompt": "分别跳出 9 和 12 的倍数，找出最小公倍数 LCM(9, 12)！",
+                "num_a": 9,
+                "num_b": 12,
+                "limit": 50,
+                "answer": 36,
+                "choices": [
+                  27,
+                  36,
+                  48
+                ],
+                "formula": "9 和 12 的最小公倍数 LCM(9,12) = 36",
+                "hint": "9×4=36，12×3=36，36 就是首次重叠格！",
+                "explanation": "LCM(9, 12) = 36，通分分母 9 和 12 时就选 36！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g5-eq-01",
+          "title": "等式代数天平初体验（一步方程）",
+          "subtitle": "天平两边同步加减相同砝码或等分，亲手解出未知数 x！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.algebra_simple_equations",
+              "math.five_operation_laws"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "equation_balance"
+            ]
+          },
+          "args": {
+            "mode": "equation_balance",
+            "title": "等式代数天平初体验",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "subtype": "one_step",
+                "prompt": "在天平两端同时减去相同砝码，解出方程 x + 5 = 12 中的 x！",
+                "lx": 1,
+                "lc": 5,
+                "rx": 0,
+                "rc": 12,
+                "answer": 7,
+                "choices": [
+                  6,
+                  7,
+                  8
+                ],
+                "formula": "x + 5 = 12 → 两边 -5 → x = 7",
+                "hint": "选中操作数 k=5，点击「两边 − k」，左边就只剩 x 啦！",
+                "explanation": "根据等式性质 1，两边同时减 5，解得 x = 7！"
+              },
+              {
+                "subtype": "one_step",
+                "prompt": "用等式性质解出方程 x + 8 = 15 中的未知数 x！",
+                "lx": 1,
+                "lc": 8,
+                "rx": 0,
+                "rc": 15,
+                "answer": 7,
+                "choices": [
+                  6,
+                  7,
+                  9
+                ],
+                "formula": "x + 8 = 15 → 两边 -8 → x = 7",
+                "hint": "选 k=8 点「两边 − k」（或分两步减也可以哦）！",
+                "explanation": "两边同时减 8，天平保持平衡，得到 x = 7！"
+              },
+              {
+                "subtype": "one_step",
+                "prompt": "左边有 3 个魔法礼盒 x，右边重 18，用等分法解出 3x = 18！",
+                "lx": 3,
+                "lc": 0,
+                "rx": 0,
+                "rc": 18,
+                "answer": 6,
+                "choices": [
+                  5,
+                  6,
+                  9
+                ],
+                "formula": "3x = 18 → 两边 ÷3 → x = 6",
+                "hint": "选操作数 k=3，点击「两边 ÷ k」把天平平均分成 3 份！",
+                "explanation": "根据等式性质 2，两边同时除以 3，解得 x = 6！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g5-eq-02",
+          "title": "两步天平解方程（自由多路径）",
+          "subtitle": "先减后除或先除后减都行！体验任意合法等式变换的威力！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.algebra_simple_equations",
+              "math.five_operation_laws"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "equation_balance"
+            ]
+          },
+          "args": {
+            "mode": "equation_balance",
+            "title": "两步天平解方程（自由多路径）",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "subtype": "two_step",
+                "prompt": "用任意合法等式步骤解方程 2x + 6 = 14（先减 6 再除 2，或先除 2 再减 3 都可以）！",
+                "lx": 2,
+                "lc": 6,
+                "rx": 0,
+                "rc": 14,
+                "answer": 4,
+                "choices": [
+                  3,
+                  4,
+                  5
+                ],
+                "formula": "2x + 6 = 14 → x = 4",
+                "hint": "既可以先两边 -6 得 2x=8 再 ÷2，也可以先两边 ÷2 得 x+3=7 再 -3！",
+                "explanation": "只要每步都对等式两边同步合法操作，两条路径都完美解出 x = 4！"
+              },
+              {
+                "subtype": "two_step",
+                "prompt": "在天平两端同步操作，解出方程 3x + 6 = 21！",
+                "lx": 3,
+                "lc": 6,
+                "rx": 0,
+                "rc": 21,
+                "answer": 5,
+                "choices": [
+                  4,
+                  5,
+                  6
+                ],
+                "formula": "3x + 6 = 21 → x = 5",
+                "hint": "试试先两边 -6 再 ÷3，或者先两边 ÷3 得 x+2=7 再 -2！",
+                "explanation": "等式性质 1 与 2 灵活搭配，两种路径都得到 x = 5！"
+              },
+              {
+                "subtype": "two_step",
+                "prompt": "动手化简天平，解出方程 4x + 8 = 24！",
+                "lx": 4,
+                "lc": 8,
+                "rx": 0,
+                "rc": 24,
+                "answer": 4,
+                "choices": [
+                  3,
+                  4,
+                  6
+                ],
+                "formula": "4x + 8 = 24 → x = 4",
+                "hint": "可以先两边 ÷4 得 x+2=6，也可以先两边 -8 得 4x=16！",
+                "explanation": "4x + 8 = 24，化简后唯一解是 x = 4！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g5-eq-03",
+          "title": "双侧未知数天平方程",
+          "subtitle": "天平左右两盘都有 x 时，先两边同减 x 或先消常数都可以！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.algebra_simple_equations",
+              "math.number_theory_factors_primes"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "equation_balance"
+            ]
+          },
+          "args": {
+            "mode": "equation_balance",
+            "title": "双侧未知数天平方程",
+            "theme": "meadow",
+            "rounds": [
+              {
+                "subtype": "both_sides",
+                "prompt": "天平两边都有 x！自由选择顺序消去 x 和常数，解方程 3x + 4 = x + 14！",
+                "lx": 3,
+                "lc": 4,
+                "rx": 1,
+                "rc": 14,
+                "answer": 5,
+                "choices": [
+                  4,
+                  5,
+                  6
+                ],
+                "formula": "3x + 4 = x + 14 → 2x = 10 → x = 5",
+                "hint": "选 k=1 点「两边 − kx」消掉右边的 x，再两边 -4 并 ÷2！",
+                "explanation": "两边同减 x 得 2x+4=14，再同减 4 得 2x=10，同除以 2 得 x=5！"
+              },
+              {
+                "subtype": "both_sides",
+                "prompt": "解出双侧方程 4x + 2 = 2x + 12（可先除 2、先减 2x 或先减 2）！",
+                "lx": 4,
+                "lc": 2,
+                "rx": 2,
+                "rc": 12,
+                "answer": 5,
+                "choices": [
+                  4,
+                  5,
+                  7
+                ],
+                "formula": "4x + 2 = 2x + 12 → 2x = 10 → x = 5",
+                "hint": "四项都是偶数，甚至可以先两边 ÷2 变成 2x+1=x+6 哦！",
+                "explanation": "任意合法顺序变换天平，最终都能解得 x = 5！"
+              },
+              {
+                "subtype": "both_sides",
+                "prompt": "用天平同步消元解出方程 5x + 3 = 2x + 18！",
+                "lx": 5,
+                "lc": 3,
+                "rx": 2,
+                "rc": 18,
+                "answer": 5,
+                "choices": [
+                  3,
+                  5,
+                  6
+                ],
+                "formula": "5x + 3 = 2x + 18 → 3x = 15 → x = 5",
+                "hint": "两边同减 2x 得 3x+3=18，再同减 3、同除 3！",
+                "explanation": "3x = 15，等分 3 份得 x = 5！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g5-eq-04",
+          "title": "负常数气球与反向加常数方程",
+          "subtitle": "粉色负气球向上拉！两边同时加砝码抵消负常数，解开方程！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.algebra_simple_equations",
+              "math.decimal_mul_div_billing"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "equation_balance"
+            ]
+          },
+          "args": {
+            "mode": "equation_balance",
+            "title": "负常数气球与反向加常数方程",
+            "theme": "ocean",
+            "rounds": [
+              {
+                "subtype": "two_step",
+                "prompt": "左边是 2x - 4 = 10（负气球 -4 向上拉），两边同加 4 抵消它再求 x！",
+                "lx": 2,
+                "lc": -4,
+                "rx": 0,
+                "rc": 10,
+                "answer": 7,
+                "choices": [
+                  6,
+                  7,
+                  8
+                ],
+                "formula": "2x - 4 = 10 → 2x = 14 → x = 7",
+                "hint": "选 k=4 点「两边 + k」把 -4 抵消成 0，再两边 ÷2！",
+                "explanation": "两边同加 4 得 2x=14，再同除以 2 得 x=7！"
+              },
+              {
+                "subtype": "two_step",
+                "prompt": "解方程 3x - 6 = 15（先两边 +6 或先两边 ÷3 都可以）！",
+                "lx": 3,
+                "lc": -6,
+                "rx": 0,
+                "rc": 15,
+                "answer": 7,
+                "choices": [
+                  5,
+                  7,
+                  9
+                ],
+                "formula": "3x - 6 = 15 → 3x = 21 → x = 7",
+                "hint": "先 +6 得 3x=21，或者先 ÷3 得 x-2=5 再 +2！",
+                "explanation": "无论先加后除还是先除后加，解都是 x = 7！"
+              },
+              {
+                "subtype": "both_sides",
+                "prompt": "解方程 4x - 5 = x + 13，把负气球和右侧 x 都整理干净！",
+                "lx": 4,
+                "lc": -5,
+                "rx": 1,
+                "rc": 13,
+                "answer": 6,
+                "choices": [
+                  5,
+                  6,
+                  8
+                ],
+                "formula": "4x - 5 = x + 13 → 3x = 18 → x = 6",
+                "hint": "两边 +5 抵消 -5，两边 -x 消掉右边的 x，再 ÷3！",
+                "explanation": "4x - 5 = x + 13 → 3x = 18 → x = 6！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "mlg-g5-eq-05",
+          "title": "几何图形列方程天平挑战",
+          "subtitle": "把多边形周长、面积关系放进天平，用等式性质求出未知边长！",
+          "domain": "math",
+          "kind": "template",
+          "template": "math_lab_g35",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.algebra_simple_equations",
+              "math.polygon_area_transformation"
+            ],
+            "tags": [
+              "math_logic",
+              "math_lab_g35",
+              "equation_balance"
+            ]
+          },
+          "args": {
+            "mode": "equation_balance",
+            "title": "几何图形列方程天平挑战",
+            "theme": "forest",
+            "rounds": [
+              {
+                "subtype": "geometry_eq",
+                "prompt": "长方形长 4 厘米、宽 x 厘米，周长 22 厘米即 2x + 8 = 22，求宽 x！",
+                "lx": 2,
+                "lc": 8,
+                "rx": 0,
+                "rc": 22,
+                "unit": "厘米",
+                "answer": 7,
+                "choices": [
+                  6,
+                  7,
+                  8
+                ],
+                "formula": "2x + 8 = 22 → 2x = 14 → x = 7",
+                "hint": "可以先两边 ÷2 得 x+4=11，或先两边 -8 得 2x=14！",
+                "explanation": "长方形周长 = 2×(长+宽)，2x+8=22 解得宽 x = 7 厘米！"
+              },
+              {
+                "subtype": "geometry_eq",
+                "prompt": "等腰三角形两腰都是 x 厘米，底边 6 厘米，周长 24 厘米即 2x + 6 = 24，求腰长 x！",
+                "lx": 2,
+                "lc": 6,
+                "rx": 0,
+                "rc": 24,
+                "unit": "厘米",
+                "answer": 9,
+                "choices": [
+                  8,
+                  9,
+                  10
+                ],
+                "formula": "2x + 6 = 24 → 2x = 18 → x = 9",
+                "hint": "两边同时减 6 再除以 2，或先除以 2 再减 3！",
+                "explanation": "2x + 6 = 24，解得每条腰长 x = 9 厘米！"
+              },
+              {
+                "subtype": "geometry_eq",
+                "prompt": "平行四边形底为 4 厘米、高为 x 厘米，面积等于底为 x 厘米、高为 1 厘米的矩形再加 21（4x = x + 21），求 x！",
+                "lx": 4,
+                "lc": 0,
+                "rx": 1,
+                "rc": 21,
+                "unit": "厘米",
+                "answer": 7,
+                "choices": [
+                  6,
+                  7,
+                  8
+                ],
+                "formula": "4x = x + 21 → 3x = 21 → x = 7",
+                "hint": "两边同时减 1 个 x 得 3x=21，再同时除以 3！",
+                "explanation": "4x = x + 21 → 3x = 21 → x = 7 厘米！"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1635 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>高阶计算与数论实验台（math_lab_g35）</title>
+<!--@kit-css-->
+<style>
+  .mlg-shell{width:100%;max-width:980px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,.75vh,8px);align-items:stretch;justify-content:center}
+  .mlg-prompt{flex:0 0 auto;background:rgba(255,252,242,.96);border-radius:18px;padding:clamp(5px,.75vh,9px) clamp(10px,1.8vw,18px);
+    font-size:clamp(13px,2.0vh,17.5px);font-weight:800;line-height:1.34;color:#342619;text-align:center;
+    box-shadow:0 4px 0 rgba(140,104,62,.2);border:2px solid #e2cfa8}
+  body[data-theme="night"] .mlg-prompt{background:rgba(24,32,68,.9);color:#fff6de;border-color:rgba(255,226,148,.4)}
+
+  .mlg-board{position:relative;flex:1 1 auto;min-height:140px;border-radius:22px;overflow-x:hidden;overflow-y:auto;
+    border:3px solid #d9c59d;background:linear-gradient(180deg,#fdf9ee 0%,#f2e7d0 100%);
+    box-shadow:0 6px 0 rgba(132,96,55,.2),0 10px 20px rgba(60,42,20,.1);
+    display:flex;flex-direction:column;padding:clamp(6px,.95vh,10px);gap:clamp(4px,.75vh,8px);color:#352718}
+  .mlg-board.mode-fraction{background:linear-gradient(180deg,#fff9f0 0%,#fae9cf 100%);border-color:#e0ad66}
+  .mlg-board.mode-decimal{background:linear-gradient(180deg,#eef8ff 0%,#dceffd 100%);border-color:#74b3df}
+  .mlg-board.mode-area{background:linear-gradient(180deg,#f3fbf2 0%,#e0f3de 100%);border-color:#82c086}
+  .mlg-board.mode-prime{background:linear-gradient(180deg,#f5f2ff 0%,#e6e0fb 100%);border-color:#9b88d6}
+  .mlg-board.mode-equation{background:linear-gradient(180deg,#fffaf0 0%,#f5e6cc 100%);border-color:#d49e56}
+  body[data-theme="night"] .mlg-board{background:linear-gradient(180deg,#232f62 0%,#303974 100%);border-color:rgba(255,228,158,.42);color:#fff8e6}
+
+  .mlg-steps{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;flex:0 0 auto}
+  .mlg-step{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:clamp(11px,1.55vh,13px);font-weight:800;
+    background:#efe4cc;color:#745939;border:1.5px solid #d4bc92}
+  .mlg-step.active{background:#d45b3e;color:#fff;border-color:#a33a22}
+  .mlg-step.done{background:#2f8554;color:#fff;border-color:#20633d}
+
+  .mlg-arena{flex:1 0 auto;min-height:105px;background:rgba(255,255,255,.82);border:2px solid rgba(160,128,84,.28);border-radius:18px;
+    padding:clamp(6px,.85vh,10px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,.7vh,7px);min-width:0}
+  body[data-theme="night"] .mlg-arena{background:rgba(18,24,54,.66);border-color:rgba(255,226,148,.28)}
+
+  .mlg-svg-wrap{width:100%;max-width:740px;display:flex;align-items:center;justify-content:center;min-width:0}
+  .mlg-svg-wrap svg{width:100%;height:auto;max-height:clamp(94px,19vh,164px);display:block;overflow:visible}
+
+  .mlg-ctrl-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;width:100%}
+  .mlg-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:#fff7e2;border:1.5px solid #dfbe82;
+    font-size:clamp(11.5px,1.65vh,14px);font-weight:800;color:#6c4616;text-align:center}
+  .mlg-pill.ok{background:#daf5e4;border-color:#2f8554;color:#1a5a36}
+  .mlg-pill.info{background:#e6f3ff;border-color:#4d9bd6;color:#1f5885}
+  .mlg-pill.warn{background:#ffe9e2;border-color:#d95b3d;color:#932914}
+  body[data-theme="night"] .mlg-pill{background:rgba(255,235,180,.15);color:#ffe9ad;border-color:rgba(255,226,148,.4)}
+
+  .mbtn{border:0;border-radius:14px;min-height:38px;min-width:40px;padding:4px clamp(9px,1.4vw,14px);cursor:pointer;font-family:inherit;
+    font-size:clamp(12.5px,1.8vh,15px);font-weight:800;color:#fff;background:linear-gradient(180deg,#e0674a,#be4429);
+    box-shadow:0 3px 0 #8c2c17;transition:transform .08s,box-shadow .08s,filter .15s;touch-action:manipulation;white-space:nowrap}
+  .mbtn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #8c2c17}
+  .mbtn.jade{background:linear-gradient(180deg,#4da876,#328255);box-shadow:0 3px 0 #215b3a}
+  .mbtn.sky{background:linear-gradient(180deg,#4c9cd8,#2d7bb6);box-shadow:0 3px 0 #1d5580}
+  .mbtn.gold{background:linear-gradient(180deg,#eda03e,#cc7b1a);box-shadow:0 3px 0 #93550d}
+  .mbtn.plum{background:linear-gradient(180deg,#8d67c8,#6b45a8);box-shadow:0 3px 0 #4a2c79}
+  .mbtn.paper{background:#fffbf0;color:#4a341e;border:2px solid #d5ba8d;box-shadow:0 3px 0 #bfa273}
+  .mbtn.selected{outline:3px solid #2f8554;background:#daf5e4;color:#1a5a36;border-color:#2f8554}
+  .mbtn:disabled{opacity:.42;cursor:not-allowed}
+  .mbtn.glow{animation:mlgPulse 1.05s ease-in-out infinite}
+  @keyframes mlgPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+  @keyframes mlgShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .shake{animation:mlgShake .32s ease}
+
+  /* 答题解锁区 */
+  .mlg-answer-box{flex:0 0 auto;border-radius:16px;padding:clamp(5px,.8vh,9px) clamp(8px,1.4vw,14px);
+    background:rgba(255,253,245,.94);border:2px dashed #d3b482;display:flex;flex-direction:column;gap:5px;align-items:center}
+  .mlg-answer-box.unlocked{border-style:solid;border-color:#3a9360;background:linear-gradient(180deg,#f5fff8 0%,#e9faef 100%)}
+  body[data-theme="night"] .mlg-answer-box{background:rgba(22,30,64,.82);border-color:rgba(255,226,148,.4);color:#fff8e6}
+  .mlg-lock-msg{font-size:clamp(11.5px,1.7vh,14px);font-weight:800;color:#825a26;text-align:center}
+  .mlg-answer-box.unlocked .mlg-lock-msg{color:#1f683d}
+  body[data-theme="night"] .mlg-lock-msg{color:#ffe49b}
+  .mlg-choices{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.5vw,14px);flex-wrap:wrap;width:100%}
+  .mlg-choice{min-width:clamp(74px,16vw,108px);min-height:42px;padding:5px 14px;border-radius:16px;border:2.5px solid #d4b077;
+    background:linear-gradient(180deg,#fffdf6,#f9ecd0);color:#3a2714;font-family:inherit;font-size:clamp(15px,2.3vh,20px);font-weight:900;
+    cursor:pointer;box-shadow:0 4px 0 #c29e65;transition:all .12s;touch-action:manipulation}
+  .mlg-choice:hover:not(:disabled){background:#fff3d4;transform:translateY(-1px)}
+  .mlg-choice:disabled{opacity:.42;cursor:not-allowed}
+  .mlg-choice.ok{background:#daf5e4;border-color:#2f8554;color:#175431;box-shadow:0 3px 0 #236941}
+  .mlg-choice.err{background:#ffe5e0;border-color:#c94132;color:#8c2216}
+
+  .mlg-note{width:100%;background:rgba(47,133,84,.12);border-left:4px solid #2f8554;border-radius:12px;padding:5px 10px;
+    font-size:clamp(11.5px,1.7vh,14px);line-height:1.38;color:#1e4d32;font-weight:800;text-align:left}
+  body[data-theme="night"] .mlg-note{background:rgba(110,210,150,.18);color:#defae8}
+
+  .mlg-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .mlg-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;flex:1 1 auto}
+
+  /* 分数切分条 */
+  .frac-bar-row{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:680px}
+  .frac-label{min-width:56px;text-align:right;font-size:clamp(13px,2vh,17px);font-weight:900;color:#7a4814}
+  body[data-theme="night"] .frac-label{color:#ffe599}
+  .frac-strip{flex:1 1 auto;display:flex;height:clamp(34px,5.6vh,46px);border-radius:12px;overflow:hidden;border:2.5px solid #9a6933;background:#fff8ea;box-shadow:0 3px 0 rgba(154,105,51,.24)}
+  .frac-seg{flex:1 1 0;border:0;border-right:1.5px solid rgba(154,105,51,.45);background:#fffdf6;cursor:pointer;transition:background .15s;padding:0;min-width:0}
+  .frac-seg:last-child{border-right:0}
+  .frac-seg.fill-a{background:linear-gradient(180deg,#ffad5c,#ef7f2b)}
+  .frac-seg.fill-b{background:linear-gradient(180deg,#67c3f0,#3a93cf)}
+  .frac-seg.fill-res{background:linear-gradient(180deg,#6ed489,#3ca35c)}
+  .frac-seg.fill-cut{background:repeating-linear-gradient(45deg,#ffe2db,#ffe2db 5px,#ffbfb0 5px,#ffbfb0 10px)}
+
+  /* 小数点位值滑轨表 */
+  .dec-table{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;max-width:660px}
+  .dec-col{display:flex;flex-direction:column;align-items:center;border-radius:12px;padding:4px 2px;background:#fff;border:2px solid #b5d6ee;position:relative}
+  .dec-col.int-part{background:#f7fbff}
+  .dec-col.frac-part{background:#fffaf0;border-color:#e5c58e}
+  .dec-col.ones-col{border-color:#2d7bb6;box-shadow:0 0 0 2px rgba(45,123,182,.2)}
+  .dec-col .pos-name{font-size:clamp(9.5px,1.35vh,12px);font-weight:800;color:#4a6f8a;line-height:1.1}
+  .dec-col .pos-digit{font-size:clamp(18px,3vh,26px);font-weight:900;color:#1e3a52;line-height:1.25}
+  .dec-dot-badge{display:inline-flex;align-items:center;justify-content:center;padding:2px 12px;border-radius:999px;background:#2d7bb6;color:#fff;font-size:clamp(16px,2.6vh,22px);font-weight:900;letter-spacing:1px}
+  .dec-rail-track{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;flex-wrap:wrap}
+
+  /* 运算律结合律积木 */
+  .assoc-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+  .assoc-card{min-width:68px;padding:8px 14px;border-radius:16px;border:2.5px solid #82b586;background:#fffdf6;font-size:clamp(18px,2.8vh,24px);font-weight:900;color:#2a5c32;box-shadow:0 4px 0 rgba(90,150,95,.25)}
+  .assoc-card.golden{border-color:#e09a26;background:linear-gradient(180deg,#fff6d6,#ffe291);color:#7a4906;box-shadow:0 4px 0 #c9861b}
+
+  /* 埃拉托斯特尼百数筛网 */
+  .sieve-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;width:100%;max-width:620px}
+  .sieve-cell{border:1.5px solid #c5bae8;border-radius:8px;background:#fff;color:#342a59;font-family:inherit;
+    font-size:clamp(11px,1.55vh,14px);font-weight:900;min-height:clamp(24px,3.6vh,32px);padding:1px;cursor:pointer;
+    transition:all .14s;touch-action:manipulation}
+  .sieve-cell:hover:not(:disabled){filter:brightness(.96)}
+  .sieve-cell.one-out{background:#e5e3ec;color:#9994a8;text-decoration:line-through;border-color:#ccc8d8}
+  .sieve-cell.crossed{background:#f0ecf9;color:#a79ec2;text-decoration:line-through;border-color:#d8d1eb}
+  .sieve-cell.prime-base{background:linear-gradient(180deg,#ffd76a,#f4a62a);color:#5c3400;border-color:#c97c10;box-shadow:0 2px 0 #b86f0c}
+  .sieve-cell.prime-gold{background:linear-gradient(180deg,#ffe999,#ffc947);color:#5a3300;border-color:#cf8614}
+  .sieve-cell.mark-a{background:#d7eeff;border-color:#3a89c9;color:#144d7a}
+  .sieve-cell.mark-b{background:#ffe8d1;border-color:#df822c;color:#7a3e08}
+  .sieve-cell.mark-both{background:linear-gradient(180deg,#9de8ae,#53bf6f);border-color:#23753b;color:#0e451e;box-shadow:0 0 0 2px rgba(47,133,84,.3)}
+  .sieve-cell.mark-best{background:linear-gradient(180deg,#ffe46b,#f5a623);border-color:#b86b08;color:#4f2800;box-shadow:0 0 0 2.5px #2f8554}
+
+  /* 等式代数天平 */
+  .eq-expr-bar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;width:100%}
+  .eq-expr{padding:4px 16px;border-radius:14px;background:#fff8e6;border:2.5px solid #d49e56;font-size:clamp(17px,2.7vh,24px);font-weight:900;color:#4f2e09;letter-spacing:.5px}
+  .eq-expr.solved{background:#daf5e4;border-color:#2f8554;color:#15522e}
+  .eq-history{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;width:100%}
+  .eq-chip{font-size:clamp(10.5px,1.45vh,12px);font-weight:800;padding:2px 8px;border-radius:999px;background:#f3e6cc;color:#6b4a1e;border:1px solid #d6bc8e}
+  .eq-num-bar{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
+  .eq-num-chip{min-width:34px;min-height:32px;padding:2px 8px;border-radius:10px;border:2px solid #d4b077;background:#fffdf6;color:#4f2e09;
+    font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;touch-action:manipulation}
+  .eq-num-chip.active{background:#d45b3e;color:#fff;border-color:#9e371e}
+  .mode-equation .mlg-board{gap:4px;padding:5px 8px}
+  .mode-equation .mlg-arena{padding:4px 8px;gap:3px;min-height:0;flex:1 0 auto}
+  .mode-equation .mlg-svg-wrap svg{max-height:clamp(62px,10.5vh,84px)}
+  .mode-equation .mbtn{min-height:32px;padding:3px 10px;font-size:clamp(11.5px,1.55vh,13.5px)}
+  .mode-equation .eq-num-chip{min-width:28px;min-height:26px;font-size:12px;padding:1px 6px}
+  .mode-equation .eq-expr{font-size:clamp(15px,2.2vh,20px);padding:2px 12px}
+  .mode-equation .mlg-answer-box{padding:4px 10px;gap:4px}
+  .mode-equation .mlg-choice{min-height:36px;font-size:clamp(14px,2vh,18px);padding:3px 12px}
+  .mode-prime .sieve-grid.dense{gap:2px}
+  .mode-prime .sieve-grid.dense .sieve-cell{min-height:clamp(20px,2.85vh,26px);font-size:clamp(10px,1.35vh,12.5px);border-radius:6px}
+
+  @media (max-width: 520px){
+    .mlg-prompt{font-size:12.5px;padding:5px 9px}
+    .mlg-board{padding:5px;gap:4px}
+    .mlg-arena{padding:5px 4px;gap:4px}
+    .mlg-svg-wrap svg{max-height:112px}
+    .mbtn{min-height:34px;padding:3px 9px;font-size:12px;white-space:normal;line-height:1.18}
+    .mlg-choice{min-width:66px;min-height:38px;font-size:15px;padding:4px 10px}
+    .dec-col .pos-digit{font-size:16px}
+    .dec-col .pos-name{font-size:9px}
+    .sieve-grid{gap:2px}
+    .sieve-cell{min-height:22px;font-size:10.5px;border-radius:6px}
+    .mode-prime .sieve-grid.dense .sieve-cell{min-height:19px;font-size:9.5px}
+    .eq-expr{font-size:16px;padding:3px 12px}
+    .eq-num-chip{min-width:30px;min-height:28px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="math-lab-g35"><div class="main" id="main"></div></div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var cfg = null;
+  var argsRaw = null;
+  var run = null;
+  var main = null;
+  var roundIdx = 0;
+  var completed = false;
+  var advancing = false;
+  var activeRoundState = {};
+
+  var MODE_DEFAULTS = {
+    fraction_lab: {
+      title: "分数切分通分器",
+      cls: "mode-fraction",
+      intro: "动手切分披萨和巧克力条，亲眼看见等分、约分与通分的奥秘！",
+      takeaway: "太棒啦！分数等分、约分、通分比较与异分母加减你全都掌握了！"
+    },
+    decimal_rail: {
+      title: "小数点滑轨实验室",
+      cls: "mode-decimal",
+      intro: "左右滑动十进位值表上的魔法小数点，探索放大缩小与小数四则运算！",
+      takeaway: "真厉害！小数点滑轨和小数加减乘除全都难不倒你！"
+    },
+    area_distributive: {
+      title: "乘法分配律矩形拼合",
+      cls: "mode-area",
+      intro: "把大矩形拆开或把两块同高矩形拼合，用面积一眼看懂运算律！",
+      takeaway: "超赞！乘法分配律与结合律拆拼巧算已经被你彻底吃透！"
+    },
+    prime_sieve: {
+      title: "埃拉托斯特尼质数筛网",
+      cls: "mode-prime",
+      intro: "在百数表上点亮质数并动画筛除倍数，探索质合数、公因数与公倍数！",
+      takeaway: "了不起！质数筛法、最大公因数和最小公倍数你都玩转啦！"
+    },
+    equation_balance: {
+      title: "等式代数天平实验室",
+      cls: "mode-equation",
+      intro: "在天平两端同步加减或等分，用任意合法等式性质解出未知数 x！",
+      takeaway: "满分代数大师！你用真正的等式性质解开了所有天平方程！"
+    }
+  };
+
+  function gcd(a, b) {
+    a = Math.abs(Math.round(a));
+    b = Math.abs(Math.round(b));
+    while (b) { var t = a % b; a = b; b = t; }
+    return a || 1;
+  }
+  function lcm(a, b) { return Math.abs(a * b) / gcd(a, b); }
+
+  function escHtml(s) {
+    return String(s === undefined || s === null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  /* 精确十进制字符串位移（无 IEEE-754 浮点误差） */
+  function shiftDecimalString(str, steps) {
+    var clean = String(str).trim();
+    var neg = clean.charAt(0) === "-";
+    if (neg) clean = clean.slice(1);
+    var parts = clean.split(".");
+    var intPart = parts[0] || "0";
+    var fracPart = parts[1] || "";
+    var digits = intPart + fracPart;
+    var dotPos = intPart.length + steps;
+    while (dotPos <= 0) { digits = "0" + digits; dotPos += 1; }
+    while (dotPos > digits.length) { digits = digits + "0"; }
+    var newInt = digits.slice(0, dotPos).replace(/^0+(?=\d)/, "") || "0";
+    var newFrac = digits.slice(dotPos).replace(/0+$/, "");
+    var out = newFrac ? (newInt + "." + newFrac) : newInt;
+    return (neg && out !== "0") ? ("-" + out) : out;
+  }
+
+  function formatDecimalPlaceDigits(str) {
+    var s = String(str).trim();
+    var parts = s.split(".");
+    var intP = (parts[0] || "0").replace(/^0+(?=\d)/, "") || "0";
+    var fracP = parts[1] || "";
+    var paddedInt = ("0000" + intP).slice(-4);
+    var paddedFrac = (fracP + "000").slice(0, 3);
+    var leadZero = true;
+    var cols = [];
+    var names = ["千位", "百位", "十位", "个位", "十分位", "百分位", "千分位"];
+    for (var i = 0; i < 4; i++) {
+      var ch = paddedInt.charAt(i);
+      if (ch !== "0" || i === 3) leadZero = false;
+      cols.push({ name: names[i], digit: leadZero ? "" : ch, isInt: true, isOnes: i === 3 });
+    }
+    var lastNonZeroFrac = -1;
+    for (var j = 2; j >= 0; j--) {
+      if (paddedFrac.charAt(j) !== "0") { lastNonZeroFrac = j; break; }
+    }
+    for (var k = 0; k < 3; k++) {
+      cols.push({ name: names[4 + k], digit: k <= lastNonZeroFrac ? paddedFrac.charAt(k) : "", isInt: false, isOnes: false });
+    }
+    return cols;
+  }
+
+  /* ==================== 前后端同构：等式代数天平状态机 ==================== */
+  function formatSide(xCoef, cVal) {
+    var parts = [];
+    if (xCoef !== 0) {
+      if (xCoef === 1) parts.push("x");
+      else if (xCoef === -1) parts.push("-x");
+      else parts.push(String(xCoef) + "x");
+    }
+    if (cVal !== 0 || parts.length === 0) {
+      if (parts.length === 0) parts.push(String(cVal));
+      else if (cVal > 0) parts.push("+ " + String(cVal));
+      else parts.push("- " + String(Math.abs(cVal)));
+    }
+    return parts.join(" ");
+  }
+
+  function formatEquation(st) {
+    return formatSide(st.lx, st.lc) + " = " + formatSide(st.rx, st.rc);
+  }
+
+  function isEquationSolved(st) {
+    return (st.lx === 1 && st.lc === 0 && st.rx === 0) ||
+           (st.rx === 1 && st.rc === 0 && st.lx === 0);
+  }
+
+  function solvedEquationValue(st) {
+    if (st.lx === 1 && st.lc === 0 && st.rx === 0) return st.rc;
+    if (st.rx === 1 && st.rc === 0 && st.lx === 0) return st.lc;
+    return null;
+  }
+
+  function applyEquationStep(st, op, val, bothSides) {
+    if (bothSides === false) {
+      return {
+        ok: false,
+        state: st,
+        message: "天平倾斜啦！只动一边会破坏等式平衡，必须两边同时做相同的变化！"
+      };
+    }
+    var v = Number(val);
+    if (!isFinite(v) || Math.floor(v) !== v) {
+      return { ok: false, state: st, message: "请输入正整数操作数！" };
+    }
+    if (op === "add_const") {
+      if (v <= 0 || v > 50) return { ok: false, state: st, message: "两边同加的数需在 1~50 之间。" };
+      return { ok: true, state: { lx: st.lx, lc: st.lc + v, rx: st.rx, rc: st.rc + v }, label: "两边 + " + v, message: "两边同时加 " + v + "，天平依然平衡！" };
+    }
+    if (op === "sub_const") {
+      if (v <= 0 || v > 50) return { ok: false, state: st, message: "两边同减的数需在 1~50 之间。" };
+      return { ok: true, state: { lx: st.lx, lc: st.lc - v, rx: st.rx, rc: st.rc - v }, label: "两边 - " + v, message: "两边同时减 " + v + "，天平依然平衡！" };
+    }
+    if (op === "add_x") {
+      if (v <= 0 || v > 12) return { ok: false, state: st, message: "两边同加的 x 数量需在 1~12 之间。" };
+      return { ok: true, state: { lx: st.lx + v, lc: st.lc, rx: st.rx + v, rc: st.rc }, label: "两边 + " + (v === 1 ? "x" : v + "x"), message: "两边同时加 " + v + " 个 x，天平依然平衡！" };
+    }
+    if (op === "sub_x") {
+      if (v <= 0 || v > 12) return { ok: false, state: st, message: "两边同减的 x 数量需在 1~12 之间。" };
+      return { ok: true, state: { lx: st.lx - v, lc: st.lc, rx: st.rx - v, rc: st.rc }, label: "两边 - " + (v === 1 ? "x" : v + "x"), message: "两边同时减 " + v + " 个 x，天平依然平衡！" };
+    }
+    if (op === "div_both") {
+      if (v < 2 || v > 12) return { ok: false, state: st, message: "两边同除以的数需在 2~12 之间（除数不能为 0 或 1）。" };
+      if (st.lx % v !== 0 || st.lc % v !== 0 || st.rx % v !== 0 || st.rc % v !== 0) {
+        return { ok: false, state: st, message: "天平上有项不能被 " + v + " 整除哦！可以先同时加减常数再等分。" };
+      }
+      return { ok: true, state: { lx: st.lx / v, lc: st.lc / v, rx: st.rx / v, rc: st.rc / v }, label: "两边 ÷ " + v, message: "两边同时除以 " + v + " 等分，天平依然平衡！" };
+    }
+    if (op === "mul_both") {
+      if (v < 2 || v > 6) return { ok: false, state: st, message: "两边同乘的倍数需在 2~6 之间。" };
+      var nx = { lx: st.lx * v, lc: st.lc * v, rx: st.rx * v, rc: st.rc * v };
+      if (Math.max(Math.abs(nx.lx), Math.abs(nx.rx)) > 20 || Math.max(Math.abs(nx.lc), Math.abs(nx.rc)) > 120) {
+        return { ok: false, state: st, message: "乘完后砝码太多啦，试试减法或除法化简吧！" };
+      }
+      return { ok: true, state: nx, label: "两边 × " + v, message: "两边同时乘以 " + v + "，天平依然平衡！" };
+    }
+    return { ok: false, state: st, message: "未知操作。" };
+  }
+
+  function reportProgress(extra) {
+    if (!cfg) return;
+    var payload = {
+      template: "math_lab_g35",
+      mode: cfg.mode,
+      round: roundIdx + 1,
+      total_rounds: cfg.rounds.length,
+      completed: completed,
+      state: activeRoundState
+    };
+    if (extra) Object.keys(extra).forEach(function (k) { payload[k] = extra[k]; });
+    Kit.reportState(payload);
+  }
+
+  function speakText(text) {
+    if (!text) return;
+    Kit.speak(String(text), "zh-CN", { userInitiated: true });
+  }
+
+  function nextRoundOrFinish() {
+    if (completed || advancing) return;
+    if (roundIdx + 1 < cfg.rounds.length) {
+      advancing = true;
+      Kit.later(function () {
+        roundIdx += 1;
+        advancing = false;
+        renderRound();
+      }, 820);
+    } else {
+      completed = true;
+      Kit.progress(cfg.rounds.length, cfg.rounds.length);
+      Kit.confetti(34);
+      Kit.sfx.ok();
+      Kit.bobo("happy", 900);
+      var msg = cfg.takeaway || MODE_DEFAULTS[cfg.mode].takeaway;
+      Kit.flash("全关通过！");
+      Kit.say(msg, { text: msg, speak: true });
+      reportProgress({ completed: true });
+      if (run) {
+        run.finish({
+          completed: true,
+          mode: cfg.mode,
+          rounds_completed: cfg.rounds.length,
+          title: cfg.title
+        });
+      }
+    }
+  }
+
+  /* 公共两步骨架：Step1 动手实验解锁 → Step2 验证答题通关 */
+  function createTwoStepShell(board, round) {
+    var stepsEl = Kit.h("div", { class: "mlg-steps" });
+    var arena = Kit.h("div", { class: "mlg-arena", testid: "mlg-arena" });
+    var ansBox = Kit.h("div", { class: "mlg-answer-box", testid: "mlg-answer-box" });
+    var lockMsg = Kit.h("div", { class: "mlg-lock-msg", testid: "mlg-lock-msg", text: "【第 1 步】先动手操作上方数学实验教具，验证后再解锁答题！" });
+    var choicesRow = Kit.h("div", { class: "mlg-choices", testid: "mlg-choices" });
+    var noteBox = Kit.h("div", { class: "mlg-note", style: "display:none", testid: "mlg-explain" });
+    ansBox.append(lockMsg, choicesRow, noteBox);
+    board.append(stepsEl, arena, ansBox);
+
+    var unlocked = false;
+    var solved = false;
+    var choiceBtns = [];
+    var unitStr = round.unit ? (" " + round.unit) : "";
+
+    function renderSteps() {
+      stepsEl.innerHTML = "";
+      stepsEl.appendChild(Kit.h("span", { class: "mlg-step " + (unlocked ? "done" : "active"), text: unlocked ? "① 动手实验 ✓" : "① 动手做实验" }));
+      stepsEl.appendChild(Kit.h("span", { class: "mlg-step " + (solved ? "done" : (unlocked ? "active" : "")), text: solved ? "② 结论通关 ✓" : "② 选结论通关" }));
+    }
+
+    (round.choices || []).forEach(function (val) {
+      var valStr = String(val);
+      var btn = Kit.h("button", {
+        class: "mlg-choice",
+        type: "button",
+        disabled: true,
+        testid: "mlg-choice-" + valStr,
+        text: valStr + unitStr
+      });
+      btn.addEventListener("click", function () {
+        if (!unlocked || solved || completed) return;
+        run.touch();
+        if (valStr === String(round.answer)) {
+          solved = true;
+          btn.classList.add("ok");
+          choiceBtns.forEach(function (b) { b.disabled = true; });
+          renderSteps();
+          noteBox.style.display = "block";
+          noteBox.textContent = "✨ 算式：" + round.formula + " — " + round.explanation;
+          Kit.sfx.step(roundIdx + 3);
+          Kit.bobo("happy", 600);
+          Kit.flash("答对啦！");
+          activeRoundState.solved = true;
+          reportProgress({ solved: true });
+          nextRoundOrFinish();
+        } else {
+          btn.classList.add("err", "shake");
+          run.wrong({ selected: valStr, expected: String(round.answer) });
+          Kit.sfx.soft();
+          Kit.flash("再观察一下上方实验台哦！", true);
+          Kit.later(function () { btn.classList.remove("shake"); }, 360);
+        }
+      });
+      choiceBtns.push(btn);
+      choicesRow.appendChild(btn);
+    });
+
+    renderSteps();
+    return {
+      arena: arena,
+      unlock: function (msg) {
+        if (unlocked) return;
+        unlocked = true;
+        ansBox.classList.add("unlocked");
+        lockMsg.textContent = "✓ " + (msg || "实验验证成功！现在选出正确结论吧！");
+        choiceBtns.forEach(function (b) { b.disabled = false; });
+        renderSteps();
+        Kit.sfx.pop();
+        activeRoundState.unlocked = true;
+        reportProgress({ unlocked: true });
+      },
+      isUnlocked: function () { return unlocked; }
+    };
+  }
+
+  /* ==================== 教具 ①：分数切分通分器（fraction_lab） ==================== */
+  function buildPizzaSvg(den, filledCount, fillColor, strokeColor) {
+    var cx = 66, cy = 66, r = 54;
+    var parts = ['<svg viewBox="0 0 132 132" aria-hidden="true">'];
+    parts.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 5) + '" fill="#e8b878" stroke="#b57a34" stroke-width="2.5"/>');
+    for (var i = 0; i < den; i++) {
+      var a0 = -Math.PI / 2 + (2 * Math.PI * i) / den;
+      var a1 = -Math.PI / 2 + (2 * Math.PI * (i + 1)) / den;
+      var x0 = (cx + r * Math.cos(a0)).toFixed(2);
+      var y0 = (cy + r * Math.sin(a0)).toFixed(2);
+      var x1 = (cx + r * Math.cos(a1)).toFixed(2);
+      var y1 = (cy + r * Math.sin(a1)).toFixed(2);
+      var large = (a1 - a0) > Math.PI ? 1 : 0;
+      var filled = i < filledCount;
+      var d = "M" + cx + "," + cy + " L" + x0 + "," + y0 + " A" + r + "," + r + " 0 " + large + ",1 " + x1 + "," + y1 + " Z";
+      parts.push('<path data-slice="' + i + '" d="' + d + '" fill="' + (filled ? fillColor : "#fff8e8") + '" stroke="' + strokeColor + '" stroke-width="2" style="cursor:pointer"/>');
+    }
+    parts.push("</svg>");
+    return parts.join("");
+  }
+
+  function renderFractionLab(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var sub = round.subtype;
+    var shape = round.shape || "choco";
+    activeRoundState = { subtype: sub, shape: shape };
+
+    var statusPill = Kit.h("div", { class: "mlg-pill info", testid: "mlg-frac-status" });
+    var visualBox = Kit.h("div", { style: "width:100%;display:flex;flex-direction:column;align-items:center;gap:6px" });
+    var ctrlRow = Kit.h("div", { class: "mlg-ctrl-row" });
+    arena.append(statusPill, visualBox, ctrlRow);
+
+    if (sub === "build") {
+      var curDen = Math.max(2, round.target_den - 2);
+      if (curDen === round.target_den) curDen = Math.min(12, round.target_den + 1);
+      var curNum = 0;
+
+      function redrawBuild() {
+        visualBox.innerHTML = "";
+        activeRoundState.curDen = curDen;
+        activeRoundState.curNum = curNum;
+        if (shape === "pizza") {
+          var wrap = Kit.h("div", { class: "mlg-svg-wrap", style: "max-width:168px" });
+          wrap.innerHTML = buildPizzaSvg(curDen, curNum, "#ff9b45", "#a86420");
+          wrap.querySelectorAll("[data-slice]").forEach(function (el) {
+            var idx = Number(el.getAttribute("data-slice"));
+            el.setAttribute("data-testid", "mlg-frac-slice-" + idx);
+            el.addEventListener("click", function () {
+              run.touch();
+              curNum = (idx + 1 === curNum) ? idx : (idx + 1);
+              Kit.sfx.tap();
+              redrawBuild();
+            });
+          });
+          visualBox.appendChild(wrap);
+        } else {
+          var row = Kit.h("div", { class: "frac-bar-row" });
+          row.appendChild(Kit.h("span", { class: "frac-label", text: curNum + "/" + curDen }));
+          var strip = Kit.h("div", { class: "frac-strip" });
+          for (var i = 0; i < curDen; i++) {
+            (function (idx) {
+              var seg = Kit.h("button", {
+                type: "button",
+                class: "frac-seg" + (idx < curNum ? " fill-a" : ""),
+                testid: "mlg-frac-slice-" + idx
+              });
+              seg.addEventListener("click", function () {
+                run.touch();
+                curNum = (idx + 1 === curNum) ? idx : (idx + 1);
+                Kit.sfx.tap();
+                redrawBuild();
+              });
+              strip.appendChild(seg);
+            })(i);
+          }
+          row.appendChild(strip);
+          visualBox.appendChild(row);
+        }
+        var ok = (curDen === round.target_den && curNum === round.target_num);
+        statusPill.className = "mlg-pill " + (ok ? "ok" : "info");
+        statusPill.textContent = ok
+          ? ("已切分并涂好 " + curNum + "/" + curDen + "！去选答案吧")
+          : ("当前：" + curNum + "/" + curDen + "（先切分到 " + round.target_den + " 等份，再点击涂出 " + round.target_num + " 份）");
+        if (ok) shell.unlock("太棒了！分母切对、分子也涂对啦！");
+      }
+
+      var bDec = Kit.h("button", { class: "mbtn paper", type: "button", testid: "mlg-frac-den-dec", text: "切分份数 -1" });
+      var bInc = Kit.h("button", { class: "mbtn gold", type: "button", testid: "mlg-frac-den-inc", text: "切分份数 +1" });
+      var bPaint = Kit.h("button", { class: "mbtn jade", type: "button", testid: "mlg-frac-paint-inc", text: "★ 涂色 +1 份" });
+      bDec.addEventListener("click", function () {
+        if (curDen > 2) { curDen -= 1; curNum = Math.min(curNum, curDen); Kit.sfx.tap(); redrawBuild(); }
+      });
+      bInc.addEventListener("click", function () {
+        if (curDen < 16) { curDen += 1; Kit.sfx.tap(); redrawBuild(); }
+      });
+      bPaint.addEventListener("click", function () {
+        if (curNum < curDen) { curNum += 1; Kit.sfx.tap(); redrawBuild(); }
+      });
+      ctrlRow.append(bDec, bInc, bPaint);
+      redrawBuild();
+      return;
+    }
+
+    if (sub === "simplify") {
+      var curN = round.num_a;
+      var curD = round.den_a;
+      var targetG = gcd(round.num_a, round.den_a);
+      var targetN = round.num_a / targetG;
+      var targetD = round.den_a / targetG;
+
+      function redrawSimplify() {
+        visualBox.innerHTML = "";
+        activeRoundState.curN = curN;
+        activeRoundState.curD = curD;
+
+        function makeRow(lbl, n, d, cls) {
+          var row = Kit.h("div", { class: "frac-bar-row" });
+          row.appendChild(Kit.h("span", { class: "frac-label", text: lbl }));
+          var st = Kit.h("div", { class: "frac-strip" });
+          for (var i = 0; i < d; i++) {
+            st.appendChild(Kit.h("div", { class: "frac-seg" + (i < n ? (" " + cls) : "") }));
+          }
+          row.appendChild(st);
+          return row;
+        }
+        visualBox.appendChild(makeRow("原 " + round.num_a + "/" + round.den_a, round.num_a, round.den_a, "fill-a"));
+        visualBox.appendChild(makeRow("现 " + curN + "/" + curD, curN, curD, "fill-res"));
+
+        var done = (curN === targetN && curD === targetD);
+        statusPill.className = "mlg-pill " + (done ? "ok" : "info");
+        statusPill.textContent = done
+          ? ("已约分为最简分数 " + curN + "/" + curD + "（涂色长度完全相等！）")
+          : ("当前分数 " + curN + "/" + curD + "，点击公因数把分子分母同时除以它！");
+        if (done) shell.unlock("约分完成！面积不变、份数最简！");
+      }
+
+      [2, 3, 4, 5, 6].forEach(function (d) {
+        var b = Kit.h("button", { class: "mbtn sky", type: "button", testid: "mlg-frac-div-" + d, text: "分子分母 ÷" + d });
+        b.addEventListener("click", function () {
+          run.touch();
+          if (curN % d === 0 && curD % d === 0) {
+            curN = curN / d;
+            curD = curD / d;
+            Kit.sfx.step(2);
+            redrawSimplify();
+          } else {
+            b.classList.add("shake");
+            Kit.sfx.soft();
+            Kit.flash(curN + " 和 " + curD + " 不能同时被 " + d + " 整除哦！", true);
+            Kit.later(function () { b.classList.remove("shake"); }, 340);
+          }
+        });
+        ctrlRow.appendChild(b);
+      });
+      redrawSimplify();
+      return;
+    }
+
+    if (sub === "compare" || sub === "add_sub") {
+      var commonDen = lcm(round.den_a, round.den_b);
+      var alreadySame = (round.den_a === round.den_b);
+      var unified = alreadySame;
+      var combined = false;
+
+      function redrawDual() {
+        visualBox.innerHTML = "";
+        var da = unified ? commonDen : round.den_a;
+        var na = unified ? (round.num_a * (commonDen / round.den_a)) : round.num_a;
+        var db = unified ? commonDen : round.den_b;
+        var nb = unified ? (round.num_b * (commonDen / round.den_b)) : round.num_b;
+        activeRoundState.unified = unified;
+        activeRoundState.combined = combined;
+
+        function makeRow(lbl, n, d, cls, cutStart) {
+          var row = Kit.h("div", { class: "frac-bar-row" });
+          row.appendChild(Kit.h("span", { class: "frac-label", text: lbl }));
+          var st = Kit.h("div", { class: "frac-strip" });
+          for (var i = 0; i < d; i++) {
+            var c = "frac-seg";
+            if (cutStart !== undefined && i >= cutStart && i < n) c += " fill-cut";
+            else if (i < n) c += " " + cls;
+            st.appendChild(Kit.h("div", { class: c }));
+          }
+          row.appendChild(st);
+          return row;
+        }
+
+        visualBox.appendChild(makeRow(na + "/" + da, na, da, "fill-a"));
+        visualBox.appendChild(makeRow(nb + "/" + db, nb, db, "fill-b"));
+
+        if (sub === "add_sub" && combined) {
+          var resNum = round.op === "+" ? (na + nb) : (na - nb);
+          var barDen = Math.max(commonDen, resNum);
+          if (round.op === "+") {
+            visualBox.appendChild(makeRow("和 " + resNum + "/" + commonDen, resNum, barDen, "fill-res"));
+          } else {
+            visualBox.appendChild(makeRow("差 " + resNum + "/" + commonDen, na, commonDen, "fill-res", resNum));
+          }
+        }
+
+        if (sub === "compare") {
+          if (unified && combined) {
+            statusPill.className = "mlg-pill ok";
+            statusPill.textContent = "通分对齐完成：" + na + "/" + commonDen + " 对比 " + nb + "/" + commonDen + "，一眼看清大小！";
+            shell.unlock("分子大小清清楚楚，选出正确比较符号吧！");
+          } else if (!unified) {
+            statusPill.className = "mlg-pill info";
+            statusPill.textContent = "分母不同（" + round.den_a + " 和 " + round.den_b + "），先通分切到最小公倍数 " + commonDen + " 份！";
+          } else {
+            statusPill.className = "mlg-pill info";
+            statusPill.textContent = "两块都是 " + commonDen + " 等份，点击「对齐比较刻度」看涂色长度！";
+          }
+        } else {
+          if (unified && combined) {
+            var rn = round.op === "+" ? (na + nb) : (na - nb);
+            var g = gcd(rn, commonDen);
+            var simpText = g > 1 ? ("（可约分为 " + (rn / g) + (commonDen / g === 1 ? "" : ("/" + (commonDen / g))) + "）") : "";
+            statusPill.className = "mlg-pill ok";
+            statusPill.textContent = "合成结果：" + rn + "/" + commonDen + simpText;
+            shell.unlock("拼盘计算完成，选出最简结果吧！");
+          } else if (!unified) {
+            statusPill.className = "mlg-pill info";
+            statusPill.textContent = "异分母不能直接加减，先通分切成相同的 " + commonDen + " 等份！";
+          } else {
+            statusPill.className = "mlg-pill info";
+            statusPill.textContent = "分母相同啦！点击按钮" + (round.op === "+" ? "把涂色块拼在一起" : "从第一条取走第二条的份数") + "！";
+          }
+        }
+      }
+
+      if (!alreadySame) {
+        var bCommon = Kit.h("button", { class: "mbtn sky", type: "button", testid: "mlg-frac-common-btn", text: "✂ 通分切成 " + commonDen + " 等份" });
+        bCommon.addEventListener("click", function () {
+          run.touch();
+          unified = true;
+          bCommon.disabled = true;
+          bAct.disabled = false;
+          Kit.sfx.step(2);
+          redrawDual();
+        });
+        ctrlRow.appendChild(bCommon);
+      }
+
+      var bAct = Kit.h("button", {
+        class: "mbtn jade",
+        type: "button",
+        disabled: !unified,
+        testid: sub === "compare" ? "mlg-frac-align-btn" : "mlg-frac-combine-btn",
+        text: sub === "compare" ? "↔ 对齐比较长度" : (round.op === "+" ? "+ 合并涂色块" : "− 取走涂色块")
+      });
+      bAct.addEventListener("click", function () {
+        run.touch();
+        combined = true;
+        bAct.disabled = true;
+        Kit.sfx.pop();
+        redrawDual();
+      });
+      ctrlRow.appendChild(bAct);
+      redrawDual();
+    }
+  }
+
+  /* ==================== 教具 ②：小数点滑轨（decimal_rail） ==================== */
+  function renderDecimalRail(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var sub = round.subtype;
+    activeRoundState = { subtype: sub };
+
+    var statusPill = Kit.h("div", { class: "mlg-pill info", testid: "mlg-dec-status" });
+    var visualBox = Kit.h("div", { style: "width:100%;display:flex;flex-direction:column;align-items:center;gap:6px" });
+    var ctrlRow = Kit.h("div", { class: "mlg-ctrl-row" });
+    arena.append(statusPill, visualBox, ctrlRow);
+
+    if (sub === "shift") {
+      var curShift = 0;
+      function redrawShift() {
+        visualBox.innerHTML = "";
+        var curVal = shiftDecimalString(round.base_value, curShift);
+        activeRoundState.curShift = curShift;
+        activeRoundState.curVal = curVal;
+
+        var table = Kit.h("div", { class: "dec-table", testid: "mlg-dec-table" });
+        formatDecimalPlaceDigits(curVal).forEach(function (col) {
+          var cell = Kit.h("div", { class: "dec-col " + (col.isInt ? "int-part" : "frac-part") + (col.isOnes ? " ones-col" : "") });
+          cell.append(
+            Kit.h("span", { class: "pos-name", text: col.name }),
+            Kit.h("span", { class: "pos-digit", text: col.digit || "·" })
+          );
+          table.appendChild(cell);
+        });
+        var badge = Kit.h("div", { class: "dec-dot-badge", testid: "mlg-dec-value", text: curVal });
+        visualBox.append(table, badge);
+
+        var ok = (curShift === round.shift_steps);
+        var multTxt = curShift === 0 ? "原位" : (curShift > 0 ? ("右移 " + curShift + " 位（×" + Math.pow(10, curShift) + "）") : ("左移 " + (-curShift) + " 位（÷" + Math.pow(10, -curShift) + "）"));
+        statusPill.className = "mlg-pill " + (ok ? "ok" : "info");
+        statusPill.textContent = ok ? ("滑轨到位！" + multTxt + " → " + curVal) : ("当前：" + multTxt + "，继续滑动小数点到目标位置！");
+        if (ok) shell.unlock("数位变化看清啦！选出正确答案吧！");
+      }
+
+      var bLeft = Kit.h("button", { class: "mbtn sky", type: "button", testid: "mlg-dec-left", text: "⬅ 小数点左移 1 位 (÷10)" });
+      var bRight = Kit.h("button", { class: "mbtn gold", type: "button", testid: "mlg-dec-right", text: "小数点右移 1 位 (×10) ➡" });
+      bLeft.addEventListener("click", function () {
+        run.touch();
+        if (curShift > -3) { curShift -= 1; Kit.sfx.tap(); redrawShift(); }
+      });
+      bRight.addEventListener("click", function () {
+        run.touch();
+        if (curShift < 3) { curShift += 1; Kit.sfx.tap(); redrawShift(); }
+      });
+      ctrlRow.append(bLeft, bRight);
+      redrawShift();
+      return;
+    }
+
+    if (sub === "add_sub") {
+      var aligned = false;
+      var computed = false;
+      function redrawAddSub() {
+        visualBox.innerHTML = "";
+        activeRoundState.aligned = aligned;
+        activeRoundState.computed = computed;
+        var svg = [
+          '<svg viewBox="0 0 560 128" aria-hidden="true">',
+          '<rect x="20" y="8" width="520" height="112" rx="16" fill="#f6fbff" stroke="#8abde0" stroke-width="2"/>',
+          '<line x1="290" y1="14" x2="290" y2="114" stroke="' + (aligned ? "#2f8554" : "#d9a04d") + '" stroke-width="3" stroke-dasharray="6,4"/>',
+          '<text x="290" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="' + (aligned ? "#2f8554" : "#a86c1c") + '">小数点中轴线</text>'
+        ];
+        var aParts = String(round.a).split(".");
+        var bParts = String(round.b).split(".");
+        var bxShift = aligned ? 0 : 42;
+        svg.push('<text x="282" y="54" text-anchor="end" font-size="24" font-weight="900" fill="#1e4466">' + escHtml(aParts[0]) + '</text>');
+        svg.push('<circle cx="290" cy="49" r="4" fill="#d45b3e"/>');
+        svg.push('<text x="298" y="54" text-anchor="start" font-size="24" font-weight="900" fill="#1e4466">' + escHtml(aParts[1] || "0") + '</text>');
+
+        svg.push('<text x="150" y="84" text-anchor="middle" font-size="24" font-weight="900" fill="#d45b3e">' + escHtml(round.op) + '</text>');
+        svg.push('<text x="' + (282 + bxShift) + '" y="84" text-anchor="end" font-size="24" font-weight="900" fill="#2c6f9c">' + escHtml(bParts[0]) + '</text>');
+        svg.push('<circle cx="' + (290 + bxShift) + '" cy="79" r="4" fill="#d45b3e"/>');
+        svg.push('<text x="' + (298 + bxShift) + '" y="84" text-anchor="start" font-size="24" font-weight="900" fill="#2c6f9c">' + escHtml(bParts[1] || "0") + '</text>');
+        svg.push('<line x1="120" y1="93" x2="440" y2="93" stroke="#3a668a" stroke-width="2.5"/>');
+        if (computed) {
+          var rParts = String(round.answer).split(".");
+          svg.push('<text x="282" y="114" text-anchor="end" font-size="22" font-weight="900" fill="#1f7a44">' + escHtml(rParts[0]) + '</text>');
+          if (rParts[1]) {
+            svg.push('<circle cx="290" cy="109" r="4" fill="#1f7a44"/>');
+            svg.push('<text x="298" y="114" text-anchor="start" font-size="22" font-weight="900" fill="#1f7a44">' + escHtml(rParts[1]) + '</text>');
+          }
+        }
+        svg.push("</svg>");
+        var wrap = Kit.h("div", { class: "mlg-svg-wrap" });
+        wrap.innerHTML = svg.join("");
+        visualBox.appendChild(wrap);
+
+        if (computed) {
+          statusPill.className = "mlg-pill ok";
+          statusPill.textContent = "对齐小数点并逐位算出结果：" + round.answer;
+          shell.unlock("小数点对齐计算完成，选出答案吧！");
+        } else if (aligned) {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "小数点已稳稳对齐！点击「逐位计算」查看结果！";
+        } else {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "第 1 步：小数加减最关键的是「对齐小数点」！";
+        }
+      }
+
+      var bAlign = Kit.h("button", { class: "mbtn sky", type: "button", testid: "mlg-dec-align", text: "◉ 对齐小数点" });
+      var bCalc = Kit.h("button", { class: "mbtn jade", type: "button", disabled: true, testid: "mlg-dec-calc", text: "⚡ 逐位计算" });
+      bAlign.addEventListener("click", function () {
+        run.touch(); aligned = true; bAlign.disabled = true; bCalc.disabled = false; Kit.sfx.step(2); redrawAddSub();
+      });
+      bCalc.addEventListener("click", function () {
+        run.touch(); computed = true; bCalc.disabled = true; Kit.sfx.pop(); redrawAddSub();
+      });
+      ctrlRow.append(bAlign, bCalc);
+      redrawAddSub();
+      return;
+    }
+
+    if (sub === "mul_div") {
+      var step = 0; // 0: 初始, 1: 放大为整数, 2: 归位
+      var da = (String(round.a).split(".")[1] || "").length;
+      var db = (String(round.b).split(".")[1] || "").length;
+      var scaleShift = round.op === "*" ? (da + db) : Math.max(da, db);
+      var intA = shiftDecimalString(round.a, round.op === "*" ? da : scaleShift);
+      var intB = shiftDecimalString(round.b, round.op === "*" ? db : scaleShift);
+      var intRes = round.op === "*" ? String(Number(intA) * Number(intB)) : String(round.answer);
+      var opSym = round.op === "*" ? "×" : "÷";
+
+      function redrawMulDiv() {
+        visualBox.innerHTML = "";
+        activeRoundState.step = step;
+        var card = Kit.h("div", { style: "display:flex;flex-direction:column;align-items:center;gap:6px;width:100%" });
+        card.appendChild(Kit.h("div", { class: "eq-expr", text: round.a + " " + opSym + " " + round.b + " = ?" }));
+        if (step >= 1) {
+          var scaleHint = round.op === "*"
+            ? ("放大成整数：" + intA + " × " + intB + " = " + intRes + "（共右移 " + scaleShift + " 位）")
+            : ("被除数和除数同时 ×" + Math.pow(10, scaleShift) + "：" + intA + " ÷ " + intB + " = " + intRes);
+          card.appendChild(Kit.h("div", { class: "mlg-pill info", text: scaleHint }));
+        }
+        if (step >= 2) {
+          var backTxt = round.op === "*"
+            ? ("小数点左移 " + scaleShift + " 位归位 → " + round.answer)
+            : ("商不变性质：最终结果仍是 " + round.answer);
+          card.appendChild(Kit.h("div", { class: "mlg-pill ok", text: backTxt }));
+        }
+        visualBox.appendChild(card);
+
+        if (step >= 2) {
+          statusPill.className = "mlg-pill ok";
+          statusPill.textContent = "滑轨缩放与归位完成！结果 = " + round.answer;
+          shell.unlock("小数点归位完成，选出正确答案吧！");
+        } else if (step === 1) {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "整数算好啦！再把小数点精准归位吧！";
+        } else {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "先利用滑轨把小数放大成整数来计算！";
+        }
+      }
+
+      var bUp = Kit.h("button", { class: "mbtn sky", type: "button", testid: "mlg-dec-scale-up", text: "↗ 滑轨放大成整数" });
+      var bBack = Kit.h("button", { class: "mbtn jade", type: "button", disabled: true, testid: "mlg-dec-scale-back", text: "◎ 小数点精准归位" });
+      bUp.addEventListener("click", function () {
+        run.touch(); step = 1; bUp.disabled = true; bBack.disabled = false; Kit.sfx.step(2); redrawMulDiv();
+      });
+      bBack.addEventListener("click", function () {
+        run.touch(); step = 2; bBack.disabled = true; Kit.sfx.pop(); redrawMulDiv();
+      });
+      ctrlRow.append(bUp, bBack);
+      redrawMulDiv();
+    }
+  }
+
+  /* ==================== 教具 ③：乘法分配律矩形拼合（area_distributive） ==================== */
+  function renderAreaDistributive(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var sub = round.subtype;
+    activeRoundState = { subtype: sub };
+
+    var statusPill = Kit.h("div", { class: "mlg-pill info", testid: "mlg-area-status" });
+    var visualBox = Kit.h("div", { style: "width:100%;display:flex;flex-direction:column;align-items:center;gap:6px" });
+    var ctrlRow = Kit.h("div", { class: "mlg-ctrl-row" });
+    arena.append(statusPill, visualBox, ctrlRow);
+
+    if (sub === "split_add") {
+      var split = false;
+      var leftLit = false;
+      var rightLit = false;
+      var totalW = round.b + round.c;
+      var ratioB = Math.max(0.28, Math.min(0.72, round.b / totalW));
+      var wL = Math.round(360 * ratioB);
+      var wR = 360 - wL;
+
+      function redrawSplit() {
+        visualBox.innerHTML = "";
+        activeRoundState.split = split;
+        activeRoundState.leftLit = leftLit;
+        activeRoundState.rightLit = rightLit;
+        var gap = split ? 30 : 0;
+        var xL = 100 - gap / 2;
+        var xR = xL + wL + gap;
+        var svg = [
+          '<svg viewBox="0 0 560 142" aria-hidden="true">',
+          '<text x="' + (xL - 14) + '" y="76" text-anchor="end" font-size="18" font-weight="900" fill="#2c5e34">' + round.a + '</text>',
+          '<rect data-part="left" x="' + xL + '" y="28" width="' + wL + '" height="86" rx="10" fill="' + (leftLit ? "#7fd1f2" : "#cdebfb") + '" stroke="#2b7cb3" stroke-width="3" style="cursor:pointer"/>',
+          '<text x="' + (xL + wL / 2) + '" y="20" text-anchor="middle" font-size="16" font-weight="900" fill="#1e5c8a">' + round.b + '</text>',
+          '<text x="' + (xL + wL / 2) + '" y="76" text-anchor="middle" font-size="18" font-weight="900" fill="#144366">' + (leftLit ? (round.a + "×" + round.b + "=" + (round.a * round.b)) : (split ? "点我算左块" : (round.a + "×(" + round.b + "+" + round.c + ")"))) + '</text>',
+          '<rect data-part="right" x="' + xR + '" y="28" width="' + wR + '" height="86" rx="10" fill="' + (rightLit ? "#ffc675" : "#ffe6be") + '" stroke="#cc7b1a" stroke-width="3" style="cursor:pointer"/>',
+          '<text x="' + (xR + wR / 2) + '" y="20" text-anchor="middle" font-size="16" font-weight="900" fill="#9c5a0d">' + round.c + '</text>',
+          '<text x="' + (xR + wR / 2) + '" y="76" text-anchor="middle" font-size="17" font-weight="900" fill="#703e04">' + (rightLit ? (round.a + "×" + round.c + "=" + (round.a * round.c)) : (split ? "点我算右块" : "")) + '</text>'
+        ];
+        if (!split) {
+          svg.push('<line x1="' + (xL + wL) + '" y1="24" x2="' + (xL + wL) + '" y2="118" stroke="#d45b3e" stroke-width="3" stroke-dasharray="6,4"/>');
+        } else {
+          svg.push('<text x="' + (xL + wL + gap / 2) + '" y="76" text-anchor="middle" font-size="22" font-weight="900" fill="#d45b3e">+</text>');
+        }
+        svg.push("</svg>");
+        var wrap = Kit.h("div", { class: "mlg-svg-wrap" });
+        wrap.innerHTML = svg.join("");
+        wrap.querySelectorAll("[data-part]").forEach(function (el) {
+          var part = el.getAttribute("data-part");
+          el.setAttribute("data-testid", "mlg-area-" + part);
+          el.addEventListener("click", function () {
+            if (!split) return;
+            run.touch();
+            if (part === "left") leftLit = true;
+            if (part === "right") rightLit = true;
+            Kit.sfx.step(2);
+            redrawSplit();
+          });
+        });
+        visualBox.appendChild(wrap);
+
+        if (split && leftLit && rightLit) {
+          statusPill.className = "mlg-pill ok";
+          statusPill.textContent = "两块面积之和：" + (round.a * round.b) + " + " + (round.a * round.c) + " = " + round.answer;
+          shell.unlock("乘法分配律拆拼验证成功！选出总面积吧！");
+        } else if (split) {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "矩形已拆成两块！分别点击蓝色左块和橙色右块算出面积！";
+        } else {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "点击「沿虚线拆分矩形」，把 " + round.a + "×" + totalW + " 拆成更易算的两块！";
+        }
+      }
+
+      var bSplit = Kit.h("button", { class: "mbtn gold", type: "button", testid: "mlg-area-split", text: "✂️ 沿虚线拆分矩形" });
+      var bLeft = Kit.h("button", { class: "mbtn sky", type: "button", disabled: true, testid: "mlg-area-calc-left", text: "算左块 " + round.a + "×" + round.b });
+      var bRight = Kit.h("button", { class: "mbtn jade", type: "button", disabled: true, testid: "mlg-area-calc-right", text: "算右块 " + round.a + "×" + round.c });
+      bSplit.addEventListener("click", function () {
+        run.touch(); split = true; bSplit.disabled = true; bLeft.disabled = false; bRight.disabled = false; Kit.sfx.pop(); redrawSplit();
+      });
+      bLeft.addEventListener("click", function () { run.touch(); leftLit = true; bLeft.disabled = true; Kit.sfx.tap(); redrawSplit(); });
+      bRight.addEventListener("click", function () { run.touch(); rightLit = true; bRight.disabled = true; Kit.sfx.tap(); redrawSplit(); });
+      ctrlRow.append(bSplit, bLeft, bRight);
+      redrawSplit();
+      return;
+    }
+
+    if (sub === "merge_factor") {
+      var sign = round.sign || "+";
+      var merged = false;
+      var combined = sign === "+" ? (round.b + round.c) : (round.b - round.c);
+
+      function redrawMerge() {
+        visualBox.innerHTML = "";
+        activeRoundState.merged = merged;
+        var svg = ['<svg viewBox="0 0 560 138" aria-hidden="true">'];
+        if (!merged) {
+          svg.push('<text x="58" y="76" text-anchor="end" font-size="18" font-weight="900" fill="#2c5e34">' + round.a + '</text>');
+          svg.push('<rect x="70" y="28" width="180" height="82" rx="10" fill="#bfe8fb" stroke="#2d7bb6" stroke-width="3"/>');
+          svg.push('<text x="160" y="20" text-anchor="middle" font-size="16" font-weight="900" fill="#1e5c8a">' + round.b + '</text>');
+          svg.push('<text x="160" y="74" text-anchor="middle" font-size="18" font-weight="900" fill="#144366">' + round.a + ' × ' + round.b + '</text>');
+          svg.push('<text x="280" y="76" text-anchor="middle" font-size="24" font-weight="900" fill="#d45b3e">' + sign + '</text>');
+          svg.push('<rect x="310" y="28" width="170" height="82" rx="10" fill="' + (sign === "+" ? "#ffe0b2" : "#ffd6cc") + '" stroke="' + (sign === "+" ? "#cc7b1a" : "#c94430") + '" stroke-width="3"/>');
+          svg.push('<text x="395" y="20" text-anchor="middle" font-size="16" font-weight="900" fill="#8f4a0e">' + round.c + '</text>');
+          svg.push('<text x="395" y="74" text-anchor="middle" font-size="18" font-weight="900" fill="#6b3207">' + round.a + ' × ' + round.c + '</text>');
+        } else {
+          svg.push('<text x="86" y="76" text-anchor="end" font-size="20" font-weight="900" fill="#1f6b3a">' + round.a + '</text>');
+          svg.push('<rect x="98" y="26" width="364" height="86" rx="14" fill="#c7f2d2" stroke="#2f8554" stroke-width="3.5"/>');
+          svg.push('<text x="280" y="19" text-anchor="middle" font-size="17" font-weight="900" fill="#1b5e35">' + round.b + ' ' + sign + ' ' + round.c + ' = ' + combined + '</text>');
+          svg.push('<text x="280" y="76" text-anchor="middle" font-size="22" font-weight="900" fill="#144d2b">' + round.a + ' × ' + combined + ' = ' + round.answer + '</text>');
+        }
+        svg.push("</svg>");
+        var wrap = Kit.h("div", { class: "mlg-svg-wrap" });
+        wrap.innerHTML = svg.join("");
+        visualBox.appendChild(wrap);
+
+        if (merged) {
+          statusPill.className = "mlg-pill ok";
+          statusPill.textContent = "提取公因数 " + round.a + " 后变成 " + round.a + " × " + combined + " = " + round.answer + "！";
+          shell.unlock("拼合凑整成功，秒算结果吧！");
+        } else {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "两块矩形高度都是公因数 " + round.a + "，点按钮" + (sign === "+" ? "磁吸拼合" : "裁去重叠部分") + "！";
+        }
+      }
+
+      var bMerge = Kit.h("button", {
+        class: "mbtn jade",
+        type: "button",
+        testid: "mlg-area-merge",
+        text: sign === "+" ? ("◆ 磁吸拼合公因数 " + round.a) : ("✂ 提取公因数 " + round.a + " 裁去重叠")
+      });
+      bMerge.addEventListener("click", function () {
+        run.touch(); merged = true; bMerge.disabled = true; Kit.sfx.pop(); redrawMerge();
+      });
+      ctrlRow.appendChild(bMerge);
+      redrawMerge();
+      return;
+    }
+
+    if (sub === "associative") {
+      var paired = false;
+      var computed = false;
+      var vals = [round.a, round.b, round.c];
+      var p0 = round.pair_indices[0], p1 = round.pair_indices[1];
+      var otherIdx = 3 - p0 - p1;
+      var pairProd = vals[p0] * vals[p1];
+
+      function redrawAssoc() {
+        visualBox.innerHTML = "";
+        activeRoundState.paired = paired;
+        activeRoundState.computed = computed;
+        var row = Kit.h("div", { class: "assoc-row" });
+        if (!paired) {
+          row.append(
+            Kit.h("div", { class: "assoc-card", text: String(vals[0]) }),
+            Kit.h("span", { style: "font-size:20px;font-weight:900", text: "×" }),
+            Kit.h("div", { class: "assoc-card", text: String(vals[1]) }),
+            Kit.h("span", { style: "font-size:20px;font-weight:900", text: "×" }),
+            Kit.h("div", { class: "assoc-card", text: String(vals[2]) })
+          );
+        } else {
+          row.append(
+            Kit.h("div", { class: "assoc-card golden", text: "(" + vals[p0] + " × " + vals[p1] + ") = " + pairProd }),
+            Kit.h("span", { style: "font-size:20px;font-weight:900", text: "×" }),
+            Kit.h("div", { class: "assoc-card", text: String(vals[otherIdx]) })
+          );
+          if (computed) {
+            row.append(
+              Kit.h("span", { style: "font-size:20px;font-weight:900", text: "=" }),
+              Kit.h("div", { class: "assoc-card golden", text: String(round.answer) })
+            );
+          }
+        }
+        visualBox.appendChild(row);
+
+        if (computed) {
+          statusPill.className = "mlg-pill ok";
+          statusPill.textContent = "黄金搭档先凑 " + pairProd + "，再乘 " + vals[otherIdx] + " = " + round.answer + "！";
+          shell.unlock("结合律凑整巧算完成，选出答案吧！");
+        } else if (paired) {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "黄金搭档合体成 " + pairProd + "！点击乘上第三个数！";
+        } else {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "先交换并配对能凑成整十/整百/整千的黄金搭档！";
+        }
+      }
+
+      var bPair = Kit.h("button", { class: "mbtn gold", type: "button", testid: "mlg-area-pair", text: "✨ 交换配对黄金搭档" });
+      var bCalc = Kit.h("button", { class: "mbtn jade", type: "button", disabled: true, testid: "mlg-area-calc", text: "⚡ 乘上 " + vals[otherIdx] });
+      bPair.addEventListener("click", function () {
+        run.touch(); paired = true; bPair.disabled = true; bCalc.disabled = false; Kit.sfx.step(2); redrawAssoc();
+      });
+      bCalc.addEventListener("click", function () {
+        run.touch(); computed = true; bCalc.disabled = true; Kit.sfx.pop(); redrawAssoc();
+      });
+      ctrlRow.append(bPair, bCalc);
+      redrawAssoc();
+    }
+  }
+
+  /* ==================== 教具 ④：埃拉托斯特尼质数筛网（prime_sieve） ==================== */
+  function renderPrimeSieve(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var sub = round.subtype;
+    activeRoundState = { subtype: sub };
+
+    var statusPill = Kit.h("div", { class: "mlg-pill info", testid: "mlg-prime-status" });
+    var grid = Kit.h("div", { class: "sieve-grid", testid: "mlg-sieve-grid" });
+    var ctrlRow = Kit.h("div", { class: "mlg-ctrl-row" });
+    arena.append(statusPill, grid, ctrlRow);
+
+    if (sub === "sieve_primes") {
+      var limit = round.limit;
+      if (limit > 40) grid.classList.add("dense");
+      var crossed = {};
+      var baseDone = {};
+      var basePrimes = [];
+      var tmpIsP = [];
+      for (var i = 0; i <= limit; i++) tmpIsP[i] = i >= 2;
+      for (var p = 2; p * p <= limit; p++) {
+        if (tmpIsP[p]) {
+          basePrimes.push(p);
+          for (var m = p * p; m <= limit; m += p) tmpIsP[m] = false;
+        }
+      }
+      var oneRemoved = false;
+
+      function nextBasePrime() {
+        for (var k = 0; k < basePrimes.length; k++) {
+          if (!baseDone[basePrimes[k]]) return basePrimes[k];
+        }
+        return null;
+      }
+
+      function redrawSieve() {
+        grid.innerHTML = "";
+        var allDone = oneRemoved && nextBasePrime() === null;
+        activeRoundState.oneRemoved = oneRemoved;
+        activeRoundState.baseDoneCount = Object.keys(baseDone).length;
+        activeRoundState.allDone = allDone;
+
+        for (var n = 1; n <= limit; n++) {
+          (function (num) {
+            var cls = "sieve-cell";
+            if (num === 1 && oneRemoved) cls += " one-out";
+            else if (crossed[num]) cls += " crossed";
+            else if (baseDone[num]) cls += " prime-base";
+            else if (allDone && num >= 2) cls += " prime-gold";
+
+            var cell = Kit.h("button", { type: "button", class: cls, testid: "mlg-cell-" + num, text: String(num) });
+            cell.addEventListener("click", function () {
+              run.touch();
+              if (allDone) return;
+              if (!oneRemoved) {
+                if (num === 1) {
+                  oneRemoved = true;
+                  Kit.sfx.step(1);
+                  redrawSieve();
+                } else {
+                  cell.classList.add("shake");
+                  Kit.sfx.soft();
+                  Kit.flash("先点掉 1 哦！1 既不是质数也不是合数。", true);
+                  Kit.later(function () { cell.classList.remove("shake"); }, 320);
+                }
+                return;
+              }
+              var targetP = nextBasePrime();
+              if (num === targetP) {
+                baseDone[num] = true;
+                var removedCnt = 0;
+                for (var mul = num * 2; mul <= limit; mul += num) {
+                  if (!crossed[mul]) { crossed[mul] = true; removedCnt += 1; }
+                }
+                Kit.sfx.step(Object.keys(baseDone).length + 1);
+                Kit.flash("点亮质数 " + num + "，筛掉 " + removedCnt + " 个倍数！");
+                redrawSieve();
+              } else if (crossed[num]) {
+                Kit.sfx.soft();
+                Kit.flash(num + " 是合数，已经被筛掉啦！请点下一个最小未筛质数 " + targetP + "。", true);
+              } else {
+                cell.classList.add("shake");
+                Kit.sfx.soft();
+                Kit.flash("请先从最小的未筛质数 " + targetP + " 开始筛倍数！", true);
+                Kit.later(function () { cell.classList.remove("shake"); }, 320);
+              }
+            });
+            grid.appendChild(cell);
+          })(n);
+        }
+
+        if (allDone) {
+          var remain = [];
+          for (var q = 2; q <= limit; q++) if (!crossed[q]) remain.push(q);
+          statusPill.className = "mlg-pill ok";
+          statusPill.textContent = "筛网完成！1~" + limit + " 共筛出 " + remain.length + " 个金色质数（最大 " + remain[remain.length - 1] + "）！";
+          shell.unlock("埃氏筛法完成，所有质数已闪耀金光！选出答案吧！");
+        } else if (!oneRemoved) {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "第 1 步：先点击「1」划除它（1 既不是质数也不是合数）！";
+        } else {
+          var np = nextBasePrime();
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "点击最小未筛质数「" + np + "」，自动动画筛除它的全部倍数！";
+        }
+      }
+
+      var bStep = Kit.h("button", { class: "mbtn plum", type: "button", testid: "mlg-sieve-next", text: "✨ 筛除下一步" });
+      bStep.addEventListener("click", function () {
+        if (!oneRemoved) {
+          var c1 = grid.querySelector('[data-testid="mlg-cell-1"]');
+          if (c1) c1.click();
+        } else {
+          var np = nextBasePrime();
+          if (np) {
+            var cp = grid.querySelector('[data-testid="mlg-cell-' + np + '"]');
+            if (cp) cp.click();
+          }
+        }
+      });
+      ctrlRow.appendChild(bStep);
+      redrawSieve();
+      return;
+    }
+
+    if (sub === "gcd_grid" || sub === "lcm_grid") {
+      var a = round.num_a;
+      var b = round.num_b;
+      var maxN = sub === "gcd_grid" ? Math.max(a, b) : round.limit;
+      if (maxN > 40) grid.classList.add("dense");
+      var markA = false;
+      var markB = false;
+      var targetBest = sub === "gcd_grid" ? gcd(a, b) : lcm(a, b);
+
+      function hitA(n) { return sub === "gcd_grid" ? (a % n === 0) : (n % a === 0); }
+      function hitB(n) { return sub === "gcd_grid" ? (b % n === 0) : (n % b === 0); }
+
+      function redrawGrid() {
+        grid.innerHTML = "";
+        activeRoundState.markA = markA;
+        activeRoundState.markB = markB;
+        var bothDone = markA && markB;
+
+        for (var n = 1; n <= maxN; n++) {
+          var isA = markA && hitA(n);
+          var isB = markB && hitB(n);
+          var cls = "sieve-cell";
+          if (bothDone && n === targetBest) cls += " mark-best";
+          else if (isA && isB) cls += " mark-both";
+          else if (isA) cls += " mark-a";
+          else if (isB) cls += " mark-b";
+          grid.appendChild(Kit.h("button", { type: "button", class: cls, testid: "mlg-cell-" + n, text: String(n) }));
+        }
+
+        if (bothDone) {
+          statusPill.className = "mlg-pill ok";
+          statusPill.textContent = sub === "gcd_grid"
+            ? ("公因数已双色重叠高亮，最大公因数 GCD(" + a + "," + b + ") = " + targetBest + "！")
+            : ("两路跳格首次相遇于金色格！最小公倍数 LCM(" + a + "," + b + ") = " + targetBest + "！");
+          shell.unlock("双色数网已锁定答案，选出正确数字吧！");
+        } else {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = sub === "gcd_grid"
+            ? ("先分别标出 " + a + " 和 " + b + " 的全部因数，观察双色重叠的最大格！")
+            : ("先分别跳出 " + a + " 和 " + b + " 的倍数，观察首次重叠的金色格！");
+        }
+      }
+
+      var bA = Kit.h("button", {
+        class: "mbtn sky",
+        type: "button",
+        testid: sub === "gcd_grid" ? "mlg-gcd-mark-a" : "mlg-lcm-mark-a",
+        text: sub === "gcd_grid" ? ("● 标出 " + a + " 的因数") : ("● 跳出 " + a + " 的倍数")
+      });
+      var bB = Kit.h("button", {
+        class: "mbtn gold",
+        type: "button",
+        testid: sub === "gcd_grid" ? "mlg-gcd-mark-b" : "mlg-lcm-mark-b",
+        text: sub === "gcd_grid" ? ("◆ 标出 " + b + " 的因数") : ("◆ 跳出 " + b + " 的倍数")
+      });
+      bA.addEventListener("click", function () { run.touch(); markA = true; bA.disabled = true; Kit.sfx.step(2); redrawGrid(); });
+      bB.addEventListener("click", function () { run.touch(); markB = true; bB.disabled = true; Kit.sfx.step(3); redrawGrid(); });
+      ctrlRow.append(bA, bB);
+      redrawGrid();
+    }
+  }
+
+  /* ==================== 教具 ⑤：等式代数天平（equation_balance，支持任意合法等式变换） ==================== */
+  function buildBalanceSvg(st, tiltDeg) {
+    var parts = ['<svg viewBox="0 0 560 124" aria-hidden="true">'];
+    parts.push('<polygon points="280,82 254,116 306,116" fill="#c98e46" stroke="#85561d" stroke-width="2.5"/>');
+    parts.push('<rect x="218" y="114" width="124" height="8" rx="4" fill="#9c692a"/>');
+    parts.push('<g transform="rotate(' + tiltDeg + ' 280 82)">');
+    parts.push('<rect x="86" y="76" width="388" height="10" rx="5" fill="#e2aa57" stroke="#8f5b1a" stroke-width="2"/>');
+    parts.push('<circle cx="280" cy="81" r="7" fill="#fff3d1" stroke="#8f5b1a" stroke-width="2.5"/>');
+
+    function drawPan(cx, xCoef, cVal) {
+      parts.push('<rect x="' + (cx - 74) + '" y="68" width="148" height="9" rx="4" fill="#b87e34" stroke="#7d4e15" stroke-width="1.8"/>');
+      var items = [];
+      var absX = Math.min(Math.abs(xCoef), 6);
+      for (var i = 0; i < absX; i++) items.push({ kind: "x", sign: xCoef >= 0 ? 1 : -1 });
+      if (Math.abs(xCoef) > 6) items = [{ kind: "xgroup", val: xCoef }];
+      if (cVal !== 0) items.push({ kind: "c", val: cVal });
+      if (items.length === 0) items.push({ kind: "zero" });
+
+      var totalW = items.length * 36;
+      var startX = cx - totalW / 2 + 18;
+      items.forEach(function (it, idx) {
+        var ix = startX + idx * 36;
+        if (it.kind === "x") {
+          parts.push('<rect x="' + (ix - 14) + '" y="36" width="28" height="30" rx="6" fill="' + (it.sign > 0 ? "#8d67c8" : "#d96b8a") + '" stroke="#4a2c79" stroke-width="2"/>');
+          parts.push('<text x="' + ix + '" y="56" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">' + (it.sign > 0 ? "x" : "-x") + '</text>');
+        } else if (it.kind === "xgroup") {
+          parts.push('<rect x="' + (ix - 22) + '" y="36" width="44" height="30" rx="6" fill="#8d67c8" stroke="#4a2c79" stroke-width="2"/>');
+          parts.push('<text x="' + ix + '" y="56" text-anchor="middle" font-size="14" font-weight="900" fill="#fff">' + it.val + 'x</text>');
+        } else if (it.kind === "c") {
+          if (it.val > 0) {
+            parts.push('<rect x="' + (ix - 16) + '" y="38" width="32" height="28" rx="7" fill="#ffd166" stroke="#b37812" stroke-width="2"/>');
+            parts.push('<text x="' + ix + '" y="57" text-anchor="middle" font-size="14" font-weight="900" fill="#5e3800">' + it.val + '</text>');
+          } else {
+            // 负常数表现为粉色向上浮气球
+            parts.push('<line x1="' + ix + '" y1="68" x2="' + ix + '" y2="44" stroke="#c94a6a" stroke-width="1.8"/>');
+            parts.push('<circle cx="' + ix + '" cy="32" r="15" fill="#ff9eb5" stroke="#b83b5a" stroke-width="2"/>');
+            parts.push('<text x="' + ix + '" y="37" text-anchor="middle" font-size="12" font-weight="900" fill="#6b1028">' + it.val + '</text>');
+          }
+        } else {
+          parts.push('<text x="' + ix + '" y="58" text-anchor="middle" font-size="16" font-weight="900" fill="#9a7d56">0</text>');
+        }
+      });
+    }
+
+    drawPan(152, st.lx, st.lc);
+    drawPan(408, st.rx, st.rc);
+    parts.push("</g></svg>");
+    return parts.join("");
+  }
+
+  function renderEquationBalance(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var initSt = { lx: round.lx, lc: round.lc, rx: round.rx, rc: round.rc };
+    var curSt = { lx: round.lx, lc: round.lc, rx: round.rx, rc: round.rc };
+    var history = [];
+    var selectedVal = 1;
+    var lastMsg = "任意选择“两边同时加减或等分”操作，把方程化简成 x = ? ！";
+    var lastErr = false;
+
+    function suggestNumbers(st) {
+      var set = {};
+      [1, 2, 3, 4, 5, 6].forEach(function (v) { set[v] = true; });
+      [Math.abs(st.lx), Math.abs(st.rx), Math.abs(st.lc), Math.abs(st.rc)].forEach(function (v) {
+        if (v >= 1 && v <= 30) set[v] = true;
+      });
+      var dx = Math.abs(st.lx - st.rx);
+      if (dx >= 2 && dx <= 12) set[dx] = true;
+      return Object.keys(set).map(Number).sort(function (a, b) { return a - b; }).slice(0, 9);
+    }
+
+    var exprBar = Kit.h("div", { class: "eq-expr-bar" });
+    var exprBadge = Kit.h("div", { class: "eq-expr", testid: "mlg-eq-expr" });
+    var feedbackPill = Kit.h("div", { class: "mlg-pill info", testid: "mlg-eq-feedback" });
+    exprBar.append(exprBadge, feedbackPill);
+
+    var svgWrap = Kit.h("div", { class: "mlg-svg-wrap" });
+    var histRow = Kit.h("div", { class: "eq-history", testid: "mlg-eq-history" });
+    var numBar = Kit.h("div", { class: "eq-num-bar", testid: "mlg-eq-num-bar" });
+    var opsRow = Kit.h("div", { class: "mlg-ctrl-row" });
+    arena.append(exprBar, svgWrap, histRow, numBar, opsRow);
+
+    function smartDefaultVal(st) {
+      if (st.rx > 0 && st.lx > 0) return Math.min(st.lx, st.rx);
+      if (st.lc !== 0) return Math.abs(st.lc);
+      if (st.lx > 1) return st.lx;
+      if (st.rx > 1) return st.rx;
+      return 1;
+    }
+    selectedVal = smartDefaultVal(curSt);
+
+    function redrawEq(tiltDeg) {
+      var solvedNow = isEquationSolved(curSt);
+      activeRoundState = {
+        subtype: round.subtype,
+        equation: Object.assign({}, curSt),
+        expr: formatEquation(curSt),
+        steps: history.map(function (h) { return h.label; }),
+        solvedEq: solvedNow
+      };
+
+      exprBadge.className = "eq-expr" + (solvedNow ? " solved" : "");
+      exprBadge.textContent = formatEquation(curSt);
+      feedbackPill.className = "mlg-pill " + (solvedNow ? "ok" : (lastErr ? "warn" : "info"));
+      feedbackPill.textContent = solvedNow
+        ? ("★ 天平已化简为 " + formatEquation(curSt) + "！x = " + solvedEquationValue(curSt))
+        : lastMsg;
+
+      svgWrap.innerHTML = buildBalanceSvg(curSt, tiltDeg || 0);
+
+      histRow.innerHTML = "";
+      histRow.appendChild(Kit.h("span", { class: "eq-chip", text: "初始: " + formatEquation(initSt) }));
+      history.forEach(function (h) {
+        histRow.appendChild(Kit.h("span", { class: "eq-chip", text: h.label + " → " + h.expr }));
+      });
+
+      numBar.innerHTML = "";
+      numBar.appendChild(Kit.h("span", { style: "font-size:12px;font-weight:800;color:#6c4616", text: "操作数 k：" }));
+      var bDec = Kit.h("button", { type: "button", class: "eq-num-chip", testid: "mlg-eq-val-dec", text: "−" });
+      bDec.addEventListener("click", function () { if (selectedVal > 1) { selectedVal -= 1; redrawEq(0); } });
+      numBar.appendChild(bDec);
+
+      var nums = suggestNumbers(curSt);
+      if (nums.indexOf(selectedVal) < 0) nums.push(selectedVal);
+      nums.sort(function (a, b) { return a - b; });
+      nums.forEach(function (nv) {
+        var chip = Kit.h("button", {
+          type: "button",
+          class: "eq-num-chip" + (nv === selectedVal ? " active" : ""),
+          testid: "mlg-eq-num-" + nv,
+          text: String(nv)
+        });
+        chip.addEventListener("click", function () { selectedVal = nv; Kit.sfx.tap(); redrawEq(0); });
+        numBar.appendChild(chip);
+      });
+
+      var bInc = Kit.h("button", { type: "button", class: "eq-num-chip", testid: "mlg-eq-val-inc", text: "+" });
+      bInc.addEventListener("click", function () { if (selectedVal < 50) { selectedVal += 1; redrawEq(0); } });
+      numBar.appendChild(bInc);
+
+      if (solvedNow) {
+        shell.unlock("你用等式性质亲手解出 x = " + solvedEquationValue(curSt) + "！确认答案通关吧！");
+      }
+      reportProgress({ eq_expr: formatEquation(curSt), eq_steps: history.length });
+    }
+
+    function runOp(op, bothSides) {
+      run.touch();
+      var res = applyEquationStep(curSt, op, selectedVal, bothSides);
+      if (!res.ok) {
+        lastErr = true;
+        lastMsg = res.message;
+        Kit.sfx.soft();
+        Kit.flash(res.message, true);
+        redrawEq(bothSides === false ? -9 : 6);
+        Kit.later(function () { redrawEq(0); }, 420);
+        return;
+      }
+      lastErr = false;
+      history.push({ prev: curSt, label: res.label, expr: formatEquation(res.state) });
+      curSt = res.state;
+      lastMsg = res.message;
+      if (!isEquationSolved(curSt)) {
+        selectedVal = smartDefaultVal(curSt);
+      }
+      Kit.sfx.step(Math.min(history.length + 1, 6));
+      redrawEq(0);
+    }
+
+    var opDefs = [
+      { op: "sub_const", text: "两边 − k", cls: "mbtn gold" },
+      { op: "add_const", text: "两边 + k", cls: "mbtn sky" },
+      { op: "sub_x", text: "两边 − kx", cls: "mbtn plum" },
+      { op: "add_x", text: "两边 + kx", cls: "mbtn paper" },
+      { op: "div_both", text: "两边 ÷ k", cls: "mbtn jade" }
+    ];
+    opDefs.forEach(function (d) {
+      var btn = Kit.h("button", { type: "button", class: d.cls, testid: "mlg-eq-op-" + d.op, text: d.text });
+      btn.addEventListener("click", function () { runOp(d.op, true); });
+      opsRow.appendChild(btn);
+    });
+
+    var bUndo = Kit.h("button", { type: "button", class: "mbtn paper", testid: "mlg-eq-undo", text: "↩ 撤销" });
+    bUndo.addEventListener("click", function () {
+      if (!history.length) return;
+      var last = history.pop();
+      curSt = last.prev;
+      lastErr = false;
+      lastMsg = "已撤销上一步，可以尝试别的合法等式路径哦！";
+      selectedVal = smartDefaultVal(curSt);
+      Kit.sfx.tap();
+      redrawEq(0);
+    });
+    var bBad = Kit.h("button", { type: "button", class: "mbtn", testid: "mlg-eq-bad-one-side", text: "⚖️ 只减左边会怎样？" });
+    bBad.addEventListener("click", function () { runOp("sub_const", false); });
+    opsRow.append(bUndo, bBad);
+
+    redrawEq(0);
+  }
+
+  /* ==================== 回合渲染与初始化 ==================== */
+  function renderRound() {
+    var round = cfg.rounds[roundIdx];
+    if (!round) return;
+    main.innerHTML = "";
+    var promptEl = Kit.h("div", { class: "mlg-prompt", testid: "prompt", text: round.prompt });
+    var modeDef = MODE_DEFAULTS[cfg.mode] || MODE_DEFAULTS.fraction_lab;
+    var board = Kit.h("div", { class: "mlg-board " + modeDef.cls, id: "mlg-board", testid: "mlg-board" });
+    var actions = Kit.h("div", { class: "mlg-actions", id: "mlg-actions" });
+
+    var readBtn = Kit.h("button", { class: "mbtn gold", type: "button", testid: "mlg-read-btn", text: "♪ 朗读题目" });
+    readBtn.addEventListener("click", function () { speakText(round.prompt); });
+    var resetBtn = Kit.h("button", { class: "mbtn paper", type: "button", testid: "mlg-reset-tool", text: "↻ 重置实验" });
+    resetBtn.addEventListener("click", function () { Kit.sfx.tap(); renderRound(); });
+    var hintBtn = Kit.h("button", { class: "mbtn plum", type: "button", testid: "mlg-hint-btn", text: "★ 实验提示" });
+    hintBtn.addEventListener("click", function () { act("show_hint", {}); });
+    actions.append(readBtn, resetBtn, hintBtn);
+
+    var bar = Kit.h("div", { class: "mlg-bar" }, [actions]);
+    bar.appendChild(Kit.VoiceCall.mountCue({ label: "可语音问波波", hint: "先动手操作数学实验教具观察规律，有疑问随时问波波哦！", testid: "mlg-voice-cue" }));
+
+    main.appendChild(Kit.h("div", { class: "mlg-shell" }, [promptEl, board, bar]));
+
+    if (cfg.mode === "fraction_lab") renderFractionLab(round, board);
+    else if (cfg.mode === "decimal_rail") renderDecimalRail(round, board);
+    else if (cfg.mode === "area_distributive") renderAreaDistributive(round, board);
+    else if (cfg.mode === "prime_sieve") renderPrimeSieve(round, board);
+    else renderEquationBalance(round, board);
+
+    Kit.progress(cfg.rounds.length, roundIdx);
+    Kit.say(round.prompt, { text: round.prompt, speak: true });
+    reportProgress({ note: "round_" + (roundIdx + 1) });
+  }
+
+  function normalize(a) {
+    a = Kit.isObj(a) ? a : {};
+    var mode = MODE_DEFAULTS[a.mode] ? a.mode : "fraction_lab";
+    var def = MODE_DEFAULTS[mode];
+    var rounds = Kit.arr(a.rounds, 8);
+    if (!rounds.length) {
+      rounds = [{
+        subtype: "build",
+        shape: "pizza",
+        prompt: "把披萨切成 4 等份并涂出 3 份，表示哪一个分数？",
+        target_num: 3,
+        target_den: 4,
+        answer: "3/4",
+        choices: ["1/4", "3/4", "4/3"],
+        formula: "3 ÷ 4 = 3/4",
+        hint: "先调切分份数到 4，再点亮 3 块披萨！",
+        explanation: "平均分成 4 份，取其中 3 份就是 3/4！"
+      }];
+    }
+    return {
+      mode: mode,
+      title: Kit.str(a.title, def.title, 44),
+      theme: a.theme || "meadow",
+      intro: Kit.str(a.intro, def.intro, 160),
+      takeaway: Kit.str(a.takeaway, def.takeaway, 160),
+      rounds: rounds,
+      idleSec: a.idle_sec,
+      voice: a.voice !== false
+    };
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (run) run.dispose();
+    cfg = normalize(a);
+    roundIdx = 0;
+    completed = false;
+    advancing = false;
+    activeRoundState = {};
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    Kit.$("badge-text").textContent = cfg.title;
+    run = new Kit.Run("math_lab_g35", { idleSec: cfg.idleSec });
+
+    renderRound();
+
+    Kit.VoiceCall.on("transcript", function (tr) {
+      var txt = String((tr && tr.transcript) || "");
+      if (!txt || completed) return;
+      if (/重玩|再来一次/.test(txt)) { init(argsRaw || {}); return; }
+      if (/提示|帮帮我|怎么玩/.test(txt)) { act("show_hint", {}); return; }
+      if (/朗读|读一遍|念一遍/.test(txt)) { act("read_aloud", {}); }
+    });
+
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "math_lab_g35", mode: cfg.mode, rounds: cfg.rounds.length });
+  }
+
+  function act(action, p) {
+    if (!cfg) return;
+    if (action === "show_hint" || action === "highlight_steps") {
+      run.hint();
+      var r = cfg.rounds[roundIdx] || {};
+      var msg = r.hint || "先动手操作上方数学教具，再选出正确结论！";
+      Kit.say(msg, { text: msg, speak: true });
+      var primary = main.querySelector(".mlg-arena .mbtn:not(:disabled), .mlg-choice:not(:disabled)");
+      if (primary) { primary.classList.add("glow"); Kit.hop(primary); }
+    } else if (action === "read_aloud") {
+      var rb = main.querySelector('[data-testid="mlg-read-btn"]');
+      if (rb) rb.click();
+    } else if (action === "ai_comment" && p && p.text) {
+      var txt = String(p.text).slice(0, 120);
+      Kit.say(txt, { text: txt, speak: true });
+    } else if (action === "celebrate") {
+      Kit.confetti(28); Kit.sfx.ok(); Kit.flash("数学实验小专家！");
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  window.__mathLabG35 = {
+    getState: function () {
+      return {
+        mode: cfg ? cfg.mode : null,
+        roundIdx: roundIdx,
+        totalRounds: cfg ? cfg.rounds.length : 0,
+        completed: completed,
+        roundState: Object.assign({}, activeRoundState)
+      };
+    },
+    applyEquationStep: applyEquationStep,
+    isEquationSolved: isEquationSolved
+  };
+
+  Kit.chrome("高阶计算与数论实验台");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

@@ -21,14 +21,15 @@ from backend.app.phonics_rules import (  # noqa: E402
     validate_magic_e_round,
     validate_sight_round,
 )
+from backend.app.math_lab_solver import VALID_MODES as MLG_MODES, validate_math_lab_round  # noqa: E402
 from backend.app.word_problem_solver import VALID_MODES as WPA_MODES, validate_word_problem_round  # noqa: E402
 from tools.block_maze_solver import parse_level, solve_best_program  # noqa: E402
 
 SCHEMAS_DIR = ROOT / "templates" / "schemas"
 KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic",
     "life_math_studio", "pinyin_magic", "english_phonics_lab", "poetry_garden",
-    "sentence_builder", "idiom_vocab_arena", "word_problem_atelier", "science_lab",
-    "ai_theater", "story_theater", "block_maze", "classify_lab")
+    "sentence_builder", "idiom_vocab_arena", "word_problem_atelier", "math_lab_g35",
+    "science_lab", "ai_theater", "story_theater", "block_maze", "classify_lab")
 
 
 class ValidationFailure(ValueError):
@@ -782,6 +783,18 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
             return
         for idx, r in enumerate(rounds, 1):
             errors.extend(validate_word_problem_round(lesson_id, idx, mode, r))
+
+    elif template == "math_lab_g35":
+        mode = str(args.get("mode") or "")
+        if mode not in MLG_MODES:
+            errors.append(f"{lesson_id}: math_lab_g35 unknown mode {mode!r}")
+            return
+        rounds = args.get("rounds") or []
+        if not rounds:
+            errors.append(f"{lesson_id}: math_lab_g35 requires non-empty rounds")
+            return
+        for idx, r in enumerate(rounds, 1):
+            errors.extend(validate_math_lab_round(lesson_id, idx, mode, r))
 
 
 def validate_course_pack(

@@ -1,0 +1,2753 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>高阶计算与数论实验台（math_lab_g35）</title>
+<style>
+@font-face{font-family:"KidsRound";src:url("/fonts/kids-shell.woff2") format("woff2");font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg1:#fff6d9;--bg2:#ffe9c2;--bg3:#d8f3ff;--ink:#4a3423;--ink2:#a26834;--card:#ffffff;--accent:#ff9b45;--accent-d:#d97734;
+  --ok:#5cc772;--ok-d:#3f9a55;--blue:#5cb9e8;--blue-d:#3f93c4;--green:#73cc72;--green-d:#4ba557;--shadow:rgba(191,132,66,.28);--ground:#9fe08a}
+body[data-theme="ocean"]{--bg1:#e6f7ff;--bg2:#bfe8fb;--bg3:#8fd3f0;--ink:#1f4a63;--ink2:#2f7fa8;--ground:#6fd0c0;--shadow:rgba(47,119,163,.25)}
+body[data-theme="forest"]{--bg1:#f0ffe3;--bg2:#d4f5b8;--bg3:#b6e7d3;--ink:#2f4a2a;--ink2:#4c8a45;--ground:#7fcf7a;--shadow:rgba(60,130,70,.25)}
+body[data-theme="night"]{--bg1:#3d4a94;--bg2:#6b5bb8;--bg3:#b78bdd;--ink:#fff8e7;--ink2:#ffe58a;--card:rgba(255,255,255,.16);--ground:#2f3a7a;--shadow:rgba(0,0,0,.25)}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:"KidsRound","PingFang SC","Microsoft YaHei",sans-serif;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+body{background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 50%,var(--bg3) 100%);color:var(--ink);position:relative}
+.deco{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.cloud{position:absolute;background:#fff;border-radius:999px;opacity:.7}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud.c1{width:120px;height:36px;left:3%;top:5%;animation:drift 16s ease-in-out infinite alternate}
+.cloud.c1::before{width:50px;height:50px;left:18px;top:-24px}.cloud.c1::after{width:38px;height:38px;right:16px;top:-16px}
+.cloud.c2{width:90px;height:28px;right:5%;top:4%;animation:drift 19s ease-in-out infinite alternate-reverse}
+.cloud.c2::before{width:40px;height:40px;left:14px;top:-18px}.cloud.c2::after{width:30px;height:30px;right:12px;top:-12px}
+body[data-theme="night"] .cloud{opacity:.15}
+@keyframes drift{from{transform:translateX(-14px)}to{transform:translateX(18px)}}
+.meadow{position:absolute;left:-5%;right:-5%;bottom:-46px;height:120px;background:var(--ground);border-radius:50% 50% 0 0/60px 60px 0 0;opacity:.7}
+
+.app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:clamp(6px,1.4vh,14px) clamp(12px,2.4vw,28px) clamp(6px,1.4vh,12px);gap:clamp(6px,1.2vh,12px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto}
+.badge{display:inline-flex;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:6px 16px;font-size:clamp(15px,2.3vh,21px);color:var(--accent-d);box-shadow:0 4px 0 var(--shadow)}
+body[data-theme="night"] .badge{color:#ffe58a}
+.badge .dot{width:10px;height:10px;border-radius:50%;background:#ffb347;box-shadow:0 0 0 4px rgba(255,179,71,.28)}
+.progress{display:flex;gap:7px;align-items:center}
+.progress i{width:10px;height:10px;border-radius:50%;background:rgba(191,132,66,.28);transition:all .25s}
+.progress i.done{background:var(--ok)}
+.progress i.on{background:#ffb347;width:26px;border-radius:99px}
+.main{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.4vh,14px)}
+.prompt{font-size:clamp(22px,4.2vh,36px);line-height:1.25;text-align:center;letter-spacing:1px;text-shadow:0 2px 0 rgba(255,255,255,.45)}
+body[data-theme="night"] .prompt{text-shadow:0 2px 0 rgba(24,25,70,.45)}
+.prompt b{color:#ef7f3a;font-size:1.18em;padding:0 3px}
+body[data-theme="night"] .prompt b{color:#ffe16b}
+
+/* 软糖按钮 */
+.btn{position:relative;border:0;border-radius:26px;min-width:64px;min-height:60px;padding:8px 22px;cursor:pointer;font-family:inherit;font-size:clamp(20px,3.4vh,28px);color:#fff;
+  background:linear-gradient(180deg,#ffbf69,#ff9b45);box-shadow:0 7px 0 var(--accent-d),0 12px 16px rgba(191,111,48,.22);transition:transform .08s,box-shadow .08s,filter .2s}
+.btn:active:not(:disabled){transform:translateY(6px);box-shadow:0 1px 0 #b8662a,0 3px 6px rgba(0,0,0,.12)}
+.btn.blue{background:linear-gradient(180deg,#7fd8f5,#5cb9e8);box-shadow:0 7px 0 var(--blue-d),0 12px 16px rgba(47,119,163,.22)}
+.btn.green{background:linear-gradient(180deg,#a6e38a,#73cc72);box-shadow:0 7px 0 var(--green-d),0 12px 16px rgba(54,132,67,.22)}
+.btn.pink{background:linear-gradient(180deg,#ffb3c7,#ff8fab);box-shadow:0 7px 0 #d9647f,0 12px 16px rgba(200,80,110,.2)}
+.btn.ghost{background:var(--card);color:var(--accent-d);box-shadow:0 6px 0 var(--shadow)}
+.btn:disabled{filter:grayscale(.6) opacity(.55);cursor:default}
+.btn.pulse{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.card{background:var(--card);border-radius:24px;box-shadow:0 6px 0 var(--shadow),0 14px 22px rgba(0,0,0,.06)}
+
+/* 底部波波提示条 */
+.dock{flex:0 0 auto;display:flex;align-items:center;gap:12px;min-height:56px;max-width:100%;align-self:center}
+.bobo{position:relative;flex:0 0 auto;width:52px;height:48px;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 35% 30%,#b9f0a2,#7bd36d);box-shadow:0 4px 0 #4ba557;animation:breathe 3.2s ease-in-out infinite}
+.bobo::before,.bobo::after{content:"";position:absolute;top:17px;width:9px;height:11px;border-radius:50%;background:#2c3e2a;animation:blink 4.4s infinite}
+.bobo::before{left:13px}.bobo::after{right:13px}
+.bobo i{position:absolute;left:19px;bottom:9px;width:14px;height:7px;border-radius:0 0 14px 14px;background:#2c3e2a;transition:all .2s}
+.bobo.talk i{animation:talk .3s ease-in-out infinite alternate}
+.bobo.happy{animation:hop .6s ease}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04,.97)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes talk{from{height:4px}to{height:10px}}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
+.hint{max-width:min(78vw,760px);padding:9px 20px;border-radius:22px;background:var(--card);font-size:clamp(15px,2.5vh,22px);color:var(--ink2);box-shadow:0 4px 0 var(--shadow);opacity:.0;transform:translateY(6px);transition:opacity .2s,transform .2s;line-height:1.35}
+.hint.show{opacity:1;transform:none}
+.hint b{color:#ef7f3a}
+body[data-theme="night"] .hint b{color:#ffe16b}
+
+.feedback{position:absolute;left:50%;top:7%;transform:translate(-50%,-10px) scale(.9);opacity:0;pointer-events:none;padding:8px 24px;border-radius:999px;background:#fff;
+  font-size:clamp(20px,3.4vh,28px);color:#3d9a5a;box-shadow:0 6px 0 rgba(59,143,83,.25);transition:all .25s;z-index:20;white-space:nowrap}
+.feedback.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.feedback.soft{color:#c9773a;box-shadow:0 6px 0 rgba(191,118,58,.22)}
+
+.shake{animation:shake .45s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px) rotate(-2deg)}40%{transform:translateX(8px) rotate(2deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.hopy{animation:hopy .55s ease}
+@keyframes hopy{0%,100%{transform:translateY(0)}35%{transform:translateY(-16px) scale(1.07)}65%{transform:translateY(0) scale(1.02)}}
+.glow{filter:drop-shadow(0 0 10px #fff3a1) drop-shadow(0 0 4px #ffd166)}
+.confetti{position:absolute;width:12px;height:18px;border-radius:3px;pointer-events:none;z-index:30;animation:fall linear forwards}
+@keyframes fall{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(92vh) rotate(560deg);opacity:.15}}
+.tok{display:inline-flex;align-items:center;justify-content:center;width:100%;height:100%}
+.tok svg{width:100%;height:100%;display:block;overflow:visible}
+.tok .txt{font-size:62%;line-height:1;color:var(--ink);font-weight:700}
+
+/* 统一轻量开口提示胶囊（融入现有按钮行，不新增垂直高度） */
+.voice-cue{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;min-height:44px;padding:5px 14px;cursor:pointer;font-family:inherit;font-size:clamp(14px,2.1vh,18px);color:#22663a;white-space:nowrap;flex:0 0 auto;
+  background:linear-gradient(180deg,#e7fbe8,#bef0c2);box-shadow:0 4px 0 #5db36d;transition:transform .08s,box-shadow .08s}
+.voice-cue:active{transform:translateY(3px);box-shadow:0 1px 0 #5db36d}
+.voice-cue.off{background:linear-gradient(180deg,#f5efe4,#e4dac8);color:#7b6650;box-shadow:0 4px 0 #bfb19c}
+.voice-cue svg{width:18px;height:18px;flex:0 0 auto}
+.voice-cue .vc-bars{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
+.voice-cue .vc-bars i{display:block;width:3px;height:4px;border-radius:99px;background:#2d8d4e;transition:height .08s}
+.voice-cue.off .vc-bars{display:none}
+.voice-chip-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;flex:0 0 auto}
+
+@media (max-height:420px){.hint{padding:6px 14px}.bobo{width:40px;height:38px}.voice-cue{min-height:38px;padding:4px 11px}}
+@media (prefers-reduced-motion:reduce){.cloud,.bobo{animation:none}}
+</style>
+<style>
+  .mlg-shell{width:100%;max-width:980px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,.75vh,8px);align-items:stretch;justify-content:center}
+  .mlg-prompt{flex:0 0 auto;background:rgba(255,252,242,.96);border-radius:18px;padding:clamp(5px,.75vh,9px) clamp(10px,1.8vw,18px);
+    font-size:clamp(13px,2.0vh,17.5px);font-weight:800;line-height:1.34;color:#342619;text-align:center;
+    box-shadow:0 4px 0 rgba(140,104,62,.2);border:2px solid #e2cfa8}
+  body[data-theme="night"] .mlg-prompt{background:rgba(24,32,68,.9);color:#fff6de;border-color:rgba(255,226,148,.4)}
+
+  .mlg-board{position:relative;flex:1 1 auto;min-height:140px;border-radius:22px;overflow-x:hidden;overflow-y:auto;
+    border:3px solid #d9c59d;background:linear-gradient(180deg,#fdf9ee 0%,#f2e7d0 100%);
+    box-shadow:0 6px 0 rgba(132,96,55,.2),0 10px 20px rgba(60,42,20,.1);
+    display:flex;flex-direction:column;padding:clamp(6px,.95vh,10px);gap:clamp(4px,.75vh,8px);color:#352718}
+  .mlg-board.mode-fraction{background:linear-gradient(180deg,#fff9f0 0%,#fae9cf 100%);border-color:#e0ad66}
+  .mlg-board.mode-decimal{background:linear-gradient(180deg,#eef8ff 0%,#dceffd 100%);border-color:#74b3df}
+  .mlg-board.mode-area{background:linear-gradient(180deg,#f3fbf2 0%,#e0f3de 100%);border-color:#82c086}
+  .mlg-board.mode-prime{background:linear-gradient(180deg,#f5f2ff 0%,#e6e0fb 100%);border-color:#9b88d6}
+  .mlg-board.mode-equation{background:linear-gradient(180deg,#fffaf0 0%,#f5e6cc 100%);border-color:#d49e56}
+  body[data-theme="night"] .mlg-board{background:linear-gradient(180deg,#232f62 0%,#303974 100%);border-color:rgba(255,228,158,.42);color:#fff8e6}
+
+  .mlg-steps{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;flex:0 0 auto}
+  .mlg-step{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:clamp(11px,1.55vh,13px);font-weight:800;
+    background:#efe4cc;color:#745939;border:1.5px solid #d4bc92}
+  .mlg-step.active{background:#d45b3e;color:#fff;border-color:#a33a22}
+  .mlg-step.done{background:#2f8554;color:#fff;border-color:#20633d}
+
+  .mlg-arena{flex:1 0 auto;min-height:105px;background:rgba(255,255,255,.82);border:2px solid rgba(160,128,84,.28);border-radius:18px;
+    padding:clamp(6px,.85vh,10px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,.7vh,7px);min-width:0}
+  body[data-theme="night"] .mlg-arena{background:rgba(18,24,54,.66);border-color:rgba(255,226,148,.28)}
+
+  .mlg-svg-wrap{width:100%;max-width:740px;display:flex;align-items:center;justify-content:center;min-width:0}
+  .mlg-svg-wrap svg{width:100%;height:auto;max-height:clamp(94px,19vh,164px);display:block;overflow:visible}
+
+  .mlg-ctrl-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;width:100%}
+  .mlg-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:#fff7e2;border:1.5px solid #dfbe82;
+    font-size:clamp(11.5px,1.65vh,14px);font-weight:800;color:#6c4616;text-align:center}
+  .mlg-pill.ok{background:#daf5e4;border-color:#2f8554;color:#1a5a36}
+  .mlg-pill.info{background:#e6f3ff;border-color:#4d9bd6;color:#1f5885}
+  .mlg-pill.warn{background:#ffe9e2;border-color:#d95b3d;color:#932914}
+  body[data-theme="night"] .mlg-pill{background:rgba(255,235,180,.15);color:#ffe9ad;border-color:rgba(255,226,148,.4)}
+
+  .mbtn{border:0;border-radius:14px;min-height:38px;min-width:40px;padding:4px clamp(9px,1.4vw,14px);cursor:pointer;font-family:inherit;
+    font-size:clamp(12.5px,1.8vh,15px);font-weight:800;color:#fff;background:linear-gradient(180deg,#e0674a,#be4429);
+    box-shadow:0 3px 0 #8c2c17;transition:transform .08s,box-shadow .08s,filter .15s;touch-action:manipulation;white-space:nowrap}
+  .mbtn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #8c2c17}
+  .mbtn.jade{background:linear-gradient(180deg,#4da876,#328255);box-shadow:0 3px 0 #215b3a}
+  .mbtn.sky{background:linear-gradient(180deg,#4c9cd8,#2d7bb6);box-shadow:0 3px 0 #1d5580}
+  .mbtn.gold{background:linear-gradient(180deg,#eda03e,#cc7b1a);box-shadow:0 3px 0 #93550d}
+  .mbtn.plum{background:linear-gradient(180deg,#8d67c8,#6b45a8);box-shadow:0 3px 0 #4a2c79}
+  .mbtn.paper{background:#fffbf0;color:#4a341e;border:2px solid #d5ba8d;box-shadow:0 3px 0 #bfa273}
+  .mbtn.selected{outline:3px solid #2f8554;background:#daf5e4;color:#1a5a36;border-color:#2f8554}
+  .mbtn:disabled{opacity:.42;cursor:not-allowed}
+  .mbtn.glow{animation:mlgPulse 1.05s ease-in-out infinite}
+  @keyframes mlgPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+  @keyframes mlgShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .shake{animation:mlgShake .32s ease}
+
+  /* 答题解锁区 */
+  .mlg-answer-box{flex:0 0 auto;border-radius:16px;padding:clamp(5px,.8vh,9px) clamp(8px,1.4vw,14px);
+    background:rgba(255,253,245,.94);border:2px dashed #d3b482;display:flex;flex-direction:column;gap:5px;align-items:center}
+  .mlg-answer-box.unlocked{border-style:solid;border-color:#3a9360;background:linear-gradient(180deg,#f5fff8 0%,#e9faef 100%)}
+  body[data-theme="night"] .mlg-answer-box{background:rgba(22,30,64,.82);border-color:rgba(255,226,148,.4);color:#fff8e6}
+  .mlg-lock-msg{font-size:clamp(11.5px,1.7vh,14px);font-weight:800;color:#825a26;text-align:center}
+  .mlg-answer-box.unlocked .mlg-lock-msg{color:#1f683d}
+  body[data-theme="night"] .mlg-lock-msg{color:#ffe49b}
+  .mlg-choices{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.5vw,14px);flex-wrap:wrap;width:100%}
+  .mlg-choice{min-width:clamp(74px,16vw,108px);min-height:42px;padding:5px 14px;border-radius:16px;border:2.5px solid #d4b077;
+    background:linear-gradient(180deg,#fffdf6,#f9ecd0);color:#3a2714;font-family:inherit;font-size:clamp(15px,2.3vh,20px);font-weight:900;
+    cursor:pointer;box-shadow:0 4px 0 #c29e65;transition:all .12s;touch-action:manipulation}
+  .mlg-choice:hover:not(:disabled){background:#fff3d4;transform:translateY(-1px)}
+  .mlg-choice:disabled{opacity:.42;cursor:not-allowed}
+  .mlg-choice.ok{background:#daf5e4;border-color:#2f8554;color:#175431;box-shadow:0 3px 0 #236941}
+  .mlg-choice.err{background:#ffe5e0;border-color:#c94132;color:#8c2216}
+
+  .mlg-note{width:100%;background:rgba(47,133,84,.12);border-left:4px solid #2f8554;border-radius:12px;padding:5px 10px;
+    font-size:clamp(11.5px,1.7vh,14px);line-height:1.38;color:#1e4d32;font-weight:800;text-align:left}
+  body[data-theme="night"] .mlg-note{background:rgba(110,210,150,.18);color:#defae8}
+
+  .mlg-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .mlg-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;flex:1 1 auto}
+
+  /* 分数切分条 */
+  .frac-bar-row{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:680px}
+  .frac-label{min-width:56px;text-align:right;font-size:clamp(13px,2vh,17px);font-weight:900;color:#7a4814}
+  body[data-theme="night"] .frac-label{color:#ffe599}
+  .frac-strip{flex:1 1 auto;display:flex;height:clamp(34px,5.6vh,46px);border-radius:12px;overflow:hidden;border:2.5px solid #9a6933;background:#fff8ea;box-shadow:0 3px 0 rgba(154,105,51,.24)}
+  .frac-seg{flex:1 1 0;border:0;border-right:1.5px solid rgba(154,105,51,.45);background:#fffdf6;cursor:pointer;transition:background .15s;padding:0;min-width:0}
+  .frac-seg:last-child{border-right:0}
+  .frac-seg.fill-a{background:linear-gradient(180deg,#ffad5c,#ef7f2b)}
+  .frac-seg.fill-b{background:linear-gradient(180deg,#67c3f0,#3a93cf)}
+  .frac-seg.fill-res{background:linear-gradient(180deg,#6ed489,#3ca35c)}
+  .frac-seg.fill-cut{background:repeating-linear-gradient(45deg,#ffe2db,#ffe2db 5px,#ffbfb0 5px,#ffbfb0 10px)}
+
+  /* 小数点位值滑轨表 */
+  .dec-table{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;max-width:660px}
+  .dec-col{display:flex;flex-direction:column;align-items:center;border-radius:12px;padding:4px 2px;background:#fff;border:2px solid #b5d6ee;position:relative}
+  .dec-col.int-part{background:#f7fbff}
+  .dec-col.frac-part{background:#fffaf0;border-color:#e5c58e}
+  .dec-col.ones-col{border-color:#2d7bb6;box-shadow:0 0 0 2px rgba(45,123,182,.2)}
+  .dec-col .pos-name{font-size:clamp(9.5px,1.35vh,12px);font-weight:800;color:#4a6f8a;line-height:1.1}
+  .dec-col .pos-digit{font-size:clamp(18px,3vh,26px);font-weight:900;color:#1e3a52;line-height:1.25}
+  .dec-dot-badge{display:inline-flex;align-items:center;justify-content:center;padding:2px 12px;border-radius:999px;background:#2d7bb6;color:#fff;font-size:clamp(16px,2.6vh,22px);font-weight:900;letter-spacing:1px}
+  .dec-rail-track{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;flex-wrap:wrap}
+
+  /* 运算律结合律积木 */
+  .assoc-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+  .assoc-card{min-width:68px;padding:8px 14px;border-radius:16px;border:2.5px solid #82b586;background:#fffdf6;font-size:clamp(18px,2.8vh,24px);font-weight:900;color:#2a5c32;box-shadow:0 4px 0 rgba(90,150,95,.25)}
+  .assoc-card.golden{border-color:#e09a26;background:linear-gradient(180deg,#fff6d6,#ffe291);color:#7a4906;box-shadow:0 4px 0 #c9861b}
+
+  /* 埃拉托斯特尼百数筛网 */
+  .sieve-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;width:100%;max-width:620px}
+  .sieve-cell{border:1.5px solid #c5bae8;border-radius:8px;background:#fff;color:#342a59;font-family:inherit;
+    font-size:clamp(11px,1.55vh,14px);font-weight:900;min-height:clamp(24px,3.6vh,32px);padding:1px;cursor:pointer;
+    transition:all .14s;touch-action:manipulation}
+  .sieve-cell:hover:not(:disabled){filter:brightness(.96)}
+  .sieve-cell.one-out{background:#e5e3ec;color:#9994a8;text-decoration:line-through;border-color:#ccc8d8}
+  .sieve-cell.crossed{background:#f0ecf9;color:#a79ec2;text-decoration:line-through;border-color:#d8d1eb}
+  .sieve-cell.prime-base{background:linear-gradient(180deg,#ffd76a,#f4a62a);color:#5c3400;border-color:#c97c10;box-shadow:0 2px 0 #b86f0c}
+  .sieve-cell.prime-gold{background:linear-gradient(180deg,#ffe999,#ffc947);color:#5a3300;border-color:#cf8614}
+  .sieve-cell.mark-a{background:#d7eeff;border-color:#3a89c9;color:#144d7a}
+  .sieve-cell.mark-b{background:#ffe8d1;border-color:#df822c;color:#7a3e08}
+  .sieve-cell.mark-both{background:linear-gradient(180deg,#9de8ae,#53bf6f);border-color:#23753b;color:#0e451e;box-shadow:0 0 0 2px rgba(47,133,84,.3)}
+  .sieve-cell.mark-best{background:linear-gradient(180deg,#ffe46b,#f5a623);border-color:#b86b08;color:#4f2800;box-shadow:0 0 0 2.5px #2f8554}
+
+  /* 等式代数天平 */
+  .eq-expr-bar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;width:100%}
+  .eq-expr{padding:4px 16px;border-radius:14px;background:#fff8e6;border:2.5px solid #d49e56;font-size:clamp(17px,2.7vh,24px);font-weight:900;color:#4f2e09;letter-spacing:.5px}
+  .eq-expr.solved{background:#daf5e4;border-color:#2f8554;color:#15522e}
+  .eq-history{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;width:100%}
+  .eq-chip{font-size:clamp(10.5px,1.45vh,12px);font-weight:800;padding:2px 8px;border-radius:999px;background:#f3e6cc;color:#6b4a1e;border:1px solid #d6bc8e}
+  .eq-num-bar{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
+  .eq-num-chip{min-width:34px;min-height:32px;padding:2px 8px;border-radius:10px;border:2px solid #d4b077;background:#fffdf6;color:#4f2e09;
+    font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;touch-action:manipulation}
+  .eq-num-chip.active{background:#d45b3e;color:#fff;border-color:#9e371e}
+  .mode-equation .mlg-board{gap:4px;padding:5px 8px}
+  .mode-equation .mlg-arena{padding:4px 8px;gap:3px;min-height:0;flex:1 0 auto}
+  .mode-equation .mlg-svg-wrap svg{max-height:clamp(62px,10.5vh,84px)}
+  .mode-equation .mbtn{min-height:32px;padding:3px 10px;font-size:clamp(11.5px,1.55vh,13.5px)}
+  .mode-equation .eq-num-chip{min-width:28px;min-height:26px;font-size:12px;padding:1px 6px}
+  .mode-equation .eq-expr{font-size:clamp(15px,2.2vh,20px);padding:2px 12px}
+  .mode-equation .mlg-answer-box{padding:4px 10px;gap:4px}
+  .mode-equation .mlg-choice{min-height:36px;font-size:clamp(14px,2vh,18px);padding:3px 12px}
+  .mode-prime .sieve-grid.dense{gap:2px}
+  .mode-prime .sieve-grid.dense .sieve-cell{min-height:clamp(20px,2.85vh,26px);font-size:clamp(10px,1.35vh,12.5px);border-radius:6px}
+
+  @media (max-width: 520px){
+    .mlg-prompt{font-size:12.5px;padding:5px 9px}
+    .mlg-board{padding:5px;gap:4px}
+    .mlg-arena{padding:5px 4px;gap:4px}
+    .mlg-svg-wrap svg{max-height:112px}
+    .mbtn{min-height:34px;padding:3px 9px;font-size:12px;white-space:normal;line-height:1.18}
+    .mlg-choice{min-width:66px;min-height:38px;font-size:15px;padding:4px 10px}
+    .dec-col .pos-digit{font-size:16px}
+    .dec-col .pos-name{font-size:9px}
+    .sieve-grid{gap:2px}
+    .sieve-cell{min-height:22px;font-size:10.5px;border-radius:6px}
+    .mode-prime .sieve-grid.dense .sieve-cell{min-height:19px;font-size:9.5px}
+    .eq-expr{font-size:16px;padding:3px 12px}
+    .eq-num-chip{min-width:30px;min-height:28px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="math-lab-g35"><div class="main" id="main"></div></div>
+<script>
+/* 通用模板工具包 Kit：StageBridge 契约、Web Audio 音效、语音、记分与行为上报、SVG 图形。无外部依赖。 */
+(function () {
+  "use strict";
+  var Kit = window.Kit = {};
+  var emitted = [];
+  var timers = [];
+  var audioCtx = null;
+  Kit.emitted = emitted;
+
+  /* ---------- 基础工具 ---------- */
+  Kit.clamp = function (n, lo, hi) { return Math.max(lo, Math.min(hi, n)); };
+  Kit.int = function (v, def, lo, hi) {
+    var n = parseInt(v, 10);
+    if (!isFinite(n)) n = def;
+    return Kit.clamp(n, lo, hi);
+  };
+  Kit.str = function (v, def, max) {
+    if (typeof v !== "string") return def === undefined ? "" : def;
+    return v.slice(0, max || 200);
+  };
+  Kit.isObj = function (v) { return v && typeof v === "object" && !Array.isArray(v); };
+  Kit.arr = function (v, max) { return Array.isArray(v) ? v.slice(0, max || 50) : []; };
+  Kit.rng = function (seed) {
+    var a = (seed === undefined || seed === null || seed === "" ? Math.floor(Math.random() * 4294967296) : parseInt(seed, 10) || 1) >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  Kit.shuffle = function (list, rnd) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor((rnd || Math.random)() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  };
+  Kit.h = function (tag, attrs, kids) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k === "html") el.innerHTML = v;
+      else if (k === "testid") el.setAttribute("data-testid", v);
+      else el.setAttribute(k, v === true ? "" : v);
+    });
+    (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return el;
+  };
+  Kit.$ = function (id) { return document.getElementById(id); };
+  Kit.later = function (fn, ms) {
+    var t = setTimeout(function () { var i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); fn(); }, ms);
+    timers.push(t);
+    return t;
+  };
+  Kit.clearTimers = function () { timers.forEach(clearTimeout); timers.length = 0; };
+  Kit.CN = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十"];
+  Kit.cn = function (n) { return Kit.CN[n] !== undefined ? Kit.CN[n] : String(n); };
+
+  /* ---------- 上报 ---------- */
+  Kit.emit = function (name, data) {
+    emitted.push([name, data]);
+    try { window.parent.postMessage({ source: "kids-island-stage", stage: name, data: data }, "*"); } catch (e) { /* ignore */ }
+  };
+
+  /* ---------- 音效（Web Audio）与语音 ---------- */
+  function ctx() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) { audioCtx = null; }
+    return audioCtx;
+  }
+  Kit.tone = function (freq, dur, delay, type, vol) {
+    var c = ctx();
+    if (!c) return;
+    try {
+      var t0 = c.currentTime + (delay || 0);
+      var osc = c.createOscillator(), g = c.createGain();
+      osc.type = type || "triangle"; osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.16, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(c.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.02);
+    } catch (e) { /* ignore */ }
+  };
+  var SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+  Kit.sfx = {
+    tap: function () { Kit.tone(520 + Math.random() * 100, 0.08, 0, "sine", 0.12); },
+    step: function (n) { Kit.tone(SCALE[(Math.max(1, n) - 1) % SCALE.length] * (n > 8 ? 2 : 1), 0.16, 0, "triangle"); },
+    ok: function () { [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { Kit.tone(f, i === 3 ? 0.4 : 0.2, i * 0.11, "triangle"); }); },
+    soft: function () { Kit.tone(330, 0.16, 0, "sine", 0.12); Kit.tone(262, 0.2, 0.1, "sine", 0.1); },
+    pop: function () { Kit.tone(700, 0.07, 0, "sine", 0.14); Kit.tone(980, 0.09, 0.05, "sine", 0.12); },
+    whoosh: function () { Kit.tone(300, 0.14, 0, "sawtooth", 0.05); Kit.tone(520, 0.14, 0.05, "sawtooth", 0.04); }
+  };
+  window.__kitSpeech = [];
+  Kit.voiceOn = true;
+  Kit.voiceCallMuted = !!window.__kidsVoiceCallMuted;
+  Kit.stopSpeech = function () {
+    try {
+      var s = window.speechSynthesis;
+      if (s) s.cancel();
+    } catch (e) { /* ignore */ }
+  };
+  Kit.speak = function (text, lang, opts) {
+    if (!text) return;
+    if (lang && typeof lang === "object") { opts = lang; lang = undefined; }
+    opts = opts || {};
+    var userInitiated = !!opts.userInitiated;
+    var essentialPrompt = !!opts.essentialPrompt;
+    var keepSubtitle = !!opts.keepSubtitle;
+    var spoken = String(text);
+    window.__kitSpeech.push(spoken);
+    var bobo = document.querySelector(".bobo");
+    if (bobo) { bobo.classList.add("talk"); setTimeout(function () { bobo.classList.remove("talk"); }, Math.min(2600, 500 + spoken.length * 140)); }
+    if (!userInitiated && !Kit.voiceOn) return;
+    // 目标 #821：托管于父窗口时，所有非 AI 播报（进关导语、自动读题、点小喇叭、盲听出题）统一委托给顶层父窗口 AudioArbiter 仲裁：
+    // 1) 同一时刻至多 1 个人声源发声（用户开口 > AI 说话 > 本地播报），彻底消除 iframe 与父窗口/AI 双声打架；
+    // 2) 绕开 Chrome/Safari/iOS 沙箱 opaque-origin iframe 中 speechSynthesis 静默失效的问题；
+    // 3) 统一同步 localSpeech 给 AI 助手波波，并联动上行麦防回声与看门狗自愈；
+    // 4) 盲听题透传 keepSubtitle=true，严守 #702 双层零泄题红线。
+    if (isHostedFrame()) {
+      Kit.emit("stage.demo_speak", {
+        text: spoken,
+        target: Kit.str(opts.target, "", 40),
+        lang: lang || "zh-CN",
+        userInitiated: userInitiated,
+        essentialPrompt: essentialPrompt,
+        keepSubtitle: keepSubtitle,
+        auto: !(userInitiated || essentialPrompt)
+      });
+      return;
+    }
+    if (!userInitiated && !essentialPrompt && (Kit.voiceCallMuted || window.__kidsVoiceCallMuted)) return;
+    try {
+      var s = window.speechSynthesis;
+      if (!s || typeof window.SpeechSynthesisUtterance !== "function") return;
+      if (s.paused && typeof s.resume === "function") s.resume();
+      if (s.speaking || s.pending) s.cancel();
+      var u = new SpeechSynthesisUtterance(spoken);
+      u.lang = lang || "zh-CN"; u.rate = 0.88; u.pitch = 1.2;
+      try {
+        var voices = s.getVoices ? (s.getVoices() || []) : [];
+        var zh = voices.find(function (v) { return /^zh/i.test(v.lang) || /Chinese|中文|普通话/i.test(v.name || ""); });
+        if (zh) u.voice = zh;
+      } catch (e2) { /* ignore */ }
+      window.__kitLastUtterance = u;
+      s.speak(u);
+    } catch (e) { /* ignore */ }
+  };
+
+  /* ---------- 动效 ---------- */
+  Kit.confetti = function (n) {
+    var colors = ["#ff8fa3", "#ffd166", "#8ce99a", "#7fd8f5", "#c4a1ff", "#ffb347"];
+    for (var i = 0; i < (n || 26); i++) {
+      var c = document.createElement("span");
+      c.className = "confetti";
+      c.style.left = (6 + Math.random() * 88) + "%";
+      c.style.top = (-8 - Math.random() * 14) + "%";
+      c.style.background = colors[i % colors.length];
+      c.style.animationDuration = (0.9 + Math.random() * 0.8) + "s";
+      c.style.animationDelay = (Math.random() * 0.25) + "s";
+      document.body.appendChild(c);
+      (function (node) { setTimeout(function () { node.remove(); }, 2200); })(c);
+    }
+  };
+  Kit.restart = function (el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  Kit.shake = function (el) { Kit.restart(el, "shake"); };
+  Kit.hop = function (el) { Kit.restart(el, "hopy"); };
+  Kit.say = function (html, opts) {
+    opts = opts || {};
+    var el = Kit.$("hint");
+    if (!el) return;
+    if (opts.text !== undefined) el.textContent = opts.text; else el.innerHTML = html;
+    el.classList.add("show");
+    if (opts.speak) Kit.speak(opts.speak === true ? el.textContent : opts.speak);
+  };
+  Kit.flash = function (text, soft) {
+    var el = Kit.$("feedback");
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle("soft", !!soft);
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.remove("show"); }, 1300);
+  };
+  Kit.bobo = function (cls, ms) {
+    var b = document.querySelector(".bobo");
+    if (!b) return;
+    Kit.restart(b, cls);
+    setTimeout(function () { b.classList.remove(cls); }, ms || 700);
+  };
+  Kit.progress = function (total, idx) {
+    var p = Kit.$("progress");
+    if (!p) return;
+    p.innerHTML = "";
+    for (var i = 0; i < total; i++) p.appendChild(Kit.h("i", { class: i < idx ? "done" : i === idx ? "on" : "" }));
+  };
+  Kit.theme = function (t) {
+    var ok = ["meadow", "ocean", "forest", "night"];
+    document.body.dataset.theme = ok.indexOf(t) >= 0 ? t : "meadow";
+  };
+  Kit.chrome = function (title) {
+    document.body.insertAdjacentHTML("afterbegin",
+      '<div class="deco" aria-hidden="true"><span class="cloud c1"></span><span class="cloud c2"></span><div class="meadow"></div></div>');
+    var app = Kit.$("app");
+    app.insertAdjacentHTML("afterbegin",
+      '<div class="top"><div class="badge"><span class="dot"></span><span id="badge-text" data-testid="badge"></span></div><div class="progress" id="progress" data-testid="progress" aria-hidden="true"></div></div>');
+    app.insertAdjacentHTML("beforeend",
+      '<div class="dock"><div class="bobo" aria-hidden="true"><i></i></div><div class="hint" id="hint" data-testid="hint" role="status"></div></div><div class="feedback" id="feedback" data-testid="feedback" role="status"></div>');
+    Kit.$("badge-text").textContent = title;
+  };
+
+  /* ---------- SVG 图形 token ---------- */
+  var COLORS = {
+    red: ["#ff6b6b", "#c94444"], orange: ["#ffa04a", "#d97734"], yellow: ["#ffd75e", "#d4a017"], green: ["#7fd47a", "#4ba557"],
+    blue: ["#6cc4ee", "#3f93c4"], purple: ["#b794f6", "#7f5ccc"], pink: ["#ff9fc0", "#d9647f"], brown: ["#c98b4e", "#8f5d2c"],
+    gray: ["#b8c0cc", "#7d8794"], cream: ["#fff0cf", "#d6a356"], white: ["#ffffff", "#b9b9b9"], black: ["#4a4a55", "#22222a"]
+  };
+  var DEFAULT_COLOR = { circle: "red", square: "blue", triangle: "green", star: "yellow", heart: "pink", drop: "blue", moon: "yellow",
+    diamond: "purple", flower: "pink", egg: "cream", apple: "red", fish: "orange", leaf: "green", cloud: "white", sun: "yellow", bone: "cream",
+    rainbow: "red", bubble: "blue", mountain: "green", bear: "brown", bird: "blue", eagle: "brown", duck: "yellow", cat: "orange", dog: "brown",
+    rabbit: "white", bat: "purple", sheep: "white", butterfly: "pink", elephant: "gray", penguin: "blue", peach: "pink", orange: "orange",
+    pear: "yellow", strawberry: "red", grape: "purple", banana_peel: "yellow", apple_core: "red", box: "brown", bottle: "blue",
+    newspaper: "white", recycle: "blue", rocket: "blue", toothbrush: "blue", paw: "brown", wing: "blue" };
+  var SHAPES = {
+    circle: function (f, s) { return '<circle cx="50" cy="50" r="38" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>'; },
+    square: function (f, s) { return '<rect x="14" y="14" width="72" height="72" rx="14" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>'; },
+    triangle: function (f, s) { return '<path d="M50 12 L90 84 L10 84 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    star: function (f, s) { return '<path d="M50 8 L62 36 L92 38 L69 58 L77 88 L50 71 L23 88 L31 58 L8 38 L38 36 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>'; },
+    heart: function (f, s) { return '<path d="M50 86 C10 58 8 28 28 20 C40 16 48 24 50 32 C52 24 60 16 72 20 C92 28 90 58 50 86 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    drop: function (f, s) { return '<path d="M50 8 C50 8 16 46 16 64 C16 82 31 92 50 92 C69 92 84 82 84 64 C84 46 50 8 50 8 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    moon: function (f, s) { return '<path d="M66 10 C40 14 24 34 24 56 C24 78 42 92 64 90 C48 84 40 70 40 54 C40 38 50 22 66 10 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>'; },
+    diamond: function (f, s) { return '<path d="M50 8 L90 50 L50 92 L10 50 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    flower: function (f, s) {
+      var p = "";
+      for (var i = 0; i < 5; i++) { var a = (i * 72 - 90) * Math.PI / 180; p += '<circle cx="' + (50 + 26 * Math.cos(a)).toFixed(1) + '" cy="' + (50 + 26 * Math.sin(a)).toFixed(1) + '" r="19" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>'; }
+      return p + '<circle cx="50" cy="50" r="13" fill="#ffd75e" stroke="#d4a017" stroke-width="4"/>';
+    },
+    egg: function (f, s) {
+      return '<path d="M50 8 C72 8 86 40 86 62 C86 82 70 92 50 92 C30 92 14 82 14 62 C14 40 28 8 50 8 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>' +
+        '<circle cx="38" cy="46" r="7" fill="#9fe2b7"/><circle cx="60" cy="62" r="6" fill="#ffc0ab"/><circle cx="46" cy="72" r="4" fill="#9fe2b7"/>';
+    },
+    apple: function (f, s) {
+      return '<path d="M50 28 C30 14 8 30 14 58 C19 82 36 94 50 88 C64 94 81 82 86 58 C92 30 70 14 50 28 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>' +
+        '<path d="M50 28 C50 18 54 12 60 8" stroke="#8f5d2c" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M56 14 C66 8 78 12 78 20 C68 24 60 20 56 14 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3"/>';
+    },
+    fish: function (f, s) {
+      return '<path d="M82 50 L98 32 L98 68 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<ellipse cx="46" cy="50" rx="38" ry="26" fill="' + f + '" stroke="' + s + '" stroke-width="6"/><circle cx="28" cy="44" r="5" fill="#33323a"/>';
+    },
+    leaf: function (f, s) {
+      return '<path d="M14 86 C10 40 40 10 88 12 C90 60 60 90 14 86 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/><path d="M16 84 C36 60 54 40 76 24" stroke="' + s + '" stroke-width="4" fill="none" stroke-linecap="round"/>';
+    },
+    cloud: function (f, s) {
+      return '<path d="M26 74 C8 74 6 50 24 48 C24 28 52 22 60 40 C74 32 92 46 84 62 C94 66 90 76 78 74 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>';
+    },
+    sun: function (f, s) {
+      var r = "";
+      for (var i = 0; i < 8; i++) { var a = i * 45 * Math.PI / 180; r += '<line x1="' + (50 + 34 * Math.cos(a)).toFixed(1) + '" y1="' + (50 + 34 * Math.sin(a)).toFixed(1) + '" x2="' + (50 + 46 * Math.cos(a)).toFixed(1) + '" y2="' + (50 + 46 * Math.sin(a)).toFixed(1) + '" stroke="' + s + '" stroke-width="6" stroke-linecap="round"/>'; }
+      return r + '<circle cx="50" cy="50" r="26" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>';
+    },
+    bone: function (f, s) {
+      return '<path d="M26 34 C14 26 8 40 18 46 C8 52 14 68 28 62 L72 62 C86 68 92 52 82 46 C92 40 86 26 74 34 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>';
+    },
+    rainbow: function () {
+      var cols = ["#ff6b6b", "#ffa04a", "#ffd75e", "#7fd47a", "#6cc4ee", "#7b93f7", "#b794f6"];
+      var arcs = "";
+      for (var i = 0; i < cols.length; i++) {
+        var r = 42 - i * 4.5;
+        arcs += '<path d="M' + (50 - r).toFixed(1) + ' 76 A' + r.toFixed(1) + ' ' + r.toFixed(1) + ' 0 0 1 ' + (50 + r).toFixed(1) + ' 76" fill="none" stroke="' + cols[i] + '" stroke-width="4.4" stroke-linecap="round"/>';
+      }
+      return arcs +
+        '<ellipse cx="16" cy="78" rx="13" ry="8" fill="#ffffff" stroke="#bfe3f5" stroke-width="2.5"/>' +
+        '<ellipse cx="84" cy="78" rx="13" ry="8" fill="#ffffff" stroke="#bfe3f5" stroke-width="2.5"/>';
+    },
+    bubble: function (f, s) {
+      return '<circle cx="48" cy="52" r="34" fill="' + f + '" fill-opacity="0.32" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<circle cx="48" cy="52" r="28" fill="none" stroke="#ff9fc0" stroke-width="2.2" stroke-opacity="0.65" stroke-dasharray="16 26"/>' +
+        '<ellipse cx="36" cy="38" rx="9" ry="5.5" fill="#ffffff" opacity="0.92" transform="rotate(-32 36 38)"/>' +
+        '<circle cx="29" cy="48" r="3" fill="#ffffff" opacity="0.85"/>' +
+        '<circle cx="82" cy="24" r="10" fill="' + f + '" fill-opacity="0.35" stroke="' + s + '" stroke-width="3"/>' +
+        '<circle cx="79" cy="21" r="2.6" fill="#ffffff" opacity="0.9"/>';
+    },
+    mountain: function (f, s) {
+      return '<path d="M8 84 L30 34 L48 64 L52 54 L70 30 L92 84 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M24 84 L50 18 L76 84 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5.5" stroke-linejoin="round"/>' +
+        '<path d="M41 40 L50 18 L59 40 L53 35 L50 40 L47 35 Z" fill="#ffffff" opacity="0.88"/>';
+    },
+    bear: function (f, s) {
+      return '<circle cx="26" cy="28" r="14" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/><circle cx="26" cy="28" r="7" fill="#ffd1a9"/>' +
+        '<circle cx="74" cy="28" r="14" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/><circle cx="74" cy="28" r="7" fill="#ffd1a9"/>' +
+        '<circle cx="50" cy="56" r="34" fill="' + f + '" stroke="' + s + '" stroke-width="5"/>' +
+        '<ellipse cx="50" cy="64" rx="16" ry="12" fill="#ffe6c7"/>' +
+        '<ellipse cx="50" cy="58" rx="6" ry="4.2" fill="#4a3423"/>' +
+        '<circle cx="38" cy="48" r="4.2" fill="#3a281c"/><circle cx="62" cy="48" r="4.2" fill="#3a281c"/>' +
+        '<path d="M44 67 Q50 73 56 67" fill="none" stroke="#4a3423" stroke-width="3" stroke-linecap="round"/>';
+    },
+    bird: function (f, s) {
+      return '<path d="M18 58 L6 46 L14 66 Z" fill="' + s + '"/>' +
+        '<ellipse cx="48" cy="58" rx="28" ry="22" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<circle cx="68" cy="40" r="16" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<path d="M32 54 Q46 38 60 56 Q46 66 32 54 Z" fill="#ffffff" fill-opacity="0.38" stroke="' + s + '" stroke-width="3"/>' +
+        '<polygon points="82,36 96,42 82,47" fill="#ff9f43" stroke="#c96b18" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<circle cx="71" cy="37" r="3.5" fill="#2c2420"/><circle cx="72" cy="36" r="1.1" fill="#ffffff"/>' +
+        '<path d="M42 79 L40 90 M54 79 L56 90" stroke="#d97734" stroke-width="4" stroke-linecap="round"/>';
+    },
+    eagle: function (f, s) {
+      return '<path d="M8 42 Q26 16 48 44 Q72 16 92 42 Q76 58 62 56 L50 78 L38 56 Q24 58 8 42 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<circle cx="50" cy="42" r="13" fill="#fffdf6" stroke="' + s + '" stroke-width="4"/>' +
+        '<path d="M45 45 L55 45 L50 56 Z" fill="#ffd75e" stroke="#c98b16" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<circle cx="45" cy="40" r="2.6" fill="#2c2420"/><circle cx="55" cy="40" r="2.6" fill="#2c2420"/>';
+    },
+    duck: function (f, s) {
+      return '<ellipse cx="46" cy="64" rx="30" ry="20" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<circle cx="66" cy="36" r="17" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<path d="M80 34 C92 34 94 44 80 46 Z" fill="#ff8a3d" stroke="#c95b16" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M32 62 Q46 52 58 64 Q45 72 32 62 Z" fill="#fff3b0" stroke="' + s + '" stroke-width="3"/>' +
+        '<circle cx="70" cy="32" r="3.5" fill="#2c2420"/>' +
+        '<path d="M12 84 Q28 78 44 84 T76 84 T92 84" fill="none" stroke="#6cc4ee" stroke-width="4.5" stroke-linecap="round"/>';
+    },
+    cat: function (f, s) {
+      return '<path d="M22 44 L24 14 L44 30 L56 30 L76 14 L78 44 C84 68 72 86 50 86 C28 86 16 68 22 44 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<polygon points="27,36 28,22 39,31" fill="#ffb8c9"/><polygon points="73,36 72,22 61,31" fill="#ffb8c9"/>' +
+        '<circle cx="38" cy="52" r="4.5" fill="#2c2420"/><circle cx="62" cy="52" r="4.5" fill="#2c2420"/>' +
+        '<polygon points="46,60 54,60 50,65" fill="#ff7c98"/>' +
+        '<path d="M43 69 Q50 74 57 69" fill="none" stroke="#4a3423" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M12 56 L28 58 M12 65 L28 64 M88 56 L72 58 M88 65 L72 64" stroke="#6b4b2a" stroke-width="3" stroke-linecap="round"/>';
+    },
+    dog: function (f, s) {
+      return '<ellipse cx="20" cy="54" rx="12" ry="22" fill="' + s + '" transform="rotate(14 20 54)"/>' +
+        '<ellipse cx="80" cy="54" rx="12" ry="22" fill="' + s + '" transform="rotate(-14 80 54)"/>' +
+        '<circle cx="50" cy="52" r="30" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<ellipse cx="50" cy="64" rx="15" ry="12" fill="#fff3db"/>' +
+        '<ellipse cx="50" cy="58" rx="6.5" ry="4.5" fill="#3a281c"/>' +
+        '<circle cx="38" cy="45" r="4.2" fill="#2c2420"/><circle cx="62" cy="45" r="4.2" fill="#2c2420"/>' +
+        '<path d="M44 68 Q50 76 56 68" fill="#ff8fa3" stroke="#4a3423" stroke-width="2.8"/>';
+    },
+    rabbit: function (f, s) {
+      return '<ellipse cx="38" cy="24" rx="9" ry="20" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><ellipse cx="38" cy="25" rx="4.5" ry="12" fill="#ffb8c9"/>' +
+        '<ellipse cx="62" cy="24" rx="9" ry="20" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><ellipse cx="62" cy="25" rx="4.5" ry="12" fill="#ffb8c9"/>' +
+        '<circle cx="50" cy="62" r="28" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<circle cx="40" cy="58" r="4" fill="#d94862"/><circle cx="60" cy="58" r="4" fill="#d94862"/>' +
+        '<polygon points="46,66 54,66 50,70" fill="#ff8fa3"/>' +
+        '<path d="M44 74 Q50 78 56 74" fill="none" stroke="#6b4b2a" stroke-width="2.8" stroke-linecap="round"/>';
+    },
+    bat: function (f, s) {
+      return '<path d="M6 46 Q20 26 36 44 L38 30 L45 38 L55 38 L62 30 L64 44 Q80 26 94 46 Q82 64 72 56 Q64 68 58 60 L50 74 L42 60 Q36 68 28 56 Q18 64 6 46 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/>' +
+        '<circle cx="44" cy="48" r="3.5" fill="#ffd75e"/><circle cx="56" cy="48" r="3.5" fill="#ffd75e"/>' +
+        '<path d="M46 56 L48 60 L50 56 L52 60 L54 56" fill="#ffffff"/>';
+    },
+    sheep: function (f, s) {
+      return '<g fill="' + f + '" stroke="' + s + '" stroke-width="3.5">' +
+        '<circle cx="34" cy="40" r="16"/><circle cx="54" cy="34" r="18"/><circle cx="72" cy="44" r="16"/>' +
+        '<circle cx="30" cy="58" r="16"/><circle cx="52" cy="62" r="18"/><circle cx="72" cy="60" r="15"/></g>' +
+        '<circle cx="28" cy="50" r="14" fill="#ffe6c7" stroke="#8f5d2c" stroke-width="3.5"/>' +
+        '<circle cx="24" cy="48" r="2.8" fill="#2c2420"/><circle cx="33" cy="48" r="2.8" fill="#2c2420"/>' +
+        '<path d="M36 78 L36 90 M64 78 L64 90" stroke="#6b4b2a" stroke-width="5" stroke-linecap="round"/>';
+    },
+    butterfly: function (f, s) {
+      return '<ellipse cx="30" cy="38" rx="22" ry="18" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>' +
+        '<ellipse cx="70" cy="38" rx="22" ry="18" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>' +
+        '<ellipse cx="34" cy="64" rx="16" ry="14" fill="#ffd75e" stroke="#d4a017" stroke-width="3.5"/>' +
+        '<ellipse cx="66" cy="64" rx="16" ry="14" fill="#ffd75e" stroke="#d4a017" stroke-width="3.5"/>' +
+        '<circle cx="28" cy="38" r="6" fill="#ffffff" opacity="0.7"/><circle cx="72" cy="38" r="6" fill="#ffffff" opacity="0.7"/>' +
+        '<rect x="45" y="28" width="10" height="48" rx="5" fill="#5c3820"/>' +
+        '<path d="M47 28 Q40 14 34 16 M53 28 Q60 14 66 16" fill="none" stroke="#5c3820" stroke-width="3" stroke-linecap="round"/>';
+    },
+    elephant: function (f, s) {
+      return '<ellipse cx="24" cy="46" rx="16" ry="22" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><ellipse cx="24" cy="48" rx="8" ry="12" fill="#ffc4d4"/>' +
+        '<ellipse cx="76" cy="46" rx="16" ry="22" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><ellipse cx="76" cy="48" rx="8" ry="12" fill="#ffc4d4"/>' +
+        '<circle cx="50" cy="48" r="26" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<path d="M45 54 Q44 76 58 84 Q66 86 64 78 Q56 74 56 54" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<circle cx="40" cy="44" r="3.6" fill="#2c2420"/><circle cx="60" cy="44" r="3.6" fill="#2c2420"/>';
+    },
+    penguin: function (f, s) {
+      return '<ellipse cx="50" cy="54" rx="28" ry="34" fill="#3a4559" stroke="#222a38" stroke-width="4.5"/>' +
+        '<ellipse cx="50" cy="60" rx="18" ry="24" fill="#ffffff"/>' +
+        '<path d="M22 48 Q12 62 24 68 M78 48 Q88 62 76 68" fill="#3a4559" stroke="#222a38" stroke-width="4" stroke-linecap="round"/>' +
+        '<circle cx="41" cy="36" r="3.6" fill="#ffffff"/><circle cx="41" cy="36" r="1.8" fill="#1a1f28"/>' +
+        '<circle cx="59" cy="36" r="3.6" fill="#ffffff"/><circle cx="59" cy="36" r="1.8" fill="#1a1f28"/>' +
+        '<polygon points="44,44 56,44 50,52" fill="#ff9f43" stroke="#c96b18" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<ellipse cx="38" cy="88" rx="9" ry="5" fill="#ff9f43"/><ellipse cx="62" cy="88" rx="9" ry="5" fill="#ff9f43"/>';
+    },
+    peach: function (f, s) {
+      return '<path d="M50 18 C74 18 86 42 82 64 C78 82 60 90 50 90 C40 90 22 82 18 64 C14 42 26 18 50 18 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5"/>' +
+        '<path d="M50 20 C42 40 44 68 50 88" fill="none" stroke="' + s + '" stroke-width="3.5" opacity="0.55"/>' +
+        '<path d="M50 20 C62 8 78 10 80 20 C68 24 58 24 50 20 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3.5"/>';
+    },
+    orange: function (f, s) {
+      return '<circle cx="50" cy="54" r="34" fill="' + f + '" stroke="' + s + '" stroke-width="5"/>' +
+        '<circle cx="36" cy="46" r="2.4" fill="' + s + '" opacity="0.45"/><circle cx="64" cy="48" r="2.4" fill="' + s + '" opacity="0.45"/>' +
+        '<circle cx="48" cy="68" r="2.4" fill="' + s + '" opacity="0.45"/><circle cx="60" cy="64" r="2.4" fill="' + s + '" opacity="0.45"/>' +
+        '<path d="M50 20 L50 10" stroke="#7c4e24" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M52 14 C64 8 76 12 76 20 C66 23 56 20 52 14 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3"/>';
+    },
+    pear: function (f, s) {
+      return '<path d="M50 22 C60 22 64 36 68 48 C76 62 76 88 50 88 C24 88 24 62 32 48 C36 36 40 22 50 22 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M50 22 C50 14 55 10 60 8" fill="none" stroke="#8f5d2c" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M54 14 C64 10 74 14 74 21 C64 23 58 19 54 14 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3"/>';
+    },
+    strawberry: function (f, s) {
+      return '<path d="M50 90 C24 82 14 54 20 34 C24 22 38 20 50 24 C62 20 76 22 80 34 C86 54 76 82 50 90 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M30 26 L42 12 L50 22 L58 12 L70 26 L58 30 L50 24 L42 30 Z" fill="#6fd06b" stroke="#3f9a4b" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<circle cx="36" cy="46" r="3" fill="#ffe799"/><circle cx="52" cy="42" r="3" fill="#ffe799"/><circle cx="64" cy="50" r="3" fill="#ffe799"/>' +
+        '<circle cx="42" cy="64" r="3" fill="#ffe799"/><circle cx="58" cy="68" r="3" fill="#ffe799"/><circle cx="48" cy="78" r="2.8" fill="#ffe799"/>';
+    },
+    grape: function (f, s) {
+      return '<path d="M50 22 L50 10 M52 14 C64 8 74 12 72 20 C62 22 56 19 52 14 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<g fill="' + f + '" stroke="' + s + '" stroke-width="3.5">' +
+        '<circle cx="36" cy="36" r="12"/><circle cx="50" cy="36" r="12"/><circle cx="64" cy="36" r="12"/>' +
+        '<circle cx="42" cy="54" r="12"/><circle cx="58" cy="54" r="12"/><circle cx="50" cy="72" r="12"/></g>';
+    },
+    banana_peel: function (f, s) {
+      return '<path d="M46 18 L54 18 L56 36 C72 42 84 60 86 78 C72 78 60 68 54 54 L50 84 C44 82 42 66 44 54 C38 68 26 78 14 78 C16 60 28 42 44 36 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<rect x="46" y="12" width="8" height="9" rx="3" fill="#8f5d2c"/>';
+    },
+    apple_core: function (f, s) {
+      return '<path d="M24 22 C36 16 64 16 76 22 C74 34 62 38 56 38 L56 64 C62 64 74 68 76 80 C64 86 36 86 24 80 C26 68 38 64 44 64 L44 38 C38 38 26 34 24 22 Z" fill="#fff2cc" stroke="#c99544" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M24 22 C36 15 64 15 76 22 C72 28 28 28 24 22 Z M24 80 C36 87 64 87 76 80 C72 74 28 74 24 80 Z" fill="' + f + '" stroke="' + s + '" stroke-width="3"/>' +
+        '<ellipse cx="47" cy="48" rx="2.5" ry="4" fill="#5c3820"/><ellipse cx="53" cy="54" rx="2.5" ry="4" fill="#5c3820"/>' +
+        '<path d="M50 18 L54 8" stroke="#7c4e24" stroke-width="4.5" stroke-linecap="round"/>';
+    },
+    box: function (f, s) {
+      return '<rect x="16" y="34" width="68" height="52" rx="8" fill="' + f + '" stroke="' + s + '" stroke-width="5"/>' +
+        '<path d="M16 34 L28 18 L50 18 L50 34 Z M84 34 L72 18 L50 18 L50 34 Z" fill="#e6b77e" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<rect x="42" y="34" width="16" height="20" fill="#fff0cf" stroke="' + s + '" stroke-width="3"/>';
+    },
+    bottle: function (f, s) {
+      return '<rect x="40" y="10" width="20" height="10" rx="3" fill="' + s + '"/>' +
+        '<path d="M42 20 L58 20 L66 36 L66 84 C66 88 62 90 58 90 L42 90 C38 90 34 88 34 84 L34 36 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<rect x="36" y="48" width="28" height="22" rx="4" fill="#ffffff" fill-opacity="0.82" stroke="' + s + '" stroke-width="2.5"/>';
+    },
+    newspaper: function (f, s) {
+      return '<rect x="16" y="18" width="68" height="66" rx="8" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<rect x="26" y="28" width="48" height="12" rx="3" fill="#6cc4ee"/>' +
+        '<rect x="26" y="46" width="22" height="26" rx="3" fill="#ffd75e"/>' +
+        '<path d="M54 50 H74 M54 58 H74 M54 66 H70" stroke="#7d8794" stroke-width="4" stroke-linecap="round"/>';
+    },
+    recycle: function (f, s) {
+      return '<circle cx="50" cy="50" r="38" fill="' + f + '" fill-opacity="0.22" stroke="' + s + '" stroke-width="5"/>' +
+        '<path d="M34 36 L50 22 L66 36 M70 52 L60 72 L40 72 M30 56 L36 38" fill="none" stroke="' + s + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<polygon points="68,38 66,26 56,34" fill="' + s + '"/><polygon points="38,72 48,79 48,65" fill="' + s + '"/><polygon points="27,54 37,59 31,45" fill="' + s + '"/>';
+    },
+    rocket: function (f, s) {
+      return '<path d="M50 10 C66 22 70 46 66 68 L34 68 C30 46 34 22 50 10 Z" fill="#ffffff" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<path d="M50 10 C59 17 63 24 64 30 L36 30 C37 24 41 17 50 10 Z" fill="#ff6b6b"/>' +
+        '<circle cx="50" cy="46" r="10" fill="' + f + '" stroke="' + s + '" stroke-width="3.5"/>' +
+        '<path d="M34 54 L18 70 L34 68 Z M66 54 L82 70 L66 68 Z" fill="#ff9f45" stroke="#c96b18" stroke-width="3"/>' +
+        '<path d="M41 70 Q50 92 59 70 Z" fill="#ffd75e"/>';
+    },
+    toothbrush: function (f, s) {
+      return '<rect x="14" y="54" width="72" height="14" rx="7" fill="' + f + '" stroke="' + s + '" stroke-width="4" transform="rotate(-18 50 61)"/>' +
+        '<rect x="60" y="34" width="24" height="15" rx="4" fill="#ffffff" stroke="#b9d8ea" stroke-width="3.5" transform="rotate(-18 72 41)"/>' +
+        '<circle cx="72" cy="24" r="6" fill="#a8e8ff"/><circle cx="82" cy="28" r="4.5" fill="#d9f4ff"/>';
+    },
+    paw: function (f, s) {
+      return '<ellipse cx="50" cy="64" rx="22" ry="18" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<circle cx="26" cy="44" r="9" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>' +
+        '<circle cx="42" cy="30" r="9.5" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>' +
+        '<circle cx="58" cy="30" r="9.5" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>' +
+        '<circle cx="74" cy="44" r="9" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>';
+    },
+    wing: function (f, s) {
+      return '<path d="M16 74 C18 36 46 16 86 18 C78 36 68 46 58 50 C70 50 76 58 66 66 C56 72 44 68 38 66 C34 74 24 80 16 74 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<path d="M26 64 Q46 42 74 28 M32 64 Q48 52 64 46" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>';
+    }
+  };
+  Kit.SHAPES = Object.keys(SHAPES);
+  Kit.COLORS = Object.keys(COLORS);
+  function darken(hex) {
+    var m = /^#([0-9a-f]{6})$/i.exec(hex);
+    if (!m) return "#555";
+    var n = parseInt(m[1], 16);
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return "rgb(" + Math.round(r * 0.7) + "," + Math.round(g * 0.7) + "," + Math.round(b * 0.7) + ")";
+  }
+  /* "star" / "star:red" / "apple:#ff0000" 画成 SVG；其他字符串当作文字/数字（textContent，不解析 HTML）。 */
+  Kit.parseToken = function (spec) {
+    spec = typeof spec === "string" ? spec : "";
+    var parts = spec.split(":");
+    var shape = parts[0].trim().toLowerCase();
+    if (!SHAPES[shape] || parts.length > 2) return { shape: null, text: spec.slice(0, 12) };
+    var col = (parts[1] || DEFAULT_COLOR[shape] || "gray").trim().toLowerCase();
+    var pair = COLORS[col];
+    if (!pair) pair = /^#[0-9a-f]{6}$/i.test(col) ? [col, darken(col)] : COLORS[DEFAULT_COLOR[shape] || "gray"];
+    return { shape: shape, fill: pair[0], stroke: pair[1], key: shape + ":" + (COLORS[col] ? col : /^#[0-9a-f]{6}$/i.test(col) ? col : DEFAULT_COLOR[shape]) };
+  };
+  Kit.token = function (spec) {
+    var t = Kit.parseToken(spec);
+    var span = document.createElement("span");
+    span.className = "tok";
+    if (t.shape) span.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true">' + SHAPES[t.shape](t.fill, t.stroke) + "</svg>";
+    else { var s = document.createElement("span"); s.className = "txt"; s.textContent = t.text; span.appendChild(s); }
+    span.dataset.key = t.key || t.text;
+    return span;
+  };
+  Kit.tokenKey = function (spec) { var t = Kit.parseToken(spec); return t.key || t.text; };
+
+  /* 安全 SVG：只保留白名单标签/属性，剔除脚本、事件、外链（args 可能来自 AI 现场生成）。 */
+  var SVG_TAGS = { svg: 1, g: 1, path: 1, circle: 1, ellipse: 1, rect: 1, line: 1, polyline: 1, polygon: 1, text: 1, tspan: 1, defs: 1, lineargradient: 1, radialgradient: 1, stop: 1 };
+  var SVG_ATTRS = { viewbox: 1, d: 1, cx: 1, cy: 1, r: 1, rx: 1, ry: 1, x: 1, y: 1, x1: 1, y1: 1, x2: 1, y2: 1, width: 1, height: 1, points: 1, fill: 1, stroke: 1,
+    "stroke-width": 1, "stroke-linecap": 1, "stroke-linejoin": 1, "stroke-dasharray": 1, opacity: 1, transform: 1, "font-size": 1, "text-anchor": 1, "font-family": 1,
+    offset: 1, "stop-color": 1, "stop-opacity": 1, id: 1, "fill-opacity": 1, "stroke-opacity": 1, "fill-rule": 1, dx: 1, dy: 1, gradientunits: 1, "xmlns": 1 };
+  Kit.cleanSvg = function (markup) {
+    if (typeof markup !== "string" || markup.length > 12000) return null;
+    try {
+      var doc = new DOMParser().parseFromString(markup, "image/svg+xml");
+      var root = doc.documentElement;
+      if (!root || root.nodeName.toLowerCase() !== "svg" || doc.getElementsByTagName("parsererror").length) return null;
+      (function walk(node) {
+        Array.prototype.slice.call(node.childNodes).forEach(function (ch) {
+          if (ch.nodeType === 3) return;
+          if (ch.nodeType !== 1 || !SVG_TAGS[ch.localName.toLowerCase()]) { node.removeChild(ch); return; }
+          Array.prototype.slice.call(ch.attributes).forEach(function (a) {
+            var n = a.name.toLowerCase(), v = a.value;
+            if (!SVG_ATTRS[n] || /url\s*\(\s*['"]?\s*(?!#)/i.test(v) || /javascript:|data:/i.test(v)) ch.removeAttribute(a.name);
+          });
+          walk(ch);
+        });
+      })(root);
+      Array.prototype.slice.call(root.attributes).forEach(function (a) { if (!SVG_ATTRS[a.name.toLowerCase()]) root.removeAttribute(a.name); });
+      root.setAttribute("viewBox", root.getAttribute("viewBox") || "0 0 100 100");
+      root.removeAttribute("width"); root.removeAttribute("height");
+      return document.importNode(root, true);
+    } catch (e) { return null; }
+  };
+
+  /* ---------- 记分与行为事件 ---------- */
+  Kit.Run = function (template, opts) {
+    opts = opts || {};
+    this.template = template;
+    this.startedAt = Date.now();
+    this.attempts = 0; this.wrongCount = 0; this.hintsUsed = 0; this.consecutive = 0;
+    this.details = []; this.finished = false;
+    this.idleSec = Kit.int(opts.idleSec, 20, 1, 600);
+    this.lastTouch = Date.now(); this.idleFired = false;
+    var self = this;
+    this._iv = setInterval(function () {
+      if (self.finished) return;
+      var idle = (Date.now() - self.lastTouch) / 1000;
+      if (idle >= self.idleSec && !self.idleFired) {
+        self.idleFired = true;
+        Kit.emit("stage.idle", { template: template, idle_sec: Math.round(idle) });
+      }
+    }, 500);
+  };
+  Kit.Run.prototype.touch = function () { this.lastTouch = Date.now(); this.idleFired = false; };
+  Kit.Run.prototype.right = function () { this.attempts += 1; this.consecutive = 0; this.touch(); };
+  Kit.Run.prototype.wrong = function (detail, selected, expected) {
+    this.attempts += 1; this.wrongCount += 1; this.consecutive += 1; this.touch();
+    if (this.details.length < 50) this.details.push(detail || {});
+    Kit.emit("stage.wrong", { template: this.template, selected: selected === undefined ? null : selected, expected: expected === undefined ? null : expected, consecutive_wrong: this.consecutive });
+    return this.consecutive;
+  };
+  Kit.Run.prototype.hint = function () { this.hintsUsed += 1; this.touch(); };
+  Kit.Run.prototype.score = function () { return Kit.clamp(100 - this.wrongCount * 12 - this.hintsUsed * 4, 40, 100); };
+  Kit.Run.prototype.finish = function (extra) {
+    if (this.finished) return null;
+    this.finished = true;
+    clearInterval(this._iv);
+    var r = { template: this.template, score: this.score(), attempts: this.attempts, wrong_count: this.wrongCount, hints_used: this.hintsUsed,
+      duration_sec: Math.max(1, Math.round((Date.now() - this.startedAt) / 1000)), wrong_details: this.details };
+    Object.keys(extra || {}).forEach(function (k) { r[k] = extra[k]; });
+    Kit.emit("lesson.result", r);
+    return r;
+  };
+  Kit.Run.prototype.dispose = function () { clearInterval(this._iv); };
+
+  /* ---------- 结构化状态上报（供常驻 Agent 实时查询，零截图流量） ---------- */
+  Kit.reportState = function (stateObj) {
+    if (!Kit.isObj(stateObj)) return;
+    var summary = null;
+    try {
+      var btns = [];
+      document.querySelectorAll("button,[role=button]").forEach(function (b) {
+        if (btns.length >= 16) return;
+        var r = b.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        btns.push({ testid: b.getAttribute("data-testid") || null, text: (b.textContent || "").trim().slice(0, 24), disabled: !!b.disabled });
+      });
+      summary = {
+        title: document.title || "",
+        prompt: (document.querySelector("[data-testid=prompt]") || {}).textContent || "",
+        hint: (document.querySelector("[data-testid=hint]") || {}).textContent || "",
+        text_preview: ((document.body && document.body.innerText) || "").replace(/\s+/g, " ").trim().slice(0, 320),
+        buttons: btns
+      };
+    } catch (e) {}
+    Kit.emit("stage.state", Object.assign({}, stateObj, summary ? { _html_summary: summary } : {}));
+  };
+
+  /* ---------- 幼儿口语宽松匹配器（纯函数，数字/汉字/图形颜色容错） ---------- */
+  var VM = Kit.voiceMatch = {};
+  var FILLER_PRE = ["我选的是", "我觉得是", "应该是", "答案是", "一共有", "还剩下", "还剩", "这个是", "那个是", "等于", "这是", "那是", "它是", "我选", "一共", "还有", "选", "是", "有"];
+  var FILLER_SUF = ["啊", "呀", "哦", "呢", "吧", "啦", "嘛", "嗯", "呃", "哈", "哒", "咯", "的", "个", "只", "颗", "朵", "块", "条", "张", "把", "根", "片", "份", "声"];
+  var CN_DIGIT = { "零": 0, "〇": 0, "洞": 0, "一": 1, "幺": 1, "二": 2, "两": 2, "俩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9 };
+  var FUZZY_DIGIT = {
+    "零": 0, "林": 0, "铃": 0, "灵": 0, "领": 0,
+    "一": 1, "衣": 1, "医": 1, "椅": 1, "依": 1, "姨": 1, "亿": 1, "易": 1,
+    "二": 2, "两": 2, "俩": 2, "儿": 2, "耳": 2, "饿": 2, "尔": 2,
+    "三": 3, "山": 3, "伞": 3, "散": 3, "杉": 3, "删": 3,
+    "四": 4, "寺": 4, "死": 4, "似": 4, "思": 4, "斯": 4, "私": 4, "是": 4,
+    "五": 5, "午": 5, "舞": 5, "武": 5, "屋": 5, "乌": 5, "呜": 5, "捂": 5, "吴": 5,
+    "六": 6, "溜": 6, "流": 6, "柳": 6, "留": 6, "刘": 6, "陆": 6,
+    "七": 7, "气": 7, "起": 7, "奇": 7, "期": 7, "妻": 7, "漆": 7, "齐": 7, "骑": 7,
+    "八": 8, "吧": 8, "爸": 8, "拔": 8, "把": 8, "芭": 8, "巴": 8, "趴": 8,
+    "九": 9, "久": 9, "酒": 9, "就": 9, "救": 9, "旧": 9, "舅": 9, "究": 9,
+    "十": 10, "时": 10, "石": 10, "实": 10, "食": 10, "师": 10, "狮": 10, "拾": 10, "使": 10, "史": 10
+  };
+  var HOMOPHONE_GROUPS = [
+    "日热入", "月乐越悦跃", "水睡谁税", "火活伙获", "山三衫杉伞散", "木目母牧幕",
+    "大打搭达", "小笑晓校", "人仁忍任", "口扣抠", "手首守受", "天添甜田",
+    "花划滑华", "鱼雨玉宇语羽", "星心兴新辛猩", "云匀运", "熊雄胸", "风峰丰封",
+    "泡跑炮抱", "圆园元原源", "方房防芳", "红宏洪虹", "黄皇晃", "蓝兰篮栏",
+    "绿律滤", "粉分芬", "紫子字仔", "白百柏", "黑嘿", "橙成城诚橘菊"
+  ];
+  var CHAR_CANON = {};
+  HOMOPHONE_GROUPS.forEach(function (grp, idx) {
+    Array.from(grp).forEach(function (ch) { if (!CHAR_CANON[ch]) CHAR_CANON[ch] = "G" + idx; });
+  });
+  var WORD_EQUIV = [
+    ["苹果", "平果", "频果", "苹国"],
+    ["香蕉", "香焦", "像焦"],
+    ["西瓜", "稀瓜", "吸瓜"],
+    ["太阳", "太羊", "日", "大太阳"],
+    ["月亮", "越亮", "月", "弯弯月亮", "小月亮"],
+    ["星星", "心心", "猩猩", "五角星", "小星星", "星"],
+    ["小鱼", "小雨", "鱼", "金鱼"],
+    ["花朵", "小花", "花", "红花", "粉花"],
+    ["树叶", "树夜", "叶子", "绿叶", "小叶子"],
+    ["小熊", "小雄", "熊", "大熊", "狗熊"],
+    ["风车", "小风车", "大风车", "风扯"],
+    ["泡泡", "大泡泡", "小泡泡", "抱抱"],
+    ["彩虹", "小彩虹", "七色彩虹"],
+    ["乌云", "小乌云", "黑云", "云朵", "白云", "云"],
+    ["水滴", "小水滴", "雨滴", "水珠", "水"],
+    ["爱心", "红心", "桃心", "心形", "心"],
+    ["圆形", "圆圈", "圈圈", "圆球", "球", "圆"],
+    ["正方形", "方形", "方块", "方框", "正方"],
+    ["三角形", "三角"],
+    ["菱形", "钻石", "宝石"],
+    ["鸡蛋", "恐龙蛋", "蛋"],
+    ["骨头", "小骨头"],
+    ["红色", "红"], ["黄色", "黄"], ["蓝色", "蓝"], ["绿色", "绿"],
+    ["粉色", "粉红", "粉"], ["紫色", "紫"], ["橙色", "橘色", "橙", "橘"],
+    ["白色", "白"], ["黑色", "黑"], ["棕色", "咖啡色", "棕"]
+  ];
+  var COLOR_WORDS = {
+    red: ["红", "红色"], orange: ["橙", "橙色", "橘", "橘色"], yellow: ["黄", "黄色"],
+    green: ["绿", "绿色"], blue: ["蓝", "蓝色"], purple: ["紫", "紫色"],
+    pink: ["粉", "粉色", "粉红"], brown: ["棕", "棕色", "咖啡色"], gray: ["灰", "灰色"],
+    cream: ["米色", "奶油", "浅黄"], white: ["白", "白色"], black: ["黑", "黑色"]
+  };
+  var SHAPE_WORDS = {
+    circle: ["圆形", "圆圈", "圈圈", "圆球", "圆", "球"],
+    square: ["正方形", "方形", "方块", "方框", "方"],
+    triangle: ["三角形", "三角"],
+    star: ["五角星", "小星星", "星星", "星"],
+    heart: ["爱心", "红心", "桃心", "心形", "心"],
+    drop: ["水滴", "小水滴", "雨滴", "水珠", "水"],
+    moon: ["月亮", "弯月", "月"],
+    diamond: ["菱形", "钻石", "宝石"],
+    flower: ["花朵", "小花", "花"],
+    egg: ["鸡蛋", "恐龙蛋", "蛋"],
+    apple: ["苹果", "平果"],
+    fish: ["小鱼", "鱼"],
+    leaf: ["树叶", "叶子", "绿叶", "叶"],
+    cloud: ["白云", "云朵", "云"],
+    sun: ["太阳", "日"],
+    bone: ["骨头", "小骨头"],
+    rainbow: ["彩虹", "七色彩虹"],
+    bubble: ["泡泡", "彩虹泡泡"],
+    mountain: ["山", "大山"],
+    bear: ["小熊", "熊"],
+    bird: ["小鸟", "鸟", "麻雀", "燕子"],
+    eagle: ["老鹰", "鹰"],
+    duck: ["小鸭子", "鸭子"],
+    cat: ["小猫", "猫", "小花猫"],
+    dog: ["小狗", "狗"],
+    rabbit: ["小兔子", "兔子"],
+    bat: ["蝙蝠", "小蝙蝠"],
+    sheep: ["小绵羊", "绵羊", "羊"],
+    butterfly: ["蝴蝶", "小蝴蝶"],
+    elephant: ["大象", "象"],
+    penguin: ["企鹅", "小企鹅"],
+    peach: ["水蜜桃", "桃子"],
+    orange: ["橘子", "大橘子"],
+    pear: ["香梨", "梨"],
+    strawberry: ["草莓", "甜草莓"],
+    grape: ["葡萄", "紫葡萄"],
+    banana_peel: ["香蕉皮", "香蕉"],
+    apple_core: ["苹果核"],
+    box: ["纸箱", "纸箱子"],
+    bottle: ["饮料瓶", "瓶子"],
+    newspaper: ["报纸", "旧报纸"],
+    recycle: ["可回收", "回收"],
+    rocket: ["火箭", "小火箭"],
+    toothbrush: ["牙刷"],
+    paw: ["爪子", "小动物"],
+    wing: ["翅膀", "会飞"]
+  };
+
+  VM.normalize = function (text) {
+    if (text === null || text === undefined) return "";
+    var s = String(text).toLowerCase();
+    s = s.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+    s = s.replace(/[\s，。！？、,.!?;:：；"'“”‘’（）()\[\]【】~～\-—_+]/g, "");
+    return s;
+  };
+  VM.clean = function (text) {
+    var s = VM.normalize(text);
+    if (!s) return "";
+    var changed = true;
+    while (changed && s.length > 1) {
+      changed = false;
+      for (var i = 0; i < FILLER_PRE.length; i++) {
+        var pre = FILLER_PRE[i];
+        if (s.length > pre.length && s.indexOf(pre) === 0) { s = s.slice(pre.length); changed = true; break; }
+      }
+      if (changed) continue;
+      for (var j = 0; j < FILLER_SUF.length; j++) {
+        var suf = FILLER_SUF[j];
+        if (s.length > suf.length && s.slice(-suf.length) === suf) { s = s.slice(0, -suf.length); changed = true; break; }
+      }
+    }
+    return s;
+  };
+  function parseCnExact(s) {
+    if (!s) return null;
+    if (s === "十") return 10;
+    if (s.length === 1 && CN_DIGIT[s] !== undefined) return CN_DIGIT[s];
+    var idx = s.indexOf("十");
+    if (idx >= 0) {
+      var left = s.slice(0, idx), right = s.slice(idx + 1);
+      var tens = 1;
+      if (left) { if (left.length !== 1 || CN_DIGIT[left] === undefined) return null; tens = CN_DIGIT[left]; }
+      var ones = 0;
+      if (right) { if (right.length !== 1 || CN_DIGIT[right] === undefined) return null; ones = CN_DIGIT[right]; }
+      return tens * 10 + ones;
+    }
+    if (s === "一百" || s === "百") return 100;
+    return null;
+  }
+  VM.parseNumber = function (text) {
+    var raw = VM.normalize(text);
+    if (!raw) return null;
+    var m = raw.match(/\d{1,3}/);
+    if (m) {
+      var n = parseInt(m[0], 10);
+      if (isFinite(n) && n >= 0 && n <= 999) return n;
+    }
+    var c = VM.clean(raw);
+    var exact = parseCnExact(c);
+    if (exact !== null) return exact;
+    var cnChunk = raw.match(/[零〇洞一幺二两俩三四五六七八九十]{1,3}/g);
+    if (cnChunk) {
+      for (var k = cnChunk.length - 1; k >= 0; k--) {
+        var v = parseCnExact(cnChunk[k]);
+        if (v !== null) return v;
+      }
+    }
+    if (c.length === 1 && FUZZY_DIGIT[c] !== undefined) return FUZZY_DIGIT[c];
+    if (c.length === 2) {
+      if (c[0] === "十" && FUZZY_DIGIT[c[1]] !== undefined && FUZZY_DIGIT[c[1]] < 10) return 10 + FUZZY_DIGIT[c[1]];
+      if (c[1] === "十" && FUZZY_DIGIT[c[0]] !== undefined && FUZZY_DIGIT[c[0]] < 10) return FUZZY_DIGIT[c[0]] * 10;
+      if (FUZZY_DIGIT[c[0]] !== undefined && c[0] === c[1]) return FUZZY_DIGIT[c[0]];
+    }
+    if (raw.length === 1 && FUZZY_DIGIT[raw] !== undefined) return FUZZY_DIGIT[raw];
+    return null;
+  };
+  VM.matchNumber = function (input, expected, alternatives) {
+    var target = Number(expected);
+    var list = [input].concat(Array.isArray(alternatives) ? alternatives : []);
+    var firstParsed = null;
+    for (var i = 0; i < list.length; i++) {
+      var p = VM.parseNumber(list[i]);
+      if (firstParsed === null && p !== null) firstParsed = p;
+      if (p !== null && p === target) return { matched: true, parsed: p, raw: String(list[i] || "") };
+    }
+    return { matched: false, parsed: firstParsed, raw: String(input || "") };
+  };
+  function canonStr(s) { return Array.from(s).map(function (ch) { return CHAR_CANON[ch] || ch; }).join("|"); }
+  function expandTargets(targets) {
+    var base = Array.isArray(targets) ? targets : [targets];
+    var out = [];
+    function add(w) { var nw = VM.normalize(w); if (nw && out.indexOf(nw) < 0) out.push(nw); }
+    base.forEach(function (t) {
+      if (t === null || t === undefined) return;
+      var s = VM.normalize(t);
+      if (!s) return;
+      add(s);
+      var num = parseCnExact(s);
+      if (num === null && /^\d{1,2}$/.test(s)) num = parseInt(s, 10);
+      if (num !== null && num >= 0 && num <= 20) { add(String(num)); add(Kit.cn(num)); if (num === 2) add("两"); }
+      WORD_EQUIV.forEach(function (grp) { if (grp.indexOf(s) >= 0) grp.forEach(add); });
+    });
+    return out;
+  }
+  function charOverlap(a, b) {
+    var ca = Array.from(a).map(function (ch) { return CHAR_CANON[ch] || ch; });
+    var cb = Array.from(b).map(function (ch) { return CHAR_CANON[ch] || ch; });
+    if (!cb.length) return 0;
+    var hit = 0, used = {};
+    cb.forEach(function (tok) {
+      for (var i = 0; i < ca.length; i++) {
+        if (!used[i] && ca[i] === tok) { used[i] = true; hit += 1; break; }
+      }
+    });
+    return hit / cb.length;
+  }
+  VM.matchText = function (input, targets, opts) {
+    opts = opts || {};
+    var alts = [input].concat(Array.isArray(opts.alternatives) ? opts.alternatives : []);
+    var expanded = expandTargets(targets);
+    if (!expanded.length) return { matched: false, raw: String(input || "") };
+    for (var i = 0; i < alts.length; i++) {
+      var raw = VM.normalize(alts[i]);
+      if (!raw) continue;
+      var cl = VM.clean(raw) || raw;
+      for (var j = 0; j < expanded.length; j++) {
+        var tg = expanded[j];
+        if (raw === tg || cl === tg) return { matched: true, matchedTarget: tg, mode: "exact", raw: String(alts[i]) };
+        if (tg.length >= 2 && (raw.indexOf(tg) >= 0 || cl.indexOf(tg) >= 0)) return { matched: true, matchedTarget: tg, mode: "contains", raw: String(alts[i]) };
+        if (tg.length === 1 && cl.length <= 4 && cl.indexOf(tg) >= 0) return { matched: true, matchedTarget: tg, mode: "contains", raw: String(alts[i]) };
+      }
+      var rawC = canonStr(raw), clC = canonStr(cl);
+      for (var k = 0; k < expanded.length; k++) {
+        var tg2 = expanded[k], tgC = canonStr(tg2);
+        if (rawC === tgC || clC === tgC) return { matched: true, matchedTarget: tg2, mode: "homophone", raw: String(alts[i]) };
+        if (tg2.length >= 2 && (rawC.indexOf(tgC) >= 0 || clC.indexOf(tgC) >= 0)) return { matched: true, matchedTarget: tg2, mode: "homophone", raw: String(alts[i]) };
+        if (tg2.length === 1 && cl.length <= 2 && clC.indexOf(tgC) >= 0) return { matched: true, matchedTarget: tg2, mode: "homophone", raw: String(alts[i]) };
+        if (tg2.length >= 3 && charOverlap(cl, tg2) >= 0.7) return { matched: true, matchedTarget: tg2, mode: "phrase", raw: String(alts[i]) };
+      }
+      var numStr = expanded.find(function (x) { return /^\d{1,2}$/.test(x); });
+      if (numStr !== undefined) {
+        var numTarget = Number(numStr);
+        if (isFinite(numTarget) && VM.parseNumber(raw) === numTarget) return { matched: true, matchedTarget: String(numTarget), mode: "number", raw: String(alts[i]) };
+      }
+    }
+    return { matched: false, raw: String(input || "") };
+  };
+  VM.tokenAliases = function (spec, allSpecs) {
+    var t = Kit.parseToken(spec);
+    if (!t.shape) return t.text ? [t.text] : [];
+    var colKey = (t.key || "").split(":")[1] || "";
+    var cw = COLOR_WORDS[colKey] || [];
+    var sw = SHAPE_WORDS[t.shape] || [t.shape];
+    var out = [];
+    cw.forEach(function (c) { sw.forEach(function (s) { out.push(c + s); out.push(c + "的" + s); }); });
+    var peers = Array.isArray(allSpecs) ? allSpecs.map(Kit.parseToken) : [];
+    var sameShape = peers.filter(function (p) { return p.shape === t.shape; });
+    var sameColor = peers.filter(function (p) { return ((p.key || "").split(":")[1] || "") === colKey; });
+    if (sameShape.length <= 1) sw.forEach(function (s) { out.push(s); });
+    if (cw.length && sameColor.length <= 1) cw.forEach(function (c) { out.push(c); });
+    return out;
+  };
+  VM.tokenLabel = function (spec) {
+    var t = Kit.parseToken(spec);
+    if (!t.shape) return t.text || "";
+    var colKey = (t.key || "").split(":")[1] || "";
+    var c = (COLOR_WORDS[colKey] && COLOR_WORDS[colKey][0]) || "";
+    var s = (SHAPE_WORDS[t.shape] && SHAPE_WORDS[t.shape][0]) || t.shape;
+    return c + s;
+  };
+
+  /* ---------- 常开通话事件通道（接收父窗口 VoiceCallClient 推送；独立打开支持本地 WebAudio 音量回退） ---------- */
+  var MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  var vcState = { enabled: true, status: "standby", active: false, micActive: false, policyBlocked: false };
+  var vcListeners = { state: [], level: [], transcript: [] };
+  var localStream = null, localAudioCtx = null, localTimer = null;
+
+  function isHostedFrame() {
+    try { return !!(window.supai && Kit.isObj(window.supai.args) && window.parent && window.parent !== window); } catch (e) { return false; }
+  }
+  function stopLocalMic() {
+    if (localTimer) { clearInterval(localTimer); localTimer = null; }
+    if (localStream) { try { localStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} localStream = null; }
+    if (localAudioCtx) { try { localAudioCtx.close(); } catch (e) {} localAudioCtx = null; }
+  }
+
+  Kit.VoiceCall = {
+    MIC_SVG: MIC_SVG,
+    isHosted: isHostedFrame,
+    getState: function () { return Object.assign({}, vcState); },
+    on: function (kind, fn) { if (vcListeners[kind] && typeof fn === "function") vcListeners[kind].push(fn); },
+    clearListeners: function () { vcListeners.state = []; vcListeners.level = []; vcListeners.transcript = []; stopLocalMic(); },
+    requestStart: function () {
+      if (isHostedFrame()) { Kit.emit("voice.request_call", {}); return; }
+      if (localStream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        localStream = stream;
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        localAudioCtx = new AC();
+        if (localAudioCtx.state === "suspended") localAudioCtx.resume().catch(function () {});
+        var src = localAudioCtx.createMediaStreamSource(stream);
+        var an = localAudioCtx.createAnalyser();
+        an.fftSize = 256;
+        src.connect(an);
+        var buf = new Float32Array(an.fftSize);
+        vcState = Object.assign({}, vcState, { enabled: true, active: true, micActive: true, status: "mic_only" });
+        vcListeners.state.forEach(function (fn) { try { fn(vcState); } catch (e) {} });
+        localTimer = setInterval(function () {
+          an.getFloatTimeDomainData(buf);
+          var sum = 0;
+          for (var i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+          var rms = Math.sqrt(sum / buf.length);
+          var lv = Math.min(1, Number((rms * 3.8).toFixed(3)));
+          var payload = { level: lv, rms: rms, bars: [lv * 0.7, lv, Math.min(1, lv * 1.15), lv * 0.85, lv * 0.6] };
+          vcListeners.level.forEach(function (fn) { try { fn(payload); } catch (e) {} });
+        }, 55);
+      }).catch(function () {
+        vcState = Object.assign({}, vcState, { active: false, micActive: false, status: "denied" });
+        vcListeners.state.forEach(function (fn) { try { fn(vcState); } catch (e) {} });
+      });
+    },
+    _onParent: function (action, payload) {
+      if (action === "voice.tts_stop") {
+        Kit.stopSpeech();
+        return true;
+      }
+      if (action === "voice.tts_mute") {
+        var muted = !!(payload && payload.muted);
+        Kit.voiceCallMuted = muted;
+        window.__kidsVoiceCallMuted = muted;
+        if (muted || (payload && payload.cancel)) Kit.stopSpeech();
+        return true;
+      }
+      if (action === "voice.call_state") {
+        vcState = Object.assign({}, vcState, payload || {});
+        if (payload && typeof payload.voiceCallMuted === "boolean") {
+          Kit.voiceCallMuted = payload.voiceCallMuted;
+          window.__kidsVoiceCallMuted = payload.voiceCallMuted;
+          if (Kit.voiceCallMuted) Kit.stopSpeech();
+        }
+        vcListeners.state.forEach(function (fn) { try { fn(vcState); } catch (e) {} });
+        return true;
+      }
+      if (action === "voice.level") {
+        vcListeners.level.forEach(function (fn) { try { fn(payload || {}); } catch (e) {} });
+        return true;
+      }
+      if (action === "voice.transcript") {
+        vcListeners.transcript.forEach(function (fn) { try { fn(payload || {}); } catch (e) {} });
+        return true;
+      }
+      return false;
+    },
+    /* 现有关卡嵌入的轻量语音答题提示胶囊（不占额外行高） */
+    mountCue: function (opts) {
+      opts = opts || {};
+      var labelText = opts.label || "可直接说答案";
+      var btn = Kit.h("button", { type: "button", class: "voice-cue", testid: opts.testid || "voice-cue", "aria-label": labelText });
+      var txt = Kit.h("span", { class: "vc-txt", text: labelText });
+      var bars = Kit.h("span", { class: "vc-bars", "aria-hidden": "true" }, [Kit.h("i"), Kit.h("i"), Kit.h("i")]);
+      btn.innerHTML = MIC_SVG;
+      btn.append(txt, bars);
+
+      function sync(st) {
+        var on = st.enabled !== false;
+        btn.classList.toggle("off", !on);
+        txt.textContent = on ? labelText : "通话已关·点此重开";
+      }
+      sync(vcState);
+      Kit.VoiceCall.on("state", sync);
+      Kit.VoiceCall.on("level", function (ev) {
+        var bArr = ev && ev.bars;
+        var lv = (ev && ev.level) || 0;
+        var nodes = bars.querySelectorAll("i");
+        for (var i = 0; i < nodes.length; i++) {
+          var v = (bArr && bArr[i + 1]) || lv || 0;
+          nodes[i].style.height = Math.max(4, Math.min(14, Math.round(4 + v * 10))) + "px";
+        }
+      });
+      btn.addEventListener("click", function () {
+        Kit.sfx.tap();
+        if (vcState.enabled === false) {
+          Kit.VoiceCall.requestStart();
+          Kit.flash("正在重新开启通话～");
+        } else {
+          Kit.say(opts.hint || "直接大声说出答案，波波听到就能帮你选上哦！", { speak: true });
+        }
+      });
+      if (isHostedFrame()) Kit.emit("voice.probe", {});
+      return btn;
+    }
+  };
+  window.StageVoice = Kit.VoiceCall;
+
+  /* ---------- StageBridge ---------- */
+  Kit.bridge = function (impl) {
+    var B = window.StageBridge = {
+      init: function (a) { Kit.VoiceCall.clearListeners(); Kit.clearTimers(); impl.init(Kit.isObj(a) ? a : {}); },
+      onAct: function (action, payload) {
+        var actName = String(action || "");
+        var data = Kit.isObj(payload) ? payload : {};
+        if (Kit.VoiceCall._onParent(actName, data)) return;
+        try { impl.act(actName, data); } catch (e) { console.warn("[kit] act failed", actName, e && e.message); }
+      },
+      emit: Kit.emit,
+      _emitted: emitted
+    };
+    document.addEventListener("pointerdown", function () { if (impl.touch) impl.touch(); try { ctx(); } catch (e) { /* ignore */ } }, true);
+    var hosted = !!(window.supai && Kit.isObj(window.supai.args));
+    if (!hosted) {
+      window.addEventListener("message", function (ev) {
+        var d = ev.data;
+        if (d && d.type === "kids-island:act") B.onAct(d.action, d.payload);
+      });
+    }
+    B.init(hosted ? window.supai.args : {});
+    return B;
+  };
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  var cfg = null;
+  var argsRaw = null;
+  var run = null;
+  var main = null;
+  var roundIdx = 0;
+  var completed = false;
+  var advancing = false;
+  var activeRoundState = {};
+
+  var MODE_DEFAULTS = {
+    fraction_lab: {
+      title: "分数切分通分器",
+      cls: "mode-fraction",
+      intro: "动手切分披萨和巧克力条，亲眼看见等分、约分与通分的奥秘！",
+      takeaway: "太棒啦！分数等分、约分、通分比较与异分母加减你全都掌握了！"
+    },
+    decimal_rail: {
+      title: "小数点滑轨实验室",
+      cls: "mode-decimal",
+      intro: "左右滑动十进位值表上的魔法小数点，探索放大缩小与小数四则运算！",
+      takeaway: "真厉害！小数点滑轨和小数加减乘除全都难不倒你！"
+    },
+    area_distributive: {
+      title: "乘法分配律矩形拼合",
+      cls: "mode-area",
+      intro: "把大矩形拆开或把两块同高矩形拼合，用面积一眼看懂运算律！",
+      takeaway: "超赞！乘法分配律与结合律拆拼巧算已经被你彻底吃透！"
+    },
+    prime_sieve: {
+      title: "埃拉托斯特尼质数筛网",
+      cls: "mode-prime",
+      intro: "在百数表上点亮质数并动画筛除倍数，探索质合数、公因数与公倍数！",
+      takeaway: "了不起！质数筛法、最大公因数和最小公倍数你都玩转啦！"
+    },
+    equation_balance: {
+      title: "等式代数天平实验室",
+      cls: "mode-equation",
+      intro: "在天平两端同步加减或等分，用任意合法等式性质解出未知数 x！",
+      takeaway: "满分代数大师！你用真正的等式性质解开了所有天平方程！"
+    }
+  };
+
+  function gcd(a, b) {
+    a = Math.abs(Math.round(a));
+    b = Math.abs(Math.round(b));
+    while (b) { var t = a % b; a = b; b = t; }
+    return a || 1;
+  }
+  function lcm(a, b) { return Math.abs(a * b) / gcd(a, b); }
+
+  function escHtml(s) {
+    return String(s === undefined || s === null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  /* 精确十进制字符串位移（无 IEEE-754 浮点误差） */
+  function shiftDecimalString(str, steps) {
+    var clean = String(str).trim();
+    var neg = clean.charAt(0) === "-";
+    if (neg) clean = clean.slice(1);
+    var parts = clean.split(".");
+    var intPart = parts[0] || "0";
+    var fracPart = parts[1] || "";
+    var digits = intPart + fracPart;
+    var dotPos = intPart.length + steps;
+    while (dotPos <= 0) { digits = "0" + digits; dotPos += 1; }
+    while (dotPos > digits.length) { digits = digits + "0"; }
+    var newInt = digits.slice(0, dotPos).replace(/^0+(?=\d)/, "") || "0";
+    var newFrac = digits.slice(dotPos).replace(/0+$/, "");
+    var out = newFrac ? (newInt + "." + newFrac) : newInt;
+    return (neg && out !== "0") ? ("-" + out) : out;
+  }
+
+  function formatDecimalPlaceDigits(str) {
+    var s = String(str).trim();
+    var parts = s.split(".");
+    var intP = (parts[0] || "0").replace(/^0+(?=\d)/, "") || "0";
+    var fracP = parts[1] || "";
+    var paddedInt = ("0000" + intP).slice(-4);
+    var paddedFrac = (fracP + "000").slice(0, 3);
+    var leadZero = true;
+    var cols = [];
+    var names = ["千位", "百位", "十位", "个位", "十分位", "百分位", "千分位"];
+    for (var i = 0; i < 4; i++) {
+      var ch = paddedInt.charAt(i);
+      if (ch !== "0" || i === 3) leadZero = false;
+      cols.push({ name: names[i], digit: leadZero ? "" : ch, isInt: true, isOnes: i === 3 });
+    }
+    var lastNonZeroFrac = -1;
+    for (var j = 2; j >= 0; j--) {
+      if (paddedFrac.charAt(j) !== "0") { lastNonZeroFrac = j; break; }
+    }
+    for (var k = 0; k < 3; k++) {
+      cols.push({ name: names[4 + k], digit: k <= lastNonZeroFrac ? paddedFrac.charAt(k) : "", isInt: false, isOnes: false });
+    }
+    return cols;
+  }
+
+  /* ==================== 前后端同构：等式代数天平状态机 ==================== */
+  function formatSide(xCoef, cVal) {
+    var parts = [];
+    if (xCoef !== 0) {
+      if (xCoef === 1) parts.push("x");
+      else if (xCoef === -1) parts.push("-x");
+      else parts.push(String(xCoef) + "x");
+    }
+    if (cVal !== 0 || parts.length === 0) {
+      if (parts.length === 0) parts.push(String(cVal));
+      else if (cVal > 0) parts.push("+ " + String(cVal));
+      else parts.push("- " + String(Math.abs(cVal)));
+    }
+    return parts.join(" ");
+  }
+
+  function formatEquation(st) {
+    return formatSide(st.lx, st.lc) + " = " + formatSide(st.rx, st.rc);
+  }
+
+  function isEquationSolved(st) {
+    return (st.lx === 1 && st.lc === 0 && st.rx === 0) ||
+           (st.rx === 1 && st.rc === 0 && st.lx === 0);
+  }
+
+  function solvedEquationValue(st) {
+    if (st.lx === 1 && st.lc === 0 && st.rx === 0) return st.rc;
+    if (st.rx === 1 && st.rc === 0 && st.lx === 0) return st.lc;
+    return null;
+  }
+
+  function applyEquationStep(st, op, val, bothSides) {
+    if (bothSides === false) {
+      return {
+        ok: false,
+        state: st,
+        message: "天平倾斜啦！只动一边会破坏等式平衡，必须两边同时做相同的变化！"
+      };
+    }
+    var v = Number(val);
+    if (!isFinite(v) || Math.floor(v) !== v) {
+      return { ok: false, state: st, message: "请输入正整数操作数！" };
+    }
+    if (op === "add_const") {
+      if (v <= 0 || v > 50) return { ok: false, state: st, message: "两边同加的数需在 1~50 之间。" };
+      return { ok: true, state: { lx: st.lx, lc: st.lc + v, rx: st.rx, rc: st.rc + v }, label: "两边 + " + v, message: "两边同时加 " + v + "，天平依然平衡！" };
+    }
+    if (op === "sub_const") {
+      if (v <= 0 || v > 50) return { ok: false, state: st, message: "两边同减的数需在 1~50 之间。" };
+      return { ok: true, state: { lx: st.lx, lc: st.lc - v, rx: st.rx, rc: st.rc - v }, label: "两边 - " + v, message: "两边同时减 " + v + "，天平依然平衡！" };
+    }
+    if (op === "add_x") {
+      if (v <= 0 || v > 12) return { ok: false, state: st, message: "两边同加的 x 数量需在 1~12 之间。" };
+      return { ok: true, state: { lx: st.lx + v, lc: st.lc, rx: st.rx + v, rc: st.rc }, label: "两边 + " + (v === 1 ? "x" : v + "x"), message: "两边同时加 " + v + " 个 x，天平依然平衡！" };
+    }
+    if (op === "sub_x") {
+      if (v <= 0 || v > 12) return { ok: false, state: st, message: "两边同减的 x 数量需在 1~12 之间。" };
+      return { ok: true, state: { lx: st.lx - v, lc: st.lc, rx: st.rx - v, rc: st.rc }, label: "两边 - " + (v === 1 ? "x" : v + "x"), message: "两边同时减 " + v + " 个 x，天平依然平衡！" };
+    }
+    if (op === "div_both") {
+      if (v < 2 || v > 12) return { ok: false, state: st, message: "两边同除以的数需在 2~12 之间（除数不能为 0 或 1）。" };
+      if (st.lx % v !== 0 || st.lc % v !== 0 || st.rx % v !== 0 || st.rc % v !== 0) {
+        return { ok: false, state: st, message: "天平上有项不能被 " + v + " 整除哦！可以先同时加减常数再等分。" };
+      }
+      return { ok: true, state: { lx: st.lx / v, lc: st.lc / v, rx: st.rx / v, rc: st.rc / v }, label: "两边 ÷ " + v, message: "两边同时除以 " + v + " 等分，天平依然平衡！" };
+    }
+    if (op === "mul_both") {
+      if (v < 2 || v > 6) return { ok: false, state: st, message: "两边同乘的倍数需在 2~6 之间。" };
+      var nx = { lx: st.lx * v, lc: st.lc * v, rx: st.rx * v, rc: st.rc * v };
+      if (Math.max(Math.abs(nx.lx), Math.abs(nx.rx)) > 20 || Math.max(Math.abs(nx.lc), Math.abs(nx.rc)) > 120) {
+        return { ok: false, state: st, message: "乘完后砝码太多啦，试试减法或除法化简吧！" };
+      }
+      return { ok: true, state: nx, label: "两边 × " + v, message: "两边同时乘以 " + v + "，天平依然平衡！" };
+    }
+    return { ok: false, state: st, message: "未知操作。" };
+  }
+
+  function reportProgress(extra) {
+    if (!cfg) return;
+    var payload = {
+      template: "math_lab_g35",
+      mode: cfg.mode,
+      round: roundIdx + 1,
+      total_rounds: cfg.rounds.length,
+      completed: completed,
+      state: activeRoundState
+    };
+    if (extra) Object.keys(extra).forEach(function (k) { payload[k] = extra[k]; });
+    Kit.reportState(payload);
+  }
+
+  function speakText(text) {
+    if (!text) return;
+    Kit.speak(String(text), "zh-CN", { userInitiated: true });
+  }
+
+  function nextRoundOrFinish() {
+    if (completed || advancing) return;
+    if (roundIdx + 1 < cfg.rounds.length) {
+      advancing = true;
+      Kit.later(function () {
+        roundIdx += 1;
+        advancing = false;
+        renderRound();
+      }, 820);
+    } else {
+      completed = true;
+      Kit.progress(cfg.rounds.length, cfg.rounds.length);
+      Kit.confetti(34);
+      Kit.sfx.ok();
+      Kit.bobo("happy", 900);
+      var msg = cfg.takeaway || MODE_DEFAULTS[cfg.mode].takeaway;
+      Kit.flash("全关通过！");
+      Kit.say(msg, { text: msg, speak: true });
+      reportProgress({ completed: true });
+      if (run) {
+        run.finish({
+          completed: true,
+          mode: cfg.mode,
+          rounds_completed: cfg.rounds.length,
+          title: cfg.title
+        });
+      }
+    }
+  }
+
+  /* 公共两步骨架：Step1 动手实验解锁 → Step2 验证答题通关 */
+  function createTwoStepShell(board, round) {
+    var stepsEl = Kit.h("div", { class: "mlg-steps" });
+    var arena = Kit.h("div", { class: "mlg-arena", testid: "mlg-arena" });
+    var ansBox = Kit.h("div", { class: "mlg-answer-box", testid: "mlg-answer-box" });
+    var lockMsg = Kit.h("div", { class: "mlg-lock-msg", testid: "mlg-lock-msg", text: "【第 1 步】先动手操作上方数学实验教具，验证后再解锁答题！" });
+    var choicesRow = Kit.h("div", { class: "mlg-choices", testid: "mlg-choices" });
+    var noteBox = Kit.h("div", { class: "mlg-note", style: "display:none", testid: "mlg-explain" });
+    ansBox.append(lockMsg, choicesRow, noteBox);
+    board.append(stepsEl, arena, ansBox);
+
+    var unlocked = false;
+    var solved = false;
+    var choiceBtns = [];
+    var unitStr = round.unit ? (" " + round.unit) : "";
+
+    function renderSteps() {
+      stepsEl.innerHTML = "";
+      stepsEl.appendChild(Kit.h("span", { class: "mlg-step " + (unlocked ? "done" : "active"), text: unlocked ? "① 动手实验 ✓" : "① 动手做实验" }));
+      stepsEl.appendChild(Kit.h("span", { class: "mlg-step " + (solved ? "done" : (unlocked ? "active" : "")), text: solved ? "② 结论通关 ✓" : "② 选结论通关" }));
+    }
+
+    (round.choices || []).forEach(function (val) {
+      var valStr = String(val);
+      var btn = Kit.h("button", {
+        class: "mlg-choice",
+        type: "button",
+        disabled: true,
+        testid: "mlg-choice-" + valStr,
+        text: valStr + unitStr
+      });
+      btn.addEventListener("click", function () {
+        if (!unlocked || solved || completed) return;
+        run.touch();
+        if (valStr === String(round.answer)) {
+          solved = true;
+          btn.classList.add("ok");
+          choiceBtns.forEach(function (b) { b.disabled = true; });
+          renderSteps();
+          noteBox.style.display = "block";
+          noteBox.textContent = "✨ 算式：" + round.formula + " — " + round.explanation;
+          Kit.sfx.step(roundIdx + 3);
+          Kit.bobo("happy", 600);
+          Kit.flash("答对啦！");
+          activeRoundState.solved = true;
+          reportProgress({ solved: true });
+          nextRoundOrFinish();
+        } else {
+          btn.classList.add("err", "shake");
+          run.wrong({ selected: valStr, expected: String(round.answer) });
+          Kit.sfx.soft();
+          Kit.flash("再观察一下上方实验台哦！", true);
+          Kit.later(function () { btn.classList.remove("shake"); }, 360);
+        }
+      });
+      choiceBtns.push(btn);
+      choicesRow.appendChild(btn);
+    });
+
+    renderSteps();
+    return {
+      arena: arena,
+      unlock: function (msg) {
+        if (unlocked) return;
+        unlocked = true;
+        ansBox.classList.add("unlocked");
+        lockMsg.textContent = "✓ " + (msg || "实验验证成功！现在选出正确结论吧！");
+        choiceBtns.forEach(function (b) { b.disabled = false; });
+        renderSteps();
+        Kit.sfx.pop();
+        activeRoundState.unlocked = true;
+        reportProgress({ unlocked: true });
+      },
+      isUnlocked: function () { return unlocked; }
+    };
+  }
+
+  /* ==================== 教具 ①：分数切分通分器（fraction_lab） ==================== */
+  function buildPizzaSvg(den, filledCount, fillColor, strokeColor) {
+    var cx = 66, cy = 66, r = 54;
+    var parts = ['<svg viewBox="0 0 132 132" aria-hidden="true">'];
+    parts.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 5) + '" fill="#e8b878" stroke="#b57a34" stroke-width="2.5"/>');
+    for (var i = 0; i < den; i++) {
+      var a0 = -Math.PI / 2 + (2 * Math.PI * i) / den;
+      var a1 = -Math.PI / 2 + (2 * Math.PI * (i + 1)) / den;
+      var x0 = (cx + r * Math.cos(a0)).toFixed(2);
+      var y0 = (cy + r * Math.sin(a0)).toFixed(2);
+      var x1 = (cx + r * Math.cos(a1)).toFixed(2);
+      var y1 = (cy + r * Math.sin(a1)).toFixed(2);
+      var large = (a1 - a0) > Math.PI ? 1 : 0;
+      var filled = i < filledCount;
+      var d = "M" + cx + "," + cy + " L" + x0 + "," + y0 + " A" + r + "," + r + " 0 " + large + ",1 " + x1 + "," + y1 + " Z";
+      parts.push('<path data-slice="' + i + '" d="' + d + '" fill="' + (filled ? fillColor : "#fff8e8") + '" stroke="' + strokeColor + '" stroke-width="2" style="cursor:pointer"/>');
+    }
+    parts.push("</svg>");
+    return parts.join("");
+  }
+
+  function renderFractionLab(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var sub = round.subtype;
+    var shape = round.shape || "choco";
+    activeRoundState = { subtype: sub, shape: shape };
+
+    var statusPill = Kit.h("div", { class: "mlg-pill info", testid: "mlg-frac-status" });
+    var visualBox = Kit.h("div", { style: "width:100%;display:flex;flex-direction:column;align-items:center;gap:6px" });
+    var ctrlRow = Kit.h("div", { class: "mlg-ctrl-row" });
+    arena.append(statusPill, visualBox, ctrlRow);
+
+    if (sub === "build") {
+      var curDen = Math.max(2, round.target_den - 2);
+      if (curDen === round.target_den) curDen = Math.min(12, round.target_den + 1);
+      var curNum = 0;
+
+      function redrawBuild() {
+        visualBox.innerHTML = "";
+        activeRoundState.curDen = curDen;
+        activeRoundState.curNum = curNum;
+        if (shape === "pizza") {
+          var wrap = Kit.h("div", { class: "mlg-svg-wrap", style: "max-width:168px" });
+          wrap.innerHTML = buildPizzaSvg(curDen, curNum, "#ff9b45", "#a86420");
+          wrap.querySelectorAll("[data-slice]").forEach(function (el) {
+            var idx = Number(el.getAttribute("data-slice"));
+            el.setAttribute("data-testid", "mlg-frac-slice-" + idx);
+            el.addEventListener("click", function () {
+              run.touch();
+              curNum = (idx + 1 === curNum) ? idx : (idx + 1);
+              Kit.sfx.tap();
+              redrawBuild();
+            });
+          });
+          visualBox.appendChild(wrap);
+        } else {
+          var row = Kit.h("div", { class: "frac-bar-row" });
+          row.appendChild(Kit.h("span", { class: "frac-label", text: curNum + "/" + curDen }));
+          var strip = Kit.h("div", { class: "frac-strip" });
+          for (var i = 0; i < curDen; i++) {
+            (function (idx) {
+              var seg = Kit.h("button", {
+                type: "button",
+                class: "frac-seg" + (idx < curNum ? " fill-a" : ""),
+                testid: "mlg-frac-slice-" + idx
+              });
+              seg.addEventListener("click", function () {
+                run.touch();
+                curNum = (idx + 1 === curNum) ? idx : (idx + 1);
+                Kit.sfx.tap();
+                redrawBuild();
+              });
+              strip.appendChild(seg);
+            })(i);
+          }
+          row.appendChild(strip);
+          visualBox.appendChild(row);
+        }
+        var ok = (curDen === round.target_den && curNum === round.target_num);
+        statusPill.className = "mlg-pill " + (ok ? "ok" : "info");
+        statusPill.textContent = ok
+          ? ("已切分并涂好 " + curNum + "/" + curDen + "！去选答案吧")
+          : ("当前：" + curNum + "/" + curDen + "（先切分到 " + round.target_den + " 等份，再点击涂出 " + round.target_num + " 份）");
+        if (ok) shell.unlock("太棒了！分母切对、分子也涂对啦！");
+      }
+
+      var bDec = Kit.h("button", { class: "mbtn paper", type: "button", testid: "mlg-frac-den-dec", text: "切分份数 -1" });
+      var bInc = Kit.h("button", { class: "mbtn gold", type: "button", testid: "mlg-frac-den-inc", text: "切分份数 +1" });
+      var bPaint = Kit.h("button", { class: "mbtn jade", type: "button", testid: "mlg-frac-paint-inc", text: "★ 涂色 +1 份" });
+      bDec.addEventListener("click", function () {
+        if (curDen > 2) { curDen -= 1; curNum = Math.min(curNum, curDen); Kit.sfx.tap(); redrawBuild(); }
+      });
+      bInc.addEventListener("click", function () {
+        if (curDen < 16) { curDen += 1; Kit.sfx.tap(); redrawBuild(); }
+      });
+      bPaint.addEventListener("click", function () {
+        if (curNum < curDen) { curNum += 1; Kit.sfx.tap(); redrawBuild(); }
+      });
+      ctrlRow.append(bDec, bInc, bPaint);
+      redrawBuild();
+      return;
+    }
+
+    if (sub === "simplify") {
+      var curN = round.num_a;
+      var curD = round.den_a;
+      var targetG = gcd(round.num_a, round.den_a);
+      var targetN = round.num_a / targetG;
+      var targetD = round.den_a / targetG;
+
+      function redrawSimplify() {
+        visualBox.innerHTML = "";
+        activeRoundState.curN = curN;
+        activeRoundState.curD = curD;
+
+        function makeRow(lbl, n, d, cls) {
+          var row = Kit.h("div", { class: "frac-bar-row" });
+          row.appendChild(Kit.h("span", { class: "frac-label", text: lbl }));
+          var st = Kit.h("div", { class: "frac-strip" });
+          for (var i = 0; i < d; i++) {
+            st.appendChild(Kit.h("div", { class: "frac-seg" + (i < n ? (" " + cls) : "") }));
+          }
+          row.appendChild(st);
+          return row;
+        }
+        visualBox.appendChild(makeRow("原 " + round.num_a + "/" + round.den_a, round.num_a, round.den_a, "fill-a"));
+        visualBox.appendChild(makeRow("现 " + curN + "/" + curD, curN, curD, "fill-res"));
+
+        var done = (curN === targetN && curD === targetD);
+        statusPill.className = "mlg-pill " + (done ? "ok" : "info");
+        statusPill.textContent = done
+          ? ("已约分为最简分数 " + curN + "/" + curD + "（涂色长度完全相等！）")
+          : ("当前分数 " + curN + "/" + curD + "，点击公因数把分子分母同时除以它！");
+        if (done) shell.unlock("约分完成！面积不变、份数最简！");
+      }
+
+      [2, 3, 4, 5, 6].forEach(function (d) {
+        var b = Kit.h("button", { class: "mbtn sky", type: "button", testid: "mlg-frac-div-" + d, text: "分子分母 ÷" + d });
+        b.addEventListener("click", function () {
+          run.touch();
+          if (curN % d === 0 && curD % d === 0) {
+            curN = curN / d;
+            curD = curD / d;
+            Kit.sfx.step(2);
+            redrawSimplify();
+          } else {
+            b.classList.add("shake");
+            Kit.sfx.soft();
+            Kit.flash(curN + " 和 " + curD + " 不能同时被 " + d + " 整除哦！", true);
+            Kit.later(function () { b.classList.remove("shake"); }, 340);
+          }
+        });
+        ctrlRow.appendChild(b);
+      });
+      redrawSimplify();
+      return;
+    }
+
+    if (sub === "compare" || sub === "add_sub") {
+      var commonDen = lcm(round.den_a, round.den_b);
+      var alreadySame = (round.den_a === round.den_b);
+      var unified = alreadySame;
+      var combined = false;
+
+      function redrawDual() {
+        visualBox.innerHTML = "";
+        var da = unified ? commonDen : round.den_a;
+        var na = unified ? (round.num_a * (commonDen / round.den_a)) : round.num_a;
+        var db = unified ? commonDen : round.den_b;
+        var nb = unified ? (round.num_b * (commonDen / round.den_b)) : round.num_b;
+        activeRoundState.unified = unified;
+        activeRoundState.combined = combined;
+
+        function makeRow(lbl, n, d, cls, cutStart) {
+          var row = Kit.h("div", { class: "frac-bar-row" });
+          row.appendChild(Kit.h("span", { class: "frac-label", text: lbl }));
+          var st = Kit.h("div", { class: "frac-strip" });
+          for (var i = 0; i < d; i++) {
+            var c = "frac-seg";
+            if (cutStart !== undefined && i >= cutStart && i < n) c += " fill-cut";
+            else if (i < n) c += " " + cls;
+            st.appendChild(Kit.h("div", { class: c }));
+          }
+          row.appendChild(st);
+          return row;
+        }
+
+        visualBox.appendChild(makeRow(na + "/" + da, na, da, "fill-a"));
+        visualBox.appendChild(makeRow(nb + "/" + db, nb, db, "fill-b"));
+
+        if (sub === "add_sub" && combined) {
+          var resNum = round.op === "+" ? (na + nb) : (na - nb);
+          var barDen = Math.max(commonDen, resNum);
+          if (round.op === "+") {
+            visualBox.appendChild(makeRow("和 " + resNum + "/" + commonDen, resNum, barDen, "fill-res"));
+          } else {
+            visualBox.appendChild(makeRow("差 " + resNum + "/" + commonDen, na, commonDen, "fill-res", resNum));
+          }
+        }
+
+        if (sub === "compare") {
+          if (unified && combined) {
+            statusPill.className = "mlg-pill ok";
+            statusPill.textContent = "通分对齐完成：" + na + "/" + commonDen + " 对比 " + nb + "/" + commonDen + "，一眼看清大小！";
+            shell.unlock("分子大小清清楚楚，选出正确比较符号吧！");
+          } else if (!unified) {
+            statusPill.className = "mlg-pill info";
+            statusPill.textContent = "分母不同（" + round.den_a + " 和 " + round.den_b + "），先通分切到最小公倍数 " + commonDen + " 份！";
+          } else {
+            statusPill.className = "mlg-pill info";
+            statusPill.textContent = "两块都是 " + commonDen + " 等份，点击「对齐比较刻度」看涂色长度！";
+          }
+        } else {
+          if (unified && combined) {
+            var rn = round.op === "+" ? (na + nb) : (na - nb);
+            var g = gcd(rn, commonDen);
+            var simpText = g > 1 ? ("（可约分为 " + (rn / g) + (commonDen / g === 1 ? "" : ("/" + (commonDen / g))) + "）") : "";
+            statusPill.className = "mlg-pill ok";
+            statusPill.textContent = "合成结果：" + rn + "/" + commonDen + simpText;
+            shell.unlock("拼盘计算完成，选出最简结果吧！");
+          } else if (!unified) {
+            statusPill.className = "mlg-pill info";
+            statusPill.textContent = "异分母不能直接加减，先通分切成相同的 " + commonDen + " 等份！";
+          } else {
+            statusPill.className = "mlg-pill info";
+            statusPill.textContent = "分母相同啦！点击按钮" + (round.op === "+" ? "把涂色块拼在一起" : "从第一条取走第二条的份数") + "！";
+          }
+        }
+      }
+
+      if (!alreadySame) {
+        var bCommon = Kit.h("button", { class: "mbtn sky", type: "button", testid: "mlg-frac-common-btn", text: "✂ 通分切成 " + commonDen + " 等份" });
+        bCommon.addEventListener("click", function () {
+          run.touch();
+          unified = true;
+          bCommon.disabled = true;
+          bAct.disabled = false;
+          Kit.sfx.step(2);
+          redrawDual();
+        });
+        ctrlRow.appendChild(bCommon);
+      }
+
+      var bAct = Kit.h("button", {
+        class: "mbtn jade",
+        type: "button",
+        disabled: !unified,
+        testid: sub === "compare" ? "mlg-frac-align-btn" : "mlg-frac-combine-btn",
+        text: sub === "compare" ? "↔ 对齐比较长度" : (round.op === "+" ? "+ 合并涂色块" : "− 取走涂色块")
+      });
+      bAct.addEventListener("click", function () {
+        run.touch();
+        combined = true;
+        bAct.disabled = true;
+        Kit.sfx.pop();
+        redrawDual();
+      });
+      ctrlRow.appendChild(bAct);
+      redrawDual();
+    }
+  }
+
+  /* ==================== 教具 ②：小数点滑轨（decimal_rail） ==================== */
+  function renderDecimalRail(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var sub = round.subtype;
+    activeRoundState = { subtype: sub };
+
+    var statusPill = Kit.h("div", { class: "mlg-pill info", testid: "mlg-dec-status" });
+    var visualBox = Kit.h("div", { style: "width:100%;display:flex;flex-direction:column;align-items:center;gap:6px" });
+    var ctrlRow = Kit.h("div", { class: "mlg-ctrl-row" });
+    arena.append(statusPill, visualBox, ctrlRow);
+
+    if (sub === "shift") {
+      var curShift = 0;
+      function redrawShift() {
+        visualBox.innerHTML = "";
+        var curVal = shiftDecimalString(round.base_value, curShift);
+        activeRoundState.curShift = curShift;
+        activeRoundState.curVal = curVal;
+
+        var table = Kit.h("div", { class: "dec-table", testid: "mlg-dec-table" });
+        formatDecimalPlaceDigits(curVal).forEach(function (col) {
+          var cell = Kit.h("div", { class: "dec-col " + (col.isInt ? "int-part" : "frac-part") + (col.isOnes ? " ones-col" : "") });
+          cell.append(
+            Kit.h("span", { class: "pos-name", text: col.name }),
+            Kit.h("span", { class: "pos-digit", text: col.digit || "·" })
+          );
+          table.appendChild(cell);
+        });
+        var badge = Kit.h("div", { class: "dec-dot-badge", testid: "mlg-dec-value", text: curVal });
+        visualBox.append(table, badge);
+
+        var ok = (curShift === round.shift_steps);
+        var multTxt = curShift === 0 ? "原位" : (curShift > 0 ? ("右移 " + curShift + " 位（×" + Math.pow(10, curShift) + "）") : ("左移 " + (-curShift) + " 位（÷" + Math.pow(10, -curShift) + "）"));
+        statusPill.className = "mlg-pill " + (ok ? "ok" : "info");
+        statusPill.textContent = ok ? ("滑轨到位！" + multTxt + " → " + curVal) : ("当前：" + multTxt + "，继续滑动小数点到目标位置！");
+        if (ok) shell.unlock("数位变化看清啦！选出正确答案吧！");
+      }
+
+      var bLeft = Kit.h("button", { class: "mbtn sky", type: "button", testid: "mlg-dec-left", text: "⬅ 小数点左移 1 位 (÷10)" });
+      var bRight = Kit.h("button", { class: "mbtn gold", type: "button", testid: "mlg-dec-right", text: "小数点右移 1 位 (×10) ➡" });
+      bLeft.addEventListener("click", function () {
+        run.touch();
+        if (curShift > -3) { curShift -= 1; Kit.sfx.tap(); redrawShift(); }
+      });
+      bRight.addEventListener("click", function () {
+        run.touch();
+        if (curShift < 3) { curShift += 1; Kit.sfx.tap(); redrawShift(); }
+      });
+      ctrlRow.append(bLeft, bRight);
+      redrawShift();
+      return;
+    }
+
+    if (sub === "add_sub") {
+      var aligned = false;
+      var computed = false;
+      function redrawAddSub() {
+        visualBox.innerHTML = "";
+        activeRoundState.aligned = aligned;
+        activeRoundState.computed = computed;
+        var svg = [
+          '<svg viewBox="0 0 560 128" aria-hidden="true">',
+          '<rect x="20" y="8" width="520" height="112" rx="16" fill="#f6fbff" stroke="#8abde0" stroke-width="2"/>',
+          '<line x1="290" y1="14" x2="290" y2="114" stroke="' + (aligned ? "#2f8554" : "#d9a04d") + '" stroke-width="3" stroke-dasharray="6,4"/>',
+          '<text x="290" y="25" text-anchor="middle" font-size="12" font-weight="800" fill="' + (aligned ? "#2f8554" : "#a86c1c") + '">小数点中轴线</text>'
+        ];
+        var aParts = String(round.a).split(".");
+        var bParts = String(round.b).split(".");
+        var bxShift = aligned ? 0 : 42;
+        svg.push('<text x="282" y="54" text-anchor="end" font-size="24" font-weight="900" fill="#1e4466">' + escHtml(aParts[0]) + '</text>');
+        svg.push('<circle cx="290" cy="49" r="4" fill="#d45b3e"/>');
+        svg.push('<text x="298" y="54" text-anchor="start" font-size="24" font-weight="900" fill="#1e4466">' + escHtml(aParts[1] || "0") + '</text>');
+
+        svg.push('<text x="150" y="84" text-anchor="middle" font-size="24" font-weight="900" fill="#d45b3e">' + escHtml(round.op) + '</text>');
+        svg.push('<text x="' + (282 + bxShift) + '" y="84" text-anchor="end" font-size="24" font-weight="900" fill="#2c6f9c">' + escHtml(bParts[0]) + '</text>');
+        svg.push('<circle cx="' + (290 + bxShift) + '" cy="79" r="4" fill="#d45b3e"/>');
+        svg.push('<text x="' + (298 + bxShift) + '" y="84" text-anchor="start" font-size="24" font-weight="900" fill="#2c6f9c">' + escHtml(bParts[1] || "0") + '</text>');
+        svg.push('<line x1="120" y1="93" x2="440" y2="93" stroke="#3a668a" stroke-width="2.5"/>');
+        if (computed) {
+          var rParts = String(round.answer).split(".");
+          svg.push('<text x="282" y="114" text-anchor="end" font-size="22" font-weight="900" fill="#1f7a44">' + escHtml(rParts[0]) + '</text>');
+          if (rParts[1]) {
+            svg.push('<circle cx="290" cy="109" r="4" fill="#1f7a44"/>');
+            svg.push('<text x="298" y="114" text-anchor="start" font-size="22" font-weight="900" fill="#1f7a44">' + escHtml(rParts[1]) + '</text>');
+          }
+        }
+        svg.push("</svg>");
+        var wrap = Kit.h("div", { class: "mlg-svg-wrap" });
+        wrap.innerHTML = svg.join("");
+        visualBox.appendChild(wrap);
+
+        if (computed) {
+          statusPill.className = "mlg-pill ok";
+          statusPill.textContent = "对齐小数点并逐位算出结果：" + round.answer;
+          shell.unlock("小数点对齐计算完成，选出答案吧！");
+        } else if (aligned) {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "小数点已稳稳对齐！点击「逐位计算」查看结果！";
+        } else {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "第 1 步：小数加减最关键的是「对齐小数点」！";
+        }
+      }
+
+      var bAlign = Kit.h("button", { class: "mbtn sky", type: "button", testid: "mlg-dec-align", text: "◉ 对齐小数点" });
+      var bCalc = Kit.h("button", { class: "mbtn jade", type: "button", disabled: true, testid: "mlg-dec-calc", text: "⚡ 逐位计算" });
+      bAlign.addEventListener("click", function () {
+        run.touch(); aligned = true; bAlign.disabled = true; bCalc.disabled = false; Kit.sfx.step(2); redrawAddSub();
+      });
+      bCalc.addEventListener("click", function () {
+        run.touch(); computed = true; bCalc.disabled = true; Kit.sfx.pop(); redrawAddSub();
+      });
+      ctrlRow.append(bAlign, bCalc);
+      redrawAddSub();
+      return;
+    }
+
+    if (sub === "mul_div") {
+      var step = 0; // 0: 初始, 1: 放大为整数, 2: 归位
+      var da = (String(round.a).split(".")[1] || "").length;
+      var db = (String(round.b).split(".")[1] || "").length;
+      var scaleShift = round.op === "*" ? (da + db) : Math.max(da, db);
+      var intA = shiftDecimalString(round.a, round.op === "*" ? da : scaleShift);
+      var intB = shiftDecimalString(round.b, round.op === "*" ? db : scaleShift);
+      var intRes = round.op === "*" ? String(Number(intA) * Number(intB)) : String(round.answer);
+      var opSym = round.op === "*" ? "×" : "÷";
+
+      function redrawMulDiv() {
+        visualBox.innerHTML = "";
+        activeRoundState.step = step;
+        var card = Kit.h("div", { style: "display:flex;flex-direction:column;align-items:center;gap:6px;width:100%" });
+        card.appendChild(Kit.h("div", { class: "eq-expr", text: round.a + " " + opSym + " " + round.b + " = ?" }));
+        if (step >= 1) {
+          var scaleHint = round.op === "*"
+            ? ("放大成整数：" + intA + " × " + intB + " = " + intRes + "（共右移 " + scaleShift + " 位）")
+            : ("被除数和除数同时 ×" + Math.pow(10, scaleShift) + "：" + intA + " ÷ " + intB + " = " + intRes);
+          card.appendChild(Kit.h("div", { class: "mlg-pill info", text: scaleHint }));
+        }
+        if (step >= 2) {
+          var backTxt = round.op === "*"
+            ? ("小数点左移 " + scaleShift + " 位归位 → " + round.answer)
+            : ("商不变性质：最终结果仍是 " + round.answer);
+          card.appendChild(Kit.h("div", { class: "mlg-pill ok", text: backTxt }));
+        }
+        visualBox.appendChild(card);
+
+        if (step >= 2) {
+          statusPill.className = "mlg-pill ok";
+          statusPill.textContent = "滑轨缩放与归位完成！结果 = " + round.answer;
+          shell.unlock("小数点归位完成，选出正确答案吧！");
+        } else if (step === 1) {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "整数算好啦！再把小数点精准归位吧！";
+        } else {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "先利用滑轨把小数放大成整数来计算！";
+        }
+      }
+
+      var bUp = Kit.h("button", { class: "mbtn sky", type: "button", testid: "mlg-dec-scale-up", text: "↗ 滑轨放大成整数" });
+      var bBack = Kit.h("button", { class: "mbtn jade", type: "button", disabled: true, testid: "mlg-dec-scale-back", text: "◎ 小数点精准归位" });
+      bUp.addEventListener("click", function () {
+        run.touch(); step = 1; bUp.disabled = true; bBack.disabled = false; Kit.sfx.step(2); redrawMulDiv();
+      });
+      bBack.addEventListener("click", function () {
+        run.touch(); step = 2; bBack.disabled = true; Kit.sfx.pop(); redrawMulDiv();
+      });
+      ctrlRow.append(bUp, bBack);
+      redrawMulDiv();
+    }
+  }
+
+  /* ==================== 教具 ③：乘法分配律矩形拼合（area_distributive） ==================== */
+  function renderAreaDistributive(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var sub = round.subtype;
+    activeRoundState = { subtype: sub };
+
+    var statusPill = Kit.h("div", { class: "mlg-pill info", testid: "mlg-area-status" });
+    var visualBox = Kit.h("div", { style: "width:100%;display:flex;flex-direction:column;align-items:center;gap:6px" });
+    var ctrlRow = Kit.h("div", { class: "mlg-ctrl-row" });
+    arena.append(statusPill, visualBox, ctrlRow);
+
+    if (sub === "split_add") {
+      var split = false;
+      var leftLit = false;
+      var rightLit = false;
+      var totalW = round.b + round.c;
+      var ratioB = Math.max(0.28, Math.min(0.72, round.b / totalW));
+      var wL = Math.round(360 * ratioB);
+      var wR = 360 - wL;
+
+      function redrawSplit() {
+        visualBox.innerHTML = "";
+        activeRoundState.split = split;
+        activeRoundState.leftLit = leftLit;
+        activeRoundState.rightLit = rightLit;
+        var gap = split ? 30 : 0;
+        var xL = 100 - gap / 2;
+        var xR = xL + wL + gap;
+        var svg = [
+          '<svg viewBox="0 0 560 142" aria-hidden="true">',
+          '<text x="' + (xL - 14) + '" y="76" text-anchor="end" font-size="18" font-weight="900" fill="#2c5e34">' + round.a + '</text>',
+          '<rect data-part="left" x="' + xL + '" y="28" width="' + wL + '" height="86" rx="10" fill="' + (leftLit ? "#7fd1f2" : "#cdebfb") + '" stroke="#2b7cb3" stroke-width="3" style="cursor:pointer"/>',
+          '<text x="' + (xL + wL / 2) + '" y="20" text-anchor="middle" font-size="16" font-weight="900" fill="#1e5c8a">' + round.b + '</text>',
+          '<text x="' + (xL + wL / 2) + '" y="76" text-anchor="middle" font-size="18" font-weight="900" fill="#144366">' + (leftLit ? (round.a + "×" + round.b + "=" + (round.a * round.b)) : (split ? "点我算左块" : (round.a + "×(" + round.b + "+" + round.c + ")"))) + '</text>',
+          '<rect data-part="right" x="' + xR + '" y="28" width="' + wR + '" height="86" rx="10" fill="' + (rightLit ? "#ffc675" : "#ffe6be") + '" stroke="#cc7b1a" stroke-width="3" style="cursor:pointer"/>',
+          '<text x="' + (xR + wR / 2) + '" y="20" text-anchor="middle" font-size="16" font-weight="900" fill="#9c5a0d">' + round.c + '</text>',
+          '<text x="' + (xR + wR / 2) + '" y="76" text-anchor="middle" font-size="17" font-weight="900" fill="#703e04">' + (rightLit ? (round.a + "×" + round.c + "=" + (round.a * round.c)) : (split ? "点我算右块" : "")) + '</text>'
+        ];
+        if (!split) {
+          svg.push('<line x1="' + (xL + wL) + '" y1="24" x2="' + (xL + wL) + '" y2="118" stroke="#d45b3e" stroke-width="3" stroke-dasharray="6,4"/>');
+        } else {
+          svg.push('<text x="' + (xL + wL + gap / 2) + '" y="76" text-anchor="middle" font-size="22" font-weight="900" fill="#d45b3e">+</text>');
+        }
+        svg.push("</svg>");
+        var wrap = Kit.h("div", { class: "mlg-svg-wrap" });
+        wrap.innerHTML = svg.join("");
+        wrap.querySelectorAll("[data-part]").forEach(function (el) {
+          var part = el.getAttribute("data-part");
+          el.setAttribute("data-testid", "mlg-area-" + part);
+          el.addEventListener("click", function () {
+            if (!split) return;
+            run.touch();
+            if (part === "left") leftLit = true;
+            if (part === "right") rightLit = true;
+            Kit.sfx.step(2);
+            redrawSplit();
+          });
+        });
+        visualBox.appendChild(wrap);
+
+        if (split && leftLit && rightLit) {
+          statusPill.className = "mlg-pill ok";
+          statusPill.textContent = "两块面积之和：" + (round.a * round.b) + " + " + (round.a * round.c) + " = " + round.answer;
+          shell.unlock("乘法分配律拆拼验证成功！选出总面积吧！");
+        } else if (split) {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "矩形已拆成两块！分别点击蓝色左块和橙色右块算出面积！";
+        } else {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "点击「沿虚线拆分矩形」，把 " + round.a + "×" + totalW + " 拆成更易算的两块！";
+        }
+      }
+
+      var bSplit = Kit.h("button", { class: "mbtn gold", type: "button", testid: "mlg-area-split", text: "✂️ 沿虚线拆分矩形" });
+      var bLeft = Kit.h("button", { class: "mbtn sky", type: "button", disabled: true, testid: "mlg-area-calc-left", text: "算左块 " + round.a + "×" + round.b });
+      var bRight = Kit.h("button", { class: "mbtn jade", type: "button", disabled: true, testid: "mlg-area-calc-right", text: "算右块 " + round.a + "×" + round.c });
+      bSplit.addEventListener("click", function () {
+        run.touch(); split = true; bSplit.disabled = true; bLeft.disabled = false; bRight.disabled = false; Kit.sfx.pop(); redrawSplit();
+      });
+      bLeft.addEventListener("click", function () { run.touch(); leftLit = true; bLeft.disabled = true; Kit.sfx.tap(); redrawSplit(); });
+      bRight.addEventListener("click", function () { run.touch(); rightLit = true; bRight.disabled = true; Kit.sfx.tap(); redrawSplit(); });
+      ctrlRow.append(bSplit, bLeft, bRight);
+      redrawSplit();
+      return;
+    }
+
+    if (sub === "merge_factor") {
+      var sign = round.sign || "+";
+      var merged = false;
+      var combined = sign === "+" ? (round.b + round.c) : (round.b - round.c);
+
+      function redrawMerge() {
+        visualBox.innerHTML = "";
+        activeRoundState.merged = merged;
+        var svg = ['<svg viewBox="0 0 560 138" aria-hidden="true">'];
+        if (!merged) {
+          svg.push('<text x="58" y="76" text-anchor="end" font-size="18" font-weight="900" fill="#2c5e34">' + round.a + '</text>');
+          svg.push('<rect x="70" y="28" width="180" height="82" rx="10" fill="#bfe8fb" stroke="#2d7bb6" stroke-width="3"/>');
+          svg.push('<text x="160" y="20" text-anchor="middle" font-size="16" font-weight="900" fill="#1e5c8a">' + round.b + '</text>');
+          svg.push('<text x="160" y="74" text-anchor="middle" font-size="18" font-weight="900" fill="#144366">' + round.a + ' × ' + round.b + '</text>');
+          svg.push('<text x="280" y="76" text-anchor="middle" font-size="24" font-weight="900" fill="#d45b3e">' + sign + '</text>');
+          svg.push('<rect x="310" y="28" width="170" height="82" rx="10" fill="' + (sign === "+" ? "#ffe0b2" : "#ffd6cc") + '" stroke="' + (sign === "+" ? "#cc7b1a" : "#c94430") + '" stroke-width="3"/>');
+          svg.push('<text x="395" y="20" text-anchor="middle" font-size="16" font-weight="900" fill="#8f4a0e">' + round.c + '</text>');
+          svg.push('<text x="395" y="74" text-anchor="middle" font-size="18" font-weight="900" fill="#6b3207">' + round.a + ' × ' + round.c + '</text>');
+        } else {
+          svg.push('<text x="86" y="76" text-anchor="end" font-size="20" font-weight="900" fill="#1f6b3a">' + round.a + '</text>');
+          svg.push('<rect x="98" y="26" width="364" height="86" rx="14" fill="#c7f2d2" stroke="#2f8554" stroke-width="3.5"/>');
+          svg.push('<text x="280" y="19" text-anchor="middle" font-size="17" font-weight="900" fill="#1b5e35">' + round.b + ' ' + sign + ' ' + round.c + ' = ' + combined + '</text>');
+          svg.push('<text x="280" y="76" text-anchor="middle" font-size="22" font-weight="900" fill="#144d2b">' + round.a + ' × ' + combined + ' = ' + round.answer + '</text>');
+        }
+        svg.push("</svg>");
+        var wrap = Kit.h("div", { class: "mlg-svg-wrap" });
+        wrap.innerHTML = svg.join("");
+        visualBox.appendChild(wrap);
+
+        if (merged) {
+          statusPill.className = "mlg-pill ok";
+          statusPill.textContent = "提取公因数 " + round.a + " 后变成 " + round.a + " × " + combined + " = " + round.answer + "！";
+          shell.unlock("拼合凑整成功，秒算结果吧！");
+        } else {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "两块矩形高度都是公因数 " + round.a + "，点按钮" + (sign === "+" ? "磁吸拼合" : "裁去重叠部分") + "！";
+        }
+      }
+
+      var bMerge = Kit.h("button", {
+        class: "mbtn jade",
+        type: "button",
+        testid: "mlg-area-merge",
+        text: sign === "+" ? ("◆ 磁吸拼合公因数 " + round.a) : ("✂ 提取公因数 " + round.a + " 裁去重叠")
+      });
+      bMerge.addEventListener("click", function () {
+        run.touch(); merged = true; bMerge.disabled = true; Kit.sfx.pop(); redrawMerge();
+      });
+      ctrlRow.appendChild(bMerge);
+      redrawMerge();
+      return;
+    }
+
+    if (sub === "associative") {
+      var paired = false;
+      var computed = false;
+      var vals = [round.a, round.b, round.c];
+      var p0 = round.pair_indices[0], p1 = round.pair_indices[1];
+      var otherIdx = 3 - p0 - p1;
+      var pairProd = vals[p0] * vals[p1];
+
+      function redrawAssoc() {
+        visualBox.innerHTML = "";
+        activeRoundState.paired = paired;
+        activeRoundState.computed = computed;
+        var row = Kit.h("div", { class: "assoc-row" });
+        if (!paired) {
+          row.append(
+            Kit.h("div", { class: "assoc-card", text: String(vals[0]) }),
+            Kit.h("span", { style: "font-size:20px;font-weight:900", text: "×" }),
+            Kit.h("div", { class: "assoc-card", text: String(vals[1]) }),
+            Kit.h("span", { style: "font-size:20px;font-weight:900", text: "×" }),
+            Kit.h("div", { class: "assoc-card", text: String(vals[2]) })
+          );
+        } else {
+          row.append(
+            Kit.h("div", { class: "assoc-card golden", text: "(" + vals[p0] + " × " + vals[p1] + ") = " + pairProd }),
+            Kit.h("span", { style: "font-size:20px;font-weight:900", text: "×" }),
+            Kit.h("div", { class: "assoc-card", text: String(vals[otherIdx]) })
+          );
+          if (computed) {
+            row.append(
+              Kit.h("span", { style: "font-size:20px;font-weight:900", text: "=" }),
+              Kit.h("div", { class: "assoc-card golden", text: String(round.answer) })
+            );
+          }
+        }
+        visualBox.appendChild(row);
+
+        if (computed) {
+          statusPill.className = "mlg-pill ok";
+          statusPill.textContent = "黄金搭档先凑 " + pairProd + "，再乘 " + vals[otherIdx] + " = " + round.answer + "！";
+          shell.unlock("结合律凑整巧算完成，选出答案吧！");
+        } else if (paired) {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "黄金搭档合体成 " + pairProd + "！点击乘上第三个数！";
+        } else {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "先交换并配对能凑成整十/整百/整千的黄金搭档！";
+        }
+      }
+
+      var bPair = Kit.h("button", { class: "mbtn gold", type: "button", testid: "mlg-area-pair", text: "✨ 交换配对黄金搭档" });
+      var bCalc = Kit.h("button", { class: "mbtn jade", type: "button", disabled: true, testid: "mlg-area-calc", text: "⚡ 乘上 " + vals[otherIdx] });
+      bPair.addEventListener("click", function () {
+        run.touch(); paired = true; bPair.disabled = true; bCalc.disabled = false; Kit.sfx.step(2); redrawAssoc();
+      });
+      bCalc.addEventListener("click", function () {
+        run.touch(); computed = true; bCalc.disabled = true; Kit.sfx.pop(); redrawAssoc();
+      });
+      ctrlRow.append(bPair, bCalc);
+      redrawAssoc();
+    }
+  }
+
+  /* ==================== 教具 ④：埃拉托斯特尼质数筛网（prime_sieve） ==================== */
+  function renderPrimeSieve(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var sub = round.subtype;
+    activeRoundState = { subtype: sub };
+
+    var statusPill = Kit.h("div", { class: "mlg-pill info", testid: "mlg-prime-status" });
+    var grid = Kit.h("div", { class: "sieve-grid", testid: "mlg-sieve-grid" });
+    var ctrlRow = Kit.h("div", { class: "mlg-ctrl-row" });
+    arena.append(statusPill, grid, ctrlRow);
+
+    if (sub === "sieve_primes") {
+      var limit = round.limit;
+      if (limit > 40) grid.classList.add("dense");
+      var crossed = {};
+      var baseDone = {};
+      var basePrimes = [];
+      var tmpIsP = [];
+      for (var i = 0; i <= limit; i++) tmpIsP[i] = i >= 2;
+      for (var p = 2; p * p <= limit; p++) {
+        if (tmpIsP[p]) {
+          basePrimes.push(p);
+          for (var m = p * p; m <= limit; m += p) tmpIsP[m] = false;
+        }
+      }
+      var oneRemoved = false;
+
+      function nextBasePrime() {
+        for (var k = 0; k < basePrimes.length; k++) {
+          if (!baseDone[basePrimes[k]]) return basePrimes[k];
+        }
+        return null;
+      }
+
+      function redrawSieve() {
+        grid.innerHTML = "";
+        var allDone = oneRemoved && nextBasePrime() === null;
+        activeRoundState.oneRemoved = oneRemoved;
+        activeRoundState.baseDoneCount = Object.keys(baseDone).length;
+        activeRoundState.allDone = allDone;
+
+        for (var n = 1; n <= limit; n++) {
+          (function (num) {
+            var cls = "sieve-cell";
+            if (num === 1 && oneRemoved) cls += " one-out";
+            else if (crossed[num]) cls += " crossed";
+            else if (baseDone[num]) cls += " prime-base";
+            else if (allDone && num >= 2) cls += " prime-gold";
+
+            var cell = Kit.h("button", { type: "button", class: cls, testid: "mlg-cell-" + num, text: String(num) });
+            cell.addEventListener("click", function () {
+              run.touch();
+              if (allDone) return;
+              if (!oneRemoved) {
+                if (num === 1) {
+                  oneRemoved = true;
+                  Kit.sfx.step(1);
+                  redrawSieve();
+                } else {
+                  cell.classList.add("shake");
+                  Kit.sfx.soft();
+                  Kit.flash("先点掉 1 哦！1 既不是质数也不是合数。", true);
+                  Kit.later(function () { cell.classList.remove("shake"); }, 320);
+                }
+                return;
+              }
+              var targetP = nextBasePrime();
+              if (num === targetP) {
+                baseDone[num] = true;
+                var removedCnt = 0;
+                for (var mul = num * 2; mul <= limit; mul += num) {
+                  if (!crossed[mul]) { crossed[mul] = true; removedCnt += 1; }
+                }
+                Kit.sfx.step(Object.keys(baseDone).length + 1);
+                Kit.flash("点亮质数 " + num + "，筛掉 " + removedCnt + " 个倍数！");
+                redrawSieve();
+              } else if (crossed[num]) {
+                Kit.sfx.soft();
+                Kit.flash(num + " 是合数，已经被筛掉啦！请点下一个最小未筛质数 " + targetP + "。", true);
+              } else {
+                cell.classList.add("shake");
+                Kit.sfx.soft();
+                Kit.flash("请先从最小的未筛质数 " + targetP + " 开始筛倍数！", true);
+                Kit.later(function () { cell.classList.remove("shake"); }, 320);
+              }
+            });
+            grid.appendChild(cell);
+          })(n);
+        }
+
+        if (allDone) {
+          var remain = [];
+          for (var q = 2; q <= limit; q++) if (!crossed[q]) remain.push(q);
+          statusPill.className = "mlg-pill ok";
+          statusPill.textContent = "筛网完成！1~" + limit + " 共筛出 " + remain.length + " 个金色质数（最大 " + remain[remain.length - 1] + "）！";
+          shell.unlock("埃氏筛法完成，所有质数已闪耀金光！选出答案吧！");
+        } else if (!oneRemoved) {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "第 1 步：先点击「1」划除它（1 既不是质数也不是合数）！";
+        } else {
+          var np = nextBasePrime();
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = "点击最小未筛质数「" + np + "」，自动动画筛除它的全部倍数！";
+        }
+      }
+
+      var bStep = Kit.h("button", { class: "mbtn plum", type: "button", testid: "mlg-sieve-next", text: "✨ 筛除下一步" });
+      bStep.addEventListener("click", function () {
+        if (!oneRemoved) {
+          var c1 = grid.querySelector('[data-testid="mlg-cell-1"]');
+          if (c1) c1.click();
+        } else {
+          var np = nextBasePrime();
+          if (np) {
+            var cp = grid.querySelector('[data-testid="mlg-cell-' + np + '"]');
+            if (cp) cp.click();
+          }
+        }
+      });
+      ctrlRow.appendChild(bStep);
+      redrawSieve();
+      return;
+    }
+
+    if (sub === "gcd_grid" || sub === "lcm_grid") {
+      var a = round.num_a;
+      var b = round.num_b;
+      var maxN = sub === "gcd_grid" ? Math.max(a, b) : round.limit;
+      if (maxN > 40) grid.classList.add("dense");
+      var markA = false;
+      var markB = false;
+      var targetBest = sub === "gcd_grid" ? gcd(a, b) : lcm(a, b);
+
+      function hitA(n) { return sub === "gcd_grid" ? (a % n === 0) : (n % a === 0); }
+      function hitB(n) { return sub === "gcd_grid" ? (b % n === 0) : (n % b === 0); }
+
+      function redrawGrid() {
+        grid.innerHTML = "";
+        activeRoundState.markA = markA;
+        activeRoundState.markB = markB;
+        var bothDone = markA && markB;
+
+        for (var n = 1; n <= maxN; n++) {
+          var isA = markA && hitA(n);
+          var isB = markB && hitB(n);
+          var cls = "sieve-cell";
+          if (bothDone && n === targetBest) cls += " mark-best";
+          else if (isA && isB) cls += " mark-both";
+          else if (isA) cls += " mark-a";
+          else if (isB) cls += " mark-b";
+          grid.appendChild(Kit.h("button", { type: "button", class: cls, testid: "mlg-cell-" + n, text: String(n) }));
+        }
+
+        if (bothDone) {
+          statusPill.className = "mlg-pill ok";
+          statusPill.textContent = sub === "gcd_grid"
+            ? ("公因数已双色重叠高亮，最大公因数 GCD(" + a + "," + b + ") = " + targetBest + "！")
+            : ("两路跳格首次相遇于金色格！最小公倍数 LCM(" + a + "," + b + ") = " + targetBest + "！");
+          shell.unlock("双色数网已锁定答案，选出正确数字吧！");
+        } else {
+          statusPill.className = "mlg-pill info";
+          statusPill.textContent = sub === "gcd_grid"
+            ? ("先分别标出 " + a + " 和 " + b + " 的全部因数，观察双色重叠的最大格！")
+            : ("先分别跳出 " + a + " 和 " + b + " 的倍数，观察首次重叠的金色格！");
+        }
+      }
+
+      var bA = Kit.h("button", {
+        class: "mbtn sky",
+        type: "button",
+        testid: sub === "gcd_grid" ? "mlg-gcd-mark-a" : "mlg-lcm-mark-a",
+        text: sub === "gcd_grid" ? ("● 标出 " + a + " 的因数") : ("● 跳出 " + a + " 的倍数")
+      });
+      var bB = Kit.h("button", {
+        class: "mbtn gold",
+        type: "button",
+        testid: sub === "gcd_grid" ? "mlg-gcd-mark-b" : "mlg-lcm-mark-b",
+        text: sub === "gcd_grid" ? ("◆ 标出 " + b + " 的因数") : ("◆ 跳出 " + b + " 的倍数")
+      });
+      bA.addEventListener("click", function () { run.touch(); markA = true; bA.disabled = true; Kit.sfx.step(2); redrawGrid(); });
+      bB.addEventListener("click", function () { run.touch(); markB = true; bB.disabled = true; Kit.sfx.step(3); redrawGrid(); });
+      ctrlRow.append(bA, bB);
+      redrawGrid();
+    }
+  }
+
+  /* ==================== 教具 ⑤：等式代数天平（equation_balance，支持任意合法等式变换） ==================== */
+  function buildBalanceSvg(st, tiltDeg) {
+    var parts = ['<svg viewBox="0 0 560 124" aria-hidden="true">'];
+    parts.push('<polygon points="280,82 254,116 306,116" fill="#c98e46" stroke="#85561d" stroke-width="2.5"/>');
+    parts.push('<rect x="218" y="114" width="124" height="8" rx="4" fill="#9c692a"/>');
+    parts.push('<g transform="rotate(' + tiltDeg + ' 280 82)">');
+    parts.push('<rect x="86" y="76" width="388" height="10" rx="5" fill="#e2aa57" stroke="#8f5b1a" stroke-width="2"/>');
+    parts.push('<circle cx="280" cy="81" r="7" fill="#fff3d1" stroke="#8f5b1a" stroke-width="2.5"/>');
+
+    function drawPan(cx, xCoef, cVal) {
+      parts.push('<rect x="' + (cx - 74) + '" y="68" width="148" height="9" rx="4" fill="#b87e34" stroke="#7d4e15" stroke-width="1.8"/>');
+      var items = [];
+      var absX = Math.min(Math.abs(xCoef), 6);
+      for (var i = 0; i < absX; i++) items.push({ kind: "x", sign: xCoef >= 0 ? 1 : -1 });
+      if (Math.abs(xCoef) > 6) items = [{ kind: "xgroup", val: xCoef }];
+      if (cVal !== 0) items.push({ kind: "c", val: cVal });
+      if (items.length === 0) items.push({ kind: "zero" });
+
+      var totalW = items.length * 36;
+      var startX = cx - totalW / 2 + 18;
+      items.forEach(function (it, idx) {
+        var ix = startX + idx * 36;
+        if (it.kind === "x") {
+          parts.push('<rect x="' + (ix - 14) + '" y="36" width="28" height="30" rx="6" fill="' + (it.sign > 0 ? "#8d67c8" : "#d96b8a") + '" stroke="#4a2c79" stroke-width="2"/>');
+          parts.push('<text x="' + ix + '" y="56" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">' + (it.sign > 0 ? "x" : "-x") + '</text>');
+        } else if (it.kind === "xgroup") {
+          parts.push('<rect x="' + (ix - 22) + '" y="36" width="44" height="30" rx="6" fill="#8d67c8" stroke="#4a2c79" stroke-width="2"/>');
+          parts.push('<text x="' + ix + '" y="56" text-anchor="middle" font-size="14" font-weight="900" fill="#fff">' + it.val + 'x</text>');
+        } else if (it.kind === "c") {
+          if (it.val > 0) {
+            parts.push('<rect x="' + (ix - 16) + '" y="38" width="32" height="28" rx="7" fill="#ffd166" stroke="#b37812" stroke-width="2"/>');
+            parts.push('<text x="' + ix + '" y="57" text-anchor="middle" font-size="14" font-weight="900" fill="#5e3800">' + it.val + '</text>');
+          } else {
+            // 负常数表现为粉色向上浮气球
+            parts.push('<line x1="' + ix + '" y1="68" x2="' + ix + '" y2="44" stroke="#c94a6a" stroke-width="1.8"/>');
+            parts.push('<circle cx="' + ix + '" cy="32" r="15" fill="#ff9eb5" stroke="#b83b5a" stroke-width="2"/>');
+            parts.push('<text x="' + ix + '" y="37" text-anchor="middle" font-size="12" font-weight="900" fill="#6b1028">' + it.val + '</text>');
+          }
+        } else {
+          parts.push('<text x="' + ix + '" y="58" text-anchor="middle" font-size="16" font-weight="900" fill="#9a7d56">0</text>');
+        }
+      });
+    }
+
+    drawPan(152, st.lx, st.lc);
+    drawPan(408, st.rx, st.rc);
+    parts.push("</g></svg>");
+    return parts.join("");
+  }
+
+  function renderEquationBalance(round, board) {
+    var shell = createTwoStepShell(board, round);
+    var arena = shell.arena;
+    var initSt = { lx: round.lx, lc: round.lc, rx: round.rx, rc: round.rc };
+    var curSt = { lx: round.lx, lc: round.lc, rx: round.rx, rc: round.rc };
+    var history = [];
+    var selectedVal = 1;
+    var lastMsg = "任意选择“两边同时加减或等分”操作，把方程化简成 x = ? ！";
+    var lastErr = false;
+
+    function suggestNumbers(st) {
+      var set = {};
+      [1, 2, 3, 4, 5, 6].forEach(function (v) { set[v] = true; });
+      [Math.abs(st.lx), Math.abs(st.rx), Math.abs(st.lc), Math.abs(st.rc)].forEach(function (v) {
+        if (v >= 1 && v <= 30) set[v] = true;
+      });
+      var dx = Math.abs(st.lx - st.rx);
+      if (dx >= 2 && dx <= 12) set[dx] = true;
+      return Object.keys(set).map(Number).sort(function (a, b) { return a - b; }).slice(0, 9);
+    }
+
+    var exprBar = Kit.h("div", { class: "eq-expr-bar" });
+    var exprBadge = Kit.h("div", { class: "eq-expr", testid: "mlg-eq-expr" });
+    var feedbackPill = Kit.h("div", { class: "mlg-pill info", testid: "mlg-eq-feedback" });
+    exprBar.append(exprBadge, feedbackPill);
+
+    var svgWrap = Kit.h("div", { class: "mlg-svg-wrap" });
+    var histRow = Kit.h("div", { class: "eq-history", testid: "mlg-eq-history" });
+    var numBar = Kit.h("div", { class: "eq-num-bar", testid: "mlg-eq-num-bar" });
+    var opsRow = Kit.h("div", { class: "mlg-ctrl-row" });
+    arena.append(exprBar, svgWrap, histRow, numBar, opsRow);
+
+    function smartDefaultVal(st) {
+      if (st.rx > 0 && st.lx > 0) return Math.min(st.lx, st.rx);
+      if (st.lc !== 0) return Math.abs(st.lc);
+      if (st.lx > 1) return st.lx;
+      if (st.rx > 1) return st.rx;
+      return 1;
+    }
+    selectedVal = smartDefaultVal(curSt);
+
+    function redrawEq(tiltDeg) {
+      var solvedNow = isEquationSolved(curSt);
+      activeRoundState = {
+        subtype: round.subtype,
+        equation: Object.assign({}, curSt),
+        expr: formatEquation(curSt),
+        steps: history.map(function (h) { return h.label; }),
+        solvedEq: solvedNow
+      };
+
+      exprBadge.className = "eq-expr" + (solvedNow ? " solved" : "");
+      exprBadge.textContent = formatEquation(curSt);
+      feedbackPill.className = "mlg-pill " + (solvedNow ? "ok" : (lastErr ? "warn" : "info"));
+      feedbackPill.textContent = solvedNow
+        ? ("★ 天平已化简为 " + formatEquation(curSt) + "！x = " + solvedEquationValue(curSt))
+        : lastMsg;
+
+      svgWrap.innerHTML = buildBalanceSvg(curSt, tiltDeg || 0);
+
+      histRow.innerHTML = "";
+      histRow.appendChild(Kit.h("span", { class: "eq-chip", text: "初始: " + formatEquation(initSt) }));
+      history.forEach(function (h) {
+        histRow.appendChild(Kit.h("span", { class: "eq-chip", text: h.label + " → " + h.expr }));
+      });
+
+      numBar.innerHTML = "";
+      numBar.appendChild(Kit.h("span", { style: "font-size:12px;font-weight:800;color:#6c4616", text: "操作数 k：" }));
+      var bDec = Kit.h("button", { type: "button", class: "eq-num-chip", testid: "mlg-eq-val-dec", text: "−" });
+      bDec.addEventListener("click", function () { if (selectedVal > 1) { selectedVal -= 1; redrawEq(0); } });
+      numBar.appendChild(bDec);
+
+      var nums = suggestNumbers(curSt);
+      if (nums.indexOf(selectedVal) < 0) nums.push(selectedVal);
+      nums.sort(function (a, b) { return a - b; });
+      nums.forEach(function (nv) {
+        var chip = Kit.h("button", {
+          type: "button",
+          class: "eq-num-chip" + (nv === selectedVal ? " active" : ""),
+          testid: "mlg-eq-num-" + nv,
+          text: String(nv)
+        });
+        chip.addEventListener("click", function () { selectedVal = nv; Kit.sfx.tap(); redrawEq(0); });
+        numBar.appendChild(chip);
+      });
+
+      var bInc = Kit.h("button", { type: "button", class: "eq-num-chip", testid: "mlg-eq-val-inc", text: "+" });
+      bInc.addEventListener("click", function () { if (selectedVal < 50) { selectedVal += 1; redrawEq(0); } });
+      numBar.appendChild(bInc);
+
+      if (solvedNow) {
+        shell.unlock("你用等式性质亲手解出 x = " + solvedEquationValue(curSt) + "！确认答案通关吧！");
+      }
+      reportProgress({ eq_expr: formatEquation(curSt), eq_steps: history.length });
+    }
+
+    function runOp(op, bothSides) {
+      run.touch();
+      var res = applyEquationStep(curSt, op, selectedVal, bothSides);
+      if (!res.ok) {
+        lastErr = true;
+        lastMsg = res.message;
+        Kit.sfx.soft();
+        Kit.flash(res.message, true);
+        redrawEq(bothSides === false ? -9 : 6);
+        Kit.later(function () { redrawEq(0); }, 420);
+        return;
+      }
+      lastErr = false;
+      history.push({ prev: curSt, label: res.label, expr: formatEquation(res.state) });
+      curSt = res.state;
+      lastMsg = res.message;
+      if (!isEquationSolved(curSt)) {
+        selectedVal = smartDefaultVal(curSt);
+      }
+      Kit.sfx.step(Math.min(history.length + 1, 6));
+      redrawEq(0);
+    }
+
+    var opDefs = [
+      { op: "sub_const", text: "两边 − k", cls: "mbtn gold" },
+      { op: "add_const", text: "两边 + k", cls: "mbtn sky" },
+      { op: "sub_x", text: "两边 − kx", cls: "mbtn plum" },
+      { op: "add_x", text: "两边 + kx", cls: "mbtn paper" },
+      { op: "div_both", text: "两边 ÷ k", cls: "mbtn jade" }
+    ];
+    opDefs.forEach(function (d) {
+      var btn = Kit.h("button", { type: "button", class: d.cls, testid: "mlg-eq-op-" + d.op, text: d.text });
+      btn.addEventListener("click", function () { runOp(d.op, true); });
+      opsRow.appendChild(btn);
+    });
+
+    var bUndo = Kit.h("button", { type: "button", class: "mbtn paper", testid: "mlg-eq-undo", text: "↩ 撤销" });
+    bUndo.addEventListener("click", function () {
+      if (!history.length) return;
+      var last = history.pop();
+      curSt = last.prev;
+      lastErr = false;
+      lastMsg = "已撤销上一步，可以尝试别的合法等式路径哦！";
+      selectedVal = smartDefaultVal(curSt);
+      Kit.sfx.tap();
+      redrawEq(0);
+    });
+    var bBad = Kit.h("button", { type: "button", class: "mbtn", testid: "mlg-eq-bad-one-side", text: "⚖️ 只减左边会怎样？" });
+    bBad.addEventListener("click", function () { runOp("sub_const", false); });
+    opsRow.append(bUndo, bBad);
+
+    redrawEq(0);
+  }
+
+  /* ==================== 回合渲染与初始化 ==================== */
+  function renderRound() {
+    var round = cfg.rounds[roundIdx];
+    if (!round) return;
+    main.innerHTML = "";
+    var promptEl = Kit.h("div", { class: "mlg-prompt", testid: "prompt", text: round.prompt });
+    var modeDef = MODE_DEFAULTS[cfg.mode] || MODE_DEFAULTS.fraction_lab;
+    var board = Kit.h("div", { class: "mlg-board " + modeDef.cls, id: "mlg-board", testid: "mlg-board" });
+    var actions = Kit.h("div", { class: "mlg-actions", id: "mlg-actions" });
+
+    var readBtn = Kit.h("button", { class: "mbtn gold", type: "button", testid: "mlg-read-btn", text: "♪ 朗读题目" });
+    readBtn.addEventListener("click", function () { speakText(round.prompt); });
+    var resetBtn = Kit.h("button", { class: "mbtn paper", type: "button", testid: "mlg-reset-tool", text: "↻ 重置实验" });
+    resetBtn.addEventListener("click", function () { Kit.sfx.tap(); renderRound(); });
+    var hintBtn = Kit.h("button", { class: "mbtn plum", type: "button", testid: "mlg-hint-btn", text: "★ 实验提示" });
+    hintBtn.addEventListener("click", function () { act("show_hint", {}); });
+    actions.append(readBtn, resetBtn, hintBtn);
+
+    var bar = Kit.h("div", { class: "mlg-bar" }, [actions]);
+    bar.appendChild(Kit.VoiceCall.mountCue({ label: "可语音问波波", hint: "先动手操作数学实验教具观察规律，有疑问随时问波波哦！", testid: "mlg-voice-cue" }));
+
+    main.appendChild(Kit.h("div", { class: "mlg-shell" }, [promptEl, board, bar]));
+
+    if (cfg.mode === "fraction_lab") renderFractionLab(round, board);
+    else if (cfg.mode === "decimal_rail") renderDecimalRail(round, board);
+    else if (cfg.mode === "area_distributive") renderAreaDistributive(round, board);
+    else if (cfg.mode === "prime_sieve") renderPrimeSieve(round, board);
+    else renderEquationBalance(round, board);
+
+    Kit.progress(cfg.rounds.length, roundIdx);
+    Kit.say(round.prompt, { text: round.prompt, speak: true });
+    reportProgress({ note: "round_" + (roundIdx + 1) });
+  }
+
+  function normalize(a) {
+    a = Kit.isObj(a) ? a : {};
+    var mode = MODE_DEFAULTS[a.mode] ? a.mode : "fraction_lab";
+    var def = MODE_DEFAULTS[mode];
+    var rounds = Kit.arr(a.rounds, 8);
+    if (!rounds.length) {
+      rounds = [{
+        subtype: "build",
+        shape: "pizza",
+        prompt: "把披萨切成 4 等份并涂出 3 份，表示哪一个分数？",
+        target_num: 3,
+        target_den: 4,
+        answer: "3/4",
+        choices: ["1/4", "3/4", "4/3"],
+        formula: "3 ÷ 4 = 3/4",
+        hint: "先调切分份数到 4，再点亮 3 块披萨！",
+        explanation: "平均分成 4 份，取其中 3 份就是 3/4！"
+      }];
+    }
+    return {
+      mode: mode,
+      title: Kit.str(a.title, def.title, 44),
+      theme: a.theme || "meadow",
+      intro: Kit.str(a.intro, def.intro, 160),
+      takeaway: Kit.str(a.takeaway, def.takeaway, 160),
+      rounds: rounds,
+      idleSec: a.idle_sec,
+      voice: a.voice !== false
+    };
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (run) run.dispose();
+    cfg = normalize(a);
+    roundIdx = 0;
+    completed = false;
+    advancing = false;
+    activeRoundState = {};
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    Kit.$("badge-text").textContent = cfg.title;
+    run = new Kit.Run("math_lab_g35", { idleSec: cfg.idleSec });
+
+    renderRound();
+
+    Kit.VoiceCall.on("transcript", function (tr) {
+      var txt = String((tr && tr.transcript) || "");
+      if (!txt || completed) return;
+      if (/重玩|再来一次/.test(txt)) { init(argsRaw || {}); return; }
+      if (/提示|帮帮我|怎么玩/.test(txt)) { act("show_hint", {}); return; }
+      if (/朗读|读一遍|念一遍/.test(txt)) { act("read_aloud", {}); }
+    });
+
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "math_lab_g35", mode: cfg.mode, rounds: cfg.rounds.length });
+  }
+
+  function act(action, p) {
+    if (!cfg) return;
+    if (action === "show_hint" || action === "highlight_steps") {
+      run.hint();
+      var r = cfg.rounds[roundIdx] || {};
+      var msg = r.hint || "先动手操作上方数学教具，再选出正确结论！";
+      Kit.say(msg, { text: msg, speak: true });
+      var primary = main.querySelector(".mlg-arena .mbtn:not(:disabled), .mlg-choice:not(:disabled)");
+      if (primary) { primary.classList.add("glow"); Kit.hop(primary); }
+    } else if (action === "read_aloud") {
+      var rb = main.querySelector('[data-testid="mlg-read-btn"]');
+      if (rb) rb.click();
+    } else if (action === "ai_comment" && p && p.text) {
+      var txt = String(p.text).slice(0, 120);
+      Kit.say(txt, { text: txt, speak: true });
+    } else if (action === "celebrate") {
+      Kit.confetti(28); Kit.sfx.ok(); Kit.flash("数学实验小专家！");
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  window.__mathLabG35 = {
+    getState: function () {
+      return {
+        mode: cfg ? cfg.mode : null,
+        roundIdx: roundIdx,
+        totalRounds: cfg ? cfg.rounds.length : 0,
+        completed: completed,
+        roundState: Object.assign({}, activeRoundState)
+      };
+    },
+    applyEquationStep: applyEquationStep,
+    isEquationSolved: isEquationSolved
+  };
+
+  Kit.chrome("高阶计算与数论实验台");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

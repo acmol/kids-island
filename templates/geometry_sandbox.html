@@ -1,0 +1,3057 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>几何空间沙盒（geometry_sandbox）</title>
+<style>
+@font-face{font-family:"KidsRound";src:url("/fonts/kids-shell.woff2") format("woff2");font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg1:#fff6d9;--bg2:#ffe9c2;--bg3:#d8f3ff;--ink:#4a3423;--ink2:#a26834;--card:#ffffff;--accent:#ff9b45;--accent-d:#d97734;
+  --ok:#5cc772;--ok-d:#3f9a55;--blue:#5cb9e8;--blue-d:#3f93c4;--green:#73cc72;--green-d:#4ba557;--shadow:rgba(191,132,66,.28);--ground:#9fe08a}
+body[data-theme="ocean"]{--bg1:#e6f7ff;--bg2:#bfe8fb;--bg3:#8fd3f0;--ink:#1f4a63;--ink2:#2f7fa8;--ground:#6fd0c0;--shadow:rgba(47,119,163,.25)}
+body[data-theme="forest"]{--bg1:#f0ffe3;--bg2:#d4f5b8;--bg3:#b6e7d3;--ink:#2f4a2a;--ink2:#4c8a45;--ground:#7fcf7a;--shadow:rgba(60,130,70,.25)}
+body[data-theme="night"]{--bg1:#3d4a94;--bg2:#6b5bb8;--bg3:#b78bdd;--ink:#fff8e7;--ink2:#ffe58a;--card:rgba(255,255,255,.16);--ground:#2f3a7a;--shadow:rgba(0,0,0,.25)}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:"KidsRound","PingFang SC","Microsoft YaHei",sans-serif;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+body{background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 50%,var(--bg3) 100%);color:var(--ink);position:relative}
+.deco{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.cloud{position:absolute;background:#fff;border-radius:999px;opacity:.7}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud.c1{width:120px;height:36px;left:3%;top:5%;animation:drift 16s ease-in-out infinite alternate}
+.cloud.c1::before{width:50px;height:50px;left:18px;top:-24px}.cloud.c1::after{width:38px;height:38px;right:16px;top:-16px}
+.cloud.c2{width:90px;height:28px;right:5%;top:4%;animation:drift 19s ease-in-out infinite alternate-reverse}
+.cloud.c2::before{width:40px;height:40px;left:14px;top:-18px}.cloud.c2::after{width:30px;height:30px;right:12px;top:-12px}
+body[data-theme="night"] .cloud{opacity:.15}
+@keyframes drift{from{transform:translateX(-14px)}to{transform:translateX(18px)}}
+.meadow{position:absolute;left:-5%;right:-5%;bottom:-46px;height:120px;background:var(--ground);border-radius:50% 50% 0 0/60px 60px 0 0;opacity:.7}
+
+.app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:clamp(6px,1.4vh,14px) clamp(12px,2.4vw,28px) clamp(6px,1.4vh,12px);gap:clamp(6px,1.2vh,12px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto}
+.badge{display:inline-flex;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:6px 16px;font-size:clamp(15px,2.3vh,21px);color:var(--accent-d);box-shadow:0 4px 0 var(--shadow)}
+body[data-theme="night"] .badge{color:#ffe58a}
+.badge .dot{width:10px;height:10px;border-radius:50%;background:#ffb347;box-shadow:0 0 0 4px rgba(255,179,71,.28)}
+.progress{display:flex;gap:7px;align-items:center}
+.progress i{width:10px;height:10px;border-radius:50%;background:rgba(191,132,66,.28);transition:all .25s}
+.progress i.done{background:var(--ok)}
+.progress i.on{background:#ffb347;width:26px;border-radius:99px}
+.main{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.4vh,14px)}
+.prompt{font-size:clamp(22px,4.2vh,36px);line-height:1.25;text-align:center;letter-spacing:1px;text-shadow:0 2px 0 rgba(255,255,255,.45)}
+body[data-theme="night"] .prompt{text-shadow:0 2px 0 rgba(24,25,70,.45)}
+.prompt b{color:#ef7f3a;font-size:1.18em;padding:0 3px}
+body[data-theme="night"] .prompt b{color:#ffe16b}
+
+/* 软糖按钮 */
+.btn{position:relative;border:0;border-radius:26px;min-width:64px;min-height:60px;padding:8px 22px;cursor:pointer;font-family:inherit;font-size:clamp(20px,3.4vh,28px);color:#fff;
+  background:linear-gradient(180deg,#ffbf69,#ff9b45);box-shadow:0 7px 0 var(--accent-d),0 12px 16px rgba(191,111,48,.22);transition:transform .08s,box-shadow .08s,filter .2s}
+.btn:active:not(:disabled){transform:translateY(6px);box-shadow:0 1px 0 #b8662a,0 3px 6px rgba(0,0,0,.12)}
+.btn.blue{background:linear-gradient(180deg,#7fd8f5,#5cb9e8);box-shadow:0 7px 0 var(--blue-d),0 12px 16px rgba(47,119,163,.22)}
+.btn.green{background:linear-gradient(180deg,#a6e38a,#73cc72);box-shadow:0 7px 0 var(--green-d),0 12px 16px rgba(54,132,67,.22)}
+.btn.pink{background:linear-gradient(180deg,#ffb3c7,#ff8fab);box-shadow:0 7px 0 #d9647f,0 12px 16px rgba(200,80,110,.2)}
+.btn.ghost{background:var(--card);color:var(--accent-d);box-shadow:0 6px 0 var(--shadow)}
+.btn:disabled{filter:grayscale(.6) opacity(.55);cursor:default}
+.btn.pulse{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.card{background:var(--card);border-radius:24px;box-shadow:0 6px 0 var(--shadow),0 14px 22px rgba(0,0,0,.06)}
+
+/* 底部波波提示条 */
+.dock{flex:0 0 auto;display:flex;align-items:center;gap:12px;min-height:56px;max-width:100%;align-self:center}
+.bobo{position:relative;flex:0 0 auto;width:52px;height:48px;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 35% 30%,#b9f0a2,#7bd36d);box-shadow:0 4px 0 #4ba557;animation:breathe 3.2s ease-in-out infinite}
+.bobo::before,.bobo::after{content:"";position:absolute;top:17px;width:9px;height:11px;border-radius:50%;background:#2c3e2a;animation:blink 4.4s infinite}
+.bobo::before{left:13px}.bobo::after{right:13px}
+.bobo i{position:absolute;left:19px;bottom:9px;width:14px;height:7px;border-radius:0 0 14px 14px;background:#2c3e2a;transition:all .2s}
+.bobo.talk i{animation:talk .3s ease-in-out infinite alternate}
+.bobo.happy{animation:hop .6s ease}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04,.97)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes talk{from{height:4px}to{height:10px}}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
+.hint{max-width:min(78vw,760px);padding:9px 20px;border-radius:22px;background:var(--card);font-size:clamp(15px,2.5vh,22px);color:var(--ink2);box-shadow:0 4px 0 var(--shadow);opacity:.0;transform:translateY(6px);transition:opacity .2s,transform .2s;line-height:1.35}
+.hint.show{opacity:1;transform:none}
+.hint b{color:#ef7f3a}
+body[data-theme="night"] .hint b{color:#ffe16b}
+
+.feedback{position:absolute;left:50%;top:7%;transform:translate(-50%,-10px) scale(.9);opacity:0;pointer-events:none;padding:8px 24px;border-radius:999px;background:#fff;
+  font-size:clamp(20px,3.4vh,28px);color:#3d9a5a;box-shadow:0 6px 0 rgba(59,143,83,.25);transition:all .25s;z-index:20;white-space:nowrap}
+.feedback.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.feedback.soft{color:#c9773a;box-shadow:0 6px 0 rgba(191,118,58,.22)}
+
+.shake{animation:shake .45s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px) rotate(-2deg)}40%{transform:translateX(8px) rotate(2deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.hopy{animation:hopy .55s ease}
+@keyframes hopy{0%,100%{transform:translateY(0)}35%{transform:translateY(-16px) scale(1.07)}65%{transform:translateY(0) scale(1.02)}}
+.glow{filter:drop-shadow(0 0 10px #fff3a1) drop-shadow(0 0 4px #ffd166)}
+.confetti{position:absolute;width:12px;height:18px;border-radius:3px;pointer-events:none;z-index:30;animation:fall linear forwards}
+@keyframes fall{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(92vh) rotate(560deg);opacity:.15}}
+.tok{display:inline-flex;align-items:center;justify-content:center;width:100%;height:100%}
+.tok svg{width:100%;height:100%;display:block;overflow:visible}
+.tok .txt{font-size:62%;line-height:1;color:var(--ink);font-weight:700}
+
+/* 统一轻量开口提示胶囊（融入现有按钮行，不新增垂直高度） */
+.voice-cue{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;min-height:44px;padding:5px 14px;cursor:pointer;font-family:inherit;font-size:clamp(14px,2.1vh,18px);color:#22663a;white-space:nowrap;flex:0 0 auto;
+  background:linear-gradient(180deg,#e7fbe8,#bef0c2);box-shadow:0 4px 0 #5db36d;transition:transform .08s,box-shadow .08s}
+.voice-cue:active{transform:translateY(3px);box-shadow:0 1px 0 #5db36d}
+.voice-cue.off{background:linear-gradient(180deg,#f5efe4,#e4dac8);color:#7b6650;box-shadow:0 4px 0 #bfb19c}
+.voice-cue svg{width:18px;height:18px;flex:0 0 auto}
+.voice-cue .vc-bars{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
+.voice-cue .vc-bars i{display:block;width:3px;height:4px;border-radius:99px;background:#2d8d4e;transition:height .08s}
+.voice-cue.off .vc-bars{display:none}
+.voice-chip-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;flex:0 0 auto}
+
+@media (max-height:420px){.hint{padding:6px 14px}.bobo{width:40px;height:38px}.voice-cue{min-height:38px;padding:4px 11px}}
+@media (prefers-reduced-motion:reduce){.cloud,.bobo{animation:none}}
+</style>
+<style>
+  .geo-shell{width:100%;max-width:980px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,.7vh,7px);align-items:stretch;justify-content:center}
+  .geo-prompt{flex:0 0 auto;background:rgba(255,252,243,.96);border-radius:16px;padding:clamp(4px,.7vh,8px) clamp(10px,1.6vw,16px);
+    font-size:clamp(12.5px,1.95vh,17px);font-weight:800;line-height:1.32;color:#2f2419;text-align:center;
+    box-shadow:0 4px 0 rgba(126,95,56,.18);border:2px solid #dfcca5}
+  body[data-theme="night"] .geo-prompt{background:rgba(24,33,68,.92);color:#fff6de;border-color:rgba(255,226,148,.42)}
+
+  .geo-board{position:relative;flex:1 1 auto;min-height:130px;border-radius:20px;overflow-x:hidden;overflow-y:auto;
+    border:3px solid #d7c29a;background:linear-gradient(180deg,#fcfaf1 0%,#f1e7d2 100%);
+    box-shadow:0 6px 0 rgba(124,92,52,.18),0 10px 20px rgba(56,40,20,.09);
+    display:flex;flex-direction:column;padding:clamp(5px,.8vh,9px);gap:clamp(4px,.65vh,7px);color:#332618}
+  .geo-board.mode-protractor{background:linear-gradient(180deg,#eef9ff 0%,#dceffd 100%);border-color:#6cb1df}
+  .geo-board.mode-area{background:linear-gradient(180deg,#f3fcf1 0%,#dff2dc 100%);border-color:#79be7e}
+  .geo-board.mode-net3d{background:linear-gradient(180deg,#f7f3ff 0%,#e7dffa 100%);border-color:#9782d6}
+  .geo-board.mode-volume{background:linear-gradient(180deg,#eefcf9 0%,#d7f2ec 100%);border-color:#5bb8a8}
+  body[data-theme="night"] .geo-board{background:linear-gradient(180deg,#222e60 0%,#2d3770 100%);border-color:rgba(255,228,158,.4);color:#fff8e6}
+
+  .geo-steps{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;flex:0 0 auto}
+  .geo-step{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:clamp(10.5px,1.45vh,12.5px);font-weight:800;
+    background:#efe4cc;color:#705535;border:1.5px solid #d4bc92}
+  .geo-step.active{background:#d45b3e;color:#fff;border-color:#a33a22}
+  .geo-step.done{background:#2d8554;color:#fff;border-color:#1e623c}
+
+  .geo-arena{flex:1 1 auto;min-height:110px;background:rgba(255,255,255,.86);border:2px solid rgba(130,110,82,.26);border-radius:16px;
+    padding:clamp(5px,.75vh,9px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,.6vh,6px);min-width:0}
+  body[data-theme="night"] .geo-arena{background:rgba(18,24,54,.68);border-color:rgba(255,226,148,.28)}
+
+  .geo-svg-wrap{width:100%;max-width:680px;display:flex;align-items:center;justify-content:center;min-width:0;position:relative}
+  .geo-svg-wrap svg{width:100%;height:auto;max-height:clamp(124px,25vh,206px);display:block;overflow:visible;touch-action:none;user-select:none}
+
+  .geo-ctrl-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;width:100%}
+  .geo-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#fff7e2;border:1.5px solid #dfbe82;
+    font-size:clamp(11px,1.55vh,13.5px);font-weight:800;color:#6c4616;text-align:center}
+  .geo-pill.ok{background:#daf5e4;border-color:#2d8554;color:#1a5a36}
+  .geo-pill.info{background:#e6f3ff;border-color:#4d9bd6;color:#1f5885}
+  .geo-pill.warn{background:#ffe9e2;border-color:#d95b3d;color:#932914}
+  body[data-theme="night"] .geo-pill{background:rgba(255,235,180,.15);color:#ffe9ad;border-color:rgba(255,226,148,.4)}
+
+  .geo-slider-wrap{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:12px;background:rgba(255,250,238,.9);border:1.5px solid #d7be90}
+  .geo-slider-wrap label{font-size:clamp(11px,1.5vh,13px);font-weight:800;color:#5d4020;white-space:nowrap}
+  .geo-slider{width:clamp(110px,22vw,175px);accent-color:#d45b3e;cursor:pointer;height:22px}
+
+  .gbtn{border:0;border-radius:13px;min-height:36px;min-width:38px;padding:4px clamp(8px,1.3vw,13px);cursor:pointer;font-family:inherit;
+    font-size:clamp(12px,1.7vh,14.5px);font-weight:800;color:#fff;background:linear-gradient(180deg,#e0674a,#be4429);
+    box-shadow:0 3px 0 #8c2c17;transition:transform .08s,box-shadow .08s,filter .15s;touch-action:manipulation;white-space:nowrap}
+  .gbtn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #8c2c17}
+  .gbtn.jade{background:linear-gradient(180deg,#4da876,#328255);box-shadow:0 3px 0 #215b3a}
+  .gbtn.sky{background:linear-gradient(180deg,#4c9cd8,#2d7bb6);box-shadow:0 3px 0 #1d5580}
+  .gbtn.gold{background:linear-gradient(180deg,#eda03e,#cc7b1a);box-shadow:0 3px 0 #93550d}
+  .gbtn.plum{background:linear-gradient(180deg,#8d67c8,#6b45a8);box-shadow:0 3px 0 #4a2c79}
+  .gbtn.paper{background:#fffbf0;color:#4a341e;border:2px solid #d5ba8d;box-shadow:0 3px 0 #bfa273}
+  .gbtn.selected{outline:3px solid #2d8554;background:#daf5e4;color:#1a5a36;border-color:#2d8554}
+  .gbtn:disabled{opacity:.42;cursor:not-allowed}
+  .gbtn.glow{animation:geoPulse 1.2s ease-in-out infinite}
+  @keyframes geoPulse{0%,100%{box-shadow:0 3px 0 #215b3a,0 0 0 0 rgba(45,133,84,.48)}50%{box-shadow:0 3px 0 #215b3a,0 0 0 8px rgba(45,133,84,0)}}
+  @keyframes geoShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .shake{animation:geoShake .32s ease}
+
+  .geo-answer-box{flex:0 0 auto;border-radius:15px;padding:clamp(4px,.7vh,8px) clamp(8px,1.3vw,13px);
+    background:rgba(255,253,245,.94);border:2px dashed #d3b482;display:flex;flex-direction:column;gap:4px;align-items:center}
+  .geo-answer-box.unlocked{border-style:solid;border-color:#3a9360;background:linear-gradient(180deg,#f5fff8 0%,#e9faef 100%)}
+  body[data-theme="night"] .geo-answer-box{background:rgba(22,30,64,.82);border-color:rgba(255,226,148,.4);color:#fff8e6}
+  .geo-lock-msg{font-size:clamp(11px,1.6vh,13.5px);font-weight:800;color:#825a26;text-align:center}
+  .geo-answer-box.unlocked .geo-lock-msg{color:#1f683d}
+  body[data-theme="night"] .geo-lock-msg{color:#ffe49b}
+  .geo-choices{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.3vw,12px);flex-wrap:wrap;width:100%}
+  .geo-choice{min-width:clamp(74px,16vw,112px);min-height:40px;padding:4px 12px;border-radius:15px;border:2.5px solid #d4b077;
+    background:linear-gradient(180deg,#fffdf6,#f9ecd0);color:#3a2714;font-family:inherit;font-size:clamp(14px,2.1vh,18.5px);font-weight:900;
+    cursor:pointer;box-shadow:0 4px 0 #c29e65;transition:all .12s;touch-action:manipulation}
+  .geo-choice:hover:not(:disabled){background:#fff3d4;transform:translateY(-1px)}
+  .geo-choice:disabled{opacity:.42;cursor:not-allowed}
+  .geo-choice.ok{background:#daf5e4;border-color:#2d8554;color:#175431;box-shadow:0 3px 0 #236941}
+  .geo-choice.err{background:#ffe5e0;border-color:#c94132;color:#8c2216}
+
+  .geo-note{width:100%;background:rgba(45,133,84,.12);border-left:4px solid #2d8554;border-radius:10px;padding:4px 9px;
+    font-size:clamp(11px,1.6vh,13.5px);line-height:1.35;color:#1e4d32;font-weight:800;text-align:left}
+  body[data-theme="night"] .geo-note{background:rgba(110,210,150,.18);color:#defae8}
+
+  .geo-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .geo-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;flex:1 1 auto}
+
+  @media (max-width:520px){
+    .geo-shell{gap:4px}
+    .geo-prompt{font-size:13px;padding:5px 8px;border-radius:13px}
+    .geo-board{padding:5px;gap:4px;border-radius:16px}
+    .geo-arena{padding:5px;gap:4px}
+    .geo-svg-wrap svg{max-height:178px}
+    .gbtn{min-height:34px;font-size:12px;padding:3px 9px}
+    .geo-choice{min-height:38px;font-size:14px;padding:4px 10px;min-width:72px}
+    .geo-slider{width:118px}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="geometry-sandbox"><div class="main geo-shell" id="main"></div></div>
+<script>
+/* 通用模板工具包 Kit：StageBridge 契约、Web Audio 音效、语音、记分与行为上报、SVG 图形。无外部依赖。 */
+(function () {
+  "use strict";
+  var Kit = window.Kit = {};
+  var emitted = [];
+  var timers = [];
+  var audioCtx = null;
+  Kit.emitted = emitted;
+
+  /* ---------- 基础工具 ---------- */
+  Kit.clamp = function (n, lo, hi) { return Math.max(lo, Math.min(hi, n)); };
+  Kit.int = function (v, def, lo, hi) {
+    var n = parseInt(v, 10);
+    if (!isFinite(n)) n = def;
+    return Kit.clamp(n, lo, hi);
+  };
+  Kit.str = function (v, def, max) {
+    if (typeof v !== "string") return def === undefined ? "" : def;
+    return v.slice(0, max || 200);
+  };
+  Kit.isObj = function (v) { return v && typeof v === "object" && !Array.isArray(v); };
+  Kit.arr = function (v, max) { return Array.isArray(v) ? v.slice(0, max || 50) : []; };
+  Kit.rng = function (seed) {
+    var a = (seed === undefined || seed === null || seed === "" ? Math.floor(Math.random() * 4294967296) : parseInt(seed, 10) || 1) >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  Kit.shuffle = function (list, rnd) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor((rnd || Math.random)() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  };
+  Kit.h = function (tag, attrs, kids) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k === "html") el.innerHTML = v;
+      else if (k === "testid") el.setAttribute("data-testid", v);
+      else el.setAttribute(k, v === true ? "" : v);
+    });
+    (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return el;
+  };
+  Kit.$ = function (id) { return document.getElementById(id); };
+  Kit.later = function (fn, ms) {
+    var t = setTimeout(function () { var i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); fn(); }, ms);
+    timers.push(t);
+    return t;
+  };
+  Kit.clearTimers = function () { timers.forEach(clearTimeout); timers.length = 0; };
+  Kit.CN = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十"];
+  Kit.cn = function (n) { return Kit.CN[n] !== undefined ? Kit.CN[n] : String(n); };
+
+  /* ---------- 上报 ---------- */
+  Kit.emit = function (name, data) {
+    emitted.push([name, data]);
+    try { window.parent.postMessage({ source: "kids-island-stage", stage: name, data: data }, "*"); } catch (e) { /* ignore */ }
+  };
+
+  /* ---------- 音效（Web Audio）与语音 ---------- */
+  function ctx() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) { audioCtx = null; }
+    return audioCtx;
+  }
+  Kit.tone = function (freq, dur, delay, type, vol) {
+    var c = ctx();
+    if (!c) return;
+    try {
+      var t0 = c.currentTime + (delay || 0);
+      var osc = c.createOscillator(), g = c.createGain();
+      osc.type = type || "triangle"; osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.16, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(c.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.02);
+    } catch (e) { /* ignore */ }
+  };
+  var SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+  Kit.sfx = {
+    tap: function () { Kit.tone(520 + Math.random() * 100, 0.08, 0, "sine", 0.12); },
+    step: function (n) { Kit.tone(SCALE[(Math.max(1, n) - 1) % SCALE.length] * (n > 8 ? 2 : 1), 0.16, 0, "triangle"); },
+    ok: function () { [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { Kit.tone(f, i === 3 ? 0.4 : 0.2, i * 0.11, "triangle"); }); },
+    soft: function () { Kit.tone(330, 0.16, 0, "sine", 0.12); Kit.tone(262, 0.2, 0.1, "sine", 0.1); },
+    pop: function () { Kit.tone(700, 0.07, 0, "sine", 0.14); Kit.tone(980, 0.09, 0.05, "sine", 0.12); },
+    whoosh: function () { Kit.tone(300, 0.14, 0, "sawtooth", 0.05); Kit.tone(520, 0.14, 0.05, "sawtooth", 0.04); }
+  };
+  window.__kitSpeech = [];
+  Kit.voiceOn = true;
+  Kit.voiceCallMuted = !!window.__kidsVoiceCallMuted;
+  Kit.stopSpeech = function () {
+    try {
+      var s = window.speechSynthesis;
+      if (s) s.cancel();
+    } catch (e) { /* ignore */ }
+  };
+  Kit.speak = function (text, lang, opts) {
+    if (!text) return;
+    if (lang && typeof lang === "object") { opts = lang; lang = undefined; }
+    opts = opts || {};
+    var userInitiated = !!opts.userInitiated;
+    var essentialPrompt = !!opts.essentialPrompt;
+    var keepSubtitle = !!opts.keepSubtitle;
+    var spoken = String(text);
+    window.__kitSpeech.push(spoken);
+    var bobo = document.querySelector(".bobo");
+    if (bobo) { bobo.classList.add("talk"); setTimeout(function () { bobo.classList.remove("talk"); }, Math.min(2600, 500 + spoken.length * 140)); }
+    if (!userInitiated && !Kit.voiceOn) return;
+    // 目标 #821：托管于父窗口时，所有非 AI 播报（进关导语、自动读题、点小喇叭、盲听出题）统一委托给顶层父窗口 AudioArbiter 仲裁：
+    // 1) 同一时刻至多 1 个人声源发声（用户开口 > AI 说话 > 本地播报），彻底消除 iframe 与父窗口/AI 双声打架；
+    // 2) 绕开 Chrome/Safari/iOS 沙箱 opaque-origin iframe 中 speechSynthesis 静默失效的问题；
+    // 3) 统一同步 localSpeech 给 AI 助手波波，并联动上行麦防回声与看门狗自愈；
+    // 4) 盲听题透传 keepSubtitle=true，严守 #702 双层零泄题红线。
+    if (isHostedFrame()) {
+      Kit.emit("stage.demo_speak", {
+        text: spoken,
+        target: Kit.str(opts.target, "", 40),
+        lang: lang || "zh-CN",
+        userInitiated: userInitiated,
+        essentialPrompt: essentialPrompt,
+        keepSubtitle: keepSubtitle,
+        auto: !(userInitiated || essentialPrompt)
+      });
+      return;
+    }
+    if (!userInitiated && !essentialPrompt && (Kit.voiceCallMuted || window.__kidsVoiceCallMuted)) return;
+    try {
+      var s = window.speechSynthesis;
+      if (!s || typeof window.SpeechSynthesisUtterance !== "function") return;
+      if (s.paused && typeof s.resume === "function") s.resume();
+      if (s.speaking || s.pending) s.cancel();
+      var u = new SpeechSynthesisUtterance(spoken);
+      u.lang = lang || "zh-CN"; u.rate = 0.88; u.pitch = 1.2;
+      try {
+        var voices = s.getVoices ? (s.getVoices() || []) : [];
+        var zh = voices.find(function (v) { return /^zh/i.test(v.lang) || /Chinese|中文|普通话/i.test(v.name || ""); });
+        if (zh) u.voice = zh;
+      } catch (e2) { /* ignore */ }
+      window.__kitLastUtterance = u;
+      s.speak(u);
+    } catch (e) { /* ignore */ }
+  };
+
+  /* ---------- 动效 ---------- */
+  Kit.confetti = function (n) {
+    var colors = ["#ff8fa3", "#ffd166", "#8ce99a", "#7fd8f5", "#c4a1ff", "#ffb347"];
+    for (var i = 0; i < (n || 26); i++) {
+      var c = document.createElement("span");
+      c.className = "confetti";
+      c.style.left = (6 + Math.random() * 88) + "%";
+      c.style.top = (-8 - Math.random() * 14) + "%";
+      c.style.background = colors[i % colors.length];
+      c.style.animationDuration = (0.9 + Math.random() * 0.8) + "s";
+      c.style.animationDelay = (Math.random() * 0.25) + "s";
+      document.body.appendChild(c);
+      (function (node) { setTimeout(function () { node.remove(); }, 2200); })(c);
+    }
+  };
+  Kit.restart = function (el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  Kit.shake = function (el) { Kit.restart(el, "shake"); };
+  Kit.hop = function (el) { Kit.restart(el, "hopy"); };
+  Kit.say = function (html, opts) {
+    opts = opts || {};
+    var el = Kit.$("hint");
+    if (!el) return;
+    if (opts.text !== undefined) el.textContent = opts.text; else el.innerHTML = html;
+    el.classList.add("show");
+    if (opts.speak) Kit.speak(opts.speak === true ? el.textContent : opts.speak);
+  };
+  Kit.flash = function (text, soft) {
+    var el = Kit.$("feedback");
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle("soft", !!soft);
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.remove("show"); }, 1300);
+  };
+  Kit.bobo = function (cls, ms) {
+    var b = document.querySelector(".bobo");
+    if (!b) return;
+    Kit.restart(b, cls);
+    setTimeout(function () { b.classList.remove(cls); }, ms || 700);
+  };
+  Kit.progress = function (total, idx) {
+    var p = Kit.$("progress");
+    if (!p) return;
+    p.innerHTML = "";
+    for (var i = 0; i < total; i++) p.appendChild(Kit.h("i", { class: i < idx ? "done" : i === idx ? "on" : "" }));
+  };
+  Kit.theme = function (t) {
+    var ok = ["meadow", "ocean", "forest", "night"];
+    document.body.dataset.theme = ok.indexOf(t) >= 0 ? t : "meadow";
+  };
+  Kit.chrome = function (title) {
+    document.body.insertAdjacentHTML("afterbegin",
+      '<div class="deco" aria-hidden="true"><span class="cloud c1"></span><span class="cloud c2"></span><div class="meadow"></div></div>');
+    var app = Kit.$("app");
+    app.insertAdjacentHTML("afterbegin",
+      '<div class="top"><div class="badge"><span class="dot"></span><span id="badge-text" data-testid="badge"></span></div><div class="progress" id="progress" data-testid="progress" aria-hidden="true"></div></div>');
+    app.insertAdjacentHTML("beforeend",
+      '<div class="dock"><div class="bobo" aria-hidden="true"><i></i></div><div class="hint" id="hint" data-testid="hint" role="status"></div></div><div class="feedback" id="feedback" data-testid="feedback" role="status"></div>');
+    Kit.$("badge-text").textContent = title;
+  };
+
+  /* ---------- SVG 图形 token ---------- */
+  var COLORS = {
+    red: ["#ff6b6b", "#c94444"], orange: ["#ffa04a", "#d97734"], yellow: ["#ffd75e", "#d4a017"], green: ["#7fd47a", "#4ba557"],
+    blue: ["#6cc4ee", "#3f93c4"], purple: ["#b794f6", "#7f5ccc"], pink: ["#ff9fc0", "#d9647f"], brown: ["#c98b4e", "#8f5d2c"],
+    gray: ["#b8c0cc", "#7d8794"], cream: ["#fff0cf", "#d6a356"], white: ["#ffffff", "#b9b9b9"], black: ["#4a4a55", "#22222a"]
+  };
+  var DEFAULT_COLOR = { circle: "red", square: "blue", triangle: "green", star: "yellow", heart: "pink", drop: "blue", moon: "yellow",
+    diamond: "purple", flower: "pink", egg: "cream", apple: "red", fish: "orange", leaf: "green", cloud: "white", sun: "yellow", bone: "cream",
+    rainbow: "red", bubble: "blue", mountain: "green", bear: "brown", bird: "blue", eagle: "brown", duck: "yellow", cat: "orange", dog: "brown",
+    rabbit: "white", bat: "purple", sheep: "white", butterfly: "pink", elephant: "gray", penguin: "blue", peach: "pink", orange: "orange",
+    pear: "yellow", strawberry: "red", grape: "purple", banana_peel: "yellow", apple_core: "red", box: "brown", bottle: "blue",
+    newspaper: "white", recycle: "blue", rocket: "blue", toothbrush: "blue", paw: "brown", wing: "blue" };
+  var SHAPES = {
+    circle: function (f, s) { return '<circle cx="50" cy="50" r="38" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>'; },
+    square: function (f, s) { return '<rect x="14" y="14" width="72" height="72" rx="14" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>'; },
+    triangle: function (f, s) { return '<path d="M50 12 L90 84 L10 84 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    star: function (f, s) { return '<path d="M50 8 L62 36 L92 38 L69 58 L77 88 L50 71 L23 88 L31 58 L8 38 L38 36 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>'; },
+    heart: function (f, s) { return '<path d="M50 86 C10 58 8 28 28 20 C40 16 48 24 50 32 C52 24 60 16 72 20 C92 28 90 58 50 86 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    drop: function (f, s) { return '<path d="M50 8 C50 8 16 46 16 64 C16 82 31 92 50 92 C69 92 84 82 84 64 C84 46 50 8 50 8 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    moon: function (f, s) { return '<path d="M66 10 C40 14 24 34 24 56 C24 78 42 92 64 90 C48 84 40 70 40 54 C40 38 50 22 66 10 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>'; },
+    diamond: function (f, s) { return '<path d="M50 8 L90 50 L50 92 L10 50 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    flower: function (f, s) {
+      var p = "";
+      for (var i = 0; i < 5; i++) { var a = (i * 72 - 90) * Math.PI / 180; p += '<circle cx="' + (50 + 26 * Math.cos(a)).toFixed(1) + '" cy="' + (50 + 26 * Math.sin(a)).toFixed(1) + '" r="19" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>'; }
+      return p + '<circle cx="50" cy="50" r="13" fill="#ffd75e" stroke="#d4a017" stroke-width="4"/>';
+    },
+    egg: function (f, s) {
+      return '<path d="M50 8 C72 8 86 40 86 62 C86 82 70 92 50 92 C30 92 14 82 14 62 C14 40 28 8 50 8 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>' +
+        '<circle cx="38" cy="46" r="7" fill="#9fe2b7"/><circle cx="60" cy="62" r="6" fill="#ffc0ab"/><circle cx="46" cy="72" r="4" fill="#9fe2b7"/>';
+    },
+    apple: function (f, s) {
+      return '<path d="M50 28 C30 14 8 30 14 58 C19 82 36 94 50 88 C64 94 81 82 86 58 C92 30 70 14 50 28 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>' +
+        '<path d="M50 28 C50 18 54 12 60 8" stroke="#8f5d2c" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M56 14 C66 8 78 12 78 20 C68 24 60 20 56 14 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3"/>';
+    },
+    fish: function (f, s) {
+      return '<path d="M82 50 L98 32 L98 68 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<ellipse cx="46" cy="50" rx="38" ry="26" fill="' + f + '" stroke="' + s + '" stroke-width="6"/><circle cx="28" cy="44" r="5" fill="#33323a"/>';
+    },
+    leaf: function (f, s) {
+      return '<path d="M14 86 C10 40 40 10 88 12 C90 60 60 90 14 86 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/><path d="M16 84 C36 60 54 40 76 24" stroke="' + s + '" stroke-width="4" fill="none" stroke-linecap="round"/>';
+    },
+    cloud: function (f, s) {
+      return '<path d="M26 74 C8 74 6 50 24 48 C24 28 52 22 60 40 C74 32 92 46 84 62 C94 66 90 76 78 74 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>';
+    },
+    sun: function (f, s) {
+      var r = "";
+      for (var i = 0; i < 8; i++) { var a = i * 45 * Math.PI / 180; r += '<line x1="' + (50 + 34 * Math.cos(a)).toFixed(1) + '" y1="' + (50 + 34 * Math.sin(a)).toFixed(1) + '" x2="' + (50 + 46 * Math.cos(a)).toFixed(1) + '" y2="' + (50 + 46 * Math.sin(a)).toFixed(1) + '" stroke="' + s + '" stroke-width="6" stroke-linecap="round"/>'; }
+      return r + '<circle cx="50" cy="50" r="26" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>';
+    },
+    bone: function (f, s) {
+      return '<path d="M26 34 C14 26 8 40 18 46 C8 52 14 68 28 62 L72 62 C86 68 92 52 82 46 C92 40 86 26 74 34 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>';
+    },
+    rainbow: function () {
+      var cols = ["#ff6b6b", "#ffa04a", "#ffd75e", "#7fd47a", "#6cc4ee", "#7b93f7", "#b794f6"];
+      var arcs = "";
+      for (var i = 0; i < cols.length; i++) {
+        var r = 42 - i * 4.5;
+        arcs += '<path d="M' + (50 - r).toFixed(1) + ' 76 A' + r.toFixed(1) + ' ' + r.toFixed(1) + ' 0 0 1 ' + (50 + r).toFixed(1) + ' 76" fill="none" stroke="' + cols[i] + '" stroke-width="4.4" stroke-linecap="round"/>';
+      }
+      return arcs +
+        '<ellipse cx="16" cy="78" rx="13" ry="8" fill="#ffffff" stroke="#bfe3f5" stroke-width="2.5"/>' +
+        '<ellipse cx="84" cy="78" rx="13" ry="8" fill="#ffffff" stroke="#bfe3f5" stroke-width="2.5"/>';
+    },
+    bubble: function (f, s) {
+      return '<circle cx="48" cy="52" r="34" fill="' + f + '" fill-opacity="0.32" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<circle cx="48" cy="52" r="28" fill="none" stroke="#ff9fc0" stroke-width="2.2" stroke-opacity="0.65" stroke-dasharray="16 26"/>' +
+        '<ellipse cx="36" cy="38" rx="9" ry="5.5" fill="#ffffff" opacity="0.92" transform="rotate(-32 36 38)"/>' +
+        '<circle cx="29" cy="48" r="3" fill="#ffffff" opacity="0.85"/>' +
+        '<circle cx="82" cy="24" r="10" fill="' + f + '" fill-opacity="0.35" stroke="' + s + '" stroke-width="3"/>' +
+        '<circle cx="79" cy="21" r="2.6" fill="#ffffff" opacity="0.9"/>';
+    },
+    mountain: function (f, s) {
+      return '<path d="M8 84 L30 34 L48 64 L52 54 L70 30 L92 84 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M24 84 L50 18 L76 84 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5.5" stroke-linejoin="round"/>' +
+        '<path d="M41 40 L50 18 L59 40 L53 35 L50 40 L47 35 Z" fill="#ffffff" opacity="0.88"/>';
+    },
+    bear: function (f, s) {
+      return '<circle cx="26" cy="28" r="14" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/><circle cx="26" cy="28" r="7" fill="#ffd1a9"/>' +
+        '<circle cx="74" cy="28" r="14" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/><circle cx="74" cy="28" r="7" fill="#ffd1a9"/>' +
+        '<circle cx="50" cy="56" r="34" fill="' + f + '" stroke="' + s + '" stroke-width="5"/>' +
+        '<ellipse cx="50" cy="64" rx="16" ry="12" fill="#ffe6c7"/>' +
+        '<ellipse cx="50" cy="58" rx="6" ry="4.2" fill="#4a3423"/>' +
+        '<circle cx="38" cy="48" r="4.2" fill="#3a281c"/><circle cx="62" cy="48" r="4.2" fill="#3a281c"/>' +
+        '<path d="M44 67 Q50 73 56 67" fill="none" stroke="#4a3423" stroke-width="3" stroke-linecap="round"/>';
+    },
+    bird: function (f, s) {
+      return '<path d="M18 58 L6 46 L14 66 Z" fill="' + s + '"/>' +
+        '<ellipse cx="48" cy="58" rx="28" ry="22" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<circle cx="68" cy="40" r="16" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<path d="M32 54 Q46 38 60 56 Q46 66 32 54 Z" fill="#ffffff" fill-opacity="0.38" stroke="' + s + '" stroke-width="3"/>' +
+        '<polygon points="82,36 96,42 82,47" fill="#ff9f43" stroke="#c96b18" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<circle cx="71" cy="37" r="3.5" fill="#2c2420"/><circle cx="72" cy="36" r="1.1" fill="#ffffff"/>' +
+        '<path d="M42 79 L40 90 M54 79 L56 90" stroke="#d97734" stroke-width="4" stroke-linecap="round"/>';
+    },
+    eagle: function (f, s) {
+      return '<path d="M8 42 Q26 16 48 44 Q72 16 92 42 Q76 58 62 56 L50 78 L38 56 Q24 58 8 42 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<circle cx="50" cy="42" r="13" fill="#fffdf6" stroke="' + s + '" stroke-width="4"/>' +
+        '<path d="M45 45 L55 45 L50 56 Z" fill="#ffd75e" stroke="#c98b16" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<circle cx="45" cy="40" r="2.6" fill="#2c2420"/><circle cx="55" cy="40" r="2.6" fill="#2c2420"/>';
+    },
+    duck: function (f, s) {
+      return '<ellipse cx="46" cy="64" rx="30" ry="20" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<circle cx="66" cy="36" r="17" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<path d="M80 34 C92 34 94 44 80 46 Z" fill="#ff8a3d" stroke="#c95b16" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M32 62 Q46 52 58 64 Q45 72 32 62 Z" fill="#fff3b0" stroke="' + s + '" stroke-width="3"/>' +
+        '<circle cx="70" cy="32" r="3.5" fill="#2c2420"/>' +
+        '<path d="M12 84 Q28 78 44 84 T76 84 T92 84" fill="none" stroke="#6cc4ee" stroke-width="4.5" stroke-linecap="round"/>';
+    },
+    cat: function (f, s) {
+      return '<path d="M22 44 L24 14 L44 30 L56 30 L76 14 L78 44 C84 68 72 86 50 86 C28 86 16 68 22 44 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<polygon points="27,36 28,22 39,31" fill="#ffb8c9"/><polygon points="73,36 72,22 61,31" fill="#ffb8c9"/>' +
+        '<circle cx="38" cy="52" r="4.5" fill="#2c2420"/><circle cx="62" cy="52" r="4.5" fill="#2c2420"/>' +
+        '<polygon points="46,60 54,60 50,65" fill="#ff7c98"/>' +
+        '<path d="M43 69 Q50 74 57 69" fill="none" stroke="#4a3423" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M12 56 L28 58 M12 65 L28 64 M88 56 L72 58 M88 65 L72 64" stroke="#6b4b2a" stroke-width="3" stroke-linecap="round"/>';
+    },
+    dog: function (f, s) {
+      return '<ellipse cx="20" cy="54" rx="12" ry="22" fill="' + s + '" transform="rotate(14 20 54)"/>' +
+        '<ellipse cx="80" cy="54" rx="12" ry="22" fill="' + s + '" transform="rotate(-14 80 54)"/>' +
+        '<circle cx="50" cy="52" r="30" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<ellipse cx="50" cy="64" rx="15" ry="12" fill="#fff3db"/>' +
+        '<ellipse cx="50" cy="58" rx="6.5" ry="4.5" fill="#3a281c"/>' +
+        '<circle cx="38" cy="45" r="4.2" fill="#2c2420"/><circle cx="62" cy="45" r="4.2" fill="#2c2420"/>' +
+        '<path d="M44 68 Q50 76 56 68" fill="#ff8fa3" stroke="#4a3423" stroke-width="2.8"/>';
+    },
+    rabbit: function (f, s) {
+      return '<ellipse cx="38" cy="24" rx="9" ry="20" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><ellipse cx="38" cy="25" rx="4.5" ry="12" fill="#ffb8c9"/>' +
+        '<ellipse cx="62" cy="24" rx="9" ry="20" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><ellipse cx="62" cy="25" rx="4.5" ry="12" fill="#ffb8c9"/>' +
+        '<circle cx="50" cy="62" r="28" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<circle cx="40" cy="58" r="4" fill="#d94862"/><circle cx="60" cy="58" r="4" fill="#d94862"/>' +
+        '<polygon points="46,66 54,66 50,70" fill="#ff8fa3"/>' +
+        '<path d="M44 74 Q50 78 56 74" fill="none" stroke="#6b4b2a" stroke-width="2.8" stroke-linecap="round"/>';
+    },
+    bat: function (f, s) {
+      return '<path d="M6 46 Q20 26 36 44 L38 30 L45 38 L55 38 L62 30 L64 44 Q80 26 94 46 Q82 64 72 56 Q64 68 58 60 L50 74 L42 60 Q36 68 28 56 Q18 64 6 46 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/>' +
+        '<circle cx="44" cy="48" r="3.5" fill="#ffd75e"/><circle cx="56" cy="48" r="3.5" fill="#ffd75e"/>' +
+        '<path d="M46 56 L48 60 L50 56 L52 60 L54 56" fill="#ffffff"/>';
+    },
+    sheep: function (f, s) {
+      return '<g fill="' + f + '" stroke="' + s + '" stroke-width="3.5">' +
+        '<circle cx="34" cy="40" r="16"/><circle cx="54" cy="34" r="18"/><circle cx="72" cy="44" r="16"/>' +
+        '<circle cx="30" cy="58" r="16"/><circle cx="52" cy="62" r="18"/><circle cx="72" cy="60" r="15"/></g>' +
+        '<circle cx="28" cy="50" r="14" fill="#ffe6c7" stroke="#8f5d2c" stroke-width="3.5"/>' +
+        '<circle cx="24" cy="48" r="2.8" fill="#2c2420"/><circle cx="33" cy="48" r="2.8" fill="#2c2420"/>' +
+        '<path d="M36 78 L36 90 M64 78 L64 90" stroke="#6b4b2a" stroke-width="5" stroke-linecap="round"/>';
+    },
+    butterfly: function (f, s) {
+      return '<ellipse cx="30" cy="38" rx="22" ry="18" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>' +
+        '<ellipse cx="70" cy="38" rx="22" ry="18" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>' +
+        '<ellipse cx="34" cy="64" rx="16" ry="14" fill="#ffd75e" stroke="#d4a017" stroke-width="3.5"/>' +
+        '<ellipse cx="66" cy="64" rx="16" ry="14" fill="#ffd75e" stroke="#d4a017" stroke-width="3.5"/>' +
+        '<circle cx="28" cy="38" r="6" fill="#ffffff" opacity="0.7"/><circle cx="72" cy="38" r="6" fill="#ffffff" opacity="0.7"/>' +
+        '<rect x="45" y="28" width="10" height="48" rx="5" fill="#5c3820"/>' +
+        '<path d="M47 28 Q40 14 34 16 M53 28 Q60 14 66 16" fill="none" stroke="#5c3820" stroke-width="3" stroke-linecap="round"/>';
+    },
+    elephant: function (f, s) {
+      return '<ellipse cx="24" cy="46" rx="16" ry="22" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><ellipse cx="24" cy="48" rx="8" ry="12" fill="#ffc4d4"/>' +
+        '<ellipse cx="76" cy="46" rx="16" ry="22" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><ellipse cx="76" cy="48" rx="8" ry="12" fill="#ffc4d4"/>' +
+        '<circle cx="50" cy="48" r="26" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<path d="M45 54 Q44 76 58 84 Q66 86 64 78 Q56 74 56 54" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<circle cx="40" cy="44" r="3.6" fill="#2c2420"/><circle cx="60" cy="44" r="3.6" fill="#2c2420"/>';
+    },
+    penguin: function (f, s) {
+      return '<ellipse cx="50" cy="54" rx="28" ry="34" fill="#3a4559" stroke="#222a38" stroke-width="4.5"/>' +
+        '<ellipse cx="50" cy="60" rx="18" ry="24" fill="#ffffff"/>' +
+        '<path d="M22 48 Q12 62 24 68 M78 48 Q88 62 76 68" fill="#3a4559" stroke="#222a38" stroke-width="4" stroke-linecap="round"/>' +
+        '<circle cx="41" cy="36" r="3.6" fill="#ffffff"/><circle cx="41" cy="36" r="1.8" fill="#1a1f28"/>' +
+        '<circle cx="59" cy="36" r="3.6" fill="#ffffff"/><circle cx="59" cy="36" r="1.8" fill="#1a1f28"/>' +
+        '<polygon points="44,44 56,44 50,52" fill="#ff9f43" stroke="#c96b18" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<ellipse cx="38" cy="88" rx="9" ry="5" fill="#ff9f43"/><ellipse cx="62" cy="88" rx="9" ry="5" fill="#ff9f43"/>';
+    },
+    peach: function (f, s) {
+      return '<path d="M50 18 C74 18 86 42 82 64 C78 82 60 90 50 90 C40 90 22 82 18 64 C14 42 26 18 50 18 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5"/>' +
+        '<path d="M50 20 C42 40 44 68 50 88" fill="none" stroke="' + s + '" stroke-width="3.5" opacity="0.55"/>' +
+        '<path d="M50 20 C62 8 78 10 80 20 C68 24 58 24 50 20 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3.5"/>';
+    },
+    orange: function (f, s) {
+      return '<circle cx="50" cy="54" r="34" fill="' + f + '" stroke="' + s + '" stroke-width="5"/>' +
+        '<circle cx="36" cy="46" r="2.4" fill="' + s + '" opacity="0.45"/><circle cx="64" cy="48" r="2.4" fill="' + s + '" opacity="0.45"/>' +
+        '<circle cx="48" cy="68" r="2.4" fill="' + s + '" opacity="0.45"/><circle cx="60" cy="64" r="2.4" fill="' + s + '" opacity="0.45"/>' +
+        '<path d="M50 20 L50 10" stroke="#7c4e24" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M52 14 C64 8 76 12 76 20 C66 23 56 20 52 14 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3"/>';
+    },
+    pear: function (f, s) {
+      return '<path d="M50 22 C60 22 64 36 68 48 C76 62 76 88 50 88 C24 88 24 62 32 48 C36 36 40 22 50 22 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M50 22 C50 14 55 10 60 8" fill="none" stroke="#8f5d2c" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M54 14 C64 10 74 14 74 21 C64 23 58 19 54 14 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3"/>';
+    },
+    strawberry: function (f, s) {
+      return '<path d="M50 90 C24 82 14 54 20 34 C24 22 38 20 50 24 C62 20 76 22 80 34 C86 54 76 82 50 90 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M30 26 L42 12 L50 22 L58 12 L70 26 L58 30 L50 24 L42 30 Z" fill="#6fd06b" stroke="#3f9a4b" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<circle cx="36" cy="46" r="3" fill="#ffe799"/><circle cx="52" cy="42" r="3" fill="#ffe799"/><circle cx="64" cy="50" r="3" fill="#ffe799"/>' +
+        '<circle cx="42" cy="64" r="3" fill="#ffe799"/><circle cx="58" cy="68" r="3" fill="#ffe799"/><circle cx="48" cy="78" r="2.8" fill="#ffe799"/>';
+    },
+    grape: function (f, s) {
+      return '<path d="M50 22 L50 10 M52 14 C64 8 74 12 72 20 C62 22 56 19 52 14 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<g fill="' + f + '" stroke="' + s + '" stroke-width="3.5">' +
+        '<circle cx="36" cy="36" r="12"/><circle cx="50" cy="36" r="12"/><circle cx="64" cy="36" r="12"/>' +
+        '<circle cx="42" cy="54" r="12"/><circle cx="58" cy="54" r="12"/><circle cx="50" cy="72" r="12"/></g>';
+    },
+    banana_peel: function (f, s) {
+      return '<path d="M46 18 L54 18 L56 36 C72 42 84 60 86 78 C72 78 60 68 54 54 L50 84 C44 82 42 66 44 54 C38 68 26 78 14 78 C16 60 28 42 44 36 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<rect x="46" y="12" width="8" height="9" rx="3" fill="#8f5d2c"/>';
+    },
+    apple_core: function (f, s) {
+      return '<path d="M24 22 C36 16 64 16 76 22 C74 34 62 38 56 38 L56 64 C62 64 74 68 76 80 C64 86 36 86 24 80 C26 68 38 64 44 64 L44 38 C38 38 26 34 24 22 Z" fill="#fff2cc" stroke="#c99544" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M24 22 C36 15 64 15 76 22 C72 28 28 28 24 22 Z M24 80 C36 87 64 87 76 80 C72 74 28 74 24 80 Z" fill="' + f + '" stroke="' + s + '" stroke-width="3"/>' +
+        '<ellipse cx="47" cy="48" rx="2.5" ry="4" fill="#5c3820"/><ellipse cx="53" cy="54" rx="2.5" ry="4" fill="#5c3820"/>' +
+        '<path d="M50 18 L54 8" stroke="#7c4e24" stroke-width="4.5" stroke-linecap="round"/>';
+    },
+    box: function (f, s) {
+      return '<rect x="16" y="34" width="68" height="52" rx="8" fill="' + f + '" stroke="' + s + '" stroke-width="5"/>' +
+        '<path d="M16 34 L28 18 L50 18 L50 34 Z M84 34 L72 18 L50 18 L50 34 Z" fill="#e6b77e" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<rect x="42" y="34" width="16" height="20" fill="#fff0cf" stroke="' + s + '" stroke-width="3"/>';
+    },
+    bottle: function (f, s) {
+      return '<rect x="40" y="10" width="20" height="10" rx="3" fill="' + s + '"/>' +
+        '<path d="M42 20 L58 20 L66 36 L66 84 C66 88 62 90 58 90 L42 90 C38 90 34 88 34 84 L34 36 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<rect x="36" y="48" width="28" height="22" rx="4" fill="#ffffff" fill-opacity="0.82" stroke="' + s + '" stroke-width="2.5"/>';
+    },
+    newspaper: function (f, s) {
+      return '<rect x="16" y="18" width="68" height="66" rx="8" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<rect x="26" y="28" width="48" height="12" rx="3" fill="#6cc4ee"/>' +
+        '<rect x="26" y="46" width="22" height="26" rx="3" fill="#ffd75e"/>' +
+        '<path d="M54 50 H74 M54 58 H74 M54 66 H70" stroke="#7d8794" stroke-width="4" stroke-linecap="round"/>';
+    },
+    recycle: function (f, s) {
+      return '<circle cx="50" cy="50" r="38" fill="' + f + '" fill-opacity="0.22" stroke="' + s + '" stroke-width="5"/>' +
+        '<path d="M34 36 L50 22 L66 36 M70 52 L60 72 L40 72 M30 56 L36 38" fill="none" stroke="' + s + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<polygon points="68,38 66,26 56,34" fill="' + s + '"/><polygon points="38,72 48,79 48,65" fill="' + s + '"/><polygon points="27,54 37,59 31,45" fill="' + s + '"/>';
+    },
+    rocket: function (f, s) {
+      return '<path d="M50 10 C66 22 70 46 66 68 L34 68 C30 46 34 22 50 10 Z" fill="#ffffff" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<path d="M50 10 C59 17 63 24 64 30 L36 30 C37 24 41 17 50 10 Z" fill="#ff6b6b"/>' +
+        '<circle cx="50" cy="46" r="10" fill="' + f + '" stroke="' + s + '" stroke-width="3.5"/>' +
+        '<path d="M34 54 L18 70 L34 68 Z M66 54 L82 70 L66 68 Z" fill="#ff9f45" stroke="#c96b18" stroke-width="3"/>' +
+        '<path d="M41 70 Q50 92 59 70 Z" fill="#ffd75e"/>';
+    },
+    toothbrush: function (f, s) {
+      return '<rect x="14" y="54" width="72" height="14" rx="7" fill="' + f + '" stroke="' + s + '" stroke-width="4" transform="rotate(-18 50 61)"/>' +
+        '<rect x="60" y="34" width="24" height="15" rx="4" fill="#ffffff" stroke="#b9d8ea" stroke-width="3.5" transform="rotate(-18 72 41)"/>' +
+        '<circle cx="72" cy="24" r="6" fill="#a8e8ff"/><circle cx="82" cy="28" r="4.5" fill="#d9f4ff"/>';
+    },
+    paw: function (f, s) {
+      return '<ellipse cx="50" cy="64" rx="22" ry="18" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<circle cx="26" cy="44" r="9" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>' +
+        '<circle cx="42" cy="30" r="9.5" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>' +
+        '<circle cx="58" cy="30" r="9.5" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>' +
+        '<circle cx="74" cy="44" r="9" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>';
+    },
+    wing: function (f, s) {
+      return '<path d="M16 74 C18 36 46 16 86 18 C78 36 68 46 58 50 C70 50 76 58 66 66 C56 72 44 68 38 66 C34 74 24 80 16 74 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<path d="M26 64 Q46 42 74 28 M32 64 Q48 52 64 46" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>';
+    }
+  };
+  Kit.SHAPES = Object.keys(SHAPES);
+  Kit.COLORS = Object.keys(COLORS);
+  function darken(hex) {
+    var m = /^#([0-9a-f]{6})$/i.exec(hex);
+    if (!m) return "#555";
+    var n = parseInt(m[1], 16);
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return "rgb(" + Math.round(r * 0.7) + "," + Math.round(g * 0.7) + "," + Math.round(b * 0.7) + ")";
+  }
+  /* "star" / "star:red" / "apple:#ff0000" 画成 SVG；其他字符串当作文字/数字（textContent，不解析 HTML）。 */
+  Kit.parseToken = function (spec) {
+    spec = typeof spec === "string" ? spec : "";
+    var parts = spec.split(":");
+    var shape = parts[0].trim().toLowerCase();
+    if (!SHAPES[shape] || parts.length > 2) return { shape: null, text: spec.slice(0, 12) };
+    var col = (parts[1] || DEFAULT_COLOR[shape] || "gray").trim().toLowerCase();
+    var pair = COLORS[col];
+    if (!pair) pair = /^#[0-9a-f]{6}$/i.test(col) ? [col, darken(col)] : COLORS[DEFAULT_COLOR[shape] || "gray"];
+    return { shape: shape, fill: pair[0], stroke: pair[1], key: shape + ":" + (COLORS[col] ? col : /^#[0-9a-f]{6}$/i.test(col) ? col : DEFAULT_COLOR[shape]) };
+  };
+  Kit.token = function (spec) {
+    var t = Kit.parseToken(spec);
+    var span = document.createElement("span");
+    span.className = "tok";
+    if (t.shape) span.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true">' + SHAPES[t.shape](t.fill, t.stroke) + "</svg>";
+    else { var s = document.createElement("span"); s.className = "txt"; s.textContent = t.text; span.appendChild(s); }
+    span.dataset.key = t.key || t.text;
+    return span;
+  };
+  Kit.tokenKey = function (spec) { var t = Kit.parseToken(spec); return t.key || t.text; };
+
+  /* 安全 SVG：只保留白名单标签/属性，剔除脚本、事件、外链（args 可能来自 AI 现场生成）。 */
+  var SVG_TAGS = { svg: 1, g: 1, path: 1, circle: 1, ellipse: 1, rect: 1, line: 1, polyline: 1, polygon: 1, text: 1, tspan: 1, defs: 1, lineargradient: 1, radialgradient: 1, stop: 1 };
+  var SVG_ATTRS = { viewbox: 1, d: 1, cx: 1, cy: 1, r: 1, rx: 1, ry: 1, x: 1, y: 1, x1: 1, y1: 1, x2: 1, y2: 1, width: 1, height: 1, points: 1, fill: 1, stroke: 1,
+    "stroke-width": 1, "stroke-linecap": 1, "stroke-linejoin": 1, "stroke-dasharray": 1, opacity: 1, transform: 1, "font-size": 1, "text-anchor": 1, "font-family": 1,
+    offset: 1, "stop-color": 1, "stop-opacity": 1, id: 1, "fill-opacity": 1, "stroke-opacity": 1, "fill-rule": 1, dx: 1, dy: 1, gradientunits: 1, "xmlns": 1 };
+  Kit.cleanSvg = function (markup) {
+    if (typeof markup !== "string" || markup.length > 12000) return null;
+    try {
+      var doc = new DOMParser().parseFromString(markup, "image/svg+xml");
+      var root = doc.documentElement;
+      if (!root || root.nodeName.toLowerCase() !== "svg" || doc.getElementsByTagName("parsererror").length) return null;
+      (function walk(node) {
+        Array.prototype.slice.call(node.childNodes).forEach(function (ch) {
+          if (ch.nodeType === 3) return;
+          if (ch.nodeType !== 1 || !SVG_TAGS[ch.localName.toLowerCase()]) { node.removeChild(ch); return; }
+          Array.prototype.slice.call(ch.attributes).forEach(function (a) {
+            var n = a.name.toLowerCase(), v = a.value;
+            if (!SVG_ATTRS[n] || /url\s*\(\s*['"]?\s*(?!#)/i.test(v) || /javascript:|data:/i.test(v)) ch.removeAttribute(a.name);
+          });
+          walk(ch);
+        });
+      })(root);
+      Array.prototype.slice.call(root.attributes).forEach(function (a) { if (!SVG_ATTRS[a.name.toLowerCase()]) root.removeAttribute(a.name); });
+      root.setAttribute("viewBox", root.getAttribute("viewBox") || "0 0 100 100");
+      root.removeAttribute("width"); root.removeAttribute("height");
+      return document.importNode(root, true);
+    } catch (e) { return null; }
+  };
+
+  /* ---------- 记分与行为事件 ---------- */
+  Kit.Run = function (template, opts) {
+    opts = opts || {};
+    this.template = template;
+    this.startedAt = Date.now();
+    this.attempts = 0; this.wrongCount = 0; this.hintsUsed = 0; this.consecutive = 0;
+    this.details = []; this.finished = false;
+    this.idleSec = Kit.int(opts.idleSec, 20, 1, 600);
+    this.lastTouch = Date.now(); this.idleFired = false;
+    var self = this;
+    this._iv = setInterval(function () {
+      if (self.finished) return;
+      var idle = (Date.now() - self.lastTouch) / 1000;
+      if (idle >= self.idleSec && !self.idleFired) {
+        self.idleFired = true;
+        Kit.emit("stage.idle", { template: template, idle_sec: Math.round(idle) });
+      }
+    }, 500);
+  };
+  Kit.Run.prototype.touch = function () { this.lastTouch = Date.now(); this.idleFired = false; };
+  Kit.Run.prototype.right = function () { this.attempts += 1; this.consecutive = 0; this.touch(); };
+  Kit.Run.prototype.wrong = function (detail, selected, expected) {
+    this.attempts += 1; this.wrongCount += 1; this.consecutive += 1; this.touch();
+    if (this.details.length < 50) this.details.push(detail || {});
+    Kit.emit("stage.wrong", { template: this.template, selected: selected === undefined ? null : selected, expected: expected === undefined ? null : expected, consecutive_wrong: this.consecutive });
+    return this.consecutive;
+  };
+  Kit.Run.prototype.hint = function () { this.hintsUsed += 1; this.touch(); };
+  Kit.Run.prototype.score = function () { return Kit.clamp(100 - this.wrongCount * 12 - this.hintsUsed * 4, 40, 100); };
+  Kit.Run.prototype.finish = function (extra) {
+    if (this.finished) return null;
+    this.finished = true;
+    clearInterval(this._iv);
+    var r = { template: this.template, score: this.score(), attempts: this.attempts, wrong_count: this.wrongCount, hints_used: this.hintsUsed,
+      duration_sec: Math.max(1, Math.round((Date.now() - this.startedAt) / 1000)), wrong_details: this.details };
+    Object.keys(extra || {}).forEach(function (k) { r[k] = extra[k]; });
+    Kit.emit("lesson.result", r);
+    return r;
+  };
+  Kit.Run.prototype.dispose = function () { clearInterval(this._iv); };
+
+  /* ---------- 结构化状态上报（供常驻 Agent 实时查询，零截图流量） ---------- */
+  Kit.reportState = function (stateObj) {
+    if (!Kit.isObj(stateObj)) return;
+    var summary = null;
+    try {
+      var btns = [];
+      document.querySelectorAll("button,[role=button]").forEach(function (b) {
+        if (btns.length >= 16) return;
+        var r = b.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        btns.push({ testid: b.getAttribute("data-testid") || null, text: (b.textContent || "").trim().slice(0, 24), disabled: !!b.disabled });
+      });
+      summary = {
+        title: document.title || "",
+        prompt: (document.querySelector("[data-testid=prompt]") || {}).textContent || "",
+        hint: (document.querySelector("[data-testid=hint]") || {}).textContent || "",
+        text_preview: ((document.body && document.body.innerText) || "").replace(/\s+/g, " ").trim().slice(0, 320),
+        buttons: btns
+      };
+    } catch (e) {}
+    Kit.emit("stage.state", Object.assign({}, stateObj, summary ? { _html_summary: summary } : {}));
+  };
+
+  /* ---------- 幼儿口语宽松匹配器（纯函数，数字/汉字/图形颜色容错） ---------- */
+  var VM = Kit.voiceMatch = {};
+  var FILLER_PRE = ["我选的是", "我觉得是", "应该是", "答案是", "一共有", "还剩下", "还剩", "这个是", "那个是", "等于", "这是", "那是", "它是", "我选", "一共", "还有", "选", "是", "有"];
+  var FILLER_SUF = ["啊", "呀", "哦", "呢", "吧", "啦", "嘛", "嗯", "呃", "哈", "哒", "咯", "的", "个", "只", "颗", "朵", "块", "条", "张", "把", "根", "片", "份", "声"];
+  var CN_DIGIT = { "零": 0, "〇": 0, "洞": 0, "一": 1, "幺": 1, "二": 2, "两": 2, "俩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9 };
+  var FUZZY_DIGIT = {
+    "零": 0, "林": 0, "铃": 0, "灵": 0, "领": 0,
+    "一": 1, "衣": 1, "医": 1, "椅": 1, "依": 1, "姨": 1, "亿": 1, "易": 1,
+    "二": 2, "两": 2, "俩": 2, "儿": 2, "耳": 2, "饿": 2, "尔": 2,
+    "三": 3, "山": 3, "伞": 3, "散": 3, "杉": 3, "删": 3,
+    "四": 4, "寺": 4, "死": 4, "似": 4, "思": 4, "斯": 4, "私": 4, "是": 4,
+    "五": 5, "午": 5, "舞": 5, "武": 5, "屋": 5, "乌": 5, "呜": 5, "捂": 5, "吴": 5,
+    "六": 6, "溜": 6, "流": 6, "柳": 6, "留": 6, "刘": 6, "陆": 6,
+    "七": 7, "气": 7, "起": 7, "奇": 7, "期": 7, "妻": 7, "漆": 7, "齐": 7, "骑": 7,
+    "八": 8, "吧": 8, "爸": 8, "拔": 8, "把": 8, "芭": 8, "巴": 8, "趴": 8,
+    "九": 9, "久": 9, "酒": 9, "就": 9, "救": 9, "旧": 9, "舅": 9, "究": 9,
+    "十": 10, "时": 10, "石": 10, "实": 10, "食": 10, "师": 10, "狮": 10, "拾": 10, "使": 10, "史": 10
+  };
+  var HOMOPHONE_GROUPS = [
+    "日热入", "月乐越悦跃", "水睡谁税", "火活伙获", "山三衫杉伞散", "木目母牧幕",
+    "大打搭达", "小笑晓校", "人仁忍任", "口扣抠", "手首守受", "天添甜田",
+    "花划滑华", "鱼雨玉宇语羽", "星心兴新辛猩", "云匀运", "熊雄胸", "风峰丰封",
+    "泡跑炮抱", "圆园元原源", "方房防芳", "红宏洪虹", "黄皇晃", "蓝兰篮栏",
+    "绿律滤", "粉分芬", "紫子字仔", "白百柏", "黑嘿", "橙成城诚橘菊"
+  ];
+  var CHAR_CANON = {};
+  HOMOPHONE_GROUPS.forEach(function (grp, idx) {
+    Array.from(grp).forEach(function (ch) { if (!CHAR_CANON[ch]) CHAR_CANON[ch] = "G" + idx; });
+  });
+  var WORD_EQUIV = [
+    ["苹果", "平果", "频果", "苹国"],
+    ["香蕉", "香焦", "像焦"],
+    ["西瓜", "稀瓜", "吸瓜"],
+    ["太阳", "太羊", "日", "大太阳"],
+    ["月亮", "越亮", "月", "弯弯月亮", "小月亮"],
+    ["星星", "心心", "猩猩", "五角星", "小星星", "星"],
+    ["小鱼", "小雨", "鱼", "金鱼"],
+    ["花朵", "小花", "花", "红花", "粉花"],
+    ["树叶", "树夜", "叶子", "绿叶", "小叶子"],
+    ["小熊", "小雄", "熊", "大熊", "狗熊"],
+    ["风车", "小风车", "大风车", "风扯"],
+    ["泡泡", "大泡泡", "小泡泡", "抱抱"],
+    ["彩虹", "小彩虹", "七色彩虹"],
+    ["乌云", "小乌云", "黑云", "云朵", "白云", "云"],
+    ["水滴", "小水滴", "雨滴", "水珠", "水"],
+    ["爱心", "红心", "桃心", "心形", "心"],
+    ["圆形", "圆圈", "圈圈", "圆球", "球", "圆"],
+    ["正方形", "方形", "方块", "方框", "正方"],
+    ["三角形", "三角"],
+    ["菱形", "钻石", "宝石"],
+    ["鸡蛋", "恐龙蛋", "蛋"],
+    ["骨头", "小骨头"],
+    ["红色", "红"], ["黄色", "黄"], ["蓝色", "蓝"], ["绿色", "绿"],
+    ["粉色", "粉红", "粉"], ["紫色", "紫"], ["橙色", "橘色", "橙", "橘"],
+    ["白色", "白"], ["黑色", "黑"], ["棕色", "咖啡色", "棕"]
+  ];
+  var COLOR_WORDS = {
+    red: ["红", "红色"], orange: ["橙", "橙色", "橘", "橘色"], yellow: ["黄", "黄色"],
+    green: ["绿", "绿色"], blue: ["蓝", "蓝色"], purple: ["紫", "紫色"],
+    pink: ["粉", "粉色", "粉红"], brown: ["棕", "棕色", "咖啡色"], gray: ["灰", "灰色"],
+    cream: ["米色", "奶油", "浅黄"], white: ["白", "白色"], black: ["黑", "黑色"]
+  };
+  var SHAPE_WORDS = {
+    circle: ["圆形", "圆圈", "圈圈", "圆球", "圆", "球"],
+    square: ["正方形", "方形", "方块", "方框", "方"],
+    triangle: ["三角形", "三角"],
+    star: ["五角星", "小星星", "星星", "星"],
+    heart: ["爱心", "红心", "桃心", "心形", "心"],
+    drop: ["水滴", "小水滴", "雨滴", "水珠", "水"],
+    moon: ["月亮", "弯月", "月"],
+    diamond: ["菱形", "钻石", "宝石"],
+    flower: ["花朵", "小花", "花"],
+    egg: ["鸡蛋", "恐龙蛋", "蛋"],
+    apple: ["苹果", "平果"],
+    fish: ["小鱼", "鱼"],
+    leaf: ["树叶", "叶子", "绿叶", "叶"],
+    cloud: ["白云", "云朵", "云"],
+    sun: ["太阳", "日"],
+    bone: ["骨头", "小骨头"],
+    rainbow: ["彩虹", "七色彩虹"],
+    bubble: ["泡泡", "彩虹泡泡"],
+    mountain: ["山", "大山"],
+    bear: ["小熊", "熊"],
+    bird: ["小鸟", "鸟", "麻雀", "燕子"],
+    eagle: ["老鹰", "鹰"],
+    duck: ["小鸭子", "鸭子"],
+    cat: ["小猫", "猫", "小花猫"],
+    dog: ["小狗", "狗"],
+    rabbit: ["小兔子", "兔子"],
+    bat: ["蝙蝠", "小蝙蝠"],
+    sheep: ["小绵羊", "绵羊", "羊"],
+    butterfly: ["蝴蝶", "小蝴蝶"],
+    elephant: ["大象", "象"],
+    penguin: ["企鹅", "小企鹅"],
+    peach: ["水蜜桃", "桃子"],
+    orange: ["橘子", "大橘子"],
+    pear: ["香梨", "梨"],
+    strawberry: ["草莓", "甜草莓"],
+    grape: ["葡萄", "紫葡萄"],
+    banana_peel: ["香蕉皮", "香蕉"],
+    apple_core: ["苹果核"],
+    box: ["纸箱", "纸箱子"],
+    bottle: ["饮料瓶", "瓶子"],
+    newspaper: ["报纸", "旧报纸"],
+    recycle: ["可回收", "回收"],
+    rocket: ["火箭", "小火箭"],
+    toothbrush: ["牙刷"],
+    paw: ["爪子", "小动物"],
+    wing: ["翅膀", "会飞"]
+  };
+
+  VM.normalize = function (text) {
+    if (text === null || text === undefined) return "";
+    var s = String(text).toLowerCase();
+    s = s.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+    s = s.replace(/[\s，。！？、,.!?;:：；"'“”‘’（）()\[\]【】~～\-—_+]/g, "");
+    return s;
+  };
+  VM.clean = function (text) {
+    var s = VM.normalize(text);
+    if (!s) return "";
+    var changed = true;
+    while (changed && s.length > 1) {
+      changed = false;
+      for (var i = 0; i < FILLER_PRE.length; i++) {
+        var pre = FILLER_PRE[i];
+        if (s.length > pre.length && s.indexOf(pre) === 0) { s = s.slice(pre.length); changed = true; break; }
+      }
+      if (changed) continue;
+      for (var j = 0; j < FILLER_SUF.length; j++) {
+        var suf = FILLER_SUF[j];
+        if (s.length > suf.length && s.slice(-suf.length) === suf) { s = s.slice(0, -suf.length); changed = true; break; }
+      }
+    }
+    return s;
+  };
+  function parseCnExact(s) {
+    if (!s) return null;
+    if (s === "十") return 10;
+    if (s.length === 1 && CN_DIGIT[s] !== undefined) return CN_DIGIT[s];
+    var idx = s.indexOf("十");
+    if (idx >= 0) {
+      var left = s.slice(0, idx), right = s.slice(idx + 1);
+      var tens = 1;
+      if (left) { if (left.length !== 1 || CN_DIGIT[left] === undefined) return null; tens = CN_DIGIT[left]; }
+      var ones = 0;
+      if (right) { if (right.length !== 1 || CN_DIGIT[right] === undefined) return null; ones = CN_DIGIT[right]; }
+      return tens * 10 + ones;
+    }
+    if (s === "一百" || s === "百") return 100;
+    return null;
+  }
+  VM.parseNumber = function (text) {
+    var raw = VM.normalize(text);
+    if (!raw) return null;
+    var m = raw.match(/\d{1,3}/);
+    if (m) {
+      var n = parseInt(m[0], 10);
+      if (isFinite(n) && n >= 0 && n <= 999) return n;
+    }
+    var c = VM.clean(raw);
+    var exact = parseCnExact(c);
+    if (exact !== null) return exact;
+    var cnChunk = raw.match(/[零〇洞一幺二两俩三四五六七八九十]{1,3}/g);
+    if (cnChunk) {
+      for (var k = cnChunk.length - 1; k >= 0; k--) {
+        var v = parseCnExact(cnChunk[k]);
+        if (v !== null) return v;
+      }
+    }
+    if (c.length === 1 && FUZZY_DIGIT[c] !== undefined) return FUZZY_DIGIT[c];
+    if (c.length === 2) {
+      if (c[0] === "十" && FUZZY_DIGIT[c[1]] !== undefined && FUZZY_DIGIT[c[1]] < 10) return 10 + FUZZY_DIGIT[c[1]];
+      if (c[1] === "十" && FUZZY_DIGIT[c[0]] !== undefined && FUZZY_DIGIT[c[0]] < 10) return FUZZY_DIGIT[c[0]] * 10;
+      if (FUZZY_DIGIT[c[0]] !== undefined && c[0] === c[1]) return FUZZY_DIGIT[c[0]];
+    }
+    if (raw.length === 1 && FUZZY_DIGIT[raw] !== undefined) return FUZZY_DIGIT[raw];
+    return null;
+  };
+  VM.matchNumber = function (input, expected, alternatives) {
+    var target = Number(expected);
+    var list = [input].concat(Array.isArray(alternatives) ? alternatives : []);
+    var firstParsed = null;
+    for (var i = 0; i < list.length; i++) {
+      var p = VM.parseNumber(list[i]);
+      if (firstParsed === null && p !== null) firstParsed = p;
+      if (p !== null && p === target) return { matched: true, parsed: p, raw: String(list[i] || "") };
+    }
+    return { matched: false, parsed: firstParsed, raw: String(input || "") };
+  };
+  function canonStr(s) { return Array.from(s).map(function (ch) { return CHAR_CANON[ch] || ch; }).join("|"); }
+  function expandTargets(targets) {
+    var base = Array.isArray(targets) ? targets : [targets];
+    var out = [];
+    function add(w) { var nw = VM.normalize(w); if (nw && out.indexOf(nw) < 0) out.push(nw); }
+    base.forEach(function (t) {
+      if (t === null || t === undefined) return;
+      var s = VM.normalize(t);
+      if (!s) return;
+      add(s);
+      var num = parseCnExact(s);
+      if (num === null && /^\d{1,2}$/.test(s)) num = parseInt(s, 10);
+      if (num !== null && num >= 0 && num <= 20) { add(String(num)); add(Kit.cn(num)); if (num === 2) add("两"); }
+      WORD_EQUIV.forEach(function (grp) { if (grp.indexOf(s) >= 0) grp.forEach(add); });
+    });
+    return out;
+  }
+  function charOverlap(a, b) {
+    var ca = Array.from(a).map(function (ch) { return CHAR_CANON[ch] || ch; });
+    var cb = Array.from(b).map(function (ch) { return CHAR_CANON[ch] || ch; });
+    if (!cb.length) return 0;
+    var hit = 0, used = {};
+    cb.forEach(function (tok) {
+      for (var i = 0; i < ca.length; i++) {
+        if (!used[i] && ca[i] === tok) { used[i] = true; hit += 1; break; }
+      }
+    });
+    return hit / cb.length;
+  }
+  VM.matchText = function (input, targets, opts) {
+    opts = opts || {};
+    var alts = [input].concat(Array.isArray(opts.alternatives) ? opts.alternatives : []);
+    var expanded = expandTargets(targets);
+    if (!expanded.length) return { matched: false, raw: String(input || "") };
+    for (var i = 0; i < alts.length; i++) {
+      var raw = VM.normalize(alts[i]);
+      if (!raw) continue;
+      var cl = VM.clean(raw) || raw;
+      for (var j = 0; j < expanded.length; j++) {
+        var tg = expanded[j];
+        if (raw === tg || cl === tg) return { matched: true, matchedTarget: tg, mode: "exact", raw: String(alts[i]) };
+        if (tg.length >= 2 && (raw.indexOf(tg) >= 0 || cl.indexOf(tg) >= 0)) return { matched: true, matchedTarget: tg, mode: "contains", raw: String(alts[i]) };
+        if (tg.length === 1 && cl.length <= 4 && cl.indexOf(tg) >= 0) return { matched: true, matchedTarget: tg, mode: "contains", raw: String(alts[i]) };
+      }
+      var rawC = canonStr(raw), clC = canonStr(cl);
+      for (var k = 0; k < expanded.length; k++) {
+        var tg2 = expanded[k], tgC = canonStr(tg2);
+        if (rawC === tgC || clC === tgC) return { matched: true, matchedTarget: tg2, mode: "homophone", raw: String(alts[i]) };
+        if (tg2.length >= 2 && (rawC.indexOf(tgC) >= 0 || clC.indexOf(tgC) >= 0)) return { matched: true, matchedTarget: tg2, mode: "homophone", raw: String(alts[i]) };
+        if (tg2.length === 1 && cl.length <= 2 && clC.indexOf(tgC) >= 0) return { matched: true, matchedTarget: tg2, mode: "homophone", raw: String(alts[i]) };
+        if (tg2.length >= 3 && charOverlap(cl, tg2) >= 0.7) return { matched: true, matchedTarget: tg2, mode: "phrase", raw: String(alts[i]) };
+      }
+      var numStr = expanded.find(function (x) { return /^\d{1,2}$/.test(x); });
+      if (numStr !== undefined) {
+        var numTarget = Number(numStr);
+        if (isFinite(numTarget) && VM.parseNumber(raw) === numTarget) return { matched: true, matchedTarget: String(numTarget), mode: "number", raw: String(alts[i]) };
+      }
+    }
+    return { matched: false, raw: String(input || "") };
+  };
+  VM.tokenAliases = function (spec, allSpecs) {
+    var t = Kit.parseToken(spec);
+    if (!t.shape) return t.text ? [t.text] : [];
+    var colKey = (t.key || "").split(":")[1] || "";
+    var cw = COLOR_WORDS[colKey] || [];
+    var sw = SHAPE_WORDS[t.shape] || [t.shape];
+    var out = [];
+    cw.forEach(function (c) { sw.forEach(function (s) { out.push(c + s); out.push(c + "的" + s); }); });
+    var peers = Array.isArray(allSpecs) ? allSpecs.map(Kit.parseToken) : [];
+    var sameShape = peers.filter(function (p) { return p.shape === t.shape; });
+    var sameColor = peers.filter(function (p) { return ((p.key || "").split(":")[1] || "") === colKey; });
+    if (sameShape.length <= 1) sw.forEach(function (s) { out.push(s); });
+    if (cw.length && sameColor.length <= 1) cw.forEach(function (c) { out.push(c); });
+    return out;
+  };
+  VM.tokenLabel = function (spec) {
+    var t = Kit.parseToken(spec);
+    if (!t.shape) return t.text || "";
+    var colKey = (t.key || "").split(":")[1] || "";
+    var c = (COLOR_WORDS[colKey] && COLOR_WORDS[colKey][0]) || "";
+    var s = (SHAPE_WORDS[t.shape] && SHAPE_WORDS[t.shape][0]) || t.shape;
+    return c + s;
+  };
+
+  /* ---------- 常开通话事件通道（接收父窗口 VoiceCallClient 推送；独立打开支持本地 WebAudio 音量回退） ---------- */
+  var MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  var vcState = { enabled: true, status: "standby", active: false, micActive: false, policyBlocked: false };
+  var vcListeners = { state: [], level: [], transcript: [] };
+  var localStream = null, localAudioCtx = null, localTimer = null;
+
+  function isHostedFrame() {
+    try { return !!(window.supai && Kit.isObj(window.supai.args) && window.parent && window.parent !== window); } catch (e) { return false; }
+  }
+  function stopLocalMic() {
+    if (localTimer) { clearInterval(localTimer); localTimer = null; }
+    if (localStream) { try { localStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} localStream = null; }
+    if (localAudioCtx) { try { localAudioCtx.close(); } catch (e) {} localAudioCtx = null; }
+  }
+
+  Kit.VoiceCall = {
+    MIC_SVG: MIC_SVG,
+    isHosted: isHostedFrame,
+    getState: function () { return Object.assign({}, vcState); },
+    on: function (kind, fn) { if (vcListeners[kind] && typeof fn === "function") vcListeners[kind].push(fn); },
+    clearListeners: function () { vcListeners.state = []; vcListeners.level = []; vcListeners.transcript = []; stopLocalMic(); },
+    requestStart: function () {
+      if (isHostedFrame()) { Kit.emit("voice.request_call", {}); return; }
+      if (localStream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        localStream = stream;
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        localAudioCtx = new AC();
+        if (localAudioCtx.state === "suspended") localAudioCtx.resume().catch(function () {});
+        var src = localAudioCtx.createMediaStreamSource(stream);
+        var an = localAudioCtx.createAnalyser();
+        an.fftSize = 256;
+        src.connect(an);
+        var buf = new Float32Array(an.fftSize);
+        vcState = Object.assign({}, vcState, { enabled: true, active: true, micActive: true, status: "mic_only" });
+        vcListeners.state.forEach(function (fn) { try { fn(vcState); } catch (e) {} });
+        localTimer = setInterval(function () {
+          an.getFloatTimeDomainData(buf);
+          var sum = 0;
+          for (var i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+          var rms = Math.sqrt(sum / buf.length);
+          var lv = Math.min(1, Number((rms * 3.8).toFixed(3)));
+          var payload = { level: lv, rms: rms, bars: [lv * 0.7, lv, Math.min(1, lv * 1.15), lv * 0.85, lv * 0.6] };
+          vcListeners.level.forEach(function (fn) { try { fn(payload); } catch (e) {} });
+        }, 55);
+      }).catch(function () {
+        vcState = Object.assign({}, vcState, { active: false, micActive: false, status: "denied" });
+        vcListeners.state.forEach(function (fn) { try { fn(vcState); } catch (e) {} });
+      });
+    },
+    _onParent: function (action, payload) {
+      if (action === "voice.tts_stop") {
+        Kit.stopSpeech();
+        return true;
+      }
+      if (action === "voice.tts_mute") {
+        var muted = !!(payload && payload.muted);
+        Kit.voiceCallMuted = muted;
+        window.__kidsVoiceCallMuted = muted;
+        if (muted || (payload && payload.cancel)) Kit.stopSpeech();
+        return true;
+      }
+      if (action === "voice.call_state") {
+        vcState = Object.assign({}, vcState, payload || {});
+        if (payload && typeof payload.voiceCallMuted === "boolean") {
+          Kit.voiceCallMuted = payload.voiceCallMuted;
+          window.__kidsVoiceCallMuted = payload.voiceCallMuted;
+          if (Kit.voiceCallMuted) Kit.stopSpeech();
+        }
+        vcListeners.state.forEach(function (fn) { try { fn(vcState); } catch (e) {} });
+        return true;
+      }
+      if (action === "voice.level") {
+        vcListeners.level.forEach(function (fn) { try { fn(payload || {}); } catch (e) {} });
+        return true;
+      }
+      if (action === "voice.transcript") {
+        vcListeners.transcript.forEach(function (fn) { try { fn(payload || {}); } catch (e) {} });
+        return true;
+      }
+      return false;
+    },
+    /* 现有关卡嵌入的轻量语音答题提示胶囊（不占额外行高） */
+    mountCue: function (opts) {
+      opts = opts || {};
+      var labelText = opts.label || "可直接说答案";
+      var btn = Kit.h("button", { type: "button", class: "voice-cue", testid: opts.testid || "voice-cue", "aria-label": labelText });
+      var txt = Kit.h("span", { class: "vc-txt", text: labelText });
+      var bars = Kit.h("span", { class: "vc-bars", "aria-hidden": "true" }, [Kit.h("i"), Kit.h("i"), Kit.h("i")]);
+      btn.innerHTML = MIC_SVG;
+      btn.append(txt, bars);
+
+      function sync(st) {
+        var on = st.enabled !== false;
+        btn.classList.toggle("off", !on);
+        txt.textContent = on ? labelText : "通话已关·点此重开";
+      }
+      sync(vcState);
+      Kit.VoiceCall.on("state", sync);
+      Kit.VoiceCall.on("level", function (ev) {
+        var bArr = ev && ev.bars;
+        var lv = (ev && ev.level) || 0;
+        var nodes = bars.querySelectorAll("i");
+        for (var i = 0; i < nodes.length; i++) {
+          var v = (bArr && bArr[i + 1]) || lv || 0;
+          nodes[i].style.height = Math.max(4, Math.min(14, Math.round(4 + v * 10))) + "px";
+        }
+      });
+      btn.addEventListener("click", function () {
+        Kit.sfx.tap();
+        if (vcState.enabled === false) {
+          Kit.VoiceCall.requestStart();
+          Kit.flash("正在重新开启通话～");
+        } else {
+          Kit.say(opts.hint || "直接大声说出答案，波波听到就能帮你选上哦！", { speak: true });
+        }
+      });
+      if (isHostedFrame()) Kit.emit("voice.probe", {});
+      return btn;
+    }
+  };
+  window.StageVoice = Kit.VoiceCall;
+
+  /* ---------- StageBridge ---------- */
+  Kit.bridge = function (impl) {
+    var B = window.StageBridge = {
+      init: function (a) { Kit.VoiceCall.clearListeners(); Kit.clearTimers(); impl.init(Kit.isObj(a) ? a : {}); },
+      onAct: function (action, payload) {
+        var actName = String(action || "");
+        var data = Kit.isObj(payload) ? payload : {};
+        if (Kit.VoiceCall._onParent(actName, data)) return;
+        try { impl.act(actName, data); } catch (e) { console.warn("[kit] act failed", actName, e && e.message); }
+      },
+      emit: Kit.emit,
+      _emitted: emitted
+    };
+    document.addEventListener("pointerdown", function () { if (impl.touch) impl.touch(); try { ctx(); } catch (e) { /* ignore */ } }, true);
+    var hosted = !!(window.supai && Kit.isObj(window.supai.args));
+    if (!hosted) {
+      window.addEventListener("message", function (ev) {
+        var d = ev.data;
+        if (d && d.type === "kids-island:act") B.onAct(d.action, d.payload);
+      });
+    }
+    B.init(hosted ? window.supai.args : {});
+    return B;
+  };
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var MODE_DEFAULTS = {
+    protractor_angle: {
+      title: "透明量角器与角分类仪",
+      intro: "对齐透明量角器测角、画角或撕角拼平角，再选出结论！",
+      takeaway: "量角两对齐：中心对顶点、零刻度线对一边，三角形内角和恒等于 180°！"
+    },
+    area_cut_fill: {
+      title: "多边形面积割补拼合台",
+      intro: "动动小剪刀切割、平移或旋转拼合，把陌生图形变成熟悉长方形！",
+      takeaway: "图形割补拼合前后面积守恒，转化思想让多边形面积一目了然！"
+    },
+    net_3d_folder: {
+      title: "3D 展开图折叠实验室",
+      intro: "点击折叠成 3D 并多角度旋转，检验展开图真伪、相对面与表面积！",
+      takeaway: "正方体 11 种合法展开图折起 6 面无重叠，三视图对应前/上/左投影！"
+    },
+    volume_water_lab: {
+      title: "阿基米德排水体积量筒",
+      intro: "把积木或宝石放进刻度量筒，观察水位上升读出体积与容积！",
+      takeaway: "长方体体积 = 长×宽×高，不规则物体体积 = V₂ − V₁（1 L = 1000 mL）！"
+    }
+  };
+
+  var cfg = null;
+  var argsRaw = null;
+  var run = null;
+  var main = null;
+  var roundIdx = 0;
+  var completed = false;
+  var advancing = false;
+  var activeState = {};
+  var rafId = 0;
+
+  function stopAnim() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
+
+  function svgEl(tag, attrs, kids) {
+    var el = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (attrs[k] !== null && attrs[k] !== undefined) el.setAttribute(k, String(attrs[k]));
+      });
+    }
+    (kids || []).forEach(function (c) {
+      if (c === null || c === undefined) return;
+      el.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return el;
+  }
+
+  function svgText(x, y, txt, attrs) {
+    var a = Object.assign({ x: x, y: y, "text-anchor": "middle", "dominant-baseline": "middle" }, attrs || {});
+    return svgEl("text", a, [String(txt)]);
+  }
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function classifyAngle(deg) {
+    if (deg < 90) return "锐角";
+    if (deg === 90) return "直角";
+    if (deg < 180) return "钝角";
+    if (deg === 180) return "平角";
+    if (deg === 360) return "周角";
+    return "优角";
+  }
+
+  /* =========================================================================
+   * 确定性 3D 正交标架折叠引擎（与后端 geometry_sandbox_solver.py 同源数学模型）
+   * ========================================================================= */
+  function neg3(v) { return [-v[0], -v[1], -v[2]]; }
+
+  function foldCubeNet(cells) {
+    if (!Array.isArray(cells) || cells.length !== 6) return { valid: false, normals: {}, opposite: {}, overlaps: [] };
+    var keyOf = function (c) { return c[0] + "," + c[1]; };
+    var byKey = {};
+    for (var i = 0; i < 6; i++) byKey[keyOf(cells[i])] = [cells[i][0], cells[i][1], i];
+    if (Object.keys(byKey).length !== 6) return { valid: false, normals: {}, opposite: {}, overlaps: [] };
+
+    var startKey = keyOf(cells[0]);
+    var orient = {};
+    orient[startKey] = { n: [0, 0, -1], r: [1, 0, 0], d: [0, 1, 0] };
+    var parent = {};
+    var order = [startKey];
+    var q = [startKey];
+
+    while (q.length) {
+      var k = q.shift();
+      var cell = byKey[k];
+      var o = orient[k];
+      var moves = [
+        [cell[0], cell[1] + 1, { n: o.r, r: neg3(o.n), d: o.d }, "R"],
+        [cell[0], cell[1] - 1, { n: neg3(o.r), r: o.n, d: o.d }, "L"],
+        [cell[0] + 1, cell[1], { n: o.d, r: o.r, d: neg3(o.n) }, "D"],
+        [cell[0] - 1, cell[1], { n: neg3(o.d), r: o.r, d: o.n }, "U"]
+      ];
+      for (var m = 0; m < moves.length; m++) {
+        var nk = moves[m][0] + "," + moves[m][1];
+        if (byKey[nk] && !orient[nk]) {
+          orient[nk] = moves[m][2];
+          parent[nk] = { parentKey: k, dir: moves[m][3] };
+          order.push(nk);
+          q.push(nk);
+        }
+      }
+    }
+    if (order.length !== 6) return { valid: false, normals: {}, opposite: {}, overlaps: [] };
+
+    var nBuckets = {};
+    var normals = {};
+    order.forEach(function (k) {
+      var n = orient[k].n;
+      normals[k] = n;
+      var nk = n.join(",");
+      if (!nBuckets[nk]) nBuckets[nk] = [];
+      nBuckets[nk].push(k);
+    });
+    var overlaps = [];
+    Object.keys(nBuckets).forEach(function (nk) {
+      if (nBuckets[nk].length > 1) overlaps = overlaps.concat(nBuckets[nk]);
+    });
+    var valid = Object.keys(nBuckets).length === 6;
+    var opposite = {};
+    if (valid) {
+      order.forEach(function (k) {
+        var oppKey = neg3(normals[k]).join(",");
+        opposite[k] = nBuckets[oppKey][0];
+      });
+    }
+    return { valid: valid, normals: normals, opposite: opposite, overlaps: overlaps, parent: parent, order: order, byKey: byKey };
+  }
+
+  /* 3D 向量与旋转矩阵辅助（用于 3D 展开图折叠、长方体、积木三视图与叠层体积） */
+  function vAdd(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function vSub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function vScale(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+  function vDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function vCross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+
+  function rotAroundAxis(pt, origin, axis, rad) {
+    var p = vSub(pt, origin);
+    var c = Math.cos(rad), s = Math.sin(rad);
+    var ax = axis;
+    var cross = vCross(ax, p);
+    var dot = vDot(ax, p);
+    var out = [
+      p[0] * c + cross[0] * s + ax[0] * dot * (1 - c),
+      p[1] * c + cross[1] * s + ax[1] * dot * (1 - c),
+      p[2] * c + cross[2] * s + ax[2] * dot * (1 - c)
+    ];
+    return vAdd(out, origin);
+  }
+
+  function camProject(p, yawDeg, pitchDeg, scale, cx, cy) {
+    var yr = yawDeg * Math.PI / 180;
+    var pr = pitchDeg * Math.PI / 180;
+    var x1 = p[0] * Math.cos(yr) + p[2] * Math.sin(yr);
+    var z1 = -p[0] * Math.sin(yr) + p[2] * Math.cos(yr);
+    var y1 = p[1];
+    var y2 = y1 * Math.cos(pr) - z1 * Math.sin(pr);
+    var z2 = y1 * Math.sin(pr) + z1 * Math.cos(pr);
+    var persp = 6.2 / (6.2 + z2 * 0.35);
+    return { x: cx + x1 * scale * persp, y: cy + y2 * scale * persp, z: z2 };
+  }
+
+  /* 通用：将 3D 展开图在任意折叠角 t∈[0,1] 下计算 6 个面的 3D 顶点 */
+  function buildCubeNet3DFaces(cells, labels, t) {
+    var info = foldCubeNet(cells);
+    var angle = clamp(t, 0, 1) * (Math.PI / 2);
+    var keyOf = function (c) { return c[0] + "," + c[1]; };
+    var rootKey = keyOf(cells[0]);
+    var frames = {};
+    // 局部标架：center 初始在 (0,0,0), right=(1,0,0), down=(0,1,0), normal=(0,0,-1)（+z 向上折起）
+    frames[rootKey] = { c: [0, 0, 0], r: [1, 0, 0], d: [0, 1, 0], n: [0, 0, -1] };
+
+    // 按 BFS 顺序构建每个子面：先与父面平铺共面，再绕共享边向 +(-n) 方向折 angle
+    info.order.slice(1).forEach(function (k) {
+      var pinfo = info.parent[k];
+      var pf = frames[pinfo.parentKey];
+      var dir = pinfo.dir;
+      var step, hingeCenter, axis;
+      if (dir === "R") {
+        step = pf.r;
+        hingeCenter = vAdd(pf.c, vScale(pf.r, 0.5));
+        axis = pf.d; // 右手定则：r x (-n) = d -> 绕 -d 旋转把 +r 旋向 -n
+        axis = neg3(pf.d);
+      } else if (dir === "L") {
+        step = neg3(pf.r);
+        hingeCenter = vAdd(pf.c, vScale(pf.r, -0.5));
+        axis = pf.d;
+      } else if (dir === "D") {
+        step = pf.d;
+        hingeCenter = vAdd(pf.c, vScale(pf.d, 0.5));
+        axis = pf.r;
+      } else {
+        step = neg3(pf.d);
+        hingeCenter = vAdd(pf.c, vScale(pf.d, -0.5));
+        axis = neg3(pf.r);
+      }
+      var flatC = vAdd(pf.c, step);
+      var newC = rotAroundAxis(flatC, hingeCenter, axis, angle);
+      var rotVec = function (vec) { return rotAroundAxis(vec, [0, 0, 0], axis, angle); };
+      frames[k] = { c: newC, r: rotVec(pf.r), d: rotVec(pf.d), n: rotVec(pf.n) };
+    });
+
+    // 把整体质心居中到 (0,0,0)
+    var sum = [0, 0, 0];
+    info.order.forEach(function (k) { sum = vAdd(sum, frames[k].c); });
+    var avg = vScale(sum, 1 / 6);
+
+    var palette = ["#ff9b85", "#7ec4f2", "#87d69b", "#ffd166", "#c6a4f7", "#ffb36b"];
+    var overlapSet = {};
+    info.overlaps.forEach(function (ok) { overlapSet[ok] = true; });
+
+    return {
+      info: info,
+      faces: info.order.map(function (k) {
+        var idx = info.byKey[k][2];
+        var f = frames[k];
+        var cc = vSub(f.c, avg);
+        var hr = vScale(f.r, 0.48), hd = vScale(f.d, 0.48);
+        var verts = [
+          vAdd(vSub(cc, hr), neg3(hd)),
+          vAdd(vAdd(cc, hr), neg3(hd)),
+          vAdd(vAdd(cc, hr), hd),
+          vAdd(vSub(cc, hr), hd)
+        ];
+        return {
+          key: k,
+          idx: idx,
+          label: (labels && labels[idx]) ? String(labels[idx]) : String(idx + 1),
+          color: palette[idx % palette.length],
+          overlap: !!overlapSet[k],
+          center: cc,
+          verts: verts
+        };
+      })
+    };
+  }
+
+  /* =========================================================================
+   * 主界面与答题解锁公共脚手架
+   * ========================================================================= */
+  function unlockAnswers(msg) {
+    if (activeState.unlocked) return;
+    activeState.unlocked = true;
+    Kit.sfx.pop();
+    var box = main.querySelector('[data-testid="geo-answer-box"]');
+    var lockMsg = main.querySelector('[data-testid="geo-lock-msg"]');
+    var s1 = main.querySelector('[data-testid="geo-step-1"]');
+    var s2 = main.querySelector('[data-testid="geo-step-2"]');
+    if (s1) { s1.classList.remove("active"); s1.classList.add("done"); }
+    if (s2) { s2.classList.add("active"); }
+    if (box) box.classList.add("unlocked");
+    if (lockMsg) lockMsg.textContent = msg || "实验完成！现在选出你的几何结论吧：";
+    main.querySelectorAll(".geo-choice").forEach(function (btn) { btn.disabled = false; });
+  }
+
+  function buildRoundScaffold(r, boardClass, step1Label, lockHint, onReset) {
+    stopAnim();
+    main.innerHTML = "";
+    activeState = {
+      mode: cfg.mode,
+      subtype: r.subtype,
+      roundIdx: roundIdx,
+      unlocked: false,
+      answered: false,
+      wrongTries: 0
+    };
+
+    var promptBox = Kit.h("div", { class: "geo-prompt", testid: "geo-prompt", text: r.prompt });
+    var board = Kit.h("div", { class: "geo-board " + boardClass, testid: "geo-board" });
+
+    var steps = Kit.h("div", { class: "geo-steps" }, [
+      Kit.h("span", { class: "geo-step active", testid: "geo-step-1", text: "① " + step1Label }),
+      Kit.h("span", { class: "geo-step", testid: "geo-step-2", text: "② 选出几何结论" })
+    ]);
+
+    var arena = Kit.h("div", { class: "geo-arena", testid: "geo-arena" });
+
+    var ansBox = Kit.h("div", { class: "geo-answer-box", testid: "geo-answer-box" });
+    var lockMsg = Kit.h("div", { class: "geo-lock-msg", testid: "geo-lock-msg", text: lockHint });
+    var choicesRow = Kit.h("div", { class: "geo-choices", testid: "geo-choices" });
+    var noteEl = Kit.h("div", { class: "geo-note", testid: "geo-note", hidden: true });
+
+    (r.choices || []).forEach(function (ch, idx) {
+      var val = String(ch);
+      var btn = Kit.h("button", {
+        type: "button",
+        class: "geo-choice",
+        testid: "geo-choice-" + idx,
+        "data-value": val,
+        disabled: true,
+        text: val
+      });
+      btn.addEventListener("click", function () {
+        if (!activeState.unlocked || activeState.answered) return;
+        run.touch();
+        var expected = String(r.answer);
+        if (val === expected) {
+          activeState.answered = true;
+          btn.classList.add("ok");
+          choicesRow.querySelectorAll(".geo-choice").forEach(function (b) { b.disabled = true; });
+          var s2 = main.querySelector('[data-testid="geo-step-2"]');
+          if (s2) { s2.classList.remove("active"); s2.classList.add("done"); }
+          noteEl.hidden = false;
+          noteEl.textContent = "结论：" + r.formula + " · " + r.explanation;
+          Kit.sfx.ok();
+          Kit.confetti(18);
+          run.right();
+          Kit.speak("答对啦！" + r.explanation, "zh-CN");
+          var nextBtn = main.querySelector('[data-testid="geo-next-btn"]');
+          if (nextBtn) {
+            nextBtn.hidden = false;
+            nextBtn.classList.add("glow");
+            nextBtn.textContent = (roundIdx + 1 < cfg.rounds.length) ? "下一题 →" : "完成本关 🎉";
+          }
+        } else {
+          activeState.wrongTries += 1;
+          btn.classList.add("err", "shake");
+          Kit.sfx.soft();
+          run.wrong({ mode: cfg.mode, subtype: r.subtype, picked: val, expected: expected });
+          var warn = "再看看上方几何实验的结果哦！" + (r.hint ? " 提示：" + r.hint : "");
+          lockMsg.textContent = warn;
+          Kit.speak("再仔细观察一下实验结果哦！", "zh-CN");
+          Kit.later(function () { btn.classList.remove("err", "shake"); }, 460);
+        }
+      });
+      choicesRow.appendChild(btn);
+    });
+
+    ansBox.appendChild(lockMsg);
+    ansBox.appendChild(choicesRow);
+    ansBox.appendChild(noteEl);
+
+    board.appendChild(steps);
+    board.appendChild(arena);
+    board.appendChild(ansBox);
+
+    var bar = Kit.h("div", { class: "geo-bar" });
+    var counter = Kit.h("span", {
+      class: "geo-pill info",
+      testid: "geo-round-pill",
+      text: "第 " + (roundIdx + 1) + " / " + cfg.rounds.length + " 题"
+    });
+    var readBtn = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-read-btn", text: "🔊 读题" });
+    readBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      Kit.speak(r.prompt, "zh-CN", { userInitiated: true });
+    });
+    var hintBtn = Kit.h("button", { type: "button", class: "gbtn gold", testid: "geo-hint-btn", text: "💡 提示" });
+    hintBtn.addEventListener("click", function () { act("show_hint", {}); });
+    var resetBtn = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-reset-btn", text: "↺ 重置" });
+    resetBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      if (onReset) onReset();
+    });
+    var nextBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-next-btn", hidden: true, text: "下一题 →" });
+    nextBtn.addEventListener("click", function () {
+      if (advancing) return;
+      advancing = true;
+      Kit.sfx.step(roundIdx + 2);
+      if (roundIdx + 1 < cfg.rounds.length) {
+        roundIdx += 1;
+        advancing = false;
+        renderRound();
+      } else {
+        finishAll();
+      }
+    });
+
+    var actions = Kit.h("div", { class: "geo-actions" }, [readBtn, hintBtn, resetBtn, nextBtn]);
+    bar.appendChild(counter);
+    bar.appendChild(actions);
+
+    main.appendChild(promptBox);
+    main.appendChild(board);
+    main.appendChild(bar);
+    Kit.progress(roundIdx, cfg.rounds.length);
+
+    return { arena: arena, lockMsg: lockMsg };
+  }
+
+  /* =========================================================================
+   * 教具 1：透明量角器与角分类仪（protractor_angle）
+   * ========================================================================= */
+  function renderProtractorRound(r) {
+    var sub = r.subtype;
+    var stepText = sub === "draw_angle" ? "拖动射线画出目标角"
+      : (sub === "triangle_sum" ? "撕下三个角拼成平角" : "对齐透明量角器测量度数");
+    var lockText = sub === "draw_angle" ? "🔒 先拖动射线或调滑块画出目标度数并点「锁角验证」"
+      : (sub === "triangle_sum" ? "🔒 先点「撕角拼平角」验证三角形内角和 180°" : "🔒 先将半透明量角器对齐顶点与 0° 线，测出角度解锁选项");
+
+    var ui = buildRoundScaffold(r, "mode-protractor", stepText, lockText, function () { renderProtractorRound(r); });
+    var arena = ui.arena;
+
+    if (sub === "triangle_sum") {
+      var angA = Kit.int(r.angle_a, 60, 10, 150);
+      var angB = Kit.int(r.angle_b, 50, 10, 150);
+      var angC = 180 - angA - angB;
+      var tear = 0;
+
+      var wrap = Kit.h("div", { class: "geo-svg-wrap" });
+      var svg = svgEl("svg", { viewBox: "0 0 520 220", "aria-label": "三角形撕角拼平角实验台" });
+      wrap.appendChild(svg);
+      var pill = Kit.h("span", { class: "geo-pill info", testid: "geo-angle-readout", text: "∠A=" + angA + "°，∠B=" + angB + "°，∠C=？" });
+
+      function drawTri() {
+        svg.innerHTML = "";
+        // 三角形三个顶点：A 在左下 (95,155), B 在右下 (275,155), 用正弦定理算 C
+        var radA = angA * Math.PI / 180, radB = angB * Math.PI / 180, radC = angC * Math.PI / 180;
+        var baseLen = 180;
+        var ax = 75, ay = 152, bx = ax + baseLen, by = 152;
+        var ac = baseLen * Math.sin(radB) / Math.sin(radC);
+        var cx = ax + ac * Math.cos(radA), cy = ay - ac * Math.sin(radA);
+        // 限制高度不越界
+        var scaleY = cy < 26 ? (126 / (ay - cy)) : 1;
+        cy = ay - (ay - cy) * scaleY;
+
+        // 左侧原始三角形
+        svg.appendChild(svgEl("polygon", {
+          points: ax + "," + ay + " " + bx + "," + by + " " + cx.toFixed(1) + "," + cy.toFixed(1),
+          fill: "rgba(126,196,242,.22)", stroke: "#2b6ca3", "stroke-width": 3, "stroke-linejoin": "round"
+        }));
+        svg.appendChild(svgText(ax - 12, ay + 12, "A(" + angA + "°)", { fill: "#d1493a", "font-size": 13, "font-weight": 900 }));
+        svg.appendChild(svgText(bx + 12, by + 12, "B(" + angB + "°)", { fill: "#2876b5", "font-size": 13, "font-weight": 900 }));
+        svg.appendChild(svgText(cx, cy - 12, "C(?)", { fill: "#b87414", "font-size": 13, "font-weight": 900 }));
+
+        // 右侧 180° 平角拼合直尺与半透明量角器
+        var px = 395, py = 152, rad = 64;
+        svg.appendChild(svgEl("line", { x1: px - 95, y1: py, x2: px + 95, y2: py, stroke: "#3a4c60", "stroke-width": 3, "stroke-dasharray": "6 4" }));
+        svg.appendChild(svgEl("path", {
+          d: "M " + (px - rad - 16) + " " + py + " A " + (rad + 16) + " " + (rad + 16) + " 0 0 1 " + (px + rad + 16) + " " + py + " Z",
+          fill: "rgba(255,232,168,.28)", stroke: "#cc9638", "stroke-width": 2
+        }));
+        svg.appendChild(svgText(px, py + 18, "平角 = 180°（量角器半圆）", { fill: "#6b4714", "font-size": 12.5, "font-weight": 800 }));
+
+        function wedgePath(cx0, cy0, r0, startDeg, sweepDeg) {
+          var s = startDeg * Math.PI / 180, e = (startDeg + sweepDeg) * Math.PI / 180;
+          var x1 = cx0 + r0 * Math.cos(s), y1 = cy0 - r0 * Math.sin(s);
+          var x2 = cx0 + r0 * Math.cos(e), y2 = cy0 - r0 * Math.sin(e);
+          var large = sweepDeg > 180 ? 1 : 0;
+          return "M " + cx0 + " " + cy0 + " L " + x1.toFixed(1) + " " + y1.toFixed(1) +
+            " A " + r0 + " " + r0 + " 0 " + large + " 0 " + x2.toFixed(1) + " " + y2.toFixed(1) + " Z";
+        }
+
+        // 三个角扇形从三角形顶点平滑飞到右侧平角圆心 (px, py)
+        var lerp = function (a, b, f) { return a + (b - a) * f; };
+        var rW = lerp(34, rad, tear);
+        var aCx = lerp(ax, px, tear), aCy = lerp(ay, py, tear);
+        var bCx = lerp(bx, px, tear), bCy = lerp(by, py, tear);
+        var cCx = lerp(cx, px, tear), cCy = lerp(cy, py, tear);
+
+        // A: [0 .. angA], B: 贴右侧 [180-angB .. 180], C: 中间 [angA .. 180-angB]
+        svg.appendChild(svgEl("path", { d: wedgePath(aCx, aCy, rW, 0, angA), fill: "rgba(235,107,86,.72)", stroke: "#b83624", "stroke-width": 2 }));
+        svg.appendChild(svgEl("path", { d: wedgePath(bCx, bCy, rW, 180 - angB, angB), fill: "rgba(76,156,216,.72)", stroke: "#1f5f94", "stroke-width": 2 }));
+        svg.appendChild(svgEl("path", { d: wedgePath(cCx, cCy, rW, lerp(180 + angA, angA, tear), angC), fill: "rgba(242,184,65,.78)", stroke: "#9e670b", "stroke-width": 2 }));
+
+        if (tear >= 0.95) {
+          svg.appendChild(svgText(px, py - rad - 24, "∠A(" + angA + "°) + ∠C(?) + ∠B(" + angB + "°) = 180°", { fill: "#1f683d", "font-size": 14, "font-weight": 900 }));
+        }
+      }
+
+      var slider = Kit.h("input", { type: "range", min: 0, max: 100, value: 0, class: "geo-slider", testid: "geo-tear-slider" });
+      slider.addEventListener("input", function () {
+        tear = Number(slider.value) / 100;
+        drawTri();
+        if (tear >= 0.95) {
+          pill.textContent = "三个角正好拼成 180° 平角！算出 ∠C = 180° − " + angA + "° − " + angB + "°";
+          pill.className = "geo-pill ok";
+          unlockAnswers("三个角严丝合缝拼成了 180° 平角！选出 ∠C 的度数吧：");
+        }
+      });
+
+      var tearBtn = Kit.h("button", { type: "button", class: "gbtn sky", testid: "geo-tear-btn", text: "✂️ 撕下三角拼平角" });
+      tearBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        stopAnim();
+        var start = tear;
+        var t0 = performance.now();
+        function tick(now) {
+          var p = clamp((now - t0) / 380, 0, 1);
+          tear = start + (1 - start) * p;
+          slider.value = String(Math.round(tear * 100));
+          drawTri();
+          if (p < 1) { rafId = requestAnimationFrame(tick); }
+          else {
+            pill.textContent = "三个角正好拼成 180° 平角！算出 ∠C = 180° − " + angA + "° − " + angB + "°";
+            pill.className = "geo-pill ok";
+            unlockAnswers("三个角拼成了 180° 平角！选出 ∠C 的度数吧：");
+          }
+        }
+        rafId = requestAnimationFrame(tick);
+      });
+
+      drawTri();
+      arena.appendChild(wrap);
+      arena.appendChild(Kit.h("div", { class: "geo-ctrl-row" }, [
+        tearBtn,
+        Kit.h("div", { class: "geo-slider-wrap" }, [Kit.h("label", { text: "拼合进度" }), slider]),
+        pill
+      ]));
+      return;
+    }
+
+    // measure_angle / classify_angle / draw_angle 共用半透明量角器引擎
+    var isDraw = (sub === "draw_angle");
+    var targetDeg = isDraw ? Kit.int(r.target_deg, 90, 15, 360) : Kit.int(r.angle_deg, 60, 1, 360);
+    var baseRot = isDraw ? 0 : Kit.int(r.base_rotation_deg, 0, 0, 359);
+    var tolDeg = Kit.int(r.tolerance_deg, 5, 1, 10);
+    var isFull360 = (targetDeg === 360);
+
+    var vx = 260, vy = isFull360 ? 128 : 178, rayLen = isFull360 ? 90 : 128, protR = isFull360 ? 84 : 112;
+    var protX = isDraw ? vx : (vx - 62);
+    var protY = isDraw ? vy : (vy - 24);
+    var protRot = isDraw ? 0 : ((baseRot + 20) % 360);
+    var drawnDeg = isDraw ? Kit.int(r.start_deg, 30, 0, 360) : targetDeg;
+    var aligned = isDraw;
+
+    var wrap = Kit.h("div", { class: "geo-svg-wrap" });
+    var svg = svgEl("svg", { viewBox: "0 0 520 226", "aria-label": "透明量角器与角分类实验台" });
+    wrap.appendChild(svg);
+    var pill = Kit.h("span", {
+      class: "geo-pill info",
+      testid: "geo-angle-readout",
+      text: isDraw ? ("当前画角：" + drawnDeg + "°（" + classifyAngle(Math.max(1, drawnDeg)) + "）") : "拖动透明量角器，使中心对准红点顶点且 0° 线贴合底边"
+    });
+
+    function checkAlign() {
+      var dist = Math.hypot(protX - vx, protY - vy);
+      var diffRot = Math.abs((((protRot - baseRot) % 360) + 540) % 360 - 180);
+      if (dist <= 14 && diffRot <= 5) {
+        protX = vx; protY = vy; protRot = baseRot;
+        aligned = true;
+        pill.textContent = "已精准对齐！测得角度：" + targetDeg + "°" + (sub === "classify_angle" ? "（请判断角类型）" : "（" + classifyAngle(targetDeg) + "）");
+        pill.className = "geo-pill ok";
+        unlockAnswers("透明量角器已对齐！读出刻度并选出正确答案：");
+      }
+    }
+
+    function drawProtractorSVG() {
+      svg.innerHTML = "";
+      // 背景点阵参考纸
+      for (var gx = 30; gx <= 490; gx += 30) {
+        for (var gy = 20; gy <= 210; gy += 30) {
+          svg.appendChild(svgEl("circle", { cx: gx, cy: gy, r: 1.2, fill: "rgba(80,120,160,.22)" }));
+        }
+      }
+
+      var curDeg = isDraw ? drawnDeg : targetDeg;
+      var r1 = baseRot * Math.PI / 180;
+      var r2 = (baseRot + curDeg) * Math.PI / 180;
+      var x1 = vx + rayLen * Math.cos(r1), y1 = vy - rayLen * Math.sin(r1);
+      var x2 = vx + rayLen * Math.cos(r2), y2 = vy - rayLen * Math.sin(r2);
+
+      // 角度扇形高亮
+      if (curDeg >= 360) {
+        svg.appendChild(svgEl("circle", { cx: vx, cy: vy, r: 44, fill: "rgba(244,162,62,.32)", stroke: "#d97706", "stroke-width": 2.5 }));
+      } else if (curDeg > 0) {
+        var ar = 44;
+        var ax1 = vx + ar * Math.cos(r1), ay1 = vy - ar * Math.sin(r1);
+        var ax2 = vx + ar * Math.cos(r2), ay2 = vy - ar * Math.sin(r2);
+        var large = curDeg > 180 ? 1 : 0;
+        svg.appendChild(svgEl("path", {
+          d: "M " + vx + " " + vy + " L " + ax1.toFixed(1) + " " + ay1.toFixed(1) +
+            " A " + ar + " " + ar + " 0 " + large + " 0 " + ax2.toFixed(1) + " " + ay2.toFixed(1) + " Z",
+          fill: aligned ? "rgba(77,168,118,.32)" : "rgba(244,162,62,.28)",
+          stroke: aligned ? "#2d8554" : "#d97706", "stroke-width": 2
+        }));
+        if (curDeg === 90) {
+          var sq = 18;
+          var p1x = vx + sq * Math.cos(r1), p1y = vy - sq * Math.sin(r1);
+          var p2x = p1x + sq * Math.cos(r2), p2y = p1y - sq * Math.sin(r2);
+          var p3x = vx + sq * Math.cos(r2), p3y = vy - sq * Math.sin(r2);
+          svg.appendChild(svgEl("polyline", {
+            points: p1x.toFixed(1) + "," + p1y.toFixed(1) + " " + p2x.toFixed(1) + "," + p2y.toFixed(1) + " " + p3x.toFixed(1) + "," + p3y.toFixed(1),
+            fill: "none", stroke: "#d45b3e", "stroke-width": 2.4
+          }));
+        }
+      }
+
+      // 射线 1（基准边）与射线 2（终边）
+      svg.appendChild(svgEl("line", { x1: vx, y1: vy, x2: x1.toFixed(1), y2: y1.toFixed(1), stroke: "#1f5a8c", "stroke-width": 4, "stroke-linecap": "round" }));
+      svg.appendChild(svgEl("line", { x1: vx, y1: vy, x2: x2.toFixed(1), y2: y2.toFixed(1), stroke: "#d45b3e", "stroke-width": 4, "stroke-linecap": "round" }));
+      svg.appendChild(svgEl("circle", { cx: vx, cy: vy, r: 6, fill: "#d45b3e", stroke: "#fff", "stroke-width": 2 }));
+
+      // 半透明量角器（180° 半圆或 360° 全圆）
+      var pg = svgEl("g", {
+        transform: "translate(" + protX.toFixed(1) + "," + protY.toFixed(1) + ") rotate(" + (-protRot) + ")",
+        cursor: isDraw ? "default" : "grab",
+        "data-testid": "geo-protractor-svg"
+      });
+      if (isFull360) {
+        pg.appendChild(svgEl("circle", { cx: 0, cy: 0, r: protR, fill: "rgba(96,194,232,.22)", stroke: "#2876b5", "stroke-width": 2.2 }));
+        pg.appendChild(svgEl("circle", { cx: 0, cy: 0, r: protR * 0.56, fill: "rgba(255,255,255,.15)", stroke: "rgba(40,118,181,.45)", "stroke-width": 1.2 }));
+      } else {
+        pg.appendChild(svgEl("path", {
+          d: "M " + (-protR) + " 0 A " + protR + " " + protR + " 0 0 1 " + protR + " 0 Z",
+          fill: "rgba(96,194,232,.24)", stroke: "#2876b5", "stroke-width": 2.2
+        }));
+        pg.appendChild(svgEl("path", {
+          d: "M " + (-protR * 0.55) + " 0 A " + (protR * 0.55) + " " + (protR * 0.55) + " 0 0 1 " + (protR * 0.55) + " 0",
+          fill: "none", stroke: "rgba(40,118,181,.4)", "stroke-width": 1.2
+        }));
+      }
+      // 刻度线与度数标注
+      var maxTick = isFull360 ? 355 : 180;
+      for (var d = 0; d <= maxTick; d += 5) {
+        var rad = d * Math.PI / 180;
+        var major = (d % 30 === 0);
+        var mid = (d % 10 === 0);
+        var len = major ? 13 : (mid ? 8 : 4.5);
+        var hi = aligned && Math.abs(d - curDeg) <= 2;
+        pg.appendChild(svgEl("line", {
+          x1: ((protR - len) * Math.cos(rad)).toFixed(1),
+          y1: (-(protR - len) * Math.sin(rad)).toFixed(1),
+          x2: (protR * Math.cos(rad)).toFixed(1),
+          y2: (-protR * Math.sin(rad)).toFixed(1),
+          stroke: hi ? "#d45b3e" : (major ? "#1b4f7c" : "rgba(27,79,124,.55)"),
+          "stroke-width": hi ? 3 : (major ? 1.8 : 1)
+        }));
+        if (major && (!isFull360 || d % 45 === 0)) {
+          var tr = protR - 22;
+          pg.appendChild(svgText((tr * Math.cos(rad)).toFixed(1), (-tr * Math.sin(rad)).toFixed(1), d + "°", {
+            fill: hi ? "#c9351c" : "#1a4a73",
+            "font-size": isFull360 ? 9.5 : 10.5,
+            "font-weight": hi ? 900 : 700
+          }));
+        }
+      }
+      // 中心十字准星与 0° 高亮线
+      pg.appendChild(svgEl("line", { x1: 0, y1: 0, x2: protR, y2: 0, stroke: "#d45b3e", "stroke-width": 1.8, "stroke-dasharray": "4 3" }));
+      pg.appendChild(svgEl("line", { x1: -8, y1: 0, x2: 8, y2: 0, stroke: "#1b4f7c", "stroke-width": 1.8 }));
+      pg.appendChild(svgEl("line", { x1: 0, y1: -8, x2: 0, y2: 8, stroke: "#1b4f7c", "stroke-width": 1.8 }));
+      pg.appendChild(svgEl("circle", { cx: 0, cy: 0, r: 4, fill: "none", stroke: "#d45b3e", "stroke-width": 2 }));
+      svg.appendChild(pg);
+
+      // 已对齐/画角实时刻度气泡
+      if (aligned) {
+        var midR = (baseRot + Math.min(curDeg, 320) / 2) * Math.PI / 180;
+        var lx = vx + 66 * Math.cos(midR), ly = vy - 66 * Math.sin(midR);
+        svg.appendChild(svgEl("rect", { x: lx - 24, y: ly - 12, width: 48, height: 22, rx: 11, fill: "#2d8554" }));
+        svg.appendChild(svgText(lx, ly, curDeg + "°", { fill: "#fff", "font-size": 12.5, "font-weight": 900 }));
+      }
+
+      // 画角模式下添加可拖拽手柄
+      if (isDraw) {
+        var handle = svgEl("circle", {
+          cx: x2.toFixed(1), cy: y2.toFixed(1), r: 12,
+          fill: "#ff8c42", stroke: "#fff", "stroke-width": 3,
+          cursor: "grab", "data-testid": "geo-ray-handle"
+        });
+        svg.appendChild(handle);
+      }
+
+      // 拖拽交互绑定
+      var dragging = null;
+      var dragOff = { x: 0, y: 0 };
+      function toSvgPt(ev) {
+        var pt = svg.getBoundingClientRect();
+        return {
+          x: (ev.clientX - pt.left) * 520 / Math.max(1, pt.width),
+          y: (ev.clientY - pt.top) * 226 / Math.max(1, pt.height)
+        };
+      }
+      if (!isDraw) {
+        pg.addEventListener("pointerdown", function (ev) {
+          dragging = "prot";
+          var p = toSvgPt(ev);
+          dragOff = { x: protX - p.x, y: protY - p.y };
+          if (svg.setPointerCapture) try { svg.setPointerCapture(ev.pointerId); } catch (e) {}
+        });
+      } else {
+        var hEl = svg.querySelector('[data-testid="geo-ray-handle"]');
+        if (hEl) {
+          hEl.addEventListener("pointerdown", function (ev) {
+            dragging = "ray";
+            if (svg.setPointerCapture) try { svg.setPointerCapture(ev.pointerId); } catch (e) {}
+          });
+        }
+      }
+      svg.onpointermove = function (ev) {
+        if (!dragging) return;
+        var p = toSvgPt(ev);
+        if (dragging === "prot") {
+          protX = clamp(p.x + dragOff.x, 80, 440);
+          protY = clamp(p.y + dragOff.y, 40, 200);
+          checkAlign();
+          drawProtractorSVG();
+        } else if (dragging === "ray") {
+          var a = Math.round((Math.atan2(vy - p.y, p.x - vx) * 180 / Math.PI + 360) % 360);
+          drawnDeg = isFull360 ? (a === 0 ? 360 : a) : clamp(a, 5, 180);
+          var sl = main.querySelector('[data-testid="geo-draw-slider"]');
+          if (sl) sl.value = String(drawnDeg);
+          pill.textContent = "当前画角：" + drawnDeg + "°（" + classifyAngle(Math.max(1, drawnDeg)) + "）";
+          drawProtractorSVG();
+        }
+      };
+      svg.onpointerup = function () { dragging = null; };
+    }
+
+    drawProtractorSVG();
+    arena.appendChild(wrap);
+
+    var ctrl = Kit.h("div", { class: "geo-ctrl-row" });
+    if (isDraw) {
+      var slider = Kit.h("input", {
+        type: "range", min: 5, max: isFull360 ? 360 : 180, step: 5, value: drawnDeg,
+        class: "geo-slider", testid: "geo-draw-slider"
+      });
+      slider.addEventListener("input", function () {
+        drawnDeg = Number(slider.value);
+        pill.textContent = "当前画角：" + drawnDeg + "°（" + classifyAngle(Math.max(1, drawnDeg)) + "）";
+        drawProtractorSVG();
+      });
+      var minusBtn = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-draw-minus", text: "−5°" });
+      minusBtn.addEventListener("click", function () {
+        Kit.sfx.tap();
+        drawnDeg = clamp(drawnDeg - 5, 5, isFull360 ? 360 : 180);
+        slider.value = String(drawnDeg);
+        pill.textContent = "当前画角：" + drawnDeg + "°（" + classifyAngle(Math.max(1, drawnDeg)) + "）";
+        drawProtractorSVG();
+      });
+      var plusBtn = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-draw-plus", text: "+5°" });
+      plusBtn.addEventListener("click", function () {
+        Kit.sfx.tap();
+        drawnDeg = clamp(drawnDeg + 5, 5, isFull360 ? 360 : 180);
+        slider.value = String(drawnDeg);
+        pill.textContent = "当前画角：" + drawnDeg + "°（" + classifyAngle(Math.max(1, drawnDeg)) + "）";
+        drawProtractorSVG();
+      });
+      var lockBtn = Kit.h("button", { type: "button", class: "gbtn sky", testid: "geo-lock-angle-btn", text: "📐 锁角验证" });
+      lockBtn.addEventListener("click", function () {
+        if (Math.abs(drawnDeg - targetDeg) <= tolDeg) {
+          drawnDeg = targetDeg;
+          slider.value = String(drawnDeg);
+          drawProtractorSVG();
+          pill.textContent = "画角成功！" + targetDeg + "°（" + classifyAngle(targetDeg) + "）";
+          pill.className = "geo-pill ok";
+          unlockAnswers("精准画出 " + targetDeg + "°！请确认度数选项：");
+        } else {
+          Kit.sfx.soft();
+          var dirTxt = drawnDeg < targetDeg ? "偏小了，再往大调一点" : "偏大了，再往小调一点";
+          pill.textContent = "当前 " + drawnDeg + "° " + dirTxt + "（目标 " + targetDeg + "°）";
+          pill.className = "geo-pill warn";
+        }
+      });
+      ctrl.appendChild(minusBtn);
+      ctrl.appendChild(Kit.h("div", { class: "geo-slider-wrap" }, [Kit.h("label", { text: "射线度数" }), slider]));
+      ctrl.appendChild(plusBtn);
+      ctrl.appendChild(lockBtn);
+      ctrl.appendChild(pill);
+    } else {
+      var alignBtn = Kit.h("button", { type: "button", class: "gbtn sky", testid: "geo-align-btn", text: "🎯 一键对齐顶点与0°线" });
+      alignBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        protX = vx; protY = vy; protRot = baseRot;
+        checkAlign();
+        drawProtractorSVG();
+      });
+      var rotL = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-prot-rot-minus", text: "↺ 逆转5°" });
+      rotL.addEventListener("click", function () {
+        Kit.sfx.tap();
+        protRot = (protRot + 5) % 360;
+        checkAlign();
+        drawProtractorSVG();
+      });
+      var rotR = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-prot-rot-plus", text: "↻ 顺转5°" });
+      rotR.addEventListener("click", function () {
+        Kit.sfx.tap();
+        protRot = (protRot + 355) % 360;
+        checkAlign();
+        drawProtractorSVG();
+      });
+      ctrl.appendChild(alignBtn);
+      ctrl.appendChild(rotL);
+      ctrl.appendChild(rotR);
+      ctrl.appendChild(pill);
+    }
+    arena.appendChild(ctrl);
+  }
+
+  /* =========================================================================
+   * 教具 2：多边形面积割补拼合台（area_cut_fill）
+   * ========================================================================= */
+  function renderAreaCutFillRound(r) {
+    var sub = r.subtype;
+    var unit = r.unit || "cm";
+    var stepLabel = sub === "perimeter_shift" ? "平移凹边补全长方形"
+      : (sub === "parallelogram_cut" ? "剪刀沿高切割并平移拼合"
+        : (sub === "composite_split" ? "分割/补全标注两块图形" : "复制全等图形并旋转 180° 拼合"));
+    var lockText = "🔒 先操作上方网格教具完成图形转化，再解锁结果选项";
+
+    var ui = buildRoundScaffold(r, "mode-area", stepLabel, lockText, function () { renderAreaCutFillRound(r); });
+    var arena = ui.arena;
+
+    var wrap = Kit.h("div", { class: "geo-svg-wrap" });
+    var svg = svgEl("svg", { viewBox: "0 0 520 220", "aria-label": "多边形面积割补网格实验台" });
+    wrap.appendChild(svg);
+    var pill = Kit.h("span", { class: "geo-pill info", testid: "geo-area-readout", text: "网格 1 格 = 1 " + unit });
+
+    var progress = 0; // 0..1 动画进度
+    var stageStep = 0; // 0 初始, 1 剪开/复制, 2 拼合完成
+
+    function drawGrid(ox, oy, cols, rows, cell) {
+      for (var c = 0; c <= cols; c++) {
+        svg.appendChild(svgEl("line", {
+          x1: ox + c * cell, y1: oy, x2: ox + c * cell, y2: oy + rows * cell,
+          stroke: "rgba(90,140,95,.22)", "stroke-width": 1
+        }));
+      }
+      for (var rr = 0; rr <= rows; rr++) {
+        svg.appendChild(svgEl("line", {
+          x1: ox, y1: oy + rr * cell, x2: ox + cols * cell, y2: oy + rr * cell,
+          stroke: "rgba(90,140,95,.22)", "stroke-width": 1
+        }));
+      }
+    }
+
+    function drawAreaSVG() {
+      svg.innerHTML = "";
+      var cell = 22;
+
+      if (sub === "perimeter_shift") {
+        var ow = r.outer_w, oh = r.outer_h, cw = r.cut_w, ch = r.cut_h;
+        cell = Math.min(24, Math.floor(380 / Math.max(ow, 6)), Math.floor(156 / Math.max(oh, 4)));
+        var ox = Math.round((520 - ow * cell) / 2), oy = Math.round((210 - oh * cell) / 2);
+        drawGrid(ox, oy, ow, oh, cell);
+
+        // L 形主体多边形（右上角缺口 cw x ch）
+        var pts = [
+          [ox, oy],
+          [ox + (ow - cw) * cell, oy],
+          [ox + (ow - cw) * cell, oy + ch * cell],
+          [ox + ow * cell, oy + ch * cell],
+          [ox + ow * cell, oy + oh * cell],
+          [ox, oy + oh * cell]
+        ].map(function (p) { return p[0] + "," + p[1]; }).join(" ");
+        svg.appendChild(svgEl("polygon", { points: pts, fill: "rgba(121,190,126,.45)", stroke: "#2b7a4b", "stroke-width": 3, "stroke-linejoin": "round" }));
+
+        // 缺角虚线框（补全长方形）
+        svg.appendChild(svgEl("rect", {
+          x: ox + (ow - cw) * cell, y: oy, width: cw * cell, height: ch * cell,
+          fill: progress > 0.1 ? "rgba(255,209,102," + (0.28 * progress).toFixed(2) + ")" : "none",
+          stroke: "#d97706", "stroke-width": 2, "stroke-dasharray": "5 4"
+        }));
+
+        // 平移高亮的两条凹边
+        var dx = cw * cell * progress;
+        var dy = -ch * cell * progress;
+        // 竖凹边向右平移
+        svg.appendChild(svgEl("line", {
+          x1: ox + (ow - cw) * cell + dx, y1: oy,
+          x2: ox + (ow - cw) * cell + dx, y2: oy + ch * cell,
+          stroke: "#d45b3e", "stroke-width": 4.2, "stroke-linecap": "round"
+        }));
+        // 横凹边向上平移
+        svg.appendChild(svgEl("line", {
+          x1: ox + (ow - cw) * cell, y1: oy + ch * cell + dy,
+          x2: ox + ow * cell, y2: oy + ch * cell + dy,
+          stroke: "#2d7bb6", "stroke-width": 4.2, "stroke-linecap": "round"
+        }));
+
+        // 尺寸标注
+        svg.appendChild(svgText(ox + ow * cell / 2, oy + oh * cell + 16, "总长 " + ow + " " + unit, { fill: "#234f36", "font-size": 13, "font-weight": 900 }));
+        svg.appendChild(svgText(ox - 28, oy + oh * cell / 2, "总宽 " + oh + " " + unit, { fill: "#234f36", "font-size": 13, "font-weight": 900 }));
+        if (r.ask === "area") {
+          svg.appendChild(svgText(ox + (ow - cw / 2) * cell, oy + (ch / 2) * cell, "缺 " + cw + "×" + ch, { fill: "#a3530c", "font-size": 12, "font-weight": 900 }));
+        }
+      } else if (sub === "parallelogram_cut") {
+        var b = r.base, h = r.height, off = r.offset;
+        var totW = b + off;
+        cell = Math.min(24, Math.floor(400 / Math.max(totW, 6)), Math.floor(150 / Math.max(h, 4)));
+        var ox = Math.round((520 - totW * cell) / 2), oy = Math.round((208 - h * cell) / 2);
+        drawGrid(ox, oy, totW, h, cell);
+
+        // 右侧主体梯形（保持静止）
+        var bodyPts = [
+          [ox + off * cell, oy],
+          [ox + (off + b) * cell, oy],
+          [ox + b * cell, oy + h * cell],
+          [ox + off * cell, oy + h * cell]
+        ].map(function (p) { return p[0] + "," + p[1]; }).join(" ");
+        svg.appendChild(svgEl("polygon", { points: bodyPts, fill: "rgba(121,190,126,.52)", stroke: "#2b7a4b", "stroke-width": 2.6, "stroke-linejoin": "round" }));
+
+        // 左侧被剪下的直角三角形（向右平移 b * cell * progress）
+        var shiftX = b * cell * progress;
+        var triPts = [
+          [ox + off * cell + shiftX, oy],
+          [ox + off * cell + shiftX, oy + h * cell],
+          [ox + shiftX, oy + h * cell]
+        ].map(function (p) { return p[0] + "," + p[1]; }).join(" ");
+        svg.appendChild(svgEl("polygon", {
+          points: triPts,
+          fill: stageStep >= 1 ? "rgba(76,156,216,.62)" : "rgba(121,190,126,.52)",
+          stroke: stageStep >= 1 ? "#1f5f94" : "#2b7a4b",
+          "stroke-width": 2.6, "stroke-linejoin": "round"
+        }));
+
+        // 剪刀沿高切割虚线
+        svg.appendChild(svgEl("line", {
+          x1: ox + off * cell, y1: oy - 6, x2: ox + off * cell, y2: oy + h * cell + 6,
+          stroke: "#d45b3e", "stroke-width": stageStep >= 1 ? 3 : 2, "stroke-dasharray": "5 4"
+        }));
+        svg.appendChild(svgText(ox + off * cell, oy - 14, stageStep >= 1 ? "✂️ 已沿高剪开" : "✂️ 剪刀线（高=" + h + "）", { fill: "#b83624", "font-size": 12, "font-weight": 900 }));
+        svg.appendChild(svgText(ox + (off + b / 2) * cell, oy + h * cell + 16, "底 = " + b + " " + unit + "  ·  高 = " + h + " " + unit, { fill: "#1f5a38", "font-size": 13, "font-weight": 900 }));
+      } else if (sub === "triangle_double" || sub === "trapezoid_double") {
+        var isTri = (sub === "triangle_double");
+        var topB = isTri ? 0 : r.top_base;
+        var botB = isTri ? r.base : r.bottom_base;
+        var h2 = r.height;
+        var topOff = isTri ? r.apex_x : r.top_offset;
+        var fullCols = botB + topB + 2;
+        cell = Math.min(23, Math.floor(420 / Math.max(fullCols, 6)), Math.floor(148 / Math.max(h2, 4)));
+        var ox = Math.round((520 - (botB + topB) * cell) / 2);
+        var oy = Math.round((208 - h2 * cell) / 2);
+        drawGrid(ox - cell, oy, botB + topB + 2, h2, cell);
+
+        // 原图形顶点
+        var basePoly = isTri
+          ? [[ox, oy + h2 * cell], [ox + botB * cell, oy + h2 * cell], [ox + topOff * cell, oy]]
+          : [[ox, oy + h2 * cell], [ox + botB * cell, oy + h2 * cell], [ox + (topOff + topB) * cell, oy], [ox + topOff * cell, oy]];
+        svg.appendChild(svgEl("polygon", {
+          points: basePoly.map(function (p) { return p[0] + "," + p[1]; }).join(" "),
+          fill: "rgba(121,190,126,.55)", stroke: "#2b7a4b", "stroke-width": 2.8, "stroke-linejoin": "round"
+        }));
+
+        // 全等双胞胎图形：绕右侧斜边中点旋转 180° × progress
+        if (stageStep >= 1) {
+          var pivotX = isTri ? (ox + (botB + topOff) * cell / 2) : (ox + (botB + topOff + topB) * cell / 2);
+          var pivotY = oy + h2 * cell / 2;
+          var deg = 180 * progress;
+          var gTwin = svgEl("g", { transform: "rotate(" + deg.toFixed(1) + " " + pivotX.toFixed(1) + " " + pivotY.toFixed(1) + ")" });
+          gTwin.appendChild(svgEl("polygon", {
+            points: basePoly.map(function (p) { return p[0] + "," + p[1]; }).join(" "),
+            fill: "rgba(235,120,90,.48)", stroke: "#c2412c", "stroke-width": 2.5, "stroke-dasharray": progress < 0.95 ? "5 3" : "none", "stroke-linejoin": "round"
+          }));
+          svg.appendChild(gTwin);
+          svg.appendChild(svgEl("circle", { cx: pivotX, cy: pivotY, r: 4.5, fill: "#d45b3e" }));
+        }
+
+        // 高虚线
+        var hx = ox + topOff * cell;
+        svg.appendChild(svgEl("line", { x1: hx, y1: oy, x2: hx, y2: oy + h2 * cell, stroke: "#2d7bb6", "stroke-width": 2, "stroke-dasharray": "4 3" }));
+        var labelDim = isTri
+          ? ("底=" + botB + unit + "  高=" + h2 + unit + (progress >= 0.95 ? " → 拼成平行四边形，原图形占一半 (÷2)" : ""))
+          : ("上底=" + topB + unit + " 下底=" + botB + unit + " 高=" + h2 + unit + (progress >= 0.95 ? " → 拼成大平行四边形 (÷2)" : ""));
+        svg.appendChild(svgText(260, oy + h2 * cell + 18, labelDim, { fill: "#1f5a38", "font-size": 12.5, "font-weight": 900 }));
+      } else if (sub === "composite_split") {
+        var w1 = r.w1, h1 = r.h1, w2 = r.w2, h2 = r.h2, op = r.op || "add";
+        var cols = op === "add" ? (w1 + w2) : w1;
+        var rows = op === "add" ? Math.max(h1, h2) : h1;
+        cell = Math.min(23, Math.floor(390 / Math.max(cols, 5)), Math.floor(148 / Math.max(rows, 4)));
+        var ox = Math.round((520 - cols * cell) / 2), oy = Math.round((208 - rows * cell) / 2);
+        drawGrid(ox, oy, cols, rows, cell);
+
+        if (op === "add") {
+          var gap = 14 * progress;
+          svg.appendChild(svgEl("rect", {
+            x: ox - gap / 2, y: oy + (rows - h1) * cell, width: w1 * cell, height: h1 * cell,
+            fill: "rgba(121,190,126,.58)", stroke: "#2b7a4b", "stroke-width": 2.8
+          }));
+          svg.appendChild(svgEl("rect", {
+            x: ox + w1 * cell + gap / 2, y: oy + (rows - h2) * cell, width: w2 * cell, height: h2 * cell,
+            fill: "rgba(76,156,216,.52)", stroke: "#1f5f94", "stroke-width": 2.8
+          }));
+          svg.appendChild(svgText(ox - gap / 2 + w1 * cell / 2, oy + (rows - h1 / 2) * cell, "甲:" + w1 + "×" + h1, { fill: "#174b2c", "font-size": 13, "font-weight": 900 }));
+          svg.appendChild(svgText(ox + w1 * cell + gap / 2 + w2 * cell / 2, oy + (rows - h2 / 2) * cell, "乙:" + w2 + "×" + h2, { fill: "#17436b", "font-size": 13, "font-weight": 900 }));
+        } else {
+          svg.appendChild(svgEl("rect", {
+            x: ox, y: oy, width: w1 * cell, height: h1 * cell,
+            fill: "rgba(121,190,126,.55)", stroke: "#2b7a4b", "stroke-width": 2.8
+          }));
+          var inX = ox + Math.floor((w1 - w2) / 2) * cell;
+          var inY = oy + Math.floor((h1 - h2) / 2) * cell;
+          svg.appendChild(svgEl("rect", {
+            x: inX, y: inY, width: w2 * cell, height: h2 * cell,
+            fill: progress >= 0.5 ? "rgba(255,255,255,.94)" : "rgba(255,235,215,.72)",
+            stroke: "#d45b3e", "stroke-width": 2.6, "stroke-dasharray": "5 3"
+          }));
+          svg.appendChild(svgText(inX + w2 * cell / 2, inY + h2 * cell / 2, "挖空 " + w2 + "×" + h2, { fill: "#a62f1c", "font-size": 12.5, "font-weight": 900 }));
+          svg.appendChild(svgText(ox + w1 * cell / 2, oy + h1 * cell + 16, "大框 " + w1 + "×" + h1 + " − 挖空 " + w2 + "×" + h2, { fill: "#1f5a38", "font-size": 13, "font-weight": 900 }));
+        }
+      }
+    }
+
+    function animateProgressTo(target, onDone) {
+      stopAnim();
+      var start = progress;
+      var t0 = performance.now();
+      function tick(now) {
+        var p = clamp((now - t0) / 360, 0, 1);
+        progress = start + (target - start) * p;
+        var sl = main.querySelector('[data-testid="geo-area-slider"]');
+        if (sl) sl.value = String(Math.round(progress * 100));
+        drawAreaSVG();
+        if (p < 1) { rafId = requestAnimationFrame(tick); }
+        else if (onDone) onDone();
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    drawAreaSVG();
+    arena.appendChild(wrap);
+
+    var ctrl = Kit.h("div", { class: "geo-ctrl-row" });
+    var slider = Kit.h("input", { type: "range", min: 0, max: 100, value: 0, class: "geo-slider", testid: "geo-area-slider" });
+
+    if (sub === "perimeter_shift") {
+      var shiftBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-shift-btn", text: "↔️ 平移凹边补成长方形" });
+      shiftBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        stageStep = 2;
+        animateProgressTo(1, function () {
+          pill.textContent = "补全为 " + r.outer_w + "×" + r.outer_h + " 长方形！";
+          pill.className = "geo-pill ok";
+          unlockAnswers("凹边平移补全成功！快选出正确答案：");
+        });
+      });
+      slider.addEventListener("input", function () {
+        progress = Number(slider.value) / 100;
+        drawAreaSVG();
+        if (progress >= 0.95) {
+          pill.textContent = "补全为 " + r.outer_w + "×" + r.outer_h + " 长方形！";
+          pill.className = "geo-pill ok";
+          unlockAnswers("凹边平移补全成功！快选出正确答案：");
+        }
+      });
+      ctrl.appendChild(shiftBtn);
+      ctrl.appendChild(Kit.h("div", { class: "geo-slider-wrap" }, [Kit.h("label", { text: "平移进度" }), slider]));
+    } else if (sub === "parallelogram_cut") {
+      var cutBtn = Kit.h("button", { type: "button", class: "gbtn gold", testid: "geo-cut-btn", text: "✂️ ① 沿高剪切" });
+      var slideBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-slide-btn", text: "➡️ ② 平移拼成长方形", disabled: true });
+      cutBtn.addEventListener("click", function () {
+        Kit.sfx.pop();
+        stageStep = 1;
+        slideBtn.disabled = false;
+        pill.textContent = "已沿高剪下蓝色直角三角形！请点「平移拼成长方形」";
+        drawAreaSVG();
+      });
+      slideBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        stageStep = 2;
+        animateProgressTo(1, function () {
+          pill.textContent = "成功拼成 " + r.base + "×" + r.height + " 长方形！面积不变！";
+          pill.className = "geo-pill ok";
+          unlockAnswers("平行四边形成功转化为长方形！选出面积吧：");
+        });
+      });
+      slider.addEventListener("input", function () {
+        if (stageStep < 1) { stageStep = 1; slideBtn.disabled = false; }
+        progress = Number(slider.value) / 100;
+        drawAreaSVG();
+        if (progress >= 0.95) {
+          pill.textContent = "成功拼成 " + r.base + "×" + r.height + " 长方形！";
+          pill.className = "geo-pill ok";
+          unlockAnswers("平行四边形成功转化为长方形！选出面积吧：");
+        }
+      });
+      ctrl.appendChild(cutBtn);
+      ctrl.appendChild(slideBtn);
+      ctrl.appendChild(Kit.h("div", { class: "geo-slider-wrap" }, [Kit.h("label", { text: "平移" }), slider]));
+    } else if (sub === "triangle_double" || sub === "trapezoid_double") {
+      var cloneBtn = Kit.h("button", { type: "button", class: "gbtn gold", testid: "geo-clone-btn", text: "👯 ① 复制全等图形" });
+      var rotBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-rotate-btn", text: "🔄 ② 旋转180°拼合", disabled: true });
+      cloneBtn.addEventListener("click", function () {
+        Kit.sfx.pop();
+        stageStep = 1;
+        rotBtn.disabled = false;
+        pill.textContent = "已复制一个一模一样的图形！现在旋转 180° 拼成平行四边形";
+        drawAreaSVG();
+      });
+      rotBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        stageStep = 2;
+        animateProgressTo(1, function () {
+          pill.textContent = "两个全等图形拼成大平行四边形，原来面积恰好是一半 (÷2)！";
+          pill.className = "geo-pill ok";
+          unlockAnswers("双倍拼合推导完成！选出原图形面积：");
+        });
+      });
+      ctrl.appendChild(cloneBtn);
+      ctrl.appendChild(rotBtn);
+    } else {
+      var splitBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-split-btn", text: r.op === "sub" ? "✂️ 标出外框与挖空块" : "✂️ 虚线分割成两块长方形" });
+      splitBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        stageStep = 2;
+        animateProgressTo(1, function () {
+          pill.textContent = r.op === "sub"
+            ? ("大长方形 " + r.w1 + "×" + r.h1 + " 减去挖空 " + r.w2 + "×" + r.h2)
+            : ("甲块 " + r.w1 + "×" + r.h1 + " + 乙块 " + r.w2 + "×" + r.h2);
+          pill.className = "geo-pill ok";
+          unlockAnswers("组合图形拆解清晰！选出总面积：");
+        });
+      });
+      ctrl.appendChild(splitBtn);
+    }
+
+    ctrl.appendChild(pill);
+    arena.appendChild(ctrl);
+  }
+
+  /* =========================================================================
+   * 教具 3：正方体/长方体 3D 展开图折叠器 & 三视图（net_3d_folder）
+   * ========================================================================= */
+  function renderNet3DRound(r) {
+    var sub = r.subtype;
+    var stepLabel = sub === "three_views" ? "切换三视图投影灯观察" : "折叠 2D 展开图为 3D 立体并旋转预览";
+    var lockText = sub === "three_views" ? "🔒 先点亮目标方向投影灯查看平面视图，再选出小正方形个数" : "🔒 先点击「折叠成 3D」或拖动折叠滑块观察立体结果，再解锁答案";
+
+    var ui = buildRoundScaffold(r, "mode-net3d", stepLabel, lockText, function () { renderNet3DRound(r); });
+    var arena = ui.arena;
+
+    var wrap = Kit.h("div", { class: "geo-svg-wrap" });
+    var svg = svgEl("svg", { viewBox: "0 0 520 220", "aria-label": "3D 展开图折叠与三视图实验台" });
+    wrap.appendChild(svg);
+    var pill = Kit.h("span", { class: "geo-pill info", testid: "geo-3d-readout", text: "支持拖动画面旋转视角" });
+
+    var yaw = 34, pitch = 28;
+
+    if (sub === "three_views") {
+      var blocks = r.blocks || [[0, 0, 0]];
+      var targetView = r.view || "front";
+      var curView = null;
+      var viewNames = { front: "前面", top: "上面", left: "左面" };
+
+      function drawBlocksSVG() {
+        svg.innerHTML = "";
+        // 左侧 3D 立体积木堆（cx=165, cy=125）
+        var scale = 34;
+        var polys = [];
+        blocks.forEach(function (b) {
+          var bx = b[0] - 1, by = b[1] - 1, bz = b[2] - 0.5;
+          var corners = [
+            [bx, by, bz], [bx + 1, by, bz], [bx + 1, by + 1, bz], [bx, by + 1, bz],
+            [bx, by, bz + 1], [bx + 1, by, bz + 1], [bx + 1, by + 1, bz + 1], [bx, by + 1, bz + 1]
+          ].map(function (pt) {
+            // 让 +z 朝上（屏幕 -y）
+            return camProject([pt[0], -pt[2], pt[1]], yaw, pitch, scale, 165, 132);
+          });
+          var faceDefs = [
+            { idx: [4, 5, 6, 7], col: "#a78bfa" }, // top
+            { idx: [0, 1, 5, 4], col: "#7c5cd6" }, // front
+            { idx: [1, 2, 6, 5], col: "#6444bd" }, // right
+            { idx: [2, 3, 7, 6], col: "#5a3ca8" }, // back
+            { idx: [3, 0, 4, 7], col: "#8b6be6" }, // left
+            { idx: [0, 3, 2, 1], col: "#4c3294" }  // bottom
+          ];
+          faceDefs.forEach(function (fd) {
+            var pts = fd.idx.map(function (i) { return corners[i]; });
+            var zAvg = (pts[0].z + pts[1].z + pts[2].z + pts[3].z) / 4;
+            polys.push({ pts: pts, z: zAvg, col: fd.col });
+          });
+        });
+        polys.sort(function (a, b) { return b.z - a.z; });
+        polys.forEach(function (p) {
+          svg.appendChild(svgEl("polygon", {
+            points: p.pts.map(function (q) { return q.x.toFixed(1) + "," + q.y.toFixed(1); }).join(" "),
+            fill: p.col, stroke: "#311d6b", "stroke-width": 1.6, "stroke-linejoin": "round"
+          }));
+        });
+        svg.appendChild(svgText(165, 206, "3D 积木城堡（共 " + blocks.length + " 块）", { fill: "#462c85", "font-size": 12.5, "font-weight": 900 }));
+
+        // 右侧投影屏幕（x=315..485, y=28..190）
+        svg.appendChild(svgEl("rect", { x: 315, y: 24, width: 175, height: 164, rx: 14, fill: "#f6f2ff", stroke: "#8d67c8", "stroke-width": 2.4 }));
+        if (!curView) {
+          svg.appendChild(svgText(402, 106, "请点击下方投影灯按钮", { fill: "#7a5ea8", "font-size": 13.5, "font-weight": 800 }));
+        } else {
+          var proj = {};
+          blocks.forEach(function (b) {
+            var k = curView === "front" ? (b[0] + "," + b[2]) : (curView === "top" ? (b[0] + "," + b[1]) : (b[1] + "," + b[2]));
+            proj[k] = true;
+          });
+          var gSize = 32, gx0 = 338, gy0 = 42;
+          for (var c = 0; c < 4; c++) {
+            for (var rr = 0; rr < 4; rr++) {
+              var key = curView === "top" ? (c + "," + rr) : (c + "," + (3 - rr));
+              var lit = !!proj[key];
+              svg.appendChild(svgEl("rect", {
+                x: gx0 + c * gSize, y: gy0 + rr * gSize, width: gSize - 3, height: gSize - 3, rx: 5,
+                fill: lit ? "#7c5cd6" : "rgba(141,103,200,.12)",
+                stroke: lit ? "#3f248c" : "rgba(141,103,200,.35)", "stroke-width": 1.8
+              }));
+            }
+          }
+          svg.appendChild(svgText(402, 206, "投影视图（从" + viewNames[curView] + "看）", { fill: "#462c85", "font-size": 12.5, "font-weight": 900 }));
+        }
+      }
+
+      drawBlocksSVG();
+      arena.appendChild(wrap);
+      var ctrl = Kit.h("div", { class: "geo-ctrl-row" });
+      ["front", "top", "left"].forEach(function (vk) {
+        var b = Kit.h("button", {
+          type: "button",
+          class: "gbtn " + (vk === targetView ? "plum" : "paper"),
+          testid: "geo-view-" + vk,
+          text: "🔦 从" + viewNames[vk] + "看"
+        });
+        b.addEventListener("click", function () {
+          Kit.sfx.pop();
+          curView = vk;
+          if (vk === "front") { yaw = 0; pitch = 12; }
+          else if (vk === "top") { yaw = 0; pitch = 78; }
+          else { yaw = -85; pitch = 12; }
+          drawBlocksSVG();
+          if (vk === targetView) {
+            pill.textContent = "已点亮「从" + viewNames[vk] + "看」投影灯！数一数亮起几个小正方形吧";
+            pill.className = "geo-pill ok";
+            unlockAnswers("投影视图已生成！选出看到的小正方形个数：");
+          } else {
+            pill.textContent = "当前是「从" + viewNames[vk] + "看」，题目要求「从" + viewNames[targetView] + "看」哦";
+            pill.className = "geo-pill warn";
+          }
+        });
+        ctrl.appendChild(b);
+      });
+      ctrl.appendChild(pill);
+      arena.appendChild(ctrl);
+      return;
+    }
+
+    if (sub === "cuboid_surface") {
+      var L = r.length, W = r.width, H = r.height;
+      var openTop = (r.ask === "open_top_surface");
+      var unit = r.unit || "cm";
+      var foldT = 0;
+
+      function drawCuboidNet() {
+        svg.innerHTML = "";
+        var maxDim = Math.max(L, W, H, 2);
+        var u = 1.7 / maxDim;
+        var lx = L * u, wy = W * u, hz = H * u;
+        var ang = foldT * Math.PI / 2;
+
+        // 6 个矩形面（以底面居中，绕四边折起，顶面附着在后面折起）
+        function rectFace(center, ux, uy, sx, sy, label, col, dimTxt) {
+          var hx = vScale(ux, sx / 2), hy = vScale(uy, sy / 2);
+          return {
+            label: label, col: col, dimTxt: dimTxt,
+            verts: [
+              vAdd(vSub(center, hx), neg3(hy)),
+              vAdd(vAdd(center, hx), neg3(hy)),
+              vAdd(vAdd(center, hx), hy),
+              vAdd(vSub(center, hx), hy)
+            ]
+          };
+        }
+        var faces = [];
+        // 底面（下）：在 z=0 平面，宽 lx (沿 x)，深 wy (沿 y)
+        faces.push(rectFace([0, 0, 0], [1, 0, 0], [0, 1, 0], lx, wy, "下", "#87d69b", L + "×" + W));
+        // 前面：绕 y=+wy/2 沿 +x 轴折起
+        var fFront = rectFace([0, wy / 2 + hz / 2, 0], [1, 0, 0], [0, 1, 0], lx, hz, "前", "#ff9b85", L + "×" + H);
+        fFront.verts = fFront.verts.map(function (v) { return rotAroundAxis(v, [0, wy / 2, 0], [1, 0, 0], ang); });
+        faces.push(fFront);
+        // 后面：绕 y=-wy/2 沿 -x 轴折起
+        var fBack = rectFace([0, -wy / 2 - hz / 2, 0], [1, 0, 0], [0, 1, 0], lx, hz, "后", "#ff9b85", L + "×" + H);
+        fBack.verts = fBack.verts.map(function (v) { return rotAroundAxis(v, [0, -wy / 2, 0], [-1, 0, 0], ang); });
+        faces.push(fBack);
+        // 左面：绕 x=-lx/2 沿 +y 轴折起
+        var fLeft = rectFace([-lx / 2 - hz / 2, 0, 0], [1, 0, 0], [0, 1, 0], hz, wy, "左", "#7ec4f2", W + "×" + H);
+        fLeft.verts = fLeft.verts.map(function (v) { return rotAroundAxis(v, [-lx / 2, 0, 0], [0, 1, 0], ang); });
+        faces.push(fLeft);
+        // 右面：绕 x=+lx/2 沿 -y 轴折起
+        var fRight = rectFace([lx / 2 + hz / 2, 0, 0], [1, 0, 0], [0, 1, 0], hz, wy, "右", "#7ec4f2", W + "×" + H);
+        fRight.verts = fRight.verts.map(function (v) { return rotAroundAxis(v, [lx / 2, 0, 0], [0, -1, 0], ang); });
+        faces.push(fRight);
+        // 顶面（无盖则不画实面）
+        if (!openTop) {
+          var fTop = rectFace([0, -wy / 2 - hz - wy / 2, 0], [1, 0, 0], [0, 1, 0], lx, wy, "上", "#87d69b", L + "×" + W);
+          fTop.verts = fTop.verts.map(function (v) {
+            var v1 = rotAroundAxis(v, [0, -wy / 2 - hz, 0], [-1, 0, 0], ang);
+            return rotAroundAxis(v1, [0, -wy / 2, 0], [-1, 0, 0], ang);
+          });
+          faces.push(fTop);
+        }
+
+        var scale = foldT > 0.5 ? 62 : 44;
+        var projected = faces.map(function (f) {
+          var pts = f.verts.map(function (v) { return camProject([v[0], v[1], v[2] - hz * 0.4 * foldT], yaw, pitch + (1 - foldT) * 44, scale, 260, 114); });
+          var zAvg = (pts[0].z + pts[1].z + pts[2].z + pts[3].z) / 4;
+          var cx = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4;
+          var cy = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
+          return { f: f, pts: pts, z: zAvg, cx: cx, cy: cy };
+        });
+        projected.sort(function (a, b) { return b.z - a.z; });
+        projected.forEach(function (item) {
+          svg.appendChild(svgEl("polygon", {
+            points: item.pts.map(function (q) { return q.x.toFixed(1) + "," + q.y.toFixed(1); }).join(" "),
+            fill: item.f.col, "fill-opacity": 0.86, stroke: "#3a2d6b", "stroke-width": 2, "stroke-linejoin": "round"
+          }));
+          svg.appendChild(svgText(item.cx, item.cy, item.f.label + " " + item.f.dimTxt, { fill: "#231a42", "font-size": 10.5, "font-weight": 900 }));
+        });
+        svg.appendChild(svgText(260, 208, "长=" + L + unit + " · 宽=" + W + unit + " · 高=" + H + unit + (openTop ? "（无盖 5 面）" : "（完整 6 面）"), {
+          fill: "#3e2778", "font-size": 12.5, "font-weight": 900
+        }));
+      }
+
+      var slider = Kit.h("input", { type: "range", min: 0, max: 100, value: 0, class: "geo-slider", testid: "geo-fold-slider" });
+      slider.addEventListener("input", function () {
+        foldT = Number(slider.value) / 100;
+        drawCuboidNet();
+        if (foldT >= 0.92) {
+          pill.textContent = "已折成 3D 长方体！三组对面分别清晰可见";
+          pill.className = "geo-pill ok";
+          unlockAnswers("3D 长方体折叠完毕！选出计算结果：");
+        }
+      });
+      var foldBtn = Kit.h("button", { type: "button", class: "gbtn plum", testid: "geo-fold-btn", text: "📦 折叠成 3D" });
+      foldBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        stopAnim();
+        var s0 = foldT, t0 = performance.now();
+        function tick(now) {
+          var p = clamp((now - t0) / 380, 0, 1);
+          foldT = s0 + (1 - s0) * p;
+          slider.value = String(Math.round(foldT * 100));
+          drawCuboidNet();
+          if (p < 1) rafId = requestAnimationFrame(tick);
+          else {
+            pill.textContent = "已折成 3D 长方体（" + (openTop ? "无盖 5 个面" : "3 组相对面共 6 面") + "）！";
+            pill.className = "geo-pill ok";
+            unlockAnswers("3D 长方体折叠完毕！选出计算结果：");
+          }
+        }
+        rafId = requestAnimationFrame(tick);
+      });
+      var unfoldBtn = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-unfold-btn", text: "🗺️ 展开 2D" });
+      unfoldBtn.addEventListener("click", function () {
+        Kit.sfx.tap();
+        foldT = 0; slider.value = "0"; drawCuboidNet();
+      });
+      var rotL = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-rot-left", text: "↺ 左转" });
+      rotL.addEventListener("click", function () { yaw -= 25; drawCuboidNet(); });
+      var rotR = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-rot-right", text: "↻ 右转" });
+      rotR.addEventListener("click", function () { yaw += 25; drawCuboidNet(); });
+
+      drawCuboidNet();
+      arena.appendChild(wrap);
+      arena.appendChild(Kit.h("div", { class: "geo-ctrl-row" }, [
+        foldBtn, unfoldBtn, rotL, rotR,
+        Kit.h("div", { class: "geo-slider-wrap" }, [Kit.h("label", { text: "折叠度" }), slider]),
+        pill
+      ]));
+      return;
+    }
+
+    // cube_net_valid & cube_opposite
+    var cells = r.cells;
+    var labels = r.labels || ["1", "2", "3", "4", "5", "6"];
+    var queryLabel = r.query_label ? String(r.query_label) : "";
+    var foldT = 0;
+
+    function drawCubeNetSVG() {
+      svg.innerHTML = "";
+      var built = buildCubeNet3DFaces(cells, labels, foldT);
+      var scale = foldT > 0.5 ? 64 : 42;
+      var effPitch = pitch + (1 - foldT) * 52;
+      var projected = built.faces.map(function (f) {
+        var pts = f.verts.map(function (v) { return camProject(v, yaw, effPitch, scale, 260, 110); });
+        var zAvg = (pts[0].z + pts[1].z + pts[2].z + pts[3].z) / 4;
+        var cx = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4;
+        var cy = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
+        return { f: f, pts: pts, z: zAvg, cx: cx, cy: cy };
+      });
+      projected.sort(function (a, b) { return b.z - a.z; });
+      projected.forEach(function (item) {
+        var isHitOverlap = (foldT >= 0.85 && item.f.overlap);
+        var isQuery = (queryLabel && item.f.label === queryLabel);
+        svg.appendChild(svgEl("polygon", {
+          points: item.pts.map(function (q) { return q.x.toFixed(1) + "," + q.y.toFixed(1); }).join(" "),
+          fill: isHitOverlap ? "#ff5c5c" : (isQuery ? "#ffd166" : item.f.color),
+          "fill-opacity": isHitOverlap ? 0.72 : 0.88,
+          stroke: isHitOverlap ? "#9e1616" : (isQuery ? "#b86b00" : "#3a2a66"),
+          "stroke-width": isQuery || isHitOverlap ? 3.2 : 2,
+          "stroke-linejoin": "round"
+        }));
+        svg.appendChild(svgText(item.cx, item.cy, item.f.label, {
+          fill: isHitOverlap ? "#fff" : "#22193d",
+          "font-size": 14.5, "font-weight": 900
+        }));
+      });
+
+      var statusTxt = foldT < 0.2 ? "2D 展开图（6 个正方形）"
+        : (foldT < 0.9 ? ("正在折叠 3D：" + Math.round(foldT * 100) + "%")
+          : (built.info.valid ? "✅ 6 面严丝合缝，成功闭合为正方体！" : "⚠️ 警报：红色面发生重叠，无法闭合！"));
+      svg.appendChild(svgText(260, 206, statusTxt, {
+        fill: foldT >= 0.9 ? (built.info.valid ? "#1f683d" : "#b8231a") : "#483182",
+        "font-size": 13, "font-weight": 900
+      }));
+      return built.info;
+    }
+
+    // 拖拽 3D 旋转
+    var drag = null;
+    svg.addEventListener("pointerdown", function (ev) { drag = { x: ev.clientX, y: ev.clientY, yaw: yaw, pitch: pitch }; });
+    svg.addEventListener("pointermove", function (ev) {
+      if (!drag) return;
+      yaw = drag.yaw + (ev.clientX - drag.x) * 0.6;
+      pitch = clamp(drag.pitch + (ev.clientY - drag.y) * 0.4, -35, 75);
+      drawCubeNetSVG();
+    });
+    svg.addEventListener("pointerup", function () { drag = null; });
+
+    var slider = Kit.h("input", { type: "range", min: 0, max: 100, value: 0, class: "geo-slider", testid: "geo-fold-slider" });
+    slider.addEventListener("input", function () {
+      foldT = Number(slider.value) / 100;
+      var info = drawCubeNetSVG();
+      if (foldT >= 0.92) {
+        pill.textContent = info.valid ? "折叠成功：6 个面无重叠闭合！" : "发现重叠面：不能折成正方体！";
+        pill.className = info.valid ? "geo-pill ok" : "geo-pill warn";
+        unlockAnswers("3D 折叠实验已完成！选出你的判断：");
+      }
+    });
+
+    var foldBtn = Kit.h("button", { type: "button", class: "gbtn plum", testid: "geo-fold-btn", text: "🧊 折叠成 3D" });
+    foldBtn.addEventListener("click", function () {
+      Kit.sfx.whoosh();
+      stopAnim();
+      var s0 = foldT, t0 = performance.now();
+      function tick(now) {
+        var p = clamp((now - t0) / 380, 0, 1);
+        foldT = s0 + (1 - s0) * p;
+        slider.value = String(Math.round(foldT * 100));
+        var info = drawCubeNetSVG();
+        if (p < 1) rafId = requestAnimationFrame(tick);
+        else {
+          pill.textContent = info.valid ? "折叠成功：6 面无重叠闭合（可左右旋转预览）" : "发现面重叠，无法闭合正方体！";
+          pill.className = info.valid ? "geo-pill ok" : "geo-pill warn";
+          unlockAnswers("3D 折叠验证完成！请选出正确答案：");
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    });
+    var unfoldBtn = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-unfold-btn", text: "🗺️ 展开 2D" });
+    unfoldBtn.addEventListener("click", function () { Kit.sfx.tap(); foldT = 0; slider.value = "0"; drawCubeNetSVG(); });
+    var rotL = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-rot-left", text: "↺ 左转" });
+    rotL.addEventListener("click", function () { yaw -= 30; drawCubeNetSVG(); });
+    var rotR = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-rot-right", text: "↻ 右转" });
+    rotR.addEventListener("click", function () { yaw += 30; drawCubeNetSVG(); });
+
+    drawCubeNetSVG();
+    arena.appendChild(wrap);
+    arena.appendChild(Kit.h("div", { class: "geo-ctrl-row" }, [
+      foldBtn, unfoldBtn, rotL, rotR,
+      Kit.h("div", { class: "geo-slider-wrap" }, [Kit.h("label", { text: "折叠" }), slider]),
+      pill
+    ]));
+  }
+
+  /* =========================================================================
+   * 教具 4：阿基米德排水体积量筒（volume_water_lab）
+   * ========================================================================= */
+  function renderVolumeLabRound(r) {
+    var sub = r.subtype;
+    var stepLabel = sub === "water_displacement" ? "把物体投入刻度量筒观察水位"
+      : (sub === "cuboid_volume" ? "逐层铺满单位正方体" : "倾倒液体完成体积单位换算");
+    var lockText = sub === "water_displacement" ? "🔒 先点击「投入量筒」观察液面上升，再算出体积"
+      : (sub === "cuboid_volume" ? "🔒 先点击「铺满一层 / 一键叠满」搭出长方体" : "🔒 先点击「倾倒换算」观察两个容器刻度对照");
+
+    var ui = buildRoundScaffold(r, "mode-volume", stepLabel, lockText, function () { renderVolumeLabRound(r); });
+    var arena = ui.arena;
+
+    var wrap = Kit.h("div", { class: "geo-svg-wrap" });
+    var svg = svgEl("svg", { viewBox: "0 0 520 220", "aria-label": "阿基米德排水体积量筒实验台" });
+    wrap.appendChild(svg);
+    var pill = Kit.h("span", { class: "geo-pill info", testid: "geo-vol-readout", text: "准备实验" });
+
+    if (sub === "water_displacement") {
+      var cap = r.capacity_ml, v1 = r.initial_ml, objV = r.object_volume_ml, cnt = r.object_count || 1;
+      var v2 = v1 + objV * cnt;
+      var objName = r.object_name || "神秘宝石";
+      var objKind = r.object_kind || "gem";
+      var dropped = 0; // 已投入数量
+      var animDrop = 0; // 0..1 液面过渡
+
+      function drawCylinder() {
+        svg.innerHTML = "";
+        var curMl = v1 + objV * dropped * animDrop;
+        var cx = 290, topY = 26, botY = 188, cylW = 112, cylH = botY - topY;
+        var yOf = function (ml) { return botY - (ml / cap) * (cylH - 12); };
+
+        // 左侧实验托盘与待投入物体
+        svg.appendChild(svgEl("rect", { x: 46, y: 162, width: 150, height: 14, rx: 7, fill: "#d4a66a", stroke: "#8f632e", "stroke-width": 2 }));
+        svg.appendChild(svgText(121, 192, "待测：" + objName + (cnt > 1 ? " ×" + cnt : ""), { fill: "#285d53", "font-size": 12.5, "font-weight": 900 }));
+
+        function drawObjShape(x, y, sz) {
+          if (objKind === "cube") {
+            return svgEl("rect", { x: x - sz, y: y - sz, width: sz * 2, height: sz * 2, rx: 3, fill: "#e8a54b", stroke: "#8f5914", "stroke-width": 2 });
+          }
+          if (objKind === "crown") {
+            return svgEl("polygon", {
+              points: (x - sz) + "," + (y + sz * 0.7) + " " + (x - sz) + "," + (y - sz * 0.5) + " " + (x - sz * 0.3) + "," + (y + 2) + " " + x + "," + (y - sz * 0.9) + " " + (x + sz * 0.3) + "," + (y + 2) + " " + (x + sz) + "," + (y - sz * 0.5) + " " + (x + sz) + "," + (y + sz * 0.7),
+              fill: "#f4c430", stroke: "#996c00", "stroke-width": 2
+            });
+          }
+          if (objKind === "stone") {
+            return svgEl("ellipse", { cx: x, cy: y, rx: sz * 1.15, ry: sz * 0.82, fill: "#8c9aa6", stroke: "#48545e", "stroke-width": 2 });
+          }
+          // gem / shell
+          return svgEl("polygon", {
+            points: x + "," + (y - sz) + " " + (x + sz) + "," + (y - sz * 0.2) + " " + (x + sz * 0.6) + "," + (y + sz) + " " + (x - sz * 0.6) + "," + (y + sz) + " " + (x - sz) + "," + (y - sz * 0.2),
+            fill: "#eb6b96", stroke: "#9c2552", "stroke-width": 2
+          });
+        }
+
+        // 未投入物体画在托盘上，已投入物体沉在量筒底
+        for (var i = 0; i < cnt; i++) {
+          if (i < dropped) {
+            var bx = cx + 28 + (i % 3) * 28;
+            var by = botY - 14 - Math.floor(i / 3) * 18;
+            svg.appendChild(drawObjShape(bx, by, 11));
+          } else {
+            var tx = 80 + (i % 3) * 40;
+            var ty = 144 - Math.floor(i / 3) * 24;
+            svg.appendChild(drawObjShape(tx, ty, 13));
+          }
+        }
+
+        // 量筒水柱
+        var wY = yOf(curMl);
+        svg.appendChild(svgEl("rect", {
+          x: cx + 4, y: wY, width: cylW - 8, height: Math.max(2, botY - wY),
+          fill: "rgba(56,189,214,.46)", rx: 4
+        }));
+        svg.appendChild(svgEl("ellipse", {
+          cx: cx + cylW / 2, cy: wY, rx: (cylW - 8) / 2, ry: 4.5,
+          fill: "rgba(116,225,245,.72)", stroke: "#1888a3", "stroke-width": 1.6
+        }));
+
+        // V1 初始液面红色虚线基准
+        var y1 = yOf(v1);
+        svg.appendChild(svgEl("line", { x1: cx - 10, y1: y1, x2: cx + cylW + 10, y2: y1, stroke: "#d45b3e", "stroke-width": 2, "stroke-dasharray": "5 3" }));
+        svg.appendChild(svgText(cx - 42, y1, "V₁=" + v1 + "mL", { fill: "#b83624", "font-size": 11.5, "font-weight": 900 }));
+
+        // 量筒玻璃外壳
+        svg.appendChild(svgEl("rect", {
+          x: cx, y: topY, width: cylW, height: cylH, rx: 10,
+          fill: "none", stroke: "#2b6f75", "stroke-width": 3.2
+        }));
+        // 刻度尺（5 等分主刻度）
+        for (var k = 0; k <= 5; k++) {
+          var tickMl = Math.round(cap * k / 5);
+          var ty2 = yOf(tickMl);
+          svg.appendChild(svgEl("line", { x1: cx + cylW - 14, y1: ty2, x2: cx + cylW, y2: ty2, stroke: "#1e555b", "stroke-width": 1.8 }));
+          svg.appendChild(svgText(cx + cylW + 26, ty2, tickMl + "mL", { fill: "#1e555b", "font-size": 10.5, "font-weight": 800 }));
+        }
+
+        // 当前液面 V2 读数标牌
+        if (dropped > 0 && animDrop >= 0.9) {
+          var y2 = yOf(curMl);
+          svg.appendChild(svgEl("rect", { x: cx + cylW + 52, y: y2 - 12, width: 82, height: 24, rx: 10, fill: "#2d8554" }));
+          svg.appendChild(svgText(cx + cylW + 93, y2, "V₂=" + Math.round(curMl) + "mL", { fill: "#fff", "font-size": 11.5, "font-weight": 900 }));
+        }
+      }
+
+      var dropBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-drop-btn", text: "💧 投入量筒测量" });
+      dropBtn.addEventListener("click", function () {
+        if (dropped >= cnt) return;
+        Kit.sfx.whoosh();
+        dropped = cnt;
+        stopAnim();
+        var t0 = performance.now();
+        function tick(now) {
+          animDrop = clamp((now - t0) / 380, 0, 1);
+          drawCylinder();
+          if (animDrop < 1) rafId = requestAnimationFrame(tick);
+          else {
+            pill.textContent = "液面由 " + v1 + " mL 上升到 " + v2 + " mL（ΔV = " + (v2 - v1) + " mL）";
+            pill.className = "geo-pill ok";
+            unlockAnswers("排水水位读数完成！选出正确答案：");
+          }
+        }
+        rafId = requestAnimationFrame(tick);
+      });
+
+      pill.textContent = "初始水位 V₁ = " + v1 + " mL（量程 " + cap + " mL）";
+      drawCylinder();
+      arena.appendChild(wrap);
+      arena.appendChild(Kit.h("div", { class: "geo-ctrl-row" }, [dropBtn, pill]));
+      return;
+    }
+
+    if (sub === "cuboid_volume") {
+      var L = r.length, W = r.width, H = r.height, unit = r.unit || "cm";
+      var layers = 1;
+
+      function drawCubeLayers() {
+        svg.innerHTML = "";
+        var maxSide = Math.max(L, W, H, 3);
+        var sc = Math.min(28, Math.floor(138 / maxSide));
+        var ox = 250, oy = 178;
+        var iso = function (x, y, z) {
+          return { x: ox + (x - y) * sc * 0.86, y: oy - z * sc * 0.92 - (x + y) * sc * 0.42 };
+        };
+
+        // 限制渲染网格上限避免超大 L*W*H 卡顿（视觉最多 6×6×5 缩放格，文字标注真实尺寸）
+        var vL = Math.min(L, 6), vW = Math.min(W, 6), vH = Math.min(H, 5);
+        var vLayers = Math.max(1, Math.round(layers * vH / H));
+
+        for (var z = 0; z < vLayers; z++) {
+          for (var y = vW - 1; y >= 0; y--) {
+            for (var x = vL - 1; x >= 0; x--) {
+              var p000 = iso(x, y, z), p100 = iso(x + 1, y, z), p110 = iso(x + 1, y + 1, z), p010 = iso(x, y + 1, z);
+              var p001 = iso(x, y, z + 1), p101 = iso(x + 1, y, z + 1), p111 = iso(x + 1, y + 1, z + 1), p011 = iso(x, y + 1, z + 1);
+              svg.appendChild(svgEl("polygon", {
+                points: [p001, p101, p111, p011].map(function (p) { return p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" "),
+                fill: "#ffd166", stroke: "#996515", "stroke-width": 1.1
+              }));
+              svg.appendChild(svgEl("polygon", {
+                points: [p000, p100, p101, p001].map(function (p) { return p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" "),
+                fill: "#f0a53a", stroke: "#996515", "stroke-width": 1.1
+              }));
+              svg.appendChild(svgEl("polygon", {
+                points: [p000, p010, p011, p001].map(function (p) { return p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" "),
+                fill: "#d48422", stroke: "#996515", "stroke-width": 1.1
+              }));
+            }
+          }
+        }
+        svg.appendChild(svgText(260, 206, "长=" + L + unit + " · 宽=" + W + unit + "（每层 " + (L * W) + " 个） · 已叠 " + layers + "/" + H + " 层", {
+          fill: "#1f5e53", "font-size": 12.5, "font-weight": 900
+        }));
+      }
+
+      var addLayerBtn = Kit.h("button", { type: "button", class: "gbtn sky", testid: "geo-layer-btn", text: "➕ 再叠一层" });
+      addLayerBtn.addEventListener("click", function () {
+        Kit.sfx.step(layers + 1);
+        if (layers < H) layers += 1;
+        drawCubeLayers();
+        pill.textContent = "已叠 " + layers + " / " + H + " 层，每层 " + L + "×" + W + " = " + (L * W) + " 个";
+        if (layers >= H) {
+          pill.className = "geo-pill ok";
+          unlockAnswers("全部 " + H + " 层已叠满！算出总体积：");
+        }
+      });
+      var fillBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-fill-cubes-btn", text: "🧱 一键叠满 " + H + " 层" });
+      fillBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        layers = H;
+        drawCubeLayers();
+        pill.textContent = "共 " + H + " 层 × 每层 " + (L * W) + " 个单位立方体！";
+        pill.className = "geo-pill ok";
+        unlockAnswers("长方体叠层完成！选出体积答案：");
+      });
+
+      pill.textContent = "第 1 层已铺 " + L + "×" + W + " = " + (L * W) + " 个小正方体，目标 " + H + " 层";
+      drawCubeLayers();
+      arena.appendChild(wrap);
+      arena.appendChild(Kit.h("div", { class: "geo-ctrl-row" }, [addLayerBtn, fillBtn, pill]));
+      return;
+    }
+
+    // unit_convert 体积与容积单位换算
+    var poured = false;
+    function drawConvertSVG() {
+      svg.innerHTML = "";
+      // 左容器
+      svg.appendChild(svgEl("rect", { x: 64, y: 42, width: 136, height: 126, rx: 14, fill: poured ? "rgba(56,189,214,.14)" : "rgba(56,189,214,.55)", stroke: "#1f6f78", "stroke-width": 3 }));
+      svg.appendChild(svgText(132, 102, String(r.value) + " " + r.from_unit, { fill: "#12454c", "font-size": 19, "font-weight": 900 }));
+      svg.appendChild(svgText(132, 188, "原容器（" + r.from_unit + "）", { fill: "#285d53", "font-size": 12.5, "font-weight": 800 }));
+
+      // 中间换算桥梁
+      svg.appendChild(svgEl("line", { x1: 210, y1: 105, x2: 310, y2: 105, stroke: poured ? "#2d8554" : "#8fb3b8", "stroke-width": 4, "stroke-dasharray": poured ? "none" : "6 4" }));
+      svg.appendChild(svgEl("polygon", { points: "306,96 322,105 306,114", fill: poured ? "#2d8554" : "#8fb3b8" }));
+      svg.appendChild(svgEl("rect", { x: 214, y: 64, width: 92, height: 28, rx: 10, fill: "#fff7e2", stroke: "#d9a23b", "stroke-width": 1.8 }));
+      svg.appendChild(svgText(260, 78, "进率 1000 / 1", { fill: "#7a4e0c", "font-size": 11.5, "font-weight": 900 }));
+
+      // 右容器
+      svg.appendChild(svgEl("rect", { x: 326, y: 42, width: 136, height: 126, rx: 14, fill: poured ? "rgba(77,168,118,.48)" : "rgba(255,255,255,.6)", stroke: "#2b7a4b", "stroke-width": 3 }));
+      svg.appendChild(svgText(394, 102, poured ? ("？ " + r.to_unit) : "等待倾倒", { fill: "#174f30", "font-size": 18, "font-weight": 900 }));
+      svg.appendChild(svgText(394, 188, "目标容器（" + r.to_unit + "）", { fill: "#285d53", "font-size": 12.5, "font-weight": 800 }));
+      svg.appendChild(svgText(260, 210, "核心换算：1 m³ = 1000 dm³，1 dm³ = 1 L = 1000 cm³ = 1000 mL", { fill: "#285d53", "font-size": 11.5, "font-weight": 800 }));
+    }
+
+    var pourBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-pour-btn", text: "🧪 倾倒换算单位" });
+    pourBtn.addEventListener("click", function () {
+      Kit.sfx.whoosh();
+      poured = true;
+      drawConvertSVG();
+      pill.textContent = "已把 " + r.value + " " + r.from_unit + " 倒入 " + r.to_unit + " 容器！";
+      pill.className = "geo-pill ok";
+      unlockAnswers("单位倾倒完成！选出换算后的正确数值：");
+    });
+
+    pill.textContent = "记住：1 L = 1 dm³ = 1000 mL = 1000 cm³";
+    drawConvertSVG();
+    arena.appendChild(wrap);
+    arena.appendChild(Kit.h("div", { class: "geo-ctrl-row" }, [pourBtn, pill]));
+  }
+
+  /* =========================================================================
+   * 回合分发、通关结算与 StageBridge 接入
+   * ========================================================================= */
+  function renderRound() {
+    if (!cfg || !cfg.rounds[roundIdx]) return;
+    var r = cfg.rounds[roundIdx];
+    if (cfg.mode === "protractor_angle") renderProtractorRound(r);
+    else if (cfg.mode === "area_cut_fill") renderAreaCutFillRound(r);
+    else if (cfg.mode === "net_3d_folder") renderNet3DRound(r);
+    else if (cfg.mode === "volume_water_lab") renderVolumeLabRound(r);
+
+    Kit.emit("stage.progress", {
+      template: "geometry_sandbox",
+      mode: cfg.mode,
+      step: roundIdx + 1,
+      total_steps: cfg.rounds.length
+    });
+    if (roundIdx === 0 && cfg.intro) {
+      Kit.speak(cfg.intro, "zh-CN");
+    }
+  }
+
+  function finishAll() {
+    if (completed) return;
+    completed = true;
+    stopAnim();
+    Kit.confetti(36);
+    Kit.sfx.ok();
+    Kit.progress(cfg.rounds.length, cfg.rounds.length);
+    var msg = cfg.takeaway || "太棒啦！全部几何空间实验都完成啦！";
+    Kit.speak(msg, "zh-CN");
+    run.finish({
+      template: "geometry_sandbox",
+      mode: cfg.mode,
+      title: cfg.title,
+      rounds: cfg.rounds.length
+    });
+  }
+
+  function normalize(a) {
+    a = Kit.isObj(a) ? a : {};
+    var mode = MODE_DEFAULTS[a.mode] ? a.mode : "protractor_angle";
+    var def = MODE_DEFAULTS[mode];
+    var rounds = Kit.arr(a.rounds, 8).filter(Kit.isObj);
+    if (!rounds.length) {
+      rounds = [{
+        subtype: "measure_angle",
+        prompt: "对齐透明量角器，测一测这个角是多少度？",
+        angle_deg: 60,
+        base_rotation_deg: 0,
+        answer: "60°",
+        choices: ["45°", "60°", "120°"],
+        formula: "测得 60°（锐角）",
+        hint: "点「一键对齐顶点与0°线」测量！",
+        explanation: "量角器中心对齐顶点、零刻度线对齐一边，指向 60°！"
+      }];
+    }
+    return {
+      mode: mode,
+      title: Kit.str(a.title, def.title, 44),
+      theme: a.theme || "ocean",
+      intro: Kit.str(a.intro, def.intro, 160),
+      takeaway: Kit.str(a.takeaway, def.takeaway, 160),
+      rounds: rounds,
+      idleSec: a.idle_sec,
+      voice: a.voice !== false
+    };
+  }
+
+  function init(a) {
+    argsRaw = a;
+    stopAnim();
+    if (run) run.dispose();
+    cfg = normalize(a);
+    roundIdx = 0;
+    completed = false;
+    advancing = false;
+    activeState = {};
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    Kit.$("badge-text").textContent = cfg.title;
+    run = new Kit.Run("geometry_sandbox", { idleSec: cfg.idleSec });
+
+    renderRound();
+
+    Kit.VoiceCall.on("transcript", function (tr) {
+      var txt = String((tr && tr.transcript) || "");
+      if (!txt || completed) return;
+      if (/重玩|再来一次/.test(txt)) { init(argsRaw || {}); return; }
+      if (/提示|帮帮我|怎么玩/.test(txt)) { act("show_hint", {}); return; }
+      if (/朗读|读一遍|念一遍/.test(txt)) { act("read_aloud", {}); }
+    });
+
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "geometry_sandbox", mode: cfg.mode, rounds: cfg.rounds.length });
+  }
+
+  function act(action, p) {
+    if (!cfg) return;
+    if (action === "show_hint" || action === "highlight_steps") {
+      run.hint();
+      var r = cfg.rounds[roundIdx] || {};
+      var msg = r.hint || "先动手操作上方几何教具，观察实验现象后再选答案！";
+      Kit.say(msg, { text: msg, speak: true });
+      var primary = main.querySelector(".geo-arena .gbtn:not(:disabled), .geo-choice:not(:disabled)");
+      if (primary) { primary.classList.add("glow"); Kit.hop(primary); }
+    } else if (action === "read_aloud") {
+      var rb = main.querySelector('[data-testid="geo-read-btn"]');
+      if (rb) rb.click();
+    } else if (action === "ai_comment" && p && p.text) {
+      var txt = String(p.text).slice(0, 120);
+      Kit.say(txt, { text: txt, speak: true });
+    } else if (action === "celebrate") {
+      Kit.confetti(28); Kit.sfx.ok(); Kit.flash("几何空间小大师！");
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  window.__geometrySandbox = {
+    getState: function () {
+      return {
+        mode: cfg ? cfg.mode : null,
+        roundIdx: roundIdx,
+        totalRounds: cfg ? cfg.rounds.length : 0,
+        completed: completed,
+        roundState: Object.assign({}, activeState)
+      };
+    },
+    foldCubeNet: foldCubeNet
+  };
+
+  Kit.chrome("几何空间沙盒");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

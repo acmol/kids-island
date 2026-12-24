@@ -1,0 +1,2863 @@
+{
+  "weeks": [
+    {
+      "week": 97,
+      "title": "几何空间沙盒 ① · 周长平移与多边形面积割补（G3–G5）",
+      "lessons": [
+        {
+          "id": "geo-g3-area-01",
+          "title": "凹形花园平移补全求周长",
+          "subtitle": "把凹进去的线段向外平移，神奇补成完整长方形求周长！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.perimeter_area_cut_fill",
+              "math.three_views_symmetry_motion"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "area_cut_fill"
+            ]
+          },
+          "args": {
+            "mode": "area_cut_fill",
+            "title": "凹形花园平移补全求周长",
+            "theme": "meadow",
+            "intro": "凹形小花园的边弯弯曲曲，用平移魔法把凹边推出去变成长方形！",
+            "takeaway": "凹形拐角线段向外平移不改变总长度，周长 = (总长 + 总宽) × 2！",
+            "rounds": [
+              {
+                "subtype": "perimeter_shift",
+                "ask": "perimeter",
+                "unit": "m",
+                "outer_w": 8,
+                "outer_h": 5,
+                "cut_w": 3,
+                "cut_h": 2,
+                "prompt": "把右上角凹进去的两条边向外平移补成长方形，总长 8 m、总宽 5 m，这个 L 形花园的周长是多少 m？",
+                "answer": "26",
+                "choices": [
+                  "21",
+                  "26",
+                  "34"
+                ],
+                "formula": "周长 = (8 + 5) × 2 = 26 m",
+                "hint": "点「平移凹边补成长方形」，看看补齐后的长方形长和宽分别是多少！",
+                "explanation": "凹角两条边平移后正好补齐长方形，周长 = (8 + 5) × 2 = 26 m！"
+              },
+              {
+                "subtype": "perimeter_shift",
+                "ask": "perimeter",
+                "unit": "cm",
+                "outer_w": 10,
+                "outer_h": 6,
+                "cut_w": 4,
+                "cut_h": 2,
+                "prompt": "一个缺角相框总长 10 cm、总宽 6 cm（右上缺 4×2），平移凹边后周长是多少 cm？",
+                "answer": "32",
+                "choices": [
+                  "26",
+                  "32",
+                  "44"
+                ],
+                "formula": "周长 = (10 + 6) × 2 = 32 cm",
+                "hint": "平移不增减边长，直接算 10×6 完整长方形的周长！",
+                "explanation": "把 4 cm 和 2 cm 凹边平移出去后成为 10×6 长方形，周长 = (10+6)×2 = 32 cm！"
+              },
+              {
+                "subtype": "perimeter_shift",
+                "ask": "perimeter",
+                "unit": "m",
+                "outer_w": 12,
+                "outer_h": 7,
+                "cut_w": 5,
+                "cut_h": 3,
+                "prompt": "操场看台总长 12 m、总宽 7 m，缺口 5 m × 3 m，平移补全后外围周长是多少 m？",
+                "answer": "38",
+                "choices": [
+                  "32",
+                  "38",
+                  "54"
+                ],
+                "formula": "周长 = (12 + 7) × 2 = 38 m",
+                "hint": "拖动平移滑块补齐长方形，再用 (长+宽)×2 算周长！",
+                "explanation": "平移补全后是长 12 m、宽 7 m 的长方形，周长 = (12 + 7) × 2 = 38 m！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g3-area-02",
+          "title": "缺角菜地补全减法求面积",
+          "subtitle": "先算大长方形面积，再减去缺角小长方形面积！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.perimeter_area_cut_fill",
+              "math.polygon_area_transformation"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "area_cut_fill"
+            ]
+          },
+          "args": {
+            "mode": "area_cut_fill",
+            "title": "缺角菜地补全减法求面积",
+            "theme": "meadow",
+            "intro": "求缺角图形的面积时，用大长方形减去缺口最快捷！",
+            "takeaway": "添补法求面积：缺角图形面积 = 大长方形面积 − 缺口面积！",
+            "rounds": [
+              {
+                "subtype": "perimeter_shift",
+                "ask": "area",
+                "unit": "m",
+                "outer_w": 8,
+                "outer_h": 5,
+                "cut_w": 3,
+                "cut_h": 2,
+                "prompt": "大长方形长 8 m、宽 5 m，右上角缺了 3 m × 2 m，绿色菜地的面积是多少 m²？",
+                "answer": "34",
+                "choices": [
+                  "26",
+                  "34",
+                  "40"
+                ],
+                "formula": "S = 8×5 − 3×2 = 40 − 6 = 34 m²",
+                "hint": "点「平移凹边补成长方形」，看到大面积 40 减去缺口 6！",
+                "explanation": "大长方形 8×5 = 40 m²，减去缺角 3×2 = 6 m²，面积是 34 m²！"
+              },
+              {
+                "subtype": "perimeter_shift",
+                "ask": "area",
+                "unit": "cm",
+                "outer_w": 9,
+                "outer_h": 6,
+                "cut_w": 4,
+                "cut_h": 3,
+                "prompt": "长 9 cm、宽 6 cm 的卡片剪掉 4 cm × 3 cm 一角，剩余面积是多少 cm²？",
+                "answer": "42",
+                "choices": [
+                  "36",
+                  "42",
+                  "54"
+                ],
+                "formula": "S = 9×6 − 4×3 = 54 − 12 = 42 cm²",
+                "hint": "先算 9×6=54，再减去剪掉的 4×3=12！",
+                "explanation": "54 − 12 = 42 cm²，添补相减法又快又准！"
+              },
+              {
+                "subtype": "composite_split",
+                "op": "add",
+                "unit": "m",
+                "w1": 5,
+                "h1": 4,
+                "w2": 3,
+                "h2": 2,
+                "prompt": "把两块相邻花坛用虚线分割开：甲块 5×4 m²，乙块 3×2 m²，总面积是多少 m²？",
+                "answer": "26",
+                "choices": [
+                  "20",
+                  "26",
+                  "32"
+                ],
+                "formula": "S = 5×4 + 3×2 = 20 + 6 = 26 m²",
+                "hint": "点「虚线分割成两块长方形」，分别算出甲、乙面积再相加！",
+                "explanation": "甲块 20 m² 加上乙块 6 m²，合起来总面积 26 m²！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g3-area-03",
+          "title": "田园组合图形分割与挖空",
+          "subtitle": "学会「分割相加」与「挖空相减」两种组合面积妙招！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade3_down",
+              "grade5_up"
+            ],
+            "age_range": "8-10",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.perimeter_area_cut_fill",
+              "math.polygon_area_transformation"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "area_cut_fill"
+            ]
+          },
+          "args": {
+            "mode": "area_cut_fill",
+            "title": "田园组合图形分割与挖空",
+            "theme": "forest",
+            "intro": "遇到复杂组合图形别发慌，分割成熟悉的长方形就能轻松算出面积！",
+            "takeaway": "组合图形面积两大法宝：拼接用「分割相加」，中空用「外框减挖空」！",
+            "rounds": [
+              {
+                "subtype": "composite_split",
+                "op": "add",
+                "unit": "cm",
+                "w1": 6,
+                "h1": 5,
+                "w2": 4,
+                "h2": 3,
+                "prompt": "把拼合木板沿虚线切开：甲块 6×5 cm，乙块 4×3 cm，总面积是多少 cm²？",
+                "answer": "42",
+                "choices": [
+                  "30",
+                  "42",
+                  "48"
+                ],
+                "formula": "S = 6×5 + 4×3 = 30 + 12 = 42 cm²",
+                "hint": "点分割按钮把两块分开，30 + 12 等于多少？",
+                "explanation": "6×5=30，4×3=12，相加得到 42 cm²！"
+              },
+              {
+                "subtype": "composite_split",
+                "op": "sub",
+                "unit": "m",
+                "w1": 10,
+                "h1": 7,
+                "w2": 4,
+                "h2": 3,
+                "prompt": "10 m × 7 m 的大草坪正中挖出一个 4 m × 3 m 的小水池，草坪实际面积是多少 m²？",
+                "answer": "58",
+                "choices": [
+                  "52",
+                  "58",
+                  "70"
+                ],
+                "formula": "S = 10×7 − 4×3 = 70 − 12 = 58 m²",
+                "hint": "点「标出外框与挖空块」，用大长方形 70 减去水池 12！",
+                "explanation": "70 − 12 = 58 m²，挖空面积要从外框中减去！"
+              },
+              {
+                "subtype": "composite_split",
+                "op": "sub",
+                "unit": "cm",
+                "w1": 12,
+                "h1": 8,
+                "w2": 6,
+                "h2": 4,
+                "prompt": "12 cm × 8 cm 的相框中间挖空 6 cm × 4 cm 放照片，相框边框面积是多少 cm²？",
+                "answer": "72",
+                "choices": [
+                  "64",
+                  "72",
+                  "96"
+                ],
+                "formula": "S = 12×8 − 6×4 = 96 − 24 = 72 cm²",
+                "hint": "先算外框 12×8=96，再减中间挖空 6×4=24！",
+                "explanation": "96 − 24 = 72 cm²，相框边框面积是 72 cm²！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g5-area-04",
+          "title": "平行四边形一剪变长方形",
+          "subtitle": "沿高剪下直角三角形，向右平移拼成长方形推导面积公式！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.polygon_area_transformation",
+              "math.perimeter_area_cut_fill"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "area_cut_fill"
+            ]
+          },
+          "args": {
+            "mode": "area_cut_fill",
+            "title": "平行四边形一剪变长方形",
+            "theme": "meadow",
+            "intro": "挥动小剪刀沿高剪开平行四边形，平移拼合后发现它和长方形一样大！",
+            "takeaway": "平行四边形剪拼成长方形：底变成长，高变成宽，面积 S = 底 × 高！",
+            "rounds": [
+              {
+                "subtype": "parallelogram_cut",
+                "unit": "cm",
+                "base": 6,
+                "height": 4,
+                "offset": 2,
+                "prompt": "沿高剪下左侧直角三角形并向右平移拼成长方形，底=6 cm、高=4 cm，面积是多少 cm²？",
+                "answer": "24",
+                "choices": [
+                  "20",
+                  "24",
+                  "28"
+                ],
+                "formula": "S = 底 × 高 = 6 × 4 = 24 cm²",
+                "hint": "先点「① 沿高剪切」，再点「② 平移拼成长方形」！",
+                "explanation": "拼成的长方形长 6 cm、宽 4 cm，面积 = 6 × 4 = 24 cm²！"
+              },
+              {
+                "subtype": "parallelogram_cut",
+                "unit": "m",
+                "base": 8,
+                "height": 5,
+                "offset": 2,
+                "prompt": "平行四边形停车位底 8 m、高 5 m，剪拼转化成长方形后面积是多少 m²？",
+                "answer": "40",
+                "choices": [
+                  "36",
+                  "40",
+                  "45"
+                ],
+                "formula": "S = 底 × 高 = 8 × 5 = 40 m²",
+                "hint": "沿高剪切再平移，长方形的长=8、宽=5！",
+                "explanation": "底 8 m 乘以对应高 5 m，面积是 40 m²！"
+              },
+              {
+                "subtype": "parallelogram_cut",
+                "unit": "cm",
+                "base": 9,
+                "height": 6,
+                "offset": 3,
+                "prompt": "底为 9 cm、高为 6 cm 的倾斜平行四边形，割补拼成长方形后的面积是多少 cm²？",
+                "answer": "54",
+                "choices": [
+                  "48",
+                  "54",
+                  "60"
+                ],
+                "formula": "S = 底 × 高 = 9 × 6 = 54 cm²",
+                "hint": "无论斜边多斜，拼成长方形后只看底和高！",
+                "explanation": "割补不改变面积，9 × 6 = 54 cm²！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g5-area-05",
+          "title": "平行四边形底高割补进阶",
+          "subtitle": "挑战不同倾斜度平行四边形，牢记「面积只看底与对应高」！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.polygon_area_transformation",
+              "math.lines_angles_triangles_quads"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "area_cut_fill"
+            ]
+          },
+          "args": {
+            "mode": "area_cut_fill",
+            "title": "平行四边形底高割补进阶",
+            "theme": "forest",
+            "intro": "同样底和高的平行四边形哪怕歪斜角度不同，剪拼后的面积都完全相等！",
+            "takeaway": "等底等高的平行四边形面积相等，计算必须用底乘对应的高！",
+            "rounds": [
+              {
+                "subtype": "parallelogram_cut",
+                "unit": "cm",
+                "base": 7,
+                "height": 6,
+                "offset": 3,
+                "prompt": "平行四边形底 7 cm、高 6 cm（偏斜 3 cm），剪拼后面积是多少 cm²？",
+                "answer": "42",
+                "choices": [
+                  "36",
+                  "42",
+                  "49"
+                ],
+                "formula": "S = 7 × 6 = 42 cm²",
+                "hint": "剪拼成长方形后长为 7、宽为 6，偏斜量不影响面积！",
+                "explanation": "底 × 高 = 7 × 6 = 42 cm²！"
+              },
+              {
+                "subtype": "parallelogram_cut",
+                "unit": "m",
+                "base": 10,
+                "height": 7,
+                "offset": 4,
+                "prompt": "斜拉桥花带底长 10 m、高 7 m，沿高割补成长方形后的面积是多少 m²？",
+                "answer": "70",
+                "choices": [
+                  "64",
+                  "70",
+                  "77"
+                ],
+                "formula": "S = 10 × 7 = 70 m²",
+                "hint": "先剪切再平移，直接算 10 × 7！",
+                "explanation": "10 × 7 = 70 m²，底乘高一步得出！"
+              },
+              {
+                "subtype": "parallelogram_cut",
+                "unit": "dm",
+                "base": 11,
+                "height": 8,
+                "offset": 3,
+                "prompt": "画布底 11 dm、高 8 dm，割补成长方形后面积是多少 dm²？",
+                "answer": "88",
+                "choices": [
+                  "80",
+                  "88",
+                  "96"
+                ],
+                "formula": "S = 11 × 8 = 88 dm²",
+                "hint": "拼成长 11、宽 8 的长方形！",
+                "explanation": "S = 11 × 8 = 88 dm²！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g5-area-06",
+          "title": "双胞胎三角形拼合推导",
+          "subtitle": "复制一个全等三角形旋转 180° 拼成平行四边形，秒懂为什么要 ÷2！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.polygon_area_transformation",
+              "math.lines_angles_triangles_quads"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "area_cut_fill"
+            ]
+          },
+          "args": {
+            "mode": "area_cut_fill",
+            "title": "双胞胎三角形拼合推导",
+            "theme": "meadow",
+            "intro": "两个一模一样的三角形旋转拼合就能变成平行四边形，原来三角形恰好占一半！",
+            "takeaway": "三角形面积 = 底 × 高 ÷ 2，千万别忘记除以 2！",
+            "rounds": [
+              {
+                "subtype": "triangle_double",
+                "unit": "cm",
+                "base": 6,
+                "height": 4,
+                "apex_x": 2,
+                "prompt": "把底 6 cm、高 4 cm 的三角形复制并旋转 180° 拼成平行四边形，原来 1 个三角形面积是多少 cm²？",
+                "answer": "12",
+                "choices": [
+                  "12",
+                  "24",
+                  "10"
+                ],
+                "formula": "S = 6 × 4 ÷ 2 = 12 cm²",
+                "hint": "先点「① 复制全等图形」，再点「② 旋转180°拼合」看平行四边形的一半！",
+                "explanation": "拼成的平行四边形面积 6×4=24，1 个三角形正好是一半 24÷2=12 cm²！"
+              },
+              {
+                "subtype": "triangle_double",
+                "unit": "m",
+                "base": 8,
+                "height": 5,
+                "apex_x": 3,
+                "prompt": "三角帆船的船帆底 8 m、高 5 m，双倍拼合推导后船帆面积是多少 m²？",
+                "answer": "20",
+                "choices": [
+                  "18",
+                  "20",
+                  "40"
+                ],
+                "formula": "S = 8 × 5 ÷ 2 = 20 m²",
+                "hint": "先算拼成平行四边形 8×5=40，再除以 2！",
+                "explanation": "8 × 5 ÷ 2 = 20 m²！"
+              },
+              {
+                "subtype": "triangle_double",
+                "unit": "cm",
+                "base": 9,
+                "height": 6,
+                "apex_x": 5,
+                "prompt": "红领巾模型底 9 cm、高 6 cm，拼合推导出三角形面积是多少 cm²？",
+                "answer": "27",
+                "choices": [
+                  "24",
+                  "27",
+                  "54"
+                ],
+                "formula": "S = 9 × 6 ÷ 2 = 27 cm²",
+                "hint": "9 × 6 = 54，记得 ÷ 2 哦！",
+                "explanation": "两个全等三角形面积 54 cm²，1 个是 54 ÷ 2 = 27 cm²！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g5-area-07",
+          "title": "梯形倒转拼合与综合割补",
+          "subtitle": "把两个全等梯形倒转拼成大平行四边形，推导 (上底+下底)×高÷2！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.polygon_area_transformation",
+              "math.perimeter_area_cut_fill"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "area_cut_fill"
+            ]
+          },
+          "args": {
+            "mode": "area_cut_fill",
+            "title": "梯形倒转拼合与综合割补",
+            "theme": "forest",
+            "intro": "倒转拼合大法对梯形一样灵验！拼出的大平行四边形底正好是上底加下底！",
+            "takeaway": "梯形面积 = (上底 + 下底) × 高 ÷ 2！",
+            "rounds": [
+              {
+                "subtype": "trapezoid_double",
+                "unit": "cm",
+                "top_base": 4,
+                "bottom_base": 8,
+                "height": 5,
+                "top_offset": 2,
+                "prompt": "梯形上底 4 cm、下底 8 cm、高 5 cm，复制倒转 180° 拼合后，原梯形面积是多少 cm²？",
+                "answer": "30",
+                "choices": [
+                  "25",
+                  "30",
+                  "60"
+                ],
+                "formula": "S = (4 + 8) × 5 ÷ 2 = 30 cm²",
+                "hint": "先复制再旋转 180°，大平行四边形底=4+8=12、高=5，记得 ÷2！",
+                "explanation": "(4 + 8) × 5 ÷ 2 = 12 × 5 ÷ 2 = 30 cm²！"
+              },
+              {
+                "subtype": "trapezoid_double",
+                "unit": "m",
+                "top_base": 3,
+                "bottom_base": 7,
+                "height": 6,
+                "top_offset": 1,
+                "prompt": "水渠横截面是梯形：上底 3 m、下底 7 m、高 6 m，它的面积是多少 m²？",
+                "answer": "30",
+                "choices": [
+                  "24",
+                  "30",
+                  "60"
+                ],
+                "formula": "S = (3 + 7) × 6 ÷ 2 = 30 m²",
+                "hint": "先算上底+下底=10，再乘高 6 后除以 2！",
+                "explanation": "(3 + 7) × 6 ÷ 2 = 30 m²！"
+              },
+              {
+                "subtype": "trapezoid_double",
+                "unit": "cm",
+                "top_base": 5,
+                "bottom_base": 9,
+                "height": 4,
+                "top_offset": 2,
+                "prompt": "舞台幕布为梯形：上底 5 cm、下底 9 cm、高 4 cm，面积是多少 cm²？",
+                "answer": "28",
+                "choices": [
+                  "24",
+                  "28",
+                  "56"
+                ],
+                "formula": "S = (5 + 9) × 4 ÷ 2 = 28 cm²",
+                "hint": "(5 + 9) = 14，14 × 4 ÷ 2 等于多少？",
+                "explanation": "14 × 4 ÷ 2 = 28 cm²，梯形面积公式牢牢掌握啦！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 98,
+      "title": "几何空间沙盒 ② · 透明量角器、画角与三角形内角和（G4）",
+      "lessons": [
+        {
+          "id": "geo-g4-angle-01",
+          "title": "透明量角器对齐测锐角直角",
+          "subtitle": "拖动透明量角器中心对顶点、零刻度对底边，精准量出度数！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.lines_angles_triangles_quads",
+              "math.angles_data_logic_g2"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "protractor_angle"
+            ]
+          },
+          "args": {
+            "mode": "protractor_angle",
+            "title": "透明量角器对齐测锐角直角",
+            "theme": "ocean",
+            "intro": "欢迎来到量角工坊！把半透明量角器对齐顶点和 0° 线，读取射线指向的刻度吧！",
+            "takeaway": "量角两对齐：中心对顶点，0° 刻度线对一边，读出另一边对应的刻度！",
+            "rounds": [
+              {
+                "subtype": "measure_angle",
+                "angle_deg": 45,
+                "base_rotation_deg": 0,
+                "prompt": "把透明量角器对齐红点顶点和蓝色 0° 基准边，量一量这个角是多少度？",
+                "answer": "45°",
+                "choices": [
+                  "30°",
+                  "45°",
+                  "135°"
+                ],
+                "formula": "对齐读刻度 = 45°（锐角）",
+                "hint": "拖动量角器或点「一键对齐顶点与0°线」，看红线指在哪个刻度！",
+                "explanation": "量角器精准对齐后，红射线从 0° 起指向 45°，是一个锐角！"
+              },
+              {
+                "subtype": "measure_angle",
+                "angle_deg": 60,
+                "base_rotation_deg": 0,
+                "prompt": "对齐量角器测一测这个等边三角形一角模型是多少度？",
+                "answer": "60°",
+                "choices": [
+                  "60°",
+                  "90°",
+                  "120°"
+                ],
+                "formula": "对齐读刻度 = 60°（锐角）",
+                "hint": "注意看从 0° 边数起的刻度，不是反方向的 120° 哦！",
+                "explanation": "射线从 0° 边张开 60°，正是等边三角形的每个内角！"
+              },
+              {
+                "subtype": "measure_angle",
+                "angle_deg": 90,
+                "base_rotation_deg": 0,
+                "prompt": "对齐透明量角器测一测这个带着小方格记号的角是多少度？",
+                "answer": "90°",
+                "choices": [
+                  "60°",
+                  "90°",
+                  "100°"
+                ],
+                "formula": "垂直成直角 = 90°",
+                "hint": "对齐后看红色射线是不是笔直指向正上方刻度！",
+                "explanation": "两条边互相垂直，量角器正指 90°，标准直角！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g4-angle-02",
+          "title": "钝角与斜放角量角特训",
+          "subtitle": "面对斜着放的角和钝角，先旋转对齐零刻度线再读数！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.lines_angles_triangles_quads",
+              "math.three_views_symmetry_motion"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "protractor_angle"
+            ]
+          },
+          "args": {
+            "mode": "protractor_angle",
+            "title": "钝角与斜放角量角特训",
+            "theme": "ocean",
+            "intro": "角斜着放也不怕！旋转透明量角器让 0° 线贴住底边，就能看清准确度数！",
+            "takeaway": "无论角朝哪个方向摆放，只要中心对顶点、0° 线对一边就能精准量角！",
+            "rounds": [
+              {
+                "subtype": "measure_angle",
+                "angle_deg": 120,
+                "base_rotation_deg": 0,
+                "prompt": "对齐量角器测一测这个张开很大的角是多少度？",
+                "answer": "120°",
+                "choices": [
+                  "60°",
+                  "120°",
+                  "150°"
+                ],
+                "formula": "90° < 120° < 180°（钝角）",
+                "hint": "它明显大于 90° 直角，读大于 90° 的那一圈刻度！",
+                "explanation": "射线张开超过直角，精准指向 120°（钝角）！"
+              },
+              {
+                "subtype": "measure_angle",
+                "angle_deg": 135,
+                "base_rotation_deg": 15,
+                "prompt": "这个角斜放了 15°，旋转并对齐量角器，测出它实际是多少度？",
+                "answer": "135°",
+                "choices": [
+                  "45°",
+                  "120°",
+                  "135°"
+                ],
+                "formula": "旋转对齐基准边，测得 135°",
+                "hint": "点「一键对齐顶点与0°线」或用逆转/顺转按钮把 0° 线贴齐蓝边！",
+                "explanation": "把量角器旋转 15° 对齐蓝边后，清晰读出 135°！"
+              },
+              {
+                "subtype": "measure_angle",
+                "angle_deg": 150,
+                "base_rotation_deg": 20,
+                "prompt": "对齐斜放角，量一量它的准确度数是多少？",
+                "answer": "150°",
+                "choices": [
+                  "30°",
+                  "130°",
+                  "150°"
+                ],
+                "formula": "旋转对齐测得 150°（钝角）",
+                "hint": "这是一个非常宽的钝角，接近 180° 平角！",
+                "explanation": "对齐 0° 边后红射线指在 150°，非常接近平角！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g4-angle-03",
+          "title": "角的五大家族分类仪",
+          "subtitle": "用透明量角器实测度数，分辨锐角、直角、钝角、平角与周角！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.lines_angles_triangles_quads",
+              "math.angles_data_logic_g2"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "protractor_angle"
+            ]
+          },
+          "args": {
+            "mode": "protractor_angle",
+            "title": "角的五大家族分类仪",
+            "theme": "ocean",
+            "intro": "角有五大家族：锐角、直角、钝角、平角、周角！先量出度数再给它贴分类标签！",
+            "takeaway": "锐角 < 90° = 直角 < 钝角 < 180° = 平角，整整一圈 360° 是周角！",
+            "rounds": [
+              {
+                "subtype": "classify_angle",
+                "angle_deg": 35,
+                "base_rotation_deg": 0,
+                "prompt": "用透明量角器对齐测出度数，判断这个角属于哪一类？",
+                "answer": "锐角",
+                "choices": [
+                  "锐角",
+                  "直角",
+                  "钝角"
+                ],
+                "formula": "35° < 90° → 锐角",
+                "hint": "对齐量角器看看它比 90° 小还是大！",
+                "explanation": "测得 35°，大于 0° 且小于 90°，是锐角！"
+              },
+              {
+                "subtype": "classify_angle",
+                "angle_deg": 180,
+                "base_rotation_deg": 0,
+                "prompt": "对齐量角器，两条射线正好组成一条直线，这叫什么角？",
+                "answer": "平角",
+                "choices": [
+                  "钝角",
+                  "平角",
+                  "周角"
+                ],
+                "formula": "180° = 2 个直角 → 平角",
+                "hint": "量角器整个半圆刚好覆盖 180°！",
+                "explanation": "两边在同一直线上反向伸展，等于 180°，是平角！"
+              },
+              {
+                "subtype": "classify_angle",
+                "angle_deg": 360,
+                "base_rotation_deg": 0,
+                "prompt": "射线整整旋转了一整圈回到起点，用全圆量角器测得 360°，这是什么角？",
+                "answer": "周角",
+                "choices": [
+                  "平角",
+                  "钝角",
+                  "周角"
+                ],
+                "formula": "360° = 2 个平角 = 4 个直角 → 周角",
+                "hint": "整整绕了一周 360°，等于 4 个直角！",
+                "explanation": "旋转一周回到原位是 360°，叫周角！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g4-angle-04",
+          "title": "小小建筑师画角·锐角与直角",
+          "subtitle": "拖动射线手柄或调节度数滑块，在量角器上亲手画出指定角度！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.lines_angles_triangles_quads",
+              "math.three_views_symmetry_motion"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "protractor_angle"
+            ]
+          },
+          "args": {
+            "mode": "protractor_angle",
+            "title": "小小建筑师画角·锐角与直角",
+            "theme": "meadow",
+            "intro": "现在轮到你当小小建筑师啦！拖动橙色射线手柄，按目标度数精准画角！",
+            "takeaway": "画角三步走：先定顶点和底边，对齐量角器找刻度，连线标度数！",
+            "rounds": [
+              {
+                "subtype": "draw_angle",
+                "target_deg": 45,
+                "tolerance_deg": 5,
+                "start_deg": 15,
+                "prompt": "拖动射线或调滑块画出 45° 的屋顶斜角，完成后点「锁角验证」！",
+                "answer": "45°",
+                "choices": [
+                  "30°",
+                  "45°",
+                  "60°"
+                ],
+                "formula": "画出 45°（锐角）",
+                "hint": "调到 45° 附近（±5° 内），再点「锁角验证」！",
+                "explanation": "45° 正好是直角 90° 的一半，画得非常标准！"
+              },
+              {
+                "subtype": "draw_angle",
+                "target_deg": 75,
+                "tolerance_deg": 5,
+                "start_deg": 20,
+                "prompt": "请动手画出 75° 的锐角，点「锁角验证」确认！",
+                "answer": "75°",
+                "choices": [
+                  "65°",
+                  "75°",
+                  "85°"
+                ],
+                "formula": "画出 75° = 45° + 30°（锐角）",
+                "hint": "可以用滑块或 +5° 按钮调到 75°！",
+                "explanation": "75° 小于 90°，是一副三角板 45°+30° 拼出的经典锐角！"
+              },
+              {
+                "subtype": "draw_angle",
+                "target_deg": 90,
+                "tolerance_deg": 5,
+                "start_deg": 35,
+                "prompt": "请为相框拐角画出标准的 90° 直角并锁角验证！",
+                "answer": "90°",
+                "choices": [
+                  "80°",
+                  "90°",
+                  "100°"
+                ],
+                "formula": "画出 90°（直角，垂直符号）",
+                "hint": "把红色射线竖直立在 90° 正中刻度线上！",
+                "explanation": "90° 竖直垂直，出现了专属直角小方框记号！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g4-angle-05",
+          "title": "画钝角、平角与周角挑战",
+          "subtitle": "突破 90°，挑战画出 120° 钝角、180° 平角与 360° 周角！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.lines_angles_triangles_quads",
+              "math.three_views_symmetry_motion"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "protractor_angle"
+            ]
+          },
+          "args": {
+            "mode": "protractor_angle",
+            "title": "画钝角、平角与周角挑战",
+            "theme": "ocean",
+            "intro": "继续画角进阶挑战：拉动射线越过 90°，画出宏伟的钝角、平角与周角！",
+            "takeaway": "钝角在 90°~180° 之间，180° 是平角，360° 绕满整圆成周角！",
+            "rounds": [
+              {
+                "subtype": "draw_angle",
+                "target_deg": 120,
+                "tolerance_deg": 5,
+                "start_deg": 40,
+                "prompt": "拖动射线画出 120° 的蜂巢正六边形内角并锁角验证！",
+                "answer": "120°",
+                "choices": [
+                  "105°",
+                  "120°",
+                  "135°"
+                ],
+                "formula": "画出 120° = 90° + 30°（钝角）",
+                "hint": "把度数调到 120° 后点「锁角验证」！",
+                "explanation": "120° 是标准钝角，也是正六边形蜂巢每个内角的度数！"
+              },
+              {
+                "subtype": "draw_angle",
+                "target_deg": 180,
+                "tolerance_deg": 5,
+                "start_deg": 60,
+                "prompt": "把射线一直拉平到左侧水平线，画出 180° 平角并验证！",
+                "answer": "180°",
+                "choices": [
+                  "150°",
+                  "180°",
+                  "200°"
+                ],
+                "formula": "画出 180°（平角 = 2 个直角）",
+                "hint": "把滑块拉到最右 180°，两条射线成一条直线！",
+                "explanation": "180° 平角正好等于 2 个 90° 直角！"
+              },
+              {
+                "subtype": "draw_angle",
+                "target_deg": 360,
+                "tolerance_deg": 5,
+                "start_deg": 90,
+                "prompt": "把射线绕着圆心转满一整圈，画出 360° 周角并锁角验证！",
+                "answer": "360°",
+                "choices": [
+                  "180°",
+                  "270°",
+                  "360°"
+                ],
+                "formula": "画出 360°（周角 = 4 个直角）",
+                "hint": "将射线度数调到整圆 360° 再锁角！",
+                "explanation": "绕一圈 360° 是周角，等于 2 个平角、4 个直角！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g4-angle-06",
+          "title": "撕角拼平角：三角形内角和 180°",
+          "subtitle": "动手把三角形三个角撕下来拼到直尺上，亲眼证明内角和=180°！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.lines_angles_triangles_quads",
+              "math.angles_data_logic_g2"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "protractor_angle"
+            ]
+          },
+          "args": {
+            "mode": "protractor_angle",
+            "title": "撕角拼平角：三角形内角和 180°",
+            "theme": "meadow",
+            "intro": "任意三角形的三个内角加起来都是 180° 吗？亲手撕角拼一拼就一目了然！",
+            "takeaway": "三角形内角和 = 180°，已知两角求第三角：∠C = 180° − ∠A − ∠B！",
+            "rounds": [
+              {
+                "subtype": "triangle_sum",
+                "angle_a": 60,
+                "angle_b": 50,
+                "prompt": "点「撕下三角拼平角」验证内角和 180°！若 ∠A=60°、∠B=50°，∠C 是多少度？",
+                "answer": "70°",
+                "choices": [
+                  "60°",
+                  "70°",
+                  "80°"
+                ],
+                "formula": "∠C = 180° − 60° − 50° = 70°",
+                "hint": "先点「撕下三角拼平角」，再用 180 减去 60 和 50！",
+                "explanation": "三个角拼成 180° 平角，180° − 60° − 50° = 70°！"
+              },
+              {
+                "subtype": "triangle_sum",
+                "angle_a": 80,
+                "angle_b": 45,
+                "prompt": "撕角拼合证明内角和！若 ∠A=80°、∠B=45°，剩下的 ∠C 是多少度？",
+                "answer": "55°",
+                "choices": [
+                  "45°",
+                  "55°",
+                  "65°"
+                ],
+                "formula": "∠C = 180° − 80° − 45° = 55°",
+                "hint": "80 + 45 = 125，180 − 125 等于多少？",
+                "explanation": "180° − (80° + 45°) = 55°！"
+              },
+              {
+                "subtype": "triangle_sum",
+                "angle_a": 110,
+                "angle_b": 30,
+                "prompt": "钝角三角形中 ∠A=110°、∠B=30°，撕角拼平角算出 ∠C 是多少度？",
+                "answer": "40°",
+                "choices": [
+                  "30°",
+                  "40°",
+                  "50°"
+                ],
+                "formula": "∠C = 180° − 110° − 30° = 40°",
+                "hint": "110 + 30 = 140，再用 180 − 140！",
+                "explanation": "钝角三角形内角和同样是 180°，∠C = 40°！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g4-angle-07",
+          "title": "直角与等腰三角形缺角推理",
+          "subtitle": "综合运用内角和 180°、直角 90° 与等腰两底角相等推理缺角！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.lines_angles_triangles_quads",
+              "math.three_views_symmetry_motion"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "protractor_angle"
+            ]
+          },
+          "args": {
+            "mode": "protractor_angle",
+            "title": "直角与等腰三角形缺角推理",
+            "theme": "ocean",
+            "intro": "直角三角形两锐角之和恒为 90°，等腰三角形两底角相等，撕角验证来推理！",
+            "takeaway": "直角三角形两锐角互补成 90°；等腰三角形顶角 = 180° − 2 × 底角！",
+            "rounds": [
+              {
+                "subtype": "triangle_sum",
+                "angle_a": 90,
+                "angle_b": 35,
+                "prompt": "直角三角形中 ∠A=90°、∠B=35°，撕角拼平角后求另一锐角 ∠C 是多少度？",
+                "answer": "55°",
+                "choices": [
+                  "45°",
+                  "55°",
+                  "65°"
+                ],
+                "formula": "∠C = 90° − 35° = 55°",
+                "hint": "直角占 90°，剩下两个锐角加起来正好是 90°！",
+                "explanation": "180° − 90° − 35° = 55°！"
+              },
+              {
+                "subtype": "triangle_sum",
+                "angle_a": 70,
+                "angle_b": 70,
+                "prompt": "等腰三角形两个底角都是 70°，撕角拼平角求出顶角 ∠C 是多少度？",
+                "answer": "40°",
+                "choices": [
+                  "35°",
+                  "40°",
+                  "50°"
+                ],
+                "formula": "顶角 = 180° − 70° × 2 = 40°",
+                "hint": "两个底角加起来 70+70=140°，用 180 减去 140！",
+                "explanation": "等腰三角形顶角 = 180° − 140° = 40°！"
+              },
+              {
+                "subtype": "triangle_sum",
+                "angle_a": 90,
+                "angle_b": 45,
+                "prompt": "等腰直角三角尺 ∠A=90°、∠B=45°，撕角验证另一锐角 ∠C 是多少度？",
+                "answer": "45°",
+                "choices": [
+                  "30°",
+                  "45°",
+                  "60°"
+                ],
+                "formula": "∠C = 180° − 90° − 45° = 45°",
+                "hint": "这是最常用的等腰直角三角尺哦！",
+                "explanation": "180° − 90° − 45° = 45°，两锐角相等！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 99,
+      "title": "几何空间沙盒 ③ · 3D 展开图折叠与三视图透视（G4–G5）",
+      "lessons": [
+        {
+          "id": "geo-g5-net-01",
+          "title": "正方体 1-4-1 展开图 3D 折叠辨真伪",
+          "subtitle": "点击「折叠成 3D」看 6 个面是严丝合缝闭合还是标红重叠！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.cuboid_nets_surface_volume",
+              "math.three_views_symmetry_motion"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "net_3d_folder"
+            ]
+          },
+          "args": {
+            "mode": "net_3d_folder",
+            "title": "正方体 1-4-1 展开图 3D 折叠辨真伪",
+            "theme": "forest",
+            "intro": "哪些 2D 六连格能折成正方体？点「折叠成 3D」亲眼检验，田字格一定重叠！",
+            "takeaway": "1-4-1 型（中间 4 连格、两侧各 1 格）共有 6 种，全都能折成正方体；含田字格必重叠！",
+            "rounds": [
+              {
+                "subtype": "cube_net_valid",
+                "net_family": "1-4-1",
+                "cells": [
+                  [
+                    0,
+                    1
+                  ],
+                  [
+                    1,
+                    0
+                  ],
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    1,
+                    2
+                  ],
+                  [
+                    1,
+                    3
+                  ],
+                  [
+                    2,
+                    1
+                  ]
+                ],
+                "labels": [
+                  "上",
+                  "左",
+                  "前",
+                  "右",
+                  "后",
+                  "下"
+                ],
+                "prompt": "观察 1-4-1 十字展开图，点击「折叠成 3D」检验：它能折成封闭正方体吗？",
+                "answer": "可以折成正方体",
+                "choices": [
+                  "可以折成正方体",
+                  "不能（面会重叠）"
+                ],
+                "formula": "1-4-1 十字型 → 6 面闭合无重叠",
+                "hint": "点「折叠成 3D」并左右旋转看看有没有红色重叠警报！",
+                "explanation": "1-4-1 十字形是最经典的正方体展开图，6 面完美闭合！"
+              },
+              {
+                "subtype": "cube_net_valid",
+                "net_family": "invalid-tian",
+                "cells": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1
+                  ],
+                  [
+                    1,
+                    0
+                  ],
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    1,
+                    2
+                  ],
+                  [
+                    2,
+                    2
+                  ]
+                ],
+                "labels": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6"
+                ],
+                "prompt": "左上角藏着 2×2「田字格」！点击「折叠成 3D」检验能否折成正方体？",
+                "answer": "不能（面会重叠）",
+                "choices": [
+                  "可以折成正方体",
+                  "不能（面会重叠）"
+                ],
+                "formula": "含「田字格」→ 折叠时两面重叠",
+                "hint": "点击「折叠成 3D」，留意有没有闪烁红色警报的面！",
+                "explanation": "只要展开图中出现 2×2「田字格」，折起时必有面重叠，绝不能折成正方体！"
+              },
+              {
+                "subtype": "cube_net_valid",
+                "net_family": "1-4-1-shift",
+                "cells": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0
+                  ],
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    1,
+                    2
+                  ],
+                  [
+                    1,
+                    3
+                  ],
+                  [
+                    2,
+                    3
+                  ]
+                ],
+                "labels": [
+                  "A",
+                  "B",
+                  "C",
+                  "D",
+                  "E",
+                  "F"
+                ],
+                "prompt": "上下两格错开在两端的 1-4-1 展开图，折叠成 3D 后能拼成正方体吗？",
+                "answer": "可以折成正方体",
+                "choices": [
+                  "可以折成正方体",
+                  "不能（面会重叠）"
+                ],
+                "formula": "1-4-1 错位型 → 6 面闭合无重叠",
+                "hint": "中间 4 格围成一圈，上下各 1 格正好盖住顶和底！",
+                "explanation": "无论上下两格挂在中间 4 格的哪一列，1-4-1 型都能折成正方体！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g5-net-02",
+          "title": "2-3-1、2-2-2 与 3-3 展开图大闯关",
+          "subtitle": "探索 11 种正方体展开图的四大口诀家族，识破「凹」字与「一线五」陷阱！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.cuboid_nets_surface_volume",
+              "math.three_views_symmetry_motion"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "net_3d_folder"
+            ]
+          },
+          "args": {
+            "mode": "net_3d_folder",
+            "title": "2-3-1、2-2-2 与 3-3 展开图大闯关",
+            "theme": "forest",
+            "intro": "记住口诀「一四一、二三一、二二二、三三，一线不过四，田凹应弃之」！来 3D 折叠实测吧！",
+            "takeaway": "11 种正方体展开图分为 1-4-1(6种)、2-3-1(3种)、2-2-2(1种)、3-3(1种)！",
+            "rounds": [
+              {
+                "subtype": "cube_net_valid",
+                "net_family": "2-3-1",
+                "cells": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1
+                  ],
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    1,
+                    2
+                  ],
+                  [
+                    1,
+                    3
+                  ],
+                  [
+                    2,
+                    2
+                  ]
+                ],
+                "labels": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6"
+                ],
+                "prompt": "这是 2-3-1 型展开图，点击「折叠成 3D」检验能否折成正方体？",
+                "answer": "可以折成正方体",
+                "choices": [
+                  "可以折成正方体",
+                  "不能（面会重叠）"
+                ],
+                "formula": "2-3-1 型 → 11 种合法展开图之一",
+                "hint": "点「折叠成 3D」旋转检查 6 个面是否完全闭合！",
+                "explanation": "2-3-1 型共有 3 种变体，这一款折叠后 6 面严丝合缝！"
+              },
+              {
+                "subtype": "cube_net_valid",
+                "net_family": "2-2-2",
+                "cells": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1
+                  ],
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    1,
+                    2
+                  ],
+                  [
+                    2,
+                    2
+                  ],
+                  [
+                    2,
+                    3
+                  ]
+                ],
+                "labels": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6"
+                ],
+                "prompt": "像楼梯一样的 2-2-2 阶梯展开图，折叠成 3D 后能拼成正方体吗？",
+                "answer": "可以折成正方体",
+                "choices": [
+                  "可以折成正方体",
+                  "不能（面会重叠）"
+                ],
+                "formula": "2-2-2 阶梯型 → 合法正方体展开图",
+                "hint": "折叠看看阶梯是不是像折纸一样巧妙合拢！",
+                "explanation": "2-2-2 阶梯型是正方体 11 种展开图中非常优美的一种！"
+              },
+              {
+                "subtype": "cube_net_valid",
+                "net_family": "invalid-ao",
+                "cells": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    2
+                  ],
+                  [
+                    1,
+                    0
+                  ],
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    1,
+                    2
+                  ],
+                  [
+                    2,
+                    1
+                  ]
+                ],
+                "labels": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6"
+                ],
+                "prompt": "这个顶部出现 U 形「凹字格」的图形，折叠成 3D 会发生什么？",
+                "answer": "不能（面会重叠）",
+                "choices": [
+                  "可以折成正方体",
+                  "不能（面会重叠）"
+                ],
+                "formula": "含「凹字格」→ 两翼折叠重叠",
+                "hint": "折叠后注意看左上和右上两格是不是撞到一起标红了！",
+                "explanation": "「田凹应弃之」！U 形凹字格折叠时会发生面重叠，不能折成正方体！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g5-net-03",
+          "title": "折叠找对面·正方体相对面初探",
+          "subtitle": "在 3D 折叠中把目标面高亮成金色，旋转正方体找出正对面的字或数字！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.cuboid_nets_surface_volume",
+              "math.three_views_symmetry_motion"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "net_3d_folder"
+            ]
+          },
+          "args": {
+            "mode": "net_3d_folder",
+            "title": "折叠找对面·正方体相对面初探",
+            "theme": "ocean",
+            "intro": "同排隔一格是相对面，Z 字两端也是相对面！点击折叠成 3D 亲眼转着验证！",
+            "takeaway": "找相对面口诀：「同层隔一格，异层看 Z 字两端」！",
+            "rounds": [
+              {
+                "subtype": "cube_opposite",
+                "net_family": "1-4-1",
+                "cells": [
+                  [
+                    0,
+                    1
+                  ],
+                  [
+                    1,
+                    0
+                  ],
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    1,
+                    2
+                  ],
+                  [
+                    1,
+                    3
+                  ],
+                  [
+                    2,
+                    1
+                  ]
+                ],
+                "labels": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6"
+                ],
+                "query_label": "1",
+                "prompt": "折叠成 3D 正方体后，金色高亮的「1」号面正对面是几号面？",
+                "answer": "6",
+                "choices": [
+                  "3",
+                  "5",
+                  "6"
+                ],
+                "formula": "1-4-1 上下两翼互为相对面：1 ↔ 6",
+                "hint": "点击「折叠成 3D」并旋转看「1」的对面贴着哪个数字！",
+                "explanation": "1 和 6 分别是顶面和底面，隔着中间一整排互为相对面！"
+              },
+              {
+                "subtype": "cube_opposite",
+                "net_family": "1-4-1",
+                "cells": [
+                  [
+                    0,
+                    1
+                  ],
+                  [
+                    1,
+                    0
+                  ],
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    1,
+                    2
+                  ],
+                  [
+                    1,
+                    3
+                  ],
+                  [
+                    2,
+                    1
+                  ]
+                ],
+                "labels": [
+                  "春",
+                  "夏",
+                  "秋",
+                  "冬",
+                  "风",
+                  "雪"
+                ],
+                "query_label": "夏",
+                "prompt": "把汉字魔方折叠成 3D，金色「夏」字的正对面是哪个字？",
+                "answer": "冬",
+                "choices": [
+                  "秋",
+                  "冬",
+                  "风"
+                ],
+                "formula": "同排隔一格：夏（格0）↔ 冬（格2）",
+                "hint": "中间一排是夏-秋-冬-风，隔一个就是相对面！",
+                "explanation": "同排隔一格，「夏」和「冬」折叠后正好背靠背相对！"
+              },
+              {
+                "subtype": "cube_opposite",
+                "net_family": "2-3-1",
+                "cells": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1
+                  ],
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    1,
+                    2
+                  ],
+                  [
+                    1,
+                    3
+                  ],
+                  [
+                    2,
+                    2
+                  ]
+                ],
+                "labels": [
+                  "A",
+                  "B",
+                  "C",
+                  "D",
+                  "E",
+                  "F"
+                ],
+                "query_label": "B",
+                "prompt": "在 2-3-1 展开图中折叠成 3D，金色「B」的正对面是哪个字母？",
+                "answer": "F",
+                "choices": [
+                  "D",
+                  "E",
+                  "F"
+                ],
+                "formula": "Z 字两端找对面：B ↔ F",
+                "hint": "折叠后用左转/右转按钮旋转魔方观察 B 的背面！",
+                "explanation": "B-C-D-F 构成经典 Z 字形，两端 B 与 F 互为相对面！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g5-net-04",
+          "title": "魔方展开图相对面高阶寻宝",
+          "subtitle": "挑战 2-2-2 阶梯型与 3-3 型展开图，3D 旋转精准锁定相对面！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.cuboid_nets_surface_volume",
+              "math.three_views_symmetry_motion"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "net_3d_folder"
+            ]
+          },
+          "args": {
+            "mode": "net_3d_folder",
+            "title": "魔方展开图相对面高阶寻宝",
+            "theme": "night",
+            "intro": "高难度阶梯型和 3-3 型展开图来了！先用 Z 字法猜一猜，再折叠 3D 揭晓答案！",
+            "takeaway": "复杂展开图全部遵循 Z 字两端相对规律，3D 折叠可视化一秒验证！",
+            "rounds": [
+              {
+                "subtype": "cube_opposite",
+                "net_family": "2-2-2",
+                "cells": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1
+                  ],
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    1,
+                    2
+                  ],
+                  [
+                    2,
+                    2
+                  ],
+                  [
+                    2,
+                    3
+                  ]
+                ],
+                "labels": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5",
+                  "6"
+                ],
+                "query_label": "1",
+                "prompt": "在 2-2-2 阶梯展开图中折叠成 3D，金色「1」号面的正对面是几号？",
+                "answer": "4",
+                "choices": [
+                  "3",
+                  "4",
+                  "6"
+                ],
+                "formula": "Z 字两端：1-2-3-4 → 1 ↔ 4",
+                "hint": "点击「折叠成 3D」再旋转观察「1」的正对面！",
+                "explanation": "1-2-3-4 成 Z 字形，折叠后「1」与「4」正好相对！"
+              },
+              {
+                "subtype": "cube_opposite",
+                "net_family": "3-3",
+                "cells": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1
+                  ],
+                  [
+                    0,
+                    2
+                  ],
+                  [
+                    1,
+                    2
+                  ],
+                  [
+                    1,
+                    3
+                  ],
+                  [
+                    1,
+                    4
+                  ]
+                ],
+                "labels": [
+                  "东",
+                  "南",
+                  "西",
+                  "北",
+                  "中",
+                  "发"
+                ],
+                "query_label": "东",
+                "prompt": "在 3-3 型展开图中折叠成 3D，金色「东」字的正对面是哪个字？",
+                "answer": "西",
+                "choices": [
+                  "西",
+                  "北",
+                  "发"
+                ],
+                "formula": "同排隔一格：东 ↔ 西",
+                "hint": "上排是「东-南-西」，隔一格是谁呢？折叠验证一下！",
+                "explanation": "上排同排隔一格，「东」和「西」折叠后正相对！"
+              },
+              {
+                "subtype": "cube_opposite",
+                "net_family": "3-3",
+                "cells": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1
+                  ],
+                  [
+                    0,
+                    2
+                  ],
+                  [
+                    1,
+                    2
+                  ],
+                  [
+                    1,
+                    3
+                  ],
+                  [
+                    1,
+                    4
+                  ]
+                ],
+                "labels": [
+                  "东",
+                  "南",
+                  "西",
+                  "北",
+                  "中",
+                  "发"
+                ],
+                "query_label": "南",
+                "prompt": "同一个 3-3 展开图，金色「南」字的正对面是哪个字？",
+                "answer": "中",
+                "choices": [
+                  "北",
+                  "中",
+                  "发"
+                ],
+                "formula": "Z 字两端：南-西-北-中 → 南 ↔ 中",
+                "hint": "「东↔西」「北↔发」，剩下「南」和谁是一对呢？",
+                "explanation": "三对相对面分别是 东↔西、北↔发、南↔中！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g5-net-05",
+          "title": "长方体礼盒 3D 展开算表面积",
+          "subtitle": "展开与折叠 3D 长方体礼盒，看清三组相对面的颜色与长宽！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.cuboid_nets_surface_volume",
+              "math.polygon_area_transformation"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "net_3d_folder"
+            ]
+          },
+          "args": {
+            "mode": "net_3d_folder",
+            "title": "长方体礼盒 3D 展开算表面积",
+            "theme": "meadow",
+            "intro": "包装一个长方体礼盒要多少包装纸？把礼盒展开又折回 3D，三组颜色配对一目了然！",
+            "takeaway": "长方体表面积 S = (长×宽 + 长×高 + 宽×高) × 2！",
+            "rounds": [
+              {
+                "subtype": "cuboid_surface",
+                "ask": "surface_area",
+                "unit": "cm",
+                "length": 5,
+                "width": 3,
+                "height": 2,
+                "prompt": "把长 5 cm、宽 3 cm、高 2 cm 的礼盒折成 3D，它的 6 面总表面积是多少 cm²？",
+                "answer": "62",
+                "choices": [
+                  "31",
+                  "62",
+                  "72"
+                ],
+                "formula": "S = 2×(5×3 + 5×2 + 3×2) = 2×31 = 62 cm²",
+                "hint": "点「折叠成 3D」看清绿(5×3)、红(5×2)、蓝(3×2)三组对面！",
+                "explanation": "(15 + 10 + 6) × 2 = 62 cm²！"
+              },
+              {
+                "subtype": "cuboid_surface",
+                "ask": "surface_area",
+                "unit": "dm",
+                "length": 6,
+                "width": 4,
+                "height": 3,
+                "prompt": "长 6 dm、宽 4 dm、高 3 dm 的收纳箱，折叠检验 6 个面后总表面积是多少 dm²？",
+                "answer": "108",
+                "choices": [
+                  "54",
+                  "96",
+                  "108"
+                ],
+                "formula": "S = 2×(6×4 + 6×3 + 4×3) = 2×54 = 108 dm²",
+                "hint": "三组面分别是 24、18、12，加起来再乘 2！",
+                "explanation": "(24 + 18 + 12) × 2 = 108 dm²！"
+              },
+              {
+                "subtype": "cuboid_surface",
+                "ask": "surface_area",
+                "unit": "cm",
+                "length": 4,
+                "width": 4,
+                "height": 4,
+                "prompt": "棱长 4 cm 的正方体魔方（6 个面全相同），折叠成 3D 后表面积是多少 cm²？",
+                "answer": "96",
+                "choices": [
+                  "64",
+                  "84",
+                  "96"
+                ],
+                "formula": "正方体 S = 6 × 4 × 4 = 96 cm²",
+                "hint": "每个面 4×4=16 cm²，一共有 6 个一样的面！",
+                "explanation": "6 × 16 = 96 cm²，正方体表面积 = 棱长 × 棱长 × 6！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g5-net-06",
+          "title": "无盖鱼缸表面积与棱长总和",
+          "subtitle": "实战应用：无盖玻璃鱼缸只算 5 个面，包装彩带要算 12 条棱长总和！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.cuboid_nets_surface_volume",
+              "math.perimeter_area_cut_fill"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "net_3d_folder"
+            ]
+          },
+          "args": {
+            "mode": "net_3d_folder",
+            "title": "无盖鱼缸表面积与棱长总和",
+            "theme": "ocean",
+            "intro": "生活里的长方体并不总是 6 个面！无盖鱼缸少掉顶面，铁丝框架要算 12 条棱！",
+            "takeaway": "无盖长方体表面积 = 长×宽 + 2×(长×高 + 宽×高)；棱长总和 = 4×(长+宽+高)！",
+            "rounds": [
+              {
+                "subtype": "cuboid_surface",
+                "ask": "open_top_surface",
+                "unit": "dm",
+                "length": 5,
+                "width": 4,
+                "height": 3,
+                "prompt": "做一只无盖玻璃鱼缸（长 5 dm、宽 4 dm、高 3 dm），折叠看清 5 个面，共需玻璃多少 dm²？",
+                "answer": "74",
+                "choices": [
+                  "74",
+                  "94",
+                  "60"
+                ],
+                "formula": "S无盖 = 5×4 + 2×(5×3 + 4×3) = 20 + 54 = 74 dm²",
+                "hint": "少了一个顶面！只算 1 个底面 + 前后左右 4 个侧面！",
+                "explanation": "底面 20 + 前后 30 + 左右 24 = 74 dm²！"
+              },
+              {
+                "subtype": "cuboid_surface",
+                "ask": "open_top_surface",
+                "unit": "cm",
+                "length": 6,
+                "width": 5,
+                "height": 4,
+                "prompt": "无盖笔筒长 6 cm、宽 5 cm、高 4 cm，5 个面的总面积是多少 cm²？",
+                "answer": "118",
+                "choices": [
+                  "118",
+                  "148",
+                  "120"
+                ],
+                "formula": "S无盖 = 6×5 + 2×(6×4 + 5×4) = 30 + 88 = 118 cm²",
+                "hint": "底面 30 + 侧面 2×(24+20) = 118！",
+                "explanation": "无盖只算 1 个底面，30 + 88 = 118 cm²！"
+              },
+              {
+                "subtype": "cuboid_surface",
+                "ask": "edge_sum",
+                "unit": "cm",
+                "length": 8,
+                "width": 5,
+                "height": 3,
+                "prompt": "用铁丝焊接长 8 cm、宽 5 cm、高 3 cm 的长方体灯笼框架，12 条棱总长是多少 cm？",
+                "answer": "64",
+                "choices": [
+                  "48",
+                  "64",
+                  "72"
+                ],
+                "formula": "棱长总和 = 4 × (8 + 5 + 3) = 64 cm",
+                "hint": "长、宽、高各有 4 条，先相加再乘 4！",
+                "explanation": "4 × (8 + 5 + 3) = 4 × 16 = 64 cm！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g4-net-07",
+          "title": "积木城堡三视图投影灯",
+          "subtitle": "切换「从前面/上面/左面看」投影灯，掌握立体图形的三视图秘密！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down",
+              "grade5_down"
+            ],
+            "age_range": "9-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.three_views_symmetry_motion",
+              "math.cuboid_nets_surface_volume"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "net_3d_folder"
+            ]
+          },
+          "args": {
+            "mode": "net_3d_folder",
+            "title": "积木城堡三视图投影灯",
+            "theme": "night",
+            "intro": "同一座 3D 积木城堡，从前面、上面、左面打投影灯看到的平面图形各不相同！",
+            "takeaway": "三视图就是正交投影：看前面数「列×层」，看上面数「底座占地格」，看左面数「排×层」！",
+            "rounds": [
+              {
+                "subtype": "three_views",
+                "view": "front",
+                "blocks": [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    2,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    1
+                  ],
+                  [
+                    1,
+                    1,
+                    0
+                  ]
+                ],
+                "prompt": "点亮「从前面看」投影灯，这座 5 块积木城堡在前面投影屏上亮起几个小正方形？",
+                "answer": "4",
+                "choices": [
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "formula": "前面投影：(0,0),(1,0),(2,0),(1,1) 共 4 格",
+                "hint": "点击「🔦 从前面看」，数一数右侧紫色投影屏里亮起的方格数！",
+                "explanation": "后排那块 (1,1,0) 被前面挡住了，所以从前面只能看到 4 个小正方形！"
+              },
+              {
+                "subtype": "three_views",
+                "view": "top",
+                "blocks": [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    2,
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    1
+                  ],
+                  [
+                    1,
+                    1,
+                    0
+                  ]
+                ],
+                "prompt": "同样这座积木城堡，切换「从上面看」投影灯，能看到几个小正方形？",
+                "answer": "4",
+                "choices": [
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "formula": "上面投影：占地 (0,0),(1,0),(2,0),(1,1) 共 4 格",
+                "hint": "点击「🔦 从上面看」，上下叠在一起的积木俯视只占 1 格！",
+                "explanation": "第 2 层积木盖在底层上面，从上方俯视共看到 4 个小正方形！"
+              },
+              {
+                "subtype": "three_views",
+                "view": "left",
+                "blocks": [
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1,
+                    0
+                  ],
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    0,
+                    1
+                  ],
+                  [
+                    0,
+                    1,
+                    1
+                  ]
+                ],
+                "prompt": "点亮「从左面看」投影灯，这座双层城堡从左面投影能看到几个小正方形？",
+                "answer": "4",
+                "choices": [
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "formula": "左面投影：(0,0),(1,0),(0,1),(1,1) 成 2×2 共 4 格",
+                "hint": "点击「🔦 从左面看」，观察投影屏亮起多少格！",
+                "explanation": "从左面投影刚好形成 2×2 的 4 个小正方形！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 100,
+      "title": "几何空间沙盒 ④ · 阿基米德排水量筒与体积容积（G5）",
+      "lessons": [
+        {
+          "id": "geo-g5-vol-01",
+          "title": "单位正方体叠层：长方体体积推导",
+          "subtitle": "一层一层铺满 1 cm³ 小正方体，亲眼推导 V = 长 × 宽 × 高！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.cuboid_nets_surface_volume",
+              "math.perimeter_area_cut_fill"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "volume_water_lab"
+            ]
+          },
+          "args": {
+            "mode": "volume_water_lab",
+            "title": "单位正方体叠层：长方体体积推导",
+            "theme": "meadow",
+            "intro": "每层摆 长×宽 个小正方体，一共叠 高 层，搭一搭就能推导出长方体体积公式！",
+            "takeaway": "长方体体积 V = 长 × 宽 × 高 = 底面积 × 高！",
+            "rounds": [
+              {
+                "subtype": "cuboid_volume",
+                "unit": "cm",
+                "length": 4,
+                "width": 3,
+                "height": 2,
+                "prompt": "用 1 cm³ 小正方体搭长 4 cm、宽 3 cm、高 2 cm 的长方体，叠满后体积是多少 cm³？",
+                "answer": "24",
+                "choices": [
+                  "12",
+                  "24",
+                  "36"
+                ],
+                "formula": "V = 4 × 3 × 2 = 24 cm³",
+                "hint": "点「再叠一层」或「一键叠满」，每层 12 个，2 层共多少个？",
+                "explanation": "每层 4×3=12 个，叠 2 层共 24 个 1 cm³ 小正方体，体积 24 cm³！"
+              },
+              {
+                "subtype": "cuboid_volume",
+                "unit": "cm",
+                "length": 5,
+                "width": 3,
+                "height": 4,
+                "prompt": "搭出长 5 cm、宽 3 cm、高 4 cm 的积木箱，它的体积是多少 cm³？",
+                "answer": "60",
+                "choices": [
+                  "45",
+                  "60",
+                  "75"
+                ],
+                "formula": "V = 5 × 3 × 4 = 60 cm³",
+                "hint": "每层 5×3=15 个，一共叠 4 层！",
+                "explanation": "15 × 4 = 60 cm³！"
+              },
+              {
+                "subtype": "cuboid_volume",
+                "unit": "dm",
+                "length": 6,
+                "width": 4,
+                "height": 3,
+                "prompt": "水族箱长 6 dm、宽 4 dm、高 3 dm，叠满单位立方体后容积是多少 dm³（升）？",
+                "answer": "72",
+                "choices": [
+                  "54",
+                  "72",
+                  "84"
+                ],
+                "formula": "V = 6 × 4 × 3 = 72 dm³",
+                "hint": "6 × 4 = 24，再乘 3 层！",
+                "explanation": "6 × 4 × 3 = 72 dm³，也就是 72 升！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g5-vol-02",
+          "title": "正方体与大储物箱体积进阶",
+          "subtitle": "挑战正方体 V = a³ 与较大长方体容器体积计算！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.cuboid_nets_surface_volume",
+              "math.polygon_area_transformation"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "volume_water_lab"
+            ]
+          },
+          "args": {
+            "mode": "volume_water_lab",
+            "title": "正方体与大储物箱体积进阶",
+            "theme": "ocean",
+            "intro": "正方体的长、宽、高都等于棱长 a，所以体积 V = a × a × a！",
+            "takeaway": "正方体体积 V = 棱长³（注意区别于表面积 6×棱长²）！",
+            "rounds": [
+              {
+                "subtype": "cuboid_volume",
+                "unit": "cm",
+                "length": 3,
+                "width": 3,
+                "height": 3,
+                "prompt": "棱长 3 cm 的正方体魔方，叠满 3 层后体积是多少 cm³？",
+                "answer": "27",
+                "choices": [
+                  "18",
+                  "27",
+                  "54"
+                ],
+                "formula": "V = 3 × 3 × 3 = 27 cm³",
+                "hint": "每层 3×3=9 个，共 3 层！",
+                "explanation": "3 × 3 × 3 = 27 cm³！"
+              },
+              {
+                "subtype": "cuboid_volume",
+                "unit": "cm",
+                "length": 5,
+                "width": 5,
+                "height": 5,
+                "prompt": "棱长 5 cm 的正方体木块，体积是多少 cm³？",
+                "answer": "125",
+                "choices": [
+                  "75",
+                  "125",
+                  "150"
+                ],
+                "formula": "V = 5 × 5 × 5 = 125 cm³",
+                "hint": "每层 5×5=25 个，叠 5 层是 25×5！",
+                "explanation": "5³ = 125 cm³（不要和表面积 150 cm² 弄混哦）！"
+              },
+              {
+                "subtype": "cuboid_volume",
+                "unit": "dm",
+                "length": 8,
+                "width": 5,
+                "height": 4,
+                "prompt": "玩具储物箱长 8 dm、宽 5 dm、高 4 dm，内部容积是多少 dm³？",
+                "answer": "160",
+                "choices": [
+                  "120",
+                  "160",
+                  "180"
+                ],
+                "formula": "V = 8 × 5 × 4 = 160 dm³",
+                "hint": "巧算：8 × 5 = 40，再乘 4！",
+                "explanation": "8 × 5 × 4 = 40 × 4 = 160 dm³！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g5-vol-03",
+          "title": "阿基米德的王冠：量筒排水测体积",
+          "subtitle": "把不规则宝石、石头与王冠投入刻度量筒，用 V = V₂ − V₁ 测出体积！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.cuboid_nets_surface_volume",
+              "math.length_measurement"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "volume_water_lab"
+            ]
+          },
+          "args": {
+            "mode": "volume_water_lab",
+            "title": "阿基米德的王冠：量筒排水测体积",
+            "theme": "ocean",
+            "intro": "不规则宝石没法用直尺量长宽高，学阿基米德把它放进量筒看水位上升多少！",
+            "takeaway": "排水法核心公式：不规则物体体积 V = V₂ − V₁（1 mL = 1 cm³）！",
+            "rounds": [
+              {
+                "subtype": "water_displacement",
+                "ask": "object_volume",
+                "capacity_ml": 500,
+                "initial_ml": 200,
+                "object_name": "红宝石",
+                "object_kind": "gem",
+                "object_volume_ml": 80,
+                "object_count": 1,
+                "prompt": "量筒原有 200 mL 水，点击「投入量筒」浸没红宝石后观察新水位，红宝石体积是多少 cm³？",
+                "answer": "80",
+                "choices": [
+                  "60",
+                  "80",
+                  "280"
+                ],
+                "formula": "V = 280 − 200 = 80 cm³",
+                "hint": "投入后看绿色 V₂ 读数，再减去红色虚线 V₁=200 mL！",
+                "explanation": "水位从 200 mL 升到 280 mL，排开 80 mL 水，体积就是 80 cm³！"
+              },
+              {
+                "subtype": "water_displacement",
+                "ask": "object_volume",
+                "capacity_ml": 500,
+                "initial_ml": 250,
+                "object_name": "鹅卵石",
+                "object_kind": "stone",
+                "object_volume_ml": 120,
+                "object_count": 1,
+                "prompt": "量筒里有 250 mL 水，投入鹅卵石完全浸没后，算出鹅卵石的体积是多少 cm³？",
+                "answer": "120",
+                "choices": [
+                  "100",
+                  "120",
+                  "370"
+                ],
+                "formula": "V = 370 − 250 = 120 cm³",
+                "hint": "投入量筒读出 V₂=370 mL，计算 370 − 250！",
+                "explanation": "370 − 250 = 120 mL = 120 cm³！"
+              },
+              {
+                "subtype": "water_displacement",
+                "ask": "object_volume",
+                "capacity_ml": 1000,
+                "initial_ml": 400,
+                "object_name": "国王金冠",
+                "object_kind": "crown",
+                "object_volume_ml": 240,
+                "object_count": 1,
+                "prompt": "重现阿基米德实验！量筒原水位 400 mL，浸没国王金冠后读出液面，金冠体积是多少 cm³？",
+                "answer": "240",
+                "choices": [
+                  "200",
+                  "240",
+                  "640"
+                ],
+                "formula": "V = 640 − 400 = 240 cm³",
+                "hint": "640 − 400 等于多少？",
+                "explanation": "金冠排开了 240 mL 水，体积为 240 cm³，阿基米德直呼 Eureka！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g5-vol-04",
+          "title": "多颗宝石排水与液面预测",
+          "subtitle": "投入多颗相同宝石时先求总排水再除以颗数，并学会预测投入后水位！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.cuboid_nets_surface_volume",
+              "math.multidigit_mul_div"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "volume_water_lab"
+            ]
+          },
+          "args": {
+            "mode": "volume_water_lab",
+            "title": "多颗宝石排水与液面预测",
+            "theme": "ocean",
+            "intro": "如果一次投入 3 颗一模一样的小木块，单颗体积怎么求？动手做实验算算看！",
+            "takeaway": "多颗相同物体单体积 = (V₂ − V₁) ÷ 颗数；最终水位 V₂ = V₁ + n × V单！",
+            "rounds": [
+              {
+                "subtype": "water_displacement",
+                "ask": "single_volume",
+                "capacity_ml": 500,
+                "initial_ml": 200,
+                "object_name": "正方木块",
+                "object_kind": "cube",
+                "object_volume_ml": 40,
+                "object_count": 3,
+                "prompt": "量筒原有 200 mL 水，投入 3 块完全相同的木块后液面升到 320 mL，每块木块体积是多少 cm³？",
+                "answer": "40",
+                "choices": [
+                  "30",
+                  "40",
+                  "120"
+                ],
+                "formula": "V单 = (320 − 200) ÷ 3 = 120 ÷ 3 = 40 cm³",
+                "hint": "先算总排水 320−200=120 mL，再除以 3 块！",
+                "explanation": "3 块共排水 120 mL，每块木块体积 120 ÷ 3 = 40 cm³！"
+              },
+              {
+                "subtype": "water_displacement",
+                "ask": "single_volume",
+                "capacity_ml": 500,
+                "initial_ml": 150,
+                "object_name": "蓝宝石",
+                "object_kind": "gem",
+                "object_volume_ml": 50,
+                "object_count": 4,
+                "prompt": "原有 150 mL 水，投入 4 颗同样大小的蓝宝石后水位到达 350 mL，每颗宝石体积是多少 cm³？",
+                "answer": "50",
+                "choices": [
+                  "40",
+                  "50",
+                  "200"
+                ],
+                "formula": "V单 = (350 − 150) ÷ 4 = 200 ÷ 4 = 50 cm³",
+                "hint": "总上升 200 mL，分给 4 颗宝石！",
+                "explanation": "(350 − 150) ÷ 4 = 50 cm³！"
+              },
+              {
+                "subtype": "water_displacement",
+                "ask": "final_ml",
+                "capacity_ml": 500,
+                "initial_ml": 180,
+                "object_name": "海螺化石",
+                "object_kind": "stone",
+                "object_volume_ml": 65,
+                "object_count": 2,
+                "prompt": "量筒里有 180 mL 水，放入 2 块各 65 cm³ 的海螺化石并浸没，最终液面到达多少 mL？",
+                "answer": "310",
+                "choices": [
+                  "245",
+                  "310",
+                  "330"
+                ],
+                "formula": "V₂ = 180 + 2 × 65 = 310 mL",
+                "hint": "先算 2 块总体积 130 mL，再加上原水位 180 mL，投入验证！",
+                "explanation": "180 + 130 = 310 mL，水位精准停在 310 mL！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g5-vol-05",
+          "title": "升、毫升与立方厘米容积换算",
+          "subtitle": "通过双容器倾倒实验，彻底打通 L、mL、dm³、cm³ 之间的等量桥梁！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.cuboid_nets_surface_volume",
+              "math.decimal_properties_ops"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "volume_water_lab"
+            ]
+          },
+          "args": {
+            "mode": "volume_water_lab",
+            "title": "升、毫升与立方厘米容积换算",
+            "theme": "meadow",
+            "intro": "1 升刚好装满 1 立方分米的盒子，1 毫升刚好等于 1 立方厘米！来倾倒换算吧！",
+            "takeaway": "容积换算黄金等式：1 dm³ = 1 L = 1000 cm³ = 1000 mL！",
+            "rounds": [
+              {
+                "subtype": "unit_convert",
+                "value": "2.5",
+                "from_unit": "L",
+                "to_unit": "mL",
+                "prompt": "把 2.5 L 果汁倒入毫升量杯，一共是多少 mL？",
+                "answer": "2500",
+                "choices": [
+                  "250",
+                  "2500",
+                  "25000"
+                ],
+                "formula": "2.5 L × 1000 = 2500 mL",
+                "hint": "点「倾倒换算单位」，大单位 L 换小单位 mL 要乘 1000！",
+                "explanation": "1 L = 1000 mL，所以 2.5 L = 2500 mL！"
+              },
+              {
+                "subtype": "unit_convert",
+                "value": "3600",
+                "from_unit": "cm3",
+                "to_unit": "dm3",
+                "prompt": "把 3600 cm³ 的清水倒入立方分米容器，合多少 dm³？",
+                "answer": "3.6",
+                "choices": [
+                  "0.36",
+                  "3.6",
+                  "36"
+                ],
+                "formula": "3600 cm³ ÷ 1000 = 3.6 dm³",
+                "hint": "相邻体积单位进率是 1000，小化大除以 1000！",
+                "explanation": "3600 ÷ 1000 = 3.6 dm³（也是 3.6 L）！"
+              },
+              {
+                "subtype": "unit_convert",
+                "value": "4.2",
+                "from_unit": "dm3",
+                "to_unit": "mL",
+                "prompt": "一个容积为 4.2 dm³ 的水壶，能装多少 mL 的水？",
+                "answer": "4200",
+                "choices": [
+                  "420",
+                  "4200",
+                  "42000"
+                ],
+                "formula": "4.2 dm³ = 4.2 L = 4200 mL",
+                "hint": "1 dm³ = 1 L = 1000 mL！",
+                "explanation": "4.2 × 1000 = 4200 mL！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g5-vol-06",
+          "title": "立方米与立方分米千倍进率闯关",
+          "subtitle": "攻克 m³ ↔ dm³ ↔ L 千倍进率与小数换算易错点！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.cuboid_nets_surface_volume",
+              "math.decimal_properties_ops"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "volume_water_lab"
+            ]
+          },
+          "args": {
+            "mode": "volume_water_lab",
+            "title": "立方米与立方分米千倍进率闯关",
+            "theme": "ocean",
+            "intro": "1 立方米是个边长 1 米的大箱子，能装下整整 1000 升（1000 dm³）水！",
+            "takeaway": "1 m³ = 1000 dm³ = 1000 L，体积相邻单位进率是 1000（不是 100）！",
+            "rounds": [
+              {
+                "subtype": "unit_convert",
+                "value": "1.8",
+                "from_unit": "m3",
+                "to_unit": "dm3",
+                "prompt": "1.8 m³ 的沙池相当于多少 dm³？点击倾倒换算！",
+                "answer": "1800",
+                "choices": [
+                  "180",
+                  "1800",
+                  "18000"
+                ],
+                "formula": "1.8 m³ × 1000 = 1800 dm³",
+                "hint": "1 m³ = 1000 dm³，小数点向右移三位！",
+                "explanation": "1.8 × 1000 = 1800 dm³！"
+              },
+              {
+                "subtype": "unit_convert",
+                "value": "750",
+                "from_unit": "L",
+                "to_unit": "m3",
+                "prompt": "蓄水箱装了 750 L 水，换算成立方米是多少 m³？",
+                "answer": "0.75",
+                "choices": [
+                  "0.075",
+                  "0.75",
+                  "7.5"
+                ],
+                "formula": "750 L = 750 dm³ = 0.75 m³",
+                "hint": "1000 L = 1 m³，750 ÷ 1000 等于多少？",
+                "explanation": "750 ÷ 1000 = 0.75 m³！"
+              },
+              {
+                "subtype": "unit_convert",
+                "value": "0.05",
+                "from_unit": "m3",
+                "to_unit": "cm3",
+                "prompt": "高难跨级挑战：0.05 m³ 等于多少 cm³？",
+                "answer": "50000",
+                "choices": [
+                  "5000",
+                  "50000",
+                  "500000"
+                ],
+                "formula": "0.05 m³ = 50 dm³ = 50000 cm³",
+                "hint": "先 ×1000 变 50 dm³，再 ×1000 变 cm³！",
+                "explanation": "1 m³ = 1,000,000 cm³，0.05 × 1,000,000 = 50000 cm³！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "geo-g5-vol-07",
+          "title": "几何空间大师体积容积综合实验",
+          "subtitle": "三合一综合闯关：长方体体积 + 阿基米德排水法 + 容积单位换算！",
+          "domain": "math",
+          "kind": "template",
+          "template": "geometry_sandbox",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.cuboid_nets_surface_volume",
+              "math.polygon_area_transformation"
+            ],
+            "tags": [
+              "math_logic",
+              "geometry_sandbox",
+              "volume_water_lab"
+            ]
+          },
+          "args": {
+            "mode": "volume_water_lab",
+            "title": "几何空间大师体积容积综合实验",
+            "theme": "night",
+            "intro": "终极几何空间大师考验开始啦！综合运用叠层体积、排水法与容积换算拿下满分！",
+            "takeaway": "恭喜成为启蒙岛几何空间大师！角度、面积、3D 展开图与体积容积全部通关！",
+            "rounds": [
+              {
+                "subtype": "cuboid_volume",
+                "unit": "dm",
+                "length": 5,
+                "width": 4,
+                "height": 5,
+                "prompt": "长 5 dm、宽 4 dm、高 5 dm 的水箱装满水，体积是多少 dm³（升）？",
+                "answer": "100",
+                "choices": [
+                  "80",
+                  "100",
+                  "120"
+                ],
+                "formula": "V = 5 × 4 × 5 = 100 dm³",
+                "hint": "先算 5×4=20，再乘 5 层！",
+                "explanation": "5 × 4 × 5 = 100 dm³（100 升）！"
+              },
+              {
+                "subtype": "water_displacement",
+                "ask": "object_volume",
+                "capacity_ml": 1000,
+                "initial_ml": 500,
+                "object_name": "星辰王冠",
+                "object_kind": "crown",
+                "object_volume_ml": 175,
+                "object_count": 1,
+                "prompt": "量筒原有 500 mL 水，投入星辰王冠后液面到达 675 mL，王冠体积是多少 cm³？",
+                "answer": "175",
+                "choices": [
+                  "155",
+                  "175",
+                  "225"
+                ],
+                "formula": "V = 675 − 500 = 175 cm³",
+                "hint": "投入王冠看 V₂ 减去 500 mL！",
+                "explanation": "675 − 500 = 175 cm³！"
+              },
+              {
+                "subtype": "unit_convert",
+                "value": "1250",
+                "from_unit": "mL",
+                "to_unit": "L",
+                "prompt": "把实验用的 1250 mL 水换算成升，是多少 L？",
+                "answer": "1.25",
+                "choices": [
+                  "0.125",
+                  "1.25",
+                  "12.5"
+                ],
+                "formula": "1250 mL ÷ 1000 = 1.25 L",
+                "hint": "1000 mL = 1 L，1250 除以 1000！",
+                "explanation": "1250 mL = 1.25 L，完美通关！"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

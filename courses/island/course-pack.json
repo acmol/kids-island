@@ -18,6 +18,10 @@
     {
       "id": "science",
       "name": "科普与习惯"
+    },
+    {
+      "id": "english",
+      "name": "英语绘本阅读"
     }
   ],
   "outfits": [

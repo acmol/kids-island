@@ -1,0 +1,280 @@
+[
+  {
+    "name": "G1 RAZ-D 低段图词对应 + 听句找图示例",
+    "args": {
+      "book_id": "er-example-g1",
+      "title": "Sunny Park Picnic",
+      "title_cn": "阳光公园野餐",
+      "theme": "meadow",
+      "genre": "fiction",
+      "grade": "G1",
+      "raz_level": "D",
+      "lexile": "180L",
+      "curriculum_level": "课标预备级",
+      "vocab_tier": "picture",
+      "cover_scene": "park_picnic",
+      "pages": [
+        {
+          "id": "p1",
+          "scene": "park_picnic",
+          "caption_cn": "晴朗的周末早晨，小利奥来到公园。",
+          "sentences": [
+            {
+              "id": "p1s1",
+              "en": "It is a warm sunny morning at the park.",
+              "cn": "公园里是一个温暖晴朗的早晨。",
+              "focus_words": ["sunny"]
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "scene": "park_picnic",
+          "caption_cn": "他打开野餐篮，拿出甜甜的红苹果。",
+          "sentences": [
+            {
+              "id": "p2s1",
+              "en": "Leo opens his red basket and shares a sweet apple.",
+              "cn": "利奥打开他的红色篮子，分享了一个甜甜的苹果。",
+              "focus_words": ["basket", "share"]
+            }
+          ]
+        },
+        {
+          "id": "p3",
+          "scene": "park_picnic",
+          "caption_cn": "小狗开心摇尾巴，一起在树下野餐。",
+          "sentences": [
+            {
+              "id": "p3s1",
+              "en": "His happy puppy wags its tail under the green tree.",
+              "cn": "他开心的小狗在绿树下摇起了尾巴。",
+              "focus_words": ["puppy"]
+            }
+          ]
+        }
+      ],
+      "vocab": [
+        {
+          "word": "sunny",
+          "ipa": "/ˈsʌni/",
+          "pos": "adj.",
+          "cn": "晴朗的；有阳光的",
+          "en_def": "bright with light from the sun",
+          "icon": "sun:yellow",
+          "example": "Today is a sunny day."
+        },
+        {
+          "word": "basket",
+          "ipa": "/ˈbɑːskɪt/",
+          "pos": "n.",
+          "cn": "篮子",
+          "en_def": "a container made for carrying food or things",
+          "icon": "box:brown",
+          "example": "The picnic basket is full of fruit."
+        },
+        {
+          "word": "share",
+          "ipa": "/ʃeə(r)/",
+          "pos": "v.",
+          "cn": "分享",
+          "en_def": "to give part of what you have to someone else",
+          "icon": "apple:red",
+          "example": "We share snacks with our friends."
+        },
+        {
+          "word": "puppy",
+          "ipa": "/ˈpʌpi/",
+          "pos": "n.",
+          "cn": "小狗",
+          "en_def": "a young dog",
+          "icon": "dog:brown",
+          "example": "The little puppy loves to run."
+        }
+      ],
+      "tasks": [
+        {
+          "type": "scene_fill",
+          "id": "t1",
+          "prompt_cn": "把正确的词块放进空白处，点亮公园的太阳！",
+          "scene": "park_picnic",
+          "effect": "sun_glow",
+          "sentence_parts": ["It is a warm ", " morning at the park."],
+          "answer": "sunny",
+          "options": ["sunny", "rainy", "cold"],
+          "hint_cn": "第 1 页说早晨是温暖晴朗的哦！",
+          "explanation_cn": "sunny 表示“晴朗的”，与阳光公园画面呼应。"
+        },
+        {
+          "type": "story_match",
+          "id": "t2",
+          "prompt_cn": "听读句子，选出最符合剧情的图卡！",
+          "clue_en": "Leo opens his red basket and shares a sweet apple.",
+          "clue_cn": "利奥打开红篮子分享甜甜的苹果。",
+          "answer_id": "m1",
+          "options": [
+            { "id": "m1", "label_en": "Sharing a sweet apple", "label_cn": "分享甜甜的苹果", "icon": "apple:red" },
+            { "id": "m2", "label_en": "Sailing in a storm", "label_cn": "暴风雨中航行", "icon": "cloud:blue" },
+            { "id": "m3", "label_en": "Sleeping at midnight", "label_cn": "午夜呼呼大睡", "icon": "moon:yellow" }
+          ],
+          "hint_cn": "找找关键词 basket 和 apple！",
+          "explanation_cn": "句子描述利奥打开篮子分享苹果。"
+        },
+        {
+          "type": "speak_echo",
+          "id": "t3",
+          "prompt_cn": "跟读目标句，或点选正确关键词完成打卡！",
+          "target_sentence": "Leo shares a sweet apple under the green tree.",
+          "target_cn": "利奥在绿树下分享甜甜的苹果。",
+          "keywords": ["shares", "apple", "tree"],
+          "fallback_choices": [
+            { "id": "f1", "en": "shares · apple · tree", "cn": "分享 · 苹果 · 大树" },
+            { "id": "f2", "en": "jumps · rocket · moon", "cn": "跳跃 · 火箭 · 月亮" },
+            { "id": "f3", "en": "swims · ocean · fish", "cn": "游泳 · 海洋 · 小鱼" }
+          ],
+          "fallback_answer_id": "f1",
+          "hint_cn": "留意核心词 shares、apple 和 tree。",
+          "explanation_cn": "准确抓住核心词并流畅复述，太棒了！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "G5 RAZ-R 高段英英微释义 + 剧情排序示例",
+    "args": {
+      "book_id": "er-example-g5",
+      "title": "Solar Rovers on Mars",
+      "title_cn": "火星上的太阳能漫游车",
+      "theme": "night",
+      "genre": "nonfiction",
+      "grade": "G5",
+      "raz_level": "R",
+      "lexile": "760L",
+      "curriculum_level": "课标二级",
+      "vocab_tier": "definition",
+      "cover_scene": "space_rocket",
+      "pages": [
+        {
+          "id": "p1",
+          "scene": "space_rocket",
+          "caption_cn": "火箭冲破大气层，将探测车送往红色星球。",
+          "sentences": [
+            {
+              "id": "p1s1",
+              "en": "Engineers will launch a robotic rover to explore the red dust of Mars.",
+              "cn": "工程师们将发射一台机器人漫游车去探索火星的红色尘土。",
+              "focus_words": ["launch", "explore"]
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "scene": "solar_energy",
+          "caption_cn": "宽大的太阳能电池板收集阳光转化为电能。",
+          "sentences": [
+            {
+              "id": "p2s1",
+              "en": "Wide solar panels collect sunlight so the rover can charge its batteries.",
+              "cn": "宽大的太阳能板收集阳光，让漫游车为电池充电。",
+              "focus_words": ["solar"]
+            }
+          ]
+        },
+        {
+          "id": "p3",
+          "scene": "science_lab",
+          "caption_cn": "探测车采集岩石样本并向地球传回珍贵数据。",
+          "sentences": [
+            {
+              "id": "p3s1",
+              "en": "Next month it will send rock data back to scientists on Earth.",
+              "cn": "下个月它将把岩石数据发回给地球上的科学家。",
+              "focus_words": ["data"]
+            }
+          ]
+        }
+      ],
+      "vocab": [
+        {
+          "word": "launch",
+          "ipa": "/lɔːntʃ/",
+          "pos": "v.",
+          "cn": "发射；启动",
+          "en_def": "to send a rocket or spacecraft into the sky or space",
+          "icon": "rocket:blue",
+          "example": "The team will launch a weather satellite tomorrow."
+        },
+        {
+          "word": "explore",
+          "ipa": "/ɪkˈsplɔː(r)/",
+          "pos": "v.",
+          "cn": "探索；考察",
+          "en_def": "to travel through an unfamiliar place to learn about it",
+          "icon": "star:yellow",
+          "example": "Divers explore deep ocean caves."
+        },
+        {
+          "word": "solar",
+          "ipa": "/ˈsəʊlə(r)/",
+          "pos": "adj.",
+          "cn": "太阳的；太阳能的",
+          "en_def": "coming from or powered by the sun",
+          "icon": "sun:yellow",
+          "example": "Solar energy is clean and renewable."
+        },
+        {
+          "word": "data",
+          "ipa": "/ˈdeɪtə/",
+          "pos": "n.",
+          "cn": "数据；资料",
+          "en_def": "facts and measurements collected for study and analysis",
+          "icon": "diamond:purple",
+          "example": "Scientists study temperature data every winter."
+        }
+      ],
+      "tasks": [
+        {
+          "type": "scene_fill",
+          "id": "t1",
+          "prompt_cn": "选择正确动词补全火星发射句，点燃火箭推进器！",
+          "scene": "space_rocket",
+          "effect": "rocket_launch",
+          "sentence_parts": ["Engineers will ", " a robotic rover to Mars."],
+          "answer": "launch",
+          "options": ["launch", "melt", "whisper"],
+          "hint_cn": "表示“发射火箭或探测器”的动词是哪一个？",
+          "explanation_cn": "launch 意为“发射”，will launch 为一般将来时。"
+        },
+        {
+          "type": "story_order",
+          "id": "t2",
+          "prompt_cn": "按科学探测任务先后顺序排列 3 张任务卡！",
+          "cards": [
+            { "id": "c1", "en": "First, a rocket launches the rover into space.", "cn": "首先，火箭将漫游车送入太空。", "icon": "rocket:blue" },
+            { "id": "c2", "en": "Next, solar panels charge the batteries on Mars.", "cn": "接着，太阳能板在火星上为电池充电。", "icon": "sun:yellow" },
+            { "id": "c3", "en": "Finally, the rover sends rock data back to Earth.", "cn": "最后，漫游车把岩石数据发回地球。", "icon": "diamond:purple" }
+          ],
+          "correct_order": ["c1", "c2", "c3"],
+          "hint_cn": "按照发射 → 充电 → 传回数据的流程排序。",
+          "explanation_cn": "先发射升空，再吸收太阳能充电，最后向地球传回岩石数据。"
+        },
+        {
+          "type": "speak_echo",
+          "id": "t3",
+          "prompt_cn": "开口陈述火星探测计划，或点选正确关键词卡片！",
+          "target_sentence": "The solar rover will explore Mars and send data back to Earth.",
+          "target_cn": "太阳能漫游车将探索火星并向地球传回数据。",
+          "keywords": ["solar", "explore", "data"],
+          "fallback_choices": [
+            { "id": "f1", "en": "solar · explore · data", "cn": "太阳能 · 探索 · 数据" },
+            { "id": "f2", "en": "bakery · flour · oven", "cn": "面包房 · 面粉 · 烤箱" },
+            { "id": "f3", "en": "umbrella · puddle · boots", "cn": "雨伞 · 水洼 · 雨靴" }
+          ],
+          "fallback_answer_id": "f1",
+          "hint_cn": "读出关键词 solar、explore 和 data。",
+          "explanation_cn": "你已经能用一般将来时流畅做科技主题口头陈述啦！"
+        }
+      ]
+    }
+  }
+]

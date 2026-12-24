@@ -1917,6 +1917,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         )
         kw = (query or "").strip().lower()
         query_template_aliases = {
+            "英语绘本": "english_reader", "英文绘本": "english_reader", "分级阅读": "english_reader",
+            "英语阅读": "english_reader", "英文阅读": "english_reader", "绘本馆": "english_reader",
+            "蓝思": "english_reader", "raz": "english_reader", "lexile": "english_reader",
+            "英文故事": "english_reader", "英语科普": "english_reader", "english_reader": "english_reader",
             "数数": "count_bond", "算术": "count_bond", "加法": "count_bond", "减法": "count_bond", "恐龙蛋": "stage_count",
             "迷宫": "block_maze", "积木": "block_maze", "编程": "block_maze",
             "规律": "pattern_strip", "排排队": "pattern_strip",

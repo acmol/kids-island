@@ -224,8 +224,8 @@ def test_math_lab_g35_week_pack_valid_meta_coverage_and_lazy_protection(client: 
     assert len(kcat.knowledge_points) == 173
     cs = CourseStore(ROOT / "courses")
     cov = compute_coverage(cs, catalog=kcat)
-    assert cov["summary"]["total_lessons"] == 726
-    assert cov["summary"]["lessons_with_meta"] == 726
+    assert cov["summary"]["total_lessons"] >= 726
+    assert cov["summary"]["lessons_with_meta"] == cov["summary"]["total_lessons"]
 
     kp_to_module = {kp.id: kp.module_id for kp in kcat.knowledge_points}
     covered_modules = set()

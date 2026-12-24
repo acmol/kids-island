@@ -1,0 +1,5286 @@
+{
+  "weeks": [
+    {
+      "week": 92,
+      "title": "分级英语互动绘本馆 ① · 一年级启蒙故事与自然科普（G1 · RAZ D–F）",
+      "lessons": [
+        {
+          "id": "er-g1-01",
+          "title": "G1·RAZ D《阳光公园野餐》",
+          "subtitle": "一年级 RAZ D 启蒙故事：在公园野餐中认读高频词与日常问候。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade1_up",
+              "grade1_down"
+            ],
+            "age_range": "6-7",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "english.sight_words_dolch_100",
+              "english.starters_speaking_raz_dj"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-D",
+              "fiction",
+              "公园野餐",
+              "高频词"
+            ]
+          },
+          "args": {
+            "book_id": "er-g1-01",
+            "title": "Sunny Park Picnic",
+            "title_cn": "阳光公园野餐",
+            "theme": "meadow",
+            "genre": "fiction",
+            "grade": "G1",
+            "raz_level": "D",
+            "lexile": "180L",
+            "curriculum_level": "课标预备级",
+            "vocab_tier": "picture",
+            "cover_scene": "park_picnic",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "park_picnic",
+                "caption_cn": "周六早晨，暖暖的阳光洒在绿草地上。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "It is a warm sunny morning at the park.",
+                    "cn": "公园里是一个温暖晴朗的早晨。",
+                    "focus_words": [
+                      "sunny"
+                    ]
+                  },
+                  {
+                    "id": "p1s2",
+                    "en": "Leo waves hello to his best friend.",
+                    "cn": "利奥向他最好的朋友挥手打招呼。",
+                    "focus_words": []
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "park_picnic",
+                "caption_cn": "利奥打开野餐篮，拿出甜甜的红苹果。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "Leo opens his red basket on the grass.",
+                    "cn": "利奥在草地上打开他的红篮子。",
+                    "focus_words": [
+                      "basket"
+                    ]
+                  },
+                  {
+                    "id": "p2s2",
+                    "en": "He shares a sweet apple with Mia.",
+                    "cn": "他和米娅分享了一个甜甜的苹果。",
+                    "focus_words": [
+                      "share"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "park_picnic",
+                "caption_cn": "小狗开心地在树下摇着尾巴。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "A happy puppy wags its tail under the green tree.",
+                    "cn": "一只开心的小狗在绿树下摇着尾巴。",
+                    "focus_words": [
+                      "puppy"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "sunny",
+                "ipa": "/ˈsʌni/",
+                "pos": "adj.",
+                "cn": "晴朗的",
+                "en_def": "bright with warm sunlight",
+                "icon": "sun:yellow",
+                "example": "Today is a sunny Saturday."
+              },
+              {
+                "word": "basket",
+                "ipa": "/ˈbɑːskɪt/",
+                "pos": "n.",
+                "cn": "篮子",
+                "en_def": "a container for carrying food or toys",
+                "icon": "box:brown",
+                "example": "Put the fruit in the basket."
+              },
+              {
+                "word": "share",
+                "ipa": "/ʃeə(r)/",
+                "pos": "v.",
+                "cn": "分享",
+                "en_def": "to let a friend have part of something",
+                "icon": "apple:red",
+                "example": "We share apples at the park."
+              },
+              {
+                "word": "puppy",
+                "ipa": "/ˈpʌpi/",
+                "pos": "n.",
+                "cn": "小狗",
+                "en_def": "a cute young dog",
+                "icon": "dog:brown",
+                "example": "The puppy likes to play."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "拖入或点选正确词块，点亮公园的太阳！",
+                "scene": "park_picnic",
+                "effect": "sun_glow",
+                "sentence_parts": [
+                  "It is a warm ",
+                  " morning at the park."
+                ],
+                "answer": "sunny",
+                "options": [
+                  "sunny",
+                  "rainy",
+                  "dark"
+                ],
+                "hint_cn": "回忆第 1 页：公园的早晨是晴朗的哦！",
+                "explanation_cn": "sunny 表示“晴朗的”，a warm sunny morning 是温暖晴朗的早晨。"
+              },
+              {
+                "type": "story_match",
+                "id": "t2",
+                "prompt_cn": "听读句子，点出最符合剧情的画面！",
+                "clue_en": "Leo opens his red basket and shares a sweet apple.",
+                "clue_cn": "利奥打开红篮子分享甜甜的苹果。",
+                "answer_id": "m1",
+                "options": [
+                  {
+                    "id": "m1",
+                    "label_en": "Sharing a red apple",
+                    "label_cn": "分享红苹果",
+                    "icon": "apple:red"
+                  },
+                  {
+                    "id": "m2",
+                    "label_en": "Swimming in deep sea",
+                    "label_cn": "在深海游泳",
+                    "icon": "fish:orange"
+                  },
+                  {
+                    "id": "m3",
+                    "label_en": "Watching stars at night",
+                    "label_cn": "夜晚看星星",
+                    "icon": "star:yellow"
+                  }
+                ],
+                "hint_cn": "抓住关键词 basket 和 apple！",
+                "explanation_cn": "句子里利奥打开篮子分享苹果，选红苹果卡片！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "跟读句子，或点选下方关键词完成静音打卡！",
+                "target_sentence": "We share sweet apples with our happy puppy.",
+                "target_cn": "我们和开心的小狗分享甜甜的苹果。",
+                "keywords": [
+                  "share",
+                  "apples",
+                  "puppy"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "share · apples · puppy",
+                    "cn": "分享 · 苹果 · 小狗"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "drive · bus · bridge",
+                    "cn": "驾驶 · 公交 · 大桥"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "snow · mountain · coat",
+                    "cn": "白雪 · 高山 · 外套"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "留意关键词 share、apples 和 puppy。",
+                "explanation_cn": "流畅抓住了核心词 share、apples 和 puppy！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g1-02",
+          "title": "G1·RAZ D《我的红色文具盒》",
+          "subtitle": "一年级 RAZ D 校园生活：认读文具与颜色数字，学会礼貌借文具。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade1_up"
+            ],
+            "age_range": "6-7",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "english.sight_words_dolch_100",
+              "english.starters_speaking_raz_dj"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-D",
+              "fiction",
+              "文具",
+              "校园交际"
+            ]
+          },
+          "args": {
+            "book_id": "er-g1-02",
+            "title": "My Red Pencil Box",
+            "title_cn": "我的红色文具盒",
+            "theme": "meadow",
+            "genre": "fiction",
+            "grade": "G1",
+            "raz_level": "D",
+            "lexile": "200L",
+            "curriculum_level": "课标预备级",
+            "vocab_tier": "picture",
+            "cover_scene": "school_classroom",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "school_classroom",
+                "caption_cn": "铃声响了，美术课开始啦！",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "I put my red pencil box on the desk.",
+                    "cn": "我把红色文具盒放在书桌上。",
+                    "focus_words": [
+                      "pencil",
+                      "desk"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "school_classroom",
+                "caption_cn": "文具盒里有彩笔、尺子和橡皮。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "Inside I have three crayons and a small ruler.",
+                    "cn": "里面我有三支蜡笔和一把小尺子。",
+                    "focus_words": [
+                      "ruler"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "school_classroom",
+                "caption_cn": "同桌忘带彩笔，我大方地借给她一起画彩虹。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "We draw a bright rainbow together in class.",
+                    "cn": "我们在课堂上一起画了一道明亮的彩虹。",
+                    "focus_words": [
+                      "rainbow"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "pencil",
+                "ipa": "/ˈpensl/",
+                "pos": "n.",
+                "cn": "铅笔",
+                "en_def": "a thin tool used for writing or drawing",
+                "icon": "star:yellow",
+                "example": "I write my name with a pencil."
+              },
+              {
+                "word": "desk",
+                "ipa": "/desk/",
+                "pos": "n.",
+                "cn": "书桌",
+                "en_def": "a table where students read and write",
+                "icon": "box:brown",
+                "example": "Keep your desk tidy."
+              },
+              {
+                "word": "ruler",
+                "ipa": "/ˈruːlə(r)/",
+                "pos": "n.",
+                "cn": "尺子",
+                "en_def": "a straight strip for measuring or drawing lines",
+                "icon": "square:blue",
+                "example": "Use a ruler to draw straight lines."
+              },
+              {
+                "word": "rainbow",
+                "ipa": "/ˈreɪnbəʊ/",
+                "pos": "n.",
+                "cn": "彩虹",
+                "en_def": "a colorful arch in the sky after rain",
+                "icon": "rainbow",
+                "example": "The rainbow has seven colors."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "补全课堂句子，点亮教室里的灵感小灯泡！",
+                "scene": "school_classroom",
+                "effect": "lightbulb_on",
+                "sentence_parts": [
+                  "I put my red ",
+                  " box on the desk."
+                ],
+                "answer": "pencil",
+                "options": [
+                  "pencil",
+                  "whale",
+                  "cloud"
+                ],
+                "hint_cn": "书桌上放的是红色文具盒（pencil box）哦！",
+                "explanation_cn": "pencil box 是文具盒，放进教室书桌正合适。"
+              },
+              {
+                "type": "story_match",
+                "id": "t2",
+                "prompt_cn": "听读句子，找出课堂上画出的作品！",
+                "clue_en": "We draw a bright rainbow together in class.",
+                "clue_cn": "我们在课堂上一起画明亮的彩虹。",
+                "answer_id": "m2",
+                "options": [
+                  {
+                    "id": "m1",
+                    "label_en": "Baking a chocolate cake",
+                    "label_cn": "烤巧克力蛋糕",
+                    "icon": "peach:pink"
+                  },
+                  {
+                    "id": "m2",
+                    "label_en": "Drawing a bright rainbow",
+                    "label_cn": "画明亮的彩虹",
+                    "icon": "rainbow"
+                  },
+                  {
+                    "id": "m3",
+                    "label_en": "Feeding pond frogs",
+                    "label_cn": "喂池塘小青蛙",
+                    "icon": "duck:yellow"
+                  }
+                ],
+                "hint_cn": "注意单词 draw 和 rainbow！",
+                "explanation_cn": "draw a bright rainbow 表示画一道明亮的彩虹。"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "跟读句子，或点选正确关键词卡片！",
+                "target_sentence": "My pencil and ruler are on the desk.",
+                "target_cn": "我的铅笔和尺子在书桌上。",
+                "keywords": [
+                  "pencil",
+                  "ruler",
+                  "desk"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "pencil · ruler · desk",
+                    "cn": "铅笔 · 尺子 · 书桌"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "rocket · mars · solar",
+                    "cn": "火箭 · 火星 · 太阳能"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "turtle · coral · wave",
+                    "cn": "海龟 · 珊瑚 · 海浪"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "记住三件校园词：pencil、ruler、desk。",
+                "explanation_cn": "校园文具词汇掌握得稳稳的！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g1-03",
+          "title": "G1·RAZ E《小种子快长大》",
+          "subtitle": "一年级 RAZ E 自然科学科普：观察种子喝水、发芽、开花的顺序。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade1_up",
+              "grade1_down"
+            ],
+            "age_range": "6-7",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "english.starters_speaking_raz_dj",
+              "english.sight_words_dolch_100"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-E",
+              "nonfiction",
+              "植物生长",
+              "自然科学"
+            ]
+          },
+          "args": {
+            "book_id": "er-g1-03",
+            "title": "Little Seed Grows Up",
+            "title_cn": "小种子快长大",
+            "theme": "forest",
+            "genre": "nonfiction",
+            "grade": "G1",
+            "raz_level": "E",
+            "lexile": "240L",
+            "curriculum_level": "课标预备级",
+            "vocab_tier": "picture",
+            "cover_scene": "rainy_garden",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "rainy_garden",
+                "caption_cn": "一粒小小的棕色种子睡在湿润的泥土里。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "A tiny brown seed sleeps in soft soil.",
+                    "cn": "一粒小小的棕色种子睡在松软的泥土里。",
+                    "focus_words": [
+                      "seed"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "rainy_garden",
+                "caption_cn": "春雨滴落，绿绿的小芽顶出地面。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "Cool rain falls and a green sprout pops up.",
+                    "cn": "凉爽的雨水落下，一株绿芽冒了出来。",
+                    "focus_words": [
+                      "rain",
+                      "sprout"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "rainy_garden",
+                "caption_cn": "在阳光照耀下，它长成了一朵金黄色的花。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "Warm sun helps the plant bloom into a yellow flower.",
+                    "cn": "温暖的阳光帮助植物开出黄色的花朵。",
+                    "focus_words": [
+                      "flower"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "seed",
+                "ipa": "/siːd/",
+                "pos": "n.",
+                "cn": "种子",
+                "en_def": "a small part of a plant that can grow into a new plant",
+                "icon": "egg:cream",
+                "example": "Plant a seed in the garden."
+              },
+              {
+                "word": "rain",
+                "ipa": "/reɪn/",
+                "pos": "n.",
+                "cn": "雨水",
+                "en_def": "water drops falling from clouds",
+                "icon": "drop:blue",
+                "example": "Plants love gentle spring rain."
+              },
+              {
+                "word": "sprout",
+                "ipa": "/spraʊt/",
+                "pos": "n.",
+                "cn": "嫩芽",
+                "en_def": "a new little green shoot growing from a seed",
+                "icon": "leaf:green",
+                "example": "A green sprout grows toward the sun."
+              },
+              {
+                "word": "flower",
+                "ipa": "/ˈflaʊə(r)/",
+                "pos": "n.",
+                "cn": "花朵",
+                "en_def": "the colorful part of a plant that blooms",
+                "icon": "flower:yellow",
+                "example": "Bees visit the yellow flower."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "填对词块，让花园里的绿芽拔高开花！",
+                "scene": "rainy_garden",
+                "effect": "sprout_grow",
+                "sentence_parts": [
+                  "Cool rain falls and a green ",
+                  " pops up."
+                ],
+                "answer": "sprout",
+                "options": [
+                  "sprout",
+                  "bus",
+                  "clock"
+                ],
+                "hint_cn": "雨水落下后，土里冒出来的是什么？",
+                "explanation_cn": "sprout 是嫩芽，雨水滋润后小芽破土而出！"
+              },
+              {
+                "type": "story_order",
+                "id": "t2",
+                "prompt_cn": "把小种子长大的 3 个步骤按先后顺序排一排！",
+                "cards": [
+                  {
+                    "id": "c1",
+                    "en": "First, a tiny seed sleeps in soil.",
+                    "cn": "首先，小种子睡在泥土里。",
+                    "icon": "egg:cream"
+                  },
+                  {
+                    "id": "c2",
+                    "en": "Next, cool rain helps a sprout pop up.",
+                    "cn": "接着，雨水帮嫩芽顶出来。",
+                    "icon": "leaf:green"
+                  },
+                  {
+                    "id": "c3",
+                    "en": "Finally, a yellow flower blooms.",
+                    "cn": "最后，金黄色的花朵盛开。",
+                    "icon": "flower:yellow"
+                  }
+                ],
+                "correct_order": [
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "hint_cn": "按照 种子 → 发芽 → 开花 的自然顺序！",
+                "explanation_cn": "种子吸水先发芽，晒太阳后才开花！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "跟读植物生长句，或点选核心词卡片！",
+                "target_sentence": "Rain and sun help the seed grow into a flower.",
+                "target_cn": "雨水和阳光帮助种子长成花朵。",
+                "keywords": [
+                  "rain",
+                  "seed",
+                  "flower"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "rain · seed · flower",
+                    "cn": "雨水 · 种子 · 花朵"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "cake · spoon · oven",
+                    "cn": "蛋糕 · 勺子 · 烤箱"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "train · ticket · road",
+                    "cn": "火车 · 车票 · 马路"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "抓住三个自然词：rain、seed、flower。",
+                "explanation_cn": "自然科学小达人，表达清晰极了！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g1-04",
+          "title": "G1·RAZ E《雨天小鸭踩水洼》",
+          "subtitle": "一年级 RAZ E 天气与动物故事：学习天气形容词与动作短语。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade1_down"
+            ],
+            "age_range": "6-7",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "english.starters_speaking_raz_dj",
+              "english.sight_words_dolch_100"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-E",
+              "fiction",
+              "天气",
+              "小动物"
+            ]
+          },
+          "args": {
+            "book_id": "er-g1-04",
+            "title": "Rainy Day Ducklings",
+            "title_cn": "雨天小鸭踩水洼",
+            "theme": "ocean",
+            "genre": "fiction",
+            "grade": "G1",
+            "raz_level": "E",
+            "lexile": "280L",
+            "curriculum_level": "课标预备级",
+            "vocab_tier": "picture",
+            "cover_scene": "rainy_garden",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "rainy_garden",
+                "caption_cn": "灰色的云飘来，花园下起沙沙小雨。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "Gray clouds bring gentle rain to the garden.",
+                    "cn": "灰色的云给花园带来了温柔的小雨。",
+                    "focus_words": [
+                      "cloud"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "rainy_garden",
+                "caption_cn": "三只黄鸭子开心地跳进亮晶晶的水洼。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "Three little ducks splash in a shiny puddle.",
+                    "cn": "三只小鸭子在亮晶晶的水洼里踩水花。",
+                    "focus_words": [
+                      "duck",
+                      "puddle"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "park_picnic",
+                "caption_cn": "雨停太阳出来，小鸭抖抖翅膀唱起歌。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "The sun shines again and the ducks shake each wing.",
+                    "cn": "太阳又照耀了，小鸭抖了抖每一只翅膀。",
+                    "focus_words": [
+                      "wing"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "cloud",
+                "ipa": "/klaʊd/",
+                "pos": "n.",
+                "cn": "云朵",
+                "en_def": "a fluffy mass of tiny water drops in the sky",
+                "icon": "cloud:white",
+                "example": "A white cloud floats in the sky."
+              },
+              {
+                "word": "duck",
+                "ipa": "/dʌk/",
+                "pos": "n.",
+                "cn": "鸭子",
+                "en_def": "a water bird that loves to swim and quack",
+                "icon": "duck:yellow",
+                "example": "The yellow duck swims fast."
+              },
+              {
+                "word": "puddle",
+                "ipa": "/ˈpʌdl/",
+                "pos": "n.",
+                "cn": "水洼",
+                "en_def": "a small pool of rainwater on the ground",
+                "icon": "drop:blue",
+                "example": "Wear boots to jump in a puddle."
+              },
+              {
+                "word": "wing",
+                "ipa": "/wɪŋ/",
+                "pos": "n.",
+                "cn": "翅膀",
+                "en_def": "the body part a bird uses to fly",
+                "icon": "wing:blue",
+                "example": "The little bird flaps its wing."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "选择正确词块，让花园落下清凉的小雨！",
+                "scene": "rainy_garden",
+                "effect": "rain_drop",
+                "sentence_parts": [
+                  "Three little ducks splash in a shiny ",
+                  "."
+                ],
+                "answer": "puddle",
+                "options": [
+                  "puddle",
+                  "rocket",
+                  "desk"
+                ],
+                "hint_cn": "雨天地面上亮晶晶的小水坑叫什么？",
+                "explanation_cn": "puddle 是水洼，小鸭最喜欢在水洼里踩水花！"
+              },
+              {
+                "type": "story_match",
+                "id": "t2",
+                "prompt_cn": "听读句子，找到雨停后小鸭正在做的事！",
+                "clue_en": "The sun shines again and the ducks shake each wing.",
+                "clue_cn": "太阳又出来了，小鸭抖抖翅膀。",
+                "answer_id": "m3",
+                "options": [
+                  {
+                    "id": "m1",
+                    "label_en": "Reading in a library",
+                    "label_cn": "在图书馆看书",
+                    "icon": "newspaper:white"
+                  },
+                  {
+                    "id": "m2",
+                    "label_en": "Flying a space rocket",
+                    "label_cn": "驾驶太空火箭",
+                    "icon": "rocket:blue"
+                  },
+                  {
+                    "id": "m3",
+                    "label_en": "Shaking wings in the sun",
+                    "label_cn": "在阳光下抖翅膀",
+                    "icon": "duck:yellow"
+                  }
+                ],
+                "hint_cn": "找找单词 sun、ducks 和 wing！",
+                "explanation_cn": "太阳出来后小鸭在阳光下抖动翅膀。"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "跟读句子，或点选关键词卡片通关！",
+                "target_sentence": "Little ducks splash in the puddle under gray clouds.",
+                "target_cn": "小鸭在灰云下的水洼里踩水花。",
+                "keywords": [
+                  "ducks",
+                  "puddle",
+                  "clouds"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "ducks · puddle · clouds",
+                    "cn": "小鸭 · 水洼 · 云朵"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "owl · cave · lantern",
+                    "cn": "猫头鹰 · 山洞 · 灯笼"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "bridge · river · cable",
+                    "cn": "大桥 · 河流 · 钢索"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "记住三个关键词：ducks、puddle、clouds。",
+                "explanation_cn": "雨天绘本读得真有画面感！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g1-05",
+          "title": "G1·RAZ F《烘焙熊的魔法蛋糕》",
+          "subtitle": "一年级 RAZ F Magic-e 故事：在故事语境中巩固 cake / bake / plate 长元音。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade1_up",
+              "grade1_down"
+            ],
+            "age_range": "6-7",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "english.phonics_magic_e_long_vowels",
+              "english.starters_speaking_raz_dj"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-F",
+              "fiction",
+              "Magic-e",
+              "烘焙分享"
+            ]
+          },
+          "args": {
+            "book_id": "er-g1-05",
+            "title": "Baker Bear's Cake",
+            "title_cn": "烘焙熊的魔法蛋糕",
+            "theme": "meadow",
+            "genre": "fiction",
+            "grade": "G1",
+            "raz_level": "F",
+            "lexile": "330L",
+            "curriculum_level": "课标预备级",
+            "vocab_tier": "picture",
+            "cover_scene": "kitchen_bake",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "kitchen_bake",
+                "caption_cn": "小熊系上围裙，准备为朋友烤一个草莓蛋糕。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "Baker Bear wants to bake a sweet cake today.",
+                    "cn": "烘焙熊今天想烤一个甜甜的蛋糕。",
+                    "focus_words": [
+                      "bake",
+                      "cake"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "kitchen_bake",
+                "caption_cn": "蛋糕烤得香喷喷，他小心放上圆圆的瓷盘。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "He puts the warm cake on a white plate.",
+                    "cn": "他把温热的蛋糕放进一只白色盘子里。",
+                    "focus_words": [
+                      "plate"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "kitchen_bake",
+                "caption_cn": "大家围坐一起许愿，露出甜甜的微笑。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "Every friend gives Bear a big happy smile.",
+                    "cn": "每位朋友都给了小熊一个大大的开心微笑。",
+                    "focus_words": [
+                      "smile"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "bake",
+                "ipa": "/beɪk/",
+                "pos": "v.",
+                "cn": "烘焙；烤",
+                "en_def": "to cook bread or cake inside a warm oven",
+                "icon": "bear:brown",
+                "example": "Mom and I bake cookies on Sunday."
+              },
+              {
+                "word": "cake",
+                "ipa": "/keɪk/",
+                "pos": "n.",
+                "cn": "蛋糕",
+                "en_def": "a sweet soft food for birthdays and parties",
+                "icon": "strawberry:red",
+                "example": "This strawberry cake tastes yummy."
+              },
+              {
+                "word": "plate",
+                "ipa": "/pleɪt/",
+                "pos": "n.",
+                "cn": "盘子",
+                "en_def": "a flat dish for serving food",
+                "icon": "circle:yellow",
+                "example": "Pass me the clean plate, please."
+              },
+              {
+                "word": "smile",
+                "ipa": "/smaɪl/",
+                "pos": "n.",
+                "cn": "微笑",
+                "en_def": "a happy look with the corners of your mouth turned up",
+                "icon": "heart:pink",
+                "example": "A kind smile warms everyone."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "选对 Magic-e 动词，点亮温暖的草莓蛋糕烛光！",
+                "scene": "kitchen_bake",
+                "effect": "star_burst",
+                "sentence_parts": [
+                  "Baker Bear wants to ",
+                  " a sweet cake today."
+                ],
+                "answer": "bake",
+                "options": [
+                  "bake",
+                  "swim",
+                  "climb"
+                ],
+                "hint_cn": "烤蛋糕用的 Magic-e 动词是哪一个？",
+                "explanation_cn": "bake 中 a_e 发长音 /eɪ/，表示“烘焙、烤”！"
+              },
+              {
+                "type": "story_match",
+                "id": "t2",
+                "prompt_cn": "听读句子，点出最符合第 2 页的画面！",
+                "clue_en": "He puts the warm cake on a white plate.",
+                "clue_cn": "他把温热的蛋糕放上白色盘子。",
+                "answer_id": "m1",
+                "options": [
+                  {
+                    "id": "m1",
+                    "label_en": "Warm cake on a plate",
+                    "label_cn": "盘子上的温热蛋糕",
+                    "icon": "strawberry:red"
+                  },
+                  {
+                    "id": "m2",
+                    "label_en": "Fossils in a museum",
+                    "label_cn": "博物馆里的恐龙化石",
+                    "icon": "bone:cream"
+                  },
+                  {
+                    "id": "m3",
+                    "label_en": "A bus on a highway",
+                    "label_cn": "公路上的公交车",
+                    "icon": "box:brown"
+                  }
+                ],
+                "hint_cn": "留意 cake 和 plate 这两个 Magic-e 词！",
+                "explanation_cn": "蛋糕放在白色盘子上，完美匹配！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "跟读含 Magic-e 的句子，或点选关键词打卡！",
+                "target_sentence": "We bake a sweet cake and share a big smile.",
+                "target_cn": "我们烤一个甜甜的蛋糕，分享大大的微笑。",
+                "keywords": [
+                  "bake",
+                  "cake",
+                  "smile"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "bake · cake · smile",
+                    "cn": "烘焙 · 蛋糕 · 微笑"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "freeze · ice · arctic",
+                    "cn": "结冰 · 冰块 · 北极"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "seed · soil · roots",
+                    "cn": "种子 · 泥土 · 树根"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准长元音 bake、cake、smile！",
+                "explanation_cn": "Magic-e 长元音发音清晰又自然！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 93,
+      "title": "分级英语互动绘本馆 ② · 二年级桥梁阅读与核心句型（G2 · RAZ G–I）",
+      "lessons": [
+        {
+          "id": "er-g2-01",
+          "title": "G2·RAZ G《池塘里住着小青蛙》",
+          "subtitle": "二年级 RAZ G 生态科普：掌握 There is / There are 句型与池塘生物。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "age_range": "7-8",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "english.core_patterns_there_be_can",
+              "english.raz_gl_bridge_reading"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-G",
+              "nonfiction",
+              "There-be",
+              "池塘生态"
+            ]
+          },
+          "args": {
+            "book_id": "er-g2-01",
+            "title": "There Are Frogs in the Pond",
+            "title_cn": "池塘里住着小青蛙",
+            "theme": "ocean",
+            "genre": "nonfiction",
+            "grade": "G2",
+            "raz_level": "G",
+            "lexile": "340L",
+            "curriculum_level": "课标预备级·桥梁",
+            "vocab_tier": "picture",
+            "cover_scene": "ocean_reef",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "ocean_reef",
+                "caption_cn": "清澈的小池塘边长满了绿油油的荷叶。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "There is a quiet pond behind the meadow.",
+                    "cn": "草地后面有一座安静的小池塘。",
+                    "focus_words": [
+                      "pond"
+                    ]
+                  },
+                  {
+                    "id": "p1s2",
+                    "en": "There are big green leaves floating on the water.",
+                    "cn": "水面上漂浮着大大的绿叶。",
+                    "focus_words": [
+                      "float"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "ocean_reef",
+                "caption_cn": "两只绿色青蛙蹲在荷叶上呱呱唱歌。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "There are two green frogs resting on a lily leaf.",
+                    "cn": "两只绿青蛙正停在一片荷叶上休息。",
+                    "focus_words": [
+                      "frog"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "ocean_reef",
+                "caption_cn": "水下还有亮晶晶的小鱼在快乐穿梭。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "Under the surface, tiny orange fish swim in circles.",
+                    "cn": "水面之下，橘色小鱼转着圈儿游泳。",
+                    "focus_words": [
+                      "swim"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "pond",
+                "ipa": "/pɒnd/",
+                "pos": "n.",
+                "cn": "池塘",
+                "en_def": "a small area of fresh water in nature",
+                "icon": "drop:blue",
+                "example": "Ducks swim across the pond."
+              },
+              {
+                "word": "float",
+                "ipa": "/fləʊt/",
+                "pos": "v.",
+                "cn": "漂浮",
+                "en_def": "to stay on top of water without sinking",
+                "icon": "leaf:green",
+                "example": "Green leaves float on the lake."
+              },
+              {
+                "word": "frog",
+                "ipa": "/frɒɡ/",
+                "pos": "n.",
+                "cn": "青蛙",
+                "en_def": "a small green animal that jumps and lives near water",
+                "icon": "circle:green",
+                "example": "A frog leaps from leaf to leaf."
+              },
+              {
+                "word": "swim",
+                "ipa": "/swɪm/",
+                "pos": "v.",
+                "cn": "游泳",
+                "en_def": "to move smoothly through water",
+                "icon": "fish:orange",
+                "example": "Goldfish swim in clear water."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "选对 There be 动词，让水面波纹欢快起舞！",
+                "scene": "ocean_reef",
+                "effect": "wave_dance",
+                "sentence_parts": [
+                  "There ",
+                  " two green frogs on the leaf."
+                ],
+                "answer": "are",
+                "options": [
+                  "are",
+                  "is",
+                  "am"
+                ],
+                "hint_cn": "注意后面是复数 two green frogs 哦！",
+                "explanation_cn": "two green frogs 是复数，所以用 There are！"
+              },
+              {
+                "type": "story_match",
+                "id": "t2",
+                "prompt_cn": "读一读问题线索，找出水面下正在游动的动物！",
+                "clue_en": "Under the surface, tiny orange fish swim in circles.",
+                "clue_cn": "水面下，橘色小鱼转圈游泳。",
+                "answer_id": "m2",
+                "options": [
+                  {
+                    "id": "m1",
+                    "label_en": "Owls sleeping in trees",
+                    "label_cn": "猫头鹰在树上睡觉",
+                    "icon": "bird:blue"
+                  },
+                  {
+                    "id": "m2",
+                    "label_en": "Orange fish swimming below",
+                    "label_cn": "橘色小鱼在水下游泳",
+                    "icon": "fish:orange"
+                  },
+                  {
+                    "id": "m3",
+                    "label_en": "Rockets flying to Mars",
+                    "label_cn": "火箭飞向火星",
+                    "icon": "rocket:blue"
+                  }
+                ],
+                "hint_cn": "找到 orange fish 和 swim！",
+                "explanation_cn": "水下游泳的是橘色小鱼，观察真仔细！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "跟读 There are 句型，或点选核心词组合！",
+                "target_sentence": "There are green frogs and orange fish in the pond.",
+                "target_cn": "池塘里有绿青蛙和橘色小鱼。",
+                "keywords": [
+                  "frogs",
+                  "fish",
+                  "pond"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "frogs · fish · pond",
+                    "cn": "青蛙 · 小鱼 · 池塘"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "pencil · book · desk",
+                    "cn": "铅笔 · 书本 · 书桌"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "wind · turbine · sun",
+                    "cn": "风力 · 涡轮 · 太阳"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准复数 frogs 和池塘 pond。",
+                "explanation_cn": "There be 句型与池塘词汇全部掌握！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g2-02",
+          "title": "G2·RAZ G《米娅学会骑单车》",
+          "subtitle": "二年级 RAZ G 成长故事：运用 can / cannot 表达能力与勇敢尝试。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade2_up"
+            ],
+            "age_range": "7-8",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "english.core_patterns_there_be_can",
+              "english.raz_gl_bridge_reading"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-G",
+              "fiction",
+              "can句型",
+              "勇气成长"
+            ]
+          },
+          "args": {
+            "book_id": "er-g2-02",
+            "title": "Mia Can Ride a Bike",
+            "title_cn": "米娅学会骑单车",
+            "theme": "meadow",
+            "genre": "fiction",
+            "grade": "G2",
+            "raz_level": "G",
+            "lexile": "370L",
+            "curriculum_level": "课标预备级·桥梁",
+            "vocab_tier": "picture",
+            "cover_scene": "park_picnic",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "park_picnic",
+                "caption_cn": "米娅戴好安全头盔，第一次练习两轮单车。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "Mia puts on her blue helmet before she rides.",
+                    "cn": "米娅骑车前戴上了她的蓝色头盔。",
+                    "focus_words": [
+                      "helmet"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "park_picnic",
+                "caption_cn": "一开始车把有点摇晃，但爸爸温柔鼓励她保持平衡。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "At first she wobbles, but she tries to keep her balance.",
+                    "cn": "起初车子晃晃悠悠，但她努力保持平衡。",
+                    "focus_words": [
+                      "balance"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "park_picnic",
+                "caption_cn": "微风拂过脸庞，米娅开心喊道：我可以自己骑啦！",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "Now Mia can pedal smoothly down the sunny path!",
+                    "cn": "现在米娅可以顺畅地沿着阳光小路踩踏板啦！",
+                    "focus_words": [
+                      "pedal"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "helmet",
+                "ipa": "/ˈhelmɪt/",
+                "pos": "n.",
+                "cn": "头盔",
+                "en_def": "a hard hat that keeps your head safe",
+                "icon": "circle:blue",
+                "example": "Always wear a helmet on a bike."
+              },
+              {
+                "word": "balance",
+                "ipa": "/ˈbæləns/",
+                "pos": "n.",
+                "cn": "平衡",
+                "en_def": "staying steady without falling over",
+                "icon": "triangle:green",
+                "example": "Good balance helps you ride well."
+              },
+              {
+                "word": "pedal",
+                "ipa": "/ˈpedl/",
+                "pos": "v.",
+                "cn": "踩踏板",
+                "en_def": "to push bike pedals with your feet to move forward",
+                "icon": "star:yellow",
+                "example": "Pedal forward and look ahead."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "填入表达能力的词，让公园洒满庆祝阳光！",
+                "scene": "park_picnic",
+                "effect": "sun_glow",
+                "sentence_parts": [
+                  "Now Mia ",
+                  " pedal smoothly down the path!"
+                ],
+                "answer": "can",
+                "options": [
+                  "can",
+                  "am",
+                  "is"
+                ],
+                "hint_cn": "表示“能够、会做某事”的情态动词是哪一个？",
+                "explanation_cn": "can + 动词原形（pedal）表示“能够骑行”！"
+              },
+              {
+                "type": "story_order",
+                "id": "t2",
+                "prompt_cn": "按米娅学骑车的过程，排好 3 张成长卡！",
+                "cards": [
+                  {
+                    "id": "c1",
+                    "en": "First, Mia wears her blue helmet.",
+                    "cn": "首先，米娅戴好蓝色头盔。",
+                    "icon": "circle:blue"
+                  },
+                  {
+                    "id": "c2",
+                    "en": "Next, she practices keeping her balance.",
+                    "cn": "接着，她练习保持平衡。",
+                    "icon": "triangle:green"
+                  },
+                  {
+                    "id": "c3",
+                    "en": "Finally, she can pedal smoothly down the path.",
+                    "cn": "最后，她能顺畅地向前骑行啦。",
+                    "icon": "star:yellow"
+                  }
+                ],
+                "correct_order": [
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "hint_cn": "先戴头盔做好安全防护，再练平衡，最后独立骑行！",
+                "explanation_cn": "安全准备 → 练习平衡 → 成功骑行，顺序完全正确！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "大声跟读鼓励句，或点选关键词卡片！",
+                "target_sentence": "I wear my helmet and I can keep my balance.",
+                "target_cn": "我戴上头盔，我能保持平衡。",
+                "keywords": [
+                  "helmet",
+                  "can",
+                  "balance"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "helmet · can · balance",
+                    "cn": "头盔 · 能够 · 平衡"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "whale · ocean · reef",
+                    "cn": "鲸鱼 · 海洋 · 礁石"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "fossil · stone · hall",
+                    "cn": "化石 · 石头 · 展厅"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准关键词 helmet、can 和 balance。",
+                "explanation_cn": "太棒了，你学会了用 can 自信表达本领！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g2-03",
+          "title": "G2·RAZ H《黄色巴士逛小镇》",
+          "subtitle": "二年级 RAZ H 城市出行故事：用现在进行时描述沿途见闻。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "age_range": "7-8",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "english.core_patterns_there_be_can",
+              "english.raz_gl_bridge_reading"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-H",
+              "fiction",
+              "现在进行时",
+              "城市出行"
+            ]
+          },
+          "args": {
+            "book_id": "er-g2-03",
+            "title": "Bus Ride Through the Town",
+            "title_cn": "黄色巴士逛小镇",
+            "theme": "meadow",
+            "genre": "fiction",
+            "grade": "G2",
+            "raz_level": "H",
+            "lexile": "410L",
+            "curriculum_level": "课标预备级·桥梁",
+            "vocab_tier": "picture",
+            "cover_scene": "city_bus",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "city_bus",
+                "caption_cn": "黄色巴士准点进站，乘客们有序排队上车。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "A bright yellow bus is stopping at the corner.",
+                    "cn": "一辆明黄色巴士正在街角停靠。",
+                    "focus_words": [
+                      "corner"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "city_bus",
+                "caption_cn": "巴士驶过热闹的面包房和宽阔的大桥。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "The friendly driver is waving as we cross the bridge.",
+                    "cn": "我们过桥时，友善的司机正在微笑挥手。",
+                    "focus_words": [
+                      "driver",
+                      "bridge"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "city_bus",
+                "caption_cn": "我们到达图书馆站，开启周末阅读之旅。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "Children are walking into the quiet town library.",
+                    "cn": "孩子们正走进安静的小镇图书馆。",
+                    "focus_words": [
+                      "library"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "corner",
+                "ipa": "/ˈkɔːnə(r)/",
+                "pos": "n.",
+                "cn": "街角；角落",
+                "en_def": "the place where two streets meet",
+                "icon": "square:blue",
+                "example": "Wait at the bus stop on the corner."
+              },
+              {
+                "word": "driver",
+                "ipa": "/ˈdraɪvə(r)/",
+                "pos": "n.",
+                "cn": "司机",
+                "en_def": "a person who drives a bus or car",
+                "icon": "bear:brown",
+                "example": "Thank the bus driver politely."
+              },
+              {
+                "word": "bridge",
+                "ipa": "/brɪdʒ/",
+                "pos": "n.",
+                "cn": "桥梁",
+                "en_def": "a road built over a river or street",
+                "icon": "rainbow",
+                "example": "The bus drives across the long bridge."
+              },
+              {
+                "word": "library",
+                "ipa": "/ˈlaɪbrəri/",
+                "pos": "n.",
+                "cn": "图书馆",
+                "en_def": "a quiet room or building full of books to borrow",
+                "icon": "newspaper:white",
+                "example": "We borrow picture books at the library."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "补全现在进行时句子，让黄色巴士开心驶过街道！",
+                "scene": "city_bus",
+                "effect": "star_burst",
+                "sentence_parts": [
+                  "Children are ",
+                  " into the quiet town library."
+                ],
+                "answer": "walking",
+                "options": [
+                  "walking",
+                  "walked",
+                  "walks"
+                ],
+                "hint_cn": "be 动词 are 后面搭配动词 -ing 形式表示“正在做”！",
+                "explanation_cn": "are walking 是现在进行时，表示“正在走进”！"
+              },
+              {
+                "type": "story_match",
+                "id": "t2",
+                "prompt_cn": "听读线索，找出巴士旅途的终点站！",
+                "clue_en": "Children are walking into the quiet town library.",
+                "clue_cn": "孩子们正走进安静的小镇图书馆。",
+                "answer_id": "m3",
+                "options": [
+                  {
+                    "id": "m1",
+                    "label_en": "A noisy rocket launchpad",
+                    "label_cn": "喧闹的火箭发射台",
+                    "icon": "rocket:blue"
+                  },
+                  {
+                    "id": "m2",
+                    "label_en": "An icy arctic sea",
+                    "label_cn": "冰冷的北极海域",
+                    "icon": "penguin:blue"
+                  },
+                  {
+                    "id": "m3",
+                    "label_en": "A quiet town library",
+                    "label_cn": "安静的小镇图书馆",
+                    "icon": "newspaper:white"
+                  }
+                ],
+                "hint_cn": "留意结尾单词 town library！",
+                "explanation_cn": "终点站是小镇图书馆，正好读绘本！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "跟读现在进行时句子，或点选正确词组！",
+                "target_sentence": "The yellow bus is crossing the bridge to the library.",
+                "target_cn": "黄色巴士正穿过大桥驶向图书馆。",
+                "keywords": [
+                  "bus",
+                  "bridge",
+                  "library"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "bus · bridge · library",
+                    "cn": "巴士 · 大桥 · 图书馆"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "bee · honey · nectar",
+                    "cn": "蜜蜂 · 蜂蜜 · 花蜜"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "seed · rain · flower",
+                    "cn": "种子 · 雨水 · 花朵"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准 bus、bridge 和 library！",
+                "explanation_cn": "城市出行英文表达顺畅极了！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g2-04",
+          "title": "G2·RAZ H《小蜜蜂怎么跳舞指路》",
+          "subtitle": "二年级 RAZ H 生物科普：揭秘蜜蜂的 8 字摇摆舞与传粉秘密。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade2_down"
+            ],
+            "age_range": "7-8",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "english.phonics_blends_digraphs",
+              "english.raz_gl_bridge_reading"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-H",
+              "nonfiction",
+              "动物科普",
+              "Wh问答"
+            ]
+          },
+          "args": {
+            "book_id": "er-g2-04",
+            "title": "How Honeybees Dance",
+            "title_cn": "小蜜蜂怎么跳舞指路",
+            "theme": "meadow",
+            "genre": "nonfiction",
+            "grade": "G2",
+            "raz_level": "H",
+            "lexile": "450L",
+            "curriculum_level": "课标预备级·桥梁",
+            "vocab_tier": "picture",
+            "cover_scene": "park_picnic",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "park_picnic",
+                "caption_cn": "清晨，勤劳的侦察蜂飞出蜂巢寻找盛开的花田。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "A busy honeybee flies out of the hive to find fresh flowers.",
+                    "cn": "一只忙碌的蜜蜂飞出蜂巢去寻找新鲜花朵。",
+                    "focus_words": [
+                      "hive"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "park_picnic",
+                "caption_cn": "蜜蜂吸取甜花蜜时，金黄的花粉会沾在脚上。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "Sweet nectar and yellow pollen stick to its fuzzy legs.",
+                    "cn": "甜甜的花蜜和黄色花粉沾在它毛茸茸的腿上。",
+                    "focus_words": [
+                      "nectar",
+                      "pollen"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "park_picnic",
+                "caption_cn": "回到蜂巢后，它跳起神奇的 8 字舞给伙伴指方向！",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "Back home, the bee does a waggle dance to share the map.",
+                    "cn": "回到家后，蜜蜂跳起摇摆舞分享花田地图。",
+                    "focus_words": [
+                      "dance"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "hive",
+                "ipa": "/haɪv/",
+                "pos": "n.",
+                "cn": "蜂巢",
+                "en_def": "a home where honeybees live and make honey",
+                "icon": "diamond:yellow",
+                "example": "Hundreds of bees live in one hive."
+              },
+              {
+                "word": "nectar",
+                "ipa": "/ˈnektə(r)/",
+                "pos": "n.",
+                "cn": "花蜜",
+                "en_def": "sweet liquid deep inside flowers",
+                "icon": "flower:pink",
+                "example": "Bees collect sweet nectar from blossoms."
+              },
+              {
+                "word": "pollen",
+                "ipa": "/ˈpɒlən/",
+                "pos": "n.",
+                "cn": "花粉",
+                "en_def": "fine yellow dust in flowers that helps plants make seeds",
+                "icon": "sun:yellow",
+                "example": "Pollen helps flowers grow new fruit."
+              },
+              {
+                "word": "dance",
+                "ipa": "/dɑːns/",
+                "pos": "n.",
+                "cn": "舞蹈",
+                "en_def": "moving your body in a lively pattern",
+                "icon": "butterfly:pink",
+                "example": "The bee dance shows where flowers grow."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "选对关键词，让小蜜蜂扇动翅膀跳起指路舞！",
+                "scene": "park_picnic",
+                "effect": "wing_fly",
+                "sentence_parts": [
+                  "The bee does a waggle ",
+                  " to share the map."
+                ],
+                "answer": "dance",
+                "options": [
+                  "dance",
+                  "sleep",
+                  "freeze"
+                ],
+                "hint_cn": "蜜蜂用什么动作告诉同伴花田在哪？",
+                "explanation_cn": "waggle dance 是摇摆舞，能精准指示花田方向和距离！"
+              },
+              {
+                "type": "story_match",
+                "id": "t2",
+                "prompt_cn": "回答科普问题：蜜蜂毛茸茸的腿上会沾上什么帮助花朵结果？",
+                "clue_en": "Yellow pollen sticks to the honeybee's fuzzy legs.",
+                "clue_cn": "黄色花粉沾在蜜蜂毛茸茸的腿上。",
+                "answer_id": "m1",
+                "options": [
+                  {
+                    "id": "m1",
+                    "label_en": "Yellow pollen from flowers",
+                    "label_cn": "花朵上的黄色花粉",
+                    "icon": "flower:yellow"
+                  },
+                  {
+                    "id": "m2",
+                    "label_en": "Heavy gray stones",
+                    "label_cn": "沉重的灰色石头",
+                    "icon": "mountain:green"
+                  },
+                  {
+                    "id": "m3",
+                    "label_en": "Cold ocean snow",
+                    "label_cn": "冰冷的海洋雪花",
+                    "icon": "cloud:white"
+                  }
+                ],
+                "hint_cn": "找找句子里的 yellow pollen！",
+                "explanation_cn": "黄色花粉随蜜蜂传播到别的花朵上，完成传粉！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "跟读科普小知识，或点选关键词卡片！",
+                "target_sentence": "Honeybees collect nectar and dance back at the hive.",
+                "target_cn": "蜜蜂采集花蜜并回到蜂巢跳舞指路。",
+                "keywords": [
+                  "nectar",
+                  "dance",
+                  "hive"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "nectar · dance · hive",
+                    "cn": "花蜜 · 跳舞 · 蜂巢"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "ruler · crayon · desk",
+                    "cn": "尺子 · 蜡笔 · 书桌"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "train · station · bridge",
+                    "cn": "火车 · 车站 · 大桥"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准三个词：nectar、dance、hive。",
+                "explanation_cn": "科普读本理解与朗读满分！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g2-05",
+          "title": "G2·RAZ I《森林里的夜行猫头鹰》",
+          "subtitle": "二年级 RAZ I 辅音连缀科普：在自然故事中解码 fl/tr/br/sh/ch 字母组合。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade2_up",
+              "grade2_down"
+            ],
+            "age_range": "7-8",
+            "difficulty": "L2",
+            "knowledge_points": [
+              "english.phonics_blends_digraphs",
+              "english.raz_gl_bridge_reading"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-I",
+              "nonfiction",
+              "辅音连缀",
+              "夜行动物"
+            ]
+          },
+          "args": {
+            "book_id": "er-g2-05",
+            "title": "Night Owls in the Forest",
+            "title_cn": "森林里的夜行猫头鹰",
+            "theme": "night",
+            "genre": "nonfiction",
+            "grade": "G2",
+            "raz_level": "I",
+            "lexile": "480L",
+            "curriculum_level": "课标预备级·桥梁",
+            "vocab_tier": "picture",
+            "cover_scene": "animal_forest",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "animal_forest",
+                "caption_cn": "当月亮升起，猫头鹰在粗壮的树枝上醒来。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "When the bright moon rises, the owl wakes on a high branch.",
+                    "cn": "明亮的月亮升起时，猫头鹰在高高的树枝上醒来。",
+                    "focus_words": [
+                      "branch"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "animal_forest",
+                "caption_cn": "它有一双敏锐的大眼睛和极其柔软的羽毛。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "Its sharp eyes see well in the dark, and soft feathers stay silent.",
+                    "cn": "它敏锐的眼睛在黑夜里看得清，柔软的羽毛飞起来没有声音。",
+                    "focus_words": [
+                      "sharp",
+                      "feather"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "animal_forest",
+                "caption_cn": "清晨来临时，猫头鹰躲回树洞安心睡大觉。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "At sunrise, the owl rests safely inside a hollow tree.",
+                    "cn": "日出时，猫头鹰安全地在中空的树洞里休息。",
+                    "focus_words": [
+                      "hollow"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "branch",
+                "ipa": "/brɑːntʃ/",
+                "pos": "n.",
+                "cn": "树枝",
+                "en_def": "a woody arm growing out from a tree trunk",
+                "icon": "leaf:green",
+                "example": "Two birds sit on a tree branch."
+              },
+              {
+                "word": "sharp",
+                "ipa": "/ʃɑːp/",
+                "pos": "adj.",
+                "cn": "敏锐的；锋利的",
+                "en_def": "able to see or hear very clearly",
+                "icon": "star:yellow",
+                "example": "Eagles and owls have sharp eyes."
+              },
+              {
+                "word": "feather",
+                "ipa": "/ˈfeðə(r)/",
+                "pos": "n.",
+                "cn": "羽毛",
+                "en_def": "one of the soft light parts covering a bird",
+                "icon": "wing:blue",
+                "example": "Owl feathers are super soft."
+              },
+              {
+                "word": "hollow",
+                "ipa": "/ˈhɒləʊ/",
+                "pos": "adj.",
+                "cn": "中空的",
+                "en_def": "having an empty space inside",
+                "icon": "circle:brown",
+                "example": "Squirrels hide nuts in a hollow log."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "选对含 br-/ch 字母组合的词，让猫头鹰在森林展翅！",
+                "scene": "animal_forest",
+                "effect": "wing_fly",
+                "sentence_parts": [
+                  "The owl wakes up on a high tree ",
+                  "."
+                ],
+                "answer": "branch",
+                "options": [
+                  "branch",
+                  "spoon",
+                  "plate"
+                ],
+                "hint_cn": "表示“树枝”、以 br 开头 ch 结尾的词是哪一个？",
+                "explanation_cn": "branch 包含辅音连缀 br 和二合字母 ch，意为“树枝”！"
+              },
+              {
+                "type": "story_match",
+                "id": "t2",
+                "prompt_cn": "听读科普线索，选出猫头鹰能悄悄飞行的秘密！",
+                "clue_en": "Soft feathers help the owl fly without a sound.",
+                "clue_cn": "柔软的羽毛帮猫头鹰悄无声息地飞行。",
+                "answer_id": "m2",
+                "options": [
+                  {
+                    "id": "m1",
+                    "label_en": "Loud metal bells",
+                    "label_cn": "响亮的金属铃铛",
+                    "icon": "circle:yellow"
+                  },
+                  {
+                    "id": "m2",
+                    "label_en": "Soft silent feathers",
+                    "label_cn": "柔软无声的羽毛",
+                    "icon": "wing:blue"
+                  },
+                  {
+                    "id": "m3",
+                    "label_en": "Heavy brick boots",
+                    "label_cn": "沉重的砖头靴子",
+                    "icon": "box:brown"
+                  }
+                ],
+                "hint_cn": "抓住关键词 soft feathers！",
+                "explanation_cn": "柔软羽毛消除了空气摩擦声，让猫头鹰静静滑翔！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "跟读句子，或点选正确核心词组合！",
+                "target_sentence": "The owl has sharp eyes and soft feathers on the branch.",
+                "target_cn": "猫头鹰在树枝上有敏锐的眼睛和柔软的羽毛。",
+                "keywords": [
+                  "sharp",
+                  "feathers",
+                  "branch"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "sharp · feathers · branch",
+                    "cn": "敏锐 · 羽毛 · 树枝"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "apple · basket · picnic",
+                    "cn": "苹果 · 篮子 · 野餐"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "solar · rover · mars",
+                    "cn": "太阳能 · 漫游车 · 火星"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准 sh/th/br/ch 组合：sharp、feathers、branch。",
+                "explanation_cn": "辅音连缀与二合字母解码非常扎实！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 94,
+      "title": "分级英语互动绘本馆 ③ · 三年级课标一级精读与科普（G3 · RAZ J–M）",
+      "lessons": [
+        {
+          "id": "er-g3-01",
+          "title": "G3·RAZ J《枫叶山的四季变化》",
+          "subtitle": "三年级 RAZ J 课标一级科普：学习四季词汇与一般现在时第三人称单数。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "english.level1_vocab_present_simple",
+              "english.raz_kn_nonfiction_reading"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-J",
+              "nonfiction",
+              "一般现在时三单",
+              "四季科普"
+            ]
+          },
+          "args": {
+            "book_id": "er-g3-01",
+            "title": "Four Seasons on Maple Hill",
+            "title_cn": "枫叶山的四季变化",
+            "theme": "forest",
+            "genre": "nonfiction",
+            "grade": "G3",
+            "raz_level": "J",
+            "lexile": "440L",
+            "curriculum_level": "课标一级",
+            "vocab_tier": "definition",
+            "cover_scene": "mountain_camp",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "park_picnic",
+                "caption_cn": "春天和夏天，枫叶山披上嫩绿和翠绿的新装。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "In spring, Maple Hill wakes up with fresh blossoms and birds.",
+                    "cn": "春天，枫叶山伴随着鲜花和鸟鸣苏醒。",
+                    "focus_words": [
+                      "blossom"
+                    ]
+                  },
+                  {
+                    "id": "p1s2",
+                    "en": "Summer brings long sunny days and warm breezes.",
+                    "cn": "夏天带来漫长的晴天和温暖的微风。",
+                    "focus_words": [
+                      "breeze"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "mountain_camp",
+                "caption_cn": "秋天天气变凉，枫叶染成炽热的红金色。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "Autumn paints every maple leaf crimson and gold.",
+                    "cn": "秋天把每一片枫叶染成深红与金色。",
+                    "focus_words": [
+                      "crimson"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "mountain_camp",
+                "caption_cn": "冬天白雪覆盖山顶，小动物躲进温暖巢穴过冬。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "Winter covers the quiet hillside in a soft blanket of snow.",
+                    "cn": "冬天用柔软的雪毯盖住安静的山坡。",
+                    "focus_words": [
+                      "blanket"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "blossom",
+                "ipa": "/ˈblɒsəm/",
+                "pos": "n.",
+                "cn": "花簇；盛开的花",
+                "en_def": "a delicate flower that grows on a tree in spring",
+                "icon": "flower:pink",
+                "example": "Cherry blossoms open in April."
+              },
+              {
+                "word": "breeze",
+                "ipa": "/briːz/",
+                "pos": "n.",
+                "cn": "微风",
+                "en_def": "a light and gentle wind",
+                "icon": "cloud:white",
+                "example": "A cool breeze blows across the hill."
+              },
+              {
+                "word": "crimson",
+                "ipa": "/ˈkrɪmzn/",
+                "pos": "adj.",
+                "cn": "深红色的",
+                "en_def": "a deep, rich red color",
+                "icon": "leaf:red",
+                "example": "Autumn leaves turn crimson and gold."
+              },
+              {
+                "word": "blanket",
+                "ipa": "/ˈblæŋkɪt/",
+                "pos": "n.",
+                "cn": "毯子；覆盖层",
+                "en_def": "a thick soft cover that keeps something warm",
+                "icon": "mountain:green",
+                "example": "Snow forms a white blanket on the hill."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "选择正确的一般现在时三单动词，点亮山顶四季星空！",
+                "scene": "mountain_camp",
+                "effect": "star_burst",
+                "sentence_parts": [
+                  "Autumn ",
+                  " every maple leaf crimson and gold."
+                ],
+                "answer": "paints",
+                "options": [
+                  "paints",
+                  "paint",
+                  "painting"
+                ],
+                "hint_cn": "主语 Autumn 是单数第三人称，一般现在时动词要加 s 哦！",
+                "explanation_cn": "主语 Autumn 为第三人称单数，动词用 paints！"
+              },
+              {
+                "type": "story_order",
+                "id": "t2",
+                "prompt_cn": "按四季自然轮回顺序，排列枫叶山的变化卡！",
+                "cards": [
+                  {
+                    "id": "c1",
+                    "en": "Spring brings fresh blossoms to the trees.",
+                    "cn": "春天为树枝带来绽放的新花。",
+                    "icon": "flower:pink"
+                  },
+                  {
+                    "id": "c2",
+                    "en": "Autumn paints the maple leaves crimson.",
+                    "cn": "秋天把枫叶染成深红色。",
+                    "icon": "leaf:red"
+                  },
+                  {
+                    "id": "c3",
+                    "en": "Winter covers the hillside in white snow.",
+                    "cn": "冬天用白雪覆盖整座山坡。",
+                    "icon": "mountain:green"
+                  }
+                ],
+                "correct_order": [
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "hint_cn": "按照 春 → 秋 → 冬 的时间顺序排列。",
+                "explanation_cn": "春花、秋叶、冬雪，四季时序一目了然！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "开口描述四季变化，或点选正确核心词卡片！",
+                "target_sentence": "Spring brings blossoms, and winter covers the hill in a snow blanket.",
+                "target_cn": "春天带来花朵，冬天用雪毯覆盖山坡。",
+                "keywords": [
+                  "blossoms",
+                  "winter",
+                  "blanket"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "blossoms · winter · blanket",
+                    "cn": "花簇 · 冬天 · 雪毯"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "rocket · battery · mars",
+                    "cn": "火箭 · 电池 · 火星"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "cookie · oven · plate",
+                    "cn": "饼干 · 烤箱 · 盘子"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "注意复数 blossoms 与冬日词 winter、blanket。",
+                "explanation_cn": "三单动词和四季主题词汇运用自如！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g3-02",
+          "title": "G3·RAZ K《校园科学社的早晨》",
+          "subtitle": "三年级 RAZ K 多音节与 r 控制元音：解码 partner / garden / sparkle / observe。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade3_up"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "english.phonics_multisyllable_r_vowel",
+              "english.level1_vocab_present_simple"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-K",
+              "fiction",
+              "r控制元音",
+              "多音节词"
+            ]
+          },
+          "args": {
+            "book_id": "er-g3-02",
+            "title": "Our Science Club Morning",
+            "title_cn": "校园科学社的早晨",
+            "theme": "ocean",
+            "genre": "fiction",
+            "grade": "G3",
+            "raz_level": "K",
+            "lexile": "480L",
+            "curriculum_level": "课标一级",
+            "vocab_tier": "definition",
+            "cover_scene": "science_lab",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "science_lab",
+                "caption_cn": "周三清晨，科学社的小伙伴来到实验台前。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "Every Wednesday morning, Emma meets her lab partner at school.",
+                    "cn": "每周三早晨，艾玛在学校和她的实验搭档会合。",
+                    "focus_words": [
+                      "partner"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "science_lab",
+                "caption_cn": "他们把放大镜对准花园采来的叶片，认真观察叶脉。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "They observe tiny green veins on a leaf from the garden.",
+                    "cn": "他们仔细观察从花园采来的叶片上的细小叶脉。",
+                    "focus_words": [
+                      "observe",
+                      "garden"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "science_lab",
+                "caption_cn": "电路连通那一刻，小灯泡闪耀出明亮的光芒！",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "When the circuit closes, the small bulb starts to sparkle.",
+                    "cn": "当电路闭合时，小灯泡开始闪烁光芒。",
+                    "focus_words": [
+                      "sparkle"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "partner",
+                "ipa": "/ˈpɑːtnə(r)/",
+                "pos": "n.",
+                "cn": "搭档；伙伴",
+                "en_def": "a classmate who works together with you on a task",
+                "icon": "bear:brown",
+                "example": "My partner helps record our test results."
+              },
+              {
+                "word": "observe",
+                "ipa": "/əbˈzɜːv/",
+                "pos": "v.",
+                "cn": "观察",
+                "en_def": "to watch something carefully in order to learn about it",
+                "icon": "diamond:purple",
+                "example": "Scientists observe how plants grow."
+              },
+              {
+                "word": "garden",
+                "ipa": "/ˈɡɑːdn/",
+                "pos": "n.",
+                "cn": "花园",
+                "en_def": "a piece of land where flowers and plants are grown",
+                "icon": "flower:pink",
+                "example": "Our school garden has tall sunflowers."
+              },
+              {
+                "word": "sparkle",
+                "ipa": "/ˈspɑːkl/",
+                "pos": "v.",
+                "cn": "闪烁；发光",
+                "en_def": "to shine brightly with quick flashes of light",
+                "icon": "star:yellow",
+                "example": "Dewdrops sparkle in the morning sun."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "补全 r 控制元音动词，点亮实验室的小灯泡！",
+                "scene": "science_lab",
+                "effect": "lightbulb_on",
+                "sentence_parts": [
+                  "When the circuit closes, the small bulb starts to ",
+                  "."
+                ],
+                "answer": "sparkle",
+                "options": [
+                  "sparkle",
+                  "snore",
+                  "freeze"
+                ],
+                "hint_cn": "含有 ar 组合、意为“闪烁发光”的多音节词是哪一个？",
+                "explanation_cn": "sparkle（spar-kle）含 r 控制元音 ar，表示闪烁发光！"
+              },
+              {
+                "type": "story_match",
+                "id": "t2",
+                "prompt_cn": "听读句子，选出科学社里艾玛和搭档做的事！",
+                "clue_en": "They observe tiny green veins on a leaf from the garden.",
+                "clue_cn": "他们观察花园叶片上的细小叶脉。",
+                "answer_id": "m1",
+                "options": [
+                  {
+                    "id": "m1",
+                    "label_en": "Observing a leaf from the garden",
+                    "label_cn": "观察花园采来的叶片",
+                    "icon": "leaf:green"
+                  },
+                  {
+                    "id": "m2",
+                    "label_en": "Swimming with sea turtles",
+                    "label_cn": "和海龟一起游泳",
+                    "icon": "fish:orange"
+                  },
+                  {
+                    "id": "m3",
+                    "label_en": "Camping under mountain snow",
+                    "label_cn": "在雪山下露营",
+                    "icon": "mountain:green"
+                  }
+                ],
+                "hint_cn": "找找关键词 observe、leaf 和 garden！",
+                "explanation_cn": "他们用放大镜仔细观察花园叶片。"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "跟读含多音节 r 控制元音的句子，或点选关键词！",
+                "target_sentence": "My partner and I observe leaves from the school garden.",
+                "target_cn": "我和搭档观察来自校园花园的树叶。",
+                "keywords": [
+                  "partner",
+                  "observe",
+                  "garden"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "partner · observe · garden",
+                    "cn": "搭档 · 观察 · 花园"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "fossil · museum · bone",
+                    "cn": "化石 · 博物馆 · 骨骼"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "helmet · pedal · bike",
+                    "cn": "头盔 · 踏板 · 单车"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "拆音节读准：part-ner / ob-serve / gar-den。",
+                "explanation_cn": "多音节切分与 r 控制元音发音真准确！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g3-03",
+          "title": "G3·RAZ L《一滴水的奇幻旅行》",
+          "subtitle": "三年级 RAZ L 科普非虚构：用英文读懂蒸发、凝结与降水的水循环。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "english.raz_kn_nonfiction_reading",
+              "english.level1_vocab_present_simple"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-L",
+              "nonfiction",
+              "水循环",
+              "科普非虚构"
+            ]
+          },
+          "args": {
+            "book_id": "er-g3-03",
+            "title": "Journey of a Water Drop",
+            "title_cn": "一滴水的奇幻旅行",
+            "theme": "ocean",
+            "genre": "nonfiction",
+            "grade": "G3",
+            "raz_level": "L",
+            "lexile": "520L",
+            "curriculum_level": "课标一级",
+            "vocab_tier": "definition",
+            "cover_scene": "rainy_garden",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "ocean_reef",
+                "caption_cn": "阳光照暖海面，小水滴化作看不见的水汽飘向天空。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "Warm sunshine heats the ocean, so water turns into light vapor.",
+                    "cn": "温暖阳光加热海洋，水变成了轻盈的水蒸气。",
+                    "focus_words": [
+                      "vapor"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "rainy_garden",
+                "caption_cn": "在高空遇冷后，无数小水滴聚拢成厚厚的云朵。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "High in the cool sky, vapor cools and gathers into heavy clouds.",
+                    "cn": "在清凉的高空，水蒸气冷却并聚集成厚重的云。",
+                    "focus_words": [
+                      "gather"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "rainy_garden",
+                "caption_cn": "云朵变重降下雨水，小水滴顺着小河再次回到大海。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "Raindrops fall to the mountains and travel back to the sea.",
+                    "cn": "雨滴落到山间，顺流踏上返回大海的旅程。",
+                    "focus_words": [
+                      "travel"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "vapor",
+                "ipa": "/ˈveɪpə(r)/",
+                "pos": "n.",
+                "cn": "水蒸气",
+                "en_def": "water in the form of an invisible gas in the air",
+                "icon": "cloud:white",
+                "example": "Steam above hot tea is water vapor."
+              },
+              {
+                "word": "gather",
+                "ipa": "/ˈɡæðə(r)/",
+                "pos": "v.",
+                "cn": "聚集；汇集",
+                "en_def": "to come together in one group",
+                "icon": "drop:blue",
+                "example": "Dark clouds gather before a shower."
+              },
+              {
+                "word": "travel",
+                "ipa": "/ˈtrævl/",
+                "pos": "v.",
+                "cn": "旅行；行进",
+                "en_def": "to move from one place to another",
+                "icon": "rocket:blue",
+                "example": "Rivers travel all the way to the ocean."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "填入水循环核心名词，激活天空中的水汽凝结！",
+                "scene": "rainy_garden",
+                "effect": "rain_drop",
+                "sentence_parts": [
+                  "Warm sunshine heats the ocean and water turns into ",
+                  "."
+                ],
+                "answer": "vapor",
+                "options": [
+                  "vapor",
+                  "paper",
+                  "butter"
+                ],
+                "hint_cn": "水受热蒸发变成的无形气体叫什么？",
+                "explanation_cn": "vapor 意为“水蒸气”，是水循环蒸发环节的关键形态！"
+              },
+              {
+                "type": "story_order",
+                "id": "t2",
+                "prompt_cn": "把一滴水完成水循环的 3 个阶段排成正确顺序！",
+                "cards": [
+                  {
+                    "id": "c1",
+                    "en": "Sunlight turns ocean water into vapor.",
+                    "cn": "阳光把海水变成水蒸气。",
+                    "icon": "sun:yellow"
+                  },
+                  {
+                    "id": "c2",
+                    "en": "Cool air makes vapor gather into clouds.",
+                    "cn": "冷空气让水蒸气聚集成云朵。",
+                    "icon": "cloud:white"
+                  },
+                  {
+                    "id": "c3",
+                    "en": "Rain falls and travels back to the sea.",
+                    "cn": "雨水落下并流回大海。",
+                    "icon": "drop:blue"
+                  }
+                ],
+                "correct_order": [
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "hint_cn": "记住水循环顺序：蒸发成气 → 凝结成云 → 降水回海！",
+                "explanation_cn": "蒸发 → 凝结 → 降水，完美掌握水循环科普！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "开口讲解水循环，或点选正确核心词卡片！",
+                "target_sentence": "Ocean water turns into vapor, gathers into clouds, and travels back as rain.",
+                "target_cn": "海水变成水蒸气、聚集成云，再化雨回到大海。",
+                "keywords": [
+                  "vapor",
+                  "clouds",
+                  "rain"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "vapor · clouds · rain",
+                    "cn": "水蒸气 · 云朵 · 雨水"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "pencil · chalk · eraser",
+                    "cn": "铅笔 · 粉笔 · 橡皮"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "bread · cheese · soup",
+                    "cn": "面包 · 奶酪 · 汤"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准核心科学词：vapor、clouds、rain。",
+                "explanation_cn": "用英文解释自然现象太酷啦！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g3-04",
+          "title": "G3·RAZ L《忙碌的海龟航海家》",
+          "subtitle": "三年级 RAZ L 海洋生物科普：探索海龟如何用地球磁场跨越海洋。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "english.raz_kn_nonfiction_reading",
+              "english.phonics_multisyllable_r_vowel"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-L",
+              "nonfiction",
+              "海洋生物",
+              "科普阅读"
+            ]
+          },
+          "args": {
+            "book_id": "er-g3-04",
+            "title": "A Busy Sea Turtle",
+            "title_cn": "忙碌的海龟航海家",
+            "theme": "ocean",
+            "genre": "nonfiction",
+            "grade": "G3",
+            "raz_level": "L",
+            "lexile": "550L",
+            "curriculum_level": "课标一级",
+            "vocab_tier": "definition",
+            "cover_scene": "ocean_reef",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "ocean_reef",
+                "caption_cn": "绿海龟用有力的鳍脚在清澈的海水里优雅滑行。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "A green sea turtle glides across the ocean with strong flippers.",
+                    "cn": "一只绿海龟用有力的鳍脚滑过海洋。",
+                    "focus_words": [
+                      "turtle",
+                      "flipper"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "ocean_reef",
+                "caption_cn": "它定期游出水面换气，再潜回珊瑚礁觅食海草。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "Every few minutes, it rises to breathe fresh air near the surface.",
+                    "cn": "每隔几分钟，它就浮上水面呼吸新鲜空气。",
+                    "focus_words": [
+                      "surface"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "ocean_reef",
+                "caption_cn": "长大后，海龟能凭天生导航感找回自己出生的沙滩。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "Years later, the turtle navigates back to the exact beach of its birth.",
+                    "cn": "多年以后，海龟导航回到它出生的那片海滩。",
+                    "focus_words": [
+                      "navigate"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "turtle",
+                "ipa": "/ˈtɜːtl/",
+                "pos": "n.",
+                "cn": "海龟；乌龟",
+                "en_def": "a reptile with a hard shell that swims in the sea",
+                "icon": "circle:green",
+                "example": "Sea turtles can live for many decades."
+              },
+              {
+                "word": "flipper",
+                "ipa": "/ˈflɪpə(r)/",
+                "pos": "n.",
+                "cn": "鳍状肢",
+                "en_def": "a wide flat limb that helps sea animals swim",
+                "icon": "wing:blue",
+                "example": "Strong flippers push the turtle forward."
+              },
+              {
+                "word": "surface",
+                "ipa": "/ˈsɜːfɪs/",
+                "pos": "n.",
+                "cn": "水面；表面",
+                "en_def": "the top layer of water or land",
+                "icon": "drop:blue",
+                "example": "Bubbles rise to the water surface."
+              },
+              {
+                "word": "navigate",
+                "ipa": "/ˈnævɪɡeɪt/",
+                "pos": "v.",
+                "cn": "导航；辨明方向",
+                "en_def": "to find the right way across a long distance",
+                "icon": "star:yellow",
+                "example": "Migrating birds navigate by the stars."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "填入海洋动词，让海龟在湛蓝海浪中轻盈游动！",
+                "scene": "ocean_reef",
+                "effect": "wave_dance",
+                "sentence_parts": [
+                  "Years later, the turtle can ",
+                  " back to its birth beach."
+                ],
+                "answer": "navigate",
+                "options": [
+                  "navigate",
+                  "whisper",
+                  "boil"
+                ],
+                "hint_cn": "表示“长途导航辨明方向”的动词是哪一个？",
+                "explanation_cn": "navigate 意为“导航、辨别航向”，精准描绘海龟归巢本领！"
+              },
+              {
+                "type": "story_match",
+                "id": "t2",
+                "prompt_cn": "细节定位：海龟为什么每隔几分钟就要游到水面？",
+                "clue_en": "Every few minutes, it rises to breathe fresh air near the surface.",
+                "clue_cn": "每隔几分钟它游到水面呼吸新鲜空气。",
+                "answer_id": "m2",
+                "options": [
+                  {
+                    "id": "m1",
+                    "label_en": "To build a wooden nest",
+                    "label_cn": "为了搭建木头鸟巢",
+                    "icon": "box:brown"
+                  },
+                  {
+                    "id": "m2",
+                    "label_en": "To breathe fresh air",
+                    "label_cn": "为了呼吸新鲜空气",
+                    "icon": "cloud:white"
+                  },
+                  {
+                    "id": "m3",
+                    "label_en": "To collect maple leaves",
+                    "label_cn": "为了收集枫树叶",
+                    "icon": "leaf:red"
+                  }
+                ],
+                "hint_cn": "回到第 2 页找 breathe fresh air！",
+                "explanation_cn": "海龟用肺呼吸，所以必须定时浮出水面换气！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "开口介绍海龟本领，或点选正确核心词组合！",
+                "target_sentence": "The sea turtle swims with strong flippers and navigates to its beach.",
+                "target_cn": "海龟用强壮的鳍脚游泳并导航回到海滩。",
+                "keywords": [
+                  "turtle",
+                  "flippers",
+                  "navigates"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "turtle · flippers · navigates",
+                    "cn": "海龟 · 鳍脚 · 导航"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "baker · flour · candle",
+                    "cn": "烘焙师 · 面粉 · 蜡烛"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "bus · corner · ticket",
+                    "cn": "巴士 · 街角 · 车票"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准 r 控制元音 turtle / flippers 与多音节 navigates。",
+                "explanation_cn": "海洋科普英文朗读得太棒啦！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g3-05",
+          "title": "G3·RAZ M《神奇的折纸小桥》",
+          "subtitle": "三年级 RAZ M 工程探索故事：用折叠纸条做承重实验，体会结构力学。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "english.raz_kn_nonfiction_reading",
+              "english.phonics_multisyllable_r_vowel"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-M",
+              "fiction",
+              "科学实验",
+              "工程思维"
+            ]
+          },
+          "args": {
+            "book_id": "er-g3-05",
+            "title": "The Clever Paper Bridge",
+            "title_cn": "神奇的折纸小桥",
+            "theme": "meadow",
+            "genre": "fiction",
+            "grade": "G3",
+            "raz_level": "M",
+            "lexile": "580L",
+            "curriculum_level": "课标一级",
+            "vocab_tier": "definition",
+            "cover_scene": "bridge_city",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "science_lab",
+                "caption_cn": "平铺的一张纸放上一枚硬币就弯下去了。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "A flat sheet of paper bends as soon as Ben adds one coin.",
+                    "cn": "本刚放上一枚硬币，平铺的纸张就弯了。",
+                    "focus_words": [
+                      "bend"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "science_lab",
+                "caption_cn": "本把纸折成波浪般的三角形手风琴结构。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "Ben folds the paper into neat triangle ridges like an accordion.",
+                    "cn": "本把纸折成整齐的三角形波浪折痕，像手风琴一样。",
+                    "focus_words": [
+                      "fold",
+                      "ridge"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "bridge_city",
+                "caption_cn": "折好的纸桥稳稳托住了十枚硬币，全班欢呼起来！",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "The folded bridge supports ten coins without collapsing!",
+                    "cn": "折叠后的纸桥稳稳托住十枚硬币，没有塌陷！",
+                    "focus_words": [
+                      "support"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "bend",
+                "ipa": "/bend/",
+                "pos": "v.",
+                "cn": "弯曲",
+                "en_def": "to curve or change from straight to bent",
+                "icon": "rainbow",
+                "example": "Thin paper bends easily under weight."
+              },
+              {
+                "word": "fold",
+                "ipa": "/fəʊld/",
+                "pos": "v.",
+                "cn": "折叠",
+                "en_def": "to bend paper neatly over onto itself",
+                "icon": "square:blue",
+                "example": "Fold the paper into even strips."
+              },
+              {
+                "word": "ridge",
+                "ipa": "/rɪdʒ/",
+                "pos": "n.",
+                "cn": "折脊；隆起线",
+                "en_def": "a raised narrow line formed by folding",
+                "icon": "triangle:green",
+                "example": "Triangular ridges add strength to paper."
+              },
+              {
+                "word": "support",
+                "ipa": "/səˈpɔːt/",
+                "pos": "v.",
+                "cn": "支撑；承重",
+                "en_def": "to hold up weight without breaking",
+                "icon": "box:brown",
+                "example": "Strong arches support heavy bridges."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "选对工程动词，让桥梁模型亮起承重成功特效！",
+                "scene": "bridge_city",
+                "effect": "wave_dance",
+                "sentence_parts": [
+                  "The folded bridge ",
+                  " ten coins without collapsing!"
+                ],
+                "answer": "supports",
+                "options": [
+                  "supports",
+                  "melts",
+                  "sleeps"
+                ],
+                "hint_cn": "表示“稳稳托住、支撑重量”且与单数主语搭配的动词是？",
+                "explanation_cn": "supports 意为“支撑”，三角形折痕分散了重量！"
+              },
+              {
+                "type": "story_order",
+                "id": "t2",
+                "prompt_cn": "把本做纸桥实验的 3 个步骤按顺序排好！",
+                "cards": [
+                  {
+                    "id": "c1",
+                    "en": "First, a flat paper sheet bends under one coin.",
+                    "cn": "起初，平纸放一枚硬币就弯了。",
+                    "icon": "newspaper:white"
+                  },
+                  {
+                    "id": "c2",
+                    "en": "Next, Ben folds the paper into triangle ridges.",
+                    "cn": "接着，本把纸折成三角形折脊。",
+                    "icon": "triangle:green"
+                  },
+                  {
+                    "id": "c3",
+                    "en": "Finally, the folded bridge supports ten coins.",
+                    "cn": "最后，折叠纸桥托住了十枚硬币。",
+                    "icon": "star:yellow"
+                  }
+                ],
+                "correct_order": [
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "hint_cn": "按照 发现问题 → 改进折叠 → 实验成功 的科学步骤排序。",
+                "explanation_cn": "提出假设、改变结构、验证承重，科学思维满满！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "复述实验结论，或点选正确核心词卡片！",
+                "target_sentence": "When we fold paper into ridges, the bridge supports ten coins.",
+                "target_cn": "把纸折出折脊后，纸桥能支撑十枚硬币。",
+                "keywords": [
+                  "fold",
+                  "ridges",
+                  "supports"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "fold · ridges · supports",
+                    "cn": "折叠 · 折脊 · 支撑"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "cloud · puddle · duck",
+                    "cn": "云朵 · 水洼 · 鸭子"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "nectar · hive · wing",
+                    "cn": "花蜜 · 蜂巢 · 翅膀"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准关键词 fold、ridges 和 supports。",
+                "explanation_cn": "不仅读懂了英语，还学到了桥梁力学原理！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 95,
+      "title": "分级英语互动绘本馆 ④ · 四年级时态推理与段落表达（G4 · RAZ N–Q）",
+      "lessons": [
+        {
+          "id": "er-g4-01",
+          "title": "G4·RAZ N《昨天在恐龙化石馆》",
+          "subtitle": "四年级 RAZ N 课标一级达标：在博物馆故事中掌握一般过去时规则与不规则动词。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "english.level1_mastery_past_comp",
+              "english.raz_nq_inference_reading"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-N",
+              "fiction",
+              "一般过去时",
+              "化石博物馆"
+            ]
+          },
+          "args": {
+            "book_id": "er-g4-01",
+            "title": "Yesterday at the Fossil Hall",
+            "title_cn": "昨天在恐龙化石馆",
+            "theme": "meadow",
+            "genre": "fiction",
+            "grade": "G4",
+            "raz_level": "N",
+            "lexile": "580L",
+            "curriculum_level": "课标一级·达标",
+            "vocab_tier": "definition",
+            "cover_scene": "ancient_fossil",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "ancient_fossil",
+                "caption_cn": "昨天我们全班乘坐校车参观了自然历史博物馆。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "Yesterday our class visited the natural history museum.",
+                    "cn": "昨天我们班参观了自然历史博物馆。",
+                    "focus_words": [
+                      "museum"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "ancient_fossil",
+                "caption_cn": "展厅中央矗立着一副巨大的恐龙骨架化石。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "We saw a giant dinosaur skeleton preserved inside gray rock.",
+                    "cn": "我们看到一副保存在灰岩里的巨大恐龙骨架。",
+                    "focus_words": [
+                      "skeleton",
+                      "preserve"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "ancient_fossil",
+                "caption_cn": "讲解员告诉我们，科学家靠牙齿化石推断恐龙吃什么。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "Our guide explained how flat teeth proved the dinosaur ate plants.",
+                    "cn": "讲解员解释说，扁平的牙齿证明这只恐龙吃植物。",
+                    "focus_words": [
+                      "prove"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "museum",
+                "ipa": "/mjuːˈziːəm/",
+                "pos": "n.",
+                "cn": "博物馆",
+                "en_def": "a building where historical or scientific treasures are displayed",
+                "icon": "box:brown",
+                "example": "The museum opens at nine o'clock."
+              },
+              {
+                "word": "skeleton",
+                "ipa": "/ˈskelɪtn/",
+                "pos": "n.",
+                "cn": "骨架；骨骼",
+                "en_def": "the framework of bones supporting an animal's body",
+                "icon": "bone:cream",
+                "example": "The dinosaur skeleton was taller than a bus."
+              },
+              {
+                "word": "preserve",
+                "ipa": "/prɪˈzɜːv/",
+                "pos": "v.",
+                "cn": "保存；完好保留",
+                "en_def": "to keep something safe from decay over a long time",
+                "icon": "diamond:purple",
+                "example": "Rock layers preserve ancient footprints."
+              },
+              {
+                "word": "prove",
+                "ipa": "/pruːv/",
+                "pos": "v.",
+                "cn": "证明；证实",
+                "en_def": "to show that something is true with clear evidence",
+                "icon": "star:yellow",
+                "example": "Fossil clues prove dinosaurs lived long ago."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "选择正确的一般过去时动词，点亮岩石中的远古化石！",
+                "scene": "ancient_fossil",
+                "effect": "star_burst",
+                "sentence_parts": [
+                  "Yesterday we ",
+                  " a giant dinosaur skeleton."
+                ],
+                "answer": "saw",
+                "options": [
+                  "saw",
+                  "see",
+                  "seeing"
+                ],
+                "hint_cn": "时间词是 Yesterday（昨天），see 的不规则过去式是什么？",
+                "explanation_cn": "Yesterday 提示用一般过去时，see 的过去式是 saw！"
+              },
+              {
+                "type": "story_match",
+                "id": "t2",
+                "prompt_cn": "推理题：科学家怎么推断展厅里那只恐龙是食草动物？",
+                "clue_en": "Our guide explained how flat teeth proved the dinosaur ate plants.",
+                "clue_cn": "讲解员说扁平牙齿证明恐龙吃植物。",
+                "answer_id": "m1",
+                "options": [
+                  {
+                    "id": "m1",
+                    "label_en": "From its wide flat teeth",
+                    "label_cn": "从它宽平的牙齿推断",
+                    "icon": "bone:cream"
+                  },
+                  {
+                    "id": "m2",
+                    "label_en": "From its purple feathers",
+                    "label_cn": "从它紫色的羽毛推断",
+                    "icon": "wing:blue"
+                  },
+                  {
+                    "id": "m3",
+                    "label_en": "From a wooden boat",
+                    "label_cn": "从一只木头小船推断",
+                    "icon": "fish:orange"
+                  }
+                ],
+                "hint_cn": "根据第 3 页证据：flat teeth 证明它吃植物。",
+                "explanation_cn": "通过牙齿形状反推食性，这正是高阶阅读推理能力！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "用一般过去时复述参观收获，或点选关键词卡片！",
+                "target_sentence": "Yesterday we visited the museum and saw a preserved dinosaur skeleton.",
+                "target_cn": "昨天我们参观博物馆并看到了保存完好的恐龙骨架。",
+                "keywords": [
+                  "visited",
+                  "museum",
+                  "skeleton"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "visited · museum · skeleton",
+                    "cn": "参观过 · 博物馆 · 骨架"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "vapor · clouds · river",
+                    "cn": "水蒸气 · 云朵 · 河流"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "bake · cake · candle",
+                    "cn": "烘焙 · 蛋糕 · 蜡烛"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准过去式 visited 与核心词 museum、skeleton。",
+                "explanation_cn": "一般过去时和科学推理双双过关！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g4-02",
+          "title": "G4·RAZ O《比风更快的动物冠军》",
+          "subtitle": "四年级 RAZ O 动物比较级科普：用 faster / stronger / heavier 对比自然奇迹。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "english.level1_mastery_past_comp",
+              "english.raz_nq_inference_reading"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-O",
+              "nonfiction",
+              "形容词比较级",
+              "动物科普"
+            ]
+          },
+          "args": {
+            "book_id": "er-g4-02",
+            "title": "Faster Than the Wind",
+            "title_cn": "比风更快的动物冠军",
+            "theme": "meadow",
+            "genre": "nonfiction",
+            "grade": "G4",
+            "raz_level": "O",
+            "lexile": "630L",
+            "curriculum_level": "课标一级·达标",
+            "vocab_tier": "definition",
+            "cover_scene": "animal_forest",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "park_picnic",
+                "caption_cn": "猎豹是陆地短跑健将，奔跑速度远超普通小汽车。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "A cheetah runs much faster than a galloping horse on the grassland.",
+                    "cn": "草原上，猎豹跑得比疾驰的骏马快得多。",
+                    "focus_words": [
+                      "cheetah"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "animal_forest",
+                "caption_cn": "但在高空俯冲时，游隼的速度甚至比猎豹更惊人！",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "High in the sky, a diving falcon is even swifter than a cheetah.",
+                    "cn": "在高空俯冲时，游隼甚至比猎豹更迅捷。",
+                    "focus_words": [
+                      "falcon",
+                      "swift"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "ocean_reef",
+                "caption_cn": "在广阔的海洋里，流线型身躯让箭鱼破浪前行。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "Its streamlined body helps the sailfish cut through heavy ocean currents.",
+                    "cn": "流线型身躯帮助旗鱼破开强劲的海流。",
+                    "focus_words": [
+                      "streamlined"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "cheetah",
+                "ipa": "/ˈtʃiːtə/",
+                "pos": "n.",
+                "cn": "猎豹",
+                "en_def": "a spotted wild cat known as the fastest land runner",
+                "icon": "cat:orange",
+                "example": "A cheetah accelerates in just three seconds."
+              },
+              {
+                "word": "falcon",
+                "ipa": "/ˈfɔːlkən/",
+                "pos": "n.",
+                "cn": "隼；猎鹰",
+                "en_def": "a fast-flying bird of prey with long pointed wings",
+                "icon": "eagle:brown",
+                "example": "The peregrine falcon dives at amazing speed."
+              },
+              {
+                "word": "swift",
+                "ipa": "/swɪft/",
+                "pos": "adj.",
+                "cn": "迅捷的；飞快的",
+                "en_def": "moving very quickly and smoothly",
+                "icon": "wing:blue",
+                "example": "Swallows are swift flyers."
+              },
+              {
+                "word": "streamlined",
+                "ipa": "/ˈstriːmlaɪnd/",
+                "pos": "adj.",
+                "cn": "流线型的",
+                "en_def": "shaped smoothly to move easily through air or water",
+                "icon": "fish:orange",
+                "example": "High-speed trains have streamlined noses."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "填入正确的形容词比较级，让游隼在空中展翅俯冲！",
+                "scene": "animal_forest",
+                "effect": "wing_fly",
+                "sentence_parts": [
+                  "A diving falcon is even ",
+                  " than a cheetah."
+                ],
+                "answer": "swifter",
+                "options": [
+                  "swifter",
+                  "swift",
+                  "swiftest"
+                ],
+                "hint_cn": "句子里有 than（比……），形容词要变成比较级 -er！",
+                "explanation_cn": "even swifter than 表示“甚至比……更迅捷”！"
+              },
+              {
+                "type": "story_match",
+                "id": "t2",
+                "prompt_cn": "主旨归纳：为什么猎豹、游隼和旗鱼都能成为各自领域的速度冠军？",
+                "clue_en": "A streamlined body helps fast animals cut through air or water.",
+                "clue_cn": "流线型身躯帮助动物减少空气或水流阻力。",
+                "answer_id": "m3",
+                "options": [
+                  {
+                    "id": "m1",
+                    "label_en": "They all sleep all winter",
+                    "label_cn": "它们冬天全都在冬眠",
+                    "icon": "moon:yellow"
+                  },
+                  {
+                    "id": "m2",
+                    "label_en": "They carry heavy stone shells",
+                    "label_cn": "它们背着厚重石壳",
+                    "icon": "mountain:green"
+                  },
+                  {
+                    "id": "m3",
+                    "label_en": "Their bodies fit their habitats",
+                    "label_cn": "身体结构高度适应各自栖息环境",
+                    "icon": "eagle:brown"
+                  }
+                ],
+                "hint_cn": "把三页合起来看主旨：陆地、天空、海洋各有适应结构！",
+                "explanation_cn": "抓主旨超准确：不同速度冠军都有适配环境的身体结构！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "开口对比动物速度，或点选核心词卡片！",
+                "target_sentence": "A diving falcon is swifter than a cheetah, and a sailfish has a streamlined body.",
+                "target_cn": "俯冲的游隼比猎豹更快，旗鱼有流线型身体。",
+                "keywords": [
+                  "falcon",
+                  "cheetah",
+                  "streamlined"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "falcon · cheetah · streamlined",
+                    "cn": "游隼 · 猎豹 · 流线型"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "library · corner · driver",
+                    "cn": "图书馆 · 街角 · 司机"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "seed · soil · raindrop",
+                    "cn": "种子 · 泥土 · 雨滴"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准比较级 swifter than 和流线型 streamlined。",
+                "explanation_cn": "比较级与科普主旨归纳全都掌握！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g4-03",
+          "title": "G4·RAZ P《树叶为什么变金黄》",
+          "subtitle": "四年级 RAZ P 因果推断科普：揭开叶绿素褪去后红黄色素现身的奥秘。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "english.raz_nq_inference_reading",
+              "english.level1_mastery_past_comp"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-P",
+              "nonfiction",
+              "因果推断",
+              "植物科普"
+            ]
+          },
+          "args": {
+            "book_id": "er-g4-03",
+            "title": "Why Leaves Turn Gold",
+            "title_cn": "树叶为什么变金黄",
+            "theme": "forest",
+            "genre": "nonfiction",
+            "grade": "G4",
+            "raz_level": "P",
+            "lexile": "680L",
+            "curriculum_level": "课标一级·达标",
+            "vocab_tier": "definition",
+            "cover_scene": "rainy_garden",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "rainy_garden",
+                "caption_cn": "春夏日照充足，树叶里的绿色色素忙着把阳光变成养分。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "In summer, green pigment inside leaves uses sunlight to make plant food.",
+                    "cn": "夏天，树叶里的绿色色素利用阳光制造植物养分。",
+                    "focus_words": [
+                      "pigment"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "mountain_camp",
+                "caption_cn": "秋天白天变短、气温降低，大树放慢制造养分并准备休眠。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "As autumn days grow shorter, trees stop making green pigment to save energy.",
+                    "cn": "随着秋天白昼变短，大树停止制造绿色色素来节省能量。",
+                    "focus_words": [
+                      "energy"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "mountain_camp",
+                "caption_cn": "绿衣褪去，藏在下面的黄色和橙色色素终于露出来！",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "Because the green fades away, hidden yellow and orange colors appear.",
+                    "cn": "因为绿色逐渐褪去，原本隐藏的黄色和橙色显现出来。",
+                    "focus_words": [
+                      "fade",
+                      "hidden"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "pigment",
+                "ipa": "/ˈpɪɡmənt/",
+                "pos": "n.",
+                "cn": "色素",
+                "en_def": "a natural substance that gives color to plants or animals",
+                "icon": "leaf:green",
+                "example": "Green pigment is called chlorophyll."
+              },
+              {
+                "word": "energy",
+                "ipa": "/ˈenədʒi/",
+                "pos": "n.",
+                "cn": "能量",
+                "en_def": "the power needed to grow, move, or work",
+                "icon": "sun:yellow",
+                "example": "Sunlight gives plants energy to grow."
+              },
+              {
+                "word": "fade",
+                "ipa": "/feɪd/",
+                "pos": "v.",
+                "cn": "褪色；逐渐消失",
+                "en_def": "to slowly lose brightness or color",
+                "icon": "flower:yellow",
+                "example": "Old paint may fade in strong sunlight."
+              },
+              {
+                "word": "hidden",
+                "ipa": "/ˈhɪdn/",
+                "pos": "adj.",
+                "cn": "隐藏的",
+                "en_def": "kept out of sight underneath something else",
+                "icon": "diamond:purple",
+                "example": "Yellow colors were hidden under green all summer."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "补全因果句，触发花园植物色素显色动效！",
+                "scene": "rainy_garden",
+                "effect": "sprout_grow",
+                "sentence_parts": [
+                  "Because the green ",
+                  " away, hidden gold colors appear."
+                ],
+                "answer": "fades",
+                "options": [
+                  "fades",
+                  "jumps",
+                  "bakes"
+                ],
+                "hint_cn": "表示“绿色逐渐褪去”的三单动词是哪一个？",
+                "explanation_cn": "fade away 表示“逐渐褪去”，绿色褪去后黄橙色素才显露！"
+              },
+              {
+                "type": "story_order",
+                "id": "t2",
+                "prompt_cn": "把秋天树叶变金黄的因果链条排成正确顺序！",
+                "cards": [
+                  {
+                    "id": "c1",
+                    "en": "Autumn days become shorter and cooler.",
+                    "cn": "秋天的白昼变得更短、更凉爽。",
+                    "icon": "cloud:white"
+                  },
+                  {
+                    "id": "c2",
+                    "en": "Trees stop making green pigment to save energy.",
+                    "cn": "大树停止制造绿色色素以节省能量。",
+                    "icon": "leaf:green"
+                  },
+                  {
+                    "id": "c3",
+                    "en": "Green fades, so hidden yellow colors appear.",
+                    "cn": "绿色褪去，隐藏的金黄色显现出来。",
+                    "icon": "sun:yellow"
+                  }
+                ],
+                "correct_order": [
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "hint_cn": "理清因果链：日照变短 → 停产叶绿素 → 藏着的黄色露出来！",
+                "explanation_cn": "因果推断环环相扣，科学逻辑太清晰了！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "开口解释树叶变色原因，或点选核心词卡片！",
+                "target_sentence": "When green pigment fades to save energy, hidden yellow colors appear.",
+                "target_cn": "当绿色色素为节能而褪去，隐藏的黄色便显现出来。",
+                "keywords": [
+                  "pigment",
+                  "fades",
+                  "hidden"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "pigment · fades · hidden",
+                    "cn": "色素 · 褪去 · 隐藏"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "planet · rover · battery",
+                    "cn": "行星 · 漫游车 · 电池"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "bridge · tower · steel",
+                    "cn": "大桥 · 桥塔 · 钢材"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准因果关键词 pigment、fades、hidden。",
+                "explanation_cn": "你能用英语讲清楚植物因果规律啦！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g4-04",
+          "title": "G4·RAZ P《山间露营周末日记》",
+          "subtitle": "四年级 RAZ P 段落仿写启蒙：用时间顺序写清晰生动的 5 句周末小段落。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "english.short_paragraph_writing_g4",
+              "english.level1_mastery_past_comp"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-P",
+              "fiction",
+              "段落仿写",
+              "周末日记"
+            ]
+          },
+          "args": {
+            "book_id": "er-g4-04",
+            "title": "Our Weekend Campfire Journal",
+            "title_cn": "山间露营周末日记",
+            "theme": "night",
+            "genre": "fiction",
+            "grade": "G4",
+            "raz_level": "P",
+            "lexile": "710L",
+            "curriculum_level": "课标一级·达标",
+            "vocab_tier": "definition",
+            "cover_scene": "mountain_camp",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "mountain_camp",
+                "caption_cn": "开头句先点明时间、地点和心情：周六我们去山谷露营。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "Last Saturday, my family camped beside a clear mountain stream.",
+                    "cn": "上周六，我们一家在清澈的山溪旁露营。",
+                    "focus_words": [
+                      "stream"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "mountain_camp",
+                "caption_cn": "中间句写具体事件：搭好帐篷、沿着松林小径徒步。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "First we pitched our orange tent, and then we hiked along a pine trail.",
+                    "cn": "我们先搭好橘色帐篷，然后沿着松林小径徒步。",
+                    "focus_words": [
+                      "pitch",
+                      "trail"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "mountain_camp",
+                "caption_cn": "结尾句总结感受：围着篝火数星星，真是最棒的周末！",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "At night we roasted sweet corn by the campfire and counted bright stars.",
+                    "cn": "夜晚我们在篝火旁烤甜玉米，数着明亮的星星。",
+                    "focus_words": [
+                      "campfire"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "stream",
+                "ipa": "/striːm/",
+                "pos": "n.",
+                "cn": "小溪",
+                "en_def": "a small narrow river flowing gently over stones",
+                "icon": "drop:blue",
+                "example": "Cool water flowed down the mountain stream."
+              },
+              {
+                "word": "pitch",
+                "ipa": "/pɪtʃ/",
+                "pos": "v.",
+                "cn": "搭建（帐篷）",
+                "en_def": "to set up a tent firmly on the ground",
+                "icon": "triangle:orange",
+                "example": "Dad helped us pitch the tent before sunset."
+              },
+              {
+                "word": "trail",
+                "ipa": "/treɪl/",
+                "pos": "n.",
+                "cn": "山间小径",
+                "en_def": "a rough path through woods or mountains",
+                "icon": "mountain:green",
+                "example": "Follow the wooden signs along the trail."
+              },
+              {
+                "word": "campfire",
+                "ipa": "/ˈkæmpfaɪə(r)/",
+                "pos": "n.",
+                "cn": "篝火",
+                "en_def": "an outdoor fire made at a campsite for warmth and stories",
+                "icon": "star:yellow",
+                "example": "We sang songs around the warm campfire."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "补全露营日记句，点亮山间营地的篝火与繁星！",
+                "scene": "mountain_camp",
+                "effect": "star_burst",
+                "sentence_parts": [
+                  "First we ",
+                  " our orange tent beside the stream."
+                ],
+                "answer": "pitched",
+                "options": [
+                  "pitched",
+                  "swam",
+                  "melted"
+                ],
+                "hint_cn": "搭帐篷用动词 pitch，上周六发生的事要加 -ed！",
+                "explanation_cn": "pitched a tent 是“搭帐篷”的地道搭配，且为过去式！"
+              },
+              {
+                "type": "story_order",
+                "id": "t2",
+                "prompt_cn": "按英文记叙小段落的“开头 → 经过 → 结尾”排好 3 句日记！",
+                "cards": [
+                  {
+                    "id": "c1",
+                    "en": "Last Saturday, my family camped by a mountain stream.",
+                    "cn": "开头：上周六我们一家在山溪旁露营。",
+                    "icon": "mountain:green"
+                  },
+                  {
+                    "id": "c2",
+                    "en": "First we pitched our tent and hiked along a pine trail.",
+                    "cn": "经过：先搭帐篷，再去松林小径徒步。",
+                    "icon": "leaf:green"
+                  },
+                  {
+                    "id": "c3",
+                    "en": "At night we sat by the campfire under bright stars.",
+                    "cn": "结尾：夜晚围坐篝火仰望星空。",
+                    "icon": "star:yellow"
+                  }
+                ],
+                "correct_order": [
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "hint_cn": "记叙段落结构：总起时间地点 → 具体活动 → 夜晚结尾！",
+                "explanation_cn": "你已经掌握了 5 句英文主题段落的黄金结构！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "口头仿述一段周末日记，或点选正确核心词卡片！",
+                "target_sentence": "Last weekend we pitched a tent, hiked a trail, and enjoyed the campfire.",
+                "target_cn": "上周末我们搭了帐篷、走了山径，还享受了篝火。",
+                "keywords": [
+                  "pitched",
+                  "trail",
+                  "campfire"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "pitched · trail · campfire",
+                    "cn": "搭建 · 小径 · 篝火"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "coral · crab · shelter",
+                    "cn": "珊瑚 · 螃蟹 · 庇护所"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "pencil · desk · ruler",
+                    "cn": "铅笔 · 书桌 · 尺子"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "流畅说出三个周末词：pitched、trail、campfire。",
+                "explanation_cn": "小段落组织和口语表达双双达标！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g4-05",
+          "title": "G4·RAZ Q《珊瑚礁城市里的互助邻居》",
+          "subtitle": "四年级 RAZ Q 上下文猜词科普：在海洋共生故事里学会根据语境猜测生词。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "english.raz_nq_inference_reading",
+              "english.short_paragraph_writing_g4"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-Q",
+              "nonfiction",
+              "上下文猜词",
+              "生态共生"
+            ]
+          },
+          "args": {
+            "book_id": "er-g4-05",
+            "title": "Coral Reef City Helpers",
+            "title_cn": "珊瑚礁城市里的互助邻居",
+            "theme": "ocean",
+            "genre": "nonfiction",
+            "grade": "G4",
+            "raz_level": "Q",
+            "lexile": "740L",
+            "curriculum_level": "课标一级·达标",
+            "vocab_tier": "definition",
+            "cover_scene": "ocean_reef",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "ocean_reef",
+                "caption_cn": "五彩斑斓的珊瑚礁像一座繁忙的水下小城。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "A warm coral reef works like a crowded underwater neighborhood.",
+                    "cn": "温暖的珊瑚礁就像一座热闹的水下社区。",
+                    "focus_words": [
+                      "coral"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "ocean_reef",
+                "caption_cn": "小丑鱼躲在带刺的海葵里避险，也顺手帮海葵清理残渣。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "Clownfish hide inside sea anemones for safe shelter from bigger fish.",
+                    "cn": "小丑鱼躲在海葵里面，获得躲避大鱼的安全庇护。",
+                    "focus_words": [
+                      "shelter"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "ocean_reef",
+                "caption_cn": "清洁虾替大鱼刷牙除虫，双方互相帮助实现共赢！",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "Cleaner shrimp remove tiny pests, so both animals benefit as partners.",
+                    "cn": "清洁虾帮忙清理微小寄生虫，双方作为伙伴共同受益。",
+                    "focus_words": [
+                      "benefit"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "coral",
+                "ipa": "/ˈkɒrəl/",
+                "pos": "n.",
+                "cn": "珊瑚",
+                "en_def": "hard colorful structures built by tiny sea animals",
+                "icon": "flower:pink",
+                "example": "Many bright fish live around coral reefs."
+              },
+              {
+                "word": "shelter",
+                "ipa": "/ˈʃeltə(r)/",
+                "pos": "n.",
+                "cn": "庇护所；遮蔽处",
+                "en_def": "a safe place that protects an animal from danger",
+                "icon": "box:brown",
+                "example": "Caves offer shelter during heavy storms."
+              },
+              {
+                "word": "benefit",
+                "ipa": "/ˈbenɪfɪt/",
+                "pos": "v.",
+                "cn": "受益；得到好处",
+                "en_def": "to receive help or an advantage from something",
+                "icon": "heart:pink",
+                "example": "Both bees and flowers benefit from pollination."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "填入生态共赢关键词，让珊瑚礁海浪闪耀律动！",
+                "scene": "ocean_reef",
+                "effect": "wave_dance",
+                "sentence_parts": [
+                  "Cleaner shrimp help big fish, so both animals ",
+                  "."
+                ],
+                "answer": "benefit",
+                "options": [
+                  "benefit",
+                  "vanish",
+                  "freeze"
+                ],
+                "hint_cn": "表示“双方都获得好处、受益”的动词是哪一个？",
+                "explanation_cn": "benefit 意为“受益”，体现了自然界奇妙的互利共生！"
+              },
+              {
+                "type": "story_match",
+                "id": "t2",
+                "prompt_cn": "上下文猜词：根据“hide inside ... from bigger fish”，shelter 最接近什么意思？",
+                "clue_en": "Clownfish hide inside sea anemones for safe shelter from bigger fish.",
+                "clue_cn": "小丑鱼躲在海葵里躲避大鱼获得安全庇护。",
+                "answer_id": "m2",
+                "options": [
+                  {
+                    "id": "m1",
+                    "label_en": "A loud musical instrument",
+                    "label_cn": "一种响亮的乐器",
+                    "icon": "star:yellow"
+                  },
+                  {
+                    "id": "m2",
+                    "label_en": "A safe hiding and protecting place",
+                    "label_cn": "安全躲藏与受保护的地方",
+                    "icon": "fish:orange"
+                  },
+                  {
+                    "id": "m3",
+                    "label_en": "A fast underwater train",
+                    "label_cn": "一辆快速的水下列车",
+                    "icon": "rocket:blue"
+                  }
+                ],
+                "hint_cn": "抓住语境线索 hide inside 和 safe ... from bigger fish！",
+                "explanation_cn": "不用查词典，也能通过语境准确猜出 shelter 是庇护所！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "开口总结海洋互助故事，或点选正确核心词卡片！",
+                "target_sentence": "On the coral reef, animals share shelter and benefit from helping each other.",
+                "target_cn": "在珊瑚礁上，动物们共享庇护并从互助中受益。",
+                "keywords": [
+                  "coral",
+                  "shelter",
+                  "benefit"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "coral · shelter · benefit",
+                    "cn": "珊瑚 · 庇护 · 受益"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "chalk · ruler · notebook",
+                    "cn": "粉笔 · 尺子 · 笔记本"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "frost · jacket · snowman",
+                    "cn": "寒霜 · 夹克 · 雪人"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准三个学术词：coral、shelter、benefit。",
+                "explanation_cn": "上下文猜词与生态主题表达太棒啦！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 96,
+      "title": "分级英语互动绘本馆 ⑤ · 五年级课标二级思辨与章节科普（G5 · RAZ R–U）",
+      "lessons": [
+        {
+          "id": "er-g5-01",
+          "title": "G5·RAZ R《火星上的太阳能漫游车》",
+          "subtitle": "五年级 RAZ R 课标二级科普：用一般将来时与太空工程词汇读懂火星探测。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "english.level2_vocab_future_tenses",
+              "english.raz_qu_chapter_reading"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-R",
+              "nonfiction",
+              "一般将来时",
+              "太空探索"
+            ]
+          },
+          "args": {
+            "book_id": "er-g5-01",
+            "title": "Solar Rovers on Mars",
+            "title_cn": "火星上的太阳能漫游车",
+            "theme": "night",
+            "genre": "nonfiction",
+            "grade": "G5",
+            "raz_level": "R",
+            "lexile": "740L",
+            "curriculum_level": "课标二级",
+            "vocab_tier": "definition",
+            "cover_scene": "space_rocket",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "space_rocket",
+                "caption_cn": "工程师将发射新一代机器人探测车前往红色星球。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "Next spring, engineers will launch a robotic rover to explore Mars.",
+                    "cn": "明年春天，工程师们将发射一台机器人漫游车去探索火星。",
+                    "focus_words": [
+                      "launch",
+                      "explore"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "solar_energy",
+                "caption_cn": "展开的太阳能电池板收集阳光，为严寒夜晚储存电量。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "Wide solar panels will collect sunlight to charge its batteries each day.",
+                    "cn": "宽大的太阳能板每天将收集阳光为电池充电。",
+                    "focus_words": [
+                      "solar"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "science_lab",
+                "caption_cn": "它把岩石和尘土数据传回地球，寻找远古液态水的线索。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "The rover is going to send rock data back to scientists on Earth.",
+                    "cn": "漫游车将把岩石数据传回给地球上的科学家。",
+                    "focus_words": [
+                      "data"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "launch",
+                "ipa": "/lɔːntʃ/",
+                "pos": "v.",
+                "cn": "发射；启动",
+                "en_def": "to send a rocket or spacecraft smoothly into space",
+                "icon": "rocket:blue",
+                "example": "The space center will launch a new satellite."
+              },
+              {
+                "word": "explore",
+                "ipa": "/ɪkˈsplɔː(r)/",
+                "pos": "v.",
+                "cn": "探索；考察",
+                "en_def": "to travel through an unknown place to make discoveries",
+                "icon": "star:yellow",
+                "example": "Robotic probes explore distant planets."
+              },
+              {
+                "word": "solar",
+                "ipa": "/ˈsəʊlə(r)/",
+                "pos": "adj.",
+                "cn": "太阳的；太阳能的",
+                "en_def": "powered by energy coming from the sun",
+                "icon": "sun:yellow",
+                "example": "Solar lamps shine brightly all evening."
+              },
+              {
+                "word": "data",
+                "ipa": "/ˈdeɪtə/",
+                "pos": "n.",
+                "cn": "数据；资料",
+                "en_def": "facts and measurements gathered for scientific study",
+                "icon": "diamond:purple",
+                "example": "Weather balloons collect wind data."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "补全一般将来时动词，点燃火星探测火箭！",
+                "scene": "space_rocket",
+                "effect": "rocket_launch",
+                "sentence_parts": [
+                  "Next spring, engineers will ",
+                  " a robotic rover to Mars."
+                ],
+                "answer": "launch",
+                "options": [
+                  "launch",
+                  "launched",
+                  "launching"
+                ],
+                "hint_cn": "情态助动词 will 后面要接动词原形哦！",
+                "explanation_cn": "will launch 构成一般将来时，表示“将发射”！"
+              },
+              {
+                "type": "story_order",
+                "id": "t2",
+                "prompt_cn": "按火星探测任务时间轴，排列 3 张工程步骤卡！",
+                "cards": [
+                  {
+                    "id": "c1",
+                    "en": "First, a powerful rocket will launch the rover.",
+                    "cn": "首先，大推力火箭将发射漫游车。",
+                    "icon": "rocket:blue"
+                  },
+                  {
+                    "id": "c2",
+                    "en": "Next, solar panels will charge its batteries on Mars.",
+                    "cn": "接着，太阳能板将在火星为其充电。",
+                    "icon": "sun:yellow"
+                  },
+                  {
+                    "id": "c3",
+                    "en": "Finally, the rover is going to send rock data to Earth.",
+                    "cn": "最后，漫游车将向地球传回岩石数据。",
+                    "icon": "diamond:purple"
+                  }
+                ],
+                "correct_order": [
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "hint_cn": "按照 发射升空 → 充电运行 → 传回数据 排列。",
+                "explanation_cn": "一般将来时 will 与 be going to 协同理解满分！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "口头播报火星探测计划，或点选核心词卡片！",
+                "target_sentence": "The solar rover will explore Mars and send rock data back to Earth.",
+                "target_cn": "太阳能漫游车将探索火星并把岩石数据发回地球。",
+                "keywords": [
+                  "solar",
+                  "explore",
+                  "data"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "solar · explore · data",
+                    "cn": "太阳能 · 探索 · 数据"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "apple · puppy · picnic",
+                    "cn": "苹果 · 小狗 · 野餐"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "pond · frog · lily",
+                    "cn": "池塘 · 青蛙 · 荷叶"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准三个航天词汇：solar、explore、data。",
+                "explanation_cn": "五年级课标二级科普阅读超稳！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g5-02",
+          "title": "G5·RAZ S《少年发明盲文的故事》",
+          "subtitle": "五年级 RAZ S 人物传记推理：走进路易·布莱叶如何用六个凸点点亮世界。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "english.raz_qu_chapter_reading",
+              "english.level2_vocab_future_tenses"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-S",
+              "nonfiction",
+              "人物传记",
+              "观点推理"
+            ]
+          },
+          "args": {
+            "book_id": "er-g5-02",
+            "title": "The Invention of Braille",
+            "title_cn": "少年发明盲文的故事",
+            "theme": "meadow",
+            "genre": "nonfiction",
+            "grade": "G5",
+            "raz_level": "S",
+            "lexile": "790L",
+            "curriculum_level": "课标二级",
+            "vocab_tier": "definition",
+            "cover_scene": "school_classroom",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "school_classroom",
+                "caption_cn": "童年失明的路易渴望像所有人一样快速自由阅读。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "Young Louis lost his sight, yet he stayed determined to read every book.",
+                    "cn": "年少的路易失去了视力，但他依然坚定地想读遍每本书。",
+                    "focus_words": [
+                      "determined"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "science_lab",
+                "caption_cn": "受夜间军用密码启发，年仅十五岁的他设计出简洁的六点矩阵。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "At age fifteen, he invented a simple raised-dot system that fingertips could feel.",
+                    "cn": "十五岁时，他发明了一套指尖就能摸出的简洁凸点系统。",
+                    "focus_words": [
+                      "invent",
+                      "system"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "school_classroom",
+                "caption_cn": "今天，盲文帮助全球数百万视障读者自由探索知识海洋。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "Today Braille empowers millions of blind readers around the world.",
+                    "cn": "如今，盲文赋予全世界数百万盲人读者阅读的力量。",
+                    "focus_words": [
+                      "empower"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "determined",
+                "ipa": "/dɪˈtɜːmɪnd/",
+                "pos": "adj.",
+                "cn": "意志坚定的",
+                "en_def": "having a firm decision not to give up despite difficulty",
+                "icon": "star:yellow",
+                "example": "She was determined to solve the puzzle."
+              },
+              {
+                "word": "invent",
+                "ipa": "/ɪnˈvent/",
+                "pos": "v.",
+                "cn": "发明；创造",
+                "en_def": "to design or create something useful for the first time",
+                "icon": "diamond:purple",
+                "example": "Many great thinkers invent tools to help others."
+              },
+              {
+                "word": "system",
+                "ipa": "/ˈsɪstəm/",
+                "pos": "n.",
+                "cn": "系统；体系",
+                "en_def": "an organized set of rules or parts working together",
+                "icon": "square:blue",
+                "example": "A clear filing system saves time."
+              },
+              {
+                "word": "empower",
+                "ipa": "/ɪmˈpaʊə(r)/",
+                "pos": "v.",
+                "cn": "赋予力量；使能够",
+                "en_def": "to give someone the skill or confidence to do more",
+                "icon": "heart:pink",
+                "example": "Education empowers children to chase dreams."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "填入传记关键词，点亮教室里的发明灵感之灯！",
+                "scene": "school_classroom",
+                "effect": "lightbulb_on",
+                "sentence_parts": [
+                  "At age fifteen, Louis ",
+                  " a simple raised-dot system."
+                ],
+                "answer": "invented",
+                "options": [
+                  "invented",
+                  "borrowed",
+                  "forgot"
+                ],
+                "hint_cn": "他首次创造出这套凸点阅读法，应用哪个过去式动词？",
+                "explanation_cn": "invented 意为“发明了”，十五岁的少年改变了世界！"
+              },
+              {
+                "type": "story_match",
+                "id": "t2",
+                "prompt_cn": "深度推理：作者为什么说 Louis 是 determined（意志坚定的）？",
+                "clue_en": "Young Louis lost his sight, yet he kept improving his system to help readers.",
+                "clue_cn": "路易虽失明，仍不断打磨系统帮助读者。",
+                "answer_id": "m1",
+                "options": [
+                  {
+                    "id": "m1",
+                    "label_en": "He never gave up despite huge challenges",
+                    "label_cn": "面对巨大困难从不放弃并坚持创新",
+                    "icon": "star:yellow"
+                  },
+                  {
+                    "id": "m2",
+                    "label_en": "He traveled across the Arctic Ocean",
+                    "label_cn": "他乘船横渡了北冰洋",
+                    "icon": "penguin:blue"
+                  },
+                  {
+                    "id": "m3",
+                    "label_en": "He only liked painting maple leaves",
+                    "label_cn": "他只喜欢画枫树叶",
+                    "icon": "leaf:red"
+                  }
+                ],
+                "hint_cn": "结合全篇人物行为推断人物品质！",
+                "explanation_cn": "从克服困难坚持发明的行为中提炼人物品质，推理到位！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "口头评价路易的发明贡献，或点选正确核心词卡片！",
+                "target_sentence": "Determined young Louis invented a dot system that empowers readers worldwide.",
+                "target_cn": "坚定的少年路易发明的凸点系统赋能全球读者。",
+                "keywords": [
+                  "determined",
+                  "invented",
+                  "empowers"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "determined · invented · empowers",
+                    "cn": "坚定 · 发明 · 赋能"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "puddle · cloud · umbrella",
+                    "cn": "水洼 · 云朵 · 雨伞"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "cheetah · horse · meadow",
+                    "cn": "猎豹 · 骏马 · 草地"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准高阶词 determined、invented、empowers。",
+                "explanation_cn": "人物传记阅读与评价表达太有深度了！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g5-03",
+          "title": "G5·RAZ T《我们的零废弃校园计划》",
+          "subtitle": "五年级 RAZ T 倡议短文表达：运用情态动词与四大时态撰写环保行动方案。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "english.essay_oral_presentation_g5",
+              "english.level2_vocab_future_tenses"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-T",
+              "fiction",
+              "短文表达",
+              "环保倡议"
+            ]
+          },
+          "args": {
+            "book_id": "er-g5-03",
+            "title": "Our Zero-Waste School Plan",
+            "title_cn": "我们的零废弃校园计划",
+            "theme": "forest",
+            "genre": "fiction",
+            "grade": "G5",
+            "raz_level": "T",
+            "lexile": "840L",
+            "curriculum_level": "课标二级",
+            "vocab_tier": "definition",
+            "cover_scene": "eco_earth",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "eco_earth",
+                "caption_cn": "上周我们调查发现，食堂每天丢弃了大量一次性塑料杯。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "Last week our eco-club noticed that plastic waste was growing fast.",
+                    "cn": "上周环保社注意到塑料垃圾增长得很快。",
+                    "focus_words": [
+                      "waste"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "eco_earth",
+                "caption_cn": "我们提出清晰倡议：自带水壶、双面用纸并做好分类回收。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "Every student should bring a reusable bottle and sort paper for recycling.",
+                    "cn": "每位同学都应该自带可重复使用的水壶并分类回收纸张。",
+                    "focus_words": [
+                      "reusable",
+                      "recycle"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "eco_earth",
+                "caption_cn": "下个月我们还将把厨余落叶堆肥，滋养校园菜园！",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "Next month we will turn garden leaves into rich compost for vegetables.",
+                    "cn": "下个月我们将把花园落叶变成肥沃堆肥滋养蔬菜。",
+                    "focus_words": [
+                      "compost"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "waste",
+                "ipa": "/weɪst/",
+                "pos": "n.",
+                "cn": "废弃物；浪费",
+                "en_def": "unwanted materials thrown away after use",
+                "icon": "bottle:blue",
+                "example": "Sorting reduces landfill waste."
+              },
+              {
+                "word": "reusable",
+                "ipa": "/ˌriːˈjuːzəbl/",
+                "pos": "adj.",
+                "cn": "可重复使用的",
+                "en_def": "designed to be used many times instead of thrown away",
+                "icon": "recycle:blue",
+                "example": "A reusable lunchbox saves hundreds of bags."
+              },
+              {
+                "word": "recycle",
+                "ipa": "/ˌriːˈsaɪkl/",
+                "pos": "v.",
+                "cn": "回收利用",
+                "en_def": "to process used paper, glass, or plastic into new items",
+                "icon": "recycle:green",
+                "example": "We recycle cardboard boxes every Friday."
+              },
+              {
+                "word": "compost",
+                "ipa": "/ˈkɒmpɒst/",
+                "pos": "n.",
+                "cn": "堆肥；有机肥",
+                "en_def": "decayed leaves and food scraps used to nourish soil",
+                "icon": "leaf:green",
+                "example": "Compost helps tomato plants grow strong."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "选对环保倡议形容词，启动校园绿色风车！",
+                "scene": "eco_earth",
+                "effect": "sprout_grow",
+                "sentence_parts": [
+                  "Every student should bring a ",
+                  " bottle to school."
+                ],
+                "answer": "reusable",
+                "options": [
+                  "reusable",
+                  "fragile",
+                  "sleepy"
+                ],
+                "hint_cn": "前缀 re- 表示“再次”，哪个词表示“可重复使用的”？",
+                "explanation_cn": "re-（再）+ use（使用）+ -able（可……的）= reusable！"
+              },
+              {
+                "type": "story_order",
+                "id": "t2",
+                "prompt_cn": "按英文倡议书“发现现状 → 提出措施 → 展望未来”排好 3 段提纲！",
+                "cards": [
+                  {
+                    "id": "c1",
+                    "en": "Last week we saw plastic waste growing at school.",
+                    "cn": "现状（过去时）：上周发现校园塑料垃圾增多。",
+                    "icon": "bottle:blue"
+                  },
+                  {
+                    "id": "c2",
+                    "en": "Now we should bring reusable bottles and recycle paper.",
+                    "cn": "措施（情态动词）：现在应自带水壶并分类回收。",
+                    "icon": "recycle:blue"
+                  },
+                  {
+                    "id": "c3",
+                    "en": "Next month we will make compost for our garden.",
+                    "cn": "展望（将来时）：下个月将制作堆肥滋养菜园。",
+                    "icon": "leaf:green"
+                  }
+                ],
+                "correct_order": [
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "hint_cn": "观察时间状语与时态变化：Last week → Now should → Next month will！",
+                "explanation_cn": "过去、现在与将来时态自然衔接，倡议短文结构无懈可击！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "做一段环保演讲陈述，或点选正确核心词卡片！",
+                "target_sentence": "We should reduce waste with reusable bottles and recycle paper every day.",
+                "target_cn": "我们应该用可重复水壶减少垃圾并每天回收纸张。",
+                "keywords": [
+                  "waste",
+                  "reusable",
+                  "recycle"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "waste · reusable · recycle",
+                    "cn": "垃圾 · 可复用 · 回收"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "falcon · cheetah · wind",
+                    "cn": "游隼 · 猎豹 · 大风"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "cake · smile · kitchen",
+                    "cn": "蛋糕 · 微笑 · 厨房"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "清晰陈述核心环保词：waste、reusable、recycle。",
+                "explanation_cn": "环保英文短文与口头演讲超级有感染力！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g5-04",
+          "title": "G5·RAZ T《大桥怎样扛住千吨重量》",
+          "subtitle": "五年级 RAZ T 桥梁工程科普：对比拱桥与悬索桥的受力秘密与最高级表达。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "english.raz_qu_chapter_reading",
+              "english.level2_vocab_future_tenses"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-T",
+              "nonfiction",
+              "工程科普",
+              "形容词最高级"
+            ]
+          },
+          "args": {
+            "book_id": "er-g5-04",
+            "title": "How Bridges Carry Heavy Loads",
+            "title_cn": "大桥怎样扛住千吨重量",
+            "theme": "ocean",
+            "genre": "nonfiction",
+            "grade": "G5",
+            "raz_level": "T",
+            "lexile": "890L",
+            "curriculum_level": "课标二级",
+            "vocab_tier": "definition",
+            "cover_scene": "bridge_city",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "bridge_city",
+                "caption_cn": "工程师会根据河宽和土质，挑选最合适的大桥结构。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "Engineers choose the safest bridge design based on river width and rock.",
+                    "cn": "工程师根据河道宽度和岩层选择最安全的桥梁设计。",
+                    "focus_words": [
+                      "engineer"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "bridge_city",
+                "caption_cn": "拱桥把桥面压力沿着优美弧线均匀传递到两岸桥墩。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "An arch bridge transfers weight smoothly along its curve into solid banks.",
+                    "cn": "拱桥沿着弧线把重量平稳传递到坚实的河岸。",
+                    "focus_words": [
+                      "arch",
+                      "transfer"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "bridge_city",
+                "caption_cn": "跨越最宽海峡时，悬索桥靠高塔与粗壮钢缆拉起整座桥面。",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "For the widest channels, suspension bridges hang the road from steel cables.",
+                    "cn": "跨越最宽海峡时，悬索桥用钢缆把桥面悬吊在高塔上。",
+                    "focus_words": [
+                      "cable"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "engineer",
+                "ipa": "/ˌendʒɪˈnɪə(r)/",
+                "pos": "n.",
+                "cn": "工程师",
+                "en_def": "a trained specialist who designs machines, roads, or bridges",
+                "icon": "square:blue",
+                "example": "Civil engineers test bridge models carefully."
+              },
+              {
+                "word": "arch",
+                "ipa": "/ɑːtʃ/",
+                "pos": "n.",
+                "cn": "拱形结构",
+                "en_def": "a curved structure that spans an opening and carries weight",
+                "icon": "rainbow",
+                "example": "Stone arch bridges can stand for centuries."
+              },
+              {
+                "word": "transfer",
+                "ipa": "/trænsˈfɜː(r)/",
+                "pos": "v.",
+                "cn": "传递；转移",
+                "en_def": "to move force, weight, or energy from one place to another",
+                "icon": "triangle:green",
+                "example": "Pillars transfer roof weight to the ground."
+              },
+              {
+                "word": "cable",
+                "ipa": "/ˈkeɪbl/",
+                "pos": "n.",
+                "cn": "钢缆；缆绳",
+                "en_def": "a thick, very strong rope made of twisted steel wires",
+                "icon": "diamond:purple",
+                "example": "Steel cables hold up the bridge deck."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "填入正确的形容词最高级，让跨海悬索桥平稳通车！",
+                "scene": "bridge_city",
+                "effect": "wave_dance",
+                "sentence_parts": [
+                  "For the ",
+                  " channels, suspension bridges use steel cables."
+                ],
+                "answer": "widest",
+                "options": [
+                  "widest",
+                  "wide",
+                  "wider"
+                ],
+                "hint_cn": "前面有定冠词 the，表示“最宽的海峡”应用最高级！",
+                "explanation_cn": "the widest 是最高级，意为“最宽的”！"
+              },
+              {
+                "type": "story_match",
+                "id": "t2",
+                "prompt_cn": "思维导图归纳：拱桥（arch bridge）如何承载桥上车辆的重量？",
+                "clue_en": "An arch bridge transfers weight smoothly along its curve into solid banks.",
+                "clue_cn": "拱桥沿弧线把重量传递到坚实河岸。",
+                "answer_id": "m2",
+                "options": [
+                  {
+                    "id": "m1",
+                    "label_en": "By floating on plastic bottles",
+                    "label_cn": "靠塑料瓶漂浮在水面",
+                    "icon": "bottle:blue"
+                  },
+                  {
+                    "id": "m2",
+                    "label_en": "By transferring force along a curve to the banks",
+                    "label_cn": "沿着拱形弧线将力传递到两岸",
+                    "icon": "rainbow"
+                  },
+                  {
+                    "id": "m3",
+                    "label_en": "By heating steel with solar panels",
+                    "label_cn": "靠太阳能板给钢材加热",
+                    "icon": "sun:yellow"
+                  }
+                ],
+                "hint_cn": "回顾第 2 页关键词 transfers weight along its curve！",
+                "explanation_cn": "精准抓住了拱桥受力的核心物理机制！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "开口讲解桥梁工程奥秘，或点选核心词卡片！",
+                "target_sentence": "Engineers design arch and cable bridges to transfer heavy loads safely.",
+                "target_cn": "工程师设计拱桥和悬索桥来安全传递重载。",
+                "keywords": [
+                  "engineers",
+                  "arch",
+                  "transfer"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "engineers · arch · transfer",
+                    "cn": "工程师 · 拱形 · 传递"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "blossom · breeze · autumn",
+                    "cn": "花簇 · 微风 · 秋天"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "puppy · basket · grass",
+                    "cn": "小狗 · 篮子 · 草地"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准工程词汇 engineers、arch、transfer。",
+                "explanation_cn": "最高级语法与工程非虚构精读全部通关！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "er-g5-05",
+          "title": "G5·RAZ U《北极海冰守护者》",
+          "subtitle": "五年级 RAZ U 终极思辨科普：综合四大时态阅读极地气候变化并发表口语陈述。",
+          "domain": "english",
+          "kind": "template",
+          "template": "english_reader",
+          "meta": {
+            "category": "english",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "english.raz_qu_chapter_reading",
+              "english.essay_oral_presentation_g5"
+            ],
+            "tags": [
+              "english_reader",
+              "RAZ-U",
+              "nonfiction",
+              "极地气候",
+              "思辨陈述"
+            ]
+          },
+          "args": {
+            "book_id": "er-g5-05",
+            "title": "Guardians of the Arctic Ice",
+            "title_cn": "北极海冰守护者",
+            "theme": "night",
+            "genre": "nonfiction",
+            "grade": "G5",
+            "raz_level": "U",
+            "lexile": "930L",
+            "curriculum_level": "课标二级",
+            "vocab_tier": "definition",
+            "cover_scene": "eco_earth",
+            "pages": [
+              {
+                "id": "p1",
+                "scene": "eco_earth",
+                "caption_cn": "洁白的北极海冰像一面巨型镜子，把多余阳光反射回太空。",
+                "sentences": [
+                  {
+                    "id": "p1s1",
+                    "en": "Bright Arctic sea ice reflects sunlight like a giant mirror, keeping Earth cool.",
+                    "cn": "明亮的北极海冰像巨型镜子一样反射阳光，让地球保持凉爽。",
+                    "focus_words": [
+                      "reflect"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "scene": "solar_energy",
+                "caption_cn": "过去三十年气温升高使海冰缩小，也压缩了极地动物的栖息地。",
+                "sentences": [
+                  {
+                    "id": "p2s1",
+                    "en": "As global climate has warmed, thinner ice has shrunk wildlife habitats.",
+                    "cn": "随着全球气候变暖，变薄的海冰缩小了野生动物的栖息地。",
+                    "focus_words": [
+                      "climate",
+                      "habitat"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "scene": "solar_energy",
+                "caption_cn": "使用清洁能源、节约用电，每个人都能成为地球的守护者！",
+                "sentences": [
+                  {
+                    "id": "p3s1",
+                    "en": "By choosing clean renewable power, communities will protect our shared planet.",
+                    "cn": "通过选择清洁可再生能源，每个社区都将守护我们共同的星球。",
+                    "focus_words": [
+                      "renewable"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "vocab": [
+              {
+                "word": "reflect",
+                "ipa": "/rɪˈflekt/",
+                "pos": "v.",
+                "cn": "反射；映出",
+                "en_def": "to bounce light or heat back from a bright surface",
+                "icon": "sun:yellow",
+                "example": "White snow reflects more sunlight than dark ocean water."
+              },
+              {
+                "word": "climate",
+                "ipa": "/ˈklaɪmət/",
+                "pos": "n.",
+                "cn": "气候",
+                "en_def": "the usual weather pattern of a region over many years",
+                "icon": "cloud:white",
+                "example": "Scientists study how oceans shape global climate."
+              },
+              {
+                "word": "habitat",
+                "ipa": "/ˈhæbɪtæt/",
+                "pos": "n.",
+                "cn": "栖息地",
+                "en_def": "the natural home environment of an animal or plant",
+                "icon": "penguin:blue",
+                "example": "Protecting forests saves bird habitats."
+              },
+              {
+                "word": "renewable",
+                "ipa": "/rɪˈnjuːəbl/",
+                "pos": "adj.",
+                "cn": "可再生的",
+                "en_def": "able to be replaced naturally, such as wind or solar energy",
+                "icon": "recycle:green",
+                "example": "Solar and wind are renewable energy sources."
+              }
+            ],
+            "tasks": [
+              {
+                "type": "scene_fill",
+                "id": "t1",
+                "prompt_cn": "填入清洁能源核心词，点亮太阳能绿色地球！",
+                "scene": "solar_energy",
+                "effect": "sun_glow",
+                "sentence_parts": [
+                  "By choosing clean ",
+                  " power, we will protect our planet."
+                ],
+                "answer": "renewable",
+                "options": [
+                  "renewable",
+                  "muddy",
+                  "tiny"
+                ],
+                "hint_cn": "像阳光、风能这样源源不断自然再生的能源叫什么？",
+                "explanation_cn": "renewable 意为“可再生的”，clean renewable power 即清洁可再生能源！"
+              },
+              {
+                "type": "story_order",
+                "id": "t2",
+                "prompt_cn": "把极地气候思辨导图的“原理 → 变化 → 行动”排成逻辑链！",
+                "cards": [
+                  {
+                    "id": "c1",
+                    "en": "Bright Arctic ice reflects sunlight to keep Earth cool.",
+                    "cn": "原理：明亮海冰反射阳光维持地球凉爽。",
+                    "icon": "sun:yellow"
+                  },
+                  {
+                    "id": "c2",
+                    "en": "Warmer climate shrinks sea ice and wildlife habitats.",
+                    "cn": "变化：气候变暖使海冰和动物栖息地缩小。",
+                    "icon": "penguin:blue"
+                  },
+                  {
+                    "id": "c3",
+                    "en": "Clean renewable power will help protect our planet.",
+                    "cn": "行动：清洁可再生能源将帮助守护星球。",
+                    "icon": "recycle:green"
+                  }
+                ],
+                "correct_order": [
+                  "c1",
+                  "c2",
+                  "c3"
+                ],
+                "hint_cn": "按照 科学原理 → 面临变化 → 解决行动 的思辨逻辑排序！",
+                "explanation_cn": "RAZ U 终极思辨导图一气呵成！"
+              },
+              {
+                "type": "speak_echo",
+                "id": "t3",
+                "prompt_cn": "发表你的地球守护口语陈述，或点选核心词卡片！",
+                "target_sentence": "Arctic ice reflects sunlight, so using renewable power protects wildlife habitats.",
+                "target_cn": "北极海冰反射阳光，因此使用可再生能源能保护动物栖息地。",
+                "keywords": [
+                  "reflects",
+                  "renewable",
+                  "habitats"
+                ],
+                "fallback_choices": [
+                  {
+                    "id": "f1",
+                    "en": "reflects · renewable · habitats",
+                    "cn": "反射 · 可再生 · 栖息地"
+                  },
+                  {
+                    "id": "f2",
+                    "en": "basket · apple · park",
+                    "cn": "篮子 · 苹果 · 公园"
+                  },
+                  {
+                    "id": "f3",
+                    "en": "tent · stream · corn",
+                    "cn": "帐篷 · 小溪 · 玉米"
+                  }
+                ],
+                "fallback_answer_id": "f1",
+                "hint_cn": "读准思辨陈述核心词：reflects、renewable、habitats。",
+                "explanation_cn": "恭喜达成 RAZ U 课标二级巅峰成就！"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

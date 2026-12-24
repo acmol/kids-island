@@ -1,0 +1,2445 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>阅读策略小侦探（reading_detective）</title>
+<style>
+@font-face{font-family:"KidsRound";src:url("/fonts/kids-shell.woff2") format("woff2");font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg1:#fff6d9;--bg2:#ffe9c2;--bg3:#d8f3ff;--ink:#4a3423;--ink2:#a26834;--card:#ffffff;--accent:#ff9b45;--accent-d:#d97734;
+  --ok:#5cc772;--ok-d:#3f9a55;--blue:#5cb9e8;--blue-d:#3f93c4;--green:#73cc72;--green-d:#4ba557;--shadow:rgba(191,132,66,.28);--ground:#9fe08a}
+body[data-theme="ocean"]{--bg1:#e6f7ff;--bg2:#bfe8fb;--bg3:#8fd3f0;--ink:#1f4a63;--ink2:#2f7fa8;--ground:#6fd0c0;--shadow:rgba(47,119,163,.25)}
+body[data-theme="forest"]{--bg1:#f0ffe3;--bg2:#d4f5b8;--bg3:#b6e7d3;--ink:#2f4a2a;--ink2:#4c8a45;--ground:#7fcf7a;--shadow:rgba(60,130,70,.25)}
+body[data-theme="night"]{--bg1:#3d4a94;--bg2:#6b5bb8;--bg3:#b78bdd;--ink:#fff8e7;--ink2:#ffe58a;--card:rgba(255,255,255,.16);--ground:#2f3a7a;--shadow:rgba(0,0,0,.25)}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:"KidsRound","PingFang SC","Microsoft YaHei",sans-serif;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+body{background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 50%,var(--bg3) 100%);color:var(--ink);position:relative}
+.deco{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.cloud{position:absolute;background:#fff;border-radius:999px;opacity:.7}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud.c1{width:120px;height:36px;left:3%;top:5%;animation:drift 16s ease-in-out infinite alternate}
+.cloud.c1::before{width:50px;height:50px;left:18px;top:-24px}.cloud.c1::after{width:38px;height:38px;right:16px;top:-16px}
+.cloud.c2{width:90px;height:28px;right:5%;top:4%;animation:drift 19s ease-in-out infinite alternate-reverse}
+.cloud.c2::before{width:40px;height:40px;left:14px;top:-18px}.cloud.c2::after{width:30px;height:30px;right:12px;top:-12px}
+body[data-theme="night"] .cloud{opacity:.15}
+@keyframes drift{from{transform:translateX(-14px)}to{transform:translateX(18px)}}
+.meadow{position:absolute;left:-5%;right:-5%;bottom:-46px;height:120px;background:var(--ground);border-radius:50% 50% 0 0/60px 60px 0 0;opacity:.7}
+
+.app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:clamp(6px,1.4vh,14px) clamp(12px,2.4vw,28px) clamp(6px,1.4vh,12px);gap:clamp(6px,1.2vh,12px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto}
+.badge{display:inline-flex;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:6px 16px;font-size:clamp(15px,2.3vh,21px);color:var(--accent-d);box-shadow:0 4px 0 var(--shadow)}
+body[data-theme="night"] .badge{color:#ffe58a}
+.badge .dot{width:10px;height:10px;border-radius:50%;background:#ffb347;box-shadow:0 0 0 4px rgba(255,179,71,.28)}
+.progress{display:flex;gap:7px;align-items:center}
+.progress i{width:10px;height:10px;border-radius:50%;background:rgba(191,132,66,.28);transition:all .25s}
+.progress i.done{background:var(--ok)}
+.progress i.on{background:#ffb347;width:26px;border-radius:99px}
+.main{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.4vh,14px)}
+.prompt{font-size:clamp(22px,4.2vh,36px);line-height:1.25;text-align:center;letter-spacing:1px;text-shadow:0 2px 0 rgba(255,255,255,.45)}
+body[data-theme="night"] .prompt{text-shadow:0 2px 0 rgba(24,25,70,.45)}
+.prompt b{color:#ef7f3a;font-size:1.18em;padding:0 3px}
+body[data-theme="night"] .prompt b{color:#ffe16b}
+
+/* 软糖按钮 */
+.btn{position:relative;border:0;border-radius:26px;min-width:64px;min-height:60px;padding:8px 22px;cursor:pointer;font-family:inherit;font-size:clamp(20px,3.4vh,28px);color:#fff;
+  background:linear-gradient(180deg,#ffbf69,#ff9b45);box-shadow:0 7px 0 var(--accent-d),0 12px 16px rgba(191,111,48,.22);transition:transform .08s,box-shadow .08s,filter .2s}
+.btn:active:not(:disabled){transform:translateY(6px);box-shadow:0 1px 0 #b8662a,0 3px 6px rgba(0,0,0,.12)}
+.btn.blue{background:linear-gradient(180deg,#7fd8f5,#5cb9e8);box-shadow:0 7px 0 var(--blue-d),0 12px 16px rgba(47,119,163,.22)}
+.btn.green{background:linear-gradient(180deg,#a6e38a,#73cc72);box-shadow:0 7px 0 var(--green-d),0 12px 16px rgba(54,132,67,.22)}
+.btn.pink{background:linear-gradient(180deg,#ffb3c7,#ff8fab);box-shadow:0 7px 0 #d9647f,0 12px 16px rgba(200,80,110,.2)}
+.btn.ghost{background:var(--card);color:var(--accent-d);box-shadow:0 6px 0 var(--shadow)}
+.btn:disabled{filter:grayscale(.6) opacity(.55);cursor:default}
+.btn.pulse{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.card{background:var(--card);border-radius:24px;box-shadow:0 6px 0 var(--shadow),0 14px 22px rgba(0,0,0,.06)}
+
+/* 底部波波提示条 */
+.dock{flex:0 0 auto;display:flex;align-items:center;gap:12px;min-height:56px;max-width:100%;align-self:center}
+.bobo{position:relative;flex:0 0 auto;width:52px;height:48px;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 35% 30%,#b9f0a2,#7bd36d);box-shadow:0 4px 0 #4ba557;animation:breathe 3.2s ease-in-out infinite}
+.bobo::before,.bobo::after{content:"";position:absolute;top:17px;width:9px;height:11px;border-radius:50%;background:#2c3e2a;animation:blink 4.4s infinite}
+.bobo::before{left:13px}.bobo::after{right:13px}
+.bobo i{position:absolute;left:19px;bottom:9px;width:14px;height:7px;border-radius:0 0 14px 14px;background:#2c3e2a;transition:all .2s}
+.bobo.talk i{animation:talk .3s ease-in-out infinite alternate}
+.bobo.happy{animation:hop .6s ease}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04,.97)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes talk{from{height:4px}to{height:10px}}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
+.hint{max-width:min(78vw,760px);padding:9px 20px;border-radius:22px;background:var(--card);font-size:clamp(15px,2.5vh,22px);color:var(--ink2);box-shadow:0 4px 0 var(--shadow);opacity:.0;transform:translateY(6px);transition:opacity .2s,transform .2s;line-height:1.35}
+.hint.show{opacity:1;transform:none}
+.hint b{color:#ef7f3a}
+body[data-theme="night"] .hint b{color:#ffe16b}
+
+.feedback{position:absolute;left:50%;top:7%;transform:translate(-50%,-10px) scale(.9);opacity:0;pointer-events:none;padding:8px 24px;border-radius:999px;background:#fff;
+  font-size:clamp(20px,3.4vh,28px);color:#3d9a5a;box-shadow:0 6px 0 rgba(59,143,83,.25);transition:all .25s;z-index:20;white-space:nowrap}
+.feedback.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.feedback.soft{color:#c9773a;box-shadow:0 6px 0 rgba(191,118,58,.22)}
+
+.shake{animation:shake .45s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px) rotate(-2deg)}40%{transform:translateX(8px) rotate(2deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.hopy{animation:hopy .55s ease}
+@keyframes hopy{0%,100%{transform:translateY(0)}35%{transform:translateY(-16px) scale(1.07)}65%{transform:translateY(0) scale(1.02)}}
+.glow{filter:drop-shadow(0 0 10px #fff3a1) drop-shadow(0 0 4px #ffd166)}
+.confetti{position:absolute;width:12px;height:18px;border-radius:3px;pointer-events:none;z-index:30;animation:fall linear forwards}
+@keyframes fall{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(92vh) rotate(560deg);opacity:.15}}
+.tok{display:inline-flex;align-items:center;justify-content:center;width:100%;height:100%}
+.tok svg{width:100%;height:100%;display:block;overflow:visible}
+.tok .txt{font-size:62%;line-height:1;color:var(--ink);font-weight:700}
+
+/* 统一轻量开口提示胶囊（融入现有按钮行，不新增垂直高度） */
+.voice-cue{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;min-height:44px;padding:5px 14px;cursor:pointer;font-family:inherit;font-size:clamp(14px,2.1vh,18px);color:#22663a;white-space:nowrap;flex:0 0 auto;
+  background:linear-gradient(180deg,#e7fbe8,#bef0c2);box-shadow:0 4px 0 #5db36d;transition:transform .08s,box-shadow .08s}
+.voice-cue:active{transform:translateY(3px);box-shadow:0 1px 0 #5db36d}
+.voice-cue.off{background:linear-gradient(180deg,#f5efe4,#e4dac8);color:#7b6650;box-shadow:0 4px 0 #bfb19c}
+.voice-cue svg{width:18px;height:18px;flex:0 0 auto}
+.voice-cue .vc-bars{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
+.voice-cue .vc-bars i{display:block;width:3px;height:4px;border-radius:99px;background:#2d8d4e;transition:height .08s}
+.voice-cue.off .vc-bars{display:none}
+.voice-chip-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;flex:0 0 auto}
+
+@media (max-height:420px){.hint{padding:6px 14px}.bobo{width:40px;height:38px}.voice-cue{min-height:38px;padding:4px 11px}}
+@media (prefers-reduced-motion:reduce){.cloud,.bobo{animation:none}}
+</style>
+<style>
+  .rd-shell{width:100%;max-width:980px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,.75vh,8px);align-items:stretch;justify-content:center}
+  .rd-prompt{flex:0 0 auto;background:rgba(255,251,240,.96);border-radius:18px;padding:clamp(5px,.7vh,9px) clamp(10px,1.8vw,18px);
+    font-size:clamp(13px,1.95vh,17px);font-weight:800;line-height:1.34;color:#2f2419;text-align:center;
+    box-shadow:0 4px 0 rgba(128,96,58,.2);border:2px solid #dfcca5}
+  body[data-theme="night"] .rd-prompt{background:rgba(24,32,68,.9);color:#fff6de;border-color:rgba(255,226,148,.38)}
+
+  .rd-board{position:relative;flex:1 1 auto;min-height:0;border-radius:22px;overflow-x:hidden;overflow-y:auto;
+    border:3px solid #d5bc8f;background:linear-gradient(180deg,#fdf9ef 0%,#f3e7cf 100%);
+    box-shadow:0 6px 0 rgba(126,92,50,.22),0 10px 22px rgba(56,38,18,.1);
+    display:flex;flex-direction:column;padding:clamp(7px,1vh,12px);gap:clamp(5px,.85vh,9px);color:#332416}
+  .rd-board.mode-predict{background:linear-gradient(180deg,#fefaf0 0%,#f5e8cc 100%);border-color:#d8b371}
+  .rd-board.mode-question{background:linear-gradient(180deg,#f5faff 0%,#e4f0fb 100%);border-color:#88b8de}
+  .rd-board.mode-speed{background:linear-gradient(180deg,#f3fbf8 0%,#dff2ea 100%);border-color:#72baa0}
+  .rd-board.mode-expo{background:linear-gradient(180deg,#fcf7ff 0%,#eee3f9 100%);border-color:#b192d8}
+  body[data-theme="night"] .rd-board{background:linear-gradient(180deg,#232f62 0%,#2d3770 100%);border-color:rgba(255,228,158,.42);color:#fff8e6}
+
+  /* 探案卷宗顶栏 */
+  .rd-case-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    background:rgba(255,255,255,.78);border:2px solid rgba(162,126,76,.26);border-radius:16px;padding:5px 10px}
+  body[data-theme="night"] .rd-case-hdr{background:rgba(18,24,54,.65);border-color:rgba(255,226,148,.28)}
+  .rd-case-title-wrap{display:flex;align-items:center;gap:8px;min-width:0}
+  .rd-case-icon{width:34px;height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:center;border-radius:12px;
+    background:#fff4d6;border:2px solid #e2be78}
+  .rd-case-icon svg{width:24px;height:24px;display:block}
+  .rd-case-title{font-size:clamp(14px,2vh,18px);font-weight:900;color:#4a2f14;line-height:1.25}
+  body[data-theme="night"] .rd-case-title{color:#ffe9ad}
+
+  .rd-steps{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
+  .rd-step{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:clamp(11px,1.5vh,12.5px);font-weight:800;
+    background:#efe4cc;color:#735634;border:1.5px solid #d4bc92}
+  .rd-step.active{background:#c95638;color:#fff;border-color:#98371e}
+  .rd-step.done{background:#2c8252;color:#fff;border-color:#1e5f3a}
+
+  /* 探案笔记本阅读纸区 */
+  .rd-notebook{display:flex;flex-direction:column;gap:6px;background:rgba(255,254,248,.92);border:2px dashed #d3ba8f;border-radius:16px;
+    padding:clamp(7px,1vh,11px);min-width:0}
+  body[data-theme="night"] .rd-notebook{background:rgba(16,22,50,.68);border-color:rgba(255,226,148,.3)}
+
+  .rd-sent{position:relative;display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;
+    padding:clamp(6px,.9vh,9px) clamp(9px,1.4vw,13px);border-radius:14px;border:2px solid #e3d3b4;
+    background:#fffdf8;color:#312316;font-family:inherit;font-size:clamp(13px,1.9vh,16px);font-weight:700;line-height:1.5;
+    cursor:pointer;transition:all .15s;touch-action:manipulation}
+  .rd-sent:hover:not(:disabled){border-color:#c98a3b;background:#fff8e6;transform:translateY(-1px)}
+  .rd-sent:disabled{cursor:default}
+  .rd-sent .rd-sent-top{display:flex;align-items:flex-start;gap:7px;width:100%}
+  .rd-sent .rd-num{flex:0 0 auto;min-width:22px;height:22px;border-radius:999px;background:#efe2c6;color:#6c4c22;
+    font-size:11px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;margin-top:2px}
+  .rd-sent .rd-txt{flex:1 1 auto;min-width:0;word-break:break-word}
+  body[data-theme="night"] .rd-sent{background:rgba(30,38,76,.85);color:#fff8e6;border-color:rgba(255,226,148,.32)}
+
+  /* 放大镜线索高亮 */
+  .rd-sent.clue-found{border-color:#d48a1e;background:linear-gradient(180deg,#fff9df 0%,#ffefba 100%);
+    box-shadow:0 0 0 2px rgba(212,138,30,.28)}
+  .rd-sent.clue-found .rd-num{background:#d48a1e;color:#fff}
+  .rd-sent.center-picked{border-color:#2c8252;background:linear-gradient(180deg,#eefdf4 0%,#d7f6e4 100%);
+    box-shadow:0 0 0 2px rgba(44,130,82,.3)}
+  .rd-sent.center-picked .rd-num{background:#2c8252;color:#fff}
+  .rd-sent.drop-over{border-color:#6d46b8;background:#f3eaff;box-shadow:0 0 0 3px rgba(109,70,184,.28)}
+
+  /* 彩色标签徽章 */
+  .rd-tags-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding-left:29px}
+  .rd-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:clamp(11px,1.5vh,12.5px);font-weight:800}
+  .rd-tag.clue{background:#d48a1e;color:#fff}
+  .rd-tag.cat-content{background:#2b79bd;color:#fff}
+  .rd-tag.cat-craft{background:#d97d1e;color:#fff}
+  .rd-tag.cat-life{background:#2c8a57;color:#fff}
+  .rd-tag.m-list_numbers{background:#2b79bd;color:#fff}
+  .rd-tag.m-compare{background:#c95638;color:#fff}
+  .rd-tag.m-metaphor{background:#8352bd;color:#fff}
+  .rd-tag.m-give_example{background:#2c8a57;color:#fff}
+  .rd-tag.center{background:#1f7a47;color:#fff}
+
+  .rd-hl{background:#ffe58f;color:#5a3200;padding:0 4px;border-radius:6px;font-weight:900}
+
+  /* 通用按钮与胶囊 */
+  .rbtn{border:0;border-radius:14px;min-height:38px;min-width:40px;padding:5px clamp(9px,1.5vw,15px);cursor:pointer;font-family:inherit;
+    font-size:clamp(12.5px,1.8vh,15px);font-weight:800;color:#fff;background:linear-gradient(180deg,#dc6548,#b84227);
+    box-shadow:0 3px 0 #842a16;transition:transform .08s,box-shadow .08s,filter .15s;touch-action:manipulation;white-space:nowrap}
+  .rbtn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #842a16}
+  .rbtn.jade{background:linear-gradient(180deg,#48a472,#2d7e52);box-shadow:0 3px 0 #1e5738}
+  .rbtn.sky{background:linear-gradient(180deg,#4b9ad6,#2b79b4);box-shadow:0 3px 0 #1c537d}
+  .rbtn.gold{background:linear-gradient(180deg,#eba03c,#c77a18);box-shadow:0 3px 0 #8d530b}
+  .rbtn.plum{background:linear-gradient(180deg,#8b65c6,#6943a6);box-shadow:0 3px 0 #482a77}
+  .rbtn.paper{background:#fffbf0;color:#4a341e;border:2px solid #d5ba8d;box-shadow:0 3px 0 #bfa273}
+  .rbtn.active-tool{outline:3px solid #2b2117;transform:translateY(-1px);filter:brightness(1.06)}
+  .rbtn:disabled{opacity:.42;cursor:not-allowed}
+  .rbtn.glow{animation:rdPulse 1.3s ease-in-out infinite}
+  @keyframes rdPulse{0%,100%{box-shadow:0 3px 0 #1c537d,0 0 0 0 rgba(75,154,214,.38)}50%{box-shadow:0 3px 0 #1c537d,0 0 0 6px rgba(75,154,214,.06)}}
+  @keyframes rdShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .shake{animation:rdShake .32s ease}
+
+  /* 工具箱 / 便签 / 方法徽章托盘 */
+  .rd-tray{display:flex;flex-direction:column;gap:6px;background:rgba(255,252,243,.9);border:2px solid #dec79e;border-radius:16px;padding:7px 10px}
+  body[data-theme="night"] .rd-tray{background:rgba(22,30,64,.82);border-color:rgba(255,226,148,.35)}
+  .rd-tray-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+  .rd-sticky-card{background:linear-gradient(180deg,#fff9d9 0%,#fff0a8 100%);border:2px solid #e0be53;border-radius:14px;
+    padding:7px 11px;color:#4f3708;font-size:clamp(13px,1.85vh,15.5px);font-weight:800;line-height:1.4;
+    box-shadow:0 3px 0 rgba(186,144,32,.25)}
+
+  /* 速读追光灯 */
+  .rd-speed-bar-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+  .rd-speed-track{flex:1 1 160px;height:12px;border-radius:999px;background:#d8ebe2;overflow:hidden;border:1.5px solid #96cbb4}
+  .rd-speed-fill{height:100%;width:0%;background:linear-gradient(90deg,#39a87a,#f0a830);transition:width .25s ease;border-radius:999px}
+  .rd-speed-status{font-size:12px;font-weight:800;color:#1d5c42}
+  body[data-theme="night"] .rd-speed-status{color:#a8f3d1}
+  .rd-chunk{padding:clamp(6px,.9vh,9px) clamp(9px,1.4vw,13px);border-radius:14px;border:2px solid #d0e5dc;
+    background:#f7fcf9;color:#2c4238;font-size:clamp(13.5px,1.95vh,16.5px);font-weight:700;line-height:1.55;transition:all .22s}
+  .rd-chunk.waiting{opacity:.52;background:#eef5f2}
+  .rd-chunk.spot{opacity:1;border-color:#268c64;background:linear-gradient(180deg,#fffef2 0%,#e9fbf2 100%);
+    box-shadow:0 0 0 3px rgba(38,140,100,.24);color:#143628;font-weight:800}
+  .rd-chunk.spot.key-chunk{border-color:#d98a16;background:linear-gradient(180deg,#fffbe3 0%,#fff1c2 100%);
+    box-shadow:0 0 0 3px rgba(217,138,22,.28)}
+  .rd-chunk.passed{opacity:.48;background:#e8f0ec;border-style:dashed;color:#5a6e65}
+  body[data-theme="night"] .rd-chunk.passed{background:rgba(235,244,255,.16);color:#d7e6f5;border-color:rgba(215,230,245,.32);opacity:.72}
+  body[data-theme="night"] .rd-chunk.waiting{background:rgba(235,244,255,.1);color:#c8d8ec;opacity:.65}
+  .rd-chunk.evidence-show{opacity:1;border-color:#2c8252;background:#e4f9ed}
+  .rd-metrics-card{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:7px 10px;border-radius:14px;
+    background:linear-gradient(180deg,#eefcf4 0%,#d7f5e5 100%);border:2px solid #2e8a59;color:#175232;font-weight:900;font-size:clamp(12.5px,1.8vh,15px)}
+
+  /* 答题解锁与后续揭晓区 */
+  .rd-panel{flex:0 0 auto;border-radius:16px;padding:clamp(6px,.9vh,10px) clamp(8px,1.4vw,13px);
+    background:rgba(255,253,246,.95);border:2px dashed #d3b482;display:flex;flex-direction:column;gap:6px}
+  .rd-panel.unlocked{border-style:solid;border-color:#348d5b;background:linear-gradient(180deg,#f6fff9 0%,#ebf9f0 100%)}
+  body[data-theme="night"] .rd-panel{background:rgba(22,30,64,.84);border-color:rgba(255,226,148,.4);color:#fff8e6}
+  .rd-panel-msg{font-size:clamp(12.5px,1.8vh,14.5px);font-weight:800;color:#7e5520;text-align:center}
+  .rd-panel.unlocked .rd-panel-msg{color:#1c663b}
+  body[data-theme="night"] .rd-panel-msg{color:#ffe49b}
+
+  .rd-opts{display:flex;flex-direction:column;gap:6px;width:100%}
+  .rd-opt{width:100%;text-align:left;min-height:40px;padding:7px 12px;border-radius:14px;border:2px solid #d5b47c;
+    background:linear-gradient(180deg,#fffef8,#faeed5);color:#352414;font-family:inherit;
+    font-size:clamp(12.5px,1.8vh,15px);font-weight:800;line-height:1.38;cursor:pointer;
+    box-shadow:0 3px 0 #c29e65;transition:all .12s;touch-action:manipulation;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .rd-opt:hover:not(:disabled){background:#fff4d6;transform:translateY(-1px)}
+  .rd-opt:disabled{opacity:.44;cursor:not-allowed}
+  .rd-opt.ok{background:#daf5e4;border-color:#2c8252;color:#155230;box-shadow:0 3px 0 #21663f}
+  .rd-opt.err{background:#ffe5e0;border-color:#c94132;color:#8c2216}
+
+  .rd-reveal{background:linear-gradient(180deg,#fffdf2 0%,#fff3cc 100%);border:2px solid #dfa43b;border-radius:14px;
+    padding:8px 11px;color:#4a3109;font-size:clamp(12.5px,1.8vh,14.5px);line-height:1.45;font-weight:800}
+  .rd-note{background:rgba(44,130,82,.12);border-left:4px solid #2c8252;border-radius:12px;padding:6px 10px;
+    font-size:clamp(12px,1.7vh,14px);line-height:1.42;color:#1a4b2f;font-weight:800;text-align:left}
+  body[data-theme="night"] .rd-note{background:rgba(110,210,150,.18);color:#defae8}
+
+  .rd-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .rd-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;flex:1 1 auto}
+
+  @media (max-width:520px){
+    .rd-board{padding:6px;gap:5px}
+    .rd-case-hdr{padding:4px 8px}
+    .rd-sent{padding:6px 8px;font-size:13px}
+    .rd-opt{padding:6px 9px;font-size:12.5px;min-height:38px}
+    .rbtn{min-height:36px;padding:4px 9px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="reading-detective"><div class="main" id="main"></div></div>
+<script>
+/* 通用模板工具包 Kit：StageBridge 契约、Web Audio 音效、语音、记分与行为上报、SVG 图形。无外部依赖。 */
+(function () {
+  "use strict";
+  var Kit = window.Kit = {};
+  var emitted = [];
+  var timers = [];
+  var audioCtx = null;
+  Kit.emitted = emitted;
+
+  /* ---------- 基础工具 ---------- */
+  Kit.clamp = function (n, lo, hi) { return Math.max(lo, Math.min(hi, n)); };
+  Kit.int = function (v, def, lo, hi) {
+    var n = parseInt(v, 10);
+    if (!isFinite(n)) n = def;
+    return Kit.clamp(n, lo, hi);
+  };
+  Kit.str = function (v, def, max) {
+    if (typeof v !== "string") return def === undefined ? "" : def;
+    return v.slice(0, max || 200);
+  };
+  Kit.isObj = function (v) { return v && typeof v === "object" && !Array.isArray(v); };
+  Kit.arr = function (v, max) { return Array.isArray(v) ? v.slice(0, max || 50) : []; };
+  Kit.rng = function (seed) {
+    var a = (seed === undefined || seed === null || seed === "" ? Math.floor(Math.random() * 4294967296) : parseInt(seed, 10) || 1) >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  Kit.shuffle = function (list, rnd) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor((rnd || Math.random)() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  };
+  Kit.h = function (tag, attrs, kids) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k === "html") el.innerHTML = v;
+      else if (k === "testid") el.setAttribute("data-testid", v);
+      else el.setAttribute(k, v === true ? "" : v);
+    });
+    (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return el;
+  };
+  Kit.$ = function (id) { return document.getElementById(id); };
+  Kit.later = function (fn, ms) {
+    var t = setTimeout(function () { var i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); fn(); }, ms);
+    timers.push(t);
+    return t;
+  };
+  Kit.clearTimers = function () { timers.forEach(clearTimeout); timers.length = 0; };
+  Kit.CN = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十"];
+  Kit.cn = function (n) { return Kit.CN[n] !== undefined ? Kit.CN[n] : String(n); };
+
+  /* ---------- 上报 ---------- */
+  Kit.emit = function (name, data) {
+    emitted.push([name, data]);
+    try { window.parent.postMessage({ source: "kids-island-stage", stage: name, data: data }, "*"); } catch (e) { /* ignore */ }
+  };
+
+  /* ---------- 音效（Web Audio）与语音 ---------- */
+  function ctx() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) { audioCtx = null; }
+    return audioCtx;
+  }
+  Kit.tone = function (freq, dur, delay, type, vol) {
+    var c = ctx();
+    if (!c) return;
+    try {
+      var t0 = c.currentTime + (delay || 0);
+      var osc = c.createOscillator(), g = c.createGain();
+      osc.type = type || "triangle"; osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.16, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(c.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.02);
+    } catch (e) { /* ignore */ }
+  };
+  var SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+  Kit.sfx = {
+    tap: function () { Kit.tone(520 + Math.random() * 100, 0.08, 0, "sine", 0.12); },
+    step: function (n) { Kit.tone(SCALE[(Math.max(1, n) - 1) % SCALE.length] * (n > 8 ? 2 : 1), 0.16, 0, "triangle"); },
+    ok: function () { [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { Kit.tone(f, i === 3 ? 0.4 : 0.2, i * 0.11, "triangle"); }); },
+    soft: function () { Kit.tone(330, 0.16, 0, "sine", 0.12); Kit.tone(262, 0.2, 0.1, "sine", 0.1); },
+    pop: function () { Kit.tone(700, 0.07, 0, "sine", 0.14); Kit.tone(980, 0.09, 0.05, "sine", 0.12); },
+    whoosh: function () { Kit.tone(300, 0.14, 0, "sawtooth", 0.05); Kit.tone(520, 0.14, 0.05, "sawtooth", 0.04); }
+  };
+  window.__kitSpeech = [];
+  Kit.voiceOn = true;
+  Kit.voiceCallMuted = !!window.__kidsVoiceCallMuted;
+  Kit.stopSpeech = function () {
+    try {
+      var s = window.speechSynthesis;
+      if (s) s.cancel();
+    } catch (e) { /* ignore */ }
+  };
+  Kit.speak = function (text, lang, opts) {
+    if (!text) return;
+    if (lang && typeof lang === "object") { opts = lang; lang = undefined; }
+    opts = opts || {};
+    var userInitiated = !!opts.userInitiated;
+    var essentialPrompt = !!opts.essentialPrompt;
+    var keepSubtitle = !!opts.keepSubtitle;
+    var spoken = String(text);
+    window.__kitSpeech.push(spoken);
+    var bobo = document.querySelector(".bobo");
+    if (bobo) { bobo.classList.add("talk"); setTimeout(function () { bobo.classList.remove("talk"); }, Math.min(2600, 500 + spoken.length * 140)); }
+    if (!userInitiated && !Kit.voiceOn) return;
+    // 目标 #821：托管于父窗口时，所有非 AI 播报（进关导语、自动读题、点小喇叭、盲听出题）统一委托给顶层父窗口 AudioArbiter 仲裁：
+    // 1) 同一时刻至多 1 个人声源发声（用户开口 > AI 说话 > 本地播报），彻底消除 iframe 与父窗口/AI 双声打架；
+    // 2) 绕开 Chrome/Safari/iOS 沙箱 opaque-origin iframe 中 speechSynthesis 静默失效的问题；
+    // 3) 统一同步 localSpeech 给 AI 助手波波，并联动上行麦防回声与看门狗自愈；
+    // 4) 盲听题透传 keepSubtitle=true，严守 #702 双层零泄题红线。
+    if (isHostedFrame()) {
+      Kit.emit("stage.demo_speak", {
+        text: spoken,
+        target: Kit.str(opts.target, "", 40),
+        lang: lang || "zh-CN",
+        userInitiated: userInitiated,
+        essentialPrompt: essentialPrompt,
+        keepSubtitle: keepSubtitle,
+        auto: !(userInitiated || essentialPrompt)
+      });
+      return;
+    }
+    if (!userInitiated && !essentialPrompt && (Kit.voiceCallMuted || window.__kidsVoiceCallMuted)) return;
+    try {
+      var s = window.speechSynthesis;
+      if (!s || typeof window.SpeechSynthesisUtterance !== "function") return;
+      if (s.paused && typeof s.resume === "function") s.resume();
+      if (s.speaking || s.pending) s.cancel();
+      var u = new SpeechSynthesisUtterance(spoken);
+      u.lang = lang || "zh-CN"; u.rate = 0.88; u.pitch = 1.2;
+      try {
+        var voices = s.getVoices ? (s.getVoices() || []) : [];
+        var zh = voices.find(function (v) { return /^zh/i.test(v.lang) || /Chinese|中文|普通话/i.test(v.name || ""); });
+        if (zh) u.voice = zh;
+      } catch (e2) { /* ignore */ }
+      window.__kitLastUtterance = u;
+      s.speak(u);
+    } catch (e) { /* ignore */ }
+  };
+
+  /* ---------- 动效 ---------- */
+  Kit.confetti = function (n) {
+    var colors = ["#ff8fa3", "#ffd166", "#8ce99a", "#7fd8f5", "#c4a1ff", "#ffb347"];
+    for (var i = 0; i < (n || 26); i++) {
+      var c = document.createElement("span");
+      c.className = "confetti";
+      c.style.left = (6 + Math.random() * 88) + "%";
+      c.style.top = (-8 - Math.random() * 14) + "%";
+      c.style.background = colors[i % colors.length];
+      c.style.animationDuration = (0.9 + Math.random() * 0.8) + "s";
+      c.style.animationDelay = (Math.random() * 0.25) + "s";
+      document.body.appendChild(c);
+      (function (node) { setTimeout(function () { node.remove(); }, 2200); })(c);
+    }
+  };
+  Kit.restart = function (el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  Kit.shake = function (el) { Kit.restart(el, "shake"); };
+  Kit.hop = function (el) { Kit.restart(el, "hopy"); };
+  Kit.say = function (html, opts) {
+    opts = opts || {};
+    var el = Kit.$("hint");
+    if (!el) return;
+    if (opts.text !== undefined) el.textContent = opts.text; else el.innerHTML = html;
+    el.classList.add("show");
+    if (opts.speak) Kit.speak(opts.speak === true ? el.textContent : opts.speak);
+  };
+  Kit.flash = function (text, soft) {
+    var el = Kit.$("feedback");
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle("soft", !!soft);
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.remove("show"); }, 1300);
+  };
+  Kit.bobo = function (cls, ms) {
+    var b = document.querySelector(".bobo");
+    if (!b) return;
+    Kit.restart(b, cls);
+    setTimeout(function () { b.classList.remove(cls); }, ms || 700);
+  };
+  Kit.progress = function (total, idx) {
+    var p = Kit.$("progress");
+    if (!p) return;
+    p.innerHTML = "";
+    for (var i = 0; i < total; i++) p.appendChild(Kit.h("i", { class: i < idx ? "done" : i === idx ? "on" : "" }));
+  };
+  Kit.theme = function (t) {
+    var ok = ["meadow", "ocean", "forest", "night"];
+    document.body.dataset.theme = ok.indexOf(t) >= 0 ? t : "meadow";
+  };
+  Kit.chrome = function (title) {
+    document.body.insertAdjacentHTML("afterbegin",
+      '<div class="deco" aria-hidden="true"><span class="cloud c1"></span><span class="cloud c2"></span><div class="meadow"></div></div>');
+    var app = Kit.$("app");
+    app.insertAdjacentHTML("afterbegin",
+      '<div class="top"><div class="badge"><span class="dot"></span><span id="badge-text" data-testid="badge"></span></div><div class="progress" id="progress" data-testid="progress" aria-hidden="true"></div></div>');
+    app.insertAdjacentHTML("beforeend",
+      '<div class="dock"><div class="bobo" aria-hidden="true"><i></i></div><div class="hint" id="hint" data-testid="hint" role="status"></div></div><div class="feedback" id="feedback" data-testid="feedback" role="status"></div>');
+    Kit.$("badge-text").textContent = title;
+  };
+
+  /* ---------- SVG 图形 token ---------- */
+  var COLORS = {
+    red: ["#ff6b6b", "#c94444"], orange: ["#ffa04a", "#d97734"], yellow: ["#ffd75e", "#d4a017"], green: ["#7fd47a", "#4ba557"],
+    blue: ["#6cc4ee", "#3f93c4"], purple: ["#b794f6", "#7f5ccc"], pink: ["#ff9fc0", "#d9647f"], brown: ["#c98b4e", "#8f5d2c"],
+    gray: ["#b8c0cc", "#7d8794"], cream: ["#fff0cf", "#d6a356"], white: ["#ffffff", "#b9b9b9"], black: ["#4a4a55", "#22222a"]
+  };
+  var DEFAULT_COLOR = { circle: "red", square: "blue", triangle: "green", star: "yellow", heart: "pink", drop: "blue", moon: "yellow",
+    diamond: "purple", flower: "pink", egg: "cream", apple: "red", fish: "orange", leaf: "green", cloud: "white", sun: "yellow", bone: "cream",
+    rainbow: "red", bubble: "blue", mountain: "green", bear: "brown", bird: "blue", eagle: "brown", duck: "yellow", cat: "orange", dog: "brown",
+    rabbit: "white", bat: "purple", sheep: "white", butterfly: "pink", elephant: "gray", penguin: "blue", peach: "pink", orange: "orange",
+    pear: "yellow", strawberry: "red", grape: "purple", banana_peel: "yellow", apple_core: "red", box: "brown", bottle: "blue",
+    newspaper: "white", recycle: "blue", rocket: "blue", toothbrush: "blue", paw: "brown", wing: "blue" };
+  var SHAPES = {
+    circle: function (f, s) { return '<circle cx="50" cy="50" r="38" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>'; },
+    square: function (f, s) { return '<rect x="14" y="14" width="72" height="72" rx="14" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>'; },
+    triangle: function (f, s) { return '<path d="M50 12 L90 84 L10 84 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    star: function (f, s) { return '<path d="M50 8 L62 36 L92 38 L69 58 L77 88 L50 71 L23 88 L31 58 L8 38 L38 36 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>'; },
+    heart: function (f, s) { return '<path d="M50 86 C10 58 8 28 28 20 C40 16 48 24 50 32 C52 24 60 16 72 20 C92 28 90 58 50 86 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    drop: function (f, s) { return '<path d="M50 8 C50 8 16 46 16 64 C16 82 31 92 50 92 C69 92 84 82 84 64 C84 46 50 8 50 8 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    moon: function (f, s) { return '<path d="M66 10 C40 14 24 34 24 56 C24 78 42 92 64 90 C48 84 40 70 40 54 C40 38 50 22 66 10 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>'; },
+    diamond: function (f, s) { return '<path d="M50 8 L90 50 L50 92 L10 50 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>'; },
+    flower: function (f, s) {
+      var p = "";
+      for (var i = 0; i < 5; i++) { var a = (i * 72 - 90) * Math.PI / 180; p += '<circle cx="' + (50 + 26 * Math.cos(a)).toFixed(1) + '" cy="' + (50 + 26 * Math.sin(a)).toFixed(1) + '" r="19" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>'; }
+      return p + '<circle cx="50" cy="50" r="13" fill="#ffd75e" stroke="#d4a017" stroke-width="4"/>';
+    },
+    egg: function (f, s) {
+      return '<path d="M50 8 C72 8 86 40 86 62 C86 82 70 92 50 92 C30 92 14 82 14 62 C14 40 28 8 50 8 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>' +
+        '<circle cx="38" cy="46" r="7" fill="#9fe2b7"/><circle cx="60" cy="62" r="6" fill="#ffc0ab"/><circle cx="46" cy="72" r="4" fill="#9fe2b7"/>';
+    },
+    apple: function (f, s) {
+      return '<path d="M50 28 C30 14 8 30 14 58 C19 82 36 94 50 88 C64 94 81 82 86 58 C92 30 70 14 50 28 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/>' +
+        '<path d="M50 28 C50 18 54 12 60 8" stroke="#8f5d2c" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M56 14 C66 8 78 12 78 20 C68 24 60 20 56 14 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3"/>';
+    },
+    fish: function (f, s) {
+      return '<path d="M82 50 L98 32 L98 68 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<ellipse cx="46" cy="50" rx="38" ry="26" fill="' + f + '" stroke="' + s + '" stroke-width="6"/><circle cx="28" cy="44" r="5" fill="#33323a"/>';
+    },
+    leaf: function (f, s) {
+      return '<path d="M14 86 C10 40 40 10 88 12 C90 60 60 90 14 86 Z" fill="' + f + '" stroke="' + s + '" stroke-width="6" stroke-linejoin="round"/><path d="M16 84 C36 60 54 40 76 24" stroke="' + s + '" stroke-width="4" fill="none" stroke-linecap="round"/>';
+    },
+    cloud: function (f, s) {
+      return '<path d="M26 74 C8 74 6 50 24 48 C24 28 52 22 60 40 C74 32 92 46 84 62 C94 66 90 76 78 74 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>';
+    },
+    sun: function (f, s) {
+      var r = "";
+      for (var i = 0; i < 8; i++) { var a = i * 45 * Math.PI / 180; r += '<line x1="' + (50 + 34 * Math.cos(a)).toFixed(1) + '" y1="' + (50 + 34 * Math.sin(a)).toFixed(1) + '" x2="' + (50 + 46 * Math.cos(a)).toFixed(1) + '" y2="' + (50 + 46 * Math.sin(a)).toFixed(1) + '" stroke="' + s + '" stroke-width="6" stroke-linecap="round"/>'; }
+      return r + '<circle cx="50" cy="50" r="26" fill="' + f + '" stroke="' + s + '" stroke-width="6"/>';
+    },
+    bone: function (f, s) {
+      return '<path d="M26 34 C14 26 8 40 18 46 C8 52 14 68 28 62 L72 62 C86 68 92 52 82 46 C92 40 86 26 74 34 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>';
+    },
+    rainbow: function () {
+      var cols = ["#ff6b6b", "#ffa04a", "#ffd75e", "#7fd47a", "#6cc4ee", "#7b93f7", "#b794f6"];
+      var arcs = "";
+      for (var i = 0; i < cols.length; i++) {
+        var r = 42 - i * 4.5;
+        arcs += '<path d="M' + (50 - r).toFixed(1) + ' 76 A' + r.toFixed(1) + ' ' + r.toFixed(1) + ' 0 0 1 ' + (50 + r).toFixed(1) + ' 76" fill="none" stroke="' + cols[i] + '" stroke-width="4.4" stroke-linecap="round"/>';
+      }
+      return arcs +
+        '<ellipse cx="16" cy="78" rx="13" ry="8" fill="#ffffff" stroke="#bfe3f5" stroke-width="2.5"/>' +
+        '<ellipse cx="84" cy="78" rx="13" ry="8" fill="#ffffff" stroke="#bfe3f5" stroke-width="2.5"/>';
+    },
+    bubble: function (f, s) {
+      return '<circle cx="48" cy="52" r="34" fill="' + f + '" fill-opacity="0.32" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<circle cx="48" cy="52" r="28" fill="none" stroke="#ff9fc0" stroke-width="2.2" stroke-opacity="0.65" stroke-dasharray="16 26"/>' +
+        '<ellipse cx="36" cy="38" rx="9" ry="5.5" fill="#ffffff" opacity="0.92" transform="rotate(-32 36 38)"/>' +
+        '<circle cx="29" cy="48" r="3" fill="#ffffff" opacity="0.85"/>' +
+        '<circle cx="82" cy="24" r="10" fill="' + f + '" fill-opacity="0.35" stroke="' + s + '" stroke-width="3"/>' +
+        '<circle cx="79" cy="21" r="2.6" fill="#ffffff" opacity="0.9"/>';
+    },
+    mountain: function (f, s) {
+      return '<path d="M8 84 L30 34 L48 64 L52 54 L70 30 L92 84 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M24 84 L50 18 L76 84 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5.5" stroke-linejoin="round"/>' +
+        '<path d="M41 40 L50 18 L59 40 L53 35 L50 40 L47 35 Z" fill="#ffffff" opacity="0.88"/>';
+    },
+    bear: function (f, s) {
+      return '<circle cx="26" cy="28" r="14" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/><circle cx="26" cy="28" r="7" fill="#ffd1a9"/>' +
+        '<circle cx="74" cy="28" r="14" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/><circle cx="74" cy="28" r="7" fill="#ffd1a9"/>' +
+        '<circle cx="50" cy="56" r="34" fill="' + f + '" stroke="' + s + '" stroke-width="5"/>' +
+        '<ellipse cx="50" cy="64" rx="16" ry="12" fill="#ffe6c7"/>' +
+        '<ellipse cx="50" cy="58" rx="6" ry="4.2" fill="#4a3423"/>' +
+        '<circle cx="38" cy="48" r="4.2" fill="#3a281c"/><circle cx="62" cy="48" r="4.2" fill="#3a281c"/>' +
+        '<path d="M44 67 Q50 73 56 67" fill="none" stroke="#4a3423" stroke-width="3" stroke-linecap="round"/>';
+    },
+    bird: function (f, s) {
+      return '<path d="M18 58 L6 46 L14 66 Z" fill="' + s + '"/>' +
+        '<ellipse cx="48" cy="58" rx="28" ry="22" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<circle cx="68" cy="40" r="16" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<path d="M32 54 Q46 38 60 56 Q46 66 32 54 Z" fill="#ffffff" fill-opacity="0.38" stroke="' + s + '" stroke-width="3"/>' +
+        '<polygon points="82,36 96,42 82,47" fill="#ff9f43" stroke="#c96b18" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<circle cx="71" cy="37" r="3.5" fill="#2c2420"/><circle cx="72" cy="36" r="1.1" fill="#ffffff"/>' +
+        '<path d="M42 79 L40 90 M54 79 L56 90" stroke="#d97734" stroke-width="4" stroke-linecap="round"/>';
+    },
+    eagle: function (f, s) {
+      return '<path d="M8 42 Q26 16 48 44 Q72 16 92 42 Q76 58 62 56 L50 78 L38 56 Q24 58 8 42 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<circle cx="50" cy="42" r="13" fill="#fffdf6" stroke="' + s + '" stroke-width="4"/>' +
+        '<path d="M45 45 L55 45 L50 56 Z" fill="#ffd75e" stroke="#c98b16" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<circle cx="45" cy="40" r="2.6" fill="#2c2420"/><circle cx="55" cy="40" r="2.6" fill="#2c2420"/>';
+    },
+    duck: function (f, s) {
+      return '<ellipse cx="46" cy="64" rx="30" ry="20" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<circle cx="66" cy="36" r="17" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<path d="M80 34 C92 34 94 44 80 46 Z" fill="#ff8a3d" stroke="#c95b16" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M32 62 Q46 52 58 64 Q45 72 32 62 Z" fill="#fff3b0" stroke="' + s + '" stroke-width="3"/>' +
+        '<circle cx="70" cy="32" r="3.5" fill="#2c2420"/>' +
+        '<path d="M12 84 Q28 78 44 84 T76 84 T92 84" fill="none" stroke="#6cc4ee" stroke-width="4.5" stroke-linecap="round"/>';
+    },
+    cat: function (f, s) {
+      return '<path d="M22 44 L24 14 L44 30 L56 30 L76 14 L78 44 C84 68 72 86 50 86 C28 86 16 68 22 44 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<polygon points="27,36 28,22 39,31" fill="#ffb8c9"/><polygon points="73,36 72,22 61,31" fill="#ffb8c9"/>' +
+        '<circle cx="38" cy="52" r="4.5" fill="#2c2420"/><circle cx="62" cy="52" r="4.5" fill="#2c2420"/>' +
+        '<polygon points="46,60 54,60 50,65" fill="#ff7c98"/>' +
+        '<path d="M43 69 Q50 74 57 69" fill="none" stroke="#4a3423" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M12 56 L28 58 M12 65 L28 64 M88 56 L72 58 M88 65 L72 64" stroke="#6b4b2a" stroke-width="3" stroke-linecap="round"/>';
+    },
+    dog: function (f, s) {
+      return '<ellipse cx="20" cy="54" rx="12" ry="22" fill="' + s + '" transform="rotate(14 20 54)"/>' +
+        '<ellipse cx="80" cy="54" rx="12" ry="22" fill="' + s + '" transform="rotate(-14 80 54)"/>' +
+        '<circle cx="50" cy="52" r="30" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<ellipse cx="50" cy="64" rx="15" ry="12" fill="#fff3db"/>' +
+        '<ellipse cx="50" cy="58" rx="6.5" ry="4.5" fill="#3a281c"/>' +
+        '<circle cx="38" cy="45" r="4.2" fill="#2c2420"/><circle cx="62" cy="45" r="4.2" fill="#2c2420"/>' +
+        '<path d="M44 68 Q50 76 56 68" fill="#ff8fa3" stroke="#4a3423" stroke-width="2.8"/>';
+    },
+    rabbit: function (f, s) {
+      return '<ellipse cx="38" cy="24" rx="9" ry="20" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><ellipse cx="38" cy="25" rx="4.5" ry="12" fill="#ffb8c9"/>' +
+        '<ellipse cx="62" cy="24" rx="9" ry="20" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><ellipse cx="62" cy="25" rx="4.5" ry="12" fill="#ffb8c9"/>' +
+        '<circle cx="50" cy="62" r="28" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<circle cx="40" cy="58" r="4" fill="#d94862"/><circle cx="60" cy="58" r="4" fill="#d94862"/>' +
+        '<polygon points="46,66 54,66 50,70" fill="#ff8fa3"/>' +
+        '<path d="M44 74 Q50 78 56 74" fill="none" stroke="#6b4b2a" stroke-width="2.8" stroke-linecap="round"/>';
+    },
+    bat: function (f, s) {
+      return '<path d="M6 46 Q20 26 36 44 L38 30 L45 38 L55 38 L62 30 L64 44 Q80 26 94 46 Q82 64 72 56 Q64 68 58 60 L50 74 L42 60 Q36 68 28 56 Q18 64 6 46 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4" stroke-linejoin="round"/>' +
+        '<circle cx="44" cy="48" r="3.5" fill="#ffd75e"/><circle cx="56" cy="48" r="3.5" fill="#ffd75e"/>' +
+        '<path d="M46 56 L48 60 L50 56 L52 60 L54 56" fill="#ffffff"/>';
+    },
+    sheep: function (f, s) {
+      return '<g fill="' + f + '" stroke="' + s + '" stroke-width="3.5">' +
+        '<circle cx="34" cy="40" r="16"/><circle cx="54" cy="34" r="18"/><circle cx="72" cy="44" r="16"/>' +
+        '<circle cx="30" cy="58" r="16"/><circle cx="52" cy="62" r="18"/><circle cx="72" cy="60" r="15"/></g>' +
+        '<circle cx="28" cy="50" r="14" fill="#ffe6c7" stroke="#8f5d2c" stroke-width="3.5"/>' +
+        '<circle cx="24" cy="48" r="2.8" fill="#2c2420"/><circle cx="33" cy="48" r="2.8" fill="#2c2420"/>' +
+        '<path d="M36 78 L36 90 M64 78 L64 90" stroke="#6b4b2a" stroke-width="5" stroke-linecap="round"/>';
+    },
+    butterfly: function (f, s) {
+      return '<ellipse cx="30" cy="38" rx="22" ry="18" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>' +
+        '<ellipse cx="70" cy="38" rx="22" ry="18" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>' +
+        '<ellipse cx="34" cy="64" rx="16" ry="14" fill="#ffd75e" stroke="#d4a017" stroke-width="3.5"/>' +
+        '<ellipse cx="66" cy="64" rx="16" ry="14" fill="#ffd75e" stroke="#d4a017" stroke-width="3.5"/>' +
+        '<circle cx="28" cy="38" r="6" fill="#ffffff" opacity="0.7"/><circle cx="72" cy="38" r="6" fill="#ffffff" opacity="0.7"/>' +
+        '<rect x="45" y="28" width="10" height="48" rx="5" fill="#5c3820"/>' +
+        '<path d="M47 28 Q40 14 34 16 M53 28 Q60 14 66 16" fill="none" stroke="#5c3820" stroke-width="3" stroke-linecap="round"/>';
+    },
+    elephant: function (f, s) {
+      return '<ellipse cx="24" cy="46" rx="16" ry="22" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><ellipse cx="24" cy="48" rx="8" ry="12" fill="#ffc4d4"/>' +
+        '<ellipse cx="76" cy="46" rx="16" ry="22" fill="' + f + '" stroke="' + s + '" stroke-width="4"/><ellipse cx="76" cy="48" rx="8" ry="12" fill="#ffc4d4"/>' +
+        '<circle cx="50" cy="48" r="26" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<path d="M45 54 Q44 76 58 84 Q66 86 64 78 Q56 74 56 54" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<circle cx="40" cy="44" r="3.6" fill="#2c2420"/><circle cx="60" cy="44" r="3.6" fill="#2c2420"/>';
+    },
+    penguin: function (f, s) {
+      return '<ellipse cx="50" cy="54" rx="28" ry="34" fill="#3a4559" stroke="#222a38" stroke-width="4.5"/>' +
+        '<ellipse cx="50" cy="60" rx="18" ry="24" fill="#ffffff"/>' +
+        '<path d="M22 48 Q12 62 24 68 M78 48 Q88 62 76 68" fill="#3a4559" stroke="#222a38" stroke-width="4" stroke-linecap="round"/>' +
+        '<circle cx="41" cy="36" r="3.6" fill="#ffffff"/><circle cx="41" cy="36" r="1.8" fill="#1a1f28"/>' +
+        '<circle cx="59" cy="36" r="3.6" fill="#ffffff"/><circle cx="59" cy="36" r="1.8" fill="#1a1f28"/>' +
+        '<polygon points="44,44 56,44 50,52" fill="#ff9f43" stroke="#c96b18" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<ellipse cx="38" cy="88" rx="9" ry="5" fill="#ff9f43"/><ellipse cx="62" cy="88" rx="9" ry="5" fill="#ff9f43"/>';
+    },
+    peach: function (f, s) {
+      return '<path d="M50 18 C74 18 86 42 82 64 C78 82 60 90 50 90 C40 90 22 82 18 64 C14 42 26 18 50 18 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5"/>' +
+        '<path d="M50 20 C42 40 44 68 50 88" fill="none" stroke="' + s + '" stroke-width="3.5" opacity="0.55"/>' +
+        '<path d="M50 20 C62 8 78 10 80 20 C68 24 58 24 50 20 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3.5"/>';
+    },
+    orange: function (f, s) {
+      return '<circle cx="50" cy="54" r="34" fill="' + f + '" stroke="' + s + '" stroke-width="5"/>' +
+        '<circle cx="36" cy="46" r="2.4" fill="' + s + '" opacity="0.45"/><circle cx="64" cy="48" r="2.4" fill="' + s + '" opacity="0.45"/>' +
+        '<circle cx="48" cy="68" r="2.4" fill="' + s + '" opacity="0.45"/><circle cx="60" cy="64" r="2.4" fill="' + s + '" opacity="0.45"/>' +
+        '<path d="M50 20 L50 10" stroke="#7c4e24" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M52 14 C64 8 76 12 76 20 C66 23 56 20 52 14 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3"/>';
+    },
+    pear: function (f, s) {
+      return '<path d="M50 22 C60 22 64 36 68 48 C76 62 76 88 50 88 C24 88 24 62 32 48 C36 36 40 22 50 22 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M50 22 C50 14 55 10 60 8" fill="none" stroke="#8f5d2c" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M54 14 C64 10 74 14 74 21 C64 23 58 19 54 14 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3"/>';
+    },
+    strawberry: function (f, s) {
+      return '<path d="M50 90 C24 82 14 54 20 34 C24 22 38 20 50 24 C62 20 76 22 80 34 C86 54 76 82 50 90 Z" fill="' + f + '" stroke="' + s + '" stroke-width="5" stroke-linejoin="round"/>' +
+        '<path d="M30 26 L42 12 L50 22 L58 12 L70 26 L58 30 L50 24 L42 30 Z" fill="#6fd06b" stroke="#3f9a4b" stroke-width="3.5" stroke-linejoin="round"/>' +
+        '<circle cx="36" cy="46" r="3" fill="#ffe799"/><circle cx="52" cy="42" r="3" fill="#ffe799"/><circle cx="64" cy="50" r="3" fill="#ffe799"/>' +
+        '<circle cx="42" cy="64" r="3" fill="#ffe799"/><circle cx="58" cy="68" r="3" fill="#ffe799"/><circle cx="48" cy="78" r="2.8" fill="#ffe799"/>';
+    },
+    grape: function (f, s) {
+      return '<path d="M50 22 L50 10 M52 14 C64 8 74 12 72 20 C62 22 56 19 52 14 Z" fill="#7fd47a" stroke="#4ba557" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<g fill="' + f + '" stroke="' + s + '" stroke-width="3.5">' +
+        '<circle cx="36" cy="36" r="12"/><circle cx="50" cy="36" r="12"/><circle cx="64" cy="36" r="12"/>' +
+        '<circle cx="42" cy="54" r="12"/><circle cx="58" cy="54" r="12"/><circle cx="50" cy="72" r="12"/></g>';
+    },
+    banana_peel: function (f, s) {
+      return '<path d="M46 18 L54 18 L56 36 C72 42 84 60 86 78 C72 78 60 68 54 54 L50 84 C44 82 42 66 44 54 C38 68 26 78 14 78 C16 60 28 42 44 36 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<rect x="46" y="12" width="8" height="9" rx="3" fill="#8f5d2c"/>';
+    },
+    apple_core: function (f, s) {
+      return '<path d="M24 22 C36 16 64 16 76 22 C74 34 62 38 56 38 L56 64 C62 64 74 68 76 80 C64 86 36 86 24 80 C26 68 38 64 44 64 L44 38 C38 38 26 34 24 22 Z" fill="#fff2cc" stroke="#c99544" stroke-width="4" stroke-linejoin="round"/>' +
+        '<path d="M24 22 C36 15 64 15 76 22 C72 28 28 28 24 22 Z M24 80 C36 87 64 87 76 80 C72 74 28 74 24 80 Z" fill="' + f + '" stroke="' + s + '" stroke-width="3"/>' +
+        '<ellipse cx="47" cy="48" rx="2.5" ry="4" fill="#5c3820"/><ellipse cx="53" cy="54" rx="2.5" ry="4" fill="#5c3820"/>' +
+        '<path d="M50 18 L54 8" stroke="#7c4e24" stroke-width="4.5" stroke-linecap="round"/>';
+    },
+    box: function (f, s) {
+      return '<rect x="16" y="34" width="68" height="52" rx="8" fill="' + f + '" stroke="' + s + '" stroke-width="5"/>' +
+        '<path d="M16 34 L28 18 L50 18 L50 34 Z M84 34 L72 18 L50 18 L50 34 Z" fill="#e6b77e" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<rect x="42" y="34" width="16" height="20" fill="#fff0cf" stroke="' + s + '" stroke-width="3"/>';
+    },
+    bottle: function (f, s) {
+      return '<rect x="40" y="10" width="20" height="10" rx="3" fill="' + s + '"/>' +
+        '<path d="M42 20 L58 20 L66 36 L66 84 C66 88 62 90 58 90 L42 90 C38 90 34 88 34 84 L34 36 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<rect x="36" y="48" width="28" height="22" rx="4" fill="#ffffff" fill-opacity="0.82" stroke="' + s + '" stroke-width="2.5"/>';
+    },
+    newspaper: function (f, s) {
+      return '<rect x="16" y="18" width="68" height="66" rx="8" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<rect x="26" y="28" width="48" height="12" rx="3" fill="#6cc4ee"/>' +
+        '<rect x="26" y="46" width="22" height="26" rx="3" fill="#ffd75e"/>' +
+        '<path d="M54 50 H74 M54 58 H74 M54 66 H70" stroke="#7d8794" stroke-width="4" stroke-linecap="round"/>';
+    },
+    recycle: function (f, s) {
+      return '<circle cx="50" cy="50" r="38" fill="' + f + '" fill-opacity="0.22" stroke="' + s + '" stroke-width="5"/>' +
+        '<path d="M34 36 L50 22 L66 36 M70 52 L60 72 L40 72 M30 56 L36 38" fill="none" stroke="' + s + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<polygon points="68,38 66,26 56,34" fill="' + s + '"/><polygon points="38,72 48,79 48,65" fill="' + s + '"/><polygon points="27,54 37,59 31,45" fill="' + s + '"/>';
+    },
+    rocket: function (f, s) {
+      return '<path d="M50 10 C66 22 70 46 66 68 L34 68 C30 46 34 22 50 10 Z" fill="#ffffff" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<path d="M50 10 C59 17 63 24 64 30 L36 30 C37 24 41 17 50 10 Z" fill="#ff6b6b"/>' +
+        '<circle cx="50" cy="46" r="10" fill="' + f + '" stroke="' + s + '" stroke-width="3.5"/>' +
+        '<path d="M34 54 L18 70 L34 68 Z M66 54 L82 70 L66 68 Z" fill="#ff9f45" stroke="#c96b18" stroke-width="3"/>' +
+        '<path d="M41 70 Q50 92 59 70 Z" fill="#ffd75e"/>';
+    },
+    toothbrush: function (f, s) {
+      return '<rect x="14" y="54" width="72" height="14" rx="7" fill="' + f + '" stroke="' + s + '" stroke-width="4" transform="rotate(-18 50 61)"/>' +
+        '<rect x="60" y="34" width="24" height="15" rx="4" fill="#ffffff" stroke="#b9d8ea" stroke-width="3.5" transform="rotate(-18 72 41)"/>' +
+        '<circle cx="72" cy="24" r="6" fill="#a8e8ff"/><circle cx="82" cy="28" r="4.5" fill="#d9f4ff"/>';
+    },
+    paw: function (f, s) {
+      return '<ellipse cx="50" cy="64" rx="22" ry="18" fill="' + f + '" stroke="' + s + '" stroke-width="4.5"/>' +
+        '<circle cx="26" cy="44" r="9" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>' +
+        '<circle cx="42" cy="30" r="9.5" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>' +
+        '<circle cx="58" cy="30" r="9.5" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>' +
+        '<circle cx="74" cy="44" r="9" fill="' + f + '" stroke="' + s + '" stroke-width="4"/>';
+    },
+    wing: function (f, s) {
+      return '<path d="M16 74 C18 36 46 16 86 18 C78 36 68 46 58 50 C70 50 76 58 66 66 C56 72 44 68 38 66 C34 74 24 80 16 74 Z" fill="' + f + '" stroke="' + s + '" stroke-width="4.5" stroke-linejoin="round"/>' +
+        '<path d="M26 64 Q46 42 74 28 M32 64 Q48 52 64 46" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>';
+    }
+  };
+  Kit.SHAPES = Object.keys(SHAPES);
+  Kit.COLORS = Object.keys(COLORS);
+  function darken(hex) {
+    var m = /^#([0-9a-f]{6})$/i.exec(hex);
+    if (!m) return "#555";
+    var n = parseInt(m[1], 16);
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return "rgb(" + Math.round(r * 0.7) + "," + Math.round(g * 0.7) + "," + Math.round(b * 0.7) + ")";
+  }
+  /* "star" / "star:red" / "apple:#ff0000" 画成 SVG；其他字符串当作文字/数字（textContent，不解析 HTML）。 */
+  Kit.parseToken = function (spec) {
+    spec = typeof spec === "string" ? spec : "";
+    var parts = spec.split(":");
+    var shape = parts[0].trim().toLowerCase();
+    if (!SHAPES[shape] || parts.length > 2) return { shape: null, text: spec.slice(0, 12) };
+    var col = (parts[1] || DEFAULT_COLOR[shape] || "gray").trim().toLowerCase();
+    var pair = COLORS[col];
+    if (!pair) pair = /^#[0-9a-f]{6}$/i.test(col) ? [col, darken(col)] : COLORS[DEFAULT_COLOR[shape] || "gray"];
+    return { shape: shape, fill: pair[0], stroke: pair[1], key: shape + ":" + (COLORS[col] ? col : /^#[0-9a-f]{6}$/i.test(col) ? col : DEFAULT_COLOR[shape]) };
+  };
+  Kit.token = function (spec) {
+    var t = Kit.parseToken(spec);
+    var span = document.createElement("span");
+    span.className = "tok";
+    if (t.shape) span.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true">' + SHAPES[t.shape](t.fill, t.stroke) + "</svg>";
+    else { var s = document.createElement("span"); s.className = "txt"; s.textContent = t.text; span.appendChild(s); }
+    span.dataset.key = t.key || t.text;
+    return span;
+  };
+  Kit.tokenKey = function (spec) { var t = Kit.parseToken(spec); return t.key || t.text; };
+
+  /* 安全 SVG：只保留白名单标签/属性，剔除脚本、事件、外链（args 可能来自 AI 现场生成）。 */
+  var SVG_TAGS = { svg: 1, g: 1, path: 1, circle: 1, ellipse: 1, rect: 1, line: 1, polyline: 1, polygon: 1, text: 1, tspan: 1, defs: 1, lineargradient: 1, radialgradient: 1, stop: 1 };
+  var SVG_ATTRS = { viewbox: 1, d: 1, cx: 1, cy: 1, r: 1, rx: 1, ry: 1, x: 1, y: 1, x1: 1, y1: 1, x2: 1, y2: 1, width: 1, height: 1, points: 1, fill: 1, stroke: 1,
+    "stroke-width": 1, "stroke-linecap": 1, "stroke-linejoin": 1, "stroke-dasharray": 1, opacity: 1, transform: 1, "font-size": 1, "text-anchor": 1, "font-family": 1,
+    offset: 1, "stop-color": 1, "stop-opacity": 1, id: 1, "fill-opacity": 1, "stroke-opacity": 1, "fill-rule": 1, dx: 1, dy: 1, gradientunits: 1, "xmlns": 1 };
+  Kit.cleanSvg = function (markup) {
+    if (typeof markup !== "string" || markup.length > 12000) return null;
+    try {
+      var doc = new DOMParser().parseFromString(markup, "image/svg+xml");
+      var root = doc.documentElement;
+      if (!root || root.nodeName.toLowerCase() !== "svg" || doc.getElementsByTagName("parsererror").length) return null;
+      (function walk(node) {
+        Array.prototype.slice.call(node.childNodes).forEach(function (ch) {
+          if (ch.nodeType === 3) return;
+          if (ch.nodeType !== 1 || !SVG_TAGS[ch.localName.toLowerCase()]) { node.removeChild(ch); return; }
+          Array.prototype.slice.call(ch.attributes).forEach(function (a) {
+            var n = a.name.toLowerCase(), v = a.value;
+            if (!SVG_ATTRS[n] || /url\s*\(\s*['"]?\s*(?!#)/i.test(v) || /javascript:|data:/i.test(v)) ch.removeAttribute(a.name);
+          });
+          walk(ch);
+        });
+      })(root);
+      Array.prototype.slice.call(root.attributes).forEach(function (a) { if (!SVG_ATTRS[a.name.toLowerCase()]) root.removeAttribute(a.name); });
+      root.setAttribute("viewBox", root.getAttribute("viewBox") || "0 0 100 100");
+      root.removeAttribute("width"); root.removeAttribute("height");
+      return document.importNode(root, true);
+    } catch (e) { return null; }
+  };
+
+  /* ---------- 记分与行为事件 ---------- */
+  Kit.Run = function (template, opts) {
+    opts = opts || {};
+    this.template = template;
+    this.startedAt = Date.now();
+    this.attempts = 0; this.wrongCount = 0; this.hintsUsed = 0; this.consecutive = 0;
+    this.details = []; this.finished = false;
+    this.idleSec = Kit.int(opts.idleSec, 20, 1, 600);
+    this.lastTouch = Date.now(); this.idleFired = false;
+    var self = this;
+    this._iv = setInterval(function () {
+      if (self.finished) return;
+      var idle = (Date.now() - self.lastTouch) / 1000;
+      if (idle >= self.idleSec && !self.idleFired) {
+        self.idleFired = true;
+        Kit.emit("stage.idle", { template: template, idle_sec: Math.round(idle) });
+      }
+    }, 500);
+  };
+  Kit.Run.prototype.touch = function () { this.lastTouch = Date.now(); this.idleFired = false; };
+  Kit.Run.prototype.right = function () { this.attempts += 1; this.consecutive = 0; this.touch(); };
+  Kit.Run.prototype.wrong = function (detail, selected, expected) {
+    this.attempts += 1; this.wrongCount += 1; this.consecutive += 1; this.touch();
+    if (this.details.length < 50) this.details.push(detail || {});
+    Kit.emit("stage.wrong", { template: this.template, selected: selected === undefined ? null : selected, expected: expected === undefined ? null : expected, consecutive_wrong: this.consecutive });
+    return this.consecutive;
+  };
+  Kit.Run.prototype.hint = function () { this.hintsUsed += 1; this.touch(); };
+  Kit.Run.prototype.score = function () { return Kit.clamp(100 - this.wrongCount * 12 - this.hintsUsed * 4, 40, 100); };
+  Kit.Run.prototype.finish = function (extra) {
+    if (this.finished) return null;
+    this.finished = true;
+    clearInterval(this._iv);
+    var r = { template: this.template, score: this.score(), attempts: this.attempts, wrong_count: this.wrongCount, hints_used: this.hintsUsed,
+      duration_sec: Math.max(1, Math.round((Date.now() - this.startedAt) / 1000)), wrong_details: this.details };
+    Object.keys(extra || {}).forEach(function (k) { r[k] = extra[k]; });
+    Kit.emit("lesson.result", r);
+    return r;
+  };
+  Kit.Run.prototype.dispose = function () { clearInterval(this._iv); };
+
+  /* ---------- 结构化状态上报（供常驻 Agent 实时查询，零截图流量） ---------- */
+  Kit.reportState = function (stateObj) {
+    if (!Kit.isObj(stateObj)) return;
+    var summary = null;
+    try {
+      var btns = [];
+      document.querySelectorAll("button,[role=button]").forEach(function (b) {
+        if (btns.length >= 16) return;
+        var r = b.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        btns.push({ testid: b.getAttribute("data-testid") || null, text: (b.textContent || "").trim().slice(0, 24), disabled: !!b.disabled });
+      });
+      summary = {
+        title: document.title || "",
+        prompt: (document.querySelector("[data-testid=prompt]") || {}).textContent || "",
+        hint: (document.querySelector("[data-testid=hint]") || {}).textContent || "",
+        text_preview: ((document.body && document.body.innerText) || "").replace(/\s+/g, " ").trim().slice(0, 320),
+        buttons: btns
+      };
+    } catch (e) {}
+    Kit.emit("stage.state", Object.assign({}, stateObj, summary ? { _html_summary: summary } : {}));
+  };
+
+  /* ---------- 幼儿口语宽松匹配器（纯函数，数字/汉字/图形颜色容错） ---------- */
+  var VM = Kit.voiceMatch = {};
+  var FILLER_PRE = ["我选的是", "我觉得是", "应该是", "答案是", "一共有", "还剩下", "还剩", "这个是", "那个是", "等于", "这是", "那是", "它是", "我选", "一共", "还有", "选", "是", "有"];
+  var FILLER_SUF = ["啊", "呀", "哦", "呢", "吧", "啦", "嘛", "嗯", "呃", "哈", "哒", "咯", "的", "个", "只", "颗", "朵", "块", "条", "张", "把", "根", "片", "份", "声"];
+  var CN_DIGIT = { "零": 0, "〇": 0, "洞": 0, "一": 1, "幺": 1, "二": 2, "两": 2, "俩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9 };
+  var FUZZY_DIGIT = {
+    "零": 0, "林": 0, "铃": 0, "灵": 0, "领": 0,
+    "一": 1, "衣": 1, "医": 1, "椅": 1, "依": 1, "姨": 1, "亿": 1, "易": 1,
+    "二": 2, "两": 2, "俩": 2, "儿": 2, "耳": 2, "饿": 2, "尔": 2,
+    "三": 3, "山": 3, "伞": 3, "散": 3, "杉": 3, "删": 3,
+    "四": 4, "寺": 4, "死": 4, "似": 4, "思": 4, "斯": 4, "私": 4, "是": 4,
+    "五": 5, "午": 5, "舞": 5, "武": 5, "屋": 5, "乌": 5, "呜": 5, "捂": 5, "吴": 5,
+    "六": 6, "溜": 6, "流": 6, "柳": 6, "留": 6, "刘": 6, "陆": 6,
+    "七": 7, "气": 7, "起": 7, "奇": 7, "期": 7, "妻": 7, "漆": 7, "齐": 7, "骑": 7,
+    "八": 8, "吧": 8, "爸": 8, "拔": 8, "把": 8, "芭": 8, "巴": 8, "趴": 8,
+    "九": 9, "久": 9, "酒": 9, "就": 9, "救": 9, "旧": 9, "舅": 9, "究": 9,
+    "十": 10, "时": 10, "石": 10, "实": 10, "食": 10, "师": 10, "狮": 10, "拾": 10, "使": 10, "史": 10
+  };
+  var HOMOPHONE_GROUPS = [
+    "日热入", "月乐越悦跃", "水睡谁税", "火活伙获", "山三衫杉伞散", "木目母牧幕",
+    "大打搭达", "小笑晓校", "人仁忍任", "口扣抠", "手首守受", "天添甜田",
+    "花划滑华", "鱼雨玉宇语羽", "星心兴新辛猩", "云匀运", "熊雄胸", "风峰丰封",
+    "泡跑炮抱", "圆园元原源", "方房防芳", "红宏洪虹", "黄皇晃", "蓝兰篮栏",
+    "绿律滤", "粉分芬", "紫子字仔", "白百柏", "黑嘿", "橙成城诚橘菊"
+  ];
+  var CHAR_CANON = {};
+  HOMOPHONE_GROUPS.forEach(function (grp, idx) {
+    Array.from(grp).forEach(function (ch) { if (!CHAR_CANON[ch]) CHAR_CANON[ch] = "G" + idx; });
+  });
+  var WORD_EQUIV = [
+    ["苹果", "平果", "频果", "苹国"],
+    ["香蕉", "香焦", "像焦"],
+    ["西瓜", "稀瓜", "吸瓜"],
+    ["太阳", "太羊", "日", "大太阳"],
+    ["月亮", "越亮", "月", "弯弯月亮", "小月亮"],
+    ["星星", "心心", "猩猩", "五角星", "小星星", "星"],
+    ["小鱼", "小雨", "鱼", "金鱼"],
+    ["花朵", "小花", "花", "红花", "粉花"],
+    ["树叶", "树夜", "叶子", "绿叶", "小叶子"],
+    ["小熊", "小雄", "熊", "大熊", "狗熊"],
+    ["风车", "小风车", "大风车", "风扯"],
+    ["泡泡", "大泡泡", "小泡泡", "抱抱"],
+    ["彩虹", "小彩虹", "七色彩虹"],
+    ["乌云", "小乌云", "黑云", "云朵", "白云", "云"],
+    ["水滴", "小水滴", "雨滴", "水珠", "水"],
+    ["爱心", "红心", "桃心", "心形", "心"],
+    ["圆形", "圆圈", "圈圈", "圆球", "球", "圆"],
+    ["正方形", "方形", "方块", "方框", "正方"],
+    ["三角形", "三角"],
+    ["菱形", "钻石", "宝石"],
+    ["鸡蛋", "恐龙蛋", "蛋"],
+    ["骨头", "小骨头"],
+    ["红色", "红"], ["黄色", "黄"], ["蓝色", "蓝"], ["绿色", "绿"],
+    ["粉色", "粉红", "粉"], ["紫色", "紫"], ["橙色", "橘色", "橙", "橘"],
+    ["白色", "白"], ["黑色", "黑"], ["棕色", "咖啡色", "棕"]
+  ];
+  var COLOR_WORDS = {
+    red: ["红", "红色"], orange: ["橙", "橙色", "橘", "橘色"], yellow: ["黄", "黄色"],
+    green: ["绿", "绿色"], blue: ["蓝", "蓝色"], purple: ["紫", "紫色"],
+    pink: ["粉", "粉色", "粉红"], brown: ["棕", "棕色", "咖啡色"], gray: ["灰", "灰色"],
+    cream: ["米色", "奶油", "浅黄"], white: ["白", "白色"], black: ["黑", "黑色"]
+  };
+  var SHAPE_WORDS = {
+    circle: ["圆形", "圆圈", "圈圈", "圆球", "圆", "球"],
+    square: ["正方形", "方形", "方块", "方框", "方"],
+    triangle: ["三角形", "三角"],
+    star: ["五角星", "小星星", "星星", "星"],
+    heart: ["爱心", "红心", "桃心", "心形", "心"],
+    drop: ["水滴", "小水滴", "雨滴", "水珠", "水"],
+    moon: ["月亮", "弯月", "月"],
+    diamond: ["菱形", "钻石", "宝石"],
+    flower: ["花朵", "小花", "花"],
+    egg: ["鸡蛋", "恐龙蛋", "蛋"],
+    apple: ["苹果", "平果"],
+    fish: ["小鱼", "鱼"],
+    leaf: ["树叶", "叶子", "绿叶", "叶"],
+    cloud: ["白云", "云朵", "云"],
+    sun: ["太阳", "日"],
+    bone: ["骨头", "小骨头"],
+    rainbow: ["彩虹", "七色彩虹"],
+    bubble: ["泡泡", "彩虹泡泡"],
+    mountain: ["山", "大山"],
+    bear: ["小熊", "熊"],
+    bird: ["小鸟", "鸟", "麻雀", "燕子"],
+    eagle: ["老鹰", "鹰"],
+    duck: ["小鸭子", "鸭子"],
+    cat: ["小猫", "猫", "小花猫"],
+    dog: ["小狗", "狗"],
+    rabbit: ["小兔子", "兔子"],
+    bat: ["蝙蝠", "小蝙蝠"],
+    sheep: ["小绵羊", "绵羊", "羊"],
+    butterfly: ["蝴蝶", "小蝴蝶"],
+    elephant: ["大象", "象"],
+    penguin: ["企鹅", "小企鹅"],
+    peach: ["水蜜桃", "桃子"],
+    orange: ["橘子", "大橘子"],
+    pear: ["香梨", "梨"],
+    strawberry: ["草莓", "甜草莓"],
+    grape: ["葡萄", "紫葡萄"],
+    banana_peel: ["香蕉皮", "香蕉"],
+    apple_core: ["苹果核"],
+    box: ["纸箱", "纸箱子"],
+    bottle: ["饮料瓶", "瓶子"],
+    newspaper: ["报纸", "旧报纸"],
+    recycle: ["可回收", "回收"],
+    rocket: ["火箭", "小火箭"],
+    toothbrush: ["牙刷"],
+    paw: ["爪子", "小动物"],
+    wing: ["翅膀", "会飞"]
+  };
+
+  VM.normalize = function (text) {
+    if (text === null || text === undefined) return "";
+    var s = String(text).toLowerCase();
+    s = s.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+    s = s.replace(/[\s，。！？、,.!?;:：；"'“”‘’（）()\[\]【】~～\-—_+]/g, "");
+    return s;
+  };
+  VM.clean = function (text) {
+    var s = VM.normalize(text);
+    if (!s) return "";
+    var changed = true;
+    while (changed && s.length > 1) {
+      changed = false;
+      for (var i = 0; i < FILLER_PRE.length; i++) {
+        var pre = FILLER_PRE[i];
+        if (s.length > pre.length && s.indexOf(pre) === 0) { s = s.slice(pre.length); changed = true; break; }
+      }
+      if (changed) continue;
+      for (var j = 0; j < FILLER_SUF.length; j++) {
+        var suf = FILLER_SUF[j];
+        if (s.length > suf.length && s.slice(-suf.length) === suf) { s = s.slice(0, -suf.length); changed = true; break; }
+      }
+    }
+    return s;
+  };
+  function parseCnExact(s) {
+    if (!s) return null;
+    if (s === "十") return 10;
+    if (s.length === 1 && CN_DIGIT[s] !== undefined) return CN_DIGIT[s];
+    var idx = s.indexOf("十");
+    if (idx >= 0) {
+      var left = s.slice(0, idx), right = s.slice(idx + 1);
+      var tens = 1;
+      if (left) { if (left.length !== 1 || CN_DIGIT[left] === undefined) return null; tens = CN_DIGIT[left]; }
+      var ones = 0;
+      if (right) { if (right.length !== 1 || CN_DIGIT[right] === undefined) return null; ones = CN_DIGIT[right]; }
+      return tens * 10 + ones;
+    }
+    if (s === "一百" || s === "百") return 100;
+    return null;
+  }
+  VM.parseNumber = function (text) {
+    var raw = VM.normalize(text);
+    if (!raw) return null;
+    var m = raw.match(/\d{1,3}/);
+    if (m) {
+      var n = parseInt(m[0], 10);
+      if (isFinite(n) && n >= 0 && n <= 999) return n;
+    }
+    var c = VM.clean(raw);
+    var exact = parseCnExact(c);
+    if (exact !== null) return exact;
+    var cnChunk = raw.match(/[零〇洞一幺二两俩三四五六七八九十]{1,3}/g);
+    if (cnChunk) {
+      for (var k = cnChunk.length - 1; k >= 0; k--) {
+        var v = parseCnExact(cnChunk[k]);
+        if (v !== null) return v;
+      }
+    }
+    if (c.length === 1 && FUZZY_DIGIT[c] !== undefined) return FUZZY_DIGIT[c];
+    if (c.length === 2) {
+      if (c[0] === "十" && FUZZY_DIGIT[c[1]] !== undefined && FUZZY_DIGIT[c[1]] < 10) return 10 + FUZZY_DIGIT[c[1]];
+      if (c[1] === "十" && FUZZY_DIGIT[c[0]] !== undefined && FUZZY_DIGIT[c[0]] < 10) return FUZZY_DIGIT[c[0]] * 10;
+      if (FUZZY_DIGIT[c[0]] !== undefined && c[0] === c[1]) return FUZZY_DIGIT[c[0]];
+    }
+    if (raw.length === 1 && FUZZY_DIGIT[raw] !== undefined) return FUZZY_DIGIT[raw];
+    return null;
+  };
+  VM.matchNumber = function (input, expected, alternatives) {
+    var target = Number(expected);
+    var list = [input].concat(Array.isArray(alternatives) ? alternatives : []);
+    var firstParsed = null;
+    for (var i = 0; i < list.length; i++) {
+      var p = VM.parseNumber(list[i]);
+      if (firstParsed === null && p !== null) firstParsed = p;
+      if (p !== null && p === target) return { matched: true, parsed: p, raw: String(list[i] || "") };
+    }
+    return { matched: false, parsed: firstParsed, raw: String(input || "") };
+  };
+  function canonStr(s) { return Array.from(s).map(function (ch) { return CHAR_CANON[ch] || ch; }).join("|"); }
+  function expandTargets(targets) {
+    var base = Array.isArray(targets) ? targets : [targets];
+    var out = [];
+    function add(w) { var nw = VM.normalize(w); if (nw && out.indexOf(nw) < 0) out.push(nw); }
+    base.forEach(function (t) {
+      if (t === null || t === undefined) return;
+      var s = VM.normalize(t);
+      if (!s) return;
+      add(s);
+      var num = parseCnExact(s);
+      if (num === null && /^\d{1,2}$/.test(s)) num = parseInt(s, 10);
+      if (num !== null && num >= 0 && num <= 20) { add(String(num)); add(Kit.cn(num)); if (num === 2) add("两"); }
+      WORD_EQUIV.forEach(function (grp) { if (grp.indexOf(s) >= 0) grp.forEach(add); });
+    });
+    return out;
+  }
+  function charOverlap(a, b) {
+    var ca = Array.from(a).map(function (ch) { return CHAR_CANON[ch] || ch; });
+    var cb = Array.from(b).map(function (ch) { return CHAR_CANON[ch] || ch; });
+    if (!cb.length) return 0;
+    var hit = 0, used = {};
+    cb.forEach(function (tok) {
+      for (var i = 0; i < ca.length; i++) {
+        if (!used[i] && ca[i] === tok) { used[i] = true; hit += 1; break; }
+      }
+    });
+    return hit / cb.length;
+  }
+  VM.matchText = function (input, targets, opts) {
+    opts = opts || {};
+    var alts = [input].concat(Array.isArray(opts.alternatives) ? opts.alternatives : []);
+    var expanded = expandTargets(targets);
+    if (!expanded.length) return { matched: false, raw: String(input || "") };
+    for (var i = 0; i < alts.length; i++) {
+      var raw = VM.normalize(alts[i]);
+      if (!raw) continue;
+      var cl = VM.clean(raw) || raw;
+      for (var j = 0; j < expanded.length; j++) {
+        var tg = expanded[j];
+        if (raw === tg || cl === tg) return { matched: true, matchedTarget: tg, mode: "exact", raw: String(alts[i]) };
+        if (tg.length >= 2 && (raw.indexOf(tg) >= 0 || cl.indexOf(tg) >= 0)) return { matched: true, matchedTarget: tg, mode: "contains", raw: String(alts[i]) };
+        if (tg.length === 1 && cl.length <= 4 && cl.indexOf(tg) >= 0) return { matched: true, matchedTarget: tg, mode: "contains", raw: String(alts[i]) };
+      }
+      var rawC = canonStr(raw), clC = canonStr(cl);
+      for (var k = 0; k < expanded.length; k++) {
+        var tg2 = expanded[k], tgC = canonStr(tg2);
+        if (rawC === tgC || clC === tgC) return { matched: true, matchedTarget: tg2, mode: "homophone", raw: String(alts[i]) };
+        if (tg2.length >= 2 && (rawC.indexOf(tgC) >= 0 || clC.indexOf(tgC) >= 0)) return { matched: true, matchedTarget: tg2, mode: "homophone", raw: String(alts[i]) };
+        if (tg2.length === 1 && cl.length <= 2 && clC.indexOf(tgC) >= 0) return { matched: true, matchedTarget: tg2, mode: "homophone", raw: String(alts[i]) };
+        if (tg2.length >= 3 && charOverlap(cl, tg2) >= 0.7) return { matched: true, matchedTarget: tg2, mode: "phrase", raw: String(alts[i]) };
+      }
+      var numStr = expanded.find(function (x) { return /^\d{1,2}$/.test(x); });
+      if (numStr !== undefined) {
+        var numTarget = Number(numStr);
+        if (isFinite(numTarget) && VM.parseNumber(raw) === numTarget) return { matched: true, matchedTarget: String(numTarget), mode: "number", raw: String(alts[i]) };
+      }
+    }
+    return { matched: false, raw: String(input || "") };
+  };
+  VM.tokenAliases = function (spec, allSpecs) {
+    var t = Kit.parseToken(spec);
+    if (!t.shape) return t.text ? [t.text] : [];
+    var colKey = (t.key || "").split(":")[1] || "";
+    var cw = COLOR_WORDS[colKey] || [];
+    var sw = SHAPE_WORDS[t.shape] || [t.shape];
+    var out = [];
+    cw.forEach(function (c) { sw.forEach(function (s) { out.push(c + s); out.push(c + "的" + s); }); });
+    var peers = Array.isArray(allSpecs) ? allSpecs.map(Kit.parseToken) : [];
+    var sameShape = peers.filter(function (p) { return p.shape === t.shape; });
+    var sameColor = peers.filter(function (p) { return ((p.key || "").split(":")[1] || "") === colKey; });
+    if (sameShape.length <= 1) sw.forEach(function (s) { out.push(s); });
+    if (cw.length && sameColor.length <= 1) cw.forEach(function (c) { out.push(c); });
+    return out;
+  };
+  VM.tokenLabel = function (spec) {
+    var t = Kit.parseToken(spec);
+    if (!t.shape) return t.text || "";
+    var colKey = (t.key || "").split(":")[1] || "";
+    var c = (COLOR_WORDS[colKey] && COLOR_WORDS[colKey][0]) || "";
+    var s = (SHAPE_WORDS[t.shape] && SHAPE_WORDS[t.shape][0]) || t.shape;
+    return c + s;
+  };
+
+  /* ---------- 常开通话事件通道（接收父窗口 VoiceCallClient 推送；独立打开支持本地 WebAudio 音量回退） ---------- */
+  var MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  var vcState = { enabled: true, status: "standby", active: false, micActive: false, policyBlocked: false };
+  var vcListeners = { state: [], level: [], transcript: [] };
+  var localStream = null, localAudioCtx = null, localTimer = null;
+
+  function isHostedFrame() {
+    try { return !!(window.supai && Kit.isObj(window.supai.args) && window.parent && window.parent !== window); } catch (e) { return false; }
+  }
+  function stopLocalMic() {
+    if (localTimer) { clearInterval(localTimer); localTimer = null; }
+    if (localStream) { try { localStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} localStream = null; }
+    if (localAudioCtx) { try { localAudioCtx.close(); } catch (e) {} localAudioCtx = null; }
+  }
+
+  Kit.VoiceCall = {
+    MIC_SVG: MIC_SVG,
+    isHosted: isHostedFrame,
+    getState: function () { return Object.assign({}, vcState); },
+    on: function (kind, fn) { if (vcListeners[kind] && typeof fn === "function") vcListeners[kind].push(fn); },
+    clearListeners: function () { vcListeners.state = []; vcListeners.level = []; vcListeners.transcript = []; stopLocalMic(); },
+    requestStart: function () {
+      if (isHostedFrame()) { Kit.emit("voice.request_call", {}); return; }
+      if (localStream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        localStream = stream;
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        localAudioCtx = new AC();
+        if (localAudioCtx.state === "suspended") localAudioCtx.resume().catch(function () {});
+        var src = localAudioCtx.createMediaStreamSource(stream);
+        var an = localAudioCtx.createAnalyser();
+        an.fftSize = 256;
+        src.connect(an);
+        var buf = new Float32Array(an.fftSize);
+        vcState = Object.assign({}, vcState, { enabled: true, active: true, micActive: true, status: "mic_only" });
+        vcListeners.state.forEach(function (fn) { try { fn(vcState); } catch (e) {} });
+        localTimer = setInterval(function () {
+          an.getFloatTimeDomainData(buf);
+          var sum = 0;
+          for (var i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+          var rms = Math.sqrt(sum / buf.length);
+          var lv = Math.min(1, Number((rms * 3.8).toFixed(3)));
+          var payload = { level: lv, rms: rms, bars: [lv * 0.7, lv, Math.min(1, lv * 1.15), lv * 0.85, lv * 0.6] };
+          vcListeners.level.forEach(function (fn) { try { fn(payload); } catch (e) {} });
+        }, 55);
+      }).catch(function () {
+        vcState = Object.assign({}, vcState, { active: false, micActive: false, status: "denied" });
+        vcListeners.state.forEach(function (fn) { try { fn(vcState); } catch (e) {} });
+      });
+    },
+    _onParent: function (action, payload) {
+      if (action === "voice.tts_stop") {
+        Kit.stopSpeech();
+        return true;
+      }
+      if (action === "voice.tts_mute") {
+        var muted = !!(payload && payload.muted);
+        Kit.voiceCallMuted = muted;
+        window.__kidsVoiceCallMuted = muted;
+        if (muted || (payload && payload.cancel)) Kit.stopSpeech();
+        return true;
+      }
+      if (action === "voice.call_state") {
+        vcState = Object.assign({}, vcState, payload || {});
+        if (payload && typeof payload.voiceCallMuted === "boolean") {
+          Kit.voiceCallMuted = payload.voiceCallMuted;
+          window.__kidsVoiceCallMuted = payload.voiceCallMuted;
+          if (Kit.voiceCallMuted) Kit.stopSpeech();
+        }
+        vcListeners.state.forEach(function (fn) { try { fn(vcState); } catch (e) {} });
+        return true;
+      }
+      if (action === "voice.level") {
+        vcListeners.level.forEach(function (fn) { try { fn(payload || {}); } catch (e) {} });
+        return true;
+      }
+      if (action === "voice.transcript") {
+        vcListeners.transcript.forEach(function (fn) { try { fn(payload || {}); } catch (e) {} });
+        return true;
+      }
+      return false;
+    },
+    /* 现有关卡嵌入的轻量语音答题提示胶囊（不占额外行高） */
+    mountCue: function (opts) {
+      opts = opts || {};
+      var labelText = opts.label || "可直接说答案";
+      var btn = Kit.h("button", { type: "button", class: "voice-cue", testid: opts.testid || "voice-cue", "aria-label": labelText });
+      var txt = Kit.h("span", { class: "vc-txt", text: labelText });
+      var bars = Kit.h("span", { class: "vc-bars", "aria-hidden": "true" }, [Kit.h("i"), Kit.h("i"), Kit.h("i")]);
+      btn.innerHTML = MIC_SVG;
+      btn.append(txt, bars);
+
+      function sync(st) {
+        var on = st.enabled !== false;
+        btn.classList.toggle("off", !on);
+        txt.textContent = on ? labelText : "通话已关·点此重开";
+      }
+      sync(vcState);
+      Kit.VoiceCall.on("state", sync);
+      Kit.VoiceCall.on("level", function (ev) {
+        var bArr = ev && ev.bars;
+        var lv = (ev && ev.level) || 0;
+        var nodes = bars.querySelectorAll("i");
+        for (var i = 0; i < nodes.length; i++) {
+          var v = (bArr && bArr[i + 1]) || lv || 0;
+          nodes[i].style.height = Math.max(4, Math.min(14, Math.round(4 + v * 10))) + "px";
+        }
+      });
+      btn.addEventListener("click", function () {
+        Kit.sfx.tap();
+        if (vcState.enabled === false) {
+          Kit.VoiceCall.requestStart();
+          Kit.flash("正在重新开启通话～");
+        } else {
+          Kit.say(opts.hint || "直接大声说出答案，波波听到就能帮你选上哦！", { speak: true });
+        }
+      });
+      if (isHostedFrame()) Kit.emit("voice.probe", {});
+      return btn;
+    }
+  };
+  window.StageVoice = Kit.VoiceCall;
+
+  /* ---------- StageBridge ---------- */
+  Kit.bridge = function (impl) {
+    var B = window.StageBridge = {
+      init: function (a) { Kit.VoiceCall.clearListeners(); Kit.clearTimers(); impl.init(Kit.isObj(a) ? a : {}); },
+      onAct: function (action, payload) {
+        var actName = String(action || "");
+        var data = Kit.isObj(payload) ? payload : {};
+        if (Kit.VoiceCall._onParent(actName, data)) return;
+        try { impl.act(actName, data); } catch (e) { console.warn("[kit] act failed", actName, e && e.message); }
+      },
+      emit: Kit.emit,
+      _emitted: emitted
+    };
+    document.addEventListener("pointerdown", function () { if (impl.touch) impl.touch(); try { ctx(); } catch (e) { /* ignore */ } }, true);
+    var hosted = !!(window.supai && Kit.isObj(window.supai.args));
+    if (!hosted) {
+      window.addEventListener("message", function (ev) {
+        var d = ev.data;
+        if (d && d.type === "kids-island:act") B.onAct(d.action, d.payload);
+      });
+    }
+    B.init(hosted ? window.supai.args : {});
+    return B;
+  };
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var MODE_DEFAULTS = {
+    predict_clue: {
+      cls: "mode-predict",
+      title: "预测小侦探",
+      intro: "先分段展开短文，再用放大镜圈出原文依据线索，大胆预测并揭晓对照！",
+      takeaway: "好预测有理有据：紧扣标题、细节和人物动作，边读边猜真有趣！"
+    },
+    question_note: {
+      cls: "mode-question",
+      title: "提问批注本",
+      intro: "选好对应颜色的提问便签贴到句段上，再筛选最有价值的探究好问题！",
+      takeaway: "从内容、写法、联系生活三个角度提问批注，你会越读越深刻！"
+    },
+    speed_spotlight: {
+      cls: "mode-speed",
+      title: "速读追光灯",
+      intro: "跟着温和追光灯连词成句往前读，不回读，读完快捕中心句与关键信息！",
+      takeaway: "连词成句不回读，抓住中心句和关键词，速度和理解双丰收！"
+    },
+    expository_lab: {
+      cls: "mode-expo",
+      title: "说明方法解剖台",
+      intro: "把说明方法徽章拖放或点贴到对应句子上，再找出统领全段的中心句！",
+      takeaway: "列数字准确、作比较鲜明、打比方生动、举例子具体，说明文结构一目了然！"
+    }
+  };
+
+  var CAT_META = {
+    content: { label: "🔵 内容提问", short: "内容提问", cls: "sky", tagCls: "cat-content", desc: "问写了什么、为什么发生" },
+    craft: { label: "🟠 写法提问", short: "写法提问", cls: "gold", tagCls: "cat-craft", desc: "问作者怎么写、修辞和结构" },
+    life: { label: "🟢 联系生活", short: "联系生活", cls: "jade", tagCls: "cat-life", desc: "问读后启发与生活联系" }
+  };
+
+  var METHOD_META = {
+    list_numbers: { label: "🔢 列数字", short: "列数字", cls: "sky", tagCls: "m-list_numbers" },
+    compare: { label: "⚖️ 作比较", short: "作比较", cls: "rbtn", tagCls: "m-compare" },
+    metaphor: { label: "🎨 打比方", short: "打比方", cls: "plum", tagCls: "m-metaphor" },
+    give_example: { label: "📌 举例子", short: "举例子", cls: "jade", tagCls: "m-give_example" }
+  };
+
+  var main, run, cfg, argsRaw;
+  var roundIdx = 0;
+  var completed = false;
+  var advancing = false;
+  var activeRoundState = {};
+  var speedGlideTimer = null;
+
+  function clearSpeedTimer() {
+    if (speedGlideTimer) {
+      clearInterval(speedGlideTimer);
+      speedGlideTimer = null;
+    }
+  }
+
+  function svgEl(tag, attrs, kids) {
+    var el = document.createElementNS(SVG_NS, tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { el.setAttribute(k, String(attrs[k])); });
+    (kids || []).forEach(function (c) { if (c) el.appendChild(c); });
+    return el;
+  }
+
+  function buildSceneSvg(iconName) {
+    var svg = svgEl("svg", { viewBox: "0 0 36 36", "aria-hidden": "true" });
+    if (iconName === "footprints") {
+      svg.appendChild(svgEl("circle", { cx: 13, cy: 13, r: 4, fill: "#b66d32" }));
+      svg.appendChild(svgEl("circle", { cx: 9, cy: 8, r: 2, fill: "#d28b4c" }));
+      svg.appendChild(svgEl("circle", { cx: 14, cy: 6.5, r: 2, fill: "#d28b4c" }));
+      svg.appendChild(svgEl("circle", { cx: 18, cy: 9, r: 2, fill: "#d28b4c" }));
+      svg.appendChild(svgEl("circle", { cx: 24, cy: 25, r: 4, fill: "#9e5a26" }));
+      svg.appendChild(svgEl("circle", { cx: 20, cy: 20, r: 2, fill: "#c47c3e" }));
+      svg.appendChild(svgEl("circle", { cx: 25, cy: 18.5, r: 2, fill: "#c47c3e" }));
+      svg.appendChild(svgEl("circle", { cx: 29, cy: 21, r: 2, fill: "#c47c3e" }));
+    } else if (iconName === "lantern") {
+      svg.appendChild(svgEl("line", { x1: 18, y1: 3, x2: 18, y2: 9, stroke: "#8a5a1e", "stroke-width": 2.4 }));
+      svg.appendChild(svgEl("rect", { x: 11, y: 9, width: 14, height: 17, rx: 5, fill: "#ffd966", stroke: "#c47a18", "stroke-width": 2.2 }));
+      svg.appendChild(svgEl("circle", { cx: 18, cy: 17, r: 4, fill: "#fff7cc" }));
+      svg.appendChild(svgEl("rect", { x: 13, y: 26, width: 10, height: 4, rx: 2, fill: "#9b5d1e" }));
+    } else if (iconName === "forest") {
+      svg.appendChild(svgEl("polygon", { points: "18,4 7,21 29,21", fill: "#3c9a63" }));
+      svg.appendChild(svgEl("polygon", { points: "18,11 9,26 27,26", fill: "#2d7e50" }));
+      svg.appendChild(svgEl("rect", { x: 15.5, y: 26, width: 5, height: 7, rx: 1.5, fill: "#8c582b" }));
+    } else if (iconName === "lighthouse") {
+      svg.appendChild(svgEl("polygon", { points: "14,31 16,11 20,11 22,31", fill: "#e85d46" }));
+      svg.appendChild(svgEl("rect", { x: 15, y: 17, width: 6, height: 4, fill: "#fff6e5" }));
+      svg.appendChild(svgEl("rect", { x: 14.5, y: 7, width: 7, height: 4.5, rx: 1.5, fill: "#ffd666" }));
+      svg.appendChild(svgEl("polygon", { points: "22,9 34,5 34,13", fill: "rgba(255,214,102,.55)" }));
+    } else if (iconName === "book") {
+      svg.appendChild(svgEl("rect", { x: 5, y: 8, width: 13, height: 20, rx: 2.5, fill: "#fff8e2", stroke: "#3c7fb6", "stroke-width": 2 }));
+      svg.appendChild(svgEl("rect", { x: 18, y: 8, width: 13, height: 20, rx: 2.5, fill: "#eef7ff", stroke: "#3c7fb6", "stroke-width": 2 }));
+      svg.appendChild(svgEl("line", { x1: 8, y1: 14, x2: 15, y2: 14, stroke: "#d98926", "stroke-width": 2 }));
+      svg.appendChild(svgEl("line", { x1: 21, y1: 14, x2: 28, y2: 14, stroke: "#2c8a57", "stroke-width": 2 }));
+      svg.appendChild(svgEl("line", { x1: 21, y1: 19, x2: 27, y2: 19, stroke: "#3c7fb6", "stroke-width": 2 }));
+    } else if (iconName === "compass") {
+      svg.appendChild(svgEl("circle", { cx: 18, cy: 18, r: 13, fill: "#fff7e0", stroke: "#b87a24", "stroke-width": 2.4 }));
+      svg.appendChild(svgEl("polygon", { points: "18,8 21.5,18 18,16 14.5,18", fill: "#d94e34" }));
+      svg.appendChild(svgEl("polygon", { points: "18,28 21.5,18 18,20 14.5,18", fill: "#2f7ab8" }));
+      svg.appendChild(svgEl("circle", { cx: 18, cy: 18, r: 2, fill: "#4a3419" }));
+    } else if (iconName === "telescope") {
+      svg.appendChild(svgEl("polygon", { points: "6,21 26,10 29,16 9,25", fill: "#6952b8", stroke: "#433182", "stroke-width": 1.8 }));
+      svg.appendChild(svgEl("line", { x1: 17, y1: 21, x2: 13, y2: 32, stroke: "#7a5329", "stroke-width": 2.4 }));
+      svg.appendChild(svgEl("line", { x1: 18, y1: 21, x2: 23, y2: 32, stroke: "#7a5329", "stroke-width": 2.4 }));
+      svg.appendChild(svgEl("circle", { cx: 30, cy: 8, r: 2.4, fill: "#f2b632" }));
+    } else {
+      svg.appendChild(svgEl("circle", { cx: 15, cy: 15, r: 9, fill: "#e8f6ff", stroke: "#b87a24", "stroke-width": 3 }));
+      svg.appendChild(svgEl("line", { x1: 22, y1: 22, x2: 31, y2: 31, stroke: "#8a5218", "stroke-width": 4, "stroke-linecap": "round" }));
+      svg.appendChild(svgEl("circle", { cx: 12, cy: 12, r: 2, fill: "#ffffff" }));
+    }
+    return svg;
+  }
+
+  function speakText(text) {
+    if (!text) return;
+    Kit.speak(String(text), "zh-CN", { userInitiated: true });
+  }
+
+  function reportProgress(extra) {
+    var payload = Object.assign({
+      template: "reading_detective",
+      mode: cfg ? cfg.mode : "",
+      step: roundIdx + 1,
+      total_steps: cfg ? cfg.rounds.length : 1,
+      correct_count: roundIdx + (extra && extra.solved ? 1 : 0)
+    }, extra || {});
+    Kit.emit("stage.progress", payload);
+    try {
+      if (window.KidsGame && typeof window.KidsGame.progress === "function") {
+        window.KidsGame.progress(payload);
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function nextRoundOrFinish() {
+    clearSpeedTimer();
+    if (completed || advancing) return;
+    if (roundIdx + 1 < cfg.rounds.length) {
+      advancing = true;
+      Kit.later(function () {
+        roundIdx += 1;
+        advancing = false;
+        renderRound();
+      }, 900);
+    } else {
+      completed = true;
+      Kit.progress(cfg.rounds.length, cfg.rounds.length);
+      Kit.confetti(34);
+      Kit.sfx.ok();
+      Kit.bobo("happy", 900);
+      var msg = cfg.takeaway || MODE_DEFAULTS[cfg.mode].takeaway;
+      Kit.flash("探案全通关！");
+      Kit.say(msg, { text: msg, speak: true });
+      reportProgress({ completed: true, solved: true });
+      if (run) {
+        run.finish({
+          completed: true,
+          mode: cfg.mode,
+          rounds_completed: cfg.rounds.length,
+          title: cfg.title
+        });
+      }
+    }
+  }
+
+  function buildCaseHeader(titleText, iconName, stepsEl) {
+    var iconBox = Kit.h("div", { class: "rd-case-icon" }, [buildSceneSvg(iconName || "magnifying_glass")]);
+    var titleEl = Kit.h("div", { class: "rd-case-title", testid: "rd-case-title", text: titleText });
+    var left = Kit.h("div", { class: "rd-case-title-wrap" }, [iconBox, titleEl]);
+    return Kit.h("div", { class: "rd-case-hdr" }, [left, stepsEl]);
+  }
+
+  function renderHighlightedText(container, sentence, phrase) {
+    container.textContent = "";
+    if (!phrase || sentence.indexOf(phrase) < 0) {
+      container.textContent = sentence;
+      return;
+    }
+    var idx = sentence.indexOf(phrase);
+    var before = sentence.slice(0, idx);
+    var after = sentence.slice(idx + phrase.length);
+    if (before) container.appendChild(document.createTextNode(before));
+    container.appendChild(Kit.h("span", { class: "rd-hl", text: phrase }));
+    if (after) container.appendChild(document.createTextNode(after));
+  }
+
+  /* ======================================================================
+   * 模式 1：预测小侦探（predict_clue · G3 统编预测策略）
+   * 分段解锁短文 → 放大镜圈出原文依据线索 → 预测选择 → 揭晓后续原文对照
+   * ====================================================================== */
+  function renderPredictClue(round, board) {
+    var paras = round.paragraphs || [];
+    var clues = round.clue_indices || [];
+    var revealedCount = paras.length > 2 ? 2 : 1;
+    var foundClues = {};
+    var solved = false;
+    activeRoundState = {
+      mode: "predict_clue",
+      revealedCount: revealedCount,
+      foundCount: 0,
+      cluesTotal: clues.length,
+      unlocked: false,
+      solved: false
+    };
+
+    var stepsEl = Kit.h("div", { class: "rd-steps" });
+    var hdr = buildCaseHeader("🔍 案件：" + round.story_title, round.scene_icon || "footprints", stepsEl);
+    var notebook = Kit.h("div", { class: "rd-notebook", testid: "rd-notebook" });
+    var unlockBar = Kit.h("div", { class: "rd-tray-row" });
+    var clueNoteEl = Kit.h("div", { class: "rd-note", style: "display:none", testid: "rd-clue-note" });
+
+    var panel = Kit.h("div", { class: "rd-panel", testid: "rd-predict-panel" });
+    var panelMsg = Kit.h("div", { class: "rd-panel-msg", testid: "rd-panel-msg" });
+    var qEl = Kit.h("div", { style: "font-weight:900;font-size:clamp(13px,1.9vh,15.5px);color:#3a2714", testid: "rd-predict-question", text: "❓ " + round.question });
+    var optsBox = Kit.h("div", { class: "rd-opts", testid: "rd-predict-options" });
+    var revealBox = Kit.h("div", { class: "rd-reveal", style: "display:none", testid: "rd-reveal-box" });
+    panel.append(panelMsg, qEl, optsBox, revealBox);
+    board.append(hdr, notebook, unlockBar, clueNoteEl, panel);
+
+    function allRevealed() { return revealedCount >= paras.length; }
+    function allCluesFound() { return Object.keys(foundClues).length >= clues.length; }
+
+    function updateSteps() {
+      stepsEl.textContent = "";
+      stepsEl.appendChild(Kit.h("span", { class: "rd-step " + (allRevealed() ? "done" : "active"), text: allRevealed() ? "① 读至悬念 ✓" : "① 分段读线索" }));
+      stepsEl.appendChild(Kit.h("span", { class: "rd-step " + (allCluesFound() ? "done" : (allRevealed() ? "active" : "")), text: allCluesFound() ? "② 圈出依据 ✓" : "② 放大镜找线索" }));
+      stepsEl.appendChild(Kit.h("span", { class: "rd-step " + (solved ? "done" : (allCluesFound() ? "active" : "")), text: solved ? "③ 预测揭晓 ✓" : "③ 大胆预测" }));
+    }
+
+    function renderNotebook() {
+      notebook.textContent = "";
+      for (var i = 0; i < revealedCount; i++) {
+        (function (idx) {
+          var isFound = !!foundClues[idx];
+          var btn = Kit.h("button", {
+            class: "rd-sent" + (isFound ? " clue-found" : ""),
+            type: "button",
+            testid: "rd-sent-" + idx
+          });
+          var top = Kit.h("div", { class: "rd-sent-top" }, [
+            Kit.h("span", { class: "rd-num", text: String(idx + 1) }),
+            Kit.h("span", { class: "rd-txt", text: paras[idx] })
+          ]);
+          btn.appendChild(top);
+          if (isFound) {
+            btn.appendChild(Kit.h("div", { class: "rd-tags-row" }, [
+              Kit.h("span", { class: "rd-tag clue", text: "🔍 已圈出预测线索" })
+            ]));
+          }
+          btn.addEventListener("click", function () {
+            if (solved || completed) return;
+            run.touch();
+            if (!allRevealed()) {
+              Kit.sfx.soft();
+              Kit.say("先点下方按钮展开悬念前的全部线索段哦！", { text: "先展开剩余线索段，再用放大镜圈线索！", speak: false });
+              return;
+            }
+            if (foundClues[idx]) return;
+            if (clues.indexOf(idx) >= 0) {
+              foundClues[idx] = true;
+              activeRoundState.foundCount = Object.keys(foundClues).length;
+              Kit.sfx.pop();
+              renderAll();
+              if (allCluesFound()) {
+                activeRoundState.unlocked = true;
+                Kit.sfx.step(4);
+                Kit.say(round.clue_note, { text: "太棒啦！" + round.clue_note, speak: false });
+                reportProgress({ unlocked: true });
+              }
+            } else {
+              btn.classList.add("shake");
+              Kit.later(function () { btn.classList.remove("shake"); }, 350);
+              Kit.sfx.soft();
+              Kit.say("这句是背景铺垫，再细心找找藏着动作或细节的线索句！", { text: "再找找包含关键细节的线索句！", speak: false });
+            }
+          });
+          notebook.appendChild(btn);
+        })(i);
+      }
+
+      unlockBar.textContent = "";
+      if (!allRevealed()) {
+        var leftN = paras.length - revealedCount;
+        var ubtn = Kit.h("button", {
+          class: "rbtn sky glow",
+          type: "button",
+          testid: "rd-predict-unlock",
+          text: "📖 展开下一线索段（还剩 " + leftN + " 段）"
+        });
+        ubtn.addEventListener("click", function () {
+          run.touch();
+          Kit.sfx.whoosh();
+          revealedCount = Math.min(paras.length, revealedCount + 1);
+          activeRoundState.revealedCount = revealedCount;
+          renderAll();
+        });
+        unlockBar.appendChild(ubtn);
+      } else if (!allCluesFound()) {
+        unlockBar.appendChild(Kit.h("span", {
+          class: "rd-tag clue",
+          text: "🔍 悬念暂停！请点选 " + clues.length + " 句原文依据（已找到 " + Object.keys(foundClues).length + "/" + clues.length + "）"
+        }));
+      }
+    }
+
+    function renderOptions() {
+      var ready = allRevealed() && allCluesFound();
+      if (ready) {
+        panel.classList.add("unlocked");
+        clueNoteEl.style.display = "block";
+        clueNoteEl.textContent = "🔎 侦探线索汇总：" + round.clue_note;
+        panelMsg.textContent = "✅ 线索已集齐！选出你最有根据的预测，揭开封存后续：";
+      } else {
+        panel.classList.remove("unlocked");
+        clueNoteEl.style.display = "none";
+        panelMsg.textContent = allRevealed()
+          ? "🔒 请先用放大镜在上方短文中圈出 " + clues.length + " 句预测线索，即可解锁推理卡！"
+          : "🔒 先展开悬念前的全部线索段，再用放大镜圈线索！";
+      }
+
+      optsBox.textContent = "";
+      (round.options || []).forEach(function (opt) {
+        var obtn = Kit.h("button", {
+          class: "rd-opt" + (solved && opt.id === round.answer_id ? " ok" : ""),
+          type: "button",
+          disabled: !ready || solved,
+          testid: "rd-opt-" + opt.id
+        });
+        obtn.appendChild(Kit.h("span", { text: opt.text }));
+        obtn.addEventListener("click", function () {
+          if (!ready || solved || completed) return;
+          run.touch();
+          if (opt.id === round.answer_id) {
+            solved = true;
+            activeRoundState.solved = true;
+            obtn.classList.add("ok");
+            revealBox.style.display = "block";
+            revealBox.textContent = "📜 后续揭晓对照：" + round.reveal_text + (round.explanation ? " —— " + round.explanation : "");
+            Kit.sfx.step(roundIdx + 3);
+            Kit.bobo("happy", 600);
+            Kit.flash("预测精准！");
+            renderAll();
+            reportProgress({ solved: true });
+            nextRoundOrFinish();
+          } else {
+            obtn.classList.add("err", "shake");
+            Kit.later(function () { obtn.classList.remove("shake"); }, 350);
+            run.wrong({ selected: opt.id, expected: round.answer_id });
+            Kit.sfx.soft();
+            Kit.say("这个猜想和刚才圈出的线索不太对得上，再对照一下黄色线索句吧！", { text: "再对照一下黄色线索句重新预测哦！", speak: false });
+          }
+        });
+        optsBox.appendChild(obtn);
+      });
+    }
+
+    function renderAll() {
+      updateSteps();
+      renderNotebook();
+      renderOptions();
+    }
+    renderAll();
+  }
+
+  /* ======================================================================
+   * 模式 2：提问批注本（question_note · G4 统编提问策略）
+   * 选三色提问便签贴到对应句段 → 解锁并筛选最有价值的探究问题
+   * ====================================================================== */
+  function renderQuestionNote(round, board) {
+    var sents = round.sentences || [];
+    var tasks = round.sticky_tasks || [];
+    var taskIdx = 0;
+    var selectedCat = null;
+    var pastedBySent = {};
+    var solved = false;
+    activeRoundState = {
+      mode: "question_note",
+      pastedCount: 0,
+      tasksTotal: tasks.length,
+      unlocked: false,
+      solved: false
+    };
+
+    var stepsEl = Kit.h("div", { class: "rd-steps" });
+    var hdr = buildCaseHeader("📝 批注卷宗：" + round.passage_title, round.scene_icon || "book", stepsEl);
+    var tray = Kit.h("div", { class: "rd-tray", testid: "rd-sticky-tray" });
+    var notebook = Kit.h("div", { class: "rd-notebook", testid: "rd-notebook" });
+    var panel = Kit.h("div", { class: "rd-panel", testid: "rd-value-panel" });
+    var panelMsg = Kit.h("div", { class: "rd-panel-msg", testid: "rd-panel-msg" });
+    var vqEl = Kit.h("div", { style: "font-weight:900;font-size:clamp(13px,1.9vh,15.5px);color:#204568", testid: "rd-value-question", text: "⭐ " + round.value_question });
+    var optsBox = Kit.h("div", { class: "rd-opts", testid: "rd-best-options" });
+    var explainBox = Kit.h("div", { class: "rd-note", style: "display:none", testid: "rd-explain" });
+    panel.append(panelMsg, vqEl, optsBox, explainBox);
+    board.append(hdr, tray, notebook, panel);
+
+    function allPasted() { return taskIdx >= tasks.length; }
+
+    function updateSteps() {
+      stepsEl.textContent = "";
+      stepsEl.appendChild(Kit.h("span", { class: "rd-step " + (allPasted() ? "done" : "active"), text: allPasted() ? "① 贴好三色便签 ✓" : "① 贴提问便签 (" + taskIdx + "/" + tasks.length + ")" }));
+      stepsEl.appendChild(Kit.h("span", { class: "rd-step " + (solved ? "done" : (allPasted() ? "active" : "")), text: solved ? "② 精选好问题 ✓" : "② 筛选高价值问题" }));
+    }
+
+    function renderTray() {
+      tray.textContent = "";
+      if (allPasted()) {
+        tray.appendChild(Kit.h("div", { class: "rd-note", text: "✅ 全部提问便签已贴好！现在到下方挑选最有助于深入理解文章的高价值问题。" }));
+        return;
+      }
+      var cur = tasks[taskIdx];
+      tray.appendChild(Kit.h("div", {
+        class: "rd-sticky-card",
+        testid: "rd-active-sticky",
+        text: "📌 便签 " + (taskIdx + 1) + "/" + tasks.length + "：「" + cur.note_text + "」"
+      }));
+      var row = Kit.h("div", { class: "rd-tray-row" });
+      ["content", "craft", "life"].forEach(function (catKey) {
+        var meta = CAT_META[catKey];
+        var btn = Kit.h("button", {
+          class: "rbtn " + meta.cls + (selectedCat === catKey ? " active-tool" : ""),
+          type: "button",
+          testid: "rd-cat-" + catKey,
+          text: meta.label
+        });
+        btn.addEventListener("click", function () {
+          run.touch();
+          Kit.sfx.tap();
+          selectedCat = catKey;
+          renderTray();
+        });
+        row.appendChild(btn);
+      });
+      tray.appendChild(row);
+      tray.appendChild(Kit.h("div", {
+        style: "font-size:12px;font-weight:800;color:#6c5328;text-align:center",
+        text: selectedCat
+          ? "已选【" + CAT_META[selectedCat].short + "】，现在点击下方对应句子把便签贴上去！"
+          : "先选上方一种颜色角度（内容/写法/联系生活），再点击下方对应的句子贴上便签！"
+      }));
+    }
+
+    function renderNotebook() {
+      notebook.textContent = "";
+      sents.forEach(function (text, idx) {
+        var pasted = pastedBySent[idx];
+        var btn = Kit.h("button", {
+          class: "rd-sent" + (pasted ? " clue-found" : ""),
+          type: "button",
+          testid: "rd-sent-" + idx
+        });
+        btn.appendChild(Kit.h("div", { class: "rd-sent-top" }, [
+          Kit.h("span", { class: "rd-num", text: String(idx + 1) }),
+          Kit.h("span", { class: "rd-txt", text: text })
+        ]));
+        if (pasted) {
+          var m = CAT_META[pasted.category];
+          btn.appendChild(Kit.h("div", { class: "rd-tags-row" }, [
+            Kit.h("span", { class: "rd-tag " + m.tagCls, text: m.label + " · " + pasted.note_text })
+          ]));
+        }
+        btn.addEventListener("click", function () {
+          if (allPasted() || solved || completed) return;
+          run.touch();
+          if (!selectedCat) {
+            Kit.sfx.soft();
+            Kit.say("先点一下上方蓝、橙、绿三色便签里的角度按钮哦！", { text: "先选提问角度颜色，再点句子贴便签！", speak: false });
+            return;
+          }
+          var cur = tasks[taskIdx];
+          if (idx === cur.sentence_index && selectedCat === cur.category) {
+            pastedBySent[idx] = cur;
+            taskIdx += 1;
+            selectedCat = null;
+            activeRoundState.pastedCount = taskIdx;
+            Kit.sfx.pop();
+            if (allPasted()) {
+              activeRoundState.unlocked = true;
+              Kit.sfx.step(4);
+              reportProgress({ unlocked: true });
+            }
+            renderAll();
+          } else {
+            btn.classList.add("shake");
+            Kit.later(function () { btn.classList.remove("shake"); }, 350);
+            Kit.sfx.soft();
+            var tip = idx !== cur.sentence_index
+              ? "再读一读便签上的问题，它针对的是哪一句呢？"
+              : "句子找对啦！再看看这个问题问的是内容、写法还是联系生活？";
+            Kit.say(tip, { text: tip, speak: false });
+          }
+        });
+        notebook.appendChild(btn);
+      });
+    }
+
+    function renderValuePanel() {
+      var ready = allPasted();
+      if (ready) {
+        panel.classList.add("unlocked");
+        panelMsg.textContent = "✅ 批注完成！筛选出最有探究价值的好问题：";
+      } else {
+        panel.classList.remove("unlocked");
+        panelMsg.textContent = "🔒 先把上方 " + tasks.length + " 张三色提问便签贴到正确句段，即可解锁问题筛选台！";
+      }
+      optsBox.textContent = "";
+      (round.candidate_questions || []).forEach(function (cq) {
+        var m = CAT_META[cq.category] || CAT_META.content;
+        var obtn = Kit.h("button", {
+          class: "rd-opt" + (solved && cq.id === round.best_question_id ? " ok" : ""),
+          type: "button",
+          disabled: !ready || solved,
+          testid: "rd-best-" + cq.id
+        });
+        obtn.appendChild(Kit.h("span", { text: cq.text }));
+        obtn.appendChild(Kit.h("span", { class: "rd-tag " + m.tagCls, text: m.short }));
+        obtn.addEventListener("click", function () {
+          if (!ready || solved || completed) return;
+          run.touch();
+          if (cq.id === round.best_question_id) {
+            solved = true;
+            activeRoundState.solved = true;
+            obtn.classList.add("ok");
+            explainBox.style.display = "block";
+            explainBox.textContent = "✨ 好问题点评：" + (round.explanation || cq.value_reason || "这个问题抓住了全文核心！");
+            Kit.sfx.step(roundIdx + 3);
+            Kit.bobo("happy", 600);
+            Kit.flash("批注小达人！");
+            renderAll();
+            reportProgress({ solved: true });
+            nextRoundOrFinish();
+          } else {
+            obtn.classList.add("err", "shake");
+            Kit.later(function () { obtn.classList.remove("shake"); }, 350);
+            run.wrong({ selected: cq.id, expected: round.best_question_id });
+            Kit.sfx.soft();
+            Kit.say("想想哪个问题最能帮我们读懂整段话的核心意思或深层原因哦！", { text: "选最能帮我们深入理解核心意思的问题！", speak: false });
+          }
+        });
+        optsBox.appendChild(obtn);
+      });
+    }
+
+    function renderAll() {
+      updateSteps();
+      renderTray();
+      renderNotebook();
+      renderValuePanel();
+    }
+    renderAll();
+  }
+
+  /* ======================================================================
+   * 模式 3：速读追光灯（speed_spotlight · G5 统编提高阅读速度）
+   * 温和聚光灯防回读连词成句阅读 → 测算有效阅读速度（字/分）+ 理解正确率双指标
+   * ====================================================================== */
+  function renderSpeedSpotlight(round, board) {
+    var chunks = round.chunks || [];
+    var keySet = {};
+    (round.key_chunk_indices || []).forEach(function (i) { keySet[i] = true; });
+    var totalChars = chunks.join("").replace(/\s+/g, "").length;
+    var questions = round.questions || [];
+
+    var phase = "ready"; // ready -> reading -> quiz -> done
+    var spotIdx = -1;
+    var startMs = 0;
+    var readingCpm = 0;
+    var paceCpm = round.target_cpm || 300;
+    var answeredMap = {};
+    var firstTryWrong = {};
+    var solved = false;
+    activeRoundState = {
+      mode: "speed_spotlight",
+      phase: phase,
+      spotIdx: spotIdx,
+      readingCpm: 0,
+      accuracyPct: 0,
+      solved: false
+    };
+
+    var stepsEl = Kit.h("div", { class: "rd-steps" });
+    var hdr = buildCaseHeader("🔦 追光档案：" + round.passage_title + "（" + totalChars + " 字）", round.scene_icon || "lighthouse", stepsEl);
+
+    var ctrlTray = Kit.h("div", { class: "rd-tray", testid: "rd-speed-controls" });
+    var notebook = Kit.h("div", { class: "rd-notebook", testid: "rd-notebook" });
+    var metricsCard = Kit.h("div", { class: "rd-metrics-card", style: "display:none", testid: "rd-speed-metrics" });
+    var panel = Kit.h("div", { class: "rd-panel", testid: "rd-speed-quiz-panel" });
+    var panelMsg = Kit.h("div", { class: "rd-panel-msg", testid: "rd-panel-msg" });
+    var quizWrap = Kit.h("div", { style: "display:flex;flex-direction:column;gap:8px" });
+    var explainBox = Kit.h("div", { class: "rd-note", style: "display:none", testid: "rd-explain" });
+    panel.append(panelMsg, quizWrap, explainBox);
+    board.append(hdr, ctrlTray, notebook, metricsCard, panel);
+
+    function startGlide() {
+      clearSpeedTimer();
+      var avgChars = Math.max(12, totalChars / Math.max(1, chunks.length));
+      var stepMs = Math.max(2200, Math.min(6500, Math.round((avgChars / paceCpm) * 60000)));
+      speedGlideTimer = setInterval(function () {
+        if (phase !== "reading") { clearSpeedTimer(); return; }
+        if (spotIdx + 1 < chunks.length) {
+          spotIdx += 1;
+          activeRoundState.spotIdx = spotIdx;
+          renderAll();
+        } else {
+          clearSpeedTimer();
+        }
+      }, stepMs);
+    }
+
+    function updateSteps() {
+      stepsEl.textContent = "";
+      var readDone = phase === "quiz" || phase === "done";
+      stepsEl.appendChild(Kit.h("span", { class: "rd-step " + (readDone ? "done" : "active"), text: readDone ? "① 追光读完 ✓" : "① 追光不回读" }));
+      stepsEl.appendChild(Kit.h("span", { class: "rd-step " + (solved ? "done" : (readDone ? "active" : "")), text: solved ? "② 速答双达标 ✓" : "② 抓中心句速答" }));
+    }
+
+    function renderControls() {
+      ctrlTray.textContent = "";
+      var pct = phase === "ready" ? 0 : (phase === "reading" ? Math.round(((spotIdx + 1) / chunks.length) * 100) : 100);
+      var barRow = Kit.h("div", { class: "rd-speed-bar-wrap" });
+      var track = Kit.h("div", { class: "rd-speed-track", testid: "rd-speed-progress" }, [
+        Kit.h("div", { class: "rd-speed-fill", style: "width:" + pct + "%" })
+      ]);
+      var statusTxt = phase === "ready"
+        ? "🎯 目标节奏：" + paceCpm + " 字/分（温和引导，不催促）"
+        : (phase === "reading" ? "👀 不回读，连词成句向前看（" + (spotIdx + 1) + "/" + chunks.length + "）" : "✅ 已完成连词成句速读！");
+      barRow.append(Kit.h("span", { class: "rd-speed-status", text: statusTxt }), track);
+      ctrlTray.appendChild(barRow);
+
+      var btnRow = Kit.h("div", { class: "rd-tray-row" });
+      if (phase === "ready") {
+        [
+          { label: "慢速 220", val: 220 },
+          { label: "标准 300", val: 300 },
+          { label: "进阶 380", val: 380 }
+        ].forEach(function (p) {
+          var pb = Kit.h("button", {
+            class: "rbtn paper" + (paceCpm === p.val ? " active-tool" : ""),
+            type: "button",
+            testid: "rd-pace-" + p.val,
+            text: p.label
+          });
+          pb.addEventListener("click", function () {
+            Kit.sfx.tap();
+            paceCpm = p.val;
+            renderControls();
+          });
+          btnRow.appendChild(pb);
+        });
+        var startBtn = Kit.h("button", {
+          class: "rbtn jade glow",
+          type: "button",
+          testid: "rd-speed-start",
+          text: "🔦 开启追光阅读"
+        });
+        startBtn.addEventListener("click", function () {
+          run.touch();
+          Kit.sfx.pop();
+          phase = "reading";
+          spotIdx = 0;
+          startMs = Date.now();
+          activeRoundState.phase = phase;
+          activeRoundState.spotIdx = spotIdx;
+          startGlide();
+          renderAll();
+        });
+        btnRow.appendChild(startBtn);
+      } else if (phase === "reading") {
+        if (spotIdx + 1 < chunks.length) {
+          var nextBtn = Kit.h("button", {
+            class: "rbtn sky",
+            type: "button",
+            testid: "rd-speed-next",
+            text: "➡️ 下一句束（不回读）"
+          });
+          nextBtn.addEventListener("click", function () {
+            run.touch();
+            Kit.sfx.tap();
+            spotIdx = Math.min(chunks.length - 1, spotIdx + 1);
+            activeRoundState.spotIdx = spotIdx;
+            startGlide();
+            renderAll();
+          });
+          btnRow.appendChild(nextBtn);
+        }
+        var doneBtn = Kit.h("button", {
+          class: "rbtn jade" + (spotIdx + 1 >= chunks.length ? " glow" : ""),
+          type: "button",
+          disabled: spotIdx + 1 < chunks.length,
+          testid: "rd-speed-done",
+          text: "✅ 读完去速答"
+        });
+        doneBtn.addEventListener("click", function () {
+          run.touch();
+          clearSpeedTimer();
+          var elapsedSec = Math.max(4, (Date.now() - startMs) / 1000);
+          readingCpm = Math.max(120, Math.min(680, Math.round((totalChars / elapsedSec) * 60)));
+          phase = "quiz";
+          activeRoundState.phase = phase;
+          activeRoundState.readingCpm = readingCpm;
+          Kit.sfx.step(4);
+          reportProgress({ unlocked: true, reading_cpm: readingCpm });
+          renderAll();
+        });
+        btnRow.appendChild(doneBtn);
+      }
+      if (btnRow.childNodes.length) ctrlTray.appendChild(btnRow);
+    }
+
+    function renderChunks() {
+      notebook.textContent = "";
+      chunks.forEach(function (ch, idx) {
+        var cls = "rd-chunk";
+        if (phase === "ready") cls += " waiting";
+        else if (phase === "reading") {
+          if (idx < spotIdx) cls += " passed";
+          else if (idx === spotIdx) cls += " spot" + (keySet[idx] ? " key-chunk" : "");
+          else cls += " waiting";
+        } else {
+          cls += solved && keySet[idx] ? " evidence-show" : " passed";
+        }
+        var el = Kit.h("div", { class: cls, testid: "rd-chunk-" + idx });
+        var prefix = (phase === "reading" && idx === spotIdx)
+          ? (keySet[idx] ? "🔦⭐ " : "🔦 ")
+          : (idx + 1) + ". ";
+        el.textContent = prefix + ch;
+        notebook.appendChild(el);
+      });
+    }
+
+    function renderQuiz() {
+      var ready = phase === "quiz" || phase === "done";
+      if (ready) {
+        panel.classList.add("unlocked");
+        panelMsg.textContent = "⚡ 速度：" + readingCpm + " 字/分！现在完成中心句与关键信息速答，检验“又快又懂”：";
+      } else {
+        panel.classList.remove("unlocked");
+        panelMsg.textContent = "🔒 先用追光灯一气呵成读完全文，再解锁中心句与关键信息速答卡！";
+      }
+
+      quizWrap.textContent = "";
+      questions.forEach(function (q, qi) {
+        var qBox = Kit.h("div", { style: "display:flex;flex-direction:column;gap:5px", testid: "rd-sq-" + q.id });
+        var tagTxt = q.kind === "central_sentence" ? "🧭 抓中心句" : (q.kind === "character_insight" ? "🎭 人物思辨" : "🔑 关键信息");
+        qBox.appendChild(Kit.h("div", {
+          style: "font-weight:900;font-size:clamp(12.5px,1.8vh,14.5px);color:#174734",
+          text: (qi + 1) + ". [" + tagTxt + "] " + q.prompt
+        }));
+        var optList = Kit.h("div", { class: "rd-opts" });
+        (q.options || []).forEach(function (opt) {
+          var isSolvedQ = !!answeredMap[q.id];
+          var obtn = Kit.h("button", {
+            class: "rd-opt" + (isSolvedQ && opt.id === q.answer_id ? " ok" : ""),
+            type: "button",
+            disabled: !ready || isSolvedQ,
+            testid: "rd-sq-" + q.id + "-opt-" + opt.id,
+            text: opt.text
+          });
+          obtn.addEventListener("click", function () {
+            if (!ready || answeredMap[q.id] || completed) return;
+            run.touch();
+            if (opt.id === q.answer_id) {
+              answeredMap[q.id] = true;
+              obtn.classList.add("ok");
+              Kit.sfx.pop();
+              if (Object.keys(answeredMap).length >= questions.length) {
+                solved = true;
+                phase = "done";
+                var cleanHits = questions.filter(function (item) { return !firstTryWrong[item.id]; }).length;
+                var acc = Math.round((cleanHits / questions.length) * 100);
+                activeRoundState.phase = phase;
+                activeRoundState.accuracyPct = acc;
+                activeRoundState.solved = true;
+                metricsCard.style.display = "flex";
+                metricsCard.textContent = "⚡ 有效阅读速度：" + readingCpm + " 字/分   |   🎯 理解正确率：" + acc + "%（又快又懂！）";
+                try { metricsCard.scrollIntoView({ behavior: "instant", block: "nearest" }); } catch (e) { /* ignore */ }
+                explainBox.style.display = "block";
+                explainBox.textContent = "✨ 速读锦囊：" + (round.explanation || "抓中心句与关键词，速度与理解齐头并进！");
+                Kit.sfx.step(roundIdx + 3);
+                Kit.bobo("happy", 600);
+                Kit.flash("速读达标！");
+                renderAll();
+                reportProgress({ solved: true, reading_cpm: readingCpm, accuracy_pct: acc });
+                nextRoundOrFinish();
+              } else {
+                renderAll();
+              }
+            } else {
+              firstTryWrong[q.id] = true;
+              obtn.classList.add("err", "shake");
+              Kit.later(function () { obtn.classList.remove("shake"); }, 350);
+              run.wrong({ question: q.id, selected: opt.id, expected: q.answer_id });
+              Kit.sfx.soft();
+              Kit.say("别急着只求快，回想一下追光灯重点标黄的关键词再选一次！", { text: "回想追光灯高亮的关键句再选一次！", speak: false });
+            }
+          });
+          optList.appendChild(obtn);
+        });
+        qBox.appendChild(optList);
+        quizWrap.appendChild(qBox);
+      });
+    }
+
+    function renderAll() {
+      updateSteps();
+      renderControls();
+      renderChunks();
+      renderQuiz();
+    }
+    renderAll();
+  }
+
+  /* ======================================================================
+   * 模式 4：说明方法解剖台（expository_lab · G3–G5 实用性说明文）
+   * 拖放或点贴“列数字/作比较/打比方/举例子”徽章到对应句子 → 锁定中心句
+   * ====================================================================== */
+  function renderExpositoryLab(round, board) {
+    var sents = round.sentences || [];
+    var targets = round.method_targets || [];
+    var targetBySent = {};
+    targets.forEach(function (t) { targetBySent[t.sentence_index] = t; });
+
+    var selectedMethod = null;
+    var matchedSents = {};
+    var solved = false;
+    activeRoundState = {
+      mode: "expository_lab",
+      matchedCount: 0,
+      targetsTotal: targets.length,
+      centerUnlocked: false,
+      solved: false
+    };
+
+    var stepsEl = Kit.h("div", { class: "rd-steps" });
+    var hdr = buildCaseHeader("🔬 说明解剖台：" + round.passage_title, round.scene_icon || "telescope", stepsEl);
+    var tray = Kit.h("div", { class: "rd-tray", testid: "rd-method-tray" });
+    var notebook = Kit.h("div", { class: "rd-notebook", testid: "rd-notebook" });
+    var effectBox = Kit.h("div", { class: "rd-note", style: "display:none", testid: "rd-effect-note" });
+    board.append(hdr, tray, notebook, effectBox);
+
+    function allMethodsMatched() { return Object.keys(matchedSents).length >= targets.length; }
+
+    function updateSteps() {
+      stepsEl.textContent = "";
+      stepsEl.appendChild(Kit.h("span", { class: "rd-step " + (allMethodsMatched() ? "done" : "active"), text: allMethodsMatched() ? "① 说明方法配对 ✓" : "① 贴说明方法徽章 (" + Object.keys(matchedSents).length + "/" + targets.length + ")" }));
+      stepsEl.appendChild(Kit.h("span", { class: "rd-step " + (solved ? "done" : (allMethodsMatched() ? "active" : "")), text: solved ? "② 锁定中心句 ✓" : "② 找本段中心句" }));
+    }
+
+    function applyMethodToSentence(methodKey, sentIdx, sentBtn) {
+      if (!methodKey || allMethodsMatched() || solved || completed) return;
+      run.touch();
+      var tgt = targetBySent[sentIdx];
+      if (tgt && tgt.method === methodKey && !matchedSents[sentIdx]) {
+        matchedSents[sentIdx] = tgt;
+        selectedMethod = null;
+        activeRoundState.matchedCount = Object.keys(matchedSents).length;
+        Kit.sfx.pop();
+        effectBox.style.display = "block";
+        effectBox.textContent = "🔎 " + METHOD_META[methodKey].short + "妙处：" + tgt.effect;
+        if (allMethodsMatched()) {
+          activeRoundState.centerUnlocked = true;
+          Kit.sfx.step(4);
+          reportProgress({ unlocked: true });
+        }
+        renderAll();
+      } else {
+        if (sentBtn) {
+          sentBtn.classList.add("shake");
+          Kit.later(function () { sentBtn.classList.remove("shake"); }, 350);
+        }
+        Kit.sfx.soft();
+        var msg = matchedSents[sentIdx]
+          ? "这一句的说明方法已经贴好啦，试试别的句子！"
+          : "这个徽章和这句话不太匹配，再找找有没有数字、比较词、“像……”或“例如”！";
+        Kit.say(msg, { text: msg, speak: false });
+      }
+    }
+
+    function renderTray() {
+      tray.textContent = "";
+      if (!allMethodsMatched()) {
+        var row = Kit.h("div", { class: "rd-tray-row" });
+        (round.available_methods || []).forEach(function (mKey) {
+          var meta = METHOD_META[mKey];
+          if (!meta) return;
+          var btn = Kit.h("button", {
+            class: "rbtn " + meta.cls + (selectedMethod === mKey ? " active-tool" : ""),
+            type: "button",
+            draggable: "true",
+            testid: "rd-badge-" + mKey,
+            text: meta.label
+          });
+          btn.addEventListener("click", function () {
+            run.touch();
+            Kit.sfx.tap();
+            selectedMethod = (selectedMethod === mKey) ? null : mKey;
+            renderTray();
+          });
+          btn.addEventListener("dragstart", function (ev) {
+            selectedMethod = mKey;
+            try { ev.dataTransfer.setData("text/plain", mKey); } catch (e) { /* ignore */ }
+          });
+          row.appendChild(btn);
+        });
+        tray.appendChild(row);
+        tray.appendChild(Kit.h("div", {
+          style: "font-size:12px;font-weight:800;color:#5a3b82;text-align:center",
+          testid: "rd-expo-guide",
+          text: selectedMethod
+            ? "已拿起【" + METHOD_META[selectedMethod].short + "】，点击下方对应句子贴上徽章（也支持直接拖拽）！"
+            : "点击或拖动上方说明方法徽章，贴到下方使用该方法的句子上！"
+        }));
+      } else if (!solved) {
+        tray.appendChild(Kit.h("div", {
+          class: "rd-panel-msg",
+          testid: "rd-center-banner",
+          text: "🧭 第 2 步解锁！所有说明方法已解剖完毕，现在点击下方统领全段的「中心句」："
+        }));
+      } else {
+        tray.appendChild(Kit.h("div", {
+          class: "rd-panel-msg",
+          testid: "rd-center-done",
+          text: "🏆 解剖完成！中心句与说明方法已全部锁定！"
+        }));
+      }
+    }
+
+    function renderNotebook() {
+      notebook.textContent = "";
+      var centerMode = allMethodsMatched() && !solved;
+      sents.forEach(function (text, idx) {
+        var matched = matchedSents[idx];
+        var isCenterPicked = solved && idx === round.center_sentence_index;
+        var cls = "rd-sent" + (matched ? " clue-found" : "") + (isCenterPicked ? " center-picked" : "");
+        var btn = Kit.h("button", {
+          class: cls,
+          type: "button",
+          testid: centerMode ? ("rd-center-sent-" + idx) : ("rd-expo-sent-" + idx)
+        });
+        btn.setAttribute("data-sent-index", String(idx));
+        var txtSpan = Kit.h("span", { class: "rd-txt" });
+        if (matched) renderHighlightedText(txtSpan, text, matched.clue_phrase);
+        else txtSpan.textContent = text;
+        btn.appendChild(Kit.h("div", { class: "rd-sent-top" }, [
+          Kit.h("span", { class: "rd-num", text: String(idx + 1) }),
+          txtSpan
+        ]));
+
+        var tags = [];
+        if (matched) {
+          var mm = METHOD_META[matched.method];
+          tags.push(Kit.h("span", { class: "rd-tag " + mm.tagCls, text: mm.label + " ✓" }));
+        }
+        if (isCenterPicked) {
+          tags.push(Kit.h("span", { class: "rd-tag center", text: "🧭 本段中心句" }));
+        }
+        if (tags.length) btn.appendChild(Kit.h("div", { class: "rd-tags-row" }, tags));
+
+        btn.addEventListener("dragover", function (ev) {
+          if (allMethodsMatched() || solved) return;
+          ev.preventDefault();
+          btn.classList.add("drop-over");
+        });
+        btn.addEventListener("dragleave", function () { btn.classList.remove("drop-over"); });
+        btn.addEventListener("drop", function (ev) {
+          ev.preventDefault();
+          btn.classList.remove("drop-over");
+          var mk = selectedMethod;
+          try { mk = ev.dataTransfer.getData("text/plain") || mk; } catch (e) { /* ignore */ }
+          applyMethodToSentence(mk, idx, btn);
+        });
+        btn.addEventListener("click", function () {
+          if (solved || completed) return;
+          if (!allMethodsMatched()) {
+            if (!selectedMethod) {
+              Kit.sfx.soft();
+              Kit.say("先点击上方一枚说明方法徽章，再来贴到句子上哦！", { text: "先选上方说明方法徽章再点句子！", speak: false });
+              return;
+            }
+            applyMethodToSentence(selectedMethod, idx, btn);
+          } else {
+            run.touch();
+            if (idx === round.center_sentence_index) {
+              solved = true;
+              activeRoundState.solved = true;
+              effectBox.style.display = "block";
+              effectBox.textContent = "🧭 结构揭秘：" + (round.explanation || "中心句统领全段，说明方法把特点写具体写生动！");
+              Kit.sfx.step(roundIdx + 3);
+              Kit.bobo("happy", 600);
+              Kit.flash("解剖大成功！");
+              renderAll();
+              reportProgress({ solved: true });
+              nextRoundOrFinish();
+            } else {
+              btn.classList.add("shake");
+              Kit.later(function () { btn.classList.remove("shake"); }, 350);
+              run.wrong({ selected_center: idx, expected_center: round.center_sentence_index });
+              Kit.sfx.soft();
+              Kit.say("这句是在举例或展开细节，找找哪一句能概括整段话的主要意思！", { text: "找找能概括整段话意思的中心句哦！", speak: false });
+            }
+          }
+        });
+        notebook.appendChild(btn);
+      });
+    }
+
+    function renderAll() {
+      updateSteps();
+      renderTray();
+      renderNotebook();
+    }
+    renderAll();
+  }
+
+  function renderRound() {
+    clearSpeedTimer();
+    var round = cfg.rounds[roundIdx];
+    var modeDef = MODE_DEFAULTS[cfg.mode] || MODE_DEFAULTS.predict_clue;
+    main.textContent = "";
+
+    var promptEl = Kit.h("div", { class: "rd-prompt", testid: "prompt", text: round.prompt || modeDef.intro });
+    var board = Kit.h("div", { class: "rd-board " + modeDef.cls, id: "rd-board", testid: "rd-board" });
+    var actions = Kit.h("div", { class: "rd-actions", id: "rd-actions" });
+
+    var readBtn = Kit.h("button", { class: "rbtn gold", type: "button", testid: "rd-read-btn", text: "🔊 朗读题目" });
+    readBtn.addEventListener("click", function () {
+      var text = round.prompt || cfg.title;
+      speakText(text);
+    });
+    var resetBtn = Kit.h("button", { class: "rbtn paper", type: "button", testid: "rd-reset-btn", text: "🔄 重做本案" });
+    resetBtn.addEventListener("click", function () { Kit.sfx.tap(); renderRound(); });
+    var hintBtn = Kit.h("button", { class: "rbtn plum", type: "button", testid: "rd-hint-btn", text: "💡 侦探线索" });
+    hintBtn.addEventListener("click", function () { act("show_hint", {}); });
+    actions.append(readBtn, resetBtn, hintBtn);
+
+    var bar = Kit.h("div", { class: "rd-bar" }, [actions]);
+    bar.appendChild(Kit.VoiceCall.mountCue({ label: "可语音问波波", hint: "边读边用侦探小工具找线索，卡壳随时问波波哦！", testid: "rd-voice-cue" }));
+
+    main.appendChild(Kit.h("div", { class: "rd-shell" }, [promptEl, board, bar]));
+
+    if (cfg.mode === "predict_clue") renderPredictClue(round, board);
+    else if (cfg.mode === "question_note") renderQuestionNote(round, board);
+    else if (cfg.mode === "speed_spotlight") renderSpeedSpotlight(round, board);
+    else renderExpositoryLab(round, board);
+
+    Kit.progress(cfg.rounds.length, roundIdx);
+    Kit.say(round.prompt || modeDef.intro, { text: round.prompt || modeDef.intro, speak: true });
+    reportProgress({ note: "round_" + (roundIdx + 1) });
+  }
+
+  function normalize(a) {
+    a = Kit.isObj(a) ? a : {};
+    var mode = MODE_DEFAULTS[a.mode] ? a.mode : "predict_clue";
+    var def = MODE_DEFAULTS[mode];
+    var rounds = Kit.arr(a.rounds, 6);
+    if (!rounds.length) {
+      rounds = [{
+        prompt: "读完线索段，用放大镜圈出线索句再预测后续！",
+        story_title: "神秘小泥印",
+        scene_icon: "footprints",
+        paragraphs: [
+          "院子台阶上留着一串梅花形状的小泥印。",
+          "纸箱里传出细小的“喵呜”声。"
+        ],
+        clue_indices: [0, 1],
+        clue_note: "梅花脚印加上喵呜声指向躲雨的小猫！",
+        question: "纸箱里最可能藏着谁？",
+        options: [
+          { id: "a", text: "一只躲雨的小花猫" },
+          { id: "b", text: "一只大乌龟" },
+          { id: "c", text: "一只玩具机器人" }
+        ],
+        answer_id: "a",
+        reveal_text: "掀开毛巾，果然是一只正在取暖的小花猫！",
+        hint: "找找写脚印和叫声的句子！",
+        explanation: "结合两处线索推理最靠谱！"
+      }];
+    }
+    return {
+      mode: mode,
+      title: Kit.str(a.title, def.title, 48),
+      theme: a.theme || "meadow",
+      intro: Kit.str(a.intro, def.intro, 180),
+      takeaway: Kit.str(a.takeaway, def.takeaway, 180),
+      rounds: rounds,
+      idleSec: a.idle_sec,
+      voice: a.voice !== false
+    };
+  }
+
+  function init(a) {
+    argsRaw = a;
+    clearSpeedTimer();
+    if (run) run.dispose();
+    cfg = normalize(a);
+    roundIdx = 0;
+    completed = false;
+    advancing = false;
+    activeRoundState = {};
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    Kit.$("badge-text").textContent = cfg.title;
+    run = new Kit.Run("reading_detective", { idleSec: cfg.idleSec });
+
+    renderRound();
+
+    Kit.VoiceCall.on("transcript", function (tr) {
+      var txt = String((tr && tr.transcript) || "");
+      if (!txt || completed) return;
+      if (/重玩|再来一次/.test(txt)) { init(argsRaw || {}); return; }
+      if (/提示|帮帮我|线索|怎么玩/.test(txt)) { act("show_hint", {}); return; }
+      if (/朗读|读一遍|念一遍/.test(txt)) { act("read_aloud", {}); }
+    });
+
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "reading_detective", mode: cfg.mode, rounds: cfg.rounds.length });
+  }
+
+  function act(action, p) {
+    if (!cfg) return;
+    if (action === "show_hint" || action === "highlight_steps") {
+      run.hint();
+      var r = cfg.rounds[roundIdx] || {};
+      var msg = r.hint || "细心读短文，用侦探小工具先找原文依据再答题！";
+      Kit.say(msg, { text: msg, speak: true });
+      var primary = main.querySelector(".rd-tray .rbtn:not(:disabled), .rd-sent:not(:disabled), .rd-opt:not(:disabled)");
+      if (primary) { primary.classList.add("glow"); Kit.hop(primary); }
+    } else if (action === "read_aloud") {
+      var rb = main.querySelector('[data-testid="rd-read-btn"]');
+      if (rb) rb.click();
+    } else if (action === "ai_comment" && p && p.text) {
+      var txt = String(p.text).slice(0, 120);
+      Kit.say(txt, { text: txt, speak: true });
+    } else if (action === "celebrate") {
+      Kit.confetti(28); Kit.sfx.ok(); Kit.flash("阅读小侦探！");
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  window.__readingDetective = {
+    getState: function () {
+      return {
+        mode: cfg ? cfg.mode : null,
+        roundIdx: roundIdx,
+        totalRounds: cfg ? cfg.rounds.length : 0,
+        completed: completed,
+        roundState: Object.assign({}, activeRoundState)
+      };
+    }
+  };
+
+  Kit.chrome("阅读策略小侦探");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

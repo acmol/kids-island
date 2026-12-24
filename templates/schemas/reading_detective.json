@@ -1,0 +1,304 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kids-island/templates/reading_detective.json",
+  "title": "阅读策略小侦探（reading_detective）模板参数 Schema",
+  "description": "覆盖小学 3–5 年级 4 大侦探阅读策略模式：预测小侦探（predict_clue）、提问批注本（question_note）、速读追光灯（speed_spotlight）与说明方法解剖台（expository_lab）。",
+  "type": "object",
+  "required": ["mode", "title", "rounds"],
+  "additionalProperties": false,
+  "properties": {
+    "mode": {
+      "type": "string",
+      "enum": ["predict_clue", "question_note", "speed_spotlight", "expository_lab"]
+    },
+    "title": { "type": "string", "minLength": 1, "maxLength": 48 },
+    "theme": {
+      "type": "string",
+      "enum": ["meadow", "sky", "night", "ocean", "peach"]
+    },
+    "intro": { "type": "string", "minLength": 1, "maxLength": 180 },
+    "takeaway": { "type": "string", "minLength": 1, "maxLength": 180 },
+    "voice": { "type": "boolean" },
+    "idle_sec": { "type": "integer", "minimum": 10, "maximum": 120 },
+    "rounds": {
+      "type": "array",
+      "minLength": 1,
+      "maxLength": 6,
+      "items": { "type": "object" }
+    }
+  },
+  "$defs": {
+    "scene_icon": {
+      "type": "string",
+      "enum": [
+        "magnifying_glass",
+        "lantern",
+        "forest",
+        "lighthouse",
+        "book",
+        "compass",
+        "telescope",
+        "footprints"
+      ]
+    },
+    "option_item": {
+      "type": "object",
+      "required": ["id", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "basis": { "type": "string", "maxLength": 60 }
+      }
+    },
+    "predict_clue_round": {
+      "type": "object",
+      "required": [
+        "prompt",
+        "story_title",
+        "paragraphs",
+        "clue_indices",
+        "clue_note",
+        "question",
+        "options",
+        "answer_id",
+        "reveal_text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "story_title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "scene_icon": { "$ref": "#/$defs/scene_icon" },
+        "paragraphs": {
+          "type": "array",
+          "minLength": 2,
+          "maxLength": 6,
+          "items": { "type": "string", "minLength": 2, "maxLength": 180 }
+        },
+        "clue_indices": {
+          "type": "array",
+          "minLength": 1,
+          "maxLength": 4,
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 0, "maximum": 5 }
+        },
+        "clue_note": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "question": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "options": {
+          "type": "array",
+          "minLength": 3,
+          "maxLength": 4,
+          "items": { "$ref": "#/$defs/option_item" }
+        },
+        "answer_id": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "reveal_text": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "hint": { "type": "string", "maxLength": 160 },
+        "explanation": { "type": "string", "maxLength": 200 }
+      }
+    },
+    "question_note_round": {
+      "type": "object",
+      "required": [
+        "prompt",
+        "passage_title",
+        "sentences",
+        "sticky_tasks",
+        "value_question",
+        "candidate_questions",
+        "best_question_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "passage_title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "scene_icon": { "$ref": "#/$defs/scene_icon" },
+        "sentences": {
+          "type": "array",
+          "minLength": 3,
+          "maxLength": 6,
+          "items": { "type": "string", "minLength": 2, "maxLength": 180 }
+        },
+        "sticky_tasks": {
+          "type": "array",
+          "minLength": 1,
+          "maxLength": 4,
+          "items": {
+            "type": "object",
+            "required": ["sentence_index", "note_text", "category"],
+            "additionalProperties": false,
+            "properties": {
+              "sentence_index": { "type": "integer", "minimum": 0, "maximum": 5 },
+              "note_text": { "type": "string", "minLength": 2, "maxLength": 120 },
+              "category": { "type": "string", "enum": ["content", "craft", "life"] }
+            }
+          }
+        },
+        "value_question": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "candidate_questions": {
+          "type": "array",
+          "minLength": 3,
+          "maxLength": 4,
+          "items": {
+            "type": "object",
+            "required": ["id", "text", "category"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+              "text": { "type": "string", "minLength": 2, "maxLength": 140 },
+              "category": { "type": "string", "enum": ["content", "craft", "life"] },
+              "value_reason": { "type": "string", "maxLength": 120 }
+            }
+          }
+        },
+        "best_question_id": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "hint": { "type": "string", "maxLength": 160 },
+        "explanation": { "type": "string", "maxLength": 200 }
+      }
+    },
+    "speed_spotlight_round": {
+      "type": "object",
+      "required": [
+        "prompt",
+        "passage_title",
+        "chunks",
+        "key_chunk_indices",
+        "target_cpm",
+        "questions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "passage_title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "scene_icon": { "$ref": "#/$defs/scene_icon" },
+        "chunks": {
+          "type": "array",
+          "minLength": 3,
+          "maxLength": 8,
+          "items": { "type": "string", "minLength": 4, "maxLength": 160 }
+        },
+        "key_chunk_indices": {
+          "type": "array",
+          "minLength": 1,
+          "maxLength": 5,
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 0, "maximum": 7 }
+        },
+        "target_cpm": { "type": "integer", "minimum": 150, "maximum": 600 },
+        "questions": {
+          "type": "array",
+          "minLength": 1,
+          "maxLength": 3,
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "prompt", "options", "answer_id", "evidence_chunk_index"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+              "kind": { "type": "string", "enum": ["central_sentence", "key_info", "character_insight"] },
+              "prompt": { "type": "string", "minLength": 2, "maxLength": 140 },
+              "options": {
+                "type": "array",
+                "minLength": 3,
+                "maxLength": 4,
+                "items": { "$ref": "#/$defs/option_item" }
+              },
+              "answer_id": { "type": "string", "minLength": 1, "maxLength": 24 },
+              "evidence_chunk_index": { "type": "integer", "minimum": 0, "maximum": 7 }
+            }
+          }
+        },
+        "hint": { "type": "string", "maxLength": 160 },
+        "explanation": { "type": "string", "maxLength": 200 }
+      }
+    },
+    "expository_lab_round": {
+      "type": "object",
+      "required": [
+        "prompt",
+        "passage_title",
+        "sentences",
+        "center_sentence_index",
+        "available_methods",
+        "method_targets"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "passage_title": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "scene_icon": { "$ref": "#/$defs/scene_icon" },
+        "sentences": {
+          "type": "array",
+          "minLength": 3,
+          "maxLength": 6,
+          "items": { "type": "string", "minLength": 4, "maxLength": 180 }
+        },
+        "center_sentence_index": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "available_methods": {
+          "type": "array",
+          "minLength": 2,
+          "maxLength": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["list_numbers", "compare", "metaphor", "give_example"]
+          }
+        },
+        "method_targets": {
+          "type": "array",
+          "minLength": 2,
+          "maxLength": 4,
+          "items": {
+            "type": "object",
+            "required": ["sentence_index", "method", "clue_phrase", "effect"],
+            "additionalProperties": false,
+            "properties": {
+              "sentence_index": { "type": "integer", "minimum": 0, "maximum": 5 },
+              "method": {
+                "type": "string",
+                "enum": ["list_numbers", "compare", "metaphor", "give_example"]
+              },
+              "clue_phrase": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "effect": { "type": "string", "minLength": 2, "maxLength": 140 }
+            }
+          }
+        },
+        "hint": { "type": "string", "maxLength": 160 },
+        "explanation": { "type": "string", "maxLength": 200 }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "mode": { "const": "predict_clue" } } },
+      "then": {
+        "properties": {
+          "rounds": { "items": { "$ref": "#/$defs/predict_clue_round" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "mode": { "const": "question_note" } } },
+      "then": {
+        "properties": {
+          "rounds": { "items": { "$ref": "#/$defs/question_note_round" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "mode": { "const": "speed_spotlight" } } },
+      "then": {
+        "properties": {
+          "rounds": { "items": { "$ref": "#/$defs/speed_spotlight_round" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "mode": { "const": "expository_lab" } } },
+      "then": {
+        "properties": {
+          "rounds": { "items": { "$ref": "#/$defs/expository_lab_round" } }
+        }
+      }
+    }
+  ]
+}

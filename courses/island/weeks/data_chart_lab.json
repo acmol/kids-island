@@ -1,0 +1,3262 @@
+{
+  "weeks": [
+    {
+      "week": 109,
+      "title": "统计概率工坊 ① · 条形折线统计图与移多补少平均数（G2/G4）",
+      "lessons": [
+        {
+          "id": "dcl-g2-chart-01",
+          "title": "水果投票正字与条形图录入",
+          "subtitle": "把二年级水果调查的正字计数准确画成条形图，找出最受欢迎的水果！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade2_down"
+            ],
+            "age_range": "7-8",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.angles_data_logic_g2",
+              "math.bar_line_charts_average"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "chart_average"
+            ]
+          },
+          "args": {
+            "mode": "chart_average",
+            "title": "水果投票正字与条形图录入",
+            "theme": "meadow",
+            "intro": "看懂正字一笔代表1票、一个正字是5票，把票数录入条形图吧！",
+            "takeaway": "正字计数每满5画写成一字，画成条形统计图一眼就能看出谁最多、谁最少！",
+            "rounds": [
+              {
+                "subtype": "tally_bar",
+                "ask": "max_label",
+                "unit": "票",
+                "items": [
+                  {
+                    "label": "草莓",
+                    "count": 9,
+                    "color": "#e06d53"
+                  },
+                  {
+                    "label": "芒果",
+                    "count": 6,
+                    "color": "#eda03e"
+                  },
+                  {
+                    "label": "苹果",
+                    "count": 4,
+                    "color": "#4ca96f"
+                  },
+                  {
+                    "label": "葡萄",
+                    "count": 7,
+                    "color": "#8d67c8"
+                  }
+                ],
+                "prompt": "把水果投票正字表录入条形统计图，哪种水果得票最多？",
+                "answer": "草莓",
+                "choices": [
+                  "草莓",
+                  "葡萄",
+                  "芒果"
+                ],
+                "formula": "草莓9票 > 葡萄7票 > 芒果6票 > 苹果4票",
+                "hint": "点「按调查表一键录入柱图」或逐项点+1，看哪根柱子最高！",
+                "explanation": "草莓 9 票柱子最高，是最受欢迎的水果！"
+              },
+              {
+                "subtype": "tally_bar",
+                "ask": "diff_max_min",
+                "unit": "票",
+                "items": [
+                  {
+                    "label": "草莓",
+                    "count": 9,
+                    "color": "#e06d53"
+                  },
+                  {
+                    "label": "芒果",
+                    "count": 6,
+                    "color": "#eda03e"
+                  },
+                  {
+                    "label": "苹果",
+                    "count": 4,
+                    "color": "#4ca96f"
+                  },
+                  {
+                    "label": "葡萄",
+                    "count": 7,
+                    "color": "#8d67c8"
+                  }
+                ],
+                "prompt": "根据录入好的条形图，得票最多的水果比最少的多几票？",
+                "answer": "5",
+                "choices": [
+                  "3",
+                  "5",
+                  "6"
+                ],
+                "formula": "9 - 4 = 5",
+                "hint": "最高柱 9 票减去最矮柱 4 票！",
+                "explanation": "草莓 9 票减去苹果 4 票，正好相差 5 票！"
+              },
+              {
+                "subtype": "tally_bar",
+                "ask": "total",
+                "unit": "票",
+                "items": [
+                  {
+                    "label": "香蕉",
+                    "count": 5,
+                    "color": "#eda03e"
+                  },
+                  {
+                    "label": "西瓜",
+                    "count": 8,
+                    "color": "#4ca96f"
+                  },
+                  {
+                    "label": "桃子",
+                    "count": 7,
+                    "color": "#e06d53"
+                  }
+                ],
+                "prompt": "把三种夏季水果票数录入条形图，一共收集了多少张选票？",
+                "answer": "20",
+                "choices": [
+                  "18",
+                  "20",
+                  "22"
+                ],
+                "formula": "5 + 8 + 7 = 20",
+                "hint": "把三根柱子的票数全部加起来！",
+                "explanation": "5 + 8 + 7 = 20 票，一共有 20 位同学投票！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g2-chart-02",
+          "title": "宠物乐园调查统计与数量差",
+          "subtitle": "统计班里小动物人气排行，比较任意两组柱高的差值与最少项！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade2_down"
+            ],
+            "age_range": "7-8",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "math.angles_data_logic_g2",
+              "math.bar_line_charts_average"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "chart_average"
+            ]
+          },
+          "args": {
+            "mode": "chart_average",
+            "title": "宠物乐园调查统计与数量差",
+            "theme": "ocean",
+            "intro": "把宠物调查的正字票数录入条形图，比一比小猫小狗谁的人气高！",
+            "takeaway": "条形图不但能找最多与最少，还能用减法快速比较任意两项相差多少！",
+            "rounds": [
+              {
+                "subtype": "tally_bar",
+                "ask": "min_label",
+                "unit": "人",
+                "items": [
+                  {
+                    "label": "小猫",
+                    "count": 10,
+                    "color": "#eda03e"
+                  },
+                  {
+                    "label": "小狗",
+                    "count": 12,
+                    "color": "#4c9cd8"
+                  },
+                  {
+                    "label": "仓鼠",
+                    "count": 5,
+                    "color": "#4ca96f"
+                  },
+                  {
+                    "label": "鹦鹉",
+                    "count": 3,
+                    "color": "#8d67c8"
+                  }
+                ],
+                "prompt": "录入宠物喜好调查条形图，喜欢哪种小动物的人数最少？",
+                "answer": "鹦鹉",
+                "choices": [
+                  "仓鼠",
+                  "鹦鹉",
+                  "小猫"
+                ],
+                "formula": "3 < 5 < 10 < 12，鹦鹉最少",
+                "hint": "录入柱图后找最矮的那一根柱子！",
+                "explanation": "喜欢鹦鹉的只有 3 人，柱子最矮！"
+              },
+              {
+                "subtype": "tally_bar",
+                "ask": "diff_pair",
+                "unit": "人",
+                "target_a": "小狗",
+                "target_b": "仓鼠",
+                "items": [
+                  {
+                    "label": "小猫",
+                    "count": 10,
+                    "color": "#eda03e"
+                  },
+                  {
+                    "label": "小狗",
+                    "count": 12,
+                    "color": "#4c9cd8"
+                  },
+                  {
+                    "label": "仓鼠",
+                    "count": 5,
+                    "color": "#4ca96f"
+                  },
+                  {
+                    "label": "鹦鹉",
+                    "count": 3,
+                    "color": "#8d67c8"
+                  }
+                ],
+                "prompt": "喜欢小狗的人数比喜欢仓鼠的多多少人？",
+                "answer": "7",
+                "choices": [
+                  "5",
+                  "7",
+                  "9"
+                ],
+                "formula": "12 - 5 = 7",
+                "hint": "用小狗的 12 人减去仓鼠的 5 人！",
+                "explanation": "12 - 5 = 7 人，喜欢小狗的比仓鼠多 7 人！"
+              },
+              {
+                "subtype": "tally_bar",
+                "ask": "total",
+                "unit": "人",
+                "items": [
+                  {
+                    "label": "小猫",
+                    "count": 10,
+                    "color": "#eda03e"
+                  },
+                  {
+                    "label": "小狗",
+                    "count": 12,
+                    "color": "#4c9cd8"
+                  },
+                  {
+                    "label": "仓鼠",
+                    "count": 5,
+                    "color": "#4ca96f"
+                  },
+                  {
+                    "label": "鹦鹉",
+                    "count": 3,
+                    "color": "#8d67c8"
+                  }
+                ],
+                "prompt": "全班一共调查了多少位同学？",
+                "answer": "30",
+                "choices": [
+                  "28",
+                  "30",
+                  "32"
+                ],
+                "formula": "10 + 12 + 5 + 3 = 30",
+                "hint": "把四项人数全部相加！",
+                "explanation": "10 + 12 + 5 + 3 = 30 人！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g4-avg-03",
+          "title": "移多补少拉平求平均数",
+          "subtitle": "把高柱子的积木移到矮柱子上拉平，直观理解平均数的统计意义！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.bar_line_charts_average",
+              "math.angles_data_logic_g2"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "chart_average"
+            ]
+          },
+          "args": {
+            "mode": "chart_average",
+            "title": "移多补少拉平求平均数",
+            "theme": "meadow",
+            "intro": "把高柱子多出来的方块搬给矮柱子，全部一样高时的高度就是平均数！",
+            "takeaway": "移多补少不改变总数，平均数 = 总数 ÷ 份数，介于最大值与最小值之间！",
+            "rounds": [
+              {
+                "subtype": "average_level",
+                "ask": "average",
+                "unit": "颗",
+                "items": [
+                  {
+                    "label": "一队",
+                    "value": 3,
+                    "color": "#e06d53"
+                  },
+                  {
+                    "label": "二队",
+                    "value": 7,
+                    "color": "#4c9cd8"
+                  },
+                  {
+                    "label": "三队",
+                    "value": 5,
+                    "color": "#4ca96f"
+                  },
+                  {
+                    "label": "四队",
+                    "value": 9,
+                    "color": "#eda03e"
+                  }
+                ],
+                "prompt": "把 4 支小队收集的星星积木移多补少拉平，平均每队有几颗？",
+                "answer": "6",
+                "choices": [
+                  "5",
+                  "6",
+                  "7"
+                ],
+                "formula": "(3 + 7 + 5 + 9) ÷ 4 = 24 ÷ 4 = 6",
+                "hint": "点较高柱子再点较矮柱子搬积木，或点「一键移多补少拉平」！",
+                "explanation": "总和 24 颗平均分给 4 队，拉平后每队都是 6 颗！"
+              },
+              {
+                "subtype": "average_level",
+                "ask": "average",
+                "unit": "本",
+                "items": [
+                  {
+                    "label": "周一",
+                    "value": 4,
+                    "color": "#4c9cd8"
+                  },
+                  {
+                    "label": "周二",
+                    "value": 8,
+                    "color": "#e06d53"
+                  },
+                  {
+                    "label": "周三",
+                    "value": 6,
+                    "color": "#4ca96f"
+                  },
+                  {
+                    "label": "周四",
+                    "value": 10,
+                    "color": "#8d67c8"
+                  },
+                  {
+                    "label": "周五",
+                    "value": 7,
+                    "color": "#eda03e"
+                  }
+                ],
+                "prompt": "把 5 天阅读的图书本数移多补少拉平，平均每天读几本？",
+                "answer": "7",
+                "choices": [
+                  "6",
+                  "7",
+                  "8"
+                ],
+                "formula": "(4 + 8 + 6 + 10 + 7) ÷ 5 = 35 ÷ 5 = 7",
+                "hint": "5 天总数 35 本，拉平后看看水平线停在刻度几！",
+                "explanation": "35 ÷ 5 = 7，平均每天正好读 7 本！"
+              },
+              {
+                "subtype": "average_level",
+                "ask": "move_count",
+                "unit": "块",
+                "items": [
+                  {
+                    "label": "甲篮",
+                    "value": 11,
+                    "color": "#e06d53"
+                  },
+                  {
+                    "label": "乙篮",
+                    "value": 5,
+                    "color": "#4c9cd8"
+                  },
+                  {
+                    "label": "丙篮",
+                    "value": 8,
+                    "color": "#4ca96f"
+                  }
+                ],
+                "prompt": "把三篮积木移多补少拉平到平均数 8，最少需要移走几块？",
+                "answer": "3",
+                "choices": [
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "formula": "平均数 8，甲篮多出 11 - 8 = 3 块移给乙篮",
+                "hint": "看看超过平均线的积木一共有几块！",
+                "explanation": "甲篮比平均数 8 多出 3 块，把这 3 块移给乙篮就全部拉平了！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g4-avg-04",
+          "title": "跳绳小队移多补少进阶挑战",
+          "subtitle": "挑战大落差数据的移多补少，算清总数、平均数与最少搬运次数！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.bar_line_charts_average",
+              "math.word_problem_sum_diff_mult"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "chart_average"
+            ]
+          },
+          "args": {
+            "mode": "chart_average",
+            "title": "跳绳小队移多补少进阶挑战",
+            "theme": "forest",
+            "intro": "当某一组特别高或特别低时，平均数会被拉高还是拉低？动手拉平看看！",
+            "takeaway": "平均数对极端大数或小数很敏感，求总和再用总和除以份数永远准确！",
+            "rounds": [
+              {
+                "subtype": "average_level",
+                "ask": "average",
+                "unit": "分",
+                "items": [
+                  {
+                    "label": "小智",
+                    "value": 6,
+                    "color": "#4c9cd8"
+                  },
+                  {
+                    "label": "小慧",
+                    "value": 12,
+                    "color": "#e06d53"
+                  },
+                  {
+                    "label": "小朗",
+                    "value": 9,
+                    "color": "#4ca96f"
+                  },
+                  {
+                    "label": "小萌",
+                    "value": 13,
+                    "color": "#eda03e"
+                  }
+                ],
+                "prompt": "把 4 位队员的投篮得分拉平，小队平均每人得几分？",
+                "answer": "10",
+                "choices": [
+                  "9",
+                  "10",
+                  "11"
+                ],
+                "formula": "(6 + 12 + 9 + 13) ÷ 4 = 40 ÷ 4 = 10",
+                "hint": "拉平全部 4 根柱子，看看水平线落在哪！",
+                "explanation": "4 人总分 40 分，40 ÷ 4 = 10 分！"
+              },
+              {
+                "subtype": "average_level",
+                "ask": "move_count",
+                "unit": "个",
+                "items": [
+                  {
+                    "label": "A盒",
+                    "value": 14,
+                    "color": "#e06d53"
+                  },
+                  {
+                    "label": "B盒",
+                    "value": 6,
+                    "color": "#4c9cd8"
+                  },
+                  {
+                    "label": "C盒",
+                    "value": 10,
+                    "color": "#4ca96f"
+                  },
+                  {
+                    "label": "D盒",
+                    "value": 6,
+                    "color": "#8d67c8"
+                  }
+                ],
+                "prompt": "把 4 盒积木拉平到平均数 9，一共需要把多出的几块移给较矮的盒子？",
+                "answer": "6",
+                "choices": [
+                  "5",
+                  "6",
+                  "7"
+                ],
+                "formula": "A盒多 14-9=5 块，C盒多 10-9=1 块，共移 6 块",
+                "hint": "把所有高于平均数 9 的超出部分相加！",
+                "explanation": "A盒多出 5 块、C盒多出 1 块，共移出 6 块补给 B、D 盒！"
+              },
+              {
+                "subtype": "average_level",
+                "ask": "total",
+                "unit": "枚",
+                "items": [
+                  {
+                    "label": "第1组",
+                    "value": 5,
+                    "color": "#4c9cd8"
+                  },
+                  {
+                    "label": "第2组",
+                    "value": 11,
+                    "color": "#e06d53"
+                  },
+                  {
+                    "label": "第3组",
+                    "value": 8,
+                    "color": "#4ca96f"
+                  },
+                  {
+                    "label": "第4组",
+                    "value": 12,
+                    "color": "#eda03e"
+                  }
+                ],
+                "prompt": "把 4 组勋章拉平后每组都是 9 枚，4 组一共有多少枚勋章？",
+                "answer": "36",
+                "choices": [
+                  "32",
+                  "36",
+                  "40"
+                ],
+                "formula": "总数 = 平均数 9 × 4 组 = 36",
+                "hint": "拉平后每组 9 枚，共 4 组，总数等于 9 × 4！",
+                "explanation": "总数 = 5 + 11 + 8 + 12 = 36 枚（也是 9 × 4 = 36）！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g4-gbar-05",
+          "title": "复式条形图：男女生兴趣社团对比",
+          "subtitle": "读懂双色图例，用复式条形图横向对比两组差距与总量！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.bar_line_charts_average"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "chart_average"
+            ]
+          },
+          "args": {
+            "mode": "chart_average",
+            "title": "复式条形图：男女生兴趣社团对比",
+            "theme": "ocean",
+            "intro": "复式条形图把男生和女生画在同一张图里，用不同颜色并排比高低！",
+            "takeaway": "看复式条形图先看清图例颜色，展开差值标尺能一眼找出差距最大的项目！",
+            "rounds": [
+              {
+                "subtype": "grouped_bar",
+                "ask": "max_diff_label",
+                "unit": "人",
+                "series_names": [
+                  "男生",
+                  "女生"
+                ],
+                "categories": [
+                  {
+                    "label": "编程",
+                    "v1": 24,
+                    "v2": 12
+                  },
+                  {
+                    "label": "画画",
+                    "v1": 10,
+                    "v2": 26
+                  },
+                  {
+                    "label": "足球",
+                    "v1": 28,
+                    "v2": 10
+                  },
+                  {
+                    "label": "合唱",
+                    "v1": 14,
+                    "v2": 20
+                  }
+                ],
+                "prompt": "展开差值标尺对比男女生社团人数，哪个社团男女人数相差最大？",
+                "answer": "足球",
+                "choices": [
+                  "编程",
+                  "画画",
+                  "足球"
+                ],
+                "formula": "足球差 |28-10|=18 > 画画差 16 > 编程差 12 > 合唱差 6",
+                "hint": "点「展开差值标尺」，看哪一组上面标注的差值最大！",
+                "explanation": "足球社男生 28 人、女生 10 人，相差 18 人为最大！"
+              },
+              {
+                "subtype": "grouped_bar",
+                "ask": "max_sum_label",
+                "unit": "人",
+                "series_names": [
+                  "男生",
+                  "女生"
+                ],
+                "categories": [
+                  {
+                    "label": "编程",
+                    "v1": 24,
+                    "v2": 12
+                  },
+                  {
+                    "label": "画画",
+                    "v1": 10,
+                    "v2": 26
+                  },
+                  {
+                    "label": "足球",
+                    "v1": 28,
+                    "v2": 10
+                  },
+                  {
+                    "label": "合唱",
+                    "v1": 14,
+                    "v2": 20
+                  }
+                ],
+                "prompt": "把每个社团的男女生合起来，哪个社团总人数最多？",
+                "answer": "足球",
+                "choices": [
+                  "画画",
+                  "足球",
+                  "合唱"
+                ],
+                "formula": "足球 38 > 编程 36 = 画画 36 > 合唱 34",
+                "hint": "把每组的蓝柱和橙柱相加比大小！",
+                "explanation": "足球社 28 + 10 = 38 人，总人数最多！"
+              },
+              {
+                "subtype": "grouped_bar",
+                "ask": "total_diff",
+                "unit": "人",
+                "series_names": [
+                  "男生",
+                  "女生"
+                ],
+                "categories": [
+                  {
+                    "label": "编程",
+                    "v1": 24,
+                    "v2": 12
+                  },
+                  {
+                    "label": "画画",
+                    "v1": 10,
+                    "v2": 26
+                  },
+                  {
+                    "label": "足球",
+                    "v1": 28,
+                    "v2": 10
+                  },
+                  {
+                    "label": "合唱",
+                    "v1": 14,
+                    "v2": 20
+                  }
+                ],
+                "prompt": "四个社团的男生总人次与女生总人次相差多少？",
+                "answer": "8",
+                "choices": [
+                  "6",
+                  "8",
+                  "10"
+                ],
+                "formula": "男生合计 76 - 女生合计 68 = 8",
+                "hint": "点「查看双组合计」，用男生总数减女生总数！",
+                "explanation": "男生总计 76 人次，女生总计 68 人次，相差 8 人次！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g4-gbar-06",
+          "title": "复式条形图：书香班级借阅统计与均值",
+          "subtitle": "计算复式条形图中两个班级的总借阅量与月均借阅本数！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.bar_line_charts_average"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "chart_average"
+            ]
+          },
+          "args": {
+            "mode": "chart_average",
+            "title": "复式条形图：书香班级借阅统计与均值",
+            "theme": "meadow",
+            "intro": "比较四(1)班和四(2)班连续 4 个月的图书借阅量，算算谁更爱读书！",
+            "takeaway": "结合复式条形图与平均数，既能比单月也能看整体平均水平！",
+            "rounds": [
+              {
+                "subtype": "grouped_bar",
+                "ask": "series1_total",
+                "unit": "本",
+                "series_names": [
+                  "四(1)班",
+                  "四(2)班"
+                ],
+                "categories": [
+                  {
+                    "label": "三月",
+                    "v1": 30,
+                    "v2": 25
+                  },
+                  {
+                    "label": "四月",
+                    "v1": 35,
+                    "v2": 40
+                  },
+                  {
+                    "label": "五月",
+                    "v1": 45,
+                    "v2": 35
+                  },
+                  {
+                    "label": "六月",
+                    "v1": 50,
+                    "v2": 40
+                  }
+                ],
+                "prompt": "查看双组合计，四(1)班这四个月一共借阅了多少本图书？",
+                "answer": "160",
+                "choices": [
+                  "140",
+                  "160",
+                  "170"
+                ],
+                "formula": "30 + 35 + 45 + 50 = 160",
+                "hint": "点「查看双组合计」核对四(1)班总借阅量！",
+                "explanation": "四(1)班四个月合计借阅 160 本！"
+              },
+              {
+                "subtype": "grouped_bar",
+                "ask": "series1_avg",
+                "unit": "本",
+                "series_names": [
+                  "四(1)班",
+                  "四(2)班"
+                ],
+                "categories": [
+                  {
+                    "label": "三月",
+                    "v1": 30,
+                    "v2": 25
+                  },
+                  {
+                    "label": "四月",
+                    "v1": 35,
+                    "v2": 40
+                  },
+                  {
+                    "label": "五月",
+                    "v1": 45,
+                    "v2": 35
+                  },
+                  {
+                    "label": "六月",
+                    "v1": 50,
+                    "v2": 40
+                  }
+                ],
+                "prompt": "四(1)班平均每个月借阅多少本图书？",
+                "answer": "40",
+                "choices": [
+                  "35",
+                  "40",
+                  "45"
+                ],
+                "formula": "160 ÷ 4 = 40",
+                "hint": "用四(1)班四个月总数 160 除以 4 个月！",
+                "explanation": "160 ÷ 4 = 40 本，四(1)班月均借阅 40 本！"
+              },
+              {
+                "subtype": "grouped_bar",
+                "ask": "series2_avg",
+                "unit": "本",
+                "series_names": [
+                  "四(1)班",
+                  "四(2)班"
+                ],
+                "categories": [
+                  {
+                    "label": "三月",
+                    "v1": 30,
+                    "v2": 25
+                  },
+                  {
+                    "label": "四月",
+                    "v1": 35,
+                    "v2": 40
+                  },
+                  {
+                    "label": "五月",
+                    "v1": 45,
+                    "v2": 35
+                  },
+                  {
+                    "label": "六月",
+                    "v1": 50,
+                    "v2": 40
+                  }
+                ],
+                "prompt": "四(2)班平均每个月借阅多少本图书？",
+                "answer": "35",
+                "choices": [
+                  "30",
+                  "35",
+                  "40"
+                ],
+                "formula": "(25 + 40 + 35 + 40) ÷ 4 = 140 ÷ 4 = 35",
+                "hint": "四(2)班总计 140 本，除以 4 个月！",
+                "explanation": "140 ÷ 4 = 35 本，四(2)班月均借阅 35 本！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g4-line-07",
+          "title": "折线统计图：气温变化与趋势追踪",
+          "subtitle": "逐段描出折线看斜率，找出上升最快、下降最快区间与温差极差！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.bar_line_charts_average"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "chart_average"
+            ]
+          },
+          "args": {
+            "mode": "chart_average",
+            "title": "折线统计图：气温变化与趋势追踪",
+            "theme": "ocean",
+            "intro": "折线越陡代表变化越快！点按钮描出整条折线，看看哪段变化最剧烈！",
+            "takeaway": "折线统计图不仅显示数量多少，更擅长清晰展示随时间增减的变化趋势！",
+            "rounds": [
+              {
+                "subtype": "line_trend",
+                "ask": "max_rise_interval",
+                "unit": "℃",
+                "points": [
+                  {
+                    "label": "周一",
+                    "value": 16
+                  },
+                  {
+                    "label": "周二",
+                    "value": 18
+                  },
+                  {
+                    "label": "周三",
+                    "value": 25
+                  },
+                  {
+                    "label": "周四",
+                    "value": 23
+                  },
+                  {
+                    "label": "周五",
+                    "value": 26
+                  }
+                ],
+                "prompt": "描出这周每日气温折线图，哪相邻两天之间升温幅度最大？",
+                "answer": "周二→周三",
+                "choices": [
+                  "周一→周二",
+                  "周二→周三",
+                  "周四→周五"
+                ],
+                "formula": "周二→周三上升 25 - 18 = +7℃，涨幅最大",
+                "hint": "点「描出完整折线与增减幅」，找绿色数字最大的那一段！",
+                "explanation": "周二 18℃ 升到周三 25℃，上升 7℃ 为最大升幅！"
+              },
+              {
+                "subtype": "line_trend",
+                "ask": "range_diff",
+                "unit": "℃",
+                "points": [
+                  {
+                    "label": "周一",
+                    "value": 16
+                  },
+                  {
+                    "label": "周二",
+                    "value": 18
+                  },
+                  {
+                    "label": "周三",
+                    "value": 25
+                  },
+                  {
+                    "label": "周四",
+                    "value": 23
+                  },
+                  {
+                    "label": "周五",
+                    "value": 26
+                  }
+                ],
+                "prompt": "这五天里最高气温与最低气温相差多少℃（极差）？",
+                "answer": "10",
+                "choices": [
+                  "8",
+                  "10",
+                  "12"
+                ],
+                "formula": "最高 26℃ - 最低 16℃ = 10℃",
+                "hint": "用折线最高点 26 减去最低点 16！",
+                "explanation": "最高 26℃（周五）减去最低 16℃（周一）等于 10℃！"
+              },
+              {
+                "subtype": "line_trend",
+                "ask": "max_drop_interval",
+                "unit": "℃",
+                "points": [
+                  {
+                    "label": "8时",
+                    "value": 20
+                  },
+                  {
+                    "label": "12时",
+                    "value": 28
+                  },
+                  {
+                    "label": "16时",
+                    "value": 26
+                  },
+                  {
+                    "label": "20时",
+                    "value": 19
+                  },
+                  {
+                    "label": "24时",
+                    "value": 15
+                  }
+                ],
+                "prompt": "观察一天气温变化折线，哪段时间内降温最快？",
+                "answer": "16时→20时",
+                "choices": [
+                  "12时→16时",
+                  "16时→20时",
+                  "20时→24时"
+                ],
+                "formula": "16时→20时下降 26 - 19 = 7℃，降幅最大",
+                "hint": "找红色负值绝对值最大的下降线段！",
+                "explanation": "16时到20时气温从 26℃ 降到 19℃，降幅 7℃ 最大！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 110,
+      "title": "统计概率工坊 ② · 概率转盘涂色与随机试验模拟器（G5）",
+      "lessons": [
+        {
+          "id": "dcl-g5-prob-01",
+          "title": "一定、可能、不可能：魔法摸球袋",
+          "subtitle": "往透明摸球袋配球并连摸 20 次，直观区分确定事件与随机事件！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "prob_spinner"
+            ]
+          },
+          "args": {
+            "mode": "prob_spinner",
+            "title": "一定、可能、不可能：魔法摸球袋",
+            "theme": "ocean",
+            "intro": "往袋子里装彩球再反复试摸，看看什么叫「一定」「不可能」和「可能」！",
+            "takeaway": "全是目标球时一定摸到（概率1）；一个也没有时不可能摸到（概率0）；混装时可能摸到！",
+            "rounds": [
+              {
+                "subtype": "certainty_bag",
+                "ask": "certainty",
+                "total_balls": 6,
+                "target_count": 6,
+                "target_name": "红球",
+                "other_name": "蓝球",
+                "target_color": "#e05a47",
+                "other_color": "#4c9cd8",
+                "prompt": "袋子里装满 6 个红球、0 个蓝球，任意摸 1 个球，摸到红球属于什么事件？",
+                "answer": "一定",
+                "choices": [
+                  "一定",
+                  "可能",
+                  "不可能"
+                ],
+                "formula": "红球占比 6/6 = 1，必然发生（一定）",
+                "hint": "点「按题目配球」再点「连摸 20 次」，看看每次摸到什么球！",
+                "explanation": "袋里全是红球，无论摸多少次都 100% 摸到红球，属于「一定」事件！"
+              },
+              {
+                "subtype": "certainty_bag",
+                "ask": "certainty",
+                "total_balls": 6,
+                "target_count": 0,
+                "target_name": "红球",
+                "other_name": "蓝球",
+                "target_color": "#e05a47",
+                "other_color": "#4c9cd8",
+                "prompt": "袋子里有 0 个红球、6 个蓝球，任意摸 1 个球，摸到红球属于什么事件？",
+                "answer": "不可能",
+                "choices": [
+                  "一定",
+                  "可能",
+                  "不可能"
+                ],
+                "formula": "红球占比 0/6 = 0，不可能发生",
+                "hint": "配好 6 个蓝球后连摸 20 次看看红球命中几次！",
+                "explanation": "袋里一个红球都没有，命中率恒为 0%，属于「不可能」事件！"
+              },
+              {
+                "subtype": "certainty_bag",
+                "ask": "certainty",
+                "total_balls": 6,
+                "target_count": 2,
+                "target_name": "红球",
+                "other_name": "蓝球",
+                "target_color": "#e05a47",
+                "other_color": "#4c9cd8",
+                "prompt": "袋子里有 2 个红球和 4 个蓝球，任意摸 1 个球，摸到红球属于什么事件？",
+                "answer": "可能",
+                "choices": [
+                  "一定",
+                  "可能",
+                  "不可能"
+                ],
+                "formula": "0 < 2/6 < 1，可能发生也可能不发生",
+                "hint": "配好 2 红 4 蓝后连摸 20 次，观察两种球是否都会出现！",
+                "explanation": "既有红球又有蓝球，摸到红球是「可能」事件！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g5-prob-02",
+          "title": "设计摸球袋：用球数精准控制概率",
+          "subtitle": "按目标可能性反推袋中红球个数，并计算摸球的理论分数概率！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "prob_spinner"
+            ]
+          },
+          "args": {
+            "mode": "prob_spinner",
+            "title": "设计摸球袋：用球数精准控制概率",
+            "theme": "meadow",
+            "intro": "轮到你当游戏设计师！给摸球袋精确配球并算一算理论概率！",
+            "takeaway": "摸到某色球的概率 = 该色球个数 ÷ 袋内总球数，再约成最简分数！",
+            "rounds": [
+              {
+                "subtype": "certainty_bag",
+                "ask": "prob_fraction",
+                "total_balls": 8,
+                "target_count": 2,
+                "target_name": "金球",
+                "other_name": "银球",
+                "target_color": "#eda03e",
+                "other_color": "#8b9cb0",
+                "prompt": "8 个球里装入 2 个金球和 6 个银球，连摸 20 次体验后，摸到金球的理论概率是多少？",
+                "answer": "1/4",
+                "choices": [
+                  "1/8",
+                  "1/4",
+                  "1/2"
+                ],
+                "formula": "2 ÷ 8 = 2/8 = 1/4",
+                "hint": "配好 2 金 6 银试摸后，把 2/8 约分成最简分数！",
+                "explanation": "2/8 分子分母同除以 2 得到最简概率 1/4！"
+              },
+              {
+                "subtype": "certainty_bag",
+                "ask": "prob_fraction",
+                "total_balls": 10,
+                "target_count": 6,
+                "target_name": "红球",
+                "other_name": "白球",
+                "target_color": "#e05a47",
+                "other_color": "#7b9bb8",
+                "prompt": "10 个球里放 6 个红球和 4 个白球，摸到红球的理论最简概率是多少？",
+                "answer": "3/5",
+                "choices": [
+                  "2/5",
+                  "3/5",
+                  "3/4"
+                ],
+                "formula": "6 ÷ 10 = 6/10 = 3/5",
+                "hint": "把 6/10 约分！",
+                "explanation": "6/10 约分后等于 3/5（60%）！"
+              },
+              {
+                "subtype": "certainty_bag",
+                "ask": "target_count",
+                "total_balls": 12,
+                "target_count": 3,
+                "target_name": "幸运绿球",
+                "other_name": "普通球",
+                "target_color": "#4ca96f",
+                "other_color": "#94a3b8",
+                "prompt": "要让 12 个球的袋子摸到幸运绿球的概率恰好是 1/4，袋里应放几个绿球？",
+                "answer": "3",
+                "choices": [
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "formula": "12 × 1/4 = 3 个",
+                "hint": "12 的四分之一是多少？配好球并试摸验证！",
+                "explanation": "12 × 1/4 = 3 个绿球，3/12 = 1/4！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g5-spin-03",
+          "title": "幸运转盘涂色：一半与四分之一",
+          "subtitle": "点击扇区亲手涂色，再试转 1 次与连转 20 次看频率如何逼近理论概率！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "prob_spinner"
+            ]
+          },
+          "args": {
+            "mode": "prob_spinner",
+            "title": "幸运转盘涂色：一半与四分之一",
+            "theme": "ocean",
+            "intro": "点击转盘上的等分扇区涂上中奖颜色，再转一转看大数定律的神奇现象！",
+            "takeaway": "等分转盘上，中奖概率只看涂色格数占总格数的比例，跟扇区是否连在一起无关！",
+            "rounds": [
+              {
+                "subtype": "spinner_paint",
+                "ask": "prob_fraction",
+                "sectors": 4,
+                "target_count": 2,
+                "target_name": "金色中奖区",
+                "target_color": "#f3a833",
+                "prompt": "给 4 等分转盘涂上 2 格金色并试转观察，停在金色区的最简概率是多少？",
+                "answer": "1/2",
+                "choices": [
+                  "1/4",
+                  "1/2",
+                  "3/4"
+                ],
+                "formula": "2 ÷ 4 = 2/4 = 1/2",
+                "hint": "点击任意 2 个扇区涂成金色，再点「试转 1 次」或「连转 20 次」！",
+                "explanation": "4 格占 2 格正好是一半，概率为 1/2！"
+              },
+              {
+                "subtype": "spinner_paint",
+                "ask": "prob_fraction",
+                "sectors": 8,
+                "target_count": 2,
+                "target_name": "金色中奖区",
+                "target_color": "#f3a833",
+                "prompt": "给 8 等分转盘涂上 2 格金色并连转 20 次，理论最简概率是多少？",
+                "answer": "1/4",
+                "choices": [
+                  "1/8",
+                  "1/4",
+                  "1/3"
+                ],
+                "formula": "2 ÷ 8 = 2/8 = 1/4",
+                "hint": "涂好 2 格并试转后，把 2/8 约分成最简分数！",
+                "explanation": "2/8 约分为 1/4（25%），多转几次实测频率会围绕 25% 波动！"
+              },
+              {
+                "subtype": "spinner_paint",
+                "ask": "target_count",
+                "sectors": 8,
+                "target_count": 6,
+                "target_name": "蓝色幸运区",
+                "target_color": "#4c9cd8",
+                "prompt": "要让 8 等分转盘停在蓝色区的概率为 3/4，需要涂满几格？",
+                "answer": "6",
+                "choices": [
+                  "4",
+                  "5",
+                  "6"
+                ],
+                "formula": "8 × 3/4 = 6 格",
+                "hint": "把 3/4 扩分成 8 分之几！",
+                "explanation": "3/4 = 6/8，需要涂满 6 格蓝色！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g5-spin-04",
+          "title": "六格与九格转盘：三分之一与三分之二",
+          "subtitle": "在 6 等分与 9 等分转盘上涂色并试验，熟练约分算出最简分数概率！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "prob_spinner"
+            ]
+          },
+          "args": {
+            "mode": "prob_spinner",
+            "title": "六格与九格转盘：三分之一与三分之二",
+            "theme": "forest",
+            "intro": "不同总格数的转盘也能做出完全相同的概率！动手涂色约分看看！",
+            "takeaway": "2/6 = 3/9 = 1/3，只要涂色格数占总格数的比值相等，中奖可能性就完全一样！",
+            "rounds": [
+              {
+                "subtype": "spinner_paint",
+                "ask": "prob_fraction",
+                "sectors": 6,
+                "target_count": 2,
+                "target_name": "翠绿区",
+                "target_color": "#4ca96f",
+                "prompt": "6 等分转盘涂 2 格翠绿区并试转，指针停在翠绿区的最简概率是多少？",
+                "answer": "1/3",
+                "choices": [
+                  "1/6",
+                  "1/3",
+                  "1/2"
+                ],
+                "formula": "2 ÷ 6 = 2/6 = 1/3",
+                "hint": "涂好 2 格并试转，把 2/6 约分！",
+                "explanation": "2/6 分子分母同除以 2 得 1/3！"
+              },
+              {
+                "subtype": "spinner_paint",
+                "ask": "prob_fraction",
+                "sectors": 9,
+                "target_count": 6,
+                "target_name": "珊瑚区",
+                "target_color": "#e06d53",
+                "prompt": "9 等分转盘涂 6 格珊瑚区并连转 20 次，停在珊瑚区的最简概率是多少？",
+                "answer": "2/3",
+                "choices": [
+                  "1/3",
+                  "2/3",
+                  "5/9"
+                ],
+                "formula": "6 ÷ 9 = 6/9 = 2/3",
+                "hint": "6 和 9 的最大公因数是 3，约分得到最简分数！",
+                "explanation": "6/9 约分后等于 2/3！"
+              },
+              {
+                "subtype": "spinner_paint",
+                "ask": "target_count",
+                "sectors": 9,
+                "target_count": 3,
+                "target_name": "紫星区",
+                "target_color": "#8d67c8",
+                "prompt": "要让 9 等分转盘的中奖概率恰好是 1/3，应涂色几格？",
+                "answer": "3",
+                "choices": [
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "formula": "9 × 1/3 = 3 格",
+                "hint": "9 格平均分成 3 份，每份几格？",
+                "explanation": "9 × 1/3 = 3 格，3/9 = 1/3！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g5-spin-05",
+          "title": "十格与十二格转盘：大数实验逼近概率",
+          "subtitle": "在 10 格与 12 格转盘上连转 20 次，感受频率向理论概率收敛的魅力！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability",
+              "math.bar_line_charts_average"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "prob_spinner"
+            ]
+          },
+          "args": {
+            "mode": "prob_spinner",
+            "title": "十格与十二格转盘：大数实验逼近概率",
+            "theme": "night",
+            "intro": "单次转动充满偶然，但连转 20 次、40 次后，实测频率会悄悄贴近理论概率！",
+            "takeaway": "大数规律告诉我们：试验次数越多，频率越稳定在理论概率附近！",
+            "rounds": [
+              {
+                "subtype": "spinner_paint",
+                "ask": "prob_fraction",
+                "sectors": 10,
+                "target_count": 4,
+                "target_name": "星光区",
+                "target_color": "#f3a833",
+                "prompt": "10 等分转盘涂 4 格星光区并连转 20 次，停在星光区的理论最简概率是？",
+                "answer": "2/5",
+                "choices": [
+                  "1/5",
+                  "2/5",
+                  "3/5"
+                ],
+                "formula": "4 ÷ 10 = 4/10 = 2/5",
+                "hint": "涂好 4 格并连转 20 次，把 4/10 约分！",
+                "explanation": "4/10 约分为 2/5（40%）！"
+              },
+              {
+                "subtype": "spinner_paint",
+                "ask": "prob_fraction",
+                "sectors": 12,
+                "target_count": 9,
+                "target_name": "宝石区",
+                "target_color": "#4c9cd8",
+                "prompt": "12 等分转盘涂 9 格宝石区并连转 20 次，停在宝石区的最简概率是？",
+                "answer": "3/4",
+                "choices": [
+                  "2/3",
+                  "3/4",
+                  "5/6"
+                ],
+                "formula": "9 ÷ 12 = 9/12 = 3/4",
+                "hint": "9 和 12 同除以最大公因数 3！",
+                "explanation": "9/12 = 3/4（75%）！"
+              },
+              {
+                "subtype": "spinner_paint",
+                "ask": "prob_fraction",
+                "sectors": 12,
+                "target_count": 4,
+                "target_name": "彩虹区",
+                "target_color": "#e06d53",
+                "prompt": "12 等分转盘涂 4 格彩虹区并连转 20 次，停在彩虹区的最简概率是？",
+                "answer": "1/3",
+                "choices": [
+                  "1/4",
+                  "1/3",
+                  "5/12"
+                ],
+                "formula": "4 ÷ 12 = 4/12 = 1/3",
+                "hint": "4 占 12 格的几分之几？",
+                "explanation": "4/12 约分后等于 1/3！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g5-fair-06",
+          "title": "公平裁判所：这个转盘游戏公平吗？",
+          "subtitle": "连转 20 次对比甲乙胜率，用概率严格裁决游戏规则是否公平！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "prob_spinner"
+            ]
+          },
+          "args": {
+            "mode": "prob_spinner",
+            "title": "公平裁判所：这个转盘游戏公平吗？",
+            "theme": "ocean",
+            "intro": "甲乙两人用转盘决定胜负，只有双方获胜概率完全相等，游戏才公平！",
+            "takeaway": "判断游戏公不公平不能只看一两次输赢，要严格比较双方获胜的理论概率是否相等！",
+            "rounds": [
+              {
+                "subtype": "fair_game",
+                "ask": "fairness",
+                "total_sectors": 8,
+                "player_a_count": 4,
+                "player_b_count": 4,
+                "player_a_name": "甲",
+                "player_b_name": "乙",
+                "prompt": "8 等分转盘中甲占 4 格、乙占 4 格，连转 20 次检验后，这个游戏公平吗？",
+                "answer": "公平",
+                "choices": [
+                  "公平",
+                  "不公平，甲更容易赢",
+                  "不公平，乙更容易赢"
+                ],
+                "formula": "甲 4/8 = 1/2，乙 4/8 = 1/2，概率相等 → 公平",
+                "hint": "点「连转 20 次检验公平」，再比较甲乙格数！",
+                "explanation": "甲乙各占 4/8 = 1/2，获胜概率完全相等，游戏公平！"
+              },
+              {
+                "subtype": "fair_game",
+                "ask": "fairness",
+                "total_sectors": 8,
+                "player_a_count": 5,
+                "player_b_count": 3,
+                "player_a_name": "甲",
+                "player_b_name": "乙",
+                "prompt": "8 等分转盘中甲占 5 格、乙占 3 格，连转 20 次后判断规则是否公平？",
+                "answer": "不公平，甲更容易赢",
+                "choices": [
+                  "公平",
+                  "不公平，甲更容易赢",
+                  "不公平，乙更容易赢"
+                ],
+                "formula": "甲 5/8 > 乙 3/8，不公平，甲更容易赢",
+                "hint": "比较 5/8 和 3/8 谁更大！",
+                "explanation": "甲胜率 5/8 大于乙胜率 3/8，不公平且甲更容易赢！"
+              },
+              {
+                "subtype": "fair_game",
+                "ask": "fairness",
+                "total_sectors": 10,
+                "player_a_count": 3,
+                "player_b_count": 5,
+                "player_a_name": "甲",
+                "player_b_name": "乙",
+                "prompt": "10 等分转盘中甲占 3 格、乙占 5 格（另 2 格平局），规则公平吗？",
+                "answer": "不公平，乙更容易赢",
+                "choices": [
+                  "公平",
+                  "不公平，甲更容易赢",
+                  "不公平，乙更容易赢"
+                ],
+                "formula": "乙 5/10 = 1/2 > 甲 3/10，不公平，乙更容易赢",
+                "hint": "哪怕有平局格，也要比较甲乙各自赢的概率大小！",
+                "explanation": "乙胜率 5/10 大于甲胜率 3/10，不公平且乙更容易赢！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g5-fair-07",
+          "title": "公平性进阶：精算双方最简胜率",
+          "subtitle": "存在平局空白扇区时，精确求出甲、乙各自获胜的最简分数概率！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "prob_spinner"
+            ]
+          },
+          "args": {
+            "mode": "prob_spinner",
+            "title": "公平性进阶：精算双方最简胜率",
+            "theme": "meadow",
+            "intro": "当转盘上还有“平局重转”区域时，依然按 总格数 为分母精算各方胜率！",
+            "takeaway": "平局格一样占据等分面积，单次转动中各玩家胜率等于各自扇区数除以转盘总格数！",
+            "rounds": [
+              {
+                "subtype": "fair_game",
+                "ask": "prob_a",
+                "total_sectors": 12,
+                "player_a_count": 4,
+                "player_b_count": 4,
+                "player_a_name": "小蓝",
+                "player_b_name": "小红",
+                "prompt": "12 等分转盘中小蓝占 4 格、小红占 4 格、平局 4 格，单次转动小蓝获胜概率是？",
+                "answer": "1/3",
+                "choices": [
+                  "1/4",
+                  "1/3",
+                  "1/2"
+                ],
+                "formula": "4 ÷ 12 = 4/12 = 1/3",
+                "hint": "先连转 20 次实验，再把 4/12 约分！",
+                "explanation": "小蓝占 4/12 = 1/3，且与小红相等所以规则公平！"
+              },
+              {
+                "subtype": "fair_game",
+                "ask": "prob_b",
+                "total_sectors": 10,
+                "player_a_count": 2,
+                "player_b_count": 6,
+                "player_a_name": "小蓝",
+                "player_b_name": "小红",
+                "prompt": "10 等分转盘中小蓝占 2 格、小红占 6 格，单次转动小红获胜的最简概率是？",
+                "answer": "3/5",
+                "choices": [
+                  "1/5",
+                  "2/5",
+                  "3/5"
+                ],
+                "formula": "6 ÷ 10 = 6/10 = 3/5",
+                "hint": "用小红占的 6 格除以总格数 10 并约分！",
+                "explanation": "小红占 6/10 = 3/5！"
+              },
+              {
+                "subtype": "fair_game",
+                "ask": "fairness",
+                "total_sectors": 9,
+                "player_a_count": 3,
+                "player_b_count": 3,
+                "player_a_name": "小蓝",
+                "player_b_name": "小红",
+                "prompt": "9 等分转盘中小蓝 3 格、小红 3 格、平局 3 格，这个游戏公平吗？",
+                "answer": "公平",
+                "choices": [
+                  "公平",
+                  "不公平，小蓝更容易赢",
+                  "不公平，小红更容易赢"
+                ],
+                "formula": "小蓝 3/9 = 1/3，小红 3/9 = 1/3，规则公平",
+                "hint": "双方都占 3/9 = 1/3，机会均等！",
+                "explanation": "尽管有 3 格平局，但双方赢的概率都是 1/3，游戏完全公平！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 111,
+      "title": "统计概率工坊 ③ · 容斥韦恩图与搭配计数树（G4–G5）",
+      "lessons": [
+        {
+          "id": "dcl-g4-venn-01",
+          "title": "动物运动会：把小动物放进韦恩图",
+          "subtitle": "把贴纸放进双圈韦恩图的仅A、重叠交集与仅B区，亲眼见证容斥原理！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability",
+              "math.counting_add_mul_principle"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "venn_combo"
+            ]
+          },
+          "args": {
+            "mode": "venn_combo",
+            "title": "动物运动会：把小动物放进韦恩图",
+            "theme": "forest",
+            "intro": "有的小动物既会游泳又会跑步！把它们放进双圈韦恩图，别重复数哦！",
+            "takeaway": "中间重叠区同时属于两个圆圈，求总动物数时必须用 |A| + |B| - |A∩B|！",
+            "rounds": [
+              {
+                "subtype": "venn_place",
+                "ask": "union",
+                "label_a": "游泳队",
+                "label_b": "跑步队",
+                "stickers": [
+                  {
+                    "id": "a1",
+                    "name": "小鱼",
+                    "region": "only_a",
+                    "clue": "只会游泳"
+                  },
+                  {
+                    "id": "a2",
+                    "name": "海豚",
+                    "region": "only_a",
+                    "clue": "只会游泳"
+                  },
+                  {
+                    "id": "a3",
+                    "name": "小鸭",
+                    "region": "both",
+                    "clue": "会游泳也会跑步"
+                  },
+                  {
+                    "id": "a4",
+                    "name": "青蛙",
+                    "region": "both",
+                    "clue": "会游泳也会跑步"
+                  },
+                  {
+                    "id": "a5",
+                    "name": "小鹿",
+                    "region": "only_b",
+                    "clue": "只会跑步"
+                  },
+                  {
+                    "id": "a6",
+                    "name": "猎豹",
+                    "region": "only_b",
+                    "clue": "只会跑步"
+                  }
+                ],
+                "prompt": "把 6 只小动物贴纸放进韦恩图对应区域，游泳队 4 只、跑步队 4 只，两队合起来一共几只动物？",
+                "answer": "6",
+                "choices": [
+                  "6",
+                  "7",
+                  "8"
+                ],
+                "formula": "4 + 4 - 2 = 6",
+                "hint": "点贴纸再点对应区域按钮（或一键归位），注意小鸭和青蛙在中间重叠区！",
+                "explanation": "游泳 4 + 跑步 4 - 两项都会的 2 只 = 6 只！"
+              },
+              {
+                "subtype": "venn_place",
+                "ask": "intersection",
+                "label_a": "画画社",
+                "label_b": "航模社",
+                "stickers": [
+                  {
+                    "id": "b1",
+                    "name": "小星",
+                    "region": "only_a",
+                    "clue": "只报画画社"
+                  },
+                  {
+                    "id": "b2",
+                    "name": "小宇",
+                    "region": "both",
+                    "clue": "画画和航模都报了"
+                  },
+                  {
+                    "id": "b3",
+                    "name": "小乐",
+                    "region": "both",
+                    "clue": "画画和航模都报了"
+                  },
+                  {
+                    "id": "b4",
+                    "name": "小辰",
+                    "region": "both",
+                    "clue": "画画和航模都报了"
+                  },
+                  {
+                    "id": "b5",
+                    "name": "小安",
+                    "region": "only_b",
+                    "clue": "只报航模社"
+                  }
+                ],
+                "prompt": "把 5 位同学放进韦恩图，同时参加画画社和航模社（重叠交集）的有几人？",
+                "answer": "3",
+                "choices": [
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "formula": "交集 |A∩B| = 3 人",
+                "hint": "数一数放进中间重叠区里有几位同学！",
+                "explanation": "小宇、小乐、小辰 3 人同时参加了两个社团！"
+              },
+              {
+                "subtype": "venn_place",
+                "ask": "only_a",
+                "label_a": "围棋组",
+                "label_b": "朗诵组",
+                "stickers": [
+                  {
+                    "id": "c1",
+                    "name": "甲",
+                    "region": "only_a",
+                    "clue": "只参加围棋"
+                  },
+                  {
+                    "id": "c2",
+                    "name": "乙",
+                    "region": "only_a",
+                    "clue": "只参加围棋"
+                  },
+                  {
+                    "id": "c3",
+                    "name": "丙",
+                    "region": "only_a",
+                    "clue": "只参加围棋"
+                  },
+                  {
+                    "id": "c4",
+                    "name": "丁",
+                    "region": "both",
+                    "clue": "围棋和朗诵都参加"
+                  },
+                  {
+                    "id": "c5",
+                    "name": "戊",
+                    "region": "only_b",
+                    "clue": "只参加朗诵"
+                  }
+                ],
+                "prompt": "放好贴纸后，只参加围棋组、没参加朗诵组的有几人？",
+                "answer": "3",
+                "choices": [
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "formula": "仅围棋 = 围棋总人数 4 - 重叠 1 = 3",
+                "hint": "只看左圈不含中间重叠区的部分！",
+                "explanation": "甲、乙、丙 3 人只参加了围棋组！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g4-venn-02",
+          "title": "带圈外的韦恩图：全班总人数清点",
+          "subtitle": "加入“两项都不参加”的圈外区域，精准分清四块互斥区域！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "venn_combo"
+            ]
+          },
+          "args": {
+            "mode": "venn_combo",
+            "title": "带圈外的韦恩图：全班总人数清点",
+            "theme": "meadow",
+            "intro": "有些同学两项都没报名，他们要站在双圈外面！分清四块区域就能算全班总数！",
+            "takeaway": "全班总人数 = 仅A + 重叠 + 仅B + 圈外 = (|A| + |B| - |A∩B|) + 圈外！",
+            "rounds": [
+              {
+                "subtype": "venn_place",
+                "ask": "total",
+                "label_a": "合唱",
+                "label_b": "舞蹈",
+                "stickers": [
+                  {
+                    "id": "d1",
+                    "name": "圆圆",
+                    "region": "only_a",
+                    "clue": "只报合唱"
+                  },
+                  {
+                    "id": "d2",
+                    "name": "方方",
+                    "region": "only_a",
+                    "clue": "只报合唱"
+                  },
+                  {
+                    "id": "d3",
+                    "name": "甜甜",
+                    "region": "both",
+                    "clue": "合唱舞蹈都报"
+                  },
+                  {
+                    "id": "d4",
+                    "name": "果果",
+                    "region": "only_b",
+                    "clue": "只报舞蹈"
+                  },
+                  {
+                    "id": "d5",
+                    "name": "豆豆",
+                    "region": "outside",
+                    "clue": "两项都没报"
+                  },
+                  {
+                    "id": "d6",
+                    "name": "皮皮",
+                    "region": "outside",
+                    "clue": "两项都没报"
+                  }
+                ],
+                "prompt": "把 6 位同学放进韦恩图（含圈外区），这个小组一共有多少人？",
+                "answer": "6",
+                "choices": [
+                  "4",
+                  "6",
+                  "7"
+                ],
+                "formula": "圈内 (3+2-1)=4 人 + 圈外 2 人 = 6 人",
+                "hint": "豆豆和皮皮要放进「圈外（都不参加）」区域！",
+                "explanation": "圈内 4 人加上圈外 2 人，一共 6 人！"
+              },
+              {
+                "subtype": "venn_place",
+                "ask": "outside",
+                "label_a": "篮球",
+                "label_b": "乒乓",
+                "stickers": [
+                  {
+                    "id": "e1",
+                    "name": "一明",
+                    "region": "only_a",
+                    "clue": "只打篮球"
+                  },
+                  {
+                    "id": "e2",
+                    "name": "二亮",
+                    "region": "both",
+                    "clue": "篮球乒乓都打"
+                  },
+                  {
+                    "id": "e3",
+                    "name": "三强",
+                    "region": "only_b",
+                    "clue": "只打乒乓"
+                  },
+                  {
+                    "id": "e4",
+                    "name": "四文",
+                    "region": "only_b",
+                    "clue": "只打乒乓"
+                  },
+                  {
+                    "id": "e5",
+                    "name": "五静",
+                    "region": "outside",
+                    "clue": "两项都不打"
+                  }
+                ],
+                "prompt": "放好贴纸后，两项球类运动都不参加（圈外）的有几人？",
+                "answer": "1",
+                "choices": [
+                  "1",
+                  "2",
+                  "3"
+                ],
+                "formula": "总 5 人 - 圈内 4 人 = 1 人",
+                "hint": "看看圈外区域里有几位同学！",
+                "explanation": "只有五静 1 人两项都不参加！"
+              },
+              {
+                "subtype": "venn_place",
+                "ask": "only_b",
+                "label_a": "英语角",
+                "label_b": "科学社",
+                "stickers": [
+                  {
+                    "id": "f1",
+                    "name": "小雅",
+                    "region": "only_a",
+                    "clue": "只去英语角"
+                  },
+                  {
+                    "id": "f2",
+                    "name": "小浩",
+                    "region": "both",
+                    "clue": "两个都参加"
+                  },
+                  {
+                    "id": "f3",
+                    "name": "小欣",
+                    "region": "only_b",
+                    "clue": "只去科学社"
+                  },
+                  {
+                    "id": "f4",
+                    "name": "小杰",
+                    "region": "only_b",
+                    "clue": "只去科学社"
+                  },
+                  {
+                    "id": "f5",
+                    "name": "小琳",
+                    "region": "outside",
+                    "clue": "两个都不去"
+                  }
+                ],
+                "prompt": "只参加科学社、不参加英语角的同学有几位？",
+                "answer": "2",
+                "choices": [
+                  "1",
+                  "2",
+                  "3"
+                ],
+                "formula": "仅科学社 = 科学社 3 - 重叠 1 = 2",
+                "hint": "数一数右圈（不含中间重叠区）里的贴纸数！",
+                "explanation": "小欣、小杰 2 人只参加了科学社！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g5-venn-03",
+          "title": "容斥魔法公式：合拢双圈求并集",
+          "subtitle": "人数变多不能一个个画？点击合拢双圈直接应用容斥公式求解大班级人数！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "venn_combo"
+            ]
+          },
+          "args": {
+            "mode": "venn_combo",
+            "title": "容斥魔法公式：合拢双圈求并集",
+            "theme": "ocean",
+            "intro": "把两个分离的圆圈合拢，中间重叠部分被加了两次，所以一定要减去一次！",
+            "takeaway": "二元容斥恒等式：|A ∪ B| = |A| + |B| - |A ∩ B|，大数一样秒算！",
+            "rounds": [
+              {
+                "subtype": "venn_formula",
+                "ask": "union",
+                "label_a": "数学组",
+                "label_b": "语文组",
+                "set_a": 26,
+                "set_b": 22,
+                "intersection": 8,
+                "outside": 0,
+                "prompt": "数学组 26 人、语文组 22 人，两组都参加的有 8 人，至少参加一组的有多少人？",
+                "answer": "40",
+                "choices": [
+                  "38",
+                  "40",
+                  "48"
+                ],
+                "formula": "26 + 22 - 8 = 40",
+                "hint": "点「合拢双圈观察重叠区」，别忘了减去重叠的 8 人！",
+                "explanation": "26 + 22 - 8 = 40 人！"
+              },
+              {
+                "subtype": "venn_formula",
+                "ask": "only_a",
+                "label_a": "航模",
+                "label_b": "机器人",
+                "set_a": 30,
+                "set_b": 25,
+                "intersection": 11,
+                "outside": 0,
+                "prompt": "航模队 30 人、机器人队 25 人，两队都参加 11 人，只参加航模队的有多少人？",
+                "answer": "19",
+                "choices": [
+                  "14",
+                  "19",
+                  "21"
+                ],
+                "formula": "仅航模 = 30 - 11 = 19",
+                "hint": "用航模总人数 30 减去重叠的 11 人！",
+                "explanation": "30 - 11 = 19 人只参加了航模队！"
+              },
+              {
+                "subtype": "venn_formula",
+                "ask": "total",
+                "label_a": "游泳",
+                "label_b": "滑冰",
+                "set_a": 24,
+                "set_b": 19,
+                "intersection": 7,
+                "outside": 5,
+                "total": 41,
+                "prompt": "会游泳 24 人、会滑冰 19 人、都会 7 人，另有 5 人都不会，全班共有几人？",
+                "answer": "41",
+                "choices": [
+                  "36",
+                  "41",
+                  "48"
+                ],
+                "formula": "(24 + 19 - 7) + 5 = 36 + 5 = 41",
+                "hint": "先算圈内至少会一项的人数，再加上圈外的 5 人！",
+                "explanation": "圈内 24 + 19 - 7 = 36 人，加圈外 5 人共 41 人！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g5-venn-04",
+          "title": "容斥逆向挑战：反求重叠交集与圈外",
+          "subtitle": "已知总人数与两圈大小，逆向运用容斥公式锁定中间重叠交集与圈外人数！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "venn_combo"
+            ]
+          },
+          "args": {
+            "mode": "venn_combo",
+            "title": "容斥逆向挑战：反求重叠交集与圈外",
+            "theme": "night",
+            "intro": "知道并集和两圈人数，怎么倒推中间重叠了多少人？合拢双圈一眼看穿！",
+            "takeaway": "反求交集公式：|A ∩ B| = |A| + |B| - |A ∪ B|，多出来的正是重复计数部分！",
+            "rounds": [
+              {
+                "subtype": "venn_formula",
+                "ask": "intersection",
+                "label_a": "奥数班",
+                "label_b": "英语班",
+                "set_a": 28,
+                "set_b": 25,
+                "intersection": 13,
+                "outside": 0,
+                "total": 40,
+                "prompt": "40 人里每人至少报一门，奥数 28 人、英语 25 人，两门都报的有多少人？",
+                "answer": "13",
+                "choices": [
+                  "10",
+                  "13",
+                  "15"
+                ],
+                "formula": "28 + 25 - 40 = 13",
+                "hint": "28 + 25 = 53 比总人数 40 多出的就是两门都报的人！",
+                "explanation": "28 + 25 - 40 = 13 人两门都报了！"
+              },
+              {
+                "subtype": "venn_formula",
+                "ask": "outside",
+                "label_a": "借科幻书",
+                "label_b": "借童话书",
+                "set_a": 22,
+                "set_b": 18,
+                "intersection": 6,
+                "outside": 4,
+                "total": 38,
+                "prompt": "全班 38 人，借科幻 22 人、借童话 18 人、两类都借 6 人，两类都没借的有几人？",
+                "answer": "4",
+                "choices": [
+                  "2",
+                  "4",
+                  "6"
+                ],
+                "formula": "圈内 22+18-6=34 人，圈外 38-34=4 人",
+                "hint": "先算至少借一类书的人数，再用 38 减去它！",
+                "explanation": "至少借一类的有 34 人，38 - 34 = 4 人都没借！"
+              },
+              {
+                "subtype": "venn_formula",
+                "ask": "only_b",
+                "label_a": "钢琴",
+                "label_b": "吉他",
+                "set_a": 18,
+                "set_b": 21,
+                "intersection": 5,
+                "outside": 0,
+                "prompt": "学钢琴 18 人、学吉他 21 人、两样都学 5 人，只学吉他的有多少人？",
+                "answer": "16",
+                "choices": [
+                  "13",
+                  "16",
+                  "21"
+                ],
+                "formula": "仅吉他 = 21 - 5 = 16",
+                "hint": "从吉他总人数 21 中减去两样都学的 5 人！",
+                "explanation": "21 - 5 = 16 人只学吉他！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g4-tree-05",
+          "title": "小小穿搭师：搭配计数树与乘法原理",
+          "subtitle": "展开树状连线图，理解“分步完成用乘法”做到不重不漏计数！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.counting_add_mul_principle"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "venn_combo"
+            ]
+          },
+          "args": {
+            "mode": "venn_combo",
+            "title": "小小穿搭师：搭配计数树与乘法原理",
+            "theme": "meadow",
+            "intro": "先选上衣再选裤子，每件上衣都能连出同样多条树枝，这就是分步乘法原理！",
+            "takeaway": "分步完成一件事，把每一步的方法数相乘就能得到全部搭配方案数！",
+            "rounds": [
+              {
+                "subtype": "combo_tree",
+                "op": "mul",
+                "groups": [
+                  {
+                    "label": "上衣",
+                    "items": [
+                      "红T恤",
+                      "蓝卫衣",
+                      "黄毛衣"
+                    ]
+                  },
+                  {
+                    "label": "裤子",
+                    "items": [
+                      "牛仔裤",
+                      "运动裤",
+                      "背带裤",
+                      "休闲裤"
+                    ]
+                  }
+                ],
+                "prompt": "展开搭配树枝：3 件上衣和 4 条裤子，每次配一套，一共有几种穿法？",
+                "answer": "12",
+                "choices": [
+                  "7",
+                  "12",
+                  "16"
+                ],
+                "formula": "3 × 4 = 12",
+                "hint": "点「展开全部搭配树枝」，每件上衣连出 4 条枝，共 3 × 4！",
+                "explanation": "分两步选上衣和裤子，3 × 4 = 12 种穿法！"
+              },
+              {
+                "subtype": "combo_tree",
+                "op": "mul",
+                "groups": [
+                  {
+                    "label": "主食",
+                    "items": [
+                      "汉堡",
+                      "面条",
+                      "饭团",
+                      "披萨"
+                    ]
+                  },
+                  {
+                    "label": "饮品",
+                    "items": [
+                      "牛奶",
+                      "橙汁",
+                      "豆浆"
+                    ]
+                  }
+                ],
+                "prompt": "4 种主食配 3 种饮品，一份套餐任选一主食一饮品，共有几种套餐？",
+                "answer": "12",
+                "choices": [
+                  "7",
+                  "12",
+                  "14"
+                ],
+                "formula": "4 × 3 = 12",
+                "hint": "展开树枝计数：4 × 3！",
+                "explanation": "4 × 3 = 12 种营养套餐！"
+              },
+              {
+                "subtype": "combo_tree",
+                "op": "mul",
+                "groups": [
+                  {
+                    "label": "上衣",
+                    "items": [
+                      "白衬衫",
+                      "绿外套",
+                      "橙夹克",
+                      "紫毛衣",
+                      "蓝T恤"
+                    ]
+                  },
+                  {
+                    "label": "帽子",
+                    "items": [
+                      "鸭舌帽",
+                      "渔夫帽",
+                      "贝雷帽"
+                    ]
+                  }
+                ],
+                "prompt": "5 件上衣搭配 3 顶帽子，一共能搭出多少种不同造型？",
+                "answer": "15",
+                "choices": [
+                  "8",
+                  "15",
+                  "18"
+                ],
+                "formula": "5 × 3 = 15",
+                "hint": "5 件上衣每件可配 3 顶帽子！",
+                "explanation": "5 × 3 = 15 种造型！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g4-tree-06",
+          "title": "出行大规划：分类加法 vs 分步乘法",
+          "subtitle": "对比直达分类（加法原理）与中转分步（乘法原理），彻底分清何时加、何时乘！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.counting_add_mul_principle"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "venn_combo"
+            ]
+          },
+          "args": {
+            "mode": "venn_combo",
+            "title": "出行大规划：分类加法 vs 分步乘法",
+            "theme": "ocean",
+            "intro": "一步直达的几类方法用加法，必须分两步经过中转站才用乘法！",
+            "takeaway": "分类相加（每一类都能独立完成），分步相乘（缺一步就完不成）！",
+            "rounds": [
+              {
+                "subtype": "combo_tree",
+                "op": "add",
+                "groups": [
+                  {
+                    "label": "直达高铁",
+                    "items": [
+                      "G101",
+                      "G202",
+                      "G303"
+                    ]
+                  },
+                  {
+                    "label": "直达大巴",
+                    "items": [
+                      "大巴A",
+                      "大巴B"
+                    ]
+                  },
+                  {
+                    "label": "直达轮渡",
+                    "items": [
+                      "海风号",
+                      "浪花号"
+                    ]
+                  }
+                ],
+                "prompt": "从家直达海岛有 3 班高铁、2 班大巴、2 班轮渡，任选一种直达共有几种方式？",
+                "answer": "7",
+                "choices": [
+                  "7",
+                  "12",
+                  "6"
+                ],
+                "formula": "分类加法：3 + 2 + 2 = 7",
+                "hint": "每一种都能独立直达终点，用分类加法原理相加！",
+                "explanation": "三类直达方式互不重叠，3 + 2 + 2 = 7 种！"
+              },
+              {
+                "subtype": "combo_tree",
+                "op": "mul",
+                "groups": [
+                  {
+                    "label": "家→中转站",
+                    "items": [
+                      "地铁",
+                      "公交",
+                      "单车"
+                    ]
+                  },
+                  {
+                    "label": "中转站→公园",
+                    "items": [
+                      "缆车",
+                      "观光船",
+                      "电瓶车",
+                      "小火车",
+                      "步行道"
+                    ]
+                  }
+                ],
+                "prompt": "从家经中转站到公园：第一段 3 条路、第二段 5 条路，共有几条不同路线？",
+                "answer": "15",
+                "choices": [
+                  "8",
+                  "15",
+                  "18"
+                ],
+                "formula": "分步乘法：3 × 5 = 15",
+                "hint": "必须走完两段才能到公园，用分步乘法！",
+                "explanation": "3 × 5 = 15 条完整路线！"
+              },
+              {
+                "subtype": "combo_tree",
+                "op": "add",
+                "groups": [
+                  {
+                    "label": "故事书",
+                    "items": [
+                      "童话",
+                      "寓言",
+                      "神话",
+                      "侦探"
+                    ]
+                  },
+                  {
+                    "label": "科普书",
+                    "items": [
+                      "天文",
+                      "恐龙",
+                      "海洋",
+                      "昆虫",
+                      "地理"
+                    ]
+                  }
+                ],
+                "prompt": "书架上有 4 本不同故事书和 5 本不同科普书，只借 1 本书共有几种选法？",
+                "answer": "9",
+                "choices": [
+                  "9",
+                  "20",
+                  "10"
+                ],
+                "formula": "分类加法：4 + 5 = 9",
+                "hint": "只借 1 本，选故事书或选科普书都能一步完成，用加法！",
+                "explanation": "分类加法原理：4 + 5 = 9 种借法！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g5-tree-07",
+          "title": "三步搭配挑战：美食套餐与游园路线",
+          "subtitle": "把搭配计数树扩展到 3 个步骤，轻松驾驭连乘计数！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.counting_add_mul_principle"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "venn_combo"
+            ]
+          },
+          "args": {
+            "mode": "venn_combo",
+            "title": "三步搭配挑战：美食套餐与游园路线",
+            "theme": "forest",
+            "intro": "三个步骤环环相扣：每增加一步，就把树枝总数乘上这一步的选法数！",
+            "takeaway": "多步乘法原理：三步分别有 m、n、p 种选法，总方案数 = m × n × p！",
+            "rounds": [
+              {
+                "subtype": "combo_tree",
+                "op": "mul",
+                "groups": [
+                  {
+                    "label": "主菜",
+                    "items": [
+                      "牛排",
+                      "鸡排",
+                      "鱼排"
+                    ]
+                  },
+                  {
+                    "label": "配菜",
+                    "items": [
+                      "薯条",
+                      "沙拉"
+                    ]
+                  },
+                  {
+                    "label": "饮品",
+                    "items": [
+                      "果汁",
+                      "牛奶",
+                      "柠檬茶"
+                    ]
+                  }
+                ],
+                "prompt": "展开三层搭配树：3 种主菜 × 2 种配菜 × 3 种饮品，共有几种套餐？",
+                "answer": "18",
+                "choices": [
+                  "8",
+                  "18",
+                  "24"
+                ],
+                "formula": "3 × 2 × 3 = 18",
+                "hint": "把三层各自的选法数连乘起来！",
+                "explanation": "3 × 2 × 3 = 18 种三步套餐！"
+              },
+              {
+                "subtype": "combo_tree",
+                "op": "mul",
+                "groups": [
+                  {
+                    "label": "东门→湖心",
+                    "items": [
+                      "虹桥",
+                      "石桥"
+                    ]
+                  },
+                  {
+                    "label": "湖心→山亭",
+                    "items": [
+                      "松径",
+                      "竹道",
+                      "花廊"
+                    ]
+                  },
+                  {
+                    "label": "山亭→塔顶",
+                    "items": [
+                      "木梯",
+                      "索道",
+                      "石阶",
+                      "滑轨"
+                    ]
+                  }
+                ],
+                "prompt": "游园分三段（2 条、3 条、4 条路），从东门到塔顶共有几条路线？",
+                "answer": "24",
+                "choices": [
+                  "9",
+                  "20",
+                  "24"
+                ],
+                "formula": "2 × 3 × 4 = 24",
+                "hint": "展开树枝，计算 2 × 3 × 4！",
+                "explanation": "2 × 3 × 4 = 24 条游园路线！"
+              },
+              {
+                "subtype": "combo_tree",
+                "op": "mul",
+                "groups": [
+                  {
+                    "label": "百位",
+                    "items": [
+                      "1",
+                      "2"
+                    ]
+                  },
+                  {
+                    "label": "十位",
+                    "items": [
+                      "3",
+                      "4",
+                      "5"
+                    ]
+                  },
+                  {
+                    "label": "个位",
+                    "items": [
+                      "6",
+                      "7",
+                      "8"
+                    ]
+                  }
+                ],
+                "prompt": "百位从{1,2}选、十位从{3,4,5}选、个位从{6,7,8}选，能组几个三位数？",
+                "answer": "18",
+                "choices": [
+                  "8",
+                  "12",
+                  "18"
+                ],
+                "formula": "2 × 3 × 3 = 18",
+                "hint": "三位数分百位、十位、个位三步选，连乘即可！",
+                "explanation": "2 × 3 × 3 = 18 个三位数！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 112,
+      "title": "统计概率工坊 ④ · 天平找次品三分法与必胜博弈沙盘（G5）",
+      "lessons": [
+        {
+          "id": "dcl-g5-fake-01",
+          "title": "天平初探：3 枚金币 1 次锁次品",
+          "subtitle": "亲手操作黄金天平，领悟“左 1、右 1、外 1”一次就能锁定 3 枚中的次品！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "balance_game"
+            ]
+          },
+          "args": {
+            "mode": "balance_game",
+            "title": "天平初探：3 枚金币 1 次锁次品",
+            "theme": "night",
+            "intro": "天平有左倾、右倾、平衡 3 种结果，所以 3 枚金币只需称 1 次就能锁定次品！",
+            "takeaway": "三分法基础：3 枚金币按 (1, 1, 1) 上天平，哪边翘起哪边轻，平衡则是盘外那枚！",
+            "rounds": [
+              {
+                "subtype": "find_fake_coin",
+                "ask": "locate_fake",
+                "total_coins": 3,
+                "fake_weight": "lighter",
+                "fake_index": 3,
+                "prompt": "3 枚金币中有 1 枚偏轻的次品，用天平只称 1 次，找出哪一号金币是次品？",
+                "answer": "3号",
+                "choices": [
+                  "1号",
+                  "2号",
+                  "3号"
+                ],
+                "formula": "左1号 vs 右2号平衡 → 盘外 3号 是偏轻次品（1次）",
+                "hint": "点「最优三分法分组」再点「开始天平称量」，平衡说明次品在盘外！",
+                "explanation": "1号和2号平衡说明它们都是真币，盘外的 3号 就是偏轻次品！"
+              },
+              {
+                "subtype": "find_fake_coin",
+                "ask": "locate_fake",
+                "total_coins": 3,
+                "fake_weight": "lighter",
+                "fake_index": 1,
+                "prompt": "这 3 枚金币里也有 1 枚偏轻次品，称 1 次锁定是哪一号？",
+                "answer": "1号",
+                "choices": [
+                  "1号",
+                  "2号",
+                  "3号"
+                ],
+                "formula": "左1号翘起偏轻 → 1号 是次品（1次）",
+                "hint": "按 (1, 1, 1) 摆盘称量，注意哪边翘起更轻！",
+                "explanation": "左盘 1号 翘起，说明 1号 更轻，1 次即锁定！"
+              },
+              {
+                "subtype": "find_fake_coin",
+                "ask": "locate_fake",
+                "total_coins": 3,
+                "fake_weight": "heavier",
+                "fake_index": 2,
+                "prompt": "注意！这次 3 枚金币中次品是【偏重】的，称 1 次锁定哪一号是次品？",
+                "answer": "2号",
+                "choices": [
+                  "1号",
+                  "2号",
+                  "3号"
+                ],
+                "formula": "次品偏重：右盘 2号 下沉 → 2号 是次品（1次）",
+                "hint": "这次找的是偏重次品，天平下沉的一边含次品！",
+                "explanation": "右盘 2号 下沉，所以偏重次品是 2号！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g5-fake-02",
+          "title": "三分法奇迹：9 枚金币 2 次擒次品",
+          "subtitle": "9 枚金币先分 3-3-3、再分 1-1-1，体验两次称量精准锁定次品！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "balance_game"
+            ]
+          },
+          "args": {
+            "mode": "balance_game",
+            "title": "三分法奇迹：9 枚金币 2 次擒次品",
+            "theme": "night",
+            "intro": "9 枚金币如果 4-4-1 称要 3 次，而 3-3-3 三分法保证只要 2 次就能锁定！",
+            "takeaway": "9 → 3 → 1，每次称量都把嫌疑范围缩小到原来的三分之一！",
+            "rounds": [
+              {
+                "subtype": "find_fake_coin",
+                "ask": "locate_fake",
+                "total_coins": 9,
+                "fake_weight": "lighter",
+                "fake_index": 7,
+                "prompt": "9 枚金币有 1 枚偏轻次品，按三分法称 2 次，锁定哪一号是次品？",
+                "answer": "7号",
+                "choices": [
+                  "3号",
+                  "7号",
+                  "9号"
+                ],
+                "formula": "第1次 (3,3,3) 平衡锁定 {7,8,9}；第2次 (1,1,1) 锁定 7号",
+                "hint": "重复两轮「最优三分法分组 → 开始天平称量」即可锁定唯一编号！",
+                "explanation": "第 1 次排除前 6 枚，第 2 次在 7/8/9 号中锁定 7号！"
+              },
+              {
+                "subtype": "find_fake_coin",
+                "ask": "locate_fake",
+                "total_coins": 9,
+                "fake_weight": "lighter",
+                "fake_index": 5,
+                "prompt": "再来一局！9 枚金币中 1 枚偏轻，用三分法 2 次找出次品编号：",
+                "answer": "5号",
+                "choices": [
+                  "4号",
+                  "5号",
+                  "6号"
+                ],
+                "formula": "第1次右盘轻锁 {4,5,6}；第2次右盘轻锁 5号",
+                "hint": "点「最优三分法分组」并称量 2 次，跟着嫌疑金币缩小范围！",
+                "explanation": "2 次三分称量精准锁定偏轻的 5号 金币！"
+              },
+              {
+                "subtype": "find_fake_coin",
+                "ask": "locate_fake",
+                "total_coins": 9,
+                "fake_weight": "heavier",
+                "fake_index": 2,
+                "prompt": "9 枚金币中 1 枚【偏重】，2 次称量锁定是哪一号？",
+                "answer": "2号",
+                "choices": [
+                  "1号",
+                  "2号",
+                  "3号"
+                ],
+                "formula": "第1次左盘重锁 {1,2,3}；第2次右盘重锁 2号",
+                "hint": "偏重次品会让所在托盘下沉，连续三分称量 2 次！",
+                "explanation": "两次下沉定位，次品正是 2号！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g5-fake-03",
+          "title": "三分法威力：从 9 枚到 27 枚与 81 枚",
+          "subtitle": "掌握 3^k ≥ N 的黄金公式，秒算任意数量金币保证找出次品的最少次数！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability",
+              "math.counting_add_mul_principle"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "balance_game"
+            ]
+          },
+          "args": {
+            "mode": "balance_game",
+            "title": "三分法威力：从 9 枚到 27 枚与 81 枚",
+            "theme": "ocean",
+            "intro": "称 1 次最多区分 3 枚，2 次 9 枚，3 次 27 枚，4 次高达 81 枚！",
+            "takeaway": "保证找出已知轻重次品的最少次数 k，就是满足 3^k ≥ N 的最小整数 k！",
+            "rounds": [
+              {
+                "subtype": "find_fake_coin",
+                "ask": "min_weighings",
+                "total_coins": 27,
+                "fake_weight": "lighter",
+                "fake_index": 20,
+                "prompt": "27 枚金币有 1 枚偏轻，先试称一次看看范围骤降，保证找出次品最少需称几次？",
+                "answer": "3次",
+                "choices": [
+                  "2次",
+                  "3次",
+                  "4次"
+                ],
+                "formula": "3^3 = 27 ≥ 27（27 → 9 → 3 → 1），最少 3 次",
+                "hint": "点「最优三分法分组 → 开始天平称量」看 27 枚如何瞬间缩到 9 枚！",
+                "explanation": "27 = 3×3×3，每次分成三份，最多只需称 3 次！"
+              },
+              {
+                "subtype": "find_fake_coin",
+                "ask": "min_weighings",
+                "total_coins": 12,
+                "fake_weight": "lighter",
+                "fake_index": 10,
+                "prompt": "12 枚金币（超过 9 枚但不超 27 枚）有 1 枚偏轻，保证找出次品最少需几次？",
+                "answer": "3次",
+                "choices": [
+                  "2次",
+                  "3次",
+                  "4次"
+                ],
+                "formula": "3^2 = 9 < 12 ≤ 27 = 3^3，最少 3 次",
+                "hint": "2 次最多区分 9 枚，12 枚在 10~27 之间，需要几次？",
+                "explanation": "因为 9 < 12 ≤ 27，按 4-4-4 分组最少需要 3 次！"
+              },
+              {
+                "subtype": "find_fake_coin",
+                "ask": "min_weighings",
+                "total_coins": 81,
+                "fake_weight": "lighter",
+                "fake_index": 50,
+                "prompt": "81 枚金币里有 1 枚偏轻，用三分法保证找出次品最少只需几次？",
+                "answer": "4次",
+                "choices": [
+                  "3次",
+                  "4次",
+                  "5次"
+                ],
+                "formula": "3^4 = 81（81 → 27 → 9 → 3 → 1），最少 4 次",
+                "hint": "81 = 27 × 3，只比 27 枚多称 1 次！",
+                "explanation": "81 枚按 27-27-27 分组，4 次称量就能稳稳锁出次品！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g5-fake-04",
+          "title": "不能整除 3 怎么分？8/10/11 枚最优三分",
+          "subtitle": "当金币数不是 3 的倍数时，让三份数量尽量接近且都不超过 3^(k-1)！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "balance_game"
+            ]
+          },
+          "args": {
+            "mode": "balance_game",
+            "title": "不能整除 3 怎么分？8/10/11 枚最优三分",
+            "theme": "forest",
+            "intro": "8 枚、10 枚金币不能均分成 3 份，怎么分才能不浪费一次称量机会？",
+            "takeaway": "最优三分口诀：尽量均分三份，左右两盘必须相等，且三份数量差不超过 1！",
+            "rounds": [
+              {
+                "subtype": "find_fake_coin",
+                "ask": "first_split",
+                "total_coins": 8,
+                "fake_weight": "lighter",
+                "fake_index": 7,
+                "prompt": "8 枚金币找 1 枚偏轻次品，想在 2 次内保底找出，第一次最优分组（左, 右, 外）是？",
+                "answer": "3, 3, 2",
+                "choices": [
+                  "4, 4, 0",
+                  "3, 3, 2",
+                  "2, 2, 4"
+                ],
+                "formula": "8 分成 (3, 3, 2)，每份均 ≤ 3^1=3，保证 2 次找出",
+                "hint": "点「最优三分法分组」看看左右盘和盘外各放几枚！",
+                "explanation": "按 (3, 3, 2) 分组，无论哪份有次品都不超过 3 枚，再称 1 次必出！"
+              },
+              {
+                "subtype": "find_fake_coin",
+                "ask": "first_split",
+                "total_coins": 10,
+                "fake_weight": "lighter",
+                "fake_index": 8,
+                "prompt": "10 枚金币找次品，按最均衡三分法第一次应如何分成（左, 右, 外）？",
+                "answer": "3, 3, 4",
+                "choices": [
+                  "5, 5, 0",
+                  "3, 3, 4",
+                  "2, 2, 6"
+                ],
+                "formula": "10 ÷ 3 = 3 余 1 → 最均衡三分 (3, 3, 4)，每份 ≤ 9",
+                "hint": "点「最优三分法分组」并试称一次观察！",
+                "explanation": "10 枚按 (3, 3, 4) 最均衡三分，三份都远小于 9，3 次必出！"
+              },
+              {
+                "subtype": "find_fake_coin",
+                "ask": "first_split",
+                "total_coins": 7,
+                "fake_weight": "lighter",
+                "fake_index": 6,
+                "prompt": "7 枚金币找 1 枚偏轻次品，要在 2 次内稳稳找到，第一次最优三分（左, 右, 外）是？",
+                "answer": "2, 2, 3",
+                "choices": [
+                  "3, 3, 1",
+                  "2, 2, 3",
+                  "1, 1, 5"
+                ],
+                "formula": "7 ÷ 3 = 2 余 1 → (2, 2, 3)，三份均 ≤ 3 且最均衡",
+                "hint": "三份都不能超过 3 且尽量均衡！",
+                "explanation": "(2, 2, 3) 三份相差仅 1 且均 ≤ 3，保证 2 次找出次品！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g5-pigeon-05",
+          "title": "鸽巢大发现：抽屉原理直观证明",
+          "subtitle": "先最不利地均匀放入每个抽屉，再放入关键 +1 个见证必然重合！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "balance_game"
+            ]
+          },
+          "args": {
+            "mode": "balance_game",
+            "title": "鸽巢大发现：抽屉原理直观证明",
+            "theme": "meadow",
+            "intro": "把比抽屉数更多的鸽子放进抽屉，无论怎么分散，总有一个抽屉会挤在一起！",
+            "takeaway": "抽屉原理：把 n 个物体放进 k 个抽屉，至少有一个抽屉不少于 ⌈n ÷ k⌉ 个！",
+            "rounds": [
+              {
+                "subtype": "pigeonhole",
+                "model": "at_least_in_drawer",
+                "items": 5,
+                "drawers": 4,
+                "item_name": "鸽子",
+                "drawer_name": "鸟巢",
+                "prompt": "把 5 只鸽子放进 4 个鸟巢，总有一个鸟巢里至少有几只鸽子？",
+                "answer": "2",
+                "choices": [
+                  "1",
+                  "2",
+                  "3"
+                ],
+                "formula": "5 ÷ 4 = 1 余 1 → 至少 1 + 1 = 2 只",
+                "hint": "先点「1. 最不利均匀放置」，再点「2. 放入关键 +1 个」！",
+                "explanation": "4 个鸟巢最多各放 1 只，第 5 只无论进哪个巢都会凑成 2 只！"
+              },
+              {
+                "subtype": "pigeonhole",
+                "model": "at_least_in_drawer",
+                "items": 10,
+                "drawers": 3,
+                "item_name": "苹果",
+                "drawer_name": "果篮",
+                "prompt": "把 10 个苹果放进 3 个果篮，总有一个果篮里至少有几个苹果？",
+                "answer": "4",
+                "choices": [
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "formula": "10 ÷ 3 = 3 余 1 → 至少 3 + 1 = 4 个",
+                "hint": "3 个果篮先各放 3 个（共 9 个），第 10 个放进去必有 4 个！",
+                "explanation": "10 ÷ 3 = 3 余 1，至少有 4 个苹果在同一个果篮！"
+              },
+              {
+                "subtype": "pigeonhole",
+                "model": "at_least_in_drawer",
+                "items": 13,
+                "drawers": 4,
+                "item_name": "同学",
+                "drawer_name": "季节",
+                "prompt": "13 位同学按春夏秋冬 4 个出生季节分组，至少有几人出生在同一季节？",
+                "answer": "4",
+                "choices": [
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "formula": "13 ÷ 4 = 3 余 1 → 至少 3 + 1 = 4 人",
+                "hint": "把 4 个季节当成 4 个抽屉！",
+                "explanation": "13 ÷ 4 = 3 余 1，至少有 4 人在同一个季节出生！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g5-pigeon-06",
+          "title": "最不利原则：闭眼摸袜子保底同色",
+          "subtitle": "假设运气最差每种颜色都差 1 个，再多摸 1 个就绝对保证凑齐同色！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "balance_game"
+            ]
+          },
+          "args": {
+            "mode": "balance_game",
+            "title": "最不利原则：闭眼摸袜子保底同色",
+            "theme": "ocean",
+            "intro": "闭着眼睛摸彩球，要“保证”凑出同色，就得先按最倒霉的情况去算！",
+            "takeaway": "最不利原则公式：m 种颜色要保证摸出 k 个同色，最少摸 m × (k - 1) + 1 个！",
+            "rounds": [
+              {
+                "subtype": "pigeonhole",
+                "model": "worst_case_draw",
+                "colors": 3,
+                "target_same": 2,
+                "item_name": "袜子",
+                "drawer_name": "颜色",
+                "prompt": "抽屉里有红、黄、蓝 3 种颜色袜子，闭眼至少摸几只才能保证有 2 只同色？",
+                "answer": "4",
+                "choices": [
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "formula": "3 × (2 - 1) + 1 = 4",
+                "hint": "最倒霉前 3 只正好 3 种不同色，再摸第 4 只一定配对！",
+                "explanation": "3 × 1 + 1 = 4 只，第 4 只一定与前面某只同色！"
+              },
+              {
+                "subtype": "pigeonhole",
+                "model": "worst_case_draw",
+                "colors": 4,
+                "target_same": 3,
+                "item_name": "彩球",
+                "drawer_name": "颜色",
+                "prompt": "盒子里有 4 种颜色彩球，闭眼至少摸几个才能保证有 3 个颜色相同？",
+                "answer": "9",
+                "choices": [
+                  "7",
+                  "8",
+                  "9"
+                ],
+                "formula": "4 × (3 - 1) + 1 = 9",
+                "hint": "最不利情况是 4 种颜色各摸到 2 个（共 8 个），再加 1 个！",
+                "explanation": "4 × 2 + 1 = 9 个，第 9 个必然凑成 3 个同色！"
+              },
+              {
+                "subtype": "pigeonhole",
+                "model": "worst_case_draw",
+                "colors": 3,
+                "target_same": 4,
+                "item_name": "徽章",
+                "drawer_name": "款式",
+                "prompt": "箱子里有 3 种款式徽章，至少盲抽几个才能保证拿到 4 个相同款式？",
+                "answer": "10",
+                "choices": [
+                  "9",
+                  "10",
+                  "12"
+                ],
+                "formula": "3 × (4 - 1) + 1 = 10",
+                "hint": "每种先各抽 3 个（共 9 个），再多抽 1 个！",
+                "explanation": "3 × 3 + 1 = 10 个！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "dcl-g5-nim-07",
+          "title": "报数抢宝石：凑组必胜策略博弈沙盘",
+          "subtitle": "掌握巴什博弈周期 1+M，看穿先手第一步取余数、后续每轮凑组的必胜法！",
+          "domain": "math",
+          "kind": "template",
+          "template": "data_chart_lab",
+          "meta": {
+            "category": "math",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "math.pigeonhole_inclusion_probability",
+              "math.interval_tree_cycle_units"
+            ],
+            "tags": [
+              "math_logic",
+              "data_chart_lab",
+              "balance_game"
+            ]
+          },
+          "args": {
+            "mode": "balance_game",
+            "title": "报数抢宝石：凑组必胜策略博弈沙盘",
+            "theme": "night",
+            "intro": "两人轮流拿宝石，拿走最后一颗的人获胜！按周期凑组就能稳稳掌控胜利！",
+            "takeaway": "每次可拿 1~M 颗时，每轮与对手凑成 1+M 颗：总数除以(1+M)有余数则先手拿余数必胜，整除则后手必胜！",
+            "rounds": [
+              {
+                "subtype": "nim_take",
+                "ask": "first_move",
+                "total_stones": 10,
+                "max_take": 2,
+                "prompt": "10 颗宝石，每次可拿 1 或 2 颗，拿到最后一颗赢。先手第一步拿几颗必胜？",
+                "answer": "1颗",
+                "choices": [
+                  "1颗",
+                  "2颗",
+                  "无法必胜"
+                ],
+                "formula": "周期 1+2=3，10 ÷ 3 = 3 余 1 → 先手先拿 1颗",
+                "hint": "点「按周期 3 凑组演示」，看前面多出几颗余数宝石！",
+                "explanation": "先手拿走 1 颗剩 9 颗（3的倍数），此后每轮和对手凑 3 颗必拿最后一颗！"
+              },
+              {
+                "subtype": "nim_take",
+                "ask": "first_move",
+                "total_stones": 15,
+                "max_take": 3,
+                "prompt": "15 颗宝石，每次可拿 1~3 颗，拿到最后一颗赢。先手第一步应拿几颗必胜？",
+                "answer": "3颗",
+                "choices": [
+                  "1颗",
+                  "2颗",
+                  "3颗"
+                ],
+                "formula": "周期 1+3=4，15 ÷ 4 = 3 余 3 → 先手先拿 3颗",
+                "hint": "凑组周期是 1 + 3 = 4，算 15 除以 4 的余数！",
+                "explanation": "15 ÷ 4 余 3，先手拿 3 颗后剩 12 颗，每轮凑 4 必胜！"
+              },
+              {
+                "subtype": "nim_take",
+                "ask": "winner",
+                "total_stones": 12,
+                "max_take": 3,
+                "prompt": "12 颗宝石，每次可拿 1~3 颗，拿到最后一颗赢，在双方都聪明时谁必胜？",
+                "answer": "后手必胜",
+                "choices": [
+                  "先手必胜",
+                  "后手必胜",
+                  "一定平局"
+                ],
+                "formula": "周期 1+3=4，12 ÷ 4 = 3 余 0 → 后手每轮凑 4 必胜",
+                "hint": "点「按周期 4 凑组演示」，看看 12 除以 4 有没有余数！",
+                "explanation": "12 刚好是 4 的倍数，无论先手拿 k 颗，后手总拿 4-k 颗，后手必胜！"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

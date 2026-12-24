@@ -7,11 +7,17 @@ on:
 
 concurrency:
   group: frontend-tests-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.ref != 'refs/heads/master' }}
 
 jobs:
   e2e:
+    name: e2e (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,13 +29,50 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - name: 模板产物与源码一致（templates_src → templates）
         run: python tools/build_templates.py --check
-      - name: 运行阶段 2 全流程 E2E（真实 uvicorn + SQLite + Chromium）
+      - name: 校验 E2E 分片 100% 覆盖并打印本分片文件清单
+        env:
+          KIDS_E2E_SHARD_INDEX: ${{ matrix.shard }}
+          KIDS_E2E_SHARD_TOTAL: "4"
+        run: |
+          python tools/e2e_shards.py --verify --total "${KIDS_E2E_SHARD_TOTAL}"
+          echo "=== Shard ${KIDS_E2E_SHARD_INDEX}/${KIDS_E2E_SHARD_TOTAL} files ==="
+          python tools/e2e_shards.py --shard "${KIDS_E2E_SHARD_INDEX}" --total "${KIDS_E2E_SHARD_TOTAL}"
+      - name: 运行分片 E2E（真实 uvicorn + SQLite + Chromium）
         env:
           KIDS_SHOTS_DIR: artifacts/frontend
-        run: python -m pytest frontend_tests -v
+          KIDS_E2E_SHARD_INDEX: ${{ matrix.shard }}
+          KIDS_E2E_SHARD_TOTAL: "4"
+        run: python -m pytest frontend_tests -v --junitxml="artifacts/frontend/junit-shard-${KIDS_E2E_SHARD_INDEX}.xml"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frontend-e2e-screenshots
+          name: frontend-e2e-shard-${{ matrix.shard }}
           path: artifacts/frontend
+          retention-days: 7
           if-no-files-found: ignore
+
+  e2e-summary:
+    name: e2e-summary
+    runs-on: ubuntu-latest
+    needs: [e2e]
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frontend-e2e-shard-*
+          path: artifacts/shards
+      - name: 汇总全部 E2E 分片用例数与门禁结果
+        env:
+          E2E_RESULT: ${{ needs.e2e.result }}
+        run: |
+          python tools/e2e_shards.py --verify --total 4
+          python tools/e2e_shards.py --summarize-junit artifacts/shards --expected-shards 4 --min-tests 114
+          if [ "${E2E_RESULT}" != "success" ]; then
+            echo "e2e matrix job did not succeed: result=${E2E_RESULT}" >&2
+            exit 1
+          fi

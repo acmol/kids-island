@@ -1,0 +1,114 @@
+[
+  {
+    "name": "透明量角器与角分类仪示例（G4）",
+    "args": {
+      "mode": "protractor_angle",
+      "title": "透明量角器测角",
+      "theme": "ocean",
+      "intro": "把半透明量角器对齐顶点与零刻度线，读出角的度数！",
+      "takeaway": "量角两对齐：中心对顶点，零刻度线对一边，读另一边刻度！",
+      "rounds": [
+        {
+          "subtype": "measure_angle",
+          "prompt": "移动并旋转透明量角器对齐顶点与底边，量一量这个角是多少度？",
+          "angle_deg": 60,
+          "base_rotation_deg": 0,
+          "answer": "60°",
+          "choices": ["45°", "60°", "120°"],
+          "formula": "读内圈 0° 起刻度 = 60°（锐角）",
+          "hint": "点「一键对齐顶点」或拖动量角器把中心对齐红点顶点！",
+          "explanation": "量角器中心对齐顶点、0°线对齐一条边，另一条射线正指 60°！"
+        },
+        {
+          "subtype": "draw_angle",
+          "prompt": "拖动红色射线手柄，画出 120° 的钝角！",
+          "target_deg": 120,
+          "tolerance_deg": 5,
+          "start_deg": 30,
+          "answer": "120°",
+          "choices": ["60°", "90°", "120°"],
+          "formula": "90° < 120° < 180°（钝角）",
+          "hint": "逆时针拖动绿色控制点或点 +5° 按钮，让指针停在 120° 附近！",
+          "explanation": "120° 比直角 90° 大、比平角 180° 小，是一个标准钝角！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "多边形面积割补拼合台示例（G3–G5）",
+    "args": {
+      "mode": "area_cut_fill",
+      "title": "平行四边形割补转化",
+      "theme": "meadow",
+      "intro": "拖动剪刀线剪下直角三角形，平移拼成长方形再求面积！",
+      "takeaway": "平行四边形剪拼成长方形，面积不变：面积 = 底 × 高！",
+      "rounds": [
+        {
+          "subtype": "parallelogram_cut",
+          "prompt": "沿高剪下左侧直角三角形并向右平移拼成长方形，底=6 cm、高=4 cm，面积是多少 cm²？",
+          "unit": "cm",
+          "base": 6,
+          "height": 4,
+          "offset": 2,
+          "answer": "24",
+          "choices": ["20", "24", "28"],
+          "formula": "S = 底 × 高 = 6 × 4 = 24 cm²",
+          "hint": "先点「沿高剪切」，再把蓝色三角形向右平移拼成整长方形！",
+          "explanation": "剪拼成长方形后长 6 cm、宽 4 cm，面积 = 6 × 4 = 24 cm²！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "3D 展开图折叠器示例（G5）",
+    "args": {
+      "mode": "net_3d_folder",
+      "title": "正方体 3D 展开图折叠",
+      "theme": "forest",
+      "intro": "先观察 2D 网格展开图，点击「折叠成 3D」验证 6 个面会不会重叠！",
+      "takeaway": "正方体 11 种合法展开图折起来 6 面严丝合缝，田字格和凹字格会重叠！",
+      "rounds": [
+        {
+          "subtype": "cube_net_valid",
+          "net_family": "1-4-1",
+          "prompt": "观察这个 1-4-1 十字形展开图，折叠成 3D 后能拼成封闭正方体吗？",
+          "cells": [[0, 1], [1, 0], [1, 1], [1, 2], [1, 3], [2, 1]],
+          "labels": ["上", "左", "前", "右", "后", "下"],
+          "answer": "可以折成正方体",
+          "choices": ["可以折成正方体", "不能（面会重叠）"],
+          "formula": "1-4-1 型：6 个面无重叠闭合",
+          "hint": "点击「折叠成 3D」或拖动折叠滑块，360° 旋转检查每个面！",
+          "explanation": "这是最经典的 1-4-1 十字展开图，折叠后 6 面完全闭合无重叠！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "阿基米德排水体积量筒示例（G5）",
+    "args": {
+      "mode": "volume_water_lab",
+      "title": "阿基米德排水测体积",
+      "theme": "ocean",
+      "intro": "把神秘宝石放进刻度量筒，看水位上升了多少毫升！",
+      "takeaway": "不规则物体体积 = 上升后水位 V₂ − 原水位 V₁（1 mL = 1 cm³）！",
+      "rounds": [
+        {
+          "subtype": "water_displacement",
+          "prompt": "量筒原有 200 mL 水，投入水晶宝石后液面升到 280 mL，宝石体积是多少 cm³？",
+          "capacity_ml": 500,
+          "initial_ml": 200,
+          "object_name": "水晶宝石",
+          "object_kind": "gem",
+          "object_volume_ml": 80,
+          "object_count": 1,
+          "ask": "object_volume",
+          "answer": "80",
+          "choices": ["60", "80", "280"],
+          "formula": "V = V₂ - V₁ = 280 - 200 = 80 cm³",
+          "hint": "点击「投入量筒」让水晶宝石完全浸没，对比投入前后刻度差！",
+          "explanation": "液面从 200 mL 升到 280 mL，排开水的体积 80 mL 就是宝石体积 80 cm³！"
+        }
+      ]
+    }
+  }
+]

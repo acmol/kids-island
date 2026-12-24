@@ -1,0 +1,1939 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>几何空间沙盒（geometry_sandbox）</title>
+<!--@kit-css-->
+<style>
+  .geo-shell{width:100%;max-width:980px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,.7vh,7px);align-items:stretch;justify-content:center}
+  .geo-prompt{flex:0 0 auto;background:rgba(255,252,243,.96);border-radius:16px;padding:clamp(4px,.7vh,8px) clamp(10px,1.6vw,16px);
+    font-size:clamp(12.5px,1.95vh,17px);font-weight:800;line-height:1.32;color:#2f2419;text-align:center;
+    box-shadow:0 4px 0 rgba(126,95,56,.18);border:2px solid #dfcca5}
+  body[data-theme="night"] .geo-prompt{background:rgba(24,33,68,.92);color:#fff6de;border-color:rgba(255,226,148,.42)}
+
+  .geo-board{position:relative;flex:1 1 auto;min-height:130px;border-radius:20px;overflow-x:hidden;overflow-y:auto;
+    border:3px solid #d7c29a;background:linear-gradient(180deg,#fcfaf1 0%,#f1e7d2 100%);
+    box-shadow:0 6px 0 rgba(124,92,52,.18),0 10px 20px rgba(56,40,20,.09);
+    display:flex;flex-direction:column;padding:clamp(5px,.8vh,9px);gap:clamp(4px,.65vh,7px);color:#332618}
+  .geo-board.mode-protractor{background:linear-gradient(180deg,#eef9ff 0%,#dceffd 100%);border-color:#6cb1df}
+  .geo-board.mode-area{background:linear-gradient(180deg,#f3fcf1 0%,#dff2dc 100%);border-color:#79be7e}
+  .geo-board.mode-net3d{background:linear-gradient(180deg,#f7f3ff 0%,#e7dffa 100%);border-color:#9782d6}
+  .geo-board.mode-volume{background:linear-gradient(180deg,#eefcf9 0%,#d7f2ec 100%);border-color:#5bb8a8}
+  body[data-theme="night"] .geo-board{background:linear-gradient(180deg,#222e60 0%,#2d3770 100%);border-color:rgba(255,228,158,.4);color:#fff8e6}
+
+  .geo-steps{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;flex:0 0 auto}
+  .geo-step{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:clamp(10.5px,1.45vh,12.5px);font-weight:800;
+    background:#efe4cc;color:#705535;border:1.5px solid #d4bc92}
+  .geo-step.active{background:#d45b3e;color:#fff;border-color:#a33a22}
+  .geo-step.done{background:#2d8554;color:#fff;border-color:#1e623c}
+
+  .geo-arena{flex:1 1 auto;min-height:110px;background:rgba(255,255,255,.86);border:2px solid rgba(130,110,82,.26);border-radius:16px;
+    padding:clamp(5px,.75vh,9px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,.6vh,6px);min-width:0}
+  body[data-theme="night"] .geo-arena{background:rgba(18,24,54,.68);border-color:rgba(255,226,148,.28)}
+
+  .geo-svg-wrap{width:100%;max-width:680px;display:flex;align-items:center;justify-content:center;min-width:0;position:relative}
+  .geo-svg-wrap svg{width:100%;height:auto;max-height:clamp(124px,25vh,206px);display:block;overflow:visible;touch-action:none;user-select:none}
+
+  .geo-ctrl-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;width:100%}
+  .geo-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#fff7e2;border:1.5px solid #dfbe82;
+    font-size:clamp(11px,1.55vh,13.5px);font-weight:800;color:#6c4616;text-align:center}
+  .geo-pill.ok{background:#daf5e4;border-color:#2d8554;color:#1a5a36}
+  .geo-pill.info{background:#e6f3ff;border-color:#4d9bd6;color:#1f5885}
+  .geo-pill.warn{background:#ffe9e2;border-color:#d95b3d;color:#932914}
+  body[data-theme="night"] .geo-pill{background:rgba(255,235,180,.15);color:#ffe9ad;border-color:rgba(255,226,148,.4)}
+
+  .geo-slider-wrap{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:12px;background:rgba(255,250,238,.9);border:1.5px solid #d7be90}
+  .geo-slider-wrap label{font-size:clamp(11px,1.5vh,13px);font-weight:800;color:#5d4020;white-space:nowrap}
+  .geo-slider{width:clamp(110px,22vw,175px);accent-color:#d45b3e;cursor:pointer;height:22px}
+
+  .gbtn{border:0;border-radius:13px;min-height:36px;min-width:38px;padding:4px clamp(8px,1.3vw,13px);cursor:pointer;font-family:inherit;
+    font-size:clamp(12px,1.7vh,14.5px);font-weight:800;color:#fff;background:linear-gradient(180deg,#e0674a,#be4429);
+    box-shadow:0 3px 0 #8c2c17;transition:transform .08s,box-shadow .08s,filter .15s;touch-action:manipulation;white-space:nowrap}
+  .gbtn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #8c2c17}
+  .gbtn.jade{background:linear-gradient(180deg,#4da876,#328255);box-shadow:0 3px 0 #215b3a}
+  .gbtn.sky{background:linear-gradient(180deg,#4c9cd8,#2d7bb6);box-shadow:0 3px 0 #1d5580}
+  .gbtn.gold{background:linear-gradient(180deg,#eda03e,#cc7b1a);box-shadow:0 3px 0 #93550d}
+  .gbtn.plum{background:linear-gradient(180deg,#8d67c8,#6b45a8);box-shadow:0 3px 0 #4a2c79}
+  .gbtn.paper{background:#fffbf0;color:#4a341e;border:2px solid #d5ba8d;box-shadow:0 3px 0 #bfa273}
+  .gbtn.selected{outline:3px solid #2d8554;background:#daf5e4;color:#1a5a36;border-color:#2d8554}
+  .gbtn:disabled{opacity:.42;cursor:not-allowed}
+  .gbtn.glow{animation:geoPulse 1.2s ease-in-out infinite}
+  @keyframes geoPulse{0%,100%{box-shadow:0 3px 0 #215b3a,0 0 0 0 rgba(45,133,84,.48)}50%{box-shadow:0 3px 0 #215b3a,0 0 0 8px rgba(45,133,84,0)}}
+  @keyframes geoShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .shake{animation:geoShake .32s ease}
+
+  .geo-answer-box{flex:0 0 auto;border-radius:15px;padding:clamp(4px,.7vh,8px) clamp(8px,1.3vw,13px);
+    background:rgba(255,253,245,.94);border:2px dashed #d3b482;display:flex;flex-direction:column;gap:4px;align-items:center}
+  .geo-answer-box.unlocked{border-style:solid;border-color:#3a9360;background:linear-gradient(180deg,#f5fff8 0%,#e9faef 100%)}
+  body[data-theme="night"] .geo-answer-box{background:rgba(22,30,64,.82);border-color:rgba(255,226,148,.4);color:#fff8e6}
+  .geo-lock-msg{font-size:clamp(11px,1.6vh,13.5px);font-weight:800;color:#825a26;text-align:center}
+  .geo-answer-box.unlocked .geo-lock-msg{color:#1f683d}
+  body[data-theme="night"] .geo-lock-msg{color:#ffe49b}
+  .geo-choices{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.3vw,12px);flex-wrap:wrap;width:100%}
+  .geo-choice{min-width:clamp(74px,16vw,112px);min-height:40px;padding:4px 12px;border-radius:15px;border:2.5px solid #d4b077;
+    background:linear-gradient(180deg,#fffdf6,#f9ecd0);color:#3a2714;font-family:inherit;font-size:clamp(14px,2.1vh,18.5px);font-weight:900;
+    cursor:pointer;box-shadow:0 4px 0 #c29e65;transition:all .12s;touch-action:manipulation}
+  .geo-choice:hover:not(:disabled){background:#fff3d4;transform:translateY(-1px)}
+  .geo-choice:disabled{opacity:.42;cursor:not-allowed}
+  .geo-choice.ok{background:#daf5e4;border-color:#2d8554;color:#175431;box-shadow:0 3px 0 #236941}
+  .geo-choice.err{background:#ffe5e0;border-color:#c94132;color:#8c2216}
+
+  .geo-note{width:100%;background:rgba(45,133,84,.12);border-left:4px solid #2d8554;border-radius:10px;padding:4px 9px;
+    font-size:clamp(11px,1.6vh,13.5px);line-height:1.35;color:#1e4d32;font-weight:800;text-align:left}
+  body[data-theme="night"] .geo-note{background:rgba(110,210,150,.18);color:#defae8}
+
+  .geo-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .geo-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;flex:1 1 auto}
+
+  @media (max-width:520px){
+    .geo-shell{gap:4px}
+    .geo-prompt{font-size:13px;padding:5px 8px;border-radius:13px}
+    .geo-board{padding:5px;gap:4px;border-radius:16px}
+    .geo-arena{padding:5px;gap:4px}
+    .geo-svg-wrap svg{max-height:178px}
+    .gbtn{min-height:34px;font-size:12px;padding:3px 9px}
+    .geo-choice{min-height:38px;font-size:14px;padding:4px 10px;min-width:72px}
+    .geo-slider{width:118px}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="geometry-sandbox"><div class="main geo-shell" id="main"></div></div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var MODE_DEFAULTS = {
+    protractor_angle: {
+      title: "透明量角器与角分类仪",
+      intro: "对齐透明量角器测角、画角或撕角拼平角，再选出结论！",
+      takeaway: "量角两对齐：中心对顶点、零刻度线对一边，三角形内角和恒等于 180°！"
+    },
+    area_cut_fill: {
+      title: "多边形面积割补拼合台",
+      intro: "动动小剪刀切割、平移或旋转拼合，把陌生图形变成熟悉长方形！",
+      takeaway: "图形割补拼合前后面积守恒，转化思想让多边形面积一目了然！"
+    },
+    net_3d_folder: {
+      title: "3D 展开图折叠实验室",
+      intro: "点击折叠成 3D 并多角度旋转，检验展开图真伪、相对面与表面积！",
+      takeaway: "正方体 11 种合法展开图折起 6 面无重叠，三视图对应前/上/左投影！"
+    },
+    volume_water_lab: {
+      title: "阿基米德排水体积量筒",
+      intro: "把积木或宝石放进刻度量筒，观察水位上升读出体积与容积！",
+      takeaway: "长方体体积 = 长×宽×高，不规则物体体积 = V₂ − V₁（1 L = 1000 mL）！"
+    }
+  };
+
+  var cfg = null;
+  var argsRaw = null;
+  var run = null;
+  var main = null;
+  var roundIdx = 0;
+  var completed = false;
+  var advancing = false;
+  var activeState = {};
+  var rafId = 0;
+
+  function stopAnim() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
+
+  function svgEl(tag, attrs, kids) {
+    var el = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (attrs[k] !== null && attrs[k] !== undefined) el.setAttribute(k, String(attrs[k]));
+      });
+    }
+    (kids || []).forEach(function (c) {
+      if (c === null || c === undefined) return;
+      el.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return el;
+  }
+
+  function svgText(x, y, txt, attrs) {
+    var a = Object.assign({ x: x, y: y, "text-anchor": "middle", "dominant-baseline": "middle" }, attrs || {});
+    return svgEl("text", a, [String(txt)]);
+  }
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function classifyAngle(deg) {
+    if (deg < 90) return "锐角";
+    if (deg === 90) return "直角";
+    if (deg < 180) return "钝角";
+    if (deg === 180) return "平角";
+    if (deg === 360) return "周角";
+    return "优角";
+  }
+
+  /* =========================================================================
+   * 确定性 3D 正交标架折叠引擎（与后端 geometry_sandbox_solver.py 同源数学模型）
+   * ========================================================================= */
+  function neg3(v) { return [-v[0], -v[1], -v[2]]; }
+
+  function foldCubeNet(cells) {
+    if (!Array.isArray(cells) || cells.length !== 6) return { valid: false, normals: {}, opposite: {}, overlaps: [] };
+    var keyOf = function (c) { return c[0] + "," + c[1]; };
+    var byKey = {};
+    for (var i = 0; i < 6; i++) byKey[keyOf(cells[i])] = [cells[i][0], cells[i][1], i];
+    if (Object.keys(byKey).length !== 6) return { valid: false, normals: {}, opposite: {}, overlaps: [] };
+
+    var startKey = keyOf(cells[0]);
+    var orient = {};
+    orient[startKey] = { n: [0, 0, -1], r: [1, 0, 0], d: [0, 1, 0] };
+    var parent = {};
+    var order = [startKey];
+    var q = [startKey];
+
+    while (q.length) {
+      var k = q.shift();
+      var cell = byKey[k];
+      var o = orient[k];
+      var moves = [
+        [cell[0], cell[1] + 1, { n: o.r, r: neg3(o.n), d: o.d }, "R"],
+        [cell[0], cell[1] - 1, { n: neg3(o.r), r: o.n, d: o.d }, "L"],
+        [cell[0] + 1, cell[1], { n: o.d, r: o.r, d: neg3(o.n) }, "D"],
+        [cell[0] - 1, cell[1], { n: neg3(o.d), r: o.r, d: o.n }, "U"]
+      ];
+      for (var m = 0; m < moves.length; m++) {
+        var nk = moves[m][0] + "," + moves[m][1];
+        if (byKey[nk] && !orient[nk]) {
+          orient[nk] = moves[m][2];
+          parent[nk] = { parentKey: k, dir: moves[m][3] };
+          order.push(nk);
+          q.push(nk);
+        }
+      }
+    }
+    if (order.length !== 6) return { valid: false, normals: {}, opposite: {}, overlaps: [] };
+
+    var nBuckets = {};
+    var normals = {};
+    order.forEach(function (k) {
+      var n = orient[k].n;
+      normals[k] = n;
+      var nk = n.join(",");
+      if (!nBuckets[nk]) nBuckets[nk] = [];
+      nBuckets[nk].push(k);
+    });
+    var overlaps = [];
+    Object.keys(nBuckets).forEach(function (nk) {
+      if (nBuckets[nk].length > 1) overlaps = overlaps.concat(nBuckets[nk]);
+    });
+    var valid = Object.keys(nBuckets).length === 6;
+    var opposite = {};
+    if (valid) {
+      order.forEach(function (k) {
+        var oppKey = neg3(normals[k]).join(",");
+        opposite[k] = nBuckets[oppKey][0];
+      });
+    }
+    return { valid: valid, normals: normals, opposite: opposite, overlaps: overlaps, parent: parent, order: order, byKey: byKey };
+  }
+
+  /* 3D 向量与旋转矩阵辅助（用于 3D 展开图折叠、长方体、积木三视图与叠层体积） */
+  function vAdd(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function vSub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function vScale(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+  function vDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function vCross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+
+  function rotAroundAxis(pt, origin, axis, rad) {
+    var p = vSub(pt, origin);
+    var c = Math.cos(rad), s = Math.sin(rad);
+    var ax = axis;
+    var cross = vCross(ax, p);
+    var dot = vDot(ax, p);
+    var out = [
+      p[0] * c + cross[0] * s + ax[0] * dot * (1 - c),
+      p[1] * c + cross[1] * s + ax[1] * dot * (1 - c),
+      p[2] * c + cross[2] * s + ax[2] * dot * (1 - c)
+    ];
+    return vAdd(out, origin);
+  }
+
+  function camProject(p, yawDeg, pitchDeg, scale, cx, cy) {
+    var yr = yawDeg * Math.PI / 180;
+    var pr = pitchDeg * Math.PI / 180;
+    var x1 = p[0] * Math.cos(yr) + p[2] * Math.sin(yr);
+    var z1 = -p[0] * Math.sin(yr) + p[2] * Math.cos(yr);
+    var y1 = p[1];
+    var y2 = y1 * Math.cos(pr) - z1 * Math.sin(pr);
+    var z2 = y1 * Math.sin(pr) + z1 * Math.cos(pr);
+    var persp = 6.2 / (6.2 + z2 * 0.35);
+    return { x: cx + x1 * scale * persp, y: cy + y2 * scale * persp, z: z2 };
+  }
+
+  /* 通用：将 3D 展开图在任意折叠角 t∈[0,1] 下计算 6 个面的 3D 顶点 */
+  function buildCubeNet3DFaces(cells, labels, t) {
+    var info = foldCubeNet(cells);
+    var angle = clamp(t, 0, 1) * (Math.PI / 2);
+    var keyOf = function (c) { return c[0] + "," + c[1]; };
+    var rootKey = keyOf(cells[0]);
+    var frames = {};
+    // 局部标架：center 初始在 (0,0,0), right=(1,0,0), down=(0,1,0), normal=(0,0,-1)（+z 向上折起）
+    frames[rootKey] = { c: [0, 0, 0], r: [1, 0, 0], d: [0, 1, 0], n: [0, 0, -1] };
+
+    // 按 BFS 顺序构建每个子面：先与父面平铺共面，再绕共享边向 +(-n) 方向折 angle
+    info.order.slice(1).forEach(function (k) {
+      var pinfo = info.parent[k];
+      var pf = frames[pinfo.parentKey];
+      var dir = pinfo.dir;
+      var step, hingeCenter, axis;
+      if (dir === "R") {
+        step = pf.r;
+        hingeCenter = vAdd(pf.c, vScale(pf.r, 0.5));
+        axis = pf.d; // 右手定则：r x (-n) = d -> 绕 -d 旋转把 +r 旋向 -n
+        axis = neg3(pf.d);
+      } else if (dir === "L") {
+        step = neg3(pf.r);
+        hingeCenter = vAdd(pf.c, vScale(pf.r, -0.5));
+        axis = pf.d;
+      } else if (dir === "D") {
+        step = pf.d;
+        hingeCenter = vAdd(pf.c, vScale(pf.d, 0.5));
+        axis = pf.r;
+      } else {
+        step = neg3(pf.d);
+        hingeCenter = vAdd(pf.c, vScale(pf.d, -0.5));
+        axis = neg3(pf.r);
+      }
+      var flatC = vAdd(pf.c, step);
+      var newC = rotAroundAxis(flatC, hingeCenter, axis, angle);
+      var rotVec = function (vec) { return rotAroundAxis(vec, [0, 0, 0], axis, angle); };
+      frames[k] = { c: newC, r: rotVec(pf.r), d: rotVec(pf.d), n: rotVec(pf.n) };
+    });
+
+    // 把整体质心居中到 (0,0,0)
+    var sum = [0, 0, 0];
+    info.order.forEach(function (k) { sum = vAdd(sum, frames[k].c); });
+    var avg = vScale(sum, 1 / 6);
+
+    var palette = ["#ff9b85", "#7ec4f2", "#87d69b", "#ffd166", "#c6a4f7", "#ffb36b"];
+    var overlapSet = {};
+    info.overlaps.forEach(function (ok) { overlapSet[ok] = true; });
+
+    return {
+      info: info,
+      faces: info.order.map(function (k) {
+        var idx = info.byKey[k][2];
+        var f = frames[k];
+        var cc = vSub(f.c, avg);
+        var hr = vScale(f.r, 0.48), hd = vScale(f.d, 0.48);
+        var verts = [
+          vAdd(vSub(cc, hr), neg3(hd)),
+          vAdd(vAdd(cc, hr), neg3(hd)),
+          vAdd(vAdd(cc, hr), hd),
+          vAdd(vSub(cc, hr), hd)
+        ];
+        return {
+          key: k,
+          idx: idx,
+          label: (labels && labels[idx]) ? String(labels[idx]) : String(idx + 1),
+          color: palette[idx % palette.length],
+          overlap: !!overlapSet[k],
+          center: cc,
+          verts: verts
+        };
+      })
+    };
+  }
+
+  /* =========================================================================
+   * 主界面与答题解锁公共脚手架
+   * ========================================================================= */
+  function unlockAnswers(msg) {
+    if (activeState.unlocked) return;
+    activeState.unlocked = true;
+    Kit.sfx.pop();
+    var box = main.querySelector('[data-testid="geo-answer-box"]');
+    var lockMsg = main.querySelector('[data-testid="geo-lock-msg"]');
+    var s1 = main.querySelector('[data-testid="geo-step-1"]');
+    var s2 = main.querySelector('[data-testid="geo-step-2"]');
+    if (s1) { s1.classList.remove("active"); s1.classList.add("done"); }
+    if (s2) { s2.classList.add("active"); }
+    if (box) box.classList.add("unlocked");
+    if (lockMsg) lockMsg.textContent = msg || "实验完成！现在选出你的几何结论吧：";
+    main.querySelectorAll(".geo-choice").forEach(function (btn) { btn.disabled = false; });
+  }
+
+  function buildRoundScaffold(r, boardClass, step1Label, lockHint, onReset) {
+    stopAnim();
+    main.innerHTML = "";
+    activeState = {
+      mode: cfg.mode,
+      subtype: r.subtype,
+      roundIdx: roundIdx,
+      unlocked: false,
+      answered: false,
+      wrongTries: 0
+    };
+
+    var promptBox = Kit.h("div", { class: "geo-prompt", testid: "geo-prompt", text: r.prompt });
+    var board = Kit.h("div", { class: "geo-board " + boardClass, testid: "geo-board" });
+
+    var steps = Kit.h("div", { class: "geo-steps" }, [
+      Kit.h("span", { class: "geo-step active", testid: "geo-step-1", text: "① " + step1Label }),
+      Kit.h("span", { class: "geo-step", testid: "geo-step-2", text: "② 选出几何结论" })
+    ]);
+
+    var arena = Kit.h("div", { class: "geo-arena", testid: "geo-arena" });
+
+    var ansBox = Kit.h("div", { class: "geo-answer-box", testid: "geo-answer-box" });
+    var lockMsg = Kit.h("div", { class: "geo-lock-msg", testid: "geo-lock-msg", text: lockHint });
+    var choicesRow = Kit.h("div", { class: "geo-choices", testid: "geo-choices" });
+    var noteEl = Kit.h("div", { class: "geo-note", testid: "geo-note", hidden: true });
+
+    (r.choices || []).forEach(function (ch, idx) {
+      var val = String(ch);
+      var btn = Kit.h("button", {
+        type: "button",
+        class: "geo-choice",
+        testid: "geo-choice-" + idx,
+        "data-value": val,
+        disabled: true,
+        text: val
+      });
+      btn.addEventListener("click", function () {
+        if (!activeState.unlocked || activeState.answered) return;
+        run.touch();
+        var expected = String(r.answer);
+        if (val === expected) {
+          activeState.answered = true;
+          btn.classList.add("ok");
+          choicesRow.querySelectorAll(".geo-choice").forEach(function (b) { b.disabled = true; });
+          var s2 = main.querySelector('[data-testid="geo-step-2"]');
+          if (s2) { s2.classList.remove("active"); s2.classList.add("done"); }
+          noteEl.hidden = false;
+          noteEl.textContent = "结论：" + r.formula + " · " + r.explanation;
+          Kit.sfx.ok();
+          Kit.confetti(18);
+          run.right();
+          Kit.speak("答对啦！" + r.explanation, "zh-CN");
+          var nextBtn = main.querySelector('[data-testid="geo-next-btn"]');
+          if (nextBtn) {
+            nextBtn.hidden = false;
+            nextBtn.classList.add("glow");
+            nextBtn.textContent = (roundIdx + 1 < cfg.rounds.length) ? "下一题 →" : "完成本关 🎉";
+          }
+        } else {
+          activeState.wrongTries += 1;
+          btn.classList.add("err", "shake");
+          Kit.sfx.soft();
+          run.wrong({ mode: cfg.mode, subtype: r.subtype, picked: val, expected: expected });
+          var warn = "再看看上方几何实验的结果哦！" + (r.hint ? " 提示：" + r.hint : "");
+          lockMsg.textContent = warn;
+          Kit.speak("再仔细观察一下实验结果哦！", "zh-CN");
+          Kit.later(function () { btn.classList.remove("err", "shake"); }, 460);
+        }
+      });
+      choicesRow.appendChild(btn);
+    });
+
+    ansBox.appendChild(lockMsg);
+    ansBox.appendChild(choicesRow);
+    ansBox.appendChild(noteEl);
+
+    board.appendChild(steps);
+    board.appendChild(arena);
+    board.appendChild(ansBox);
+
+    var bar = Kit.h("div", { class: "geo-bar" });
+    var counter = Kit.h("span", {
+      class: "geo-pill info",
+      testid: "geo-round-pill",
+      text: "第 " + (roundIdx + 1) + " / " + cfg.rounds.length + " 题"
+    });
+    var readBtn = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-read-btn", text: "🔊 读题" });
+    readBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      Kit.speak(r.prompt, "zh-CN", { userInitiated: true });
+    });
+    var hintBtn = Kit.h("button", { type: "button", class: "gbtn gold", testid: "geo-hint-btn", text: "💡 提示" });
+    hintBtn.addEventListener("click", function () { act("show_hint", {}); });
+    var resetBtn = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-reset-btn", text: "↺ 重置" });
+    resetBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      if (onReset) onReset();
+    });
+    var nextBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-next-btn", hidden: true, text: "下一题 →" });
+    nextBtn.addEventListener("click", function () {
+      if (advancing) return;
+      advancing = true;
+      Kit.sfx.step(roundIdx + 2);
+      if (roundIdx + 1 < cfg.rounds.length) {
+        roundIdx += 1;
+        advancing = false;
+        renderRound();
+      } else {
+        finishAll();
+      }
+    });
+
+    var actions = Kit.h("div", { class: "geo-actions" }, [readBtn, hintBtn, resetBtn, nextBtn]);
+    bar.appendChild(counter);
+    bar.appendChild(actions);
+
+    main.appendChild(promptBox);
+    main.appendChild(board);
+    main.appendChild(bar);
+    Kit.progress(roundIdx, cfg.rounds.length);
+
+    return { arena: arena, lockMsg: lockMsg };
+  }
+
+  /* =========================================================================
+   * 教具 1：透明量角器与角分类仪（protractor_angle）
+   * ========================================================================= */
+  function renderProtractorRound(r) {
+    var sub = r.subtype;
+    var stepText = sub === "draw_angle" ? "拖动射线画出目标角"
+      : (sub === "triangle_sum" ? "撕下三个角拼成平角" : "对齐透明量角器测量度数");
+    var lockText = sub === "draw_angle" ? "🔒 先拖动射线或调滑块画出目标度数并点「锁角验证」"
+      : (sub === "triangle_sum" ? "🔒 先点「撕角拼平角」验证三角形内角和 180°" : "🔒 先将半透明量角器对齐顶点与 0° 线，测出角度解锁选项");
+
+    var ui = buildRoundScaffold(r, "mode-protractor", stepText, lockText, function () { renderProtractorRound(r); });
+    var arena = ui.arena;
+
+    if (sub === "triangle_sum") {
+      var angA = Kit.int(r.angle_a, 60, 10, 150);
+      var angB = Kit.int(r.angle_b, 50, 10, 150);
+      var angC = 180 - angA - angB;
+      var tear = 0;
+
+      var wrap = Kit.h("div", { class: "geo-svg-wrap" });
+      var svg = svgEl("svg", { viewBox: "0 0 520 220", "aria-label": "三角形撕角拼平角实验台" });
+      wrap.appendChild(svg);
+      var pill = Kit.h("span", { class: "geo-pill info", testid: "geo-angle-readout", text: "∠A=" + angA + "°，∠B=" + angB + "°，∠C=？" });
+
+      function drawTri() {
+        svg.innerHTML = "";
+        // 三角形三个顶点：A 在左下 (95,155), B 在右下 (275,155), 用正弦定理算 C
+        var radA = angA * Math.PI / 180, radB = angB * Math.PI / 180, radC = angC * Math.PI / 180;
+        var baseLen = 180;
+        var ax = 75, ay = 152, bx = ax + baseLen, by = 152;
+        var ac = baseLen * Math.sin(radB) / Math.sin(radC);
+        var cx = ax + ac * Math.cos(radA), cy = ay - ac * Math.sin(radA);
+        // 限制高度不越界
+        var scaleY = cy < 26 ? (126 / (ay - cy)) : 1;
+        cy = ay - (ay - cy) * scaleY;
+
+        // 左侧原始三角形
+        svg.appendChild(svgEl("polygon", {
+          points: ax + "," + ay + " " + bx + "," + by + " " + cx.toFixed(1) + "," + cy.toFixed(1),
+          fill: "rgba(126,196,242,.22)", stroke: "#2b6ca3", "stroke-width": 3, "stroke-linejoin": "round"
+        }));
+        svg.appendChild(svgText(ax - 12, ay + 12, "A(" + angA + "°)", { fill: "#d1493a", "font-size": 13, "font-weight": 900 }));
+        svg.appendChild(svgText(bx + 12, by + 12, "B(" + angB + "°)", { fill: "#2876b5", "font-size": 13, "font-weight": 900 }));
+        svg.appendChild(svgText(cx, cy - 12, "C(?)", { fill: "#b87414", "font-size": 13, "font-weight": 900 }));
+
+        // 右侧 180° 平角拼合直尺与半透明量角器
+        var px = 395, py = 152, rad = 64;
+        svg.appendChild(svgEl("line", { x1: px - 95, y1: py, x2: px + 95, y2: py, stroke: "#3a4c60", "stroke-width": 3, "stroke-dasharray": "6 4" }));
+        svg.appendChild(svgEl("path", {
+          d: "M " + (px - rad - 16) + " " + py + " A " + (rad + 16) + " " + (rad + 16) + " 0 0 1 " + (px + rad + 16) + " " + py + " Z",
+          fill: "rgba(255,232,168,.28)", stroke: "#cc9638", "stroke-width": 2
+        }));
+        svg.appendChild(svgText(px, py + 18, "平角 = 180°（量角器半圆）", { fill: "#6b4714", "font-size": 12.5, "font-weight": 800 }));
+
+        function wedgePath(cx0, cy0, r0, startDeg, sweepDeg) {
+          var s = startDeg * Math.PI / 180, e = (startDeg + sweepDeg) * Math.PI / 180;
+          var x1 = cx0 + r0 * Math.cos(s), y1 = cy0 - r0 * Math.sin(s);
+          var x2 = cx0 + r0 * Math.cos(e), y2 = cy0 - r0 * Math.sin(e);
+          var large = sweepDeg > 180 ? 1 : 0;
+          return "M " + cx0 + " " + cy0 + " L " + x1.toFixed(1) + " " + y1.toFixed(1) +
+            " A " + r0 + " " + r0 + " 0 " + large + " 0 " + x2.toFixed(1) + " " + y2.toFixed(1) + " Z";
+        }
+
+        // 三个角扇形从三角形顶点平滑飞到右侧平角圆心 (px, py)
+        var lerp = function (a, b, f) { return a + (b - a) * f; };
+        var rW = lerp(34, rad, tear);
+        var aCx = lerp(ax, px, tear), aCy = lerp(ay, py, tear);
+        var bCx = lerp(bx, px, tear), bCy = lerp(by, py, tear);
+        var cCx = lerp(cx, px, tear), cCy = lerp(cy, py, tear);
+
+        // A: [0 .. angA], B: 贴右侧 [180-angB .. 180], C: 中间 [angA .. 180-angB]
+        svg.appendChild(svgEl("path", { d: wedgePath(aCx, aCy, rW, 0, angA), fill: "rgba(235,107,86,.72)", stroke: "#b83624", "stroke-width": 2 }));
+        svg.appendChild(svgEl("path", { d: wedgePath(bCx, bCy, rW, 180 - angB, angB), fill: "rgba(76,156,216,.72)", stroke: "#1f5f94", "stroke-width": 2 }));
+        svg.appendChild(svgEl("path", { d: wedgePath(cCx, cCy, rW, lerp(180 + angA, angA, tear), angC), fill: "rgba(242,184,65,.78)", stroke: "#9e670b", "stroke-width": 2 }));
+
+        if (tear >= 0.95) {
+          svg.appendChild(svgText(px, py - rad - 24, "∠A(" + angA + "°) + ∠C(?) + ∠B(" + angB + "°) = 180°", { fill: "#1f683d", "font-size": 14, "font-weight": 900 }));
+        }
+      }
+
+      var slider = Kit.h("input", { type: "range", min: 0, max: 100, value: 0, class: "geo-slider", testid: "geo-tear-slider" });
+      slider.addEventListener("input", function () {
+        tear = Number(slider.value) / 100;
+        drawTri();
+        if (tear >= 0.95) {
+          pill.textContent = "三个角正好拼成 180° 平角！算出 ∠C = 180° − " + angA + "° − " + angB + "°";
+          pill.className = "geo-pill ok";
+          unlockAnswers("三个角严丝合缝拼成了 180° 平角！选出 ∠C 的度数吧：");
+        }
+      });
+
+      var tearBtn = Kit.h("button", { type: "button", class: "gbtn sky", testid: "geo-tear-btn", text: "✂️ 撕下三角拼平角" });
+      tearBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        stopAnim();
+        var start = tear;
+        var t0 = performance.now();
+        function tick(now) {
+          var p = clamp((now - t0) / 380, 0, 1);
+          tear = start + (1 - start) * p;
+          slider.value = String(Math.round(tear * 100));
+          drawTri();
+          if (p < 1) { rafId = requestAnimationFrame(tick); }
+          else {
+            pill.textContent = "三个角正好拼成 180° 平角！算出 ∠C = 180° − " + angA + "° − " + angB + "°";
+            pill.className = "geo-pill ok";
+            unlockAnswers("三个角拼成了 180° 平角！选出 ∠C 的度数吧：");
+          }
+        }
+        rafId = requestAnimationFrame(tick);
+      });
+
+      drawTri();
+      arena.appendChild(wrap);
+      arena.appendChild(Kit.h("div", { class: "geo-ctrl-row" }, [
+        tearBtn,
+        Kit.h("div", { class: "geo-slider-wrap" }, [Kit.h("label", { text: "拼合进度" }), slider]),
+        pill
+      ]));
+      return;
+    }
+
+    // measure_angle / classify_angle / draw_angle 共用半透明量角器引擎
+    var isDraw = (sub === "draw_angle");
+    var targetDeg = isDraw ? Kit.int(r.target_deg, 90, 15, 360) : Kit.int(r.angle_deg, 60, 1, 360);
+    var baseRot = isDraw ? 0 : Kit.int(r.base_rotation_deg, 0, 0, 359);
+    var tolDeg = Kit.int(r.tolerance_deg, 5, 1, 10);
+    var isFull360 = (targetDeg === 360);
+
+    var vx = 260, vy = isFull360 ? 128 : 178, rayLen = isFull360 ? 90 : 128, protR = isFull360 ? 84 : 112;
+    var protX = isDraw ? vx : (vx - 62);
+    var protY = isDraw ? vy : (vy - 24);
+    var protRot = isDraw ? 0 : ((baseRot + 20) % 360);
+    var drawnDeg = isDraw ? Kit.int(r.start_deg, 30, 0, 360) : targetDeg;
+    var aligned = isDraw;
+
+    var wrap = Kit.h("div", { class: "geo-svg-wrap" });
+    var svg = svgEl("svg", { viewBox: "0 0 520 226", "aria-label": "透明量角器与角分类实验台" });
+    wrap.appendChild(svg);
+    var pill = Kit.h("span", {
+      class: "geo-pill info",
+      testid: "geo-angle-readout",
+      text: isDraw ? ("当前画角：" + drawnDeg + "°（" + classifyAngle(Math.max(1, drawnDeg)) + "）") : "拖动透明量角器，使中心对准红点顶点且 0° 线贴合底边"
+    });
+
+    function checkAlign() {
+      var dist = Math.hypot(protX - vx, protY - vy);
+      var diffRot = Math.abs((((protRot - baseRot) % 360) + 540) % 360 - 180);
+      if (dist <= 14 && diffRot <= 5) {
+        protX = vx; protY = vy; protRot = baseRot;
+        aligned = true;
+        pill.textContent = "已精准对齐！测得角度：" + targetDeg + "°" + (sub === "classify_angle" ? "（请判断角类型）" : "（" + classifyAngle(targetDeg) + "）");
+        pill.className = "geo-pill ok";
+        unlockAnswers("透明量角器已对齐！读出刻度并选出正确答案：");
+      }
+    }
+
+    function drawProtractorSVG() {
+      svg.innerHTML = "";
+      // 背景点阵参考纸
+      for (var gx = 30; gx <= 490; gx += 30) {
+        for (var gy = 20; gy <= 210; gy += 30) {
+          svg.appendChild(svgEl("circle", { cx: gx, cy: gy, r: 1.2, fill: "rgba(80,120,160,.22)" }));
+        }
+      }
+
+      var curDeg = isDraw ? drawnDeg : targetDeg;
+      var r1 = baseRot * Math.PI / 180;
+      var r2 = (baseRot + curDeg) * Math.PI / 180;
+      var x1 = vx + rayLen * Math.cos(r1), y1 = vy - rayLen * Math.sin(r1);
+      var x2 = vx + rayLen * Math.cos(r2), y2 = vy - rayLen * Math.sin(r2);
+
+      // 角度扇形高亮
+      if (curDeg >= 360) {
+        svg.appendChild(svgEl("circle", { cx: vx, cy: vy, r: 44, fill: "rgba(244,162,62,.32)", stroke: "#d97706", "stroke-width": 2.5 }));
+      } else if (curDeg > 0) {
+        var ar = 44;
+        var ax1 = vx + ar * Math.cos(r1), ay1 = vy - ar * Math.sin(r1);
+        var ax2 = vx + ar * Math.cos(r2), ay2 = vy - ar * Math.sin(r2);
+        var large = curDeg > 180 ? 1 : 0;
+        svg.appendChild(svgEl("path", {
+          d: "M " + vx + " " + vy + " L " + ax1.toFixed(1) + " " + ay1.toFixed(1) +
+            " A " + ar + " " + ar + " 0 " + large + " 0 " + ax2.toFixed(1) + " " + ay2.toFixed(1) + " Z",
+          fill: aligned ? "rgba(77,168,118,.32)" : "rgba(244,162,62,.28)",
+          stroke: aligned ? "#2d8554" : "#d97706", "stroke-width": 2
+        }));
+        if (curDeg === 90) {
+          var sq = 18;
+          var p1x = vx + sq * Math.cos(r1), p1y = vy - sq * Math.sin(r1);
+          var p2x = p1x + sq * Math.cos(r2), p2y = p1y - sq * Math.sin(r2);
+          var p3x = vx + sq * Math.cos(r2), p3y = vy - sq * Math.sin(r2);
+          svg.appendChild(svgEl("polyline", {
+            points: p1x.toFixed(1) + "," + p1y.toFixed(1) + " " + p2x.toFixed(1) + "," + p2y.toFixed(1) + " " + p3x.toFixed(1) + "," + p3y.toFixed(1),
+            fill: "none", stroke: "#d45b3e", "stroke-width": 2.4
+          }));
+        }
+      }
+
+      // 射线 1（基准边）与射线 2（终边）
+      svg.appendChild(svgEl("line", { x1: vx, y1: vy, x2: x1.toFixed(1), y2: y1.toFixed(1), stroke: "#1f5a8c", "stroke-width": 4, "stroke-linecap": "round" }));
+      svg.appendChild(svgEl("line", { x1: vx, y1: vy, x2: x2.toFixed(1), y2: y2.toFixed(1), stroke: "#d45b3e", "stroke-width": 4, "stroke-linecap": "round" }));
+      svg.appendChild(svgEl("circle", { cx: vx, cy: vy, r: 6, fill: "#d45b3e", stroke: "#fff", "stroke-width": 2 }));
+
+      // 半透明量角器（180° 半圆或 360° 全圆）
+      var pg = svgEl("g", {
+        transform: "translate(" + protX.toFixed(1) + "," + protY.toFixed(1) + ") rotate(" + (-protRot) + ")",
+        cursor: isDraw ? "default" : "grab",
+        "data-testid": "geo-protractor-svg"
+      });
+      if (isFull360) {
+        pg.appendChild(svgEl("circle", { cx: 0, cy: 0, r: protR, fill: "rgba(96,194,232,.22)", stroke: "#2876b5", "stroke-width": 2.2 }));
+        pg.appendChild(svgEl("circle", { cx: 0, cy: 0, r: protR * 0.56, fill: "rgba(255,255,255,.15)", stroke: "rgba(40,118,181,.45)", "stroke-width": 1.2 }));
+      } else {
+        pg.appendChild(svgEl("path", {
+          d: "M " + (-protR) + " 0 A " + protR + " " + protR + " 0 0 1 " + protR + " 0 Z",
+          fill: "rgba(96,194,232,.24)", stroke: "#2876b5", "stroke-width": 2.2
+        }));
+        pg.appendChild(svgEl("path", {
+          d: "M " + (-protR * 0.55) + " 0 A " + (protR * 0.55) + " " + (protR * 0.55) + " 0 0 1 " + (protR * 0.55) + " 0",
+          fill: "none", stroke: "rgba(40,118,181,.4)", "stroke-width": 1.2
+        }));
+      }
+      // 刻度线与度数标注
+      var maxTick = isFull360 ? 355 : 180;
+      for (var d = 0; d <= maxTick; d += 5) {
+        var rad = d * Math.PI / 180;
+        var major = (d % 30 === 0);
+        var mid = (d % 10 === 0);
+        var len = major ? 13 : (mid ? 8 : 4.5);
+        var hi = aligned && Math.abs(d - curDeg) <= 2;
+        pg.appendChild(svgEl("line", {
+          x1: ((protR - len) * Math.cos(rad)).toFixed(1),
+          y1: (-(protR - len) * Math.sin(rad)).toFixed(1),
+          x2: (protR * Math.cos(rad)).toFixed(1),
+          y2: (-protR * Math.sin(rad)).toFixed(1),
+          stroke: hi ? "#d45b3e" : (major ? "#1b4f7c" : "rgba(27,79,124,.55)"),
+          "stroke-width": hi ? 3 : (major ? 1.8 : 1)
+        }));
+        if (major && (!isFull360 || d % 45 === 0)) {
+          var tr = protR - 22;
+          pg.appendChild(svgText((tr * Math.cos(rad)).toFixed(1), (-tr * Math.sin(rad)).toFixed(1), d + "°", {
+            fill: hi ? "#c9351c" : "#1a4a73",
+            "font-size": isFull360 ? 9.5 : 10.5,
+            "font-weight": hi ? 900 : 700
+          }));
+        }
+      }
+      // 中心十字准星与 0° 高亮线
+      pg.appendChild(svgEl("line", { x1: 0, y1: 0, x2: protR, y2: 0, stroke: "#d45b3e", "stroke-width": 1.8, "stroke-dasharray": "4 3" }));
+      pg.appendChild(svgEl("line", { x1: -8, y1: 0, x2: 8, y2: 0, stroke: "#1b4f7c", "stroke-width": 1.8 }));
+      pg.appendChild(svgEl("line", { x1: 0, y1: -8, x2: 0, y2: 8, stroke: "#1b4f7c", "stroke-width": 1.8 }));
+      pg.appendChild(svgEl("circle", { cx: 0, cy: 0, r: 4, fill: "none", stroke: "#d45b3e", "stroke-width": 2 }));
+      svg.appendChild(pg);
+
+      // 已对齐/画角实时刻度气泡
+      if (aligned) {
+        var midR = (baseRot + Math.min(curDeg, 320) / 2) * Math.PI / 180;
+        var lx = vx + 66 * Math.cos(midR), ly = vy - 66 * Math.sin(midR);
+        svg.appendChild(svgEl("rect", { x: lx - 24, y: ly - 12, width: 48, height: 22, rx: 11, fill: "#2d8554" }));
+        svg.appendChild(svgText(lx, ly, curDeg + "°", { fill: "#fff", "font-size": 12.5, "font-weight": 900 }));
+      }
+
+      // 画角模式下添加可拖拽手柄
+      if (isDraw) {
+        var handle = svgEl("circle", {
+          cx: x2.toFixed(1), cy: y2.toFixed(1), r: 12,
+          fill: "#ff8c42", stroke: "#fff", "stroke-width": 3,
+          cursor: "grab", "data-testid": "geo-ray-handle"
+        });
+        svg.appendChild(handle);
+      }
+
+      // 拖拽交互绑定
+      var dragging = null;
+      var dragOff = { x: 0, y: 0 };
+      function toSvgPt(ev) {
+        var pt = svg.getBoundingClientRect();
+        return {
+          x: (ev.clientX - pt.left) * 520 / Math.max(1, pt.width),
+          y: (ev.clientY - pt.top) * 226 / Math.max(1, pt.height)
+        };
+      }
+      if (!isDraw) {
+        pg.addEventListener("pointerdown", function (ev) {
+          dragging = "prot";
+          var p = toSvgPt(ev);
+          dragOff = { x: protX - p.x, y: protY - p.y };
+          if (svg.setPointerCapture) try { svg.setPointerCapture(ev.pointerId); } catch (e) {}
+        });
+      } else {
+        var hEl = svg.querySelector('[data-testid="geo-ray-handle"]');
+        if (hEl) {
+          hEl.addEventListener("pointerdown", function (ev) {
+            dragging = "ray";
+            if (svg.setPointerCapture) try { svg.setPointerCapture(ev.pointerId); } catch (e) {}
+          });
+        }
+      }
+      svg.onpointermove = function (ev) {
+        if (!dragging) return;
+        var p = toSvgPt(ev);
+        if (dragging === "prot") {
+          protX = clamp(p.x + dragOff.x, 80, 440);
+          protY = clamp(p.y + dragOff.y, 40, 200);
+          checkAlign();
+          drawProtractorSVG();
+        } else if (dragging === "ray") {
+          var a = Math.round((Math.atan2(vy - p.y, p.x - vx) * 180 / Math.PI + 360) % 360);
+          drawnDeg = isFull360 ? (a === 0 ? 360 : a) : clamp(a, 5, 180);
+          var sl = main.querySelector('[data-testid="geo-draw-slider"]');
+          if (sl) sl.value = String(drawnDeg);
+          pill.textContent = "当前画角：" + drawnDeg + "°（" + classifyAngle(Math.max(1, drawnDeg)) + "）";
+          drawProtractorSVG();
+        }
+      };
+      svg.onpointerup = function () { dragging = null; };
+    }
+
+    drawProtractorSVG();
+    arena.appendChild(wrap);
+
+    var ctrl = Kit.h("div", { class: "geo-ctrl-row" });
+    if (isDraw) {
+      var slider = Kit.h("input", {
+        type: "range", min: 5, max: isFull360 ? 360 : 180, step: 5, value: drawnDeg,
+        class: "geo-slider", testid: "geo-draw-slider"
+      });
+      slider.addEventListener("input", function () {
+        drawnDeg = Number(slider.value);
+        pill.textContent = "当前画角：" + drawnDeg + "°（" + classifyAngle(Math.max(1, drawnDeg)) + "）";
+        drawProtractorSVG();
+      });
+      var minusBtn = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-draw-minus", text: "−5°" });
+      minusBtn.addEventListener("click", function () {
+        Kit.sfx.tap();
+        drawnDeg = clamp(drawnDeg - 5, 5, isFull360 ? 360 : 180);
+        slider.value = String(drawnDeg);
+        pill.textContent = "当前画角：" + drawnDeg + "°（" + classifyAngle(Math.max(1, drawnDeg)) + "）";
+        drawProtractorSVG();
+      });
+      var plusBtn = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-draw-plus", text: "+5°" });
+      plusBtn.addEventListener("click", function () {
+        Kit.sfx.tap();
+        drawnDeg = clamp(drawnDeg + 5, 5, isFull360 ? 360 : 180);
+        slider.value = String(drawnDeg);
+        pill.textContent = "当前画角：" + drawnDeg + "°（" + classifyAngle(Math.max(1, drawnDeg)) + "）";
+        drawProtractorSVG();
+      });
+      var lockBtn = Kit.h("button", { type: "button", class: "gbtn sky", testid: "geo-lock-angle-btn", text: "📐 锁角验证" });
+      lockBtn.addEventListener("click", function () {
+        if (Math.abs(drawnDeg - targetDeg) <= tolDeg) {
+          drawnDeg = targetDeg;
+          slider.value = String(drawnDeg);
+          drawProtractorSVG();
+          pill.textContent = "画角成功！" + targetDeg + "°（" + classifyAngle(targetDeg) + "）";
+          pill.className = "geo-pill ok";
+          unlockAnswers("精准画出 " + targetDeg + "°！请确认度数选项：");
+        } else {
+          Kit.sfx.soft();
+          var dirTxt = drawnDeg < targetDeg ? "偏小了，再往大调一点" : "偏大了，再往小调一点";
+          pill.textContent = "当前 " + drawnDeg + "° " + dirTxt + "（目标 " + targetDeg + "°）";
+          pill.className = "geo-pill warn";
+        }
+      });
+      ctrl.appendChild(minusBtn);
+      ctrl.appendChild(Kit.h("div", { class: "geo-slider-wrap" }, [Kit.h("label", { text: "射线度数" }), slider]));
+      ctrl.appendChild(plusBtn);
+      ctrl.appendChild(lockBtn);
+      ctrl.appendChild(pill);
+    } else {
+      var alignBtn = Kit.h("button", { type: "button", class: "gbtn sky", testid: "geo-align-btn", text: "🎯 一键对齐顶点与0°线" });
+      alignBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        protX = vx; protY = vy; protRot = baseRot;
+        checkAlign();
+        drawProtractorSVG();
+      });
+      var rotL = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-prot-rot-minus", text: "↺ 逆转5°" });
+      rotL.addEventListener("click", function () {
+        Kit.sfx.tap();
+        protRot = (protRot + 5) % 360;
+        checkAlign();
+        drawProtractorSVG();
+      });
+      var rotR = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-prot-rot-plus", text: "↻ 顺转5°" });
+      rotR.addEventListener("click", function () {
+        Kit.sfx.tap();
+        protRot = (protRot + 355) % 360;
+        checkAlign();
+        drawProtractorSVG();
+      });
+      ctrl.appendChild(alignBtn);
+      ctrl.appendChild(rotL);
+      ctrl.appendChild(rotR);
+      ctrl.appendChild(pill);
+    }
+    arena.appendChild(ctrl);
+  }
+
+  /* =========================================================================
+   * 教具 2：多边形面积割补拼合台（area_cut_fill）
+   * ========================================================================= */
+  function renderAreaCutFillRound(r) {
+    var sub = r.subtype;
+    var unit = r.unit || "cm";
+    var stepLabel = sub === "perimeter_shift" ? "平移凹边补全长方形"
+      : (sub === "parallelogram_cut" ? "剪刀沿高切割并平移拼合"
+        : (sub === "composite_split" ? "分割/补全标注两块图形" : "复制全等图形并旋转 180° 拼合"));
+    var lockText = "🔒 先操作上方网格教具完成图形转化，再解锁结果选项";
+
+    var ui = buildRoundScaffold(r, "mode-area", stepLabel, lockText, function () { renderAreaCutFillRound(r); });
+    var arena = ui.arena;
+
+    var wrap = Kit.h("div", { class: "geo-svg-wrap" });
+    var svg = svgEl("svg", { viewBox: "0 0 520 220", "aria-label": "多边形面积割补网格实验台" });
+    wrap.appendChild(svg);
+    var pill = Kit.h("span", { class: "geo-pill info", testid: "geo-area-readout", text: "网格 1 格 = 1 " + unit });
+
+    var progress = 0; // 0..1 动画进度
+    var stageStep = 0; // 0 初始, 1 剪开/复制, 2 拼合完成
+
+    function drawGrid(ox, oy, cols, rows, cell) {
+      for (var c = 0; c <= cols; c++) {
+        svg.appendChild(svgEl("line", {
+          x1: ox + c * cell, y1: oy, x2: ox + c * cell, y2: oy + rows * cell,
+          stroke: "rgba(90,140,95,.22)", "stroke-width": 1
+        }));
+      }
+      for (var rr = 0; rr <= rows; rr++) {
+        svg.appendChild(svgEl("line", {
+          x1: ox, y1: oy + rr * cell, x2: ox + cols * cell, y2: oy + rr * cell,
+          stroke: "rgba(90,140,95,.22)", "stroke-width": 1
+        }));
+      }
+    }
+
+    function drawAreaSVG() {
+      svg.innerHTML = "";
+      var cell = 22;
+
+      if (sub === "perimeter_shift") {
+        var ow = r.outer_w, oh = r.outer_h, cw = r.cut_w, ch = r.cut_h;
+        cell = Math.min(24, Math.floor(380 / Math.max(ow, 6)), Math.floor(156 / Math.max(oh, 4)));
+        var ox = Math.round((520 - ow * cell) / 2), oy = Math.round((210 - oh * cell) / 2);
+        drawGrid(ox, oy, ow, oh, cell);
+
+        // L 形主体多边形（右上角缺口 cw x ch）
+        var pts = [
+          [ox, oy],
+          [ox + (ow - cw) * cell, oy],
+          [ox + (ow - cw) * cell, oy + ch * cell],
+          [ox + ow * cell, oy + ch * cell],
+          [ox + ow * cell, oy + oh * cell],
+          [ox, oy + oh * cell]
+        ].map(function (p) { return p[0] + "," + p[1]; }).join(" ");
+        svg.appendChild(svgEl("polygon", { points: pts, fill: "rgba(121,190,126,.45)", stroke: "#2b7a4b", "stroke-width": 3, "stroke-linejoin": "round" }));
+
+        // 缺角虚线框（补全长方形）
+        svg.appendChild(svgEl("rect", {
+          x: ox + (ow - cw) * cell, y: oy, width: cw * cell, height: ch * cell,
+          fill: progress > 0.1 ? "rgba(255,209,102," + (0.28 * progress).toFixed(2) + ")" : "none",
+          stroke: "#d97706", "stroke-width": 2, "stroke-dasharray": "5 4"
+        }));
+
+        // 平移高亮的两条凹边
+        var dx = cw * cell * progress;
+        var dy = -ch * cell * progress;
+        // 竖凹边向右平移
+        svg.appendChild(svgEl("line", {
+          x1: ox + (ow - cw) * cell + dx, y1: oy,
+          x2: ox + (ow - cw) * cell + dx, y2: oy + ch * cell,
+          stroke: "#d45b3e", "stroke-width": 4.2, "stroke-linecap": "round"
+        }));
+        // 横凹边向上平移
+        svg.appendChild(svgEl("line", {
+          x1: ox + (ow - cw) * cell, y1: oy + ch * cell + dy,
+          x2: ox + ow * cell, y2: oy + ch * cell + dy,
+          stroke: "#2d7bb6", "stroke-width": 4.2, "stroke-linecap": "round"
+        }));
+
+        // 尺寸标注
+        svg.appendChild(svgText(ox + ow * cell / 2, oy + oh * cell + 16, "总长 " + ow + " " + unit, { fill: "#234f36", "font-size": 13, "font-weight": 900 }));
+        svg.appendChild(svgText(ox - 28, oy + oh * cell / 2, "总宽 " + oh + " " + unit, { fill: "#234f36", "font-size": 13, "font-weight": 900 }));
+        if (r.ask === "area") {
+          svg.appendChild(svgText(ox + (ow - cw / 2) * cell, oy + (ch / 2) * cell, "缺 " + cw + "×" + ch, { fill: "#a3530c", "font-size": 12, "font-weight": 900 }));
+        }
+      } else if (sub === "parallelogram_cut") {
+        var b = r.base, h = r.height, off = r.offset;
+        var totW = b + off;
+        cell = Math.min(24, Math.floor(400 / Math.max(totW, 6)), Math.floor(150 / Math.max(h, 4)));
+        var ox = Math.round((520 - totW * cell) / 2), oy = Math.round((208 - h * cell) / 2);
+        drawGrid(ox, oy, totW, h, cell);
+
+        // 右侧主体梯形（保持静止）
+        var bodyPts = [
+          [ox + off * cell, oy],
+          [ox + (off + b) * cell, oy],
+          [ox + b * cell, oy + h * cell],
+          [ox + off * cell, oy + h * cell]
+        ].map(function (p) { return p[0] + "," + p[1]; }).join(" ");
+        svg.appendChild(svgEl("polygon", { points: bodyPts, fill: "rgba(121,190,126,.52)", stroke: "#2b7a4b", "stroke-width": 2.6, "stroke-linejoin": "round" }));
+
+        // 左侧被剪下的直角三角形（向右平移 b * cell * progress）
+        var shiftX = b * cell * progress;
+        var triPts = [
+          [ox + off * cell + shiftX, oy],
+          [ox + off * cell + shiftX, oy + h * cell],
+          [ox + shiftX, oy + h * cell]
+        ].map(function (p) { return p[0] + "," + p[1]; }).join(" ");
+        svg.appendChild(svgEl("polygon", {
+          points: triPts,
+          fill: stageStep >= 1 ? "rgba(76,156,216,.62)" : "rgba(121,190,126,.52)",
+          stroke: stageStep >= 1 ? "#1f5f94" : "#2b7a4b",
+          "stroke-width": 2.6, "stroke-linejoin": "round"
+        }));
+
+        // 剪刀沿高切割虚线
+        svg.appendChild(svgEl("line", {
+          x1: ox + off * cell, y1: oy - 6, x2: ox + off * cell, y2: oy + h * cell + 6,
+          stroke: "#d45b3e", "stroke-width": stageStep >= 1 ? 3 : 2, "stroke-dasharray": "5 4"
+        }));
+        svg.appendChild(svgText(ox + off * cell, oy - 14, stageStep >= 1 ? "✂️ 已沿高剪开" : "✂️ 剪刀线（高=" + h + "）", { fill: "#b83624", "font-size": 12, "font-weight": 900 }));
+        svg.appendChild(svgText(ox + (off + b / 2) * cell, oy + h * cell + 16, "底 = " + b + " " + unit + "  ·  高 = " + h + " " + unit, { fill: "#1f5a38", "font-size": 13, "font-weight": 900 }));
+      } else if (sub === "triangle_double" || sub === "trapezoid_double") {
+        var isTri = (sub === "triangle_double");
+        var topB = isTri ? 0 : r.top_base;
+        var botB = isTri ? r.base : r.bottom_base;
+        var h2 = r.height;
+        var topOff = isTri ? r.apex_x : r.top_offset;
+        var fullCols = botB + topB + 2;
+        cell = Math.min(23, Math.floor(420 / Math.max(fullCols, 6)), Math.floor(148 / Math.max(h2, 4)));
+        var ox = Math.round((520 - (botB + topB) * cell) / 2);
+        var oy = Math.round((208 - h2 * cell) / 2);
+        drawGrid(ox - cell, oy, botB + topB + 2, h2, cell);
+
+        // 原图形顶点
+        var basePoly = isTri
+          ? [[ox, oy + h2 * cell], [ox + botB * cell, oy + h2 * cell], [ox + topOff * cell, oy]]
+          : [[ox, oy + h2 * cell], [ox + botB * cell, oy + h2 * cell], [ox + (topOff + topB) * cell, oy], [ox + topOff * cell, oy]];
+        svg.appendChild(svgEl("polygon", {
+          points: basePoly.map(function (p) { return p[0] + "," + p[1]; }).join(" "),
+          fill: "rgba(121,190,126,.55)", stroke: "#2b7a4b", "stroke-width": 2.8, "stroke-linejoin": "round"
+        }));
+
+        // 全等双胞胎图形：绕右侧斜边中点旋转 180° × progress
+        if (stageStep >= 1) {
+          var pivotX = isTri ? (ox + (botB + topOff) * cell / 2) : (ox + (botB + topOff + topB) * cell / 2);
+          var pivotY = oy + h2 * cell / 2;
+          var deg = 180 * progress;
+          var gTwin = svgEl("g", { transform: "rotate(" + deg.toFixed(1) + " " + pivotX.toFixed(1) + " " + pivotY.toFixed(1) + ")" });
+          gTwin.appendChild(svgEl("polygon", {
+            points: basePoly.map(function (p) { return p[0] + "," + p[1]; }).join(" "),
+            fill: "rgba(235,120,90,.48)", stroke: "#c2412c", "stroke-width": 2.5, "stroke-dasharray": progress < 0.95 ? "5 3" : "none", "stroke-linejoin": "round"
+          }));
+          svg.appendChild(gTwin);
+          svg.appendChild(svgEl("circle", { cx: pivotX, cy: pivotY, r: 4.5, fill: "#d45b3e" }));
+        }
+
+        // 高虚线
+        var hx = ox + topOff * cell;
+        svg.appendChild(svgEl("line", { x1: hx, y1: oy, x2: hx, y2: oy + h2 * cell, stroke: "#2d7bb6", "stroke-width": 2, "stroke-dasharray": "4 3" }));
+        var labelDim = isTri
+          ? ("底=" + botB + unit + "  高=" + h2 + unit + (progress >= 0.95 ? " → 拼成平行四边形，原图形占一半 (÷2)" : ""))
+          : ("上底=" + topB + unit + " 下底=" + botB + unit + " 高=" + h2 + unit + (progress >= 0.95 ? " → 拼成大平行四边形 (÷2)" : ""));
+        svg.appendChild(svgText(260, oy + h2 * cell + 18, labelDim, { fill: "#1f5a38", "font-size": 12.5, "font-weight": 900 }));
+      } else if (sub === "composite_split") {
+        var w1 = r.w1, h1 = r.h1, w2 = r.w2, h2 = r.h2, op = r.op || "add";
+        var cols = op === "add" ? (w1 + w2) : w1;
+        var rows = op === "add" ? Math.max(h1, h2) : h1;
+        cell = Math.min(23, Math.floor(390 / Math.max(cols, 5)), Math.floor(148 / Math.max(rows, 4)));
+        var ox = Math.round((520 - cols * cell) / 2), oy = Math.round((208 - rows * cell) / 2);
+        drawGrid(ox, oy, cols, rows, cell);
+
+        if (op === "add") {
+          var gap = 14 * progress;
+          svg.appendChild(svgEl("rect", {
+            x: ox - gap / 2, y: oy + (rows - h1) * cell, width: w1 * cell, height: h1 * cell,
+            fill: "rgba(121,190,126,.58)", stroke: "#2b7a4b", "stroke-width": 2.8
+          }));
+          svg.appendChild(svgEl("rect", {
+            x: ox + w1 * cell + gap / 2, y: oy + (rows - h2) * cell, width: w2 * cell, height: h2 * cell,
+            fill: "rgba(76,156,216,.52)", stroke: "#1f5f94", "stroke-width": 2.8
+          }));
+          svg.appendChild(svgText(ox - gap / 2 + w1 * cell / 2, oy + (rows - h1 / 2) * cell, "甲:" + w1 + "×" + h1, { fill: "#174b2c", "font-size": 13, "font-weight": 900 }));
+          svg.appendChild(svgText(ox + w1 * cell + gap / 2 + w2 * cell / 2, oy + (rows - h2 / 2) * cell, "乙:" + w2 + "×" + h2, { fill: "#17436b", "font-size": 13, "font-weight": 900 }));
+        } else {
+          svg.appendChild(svgEl("rect", {
+            x: ox, y: oy, width: w1 * cell, height: h1 * cell,
+            fill: "rgba(121,190,126,.55)", stroke: "#2b7a4b", "stroke-width": 2.8
+          }));
+          var inX = ox + Math.floor((w1 - w2) / 2) * cell;
+          var inY = oy + Math.floor((h1 - h2) / 2) * cell;
+          svg.appendChild(svgEl("rect", {
+            x: inX, y: inY, width: w2 * cell, height: h2 * cell,
+            fill: progress >= 0.5 ? "rgba(255,255,255,.94)" : "rgba(255,235,215,.72)",
+            stroke: "#d45b3e", "stroke-width": 2.6, "stroke-dasharray": "5 3"
+          }));
+          svg.appendChild(svgText(inX + w2 * cell / 2, inY + h2 * cell / 2, "挖空 " + w2 + "×" + h2, { fill: "#a62f1c", "font-size": 12.5, "font-weight": 900 }));
+          svg.appendChild(svgText(ox + w1 * cell / 2, oy + h1 * cell + 16, "大框 " + w1 + "×" + h1 + " − 挖空 " + w2 + "×" + h2, { fill: "#1f5a38", "font-size": 13, "font-weight": 900 }));
+        }
+      }
+    }
+
+    function animateProgressTo(target, onDone) {
+      stopAnim();
+      var start = progress;
+      var t0 = performance.now();
+      function tick(now) {
+        var p = clamp((now - t0) / 360, 0, 1);
+        progress = start + (target - start) * p;
+        var sl = main.querySelector('[data-testid="geo-area-slider"]');
+        if (sl) sl.value = String(Math.round(progress * 100));
+        drawAreaSVG();
+        if (p < 1) { rafId = requestAnimationFrame(tick); }
+        else if (onDone) onDone();
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    drawAreaSVG();
+    arena.appendChild(wrap);
+
+    var ctrl = Kit.h("div", { class: "geo-ctrl-row" });
+    var slider = Kit.h("input", { type: "range", min: 0, max: 100, value: 0, class: "geo-slider", testid: "geo-area-slider" });
+
+    if (sub === "perimeter_shift") {
+      var shiftBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-shift-btn", text: "↔️ 平移凹边补成长方形" });
+      shiftBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        stageStep = 2;
+        animateProgressTo(1, function () {
+          pill.textContent = "补全为 " + r.outer_w + "×" + r.outer_h + " 长方形！";
+          pill.className = "geo-pill ok";
+          unlockAnswers("凹边平移补全成功！快选出正确答案：");
+        });
+      });
+      slider.addEventListener("input", function () {
+        progress = Number(slider.value) / 100;
+        drawAreaSVG();
+        if (progress >= 0.95) {
+          pill.textContent = "补全为 " + r.outer_w + "×" + r.outer_h + " 长方形！";
+          pill.className = "geo-pill ok";
+          unlockAnswers("凹边平移补全成功！快选出正确答案：");
+        }
+      });
+      ctrl.appendChild(shiftBtn);
+      ctrl.appendChild(Kit.h("div", { class: "geo-slider-wrap" }, [Kit.h("label", { text: "平移进度" }), slider]));
+    } else if (sub === "parallelogram_cut") {
+      var cutBtn = Kit.h("button", { type: "button", class: "gbtn gold", testid: "geo-cut-btn", text: "✂️ ① 沿高剪切" });
+      var slideBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-slide-btn", text: "➡️ ② 平移拼成长方形", disabled: true });
+      cutBtn.addEventListener("click", function () {
+        Kit.sfx.pop();
+        stageStep = 1;
+        slideBtn.disabled = false;
+        pill.textContent = "已沿高剪下蓝色直角三角形！请点「平移拼成长方形」";
+        drawAreaSVG();
+      });
+      slideBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        stageStep = 2;
+        animateProgressTo(1, function () {
+          pill.textContent = "成功拼成 " + r.base + "×" + r.height + " 长方形！面积不变！";
+          pill.className = "geo-pill ok";
+          unlockAnswers("平行四边形成功转化为长方形！选出面积吧：");
+        });
+      });
+      slider.addEventListener("input", function () {
+        if (stageStep < 1) { stageStep = 1; slideBtn.disabled = false; }
+        progress = Number(slider.value) / 100;
+        drawAreaSVG();
+        if (progress >= 0.95) {
+          pill.textContent = "成功拼成 " + r.base + "×" + r.height + " 长方形！";
+          pill.className = "geo-pill ok";
+          unlockAnswers("平行四边形成功转化为长方形！选出面积吧：");
+        }
+      });
+      ctrl.appendChild(cutBtn);
+      ctrl.appendChild(slideBtn);
+      ctrl.appendChild(Kit.h("div", { class: "geo-slider-wrap" }, [Kit.h("label", { text: "平移" }), slider]));
+    } else if (sub === "triangle_double" || sub === "trapezoid_double") {
+      var cloneBtn = Kit.h("button", { type: "button", class: "gbtn gold", testid: "geo-clone-btn", text: "👯 ① 复制全等图形" });
+      var rotBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-rotate-btn", text: "🔄 ② 旋转180°拼合", disabled: true });
+      cloneBtn.addEventListener("click", function () {
+        Kit.sfx.pop();
+        stageStep = 1;
+        rotBtn.disabled = false;
+        pill.textContent = "已复制一个一模一样的图形！现在旋转 180° 拼成平行四边形";
+        drawAreaSVG();
+      });
+      rotBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        stageStep = 2;
+        animateProgressTo(1, function () {
+          pill.textContent = "两个全等图形拼成大平行四边形，原来面积恰好是一半 (÷2)！";
+          pill.className = "geo-pill ok";
+          unlockAnswers("双倍拼合推导完成！选出原图形面积：");
+        });
+      });
+      ctrl.appendChild(cloneBtn);
+      ctrl.appendChild(rotBtn);
+    } else {
+      var splitBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-split-btn", text: r.op === "sub" ? "✂️ 标出外框与挖空块" : "✂️ 虚线分割成两块长方形" });
+      splitBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        stageStep = 2;
+        animateProgressTo(1, function () {
+          pill.textContent = r.op === "sub"
+            ? ("大长方形 " + r.w1 + "×" + r.h1 + " 减去挖空 " + r.w2 + "×" + r.h2)
+            : ("甲块 " + r.w1 + "×" + r.h1 + " + 乙块 " + r.w2 + "×" + r.h2);
+          pill.className = "geo-pill ok";
+          unlockAnswers("组合图形拆解清晰！选出总面积：");
+        });
+      });
+      ctrl.appendChild(splitBtn);
+    }
+
+    ctrl.appendChild(pill);
+    arena.appendChild(ctrl);
+  }
+
+  /* =========================================================================
+   * 教具 3：正方体/长方体 3D 展开图折叠器 & 三视图（net_3d_folder）
+   * ========================================================================= */
+  function renderNet3DRound(r) {
+    var sub = r.subtype;
+    var stepLabel = sub === "three_views" ? "切换三视图投影灯观察" : "折叠 2D 展开图为 3D 立体并旋转预览";
+    var lockText = sub === "three_views" ? "🔒 先点亮目标方向投影灯查看平面视图，再选出小正方形个数" : "🔒 先点击「折叠成 3D」或拖动折叠滑块观察立体结果，再解锁答案";
+
+    var ui = buildRoundScaffold(r, "mode-net3d", stepLabel, lockText, function () { renderNet3DRound(r); });
+    var arena = ui.arena;
+
+    var wrap = Kit.h("div", { class: "geo-svg-wrap" });
+    var svg = svgEl("svg", { viewBox: "0 0 520 220", "aria-label": "3D 展开图折叠与三视图实验台" });
+    wrap.appendChild(svg);
+    var pill = Kit.h("span", { class: "geo-pill info", testid: "geo-3d-readout", text: "支持拖动画面旋转视角" });
+
+    var yaw = 34, pitch = 28;
+
+    if (sub === "three_views") {
+      var blocks = r.blocks || [[0, 0, 0]];
+      var targetView = r.view || "front";
+      var curView = null;
+      var viewNames = { front: "前面", top: "上面", left: "左面" };
+
+      function drawBlocksSVG() {
+        svg.innerHTML = "";
+        // 左侧 3D 立体积木堆（cx=165, cy=125）
+        var scale = 34;
+        var polys = [];
+        blocks.forEach(function (b) {
+          var bx = b[0] - 1, by = b[1] - 1, bz = b[2] - 0.5;
+          var corners = [
+            [bx, by, bz], [bx + 1, by, bz], [bx + 1, by + 1, bz], [bx, by + 1, bz],
+            [bx, by, bz + 1], [bx + 1, by, bz + 1], [bx + 1, by + 1, bz + 1], [bx, by + 1, bz + 1]
+          ].map(function (pt) {
+            // 让 +z 朝上（屏幕 -y）
+            return camProject([pt[0], -pt[2], pt[1]], yaw, pitch, scale, 165, 132);
+          });
+          var faceDefs = [
+            { idx: [4, 5, 6, 7], col: "#a78bfa" }, // top
+            { idx: [0, 1, 5, 4], col: "#7c5cd6" }, // front
+            { idx: [1, 2, 6, 5], col: "#6444bd" }, // right
+            { idx: [2, 3, 7, 6], col: "#5a3ca8" }, // back
+            { idx: [3, 0, 4, 7], col: "#8b6be6" }, // left
+            { idx: [0, 3, 2, 1], col: "#4c3294" }  // bottom
+          ];
+          faceDefs.forEach(function (fd) {
+            var pts = fd.idx.map(function (i) { return corners[i]; });
+            var zAvg = (pts[0].z + pts[1].z + pts[2].z + pts[3].z) / 4;
+            polys.push({ pts: pts, z: zAvg, col: fd.col });
+          });
+        });
+        polys.sort(function (a, b) { return b.z - a.z; });
+        polys.forEach(function (p) {
+          svg.appendChild(svgEl("polygon", {
+            points: p.pts.map(function (q) { return q.x.toFixed(1) + "," + q.y.toFixed(1); }).join(" "),
+            fill: p.col, stroke: "#311d6b", "stroke-width": 1.6, "stroke-linejoin": "round"
+          }));
+        });
+        svg.appendChild(svgText(165, 206, "3D 积木城堡（共 " + blocks.length + " 块）", { fill: "#462c85", "font-size": 12.5, "font-weight": 900 }));
+
+        // 右侧投影屏幕（x=315..485, y=28..190）
+        svg.appendChild(svgEl("rect", { x: 315, y: 24, width: 175, height: 164, rx: 14, fill: "#f6f2ff", stroke: "#8d67c8", "stroke-width": 2.4 }));
+        if (!curView) {
+          svg.appendChild(svgText(402, 106, "请点击下方投影灯按钮", { fill: "#7a5ea8", "font-size": 13.5, "font-weight": 800 }));
+        } else {
+          var proj = {};
+          blocks.forEach(function (b) {
+            var k = curView === "front" ? (b[0] + "," + b[2]) : (curView === "top" ? (b[0] + "," + b[1]) : (b[1] + "," + b[2]));
+            proj[k] = true;
+          });
+          var gSize = 32, gx0 = 338, gy0 = 42;
+          for (var c = 0; c < 4; c++) {
+            for (var rr = 0; rr < 4; rr++) {
+              var key = curView === "top" ? (c + "," + rr) : (c + "," + (3 - rr));
+              var lit = !!proj[key];
+              svg.appendChild(svgEl("rect", {
+                x: gx0 + c * gSize, y: gy0 + rr * gSize, width: gSize - 3, height: gSize - 3, rx: 5,
+                fill: lit ? "#7c5cd6" : "rgba(141,103,200,.12)",
+                stroke: lit ? "#3f248c" : "rgba(141,103,200,.35)", "stroke-width": 1.8
+              }));
+            }
+          }
+          svg.appendChild(svgText(402, 206, "投影视图（从" + viewNames[curView] + "看）", { fill: "#462c85", "font-size": 12.5, "font-weight": 900 }));
+        }
+      }
+
+      drawBlocksSVG();
+      arena.appendChild(wrap);
+      var ctrl = Kit.h("div", { class: "geo-ctrl-row" });
+      ["front", "top", "left"].forEach(function (vk) {
+        var b = Kit.h("button", {
+          type: "button",
+          class: "gbtn " + (vk === targetView ? "plum" : "paper"),
+          testid: "geo-view-" + vk,
+          text: "🔦 从" + viewNames[vk] + "看"
+        });
+        b.addEventListener("click", function () {
+          Kit.sfx.pop();
+          curView = vk;
+          if (vk === "front") { yaw = 0; pitch = 12; }
+          else if (vk === "top") { yaw = 0; pitch = 78; }
+          else { yaw = -85; pitch = 12; }
+          drawBlocksSVG();
+          if (vk === targetView) {
+            pill.textContent = "已点亮「从" + viewNames[vk] + "看」投影灯！数一数亮起几个小正方形吧";
+            pill.className = "geo-pill ok";
+            unlockAnswers("投影视图已生成！选出看到的小正方形个数：");
+          } else {
+            pill.textContent = "当前是「从" + viewNames[vk] + "看」，题目要求「从" + viewNames[targetView] + "看」哦";
+            pill.className = "geo-pill warn";
+          }
+        });
+        ctrl.appendChild(b);
+      });
+      ctrl.appendChild(pill);
+      arena.appendChild(ctrl);
+      return;
+    }
+
+    if (sub === "cuboid_surface") {
+      var L = r.length, W = r.width, H = r.height;
+      var openTop = (r.ask === "open_top_surface");
+      var unit = r.unit || "cm";
+      var foldT = 0;
+
+      function drawCuboidNet() {
+        svg.innerHTML = "";
+        var maxDim = Math.max(L, W, H, 2);
+        var u = 1.7 / maxDim;
+        var lx = L * u, wy = W * u, hz = H * u;
+        var ang = foldT * Math.PI / 2;
+
+        // 6 个矩形面（以底面居中，绕四边折起，顶面附着在后面折起）
+        function rectFace(center, ux, uy, sx, sy, label, col, dimTxt) {
+          var hx = vScale(ux, sx / 2), hy = vScale(uy, sy / 2);
+          return {
+            label: label, col: col, dimTxt: dimTxt,
+            verts: [
+              vAdd(vSub(center, hx), neg3(hy)),
+              vAdd(vAdd(center, hx), neg3(hy)),
+              vAdd(vAdd(center, hx), hy),
+              vAdd(vSub(center, hx), hy)
+            ]
+          };
+        }
+        var faces = [];
+        // 底面（下）：在 z=0 平面，宽 lx (沿 x)，深 wy (沿 y)
+        faces.push(rectFace([0, 0, 0], [1, 0, 0], [0, 1, 0], lx, wy, "下", "#87d69b", L + "×" + W));
+        // 前面：绕 y=+wy/2 沿 +x 轴折起
+        var fFront = rectFace([0, wy / 2 + hz / 2, 0], [1, 0, 0], [0, 1, 0], lx, hz, "前", "#ff9b85", L + "×" + H);
+        fFront.verts = fFront.verts.map(function (v) { return rotAroundAxis(v, [0, wy / 2, 0], [1, 0, 0], ang); });
+        faces.push(fFront);
+        // 后面：绕 y=-wy/2 沿 -x 轴折起
+        var fBack = rectFace([0, -wy / 2 - hz / 2, 0], [1, 0, 0], [0, 1, 0], lx, hz, "后", "#ff9b85", L + "×" + H);
+        fBack.verts = fBack.verts.map(function (v) { return rotAroundAxis(v, [0, -wy / 2, 0], [-1, 0, 0], ang); });
+        faces.push(fBack);
+        // 左面：绕 x=-lx/2 沿 +y 轴折起
+        var fLeft = rectFace([-lx / 2 - hz / 2, 0, 0], [1, 0, 0], [0, 1, 0], hz, wy, "左", "#7ec4f2", W + "×" + H);
+        fLeft.verts = fLeft.verts.map(function (v) { return rotAroundAxis(v, [-lx / 2, 0, 0], [0, 1, 0], ang); });
+        faces.push(fLeft);
+        // 右面：绕 x=+lx/2 沿 -y 轴折起
+        var fRight = rectFace([lx / 2 + hz / 2, 0, 0], [1, 0, 0], [0, 1, 0], hz, wy, "右", "#7ec4f2", W + "×" + H);
+        fRight.verts = fRight.verts.map(function (v) { return rotAroundAxis(v, [lx / 2, 0, 0], [0, -1, 0], ang); });
+        faces.push(fRight);
+        // 顶面（无盖则不画实面）
+        if (!openTop) {
+          var fTop = rectFace([0, -wy / 2 - hz - wy / 2, 0], [1, 0, 0], [0, 1, 0], lx, wy, "上", "#87d69b", L + "×" + W);
+          fTop.verts = fTop.verts.map(function (v) {
+            var v1 = rotAroundAxis(v, [0, -wy / 2 - hz, 0], [-1, 0, 0], ang);
+            return rotAroundAxis(v1, [0, -wy / 2, 0], [-1, 0, 0], ang);
+          });
+          faces.push(fTop);
+        }
+
+        var scale = foldT > 0.5 ? 62 : 44;
+        var projected = faces.map(function (f) {
+          var pts = f.verts.map(function (v) { return camProject([v[0], v[1], v[2] - hz * 0.4 * foldT], yaw, pitch + (1 - foldT) * 44, scale, 260, 114); });
+          var zAvg = (pts[0].z + pts[1].z + pts[2].z + pts[3].z) / 4;
+          var cx = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4;
+          var cy = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
+          return { f: f, pts: pts, z: zAvg, cx: cx, cy: cy };
+        });
+        projected.sort(function (a, b) { return b.z - a.z; });
+        projected.forEach(function (item) {
+          svg.appendChild(svgEl("polygon", {
+            points: item.pts.map(function (q) { return q.x.toFixed(1) + "," + q.y.toFixed(1); }).join(" "),
+            fill: item.f.col, "fill-opacity": 0.86, stroke: "#3a2d6b", "stroke-width": 2, "stroke-linejoin": "round"
+          }));
+          svg.appendChild(svgText(item.cx, item.cy, item.f.label + " " + item.f.dimTxt, { fill: "#231a42", "font-size": 10.5, "font-weight": 900 }));
+        });
+        svg.appendChild(svgText(260, 208, "长=" + L + unit + " · 宽=" + W + unit + " · 高=" + H + unit + (openTop ? "（无盖 5 面）" : "（完整 6 面）"), {
+          fill: "#3e2778", "font-size": 12.5, "font-weight": 900
+        }));
+      }
+
+      var slider = Kit.h("input", { type: "range", min: 0, max: 100, value: 0, class: "geo-slider", testid: "geo-fold-slider" });
+      slider.addEventListener("input", function () {
+        foldT = Number(slider.value) / 100;
+        drawCuboidNet();
+        if (foldT >= 0.92) {
+          pill.textContent = "已折成 3D 长方体！三组对面分别清晰可见";
+          pill.className = "geo-pill ok";
+          unlockAnswers("3D 长方体折叠完毕！选出计算结果：");
+        }
+      });
+      var foldBtn = Kit.h("button", { type: "button", class: "gbtn plum", testid: "geo-fold-btn", text: "📦 折叠成 3D" });
+      foldBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        stopAnim();
+        var s0 = foldT, t0 = performance.now();
+        function tick(now) {
+          var p = clamp((now - t0) / 380, 0, 1);
+          foldT = s0 + (1 - s0) * p;
+          slider.value = String(Math.round(foldT * 100));
+          drawCuboidNet();
+          if (p < 1) rafId = requestAnimationFrame(tick);
+          else {
+            pill.textContent = "已折成 3D 长方体（" + (openTop ? "无盖 5 个面" : "3 组相对面共 6 面") + "）！";
+            pill.className = "geo-pill ok";
+            unlockAnswers("3D 长方体折叠完毕！选出计算结果：");
+          }
+        }
+        rafId = requestAnimationFrame(tick);
+      });
+      var unfoldBtn = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-unfold-btn", text: "🗺️ 展开 2D" });
+      unfoldBtn.addEventListener("click", function () {
+        Kit.sfx.tap();
+        foldT = 0; slider.value = "0"; drawCuboidNet();
+      });
+      var rotL = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-rot-left", text: "↺ 左转" });
+      rotL.addEventListener("click", function () { yaw -= 25; drawCuboidNet(); });
+      var rotR = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-rot-right", text: "↻ 右转" });
+      rotR.addEventListener("click", function () { yaw += 25; drawCuboidNet(); });
+
+      drawCuboidNet();
+      arena.appendChild(wrap);
+      arena.appendChild(Kit.h("div", { class: "geo-ctrl-row" }, [
+        foldBtn, unfoldBtn, rotL, rotR,
+        Kit.h("div", { class: "geo-slider-wrap" }, [Kit.h("label", { text: "折叠度" }), slider]),
+        pill
+      ]));
+      return;
+    }
+
+    // cube_net_valid & cube_opposite
+    var cells = r.cells;
+    var labels = r.labels || ["1", "2", "3", "4", "5", "6"];
+    var queryLabel = r.query_label ? String(r.query_label) : "";
+    var foldT = 0;
+
+    function drawCubeNetSVG() {
+      svg.innerHTML = "";
+      var built = buildCubeNet3DFaces(cells, labels, foldT);
+      var scale = foldT > 0.5 ? 64 : 42;
+      var effPitch = pitch + (1 - foldT) * 52;
+      var projected = built.faces.map(function (f) {
+        var pts = f.verts.map(function (v) { return camProject(v, yaw, effPitch, scale, 260, 110); });
+        var zAvg = (pts[0].z + pts[1].z + pts[2].z + pts[3].z) / 4;
+        var cx = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4;
+        var cy = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4;
+        return { f: f, pts: pts, z: zAvg, cx: cx, cy: cy };
+      });
+      projected.sort(function (a, b) { return b.z - a.z; });
+      projected.forEach(function (item) {
+        var isHitOverlap = (foldT >= 0.85 && item.f.overlap);
+        var isQuery = (queryLabel && item.f.label === queryLabel);
+        svg.appendChild(svgEl("polygon", {
+          points: item.pts.map(function (q) { return q.x.toFixed(1) + "," + q.y.toFixed(1); }).join(" "),
+          fill: isHitOverlap ? "#ff5c5c" : (isQuery ? "#ffd166" : item.f.color),
+          "fill-opacity": isHitOverlap ? 0.72 : 0.88,
+          stroke: isHitOverlap ? "#9e1616" : (isQuery ? "#b86b00" : "#3a2a66"),
+          "stroke-width": isQuery || isHitOverlap ? 3.2 : 2,
+          "stroke-linejoin": "round"
+        }));
+        svg.appendChild(svgText(item.cx, item.cy, item.f.label, {
+          fill: isHitOverlap ? "#fff" : "#22193d",
+          "font-size": 14.5, "font-weight": 900
+        }));
+      });
+
+      var statusTxt = foldT < 0.2 ? "2D 展开图（6 个正方形）"
+        : (foldT < 0.9 ? ("正在折叠 3D：" + Math.round(foldT * 100) + "%")
+          : (built.info.valid ? "✅ 6 面严丝合缝，成功闭合为正方体！" : "⚠️ 警报：红色面发生重叠，无法闭合！"));
+      svg.appendChild(svgText(260, 206, statusTxt, {
+        fill: foldT >= 0.9 ? (built.info.valid ? "#1f683d" : "#b8231a") : "#483182",
+        "font-size": 13, "font-weight": 900
+      }));
+      return built.info;
+    }
+
+    // 拖拽 3D 旋转
+    var drag = null;
+    svg.addEventListener("pointerdown", function (ev) { drag = { x: ev.clientX, y: ev.clientY, yaw: yaw, pitch: pitch }; });
+    svg.addEventListener("pointermove", function (ev) {
+      if (!drag) return;
+      yaw = drag.yaw + (ev.clientX - drag.x) * 0.6;
+      pitch = clamp(drag.pitch + (ev.clientY - drag.y) * 0.4, -35, 75);
+      drawCubeNetSVG();
+    });
+    svg.addEventListener("pointerup", function () { drag = null; });
+
+    var slider = Kit.h("input", { type: "range", min: 0, max: 100, value: 0, class: "geo-slider", testid: "geo-fold-slider" });
+    slider.addEventListener("input", function () {
+      foldT = Number(slider.value) / 100;
+      var info = drawCubeNetSVG();
+      if (foldT >= 0.92) {
+        pill.textContent = info.valid ? "折叠成功：6 个面无重叠闭合！" : "发现重叠面：不能折成正方体！";
+        pill.className = info.valid ? "geo-pill ok" : "geo-pill warn";
+        unlockAnswers("3D 折叠实验已完成！选出你的判断：");
+      }
+    });
+
+    var foldBtn = Kit.h("button", { type: "button", class: "gbtn plum", testid: "geo-fold-btn", text: "🧊 折叠成 3D" });
+    foldBtn.addEventListener("click", function () {
+      Kit.sfx.whoosh();
+      stopAnim();
+      var s0 = foldT, t0 = performance.now();
+      function tick(now) {
+        var p = clamp((now - t0) / 380, 0, 1);
+        foldT = s0 + (1 - s0) * p;
+        slider.value = String(Math.round(foldT * 100));
+        var info = drawCubeNetSVG();
+        if (p < 1) rafId = requestAnimationFrame(tick);
+        else {
+          pill.textContent = info.valid ? "折叠成功：6 面无重叠闭合（可左右旋转预览）" : "发现面重叠，无法闭合正方体！";
+          pill.className = info.valid ? "geo-pill ok" : "geo-pill warn";
+          unlockAnswers("3D 折叠验证完成！请选出正确答案：");
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    });
+    var unfoldBtn = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-unfold-btn", text: "🗺️ 展开 2D" });
+    unfoldBtn.addEventListener("click", function () { Kit.sfx.tap(); foldT = 0; slider.value = "0"; drawCubeNetSVG(); });
+    var rotL = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-rot-left", text: "↺ 左转" });
+    rotL.addEventListener("click", function () { yaw -= 30; drawCubeNetSVG(); });
+    var rotR = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-rot-right", text: "↻ 右转" });
+    rotR.addEventListener("click", function () { yaw += 30; drawCubeNetSVG(); });
+
+    drawCubeNetSVG();
+    arena.appendChild(wrap);
+    arena.appendChild(Kit.h("div", { class: "geo-ctrl-row" }, [
+      foldBtn, unfoldBtn, rotL, rotR,
+      Kit.h("div", { class: "geo-slider-wrap" }, [Kit.h("label", { text: "折叠" }), slider]),
+      pill
+    ]));
+  }
+
+  /* =========================================================================
+   * 教具 4：阿基米德排水体积量筒（volume_water_lab）
+   * ========================================================================= */
+  function renderVolumeLabRound(r) {
+    var sub = r.subtype;
+    var stepLabel = sub === "water_displacement" ? "把物体投入刻度量筒观察水位"
+      : (sub === "cuboid_volume" ? "逐层铺满单位正方体" : "倾倒液体完成体积单位换算");
+    var lockText = sub === "water_displacement" ? "🔒 先点击「投入量筒」观察液面上升，再算出体积"
+      : (sub === "cuboid_volume" ? "🔒 先点击「铺满一层 / 一键叠满」搭出长方体" : "🔒 先点击「倾倒换算」观察两个容器刻度对照");
+
+    var ui = buildRoundScaffold(r, "mode-volume", stepLabel, lockText, function () { renderVolumeLabRound(r); });
+    var arena = ui.arena;
+
+    var wrap = Kit.h("div", { class: "geo-svg-wrap" });
+    var svg = svgEl("svg", { viewBox: "0 0 520 220", "aria-label": "阿基米德排水体积量筒实验台" });
+    wrap.appendChild(svg);
+    var pill = Kit.h("span", { class: "geo-pill info", testid: "geo-vol-readout", text: "准备实验" });
+
+    if (sub === "water_displacement") {
+      var cap = r.capacity_ml, v1 = r.initial_ml, objV = r.object_volume_ml, cnt = r.object_count || 1;
+      var v2 = v1 + objV * cnt;
+      var objName = r.object_name || "神秘宝石";
+      var objKind = r.object_kind || "gem";
+      var dropped = 0; // 已投入数量
+      var animDrop = 0; // 0..1 液面过渡
+
+      function drawCylinder() {
+        svg.innerHTML = "";
+        var curMl = v1 + objV * dropped * animDrop;
+        var cx = 290, topY = 26, botY = 188, cylW = 112, cylH = botY - topY;
+        var yOf = function (ml) { return botY - (ml / cap) * (cylH - 12); };
+
+        // 左侧实验托盘与待投入物体
+        svg.appendChild(svgEl("rect", { x: 46, y: 162, width: 150, height: 14, rx: 7, fill: "#d4a66a", stroke: "#8f632e", "stroke-width": 2 }));
+        svg.appendChild(svgText(121, 192, "待测：" + objName + (cnt > 1 ? " ×" + cnt : ""), { fill: "#285d53", "font-size": 12.5, "font-weight": 900 }));
+
+        function drawObjShape(x, y, sz) {
+          if (objKind === "cube") {
+            return svgEl("rect", { x: x - sz, y: y - sz, width: sz * 2, height: sz * 2, rx: 3, fill: "#e8a54b", stroke: "#8f5914", "stroke-width": 2 });
+          }
+          if (objKind === "crown") {
+            return svgEl("polygon", {
+              points: (x - sz) + "," + (y + sz * 0.7) + " " + (x - sz) + "," + (y - sz * 0.5) + " " + (x - sz * 0.3) + "," + (y + 2) + " " + x + "," + (y - sz * 0.9) + " " + (x + sz * 0.3) + "," + (y + 2) + " " + (x + sz) + "," + (y - sz * 0.5) + " " + (x + sz) + "," + (y + sz * 0.7),
+              fill: "#f4c430", stroke: "#996c00", "stroke-width": 2
+            });
+          }
+          if (objKind === "stone") {
+            return svgEl("ellipse", { cx: x, cy: y, rx: sz * 1.15, ry: sz * 0.82, fill: "#8c9aa6", stroke: "#48545e", "stroke-width": 2 });
+          }
+          // gem / shell
+          return svgEl("polygon", {
+            points: x + "," + (y - sz) + " " + (x + sz) + "," + (y - sz * 0.2) + " " + (x + sz * 0.6) + "," + (y + sz) + " " + (x - sz * 0.6) + "," + (y + sz) + " " + (x - sz) + "," + (y - sz * 0.2),
+            fill: "#eb6b96", stroke: "#9c2552", "stroke-width": 2
+          });
+        }
+
+        // 未投入物体画在托盘上，已投入物体沉在量筒底
+        for (var i = 0; i < cnt; i++) {
+          if (i < dropped) {
+            var bx = cx + 28 + (i % 3) * 28;
+            var by = botY - 14 - Math.floor(i / 3) * 18;
+            svg.appendChild(drawObjShape(bx, by, 11));
+          } else {
+            var tx = 80 + (i % 3) * 40;
+            var ty = 144 - Math.floor(i / 3) * 24;
+            svg.appendChild(drawObjShape(tx, ty, 13));
+          }
+        }
+
+        // 量筒水柱
+        var wY = yOf(curMl);
+        svg.appendChild(svgEl("rect", {
+          x: cx + 4, y: wY, width: cylW - 8, height: Math.max(2, botY - wY),
+          fill: "rgba(56,189,214,.46)", rx: 4
+        }));
+        svg.appendChild(svgEl("ellipse", {
+          cx: cx + cylW / 2, cy: wY, rx: (cylW - 8) / 2, ry: 4.5,
+          fill: "rgba(116,225,245,.72)", stroke: "#1888a3", "stroke-width": 1.6
+        }));
+
+        // V1 初始液面红色虚线基准
+        var y1 = yOf(v1);
+        svg.appendChild(svgEl("line", { x1: cx - 10, y1: y1, x2: cx + cylW + 10, y2: y1, stroke: "#d45b3e", "stroke-width": 2, "stroke-dasharray": "5 3" }));
+        svg.appendChild(svgText(cx - 42, y1, "V₁=" + v1 + "mL", { fill: "#b83624", "font-size": 11.5, "font-weight": 900 }));
+
+        // 量筒玻璃外壳
+        svg.appendChild(svgEl("rect", {
+          x: cx, y: topY, width: cylW, height: cylH, rx: 10,
+          fill: "none", stroke: "#2b6f75", "stroke-width": 3.2
+        }));
+        // 刻度尺（5 等分主刻度）
+        for (var k = 0; k <= 5; k++) {
+          var tickMl = Math.round(cap * k / 5);
+          var ty2 = yOf(tickMl);
+          svg.appendChild(svgEl("line", { x1: cx + cylW - 14, y1: ty2, x2: cx + cylW, y2: ty2, stroke: "#1e555b", "stroke-width": 1.8 }));
+          svg.appendChild(svgText(cx + cylW + 26, ty2, tickMl + "mL", { fill: "#1e555b", "font-size": 10.5, "font-weight": 800 }));
+        }
+
+        // 当前液面 V2 读数标牌
+        if (dropped > 0 && animDrop >= 0.9) {
+          var y2 = yOf(curMl);
+          svg.appendChild(svgEl("rect", { x: cx + cylW + 52, y: y2 - 12, width: 82, height: 24, rx: 10, fill: "#2d8554" }));
+          svg.appendChild(svgText(cx + cylW + 93, y2, "V₂=" + Math.round(curMl) + "mL", { fill: "#fff", "font-size": 11.5, "font-weight": 900 }));
+        }
+      }
+
+      var dropBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-drop-btn", text: "💧 投入量筒测量" });
+      dropBtn.addEventListener("click", function () {
+        if (dropped >= cnt) return;
+        Kit.sfx.whoosh();
+        dropped = cnt;
+        stopAnim();
+        var t0 = performance.now();
+        function tick(now) {
+          animDrop = clamp((now - t0) / 380, 0, 1);
+          drawCylinder();
+          if (animDrop < 1) rafId = requestAnimationFrame(tick);
+          else {
+            pill.textContent = "液面由 " + v1 + " mL 上升到 " + v2 + " mL（ΔV = " + (v2 - v1) + " mL）";
+            pill.className = "geo-pill ok";
+            unlockAnswers("排水水位读数完成！选出正确答案：");
+          }
+        }
+        rafId = requestAnimationFrame(tick);
+      });
+
+      pill.textContent = "初始水位 V₁ = " + v1 + " mL（量程 " + cap + " mL）";
+      drawCylinder();
+      arena.appendChild(wrap);
+      arena.appendChild(Kit.h("div", { class: "geo-ctrl-row" }, [dropBtn, pill]));
+      return;
+    }
+
+    if (sub === "cuboid_volume") {
+      var L = r.length, W = r.width, H = r.height, unit = r.unit || "cm";
+      var layers = 1;
+
+      function drawCubeLayers() {
+        svg.innerHTML = "";
+        var maxSide = Math.max(L, W, H, 3);
+        var sc = Math.min(28, Math.floor(138 / maxSide));
+        var ox = 250, oy = 178;
+        var iso = function (x, y, z) {
+          return { x: ox + (x - y) * sc * 0.86, y: oy - z * sc * 0.92 - (x + y) * sc * 0.42 };
+        };
+
+        // 限制渲染网格上限避免超大 L*W*H 卡顿（视觉最多 6×6×5 缩放格，文字标注真实尺寸）
+        var vL = Math.min(L, 6), vW = Math.min(W, 6), vH = Math.min(H, 5);
+        var vLayers = Math.max(1, Math.round(layers * vH / H));
+
+        for (var z = 0; z < vLayers; z++) {
+          for (var y = vW - 1; y >= 0; y--) {
+            for (var x = vL - 1; x >= 0; x--) {
+              var p000 = iso(x, y, z), p100 = iso(x + 1, y, z), p110 = iso(x + 1, y + 1, z), p010 = iso(x, y + 1, z);
+              var p001 = iso(x, y, z + 1), p101 = iso(x + 1, y, z + 1), p111 = iso(x + 1, y + 1, z + 1), p011 = iso(x, y + 1, z + 1);
+              svg.appendChild(svgEl("polygon", {
+                points: [p001, p101, p111, p011].map(function (p) { return p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" "),
+                fill: "#ffd166", stroke: "#996515", "stroke-width": 1.1
+              }));
+              svg.appendChild(svgEl("polygon", {
+                points: [p000, p100, p101, p001].map(function (p) { return p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" "),
+                fill: "#f0a53a", stroke: "#996515", "stroke-width": 1.1
+              }));
+              svg.appendChild(svgEl("polygon", {
+                points: [p000, p010, p011, p001].map(function (p) { return p.x.toFixed(1) + "," + p.y.toFixed(1); }).join(" "),
+                fill: "#d48422", stroke: "#996515", "stroke-width": 1.1
+              }));
+            }
+          }
+        }
+        svg.appendChild(svgText(260, 206, "长=" + L + unit + " · 宽=" + W + unit + "（每层 " + (L * W) + " 个） · 已叠 " + layers + "/" + H + " 层", {
+          fill: "#1f5e53", "font-size": 12.5, "font-weight": 900
+        }));
+      }
+
+      var addLayerBtn = Kit.h("button", { type: "button", class: "gbtn sky", testid: "geo-layer-btn", text: "➕ 再叠一层" });
+      addLayerBtn.addEventListener("click", function () {
+        Kit.sfx.step(layers + 1);
+        if (layers < H) layers += 1;
+        drawCubeLayers();
+        pill.textContent = "已叠 " + layers + " / " + H + " 层，每层 " + L + "×" + W + " = " + (L * W) + " 个";
+        if (layers >= H) {
+          pill.className = "geo-pill ok";
+          unlockAnswers("全部 " + H + " 层已叠满！算出总体积：");
+        }
+      });
+      var fillBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-fill-cubes-btn", text: "🧱 一键叠满 " + H + " 层" });
+      fillBtn.addEventListener("click", function () {
+        Kit.sfx.whoosh();
+        layers = H;
+        drawCubeLayers();
+        pill.textContent = "共 " + H + " 层 × 每层 " + (L * W) + " 个单位立方体！";
+        pill.className = "geo-pill ok";
+        unlockAnswers("长方体叠层完成！选出体积答案：");
+      });
+
+      pill.textContent = "第 1 层已铺 " + L + "×" + W + " = " + (L * W) + " 个小正方体，目标 " + H + " 层";
+      drawCubeLayers();
+      arena.appendChild(wrap);
+      arena.appendChild(Kit.h("div", { class: "geo-ctrl-row" }, [addLayerBtn, fillBtn, pill]));
+      return;
+    }
+
+    // unit_convert 体积与容积单位换算
+    var poured = false;
+    function drawConvertSVG() {
+      svg.innerHTML = "";
+      // 左容器
+      svg.appendChild(svgEl("rect", { x: 64, y: 42, width: 136, height: 126, rx: 14, fill: poured ? "rgba(56,189,214,.14)" : "rgba(56,189,214,.55)", stroke: "#1f6f78", "stroke-width": 3 }));
+      svg.appendChild(svgText(132, 102, String(r.value) + " " + r.from_unit, { fill: "#12454c", "font-size": 19, "font-weight": 900 }));
+      svg.appendChild(svgText(132, 188, "原容器（" + r.from_unit + "）", { fill: "#285d53", "font-size": 12.5, "font-weight": 800 }));
+
+      // 中间换算桥梁
+      svg.appendChild(svgEl("line", { x1: 210, y1: 105, x2: 310, y2: 105, stroke: poured ? "#2d8554" : "#8fb3b8", "stroke-width": 4, "stroke-dasharray": poured ? "none" : "6 4" }));
+      svg.appendChild(svgEl("polygon", { points: "306,96 322,105 306,114", fill: poured ? "#2d8554" : "#8fb3b8" }));
+      svg.appendChild(svgEl("rect", { x: 214, y: 64, width: 92, height: 28, rx: 10, fill: "#fff7e2", stroke: "#d9a23b", "stroke-width": 1.8 }));
+      svg.appendChild(svgText(260, 78, "进率 1000 / 1", { fill: "#7a4e0c", "font-size": 11.5, "font-weight": 900 }));
+
+      // 右容器
+      svg.appendChild(svgEl("rect", { x: 326, y: 42, width: 136, height: 126, rx: 14, fill: poured ? "rgba(77,168,118,.48)" : "rgba(255,255,255,.6)", stroke: "#2b7a4b", "stroke-width": 3 }));
+      svg.appendChild(svgText(394, 102, poured ? ("？ " + r.to_unit) : "等待倾倒", { fill: "#174f30", "font-size": 18, "font-weight": 900 }));
+      svg.appendChild(svgText(394, 188, "目标容器（" + r.to_unit + "）", { fill: "#285d53", "font-size": 12.5, "font-weight": 800 }));
+      svg.appendChild(svgText(260, 210, "核心换算：1 m³ = 1000 dm³，1 dm³ = 1 L = 1000 cm³ = 1000 mL", { fill: "#285d53", "font-size": 11.5, "font-weight": 800 }));
+    }
+
+    var pourBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-pour-btn", text: "🧪 倾倒换算单位" });
+    pourBtn.addEventListener("click", function () {
+      Kit.sfx.whoosh();
+      poured = true;
+      drawConvertSVG();
+      pill.textContent = "已把 " + r.value + " " + r.from_unit + " 倒入 " + r.to_unit + " 容器！";
+      pill.className = "geo-pill ok";
+      unlockAnswers("单位倾倒完成！选出换算后的正确数值：");
+    });
+
+    pill.textContent = "记住：1 L = 1 dm³ = 1000 mL = 1000 cm³";
+    drawConvertSVG();
+    arena.appendChild(wrap);
+    arena.appendChild(Kit.h("div", { class: "geo-ctrl-row" }, [pourBtn, pill]));
+  }
+
+  /* =========================================================================
+   * 回合分发、通关结算与 StageBridge 接入
+   * ========================================================================= */
+  function renderRound() {
+    if (!cfg || !cfg.rounds[roundIdx]) return;
+    var r = cfg.rounds[roundIdx];
+    if (cfg.mode === "protractor_angle") renderProtractorRound(r);
+    else if (cfg.mode === "area_cut_fill") renderAreaCutFillRound(r);
+    else if (cfg.mode === "net_3d_folder") renderNet3DRound(r);
+    else if (cfg.mode === "volume_water_lab") renderVolumeLabRound(r);
+
+    Kit.emit("stage.progress", {
+      template: "geometry_sandbox",
+      mode: cfg.mode,
+      step: roundIdx + 1,
+      total_steps: cfg.rounds.length
+    });
+    if (roundIdx === 0 && cfg.intro) {
+      Kit.speak(cfg.intro, "zh-CN");
+    }
+  }
+
+  function finishAll() {
+    if (completed) return;
+    completed = true;
+    stopAnim();
+    Kit.confetti(36);
+    Kit.sfx.ok();
+    Kit.progress(cfg.rounds.length, cfg.rounds.length);
+    var msg = cfg.takeaway || "太棒啦！全部几何空间实验都完成啦！";
+    Kit.speak(msg, "zh-CN");
+    run.finish({
+      template: "geometry_sandbox",
+      mode: cfg.mode,
+      title: cfg.title,
+      rounds: cfg.rounds.length
+    });
+  }
+
+  function normalize(a) {
+    a = Kit.isObj(a) ? a : {};
+    var mode = MODE_DEFAULTS[a.mode] ? a.mode : "protractor_angle";
+    var def = MODE_DEFAULTS[mode];
+    var rounds = Kit.arr(a.rounds, 8).filter(Kit.isObj);
+    if (!rounds.length) {
+      rounds = [{
+        subtype: "measure_angle",
+        prompt: "对齐透明量角器，测一测这个角是多少度？",
+        angle_deg: 60,
+        base_rotation_deg: 0,
+        answer: "60°",
+        choices: ["45°", "60°", "120°"],
+        formula: "测得 60°（锐角）",
+        hint: "点「一键对齐顶点与0°线」测量！",
+        explanation: "量角器中心对齐顶点、零刻度线对齐一边，指向 60°！"
+      }];
+    }
+    return {
+      mode: mode,
+      title: Kit.str(a.title, def.title, 44),
+      theme: a.theme || "ocean",
+      intro: Kit.str(a.intro, def.intro, 160),
+      takeaway: Kit.str(a.takeaway, def.takeaway, 160),
+      rounds: rounds,
+      idleSec: a.idle_sec,
+      voice: a.voice !== false
+    };
+  }
+
+  function init(a) {
+    argsRaw = a;
+    stopAnim();
+    if (run) run.dispose();
+    cfg = normalize(a);
+    roundIdx = 0;
+    completed = false;
+    advancing = false;
+    activeState = {};
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    Kit.$("badge-text").textContent = cfg.title;
+    run = new Kit.Run("geometry_sandbox", { idleSec: cfg.idleSec });
+
+    renderRound();
+
+    Kit.VoiceCall.on("transcript", function (tr) {
+      var txt = String((tr && tr.transcript) || "");
+      if (!txt || completed) return;
+      if (/重玩|再来一次/.test(txt)) { init(argsRaw || {}); return; }
+      if (/提示|帮帮我|怎么玩/.test(txt)) { act("show_hint", {}); return; }
+      if (/朗读|读一遍|念一遍/.test(txt)) { act("read_aloud", {}); }
+    });
+
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "geometry_sandbox", mode: cfg.mode, rounds: cfg.rounds.length });
+  }
+
+  function act(action, p) {
+    if (!cfg) return;
+    if (action === "show_hint" || action === "highlight_steps") {
+      run.hint();
+      var r = cfg.rounds[roundIdx] || {};
+      var msg = r.hint || "先动手操作上方几何教具，观察实验现象后再选答案！";
+      Kit.say(msg, { text: msg, speak: true });
+      var primary = main.querySelector(".geo-arena .gbtn:not(:disabled), .geo-choice:not(:disabled)");
+      if (primary) { primary.classList.add("glow"); Kit.hop(primary); }
+    } else if (action === "read_aloud") {
+      var rb = main.querySelector('[data-testid="geo-read-btn"]');
+      if (rb) rb.click();
+    } else if (action === "ai_comment" && p && p.text) {
+      var txt = String(p.text).slice(0, 120);
+      Kit.say(txt, { text: txt, speak: true });
+    } else if (action === "celebrate") {
+      Kit.confetti(28); Kit.sfx.ok(); Kit.flash("几何空间小大师！");
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  window.__geometrySandbox = {
+    getState: function () {
+      return {
+        mode: cfg ? cfg.mode : null,
+        roundIdx: roundIdx,
+        totalRounds: cfg ? cfg.rounds.length : 0,
+        completed: completed,
+        roundState: Object.assign({}, activeState)
+      };
+    },
+    foldCubeNet: foldCubeNet
+  };
+
+  Kit.chrome("几何空间沙盒");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

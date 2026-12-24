@@ -1,0 +1,3169 @@
+{
+  "weeks": [
+    {
+      "week": 101,
+      "title": "阅读策略小侦探 ① · 三年级预测小侦探与线索破案（G3 · 预测策略）",
+      "lessons": [
+        {
+          "id": "rd-g3-predict-01",
+          "title": "预测小侦探 ①：雨夜脚印与风筝纸条",
+          "subtitle": "用放大镜锁定关键细节线索，做出有理有据的情节预测",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "三年级",
+              "预测策略",
+              "阅读策略小侦探",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_predict",
+              "literacy.rhetoric_paragraph_writing_g3"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_up"
+            ],
+            "learning_goals": [
+              "学会在悬念点暂停，先用放大镜圈出原文依据线索再推理后续情节"
+            ]
+          },
+          "args": {
+            "mode": "predict_clue",
+            "title": "预测小侦探 ①：雨夜脚印与风筝纸条",
+            "theme": "meadow",
+            "takeaway": "好预测不是凭空瞎猜，而是抓住脚印、声音和物品细节推理出来的！",
+            "rounds": [
+              {
+                "prompt": "展开线索段，用放大镜圈出 2 句关键线索，预测纸箱里藏着谁！",
+                "story_title": "雨夜门廊的神秘脚印",
+                "scene_icon": "footprints",
+                "paragraphs": [
+                  "傍晚下起细雨，小米刚推开院门，就看见台阶上留着一串梅花形状的小泥印。",
+                  "顺着泥印往屋檐下瞧，旧毛巾盖着的纸箱轻轻晃了一下，里面传出细小的“喵呜”声。",
+                  "小米踮起脚尖走近纸箱，发现纸箱边还放着一碗刚喝去一半的温牛奶。"
+                ],
+                "clue_indices": [
+                  0,
+                  1
+                ],
+                "clue_note": "“梅花形状的小泥印”和“细小的‘喵呜’声”两条线索指向躲雨的小猫！",
+                "question": "根据你圈出的线索，小米掀开旧毛巾后最可能看到什么？",
+                "options": [
+                  {
+                    "id": "a",
+                    "text": "一只浑身沾着雨点、蜷缩在毛巾里取暖的小花猫"
+                  },
+                  {
+                    "id": "b",
+                    "text": "一只背着硬壳慢慢爬行的草龟"
+                  },
+                  {
+                    "id": "c",
+                    "text": "一架自己飞进院子的木头小飞机"
+                  }
+                ],
+                "answer_id": "a",
+                "reveal_text": "小米轻轻掀开旧毛巾，果然有一只橘白相间的小花猫正眨着亮晶晶的眼睛看着她。",
+                "hint": "用放大镜找找哪两句写到了脚印形状和纸箱里的声音！",
+                "explanation": "把“梅花脚印”和“喵呜声”连起来推理，和原文揭晓完全吻合！"
+              },
+              {
+                "prompt": "展开故事，圈出 2 句关于风筝的线索，预测草坪那边会发生什么！",
+                "story_title": "风筝线上的小红纸条",
+                "scene_icon": "compass",
+                "paragraphs": [
+                  "周六上午，小宇在河堤放燕子风筝，忽然一阵大风把棉线吹断，风筝飘进了对面的柳林。",
+                  "风筝尾巴上系着一张防水小红纸条，上面清清楚楚写着小宇家的门牌号和谢谢字样。",
+                  "小宇垂头丧气地往家走，刚到楼下就听见一位戴草帽的爷爷笑着挥手喊他的名字。"
+                ],
+                "clue_indices": [
+                  1,
+                  2
+                ],
+                "clue_note": "风筝尾巴写着门牌号，楼下又有人笑着喊小宇，说明有人捡到了风筝来归还！",
+                "question": "戴草帽的爷爷手里最可能拿着什么？",
+                "options": [
+                  {
+                    "id": "a",
+                    "text": "那只系着小红纸条的燕子风筝"
+                  },
+                  {
+                    "id": "b",
+                    "text": "一篮刚摘下来的新鲜草莓"
+                  },
+                  {
+                    "id": "c",
+                    "text": "一只走丢的白色小鸭子"
+                  }
+                ],
+                "answer_id": "a",
+                "reveal_text": "爷爷从身后笑眯眯地举起那只完好无损的燕子风筝：“顺着小红纸条找过来，真巧碰上你！”",
+                "hint": "留心纸条上写了什么，以及楼下爷爷的动作！",
+                "explanation": "前文埋下的“防水小红纸条”就是最关键的伏笔线索！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g3-predict-02",
+          "title": "预测小侦探 ②：橡果地图与钟表夜灯",
+          "subtitle": "追踪人物动作与随身物品线索，推理藏在故事里的秘密",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "三年级",
+              "预测策略",
+              "动作线索",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_predict",
+              "literacy.context_vocab_g35"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_up"
+            ],
+            "learning_goals": [
+              "通过观察故事中反复出现的物品与动作细节进行合理预测"
+            ]
+          },
+          "args": {
+            "mode": "predict_clue",
+            "title": "预测小侦探 ②：橡果地图与钟表夜灯",
+            "theme": "meadow",
+            "takeaway": "紧盯人物动作和反复出现的物品，就能像侦探一样看穿情节走向！",
+            "rounds": [
+              {
+                "prompt": "读完小松鼠的故事，圈出 2 句线索，预测树洞里藏着什么秘密！",
+                "story_title": "树洞里的橡果地图",
+                "scene_icon": "forest",
+                "paragraphs": [
+                  "秋天到了，健忘的小松鼠栗子把松果埋在橡树林各处，却总怕冬天找不到。",
+                  "这天它在树皮上画了一张弯弯曲曲的小地图，在三棵歪脖子老树旁边画了三个小圆圈。",
+                  "第一场大雪落下后，栗子嘴里叼着那块画满符号的树皮，笔直朝歪脖子老树跑去。"
+                ],
+                "clue_indices": [
+                  1,
+                  2
+                ],
+                "clue_note": "树皮地图标出了三棵歪脖子老树，雪后栗子叼着地图直奔那里！",
+                "question": "栗子跑到歪脖子老树底下，接下来最可能做什么？",
+                "options": [
+                  {
+                    "id": "a",
+                    "text": "对照树皮地图上的圆圈，顺利挖出秋天藏好的松果"
+                  },
+                  {
+                    "id": "b",
+                    "text": "在雪地里搭起一艘木头小帆船"
+                  },
+                  {
+                    "id": "c",
+                    "text": "把地图折成纸帽戴在头顶睡觉"
+                  }
+                ],
+                "answer_id": "a",
+                "reveal_text": "栗子对照着树皮上的三个小圆圈，三下五除二就从厚雪下面刨出了香喷喷的松果！",
+                "hint": "看看第 2 句和第 3 句里的“树皮地图”与“歪脖子老树”！",
+                "explanation": "人物带着自己做的工具直奔标记地点，预测结果水到渠成！"
+              },
+              {
+                "prompt": "圈出 2 句线索，猜猜旧钟表铺深夜亮着暖灯的原因！",
+                "story_title": "旧钟表匠的夜灯",
+                "scene_icon": "lantern",
+                "paragraphs": [
+                  "巷口的钟表爷爷总在晚上八点准时关门，今天却已经十点半了，橱窗里还亮着暖黄的台灯。",
+                  "小可路过时看见，台灯下摆着一只摔停了指针的卡通闹钟，那正是明天要参加朗诵比赛的同桌送来修的。",
+                  "钟表爷爷戴着放大目镜，手里捏着比头发丝还细的小弹簧，轻轻试了一遍又一遍。"
+                ],
+                "clue_indices": [
+                  1,
+                  2
+                ],
+                "clue_note": "闹钟是明天比赛急用的，爷爷深夜还在反复调试零件，说明他一定要连夜修好！",
+                "question": "第二天一大早，同桌来到钟表铺最可能听到什么消息？",
+                "options": [
+                  {
+                    "id": "a",
+                    "text": "卡通闹钟已经滴答走准了，还顺手换上了新电池"
+                  },
+                  {
+                    "id": "b",
+                    "text": "钟表铺改成了一家卖冰淇淋的小店"
+                  },
+                  {
+                    "id": "c",
+                    "text": "爷爷把闹钟忘在了公园长椅上"
+                  }
+                ],
+                "answer_id": "a",
+                "reveal_text": "清晨七点，爷爷笑着把滴答作响的卡通闹钟递给小可的同桌：“昨晚十一点调准啦，祝你比赛顺利！”",
+                "hint": "关注台灯下的“卡通闹钟”和爷爷深夜调试的动作！",
+                "explanation": "人物的用心动作和紧急背景，让我们能温暖又准确地预测结局！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g3-predict-03",
+          "title": "预测小侦探 ③：借伞小刺猬与窗台嫩芽",
+          "subtitle": "体会人物心理变化与生活经验，精准预测童话转折",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "三年级",
+              "预测策略",
+              "生活经验推理",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_predict",
+              "literacy.rhetoric_paragraph_writing_g3"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_up"
+            ],
+            "learning_goals": [
+              "结合原文线索与生活常识推测故事中的巧妙解决办法"
+            ]
+          },
+          "args": {
+            "mode": "predict_clue",
+            "title": "预测小侦探 ③：借伞小刺猬与窗台嫩芽",
+            "theme": "peach",
+            "takeaway": "把课文线索和生活小常识结合起来，再难的悬念也能一眼看破！",
+            "rounds": [
+              {
+                "prompt": "读小刺猬借伞的故事，圈出 2 句线索，预测小刺猬想出了什么好办法！",
+                "story_title": "借伞的小刺猬",
+                "scene_icon": "forest",
+                "paragraphs": [
+                  "午后突然下起阵雨，小兔借给小刺猬一把薄薄的荷叶伞，可小刺猬背上的尖刺一碰就把荷叶扎出了小洞。",
+                  "小刺猬急得直挠头，正好看见路边有一串毛茸茸、软乎乎的蒲公英棉团和几颗饱满的小红果。",
+                  "小刺猬眼睛一亮，把软乎乎的小红果一颗颗轻轻插在了自己背上最尖的刺尖上。"
+                ],
+                "clue_indices": [
+                  0,
+                  2
+                ],
+                "clue_note": "尖刺扎破了荷叶，小刺猬给刺尖插上了圆润的小红果当“保护帽”！",
+                "question": "给尖刺戴上小红果后，接下来会发生什么？",
+                "options": [
+                  {
+                    "id": "a",
+                    "text": "尖刺不再扎破荷叶伞，小刺猬开开心心和小兔一起撑伞回家"
+                  },
+                  {
+                    "id": "b",
+                    "text": "天上的雨点立刻变成了亮晶晶的雪花"
+                  },
+                  {
+                    "id": "c",
+                    "text": "荷叶伞飞到树梢上变成了鸟窝"
+                  }
+                ],
+                "answer_id": "a",
+                "reveal_text": "圆圆的小红果像柔软的小帽子护住了尖刺，荷叶伞稳稳撑在背上，一点也没再破洞！",
+                "hint": "对比第 1 句的麻烦和第 3 句小刺猬的聪明做法！",
+                "explanation": "抓住“问题→解决动作”的因果线索，预测童话转折特别准！"
+              },
+              {
+                "prompt": "圈出 2 句线索，猜猜教室窗台那盆绿豆芽为什么歪向一边！",
+                "story_title": "教室窗台的歪头嫩芽",
+                "scene_icon": "book",
+                "paragraphs": [
+                  "科学角里，三班同学种了一盆绿豆芽，每天都按时浇水，豆芽很快长出了两片嫩绿的小叶。",
+                  "一星期后，值日生小朵惊讶地发现，所有绿豆芽都齐刷刷地朝左边明亮的玻璃窗弯着腰。",
+                  "老师笑眯眯地让小朵把花盆轻轻转了半圈，让原本背对阳光的那一面朝向窗外。"
+                ],
+                "clue_indices": [
+                  1,
+                  2
+                ],
+                "clue_note": "豆芽爱追着窗外的阳光长，老师把花盆转了半圈，植物还会继续向光弯曲！",
+                "question": "再过两天，小朵来观察这盆绿豆芽时最可能看到什么？",
+                "options": [
+                  {
+                    "id": "a",
+                    "text": "绿豆芽又慢慢挺直身子，重新朝着明亮的玻璃窗弯过去"
+                  },
+                  {
+                    "id": "b",
+                    "text": "绿豆芽一夜之间开出了红彤彤的玫瑰花"
+                  },
+                  {
+                    "id": "c",
+                    "text": "花盆里的泥土自己变成了彩色沙子"
+                  }
+                ],
+                "answer_id": "a",
+                "reveal_text": "两天后的清晨，小朵欢呼起来：绿豆芽果然像小指南针一样，又齐刷刷地转头面向太阳啦！",
+                "hint": "联系植物的向光性，找出写豆芽朝向和转动花盆的两句！",
+                "explanation": "原文现象 + 科学生活经验，是最可靠的预测双翼！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g3-predict-04",
+          "title": "预测小侦探 ④：灯塔蓝信封与书店猫爪印",
+          "subtitle": "串联多条分散线索，提升中段叙事推理完整度",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "三年级",
+              "预测策略",
+              "多线索串联",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_predict",
+              "literacy.context_vocab_g35"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_down"
+            ],
+            "learning_goals": [
+              "综合时间、地点与人物特征多条线索做出准确推演"
+            ]
+          },
+          "args": {
+            "mode": "predict_clue",
+            "title": "预测小侦探 ④：灯塔蓝信封与书店猫爪印",
+            "theme": "sky",
+            "takeaway": "把分散在不同段落里的线索拼成拼图，真相就会清晰浮现！",
+            "rounds": [
+              {
+                "prompt": "展开海边灯塔的故事，圈出 2 句线索，预测蓝信封是谁寄来的！",
+                "story_title": "海边灯塔的蓝信封",
+                "scene_icon": "lighthouse",
+                "paragraphs": [
+                  "守塔爷爷每个月都会收到一个贴着海鸥邮票的蓝信封，信封角落总是画着一艘小拖船。",
+                  "三年前一个雾夜，爷爷曾连续点亮备用探照灯六小时，帮迷航的小拖船平安驶回港湾。",
+                  "今天邮递员刚送来新的蓝信封，里面除了问候信，还附着一张手绘的小拖船靠岸明信片。"
+                ],
+                "clue_indices": [
+                  0,
+                  1
+                ],
+                "clue_note": "信封角画着小拖船，三年前爷爷正好在雾夜救过一艘迷航的小拖船！",
+                "question": "这封月月寄来的蓝信封，写信人最可能是谁？",
+                "options": [
+                  {
+                    "id": "a",
+                    "text": "三年前雾夜里得到爷爷指引、平安返航的小拖船船长"
+                  },
+                  {
+                    "id": "b",
+                    "text": "刚搬到山谷里开面包店的小熊厨师"
+                  },
+                  {
+                    "id": "c",
+                    "text": "从未见过大海的沙漠骆驼商队"
+                  }
+                ],
+                "answer_id": "a",
+                "reveal_text": "爷爷戴上老花镜展开信纸，落款处依然写着：“感谢灯塔指路人——永远记得那个雾夜的拖船老陈。”",
+                "hint": "把蓝信封上的图案和三年前雾夜发生的事联系起来！",
+                "explanation": "跨段落串联“小拖船图案”与“雾夜获救”，预测准确率百分百！"
+              },
+              {
+                "prompt": "圈出 2 句线索，预测书店柜台上的银钥匙去哪儿了！",
+                "story_title": "书店角落的猫爪印",
+                "scene_icon": "magnifying_glass",
+                "paragraphs": [
+                  "旧书店打烊前，林阿姨发现柜台上一把系着红毛线球的银钥匙不见了。",
+                  "收银台边散落着几根亮晶晶的红毛线碎絮，一直延伸到儿童绘本区最下层的藤编篮子旁。",
+                  "藤编篮子里铺着厚软垫，书店里那只最爱扑毛线球的虎斑猫正趴在里面呼呼大睡。"
+                ],
+                "clue_indices": [
+                  1,
+                  2
+                ],
+                "clue_note": "红毛线碎絮一直延伸到藤编篮子，爱扑毛线球的虎斑猫正睡在篮子里！",
+                "question": "林阿姨轻轻掀开虎斑猫身下的软垫，最可能找到什么？",
+                "options": [
+                  {
+                    "id": "a",
+                    "text": "那把系着红毛线球的银钥匙"
+                  },
+                  {
+                    "id": "b",
+                    "text": "一张去南极看企鹅的船票"
+                  },
+                  {
+                    "id": "c",
+                    "text": "一盒没拆封的彩色粉笔"
+                  }
+                ],
+                "answer_id": "a",
+                "reveal_text": "林阿姨轻轻摸了摸虎斑猫暖呼呼的爪子，果然从毛茸茸的爪心底下摸出了那把银钥匙！",
+                "hint": "顺着红毛线碎絮指向的地方和虎斑猫的爱好找线索！",
+                "explanation": "像侦探一样把空间路线和动物习性串起来，答案就藏在原文里！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g3-predict-05",
+          "title": "预测小侦探 ⑤：山谷回声与错拿画本",
+          "subtitle": "辨别真假线索，在悬念高潮前推演合理结局",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "三年级",
+              "预测策略",
+              "悬念伏笔",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_predict",
+              "literacy.rhetoric_paragraph_writing_g3"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_down"
+            ],
+            "learning_goals": [
+              "识别推动情节的关键伏笔，排除缺乏文本依据的臆想选项"
+            ]
+          },
+          "args": {
+            "mode": "predict_clue",
+            "title": "预测小侦探 ⑤：山谷回声与错拿画本",
+            "theme": "sky",
+            "takeaway": "预测时先问自己“原文哪句话支持我”，就能避开跑偏的瞎猜！",
+            "rounds": [
+              {
+                "prompt": "展开山谷故事，圈出 2 句关键线索，预测对面的“神秘人”到底是谁！",
+                "story_title": "山谷回声实验室",
+                "scene_icon": "compass",
+                "paragraphs": [
+                  "小禾跟着爸爸走进四面环山的石崖峡谷，对着对面陡峭的光滑岩壁喊了一声：“你好呀！”",
+                  "不到两秒，峡谷深处一字不差地传来同样的清脆童声：“你好呀！”小禾以为对面躲着一个爱学舌的小朋友。",
+                  "爸爸笑着让小禾换一句只有她自己知道的暗号——“月亮爱吃胡萝卜”，结果两秒后对面又原封不动传回一模一样的声音。"
+                ],
+                "clue_indices": [
+                  0,
+                  2
+                ],
+                "clue_note": "面对光滑陡峭岩壁，连自编暗号都能在两秒后一字不差传回，这是声音反射形成的回声！",
+                "question": "爸爸接下来最可能怎样向小禾揭开这个秘密？",
+                "options": [
+                  {
+                    "id": "a",
+                    "text": "告诉她声音撞到远处岩壁弹回来形成了回声，对面并没有藏着人"
+                  },
+                  {
+                    "id": "b",
+                    "text": "带她去对面岩壁买一杯热豆浆"
+                  },
+                  {
+                    "id": "c",
+                    "text": "说山谷里住着一只会背古诗的青蛙"
+                  }
+                ],
+                "answer_id": "a",
+                "reveal_text": "爸爸指着光滑的岩壁笑道：“你的声音跑过去撞到石墙又弹回来，这就是大自然的回声呀！”",
+                "hint": "看看第 1 句的环境特点和第 3 句测试暗号的结果！",
+                "explanation": "抓住“光滑岩壁”与“自编暗号原样返回”两个证据，科学推理特别清晰！"
+              },
+              {
+                "prompt": "圈出 2 句线索，预测错拿画本的两个同学会怎么重逢！",
+                "story_title": "错拿的蓝色绘画本",
+                "scene_icon": "book",
+                "paragraphs": [
+                  "美术社下课太匆忙，小辰回到家翻开书包，发现自己的蓝色绘画本里画的不是宇宙飞船，而是一页页精巧的蝴蝶标本图。",
+                  "画本扉页贴着一张写生贴纸：“四年级二班 林知夏 · 周三午休植物园写生”。",
+                  "小辰把画本仔细装进透明文件袋，把扉页上的那行字抄在了自己的便签纸上。"
+                ],
+                "clue_indices": [
+                  1,
+                  2
+                ],
+                "clue_note": "扉页清楚写着失主班级、姓名和周三午休去向，小辰也细心装袋记下了信息！",
+                "question": "第二天回到学校，小辰最可能做什么？",
+                "options": [
+                  {
+                    "id": "a",
+                    "text": "带着蓝色绘画本去四年级二班找到林知夏，互相换回各自的画本"
+                  },
+                  {
+                    "id": "b",
+                    "text": "在林知夏的蝴蝶画页上全部涂满黑色墨水"
+                  },
+                  {
+                    "id": "c",
+                    "text": "把蓝色绘画本悄悄丢进操场草丛"
+                  }
+                ],
+                "answer_id": "a",
+                "reveal_text": "课间铃一响，小辰就来到四年级二班门口，正好碰上抱着宇宙飞船画本四处寻找的林知夏，两人相视一笑换回了画本！",
+                "hint": "找找写失主信息和写小辰爱惜画本动作的两句！",
+                "explanation": "结合人物“细心装袋”的性格线索和扉页信息，温暖结局一目了然！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g3-predict-06",
+          "title": "预测小侦探 ⑥：小小气象员与萤火虫之夜",
+          "subtitle": "综合自然观察与故事伏笔，完成三年级预测策略终极破案",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "三年级",
+              "预测策略",
+              "综合破案",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_predict",
+              "literacy.rhetoric_paragraph_writing_g3"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_down"
+            ],
+            "learning_goals": [
+              "熟练运用“悬念暂停—圈画依据—有据预测—揭晓验证”完整流程"
+            ]
+          },
+          "args": {
+            "mode": "predict_clue",
+            "title": "预测小侦探 ⑥：小小气象员与萤火虫之夜",
+            "theme": "night",
+            "takeaway": "恭喜晋级三年级预测小侦探！以后读新书时也记得边读边预测哦！",
+            "rounds": [
+              {
+                "prompt": "圈出 2 句自然界给的天气线索，预测午后郊游会出现什么天气！",
+                "story_title": "小小气象员的晴雨伞",
+                "scene_icon": "compass",
+                "paragraphs": [
+                  "周末上午还是大晴天，小小气象员乐乐正准备和家人去草地野餐，却先在院子里蹲下来观察。",
+                  "他看见成群的蚂蚁排着长队往高处土坡搬家，低空里几只燕子贴着地面急匆匆地掠过。",
+                  "乐乐立刻跑回玄关，默默往野餐背包里塞进了三件轻便雨衣和一把折叠伞。"
+                ],
+                "clue_indices": [
+                  1,
+                  2
+                ],
+                "clue_note": "“蚂蚁搬高处”“燕子低飞”都是空气潮湿、即将下雨的征兆，乐乐也提前备好了雨具！",
+                "question": "乐乐一家野餐到一半时，最可能发生什么情况？",
+                "options": [
+                  {
+                    "id": "a",
+                    "text": "天空乌云密布下起一阵急雨，一家人多亏乐乐带了雨衣没淋湿"
+                  },
+                  {
+                    "id": "b",
+                    "text": "草地突然结出厚厚的冰面可以滑冰"
+                  },
+                  {
+                    "id": "c",
+                    "text": "万里无云的晴空一直持续到深夜"
+                  }
+                ],
+                "answer_id": "a",
+                "reveal_text": "刚吃完三明治，豆大的雨点果然噼里啪啦落下来，爸爸妈妈披上乐乐备好的雨衣连连竖起大拇指！",
+                "hint": "留意小动物的异常行为和乐乐往背包里装的东西！",
+                "explanation": "自然现象线索 + 人物准备动作，双重证据锁定下雨情节！"
+              },
+              {
+                "prompt": "圈出 2 句夏夜线索，预测萤火虫群会把迷路的小甲虫引向哪里！",
+                "story_title": "萤火虫引路之夜",
+                "scene_icon": "lantern",
+                "paragraphs": [
+                  "夏夜停电后，贪玩的小独角仙迷失在黑漆漆的灌木丛里，怎么也找不到回老橡树的路。",
+                  "就在它慌张打转时，草丛里浮起十几盏一闪一闪的淡绿色小灯笼——是一群热心的萤火虫。",
+                  "领头的萤火虫排成一条弯弯的发光小路，朝着远处一棵树干最粗、挂着松果风铃的大树缓缓飞去。"
+                ],
+                "clue_indices": [
+                  1,
+                  2
+                ],
+                "clue_note": "热心萤火虫排成发光小路，飞向挂着松果风铃的粗树干老橡树！",
+                "question": "小独角仙顺着淡绿色的发光小路飞过去，结局最可能是？",
+                "options": [
+                  {
+                    "id": "a",
+                    "text": "顺利回到挂着松果风铃的老橡树家，并向萤火虫们道谢"
+                  },
+                  {
+                    "id": "b",
+                    "text": "一头撞进冬天的雪堆里开始冬眠"
+                  },
+                  {
+                    "id": "c",
+                    "text": "在海底找到了一艘沉没的宝箱"
+                  }
+                ],
+                "answer_id": "a",
+                "reveal_text": "顺着闪烁的萤火虫光带，小独角仙很快就听见了老橡树松果风铃的清脆响声，平安回到了家！",
+                "hint": "圈出写萤火虫发光排路和指向老橡树特征的两句！",
+                "explanation": "紧扣细节与路径线索，你的预测与故事结局完美契合！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 102,
+      "title": "阅读策略小侦探 ② · 四年级提问批注本与高阶发问（G4 · 提问批注策略）",
+      "lessons": [
+        {
+          "id": "rd-g4-question-01",
+          "title": "提问批注本 ①：蒲公英与蜗牛的秘密",
+          "subtitle": "区分“内容提问”与“写法提问”，给句段贴上准确色系便签",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "四年级",
+              "提问策略",
+              "批注阅读",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_questioning",
+              "literacy.narrative_scenery_writing_g4"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "learning_goals": [
+              "区分内容角度与写法角度的提问，学会筛选直击核心的高价值问题"
+            ]
+          },
+          "args": {
+            "mode": "question_note",
+            "title": "提问批注本 ①：蒲公英与蜗牛的秘密",
+            "theme": "sky",
+            "takeaway": "贴好内容和写法便签，再挑出直击核心的好问题，阅读思考就升级啦！",
+            "rounds": [
+              {
+                "prompt": "先把 2 张提问便签贴到对应句段与角度上，再选出最有探究价值的问题！",
+                "passage_title": "会“打伞”的蒲公英",
+                "scene_icon": "book",
+                "sentences": [
+                  "清晨露水很重，草坡上的蒲公英绒球却紧紧收拢，像合起来的一把把小白伞。",
+                  "太阳升高后，风儿轻轻一吹，洁白的伞冠慢慢撑开，每一颗小种子都乘着降落伞飞向远方。",
+                  "原来，湿度大的时候收拢伞冠可以保护种子不发霉，等干燥起风时再飞得更远。"
+                ],
+                "sticky_tasks": [
+                  {
+                    "sentence_index": 0,
+                    "note_text": "作者把收拢的绒球比作“小白伞”，这样写有什么好处？",
+                    "category": "craft"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "note_text": "蒲公英为什么要在露水重的时候收拢绒球？",
+                    "category": "content"
+                  }
+                ],
+                "value_question": "下面三个问题，哪一个最有助于深入理解整段文字的核心科学原理？",
+                "candidate_questions": [
+                  {
+                    "id": "q1",
+                    "text": "蒲公英根据空气干湿开合绒球，对种子传播有什么生存智慧？",
+                    "category": "content",
+                    "value_reason": "直击现象背后的生存因果"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "草坡上除了蒲公英还有几朵野花？",
+                    "category": "content",
+                    "value_reason": "偏离文章中心的无关细节"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "“小白伞”一共有几个汉字？",
+                    "category": "craft",
+                    "value_reason": "停留在字面统计，无助于理解"
+                  }
+                ],
+                "best_question_id": "q1",
+                "hint": "问比喻修辞效果选🟠写法提问，问原因原理选🔵内容提问！",
+                "explanation": "把现象和生存原理串起来的探究问题，最能帮助我们读透整篇文章！"
+              },
+              {
+                "prompt": "给蜗牛观察日记贴上 2 张便签，再挑出最值得研究的好问题！",
+                "passage_title": "清晨菜园的蜗牛",
+                "scene_icon": "forest",
+                "sentences": [
+                  "雨后的菜园静悄悄的，一只背着螺壳的小蜗牛正沿着青菜叶缓缓向前滑行。",
+                  "它爬过的地方留下一条银亮的透明轨迹，像有人用细银笔画了一道闪光的小路。",
+                  "原来，这层黏液既能保护蜗牛柔软的腹足不被粗糙叶面划伤，又能帮它牢牢贴在叶片上不掉下来。"
+                ],
+                "sticky_tasks": [
+                  {
+                    "sentence_index": 1,
+                    "note_text": "为什么把蜗牛爬过的痕迹写成“细银笔画的闪光小路”？",
+                    "category": "craft"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "note_text": "蜗牛分泌的这层黏液到底有哪两种作用？",
+                    "category": "content"
+                  }
+                ],
+                "value_question": "哪一个问题最能帮助我们抓住这段观察日记的核心发现？",
+                "candidate_questions": [
+                  {
+                    "id": "q1",
+                    "text": "蜗牛的黏液怎样同时起到保护身体和防滑附着的双重作用？",
+                    "category": "content",
+                    "value_reason": "紧扣核心机制"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "菜园里的青菜是谁种的？",
+                    "category": "content",
+                    "value_reason": "与段意无关"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "这段话一共用了几个逗号？",
+                    "category": "craft",
+                    "value_reason": "浅层计数问题"
+                  }
+                ],
+                "best_question_id": "q1",
+                "hint": "看“像……”的表达效果选🟠写法提问，看黏液作用选🔵内容提问！",
+                "explanation": "聚焦核心机制发问，能帮我们一口气读懂观察日记的精髓！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g4-question-02",
+          "title": "提问批注本 ②：燕尾榫与贮水瓶树",
+          "subtitle": "聚焦写法批注与联系生活启示，拆解精巧构思",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "四年级",
+              "提问策略",
+              "写法与启示",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_questioning",
+              "literacy.context_vocab_g35"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "learning_goals": [
+              "从写法和生活启示两个维度做批注，辨析高价值深度问题"
+            ]
+          },
+          "args": {
+            "mode": "question_note",
+            "title": "提问批注本 ②：燕尾榫与贮水瓶树",
+            "theme": "sky",
+            "takeaway": "多问一句“作者为什么这样写”和“对生活有什么启发”，读书就有了火眼金睛！",
+            "rounds": [
+              {
+                "prompt": "为老木匠的故事贴上 2 张不同角度便签，再精选最有价值的问题！",
+                "passage_title": "老木匠的燕尾榫",
+                "scene_icon": "book",
+                "sentences": [
+                  "爷爷修补旧木凳时，一颗铁钉也不用，只在两块木头边缘锯出像燕子尾巴一样的梯形凹凸。",
+                  "木槌轻轻一敲，凸榫严丝合缝地卡进凹槽，越用力拉扯反而咬合得越结实。",
+                  "爷爷说，做人做事就像榫卯一样，彼此照应、留有分寸，不用硬碰硬也能长久稳固。"
+                ],
+                "sticky_tasks": [
+                  {
+                    "sentence_index": 0,
+                    "note_text": "用“燕子尾巴”来形容榫头形状，让读者产生了怎样的画面感？",
+                    "category": "craft"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "note_text": "榫卯互相咬合的智慧，对我们和同学合作相处有什么启发？",
+                    "category": "life"
+                  }
+                ],
+                "value_question": "下面哪个问题最有思考深度，能把工艺细节和文章道理联系起来？",
+                "candidate_questions": [
+                  {
+                    "id": "q1",
+                    "text": "文章怎样由“燕尾榫越拉越紧”的结构特点自然引出人与人相处的道理？",
+                    "category": "craft",
+                    "value_reason": "打通物性与哲理的写法逻辑"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "爷爷家一共有几把木槌？",
+                    "category": "content",
+                    "value_reason": "无关枝节"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "旧木凳是什么颜色的？",
+                    "category": "content",
+                    "value_reason": "文未提及且非重点"
+                  }
+                ],
+                "best_question_id": "q1",
+                "hint": "谈“对我们相处有什么启发”属于🟢联系生活哦！",
+                "explanation": "把工艺描写和人生启示勾连起来的问题，最具思辨价值！"
+              },
+              {
+                "prompt": "读完沙漠瓶树短文，贴好 2 张提问便签并选出高价值问题！",
+                "passage_title": "沙漠里的贮水瓶树",
+                "scene_icon": "compass",
+                "sentences": [
+                  "在干旱少雨的热带草原上，生长着一种树干粗得像巨型大花瓶的奇特树木。",
+                  "雨季来临时，它拼命吸收水分存进海绵般疏松的树干里，一棵大树竟能蓄水好几吨。",
+                  "到了酷热的旱季，它便抖落大部分叶片减少蒸发，靠树干里的“水库”安然度过几个月。"
+                ],
+                "sticky_tasks": [
+                  {
+                    "sentence_index": 2,
+                    "note_text": "把树干里的存水比作“水库”，表达效果好在哪里？",
+                    "category": "craft"
+                  },
+                  {
+                    "sentence_index": 1,
+                    "note_text": "瓶树雨季储水、旱季节水的本领，给我们平时节约用水什么启示？",
+                    "category": "life"
+                  }
+                ],
+                "value_question": "哪一个问题最有助于整体理解瓶树适应干旱环境的智慧？",
+                "candidate_questions": [
+                  {
+                    "id": "q1",
+                    "text": "瓶树在雨季和旱季分别采取了哪些互补的节水保水策略？",
+                    "category": "content",
+                    "value_reason": "贯通前后两段核心策略"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "草原上有没有长颈鹿路过这棵树？",
+                    "category": "content",
+                    "value_reason": "偏离主题"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "第 1 句里“奇特”可以换成一个字吗？",
+                    "category": "craft",
+                    "value_reason": "局部细碎问题"
+                  }
+                ],
+                "best_question_id": "q1",
+                "hint": "留意“水库”引号的表达效果（写法）和“节约用水启示”（联系生活）！",
+                "explanation": "紧扣“雨季蓄水+旱季减耗”的整体策略发问，一眼抓住说明核心！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g4-question-03",
+          "title": "提问批注本 ③：候车室灯与青石板街",
+          "subtitle": "读懂暖心叙事中的细节呼应，学会提炼联系生活的高阶问题",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "四年级",
+              "提问策略",
+              "叙事批注",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_questioning",
+              "literacy.narrative_scenery_writing_g4"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "learning_goals": [
+              "从叙事细节中识别内容/写法/启示三类批注，体悟平凡中的温暖"
+            ]
+          },
+          "args": {
+            "mode": "question_note",
+            "title": "提问批注本 ③：候车室灯与青石板街",
+            "theme": "peach",
+            "takeaway": "好问题像一束手电筒，能照亮文章字里行间最温暖的心意！",
+            "rounds": [
+              {
+                "prompt": "给候车室小故事贴上 2 张提问便签，再选出最有温度与深度的问题！",
+                "passage_title": "一盏不灭的候车室灯",
+                "scene_icon": "lantern",
+                "sentences": [
+                  "山村小站每天只有两趟绿皮慢车停靠，可候车室门口那盏暖橙色玻璃灯每晚都准时亮起。",
+                  "站长周伯伯每天傍晚都会把玻璃罩擦得干干净净，还在长椅旁备好一壶温热的姜茶。",
+                  "他说，哪怕今晚只有一位晚归的旅人下车，看见亮着的灯和热茶，心里就不孤单了。"
+                ],
+                "sticky_tasks": [
+                  {
+                    "sentence_index": 1,
+                    "note_text": "作者特意描写“擦净玻璃罩”和“备好热姜茶”两个细节，用意是什么？",
+                    "category": "craft"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "note_text": "周伯伯为少数旅人坚守亮灯，我们在生活中能怎样向别人传递微小的善意？",
+                    "category": "life"
+                  }
+                ],
+                "value_question": "下面哪个问题最能帮助我们体会文章要赞美的人物品质？",
+                "candidate_questions": [
+                  {
+                    "id": "q1",
+                    "text": "为什么作者反复写“只有两趟车”“哪怕只有一位旅人”，这样对比突出了周伯伯怎样的精神？",
+                    "category": "craft",
+                    "value_reason": "抓住对比写法与人物精神核心"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "姜茶是用哪一种杯子装的？",
+                    "category": "content",
+                    "value_reason": "无关细节"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "绿皮火车每小时跑多少公里？",
+                    "category": "content",
+                    "value_reason": "偏离文章情感主旨"
+                  }
+                ],
+                "best_question_id": "q1",
+                "hint": "问作者描写细节的用意选🟠写法，问生活中怎么传递善意选🟢联系生活！",
+                "explanation": "抓住“少”与“坚持”的对比发问，一下就读懂了站长的可贵心意！"
+              },
+              {
+                "prompt": "为青石板街写景片段贴上 2 张便签，并选出最有价值的问题！",
+                "passage_title": "雨后青石板街",
+                "scene_icon": "magnifying_glass",
+                "sentences": [
+                  "夏雨刚停，古镇的青石板街被洗得发亮，水洼里倒映着灰瓦屋檐和刚探出头的晚霞。",
+                  "檐角的雨滴“滴答、滴答”落在石阶上，惊得几只麻雀扑棱棱飞上晒衣竹竿。",
+                  "踩在微凉湿润的青石板上，空气里飘着泥土和栀子花的清香，让人忍不住放慢脚步。"
+                ],
+                "sticky_tasks": [
+                  {
+                    "sentence_index": 0,
+                    "note_text": "雨后的青石板街和水洼里倒映出了哪些景物？",
+                    "category": "content"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "note_text": "第 1 到第 3 句调动了视觉、听觉和嗅觉，这样多感官写景有什么妙处？",
+                    "category": "craft"
+                  }
+                ],
+                "value_question": "哪一个问题最值得全班同学在赏析写景片段时一起讨论？",
+                "candidate_questions": [
+                  {
+                    "id": "q1",
+                    "text": "作者是怎样结合视觉、听觉与嗅觉，把雨后古镇写得身临其境的？",
+                    "category": "craft",
+                    "value_reason": "提炼可迁移的写景方法"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "竹竿上晒着几件衣服？",
+                    "category": "content",
+                    "value_reason": "原文未提的臆测问题"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "“滴答”一共有多少画？",
+                    "category": "craft",
+                    "value_reason": "与赏析无关"
+                  }
+                ],
+                "best_question_id": "q1",
+                "hint": "问写了哪些景物选🔵内容，问多感官写景妙处选🟠写法！",
+                "explanation": "总结作者的多感官写景法，还能直接用到我们自己的四年级写景习作里！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g4-question-04",
+          "title": "提问批注本 ④：候鸟罗盘与潮汐小蟹",
+          "subtitle": "在科普阅读中练习多角度发问，筛选能驱动深度探究的好问题",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "四年级",
+              "提问策略",
+              "科普批注",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_questioning",
+              "literacy.context_vocab_g35"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "learning_goals": [
+              "围绕科普文章提出有科学价值的探究问题并按角度归类"
+            ]
+          },
+          "args": {
+            "mode": "question_note",
+            "title": "提问批注本 ④：候鸟罗盘与潮汐小蟹",
+            "theme": "ocean",
+            "takeaway": "伟大的科学发现往往从一个好问题开始，今天你提的问题真专业！",
+            "rounds": [
+              {
+                "prompt": "给候鸟导航科普贴上 2 张便签，再筛选最具探究价值的问题！",
+                "passage_title": "候鸟的星空罗盘",
+                "scene_icon": "compass",
+                "sentences": [
+                  "每年深秋，许多候鸟要连续飞行数千公里前往南方越冬，却很少在漫漫长途中迷路。",
+                  "科学家发现，白天候鸟会参照太阳在天空的位置调整航向，夜晚则能识别北极星附近的星图。",
+                  "更神奇的是，它们还能感应地球微弱的磁场，就像随身携带了一套永不断电的天然导航仪。"
+                ],
+                "sticky_tasks": [
+                  {
+                    "sentence_index": 1,
+                    "note_text": "候鸟在白天和夜晚分别依靠什么天体辨别方向？",
+                    "category": "content"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "note_text": "把地磁感应比作“永不断电的天然导航仪”，为什么让科普更易懂？",
+                    "category": "craft"
+                  }
+                ],
+                "value_question": "哪一个问题最能激发我们进一步探索候鸟迁徙的科学奥秘？",
+                "candidate_questions": [
+                  {
+                    "id": "q1",
+                    "text": "如果遇到浓云遮住太阳和星星，候鸟会怎样靠多重导航系统配合不迷路？",
+                    "category": "content",
+                    "value_reason": "联结多种导航机制的深层推理"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "候鸟在路上爱吃什么颜色的果子？",
+                    "category": "content",
+                    "value_reason": "偏离导航主题"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "这段科普共有几个句号？",
+                    "category": "craft",
+                    "value_reason": "表层形式计数"
+                  }
+                ],
+                "best_question_id": "q1",
+                "hint": "问白天黑夜靠什么选🔵内容，问比喻为什么更易懂选🟠写法！",
+                "explanation": "把文中几条信息放在极端情境下追问，是超厉害的科学家式提问！"
+              },
+              {
+                "prompt": "为潮汐池短文贴上 2 张提问便签，再选出最有价值的问题！",
+                "passage_title": "潮汐池里的小螃蟹",
+                "scene_icon": "lighthouse",
+                "sentences": [
+                  "退潮后，礁石凹坑里留下一汪汪清澈的潮汐池，成了寄居蟹、小海星和海葵的迷你乐园。",
+                  "小螃蟹白天常常躲在石缝阴影里，既躲避烈日晒干，也防备海鸥从空中俯冲下来。",
+                  "去海边赶海时，如果我们只静静观察、轻轻把翻开的石块放回原位，就能守住它们小小的家园。"
+                ],
+                "sticky_tasks": [
+                  {
+                    "sentence_index": 1,
+                    "note_text": "小螃蟹躲在石缝阴影里，同时解决了哪两个生存难题？",
+                    "category": "content"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "note_text": "下次我们去海边游玩时，应该怎样做到文明观察、不打扰潮汐池小生命？",
+                    "category": "life"
+                  }
+                ],
+                "value_question": "哪一个问题最有助于理解这段文字的生态保护主题？",
+                "candidate_questions": [
+                  {
+                    "id": "q1",
+                    "text": "为什么仅仅“把翻开的石块放回原位”就能保护潮汐池生物的微环境？",
+                    "category": "life",
+                    "value_reason": "连接动物习性与环保行动"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "海星有几条触手？",
+                    "category": "content",
+                    "value_reason": "未紧扣全文保护主旨"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "“迷你乐园”是不是四字词语？",
+                    "category": "craft",
+                    "value_reason": "表层字词统计"
+                  }
+                ],
+                "best_question_id": "q1",
+                "hint": "问两个生存难题选🔵内容，问海边游玩怎么做选🟢联系生活！",
+                "explanation": "联系生物习性与人类日常行动的提问，最能引发深度共鸣！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g4-question-05",
+          "title": "提问批注本 ⑤：山间采茶与古桥石狮",
+          "subtitle": "在游记与风物短文中运用三色便签，理清移步换景写法",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "四年级",
+              "提问策略",
+              "游记写景",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_questioning",
+              "literacy.narrative_scenery_writing_g4"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "learning_goals": [
+              "学会从写景顺序与用词精准度提出写法问题，并结合生活思考"
+            ]
+          },
+          "args": {
+            "mode": "question_note",
+            "title": "提问批注本 ⑤：山间采茶与古桥石狮",
+            "theme": "meadow",
+            "takeaway": "一边欣赏风景文字一边做批注，读游记就能把作者的写作秘诀学到手！",
+            "rounds": [
+              {
+                "prompt": "给采茶小记贴上 2 张便签，再挑出最能帮我们学写游记的好问题！",
+                "passage_title": "山间采茶小记",
+                "scene_icon": "forest",
+                "sentences": [
+                  "沿着青石阶往茶山半腰走，薄雾像轻纱一样缠绕着一排排碧绿的茶垄。",
+                  "茶农阿姨的手指在枝头轻快地一提一掐，只摘最嫩的一芽两叶，竹篓里很快散发出一股清甜。",
+                  "回到山脚小院喝下一杯刚炒好的春茶，我才懂得每一口清香里都藏着耐心和细心。"
+                ],
+                "sticky_tasks": [
+                  {
+                    "sentence_index": 1,
+                    "note_text": "动词“一提一掐”怎样写出了茶农采茶的娴熟与轻巧？",
+                    "category": "craft"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "note_text": "作者从采茶品茶中体会到的“耐心与细心”，在我们的学习里有什么用处？",
+                    "category": "life"
+                  }
+                ],
+                "value_question": "下面哪个问题最能帮我们把握这段游记的游览路线与写作顺序？",
+                "candidate_questions": [
+                  {
+                    "id": "q1",
+                    "text": "作者按照“半山茶垄→枝头采摘→山脚品茶”的移步顺序，情绪和感悟发生了怎样的变化？",
+                    "category": "craft",
+                    "value_reason": "直击游记核心结构与情感递进"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "竹篓是用哪里的竹子编的？",
+                    "category": "content",
+                    "value_reason": "文章未写且偏离主线"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "茶山一共有多少级青石阶？",
+                    "category": "content",
+                    "value_reason": "无从考证的枝节问题"
+                  }
+                ],
+                "best_question_id": "q1",
+                "hint": "品析“一提一掐”选🟠写法，联系自己学习谈耐心选🟢联系生活！",
+                "explanation": "跟着地点移动看情感变化，是读懂和写好游记的黄金钥匙！"
+              },
+              {
+                "prompt": "给古桥石狮短文贴上 2 张便签，再精选最有探究价值的问题！",
+                "passage_title": "古桥上的石狮子",
+                "scene_icon": "book",
+                "sentences": [
+                  "镇口那座三百年历史的石拱桥两侧，端坐着十二只神态各不相同的青石小狮子。",
+                  "有的歪着脑袋似乎在听桥下流水唱歌，有的伏着前爪护住怀里圆滚滚的小石球，摸上去光滑温润。",
+                  "几百年来无数乡亲走过桥面时顺手轻拍它们的头顶，石狮子的温润正是岁月与人情共同打磨出来的。"
+                ],
+                "sticky_tasks": [
+                  {
+                    "sentence_index": 1,
+                    "note_text": "用“有的……有的……”写出小狮子的不同神态，有什么表达效果？",
+                    "category": "craft"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "note_text": "为什么说石狮子的光滑温润是“岁月与人情共同打磨出来的”？",
+                    "category": "content"
+                  }
+                ],
+                "value_question": "哪一个问题最有助于理解这座古桥在乡亲心中的文化意义？",
+                "candidate_questions": [
+                  {
+                    "id": "q1",
+                    "text": "从乡亲们世代轻拍石狮的习惯里，能体会到古桥承载着怎样绵长的情感记忆？",
+                    "category": "life",
+                    "value_reason": "由石狮细节升华至人文情感"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "石拱桥下面有没有小鱼游过？",
+                    "category": "content",
+                    "value_reason": "偏离主旨"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "第 1 句里的数字“十二”为什么不写成阿拉伯数字？",
+                    "category": "craft",
+                    "value_reason": "次要排版细节"
+                  }
+                ],
+                "best_question_id": "q1",
+                "hint": "品析“有的……有的……”选🟠写法，理解句子含义选🔵内容！",
+                "explanation": "透过石头表面的光滑读出背后的人情味，你的批注真有深度！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g4-question-06",
+          "title": "提问批注本 ⑥：废纸箱立体书与无声约定",
+          "subtitle": "三色提问便签综合实战，练就四年级独立批注与筛题本领",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "四年级",
+              "提问策略",
+              "高价值问题",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_questioning",
+              "literacy.narrative_scenery_writing_g4"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "learning_goals": [
+              "综合运用内容、写法与联系生活三类批注，准确辨析筛选高价值探究问题"
+            ]
+          },
+          "args": {
+            "mode": "question_note",
+            "title": "提问批注本 ⑥：废纸箱立体书与无声约定",
+            "theme": "peach",
+            "takeaway": "恭喜成为四年级提问批注小侦探！带着好问题去读书，收获会翻倍哦！",
+            "rounds": [
+              {
+                "prompt": "给立体书制作故事贴上 2 张便签，再选出最值得探讨的问题！",
+                "passage_title": "废纸箱变身立体书",
+                "scene_icon": "book",
+                "sentences": [
+                  "美术课前，小安把家里攒下的快递纸箱拆平裁剪，又用彩纸折出能弹起来的纸弹簧。",
+                  "翻开硬纸板封面，一座会立起来的森林树屋“呼啦”撑开，连小窗都能用手指推开。",
+                  "同学们围过来赞叹不已，原来只要多动脑筋，看似无用的废旧包装也能变成独一无二的宝藏。"
+                ],
+                "sticky_tasks": [
+                  {
+                    "sentence_index": 1,
+                    "note_text": "拟声词“呼啦”和动作“推开”，让立体书显得多有趣？",
+                    "category": "craft"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "note_text": "生活中还有哪些废旧物品可以通过创意改造重新派上用场？",
+                    "category": "life"
+                  }
+                ],
+                "value_question": "下面三个问题，哪一个最能紧扣故事的创意与环保主题？",
+                "candidate_questions": [
+                  {
+                    "id": "q1",
+                    "text": "小安怎样巧用“纸弹簧”结构让普通废纸箱变成了互动立体书，这给我们什么创意启发？",
+                    "category": "life",
+                    "value_reason": "结合制作巧思与创意迁移"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "快递纸箱原来装着什么零食？",
+                    "category": "content",
+                    "value_reason": "无关枝节"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "美术课是星期几上的？",
+                    "category": "content",
+                    "value_reason": "文未提及且无意义"
+                  }
+                ],
+                "best_question_id": "q1",
+                "hint": "拟声词表达效果选🟠写法，联想生活废旧改造选🟢联系生活！",
+                "explanation": "把动手巧思和生活创意结合发问，既懂文章又能指导实践！"
+              },
+              {
+                "prompt": "给图书馆短文贴上 2 张便签，再筛选最有价值的探究问题！",
+                "passage_title": "图书馆的无声约定",
+                "scene_icon": "lantern",
+                "sentences": [
+                  "周末的少儿图书馆座无虚席，却安静得能听见书页轻轻翻动的沙沙声。",
+                  "小晴看完一本恐龙百科，先核对书脊上的编号标签，再踮起脚把书稳稳插回原来的书格。",
+                  "离开座位前，她把椅子轻轻推回桌下，没有发出一声刺耳的摩擦，留给下一位小读者一份舒心。"
+                ],
+                "sticky_tasks": [
+                  {
+                    "sentence_index": 0,
+                    "note_text": "用“能听见书页翻动的沙沙声”来写安静，这种反衬写法好在哪里？",
+                    "category": "craft"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "note_text": "在公共场所中，还有哪些不起眼的小举动同样能温暖陌生人？",
+                    "category": "life"
+                  }
+                ],
+                "value_question": "哪一个问题最能概括标题“无声约定”的深层含义？",
+                "candidate_questions": [
+                  {
+                    "id": "q1",
+                    "text": "虽然墙上没有大声催促，但大家共同遵守的“无声约定”具体体现在哪些细节里？",
+                    "category": "content",
+                    "value_reason": "直击标题含义与全文细节"
+                  },
+                  {
+                    "id": "q2",
+                    "text": "小晴看的那本恐龙百科一共有多少页？",
+                    "category": "content",
+                    "value_reason": "与主旨无关"
+                  },
+                  {
+                    "id": "q3",
+                    "text": "少儿图书馆在几楼？",
+                    "category": "content",
+                    "value_reason": "文未提及"
+                  }
+                ],
+                "best_question_id": "q1",
+                "hint": "以声衬静选🟠写法，联系公共场所文明举动选🟢联系生活！",
+                "explanation": "紧扣标题“无声约定”反推全文细节，一下就抓住了文章灵魂！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 103,
+      "title": "阅读策略小侦探 ③ · 五年级速读追光灯与名著思辨（G5 · 提速防回读）",
+      "lessons": [
+        {
+          "id": "rd-g5-speed-01",
+          "title": "速读追光灯 ①：地下快递网与六角雪花",
+          "subtitle": "连词成句不回读，借助追光灯快捕首尾中心句与核心事实",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "五年级",
+              "提高阅读速度",
+              "防回读",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_speed",
+              "literacy.expository_methods_writing_g5"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "learning_goals": [
+              "运用连词成句、不回读和抓中心句策略，兼顾阅读速度（字/分）与理解正确率"
+            ]
+          },
+          "args": {
+            "mode": "speed_spotlight",
+            "title": "速读追光灯 ①：地下快递网与六角雪花",
+            "theme": "ocean",
+            "takeaway": "追光灯一气呵成往前看，抓住首尾中心句，又快又准真厉害！",
+            "rounds": [
+              {
+                "prompt": "开启追光灯连词成句读完全文，不回读，再速答中心句与关键信息！",
+                "passage_title": "森林里的地下快递网",
+                "scene_icon": "forest",
+                "chunks": [
+                  "在静悄悄的森林泥土下面，藏着一张由真菌菌丝织成的庞大“地下快递网”。",
+                  "高大的老树通过阳光制造出丰富的养分，再顺着菌丝网络把糖分输送给树荫下弱小的幼苗。",
+                  "当某棵树遭到害虫啃咬时，它还能通过这张菌丝网发出化学信号，提醒附近的伙伴提前分泌苦味物质防身。",
+                  "正是靠着互帮互助的地下合作网，整片森林才能在风雨中生机勃勃地一起长大。"
+                ],
+                "key_chunk_indices": [
+                  0,
+                  3
+                ],
+                "target_cpm": 300,
+                "questions": [
+                  {
+                    "id": "q1",
+                    "kind": "central_sentence",
+                    "prompt": "最能概括整段话主要意思的中心句是哪一项？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "森林泥土下藏着帮助树木互助传递养分与信号的真菌“地下快递网”"
+                      },
+                      {
+                        "id": "b",
+                        "text": "森林里每天下午都会下很大的暴雨"
+                      },
+                      {
+                        "id": "c",
+                        "text": "害虫只喜欢啃咬高大老树的树干"
+                      }
+                    ],
+                    "answer_id": "a",
+                    "evidence_chunk_index": 0
+                  },
+                  {
+                    "id": "q2",
+                    "kind": "key_info",
+                    "prompt": "当一棵树遭到害虫啃咬时，附近树木收到化学信号后会怎么做？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "立刻把树叶全部抖落"
+                      },
+                      {
+                        "id": "b",
+                        "text": "提前分泌苦味物质来防身"
+                      },
+                      {
+                        "id": "c",
+                        "text": "迅速把树根缩回泥土深处"
+                      }
+                    ],
+                    "answer_id": "b",
+                    "evidence_chunk_index": 2
+                  }
+                ],
+                "hint": "重点盯住首句“地下快递网”和第 3 句“分泌苦味物质”！",
+                "explanation": "先扫首尾定中心，再捕动词短语记关键事实，提速又不漏重点！"
+              },
+              {
+                "prompt": "用追光灯一气呵成读完雪花科普，不回读，速答核心原因！",
+                "passage_title": "雪花为什么大多是六角形",
+                "scene_icon": "telescope",
+                "chunks": [
+                  "如果你用放大镜仔细观察飘落的雪花，会发现几乎每一片精巧的雪花都长着六个对称的角。",
+                  "这是因为水分子在零度以下凝结成冰晶时，彼此会自然排列成稳定的六边形微结构。",
+                  "在从高空云层缓缓飘落的过程中，空气的温度和湿度不断变化，让每片冰晶边缘长出各不相同的花纹。",
+                  "所以雪花虽然都遵守六角形的几何规律，却很难找到两片花纹一模一样的雪花。"
+                ],
+                "key_chunk_indices": [
+                  1,
+                  3
+                ],
+                "target_cpm": 300,
+                "questions": [
+                  {
+                    "id": "q1",
+                    "kind": "key_info",
+                    "prompt": "雪花大多呈现六角形的根本原因是什么？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "水分子凝结成冰晶时自然排列成稳定的六边形微结构"
+                      },
+                      {
+                        "id": "b",
+                        "text": "高空里的强风把圆形雨滴吹成了六角形"
+                      },
+                      {
+                        "id": "c",
+                        "text": "云层里的灰尘全都是六角形的"
+                      }
+                    ],
+                    "answer_id": "a",
+                    "evidence_chunk_index": 1
+                  },
+                  {
+                    "id": "q2",
+                    "kind": "central_sentence",
+                    "prompt": "最后一句总结了雪花的什么神奇特点？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "雪花只会在气温零下三十度时落下"
+                      },
+                      {
+                        "id": "b",
+                        "text": "都遵守六角形规律，却几乎没有两片花纹完全相同"
+                      },
+                      {
+                        "id": "c",
+                        "text": "所有雪花的重量和大小都完全一致"
+                      }
+                    ],
+                    "answer_id": "b",
+                    "evidence_chunk_index": 3
+                  }
+                ],
+                "hint": "扫读因果关联词“这是因为……”和总结词“所以……”！",
+                "explanation": "在速读中锁定“因为/所以”等逻辑路标词，理解效率瞬间翻倍！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g5-speed-02",
+          "title": "速读追光灯 ②：深海热液与敦煌矿物色",
+          "subtitle": "带着关键词扫读跳过细碎修饰，快速定位科普核心信息",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "五年级",
+              "提高阅读速度",
+              "关键词扫读",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_speed",
+              "literacy.expository_methods_writing_g5"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "learning_goals": [
+              "训练扩大视幅扫读关键名词与机制，不逐字停顿回读"
+            ]
+          },
+          "args": {
+            "mode": "speed_spotlight",
+            "title": "速读追光灯 ②：深海热液与敦煌矿物色",
+            "theme": "ocean",
+            "takeaway": "扫读关键词像给眼睛装上了雷达，再长的科普短文也能秒懂重点！",
+            "rounds": [
+              {
+                "prompt": "追光灯连词成句读完深海奇观，不回读，快捕关键机制！",
+                "passage_title": "深海热液口的生命奇迹",
+                "scene_icon": "lighthouse",
+                "chunks": [
+                  "在阳光完全照不到的几千米深海海底，存在着不断喷涌滚烫矿物质海水的“海底烟囱”——热液口。",
+                  "这里没有一丝阳光，植物无法进行光合作用，但奇特的化能细菌却能利用热液里的硫化物制造养分。",
+                  "管状蠕虫和盲虾就依靠这些细菌为生，在漆黑高压的深海建起了一座生机勃勃的生命绿洲。",
+                  "深海热液生态系统的发现，彻底改写了人类“一切生命都必须直接依赖阳光”的旧认知。"
+                ],
+                "key_chunk_indices": [
+                  1,
+                  3
+                ],
+                "target_cpm": 300,
+                "questions": [
+                  {
+                    "id": "q1",
+                    "kind": "key_info",
+                    "prompt": "在没有阳光的深海热液口，谁负责把矿物质转化成养分？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "利用热液硫化物制造养分的化能细菌"
+                      },
+                      {
+                        "id": "b",
+                        "text": "靠阳光生长的大型海带森林"
+                      },
+                      {
+                        "id": "c",
+                        "text": "从海面游下去送食物的海豚"
+                      }
+                    ],
+                    "answer_id": "a",
+                    "evidence_chunk_index": 1
+                  },
+                  {
+                    "id": "q2",
+                    "kind": "central_sentence",
+                    "prompt": "深海热液生态系统的发现带来了怎样的科学意义？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "证明海底温度比陆地更高"
+                      },
+                      {
+                        "id": "b",
+                        "text": "改写了“一切生命都必须直接依赖阳光”的旧认知"
+                      },
+                      {
+                        "id": "c",
+                        "text": "说明深海里不可能存活任何虾类"
+                      }
+                    ],
+                    "answer_id": "b",
+                    "evidence_chunk_index": 3
+                  }
+                ],
+                "hint": "重点抓“化能细菌”和尾句的“彻底改写”！",
+                "explanation": "速读科普文时紧抓“谁提供能量”与“科学结论”，信息一目了然！"
+              },
+              {
+                "prompt": "跟着追光灯一气呵成读完敦煌色彩奥秘，速答核心信息！",
+                "passage_title": "敦煌壁画千年不褪的秘密",
+                "scene_icon": "book",
+                "chunks": [
+                  "历经一千多年风沙岁月，敦煌莫高窟壁画上的青绿和朱红依然明艳动人。",
+                  "这首先归功于古代画师精选的天然矿物颜料，如青金石磨成的群青、孔雀石研出的石绿，化学性质极其稳定。",
+                  "同时，画师将细腻的矿粉与动物胶液按比例调和，层层涂刷在干燥的泥壁白粉层上，牢牢锁住了色泽。",
+                  "再加上河西走廊气候干燥少雨、洞窟避光保存，共同成就了这份跨越千年的东方色彩奇迹。"
+                ],
+                "key_chunk_indices": [
+                  1,
+                  3
+                ],
+                "target_cpm": 300,
+                "questions": [
+                  {
+                    "id": "q1",
+                    "kind": "key_info",
+                    "prompt": "壁画千年明艳的首要材料原因是什么？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "选用了青金石、孔雀石等化学性质稳定的天然矿物颜料"
+                      },
+                      {
+                        "id": "b",
+                        "text": "每年都会重新刷上一层现代油漆"
+                      },
+                      {
+                        "id": "c",
+                        "text": "只使用了花瓣榨出的植物果汁"
+                      }
+                    ],
+                    "answer_id": "a",
+                    "evidence_chunk_index": 1
+                  },
+                  {
+                    "id": "q2",
+                    "kind": "central_sentence",
+                    "prompt": "整段话从哪几个方面解释了敦煌壁画千年不褪的原因？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "只谈了画师的毛笔种类"
+                      },
+                      {
+                        "id": "b",
+                        "text": "矿物颜料稳定、胶液层刷工艺与干燥避光环境共同作用"
+                      },
+                      {
+                        "id": "c",
+                        "text": "完全靠洞窟外面的大树遮风挡雨"
+                      }
+                    ],
+                    "answer_id": "b",
+                    "evidence_chunk_index": 3
+                  }
+                ],
+                "hint": "扫读“首先……同时……再加上……”三个并列路标词！",
+                "explanation": "抓并列过渡词是五年级提速阅读的神器，三点原因一眼收齐！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g5-speed-03",
+          "title": "速读追光灯 ③：高铁减震与古建斗拱",
+          "subtitle": "用“抓结构、跳冗余”策略提速至 320+ 字/分并保持高理解率",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "五年级",
+              "提高阅读速度",
+              "工程科普",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_speed",
+              "literacy.expository_methods_writing_g5"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "learning_goals": [
+              "快速抓取工程科技短文中的原理链条与核心作用"
+            ]
+          },
+          "args": {
+            "mode": "speed_spotlight",
+            "title": "速读追光灯 ③：高铁减震与古建斗拱",
+            "theme": "sky",
+            "takeaway": "看清“结构→原理→效果”三条线，再硬核的科技短文也能轻松速读！",
+            "rounds": [
+              {
+                "prompt": "追光灯连词成句读完高铁硬币不倒的秘密，不回读完成速答！",
+                "passage_title": "高铁时速三百为何稳如平地",
+                "scene_icon": "compass",
+                "chunks": [
+                  "复兴号高铁以每小时三百多公里疾驰时，窗台立起的硬币居然能稳稳站立好几分钟不倒。",
+                  "核心秘密之一在于“无缝钢轨”技术：工程师把长钢轨焊接成一整条连续轨道，消除了传统铁轨接头处的哐当颠簸。",
+                  "此外，车厢底部的空气弹簧悬挂系统像一双灵敏的气垫，能实时吸收路基传来的微小震动。",
+                  "精准焊接的轨道与智能减震车体默契配合，才让高速飞驰的列车既快又稳。"
+                ],
+                "key_chunk_indices": [
+                  1,
+                  3
+                ],
+                "target_cpm": 320,
+                "questions": [
+                  {
+                    "id": "q1",
+                    "kind": "key_info",
+                    "prompt": "“无缝钢轨”消除了传统铁轨的什么问题？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "消除了铁轨接头处带来的哐当颠簸"
+                      },
+                      {
+                        "id": "b",
+                        "text": "消除了列车车厢里的照明灯光"
+                      },
+                      {
+                        "id": "c",
+                        "text": "让列车完全不需要钢轨也能在空中飞"
+                      }
+                    ],
+                    "answer_id": "a",
+                    "evidence_chunk_index": 1
+                  },
+                  {
+                    "id": "q2",
+                    "kind": "central_sentence",
+                    "prompt": "高铁又快又稳是哪两大技术共同配合的结果？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "无缝焊接轨道与空气弹簧智能减震系统"
+                      },
+                      {
+                        "id": "b",
+                        "text": "加重硬币重量与加大车窗面积"
+                      },
+                      {
+                        "id": "c",
+                        "text": "降低车速与减少车厢座位"
+                      }
+                    ],
+                    "answer_id": "a",
+                    "evidence_chunk_index": 3
+                  }
+                ],
+                "hint": "留意“核心秘密之一”和“此外”引出的两项关键技术！",
+                "explanation": "抓“之一/此外”两个并列节点，瞬间提炼双核心技术！"
+              },
+              {
+                "prompt": "追光灯读完古建斗拱的减震智慧，不回读速答核心原理！",
+                "passage_title": "中国古建筑的斗拱智慧",
+                "scene_icon": "book",
+                "chunks": [
+                  "中国古代木构宫殿经历数百年风雨甚至多次地震依然屹立不倒，屋檐下层层叠叠的“斗拱”功不可没。",
+                  "斗拱由方形木块“斗”和弓形短木“拱”精密咬合而成，不用一根铁钉，却能把沉重屋顶的重量均匀分散到立柱上。",
+                  "当地震波袭来时，斗拱之间的木构件允许产生细微错动与摩擦，像汽车避震器一样悄悄消耗掉巨大的震动能量。",
+                  "这种“以柔克刚”的榫卯力学智慧，至今仍令世界建筑工程师赞叹不已。"
+                ],
+                "key_chunk_indices": [
+                  1,
+                  2
+                ],
+                "target_cpm": 320,
+                "questions": [
+                  {
+                    "id": "q1",
+                    "kind": "key_info",
+                    "prompt": "地震袭来时，斗拱怎样保护整座木构建筑不倒塌？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "通过构件细微错动与摩擦消耗掉巨大的震动能量"
+                      },
+                      {
+                        "id": "b",
+                        "text": "用几十根粗铁钉把屋顶彻底焊死"
+                      },
+                      {
+                        "id": "c",
+                        "text": "自动把屋顶瓦片全部卸下来"
+                      }
+                    ],
+                    "answer_id": "a",
+                    "evidence_chunk_index": 2
+                  },
+                  {
+                    "id": "q2",
+                    "kind": "central_sentence",
+                    "prompt": "末尾用哪四个字精准概括了斗拱的抗震力学智慧？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "硬碰硬顶"
+                      },
+                      {
+                        "id": "b",
+                        "text": "以柔克刚"
+                      },
+                      {
+                        "id": "c",
+                        "text": "一劳永逸"
+                      }
+                    ],
+                    "answer_id": "b",
+                    "evidence_chunk_index": 3
+                  }
+                ],
+                "hint": "关注第 3 句的减震原理和尾句引号里的四字总结！",
+                "explanation": "既读懂承重与消能原理，又抓住“以柔克刚”四字点睛，速读满级！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g5-speed-04",
+          "title": "速读名著思辨 ④：三国草船智谋推演",
+          "subtitle": "速读公版《三国演义》原创思辨短篇，连词成句分析人物智谋",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "五年级",
+              "四大名著思辨",
+              "提高阅读速度",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_speed",
+              "literacy.four_classics_character_analysis"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "learning_goals": [
+              "在速读公版古典名著改编片段中快速梳理计策链条与人物性格"
+            ]
+          },
+          "args": {
+            "mode": "speed_spotlight",
+            "title": "速读名著思辨 ④：三国草船智谋推演",
+            "theme": "night",
+            "takeaway": "读四大名著既要读得流畅，更要读懂英雄人物背后的洞察与谋略！",
+            "rounds": [
+              {
+                "prompt": "用追光灯一气呵成读完《三国演义》草船智谋原创思辨短篇，快速抓出人物谋略！",
+                "passage_title": "大雾江面智借十万箭",
+                "scene_icon": "lighthouse",
+                "chunks": [
+                  "东汉末年赤壁大战前夕，周瑜限令诸葛亮在三天内造齐十万支雕翎箭，意在为难。",
+                  "诸葛亮神态从容，私下请鲁肃帮忙备好二十只轻快草船，船身两侧密密匝匝捆满青草把子，并用黑布遮盖。",
+                  "第三天五更时分，长江水面果然漫起伸手不见五指的漫天大雾，诸葛亮命船队擂鼓呐喊，逼近曹营水寨。",
+                  "多疑的曹操看不清虚实，唯恐贸然出击中了埋伏，只得急令弓弩手朝江面齐射，天明雾散时草船已满载十万余支羽箭凯旋。"
+                ],
+                "key_chunk_indices": [
+                  1,
+                  3
+                ],
+                "target_cpm": 320,
+                "questions": [
+                  {
+                    "id": "q1",
+                    "kind": "character_insight",
+                    "prompt": "诸葛亮敢在浓雾中擂鼓逼近曹营，他最精准看透了曹操的什么性格？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "曹操生性谨慎多疑，雾中看不清虚实必不敢贸然派船出击，只会放箭退敌"
+                      },
+                      {
+                        "id": "b",
+                        "text": "曹操特别喜欢在大雾天举办划船比赛"
+                      },
+                      {
+                        "id": "c",
+                        "text": "曹操营中根本没有弓箭手"
+                      }
+                    ],
+                    "answer_id": "a",
+                    "evidence_chunk_index": 3
+                  },
+                  {
+                    "id": "q2",
+                    "kind": "central_sentence",
+                    "prompt": "这段故事最突出展现了诸葛亮怎样的形象特点？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "急躁冲动、不计后果"
+                      },
+                      {
+                        "id": "b",
+                        "text": "神机妙算、熟知天时且深谙人心"
+                      },
+                      {
+                        "id": "c",
+                        "text": "优柔寡断、只靠运气"
+                      }
+                    ],
+                    "answer_id": "b",
+                    "evidence_chunk_index": 1
+                  }
+                ],
+                "hint": "重点捕捉“大雾”天时与“多疑的曹操”人心两条关键线索！",
+                "explanation": "知天时（大雾）、识人心（曹操多疑、鲁肃忠厚），正是诸葛亮神机妙算的根基！"
+              },
+              {
+                "prompt": "继续追光速读，思考鲁肃在借箭计划中起到的关键作用！",
+                "passage_title": "草船背后的天时与人心",
+                "scene_icon": "compass",
+                "chunks": [
+                  "重读草船借箭，很多读者只赞叹诸葛亮算准了江面大雾，其实他挑中鲁肃做帮手同样暗藏深意。",
+                  "鲁肃为人忠厚守信、顾全孙刘联合抗曹的大局，答应保密后便真的一字未向周瑜泄露。",
+                  "当船队驶进浓雾、箭如雨下时，鲁肃虽紧张惊呼，却始终听从指挥稳住船舱，助诸葛亮顺利掉头两面受箭。",
+                  "可见，再高明的妙计也离不开靠谱伙伴的信任与默契配合。"
+                ],
+                "key_chunk_indices": [
+                  1,
+                  3
+                ],
+                "target_cpm": 320,
+                "questions": [
+                  {
+                    "id": "q1",
+                    "kind": "character_insight",
+                    "prompt": "诸葛亮为什么放心找鲁肃借船并叮嘱保密？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "因为鲁肃忠厚守信、顾全联合抗曹的大局"
+                      },
+                      {
+                        "id": "b",
+                        "text": "因为鲁肃自己会一夜造出十万支箭"
+                      },
+                      {
+                        "id": "c",
+                        "text": "因为鲁肃是曹营派来的探子"
+                      }
+                    ],
+                    "answer_id": "a",
+                    "evidence_chunk_index": 1
+                  },
+                  {
+                    "id": "q2",
+                    "kind": "central_sentence",
+                    "prompt": "作者写这篇名著思辨短文想强调的核心观点是什么？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "只有一个人单打独斗才能成功"
+                      },
+                      {
+                        "id": "b",
+                        "text": "再高明的计谋也离不开识人眼光与伙伴的信任配合"
+                      },
+                      {
+                        "id": "c",
+                        "text": "冬天江面每天都会起大雾"
+                      }
+                    ],
+                    "answer_id": "b",
+                    "evidence_chunk_index": 3
+                  }
+                ],
+                "hint": "看第 2 句评价鲁肃的词语和尾句“可见……”的总结！",
+                "explanation": "从配角鲁肃切入重新审视名著，这就是五年级高阶整本书思辨！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g5-speed-05",
+          "title": "速读名著思辨 ⑤：西游石猴与慧眼辨真伪",
+          "subtitle": "速读公版《西游记》原创思辨短篇，立体把握孙悟空的成长弧光",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "五年级",
+              "四大名著思辨",
+              "西游记人物",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_speed",
+              "literacy.four_classics_character_analysis"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "learning_goals": [
+              "在快速默读中捕捉人物关键抉择，辩证分析古典名著人物形象"
+            ]
+          },
+          "args": {
+            "mode": "speed_spotlight",
+            "title": "速读名著思辨 ⑤：西游石猴与慧眼辨真伪",
+            "theme": "meadow",
+            "takeaway": "速读加人物思辨，让你不仅看热闹，更能看懂齐天大圣背后的担当！",
+            "rounds": [
+              {
+                "prompt": "追光灯一气呵成读完石猴探水帘洞原创短篇，速答人物品质！",
+                "passage_title": "水帘洞前的勇敢一跃",
+                "scene_icon": "forest",
+                "chunks": [
+                  "花果山群猴顺着溪水寻到飞流直下的瀑布，众猴起哄说：谁有本事钻进水帘查明源头又毫发无损，就拜他为王。",
+                  "面对轰鸣奔涌的激流，猴群面面相觑无人敢动，唯有那只天生胆大机敏的石猴高喊一声“我进去”，闭眼纵身跃入瀑布。",
+                  "穿过水幕，石猴发现里面竟是宽敞干爽、石锅石碗一应俱全的福地洞天，便兴奋地跳出来把喜讯毫无保留地告诉大家。",
+                  "众猴欢呼雀跃搬进水帘洞，石猴凭着敢为人先的勇气与爽朗担当，赢得了大家心服口服的拥戴。"
+                ],
+                "key_chunk_indices": [
+                  1,
+                  3
+                ],
+                "target_cpm": 320,
+                "questions": [
+                  {
+                    "id": "q1",
+                    "kind": "character_insight",
+                    "prompt": "石猴能赢得众猴真心拥戴称王，最关键靠的是什么品质？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "面对未知敢为人先的勇气，以及发现好地方乐于分享的担当"
+                      },
+                      {
+                        "id": "b",
+                        "text": "靠武力威胁不许别的猴子喝溪水"
+                      },
+                      {
+                        "id": "c",
+                        "text": "提前偷看了一张别人画好的地图"
+                      }
+                    ],
+                    "answer_id": "a",
+                    "evidence_chunk_index": 3
+                  },
+                  {
+                    "id": "q2",
+                    "kind": "key_info",
+                    "prompt": "众猴最初为什么没人敢进瀑布？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "瀑布已经干涸没有水了"
+                      },
+                      {
+                        "id": "b",
+                        "text": "面对轰鸣奔涌的激流心里害怕，不敢贸然尝试"
+                      },
+                      {
+                        "id": "c",
+                        "text": "因为大家当时正在忙着摘桃子"
+                      }
+                    ],
+                    "answer_id": "b",
+                    "evidence_chunk_index": 1
+                  }
+                ],
+                "hint": "对比“面面相觑”与石猴的“纵身跃入”，锁定尾句总结！",
+                "explanation": "用众猴的犹豫衬托石猴的果敢担当，人物性格一下立起来了！"
+              },
+              {
+                "prompt": "追光灯读完西游火眼金睛思辨短篇，不回读完成人物分析！",
+                "passage_title": "辨伪护师的慧眼与委屈",
+                "scene_icon": "magnifying_glass",
+                "chunks": [
+                  "取经途中荒山野岭，妖怪接连化作送斋姑娘、寻女老妇与白发老翁，想骗过唐僧师徒。",
+                  "孙悟空凭火眼金睛三次识破妖气，为了保护师父安全果断挥棒驱妖，却因凡人肉眼难辨真伪而遭到误解与责怪。",
+                  "临被逐回花果山时，向来桀骜不驯的大圣仍含泪叮嘱沙僧照看好师父，并画下护身圈才一步三回头地离开。",
+                  "这场波折让人看到：真正可贵的不是永远被夸奖，而是即使受了委屈依然坚守保护伙伴的初心。"
+                ],
+                "key_chunk_indices": [
+                  2,
+                  3
+                ],
+                "target_cpm": 320,
+                "questions": [
+                  {
+                    "id": "q1",
+                    "kind": "character_insight",
+                    "prompt": "被误解赶走时，孙悟空仍叮嘱沙僧照顾师父，体现了他怎样的内心？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "重情重义、受委屈依然牵挂师父安危的忠心与担当"
+                      },
+                      {
+                        "id": "b",
+                        "text": "他根本不在乎取经团队的安危"
+                      },
+                      {
+                        "id": "c",
+                        "text": "他只是想炫耀自己的金箍棒"
+                      }
+                    ],
+                    "answer_id": "a",
+                    "evidence_chunk_index": 2
+                  },
+                  {
+                    "id": "q2",
+                    "kind": "central_sentence",
+                    "prompt": "尾句提炼出这场故事波折最打动人的精神是什么？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "遇到误解就应该立刻彻底放弃"
+                      },
+                      {
+                        "id": "b",
+                        "text": "即使受了委屈依然坚守保护伙伴的初心"
+                      },
+                      {
+                        "id": "c",
+                        "text": "荒山野岭里的饭菜都不能吃"
+                      }
+                    ],
+                    "answer_id": "b",
+                    "evidence_chunk_index": 3
+                  }
+                ],
+                "hint": "聚焦第 3 句孙悟空的细节动作和尾句的核心感悟！",
+                "explanation": "从“桀骜大圣”读出“重情委屈”，你的名著人物鉴赏力超棒！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g5-speed-06",
+          "title": "速读名著思辨 ⑥：水浒胆识与红楼雅趣",
+          "subtitle": "速读公版《水浒传》《红楼梦》原创导读短篇，完成五年级速读终极挑战",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "五年级",
+              "四大名著思辨",
+              "提速达标",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.reading_strategy_speed",
+              "literacy.four_classics_character_analysis"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "learning_goals": [
+              "达到 340+ 字/分连词成句速读并精准完成古典名著辩证思辨"
+            ]
+          },
+          "args": {
+            "mode": "speed_spotlight",
+            "title": "速读名著思辨 ⑥：水浒胆识与红楼雅趣",
+            "theme": "peach",
+            "takeaway": "恭喜通关五年级速读追光灯！速度与思辨双满格，整本书阅读难不倒你啦！",
+            "rounds": [
+              {
+                "prompt": "开启进阶追光灯读完景阳冈原创思辨短篇，不回读把握人物多面性！",
+                "passage_title": "景阳冈上的胆识与分寸",
+                "scene_icon": "compass",
+                "chunks": [
+                  "行至景阳冈酒家，店家屡次劝告武松：冈上有猛虎出没，官府已贴榜提醒行人结伴趁午过冈。",
+                  "武松起初以为店家故意留客多卖酒，执意独自趁着酒意上山，直到亲眼看见山神庙门上的官府印信榜文，才意识到确有真虎。",
+                  "面对扑面而来的斑斓猛虎，武松瞬间清醒，巧妙借“闪、躲、按、打”的敏捷身法与过人膂力化险为夷。",
+                  "辩证地看，武松固然有临危不乱的英雄胆识，但上山前轻信自我、忽略安全提醒的教训也同样值得我们引以为戒。"
+                ],
+                "key_chunk_indices": [
+                  1,
+                  3
+                ],
+                "target_cpm": 340,
+                "questions": [
+                  {
+                    "id": "q1",
+                    "kind": "character_insight",
+                    "prompt": "短文怎样辩证评价景阳冈上的武松？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "既肯定他临危不乱的过人胆识，也指出他轻视安全提醒的教训"
+                      },
+                      {
+                        "id": "b",
+                        "text": "认为武松完全没有任何优点"
+                      },
+                      {
+                        "id": "c",
+                        "text": "鼓励大家遇到危险警告也独自冒险"
+                      }
+                    ],
+                    "answer_id": "a",
+                    "evidence_chunk_index": 3
+                  },
+                  {
+                    "id": "q2",
+                    "kind": "key_info",
+                    "prompt": "武松在什么时刻才真正相信冈上确实有老虎？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "刚进酒家喝第一碗酒的时候"
+                      },
+                      {
+                        "id": "b",
+                        "text": "亲眼看见山神庙门上贴着官府印信榜文的时候"
+                      },
+                      {
+                        "id": "c",
+                        "text": "已经安全下山回到家乡之后"
+                      }
+                    ],
+                    "answer_id": "b",
+                    "evidence_chunk_index": 1
+                  }
+                ],
+                "hint": "抓第 2 句的转折点“直到亲眼看见……”和尾句的“辩证地看”！",
+                "explanation": "一分为二看名著人物，既学英雄胆识又记安全分寸，思考太成熟啦！"
+              },
+              {
+                "prompt": "追光灯读完大观园诗词雅趣导读短篇，速答核心观察！",
+                "passage_title": "大观园里的诗词与细节之美",
+                "scene_icon": "book",
+                "chunks": [
+                  "走进《红楼梦》里的大观园，最吸引小读者的不只是亭台楼阁，还有少年们结起海棠诗社、以花草拟题联句的书香雅趣。",
+                  "同样写白海棠，林黛玉的诗句清灵敏感，薛宝钗的诗风端庄含蓄，每个人写出的诗都像一面照出性格的镜子。",
+                  "连初夏放风筝、秋日赏桂花这些日常小景，作者也用细腻的色彩和对话写得活灵活现。",
+                  "阅读这类经典长篇，不妨边读边画人物关系小卡，就能把看似繁复的庭院日常读出满纸风雅。"
+                ],
+                "key_chunk_indices": [
+                  1,
+                  3
+                ],
+                "target_cpm": 340,
+                "questions": [
+                  {
+                    "id": "q1",
+                    "kind": "character_insight",
+                    "prompt": "短文为什么说海棠诗社里每个人的诗“像一面照出性格的镜子”？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "因为同一题目下，黛玉的清灵与宝钗的含蓄各自映照出鲜明性情"
+                      },
+                      {
+                        "id": "b",
+                        "text": "因为她们把诗句都刻在了铜镜背面"
+                      },
+                      {
+                        "id": "c",
+                        "text": "因为大家写出来的诗句一字不差"
+                      }
+                    ],
+                    "answer_id": "a",
+                    "evidence_chunk_index": 1
+                  },
+                  {
+                    "id": "q2",
+                    "kind": "key_info",
+                    "prompt": "短文推荐我们用什么好方法来阅读人物众多的经典长篇？",
+                    "options": [
+                      {
+                        "id": "a",
+                        "text": "跳过所有对话只看页码"
+                      },
+                      {
+                        "id": "b",
+                        "text": "边读边画人物关系小卡"
+                      },
+                      {
+                        "id": "c",
+                        "text": "从最后一页倒着往前读"
+                      }
+                    ],
+                    "answer_id": "b",
+                    "evidence_chunk_index": 3
+                  }
+                ],
+                "hint": "留意第 2 句的性格对照和尾句“不妨边读边……”的阅读建议！",
+                "explanation": "抓“诗如其人”的文学巧思，记住“画人物关系小卡”的整本书阅读妙招！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 104,
+      "title": "阅读策略小侦探 ④ · 三至五年级说明方法解剖台（G3–G5 · 实用说明文）",
+      "lessons": [
+        {
+          "id": "rd-g3-expo-01",
+          "title": "说明方法解剖台 ①：蓝鲸与变色龙（G3）",
+          "subtitle": "认识列数字、作比较、打比方三大说明方法，并找出段首中心句",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "三年级",
+              "说明方法",
+              "中心句",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.expository_methods_writing_g5",
+              "literacy.rhetoric_paragraph_writing_g3"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_down"
+            ],
+            "learning_goals": [
+              "识别列数字、作比较、打比方三种常见说明方法并找出段首中心句"
+            ]
+          },
+          "args": {
+            "mode": "expository_lab",
+            "title": "说明方法解剖台 ①：蓝鲸与变色龙（G3）",
+            "theme": "ocean",
+            "takeaway": "列数字讲科学、作比较显差距、打比方有画面，你已经是说明文小专家啦！",
+            "rounds": [
+              {
+                "prompt": "把 3 枚说明方法徽章贴到对应句子上，再点击锁定本段的中心句！",
+                "passage_title": "深海巨无霸蓝鲸",
+                "scene_icon": "telescope",
+                "sentences": [
+                  "蓝鲸是地球上已知体型最庞大的动物。",
+                  "一头成年蓝鲸身长可达 30 米，体重超过 170 吨。",
+                  "它的体重比二十多头成年非洲象加起来还要重得多。",
+                  "蓝鲸张开巨口吞吸磷虾时，下颌鼓起像一只巨大的折叠气球。"
+                ],
+                "center_sentence_index": 0,
+                "available_methods": [
+                  "list_numbers",
+                  "compare",
+                  "metaphor",
+                  "give_example"
+                ],
+                "method_targets": [
+                  {
+                    "sentence_index": 1,
+                    "method": "list_numbers",
+                    "clue_phrase": "30 米，体重超过 170 吨",
+                    "effect": "用具体数据准确科学地写出蓝鲸惊人的体长和体重"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "method": "compare",
+                    "clue_phrase": "比二十多头成年非洲象加起来还要重得多",
+                    "effect": "拿熟悉的非洲象做对比，让读者立刻感受到蓝鲸有多重"
+                  },
+                  {
+                    "sentence_index": 3,
+                    "method": "metaphor",
+                    "clue_phrase": "像一只巨大的折叠气球",
+                    "effect": "把鼓起的下颌比作折叠气球，画面生动形象"
+                  }
+                ],
+                "hint": "看“30 米/170 吨”贴列数字，看“比……”贴作比较，看“像……”贴打比方！",
+                "explanation": "第 1 句总领全段是中心句，后三句综合用列数字、作比较和打比方把“庞大”写活了！"
+              },
+              {
+                "prompt": "解剖变色龙的神奇本领：贴好 3 枚说明方法徽章并找出中心句！",
+                "passage_title": "丛林里的伪装大师变色龙",
+                "scene_icon": "forest",
+                "sentences": [
+                  "变色龙是热带丛林里本领高强的捕虫与伪装高手。",
+                  "它捕食时弹出长舌的速度极快，只需不到 0.07 秒就能粘住飞虫。",
+                  "它的长舌完全伸展时，竟然比它自己的整个身躯还要长出一截。",
+                  "变色龙那双各自独立转动的圆眼睛，就像两台可以同时巡逻的小型雷达。"
+                ],
+                "center_sentence_index": 0,
+                "available_methods": [
+                  "list_numbers",
+                  "compare",
+                  "metaphor"
+                ],
+                "method_targets": [
+                  {
+                    "sentence_index": 1,
+                    "method": "list_numbers",
+                    "clue_phrase": "不到 0.07 秒",
+                    "effect": "用精确到百分之一秒的数据凸显弹舌速度惊人"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "method": "compare",
+                    "clue_phrase": "比它自己的整个身躯还要长出一截",
+                    "effect": "拿舌长与身躯比较，直观突出舌头之长"
+                  },
+                  {
+                    "sentence_index": 3,
+                    "method": "metaphor",
+                    "clue_phrase": "就像两台可以同时巡逻的小型雷达",
+                    "effect": "把独立转动的眼睛比作雷达，形象易懂"
+                  }
+                ],
+                "hint": "0.07 秒是列数字，“比……长”是作比较，“像雷达”是打比方！",
+                "explanation": "段首总起中心句 + 三种说明方法展开细节，结构特别工整！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g3-expo-02",
+          "title": "说明方法解剖台 ②：蜜蜂建筑师与含羞草（G3）",
+          "subtitle": "掌握“举例子”与“打比方/列数字”的组合拆解，锁定中心句",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "三年级",
+              "说明方法",
+              "举例子",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.expository_methods_writing_g5",
+              "literacy.rhetoric_paragraph_writing_g3"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-9",
+            "stage_codes": [
+              "grade3_down"
+            ],
+            "learning_goals": [
+              "准确识别举例子、列数字与打比方，体会说明文具体通俗的表达特点"
+            ]
+          },
+          "args": {
+            "mode": "expository_lab",
+            "title": "说明方法解剖台 ②：蜜蜂建筑师与含羞草（G3）",
+            "theme": "meadow",
+            "takeaway": "看到“比如/例如”就想到举例子，说明文解剖越来越得心应手啦！",
+            "rounds": [
+              {
+                "prompt": "把说明方法徽章贴到蜜蜂短文对应句子上，再锁定中心句！",
+                "passage_title": "勤劳的蜜蜂建筑师",
+                "scene_icon": "forest",
+                "sentences": [
+                  "蜜蜂筑造的六边形蜂巢堪称自然界的省料建筑奇迹。",
+                  "每间六边形蜂房的壁厚大约只有 0.07 毫米，却能稳稳盛住比自身重几十倍的蜂蜜。",
+                  "许多现代航天器隔热板和高速列车夹层，例如卫星太阳能板支架，都借鉴了蜂巢的轻巧结构。",
+                  "成千上万个整齐排列的蜂房拼在一起，宛如一座精密而温暖的金色公寓楼。"
+                ],
+                "center_sentence_index": 0,
+                "available_methods": [
+                  "list_numbers",
+                  "give_example",
+                  "metaphor",
+                  "compare"
+                ],
+                "method_targets": [
+                  {
+                    "sentence_index": 1,
+                    "method": "list_numbers",
+                    "clue_phrase": "只有 0.07 毫米",
+                    "effect": "精确写出蜂房壁极薄却高承重的神奇数据"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "method": "give_example",
+                    "clue_phrase": "例如卫星太阳能板支架",
+                    "effect": "举出航天器实例，具体说明蜂巢结构在现代科技中的价值"
+                  },
+                  {
+                    "sentence_index": 3,
+                    "method": "metaphor",
+                    "clue_phrase": "宛如一座精密而温暖的金色公寓楼",
+                    "effect": "把蜂巢比作金色公寓楼，生动展现其规整美感"
+                  }
+                ],
+                "hint": "留心“0.07 毫米”“例如……”“宛如……”三个标志词！",
+                "explanation": "列数字、举例子、打比方齐上阵，把小小蜂巢的奇迹讲得清清楚楚！"
+              },
+              {
+                "prompt": "给植物趣味防御短文贴上 3 枚方法徽章，再找出中心句！",
+                "passage_title": "植物界奇妙的自我保护",
+                "scene_icon": "book",
+                "sentences": [
+                  "许多看似柔弱的植物，其实都进化出了巧妙的自我保护本领。",
+                  "比如路边常见的含羞草，手指轻轻一碰，羽状小叶便会立刻合拢下垂，把食草小虫吓跑。",
+                  "含羞草叶片从受触碰到完全闭合，通常只需短短 1 到 2 秒钟。",
+                  "仙人掌满身硬刺则像一套密不透风的铠甲，让口渴的荒漠动物不敢轻易下口。"
+                ],
+                "center_sentence_index": 0,
+                "available_methods": [
+                  "give_example",
+                  "list_numbers",
+                  "metaphor"
+                ],
+                "method_targets": [
+                  {
+                    "sentence_index": 1,
+                    "method": "give_example",
+                    "clue_phrase": "比如路边常见的含羞草",
+                    "effect": "举熟悉的含羞草为例，让植物自我保护变得具体可感"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "method": "list_numbers",
+                    "clue_phrase": "1 到 2 秒钟",
+                    "effect": "用准确时间数据写出含羞草反应迅速的特点"
+                  },
+                  {
+                    "sentence_index": 3,
+                    "method": "metaphor",
+                    "clue_phrase": "像一套密不透风的铠甲",
+                    "effect": "把仙人掌的刺比作铠甲，突出其坚固防御力"
+                  }
+                ],
+                "hint": "“比如……”是举例子，“1 到 2 秒钟”是列数字，“像铠甲”是打比方！",
+                "explanation": "围绕“自我保护本领”这一中心句，举实例、给数据、打比方，条理真清楚！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g4-expo-03",
+          "title": "说明方法解剖台 ③：蝙蝠雷达与企鹅保暖（G4）",
+          "subtitle": "综合运用四种说明方法徽章，拆解动物仿生与极地科普",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "四年级",
+              "说明方法",
+              "动物科普",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.expository_methods_writing_g5",
+              "literacy.narrative_scenery_writing_g4"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "learning_goals": [
+              "综合分辨列数字、作比较、打比方、举例子并体会各自表达作用"
+            ]
+          },
+          "args": {
+            "mode": "expository_lab",
+            "title": "说明方法解剖台 ③：蝙蝠雷达与企鹅保暖（G4）",
+            "theme": "sky",
+            "takeaway": "四种说明方法一起出现也能精准分辨，说明文结构已经被你彻底看穿！",
+            "rounds": [
+              {
+                "prompt": "贴好 3 枚说明方法徽章拆解蝙蝠探路原理，再点选本段中心句！",
+                "passage_title": "夜空里的声波探路者蝙蝠",
+                "scene_icon": "lantern",
+                "sentences": [
+                  "蝙蝠能在漆黑的夜空里灵巧避障并精准捕虫，全靠一套精密的回声定位本领。",
+                  "飞行时，蝙蝠每秒可从口鼻发出多达 20 至 100 次人耳听不见的超声波。",
+                  "它的听觉灵敏度远远超过普通人类，哪怕一根细如发丝的金属线反射回微弱回声也能察觉。",
+                  "这套“发射声波—接收回声”的机制，活像一架随时开机扫描的天然声呐雷达。"
+                ],
+                "center_sentence_index": 0,
+                "available_methods": [
+                  "list_numbers",
+                  "compare",
+                  "metaphor",
+                  "give_example"
+                ],
+                "method_targets": [
+                  {
+                    "sentence_index": 1,
+                    "method": "list_numbers",
+                    "clue_phrase": "20 至 100 次",
+                    "effect": "用高频数字准确展现蝙蝠发射超声波的速度"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "method": "compare",
+                    "clue_phrase": "远远超过普通人类",
+                    "effect": "与人类听觉作比较，鲜明突出蝙蝠听觉极度敏锐"
+                  },
+                  {
+                    "sentence_index": 3,
+                    "method": "metaphor",
+                    "clue_phrase": "活像一架随时开机扫描的天然声呐雷达",
+                    "effect": "比作天然雷达，把抽象的回声定位讲得通俗形象"
+                  }
+                ],
+                "hint": "20 至 100 次是列数字，“远远超过”是作比较，“活像雷达”是打比方！",
+                "explanation": "第 1 句点明核心本领“回声定位”，后三句用数据、对比和比喻层层解释！"
+              },
+              {
+                "prompt": "解剖企鹅抗寒奥秘：贴好 3 枚说明方法徽章并锁定中心句！",
+                "passage_title": "极地保暖大师帝企鹅",
+                "scene_icon": "lighthouse",
+                "sentences": [
+                  "南极的帝企鹅天生拥有一套抗击零下严寒的绝佳保暖装备。",
+                  "它们每平方厘米皮肤上密密麻麻长着超过 15 根细密羽毛，表层还涂着天然防水油脂。",
+                  "在暴风雪来袭时，例如孵化企鹅蛋的寒冬夜晚，成百上千只帝企鹅会轮流挤成圆阵互相挡风。",
+                  "比起独自站在寒风里，紧贴成群的企鹅圆阵内部温度能高出足足十几摄氏度。"
+                ],
+                "center_sentence_index": 0,
+                "available_methods": [
+                  "list_numbers",
+                  "give_example",
+                  "compare",
+                  "metaphor"
+                ],
+                "method_targets": [
+                  {
+                    "sentence_index": 1,
+                    "method": "list_numbers",
+                    "clue_phrase": "超过 15 根",
+                    "effect": "用羽毛密度数据科学呈现帝企鹅的防风保暖结构"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "method": "give_example",
+                    "clue_phrase": "例如孵化企鹅蛋的寒冬夜晚",
+                    "effect": "举出严冬孵蛋场景，具体呈现企鹅抱团取暖的行为"
+                  },
+                  {
+                    "sentence_index": 3,
+                    "method": "compare",
+                    "clue_phrase": "比起独自站在寒风里",
+                    "effect": "把独站与抱团的温度作比较，凸显集体保暖的巨大效果"
+                  }
+                ],
+                "hint": "注意“超过 15 根”“例如……”“比起……”三处关键词！",
+                "explanation": "从羽毛数据到孵蛋实例再到温度对比，中心句“绝佳保暖装备”被证明得服服帖帖！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g4-expo-04",
+          "title": "说明方法解剖台 ④：湿地公园与云朵水循环（G4）",
+          "subtitle": "挑战段尾总结式中心句，灵活分辨四法并用",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "四年级",
+              "说明方法",
+              "段尾中心句",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.expository_methods_writing_g5",
+              "literacy.narrative_scenery_writing_g4"
+            ],
+            "difficulty": "L4",
+            "age_range": "9-10",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "learning_goals": [
+              "不仅会找段首中心句，也能精准锁定段尾总结式中心句"
+            ]
+          },
+          "args": {
+            "mode": "expository_lab",
+            "title": "说明方法解剖台 ④：湿地公园与云朵水循环（G4）",
+            "theme": "meadow",
+            "takeaway": "中心句可不一定总在第一句，有时候藏在最后一句做压轴总结哦！",
+            "rounds": [
+              {
+                "prompt": "先把 3 枚说明方法徽章贴到湿地科普句子上，再细心找出隐藏在段尾的中心句！",
+                "passage_title": "会“呼吸”的湿地公园",
+                "scene_icon": "forest",
+                "sentences": [
+                  "大暴雨降临时，宽阔的湿地像一块厚实的天然大海绵，迅速吸纳大量积水减轻城市内涝。",
+                  "一公顷健康的芦苇湿地，一年就能过滤净化超过 300 吨雨水中的泥沙与杂质。",
+                  "比如杭州西溪湿地和盘锦红海滩，不仅让周边空气更湿润，还成了众多珍稀水鸟的栖息驿站。",
+                  "正因为兼具蓄洪、净水与护生多重功能，湿地才被人们亲切地称为“地球之肾”。"
+                ],
+                "center_sentence_index": 3,
+                "available_methods": [
+                  "metaphor",
+                  "list_numbers",
+                  "give_example",
+                  "compare"
+                ],
+                "method_targets": [
+                  {
+                    "sentence_index": 0,
+                    "method": "metaphor",
+                    "clue_phrase": "像一块厚实的天然大海绵",
+                    "effect": "把湿地比作大海绵，形象说明它强大的蓄水防涝能力"
+                  },
+                  {
+                    "sentence_index": 1,
+                    "method": "list_numbers",
+                    "clue_phrase": "超过 300 吨",
+                    "effect": "用年净化水量数据科学量化湿地的净水本领"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "method": "give_example",
+                    "clue_phrase": "比如杭州西溪湿地和盘锦红海滩",
+                    "effect": "列举我国著名湿地实例，真实可信地说明其生态价值"
+                  }
+                ],
+                "hint": "前三句分别用了打比方、列数字、举例子，最后一句才是总结全段的中心句哦！",
+                "explanation": "这篇是典型的“先分后总”结构，第 4 句把蓄洪、净水、护生三大特点一网打尽！"
+              },
+              {
+                "prompt": "解剖云朵水循环短文：贴好 3 枚徽章并锁定压轴中心句！",
+                "passage_title": "天空中的隐形运水队",
+                "scene_icon": "compass",
+                "sentences": [
+                  "阳光烤热江河湖海后，大量看不见的水蒸气升上高空遇冷凝结，聚成了一朵朵蓬松的白云。",
+                  "别看一朵普通积云飘在天上轻飘飘的，其实它含有的小水滴总重竟可达 500 吨左右。",
+                  "这团轻盈的白云，重量足足相当于一百头成年亚洲象加起来那么沉。",
+                  "正是这些默默漂浮的“空中水库”随风迁徙并化雨降落，才源源不断地滋润着千里之外的农田与森林。"
+                ],
+                "center_sentence_index": 3,
+                "available_methods": [
+                  "list_numbers",
+                  "compare",
+                  "metaphor"
+                ],
+                "method_targets": [
+                  {
+                    "sentence_index": 1,
+                    "method": "list_numbers",
+                    "clue_phrase": "500 吨左右",
+                    "effect": "用具体吨数打破“白云很轻”的直觉印象"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "method": "compare",
+                    "clue_phrase": "相当于一百头成年亚洲象加起来那么沉",
+                    "effect": "拿亚洲象作比较，让 500 吨的惊人重量瞬间具象化"
+                  },
+                  {
+                    "sentence_index": 3,
+                    "method": "metaphor",
+                    "clue_phrase": "“空中水库”",
+                    "effect": "把云朵比作空中水库，形象突出它储水运水的重要功能"
+                  }
+                ],
+                "hint": "看“500 吨”“相当于一百头……”“空中水库”，再看哪句总结了全段作用！",
+                "explanation": "第 4 句既是打比方又是全段总结中心句，一举两得太精彩啦！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g5-expo-05",
+          "title": "说明方法解剖台 ⑤：木星守门员与太空望远镜（G5）",
+          "subtitle": "精读天文高阶说明文，体悟四种说明方法协同表达的科学严谨性",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "五年级",
+              "说明方法",
+              "天文科普",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.expository_methods_writing_g5",
+              "literacy.reading_strategy_speed"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_up"
+            ],
+            "learning_goals": [
+              "精准识别高阶科普文中的四种说明方法，体会“约/超过”等科学用词准确性"
+            ]
+          },
+          "args": {
+            "mode": "expository_lab",
+            "title": "说明方法解剖台 ⑤：木星守门员与太空望远镜（G5）",
+            "theme": "night",
+            "takeaway": "连浩瀚宇宙的天文说明文都解剖得明明白白，你的实用阅读功力爆表！",
+            "rounds": [
+              {
+                "prompt": "把 3 枚说明方法徽章贴到木星科普句子上，再锁定中心句！",
+                "passage_title": "太阳系的“守门员”木星",
+                "scene_icon": "telescope",
+                "sentences": [
+                  "木星凭着巨大的体量与强大引力，像忠实守卫一样默默守护着太阳系内侧行星的安全。",
+                  "它的赤道直径约为 14.3 万公里，体积大得可以装下 1300 多个地球。",
+                  "木星的质量比太阳系里其余七大行星加起来的总质量还要大两倍半以上。",
+                  "例如 1994 年一颗名为苏梅克-列维九号的彗星冲向内太阳系时，就被木星强大的引力捕获并拦截。"
+                ],
+                "center_sentence_index": 0,
+                "available_methods": [
+                  "list_numbers",
+                  "compare",
+                  "give_example",
+                  "metaphor"
+                ],
+                "method_targets": [
+                  {
+                    "sentence_index": 1,
+                    "method": "list_numbers",
+                    "clue_phrase": "约为 14.3 万公里",
+                    "effect": "用严谨近似数据准确描述木星庞大的体积规模"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "method": "compare",
+                    "clue_phrase": "比太阳系里其余七大行星加起来的总质量还要大两倍半以上",
+                    "effect": "与其余七大行星总和作比较，突出木星引力何等惊人"
+                  },
+                  {
+                    "sentence_index": 3,
+                    "method": "give_example",
+                    "clue_phrase": "例如 1994 年一颗名为苏梅克-列维九号的彗星",
+                    "effect": "举出真实天文事件实例，有力证明木星“守门员”的拦截作用"
+                  }
+                ],
+                "hint": "抓“约为 14.3 万公里”“比……总质量还要大”“例如 1994 年……”！",
+                "explanation": "总起中心句 + 列数字 + 作比较 + 举例子，科学说服力拉满！"
+              },
+              {
+                "prompt": "解剖太空望远镜短文：贴好 3 枚方法徽章并锁定中心句！",
+                "passage_title": "太空望远镜的“千里眼”",
+                "scene_icon": "telescope",
+                "sentences": [
+                  "把巨型望远镜送入地球大气层之外的太空，能让天文学家看得前所未有地清晰深远。",
+                  "与安放在地面的望远镜相比，太空望远镜摆脱了大气抖动和城市灯光的干扰，成像锐利得多。",
+                  "新一代红外太空望远镜的主镜由 18 块镀金六边形子镜拼成，总口径达到 6.5 米。",
+                  "它展开五层菱形遮阳帆后，宛如一只撑起银色巨伞的深空蝴蝶，静静凝望百亿年前的星光。"
+                ],
+                "center_sentence_index": 0,
+                "available_methods": [
+                  "compare",
+                  "list_numbers",
+                  "metaphor",
+                  "give_example"
+                ],
+                "method_targets": [
+                  {
+                    "sentence_index": 1,
+                    "method": "compare",
+                    "clue_phrase": "与安放在地面的望远镜相比",
+                    "effect": "与地面望远镜作比较，清晰交代飞入太空的成像优势"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "method": "list_numbers",
+                    "clue_phrase": "18 块镀金六边形子镜拼成，总口径达到 6.5 米",
+                    "effect": "用精确光学参数直观呈现镜面规模"
+                  },
+                  {
+                    "sentence_index": 3,
+                    "method": "metaphor",
+                    "clue_phrase": "宛如一只撑起银色巨伞的深空蝴蝶",
+                    "effect": "把精密航天器比作深空蝴蝶，既准确又富诗意"
+                  }
+                ],
+                "hint": "“与……相比”选作比较，“18 块/6.5 米”选列数字，“宛如蝴蝶”选打比方！",
+                "explanation": "科学数据搭配诗意比喻，正是优秀高年级科普说明文的魅力所在！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "rd-g5-expo-06",
+          "title": "说明方法解剖台 ⑥：仿生密码与清洁能源（G5）",
+          "subtitle": "四法综合大练兵，贯通说明文结构与五年级说明习作迁移",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "reading_detective",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "五年级",
+              "说明方法",
+              "综合解剖",
+              "reading_detective"
+            ],
+            "knowledge_points": [
+              "literacy.expository_methods_writing_g5",
+              "literacy.reading_strategy_speed"
+            ],
+            "difficulty": "L5",
+            "age_range": "10-11",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "learning_goals": [
+              "熟练解剖四法综合的高年级说明文，能把说明方法与中心句布局迁移到习作中"
+            ]
+          },
+          "args": {
+            "mode": "expository_lab",
+            "title": "说明方法解剖台 ⑥：仿生密码与清洁能源（G5）",
+            "theme": "ocean",
+            "takeaway": "恭喜成为说明方法首席解剖师！以后写五年级说明文也可以用这四大法宝啦！",
+            "rounds": [
+              {
+                "prompt": "把 3 枚说明方法徽章贴到仿生学短文对应句子，再点选中心句！",
+                "passage_title": "向大自然拜师的仿生学",
+                "scene_icon": "magnifying_glass",
+                "sentences": [
+                  "大自然是人类最慷慨的老师，许多改变生活的发明都源于向动植物偷师学艺的仿生学。",
+                  "例如高速列车的流线型车头，正是设计师观察翠鸟俯冲入水不溅水花的长喙后改进而成的。",
+                  "改进后的仿生车头穿过隧道时，比旧式平头列车减少空气阻力约 30%，噪音也大幅下降。",
+                  "又如泳衣表面模仿鲨鱼皮设计的微米级沟槽，能把水流梳理成顺滑的“丝带”减少摩擦。"
+                ],
+                "center_sentence_index": 0,
+                "available_methods": [
+                  "give_example",
+                  "compare",
+                  "metaphor",
+                  "list_numbers"
+                ],
+                "method_targets": [
+                  {
+                    "sentence_index": 1,
+                    "method": "give_example",
+                    "clue_phrase": "例如高速列车的流线型车头",
+                    "effect": "用翠鸟与高铁车头的经典实例具体印证仿生学"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "method": "compare",
+                    "clue_phrase": "比旧式平头列车减少空气阻力约 30%",
+                    "effect": "拿新旧车头对比，直观突出仿生改进后的减阻成效"
+                  },
+                  {
+                    "sentence_index": 3,
+                    "method": "metaphor",
+                    "clue_phrase": "梳理成顺滑的“丝带”",
+                    "effect": "把顺畅水流比作丝带，让微观流体原理画面感满满"
+                  }
+                ],
+                "hint": "留意“例如高铁车头”“比旧式平头列车”“顺滑的丝带”！",
+                "explanation": "第 1 句总领“向大自然拜师”，后面举例子、作比较、打比方层层递进！"
+              },
+              {
+                "prompt": "收官解剖战：为未来清洁能源短文贴好 3 枚方法徽章并锁定中心句！",
+                "passage_title": "守护蓝天的清洁能源家族",
+                "scene_icon": "lighthouse",
+                "sentences": [
+                  "风能、太阳能和水能等清洁能源，正在一步步扛起守护地球蓝天绿水的重任。",
+                  "一台叶片直径超过 200 米的海上巨型风电机，迎风旋转一圈发出的电量就够普通家庭使用好几天。",
+                  "比如我国西北荒漠里的光伏海洋，蓝色的太阳能板铺成一片望不到边的“蓝色麦田”，把烈日变成清洁电流。",
+                  "与传统燃煤发电相比，风电和光伏在发电过程中几乎不排放二氧化碳与烟尘，更加绿色环保。"
+                ],
+                "center_sentence_index": 0,
+                "available_methods": [
+                  "list_numbers",
+                  "give_example",
+                  "compare",
+                  "metaphor"
+                ],
+                "method_targets": [
+                  {
+                    "sentence_index": 1,
+                    "method": "list_numbers",
+                    "clue_phrase": "直径超过 200 米",
+                    "effect": "用风电机叶片尺寸数据直观展现现代风电的强大规模"
+                  },
+                  {
+                    "sentence_index": 2,
+                    "method": "give_example",
+                    "clue_phrase": "比如我国西北荒漠里的光伏海洋",
+                    "effect": "举我国西北光伏基地为例，让清洁能源成果真实可感"
+                  },
+                  {
+                    "sentence_index": 3,
+                    "method": "compare",
+                    "clue_phrase": "与传统燃煤发电相比",
+                    "effect": "与燃煤发电对比，鲜明突出清洁能源零烟尘低碳环保的优势"
+                  }
+                ],
+                "hint": "看“超过 200 米”“比如我国西北……”“与传统燃煤发电相比”！",
+                "explanation": "中心句领航 + 数据/实例/对比三连击，完美收官说明方法解剖台！"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

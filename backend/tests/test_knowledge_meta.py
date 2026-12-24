@@ -162,8 +162,10 @@ def test_knowledge_coverage_and_hanzi_on_demand_api(client: TestClient):
     assert s["catalog_stages_count"] == 13
     assert s["catalog_categories_count"] == 9
     assert s["catalog_dag_ok"] is True
-    assert 0 < s["coverage_pct"] < 100  # 既覆盖现有课程、#791 识字库与 #792 完整拼音，又真实暴露课标缺口（如英语与 3–5 年级非识字学科）
+    assert s["coverage_pct"] == 100.0  # #857 收官：全站 9 学科 13 学期 173/173 权威知识点 100% 实关覆盖
+    assert s["uncovered_count"] == 0 and s["planned_only_count"] == 0
     by_cat = {c["category"]: c for c in cov["by_category"]}
+    assert by_cat["science"]["covered"] == 23 and by_cat["science"]["coverage_pct"] == 100.0
     assert by_cat["pinyin"]["covered"] == 6
     assert by_cat["pinyin"]["uncovered"] == 0
     assert by_cat["pinyin"]["coverage_pct"] == 100.0

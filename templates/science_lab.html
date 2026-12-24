@@ -121,7 +121,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   .lbtn.blue{background:linear-gradient(180deg,#70caf5,#44a8de);box-shadow:0 5px 0 #2b7fad}
   .lbtn.green{background:linear-gradient(180deg,#82dd86,#52ba5b);box-shadow:0 5px 0 #368b3e}
   .lbtn.purple{background:linear-gradient(180deg,#b092f8,#845be3);box-shadow:0 5px 0 #623eb8}
-  .lbtn.soft{background:#fff4dd;color:var(--ink);box-shadow:0 4px 0 #dfc292}
+  .lbtn.soft{background:#fff4dd;color:#593a1d;box-shadow:0 4px 0 #dfc292}
   .lbtn:disabled{opacity:.42;cursor:not-allowed}
   .lbtn.glow{animation:lbtnPulse 1.2s ease-in-out infinite}
   @keyframes lbtnPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
@@ -1267,10 +1267,15 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     thermal_states: { title: "水三态与热传递温控舱", steps: 3, intro: "调节温度、热源与实验材料，亲手观察水的三态相变、溶解分离与热传递规律吧！", takeaway: "水在 0℃ 和 100℃ 会发生奇妙的物态变化，金属导热快而木头泡沫更擅长保温！" },
     circuit_bench: { title: "串并联电路与导体工作台", steps: 3, intro: "闭合开关、切换串联与并联，并用测试夹检测导体和绝缘体，千万注意避开短路危险！", takeaway: "闭合回路才能点亮灯泡；并联各支路独立更亮，切忌导线直连电池造成短路！" },
     optics_sound: { title: "声光影光学与振动实验台", steps: 3, intro: "拨动琴弦、转动平面镜与三棱镜，探索光沿直线传播、反射定律和声音音高响度的奥秘！", takeaway: "光沿直线传播且反射角等于入射角；弦越短越紧音越高，振幅越大声音越响！" },
-    lever_mechanics: { title: "杠杆平衡与简单机械台", steps: 3, intro: "移动挂钩位置、增减砝码或拉动滑轮斜面测力计，用 F1×L1=F2×L2 揭秘省力奥秘！", takeaway: "杠杆平衡满足 F1×L1 = F2×L2；动力臂长就省力，动滑轮和缓斜面都能帮我们省力！" }
+    lever_mechanics: { title: "杠杆平衡与简单机械台", steps: 3, intro: "移动挂钩位置、增减砝码或拉动滑轮斜面测力计，用 F1×L1=F2×L2 揭秘省力奥秘！", takeaway: "杠杆平衡满足 F1×L1 = F2×L2；动力臂长就省力，动滑轮和缓斜面都能帮我们省力！" },
+    plant_eco_lab: { title: "植物生长与生态食物网实验室", steps: 3, intro: "调节水分阳光温度、测试磁铁南北极，或连接草原与池塘食物网观察生态连锁变化吧！", takeaway: "植物需要适宜水分温度与阳光，磁铁同极相斥异极相吸，食物网中每个物种都息息相关！" },
+    body_lifecycle_lab: { title: "人体器官系统与生命周期图谱台", steps: 3, intro: "亲手组装呼吸、消化、血液循环路线，搭配平衡膳食餐盘，并按顺序排好动物成长周期！", takeaway: "人体各器官协同工作、膳食要均衡，动物生命周期有完全变态、不完全变态与卵生胎生之分！" },
+    astro_earth_lab: { title: "月相三球仪与地球演化舱", steps: 3, intro: "旋转日地月三球仪观察月相日食与四季，测试岩石硬度土壤渗水，模拟地球水循环和地貌变化！", takeaway: "月球绕地公转带来初一到十五月相盈亏，水循环与地球内外力共同塑造千姿百态的地表！" },
+    eng_iter_lab: { title: "工程结构与净水原型迭代工坊", steps: 3, intro: "按「需求→搭建→测试→发现弱点→迭代改进」工程闭环，亲手优化桁架桥、净水器与保温杯！", takeaway: "优秀工程师从测试数据中发现弱点并持续迭代改进，在性能指标与成本约束间找到最佳方案！" }
   };
 
   var PHYSICS_LABS = { thermal_states: 1, circuit_bench: 1, optics_sound: 1, lever_mechanics: 1 };
+  var LIFE_EARTH_LABS = { plant_eco_lab: 1, body_lifecycle_lab: 1, astro_earth_lab: 1, eng_iter_lab: 1 };
 
   /* ---------- 拟声音效（纯 Web Audio 合成） ---------- */
   function foleyNoise(dur, freq, vol) {
@@ -2076,6 +2081,202 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     return String(r);
   }
 
+  /* ==================== G2-G5 生命、地球宇宙与工程迭代实验台确定性模型（#857） ==================== */
+  var PLANT_ORGANS_UI = {
+    root: { name: "根", role: "吸水固着", col: "#b57d44" },
+    stem: { name: "茎", role: "输导支撑", col: "#5aa84f" },
+    leaf: { name: "叶", role: "光合蒸腾", col: "#3cb857" },
+    flower: { name: "花", role: "传粉繁殖", col: "#ff7fa3" },
+    fruit: { name: "果实", role: "保护种子", col: "#ff8c3a" },
+    seed: { name: "种子", role: "孕育新芽", col: "#d49a38" }
+  };
+  var MAGNET_ITEMS_UI = {
+    iron_nail: { name: "铁钉", mag: true, col: "#7c8796" },
+    steel_clip: { name: "钢回形针", mag: true, col: "#64748b" },
+    nickel_coin: { name: "镍币", mag: true, col: "#9aa5b4" },
+    copper_wire: { name: "铜丝", mag: false, col: "#d97834" },
+    aluminum_can: { name: "铝罐", mag: false, col: "#a8c0d6" },
+    wood_block: { name: "木块", mag: false, col: "#c49356" },
+    plastic_cap: { name: "塑料盖", mag: false, col: "#ffd452" },
+    glass_marble: { name: "玻璃珠", mag: false, col: "#7cd4f5" }
+  };
+  var SPECIES_UI = {
+    grass: { name: "青草", emoji: "🌿", level: 0, col: "#52ba5b" },
+    algae: { name: "水藻", emoji: "🌱", level: 0, col: "#3eb489" },
+    crop: { name: "水稻", emoji: "🌾", level: 0, col: "#d9a938" },
+    rabbit: { name: "野兔", emoji: "🐇", level: 1, col: "#e09f6d" },
+    locust: { name: "蝗虫", emoji: "🦗", level: 1, col: "#85b84b" },
+    deer: { name: "梅花鹿", emoji: "🦌", level: 1, col: "#c98548" },
+    shrimp: { name: "小虾", emoji: "🦐", level: 1, col: "#f28466" },
+    mouse: { name: "田鼠", emoji: "🐭", level: 1, col: "#8c95a3" },
+    fox: { name: "狐狸", emoji: "🦊", level: 2, col: "#f07832" },
+    frog: { name: "青蛙", emoji: "🐸", level: 2, col: "#44b362" },
+    bird: { name: "食虫鸟", emoji: "🐦", level: 2, col: "#4ea8de" },
+    fish: { name: "小鱼", emoji: "🐟", level: 2, col: "#4299e1" },
+    wolf: { name: "灰狼", emoji: "🐺", level: 2, col: "#6b778a" },
+    snake: { name: "青蛇", emoji: "🐍", level: 2, col: "#3d9970" },
+    eagle: { name: "老鹰", emoji: "🦅", level: 3, col: "#8f5d2c" },
+    heron: { name: "白鹭", emoji: "🦢", level: 3, col: "#5c85b8" },
+    decomposer: { name: "分解者", emoji: "🍄", level: -1, col: "#a66dd4" }
+  };
+  var BODY_ORGAN_UI = {
+    mouth: { name: "口腔", role: "咀嚼初消化", y: 66 },
+    esophagus: { name: "食道", role: "蠕动输送", y: 112 },
+    stomach: { name: "胃", role: "磨碎分解", y: 158 },
+    small_intestine: { name: "小肠", role: "吸收营养", y: 204 },
+    large_intestine: { name: "大肠", role: "吸水排渣", y: 250 },
+    nose: { name: "鼻腔", role: "过滤温暖空气", y: 68 },
+    trachea: { name: "气管", role: "空气主通道", y: 122 },
+    bronchi: { name: "支气管", role: "分流进入左右肺", y: 174 },
+    alveoli: { name: "肺泡", role: "吸O2呼CO2交换", y: 228 },
+    heart: { name: "心脏", role: "跳动泵出血液", y: 74 },
+    artery: { name: "动脉", role: "送出富氧血液", y: 132 },
+    capillary: { name: "毛细血管", role: "细胞物质交换", y: 190 },
+    vein: { name: "静脉", role: "血液回流心脏", y: 248 }
+  };
+  var LIFECYCLE_UI = {
+    egg: { name: "卵", emoji: "🥚", col: "#ffe49e" },
+    larva: { name: "幼虫", emoji: "🐛", col: "#8ce07c" },
+    pupa: { name: "蛹/茧", emoji: "🫘", col: "#e0b77c" },
+    adult: { name: "成虫", emoji: "🦋", col: "#9ec5ff" },
+    nymph: { name: "若虫", emoji: "🦗", col: "#a4d96c" },
+    tadpole: { name: "蝌蚪", emoji: "🐟", col: "#6ebee6" },
+    froglet: { name: "幼蛙", emoji: "🦎", col: "#68cc84" },
+    adult_frog: { name: "成蛙", emoji: "🐸", col: "#42ad5f" },
+    chick: { name: "雏鸡", emoji: "🐥", col: "#ffd65c" },
+    adult_bird: { name: "成鸡", emoji: "🐔", col: "#f09042" },
+    newborn: { name: "幼崽(胎生)", emoji: "🍼", col: "#ffb8c6" },
+    juvenile: { name: "少年期", emoji: "🐱", col: "#ffc880" },
+    adult_mammal: { name: "成年期", emoji: "🐈", col: "#e6954c" }
+  };
+  var MOON_PHASE_UI = {
+    new_moon: { name: "新月(初一)", desc: "暗面朝向地球，几乎看不见" },
+    waxing_crescent: { name: "蛾眉月(初三四)", desc: "右侧露出弯弯细眉" },
+    first_quarter: { name: "上弦月(初七八)", desc: "右半圆亮、亮面朝西" },
+    waxing_gibbous: { name: "盈凸月(十一二)", desc: "右侧大半圆明亮" },
+    full_moon: { name: "满月(十五十六)", desc: "整面圆盘明亮皎洁" },
+    waning_gibbous: { name: "亏凸月(十八九)", desc: "左侧大半圆明亮" },
+    last_quarter: { name: "下弦月(廿二三)", desc: "左半圆亮、亮面朝东" },
+    waning_crescent: { name: "残月(廿七八)", desc: "左侧弯弯月牙" }
+  };
+  var MINERAL_UI = {
+    talc: { name: "滑石", mohs: 1.0, streak: "白色", col: "#eef2f5" },
+    gypsum: { name: "石膏", mohs: 2.0, streak: "白色", col: "#f5efe0" },
+    calcite: { name: "方解石", mohs: 3.0, streak: "白色", col: "#e6f4f8" },
+    hematite: { name: "赤铁矿", mohs: 5.5, streak: "樱红色", col: "#7a3b3b" },
+    feldspar: { name: "长石", mohs: 6.0, streak: "白色", col: "#e8cfc0" },
+    pyrite: { name: "黄铁矿", mohs: 6.5, streak: "绿黑色", col: "#d4b24c" },
+    quartz: { name: "石英", mohs: 7.0, streak: "白色", col: "#dceeff" }
+  };
+  var SCRATCH_TOOL_UI = {
+    fingernail: { name: "指甲(2.5)", mohs: 2.5 },
+    copper_coin: { name: "铜钥匙(3.5)", mohs: 3.5 },
+    steel_knife: { name: "钢小刀(5.5)", mohs: 5.5 },
+    streak_plate: { name: "白瓷板条痕", mohs: 7.0 }
+  };
+  var FILTER_UI = {
+    pebbles: { name: "小石子", rank: 1, col: "#9aa5b4", desc: "拦大颗粒" },
+    coarse_sand: { name: "粗砂", rank: 2, col: "#d4b078", desc: "滤中泥沙" },
+    fine_sand: { name: "细沙", rank: 3, col: "#f0d9a3", desc: "滤微细粒" },
+    charcoal: { name: "活性炭", rank: 3, col: "#3d4654", desc: "吸附异味" },
+    cotton: { name: "脱脂棉", rank: 4, col: "#ffffff", desc: "兜底精滤" }
+  };
+
+  function evalPlantGrowth(water, light, temp, stage) {
+    if (temp === "cold") return "frozen";
+    if (temp === "hot") return "scorched";
+    if (water === "dry") return stage === "germinate" ? "dormant" : "wilted";
+    if (water === "flood") return "rot";
+    if (stage === "germinate") return "sprouted";
+    if (light === "dark") return "etiolated";
+    return "thriving";
+  }
+
+  function evalFoodPerturb(edges, targetSp, action) {
+    var set = {};
+    edges.forEach(function (e) { set[e[0]] = 1; set[e[1]] = 1; });
+    var eff = {};
+    Object.keys(set).forEach(function (k) { eff[k] = "stable"; });
+    var lv = SPECIES_UI[targetSp] ? SPECIES_UI[targetSp].level : 1;
+    if (action === "remove") {
+      eff[targetSp] = "decrease";
+      if (lv === 0) {
+        Object.keys(set).forEach(function (k) {
+          if (k !== targetSp && SPECIES_UI[k] && SPECIES_UI[k].level > 0) eff[k] = "decrease";
+        });
+        return eff;
+      }
+      edges.forEach(function (e) {
+        if (e[1] === targetSp) eff[e[0]] = "increase";
+        if (e[0] === targetSp) eff[e[1]] = "decrease";
+      });
+      return eff;
+    }
+    eff[targetSp] = "increase";
+    edges.forEach(function (e) {
+      if (e[1] === targetSp) eff[e[0]] = "decrease";
+      if (e[0] === targetSp) eff[e[1]] = "increase";
+    });
+    return eff;
+  }
+
+  function evalMoonPhase(ang) {
+    var a = ((ang % 360) + 360) % 360;
+    if (a < 23 || a >= 338) return "new_moon";
+    if (a < 68) return "waxing_crescent";
+    if (a < 113) return "first_quarter";
+    if (a < 158) return "waxing_gibbous";
+    if (a < 203) return "full_moon";
+    if (a < 248) return "waning_gibbous";
+    if (a < 293) return "last_quarter";
+    return "waning_crescent";
+  }
+
+  function evalEclipse(ang, aligned) {
+    if (!aligned) return "none";
+    var a = ((ang % 360) + 360) % 360;
+    if (a <= 10 || a >= 350) return "solar_eclipse";
+    if (a >= 170 && a <= 190) return "lunar_eclipse";
+    return "none";
+  }
+
+  function evalBridgeProto(structure, material, brace) {
+    var sm = { flat: 1.0, arch: 2.0, truss: 2.6 };
+    var sc = { flat: 4, arch: 8, truss: 10 };
+    var mb = { paper: 4, wood: 10, steel: 18 };
+    var mc = { paper: 2, wood: 6, steel: 12 };
+    var bb = { none: 0, tri_brace: 8 };
+    var bc = { none: 0, tri_brace: 4 };
+    return {
+      load_kg: Math.round((sm[structure] || 1) * (mb[material] || 4) + (bb[brace] || 0)),
+      cost: (sc[structure] || 4) + (mc[material] || 2) + (bc[brace] || 0)
+    };
+  }
+
+  function evalWaterFilter(layers) {
+    var ranks = layers.map(function (x) { return FILTER_UI[x] ? FILTER_UI[x].rank : 2; });
+    var topL = layers[0], botL = layers[layers.length - 1];
+    var clogged = topL === "cotton" || topL === "fine_sand";
+    var leaking = botL !== "cotton";
+    var inv = 0;
+    for (var i = 0; i < ranks.length - 1; i++) if (ranks[i] > ranks[i + 1]) inv++;
+    var odor = layers.indexOf("charcoal") >= 0;
+    var hasC = layers.indexOf("pebbles") >= 0 || layers.indexOf("coarse_sand") >= 0;
+    var hasF = layers.indexOf("fine_sand") >= 0;
+    var cl = 45 + (hasC ? 15 : 0) + (hasF ? 18 : 0) + (odor ? 12 : 0) + (!leaking ? 10 : 0) - inv * 18 - (clogged ? 20 : 0);
+    cl = Math.max(15, Math.min(98, cl));
+    return { clarity_pct: cl, odor_removed: odor, clogged: clogged, leaking_sand: leaking, ordered: inv === 0 && !clogged && !leaking };
+  }
+
+  function evalThermosProto(shell, insul, lid) {
+    var sl = { metal: 12, plastic: 7, wood: 5 }, sc = { metal: 8, plastic: 4, wood: 6 };
+    var il = { air: 18, foam: 8, vacuum: 3 }, ic = { air: 2, foam: 5, vacuum: 11 };
+    var ll = { open: 22, loose: 10, sealed: 3 }, lc = { open: 0, loose: 2, sealed: 5 };
+    var drop = (sl[shell] || 12) + (il[insul] || 18) + (ll[lid] || 22);
+    var t30 = Math.max(25, 90 - drop);
+    return { temp_30min_c: t30, temp_drop_c: 90 - t30, cost: (sc[shell] || 4) + (ic[insul] || 2) + (lc[lid] || 0) };
+  }
+
   function mountPhysicsLab(wrap, actions) {
     var rounds = cfg.rounds && cfg.rounds.length ? cfg.rounds : [];
     var rIdx = 0;
@@ -2095,6 +2296,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       };
     }
     window.__physicsLab = { getState: getPublicState };
+    window.__lifeEarthLab = window.__physicsLab;
 
     var readBtn = Kit.h("button", { type: "button", class: "lbtn soft", testid: "phys-read", text: "🔊 读题目" });
     var hintBtn = Kit.h("button", { type: "button", class: "lbtn blue", testid: "phys-hint", text: "💡 提示" });
@@ -3103,6 +3305,1066 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           drawMach();
         }
       }
+
+      /* ---------- 5) plant_eco_lab（植物生长、磁极与生态食物网） ---------- */
+      else if (cfg.lab === "plant_eco_lab") {
+        var psvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        psvg.setAttribute("viewBox", "0 0 520 320");
+        psvg.setAttribute("class", "phys-svg");
+        stage.append(psvg, alertEl);
+
+        if (r.subtype === "plant_growth") {
+          var ie = r.init_env || { water: "dry", light: "dark", temp: "cold" };
+          var te = r.target_env || { water: "proper", light: "sun", temp: "warm" };
+          var pStage = r.plant_stage || "photosynthesis";
+          rState.water = ie.water || "dry";
+          rState.light = ie.light || "dark";
+          rState.temp = ie.temp || "cold";
+          rState.organ = r.focus_organ || "leaf";
+          rState.ran = false;
+
+          var wBtns = {}, lBtns = {}, tBtns = {};
+          var wRow = Kit.h("div", { class: "phys-btn-grid" });
+          var lRow = Kit.h("div", { class: "phys-btn-grid" });
+          var tRow = Kit.h("div", { class: "phys-btn-grid" });
+          [["dry", "🏜️ 缺水"], ["proper", "💧 适量水"], ["flood", "🌊 涝水"]].forEach(function (p) {
+            var b = Kit.h("button", { type: "button", class: "pbtn blue", testid: "plant-water-" + p[0], text: p[1] });
+            b.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.water = p[0]; rState.ran = false; drawPlant(); });
+            wBtns[p[0]] = b; wRow.appendChild(b);
+          });
+          [["dark", "🌑 遮光暗室"], ["sun", "☀️ 充足阳光"]].forEach(function (p) {
+            var b = Kit.h("button", { type: "button", class: "pbtn", testid: "plant-light-" + p[0], text: p[1] });
+            b.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.light = p[0]; rState.ran = false; drawPlant(); });
+            lBtns[p[0]] = b; lRow.appendChild(b);
+          });
+          [["cold", "❄️ 2℃低温"], ["warm", "🌡️ 24℃适宜"], ["hot", "🔥 45℃高温"]].forEach(function (p) {
+            var b = Kit.h("button", { type: "button", class: "pbtn green", testid: "plant-temp-" + p[0], text: p[1] });
+            b.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.temp = p[0]; rState.ran = false; drawPlant(); });
+            tBtns[p[0]] = b; tRow.appendChild(b);
+          });
+          var simBtn = Kit.h("button", { type: "button", class: "pbtn green on", testid: "plant-run-btn", text: "🌱 运行植物生长模拟" });
+          ctrlBox.append(
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "水分" }), wRow]),
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "光照" }), lRow]),
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "温度" }), tRow]),
+            simBtn
+          );
+
+          var OUT_TEXT = {
+            frozen: "低温冻伤，种子休眠不长",
+            scorched: "高温灼伤，植株干枯",
+            dormant: "缺水休眠，种子无法发芽",
+            wilted: "缺水萎蔫，叶片耷拉",
+            rot: "积水缺氧，根部腐烂",
+            sprouted: "水分与温度适宜，种子顺利萌发出芽！",
+            etiolated: "暗室缺光，幼苗发黄徒长，无法光合作用",
+            thriving: "水分光照温度全适宜，绿叶光合释放氧气、茁壮开花结果！"
+          };
+
+          function drawPlant() {
+            Object.keys(wBtns).forEach(function (k) { wBtns[k].classList.toggle("on", rState.water === k); });
+            Object.keys(lBtns).forEach(function (k) { lBtns[k].classList.toggle("on", rState.light === k); });
+            Object.keys(tBtns).forEach(function (k) { tBtns[k].classList.toggle("on", rState.temp === k); });
+            var out = evalPlantGrowth(rState.water, rState.light, rState.temp, pStage);
+            rState.outcome = out;
+            var sky = rState.light === "sun" ? "#d6f2ff" : "#3a4561";
+            var soilCol = rState.water === "flood" ? "#4e7094" : (rState.water === "proper" ? "#8c5b32" : "#c79e6b");
+            var sunSvg = rState.light === "sun" ? '<circle cx="84" cy="64" r="28" fill="#ffd94a" stroke="#f09c1e" stroke-width="4"/>' : '<circle cx="84" cy="64" r="22" fill="#e2e8f0" opacity=".45"/>';
+            var plantSvg = "";
+            if (!rState.ran) {
+              plantSvg = '<ellipse cx="260" cy="214" rx="16" ry="11" fill="#d9a14a" stroke="#8f5d1e" stroke-width="3"/><text x="260" y="182" text-anchor="middle" font-size="14" font-weight="bold" fill="' + (rState.light === "sun" ? "#4a3423" : "#fff") + '">调好环境变量后点击「运行模拟」</text>';
+            } else if (out === "thriving") {
+              plantSvg =
+                '<path d="M260 220 Q242 246 226 260 M260 220 Q278 246 296 260 M260 220 V264" stroke="#b57d44" stroke-width="5" fill="none"/>' +
+                '<path d="M260 220 Q258 158 260 100" stroke="#3aa346" stroke-width="10" fill="none" stroke-linecap="round"/>' +
+                '<ellipse cx="222" cy="158" rx="34" ry="16" transform="rotate(-20 222 158)" fill="#52c462" stroke="#2d7a37" stroke-width="3"/>' +
+                '<ellipse cx="298" cy="146" rx="34" ry="16" transform="rotate(20 298 146)" fill="#52c462" stroke="#2d7a37" stroke-width="3"/>' +
+                '<circle cx="260" cy="88" r="18" fill="#ff89a6"/><circle cx="260" cy="88" r="8" fill="#ffd94a"/>' +
+                '<circle cx="332" cy="108" r="11" fill="#ff8c3a" stroke="#b8530b" stroke-width="2.5"/>' +
+                '<text x="372" y="102" font-size="13" font-weight="bold" fill="#1e7a32">O₂↑ 养分↑</text>';
+            } else if (out === "sprouted") {
+              plantSvg =
+                '<path d="M260 220 Q248 244 238 256 M260 220 Q272 244 282 256" stroke="#b57d44" stroke-width="4" fill="none"/>' +
+                '<path d="M260 220 Q260 175 260 144" stroke="#64c45c" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+                '<ellipse cx="240" cy="144" rx="20" ry="11" transform="rotate(-24 240 144)" fill="#7ee072"/>' +
+                '<ellipse cx="280" cy="144" rx="20" ry="11" transform="rotate(24 280 144)" fill="#7ee072"/>';
+            } else if (out === "etiolated") {
+              plantSvg =
+                '<path d="M260 220 Q242 150 274 96" stroke="#e0cf63" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+                '<ellipse cx="286" cy="102" rx="18" ry="8" fill="#efe284"/>';
+            } else {
+              plantSvg =
+                '<path d="M260 220 Q278 190 298 205" stroke="#a67c52" stroke-width="6" fill="none"/>' +
+                '<ellipse cx="260" cy="216" rx="15" ry="10" fill="' + (out === "rot" ? "#5a5046" : "#b89056") + '"/>';
+            }
+            var organTag = r.focus_organ && PLANT_ORGANS_UI[r.focus_organ]
+              ? '<rect x="330" y="24" width="166" height="44" rx="12" fill="rgba(255,255,255,0.92)" stroke="#52ba5b" stroke-width="2.5"/><text x="413" y="44" text-anchor="middle" font-size="13" font-weight="bold" fill="#2d7a37">聚焦器官：' + PLANT_ORGANS_UI[r.focus_organ].name + '</text><text x="413" y="61" text-anchor="middle" font-size="11" font-weight="bold" fill="#593a1d">' + PLANT_ORGANS_UI[r.focus_organ].role + '</text>'
+              : '';
+            psvg.innerHTML =
+              '<rect x="0" y="0" width="520" height="216" fill="' + sky + '"/>' +
+              '<rect x="0" y="216" width="520" height="104" fill="' + soilCol + '"/>' +
+              sunSvg + plantSvg + organTag +
+              '<text x="260" y="294" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">' + (rState.ran ? (OUT_TEXT[out] || out) : "植物六大器官：根·茎·叶·花·果实·种子") + '</text>';
+          }
+
+          simBtn.addEventListener("click", function () {
+            run.touch(); Kit.sfx.pop();
+            rState.ran = true;
+            drawPlant();
+            var matchEnv = rState.water === te.water && rState.light === te.light && rState.temp === te.temp;
+            if (matchEnv || rState.outcome === r.expected_outcome && rState.water === te.water && rState.temp === te.temp && (pStage === "germinate" || rState.light === te.light)) {
+              unlockQuiz("🌱 实验现象观察完成：" + (OUT_TEXT[rState.outcome] || "") + " 请选出结论！");
+            } else {
+              setAlert("观察结果：" + (OUT_TEXT[rState.outcome] || "") + "，请对照题目条件调整水分/光照/温度再模拟！", "");
+            }
+          });
+          drawPlant();
+        } else if (r.subtype === "magnet_explore") {
+          if (r.magnet_task === "poles") {
+            rState.leftPole = r.init_left_pole || "N";
+            rState.rightPole = r.init_right_pole || "S";
+            rState.tested = false;
+            var lN = Kit.h("button", { type: "button", class: "pbtn danger", testid: "mag-left-N", text: "左端 N极(北)" });
+            var lS = Kit.h("button", { type: "button", class: "pbtn blue", testid: "mag-left-S", text: "左端 S极(南)" });
+            var rN = Kit.h("button", { type: "button", class: "pbtn danger", testid: "mag-right-N", text: "右端 N极(北)" });
+            var rS = Kit.h("button", { type: "button", class: "pbtn blue", testid: "mag-right-S", text: "右端 S极(南)" });
+            var testB = Kit.h("button", { type: "button", class: "pbtn green on", testid: "mag-test-btn", text: "🧲 靠近磁极实测" });
+            ctrlBox.append(
+              Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "左磁铁朝内极" }), Kit.h("div", { class: "phys-btn-grid" }, [lN, lS])]),
+              Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "右磁铁朝内极" }), Kit.h("div", { class: "phys-btn-grid" }, [rN, rS])]),
+              testB
+            );
+            function drawPoles() {
+              lN.classList.toggle("on", rState.leftPole === "N");
+              lS.classList.toggle("on", rState.leftPole === "S");
+              rN.classList.toggle("on", rState.rightPole === "N");
+              rS.classList.toggle("on", rState.rightPole === "S");
+              var inter = rState.leftPole === rState.rightPole ? "repel" : "attract";
+              rState.interaction = inter;
+              var gap = !rState.tested ? 56 : (inter === "attract" ? 8 : 112);
+              var lx = 260 - gap / 2 - 120;
+              var rx = 260 + gap / 2;
+              var lOut = rState.leftPole === "N" ? "S" : "N";
+              var rOut = rState.rightPole === "N" ? "S" : "N";
+              function colOf(p) { return p === "N" ? "#ff5c5c" : "#4299e1"; }
+              var fx = rState.tested
+                ? (inter === "attract"
+                  ? '<text x="260" y="96" text-anchor="middle" font-size="18" font-weight="bold" fill="#2f8a48">🧲 咔嗒！异极相吸紧贴在一起！</text>'
+                  : '<text x="260" y="96" text-anchor="middle" font-size="18" font-weight="bold" fill="#c93636">⚡ 弹开啦！同极互相排斥！</text>')
+                : '<text x="260" y="96" text-anchor="middle" font-size="15" font-weight="bold" fill="#6b5134">选好相对的两极后点击「靠近磁极实测」</text>';
+              psvg.innerHTML =
+                fx +
+                '<rect x="' + lx + '" y="132" width="60" height="52" rx="6" fill="' + colOf(lOut) + '"/><rect x="' + (lx + 60) + '" y="132" width="60" height="52" rx="6" fill="' + colOf(rState.leftPole) + '"/>' +
+                '<text x="' + (lx + 30) + '" y="164" text-anchor="middle" font-size="18" font-weight="bold" fill="#fff">' + lOut + '</text>' +
+                '<text x="' + (lx + 90) + '" y="164" text-anchor="middle" font-size="18" font-weight="bold" fill="#fff">' + rState.leftPole + '</text>' +
+                '<rect x="' + rx + '" y="132" width="60" height="52" rx="6" fill="' + colOf(rState.rightPole) + '"/><rect x="' + (rx + 60) + '" y="132" width="60" height="52" rx="6" fill="' + colOf(rOut) + '"/>' +
+                '<text x="' + (rx + 30) + '" y="164" text-anchor="middle" font-size="18" font-weight="bold" fill="#fff">' + rState.rightPole + '</text>' +
+                '<text x="' + (rx + 90) + '" y="164" text-anchor="middle" font-size="18" font-weight="bold" fill="#fff">' + rOut + '</text>' +
+                '<text x="260" y="246" text-anchor="middle" font-size="14" font-weight="bold" fill="#4a3423">当前相对磁极：' + rState.leftPole + ' 极 ⇄ ' + rState.rightPole + ' 极</text>';
+            }
+            lN.addEventListener("click", function () { run.touch(); rState.leftPole = "N"; rState.tested = false; drawPoles(); });
+            lS.addEventListener("click", function () { run.touch(); rState.leftPole = "S"; rState.tested = false; drawPoles(); });
+            rN.addEventListener("click", function () { run.touch(); rState.rightPole = "N"; rState.tested = false; drawPoles(); });
+            rS.addEventListener("click", function () { run.touch(); rState.rightPole = "S"; rState.tested = false; drawPoles(); });
+            testB.addEventListener("click", function () {
+              run.touch(); Kit.sfx.pop(); rState.tested = true; drawPoles();
+              if (rState.interaction === r.expected_interaction && rState.leftPole === r.target_left_pole && rState.rightPole === r.target_right_pole) {
+                unlockQuiz("🧲 磁极实测完成（" + (rState.interaction === "repel" ? "同极相斥" : "异极相吸") + "）！请选结论！");
+              } else {
+                setAlert("实测：" + rState.leftPole + "极与" + rState.rightPole + "极" + (rState.interaction === "repel" ? "相斥" : "相吸") + "，请按题目翻转磁极再试！", "");
+              }
+            });
+            drawPoles();
+          } else {
+            var mitems = r.magnet_items || ["iron_nail", "steel_clip", "copper_wire", "wood_block"];
+            rState.picked = null;
+            rState.tested = {};
+            var mGrid = Kit.h("div", { class: "phys-btn-grid" });
+            mitems.forEach(function (it) {
+              var info = MAGNET_ITEMS_UI[it] || { name: it, mag: false, col: "#999" };
+              var b = Kit.h("button", { type: "button", class: "pbtn", testid: "mag-item-" + it, text: info.name });
+              b.addEventListener("click", function () {
+                run.touch(); Kit.sfx.pop();
+                rState.picked = it;
+                rState.tested[it] = info.mag;
+                b.className = "pbtn " + (info.mag ? "tested-cond" : "tested-ins");
+                b.textContent = info.name + (info.mag ? " 🧲被吸" : " ✗不吸");
+                drawMagMat();
+              });
+              mGrid.appendChild(b);
+            });
+            ctrlBox.append(Kit.h("div", { class: "phys-lbl", text: "点击物体靠近条形磁铁检测磁吸性（至少测 2 样）：" }), mGrid);
+            function drawMagMat() {
+              var info = rState.picked ? MAGNET_ITEMS_UI[rState.picked] : null;
+              var ox = info ? (info.mag ? 236 : 368) : 368;
+              psvg.innerHTML =
+                '<rect x="78" y="134" width="76" height="52" rx="6" fill="#4299e1"/><rect x="154" y="134" width="76" height="52" rx="6" fill="#ff5c5c"/>' +
+                '<text x="116" y="166" text-anchor="middle" font-size="18" font-weight="bold" fill="#fff">S</text>' +
+                '<text x="192" y="166" text-anchor="middle" font-size="18" font-weight="bold" fill="#fff">N</text>' +
+                (info ? ('<rect x="' + ox + '" y="140" width="90" height="40" rx="10" fill="' + info.col + '" stroke="#4a3423" stroke-width="3"/><text x="' + (ox + 45) + '" y="165" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">' + info.name + '</text>')
+                  : '<text x="360" y="165" text-anchor="middle" font-size="14" font-weight="bold" fill="#7c8a99">点右侧物品靠近磁铁</text>') +
+                '<text x="260" y="252" text-anchor="middle" font-size="14" font-weight="bold" fill="#4a3423">' +
+                  (info ? (info.name + (info.mag ? "：含铁/镍等铁磁性金属，被磁铁牢牢吸住！" : "：非铁磁性材料，磁铁吸不起来！")) : "磁铁能吸引铁、钴、镍制品，吸不住铜、铝、木头与塑料") +
+                '</text>';
+              if (Object.keys(rState.tested).length >= 2) {
+                unlockQuiz("已实测 " + Object.keys(rState.tested).length + " 种材质！对照磁吸结果选择结论！");
+              }
+            }
+            drawMagMat();
+          }
+        } else {
+          /* food_web */
+          if (r.eco_task === "build_chain") {
+            var pool = r.species_pool || ["grass", "rabbit", "fox", "eagle"];
+            var expChain = r.expected_chain || ["grass", "rabbit", "fox"];
+            rState.chain = [];
+            var spRow = Kit.h("div", { class: "phys-btn-grid" });
+            var spBtns = {};
+            pool.forEach(function (sp) {
+              var info = SPECIES_UI[sp] || { name: sp, emoji: "🐾", col: "#888" };
+              var b = Kit.h("button", { type: "button", class: "pbtn", testid: "eco-node-" + sp, text: info.emoji + " " + info.name });
+              b.addEventListener("click", function () {
+                run.touch();
+                var nextNeed = expChain[rState.chain.length];
+                if (sp === nextNeed) {
+                  rState.chain.push(sp);
+                  b.classList.add("on");
+                  Kit.sfx.pop();
+                  drawChain();
+                  if (rState.chain.length === expChain.length) {
+                    unlockQuiz("🌿 完整食物链连接成功！能量从生产者顺着箭头流向各级消费者，请选结论！");
+                  } else {
+                    setAlert("已连接 " + rState.chain.length + "/" + expChain.length + " 环，继续点下一级捕食者！", "");
+                  }
+                } else {
+                  Kit.sfx.soft(); Kit.shake(b);
+                  setAlert("能量流向不对哦！食物链要从绿色植物生产者开始，箭头指向吃它的捕食者！", "danger");
+                }
+              });
+              spBtns[sp] = b; spRow.appendChild(b);
+            });
+            ctrlBox.append(Kit.h("div", { class: "phys-lbl", text: "按「被吃者 → 捕食者」能量流向依次点击物种连线：" }), spRow);
+            function drawChain() {
+              var n = expChain.length;
+              var gap = Math.floor(420 / Math.max(2, n));
+              var html = '<rect x="12" y="14" width="496" height="292" rx="18" fill="' + (r.habitat === "pond" ? "#e4f7ff" : "#eefce8") + '"/>';
+              expChain.forEach(function (sp, idx) {
+                var cx = 64 + idx * gap;
+                var done = idx < rState.chain.length;
+                var info = SPECIES_UI[sp] || { name: sp, emoji: "🐾", col: "#888" };
+                if (idx > 0) {
+                  html += '<line x1="' + (cx - gap + 36) + '" y1="152" x2="' + (cx - 40) + '" y2="152" stroke="' + (done ? "#2f9e44" : "#cbd5e1") + '" stroke-width="6" stroke-dasharray="' + (done ? "" : "8 5") + '"/>';
+                  html += '<polygon points="' + (cx - 42) + ',143 ' + (cx - 28) + ',152 ' + (cx - 42) + ',161" fill="' + (done ? "#2f9e44" : "#cbd5e1") + '"/>';
+                }
+                html += '<circle cx="' + cx + '" cy="152" r="34" fill="' + (done ? info.col : "#fff") + '" stroke="' + info.col + '" stroke-width="4"/>';
+                html += '<text x="' + cx + '" y="148" text-anchor="middle" font-size="22">' + (done ? info.emoji : "?") + '</text>';
+                html += '<text x="' + cx + '" y="170" text-anchor="middle" font-size="12" font-weight="bold" fill="' + (done ? "#fff" : "#7c8a99") + '">' + (done ? info.name : ("第" + (idx + 1) + "环")) + '</text>';
+              });
+              html += '<text x="260" y="268" text-anchor="middle" font-size="14" font-weight="bold" fill="#2d6a36">太阳能 → 生产者 → 初级消费者 → 次级/顶级消费者</text>';
+              psvg.innerHTML = html;
+            }
+            drawChain();
+          } else {
+            var edges = r.web_edges || [["grass", "rabbit"], ["rabbit", "fox"]];
+            var spList = [];
+            edges.forEach(function (e) {
+              if (spList.indexOf(e[0]) < 0) spList.push(e[0]);
+              if (spList.indexOf(e[1]) < 0) spList.push(e[1]);
+            });
+            rState.perturbed = false;
+            var tInfo = SPECIES_UI[r.perturb_species] || { name: r.perturb_species, emoji: "🐾" };
+            var actLabel = r.perturb_action === "remove" ? ("⚡ 模拟移走「" + tInfo.name + "」观察生态连锁反应") : ("⚡ 模拟「" + tInfo.name + "」大量增加观察波动");
+            var pertBtn = Kit.h("button", { type: "button", class: "pbtn danger on", testid: "eco-perturb-btn", text: actLabel });
+            ctrlBox.append(Kit.h("div", { class: "phys-lbl", text: "点击触发食物网物种扰动仿真：" }), pertBtn);
+            function drawPerturb() {
+              var eff = rState.perturbed ? evalFoodPerturb(edges, r.perturb_species, r.perturb_action || "remove") : {};
+              rState.effects = eff;
+              var rows = '<rect x="12" y="14" width="496" height="292" rx="18" fill="#f3fcf0"/>';
+              rows += '<text x="260" y="42" text-anchor="middle" font-size="15" font-weight="bold" fill="#2d6a36">生态食物网种群数量实时监测柱状图</text>';
+              spList.forEach(function (sp, idx) {
+                var info = SPECIES_UI[sp] || { name: sp, emoji: "🐾", col: "#888" };
+                var y = 66 + idx * Math.min(54, Math.floor(200 / Math.max(3, spList.length)));
+                var ef = eff[sp] || "stable";
+                var pct = !rState.perturbed ? 58 : (ef === "increase" ? 90 : (ef === "decrease" ? 20 : 58));
+                var barCol = !rState.perturbed ? "#52ba5b" : (ef === "increase" ? "#ff943b" : (ef === "decrease" ? "#ff5c5c" : "#52ba5b"));
+                var tag = !rState.perturbed ? "平衡" : (ef === "increase" ? "↑ 短期激增" : (ef === "decrease" ? "↓ 锐减/受创" : "相对平稳"));
+                rows += '<text x="98" y="' + (y + 20) + '" text-anchor="end" font-size="14" font-weight="bold" fill="#4a3423">' + info.emoji + " " + info.name + '</text>';
+                rows += '<rect x="112" y="' + (y + 4) + '" width="260" height="22" rx="8" fill="#e2eee0"/>';
+                rows += '<rect x="112" y="' + (y + 4) + '" width="' + Math.round(pct * 2.6) + '" height="22" rx="8" fill="' + barCol + '"/>';
+                rows += '<text x="382" y="' + (y + 20) + '" font-size="13" font-weight="bold" fill="' + barCol + '">' + tag + '</text>';
+              });
+              psvg.innerHTML = rows;
+            }
+            pertBtn.addEventListener("click", function () {
+              run.touch(); Kit.sfx.pop();
+              rState.perturbed = true;
+              drawPerturb();
+              unlockQuiz("生态扰动仿真完成！观察各物种种群柱状图变化并选出结论！");
+            });
+            drawPerturb();
+          }
+        }
+      }
+
+      /* ---------- 6) body_lifecycle_lab（人体器官系统与动物生命周期） ---------- */
+      else if (cfg.lab === "body_lifecycle_lab") {
+        var bsvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        bsvg.setAttribute("viewBox", "0 0 520 320");
+        bsvg.setAttribute("class", "phys-svg");
+        stage.append(bsvg, alertEl);
+
+        if (r.subtype === "human_system") {
+          if (r.body_task === "trace_path") {
+            var expPath = r.expected_path || ["mouth", "esophagus", "stomach", "small_intestine", "large_intestine"];
+            rState.built = [];
+            rState.breath = "exhale";
+            var shuffled = expPath.slice().reverse();
+            if (shuffled.length >= 4) { var t = shuffled[0]; shuffled[0] = shuffled[2]; shuffled[2] = t; }
+            var oRow = Kit.h("div", { class: "phys-btn-grid" });
+            shuffled.forEach(function (oid) {
+              var info = BODY_ORGAN_UI[oid] || { name: oid, role: "" };
+              var b = Kit.h("button", { type: "button", class: "pbtn", testid: "body-organ-" + oid, text: info.name });
+              b.addEventListener("click", function () {
+                run.touch();
+                var nextNeed = expPath[rState.built.length];
+                if (oid === nextNeed) {
+                  rState.built.push(oid);
+                  b.classList.add("on");
+                  Kit.sfx.pop();
+                  drawHuman();
+                  if (rState.built.length === expPath.length) {
+                    unlockQuiz("🫀 器官路径组装完成！请结合器官功能选出科学结论！");
+                  } else {
+                    setAlert("已连通 " + rState.built.length + "/" + expPath.length + " 站，继续点击下一站器官！", "");
+                  }
+                } else {
+                  Kit.sfx.soft(); Kit.shake(b);
+                  setAlert("顺序不对哦！想一想" + (r.system_name === "respiration" ? "空气" : (r.system_name === "circulation" ? "血液" : "食物")) + "下一站会先流向哪个器官？", "danger");
+                }
+              });
+              oRow.appendChild(b);
+            });
+            ctrlBox.append(Kit.h("div", { class: "phys-lbl", text: "按生理流向依次点击组装人体器官路线：" }), oRow);
+            if (r.system_name === "respiration") {
+              var brBtn = Kit.h("button", { type: "button", class: "pbtn blue", testid: "body-breath-btn", text: "🌬️ 切换呼吸演示：当前呼气" });
+              brBtn.addEventListener("click", function () {
+                run.touch(); Kit.sfx.pop();
+                rState.breath = rState.breath === "inhale" ? "exhale" : "inhale";
+                brBtn.textContent = "🌬️ 切换呼吸演示：" + (rState.breath === "inhale" ? "吸气(膈肌下降·肺扩张)" : "呼气(膈肌上升·肺收缩)");
+                brBtn.classList.toggle("on", rState.breath === "inhale");
+                drawHuman();
+              });
+              ctrlBox.appendChild(brBtn);
+            }
+            function drawHuman() {
+              var html = '<rect x="18" y="14" width="484" height="292" rx="18" fill="#fff7f0"/>';
+              html += '<ellipse cx="148" cy="60" rx="28" ry="26" fill="#ffd8b5" stroke="#c98548" stroke-width="3"/>';
+              html += '<rect x="98" y="88" width="100" height="190" rx="34" fill="#ffe6cf" stroke="#c98548" stroke-width="3"/>';
+              if (r.system_name === "respiration") {
+                var lungR = rState.breath === "inhale" ? 28 : 19;
+                var diagY = rState.breath === "inhale" ? 196 : 176;
+                html += '<ellipse cx="128" cy="146" rx="' + lungR + '" ry="' + (lungR + 8) + '" fill="#ff9eb5" stroke="#d94f70" stroke-width="3"/>';
+                html += '<ellipse cx="168" cy="146" rx="' + lungR + '" ry="' + (lungR + 8) + '" fill="#ff9eb5" stroke="#d94f70" stroke-width="3"/>';
+                html += '<path d="M106 ' + diagY + ' Q148 ' + (rState.breath === "inhale" ? 204 : 164) + ' 190 ' + diagY + '" fill="none" stroke="#c93636" stroke-width="5"/>';
+                html += '<text x="148" y="236" text-anchor="middle" font-size="12" font-weight="bold" fill="#b82c26">' + (rState.breath === "inhale" ? "吸气：膈肌下降" : "呼气：膈肌上升") + '</text>';
+              }
+              expPath.forEach(function (oid, idx) {
+                var info = BODY_ORGAN_UI[oid] || { name: oid, role: "" };
+                var done = idx < rState.built.length;
+                var y = 44 + idx * Math.floor(220 / Math.max(4, expPath.length));
+                if (idx > 0) {
+                  html += '<line x1="340" y1="' + (y - 16) + '" x2="340" y2="' + (y - 2) + '" stroke="' + (done ? "#ff852e" : "#cbd5e1") + '" stroke-width="5"/>';
+                }
+                html += '<rect x="236" y="' + y + '" width="230" height="36" rx="12" fill="' + (done ? "#52ba5b" : "#fff") + '" stroke="' + (done ? "#2d7a37" : "#d9c29e") + '" stroke-width="3"/>';
+                html += '<text x="351" y="' + (y + 23) + '" text-anchor="middle" font-size="13" font-weight="bold" fill="' + (done ? "#fff" : "#8c7a66") + '">' + (done ? ((idx + 1) + ". " + info.name + " · " + info.role) : ("第 " + (idx + 1) + " 站（待组装）")) + '</text>';
+              });
+              bsvg.innerHTML = html;
+            }
+            drawHuman();
+          } else {
+            /* nutrition_plate */
+            var ip = r.init_plate || { grain: 1, veggie: 0, protein: 1, oil_sugar: 3 };
+            rState.grain = ip.grain || 0;
+            rState.veggie = ip.veggie || 0;
+            rState.protein = ip.protein || 0;
+            rState.oil_sugar = ip.oil_sugar || 0;
+            var groups = [
+              ["grain", "🍚 谷薯主食(宜2-4)", "#f0b43c"],
+              ["veggie", "🥦 蔬菜水果(宜2-4)", "#52ba5b"],
+              ["protein", "🥛 鱼蛋豆奶(宜1-3)", "#52b8ec"],
+              ["oil_sugar", "🍬 油糖零食(宜0-1)", "#ff6b6b"]
+            ];
+            var valEls = {};
+            groups.forEach(function (g) {
+              var key = g[0];
+              var vEl = Kit.h("span", { class: "phys-val", testid: "nutri-" + key + "-val" });
+              var bM = Kit.h("button", { type: "button", class: "pbtn", testid: "nutri-" + key + "-minus", text: "−" });
+              var bP = Kit.h("button", { type: "button", class: "pbtn green", testid: "nutri-" + key + "-plus", text: "+" });
+              bM.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState[key] = Kit.clamp(rState[key] - 1, 0, 5); drawPlate(); });
+              bP.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState[key] = Kit.clamp(rState[key] + 1, 0, 5); drawPlate(); });
+              valEls[key] = vEl;
+              ctrlBox.appendChild(Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: g[1] }), Kit.h("div", { class: "phys-btn-grid" }, [bM, vEl, bP])]));
+            });
+            var chkBtn = Kit.h("button", { type: "button", class: "pbtn blue on", testid: "nutri-check-btn", text: "🍽️ 检测膳食营养均衡" });
+            ctrlBox.appendChild(chkBtn);
+            function drawPlate() {
+              groups.forEach(function (g) { valEls[g[0]].textContent = rState[g[0]] + " 份"; });
+              bsvg.innerHTML =
+                '<circle cx="200" cy="160" r="112" fill="#fffdf6" stroke="#d9b982" stroke-width="6"/>' +
+                '<rect x="118" y="96" width="' + (28 + rState.grain * 18) + '" height="24" rx="10" fill="#f0b43c"/><text x="124" y="113" font-size="12" font-weight="bold" fill="#fff">主食 ' + rState.grain + '</text>' +
+                '<rect x="118" y="132" width="' + (28 + rState.veggie * 18) + '" height="24" rx="10" fill="#52ba5b"/><text x="124" y="149" font-size="12" font-weight="bold" fill="#fff">蔬果 ' + rState.veggie + '</text>' +
+                '<rect x="118" y="168" width="' + (28 + rState.protein * 18) + '" height="24" rx="10" fill="#52b8ec"/><text x="124" y="185" font-size="12" font-weight="bold" fill="#fff">蛋白 ' + rState.protein + '</text>' +
+                '<rect x="118" y="204" width="' + (28 + rState.oil_sugar * 18) + '" height="24" rx="10" fill="#ff6b6b"/><text x="124" y="221" font-size="12" font-weight="bold" fill="#fff">油糖 ' + rState.oil_sugar + '</text>' +
+                '<polygon points="410,58 342,248 478,248" fill="#fff2d6" stroke="#c98b2c" stroke-width="4"/>' +
+                '<text x="410" y="96" text-anchor="middle" font-size="11" font-weight="bold" fill="#c93636">少油糖</text>' +
+                '<text x="410" y="144" text-anchor="middle" font-size="12" font-weight="bold" fill="#267cab">适量蛋白</text>' +
+                '<text x="410" y="192" text-anchor="middle" font-size="12" font-weight="bold" fill="#2d7a37">多吃蔬果</text>' +
+                '<text x="410" y="234" text-anchor="middle" font-size="12" font-weight="bold" fill="#9e6d20">谷薯打底</text>';
+            }
+            chkBtn.addEventListener("click", function () {
+              run.touch(); Kit.sfx.pop();
+              var ok = rState.grain >= 2 && rState.grain <= 4 && rState.veggie >= 2 && rState.veggie <= 4 && rState.protein >= 1 && rState.protein <= 3 && rState.oil_sugar <= 1;
+              rState.balanced = ok;
+              if (ok) {
+                unlockQuiz("🍽️ 膳食宝塔配比均衡！低糖护牙、营养全面，请选出科学结论！");
+              } else {
+                setAlert("餐盘还不均衡哦：主食2-4份、蔬果2-4份、蛋白1-3份、油糖≤1份，调好再测！", "danger");
+              }
+            });
+            drawPlate();
+          }
+        } else {
+          /* animal_lifecycle */
+          var stages = r.expected_stages || ["egg", "larva", "pupa", "adult"];
+          rState.seq = [];
+          var poolL = stages.slice().reverse();
+          if (poolL.length >= 3) { var sw = poolL[0]; poolL[0] = poolL[1]; poolL[1] = sw; }
+          var stRow = Kit.h("div", { class: "phys-btn-grid" });
+          poolL.forEach(function (st) {
+            var info = LIFECYCLE_UI[st] || { name: st, emoji: "🐾", col: "#ddd" };
+            var b = Kit.h("button", { type: "button", class: "pbtn", testid: "life-stage-" + st, text: info.emoji + " " + info.name });
+            b.addEventListener("click", function () {
+              run.touch();
+              var need = stages[rState.seq.length];
+              if (st === need) {
+                rState.seq.push(st);
+                b.classList.add("on");
+                Kit.sfx.pop();
+                drawLife();
+                if (rState.seq.length === stages.length) {
+                  unlockQuiz("🦋 动物生命周期排序全部完成！观察发育特点选出科学结论！");
+                } else {
+                  setAlert("已完成第 " + rState.seq.length + "/" + stages.length + " 阶段，继续选择下一成长阶段！", "");
+                }
+              } else {
+                Kit.sfx.soft(); Kit.shake(b);
+                setAlert("发育顺序不对哦！想一想新生命最初从哪个阶段开始成长？", "danger");
+              }
+            });
+            stRow.appendChild(b);
+          });
+          ctrlBox.append(Kit.h("div", { class: "phys-lbl", text: "按生长发育先后顺序点亮生命周期圆盘：" }), stRow);
+          function drawLife() {
+            var n = stages.length;
+            var html = '<circle cx="260" cy="158" r="92" fill="none" stroke="#9ec5a8" stroke-width="6" stroke-dasharray="10 6"/>';
+            stages.forEach(function (st, idx) {
+              var ang = -Math.PI / 2 + (idx * 2 * Math.PI) / n;
+              var cx = Math.round(260 + Math.cos(ang) * 92);
+              var cy = Math.round(158 + Math.sin(ang) * 92);
+              var done = idx < rState.seq.length;
+              var info = LIFECYCLE_UI[st] || { name: st, emoji: "🐾", col: "#ddd" };
+              html += '<circle cx="' + cx + '" cy="' + cy + '" r="34" fill="' + (done ? info.col : "#fff") + '" stroke="' + (done ? "#3a8f4c" : "#cbd5e1") + '" stroke-width="4"/>';
+              html += '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" font-size="22">' + (done ? info.emoji : (idx + 1)) + '</text>';
+              html += '<text x="' + cx + '" y="' + (cy + 18) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="#4a3423">' + (done ? info.name : "待解锁") + '</text>';
+            });
+            html += '<text x="260" y="164" text-anchor="middle" font-size="14" font-weight="bold" fill="#2d7a37">生命周期</text>';
+            bsvg.innerHTML = html;
+          }
+          drawLife();
+        }
+      }
+
+      /* ---------- 7) astro_earth_lab（月相三球仪、水循环地貌、岩石土壤） ---------- */
+      else if (cfg.lab === "astro_earth_lab") {
+        var asvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        asvg.setAttribute("viewBox", "0 0 520 320");
+        asvg.setAttribute("class", "phys-svg");
+        stage.append(asvg, alertEl);
+
+        if (r.subtype === "moon_orrery") {
+          if (r.astro_task === "season") {
+            rState.season = r.init_season || "spring";
+            var sBtns = {};
+            var sRow = Kit.h("div", { class: "phys-btn-grid" });
+            [["spring", "🌸 春分"], ["summer", "☀️ 夏至"], ["autumn", "🍁 秋分"], ["winter", "❄️ 冬至"]].forEach(function (p) {
+              var b = Kit.h("button", { type: "button", class: "pbtn blue", testid: "astro-season-" + p[0], text: p[1] });
+              b.addEventListener("click", function () { run.touch(); Kit.sfx.pop(); rState.season = p[0]; drawSeason(); });
+              sBtns[p[0]] = b; sRow.appendChild(b);
+            });
+            ctrlBox.append(Kit.h("div", { class: "phys-lbl", text: "切换地球公转轨道位置（地轴始终倾斜 23.5° 指向北极星）：" }), sRow);
+            function drawSeason() {
+              Object.keys(sBtns).forEach(function (k) { sBtns[k].classList.toggle("on", rState.season === k); });
+              var posMap = { spring: [260, 62], summer: [110, 158], autumn: [260, 254], winter: [410, 158] };
+              var lblMap = { spring: "春分：直射赤道·昼夜平分", summer: "夏至：直射北回归线·北半球昼最长", autumn: "秋分：直射赤道·昼夜平分", winter: "冬至：直射南回归线·北半球昼最短" };
+              var p = posMap[rState.season] || [260, 62];
+              asvg.innerHTML =
+                '<rect x="10" y="10" width="500" height="300" rx="16" fill="#141b38"/>' +
+                '<ellipse cx="260" cy="158" rx="150" ry="96" fill="none" stroke="#475569" stroke-width="2.5" stroke-dasharray="6 5"/>' +
+                '<circle cx="260" cy="158" r="32" fill="#ffd94a" stroke="#ff943b" stroke-width="5"/><text x="260" y="163" text-anchor="middle" font-size="13" font-weight="bold" fill="#8c4308">太阳</text>' +
+                '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="20" fill="#4aa8e0" stroke="#7de08b" stroke-width="3"/>' +
+                '<line x1="' + (p[0] - 10) + '" y1="' + (p[1] + 24) + '" x2="' + (p[0] + 10) + '" y2="' + (p[1] - 24) + '" stroke="#ffe156" stroke-width="3"/>' +
+                '<text x="260" y="294" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">' + lblMap[rState.season] + '</text>';
+              if (rState.season === r.target_season) {
+                unlockQuiz("🌍 " + lblMap[rState.season] + "！请选出四季成因结论！");
+              } else {
+                setAlert("当前公转至" + lblMap[rState.season] + "，继续切换到目标节气观察！", "");
+              }
+            }
+            drawSeason();
+          } else {
+            rState.angle = typeof r.init_angle_deg === "number" ? r.init_angle_deg : 90;
+            rState.aligned = false;
+            var angVal = Kit.h("span", { class: "phys-val", testid: "astro-angle-val" });
+            var angSlider = Kit.h("input", { type: "range", class: "phys-range", min: "0", max: "360", step: "15", value: String(rState.angle), testid: "astro-angle-slider" });
+            var bM = Kit.h("button", { type: "button", class: "pbtn", testid: "astro-angle-minus", text: "⟲ -45°" });
+            var bP = Kit.h("button", { type: "button", class: "pbtn", testid: "astro-angle-plus", text: "⟳ +45°" });
+            var bAlign = Kit.h("button", { type: "button", class: "pbtn blue", testid: "astro-align-btn", text: "🌑 对齐黄白交点：关闭" });
+            ctrlBox.append(
+              Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "月球公转角度（0°初一 → 180°十五）" }), angVal]),
+              angSlider,
+              Kit.h("div", { class: "phys-btn-grid" }, [bM, bP, bAlign])
+            );
+            function drawOrrery() {
+              var phase = evalMoonPhase(rState.angle);
+              var ec = evalEclipse(rState.angle, rState.aligned);
+              rState.phase = phase;
+              rState.eclipse = ec;
+              var pInfo = MOON_PHASE_UI[phase] || { name: phase, desc: "" };
+              angVal.textContent = rState.angle + "° · " + pInfo.name;
+              bAlign.classList.toggle("on", rState.aligned);
+              bAlign.textContent = "🌑 对齐黄白交点：" + (rState.aligned ? "已共线" : "关闭");
+              var rad = (rState.angle * Math.PI) / 180;
+              var ex = 215, ey = 158;
+              var mx = Math.round(ex - Math.cos(rad) * 76);
+              var my = Math.round(ey - Math.sin(rad) * 76);
+              var phaseR = 40;
+              var litSvg = "";
+              if (ec === "lunar_eclipse") {
+                litSvg = '<circle cx="422" cy="142" r="40" fill="#a83232" stroke="#ff7a59" stroke-width="3"/><text x="422" y="205" text-anchor="middle" font-size="13" font-weight="bold" fill="#ff9470">红铜月食!</text>';
+              } else if (ec === "solar_eclipse") {
+                litSvg = '<circle cx="422" cy="142" r="40" fill="#ffd94a"/><circle cx="422" cy="142" r="35" fill="#141b38"/><text x="422" y="205" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffd94a">日全食日冕!</text>';
+              } else if (phase === "full_moon") {
+                litSvg = '<circle cx="422" cy="142" r="' + phaseR + '" fill="#fff2a6"/>';
+              } else if (phase === "new_moon") {
+                litSvg = '<circle cx="422" cy="142" r="' + phaseR + '" fill="#26304d" stroke="#64748b" stroke-width="2"/>';
+              } else if (phase === "first_quarter") {
+                litSvg = '<circle cx="422" cy="142" r="' + phaseR + '" fill="#26304d"/><path d="M422 102 A40 40 0 0 1 422 182 Z" fill="#fff2a6"/>';
+              } else if (phase === "last_quarter") {
+                litSvg = '<circle cx="422" cy="142" r="' + phaseR + '" fill="#26304d"/><path d="M422 102 A40 40 0 0 0 422 182 Z" fill="#fff2a6"/>';
+              } else if (phase === "waxing_crescent") {
+                litSvg = '<circle cx="422" cy="142" r="' + phaseR + '" fill="#26304d"/><path d="M422 102 A40 40 0 0 1 422 182 A20 40 0 0 0 422 102 Z" fill="#fff2a6"/>';
+              } else if (phase === "waning_crescent") {
+                litSvg = '<circle cx="422" cy="142" r="' + phaseR + '" fill="#26304d"/><path d="M422 102 A40 40 0 0 0 422 182 A20 40 0 0 1 422 102 Z" fill="#fff2a6"/>';
+              } else if (phase === "waxing_gibbous") {
+                litSvg = '<circle cx="422" cy="142" r="' + phaseR + '" fill="#fff2a6"/><path d="M422 102 A40 40 0 0 0 422 182 A20 40 0 0 1 422 102 Z" fill="#26304d"/>';
+              } else {
+                litSvg = '<circle cx="422" cy="142" r="' + phaseR + '" fill="#fff2a6"/><path d="M422 102 A40 40 0 0 1 422 182 A20 40 0 0 0 422 102 Z" fill="#26304d"/>';
+              }
+              asvg.innerHTML =
+                '<rect x="10" y="10" width="500" height="300" rx="16" fill="#141b38"/>' +
+                '<circle cx="42" cy="158" r="34" fill="#ffd94a" stroke="#ff943b" stroke-width="4"/><text x="42" y="163" text-anchor="middle" font-size="13" font-weight="bold" fill="#8c4308">太阳</text>' +
+                '<line x1="82" y1="120" x2="132" y2="120" stroke="#ffd94a" stroke-width="2" stroke-dasharray="5 4"/>' +
+                '<line x1="82" y1="158" x2="132" y2="158" stroke="#ffd94a" stroke-width="2" stroke-dasharray="5 4"/>' +
+                '<line x1="82" y1="196" x2="132" y2="196" stroke="#ffd94a" stroke-width="2" stroke-dasharray="5 4"/>' +
+                '<circle cx="' + ex + '" cy="' + ey + '" r="76" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="5 5"/>' +
+                '<circle cx="' + ex + '" cy="' + ey + '" r="22" fill="#4299e1" stroke="#7de08b" stroke-width="3"/><text x="' + ex + '" y="' + (ey + 4) + '" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">地球</text>' +
+                '<circle cx="' + mx + '" cy="' + my + '" r="12" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>' +
+                '<rect x="352" y="64" width="140" height="174" rx="16" fill="#1e2749" stroke="#475569" stroke-width="2"/>' +
+                '<text x="422" y="88" text-anchor="middle" font-size="12" font-weight="bold" fill="#cbd5e1">地球视角月相</text>' +
+                litSvg +
+                '<text x="422" y="226" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff2a6">' + pInfo.name + '</text>' +
+                '<text x="260" y="294" text-anchor="middle" font-size="13" font-weight="bold" fill="#e2e8f0">' + pInfo.desc + '</text>';
+
+              if (r.astro_task === "eclipse") {
+                if (ec === r.expected_eclipse) {
+                  unlockQuiz("🌘 天体三球一线！" + (ec === "solar_eclipse" ? "月球遮挡太阳发生日食" : "地球阴影遮住月球发生月食") + "！请选结论！");
+                } else {
+                  setAlert("调节月球角度到 " + (r.expected_eclipse === "solar_eclipse" ? "0°(日-月-地)" : "180°(日-地-月)") + " 并开启「对齐黄白交点」观察！", "");
+                }
+              } else if (phase === r.expected_phase) {
+                unlockQuiz("🌕 三球仪成功转出「" + pInfo.name + "」！请选出月相规律结论！");
+              } else {
+                setAlert("当前月相：" + pInfo.name + "，继续转动月球寻找目标月相！", "");
+              }
+            }
+            angSlider.addEventListener("input", function () { run.touch(); rState.angle = parseInt(angSlider.value, 10); drawOrrery(); });
+            bM.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.angle = (rState.angle + 315) % 360; angSlider.value = String(rState.angle); drawOrrery(); });
+            bP.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.angle = (rState.angle + 45) % 360; angSlider.value = String(rState.angle); drawOrrery(); });
+            bAlign.addEventListener("click", function () { run.touch(); Kit.sfx.pop(); rState.aligned = !rState.aligned; drawOrrery(); });
+            drawOrrery();
+          }
+        } else if (r.subtype === "water_landform") {
+          if (r.earth_task === "water_cycle") {
+            var orderW = ["evaporation", "condensation", "precipitation", "runoff"];
+            var lblW = { evaporation: "☀️ 蒸发升空", condensation: "☁️ 凝结成云", precipitation: "🌧️ 降雨雪", runoff: "🏞️ 径流入海" };
+            rState.steps = [];
+            var wRow = Kit.h("div", { class: "phys-btn-grid" });
+            ["condensation", "evaporation", "runoff", "precipitation"].forEach(function (st) {
+              var b = Kit.h("button", { type: "button", class: "pbtn blue", testid: "wc-step-" + st, text: lblW[st] });
+              b.addEventListener("click", function () {
+                run.touch();
+                if (st === orderW[rState.steps.length]) {
+                  rState.steps.push(st);
+                  b.classList.add("on");
+                  Kit.sfx.pop();
+                  drawWC();
+                  if (rState.steps.length === 4) unlockQuiz("💧 地球水循环四环节（蒸发→凝结→降水→径流）全部连通！请选结论！");
+                  else setAlert("已完成 " + rState.steps.length + "/4 环节，继续推动下一环节水循环！", "");
+                } else {
+                  Kit.sfx.soft(); Kit.shake(b);
+                  setAlert("水循环顺序不对哦！太阳先晒暖海洋让水蒸发，再高空凝结、降水、径流回海！", "danger");
+                }
+              });
+              wRow.appendChild(b);
+            });
+            ctrlBox.append(Kit.h("div", { class: "phys-lbl", text: "按顺序激活地球水循环 4 个环节：" }), wRow);
+            function drawWC() {
+              var n = rState.steps.length;
+              asvg.innerHTML =
+                '<rect x="10" y="10" width="500" height="300" rx="16" fill="#d9f4ff"/>' +
+                '<polygon points="10,240 160,118 290,240" fill="#77b86a" stroke="#48853e" stroke-width="4"/>' +
+                '<rect x="270" y="232" width="240" height="78" fill="#3aa2e8"/>' +
+                '<circle cx="445" cy="64" r="28" fill="#ffd94a" stroke="#ff943b" stroke-width="4"/>' +
+                (n >= 1 ? '<path d="M390 225 Q390 165 390 120" stroke="#ff943b" stroke-width="6" stroke-dasharray="8 4"/><text x="415" y="176" font-size="13" font-weight="bold" fill="#c95b14">① 蒸发↑</text>' : '') +
+                (n >= 2 ? '<ellipse cx="220" cy="76" rx="68" ry="26" fill="#fff" stroke="#7aa8cc" stroke-width="4"/><text x="220" y="81" text-anchor="middle" font-size="13" font-weight="bold" fill="#2b6794">② 凝结成云</text>' : '') +
+                (n >= 3 ? '<line x1="185" y1="104" x2="175" y2="144" stroke="#3aa2e8" stroke-width="5"/><line x1="225" y1="104" x2="215" y2="144" stroke="#3aa2e8" stroke-width="5"/><text x="155" y="136" font-size="13" font-weight="bold" fill="#1e6ba1">③ 降水↓</text>' : '') +
+                (n >= 4 ? '<path d="M168 178 Q228 216 286 244" fill="none" stroke="#1e88e5" stroke-width="8"/><text x="218" y="256" font-size="13" font-weight="bold" fill="#104e8b">④ 径流汇海 →</text>' : '');
+            }
+            drawWC();
+          } else if (r.earth_task === "erosion") {
+            var it = r.init_terrain || { slope: "gentle", vegetation: "forest", rain: "light" };
+            var tt = r.target_terrain || { slope: "steep", vegetation: "bare", rain: "heavy" };
+            rState.slope = it.slope; rState.vegetation = it.vegetation; rState.rain = it.rain; rState.ran = false;
+            var bSlG = Kit.h("button", { type: "button", class: "pbtn", testid: "ero-slope-gentle", text: "缓坡" });
+            var bSlS = Kit.h("button", { type: "button", class: "pbtn", testid: "ero-slope-steep", text: "陡坡" });
+            var bVgF = Kit.h("button", { type: "button", class: "pbtn green", testid: "ero-veg-forest", text: "🌲 茂密植被" });
+            var bVgB = Kit.h("button", { type: "button", class: "pbtn", testid: "ero-veg-bare", text: "🏜️ 裸露无草" });
+            var bRnL = Kit.h("button", { type: "button", class: "pbtn blue", testid: "ero-rain-light", text: "小雨" });
+            var bRnH = Kit.h("button", { type: "button", class: "pbtn blue", testid: "ero-rain-heavy", text: "⛈️ 暴雨" });
+            var runE = Kit.h("button", { type: "button", class: "pbtn green on", testid: "ero-run-btn", text: "🌧️ 运行降雨侵蚀模拟" });
+            ctrlBox.append(
+              Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "坡度" }), Kit.h("div", { class: "phys-btn-grid" }, [bSlG, bSlS])]),
+              Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "植被" }), Kit.h("div", { class: "phys-btn-grid" }, [bVgF, bVgB])]),
+              Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "雨量" }), Kit.h("div", { class: "phys-btn-grid" }, [bRnL, bRnH])]),
+              runE
+            );
+            function drawEro() {
+              bSlG.classList.toggle("on", rState.slope === "gentle");
+              bSlS.classList.toggle("on", rState.slope === "steep");
+              bVgF.classList.toggle("on", rState.vegetation === "forest");
+              bVgB.classList.toggle("on", rState.vegetation === "bare");
+              bRnL.classList.toggle("on", rState.rain === "light");
+              bRnH.classList.toggle("on", rState.rain === "heavy");
+              var score = (rState.slope === "steep" ? 2 : 0) + (rState.vegetation === "bare" ? 2 : 0) + (rState.rain === "heavy" ? 2 : 0);
+              var lvl = score >= 5 ? "severe" : (score >= 2 ? "moderate" : "minimal");
+              rState.erosion = lvl;
+              var peakY = rState.slope === "steep" ? 72 : 148;
+              var waterCol = lvl === "severe" ? "#9e6b3b" : (lvl === "moderate" ? "#c2a26b" : "#5cc4f5");
+              var trees = rState.vegetation === "forest"
+                ? '<circle cx="110" cy="' + (peakY + 14) + '" r="22" fill="#3da34d"/><circle cx="180" cy="' + (peakY + 46) + '" r="22" fill="#4bbd5c"/><circle cx="250" cy="' + (peakY + 78) + '" r="22" fill="#3da34d"/>'
+                : '';
+              asvg.innerHTML =
+                '<rect x="10" y="10" width="500" height="300" rx="16" fill="#e6f5ff"/>' +
+                '<polygon points="30,' + peakY + ' 330,248 30,248" fill="#c79558" stroke="#8c5b2b" stroke-width="4"/>' +
+                trees +
+                '<rect x="330" y="190" width="144" height="62" rx="10" fill="' + (rState.ran ? waterCol : "#e2f2fc") + '" stroke="#5a88ad" stroke-width="4"/>' +
+                '<text x="402" y="226" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">' + (rState.ran ? (lvl === "severe" ? "严重泥沙流失!" : (lvl === "moderate" ? "中度浑浊" : "清水保土良好!")) : "集水槽") + '</text>' +
+                '<text x="260" y="286" text-anchor="middle" font-size="14" font-weight="bold" fill="#4a3423">植物根系固土护坡，陡坡裸地遇暴雨最易水土流失</text>';
+            }
+            bSlG.addEventListener("click", function () { run.touch(); rState.slope = "gentle"; rState.ran = false; drawEro(); });
+            bSlS.addEventListener("click", function () { run.touch(); rState.slope = "steep"; rState.ran = false; drawEro(); });
+            bVgF.addEventListener("click", function () { run.touch(); rState.vegetation = "forest"; rState.ran = false; drawEro(); });
+            bVgB.addEventListener("click", function () { run.touch(); rState.vegetation = "bare"; rState.ran = false; drawEro(); });
+            bRnL.addEventListener("click", function () { run.touch(); rState.rain = "light"; rState.ran = false; drawEro(); });
+            bRnH.addEventListener("click", function () { run.touch(); rState.rain = "heavy"; rState.ran = false; drawEro(); });
+            runE.addEventListener("click", function () {
+              run.touch(); Kit.sfx.pop(); rState.ran = true; drawEro();
+              if (rState.slope === tt.slope && rState.vegetation === tt.vegetation && rState.rain === tt.rain) {
+                unlockQuiz("🌧️ 侵蚀实验数据已测得（强度：" + rState.erosion + "）！请选择结论！");
+              } else {
+                setAlert("已测得一组对照侵蚀数据，按题目设置坡度/植被/雨量再测！", "");
+              }
+            });
+            drawEro();
+          } else {
+            /* tectonic */
+            rState.triggered = false;
+            var evNames = { earthquake: "🌋 触发板块挤压地震断层", volcano: "🌋 触发地幔岩浆火山喷发", river_deposition: "🏞️ 触发长年河水泥沙沉积", wind_weathering: "💨 触发长年风沙磨蚀雅丹地貌" };
+            var tBtn = Kit.h("button", { type: "button", class: "pbtn danger on", testid: "tec-trigger-btn", text: evNames[r.tectonic_event] || "启动地貌演变模拟" });
+            ctrlBox.append(Kit.h("div", { class: "phys-lbl", text: "点击观察地球内部力量（剧烈快速）与外部力量（缓慢持久）：" }), tBtn);
+            function drawTec() {
+              var ev = r.tectonic_event || "volcano";
+              var fast = ev === "earthquake" || ev === "volcano";
+              var scene = "";
+              if (ev === "volcano") {
+                scene = '<polygon points="150,248 260,104 370,248" fill="#7d6452" stroke="#4a382b" stroke-width="4"/>' + (rState.triggered ? '<path d="M242 128 Q260 40 278 128 Z" fill="#ff5722"/><circle cx="240" cy="70" r="10" fill="#ff9800"/><circle cx="285" cy="64" r="12" fill="#ff5722"/>' : '');
+              } else if (ev === "earthquake") {
+                var shift = rState.triggered ? -28 : 0;
+                scene = '<rect x="50" y="160" width="206" height="86" fill="#c79558" stroke="#6b4a26" stroke-width="4"/><rect x="260" y="' + (160 + shift) + '" width="206" height="86" fill="#a87943" stroke="#6b4a26" stroke-width="4"/>' + (rState.triggered ? '<path d="M258 118 L248 168 L266 212 L254 252" stroke="#ff3b3b" stroke-width="6" fill="none"/>' : '');
+              } else {
+                scene = '<rect x="40" y="190" width="440" height="58" rx="10" fill="#d9b47a"/>' + (rState.triggered ? '<polygon points="210,190 360,190 320,148 240,148" fill="#c29452" stroke="#8c622b" stroke-width="4"/>' : '');
+              }
+              asvg.innerHTML =
+                '<rect x="10" y="10" width="500" height="300" rx="16" fill="#eef6ff"/>' + scene +
+                '<text x="260" y="286" text-anchor="middle" font-size="14" font-weight="bold" fill="#4a3423">' + (rState.triggered ? (fast ? "地球内部能量瞬间释放，剧烈迅速改变地表！" : "风与流水经年累月侵蚀沉积，缓慢塑造地表！") : "点击按钮启动地貌演化模拟") + '</text>';
+            }
+            tBtn.addEventListener("click", function () {
+              run.touch(); Kit.sfx.pop(); rState.triggered = true; drawTec();
+              unlockQuiz("🌍 地貌演化模拟完成！区分内外力变化快慢并选出结论！");
+            });
+            drawTec();
+          }
+        } else {
+          /* rock_soil */
+          if (r.geo_task === "mineral_test") {
+            var mInfo = MINERAL_UI[r.mineral] || MINERAL_UI.quartz;
+            rState.usedTool = null;
+            var toolRow = Kit.h("div", { class: "phys-btn-grid" });
+            ["fingernail", "copper_coin", "steel_knife", "streak_plate"].forEach(function (tk) {
+              var tInfo = SCRATCH_TOOL_UI[tk];
+              var b = Kit.h("button", { type: "button", class: "pbtn blue", testid: "geo-tool-" + tk, text: tInfo.name });
+              b.addEventListener("click", function () {
+                run.touch(); Kit.sfx.pop();
+                rState.usedTool = tk;
+                drawMin();
+                if (tk === r.test_tool) {
+                  unlockQuiz("🪨 矿物实测完成（" + mInfo.name + " · " + tInfo.name + "）！请选出鉴定结论！");
+                } else {
+                  setAlert("已用「" + tInfo.name + "」测试，请再用题目指定的工具「" + (SCRATCH_TOOL_UI[r.test_tool] ? SCRATCH_TOOL_UI[r.test_tool].name : r.test_tool) + "」检验！", "");
+                }
+              });
+              toolRow.appendChild(b);
+            });
+            ctrlBox.append(Kit.h("div", { class: "phys-lbl", text: "选择鉴定工具划刻「" + mInfo.name + "」标本：" }), toolRow);
+            function drawMin() {
+              var tk = rState.usedTool;
+              var resTxt = "请选择右侧工具进行硬度刻划或白瓷板条痕测试";
+              var markSvg = "";
+              if (tk === "streak_plate") {
+                resTxt = "白瓷板条痕颜色：" + mInfo.streak + "（条痕比外表颜色更可靠！）";
+                markSvg = '<rect x="310" y="106" width="150" height="96" rx="12" fill="#fff" stroke="#94a3b8" stroke-width="4"/><line x1="335" y1="154" x2="435" y2="154" stroke="' + (mInfo.streak === "樱红色" ? "#b82c26" : (mInfo.streak === "绿黑色" ? "#26382e" : "#cbd5e1")) + '" stroke-width="12" stroke-linecap="round"/>';
+              } else if (tk) {
+                var sc = SCRATCH_TOOL_UI[tk].mohs >= mInfo.mohs;
+                resTxt = SCRATCH_TOOL_UI[tk].name + (sc ? " 刻出了明显划痕！（矿物较软，莫氏硬度 " + mInfo.mohs + "）" : " 刻不动、无划痕！（矿物更硬，莫氏硬度 " + mInfo.mohs + "）");
+                if (sc) markSvg = '<line x1="150" y1="126" x2="220" y2="178" stroke="#fff" stroke-width="5" stroke-linecap="round"/>';
+              }
+              asvg.innerHTML =
+                '<rect x="10" y="10" width="500" height="300" rx="16" fill="#f7f4ed"/>' +
+                '<polygon points="118,200 142,108 228,104 256,184 190,222" fill="' + mInfo.col + '" stroke="#5a5248" stroke-width="4"/>' +
+                '<text x="186" y="168" text-anchor="middle" font-size="16" font-weight="bold" fill="#2c2420">' + mInfo.name + '</text>' +
+                markSvg +
+                '<text x="260" y="274" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#4a3423">' + resTxt + '</text>';
+            }
+            drawMin();
+          } else {
+            /* soil_percolation */
+            rState.poured = false;
+            var pourBtn = Kit.h("button", { type: "button", class: "pbtn blue on", testid: "soil-pour-btn", text: "💧 同时向三种土壤倒入 100mL 水" });
+            ctrlBox.append(Kit.h("div", { class: "phys-lbl", text: "控制等量水与等量土壤，对比渗水快慢与保水能力：" }), pourBtn);
+            function drawSoil() {
+              var cols = [
+                { id: "sandy", name: "沙质土", x: 100, drain: 82, col: "#e0be7b" },
+                { id: "loam", name: "壤土", x: 260, drain: 54, col: "#9e6d3b" },
+                { id: "clay", name: "黏质土", x: 420, drain: 20, col: "#6e4e35" }
+              ];
+              var html = '<rect x="10" y="10" width="500" height="300" rx="16" fill="#f3f9fc"/>';
+              cols.forEach(function (c) {
+                var h = rState.poured ? Math.round(c.drain * 0.95) : 0;
+                html += '<polygon points="' + (c.x - 42) + ',52 ' + (c.x + 42) + ',52 ' + (c.x + 14) + ',126 ' + (c.x - 14) + ',126" fill="' + c.col + '" stroke="#5a4534" stroke-width="3"/>';
+                html += '<text x="' + c.x + '" y="42" text-anchor="middle" font-size="14" font-weight="bold" fill="#4a3423">' + c.name + '</text>';
+                html += '<rect x="' + (c.x - 28) + '" y="148" width="56" height="96" rx="8" fill="#fff" stroke="#6aa9cc" stroke-width="3"/>';
+                if (h > 0) html += '<rect x="' + (c.x - 24) + '" y="' + (240 - h) + '" width="48" height="' + h + '" rx="5" fill="#4cbdf0"/>';
+                html += '<text x="' + c.x + '" y="268" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e5c82">' + (rState.poured ? ("渗出 " + c.drain + " mL") : "待倒水") + '</text>';
+              });
+              asvg.innerHTML = html;
+            }
+            pourBtn.addEventListener("click", function () {
+              run.touch(); Kit.sfx.pop(); rState.poured = true; drawSoil();
+              unlockQuiz("💧 土壤渗水对比完成：沙质土(82mL) > 壤土(54mL) > 黏质土(20mL)！请选结论！");
+            });
+            drawSoil();
+          }
+        }
+      }
+
+      /* ---------- 8) eng_iter_lab（工程结构承重、净水过滤与保温杯迭代闭环） ---------- */
+      else if (cfg.lab === "eng_iter_lab") {
+        var esvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        esvg.setAttribute("viewBox", "0 0 520 320");
+        esvg.setAttribute("class", "phys-svg");
+        stage.append(esvg, alertEl);
+
+        if (r.subtype === "bridge_truss") {
+          var id = r.init_design || { structure: "flat", material: "paper", brace: "none" };
+          rState.structure = id.structure || "flat";
+          rState.material = id.material || "paper";
+          rState.brace = id.brace || "none";
+          rState.iterations = 0;
+          rState.firstResult = null;
+          rState.lastResult = null;
+          rState.sawFailure = false;
+
+          var sBtns = {}, mBtns = {}, bBtns = {};
+          var sRow = Kit.h("div", { class: "phys-btn-grid" });
+          var mRow = Kit.h("div", { class: "phys-btn-grid" });
+          var bRow = Kit.h("div", { class: "phys-btn-grid" });
+          [["flat", "平板梁(¥4)"], ["arch", "拱形桥(¥8)"], ["truss", "△三角桁架(¥10)"]].forEach(function (p) {
+            var b = Kit.h("button", { type: "button", class: "pbtn blue", testid: "eng-struct-" + p[0], text: p[1] });
+            b.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.structure = p[0]; drawBridge(); });
+            sBtns[p[0]] = b; sRow.appendChild(b);
+          });
+          [["paper", "卡纸(¥2)"], ["wood", "木条(¥6)"], ["steel", "铝材(¥12)"]].forEach(function (p) {
+            var b = Kit.h("button", { type: "button", class: "pbtn", testid: "eng-mat-" + p[0], text: p[1] });
+            b.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.material = p[0]; drawBridge(); });
+            mBtns[p[0]] = b; mRow.appendChild(b);
+          });
+          [["none", "无斜撑(¥0)"], ["tri_brace", "三角斜撑(¥4)"]].forEach(function (p) {
+            var b = Kit.h("button", { type: "button", class: "pbtn green", testid: "eng-brace-" + p[0], text: p[1] });
+            b.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.brace = p[0]; drawBridge(); });
+            bBtns[p[0]] = b; bRow.appendChild(b);
+          });
+          var testBtn = Kit.h("button", { type: "button", class: "pbtn on", testid: "eng-test-btn", text: "🧪 第 1 步：测试当前原型承重" });
+          ctrlBox.append(
+            Kit.h("div", { class: "phys-lbl", text: "工程指标：承重 ≥ " + r.target_load_kg + " kg 且 成本 ≤ ¥" + r.max_budget }),
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "结构" }), sRow]),
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "材料" }), mRow]),
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "加固" }), bRow]),
+            testBtn
+          );
+
+          function drawBridge() {
+            Object.keys(sBtns).forEach(function (k) { sBtns[k].classList.toggle("on", rState.structure === k); });
+            Object.keys(mBtns).forEach(function (k) { mBtns[k].classList.toggle("on", rState.material === k); });
+            Object.keys(bBtns).forEach(function (k) { bBtns[k].classList.toggle("on", rState.brace === k); });
+            var cur = evalBridgeProto(rState.structure, rState.material, rState.brace);
+            var passed = rState.lastResult && rState.lastResult.load_kg >= r.target_load_kg && rState.lastResult.cost <= r.max_budget;
+            var matCol = rState.material === "steel" ? "#7c8ea3" : (rState.material === "wood" ? "#c98b44" : "#f0d8a8");
+            var sag = (rState.lastResult && !passed && rState.lastResult.load_kg < r.target_load_kg) ? 26 : 0;
+            var deckSvg = '<path d="M90 176 Q260 ' + (176 + sag) + ' 430 176" fill="none" stroke="' + matCol + '" stroke-width="14" stroke-linecap="round"/>';
+            var extraSvg = "";
+            if (rState.structure === "arch") {
+              extraSvg = '<path d="M96 226 Q260 118 424 226" fill="none" stroke="' + matCol + '" stroke-width="10"/>';
+            } else if (rState.structure === "truss") {
+              extraSvg = '<polyline points="94,174 150,114 205,174 260,114 315,174 370,114 426,174" fill="none" stroke="' + matCol + '" stroke-width="7"/><line x1="150" y1="114" x2="370" y2="114" stroke="' + matCol + '" stroke-width="7"/>';
+            }
+            if (rState.brace === "tri_brace") {
+              extraSvg += '<line x1="96" y1="226" x2="170" y2="176" stroke="#ff943b" stroke-width="6"/><line x1="424" y1="226" x2="350" y2="176" stroke="#ff943b" stroke-width="6"/>';
+            }
+            var iterTxt = rState.iterations === 0
+              ? ("待测试 · 当前预估成本 ¥" + cur.cost + "（目标承重 ≥" + r.target_load_kg + "kg）")
+              : ("第" + rState.iterations + "轮实测：承重 " + rState.lastResult.load_kg + "kg / 成本 ¥" + rState.lastResult.cost + (rState.firstResult ? ("（初版仅 " + rState.firstResult.load_kg + "kg）") : ""));
+            esvg.innerHTML =
+              '<rect x="10" y="10" width="500" height="300" rx="16" fill="#eef7ff"/>' +
+              '<rect x="24" y="174" width="72" height="104" rx="8" fill="#8b6b4a"/><rect x="424" y="174" width="72" height="104" rx="8" fill="#8b6b4a"/>' +
+              '<rect x="96" y="246" width="328" height="32" fill="#52b8ec"/>' +
+              extraSvg + deckSvg +
+              '<rect x="234" y="' + (136 + sag) + '" width="52" height="36" rx="6" fill="' + (passed ? "#52ba5b" : "#ff6b6b") + '" stroke="#4a3423" stroke-width="3"/>' +
+              '<text x="260" y="' + (159 + sag) + '" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">' + r.target_load_kg + 'kg</text>' +
+              '<text x="260" y="44" text-anchor="middle" font-size="14" font-weight="bold" fill="' + (passed ? "#1e7a32" : "#b82c26") + '">' + iterTxt + '</text>';
+          }
+          testBtn.addEventListener("click", function () {
+            run.touch(); Kit.sfx.pop();
+            rState.iterations += 1;
+            var res = evalBridgeProto(rState.structure, rState.material, rState.brace);
+            if (!rState.firstResult) rState.firstResult = res;
+            rState.lastResult = res;
+            testBtn.textContent = "🧪 复测迭代原型（第 " + (rState.iterations + 1) + " 轮）";
+            drawBridge();
+            var okLoad = res.load_kg >= r.target_load_kg;
+            var okCost = res.cost <= r.max_budget;
+            if (!okLoad || !okCost) {
+              rState.sawFailure = true;
+              var reason = !okLoad
+                ? ("发现弱点：实测承重 " + res.load_kg + "kg < 目标 " + r.target_load_kg + "kg，桥体弯折！改用三角形桁架或加斜撑再复测！")
+                : ("发现弱点：成本 ¥" + res.cost + " 超出预算 ¥" + r.max_budget + "！请换更经济的结构/材料再复测！");
+              setAlert("第" + rState.iterations + "轮测试未达标 · " + reason, "danger");
+            } else {
+              unlockQuiz("🎉 工程迭代达标（第" + rState.iterations + "轮：承重 " + res.load_kg + "kg ≥ " + r.target_load_kg + "kg，成本 ¥" + res.cost + " ≤ ¥" + r.max_budget + "）！请选结论！");
+            }
+          });
+          drawBridge();
+        } else if (r.subtype === "water_filter") {
+          var initL = (r.init_layers || ["cotton", "fine_sand", "pebbles"]).slice();
+          var poolL = ["pebbles", "coarse_sand", "charcoal", "fine_sand", "cotton"];
+          rState.layers = initL.slice();
+          rState.iterations = 0;
+          rState.firstResult = null;
+          rState.lastResult = null;
+          rState.sawFailure = false;
+
+          var layerListEl = Kit.h("div", { class: "phys-btn-grid", testid: "eng-filter-stack" });
+          var pickRow = Kit.h("div", { class: "phys-btn-grid" });
+          var clearBtn = Kit.h("button", { type: "button", class: "pbtn", testid: "eng-filter-clear", text: "🗑️ 清空重排滤层" });
+          var testBtn2 = Kit.h("button", { type: "button", class: "pbtn on", testid: "eng-test-btn", text: "💧 第 1 步：倒入浑水测试" });
+
+          poolL.forEach(function (lk) {
+            var info = FILTER_UI[lk];
+            var b = Kit.h("button", { type: "button", class: "pbtn blue", testid: "eng-layer-pick-" + lk, text: "+ " + info.name });
+            b.addEventListener("click", function () {
+              run.touch(); Kit.sfx.tap();
+              if (rState.layers.indexOf(lk) >= 0) {
+                setAlert(info.name + "已在滤筒里，可点「清空重排」按由上到下顺序重新装填！", "");
+                return;
+              }
+              if (rState.layers.length < 5) {
+                rState.layers.push(lk);
+                drawFilter();
+              }
+            });
+            pickRow.appendChild(b);
+          });
+          clearBtn.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.layers = []; drawFilter(); });
+
+          ctrlBox.append(
+            Kit.h("div", { class: "phys-lbl", text: "指标：澄澈度 ≥ " + (r.target_clarity_pct || 85) + "%" + (r.require_odor_free ? " + 活性炭除味" : "") + "（由上→下装填）" }),
+            layerListEl,
+            pickRow,
+            Kit.h("div", { class: "phys-btn-grid" }, [clearBtn, testBtn2])
+          );
+
+          function drawFilter() {
+            layerListEl.innerHTML = "";
+            rState.layers.forEach(function (lk, idx) {
+              var info = FILTER_UI[lk] || { name: lk };
+              layerListEl.appendChild(Kit.h("span", { class: "phys-chip", text: (idx + 1) + "." + info.name }));
+            });
+            var effCol = "#8c6239";
+            if (rState.lastResult) {
+              effCol = rState.lastResult.clarity_pct >= (r.target_clarity_pct || 85) ? "#52d1f7" : "#a87e4c";
+            }
+            var laySvg = "";
+            var n = Math.max(1, rState.layers.length);
+            var hEach = Math.min(34, Math.floor(132 / n));
+            rState.layers.forEach(function (lk, idx) {
+              var info = FILTER_UI[lk] || { name: lk, col: "#ccc" };
+              var y = 66 + idx * hEach;
+              laySvg += '<rect x="176" y="' + y + '" width="168" height="' + (hEach - 2) + '" rx="6" fill="' + info.col + '" stroke="#5a6573" stroke-width="2"/>';
+              laySvg += '<text x="260" y="' + (y + Math.floor(hEach / 2) + 4) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="' + (lk === "charcoal" ? "#fff" : "#3a2e22") + '">' + (idx + 1) + ". " + info.name + " (" + info.desc + ")</text>";
+            });
+            var statTxt = rState.lastResult
+              ? ("第" + rState.iterations + "轮实测：澄澈度 " + rState.lastResult.clarity_pct + "%" + (rState.lastResult.odor_removed ? " · 已除味" : " · 仍有异味") + (rState.lastResult.clogged ? " · 顶层堵塞!" : ""))
+              : "由上到下装填滤材（至少 3 层），点击倒水实测";
+            esvg.innerHTML =
+              '<rect x="10" y="10" width="500" height="300" rx="16" fill="#eef9ff"/>' +
+              '<rect x="170" y="58" width="180" height="148" rx="14" fill="#fff" stroke="#4da6d9" stroke-width="4"/>' +
+              laySvg +
+              '<rect x="196" y="218" width="128" height="58" rx="10" fill="#fff" stroke="#4da6d9" stroke-width="4"/>' +
+              '<rect x="202" y="238" width="116" height="32" rx="6" fill="' + effCol + '"/>' +
+              '<text x="260" y="38" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#1e5c82">' + statTxt + '</text>';
+          }
+          testBtn2.addEventListener("click", function () {
+            run.touch(); Kit.sfx.pop();
+            if (rState.layers.length < 3) {
+              setAlert("请至少由上到下装填 3 层过滤材料后再倒水测试！", "danger");
+              return;
+            }
+            rState.iterations += 1;
+            var res = evalWaterFilter(rState.layers);
+            if (!rState.firstResult) rState.firstResult = res;
+            rState.lastResult = res;
+            testBtn2.textContent = "💧 复测净水原型（第 " + (rState.iterations + 1) + " 轮）";
+            drawFilter();
+            var reqC = r.target_clarity_pct || 85;
+            var ok = res.clarity_pct >= reqC && !res.clogged && !res.leaking_sand && (!r.require_odor_free || res.odor_removed);
+            if (!ok) {
+              rState.sawFailure = true;
+              var why = res.clogged ? "细沙或脱脂棉放顶层立刻被泥块堵塞！" : (res.leaking_sand ? "最底层未垫脱脂棉导致漏沙！" : (r.require_odor_free && !res.odor_removed ? "缺少活性炭吸附色素与异味！" : "粗细顺序倒置，应自上而下由粗到细！"));
+              setAlert("第" + rState.iterations + "轮未达标（澄澈度 " + res.clarity_pct + "%）：" + why + " 请清空重排再复测！", "danger");
+            } else {
+              unlockQuiz("🎉 净水迭代成功（第" + rState.iterations + "轮：澄澈度 " + res.clarity_pct + "% ≥ " + reqC + "%）！请选出净水原理结论！");
+            }
+          });
+          drawFilter();
+        } else {
+          /* thermos_proto */
+          var itm = r.init_thermos || { shell: "metal", insulation: "air", lid: "open" };
+          rState.shell = itm.shell; rState.insulation = itm.insulation; rState.lid = itm.lid;
+          rState.iterations = 0; rState.firstResult = null; rState.lastResult = null; rState.sawFailure = false;
+
+          var shBtns = {}, inBtns = {}, ldBtns = {};
+          var shRow = Kit.h("div", { class: "phys-btn-grid" });
+          var inRow = Kit.h("div", { class: "phys-btn-grid" });
+          var ldRow = Kit.h("div", { class: "phys-btn-grid" });
+          [["metal", "金属壳(¥8)"], ["plastic", "塑料壳(¥4)"], ["wood", "木壳(¥6)"]].forEach(function (p) {
+            var b = Kit.h("button", { type: "button", class: "pbtn", testid: "eng-shell-" + p[0], text: p[1] });
+            b.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.shell = p[0]; drawThermos(); });
+            shBtns[p[0]] = b; shRow.appendChild(b);
+          });
+          [["air", "单层空气(¥2)"], ["foam", "泡沫夹层(¥5)"], ["vacuum", "双层真空(¥11)"]].forEach(function (p) {
+            var b = Kit.h("button", { type: "button", class: "pbtn blue", testid: "eng-insul-" + p[0], text: p[1] });
+            b.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.insulation = p[0]; drawThermos(); });
+            inBtns[p[0]] = b; inRow.appendChild(b);
+          });
+          [["open", "无盖(¥0)"], ["loose", "普通盖(¥2)"], ["sealed", "密封盖(¥5)"]].forEach(function (p) {
+            var b = Kit.h("button", { type: "button", class: "pbtn green", testid: "eng-lid-" + p[0], text: p[1] });
+            b.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.lid = p[0]; drawThermos(); });
+            ldBtns[p[0]] = b; ldRow.appendChild(b);
+          });
+          var testBtn3 = Kit.h("button", { type: "button", class: "pbtn on", testid: "eng-test-btn", text: "🌡️ 第 1 步：测 30 分钟降温曲线" });
+          ctrlBox.append(
+            Kit.h("div", { class: "phys-lbl", text: "指标：30分钟后水温 ≥ " + r.target_temp_30min_c + "℃ 且 成本 ≤ ¥" + r.max_budget }),
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "外壳" }), shRow]),
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "夹层" }), inRow]),
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "杯盖" }), ldRow]),
+            testBtn3
+          );
+          function drawThermos() {
+            Object.keys(shBtns).forEach(function (k) { shBtns[k].classList.toggle("on", rState.shell === k); });
+            Object.keys(inBtns).forEach(function (k) { inBtns[k].classList.toggle("on", rState.insulation === k); });
+            Object.keys(ldBtns).forEach(function (k) { ldBtns[k].classList.toggle("on", rState.lid === k); });
+            var cur = evalThermosProto(rState.shell, rState.insulation, rState.lid);
+            function yForT(t) { return Math.round(240 - ((t - 20) / 80) * 165); }
+            var targetY = yForT(r.target_temp_30min_c);
+            var curve1 = rState.firstResult
+              ? '<polyline points="210,' + yForT(90) + ' 310,' + yForT(90 - rState.firstResult.temp_drop_c * 0.45) + ' 455,' + yForT(rState.firstResult.temp_30min_c) + '" fill="none" stroke="#94a3b8" stroke-width="3.5" stroke-dasharray="7 5"/>'
+              : '';
+            var curve2 = rState.lastResult
+              ? '<polyline points="210,' + yForT(90) + ' 310,' + yForT(90 - rState.lastResult.temp_drop_c * 0.45) + ' 455,' + yForT(rState.lastResult.temp_30min_c) + '" fill="none" stroke="' + (rState.lastResult.temp_30min_c >= r.target_temp_30min_c && rState.lastResult.cost <= r.max_budget ? "#2f9e44" : "#ff5c5c") + '" stroke-width="5"/>'
+              : '';
+            esvg.innerHTML =
+              '<rect x="10" y="10" width="500" height="300" rx="16" fill="#fffaf0"/>' +
+              '<rect x="52" y="96" width="96" height="148" rx="16" fill="' + (rState.shell === "metal" ? "#b8c7d9" : (rState.shell === "wood" ? "#c98b44" : "#80d4f7")) + '" stroke="#5a4534" stroke-width="4"/>' +
+              '<rect x="68" y="114" width="64" height="114" rx="10" fill="#ff9466"/>' +
+              (rState.lid !== "open" ? '<rect x="46" y="76" width="108" height="22" rx="8" fill="' + (rState.lid === "sealed" ? "#2f9e44" : "#f0b43c") + '"/>' : '') +
+              '<rect x="195" y="64" width="286" height="190" rx="12" fill="#fff" stroke="#d8c39e" stroke-width="3"/>' +
+              '<line x1="205" y1="' + targetY + '" x2="470" y2="' + targetY + '" stroke="#52ba5b" stroke-width="2" stroke-dasharray="6 4"/>' +
+              '<text x="468" y="' + (targetY - 5) + '" text-anchor="end" font-size="11" font-weight="bold" fill="#2d7a37">目标线 ' + r.target_temp_30min_c + '℃</text>' +
+              curve1 + curve2 +
+              '<text x="338" y="44" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#4a3423">' +
+                (rState.lastResult ? ("第" + rState.iterations + "轮：30分水温 " + rState.lastResult.temp_30min_c + "℃ · 成本 ¥" + rState.lastResult.cost) : ("待测 · 当前方案成本 ¥" + cur.cost)) +
+              '</text>';
+          }
+          testBtn3.addEventListener("click", function () {
+            run.touch(); Kit.sfx.pop();
+            rState.iterations += 1;
+            var res = evalThermosProto(rState.shell, rState.insulation, rState.lid);
+            if (!rState.firstResult) rState.firstResult = res;
+            rState.lastResult = res;
+            testBtn3.textContent = "🌡️ 复测降温曲线（第 " + (rState.iterations + 1) + " 轮）";
+            drawThermos();
+            var okT = res.temp_30min_c >= r.target_temp_30min_c;
+            var okC = res.cost <= r.max_budget;
+            if (!okT || !okC) {
+              rState.sawFailure = true;
+              var why = !okT ? ("30分钟水温跌至 " + res.temp_30min_c + "℃ < " + r.target_temp_30min_c + "℃（散热过快，升级密封盖或隔热夹层！）") : ("成本 ¥" + res.cost + " 超过预算 ¥" + r.max_budget + "！");
+              setAlert("第" + rState.iterations + "轮未达标：" + why, "danger");
+            } else {
+              unlockQuiz("🎉 保温杯迭代达标（第" + rState.iterations + "轮：" + res.temp_30min_c + "℃ ≥ " + r.target_temp_30min_c + "℃，成本 ¥" + res.cost + "）！请选结论！");
+            }
+          });
+          drawThermos();
+        }
+      }
     }
 
     renderRound();
@@ -3135,7 +4397,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     bar.appendChild(voiceCueEl);
     main.appendChild(Kit.h("div", { class: "lab-shell" }, [wrap, bar]));
 
-    if (PHYSICS_LABS[cfg.lab]) {
+    if (PHYSICS_LABS[cfg.lab] || LIFE_EARTH_LABS[cfg.lab]) {
       mountPhysicsLab(wrap, actions);
       stepTotal = Math.max(1, cfg.rounds.length || LAB_META[cfg.lab].steps);
     } else {

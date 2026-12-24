@@ -103,5 +103,77 @@
         }
       ]
     }
+  },
+  {
+    "name": "植物生长与生态食物网实验室（G2/G5）",
+    "args": {
+      "title": "草原食物链连线台",
+      "theme": "meadow",
+      "lab": "plant_eco_lab",
+      "intro": "按被吃者指向捕食者的能量流向，连接草原生态食物链！",
+      "takeaway": "食物链从绿色植物生产者开始，箭头由被吃者指向捕食者代表能量流动方向！",
+      "rounds": [
+        {
+          "subtype": "food_web",
+          "eco_task": "build_chain",
+          "habitat": "grassland",
+          "species_pool": ["fox", "grass", "eagle", "rabbit"],
+          "expected_chain": ["grass", "rabbit", "fox", "eagle"],
+          "prompt": "按能量流动方向依次连接青草、野兔、狐狸和老鹰！",
+          "answer": "青草 → 野兔 → 狐狸 → 老鹰",
+          "choices": ["青草 → 野兔 → 狐狸 → 老鹰", "老鹰 → 狐狸 → 野兔 → 青草"],
+          "hint": "从生产者青草开始，依次点吃它的动物！",
+          "explanation": "能量沿着 青草→野兔→狐狸→老鹰 逐级流动！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "日地月三球仪：月相盈亏观测舱（G3）",
+    "args": {
+      "title": "日地月三球仪",
+      "theme": "night",
+      "lab": "astro_earth_lab",
+      "intro": "转动月球公转角度，实时观察初一到十五月相盈亏变化！",
+      "takeaway": "月球绕地公转导致亮面朝向变化，180° 时出现满月！",
+      "rounds": [
+        {
+          "subtype": "moon_orrery",
+          "astro_task": "phase",
+          "init_angle_deg": 90,
+          "target_angle_deg": 180,
+          "expected_phase": "full_moon",
+          "prompt": "把月球转到 180°，地球视角看到的农历十五月相是什么？",
+          "answer": "满月（望）",
+          "choices": ["新月", "满月（望）", "上弦月"],
+          "hint": "拖动滑块把公转角度转到 180°！",
+          "explanation": "180° 时月球面向地球的整个半球都被太阳照亮，呈现满月！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "三角形桁架桥承重原型迭代工坊（G4–G5）",
+    "args": {
+      "title": "桁架桥承重工坊",
+      "theme": "meadow",
+      "lab": "eng_iter_lab",
+      "intro": "先测试初版平板桥发现弯折弱点，再改用三角形桁架迭代升级！",
+      "takeaway": "三角形具有卓越稳定性，通过测试发现弱点并迭代改进就能显著提升桥梁承重！",
+      "rounds": [
+        {
+          "subtype": "bridge_truss",
+          "init_design": { "structure": "flat", "material": "paper", "brace": "none" },
+          "solution_design": { "structure": "truss", "material": "paper", "brace": "tri_brace" },
+          "target_load_kg": 18,
+          "max_budget": 18,
+          "prompt": "先测初版平板纸桥(4kg)发现弱点，再迭代升级达到承重 ≥18kg 且成本 ≤¥18！",
+          "answer": "改用三角形桁架并加三角斜撑，承重升至 18kg",
+          "choices": ["改用三角形桁架并加三角斜撑，承重升至 18kg", "改变形状对承重没帮助"],
+          "hint": "先测初版发现弯折，再选△三角桁架与三角斜撑复测！",
+          "explanation": "三角形结构分散荷载，让同样轻薄的卡纸承重提升 4 倍以上！"
+        }
+      ]
+    }
   }
 ]

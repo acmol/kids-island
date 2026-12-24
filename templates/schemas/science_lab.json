@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kids-island.local/schemas/science_lab.json",
   "title": "science_lab 模板参数",
-  "description": "动手科普与小学物理电路实验台模板：100% 向后兼容 15 种 K–G2 幼儿动手科普实验，并扩展 4 种 G3–G5 物理与电路控制变量实验室（水三态与热传递、串并联电路与导体绝缘体、声光影光学与振动、杠杆力矩与简单机械）。",
+  "description": "动手科普、小学物理电路与生命地宇工程实验台模板：100% 向后兼容 15 种 K–G2 幼儿动手科普实验与 4 种 #853 G3–G5 物理电路实验室，并扩展 4 种 G2–G5 生命、地球宇宙与工程迭代实验室（植物生长与食物网、人体系统与生命周期、月相三球仪与岩石水循环、桥梁净水保温工程原型迭代）。",
   "type": "object",
   "additionalProperties": false,
   "required": ["lab"],
@@ -30,7 +30,11 @@
         "thermal_states",
         "circuit_bench",
         "optics_sound",
-        "lever_mechanics"
+        "lever_mechanics",
+        "plant_eco_lab",
+        "body_lifecycle_lab",
+        "astro_earth_lab",
+        "eng_iter_lab"
       ]
     },
     "intro": { "type": "string", "maxLength": 160 },
@@ -61,7 +65,18 @@
               "prism_dispersion",
               "sound_string",
               "lever_balance",
-              "pulley_slope"
+              "pulley_slope",
+              "plant_growth",
+              "magnet_explore",
+              "food_web",
+              "human_system",
+              "animal_lifecycle",
+              "moon_orrery",
+              "water_landform",
+              "rock_soil",
+              "bridge_truss",
+              "water_filter",
+              "thermos_proto"
             ]
           },
           "prompt": { "type": "string", "minLength": 4, "maxLength": 220 },
@@ -225,7 +240,197 @@
           "rope_strands": { "type": "integer", "minimum": 1, "maximum": 6 },
           "slope_height": { "type": ["number", "null"], "minimum": 1, "maximum": 50 },
           "slope_length": { "type": ["number", "null"], "minimum": 2, "maximum": 100 },
-          "expected_force_n": { "type": "number", "minimum": 0.1, "maximum": 200 }
+          "expected_force_n": { "type": "number", "minimum": 0.1, "maximum": 200 },
+
+          "plant_stage": { "type": "string", "enum": ["germinate", "photosynthesis", "bloom"] },
+          "init_env": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "water": { "type": "string", "enum": ["dry", "proper", "flood"] },
+              "light": { "type": "string", "enum": ["dark", "sun"] },
+              "temp": { "type": "string", "enum": ["cold", "warm", "hot"] }
+            }
+          },
+          "target_env": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "water": { "type": "string", "enum": ["dry", "proper", "flood"] },
+              "light": { "type": "string", "enum": ["dark", "sun"] },
+              "temp": { "type": "string", "enum": ["cold", "warm", "hot"] }
+            }
+          },
+          "expected_outcome": { "type": "string", "enum": ["frozen", "scorched", "dormant", "wilted", "rot", "sprouted", "etiolated", "thriving"] },
+          "focus_organ": { "type": ["string", "null"], "enum": ["root", "stem", "leaf", "flower", "fruit", "seed", null] },
+
+          "magnet_task": { "type": "string", "enum": ["poles", "materials"] },
+          "init_left_pole": { "type": "string", "enum": ["N", "S"] },
+          "init_right_pole": { "type": "string", "enum": ["N", "S"] },
+          "target_left_pole": { "type": "string", "enum": ["N", "S"] },
+          "target_right_pole": { "type": "string", "enum": ["N", "S"] },
+          "expected_interaction": { "type": "string", "enum": ["attract", "repel"] },
+          "magnet_items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 6,
+            "items": {
+              "type": "string",
+              "enum": ["iron_nail", "steel_clip", "nickel_coin", "copper_wire", "aluminum_can", "wood_block", "plastic_cap", "glass_marble"]
+            }
+          },
+
+          "eco_task": { "type": "string", "enum": ["build_chain", "perturb"] },
+          "habitat": { "type": "string", "enum": ["grassland", "pond", "farmland"] },
+          "species_pool": { "type": "array", "minItems": 3, "maxItems": 6, "items": { "type": "string" } },
+          "expected_chain": { "type": "array", "minItems": 3, "maxItems": 5, "items": { "type": "string" } },
+          "web_edges": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 8,
+            "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "string" } }
+          },
+          "perturb_species": { "type": "string" },
+          "perturb_action": { "type": "string", "enum": ["remove", "increase"] },
+          "watch_species": { "type": "string" },
+          "expected_effect": { "type": "string", "enum": ["increase", "decrease", "stable"] },
+
+          "body_task": { "type": "string", "enum": ["trace_path", "nutrition_plate"] },
+          "system_name": { "type": "string", "enum": ["digestion", "respiration", "circulation"] },
+          "expected_path": { "type": "array", "minItems": 4, "maxItems": 6, "items": { "type": "string" } },
+          "breath_phase": { "type": ["string", "null"], "enum": ["inhale", "exhale", null] },
+          "init_plate": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "grain": { "type": "integer", "minimum": 0, "maximum": 5 },
+              "veggie": { "type": "integer", "minimum": 0, "maximum": 5 },
+              "protein": { "type": "integer", "minimum": 0, "maximum": 5 },
+              "oil_sugar": { "type": "integer", "minimum": 0, "maximum": 5 }
+            }
+          },
+          "target_plate": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "grain": { "type": "integer", "minimum": 0, "maximum": 5 },
+              "veggie": { "type": "integer", "minimum": 0, "maximum": 5 },
+              "protein": { "type": "integer", "minimum": 0, "maximum": 5 },
+              "oil_sugar": { "type": "integer", "minimum": 0, "maximum": 5 }
+            }
+          },
+
+          "animal": { "type": "string", "enum": ["silkworm", "butterfly", "locust", "frog", "chicken", "cat"] },
+          "expected_stages": { "type": "array", "minItems": 3, "maxItems": 4, "items": { "type": "string" } },
+          "metamorphosis_kind": {
+            "type": ["string", "null"],
+            "enum": ["complete_metamorphosis", "incomplete_metamorphosis", "amphibian_metamorphosis", "oviparous", "viviparous", null]
+          },
+
+          "astro_task": { "type": "string", "enum": ["phase", "eclipse", "season"] },
+          "init_angle_deg": { "type": "integer", "minimum": 0, "maximum": 360 },
+          "target_angle_deg": { "type": "integer", "minimum": 0, "maximum": 360 },
+          "expected_phase": {
+            "type": "string",
+            "enum": ["new_moon", "waxing_crescent", "first_quarter", "waxing_gibbous", "full_moon", "waning_gibbous", "last_quarter", "waning_crescent"]
+          },
+          "require_aligned": { "type": "boolean" },
+          "expected_eclipse": { "type": "string", "enum": ["solar_eclipse", "lunar_eclipse", "none"] },
+          "init_season": { "type": "string", "enum": ["spring", "summer", "autumn", "winter"] },
+          "target_season": { "type": "string", "enum": ["spring", "summer", "autumn", "winter"] },
+          "expected_subsolar": { "type": "string", "enum": ["equator", "tropic_of_cancer", "tropic_of_capricorn"] },
+
+          "earth_task": { "type": "string", "enum": ["water_cycle", "erosion", "tectonic"] },
+          "expected_cycle": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": { "type": "string", "enum": ["evaporation", "condensation", "precipitation", "runoff"] }
+          },
+          "init_terrain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "slope": { "type": "string", "enum": ["gentle", "steep"] },
+              "vegetation": { "type": "string", "enum": ["bare", "forest"] },
+              "rain": { "type": "string", "enum": ["light", "heavy"] }
+            }
+          },
+          "target_terrain": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "slope": { "type": "string", "enum": ["gentle", "steep"] },
+              "vegetation": { "type": "string", "enum": ["bare", "forest"] },
+              "rain": { "type": "string", "enum": ["light", "heavy"] }
+            }
+          },
+          "expected_erosion": { "type": "string", "enum": ["minimal", "moderate", "severe"] },
+          "tectonic_event": { "type": "string", "enum": ["earthquake", "volcano", "river_deposition", "wind_weathering"] },
+          "expected_force_type": { "type": "string", "enum": ["internal_fast", "external_slow"] },
+
+          "geo_task": { "type": "string", "enum": ["mineral_test", "soil_percolation"] },
+          "mineral": { "type": "string", "enum": ["talc", "gypsum", "calcite", "hematite", "feldspar", "pyrite", "quartz"] },
+          "test_tool": { "type": "string", "enum": ["fingernail", "copper_coin", "steel_knife", "streak_plate"] },
+          "expected_scratched": { "type": "boolean" },
+          "expected_streak": { "type": "string", "maxLength": 24 },
+          "expected_soil": { "type": "string", "enum": ["sandy", "loam", "clay"] },
+
+          "init_design": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "structure": { "type": "string", "enum": ["flat", "arch", "truss"] },
+              "material": { "type": "string", "enum": ["paper", "wood", "steel"] },
+              "brace": { "type": "string", "enum": ["none", "tri_brace"] }
+            }
+          },
+          "solution_design": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "structure": { "type": "string", "enum": ["flat", "arch", "truss"] },
+              "material": { "type": "string", "enum": ["paper", "wood", "steel"] },
+              "brace": { "type": "string", "enum": ["none", "tri_brace"] }
+            }
+          },
+          "target_load_kg": { "type": "integer", "minimum": 5, "maximum": 80 },
+          "max_budget": { "type": "integer", "minimum": 6, "maximum": 40 },
+
+          "init_layers": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 5,
+            "items": { "type": "string", "enum": ["pebbles", "coarse_sand", "fine_sand", "charcoal", "cotton"] }
+          },
+          "solution_layers": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 5,
+            "items": { "type": "string", "enum": ["pebbles", "coarse_sand", "fine_sand", "charcoal", "cotton"] }
+          },
+          "target_clarity_pct": { "type": "integer", "minimum": 60, "maximum": 98 },
+          "require_odor_free": { "type": "boolean" },
+
+          "init_thermos": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "shell": { "type": "string", "enum": ["metal", "plastic", "wood"] },
+              "insulation": { "type": "string", "enum": ["air", "foam", "vacuum"] },
+              "lid": { "type": "string", "enum": ["open", "loose", "sealed"] }
+            }
+          },
+          "solution_thermos": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "shell": { "type": "string", "enum": ["metal", "plastic", "wood"] },
+              "insulation": { "type": "string", "enum": ["air", "foam", "vacuum"] },
+              "lid": { "type": "string", "enum": ["open", "loose", "sealed"] }
+            }
+          },
+          "target_temp_30min_c": { "type": "integer", "minimum": 40, "maximum": 85 }
         }
       }
     }

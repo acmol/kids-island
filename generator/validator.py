@@ -25,6 +25,7 @@ from backend.app.data_chart_lab_solver import VALID_MODES as DCL_MODES, validate
 from backend.app.english_reader_rules import validate_english_reader_args  # noqa: E402
 from backend.app.geometry_sandbox_solver import VALID_MODES as GS_MODES, validate_geometry_sandbox_round  # noqa: E402
 from backend.app.math_lab_solver import VALID_MODES as MLG_MODES, validate_math_lab_round  # noqa: E402
+from backend.app.life_earth_lab_solver import LIFE_EARTH_LABS, validate_life_earth_lab_args  # noqa: E402
 from backend.app.physics_lab_solver import validate_physics_lab_args  # noqa: E402
 from backend.app.reading_detective_validator import (  # noqa: E402
     VALID_MODES as RD_MODES,
@@ -853,7 +854,10 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
             errors.extend(validate_data_chart_lab_round(lesson_id, idx, mode, r))
 
     elif template == "science_lab":
-        errors.extend(validate_physics_lab_args(lesson_id, args))
+        if str(args.get("lab") or "") in LIFE_EARTH_LABS:
+            errors.extend(validate_life_earth_lab_args(lesson_id, args))
+        else:
+            errors.extend(validate_physics_lab_args(lesson_id, args))
 
 def validate_course_pack(
     pack_data: dict[str, Any],

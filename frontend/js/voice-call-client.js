@@ -137,6 +137,7 @@ export class VoiceCallClient {
     this.reason = "";
     this.errorCode = "";
     this.micError = false;
+    this.httpStatus = null;
     this.config = null;
     this.ws = null;
     this.wsReady = false;
@@ -220,7 +221,12 @@ export class VoiceCallClient {
   }
 
   async toggle() {
-    if (this.status === "denied" || this.status === "error" || this.status === "standby") {
+    if (
+      this.status === "denied"
+      || this.status === "error"
+      || this.status === "standby"
+      || this.status === "standby_policy"
+    ) {
       return this.setEnabled(true);
     }
     return this.setEnabled(!this.enabled);
@@ -426,22 +432,28 @@ export class VoiceCallClient {
     } else {
       try {
         const infoRes = await fetch(endpoints.info, { credentials: "same-origin", cache: "no-store" });
-        if (!infoRes.ok) return { connected: false, reason: "platform_pending" };
+        if (!infoRes.ok) {
+          const reason = infoRes.status === 403 ? "permission_forbidden" : "platform_pending";
+          return { connected: false, reason, httpStatus: infoRes.status };
+        }
         const info = await infoRes.json();
-        if (!info || !info.enabled) return { connected: false, reason: "platform_disabled" };
+        if (!info || !info.enabled) return { connected: false, reason: "platform_disabled", httpStatus: infoRes.status };
         const tkRes = await fetch(endpoints.ticket, {
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json", "X-Requested-With": "kids-island" },
           body: JSON.stringify({ client_id: this.clientId, profile_id: this.getProfileId() }),
         });
-        if (!tkRes.ok) return { connected: false, reason: "ticket_unavailable" };
+        if (!tkRes.ok) {
+          const reason = tkRes.status === 403 ? "permission_forbidden" : "ticket_unavailable";
+          return { connected: false, reason, httpStatus: tkRes.status };
+        }
         const tkData = await tkRes.json();
         ticket = tkData && tkData.ticket;
         const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
         wsUrl = `${proto}//${window.location.host}${tkData.ws_path || endpoints.ws}`;
       } catch (e) {
-        return { connected: false, reason: "platform_pending" };
+        return { connected: false, reason: "platform_pending", httpStatus: null };
       }
     }
 
@@ -546,20 +558,54 @@ export class VoiceCallClient {
       const call = await this._tryPlatformVoiceCall(seq);
       if (seq !== this._seq || !this.enabled) return;
 
+      const sdkState = window.__kidsSupaiSdk && typeof window.__kidsSupaiSdk.getState === "function"
+        ? window.__kidsSupaiSdk.getState()
+        : null;
+      const sdkForbidden = !!(sdkState && (sdkState.httpStatus === 403 || sdkState.status === "not_approved"));
+      const callForbidden = call.httpStatus === 403 || call.reason === "permission_forbidden";
+      const isPolicyBlocked = !mic.ok && mic.code === "policy-blocked";
+      this.httpStatus = call.httpStatus || (sdkForbidden ? 403 : null);
+
       if (call.connected) {
         this.status = "connected";
+        this.errorCode = "";
+        this.micError = false;
         this.reason = "与波波实时通话中";
-      } else if (!mic.ok && mic.code === "policy-blocked") {
-        this.status = "standby_policy";
-        this.reason = "通话已开启，待平台放行站点麦克风（目标 #699）";
+      } else if (isPolicyBlocked || callForbidden || sdkForbidden) {
+        // 目标 #837：Permissions-Policy: microphone=() 或平台 403 权限被拒时，严禁保留 enabled=true 伪装绿灯“通话开”
+        this.enabled = false;
+        this.status = isPolicyBlocked ? "denied" : "error";
+        this.micError = isPolicyBlocked;
+        this.errorCode = isPolicyBlocked ? "policy-blocked" : "permission-403";
+        this.reason = isPolicyBlocked
+          ? (callForbidden || sdkForbidden
+            ? "站点麦克风与语音通话权限未生效（Permissions-Policy / 403），请检查站点权限配置"
+            : "麦克风权限被站点策略拦截（Permissions-Policy: microphone=()），请检查站点权限配置")
+          : "站点语音通话权限未生效（HTTP 403），请检查站点权限配置与审批";
+        console.warn("[kids-island][voice-diag] voice_call_blocked", {
+          status: this.status,
+          errorCode: this.errorCode,
+          httpStatus: this.httpStatus,
+          policyBlocked: this.policyBlocked,
+          micCode: mic.code || (mic.ok ? "ok" : "unknown"),
+          sdkStatus: sdkState ? sdkState.status : "none",
+          sdkHttpStatus: sdkState ? sdkState.httpStatus : null,
+        });
       } else if (!mic.ok && mic.code === "denied") {
+        this.enabled = false;
         this.status = "denied";
+        this.micError = true;
+        this.errorCode = "denied";
         this.reason = "请在浏览器允许麦克风，或先用按钮继续玩";
       } else if (mic.ok) {
         this.status = "mic_only";
+        this.errorCode = "";
+        this.micError = false;
         this.reason = "麦克风已开启（声控可用，待平台 #699 开通站点通话）";
       } else {
         this.status = "standby";
+        this.errorCode = "";
+        this.micError = false;
         this.reason = auto ? "通话默认已开启，点一下即可唤醒" : "等待平台开通站点语音通话（目标 #699）";
       }
       this._notify();
@@ -605,6 +651,7 @@ export class VoiceCallClient {
       reason: this.reason,
       errorCode: this.errorCode,
       micError: this.micError,
+      httpStatus: this.httpStatus,
       clientId: this.clientId,
     };
   }

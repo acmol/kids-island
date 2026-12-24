@@ -38,7 +38,10 @@
 - 线上必须 `KIDS_ALLOW_LOCAL_OWNER=0`：不带身份头直连后端返回 401。
 - 平台持久盘只有 `/data`，因此必须 `KIDS_DB=/data/kids.db`，否则更新/重启丢数据。
 - `KIDS_AI_PROVIDER=none` 用于“无 AI 人工完整可玩”验收；`mock` 为阶段 1 轻量桩；`director` 为阶段 5 本地完整 AI 导演；`tonglu` 为同路动态站点专属 Agent 适配层（配合 `KIDS_AI_FALLBACK=director`，当平台 #699 接口未上线或断网时自动优雅降级，待 #699 上线并配置 `KIDS_TONGLU_API_BASE` 后零改造切换实连）。
-- 打包站点 zip：`python3 tools/build_site_zip.py --image ghcr.io/acmol/kids-island-backend:<sha> --out /tmp/site.zip --mode compat`（待 #699 上线后改为 `--mode full` 启用全部 `platform_scopes` 与 `api[]`）。
+- 打包站点 zip（默认 `full + safe_api_only`，严禁对生产站使用 `--mode compat` 剥离权限）：
+  `python3 tools/build_site_zip.py --image ghcr.io/acmol/kids-island-backend:<sha> --out /tmp/site.zip`
+  并立刻执行发布前强校验：`python3 tools/verify_site_release.py --zip /tmp/site.zip`。
+  上线生效后必须复核 `site_permissions_view`（4 项权限全部 `approved=true`）与真实响应头 `Permissions-Policy: microphone=(self)`（可用 `tools/verify_site_release.py --permissions-policy ... --permissions-json ...` 校验），严禁只查 `get_site` 或 `list_profiles` 就放行。
 - 阶段 5 线上实测：`KIDS_E2E_BASE_URL=https://kids-island.tonglu.ai KIDS_E2E_LOGIN_FILE=/tmp/live-login.json KIDS_E2E_LOGIN_ORIGIN=https://tonglu.ai KIDS_E2E_TIMEOUT_SCALE=5 KIDS_SHOTS_DIR=artifacts/stage5-live python -m pytest frontend_tests/test_stage5_live.py -v`（测试结束自动恢复家长每日时长设置，不破坏 `/data/kids.db`）。
 - 平台自己占用 `/_supai/whoami` 路径（返回平台版 user_ref），后端同名路由只在本地开发时可见。
 - 沙箱无公网：`/docs`（Swagger）依赖 CDN 的 JS，在站点里是空白页；用 `/openapi.json` 或本地跑 `/docs`。前端所有资源（字体、图标、JS、CSS、课程音视频）均自包含，不依赖外网。

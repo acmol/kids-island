@@ -183,6 +183,9 @@ export class SubtitleTrack {
       ttsCalls: 0,
       audioPlays: 0,
       source: "none",
+      ttsSupported: typeof window !== "undefined" && "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function",
+      ttsVoicesCount: 0,
+      lastTtsEvent: "none",
     };
 
     this.arbiter = arbiter || new AudioArbiter({
@@ -545,6 +548,7 @@ export class SubtitleTrack {
     this.ttsTimer = setTimeout(() => finish("tts_timer_fallback"), estimate);
     try {
       if ("speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function") {
+        this.state.ttsSupported = true;
         const synth = window.speechSynthesis;
         if (synth.paused && typeof synth.resume === "function") synth.resume();
         if (synth.speaking || synth.pending) synth.cancel();
@@ -554,17 +558,34 @@ export class SubtitleTrack {
         u.pitch = isEn ? 1.08 : 1.12;
         try {
           const voices = synth.getVoices() || [];
+          this.state.ttsVoicesCount = voices.length;
           const picked = isEn
             ? (voices.find((v) => /^en[-_]?US/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang) || /English/i.test(v.name || "")))
             : voices.find((v) => /^zh/i.test(v.lang) || /Chinese|中文|普通话/i.test(v.name || ""));
           if (picked) u.voice = picked;
         } catch (e) { /* ignore */ }
-        u.onend = () => finish("tts_onend");
-        u.onerror = () => finish("tts_onerror");
+        u.onstart = () => { this.state.lastTtsEvent = "onstart"; };
+        u.onend = () => { this.state.lastTtsEvent = "onend"; finish("tts_onend"); };
+        u.onerror = (ev) => {
+          this.state.lastTtsEvent = `onerror:${(ev && ev.error) || "unknown"}`;
+          console.warn("[kids-island][voice-diag] tts_fallback_error", {
+            error: (ev && ev.error) || "unknown",
+            voicesCount: this.state.ttsVoicesCount,
+          });
+          finish("tts_onerror");
+        };
         this._activeUtterance = u;
+        this.state.lastTtsEvent = "queued";
         synth.speak(u);
+      } else {
+        this.state.ttsSupported = false;
+        this.state.lastTtsEvent = "unsupported";
+        console.warn("[kids-island][voice-diag] tts_unsupported", { source: this.state.source });
       }
-    } catch (e) { /* 定时与看门狗兜底会结束说话态 */ }
+    } catch (e) {
+      this.state.lastTtsEvent = "exception";
+      console.warn("[kids-island][voice-diag] tts_exception", { name: (e && e.name) || "Error" });
+    }
   }
 
   _finish(token, arbiterToken = 0, reason = "ended") {
@@ -663,6 +684,9 @@ export class SubtitleTrack {
       ttsCalls: this.state.ttsCalls,
       audioPlays: this.state.audioPlays,
       source: this.state.source,
+      ttsSupported: this.state.ttsSupported,
+      ttsVoicesCount: this.state.ttsVoicesCount,
+      lastTtsEvent: this.state.lastTtsEvent,
     };
   }
 }

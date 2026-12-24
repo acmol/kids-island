@@ -98,8 +98,17 @@ export class VoiceCompanion {
       if (!res.ok) {
         this.state.platformSupported = false;
         this.state.callActive = false;
-        this.state.mode = "local_fallback";
-        this.state.fallbackReason = `platform_http_${res.status}`;
+        if (res.status === 403) {
+          this.state.mode = "voice_error";
+          this.state.fallbackReason = "platform_http_403";
+          console.warn("[kids-island][voice-diag] voice_info_403", {
+            status: 403,
+            mode: this.state.mode,
+          });
+        } else {
+          this.state.mode = "local_fallback";
+          this.state.fallbackReason = `platform_http_${res.status}`;
+        }
         this._emit();
         return this.getState();
       }

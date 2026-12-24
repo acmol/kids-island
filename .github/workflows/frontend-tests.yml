@@ -2,8 +2,12 @@ name: frontend-tests
 
 on:
   push:
-    branches: [master, "feat/**"]
+    branches: [master]
   pull_request:
+
+concurrency:
+  group: frontend-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
   e2e:

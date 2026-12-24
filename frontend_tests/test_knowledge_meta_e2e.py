@@ -81,9 +81,13 @@ def test_knowledge_meta_lazy_load_and_parent_coverage_e2e(browser, server, shots
         box_txt = missing_box.inner_text()
         assert ("待补识字" in box_txt) or ("已全覆盖大纲字" in box_txt), box_txt
 
-        # 展开缺口清单并截图
+        # 展开缺口清单（#857 补齐全部 173/173 知识点达 100% 后缺口清零，此时核验全覆盖状态）并截图
         gap_details = page.locator('[data-testid="cov-gap-details"]')
-        gap_details.locator("summary").click()
+        if gap_details.count() > 0:
+            gap_details.locator("summary").click()
+        else:
+            assert "100%" in summary_txt or "100.0%" in summary_txt, summary_txt
+            assert page.locator('[data-testid="cov-cat-science"]').get_attribute("data-coverage-pct") in ("100", "100.0")
         page.locator('[data-testid="knowledge-coverage-card"]').scroll_into_view_if_needed()
         page.wait_for_timeout(150)
         shot(page, shots_dir, "735-parent-coverage.png")

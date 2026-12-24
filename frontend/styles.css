@@ -274,6 +274,9 @@ button { touch-action: manipulation; }
 .call-btn.error { background: linear-gradient(180deg, #fff0ec, #ffd5cb); color: #a63222; box-shadow: 0 5px 0 #d97a6c, 0 6px 12px rgba(180, 68, 52, .16); }
 .call-btn.error:active { box-shadow: 0 1px 0 #d97a6c; }
 .call-btn.error .call-dot { background: #e04836; box-shadow: 0 0 0 4px rgba(224, 72, 54, .24); animation: none; }
+.call-btn.warn { background: linear-gradient(180deg, #fff8e1, #ffe09e); color: #945200; box-shadow: 0 5px 0 #d99a2b, 0 6px 12px rgba(190, 128, 22, .16); }
+.call-btn.warn:active { box-shadow: 0 1px 0 #d99a2b; }
+.call-btn.warn .call-dot { background: #ef8f11; box-shadow: 0 0 0 4px rgba(239, 143, 17, .26); animation: callPulse 1.4s ease-in-out infinite; }
 .call-dot { width: 9px; height: 9px; border-radius: 50%; background: #2fbf5d; box-shadow: 0 0 0 4px rgba(47, 191, 93, .28); flex: 0 0 auto; animation: callPulse 1.6s ease-in-out infinite; }
 .call-btn.live .call-dot { background: #19a94b; box-shadow: 0 0 0 5px rgba(25, 169, 75, .36); }
 @keyframes callPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.22); opacity: .7; } }

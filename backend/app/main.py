@@ -1,9 +1,13 @@
 """小小AI启蒙岛 · 后端确定性底座（FastAPI + SQLite）。无 AI 也能完整承载课程、记分、统计与舞台指令。"""
 import asyncio
+from collections import OrderedDict
 import hashlib
 import json
 import logging
 import sqlite3
+import threading
+import urllib.error
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any, Iterator, Literal, Union
@@ -126,6 +130,12 @@ class PushCommand(BaseModel):
 class Playtime(BaseModel):
     seconds: int = Field(ge=1, le=300)
     client_id: str | None = None
+
+
+class TtsRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=240)
+    lang: str = Field(default="zh-CN", max_length=24)
+    format: Literal["wav"] = "wav"
 
 
 class BridgeSyncBody(BaseModel):
@@ -2365,6 +2375,136 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         return {"events": app.state.hub.since(pid, after)}
 
     # ---- Agent 前端状态感知、按需截图、沙箱 JS 注入与常开通话配置 ----
+    tts_cache_lock = threading.Lock()
+    tts_cache: OrderedDict[tuple[str, str, str], tuple[bytes, str]] = OrderedDict()
+    tts_cache_bytes = [0]
+
+    def _tts_cache_get(key: tuple[str, str, str]) -> tuple[bytes, str] | None:
+        with tts_cache_lock:
+            item = tts_cache.get(key)
+            if item is not None:
+                tts_cache.move_to_end(key)
+            return item
+
+    def _tts_cache_put(key: tuple[str, str, str], audio: bytes, media_type: str) -> None:
+        max_entries = max(1, int(settings.tts_cache_max_entries))
+        max_bytes = max(64 * 1024, int(settings.tts_cache_max_bytes))
+        size = len(audio)
+        if size <= 0 or size > min(512 * 1024, max_bytes):
+            return
+        with tts_cache_lock:
+            old = tts_cache.pop(key, None)
+            if old is not None:
+                tts_cache_bytes[0] -= len(old[0])
+            while tts_cache and (len(tts_cache) >= max_entries or tts_cache_bytes[0] + size > max_bytes):
+                _, evicted = tts_cache.popitem(last=False)
+                tts_cache_bytes[0] -= len(evicted[0])
+            tts_cache[key] = (audio, media_type)
+            tts_cache_bytes[0] += size
+
+    def _fetch_platform_tts(base_url: str, token: str, text: str, fmt: str, timeout: float) -> tuple[bytes, str]:
+        payload = json.dumps({"text": text, "format": fmt}, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(
+            f"{base_url}/_platform/site/voice/tts",
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+                "Accept": "audio/wav, application/octet-stream",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            audio = resp.read(4 * 1024 * 1024 + 1)
+            if len(audio) > 4 * 1024 * 1024:
+                raise ValueError("tts_audio_too_large")
+            media_type = (resp.headers.get("Content-Type") or "audio/wav").split(";", 1)[0].strip() or "audio/wav"
+            return audio, media_type
+
+    @app.post("/api/tts", tags=["voice-call"])
+    async def synthesize_tts(body: TtsRequest, request: Request, owner: Owner):
+        """Android WebView 无 window.speechSynthesis 时的同源服务端 TTS 兜底（走平台内网 voice:tts，不向前端暴露令牌）。"""
+        del owner
+        clean_text = " ".join((body.text or "").split()).strip()
+        if not clean_text:
+            raise HTTPException(422, "朗读文本不能为空")
+        lang_norm = (body.lang or "zh-CN").strip()[:24] or "zh-CN"
+        fmt = body.format or "wav"
+
+        base_url = (settings.supai_platform_url or "").strip().rstrip("/")
+        if not base_url or not (base_url.startswith("http://") or base_url.startswith("https://")):
+            return JSONResponse(
+                status_code=503,
+                content={"ok": False, "code": "tts_unavailable", "detail": "平台语音合成地址未配置"},
+                headers={"Cache-Control": "no-store"},
+            )
+        platform_token = (request.headers.get("x-supai-token") or "").strip()
+        if not platform_token:
+            return JSONResponse(
+                status_code=503,
+                content={"ok": False, "code": "tts_missing_token", "detail": "缺少平台代理语音合成令牌"},
+                headers={"Cache-Control": "no-store"},
+            )
+
+        cache_key = (clean_text, lang_norm.lower(), fmt)
+        cached = _tts_cache_get(cache_key)
+        if cached is not None:
+            return Response(
+                cached[0],
+                media_type=cached[1],
+                headers={"Cache-Control": "no-store", "X-Kids-Tts-Cache": "hit"},
+            )
+
+        try:
+            audio, media_type = await asyncio.to_thread(
+                _fetch_platform_tts,
+                base_url,
+                platform_token,
+                clean_text,
+                fmt,
+                max(1.0, float(settings.tts_timeout_sec)),
+            )
+        except urllib.error.HTTPError as exc:
+            status = int(getattr(exc, "code", 502) or 502)
+            log.warning("tts.upstream_http_error status=%s text_len=%d", status, len(clean_text))
+            if status == 403:
+                return JSONResponse(
+                    status_code=503,
+                    content={"ok": False, "code": "tts_forbidden", "detail": "站点未获批平台语音合成权限（voice:tts）"},
+                    headers={"Cache-Control": "no-store"},
+                )
+            if status == 429:
+                return JSONResponse(
+                    status_code=429,
+                    content={"ok": False, "code": "tts_rate_limited", "detail": "语音合成请求过于频繁，请稍后再试"},
+                    headers={"Cache-Control": "no-store"},
+                )
+            return JSONResponse(
+                status_code=502,
+                content={"ok": False, "code": "tts_upstream_error", "detail": f"平台语音合成暂不可用（HTTP {status}）"},
+                headers={"Cache-Control": "no-store"},
+            )
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+            log.warning("tts.upstream_network_error err=%s text_len=%d", type(exc).__name__, len(clean_text))
+            return JSONResponse(
+                status_code=502,
+                content={"ok": False, "code": "tts_network_error", "detail": "平台语音合成连接失败或超时"},
+                headers={"Cache-Control": "no-store"},
+            )
+
+        if not audio:
+            return JSONResponse(
+                status_code=502,
+                content={"ok": False, "code": "tts_empty_audio", "detail": "平台语音合成返回空音频"},
+                headers={"Cache-Control": "no-store"},
+            )
+        _tts_cache_put(cache_key, audio, media_type)
+        return Response(
+            audio,
+            media_type=media_type,
+            headers={"Cache-Control": "no-store", "X-Kids-Tts-Cache": "miss"},
+        )
+
     @app.get("/api/voice-call/config", tags=["voice-call"])
     def voice_call_config():
         """站点默认常开通话配置：对齐同路 /web/vcall/ws 协议，由平台 #699 开放同源代理后自动直连。"""
@@ -2377,7 +2517,12 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 "info": "/_supai/voice-call/info",
                 "ticket": "/_supai/voice-call/ticket",
                 "ws": "/_supai/voice-call/ws",
+                "tts": "/api/tts",
             },
+            "platform_tts_configured": bool(
+                settings.supai_platform_url
+                and (settings.supai_platform_url.startswith("http://") or settings.supai_platform_url.startswith("https://"))
+            ),
             "platform_prereq_goal": 699,
         }
 

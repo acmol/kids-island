@@ -477,10 +477,12 @@ async function refreshProfile() {
 function renderCallButton(vs) {
   if (!dom.btnCall || !vs) return;
   const isError = vs.status === "denied" || vs.status === "error" || vs.status === "standby_policy";
-  const on = !!vs.enabled && !isError;
+  const isWarn = vs.status === "no_audio" || vs.status === "audio_suspended" || vs.status === "slow_connect";
+  const on = !!vs.enabled && !isError && !isWarn;
   dom.btnCall.classList.toggle("on", on);
-  dom.btnCall.classList.toggle("off", !on && !isError);
+  dom.btnCall.classList.toggle("off", !on && !isError && !isWarn);
   dom.btnCall.classList.toggle("error", isError);
+  dom.btnCall.classList.toggle("warn", isWarn);
   dom.btnCall.classList.toggle("denied", vs.status === "denied" || vs.status === "standby_policy");
   dom.btnCall.classList.toggle("live", vs.status === "connected" || vs.status === "mic_only");
   dom.btnCall.setAttribute("aria-pressed", on ? "true" : "false");
@@ -488,6 +490,9 @@ function renderCallButton(vs) {
   if (dom.callLabel) {
     if (vs.status === "denied" || vs.status === "standby_policy") dom.callLabel.textContent = "麦离线";
     else if (vs.status === "error") dom.callLabel.textContent = "已离线";
+    else if (vs.status === "no_audio") dom.callLabel.textContent = "无收音";
+    else if (vs.status === "audio_suspended") dom.callLabel.textContent = "点此恢复";
+    else if (vs.status === "slow_connect") dom.callLabel.textContent = "连接慢";
     else if (vs.status === "connecting") dom.callLabel.textContent = "准备中";
     else if (!on) dom.callLabel.textContent = "已关麦";
     else if (vs.status === "connected") dom.callLabel.textContent = "通话中";
@@ -579,6 +584,11 @@ function updateVoiceUi(vstate) {
   if (dom.talkVcallStatus) {
     const labelMap = {
       tonglu_vcall: "同路常开语音通话：已连接（随时可说）",
+      voice_degraded: vstate.fallbackReason === "audio_suspended"
+        ? "音频引擎已暂停，请点击顶部「点此恢复」恢复声音与收音"
+        : (vstate.fallbackReason === "ws_connect_slow"
+          ? "同路语音连接较慢（网络延迟高），请稍候或点击重连"
+          : "语音已连上但未收到麦克风声音（0帧），请点击顶部「无收音」重连"),
       voice_error: vstate.fallbackReason === "platform_http_403"
         ? "同路语音权限未生效（403），请检查站点权限配置与审批"
         : "同路语音暂未连上（请检查麦克风权限或稍后重试）",
@@ -1185,6 +1195,14 @@ function setupStageAndSubtitles() {
     railEl: dom.subtitleRail,
     moodEl: dom.subtitleMood,
     statusEl: dom.audioStatus,
+    onAudioDiag: (ev) => {
+      if (!ev || ev.kind !== "tts_unavailable") return;
+      const now = Date.now();
+      if (!state.lastTtsDiagToastAt || (now - state.lastTtsDiagToastAt) >= 15000) {
+        state.lastTtsDiagToastAt = now;
+        toast(ev.detail || "当前环境暂不支持语音朗读，请看字幕提示", 2800);
+      }
+    },
     onSpeakingChange: (speaking) => {
       if (state.stage) state.stage.setCompanionTalking(speaking);
       if (state.sfx) state.sfx.setMixDuck({ narration: !!speaking });
@@ -1242,20 +1260,34 @@ function setupStageAndSubtitles() {
     onVoiceState: (vs) => {
       const sdkStateName = String((vs && vs.state) || "").toLowerCase();
       const isSdkError = sdkStateName === "error" || !!(vs && vs.micError);
+      const isDegraded = !isSdkError && !!(vs && (vs.uplinkStalled || vs.audioSuspended || vs.slowConnect));
       const aiSpeaking = !isSdkError && !!(vs && (vs.aiSpeaking || sdkStateName === "speaking"));
       const userSpeaking = !isSdkError && !!(vs && (vs.userSpeaking || sdkStateName === "user_speaking" || sdkStateName === "user-speaking"));
       if (vs && vs.voiceOwned && state.voice) {
         state.voice.state.platformSupported = true;
         state.voice.state.userDisabled = !!vs.explicitOff;
-        state.voice.state.callActive = !isSdkError && !!vs.active;
+        state.voice.state.callActive = !isSdkError && !isDegraded && !!vs.active;
         state.voice.state.mode = vs.explicitOff
           ? "user_off"
-          : (isSdkError ? "voice_error" : (vs.active ? "tonglu_vcall" : "local_fallback"));
-        state.voice.state.fallbackReason = isSdkError ? (vs.errorCode || "sdk_voice_error") : null;
+          : (isSdkError
+            ? "voice_error"
+            : (isDegraded
+              ? "voice_degraded"
+              : (vs.active ? "tonglu_vcall" : "local_fallback")));
+        state.voice.state.fallbackReason = isSdkError
+          ? (vs.errorCode || "sdk_voice_error")
+          : (isDegraded ? (vs.diagReason || "voice_degraded") : null);
         updateVoiceUi(state.voice.getState());
       }
       if (vs && vs.voiceOwned && state.voiceCall) {
-        state.voiceCall.applySdkVoiceState(vs, { requestedEnabled: !vs.explicitOff });
+        const prevStatus = state.voiceCall.status;
+        const nextVc = state.voiceCall.applySdkVoiceState(vs, { requestedEnabled: !vs.explicitOff });
+        if (
+          (nextVc.status === "no_audio" || nextVc.status === "audio_suspended" || nextVc.status === "slow_connect")
+          && prevStatus !== nextVc.status
+        ) {
+          toast(nextVc.reason || "语音连接异常，请点击顶部按钮重试", 3400);
+        }
       }
       syncVoiceCallAudioSuppression(`sdk_voice:${sdkStateName || "unknown"}`);
       if (state.subtitle) {
@@ -1925,7 +1957,7 @@ function handleLocalSpeechLifecycle(phase, localSpeech, meta = {}) {
   }
 
   if (phase === "end") {
-    const immediateRelease = !!(meta && (meta.interrupted || reason === "watchdog_timeout"));
+    const immediateRelease = !!(meta && (meta.interrupted || reason === "watchdog_timeout" || reason === "tts_unavailable"));
     if (state.demoUnduckTimer) {
       clearTimeout(state.demoUnduckTimer);
       state.demoUnduckTimer = null;
@@ -4349,6 +4381,18 @@ function publicState() {
       ttsSupported: state.subtitle ? !!state.subtitle.getState().ttsSupported : false,
       ttsVoicesCount: state.subtitle ? Number(state.subtitle.getState().ttsVoicesCount || 0) : 0,
       lastTtsEvent: state.subtitle ? state.subtitle.getState().lastTtsEvent : "none",
+      ttsBackend: state.subtitle ? state.subtitle.getState().ttsBackend : "none",
+      platformTtsPlays: state.subtitle ? Number(state.subtitle.getState().platformTtsPlays || 0) : 0,
+      platformTtsErrors: state.subtitle ? Number(state.subtitle.getState().platformTtsErrors || 0) : 0,
+      ttsError: state.subtitle ? state.subtitle.getState().ttsError : "",
+      androidWebView: state.supaiSdk ? !!state.supaiSdk.getState().androidWebView : false,
+      wsConnectMs: state.supaiSdk ? state.supaiSdk.getState().voiceConnectMs : null,
+      slowConnect: state.supaiSdk ? !!state.supaiSdk.getState().voiceSlowConnect : false,
+      uplinkStalled: state.supaiSdk ? !!state.supaiSdk.getState().voiceUplinkStalled : false,
+      audioSuspended: state.supaiSdk ? !!state.supaiSdk.getState().voiceAudioSuspended : false,
+      uplinkFrames: state.supaiSdk ? state.supaiSdk.getState().voiceUplinkFrames : null,
+      ctxState: state.supaiSdk ? state.supaiSdk.getState().voiceCtxState : "",
+      diagReason: state.supaiSdk ? state.supaiSdk.getState().voiceDiagReason : "",
     },
     templateState: state.templateState,
     htmlSummary: state.htmlSummary,

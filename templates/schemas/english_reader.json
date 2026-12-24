@@ -1,0 +1,334 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kids-island.local/schemas/english_reader.json",
+  "title": "english_reader 模板参数（分级英语互动绘本馆）",
+  "description": "原创分级英语互动绘本阅读模板（对标 RAZ D–U 与 2022 课标预备级/一级/二级）：支持逐句点读与逐词高亮、分级词汇弹窗卡片（低段图词对应/高段英英微释义+词性）、个人单词本收藏及 3 类情景互动微任务（词句拼图触发插画动效、听音读句找图或剧情排序、开口跟读含静默点选兜底）。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "book_id",
+    "title",
+    "title_cn",
+    "genre",
+    "grade",
+    "raz_level",
+    "lexile",
+    "curriculum_level",
+    "vocab_tier",
+    "cover_scene",
+    "pages",
+    "vocab",
+    "tasks"
+  ],
+  "properties": {
+    "book_id": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "title_cn": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "theme": {
+      "type": "string",
+      "enum": ["meadow", "ocean", "forest", "night"],
+      "default": "meadow"
+    },
+    "genre": {
+      "type": "string",
+      "enum": ["fiction", "nonfiction"]
+    },
+    "grade": {
+      "type": "string",
+      "enum": ["G1", "G2", "G3", "G4", "G5"]
+    },
+    "raz_level": {
+      "type": "string",
+      "enum": ["D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U"]
+    },
+    "lexile": {
+      "type": "string",
+      "pattern": "^[0-9]{3}L$"
+    },
+    "curriculum_level": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 32
+    },
+    "vocab_tier": {
+      "type": "string",
+      "enum": ["picture", "definition"]
+    },
+    "cover_scene": {
+      "type": "string",
+      "enum": [
+        "park_picnic",
+        "school_classroom",
+        "animal_forest",
+        "ocean_reef",
+        "rainy_garden",
+        "space_rocket",
+        "city_bus",
+        "kitchen_bake",
+        "science_lab",
+        "solar_energy",
+        "ancient_fossil",
+        "eco_earth",
+        "mountain_camp",
+        "bridge_city"
+      ]
+    },
+    "idle_sec": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 300
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "scene", "sentences"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "scene": {
+            "type": "string",
+            "enum": [
+              "park_picnic",
+              "school_classroom",
+              "animal_forest",
+              "ocean_reef",
+              "rainy_garden",
+              "space_rocket",
+              "city_bus",
+              "kitchen_bake",
+              "science_lab",
+              "solar_energy",
+              "ancient_fossil",
+              "eco_earth",
+              "mountain_camp",
+              "bridge_city"
+            ]
+          },
+          "caption_cn": { "type": "string", "maxLength": 80 },
+          "sentences": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "en", "cn"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+                "en": { "type": "string", "minLength": 4, "maxLength": 260 },
+                "cn": { "type": "string", "minLength": 2, "maxLength": 180 },
+                "focus_words": {
+                  "type": "array",
+                  "maxItems": 6,
+                  "items": { "type": "string", "minLength": 1, "maxLength": 36 }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "vocab": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["word", "ipa", "pos", "cn", "en_def", "example"],
+        "properties": {
+          "word": { "type": "string", "minLength": 1, "maxLength": 36 },
+          "ipa": { "type": "string", "minLength": 2, "maxLength": 48 },
+          "pos": { "type": "string", "minLength": 1, "maxLength": 16 },
+          "cn": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "en_def": { "type": "string", "minLength": 4, "maxLength": 160 },
+          "icon": { "type": "string", "maxLength": 32 },
+          "example": { "type": "string", "minLength": 4, "maxLength": 180 }
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 4,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "id", "prompt_cn", "scene", "effect", "sentence_parts", "answer", "options", "explanation_cn"],
+            "properties": {
+              "type": { "const": "scene_fill" },
+              "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+              "prompt_cn": { "type": "string", "minLength": 4, "maxLength": 140 },
+              "scene": {
+                "type": "string",
+                "enum": [
+                  "park_picnic",
+                  "school_classroom",
+                  "animal_forest",
+                  "ocean_reef",
+                  "rainy_garden",
+                  "space_rocket",
+                  "city_bus",
+                  "kitchen_bake",
+                  "science_lab",
+                  "solar_energy",
+                  "ancient_fossil",
+                  "eco_earth",
+                  "mountain_camp",
+                  "bridge_city"
+                ]
+              },
+              "effect": {
+                "type": "string",
+                "enum": [
+                  "sun_glow",
+                  "rain_drop",
+                  "sprout_grow",
+                  "rocket_launch",
+                  "star_burst",
+                  "wave_dance",
+                  "lightbulb_on",
+                  "wing_fly"
+                ]
+              },
+              "sentence_parts": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": { "type": "string", "maxLength": 160 }
+              },
+              "answer": { "type": "string", "minLength": 1, "maxLength": 48 },
+              "options": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 4,
+                "items": { "type": "string", "minLength": 1, "maxLength": 48 }
+              },
+              "hint_cn": { "type": "string", "maxLength": 140 },
+              "explanation_cn": { "type": "string", "minLength": 4, "maxLength": 200 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "id", "prompt_cn", "clue_en", "answer_id", "options", "explanation_cn"],
+            "properties": {
+              "type": { "const": "story_match" },
+              "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+              "prompt_cn": { "type": "string", "minLength": 4, "maxLength": 140 },
+              "clue_en": { "type": "string", "minLength": 4, "maxLength": 220 },
+              "clue_cn": { "type": "string", "maxLength": 140 },
+              "answer_id": { "type": "string", "minLength": 1, "maxLength": 32 },
+              "options": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 4,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "label_en", "label_cn"],
+                  "properties": {
+                    "id": { "type": "string", "minLength": 1, "maxLength": 32 },
+                    "label_en": { "type": "string", "minLength": 2, "maxLength": 90 },
+                    "label_cn": { "type": "string", "minLength": 2, "maxLength": 70 },
+                    "icon": { "type": "string", "maxLength": 32 }
+                  }
+                }
+              },
+              "hint_cn": { "type": "string", "maxLength": 140 },
+              "explanation_cn": { "type": "string", "minLength": 4, "maxLength": 200 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "id", "prompt_cn", "cards", "correct_order", "explanation_cn"],
+            "properties": {
+              "type": { "const": "story_order" },
+              "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+              "prompt_cn": { "type": "string", "minLength": 4, "maxLength": 140 },
+              "cards": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 4,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "en", "cn"],
+                  "properties": {
+                    "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+                    "en": { "type": "string", "minLength": 4, "maxLength": 160 },
+                    "cn": { "type": "string", "minLength": 2, "maxLength": 100 },
+                    "icon": { "type": "string", "maxLength": 32 }
+                  }
+                }
+              },
+              "correct_order": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 4,
+                "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+              },
+              "hint_cn": { "type": "string", "maxLength": 140 },
+              "explanation_cn": { "type": "string", "minLength": 4, "maxLength": 200 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "id", "prompt_cn", "target_sentence", "target_cn", "keywords", "fallback_choices", "fallback_answer_id", "explanation_cn"],
+            "properties": {
+              "type": { "const": "speak_echo" },
+              "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+              "prompt_cn": { "type": "string", "minLength": 4, "maxLength": 140 },
+              "target_sentence": { "type": "string", "minLength": 4, "maxLength": 220 },
+              "target_cn": { "type": "string", "minLength": 2, "maxLength": 140 },
+              "keywords": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 5,
+                "items": { "type": "string", "minLength": 1, "maxLength": 36 }
+              },
+              "fallback_choices": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 4,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "en", "cn"],
+                  "properties": {
+                    "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+                    "en": { "type": "string", "minLength": 2, "maxLength": 100 },
+                    "cn": { "type": "string", "minLength": 2, "maxLength": 80 }
+                  }
+                }
+              },
+              "fallback_answer_id": { "type": "string", "minLength": 1, "maxLength": 24 },
+              "hint_cn": { "type": "string", "maxLength": 140 },
+              "explanation_cn": { "type": "string", "minLength": 4, "maxLength": 200 }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

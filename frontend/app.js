@@ -1772,6 +1772,41 @@ function handleStageEvent(name, data) {
             state.uplinkGate.release("speak_quest", rest.finished === true ? "lesson_finished" : "phonics_phase_exit");
           }
         }
+      } else if (rest.template === "english_reader") {
+        const enterReaderVoice = (
+          rest.phase === "tasks"
+          && rest.task_type === "speak_echo"
+          && rest.allow_voice !== false
+          && rest.finished !== true
+        );
+        if (enterReaderVoice) {
+          state.pendingSpeakQuestState = rest;
+          if (state.uplinkGate) state.uplinkGate.acquire("speak_quest", "english_reader_speak_echo");
+          const curEpoch = state.speakQuestEpoch;
+          const erInfo = {
+            lessonId: (state.currentLesson && state.currentLesson.id) || null,
+            title: rest.title || (state.currentLesson && state.currentLesson.title) || "分级英语绘本跟读",
+            template: "english_reader",
+            roundType: "say",
+            target: rest.target || "",
+            pinyin: "",
+            meaning: "",
+            prompt: rest.prompt || "",
+            roundIndex: Number(rest.task_index) || 0,
+          };
+          ensureSpeakVoiceRouter().then((vr) => {
+            if (!vr || state.speakQuestEpoch !== curEpoch) return;
+            if (!vr.active) vr.enterSpeakQuest(erInfo);
+            vr.updateStageState(state.pendingSpeakQuestState || rest);
+          });
+        } else {
+          if (state.voiceRouter && state.voiceRouter.active && state.voiceRouter.template === "english_reader") {
+            state.voiceRouter.exitSpeakQuest(rest.finished === true ? "lesson_finished" : "reader_phase_exit");
+          }
+          if (state.uplinkGate) {
+            state.uplinkGate.release("speak_quest", rest.finished === true ? "lesson_finished" : "reader_phase_exit");
+          }
+        }
       }
       if (inlineSummary && typeof inlineSummary === "object") state.htmlSummary = inlineSummary;
       else if (state.stage) state.stage.requestHtmlSummary();

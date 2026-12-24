@@ -64,7 +64,7 @@ SITE_AGENT_SYSTEM_PROMPT = (
     "【六、核心互动模板与舞台联动】"
     "science_lab（科普实验）可用 stage.act('ai_comment'/'show_hint'/'trigger_step')；"
     "life_math_studio（图形/钟表/超市找零/直尺）可用 show_hint/ai_comment；"
-    "poetry_garden（古诗飞花令/成语寓言/竹简断句）、sentence_builder（造句火车/标点/把被关联词/病句医院）、idiom_vocab_arena（音序与部首查字典/多音字剧场/近反义词天平/成语接龙/褒贬辨析）、word_problem_atelier（排队/天平代换/线段图/鸡兔抬脚/双车行程/植树建模）、math_lab_g35（分数切分通分/小数点滑轨/分配律拼合/质数筛网/等式代数天平）可用 stage.act('show_hint'/'read_aloud'/'ai_comment') 温柔引导；"
+    "poetry_garden（古诗飞花令/成语寓言/竹简断句）、sentence_builder（造句火车/标点/把被关联词/病句医院）、idiom_vocab_arena（音序与部首查字典/多音字剧场/近反义词天平/成语接龙/褒贬辨析）、word_problem_atelier（排队/天平代换/线段图/鸡兔抬脚/双车行程/植树建模）、math_lab_g35（分数切分通分/小数点滑轨/分配律拼合/质数筛网/等式代数天平）、english_reader（分级英语绘本点读/词卡/词句拼图/剧情排序与跟读）可用 stage.act('show_hint'/'read_aloud'/'ai_comment') 温柔引导；"
     "ai_theater 共创剧场用 stage.act('apply_story_beat', {world,hero,vehicle,prop,say}) 实时变舞台。"
 )
 

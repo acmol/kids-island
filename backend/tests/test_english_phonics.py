@@ -114,7 +114,10 @@ def test_english_phonics_apis_navigation_and_security(client: TestClient):
     assert any(x["template"] == "english_phonics_lab" for x in r_ag.json()["lessons"])
     r_ag_en = client.get("/api/agent/lessons", params={"category": "english"})
     assert r_ag_en.status_code == 200
-    assert len(r_ag_en.json()["lessons"]) == 24
+    assert len(r_ag_en.json()["lessons"]) >= 24
+    r_ag_en_pack = client.get("/api/agent/lessons", params={"pack_id": "english", "category": "english"})
+    assert r_ag_en_pack.status_code == 200
+    assert len(r_ag_en_pack.json()["lessons"]) == 24
 
     # 安全探针：直访 course-pack.json 404、路径穿越 404、非法 stage/pack 404
     assert client.get("/courses/english/course-pack.json").status_code == 404

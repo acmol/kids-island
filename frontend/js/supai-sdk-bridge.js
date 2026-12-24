@@ -10,6 +10,31 @@
  */
 
 const CONNECTED_VOICE_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
+const SENSITIVE_DIAG_RE = /(Bearer\s+[A-Za-z0-9._\-+/=]{6,}|supai_session=[^;\s]+|x-supai-token\s*[:=]\s*\S+|parent_token\s*[:=]\s*\S+|cookie\s*[:=]\s*\S+)/gi;
+
+function sanitizeDiagDetail(raw, maxLen = 200) {
+  return String(raw || "").replace(SENSITIVE_DIAG_RE, "[已脱敏]").trim().slice(0, maxLen);
+}
+
+function detectAndroidWebView() {
+  try {
+    const ua = (typeof navigator !== "undefined" && navigator && navigator.userAgent) ? String(navigator.userAgent) : "";
+    return /Android/i.test(ua) && (/\bwv\b/i.test(ua) || /SupaiApp\//i.test(ua));
+  } catch (e) {
+    return false;
+  }
+}
+
+function getVoiceDiagThresholds() {
+  const cfg = (typeof window !== "undefined" && window.__kidsVoiceDiagConfig && typeof window.__kidsVoiceDiagConfig === "object")
+    ? window.__kidsVoiceDiagConfig
+    : {};
+  return {
+    connectWarnMs: Math.max(200, Number(cfg.connectWarnMs) || 5000),
+    uplinkZeroWarnMs: Math.max(200, Number(cfg.uplinkZeroWarnMs) || 3500),
+    pollMs: Math.max(100, Number(cfg.pollMs) || 500),
+  };
+}
 
 export function isSdkVoiceConnectedState(stateName) {
   return CONNECTED_VOICE_STATES.has(String(stateName || "").toLowerCase());
@@ -33,7 +58,7 @@ export function extractSdkSpeakerFlags(vs) {
 export function classifySdkVoiceError(source) {
   const src = source && typeof source === "object" ? source : { message: source != null ? String(source) : "" };
   const name = String(src.name || src.errorCode || src.code || "").trim();
-  const rawDetail = String(src.detail || src.error || src.message || "").trim().slice(0, 160);
+  const rawDetail = sanitizeDiagDetail(src.detail || src.error || src.message || "", 160);
   const low = `${name} ${rawDetail}`.toLowerCase();
 
   const isPolicy = low.includes("permissions policy") || low.includes("policy-blocked") || low.includes("policy");
@@ -317,6 +342,8 @@ export class SupaiSdkBridge {
     this.onLocalSpeechInterrupt = onLocalSpeechInterrupt || (() => {});
 
     this.sdk = null;
+    this._healthTimer = null;
+    this._uplinkZeroSince = 0;
     this.state = {
       available: false,
       status: "idle", // idle | loading | connected | needs_consent | not_approved | unavailable | error
@@ -334,6 +361,16 @@ export class SupaiSdkBridge {
       voiceMicError: false,
       voiceErrorCode: "",
       voiceError: "",
+      voiceConnectStartedAt: 0,
+      voiceConnectedAt: 0,
+      voiceConnectMs: null,
+      voiceSlowConnect: false,
+      voiceUplinkStalled: false,
+      voiceAudioSuspended: false,
+      voiceUplinkFrames: null,
+      voiceCtxState: "",
+      voiceDiagReason: "",
+      androidWebView: detectAndroidWebView(),
       aiSpeaking: false,
       userSpeaking: false,
       localSpeechReportStarts: 0,
@@ -349,6 +386,160 @@ export class SupaiSdkBridge {
       lastNotifySummary: "",
       lastNotifyAt: 0,
     };
+  }
+
+  _resetVoiceHealth({ keepConnectStart = false } = {}) {
+    if (!keepConnectStart) {
+      this.state.voiceConnectStartedAt = 0;
+      this.state.voiceConnectedAt = 0;
+    }
+    this._uplinkZeroSince = 0;
+    this.state.voiceSlowConnect = false;
+    this.state.voiceUplinkStalled = false;
+    this.state.voiceAudioSuspended = false;
+    this.state.voiceDiagReason = "";
+  }
+
+  _stopHealthMonitor() {
+    if (this._healthTimer) {
+      clearInterval(this._healthTimer);
+      this._healthTimer = null;
+    }
+  }
+
+  _emitVoiceHealthUpdate(extra = {}) {
+    this.onVoiceState({
+      state: this.state.voiceState,
+      detail: this.state.voiceDetail,
+      active: this.state.voiceActive,
+      muted: this.state.voiceMuted,
+      aiSpeaking: this.state.aiSpeaking,
+      userSpeaking: this.state.userSpeaking,
+      explicitOff: this.state.voiceExplicitOff,
+      micError: this.state.voiceMicError,
+      errorCode: this.state.voiceErrorCode,
+      error: this.state.voiceError,
+      voiceOwned: this.state.voiceOwned,
+      slowConnect: this.state.voiceSlowConnect,
+      uplinkStalled: this.state.voiceUplinkStalled,
+      audioSuspended: this.state.voiceAudioSuspended,
+      uplinkFrames: this.state.voiceUplinkFrames,
+      ctxState: this.state.voiceCtxState,
+      diagReason: this.state.voiceDiagReason,
+      wsConnectMs: this.state.voiceConnectMs,
+      ...extra,
+    });
+  }
+
+  getAudioDiagnostics() {
+    try {
+      if (this.sdk && typeof this.sdk.getAudioDiagnostics === "function") {
+        return this.sdk.getAudioDiagnostics();
+      }
+      if (typeof window !== "undefined" && window.supai && window.supai.voice && typeof window.supai.voice.getAudioDiagnostics === "function") {
+        return window.supai.voice.getAudioDiagnostics();
+      }
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
+  _pollVoiceHealth() {
+    if (!this.state.voiceOwned || this.state.voiceExplicitOff || this.state.voiceState === "off" || this.state.voiceState === "error") {
+      this._stopHealthMonitor();
+      return;
+    }
+    const { connectWarnMs, uplinkZeroWarnMs } = getVoiceDiagThresholds();
+    const now = Date.now();
+
+    if (this.state.voiceState === "connecting") {
+      if (!this.state.voiceConnectStartedAt) this.state.voiceConnectStartedAt = now;
+      const elapsed = now - this.state.voiceConnectStartedAt;
+      if (elapsed >= connectWarnMs && !this.state.voiceSlowConnect) {
+        this.state.voiceSlowConnect = true;
+        this.state.voiceDiagReason = "ws_connect_slow";
+        this.state.voiceDetail = "语音连接较慢，请稍候或点顶部按钮重试";
+        console.warn("[kids-island][voice-diag] voice_connect_slow", {
+          elapsedMs: elapsed,
+          androidWebView: this.state.androidWebView,
+        });
+        this._emitVoiceHealthUpdate();
+      }
+      return;
+    }
+
+    if (!this.state.voiceActive) return;
+
+    const diag = this.getAudioDiagnostics();
+    if (!diag || typeof diag !== "object") return;
+    const eng = diag.engine && typeof diag.engine === "object" ? diag.engine : null;
+    if (eng && typeof eng.ctxState === "string") {
+      this.state.voiceCtxState = eng.ctxState;
+    }
+    const suspended = !!(diag.audioSuspended || (eng && eng.ctxState === "suspended"));
+    if (suspended !== this.state.voiceAudioSuspended) {
+      this.state.voiceAudioSuspended = suspended;
+      if (suspended) {
+        this.state.voiceDiagReason = "audio_suspended";
+        this.state.voiceDetail = "声音被浏览器暂停，点顶部按钮即可恢复";
+        console.warn("[kids-island][voice-diag] voice_audio_suspended", {
+          ctxState: this.state.voiceCtxState,
+          androidWebView: this.state.androidWebView,
+        });
+        this._emitVoiceHealthUpdate();
+      } else if (!this.state.voiceUplinkStalled) {
+        this.state.voiceDiagReason = "";
+        this.state.voiceDetail = "";
+        this._emitVoiceHealthUpdate();
+      }
+    }
+
+    if (eng && typeof eng.uplinkFrames === "number") {
+      this.state.voiceUplinkFrames = eng.uplinkFrames;
+      const shouldExpectFrames = !!diag.active && diag.ready !== false && !diag.muted && !diag.uplinkPaused;
+      if (!shouldExpectFrames) {
+        this._uplinkZeroSince = 0;
+        return;
+      }
+      if (eng.uplinkFrames > 0) {
+        this._uplinkZeroSince = 0;
+        if (this.state.voiceUplinkStalled) {
+          this.state.voiceUplinkStalled = false;
+          if (!this.state.voiceAudioSuspended) {
+            this.state.voiceDiagReason = "";
+            this.state.voiceDetail = "";
+          }
+          console.info("[kids-island][voice-diag] voice_uplink_recovered", {
+            uplinkFrames: eng.uplinkFrames,
+            ctxState: this.state.voiceCtxState,
+          });
+          this._emitVoiceHealthUpdate();
+        }
+      } else {
+        if (!this._uplinkZeroSince) this._uplinkZeroSince = now;
+        const zeroElapsed = now - this._uplinkZeroSince;
+        if (zeroElapsed >= uplinkZeroWarnMs && !this.state.voiceUplinkStalled) {
+          this.state.voiceUplinkStalled = true;
+          this.state.voiceDiagReason = suspended ? "audio_suspended" : "uplink_zero_frames";
+          this.state.voiceDetail = suspended
+            ? "声音已暂停且无收音，点顶部按钮恢复"
+            : "未收到麦克风声音，点顶部橘色按钮重连";
+          console.warn("[kids-island][voice-diag] voice_uplink_zero", {
+            uplinkFrames: 0,
+            ctxState: this.state.voiceCtxState,
+            audioSuspended: suspended,
+            elapsedMs: zeroElapsed,
+            androidWebView: this.state.androidWebView,
+          });
+          this._emitVoiceHealthUpdate();
+        }
+      }
+    }
+  }
+
+  _ensureHealthMonitor() {
+    if (this._healthTimer) return;
+    const { pollMs } = getVoiceDiagThresholds();
+    this._healthTimer = setInterval(() => this._pollVoiceHealth(), pollMs);
   }
 
   async init({ consent = false } = {}) {
@@ -393,6 +584,8 @@ export class SupaiSdkBridge {
             this.state.uplinkPaused = vs.uplinkPaused;
           }
           if (isErr) {
+            this._stopHealthMonitor();
+            this._resetVoiceHealth();
             const classified = classifySdkVoiceError(vs);
             this.state.voiceState = "error";
             this.state.voiceDetail = classified.detail;
@@ -409,24 +602,24 @@ export class SupaiSdkBridge {
               micError: classified.micError,
               detail: classified.detail.slice(0, 80),
             });
-            this.onVoiceState({
-              ...vs,
+            this._emitVoiceHealthUpdate({
+              ...(vs && typeof vs === "object" ? vs : {}),
               state: "error",
               active: false,
               muted: false,
               aiSpeaking: false,
               userSpeaking: false,
-              explicitOff: this.state.voiceExplicitOff,
               micError: classified.micError,
               errorCode: classified.code,
               error: classified.message,
               detail: classified.detail,
-              voiceOwned: this.state.voiceOwned,
+              diagReason: classified.code,
             });
             return;
           }
+          const prevState = this.state.voiceState;
           this.state.voiceState = stateName;
-          this.state.voiceDetail = (vs && vs.detail) ? String(vs.detail).slice(0, 200) : "";
+          this.state.voiceDetail = (vs && vs.detail) ? sanitizeDiagDetail(vs.detail, 200) : "";
           this.state.voiceActive = vs && typeof vs.active === "boolean"
             ? vs.active
             : isSdkVoiceConnectedState(stateName);
@@ -437,20 +630,29 @@ export class SupaiSdkBridge {
           this.state.voiceMicError = false;
           this.state.voiceErrorCode = "";
           this.state.voiceError = "";
-          this.onVoiceState({
-            ...vs,
-            state: this.state.voiceState,
-            detail: this.state.voiceDetail,
-            active: this.state.voiceActive,
-            muted: this.state.voiceMuted,
-            aiSpeaking: this.state.aiSpeaking,
-            userSpeaking: this.state.userSpeaking,
-            explicitOff: this.state.voiceExplicitOff,
-            micError: false,
-            errorCode: "",
-            error: "",
-            voiceOwned: this.state.voiceOwned,
-          });
+          if (vs && typeof vs.audioSuspended === "boolean") {
+            this.state.voiceAudioSuspended = vs.audioSuspended;
+            if (vs.audioSuspended) this.state.voiceDiagReason = "audio_suspended";
+          }
+          if (stateName === "connecting") {
+            if (prevState !== "connecting") {
+              this._resetVoiceHealth({ keepConnectStart: false });
+              this.state.voiceConnectStartedAt = Date.now();
+            }
+            this._ensureHealthMonitor();
+          } else if (this.state.voiceActive && !this.state.voiceExplicitOff) {
+            if (this.state.voiceConnectStartedAt && !this.state.voiceConnectedAt) {
+              this.state.voiceConnectedAt = Date.now();
+              this.state.voiceConnectMs = Math.max(0, this.state.voiceConnectedAt - this.state.voiceConnectStartedAt);
+            }
+            this.state.voiceSlowConnect = false;
+            if (this.state.voiceDiagReason === "ws_connect_slow") this.state.voiceDiagReason = "";
+            this._ensureHealthMonitor();
+          } else {
+            this._stopHealthMonitor();
+            this._resetVoiceHealth();
+          }
+          this._emitVoiceHealthUpdate({ ...(vs && typeof vs === "object" ? vs : {}), state: this.state.voiceState, detail: this.state.voiceDetail, active: this.state.voiceActive, muted: this.state.voiceMuted, aiSpeaking: this.state.aiSpeaking, userSpeaking: this.state.userSpeaking, explicitOff: this.state.voiceExplicitOff, micError: false, errorCode: "", error: "" });
         },
         onLocalSpeechInterrupt: (info) => {
           this.state.localSpeechInterrupts += 1;
@@ -493,6 +695,9 @@ export class SupaiSdkBridge {
         permissionsCount: this.state.permissions.length,
         voiceOwned: ownsVoice,
       });
+      if (ownsVoice && (this.state.voiceState === "connecting" || this.state.voiceActive)) {
+        this._ensureHealthMonitor();
+      }
       // 补发一次带最新 voiceOwned/voiceActive/error 的回调，避免 sdk.init() 内部同步回调时 voiceOwned 尚未就绪
       this.onVoiceState({
         state: this.state.voiceState,
@@ -505,6 +710,13 @@ export class SupaiSdkBridge {
         errorCode: this.state.voiceErrorCode,
         error: this.state.voiceError,
         voiceOwned: this.state.voiceOwned,
+        slowConnect: this.state.voiceSlowConnect,
+        uplinkStalled: this.state.voiceUplinkStalled,
+        audioSuspended: this.state.voiceAudioSuspended,
+        uplinkFrames: this.state.voiceUplinkFrames,
+        ctxState: this.state.voiceCtxState,
+        diagReason: this.state.voiceDiagReason,
+        wsConnectMs: this.state.voiceConnectMs,
       });
       return this.getState();
     } catch (e) {
@@ -625,6 +837,8 @@ export class SupaiSdkBridge {
       return { ...this.getState(), ok: true, connected: false, error: "", errorCode: "", micError: false };
     }
     if (!flag) {
+      this._stopHealthMonitor();
+      this._resetVoiceHealth();
       this.state.voiceMicError = false;
       this.state.voiceErrorCode = "";
       this.state.voiceError = "";
@@ -635,9 +849,12 @@ export class SupaiSdkBridge {
       return { ...this.getState(), ok: true, connected: false, error: "", errorCode: "", micError: false };
     }
 
+    this._resetVoiceHealth();
+    this.state.voiceConnectStartedAt = Date.now();
     this.state.voiceMicError = false;
     this.state.voiceErrorCode = "";
     this.state.voiceError = "";
+    if (this.state.voiceOwned) this._ensureHealthMonitor();
     try {
       const res = await this.sdk.startVoice({ explicit: true });
       const resFailed = res === false || (res && typeof res === "object" && res.ok === false);
@@ -848,6 +1065,7 @@ export class SupaiSdkBridge {
   }
 
   destroy() {
+    this._stopHealthMonitor();
     if (this.sdk && typeof this.sdk.destroy === "function") {
       try { this.sdk.destroy(); } catch (e) { /* ignore */ }
     }

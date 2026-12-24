@@ -51,6 +51,26 @@ export function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true 
   }
 
   if (SDK_CONNECTED_STATES.has(rawState) || (active && rawState !== "off" && rawState !== "connecting")) {
+    const audioSuspended = !!(s.audioSuspended || s.voiceAudioSuspended);
+    const uplinkStalled = !!(s.uplinkStalled || s.voiceUplinkStalled);
+    if (audioSuspended) {
+      return {
+        enabled: true,
+        status: "audio_suspended",
+        reason: detail || "声音被浏览器暂停，点顶部按钮即可恢复",
+        errorCode: "audio-suspended",
+        micError: false,
+      };
+    }
+    if (uplinkStalled) {
+      return {
+        enabled: true,
+        status: "no_audio",
+        reason: detail || "未收到麦克风声音，点顶部橘色按钮重连",
+        errorCode: "uplink-zero",
+        micError: false,
+      };
+    }
     return {
       enabled: true,
       status: "connected",
@@ -61,6 +81,16 @@ export function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true 
   }
 
   if (rawState === "connecting") {
+    const slowConnect = !!(s.slowConnect || s.voiceSlowConnect);
+    if (slowConnect) {
+      return {
+        enabled: true,
+        status: "slow_connect",
+        reason: detail || "语音连接较慢，请稍候或点顶部按钮重试",
+        errorCode: "ws-connect-slow",
+        micError: false,
+      };
+    }
     return {
       enabled: true,
       status: "connecting",
@@ -221,6 +251,18 @@ export class VoiceCallClient {
   }
 
   async toggle() {
+    if (
+      this.status === "no_audio"
+      || this.status === "audio_suspended"
+      || this.status === "slow_connect"
+    ) {
+      // 异常降级态下点击顶部按钮：先释放旧连接再用本次用户手势重新建连恢复音频上下文
+      if (window.__kidsSupaiSdkVoiceOwned && window.__kidsSupaiSdk) {
+        await window.__kidsSupaiSdk.setVoiceEnabled(false);
+        return this.setEnabled(true);
+      }
+      return this.setEnabled(true);
+    }
     if (
       this.status === "denied"
       || this.status === "error"

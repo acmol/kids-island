@@ -22,8 +22,47 @@ from playwright.sync_api import sync_playwright
 
 from backend.app.config import Settings
 from backend.app.main import create_app
+from tools.e2e_shards import select_shard_files
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+FRONTEND_TESTS_DIR = Path(__file__).resolve().parent
+
+
+def _resolve_active_shard_files() -> set[Path] | None:
+    """当设置了分片环境变量时，返回本分片允许收集的 E2E 测试文件集合；未设置则运行全量。"""
+    raw_idx = os.environ.get("KIDS_E2E_SHARD_INDEX")
+    raw_total = os.environ.get("KIDS_E2E_SHARD_TOTAL")
+    if not raw_idx and not raw_total:
+        return None
+    if not raw_idx or not raw_total:
+        raise pytest.UsageError(
+            "KIDS_E2E_SHARD_INDEX 与 KIDS_E2E_SHARD_TOTAL 必须同时设置，禁止只设其一导致漏跑"
+        )
+    try:
+        shard_index = int(raw_idx)
+        shard_total = int(raw_total)
+    except ValueError as exc:
+        raise pytest.UsageError(
+            f"分片环境变量必须为整数：index={raw_idx!r}, total={raw_total!r}"
+        ) from exc
+    return {
+        p.resolve()
+        for p in select_shard_files(
+            FRONTEND_TESTS_DIR, shard_index=shard_index, shard_total=shard_total
+        )
+    }
+
+
+_ACTIVE_SHARD_FILES = _resolve_active_shard_files()
+
+
+def pytest_ignore_collect(collection_path: Path, config):  # noqa: ARG001
+    if _ACTIVE_SHARD_FILES is None:
+        return False
+    resolved = Path(collection_path).resolve()
+    if resolved.parent == FRONTEND_TESTS_DIR and resolved.name.startswith("test_") and resolved.suffix == ".py":
+        return resolved not in _ACTIVE_SHARD_FILES
+    return False
 
 
 @pytest.fixture(scope="session")

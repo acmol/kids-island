@@ -5,6 +5,10 @@ on:
     branches: [master, "feat/**"]
   workflow_dispatch:
 
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
 permissions:
   contents: read
   packages: write
@@ -14,6 +18,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: 解析镜像标签（仅 master 推送 latest）
+        id: meta
+        shell: bash
+        run: |
+          TAGS="ghcr.io/acmol/kids-island-backend:${GITHUB_SHA}"
+          if [ "${GITHUB_REF}" = "refs/heads/master" ]; then
+            TAGS="${TAGS}"$'\n'"ghcr.io/acmol/kids-island-backend:latest"
+          fi
+          {
+            echo "tags<<IMAGE_TAGS_EOF"
+            printf '%s\n' "${TAGS}"
+            echo "IMAGE_TAGS_EOF"
+          } >> "${GITHUB_OUTPUT}"
+          echo "Resolved image tags for ref=${GITHUB_REF}:"
+          printf '%s\n' "${TAGS}"
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -23,6 +42,4 @@ jobs:
         with:
           context: .
           push: true
-          tags: |
-            ghcr.io/acmol/kids-island-backend:${{ github.sha }}
-            ghcr.io/acmol/kids-island-backend:latest
+          tags: ${{ steps.meta.outputs.tags }}

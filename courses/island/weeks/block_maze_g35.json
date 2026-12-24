@@ -1,0 +1,702 @@
+{
+  "module": "block_maze_g35_pack",
+  "description": "小小AI启蒙岛 · 积木编程 Level 1B 进阶包（G3–G5，4 周 8 课 24 关：条件分支与传感器、变量与画笔几何、列表背包与批量遍历、自定义函数块与找虫调试，目标 #852 / #790 G-P2-01）",
+  "weeks": [
+    {
+      "week": 113,
+      "title": "积木编程 Level 1B ① · 条件分支与传感器（G3）",
+      "lessons": [
+        {
+          "id": "maze-g3-cond-01",
+          "title": "传感器初探：遇墙自动转弯",
+          "subtitle": "装上「前方有墙」传感器，用 if 条件积木让小机器人自己识路转弯！",
+          "domain": "coding",
+          "kind": "template",
+          "template": "block_maze",
+          "meta": {
+            "category": "coding",
+            "stage_codes": ["grade3_up"],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "coding.conditionals_if_else",
+              "coding.events_2d_coordinates"
+            ],
+            "tags": ["math_logic", "block_maze", "level1b", "conditionals"]
+          },
+          "args": {
+            "title": "传感器初探：遇墙转弯",
+            "theme": "meadow",
+            "levels": [
+              {
+                "mode": "level1b",
+                "stage_label": "G3 · 条件分支",
+                "title": "1-1 遇墙右转小拐角",
+                "map": ["S..#", "##.#", "##G#"],
+                "dir": "E",
+                "show_coords": true,
+                "allow": ["forward", "right", "repeat", "if"],
+                "sensors": ["wall_ahead"],
+                "max_blocks": 8,
+                "par_blocks": 4,
+                "prompt": "用「重复×5」包住「如果前方有墙→右转」和「前进」，自动拐过直角到达 (2,2)！",
+                "hint": "放一个重复×5，里面先放「如果 前方有墙」→ 放入右转，再在外面放前进。",
+                "reference_solution": [
+                  {"t": "rep", "n": 5, "body": [{"t": "if", "cond": "wall_ahead", "body": [{"t": "r"}]}, {"t": "f"}]}
+                ]
+              },
+              {
+                "mode": "level1b",
+                "stage_label": "G3 · 条件分支",
+                "title": "1-2 回字双弯自动巡航",
+                "map": ["S...#", "###.#", "###.#", "G...#"],
+                "dir": "E",
+                "show_coords": true,
+                "allow": ["forward", "right", "repeat", "if"],
+                "sensors": ["wall_ahead"],
+                "max_blocks": 8,
+                "par_blocks": 4,
+                "prompt": "同一段「遇墙就右转」代码只要加长重复次数到 9，就能连过两个弯到达 (0,3)！",
+                "hint": "重复×9，循环体里判断如果前方有墙就右转，然后前进。",
+                "reference_solution": [
+                  {"t": "rep", "n": 9, "body": [{"t": "if", "cond": "wall_ahead", "body": [{"t": "r"}]}, {"t": "f"}]}
+                ]
+              },
+              {
+                "mode": "level1b",
+                "stage_label": "G3 · 坐标导航",
+                "title": "1-3 逆时针坐标寻宝",
+                "map": ["G..*#", "###.#", "###.#", "S..*#"],
+                "dir": "E",
+                "show_coords": true,
+                "collectible": "diamond",
+                "allow": ["forward", "left", "repeat", "if"],
+                "sensors": ["wall_ahead"],
+                "max_blocks": 8,
+                "par_blocks": 4,
+                "prompt": "观察舞台二维坐标，用「遇墙就左转」依次收齐 (3,3) 与 (3,0) 的能量晶并抵达 (0,0)！",
+                "hint": "重复×9，里面放「如果 前方有墙 → 左转」再前进，就能逆时针一路收宝通关。",
+                "reference_solution": [
+                  {"t": "rep", "n": 9, "body": [{"t": "if", "cond": "wall_ahead", "body": [{"t": "l"}]}, {"t": "f"}]}
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "maze-g3-cond-02",
+          "title": "双分支 if-else 与布尔逻辑",
+          "subtitle": "学会「如果…否则…」双岔路决策，并用逻辑或（墙或水洼）安全避险！",
+          "domain": "coding",
+          "kind": "template",
+          "template": "block_maze",
+          "meta": {
+            "category": "coding",
+            "stage_codes": ["grade3_down"],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "coding.conditionals_if_else",
+              "coding.boolean_logic_sudoku"
+            ],
+            "tags": ["math_logic", "block_maze", "level1b", "boolean_logic"]
+          },
+          "args": {
+            "title": "双分支与布尔逻辑",
+            "theme": "ocean",
+            "levels": [
+              {
+                "mode": "level1b",
+                "stage_label": "G3 · 双分支",
+                "title": "2-1 通畅就走，否则右转",
+                "map": ["S..#", "##.#", "G..#"],
+                "dir": "E",
+                "allow": ["forward", "right", "repeat", "ifelse"],
+                "sensors": ["path_ahead", "wall_ahead"],
+                "max_blocks": 8,
+                "par_blocks": 4,
+                "prompt": "用「如果 前方通畅 → 前进，否则 → 右转」放进重复×8，体验二选一双分支！",
+                "hint": "重复×8，里面放如果/否则（条件选「前方通畅」）：是放前进，否放右转。",
+                "reference_solution": [
+                  {"t": "rep", "n": 8, "body": [{"t": "ifelse", "cond": "path_ahead", "then": [{"t": "f"}], "else": [{"t": "r"}]}]}
+                ]
+              },
+              {
+                "mode": "level1b",
+                "stage_label": "G3 · 逻辑或 OR",
+                "title": "2-2 遇墙或水洼自动左转",
+                "map": ["####", "G..#", "##.#", "S..W"],
+                "dir": "E",
+                "allow": ["forward", "left", "repeat", "ifelse"],
+                "sensors": ["wall_or_water", "wall_ahead", "water_ahead"],
+                "max_blocks": 8,
+                "par_blocks": 4,
+                "prompt": "路上既有水洼又有墙壁！用逻辑或「墙或水洼」判断：有危险就左转，否则前进！",
+                "hint": "条件选「墙或水洼」（逻辑或 OR）：是放左转，否放前进，外层重复×8。",
+                "reference_solution": [
+                  {"t": "rep", "n": 8, "body": [{"t": "ifelse", "cond": "wall_or_water", "then": [{"t": "l"}], "else": [{"t": "f"}]}]}
+                ]
+              },
+              {
+                "mode": "level1b",
+                "stage_label": "G3 · 综合条件",
+                "title": "2-3 智避水洼取钥匙开门",
+                "map": ["S.K.W", "###.#", "G*D.#"],
+                "dir": "E",
+                "collectible": "star",
+                "allow": ["forward", "right", "repeat", "ifelse"],
+                "sensors": ["wall_or_water", "key_and_door", "has_key"],
+                "max_blocks": 8,
+                "par_blocks": 4,
+                "prompt": "先顺路拿到金钥匙，遇到水洼或边界就右转，开门摘星直达小红旗！",
+                "hint": "用重复×10 包住「如果 墙或水洼 → 右转，否则 → 前进」。",
+                "reference_solution": [
+                  {"t": "rep", "n": 10, "body": [{"t": "ifelse", "cond": "wall_or_water", "then": [{"t": "r"}], "else": [{"t": "f"}]}]}
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 114,
+      "title": "积木编程 Level 1B ② · 变量计数器与画笔几何（G4）",
+      "lessons": [
+        {
+          "id": "maze-g4-var-01",
+          "title": "变量计数器与动态循环",
+          "subtitle": "创建可视化变量，学会设值、递增与倒计时，用变量动态控制循环步数！",
+          "domain": "coding",
+          "kind": "template",
+          "template": "block_maze",
+          "meta": {
+            "category": "coding",
+            "stage_codes": ["grade4_up"],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "coding.variables_state_counters"
+            ],
+            "tags": ["math_logic", "block_maze", "level1b", "variables"]
+          },
+          "args": {
+            "title": "变量与动态循环",
+            "theme": "forest",
+            "levels": [
+              {
+                "mode": "level1b",
+                "stage_label": "G4 · 变量初识",
+                "title": "3-1 用变量控制循环步数",
+                "map": ["S....G"],
+                "dir": "E",
+                "var_name": "steps",
+                "var_init": 0,
+                "var_target": {"op": "eq", "value": 5},
+                "allow": ["forward", "set_var", "rep_var"],
+                "max_blocks": 5,
+                "par_blocks": 3,
+                "prompt": "把变量 steps 设为 5，再用「重复(steps)次」包住前进，一气呵成直达红旗！",
+                "hint": "先放「设 steps=5」（点数字可调到 5），再放「重复(steps)次 → 前进」。",
+                "reference_solution": [
+                  {"t": "set_var", "val": 5},
+                  {"t": "rep_var", "body": [{"t": "f"}]}
+                ]
+              },
+              {
+                "mode": "level1b",
+                "stage_label": "G4 · 变量递增",
+                "title": "3-2 递增步长 1→2→3 螺旋寻宝",
+                "map": ["....", "..S*", "....", "G..*"],
+                "dir": "E",
+                "collectible": "star",
+                "var_name": "n",
+                "var_init": 1,
+                "var_target": {"op": "eq", "value": 4},
+                "allow": ["forward", "right", "repeat", "rep_var", "set_var", "inc_var"],
+                "max_blocks": 8,
+                "par_blocks": 6,
+                "prompt": "每转一次弯步数加 1（走 1 格→右转→走 2 格→右转→走 3 格），用变量递增收齐两颗星！",
+                "hint": "设 n=1，然后重复×3：[重复(n)次[前进], 右转, n+1]。",
+                "reference_solution": [
+                  {"t": "set_var", "val": 1},
+                  {"t": "rep", "n": 3, "body": [{"t": "rep_var", "body": [{"t": "f"}]}, {"t": "r"}, {"t": "inc_var"}]}
+                ]
+              },
+              {
+                "mode": "level1b",
+                "stage_label": "G4 · 变量倒计时",
+                "title": "3-3 能量倒计时归零达阵",
+                "map": ["S.*.*G"],
+                "dir": "E",
+                "collectible": "diamond",
+                "var_name": "energy",
+                "var_init": 5,
+                "var_target": {"op": "eq", "value": 0},
+                "allow": ["forward", "repeat", "dec_var", "if"],
+                "sensors": ["var_gt_0"],
+                "max_blocks": 7,
+                "par_blocks": 4,
+                "prompt": "初始能量 energy=5，每走一步消耗 1 点（energy-1），收齐水晶并刚好能量归 0 抵达终点！",
+                "hint": "重复×5，循环里判断「如果 变量>0」则前进并 energy-1。",
+                "reference_solution": [
+                  {"t": "rep", "n": 5, "body": [{"t": "if", "cond": "var_gt_0", "body": [{"t": "f"}, {"t": "dec_var"}]}]}
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "maze-g4-pen-02",
+          "title": "海龟画笔与几何轨迹",
+          "subtitle": "控制画笔落笔与抬笔，结合循环与递增变量精准绘出正方形、平行虚线与几何旋线！",
+          "domain": "coding",
+          "kind": "template",
+          "template": "block_maze",
+          "meta": {
+            "category": "coding",
+            "stage_codes": ["grade4_down"],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "coding.multi_branch_geometry_draw",
+              "coding.variables_state_counters"
+            ],
+            "tags": ["math_logic", "block_maze", "level1b", "pen_geometry"]
+          },
+          "args": {
+            "title": "海龟画笔几何实验室",
+            "theme": "night",
+            "levels": [
+              {
+                "mode": "pen",
+                "stage_label": "G4 · 画笔几何",
+                "title": "4-1 落笔画 2×2 正方形",
+                "map": ["....", ".S..", "....", "...."],
+                "dir": "E",
+                "require_goal": false,
+                "pen_target": [
+                  [1, 1, 2, 1], [2, 1, 3, 1],
+                  [3, 1, 3, 2], [3, 2, 3, 3],
+                  [3, 3, 2, 3], [2, 3, 1, 3],
+                  [1, 3, 1, 2], [1, 2, 1, 1]
+                ],
+                "allow": ["forward", "right", "repeat", "pen_down"],
+                "max_blocks": 8,
+                "par_blocks": 5,
+                "prompt": "先「落笔」，再用重复×4 画四条长为 2 的边，完美描出紫色虚线正方形！",
+                "hint": "先放「✎落笔」，再放重复×4：[前进, 前进, 右转]。",
+                "reference_solution": [
+                  {"t": "pen_down"},
+                  {"t": "rep", "n": 4, "body": [{"t": "f"}, {"t": "f"}, {"t": "r"}]}
+                ]
+              },
+              {
+                "mode": "pen",
+                "stage_label": "G4 · 落笔抬笔",
+                "title": "4-2 抬笔跳格画双段虚线",
+                "map": ["S....."],
+                "dir": "E",
+                "require_goal": false,
+                "pen_target": [
+                  [0, 0, 1, 0], [1, 0, 2, 0],
+                  [3, 0, 4, 0], [4, 0, 5, 0]
+                ],
+                "allow": ["forward", "repeat", "pen_down", "pen_up"],
+                "max_blocks": 10,
+                "par_blocks": 8,
+                "prompt": "画出两段长 2 格的线段，中间空 1 格不能留笔迹！善用「落笔」与「抬笔」切换状态。",
+                "hint": "落笔→走2格→抬笔→走1格→落笔→走2格。",
+                "reference_solution": [
+                  {"t": "pen_down"}, {"t": "f"}, {"t": "f"},
+                  {"t": "pen_up"}, {"t": "f"},
+                  {"t": "pen_down"}, {"t": "f"}, {"t": "f"}
+                ]
+              },
+              {
+                "mode": "pen",
+                "stage_label": "G4 · 变量画笔",
+                "title": "4-3 变量递增画 1-2-3 旋线",
+                "map": ["....", "..S.", "....", "...."],
+                "dir": "E",
+                "require_goal": false,
+                "var_name": "len",
+                "var_init": 1,
+                "pen_target": [
+                  [2, 1, 3, 1],
+                  [3, 1, 3, 2], [3, 2, 3, 3],
+                  [3, 3, 2, 3], [2, 3, 1, 3], [1, 3, 0, 3]
+                ],
+                "allow": ["forward", "right", "repeat", "rep_var", "set_var", "inc_var", "pen_down"],
+                "max_blocks": 10,
+                "par_blocks": 7,
+                "prompt": "先落笔设 len=1，用循环配合「重复(len)次」与「len+1」画出边长 1→2→3 的几何旋线！",
+                "hint": "落笔 → 设 len=1 → 重复×3：[重复(len)次[前进], 右转, len+1]。",
+                "reference_solution": [
+                  {"t": "pen_down"},
+                  {"t": "set_var", "val": 1},
+                  {"t": "rep", "n": 3, "body": [{"t": "rep_var", "body": [{"t": "f"}]}, {"t": "r"}, {"t": "inc_var"}]}
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 115,
+      "title": "积木编程 Level 1B ③ · 列表背包与批量遍历（G4–G5）",
+      "lessons": [
+        {
+          "id": "maze-g4-list-01",
+          "title": "采集背包：有序列表记录",
+          "subtitle": "认识有序集合「列表」，按指定顺序采集水果标签与二维拐点坐标存入背包！",
+          "domain": "coding",
+          "kind": "template",
+          "template": "block_maze",
+          "meta": {
+            "category": "coding",
+            "stage_codes": ["grade4_down"],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "coding.lists_indexing_traversal",
+              "coding.events_2d_coordinates"
+            ],
+            "tags": ["math_logic", "block_maze", "level1b", "lists"]
+          },
+          "args": {
+            "title": "采集背包：有序列表",
+            "theme": "meadow",
+            "levels": [
+              {
+                "mode": "list",
+                "stage_label": "G4 · 列表入包",
+                "title": "5-1 沿路采果按序存入列表",
+                "map": ["S....G"],
+                "dir": "E",
+                "cell_tokens": [
+                  {"x": 1, "y": 0, "label": "苹果", "badge": "苹果"},
+                  {"x": 3, "y": 0, "label": "香蕉", "badge": "香蕉"},
+                  {"x": 4, "y": 0, "label": "葡萄", "badge": "葡萄"}
+                ],
+                "list_target": ["苹果", "香蕉", "葡萄"],
+                "allow": ["forward", "list_push"],
+                "max_blocks": 10,
+                "par_blocks": 8,
+                "prompt": "走到水果格时点「＋背包」按顺序记录 [苹果, 香蕉, 葡萄] 再走到终点！",
+                "hint": "前进到苹果格→存背包→前进2格到香蕉→存背包→前进1格到葡萄→存背包→前进到旗子。",
+                "reference_solution": [
+                  {"t": "f"}, {"t": "list_push"},
+                  {"t": "f"}, {"t": "f"}, {"t": "list_push"},
+                  {"t": "f"}, {"t": "list_push"}, {"t": "f"}
+                ]
+              },
+              {
+                "mode": "list",
+                "stage_label": "G4 · 条件入包",
+                "title": "5-2 遇墙拐点自动记录列表",
+                "map": ["S..#", "##.#", "G..#"],
+                "dir": "E",
+                "show_coords": true,
+                "cell_tokens": [
+                  {"x": 2, "y": 0, "label": "北角", "badge": "北角"},
+                  {"x": 2, "y": 2, "label": "南角", "badge": "南角"}
+                ],
+                "list_target": ["北角", "南角"],
+                "allow": ["forward", "right", "repeat", "if", "list_push"],
+                "sensors": ["wall_ahead"],
+                "max_blocks": 8,
+                "par_blocks": 5,
+                "prompt": "每当遇到墙拐弯时把当前路标存入背包，自动按序收集 [北角, 南角] 并抵达终点！",
+                "hint": "重复×6：[如果 前方有墙 → [＋背包, 右转], 前进]。",
+                "reference_solution": [
+                  {"t": "rep", "n": 6, "body": [{"t": "if", "cond": "wall_ahead", "body": [{"t": "list_push"}, {"t": "r"}]}, {"t": "f"}]}
+                ]
+              },
+              {
+                "mode": "list",
+                "stage_label": "G4 · 坐标测绘",
+                "title": "5-3 拐点二维坐标测绘列表",
+                "map": ["S...#", "###.#", "G...#"],
+                "dir": "E",
+                "show_coords": true,
+                "list_target": ["3,0", "3,2"],
+                "allow": ["forward", "right", "repeat", "if", "list_push"],
+                "sensors": ["wall_ahead"],
+                "max_blocks": 8,
+                "par_blocks": 5,
+                "prompt": "没有路标时「＋背包」会自动记录当前坐标！在两个拐点记下 [3,0, 3,2] 完成测绘！",
+                "hint": "重复×8：[如果 前方有墙 → [＋背包, 右转], 前进]。",
+                "reference_solution": [
+                  {"t": "rep", "n": 8, "body": [{"t": "if", "cond": "wall_ahead", "body": [{"t": "list_push"}, {"t": "r"}]}, {"t": "f"}]}
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "maze-g5-list-02",
+          "title": "列表驱动：批量指令遍历",
+          "subtitle": "用「取列表项」按索引遍历指令队列与边长数组，实现数据驱动的自动化控制！",
+          "domain": "coding",
+          "kind": "template",
+          "template": "block_maze",
+          "meta": {
+            "category": "coding",
+            "stage_codes": ["grade5_up"],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "coding.lists_indexing_traversal",
+              "coding.variables_state_counters"
+            ],
+            "tags": ["math_logic", "block_maze", "level1b", "list_traversal"]
+          },
+          "args": {
+            "title": "列表批量遍历控制",
+            "theme": "ocean",
+            "levels": [
+              {
+                "mode": "list",
+                "stage_label": "G5 · 列表遍历",
+                "title": "6-1 按指令列表自动巡航",
+                "map": ["S..#", "##.#", "##G#"],
+                "dir": "E",
+                "input_list": ["F", "F", "R", "F", "F"],
+                "allow": ["repeat", "list_step"],
+                "max_blocks": 4,
+                "par_blocks": 2,
+                "prompt": "指令列表里已排好 [F,F,R,F,F]，只要 2 块积木遍历执行列表就能自动到达旗子！",
+                "hint": "放「重复×5」并把「▸列表」放进去，每次自动取下一条指令执行。",
+                "reference_solution": [
+                  {"t": "rep", "n": 5, "body": [{"t": "list_step"}]}
+                ]
+              },
+              {
+                "mode": "list",
+                "stage_label": "G5 · 数据驱动",
+                "title": "6-2 数值列表控步走折线",
+                "map": ["S...#", "###*#", "G...#"],
+                "dir": "E",
+                "collectible": "star",
+                "var_name": "dist",
+                "input_list": [3, 2, 3],
+                "allow": ["forward", "right", "repeat", "rep_var", "list_step"],
+                "max_blocks": 8,
+                "par_blocks": 5,
+                "prompt": "数值列表 [3,2,3] 存着三段路长！每次「▸列表」把长度读入 dist，再按 dist 前进右转！",
+                "hint": "重复×3：[▸列表, 重复(dist)次[前进], 右转]。",
+                "reference_solution": [
+                  {"t": "rep", "n": 3, "body": [{"t": "list_step"}, {"t": "rep_var", "body": [{"t": "f"}]}, {"t": "r"}]}
+                ]
+              },
+              {
+                "mode": "list",
+                "stage_label": "G5 · 列表画笔",
+                "title": "6-3 按边长表画 3×2 长方形",
+                "map": [".....", ".S...", ".....", "....."],
+                "dir": "E",
+                "require_goal": false,
+                "var_name": "side",
+                "input_list": [3, 2, 3, 2],
+                "pen_target": [
+                  [1, 1, 2, 1], [2, 1, 3, 1], [3, 1, 4, 1],
+                  [4, 1, 4, 2], [4, 2, 4, 3],
+                  [4, 3, 3, 3], [3, 3, 2, 3], [2, 3, 1, 3],
+                  [1, 3, 1, 2], [1, 2, 1, 1]
+                ],
+                "allow": ["forward", "right", "repeat", "rep_var", "list_step", "pen_down"],
+                "max_blocks": 9,
+                "par_blocks": 6,
+                "prompt": "列表 [3,2,3,2] 对应长方形四条边长！落笔后循环读取列表绘制精确 3×2 长方形！",
+                "hint": "✎落笔 → 重复×4：[▸列表, 重复(side)次[前进], 右转]。",
+                "reference_solution": [
+                  {"t": "pen_down"},
+                  {"t": "rep", "n": 4, "body": [{"t": "list_step"}, {"t": "rep_var", "body": [{"t": "f"}]}, {"t": "r"}]}
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 116,
+      "title": "积木编程 Level 1B ④ · 自定义函数块与找虫调试（G5）",
+      "lessons": [
+        {
+          "id": "maze-g5-fn-01",
+          "title": "自定义积木 F1：模块化封装",
+          "subtitle": "把重复出现的复合子路径封装成「我的积木」函数块，像专业程序员一样模块化复用！",
+          "domain": "coding",
+          "kind": "template",
+          "template": "block_maze",
+          "meta": {
+            "category": "coding",
+            "stage_codes": ["grade5_down"],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "coding.modular_functions_clones"
+            ],
+            "tags": ["math_logic", "block_maze", "level1b", "functions"]
+          },
+          "args": {
+            "title": "自定义函数块工坊",
+            "theme": "forest",
+            "levels": [
+              {
+                "mode": "function",
+                "stage_label": "G5 · 函数封装",
+                "title": "7-1 封装「爬阶」函数走三阶梯",
+                "map": ["S.##", "#*.#", "##*.", "###G"],
+                "dir": "E",
+                "collectible": "star",
+                "fn_name": "爬阶",
+                "allow": ["forward", "left", "right", "repeat", "fn_call"],
+                "max_blocks": 10,
+                "par_blocks": 6,
+                "prompt": "先点「编 爬阶」封装一节台阶 [前进,右转,前进,左转]，再在主程序用重复×3 调用它！",
+                "hint": "函数「爬阶」放 [前进, 右转, 前进, 左转]；主程序放 重复×3[★爬阶]。",
+                "reference_fn": [{"t": "f"}, {"t": "r"}, {"t": "f"}, {"t": "l"}],
+                "reference_solution": [{"t": "rep", "n": 3, "body": [{"t": "fn_call"}]}]
+              },
+              {
+                "mode": "function",
+                "stage_label": "G5 · 函数画笔",
+                "title": "7-2 封装「画边」函数绘正方形",
+                "map": ["....", ".S..", "....", "...."],
+                "dir": "E",
+                "require_goal": false,
+                "fn_name": "画边",
+                "pen_target": [
+                  [1, 1, 2, 1], [2, 1, 3, 1],
+                  [3, 1, 3, 2], [3, 2, 3, 3],
+                  [3, 3, 2, 3], [2, 3, 1, 3],
+                  [1, 3, 1, 2], [1, 2, 1, 1]
+                ],
+                "allow": ["forward", "right", "repeat", "pen_down", "fn_call"],
+                "max_blocks": 10,
+                "par_blocks": 6,
+                "prompt": "把「走两格并右转」封装成函数「画边」，主程序落笔后重复调用 4 次即可画出正方形！",
+                "hint": "函数「画边」放 [前进, 前进, 右转]；主程序放 ✎落笔 + 重复×4[★画边]。",
+                "reference_fn": [{"t": "f"}, {"t": "f"}, {"t": "r"}],
+                "reference_solution": [{"t": "pen_down"}, {"t": "rep", "n": 4, "body": [{"t": "fn_call"}]}]
+              },
+              {
+                "mode": "function",
+                "stage_label": "G5 · 函数+传感",
+                "title": "7-3 封装「探路」函数闯机关城",
+                "map": ["S.K.W", "###.#", "G*D.#"],
+                "dir": "E",
+                "collectible": "diamond",
+                "fn_name": "探路",
+                "allow": ["forward", "right", "repeat", "if", "fn_call"],
+                "sensors": ["wall_or_water"],
+                "max_blocks": 10,
+                "par_blocks": 5,
+                "prompt": "把「遇墙或水洼就右转再前进」封装进「探路」函数，主程序循环调用 8 次拿钥匙闯机关！",
+                "hint": "函数「探路」放 [如果 墙或水洼 → 右转, 前进]；主程序放 重复×8[★探路]。",
+                "reference_fn": [{"t": "if", "cond": "wall_or_water", "body": [{"t": "r"}]}, {"t": "f"}],
+                "reference_solution": [{"t": "rep", "n": 8, "body": [{"t": "fn_call"}]}]
+              }
+            ]
+          }
+        },
+        {
+          "id": "maze-g5-debug-02",
+          "title": "找虫小侦探：修复故障程序",
+          "subtitle": "化身程序侦探，用「单步▶」定位条件、变量与自定义函数里的隐藏 Bug 并修复通关！",
+          "domain": "coding",
+          "kind": "template",
+          "template": "block_maze",
+          "meta": {
+            "category": "coding",
+            "stage_codes": ["grade5_down"],
+            "age_range": "10-11",
+            "difficulty": "L5",
+            "knowledge_points": [
+              "coding.modular_functions_clones",
+              "coding.debugging"
+            ],
+            "tags": ["math_logic", "block_maze", "level1b", "debugging"]
+          },
+          "args": {
+            "title": "找虫小侦探调试室",
+            "theme": "night",
+            "levels": [
+              {
+                "mode": "debug",
+                "stage_label": "G5 · 找虫调试",
+                "title": "8-1 找虫①：转向写反踩水洼",
+                "map": ["##W#", "S..#", "##.#", "##G#"],
+                "dir": "E",
+                "allow": ["forward", "left", "right", "repeat", "if"],
+                "sensors": ["wall_ahead"],
+                "max_blocks": 8,
+                "par_blocks": 4,
+                "prompt": "这段条件程序有一处小 Bug 导致机器人踩进水洼！点「单步▶」查明原因并点积木改对它！",
+                "hint": "点选「如果」里的左转积木，在快捷编辑条里替换成「右转」再出发！",
+                "starter_program": [
+                  {"t": "rep", "n": 5, "body": [{"t": "if", "cond": "wall_ahead", "body": [{"t": "l"}]}, {"t": "f"}]}
+                ],
+                "reference_solution": [
+                  {"t": "rep", "n": 5, "body": [{"t": "if", "cond": "wall_ahead", "body": [{"t": "r"}]}, {"t": "f"}]}
+                ]
+              },
+              {
+                "mode": "debug",
+                "stage_label": "G5 · 找虫调试",
+                "title": "8-2 找虫②：画笔边长设大了",
+                "map": [".....", ".S...", ".....", "....."],
+                "dir": "E",
+                "require_goal": false,
+                "var_name": "side",
+                "pen_target": [
+                  [1, 1, 2, 1], [2, 1, 3, 1],
+                  [3, 1, 3, 2], [3, 2, 3, 3],
+                  [3, 3, 2, 3], [2, 3, 1, 3],
+                  [1, 3, 1, 2], [1, 2, 1, 1]
+                ],
+                "allow": ["forward", "right", "repeat", "rep_var", "set_var", "pen_down"],
+                "max_blocks": 10,
+                "par_blocks": 6,
+                "prompt": "画笔多画出了紫色虚线外面！找出变量初值的 Bug，把边长改回正确的数值吧！",
+                "hint": "点选「设 side=3」积木，把数值减 1 改成 side=2，就能严丝合缝画完 2×2 正方形！",
+                "starter_program": [
+                  {"t": "pen_down"},
+                  {"t": "set_var", "val": 3},
+                  {"t": "rep", "n": 4, "body": [{"t": "rep_var", "body": [{"t": "f"}]}, {"t": "r"}]}
+                ],
+                "reference_solution": [
+                  {"t": "pen_down"},
+                  {"t": "set_var", "val": 2},
+                  {"t": "rep", "n": 4, "body": [{"t": "rep_var", "body": [{"t": "f"}]}, {"t": "r"}]}
+                ]
+              },
+              {
+                "mode": "debug",
+                "stage_label": "G5 · 找虫调试",
+                "title": "8-3 找虫③：自定义函数少了一步",
+                "map": ["S.##", "#*.#", "##*.", "###G"],
+                "dir": "E",
+                "collectible": "star",
+                "fn_name": "爬阶",
+                "allow": ["forward", "left", "right", "repeat", "fn_call"],
+                "max_blocks": 10,
+                "par_blocks": 6,
+                "prompt": "主程序没错，但「爬阶」函数里少了一个转向导致走偏！切换到「编 爬阶」补齐那块积木！",
+                "hint": "点「编 爬阶」后点一次左转积木，使函数成为 [前进, 右转, 前进, 左转] 再出发！",
+                "starter_fn": [{"t": "f"}, {"t": "r"}, {"t": "f"}],
+                "starter_program": [{"t": "rep", "n": 3, "body": [{"t": "fn_call"}]}],
+                "reference_fn": [{"t": "f"}, {"t": "r"}, {"t": "f"}, {"t": "l"}],
+                "reference_solution": [{"t": "rep", "n": 3, "body": [{"t": "fn_call"}]}]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

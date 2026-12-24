@@ -167,6 +167,76 @@
     .palette .blk{min-width:54px;height:48px;font-size:22px}
     .ctrl .btn{min-height:46px;padding:4px 14px}
   }
+
+  /* ---------- Level 1B 进阶样式（仅 Level 1B 关卡生效，不影响旧版 K-G2） ---------- */
+  .cell .coord-tag{position:absolute;left:2px;top:1px;font-size:9px;line-height:1;color:rgba(70,52,30,.58);pointer-events:none;z-index:2;font-weight:700}
+  body[data-theme="night"] .cell .coord-tag{color:rgba(255,248,225,.6)}
+  .cell .token-badge{position:relative;z-index:2;max-width:92%;padding:2px 5px;border-radius:8px;background:rgba(255,255,255,.92);color:#7c3a66;font-size:clamp(10px,1.5vh,13px);font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.16);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+  .pen-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+  .robot.pen-on .body::after{content:"";position:absolute;right:4%;bottom:4%;width:24%;height:24%;border-radius:50%;background:#1ec983;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .hud-pill.var-pill{background:#fff0d4;color:#9b4d00;font-weight:700}
+  .hud-pill.pen-pill{background:#d7f9e9;color:#146c43;font-weight:700}
+  .hud-pill.list-pill{background:#fde6f2;color:#8e245c;font-weight:700;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+  .hud-pill.sensor-true{background:#d5f8d8;color:#1d6f32;font-weight:700}
+  .hud-pill.sensor-false{background:#ffe5d4;color:#a43b15;font-weight:700}
+  .hud-pill.debug-pill{background:#ffe1e1;color:#a82032;font-weight:700}
+  body[data-theme="night"] .hud-pill.var-pill{background:rgba(255,196,92,.32);color:#ffefc2}
+  body[data-theme="night"] .hud-pill.pen-pill{background:rgba(52,211,153,.32);color:#d7ffed}
+  body[data-theme="night"] .hud-pill.list-pill{background:rgba(244,114,182,.32);color:#ffe4f2}
+  .fn-drawer{display:flex;flex-direction:column;gap:4px;padding:7px 10px;border-radius:18px;background:rgba(130,96,232,.14);border:2px solid rgba(130,96,232,.35);transition:border-color .15s,background .15s}
+  .fn-drawer.active-area{border-color:#ffb347;background:rgba(255,244,210,.78);box-shadow:0 0 0 3px rgba(255,179,71,.35)}
+  body[data-theme="night"] .fn-drawer{background:rgba(154,118,234,.22);border-color:rgba(196,161,255,.45)}
+  body[data-theme="night"] .fn-drawer.active-area{border-color:#ffd166;background:rgba(154,118,234,.36)}
+  .fn-hdr{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;font-weight:700;color:#5a3ea8}
+  body[data-theme="night"] .fn-hdr{color:#f0e6ff}
+  .fn-tabs{display:inline-flex;gap:4px}
+  .fn-tab{border:0;border-radius:999px;padding:2px 9px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.78);color:#5c3d22;min-height:26px}
+  .fn-tab.on{background:#8b64e6;color:#fff}
+  .fn-body{display:flex;flex-wrap:wrap;gap:5px;min-height:42px;max-height:92px;overflow-y:auto;align-items:center}
+  .fn-body .empty-fn{font-size:13px;color:#6c52b3;opacity:.85;pointer-events:none}
+  body[data-theme="night"] .fn-body .empty-fn{color:#e6dcff}
+  .blk.if{background:linear-gradient(180deg,#59c6d8,#2d99b3);padding:5px 8px;height:auto;min-height:46px;flex-wrap:wrap;justify-content:flex-start;gap:5px;font-size:16px}
+  .blk.ifelse{background:linear-gradient(180deg,#6b9ef5,#416ed4);padding:5px 8px;height:auto;min-height:46px;flex-wrap:wrap;justify-content:flex-start;gap:5px;font-size:16px}
+  .blk.rep_var{background:linear-gradient(180deg,#f59e56,#d96c27);padding:5px 8px;height:auto;min-height:46px;flex-wrap:wrap;justify-content:flex-start;gap:5px;font-size:16px}
+  .blk.set_var{background:linear-gradient(180deg,#ffb057,#e67e22);font-size:16px;padding:0 8px;gap:5px}
+  .blk.inc_var{background:linear-gradient(180deg,#ffa06b,#e25f34);font-size:16px;padding:0 10px}
+  .blk.dec_var{background:linear-gradient(180deg,#f58296,#cf4460);font-size:16px;padding:0 10px}
+  .blk.pen_down{background:linear-gradient(180deg,#4fd198,#219e6c);font-size:16px;padding:0 10px}
+  .blk.pen_up{background:linear-gradient(180deg,#6bc9bd,#379187);font-size:16px;padding:0 10px}
+  .blk.list_push{background:linear-gradient(180deg,#eb7db6,#c24283);font-size:16px;padding:0 10px}
+  .blk.list_step{background:linear-gradient(180deg,#d87df0,#9b46bd);font-size:16px;padding:0 10px}
+  .blk.fn_call{background:linear-gradient(180deg,#9b7bf5,#6c46d4);font-size:16px;padding:0 10px;border:2px solid rgba(255,215,94,.7)}
+  .blk.compound .body,.blk.compound .else-body{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:52px;min-height:36px;padding:3px 6px;border-radius:10px;background:rgba(255,255,255,.26)}
+  .blk.compound .body.active-slot,.blk.compound .else-body.active-slot{outline:2.5px solid #ffd166;background:rgba(255,255,255,.42)}
+  .blk.compound .cond-btn,.blk.set_var .val-btn{min-height:32px;padding:0 8px;border:0;border-radius:9px;background:#fff;color:#2b6c80;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+  .blk.set_var .val-btn{color:#b55309;min-width:34px}
+  .blk.compound .slot-lbl{font-size:13px;font-weight:700;opacity:.95;pointer-events:none}
+  .blk .slot-tail{border:1.5px dashed rgba(255,255,255,.78);background:rgba(255,255,255,.22);color:#fff;border-radius:9px;min-width:28px;height:32px;padding:0 6px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
+  .blk .slot-tail:hover,.blk .slot-tail:active{background:rgba(255,255,255,.42)}
+  .blk.cond-hit-true{box-shadow:0 0 0 4px #44d67c,0 4px 0 rgba(0,0,0,.22)}
+  .blk.cond-hit-false{box-shadow:0 0 0 4px #ff9257,0 4px 0 rgba(0,0,0,.22)}
+  .app[data-level1b="1"] .side{max-width:520px;gap:6px}
+  .app[data-level1b="1"] .prompt{font-size:clamp(14px,2.3vh,20px);line-height:1.25}
+  .app[data-level1b="1"] .program{min-height:76px;max-height:clamp(112px,24vh,200px);padding:8px 10px 12px}
+  .app[data-level1b="1"] .palette{gap:6px;padding:3px 4px}
+  .app[data-level1b="1"] .palette .blk{min-width:46px;height:44px;font-size:15px;padding:0 9px}
+  .app[data-level1b="1"] .ctrl .btn{min-height:44px;padding:4px 12px;font-size:clamp(14px,2.1vh,18px)}
+  @media (max-width:520px) and (orientation:portrait){
+    .app[data-level1b="1"] .play{gap:3px;justify-content:flex-start}
+    .app[data-level1b="1"] .mapwrap{padding:4px 6px;gap:3px;border-radius:16px}
+    .app[data-level1b="1"] .hud{gap:3px}
+    .app[data-level1b="1"] .hud-pill{font-size:11px;padding:1px 6px}
+    .app[data-level1b="1"] .side{gap:4px;max-width:96vw}
+    .app[data-level1b="1"] .prompt{font-size:13px;line-height:1.15}
+    .app[data-level1b="1"] .program{min-height:54px;max-height:110px;padding:5px 7px}
+    .app[data-level1b="1"] .fn-drawer{padding:4px 7px;gap:2px}
+    .app[data-level1b="1"] .fn-body{min-height:34px;max-height:60px}
+    .app[data-level1b="1"] .palette{gap:4px;padding:2px}
+    .app[data-level1b="1"] .palette .blk{min-width:42px;height:36px;font-size:13px;padding:0 7px}
+    .app[data-level1b="1"] .blk{min-width:36px;height:36px;font-size:14px}
+    .app[data-level1b="1"] .ctrl{gap:5px}
+    .app[data-level1b="1"] .ctrl .btn{min-height:38px;padding:2px 10px;font-size:13px}
+  }
   @media (prefers-reduced-motion:reduce){.cell .item-ico,.cell .key-ico,.cell .portal-ico{animation:none}}
 </style>
 </head>
@@ -181,16 +251,69 @@
   var DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];  // 上 右 下 左
   var DIR_NAME = { N: 0, E: 1, S: 2, W: 3 };
   var ARROW = { f: "⬆", l: "↰", r: "↱" };
-  var NAME = { f: "前进", l: "左转", r: "右转" };
+  var NAME = {
+    f: "前进", l: "左转", r: "右转", rep: "重复", rep_var: "重复(变量)",
+    "if": "如果", ifelse: "如果-否则", set_var: "设变量", inc_var: "变量+1", dec_var: "变量-1",
+    pen_down: "落笔", pen_up: "抬笔", list_push: "存入列表", list_step: "取列表项", fn_call: "调用F1"
+  };
+  var SENSOR_LABEL = {
+    wall_ahead: "前方有墙", water_ahead: "前方水洼", wall_or_water: "墙或水洼",
+    path_ahead: "前方通畅", item_ahead: "前方有宝", has_key: "已有钥匙",
+    switch_on: "开关已开", key_and_door: "有钥遇门", var_gt_0: "变量>0",
+    var_lt_target: "未达目标", var_even: "变量偶数", list_has_more: "列表未完"
+  };
+  var ALL_SENSORS = Object.keys(SENSOR_LABEL);
+  var ALL_ALLOW = [
+    "forward", "left", "right", "repeat", "if", "ifelse",
+    "set_var", "inc_var", "dec_var", "rep_var",
+    "pen_down", "pen_up", "list_push", "list_step", "fn_call"
+  ];
+  var LEGACY_ALLOW_MAP = { forward: 1, left: 1, right: 1, repeat: 1 };
   var WALL_NAME = { "#": "墙壁", R: "大石头", W: "小水洼", T: "大树桩" };
   var COLLECT_NAME = { star: "小星星", apple: "红苹果", diamond: "能量晶" };
-  var cfg, levels, li, run, argsRaw, main, lv, prog, active, selectedBlk, running, runTok, wrongsInLevel, robotEl, cs, cellEls, solvedLevel, solvedSet, parClearedSet, hudEl, gridEl, paletteEl;
+  var cfg, levels, li, run, argsRaw, main, lv, prog, fnProg, active, activeSlot, editArea, selectedBlk, running, runTok, wrongsInLevel, robotEl, cs, cellEls, penSvgEl, solvedLevel, solvedSet, parClearedSet, hudEl, gridEl, paletteEl;
   var dragState = null, suppressClickUntil = 0, caretEl = null, editorEl = null;
+  var stepSession = null, lastSim1B = null, live1BState = null;
 
   var DEFAULT_LEVELS = [
     { map: ["S.#", "#.#", "#.G"], dir: "E", allow: ["forward", "left", "right"], max_blocks: 8 },
     { map: ["S....G"], dir: "E", allow: ["forward", "repeat"], max_blocks: 3 }
   ];
+
+  function canonEdge(x1, y1, x2, y2) {
+    if (x1 < x2 || (x1 === x2 && y1 <= y2)) return x1 + "," + y1 + "-" + x2 + "," + y2;
+    return x2 + "," + y2 + "-" + x1 + "," + y1;
+  }
+  function cloneAst(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map(function (n) {
+      var o = { t: String(n.t || "f") };
+      if (n.n !== undefined) o.n = Kit.int(n.n, 2, 1, 12);
+      if (n.val !== undefined) o.val = Kit.int(n.val, 1, 0, 12);
+      if (n.delta !== undefined) o.delta = Kit.int(n.delta, 1, 1, 5);
+      if (n.cond !== undefined) o.cond = String(n.cond);
+      if (Array.isArray(n.body)) o.body = cloneAst(n.body);
+      else if (o.t === "rep" || o.t === "rep_var" || o.t === "if") o.body = [];
+      if (Array.isArray(n.then)) o.then = cloneAst(n.then);
+      else if (o.t === "ifelse") o.then = [];
+      if (Array.isArray(n.else)) o.else = cloneAst(n.else);
+      else if (o.t === "ifelse") o.else = [];
+      return o;
+    });
+  }
+  function isLevel1BRaw(l) {
+    if (!l || typeof l !== "object") return false;
+    var allow = Array.isArray(l.allow) ? l.allow : [];
+    for (var i = 0; i < allow.length; i++) {
+      if (!LEGACY_ALLOW_MAP[allow[i]]) return true;
+    }
+    if (l.mode && l.mode !== "maze") return true;
+    var keys = ["sensors", "show_coords", "require_goal", "var_name", "var_init", "var_target", "pen_init_down", "pen_target", "cell_tokens", "list_target", "input_list", "fn_name", "starter_program", "starter_fn", "reference_solution", "reference_fn", "max_call_depth"];
+    for (var k = 0; k < keys.length; k++) {
+      if (l[keys[k]] !== undefined && l[keys[k]] !== null) return true;
+    }
+    return false;
+  }
 
   function normLevel(l) {
     l = Kit.isObj(l) ? l : {};
@@ -213,18 +336,23 @@
         else if (ch === "X") bridges[k] = true;
       }
     });
-    if (!start || !goal) return null;
+    var is1B = isLevel1BRaw(l);
+    var requireGoal = typeof l.require_goal === "boolean" ? l.require_goal : (goal !== null);
+    if (!start || (requireGoal && !goal)) return null;
     ["A", "B"].forEach(function (pk) {
       if (portals[pk].length === 2) {
         portalMap[portals[pk][0].k] = { x: portals[pk][1].x, y: portals[pk][1].y, kind: pk };
         portalMap[portals[pk][1].k] = { x: portals[pk][0].x, y: portals[pk][0].y, kind: pk };
       }
     });
-    var allow = Kit.arr(l.allow, 4).filter(function (a) { return a === "forward" || a === "left" || a === "right" || a === "repeat"; });
-    if (allow.indexOf("forward") < 0) allow.unshift("forward");
-    var maxB = Kit.int(l.max_blocks, 10, 1, 24);
+    var allow = is1B
+      ? Kit.arr(l.allow, 16).filter(function (a) { return ALL_ALLOW.indexOf(a) >= 0; })
+      : Kit.arr(l.allow, 4).filter(function (a) { return !!LEGACY_ALLOW_MAP[a]; });
+    if (!is1B && allow.indexOf("forward") < 0) allow.unshift("forward");
+    if (!allow.length) allow = ["forward"];
+    var maxB = Kit.int(l.max_blocks, is1B ? 16 : 10, 1, is1B ? 32 : 24);
     var parB = l.par_blocks !== undefined && l.par_blocks !== null ? Kit.int(l.par_blocks, maxB, 1, maxB) : null;
-    var hasRep = allow.indexOf("repeat") >= 0;
+    var hasRep = allow.indexOf("repeat") >= 0 || allow.indexOf("rep_var") >= 0;
     var allowNested = false;
     if (hasRep) {
       if (typeof l.allow_nested_repeat === "boolean") allowNested = l.allow_nested_repeat;
@@ -232,72 +360,154 @@
       else allowNested = true;
     }
     var maxRepDepth = !hasRep ? 0 : (allowNested ? Kit.int(l.max_repeat_depth, 3, 2, 4) : 1);
-    var maxSteps = Kit.int(l.max_steps, 120, 16, 500);
+    var maxCallDepth = Kit.int(l.max_call_depth, 4, 1, 6);
+    var maxSteps = Kit.int(l.max_steps, is1B ? 160 : 120, 16, 500);
     var col = l.collectible === "apple" || l.collectible === "diamond" ? l.collectible : "star";
+    var sensors = Array.isArray(l.sensors) && l.sensors.length
+      ? l.sensors.filter(function (s) { return !!SENSOR_LABEL[s]; })
+      : ALL_SENSORS.slice();
+    if (!sensors.length) sensors = ["wall_ahead"];
+    var penTarget = [], penTargetSet = {};
+    if (Array.isArray(l.pen_target)) {
+      l.pen_target.forEach(function (seg) {
+        if (Array.isArray(seg) && seg.length === 4) {
+          var ek = canonEdge(seg[0], seg[1], seg[2], seg[3]);
+          if (!penTargetSet[ek]) { penTargetSet[ek] = true; penTarget.push([seg[0], seg[1], seg[2], seg[3], ek]); }
+        }
+      });
+    }
+    var cellTokens = {};
+    if (Array.isArray(l.cell_tokens)) {
+      l.cell_tokens.forEach(function (tk) {
+        if (tk && typeof tk.x === "number" && typeof tk.y === "number" && tk.label) {
+          cellTokens[tk.x + "," + tk.y] = { label: Kit.str(tk.label, "", 12), badge: Kit.str(tk.badge || tk.label, "", 6) };
+        }
+      });
+    }
+    var listTarget = Array.isArray(l.list_target) ? l.list_target.map(function (v) { return Kit.str(v, "", 16); }) : null;
+    var inputList = Array.isArray(l.input_list) ? l.input_list.slice(0, 20) : [];
+    var hasVar = allow.indexOf("set_var") >= 0 || allow.indexOf("inc_var") >= 0 || allow.indexOf("dec_var") >= 0 || allow.indexOf("rep_var") >= 0 || l.var_target !== undefined || l.var_init !== undefined || inputList.some(function (v) { return typeof v === "number"; });
+    var hasPen = penTarget.length > 0 || allow.indexOf("pen_down") >= 0 || allow.indexOf("pen_up") >= 0 || !!l.pen_init_down;
+    var hasList = !!(listTarget || inputList.length || allow.indexOf("list_push") >= 0 || allow.indexOf("list_step") >= 0 || Object.keys(cellTokens).length);
+    var hasFn = allow.indexOf("fn_call") >= 0 || Array.isArray(l.starter_fn) || Array.isArray(l.reference_fn);
     return {
-      w: w, h: rows.length, walls: walls, start: start, goal: goal,
+      w: w, h: rows.length, walls: walls, start: start, goal: goal, requireGoal: requireGoal,
       items: items, itemIndex: itemIndex, allItemsMask: items.length ? ((1 << items.length) - 1) : 0,
       keys: keys, hasAnyKey: Object.keys(keys).length > 0, doors: doors,
       portals: portals, portalMap: portalMap, switches: switches, bridges: bridges,
       hasAnySwitch: Object.keys(switches).length > 0,
       dir: DIR_NAME[l.dir] !== undefined ? DIR_NAME[l.dir] : 1,
-      allow: allow, maxBlocks: maxB, parBlocks: parB,
-      allowNestedRepeat: allowNested, maxRepeatDepth: maxRepDepth, maxSteps: maxSteps,
+      allow: allow, sensors: sensors, maxBlocks: maxB, parBlocks: parB,
+      allowNestedRepeat: allowNested, maxRepeatDepth: maxRepDepth, maxCallDepth: maxCallDepth, maxSteps: maxSteps,
       collectible: col,
-      stageLabel: Kit.str(l.stage_label, "", 20), title: Kit.str(l.title, "", 40), prompt: Kit.str(l.prompt, "", 80)
+      isLevel1B: is1B, mode: Kit.str(l.mode, is1B ? "level1b" : "maze", 16),
+      showCoords: !!l.show_coords,
+      hasVar: hasVar, varName: Kit.str(l.var_name, "n", 16), varInit: Kit.int(l.var_init, 0, 0, 12),
+      varTarget: l.var_target && typeof l.var_target === "object" ? { op: String(l.var_target.op || "eq"), value: Kit.int(l.var_target.value, 0, -99, 99) } : null,
+      hasPen: hasPen, penInitDown: !!l.pen_init_down, penTarget: penTarget, penTargetSet: penTargetSet,
+      hasList: hasList, cellTokens: cellTokens, listTarget: listTarget, inputList: inputList,
+      hasFn: hasFn, fnName: Kit.str(l.fn_name, "F1", 12),
+      starterProgram: Array.isArray(l.starter_program) ? cloneAst(l.starter_program) : null,
+      starterFn: Array.isArray(l.starter_fn) ? cloneAst(l.starter_fn) : null,
+      referenceSolution: Array.isArray(l.reference_solution) ? cloneAst(l.reference_solution) : null,
+      referenceFn: Array.isArray(l.reference_fn) ? cloneAst(l.reference_fn) : null,
+      hintText: Kit.str(l.hint, "", 120),
+      stageLabel: Kit.str(l.stage_label, "", 24), title: Kit.str(l.title, "", 40), prompt: Kit.str(l.prompt, "", 100)
     };
   }
   function normalize(a) {
     var ls = Kit.arr(a.levels, 32).map(normLevel).filter(Boolean);
     if (!ls.length) ls = DEFAULT_LEVELS.map(normLevel);
-    return { title: Kit.str(a.title, "积木走迷宫", 30), theme: a.theme, levels: ls, idleSec: a.idle_sec, voice: a.voice !== false };
+    return { title: Kit.str(a.title, "积木走迷宫", 40), theme: a.theme, levels: ls, idleSec: a.idle_sec, voice: a.voice !== false };
   }
 
-  /* ---------- 程序结构（支持任意深度树、嵌套循环校验与步数上限保护） ---------- */
-  function newBlk(t) { return t === "rep" ? { t: "rep", n: 2, body: [] } : { t: t }; }
-  function countBlocks(list) { var n = 0; list.forEach(function (b) { n += 1; if (b.t === "rep") n += countBlocks(b.body); }); return n; }
-  function findBlockLoc(list, target, parentRep) {
-    for (var i = 0; i < list.length; i++) {
-      if (list[i] === target) return { list: list, index: i, parentRep: parentRep || null };
-      if (list[i].t === "rep") {
-        var sub = findBlockLoc(list[i].body, target, list[i]);
+  /* ---------- 程序结构（支持任意深度树、Level 1B 复合积木、函数区与步数上限保护） ---------- */
+  function isCompound(b) { return !!(b && (b.t === "rep" || b.t === "rep_var" || b.t === "if" || b.t === "ifelse")); }
+  function childListsOf(b) {
+    if (!b) return [];
+    if (b.t === "rep" || b.t === "rep_var" || b.t === "if") return [b.body];
+    if (b.t === "ifelse") return [b.then, b.else];
+    return [];
+  }
+  function newBlk(t) {
+    if (t === "rep") return { t: "rep", n: 2, body: [] };
+    if (t === "rep_var") return { t: "rep_var", body: [] };
+    if (t === "if") return { t: "if", cond: (lv && lv.sensors && lv.sensors[0]) || "wall_ahead", body: [] };
+    if (t === "ifelse") return { t: "ifelse", cond: (lv && lv.sensors && lv.sensors[0]) || "wall_ahead", then: [], else: [] };
+    if (t === "set_var") return { t: "set_var", val: 2 };
+    if (t === "inc_var") return { t: "inc_var", delta: 1 };
+    if (t === "dec_var") return { t: "dec_var", delta: 1 };
+    return { t: t };
+  }
+  function countBlocks(list) {
+    var n = 0;
+    (list || []).forEach(function (b) {
+      n += 1;
+      childListsOf(b).forEach(function (sub) { n += countBlocks(sub); });
+    });
+    return n;
+  }
+  function totalUsedBlocks() { return countBlocks(prog) + (lv && lv.hasFn ? countBlocks(fnProg) : 0); }
+  function findBlockLoc(list, target, parentRep, slotName) {
+    for (var i = 0; i < (list || []).length; i++) {
+      if (list[i] === target) return { list: list, index: i, parentRep: parentRep || null, slotName: slotName || "main" };
+      var b = list[i];
+      if (b.t === "rep" || b.t === "rep_var" || b.t === "if") {
+        var sub = findBlockLoc(b.body, target, b, "body");
         if (sub) return sub;
+      } else if (b.t === "ifelse") {
+        var s1 = findBlockLoc(b.then, target, b, "then");
+        if (s1) return s1;
+        var s2 = findBlockLoc(b.else, target, b, "else");
+        if (s2) return s2;
       }
     }
     return null;
   }
+  function findBlockAnywhere(target) {
+    return findBlockLoc(prog, target, null, "main") || (lv && lv.hasFn ? findBlockLoc(fnProg, target, null, "fn") : null);
+  }
   function containsBlock(ancestor, target) {
     if (!ancestor || !target) return false;
     if (ancestor === target) return true;
-    if (ancestor.t !== "rep") return false;
-    return ancestor.body.some(function (c) { return containsBlock(c, target); });
+    return childListsOf(ancestor).some(function (sub) {
+      return sub.some(function (c) { return containsBlock(c, target); });
+    });
   }
   function depthOfRep(target) {
     if (!target) return 0;
     function walk(list, d) {
-      for (var i = 0; i < list.length; i++) {
-        if (list[i] === target) return d;
-        if (list[i].t === "rep") {
-          var sub = walk(list[i].body, d + 1);
+      for (var i = 0; i < (list || []).length; i++) {
+        var b = list[i];
+        var isLoop = b.t === "rep" || b.t === "rep_var";
+        if (b === target) return isLoop ? d : d - 1;
+        var nextD = isLoop ? d + 1 : d;
+        var subs = childListsOf(b);
+        for (var s = 0; s < subs.length; s++) {
+          var sub = walk(subs[s], nextD);
           if (sub > 0) return sub;
         }
       }
       return 0;
     }
-    return walk(prog, 1);
+    return walk(prog, 1) || (lv && lv.hasFn ? walk(fnProg, 1) : 0);
   }
   function subtreeRepHeight(blk) {
-    if (!blk || blk.t !== "rep") return 0;
+    if (!blk) return 0;
     var best = 0;
-    blk.body.forEach(function (c) { best = Math.max(best, subtreeRepHeight(c)); });
-    return 1 + best;
+    childListsOf(blk).forEach(function (sub) {
+      sub.forEach(function (c) { best = Math.max(best, subtreeRepHeight(c)); });
+    });
+    return (blk.t === "rep" || blk.t === "rep_var") ? (1 + best) : best;
   }
   function canNestInto(blkOrKind, parentRep) {
-    var isRep = typeof blkOrKind === "string" ? blkOrKind === "rep" : (blkOrKind && blkOrKind.t === "rep");
-    if (!isRep || !parentRep) return { ok: true };
+    var k = typeof blkOrKind === "string" ? blkOrKind : (blkOrKind && blkOrKind.t);
+    var isLoop = k === "rep" || k === "rep_var";
+    if (!parentRep) return { ok: true };
     if (typeof blkOrKind !== "string" && containsBlock(blkOrKind, parentRep)) {
       return { ok: false, reason: "cycle" };
     }
+    if (!isLoop) return { ok: true };
     if (!lv.allowNestedRepeat || lv.maxRepeatDepth <= 1) {
       return { ok: false, reason: "disabled" };
     }
@@ -410,16 +620,17 @@
         ev = applyTile(s);
       }
       log.push({ x: s.x, y: s.y, d: s.d, mask: s.mask, hasKey: s.hasKey, switchOn: s.switchOn, ev: ev });
-      if (s.x === lv.goal.x && s.y === lv.goal.y && s.mask === lv.allItemsMask) {
+      if (lv.goal && s.x === lv.goal.x && s.y === lv.goal.y && s.mask === lv.allItemsMask) {
         return { log: log, bump: -1, bumpReason: null, bumperHits: bumperHits, reached: true, missingItems: 0, end: s };
       }
     }
     var missing = 0;
     for (var j = 0; j < lv.items.length; j++) if (!(s.mask & (1 << j))) missing += 1;
-    var atGoal = s.x === lv.goal.x && s.y === lv.goal.y;
+    var atGoal = !!(lv.goal && s.x === lv.goal.x && s.y === lv.goal.y);
     return { log: log, bump: bump, bumpReason: bumpReason, bumperHits: bumperHits, reached: atGoal && missing === 0, atGoalMissing: atGoal && missing > 0, missingItems: missing, end: s };
   }
   function bfs() {
+    if (!lv.goal) return null;
     var key = function (s) { return s.x + "," + s.y + "," + s.d + "," + s.mask + "," + (s.hasKey ? 1 : 0) + "," + (s.switchOn ? 1 : 0); };
     var start = { x: lv.start.x, y: lv.start.y, d: lv.dir, mask: 0, hasKey: false, switchOn: false, path: [] };
     var q = [start], head = 0, seen = {};
@@ -449,6 +660,235 @@
     return null;
   }
 
+  /* ---------- Level 1B 同构确定性积木解释器（与 backend/app/block_maze_level1b.py 100% 一致） ---------- */
+  function evalSensor1B(st, cond) {
+    var nx = st.x + DIRS[st.d][0], ny = st.y + DIRS[st.d][1];
+    var nk = nx + "," + ny;
+    var wch = lv.walls[nk];
+    var wallLike = (nx < 0 || ny < 0 || nx >= lv.w || ny >= lv.h) ||
+      (wch === "#" || wch === "R" || wch === "T") ||
+      (!!lv.doors[nk] && !st.hasKey) ||
+      (!!lv.bridges[nk] && !st.switchOn);
+    var water = wch === "W";
+    if (cond === "wall_ahead") return wallLike;
+    if (cond === "water_ahead") return water;
+    if (cond === "wall_or_water") return wallLike || water;
+    if (cond === "path_ahead") return !wallLike && !water;
+    if (cond === "item_ahead") {
+      var idx = lv.itemIndex[nk];
+      return idx !== undefined && !(st.mask & (1 << idx));
+    }
+    if (cond === "has_key") return !!st.hasKey;
+    if (cond === "switch_on") return !!st.switchOn;
+    if (cond === "key_and_door") return !!st.hasKey && !!lv.doors[nk];
+    if (cond === "var_gt_0") return st.varVal > 0;
+    if (cond === "var_lt_target") {
+      var tgt = lv.varTarget ? lv.varTarget.value : 5;
+      return st.varVal < tgt;
+    }
+    if (cond === "var_even") return (st.varVal % 2) === 0;
+    if (cond === "list_has_more") return st.listIdx < lv.inputList.length;
+    return false;
+  }
+  function checkVarTarget1B(val) {
+    if (!lv.varTarget) return true;
+    var op = lv.varTarget.op, tgt = lv.varTarget.value;
+    if (op === "eq") return val === tgt;
+    if (op === "gte") return val >= tgt;
+    if (op === "lte") return val <= tgt;
+    return true;
+  }
+  function checkGoals1B(st) {
+    if (st.mask !== lv.allItemsMask) return { ok: false, reason: "missing_items" };
+    if (lv.requireGoal && (!lv.goal || st.x !== lv.goal.x || st.y !== lv.goal.y)) return { ok: false, reason: "short" };
+    if (lv.penTarget.length) {
+      var targetKeys = Object.keys(lv.penTargetSet);
+      var drawnKeys = Object.keys(st.drawnMap);
+      var missing = 0, extra = 0;
+      targetKeys.forEach(function (k) { if (!st.drawnMap[k]) missing += 1; });
+      drawnKeys.forEach(function (k) { if (!lv.penTargetSet[k]) extra += 1; });
+      if (missing > 0 || extra > 0) return { ok: false, reason: (extra > 0 && missing === 0) ? "pen_extra" : "pen_mismatch" };
+    }
+    if (!checkVarTarget1B(st.varVal)) return { ok: false, reason: "var_mismatch" };
+    if (lv.listTarget) {
+      if (st.bag.length !== lv.listTarget.length) return { ok: false, reason: "list_mismatch" };
+      for (var i = 0; i < lv.listTarget.length; i++) {
+        if (st.bag[i] !== lv.listTarget[i]) return { ok: false, reason: "list_mismatch" };
+      }
+    }
+    return { ok: true, reason: null };
+  }
+  function executeLevel1B(mainList, fnList) {
+    var st = {
+      x: lv.start.x, y: lv.start.y, d: lv.dir,
+      mask: 0, hasKey: false, switchOn: false,
+      varVal: lv.varInit, penDown: lv.penInitDown,
+      drawnMap: {}, bag: [], listIdx: 0,
+      steps: 0, bumperHits: 0, condEvals: 0, fnCalls: 0,
+      halted: false, haltReason: null, failBlk: null, bumpTarget: null, bumpReason: null
+    };
+    var trace = [];
+    var hasEndChecks = !!(lv.penTarget.length || lv.varTarget || lv.listTarget);
+    function snap(extra) {
+      var rec = {
+        x: st.x, y: st.y, d: st.d, mask: st.mask, hasKey: st.hasKey, switchOn: st.switchOn,
+        varVal: st.varVal, penDown: st.penDown,
+        drawnEdges: Object.keys(st.drawnMap), bag: st.bag.slice(), listIdx: st.listIdx
+      };
+      if (extra) Object.keys(extra).forEach(function (k) { rec[k] = extra[k]; });
+      trace.push(rec);
+    }
+    function consumeStep(blk) {
+      if (st.steps >= lv.maxSteps) {
+        st.halted = true; st.haltReason = "step_limit"; st.failBlk = blk;
+        return false;
+      }
+      st.steps += 1;
+      return true;
+    }
+    function doForward(blk, anc) {
+      var nx = st.x + DIRS[st.d][0], ny = st.y + DIRS[st.d][1];
+      var reason = blockReason(nx, ny, st.hasKey, st.switchOn);
+      if (reason) {
+        if (reason.fatal) {
+          st.halted = true; st.haltReason = reason.kind; st.failBlk = blk;
+          st.bumpTarget = { x: nx, y: ny }; st.bumpReason = reason;
+          snap({ op: "bump", blk: blk, ancestors: anc.slice(), bump: { x: nx, y: ny, reason: reason } });
+          return;
+        }
+        st.bumperHits += 1;
+        snap({ op: "bonk", blk: blk, ancestors: anc.slice(), bonk: { x: nx, y: ny, reason: reason } });
+        return;
+      }
+      var ox = st.x, oy = st.y;
+      st.x = nx; st.y = ny;
+      var edge = null;
+      if (st.penDown) {
+        edge = canonEdge(ox, oy, nx, ny);
+        st.drawnMap[edge] = true;
+      }
+      var ev = applyTile(st);
+      snap({ op: "f", blk: blk, ancestors: anc.slice(), edge: edge, ev: ev });
+    }
+    function runList(nodes, callDepth, repDepth, anc) {
+      for (var i = 0; i < (nodes || []).length; i++) {
+        if (st.halted) return;
+        var b = nodes[i], t = b.t;
+        if (t === "f") {
+          if (!consumeStep(b)) return;
+          doForward(b, anc);
+        } else if (t === "l") {
+          if (!consumeStep(b)) return;
+          st.d = (st.d + 3) % 4;
+          snap({ op: "l", blk: b, ancestors: anc.slice() });
+        } else if (t === "r") {
+          if (!consumeStep(b)) return;
+          st.d = (st.d + 1) % 4;
+          snap({ op: "r", blk: b, ancestors: anc.slice() });
+        } else if (t === "set_var") {
+          if (!consumeStep(b)) return;
+          st.varVal = Math.max(-99, Math.min(99, Kit.int(b.val, 0, 0, 12)));
+          snap({ op: "set_var", blk: b, ancestors: anc.slice() });
+        } else if (t === "inc_var") {
+          if (!consumeStep(b)) return;
+          st.varVal = Math.max(-99, Math.min(99, st.varVal + Kit.int(b.delta, 1, 1, 5)));
+          snap({ op: "inc_var", blk: b, ancestors: anc.slice() });
+        } else if (t === "dec_var") {
+          if (!consumeStep(b)) return;
+          st.varVal = Math.max(-99, Math.min(99, st.varVal - Kit.int(b.delta, 1, 1, 5)));
+          snap({ op: "dec_var", blk: b, ancestors: anc.slice() });
+        } else if (t === "pen_down") {
+          if (!consumeStep(b)) return;
+          st.penDown = true;
+          snap({ op: "pen_down", blk: b, ancestors: anc.slice() });
+        } else if (t === "pen_up") {
+          if (!consumeStep(b)) return;
+          st.penDown = false;
+          snap({ op: "pen_up", blk: b, ancestors: anc.slice() });
+        } else if (t === "list_push") {
+          if (!consumeStep(b)) return;
+          var tk = lv.cellTokens[st.x + "," + st.y];
+          var val = tk ? tk.label : (st.x + "," + st.y);
+          st.bag.push(val);
+          snap({ op: "list_push", blk: b, ancestors: anc.slice(), pushed: val });
+        } else if (t === "list_step") {
+          if (!consumeStep(b)) return;
+          if (st.listIdx < lv.inputList.length) {
+            var item = lv.inputList[st.listIdx];
+            st.listIdx += 1;
+            if (typeof item === "number") {
+              st.varVal = Math.max(-99, Math.min(99, item));
+              snap({ op: "list_step", kind: "num", blk: b, ancestors: anc.slice() });
+            } else {
+              var cmd = String(item).toUpperCase();
+              if (cmd === "F") doForward(b, anc);
+              else if (cmd === "L") { st.d = (st.d + 3) % 4; snap({ op: "list_step", kind: "L", blk: b, ancestors: anc.slice() }); }
+              else if (cmd === "R") { st.d = (st.d + 1) % 4; snap({ op: "list_step", kind: "R", blk: b, ancestors: anc.slice() }); }
+            }
+          } else {
+            snap({ op: "list_step", kind: "empty", blk: b, ancestors: anc.slice() });
+          }
+        } else if (t === "rep") {
+          var nd = repDepth + 1;
+          if (nd > lv.maxRepeatDepth) { st.halted = true; st.haltReason = "depth_limit"; st.failBlk = b; return; }
+          if (!b.body || !b.body.length) continue;
+          var n = Math.max(1, Math.min(12, Kit.int(b.n, 2, 1, 12)));
+          var nextAnc = anc.concat([b]);
+          for (var k = 0; k < n; k++) {
+            runList(b.body, callDepth, nd, nextAnc);
+            if (st.halted) return;
+          }
+        } else if (t === "rep_var") {
+          var nd2 = repDepth + 1;
+          if (nd2 > lv.maxRepeatDepth) { st.halted = true; st.haltReason = "depth_limit"; st.failBlk = b; return; }
+          if (!b.body || !b.body.length) continue;
+          var nv = Math.max(0, Math.min(20, st.varVal));
+          var nextAnc2 = anc.concat([b]);
+          for (var kv = 0; kv < nv; kv++) {
+            runList(b.body, callDepth, nd2, nextAnc2);
+            if (st.halted) return;
+          }
+        } else if (t === "if") {
+          if (!consumeStep(b)) return;
+          var cond = b.cond || lv.sensors[0] || "wall_ahead";
+          var hit = evalSensor1B(st, cond);
+          st.condEvals += 1;
+          snap({ op: "cond", cond: cond, hit: hit, blk: b, ancestors: anc.slice() });
+          if (hit) runList(b.body || [], callDepth, repDepth, anc.concat([b]));
+        } else if (t === "ifelse") {
+          if (!consumeStep(b)) return;
+          var cond2 = b.cond || lv.sensors[0] || "wall_ahead";
+          var hit2 = evalSensor1B(st, cond2);
+          st.condEvals += 1;
+          snap({ op: "cond", cond: cond2, hit: hit2, blk: b, ancestors: anc.slice() });
+          runList(hit2 ? (b.then || []) : (b.else || []), callDepth, repDepth, anc.concat([b]));
+        } else if (t === "fn_call") {
+          if (!consumeStep(b)) return;
+          if (callDepth + 1 > lv.maxCallDepth) { st.halted = true; st.haltReason = "recursion_limit"; st.failBlk = b; return; }
+          st.fnCalls += 1;
+          snap({ op: "fn_call", fnDepth: callDepth + 1, blk: b, ancestors: anc.slice() });
+          runList(fnList || [], callDepth + 1, repDepth, anc.concat([b]));
+        }
+        if (!st.halted && !hasEndChecks) {
+          var chk = checkGoals1B(st);
+          if (chk.ok) { st.halted = true; st.haltReason = "reached"; return; }
+        }
+      }
+    }
+    runList(mainList || [], 0, 0, []);
+    var finalChk = st.haltReason === "reached"
+      ? { ok: true, reason: null }
+      : (st.halted && st.haltReason ? { ok: false, reason: st.haltReason } : checkGoals1B(st));
+    return {
+      reached: finalChk.ok, reason: finalChk.reason, trace: trace,
+      end: { x: st.x, y: st.y, d: st.d, mask: st.mask, hasKey: st.hasKey, switchOn: st.switchOn },
+      varVal: st.varVal, penDown: st.penDown, drawnEdges: Object.keys(st.drawnMap),
+      bag: st.bag.slice(), listIdx: st.listIdx,
+      stepsUsed: st.steps, bumperHits: st.bumperHits, condEvals: st.condEvals, fnCalls: st.fnCalls,
+      failBlk: st.failBlk, bumpReason: st.bumpReason
+    };
+  }
+
   /* ---------- 绘本 SVG 资源（零外链、零系统 Emoji 依赖） ---------- */
   var ROBOT = '<svg viewBox="0 0 100 100" aria-hidden="true"><g class="rbody"><path d="M50 8 L84 30 L84 70 L50 92 L16 70 L16 30 Z" fill="#7bd36d" stroke="#4ba557" stroke-width="6" stroke-linejoin="round"/><circle cx="38" cy="42" r="7" fill="#2c3e2a"/><circle cx="62" cy="42" r="7" fill="#2c3e2a"/><path d="M38 62 Q50 72 62 62" stroke="#2c3e2a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M50 8 L58 22 L42 22 Z" fill="#ffd75e" stroke="#d4a017" stroke-width="3"/></g></svg>';
   var FLAG = '<svg viewBox="0 0 100 100" aria-hidden="true"><line x1="30" y1="12" x2="30" y2="90" stroke="#8f5d2c" stroke-width="8" stroke-linecap="round"/><path d="M34 14 L84 30 L34 48 Z" fill="#ff6b6b" stroke="#c94444" stroke-width="5" stroke-linejoin="round"/></svg>';
@@ -472,16 +912,61 @@
 
   /* ---------- 渲染与自适应尺寸 ---------- */
   function rotFor(d) { return d * 90; }
-  function hasHudBar() { return !!(lv && (lv.items.length || lv.hasAnyKey || lv.hasAnySwitch || lv.parBlocks)); }
+  function hasHudBar() {
+    return !!(lv && (lv.items.length || lv.hasAnyKey || lv.hasAnySwitch || lv.parBlocks || lv.hasVar || lv.hasPen || lv.hasList || lv.mode === "debug"));
+  }
   function computeCellSize() {
     var iw = window.innerWidth || 1024, ih = window.innerHeight || 768;
     var landscape = iw > ih;
-    var hudH = hasHudBar() ? 32 : 0;
-    var maxW = landscape ? Math.min(iw * 0.48 - 28, 480) : Math.min(iw - 44, 460);
-    var maxH = landscape ? Math.min(ih - 174 - hudH, 450) : Math.min(ih * 0.36 - hudH * 0.6, 340);
+    var hudH = hasHudBar() ? (lv && lv.isLevel1B ? 46 : 32) : 0;
+    var maxW = landscape ? Math.min(iw * 0.45 - 28, 460) : Math.min(iw - 34, 440);
+    var maxH = landscape
+      ? Math.min(ih - 174 - hudH, 440)
+      : Math.min(ih * (lv && lv.isLevel1B ? (lv.hasFn ? 0.21 : 0.30) : 0.36) - hudH * 0.4, 310);
     var byW = Math.floor((maxW - 26 - (lv.w - 1) * 3) / lv.w);
     var byH = Math.floor((maxH - 26 - (lv.h - 1) * 3) / lv.h);
-    return Math.max(28, Math.min(76, Math.min(byW, byH)));
+    return Math.max(24, Math.min(76, Math.min(byW, byH)));
+  }
+  function cellCenter(x, y) {
+    return { x: 3 + x * (cs + 3) + cs / 2, y: 3 + y * (cs + 3) + cs / 2 };
+  }
+  function renderPenOverlay(drawnList) {
+    if (!penSvgEl || !lv || !lv.hasPen) return;
+    var gw = 6 + lv.w * cs + (lv.w - 1) * 3;
+    var gh = 6 + lv.h * cs + (lv.h - 1) * 3;
+    penSvgEl.setAttribute("viewBox", "0 0 " + gw + " " + gh);
+    var drawnSet = {};
+    (drawnList || []).forEach(function (k) { drawnSet[k] = true; });
+    var ns = "http://www.w3.org/2000/svg";
+    penSvgEl.innerHTML = "";
+    lv.penTarget.forEach(function (seg) {
+      var p1 = cellCenter(seg[0], seg[1]), p2 = cellCenter(seg[2], seg[3]);
+      var line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", String(p1.x)); line.setAttribute("y1", String(p1.y));
+      line.setAttribute("x2", String(p2.x)); line.setAttribute("y2", String(p2.y));
+      line.setAttribute("stroke", drawnSet[seg[4]] ? "rgba(34,181,115,.22)" : "rgba(116,90,210,.46)");
+      line.setAttribute("stroke-width", String(Math.max(4, Math.round(cs * 0.14))));
+      line.setAttribute("stroke-linecap", "round");
+      line.setAttribute("stroke-dasharray", "7 6");
+      line.setAttribute("data-testid", "pen-target-edge");
+      penSvgEl.appendChild(line);
+    });
+    (drawnList || []).forEach(function (ek) {
+      var parts = ek.split("-");
+      if (parts.length !== 2) return;
+      var a = parts[0].split(","), b = parts[1].split(",");
+      var p1 = cellCenter(parseInt(a[0], 10), parseInt(a[1], 10));
+      var p2 = cellCenter(parseInt(b[0], 10), parseInt(b[1], 10));
+      var okEdge = !lv.penTarget.length || !!lv.penTargetSet[ek];
+      var line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", String(p1.x)); line.setAttribute("y1", String(p1.y));
+      line.setAttribute("x2", String(p2.x)); line.setAttribute("y2", String(p2.y));
+      line.setAttribute("stroke", okEdge ? "#1ec983" : "#ff6b6b");
+      line.setAttribute("stroke-width", String(Math.max(5, Math.round(cs * 0.18))));
+      line.setAttribute("stroke-linecap", "round");
+      line.setAttribute("data-testid", "pen-drawn-edge");
+      penSvgEl.appendChild(line);
+    });
   }
   function applyGridSize() {
     if (!gridEl || !lv) return;
@@ -493,6 +978,7 @@
       var pos = (robotEl.dataset.pos || (lv.start.x + "," + lv.start.y)).split(",");
       placeRobot({ x: parseInt(pos[0], 10) || 0, y: parseInt(pos[1], 10) || 0, rot: rotAcc }, true);
     }
+    if (lv.hasPen) renderPenOverlay(live1BState ? live1BState.drawnEdges : []);
   }
   function placeRobot(p, instant) {
     if (!robotEl) return;
@@ -521,10 +1007,13 @@
       var wch = lv.walls[k];
       if (wch) cls += " wall " + (wch === "R" ? "wall-rock" : wch === "W" ? "wall-water" : wch === "T" ? "wall-stump" : "wall-fence");
       var c = Kit.h("div", { class: cls, "data-x": String(x), "data-y": String(y) });
+      if (lv.showCoords && !wch) {
+        c.appendChild(Kit.h("span", { class: "coord-tag", testid: "coord-" + x + "-" + y, text: x + "," + y }));
+      }
       if (wch === "R") c.appendChild(Kit.h("span", { class: "deco-ico", testid: "wall-rock", html: ROCK_SVG }));
       else if (wch === "W") c.appendChild(Kit.h("span", { class: "deco-ico", testid: "wall-water", html: WATER_SVG }));
       else if (wch === "T") c.appendChild(Kit.h("span", { class: "deco-ico", testid: "wall-stump", html: STUMP_SVG }));
-      else if (x === lv.goal.x && y === lv.goal.y) { c.classList.add("goal"); c.innerHTML = FLAG; c.setAttribute("data-testid", "goal"); }
+      else if (lv.goal && x === lv.goal.x && y === lv.goal.y) { c.classList.add("goal"); c.innerHTML = FLAG; c.setAttribute("data-testid", "goal"); }
       else if (lv.itemIndex[k] !== undefined) {
         c.classList.add("has-item");
         c.appendChild(Kit.h("span", { class: "item-ico", testid: "item-" + lv.itemIndex[k], html: COLLECT_SVG[lv.collectible] || COLLECT_SVG.star }));
@@ -544,9 +1033,20 @@
       } else if (lv.bridges[k]) {
         c.classList.add("bridge-closed");
         c.appendChild(Kit.h("span", { class: "bridge-ico", testid: "tile-bridge", html: BRIDGE_CLOSED_SVG }));
+      } else if (lv.cellTokens[k]) {
+        c.classList.add("has-token");
+        c.appendChild(Kit.h("span", { class: "token-badge", testid: "token-" + x + "-" + y, text: lv.cellTokens[k].badge }));
       }
       cellEls[k] = c;
       gridEl.appendChild(c);
+    }
+    penSvgEl = null;
+    if (lv.hasPen) {
+      penSvgEl = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      penSvgEl.setAttribute("class", "pen-layer");
+      penSvgEl.setAttribute("data-testid", "pen-layer");
+      gridEl.appendChild(penSvgEl);
+      renderPenOverlay([]);
     }
     robotEl = Kit.h("div", { class: "robot", testid: "robot", html: '<div class="body">' + ROBOT + "</div>" });
     robotEl.style.setProperty("--cs", cs + "px");
@@ -557,10 +1057,10 @@
   }
 
   function hudPill(cls, testid, svg, text) {
-    return Kit.h("span", { class: "hud-pill" + (cls ? " " + cls : ""), testid: testid }, [
-      Kit.h("span", { class: "hico", html: svg }),
-      Kit.h("span", { text: text })
-    ]);
+    var children = [];
+    if (svg) children.push(Kit.h("span", { class: "hico", html: svg }));
+    children.push(Kit.h("span", { text: text }));
+    return Kit.h("span", { class: "hud-pill" + (cls ? " " + cls : ""), testid: testid }, children);
   }
 
   function setWorldState(mask, hasKey, switchOn) {
@@ -598,9 +1098,12 @@
     updateHud(mask, hasKey, switchOn);
   }
 
-  function updateHud(mask, hasKey, switchOn) {
+  function updateHud(mask, hasKey, switchOn, extra1B) {
     if (!hudEl || !lv) return;
     hudEl.innerHTML = "";
+    if (lv.mode === "debug") {
+      hudEl.appendChild(hudPill("debug-pill", "hud-debug", "", "找虫调试"));
+    }
     if (lv.items.length) {
       var got = 0;
       for (var i = 0; i < lv.items.length; i++) if (mask & (1 << i)) got += 1;
@@ -612,8 +1115,42 @@
     if (lv.hasAnySwitch) {
       hudEl.appendChild(hudPill(switchOn ? "ok" : "", "hud-switch", switchOn ? SWITCH_ON_SVG : SWITCH_OFF_SVG, switchOn ? "桥已搭好" : "踩开关"));
     }
+    if (lv.hasVar) {
+      var vv = extra1B && extra1B.varVal !== undefined ? extra1B.varVal : lv.varInit;
+      var vt = lv.varName + "=" + vv;
+      if (lv.varTarget) {
+        var opTxt = lv.varTarget.op === "eq" ? "=" : (lv.varTarget.op === "gte" ? "≥" : "≤");
+        vt += " (目标" + opTxt + lv.varTarget.value + ")";
+      }
+      hudEl.appendChild(hudPill("var-pill", "hud-var", "", vt));
+    }
+    if (lv.hasPen) {
+      var pd = extra1B && extra1B.penDown !== undefined ? extra1B.penDown : lv.penInitDown;
+      var de = extra1B && extra1B.drawnEdges ? extra1B.drawnEdges : [];
+      var hitCnt = 0;
+      de.forEach(function (k) { if (lv.penTargetSet[k]) hitCnt += 1; });
+      var penTxt = (pd ? "✎落笔" : "⤴抬笔") + (lv.penTarget.length ? (" " + hitCnt + "/" + lv.penTarget.length) : "");
+      hudEl.appendChild(hudPill(lv.penTarget.length && hitCnt === lv.penTarget.length && de.length === lv.penTarget.length ? "ok" : "pen-pill", "hud-pen", "", penTxt));
+    }
+    if (lv.hasList) {
+      if (lv.inputList.length) {
+        var liCur = extra1B && extra1B.listIdx !== undefined ? extra1B.listIdx : 0;
+        var preview = lv.inputList.map(function (it, idx) { return (idx === liCur ? "▸" : "") + String(it); }).join(",");
+        hudEl.appendChild(hudPill("list-pill", "hud-input-list", "", "列表[" + preview + "]"));
+      }
+      if (lv.listTarget || lv.allow.indexOf("list_push") >= 0) {
+        var bag = extra1B && extra1B.bag ? extra1B.bag : [];
+        var bagTxt = "背包[" + (bag.length ? bag.join(",") : "空") + "]";
+        if (lv.listTarget) bagTxt += " " + bag.length + "/" + lv.listTarget.length;
+        hudEl.appendChild(hudPill("list-pill", "hud-list", "", bagTxt));
+      }
+    }
+    if (extra1B && extra1B.lastCond) {
+      var cLbl = SENSOR_LABEL[extra1B.lastCond.cond] || extra1B.lastCond.cond;
+      hudEl.appendChild(hudPill(extra1B.lastCond.hit ? "sensor-true" : "sensor-false", "hud-sensor", "", cLbl + (extra1B.lastCond.hit ? " ✓是" : " ✗否")));
+    }
     if (lv.parBlocks) {
-      var used = countBlocks(prog || []);
+      var used = totalUsedBlocks();
       hudEl.appendChild(hudPill("par", "hud-par", COLLECT_SVG.star, "≤" + lv.parBlocks + "块（已用" + used + "）"));
     }
   }
@@ -638,14 +1175,20 @@
   }
 
   function resetRobot() {
+    stepSession = null;
+    live1BState = lv ? { varVal: lv.varInit, penDown: lv.penInitDown, drawnEdges: [], bag: [], listIdx: 0, lastCond: null } : null;
     Object.keys(cellEls).forEach(function (k) { cellEls[k].classList.remove("trail", "bumpcell", "bonkcell", "nextcell"); });
     robotEl.classList.remove("bump", "bonk", "win", "warp");
+    robotEl.classList.toggle("pen-on", !!(lv && lv.penInitDown));
+    robotEl.dataset.penDown = (lv && lv.penInitDown) ? "1" : "0";
     rotAcc = rotFor(lv.dir);
     placeRobot({ x: lv.start.x, y: lv.start.y, rot: rotAcc }, true);
     robotEl.dataset.pos = lv.start.x + "," + lv.start.y;
     robotEl.dataset.dir = String(lv.dir);
     robotEl.dataset.bonks = "0";
+    if (lv && lv.hasPen) renderPenOverlay([]);
     setWorldState(0, false, false);
+    if (lv && lv.isLevel1B) updateHud(0, false, false, live1BState);
   }
 
   function ensureCaret() {
@@ -980,7 +1523,7 @@
       ed.classList.remove("show");
       return;
     }
-    var loc = findBlockLoc(prog, selectedBlk);
+    var loc = findBlockAnywhere(selectedBlk);
     if (!loc || !selectedBlk._el) {
       selectedBlk = null;
       ed.classList.remove("show");
@@ -989,13 +1532,32 @@
     ed.innerHTML = "";
     var b = selectedBlk;
     if (b.t === "rep") {
+      var maxRepN = lv.isLevel1B ? 12 : 8;
       var dec = Kit.h("button", { type: "button", class: "ed-btn cnt", testid: "edit-rep-dec", text: "−", "aria-label": "减少重复次数", disabled: b.n <= 2 });
       var lbl = Kit.h("span", { class: "ed-cnt-lbl", testid: "edit-rep-val", text: "×" + b.n });
-      var inc = Kit.h("button", { type: "button", class: "ed-btn cnt", testid: "edit-rep-inc", text: "+", "aria-label": "增加重复次数", disabled: b.n >= 8 });
+      var inc = Kit.h("button", { type: "button", class: "ed-btn cnt", testid: "edit-rep-inc", text: "+", "aria-label": "增加重复次数", disabled: b.n >= maxRepN });
       dec.addEventListener("click", function () { if (b.n > 2) { run.touch(); b.n -= 1; Kit.sfx.tap(); clearMarks(); render(); } });
-      inc.addEventListener("click", function () { if (b.n < 8) { run.touch(); b.n += 1; Kit.sfx.tap(); clearMarks(); render(); } });
+      inc.addEventListener("click", function () { if (b.n < maxRepN) { run.touch(); b.n += 1; Kit.sfx.tap(); clearMarks(); render(); } });
       ed.append(dec, lbl, inc, Kit.h("span", { class: "ed-sep" }));
-    } else {
+    } else if (b.t === "set_var") {
+      var vdec = Kit.h("button", { type: "button", class: "ed-btn cnt", testid: "edit-val-dec", text: "−", "aria-label": "减小变量值", disabled: b.val <= 0 });
+      var vlbl = Kit.h("span", { class: "ed-cnt-lbl", testid: "edit-val-num", text: lv.varName + "=" + b.val });
+      var vinc = Kit.h("button", { type: "button", class: "ed-btn cnt", testid: "edit-val-inc", text: "+", "aria-label": "增大变量值", disabled: b.val >= 12 });
+      vdec.addEventListener("click", function () { if (b.val > 0) { run.touch(); b.val -= 1; Kit.sfx.tap(); clearMarks(); render(); } });
+      vinc.addEventListener("click", function () { if (b.val < 12) { run.touch(); b.val += 1; Kit.sfx.tap(); clearMarks(); render(); } });
+      ed.append(vdec, vlbl, vinc, Kit.h("span", { class: "ed-sep" }));
+    } else if (b.t === "if" || b.t === "ifelse") {
+      if (lv.sensors.length > 1) {
+        var cyc = Kit.h("button", { type: "button", class: "ed-btn nav", testid: "edit-cycle-cond", text: "换条件:" + (SENSOR_LABEL[b.cond] || b.cond) });
+        cyc.addEventListener("click", function () {
+          run.touch();
+          var ci = lv.sensors.indexOf(b.cond);
+          b.cond = lv.sensors[(ci + 1) % lv.sensors.length];
+          Kit.sfx.tap(); clearMarks(); render();
+        });
+        ed.append(cyc, Kit.h("span", { class: "ed-sep" }));
+      }
+    } else if (b.t === "f" || b.t === "l" || b.t === "r") {
       var basics = [["forward", "f"], ["left", "l"], ["right", "r"]].filter(function (pair) { return lv.allow.indexOf(pair[0]) >= 0; });
       if (basics.length > 1) {
         basics.forEach(function (pair) {
@@ -1013,14 +1575,14 @@
     var mvPrev = Kit.h("button", { type: "button", class: "ed-btn nav", testid: "edit-move-prev", text: "◀", "aria-label": "前移一位", disabled: loc.index <= 0 });
     var mvNext = Kit.h("button", { type: "button", class: "ed-btn nav", testid: "edit-move-next", text: "▶", "aria-label": "后移一位", disabled: loc.index >= loc.list.length - 1 });
     mvPrev.addEventListener("click", function () {
-      var cur = findBlockLoc(prog, b);
+      var cur = findBlockAnywhere(b);
       if (!cur || cur.index <= 0) return;
       run.touch();
       var tmp = cur.list[cur.index - 1]; cur.list[cur.index - 1] = b; cur.list[cur.index] = tmp;
       Kit.sfx.tap(); clearMarks(); render();
     });
     mvNext.addEventListener("click", function () {
-      var cur = findBlockLoc(prog, b);
+      var cur = findBlockAnywhere(b);
       if (!cur || cur.index >= cur.list.length - 1) return;
       run.touch();
       var tmp = cur.list[cur.index + 1]; cur.list[cur.index + 1] = b; cur.list[cur.index] = tmp;
@@ -1047,27 +1609,48 @@
     ed.style.top = Math.round(top) + "px";
   }
 
+  function blkLabel1B(b) {
+    if (b.t === "inc_var") return lv.varName + "+1";
+    if (b.t === "dec_var") return lv.varName + "-1";
+    if (b.t === "pen_down") return "✎落笔";
+    if (b.t === "pen_up") return "⤴抬笔";
+    if (b.t === "list_push") return "＋存背包";
+    if (b.t === "list_step") return "▸取列表";
+    if (b.t === "fn_call") return "★" + lv.fnName;
+    return NAME[b.t] || b.t;
+  }
+
   function blkEl(b, ownerList, ownerIdx, depth) {
     var el;
     var isSel = selectedBlk === b;
     if (b.t === "rep") {
       var d = Math.max(1, Math.min(4, depth || 1));
+      var maxRepN = lv.isLevel1B ? 12 : 8;
       el = Kit.h("div", {
         class: "blk rep depth-" + d + (active === b ? " active" : "") + (isSel ? " selected" : ""),
         "data-t": "rep", "data-blk-idx": String(ownerIdx), "data-depth": String(d),
         "data-selected": isSel ? "1" : "0", testid: "blk-rep"
       });
       var cnt = Kit.h("button", { type: "button", class: "cnt", testid: "rep-count", text: "×" + b.n, "aria-label": "重复次数" });
-      cnt.addEventListener("click", function (ev) { ev.stopPropagation(); if (running || Date.now() < suppressClickUntil) return; run.touch(); b.n = b.n >= 8 ? 2 : b.n + 1; Kit.sfx.tap(); clearMarks(); render(); });
-      var body = Kit.h("div", { class: "body", testid: "rep-body" });
+      cnt.addEventListener("click", function (ev) { ev.stopPropagation(); if (running || Date.now() < suppressClickUntil) return; run.touch(); b.n = b.n >= maxRepN ? 2 : b.n + 1; Kit.sfx.tap(); clearMarks(); render(); });
+      var body = Kit.h("div", { class: "body" + (active === b ? " active-slot" : ""), testid: "rep-body" });
       b.body.forEach(function (c, ci) { body.appendChild(blkEl(c, b.body, ci, d + 1)); });
       if (!b.body.length) body.appendChild(Kit.h("span", { class: "rep-ph", text: "放这里" }));
+      else if (lv && lv.isLevel1B) {
+        var tailBtn = Kit.h("button", { type: "button", class: "slot-tail", testid: "rep-tail", text: "＋", "aria-label": "继续放进重复体" });
+        tailBtn.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          if (running) return;
+          run.touch(); active = b; activeSlot = "body"; selectedBlk = null; Kit.sfx.tap(); render();
+        });
+        body.appendChild(tailBtn);
+      }
       body.addEventListener("click", function (ev) {
         if (Date.now() < suppressClickUntil) return;
         if (ev.target === body) {
           ev.stopPropagation();
           if (running) return;
-          run.touch(); active = b; selectedBlk = null; Kit.sfx.tap(); render();
+          run.touch(); active = b; activeSlot = "body"; selectedBlk = null; Kit.sfx.tap(); render();
         }
       });
       el.append(Kit.h("span", { text: "重复" }), cnt, body);
@@ -1075,8 +1658,8 @@
         if (running || Date.now() < suppressClickUntil || ev.target !== el) return;
         ev.stopPropagation();
         run.touch();
-        if (selectedBlk === b) { selectedBlk = null; active = null; }
-        else { selectedBlk = b; active = b; }
+        if (selectedBlk === b) { selectedBlk = null; active = null; activeSlot = "body"; }
+        else { selectedBlk = b; active = b; activeSlot = "body"; }
         Kit.sfx.tap(); render();
       });
       el.addEventListener("pointerdown", function (ev) {
@@ -1085,13 +1668,104 @@
         beginPointerDrag(ev, { source: "program", kind: "rep", block: b, origList: ownerList, el: el });
       });
       b._bodyEl = body;
+    } else if (b.t === "rep_var") {
+      el = Kit.h("div", {
+        class: "blk rep_var compound" + (active === b ? " active" : "") + (isSel ? " selected" : ""),
+        "data-t": "rep_var", "data-blk-idx": String(ownerIdx), "data-selected": isSel ? "1" : "0", testid: "blk-rep_var"
+      });
+      var rvBody = Kit.h("div", { class: "body" + (active === b ? " active-slot" : ""), testid: "rep-var-body" });
+      b.body.forEach(function (c, ci) { rvBody.appendChild(blkEl(c, b.body, ci, (depth || 1) + 1)); });
+      if (!b.body.length) rvBody.appendChild(Kit.h("span", { class: "rep-ph", text: "放这里" }));
+      rvBody.addEventListener("click", function (ev) {
+        if (ev.target !== rvBody || running) return;
+        ev.stopPropagation(); run.touch(); active = b; activeSlot = "body"; selectedBlk = null; Kit.sfx.tap(); render();
+      });
+      el.append(Kit.h("span", { class: "slot-lbl", text: "重复(" + lv.varName + ")次" }), rvBody);
+      el.addEventListener("click", function (ev) {
+        if (running || ev.target !== el) return;
+        ev.stopPropagation(); run.touch();
+        if (selectedBlk === b) { selectedBlk = null; active = null; } else { selectedBlk = b; active = b; activeSlot = "body"; }
+        Kit.sfx.tap(); render();
+      });
+      b._bodyEl = rvBody;
+    } else if (b.t === "if" || b.t === "ifelse") {
+      el = Kit.h("div", {
+        class: "blk " + b.t + " compound" + (active === b ? " active" : "") + (isSel ? " selected" : ""),
+        "data-t": b.t, "data-cond": b.cond, "data-blk-idx": String(ownerIdx), "data-selected": isSel ? "1" : "0", testid: "blk-" + b.t
+      });
+      var cBtn = Kit.h("button", { type: "button", class: "cond-btn", testid: "cond-btn", text: SENSOR_LABEL[b.cond] || b.cond, "aria-label": "切换传感器条件" });
+      cBtn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        if (running || lv.sensors.length <= 1) return;
+        run.touch();
+        var ci = lv.sensors.indexOf(b.cond);
+        b.cond = lv.sensors[(ci + 1) % lv.sensors.length];
+        Kit.sfx.tap(); clearMarks(); render();
+      });
+      if (b.t === "if") {
+        var ifBody = Kit.h("div", { class: "body" + (active === b ? " active-slot" : ""), testid: "if-body" });
+        b.body.forEach(function (c, ci) { ifBody.appendChild(blkEl(c, b.body, ci, depth || 1)); });
+        if (!b.body.length) ifBody.appendChild(Kit.h("span", { class: "rep-ph", text: "放这里" }));
+        ifBody.addEventListener("click", function (ev) {
+          if (ev.target !== ifBody || running) return;
+          ev.stopPropagation(); run.touch(); active = b; activeSlot = "body"; selectedBlk = null; Kit.sfx.tap(); render();
+        });
+        el.append(Kit.h("span", { class: "slot-lbl", text: "如果" }), cBtn, ifBody);
+        b._bodyEl = ifBody;
+      } else {
+        var thenBody = Kit.h("div", { class: "body" + (active === b && activeSlot === "then" ? " active-slot" : ""), testid: "ifelse-then" });
+        b.then.forEach(function (c, ci) { thenBody.appendChild(blkEl(c, b.then, ci, depth || 1)); });
+        if (!b.then.length) thenBody.appendChild(Kit.h("span", { class: "rep-ph", text: "是" }));
+        thenBody.addEventListener("click", function (ev) {
+          if (ev.target !== thenBody || running) return;
+          ev.stopPropagation(); run.touch(); active = b; activeSlot = "then"; selectedBlk = null; Kit.sfx.tap(); render();
+        });
+        var elseBody = Kit.h("div", { class: "else-body" + (active === b && activeSlot === "else" ? " active-slot" : ""), testid: "ifelse-else" });
+        b.else.forEach(function (c, ci) { elseBody.appendChild(blkEl(c, b.else, ci, depth || 1)); });
+        if (!b.else.length) elseBody.appendChild(Kit.h("span", { class: "rep-ph", text: "否" }));
+        elseBody.addEventListener("click", function (ev) {
+          if (ev.target !== elseBody || running) return;
+          ev.stopPropagation(); run.touch(); active = b; activeSlot = "else"; selectedBlk = null; Kit.sfx.tap(); render();
+        });
+        el.append(Kit.h("span", { class: "slot-lbl", text: "如果" }), cBtn, thenBody, Kit.h("span", { class: "slot-lbl", text: "否则" }), elseBody);
+        b._bodyEl = thenBody;
+      }
+      el.addEventListener("click", function (ev) {
+        if (running || ev.target !== el) return;
+        ev.stopPropagation(); run.touch();
+        if (selectedBlk === b) { selectedBlk = null; active = null; }
+        else { selectedBlk = b; active = b; activeSlot = b.t === "ifelse" ? "then" : "body"; }
+        Kit.sfx.tap(); render();
+      });
+    } else if (b.t === "set_var") {
+      el = Kit.h("div", {
+        class: "blk set_var" + (isSel ? " selected" : ""),
+        "data-t": "set_var", "data-val": String(b.val), "data-blk-idx": String(ownerIdx), "data-selected": isSel ? "1" : "0", testid: "blk-set_var"
+      });
+      var vBtn = Kit.h("button", { type: "button", class: "val-btn", testid: "set-var-val", text: String(b.val), "aria-label": "调整变量初值" });
+      vBtn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        if (running) return;
+        run.touch(); b.val = b.val >= 8 ? 0 : b.val + 1; Kit.sfx.tap(); clearMarks(); render();
+      });
+      el.append(Kit.h("span", { text: "设 " + lv.varName + "=" }), vBtn);
+      el.addEventListener("click", function (ev) {
+        if (running || ev.target !== el) return;
+        ev.stopPropagation(); run.touch();
+        selectedBlk = selectedBlk === b ? null : b; active = null; Kit.sfx.tap(); render();
+      });
     } else {
+      var isBasic = b.t === "f" || b.t === "l" || b.t === "r";
       el = Kit.h("button", {
         type: "button", class: "blk " + b.t + (isSel ? " selected" : ""),
         "data-t": b.t, "data-blk-idx": String(ownerIdx), "data-selected": isSel ? "1" : "0",
-        testid: "blk-" + b.t, "aria-label": NAME[b.t] + "（点一下编辑，拖出放置区撤销）"
+        testid: "blk-" + b.t, "aria-label": (NAME[b.t] || b.t) + "（点一下编辑，拖出放置区撤销）"
       });
-      el.innerHTML = '<span class="ar">' + ARROW[b.t] + "</span>";
+      if (isBasic) {
+        el.innerHTML = '<span class="ar">' + ARROW[b.t] + "</span>";
+      } else {
+        el.textContent = blkLabel1B(b);
+      }
       el.addEventListener("click", function (ev) {
         ev.stopPropagation();
         if (running || solvedLevel || Date.now() < suppressClickUntil) return;
@@ -1100,68 +1774,261 @@
         else { selectedBlk = b; active = null; }
         Kit.sfx.tap(); render();
       });
-      el.addEventListener("pointerdown", function (ev) {
-        ev.stopPropagation();
-        beginPointerDrag(ev, { source: "program", kind: b.t, block: b, origList: ownerList, el: el });
-      });
+      if (isBasic) {
+        el.addEventListener("pointerdown", function (ev) {
+          ev.stopPropagation();
+          beginPointerDrag(ev, { source: "program", kind: b.t, block: b, origList: ownerList, el: el });
+        });
+      }
     }
     b._el = el;
     return el;
   }
   function removeBlock(target, silent) {
-    (function rm(list) {
-      var i = list.indexOf(target);
+    function rm(list) {
+      var i = (list || []).indexOf(target);
       if (i >= 0) { list.splice(i, 1); return true; }
-      return list.some(function (b) { return b.t === "rep" && rm(b.body); });
-    })(prog);
+      return (list || []).some(function (b) {
+        return childListsOf(b).some(function (sub) { return rm(sub); });
+      });
+    }
+    if (!rm(prog) && lv && lv.hasFn) rm(fnProg);
     if (active && containsBlock(target, active)) active = null;
     if (selectedBlk && containsBlock(target, selectedBlk)) selectedBlk = null;
+    stepSession = null;
     if (!silent) Kit.sfx.pop();
     clearMarks(); render();
   }
   function render() {
+    stepSession = null;
     var box = Kit.$("program");
     if (!box) return;
     box.innerHTML = "";
-    if (!prog.length) box.appendChild(Kit.h("span", { class: "empty", text: "点或拖下面的积木排好队，点已放积木可编辑，拖出区域即撤销" }));
+    if (!prog.length) box.appendChild(Kit.h("span", { class: "empty", text: lv.isLevel1B ? "点下面积木编写主程序，点已放积木可修改/删除" : "点或拖下面的积木排好队，点已放积木可编辑，拖出区域即撤销" }));
     prog.forEach(function (b, idx) { box.appendChild(blkEl(b, prog, idx, 1)); });
-    box.dataset.count = String(countBlocks(prog));
+    box.dataset.count = String(totalUsedBlocks());
     box.dataset.code = codeOf(prog);
     box.dataset.activeRep = active ? repPathOf(prog, active, "") : "";
     box.dataset.selected = selectedBlk ? (selectedBlk.t === "rep" ? "rep" : selectedBlk.t) : "";
+
+    var fnBox = Kit.$("fn-body");
+    var fnDrawer = Kit.$("fn-drawer");
+    if (fnBox && lv && lv.hasFn) {
+      fnBox.innerHTML = "";
+      if (!fnProg.length) fnBox.appendChild(Kit.h("span", { class: "empty-fn", text: "点「编辑" + lv.fnName + "」往这里放可复用的子程序积木" }));
+      fnProg.forEach(function (b, idx) { fnBox.appendChild(blkEl(b, fnProg, idx, 1)); });
+      fnBox.dataset.code = codeOf(fnProg);
+      if (fnDrawer) fnDrawer.classList.toggle("active-area", editArea === "fn" && !active);
+      var tabMain = Kit.$("tab-main"), tabFn = Kit.$("tab-fn");
+      if (tabMain) tabMain.classList.toggle("on", editArea === "main");
+      if (tabFn) tabFn.classList.toggle("on", editArea === "fn");
+    }
+
     var runBtn = Kit.$("btn-run"); if (runBtn) runBtn.disabled = running || !prog.length;
-    if (!running) updateHud(0, false, false);
+    var stepBtn = Kit.$("btn-step"); if (stepBtn) stepBtn.disabled = running || !prog.length;
+    if (!running) updateHud(0, false, false, live1BState);
     renderEditor();
   }
-  function codeOf(list) { return list.map(function (b) { return b.t === "rep" ? "R" + b.n + "(" + codeOf(b.body) + ")" : b.t.toUpperCase(); }).join(""); }
+  function codeOf(list) {
+    return (list || []).map(function (b) {
+      if (b.t === "rep") return "R" + b.n + "(" + codeOf(b.body) + ")";
+      if (b.t === "rep_var") return "RV(" + codeOf(b.body) + ")";
+      if (b.t === "if") return "IF[" + b.cond + "](" + codeOf(b.body) + ")";
+      if (b.t === "ifelse") return "IFE[" + b.cond + "](" + codeOf(b.then) + "|" + codeOf(b.else) + ")";
+      if (b.t === "set_var") return "SET(" + b.val + ")";
+      if (b.t === "inc_var") return "INC";
+      if (b.t === "dec_var") return "DEC";
+      if (b.t === "pen_down") return "PD";
+      if (b.t === "pen_up") return "PU";
+      if (b.t === "list_push") return "LP";
+      if (b.t === "list_step") return "LS";
+      if (b.t === "fn_call") return "CALL";
+      return b.t.toUpperCase();
+    }).join("");
+  }
   function clearMarks() {
-    document.querySelectorAll(".blk.bad,.blk.run,.blk.run-parent").forEach(function (e) { e.classList.remove("bad", "run", "run-parent"); });
+    document.querySelectorAll(".blk.bad,.blk.run,.blk.run-parent,.blk.cond-hit-true,.blk.cond-hit-false").forEach(function (e) {
+      e.classList.remove("bad", "run", "run-parent", "cond-hit-true", "cond-hit-false");
+    });
     Object.keys(cellEls || {}).forEach(function (k) { cellEls[k].classList.remove("bumpcell", "nextcell"); });
+  }
+  function getActiveTargetList() {
+    if (active) {
+      if (active.t === "ifelse") return activeSlot === "else" ? active.else : active.then;
+      if (active.body) return active.body;
+    }
+    return (lv && lv.hasFn && editArea === "fn") ? fnProg : prog;
   }
   function add(t) {
     if (running || solvedLevel) return;
     run.touch();
-    if (countBlocks(prog) >= lv.maxBlocks) {
+    if (totalUsedBlocks() >= lv.maxBlocks) {
       Kit.sfx.soft();
       Kit.flash("积木用完啦，换个办法试试", true);
       Kit.say("最多只能用 <b>" + lv.maxBlocks + "</b> 块积木哦，想想怎么用得更少", { text: "最多只能用 " + lv.maxBlocks + " 块积木哦，想想怎么用得更少" });
       return;
     }
-    if (t === "rep" && active) {
-      var chk = canNestInto("rep", active);
+    if ((t === "rep" || t === "rep_var") && active) {
+      var chk = canNestInto(t, active);
       if (!chk.ok) { flashNestReject(chk.reason); return; }
     }
-    var target = active ? active.body : prog;
+    var target = getActiveTargetList();
     var b = newBlk(t);
     target.push(b);
     selectedBlk = null;
-    if (t === "rep") active = b;
+    if (t === "rep" || t === "rep_var" || t === "if") { active = b; activeSlot = "body"; }
+    else if (t === "ifelse") { active = b; activeSlot = "then"; }
     Kit.sfx.pop(); clearMarks(); render();
+  }
+
+  /* ---------- Level 1B 画面应用与单步/全速执行 ---------- */
+  function applyTraceFrame1B(frame, idx) {
+    document.querySelectorAll(".blk.run,.blk.run-parent,.blk.cond-hit-true,.blk.cond-hit-false").forEach(function (e) {
+      e.classList.remove("run", "run-parent", "cond-hit-true", "cond-hit-false");
+    });
+    if (frame.blk && frame.blk._el) {
+      frame.blk._el.classList.add("run");
+      if (frame.op === "cond") {
+        frame.blk._el.classList.add(frame.hit ? "cond-hit-true" : "cond-hit-false");
+      }
+    }
+    if (frame.ancestors) {
+      frame.ancestors.forEach(function (a) { if (a && a._el) a._el.classList.add("run-parent"); });
+    }
+    live1BState = {
+      varVal: frame.varVal,
+      penDown: frame.penDown,
+      drawnEdges: frame.drawnEdges || [],
+      bag: frame.bag || [],
+      listIdx: frame.listIdx || 0,
+      lastCond: frame.op === "cond" ? { cond: frame.cond, hit: !!frame.hit } : (live1BState ? live1BState.lastCond : null)
+    };
+    robotEl.classList.toggle("pen-on", !!frame.penDown);
+    robotEl.dataset.penDown = frame.penDown ? "1" : "0";
+    if (lv.hasPen) renderPenOverlay(live1BState.drawnEdges);
+
+    if (frame.bump) {
+      Kit.sfx.soft();
+      robotEl.classList.add("bump");
+      var bc = cellEls[frame.bump.x + "," + frame.bump.y];
+      if (bc) bc.classList.add("bumpcell");
+      setWorldState(frame.mask, frame.hasKey, frame.switchOn);
+      updateHud(frame.mask, frame.hasKey, frame.switchOn, live1BState);
+      return "bump";
+    }
+    if (frame.bonk) {
+      Kit.sfx.tap();
+      Kit.restart(robotEl, "bonk");
+      robotEl.dataset.bonks = String((parseInt(robotEl.dataset.bonks || "0", 10) || 0) + 1);
+      var bkc = cellEls[frame.bonk.x + "," + frame.bonk.y];
+      if (bkc) {
+        bkc.classList.add("bonkcell");
+        Kit.later((function (el) { return function () { el.classList.remove("bonkcell"); }; })(bkc), 280);
+      }
+      updateHud(frame.mask, frame.hasKey, frame.switchOn, live1BState);
+      return "bonk";
+    }
+    if (cellEls[frame.x + "," + frame.y]) cellEls[frame.x + "," + frame.y].classList.add("trail");
+    placeRobot({ x: frame.x, y: frame.y, rot: rotTo(frame.d) });
+    robotEl.dataset.pos = frame.x + "," + frame.y;
+    robotEl.dataset.dir = String(frame.d);
+    setWorldState(frame.mask, frame.hasKey, frame.switchOn);
+    updateHud(frame.mask, frame.hasKey, frame.switchOn, live1BState);
+
+    var ev = frame.ev || {};
+    if (ev.key || ev.key2) { Kit.sfx.ok(); Kit.flash("拿到金钥匙啦！门打开咯"); }
+    else if (ev.sw || ev.sw2) { Kit.sfx.ok(); Kit.flash("咔哒！小桥搭好啦"); }
+    else if (ev.item || ev.item2 || frame.op === "list_push") { Kit.sfx.pop(); }
+    else if (frame.op === "cond") { Kit.sfx.tap(); }
+    else Kit.sfx.step(Math.min(8, idx + 1));
+    return "ok";
+  }
+
+  function lose1B(sim) {
+    wrongsInLevel += 1;
+    lastSim1B = sim;
+    var goalStr = lv.goal ? (lv.goal.x + "," + lv.goal.y) : "goal";
+    run.wrong({ level: li, code: codeOf(prog), fn_code: codeOf(fnProg), reason: sim.reason || "incomplete", steps: sim.stepsUsed }, sim.end.x + "," + sim.end.y, goalStr);
+    Kit.sfx.soft(); runBtnOn();
+    if (sim.failBlk && sim.failBlk._el) sim.failBlk._el.classList.add("bad");
+    var tip = "还没达成任务目标哦，点「单步▶」一步步检查积木吧！";
+    if (sim.reason === "step_limit") tip = "执行步数超过 " + lv.maxSteps + " 步上限啦！为防死循环已自动停下，检查重复或条件逻辑吧";
+    else if (sim.reason === "recursion_limit") tip = "函数 " + lv.fnName + " 嵌套调用太深（防无限递归保护已触发），不要在函数里无限调用自己哦";
+    else if (sim.reason === "depth_limit") tip = "循环嵌套超过 " + lv.maxRepeatDepth + " 层上限，简化一下循环结构吧";
+    else if (sim.reason === "water") tip = "踩进小水洼滑倒啦！用传感器或转向绕开蓝色水洼吧";
+    else if (sim.reason === "door") tip = "门还锁着呢，先拿到金钥匙再开门吧";
+    else if (sim.reason === "bridge") tip = "小桥还没放下，先踩开关再过桥吧";
+    else if (sim.reason === "pen_extra") tip = "画笔多画出了目标虚线之外的线条！试试在移动前「抬笔」或调准步数吧";
+    else if (sim.reason === "pen_mismatch") tip = "画笔轨迹还没完全对齐紫色虚线目标，观察缺了哪几段再调积木吧";
+    else if (sim.reason === "var_mismatch") tip = "变量 " + lv.varName + " 最终值为 " + sim.varVal + "，还没达到目标要求，检查增减次数吧";
+    else if (sim.reason === "list_mismatch") tip = "背包列表 [" + sim.bag.join(",") + "] 与目标顺序 [" + (lv.listTarget || []).join(",") + "] 还不一致，检查存入时机吧";
+    else if (sim.reason === "missing_items") tip = "还有宝贝没收齐哦，顺路把它们都收进背包吧";
+    Kit.flash(tip.slice(0, 24), true);
+    Kit.say(tip, { text: tip, speak: true });
+  }
+
+  function runProgram1B() {
+    cleanupDrag();
+    selectedBlk = null; hideEditor();
+    run.touch(); running = true; clearMarks(); resetRobot();
+    var sim = executeLevel1B(prog, fnProg);
+    lastSim1B = sim;
+    var tok = ++runTok;
+    var runBtn = Kit.$("btn-run"); if (runBtn) runBtn.disabled = true;
+    var stepBtn = Kit.$("btn-step"); if (stepBtn) stepBtn.disabled = true;
+    document.getElementById("app").dataset.running = "1";
+    var stepDelay = sim.trace.length > 22 ? Math.max(110, Math.round(280 - (sim.trace.length - 22) * 6)) : 260;
+    var idx = 0;
+    function tick() {
+      if (tok !== runTok) return;
+      if (idx >= sim.trace.length) {
+        running = false;
+        document.getElementById("app").dataset.running = "0";
+        document.querySelectorAll(".blk.run,.blk.run-parent").forEach(function (e) { e.classList.remove("run", "run-parent"); });
+        if (sim.reached) return win();
+        return lose1B(sim);
+      }
+      var res = applyTraceFrame1B(sim.trace[idx], idx);
+      idx += 1;
+      Kit.later(tick, res === "bump" ? 420 : stepDelay);
+    }
+    Kit.say("开始运行程序，观察变量与传感器变化！", { text: "开始运行程序，观察变量与传感器变化！" });
+    Kit.later(tick, 180);
+  }
+
+  function stepProgram1B() {
+    if (running || solvedLevel || !prog.length) return;
+    cleanupDrag();
+    selectedBlk = null; hideEditor();
+    run.touch();
+    if (!stepSession) {
+      clearMarks();
+      resetRobot();
+      var sim = executeLevel1B(prog, fnProg);
+      lastSim1B = sim;
+      stepSession = { sim: sim, idx: 0 };
+    }
+    var ss = stepSession;
+    if (ss.idx >= ss.sim.trace.length) {
+      var doneSim = ss.sim;
+      stepSession = null;
+      if (doneSim.reached) return win();
+      return lose1B(doneSim);
+    }
+    applyTraceFrame1B(ss.sim.trace[ss.idx], ss.idx);
+    ss.idx += 1;
+    if (ss.idx >= ss.sim.trace.length) {
+      var endSim = ss.sim;
+      stepSession = null;
+      if (endSim.reached) { Kit.later(win, 350); }
+      else { Kit.later(function () { lose1B(endSim); }, 350); }
+    }
   }
 
   /* ---------- 运行与调试 ---------- */
   function runProgram() {
     if (running || solvedLevel || !prog.length) return;
+    if (lv && lv.isLevel1B) return runProgram1B();
     cleanupDrag();
     selectedBlk = null; hideEditor();
     run.touch(); running = true; clearMarks(); resetRobot();
@@ -1324,12 +2191,15 @@
     }
     Kit.later(function () { if (!running) resetRobot(); }, 1350);
   }
-  function runBtnOn() { var b = Kit.$("btn-run"); if (b) b.disabled = !prog.length; }
+  function runBtnOn() {
+    var b = Kit.$("btn-run"); if (b) b.disabled = !prog.length;
+    var sb = Kit.$("btn-step"); if (sb) sb.disabled = !prog.length;
+  }
 
   function win() {
     solvedLevel = true;
     solvedSet.add(li);
-    var used = countBlocks(prog);
+    var used = totalUsedBlocks();
     var parHit = !!(lv.parBlocks && used <= lv.parBlocks);
     if (parHit) parClearedSet.add(li);
     robotEl.classList.add("win");
@@ -1340,10 +2210,10 @@
       Kit.say("太厉害啦！只用了 <b>" + used + "</b> 块积木就过关，拿到省积木三星小徽章！", { text: "太厉害啦！只用了 " + used + " 块积木就过关，拿到省积木三星小徽章！", speak: true });
     } else if (lv.parBlocks) {
       Kit.flash("到终点啦！");
-      Kit.say("通关啦！下次试试用“重复”积木，不超过 " + lv.parBlocks + " 块还能拿三星小徽章哦", { text: "通关啦！下次试试用重复积木，不超过 " + lv.parBlocks + " 块还能拿三星小徽章哦", speak: true });
+      Kit.say("通关啦！下次试试优化程序，不超过 " + lv.parBlocks + " 块还能拿三星小徽章哦", { text: "通关啦！下次试试优化程序，不超过 " + lv.parBlocks + " 块还能拿三星小徽章哦", speak: true });
     } else {
-      Kit.flash("到终点啦！");
-      Kit.say("太棒啦！你的指令让小机器人走到了旗子那里", { text: "太棒啦！你的指令让小机器人走到了旗子那里", speak: true });
+      Kit.flash("通关啦！");
+      Kit.say("太棒啦！你的程序圆满完成了任务！", { text: "太棒啦！你的程序圆满完成了任务！", speak: true });
     }
     Kit.later(nextLevel, 1750);
   }
@@ -1374,7 +2244,12 @@
     cleanupDrag();
     hideEditor();
     Kit.clearTimers(); runTok += 1;
-    lv = levels[li]; prog = []; active = null; selectedBlk = null; running = false; wrongsInLevel = 0; solvedLevel = false;
+    lv = levels[li];
+    prog = lv.starterProgram ? cloneAst(lv.starterProgram) : [];
+    fnProg = lv.starterFn ? cloneAst(lv.starterFn) : [];
+    active = null; activeSlot = "body"; editArea = "main";
+    selectedBlk = null; running = false; wrongsInLevel = 0; solvedLevel = false;
+    stepSession = null; lastSim1B = null;
     var badgeText = cfg.title;
     if (lv.stageLabel) badgeText = lv.stageLabel + (lv.title ? " · " + lv.title : "");
     else if (lv.title) badgeText = cfg.title + " · " + lv.title;
@@ -1384,56 +2259,110 @@
     var map = buildMap();
     var program = Kit.h("div", { class: "program", id: "program", testid: "program" });
     program.addEventListener("click", function (ev) {
-      if (running || Date.now() < suppressClickUntil || ev.target !== program || (!active && !selectedBlk)) return;
-      run.touch(); active = null; selectedBlk = null; Kit.sfx.tap(); render();
+      if (running || Date.now() < suppressClickUntil || ev.target !== program) return;
+      if (!active && !selectedBlk && editArea === "main") return;
+      run.touch(); active = null; selectedBlk = null; editArea = "main"; Kit.sfx.tap(); render();
     });
+    var fnDrawer = null;
+    if (lv.hasFn) {
+      var tabMain = Kit.h("button", { type: "button", class: "fn-tab on", id: "tab-main", testid: "tab-main", text: "编主程序" });
+      var tabFn = Kit.h("button", { type: "button", class: "fn-tab", id: "tab-fn", testid: "tab-fn", text: "编 " + lv.fnName });
+      tabMain.addEventListener("click", function () { if (running) return; run.touch(); editArea = "main"; active = null; selectedBlk = null; Kit.sfx.tap(); render(); });
+      tabFn.addEventListener("click", function () { if (running) return; run.touch(); editArea = "fn"; active = null; selectedBlk = null; Kit.sfx.tap(); render(); });
+      var fnBodyEl = Kit.h("div", { class: "fn-body", id: "fn-body", testid: "fn-body" });
+      fnBodyEl.addEventListener("click", function (ev) {
+        if (running || ev.target !== fnBodyEl) return;
+        run.touch(); editArea = "fn"; active = null; selectedBlk = null; Kit.sfx.tap(); render();
+      });
+      fnDrawer = Kit.h("div", { class: "fn-drawer", id: "fn-drawer", testid: "fn-def-box" }, [
+        Kit.h("div", { class: "fn-hdr" }, [
+          Kit.h("span", { text: "我的积木 " + lv.fnName + " 定义" }),
+          Kit.h("div", { class: "fn-tabs" }, [tabMain, tabFn])
+        ]),
+        fnBodyEl
+      ]);
+    }
     var pal = Kit.h("div", { class: "palette", testid: "palette" });
     pal.appendChild(Kit.h("div", { class: "palette-rm-tip", testid: "palette-rm-tip", text: "松手撤销删除" }));
     paletteEl = pal;
-    var kinds = { forward: ["f", "前进"], left: ["l", "左转"], right: ["r", "右转"], repeat: ["rep", "重复"] };
+    var kinds = {
+      forward: ["f", "前进", ""], left: ["l", "左转", ""], right: ["r", "右转", ""], repeat: ["rep", "重复", "重复"],
+      "if": ["if", "如果", "如果"], ifelse: ["ifelse", "如果否则", "如果/否则"],
+      set_var: ["set_var", "设变量", "设" + lv.varName + "="], inc_var: ["inc_var", "变量加1", lv.varName + "+1"],
+      dec_var: ["dec_var", "变量减1", lv.varName + "-1"], rep_var: ["rep_var", "按变量重复", "重复(" + lv.varName + ")"],
+      pen_down: ["pen_down", "落笔", "✎落笔"], pen_up: ["pen_up", "抬笔", "⤴抬笔"],
+      list_push: ["list_push", "存入背包", "＋背包"], list_step: ["list_step", "取列表项", "▸列表"],
+      fn_call: ["fn_call", "调用函数", "★" + lv.fnName]
+    };
     lv.allow.forEach(function (a) {
       var k = kinds[a];
-      var b = Kit.h("button", { type: "button", class: "blk " + (k[0] === "rep" ? "rep" : k[0]), testid: "pal-" + a, "aria-label": k[1] });
-      b.innerHTML = k[0] === "rep" ? "<span>重复</span>" : '<span class="ar">' + ARROW[k[0]] + "</span>";
-      if (k[0] === "rep") b.style.cssText = "min-height:54px;height:54px;padding:0 14px";
-      b.addEventListener("click", function () { if (Date.now() < suppressClickUntil) return; add(k[0]); });
-      b.addEventListener("pointerdown", function (ev) {
-        beginPointerDrag(ev, { source: "palette", kind: k[0], el: b });
-      });
+      if (!k) return;
+      var code = k[0];
+      var b = Kit.h("button", { type: "button", class: "blk " + code, testid: "pal-" + a, "aria-label": k[1] });
+      if (code === "f" || code === "l" || code === "r") {
+        b.innerHTML = '<span class="ar">' + ARROW[code] + "</span>";
+      } else {
+        b.appendChild(Kit.h("span", { text: k[2] || k[1] }));
+      }
+      if (!lv.isLevel1B && code === "rep") b.style.cssText = "min-height:54px;height:54px;padding:0 14px";
+      b.addEventListener("click", function () { if (Date.now() < suppressClickUntil) return; add(code); });
+      if (code === "f" || code === "l" || code === "r" || code === "rep") {
+        b.addEventListener("pointerdown", function (ev) {
+          beginPointerDrag(ev, { source: "palette", kind: code, el: b });
+        });
+      }
       pal.appendChild(b);
     });
     var go = Kit.h("button", { type: "button", class: "btn green", id: "btn-run", testid: "run", text: "出发！", disabled: "" });
     var undo = Kit.h("button", { type: "button", class: "btn ghost", testid: "undo", text: "撤回" });
-    var clear = Kit.h("button", { type: "button", class: "btn ghost", testid: "clear", text: "清空" });
+    var clear = Kit.h("button", { type: "button", class: "btn ghost", testid: "clear", text: lv.starterProgram ? "复原" : "清空" });
+    var ctrlBtns = [undo, clear];
+    if (lv.isLevel1B) {
+      var stepBtn = Kit.h("button", { type: "button", class: "btn ghost", id: "btn-step", testid: "step", text: "单步▶", disabled: "" });
+      stepBtn.addEventListener("click", stepProgram1B);
+      ctrlBtns.push(stepBtn);
+    }
+    ctrlBtns.push(go);
     go.addEventListener("click", runProgram);
     undo.addEventListener("click", function () {
       if (running) return; run.touch();
       selectedBlk = null;
-      var list = active ? active.body : prog;
+      var list = getActiveTargetList();
       if (!list.length && active) {
-        var loc = findBlockLoc(prog, active);
+        var loc = findBlockAnywhere(active);
         active = loc ? loc.parentRep : null;
-        list = active ? active.body : prog;
+        activeSlot = loc ? loc.slotName : "body";
+        list = getActiveTargetList();
       }
       var popped = list.pop();
       if (popped && active && containsBlock(popped, active)) active = null;
       Kit.sfx.pop(); clearMarks(); render();
     });
-    clear.addEventListener("click", function () { if (running) return; run.touch(); prog.length = 0; active = null; selectedBlk = null; clearMarks(); resetRobot(); render(); });
+    clear.addEventListener("click", function () {
+      if (running) return; run.touch();
+      prog = lv.starterProgram ? cloneAst(lv.starterProgram) : [];
+      fnProg = lv.starterFn ? cloneAst(lv.starterFn) : [];
+      active = null; selectedBlk = null; editArea = "main";
+      clearMarks(); resetRobot(); render();
+    });
     var defaultPrompt = lv.items.length ? "顺路收齐宝贝，再走到旗子那里" : "排好指令，帮小机器人走到旗子那里";
-    var side = Kit.h("div", { class: "side" }, [
-      Kit.h("div", { class: "prompt", testid: "prompt", text: lv.prompt || defaultPrompt }),
-      program, pal, Kit.h("div", { class: "ctrl" }, [undo, clear, go])
-    ]);
+    var sideChildren = [Kit.h("div", { class: "prompt", testid: "prompt", text: lv.prompt || defaultPrompt })];
+    if (fnDrawer) sideChildren.push(fnDrawer);
+    sideChildren.push(program, pal, Kit.h("div", { class: "ctrl" }, ctrlBtns));
+    var side = Kit.h("div", { class: "side" }, sideChildren);
     main.appendChild(Kit.h("div", { class: "play" }, [map, side]));
-    resetRobot(); render();
     var appEl = document.getElementById("app");
     appEl.dataset.level = String(li);
+    appEl.dataset.level1b = lv.isLevel1B ? "1" : "0";
+    appEl.dataset.mode = lv.mode;
     appEl.dataset.nestedRepeat = lv.allowNestedRepeat ? "1" : "0";
     appEl.dataset.maxRepeatDepth = String(lv.maxRepeatDepth);
     appEl.dataset.maxSteps = String(lv.maxSteps);
+    resetRobot(); render();
     var tipTxt;
-    if (lv.parBlocks && lv.allowNestedRepeat) tipTxt = "本关支持「重复里套重复」（最多 " + lv.maxRepeatDepth + " 层），不超过 " + lv.parBlocks + " 块拿三星；拖出放置区可撤销";
+    if (lv.isLevel1B && lv.hintText) tipTxt = lv.hintText;
+    else if (lv.mode === "debug") tipTxt = "找虫小侦探：点「单步▶」观察哪一步出错，再点故障积木修改修复它！";
+    else if (lv.parBlocks && lv.allowNestedRepeat) tipTxt = "本关支持「重复里套重复」（最多 " + lv.maxRepeatDepth + " 层），不超过 " + lv.parBlocks + " 块拿三星；拖出放置区可撤销";
     else if (lv.parBlocks) tipTxt = "用“重复”积木不超过 " + lv.parBlocks + " 块可拿三星徽章；最多可用 " + lv.maxBlocks + " 块";
     else if (lv.allow.indexOf("repeat") >= 0) tipTxt = "积木最多 " + lv.maxBlocks + " 块；用“重复”可以少放几块哦";
     else if (lv.hasAnySwitch) tipTxt = "先踩红色开关搭起小桥，再过河去旗子那里";
@@ -1463,6 +2392,14 @@
     if (!cfg || run.finished || !lv) return;
     if (action === "demo" || action === "show_solution") {
       if (running) return;
+      if (lv.isLevel1B && lv.referenceSolution) {
+        run.hint();
+        prog = cloneAst(lv.referenceSolution);
+        fnProg = lv.referenceFn ? cloneAst(lv.referenceFn) : [];
+        active = null; selectedBlk = null;
+        render(); runProgram();
+        return;
+      }
       var path = bfs();
       if (!path) return;
       run.hint(); prog.length = 0; active = null;
@@ -1470,6 +2407,10 @@
       render(); runProgram();
     } else if (action === "highlight_steps" || action === "show_hint") {
       run.hint();
+      if (lv.isLevel1B && lv.hintText) {
+        Kit.say(lv.hintText, { text: lv.hintText, speak: true });
+        return;
+      }
       var path2 = bfs();
       if (path2) path2.forEach(function (m, i) { Kit.later(function () { var c = cellEls[m.x + "," + m.y]; if (c) { c.classList.add("nextcell"); Kit.sfx.step(i + 1); } }, i * 360); });
     } else if (action === "jump_level" && p && typeof p.index === "number" && p.index >= 0 && p.index < levels.length) {
@@ -1479,6 +2420,34 @@
     } else if (action === "celebrate") { Kit.confetti(30); Kit.flash("真棒！"); Kit.sfx.ok(); }
     else if (action === "reset") init(argsRaw || {});
   }
+
+  window.__blockMazeLevel1B = {
+    getState: function () {
+      return {
+        isLevel1B: !!(lv && lv.isLevel1B),
+        levelIndex: li,
+        mode: lv ? lv.mode : "",
+        progCode: codeOf(prog || []),
+        fnCode: codeOf(fnProg || []),
+        totalBlocks: totalUsedBlocks(),
+        maxBlocks: lv ? lv.maxBlocks : 0,
+        solved: !!solvedLevel,
+        running: !!running,
+        stepIndex: stepSession ? stepSession.idx : 0,
+        live: live1BState,
+        lastSim: lastSim1B ? {
+          reached: lastSim1B.reached,
+          reason: lastSim1B.reason,
+          stepsUsed: lastSim1B.stepsUsed,
+          varVal: lastSim1B.varVal,
+          drawnEdges: lastSim1B.drawnEdges,
+          bag: lastSim1B.bag,
+          condEvals: lastSim1B.condEvals,
+          fnCalls: lastSim1B.fnCalls
+        } : null
+      };
+    }
+  };
 
   Kit.chrome("积木走迷宫");
   main = Kit.$("main");

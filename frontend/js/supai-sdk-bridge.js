@@ -487,6 +487,12 @@ export class SupaiSdkBridge {
       }
       window.__kidsSupaiSdkVoiceOwned = ownsVoice;
       window.__kidsSupaiSdk = this;
+      console.info("[kids-island][voice-diag] sdk_init_ok", {
+        httpStatus: 200,
+        status: this.state.status,
+        permissionsCount: this.state.permissions.length,
+        voiceOwned: ownsVoice,
+      });
       // 补发一次带最新 voiceOwned/voiceActive/error 的回调，避免 sdk.init() 内部同步回调时 voiceOwned 尚未就绪
       this.onVoiceState({
         state: this.state.voiceState,
@@ -503,11 +509,24 @@ export class SupaiSdkBridge {
       return this.getState();
     } catch (e) {
       const st = e && e.status ? Number(e.status) : null;
+      const rawMsg = (e && e.message) ? String(e.message).slice(0, 200) : "init_failed";
       this.state.httpStatus = st;
-      this.state.detail = (e && e.message) ? String(e.message).slice(0, 200) : "init_failed";
+      this.state.detail = rawMsg;
       this.state.status = st === 403 ? "not_approved" : (st === 404 ? "unavailable" : "error");
       this.state.voiceOwned = false;
+      if (st === 403) {
+        this.state.voiceState = "error";
+        this.state.voiceErrorCode = "permission-403";
+        this.state.voiceError = "站点语音/AI 助手权限未生效（403），请检查站点权限配置";
+        this.state.voiceDetail = this.state.voiceError;
+      }
       window.__kidsSupaiSdkVoiceOwned = false;
+      window.__kidsSupaiSdk = this;
+      console.warn("[kids-island][voice-diag] sdk_init_failed", {
+        httpStatus: st,
+        status: this.state.status,
+        voiceErrorCode: this.state.voiceErrorCode || "",
+      });
       return this.getState();
     }
   }

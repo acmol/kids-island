@@ -17,6 +17,10 @@ jobs:
           cache-dependency-path: backend/requirements-dev.txt
       - run: pip install -r backend/requirements-dev.txt
       - run: python -m pytest -v
+      - name: 站点发布包防丢权硬守卫（build_site_zip + verify_site_release）
+        run: |
+          python tools/build_site_zip.py --image ghcr.io/acmol/kids-island-backend:${GITHUB_SHA:-ci-check} --out /tmp/ci-site-release.zip
+          python tools/verify_site_release.py --zip /tmp/ci-site-release.zip
       - name: 启动冒烟（uvicorn + /healthz + /openapi.json）
         run: |
           KIDS_DB=/tmp/smoke.db python -m uvicorn backend.app.main:app_factory --factory --port 8000 &

@@ -476,17 +476,17 @@ async function refreshProfile() {
 /* ---------- 舞台 / 字幕 / SSE ---------- */
 function renderCallButton(vs) {
   if (!dom.btnCall || !vs) return;
-  const isError = vs.status === "denied" || vs.status === "error";
+  const isError = vs.status === "denied" || vs.status === "error" || vs.status === "standby_policy";
   const on = !!vs.enabled && !isError;
   dom.btnCall.classList.toggle("on", on);
   dom.btnCall.classList.toggle("off", !on && !isError);
   dom.btnCall.classList.toggle("error", isError);
-  dom.btnCall.classList.toggle("denied", vs.status === "denied");
+  dom.btnCall.classList.toggle("denied", vs.status === "denied" || vs.status === "standby_policy");
   dom.btnCall.classList.toggle("live", vs.status === "connected" || vs.status === "mic_only");
   dom.btnCall.setAttribute("aria-pressed", on ? "true" : "false");
   dom.btnCall.dataset.callStatus = vs.status || "standby";
   if (dom.callLabel) {
-    if (vs.status === "denied") dom.callLabel.textContent = "麦离线";
+    if (vs.status === "denied" || vs.status === "standby_policy") dom.callLabel.textContent = "麦离线";
     else if (vs.status === "error") dom.callLabel.textContent = "已离线";
     else if (vs.status === "connecting") dom.callLabel.textContent = "准备中";
     else if (!on) dom.callLabel.textContent = "已关麦";
@@ -579,7 +579,9 @@ function updateVoiceUi(vstate) {
   if (dom.talkVcallStatus) {
     const labelMap = {
       tonglu_vcall: "同路常开语音通话：已连接（随时可说）",
-      voice_error: "同路语音暂未连上（请检查麦克风权限或稍后重试）",
+      voice_error: vstate.fallbackReason === "platform_http_403"
+        ? "同路语音权限未生效（403），请检查站点权限配置与审批"
+        : "同路语音暂未连上（请检查麦克风权限或稍后重试）",
       local_fallback: "本地语音伴随模式（人工点播与快捷对话均可用）",
       user_off: "常开通话已手动关闭（点右侧可随时重开）",
       offline: "离线人工游玩模式（课程与记分正常可用）",
@@ -4231,7 +4233,14 @@ async function boot() {
     state.ready = true;
     document.body.dataset.ready = "true";
     startEventPolling();
-    if (state.voiceCall) state.voiceCall.init();
+    if (state.voiceCall) {
+      state.voiceCall.init().then(() => {
+        const vcs = state.voiceCall ? state.voiceCall.getState() : null;
+        if (vcs && (vcs.errorCode === "policy-blocked" || vcs.errorCode === "permission-403")) {
+          toast(vcs.reason || "站点语音/麦克风权限未生效（403），请检查站点权限配置", 3200);
+        }
+      }).catch(() => {});
+    }
     scheduleStateReport(true);
     window.dispatchEvent(new CustomEvent("kids-ready"));
   } catch (e) {
@@ -4291,6 +4300,21 @@ function publicState() {
     openLayer: state.openLayer,
     clientId: state.clientId,
     voiceCall: state.voiceCall ? state.voiceCall.getState() : null,
+    voiceDiag: {
+      sdkStatus: state.supaiSdk ? state.supaiSdk.getState().status : "none",
+      sdkHttpStatus: state.supaiSdk ? state.supaiSdk.getState().httpStatus : null,
+      voiceOwned: state.supaiSdk ? !!state.supaiSdk.getState().voiceOwned : false,
+      voiceCallStatus: state.voiceCall ? state.voiceCall.getState().status : "none",
+      voiceCallErrorCode: state.voiceCall ? state.voiceCall.getState().errorCode : "",
+      voiceInfoHttpStatus: (state.voice && state.voice.getState().platformStatus != null)
+        ? state.voice.getState().platformStatus
+        : (state.voiceCall ? state.voiceCall.getState().httpStatus : null),
+      policyBlocked: state.voiceCall ? !!state.voiceCall.getState().policyBlocked : false,
+      micActive: state.voiceCall ? !!state.voiceCall.getState().micActive : false,
+      ttsSupported: state.subtitle ? !!state.subtitle.getState().ttsSupported : false,
+      ttsVoicesCount: state.subtitle ? Number(state.subtitle.getState().ttsVoicesCount || 0) : 0,
+      lastTtsEvent: state.subtitle ? state.subtitle.getState().lastTtsEvent : "none",
+    },
     templateState: state.templateState,
     htmlSummary: state.htmlSummary,
     stateReportCount: state.stateReportCount,

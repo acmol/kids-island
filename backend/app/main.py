@@ -830,6 +830,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         app.state.state_bridge.drop(pid)
 
     # ---- 课程 ----
+    def _platform_tts_configured() -> bool:
+        base = (settings.supai_platform_url or "").strip().rstrip("/")
+        return bool(base and (base.startswith("http://") or base.startswith("https://")))
+
     @app.get("/api/courses", tags=["courses"])
     def list_courses():
         cs: CourseStore = app.state.courses
@@ -837,7 +841,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                            "weeks": len(lp.pack.weeks), "lessons": len(lp.lessons),
                            "domains": [d.model_dump() for d in lp.pack.domains],
                            "outfits": [o.model_dump() for o in lp.pack.outfits]} for lp in cs.packs()],
-                "invalid": cs.invalid}
+                "invalid": cs.invalid,
+                "platform_tts_configured": _platform_tts_configured()}
 
     def _pack_or_404(pack_id: str):
         lp = app.state.courses.get(pack_id)
@@ -2519,10 +2524,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 "ws": "/_supai/voice-call/ws",
                 "tts": "/api/tts",
             },
-            "platform_tts_configured": bool(
-                settings.supai_platform_url
-                and (settings.supai_platform_url.startswith("http://") or settings.supai_platform_url.startswith("https://"))
-            ),
+            "platform_tts_configured": _platform_tts_configured(),
             "platform_prereq_goal": 699,
         }
 

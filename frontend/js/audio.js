@@ -181,6 +181,8 @@ export class SubtitleTrack {
     this.moodEl = moodEl;
     this.statusEl = statusEl;
     this.ttsEndpoint = typeof ttsEndpoint === "string" ? ttsEndpoint.trim() : "/api/tts";
+    this.platformTtsEnabled = true;
+    this._platformTtsCooldownUntil = 0;
     this.fetchFn = typeof fetchFn === "function" ? fetchFn : null;
     this.onAudioDiag = typeof onAudioDiag === "function" ? onAudioDiag : (() => {});
     this.onSpeakingChange = onSpeakingChange || (() => {});
@@ -589,6 +591,13 @@ export class SubtitleTrack {
     return true;
   }
 
+  setPlatformTtsEnabled(enabled) {
+    this.platformTtsEnabled = !!enabled;
+    if (this.platformTtsEnabled) {
+      this._platformTtsCooldownUntil = 0;
+    }
+  }
+
   _handleTtsUnavailable(token, arbiterToken, { code = "tts_unavailable", status = null, detail = "", fromError = "" } = {}) {
     if (token !== this.token) return;
     const cleanCode = String(code || "tts_unavailable").slice(0, 64);
@@ -617,138 +626,35 @@ export class SubtitleTrack {
     } catch (e) { /* ignore */ }
   }
 
-  async _playPlatformTts(text, token, { statusLabel = null, sourceTag = null, lang = "zh-CN", arbiterToken = 0, fromError = "" } = {}) {
+  async _playPlatformTts(text, token, opts = {}) {
     if (token !== this.token) return;
-    const fetchImpl = this.fetchFn || (typeof window !== "undefined" && typeof window.fetch === "function" ? window.fetch.bind(window) : null);
-    if (!this.ttsEndpoint || !fetchImpl) {
+    const { arbiterToken = 0, fromError = "" } = opts;
+    if (!this.platformTtsEnabled) {
       this._handleTtsUnavailable(token, arbiterToken, {
-        code: "tts_endpoint_unavailable",
-        detail: "当前环境暂不支持语音朗读，请看字幕提示",
+        code: "tts_not_configured",
+        detail: "当前环境未启用平台语音朗读，请看字幕提示",
         fromError,
       });
       return;
     }
-
-    const isEn = /^en/i.test(lang || "");
-    this.state.mode = "platform-tts";
-    this.state.source = sourceTag || this.state.source || "tts";
-    this.state.lastTtsEvent = "platform_tts_request";
-    this.setStatus("正在准备语音…", false, "local-loading");
-
-    this._abortPendingTts();
-    let signal;
-    if (typeof AbortController === "function") {
-      this._ttsAbort = new AbortController();
-      signal = this._ttsAbort.signal;
-    }
-
-    try {
-      const res = await fetchImpl(this.ttsEndpoint, {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: String(text || "").slice(0, 240),
-          lang: lang || "zh-CN",
-          format: "wav",
-        }),
-        signal,
+    if (this._platformTtsCooldownUntil && Date.now() < this._platformTtsCooldownUntil) {
+      this._handleTtsUnavailable(token, arbiterToken, {
+        code: this.state.ttsError || "tts_cooldown",
+        detail: "平台语音朗读暂不可用，请看字幕提示",
+        fromError,
       });
+      return;
+    }
+    try {
+      const mod = await import("./platform-tts.js");
       if (token !== this.token) return;
-      if (!res || !res.ok) {
-        let code = `http_${(res && res.status) || 0}`;
-        let detail = "平台语音朗读暂不可用，请看字幕提示";
-        try {
-          const errJson = await res.json();
-          if (errJson && typeof errJson.code === "string" && errJson.code) code = errJson.code;
-          if (errJson && typeof errJson.detail === "string" && errJson.detail) detail = errJson.detail;
-        } catch (e) { /* ignore */ }
-        this.state.platformTtsErrors += 1;
-        this._handleTtsUnavailable(token, arbiterToken, {
-          code,
-          status: res ? res.status : null,
-          detail,
-          fromError,
-        });
-        return;
-      }
-
-      const blob = await res.blob();
-      if (token !== this.token) return;
-      if (!blob || !blob.size) {
-        this.state.platformTtsErrors += 1;
-        this._handleTtsUnavailable(token, arbiterToken, {
-          code: "tts_empty_audio",
-          status: res.status,
-          detail: "语音合成返回空音频，请看字幕提示",
-          fromError,
-        });
-        return;
-      }
-
-      this._revokeObjectUrl();
-      const objUrl = URL.createObjectURL(blob);
-      this._activeObjectUrl = objUrl;
-
-      const audio = new Audio();
-      audio.preload = "auto";
-      audio.src = objUrl;
-      audio.volume = 0.9;
-      this.audioEl = audio;
-      const estimate = Math.max(4000, Math.min(15000, text.length * 320 + 3000));
-      this.ttsTimer = setTimeout(() => this._finish(token, arbiterToken, "platform_tts_timer_fallback"), estimate);
-
-      audio.onplaying = () => {
-        if (token !== this.token) return;
-        this.state.audioPlays += 1;
-        this.state.platformTtsPlays += 1;
-        this.state.mode = "audio";
-        this.state.ttsBackend = "platform_tts";
-        this.state.ttsError = "";
-        this.state.lastTtsEvent = "platform_tts_playing";
-        this.setStatus(statusLabel || (isEn ? "英语标准发音朗读" : "正在播报题目"), false, "local-speaking");
-        this.setSpeaking(true);
-        console.info("[kids-island][voice-diag] platform_tts_playing", {
-          fromError: String(fromError || ""),
-          source: this.state.source,
-          bytes: blob.size,
-        });
-      };
-      audio.onended = () => {
-        if (token !== this.token) return;
-        this.state.lastTtsEvent = "platform_tts_ended";
-        this._finish(token, arbiterToken, "platform_tts_ended");
-      };
-      audio.onerror = () => {
-        if (token !== this.token) return;
-        this.state.platformTtsErrors += 1;
-        this._handleTtsUnavailable(token, arbiterToken, {
-          code: "platform_tts_audio_error",
-          detail: "语音播放失败，请点击屏幕后重试",
-          fromError,
-        });
-      };
-
-      const p = audio.play();
-      if (p && typeof p.catch === "function") {
-        p.catch((err) => {
-          if (token !== this.token) return;
-          this.state.platformTtsErrors += 1;
-          this._handleTtsUnavailable(token, arbiterToken, {
-            code: (err && err.name) ? `play_${err.name}` : "platform_tts_play_rejected",
-            detail: "浏览器暂停了自动播放，点一下屏幕或小喇叭即可恢复声音",
-            fromError,
-          });
-        });
-      }
+      await mod.playPlatformTtsAudio(this, text, token, opts);
     } catch (err) {
       if (token !== this.token) return;
-      if (err && err.name === "AbortError") return;
       this.state.platformTtsErrors += 1;
       this._handleTtsUnavailable(token, arbiterToken, {
-        code: (err && err.name) ? `fetch_${err.name}` : "platform_tts_fetch_error",
-        detail: "平台语音合成请求失败，请看字幕提示",
+        code: "platform_tts_load_error",
+        detail: "平台语音模块加载失败，请看字幕提示",
         fromError,
       });
     }
@@ -829,11 +735,15 @@ export class SubtitleTrack {
           error: errCode,
           voicesCount: this.state.ttsVoicesCount,
         });
-        if (errCode === "canceled" || errCode === "interrupted") {
+        if (errCode === "canceled" || errCode === "interrupted" || !this.platformTtsEnabled) {
           finish("tts_onerror");
           return;
         }
-        if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
+        if (!this.platformTtsEnabled) {
+        finish("tts_exception");
+        return;
+      }
+      if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
         this._activeUtterance = null;
         this.setSpeaking(false);
         this._playPlatformTts(text, token, {
@@ -852,6 +762,10 @@ export class SubtitleTrack {
       const errName = (e && e.name) || "Error";
       this.state.lastTtsEvent = "exception";
       console.warn("[kids-island][voice-diag] tts_exception", { name: errName });
+      if (!this.platformTtsEnabled) {
+        finish("tts_exception");
+        return;
+      }
       if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
       this._activeUtterance = null;
       this.setSpeaking(false);

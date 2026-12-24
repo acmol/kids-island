@@ -27,6 +27,7 @@ const SHELL = [
 const ON_DEMAND_LESSON_MODULES = new Set([
   "/js/speak-voice-router.js",
   "/js/game-finish-bridge.js",
+  "/js/platform-tts.js",
 ]);
 
 self.addEventListener("install", (event) => {

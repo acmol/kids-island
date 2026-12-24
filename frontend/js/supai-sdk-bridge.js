@@ -602,22 +602,17 @@ export class SupaiSdkBridge {
               micError: classified.micError,
               detail: classified.detail.slice(0, 80),
             });
-            this.onVoiceState({
-              ...vs,
+            this._emitVoiceHealthUpdate({
+              ...(vs && typeof vs === "object" ? vs : {}),
               state: "error",
               active: false,
               muted: false,
               aiSpeaking: false,
               userSpeaking: false,
-              explicitOff: this.state.voiceExplicitOff,
               micError: classified.micError,
               errorCode: classified.code,
               error: classified.message,
               detail: classified.detail,
-              voiceOwned: this.state.voiceOwned,
-              slowConnect: false,
-              uplinkStalled: false,
-              audioSuspended: false,
               diagReason: classified.code,
             });
             return;
@@ -657,27 +652,7 @@ export class SupaiSdkBridge {
             this._stopHealthMonitor();
             this._resetVoiceHealth();
           }
-          this.onVoiceState({
-            ...vs,
-            state: this.state.voiceState,
-            detail: this.state.voiceDetail,
-            active: this.state.voiceActive,
-            muted: this.state.voiceMuted,
-            aiSpeaking: this.state.aiSpeaking,
-            userSpeaking: this.state.userSpeaking,
-            explicitOff: this.state.voiceExplicitOff,
-            micError: false,
-            errorCode: "",
-            error: "",
-            voiceOwned: this.state.voiceOwned,
-            slowConnect: this.state.voiceSlowConnect,
-            uplinkStalled: this.state.voiceUplinkStalled,
-            audioSuspended: this.state.voiceAudioSuspended,
-            uplinkFrames: this.state.voiceUplinkFrames,
-            ctxState: this.state.voiceCtxState,
-            diagReason: this.state.voiceDiagReason,
-            wsConnectMs: this.state.voiceConnectMs,
-          });
+          this._emitVoiceHealthUpdate({ ...(vs && typeof vs === "object" ? vs : {}), state: this.state.voiceState, detail: this.state.voiceDetail, active: this.state.voiceActive, muted: this.state.voiceMuted, aiSpeaking: this.state.aiSpeaking, userSpeaking: this.state.userSpeaking, explicitOff: this.state.voiceExplicitOff, micError: false, errorCode: "", error: "" });
         },
         onLocalSpeechInterrupt: (info) => {
           this.state.localSpeechInterrupts += 1;

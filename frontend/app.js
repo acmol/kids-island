@@ -4269,6 +4269,9 @@ async function boot() {
     ]);
     state.packs = courses.packs || [];
     state.packsFetchedAt = Date.now();
+    if (state.subtitle && typeof courses.platform_tts_configured === "boolean") {
+      state.subtitle.setPlatformTtsEnabled(courses.platform_tts_configured);
+    }
     const reqPack = new URLSearchParams(window.location.search).get("pack");
     state.pack = (reqPack && state.packs.find((p) => p.pack_id === reqPack))
       || state.packs.find((p) => p.pack_id === "island")

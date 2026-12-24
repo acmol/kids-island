@@ -1,0 +1,2410 @@
+{
+  "weeks": [
+    {
+      "week": 105,
+      "title": "小学物理实验室 ① · 水三态、溶解分离与热传递（G3/G5）",
+      "lessons": [
+        {
+          "id": "phys-g3-thermal-01",
+          "title": "冰块融化与结冰：0℃相变温控舱",
+          "subtitle": "调节温控舱温度观察固态冰、0℃ 冰水共存与液态水分子变化！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "science.water_states_dissolve_filter",
+              "science.water_air_weather"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "thermal_states",
+              "water_phase"
+            ]
+          },
+          "args": {
+            "lab": "thermal_states",
+            "title": "冰块融化与结冰：0℃相变温控舱",
+            "theme": "ocean",
+            "intro": "把温度调到冰点附近，亲眼看看冰块什么时候开始融化、水什么时候结冰！",
+            "takeaway": "标准大气压下，0℃ 是冰的熔点也是水的冰点，低于 0℃ 结冰、高于 0℃ 融化成水！",
+            "rounds": [
+              {
+                "subtype": "water_phase",
+                "init_temp_c": -15,
+                "target_temp_min": 0,
+                "target_temp_max": 0,
+                "target_state": "melting_point",
+                "prompt": "把 -15℃ 的冰块缓慢升温到正好 0℃，烧杯里会出现什么相变现象？",
+                "answer": "冰水共存，冰开始吸热融化",
+                "choices": [
+                  "立刻全部变成水蒸气",
+                  "冰水共存，冰开始吸热融化",
+                  "温度继续骤降到 -20℃"
+                ],
+                "hint": "把温控滑块调到正好 0℃ 刻度线，观察烧杯和温度计！",
+                "explanation": "标准大气压下 0℃ 是冰的熔点，此时冰吸收热量并处于冰水共存相变平台！"
+              },
+              {
+                "subtype": "water_phase",
+                "init_temp_c": -10,
+                "target_temp_min": 20,
+                "target_temp_max": 45,
+                "target_state": "liquid",
+                "prompt": "继续把冰块加热到 20℃–45℃ 室温区间，水分子的运动和状态变成什么？",
+                "answer": "液态水，分子变得自由流动",
+                "choices": [
+                  "固态冰，分子原地微振",
+                  "液态水，分子变得自由流动",
+                  "气态水蒸气，高速飞散"
+                ],
+                "hint": "用酒精灯升温或把滑块调到 25℃ 左右观察分子动画！",
+                "explanation": "高于 0℃ 且低于 100℃ 时，水呈液态，分子比固态时运动更自由！"
+              },
+              {
+                "subtype": "water_phase",
+                "init_temp_c": 20,
+                "target_temp_min": -20,
+                "target_temp_max": -5,
+                "target_state": "solid",
+                "prompt": "把 20℃ 的液态水放进冰浴降温到 -5℃ 以下，会发生什么物态变化？",
+                "answer": "放热凝固变成固态冰",
+                "choices": [
+                  "放热凝固变成固态冰",
+                  "吸热沸腾变成水蒸气",
+                  "永远保持液态不变"
+                ],
+                "hint": "点击「冰浴降温」或拖滑块到 -10℃，观察水结成冰块！",
+                "explanation": "液态水降到 0℃ 以下会放出热量凝固成固态冰，分子排列变得规则紧实！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g3-thermal-02",
+          "title": "沸腾与凝结：100℃汽化实验室",
+          "subtitle": "加热烧水到 100℃ 观察沸腾冒泡与水蒸气高速运动！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "science.water_states_dissolve_filter",
+              "science.water_air_weather"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "thermal_states",
+              "water_phase"
+            ]
+          },
+          "args": {
+            "lab": "thermal_states",
+            "title": "沸腾与凝结：100℃汽化实验室",
+            "theme": "ocean",
+            "intro": "点燃酒精灯把水烧开，探索 100℃ 沸腾汽化与水蒸气遇冷凝结的秘密！",
+            "takeaway": "标准大气压下水在 100℃ 沸腾变成水蒸气，水蒸气遇冷又会凝结成小水滴！",
+            "rounds": [
+              {
+                "subtype": "water_phase",
+                "init_temp_c": 25,
+                "target_temp_min": 100,
+                "target_temp_max": 115,
+                "target_state": "gas",
+                "prompt": "把 25℃ 的温水持续加热到 100℃ 及以上，水会发生剧烈的什么变化？",
+                "answer": "沸腾汽化，大量变成水蒸气",
+                "choices": [
+                  "沸腾汽化，大量变成水蒸气",
+                  "结成硬邦邦的冰块",
+                  "变成冰水混合物"
+                ],
+                "hint": "连续点「酒精灯升温」或把滑块拉到 100℃ 以上观察水蒸气！",
+                "explanation": "标准大气压下 100℃ 是水的沸点，水剧烈汽化成高速运动的水蒸气！"
+              },
+              {
+                "subtype": "water_phase",
+                "init_temp_c": 105,
+                "target_temp_min": 30,
+                "target_temp_max": 70,
+                "target_state": "liquid",
+                "prompt": "滚烫的水蒸气遇到冷锅盖降温到 30℃–70℃ 之间，会变成什么？",
+                "answer": "遇冷凝结成液态小水滴",
+                "choices": [
+                  "遇冷凝结成液态小水滴",
+                  "继续变成更热的气体",
+                  "直接变成固态冰霜"
+                ],
+                "hint": "把温度从 105℃ 往下降到 50℃ 左右观察变化！",
+                "explanation": "水蒸气遇冷放热会凝结成液态小水滴，冬天窗户上的雾气就是凝结现象！"
+              },
+              {
+                "subtype": "water_phase",
+                "init_temp_c": 60,
+                "target_temp_min": 100,
+                "target_temp_max": 120,
+                "target_state": "gas",
+                "prompt": "在标准大气压下把 60℃ 热水再加热到沸腾，此时分子运动速度和常温水相比？",
+                "answer": "分子运动显著加快、四散飞出",
+                "choices": [
+                  "分子运动显著加快、四散飞出",
+                  "分子完全静止不动",
+                  "分子排列成规整立方体"
+                ],
+                "hint": "升温至 100℃ 以上，仔细看烧杯里运动的小粒子！",
+                "explanation": "温度越高分子热运动越剧烈，沸腾汽化时水分子挣脱液面高速四散！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g3-thermal-03",
+          "title": "食盐加速溶解：水温与搅拌控制变量",
+          "subtitle": "运用控制变量法对比冷水/热水、静置/搅拌对溶解快慢的影响！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "science.water_states_dissolve_filter",
+              "science.materials_properties"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "thermal_states",
+              "dissolve_separate"
+            ]
+          },
+          "args": {
+            "lab": "thermal_states",
+            "title": "食盐加速溶解：水温与搅拌控制变量",
+            "theme": "meadow",
+            "intro": "同样一勺食盐，怎样才能让它最快溶解？动手调节水温与搅拌对比计时！",
+            "takeaway": "升高水温和用玻璃棒搅拌都能加快食盐溶解，实验对比时要坚持控制变量法！",
+            "rounds": [
+              {
+                "subtype": "dissolve_separate",
+                "task": "speed_control",
+                "goal": "fastest",
+                "target_water_temp": "hot",
+                "target_stirring": true,
+                "prompt": "把水温调成「热水」并开启「玻璃棒搅拌」计时，哪种组合食盐溶解最快？",
+                "answer": "热水 + 玻璃棒搅拌溶解最快",
+                "choices": [
+                  "冷水 + 静置溶解最快",
+                  "热水 + 玻璃棒搅拌溶解最快",
+                  "冷水与热水溶解速度完全一样"
+                ],
+                "hint": "选「热水 75℃」和「玻璃棒搅拌」，再点「投入食盐计时测试」！",
+                "explanation": "热水分子运动快，加上搅拌让盐粒充分接触水，溶解耗时最短（仅 8 秒）！"
+              },
+              {
+                "subtype": "dissolve_separate",
+                "task": "speed_control",
+                "goal": "slowest",
+                "target_water_temp": "cold",
+                "target_stirring": false,
+                "prompt": "反过来测试「冷水 + 静置不搅拌」组合，观察实测耗时得出什么结论？",
+                "answer": "低温且不搅拌时溶解最慢",
+                "choices": [
+                  "低温且不搅拌时溶解最慢",
+                  "冷水静置比热水搅拌更快",
+                  "温度对溶解没有任何影响"
+                ],
+                "hint": "选「冷水 15℃」和「静置不搅拌」，再点「投入食盐计时测试」！",
+                "explanation": "冷水静置时分子运动慢且缺少混合，溶解耗时最长（48 秒）！"
+              },
+              {
+                "subtype": "dissolve_separate",
+                "task": "speed_control",
+                "goal": "fastest",
+                "target_water_temp": "hot",
+                "target_stirring": true,
+                "prompt": "如果要科学验证“水温是否影响溶解速度”，必须怎样控制变量？",
+                "answer": "只改变水温，保持盐量水量与搅拌相同",
+                "choices": [
+                  "只改变水温，保持盐量水量与搅拌相同",
+                  "同时随便改变盐量、水量和搅拌",
+                  "只看颜色不用计时"
+                ],
+                "hint": "再次运行热水搅拌对照实验，回想控制变量法的核心原则！",
+                "explanation": "控制变量法要求每次只改变一个待测条件（水温），其余条件保持完全一致！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g3-thermal-04",
+          "title": "沙盐大分离：溶解·过滤·蒸发三步曲",
+          "subtitle": "食盐不小心混进了细沙，按正确物理步骤把沙子和白盐彻底分开！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "science.water_states_dissolve_filter",
+              "science.materials_properties"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "thermal_states",
+              "dissolve_separate"
+            ]
+          },
+          "args": {
+            "lab": "thermal_states",
+            "title": "沙盐大分离：溶解·过滤·蒸发三步曲",
+            "theme": "meadow",
+            "intro": "利用食盐能溶于水、沙子不溶于水的性质，按三步流程把它们完美分离！",
+            "takeaway": "分离食盐与沙子的标准流程是：先加水溶解，再用滤纸过滤留沙，最后加热蒸发析出食盐！",
+            "rounds": [
+              {
+                "subtype": "dissolve_separate",
+                "task": "separate_steps",
+                "expected_sequence": [
+                  "dissolve",
+                  "filter",
+                  "evaporate"
+                ],
+                "prompt": "依次操作器材分离沙子和食盐，正确的三步实验顺序是什么？",
+                "answer": "加水溶解 → 滤纸过滤 → 加热蒸发",
+                "choices": [
+                  "加热蒸发 → 滤纸过滤 → 加水溶解",
+                  "加水溶解 → 滤纸过滤 → 加热蒸发",
+                  "滤纸过滤 → 加热蒸发 → 加水溶解"
+                ],
+                "hint": "按顺序依次点击「加水溶解」「滤纸过滤」「加热蒸发」！",
+                "explanation": "食盐溶于水而沙子不溶，先溶解再过滤就能滤出沙子，最后蒸发盐水收回食盐！"
+              },
+              {
+                "subtype": "dissolve_separate",
+                "task": "separate_steps",
+                "expected_sequence": [
+                  "dissolve",
+                  "filter",
+                  "evaporate"
+                ],
+                "prompt": "完成三步分离后思考：在「滤纸过滤」这一步，留在滤纸上的是什么？",
+                "answer": "不溶于水的沙子留在滤纸上",
+                "choices": [
+                  "不溶于水的沙子留在滤纸上",
+                  "溶解在水里的食盐留在滤纸上",
+                  "水和沙子全部一起流下去"
+                ],
+                "hint": "完成三步点击后观察第 ② 步滤纸漏斗上的标注！",
+                "explanation": "滤纸孔隙极小，能拦住不溶解的沙粒，而食盐溶液顺利流进下方烧杯！"
+              },
+              {
+                "subtype": "dissolve_separate",
+                "task": "separate_steps",
+                "expected_sequence": [
+                  "dissolve",
+                  "filter",
+                  "evaporate"
+                ],
+                "prompt": "在第 ③ 步「加热蒸发」滤液时，水去哪儿了？蒸发皿里留下什么？",
+                "answer": "水汽化跑进空气，留下白色食盐结晶",
+                "choices": [
+                  "食盐全部飞走，只剩清水",
+                  "水汽化跑进空气，留下白色食盐结晶",
+                  "水和食盐一起消失不见"
+                ],
+                "hint": "完成三步操作，看第 ③ 步蒸发皿加热后的变化！",
+                "explanation": "加热使水分蒸发成水蒸气，食盐不会随水蒸气飞走，重新析出白色结晶！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g3-thermal-05",
+          "title": "热空气往哪跑：风的形成与热对流",
+          "subtitle": "点燃风箱里的蜡烛热源并放上冷源冰袋，亲眼观察空气对流怎样形成风！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade3_up",
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "science.air_mechanics_motion",
+              "science.water_air_weather"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "thermal_states",
+              "air_convection"
+            ]
+          },
+          "args": {
+            "lab": "thermal_states",
+            "title": "热空气往哪跑：风的形成与热对流",
+            "theme": "meadow",
+            "intro": "为什么热气球会飞上天、海边会有海陆风？打开风箱热源与冷源一探究竟！",
+            "takeaway": "空气受热膨胀变轻向上升，周围较冷较重的空气流过来补充，空气流动就形成了风！",
+            "rounds": [
+              {
+                "subtype": "air_convection",
+                "heat_side": "left",
+                "expected_flow": "hot_up_cold_down",
+                "prompt": "点燃左侧蜡烛并放置右侧冰袋，观察玻璃风箱里热空气和冷空气的流向！",
+                "answer": "热空气向上升，冷空气下沉流过来补充",
+                "choices": [
+                  "热空气往下沉，冷空气往上升",
+                  "热空气向上升，冷空气下沉流过来补充",
+                  "空气受热后完全静止不动"
+                ],
+                "hint": "同时打开「点燃热源蜡烛」和「放置冷源冰袋」看红蓝气流箭头！",
+                "explanation": "热空气受热膨胀密度变小向上升，冷空气密度较大下沉并横向补充形成对流风！"
+              },
+              {
+                "subtype": "air_convection",
+                "heat_side": "right",
+                "expected_flow": "hot_up_cold_down",
+                "prompt": "把蜡烛换到右侧、冰袋放在左侧，空气对流的物理规律改变了吗？",
+                "answer": "规律不变：依然是受热处上升、遇冷处下沉",
+                "choices": [
+                  "规律不变：依然是受热处上升、遇冷处下沉",
+                  "换成右边后热空气反而下沉",
+                  "不会再有空气流动"
+                ],
+                "hint": "开启热源与冷源，对比右侧加热时红蓝箭头的方向！",
+                "explanation": "无论热源在哪一侧，热空气总是变轻上升、冷空气总是下沉补充，这就是自然界风的成因！"
+              },
+              {
+                "subtype": "air_convection",
+                "heat_side": "bottom",
+                "expected_flow": "hot_up_cold_down",
+                "prompt": "冬天房间里的暖气片装在窗户下方，空调制冷出风口装在上方，原理是什么？",
+                "answer": "利用热空气上升、冷空气下沉加快全屋对流",
+                "choices": [
+                  "只是为了好看随便安装",
+                  "利用热空气上升、冷空气下沉加快全屋对流",
+                  "因为暖气片太重挂不上去"
+                ],
+                "hint": "打开热源与冷源观察风箱上下循环，联系生活里的暖气与空调！",
+                "explanation": "暖气装下方让热空气上升暖热全屋，冷气装上方让冷空气下沉迅速降温！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g5-thermal-06",
+          "title": "铜棒与木棒赛跑：热传导与保温选材",
+          "subtitle": "同时加热金属、玻璃、木头、塑料与泡沫棒，实测谁是热的良导体、谁最保温！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.optics_reflection_heat_transfer",
+              "science.materials_properties"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "thermal_states",
+              "heat_conduction"
+            ]
+          },
+          "args": {
+            "lab": "thermal_states",
+            "title": "铜棒与木棒赛跑：热传导与保温选材",
+            "theme": "forest",
+            "intro": "把不同材料的实验棒一端同时放在热源上，看哪根棒末端的蜡珠最先融化掉落！",
+            "takeaway": "金属（铜、铝、铁）是热的良导体导热很快；木头、塑料、泡沫导热极慢，适合做保温与防烫手柄！",
+            "rounds": [
+              {
+                "subtype": "heat_conduction",
+                "materials": [
+                  "copper",
+                  "wood",
+                  "plastic"
+                ],
+                "goal": "fastest_conductor",
+                "expected_material": "copper",
+                "prompt": "同时加热铜棒、木棒和塑料棒，哪一种材料导热最快、末端蜡珠最先掉落？",
+                "answer": "铜棒（金属是热的良导体）",
+                "choices": [
+                  "铜棒（金属是热的良导体）",
+                  "木棒导热最快",
+                  "塑料棒导热最快"
+                ],
+                "hint": "点击「点燃酒精灯加热对比」，观察三根棒右端的实时温度读数！",
+                "explanation": "铜的导热系数远高于木头和塑料，热量沿铜棒飞快传递，蜡珠最先掉落！"
+              },
+              {
+                "subtype": "heat_conduction",
+                "materials": [
+                  "aluminum",
+                  "iron",
+                  "wood"
+                ],
+                "goal": "best_insulator",
+                "expected_material": "wood",
+                "prompt": "炒菜铁锅的手柄通常包上木头而不全用金属，加热对比铝棒、铁棒、木棒说明原因：",
+                "answer": "木头导热最慢，拿在手里不易烫伤",
+                "choices": [
+                  "铝棒导热最慢最防烫",
+                  "木头导热最慢，拿在手里不易烫伤",
+                  "铁棒根本不传热"
+                ],
+                "hint": "点燃热源对比铝、铁、木三根棒的末端温度！",
+                "explanation": "铝和铁都是热的良导体很快发烫，木头是热的不良导体，最适合做防烫手柄！"
+              },
+              {
+                "subtype": "heat_conduction",
+                "materials": [
+                  "iron",
+                  "glass",
+                  "foam"
+                ],
+                "goal": "best_insulator",
+                "expected_material": "foam",
+                "prompt": "设计“超级保温杯”减少热量散失，对比铁、玻璃、泡沫层应优选哪种外保温材料？",
+                "answer": "泡沫层（含大量静止空气，导热极慢）",
+                "choices": [
+                  "铁皮外层最保温",
+                  "玻璃层导热最慢",
+                  "泡沫层（含大量静止空气，导热极慢）"
+                ],
+                "hint": "开启加热对比铁棒、玻璃棒和泡沫层的温度上升幅度！",
+                "explanation": "泡沫内部充满静止空气，热导率极低，能大大减缓热传导，是优秀保温材料！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 106,
+      "title": "小学物理实验室 ② · 简易电路、串并联与导体检测（G4）",
+      "lessons": [
+        {
+          "id": "phys-g4-circuit-01",
+          "title": "点亮第一盏小灯泡：认识闭合回路",
+          "subtitle": "亲手连接电源、导线、开关与小灯泡，区分通路与断路！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.simple_circuits_conductors",
+              "science.materials_properties"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "circuit_bench",
+              "series_parallel"
+            ]
+          },
+          "args": {
+            "lab": "circuit_bench",
+            "title": "点亮第一盏小灯泡：认识闭合回路",
+            "theme": "meadow",
+            "intro": "小灯泡为什么还不亮？试着切到单灯回路、闭合主开关并调整电池节数吧！",
+            "takeaway": "电流只有从电池正极出发，经过用电器和闭合开关回到负极形成完整闭合回路，灯泡才会亮！",
+            "rounds": [
+              {
+                "subtype": "series_parallel",
+                "init_config": {
+                  "topology": "single",
+                  "batteries": 1,
+                  "main_switch": false,
+                  "short_wire": false
+                },
+                "target_config": {
+                  "topology": "single",
+                  "batteries": 1,
+                  "main_switch": true,
+                  "short_wire": false
+                },
+                "expected_state": "closed",
+                "expected_lit_count": 1,
+                "expected_bulb1": "normal",
+                "prompt": "闭合单灯回路的主开关 S，让小灯泡 L1 亮起来！灯泡发光的条件是什么？",
+                "answer": "电源、导线、开关和灯泡组成闭合通路",
+                "choices": [
+                  "只要把开关一直断开就行",
+                  "电源、导线、开关和灯泡组成闭合通路",
+                  "只要接一根导线就能发光"
+                ],
+                "hint": "保持「单灯回路」，点击「主开关 S」将其闭合！",
+                "explanation": "闭合主开关 S 后形成完整闭合通路，电流流过灯丝点亮小灯泡！"
+              },
+              {
+                "subtype": "series_parallel",
+                "init_config": {
+                  "topology": "single",
+                  "batteries": 1,
+                  "main_switch": true,
+                  "short_wire": false
+                },
+                "target_config": {
+                  "topology": "single",
+                  "batteries": 2,
+                  "main_switch": true,
+                  "short_wire": false
+                },
+                "expected_state": "closed",
+                "expected_lit_count": 1,
+                "expected_bulb1": "bright",
+                "prompt": "把电池从 1 节（1.5V）增加到 2 节串联（3.0V）并保持通路，小灯泡会怎样？",
+                "answer": "电压增大，小灯泡变得更明亮",
+                "choices": [
+                  "小灯泡立刻熄灭",
+                  "电压增大，小灯泡变得更明亮",
+                  "亮度没有任何变化"
+                ],
+                "hint": "点击「电池」按钮切换成 2 节 (3.0V)，观察 L1 亮度标签！",
+                "explanation": "2 节干电池串联电压升至 3.0V，流过灯丝的电流增大，小灯泡变得更明亮！"
+              },
+              {
+                "subtype": "series_parallel",
+                "init_config": {
+                  "topology": "single",
+                  "batteries": 1,
+                  "main_switch": true,
+                  "short_wire": false
+                },
+                "target_config": {
+                  "topology": "single",
+                  "batteries": 1,
+                  "main_switch": false,
+                  "short_wire": false
+                },
+                "expected_state": "open",
+                "expected_lit_count": 0,
+                "expected_bulb1": "off",
+                "prompt": "断开主开关 S 后电路进入什么状态？为什么小灯泡立刻熄灭？",
+                "answer": "变成断路，电流通路被切断",
+                "choices": [
+                  "变成断路，电流通路被切断",
+                  "发生短路告警",
+                  "电池电量瞬间用光"
+                ],
+                "hint": "点击「主开关 S」使其断开，观察电路状态变化！",
+                "explanation": "开关断开后电路出现缺口成为断路，没有电流流过小灯泡，因此熄灭！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g4-circuit-02",
+          "title": "警惕红色短路警报：安全用电实验室",
+          "subtitle": "通过安全仿真看懂导线直连电池正负极的危害，牢记安全用电红线！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.simple_circuits_conductors",
+              "science.materials_properties"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "circuit_bench",
+              "series_parallel"
+            ]
+          },
+          "args": {
+            "lab": "circuit_bench",
+            "title": "警惕红色短路警报：安全用电实验室",
+            "theme": "meadow",
+            "intro": "千万别把导线直接连在电池正负极两端！在仿真实验台里安全认识短路现象吧！",
+            "takeaway": "电源短路会使极大电流不经灯泡直接回流电池，瞬间发烫起火且灯泡不亮，生活中严禁短路和碰插座！",
+            "rounds": [
+              {
+                "subtype": "series_parallel",
+                "init_config": {
+                  "topology": "single",
+                  "batteries": 1,
+                  "main_switch": false,
+                  "short_wire": false
+                },
+                "target_config": {
+                  "topology": "single",
+                  "batteries": 1,
+                  "main_switch": true,
+                  "short_wire": true
+                },
+                "expected_state": "short_circuit",
+                "expected_lit_count": 0,
+                "expected_bulb1": "off",
+                "prompt": "在仿真台闭合「短接测试线」和「主开关 S」观察危险警报：短路时灯泡和电池会怎样？",
+                "answer": "灯泡熄灭，电池和导线瞬间发烫很危险",
+                "choices": [
+                  "灯泡变得超级亮且非常安全",
+                  "灯泡熄灭，电池和导线瞬间发烫很危险",
+                  "什么反应都没有"
+                ],
+                "hint": "点击「短接测试线」和「主开关 S」，观察红色短路安全警报！",
+                "explanation": "短路时电流绕开灯泡直接走短接线，电池瞬间大电流放热非常危险，实验中绝对要避免！"
+              },
+              {
+                "subtype": "series_parallel",
+                "init_config": {
+                  "topology": "single",
+                  "batteries": 1,
+                  "main_switch": true,
+                  "short_wire": true
+                },
+                "target_config": {
+                  "topology": "single",
+                  "batteries": 1,
+                  "main_switch": true,
+                  "short_wire": false
+                },
+                "expected_state": "closed",
+                "expected_lit_count": 1,
+                "expected_bulb1": "normal",
+                "prompt": "立刻断开「短接测试线」解除短路警报！怎样才能让电路恢复安全正常亮灯？",
+                "answer": "移除短接线，让电流经过用电器形成闭合回路",
+                "choices": [
+                  "再多加一节电池",
+                  "移除短接线，让电流经过用电器形成闭合回路",
+                  "用湿手去摸电池"
+                ],
+                "hint": "点击「短接测试线」使其恢复断开状态，让 L1 正常点亮！",
+                "explanation": "断开短接线后电流正常经过小灯泡，警报解除、电路恢复安全工作！"
+              },
+              {
+                "subtype": "series_parallel",
+                "init_config": {
+                  "topology": "single",
+                  "batteries": 1,
+                  "main_switch": true,
+                  "short_wire": false
+                },
+                "target_config": {
+                  "topology": "single",
+                  "batteries": 1,
+                  "main_switch": false,
+                  "short_wire": false
+                },
+                "expected_state": "open",
+                "expected_lit_count": 0,
+                "expected_bulb1": "off",
+                "prompt": "整理器材前应先把主开关 S 断开，并且牢记：家里墙上的 220V 电源插座可以拿来做电路实验吗？",
+                "answer": "绝对禁止！只能用 1.5V 干电池做实验",
+                "choices": [
+                  "绝对禁止！只能用 1.5V 干电池做实验",
+                  "可以插铁丝试试看",
+                  "戴棉手套就可以随便插"
+                ],
+                "hint": "先断开「主开关 S」，再选择正确的安全用电原则！",
+                "explanation": "家庭 220V 交流电会致命，小学生科学实验绝对只能使用 1.5V 安全干电池！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g4-circuit-03",
+          "title": "手拉手串联电路：分压变暗与一断全灭",
+          "subtitle": "把两盏小灯泡首尾相连成一条路，观察串联电路的亮度与开关控制特点！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.simple_circuits_conductors",
+              "science.materials_properties"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "circuit_bench",
+              "series_parallel"
+            ]
+          },
+          "args": {
+            "lab": "circuit_bench",
+            "title": "手拉手串联电路：分压变暗与一断全灭",
+            "theme": "meadow",
+            "intro": "两盏小灯泡排成一队共用一条电路叫串联，动手闭合和断开开关试试看吧！",
+            "takeaway": "串联电路只有一条电流路径：两灯分压亮度变暗，且任意一处断开整个电路全部熄灭！",
+            "rounds": [
+              {
+                "subtype": "series_parallel",
+                "init_config": {
+                  "topology": "single",
+                  "batteries": 1,
+                  "main_switch": false,
+                  "branch1_switch": true,
+                  "branch2_switch": true,
+                  "short_wire": false
+                },
+                "target_config": {
+                  "topology": "series",
+                  "batteries": 1,
+                  "main_switch": true,
+                  "branch1_switch": true,
+                  "branch2_switch": true,
+                  "short_wire": false
+                },
+                "expected_state": "closed",
+                "expected_lit_count": 2,
+                "expected_bulb1": "dim",
+                "expected_bulb2": "dim",
+                "prompt": "切到「串联电路」（1 节电池）并闭合主开关 S，两盏小灯泡的亮度相比单灯怎样？",
+                "answer": "两盏都亮，但分压后比单灯更暗",
+                "choices": [
+                  "两盏都亮，但分压后比单灯更暗",
+                  "两盏比单灯亮一倍",
+                  "只有 L1 亮，L2 不亮"
+                ],
+                "hint": "选「串联电路」，保持 1 节电池并闭合「主开关 S」观察亮度标注！",
+                "explanation": "串联时 1 节电池的 1.5V 电压被两盏灯泡平分，电流变小，所以两灯都较暗！"
+              },
+              {
+                "subtype": "series_parallel",
+                "init_config": {
+                  "topology": "series",
+                  "batteries": 1,
+                  "main_switch": true,
+                  "branch1_switch": true,
+                  "branch2_switch": true,
+                  "short_wire": false
+                },
+                "target_config": {
+                  "topology": "series",
+                  "batteries": 1,
+                  "main_switch": true,
+                  "branch1_switch": false,
+                  "branch2_switch": true,
+                  "short_wire": false
+                },
+                "expected_state": "open",
+                "expected_lit_count": 0,
+                "expected_bulb1": "off",
+                "expected_bulb2": "off",
+                "prompt": "在串联电路里只断开「支路 S1」（相当于拧松一盏灯泡），L1 和 L2 会怎样？",
+                "answer": "一断全灭，L1 和 L2 全部熄灭",
+                "choices": [
+                  "只有 L1 灭，L2 依然亮着",
+                  "一断全灭，L1 和 L2 全部熄灭",
+                  "L2 会变得更亮"
+                ],
+                "hint": "点「支路 S1」把它断开，看看 L2 还能不能继续亮！",
+                "explanation": "串联电路只有唯一一条通道，任意一处断开就会阻断整条电流，两盏灯同时熄灭！"
+              },
+              {
+                "subtype": "series_parallel",
+                "init_config": {
+                  "topology": "series",
+                  "batteries": 1,
+                  "main_switch": true,
+                  "branch1_switch": true,
+                  "branch2_switch": true,
+                  "short_wire": false
+                },
+                "target_config": {
+                  "topology": "series",
+                  "batteries": 2,
+                  "main_switch": true,
+                  "branch1_switch": true,
+                  "branch2_switch": true,
+                  "short_wire": false
+                },
+                "expected_state": "closed",
+                "expected_lit_count": 2,
+                "expected_bulb1": "normal",
+                "expected_bulb2": "normal",
+                "prompt": "把串联电路的电池换成 2 节（3.0V）并保持开关闭合，两盏灯亮度怎样变化？",
+                "answer": "总电压提高，两盏串联灯泡一起变亮",
+                "choices": [
+                  "总电压提高，两盏串联灯泡一起变亮",
+                  "电池越多灯泡越暗",
+                  "只有靠近正极的灯变亮"
+                ],
+                "hint": "点「电池」切到 2 节 (3.0V)，确认主开关与 S1/S2 均闭合！",
+                "explanation": "2 节电池串联提供 3.0V 电压，每盏灯分到 1.5V，两盏灯恢复正常明亮！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g4-circuit-04",
+          "title": "各走各路并联电路：独立开关与高亮照明",
+          "subtitle": "搭建并联双支路电路，体验教室和家里电灯互不干扰的秘密！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.simple_circuits_conductors",
+              "science.materials_properties"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "circuit_bench",
+              "series_parallel"
+            ]
+          },
+          "args": {
+            "lab": "circuit_bench",
+            "title": "各走各路并联电路：独立开关与高亮照明",
+            "theme": "meadow",
+            "intro": "为什么关掉客厅的灯，卧室的灯还能继续亮？动手搭建并联电路找到答案！",
+            "takeaway": "并联电路有多条独立支路：各支路开关互不影响，每盏灯直接接电源两极，亮度更高！",
+            "rounds": [
+              {
+                "subtype": "series_parallel",
+                "init_config": {
+                  "topology": "series",
+                  "batteries": 1,
+                  "main_switch": false,
+                  "branch1_switch": true,
+                  "branch2_switch": true,
+                  "short_wire": false
+                },
+                "target_config": {
+                  "topology": "parallel",
+                  "batteries": 1,
+                  "main_switch": true,
+                  "branch1_switch": true,
+                  "branch2_switch": true,
+                  "short_wire": false
+                },
+                "expected_state": "closed",
+                "expected_lit_count": 2,
+                "expected_bulb1": "bright",
+                "expected_bulb2": "bright",
+                "prompt": "切到「并联电路」并闭合主开关 S，对比刚才的串联电路，两盏灯的亮度怎样？",
+                "answer": "两盏灯都获得完整电压，比串联更明亮",
+                "choices": [
+                  "比串联更暗",
+                  "两盏灯都获得完整电压，比串联更明亮",
+                  "两盏灯都不会亮"
+                ],
+                "hint": "点击「并联电路」，再闭合「主开关 S」，看两灯状态！",
+                "explanation": "并联电路中两条支路分别直连电源两端，互不分压，因此两盏灯都很明亮！"
+              },
+              {
+                "subtype": "series_parallel",
+                "init_config": {
+                  "topology": "parallel",
+                  "batteries": 1,
+                  "main_switch": true,
+                  "branch1_switch": true,
+                  "branch2_switch": true,
+                  "short_wire": false
+                },
+                "target_config": {
+                  "topology": "parallel",
+                  "batteries": 1,
+                  "main_switch": true,
+                  "branch1_switch": false,
+                  "branch2_switch": true,
+                  "short_wire": false
+                },
+                "expected_state": "closed",
+                "expected_lit_count": 1,
+                "expected_bulb1": "off",
+                "expected_bulb2": "bright",
+                "prompt": "保持主开关 S 闭合，只断开「支路 S1」，观察 L1 和 L2 会发生什么？",
+                "answer": "L1 熄灭，L2 依然正常明亮不受影响",
+                "choices": [
+                  "L1 熄灭，L2 依然正常明亮不受影响",
+                  "L1 和 L2 全部一起熄灭",
+                  "L1 亮着而 L2 熄灭"
+                ],
+                "hint": "点击「支路 S1」将其断开，观察两条支路的独立表现！",
+                "explanation": "并联各支路拥有独立回路，断开 S1 只切断 L1 支路，L2 照常发光！"
+              },
+              {
+                "subtype": "series_parallel",
+                "init_config": {
+                  "topology": "parallel",
+                  "batteries": 1,
+                  "main_switch": true,
+                  "branch1_switch": false,
+                  "branch2_switch": true,
+                  "short_wire": false
+                },
+                "target_config": {
+                  "topology": "parallel",
+                  "batteries": 1,
+                  "main_switch": false,
+                  "branch1_switch": false,
+                  "branch2_switch": true,
+                  "short_wire": false
+                },
+                "expected_state": "open",
+                "expected_lit_count": 0,
+                "expected_bulb1": "off",
+                "expected_bulb2": "off",
+                "prompt": "如果要一键关闭并联电路里的所有电灯，只需要断开干路上的哪个开关？",
+                "answer": "断开干路总开关 S，所有支路同时断电",
+                "choices": [
+                  "断开干路总开关 S，所有支路同时断电",
+                  "只能一个一个拆灯泡",
+                  "把电池倒过来放"
+                ],
+                "hint": "点击「主开关 S」使其断开，观察整个并联电路！",
+                "explanation": "主开关 S 位于干路上，控制全部支路总电流，就像家里的总电闸！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g4-circuit-05",
+          "title": "谁是导电小超人：金属与石墨导体测试夹",
+          "subtitle": "把铜丝、铁钉、铅笔芯、橡皮、木棒夹进电路检测器，实测谁能让灯泡亮！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.simple_circuits_conductors",
+              "science.materials_properties"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "circuit_bench",
+              "conductor_test"
+            ]
+          },
+          "args": {
+            "lab": "circuit_bench",
+            "title": "谁是导电小超人：金属与石墨导体测试夹",
+            "theme": "ocean",
+            "intro": "闭合电路检测器开关，把不同物品夹进鳄鱼夹，揪出全部容易导电的导体！",
+            "takeaway": "铜丝、铁钉、铝箔等金属以及铅笔芯（石墨）都是导体，容易让电流通过点亮小灯泡！",
+            "rounds": [
+              {
+                "subtype": "conductor_test",
+                "items": [
+                  "copper_wire",
+                  "iron_nail",
+                  "eraser",
+                  "dry_wood"
+                ],
+                "goal": "find_conductors",
+                "expected_items": [
+                  "copper_wire",
+                  "iron_nail"
+                ],
+                "prompt": "闭合主开关 S，测试铜丝、铁钉、橡皮、干木棒，哪两样是能让灯泡亮的导体？",
+                "answer": "铜丝和铁钉是导体",
+                "choices": [
+                  "橡皮和干木棒是导体",
+                  "铜丝和铁钉是导体",
+                  "四样东西全都是导体"
+                ],
+                "hint": "先闭合主开关 S，再依次点击物品夹入鳄鱼夹看灯泡亮不亮！",
+                "explanation": "铜丝和铁钉属于金属导体，夹入电路立刻构成通路点亮小灯泡！"
+              },
+              {
+                "subtype": "conductor_test",
+                "items": [
+                  "graphite",
+                  "aluminum_foil",
+                  "plastic_ruler",
+                  "glass_rod"
+                ],
+                "goal": "find_conductors",
+                "expected_items": [
+                  "aluminum_foil",
+                  "graphite"
+                ],
+                "prompt": "实测铅笔芯、铝箔纸、塑料尺和玻璃棒：非金属的铅笔芯（石墨）也能导电吗？",
+                "answer": "能！铅笔芯和铝箔纸都能点亮小灯泡",
+                "choices": [
+                  "能！铅笔芯和铝箔纸都能点亮小灯泡",
+                  "不能，只有铁才能导电",
+                  "塑料尺和玻璃棒能导电"
+                ],
+                "hint": "闭合开关，把「铅笔芯」和「铝箔纸」夹进测试夹亲眼验证！",
+                "explanation": "铅笔芯主要成分是石墨，虽是非金属却具有良好导电性，与铝箔纸一样都是导体！"
+              },
+              {
+                "subtype": "conductor_test",
+                "items": [
+                  "steel_spoon",
+                  "salt_water",
+                  "ceramic",
+                  "paper"
+                ],
+                "goal": "find_conductors",
+                "expected_items": [
+                  "salt_water",
+                  "steel_spoon"
+                ],
+                "prompt": "测试铁勺、浓盐水、陶瓷片和干纸片，哪两样会让小灯泡发光？",
+                "answer": "铁勺和浓盐水都是导体",
+                "choices": [
+                  "陶瓷片和干纸片是导体",
+                  "铁勺和浓盐水都是导体",
+                  "液体绝对不可能导电"
+                ],
+                "hint": "闭合开关测试「铁勺」和「浓盐水」，记住湿手碰电器为什么危险！",
+                "explanation": "含盐分的水溶液可以导电，人手上的汗液含盐分，因此绝不能用湿手触碰开关插座！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g4-circuit-06",
+          "title": "绝缘保护小卫士：导体与绝缘体大挑战",
+          "subtitle": "实测区分导体与绝缘体，理解为什么电线里面用铜丝、外面包塑料皮！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.simple_circuits_conductors",
+              "science.materials_properties"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "circuit_bench",
+              "conductor_test"
+            ]
+          },
+          "args": {
+            "lab": "circuit_bench",
+            "title": "绝缘保护小卫士：导体与绝缘体大挑战",
+            "theme": "ocean",
+            "intro": "导体用来传电，绝缘体用来保护我们不触电！快用测试夹找出靠谱的绝缘体！",
+            "takeaway": "塑料、橡胶、干木头、玻璃、陶瓷都不易导电，称为绝缘体，能阻止电流流出保护人身安全！",
+            "rounds": [
+              {
+                "subtype": "conductor_test",
+                "items": [
+                  "copper_wire",
+                  "eraser",
+                  "plastic_ruler",
+                  "iron_nail"
+                ],
+                "goal": "find_insulators",
+                "expected_items": [
+                  "eraser",
+                  "plastic_ruler"
+                ],
+                "prompt": "闭合开关逐一检测：哪两样物品夹入后小灯泡完全不亮，属于绝缘体？",
+                "answer": "橡皮和塑料尺是绝缘体",
+                "choices": [
+                  "铜丝和铁钉是绝缘体",
+                  "橡皮和塑料尺是绝缘体",
+                  "四样都不是绝缘体"
+                ],
+                "hint": "闭合开关并测试多种物品，观察哪些物品夹入后灯泡未亮！",
+                "explanation": "橡皮（橡胶）和塑料尺都是优良绝缘体，几乎不导电，常用来包覆电线和工具手柄！"
+              },
+              {
+                "subtype": "conductor_test",
+                "items": [
+                  "aluminum_foil",
+                  "dry_wood",
+                  "glass_rod",
+                  "steel_spoon"
+                ],
+                "goal": "find_insulators",
+                "expected_items": [
+                  "dry_wood",
+                  "glass_rod"
+                ],
+                "prompt": "检测铝箔纸、干木棒、玻璃棒和铁勺，哪两样是不易导电的绝缘体？",
+                "answer": "干木棒和玻璃棒是绝缘体",
+                "choices": [
+                  "铝箔纸和铁勺是绝缘体",
+                  "干木棒和玻璃棒是绝缘体",
+                  "玻璃棒能让灯泡亮"
+                ],
+                "hint": "闭合开关测试「干木棒」和「玻璃棒」，看灯泡是否保持熄灭！",
+                "explanation": "干燥的木棒和玻璃棒都是绝缘体，但木头淋湿后导电性会变强，要远离潮湿电线！"
+              },
+              {
+                "subtype": "conductor_test",
+                "items": [
+                  "copper_wire",
+                  "ceramic",
+                  "paper",
+                  "graphite"
+                ],
+                "goal": "find_insulators",
+                "expected_items": [
+                  "ceramic",
+                  "paper"
+                ],
+                "prompt": "高压电线塔上挂着一串串白色陶瓷绝缘子，测试铜丝、陶瓷片、干纸片和铅笔芯，解释电线设计原理：",
+                "answer": "内部导体（铜）传电，外部绝缘体（塑料/陶瓷）防触电",
+                "choices": [
+                  "内部导体（铜）传电，外部绝缘体（塑料/陶瓷）防触电",
+                  "全部用陶瓷做电线芯",
+                  "全部裸露铜丝不包皮最安全"
+                ],
+                "hint": "闭合开关实测「铜丝」与「陶瓷片」的导电性差异！",
+                "explanation": "导体和绝缘体各有妙用：铜丝负责高效传电，塑料和陶瓷绝缘体牢牢锁住电流保护安全！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 107,
+      "title": "小学物理实验室 ③ · 声光影光学与琴弦振动（G4–G5）",
+      "lessons": [
+        {
+          "id": "phys-g4-sound-01",
+          "title": "声音从哪来：琴弦振动与音量响度",
+          "subtitle": "轻轻拨与用力拨同一根琴弦，看清振幅大小如何决定声音的强弱响度！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.sound_vibration_pitch",
+              "science.air_mechanics_motion"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "optics_sound",
+              "sound_string"
+            ]
+          },
+          "args": {
+            "lab": "optics_sound",
+            "title": "声音从哪来：琴弦振动与音量响度",
+            "theme": "meadow",
+            "intro": "声音是由物体振动产生的！试着用不同力度拨动琴弦，观察波形振幅与声音强弱！",
+            "takeaway": "物体振动产生声音，振动停止发声停止；用力越大振幅越大、声音越响（音量大），反之越轻！",
+            "rounds": [
+              {
+                "subtype": "sound_string",
+                "init_length": "medium",
+                "init_tension": "medium",
+                "init_force": "soft",
+                "target_length": "medium",
+                "target_tension": "medium",
+                "target_force": "strong",
+                "expected_pitch": "mid",
+                "expected_loudness": "loud",
+                "prompt": "保持中弦、适中松紧不变，改选「用力拨」并拨动琴弦，振幅和音量发生什么变化？",
+                "answer": "琴弦振幅变大，声音变得更响亮",
+                "choices": [
+                  "琴弦振幅变大，声音变得更响亮",
+                  "琴弦振幅变小，声音变轻",
+                  "琴弦完全不振动"
+                ],
+                "hint": "保持「中弦」「适中」，点「用力拨」再点「拨动琴弦听声波」！",
+                "explanation": "用力拨弦使琴弦来回摆动的幅度（振幅）显著变大，发出的声音更响亮！"
+              },
+              {
+                "subtype": "sound_string",
+                "init_length": "medium",
+                "init_tension": "medium",
+                "init_force": "strong",
+                "target_length": "medium",
+                "target_tension": "medium",
+                "target_force": "soft",
+                "expected_pitch": "mid",
+                "expected_loudness": "quiet",
+                "prompt": "保持同一根琴弦长度和松紧不变，改为「轻轻拨」再拨弦，声音和波形有什么变化？",
+                "answer": "振幅变小，声音轻柔但音高不变",
+                "choices": [
+                  "振幅变小，声音轻柔但音高不变",
+                  "振幅变大，声音震耳欲聋",
+                  "频率突然翻倍"
+                ],
+                "hint": "点「轻轻拨」再点「拨动琴弦听声波」，观察频率 Hz 和波形高度！",
+                "explanation": "只减小拨弦力度只会缩小振幅让声音变轻，琴弦的振动频率（音高）保持不变！"
+              },
+              {
+                "subtype": "sound_string",
+                "init_length": "long",
+                "init_tension": "loose",
+                "init_force": "soft",
+                "target_length": "long",
+                "target_tension": "loose",
+                "target_force": "strong",
+                "expected_pitch": "low",
+                "expected_loudness": "loud",
+                "prompt": "用「长弦 + 放松」组合「用力拨」一下：低沉的弦也能发出很响的声音吗？",
+                "answer": "能！振幅大就是音量响，与音高高低是两个独立变量",
+                "choices": [
+                  "不能，低音一定很小声",
+                  "能！振幅大就是音量响，与音高高低是两个独立变量",
+                  "只有短弦才能发声"
+                ],
+                "hint": "选择「长弦」「放松」「用力拨」，点拨弦听一听低沉响亮的声音！",
+                "explanation": "音量（响度）由振幅决定，音高由振动快慢（频率）决定，长松弦用力拨就能发出响亮低音！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g4-sound-02",
+          "title": "高音与低音密码：弦长松紧决定音高",
+          "subtitle": "调节琴弦长短与松紧两个控制变量，听出振动频率高低如何改变音调！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_up",
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.sound_vibration_pitch",
+              "science.air_mechanics_motion"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "optics_sound",
+              "sound_string"
+            ]
+          },
+          "args": {
+            "lab": "optics_sound",
+            "title": "高音与低音密码：弦长松紧决定音高",
+            "theme": "meadow",
+            "intro": "为什么吉他按住高把位、拧紧弦轴声音会变尖变高？亲自调弦拨一拨吧！",
+            "takeaway": "琴弦越短、越紧，振动越快（频率高），发出的音调越高；越长、越松，振动越慢，音调越低！",
+            "rounds": [
+              {
+                "subtype": "sound_string",
+                "init_length": "long",
+                "init_tension": "loose",
+                "init_force": "medium",
+                "target_length": "short",
+                "target_tension": "tight",
+                "target_force": "medium",
+                "expected_pitch": "high",
+                "expected_loudness": "medium",
+                "prompt": "把琴弦调成「短弦 + 拉紧」并中等力度拨弦，听一听它发出的音高怎样？",
+                "answer": "振动最快（600Hz），发出清脆高音",
+                "choices": [
+                  "振动最慢，发出低沉低音",
+                  "振动最快（600Hz），发出清脆高音",
+                  "完全听不到声音"
+                ],
+                "hint": "选择「短弦」「拉紧」「中等拨」，点「拨动琴弦听声波」！",
+                "explanation": "弦越短越紧，单位时间内振动次数越多（频率越高），听起来音调最高！"
+              },
+              {
+                "subtype": "sound_string",
+                "init_length": "short",
+                "init_tension": "tight",
+                "init_force": "medium",
+                "target_length": "long",
+                "target_tension": "loose",
+                "target_force": "medium",
+                "expected_pitch": "low",
+                "expected_loudness": "medium",
+                "prompt": "把琴弦改为「长弦 + 放松」并中等力度拨弦，频率和音高有什么变化？",
+                "answer": "振动变慢（220Hz），音调变得低沉",
+                "choices": [
+                  "振动变慢（220Hz），音调变得低沉",
+                  "音调变得比短弦更高",
+                  "频率完全不变"
+                ],
+                "hint": "选择「长弦」「放松」「中等拨」，再点拨弦对比！",
+                "explanation": "琴弦变长、变松后振动变慢，频率降到 220Hz，发出浑厚的低音！"
+              },
+              {
+                "subtype": "sound_string",
+                "init_length": "long",
+                "init_tension": "loose",
+                "init_force": "medium",
+                "target_length": "short",
+                "target_tension": "medium",
+                "target_force": "medium",
+                "expected_pitch": "high",
+                "expected_loudness": "medium",
+                "prompt": "保持松紧「适中」和「中等拨」不变，把弦缩短为「短弦」，说明弦长如何影响音高：",
+                "answer": "其他条件相同时，弦越短音调越高",
+                "choices": [
+                  "其他条件相同时，弦越短音调越高",
+                  "弦越短音调越低",
+                  "弦长不影响音高"
+                ],
+                "hint": "选择「短弦」「适中」「中等拨」并拨弦验证频率升高！",
+                "explanation": "控制变量对比可见：缩短有效弦长会加快振动频率，这就是小提琴按弦变高音的原理！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g5-optics-01",
+          "title": "光走直线吗：手电筒位置与影子变魔术",
+          "subtitle": "打开手电筒并调节照射仰角，探索光沿直线传播与影子长短的变化规律！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.optics_reflection_heat_transfer",
+              "science.rainbow_light"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "optics_sound",
+              "shadow_light"
+            ]
+          },
+          "args": {
+            "lab": "optics_sound",
+            "title": "光走直线吗：手电筒位置与影子变魔术",
+            "theme": "night",
+            "intro": "早上和中午的影子为什么一长一短？打开手电筒滑动照射角度测一测！",
+            "takeaway": "光在同种均匀介质中沿直线传播；光源仰角越低影子越长，光源升到正上方时影子最短！",
+            "rounds": [
+              {
+                "subtype": "shadow_light",
+                "init_elevation_deg": 45,
+                "target_elevation_min": 15,
+                "target_elevation_max": 30,
+                "object_height": 60,
+                "shadow_goal": "longer",
+                "prompt": "打开手电筒并把仰角压低到 15°–30°（像清晨低垂的太阳），影子会怎样变化？",
+                "answer": "影子变得非常长",
+                "choices": [
+                  "影子变得非常长",
+                  "影子缩成一个小点",
+                  "影子完全消失"
+                ],
+                "hint": "先点「打开手电筒」，再把仰角滑块拉低到 20° 左右观察影长读数！",
+                "explanation": "光沿直线传播，光源斜射角度越低，遮挡形成的阴影拖得越长！"
+              },
+              {
+                "subtype": "shadow_light",
+                "init_elevation_deg": 25,
+                "target_elevation_min": 75,
+                "target_elevation_max": 90,
+                "object_height": 60,
+                "shadow_goal": "shorter",
+                "prompt": "把手电筒升高到 75°–90°（像正午头顶的太阳），影子长度发生了什么变化？",
+                "answer": "影子急剧变短，90°直射时几乎为 0",
+                "choices": [
+                  "影子变得比柱子长三倍",
+                  "影子急剧变短，90°直射时几乎为 0",
+                  "影长与角度无关"
+                ],
+                "hint": "打开手电筒，把仰角滑块拉到 80°–90° 观察影长！",
+                "explanation": "光源越接近正上方，光线越垂直照射，物体下方的影子就越短！"
+              },
+              {
+                "subtype": "shadow_light",
+                "init_elevation_deg": 70,
+                "target_elevation_min": 20,
+                "target_elevation_max": 35,
+                "object_height": 50,
+                "shadow_goal": "longer",
+                "prompt": "把光源重新降回 20°–35° 观察光束边界：为什么不透明柱子后面会出现清晰黑影？",
+                "answer": "因为光沿直线传播，无法绕过不透明物体",
+                "choices": [
+                  "因为光会拐弯绕到柱子后面",
+                  "因为光沿直线传播，无法绕过不透明物体",
+                  "因为手电筒没电了"
+                ],
+                "hint": "打开手电筒并把仰角调至 25°–30°，看直线光束怎样被挡住！",
+                "explanation": "光在空气中沿直线传播，遇到不透明挡板被阻挡，背面照不到的区域就形成了影子！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g5-optics-02",
+          "title": "激光反射大挑战：反射角等于入射角",
+          "subtitle": "开启激光笔并微调平面镜角度击中靶心，亲手验证光的反射定律！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.optics_reflection_heat_transfer",
+              "science.rainbow_light"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "optics_sound",
+              "mirror_reflect"
+            ]
+          },
+          "args": {
+            "lab": "optics_sound",
+            "title": "激光反射大挑战：反射角等于入射角",
+            "theme": "night",
+            "intro": "光遇到光滑平面镜会发生反射！旋转平面镜让红色激光精准命中金色靶心吧！",
+            "takeaway": "光射到镜面反射时，反射光线与入射光线分居法线两侧，且反射角严格等于入射角！",
+            "rounds": [
+              {
+                "subtype": "mirror_reflect",
+                "incident_deg": 35,
+                "expected_reflected_deg": 35,
+                "init_mirror_deg": 20,
+                "target_mirror_deg": 45,
+                "tolerance_deg": 5,
+                "periscope": false,
+                "prompt": "打开激光笔，旋转平面镜至约 45° 击中靶心！当入射角为 35° 时，反射角是多少度？",
+                "answer": "35°（反射角等于入射角）",
+                "choices": [
+                  "35°（反射角等于入射角）",
+                  "70°（入射角的两倍）",
+                  "90°（永远垂直）"
+                ],
+                "hint": "先点「打开激光笔」，再调镜角滑块或点 +5° 调到 45° 命中靶心！",
+                "explanation": "根据光的反射定律，反射角严格等于入射角，入射角 35° 则反射角也是 35°！"
+              },
+              {
+                "subtype": "mirror_reflect",
+                "incident_deg": 50,
+                "expected_reflected_deg": 50,
+                "init_mirror_deg": 15,
+                "target_mirror_deg": 55,
+                "tolerance_deg": 5,
+                "periscope": false,
+                "prompt": "这次入射角增大到 50°，打开激光并将平面镜转到约 55° 击中靶心，反射角变为多少？",
+                "answer": "50°（随入射角同步增大）",
+                "choices": [
+                  "25°（减小一半）",
+                  "50°（随入射角同步增大）",
+                  "保持 35° 不变"
+                ],
+                "hint": "开启激光笔，把平面镜角度调到 55° 左右命中靶心！",
+                "explanation": "入射角增大时反射角也同步增大，始终满足反射角 = 入射角 = 50°！"
+              },
+              {
+                "subtype": "mirror_reflect",
+                "incident_deg": 60,
+                "expected_reflected_deg": 60,
+                "init_mirror_deg": 85,
+                "target_mirror_deg": 40,
+                "tolerance_deg": 5,
+                "periscope": false,
+                "prompt": "把平面镜从 85° 往回调至约 40° 让 60° 入射激光击中靶心，反射光与入射光夹角是多少？",
+                "answer": "120°（入射角 60° + 反射角 60°）",
+                "choices": [
+                  "60°",
+                  "90°",
+                  "120°（入射角 60° + 反射角 60°）"
+                ],
+                "hint": "开激光并将镜角调至 40° 命中靶心，再把入射角和反射角加起来！",
+                "explanation": "反射角等于入射角 60°，它们分居法线两侧，所以入射光与反射光总夹角 = 60°+60° = 120°！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g5-optics-03",
+          "title": "潜望镜看高墙：双镜 45° 反射光路",
+          "subtitle": "利用两面平行放置的 45° 平面镜改变光路方向，隔墙看到高处目标！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.optics_reflection_heat_transfer",
+              "science.rainbow_light"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "optics_sound",
+              "mirror_reflect"
+            ]
+          },
+          "args": {
+            "lab": "optics_sound",
+            "title": "潜望镜看高墙：双镜 45° 反射光路",
+            "theme": "night",
+            "intro": "潜水艇在水下怎么看到海面上的大船？调试潜望镜的平面镜倾角揭开秘密！",
+            "takeaway": "潜望镜内两面平面镜彼此平行、与镜筒成 45° 夹角，通过两次 90° 光反射把画面传进眼睛！",
+            "rounds": [
+              {
+                "subtype": "mirror_reflect",
+                "incident_deg": 45,
+                "expected_reflected_deg": 45,
+                "init_mirror_deg": 10,
+                "target_mirror_deg": 45,
+                "tolerance_deg": 5,
+                "periscope": true,
+                "prompt": "把潜望镜平面镜调到 45° 使光路垂直偏转 90° 击中靶心！此时入射角与反射角各是多少？",
+                "answer": "入射角 45°、反射角 45°",
+                "choices": [
+                  "入射角 45°、反射角 45°",
+                  "入射角 90°、反射角 0°",
+                  "入射角 30°、反射角 60°"
+                ],
+                "hint": "打开激光笔，把潜望镜镜面调至 45° 命中靶心！",
+                "explanation": "镜面倾角 45° 时，入射角=反射角=45°，总偏转角 45°+45°=90°，正好把水平光转成竖直光！"
+              },
+              {
+                "subtype": "mirror_reflect",
+                "incident_deg": 45,
+                "expected_reflected_deg": 45,
+                "init_mirror_deg": 80,
+                "target_mirror_deg": 45,
+                "tolerance_deg": 5,
+                "periscope": true,
+                "prompt": "把走偏的 80° 镜面校准回 45° 恢复潜望镜视野！潜望镜里的两面平面镜应当怎样摆放？",
+                "answer": "镜面相对、彼此平行且与管壁呈 45°",
+                "choices": [
+                  "两面镜子背对背粘在一起",
+                  "镜面相对、彼此平行且与管壁呈 45°",
+                  "随便斜着放任何角度都可以"
+                ],
+                "hint": "打开激光，将镜角从 80° 调回 45° 击中靶心！",
+                "explanation": "上下两面镜子彼此平行且镜面相对成 45°，光线经两次 90° 反射后水平进入观察者眼睛！"
+              },
+              {
+                "subtype": "mirror_reflect",
+                "incident_deg": 45,
+                "expected_reflected_deg": 45,
+                "init_mirror_deg": 20,
+                "target_mirror_deg": 45,
+                "tolerance_deg": 5,
+                "periscope": true,
+                "prompt": "再次校准潜望镜 45° 击中目标：潜望镜核心运用了哪项光学原理？",
+                "answer": "平面镜可以改变光的传播方向（光的反射）",
+                "choices": [
+                  "光在空气中会自己拐弯",
+                  "平面镜可以改变光的传播方向（光的反射）",
+                  "声音的振动共鸣"
+                ],
+                "hint": "开激光调到 45° 命中靶心后选择对应的光学原理！",
+                "explanation": "潜望镜正是利用平面镜两次反射改变光路，让人藏在低处也能安全观察高处！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g5-optics-04",
+          "title": "三棱镜拆白光：牛顿七色光谱实验",
+          "subtitle": "切换单色红光与白色太阳光，旋转玻璃三棱镜在暗室里变出七色彩虹！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.optics_reflection_heat_transfer",
+              "science.rainbow_light"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "optics_sound",
+              "prism_dispersion"
+            ]
+          },
+          "args": {
+            "lab": "optics_sound",
+            "title": "三棱镜拆白光：牛顿七色光谱实验",
+            "theme": "night",
+            "intro": "白色的太阳光真的是纯白色吗？像科学家牛顿一样用玻璃三棱镜把白光拆开看看！",
+            "takeaway": "白色太阳光是由红橙黄绿青蓝紫七种色光混合而成的，穿过三棱镜折射角不同就会色散分开！",
+            "rounds": [
+              {
+                "subtype": "prism_dispersion",
+                "init_prism_deg": 10,
+                "target_prism_min": 40,
+                "target_prism_max": 55,
+                "require_white_light": true,
+                "prompt": "切换成「白色太阳光」并把三棱镜旋转到 40°–55° 色散角，光屏上出现了什么？",
+                "answer": "红橙黄绿青蓝紫七色光谱带",
+                "choices": [
+                  "还是一道纯白的光点",
+                  "红橙黄绿青蓝紫七色光谱带",
+                  "变成漆黑一片"
+                ],
+                "hint": "先点「白色太阳光」，再把三棱镜滑块拖到 45° 左右！",
+                "explanation": "白光是复色光，七种色光在玻璃中折射程度不同，穿过三棱镜后便展开成七色彩虹！"
+              },
+              {
+                "subtype": "prism_dispersion",
+                "init_prism_deg": 80,
+                "target_prism_min": 40,
+                "target_prism_max": 55,
+                "require_white_light": true,
+                "prompt": "对比「单色红光」和「白色太阳光」射入 45° 三棱镜：为什么单色红光拆不出七色？",
+                "answer": "红光是单色光，而白光由多种色光混合而成",
+                "choices": [
+                  "红光太暗看不见",
+                  "红光是单色光，而白光由多种色光混合而成",
+                  "三棱镜只能折射太阳光不能折射红光"
+                ],
+                "hint": "先观察红光通过三棱镜，再切「白色太阳光」调至 45° 对比！",
+                "explanation": "单色光只含一种颜色光，穿过棱镜只会偏折；白光由七色光复合而成才会发生色散！"
+              },
+              {
+                "subtype": "prism_dispersion",
+                "init_prism_deg": 15,
+                "target_prism_min": 40,
+                "target_prism_max": 55,
+                "require_white_light": true,
+                "prompt": "再次用白光在 45° 棱镜打出彩虹：雨后天空出现彩虹时，充当无数微小“三棱镜”的是什么？",
+                "answer": "悬浮在空气中的大量小水滴",
+                "choices": [
+                  "天上的大风",
+                  "悬浮在空气中的大量小水滴",
+                  "地面的小草"
+                ],
+                "hint": "切白光并旋转三棱镜至 45° 观察七色光谱，联系雨后彩虹！",
+                "explanation": "雨后空气中悬浮着无数小水滴，阳光穿过小水滴发生折射和色散，便挂出了七色彩虹！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 108,
+      "title": "小学物理实验室 ④ · 杠杆力矩平衡与简单机械（G5）",
+      "lessons": [
+        {
+          "id": "phys-g5-lever-01",
+          "title": "天平杠杆初体验：等臂平衡 F1×L1=F2×L2",
+          "subtitle": "在左右等距离刻度挂钩上挂砝码，亲手发现杠杆平衡的基本数学规律！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.simple_machines_levers_pulleys",
+              "science.simple_tools_engineering"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "lever_mechanics",
+              "lever_balance"
+            ]
+          },
+          "args": {
+            "lab": "lever_mechanics",
+            "title": "天平杠杆初体验：等臂平衡 F1×L1=F2×L2",
+            "theme": "meadow",
+            "intro": "杠杆怎样才能稳稳水平平衡？移动右侧挂钩并增减砝码，算出两边力矩看看！",
+            "takeaway": "杠杆平衡满足 F1×L1 = F2×L2；当动力臂等于阻力臂时，动力等于阻力，这就是天平用的等臂杠杆！",
+            "rounds": [
+              {
+                "subtype": "lever_balance",
+                "left_loads": [
+                  {
+                    "pos": 3,
+                    "weights": 2
+                  }
+                ],
+                "fixed_right_pos": 3,
+                "solution_pos": 3,
+                "solution_weights": 2,
+                "lever_type": "等臂杠杆",
+                "prompt": "左侧 3 格挂了 2 个砝码，右侧也在 3 格处，挂几个砝码杠杆才能水平平衡？",
+                "answer": "2 个（等臂杠杆，不省力也不费力）",
+                "choices": [
+                  "1 个（省力一半）",
+                  "2 个（等臂杠杆，不省力也不费力）",
+                  "4 个（费力一倍）"
+                ],
+                "hint": "右侧已定位 3 格，点击「+ 挂上砝码」挂到 2 个看杠杆是否变绿平衡！",
+                "explanation": "左力矩 2×3=6，右侧 3 格挂 2 个即 2×3=6 平衡，动力臂=阻力臂是等臂杠杆！"
+              },
+              {
+                "subtype": "lever_balance",
+                "left_loads": [
+                  {
+                    "pos": 4,
+                    "weights": 3
+                  }
+                ],
+                "fixed_right_pos": 4,
+                "solution_pos": 4,
+                "solution_weights": 3,
+                "lever_type": "等臂杠杆",
+                "prompt": "左侧 4 格处挂了 3 个砝码，右侧同样在 4 格处，需要挂几个砝码平衡？",
+                "answer": "3 个（左力矩 12 = 右力矩 12）",
+                "choices": [
+                  "2 个",
+                  "3 个（左力矩 12 = 右力矩 12）",
+                  "6 个"
+                ],
+                "hint": "在右侧 4 格挂到 3 个砝码，看看左右力矩是不是都是 12！",
+                "explanation": "3×4 = 12，等臂杠杆（如托盘天平）平衡时左右两边质量完全相等！"
+              },
+              {
+                "subtype": "lever_balance",
+                "left_loads": [
+                  {
+                    "pos": 2,
+                    "weights": 4
+                  }
+                ],
+                "fixed_right_pos": 2,
+                "solution_pos": 2,
+                "solution_weights": 4,
+                "lever_type": "等臂杠杆",
+                "prompt": "左侧 2 格挂 4 个砝码，右侧 2 格挂几个平衡？生活中哪种工具是典型的等臂杠杆？",
+                "answer": "4 个；托盘天平和跷跷板是等臂杠杆",
+                "choices": [
+                  "4 个；托盘天平和跷跷板是等臂杠杆",
+                  "2 个；钓鱼竿是等臂杠杆",
+                  "8 个；开瓶器是等臂杠杆"
+                ],
+                "hint": "右侧 2 格挂 4 个砝码平衡后，想一想托盘天平的左右两臂！",
+                "explanation": "2×4=8 平衡！托盘天平左右力臂相等，正是用来精确比较物体质量的等臂杠杆！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g5-lever-02",
+          "title": "四两拨千斤：省力杠杆的力臂奥秘",
+          "subtitle": "把右侧动力臂拉长，体验只用很少的砝码就能撬动左边沉重砝码的神奇！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.simple_machines_levers_pulleys",
+              "science.simple_tools_engineering"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "lever_mechanics",
+              "lever_balance"
+            ]
+          },
+          "args": {
+            "lab": "lever_mechanics",
+            "title": "四两拨千斤：省力杠杆的力臂奥秘",
+            "theme": "meadow",
+            "intro": "阿基米德说“给我一个支点我就能撬动地球”！拉长右侧力臂试试怎样用小力撬大重物！",
+            "takeaway": "当动力臂大于阻力臂（L2 > L1）时，只需较小动力就能平衡大阻力，称为省力杠杆（如撬棍、核桃夹）！",
+            "rounds": [
+              {
+                "subtype": "lever_balance",
+                "left_loads": [
+                  {
+                    "pos": 2,
+                    "weights": 3
+                  }
+                ],
+                "fixed_right_pos": 3,
+                "solution_pos": 3,
+                "solution_weights": 2,
+                "lever_type": "省力杠杆",
+                "prompt": "左侧 2 格挂 3 个砝码（力矩=6），右侧在更远的 3 格处只需挂几个就能平衡？",
+                "answer": "2 个（动力臂更长，属于省力杠杆）",
+                "choices": [
+                  "2 个（动力臂更长，属于省力杠杆）",
+                  "3 个（等臂杠杆）",
+                  "6 个（费力杠杆）"
+                ],
+                "hint": "右侧在 3 格，算算 6 ÷ 3 = 2，挂 2 个砝码验证平衡！",
+                "explanation": "右力臂 3 > 左力臂 2，只需 2 个砝码就撬平了 3 个砝码，这就是省力杠杆！"
+              },
+              {
+                "subtype": "lever_balance",
+                "left_loads": [
+                  {
+                    "pos": 1,
+                    "weights": 6
+                  }
+                ],
+                "fixed_right_pos": 6,
+                "solution_pos": 6,
+                "solution_weights": 1,
+                "lever_type": "省力杠杆",
+                "prompt": "左侧 1 格挂了沉重的 6 个砝码，右侧挂钩移到最远的 6 格处，只需几个砝码？",
+                "answer": "仅需 1 个砝码（省了 5/6 的力！）",
+                "choices": [
+                  "需要 6 个砝码",
+                  "需要 3 个砝码",
+                  "仅需 1 个砝码（省了 5/6 的力！）"
+                ],
+                "hint": "右侧 6 格处挂 1 个砝码，看 6×1 = 1×6 瞬间平衡！",
+                "explanation": "力臂扩大到 6 倍，只需 1/6 的力就能撬起重物，力臂越长越省力！"
+              },
+              {
+                "subtype": "lever_balance",
+                "left_loads": [
+                  {
+                    "pos": 2,
+                    "weights": 6
+                  }
+                ],
+                "fixed_right_pos": 4,
+                "solution_pos": 4,
+                "solution_weights": 3,
+                "lever_type": "省力杠杆",
+                "prompt": "左侧 2 格挂 6 个砝码，右侧在 4 格处挂 3 个平衡！下列哪组工具全都是省力杠杆？",
+                "answer": "撬棍、核桃夹、开瓶器",
+                "choices": [
+                  "撬棍、核桃夹、开瓶器",
+                  "镊子、筷子、钓鱼竿",
+                  "托盘天平、定滑轮"
+                ],
+                "hint": "右侧 4 格挂 3 个砝码（3×4=12）平衡后，选出动力臂大于阻力臂的省力工具！",
+                "explanation": "撬棍、核桃夹、开瓶器的手握点离支点远、阻力点离支点近，都是典型的省力杠杆！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g5-lever-03",
+          "title": "镊子为何费力：费力杠杆与距离优势",
+          "subtitle": "把右侧动力臂缩短，观察为什么需要更大力气却能换来灵活的小幅移动！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.simple_machines_levers_pulleys",
+              "science.simple_tools_engineering"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "lever_mechanics",
+              "lever_balance"
+            ]
+          },
+          "args": {
+            "lab": "lever_mechanics",
+            "title": "镊子为何费力：费力杠杆与距离优势",
+            "theme": "meadow",
+            "intro": "既然费力杠杆要花更大力气，人们为什么还发明了筷子、镊子和钓鱼竿？做实验找答案！",
+            "takeaway": "当动力臂小于阻力臂（L2 < L1）时是费力杠杆，虽然费力但能省距离、操作更灵活敏捷！",
+            "rounds": [
+              {
+                "subtype": "lever_balance",
+                "left_loads": [
+                  {
+                    "pos": 4,
+                    "weights": 1
+                  }
+                ],
+                "fixed_right_pos": 2,
+                "solution_pos": 2,
+                "solution_weights": 2,
+                "lever_type": "费力杠杆",
+                "prompt": "左侧远的 4 格只挂 1 个砝码，右侧近的 2 格却要挂几个砝码才能平衡？",
+                "answer": "2 个（费力杠杆，因为动力臂更短）",
+                "choices": [
+                  "1 个（等臂杠杆）",
+                  "2 个（费力杠杆，因为动力臂更短）",
+                  "4 个"
+                ],
+                "hint": "左力矩 1×4=4，右侧 2 格需要挂 2 个砝码（2×2=4）！",
+                "explanation": "右力臂 2 < 左力臂 4，需要用 2 倍的力才能平衡，这是典型的费力杠杆！"
+              },
+              {
+                "subtype": "lever_balance",
+                "left_loads": [
+                  {
+                    "pos": 6,
+                    "weights": 1
+                  }
+                ],
+                "fixed_right_pos": 2,
+                "solution_pos": 2,
+                "solution_weights": 3,
+                "lever_type": "费力杠杆",
+                "prompt": "左侧 6 格挂 1 个砝码，右侧 2 格挂 3 个平衡！人们使用费力杠杆的好处是什么？",
+                "answer": "省距离，手稍微一动另一端就能大幅灵活移动",
+                "choices": [
+                  "可以省下很多力气",
+                  "省距离，手稍微一动另一端就能大幅灵活移动",
+                  "没有任何好处"
+                ],
+                "hint": "在右侧 2 格挂 3 个砝码达成 3×2=6 平衡，思考钓鱼竿和镊子！",
+                "explanation": "费力杠杆虽然费力，但手只需移动很小距离，杆尖就能大幅挥动，大大节省距离！"
+              },
+              {
+                "subtype": "lever_balance",
+                "left_loads": [
+                  {
+                    "pos": 3,
+                    "weights": 2
+                  }
+                ],
+                "fixed_right_pos": 1,
+                "solution_pos": 1,
+                "solution_weights": 6,
+                "lever_type": "费力杠杆",
+                "prompt": "左侧 3 格挂 2 个砝码，右侧 1 格挂 6 个平衡！下面哪一组全是费力但省距离的杠杆？",
+                "answer": "镊子、筷子、理发剪、钓鱼竿",
+                "choices": [
+                  "镊子、筷子、理发剪、钓鱼竿",
+                  "羊角锤、老虎钳、撬棍",
+                  "托盘天平、盘山公路"
+                ],
+                "hint": "右侧 1 格挂 6 个砝码达成平衡（6×1=2×3），回想生活中的精细夹取工具！",
+                "explanation": "镊子、筷子、钓鱼竿都是动力臂短于阻力臂的费力杠杆，胜在灵活省距离！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g5-lever-04",
+          "title": "双挂点杠杆大师：合力矩精确配平挑战",
+          "subtitle": "左侧两个不同刻度同时挂砝码，自由选择右侧挂钩位置与砝码数实现合力矩平衡！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.simple_machines_levers_pulleys",
+              "science.simple_tools_engineering"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "lever_mechanics",
+              "lever_balance"
+            ]
+          },
+          "args": {
+            "lab": "lever_mechanics",
+            "title": "双挂点杠杆大师：合力矩精确配平挑战",
+            "theme": "forest",
+            "intro": "进阶挑战！左侧不止一个挂点，把所有左力矩加起来，自己在右侧找出平衡方案吧！",
+            "takeaway": "多点悬挂时，一侧总力矩等于各挂点 F×L 之和；只要右侧总力矩与之相等，杠杆就稳稳平衡！",
+            "rounds": [
+              {
+                "subtype": "lever_balance",
+                "left_loads": [
+                  {
+                    "pos": 2,
+                    "weights": 2
+                  },
+                  {
+                    "pos": 4,
+                    "weights": 1
+                  }
+                ],
+                "fixed_right_pos": null,
+                "solution_pos": 4,
+                "solution_weights": 2,
+                "lever_type": null,
+                "prompt": "左侧 2 格挂 2 个、4 格挂 1 个，先算出左侧总力矩，再在右侧配平杠杆！总力矩是多少？",
+                "answer": "8（2×2 + 1×4 = 8）",
+                "choices": [
+                  "6",
+                  "8（2×2 + 1×4 = 8）",
+                  "12"
+                ],
+                "hint": "左侧总力矩 = 2×2 + 1×4 = 8，可在右侧 4 格挂 2 个或 2 格挂 4 个！",
+                "explanation": "多个挂点力矩相加：2×2 + 1×4 = 8，右侧只要满足 F2×L2 = 8 就能完美平衡！"
+              },
+              {
+                "subtype": "lever_balance",
+                "left_loads": [
+                  {
+                    "pos": 1,
+                    "weights": 2
+                  },
+                  {
+                    "pos": 5,
+                    "weights": 2
+                  }
+                ],
+                "fixed_right_pos": null,
+                "solution_pos": 4,
+                "solution_weights": 3,
+                "lever_type": null,
+                "prompt": "左侧 1 格挂 2 个、5 格挂 2 个，在右侧自由选格与砝码配平！左侧总力矩是多少？",
+                "answer": "12（2×1 + 2×5 = 12）",
+                "choices": [
+                  "10",
+                  "12（2×1 + 2×5 = 12）",
+                  "14"
+                ],
+                "hint": "先算 2×1 + 2×5 = 12，试试在右侧 4 格挂 3 个、3 格挂 4 个或 6 格挂 2 个！",
+                "explanation": "左总力矩 = 2 + 10 = 12，右侧 4×3 = 3×4 = 6×2 = 12 均能使杠杆精准水平！"
+              },
+              {
+                "subtype": "lever_balance",
+                "left_loads": [
+                  {
+                    "pos": 3,
+                    "weights": 3
+                  },
+                  {
+                    "pos": 6,
+                    "weights": 1
+                  }
+                ],
+                "fixed_right_pos": null,
+                "solution_pos": 5,
+                "solution_weights": 3,
+                "lever_type": null,
+                "prompt": "终极配平：左侧 3 格挂 3 个、6 格挂 1 个，算出总力矩并在右侧唯一可行刻度配平！",
+                "answer": "15（右侧 5 格挂 3 个或 3 格挂 5 个）",
+                "choices": [
+                  "12",
+                  "15（右侧 5 格挂 3 个或 3 格挂 5 个）",
+                  "18"
+                ],
+                "hint": "总力矩 = 3×3 + 1×6 = 15，选 5 格挂 3 个或 3 格挂 5 个！",
+                "explanation": "3×3 + 1×6 = 15，利用合力矩公式可以一眼算出精确配平位置与砝码数！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g5-machine-05",
+          "title": "升旗与吊重物：定滑轮与动滑轮测力",
+          "subtitle": "亲手拉动弹簧测力计对比直接提起、定滑轮和动滑轮的真实拉力读数！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.simple_machines_levers_pulleys",
+              "science.air_mechanics_motion"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "lever_mechanics",
+              "pulley_slope"
+            ]
+          },
+          "args": {
+            "lab": "lever_mechanics",
+            "title": "升旗与吊重物：定滑轮与动滑轮测力",
+            "theme": "ocean",
+            "intro": "旗杆顶上的滑轮和吊车挂钩上的滑轮有什么不同？拉动测力计测出牛顿数就知道！",
+            "takeaway": "定滑轮不省力但能改变用力方向；动滑轮理想状态下可省一半力（F = G/2），但不改变用力方向！",
+            "rounds": [
+              {
+                "subtype": "pulley_slope",
+                "available_machines": [
+                  "direct",
+                  "fixed_pulley",
+                  "movable_pulley"
+                ],
+                "target_machine": "fixed_pulley",
+                "weight_n": 10,
+                "rope_strands": 1,
+                "expected_force_n": 10,
+                "prompt": "用「定滑轮」提起 10 N 的重物并拉动测力计，读数是多少？定滑轮的作用是什么？",
+                "answer": "10 N（不省力，但能改变用力方向）",
+                "choices": [
+                  "5 N（省一半力）",
+                  "10 N（不省力，但能改变用力方向）",
+                  "20 N（更费力）"
+                ],
+                "hint": "点「定滑轮」，再点「拉动弹簧测力计读数」观察牛顿数！",
+                "explanation": "定滑轮实质是等臂杠杆，拉力仍等于 10 N，但让我们站在地上向下拉就能升起高处的国旗！"
+              },
+              {
+                "subtype": "pulley_slope",
+                "available_machines": [
+                  "direct",
+                  "fixed_pulley",
+                  "movable_pulley"
+                ],
+                "target_machine": "movable_pulley",
+                "weight_n": 12,
+                "rope_strands": 2,
+                "expected_force_n": 6,
+                "prompt": "换用「动滑轮」提起 12 N 的重物并拉动测力计，理想拉力变为多少 N？",
+                "answer": "6 N（动滑轮省一半力）",
+                "choices": [
+                  "6 N（动滑轮省一半力）",
+                  "12 N（不省力）",
+                  "3 N（省四分之三力）"
+                ],
+                "hint": "点「动滑轮」，再点「拉动弹簧测力计读数」看读数减半！",
+                "explanation": "动滑轮由 2 股绳共同承重，理想拉力 F = 12 ÷ 2 = 6 N，正好省一半力！"
+              },
+              {
+                "subtype": "pulley_slope",
+                "available_machines": [
+                  "direct",
+                  "fixed_pulley",
+                  "movable_pulley"
+                ],
+                "target_machine": "movable_pulley",
+                "weight_n": 20,
+                "rope_strands": 2,
+                "expected_force_n": 10,
+                "prompt": "用动滑轮拉起 20 N 重物实测拉力为 10 N，动滑轮省力背后的代价是什么？",
+                "answer": "省一半力，但手拉绳子要多拉一倍距离",
+                "choices": [
+                  "既省力又省距离",
+                  "省一半力，但手拉绳子要多拉一倍距离",
+                  "重物重量会变轻一半"
+                ],
+                "hint": "用「动滑轮」测力读数 10 N，牢记简单机械“省力必费距离”的铁律！",
+                "explanation": "天下没有白省的功：动滑轮省一半力，绳端移动距离却是重物上升高度的 2 倍！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "phys-g5-machine-06",
+          "title": "盘山公路的秘密：滑轮组与斜面省力探究",
+          "subtitle": "拉动测力计实测 3 股/4 股滑轮组和不同坡度斜面的真实拉力公式！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_up",
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.simple_machines_levers_pulleys",
+              "science.air_mechanics_motion"
+            ],
+            "tags": [
+              "science_lab",
+              "physics_circuit_lab",
+              "lever_mechanics",
+              "pulley_slope"
+            ]
+          },
+          "args": {
+            "lab": "lever_mechanics",
+            "title": "盘山公路的秘密：滑轮组与斜面省力探究",
+            "theme": "forest",
+            "intro": "为什么盘山公路修得弯弯曲曲？为什么塔吊要用滑轮组？拉测力计算出精确拉力！",
+            "takeaway": "滑轮组由 n 股绳承重时理想拉力 F=G/n；斜面坡度越缓越省力（F=G×h/s），但路程越长！",
+            "rounds": [
+              {
+                "subtype": "pulley_slope",
+                "available_machines": [
+                  "direct",
+                  "fixed_pulley",
+                  "pulley_block"
+                ],
+                "target_machine": "pulley_block",
+                "weight_n": 18,
+                "rope_strands": 3,
+                "expected_force_n": 6,
+                "prompt": "用 3 股绳承重的「滑轮组」拉起 18 N 重物，测力计理想读数是多少 N？",
+                "answer": "6 N（F = 18 ÷ 3 = 6 N）",
+                "choices": [
+                  "9 N",
+                  "6 N（F = 18 ÷ 3 = 6 N）",
+                  "18 N"
+                ],
+                "hint": "选择「滑轮组」并点「拉动弹簧测力计读数」观察 18 ÷ 3 的结果！",
+                "explanation": "滑轮组结合定滑轮和动滑轮，3 股绳分担 18 N，既省力（6 N）又能改变方向！"
+              },
+              {
+                "subtype": "pulley_slope",
+                "available_machines": [
+                  "direct",
+                  "inclined_plane"
+                ],
+                "target_machine": "inclined_plane",
+                "weight_n": 20,
+                "slope_height": 2,
+                "slope_length": 4,
+                "expected_force_n": 10,
+                "prompt": "沿高 2 m、长 4 m 的「斜面」匀速拉起 20 N 重物，理想拉力是多少 N？",
+                "answer": "10 N（F = 20 × 2 ÷ 4 = 10 N）",
+                "choices": [
+                  "20 N（和直接提一样）",
+                  "10 N（F = 20 × 2 ÷ 4 = 10 N）",
+                  "5 N"
+                ],
+                "hint": "点「斜面」再拉测力计，对照公式 F = G × h ÷ s！",
+                "explanation": "斜面长是高的 2 倍，拉力减为重力的一半 10 N，斜面越缓越省力！"
+              },
+              {
+                "subtype": "pulley_slope",
+                "available_machines": [
+                  "direct",
+                  "inclined_plane"
+                ],
+                "target_machine": "inclined_plane",
+                "weight_n": 24,
+                "slope_height": 2,
+                "slope_length": 6,
+                "expected_force_n": 8,
+                "prompt": "把同样高 2 m 的斜面拉长到 6 m（更缓的盘山公路），拉 24 N 重物理想拉力降到多少 N？",
+                "answer": "8 N（坡度越缓越省力，路程越长）",
+                "choices": [
+                  "12 N",
+                  "8 N（坡度越缓越省力，路程越长）",
+                  "24 N"
+                ],
+                "hint": "点「斜面」拉动测力计验证 24 × 2 ÷ 6 = 8 N！",
+                "explanation": "斜面拉长到高的 3 倍，拉力降至 24÷3 = 8 N；盘山公路和螺丝钉螺纹都是利用缓斜面省力！"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

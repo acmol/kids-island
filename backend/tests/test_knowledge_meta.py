@@ -173,7 +173,10 @@ def test_knowledge_coverage_and_hanzi_on_demand_api(client: TestClient):
     assert by_cat["coding"]["covered"] >= 6
     by_st = {st["stage"]: st for st in cov["by_stage"]}
     for st_code in ("grade3_up", "grade3_down", "grade4_up", "grade4_down", "grade5_up", "grade5_down"):
-        assert st_code in by_st and by_st[st_code]["planned_only"] > 0
+        assert st_code in by_st and by_st[st_code]["total"] > 0
+        assert by_st[st_code]["covered"] > 0
+        assert by_st[st_code]["planned_only"] == by_st[st_code]["total"] - by_st[st_code]["covered"] >= 0
+    assert by_st["grade5_up"]["coverage_pct"] == 100.0
 
     # 3. 识字大纲覆盖：默认摘要仅含样本缺失字，不含全量 1600 字数组
     hc_map = {st["id"]: st for st in cov["hanzi_coverage"]["stages"]}

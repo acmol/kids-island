@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kids-island.local/schemas/science_lab.json",
   "title": "science_lab 模板参数",
-  "description": "面向 4-5 岁幼儿的零识字动手科普实验 / 因果探索玩具模板，100% 离线可玩并支持 #699 常开语音 AI 陪玩答疑。",
+  "description": "动手科普与小学物理电路实验台模板：100% 向后兼容 15 种 K–G2 幼儿动手科普实验，并扩展 4 种 G3–G5 物理与电路控制变量实验室（水三态与热传递、串并联电路与导体绝缘体、声光影光学与振动、杠杆力矩与简单机械）。",
   "type": "object",
   "additionalProperties": false,
   "required": ["lab"],
@@ -26,13 +26,208 @@
         "butterfly_life",
         "dino_dig",
         "digestion_slide",
-        "rocket_eco"
+        "rocket_eco",
+        "thermal_states",
+        "circuit_bench",
+        "optics_sound",
+        "lever_mechanics"
       ]
     },
-    "intro": { "type": "string", "maxLength": 120 },
-    "takeaway": { "type": "string", "maxLength": 120 },
+    "intro": { "type": "string", "maxLength": 160 },
+    "takeaway": { "type": "string", "maxLength": 180 },
     "goal_steps": { "type": "integer", "minimum": 1, "maximum": 12 },
     "idle_sec": { "type": "integer", "minimum": 1, "maximum": 600 },
-    "voice": { "type": "boolean" }
+    "voice": { "type": "boolean" },
+    "rounds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": ["subtype", "prompt", "answer", "choices"],
+        "additionalProperties": false,
+        "properties": {
+          "subtype": {
+            "type": "string",
+            "enum": [
+              "water_phase",
+              "heat_conduction",
+              "dissolve_separate",
+              "air_convection",
+              "series_parallel",
+              "conductor_test",
+              "shadow_light",
+              "mirror_reflect",
+              "prism_dispersion",
+              "sound_string",
+              "lever_balance",
+              "pulley_slope"
+            ]
+          },
+          "prompt": { "type": "string", "minLength": 4, "maxLength": 220 },
+          "answer": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "choices": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 4,
+            "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+          },
+          "hint": { "type": "string", "maxLength": 180 },
+          "explanation": { "type": "string", "maxLength": 220 },
+          "formula": { "type": "string", "maxLength": 120 },
+
+          "init_temp_c": { "type": "integer", "minimum": -30, "maximum": 130 },
+          "target_temp_min": { "type": "integer", "minimum": -30, "maximum": 130 },
+          "target_temp_max": { "type": "integer", "minimum": -30, "maximum": 130 },
+          "target_state": { "type": "string", "enum": ["solid", "melting_point", "liquid", "gas"] },
+
+          "materials": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "enum": ["copper", "aluminum", "iron", "glass", "water", "wood", "plastic", "foam", "wool"]
+            }
+          },
+          "goal": { "type": "string", "maxLength": 40 },
+          "expected_material": {
+            "type": "string",
+            "enum": ["copper", "aluminum", "iron", "glass", "water", "wood", "plastic", "foam", "wool"]
+          },
+
+          "task": { "type": "string", "enum": ["speed_control", "separate_steps"] },
+          "target_water_temp": { "type": "string", "enum": ["cold", "hot"] },
+          "target_stirring": { "type": "boolean" },
+          "expected_sequence": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["dissolve", "filter", "evaporate"] }
+          },
+
+          "heat_side": { "type": "string", "enum": ["left", "right", "bottom"] },
+          "expected_flow": { "type": "string", "enum": ["hot_up_cold_down"] },
+
+          "init_config": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "topology": { "type": "string", "enum": ["single", "series", "parallel"] },
+              "batteries": { "type": "integer", "enum": [1, 2] },
+              "main_switch": { "type": "boolean" },
+              "branch1_switch": { "type": "boolean" },
+              "branch2_switch": { "type": "boolean" },
+              "bulb1_present": { "type": "boolean" },
+              "bulb2_present": { "type": "boolean" },
+              "short_wire": { "type": "boolean" }
+            }
+          },
+          "target_config": {
+            "type": "object",
+            "required": ["topology"],
+            "additionalProperties": false,
+            "properties": {
+              "topology": { "type": "string", "enum": ["single", "series", "parallel"] },
+              "batteries": { "type": "integer", "enum": [1, 2] },
+              "main_switch": { "type": "boolean" },
+              "branch1_switch": { "type": "boolean" },
+              "branch2_switch": { "type": "boolean" },
+              "bulb1_present": { "type": "boolean" },
+              "bulb2_present": { "type": "boolean" },
+              "short_wire": { "type": "boolean" }
+            }
+          },
+          "expected_state": { "type": "string", "enum": ["open", "closed", "short_circuit"] },
+          "expected_lit_count": { "type": "integer", "minimum": 0, "maximum": 2 },
+          "expected_bulb1": { "type": "string", "enum": ["off", "dim", "normal", "bright"] },
+          "expected_bulb2": { "type": "string", "enum": ["off", "dim", "normal", "bright"] },
+
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 6,
+            "items": {
+              "type": "string",
+              "enum": [
+                "copper_wire",
+                "iron_nail",
+                "graphite",
+                "aluminum_foil",
+                "steel_spoon",
+                "salt_water",
+                "eraser",
+                "dry_wood",
+                "plastic_ruler",
+                "glass_rod",
+                "ceramic",
+                "paper"
+              ]
+            }
+          },
+          "expected_items": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+
+          "init_elevation_deg": { "type": "integer", "minimum": 15, "maximum": 90 },
+          "target_elevation_min": { "type": "integer", "minimum": 15, "maximum": 90 },
+          "target_elevation_max": { "type": "integer", "minimum": 15, "maximum": 90 },
+          "object_height": { "type": "integer", "minimum": 10, "maximum": 100 },
+          "shadow_goal": { "type": "string", "enum": ["longer", "shorter"] },
+
+          "incident_deg": { "type": "integer", "minimum": 10, "maximum": 80 },
+          "expected_reflected_deg": { "type": "integer", "minimum": 10, "maximum": 80 },
+          "init_mirror_deg": { "type": "integer", "minimum": 0, "maximum": 180 },
+          "target_mirror_deg": { "type": "integer", "minimum": 0, "maximum": 180 },
+          "tolerance_deg": { "type": "integer", "minimum": 1, "maximum": 15 },
+          "periscope": { "type": "boolean" },
+
+          "init_prism_deg": { "type": "integer", "minimum": 0, "maximum": 90 },
+          "target_prism_min": { "type": "integer", "minimum": 15, "maximum": 75 },
+          "target_prism_max": { "type": "integer", "minimum": 15, "maximum": 75 },
+          "require_white_light": { "type": "boolean" },
+
+          "init_length": { "type": "string", "enum": ["short", "medium", "long"] },
+          "init_tension": { "type": "string", "enum": ["loose", "medium", "tight"] },
+          "init_force": { "type": "string", "enum": ["soft", "medium", "strong"] },
+          "target_length": { "type": "string", "enum": ["short", "medium", "long"] },
+          "target_tension": { "type": "string", "enum": ["loose", "medium", "tight"] },
+          "target_force": { "type": "string", "enum": ["soft", "medium", "strong"] },
+          "expected_pitch": { "type": "string", "enum": ["low", "mid", "high"] },
+          "expected_loudness": { "type": "string", "enum": ["quiet", "medium", "loud"] },
+
+          "left_loads": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "required": ["pos", "weights"],
+              "additionalProperties": false,
+              "properties": {
+                "pos": { "type": "integer", "minimum": 1, "maximum": 6 },
+                "weights": { "type": "integer", "minimum": 1, "maximum": 8 }
+              }
+            }
+          },
+          "fixed_right_pos": { "type": ["integer", "null"], "minimum": 1, "maximum": 6 },
+          "solution_pos": { "type": "integer", "minimum": 1, "maximum": 6 },
+          "solution_weights": { "type": "integer", "minimum": 1, "maximum": 8 },
+          "lever_type": { "type": ["string", "null"], "enum": ["省力杠杆", "费力杠杆", "等臂杠杆", null] },
+
+          "available_machines": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 5,
+            "items": { "type": "string", "enum": ["direct", "fixed_pulley", "movable_pulley", "pulley_block", "inclined_plane"] }
+          },
+          "target_machine": { "type": "string", "enum": ["direct", "fixed_pulley", "movable_pulley", "pulley_block", "inclined_plane"] },
+          "weight_n": { "type": "number", "minimum": 1, "maximum": 200 },
+          "rope_strands": { "type": "integer", "minimum": 1, "maximum": 6 },
+          "slope_height": { "type": ["number", "null"], "minimum": 1, "maximum": 50 },
+          "slope_length": { "type": ["number", "null"], "minimum": 2, "maximum": 100 },
+          "expected_force_n": { "type": "number", "minimum": 0.1, "maximum": 200 }
+        }
+      }
+    }
   }
 }

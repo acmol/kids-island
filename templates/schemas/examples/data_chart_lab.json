@@ -1,0 +1,113 @@
+[
+  {
+    "name": "移多补少求平均数",
+    "args": {
+      "mode": "chart_average",
+      "title": "移多补少平均数台",
+      "theme": "meadow",
+      "intro": "把高柱子多出来的积木移到矮柱子上，拉平之后就知道平均数啦！",
+      "takeaway": "移多补少不改变总数，拉平后的高度就是平均数 = 总和 ÷ 份数！",
+      "rounds": [
+        {
+          "subtype": "average_level",
+          "ask": "average",
+          "unit": "个",
+          "items": [
+            { "label": "一队", "value": 3, "color": "#e06d53" },
+            { "label": "二队", "value": 7, "color": "#4ea1d3" },
+            { "label": "三队", "value": 5, "color": "#4ca96f" },
+            { "label": "四队", "value": 9, "color": "#e5a63d" }
+          ],
+          "prompt": "把四支小队的得分积木移多补少拉平，平均每队得几分？",
+          "answer": "6",
+          "choices": ["5", "6", "7"],
+          "formula": "(3 + 7 + 5 + 9) ÷ 4 = 24 ÷ 4 = 6",
+          "hint": "点较高柱子把多出的积木移给较矮柱子，直到四根柱子一样高！",
+          "explanation": "总数 24 分平均分给 4 队，每队正好拉平到 6 分！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "幸运转盘涂色与频率逼近概率",
+    "args": {
+      "mode": "prob_spinner",
+      "title": "概率转盘实验室",
+      "theme": "ocean",
+      "intro": "先按要求给转盘扇区涂色，再试转 1 次或连转 20 次看看频率怎么逼近概率！",
+      "takeaway": "等分转盘中，事件概率等于目标扇区数除以总扇区数，试验次数越多频率越接近理论概率！",
+      "rounds": [
+        {
+          "subtype": "spinner_paint",
+          "ask": "prob_fraction",
+          "sectors": 8,
+          "target_count": 2,
+          "target_name": "金色中奖区",
+          "target_color": "#f3a833",
+          "prompt": "给 8 等分转盘涂上 2 格金色中奖区并试转观察，指针落在金色区的理论概率是最简分数多少？",
+          "answer": "1/4",
+          "choices": ["1/8", "1/4", "1/2"],
+          "formula": "2 ÷ 8 = 2/8 = 1/4",
+          "hint": "点转盘扇区涂满 2 格金色，再点「试转 1 次」或「连转 20 次」验证！",
+          "explanation": "8 格中占 2 格，约分后理论概率是 1/4！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "双圈韦恩图容斥原理",
+    "args": {
+      "mode": "venn_combo",
+      "title": "容斥韦恩图工坊",
+      "theme": "forest",
+      "intro": "把每位同学的贴纸放进双圈韦恩图，看看中间重叠区为什么不能重复数！",
+      "takeaway": "容斥原理：|A ∪ B| = |A| + |B| - |A ∩ B|，重叠部分要减去多算的一次！",
+      "rounds": [
+        {
+          "subtype": "venn_place",
+          "ask": "union",
+          "label_a": "画画社",
+          "label_b": "音乐社",
+          "stickers": [
+            { "id": "s1", "name": "小鹿", "region": "only_a", "clue": "只参加画画社" },
+            { "id": "s2", "name": "小兔", "region": "only_a", "clue": "只参加画画社" },
+            { "id": "s3", "name": "小熊", "region": "both", "clue": "画画和音乐都参加" },
+            { "id": "s4", "name": "小猫", "region": "only_b", "clue": "只参加音乐社" },
+            { "id": "s5", "name": "小狐", "region": "only_b", "clue": "只参加音乐社" }
+          ],
+          "prompt": "把 5 位小动物贴纸放进对应的韦恩图区域，参加画画社或音乐社的一共有几只？",
+          "answer": "5",
+          "choices": ["4", "5", "6"],
+          "formula": "3 + 3 - 1 = 5",
+          "hint": "先点贴纸，再点它属于的区域（仅画画/两项都参加/仅音乐）！",
+          "explanation": "画画社 3 只 + 音乐社 3 只 - 重叠 1 只 = 5 只！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "天平三分法找次品",
+    "args": {
+      "mode": "balance_game",
+      "title": "天平三分法找次品",
+      "theme": "night",
+      "intro": "把金币尽量均分成三份上天平，无论倾斜还是平衡，一次就能排除三分之二！",
+      "takeaway": "天平有左倾、右倾、平衡 3 种结果，n 枚金币最少称量次数是满足 3^k ≥ n 的最小整数 k！",
+      "rounds": [
+        {
+          "subtype": "find_fake_coin",
+          "ask": "locate_fake",
+          "total_coins": 9,
+          "fake_weight": "lighter",
+          "fake_index": 7,
+          "prompt": "9 枚金币中有 1 枚偏轻的次品，用三分法称量最多 2 次，哪一号金币是次品？",
+          "answer": "7号",
+          "choices": ["3号", "7号", "9号"],
+          "formula": "9 → (3, 3, 3) → (1, 1, 1)，最多 2 次锁定 7号",
+          "hint": "点「最优三分法分组」再点「开始称量」，跟着排除提示 2 次就能锁定！",
+          "explanation": "9 枚按 3-3-3 分组称 1 次把范围缩到 3 枚，再 1-1-1 称 1 次锁定 7号！"
+        }
+      ]
+    }
+  }
+]

@@ -86,7 +86,7 @@ def test_static_routes(client):
     assert "StageBridge" in client.get("/templates/sample_tap.html").text
     assert client.get("/courses/sample/media/rainbow.svg").headers["content-type"].startswith("image/svg")
     assert client.get("/courses/sample/course-pack.json").status_code == 404  # 不暴露课程包配置
-    assert client.get("/api/templates").json() == {"templates": ["ai_theater", "block_maze", "classify_lab", "count_bond", "english_phonics_lab", "english_reader", "flash_card", "geometry_sandbox", "hanzi_grade", "hanzi_magic", "idiom_vocab_arena", "life_math_studio", "math_lab_g35", "pattern_strip", "pinyin_magic", "poetry_garden", "reading_detective", "sample_tap", "science_lab", "sentence_builder", "speak_quest", "stage_count", "story_theater", "word_problem_atelier"]}
+    assert client.get("/api/templates").json() == {"templates": ["ai_theater", "block_maze", "classify_lab", "count_bond", "data_chart_lab", "english_phonics_lab", "english_reader", "flash_card", "geometry_sandbox", "hanzi_grade", "hanzi_magic", "idiom_vocab_arena", "life_math_studio", "math_lab_g35", "pattern_strip", "pinyin_magic", "poetry_garden", "reading_detective", "sample_tap", "science_lab", "sentence_builder", "speak_quest", "stage_count", "story_theater", "word_problem_atelier"]}
     assert client.get("/media/none.png").status_code == 404
 
 

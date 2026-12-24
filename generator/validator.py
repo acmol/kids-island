@@ -21,6 +21,7 @@ from backend.app.phonics_rules import (  # noqa: E402
     validate_magic_e_round,
     validate_sight_round,
 )
+from backend.app.data_chart_lab_solver import VALID_MODES as DCL_MODES, validate_data_chart_lab_round  # noqa: E402
 from backend.app.english_reader_rules import validate_english_reader_args  # noqa: E402
 from backend.app.geometry_sandbox_solver import VALID_MODES as GS_MODES, validate_geometry_sandbox_round  # noqa: E402
 from backend.app.math_lab_solver import VALID_MODES as MLG_MODES, validate_math_lab_round  # noqa: E402
@@ -34,7 +35,7 @@ from tools.block_maze_solver import parse_level, solve_best_program  # noqa: E40
 SCHEMAS_DIR = ROOT / "templates" / "schemas"
 KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic",
     "life_math_studio", "pinyin_magic", "english_phonics_lab", "english_reader", "poetry_garden",
-    "sentence_builder", "idiom_vocab_arena", "word_problem_atelier", "math_lab_g35", "geometry_sandbox", "reading_detective",
+    "sentence_builder", "idiom_vocab_arena", "word_problem_atelier", "math_lab_g35", "geometry_sandbox", "data_chart_lab", "reading_detective",
     "science_lab", "ai_theater", "story_theater", "block_maze", "classify_lab")
 
 
@@ -830,6 +831,18 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
             return
         for idx, r in enumerate(rounds, 1):
             errors.extend(validate_geometry_sandbox_round(lesson_id, idx, mode, r))
+
+    elif template == "data_chart_lab":
+        mode = str(args.get("mode") or "")
+        if mode not in DCL_MODES:
+            errors.append(f"{lesson_id}: data_chart_lab unknown mode {mode!r}")
+            return
+        rounds = args.get("rounds") or []
+        if not rounds:
+            errors.append(f"{lesson_id}: data_chart_lab requires non-empty rounds")
+            return
+        for idx, r in enumerate(rounds, 1):
+            errors.extend(validate_data_chart_lab_round(lesson_id, idx, mode, r))
 
 def validate_course_pack(
     pack_data: dict[str, Any],

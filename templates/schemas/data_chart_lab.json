@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kids-island.local/schemas/data_chart_lab.json",
+  "title": "统计图、概率转盘与组合博弈工坊模板参数（data_chart_lab）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mode", "title", "rounds"],
+  "properties": {
+    "mode": {
+      "type": "string",
+      "enum": [
+        "chart_average",
+        "prob_spinner",
+        "venn_combo",
+        "balance_game"
+      ]
+    },
+    "title": { "type": "string", "minLength": 2, "maxLength": 44 },
+    "theme": { "type": "string", "enum": ["meadow", "ocean", "forest", "night"] },
+    "intro": { "type": "string", "maxLength": 160 },
+    "takeaway": { "type": "string", "maxLength": 160 },
+    "idle_sec": { "type": "integer", "minimum": 10, "maximum": 120 },
+    "voice": { "type": "boolean" },
+    "rounds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": { "type": "object" }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "mode": { "const": "chart_average" } } },
+      "then": {
+        "properties": {
+          "rounds": {
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["subtype", "prompt", "answer", "choices", "formula", "explanation"],
+              "properties": {
+                "subtype": { "type": "string", "enum": ["tally_bar", "average_level", "grouped_bar", "line_trend"] },
+                "prompt": { "type": "string", "minLength": 4, "maxLength": 160 },
+                "ask": {
+                  "type": "string",
+                  "enum": [
+                    "max_label", "min_label", "total", "diff_max_min", "diff_pair",
+                    "average", "move_count",
+                    "max_diff_label", "series1_total", "series2_total", "total_diff", "series1_avg", "series2_avg", "max_sum_label",
+                    "max_rise_interval", "max_drop_interval", "range_diff", "net_change"
+                  ]
+                },
+                "unit": { "type": "string", "minLength": 1, "maxLength": 12 },
+                "target_a": { "type": "string", "minLength": 1, "maxLength": 20 },
+                "target_b": { "type": "string", "minLength": 1, "maxLength": 20 },
+                "items": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 7,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["label"],
+                    "properties": {
+                      "label": { "type": "string", "minLength": 1, "maxLength": 16 },
+                      "count": { "type": "integer", "minimum": 0, "maximum": 30 },
+                      "value": { "type": "integer", "minimum": 1, "maximum": 20 },
+                      "color": { "type": "string", "maxLength": 20 }
+                    }
+                  }
+                },
+                "series_names": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": { "type": "string", "minLength": 1, "maxLength": 16 }
+                },
+                "categories": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 6,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["label", "v1", "v2"],
+                    "properties": {
+                      "label": { "type": "string", "minLength": 1, "maxLength": 16 },
+                      "v1": { "type": "integer", "minimum": 0, "maximum": 100 },
+                      "v2": { "type": "integer", "minimum": 0, "maximum": 100 }
+                    }
+                  }
+                },
+                "points": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 8,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["label", "value"],
+                    "properties": {
+                      "label": { "type": "string", "minLength": 1, "maxLength": 16 },
+                      "value": { "type": "integer", "minimum": 0, "maximum": 200 }
+                    }
+                  }
+                },
+                "answer": { "type": "string", "minLength": 1, "maxLength": 24 },
+                "choices": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 4,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+                },
+                "formula": { "type": "string", "minLength": 2, "maxLength": 120 },
+                "hint": { "type": "string", "maxLength": 140 },
+                "explanation": { "type": "string", "minLength": 4, "maxLength": 180 }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "mode": { "const": "prob_spinner" } } },
+      "then": {
+        "properties": {
+          "rounds": {
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["subtype", "prompt", "answer", "choices", "formula", "explanation"],
+              "properties": {
+                "subtype": { "type": "string", "enum": ["certainty_bag", "spinner_paint", "fair_game"] },
+                "prompt": { "type": "string", "minLength": 4, "maxLength": 160 },
+                "ask": { "type": "string", "enum": ["certainty", "target_count", "prob_fraction", "fairness", "prob_a", "prob_b"] },
+                "total_balls": { "type": "integer", "minimum": 2, "maximum": 12 },
+                "target_count": { "type": "integer", "minimum": 0, "maximum": 12 },
+                "target_name": { "type": "string", "minLength": 1, "maxLength": 16 },
+                "other_name": { "type": "string", "minLength": 1, "maxLength": 16 },
+                "target_color": { "type": "string", "maxLength": 20 },
+                "other_color": { "type": "string", "maxLength": 20 },
+                "sectors": { "type": "integer", "minimum": 2, "maximum": 12 },
+                "total_sectors": { "type": "integer", "minimum": 2, "maximum": 12 },
+                "player_a_name": { "type": "string", "minLength": 1, "maxLength": 12 },
+                "player_b_name": { "type": "string", "minLength": 1, "maxLength": 12 },
+                "player_a_count": { "type": "integer", "minimum": 0, "maximum": 12 },
+                "player_b_count": { "type": "integer", "minimum": 0, "maximum": 12 },
+                "answer": { "type": "string", "minLength": 1, "maxLength": 24 },
+                "choices": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 4,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+                },
+                "formula": { "type": "string", "minLength": 2, "maxLength": 120 },
+                "hint": { "type": "string", "maxLength": 140 },
+                "explanation": { "type": "string", "minLength": 4, "maxLength": 180 }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "mode": { "const": "venn_combo" } } },
+      "then": {
+        "properties": {
+          "rounds": {
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["subtype", "prompt", "answer", "choices", "formula", "explanation"],
+              "properties": {
+                "subtype": { "type": "string", "enum": ["venn_place", "venn_formula", "combo_tree"] },
+                "prompt": { "type": "string", "minLength": 4, "maxLength": 160 },
+                "ask": { "type": "string", "enum": ["union", "intersection", "only_a", "only_b", "outside", "total"] },
+                "label_a": { "type": "string", "minLength": 1, "maxLength": 16 },
+                "label_b": { "type": "string", "minLength": 1, "maxLength": 16 },
+                "stickers": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 12,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "name", "region", "clue"],
+                    "properties": {
+                      "id": { "type": "string", "minLength": 1, "maxLength": 20 },
+                      "name": { "type": "string", "minLength": 1, "maxLength": 16 },
+                      "region": { "type": "string", "enum": ["only_a", "both", "only_b", "outside"] },
+                      "clue": { "type": "string", "minLength": 1, "maxLength": 32 }
+                    }
+                  }
+                },
+                "set_a": { "type": "integer", "minimum": 1, "maximum": 80 },
+                "set_b": { "type": "integer", "minimum": 1, "maximum": 80 },
+                "intersection": { "type": "integer", "minimum": 0, "maximum": 80 },
+                "outside": { "type": "integer", "minimum": 0, "maximum": 50 },
+                "total": { "type": "integer", "minimum": 1, "maximum": 200 },
+                "op": { "type": "string", "enum": ["mul", "add"] },
+                "groups": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 4,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["label", "items"],
+                    "properties": {
+                      "label": { "type": "string", "minLength": 1, "maxLength": 16 },
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 6,
+                        "uniqueItems": true,
+                        "items": { "type": "string", "minLength": 1, "maxLength": 16 }
+                      }
+                    }
+                  }
+                },
+                "answer": { "type": "string", "minLength": 1, "maxLength": 24 },
+                "choices": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 4,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+                },
+                "formula": { "type": "string", "minLength": 2, "maxLength": 120 },
+                "hint": { "type": "string", "maxLength": 140 },
+                "explanation": { "type": "string", "minLength": 4, "maxLength": 180 }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "mode": { "const": "balance_game" } } },
+      "then": {
+        "properties": {
+          "rounds": {
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["subtype", "prompt", "answer", "choices", "formula", "explanation"],
+              "properties": {
+                "subtype": { "type": "string", "enum": ["find_fake_coin", "pigeonhole", "nim_take"] },
+                "prompt": { "type": "string", "minLength": 4, "maxLength": 160 },
+                "ask": { "type": "string", "enum": ["min_weighings", "locate_fake", "first_split", "first_move", "period", "winner"] },
+                "total_coins": { "type": "integer", "minimum": 2, "maximum": 81 },
+                "fake_weight": { "type": "string", "enum": ["lighter", "heavier"] },
+                "fake_index": { "type": "integer", "minimum": 1, "maximum": 81 },
+                "model": { "type": "string", "enum": ["at_least_in_drawer", "worst_case_draw"] },
+                "items": { "type": "integer", "minimum": 3, "maximum": 100 },
+                "drawers": { "type": "integer", "minimum": 2, "maximum": 12 },
+                "item_name": { "type": "string", "minLength": 1, "maxLength": 12 },
+                "drawer_name": { "type": "string", "minLength": 1, "maxLength": 12 },
+                "colors": { "type": "integer", "minimum": 2, "maximum": 8 },
+                "target_same": { "type": "integer", "minimum": 2, "maximum": 8 },
+                "total_stones": { "type": "integer", "minimum": 3, "maximum": 50 },
+                "max_take": { "type": "integer", "minimum": 2, "maximum": 6 },
+                "answer": { "type": "string", "minLength": 1, "maxLength": 24 },
+                "choices": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 4,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+                },
+                "formula": { "type": "string", "minLength": 2, "maxLength": 120 },
+                "hint": { "type": "string", "maxLength": 140 },
+                "explanation": { "type": "string", "minLength": 4, "maxLength": 180 }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

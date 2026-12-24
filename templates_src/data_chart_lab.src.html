@@ -1,0 +1,1880 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>统计图、概率转盘与组合博弈工坊（data_chart_lab）</title>
+<!--@kit-css-->
+<style>
+  .dcl-shell{width:100%;max-width:980px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,.7vh,7px);align-items:stretch;justify-content:center}
+  .dcl-prompt{flex:0 0 auto;background:rgba(255,252,243,.96);border-radius:16px;padding:clamp(4px,.7vh,8px) clamp(10px,1.6vw,16px);
+    font-size:clamp(12.5px,1.95vh,17px);font-weight:800;line-height:1.32;color:#2f2419;text-align:center;
+    box-shadow:0 4px 0 rgba(126,95,56,.18);border:2px solid #dfcca5}
+  body[data-theme="night"] .dcl-prompt{background:rgba(24,33,68,.92);color:#fff6de;border-color:rgba(255,226,148,.42)}
+
+  .dcl-board{position:relative;flex:1 1 auto;min-height:130px;border-radius:20px;overflow-x:hidden;overflow-y:auto;
+    border:3px solid #d7c29a;background:linear-gradient(180deg,#fcfaf1 0%,#f1e7d2 100%);
+    box-shadow:0 6px 0 rgba(124,92,52,.18),0 10px 20px rgba(56,40,20,.09);
+    display:flex;flex-direction:column;padding:clamp(5px,.8vh,9px);gap:clamp(4px,.65vh,7px);color:#332618}
+  .dcl-board.mode-chart{background:linear-gradient(180deg,#f3fcf1 0%,#dff2dc 100%);border-color:#74bc7c}
+  .dcl-board.mode-prob{background:linear-gradient(180deg,#eef8ff 0%,#dbeeff 100%);border-color:#68aede}
+  .dcl-board.mode-venn{background:linear-gradient(180deg,#fff7ee 0%,#fae7d2 100%);border-color:#e2a25d}
+  .dcl-board.mode-balance{background:linear-gradient(180deg,#f6f2ff 0%,#e5dcfb 100%);border-color:#937cd6}
+  body[data-theme="night"] .dcl-board{background:linear-gradient(180deg,#202b5c 0%,#2b366e 100%);border-color:rgba(255,228,158,.4);color:#fff8e6}
+
+  .dcl-steps{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;flex:0 0 auto}
+  .dcl-step{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:clamp(10.5px,1.45vh,12.5px);font-weight:800;
+    background:#efe4cc;color:#705535;border:1.5px solid #d4bc92}
+  .dcl-step.active{background:#d45b3e;color:#fff;border-color:#a33a22}
+  .dcl-step.done{background:#2d8554;color:#fff;border-color:#1e623c}
+
+  .dcl-arena{flex:1 1 auto;min-height:110px;background:rgba(255,255,255,.88);border:2px solid rgba(130,110,82,.26);border-radius:16px;
+    padding:clamp(5px,.75vh,9px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,.55vh,6px);min-width:0}
+  body[data-theme="night"] .dcl-arena{background:rgba(18,24,54,.72);border-color:rgba(255,226,148,.28)}
+
+  .dcl-svg-wrap{width:100%;max-width:690px;display:flex;align-items:center;justify-content:center;min-width:0;position:relative}
+  .dcl-svg-wrap svg{width:100%;height:auto;max-height:clamp(124px,25vh,210px);display:block;overflow:visible;touch-action:manipulation;user-select:none}
+
+  .dcl-ctrl-row{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;width:100%}
+  .dcl-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#fff7e2;border:1.5px solid #dfbe82;
+    font-size:clamp(11px,1.5vh,13.5px);font-weight:800;color:#6c4616;text-align:center}
+  .dcl-pill.ok{background:#daf5e4;border-color:#2d8554;color:#1a5a36}
+  .dcl-pill.info{background:#e6f3ff;border-color:#4d9bd6;color:#1f5885}
+  .dcl-pill.warn{background:#ffe9e2;border-color:#d95b3d;color:#932914}
+  body[data-theme="night"] .dcl-pill{background:rgba(255,235,180,.16);color:#ffe9ad;border-color:rgba(255,226,148,.4)}
+
+  .dbtn{border:0;border-radius:13px;min-height:35px;min-width:36px;padding:4px clamp(8px,1.3vw,13px);cursor:pointer;font-family:inherit;
+    font-size:clamp(11.5px,1.65vh,14px);font-weight:800;color:#fff;background:linear-gradient(180deg,#e0674a,#be4429);
+    box-shadow:0 3px 0 #8c2c17;transition:transform .08s,box-shadow .08s,filter .15s;touch-action:manipulation;white-space:nowrap}
+  .dbtn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #8c2c17}
+  .dbtn.jade{background:linear-gradient(180deg,#4da876,#328255);box-shadow:0 3px 0 #215b3a}
+  .dbtn.sky{background:linear-gradient(180deg,#4c9cd8,#2d7bb6);box-shadow:0 3px 0 #1d5580}
+  .dbtn.gold{background:linear-gradient(180deg,#eda03e,#cc7b1a);box-shadow:0 3px 0 #93550d}
+  .dbtn.plum{background:linear-gradient(180deg,#8d67c8,#6b45a8);box-shadow:0 3px 0 #4a2c79}
+  .dbtn.paper{background:#fffbf0;color:#4a341e;border:2px solid #d5ba8d;box-shadow:0 3px 0 #bfa273}
+  .dbtn.selected{outline:3px solid #2d8554;background:#daf5e4;color:#1a5a36;border-color:#2d8554}
+  .dbtn.mini{min-height:28px;min-width:28px;padding:2px 8px;font-size:12px;border-radius:10px}
+  .dbtn:disabled{opacity:.42;cursor:not-allowed}
+  .dbtn.glow{animation:dclPulse 1.2s ease-in-out infinite}
+  @keyframes dclPulse{0%,100%{box-shadow:0 3px 0 #215b3a,0 0 0 0 rgba(45,133,84,.48)}50%{box-shadow:0 3px 0 #215b3a,0 0 0 8px rgba(45,133,84,0)}}
+  @keyframes dclShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .shake{animation:dclShake .32s ease}
+
+  .dcl-stickers{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;width:100%}
+  .dcl-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:12px;border:2px solid #d8b580;
+    background:#fffdf4;color:#3d2b17;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;touch-action:manipulation}
+  .dcl-chip.active{border-color:#d45b3e;background:#fff0ea;box-shadow:0 0 0 2px rgba(212,91,62,.3)}
+  .dcl-chip.placed{background:#e4f7ec;border-color:#3a9360;color:#1c5f39}
+  body[data-theme="night"] .dcl-chip{background:rgba(255,250,235,.92);color:#3a2714}
+
+  .dcl-coins{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;width:100%}
+  .dcl-coin{min-width:34px;height:30px;padding:0 6px;border-radius:999px;border:2px solid #c9922c;background:linear-gradient(180deg,#ffe58f,#f0b43b);
+    color:#523208;font-size:11.5px;font-weight:900;cursor:pointer;font-family:inherit;touch-action:manipulation;box-shadow:0 2px 0 #9f6d14}
+  .dcl-coin.pan-left{background:linear-gradient(180deg,#7ec6f5,#3c8ec9);border-color:#1e6296;color:#fff;box-shadow:0 2px 0 #184b73}
+  .dcl-coin.pan-right{background:linear-gradient(180deg,#f59a74,#d45c34);border-color:#9e3618;color:#fff;box-shadow:0 2px 0 #7a260f}
+  .dcl-coin.safe{background:#d9f3e3;border-color:#3b9460;color:#1f643c;box-shadow:none;opacity:.68}
+  .dcl-coin.suspect{outline:2px solid #8a4fd0}
+
+  .dcl-tally-grid{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;width:100%}
+  .dcl-tally-card{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:11px;background:#fffbf0;border:1.5px solid #dec394;
+    font-size:12px;font-weight:800;color:#4a3319}
+  .dcl-tally-card.ok{background:#e2f8ea;border-color:#35915b;color:#1b5a36}
+
+  .dcl-freq-bar{display:flex;align-items:center;gap:6px;width:100%;max-width:460px;font-size:12px;font-weight:800}
+  .dcl-freq-track{flex:1 1 auto;height:14px;border-radius:999px;background:#e8dfce;overflow:hidden;border:1.5px solid #cbb996;position:relative}
+  .dcl-freq-fill{height:100%;background:linear-gradient(90deg,#f3a833,#e06d53);transition:width .25s ease}
+
+  .dcl-answer-box{flex:0 0 auto;border-radius:15px;padding:clamp(4px,.7vh,8px) clamp(8px,1.3vw,13px);
+    background:rgba(255,253,245,.94);border:2px dashed #d3b482;display:flex;flex-direction:column;gap:4px;align-items:center}
+  .dcl-answer-box.unlocked{border-style:solid;border-color:#3a9360;background:linear-gradient(180deg,#f5fff8 0%,#e9faef 100%)}
+  body[data-theme="night"] .dcl-answer-box{background:rgba(22,30,64,.84);border-color:rgba(255,226,148,.4);color:#fff8e6}
+  body[data-theme="night"] .dcl-answer-box.unlocked{background:rgba(22,48,62,.88);border-color:#66d99a}
+  .dcl-lock-msg{font-size:clamp(11px,1.55vh,13.5px);font-weight:800;color:#825a26;text-align:center}
+  .dcl-answer-box.unlocked .dcl-lock-msg{color:#1f683d}
+  body[data-theme="night"] .dcl-lock-msg,body[data-theme="night"] .dcl-answer-box.unlocked .dcl-lock-msg{color:#ffe9a3}
+  .dcl-choices{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.3vw,12px);flex-wrap:wrap;width:100%}
+  .dcl-choice{min-width:clamp(74px,16vw,112px);min-height:39px;padding:4px 12px;border-radius:15px;border:2.5px solid #d4b077;
+    background:linear-gradient(180deg,#fffdf6,#f9ecd0);color:#3a2714;font-family:inherit;font-size:clamp(13.5px,2vh,18px);font-weight:900;
+    cursor:pointer;box-shadow:0 4px 0 #c29e65;transition:all .12s;touch-action:manipulation}
+  .dcl-choice:hover:not(:disabled){background:#fff3d4;transform:translateY(-1px)}
+  .dcl-choice:disabled{opacity:.42;cursor:not-allowed}
+  .dcl-choice.ok{background:#daf5e4;border-color:#2d8554;color:#175431;box-shadow:0 3px 0 #236941}
+  .dcl-choice.err{background:#ffe5e0;border-color:#c94132;color:#8c2216}
+
+  .dcl-note{width:100%;background:rgba(45,133,84,.12);border-left:4px solid #2d8554;border-radius:10px;padding:4px 9px;
+    font-size:clamp(11px,1.55vh,13.5px);line-height:1.35;color:#1e4d32;font-weight:800;text-align:left}
+  body[data-theme="night"] .dcl-note{background:rgba(110,210,150,.18);color:#defae8}
+
+  .dcl-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .dcl-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;flex:1 1 auto}
+
+  @media (max-width:520px){
+    .dcl-shell{gap:4px}
+    .dcl-prompt{font-size:12.5px;padding:5px 8px;border-radius:13px}
+    .dcl-board{padding:5px;gap:4px;border-radius:16px}
+    .dcl-arena{padding:5px;gap:4px}
+    .dcl-svg-wrap svg{max-height:172px}
+    .dbtn{min-height:32px;font-size:11.5px;padding:3px 8px}
+    .dcl-choice{min-height:36px;font-size:13.5px;padding:4px 9px;min-width:68px}
+    .dcl-coin{min-width:30px;height:27px;font-size:11px}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="data-chart-lab"><div class="main dcl-shell" id="main"></div></div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var MODE_DEFAULTS = {
+    chart_average: {
+      title: "统计图与平均数工坊",
+      intro: "动手录入统计图、移多补少拉平积木或追踪折线趋势，再选出结论！",
+      takeaway: "条形图比多少、折线图看变化，移多补少让平均数一目了然！"
+    },
+    prob_spinner: {
+      title: "概率转盘与随机试验室",
+      intro: "先给转盘涂色或配好彩球袋，试转 1 次或连试 20 次看看频率逼近概率！",
+      takeaway: "等可能事件的概率等于目标份数除以总份数，试验次数越多频率越接近理论概率！"
+    },
+    venn_combo: {
+      title: "容斥韦恩图与搭配计数树",
+      intro: "把贴纸放进韦恩图观察重叠区，或展开搭配计数树做到不重不漏！",
+      takeaway: "容斥原理减去重叠 |A∪B|=|A|+|B|-|A∩B|，分步相乘、分类相加！"
+    },
+    balance_game: {
+      title: "天平找次品与必胜博弈沙盘",
+      intro: "巧用三分法称金币、探索抽屉原理与报数凑组，成为策略小达人！",
+      takeaway: "天平三分法一次排除三分之二（3^k ≥ N），最不利原则与凑组法助你稳操胜券！"
+    }
+  };
+
+  var PALETTE = ["#e06d53", "#4c9cd8", "#4ca96f", "#eda03e", "#8d67c8", "#d86b99", "#3ba8a0"];
+
+  var main = null;
+  var cfg = null;
+  var argsRaw = null;
+  var run = null;
+  var roundIdx = 0;
+  var completed = false;
+  var advancing = false;
+  var activeState = {};
+  var animTimer = null;
+
+  function stopAnim() {
+    if (animTimer) { clearInterval(animTimer); clearTimeout(animTimer); animTimer = null; }
+  }
+
+  function svgEl(tag, attrs, textVal) {
+    var el = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (attrs[k] !== null && attrs[k] !== undefined) el.setAttribute(k, String(attrs[k]));
+      });
+    }
+    if (textVal !== undefined && textVal !== null) el.textContent = String(textVal);
+    return el;
+  }
+
+  function gcd(a, b) {
+    a = Math.abs(a); b = Math.abs(b);
+    while (b) { var t = a % b; a = b; b = t; }
+    return a || 1;
+  }
+
+  function fracStr(num, den) {
+    if (num <= 0) return "0";
+    if (num >= den) return "1";
+    var g = gcd(num, den);
+    return (num / g) + "/" + (den / g);
+  }
+
+  function minWeighings(n) {
+    var k = 0, cap = 1;
+    while (cap < n) { k += 1; cap *= 3; }
+    return k;
+  }
+
+  function optimalTernarySplit(n) {
+    var k = minWeighings(n);
+    var limit = Math.pow(3, Math.max(0, k - 1));
+    var q = Math.floor(n / 3), rem = n % 3;
+    if (rem === 0) return [q, q, q];
+    if (rem === 1 && q + 1 <= limit) return [q, q, q + 1];
+    if (rem === 2 && q + 1 <= limit) return [q + 1, q + 1, q];
+    var best = [1, 1, n - 2], bestSpread = 1e9;
+    for (var s = 1; s <= Math.min(limit, Math.floor(n / 2)); s++) {
+      var out = n - 2 * s;
+      if (out >= 0 && out <= limit) {
+        var sp = Math.max(s, out) - Math.min(s, out);
+        if (sp < bestSpread) { bestSpread = sp; best = [s, s, out]; }
+      }
+    }
+    return best;
+  }
+
+  function tallyString(n) {
+    var full = Math.floor(n / 5);
+    var rem = n % 5;
+    var s = "";
+    for (var i = 0; i < full; i++) s += "正";
+    if (rem > 0) s += "(" + rem + ")";
+    return s || "0";
+  }
+
+  /* =========================================================================
+   * 公共框架：步骤条、解题锁、选项与底部控制栏
+   * ========================================================================= */
+  function buildShell(modeClass, stepLabels, promptText, roundObj) {
+    main.innerHTML = "";
+    Kit.progress(roundIdx + 1, cfg.rounds.length);
+
+    var promptEl = Kit.h("div", { class: "dcl-prompt", testid: "dcl-prompt", text: promptText });
+    var board = Kit.h("div", { class: "dcl-board " + modeClass, testid: "dcl-board" });
+
+    var stepsEl = Kit.h("div", { class: "dcl-steps", testid: "dcl-steps" });
+    var stepNodes = stepLabels.map(function (lbl, idx) {
+      var sp = Kit.h("span", { class: "dcl-step" + (idx === 0 ? " active" : ""), text: (idx + 1) + ". " + lbl });
+      stepsEl.appendChild(sp);
+      return sp;
+    });
+
+    var arena = Kit.h("div", { class: "dcl-arena", testid: "dcl-arena" });
+
+    var answerBox = Kit.h("div", { class: "dcl-answer-box", testid: "dcl-answer-box" });
+    var lockMsg = Kit.h("div", { class: "dcl-lock-msg", testid: "dcl-lock-msg", text: "请先在上方教具里动手操作实验，完成后解锁答题！" });
+    var choicesRow = Kit.h("div", { class: "dcl-choices", testid: "dcl-choices" });
+    var noteEl = Kit.h("div", { class: "dcl-note", testid: "dcl-note" });
+    noteEl.style.display = "none";
+
+    answerBox.appendChild(lockMsg);
+    answerBox.appendChild(choicesRow);
+    answerBox.appendChild(noteEl);
+
+    var bar = Kit.h("div", { class: "dcl-bar" });
+    var readBtn = Kit.h("button", { class: "dbtn paper", type: "button", testid: "dcl-read-btn", text: "🔊 读题" });
+    readBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      Kit.speak(promptText, "zh-CN", { userInitiated: true });
+    });
+
+    var actionsEl = Kit.h("div", { class: "dcl-actions" });
+    var nextBtn = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-next-btn", text: roundIdx + 1 >= cfg.rounds.length ? "完成领星星 →" : "下一题 →" });
+    nextBtn.style.display = "none";
+    nextBtn.addEventListener("click", function () {
+      if (advancing) return;
+      advancing = true;
+      stopAnim();
+      Kit.sfx.tap();
+      if (roundIdx + 1 >= cfg.rounds.length) {
+        finishAll();
+      } else {
+        roundIdx += 1;
+        advancing = false;
+        renderRound();
+      }
+    });
+
+    bar.appendChild(readBtn);
+    bar.appendChild(actionsEl);
+    bar.appendChild(nextBtn);
+
+    board.appendChild(stepsEl);
+    board.appendChild(arena);
+    board.appendChild(answerBox);
+    board.appendChild(bar);
+
+    main.appendChild(promptEl);
+    main.appendChild(board);
+
+    var choiceBtns = [];
+    var unlocked = false;
+    var solved = false;
+
+    function setStep(activeIdx) {
+      stepNodes.forEach(function (el, i) {
+        el.classList.remove("active", "done");
+        if (i < activeIdx) el.classList.add("done");
+        else if (i === activeIdx) el.classList.add("active");
+      });
+    }
+
+    function unlock(msg) {
+      if (unlocked) return;
+      unlocked = true;
+      activeState.unlocked = true;
+      answerBox.classList.add("unlocked");
+      lockMsg.textContent = msg || "实验完成！现在请选择正确结论：";
+      choiceBtns.forEach(function (b) { b.disabled = false; });
+      setStep(stepNodes.length - 1);
+      Kit.sfx.pop();
+    }
+
+    (roundObj.choices || []).forEach(function (ch) {
+      var val = String(ch);
+      var btn = Kit.h("button", { class: "dcl-choice", type: "button", text: val });
+      btn.setAttribute("data-value", val);
+      btn.setAttribute("data-testid", "dcl-choice-" + val);
+      btn.disabled = true;
+      btn.addEventListener("click", function () {
+        if (!unlocked || solved) return;
+        if (val === String(roundObj.answer)) {
+          solved = true;
+          activeState.solved = true;
+          btn.classList.add("ok");
+          choiceBtns.forEach(function (b) { b.disabled = true; });
+          setStep(stepNodes.length);
+          noteEl.textContent = "公式：" + roundObj.formula + " ｜ " + roundObj.explanation;
+          noteEl.style.display = "block";
+          nextBtn.style.display = "inline-flex";
+          nextBtn.classList.add("glow");
+          Kit.sfx.ok();
+          run.right();
+          Kit.speak("答对啦！" + roundObj.explanation, "zh-CN");
+        } else {
+          btn.classList.add("err", "shake");
+          setTimeout(function () { btn.classList.remove("shake"); }, 350);
+          Kit.sfx.soft();
+          run.wrong({ mode: cfg.mode, subtype: roundObj.subtype, selected: val, expected: roundObj.answer }, val, roundObj.answer);
+          Kit.say(roundObj.hint || "再仔细观察上方实验数据想一想哦！", { text: roundObj.hint || "再仔细看看实验结果！", speak: true });
+        }
+      });
+      choicesRow.appendChild(btn);
+      choiceBtns.push(btn);
+    });
+
+    activeState = {
+      mode: cfg.mode,
+      subtype: roundObj.subtype,
+      unlocked: false,
+      solved: false
+    };
+
+    return {
+      arena: arena,
+      actionsEl: actionsEl,
+      setStep: setStep,
+      unlock: unlock,
+      lockMsg: lockMsg
+    };
+  }
+
+  /* =========================================================================
+   * 1. chart_average：交互式条形/折线统计图与移多补少平均数台
+   * ========================================================================= */
+  function renderChartAverageRound(r) {
+    var sub = r.subtype;
+
+    if (sub === "tally_bar") {
+      var shell = buildShell("mode-chart", ["核对正字调查", "点击录入柱高", "得出统计结论"], r.prompt, r);
+      var items = r.items || [];
+      var curCounts = items.map(function () { return 0; });
+      var maxVal = Math.max(6, Math.max.apply(null, items.map(function (it) { return it.count; })) + 2);
+
+      var tallyBox = Kit.h("div", { class: "dcl-tally-grid", testid: "dcl-tally-grid" });
+      var svgWrap = Kit.h("div", { class: "dcl-svg-wrap" });
+      var ctrlRow = Kit.h("div", { class: "dcl-ctrl-row" });
+      var statusPill = Kit.h("span", { class: "dcl-pill info", testid: "dcl-chart-readout" });
+
+      shell.arena.appendChild(tallyBox);
+      shell.arena.appendChild(svgWrap);
+      shell.arena.appendChild(ctrlRow);
+      shell.arena.appendChild(statusPill);
+
+      function checkDone() {
+        var matched = items.every(function (it, idx) { return curCounts[idx] === it.count; });
+        activeState.curCounts = curCounts.slice();
+        if (matched) {
+          statusPill.className = "dcl-pill ok";
+          statusPill.textContent = "全部 " + items.length + " 组调查数据已准确录入条形图！";
+          shell.unlock("条形统计图绘制完成！请根据图形选出正确答案：");
+        } else {
+          var okCnt = items.filter(function (it, idx) { return curCounts[idx] === it.count; }).length;
+          statusPill.className = "dcl-pill info";
+          statusPill.textContent = "已准确录入 " + okCnt + " / " + items.length + " 项（点击下方 +1 按钮或一键录入）";
+        }
+      }
+
+      function draw() {
+        tallyBox.innerHTML = "";
+        ctrlRow.innerHTML = "";
+        items.forEach(function (it, idx) {
+          var ok = curCounts[idx] === it.count;
+          tallyBox.appendChild(Kit.h("span", {
+            class: "dcl-tally-card" + (ok ? " ok" : ""),
+            text: it.label + "：" + tallyString(it.count) + " = " + it.count + (r.unit || "") + (ok ? " ✓" : "")
+          }));
+          var dec = Kit.h("button", { class: "dbtn paper mini", type: "button", testid: "dcl-bar-dec-" + idx, text: it.label + " -1" });
+          var inc = Kit.h("button", { class: "dbtn sky mini", type: "button", testid: "dcl-bar-inc-" + idx, text: it.label + " +1" });
+          dec.addEventListener("click", function () {
+            if (curCounts[idx] > 0) { curCounts[idx] -= 1; Kit.sfx.tap(); draw(); }
+          });
+          inc.addEventListener("click", function () {
+            if (curCounts[idx] < maxVal) { curCounts[idx] += 1; Kit.sfx.tap(); shell.setStep(1); draw(); }
+          });
+          ctrlRow.appendChild(dec);
+          ctrlRow.appendChild(inc);
+        });
+
+        var svg = svgEl("svg", { viewBox: "0 0 560 190", role: "img", "aria-label": "交互条形统计图" });
+        var left = 52, right = 532, top = 16, bottom = 156, h = bottom - top;
+        svg.appendChild(svgEl("rect", { x: left, y: top, width: right - left, height: h, rx: 10, fill: "#fffdf7", stroke: "#d9c69e", "stroke-width": 1.5 }));
+
+        var stepY = maxVal <= 10 ? 2 : (maxVal <= 18 ? 3 : 5);
+        for (var v = 0; v <= maxVal; v += stepY) {
+          var yy = bottom - (v / maxVal) * h;
+          svg.appendChild(svgEl("line", { x1: left, y1: yy, x2: right, y2: yy, stroke: "#ece2cd", "stroke-width": 1 }));
+          svg.appendChild(svgEl("text", { x: left - 8, y: yy + 4, "text-anchor": "end", "font-size": 11, "font-weight": 700, fill: "#6e5638" }, v));
+        }
+
+        var slot = (right - left) / items.length;
+        var bw = Math.min(62, slot * 0.56);
+        items.forEach(function (it, idx) {
+          var cx = left + slot * idx + slot / 2;
+          var targetH = (it.count / maxVal) * h;
+          var curH = (curCounts[idx] / maxVal) * h;
+          var col = it.color || PALETTE[idx % PALETTE.length];
+          // 目标淡虚线框引导
+          svg.appendChild(svgEl("rect", {
+            x: cx - bw / 2, y: bottom - targetH, width: bw, height: Math.max(2, targetH), rx: 6,
+            fill: "none", stroke: col, "stroke-width": 1.6, "stroke-dasharray": "4,3", opacity: 0.45
+          }));
+          if (curH > 0) {
+            svg.appendChild(svgEl("rect", {
+              x: cx - bw / 2, y: bottom - curH, width: bw, height: curH, rx: 6,
+              fill: col, stroke: "#fff", "stroke-width": 1.5
+            }));
+          }
+          svg.appendChild(svgEl("text", {
+            x: cx, y: bottom - curH - 5, "text-anchor": "middle", "font-size": 12.5, "font-weight": 900,
+            fill: curCounts[idx] === it.count ? "#1f6c40" : "#5a3c1b"
+          }, curCounts[idx] + (r.unit || "")));
+          svg.appendChild(svgEl("text", { x: cx, y: bottom + 18, "text-anchor": "middle", "font-size": 12.5, "font-weight": 800, fill: "#3c2a17" }, it.label));
+        });
+
+        svgWrap.innerHTML = "";
+        svgWrap.appendChild(svg);
+        checkDone();
+      }
+
+      var autoBtn = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-tally-fill-btn", text: "按调查表一键录入柱图" });
+      autoBtn.addEventListener("click", function () {
+        curCounts = items.map(function (it) { return it.count; });
+        Kit.sfx.pop();
+        draw();
+      });
+      shell.actionsEl.appendChild(autoBtn);
+      draw();
+      return;
+    }
+
+    if (sub === "average_level") {
+      var shell2 = buildShell("mode-chart", ["观察各柱高低", "移多补少拉平", "读取平均数"], r.prompt, r);
+      var items2 = r.items || [];
+      var vals = items2.map(function (it) { return it.value; });
+      var total = vals.reduce(function (a, b) { return a + b; }, 0);
+      var avg = total / vals.length;
+      var maxHVal = Math.max.apply(null, vals) + 1;
+      var pickedFrom = -1;
+      var movesMade = 0;
+
+      var svgWrap2 = Kit.h("div", { class: "dcl-svg-wrap" });
+      var statusPill2 = Kit.h("span", { class: "dcl-pill info", testid: "dcl-avg-readout" });
+      shell2.arena.appendChild(svgWrap2);
+      shell2.arena.appendChild(statusPill2);
+
+      function isFlat() {
+        return vals.every(function (v) { return v === avg; });
+      }
+
+      function drawAvg() {
+        var svg = svgEl("svg", { viewBox: "0 0 560 198", role: "img", "aria-label": "移多补少平均数台" });
+        var left = 52, right = 532, top = 16, bottom = 162, h = bottom - top;
+        svg.appendChild(svgEl("rect", { x: left, y: top, width: right - left, height: h, rx: 10, fill: "#fffdf7", stroke: "#d9c69e", "stroke-width": 1.5 }));
+
+        var unitH = h / maxHVal;
+        for (var v = 0; v <= maxHVal; v += Math.max(1, Math.ceil(maxHVal / 6))) {
+          var yy = bottom - v * unitH;
+          svg.appendChild(svgEl("line", { x1: left, y1: yy, x2: right, y2: yy, stroke: "#eee4cf", "stroke-width": 1 }));
+          svg.appendChild(svgEl("text", { x: left - 8, y: yy + 4, "text-anchor": "end", "font-size": 11, "font-weight": 700, fill: "#6e5638" }, v));
+        }
+
+        // 平均水平参考虚线（拉平后高亮实线）
+        var avgY = bottom - avg * unitH;
+        svg.appendChild(svgEl("line", {
+          x1: left, y1: avgY, x2: right, y2: avgY,
+          stroke: isFlat() ? "#2d8554" : "#e39c2b", "stroke-width": isFlat() ? 2.6 : 1.8,
+          "stroke-dasharray": isFlat() ? "none" : "6,4"
+        }));
+        if (isFlat()) {
+          svg.appendChild(svgEl("text", { x: right - 6, y: avgY - 5, "text-anchor": "end", "font-size": 12, "font-weight": 900, fill: "#1f6c40" }, "拉平水平线 = " + avg));
+        }
+
+        var slot = (right - left) / items2.length;
+        var bw = Math.min(68, slot * 0.56);
+        items2.forEach(function (it, idx) {
+          var cx = left + slot * idx + slot / 2;
+          var col = it.color || PALETTE[idx % PALETTE.length];
+          var g = svgEl("g", { cursor: "pointer", "data-testid": "dcl-col-" + idx });
+          g.addEventListener("click", function () {
+            if (isFlat()) return;
+            if (pickedFrom === -1) {
+              if (vals[idx] > 1) { pickedFrom = idx; Kit.sfx.tap(); drawAvg(); }
+            } else if (pickedFrom === idx) {
+              pickedFrom = -1; Kit.sfx.tap(); drawAvg();
+            } else {
+              if (vals[pickedFrom] > 1 && vals[idx] < maxHVal) {
+                vals[pickedFrom] -= 1;
+                vals[idx] += 1;
+                movesMade += 1;
+                pickedFrom = -1;
+                shell2.setStep(1);
+                Kit.sfx.step(movesMade);
+                drawAvg();
+              }
+            }
+          });
+          // 逐块绘制积木，呈现“移多补少”手感
+          for (var b = 0; b < vals[idx]; b++) {
+            var by = bottom - (b + 1) * unitH + 1;
+            var bh = Math.max(4, unitH - 2);
+            var isTopPicked = (pickedFrom === idx && b === vals[idx] - 1);
+            g.appendChild(svgEl("rect", {
+              x: cx - bw / 2, y: by - (isTopPicked ? 5 : 0), width: bw, height: bh, rx: 4,
+              fill: isTopPicked ? "#ffd15c" : col, stroke: isTopPicked ? "#b56a0e" : "#ffffff", "stroke-width": isTopPicked ? 2 : 1.3
+            }));
+          }
+          g.appendChild(svgEl("text", {
+            x: cx, y: bottom - vals[idx] * unitH - 6, "text-anchor": "middle", "font-size": 13, "font-weight": 900,
+            fill: vals[idx] === avg ? "#1f6c40" : "#5a3c1b"
+          }, vals[idx]));
+          g.appendChild(svgEl("text", { x: cx, y: bottom + 18, "text-anchor": "middle", "font-size": 12.5, "font-weight": 800, fill: "#3c2a17" }, it.label));
+          svg.appendChild(g);
+        });
+
+        svgWrap2.innerHTML = "";
+        svgWrap2.appendChild(svg);
+
+        activeState.values = vals.slice();
+        activeState.movesMade = movesMade;
+        if (isFlat()) {
+          statusPill2.className = "dcl-pill ok";
+          statusPill2.textContent = "已全部拉平！每组都是 " + avg + (r.unit || "") + "（总和 " + total + "，已移 " + movesMade + " 块）";
+          shell2.unlock("太棒了！移多补少全部拉平，请选出正确答案：");
+        } else if (pickedFrom >= 0) {
+          statusPill2.className = "dcl-pill warn";
+          statusPill2.textContent = "已拿起「" + items2[pickedFrom].label + "」顶部 1 块，点击较矮柱子放入！";
+        } else {
+          statusPill2.className = "dcl-pill info";
+          statusPill2.textContent = "总和 = " + total + "，点击高柱子再点矮柱子移积木，或点下方「移 1 块」拉平！";
+        }
+      }
+
+      var stepBtn = Kit.h("button", { class: "dbtn sky", type: "button", testid: "dcl-level-step-btn", text: "移 1 块（最高→最低）" });
+      stepBtn.addEventListener("click", function () {
+        if (isFlat()) return;
+        var maxI = 0, minI = 0;
+        for (var i = 1; i < vals.length; i++) {
+          if (vals[i] > vals[maxI]) maxI = i;
+          if (vals[i] < vals[minI]) minI = i;
+        }
+        if (vals[maxI] > vals[minI]) {
+          vals[maxI] -= 1;
+          vals[minI] += 1;
+          movesMade += 1;
+          pickedFrom = -1;
+          shell2.setStep(1);
+          Kit.sfx.step(movesMade);
+          drawAvg();
+        }
+      });
+
+      var autoBtn2 = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-level-auto-btn", text: "一键移多补少拉平" });
+      autoBtn2.addEventListener("click", function () {
+        if (isFlat()) return;
+        var extraMoves = 0;
+        for (var i = 0; i < vals.length; i++) {
+          if (vals[i] > avg) extraMoves += (vals[i] - avg);
+          vals[i] = avg;
+        }
+        movesMade += extraMoves;
+        pickedFrom = -1;
+        Kit.sfx.pop();
+        drawAvg();
+      });
+
+      shell2.actionsEl.appendChild(stepBtn);
+      shell2.actionsEl.appendChild(autoBtn2);
+      drawAvg();
+      return;
+    }
+
+    if (sub === "grouped_bar") {
+      var shell3 = buildShell("mode-chart", ["看双色图例", "展开差值与合计", "分析复式条形图"], r.prompt, r);
+      var sNames = r.series_names || ["A组", "B组"];
+      var cats = r.categories || [];
+      var showDiff = false;
+      var showSum = false;
+      var maxV = Math.max(10, Math.max.apply(null, cats.map(function (c) { return Math.max(c.v1, c.v2); })) + 5);
+
+      var svgWrap3 = Kit.h("div", { class: "dcl-svg-wrap" });
+      var statusPill3 = Kit.h("span", { class: "dcl-pill info", testid: "dcl-gbar-readout" });
+      shell3.arena.appendChild(svgWrap3);
+      shell3.arena.appendChild(statusPill3);
+
+      function drawGrouped() {
+        var svg = svgEl("svg", { viewBox: "0 0 560 198", role: "img", "aria-label": "复式条形统计图" });
+        var left = 52, right = 532, top = 28, bottom = 164, h = bottom - top;
+        // 图例
+        svg.appendChild(svgEl("rect", { x: 165, y: 6, width: 14, height: 12, rx: 3, fill: "#4c9cd8" }));
+        svg.appendChild(svgEl("text", { x: 184, y: 16, "font-size": 12, "font-weight": 800, fill: "#284c6b" }, sNames[0]));
+        svg.appendChild(svgEl("rect", { x: 300, y: 6, width: 14, height: 12, rx: 3, fill: "#e87f4f" }));
+        svg.appendChild(svgEl("text", { x: 319, y: 16, "font-size": 12, "font-weight": 800, fill: "#7a3b1b" }, sNames[1]));
+
+        svg.appendChild(svgEl("rect", { x: left, y: top, width: right - left, height: h, rx: 10, fill: "#fffdf7", stroke: "#d9c69e", "stroke-width": 1.5 }));
+        for (var g = 0; g <= 4; g++) {
+          var vVal = Math.round((maxV * g) / 4);
+          var yy = bottom - (vVal / maxV) * h;
+          svg.appendChild(svgEl("line", { x1: left, y1: yy, x2: right, y2: yy, stroke: "#eee4cf", "stroke-width": 1 }));
+          svg.appendChild(svgEl("text", { x: left - 8, y: yy + 4, "text-anchor": "end", "font-size": 10.5, "font-weight": 700, fill: "#6e5638" }, vVal));
+        }
+
+        var slot = (right - left) / cats.length;
+        var bw = Math.min(34, slot * 0.34);
+        cats.forEach(function (c, idx) {
+          var cx = left + slot * idx + slot / 2;
+          var h1 = (c.v1 / maxV) * h;
+          var h2 = (c.v2 / maxV) * h;
+          svg.appendChild(svgEl("rect", { x: cx - bw - 2, y: bottom - h1, width: bw, height: h1, rx: 5, fill: "#4c9cd8" }));
+          svg.appendChild(svgEl("text", { x: cx - bw / 2 - 2, y: bottom - h1 - 4, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#1f5885" }, c.v1));
+          svg.appendChild(svgEl("rect", { x: cx + 2, y: bottom - h2, width: bw, height: h2, rx: 5, fill: "#e87f4f" }));
+          svg.appendChild(svgEl("text", { x: cx + bw / 2 + 2, y: bottom - h2 - 4, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#9c3e16" }, c.v2));
+
+          if (showDiff) {
+            var d = Math.abs(c.v1 - c.v2);
+            var topY = Math.min(bottom - h1, bottom - h2) - 18;
+            svg.appendChild(svgEl("rect", { x: cx - 22, y: Math.max(top + 2, topY - 12), width: 44, height: 15, rx: 7, fill: "#fff3cc", stroke: "#d99e26" }));
+            svg.appendChild(svgEl("text", { x: cx, y: Math.max(top + 13, topY - 1), "text-anchor": "middle", "font-size": 10.5, "font-weight": 900, fill: "#85520c" }, "差" + d));
+          }
+          svg.appendChild(svgEl("text", { x: cx, y: bottom + 18, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#3c2a17" }, c.label));
+        });
+
+        svgWrap3.innerHTML = "";
+        svgWrap3.appendChild(svg);
+
+        var s1 = cats.reduce(function (a, c) { return a + c.v1; }, 0);
+        var s2 = cats.reduce(function (a, c) { return a + c.v2; }, 0);
+        if (showDiff || showSum) {
+          statusPill3.className = "dcl-pill ok";
+          statusPill3.textContent = sNames[0] + "合计 " + s1 + " ｜ " + sNames[1] + "合计 " + s2 + "（总差 " + Math.abs(s1 - s2) + "）";
+          shell3.unlock("对比数据已展开！请选出正确答案：");
+        } else {
+          statusPill3.className = "dcl-pill info";
+          statusPill3.textContent = "点击下方「展开差值标尺」或「查看双组合计」进行复式对比！";
+        }
+      }
+
+      var diffBtn = Kit.h("button", { class: "dbtn sky", type: "button", testid: "dcl-gbar-diff-btn", text: "展开差值标尺" });
+      diffBtn.addEventListener("click", function () { showDiff = true; shell3.setStep(1); Kit.sfx.pop(); drawGrouped(); });
+      var sumBtn = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-gbar-sum-btn", text: "查看双组合计" });
+      sumBtn.addEventListener("click", function () { showSum = true; shell3.setStep(1); Kit.sfx.pop(); drawGrouped(); });
+      shell3.actionsEl.appendChild(diffBtn);
+      shell3.actionsEl.appendChild(sumBtn);
+      drawGrouped();
+      return;
+    }
+
+    // line_trend 折线统计图
+    var shell4 = buildShell("mode-chart", ["观察数据点", "逐段描线看增减", "判断变化趋势"], r.prompt, r);
+    var pts = r.points || [];
+    var tracedCount = 1;
+    var minV4 = Math.min.apply(null, pts.map(function (p) { return p.value; }));
+    var maxV4 = Math.max.apply(null, pts.map(function (p) { return p.value; }));
+    var loV = Math.max(0, Math.floor((minV4 - 2) / 2) * 2);
+    var hiV = maxV4 + Math.max(2, Math.ceil((maxV4 - minV4) * 0.25));
+    var spanV = Math.max(4, hiV - loV);
+
+    var svgWrap4 = Kit.h("div", { class: "dcl-svg-wrap" });
+    var statusPill4 = Kit.h("span", { class: "dcl-pill info", testid: "dcl-line-readout" });
+    shell4.arena.appendChild(svgWrap4);
+    shell4.arena.appendChild(statusPill4);
+
+    function drawLine() {
+      var svg = svgEl("svg", { viewBox: "0 0 560 194", role: "img", "aria-label": "折线统计图" });
+      var left = 54, right = 528, top = 18, bottom = 158, h = bottom - top;
+      svg.appendChild(svgEl("rect", { x: left, y: top, width: right - left, height: h, rx: 10, fill: "#fffdf7", stroke: "#d9c69e", "stroke-width": 1.5 }));
+      for (var g = 0; g <= 4; g++) {
+        var vv = Math.round(loV + (spanV * g) / 4);
+        var yy = bottom - ((vv - loV) / spanV) * h;
+        svg.appendChild(svgEl("line", { x1: left, y1: yy, x2: right, y2: yy, stroke: "#eee4cf", "stroke-width": 1 }));
+        svg.appendChild(svgEl("text", { x: left - 8, y: yy + 4, "text-anchor": "end", "font-size": 10.5, "font-weight": 700, fill: "#6e5638" }, vv));
+      }
+
+      var coords = pts.map(function (p, i) {
+        var x = left + 26 + ((right - left - 52) * i) / Math.max(1, pts.length - 1);
+        var y = bottom - ((p.value - loV) / spanV) * h;
+        return { x: x, y: y, label: p.label, value: p.value };
+      });
+
+      for (var i = 0; i < tracedCount - 1; i++) {
+        var a = coords[i], b = coords[i + 1];
+        var d = b.value - a.value;
+        var segColor = d > 0 ? "#2d8554" : (d < 0 ? "#d95b3d" : "#6b7b8c");
+        svg.appendChild(svgEl("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: segColor, "stroke-width": 3.5, "stroke-linecap": "round" }));
+        var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 8;
+        svg.appendChild(svgEl("text", { x: mx, y: my, "text-anchor": "middle", "font-size": 11, "font-weight": 900, fill: segColor }, (d >= 0 ? "+" : "") + d));
+      }
+
+      coords.forEach(function (c, idx) {
+        var active = idx < tracedCount;
+        svg.appendChild(svgEl("circle", {
+          cx: c.x, cy: c.y, r: active ? 6 : 4.5,
+          fill: active ? "#4c9cd8" : "#d9cbb2", stroke: "#fff", "stroke-width": 2
+        }));
+        svg.appendChild(svgEl("text", { x: c.x, y: c.y - 10, "text-anchor": "middle", "font-size": 11.5, "font-weight": 900, fill: "#284c6b" }, c.value + (r.unit || "")));
+        svg.appendChild(svgEl("text", { x: c.x, y: bottom + 18, "text-anchor": "middle", "font-size": 11.5, "font-weight": 800, fill: "#3c2a17" }, c.label));
+      });
+
+      svgWrap4.innerHTML = "";
+      svgWrap4.appendChild(svg);
+
+      if (tracedCount >= pts.length) {
+        statusPill4.className = "dcl-pill ok";
+        statusPill4.textContent = "折线全部描完！绿线上升、红线下降，极差 = " + (maxV4 - minV4) + (r.unit || "");
+        shell4.unlock("折线趋势图已绘制完成！请选出正确答案：");
+      } else {
+        statusPill4.className = "dcl-pill info";
+        statusPill4.textContent = "已连接 " + tracedCount + " / " + pts.length + " 个点，点下方按钮描出完整折线趋势！";
+      }
+    }
+
+    var traceBtn = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-line-trace-btn", text: "描出完整折线与增减幅" });
+    traceBtn.addEventListener("click", function () {
+      tracedCount = pts.length;
+      shell4.setStep(1);
+      Kit.sfx.pop();
+      drawLine();
+    });
+    shell4.actionsEl.appendChild(traceBtn);
+    drawLine();
+  }
+
+  /* =========================================================================
+   * 2. prob_spinner：概率转盘涂色与随机试验模拟器
+   * ========================================================================= */
+  function renderProbSpinnerRound(r) {
+    var sub = r.subtype;
+
+    if (sub === "certainty_bag") {
+      var shell = buildShell("mode-prob", ["往摸球袋配球", "试摸观察频率", "判断事件可能性"], r.prompt, r);
+      var totalBalls = r.total_balls || 6;
+      var targetGoal = r.target_count;
+      var tName = r.target_name || "红球";
+      var oName = r.other_name || "蓝球";
+      var tColor = r.target_color || "#e05a47";
+      var oColor = r.other_color || "#4c9cd8";
+      var balls = []; // 'target' | 'other'
+      var trials = 0, hits = 0;
+
+      var svgWrap = Kit.h("div", { class: "dcl-svg-wrap" });
+      var freqRow = Kit.h("div", { class: "dcl-freq-bar", testid: "dcl-freq-bar" });
+      var statusPill = Kit.h("span", { class: "dcl-pill info", testid: "dcl-prob-readout" });
+      shell.arena.appendChild(svgWrap);
+      shell.arena.appendChild(freqRow);
+      shell.arena.appendChild(statusPill);
+
+      function countTarget() { return balls.filter(function (x) { return x === "target"; }).length; }
+
+      function drawBag() {
+        var svg = svgEl("svg", { viewBox: "0 0 560 170", role: "img", "aria-label": "概率摸球袋" });
+        // 袋身
+        svg.appendChild(svgEl("path", {
+          d: "M170,38 Q160,152 280,156 Q400,152 390,38 L360,22 L200,22 Z",
+          fill: "#fff9eb", stroke: "#c79a55", "stroke-width": 3.5
+        }));
+        svg.appendChild(svgEl("rect", { x: 205, y: 14, width: 150, height: 14, rx: 7, fill: "#e6b86a", stroke: "#a87930", "stroke-width": 2 }));
+
+        // 槽位与彩球
+        var cols = Math.min(6, totalBalls);
+        for (var i = 0; i < totalBalls; i++) {
+          var row = Math.floor(i / cols);
+          var col = i % cols;
+          var cx = 205 + col * 30 + (row % 2 ? 12 : 0);
+          var cy = 122 - row * 32;
+          if (i < balls.length) {
+            var isT = balls[i] === "target";
+            svg.appendChild(svgEl("circle", { cx: cx, cy: cy, r: 12, fill: isT ? tColor : oColor, stroke: "#fff", "stroke-width": 2 }));
+            svg.appendChild(svgEl("circle", { cx: cx - 3.5, cy: cy - 3.5, r: 3, fill: "rgba(255,255,255,.55)" }));
+          } else {
+            svg.appendChild(svgEl("circle", { cx: cx, cy: cy, r: 11, fill: "none", stroke: "#d4be96", "stroke-width": 1.6, "stroke-dasharray": "3,3" }));
+          }
+        }
+        // 右侧统计标签
+        var tCnt = countTarget();
+        svg.appendChild(svgEl("text", { x: 425, y: 60, "font-size": 13, "font-weight": 900, fill: "#3d2c19" }, "袋中总数：" + balls.length + "/" + totalBalls));
+        svg.appendChild(svgEl("text", { x: 425, y: 86, "font-size": 13, "font-weight": 800, fill: tColor }, tName + "：" + tCnt + " 个"));
+        svg.appendChild(svgEl("text", { x: 425, y: 112, "font-size": 13, "font-weight": 800, fill: oColor }, oName + "：" + (balls.length - tCnt) + " 个"));
+        svg.appendChild(svgEl("text", { x: 425, y: 138, "font-size": 12.5, "font-weight": 800, fill: "#5a462d" }, "理论概率：" + (balls.length === totalBalls ? fracStr(tCnt, totalBalls) : "待装满")));
+
+        svgWrap.innerHTML = "";
+        svgWrap.appendChild(svg);
+
+        var pct = trials > 0 ? Math.round((hits * 100) / trials) : 0;
+        freqRow.innerHTML = "";
+        freqRow.appendChild(Kit.h("span", { text: "试验 " + trials + " 次：" + tName + " " + hits + " 次 (" + pct + "%)" }));
+        var track = Kit.h("div", { class: "dcl-freq-track" });
+        var fill = Kit.h("div", { class: "dcl-freq-fill" });
+        fill.style.width = pct + "%";
+        track.appendChild(fill);
+        freqRow.appendChild(track);
+
+        var bagReady = (balls.length === totalBalls && tCnt === targetGoal);
+        activeState.bagCount = balls.length;
+        activeState.targetCount = tCnt;
+        activeState.trials = trials;
+        if (bagReady && trials >= 1) {
+          statusPill.className = "dcl-pill ok";
+          statusPill.textContent = "配球达标且完成 " + trials + " 次随机试验（命中率 " + pct + "%）！";
+          shell.unlock("随机摸球实验完成！请选出正确答案：");
+        } else if (bagReady) {
+          statusPill.className = "dcl-pill info";
+          statusPill.textContent = "已按要求配好 " + totalBalls + " 个球，点「试摸 1 次」或「连摸 20 次」验证！";
+          shell.setStep(1);
+        } else {
+          statusPill.className = "dcl-pill info";
+          statusPill.textContent = "需装满 " + totalBalls + " 个球（其中 " + tName + " " + targetGoal + " 个），可手动放球或点「按题目配球」";
+        }
+      }
+
+      function runTrials(times) {
+        if (balls.length < totalBalls) {
+          Kit.say("先装满 " + totalBalls + " 个球再开始试摸哦！", { text: "请先装满彩球袋！" });
+          return;
+        }
+        var tCnt = countTarget();
+        for (var i = 0; i < times; i++) {
+          trials += 1;
+          if (Math.random() < tCnt / totalBalls) hits += 1;
+        }
+        Kit.sfx.pop();
+        drawBag();
+      }
+
+      var addT = Kit.h("button", { class: "dbtn mini", type: "button", testid: "dcl-bag-add-target", text: "+1 " + tName });
+      addT.addEventListener("click", function () { if (balls.length < totalBalls) { balls.push("target"); Kit.sfx.tap(); drawBag(); } });
+      var addO = Kit.h("button", { class: "dbtn sky mini", type: "button", testid: "dcl-bag-add-other", text: "+1 " + oName });
+      addO.addEventListener("click", function () { if (balls.length < totalBalls) { balls.push("other"); Kit.sfx.tap(); drawBag(); } });
+      var presetBtn = Kit.h("button", { class: "dbtn gold", type: "button", testid: "dcl-bag-preset-btn", text: "按题目配球" });
+      presetBtn.addEventListener("click", function () {
+        balls = [];
+        for (var i = 0; i < totalBalls; i++) balls.push(i < targetGoal ? "target" : "other");
+        trials = 0; hits = 0;
+        Kit.sfx.tap();
+        drawBag();
+      });
+      var sim1 = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-sim-1-btn", text: "试摸 1 次" });
+      sim1.addEventListener("click", function () { runTrials(1); });
+      var sim20 = Kit.h("button", { class: "dbtn plum", type: "button", testid: "dcl-sim-20-btn", text: "连摸 20 次" });
+      sim20.addEventListener("click", function () { runTrials(20); });
+
+      shell.actionsEl.appendChild(addT);
+      shell.actionsEl.appendChild(addO);
+      shell.actionsEl.appendChild(presetBtn);
+      shell.actionsEl.appendChild(sim1);
+      shell.actionsEl.appendChild(sim20);
+      drawBag();
+      return;
+    }
+
+    if (sub === "spinner_paint") {
+      var shell2 = buildShell("mode-prob", ["点击扇区涂色", "试转观察频率", "写出最简概率"], r.prompt, r);
+      var sectors = r.sectors || 8;
+      var goalCnt = r.target_count;
+      var tColor2 = r.target_color || "#f3a833";
+      var tName2 = r.target_name || "中奖区";
+      var painted = [];
+      for (var s = 0; s < sectors; s++) painted.push(false);
+      var pointerDeg = 0;
+      var trials2 = 0, hits2 = 0;
+
+      var svgWrap2 = Kit.h("div", { class: "dcl-svg-wrap" });
+      var freqRow2 = Kit.h("div", { class: "dcl-freq-bar", testid: "dcl-freq-bar" });
+      var statusPill2 = Kit.h("span", { class: "dcl-pill info", testid: "dcl-prob-readout" });
+      shell2.arena.appendChild(svgWrap2);
+      shell2.arena.appendChild(freqRow2);
+      shell2.arena.appendChild(statusPill2);
+
+      function paintedCount() { return painted.filter(Boolean).length; }
+
+      function drawSpinner() {
+        var svg = svgEl("svg", { viewBox: "0 0 560 186", role: "img", "aria-label": "幸运概率转盘" });
+        var cx = 200, cy = 94, rad = 74;
+        for (var i = 0; i < sectors; i++) {
+          var a0 = (i * 2 * Math.PI) / sectors - Math.PI / 2;
+          var a1 = ((i + 1) * 2 * Math.PI) / sectors - Math.PI / 2;
+          var x0 = cx + rad * Math.cos(a0), y0 = cy + rad * Math.sin(a0);
+          var x1 = cx + rad * Math.cos(a1), y1 = cy + rad * Math.sin(a1);
+          var largeArc = (a1 - a0) > Math.PI ? 1 : 0;
+          var dPath = "M" + cx + "," + cy + " L" + x0.toFixed(1) + "," + y0.toFixed(1) + " A" + rad + "," + rad + " 0 " + largeArc + " 1 " + x1.toFixed(1) + "," + y1.toFixed(1) + " Z";
+          var path = svgEl("path", {
+            d: dPath,
+            fill: painted[i] ? tColor2 : "#f4f6fa",
+            stroke: "#4f6278", "stroke-width": 2, cursor: "pointer",
+            "data-testid": "dcl-sector-" + i
+          });
+          (function (idx) {
+            path.addEventListener("click", function () {
+              painted[idx] = !painted[idx];
+              trials2 = 0; hits2 = 0;
+              Kit.sfx.tap();
+              drawSpinner();
+            });
+          })(i);
+          svg.appendChild(path);
+
+          var am = (a0 + a1) / 2;
+          var tx = cx + rad * 0.64 * Math.cos(am), ty = cy + rad * 0.64 * Math.sin(am) + 4;
+          svg.appendChild(svgEl("text", { x: tx.toFixed(1), y: ty.toFixed(1), "text-anchor": "middle", "font-size": 11, "font-weight": 900, fill: painted[i] ? "#fff" : "#5a6b80", "pointer-events": "none" }, i + 1));
+        }
+
+        // 指针
+        var pr = (pointerDeg - 90) * Math.PI / 180;
+        var px = cx + (rad - 14) * Math.cos(pr), py = cy + (rad - 14) * Math.sin(pr);
+        svg.appendChild(svgEl("line", { x1: cx, y1: cy, x2: px.toFixed(1), y2: py.toFixed(1), stroke: "#c9382b", "stroke-width": 4.5, "stroke-linecap": "round" }));
+        svg.appendChild(svgEl("circle", { cx: cx, cy: cy, r: 9, fill: "#2f3d50", stroke: "#fff", "stroke-width": 2 }));
+
+        var pc = paintedCount();
+        svg.appendChild(svgEl("text", { x: 318, y: 52, "font-size": 13.5, "font-weight": 900, fill: "#2c3c52" }, "等分格数：共 " + sectors + " 格"));
+        svg.appendChild(svgEl("text", { x: 318, y: 80, "font-size": 13.5, "font-weight": 900, fill: "#b86b0d" }, "已涂" + tName2 + "：" + pc + " / " + sectors + " 格"));
+        svg.appendChild(svgEl("text", { x: 318, y: 108, "font-size": 13.5, "font-weight": 900, fill: "#1f6c40" }, "当前最简概率：" + fracStr(pc, sectors)));
+        svg.appendChild(svgEl("text", { x: 318, y: 136, "font-size": 12, "font-weight": 700, fill: "#596a7e" }, "点扇区涂色，再试转观察频率！"));
+
+        svgWrap2.innerHTML = "";
+        svgWrap2.appendChild(svg);
+
+        var pct = trials2 > 0 ? Math.round((hits2 * 100) / trials2) : 0;
+        var theoPct = Math.round((pc * 100) / sectors);
+        freqRow2.innerHTML = "";
+        freqRow2.appendChild(Kit.h("span", { text: "实测 " + trials2 + " 次：中 " + hits2 + " 次 (" + pct + "% ｜ 理论 " + theoPct + "%)" }));
+        var track = Kit.h("div", { class: "dcl-freq-track" });
+        var fill = Kit.h("div", { class: "dcl-freq-fill" });
+        fill.style.width = pct + "%";
+        track.appendChild(fill);
+        freqRow2.appendChild(track);
+
+        activeState.paintedCount = pc;
+        activeState.trials = trials2;
+        if (pc === goalCnt && trials2 >= 1) {
+          statusPill2.className = "dcl-pill ok";
+          statusPill2.textContent = "已涂好 " + pc + "/" + sectors + " 格并完成 " + trials2 + " 次试转！";
+          shell2.unlock("转盘涂色与随机试验完成！请选出正确答案：");
+        } else if (pc === goalCnt) {
+          statusPill2.className = "dcl-pill info";
+          statusPill2.textContent = "已涂好 " + pc + " 格！点「试转 1 次」或「连转 20 次」看频率逼近概率";
+          shell2.setStep(1);
+        } else {
+          statusPill2.className = "dcl-pill info";
+          statusPill2.textContent = "请把 " + goalCnt + " 格涂成" + tName2 + "（当前 " + pc + " 格）";
+        }
+      }
+
+      function spin(times) {
+        var pc = paintedCount();
+        for (var i = 0; i < times; i++) {
+          var land = Math.floor(Math.random() * sectors);
+          trials2 += 1;
+          if (painted[land]) hits2 += 1;
+          if (i === times - 1) pointerDeg = (land + 0.5) * (360 / sectors);
+        }
+        Kit.sfx.whoosh();
+        drawSpinner();
+      }
+
+      var paintBtn = Kit.h("button", { class: "dbtn gold", type: "button", testid: "dcl-paint-target-btn", text: "涂好 " + goalCnt + " 格" + tName2 });
+      paintBtn.addEventListener("click", function () {
+        for (var i = 0; i < sectors; i++) painted[i] = i < goalCnt;
+        trials2 = 0; hits2 = 0;
+        Kit.sfx.tap();
+        drawSpinner();
+      });
+      var sim1b = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-sim-1-btn", text: "试转 1 次" });
+      sim1b.addEventListener("click", function () { spin(1); });
+      var sim20b = Kit.h("button", { class: "dbtn plum", type: "button", testid: "dcl-sim-20-btn", text: "连转 20 次" });
+      sim20b.addEventListener("click", function () { spin(20); });
+
+      shell2.actionsEl.appendChild(paintBtn);
+      shell2.actionsEl.appendChild(sim1b);
+      shell2.actionsEl.appendChild(sim20b);
+      drawSpinner();
+      return;
+    }
+
+    // fair_game 公平裁判所
+    var shell3 = buildShell("mode-prob", ["查看双方格数", "连转对比胜率", "判定是否公平"], r.prompt, r);
+    var totalS = r.total_sectors || 8;
+    var aCnt = r.player_a_count;
+    var bCnt = r.player_b_count;
+    var nameA = r.player_a_name || "甲";
+    var nameB = r.player_b_name || "乙";
+    var trials3 = 0, winsA = 0, winsB = 0, ptr3 = 0;
+
+    var svgWrap3 = Kit.h("div", { class: "dcl-svg-wrap" });
+    var statusPill3 = Kit.h("span", { class: "dcl-pill info", testid: "dcl-prob-readout" });
+    shell3.arena.appendChild(svgWrap3);
+    shell3.arena.appendChild(statusPill3);
+
+    function drawFair() {
+      var svg = svgEl("svg", { viewBox: "0 0 560 186", role: "img", "aria-label": "公平性对比转盘" });
+      var cx = 175, cy = 94, rad = 72;
+      for (var i = 0; i < totalS; i++) {
+        var a0 = (i * 2 * Math.PI) / totalS - Math.PI / 2;
+        var a1 = ((i + 1) * 2 * Math.PI) / totalS - Math.PI / 2;
+        var x0 = cx + rad * Math.cos(a0), y0 = cy + rad * Math.sin(a0);
+        var x1 = cx + rad * Math.cos(a1), y1 = cy + rad * Math.sin(a1);
+        var fillC = i < aCnt ? "#4c9cd8" : (i < aCnt + bCnt ? "#e06d53" : "#dfe5ee");
+        var lblC = i < aCnt ? nameA : (i < aCnt + bCnt ? nameB : "平");
+        var dPath = "M" + cx + "," + cy + " L" + x0.toFixed(1) + "," + y0.toFixed(1) + " A" + rad + "," + rad + " 0 " + ((a1 - a0) > Math.PI ? 1 : 0) + " 1 " + x1.toFixed(1) + "," + y1.toFixed(1) + " Z";
+        svg.appendChild(svgEl("path", { d: dPath, fill: fillC, stroke: "#fff", "stroke-width": 2 }));
+        var am = (a0 + a1) / 2;
+        svg.appendChild(svgEl("text", { x: (cx + rad * 0.62 * Math.cos(am)).toFixed(1), y: (cy + rad * 0.62 * Math.sin(am) + 4).toFixed(1), "text-anchor": "middle", "font-size": 11, "font-weight": 900, fill: "#fff" }, lblC));
+      }
+      var pr = (ptr3 - 90) * Math.PI / 180;
+      svg.appendChild(svgEl("line", { x1: cx, y1: cy, x2: (cx + (rad - 14) * Math.cos(pr)).toFixed(1), y2: (cy + (rad - 14) * Math.sin(pr)).toFixed(1), stroke: "#2b3648", "stroke-width": 4.5, "stroke-linecap": "round" }));
+      svg.appendChild(svgEl("circle", { cx: cx, cy: cy, r: 8, fill: "#2b3648", stroke: "#fff", "stroke-width": 2 }));
+
+      // 右侧胜率柱对比
+      svg.appendChild(svgEl("text", { x: 290, y: 40, "font-size": 13, "font-weight": 900, fill: "#1f5885" }, nameA + "：" + aCnt + "/" + totalS + "（" + fracStr(aCnt, totalS) + "）｜ 胜 " + winsA + " 次"));
+      svg.appendChild(svgEl("rect", { x: 290, y: 48, width: 220, height: 18, rx: 9, fill: "#e6edf5" }));
+      svg.appendChild(svgEl("rect", { x: 290, y: 48, width: trials3 ? Math.round((winsA / trials3) * 220) : 0, height: 18, rx: 9, fill: "#4c9cd8" }));
+
+      svg.appendChild(svgEl("text", { x: 290, y: 100, "font-size": 13, "font-weight": 900, fill: "#9e3618" }, nameB + "：" + bCnt + "/" + totalS + "（" + fracStr(bCnt, totalS) + "）｜ 胜 " + winsB + " 次"));
+      svg.appendChild(svgEl("rect", { x: 290, y: 108, width: 220, height: 18, rx: 9, fill: "#f5e9e6" }));
+      svg.appendChild(svgEl("rect", { x: 290, y: 108, width: trials3 ? Math.round((winsB / trials3) * 220) : 0, height: 18, rx: 9, fill: "#e06d53" }));
+      svg.appendChild(svgEl("text", { x: 290, y: 152, "font-size": 12, "font-weight": 800, fill: "#4a3c29" }, "已实验 " + trials3 + " 次（规则公平条件：双方获胜概率相等）"));
+
+      svgWrap3.innerHTML = "";
+      svgWrap3.appendChild(svg);
+
+      activeState.trials = trials3;
+      if (trials3 >= 1) {
+        statusPill3.className = "dcl-pill ok";
+        statusPill3.textContent = "已完成 " + trials3 + " 次对比实验！" + nameA + " " + fracStr(aCnt, totalS) + " vs " + nameB + " " + fracStr(bCnt, totalS);
+        shell3.unlock("随机模拟实验完成！请根据双方概率作出公平性判断：");
+      } else {
+        statusPill3.className = "dcl-pill info";
+        statusPill3.textContent = "先点「连转 20 次」观察双方胜率差距！";
+      }
+    }
+
+    function spinFair(times) {
+      for (var i = 0; i < times; i++) {
+        var land = Math.floor(Math.random() * totalS);
+        trials3 += 1;
+        if (land < aCnt) winsA += 1;
+        else if (land < aCnt + bCnt) winsB += 1;
+        if (i === times - 1) ptr3 = (land + 0.5) * (360 / totalS);
+      }
+      shell3.setStep(1);
+      Kit.sfx.whoosh();
+      drawFair();
+    }
+
+    var f1 = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-sim-1-btn", text: "试转 1 次" });
+    f1.addEventListener("click", function () { spinFair(1); });
+    var f20 = Kit.h("button", { class: "dbtn plum", type: "button", testid: "dcl-sim-20-btn", text: "连转 20 次检验公平" });
+    f20.addEventListener("click", function () { spinFair(20); });
+    shell3.actionsEl.appendChild(f1);
+    shell3.actionsEl.appendChild(f20);
+    drawFair();
+  }
+
+  /* =========================================================================
+   * 3. venn_combo：容斥韦恩图与搭配计数树
+   * ========================================================================= */
+  function renderVennComboRound(r) {
+    var sub = r.subtype;
+
+    if (sub === "venn_place") {
+      var shell = buildShell("mode-venn", ["选中贴纸", "放入韦恩图区域", "验证容斥公式"], r.prompt, r);
+      var stickers = r.stickers || [];
+      var labelA = r.label_a || "A 圈";
+      var labelB = r.label_b || "B 圈";
+      var placed = {};
+      var selectedId = stickers.length ? stickers[0].id : null;
+
+      var stickerRow = Kit.h("div", { class: "dcl-stickers", testid: "dcl-stickers" });
+      var svgWrap = Kit.h("div", { class: "dcl-svg-wrap" });
+      var zoneRow = Kit.h("div", { class: "dcl-ctrl-row" });
+      var statusPill = Kit.h("span", { class: "dcl-pill info", testid: "dcl-venn-readout" });
+
+      shell.arena.appendChild(stickerRow);
+      shell.arena.appendChild(svgWrap);
+      shell.arena.appendChild(zoneRow);
+      shell.arena.appendChild(statusPill);
+
+      function nextUnplaced() {
+        for (var i = 0; i < stickers.length; i++) {
+          if (!placed[stickers[i].id]) return stickers[i].id;
+        }
+        return null;
+      }
+
+      function placeInto(zone) {
+        if (!selectedId) return;
+        var st = stickers.filter(function (s) { return s.id === selectedId; })[0];
+        if (!st) return;
+        if (st.region === zone) {
+          placed[st.id] = zone;
+          selectedId = nextUnplaced();
+          shell.setStep(1);
+          Kit.sfx.step(Object.keys(placed).length);
+          drawVennPlace();
+        } else {
+          Kit.sfx.soft();
+          statusPill.className = "dcl-pill warn";
+          statusPill.textContent = "再看线索：「" + st.name + "」" + st.clue + "，应该放进哪个区域呢？";
+        }
+      }
+
+      function drawVennPlace() {
+        stickerRow.innerHTML = "";
+        stickers.forEach(function (st) {
+          var isDone = !!placed[st.id];
+          var chip = Kit.h("button", {
+            class: "dcl-chip" + (isDone ? " placed" : (selectedId === st.id ? " active" : "")),
+            type: "button",
+            testid: "dcl-sticker-" + st.id,
+            text: st.name + "（" + st.clue + "）" + (isDone ? " ✓" : "")
+          });
+          chip.addEventListener("click", function () {
+            if (isDone) return;
+            selectedId = st.id;
+            Kit.sfx.tap();
+            drawVennPlace();
+          });
+          stickerRow.appendChild(chip);
+        });
+
+        var onlyA = [], both = [], onlyB = [], outside = [];
+        stickers.forEach(function (st) {
+          var z = placed[st.id];
+          if (z === "only_a") onlyA.push(st.name);
+          else if (z === "both") both.push(st.name);
+          else if (z === "only_b") onlyB.push(st.name);
+          else if (z === "outside") outside.push(st.name);
+        });
+
+        var svg = svgEl("svg", { viewBox: "0 0 560 182", role: "img", "aria-label": "双圈韦恩图" });
+        svg.appendChild(svgEl("rect", { x: 16, y: 10, width: 528, height: 162, rx: 16, fill: "#fffdf6", stroke: "#d9c29c", "stroke-width": 2, "stroke-dasharray": "5,4" }));
+        svg.appendChild(svgEl("circle", { cx: 226, cy: 96, r: 70, fill: "rgba(76,156,216,.28)", stroke: "#2d7bb6", "stroke-width": 2.8 }));
+        svg.appendChild(svgEl("circle", { cx: 334, cy: 96, r: 70, fill: "rgba(237,160,62,.30)", stroke: "#c47418", "stroke-width": 2.8 }));
+        svg.appendChild(svgEl("text", { x: 146, y: 34, "text-anchor": "middle", "font-size": 12.5, "font-weight": 900, fill: "#1f5885" }, labelA + " (" + (onlyA.length + both.length) + ")"));
+        svg.appendChild(svgEl("text", { x: 414, y: 34, "text-anchor": "middle", "font-size": 12.5, "font-weight": 900, fill: "#9e550c" }, labelB + " (" + (onlyB.length + both.length) + ")"));
+        svg.appendChild(svgEl("text", { x: 280, y: 42, "text-anchor": "middle", "font-size": 11.5, "font-weight": 900, fill: "#8f2c14" }, "重叠(" + both.length + ")"));
+
+        function appendStacked(xPos, list, color) {
+          var arr = list.length ? list : ["—"];
+          var startY = 98 - ((arr.length - 1) * 16) / 2;
+          arr.forEach(function (nm, idx) {
+            svg.appendChild(svgEl("text", { x: xPos, y: startY + idx * 16, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: color }, nm));
+          });
+        }
+        appendStacked(190, onlyA, "#1f496e");
+        appendStacked(280, both, "#8a220e");
+        appendStacked(370, onlyB, "#7c420a");
+        if (outside.length) {
+          svg.appendChild(svgEl("text", { x: 472, y: 154, "text-anchor": "middle", "font-size": 11.5, "font-weight": 800, fill: "#695642" }, "圈外：" + outside.join(" ")));
+        }
+
+        svgWrap.innerHTML = "";
+        svgWrap.appendChild(svg);
+
+        var placedCount = Object.keys(placed).length;
+        activeState.placedCount = placedCount;
+        var aCnt = onlyA.length + both.length;
+        var bCnt = onlyB.length + both.length;
+        var unionCnt = aCnt + bCnt - both.length;
+        if (placedCount === stickers.length) {
+          statusPill.className = "dcl-pill ok";
+          statusPill.textContent = "容斥验证：" + aCnt + " + " + bCnt + " - " + both.length + " = " + unionCnt + (outside.length ? "（圈外 " + outside.length + "）" : "");
+          shell.unlock("全部贴纸已归位！请根据韦恩图选出正确答案：");
+        } else {
+          statusPill.className = "dcl-pill info";
+          statusPill.textContent = "已放 " + placedCount + " / " + stickers.length + " 张，点下方区域按钮把选中的贴纸放入圈中！";
+        }
+      }
+
+      var zDefs = [
+        ["only_a", "仅" + labelA, "sky"],
+        ["both", "中间重叠（都参加）", "gold"],
+        ["only_b", "仅" + labelB, "plum"]
+      ];
+      if (stickers.some(function (s) { return s.region === "outside"; })) {
+        zDefs.push(["outside", "圈外（都不参加）", "paper"]);
+      }
+      zDefs.forEach(function (zd) {
+        var zb = Kit.h("button", { class: "dbtn " + zd[2] + " mini", type: "button", testid: "dcl-zone-" + zd[0], text: "放入：" + zd[1] });
+        zb.addEventListener("click", function () { placeInto(zd[0]); });
+        zoneRow.appendChild(zb);
+      });
+
+      var autoBtn = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-venn-auto-btn", text: "全部贴纸一键归位" });
+      autoBtn.addEventListener("click", function () {
+        stickers.forEach(function (st) { placed[st.id] = st.region; });
+        selectedId = null;
+        Kit.sfx.pop();
+        drawVennPlace();
+      });
+      shell.actionsEl.appendChild(autoBtn);
+      drawVennPlace();
+      return;
+    }
+
+    if (sub === "venn_formula") {
+      var shell2 = buildShell("mode-venn", ["观察分离两圈", "合拢重叠减重复", "算出容斥答案"], r.prompt, r);
+      var setA = r.set_a, setB = r.set_b, inter = r.intersection, outside = r.outside || 0;
+      var labelA2 = r.label_a || "A组", labelB2 = r.label_b || "B组";
+      var merged = false;
+
+      var svgWrap2 = Kit.h("div", { class: "dcl-svg-wrap" });
+      var statusPill2 = Kit.h("span", { class: "dcl-pill info", testid: "dcl-venn-readout" });
+      shell2.arena.appendChild(svgWrap2);
+      shell2.arena.appendChild(statusPill2);
+
+      function drawFormula() {
+        var svg = svgEl("svg", { viewBox: "0 0 560 176", role: "img", "aria-label": "容斥合拢演示" });
+        svg.appendChild(svgEl("rect", { x: 16, y: 10, width: 528, height: 156, rx: 16, fill: "#fffdf6", stroke: "#d9c29c", "stroke-width": 2 }));
+        var cxA = merged ? 225 : 175;
+        var cxB = merged ? 335 : 385;
+        svg.appendChild(svgEl("circle", { cx: cxA, cy: 90, r: 66, fill: "rgba(76,156,216,.30)", stroke: "#2d7bb6", "stroke-width": 3 }));
+        svg.appendChild(svgEl("circle", { cx: cxB, cy: 90, r: 66, fill: "rgba(237,160,62,.32)", stroke: "#c47418", "stroke-width": 3 }));
+
+        if (!merged) {
+          svg.appendChild(svgEl("text", { x: cxA, y: 86, "text-anchor": "middle", "font-size": 14, "font-weight": 900, fill: "#1f5885" }, labelA2 + " = " + setA));
+          svg.appendChild(svgEl("text", { x: cxB, y: 86, "text-anchor": "middle", "font-size": 14, "font-weight": 900, fill: "#9e550c" }, labelB2 + " = " + setB));
+          svg.appendChild(svgEl("text", { x: 280, y: 150, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#7a4e1e" }, "两圈直接相加会多算重叠区 " + inter + " 人！"));
+        } else {
+          var onlyA = setA - inter, onlyB = setB - inter, union = setA + setB - inter;
+          svg.appendChild(svgEl("text", { x: 186, y: 88, "text-anchor": "middle", "font-size": 13.5, "font-weight": 900, fill: "#1f5885" }, "仅" + labelA2 + " " + onlyA));
+          svg.appendChild(svgEl("text", { x: 280, y: 88, "text-anchor": "middle", "font-size": 14, "font-weight": 900, fill: "#a82d16" }, "重叠 " + inter));
+          svg.appendChild(svgEl("text", { x: 374, y: 88, "text-anchor": "middle", "font-size": 13.5, "font-weight": 900, fill: "#9e550c" }, "仅" + labelB2 + " " + onlyB));
+          svg.appendChild(svgEl("text", { x: 280, y: 152, "text-anchor": "middle", "font-size": 12.5, "font-weight": 900, fill: "#1f6c40" }, "并集 |A∪B| = " + setA + " + " + setB + " - " + inter + " = " + union + (outside ? " ｜ 圈外 = " + outside : "")));
+        }
+
+        svgWrap2.innerHTML = "";
+        svgWrap2.appendChild(svg);
+
+        activeState.merged = merged;
+        if (merged) {
+          statusPill2.className = "dcl-pill ok";
+          statusPill2.textContent = "双圈已合拢！减去重复计算的重叠区即可得出准确人数";
+          shell2.unlock("容斥关系已看清！请选择正确答案：");
+        } else {
+          statusPill2.className = "dcl-pill info";
+          statusPill2.textContent = "点下方「合拢双圈观察重叠区」直观推导容斥原理！";
+        }
+      }
+
+      var mergeBtn = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-venn-merge-btn", text: "合拢双圈观察重叠区" });
+      mergeBtn.addEventListener("click", function () { merged = true; shell2.setStep(1); Kit.sfx.pop(); drawFormula(); });
+      shell2.actionsEl.appendChild(mergeBtn);
+      drawFormula();
+      return;
+    }
+
+    // combo_tree 搭配计数树
+    var shell3 = buildShell("mode-venn", ["观察各组元素", "展开搭配树枝", "算出总方案数"], r.prompt, r);
+    var op = r.op || "mul";
+    var groups = r.groups || [];
+    var expanded = false;
+    var selectedPath = groups.map(function () { return 0; });
+
+    var svgWrap3 = Kit.h("div", { class: "dcl-svg-wrap" });
+    var statusPill3 = Kit.h("span", { class: "dcl-pill info", testid: "dcl-tree-readout" });
+    shell3.arena.appendChild(svgWrap3);
+    shell3.arena.appendChild(statusPill3);
+
+    function drawTree() {
+      var svg = svgEl("svg", { viewBox: "0 0 560 184", role: "img", "aria-label": "搭配计数树" });
+      var cols = groups.length;
+      var colX = groups.map(function (_, i) { return 78 + (i * 404) / Math.max(1, cols - 1); });
+
+      var nodePos = groups.map(function (g, gi) {
+        var items = g.items || [];
+        return items.map(function (txt, ii) {
+          var y = 42 + ((ii + 0.5) * 124) / items.length;
+          return { x: colX[gi], y: y, text: txt, gi: gi, ii: ii };
+        });
+      });
+
+      // 列标题
+      groups.forEach(function (g, gi) {
+        svg.appendChild(svgEl("text", { x: colX[gi], y: 20, "text-anchor": "middle", "font-size": 12.5, "font-weight": 900, fill: "#7a4412" }, g.label + " (" + g.items.length + ")"));
+      });
+
+      if (op === "mul") {
+        // 相邻层连线
+        for (var gi = 0; gi < cols - 1; gi++) {
+          nodePos[gi].forEach(function (a) {
+            nodePos[gi + 1].forEach(function (b) {
+              var isSel = selectedPath[gi] === a.ii && selectedPath[gi + 1] === b.ii;
+              if (expanded || isSel) {
+                svg.appendChild(svgEl("line", {
+                  x1: a.x + 36, y1: a.y, x2: b.x - 36, y2: b.y,
+                  stroke: isSel ? "#d45b3e" : "#80b892", "stroke-width": isSel ? 3 : 1.6, opacity: isSel ? 1 : 0.72
+                }));
+              }
+            });
+          });
+        }
+      } else {
+        // 分类加法：每类节点单独汇聚到终点“直达方案”
+        var endX = 486, endY = 104;
+        svg.appendChild(svgEl("rect", { x: endX - 36, y: endY - 18, width: 72, height: 36, rx: 12, fill: "#daf5e4", stroke: "#2d8554", "stroke-width": 2 }));
+        svg.appendChild(svgEl("text", { x: endX, y: endY + 4, "text-anchor": "middle", "font-size": 12, "font-weight": 900, fill: "#1a5a36" }, "直达终点"));
+        nodePos.forEach(function (colNodes, gi) {
+          colNodes.forEach(function (n) {
+            var nx = 86 + gi * 150;
+            n.x = nx;
+            if (expanded || n.ii === 0) {
+              svg.appendChild(svgEl("line", { x1: nx + 38, y1: n.y, x2: endX - 36, y2: endY, stroke: PALETTE[gi % PALETTE.length], "stroke-width": 1.8, opacity: 0.75 }));
+            }
+          });
+        });
+      }
+
+      nodePos.forEach(function (colNodes, gi) {
+        colNodes.forEach(function (n) {
+          var isSel = op === "mul" && selectedPath[gi] === n.ii;
+          var gEl = svgEl("g", { cursor: "pointer" });
+          gEl.addEventListener("click", function () {
+            selectedPath[gi] = n.ii;
+            Kit.sfx.tap();
+            drawTree();
+          });
+          gEl.appendChild(svgEl("rect", {
+            x: n.x - 36, y: n.y - 13, width: 72, height: 26, rx: 10,
+            fill: isSel ? "#fff0e6" : "#fffdf6", stroke: isSel ? "#d45b3e" : PALETTE[gi % PALETTE.length], "stroke-width": isSel ? 2.5 : 1.8
+          }));
+          gEl.appendChild(svgEl("text", { x: n.x, y: n.y + 4, "text-anchor": "middle", "font-size": 11.5, "font-weight": 800, fill: "#382716" }, n.text));
+          svg.appendChild(gEl);
+        });
+      });
+
+      svgWrap3.innerHTML = "";
+      svgWrap3.appendChild(svg);
+
+      var sizes = groups.map(function (g) { return g.items.length; });
+      var totalAns = op === "mul"
+        ? sizes.reduce(function (a, b) { return a * b; }, 1)
+        : sizes.reduce(function (a, b) { return a + b; }, 0);
+      activeState.expanded = expanded;
+      if (expanded) {
+        statusPill3.className = "dcl-pill ok";
+        statusPill3.textContent = (op === "mul" ? "分步乘法：" + sizes.join(" × ") : "分类加法：" + sizes.join(" + ")) + " = " + totalAns + " 种方案！";
+        shell3.unlock("全部搭配树枝已展开！请选出总方案数：");
+      } else {
+        statusPill3.className = "dcl-pill info";
+        statusPill3.textContent = "可点任意节点连线试搭，再点下方「展开全部搭配树枝」计数！";
+      }
+    }
+
+    var expBtn = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-tree-expand-btn", text: "展开全部搭配树枝" });
+    expBtn.addEventListener("click", function () { expanded = true; shell3.setStep(1); Kit.sfx.pop(); drawTree(); });
+    shell3.actionsEl.appendChild(expBtn);
+    drawTree();
+  }
+
+  /* =========================================================================
+   * 4. balance_game：天平找次品与必胜博弈沙盘
+   * ========================================================================= */
+  function renderBalanceGameRound(r) {
+    var sub = r.subtype;
+
+    if (sub === "find_fake_coin") {
+      var shell = buildShell("mode-balance", ["三分法放上托盘", "天平称量排除真币", "得出最少次数/次品"], r.prompt, r);
+      var totalCoins = r.total_coins || 9;
+      var fakeWeight = r.fake_weight || "lighter";
+      var fakeIdx = r.fake_index || Math.min(totalCoins, Math.max(1, Math.ceil(totalCoins * 0.7)));
+      var ask = r.ask || "locate_fake";
+      var minW = minWeighings(totalCoins);
+      var suspects = [];
+      for (var c = 1; c <= totalCoins; c++) suspects.push(c);
+      var placement = {}; // coinNum -> 'left' | 'right' | 'out'
+      var weighCount = 0;
+      var tilt = 0; // -12 left down, +12 right down, 0 balanced
+      var lastResultText = "把候选金币尽量均分成 3 份，左右两盘放同样多再称量！";
+
+      var svgWrap = Kit.h("div", { class: "dcl-svg-wrap" });
+      var coinsRow = Kit.h("div", { class: "dcl-coins", testid: "dcl-coins" });
+      var statusPill = Kit.h("span", { class: "dcl-pill info", testid: "dcl-balance-readout" });
+
+      shell.arena.appendChild(svgWrap);
+      shell.arena.appendChild(coinsRow);
+      shell.arena.appendChild(statusPill);
+
+      function leftCoins() { return suspects.filter(function (n) { return placement[n] === "left"; }); }
+      function rightCoins() { return suspects.filter(function (n) { return placement[n] === "right"; }); }
+      function outCoins() { return suspects.filter(function (n) { return placement[n] !== "left" && placement[n] !== "right"; }); }
+
+      function drawBalance() {
+        var lArr = leftCoins(), rArr = rightCoins(), oArr = outCoins();
+        var isNight = cfg && cfg.theme === "night";
+        var svg = svgEl("svg", { viewBox: "0 0 560 172", role: "img", "aria-label": "三分法黄金天平" });
+        // 底座与支架
+        svg.appendChild(svgEl("rect", { x: 222, y: 150, width: 116, height: 14, rx: 7, fill: "#8c6533" }));
+        svg.appendChild(svgEl("rect", { x: 274, y: 62, width: 12, height: 90, rx: 5, fill: "#c29248" }));
+        svg.appendChild(svgEl("polygon", { points: "280,48 268,66 292,66", fill: "#f0b94b" }));
+
+        // 横梁倾斜
+        var rad = (tilt * Math.PI) / 180;
+        var arm = 135;
+        var lx = 280 - arm * Math.cos(rad), ly = 62 - arm * Math.sin(rad);
+        var rx = 280 + arm * Math.cos(rad), ry = 62 + arm * Math.sin(rad);
+        svg.appendChild(svgEl("line", { x1: lx.toFixed(1), y1: ly.toFixed(1), x2: rx.toFixed(1), y2: ry.toFixed(1), stroke: isNight ? "#e5b762" : "#6f4b1f", "stroke-width": 7, "stroke-linecap": "round" }));
+
+        // 左托盘
+        svg.appendChild(svgEl("line", { x1: lx.toFixed(1), y1: ly.toFixed(1), x2: (lx - 26).toFixed(1), y2: (ly + 42).toFixed(1), stroke: isNight ? "#d9c290" : "#9e7a48", "stroke-width": 2 }));
+        svg.appendChild(svgEl("line", { x1: lx.toFixed(1), y1: ly.toFixed(1), x2: (lx + 26).toFixed(1), y2: (ly + 42).toFixed(1), stroke: isNight ? "#d9c290" : "#9e7a48", "stroke-width": 2 }));
+        svg.appendChild(svgEl("path", { d: "M" + (lx - 42).toFixed(1) + "," + (ly + 42).toFixed(1) + " Q" + lx.toFixed(1) + "," + (ly + 60).toFixed(1) + " " + (lx + 42).toFixed(1) + "," + (ly + 42).toFixed(1) + " Z", fill: "#4c9cd8", stroke: "#236291", "stroke-width": 2 }));
+        svg.appendChild(svgEl("text", { x: lx.toFixed(1), y: (ly + 36).toFixed(1), "text-anchor": "middle", "font-size": 12.5, "font-weight": 900, fill: isNight ? "#a8e0ff" : "#1f5885" }, "左盘 " + lArr.length + " 枚"));
+
+        // 右托盘
+        svg.appendChild(svgEl("line", { x1: rx.toFixed(1), y1: ry.toFixed(1), x2: (rx - 26).toFixed(1), y2: (ry + 42).toFixed(1), stroke: isNight ? "#d9c290" : "#9e7a48", "stroke-width": 2 }));
+        svg.appendChild(svgEl("line", { x1: rx.toFixed(1), y1: ry.toFixed(1), x2: (rx + 26).toFixed(1), y2: (ry + 42).toFixed(1), stroke: isNight ? "#d9c290" : "#9e7a48", "stroke-width": 2 }));
+        svg.appendChild(svgEl("path", { d: "M" + (rx - 42).toFixed(1) + "," + (ry + 42).toFixed(1) + " Q" + rx.toFixed(1) + "," + (ry + 60).toFixed(1) + " " + (rx + 42).toFixed(1) + "," + (ry + 42).toFixed(1) + " Z", fill: "#e06d53", stroke: "#9e3618", "stroke-width": 2 }));
+        svg.appendChild(svgEl("text", { x: rx.toFixed(1), y: (ry + 36).toFixed(1), "text-anchor": "middle", "font-size": 12.5, "font-weight": 900, fill: isNight ? "#ffc0a8" : "#9e3618" }, "右盘 " + rArr.length + " 枚"));
+
+        // 状态信息
+        svg.appendChild(svgEl("text", { x: 280, y: 20, "text-anchor": "middle", "font-size": 13, "font-weight": 900, fill: isNight ? "#fff0be" : "#4b3470" }, "已称 " + weighCount + " 次（理论最少 " + minW + " 次）｜ 剩余嫌疑：" + suspects.length + " 枚 ｜ 盘外：" + oArr.length + " 枚"));
+
+        svgWrap.innerHTML = "";
+        svgWrap.appendChild(svg);
+
+        // 金币按钮（<=12 枚逐枚展示，>12 枚展示分组摘要徽章避免手机端拥挤溢出）
+        coinsRow.innerHTML = "";
+        if (totalCoins <= 12) {
+          for (var i = 1; i <= totalCoins; i++) {
+            var isSusp = suspects.indexOf(i) >= 0;
+            var pos = placement[i] || "out";
+            var cls = "dcl-coin" + (!isSusp ? " safe" : (" suspect" + (pos === "left" ? " pan-left" : (pos === "right" ? " pan-right" : ""))));
+            var btn = Kit.h("button", {
+              class: cls, type: "button", testid: "dcl-coin-" + i,
+              text: i + (!isSusp ? "✓" : (pos === "left" ? "左" : (pos === "right" ? "右" : "")))
+            });
+            btn.disabled = !isSusp;
+            (function (coinNum) {
+              btn.addEventListener("click", function () {
+                var cur = placement[coinNum] || "out";
+                placement[coinNum] = cur === "out" ? "left" : (cur === "left" ? "right" : "out");
+                Kit.sfx.tap();
+                drawBalance();
+              });
+            })(i);
+            coinsRow.appendChild(btn);
+          }
+        } else {
+          coinsRow.appendChild(Kit.h("span", {
+            class: "dcl-pill info",
+            text: "共 " + totalCoins + " 枚金币（当前嫌疑 " + suspects.length + " 枚：左盘 " + lArr.length + " ｜ 右盘 " + rArr.length + " ｜ 盘外 " + oArr.length + "）"
+          }));
+        }
+
+        statusPill.textContent = lastResultText;
+        activeState.weighCount = weighCount;
+        activeState.suspects = suspects.slice();
+
+        if (ask === "locate_fake") {
+          if (suspects.length === 1) {
+            statusPill.className = "dcl-pill ok";
+            shell.unlock("仅用 " + weighCount + " 次称量锁定唯一次品：" + suspects[0] + "号！请选出答案：");
+          } else {
+            statusPill.className = "dcl-pill info";
+          }
+        } else {
+          if (weighCount >= 1) {
+            statusPill.className = "dcl-pill ok";
+            shell.unlock("已完成三分法称量验证（嫌疑从 " + totalCoins + " 枚骤降至 " + suspects.length + " 枚）！请选出正确答案：");
+          } else {
+            statusPill.className = "dcl-pill info";
+          }
+        }
+      }
+
+      var optBtn = Kit.h("button", { class: "dbtn gold", type: "button", testid: "dcl-split-opt-btn", text: "最优三分法分组" });
+      optBtn.addEventListener("click", function () {
+        if (suspects.length <= 1) return;
+        var sp = optimalTernarySplit(suspects.length);
+        placement = {};
+        for (var i = 0; i < suspects.length; i++) {
+          if (i < sp[0]) placement[suspects[i]] = "left";
+          else if (i < sp[0] + sp[1]) placement[suspects[i]] = "right";
+          else placement[suspects[i]] = "out";
+        }
+        lastResultText = "已按最优三分法摆盘：左 " + sp[0] + " 枚、右 " + sp[1] + " 枚、盘外 " + sp[2] + " 枚，点「开始称量」！";
+        Kit.sfx.tap();
+        drawBalance();
+      });
+
+      var weighBtn = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-weigh-btn", text: "开始天平称量" });
+      weighBtn.addEventListener("click", function () {
+        var lArr = leftCoins(), rArr = rightCoins(), oArr = outCoins();
+        if (lArr.length === 0 || rArr.length === 0 || lArr.length !== rArr.length) {
+          Kit.sfx.soft();
+          lastResultText = "天平左右两盘必须放同样数量的金币才能公平比较哦！";
+          drawBalance();
+          return;
+        }
+        weighCount += 1;
+        shell.setStep(1);
+        var inLeft = lArr.indexOf(fakeIdx) >= 0;
+        var inRight = rArr.indexOf(fakeIdx) >= 0;
+        if (inLeft) {
+          tilt = fakeWeight === "lighter" ? 12 : -12;
+          suspects = lArr.slice();
+          lastResultText = "第 " + weighCount + " 次：" + (fakeWeight === "lighter" ? "左盘翘起偏轻" : "左盘下沉偏重") + "！次品必在左盘 " + suspects.length + " 枚中！";
+        } else if (inRight) {
+          tilt = fakeWeight === "lighter" ? -12 : 12;
+          suspects = rArr.slice();
+          lastResultText = "第 " + weighCount + " 次：" + (fakeWeight === "lighter" ? "右盘翘起偏轻" : "右盘下沉偏重") + "！次品必在右盘 " + suspects.length + " 枚中！";
+        } else {
+          tilt = 0;
+          suspects = oArr.slice();
+          lastResultText = "第 " + weighCount + " 次：天平平衡！两盘全是真币，次品必在盘外 " + suspects.length + " 枚中！";
+        }
+        placement = {};
+        Kit.sfx.pop();
+        drawBalance();
+      });
+
+      var resetBtn = Kit.h("button", { class: "dbtn paper", type: "button", testid: "dcl-weigh-reset-btn", text: "重置金币" });
+      resetBtn.addEventListener("click", function () {
+        suspects = [];
+        for (var i = 1; i <= totalCoins; i++) suspects.push(i);
+        placement = {};
+        weighCount = 0;
+        tilt = 0;
+        lastResultText = "已重置全部金币，重新尝试三分法称量！";
+        Kit.sfx.tap();
+        drawBalance();
+      });
+
+      shell.actionsEl.appendChild(optBtn);
+      shell.actionsEl.appendChild(weighBtn);
+      shell.actionsEl.appendChild(resetBtn);
+      drawBalance();
+      return;
+    }
+
+    if (sub === "pigeonhole") {
+      var shell2 = buildShell("mode-balance", ["最不利均匀分配", "放入关键+1个", "见证抽屉必然溢出"], r.prompt, r);
+      var model = r.model || "at_least_in_drawer";
+      var drawers = model === "at_least_in_drawer" ? r.drawers : r.colors;
+      var itemsTotal = model === "at_least_in_drawer" ? r.items : (r.colors * (r.target_same - 1) + 1);
+      var perEven = model === "at_least_in_drawer" ? Math.floor((itemsTotal - 1) / drawers) : (r.target_same - 1);
+      var drawerCounts = [];
+      for (var d = 0; d < drawers; d++) drawerCounts.push(0);
+      var stage = 0; // 0 initial, 1 even filled, 2 overflow proven
+
+      var svgWrap2 = Kit.h("div", { class: "dcl-svg-wrap" });
+      var statusPill2 = Kit.h("span", { class: "dcl-pill info", testid: "dcl-pigeon-readout" });
+      shell2.arena.appendChild(svgWrap2);
+      shell2.arena.appendChild(statusPill2);
+
+      function drawPigeon() {
+        var svg = svgEl("svg", { viewBox: "0 0 560 166", role: "img", "aria-label": "抽屉原理实验台" });
+        var wBox = Math.min(96, Math.floor(490 / drawers) - 10);
+        var startX = (560 - (wBox + 10) * drawers + 10) / 2;
+        var mxCnt = Math.max.apply(null, drawerCounts);
+        for (var i = 0; i < drawers; i++) {
+          var bx = startX + i * (wBox + 10);
+          var isOverflow = stage === 2 && drawerCounts[i] === mxCnt;
+          svg.appendChild(svgEl("rect", {
+            x: bx, y: 36, width: wBox, height: 102, rx: 12,
+            fill: isOverflow ? "#ffe9df" : "#fffdf6",
+            stroke: isOverflow ? "#d95b3d" : "#937cd6", "stroke-width": isOverflow ? 3 : 2
+          }));
+          svg.appendChild(svgEl("text", { x: bx + wBox / 2, y: 26, "text-anchor": "middle", "font-size": 11.5, "font-weight": 900, fill: "#4b3470" }, (r.drawer_name || "抽屉") + (i + 1)));
+          var cnt = drawerCounts[i];
+          var showDots = Math.min(cnt, 9);
+          for (var k = 0; k < showDots; k++) {
+            var cx = bx + 16 + (k % 3) * ((wBox - 32) / 2);
+            var cy = 120 - Math.floor(k / 3) * 24;
+            svg.appendChild(svgEl("circle", { cx: cx, cy: cy, r: 8, fill: PALETTE[i % PALETTE.length], stroke: "#fff", "stroke-width": 1.5 }));
+          }
+          svg.appendChild(svgEl("text", { x: bx + wBox / 2, y: 156, "text-anchor": "middle", "font-size": 12.5, "font-weight": 900, fill: isOverflow ? "#b53016" : "#3c2a17" }, cnt + " 个"));
+        }
+        svgWrap2.innerHTML = "";
+        svgWrap2.appendChild(svg);
+
+        var sumNow = drawerCounts.reduce(function (a, b) { return a + b; }, 0);
+        activeState.stage = stage;
+        if (stage === 2) {
+          statusPill2.className = "dcl-pill ok";
+          statusPill2.textContent = "已放 " + sumNow + " 个！无论放哪格，必有抽屉达到 " + mxCnt + " 个！";
+          shell2.unlock("最不利原则验证完毕！请选出正确答案：");
+        } else if (stage === 1) {
+          statusPill2.className = "dcl-pill warn";
+          statusPill2.textContent = "已最不利均匀放了 " + sumNow + " 个，再点「放入关键 +1 个」见证必然重合！";
+          shell2.setStep(1);
+        } else {
+          statusPill2.className = "dcl-pill info";
+          statusPill2.textContent = "先点「最不利均匀放置」，看看尽量分散最多能放几个！";
+        }
+      }
+
+      var evenBtn = Kit.h("button", { class: "dbtn sky", type: "button", testid: "dcl-pigeon-even-btn", text: "1. 最不利均匀放置" });
+      evenBtn.addEventListener("click", function () {
+        if (model === "at_least_in_drawer") {
+          var rem = (itemsTotal - 1) % drawers;
+          for (var i = 0; i < drawers; i++) drawerCounts[i] = perEven + (i < rem ? 1 : 0);
+        } else {
+          for (var j = 0; j < drawers; j++) drawerCounts[j] = perEven;
+        }
+        stage = 1;
+        extraBtn.disabled = false;
+        Kit.sfx.tap();
+        drawPigeon();
+      });
+
+      var extraBtn = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-pigeon-extra-btn", text: "2. 放入关键 +1 个" });
+      extraBtn.disabled = true;
+      extraBtn.addEventListener("click", function () {
+        if (stage < 1) return;
+        drawerCounts[0] += 1;
+        stage = 2;
+        Kit.sfx.pop();
+        drawPigeon();
+      });
+
+      shell2.actionsEl.appendChild(evenBtn);
+      shell2.actionsEl.appendChild(extraBtn);
+      drawPigeon();
+      return;
+    }
+
+    // nim_take 报数取石子必胜博弈沙盘
+    var shell3 = buildShell("mode-balance", ["观察宝石总数", "按周期凑组分组", "锁定先手必胜手"], r.prompt, r);
+    var totalStones = r.total_stones || 10;
+    var maxTake = r.max_take || 2;
+    var period = maxTake + 1;
+    var remFirst = totalStones % period;
+    var grouped = false;
+    var takenPreview = 0;
+
+    var svgWrap3 = Kit.h("div", { class: "dcl-svg-wrap" });
+    var statusPill3 = Kit.h("span", { class: "dcl-pill info", testid: "dcl-nim-readout" });
+    shell3.arena.appendChild(svgWrap3);
+    shell3.arena.appendChild(statusPill3);
+
+    function drawNim() {
+      var isNight = cfg && cfg.theme === "night";
+      var svg = svgEl("svg", { viewBox: "0 0 560 162", role: "img", "aria-label": "报数取石子必胜博弈沙盘" });
+      var perRow = Math.min(totalStones, 10);
+      var rows = Math.ceil(totalStones / perRow);
+      for (var i = 0; i < totalStones; i++) {
+        var row = Math.floor(i / perRow), col = i % perRow;
+        var cx = 56 + col * 50;
+        var cy = rows === 1 ? 82 : (56 + row * 48);
+        var isTaken = i < takenPreview;
+        var grpIdx = grouped ? Math.floor((i - remFirst) / period) : -1;
+        var fill = isTaken ? "#ffd15c" : (grouped ? (i < remFirst ? "#e06d53" : PALETTE[(grpIdx + 1) % PALETTE.length]) : "#8d67c8");
+        svg.appendChild(svgEl("polygon", {
+          points: cx + "," + (cy - 15) + " " + (cx + 15) + "," + cy + " " + cx + "," + (cy + 15) + " " + (cx - 15) + "," + cy,
+          fill: fill, stroke: "#fff", "stroke-width": 2, opacity: isTaken ? 0.55 : 1
+        }));
+        svg.appendChild(svgEl("text", { x: cx, y: cy + 4, "text-anchor": "middle", "font-size": 11, "font-weight": 900, fill: "#fff" }, i + 1));
+      }
+      svg.appendChild(svgEl("text", { x: 280, y: 24, "text-anchor": "middle", "font-size": 13, "font-weight": 900, fill: isNight ? "#fff0be" : "#4b3470" }, "共 " + totalStones + " 颗宝石，每次可拿 1~" + maxTake + " 颗（凑组周期 = 1 + " + maxTake + " = " + period + "）"));
+      if (grouped) {
+        svg.appendChild(svgEl("text", { x: 280, y: 150, "text-anchor": "middle", "font-size": 13, "font-weight": 900, fill: isNight ? "#9ff2c4" : "#1f6c40" }, totalStones + " = " + remFirst + " + " + Math.floor(totalStones / period) + " 组 × " + period + " 颗"));
+      }
+      svgWrap3.innerHTML = "";
+      svgWrap3.appendChild(svg);
+
+      activeState.grouped = grouped;
+      if (grouped) {
+        statusPill3.className = "dcl-pill ok";
+        statusPill3.textContent = remFirst > 0
+          ? "先拿走前面 " + remFirst + " 颗余数，剩下每轮和对手凑 " + period + " 颗必胜！"
+          : "正好被 " + period + " 整除（余数为 0），后手每轮凑 " + period + " 颗必胜！";
+        shell3.unlock("凑组必胜规律已演示！请选出正确答案：");
+      } else {
+        statusPill3.className = "dcl-pill info";
+        statusPill3.textContent = "试拿 1~" + maxTake + " 颗，或点「按周期 " + period + " 凑组演示」看穿必胜秘诀！";
+      }
+    }
+
+    for (var k = 1; k <= maxTake; k++) {
+      (function (takeNum) {
+        var tb = Kit.h("button", { class: "dbtn paper mini", type: "button", testid: "dcl-nim-take-" + takeNum, text: "试拿 " + takeNum + " 颗" });
+        tb.addEventListener("click", function () {
+          takenPreview = takeNum;
+          shell3.setStep(1);
+          Kit.sfx.tap();
+          drawNim();
+        });
+        shell3.actionsEl.appendChild(tb);
+      })(k);
+    }
+
+    var grpBtn = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-nim-group-btn", text: "按周期 " + period + " 凑组演示" });
+    grpBtn.addEventListener("click", function () {
+      grouped = true;
+      takenPreview = remFirst;
+      shell3.setStep(1);
+      Kit.sfx.pop();
+      drawNim();
+    });
+    shell3.actionsEl.appendChild(grpBtn);
+    drawNim();
+  }
+
+  /* =========================================================================
+   * 回合分发、通关结算与 StageBridge 接入
+   * ========================================================================= */
+  function renderRound() {
+    if (!cfg || !cfg.rounds[roundIdx]) return;
+    var r = cfg.rounds[roundIdx];
+    if (cfg.mode === "chart_average") renderChartAverageRound(r);
+    else if (cfg.mode === "prob_spinner") renderProbSpinnerRound(r);
+    else if (cfg.mode === "venn_combo") renderVennComboRound(r);
+    else if (cfg.mode === "balance_game") renderBalanceGameRound(r);
+
+    Kit.emit("stage.progress", {
+      template: "data_chart_lab",
+      mode: cfg.mode,
+      step: roundIdx + 1,
+      total_steps: cfg.rounds.length
+    });
+    if (roundIdx === 0 && cfg.intro) {
+      Kit.speak(cfg.intro, "zh-CN");
+    }
+  }
+
+  function finishAll() {
+    if (completed) return;
+    completed = true;
+    stopAnim();
+    Kit.confetti(36);
+    Kit.sfx.ok();
+    Kit.progress(cfg.rounds.length, cfg.rounds.length);
+    var msg = cfg.takeaway || "太棒啦！全部统计概率与策略博弈实验都完成啦！";
+    Kit.speak(msg, "zh-CN");
+    run.finish({
+      template: "data_chart_lab",
+      mode: cfg.mode,
+      title: cfg.title,
+      rounds: cfg.rounds.length
+    });
+  }
+
+  function normalize(a) {
+    a = Kit.isObj(a) ? a : {};
+    var mode = MODE_DEFAULTS[a.mode] ? a.mode : "chart_average";
+    var def = MODE_DEFAULTS[mode];
+    var rounds = Kit.arr(a.rounds, 8).filter(Kit.isObj);
+    if (!rounds.length) {
+      rounds = [{
+        subtype: "average_level",
+        ask: "average",
+        unit: "个",
+        items: [
+          { label: "一队", value: 3, color: "#e06d53" },
+          { label: "二队", value: 7, color: "#4c9cd8" },
+          { label: "三队", value: 5, color: "#4ca96f" },
+          { label: "四队", value: 9, color: "#eda03e" }
+        ],
+        prompt: "把四支小队的积木移多补少拉平，平均每队有几个？",
+        answer: "6",
+        choices: ["5", "6", "7"],
+        formula: "(3 + 7 + 5 + 9) ÷ 4 = 6",
+        hint: "点「一键移多补少拉平」观察每队高度！",
+        explanation: "总数 24 个平均分给 4 队，每队正好 6 个！"
+      }];
+    }
+    return {
+      mode: mode,
+      title: Kit.str(a.title, def.title, 44),
+      theme: a.theme || "meadow",
+      intro: Kit.str(a.intro, def.intro, 160),
+      takeaway: Kit.str(a.takeaway, def.takeaway, 160),
+      rounds: rounds,
+      idleSec: a.idle_sec,
+      voice: a.voice !== false
+    };
+  }
+
+  function init(a) {
+    argsRaw = a;
+    stopAnim();
+    if (run) run.dispose();
+    cfg = normalize(a);
+    roundIdx = 0;
+    completed = false;
+    advancing = false;
+    activeState = {};
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    Kit.$("badge-text").textContent = cfg.title;
+    run = new Kit.Run("data_chart_lab", { idleSec: cfg.idleSec });
+
+    renderRound();
+
+    Kit.VoiceCall.on("transcript", function (tr) {
+      var txt = String((tr && tr.transcript) || "");
+      if (!txt || completed) return;
+      if (/重玩|再来一次/.test(txt)) { init(argsRaw || {}); return; }
+      if (/提示|帮帮我|怎么玩/.test(txt)) { act("show_hint", {}); return; }
+      if (/朗读|读一遍|念一遍/.test(txt)) { act("read_aloud", {}); }
+    });
+
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "data_chart_lab", mode: cfg.mode, rounds: cfg.rounds.length });
+  }
+
+  function act(action, p) {
+    if (!cfg) return;
+    if (action === "show_hint" || action === "highlight_steps") {
+      run.hint();
+      var r = cfg.rounds[roundIdx] || {};
+      var msg = r.hint || "先动手操作上方实验教具，观察结果后再选答案！";
+      Kit.say(msg, { text: msg, speak: true });
+      var primary = main.querySelector(".dcl-actions .dbtn:not(:disabled), .dcl-choice:not(:disabled)");
+      if (primary) { primary.classList.add("glow"); Kit.hop(primary); }
+    } else if (action === "read_aloud") {
+      var rb = main.querySelector('[data-testid="dcl-read-btn"]');
+      if (rb) rb.click();
+    } else if (action === "ai_comment" && p && p.text) {
+      var txt = String(p.text).slice(0, 120);
+      Kit.say(txt, { text: txt, speak: true });
+    } else if (action === "celebrate") {
+      Kit.confetti(28); Kit.sfx.ok(); Kit.flash("数据概率小大师！");
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  window.__dataChartLab = {
+    getState: function () {
+      return {
+        mode: cfg ? cfg.mode : null,
+        roundIdx: roundIdx,
+        totalRounds: cfg ? cfg.rounds.length : 0,
+        completed: completed,
+        roundState: Object.assign({}, activeState)
+      };
+    },
+    minWeighings: minWeighings,
+    optimalTernarySplit: optimalTernarySplit
+  };
+
+  Kit.chrome("统计概率与博弈工坊");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

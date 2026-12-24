@@ -203,9 +203,9 @@ def test_all_new_science_and_theater_lessons_have_multi_point_meta(client):
                 kps = meta.get("knowledge_points")
                 assert isinstance(kps, list) and len(kps) >= 2, f"{les['id']} 应包含多个知识点: {kps}"
                 assert all(k in cat_kps for k in kps), f"{les['id']} 存在未在权威总清单登记的知识点: {kps}"
-                if les.get("id", "").startswith("phys-"):
+                if les.get("id", "").startswith(("phys-", "life-", "body-", "astro-", "earth-", "eng-")):
                     assert meta.get("difficulty") in ("L3", "L4")
-                    assert meta.get("age_range") in ("8-9", "9-10", "10-11")
+                    assert meta.get("age_range") in ("7-8", "8-9", "9-10", "9-11", "10-11")
                 else:
                     assert meta.get("difficulty") in ("L1", "L2", "L3")
                     assert meta.get("age_range") == "4-5"

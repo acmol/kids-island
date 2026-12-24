@@ -1,0 +1,2482 @@
+{
+  "weeks": [
+    {
+      "week": 117,
+      "title": "生命与生态实验室 ① · 植物生长、磁极奥秘与食物网（G2/G5）",
+      "lessons": [
+        {
+          "id": "life-g2-plant-01",
+          "title": "种子发芽控制变量实验室",
+          "subtitle": "调节水分、温度与光照，探究种子萌发真正必需的条件！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade2_down"
+            ],
+            "age_range": "7-8",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "science.magnets_plant_organs",
+              "science.plant_growth_bloom"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "plant_eco_lab",
+              "plant_growth",
+              "germinate"
+            ]
+          },
+          "args": {
+            "lab": "plant_eco_lab",
+            "title": "种子发芽控制变量实验室",
+            "theme": "meadow",
+            "intro": "把绿豆种子种进培养盆，控制水分、光照和温度，看看怎样才能顺利发芽！",
+            "takeaway": "种子发芽需要适量水分、适宜温度和充足空气；没阳光的暗室里种子也能先发芽哦！",
+            "rounds": [
+              {
+                "subtype": "plant_growth",
+                "plant_stage": "germinate",
+                "init_env": {
+                  "water": "dry",
+                  "light": "dark",
+                  "temp": "cold"
+                },
+                "target_env": {
+                  "water": "proper",
+                  "light": "dark",
+                  "temp": "warm"
+                },
+                "expected_outcome": "sprouted",
+                "focus_organ": "seed",
+                "prompt": "在遮光暗室里，给绿豆种子提供「适量水」和「24℃适宜温度」，模拟看看种子能不能发芽？",
+                "answer": "能顺利萌发出芽，种子发芽不一定需要阳光",
+                "choices": [
+                  "能顺利萌发出芽，种子发芽不一定需要阳光",
+                  "完全不能发芽，必须暴晒才行",
+                  "立刻冻伤休眠"
+                ],
+                "hint": "保持遮光暗室，把水分设为适量水、温度设为24℃适宜，点击运行模拟！",
+                "explanation": "种子发芽靠自身储存的营养，必需适宜温度、适量水分和空气，暗处也能发芽！"
+              },
+              {
+                "subtype": "plant_growth",
+                "plant_stage": "germinate",
+                "init_env": {
+                  "water": "proper",
+                  "light": "sun",
+                  "temp": "warm"
+                },
+                "target_env": {
+                  "water": "flood",
+                  "light": "sun",
+                  "temp": "warm"
+                },
+                "expected_outcome": "rot",
+                "focus_organ": "root",
+                "prompt": "如果把种子完全浸在「涝水」里隔绝空气，即使温度适宜，会发生什么现象？",
+                "answer": "积水缺氧导致种子腐烂",
+                "choices": [
+                  "长得比普通种子快三倍",
+                  "积水缺氧导致种子腐烂",
+                  "立刻结出大果实"
+                ],
+                "hint": "把水分调成「涝水」再点运行模拟，观察种子变化！",
+                "explanation": "种子发芽呼吸需要充足空气，涝水隔绝空气会让种子腐烂！"
+              },
+              {
+                "subtype": "plant_growth",
+                "plant_stage": "germinate",
+                "init_env": {
+                  "water": "proper",
+                  "light": "sun",
+                  "temp": "warm"
+                },
+                "target_env": {
+                  "water": "proper",
+                  "light": "sun",
+                  "temp": "cold"
+                },
+                "expected_outcome": "frozen",
+                "focus_organ": "seed",
+                "prompt": "把喝饱水的种子放进「2℃低温」冰箱里，模拟结果说明温度对发芽有什么影响？",
+                "answer": "温度过低会冻伤休眠，发芽需要适宜温度",
+                "choices": [
+                  "温度过低会冻伤休眠，发芽需要适宜温度",
+                  "越冷发芽越快",
+                  "温度对发芽毫无影响"
+                ],
+                "hint": "把温度调到「2℃低温」点击运行模拟！",
+                "explanation": "过低温度会抑制种子酶的活性，种子发芽必须有适宜的温度！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "life-g2-plant-02",
+          "title": "植物六大器官与光合作用工坊",
+          "subtitle": "对比暗室黄化与阳光绿叶，认识根茎叶花果实种子六大器官！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade2_down"
+            ],
+            "age_range": "7-8",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "science.magnets_plant_organs",
+              "science.plant_growth_bloom"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "plant_eco_lab",
+              "plant_growth",
+              "photosynthesis"
+            ]
+          },
+          "args": {
+            "lab": "plant_eco_lab",
+            "title": "植物六大器官与光合作用工坊",
+            "theme": "meadow",
+            "intro": "小幼苗长出叶子啦！调好光照水分温度，看看叶片怎样进行神奇的光合作用！",
+            "takeaway": "绿色植物的根吸水、茎输导、叶在阳光下光合制造养分，花结果实孕育新种子！",
+            "rounds": [
+              {
+                "subtype": "plant_growth",
+                "plant_stage": "photosynthesis",
+                "init_env": {
+                  "water": "dry",
+                  "light": "dark",
+                  "temp": "warm"
+                },
+                "target_env": {
+                  "water": "proper",
+                  "light": "sun",
+                  "temp": "warm"
+                },
+                "expected_outcome": "thriving",
+                "focus_organ": "leaf",
+                "prompt": "给幼苗提供「适量水 + 充足阳光 + 24℃适宜温度」，绿叶在阳光下能完成什么作用？",
+                "answer": "进行光合作用制造养分并释放氧气",
+                "choices": [
+                  "进行光合作用制造养分并释放氧气",
+                  "叶片瞬间枯黄脱落",
+                  "根部不再吸收任何水分"
+                ],
+                "hint": "依次选中适量水、充足阳光、24℃适宜，点击运行植物生长模拟！",
+                "explanation": "绿叶利用阳光、水和二氧化碳进行光合作用，制造有机物并释放氧气！"
+              },
+              {
+                "subtype": "plant_growth",
+                "plant_stage": "photosynthesis",
+                "init_env": {
+                  "water": "proper",
+                  "light": "sun",
+                  "temp": "warm"
+                },
+                "target_env": {
+                  "water": "proper",
+                  "light": "dark",
+                  "temp": "warm"
+                },
+                "expected_outcome": "etiolated",
+                "focus_organ": "stem",
+                "prompt": "把长出叶子的幼苗一直关在「遮光暗室」里，茎叶会出现什么变化？",
+                "answer": "叶片发黄、茎细弱徒长，无法正常光合作用",
+                "choices": [
+                  "叶片变得更加翠绿厚实",
+                  "叶片发黄、茎细弱徒长，无法正常光合作用",
+                  "马上开出鲜艳大花"
+                ],
+                "hint": "保持适量水与24℃温度，把光照切到「遮光暗室」再运行模拟！",
+                "explanation": "没有阳光无法合成叶绿素和进行光合作用，幼苗会出现黄化徒长！"
+              },
+              {
+                "subtype": "plant_growth",
+                "plant_stage": "bloom",
+                "init_env": {
+                  "water": "proper",
+                  "light": "sun",
+                  "temp": "warm"
+                },
+                "target_env": {
+                  "water": "dry",
+                  "light": "sun",
+                  "temp": "warm"
+                },
+                "expected_outcome": "wilted",
+                "focus_organ": "root",
+                "prompt": "阳光充足但长期「缺水」，根无法吸水经茎输送到叶，植株会怎样？",
+                "answer": "叶片缺水萎蔫耷拉，无法茁壮开花结果",
+                "choices": [
+                  "叶片缺水萎蔫耷拉，无法茁壮开花结果",
+                  "花朵开得比浇水时更大",
+                  "水分会凭空从石头里生出"
+                ],
+                "hint": "把水分设为「缺水」，观察植株状态并选结论！",
+                "explanation": "植物根吸收土壤水分、经茎输送到叶花果实，缺水会让整株萎蔫！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "life-g2-magnet-03",
+          "title": "磁铁南北极相吸相斥探秘台",
+          "subtitle": "翻转条形磁铁 N 极与 S 极，亲手实测同极相斥与异极相吸！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade2_down"
+            ],
+            "age_range": "7-8",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "science.magnets_plant_organs",
+              "science.materials_properties"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "plant_eco_lab",
+              "magnet_explore",
+              "poles"
+            ]
+          },
+          "args": {
+            "lab": "plant_eco_lab",
+            "title": "磁铁南北极相吸相斥探秘台",
+            "theme": "ocean",
+            "intro": "每块磁铁都有北极 N 和南极 S！翻转磁极靠近试试，看它们是拥抱还是弹开！",
+            "takeaway": "磁铁具有同极互相排斥、异极互相吸引的规律，指南针就是利用磁极指极性工作的！",
+            "rounds": [
+              {
+                "subtype": "magnet_explore",
+                "magnet_task": "poles",
+                "init_left_pole": "N",
+                "init_right_pole": "S",
+                "target_left_pole": "N",
+                "target_right_pole": "N",
+                "expected_interaction": "repel",
+                "prompt": "把两块磁铁的「N极」对「N极」相对靠近实测，会出现什么物理现象？",
+                "answer": "同极互相排斥，两块磁铁弹开",
+                "choices": [
+                  "同极互相排斥，两块磁铁弹开",
+                  "紧紧吸在一起拉不开",
+                  "完全没有任何磁力作用"
+                ],
+                "hint": "把左端和右端都选成 N 极，再点击「靠近磁极实测」！",
+                "explanation": "N 极与 N 极属于同名磁极，靠近时会彼此产生推力、同极相斥！"
+              },
+              {
+                "subtype": "magnet_explore",
+                "magnet_task": "poles",
+                "init_left_pole": "N",
+                "init_right_pole": "N",
+                "target_left_pole": "N",
+                "target_right_pole": "S",
+                "expected_interaction": "attract",
+                "prompt": "翻转右磁铁让「N极」对「S极」相对靠近，两块磁铁会怎么运动？",
+                "answer": "异极互相吸引，咔嗒吸在一起",
+                "choices": [
+                  "猛烈弹开飞走",
+                  "异极互相吸引，咔嗒吸在一起",
+                  "静止不动"
+                ],
+                "hint": "左边选 N 极、右边选 S 极，点击「靠近磁极实测」！",
+                "explanation": "N 极与 S 极是异名磁极，靠近时异极相吸并牢牢吸合！"
+              },
+              {
+                "subtype": "magnet_explore",
+                "magnet_task": "poles",
+                "init_left_pole": "N",
+                "init_right_pole": "S",
+                "target_left_pole": "S",
+                "target_right_pole": "S",
+                "expected_interaction": "repel",
+                "prompt": "如果把两块磁铁的「S极」对「S极」相对靠近，结果和 N 对 N 一样吗？",
+                "answer": "一样，同为 S 极依然同极相斥弹开",
+                "choices": [
+                  "不一样，S 极对 S 极会相吸",
+                  "一样，同为 S 极依然同极相斥弹开",
+                  "磁铁会立刻失去磁性"
+                ],
+                "hint": "两边都切到 S 极，点击「靠近磁极实测」验证！",
+                "explanation": "无论是 N-N 还是 S-S，只要是相同磁极就一定互相排斥！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "life-g2-magnet-04",
+          "title": "磁力检测台：铁镍与非磁材辨识",
+          "subtitle": "把铁钉、回形针、铜丝、铝罐、木块靠近磁铁，破除金属全吸误区！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade2_down"
+            ],
+            "age_range": "7-8",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "science.magnets_plant_organs",
+              "science.materials_properties"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "plant_eco_lab",
+              "magnet_explore",
+              "materials"
+            ]
+          },
+          "args": {
+            "lab": "plant_eco_lab",
+            "title": "磁力检测台：铁镍与非磁材辨识",
+            "theme": "ocean",
+            "intro": "磁铁能吸住所有金属吗？快把铜丝、铝罐、铁钉和木块挨个靠近磁铁测一测！",
+            "takeaway": "磁铁只能吸引铁、钴、镍等铁磁性材料，铜、铝、木头、塑料和玻璃都不会被磁铁吸住！",
+            "rounds": [
+              {
+                "subtype": "magnet_explore",
+                "magnet_task": "materials",
+                "magnet_items": [
+                  "iron_nail",
+                  "steel_clip",
+                  "wood_block",
+                  "plastic_cap"
+                ],
+                "goal": "find_magnetic",
+                "expected_items": [
+                  "iron_nail",
+                  "steel_clip"
+                ],
+                "prompt": "把铁钉、钢回形针、木块和塑料盖分别靠近磁铁测试，哪些会被吸住？",
+                "answer": "铁钉和钢回形针（含铁磁性金属）",
+                "choices": [
+                  "铁钉和钢回形针（含铁磁性金属）",
+                  "木块和塑料盖",
+                  "四样东西全都被吸住"
+                ],
+                "hint": "点击至少两种物品靠近磁铁，观察哪些咔嗒被吸住！",
+                "explanation": "铁钉与钢回形针含铁，属于铁磁性材料，会被磁铁牢牢吸住！"
+              },
+              {
+                "subtype": "magnet_explore",
+                "magnet_task": "materials",
+                "magnet_items": [
+                  "nickel_coin",
+                  "copper_wire",
+                  "aluminum_can",
+                  "glass_marble"
+                ],
+                "goal": "find_magnetic",
+                "expected_items": [
+                  "nickel_coin"
+                ],
+                "prompt": "铜丝和铝罐都是金属，它们能被磁铁吸住吗？实测找出唯一被吸住的物品！",
+                "answer": "只有镍币被吸住，铜丝和铝罐不被磁铁吸引",
+                "choices": [
+                  "所有金属都能被磁铁吸住",
+                  "只有镍币被吸住，铜丝和铝罐不被磁铁吸引",
+                  "玻璃珠磁力最强"
+                ],
+                "hint": "依次点击镍币、铜丝和铝罐靠近磁铁，看清铜铝其实不被吸！",
+                "explanation": "不是所有金属都能被磁铁吸！磁铁主要吸引铁、钴、镍，铜和铝属于非铁磁金属！"
+              },
+              {
+                "subtype": "magnet_explore",
+                "magnet_task": "materials",
+                "magnet_items": [
+                  "iron_nail",
+                  "copper_wire",
+                  "wood_block",
+                  "plastic_cap"
+                ],
+                "goal": "find_non_magnetic",
+                "expected_items": [
+                  "copper_wire",
+                  "wood_block",
+                  "plastic_cap"
+                ],
+                "prompt": "把铁钉混在铜丝、木块和塑料盖中，用磁铁一扫，哪些物品会留在原地？",
+                "answer": "铜丝、木块和塑料盖（非铁磁材料）",
+                "choices": [
+                  "铜丝、木块和塑料盖（非铁磁材料）",
+                  "只有铁钉留在原地",
+                  "全部被磁铁吸走"
+                ],
+                "hint": "测一测铁钉和铜丝/木块，区分哪几样不会被磁铁吸走！",
+                "explanation": "利用磁铁只吸铁钴镍的特性，可以快速把铁制品从铜丝、木块和塑料中分选出来！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "life-g5-foodweb-05",
+          "title": "草原与池塘食物链能量连线台",
+          "subtitle": "按被吃者指向捕食者的能量流向，亲手连接完整生态食物链！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.landforms_water_cycle_foodweb",
+              "science.space_rockets_eco"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "plant_eco_lab",
+              "food_web",
+              "build_chain"
+            ]
+          },
+          "args": {
+            "lab": "plant_eco_lab",
+            "title": "草原与池塘食物链能量连线台",
+            "theme": "meadow",
+            "intro": "在草原、池塘和农田里，能量沿着食物链一级级传递！按正确方向连接它们吧！",
+            "takeaway": "每条食物链都从绿色植物生产者开始，箭头永远从被吃者指向捕食者，代表能量流动方向！",
+            "rounds": [
+              {
+                "subtype": "food_web",
+                "eco_task": "build_chain",
+                "habitat": "grassland",
+                "species_pool": [
+                  "fox",
+                  "grass",
+                  "eagle",
+                  "rabbit"
+                ],
+                "expected_chain": [
+                  "grass",
+                  "rabbit",
+                  "fox",
+                  "eagle"
+                ],
+                "prompt": "构建草原食物链：请按「能量流动方向（被吃者→捕食者）」依次连接青草、野兔、狐狸和老鹰！",
+                "answer": "青草 → 野兔 → 狐狸 → 老鹰",
+                "choices": [
+                  "老鹰 → 狐狸 → 野兔 → 青草",
+                  "青草 → 野兔 → 狐狸 → 老鹰",
+                  "野兔 → 青草 → 老鹰 → 狐狸"
+                ],
+                "hint": "食物链一定从绿色植物「青草」开始，箭头指向吃它的动物！",
+                "explanation": "青草是生产者，野兔吃草、狐狸吃兔、老鹰捕狐，能量沿 青草→野兔→狐狸→老鹰 传递！"
+              },
+              {
+                "subtype": "food_web",
+                "eco_task": "build_chain",
+                "habitat": "pond",
+                "species_pool": [
+                  "heron",
+                  "fish",
+                  "algae",
+                  "shrimp"
+                ],
+                "expected_chain": [
+                  "algae",
+                  "shrimp",
+                  "fish",
+                  "heron"
+                ],
+                "prompt": "构建湿地池塘食物链：请从水生生产者开始，依次连通水藻、小虾、小鱼和白鹭！",
+                "answer": "水藻 → 小虾 → 小鱼 → 白鹭",
+                "choices": [
+                  "水藻 → 小虾 → 小鱼 → 白鹭",
+                  "白鹭 → 小鱼 → 小虾 → 水藻",
+                  "小虾 → 水藻 → 白鹭 → 小鱼"
+                ],
+                "hint": "先点水生绿色生产者「水藻」，再依次点吃它的消费者！",
+                "explanation": "水藻进行光合作用制造能量，经小虾、小鱼逐级流向湿地鸟类白鹭！"
+              },
+              {
+                "subtype": "food_web",
+                "eco_task": "build_chain",
+                "habitat": "farmland",
+                "species_pool": [
+                  "snake",
+                  "locust",
+                  "crop",
+                  "frog"
+                ],
+                "expected_chain": [
+                  "crop",
+                  "locust",
+                  "frog",
+                  "snake"
+                ],
+                "prompt": "构建农田生态食物链：按能量流向连接水稻、蝗虫、青蛙和青蛇！",
+                "answer": "水稻 → 蝗虫 → 青蛙 → 青蛇",
+                "choices": [
+                  "青蛇 → 青蛙 → 蝗虫 → 水稻",
+                  "水稻 → 蝗虫 → 青蛙 → 青蛇",
+                  "蝗虫 → 青蛇 → 水稻 → 青蛙"
+                ],
+                "hint": "农田里的生产者是「水稻」，接着是吃水稻的蝗虫、捕虫的青蛙和青蛇！",
+                "explanation": "水稻是生产者，保护青蛙能有效控制蝗虫数量、维护农田生态平衡！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "life-g5-foodweb-06",
+          "title": "生态食物网扰动与平衡仿真舱",
+          "subtitle": "模拟移走天敌或生产者，实时观测食物网种群连锁震荡！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.landforms_water_cycle_foodweb",
+              "science.space_rockets_eco"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "plant_eco_lab",
+              "food_web",
+              "perturb"
+            ]
+          },
+          "args": {
+            "lab": "plant_eco_lab",
+            "title": "生态食物网扰动与平衡仿真舱",
+            "theme": "forest",
+            "intro": "如果森林里突然没有了狼，或者池塘里没了水藻，整个生态系统会发生什么连锁反应？",
+            "takeaway": "生态食物网牵一发而动全身：移走天敌会让猎物短期暴增，移走生产者更会导致全网崩溃！",
+            "rounds": [
+              {
+                "subtype": "food_web",
+                "eco_task": "perturb",
+                "habitat": "grassland",
+                "web_edges": [
+                  [
+                    "grass",
+                    "rabbit"
+                  ],
+                  [
+                    "grass",
+                    "deer"
+                  ],
+                  [
+                    "rabbit",
+                    "wolf"
+                  ],
+                  [
+                    "deer",
+                    "wolf"
+                  ]
+                ],
+                "perturb_species": "wolf",
+                "perturb_action": "remove",
+                "watch_species": "rabbit",
+                "expected_effect": "increase",
+                "prompt": "在草原食物网中点击模拟「移走灰狼」，失去天敌的野兔和梅花鹿数量短期会怎样变化？",
+                "answer": "短期内迅速激增，随后过度啃食牧草破坏生态",
+                "choices": [
+                  "短期内迅速激增，随后过度啃食牧草破坏生态",
+                  "野兔立刻全部消失",
+                  "草原生态完全不受任何影响"
+                ],
+                "hint": "点击「模拟移走灰狼」按钮，观察野兔与梅花鹿柱状图飙升！",
+                "explanation": "移走顶级捕食者灰狼后，野兔与鹿失去天敌制约短期激增，会过度啃食草地导致草原退化！"
+              },
+              {
+                "subtype": "food_web",
+                "eco_task": "perturb",
+                "habitat": "pond",
+                "web_edges": [
+                  [
+                    "algae",
+                    "shrimp"
+                  ],
+                  [
+                    "shrimp",
+                    "fish"
+                  ],
+                  [
+                    "fish",
+                    "heron"
+                  ]
+                ],
+                "perturb_species": "algae",
+                "perturb_action": "remove",
+                "watch_species": "fish",
+                "expected_effect": "decrease",
+                "prompt": "如果水体污染导致池塘生产者「水藻」大量消失，小虾、小鱼和白鹭会怎样？",
+                "answer": "所有消费者因失去能量源头而纷纷锐减",
+                "choices": [
+                  "小鱼和白鹭数量反而暴增",
+                  "所有消费者因失去能量源头而纷纷锐减",
+                  "只有水藻受影响，小鱼不受影响"
+                ],
+                "hint": "点击「模拟移走水藻」，看整张柱状图是不是全线下降！",
+                "explanation": "绿色植物生产者是生态系统的能量基石，一旦消失所有消费者都会断粮锐减！"
+              },
+              {
+                "subtype": "food_web",
+                "eco_task": "perturb",
+                "habitat": "farmland",
+                "web_edges": [
+                  [
+                    "crop",
+                    "locust"
+                  ],
+                  [
+                    "locust",
+                    "frog"
+                  ],
+                  [
+                    "frog",
+                    "snake"
+                  ]
+                ],
+                "perturb_species": "frog",
+                "perturb_action": "remove",
+                "watch_species": "locust",
+                "expected_effect": "increase",
+                "prompt": "如果人类过度捕捉农田里的「青蛙」，蝗虫和青蛇的数量短期会如何变化？",
+                "answer": "蝗虫激增危害水稻，以蛙为食的青蛇减少",
+                "choices": [
+                  "蝗虫激增危害水稻，以蛙为食的青蛇减少",
+                  "蝗虫全部消失，水稻大丰收",
+                  "青蛇数量暴增十倍"
+                ],
+                "hint": "点击「模拟移走青蛙」，对比蝗虫和青蛇柱状图的一升一降！",
+                "explanation": "青蛙是蝗虫的天敌、青蛇的食物，移走青蛙会让蝗虫激增而青蛇减少！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 118,
+      "title": "人体与生命图谱台 ② · 呼吸消化营养与动物周期（G3/G4）",
+      "lessons": [
+        {
+          "id": "body-g3-life-01",
+          "title": "蚕宝宝与蝴蝶：完全变态发育台",
+          "subtitle": "按先后顺序点亮卵→幼虫→蛹→成虫四阶段，揭秘完全变态发育！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "science.animal_lifecycle_moon_phases",
+              "science.insect_metamorphosis"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "body_lifecycle_lab",
+              "animal_lifecycle",
+              "complete_metamorphosis"
+            ]
+          },
+          "args": {
+            "lab": "body_lifecycle_lab",
+            "title": "蚕宝宝与蝴蝶：完全变态发育台",
+            "theme": "meadow",
+            "intro": "养蚕宝宝太有趣啦！按成长先后顺序排好家蚕和蝴蝶的生命圆盘吧！",
+            "takeaway": "家蚕和蝴蝶一生都经历「卵→幼虫→蛹→成虫」四个形态差异巨大的阶段，叫做完全变态发育！",
+            "rounds": [
+              {
+                "subtype": "animal_lifecycle",
+                "animal": "silkworm",
+                "expected_stages": [
+                  "egg",
+                  "larva",
+                  "pupa",
+                  "adult"
+                ],
+                "metamorphosis_kind": "complete_metamorphosis",
+                "prompt": "按正确生长顺序点亮「家蚕」生命周期圆盘，家蚕一生共经历哪四个阶段？",
+                "answer": "蚕卵 → 幼虫(蚕宝宝) → 蚕蛹(结茧) → 蚕蛾(成虫)",
+                "choices": [
+                  "蚕卵 → 幼虫(蚕宝宝) → 蚕蛹(结茧) → 蚕蛾(成虫)",
+                  "蚕卵 → 蚕蛹 → 幼虫 → 蚕蛾",
+                  "幼虫 → 蚕卵 → 蚕蛾 → 蚕蛹"
+                ],
+                "hint": "从最初的「卵」开始，接着是吃桑叶的幼虫、结茧变成蛹、最后羽化成虫！",
+                "explanation": "家蚕一生依次经过卵、幼虫、蛹、成虫四个阶段，属于完全变态发育！"
+              },
+              {
+                "subtype": "animal_lifecycle",
+                "animal": "butterfly",
+                "expected_stages": [
+                  "egg",
+                  "larva",
+                  "pupa",
+                  "adult"
+                ],
+                "metamorphosis_kind": "complete_metamorphosis",
+                "prompt": "拼好「蝴蝶」的生命周期圆盘！毛毛虫要经过哪个关键过渡阶段才能变成蝴蝶？",
+                "answer": "必须经历「蛹」阶段，属于完全变态发育",
+                "choices": [
+                  "毛毛虫直接长出翅膀，不经历蛹期",
+                  "必须经历「蛹」阶段，属于完全变态发育",
+                  "先变成虫再产下蛹"
+                ],
+                "hint": "依次点击 卵 → 幼虫 → 蛹/茧 → 成虫 点亮蝴蝶圆盘！",
+                "explanation": "蝴蝶与家蚕一样，幼虫化蛹并在蛹内发生彻底形态重组后破茧成蝶！"
+              },
+              {
+                "subtype": "animal_lifecycle",
+                "animal": "silkworm",
+                "expected_stages": [
+                  "egg",
+                  "larva",
+                  "pupa",
+                  "adult"
+                ],
+                "metamorphosis_kind": "complete_metamorphosis",
+                "prompt": "再次组装家蚕发育图谱：家蚕在哪个阶段大量啃食桑叶并多次蜕皮长大？",
+                "answer": "幼虫阶段（蚕宝宝时期）",
+                "choices": [
+                  "蚕卵阶段",
+                  "幼虫阶段（蚕宝宝时期）",
+                  "蚕蛹阶段"
+                ],
+                "hint": "依次点亮 卵→幼虫→蛹→成虫，回想哪个阶段最爱吃桑叶！",
+                "explanation": "家蚕在幼虫期大量进食桑叶、蜕皮四次积累营养，为吐丝结茧化蛹做准备！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "body-g3-life-02",
+          "title": "蝗虫、青蛙与鸟兽：多元生命周期",
+          "subtitle": "对比不完全变态、两栖变态、卵生鸟类与胎生哺乳类的成长差异！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "science.animal_lifecycle_moon_phases",
+              "science.insect_metamorphosis"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "body_lifecycle_lab",
+              "animal_lifecycle",
+              "compare"
+            ]
+          },
+          "args": {
+            "lab": "body_lifecycle_lab",
+            "title": "蝗虫、青蛙与鸟兽：多元生命周期",
+            "theme": "forest",
+            "intro": "是不是所有动物都有蛹期？快把蝗虫、青蛙、小鸡和小猫的成长圆盘排好比一比！",
+            "takeaway": "蝗虫不完全变态无蛹期，青蛙两栖变态，鸟类卵生，哺乳动物胎生并靠乳汁哺育幼崽！",
+            "rounds": [
+              {
+                "subtype": "animal_lifecycle",
+                "animal": "locust",
+                "expected_stages": [
+                  "egg",
+                  "nymph",
+                  "adult"
+                ],
+                "metamorphosis_kind": "incomplete_metamorphosis",
+                "prompt": "排好「蝗虫」生命周期圆盘，对比家蚕，蝗虫的不完全变态发育少了哪个阶段？",
+                "answer": "没有「蛹」期，只有卵 → 若虫 → 成虫三阶段",
+                "choices": [
+                  "没有「卵」期",
+                  "没有「蛹」期，只有卵 → 若虫 → 成虫三阶段",
+                  "没有「成虫」期"
+                ],
+                "hint": "依次点击 卵 → 若虫 → 成虫，看看是不是只有 3 个阶段！",
+                "explanation": "蝗虫若虫外形已与成虫相似，不经历蛹期，属于不完全变态发育！"
+              },
+              {
+                "subtype": "animal_lifecycle",
+                "animal": "frog",
+                "expected_stages": [
+                  "egg",
+                  "tadpole",
+                  "froglet",
+                  "adult_frog"
+                ],
+                "metamorphosis_kind": "amphibian_metamorphosis",
+                "prompt": "组装「青蛙」的两栖发育圆盘！小蝌蚪长大变成青蛙时呼吸器官发生了什么变化？",
+                "answer": "从水中用鳃呼吸变成主要用肺和皮肤呼吸",
+                "choices": [
+                  "一辈子都在水里用鳃呼吸",
+                  "从水中用鳃呼吸变成主要用肺和皮肤呼吸",
+                  "刚孵化就会在陆地上跳"
+                ],
+                "hint": "依次点亮 卵 → 蝌蚪 → 幼蛙 → 成蛙！",
+                "explanation": "青蛙是两栖动物，蝌蚪水生用鳃呼吸，变态为成蛙后长出四肢用肺呼吸（皮肤辅助）！"
+              },
+              {
+                "subtype": "animal_lifecycle",
+                "animal": "cat",
+                "expected_stages": [
+                  "newborn",
+                  "juvenile",
+                  "adult_mammal"
+                ],
+                "metamorphosis_kind": "viviparous",
+                "prompt": "对比产蛋的鸟类（卵生），排好哺乳动物「小猫」的生命圆盘，它属于哪种繁殖方式？",
+                "answer": "胎生并由母体分泌乳汁哺育幼崽",
+                "choices": [
+                  "产卵孵化（卵生）",
+                  "胎生并由母体分泌乳汁哺育幼崽",
+                  "先结茧化蛹再出生"
+                ],
+                "hint": "依次点亮 幼崽(胎生) → 少年期 → 成年期！",
+                "explanation": "猫、狗、人类都属于哺乳动物，共同特征是胎生、哺乳且体温恒定！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "body-g4-resp-03",
+          "title": "人体呼吸通道与肺泡气体交换台",
+          "subtitle": "组装鼻腔→气管→支气管→肺泡路线，切换吸气呼气看膈肌升降！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.respiration_nutrition_health",
+              "science.air_mechanics_motion"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "body_lifecycle_lab",
+              "human_system",
+              "respiration"
+            ]
+          },
+          "args": {
+            "lab": "body_lifecycle_lab",
+            "title": "人体呼吸通道与肺泡气体交换台",
+            "theme": "ocean",
+            "intro": "深吸一口新鲜空气！按顺序连接呼吸器官，再点呼吸演示观察肺和膈肌怎么配合！",
+            "takeaway": "吸气时膈肌下降胸廓扩大、吸入氧气；肺泡完成气体交换后，呼气膈肌上升排出二氧化碳！",
+            "rounds": [
+              {
+                "subtype": "human_system",
+                "body_task": "trace_path",
+                "system_name": "respiration",
+                "expected_path": [
+                  "nose",
+                  "trachea",
+                  "bronchi",
+                  "alveoli"
+                ],
+                "breath_phase": "inhale",
+                "prompt": "组装空气进入人体的呼吸通道，并点「切换呼吸演示」观察吸气时胸廓和膈肌的变化！",
+                "answer": "鼻腔→气管→支气管→肺泡；吸气时膈肌下降、肺扩张",
+                "choices": [
+                  "鼻腔→气管→支气管→肺泡；吸气时膈肌下降、肺扩张",
+                  "肺泡→气管→鼻腔；吸气时肺缩小",
+                  "口腔→食道→胃袋完成气体交换"
+                ],
+                "hint": "按 鼻腔 → 气管 → 支气管 → 肺泡 依次组装，并点呼吸演示按钮观察膈肌！",
+                "explanation": "吸气时膈肌收缩下降、胸廓扩大、肺扩张吸入空气，气体最终抵达肺泡！"
+              },
+              {
+                "subtype": "human_system",
+                "body_task": "trace_path",
+                "system_name": "respiration",
+                "expected_path": [
+                  "nose",
+                  "trachea",
+                  "bronchi",
+                  "alveoli"
+                ],
+                "breath_phase": "exhale",
+                "prompt": "再次组装呼吸通道：在肺泡完成气体交换后，呼出气体与吸入空气相比哪种气体明显增多？",
+                "answer": "二氧化碳明显增多，氧气减少",
+                "choices": [
+                  "氧气大幅增多",
+                  "二氧化碳明显增多，氧气减少",
+                  "气体成分完全一模一样"
+                ],
+                "hint": "依次点 鼻腔→气管→支气管→肺泡 解锁结论！",
+                "explanation": "肺泡把氧气送入血液，同时把体内代谢产生的二氧化碳排入呼出气体中！"
+              },
+              {
+                "subtype": "human_system",
+                "body_task": "trace_path",
+                "system_name": "respiration",
+                "expected_path": [
+                  "nose",
+                  "trachea",
+                  "bronchi",
+                  "alveoli"
+                ],
+                "breath_phase": "inhale",
+                "prompt": "组装呼吸系统并思考：坚持跳绳和跑步锻炼能增大肺活量，肺活量大的好处是什么？",
+                "answer": "一次呼吸交换更多氧气，身体供氧更充足、耐力更强",
+                "choices": [
+                  "一次呼吸交换更多氧气，身体供氧更充足、耐力更强",
+                  "以后就不需要再呼吸了",
+                  "会让气管变得更狭窄"
+                ],
+                "hint": "依次点亮 鼻腔→气管→支气管→肺泡 完成组装！",
+                "explanation": "肺活量是人体健康的重要指标，规律有氧运动能让呼吸肌更有力、供氧更充分！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "body-g4-digest-04",
+          "title": "人体消化路线与细嚼慢咽护牙台",
+          "subtitle": "按口腔→食道→胃→小肠→大肠顺序组装消化道，探究各器官分工！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.respiration_nutrition_health",
+              "science.human_digestion"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "body_lifecycle_lab",
+              "human_system",
+              "digestion"
+            ]
+          },
+          "args": {
+            "lab": "body_lifecycle_lab",
+            "title": "人体消化路线与细嚼慢咽护牙台",
+            "theme": "meadow",
+            "intro": "吃下去的米饭和苹果去哪儿了？按食物真实旅行顺序组装消化器官吧！",
+            "takeaway": "口腔牙齿咀嚼初消化、食道输送、胃磨碎、小肠是吸收营养的主战场、大肠吸水排渣！",
+            "rounds": [
+              {
+                "subtype": "human_system",
+                "body_task": "trace_path",
+                "system_name": "digestion",
+                "expected_path": [
+                  "mouth",
+                  "esophagus",
+                  "stomach",
+                  "small_intestine",
+                  "large_intestine"
+                ],
+                "prompt": "按食物在人体内的先后旅程，依次点击组装 5 个主要消化器官！",
+                "answer": "口腔 → 食道 → 胃 → 小肠 → 大肠",
+                "choices": [
+                  "口腔 → 胃 → 食道 → 大肠 → 小肠",
+                  "口腔 → 食道 → 胃 → 小肠 → 大肠",
+                  "食道 → 口腔 → 小肠 → 胃 → 大肠"
+                ],
+                "hint": "从「口腔」出发，经食道滑到胃，再到小肠和大肠！",
+                "explanation": "食物按 口腔→食道→胃→小肠→大肠 依次经过消化道完成分解与吸收！"
+              },
+              {
+                "subtype": "human_system",
+                "body_task": "trace_path",
+                "system_name": "digestion",
+                "expected_path": [
+                  "mouth",
+                  "esophagus",
+                  "stomach",
+                  "small_intestine",
+                  "large_intestine"
+                ],
+                "prompt": "组装完整消化通道：哪个器官长达数米、内壁布满绒毛，是吸收绝大部分营养的主战场？",
+                "answer": "小肠（吸收绝大部分营养物质）",
+                "choices": [
+                  "食道",
+                  "小肠（吸收绝大部分营养物质）",
+                  "门牙"
+                ],
+                "hint": "依次组装 口腔→食道→胃→小肠→大肠，观察各站功能标签！",
+                "explanation": "小肠内壁有大量皱襞与小肠绒毛，极大地增大了吸收面积，是营养吸收主站！"
+              },
+              {
+                "subtype": "human_system",
+                "body_task": "trace_path",
+                "system_name": "digestion",
+                "expected_path": [
+                  "mouth",
+                  "esophagus",
+                  "stomach",
+                  "small_intestine",
+                  "large_intestine"
+                ],
+                "prompt": "组装消化道并联系护牙习惯：吃饭时「细嚼慢咽」和「早晚刷牙」为什么对消化很重要？",
+                "answer": "充分磨碎食物减轻胃肠负担，刷牙预防蛀牙保护口腔第一关",
+                "choices": [
+                  "充分磨碎食物减轻胃肠负担，刷牙预防蛀牙保护口腔第一关",
+                  "吞得越快胃越轻松",
+                  "蛀牙和消化完全没关系"
+                ],
+                "hint": "按顺序组装 5 个消化器官，思考口腔牙齿的第一关作用！",
+                "explanation": "门齿切断、犬齿撕裂、臼齿磨碎食物，细嚼慢咽并护好牙齿能大大减轻胃的负担！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "body-g4-nutri-05",
+          "title": "平衡膳食营养宝塔配餐实验室",
+          "subtitle": "调节主食、蔬果、优质蛋白与油糖份数，搭出营养均衡健康餐盘！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.respiration_nutrition_health",
+              "science.human_digestion"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "body_lifecycle_lab",
+              "human_system",
+              "nutrition_plate"
+            ]
+          },
+          "args": {
+            "lab": "body_lifecycle_lab",
+            "title": "平衡膳食营养宝塔配餐实验室",
+            "theme": "meadow",
+            "intro": "小宇的餐盘全是糖果却没有蔬菜！快来增减四大类食物份数，对照膳食宝塔调均衡吧！",
+            "takeaway": "中国居民平衡膳食宝塔倡导谷薯为主、多吃蔬果、适量鱼禽蛋豆奶、少油少盐控糖护牙！",
+            "rounds": [
+              {
+                "subtype": "human_system",
+                "body_task": "nutrition_plate",
+                "init_plate": {
+                  "grain": 1,
+                  "veggie": 0,
+                  "protein": 1,
+                  "oil_sugar": 4
+                },
+                "target_plate": {
+                  "grain": 3,
+                  "veggie": 3,
+                  "protein": 2,
+                  "oil_sugar": 1
+                },
+                "prompt": "把这份「高糖无菜」餐盘调成均衡膳食（主食2-4、蔬果2-4、蛋白1-3、油糖≤1），点击检测！",
+                "answer": "谷薯与蔬果占主体，适量蛋白，严控高油高糖",
+                "choices": [
+                  "只吃糖果零食，不吃主食和蔬菜",
+                  "谷薯与蔬果占主体，适量蛋白，严控高油高糖",
+                  "每顿只吃肉，完全不吃谷薯和水果"
+                ],
+                "hint": "增加谷薯主食和蔬菜水果到 2-4 份，把油糖减到 0 或 1 份，再点检测！",
+                "explanation": "平衡膳食宝塔底部是谷薯和蔬果，中间是鱼蛋奶豆蛋白，塔尖油盐糖要尽量少吃！"
+              },
+              {
+                "subtype": "human_system",
+                "body_task": "nutrition_plate",
+                "init_plate": {
+                  "grain": 4,
+                  "veggie": 1,
+                  "protein": 0,
+                  "oil_sugar": 2
+                },
+                "target_plate": {
+                  "grain": 3,
+                  "veggie": 2,
+                  "protein": 2,
+                  "oil_sugar": 0
+                },
+                "prompt": "这份餐盘缺少蛋白和蔬果，调到均衡后思考：鱼、蛋、牛奶和豆制品主要提供哪种营养？",
+                "answer": "优质蛋白质，构成并修复身体肌肉骨骼",
+                "choices": [
+                  "优质蛋白质，构成并修复身体肌肉骨骼",
+                  "只提供纯净水",
+                  "只提供食盐"
+                ],
+                "hint": "补足蔬菜水果(≥2)与鱼蛋豆奶(1-3)，减少油糖(≤1)后点检测！",
+                "explanation": "蛋白质是人体细胞和肌肉生长发育的基石，成长中的小学生每天都要适量摄入！"
+              },
+              {
+                "subtype": "human_system",
+                "body_task": "nutrition_plate",
+                "init_plate": {
+                  "grain": 0,
+                  "veggie": 3,
+                  "protein": 2,
+                  "oil_sugar": 3
+                },
+                "target_plate": {
+                  "grain": 2,
+                  "veggie": 3,
+                  "protein": 2,
+                  "oil_sugar": 1
+                },
+                "prompt": "把这份缺少主食又多糖的餐盘调均衡！为什么不能拿含糖饮料和糖果代替主食？",
+                "answer": "游离糖易致蛀牙与肥胖，谷薯碳水才提供持久稳定能量",
+                "choices": [
+                  "游离糖易致蛀牙与肥胖，谷薯碳水才提供持久稳定能量",
+                  "多喝甜饮料能自动保护牙齿",
+                  "人体完全不需要碳水化合物"
+                ],
+                "hint": "把主食加到 2-4 份、油糖减到 ≤1 份，点「检测膳食营养均衡」！",
+                "explanation": "高糖食物容易被口腔细菌产酸腐蚀牙釉质引发蛀牙，均衡主食蔬果才更健康！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "body-g4-circ-06",
+          "title": "心脏泵血与血液循环路径追踪台",
+          "subtitle": "按心脏→动脉→毛细血管→静脉组装血液循环，了解养分氧气运输网！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_up"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.respiration_nutrition_health",
+              "science.human_digestion"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "body_lifecycle_lab",
+              "human_system",
+              "circulation"
+            ]
+          },
+          "args": {
+            "lab": "body_lifecycle_lab",
+            "title": "心脏泵血与血液循环路径追踪台",
+            "theme": "ocean",
+            "intro": "心脏像不知疲倦的小水泵！按血液真实流向依次组装循环系统吧！",
+            "takeaway": "心脏泵出血液经动脉送往全身，在毛细血管完成氧气养分交换后，再由静脉流回心脏！",
+            "rounds": [
+              {
+                "subtype": "human_system",
+                "body_task": "trace_path",
+                "system_name": "circulation",
+                "expected_path": [
+                  "heart",
+                  "artery",
+                  "capillary",
+                  "vein"
+                ],
+                "prompt": "按血液离开心脏再流回心脏的顺序，依次点击组装 4 个血液循环关键站点！",
+                "answer": "心脏 → 动脉 → 毛细血管 → 静脉",
+                "choices": [
+                  "心脏 → 动脉 → 毛细血管 → 静脉",
+                  "静脉 → 动脉 → 心脏 → 毛细血管",
+                  "毛细血管 → 心脏 → 静脉 → 动脉"
+                ],
+                "hint": "从动力泵「心脏」出发，经动脉出发，在毛细血管交换，最后经静脉回心！",
+                "explanation": "心脏收缩把富氧血泵入动脉，经极细的毛细血管与细胞交换后由静脉送回心脏！"
+              },
+              {
+                "subtype": "human_system",
+                "body_task": "trace_path",
+                "system_name": "circulation",
+                "expected_path": [
+                  "heart",
+                  "artery",
+                  "capillary",
+                  "vein"
+                ],
+                "prompt": "组装血液循环路径：血液在哪一种血管壁最薄的血管里把氧气和养分交给全身细胞？",
+                "answer": "毛细血管（管壁极薄利于物质交换）",
+                "choices": [
+                  "最粗的大动脉",
+                  "毛细血管（管壁极薄利于物质交换）",
+                  "气管"
+                ],
+                "hint": "依次点亮 心脏→动脉→毛细血管→静脉，查看各站功能说明！",
+                "explanation": "毛细血管遍布全身且管壁仅由一层细胞构成，便于氧气、营养和代谢废物快速交换！"
+              },
+              {
+                "subtype": "human_system",
+                "body_task": "trace_path",
+                "system_name": "circulation",
+                "expected_path": [
+                  "heart",
+                  "artery",
+                  "capillary",
+                  "vein"
+                ],
+                "prompt": "组装循环路线并思考：剧烈跑步时心跳和呼吸同时加快，原因是什么？",
+                "answer": "肌肉耗氧剧增，心肺协同加快输送更多氧气和养分",
+                "choices": [
+                  "肌肉耗氧剧增，心肺协同加快输送更多氧气和养分",
+                  "心脏偷懒停跳休息",
+                  "呼吸系统和循环系统互不相干"
+                ],
+                "hint": "按 心脏→动脉→毛细血管→静脉 顺序组装并选出结论！",
+                "explanation": "呼吸系统吸入氧气、消化系统吸收养分，都由血液循环系统源源不断送给全身肌肉！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 119,
+      "title": "天文与地球演化舱 ③ · 月相三球仪、岩石土壤与水循环（G3–G5）",
+      "lessons": [
+        {
+          "id": "astro-g3-moon-01",
+          "title": "日地月三球仪：初一到十五月相舱",
+          "subtitle": "转动月球绕地球公转，实时观察新月、上弦月、满月与下弦月盈亏！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "science.animal_lifecycle_moon_phases",
+              "science.day_night_earth"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "astro_earth_lab",
+              "moon_orrery",
+              "phase"
+            ]
+          },
+          "args": {
+            "lab": "astro_earth_lab",
+            "title": "日地月三球仪：初一到十五月相舱",
+            "theme": "night",
+            "intro": "欢迎来到太空三球仪！转动月球公转角，从地球视窗看看初一到廿三月亮怎么变脸！",
+            "takeaway": "月球本身不发光靠反射太阳光，公转导致亮面朝向变化：初一新月、初七八上弦、十五满月、廿二三下弦！",
+            "rounds": [
+              {
+                "subtype": "moon_orrery",
+                "astro_task": "phase",
+                "init_angle_deg": 90,
+                "target_angle_deg": 180,
+                "expected_phase": "full_moon",
+                "prompt": "把月球转到 180°（地球位于太阳和月球之间），地球视角看到的农历十五月相是什么？",
+                "answer": "满月（望），月球被太阳照亮的一整面朝向地球",
+                "choices": [
+                  "新月，完全看不见月亮",
+                  "满月（望），月球被太阳照亮的一整面朝向地球",
+                  "只有左半边亮的下弦月"
+                ],
+                "hint": "拖动公转角度滑块或点 +45° 把月球转到 180° 观察右侧地球视角月相！",
+                "explanation": "农历十五十六时月球转到 180° 位置，面向地球的整个半球都被太阳照亮，即满月！"
+              },
+              {
+                "subtype": "moon_orrery",
+                "astro_task": "phase",
+                "init_angle_deg": 180,
+                "target_angle_deg": 90,
+                "expected_phase": "first_quarter",
+                "prompt": "把月球转到 90°（农历初七、初八），观察右侧月相视窗，上弦月哪半边亮？",
+                "answer": "上弦月，右半圆明亮（亮面朝西）",
+                "choices": [
+                  "上弦月，右半圆明亮（亮面朝西）",
+                  "整轮圆盘全亮",
+                  "整轮圆盘全黑"
+                ],
+                "hint": "把月球公转角调到 90°，看右侧地球视角月相窗口！",
+                "explanation": "上半月由亏转盈，农历初七八为上弦月，在北半球看到的右半圆明亮（上上上西西）！"
+              },
+              {
+                "subtype": "moon_orrery",
+                "astro_task": "phase",
+                "init_angle_deg": 180,
+                "target_angle_deg": 270,
+                "expected_phase": "last_quarter",
+                "prompt": "继续把月球公转到 270°（农历廿二、廿三），下弦月与上弦月的亮面方向相反吗？",
+                "answer": "相反，下弦月左半圆明亮（亮面朝东）",
+                "choices": [
+                  "完全一样，都是右半边亮",
+                  "相反，下弦月左半圆明亮（亮面朝东）",
+                  "下弦月比满月更圆"
+                ],
+                "hint": "把滑块拖到 270° 观察下弦月亮面在左边还是右边！",
+                "explanation": "下半月由盈转亏，农历廿二三为下弦月，左半圆明亮、亮面朝东（下下下东东）！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "astro-g3-eclipse-02",
+          "title": "三球一线奥秘：日食月食与四季舱",
+          "subtitle": "对齐黄白交点模拟日食与月食，再切换公转节气揭秘四季成因！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade3_down"
+            ],
+            "age_range": "8-9",
+            "difficulty": "L3",
+            "knowledge_points": [
+              "science.animal_lifecycle_moon_phases",
+              "science.day_night_earth"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "astro_earth_lab",
+              "moon_orrery",
+              "eclipse",
+              "season"
+            ]
+          },
+          "args": {
+            "lab": "astro_earth_lab",
+            "title": "三球一线奥秘：日食月食与四季舱",
+            "theme": "night",
+            "intro": "为什么不是每个初一都有日食？打开黄白交点共线开关，亲手制造一次日食和月食吧！",
+            "takeaway": "三球共线时日-月-地成日食、日-地-月成月食；地球倾斜 23.5° 绕日公转造成四季更替！",
+            "rounds": [
+              {
+                "subtype": "moon_orrery",
+                "astro_task": "eclipse",
+                "init_angle_deg": 90,
+                "target_angle_deg": 0,
+                "require_aligned": true,
+                "expected_eclipse": "solar_eclipse",
+                "prompt": "把月球转到 0°（日-月-地一线）并开启「对齐黄白交点」，此时发生什么天文奇观？",
+                "answer": "日食：月球挡住射向地球的太阳光，只发生于新月(初一)",
+                "choices": [
+                  "日食：月球挡住射向地球的太阳光，只发生于新月(初一)",
+                  "月食：地球挡住月球光，发生于十五",
+                  "太阳自己熄灭了"
+                ],
+                "hint": "把角度调到 0° 并点「对齐黄白交点」，观察月影遮挡太阳！",
+                "explanation": "当太阳、月球、地球正好成一线且月球在中间（初一新月），月球影子投到地球即发生日食！"
+              },
+              {
+                "subtype": "moon_orrery",
+                "astro_task": "eclipse",
+                "init_angle_deg": 90,
+                "target_angle_deg": 180,
+                "require_aligned": true,
+                "expected_eclipse": "lunar_eclipse",
+                "prompt": "把月球转到 180°（日-地-月一线）并开启「对齐黄白交点」，观察红铜色月亮是什么现象？",
+                "answer": "月食：月球钻进地球的影子里，只发生于满月(十五前后)",
+                "choices": [
+                  "日食，发生在初一",
+                  "月食：月球钻进地球的影子里，只发生于满月(十五前后)",
+                  "月亮自己变成红色火球"
+                ],
+                "hint": "把角度调到 180° 并打开「对齐黄白交点」观察月食！",
+                "explanation": "当太阳、地球、月球共线且地球居中（十五满月），月球进入地球本影便出现月食！"
+              },
+              {
+                "subtype": "moon_orrery",
+                "astro_task": "season",
+                "init_season": "spring",
+                "target_season": "summer",
+                "expected_subsolar": "tropic_of_cancer",
+                "prompt": "把倾斜 23.5° 的地球公转到「夏至」位置，北半球为什么白天最长、天气炎热？",
+                "answer": "地轴北端朝向太阳，阳光直射北回归线、受热最集中",
+                "choices": [
+                  "夏天地球离太阳特别近",
+                  "地轴北端朝向太阳，阳光直射北回归线、受热最集中",
+                  "太阳在夏天突然变大十倍"
+                ],
+                "hint": "点击「夏至」按钮观察倾斜地轴与太阳直射点变化！",
+                "explanation": "四季交替的真正原因是地球倾斜 23.5° 绕日公转引起阳光直射点南北移动，而不是日地距离远近！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "earth-g4-rock-03",
+          "title": "岩石矿物鉴宝台：硬度划痕与条痕",
+          "subtitle": "用指甲、铜钥匙、钢小刀和白瓷板亲手鉴定滑石、方解石、石英与赤铁矿！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.rocks_minerals_soil",
+              "science.materials_properties"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "astro_earth_lab",
+              "rock_soil",
+              "mineral_test"
+            ]
+          },
+          "args": {
+            "lab": "astro_earth_lab",
+            "title": "岩石矿物鉴宝台：硬度划痕与条痕",
+            "theme": "forest",
+            "intro": "地质小侦探报到！拿起指甲、铜钥匙、钢小刀和白瓷板，揭开矿物的真实身份吧！",
+            "takeaway": "莫氏硬度越高越难被刻出划痕；白瓷板留下的条痕颜色往往比矿物外表颜色更稳定可靠！",
+            "rounds": [
+              {
+                "subtype": "rock_soil",
+                "geo_task": "mineral_test",
+                "mineral": "gypsum",
+                "test_tool": "fingernail",
+                "expected_scratched": true,
+                "prompt": "用「指甲(莫氏硬度2.5)」去刻划「石膏(硬度2.0)」，实验结果说明石膏硬度如何？",
+                "answer": "指甲能刻出明显划痕，说明石膏很软（硬度<2.5）",
+                "choices": [
+                  "指甲能刻出明显划痕，说明石膏很软（硬度<2.5）",
+                  "指甲完全刻不动，石膏比钢还硬",
+                  "石膏会融化成水"
+                ],
+                "hint": "点击工具「指甲(2.5)」刻划石膏标本，观察表面划痕！",
+                "explanation": "指甲莫氏硬度约 2.5，高于石膏的 2.0，因此能轻松在石膏表面刻出划痕！"
+              },
+              {
+                "subtype": "rock_soil",
+                "geo_task": "mineral_test",
+                "mineral": "quartz",
+                "test_tool": "steel_knife",
+                "expected_scratched": false,
+                "prompt": "用「钢小刀(硬度5.5)」去刻划花岗岩里的「石英(硬度7.0)」，能否刻出划痕？",
+                "answer": "刻不动无划痕，说明石英非常坚硬（硬度>5.5）",
+                "choices": [
+                  "轻轻一划就出现深沟",
+                  "刻不动无划痕，说明石英非常坚硬（硬度>5.5）",
+                  "石英和滑石一样软"
+                ],
+                "hint": "点击「钢小刀(5.5)」测试石英硬度，看有没有留下划痕！",
+                "explanation": "石英莫氏硬度高达 7.0，比普通钢小刀(5.5)更硬，因此钢小刀无法刻动石英！"
+              },
+              {
+                "subtype": "rock_soil",
+                "geo_task": "mineral_test",
+                "mineral": "hematite",
+                "test_tool": "streak_plate",
+                "expected_streak": "樱红色",
+                "prompt": "把外表暗褐色的「赤铁矿」在「白瓷板」上划一划，条痕是什么颜色？为何条痕更可靠？",
+                "answer": "条痕呈樱红色；矿物粉末条痕色稳定不易受杂质变色影响",
+                "choices": [
+                  "条痕呈樱红色；矿物粉末条痕色稳定不易受杂质变色影响",
+                  "条痕变成纯蓝色",
+                  "外表颜色永远比条痕准确"
+                ],
+                "hint": "点击「白瓷板条痕」观察赤铁矿留下的真实粉末颜色！",
+                "explanation": "赤铁矿外表可能呈黑灰或暗褐，但在无釉白瓷板上留下的粉末条痕稳定呈樱红色！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "earth-g4-soil-04",
+          "title": "沙质土、壤土与黏质土渗水对比台",
+          "subtitle": "同时倒入 100mL 清水，实测三种土壤渗水快慢、保水性与农作物适配！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_down"
+            ],
+            "age_range": "9-10",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.rocks_minerals_soil",
+              "science.materials_properties"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "astro_earth_lab",
+              "rock_soil",
+              "soil_percolation"
+            ]
+          },
+          "args": {
+            "lab": "astro_earth_lab",
+            "title": "沙质土、壤土与黏质土渗水对比台",
+            "theme": "meadow",
+            "intro": "为什么西瓜爱长在沙质土，水稻爱长在黏质土，大多数庄稼最爱壤土？倒水一测便知！",
+            "takeaway": "颗粒粗细决定渗水快慢：渗水性 沙质土 > 壤土 > 黏质土；壤土透气保水均衡最适合多数植物！",
+            "rounds": [
+              {
+                "subtype": "rock_soil",
+                "geo_task": "soil_percolation",
+                "goal": "fastest_drain",
+                "expected_soil": "sandy",
+                "prompt": "向等量沙质土、壤土和黏质土同时倒入 100mL 水，哪种土壤渗水最快、下面量筒水最多？",
+                "answer": "沙质土（颗粒粗、孔隙大，渗水最快 82mL）",
+                "choices": [
+                  "沙质土（颗粒粗、孔隙大，渗水最快 82mL）",
+                  "黏质土（渗水最快）",
+                  "三种土壤渗水完全一样多"
+                ],
+                "hint": "点击「同时向三种土壤倒入 100mL 水」，比较三个量筒里的水位！",
+                "explanation": "沙质土沙粒粗大、孔隙多，水流阻力最小，因此渗水性最强、保水性最弱！"
+              },
+              {
+                "subtype": "rock_soil",
+                "geo_task": "soil_percolation",
+                "goal": "highest_retain",
+                "expected_soil": "clay",
+                "prompt": "再次观察渗水实验结果：哪种土壤渗出水量最少（仅 20mL）、保水能力最强？",
+                "answer": "黏质土（颗粒极细、孔隙小，保水最强）",
+                "choices": [
+                  "沙质土",
+                  "黏质土（颗粒极细、孔隙小，保水最强）",
+                  "石头块"
+                ],
+                "hint": "点倒水测试，看看哪个量筒流出的水最少（留在土壤里的水最多）！",
+                "explanation": "黏质土颗粒最细、黏性强，水很难快速流过，所以保水能力最强，适合水稻莲藕！"
+              },
+              {
+                "subtype": "rock_soil",
+                "geo_task": "soil_percolation",
+                "goal": "best_crops",
+                "expected_soil": "loam",
+                "prompt": "对比渗水与透气性，哪种土壤沙粒与黏粒比例适中、既能保水又不积水，最适合绝大多数植物？",
+                "answer": "壤土（渗水 54mL，保水与透气最均衡）",
+                "choices": [
+                  "纯沙质土",
+                  "壤土（渗水 54mL，保水与透气最均衡）",
+                  "纯黏质土"
+                ],
+                "hint": "点倒水对比中间的「壤土」，它居中兼顾了保水和透气！",
+                "explanation": "壤土颗粒大小适中、腐殖质丰富，兼顾保水保肥与通气透水，是农作物最喜爱的土壤！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "earth-g5-water-05",
+          "title": "地球水循环动力舱：蒸发与径流",
+          "subtitle": "亲手串联蒸发→凝结→降水→径流四环节，揭秘太阳驱动地球淡水循环！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.landforms_water_cycle_foodweb",
+              "science.water_air_weather"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "astro_earth_lab",
+              "water_landform",
+              "water_cycle"
+            ]
+          },
+          "args": {
+            "lab": "astro_earth_lab",
+            "title": "地球水循环动力舱：蒸发与径流",
+            "theme": "ocean",
+            "intro": "江河奔流大海千万年，为什么海水流不满、陆地淡水不断绝？亲手驱动水循环试试！",
+            "takeaway": "太阳能驱动海洋蒸发→高空遇冷凝结成云→降雨降雪→地表地下径流汇入大海，构成永不停息的水循环！",
+            "rounds": [
+              {
+                "subtype": "water_landform",
+                "earth_task": "water_cycle",
+                "expected_cycle": [
+                  "evaporation",
+                  "condensation",
+                  "precipitation",
+                  "runoff"
+                ],
+                "prompt": "按正确顺序激活地球水循环 4 个环节，水从海洋回到陆地再汇入大海的完整路径是什么？",
+                "answer": "蒸发 → 凝结成云 → 降水 → 地表径流入海",
+                "choices": [
+                  "降水 → 蒸发 → 径流 → 凝结",
+                  "蒸发 → 凝结成云 → 降水 → 地表径流入海",
+                  "径流 → 凝结 → 蒸发 → 降水"
+                ],
+                "hint": "依次点击 蒸发升空 → 凝结成云 → 降雨雪 → 径流入海！",
+                "explanation": "太阳照射使海水蒸发上升，高空遇冷凝结成云，水滴变重降落陆地，经河流径流重返大海！"
+              },
+              {
+                "subtype": "water_landform",
+                "earth_task": "water_cycle",
+                "expected_cycle": [
+                  "evaporation",
+                  "condensation",
+                  "precipitation",
+                  "runoff"
+                ],
+                "prompt": "驱动完整水循环并思考：为全球水循环提供最主要能量来源的动力是什么？",
+                "answer": "太阳辐射能（加热水体驱动蒸发和大气环流）",
+                "choices": [
+                  "太阳辐射能（加热水体驱动蒸发和大气环流）",
+                  "小鱼在水里游动",
+                  "月光照亮海面"
+                ],
+                "hint": "按顺序激活 4 个水循环环节，看画面右上角的金色能量源！",
+                "explanation": "太阳辐射能加热海洋和地表水引发蒸发，加上地球重力促使降水和径流，维持水循环！"
+              },
+              {
+                "subtype": "water_landform",
+                "earth_task": "water_cycle",
+                "expected_cycle": [
+                  "evaporation",
+                  "condensation",
+                  "precipitation",
+                  "runoff"
+                ],
+                "prompt": "连通水循环四环节：水蒸气升到高空遇冷变成无数微小水滴或冰晶聚成白云，这属于哪种物态变化？",
+                "answer": "液化/凝结（气态水蒸气遇冷放热变回液态小水滴）",
+                "choices": [
+                  "蒸发（液态变气态）",
+                  "液化/凝结（气态水蒸气遇冷放热变回液态小水滴）",
+                  "融化（固态变液态）"
+                ],
+                "hint": "依次激活 蒸发→凝结→降水→径流 后选择正确物态变化！",
+                "explanation": "高空气温低，气态水蒸气放热凝结成小水滴或凝华成小冰晶，聚集成云朵！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "earth-g5-land-06",
+          "title": "地表地形演变台：内外力与植被护土",
+          "subtitle": "控制坡度、植被和暴雨模拟水土流失，并对比火山地震与风沙流水地貌！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.landforms_water_cycle_foodweb",
+              "science.rocks_minerals_soil"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "astro_earth_lab",
+              "water_landform",
+              "erosion",
+              "tectonic"
+            ]
+          },
+          "args": {
+            "lab": "astro_earth_lab",
+            "title": "地表地形演变台：内外力与植被护土",
+            "theme": "forest",
+            "intro": "高山、峡谷和平原是怎样形成的？亲手做降雨护坡实验，再触发火山地震看看吧！",
+            "takeaway": "地震火山等地球内部力量剧烈快速改变地表；流水和风等外部力量缓慢侵蚀沉积，植树造林能有效固土防流失！",
+            "rounds": [
+              {
+                "subtype": "water_landform",
+                "earth_task": "erosion",
+                "init_terrain": {
+                  "slope": "gentle",
+                  "vegetation": "forest",
+                  "rain": "light"
+                },
+                "target_terrain": {
+                  "slope": "steep",
+                  "vegetation": "bare",
+                  "rain": "heavy"
+                },
+                "expected_erosion": "severe",
+                "prompt": "把山坡调成「陡坡 + 裸露无草 + 暴雨」运行侵蚀模拟，集水槽里的水变得怎样？",
+                "answer": "泥沙严重流失、水流浑浊（侵蚀最剧烈）",
+                "choices": [
+                  "泥沙严重流失、水流浑浊（侵蚀最剧烈）",
+                  "流出的水比矿泉水还清澈",
+                  "坡度越陡泥沙越不容易流失"
+                ],
+                "hint": "选中 陡坡、裸露无草、暴雨，再点「运行降雨侵蚀模拟」！",
+                "explanation": "陡坡水流急、裸地无植物根系固土、暴雨冲击力大，叠加导致最严重的水土流失！"
+              },
+              {
+                "subtype": "water_landform",
+                "earth_task": "erosion",
+                "init_terrain": {
+                  "slope": "steep",
+                  "vegetation": "bare",
+                  "rain": "heavy"
+                },
+                "target_terrain": {
+                  "slope": "gentle",
+                  "vegetation": "forest",
+                  "rain": "light"
+                },
+                "expected_erosion": "minimal",
+                "prompt": "如果退耕还林修筑梯田变成「缓坡 + 茂密植被 + 小雨」，为什么水土流失大幅减轻？",
+                "answer": "树冠缓冲雨滴冲击、植物根系牢牢抓住土壤，缓坡减慢水流",
+                "choices": [
+                  "树冠缓冲雨滴冲击、植物根系牢牢抓住土壤，缓坡减慢水流",
+                  "大树把所有泥土都吃掉了",
+                  "植被覆盖对水土保持没有作用"
+                ],
+                "hint": "切换成 缓坡 + 茂密植被 + 小雨 并点击模拟观察集水槽！",
+                "explanation": "植树种草与修筑缓坡梯田能有效减缓径流、保护表层肥沃土壤！"
+              },
+              {
+                "subtype": "water_landform",
+                "earth_task": "tectonic",
+                "tectonic_event": "earthquake",
+                "expected_force_type": "internal_fast",
+                "prompt": "点击触发「板块挤压地震断层」模拟！地震和火山喷发改变地表的特点是什么？",
+                "answer": "来自地球内部能量，作用剧烈、能在短时间内迅速改变地形",
+                "choices": [
+                  "来自地球内部能量，作用剧烈、能在短时间内迅速改变地形",
+                  "来自微风吹拂，需要几百万年才有变化",
+                  "属于温和的外部堆积作用"
+                ],
+                "hint": "点击按钮触发板块地震断层动画，观察岩层瞬间错动！",
+                "explanation": "地震和火山源于地球内部板块运动与岩浆能量，能在极短时间内剧烈重塑地表！"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "week": 120,
+      "title": "小小工程师迭代工坊 ④ · 桁架桥、净水塔与保温杯（G4–G5）",
+      "lessons": [
+        {
+          "id": "eng-g4-bridge-01",
+          "title": "三角形桁架桥承重原型迭代工坊",
+          "subtitle": "先测试平板纸桥发现弯折弱点，再改用三角形桁架与斜撑迭代达标！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_down",
+              "grade5_down"
+            ],
+            "age_range": "9-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.engineering_prototype_digital_safety",
+              "science.simple_machines_levers_pulleys"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "eng_iter_lab",
+              "bridge_truss",
+              "iteration"
+            ]
+          },
+          "args": {
+            "lab": "eng_iter_lab",
+            "title": "三角形桁架桥承重原型迭代工坊",
+            "theme": "meadow",
+            "intro": "小小桥梁工程师出发！先测初版平板桥找弱点，再用三角形结构迭代升级扛住重物！",
+            "takeaway": "三角形具有卓越稳定性！工程设计要经历「测试发现弱点→优化结构→复测达标」的迭代闭环！",
+            "rounds": [
+              {
+                "subtype": "bridge_truss",
+                "init_design": {
+                  "structure": "flat",
+                  "material": "paper",
+                  "brace": "none"
+                },
+                "solution_design": {
+                  "structure": "truss",
+                  "material": "paper",
+                  "brace": "tri_brace"
+                },
+                "target_load_kg": 18,
+                "max_budget": 18,
+                "prompt": "需求：成本 ≤ ¥18、承重 ≥ 18kg。先测初版「平板+卡纸(仅4kg)」发现弱点，再升级为三角形桁架与斜撑复测达标！",
+                "answer": "改用三角形桁架并加三角斜撑，相同卡纸承重从 4kg 飙升至 18kg",
+                "choices": [
+                  "改用三角形桁架并加三角斜撑，相同卡纸承重从 4kg 飙升至 18kg",
+                  "改变桥梁几何形状对承重毫无影响",
+                  "只有花光预算才算好工程"
+                ],
+                "hint": "先点第 1 步测试看到平板弯折，再改选「△三角桁架」+「三角斜撑」复测！",
+                "explanation": "三角形不易变形且能把桥面压力分散到两端桥墩，极大提升结构承重！"
+              },
+              {
+                "subtype": "bridge_truss",
+                "init_design": {
+                  "structure": "flat",
+                  "material": "wood",
+                  "brace": "none"
+                },
+                "solution_design": {
+                  "structure": "arch",
+                  "material": "wood",
+                  "brace": "tri_brace"
+                },
+                "target_load_kg": 26,
+                "max_budget": 20,
+                "prompt": "需求：成本 ≤ ¥20、承重 ≥ 26kg。先测平板木桥(10kg)弯折弱点，改用「拱形桥+木条+三角斜撑」复测！",
+                "answer": "拱形结构把向下压力沿拱圈传向两端桥墩，承重达 28kg 且不超预算",
+                "choices": [
+                  "拱形结构把向下压力沿拱圈传向两端桥墩，承重达 28kg 且不超预算",
+                  "平板梁比拱形桥承重更强",
+                  "增加斜撑会让桥变脆"
+                ],
+                "hint": "先测试平板木桥发现仅 10kg，再切换「拱形桥」并加「三角斜撑」复测！",
+                "explanation": "赵州桥等经典石拱桥正是利用拱形把竖向压力分散转化为向外推力，既省料又坚固！"
+              },
+              {
+                "subtype": "bridge_truss",
+                "init_design": {
+                  "structure": "flat",
+                  "material": "wood",
+                  "brace": "none"
+                },
+                "solution_design": {
+                  "structure": "truss",
+                  "material": "wood",
+                  "brace": "tri_brace"
+                },
+                "target_load_kg": 32,
+                "max_budget": 22,
+                "prompt": "重型货车过桥：需求承重 ≥ 32kg、成本 ≤ ¥22。测完初版后迭代出木质三角形桁架+斜撑方案！",
+                "answer": "三角形桁架配斜撑承重达 34kg，兼顾高强度与成本控制",
+                "choices": [
+                  "三角形桁架配斜撑承重达 34kg，兼顾高强度与成本控制",
+                  "无需测试直接猜方案就能保证安全",
+                  "桥越平越薄承重越大"
+                ],
+                "hint": "先测初版，再选「△三角桁架 + 木条 + 三角斜撑」(承重34kg, 成本¥20)复测！",
+                "explanation": "通过原型测试暴露承重不足，再用桁架+斜撑迭代优化，是现代桥梁工程核心方法！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "eng-g5-bridge-02",
+          "title": "限预算大桥挑战：强度与成本权衡",
+          "subtitle": "在严苛预算上限内对比金属、木条与结构组合，掌握工程约束权衡！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.engineering_prototype_digital_safety",
+              "science.simple_tools_engineering"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "eng_iter_lab",
+              "bridge_truss",
+              "tradeoff"
+            ]
+          },
+          "args": {
+            "lab": "eng_iter_lab",
+            "title": "限预算大桥挑战：强度与成本权衡",
+            "theme": "ocean",
+            "intro": "真实工程不仅要结实，还要严守预算！既不能压塌也不能超支，你能找到最优解吗？",
+            "takeaway": "真实工程永远存在多重约束（承重/成本/重量），工程师通过数据测试与迭代在约束间做最优权衡！",
+            "rounds": [
+              {
+                "subtype": "bridge_truss",
+                "init_design": {
+                  "structure": "truss",
+                  "material": "steel",
+                  "brace": "tri_brace"
+                },
+                "solution_design": {
+                  "structure": "arch",
+                  "material": "steel",
+                  "brace": "none"
+                },
+                "target_load_kg": 35,
+                "max_budget": 21,
+                "prompt": "初版「桁架+铝材+斜撑」虽很强但成本 ¥26 超出预算 ¥21！先测出超支弱点，再迭代削减成本同时保持承重 ≥ 35kg！",
+                "answer": "改用「拱形桥+铝材+无斜撑」，承重 36kg 且成本正好降到 ¥20",
+                "choices": [
+                  "改用「拱形桥+铝材+无斜撑」，承重 36kg 且成本正好降到 ¥20",
+                  "工程设计只看承重，永远不用管预算",
+                  "直接换成卡纸就能扛住 35kg"
+                ],
+                "hint": "先测初版看到超支告警，再选「拱形桥 + 铝材 + 无斜撑」(36kg, ¥20)复测！",
+                "explanation": "工程约束权衡意味着在满足安全承重的前提下，用结构优化剔除多余成本！"
+              },
+              {
+                "subtype": "bridge_truss",
+                "init_design": {
+                  "structure": "flat",
+                  "material": "steel",
+                  "brace": "none"
+                },
+                "solution_design": {
+                  "structure": "truss",
+                  "material": "steel",
+                  "brace": "none"
+                },
+                "target_load_kg": 45,
+                "max_budget": 24,
+                "prompt": "跨江大桥挑战：承重 ≥ 45kg、成本 ≤ ¥24。先测平板铝桥(18kg)失败，再升级结构迭代达标！",
+                "answer": "「三角形桁架+铝材」承重达 47kg、成本 ¥22，兼顾超大荷载与预算",
+                "choices": [
+                  "「三角形桁架+铝材」承重达 47kg、成本 ¥22，兼顾超大荷载与预算",
+                  "平板铝桥不用改就能扛 45kg",
+                  "结构改变不能提升金属桥承重"
+                ],
+                "hint": "先测试平板铝桥，再切到「△三角桁架 + 铝材 + 无斜撑」(47kg, ¥22)复测！",
+                "explanation": "同样使用铝材，从平板改为三角形桁架让承重翻倍以上（18kg→47kg）！"
+              },
+              {
+                "subtype": "bridge_truss",
+                "init_design": {
+                  "structure": "flat",
+                  "material": "steel",
+                  "brace": "tri_brace"
+                },
+                "solution_design": {
+                  "structure": "truss",
+                  "material": "steel",
+                  "brace": "tri_brace"
+                },
+                "target_load_kg": 52,
+                "max_budget": 28,
+                "prompt": "极限重载测试：承重 ≥ 52kg、成本 ≤ ¥28！先测初版(26kg)发现不足，迭代出最强桥梁方案！",
+                "answer": "「三角形桁架+铝材+三角斜撑」承重高达 55kg（成本 ¥26）",
+                "choices": [
+                  "「三角形桁架+铝材+三角斜撑」承重高达 55kg（成本 ¥26）",
+                  "平板桥加一根斜撑就能扛 55kg",
+                  "测试失败后应该放弃记录数据"
+                ],
+                "hint": "先测初版发现承重不足，再升级为「△三角桁架 + 铝材 + 三角斜撑」复测！",
+                "explanation": "强材料+高稳定三角形桁架+双端斜撑协同受力，达成极限重载工程目标！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "eng-g4-filter-03",
+          "title": "分层净水塔：由粗到细过滤迭代",
+          "subtitle": "先测错排滤层发现堵塞漏沙，再按由粗到细顺序重排砂石与脱脂棉！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade4_down",
+              "grade5_down"
+            ],
+            "age_range": "9-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.engineering_prototype_digital_safety",
+              "science.water_states_dissolve_filter"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "eng_iter_lab",
+              "water_filter",
+              "iteration"
+            ]
+          },
+          "args": {
+            "lab": "eng_iter_lab",
+            "title": "分层净水塔：由粗到细过滤迭代",
+            "theme": "ocean",
+            "intro": "户外探险遇到一盆浑浊泥水！先测初版滤水器找毛病，再重排滤层把泥水变清吧！",
+            "takeaway": "物理分层过滤必须自上而下「由粗到细」：先小石子/粗砂拦大泥块，再细沙精滤，底层脱脂棉防漏沙！",
+            "rounds": [
+              {
+                "subtype": "water_filter",
+                "init_layers": [
+                  "cotton",
+                  "fine_sand",
+                  "pebbles"
+                ],
+                "solution_layers": [
+                  "pebbles",
+                  "coarse_sand",
+                  "fine_sand",
+                  "cotton"
+                ],
+                "target_clarity_pct": 85,
+                "require_odor_free": false,
+                "prompt": "初版把脱脂棉放最顶层！先倒水测出「堵塞+漏沙」弱点，再清空按「由粗到细、脱脂棉垫底」重排复测！",
+                "answer": "自上而下依次装小石子→粗砂→细沙→脱脂棉，分级拦截不堵塞",
+                "choices": [
+                  "自上而下依次装小石子→粗砂→细沙→脱脂棉，分级拦截不堵塞",
+                  "把脱脂棉放最顶层过滤最快",
+                  "滤层顺序随便倒进去效果都一样"
+                ],
+                "hint": "先点倒水测试看堵塞告警，再点「清空重排」，依次点 小石子→粗砂→细沙→脱脂棉 复测！",
+                "explanation": "由粗到细逐级拦截泥沙，顶层大孔隙先拦大颗粒防止细层堵塞，底层棉花兜住细沙！"
+              },
+              {
+                "subtype": "water_filter",
+                "init_layers": [
+                  "pebbles",
+                  "cotton",
+                  "fine_sand"
+                ],
+                "solution_layers": [
+                  "pebbles",
+                  "fine_sand",
+                  "cotton"
+                ],
+                "target_clarity_pct": 85,
+                "require_odor_free": false,
+                "prompt": "初版把细沙放在最底层，倒水测试看看出了什么故障，再调整把脱脂棉移回最底层复测！",
+                "answer": "细沙垫底会随水流漏进接水杯，必须由脱脂棉在最底层兜底精滤",
+                "choices": [
+                  "细沙垫底会随水流漏进接水杯，必须由脱脂棉在最底层兜底精滤",
+                  "底层不放脱脂棉水会更清澈",
+                  "只放一层小石子就能完全滤清泥水"
+                ],
+                "hint": "先倒水发现最底层漏沙，再清空依次装 小石子→细沙→脱脂棉 复测！",
+                "explanation": "细沙孔隙虽小但颗粒散落，必须放在脱脂棉上方，靠棉花挡住沙粒流出！"
+              },
+              {
+                "subtype": "water_filter",
+                "init_layers": [
+                  "fine_sand",
+                  "pebbles",
+                  "cotton"
+                ],
+                "solution_layers": [
+                  "pebbles",
+                  "coarse_sand",
+                  "fine_sand",
+                  "cotton"
+                ],
+                "target_clarity_pct": 88,
+                "require_odor_free": false,
+                "prompt": "初版把细沙错放在小石子上方！测试发现顶层堵塞后，迭代出 4 层高效分级净水塔！",
+                "answer": "先大后小分级过滤（小石子→粗砂→细沙→脱脂棉），澄澈度升至 88%",
+                "choices": [
+                  "先大后小分级过滤（小石子→粗砂→细沙→脱脂棉），澄澈度升至 88%",
+                  "细沙放最上面可以拦住石头",
+                  "过滤后的浑水可以直接生喝"
+                ],
+                "hint": "先测试初版堵塞故障，再清空依次装填 小石子→粗砂→细沙→脱脂棉 复测！",
+                "explanation": "物理分层过滤能大幅去除悬浮泥沙，但要彻底杀灭微生物还需后续煮沸消毒！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "eng-g5-filter-04",
+          "title": "活性炭除味与净水原型迭代赛",
+          "subtitle": "升级引入多孔活性炭吸附色素异味，达成 95%+ 澄澈除味双指标！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.engineering_prototype_digital_safety",
+              "science.water_states_dissolve_filter"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "eng_iter_lab",
+              "water_filter",
+              "charcoal"
+            ]
+          },
+          "args": {
+            "lab": "eng_iter_lab",
+            "title": "活性炭除味与净水原型迭代赛",
+            "theme": "ocean",
+            "intro": "单靠砂石滤清了泥沙，可水里还有淡淡异味和色素！快用活性炭迭代你的净水器吧！",
+            "takeaway": "活性炭内部布满微孔、具有强大物理吸附作用，能去除色素异味；过滤+煮沸才符合饮水安全！",
+            "rounds": [
+              {
+                "subtype": "water_filter",
+                "init_layers": [
+                  "pebbles",
+                  "coarse_sand",
+                  "fine_sand",
+                  "cotton"
+                ],
+                "solution_layers": [
+                  "pebbles",
+                  "coarse_sand",
+                  "charcoal",
+                  "fine_sand",
+                  "cotton"
+                ],
+                "target_clarity_pct": 95,
+                "require_odor_free": true,
+                "prompt": "需求：澄澈度 ≥ 95% 且「去除色素异味」！先测初版砂石滤塔发现仍有异味，加入哪种材料迭代达标？",
+                "answer": "在粗细滤层间加入「活性炭」，利用多孔结构吸附色素与异味",
+                "choices": [
+                  "在粗细滤层间加入「活性炭」，利用多孔结构吸附色素与异味",
+                  "多加一层小石子就能除味",
+                  "把棉花去掉就能除味"
+                ],
+                "hint": "先测初版看到「仍有异味」，再清空依次装 小石子→粗砂→活性炭→细沙→脱脂棉 复测！",
+                "explanation": "活性炭表面积巨大且布满微孔，能够强力吸附水中的色素分子与异味物质！"
+              },
+              {
+                "subtype": "water_filter",
+                "init_layers": [
+                  "cotton",
+                  "charcoal",
+                  "pebbles"
+                ],
+                "solution_layers": [
+                  "pebbles",
+                  "charcoal",
+                  "fine_sand",
+                  "cotton"
+                ],
+                "target_clarity_pct": 95,
+                "require_odor_free": true,
+                "prompt": "虽然放了活性炭，但滤层上下装反导致严重堵塞！先测出故障再重排成「小石子→活性炭→细沙→脱脂棉」复测！",
+                "answer": "既要有活性炭除味，又要严格遵守由粗到细、脱脂棉垫底的工程顺序",
+                "choices": [
+                  "既要有活性炭除味，又要严格遵守由粗到细、脱脂棉垫底的工程顺序",
+                  "只要有活性炭，上下顺序随便摆都行",
+                  "活性炭应该垫在最底层防漏沙"
+                ],
+                "hint": "先测出堵塞故障，再清空按 小石子→活性炭→细沙→脱脂棉 重排复测！",
+                "explanation": "材料选对还不够，各层排列顺序直接决定流速、防堵与净水澄澈度！"
+              },
+              {
+                "subtype": "water_filter",
+                "init_layers": [
+                  "pebbles",
+                  "fine_sand",
+                  "cotton"
+                ],
+                "solution_layers": [
+                  "pebbles",
+                  "coarse_sand",
+                  "fine_sand",
+                  "charcoal",
+                  "cotton"
+                ],
+                "target_clarity_pct": 95,
+                "require_odor_free": true,
+                "prompt": "完成 5 层高级净水原型迭代并牢记安全准则：这样滤出的清水可以直接生喝吗？",
+                "answer": "不能直接生喝，物理过滤除不掉细菌病毒，必须煮沸或消毒",
+                "choices": [
+                  "只要看着清澈就可以直接生喝",
+                  "不能直接生喝，物理过滤除不掉细菌病毒，必须煮沸或消毒",
+                  "加糖搅拌就能杀菌"
+                ],
+                "hint": "先测初版，再装填 小石子→粗砂→细沙→活性炭→脱脂棉 复测达标！",
+                "explanation": "砂石活性炭过滤属于物理净水，肉眼看不见的致病微生物需要高温煮沸才能杀灭！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "eng-g5-thermos-05",
+          "title": "超级保温杯：30分钟降温曲线迭代",
+          "subtitle": "实测 90℃ 热水 30 分钟降温曲线，优化外壳、真空夹层与密封盖！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.engineering_prototype_digital_safety",
+              "science.optics_reflection_heat_transfer"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "eng_iter_lab",
+              "thermos_proto",
+              "iteration"
+            ]
+          },
+          "args": {
+            "lab": "eng_iter_lab",
+            "title": "超级保温杯：30分钟降温曲线迭代",
+            "theme": "meadow",
+            "intro": "给冬日户外小队设计超级保温杯！先测初版降温曲线找散热漏洞，再对比曲线迭代升级！",
+            "takeaway": "减少热传导（泡沫/真空）、阻断热对流（硅胶密封盖）就能显著减缓热水降温曲线！",
+            "rounds": [
+              {
+                "subtype": "thermos_proto",
+                "init_thermos": {
+                  "shell": "metal",
+                  "insulation": "air",
+                  "lid": "open"
+                },
+                "solution_thermos": {
+                  "shell": "plastic",
+                  "insulation": "foam",
+                  "lid": "sealed"
+                },
+                "target_temp_30min_c": 70,
+                "max_budget": 16,
+                "prompt": "需求：30分钟后水温 ≥ 70℃ 且成本 ≤ ¥16。先测初版无盖金属杯(仅38℃)找散热元凶，再对比降温曲线迭代达标！",
+                "answer": "换塑料壳+泡沫夹层+硅胶密封盖，阻断热对流和热传导后 30 分钟保住 72℃",
+                "choices": [
+                  "换塑料壳+泡沫夹层+硅胶密封盖，阻断热对流和热传导后 30 分钟保住 72℃",
+                  "不盖杯盖最有利于保温",
+                  "单层金属壁比泡沫夹层更保温"
+                ],
+                "hint": "先测初版看到曲线暴跌，再选「塑料壳 + 泡沫夹层 + 密封盖」(72℃, ¥14)复测对比两条曲线！",
+                "explanation": "加密封盖阻断热空气对流散失，泡沫夹层与塑料外壳大幅降低热传导速度！"
+              },
+              {
+                "subtype": "thermos_proto",
+                "init_thermos": {
+                  "shell": "plastic",
+                  "insulation": "air",
+                  "lid": "loose"
+                },
+                "solution_thermos": {
+                  "shell": "wood",
+                  "insulation": "foam",
+                  "lid": "sealed"
+                },
+                "target_temp_30min_c": 73,
+                "max_budget": 17,
+                "prompt": "极寒挑战：水温 ≥ 73℃、预算 ≤ ¥17！测完初版(55℃)后，巧用不良导体木壳+泡沫+密封盖升级！",
+                "answer": "木壳+泡沫夹层+密封盖达 74℃ 且仅 ¥16，三条传热路径同时减损",
+                "choices": [
+                  "木壳+泡沫夹层+密封盖达 74℃ 且仅 ¥16，三条传热路径同时减损",
+                  "换成无盖金属杯会更暖和",
+                  "降温曲线越陡代表保温越好"
+                ],
+                "hint": "先测初版曲线，再选「木壳 + 泡沫夹层 + 密封盖」(74℃, ¥16)复测！",
+                "explanation": "木头和泡沫都是优良的热不良导体，搭配密封盖让 30 分钟降温曲线平缓得多！"
+              },
+              {
+                "subtype": "thermos_proto",
+                "init_thermos": {
+                  "shell": "metal",
+                  "insulation": "foam",
+                  "lid": "open"
+                },
+                "solution_thermos": {
+                  "shell": "wood",
+                  "insulation": "vacuum",
+                  "lid": "sealed"
+                },
+                "target_temp_30min_c": 78,
+                "max_budget": 23,
+                "prompt": "南极科考旗舰杯：要求 30 分钟后仍 ≥ 78℃（预算 ≤ ¥23）！测完初版后引入「双层真空」迭代！",
+                "answer": "双层真空几乎隔绝热传导与对流，配合木壳与密封盖高达 79℃",
+                "choices": [
+                  "双层真空几乎隔绝热传导与对流，配合木壳与密封盖高达 79℃",
+                  "真空里空气特别多所以保温",
+                  "只要不盖盖子就能达到 79℃"
+                ],
+                "hint": "先测初版，再选「木壳 + 双层真空 + 密封盖」(79℃, ¥22)或「塑料壳+双层真空+密封盖」(77℃不达标)复测！",
+                "explanation": "真空层没有空气分子可以发生传导或对流，是现代高性能保温杯的核心奥秘！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "eng-g5-safety-06",
+          "title": "工程闭环与小小工程师数字安全",
+          "subtitle": "在原型优化迭代中融入工程记录规范、隐私保护与防沉迷数字安全素养！",
+          "domain": "science",
+          "kind": "template",
+          "template": "science_lab",
+          "meta": {
+            "category": "science",
+            "stage_codes": [
+              "grade5_down"
+            ],
+            "age_range": "10-11",
+            "difficulty": "L4",
+            "knowledge_points": [
+              "science.engineering_prototype_digital_safety",
+              "science.simple_tools_engineering"
+            ],
+            "tags": [
+              "science_lab",
+              "life_earth_eng_lab",
+              "eng_iter_lab",
+              "thermos_proto",
+              "bridge_truss",
+              "digital_safety"
+            ]
+          },
+          "args": {
+            "lab": "eng_iter_lab",
+            "title": "工程闭环与小小工程师数字安全",
+            "theme": "forest",
+            "intro": "成为全能小小工程师！既要会做原型迭代与数据对比，更要懂网络隐私与数字安全！",
+            "takeaway": "科学工程讲究「需求→设计→测试→迭代」闭环；上网查资料分享作品时牢记保护隐私、拒绝沉迷、核实真伪！",
+            "rounds": [
+              {
+                "subtype": "bridge_truss",
+                "init_design": {
+                  "structure": "flat",
+                  "material": "paper",
+                  "brace": "none"
+                },
+                "solution_design": {
+                  "structure": "arch",
+                  "material": "wood",
+                  "brace": "none"
+                },
+                "target_load_kg": 20,
+                "max_budget": 15,
+                "prompt": "完成桥梁原型迭代（承重≥20kg、成本≤¥15）后，要把作品发到校园科创网，下列哪项数字安全做法正确？",
+                "answer": "只展示桥梁结构和测试数据，隐藏真实家庭住址与手机号等个人隐私",
+                "choices": [
+                  "把全家手机号、家庭住址和密码一起发在作品说明里",
+                  "只展示桥梁结构和测试数据，隐藏真实家庭住址与手机号等个人隐私",
+                  "把登录账号密码告诉网上陌生人帮自己改图"
+                ],
+                "hint": "先测初版平板纸桥，再改选「拱形桥 + 木条 + 无斜撑」(20kg, ¥14)复测达标！",
+                "explanation": "数字安全第一条就是严守个人隐私，绝不向陌生网站或网友泄露住址、电话与密码！"
+              },
+              {
+                "subtype": "water_filter",
+                "init_layers": [
+                  "cotton",
+                  "pebbles",
+                  "coarse_sand"
+                ],
+                "solution_layers": [
+                  "pebbles",
+                  "coarse_sand",
+                  "charcoal",
+                  "cotton"
+                ],
+                "target_clarity_pct": 80,
+                "require_odor_free": true,
+                "prompt": "完成净水塔迭代（澄澈≥80%且除味）后在网上查科普资料时，遇到「点链接免费领实验器材先填家长银行卡」该怎么办？",
+                "answer": "立刻关闭不点击、不填任何信息，并第一时间告诉家长或老师",
+                "choices": [
+                  "立刻关闭不点击、不填任何信息，并第一时间告诉家长或老师",
+                  "赶紧把家长身份证和验证码填进去",
+                  "把钓鱼链接转发给全班同学"
+                ],
+                "hint": "先测初版堵塞，再清空依次装 小石子→粗砂→活性炭→脱脂棉 复测！",
+                "explanation": "凡是诱导点击陌生链接索要验证码、银行卡号或密码的，都是典型网络诈骗，务必拒绝并告知家长！"
+              },
+              {
+                "subtype": "thermos_proto",
+                "init_thermos": {
+                  "shell": "metal",
+                  "insulation": "air",
+                  "lid": "loose"
+                },
+                "solution_thermos": {
+                  "shell": "plastic",
+                  "insulation": "vacuum",
+                  "lid": "sealed"
+                },
+                "target_temp_30min_c": 76,
+                "max_budget": 21,
+                "prompt": "完成保温杯迭代（≥76℃、成本≤¥21）！作为新时代小小工程师，怎样做到健康用网防沉迷？",
+                "answer": "规划每天屏幕学习时长、护眼休息，用网络查真知而不沉迷刷短视频",
+                "choices": [
+                  "通宵玩游戏不睡觉，把作业全丢一边",
+                  "规划每天屏幕学习时长、护眼休息，用网络查真知而不沉迷刷短视频",
+                  "网上看到的任何谣言都不查证直接相信"
+                ],
+                "hint": "先测初版，再选「塑料壳 + 双层真空 + 密封盖」(77℃, ¥20)复测达标！",
+                "explanation": "合理控制屏幕时间、保护视力、独立思考核实信息真伪，才能把数字工具变成成长翅膀！"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

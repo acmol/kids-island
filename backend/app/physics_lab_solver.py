@@ -646,10 +646,14 @@ def _validate_lever_mechanics_round(prefix: str, r: dict[str, Any]) -> list[str]
 
 
 def validate_physics_lab_args(lesson_id: str, args: dict[str, Any]) -> list[str]:
-    """校验 science_lab 参数（旧版 15 种零破坏放行；4 大物理实验台严格验算每轮物理规律）。"""
+    """校验 science_lab 参数（旧版 15 种零破坏放行；4 大物理实验台与 4 大生命地宇工程实验台严格验算）。"""
+    from .life_earth_lab_solver import LIFE_EARTH_LABS, validate_life_earth_lab_args
+
     lab = str(args.get("lab") or "")
     if lab in LEGACY_SCIENCE_LABS:
         return []
+    if lab in LIFE_EARTH_LABS:
+        return validate_life_earth_lab_args(lesson_id, args)
     if lab not in PHYSICS_LABS:
         return [f"{lesson_id}: unknown science_lab lab={lab!r}"]
 

@@ -29,6 +29,7 @@ from backend.app.reading_detective_validator import (  # noqa: E402
     VALID_MODES as RD_MODES,
     validate_reading_detective_round,
 )
+from backend.app.block_maze_level1b import is_level1b_level, validate_level1b_level  # noqa: E402
 from backend.app.word_problem_solver import VALID_MODES as WPA_MODES, validate_word_problem_round  # noqa: E402
 from tools.block_maze_solver import parse_level, solve_best_program  # noqa: E402
 
@@ -230,6 +231,12 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
 
     elif template == "block_maze":
         for idx, raw_lv in enumerate(args.get("levels", []), 1):
+            if is_level1b_level(raw_lv):
+                try:
+                    validate_level1b_level(raw_lv)
+                except Exception as e:  # noqa: BLE001
+                    errors.append(f"{lesson_id} level#{idx}: level1b validator error {e}")
+                continue
             try:
                 lv = parse_level(raw_lv)
                 res = solve_best_program(lv)

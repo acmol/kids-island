@@ -601,28 +601,53 @@ def solve_best_program(lv: ParsedLevel) -> dict[str, Any]:
 
 
 def main() -> int:
+    import sys
+
     root = Path(__file__).resolve().parents[1]
-    mod = json.loads((root / "courses" / "island" / "weeks" / "block_maze.json").read_text("utf-8"))
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    from backend.app.block_maze_level1b import is_level1b_level, validate_level1b_level
+
+    pack_files = [root / "courses" / "island" / "weeks" / "block_maze.json"]
+    g35_file = root / "courses" / "island" / "weeks" / "block_maze_g35.json"
+    if g35_file.is_file():
+        pack_files.append(g35_file)
+
     total = 0
     failed = 0
-    for w in mod["weeks"]:
-        for les in w["lessons"]:
-            print(f"\n=== {les['id']} ({les['title']}) ===")
-            for idx, raw in enumerate(les["args"]["levels"], 1):
-                total += 1
-                lv = parse_level(raw)
-                res = solve_best_program(lv)
-                ok = res.get("solvable") and res.get("within_max") and res.get("within_par")
-                status = "OK" if ok else "FAIL"
-                if not ok:
-                    failed += 1
-                bh = res.get("sim", {}).get("bumper_hits", 0)
-                bh_txt = f" bonks={bh}" if bh else ""
-                print(
-                    f"  [{status}] L{idx} {lv.title}: steps={res.get('min_steps')} "
-                    f"blocks={res.get('min_blocks')}/{lv.max_blocks} (par={lv.par_blocks}){bh_txt} "
-                    f"prog={res.get('program')}"
-                )
+    for pack_path in pack_files:
+        mod = json.loads(pack_path.read_text("utf-8"))
+        for w in mod["weeks"]:
+            for les in w["lessons"]:
+                print(f"\n=== {les['id']} ({les['title']}) ===")
+                for idx, raw in enumerate(les["args"]["levels"], 1):
+                    total += 1
+                    if is_level1b_level(raw):
+                        try:
+                            res = validate_level1b_level(raw)
+                            sim = res["sim"]
+                            print(
+                                f"  [OK] L{idx} {raw.get('title', '')}: mode={raw.get('mode', 'level1b')} "
+                                f"steps={sim['steps_used']} blocks={res['min_blocks']}/{raw.get('max_blocks')} "
+                                f"var={sim['var']} pen={len(sim['drawn_edges'])} bag={sim['bag']}"
+                            )
+                        except Exception as exc:  # noqa: BLE001
+                            failed += 1
+                            print(f"  [FAIL] L{idx} {raw.get('title', '')}: {exc}")
+                        continue
+                    lv = parse_level(raw)
+                    res = solve_best_program(lv)
+                    ok = res.get("solvable") and res.get("within_max") and res.get("within_par")
+                    status = "OK" if ok else "FAIL"
+                    if not ok:
+                        failed += 1
+                    bh = res.get("sim", {}).get("bumper_hits", 0)
+                    bh_txt = f" bonks={bh}" if bh else ""
+                    print(
+                        f"  [{status}] L{idx} {lv.title}: steps={res.get('min_steps')} "
+                        f"blocks={res.get('min_blocks')}/{lv.max_blocks} (par={lv.par_blocks}){bh_txt} "
+                        f"prog={res.get('program')}"
+                    )
     print(f"\nTotal levels checked: {total}, failed: {failed}")
     return 1 if failed else 0
 

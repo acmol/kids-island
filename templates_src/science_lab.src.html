@@ -65,6 +65,57 @@
     .fs-grid{grid-template-columns:1fr;grid-template-rows:1.1fr 1fr}
     .fs-tray-col{border-left:0;border-top:2px dashed #ead0a1}
   }
+
+  /* ==================== G3-G5 小学物理与电路动手实验台样式（#853） ==================== */
+  .phys-root{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;padding:8px 10px;background:linear-gradient(180deg,#eef8ff 0%,#fffaf0 100%);overflow:hidden}
+  .phys-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:0 0 auto;flex-wrap:nowrap}
+  .phys-prompt{flex:1 1 auto;min-width:0;background:rgba(255,255,255,.94);border:2px solid #f2cf8d;border-radius:14px;padding:5px 10px;font-size:clamp(12px,1.75vh,15px);font-weight:800;color:#4a3423;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .phys-meta{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+  .phys-chip{background:#fff;border:2px solid #e7d1a5;border-radius:999px;padding:3px 9px;font-size:clamp(11px,1.5vh,13px);font-weight:800;color:#8c541a;white-space:nowrap}
+  .phys-chip.ok{background:#e7faea;border-color:#5ec46c;color:#1f7a32}
+  .phys-chip.warn{background:#ffe9e9;border-color:#ff6b6b;color:#c02828}
+  .phys-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1.38fr 1fr;gap:8px;overflow:hidden}
+  .phys-stage{position:relative;min-height:0;border-radius:20px;border:3px solid #fff;background:#fdfefe;box-shadow:inset 0 0 0 2px #d8ebf7,0 4px 10px rgba(45,75,110,.08);overflow:hidden;display:flex;flex-direction:column}
+  .phys-svg{width:100%;height:100%;display:block;flex:1 1 auto;min-height:0}
+  .phys-alert{position:absolute;left:10px;right:10px;bottom:8px;z-index:6;padding:5px 10px;border-radius:12px;font-size:clamp(11px,1.6vh,13px);font-weight:800;text-align:center;background:rgba(255,248,232,.95);border:2px solid #f0c26b;color:#8a4d12;pointer-events:none}
+  .phys-alert.danger{background:rgba(255,232,232,.97);border-color:#ff5252;color:#b81d1d}
+  .phys-alert.ok{background:rgba(232,252,235,.96);border-color:#52ba5b;color:#1e7830}
+  .phys-panel{min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px;background:rgba(255,252,244,.94);border:2px solid #edd6aa;border-radius:20px;padding:8px 10px;overflow-y:auto;overflow-x:hidden}
+  .phys-ctrl-box{display:flex;flex-direction:column;gap:5px;flex:0 0 auto}
+  .phys-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .phys-lbl{font-size:clamp(11px,1.55vh,13px);font-weight:800;color:#6c4a26}
+  .phys-val{font-size:clamp(12px,1.65vh,14px);font-weight:900;color:#d66618;background:#fff4df;padding:2px 8px;border-radius:999px}
+  .phys-range{width:100%;accent-color:#ff8c3a;cursor:pointer;height:22px;margin:0}
+  .phys-btn-grid{display:flex;flex-wrap:wrap;gap:5px}
+  .pbtn{border:2px solid #e6cb99;border-radius:12px;background:#fffdf8;color:#593a1d;padding:5px 9px;font-family:inherit;font-size:clamp(11px,1.55vh,13px);font-weight:800;cursor:pointer;transition:all .15s;line-height:1.15}
+  .pbtn.on{background:#ff943b;border-color:#d46714;color:#fff;box-shadow:0 2px 0 #b8530b}
+  .pbtn.blue.on{background:#46aae0;border-color:#267cab;color:#fff}
+  .pbtn.green.on{background:#52ba5b;border-color:#328c3b;color:#fff}
+  .pbtn.danger.on{background:#ff5c5c;border-color:#c62d2d;color:#fff}
+  .pbtn.tested-cond{background:#e7faea;border-color:#52ba5b;color:#1e7a2f}
+  .pbtn.tested-ins{background:#f2f4f8;border-color:#9aa7b8;color:#556275}
+  .pbtn:disabled{opacity:.45;cursor:not-allowed}
+  .phys-quiz{border-top:2px dashed #ead2a5;padding-top:6px;display:flex;flex-direction:column;gap:5px;flex:0 0 auto}
+  .phys-quiz-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:clamp(11px,1.5vh,13px);font-weight:800;color:#8c541a}
+  .phys-choices{display:grid;grid-template-columns:1fr;gap:5px}
+  .phys-choice{border:2px solid #e7cba0;border-radius:13px;background:#fff;color:#4a3423;padding:6px 10px;text-align:left;font-family:inherit;font-size:clamp(12px,1.6vh,14px);font-weight:800;cursor:pointer;box-shadow:0 3px 0 #e2c693;transition:all .15s;line-height:1.25}
+  .phys-choice:disabled{opacity:.46;cursor:not-allowed;box-shadow:none}
+  .phys-choice.ok{background:#e6faea;border-color:#4ab856;color:#1c752b;box-shadow:0 3px 0 #399644}
+  .phys-choice.bad{background:#ffecec;border-color:#ff6b6b;color:#b82424}
+  .phys-choice.hint-glow{border-color:#ff943b;box-shadow:0 0 0 3px rgba(255,148,59,.35)}
+  @media (max-width:720px), (orientation:portrait){
+    .phys-root{padding:5px 6px;gap:4px}
+    .phys-prompt{font-size:11.5px;padding:3px 7px;-webkit-line-clamp:2}
+    .phys-body{grid-template-columns:1fr;grid-template-rows:0.92fr 1.24fr;gap:5px}
+    .phys-alert{position:static;margin:0 6px 4px;padding:3px 8px;font-size:10.5px;border-radius:8px;flex:0 0 auto}
+    .phys-panel{padding:6px 8px;gap:5px;justify-content:flex-start}
+    .phys-ctrl-box{gap:4px}
+    .phys-lbl{font-size:11px}
+    .pbtn{padding:4px 7px;font-size:11px}
+    .phys-quiz{padding-top:4px;gap:4px}
+    .phys-choice{padding:4px 8px;font-size:11.5px;line-height:1.2}
+    .phys-choices{gap:3px}
+  }
 </style>
 </head>
 <body>
@@ -94,8 +145,14 @@
     butterfly_life: { title: "蝴蝶蜕变魔法", steps: 4, intro: "点虫卵孵出毛毛虫，喂饱绿树叶结出小茧，见证美丽花蝴蝶破茧飞翔！", takeaway: "蝴蝶一生要经历虫卵、毛毛虫、蛹、蝴蝶四个奇妙的变身阶段！" },
     dino_dig: { title: "恐龙化石考古", steps: 4, intro: "拿小考古刷扫开沙堆，挖出地底 4 块远古恐龙化石拼出大恐龙吧！", takeaway: "恐龙虽然离开了，但科学家通过石头里的恐龙化石知道了它们的故事！" },
     digestion_slide: { title: "食物消化大滑梯", steps: 4, intro: "咬一口红苹果，按顺序体验牙齿嚼碎、食道滑梯、胃袋揉碎和小肠充能！", takeaway: "细嚼慢咽帮胃袋省力气，小肠把营养变成能量让我们长高高！" },
-    rocket_eco: { title: "火箭与环保卫士", steps: 5, intro: "先拼装 3 段小火箭点火飞向太空，再做好垃圾分类守护蓝色地球！", takeaway: "火箭靠推力冲向太空，垃圾分类让美丽的蓝色地球永远干干净净！" }
+    rocket_eco: { title: "火箭与环保卫士", steps: 5, intro: "先拼装 3 段小火箭点火飞向太空，再做好垃圾分类守护蓝色地球！", takeaway: "火箭靠推力冲向太空，垃圾分类让美丽的蓝色地球永远干干净净！" },
+    thermal_states: { title: "水三态与热传递温控舱", steps: 3, intro: "调节温度、热源与实验材料，亲手观察水的三态相变、溶解分离与热传递规律吧！", takeaway: "水在 0℃ 和 100℃ 会发生奇妙的物态变化，金属导热快而木头泡沫更擅长保温！" },
+    circuit_bench: { title: "串并联电路与导体工作台", steps: 3, intro: "闭合开关、切换串联与并联，并用测试夹检测导体和绝缘体，千万注意避开短路危险！", takeaway: "闭合回路才能点亮灯泡；并联各支路独立更亮，切忌导线直连电池造成短路！" },
+    optics_sound: { title: "声光影光学与振动实验台", steps: 3, intro: "拨动琴弦、转动平面镜与三棱镜，探索光沿直线传播、反射定律和声音音高响度的奥秘！", takeaway: "光沿直线传播且反射角等于入射角；弦越短越紧音越高，振幅越大声音越响！" },
+    lever_mechanics: { title: "杠杆平衡与简单机械台", steps: 3, intro: "移动挂钩位置、增减砝码或拉动滑轮斜面测力计，用 F1×L1=F2×L2 揭秘省力奥秘！", takeaway: "杠杆平衡满足 F1×L1 = F2×L2；动力臂长就省力，动滑轮和缓斜面都能帮我们省力！" }
   };
+
+  var PHYSICS_LABS = { thermal_states: 1, circuit_bench: 1, optics_sound: 1, lever_mechanics: 1 };
 
   /* ---------- 拟声音效（纯 Web Audio 合成） ---------- */
   function foleyNoise(dur, freq, vol) {
@@ -197,12 +254,14 @@
     a = Kit.isObj(a) ? a : {};
     var lab = LAB_META[a.lab] ? a.lab : "rain_cycle";
     var m = LAB_META[lab];
+    var rounds = Array.isArray(a.rounds) ? a.rounds.slice(0, 6) : [];
     return {
       lab: lab,
       title: Kit.str(a.title, m.title, 40),
       theme: a.theme || "meadow",
-      intro: Kit.str(a.intro, m.intro, 120),
-      takeaway: Kit.str(a.takeaway, m.takeaway, 120),
+      intro: Kit.str(a.intro, m.intro, 160),
+      takeaway: Kit.str(a.takeaway, m.takeaway, 180),
+      rounds: rounds,
       idleSec: a.idle_sec,
       voice: a.voice !== false
     };
@@ -809,6 +868,1136 @@
     };
   }
 
+  /* ==================== G3–G5 4 大小学物理与电路动手实验台（#853） ==================== */
+  var MAT_INFO = {
+    copper: { name: "铜棒", k: 401, col: "#d97736" },
+    aluminum: { name: "铝棒", k: 237, col: "#b8c7d9" },
+    iron: { name: "铁棒", k: 80, col: "#7c8899" },
+    glass: { name: "玻璃棒", k: 1.0, col: "#a7e1f7" },
+    water: { name: "水", k: 0.6, col: "#54b8ed" },
+    wood: { name: "木棒", k: 0.15, col: "#c49356" },
+    plastic: { name: "塑料棒", k: 0.20, col: "#f28cb1" },
+    foam: { name: "泡沫层", k: 0.035, col: "#fff0b8" },
+    wool: { name: "棉绒层", k: 0.04, col: "#f7e6ff" }
+  };
+
+  var COND_INFO = {
+    copper_wire: { name: "铜丝", cond: true, col: "#d97834" },
+    iron_nail: { name: "铁钉", cond: true, col: "#7c8796" },
+    graphite: { name: "铅笔芯", cond: true, col: "#444a54" },
+    aluminum_foil: { name: "铝箔纸", cond: true, col: "#b9cadb" },
+    steel_spoon: { name: "铁勺", cond: true, col: "#8d99a8" },
+    salt_water: { name: "浓盐水", cond: true, col: "#52b8ec" },
+    eraser: { name: "橡皮", cond: false, col: "#ff9eb5" },
+    dry_wood: { name: "干木棒", cond: false, col: "#c49356" },
+    plastic_ruler: { name: "塑料尺", cond: false, col: "#ffd452" },
+    glass_rod: { name: "玻璃棒", cond: false, col: "#9ee2fa" },
+    ceramic: { name: "陶瓷片", cond: false, col: "#e6e0d4" },
+    paper: { name: "干纸片", cond: false, col: "#fff6dc" }
+  };
+
+  var MACHINE_INFO = {
+    direct: { name: "直接提起" },
+    fixed_pulley: { name: "定滑轮" },
+    movable_pulley: { name: "动滑轮" },
+    pulley_block: { name: "滑轮组" },
+    inclined_plane: { name: "斜面" }
+  };
+
+  function classifyWaterState(t) {
+    if (t < 0) return { code: "solid", label: "固态冰" };
+    if (t === 0) return { code: "melting_point", label: "0℃ 冰水共存相变" };
+    if (t < 100) return { code: "liquid", label: "液态水" };
+    return { code: "gas", label: "100℃ 沸腾汽化/水蒸气" };
+  }
+
+  function evalCircuitPhysics(st) {
+    var v = (st.batteries || 1) * 1.5;
+    if (st.short_wire && st.main_switch) {
+      return { state: "short_circuit", voltage: v, bulb1: "off", bulb2: "off", lit: 0, hazard: true };
+    }
+    if (!st.main_switch) {
+      return { state: "open", voltage: v, bulb1: "off", bulb2: "off", lit: 0, hazard: false };
+    }
+    if (st.topology === "single") {
+      if (st.bulb1_present) return { state: "closed", voltage: v, bulb1: st.batteries >= 2 ? "bright" : "normal", bulb2: "off", lit: 1, hazard: false };
+      return { state: "open", voltage: v, bulb1: "off", bulb2: "off", lit: 0, hazard: false };
+    }
+    if (st.topology === "series") {
+      if (st.bulb1_present && st.bulb2_present && st.branch1_switch && st.branch2_switch) {
+        var lvl = st.batteries >= 2 ? "normal" : "dim";
+        return { state: "closed", voltage: v, bulb1: lvl, bulb2: lvl, lit: 2, hazard: false };
+      }
+      return { state: "open", voltage: v, bulb1: "off", bulb2: "off", lit: 0, hazard: false };
+    }
+    var b1 = !!(st.bulb1_present && st.branch1_switch);
+    var b2 = !!(st.bulb2_present && st.branch2_switch);
+    var lit = (b1 ? 1 : 0) + (b2 ? 1 : 0);
+    return { state: lit > 0 ? "closed" : "open", voltage: v, bulb1: b1 ? "bright" : "off", bulb2: b2 ? "bright" : "off", lit: lit, hazard: false };
+  }
+
+  function evalStringPhysics(len, ten, force) {
+    var lm = { long: 0, medium: 1, short: 2 };
+    var tm = { loose: 0, medium: 1, tight: 2 };
+    var am = { soft: "quiet", medium: "medium", strong: "loud" };
+    var score = (lm[len] || 0) + (tm[ten] || 0);
+    var pitch = score >= 3 ? "high" : (score === 2 ? "mid" : "low");
+    return { pitch: pitch, score: score, freq: 220 + score * 95, loudness: am[force] || "medium" };
+  }
+
+  function evalMachineForce(mtype, wN, strands, sh, sl) {
+    if (mtype === "direct" || mtype === "fixed_pulley") return wN;
+    if (mtype === "movable_pulley") return wN / 2;
+    if (mtype === "pulley_block") return wN / Math.max(2, strands || 2);
+    if (mtype === "inclined_plane") return (wN * (sh || 1)) / Math.max(2, sl || 2);
+    return wN;
+  }
+
+  function fmtNum(n) {
+    var r = Math.round(n * 100) / 100;
+    return String(r);
+  }
+
+  function mountPhysicsLab(wrap, actions) {
+    var rounds = cfg.rounds && cfg.rounds.length ? cfg.rounds : [];
+    var rIdx = 0;
+    var rState = {};
+    var unlocked = false;
+    var answered = false;
+
+    function getPublicState() {
+      return {
+        lab: cfg.lab,
+        roundIndex: rIdx,
+        totalRounds: rounds.length,
+        unlocked: unlocked,
+        answered: answered,
+        roundState: Object.assign({}, rState),
+        completed: completed
+      };
+    }
+    window.__physicsLab = { getState: getPublicState };
+
+    var readBtn = Kit.h("button", { type: "button", class: "lbtn soft", testid: "phys-read", text: "🔊 读题目" });
+    var hintBtn = Kit.h("button", { type: "button", class: "lbtn blue", testid: "phys-hint", text: "💡 提示" });
+    var resetBtn = Kit.h("button", { type: "button", class: "lbtn soft", testid: "phys-reset", text: "↺ 重置实验" });
+    actions.append(readBtn, hintBtn, resetBtn);
+
+    function speakRound() {
+      var r = rounds[rIdx];
+      if (!r) return;
+      Kit.say(r.prompt, { text: r.prompt, speak: true, userInitiated: true });
+    }
+    readBtn.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); speakRound(); });
+    hintBtn.addEventListener("click", function () {
+      run.touch(); run.hint(); Kit.sfx.pop();
+      var r = rounds[rIdx];
+      var h = (r && r.hint) || "先动手调节左侧实验器材，观察现象变化再选结论哦！";
+      showBanner(h);
+      Kit.say(h, { text: h, speak: true });
+      if (unlocked) {
+        var cbtn = wrap.querySelector('.phys-choice[data-value="' + String(r.answer).replace(/"/g, '\\"') + '"]');
+        if (cbtn) cbtn.classList.add("hint-glow");
+      }
+    });
+    resetBtn.addEventListener("click", function () { run.touch(); Kit.sfx.pop(); renderRound(); });
+
+    function renderRound() {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      var r = rounds[rIdx];
+      if (!r) return;
+      unlocked = false;
+      answered = false;
+      rState = { subtype: r.subtype };
+
+      wrap.innerHTML = "";
+      var root = Kit.h("div", { class: "phys-root", testid: "phys-root" });
+      var top = Kit.h("div", { class: "phys-top" });
+      var promptEl = Kit.h("div", { class: "phys-prompt", testid: "phys-prompt", text: r.prompt });
+      var roundChip = Kit.h("span", { class: "phys-chip", testid: "phys-round-chip", text: "实验 " + (rIdx + 1) + "/" + rounds.length });
+      var statusChip = Kit.h("span", { class: "phys-chip", testid: "phys-status-chip", text: "动手实验中" });
+      top.append(promptEl, Kit.h("div", { class: "phys-meta" }, [roundChip, statusChip]));
+
+      var body = Kit.h("div", { class: "phys-body" });
+      var stage = Kit.h("div", { class: "phys-stage", testid: "phys-stage" });
+      var alertEl = Kit.h("div", { class: "phys-alert", testid: "phys-alert", text: "调节器材变量观察物理现象，达标后解锁实验结论！" });
+      var panel = Kit.h("div", { class: "phys-panel", testid: "phys-panel" });
+      var ctrlBox = Kit.h("div", { class: "phys-ctrl-box", testid: "phys-controls" });
+      var quizBox = Kit.h("div", { class: "phys-quiz", testid: "phys-quiz" });
+      var quizHd = Kit.h("div", { class: "phys-quiz-hd" }, [
+        Kit.h("span", { text: "实验结论（先完成动手操作解锁）" }),
+        Kit.h("span", { testid: "phys-lock-state", text: "🔒 待实验" })
+      ]);
+      var choicesWrap = Kit.h("div", { class: "phys-choices", testid: "phys-choices" });
+      var choiceBtns = [];
+      (r.choices || []).forEach(function (ch, ci) {
+        var cb = Kit.h("button", {
+          type: "button",
+          class: "phys-choice",
+          disabled: true,
+          testid: "phys-choice-" + ci,
+          "data-value": String(ch),
+          text: String(ch)
+        });
+        cb.addEventListener("click", function () {
+          if (!unlocked || answered) return;
+          run.touch();
+          if (String(ch) === String(r.answer)) {
+            answered = true;
+            cb.classList.add("ok");
+            Kit.sfx.ok();
+            var exp = r.explanation || "实验结论完全正确！";
+            setAlert(exp, "ok");
+            Kit.say(exp, { text: exp, speak: true });
+            reportProgress({ round: rIdx + 1, total_rounds: rounds.length, subtype: r.subtype, answered: true });
+            if (rIdx + 1 < rounds.length) {
+              stepDone = rIdx + 1;
+              Kit.progress(rounds.length, stepDone);
+              Kit.later(function () { rIdx += 1; renderRound(); }, 750);
+            } else {
+              setProgress(rounds.length, rounds.length, exp);
+            }
+          } else {
+            cb.classList.add("bad");
+            Kit.sfx.soft();
+            Kit.shake(cb);
+            run.wrong({ selected: ch, expected: r.answer, round: rIdx + 1 });
+            setAlert("再对照刚刚看到的物理现象想一想哦！", "danger");
+            Kit.say("再对照实验现象观察一下，你可以再选一次！", { text: "再对照实验现象观察一下，你可以再选一次！", speak: true });
+          }
+        });
+        choiceBtns.push(cb);
+        choicesWrap.appendChild(cb);
+      });
+      quizBox.append(quizHd, choicesWrap);
+      panel.append(ctrlBox, quizBox);
+      body.append(stage, panel);
+      root.append(top, body);
+      wrap.append(root, Kit.h("div", { class: "lab-banner", id: "lab-banner" }));
+
+      function setAlert(msg, kind) {
+        alertEl.textContent = msg;
+        alertEl.className = "phys-alert" + (kind ? " " + kind : "");
+      }
+      function unlockQuiz(okMsg) {
+        if (!unlocked) {
+          unlocked = true;
+          Kit.sfx.pop();
+          statusChip.textContent = "已达实验目标";
+          statusChip.className = "phys-chip ok";
+          var lockEl = quizBox.querySelector('[data-testid="phys-lock-state"]');
+          if (lockEl) lockEl.textContent = "🔓 请选结论";
+          choiceBtns.forEach(function (b) { b.disabled = false; });
+          reportProgress({ round: rIdx + 1, subtype: r.subtype, unlocked: true });
+        }
+        if (okMsg) setAlert(okMsg, "ok");
+      }
+
+      /* ---------- 1) thermal_states ---------- */
+      if (cfg.lab === "thermal_states") {
+        if (r.subtype === "water_phase") {
+          rState.temp = typeof r.init_temp_c === "number" ? r.init_temp_c : 20;
+          rState.heater = "off";
+          var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg.setAttribute("viewBox", "0 0 520 320");
+          svg.setAttribute("class", "phys-svg");
+          stage.append(svg, alertEl);
+          var cv = Kit.h("canvas", { class: "fx-canvas" });
+          stage.appendChild(cv);
+          var particles = [];
+          for (var pi = 0; pi < 22; pi++) {
+            particles.push({ x: 140 + (pi % 6) * 28, y: 155 + Math.floor(pi / 6) * 24, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2 });
+          }
+
+          var tVal = Kit.h("span", { class: "phys-val", testid: "thermal-temp-val" });
+          var slider = Kit.h("input", { type: "range", class: "phys-range", min: "-20", max: "120", step: "5", value: String(rState.temp), testid: "thermal-temp-slider" });
+          var heatBtn = Kit.h("button", { type: "button", class: "pbtn", testid: "thermal-heat-btn", text: "🔥 酒精灯升温 +15℃" });
+          var coolBtn = Kit.h("button", { type: "button", class: "pbtn blue", testid: "thermal-cool-btn", text: "🧊 冰浴降温 -15℃" });
+          ctrlBox.append(
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "温控滑块（-20℃ ~ 120℃）" }), tVal]),
+            slider,
+            Kit.h("div", { class: "phys-btn-grid" }, [heatBtn, coolBtn])
+          );
+
+          function drawWater() {
+            var st = classifyWaterState(rState.temp);
+            rState.state = st.code;
+            tVal.textContent = rState.temp + "℃ · " + st.label;
+            var thermH = Math.round(((rState.temp + 20) / 140) * 180);
+            var thermY = 235 - thermH;
+            var liquidFill = st.code === "solid" ? "#bce8ff" : (st.code === "melting_point" ? "#8ad8ff" : (st.code === "liquid" ? "#4cbdf0" : "#70d4ff"));
+            var flameOp = rState.heater === "heat" ? "1" : "0.15";
+            var iceOp = rState.heater === "cool" ? "1" : "0.15";
+            var iceBlocks = (st.code === "solid" || st.code === "melting_point")
+              ? '<rect x="135" y="155" width="46" height="40" rx="8" fill="#e6f9ff" stroke="#7ecdf2" stroke-width="3"/><rect x="195" y="168" width="52" height="42" rx="8" fill="#d9f4ff" stroke="#7ecdf2" stroke-width="3"/><rect x="256" y="150" width="44" height="38" rx="8" fill="#eefaff" stroke="#7ecdf2" stroke-width="3"/>'
+              : "";
+            var steam = st.code === "gas"
+              ? '<path d="M165 110 Q155 82 170 60 M220 105 Q210 74 226 48 M275 112 Q265 82 280 58" fill="none" stroke="#9fd8f5" stroke-width="6" stroke-linecap="round" opacity=".85"/>'
+              : "";
+            svg.innerHTML =
+              '<rect x="108" y="110" width="224" height="145" rx="18" fill="#fff" stroke="#6aa9cc" stroke-width="5"/>' +
+              '<rect x="114" y="148" width="212" height="101" rx="12" fill="' + liquidFill + '" opacity=".72"/>' +
+              iceBlocks + steam +
+              '<text x="220" y="242" text-anchor="middle" font-size="16" font-weight="bold" fill="#234f6b">' + st.label + '</text>' +
+              '<g transform="translate(388,36)">' +
+                '<rect x="18" y="10" width="24" height="200" rx="12" fill="#eef4f9" stroke="#6c8aa3" stroke-width="4"/>' +
+                '<rect x="23" y="' + (thermY - 36) + '" width="14" height="' + (thermH + 14) + '" rx="7" fill="#ff5a4d"/>' +
+                '<circle cx="30" cy="212" r="20" fill="#ff5a4d" stroke="#b82c26" stroke-width="4"/>' +
+                '<text x="52" y="54" font-size="13" font-weight="bold" fill="#c93636">100℃ 沸点</text>' +
+                '<line x1="42" y1="50" x2="50" y2="50" stroke="#c93636" stroke-width="2"/>' +
+                '<text x="52" y="176" font-size="13" font-weight="bold" fill="#2b7fad">0℃ 冰点</text>' +
+                '<line x1="42" y1="172" x2="50" y2="172" stroke="#2b7fad" stroke-width="2"/>' +
+              '</g>' +
+              '<g opacity="' + flameOp + '"><path d="M204 295 Q220 255 236 295 Z" fill="#ff7b29"/><path d="M211 295 Q220 268 229 295 Z" fill="#ffe156"/></g>' +
+              '<g opacity="' + iceOp + '"><rect x="122" y="264" width="40" height="24" rx="6" fill="#bce8ff" stroke="#5da8d6" stroke-width="3"/><rect x="278" y="264" width="40" height="24" rx="6" fill="#bce8ff" stroke="#5da8d6" stroke-width="3"/></g>';
+
+            if (rState.temp >= r.target_temp_min && rState.temp <= r.target_temp_max) {
+              unlockQuiz("温度达到 " + rState.temp + "℃（" + st.label + "），观察分子运动并选择实验结论！");
+            } else {
+              setAlert("当前 " + rState.temp + "℃（" + st.label + "），请继续调温至目标相变区间！", "");
+            }
+          }
+
+          slider.addEventListener("input", function () {
+            run.touch();
+            var nv = parseInt(slider.value, 10);
+            rState.heater = nv > rState.temp ? "heat" : (nv < rState.temp ? "cool" : rState.heater);
+            rState.temp = nv;
+            drawWater();
+          });
+          heatBtn.addEventListener("click", function () {
+            run.touch(); Kit.sfx.pop();
+            rState.heater = "heat";
+            rState.temp = Kit.clamp(rState.temp + 15, -20, 120);
+            slider.value = String(rState.temp);
+            drawWater();
+          });
+          coolBtn.addEventListener("click", function () {
+            run.touch(); Kit.sfx.pop();
+            rState.heater = "cool";
+            rState.temp = Kit.clamp(rState.temp - 15, -20, 120);
+            slider.value = String(rState.temp);
+            drawWater();
+          });
+          drawWater();
+
+          var ctx = cv.getContext("2d");
+          function animMolecules() {
+            cv.width = stage.clientWidth || 420;
+            cv.height = stage.clientHeight || 240;
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            var speed = rState.temp < 0 ? 0.25 : (rState.temp < 100 ? 1.15 : 2.9);
+            var sx = cv.width / 520, sy = cv.height / 320;
+            ctx.fillStyle = rState.temp >= 100 ? "rgba(255,120,60,0.65)" : "rgba(35,120,185,0.55)";
+            particles.forEach(function (p) {
+              p.x += p.vx * speed;
+              p.y += p.vy * speed;
+              var minY = rState.temp >= 100 ? 60 : 155;
+              if (p.x < 126 || p.x > 316) p.vx = -p.vx;
+              if (p.y < minY || p.y > 235) p.vy = -p.vy;
+              p.x = Kit.clamp(p.x, 126, 316);
+              p.y = Kit.clamp(p.y, minY, 235);
+              ctx.beginPath();
+              ctx.arc(p.x * sx, p.y * sy, 4, 0, 6.28);
+              ctx.fill();
+            });
+            rafId = requestAnimationFrame(animMolecules);
+          }
+          rafId = requestAnimationFrame(animMolecules);
+        } else if (r.subtype === "heat_conduction") {
+          var mats = r.materials || ["copper", "wood", "plastic"];
+          rState.heating = false;
+          rState.heatLevel = 1;
+          rState.progress = 0;
+          rState.focused = mats[0];
+          var svg2 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg2.setAttribute("viewBox", "0 0 520 320");
+          svg2.setAttribute("class", "phys-svg");
+          stage.append(svg2, alertEl);
+
+          var heatToggle = Kit.h("button", { type: "button", class: "pbtn", testid: "heat-start-btn", text: "🔥 点燃酒精灯加热对比" });
+          var levelBtn = Kit.h("button", { type: "button", class: "pbtn blue", testid: "heat-level-btn", text: "火力挡位：标准火" });
+          var matRow = Kit.h("div", { class: "phys-btn-grid" });
+          mats.forEach(function (m) {
+            var mb = Kit.h("button", { type: "button", class: "pbtn" + (m === rState.focused ? " on" : ""), testid: "heat-mat-" + m, text: (MAT_INFO[m] ? MAT_INFO[m].name : m) });
+            mb.addEventListener("click", function () {
+              run.touch(); Kit.sfx.tap();
+              rState.focused = m;
+              matRow.querySelectorAll(".pbtn").forEach(function (x) { x.classList.remove("on"); });
+              mb.classList.add("on");
+              drawCond();
+            });
+            matRow.appendChild(mb);
+          });
+          ctrlBox.append(
+            Kit.h("div", { class: "phys-lbl", text: "① 控制热源开关与火力" }),
+            Kit.h("div", { class: "phys-btn-grid" }, [heatToggle, levelBtn]),
+            Kit.h("div", { class: "phys-lbl", text: "② 点击材质棒观察导热数据" }),
+            matRow
+          );
+
+          function drawCond() {
+            var maxK = Math.max.apply(null, mats.map(function (m) { return MAT_INFO[m] ? MAT_INFO[m].k : 1; }));
+            var rowsSvg = "";
+            mats.forEach(function (m, idx) {
+              var info = MAT_INFO[m] || { name: m, k: 1, col: "#ccc" };
+              var y = 66 + idx * 66;
+              var ratio = Math.log10(info.k * 30 + 1) / Math.log10(maxK * 30 + 1);
+              var hotW = Math.round(rState.progress * ratio * 290);
+              var tempNow = Math.round(22 + rState.progress * ratio * (rState.heatLevel === 2 ? 72 : 55));
+              var waxDrop = hotW > 220 ? 22 : 0;
+              var hi = m === rState.focused ? ' stroke="#ff8c3a" stroke-width="4"' : ' stroke="#7c8796" stroke-width="2.5"';
+              rowsSvg +=
+                '<rect x="115" y="' + y + '" width="290" height="30" rx="10" fill="' + info.col + '"' + hi + '/>' +
+                '<rect x="117" y="' + (y + 2) + '" width="' + hotW + '" height="26" rx="8" fill="rgba(255,82,50,0.72)"/>' +
+                '<circle cx="395" cy="' + (y + 38 + waxDrop) + '" r="8" fill="#ffd94a" stroke="#c98b18" stroke-width="2"/>' +
+                '<text x="64" y="' + (y + 21) + '" text-anchor="middle" font-size="16" font-weight="bold" fill="#4a3423">' + info.name + '</text>' +
+                '<text x="458" y="' + (y + 21) + '" text-anchor="middle" font-size="15" font-weight="bold" fill="#c94426">' + tempNow + '℃</text>';
+            });
+            var flame = rState.heating ? '<path d="M92 250 Q112 195 132 250 Z" fill="#ff7b29"/><path d="M101 250 Q112 214 123 250 Z" fill="#ffe156"/>' : '';
+            svg2.innerHTML =
+              '<rect x="96" y="46" width="24" height="210" rx="8" fill="#ffcf9e" stroke="#d98236" stroke-width="3"/>' +
+              flame + rowsSvg +
+              '<text x="260" y="290" text-anchor="middle" font-size="14" font-weight="bold" fill="#6b5134">左端统一加热 · 右端黄色蜡珠先掉落代表导热最快</text>';
+          }
+          heatToggle.addEventListener("click", function () {
+            run.touch(); Kit.sfx.pop();
+            rState.heating = true;
+            rState.progress = 1;
+            heatToggle.classList.add("on");
+            drawCond();
+            unlockQuiz("热传导对比完成！观察各材质棒末端温度与蜡珠掉落顺序，选出实验结论！");
+          });
+          levelBtn.addEventListener("click", function () {
+            run.touch(); Kit.sfx.tap();
+            rState.heatLevel = rState.heatLevel === 1 ? 2 : 1;
+            levelBtn.textContent = "火力挡位：" + (rState.heatLevel === 2 ? "高温火" : "标准火");
+            levelBtn.classList.toggle("on", rState.heatLevel === 2);
+            drawCond();
+          });
+          drawCond();
+        } else if (r.subtype === "dissolve_separate") {
+          var svg3 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg3.setAttribute("viewBox", "0 0 520 320");
+          svg3.setAttribute("class", "phys-svg");
+          stage.append(svg3, alertEl);
+
+          if (r.task === "speed_control") {
+            rState.water_temp = "cold";
+            rState.stirring = false;
+            rState.ran = false;
+            var bCold = Kit.h("button", { type: "button", class: "pbtn blue on", testid: "dis-cold", text: "🧊 冷水 15℃" });
+            var bHot = Kit.h("button", { type: "button", class: "pbtn", testid: "dis-hot", text: "♨️ 热水 75℃" });
+            var bStill = Kit.h("button", { type: "button", class: "pbtn on", testid: "dis-still", text: "静置不搅拌" });
+            var bStir = Kit.h("button", { type: "button", class: "pbtn green", testid: "dis-stir", text: "🥄 玻璃棒搅拌" });
+            var bRun = Kit.h("button", { type: "button", class: "pbtn blue", testid: "dis-run", text: "▶ 投入食盐计时测试" });
+            ctrlBox.append(
+              Kit.h("div", { class: "phys-lbl", text: "变量 1：水温" }),
+              Kit.h("div", { class: "phys-btn-grid" }, [bCold, bHot]),
+              Kit.h("div", { class: "phys-lbl", text: "变量 2：搅拌状态" }),
+              Kit.h("div", { class: "phys-btn-grid" }, [bStill, bStir]),
+              bRun
+            );
+            function drawSpeed() {
+              var rate = 1 + (rState.water_temp === "hot" ? 2 : 0) + (rState.stirring ? 1 : 0);
+              var sec = [0, 48, 30, 18, 8][rate];
+              var wCol = rState.water_temp === "hot" ? "#ff9b70" : "#5cc4f5";
+              var rod = rState.stirring ? '<line x1="285" y1="62" x2="235" y2="225" stroke="#eef6fa" stroke-width="8" stroke-linecap="round"/>' : '';
+              var saltDots = rState.ran && rate === 4 ? '' : '<circle cx="210" cy="230" r="6" fill="#fff"/><circle cx="235" cy="236" r="6" fill="#fff"/><circle cx="265" cy="232" r="6" fill="#fff"/>';
+              svg3.innerHTML =
+                '<rect x="145" y="95" width="210" height="160" rx="18" fill="#fff" stroke="#6aa9cc" stroke-width="5"/>' +
+                '<rect x="151" y="138" width="198" height="111" rx="12" fill="' + wCol + '" opacity=".65"/>' +
+                rod + saltDots +
+                '<text x="250" y="76" text-anchor="middle" font-size="18" font-weight="bold" fill="#4a3423">' +
+                  (rState.water_temp === "hot" ? "热水 75℃" : "冷水 15℃") + ' + ' + (rState.stirring ? "持续搅拌" : "静置") +
+                '</text>' +
+                '<text x="250" y="286" text-anchor="middle" font-size="16" font-weight="bold" fill="#c95b14">' +
+                  (rState.ran ? ("实测完全溶解耗时：" + sec + " 秒") : "请调节变量后点「投入食盐计时测试」") +
+                '</text>';
+            }
+            bCold.addEventListener("click", function () { run.touch(); rState.water_temp = "cold"; bCold.classList.add("on"); bHot.classList.remove("on"); drawSpeed(); });
+            bHot.addEventListener("click", function () { run.touch(); rState.water_temp = "hot"; bHot.classList.add("on"); bCold.classList.remove("on"); drawSpeed(); });
+            bStill.addEventListener("click", function () { run.touch(); rState.stirring = false; bStill.classList.add("on"); bStir.classList.remove("on"); drawSpeed(); });
+            bStir.addEventListener("click", function () { run.touch(); rState.stirring = true; bStir.classList.add("on"); bStill.classList.remove("on"); drawSpeed(); });
+            bRun.addEventListener("click", function () {
+              run.touch(); Kit.sfx.pop();
+              rState.ran = true;
+              drawSpeed();
+              if (rState.water_temp === r.target_water_temp && rState.stirring === r.target_stirring) {
+                unlockQuiz("控制变量实测完成！依据计时结果选出实验结论！");
+              } else {
+                setAlert("已测得一组对照数据，再试试按题目要求调整水温与搅拌组合！", "");
+              }
+            });
+            drawSpeed();
+          } else {
+            rState.steps = [];
+            var s1 = Kit.h("button", { type: "button", class: "pbtn blue", testid: "sep-dissolve", text: "💧 加水溶解" });
+            var s2 = Kit.h("button", { type: "button", class: "pbtn", testid: "sep-filter", text: "🧪 滤纸过滤" });
+            var s3 = Kit.h("button", { type: "button", class: "pbtn green", testid: "sep-evaporate", text: "🔥 加热蒸发" });
+            ctrlBox.append(Kit.h("div", { class: "phys-lbl", text: "按正确实验步骤点击器材分离沙子与食盐：" }), Kit.h("div", { class: "phys-btn-grid" }, [s1, s2, s3]));
+            var expect = ["dissolve", "filter", "evaporate"];
+            function drawSep() {
+              var n = rState.steps.length;
+              svg3.innerHTML =
+                '<g opacity="' + (n >= 1 ? "1" : "0.35") + '"><rect x="44" y="110" width="120" height="120" rx="14" fill="#d9f4ff" stroke="#4da6d9" stroke-width="4"/><text x="104" y="176" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e5c82">① 加水溶解</text><text x="104" y="255" text-anchor="middle" font-size="13" fill="#6b5134">盐溶水·沙沉淀</text></g>' +
+                '<g opacity="' + (n >= 2 ? "1" : "0.35") + '"><polygon points="200,110 320,110 274,185 246,185" fill="#fff5d6" stroke="#c98b2c" stroke-width="4"/><rect x="220" y="188" width="80" height="44" rx="8" fill="#d9f4ff" stroke="#4da6d9" stroke-width="3"/><text x="260" y="150" text-anchor="middle" font-size="15" font-weight="bold" fill="#8c541a">② 过滤留沙</text><text x="260" y="255" text-anchor="middle" font-size="13" fill="#6b5134">滤纸留沙·盐水下流</text></g>' +
+                '<g opacity="' + (n >= 3 ? "1" : "0.35") + '"><path d="M366 155 Q426 205 486 155 Z" fill="#fff" stroke="#7c8796" stroke-width="4"/><path d="M412 228 Q426 192 440 228 Z" fill="#ff7b29"/><text x="426" y="142" text-anchor="middle" font-size="15" font-weight="bold" fill="#c94426">③ 蒸发析盐</text><text x="426" y="255" text-anchor="middle" font-size="13" fill="#6b5134">水变汽·白盐结晶</text></g>';
+            }
+            function tryStep(code, btn) {
+              run.touch();
+              var nextNeed = expect[rState.steps.length];
+              if (code === nextNeed) {
+                rState.steps.push(code);
+                btn.classList.add("on");
+                Kit.sfx.pop();
+                drawSep();
+                if (rState.steps.length === 3) {
+                  unlockQuiz("沙盐分离三步曲（溶解→过滤→蒸发）全部成功！请选出结论！");
+                } else {
+                  setAlert("步骤 " + rState.steps.length + "/3 完成，继续下一步分离操作！", "");
+                }
+              } else {
+                Kit.sfx.soft();
+                setAlert("顺序不对哦！想一想：还没溶解或过滤前，能直接进入这一步吗？", "danger");
+              }
+            }
+            s1.addEventListener("click", function () { tryStep("dissolve", s1); });
+            s2.addEventListener("click", function () { tryStep("filter", s2); });
+            s3.addEventListener("click", function () { tryStep("evaporate", s3); });
+            drawSep();
+          }
+        } else {
+          /* air_convection */
+          rState.candle = false;
+          rState.ice = false;
+          var svg4 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg4.setAttribute("viewBox", "0 0 520 320");
+          svg4.setAttribute("class", "phys-svg");
+          stage.append(svg4, alertEl);
+          var bCandle = Kit.h("button", { type: "button", class: "pbtn", testid: "conv-heat-btn", text: "🕯️ 点燃热源蜡烛" });
+          var bIce = Kit.h("button", { type: "button", class: "pbtn blue", testid: "conv-ice-btn", text: "🧊 放置冷源冰袋" });
+          ctrlBox.append(Kit.h("div", { class: "phys-lbl", text: "控制热源与冷源，观察玻璃风箱内的气流循环：" }), Kit.h("div", { class: "phys-btn-grid" }, [bCandle, bIce]));
+          function drawConv() {
+            var side = r.heat_side || "left";
+            var hx = side === "right" ? 360 : 150;
+            var cx = side === "right" ? 150 : 360;
+            var active = rState.candle && rState.ice;
+            var arrows = active
+              ? '<path d="M' + hx + ' 200 L' + hx + ' 105 L' + cx + ' 105" fill="none" stroke="#ff6b45" stroke-width="6" stroke-dasharray="10 6"/><path d="M' + cx + ' 115 L' + cx + ' 215 L' + hx + ' 215" fill="none" stroke="#3aa2e8" stroke-width="6" stroke-dasharray="10 6"/><text x="260" y="92" text-anchor="middle" font-size="14" font-weight="bold" fill="#d44522">热空气变轻上升 →</text><text x="260" y="238" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e75ad">← 冷空气较重下沉补充</text>'
+              : '<text x="260" y="166" text-anchor="middle" font-size="16" font-weight="bold" fill="#7c8a99">开启热源与冷源观察空气对流循环</text>';
+            svg4.innerHTML =
+              '<rect x="76" y="64" width="368" height="196" rx="18" fill="#f7fcff" stroke="#6aa9cc" stroke-width="5"/>' +
+              '<rect x="' + (hx - 14) + '" y="218" width="28" height="36" rx="4" fill="#fff2cc" stroke="#c98b2c" stroke-width="3"/>' +
+              (rState.candle ? '<path d="M' + (hx - 10) + ' 218 Q' + hx + ' 186 ' + (hx + 10) + ' 218 Z" fill="#ff7b29"/>' : '') +
+              (rState.ice ? '<rect x="' + (cx - 26) + '" y="80" width="52" height="30" rx="8" fill="#bce8ff" stroke="#4da6d9" stroke-width="3"/><text x="' + cx + '" y="100" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e5c82">冰袋</text>' : '') +
+              arrows;
+            if (active) unlockQuiz("热空气上升、冷空气下沉补充形成风！请选出实验结论！");
+          }
+          bCandle.addEventListener("click", function () { run.touch(); rState.candle = !rState.candle; bCandle.classList.toggle("on", rState.candle); drawConv(); });
+          bIce.addEventListener("click", function () { run.touch(); rState.ice = !rState.ice; bIce.classList.toggle("on", rState.ice); drawConv(); });
+          drawConv();
+        }
+      }
+
+      /* ---------- 2) circuit_bench ---------- */
+      else if (cfg.lab === "circuit_bench") {
+        if (r.subtype === "series_parallel") {
+          var ic = r.init_config || {};
+          var tc = r.target_config || {};
+          rState.topology = ic.topology || "series";
+          rState.batteries = ic.batteries || 1;
+          rState.main_switch = !!ic.main_switch;
+          rState.branch1_switch = ic.branch1_switch !== false;
+          rState.branch2_switch = ic.branch2_switch !== false;
+          rState.bulb1_present = ic.bulb1_present !== false;
+          rState.bulb2_present = ic.bulb2_present !== false;
+          rState.short_wire = !!ic.short_wire;
+
+          var csvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          csvg.setAttribute("viewBox", "0 0 520 320");
+          csvg.setAttribute("class", "phys-svg");
+          stage.append(csvg, alertEl);
+
+          var topoBtns = {};
+          var topoRow = Kit.h("div", { class: "phys-btn-grid" });
+          [["single", "单灯回路"], ["series", "串联电路"], ["parallel", "并联电路"]].forEach(function (pair) {
+            var b = Kit.h("button", { type: "button", class: "pbtn blue", testid: "circ-topo-" + pair[0], text: pair[1] });
+            b.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.topology = pair[0]; drawCirc(); });
+            topoBtns[pair[0]] = b;
+            topoRow.appendChild(b);
+          });
+          var bBat = Kit.h("button", { type: "button", class: "pbtn", testid: "circ-bat-btn", text: "🔋 电池：1节 (1.5V)" });
+          var bMain = Kit.h("button", { type: "button", class: "pbtn green", testid: "circ-main-sw", text: "主开关 S：断开" });
+          var bSw1 = Kit.h("button", { type: "button", class: "pbtn green", testid: "circ-sw1", text: "支路 S1：闭合" });
+          var bSw2 = Kit.h("button", { type: "button", class: "pbtn green", testid: "circ-sw2", text: "支路 S2：闭合" });
+          var bShort = Kit.h("button", { type: "button", class: "pbtn danger", testid: "circ-short-wire", text: "⚡ 短接测试线：断开" });
+          ctrlBox.append(
+            Kit.h("div", { class: "phys-lbl", text: "① 选择电路拓扑" }), topoRow,
+            Kit.h("div", { class: "phys-lbl", text: "② 电源与开关控制" }),
+            Kit.h("div", { class: "phys-btn-grid" }, [bBat, bMain, bSw1, bSw2, bShort])
+          );
+
+          function bulbColor(lvl) {
+            if (lvl === "bright") return "#ffe14d";
+            if (lvl === "normal") return "#ffd566";
+            if (lvl === "dim") return "#f7c272";
+            return "#e6ecf2";
+          }
+          function bulbLabel(lvl) {
+            if (lvl === "bright") return "明亮";
+            if (lvl === "normal") return "正常亮";
+            if (lvl === "dim") return "较暗";
+            return "熄灭";
+          }
+
+          function drawCirc() {
+            Object.keys(topoBtns).forEach(function (k) { topoBtns[k].classList.toggle("on", rState.topology === k); });
+            bBat.textContent = "🔋 电池：" + rState.batteries + "节 (" + (rState.batteries * 1.5).toFixed(1) + "V)";
+            bBat.classList.toggle("on", rState.batteries === 2);
+            bMain.textContent = "主开关 S：" + (rState.main_switch ? "闭合" : "断开");
+            bMain.classList.toggle("on", rState.main_switch);
+            bSw1.textContent = "支路 S1：" + (rState.branch1_switch ? "闭合" : "断开");
+            bSw1.classList.toggle("on", rState.branch1_switch);
+            bSw2.textContent = "支路 S2：" + (rState.branch2_switch ? "闭合" : "断开");
+            bSw2.classList.toggle("on", rState.branch2_switch);
+            bSw1.style.display = rState.topology === "single" ? "none" : "";
+            bSw2.style.display = rState.topology === "single" ? "none" : "";
+            bShort.textContent = "⚡ 短接测试线：" + (rState.short_wire ? "已直连！" : "断开");
+            bShort.classList.toggle("on", rState.short_wire);
+
+            var sim = evalCircuitPhysics(rState);
+            rState.sim = sim;
+            var wireCol = sim.hazard ? "#ff3b3b" : (sim.state === "closed" ? "#ff943b" : "#7c8ea3");
+            var animDash = sim.state === "closed" ? ' stroke-dasharray="10 6"' : '';
+            var batSvg =
+              '<rect x="52" y="128" width="54" height="68" rx="10" fill="' + (sim.hazard ? "#ff6b6b" : "#5ec46c") + '" stroke="#2c6e35" stroke-width="4"/>' +
+              '<rect x="66" y="118" width="26" height="12" rx="4" fill="#ffd94a" stroke="#b87d14" stroke-width="3"/>' +
+              '<text x="79" y="168" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">' + (rState.batteries * 1.5).toFixed(1) + 'V</text>';
+
+            var swMainSvg = rState.main_switch
+              ? '<line x1="150" y1="252" x2="215" y2="252" stroke="#2f8a48" stroke-width="7" stroke-linecap="round"/>'
+              : '<line x1="150" y1="252" x2="206" y2="226" stroke="#c94444" stroke-width="7" stroke-linecap="round"/>';
+
+            var bulbsSvg = "";
+            if (rState.topology === "single") {
+              bulbsSvg =
+                '<path d="M79 118 V68 H420 V252 H215 M150 252 H79 V196" fill="none" stroke="' + wireCol + '" stroke-width="6"' + animDash + '/>' +
+                '<circle cx="270" cy="68" r="28" fill="' + bulbColor(sim.bulb1) + '" stroke="#8c6d2c" stroke-width="4"/>' +
+                '<text x="270" y="73" text-anchor="middle" font-size="13" font-weight="bold" fill="#4a3423">L1:' + bulbLabel(sim.bulb1) + '</text>';
+            } else if (rState.topology === "series") {
+              bulbsSvg =
+                '<path d="M79 118 V68 H435 V252 H215 M150 252 H79 V196" fill="none" stroke="' + wireCol + '" stroke-width="6"' + animDash + '/>' +
+                '<circle cx="205" cy="68" r="27" fill="' + bulbColor(sim.bulb1) + '" stroke="#8c6d2c" stroke-width="4"/>' +
+                '<text x="205" y="73" text-anchor="middle" font-size="12" font-weight="bold" fill="#4a3423">L1:' + bulbLabel(sim.bulb1) + '</text>' +
+                '<circle cx="345" cy="68" r="27" fill="' + bulbColor(sim.bulb2) + '" stroke="#8c6d2c" stroke-width="4"/>' +
+                '<text x="345" y="73" text-anchor="middle" font-size="12" font-weight="bold" fill="#4a3423">L2:' + bulbLabel(sim.bulb2) + '</text>';
+            } else {
+              var c1 = sim.bulb1 !== "off" ? "#ff943b" : "#9aa7b8";
+              var c2 = sim.bulb2 !== "off" ? "#ff943b" : "#9aa7b8";
+              bulbsSvg =
+                '<path d="M79 118 V62 H160 M420 62 H455 V252 H215 M150 252 H79 V196" fill="none" stroke="' + wireCol + '" stroke-width="6"/>' +
+                '<path d="M160 62 H420" fill="none" stroke="' + c1 + '" stroke-width="6"' + (sim.bulb1 !== "off" ? ' stroke-dasharray="10 6"' : '') + '/>' +
+                '<path d="M160 62 V156 H420 V62" fill="none" stroke="' + c2 + '" stroke-width="6"' + (sim.bulb2 !== "off" ? ' stroke-dasharray="10 6"' : '') + '/>' +
+                '<circle cx="290" cy="62" r="26" fill="' + bulbColor(sim.bulb1) + '" stroke="#8c6d2c" stroke-width="4"/>' +
+                '<text x="290" y="67" text-anchor="middle" font-size="12" font-weight="bold" fill="#4a3423">L1:' + bulbLabel(sim.bulb1) + '</text>' +
+                '<circle cx="290" cy="156" r="26" fill="' + bulbColor(sim.bulb2) + '" stroke="#8c6d2c" stroke-width="4"/>' +
+                '<text x="290" y="161" text-anchor="middle" font-size="12" font-weight="bold" fill="#4a3423">L2:' + bulbLabel(sim.bulb2) + '</text>';
+            }
+            var shortSvg = rState.short_wire
+              ? '<path d="M106 142 H146 V186 H106" fill="none" stroke="#ff3333" stroke-width="6" stroke-dasharray="6 4"/><text x="155" y="170" font-size="13" font-weight="bold" fill="#cc1f1f">⚡短接线</text>'
+              : '';
+            csvg.innerHTML =
+              bulbsSvg + batSvg + shortSvg +
+              '<circle cx="150" cy="252" r="6" fill="#4a3423"/><circle cx="215" cy="252" r="6" fill="#4a3423"/>' + swMainSvg +
+              '<text x="182" y="274" text-anchor="middle" font-size="13" font-weight="bold" fill="#4a3423">主开关 S</text>';
+
+            var matches =
+              rState.topology === tc.topology &&
+              (tc.batteries === undefined || rState.batteries === tc.batteries) &&
+              (tc.main_switch === undefined || rState.main_switch === tc.main_switch) &&
+              (tc.branch1_switch === undefined || rState.branch1_switch === tc.branch1_switch) &&
+              (tc.branch2_switch === undefined || rState.branch2_switch === tc.branch2_switch) &&
+              (tc.short_wire === undefined || rState.short_wire === tc.short_wire);
+
+            if (sim.hazard) {
+              if (matches && r.expected_state === "short_circuit") {
+                unlockQuiz("⚠️ 警报！电源正负极直连触发短路，电池瞬间发烫！记住安全规则并选择结论！");
+              } else {
+                setAlert("⚠️ 危险！电路发生短路，电池发烫且灯泡熄灭，请立刻断开短接线！", "danger");
+              }
+            } else if (matches) {
+              unlockQuiz("电路连接达标（" + (sim.state === "closed" ? "通路 · 亮灯 " + sim.lit + " 盏" : "断路") + "）！请选择实验结论！");
+            } else {
+              setAlert("当前状态：" + (sim.state === "closed" ? "通路（亮 " + sim.lit + " 盏）" : "断路（0 盏亮）") + "，请按题目调节开关与拓扑！", "");
+            }
+          }
+
+          bBat.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.batteries = rState.batteries === 1 ? 2 : 1; drawCirc(); });
+          bMain.addEventListener("click", function () { run.touch(); Kit.sfx.pop(); rState.main_switch = !rState.main_switch; drawCirc(); });
+          bSw1.addEventListener("click", function () { run.touch(); Kit.sfx.pop(); rState.branch1_switch = !rState.branch1_switch; drawCirc(); });
+          bSw2.addEventListener("click", function () { run.touch(); Kit.sfx.pop(); rState.branch2_switch = !rState.branch2_switch; drawCirc(); });
+          bShort.addEventListener("click", function () { run.touch(); Kit.sfx.soft(); rState.short_wire = !rState.short_wire; drawCirc(); });
+          drawCirc();
+        } else {
+          /* conductor_test */
+          var items = r.items || ["copper_wire", "iron_nail", "eraser", "dry_wood"];
+          rState.main_switch = false;
+          rState.clamped = null;
+          rState.tested = {};
+          var csvg2 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          csvg2.setAttribute("viewBox", "0 0 520 320");
+          csvg2.setAttribute("class", "phys-svg");
+          stage.append(csvg2, alertEl);
+
+          var swBtn = Kit.h("button", { type: "button", class: "pbtn green", testid: "cond-main-sw", text: "主开关 S：断开（点此闭合）" });
+          var itemGrid = Kit.h("div", { class: "phys-btn-grid" });
+          var itemBtns = {};
+          items.forEach(function (it) {
+            var info = COND_INFO[it] || { name: it, cond: false };
+            var b = Kit.h("button", { type: "button", class: "pbtn", testid: "cond-item-" + it, text: info.name });
+            b.addEventListener("click", function () {
+              run.touch(); Kit.sfx.pop();
+              rState.clamped = it;
+              if (rState.main_switch) {
+                rState.tested[it] = info.cond;
+                b.className = "pbtn " + (info.cond ? "tested-cond" : "tested-ins");
+                b.textContent = info.name + (info.cond ? " ✓导体" : " ✗绝缘");
+              }
+              drawCondBench();
+            });
+            itemBtns[it] = b;
+            itemGrid.appendChild(b);
+          });
+          ctrlBox.append(
+            Kit.h("div", { class: "phys-lbl", text: "① 闭合电路检测器开关" }), swBtn,
+            Kit.h("div", { class: "phys-lbl", text: "② 点击物品夹入鳄鱼测试夹（至少测 2 样）" }), itemGrid
+          );
+
+          function drawCondBench() {
+            swBtn.textContent = "主开关 S：" + (rState.main_switch ? "已闭合" : "断开（点此闭合）");
+            swBtn.classList.toggle("on", rState.main_switch);
+            var info = rState.clamped ? COND_INFO[rState.clamped] : null;
+            var lit = !!(rState.main_switch && info && info.cond);
+            var wireCol = lit ? "#ff943b" : "#7c8ea3";
+            csvg2.innerHTML =
+              '<path d="M90 120 V68 H430 V244 H320 M200 244 H90 V192" fill="none" stroke="' + wireCol + '" stroke-width="6"' + (lit ? ' stroke-dasharray="10 6"' : '') + '/>' +
+              '<rect x="64" y="120" width="52" height="72" rx="10" fill="#5ec46c" stroke="#2c6e35" stroke-width="4"/><text x="90" y="162" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">1.5V</text>' +
+              '<circle cx="260" cy="68" r="30" fill="' + (lit ? "#ffe14d" : "#e6ecf2") + '" stroke="#8c6d2c" stroke-width="4"/>' +
+              '<text x="260" y="73" text-anchor="middle" font-size="14" font-weight="bold" fill="#4a3423">' + (lit ? "灯泡亮!" : "未亮") + '</text>' +
+              '<polygon points="196,232 214,244 196,256" fill="#ff7b29"/><polygon points="324,232 306,244 324,256" fill="#ff7b29"/>' +
+              (info ? ('<rect x="216" y="226" width="88" height="36" rx="10" fill="' + info.col + '" stroke="#4a3423" stroke-width="3"/><text x="260" y="249" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">' + info.name + '</text>')
+                : '<text x="260" y="249" text-anchor="middle" font-size="14" font-weight="bold" fill="#8a96a6">夹入待测物品</text>');
+
+            var testedCount = Object.keys(rState.tested).length;
+            if (!rState.main_switch) {
+              setAlert("请先闭合主开关 S，再夹入待测物品观察小灯泡亮不亮！", "");
+            } else if (testedCount >= 2) {
+              unlockQuiz("已实测 " + testedCount + " 种物品！" + (info ? (info.name + "是" + (info.cond ? "导体（亮灯）" : "绝缘体（不亮）")) : "") + "，请选结论！");
+            } else if (info) {
+              setAlert(info.name + (info.cond ? " 让小灯泡亮了（导体）！" : " 没让灯泡亮（绝缘体）！") + " 再测 1 种对比吧！", "");
+            }
+          }
+          swBtn.addEventListener("click", function () {
+            run.touch(); Kit.sfx.pop();
+            rState.main_switch = !rState.main_switch;
+            if (rState.main_switch && rState.clamped) {
+              var info = COND_INFO[rState.clamped];
+              if (info) {
+                rState.tested[rState.clamped] = info.cond;
+                itemBtns[rState.clamped].className = "pbtn " + (info.cond ? "tested-cond" : "tested-ins");
+                itemBtns[rState.clamped].textContent = info.name + (info.cond ? " ✓导体" : " ✗绝缘");
+              }
+            }
+            drawCondBench();
+          });
+          drawCondBench();
+        }
+      }
+
+      /* ---------- 3) optics_sound ---------- */
+      else if (cfg.lab === "optics_sound") {
+        var osvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        osvg.setAttribute("viewBox", "0 0 520 320");
+        osvg.setAttribute("class", "phys-svg");
+        stage.append(osvg, alertEl);
+
+        if (r.subtype === "shadow_light") {
+          rState.lampOn = false;
+          rState.elev = r.init_elevation_deg || 45;
+          var lampBtn = Kit.h("button", { type: "button", class: "pbtn", testid: "opt-lamp-btn", text: "🔦 打开手电筒" });
+          var elVal = Kit.h("span", { class: "phys-val", testid: "opt-elev-val" });
+          var elSlider = Kit.h("input", { type: "range", class: "phys-range", min: "15", max: "90", step: "5", value: String(rState.elev), testid: "opt-elev-slider" });
+          ctrlBox.append(
+            Kit.h("div", { class: "phys-row" }, [lampBtn, elVal]),
+            Kit.h("div", { class: "phys-lbl", text: "调节手电筒照射仰角（15°低斜照 → 90°正上方）" }),
+            elSlider
+          );
+          function drawShadow() {
+            var h = r.object_height || 60;
+            var sLen = rState.elev >= 90 ? 0 : Math.round(h / Math.tan(rState.elev * Math.PI / 180));
+            rState.shadowLen = sLen;
+            elVal.textContent = "仰角 " + rState.elev + "° · 影长 " + sLen + "cm";
+            lampBtn.classList.toggle("on", rState.lampOn);
+            lampBtn.textContent = rState.lampOn ? "🔦 手电筒：已开" : "🔦 打开手电筒";
+            var rad = rState.elev * Math.PI / 180;
+            var lx = 210 - Math.cos(rad) * 150;
+            var ly = 240 - Math.sin(rad) * 165;
+            var shPx = Math.min(240, Math.round(sLen * 1.1));
+            var beam = rState.lampOn
+              ? '<polygon points="' + lx + ',' + ly + ' 210,165 ' + (210 + shPx) + ',245 210,245" fill="rgba(255,225,90,0.34)"/><line x1="' + lx + '" y1="' + ly + '" x2="' + (210 + shPx) + '" y2="245" stroke="#ffae2e" stroke-width="3" stroke-dasharray="8 5"/>' +
+                '<rect x="210" y="242" width="' + Math.max(4, shPx) + '" height="10" rx="5" fill="#495366"/>'
+              : '';
+            osvg.innerHTML =
+              '<rect x="20" y="245" width="480" height="30" rx="8" fill="#e8d8b7"/>' +
+              beam +
+              '<rect x="202" y="165" width="16" height="80" rx="5" fill="#52b8ec" stroke="#267cab" stroke-width="3"/>' +
+              '<circle cx="' + lx + '" cy="' + ly + '" r="18" fill="' + (rState.lampOn ? "#ffd94a" : "#cbd5e1") + '" stroke="#d49317" stroke-width="4"/>' +
+              '<text x="260" y="295" text-anchor="middle" font-size="14" font-weight="bold" fill="#593a1d">光沿直线传播 · 影长实时测得 ' + sLen + ' cm</text>';
+            if (rState.lampOn && rState.elev >= r.target_elevation_min && rState.elev <= r.target_elevation_max) {
+              unlockQuiz("手电筒仰角 " + rState.elev + "°，影子长度 " + sLen + "cm！请选出实验结论！");
+            } else if (!rState.lampOn) {
+              setAlert("请先打开手电筒，再调节照射仰角观察影子长短变化！", "");
+            } else {
+              setAlert("当前仰角 " + rState.elev + "°（影长 " + sLen + "cm），继续按题目要求调出目标影子！", "");
+            }
+          }
+          lampBtn.addEventListener("click", function () { run.touch(); Kit.sfx.pop(); rState.lampOn = !rState.lampOn; drawShadow(); });
+          elSlider.addEventListener("input", function () { run.touch(); rState.elev = parseInt(elSlider.value, 10); drawShadow(); });
+          drawShadow();
+        } else if (r.subtype === "mirror_reflect") {
+          rState.laserOn = false;
+          rState.mirrorDeg = typeof r.init_mirror_deg === "number" ? r.init_mirror_deg : 20;
+          var lBtn = Kit.h("button", { type: "button", class: "pbtn danger", testid: "opt-laser-btn", text: "🔴 打开激光笔" });
+          var mVal = Kit.h("span", { class: "phys-val", testid: "opt-mirror-val" });
+          var mSlider = Kit.h("input", { type: "range", class: "phys-range", min: "0", max: "180", step: "1", value: String(rState.mirrorDeg), testid: "opt-mirror-slider" });
+          var bMinus = Kit.h("button", { type: "button", class: "pbtn", testid: "opt-mirror-minus", text: "⟲ -5°" });
+          var bPlus = Kit.h("button", { type: "button", class: "pbtn", testid: "opt-mirror-plus", text: "⟳ +5°" });
+          ctrlBox.append(
+            Kit.h("div", { class: "phys-row" }, [lBtn, mVal]),
+            Kit.h("div", { class: "phys-lbl", text: "旋转平面镜使反射激光精准击中靶心（入射角=" + r.incident_deg + "°）" }),
+            mSlider,
+            Kit.h("div", { class: "phys-btn-grid" }, [bMinus, bPlus])
+          );
+          function drawMirror() {
+            var tol = r.tolerance_deg || 5;
+            var diff = Math.abs(rState.mirrorDeg - r.target_mirror_deg);
+            var hit = rState.laserOn && diff <= tol;
+            rState.hit = hit;
+            mVal.textContent = "镜角 " + rState.mirrorDeg + "° (入射=" + r.incident_deg + "°)";
+            lBtn.classList.toggle("on", rState.laserOn);
+            lBtn.textContent = rState.laserOn ? "🔴 激光笔：发射中" : "🔴 打开激光笔";
+            var delta = (rState.mirrorDeg - r.target_mirror_deg) * 2;
+            var rx = 430;
+            var ry = Kit.clamp(85 + delta * 3.2, 24, 290);
+            var rays = rState.laserOn
+              ? '<line x1="78" y1="88" x2="260" y2="210" stroke="#ff4242" stroke-width="5"/>' +
+                '<line x1="260" y1="210" x2="' + rx + '" y2="' + ry + '" stroke="#ff4242" stroke-width="5"/>' +
+                (r.periscope ? '<line x1="260" y1="210" x2="260" y2="85" stroke="#ff8842" stroke-width="3" stroke-dasharray="5 5"/>' : '')
+              : '';
+            osvg.innerHTML =
+              '<rect x="46" y="70" width="44" height="30" rx="8" fill="#545b70"/><circle cx="90" cy="85" r="6" fill="#ff4242"/>' +
+              '<line x1="260" y1="90" x2="260" y2="220" stroke="#9aa7b8" stroke-width="2.5" stroke-dasharray="6 5"/>' +
+              '<text x="270" y="135" font-size="13" font-weight="bold" fill="#68788c">法线</text>' +
+              '<g transform="rotate(' + (rState.mirrorDeg - r.target_mirror_deg) + ' 260 210)"><rect x="195" y="206" width="130" height="12" rx="6" fill="#70caf5" stroke="#267cab" stroke-width="3"/></g>' +
+              '<circle cx="430" cy="85" r="22" fill="' + (hit ? "#ffe156" : "#fff") + '" stroke="#ff5c5c" stroke-width="5"/><circle cx="430" cy="85" r="9" fill="#ff5c5c"/>' +
+              rays +
+              '<text x="260" y="286" text-anchor="middle" font-size="14" font-weight="bold" fill="#4a3423">' +
+                (hit ? ("🎯 命中靶心！反射角 = 入射角 = " + r.expected_reflected_deg + "°") : "提示：旋转平面镜并观察反射光束方向") +
+              '</text>';
+            if (hit) unlockQuiz("🎯 反射激光命中靶心！反射角严格等于入射角（" + r.expected_reflected_deg + "°），请选结论！");
+            else if (!rState.laserOn) setAlert("请先打开激光笔，再旋转平面镜瞄准靶心！", "");
+            else setAlert("光束还差 " + diff + "° 就能打中靶心，再微调平面镜角度！", "");
+          }
+          lBtn.addEventListener("click", function () { run.touch(); Kit.sfx.pop(); rState.laserOn = !rState.laserOn; drawMirror(); });
+          mSlider.addEventListener("input", function () { run.touch(); rState.mirrorDeg = parseInt(mSlider.value, 10); drawMirror(); });
+          bMinus.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.mirrorDeg = Kit.clamp(rState.mirrorDeg - 5, 0, 180); mSlider.value = String(rState.mirrorDeg); drawMirror(); });
+          bPlus.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.mirrorDeg = Kit.clamp(rState.mirrorDeg + 5, 0, 180); mSlider.value = String(rState.mirrorDeg); drawMirror(); });
+          drawMirror();
+        } else if (r.subtype === "prism_dispersion") {
+          rState.lightType = "red";
+          rState.prismDeg = typeof r.init_prism_deg === "number" ? r.init_prism_deg : 10;
+          var bRed = Kit.h("button", { type: "button", class: "pbtn danger on", testid: "prism-red-btn", text: "🔴 单色红光" });
+          var bWhite = Kit.h("button", { type: "button", class: "pbtn blue", testid: "prism-white-btn", text: "☀️ 白色太阳光" });
+          var pVal = Kit.h("span", { class: "phys-val", testid: "prism-deg-val" });
+          var pSlider = Kit.h("input", { type: "range", class: "phys-range", min: "0", max: "90", step: "5", value: String(rState.prismDeg), testid: "prism-deg-slider" });
+          ctrlBox.append(
+            Kit.h("div", { class: "phys-lbl", text: "① 切换光源类型" }),
+            Kit.h("div", { class: "phys-btn-grid" }, [bRed, bWhite]),
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "② 旋转玻璃三棱镜" }), pVal]),
+            pSlider
+          );
+          function drawPrism() {
+            var inBand = rState.prismDeg >= r.target_prism_min && rState.prismDeg <= r.target_prism_max;
+            var dispersed = rState.lightType === "white" && inBand;
+            rState.dispersed = dispersed;
+            pVal.textContent = rState.prismDeg + "°";
+            var inCol = rState.lightType === "white" ? "#fff6c2" : "#ff5252";
+            var outSvg = "";
+            if (dispersed) {
+              var cols = ["#ff4d4d", "#ff943b", "#ffe156", "#5ec96c", "#48d1cc", "#4f9cf9", "#9b6bf2"];
+              cols.forEach(function (c, i) {
+                outSvg += '<line x1="278" y1="168" x2="452" y2="' + (104 + i * 20) + '" stroke="' + c + '" stroke-width="9" stroke-linecap="round"/>';
+              });
+            } else {
+              outSvg = '<line x1="278" y1="168" x2="452" y2="' + (155 + (rState.prismDeg - 45) * 0.8) + '" stroke="' + inCol + '" stroke-width="10"/>';
+            }
+            osvg.innerHTML =
+              '<rect x="14" y="14" width="492" height="292" rx="16" fill="#1e2542"/>' +
+              '<rect x="44" y="148" width="46" height="36" rx="8" fill="#5e6a87"/><line x1="90" y1="166" x2="226" y2="166" stroke="' + inCol + '" stroke-width="12"/>' +
+              '<rect x="454" y="76" width="16" height="180" rx="6" fill="#f7f9fc"/>' +
+              outSvg +
+              '<g transform="rotate(' + (rState.prismDeg - 45) + ' 255 168)"><polygon points="255,96 196,222 314,222" fill="rgba(165,230,255,0.45)" stroke="#9be4ff" stroke-width="5"/></g>' +
+              '<text x="260" y="286" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">' + (dispersed ? "🌈 白光色散出红橙黄绿青蓝紫七色光谱！" : "选择白色太阳光并旋转三棱镜寻找色散角") + '</text>';
+            if (dispersed) unlockQuiz("🌈 白色太阳光穿过三棱镜色散成七色彩虹！请选择结论！");
+            else setAlert(rState.lightType !== "white" ? "单色红光无法色散出七色，试试切换「白色太阳光」！" : "继续旋转三棱镜至临界色散角区间！", "");
+          }
+          bRed.addEventListener("click", function () { run.touch(); rState.lightType = "red"; bRed.classList.add("on"); bWhite.classList.remove("on"); drawPrism(); });
+          bWhite.addEventListener("click", function () { run.touch(); rState.lightType = "white"; bWhite.classList.add("on"); bRed.classList.remove("on"); drawPrism(); });
+          pSlider.addEventListener("input", function () { run.touch(); rState.prismDeg = parseInt(pSlider.value, 10); drawPrism(); });
+          drawPrism();
+        } else {
+          /* sound_string */
+          rState.length = r.init_length || "long";
+          rState.tension = r.init_tension || "loose";
+          rState.force = r.init_force || "soft";
+          rState.plucked = false;
+          var lenRow = Kit.h("div", { class: "phys-btn-grid" });
+          var tenRow = Kit.h("div", { class: "phys-btn-grid" });
+          var frcRow = Kit.h("div", { class: "phys-btn-grid" });
+          var lenBtns = {}, tenBtns = {}, frcBtns = {};
+          [["short", "短弦"], ["medium", "中弦"], ["long", "长弦"]].forEach(function (p) {
+            var b = Kit.h("button", { type: "button", class: "pbtn", testid: "snd-len-" + p[0], text: p[1] });
+            b.addEventListener("click", function () { run.touch(); rState.length = p[0]; drawString(false); });
+            lenBtns[p[0]] = b; lenRow.appendChild(b);
+          });
+          [["tight", "拉紧"], ["medium", "适中"], ["loose", "放松"]].forEach(function (p) {
+            var b = Kit.h("button", { type: "button", class: "pbtn blue", testid: "snd-ten-" + p[0], text: p[1] });
+            b.addEventListener("click", function () { run.touch(); rState.tension = p[0]; drawString(false); });
+            tenBtns[p[0]] = b; tenRow.appendChild(b);
+          });
+          [["soft", "轻轻拨"], ["medium", "中等拨"], ["strong", "用力拨"]].forEach(function (p) {
+            var b = Kit.h("button", { type: "button", class: "pbtn green", testid: "snd-frc-" + p[0], text: p[1] });
+            b.addEventListener("click", function () { run.touch(); rState.force = p[0]; drawString(false); });
+            frcBtns[p[0]] = b; frcRow.appendChild(b);
+          });
+          var pluckBtn = Kit.h("button", { type: "button", class: "pbtn on", testid: "snd-pluck-btn", text: "🎸 拨动琴弦听声波" });
+          ctrlBox.append(
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "弦长" }), lenRow]),
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "松紧" }), tenRow]),
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "拨弦力度" }), frcRow]),
+            pluckBtn
+          );
+          function drawString(pluckedNow) {
+            Object.keys(lenBtns).forEach(function (k) { lenBtns[k].classList.toggle("on", rState.length === k); });
+            Object.keys(tenBtns).forEach(function (k) { tenBtns[k].classList.toggle("on", rState.tension === k); });
+            Object.keys(frcBtns).forEach(function (k) { frcBtns[k].classList.toggle("on", rState.force === k); });
+            var res = evalStringPhysics(rState.length, rState.tension, rState.force);
+            rState.sound = res;
+            var x1 = rState.length === "short" ? 160 : (rState.length === "medium" ? 115 : 66);
+            var x2 = 520 - x1;
+            var amp = pluckedNow ? (rState.force === "strong" ? 44 : (rState.force === "medium" ? 26 : 12)) : 0;
+            var cycles = res.pitch === "high" ? 5 : (res.pitch === "mid" ? 3 : 2);
+            var d = "M" + x1 + " 160";
+            for (var i = 1; i <= 40; i++) {
+              var t = i / 40;
+              var px = x1 + (x2 - x1) * t;
+              var py = 160 + Math.sin(t * Math.PI * cycles) * amp * Math.sin(t * Math.PI);
+              d += " L" + px.toFixed(1) + " " + py.toFixed(1);
+            }
+            var pitchCn = res.pitch === "high" ? "高音" : (res.pitch === "mid" ? "中音" : "低音");
+            var loudCn = res.loudness === "loud" ? "声音响亮(大振幅)" : (res.loudness === "medium" ? "音量中等" : "声音轻柔(小振幅)");
+            osvg.innerHTML =
+              '<rect x="46" y="74" width="428" height="172" rx="28" fill="#ffe6bf" stroke="#c98548" stroke-width="6"/>' +
+              '<circle cx="260" cy="160" r="46" fill="#6b3d1e"/>' +
+              '<rect x="' + (x1 - 8) + '" y="120" width="12" height="80" rx="4" fill="#8f531d"/>' +
+              '<rect x="' + (x2 - 4) + '" y="120" width="12" height="80" rx="4" fill="#8f531d"/>' +
+              '<path d="' + d + '" fill="none" stroke="' + (pluckedNow ? "#ff5c5c" : "#3a4c5e") + '" stroke-width="5" stroke-linecap="round"/>' +
+              '<text x="260" y="282" text-anchor="middle" font-size="14" font-weight="bold" fill="#4a3423">频率 ' + res.freq + 'Hz（' + pitchCn + '） · ' + loudCn + '</text>';
+            if (pluckedNow) {
+              var vol = rState.force === "strong" ? 0.18 : (rState.force === "medium" ? 0.11 : 0.05);
+              Kit.tone(res.freq, 0.35, 0, "triangle", vol);
+              if (rState.length === r.target_length && rState.tension === r.target_tension && rState.force === r.target_force) {
+                unlockQuiz("拨弦实测：" + pitchCn + "（" + res.freq + "Hz）· " + loudCn + "！请选出实验结论！");
+              } else {
+                setAlert("已试听：" + pitchCn + " / " + loudCn + "，再对照题目调整弦长、松紧与力度后拨弦！", "");
+              }
+            }
+          }
+          pluckBtn.addEventListener("click", function () { run.touch(); rState.plucked = true; drawString(true); });
+          drawString(false);
+        }
+      }
+
+      /* ---------- 4) lever_mechanics ---------- */
+      else if (cfg.lab === "lever_mechanics") {
+        var msvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        msvg.setAttribute("viewBox", "0 0 520 320");
+        msvg.setAttribute("class", "phys-svg");
+        stage.append(msvg, alertEl);
+
+        if (r.subtype === "lever_balance") {
+          var leftLoads = r.left_loads || [{ pos: 3, weights: 2 }];
+          var leftTorque = leftLoads.reduce(function (acc, it) { return acc + it.pos * it.weights; }, 0);
+          rState.rightPos = typeof r.fixed_right_pos === "number" ? r.fixed_right_pos : 2;
+          rState.rightWeights = 1;
+          if (rState.rightPos * rState.rightWeights === leftTorque) {
+            rState.rightWeights = rState.rightWeights === 1 ? 2 : 1;
+          }
+          var posVal = Kit.h("span", { class: "phys-val", testid: "lever-pos-val" });
+          var wVal = Kit.h("span", { class: "phys-val", testid: "lever-w-val" });
+          var posRow = Kit.h("div", { class: "phys-btn-grid" });
+          var posBtns = {};
+          for (var p = 1; p <= 6; p++) {
+            (function (pos) {
+              var pb = Kit.h("button", { type: "button", class: "pbtn blue", testid: "lever-pos-" + pos, text: pos + "格", disabled: typeof r.fixed_right_pos === "number" && r.fixed_right_pos !== pos });
+              pb.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.rightPos = pos; drawLever(); });
+              posBtns[pos] = pb;
+              posRow.appendChild(pb);
+            })(p);
+          }
+          var bSub = Kit.h("button", { type: "button", class: "pbtn", testid: "lever-w-minus", text: "− 取下砝码" });
+          var bAdd = Kit.h("button", { type: "button", class: "pbtn green", testid: "lever-w-plus", text: "+ 挂上砝码" });
+          ctrlBox.append(
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "右侧力臂位置 L2" }), posVal]),
+            posRow,
+            Kit.h("div", { class: "phys-row" }, [Kit.h("span", { class: "phys-lbl", text: "右侧砝码数量 F2" }), wVal]),
+            Kit.h("div", { class: "phys-btn-grid" }, [bSub, bAdd])
+          );
+          function drawLever() {
+            for (var k = 1; k <= 6; k++) posBtns[k].classList.toggle("on", rState.rightPos === k);
+            var rightTorque = rState.rightPos * rState.rightWeights;
+            rState.leftTorque = leftTorque;
+            rState.rightTorque = rightTorque;
+            rState.balanced = rightTorque === leftTorque;
+            posVal.textContent = "L2 = " + rState.rightPos + " 格";
+            wVal.textContent = "F2 = " + rState.rightWeights + " 个";
+            var tilt = Kit.clamp((rightTorque - leftTorque) * 2.8, -16, 16);
+            var ticks = "";
+            for (var t = 1; t <= 6; t++) {
+              var lx = 260 - t * 34, rx = 260 + t * 34;
+              ticks += '<line x1="' + lx + '" y1="138" x2="' + lx + '" y2="152" stroke="#593a1d" stroke-width="2.5"/><text x="' + lx + '" y="132" text-anchor="middle" font-size="11" font-weight="bold" fill="#6b4a26">' + t + '</text>';
+              ticks += '<line x1="' + rx + '" y1="138" x2="' + rx + '" y2="152" stroke="#593a1d" stroke-width="2.5"/><text x="' + rx + '" y="132" text-anchor="middle" font-size="11" font-weight="bold" fill="#6b4a26">' + t + '</text>';
+            }
+            var leftSvg = "";
+            leftLoads.forEach(function (ld) {
+              var x = 260 - ld.pos * 34;
+              leftSvg += '<line x1="' + x + '" y1="152" x2="' + x + '" y2="170" stroke="#4a3423" stroke-width="3"/>';
+              for (var wi = 0; wi < ld.weights; wi++) {
+                leftSvg += '<rect x="' + (x - 13) + '" y="' + (170 + wi * 15) + '" width="26" height="13" rx="4" fill="#ff8930" stroke="#b8530b" stroke-width="2"/>';
+              }
+              leftSvg += '<text x="' + x + '" y="' + (182 + ld.weights * 15) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="#b8530b">' + ld.weights + '个</text>';
+            });
+            var rX = 260 + rState.rightPos * 34;
+            var rightSvg = '<line x1="' + rX + '" y1="152" x2="' + rX + '" y2="170" stroke="#4a3423" stroke-width="3"/>';
+            for (var rwi = 0; rwi < rState.rightWeights; rwi++) {
+              rightSvg += '<rect x="' + (rX - 13) + '" y="' + (170 + rwi * 15) + '" width="26" height="13" rx="4" fill="#4cbdf0" stroke="#267cab" stroke-width="2"/>';
+            }
+            rightSvg += '<text x="' + rX + '" y="' + (182 + rState.rightWeights * 15) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="#267cab">' + rState.rightWeights + '个</text>';
+
+            msvg.innerHTML =
+              '<polygon points="260,152 232,248 288,248" fill="' + (rState.balanced ? "#5ec46c" : "#ff943b") + '" stroke="#6b4a26" stroke-width="4"/>' +
+              '<rect x="190" y="248" width="140" height="14" rx="7" fill="#c99b62"/>' +
+              '<g transform="rotate(' + tilt + ' 260 146)" style="transition:transform .35s">' +
+                '<rect x="40" y="140" width="440" height="12" rx="6" fill="#ffd970" stroke="#9e6d20" stroke-width="3"/>' +
+                ticks + leftSvg + rightSvg +
+              '</g>' +
+              '<circle cx="260" cy="146" r="8" fill="#fff" stroke="#4a3423" stroke-width="3"/>' +
+              '<text x="125" y="42" text-anchor="middle" font-size="14" font-weight="bold" fill="#b8530b">左力矩 = ' + leftTorque + '</text>' +
+              '<text x="395" y="42" text-anchor="middle" font-size="14" font-weight="bold" fill="#267cab">右力矩 = ' + rightTorque + '</text>';
+
+            if (rState.balanced) {
+              var kindTxt = leftLoads.length === 1
+                ? (rState.rightPos > leftLoads[0].pos ? "省力杠杆" : (rState.rightPos < leftLoads[0].pos ? "费力杠杆" : "等臂杠杆"))
+                : "合力矩平衡";
+              unlockQuiz("⚖️ 杠杆完美平衡！" + leftTorque + " = " + rState.rightWeights + "×" + rState.rightPos + "（" + kindTxt + "），请选结论！");
+            } else {
+              setAlert("当前左力矩 " + leftTorque + " ≠ 右力矩 " + rightTorque + "，调整挂钩刻度与砝码数使杠杆水平！", "");
+            }
+          }
+          bSub.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.rightWeights = Kit.clamp(rState.rightWeights - 1, 1, 8); drawLever(); });
+          bAdd.addEventListener("click", function () { run.touch(); Kit.sfx.pop(); rState.rightWeights = Kit.clamp(rState.rightWeights + 1, 1, 8); drawLever(); });
+          drawLever();
+        } else {
+          /* pulley_slope */
+          var avail = r.available_machines || ["direct", "fixed_pulley", "movable_pulley"];
+          rState.machine = avail[0] === r.target_machine && avail.length > 1 ? avail[1] : avail[0];
+          rState.pulled = false;
+          var mRow = Kit.h("div", { class: "phys-btn-grid" });
+          var mBtns = {};
+          avail.forEach(function (mk) {
+            var b = Kit.h("button", { type: "button", class: "pbtn blue", testid: "mach-" + mk, text: (MACHINE_INFO[mk] ? MACHINE_INFO[mk].name : mk) });
+            b.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); rState.machine = mk; rState.pulled = false; drawMach(); });
+            mBtns[mk] = b; mRow.appendChild(b);
+          });
+          var pullBtn = Kit.h("button", { type: "button", class: "pbtn green on", testid: "mach-pull-btn", text: "⚖️ 拉动弹簧测力计读数" });
+          ctrlBox.append(
+            Kit.h("div", { class: "phys-lbl", text: "① 选择简单机械装置（重物 G = " + r.weight_n + " N）" }),
+            mRow,
+            Kit.h("div", { class: "phys-lbl", text: "② 拉动弹簧测力计测量真实拉力" }),
+            pullBtn
+          );
+          function drawMach() {
+            Object.keys(mBtns).forEach(function (k) { mBtns[k].classList.toggle("on", rState.machine === k); });
+            var strands = rState.machine === "pulley_block" ? (r.rope_strands || 3) : (rState.machine === "movable_pulley" ? 2 : 1);
+            var fN = evalMachineForce(rState.machine, r.weight_n, strands, r.slope_height, r.slope_length);
+            rState.forceN = fN;
+            var liftY = rState.pulled ? 155 : 210;
+            var mechSvg = "";
+            if (rState.machine === "inclined_plane") {
+              var bx = rState.pulled ? 255 : 145;
+              var by = rState.pulled ? 142 : 212;
+              mechSvg =
+                '<polygon points="90,248 360,248 360,110" fill="#e8cfa0" stroke="#9e6d20" stroke-width="4"/>' +
+                '<rect x="' + bx + '" y="' + by + '" width="44" height="32" rx="6" fill="#ff8930" stroke="#b8530b" stroke-width="3"/>' +
+                '<text x="' + (bx + 22) + '" y="' + (by + 20) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">' + r.weight_n + 'N</text>' +
+                '<text x="392" y="185" font-size="13" font-weight="bold" fill="#6b4a26">高h=' + (r.slope_height || 1) + 'm</text>' +
+                '<text x="200" y="270" font-size="13" font-weight="bold" fill="#6b4a26">斜面长s=' + (r.slope_length || 2) + 'm</text>';
+            } else {
+              var wheelSvg = rState.machine === "direct" ? ""
+                : (rState.machine === "fixed_pulley"
+                  ? '<circle cx="210" cy="84" r="24" fill="#d8e4f0" stroke="#5a6b80" stroke-width="5"/><line x1="210" y1="42" x2="210" y2="84" stroke="#5a6b80" stroke-width="5"/>'
+                  : '<circle cx="210" cy="' + (liftY - 26) + '" r="22" fill="#d8e4f0" stroke="#5a6b80" stroke-width="5"/>');
+              mechSvg =
+                '<rect x="110" y="34" width="220" height="12" rx="6" fill="#8f5d2c"/>' +
+                '<line x1="210" y1="46" x2="210" y2="' + liftY + '" stroke="#593a1d" stroke-width="4"/>' +
+                wheelSvg +
+                '<rect x="180" y="' + liftY + '" width="60" height="44" rx="8" fill="#ff8930" stroke="#b8530b" stroke-width="3"/>' +
+                '<text x="210" y="' + (liftY + 27) + '" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">' + r.weight_n + ' N</text>';
+            }
+            msvg.innerHTML =
+              mechSvg +
+              '<rect x="406" y="64" width="74" height="170" rx="14" fill="#fff" stroke="#4da6d9" stroke-width="4"/>' +
+              '<rect x="424" y="88" width="38" height="' + (rState.pulled ? Math.min(110, Math.round(fN * 4)) : 16) + '" rx="6" fill="#5ec46c"/>' +
+              '<text x="443" y="218" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e5c82">' + (rState.pulled ? (fmtNum(fN) + " N") : "待测") + '</text>' +
+              '<text x="443" y="54" text-anchor="middle" font-size="13" font-weight="bold" fill="#267cab">测力计</text>';
+            if (rState.pulled) {
+              if (rState.machine === r.target_machine) {
+                unlockQuiz("测力计实测读数 F = " + fmtNum(fN) + " N（" + MACHINE_INFO[rState.machine].name + "）！请选实验结论！");
+              } else {
+                setAlert("当前装置「" + MACHINE_INFO[rState.machine].name + "」读数 " + fmtNum(fN) + " N，请切到题目指定的装置再测一次！", "");
+              }
+            } else {
+              setAlert("已切换至「" + MACHINE_INFO[rState.machine].name + "」，点击「拉动弹簧测力计读数」测量拉力！", "");
+            }
+          }
+          pullBtn.addEventListener("click", function () { run.touch(); Kit.sfx.pop(); rState.pulled = true; drawMach(); });
+          drawMach();
+        }
+      }
+    }
+
+    renderRound();
+    currentLabCtrl = {
+      next: function () {
+        if (!unlocked) {
+          hintBtn.click();
+        }
+      },
+      readAloud: speakRound
+    };
+  }
+
   function init(a) {
     argsRaw = a;
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
@@ -828,12 +2017,17 @@
     bar.appendChild(voiceCueEl);
     main.appendChild(Kit.h("div", { class: "lab-shell" }, [wrap, bar]));
 
-    if (cfg.lab === "rain_cycle") mountRainCycle(wrap, actions);
-    else if (cfg.lab === "float_sink") mountFloatSink(wrap, actions);
-    else if (cfg.lab === "color_mix") mountColorMix(wrap, actions);
-    else mountInteractiveSvgLab(wrap, actions, buildLabSpec(cfg.lab));
+    if (PHYSICS_LABS[cfg.lab]) {
+      mountPhysicsLab(wrap, actions);
+      stepTotal = Math.max(1, cfg.rounds.length || LAB_META[cfg.lab].steps);
+    } else {
+      if (cfg.lab === "rain_cycle") mountRainCycle(wrap, actions);
+      else if (cfg.lab === "float_sink") mountFloatSink(wrap, actions);
+      else if (cfg.lab === "color_mix") mountColorMix(wrap, actions);
+      else mountInteractiveSvgLab(wrap, actions, buildLabSpec(cfg.lab));
+      stepTotal = LAB_META[cfg.lab].steps;
+    }
 
-    stepTotal = LAB_META[cfg.lab].steps;
     Kit.progress(stepTotal, 0);
     Kit.say(cfg.intro, { text: cfg.intro, speak: true });
     reportProgress({ note: "started" });
@@ -856,9 +2050,13 @@
     if (!cfg) return;
     if (action === "show_hint" || action === "highlight_steps") {
       run.hint();
+      var physHint = main.querySelector('[data-testid="phys-hint"]');
+      if (physHint) { physHint.click(); return; }
       var nextBtn = main.querySelector(".lbtn:not(:disabled)");
       if (nextBtn) { nextBtn.classList.add("glow"); Kit.hop(nextBtn); }
       Kit.say("跟着亮起来的按钮动手试一试吧！", { text: "跟着亮起来的按钮动手试一试吧！", speak: true });
+    } else if (action === "read_aloud" && currentLabCtrl && currentLabCtrl.readAloud) {
+      currentLabCtrl.readAloud();
     } else if (action === "trigger_step" && currentLabCtrl && currentLabCtrl.next) {
       currentLabCtrl.next();
     } else if (action === "ai_comment" && p && p.text) {

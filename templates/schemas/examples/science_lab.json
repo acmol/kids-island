@@ -28,5 +28,80 @@
       "intro": "点两种魔法颜料倒进大锅里搅一搅，看看能变出什么神奇新颜色！",
       "takeaway": "红黄变橙、黄蓝变绿、红蓝变紫，三种神奇原色能调出彩虹世界！"
     }
+  },
+  {
+    "name": "水三态温控舱（0℃/100℃ 相变与热传递，G3/G5）",
+    "args": {
+      "title": "水三态温控舱",
+      "theme": "ocean",
+      "lab": "thermal_states",
+      "intro": "拖动温度滑块观察冰块融化与沸腾汽化的分子运动！",
+      "takeaway": "标准大气压下，水在 0℃ 冰水共存，100℃ 沸腾变成水蒸气！",
+      "rounds": [
+        {
+          "subtype": "water_phase",
+          "init_temp_c": -10,
+          "target_temp_min": 100,
+          "target_temp_max": 110,
+          "target_state": "gas",
+          "prompt": "把 -10℃ 的冰块加热到 100℃ 沸腾，水变成了什么状态？",
+          "answer": "气态（水蒸气）",
+          "choices": ["固态（冰块）", "液态（冷水）", "气态（水蒸气）"],
+          "hint": "点酒精灯升温或把温度滑块拖到 100℃ 以上观察分子高速飞散！",
+          "explanation": "加热到 100℃ 时水沸腾汽化，变成高速运动的水蒸气（气态）！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "串并联简易电路工作台（G4）",
+    "args": {
+      "title": "串并联电路台",
+      "theme": "meadow",
+      "lab": "circuit_bench",
+      "intro": "搭建并联电路并闭合开关，对比两盏小灯泡的亮度！",
+      "takeaway": "并联电路中两条支路互不影响，每盏灯泡都能获得完整电源电压而更明亮！",
+      "rounds": [
+        {
+          "subtype": "series_parallel",
+          "init_config": { "topology": "series", "batteries": 1, "main_switch": false, "branch1_switch": true, "branch2_switch": true, "short_wire": false },
+          "target_config": { "topology": "parallel", "batteries": 1, "main_switch": true, "branch1_switch": true, "branch2_switch": true, "short_wire": false },
+          "expected_state": "closed",
+          "expected_lit_count": 2,
+          "expected_bulb1": "bright",
+          "expected_bulb2": "bright",
+          "prompt": "切到并联电路并闭合主开关 S，两盏小灯泡的亮度如何？",
+          "answer": "两盏都很明亮且支路独立控制",
+          "choices": ["两盏都很明亮且支路独立控制", "两盏全灭", "发生短路警报"],
+          "hint": "点「并联电路」再闭合「主开关 S」，观察两条支路电流！",
+          "explanation": "并联电路两支路各自接在电源两端，两盏灯泡都很明亮且互不影响！"
+        }
+      ]
+    }
+  },
+  {
+    "name": "杠杆力矩平衡实验台（G5）",
+    "args": {
+      "title": "杠杆平衡实验台",
+      "theme": "meadow",
+      "lab": "lever_mechanics",
+      "intro": "调节右侧挂钩位置与砝码数，让杠杆达到 F1×L1 = F2×L2 平衡！",
+      "takeaway": "当右侧力矩等于左侧力矩时杠杆水平平衡，动力臂越长越省力！",
+      "rounds": [
+        {
+          "subtype": "lever_balance",
+          "left_loads": [{ "pos": 2, "weights": 3 }],
+          "fixed_right_pos": 3,
+          "solution_pos": 3,
+          "solution_weights": 2,
+          "lever_type": "省力杠杆",
+          "prompt": "左侧 2 格处挂了 3 个砝码，右侧固定在 3 格处，需要挂几个砝码才能平衡？",
+          "answer": "2 个（省力杠杆）",
+          "choices": ["1 个（省力杠杆）", "2 个（省力杠杆）", "3 个（等臂杠杆）"],
+          "hint": "算一算左力矩 2×3=6，右侧在 3 格处挂 2 个砝码就有 3×2=6！",
+          "explanation": "左侧力矩 3×2=6，右侧在 3 格挂 2 个砝码即 2×3=6 平衡，且 L2>L1 是省力杠杆！"
+        }
+      ]
+    }
   }
 ]

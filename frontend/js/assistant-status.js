@@ -295,7 +295,10 @@ export class AssistantStatusStore {
       this.state.assistantDetail = "现在没有网络，小助手会在联网后自动醒来";
       this.state.assistantTip = "离线也能直接点「选课」玩小游戏";
       this.state.canRetry = true;
-    } else if (sdkStatus === "loading" || vcStatus === "connecting" || vcStatus === "slow_connect") {
+    } else if (
+      sdkStatus === "loading"
+      || ((sdkStatus !== "error" && sdkStatus !== "not_approved") && (vcStatus === "connecting" || vcStatus === "slow_connect"))
+    ) {
       const slow = vcStatus === "slow_connect" || !!(sdk && sdk.voiceSlowConnect);
       this.state.assistantState = "waking";
       this.state.assistantLabel = slow ? "叫醒有点慢…" : "正在叫醒小助手…";

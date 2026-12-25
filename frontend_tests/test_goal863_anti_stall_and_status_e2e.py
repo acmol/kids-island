@@ -392,6 +392,7 @@ def test_goal863_scene2_cold_start_non_blocking_playable_and_one_click_wake(play
 
         # 等首次冷启动失败 -> 明确展示可一键重试 -> 点「点我重试」成功唤醒
         page.wait_for_function("() => window.__kidsIsland.getState().assistantStatus?.assistantState === 'disconnected'", timeout=7000)
+        page.wait_for_selector('[data-testid="quick-wake-btn"]', state="visible", timeout=5000)
         assert page.locator('[data-testid="quick-wake-btn"]').is_visible()
         _assert_zero_jargon_in_dom(page, f"s2-disconnected-{vp_tag}")
 

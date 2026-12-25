@@ -10,7 +10,7 @@
 
 const STORAGE_KEY = "kids-island:call-enabled";
 const BACKPRESSURE_BYTES = 512 * 1024;
-const SDK_CONNECTED_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted"]);
+const SDK_CONNECTED_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
 
 export function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true } = {}) {
   const s = sdkState && typeof sdkState === "object" ? sdkState : {};

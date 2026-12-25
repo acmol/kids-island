@@ -572,12 +572,13 @@ button { touch-action: manipulation; }
 .quickplay-more {
   border: 0;
   border-radius: 999px;
-  padding: 5px 12px;
-  min-height: 32px;
+  padding: 6px 14px;
+  min-height: 48px;
+  min-width: 96px;
   background: linear-gradient(180deg, #fff5d6, #ffe09e);
   color: #7a4a24;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   cursor: pointer;
   box-shadow: 0 3px 0 #d9a753;
@@ -654,14 +655,15 @@ button { touch-action: manipulation; }
 }
 .lesson-search-clear {
   flex: 0 0 auto;
-  height: 36px;
-  padding: 0 10px;
+  min-height: 48px;
+  min-width: 56px;
+  padding: 0 12px;
   border: 2px solid #ecd09c;
-  border-radius: 12px;
+  border-radius: 14px;
   background: #fff5df;
   color: #7c522c;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1834,7 +1836,7 @@ button { touch-action: manipulation; }
   .companion-scene.has-quickplay .companion-bobo { max-height: 48%; max-width: 66%; }
   .companion-quickplay { padding: 8px 9px; gap: 6px; border-radius: 20px; }
   .quickplay-grid { grid-template-columns: 1fr; gap: 6px; }
-  .quick-play-card { flex-direction: row; align-items: center; justify-content: space-between; min-height: 46px; padding: 7px 11px; border-radius: 14px; }
+  .quick-play-card { flex-direction: row; align-items: center; justify-content: space-between; min-height: 48px; padding: 7px 11px; border-radius: 14px; }
   .quick-play-name { -webkit-line-clamp: 1; font-size: 14px; }
 }
 @media (max-height: 700px) {

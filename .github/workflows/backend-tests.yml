@@ -9,6 +9,9 @@ concurrency:
   group: backend-tests-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' && github.ref != 'refs/heads/master' }}
 
+permissions:
+  contents: read
+
 jobs:
   pytest:
     runs-on: ubuntu-latest

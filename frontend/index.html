@@ -93,13 +93,22 @@
         <div class="subtitle-meta">
           <span id="subtitle-mood" class="mood-chip" data-testid="subtitle-mood">开心</span>
           <span id="audio-status" class="audio-chip" data-testid="audio-status">准备就绪</span>
+          <span id="assistant-status-pill" class="assistant-pill" tabindex="0" data-testid="assistant-status-pill" data-state="waking" aria-expanded="false" aria-controls="assistant-diag-panel" title="点我看小助手状态和重试">
+            <span class="assistant-dot" aria-hidden="true"></span>
+            <span id="assistant-status-label" class="assistant-pill-label" data-testid="assistant-status-label">正在叫醒小助手…</span>
+          </span>
+          <span id="mic-level-meter" class="mic-level-meter" data-testid="mic-level-meter" data-mic-state="standby" aria-label="麦克风声音指示">
+            <i></i><i></i><i></i><i></i><i></i>
+          </span>
+          <span id="btn-quick-wake" class="quick-wake-btn" tabindex="0" data-testid="quick-wake-btn" hidden>点我重试</span>
         </div>
+        <div id="user-echo-chip" class="user-echo-chip" data-testid="user-echo" hidden></div>
         <div id="subtitle-text" class="subtitle-text" data-testid="subtitle-text">正在唤醒小岛…</div>
       </div>
       <div class="subtitle-wave" id="subtitle-wave" aria-hidden="true">
         <i></i><i></i><i></i><i></i><i></i>
       </div>
-      <button id="btn-bobo-talk" class="talk-orb" type="button" aria-label="和波波说话" data-testid="bobo-talk-btn" data-voice-mode="probing">
+      <button id="btn-bobo-talk" class="talk-orb" type="button" aria-label="和波波说话或打字" data-testid="bobo-talk-btn" data-voice-mode="probing">
         <svg class="talk-icon" viewBox="0 0 24 24" aria-hidden="true">
           <rect x="9" y="3.5" width="6" height="10.5" rx="3" fill="#fff" stroke="#2c7a6b" stroke-width="1.5"/>
           <path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3.2M9.2 20.2h5.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
@@ -108,6 +117,34 @@
       </button>
     </section>
   </div>
+
+  <!-- 小助手与语音人话状态卡片（按需展开，不挤占游戏画布） -->
+  <section id="assistant-diag-panel" class="diag-popover" data-testid="assistant-diag-panel" role="dialog" aria-label="小助手状态与自检" hidden>
+    <div class="diag-head">
+      <div class="diag-title-wrap">
+        <span class="assistant-dot" id="diag-dot" aria-hidden="true"></span>
+        <strong id="diag-title" data-testid="diag-title">正在叫醒小助手…</strong>
+      </div>
+      <button type="button" class="diag-close-btn" id="btn-diag-close" data-testid="diag-close" aria-label="收起状态说明">收起</button>
+    </div>
+    <p id="diag-detail" class="diag-detail" data-testid="diag-detail">正在等小助手起床，现在就能先点右上角「选课」玩游戏哦。</p>
+    <p id="diag-tip" class="diag-tip" data-testid="diag-tip">点下方按钮可以随时重新叫醒，或者直接打字和波波聊天。</p>
+    <div class="diag-mic-row">
+      <span id="diag-mic-label" class="diag-mic-label" data-testid="diag-mic-label">麦克风准备中</span>
+      <div class="diag-mic-track" aria-hidden="true">
+        <i id="diag-mic-bar" class="diag-mic-bar" data-testid="diag-mic-bar" style="width:0%"></i>
+      </div>
+    </div>
+    <div id="diag-echo-box" class="diag-echo-box" data-testid="diag-echo-box">
+      <div class="diag-echo-line"><span>你刚说：</span><b id="diag-user-echo" data-testid="diag-user-echo">还没有开口或打字</b></div>
+      <div class="diag-echo-line"><span>波波说：</span><b id="diag-assistant-echo" data-testid="diag-assistant-echo">准备就绪</b></div>
+    </div>
+    <div id="diag-events" class="diag-events" data-testid="diag-events"></div>
+    <div class="diag-actions">
+      <button type="button" class="primary-btn diag-action-btn" id="btn-diag-wake" data-testid="diag-wake-btn">重新叫醒小助手</button>
+      <button type="button" class="mini-btn diag-action-btn" id="btn-diag-talk" data-testid="diag-open-talk-btn">打字和波波说</button>
+    </div>
+  </section>
 
   <!-- 选课与媒体点播抽屉 -->
   <div id="lessons-layer" class="layer" data-testid="lessons-layer" hidden>
@@ -208,10 +245,17 @@
       </header>
       <div class="talk-body">
         <div class="talk-vcall-bar" data-testid="talk-vcall-bar">
-          <span id="talk-vcall-status" class="talk-vcall-status" data-testid="talk-vcall-status">正在检测同路语音通话…</span>
-          <button type="button" class="mini-btn" id="btn-vcall-toggle" data-testid="vcall-toggle">关闭常开通话</button>
+          <span id="talk-vcall-status" class="talk-vcall-status" data-testid="talk-vcall-status">正在叫醒小助手…</span>
+          <div class="talk-vcall-actions">
+            <button type="button" class="mini-btn" id="btn-talk-wake" data-testid="talk-wake-btn">重新叫醒小助手</button>
+            <button type="button" class="mini-btn" id="btn-vcall-toggle" data-testid="vcall-toggle">关闭常开通话</button>
+          </div>
         </div>
         <div class="talk-quick" id="talk-quick" data-testid="talk-quick">
+          <button type="button" class="quick-pill quick-pill-accent" data-say="换一关" data-testid="quick-next-level">换一关</button>
+          <button type="button" class="quick-pill quick-pill-accent" data-say="读一遍" data-local-action="read_again" data-testid="quick-read-again">读一遍</button>
+          <button type="button" class="quick-pill quick-pill-accent" data-say="给我提示" data-testid="quick-give-hint">给我提示</button>
+          <button type="button" class="quick-pill quick-pill-wake" data-local-action="wake_assistant" data-testid="quick-wake-assistant">重新叫醒小助手</button>
           <button type="button" class="quick-pill" data-say="我想换成挖掘机数数" data-testid="quick-excavator">换成挖掘机数数</button>
           <button type="button" class="quick-pill" data-say="换成消防车数数" data-testid="quick-firetruck">换成消防车数数</button>
           <button type="button" class="quick-pill" data-say="看彩虹图片" data-testid="quick-rainbow">看彩虹图片</button>
@@ -220,7 +264,7 @@
           <button type="button" class="quick-pill" data-say="帮帮我" data-testid="quick-help">帮帮我</button>
         </div>
         <div class="talk-input-row">
-          <input id="talk-input" class="talk-input" type="text" maxlength="200" placeholder="比如：换成 4 辆挖掘机、看小花视频、下一关…" aria-label="对波波说的话" data-testid="talk-input">
+          <input id="talk-input" class="talk-input" type="text" maxlength="200" placeholder="直接打字和波波说，比如：换一关、读一遍、给我提示…" aria-label="对波波说的话" data-testid="talk-input">
           <button type="button" class="primary-btn talk-send-btn" id="btn-talk-send" data-testid="talk-send">发给波波</button>
         </div>
       </div>

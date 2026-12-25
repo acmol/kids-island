@@ -735,17 +735,21 @@ export class SubtitleTrack {
           error: errCode,
           voicesCount: this.state.ttsVoicesCount,
         });
-        if (errCode === "canceled" || errCode === "interrupted" || !this.platformTtsEnabled) {
+        if (errCode === "canceled" || errCode === "interrupted") {
           finish("tts_onerror");
           return;
         }
-        if (!this.platformTtsEnabled) {
-        finish("tts_exception");
-        return;
-      }
-      if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
+        if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
         this._activeUtterance = null;
         this.setSpeaking(false);
+        if (!this.platformTtsEnabled) {
+          this._handleTtsUnavailable(token, arbiterToken, {
+            code: `web_tts_${errCode}`,
+            detail: "当前环境语音朗读暂不可用，可先看字幕提示",
+            fromError: `web_tts_${errCode}`,
+          });
+          return;
+        }
         this._playPlatformTts(text, token, {
           statusLabel,
           sourceTag,
@@ -762,13 +766,17 @@ export class SubtitleTrack {
       const errName = (e && e.name) || "Error";
       this.state.lastTtsEvent = "exception";
       console.warn("[kids-island][voice-diag] tts_exception", { name: errName });
-      if (!this.platformTtsEnabled) {
-        finish("tts_exception");
-        return;
-      }
       if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
       this._activeUtterance = null;
       this.setSpeaking(false);
+      if (!this.platformTtsEnabled) {
+        this._handleTtsUnavailable(token, arbiterToken, {
+          code: `web_tts_${errName}`,
+          detail: "当前环境语音朗读暂不可用，可先看字幕提示",
+          fromError: `web_tts_${errName}`,
+        });
+        return;
+      }
       this._playPlatformTts(text, token, {
         statusLabel,
         sourceTag,

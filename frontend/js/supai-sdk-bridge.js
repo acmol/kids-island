@@ -355,6 +355,7 @@ export class SupaiSdkBridge {
     this.onDiagError = onDiagError || (() => {});
 
     this.sdk = null;
+    this._initPromise = null;
     this._healthTimer = null;
     this._uplinkZeroSince = 0;
     this.state = {
@@ -556,7 +557,21 @@ export class SupaiSdkBridge {
   }
 
   async init({ consent = false } = {}) {
-    if (this.state.status === "loading") return this.getState();
+    if (this._initPromise && !consent) {
+      return this._initPromise;
+    }
+    const run = this._runInit({ consent });
+    this._initPromise = run;
+    try {
+      return await run;
+    } finally {
+      if (this._initPromise === run) {
+        this._initPromise = null;
+      }
+    }
+  }
+
+  async _runInit({ consent = false } = {}) {
     this.state.status = "loading";
     this.onStatusChange(this.getState());
     const api = await loadPlatformSdkScript();
@@ -698,6 +713,13 @@ export class SupaiSdkBridge {
       }
       const ownsVoice = !!(this.state.status === "connected" && this.state.permissions.includes("voice:call"));
       this.state.voiceOwned = ownsVoice;
+      if (ownsVoice && this.state.voiceErrorCode === "permission-403") {
+        this.state.voiceState = "off";
+        this.state.voiceDetail = "";
+        this.state.voiceErrorCode = "";
+        this.state.voiceError = "";
+        this.state.voiceMicError = false;
+      }
       if (this.state.voiceState !== "error" && this.sdk && typeof this.sdk.isVoiceActive === "function" && this.sdk.isVoiceActive()) {
         this.state.voiceActive = true;
         if (this.state.voiceState === "off") this.state.voiceState = "listening";
@@ -715,35 +737,20 @@ export class SupaiSdkBridge {
       }
       this.onStatusChange(this.getState());
       // 补发一次带最新 voiceOwned/voiceActive/error 的回调，避免 sdk.init() 内部同步回调时 voiceOwned 尚未就绪
-      this.onVoiceState({
-        state: this.state.voiceState,
-        detail: this.state.voiceDetail,
-        active: this.state.voiceActive,
-        aiSpeaking: this.state.aiSpeaking,
-        userSpeaking: this.state.userSpeaking,
-        explicitOff: this.state.voiceExplicitOff,
-        micError: this.state.voiceMicError,
-        errorCode: this.state.voiceErrorCode,
-        error: this.state.voiceError,
-        voiceOwned: this.state.voiceOwned,
-        slowConnect: this.state.voiceSlowConnect,
-        uplinkStalled: this.state.voiceUplinkStalled,
-        audioSuspended: this.state.voiceAudioSuspended,
-        uplinkFrames: this.state.voiceUplinkFrames,
-        ctxState: this.state.voiceCtxState,
-        diagReason: this.state.voiceDiagReason,
-        wsConnectMs: this.state.voiceConnectMs,
-      });
+      this._emitVoiceHealthUpdate();
       return this.getState();
     } catch (e) {
       const st = e && e.status ? Number(e.status) : null;
       const rawMsg = (e && e.message) ? String(e.message).slice(0, 200) : "init_failed";
+      this._stopHealthMonitor();
+      this._resetVoiceHealth();
       this.state.httpStatus = st;
       this.state.detail = rawMsg;
       this.state.status = st === 403 ? "not_approved" : (st === 404 ? "unavailable" : "error");
       this.state.voiceOwned = false;
       if (st === 403) {
         this.state.voiceState = "error";
+        this.state.voiceActive = false;
         this.state.voiceErrorCode = "permission-403";
         this.state.voiceError = "站点语音权限还没生效，请检查权限设置后重试";
         this.state.voiceDetail = this.state.voiceError;
@@ -756,6 +763,14 @@ export class SupaiSdkBridge {
         voiceErrorCode: this.state.voiceErrorCode || "",
       });
       this.onDiagError({ stage: "sdk_init", code: this.state.voiceErrorCode || `http_${st || "err"}`, detail: rawMsg });
+      if (st === 403) {
+        this._emitVoiceHealthUpdate({
+          state: "error",
+          active: false,
+          muted: false,
+          diagReason: "permission-403",
+        });
+      }
       this.onStatusChange(this.getState());
       return this.getState();
     }
@@ -881,6 +896,8 @@ export class SupaiSdkBridge {
       const resFailed = res === false || (res && typeof res === "object" && res.ok === false);
       const stateFailed = this.state.voiceState === "error" || this.state.voiceMicError;
       if (resFailed || stateFailed) {
+        this._stopHealthMonitor();
+        this._resetVoiceHealth();
         const errSource = (res && typeof res === "object" && (res.error || res.detail || res.micError || res.code || res.name))
           ? {
               ...res,
@@ -902,12 +919,13 @@ export class SupaiSdkBridge {
         this.state.voiceErrorCode = classified.code;
         this.state.voiceError = classified.message;
         this.state.voiceDetail = classified.detail;
+        this.state.voiceDiagReason = classified.code;
         console.info("[kids-island][voice-sdk] startVoice failed result", {
           code: classified.code,
           micError: classified.micError,
           detail: classified.detail.slice(0, 80),
         });
-        this.onVoiceState({
+        this._emitVoiceHealthUpdate({
           state: "error",
           active: false,
           muted: false,
@@ -916,7 +934,7 @@ export class SupaiSdkBridge {
           errorCode: classified.code,
           error: classified.message,
           detail: classified.detail,
-          voiceOwned: this.state.voiceOwned,
+          diagReason: classified.code,
         });
         return {
           ...this.getState(),
@@ -961,6 +979,8 @@ export class SupaiSdkBridge {
       }
 
       // startVoice 未抛错但也未进入 listening/connected/connecting，按失败处理避免误显通话中
+      this._stopHealthMonitor();
+      this._resetVoiceHealth();
       const fallback = classifySdkVoiceError({ detail: this.state.voiceDetail || "语音未成功连接，请点击重试" });
       this.state.voiceState = "error";
       this.state.voiceActive = false;
@@ -969,11 +989,12 @@ export class SupaiSdkBridge {
       this.state.voiceErrorCode = fallback.code;
       this.state.voiceError = fallback.message;
       this.state.voiceDetail = fallback.detail;
+      this.state.voiceDiagReason = fallback.code;
       console.info("[kids-island][voice-sdk] startVoice did not connect", {
         state: this.state.voiceState,
         code: fallback.code,
       });
-      this.onVoiceState({
+      this._emitVoiceHealthUpdate({
         state: "error",
         active: false,
         muted: false,
@@ -982,7 +1003,7 @@ export class SupaiSdkBridge {
         errorCode: fallback.code,
         error: fallback.message,
         detail: fallback.detail,
-        voiceOwned: this.state.voiceOwned,
+        diagReason: fallback.code,
       });
       return {
         ...this.getState(),
@@ -994,6 +1015,8 @@ export class SupaiSdkBridge {
         detail: fallback.detail,
       };
     } catch (err) {
+      this._stopHealthMonitor();
+      this._resetVoiceHealth();
       const classified = classifySdkVoiceError(err);
       this.state.voiceState = "error";
       this.state.voiceActive = false;
@@ -1002,12 +1025,13 @@ export class SupaiSdkBridge {
       this.state.voiceErrorCode = classified.code;
       this.state.voiceError = classified.message;
       this.state.voiceDetail = classified.detail;
+      this.state.voiceDiagReason = classified.code;
       console.info("[kids-island][voice-sdk] startVoice rejected", {
         code: classified.code,
         micError: classified.micError,
         detail: classified.detail.slice(0, 80),
       });
-      this.onVoiceState({
+      this._emitVoiceHealthUpdate({
         state: "error",
         active: false,
         muted: false,
@@ -1016,7 +1040,7 @@ export class SupaiSdkBridge {
         errorCode: classified.code,
         error: classified.message,
         detail: classified.detail,
-        voiceOwned: this.state.voiceOwned,
+        diagReason: classified.code,
       });
       return {
         ...this.getState(),

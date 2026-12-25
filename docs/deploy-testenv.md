@@ -57,7 +57,13 @@ KIDS_E2E_BASE_URL=https://<临时站域名> KIDS_SHOTS_DIR=artifacts/testenv \
 
 覆盖：横屏 1024×768 全流程（四类主舞台、字幕独立、真实音频、视频静音避让、答题记分、换装、家长算术锁/看板/设置、护眼休息）与竖屏 768×1024 布局/舞台切换截图。
 
-## supai 测试环境（test.simishu.ai）实测步骤（2026-12-16，阶段 2）
+## 测试环境红线与历史说明（目标 #878 更新：严禁借用 test.simishu.ai）
+
+> **⚠️ 硬红线**：小小AI启蒙岛项目的唯一测试与运行环境为启蒙岛自有永久站 `https://kids-island.tonglu.ai/`（保持 `tier=private` 与 `/data/kids.db` 完好，测好的站点永不删除）。**严禁对启蒙岛项目调用 `acquire_test_env` 或借用同路平台测试环境 `test.simishu.ai`**！完整跨仓语音/唤醒/发布防踩坑规范见 [docs/voice-wakeup-cross-repo-guide.md](voice-wakeup-cross-repo-guide.md)。
+
+以下 2026-12-16 阶段 2 记录仅作历史归档，**不再适用于启蒙岛日常开发与验收**（禁止按其中步骤调用 `acquire_test_env` 或发布至 `test.simishu.ai`）：
+
+### [已废弃归档] supai 测试环境（test.simishu.ai）实测步骤（2026-12-16，阶段 2）
 
 平台线上 `publish_site` 在 `sites_backend` 默认关闭时不可用；按 #620 先例使用 supai 测试环境（独立 compose、sites_backend 默认开启、宿主 Docker 站点沙箱）：
 

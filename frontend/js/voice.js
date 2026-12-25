@@ -18,11 +18,12 @@ function storageSet(k, v) {
 }
 
 export class VoiceCompanion {
-  constructor({ getClientId, onStateChange, onTranscript, onCommand }) {
+  constructor({ getClientId, onStateChange, onTranscript, onCommand, onDiag }) {
     this.getClientId = getClientId || (() => "cli-local");
     this.onStateChange = onStateChange || (() => {});
     this.onTranscript = onTranscript || (() => {});
     this.onCommand = onCommand || (() => {});
+    this.onDiag = onDiag || (() => {});
 
     this.state = {
       mode: "probing", // probing | tonglu_vcall | local_fallback | offline | user_off
@@ -152,6 +153,7 @@ export class VoiceCompanion {
       this.state.callActive = false;
       this.state.mode = this.state.offline ? "offline" : "local_fallback";
       this.state.fallbackReason = e && e.name === "AbortError" ? "probe_timeout" : "probe_network_error";
+      this.onDiag({ stage: "voice_probe", kind: "warn", code: this.state.fallbackReason, detail: (e && e.message) || this.state.fallbackReason });
       this._emit();
       return this.getState();
     }
@@ -221,6 +223,7 @@ export class VoiceCompanion {
       this.state.callActive = false;
       this.state.mode = this.state.offline ? "offline" : "local_fallback";
       this.state.fallbackReason = (e && e.message) || "ticket_failed";
+      this.onDiag({ stage: "voice_ticket", kind: "error", code: "ticket_failed", detail: this.state.fallbackReason });
       this._emit();
     }
   }

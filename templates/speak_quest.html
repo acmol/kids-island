@@ -1466,13 +1466,13 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (note) {
       if (st && st.policyBlocked) {
         note.hidden = false;
-        note.textContent = "当前站点麦克风权限待平台放行（#699），可点下方辅助按钮体验本关～";
+        note.textContent = "麦克风权限还没打开，可以先点下方辅助按钮继续玩～";
       } else if (st && st.status === "denied") {
         note.hidden = false;
-        note.textContent = "麦克风未授权，可在浏览器允许权限或点下方辅助按钮继续～";
+        note.textContent = "需要允许麦克风权限才能说话，也可以点下方辅助按钮继续玩～";
       } else if (st && st.enabled === false) {
         note.hidden = false;
-        note.textContent = "通话已手动关闭，点麦克风可重新开启，或使用下方辅助按钮～";
+        note.textContent = "语音已关闭，点一下麦克风可重新打开，或使用下方辅助按钮～";
       } else {
         note.hidden = true;
       }

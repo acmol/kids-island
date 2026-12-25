@@ -74,7 +74,7 @@ export function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true 
     return {
       enabled: true,
       status: "connected",
-      reason: "与波波实时通话中（同路平台 SDK）",
+      reason: "波波在线，随时可以说话",
       errorCode: "",
       micError: false,
     };
@@ -94,7 +94,7 @@ export function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true 
     return {
       enabled: true,
       status: "connecting",
-      reason: detail || "正在连接波波语音通话…",
+      reason: detail || "正在叫醒小助手…",
       errorCode: "",
       micError: false,
     };
@@ -103,7 +103,7 @@ export function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true 
   return {
     enabled: false,
     status: "standby",
-    reason: detail || "等待点击唤醒语音",
+    reason: detail || "点一下就能叫醒小助手",
     errorCode: "",
     micError: false,
   };
@@ -161,6 +161,7 @@ export class VoiceCallClient {
     this.onLevel = options.onLevel || (() => {});
     this.onTranscript = options.onTranscript || (() => {});
     this.onAgentSay = options.onAgentSay || (() => {});
+    this.onDiag = options.onDiag || (() => {});
 
     this.enabled = readPreference();
     this.status = this.enabled ? "standby" : "disabled";
@@ -199,7 +200,15 @@ export class VoiceCallClient {
     try {
       const res = await fetch("/api/voice-call/config", { credentials: "same-origin", cache: "no-store" });
       if (res.ok) this.config = await res.json();
-    } catch (e) { /* ignore */ }
+      else this.onDiag({ stage: "voice_config", kind: "warn", code: `http_${res.status}`, detail: "读取语音配置失败" });
+    } catch (e) {
+      this.onDiag({ stage: "voice_config", kind: "warn", code: "fetch_failed", detail: (e && e.message) || "读取语音配置失败" });
+    }
+    if (window.__kidsSupaiSdkVoiceOwned && window.__kidsSupaiSdk && typeof window.__kidsSupaiSdk.getState === "function") {
+      const sdkState = window.__kidsSupaiSdk.getState();
+      this.applySdkVoiceState(sdkState, { requestedEnabled: !sdkState.voiceExplicitOff });
+      return;
+    }
     if (this.enabled) {
       await this.connect({ auto: true });
     } else {
@@ -235,7 +244,7 @@ export class VoiceCallClient {
         return this.getState();
       }
       this.status = "connecting";
-      this.reason = "正在连接波波语音通话…";
+      this.reason = "正在叫醒小助手…";
       this.errorCode = "";
       this.micError = false;
       this._notify();
@@ -549,19 +558,26 @@ export class VoiceCallClient {
             this._notify();
           }
         };
-        ws.onerror = () => done({ connected: false, reason: "ws_error" });
+        ws.onerror = () => {
+          this.onDiag({ stage: "voice_ws", kind: "error", code: "ws_error", detail: "语音连接失败，点我重试" });
+          done({ connected: false, reason: "ws_error" });
+        };
         ws.onclose = () => {
           this.wsReady = false;
           if (this.ws === ws) this.ws = null;
-          if (!settled) done({ connected: false, reason: "ws_closed" });
-          else if (this.enabled && seq === this._seq) {
+          if (!settled) {
+            this.onDiag({ stage: "voice_ws", kind: "error", code: "ws_closed", detail: "语音连接断开了，点我重试" });
+            done({ connected: false, reason: "ws_closed" });
+          } else if (this.enabled && seq === this._seq) {
             this.status = this.micActive ? "mic_only" : "standby";
-            this.reason = "通话已断开，可点击重连";
+            this.reason = "语音断开了，点我重新叫醒";
+            this.onDiag({ stage: "voice_ws", kind: "warn", code: "ws_closed", detail: this.reason });
             this._notify();
           }
         };
         setTimeout(() => done({ connected: false, reason: "timeout" }), 3500);
       } catch (e) {
+        this.onDiag({ stage: "voice_ws", kind: "error", code: "ws_error", detail: (e && e.message) || "语音连接异常" });
         done({ connected: false, reason: "ws_error" });
       }
     });
@@ -621,9 +637,10 @@ export class VoiceCallClient {
         this.errorCode = isPolicyBlocked ? "policy-blocked" : "permission-403";
         this.reason = isPolicyBlocked
           ? (callForbidden || sdkForbidden
-            ? "站点麦克风与语音通话权限未生效（Permissions-Policy / 403），请检查站点权限配置"
-            : "麦克风权限被站点策略拦截（Permissions-Policy: microphone=()），请检查站点权限配置")
-          : "站点语音通话权限未生效（HTTP 403），请检查站点权限配置与审批";
+            ? "站点麦克风和语音权限还没打开，请检查站点权限后重试"
+            : "麦克风权限被站点限制了，请检查站点权限后重试")
+          : "站点语音权限还没生效，请检查权限设置后重试";
+        this.onDiag({ stage: "voice_connect", kind: "error", code: this.errorCode, detail: this.reason });
         console.warn("[kids-island][voice-diag] voice_call_blocked", {
           status: this.status,
           errorCode: this.errorCode,
@@ -638,17 +655,18 @@ export class VoiceCallClient {
         this.status = "denied";
         this.micError = true;
         this.errorCode = "denied";
-        this.reason = "请在浏览器允许麦克风，或先用按钮继续玩";
+        this.reason = "需要允许麦克风权限才能说话，也可以先点选课继续玩";
+        this.onDiag({ stage: "mic_open", kind: "error", code: "denied", detail: this.reason });
       } else if (mic.ok) {
         this.status = "mic_only";
         this.errorCode = "";
         this.micError = false;
-        this.reason = "麦克风已开启（声控可用，待平台 #699 开通站点通话）";
+        this.reason = "麦克风已打开，可以直接说话或点右下角打字";
       } else {
         this.status = "standby";
         this.errorCode = "";
         this.micError = false;
-        this.reason = auto ? "通话默认已开启，点一下即可唤醒" : "等待平台开通站点语音通话（目标 #699）";
+        this.reason = auto ? "小助手待命中，点一下就能叫醒" : "语音暂时没连上，点一下重试或先打字聊";
       }
       this._notify();
     } finally {

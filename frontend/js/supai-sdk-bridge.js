@@ -9,6 +9,8 @@
  *    供专属 Agent 或隔离沙箱 JS 安全调用，严禁泄露家长锁与敏感凭据。
  */
 
+import { stripJargonForUser } from "./assistant-status.js";
+
 const CONNECTED_VOICE_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
 const SENSITIVE_DIAG_RE = /(Bearer\s+[A-Za-z0-9._\-+/=]{6,}|supai_session=[^;\s]+|x-supai-token\s*[:=]\s*\S+|parent_token\s*[:=]\s*\S+|cookie\s*[:=]\s*\S+)/gi;
 
@@ -91,25 +93,24 @@ export function classifySdkVoiceError(source) {
   );
 
   let code = "connect-failed";
-  let friendly = "语音连接失败，请稍后点击重试";
+  let friendly = "没连上小助手，点我重试";
   if (isPolicy) {
     code = "policy-blocked";
-    friendly = "麦克风权限被站点策略限制，请稍后再试";
+    friendly = "麦克风权限被限制了，请检查站点权限后重试";
   } else if (isDenied) {
     code = "denied";
-    friendly = "麦克风权限被拒绝，请在浏览器允许麦克风后重试";
+    friendly = "需要允许麦克风权限才能说话，请在浏览器点允许后重试";
   } else if (isNoDevice) {
     code = "no-device";
-    friendly = "未检测到可用麦克风，请检查设备后重试";
+    friendly = "没有找到可用麦克风，请检查设备后重试";
   } else if (micError) {
     code = "mic-error";
-    friendly = "麦克风启动失败，请检查权限或设备后重试";
+    friendly = "麦克风没打开成功，请检查权限或设备后重试";
   }
 
   const hasCjk = /[\u4e00-\u9fff]/.test(rawDetail);
-  const detail = rawDetail
-    ? (hasCjk ? rawDetail : `${friendly}（${rawDetail}）`).slice(0, 200)
-    : friendly;
+  const cleanedDetail = hasCjk ? stripJargonForUser(rawDetail, friendly) : friendly;
+  const detail = cleanedDetail || friendly;
 
   return {
     code,
@@ -332,6 +333,8 @@ export class SupaiSdkBridge {
     onVoiceState,
     onTranscript,
     onLocalSpeechInterrupt,
+    onStatusChange,
+    onDiagError,
   }) {
     this.getSnapshot = getSnapshot || (() => ({}));
     this.captureCanvasDataUrl = captureCanvasDataUrl || null;
@@ -340,6 +343,8 @@ export class SupaiSdkBridge {
     this.onVoiceState = onVoiceState || (() => {});
     this.onTranscript = onTranscript || (() => {});
     this.onLocalSpeechInterrupt = onLocalSpeechInterrupt || (() => {});
+    this.onStatusChange = onStatusChange || (() => {});
+    this.onDiagError = onDiagError || (() => {});
 
     this.sdk = null;
     this._healthTimer = null;
@@ -545,11 +550,13 @@ export class SupaiSdkBridge {
   async init({ consent = false } = {}) {
     if (this.state.status === "loading") return this.getState();
     this.state.status = "loading";
+    this.onStatusChange(this.getState());
     const api = await loadPlatformSdkScript();
     if (!api || typeof api.create !== "function") {
       this.state.available = false;
       this.state.status = "unavailable";
       this.state.detail = "sdk_not_present";
+      this.onStatusChange(this.getState());
       return this.getState();
     }
     this.state.available = true;
@@ -698,6 +705,7 @@ export class SupaiSdkBridge {
       if (ownsVoice && (this.state.voiceState === "connecting" || this.state.voiceActive)) {
         this._ensureHealthMonitor();
       }
+      this.onStatusChange(this.getState());
       // 补发一次带最新 voiceOwned/voiceActive/error 的回调，避免 sdk.init() 内部同步回调时 voiceOwned 尚未就绪
       this.onVoiceState({
         state: this.state.voiceState,
@@ -729,7 +737,7 @@ export class SupaiSdkBridge {
       if (st === 403) {
         this.state.voiceState = "error";
         this.state.voiceErrorCode = "permission-403";
-        this.state.voiceError = "站点语音/AI 助手权限未生效（403），请检查站点权限配置";
+        this.state.voiceError = "站点语音权限还没生效，请检查权限设置后重试";
         this.state.voiceDetail = this.state.voiceError;
       }
       window.__kidsSupaiSdkVoiceOwned = false;
@@ -739,6 +747,8 @@ export class SupaiSdkBridge {
         status: this.state.status,
         voiceErrorCode: this.state.voiceErrorCode || "",
       });
+      this.onDiagError({ stage: "sdk_init", code: this.state.voiceErrorCode || `http_${st || "err"}`, detail: rawMsg });
+      this.onStatusChange(this.getState());
       return this.getState();
     }
   }
@@ -761,6 +771,9 @@ export class SupaiSdkBridge {
       }
       return res;
     } catch (e) {
+      const msg = sanitizeDiagDetail((e && e.message) || "push_state_failed", 120);
+      console.warn("[kids-island][assistant-diag] push_state_failed", { message: msg });
+      this.onDiagError({ stage: "push_state", code: "push_failed", detail: msg });
       return null;
     }
   }

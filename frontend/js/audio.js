@@ -255,7 +255,7 @@ export class SubtitleTrack {
     if (this.arbiter.userSpeaking) return ["正在听你说", false, "user-speaking"];
     if (this.arbiter.aiSpeaking) return ["波波说话中", false, "ai-speaking"];
     if (this.state.videoPlaying) return ["视频声音播放中 · 旁白静音", true, "video-muted"];
-    if (this.state.voiceCallActive) return ["智能语音协调中", false, "voice-call-muted"];
+    if (this.state.voiceCallActive) return ["正在听你说话", false, "voice-call-muted"];
     return ["准备就绪", false, "idle"];
   }
 

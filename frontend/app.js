@@ -8,6 +8,7 @@ import { VoiceCallClient } from "./js/voice-call-client.js";
 import { StateBridgeClient } from "./js/bridge.js";
 import { VoiceCompanion } from "./js/voice.js";
 import { SupaiSdkBridge, UplinkGate } from "./js/supai-sdk-bridge.js";
+import { AssistantStatusStore, stripJargonForUser } from "./js/assistant-status.js";
 
 const DEFAULT_GAME_FINISH_STATE = Object.freeze({
   notifiedCount: 0,
@@ -85,9 +86,28 @@ const dom = {
   subtitleText: $("subtitle-text"),
   subtitleMood: $("subtitle-mood"),
   audioStatus: $("audio-status"),
+  assistantStatusPill: $("assistant-status-pill"),
+  assistantStatusLabel: $("assistant-status-label"),
+  micLevelMeter: $("mic-level-meter"),
+  btnQuickWake: $("btn-quick-wake"),
+  userEchoChip: $("user-echo-chip"),
+  assistantDiagPanel: $("assistant-diag-panel"),
+  diagDot: $("diag-dot"),
+  diagTitle: $("diag-title"),
+  diagDetail: $("diag-detail"),
+  diagTip: $("diag-tip"),
+  diagMicLabel: $("diag-mic-label"),
+  diagMicBar: $("diag-mic-bar"),
+  diagUserEcho: $("diag-user-echo"),
+  diagAssistantEcho: $("diag-assistant-echo"),
+  diagEvents: $("diag-events"),
+  btnDiagClose: $("btn-diag-close"),
+  btnDiagWake: $("btn-diag-wake"),
+  btnDiagTalk: $("btn-diag-talk"),
   btnBoboTalk: $("btn-bobo-talk"),
   talkModeDesc: $("talk-mode-desc"),
   talkVcallStatus: $("talk-vcall-status"),
+  btnTalkWake: $("btn-talk-wake"),
   btnVcallToggle: $("btn-vcall-toggle"),
   talkQuick: $("talk-quick"),
   talkInput: $("talk-input"),
@@ -246,6 +266,9 @@ const state = {
   voice: null,
   voiceRouter: null,
   gameFinish: null,
+  assistantStatus: null,
+  assistantWakePromise: null,
+  diagOpen: false,
   syncDebounce: null,
   demoEchoGuardUntil: 0,
   demoUnduckTimer: null,
@@ -576,6 +599,166 @@ function scheduleSilentSync(reason = "stage_changed") {
   }, 180);
 }
 
+function renderAssistantStatus(as) {
+  if (!as) return;
+  if (dom.assistantStatusPill) {
+    dom.assistantStatusPill.dataset.state = as.assistantState || "standby";
+    dom.assistantStatusPill.setAttribute("aria-expanded", state.diagOpen ? "true" : "false");
+    dom.assistantStatusPill.title = as.assistantDetail || "点我看小助手状态";
+  }
+  if (dom.assistantStatusLabel) {
+    dom.assistantStatusLabel.textContent = as.assistantLabel || "小助手待命";
+  }
+  if (dom.micLevelMeter) {
+    dom.micLevelMeter.dataset.micState = as.micState || "standby";
+    dom.micLevelMeter.title = as.micLabel || "麦克风状态";
+    const bars = Array.isArray(as.micBars) ? as.micBars : [0, 0, 0, 0, 0];
+    const nodes = dom.micLevelMeter.querySelectorAll("i");
+    for (let idx = 0; idx < nodes.length; idx += 1) {
+      const v = Math.max(0, Math.min(1, Number(bars[idx]) || 0));
+      const hPx = Math.round(4 + v * 11);
+      nodes[idx].style.height = `${hPx}px`;
+    }
+  }
+  if (dom.btnQuickWake) {
+    const showQuickRetry = (
+      as.assistantState === "disconnected"
+      || as.assistantState === "offline"
+      || as.micState === "no_audio"
+      || as.micState === "audio_suspended"
+      || as.micState === "denied"
+      || as.micState === "error"
+    );
+    dom.btnQuickWake.hidden = !showQuickRetry;
+    dom.btnQuickWake.textContent = as.assistantState === "offline" ? "点我重连" : "点我重试";
+  }
+  if (dom.userEchoChip) {
+    const echo = String(as.userEcho || "").trim();
+    dom.userEchoChip.hidden = !echo;
+    dom.userEchoChip.textContent = echo ? `你说：${echo}` : "";
+    if (dom.subtitleRail) {
+      dom.subtitleRail.classList.toggle("has-user-echo", !!echo);
+    }
+  }
+  if (dom.diagTitle) dom.diagTitle.textContent = as.assistantLabel || "小助手状态";
+  if (dom.diagDetail) dom.diagDetail.textContent = as.assistantDetail || "小助手正在准备中";
+  if (dom.diagTip) dom.diagTip.textContent = as.assistantTip || "";
+  if (dom.diagDot) {
+    const colorMap = {
+      ready: "#26b857",
+      waking: "#f29d1e",
+      disconnected: "#e04836",
+      offline: "#8c98a2",
+      standby: "#54a5d4",
+    };
+    dom.diagDot.style.background = colorMap[as.assistantState] || "#f2a93b";
+  }
+  if (dom.diagMicLabel) {
+    const pct = Math.round(Math.max(0, Math.min(1, Number(as.micLevel) || 0)) * 100);
+    dom.diagMicLabel.textContent = as.micActive && pct >= 5
+      ? `${as.micLabel}（已收到声音）`
+      : (as.micLabel || "麦克风准备中");
+  }
+  if (dom.diagMicBar) {
+    const pct = Math.round(Math.max(0, Math.min(1, Number(as.micLevel) || 0)) * 100);
+    dom.diagMicBar.style.width = `${pct}%`;
+  }
+  if (dom.diagUserEcho) {
+    dom.diagUserEcho.textContent = as.userEcho || "还没有开口或打字";
+  }
+  if (dom.diagAssistantEcho) {
+    dom.diagAssistantEcho.textContent = as.assistantEcho || (dom.subtitleText ? dom.subtitleText.textContent.trim() : "准备就绪");
+  }
+  if (dom.diagEvents) {
+    const list = Array.isArray(as.events) ? as.events.slice(-3).reverse() : [];
+    dom.diagEvents.replaceChildren();
+    for (const ev of list) {
+      const row = document.createElement("div");
+      row.className = `diag-event-row${ev.kind === "error" ? " is-error" : ""}`;
+      row.textContent = ev.message || "";
+      dom.diagEvents.appendChild(row);
+    }
+  }
+}
+
+function syncAssistantStatus() {
+  if (!state.assistantStatus) return null;
+  return state.assistantStatus.syncFromSources({
+    sdk: state.supaiSdk ? state.supaiSdk.getState() : null,
+    voiceCall: state.voiceCall ? state.voiceCall.getState() : null,
+    voice: state.voice ? state.voice.getState() : null,
+    subtitle: state.subtitle ? state.subtitle.getState() : null,
+  });
+}
+
+function toggleDiagPanel(forceOpen = null) {
+  if (!dom.assistantDiagPanel) return;
+  const next = forceOpen === null ? !state.diagOpen : !!forceOpen;
+  state.diagOpen = next;
+  dom.assistantDiagPanel.hidden = !next;
+  if (dom.assistantStatusPill) {
+    dom.assistantStatusPill.setAttribute("aria-expanded", next ? "true" : "false");
+  }
+  if (next) syncAssistantStatus();
+}
+
+async function wakeAssistant({ reason = "user_retry", openVoice = true, silent = false } = {}) {
+  if (state.assistantWakePromise) return state.assistantWakePromise;
+  const task = (async () => {
+    if (state.assistantStatus) {
+      state.assistantStatus.markWaking("正在叫醒小助手，请稍等几秒…");
+    }
+    if (!silent) toast("正在叫醒小助手，现在也能先点选课玩哦", 2200);
+    let sdkRes = null;
+    try {
+      if (state.supaiSdk) {
+        const curSdk = state.supaiSdk.getState();
+        if (curSdk.status !== "connected") {
+          sdkRes = await state.supaiSdk.init({ consent: curSdk.status === "needs_consent" });
+        } else {
+          sdkRes = curSdk;
+        }
+        if (state.uplinkGate) state.uplinkGate.reconcile(`wake:${reason}`);
+      }
+      if (openVoice) {
+        if (window.__kidsSupaiSdkVoiceOwned && state.supaiSdk) {
+          const vcSt = state.voiceCall ? state.voiceCall.getState() : null;
+          if (vcSt && (vcSt.status === "no_audio" || vcSt.status === "audio_suspended" || vcSt.status === "slow_connect")) {
+            await state.supaiSdk.setVoiceEnabled(false);
+          }
+          const vRes = await state.supaiSdk.setVoiceEnabled(true);
+          if (state.voiceCall) state.voiceCall.applySdkVoiceState(vRes, { requestedEnabled: true });
+          if (vRes && vRes.ok === false) {
+            const friendly = state.assistantStatus
+              ? state.assistantStatus.recordError("wake_voice", vRes, { errorCode: vRes.errorCode || "connect-failed" })
+              : { reason: vRes.detail || "语音没连上，请点我重试" };
+            if (!silent) toast(friendly.reason, 2800);
+          }
+        } else {
+          if (state.voice) await state.voice.probeAndConnect();
+          if (state.voiceCall) await state.voiceCall.setEnabled(true);
+        }
+      }
+      const snap = syncAssistantStatus();
+      if (!silent && snap && snap.assistantState === "ready") {
+        toast("小助手已经准备好啦，可以直接说话或打字！", 2000);
+      }
+      return { ok: !!(snap && snap.assistantState === "ready"), sdk: sdkRes, status: snap };
+    } catch (e) {
+      const friendly = state.assistantStatus
+        ? state.assistantStatus.recordError("wake_assistant", e)
+        : { reason: "叫醒小助手失败了，点我再试一次" };
+      syncAssistantStatus();
+      if (!silent) toast(friendly.reason, 2800);
+      return { ok: false, error: friendly.reason };
+    } finally {
+      state.assistantWakePromise = null;
+    }
+  })();
+  state.assistantWakePromise = task;
+  return task;
+}
+
 function updateVoiceUi(vstate) {
   if (!vstate) return;
   if (dom.btnBoboTalk) {
@@ -583,21 +766,21 @@ function updateVoiceUi(vstate) {
   }
   if (dom.talkVcallStatus) {
     const labelMap = {
-      tonglu_vcall: "同路常开语音通话：已连接（随时可说）",
+      tonglu_vcall: "波波在线，随时可以直接说话或打字",
       voice_degraded: vstate.fallbackReason === "audio_suspended"
-        ? "音频引擎已暂停，请点击顶部「点此恢复」恢复声音与收音"
+        ? "声音被浏览器暂停了，点顶部橘色按钮就能恢复"
         : (vstate.fallbackReason === "ws_connect_slow"
-          ? "同路语音连接较慢（网络延迟高），请稍候或点击重连"
-          : "语音已连上但未收到麦克风声音（0帧），请点击顶部「无收音」重连"),
+          ? "正在叫醒小助手，网络有点慢，可以稍等或点我重试"
+          : "还没收到麦克风声音，点顶部橘色按钮或这里重连"),
       voice_error: vstate.fallbackReason === "platform_http_403"
-        ? "同路语音权限未生效（403），请检查站点权限配置与审批"
-        : "同路语音暂未连上（请检查麦克风权限或稍后重试）",
-      local_fallback: "本地语音伴随模式（人工点播与快捷对话均可用）",
-      user_off: "常开通话已手动关闭（点右侧可随时重开）",
-      offline: "离线人工游玩模式（课程与记分正常可用）",
-      probing: "正在检测同路语音通话…",
+        ? "小助手语音权限还没打开，请检查站点权限后重试"
+        : "语音暂时没连上，请允许麦克风权限或点我重试",
+      local_fallback: "小助手待命中，可以直接打字或点快捷按钮一起玩",
+      user_off: "语音已关闭，点右侧按钮可以随时打开",
+      offline: "当前没联网，选课和小游戏一样可以玩",
+      probing: "正在叫醒小助手…",
     };
-    dom.talkVcallStatus.textContent = labelMap[vstate.mode] || "本地语音伴随模式";
+    dom.talkVcallStatus.textContent = labelMap[vstate.mode] || "小助手待命中，可以直接打字一起玩";
   }
   if (dom.btnVcallToggle) {
     if (vstate.platformSupported) {
@@ -611,8 +794,9 @@ function updateVoiceUi(vstate) {
     }
   }
   if (vstate.offline && state.subtitle) {
-    state.subtitle.setStatus("离线人工游玩模式", true);
+    state.subtitle.setStatus("当前没联网", true);
   }
+  syncAssistantStatus();
   if (state.bridge && state.ready) {
     scheduleSilentSync("voice_state");
   }
@@ -621,7 +805,26 @@ function updateVoiceUi(vstate) {
 async function sendChildSpeak(transcript, { source = "ui", silentFallback = false } = {}) {
   const text = String(transcript || "").trim().slice(0, 500);
   if (!text || !state.profile) return null;
+  if (state.assistantStatus && source !== "companion_tap") {
+    state.assistantStatus.setUserEcho(text, source);
+  }
   if (state.bridge) state.bridge.pushAction("child_speak", { source, text: text.slice(0, 40) });
+
+  // 发送前若助手尚未唤醒，主动在后台触发唤醒并明确提示进度，不静默失败
+  if (state.supaiSdk) {
+    const sdkSt = state.supaiSdk.getState();
+    if (sdkSt.status !== "connected" && sdkSt.status !== "loading" && sdkSt.status !== "unavailable") {
+      if (state.assistantStatus) {
+        state.assistantStatus.markWaking("正在叫醒小助手并发送你的消息…");
+      }
+      wakeAssistant({ reason: "text_fallback", openVoice: false, silent: true }).catch(() => {});
+    } else if (sdkSt.status === "connected" && source !== "companion_tap") {
+      state.supaiSdk.pushState({ notifyAgent: true, summary: `小朋友说：${text.slice(0, 120)}` }).catch((e) => {
+        if (state.assistantStatus) state.assistantStatus.recordError("text_notify_sdk", e);
+      });
+    }
+  }
+
   const payload = {
     event: "child.speak",
     transcript: text,
@@ -631,13 +834,19 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
   };
   try {
     const resp = await state.api.post(`/api/profiles/${state.profile.id}/events`, payload);
+    if (state.assistantStatus && source !== "companion_tap") {
+      state.assistantStatus.recordInfo("text_send", `已发送：${text.slice(0, 30)}`, "sent");
+    }
     if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) {
       pollStageEvents();
     }
     return resp;
   } catch (e) {
+    if (state.assistantStatus) {
+      state.assistantStatus.recordError("text_send", e, { userMessage: "刚刚没发出去，请点我重试或先点选课玩游戏" });
+    }
     if (!silentFallback) {
-      toast("当前离线或网络开小差，点「选课」一样能完整玩哦～", 2200);
+      toast("刚刚没发出去，点「选课」一样能完整玩哦～", 2400);
     }
     return null;
   }
@@ -1019,6 +1228,7 @@ function ensureSpeakVoiceRouter() {
           if (state.stage) state.stage.act("voice.transcript", payload);
         },
         onLocalLevel: (lv) => {
+          if (state.assistantStatus && lv) state.assistantStatus.setMicLevel(lv);
           if (state.stage) state.stage.act("voice.level", lv);
         },
         onForwardToAi: async ({ summary }) => {
@@ -1099,6 +1309,10 @@ function ensureGameFinishBridge() {
 
 function setupStageAndSubtitles() {
   state.sfx.unlock = state.sfx.unlock.bind(state.sfx);
+  state.assistantStatus = new AssistantStatusStore({
+    onChange: (as) => renderAssistantStatus(as),
+  });
+  renderAssistantStatus(state.assistantStatus.getState());
   state.uplinkGate = new UplinkGate({
     isVoiceCallActive: () => isVoiceCallSuppressing(),
     applyUplinkPause: applyUnifiedUplinkPause,
@@ -1120,6 +1334,7 @@ function setupStageAndSubtitles() {
     getProfileId: () => (state.profile ? state.profile.id : null),
     onStateChange: (vs) => {
       renderCallButton(vs);
+      syncAssistantStatus();
       const muted = syncVoiceCallAudioSuppression("voice_call_client");
       if (state.uplinkGate) state.uplinkGate.reconcile("voice_call_client");
       if (state.voiceRouter) state.voiceRouter.syncVoiceCallConnection("voice_call_client");
@@ -1134,7 +1349,17 @@ function setupStageAndSubtitles() {
       }
       scheduleStateReport();
     },
+    onDiag: (diag) => {
+      if (state.assistantStatus && diag) {
+        if (diag.kind === "error") {
+          state.assistantStatus.recordError(diag.stage || "voice_call", diag.detail || "", { errorCode: diag.code || "" });
+        } else {
+          state.assistantStatus.recordInfo(diag.stage || "voice_call", diag.detail || "", diag.code || "");
+        }
+      }
+    },
     onLevel: (lv) => {
+      if (state.assistantStatus && lv) state.assistantStatus.setMicLevel(lv);
       if (state.stage) state.stage.act("voice.level", lv);
       // 本地麦克风检测到正常音量人声且未处于播报防回声避让期时，连续 3 帧触发用户开口打断本地非 AI 播报
       const rms = lv && typeof lv.rms === "number" ? lv.rms : 0;
@@ -1151,18 +1376,26 @@ function setupStageAndSubtitles() {
     },
     onTranscript: (text, meta) => {
       if (Date.now() < state.demoEchoGuardUntil) return;
+      if (state.assistantStatus && text) {
+        state.assistantStatus.setUserEcho(text, "voice_call");
+      }
       if (state.subtitle && text) {
         state.subtitle.interruptLocalSpeech("voice_call_user_transcript", { pulseUserMs: 1200 });
       }
       if (state.voiceRouter && state.voiceRouter.shouldIgnorePassiveTranscript()) return;
       if (state.profile && text) {
-        state.api.post(`/api/profiles/${state.profile.id}/events`, { event: "child.speak", transcript: text.slice(0, 500) }).catch(() => {});
+        state.api.post(`/api/profiles/${state.profile.id}/events`, { event: "child.speak", transcript: text.slice(0, 500) }).catch((e) => {
+          if (state.assistantStatus) state.assistantStatus.recordError("voice_transcript_post", e);
+        });
       }
       if (state.stage) state.stage.act("voice.transcript", { transcript: text, isFinal: meta ? meta.is_final !== false : true, source: "voice_call" });
     },
     onAgentSay: (text) => {
       syncVoiceCallAudioSuppression("voice_call_agent_say");
       const clean = stripSayPrefix(text);
+      if (state.assistantStatus && clean) {
+        state.assistantStatus.setAssistantEcho(clean);
+      }
       if (state.subtitle) {
         state.subtitle.interruptLocalSpeech("voice_call_agent_say");
         if (clean) state.subtitle.speak({ text: clean, mood: "happy" }, { local: true, silent: true });
@@ -1249,6 +1482,15 @@ function setupStageAndSubtitles() {
       updateVoiceUi(vs);
       syncVoiceCallAudioSuppression("voice_companion");
     },
+    onDiag: (diag) => {
+      if (state.assistantStatus && diag) {
+        if (diag.kind === "error") {
+          state.assistantStatus.recordError(diag.stage || "voice", diag.detail || "", { errorCode: diag.code || "" });
+        } else {
+          state.assistantStatus.recordInfo(diag.stage || "voice", diag.detail || "", diag.code || "");
+        }
+      }
+    },
     onTranscript: (text, src) => sendChildSpeak(text, { source: src }),
     onCommand: (cmd) => applyCommand(cmd, null, null),
   });
@@ -1257,6 +1499,14 @@ function setupStageAndSubtitles() {
     captureCanvasDataUrl: (opts) => (state.bridge ? state.bridge.renderSanitizedScreenshot(opts) : { ok: false, error: "no_bridge" }),
     onAction: (name, params) => handleSupaiSdkAction(name, params),
     onNavigate: (url) => handleSupaiSdkNavigate(url),
+    onStatusChange: () => {
+      syncAssistantStatus();
+    },
+    onDiagError: (diag) => {
+      if (state.assistantStatus && diag) {
+        state.assistantStatus.recordError(diag.stage || "sdk", diag.detail || "", { errorCode: diag.code || "" });
+      }
+    },
     onVoiceState: (vs) => {
       const sdkStateName = String((vs && vs.state) || "").toLowerCase();
       const isSdkError = sdkStateName === "error" || !!(vs && vs.micError);
@@ -1301,6 +1551,15 @@ function setupStageAndSubtitles() {
         state.voiceRouter.setAssistantSpeaking(aiSpeaking);
         state.voiceRouter.syncVoiceCallConnection(`sdk_voice:${sdkStateName || "unknown"}`);
       }
+      if (isSdkError && state.assistantStatus) {
+        state.assistantStatus.recordError("sdk_voice", vs, { errorCode: (vs && vs.errorCode) || "connect-failed" });
+      }
+      if (vs && typeof vs.level === "number" && state.assistantStatus) {
+        state.assistantStatus.setMicLevel({ level: vs.level, rms: vs.rms || vs.level });
+      } else if (userSpeaking && state.assistantStatus) {
+        state.assistantStatus.setMicLevel({ level: 0.68, rms: 0.18, bars: [0.48, 0.72, 0.86, 0.7, 0.45] });
+      }
+      syncAssistantStatus();
     },
     onLocalSpeechInterrupt: (info) => {
       const reason = String((info && info.reason) || "sdk_local_speech_interrupt");
@@ -1313,6 +1572,9 @@ function setupStageAndSubtitles() {
       if (tr.role === "assistant") {
         syncVoiceCallAudioSuppression("sdk_assistant_transcript");
         const clean = stripSayPrefix(tr.text);
+        if (state.assistantStatus && clean) {
+          state.assistantStatus.setAssistantEcho(clean);
+        }
         if (state.subtitle) {
           state.subtitle.interruptLocalSpeech("sdk_assistant_transcript");
           if (clean) state.subtitle.speak({ text: clean, mood: "happy" }, { local: true, silent: true });
@@ -1321,6 +1583,10 @@ function setupStageAndSubtitles() {
         if (Date.now() < state.demoEchoGuardUntil) {
           console.info("[kids-island][voice-demo] ignored echoed transcript during demo playback");
           return;
+        }
+        if (state.assistantStatus) {
+          state.assistantStatus.setUserEcho(tr.text, "sdk_voice");
+          state.assistantStatus.setMicLevel({ level: 0.72, rms: 0.19, bars: [0.52, 0.78, 0.9, 0.74, 0.48] });
         }
         if (state.subtitle) {
           state.subtitle.interruptLocalSpeech("sdk_user_transcript", { pulseUserMs: 1200 });
@@ -2949,7 +3215,7 @@ async function loadParentReport() {
     ]);
     state.parentReport = rep;
     state.knowledgeCoverage = cov;
-    renderParentReport(rep, cov);
+    await renderParentReport(rep, cov);
   } catch (e) {
     if (e && e.status === 403) {
       state.parentToken = null;
@@ -2961,976 +3227,37 @@ async function loadParentReport() {
   }
 }
 
-function buildKnowledgeCoverageCard(cov) {
-  const s = (cov && cov.summary) || {};
-  const hz = (cov && cov.hanzi_coverage) || {};
-  const card = h("div", { class: "panel-card", "data-testid": "knowledge-coverage-card" },
-    h("h3", null,
-      "教学大纲与知识点覆盖度",
-      h("span", {
-        class: "hint-text",
-        "data-testid": "coverage-summary-text",
-        text: `${s.covered_knowledge_points || 0}/${s.total_knowledge_points || 0}（${s.coverage_pct || 0}%）· ${s.multi_kp_lessons || 0}关含多知识点`,
-      })
-    )
-  );
-
-  const catList = h("div", { class: "domain-list cov-cat-list" });
-  for (const c of (cov.by_category || [])) {
-    const pct = clamp(Math.round(Number(c.coverage_pct) || 0), 0, 100);
-    const zeroCls = pct === 0 ? " cov-zero" : "";
-    catList.appendChild(h("div", {
-      class: `domain-row cov-row${zeroCls}`,
-      "data-testid": `cov-cat-${c.category}`,
-      "data-coverage-pct": String(c.coverage_pct || 0),
-    },
-      h("span", { class: "domain-name", text: c.name || c.category }),
-      h("span", { class: "domain-bar" }, h("i", { style: `width:${pct}%` })),
-      h("span", { class: "domain-value", text: `${c.covered}/${c.total} (${pct}%)` })
-    ));
-  }
-  card.appendChild(catList);
-
-  const hzStages = hz.stages || [];
-  if (hzStages.length) {
-    const g15Target = hz.grade1_5_unique_target || hz.all_grades_unique_target || 3000;
-    const g15Cov = hz.grade1_5_unique_covered != null ? hz.grade1_5_unique_covered : (hz.grade1_2_unique_covered || 0);
-    const g15Pct = hz.grade1_5_coverage_pct != null ? hz.grade1_5_coverage_pct : (hz.grade1_2_coverage_pct || 0);
-    card.appendChild(h("div", { class: "cov-subhead" },
-      h("span", { text: `权威分阶段识字覆盖（幼儿园~五年级 ${g15Cov}/${g15Target} 字，${g15Pct}%；一二年级 ${hz.grade1_2_unique_covered || 0}/${hz.grade1_2_unique_target || 1600}）` })
-    ));
-    const hzList = h("div", { class: "cov-hanzi-list", "data-testid": "cov-hanzi-list" });
-    for (const st of hzStages) {
-      const box = h("div", { class: "cov-hanzi-item", "data-testid": `cov-hanzi-${st.id}` });
-      const row = h("div", { class: "cov-hanzi-row" },
-        h("span", { class: "cov-hanzi-name", text: st.name }),
-        h("span", { class: "cov-hanzi-stat", text: `${st.covered_count}/${st.target_count}（${st.coverage_pct}%）` })
-      );
-      const hasMissing = Number(st.missing_count || 0) > 0;
-      const preview = h("div", { class: "cov-missing-chars", hidden: true, "data-testid": `cov-missing-chars-${st.id}` });
-      const closedLabel = hasMissing ? `看缺字(${st.missing_count})` : `看字表(${st.target_count})`;
-      const btn = h("button", {
-        type: "button",
-        class: "cov-missing-btn",
-        "data-testid": `btn-load-missing-${st.id}`,
-        text: closedLabel,
+let _parentReportRendererPromise = null;
+async function ensureParentReportRenderer() {
+  if (!_parentReportRendererPromise) {
+    _parentReportRendererPromise = import("./js/parent-report.js").then(({ createParentReportRenderer }) => {
+      state.loadedModules.add("parent-report");
+      return createParentReportRenderer({
+        state,
+        dom,
+        h,
+        toast,
+        shake,
+        closeLayer,
+        domainName,
+        updateHeader,
+        loadParentReport,
+        navigateToLesson,
+        openParentLock,
+        pollStageEvents,
       });
-      btn.addEventListener("click", async () => {
-        if (!preview.hidden) {
-          preview.hidden = true;
-          btn.textContent = closedLabel;
-          return;
-        }
-        preview.hidden = false;
-        if (!preview.dataset.loaded) {
-          preview.textContent = "按需加载中…";
-          try {
-            const qStatus = hasMissing ? "missing" : "all";
-            const resp = await state.api.get(`/api/knowledge/hanzi?stage=${encodeURIComponent(st.id)}&status=${qStatus}&offset=0&limit=40`);
-            const items = resp.items || [];
-            const chars = items.map((it) => (it.pinyin ? `${it.char}(${it.pinyin})` : it.char)).join(" ");
-            if (hasMissing) {
-              const more = st.missing_count > 40 ? ` …等共 ${st.missing_count} 字` : "";
-              preview.textContent = chars ? `待补识字（前40字）：${chars}${more}` : "已全部覆盖";
-            } else {
-              const more = st.target_count > 40 ? ` …等共 ${st.target_count} 字` : "";
-              preview.textContent = chars ? `已全覆盖大纲字（前40字）：${chars}${more}` : "已全部覆盖";
-            }
-            preview.dataset.loaded = "1";
-          } catch (e) {
-            preview.textContent = "加载失败，请稍后重试";
-          }
-        }
-        btn.textContent = "收起";
-      });
-      row.appendChild(btn);
-      box.appendChild(row);
-      box.appendChild(preview);
-      hzList.appendChild(box);
-    }
-    card.appendChild(hzList);
+    }).catch((e) => {
+      _parentReportRendererPromise = null;
+      throw e;
+    });
   }
-
-  const uncovered = (cov.gaps && cov.gaps.uncovered) || [];
-  if (uncovered.length) {
-    const gapList = h("ul", { class: "cov-gap-list" });
-    for (const g of uncovered) {
-      gapList.appendChild(h("li", null,
-        h("strong", { text: g.name }),
-        h("span", { class: "muted", text: `（${g.category} · ${g.stage} · ${g.difficulty}）` })
-      ));
-    }
-    card.appendChild(h("details", { class: "cov-gap-details", "data-testid": "cov-gap-details" },
-      h("summary", { text: `待补齐知识点缺口清单（共 ${uncovered.length} 项，按需展开）` }),
-      gapList
-    ));
-  }
-  return card;
+  return _parentReportRendererPromise;
 }
 
-function buildWeeklyTrendSvg(weekly) {
-  const ns = "http://www.w3.org/2000/svg";
-  const w = 520;
-  const hgt = 168;
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", `0 0 ${w} ${hgt}`);
-  svg.setAttribute("class", "trend-svg");
-  svg.setAttribute("data-testid", "weekly-trend-svg");
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", "近 4 周学习时长与闯关次数趋势图");
-
-  const padL = 36;
-  const padR = 26;
-  const padT = 22;
-  const padB = 34;
-  const plotW = w - padL - padR;
-  const plotH = hgt - padT - padB;
-  const items = Array.isArray(weekly) && weekly.length ? weekly : [];
-  const maxMin = Math.max(5, ...items.map((x) => Number(x.play_minutes) || 0));
-  const maxRes = Math.max(2, ...items.map((x) => Number(x.results) || 0));
-
-  // 背景水平网格线
-  for (let i = 0; i <= 2; i++) {
-    const y = padT + (plotH * i) / 2;
-    const ln = document.createElementNS(ns, "line");
-    ln.setAttribute("x1", String(padL));
-    ln.setAttribute("x2", String(w - padR));
-    ln.setAttribute("y1", String(y));
-    ln.setAttribute("y2", String(y));
-    ln.setAttribute("stroke", "#f0e1c6");
-    ln.setAttribute("stroke-dasharray", i === 2 ? "" : "4 4");
-    svg.appendChild(ln);
-  }
-
-  const count = Math.max(1, items.length);
-  const stepX = plotW / count;
-  const linePts = [];
-
-  items.forEach((wk, idx) => {
-    const cx = padL + stepX * idx + stepX / 2;
-    const mins = Number(wk.play_minutes) || 0;
-    const resN = Number(wk.results) || 0;
-    const barH = Math.max(6, Math.round((mins / maxMin) * (plotH - 10)));
-    const barW = Math.min(44, stepX * 0.42);
-    const bx = cx - barW / 2;
-    const by = padT + plotH - barH;
-
-    const rect = document.createElementNS(ns, "rect");
-    rect.setAttribute("x", String(bx));
-    rect.setAttribute("y", String(by));
-    rect.setAttribute("width", String(barW));
-    rect.setAttribute("height", String(barH));
-    rect.setAttribute("rx", "8");
-    rect.setAttribute("fill", wk.is_current ? "#ff9f43" : "#ffd27a");
-    rect.setAttribute("data-testid", `weekly-bar-${wk.iso_week || idx}`);
-    svg.appendChild(rect);
-
-    const valTxt = document.createElementNS(ns, "text");
-    valTxt.setAttribute("x", String(cx));
-    valTxt.setAttribute("y", String(Math.max(14, by - 6)));
-    valTxt.setAttribute("text-anchor", "middle");
-    valTxt.setAttribute("font-size", "12");
-    valTxt.setAttribute("fill", "#8a5a2b");
-    valTxt.textContent = `${mins}分`;
-    svg.appendChild(valTxt);
-
-    const lblTxt = document.createElementNS(ns, "text");
-    lblTxt.setAttribute("x", String(cx));
-    lblTxt.setAttribute("y", String(hgt - 10));
-    lblTxt.setAttribute("text-anchor", "middle");
-    lblTxt.setAttribute("font-size", "12");
-    lblTxt.setAttribute("fill", wk.is_current ? "#c9661f" : "#9c7e5b");
-    lblTxt.textContent = wk.is_current ? `本周(${wk.week_label})` : (wk.week_label || wk.iso_week || "");
-    svg.appendChild(lblTxt);
-
-    const ly = padT + plotH - Math.round((resN / maxRes) * (plotH - 22)) - 8;
-    linePts.push([cx, ly, resN, by]);
-  });
-
-  if (linePts.length > 1) {
-    const poly = document.createElementNS(ns, "polyline");
-    poly.setAttribute("fill", "none");
-    poly.setAttribute("stroke", "#3f93c4");
-    poly.setAttribute("stroke-width", "3");
-    poly.setAttribute("stroke-linecap", "round");
-    poly.setAttribute("stroke-linejoin", "round");
-    poly.setAttribute("points", linePts.map((p) => `${p[0]},${p[1]}`).join(" "));
-    svg.appendChild(poly);
-  }
-  for (const [cx, ly, resN, by] of linePts) {
-    const c = document.createElementNS(ns, "circle");
-    c.setAttribute("cx", String(cx));
-    c.setAttribute("cy", String(ly));
-    c.setAttribute("r", "5");
-    c.setAttribute("fill", "#ffffff");
-    c.setAttribute("stroke", "#3f93c4");
-    c.setAttribute("stroke-width", "3");
-    svg.appendChild(c);
-
-    // 错开柱顶时长标签，防止 0分 与 0关 在底线附近重叠
-    const nearBarLabel = Math.abs(ly - (by - 6)) < 16;
-    const rt = document.createElementNS(ns, "text");
-    rt.setAttribute("x", String(cx + (nearBarLabel ? 14 : 10)));
-    rt.setAttribute("y", String(Math.max(14, nearBarLabel ? ly - 14 : ly - 5)));
-    rt.setAttribute("font-size", "11");
-    rt.setAttribute("fill", "#276e96");
-    rt.textContent = `${resN}关`;
-    svg.appendChild(rt);
-  }
-  return svg;
-}
-
-function renderParentReport(rep, cov = state.knowledgeCoverage) {
+async function renderParentReport(rep, cov = state.knowledgeCoverage) {
   if (!rep) return;
-  const prof = rep.profile || state.profile;
-  const stats = rep.stats || {};
-  const summary = stats.summary || {};
-  const playtime = rep.playtime || {};
-  dom.parentSub.textContent = `${prof.nickname || "小探险家"} · 真实答题数据来自本站数据库`;
-  const frag = document.createDocumentFragment();
-
-  const usedMin = Math.round((Number(playtime.used_seconds) || 0) / 6) / 10;
-  const limitMin = Math.round((Number(playtime.limit_seconds) || 0) / 60);
-  const kpis = [
-    ["kpi-stars", String(summary.total_stars != null ? summary.total_stars : (prof.stars || 0)), "总星星"],
-    ["kpi-results", String(summary.results != null ? summary.results : 0), "闯关次数"],
-    ["kpi-cleared", String(summary.lessons_cleared != null ? summary.lessons_cleared : 0), "已完成课程"],
-    ["kpi-hanzi", String(summary.known_hanzi != null ? summary.known_hanzi : 0), "已认汉字"],
-    ["kpi-wrong", String(summary.wrong_book_open != null ? summary.wrong_book_open : 0), "待攻克错题"],
-    ["kpi-playtime", `${usedMin}/${limitMin}`, "今日游玩（分钟）"],
-  ];
-  const kpiGrid = h("div", { class: "kpi-grid" });
-  for (const [testid, value, label] of kpis) {
-    kpiGrid.appendChild(h("div", { class: "kpi", "data-testid": testid },
-      h("b", { text: value }),
-      h("span", { text: label })
-    ));
-  }
-  frag.appendChild(kpiGrid);
-
-  /* ---------- #714 今日星星罐子与配额卡 ---------- */
-  const sq = rep.star_quota || {};
-  const scfg = rep.star_settings || {};
-  const totEarned = Number(sq.today_total_earned) || 0;
-  const totLimit = Number(sq.daily_total_limit || scfg.daily_total_limit || 15);
-  const aiEarned = Number(sq.today_ai_earned) || 0;
-  const aiLimit = Number(sq.daily_ai_limit ?? scfg.daily_ai_limit ?? 8);
-  const blockedCnt = Number(sq.today_blocked_or_decayed_count) || 0;
-  const totPct = clamp(totLimit > 0 ? Math.round((totEarned / totLimit) * 100) : 0, 0, 100);
-  const aiPct = clamp(aiLimit > 0 ? Math.round((aiEarned / aiLimit) * 100) : 0, 0, 100);
-  const quotaCard = h("div", { class: "panel-card", "data-testid": "parent-star-quota" },
-    h("h3", null, "今日星星罐子与配额", h("span", { class: "hint-text", text: scfg.ai_award_paused ? "AI 发星已暂停" : "双池硬限额保护中" })),
-    h("div", { class: "quota-bars" },
-      h("div", { class: "quota-row" },
-        h("div", { class: "quota-row-head" },
-          h("span", { text: "今日总星星上限" }),
-          h("span", { "data-testid": "quota-total-text", text: `${totEarned} / ${totLimit} 颗` })
-        ),
-        h("div", { class: "quota-bar-track" }, h("div", { class: "quota-bar-fill", style: `width:${totPct}%` }))
-      ),
-      h("div", { class: "quota-row" },
-        h("div", { class: "quota-row-head" },
-          h("span", { text: "其中 AI 自主奖励子上限" }),
-          h("span", { "data-testid": "quota-ai-text", text: scfg.ai_award_paused ? "已暂停（0 颗）" : `${aiEarned} / ${aiLimit} 颗` })
-        ),
-        h("div", { class: "quota-bar-track" }, h("div", { class: "quota-bar-fill ai", style: `width:${aiPct}%` }))
-      )
-    ),
-    h("div", { class: "quota-meta-line" },
-      h("span", { "data-testid": "quota-blocked-text", text: `今日触发衰减/拦截/演示不计星：${blockedCnt} 次` }),
-      h("span", { text: `重复递减：${scfg.repeat_decay_enabled !== false ? "已开启 (100%→50%→0%)" : "已关闭"}` })
-    )
-  );
-  frag.appendChild(quotaCard);
-
-  /* ---------- #714 星星发放审计明细（最近 20 条） ---------- */
-  const ledger = Array.isArray(rep.star_ledger) ? rep.star_ledger : [];
-  const ledgerCard = h("div", { class: "panel-card", "data-testid": "parent-star-ledger" },
-    h("h3", null, "星星发放审计明细", h("span", { class: "hint-text", text: `最近 ${ledger.length} 条` }))
-  );
-  if (ledger.length) {
-    const listEl = h("div", { class: "ledger-list" });
-    const srcMap = {
-      builtin_lesson: ["内置课", "badge-builtin"],
-      ai_custom_game: ["AI 现场游戏", "badge-ai"],
-      js_inject_keep_score: ["JS 注入保留", "badge-js"],
-      voice_interaction: ["语音突破", "badge-ai"],
-      parent_adjust: ["家长微调", "badge-parent"],
-    };
-    for (const item of ledger) {
-      const [srcLabel, srcCls] = srcMap[item.source_type] || [item.source_type || "其他", "badge-decay"];
-      const badges = [];
-      if (item.source_type === "js_inject_keep_score") {
-        badges.push(h("span", {
-          class: "ledger-badge badge-js",
-          "data-testid": "ledger-js-flag",
-          text: "含 JS 注入 · keep_score 保留",
-        }));
-      } else {
-        badges.push(h("span", { class: `ledger-badge ${srcCls}`, text: srcLabel }));
-        if (item.js_injected) {
-          badges.push(h("span", {
-            class: "ledger-badge badge-js",
-            "data-testid": "ledger-js-flag",
-            text: "含 JS 注入",
-          }));
-        }
-      }
-      if (item.play_mode === "demo" || item.decision_status === "skipped_demo_mode" || item.decision_status === "rejected_demo_mode") {
-        badges.push(h("span", { class: "ledger-badge badge-demo", text: "演示代玩 · 0星" }));
-      }
-      if (item.decision_status === "decayed_to_zero") {
-        badges.push(h("span", { class: "ledger-badge badge-decay", text: "重复衰减归零" }));
-      } else if (item.decision_status === "rejected_ack_mismatch") {
-        badges.push(h("span", { class: "ledger-badge badge-js", text: "ack 校验拦截" }));
-      } else if (item.decision_status === "rejected_trivial") {
-        badges.push(h("span", { class: "ledger-badge badge-decay", text: "反水局拦截" }));
-      } else if (item.decision_status === "capped_daily" || item.decision_status === "capped_ai_daily") {
-        badges.push(h("span", { class: "ledger-badge badge-decay", text: "已达今日上限" }));
-      }
-      const deltaNum = Number(item.awarded_stars) || 0;
-      const starText = deltaNum > 0 ? `+${deltaNum} ★` : (deltaNum < 0 ? `${deltaNum} ★` : "0 ★");
-      listEl.appendChild(h("div", {
-        class: `ledger-row${item.js_injected ? " flagged-js" : ""}`,
-        "data-testid": `ledger-item-${item.id}`,
-        "data-decision": item.decision_status || "",
-      },
-        h("div", { class: "ledger-top" },
-          h("div", { class: "ledger-badges" }, ...badges, h("strong", { text: item.title || item.game_or_lesson_id || "记录" })),
-          h("span", { class: `ledger-stars${deltaNum === 0 ? " zero" : ""}`, text: starText })
-        ),
-        h("div", { class: "ledger-reason", text: item.reason || item.decision_status || "" }),
-        h("div", { class: "ledger-time", text: `${item.created_at || item.day || ""}${item.difficulty_tier ? " · " + item.difficulty_tier : ""} · 余额 ${item.balance_after} 颗` })
-      ));
-    }
-    ledgerCard.appendChild(listEl);
-  } else {
-    ledgerCard.appendChild(h("div", { class: "empty-tip", text: "暂无星星发放审计记录" }));
-  }
-  frag.appendChild(ledgerCard);
-
-  /* ---------- #714 星星激励规则与家长手动微调 ---------- */
-  const starRulesCard = h("div", { class: "panel-card", "data-testid": "parent-star-rules" },
-    h("h3", null, "星星激励规则设置", h("span", { class: "hint-text", text: "随时可调上限或一键暂停 AI 发星" }))
-  );
-  const dailyTotalInput = h("input", {
-    type: "number", id: "parent-star-total-limit", min: 5, max: 30, step: 1,
-    value: String(totLimit), inputmode: "numeric", "data-testid": "parent-star-total-limit",
-  });
-  const dailyAiInput = h("input", {
-    type: "number", id: "parent-star-ai-limit", min: 0, max: 15, step: 1,
-    value: String(aiLimit), inputmode: "numeric", "data-testid": "parent-star-ai-limit",
-  });
-  const pauseAiCb = h("input", { type: "checkbox", id: "parent-pause-ai", "data-testid": "parent-pause-ai" });
-  pauseAiCb.checked = !!scfg.ai_award_paused;
-  const decayCb = h("input", { type: "checkbox", id: "parent-decay-enabled", "data-testid": "parent-decay-enabled" });
-  decayCb.checked = scfg.repeat_decay_enabled !== false;
-  const starRuleStatus = h("span", { class: "save-status", "data-testid": "parent-star-rule-status" });
-  const saveStarRuleBtn = h("button", { type: "button", class: "primary-btn", "data-testid": "parent-save-star-rules", text: "保存星星规则" });
-  saveStarRuleBtn.addEventListener("click", async () => {
-    const dt = Number(dailyTotalInput.value);
-    const da = Number(dailyAiInput.value);
-    if (!Number.isInteger(dt) || dt < 5 || dt > 30 || !Number.isInteger(da) || da < 0 || da > 15) {
-      starRuleStatus.textContent = "总上限需 5~30，AI 子上限需 0~15";
-      starRuleStatus.classList.add("err");
-      return;
-    }
-    starRuleStatus.classList.remove("err");
-    starRuleStatus.textContent = "保存中…";
-    try {
-      await state.api.patch(`/api/parent/profiles/${state.profile.id}/star-settings?parent_token=${encodeURIComponent(state.parentToken)}`, {
-        daily_total_limit: dt,
-        daily_ai_limit: da,
-        ai_award_paused: pauseAiCb.checked,
-        repeat_decay_enabled: decayCb.checked,
-      }, { "X-Parent-Token": state.parentToken });
-      starRuleStatus.textContent = `已保存：总上限 ${dt} / AI ${pauseAiCb.checked ? "已暂停" : da}`;
-      toast("星星规则已更新", 1600);
-      loadParentReport();
-    } catch (e) {
-      starRuleStatus.textContent = "保存失败，请重试";
-      starRuleStatus.classList.add("err");
-    }
-  });
-  const adjDeltaInput = h("input", { type: "number", min: -30, max: 30, value: "1", "data-testid": "parent-adjust-delta", "aria-label": "手动调整星数" });
-  const adjReasonInput = h("input", { type: "text", maxlength: 120, placeholder: "填写微调理由（必填，记入审计流水）", "data-testid": "parent-adjust-reason" });
-  const adjBtn = h("button", { type: "button", class: "mini-btn", "data-testid": "parent-adjust-btn", text: "微调星星" });
-  adjBtn.addEventListener("click", async () => {
-    const delta = Number(adjDeltaInput.value);
-    const reason = adjReasonInput.value.trim();
-    if (!Number.isInteger(delta) || delta === 0 || reason.length < 2) {
-      starRuleStatus.textContent = "请填写非零星数与至少 2 字理由";
-      starRuleStatus.classList.add("err");
-      return;
-    }
-    try {
-      const resp = await state.api.post(`/api/parent/profiles/${state.profile.id}/stars/adjust?parent_token=${encodeURIComponent(state.parentToken)}`, {
-        delta, reason,
-      }, { "X-Parent-Token": state.parentToken });
-      state.profile.stars = resp.total_stars;
-      updateHeader();
-      adjReasonInput.value = "";
-      toast(`已调整 ${delta > 0 ? "+" + delta : delta} 颗星`, 1600);
-      loadParentReport();
-    } catch (e) {
-      starRuleStatus.textContent = "微调失败，请重试";
-      starRuleStatus.classList.add("err");
-    }
-  });
-  starRulesCard.appendChild(h("div", { class: "settings-grid" },
-    h("div", { class: "field" }, h("label", { for: "parent-star-total-limit", text: "每日总星星上限（5~30 颗）" }), dailyTotalInput),
-    h("div", { class: "field" }, h("label", { for: "parent-star-ai-limit", text: "AI 自主发星每日子上限（0~15 颗，设 0 即暂停）" }), dailyAiInput),
-    h("label", { class: "checkbox-row" }, pauseAiCb, h("span", { text: "一键暂停 AI 自主发星（仅保留内置课程得星）" })),
-    h("label", { class: "checkbox-row" }, decayCb, h("span", { text: "开启同知识点重复游玩衰减（100% → 50% → 0%）" })),
-    h("div", { class: "save-row" }, saveStarRuleBtn, starRuleStatus),
-    h("div", { class: "inline-adjust-row" }, adjDeltaInput, adjReasonInput, adjBtn)
-  ));
-  frag.appendChild(starRulesCard);
-
-  /* ---------- #714 孩子细颗粒度学习记忆档案（查看 / 校正 / 回滚） ---------- */
-  const mem = rep.learning_memory || {};
-  const memSkills = Array.isArray(mem.skills) ? mem.skills : [];
-  const memRevs = Array.isArray(mem.revisions) ? mem.revisions : [];
-  const memCard = h("div", { class: "panel-card", "data-testid": "parent-learning-memory" },
-    h("h3", null, "孩子细颗粒度学习记忆档案", h("span", { class: "hint-text", text: `${mem.file_name || "profile.md"} · v${mem.version || 1}` }))
-  );
-  const memTabs = [
-    ["overview", "总览"],
-    ["math", "数学"],
-    ["literacy", "识字"],
-    ["pinyin", "拼音"],
-    ["other", "编程/科普"],
-    ["revisions", `快照回滚(${memRevs.length})`],
-  ];
-  const tabBar = h("div", { class: "memory-tabs" });
-  const memContent = h("div", { class: "memory-box", "data-testid": "parent-memory-content" });
-  const statusMap = { mastered: "【已熟练】", learning: "【学习中】", needs_review: "【需巩固】", unstarted: "【未接触】" };
-
-  function renderMemTab() {
-    const active = state.parentMemoryTab || "overview";
-    for (const btn of tabBar.querySelectorAll("button")) {
-      btn.classList.toggle("active", btn.dataset.tab === active);
-    }
-    const box = document.createDocumentFragment();
-    if (active === "overview") {
-      const ov = (mem.summary && mem.summary.domain_overview) || {};
-      for (const [k, label] of [["math", "数学"], ["literacy", "识字"], ["pinyin", "拼音"], ["coding", "编程"], ["science", "科普"]]) {
-        box.appendChild(h("div", { class: "list-row" },
-          h("span", { text: label }),
-          h("span", { class: "muted", text: ov[k] || "尚未记录" })
-        ));
-      }
-      const ms = Array.isArray(mem.milestones) ? mem.milestones : [];
-      if (ms.length) {
-        for (const m of ms.slice(0, 3)) {
-          box.appendChild(h("div", { class: "memory-skill-row" },
-            h("div", { class: "memory-skill-main" },
-              h("strong", { text: `${m.day || ""} · 【${m.category || "成长"}】` }),
-              h("span", { class: "memory-skill-note", text: m.text || "" })
-            )
-          ));
-        }
-      }
-    } else if (active === "revisions") {
-      if (!memRevs.length) {
-        box.appendChild(h("div", { class: "empty-tip", text: "暂无历史快照，档案发生更新时会自动备份" }));
-      } else {
-        for (const rv of memRevs.slice(0, 8)) {
-          const rbBtn = h("button", { type: "button", class: "mini-btn", "data-testid": `rollback-rev-${rv.id}`, text: "回滚到此版" });
-          rbBtn.addEventListener("click", async () => {
-            try {
-              await state.api.post(`/api/parent/profiles/${state.profile.id}/learning-memory/rollback?parent_token=${encodeURIComponent(state.parentToken)}`, {
-                revision_id: rv.id,
-              }, { "X-Parent-Token": state.parentToken });
-              toast(`已回滚至 v${rv.version}`, 1800);
-              loadParentReport();
-            } catch (e) {
-              toast("回滚失败，请重试", 1800);
-            }
-          });
-          box.appendChild(h("div", { class: "memory-skill-row" },
-            h("div", { class: "memory-skill-main" },
-              h("strong", { text: `v${rv.version} · ${rv.summary || rv.actor}` }),
-              h("span", { class: "ledger-time", text: rv.created_at || "" })
-            ),
-            rbBtn
-          ));
-        }
-      }
-    } else {
-      const doms = active === "other" ? ["coding", "english", "science"] : [active];
-      const filtered = memSkills.filter((s) => doms.includes(s.domain));
-      if (!filtered.length) {
-        box.appendChild(h("div", { class: "empty-tip", text: "该学科暂无细颗粒度记录，可在下方手动添加或等波波互动后写入" }));
-      } else {
-        for (const s of filtered) {
-          const delBtn = h("button", { type: "button", class: "mini-btn", "data-testid": `del-skill-${s.skill_tag}`, text: "删除" });
-          delBtn.addEventListener("click", async () => {
-            try {
-              await state.api.post(`/api/parent/profiles/${state.profile.id}/learning-memory/edit?parent_token=${encodeURIComponent(state.parentToken)}`, {
-                ops: [{ op: "delete_skill", domain: s.domain, skill_tag: s.skill_tag }],
-                summary: `家长删除知识点 ${s.skill_tag}`,
-              }, { "X-Parent-Token": state.parentToken });
-              toast("已删除并自动留存快照", 1600);
-              loadParentReport();
-            } catch (e) {
-              toast("删除失败", 1600);
-            }
-          });
-          box.appendChild(h("div", { class: "memory-skill-row", "data-testid": `mem-skill-${s.skill_tag}` },
-            h("div", { class: "memory-skill-main" },
-              h("strong", { text: `${statusMap[s.status] || s.status} ${s.label || s.skill_tag} (${s.skill_tag})` }),
-              h("span", { class: "memory-skill-note", text: s.boundary_note || "—" }),
-              s.stuck_point ? h("span", { class: "ledger-time", text: `卡壳点：${s.stuck_point}` }) : null
-            ),
-            delBtn
-          ));
-        }
-      }
-    }
-    memContent.replaceChildren(box);
-  }
-
-  for (const [tid, label] of memTabs) {
-    const b = h("button", { type: "button", class: "memory-tab", "data-tab": tid, "data-testid": `mem-tab-${tid}`, text: label });
-    b.addEventListener("click", () => {
-      state.parentMemoryTab = tid;
-      renderMemTab();
-    });
-    tabBar.appendChild(b);
-  }
-  memCard.appendChild(tabBar);
-  memCard.appendChild(memContent);
-  renderMemTab();
-
-  // 家长快捷校正知识点表单
-  const editDom = h("select", { "data-testid": "mem-edit-domain" },
-    ...[["math", "数学"], ["literacy", "识字"], ["pinyin", "拼音"], ["coding", "编程"], ["english", "英语"], ["science", "科普"]].map(([v, l]) => h("option", { value: v, text: l }))
-  );
-  const editStatus = h("select", { "data-testid": "mem-edit-status" },
-    ...[["mastered", "已熟练"], ["learning", "学习中"], ["needs_review", "需巩固"], ["unstarted", "未接触"]].map(([v, l]) => h("option", { value: v, text: l }))
-  );
-  const editTag = h("input", { type: "text", placeholder: "skill_tag（如 add_within_10）", "data-testid": "mem-edit-tag" });
-  const editNote = h("input", { type: "text", placeholder: "掌握边界说明（如 10以内加减已熟练）", "data-testid": "mem-edit-note" });
-  const editBtn = h("button", { type: "button", class: "mini-btn", "data-testid": "mem-edit-save", text: "保存校正" });
-  editBtn.addEventListener("click", async () => {
-    const tag = editTag.value.trim().toLowerCase();
-    const note = editNote.value.trim();
-    if (!/^[a-z0-9][a-z0-9_.-]{1,63}$/.test(tag)) {
-      toast("skill_tag 需 2~64 位小写字母/数字/下划线", 2000);
-      return;
-    }
-    try {
-      await state.api.post(`/api/parent/profiles/${state.profile.id}/learning-memory/edit?parent_token=${encodeURIComponent(state.parentToken)}`, {
-        ops: [{ op: "upsert_skill", domain: editDom.value, skill_tag: tag, status: editStatus.value, boundary_note: note }],
-        summary: `家长校正 ${tag}`,
-      }, { "X-Parent-Token": state.parentToken });
-      editTag.value = "";
-      editNote.value = "";
-      toast("学习档案已更新并保存快照", 1600);
-      loadParentReport();
-    } catch (e) {
-      toast("校正失败，请检查输入", 1800);
-    }
-  });
-  memCard.appendChild(h("div", { class: "memory-edit-form" },
-    h("div", { class: "memory-edit-row" }, editDom, editStatus),
-    h("div", { class: "memory-edit-row" }, editTag, editNote, editBtn)
-  ));
-  frag.appendChild(memCard);
-
-  const domainCard = h("div", { class: "panel-card" },
-    h("h3", null, "四大领域正确率", h("span", { class: "hint-text", text: "按答题记录计算" }))
-  );
-  const domainList = h("div", { class: "domain-list" });
-  for (const d of stats.domains || []) {
-    const acc = d.accuracy == null ? 0 : Math.round(Number(d.accuracy) * 100);
-    const scoreText = d.accuracy == null ? "还没练习" : `${acc}%`;
-    const row = h("div", { class: "domain-row", "data-testid": `domain-${d.domain}`, "data-accuracy": d.accuracy == null ? "" : String(d.accuracy) },
-      h("span", { class: "domain-name", text: domainName(d.domain) }),
-      h("span", { class: "domain-bar" }, h("i", { style: `width:${clamp(acc, 0, 100)}%` })),
-      h("span", { class: "domain-value", text: scoreText })
-    );
-    domainList.appendChild(row);
-  }
-  domainCard.appendChild(domainList);
-  frag.appendChild(domainCard);
-
-  if (cov && cov.summary) {
-    frag.appendChild(buildKnowledgeCoverageCard(cov));
-  }
-
-  // ① 周度学习趋势图 + 最近 7 天护眼时长（默认同屏双视图，兼容既有 7 日视图并可按 tab 聚焦）
-  const weekly = Array.isArray(rep.weekly_trend) ? rep.weekly_trend : [];
-  const daily = stats.daily || [];
-  const trendCard = h("div", { class: "panel-card", "data-testid": "trend-card" });
-  const tabWeekly = h("button", {
-    type: "button",
-    class: `trend-tab${state.parentTrendMode !== "daily" ? " active" : ""}`,
-    "data-testid": "trend-tab-weekly",
-    text: "近 4 周趋势",
-  });
-  const tabDaily = h("button", {
-    type: "button",
-    class: `trend-tab${state.parentTrendMode === "daily" ? " active" : ""}`,
-    "data-testid": "trend-tab-daily",
-    text: "最近 7 天",
-  });
-  tabWeekly.addEventListener("click", () => { state.parentTrendMode = "weekly"; state.sfx.play("tap"); renderParentReport(rep); });
-  tabDaily.addEventListener("click", () => { state.parentTrendMode = "daily"; state.sfx.play("tap"); renderParentReport(rep); });
-  trendCard.appendChild(h("div", { class: "card-head-row" },
-    h("h3", null, "学习趋势图", h("span", { class: "hint-text", text: "时长柱 + 闯关折线" })),
-    h("div", { class: "trend-tabs" }, tabWeekly, tabDaily)
-  ));
-
-  if (weekly.length) {
-    const weeklyBox = h("div", { "data-testid": "weekly-trend-box", hidden: state.parentTrendMode === "daily" });
-    const svgWrap = h("div", { class: "trend-svg-wrap" });
-    svgWrap.appendChild(buildWeeklyTrendSvg(weekly));
-    weeklyBox.appendChild(svgWrap);
-    const curW = weekly[weekly.length - 1] || {};
-    const prevW = weekly.length > 1 ? weekly[weekly.length - 2] : null;
-    const diffRes = prevW ? (Number(curW.results || 0) - Number(prevW.results || 0)) : 0;
-    const diffLabel = prevW ? (diffRes >= 0 ? `较上周 +${diffRes} 关` : `较上周 ${diffRes} 关`) : "本周首周记录";
-    weeklyBox.appendChild(h("div", { class: "trend-summary-row", "data-testid": "weekly-trend-summary" },
-      h("span", { class: "trend-pill trend-num", text: `本周游玩 ${curW.play_minutes || 0} 分钟` }),
-      h("span", { class: "trend-pill trend-num", text: `本周闯关 ${curW.results || 0} 次` }),
-      h("span", { class: "trend-pill trend-num", text: `本周获星 ${curW.stars_awarded || 0} 颗` }),
-      h("span", { class: "trend-pill", text: `活跃 ${curW.active_days || 0} 天 · ${diffLabel}` })
-    ));
-    trendCard.appendChild(weeklyBox);
-  }
-
-  const maxPlay = Math.max(1, ...daily.map((d) => Number(d.play_seconds) || 0));
-  const dailyBox = h("div", { style: "margin-top:10px" });
-  const chart = h("div", { class: "daily-chart", "data-testid": "daily-chart" });
-  for (const d of daily) {
-    const play = Number(d.play_seconds) || 0;
-    const height = Math.round(clamp(play / maxPlay, 0, 1) * 80) + 4;
-    const mins = Math.round((play / 60) * 10) / 10;
-    const col = h("div", {
-      class: "day-col", "data-testid": `daily-${d.day}`, "data-play-seconds": String(play), "data-results": String(d.results || 0),
-      title: `${d.day}：${mins} 分钟，闯关 ${d.results || 0} 次`,
-    },
-      h("span", { class: "day-val", text: `${mins}分` }),
-      h("div", { class: "day-bar-wrap" }, h("div", { class: "day-bar", style: `height:${height}px` })),
-      h("span", { class: "day-label", text: String(d.day || "").slice(5) })
-    );
-    chart.appendChild(col);
-  }
-  dailyBox.appendChild(chart);
-  trendCard.appendChild(dailyBox);
-  frag.appendChild(trendCard);
-
-  // ② 64 字掌握热力图（与数据库 known_hanzi / results 100% 一致）
-  const hm = rep.hanzi_heatmap || { total: 0, known: 0, mastered: 0, learning: 0, by_stage: {}, items: [] };
-  const hanziCard = h("div", { class: "panel-card", "data-testid": "hanzi-heatmap-card" },
-    h("h3", null, "64 字掌握热力图", h("span", { class: "hint-text trend-num", "data-testid": "hanzi-heatmap-count", text: `已认 ${hm.known || 0}/${hm.total || 64} · 熟练 ${hm.mastered || 0}` }))
-  );
-  const bySt = hm.by_stage || {};
-  hanziCard.appendChild(h("div", { class: "hanzi-stage-bar" },
-    ...["L1", "L2", "L3"].map((st) => {
-      const info = bySt[st] || { total: 0, known: 0, mastered: 0 };
-      return h("span", { class: "hanzi-stage-chip", "data-testid": `hanzi-stage-${st}` },
-        `${st} `, h("b", { text: `${info.known}/${info.total}` })
-      );
-    })
-  ));
-  hanziCard.appendChild(h("div", { class: "hanzi-legend" },
-    h("span", null, h("i", { style: "background:#f8f3e8;border:1px solid #eadcc0" }), "未接触"),
-    h("span", null, h("i", { style: "background:#fff1cc;border:1px solid #f3cc73" }), "学习中"),
-    h("span", null, h("i", { style: "background:#d6f2ff;border:1px solid #7ac7ec" }), "已认识"),
-    h("span", null, h("i", { style: "background:#c8f3cf;border:1px solid #5bc26e" }), "熟练掌握")
-  ));
-  const hGrid = h("div", { class: "hanzi-grid", "data-testid": "hanzi-heatmap-grid" });
-  const levelLabel = ["未接触", "学习中", "已认识", "熟练掌握"];
-  let selectedItem = null;
-  for (const item of hm.items || []) {
-    const isSel = state.parentSelectedHanzi === item.glyph;
-    if (isSel) selectedItem = item;
-    const cell = h("button", {
-      type: "button",
-      class: `hanzi-cell lv-${item.level || 0}${isSel ? " selected" : ""}`,
-      "data-testid": `hanzi-cell-${item.glyph}`,
-      "data-level": String(item.level || 0),
-      "data-known": item.known ? "true" : "false",
-      title: `${item.glyph}（${item.pinyin || ""} ${item.meaning || ""}）· ${levelLabel[item.level || 0]}`,
-      text: item.glyph,
-    });
-    cell.addEventListener("click", () => {
-      state.parentSelectedHanzi = item.glyph;
-      state.sfx.play("tap");
-      renderParentReport(rep);
-    });
-    hGrid.appendChild(cell);
-  }
-  hanziCard.appendChild(hGrid);
-  if (selectedItem) {
-    const goBtn = selectedItem.lesson_id ? h("button", {
-      type: "button",
-      class: "retry-btn",
-      "data-testid": `hanzi-practice-${selectedItem.glyph}`,
-      text: "去练这一关",
-    }) : null;
-    if (goBtn) {
-      goBtn.addEventListener("click", () => {
-        navigateToLesson({
-          id: selectedItem.lesson_id,
-          pack_id: selectedItem.pack_id || "age-4-5",
-          title: `象形识字：${selectedItem.glyph}`,
-          kind: "template",
-          domain: "literacy",
-          template: "flash_card",
-        });
-      });
-    }
-    hanziCard.appendChild(h("div", { class: "hanzi-detail", "data-testid": "hanzi-detail" },
-      h("span", {
-        text: `「${selectedItem.glyph}」${selectedItem.pinyin ? `(${selectedItem.pinyin})` : ""} · ${selectedItem.meaning || ""} · ${selectedItem.stage}第${selectedItem.week}周 · ${levelLabel[selectedItem.level || 0]}（练习 ${selectedItem.plays || 0} 次）`,
-      }),
-      goBtn
-    ));
-  }
-  frag.appendChild(hanziCard);
-
-  // ③ 错题小本本 + 错题一键复练入口
-  const wrongCard = h("div", { class: "panel-card", "data-testid": "wrong-book-card" },
-    h("h3", null, "错题小本本 · 一键复练", h("span", { class: "hint-text", text: `待攻克 ${summary.wrong_book_open || 0} 道` }))
-  );
-  const openRetryLesson = (lessonId, packId, title, domain) => {
-    const known = state.lessonsById.get(lessonId);
-    const targetLesson = known
-      ? { ...known, pack_id: packId || known.pack_id }
-      : { id: lessonId, pack_id: packId || null, title: title || lessonId, domain: domain || "math", kind: "template" };
-    navigateToLesson(targetLesson);
-  };
-  const weak = stats.weak_points || [];
-  if (weak.length) {
-    for (const w of weak) {
-      const title = (state.lessonsById.get(w.lesson_id) || {}).title || w.lesson_id;
-      const btn = h("button", {
-        type: "button",
-        class: "retry-btn",
-        "data-testid": `retry-weak-${w.lesson_id}`,
-        text: "一键复练",
-      });
-      btn.addEventListener("click", () => openRetryLesson(w.lesson_id, w.pack_id, title, w.domain));
-      wrongCard.appendChild(h("div", { class: "list-row", "data-testid": `weak-${w.lesson_id}` },
-        h("div", { class: "wrong-item-main" },
-          h("span", { text: title }),
-          h("span", { class: "muted", text: `平均 ${w.avg_score} 分 · 错 ${w.wrong_total} 次` })
-        ),
-        btn
-      ));
-    }
-  }
-  const wb = rep.wrong_book || [];
-  for (const item of wb.slice(0, 6)) {
-    const title = (state.lessonsById.get(item.lesson_id) || {}).title || item.lesson_id || "小练习";
-    const d = item.detail || {};
-    const desc = d.selected != null && d.expected != null ? `选了 ${d.selected}，正确是 ${d.expected}` : "点右侧直接回到原关卡复练";
-    const btn = h("button", {
-      type: "button",
-      class: "retry-btn",
-      "data-testid": `retry-wrong-${item.lesson_id}`,
-      text: "一键复练",
-    });
-    btn.addEventListener("click", () => openRetryLesson(item.lesson_id, item.pack_id, title, item.domain));
-    wrongCard.appendChild(h("div", { class: "list-row", "data-testid": `wrong-row-${item.id}` },
-      h("div", { class: "wrong-item-main" },
-        h("span", { text: `错题：${title}` }),
-        h("span", { class: "muted", text: desc })
-      ),
-      btn
-    ));
-  }
-  if (!weak.length && !wb.length) {
-    wrongCard.appendChild(h("div", { class: "empty-tip", "data-testid": "wrong-empty", text: "暂时没有薄弱点，真棒！" }));
-  }
-  frag.appendChild(wrongCard);
-
-  // ④ 每周日无屏幕亲子实操任务卡（支持持久化打卡）
-  const sun = rep.sunday_tasks || { total: 0, completed_count: 0, recommended_week: 1, items: [] };
-  if (Array.isArray(sun.items) && sun.items.length) {
-    const activeWk = state.parentSundayWeek || sun.recommended_week || sun.items[0].week;
-    const curTask = sun.items.find((x) => x.week === activeWk) || sun.items[0];
-    const sundayCard = h("div", { class: "panel-card", "data-testid": "sunday-tasks-card" },
-      h("h3", null, "每周日无屏幕亲子实操卡", h("span", { class: "hint-text trend-num", "data-testid": "sunday-progress", text: `已打卡 ${sun.completed_count}/${sun.total} 周` }))
-    );
-    const navRow = h("div", { class: "sunday-nav", role: "tablist", "aria-label": "选择周次亲子任务" });
-    for (const it of sun.items) {
-      const btn = h("button", {
-        type: "button",
-        class: `sunday-wk-btn${it.completed ? " done" : ""}${it.week === curTask.week ? " active" : ""}`,
-        "data-testid": `sunday-wk-${it.week}`,
-        text: it.completed ? `W${it.week}✓` : `W${it.week}`,
-      });
-      btn.addEventListener("click", () => {
-        state.parentSundayWeek = it.week;
-        state.sfx.play("tap");
-        renderParentReport(rep);
-      });
-      navRow.appendChild(btn);
-    }
-    sundayCard.appendChild(navRow);
-
-    const checkBtn = h("button", {
-      type: "button",
-      class: `sunday-check-btn${curTask.completed ? " done" : ""}`,
-      "data-testid": "sunday-toggle-btn",
-      "data-completed": curTask.completed ? "true" : "false",
-      text: curTask.completed ? "已完成本周无屏幕打卡 ✓（点此可取消）" : "完成本周无屏幕亲子打卡",
-    });
-    checkBtn.addEventListener("click", async () => {
-      checkBtn.disabled = true;
-      try {
-        const res = await state.api.post(
-          `/api/parent/profiles/${state.profile.id}/sunday-tasks/${curTask.week}?parent_token=${encodeURIComponent(state.parentToken)}`,
-          { completed: !curTask.completed, note: "" },
-          { "X-Parent-Token": state.parentToken }
-        );
-        if (res && res.sunday_tasks) {
-          rep.sunday_tasks = res.sunday_tasks;
-          state.parentReport = rep;
-        }
-        state.sfx.play(res && res.completed ? "correct" : "tap");
-        toast(res && res.completed ? `第 ${curTask.week} 周无屏幕亲子日打卡成功！` : "已取消本周打卡", 1600);
-        renderParentReport(rep);
-      } catch (e) {
-        toast("打卡保存失败，请稍后再试", 1800);
-      } finally {
-        checkBtn.disabled = false;
-      }
-    });
-
-    sundayCard.appendChild(h("div", { class: "sunday-card", "data-testid": `sunday-detail-w${curTask.week}` },
-      h("div", { class: "sunday-card-title", text: `第 ${curTask.week} 周（${curTask.stage}）· ${curTask.activity}` }),
-      h("div", { class: "sunday-meta" },
-        h("span", { text: `预计 ${curTask.duration_min || 15} 分钟 · 0 屏幕护眼` }),
-        h("span", { text: `准备物品：${(curTask.materials || []).join("、")}` })
-      ),
-      h("ol", { class: "sunday-steps" }, ...(curTask.steps || []).map((s) => h("li", { text: s }))),
-      checkBtn
-    ));
-    frag.appendChild(sundayCard);
-  }
-
-  // ⑤ 护眼小约定 + 家长叮嘱直达 AI 导演
-  const noteSync = rep.parent_note_sync || {};
-  const settingsCard = h("div", { class: "panel-card", "data-testid": "parent-settings-card" },
-    h("h3", null, "护眼小约定 · 叮嘱直达 AI 导演", h("span", { class: "hint-text", text: "保存后立即同步波波" }))
-  );
-  const limitInput = h("input", {
-    type: "number", id: "parent-limit", min: 1, max: 180, step: 1,
-    value: String(prof.daily_limit_minutes || 20), inputmode: "numeric",
-    "data-testid": "parent-limit", "aria-label": "每日护眼时长（分钟）",
-  });
-  const difficultySelect = h("select", { id: "parent-difficulty", "data-testid": "parent-difficulty", "aria-label": "难度模式" });
-  for (const [val, label] of [["easy", "轻松模式"], ["normal", "标准模式"], ["hard", "挑战模式"]]) {
-    const opt = h("option", { value: val, text: label });
-    if ((prof.difficulty || "normal") === val) opt.selected = true;
-    difficultySelect.appendChild(opt);
-  }
-  const noteArea = h("textarea", {
-    id: "parent-note", maxlength: 500, "data-testid": "parent-note",
-    placeholder: "比如：今天记得多喝水，玩完和妈妈一起分享新学的字～（保存后自动直达波波 AI 导演）",
-    "aria-label": "家长叮嘱",
-  });
-  noteArea.value = prof.parent_note || "";
-  const syncLabel = h("span", {
-    "data-testid": "director-sync-status",
-    text: noteSync.synced_to_director
-      ? `已直达波波 AI 导演（${noteSync.week || "本周"}生效 · 过关/聊天/护眼自然融入）`
-      : "填写并保存叮嘱后，波波 AI 导演会在陪玩中温柔传达给孩子",
-  });
-  const deliverBtn = h("button", {
-    type: "button",
-    class: "deliver-note-btn",
-    "data-testid": "deliver-note-btn",
-    disabled: !((prof.parent_note || "").trim()),
-    text: "让波波轻声转达",
-  });
-  deliverBtn.addEventListener("click", async () => {
-    deliverBtn.disabled = true;
-    try {
-      const resp = await state.api.post(
-        `/api/parent/profiles/${state.profile.id}/note/deliver?parent_token=${encodeURIComponent(state.parentToken)}`,
-        {},
-        { "X-Parent-Token": state.parentToken }
-      );
-      if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) {
-        await pollStageEvents();
-      }
-      state.sfx.play("happy");
-      toast("波波已收到并轻声转达爸爸妈妈的叮嘱啦！", 2000);
-    } catch (e) {
-      toast("请先保存叮嘱后再试", 1800);
-    } finally {
-      deliverBtn.disabled = !((state.profile && state.profile.parent_note || "").trim());
-    }
-  });
-  const syncRow = h("div", { class: "director-sync-row" }, syncLabel, deliverBtn);
-  const saveStatus = h("span", { class: "save-status", id: "parent-save-status", "data-testid": "parent-save-status" });
-  const saveBtn = h("button", {
-    type: "button", class: "primary-btn", id: "parent-save", "data-testid": "parent-save", text: "保存约定",
-  });
-  saveBtn.addEventListener("click", async () => {
-    const limit = Number(limitInput.value);
-    if (!Number.isInteger(limit) || limit < 1 || limit > 180) {
-      saveStatus.textContent = "护眼时长请填 1～180 的整数";
-      saveStatus.classList.add("err");
-      shake(settingsCard);
-      return;
-    }
-    saveStatus.classList.remove("err");
-    saveStatus.textContent = "正在保存…";
-    saveBtn.disabled = true;
-    try {
-      const patch = {
-        daily_limit_minutes: limit,
-        difficulty: difficultySelect.value,
-        parent_note: noteArea.value.trim(),
-      };
-      const updated = await state.api.patch(`/api/parent/profiles/${state.profile.id}/settings?parent_token=${encodeURIComponent(state.parentToken)}`, patch, {
-        "X-Parent-Token": state.parentToken,
-      });
-      state.profile = { ...state.profile, ...updated };
-      state.playtime.limit_seconds = limit * 60;
-      const hasNote = !!(updated.parent_note || "").trim();
-      deliverBtn.disabled = !hasNote;
-      syncLabel.textContent = hasNote
-        ? `已直达波波 AI 导演（${updated.parent_note_week || "本周"}生效 · 过关/聊天/护眼自然融入）`
-        : "已清空本周叮嘱";
-      if (state.supaiSdk && state.supaiSdk.getState().status === "connected" && hasNote) {
-        state.supaiSdk.pushState({ notifyAgent: false, summary: `家长本周叮嘱更新：${updated.parent_note.slice(0, 80)}` }).catch(() => {});
-      }
-      state.sfx.play("correct");
-      saveStatus.textContent = hasNote ? `已保存并直达 AI 导演（每日 ${limit} 分钟）` : `已保存：每天最多玩 ${limit} 分钟`;
-      saveStatus.classList.remove("err");
-      toast(hasNote ? "护眼约定与叮嘱已同步波波 AI 导演" : "护眼约定已保存", 1600);
-    } catch (e) {
-      if (e && e.status === 403) {
-        state.parentToken = null;
-        closeLayer("parent-layer");
-        await openParentLock();
-      } else {
-        saveStatus.textContent = "保存失败，请稍后再试";
-        saveStatus.classList.add("err");
-      }
-    } finally {
-      saveBtn.disabled = false;
-    }
-  });
-  settingsCard.appendChild(h("div", { class: "settings-grid" },
-    h("div", { class: "field" }, h("label", { for: "parent-limit", text: "每天最多玩多久（分钟，1～180）" }), limitInput),
-    h("div", { class: "field" }, h("label", { for: "parent-difficulty", text: "难度模式" }), difficultySelect),
-    h("div", { class: "field" }, h("label", { for: "parent-note", text: "爸爸妈妈的叮嘱（直达波波 AI 导演）" }), noteArea),
-    syncRow,
-    h("div", { class: "save-row" }, saveBtn, saveStatus)
-  ));
-  frag.appendChild(settingsCard);
-
-  dom.parentBody.replaceChildren(frag);
+  const { renderParentReport: render } = await ensureParentReportRenderer();
+  return render(rep, cov);
 }
 
 /* ---------- 护眼计时与休息界面（支持跨自然日自动归零与多端同步） ---------- */
@@ -4086,6 +3413,11 @@ function bindUi() {
     }
   });
   document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && state.diagOpen) {
+      toggleDiagPanel(false);
+      state.sfx.play("close");
+      return;
+    }
     if (ev.key === "Escape" && !state.restOpen && state.openLayer) {
       closeLayer(state.openLayer);
       state.sfx.play("close");
@@ -4122,9 +3454,57 @@ function bindUi() {
       }
     });
   }
+  if (dom.assistantStatusPill) {
+    const onPillAct = () => {
+      state.sfx.play("tap");
+      toggleDiagPanel();
+    };
+    dom.assistantStatusPill.addEventListener("click", onPillAct);
+    dom.assistantStatusPill.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onPillAct(); }
+    });
+  }
+  if (dom.btnDiagClose) {
+    dom.btnDiagClose.addEventListener("click", () => {
+      state.sfx.play("close");
+      toggleDiagPanel(false);
+    });
+  }
+  if (dom.btnQuickWake) {
+    const onQuickWake = () => {
+      state.sfx.play("tap");
+      wakeAssistant({ reason: "quick_retry_btn", openVoice: true });
+    };
+    dom.btnQuickWake.addEventListener("click", onQuickWake);
+    dom.btnQuickWake.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onQuickWake(); }
+    });
+  }
+  if (dom.btnDiagWake) {
+    dom.btnDiagWake.addEventListener("click", () => {
+      state.sfx.play("tap");
+      wakeAssistant({ reason: "diag_panel_retry", openVoice: true });
+    });
+  }
+  if (dom.btnDiagTalk) {
+    dom.btnDiagTalk.addEventListener("click", () => {
+      state.sfx.play("open");
+      toggleDiagPanel(false);
+      showLayer("talk-layer");
+      if (state.voice) updateVoiceUi(state.voice.getState());
+      if (dom.talkInput) setTimeout(() => { try { dom.talkInput.focus(); } catch (e) { /* ignore */ } }, 40);
+    });
+  }
+  if (dom.btnTalkWake) {
+    dom.btnTalkWake.addEventListener("click", () => {
+      state.sfx.play("tap");
+      wakeAssistant({ reason: "talk_layer_wake", openVoice: true });
+    });
+  }
   if (dom.btnBoboTalk) {
     dom.btnBoboTalk.addEventListener("click", () => {
       state.sfx.play("open");
+      toggleDiagPanel(false);
       showLayer("talk-layer");
       if (state.voice) updateVoiceUi(state.voice.getState());
       if (dom.talkInput) setTimeout(() => { try { dom.talkInput.focus(); } catch (e) { /* ignore */ } }, 40);
@@ -4139,7 +3519,7 @@ function bindUi() {
       if (window.__kidsSupaiSdkVoiceOwned && state.supaiSdk) {
         const res = await state.supaiSdk.setVoiceEnabled(nextEnabled);
         if (nextEnabled && res && res.ok === false) {
-          toast(res.detail || res.error || "语音连接失败，请检查麦克风权限后重试", 2800);
+          toast(stripJargonForUser(res.detail || res.error, "语音没连上，请允许麦克风权限后重试"), 2800);
           return;
         }
       }
@@ -4148,12 +3528,22 @@ function bindUi() {
   }
   if (dom.talkQuick) {
     dom.talkQuick.addEventListener("click", (ev) => {
-      const btn = ev.target && ev.target.closest ? ev.target.closest("[data-say]") : null;
+      const btn = ev.target && ev.target.closest ? ev.target.closest("[data-say], [data-local-action]") : null;
       if (!btn) return;
+      const localAction = btn.getAttribute("data-local-action") || "";
       const sayText = btn.getAttribute("data-say") || "";
       state.sfx.play("tap");
+      if (localAction === "wake_assistant") {
+        wakeAssistant({ reason: "quick_pill_wake", openVoice: true });
+        return;
+      }
       closeLayer("talk-layer");
-      sendChildSpeak(sayText, { source: "quick_pill" });
+      if (localAction === "read_again" && state.subtitle) {
+        state.subtitle.replay();
+      }
+      if (sayText) {
+        sendChildSpeak(sayText, { source: "quick_pill" });
+      }
     });
   }
   const submitTalkInput = () => {
@@ -4254,6 +3644,41 @@ function registerServiceWorker() {
   });
 }
 
+function startAssistantWarmup() {
+  // 目标 #863：后台非阻塞预热助手与语音连接，绝不卡死首屏选关游玩
+  if (state.assistantStatus) {
+    state.assistantStatus.markWaking("正在叫醒小助手，现在就可以先点右上角「选课」玩游戏！", { incrementAttempt: true });
+  }
+  (async () => {
+    try {
+      if (state.supaiSdk) {
+        await state.supaiSdk.init();
+      }
+    } catch (e) {
+      if (state.assistantStatus) state.assistantStatus.recordError("warmup_sdk", e);
+    }
+    if (state.uplinkGate) state.uplinkGate.reconcile("post_sdk_init");
+    if (state.voice) {
+      state.voice.start().catch((e) => {
+        if (state.assistantStatus) state.assistantStatus.recordError("warmup_voice", e);
+      });
+    }
+    if (state.voiceCall) {
+      state.voiceCall.init().then(() => {
+        const vcs = state.voiceCall ? state.voiceCall.getState() : null;
+        if (vcs && (vcs.errorCode === "policy-blocked" || vcs.errorCode === "permission-403")) {
+          toast(vcs.reason || "站点语音权限还没生效，请检查权限设置后重试", 3200);
+        }
+        syncAssistantStatus();
+      }).catch((e) => {
+        if (state.assistantStatus) state.assistantStatus.recordError("warmup_voice_call", e);
+        syncAssistantStatus();
+      });
+    }
+    syncAssistantStatus();
+  })();
+}
+
 /* ---------- 启动 ---------- */
 async function boot() {
   if (state.booting) return;
@@ -4296,25 +3721,17 @@ async function boot() {
     connectSSE();
     startPlaytime();
     if (state.bridge) state.bridge.start();
-    if (state.supaiSdk) await state.supaiSdk.init();
-    if (state.uplinkGate) state.uplinkGate.reconcile("post_sdk_init");
-    if (state.voice) state.voice.start();
+    // 立即解除启动遮罩并允许选关游玩（打开即玩，绝不阻塞等待助手唤醒）
     showBoot(false);
     state.ready = true;
     document.body.dataset.ready = "true";
     startEventPolling();
-    if (state.voiceCall) {
-      state.voiceCall.init().then(() => {
-        const vcs = state.voiceCall ? state.voiceCall.getState() : null;
-        if (vcs && (vcs.errorCode === "policy-blocked" || vcs.errorCode === "permission-403")) {
-          toast(vcs.reason || "站点语音/麦克风权限未生效（403），请检查站点权限配置", 3200);
-        }
-      }).catch(() => {});
-    }
+    startAssistantWarmup();
     scheduleStateReport(true);
     window.dispatchEvent(new CustomEvent("kids-ready"));
   } catch (e) {
     console.error("[kids-island] boot failed", e);
+    if (state.assistantStatus) state.assistantStatus.recordError("boot", e);
     showBoot(true, (e && e.message) || "小岛暂时连不上，请稍后再试", true);
   } finally {
     state.booting = false;
@@ -4370,6 +3787,8 @@ function publicState() {
     openLayer: state.openLayer,
     clientId: state.clientId,
     voiceCall: state.voiceCall ? state.voiceCall.getState() : null,
+    assistantStatus: state.assistantStatus ? state.assistantStatus.getState() : null,
+    diagOpen: state.diagOpen,
     voiceDiag: {
       sdkStatus: state.supaiSdk ? state.supaiSdk.getState().status : "none",
       sdkHttpStatus: state.supaiSdk ? state.supaiSdk.getState().httpStatus : null,
@@ -4423,5 +3842,8 @@ window.__kidsIsland = {
   uplinkGate: state.uplinkGate,
   supaiSdk: state.supaiSdk,
   gameFinish: state.gameFinish,
+  assistantStatus: state.assistantStatus,
+  wakeAssistant,
+  toggleDiagPanel,
 };
 boot();

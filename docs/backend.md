@@ -15,7 +15,8 @@ python -m uvicorn backend.app.main:app_factory --factory --port 8000
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
-| `KIDS_DB` | `data/kids.db` | SQLite 文件 |
+| `KIDS_DB` | `data/kids.db` | SQLite 文件（后端 `db.py` 统一开启 `WAL`、`busy_timeout`、`synchronous=NORMAL`、`IMMEDIATE` 事务与外键级联） |
+| `KIDS_DB_BUSY_TIMEOUT_MS` | `10000` | SQLite 锁等待上限（毫秒，范围 `1000–120000`）；同步作用于连接级 `timeout` 与 `PRAGMA busy_timeout` |
 | `KIDS_COURSES_DIR` / `KIDS_TEMPLATES_DIR` / `KIDS_MEDIA_DIR` | `courses/` `templates/` `media/` | 静态与课程目录 |
 | `KIDS_WHOAMI_HEADERS` | `x-supai-user,x-supai-user-id,x-supai-uid` | 平台代理注入的访客身份头（真实头名 `X-Supai-User`，源码核对自 supai 的 site_proxy.py；按序取第一个非空） |
 | `KIDS_ALLOW_LOCAL_OWNER` | `1` | 无身份头时降级 `local_owner`；**线上必须设为 `0`** |

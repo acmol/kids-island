@@ -313,8 +313,9 @@ def shot(page, shots_dir, name):
 
 def db_rows(db_path, sql, params=()):
     assert db_path is not None, "测试环境模式下没有本地数据库，改用 API 核对"
-    conn = sqlite3.connect(str(db_path))
+    conn = sqlite3.connect(str(db_path), timeout=10)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout=10000")
     try:
         return [dict(r) for r in conn.execute(sql, params).fetchall()]
     finally:

@@ -6,6 +6,7 @@ import json
 import logging
 import sqlite3
 import threading
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime
@@ -34,7 +35,7 @@ from .courses import (
     lesson_summary,
     resolve_url,
 )
-from .db import connect, init_db
+from .db import connect, connection_pragmas, init_db
 from .director import build_remix_commands, validate_sandbox_html
 from .knowledge import (
     LessonMeta,
@@ -387,10 +388,35 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     def owner_dep(request: Request) -> str:
         return auth.resolve_owner(request, settings)[0]
 
-    def db_dep() -> Iterator[sqlite3.Connection]:
+    def db_dep(request: Request) -> Iterator[sqlite3.Connection]:
         conn = connect(settings.db_path)
+        t0 = time.monotonic()
         try:
             yield conn
+        except sqlite3.OperationalError as exc:
+            err_msg = str(exc)
+            if "locked" in err_msg.lower() or "busy" in err_msg.lower():
+                elapsed_ms = int((time.monotonic() - t0) * 1000)
+                diag = connection_pragmas(conn, settings.db_path)
+                log.warning(
+                    "sqlite.lock_error method=%s path=%s elapsed_ms=%s journal_mode=%s busy_timeout_ms=%s "
+                    "synchronous=%s in_tx=%s err=%s",
+                    request.method,
+                    request.url.path,
+                    elapsed_ms,
+                    diag.get("journal_mode"),
+                    diag.get("busy_timeout"),
+                    diag.get("synchronous"),
+                    diag.get("in_transaction"),
+                    err_msg[:160],
+                )
+            if conn.in_transaction:
+                conn.rollback()
+            raise
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
         finally:
             conn.close()
 

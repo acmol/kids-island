@@ -1,8 +1,16 @@
-"""SQLite 持久层：每次请求一个连接，WAL 模式，外键级联。"""
+"""SQLite 持久层：统一 WAL 模式、busy_timeout、synchronous=NORMAL、IMMEDIATE 事务与外键级联。"""
 from __future__ import annotations
 
+import os
 import sqlite3
 from pathlib import Path
+from typing import Any
+
+DEFAULT_BUSY_TIMEOUT_MS = 10000
+MIN_BUSY_TIMEOUT_MS = 1000
+MAX_BUSY_TIMEOUT_MS = 120000
+
+_LAST_JOURNAL_MODE: dict[str, str] = {}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS profiles (
@@ -227,12 +235,91 @@ _RESULTS_EXTRA_COLS: tuple[tuple[str, str], ...] = (
 )
 
 
-def init_db(path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path)
+def resolve_busy_timeout_ms(override_ms: int | None = None) -> int:
+    """解析 SQLite busy_timeout（毫秒），优先显式参数，其次 KIDS_DB_BUSY_TIMEOUT_MS，默认 10000ms。"""
+    raw: Any = override_ms if override_ms is not None else os.environ.get("KIDS_DB_BUSY_TIMEOUT_MS")
+    if raw is None or str(raw).strip() == "":
+        return DEFAULT_BUSY_TIMEOUT_MS
     try:
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.executescript(SCHEMA)
+        val = int(str(raw).strip())
+    except (TypeError, ValueError):
+        return DEFAULT_BUSY_TIMEOUT_MS
+    return max(MIN_BUSY_TIMEOUT_MS, min(MAX_BUSY_TIMEOUT_MS, val))
+
+
+def configure_connection(
+    conn: sqlite3.Connection,
+    *,
+    busy_timeout_ms: int | None = None,
+    ensure_wal: bool = True,
+    db_key: str | None = None,
+) -> sqlite3.Connection:
+    """统一配置 SQLite 连接 PRAGMA：先设 busy_timeout，再按需切 WAL、NORMAL 同步与外键级联。"""
+    timeout_ms = resolve_busy_timeout_ms(busy_timeout_ms)
+    conn.row_factory = sqlite3.Row
+    conn.execute(f"PRAGMA busy_timeout={timeout_ms}")
+    if ensure_wal:
+        mode_row = conn.execute("PRAGMA journal_mode").fetchone()
+        cur_mode = str(mode_row[0]).lower() if mode_row else ""
+        if cur_mode not in ("wal", "memory"):
+            new_row = conn.execute("PRAGMA journal_mode=WAL").fetchone()
+            cur_mode = str(new_row[0]).lower() if new_row else cur_mode
+        if db_key is not None and cur_mode:
+            _LAST_JOURNAL_MODE[db_key] = cur_mode
+    conn.execute("PRAGMA synchronous=NORMAL")
+    conn.execute("PRAGMA foreign_keys=ON")
+    return conn
+
+
+def connection_pragmas(conn: sqlite3.Connection, path: Path | str | None = None) -> dict[str, Any]:
+    """只读采集当前连接关键 PRAGMA 状态（纯内存查询 + 缓存 journal_mode，锁冲突时不二次阻塞）。"""
+    info: dict[str, Any] = {
+        "in_transaction": bool(conn.in_transaction),
+        "isolation_level": conn.isolation_level,
+        "journal_mode": _LAST_JOURNAL_MODE.get(str(path)) if path is not None else None,
+    }
+    for key in ("busy_timeout", "synchronous", "foreign_keys"):
+        try:
+            row = conn.execute(f"PRAGMA {key}").fetchone()
+            info[key] = row[0] if row else None
+        except Exception:
+            info[key] = None
+    return info
+
+
+def connect(path: Path | str, *, busy_timeout_ms: int | None = None) -> sqlite3.Connection:
+    """创建统一配置的 SQLite 连接（WAL + busy_timeout + synchronous=NORMAL + IMMEDIATE 事务）。"""
+    timeout_ms = resolve_busy_timeout_ms(busy_timeout_ms)
+    timeout_sec = max(timeout_ms / 1000.0, 1.0)
+    conn = sqlite3.connect(
+        path,
+        timeout=timeout_sec,
+        check_same_thread=False,
+        isolation_level="IMMEDIATE",
+    )
+    try:
+        return configure_connection(
+            conn,
+            busy_timeout_ms=timeout_ms,
+            ensure_wal=True,
+            db_key=str(path),
+        )
+    except Exception:
+        conn.close()
+        raise
+
+
+def init_db(path: Path, *, busy_timeout_ms: int | None = None) -> None:
+    if str(path) != ":memory:":
+        path.parent.mkdir(parents=True, exist_ok=True)
+    conn = connect(path, busy_timeout_ms=busy_timeout_ms)
+    try:
+        # 全部建表与幂等列迁移置于单一 IMMEDIATE 事务内，消除多进程/多线程并发初始化竞态
+        conn.execute("BEGIN IMMEDIATE")
+        for stmt in SCHEMA.split(";"):
+            sql = stmt.strip()
+            if sql:
+                conn.execute(sql)
         # 幂等迁移：老库 dynamic_lessons 补齐 meta_json 列、profiles 补齐 equipped_outfit 列，完整保留既有数据与星星
         dyn_cols = {r[1] for r in conn.execute("PRAGMA table_info(dynamic_lessons)").fetchall()}
         if "meta_json" not in dyn_cols:
@@ -245,12 +332,9 @@ def init_db(path: Path) -> None:
         if "equipped_outfit" not in cols:
             conn.execute("ALTER TABLE profiles ADD COLUMN equipped_outfit TEXT NOT NULL DEFAULT ''")
         conn.commit()
+    except Exception:
+        if conn.in_transaction:
+            conn.rollback()
+        raise
     finally:
         conn.close()
-
-
-def connect(path: Path) -> sqlite3.Connection:
-    conn = sqlite3.connect(path, timeout=10, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys=ON")
-    return conn

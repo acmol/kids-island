@@ -159,9 +159,18 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   .final{font-size:clamp(34px,7vh,60px);text-align:center;color:#ef7f3a;text-shadow:0 3px 0 rgba(255,255,255,.6)}
 
   @media (orientation:portrait){
-    .sq-stage{flex-direction:column;gap:clamp(10px,2vh,18px)}
-    .magic-card{width:clamp(176px,42vw,246px);height:clamp(176px,42vw,246px)}
-    .magic-card.has-grid{width:clamp(260px,68vw,360px);height:clamp(210px,28vh,276px)}
+    .sq-stage{flex-direction:column;gap:clamp(6px,1.2vh,12px);justify-content:center;max-height:100%}
+    .magic-card{width:clamp(126px,34vw,178px);height:clamp(126px,34vw,178px);border-radius:26px;padding:8px 10px;gap:4px}
+    .magic-card .magic-glyph{font-size:clamp(40px,8vw,58px)}
+    .magic-card.has-grid{width:clamp(240px,68vw,340px);height:clamp(170px,24vh,236px)}
+    .sq-panel{gap:6px}
+    .mic-orb{width:clamp(66px,10vh,80px);height:clamp(66px,10vh,80px)}
+    .mic-orb svg{width:26px;height:26px}
+    .mic-orb span{font-size:11px}
+    .wave-bars{height:24px;padding:3px 12px}
+    .heard-bubble{min-height:30px;padding:4px 12px;font-size:13px}
+    .sq-aux{gap:8px}
+    .mini-pill{min-height:38px;padding:4px 12px;font-size:13px}
   }
   @media (max-height:540px){
     .magic-card{width:clamp(154px,26vh,210px);height:clamp(154px,26vh,210px)}

@@ -318,8 +318,16 @@ function loadPlatformSdkScript() {
     s.src = "/_supai/sdk.js";
     s.async = true;
     s.dataset.supaiSdk = "1";
-    s.onload = () => resolve(window.SupaiSiteSDK || null);
-    s.onerror = () => resolve(null);
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(val);
+    };
+    const timer = setTimeout(() => finish(window.SupaiSiteSDK || null), 8000);
+    s.onload = () => finish(window.SupaiSiteSDK || null);
+    s.onerror = () => finish(null);
     document.head.appendChild(s);
   });
 }

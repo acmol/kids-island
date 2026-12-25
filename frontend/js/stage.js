@@ -728,6 +728,41 @@ export class StageManager {
       if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); engage(); }
     });
     wrap.append(img, hint, boboWrap);
+    const quickItems = (scene !== "sleepy" && typeof this.options.getQuickPlayItems === "function")
+      ? (this.options.getQuickPlayItems() || [])
+      : [];
+    if (Array.isArray(quickItems) && quickItems.length) {
+      wrap.classList.add("has-quickplay");
+      const qp = el("div", "companion-quickplay");
+      qp.dataset.testid = "companion-quickplay";
+      const qHead = el("div", "quickplay-head");
+      const qTitle = el("span", "quickplay-title", "今日推荐 · 点一下马上开玩");
+      const moreBtn = el("button", "quickplay-more", "全部课程 →");
+      moreBtn.type = "button";
+      moreBtn.dataset.testid = "quick-open-lessons";
+      moreBtn.addEventListener("click", () => {
+        if (typeof this.options.onOpenLessons === "function") this.options.onOpenLessons();
+      });
+      qHead.append(qTitle, moreBtn);
+      const grid = el("div", "quickplay-grid");
+      for (const item of quickItems.slice(0, 3)) {
+        const card = el("button", "quick-play-card");
+        card.type = "button";
+        card.dataset.testid = "quick-play-card";
+        card.dataset.lessonId = String(item.lesson_id || "");
+        card.dataset.packId = String(item.pack_id || "");
+        if (item.domain) card.dataset.domain = String(item.domain);
+        const tag = el("span", "quick-play-tag", item.tag || "今日推荐");
+        const name = el("span", "quick-play-name", item.title || item.lesson_id || "开始冒险");
+        card.append(name, tag);
+        card.addEventListener("click", () => {
+          if (typeof this.options.onQuickPlay === "function") this.options.onQuickPlay(item);
+        });
+        grid.appendChild(card);
+      }
+      qp.append(qHead, grid);
+      wrap.appendChild(qp);
+    }
     this.root.replaceChildren(wrap);
   }
 

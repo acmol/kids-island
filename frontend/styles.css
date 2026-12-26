@@ -287,6 +287,10 @@ button { touch-action: manipulation; }
 .call-btn.off { background: linear-gradient(180deg, #f7f2e8, #e6dccb); color: #7c6954; box-shadow: 0 5px 0 #bfb29d, 0 6px 12px rgba(120, 100, 75, .12); }
 .call-btn.off:active { box-shadow: 0 1px 0 #bfb29d; }
 .call-btn.off .call-dot { background: #b5a794; box-shadow: none; animation: none; }
+.call-btn.standby { background: linear-gradient(180deg, #fffaf0, #f5e6c8); color: #7a5a26; box-shadow: 0 5px 0 #cfb382, 0 6px 12px rgba(150, 118, 62, .14); }
+.call-btn.standby:active { box-shadow: 0 1px 0 #cfb382; }
+.call-btn.standby .call-dot { background: #e0a63b; box-shadow: 0 0 0 3px rgba(224, 166, 59, .22); animation: none; }
+.call-btn.standby[data-call-status="connecting"] .call-dot { animation: callPulse 1.4s ease-in-out infinite; }
 .call-btn.error { background: linear-gradient(180deg, #fff0ec, #ffd5cb); color: #a63222; box-shadow: 0 5px 0 #d97a6c, 0 6px 12px rgba(180, 68, 52, .16); }
 .call-btn.error:active { box-shadow: 0 1px 0 #d97a6c; }
 .call-btn.error .call-dot { background: #e04836; box-shadow: 0 0 0 4px rgba(224, 72, 54, .24); animation: none; }
@@ -1897,6 +1901,8 @@ button { touch-action: manipulation; }
   .assistant-pill { padding: 1px 7px; font-size: 11px; max-width: 116px; }
   .quick-wake-btn { padding: 1px 7px; font-size: 11px; }
   .mic-level-meter { padding: 1px 4px; height: 14px; }
+  .subtitle-rail:is(.is-voice-alert, [data-assistant-state="disconnected"], [data-assistant-state="offline"]) :is(.mood-chip, .mic-level-meter) { display: none; }
+  .subtitle-rail:is(.is-voice-alert, [data-assistant-state="disconnected"], [data-assistant-state="offline"]) .assistant-pill { max-width: none; flex: 0 1 auto; }
   .user-echo-chip { font-size: 11px; padding: 1px 7px; }
   .subtitle-text { font-size: clamp(16px, 4.4vw, 20px); line-height: 1.3; }
   .companion-scene.has-quickplay { padding: 40px 10px 10px; }

@@ -20,6 +20,7 @@ function fallbackCompactSnap(raw) {
 }
 
 const CONNECTED_VOICE_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
+export const DEFAULT_SDK_SCRIPT_TIMEOUT_MS = 25000;
 const SENSITIVE_DIAG_RE = /(Bearer\s+[A-Za-z0-9._\-+/=]{6,}|supai_session=[^;\s]+|x-supai-token\s*[:=]\s*\S+|parent_token\s*[:=]\s*\S+|cookie\s*[:=]\s*\S+)/gi;
 
 function sanitizeDiagDetail(raw, maxLen = 200) {
@@ -43,6 +44,7 @@ function getVoiceDiagThresholds() {
     connectWarnMs: Math.max(200, Number(cfg.connectWarnMs) || 5000),
     uplinkZeroWarnMs: Math.max(200, Number(cfg.uplinkZeroWarnMs) || 3500),
     pollMs: Math.max(100, Number(cfg.pollMs) || 500),
+    sdkLoadTimeoutMs: Math.max(50, Number(cfg.sdkLoadTimeoutMs) || DEFAULT_SDK_SCRIPT_TIMEOUT_MS),
   };
 }
 
@@ -303,36 +305,64 @@ function isHostedTongluOrigin() {
   }
 }
 
-function loadPlatformSdkScript() {
+const _sdkLoader = { state: "idle", startedAt: 0, promise: null, lateCbs: new Set() };
+
+function loadPlatformSdkScript({ timeoutMs = DEFAULT_SDK_SCRIPT_TIMEOUT_MS, onLateLoad = null } = {}) {
   if (window.SupaiSiteSDK && typeof window.SupaiSiteSDK.create === "function") {
-    return Promise.resolve(window.SupaiSiteSDK);
+    return Promise.resolve({ api: window.SupaiSiteSDK, timedOut: false, failed: false, loadMs: 0 });
   }
-  if (!isHostedTongluOrigin()) {
-    return Promise.resolve(null);
-  }
-  return new Promise((resolve) => {
-    const existing = document.querySelector('script[data-supai-sdk="1"]');
-    if (existing) {
-      if (window.SupaiSiteSDK) { resolve(window.SupaiSiteSDK); return; }
-      existing.addEventListener("load", () => resolve(window.SupaiSiteSDK || null), { once: true });
-      existing.addEventListener("error", () => resolve(null), { once: true });
-      return;
+  if (!isHostedTongluOrigin()) return Promise.resolve({ api: null, timedOut: false, failed: false, loadMs: 0 });
+  const effMs = Math.max(50, Number(timeoutMs) || DEFAULT_SDK_SCRIPT_TIMEOUT_MS);
+
+  if (!_sdkLoader.promise || _sdkLoader.state !== "loading") {
+    const old = document.querySelector('script[data-supai-sdk="1"]');
+    if (old && old.dataset.supaiSdkState !== "loading") { try { old.remove(); } catch (e) {} }
+    const s = (old && old.dataset.supaiSdkState === "loading") ? old : document.createElement("script");
+    const isNew = s !== old;
+    if (isNew) {
+      s.src = "/_supai/sdk.js"; s.async = true;
+      s.dataset.supaiSdk = "1"; s.dataset.supaiSdkState = "loading";
     }
-    const s = document.createElement("script");
-    s.src = "/_supai/sdk.js";
-    s.async = true;
-    s.dataset.supaiSdk = "1";
+    _sdkLoader.state = "loading";
+    _sdkLoader.startedAt = Date.now();
+    _sdkLoader.promise = new Promise((resBase) => {
+      const doneLoad = (failed) => {
+        const loadMs = Math.max(0, Date.now() - _sdkLoader.startedAt);
+        const api = !failed && window.SupaiSiteSDK && typeof window.SupaiSiteSDK.create === "function" ? window.SupaiSiteSDK : null;
+        s.dataset.supaiSdkState = api ? "loaded" : "empty";
+        _sdkLoader.state = api ? "loaded" : "idle";
+        _sdkLoader.promise = null;
+        if (!api) { try { s.remove(); } catch (e) {} }
+        resBase({ api, loadMs, failed: failed || !api });
+        if (api && _sdkLoader.lateCbs.size) {
+          console.info("[kids-island][voice-diag] sdk_late_loaded", { loadMs });
+          const cbs = Array.from(_sdkLoader.lateCbs);
+          _sdkLoader.lateCbs.clear();
+          for (const cb of cbs) { try { cb(api, { loadMs }); } catch (e) {} }
+        } else if (failed) {
+          _sdkLoader.lateCbs.clear();
+        }
+      };
+      s.addEventListener("load", () => doneLoad(false), { once: true });
+      s.addEventListener("error", () => doneLoad(true), { once: true });
+      if (isNew) document.head.appendChild(s);
+    });
+  }
+
+  return new Promise((resolve) => {
     let settled = false;
-    const finish = (val) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      resolve(val);
-    };
-    const timer = setTimeout(() => finish(window.SupaiSiteSDK || null), 8000);
-    s.onload = () => finish(window.SupaiSiteSDK || null);
-    s.onerror = () => finish(null);
-    document.head.appendChild(s);
+    const finish = (v) => { if (!settled) { settled = true; clearTimeout(timer); resolve(v); } };
+    const timer = setTimeout(() => {
+      const loadMs = Math.max(0, Date.now() - (_sdkLoader.startedAt || Date.now()));
+      if (window.SupaiSiteSDK && typeof window.SupaiSiteSDK.create === "function") {
+        finish({ api: window.SupaiSiteSDK, timedOut: false, failed: false, loadMs });
+        return;
+      }
+      if (typeof onLateLoad === "function") _sdkLoader.lateCbs.add(onLateLoad);
+      console.warn("[kids-island][voice-diag] sdk_script_timeout", { timeoutMs: effMs, loadMs });
+      finish({ api: null, timedOut: true, failed: false, loadMs });
+    }, effMs);
+    _sdkLoader.promise.then((r) => finish({ api: r.api || null, timedOut: false, failed: !!r.failed, loadMs: r.loadMs || 0 }));
   });
 }
 
@@ -348,6 +378,7 @@ export class SupaiSdkBridge {
     onStatusChange,
     onDiagError,
     onAuthExpired,
+    onLateRecovered,
   }) {
     this.getSnapshot = getSnapshot || (() => ({}));
     this.captureCanvasDataUrl = captureCanvasDataUrl || null;
@@ -359,8 +390,10 @@ export class SupaiSdkBridge {
     this.onStatusChange = onStatusChange || (() => {});
     this.onDiagError = onDiagError || (() => {});
     this.onAuthExpired = typeof onAuthExpired === "function" ? onAuthExpired : (() => {});
+    this.onLateRecovered = typeof onLateRecovered === "function" ? onLateRecovered : (() => {});
 
     this.sdk = null;
+    this._destroyed = false;
     this._initPromise = null;
     this._healthTimer = null;
     this._uplinkZeroSince = 0;
@@ -393,6 +426,9 @@ export class SupaiSdkBridge {
       voiceUplinkFrames: null,
       voiceCtxState: "",
       voiceDiagReason: "",
+      sdkScriptPending: false,
+      sdkLateRecovered: false,
+      sdkLoadMs: null,
       androidWebView: detectAndroidWebView(),
       aiSpeaking: false,
       userSpeaking: false,
@@ -585,17 +621,58 @@ export class SupaiSdkBridge {
     }
   }
 
+  _handleLateSdkScriptLoad(lateApi, meta = {}) {
+    if (this._destroyed || !lateApi || this.state.status === "connected") return;
+    this.state.sdkScriptPending = false;
+    if (meta && typeof meta.loadMs === "number") {
+      this.state.sdkLoadMs = meta.loadMs;
+    }
+    this.init({ consent: false }).then((st) => {
+      if (this._destroyed || !st || st.status !== "connected") return;
+      this.state.sdkLateRecovered = true;
+      this.state.voiceSlowConnect = false;
+      if (this.state.voiceDiagReason === "sdk_load_timeout") this.state.voiceDiagReason = "";
+      console.info("[kids-island][voice-diag] sdk_late_recovered", {
+        loadMs: this.state.sdkLoadMs,
+        voiceOwned: !!this.state.voiceOwned,
+        voiceState: this.state.voiceState,
+      });
+      this.onStatusChange(this.getState());
+      this._emitVoiceHealthUpdate();
+      this.onLateRecovered(this.getState());
+    }).catch(() => {});
+  }
+
   async _runInit({ consent = false } = {}) {
     this.state.status = "loading";
     this.onStatusChange(this.getState());
-    const api = await loadPlatformSdkScript();
+    const { sdkLoadTimeoutMs } = getVoiceDiagThresholds();
+    const loadRes = await loadPlatformSdkScript({
+      timeoutMs: sdkLoadTimeoutMs,
+      onLateLoad: (lateApi, meta) => this._handleLateSdkScriptLoad(lateApi, meta),
+    });
+    const api = loadRes && loadRes.api ? loadRes.api : null;
+    if (loadRes && typeof loadRes.loadMs === "number") {
+      this.state.sdkLoadMs = loadRes.loadMs;
+    }
     if (!api || typeof api.create !== "function") {
       this.state.available = false;
-      this.state.status = "unavailable";
-      this.state.detail = "sdk_not_present";
+      if (loadRes && loadRes.timedOut) {
+        this.state.sdkScriptPending = true;
+        this.state.status = "error";
+        this.state.detail = "sdk_load_timeout";
+        this.state.voiceSlowConnect = true;
+        this.state.voiceDiagReason = "sdk_load_timeout";
+      } else {
+        this.state.sdkScriptPending = false;
+        this.state.status = "unavailable";
+        this.state.detail = (loadRes && loadRes.failed) ? "sdk_script_error" : "sdk_not_present";
+      }
+      window.__kidsSupaiSdk = this;
       this.onStatusChange(this.getState());
       return this.getState();
     }
+    this.state.sdkScriptPending = false;
     this.state.available = true;
     await ensureSdkContextMod();
 
@@ -1064,6 +1141,7 @@ export class SupaiSdkBridge {
   }
 
   destroy() {
+    this._destroyed = true;
     this._stopHealthMonitor();
     if (this.sdk && typeof this.sdk.destroy === "function") {
       try { this.sdk.destroy(); } catch (e) { /* ignore */ }

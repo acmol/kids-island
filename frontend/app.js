@@ -517,30 +517,34 @@ async function refreshProfile() {
 /* ---------- 舞台 / 字幕 / SSE ---------- */
 function renderCallButton(vs) {
   if (!dom.btnCall || !vs) return;
-  const isError = vs.status === "denied" || vs.status === "error" || vs.status === "standby_policy";
-  const isWarn = vs.status === "no_audio" || vs.status === "audio_suspended" || vs.status === "slow_connect";
-  const on = !!vs.enabled && !isError && !isWarn;
+  const status = String(vs.status || "standby");
+  const isError = status === "denied" || status === "error" || status === "standby_policy";
+  const isWarn = status === "no_audio" || status === "audio_suspended" || status === "slow_connect";
+  const isConnected = status === "connected";
+  const isStandby = status === "standby" || status === "connecting" || status === "mic_only";
+  const isOff = status === "disabled" || (!isConnected && !isError && !isWarn && !isStandby);
+  const on = isConnected && !!vs.enabled;
   dom.btnCall.classList.toggle("on", on);
-  dom.btnCall.classList.toggle("off", !on && !isError && !isWarn);
+  dom.btnCall.classList.toggle("live", isConnected);
+  dom.btnCall.classList.toggle("standby", isStandby && !isError && !isWarn);
+  dom.btnCall.classList.toggle("off", isOff);
   dom.btnCall.classList.toggle("error", isError);
   dom.btnCall.classList.toggle("warn", isWarn);
-  dom.btnCall.classList.toggle("denied", vs.status === "denied" || vs.status === "standby_policy");
-  dom.btnCall.classList.toggle("live", vs.status === "connected" || vs.status === "mic_only");
+  dom.btnCall.classList.toggle("denied", status === "denied" || status === "standby_policy");
   dom.btnCall.setAttribute("aria-pressed", on ? "true" : "false");
-  dom.btnCall.dataset.callStatus = vs.status || "standby";
+  dom.btnCall.dataset.callStatus = status;
   if (dom.callLabel) {
-    if (vs.status === "denied" || vs.status === "standby_policy") dom.callLabel.textContent = "麦离线";
-    else if (vs.status === "error") dom.callLabel.textContent = "已离线";
-    else if (vs.status === "no_audio") dom.callLabel.textContent = "无收音";
-    else if (vs.status === "audio_suspended") dom.callLabel.textContent = "点此恢复";
-    else if (vs.status === "slow_connect") dom.callLabel.textContent = "连接慢";
-    else if (vs.status === "connecting") dom.callLabel.textContent = "准备中";
-    else if (!on) dom.callLabel.textContent = "已关麦";
-    else if (vs.status === "connected") dom.callLabel.textContent = "通话中";
-    else if (vs.status === "mic_only") dom.callLabel.textContent = "麦已开";
-    else dom.callLabel.textContent = "通话开";
+    if (status === "denied" || status === "standby_policy") dom.callLabel.textContent = "麦离线";
+    else if (status === "error") dom.callLabel.textContent = "已离线";
+    else if (status === "no_audio") dom.callLabel.textContent = "无收音";
+    else if (status === "audio_suspended") dom.callLabel.textContent = "点此恢复";
+    else if (status === "slow_connect") dom.callLabel.textContent = "连接慢";
+    else if (status === "connecting" || status === "standby") dom.callLabel.textContent = "准备中";
+    else if (status === "mic_only") dom.callLabel.textContent = "麦已开";
+    else if (isConnected) dom.callLabel.textContent = "通话中";
+    else dom.callLabel.textContent = "已关麦";
   }
-  dom.btnCall.title = vs.reason || (on ? "语音通话已开启（点一下可关闭）" : "语音通话已关闭（点一下开启）");
+  dom.btnCall.title = vs.reason || (on ? "语音通话已开启（点一下可关闭）" : (isStandby ? "小助手准备中，点一下开启实时通话" : "语音通话已关闭（点一下开启）"));
 }
 
 function buildFrontendStatePayload() {
@@ -740,15 +744,19 @@ function renderAssistantStatus(as) {
       nodes[idx].style.height = `${hPx}px`;
     }
   }
+  const showQuickRetry = (
+    as.assistantState === "disconnected"
+    || as.assistantState === "offline"
+    || as.micState === "no_audio"
+    || as.micState === "audio_suspended"
+    || as.micState === "denied"
+    || as.micState === "error"
+  );
+  if (dom.subtitleRail) {
+    dom.subtitleRail.dataset.assistantState = as.assistantState || "standby";
+    dom.subtitleRail.classList.toggle("is-voice-alert", showQuickRetry);
+  }
   if (dom.btnQuickWake) {
-    const showQuickRetry = (
-      as.assistantState === "disconnected"
-      || as.assistantState === "offline"
-      || as.micState === "no_audio"
-      || as.micState === "audio_suspended"
-      || as.micState === "denied"
-      || as.micState === "error"
-    );
     dom.btnQuickWake.hidden = !showQuickRetry;
     dom.btnQuickWake.textContent = as.assistantState === "offline" ? "点我重连" : "点我重试";
   }
@@ -1716,6 +1724,26 @@ function setupStageAndSubtitles() {
     },
     onAuthExpired: (info) => {
       handleAuthExpired({ source: (info && info.source) || "sdk_401", url: "/_supai/agent", status: 401 });
+    },
+    onLateRecovered: (sdkSt) => {
+      if (!sdkSt || !sdkSt.voiceOwned) return;
+      if (state.voice && typeof state.voice._closeWs === "function") {
+        state.voice._closeWs();
+      }
+      if (state.voiceCall) {
+        if (typeof state.voiceCall._stopAudio === "function") state.voiceCall._stopAudio();
+        state.voiceCall.applySdkVoiceState(sdkSt, { requestedEnabled: !sdkSt.voiceExplicitOff });
+      }
+      if (state.uplinkGate) {
+        state.uplinkGate.reconcile("sdk_late_recovered");
+      }
+      if (state.supaiSdk && !sdkSt.voiceExplicitOff && !sdkSt.voiceActive && sdkSt.voiceState !== "connecting" && sdkSt.voiceState !== "error") {
+        state.supaiSdk.setVoiceEnabled(true).then((vRes) => {
+          if (state.voiceCall) state.voiceCall.applySdkVoiceState(vRes, { requestedEnabled: true });
+          syncAssistantStatus();
+        }).catch(() => {});
+      }
+      syncAssistantStatus();
     },
     onVoiceState: (vs) => {
       const sdkStateName = String((vs && vs.state) || "").toLowerCase();
@@ -3649,6 +3677,9 @@ function publicState() {
       uplinkFrames: state.supaiSdk ? state.supaiSdk.getState().voiceUplinkFrames : null,
       ctxState: state.supaiSdk ? state.supaiSdk.getState().voiceCtxState : "",
       diagReason: state.supaiSdk ? state.supaiSdk.getState().voiceDiagReason : "",
+      sdkScriptPending: state.supaiSdk ? !!state.supaiSdk.getState().sdkScriptPending : false,
+      sdkLateRecovered: state.supaiSdk ? !!state.supaiSdk.getState().sdkLateRecovered : false,
+      sdkLoadMs: state.supaiSdk ? state.supaiSdk.getState().sdkLoadMs : null,
     },
     templateState: state.templateState,
     htmlSummary: state.htmlSummary,

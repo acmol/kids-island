@@ -29,6 +29,8 @@ jobs:
         run: |
           python tools/build_site_zip.py --image ghcr.io/acmol/kids-island-backend:${GITHUB_SHA:-ci-check} --out /tmp/ci-site-release.zip
           python tools/verify_site_release.py --zip /tmp/ci-site-release.zip
+      - name: 体验质量防线静态门禁（#924 基线不扩张守卫）
+        run: python tools/check_experience_quality_guardrails.py
       - name: 启动冒烟（uvicorn + /healthz + /openapi.json）
         run: |
           KIDS_DB=/tmp/smoke.db python -m uvicorn backend.app.main:app_factory --factory --port 8000 &

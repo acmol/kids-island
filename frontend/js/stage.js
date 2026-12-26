@@ -20,7 +20,7 @@ function safeMediaSrc(src) {
   return null;
 }
 
-let fontEmbedDisabled = false;
+let fontEmbedRetryAfter = 0;
 let shellFontUriPromise = null;
 let shellFontEmbedded = false;
 
@@ -42,9 +42,11 @@ export function getStageCacheStats() {
 
 function fontBlobToDataUri(url, signal) {
   return fetch(url, { cache: "force-cache", credentials: "same-origin", signal })
-    .then((res) => (res.ok ? res.blob() : null))
-    .then((blob) => new Promise((resolve) => {
-      if (!blob) { resolve(null); return; }
+    .then((res) => (res.ok ? res.arrayBuffer() : null))
+    .then((buf) => new Promise((resolve) => {
+      if (!buf || !buf.byteLength) { resolve(null); return; }
+      const mime = String(url || "").toLowerCase().endsWith(".woff2") ? "font/woff2" : "application/octet-stream";
+      const blob = new Blob([buf], { type: mime });
       const reader = new FileReader();
       reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
       reader.onerror = () => resolve(null);
@@ -53,26 +55,27 @@ function fontBlobToDataUri(url, signal) {
 }
 
 async function embeddedFontUri() {
-  if (fontEmbedDisabled) return null;
+  if (fontEmbedRetryAfter && Date.now() < fontEmbedRetryAfter) return null;
   if (shellFontUriPromise) return shellFontUriPromise;
   shellFontUriPromise = (async () => {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 1500);
+    const timer = setTimeout(() => ctrl.abort(), 2500);
     try {
       // 仅内联首页已缓存的 ~27KB kids-shell.woff2，严禁在切关时重新拉取 1.5MB 全量 TTF
       const uri = await fontBlobToDataUri("/fonts/kids-shell.woff2", ctrl.signal);
       clearTimeout(timer);
       if (!uri) {
-        fontEmbedDisabled = true;
+        fontEmbedRetryAfter = Date.now() + 15000;
         shellFontUriPromise = null;
         console.info("[kids-island] sandbox shell woff2 embed unavailable; fallback to system font");
         return null;
       }
+      fontEmbedRetryAfter = 0;
       shellFontEmbedded = true;
       return uri;
     } catch (e) {
       clearTimeout(timer);
-      fontEmbedDisabled = true;
+      fontEmbedRetryAfter = Date.now() + 15000;
       shellFontUriPromise = null;
       console.info("[kids-island] sandbox shell woff2 embed aborted; fallback to system font");
       return null;
@@ -274,10 +277,9 @@ function bridgeBootstrap(args, fontUri, voiceMuted = false, stageNonce = "") {
 export function buildTemplateDocument(html, args, fontUri = null, voiceMuted = false, stageNonce = "") {
   const snippet = bridgeBootstrap(args, fontUri, voiceMuted, stageNonce);
   if (typeof html !== "string") html = "";
-  if (fontUri) {
-    // 已内联轻量 WOFF2 data URI 时移除模板内指向远程字体的 @font-face，杜绝沙箱触发 1.5MB TTF 请求或 CORS 预检
-    html = html.replace(/@font-face\s*\{[^}]*\/fonts\/[^}]*\}/gi, "");
-  }
+  // 沙箱 srcdoc iframe 运行在 opaque origin 'null' 下：无论内联字体是否成功，均移除指向远程 /fonts/ 的 @font-face，
+  // 杜绝上游代理剥离 CORS 头时产生控制台 CORS 报错（内联成功则走 data:font/woff2，失败则平滑回退系统圆体）。
+  html = html.replace(/@font-face\s*\{[^}]*\/fonts\/[^}]*\}/gi, "");
   const isFull = /<html[\s>]/i.test(html) || /<!doctype/i.test(html);
   if (!isFull) {
     return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">${snippet}</head><body style="margin:0;height:100dvh;overflow:hidden">${html}</body></html>`;

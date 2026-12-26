@@ -294,6 +294,10 @@
 
   <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
   <div id="toast" class="toast" role="status" data-testid="toast" hidden></div>
+  <div id="auth-expired-banner" class="auth-expired-banner" role="status" aria-live="polite" data-testid="auth-expired-banner" hidden>
+    <span class="auth-expired-text" id="auth-expired-text">登录已过期，点击刷新重新进入小岛</span>
+    <button type="button" class="auth-expired-btn" id="btn-auth-refresh" data-testid="auth-expired-refresh">点我刷新</button>
+  </div>
   <div id="boot-overlay" class="boot-overlay" hidden>
     <div class="boot-card">
       <div class="boot-spinner"></div>

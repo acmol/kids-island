@@ -266,6 +266,20 @@ button { touch-action: manipulation; }
 }
 .corner-btn .icon { width: 24px; height: 24px; flex: 0 0 auto; }
 .corner-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #ddb473; }
+.corner-btn.is-loading {
+  opacity: .88;
+  cursor: wait;
+}
+.corner-btn.is-loading::after {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid rgba(107, 68, 40, .25);
+  border-top-color: #c96f1b;
+  animation: spin .8s linear infinite;
+  flex: 0 0 auto;
+}
 .jar-btn { background: linear-gradient(180deg, #fffbe0, #ffe58f); box-shadow: 0 5px 0 #d7a33d, 0 8px 14px rgba(140, 95, 45, .16); padding-right: 12px; }
 .jar-btn:active { box-shadow: 0 1px 0 #d7a33d; }
 .call-btn { position: relative; background: linear-gradient(180deg, #e3f9e5, #b4ebb8); color: #22663a; box-shadow: 0 5px 0 #5db36d, 0 8px 14px rgba(54, 132, 67, .16); }
@@ -1757,6 +1771,48 @@ button { touch-action: manipulation; }
 }
 @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
+/* 过期会话 401 温和浮层提示（正常态 hidden 占 0px 空间，不新增常驻行） */
+.auth-expired-banner {
+  position: fixed;
+  left: 50%;
+  top: max(12px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 160;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: min(calc(100vw - 24px), 440px);
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: rgba(255, 248, 232, .98);
+  border: 2px solid #f0b159;
+  color: #6b4428;
+  font-size: 14px;
+  box-shadow: 0 6px 0 rgba(196, 134, 52, .28), 0 14px 28px rgba(60, 80, 100, .2);
+}
+.auth-expired-banner[hidden] { display: none; }
+.auth-expired-text {
+  min-width: 0;
+  flex: 1 1 auto;
+  line-height: 1.35;
+}
+.auth-expired-btn {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffbe5c, #f2932e);
+  color: #fffdf7;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 3px 0 #c76f18;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.auth-expired-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #c76f18; }
+
 /* ---------- 启动遮罩 ---------- */
 .boot-overlay {
   position: fixed;
@@ -1812,18 +1868,28 @@ button { touch-action: manipulation; }
   .domain-row { grid-template-columns: 100px 1fr 58px; }
 }
 @media (max-width: 640px) {
-  .stage-top { gap: 6px; min-height: 54px; padding: 0 0 6px; }
-  .brand { gap: 6px; }
-  .brand-island { width: 34px; height: 34px; }
-  .brand-name { font-size: 15px; letter-spacing: 0; }
-  .brand-kid { font-size: 11px; padding: 1px 7px; max-width: 78px; }
-  .corner-actions { gap: 5px; }
-  .corner-btn { min-width: 44px; min-height: 46px; padding: 0 9px; border-radius: 15px; gap: 4px; font-size: 14px; }
-  .corner-btn .icon { width: 20px; height: 20px; }
+  .app {
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
+  }
+  .main-stage { padding: 6px 6px 8px; }
+  .stage-top { gap: 8px; min-height: 54px; padding: 0 0 6px; }
+  .brand { gap: 5px; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+  .brand-island { width: 28px; height: 28px; }
+  .brand-copy { min-width: 0; max-width: 100%; overflow: hidden; }
+  .brand-name { font-size: 14px; letter-spacing: 0; }
+  .brand-kid { font-size: 11px; padding: 1px 6px; max-width: 100%; box-sizing: border-box; }
+  .corner-actions { gap: 4px; }
+  .corner-btn { min-width: 44px; min-height: 44px; padding: 0 7px; border-radius: 14px; gap: 3px; font-size: 13px; }
+  .corner-btn .icon { width: 19px; height: 19px; }
+  .jar-btn { padding: 0 7px; }
   .btn-label { display: none; }
-  #btn-lessons .btn-label { display: inline; font-size: 14px; }
-  #btn-lessons { padding: 0 11px; }
-  .jar-count { font-size: 17px; min-width: 16px; }
+  #btn-lessons .btn-label { display: inline; font-size: 13px; }
+  #btn-lessons { padding: 0 9px; }
+  .jar-count { font-size: 15px; min-width: 14px; }
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .subtitle-meta { gap: 4px; }
   .mood-chip, .audio-chip { padding: 1px 7px; font-size: 11px; }

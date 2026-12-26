@@ -2029,7 +2029,7 @@
                 "collectible": "star",
                 "stage_label": "L1 第3周",
                 "title": "绕过圆石头",
-                "prompt": "绕开石头 R，经过星星 * 再到旗子 G"
+                "prompt": "绕开大石头，先摘到小星星，再走到小红旗！"
               },
               {
                 "map": [

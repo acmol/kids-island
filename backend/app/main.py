@@ -4,6 +4,7 @@ from collections import OrderedDict
 import hashlib
 import json
 import logging
+import mimetypes
 import sqlite3
 import threading
 import time
@@ -308,30 +309,49 @@ class _CachedStatic(StaticFiles):
         return resp
 
 
+# 明确注册现代字体 MIME 类型（最小容器镜像的 /etc/mime.types 常缺失 .woff2，默认会落回 application/octet-stream）
+_FONT_MIME_TYPES: dict[str, str] = {
+    ".woff2": "font/woff2",
+    ".woff": "font/woff",
+    ".ttf": "font/ttf",
+    ".otf": "font/otf",
+}
+for _font_ext, _font_mime in _FONT_MIME_TYPES.items():
+    mimetypes.add_type(_font_mime, _font_ext)
+
+
 class _FrontendStatic(StaticFiles):
     """前端 PWA 托管：入口、SW 与 manifest 不缓存，字体分片不可变长效缓存，壳子脚本/样式短时缓存 + ETag。"""
 
     async def get_response(self, path, scope):
-        if path.startswith("fonts/") and scope.get("method") == "OPTIONS":
+        norm_path = str(path or "").lstrip("/")
+        is_font = norm_path.startswith("fonts/")
+        if is_font and scope.get("method") == "OPTIONS":
             return Response(status_code=204, headers={
                 "Access-Control-Allow-Origin": "*",
                 "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
                 "Access-Control-Allow-Headers": "*",
                 "Access-Control-Max-Age": "86400",
+                "Cross-Origin-Resource-Policy": "cross-origin",
             })
         resp = await super().get_response(path, scope)
-        if path in {"", ".", "index.html", "sw.js", "manifest.webmanifest"} or path.endswith(".html"):
+        if norm_path in {"", ".", "index.html", "sw.js", "manifest.webmanifest"} or norm_path.endswith(".html"):
             resp.headers["Cache-Control"] = "no-cache"
-        elif path.startswith("fonts/"):
-            if path.endswith(".woff2"):
+        elif is_font:
+            if norm_path.endswith(".woff2"):
                 resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
             else:
                 resp.headers["Cache-Control"] = "public, max-age=86400"
         elif resp.status_code in (200, 206, 304):
             resp.headers.setdefault("Cache-Control", "public, max-age=300")
-        # 沙箱 iframe（opaque origin）加载 @font-face 需要跨域头
-        if path.startswith("fonts/"):
+        # 仅对 /fonts/ 静态字体资源补充最小范围跨域头与标准字体 MIME（沙箱 srcdoc iframe 需跨域放行）
+        if is_font and resp.status_code in (200, 206, 304):
             resp.headers["Access-Control-Allow-Origin"] = "*"
+            resp.headers["Access-Control-Allow-Methods"] = "GET, HEAD, OPTIONS"
+            resp.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
+            font_mime = _FONT_MIME_TYPES.get(Path(norm_path).suffix.lower())
+            if font_mime:
+                resp.headers["content-type"] = font_mime
         return resp
 
 

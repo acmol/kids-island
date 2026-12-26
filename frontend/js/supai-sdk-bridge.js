@@ -343,6 +343,7 @@ export class SupaiSdkBridge {
     onLocalSpeechInterrupt,
     onStatusChange,
     onDiagError,
+    onAuthExpired,
   }) {
     this.getSnapshot = getSnapshot || (() => ({}));
     this.captureCanvasDataUrl = captureCanvasDataUrl || null;
@@ -353,6 +354,7 @@ export class SupaiSdkBridge {
     this.onLocalSpeechInterrupt = onLocalSpeechInterrupt || (() => {});
     this.onStatusChange = onStatusChange || (() => {});
     this.onDiagError = onDiagError || (() => {});
+    this.onAuthExpired = typeof onAuthExpired === "function" ? onAuthExpired : (() => {});
 
     this.sdk = null;
     this._initPromise = null;
@@ -746,8 +748,12 @@ export class SupaiSdkBridge {
       this._resetVoiceHealth();
       this.state.httpStatus = st;
       this.state.detail = rawMsg;
-      this.state.status = st === 403 ? "not_approved" : (st === 404 ? "unavailable" : "error");
+      this.state.status = st === 401 ? "auth_expired" : (st === 403 ? "not_approved" : (st === 404 ? "unavailable" : "error"));
       this.state.voiceOwned = false;
+      if (st === 401) {
+        this.destroy();
+        try { this.onAuthExpired({ source: "sdk_init", status: 401, detail: rawMsg }); } catch (err) { /* ignore */ }
+      }
       if (st === 403) {
         this.state.voiceState = "error";
         this.state.voiceActive = false;
@@ -794,8 +800,16 @@ export class SupaiSdkBridge {
       }
       return res;
     } catch (e) {
+      const st = e && e.status ? Number(e.status) : null;
       const msg = sanitizeDiagDetail((e && e.message) || "push_state_failed", 120);
-      console.warn("[kids-island][assistant-diag] push_state_failed", { message: msg });
+      console.warn("[kids-island][assistant-diag] push_state_failed", { status: st, message: msg });
+      if (st === 401) {
+        this.state.httpStatus = 401;
+        this.state.status = "auth_expired";
+        this.destroy();
+        try { this.onAuthExpired({ source: "sdk_push_state", status: 401, detail: msg }); } catch (err) { /* ignore */ }
+        return null;
+      }
       this.onDiagError({ stage: "push_state", code: "push_failed", detail: msg });
       return null;
     }

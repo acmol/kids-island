@@ -77,7 +77,9 @@ export class StateBridgeClient {
     this.lastScreenshotId = null;
     this.idleTriggerCount = 0;
     this._syncInFlight = false;
+    this.pausedForAuth = false;
     this._boundVis = () => {
+      if (this.pausedForAuth) return;
       this.syncNow(document.visibilityState === "visible" ? "visibility_visible" : "visibility_hidden");
     };
     this._boundActivity = () => this.touchActivity();
@@ -175,6 +177,7 @@ export class StateBridgeClient {
   }
 
   async syncNow(reason = "periodic", { force = false } = {}) {
+    if (this.pausedForAuth) return null;
     const profile = this.getProfile ? this.getProfile() : null;
     if (!profile || this._syncInFlight) return null;
     const snapshot = this.buildSnapshot();
@@ -208,6 +211,10 @@ export class StateBridgeClient {
       return resp;
     } catch (e) {
       this.lastSyncOk = false;
+      if (e && Number(e.status) === 401) {
+        this.pausedForAuth = true;
+        this.stop();
+      }
       return null;
     } finally {
       this._syncInFlight = false;

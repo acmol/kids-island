@@ -8,8 +8,13 @@ export class ApiError extends Error {
 }
 
 export class Api {
-  constructor(base = "") {
+  constructor(base = "", { onUnauthorized = null } = {}) {
     this.base = base;
+    this.onUnauthorized = typeof onUnauthorized === "function" ? onUnauthorized : null;
+  }
+
+  setUnauthorizedHandler(fn) {
+    this.onUnauthorized = typeof fn === "function" ? fn : null;
   }
 
   async request(path, { method = "GET", body, headers = {}, cache = "no-store" } = {}) {
@@ -33,6 +38,9 @@ export class Api {
       try { payload = await res.text(); } catch (e) { payload = null; }
     }
     if (!res.ok) {
+      if (res.status === 401 && this.onUnauthorized) {
+        try { this.onUnauthorized({ status: 401, path, method }); } catch (e) { /* ignore */ }
+      }
       let msg = `请求失败（${res.status}）`;
       if (payload && typeof payload === "object" && payload.detail) {
         msg = typeof payload.detail === "string" ? payload.detail : JSON.stringify(payload.detail);

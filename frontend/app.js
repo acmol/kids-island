@@ -136,6 +136,9 @@ const dom = {
   rewardPopSub: $("reward-pop-sub"),
   confettiCanvas: $("confetti-canvas"),
   toast: $("toast"),
+  authExpiredBanner: $("auth-expired-banner"),
+  authExpiredText: $("auth-expired-text"),
+  btnAuthRefresh: $("btn-auth-refresh"),
   bootOverlay: $("boot-overlay"),
   bootMessage: $("boot-message"),
   bootRetry: $("boot-retry"),
@@ -206,6 +209,14 @@ const state = {
   gameFinishPromise: null,
   lessonDrawerCtrl: null,
   lessonDrawerPromise: null,
+  lessonDrawerOpening: false,
+  lessonDrawerOpenPromise: null,
+  pendingOpenLessons: false,
+  authExpired: false,
+  authExpiredCount: 0,
+  authExpiredAt: null,
+  authExpiredSource: "",
+  reloadHandler: null,
   voiceRouterPromise: null,
   speakQuestEpoch: 0,
   pendingSpeakQuestState: null,
@@ -570,10 +581,10 @@ function buildFrontendStatePayload() {
 }
 
 function scheduleStateReport(immediate = false, { force = false } = {}) {
-  if (!state.profile || !state.ready) return;
+  if (state.authExpired || !state.profile || !state.ready) return;
   const send = () => {
     state.stateReportTimer = null;
-    if (!state.profile) return;
+    if (state.authExpired || !state.profile) return;
     const payload = buildFrontendStatePayload();
     const sig = JSON.stringify(payload);
     const now = Date.now();
@@ -596,12 +607,114 @@ function scheduleStateReport(immediate = false, { force = false } = {}) {
 }
 
 function scheduleSilentSync(reason = "stage_changed") {
-  if (!state.bridge || !state.ready) return;
+  if (state.authExpired || !state.bridge || !state.ready) return;
   if (state.syncDebounce) clearTimeout(state.syncDebounce);
   state.syncDebounce = setTimeout(() => {
     state.syncDebounce = null;
-    if (state.bridge && state.ready) state.bridge.syncNow(reason);
+    if (!state.authExpired && state.bridge && state.ready) state.bridge.syncNow(reason);
   }, 180);
+}
+
+const AUTH_BACKGROUND_POLL_RE = /^\/(?:_supai\/(?:agent|voice-call)\/|api\/profiles\/[^/]+\/(?:stage\/events|bridge\/sync|playtime|frontend\/state))/;
+
+function sanitizePathForDiag(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl || ""), window.location.origin);
+    return u.pathname;
+  } catch (e) {
+    return String(rawUrl || "").slice(0, 80);
+  }
+}
+
+function handleAuthExpired({ source = "api", url = "", status = 401 } = {}) {
+  const first = !state.authExpired;
+  state.authExpired = true;
+  state.authExpiredCount += 1;
+  if (!state.authExpiredAt) state.authExpiredAt = Date.now();
+  if (!state.authExpiredSource) state.authExpiredSource = String(source || "api");
+
+  const path = sanitizePathForDiag(url);
+  if (first || state.authExpiredCount <= 3) {
+    console.warn("[kids-island][auth] session_expired_401", {
+      source: String(source || "api"),
+      path,
+      status: Number(status) || 401,
+      count: state.authExpiredCount,
+    });
+  }
+
+  // 立即停止全部静默轮询、SSE 自动重连、计时心跳与平台 SDK 定时器，避免持续刷出 401 噪音
+  stopEventPolling();
+  if (state.sse) {
+    try { state.sse.close(); } catch (e) { /* ignore */ }
+    state.sse = null;
+  }
+  state.sseConnected = false;
+  document.body.dataset.sse = "auth_expired";
+
+  if (state.playTimer) {
+    clearInterval(state.playTimer);
+    state.playTimer = null;
+  }
+  if (state.stateReportTimer) {
+    clearTimeout(state.stateReportTimer);
+    state.stateReportTimer = null;
+  }
+  if (state.syncDebounce) {
+    clearTimeout(state.syncDebounce);
+    state.syncDebounce = null;
+  }
+  if (state.bridge) {
+    state.bridge.pausedForAuth = true;
+    state.bridge.stop();
+  }
+  if (state.supaiSdk) {
+    try { state.supaiSdk.destroy(); } catch (e) { /* ignore */ }
+  }
+  if (state.voiceCall) {
+    try { state.voiceCall.disconnect("disabled", "auth_expired"); } catch (e) { /* ignore */ }
+  }
+
+  if (dom.authExpiredBanner) {
+    dom.authExpiredBanner.hidden = false;
+  }
+}
+
+function installAuthFetchGuard() {
+  if (typeof window === "undefined" || typeof window.fetch !== "function") return;
+  if (window.fetch.__kidsAuthGuardInstalled) return;
+  const origFetch = window.fetch.bind(window);
+  const guardedFetch = async function kidsAuthGuardedFetch(input, init) {
+    let rawUrl = "";
+    try {
+      rawUrl = typeof input === "string"
+        ? input
+        : (input && typeof input.url === "string" ? input.url : String(input || ""));
+    } catch (e) {
+      rawUrl = "";
+    }
+    let parsed = null;
+    try {
+      parsed = rawUrl ? new URL(rawUrl, window.location.origin) : null;
+    } catch (e) {
+      parsed = null;
+    }
+    const isSameOrigin = !!(parsed && parsed.origin === window.location.origin);
+    const pathname = isSameOrigin ? parsed.pathname : "";
+    const isMonitored = isSameOrigin && (pathname.startsWith("/api/") || pathname.startsWith("/_supai/"));
+
+    if (state.authExpired && isSameOrigin && AUTH_BACKGROUND_POLL_RE.test(pathname)) {
+      throw new Error("auth_expired_poll_suppressed");
+    }
+
+    const res = await origFetch(input, init);
+    if (isMonitored && res && res.status === 401) {
+      handleAuthExpired({ source: "fetch_401", url: pathname, status: 401 });
+    }
+    return res;
+  };
+  guardedFetch.__kidsAuthGuardInstalled = true;
+  window.fetch = guardedFetch;
 }
 
 function renderAssistantStatus(as) {
@@ -1532,6 +1645,9 @@ function setupStageAndSubtitles() {
         state.assistantStatus.recordError(diag.stage || "sdk", diag.detail || "", { errorCode: diag.code || "" });
       }
     },
+    onAuthExpired: (info) => {
+      handleAuthExpired({ source: (info && info.source) || "sdk_401", url: "/_supai/agent", status: 401 });
+    },
     onVoiceState: (vs) => {
       const sdkStateName = String((vs && vs.state) || "").toLowerCase();
       const isSdkError = sdkStateName === "error" || !!(vs && vs.micError);
@@ -1661,6 +1777,8 @@ function stopEventPolling() {
 
 function scheduleFallbackPoll(delayMs = null) {
   stopEventPolling();
+  // 会话过期后彻底停止轮询（#912）
+  if (state.authExpired) return;
   // SSE 已连通时彻底停止短轮询（#712 N-08）
   if (state.sseConnected || !state.profile || !state.ready) return;
   // 后台标签页暂停轮询，回到可见态后再恢复
@@ -1668,8 +1786,9 @@ function scheduleFallbackPoll(delayMs = null) {
   const wait = delayMs != null ? delayMs : state.pollBackoffMs;
   state.pollTimer = setTimeout(async () => {
     state.pollTimer = null;
-    if (state.sseConnected || document.visibilityState === "hidden") return;
+    if (state.authExpired || state.sseConnected || document.visibilityState === "hidden") return;
     const got = await pollStageEvents();
+    if (state.authExpired) return;
     if (got > 0) {
       state.pollBackoffMs = 3000;
     } else {
@@ -1680,6 +1799,7 @@ function scheduleFallbackPoll(delayMs = null) {
 }
 
 function connectSSE() {
+  if (state.authExpired) return;
   if (state.sse) {
     try { state.sse.close(); } catch (e) { /* ignore */ }
   }
@@ -1703,6 +1823,12 @@ function connectSSE() {
   };
   es.onerror = () => {
     state.sseConnected = false;
+    if (state.authExpired) {
+      try { es.close(); } catch (e) { /* ignore */ }
+      if (state.sse === es) state.sse = null;
+      document.body.dataset.sse = "auth_expired";
+      return;
+    }
     document.body.dataset.sse = "reconnecting";
     // 不重置已在倒计时的降级轮询定时器，避免 EventSource 反复重试时饿死降级轮询
     if (!state.pollTimer && !pollBusy) {
@@ -1725,7 +1851,7 @@ function connectSSE() {
 let pollBusy = false;
 
 async function pollStageEvents() {
-  if (pollBusy || !state.profile || !state.ready) return 0;
+  if (state.authExpired || pollBusy || !state.profile || !state.ready) return 0;
   pollBusy = true;
   state.pollCount += 1;
   // 平台代理偶发单次请求长时间不返回；5 秒中断，避免误杀正常代理往返又防止卡住后续轮询
@@ -1733,9 +1859,14 @@ async function pollStageEvents() {
   const timer = setTimeout(() => ctrl.abort(), 5000);
   let delivered = 0;
   try {
-    const res = await fetch(`/api/profiles/${state.profile.id}/stage/events?after=${encodeURIComponent(state.lastEventId)}`, {
+    const eventsUrl = `/api/profiles/${state.profile.id}/stage/events?after=${encodeURIComponent(state.lastEventId)}`;
+    const res = await fetch(eventsUrl, {
       credentials: "same-origin", cache: "no-store", signal: ctrl.signal,
     });
+    if (res.status === 401) {
+      handleAuthExpired({ source: "stage_events_poll", url: eventsUrl, status: 401 });
+      return 0;
+    }
     if (res.ok) {
       const r = await res.json();
       const events = (r && r.events) || [];
@@ -2556,6 +2687,27 @@ async function submitLessonResult(data) {
 }
 
 /* ---------- 选课抽屉（按需懒加载 frontend/js/lesson-drawer.js） ---------- */
+function setLessonsButtonLoading(loading) {
+  if (!dom.btnLessons) return;
+  const active = !!loading;
+  dom.btnLessons.classList.toggle("is-loading", active);
+  dom.btnLessons.setAttribute("aria-busy", active ? "true" : "false");
+  const lbl = dom.btnLessons.querySelector(".btn-label");
+  if (lbl) lbl.textContent = active ? "加载中" : "选课";
+}
+
+function renderLessonsLoadingPlaceholder() {
+  if (dom.lessonPackSub) dom.lessonPackSub.textContent = "正在加载课程目录…";
+  if (dom.lessonList) {
+    dom.lessonList.replaceChildren(
+      h("div", { class: "lessons-loading-card", "data-testid": "lessons-loading" },
+        h("div", { class: "lessons-loading-spinner", "aria-hidden": "true" }),
+        h("span", { text: "课程目录正在赶来，请稍等一下…" })
+      )
+    );
+  }
+}
+
 async function ensureLessonDrawer() {
   if (state.lessonDrawerCtrl) return state.lessonDrawerCtrl;
   if (!state.lessonDrawerPromise) {
@@ -2571,6 +2723,9 @@ async function ensureLessonDrawer() {
         domainName,
       });
       return state.lessonDrawerCtrl;
+    }).catch((err) => {
+      state.lessonDrawerPromise = null;
+      throw err;
     });
   }
   return state.lessonDrawerPromise;
@@ -2610,29 +2765,64 @@ async function refreshPacksSilently() {
 }
 
 async function openLessonDrawer() {
-  // 课程目录与抽屉渲染模块按需首次拉取并缓存；就绪后再展开抽屉，避免首屏冷启动超预算或空列表闪烁
+  // 冷启动尚未就绪时先记录排队意图并立即给按钮加载态，待 boot() 完成后自动弹出（#912）
+  if (!state.ready || !state.pack) {
+    state.pendingOpenLessons = true;
+    setLessonsButtonLoading(true);
+    toast("小岛正在准备课程，马上为你打开～", 1800);
+    return;
+  }
+  if (state.lessonDrawerOpenPromise) {
+    showLayer("lessons-layer");
+    return state.lessonDrawerOpenPromise;
+  }
   state.sfx.play("open");
-  await ensureLessonDrawer();
-  if (!state.catalog) {
+  state.lessonDrawerOpening = true;
+  setLessonsButtonLoading(true);
+
+  const needsAsyncLoad = !state.lessonDrawerCtrl || !state.catalog;
+  if (needsAsyncLoad) {
+    renderLessonsLoadingPlaceholder();
+    showLayer("lessons-layer");
+  }
+
+  const run = (async () => {
     try {
-      await ensureCatalogLoaded();
+      await Promise.all([
+        ensureLessonDrawer(),
+        state.catalog ? Promise.resolve(state.catalog) : ensureCatalogLoaded(),
+      ]);
     } catch (e) {
-      showLayer("lessons-layer");
-      dom.lessonPackSub.textContent = "课程目录加载失败";
-      dom.lessonList.replaceChildren(h("div", { class: "empty-tip", text: "课程目录暂时打不开，请再点一次试试" }));
+      if (state.openLayer === "lessons-layer" || !needsAsyncLoad) {
+        showLayer("lessons-layer");
+        dom.lessonPackSub.textContent = "课程目录加载失败";
+        dom.lessonList.replaceChildren(h("div", { class: "empty-tip", text: "课程目录暂时打不开，请再点一次试试" }));
+      }
+      return;
+    } finally {
+      state.lessonDrawerOpening = false;
+      state.lessonDrawerOpenPromise = null;
+      setLessonsButtonLoading(false);
+    }
+
+    // 若用户在加载期间主动关闭了抽屉，则尊重用户关闭意图，不再强行弹回
+    if (needsAsyncLoad && state.openLayer !== "lessons-layer") {
       return;
     }
-  }
-  if (state.drawerMode === "hanzi_grades" && (!state.hanziIndex || !state.hanziGradeCache.has(state.selectedHanziGrade))) {
-    showLayer("lessons-layer");
-    await openHanziGradesView(state.selectedHanziGrade);
-  } else {
-    renderLessonDrawer();
-    showLayer("lessons-layer");
-    requestAnimationFrame(() => scrollActivePackTabIntoView());
-  }
-  loadProgress();
-  refreshPacksSilently();
+    if (state.drawerMode === "hanzi_grades" && (!state.hanziIndex || !state.hanziGradeCache.has(state.selectedHanziGrade))) {
+      showLayer("lessons-layer");
+      await openHanziGradesView(state.selectedHanziGrade);
+    } else {
+      renderLessonDrawer();
+      showLayer("lessons-layer");
+      requestAnimationFrame(() => scrollActivePackTabIntoView());
+    }
+    loadProgress();
+    refreshPacksSilently();
+  })();
+
+  state.lessonDrawerOpenPromise = run;
+  return run;
 }
 
 async function navigateToLesson(lesson) {
@@ -2920,7 +3110,7 @@ function updatePlaytimeState(st) {
 }
 
 async function syncPlaytimeAndProfile() {
-  if (!state.profile || !state.ready) return null;
+  if (state.authExpired || !state.profile || !state.ready) return null;
   try {
     const [st] = await Promise.all([
       state.api.get(`/api/profiles/${state.profile.id}/playtime`),
@@ -2936,7 +3126,7 @@ async function syncPlaytimeAndProfile() {
 }
 
 async function sendPlaytime(seconds = 5) {
-  if (!state.profile) return null;
+  if (state.authExpired || !state.profile) return null;
   try {
     const st = await state.api.post(`/api/profiles/${state.profile.id}/playtime`, {
       seconds: clamp(seconds, 1, 300),
@@ -2947,6 +3137,10 @@ async function sendPlaytime(seconds = 5) {
     if (st && st.reached) openRestScreen("reached");
     return st;
   } catch (e) {
+    if (e && Number(e.status) === 401) {
+      handleAuthExpired({ source: "playtime", url: `/api/profiles/${state.profile.id}/playtime`, status: 401 });
+      return null;
+    }
     console.warn("[kids-island] playtime heartbeat failed", e && e.message);
     return null;
   }
@@ -2954,13 +3148,14 @@ async function sendPlaytime(seconds = 5) {
 
 function startPlaytime() {
   if (state.playTimer) clearInterval(state.playTimer);
+  if (state.authExpired) return;
   state.playAccum = 0;
   state.api.get(`/api/profiles/${state.profile.id}/playtime`).then((st) => {
     updatePlaytimeState(st);
     if (st && st.reached) openRestScreen("reached");
   }).catch(() => {});
   state.playTimer = setInterval(() => {
-    if (!state.ready || state.restOpen || document.visibilityState !== "visible") return;
+    if (state.authExpired || !state.ready || state.restOpen || document.visibilityState !== "visible") return;
     state.playAccum += 1;
     if (state.playAccum >= 5) {
       const sec = state.playAccum;
@@ -3045,6 +3240,7 @@ function bindUi() {
     if (state.voiceCall) state.voiceCall.resumeAudio();
   }, { passive: true });
   document.addEventListener("visibilitychange", () => {
+    if (state.authExpired) return;
     scheduleStateReport(true);
     if (document.visibilityState === "hidden") {
       stopEventPolling();
@@ -3232,6 +3428,15 @@ function bindUi() {
     }
   });
   dom.bootRetry.addEventListener("click", () => { if (!state.booting) boot(); });
+  if (dom.btnAuthRefresh) {
+    dom.btnAuthRefresh.addEventListener("click", () => {
+      if (typeof state.reloadHandler === "function") {
+        state.reloadHandler();
+      } else {
+        window.location.reload();
+      }
+    });
+  }
 
   window.addEventListener("message", (ev) => {
     const d = ev.data;
@@ -3369,6 +3574,10 @@ async function boot() {
     showBoot(false);
     state.ready = true;
     document.body.dataset.ready = "true";
+    if (state.pendingOpenLessons) {
+      state.pendingOpenLessons = false;
+      openLessonDrawer();
+    }
     startEventPolling();
     startAssistantWarmup();
     scheduleStateReport(true);
@@ -3426,6 +3635,11 @@ function publicState() {
     sseConnected: state.sseConnected,
     pollCount: state.pollCount,
     pollBackoffMs: state.pollBackoffMs,
+    authExpired: state.authExpired,
+    authExpiredCount: state.authExpiredCount,
+    authExpiredSource: state.authExpiredSource,
+    pendingOpenLessons: state.pendingOpenLessons,
+    lessonDrawerOpening: state.lessonDrawerOpening,
     sfxPlays: state.sfx.plays,
     sfxMix: state.sfx.getMixState(),
     openLayer: state.openLayer,
@@ -3467,6 +3681,10 @@ function publicState() {
   };
 }
 
+installAuthFetchGuard();
+state.api.setUnauthorizedHandler(({ path, status }) => {
+  handleAuthExpired({ source: "api_client", url: path || "", status: status || 401 });
+});
 setupStageAndSubtitles();
 bindUi();
 buildKeypad();
@@ -3489,5 +3707,6 @@ window.__kidsIsland = {
   assistantStatus: state.assistantStatus,
   wakeAssistant,
   toggleDiagPanel,
+  setReloadHandler: (fn) => { state.reloadHandler = typeof fn === "function" ? fn : null; },
 };
 boot();

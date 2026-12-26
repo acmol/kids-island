@@ -152,14 +152,16 @@ def test_life_math_all_four_modes_ipad_landscape_with_notify_stars_and_voice_gat
         assert_layout(page, 1024, 768, "shapes3d-ipad")
         _assert_iframe_no_overflow(fr1, "shapes3d-r1-ipad")
 
-        # 回合 1：点正方体/圆柱/球体做实验，选中圆柱+球体（先点正方体体验，再取消正方体，保留圆柱+球体）
+        # 回合 1：点正方体做实验（不自动勾选），再点圆柱/球体实验并通过独立勾选按钮选中圆柱+球体
         _click(fr1, "shape-card-cube")
         page.wait_for_timeout(150)
-        _click(fr1, "shape-card-cube")  # 取消选中
         _click(fr1, "shape-card-cylinder")
         page.wait_for_timeout(150)
+        _click(fr1, "shape-pick-toggle")
         _click(fr1, "shape-card-sphere")
-        page.wait_for_timeout(350)
+        page.wait_for_timeout(150)
+        _click(fr1, "shape-pick-toggle")
+        page.wait_for_timeout(300)
         shot(page, shots_dir, "794-01-shapes3d-ipad.png")
         _click(fr1, "lm-submit")
         page.wait_for_timeout(850)
@@ -168,11 +170,13 @@ def test_life_math_all_four_modes_ipad_landscape_with_notify_stars_and_voice_gat
         for sh in ("cube", "cuboid", "cylinder"):
             _click(fr1, f"shape-card-{sh}")
             page.wait_for_timeout(100)
+            _click(fr1, "shape-pick-toggle")
         _click(fr1, "lm-submit")
         page.wait_for_timeout(850)
 
         # 回合 3：四面滚动（球体）
         _click(fr1, "shape-card-sphere")
+        _click(fr1, "shape-pick-toggle")
         _click(fr1, "lm-submit")
         _wait(fr1, "lm-complete")
         page.wait_for_selector("#reward-pop.show", timeout=10000)

@@ -51,8 +51,33 @@ export function createLessonDrawerController({
     const sw = dom.lessonControls.querySelector('[data-testid="pack-switcher"]');
     const activeTab = sw && sw.querySelector(".pack-tab.active");
     if (!sw || !activeTab) return;
-    const targetLeft = Math.max(0, activeTab.offsetLeft - (sw.clientWidth - activeTab.offsetWidth) / 2);
-    sw.scrollLeft = targetLeft;
+    // 精确相对容器起点计算位置：若激活标签在 scrollLeft=0 时即可完整展示，保持左首标签完整贴左；
+    // 否则按整张标签左对齐滚动，避免左边界把前一张标签半截裁切（如裁成“蒙课”）。
+    const swRect = sw.getBoundingClientRect();
+    const tabRect = activeTab.getBoundingClientRect();
+    const activeLeft = Math.max(0, Math.round(tabRect.left - swRect.left + sw.scrollLeft));
+    const activeRight = activeLeft + Math.ceil(tabRect.width);
+    if (activeRight <= sw.clientWidth + 1) {
+      sw.scrollLeft = 0;
+      return;
+    }
+    const maxScroll = Math.max(0, sw.scrollWidth - sw.clientWidth);
+    if (activeLeft <= maxScroll) {
+      sw.scrollLeft = activeLeft;
+      return;
+    }
+    // 末位标签超右边界时，向前找第一张可使当前标签仍在视口内的完整标签左边界，避免左侧半截裁切
+    const tabs = Array.from(sw.querySelectorAll(".pack-tab"));
+    let chosen = maxScroll;
+    for (const t of tabs) {
+      const tr = t.getBoundingClientRect();
+      const tl = Math.max(0, Math.round(tr.left - swRect.left + sw.scrollLeft));
+      if (tl + sw.clientWidth >= activeRight - 1 && tl <= maxScroll) {
+        chosen = tl;
+        break;
+      }
+    }
+    sw.scrollLeft = chosen;
   }
 
   async function openHanziGradesView(gradeId = null) {

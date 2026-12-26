@@ -1750,7 +1750,7 @@ function setupStageAndSubtitles() {
 function showWelcomeCompanion() {
   state.stage.show({ op: "stage.show", kind: "companion", scene: "island" }, { local: true, title: "波波" });
   state.subtitle.speak({
-    text: "你好呀，我是波波！点一点右上角的「选课」，挑一个喜欢的冒险吧！",
+    text: "你好呀，我是波波！直接点画面里的推荐冒险就能马上开玩，也可以点右上角「选课」逛更多课程哦！",
     mood: "happy",
   }, { local: true, silent: true });
 }

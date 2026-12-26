@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "description": "小小AI启蒙岛体验质量防线已知在途债务账本（目标 #924，参照 supai #915 模式）。默认模式下仅允许债务减少、严禁任何新增债务；当 #922 合入修复对应 6 项现网体验 Bug 后，债务归零并可切换 --strict-no-debt 锁死零债务。",
+  "baseline_commit": "8859a130ba1cba78e21beb9d74844588aab443cd",
+  "tracked_goal": "#922",
+  "rules": {
+    "E1_NO_EARLY_AGE_IPA": [
+      {
+        "id": "E1:data:courses/english/course-pack.json:en-k34-rhyme-animals",
+        "max_count": 5,
+        "owner_goal": "#922",
+        "reason": "BUG-04：3-4 岁 K 小班启蒙课 en-k34-rhyme-animals 含 5 处国际音标（如 /həˈləʊ/）"
+      },
+      {
+        "id": "E1:data:courses/english/course-pack.json:en-k45-alpha-ag",
+        "max_count": 7,
+        "owner_goal": "#922",
+        "reason": "BUG-04 同类隐患：4-5 岁 K 中班字母课 en-k45-alpha-ag 含 7 处国际音标"
+      },
+      {
+        "id": "E1:data:courses/english/course-pack.json:en-k45-alpha-hn",
+        "max_count": 7,
+        "owner_goal": "#922",
+        "reason": "BUG-04 同类隐患：4-5 岁 K 中班字母课 en-k45-alpha-hn 含 7 处国际音标"
+      },
+      {
+        "id": "E1:data:courses/english/course-pack.json:en-k45-alpha-ou",
+        "max_count": 7,
+        "owner_goal": "#922",
+        "reason": "BUG-04 同类隐患：4-5 岁 K 中班字母课 en-k45-alpha-ou 含 7 处国际音标"
+      },
+      {
+        "id": "E1:data:courses/english/course-pack.json:en-k45-alpha-vz",
+        "max_count": 5,
+        "owner_goal": "#922",
+        "reason": "BUG-04 同类隐患：4-5 岁 K 中班字母课 en-k45-alpha-vz 含 5 处国际音标"
+      },
+      {
+        "id": "E1:template:templates_src/english_phonics_lab.src.html:missing_early_age_ipa_guard",
+        "max_count": 1,
+        "owner_goal": "#922",
+        "reason": "BUG-04：english_phonics_lab.src.html 无条件渲染 c.ipa，缺少低龄段隐藏国际音标守卫"
+      }
+    ],
+    "E2_NO_ANSWER_SPOILER": [
+      {
+        "id": "E2:subtitle:courses/island/course-pack.json:island-count",
+        "max_count": 1,
+        "owner_goal": "#922",
+        "reason": "BUG-01：首页第 1 卡 island-count（stage_count）字幕“小恐龙藏了 5 颗蛋”直接剧透答案 count=5"
+      }
+    ],
+    "E3_BLOCK_MAZE_HINT_CONSISTENCY": [
+      {
+        "id": "E3:template:templates_src/block_maze.src.html:par_blocks_mentions_repeat_without_allow_check",
+        "max_count": 1,
+        "owner_goal": "#922",
+        "reason": "BUG-02：block_maze.src.html:2366 else if (lv.parBlocks) 未校验 lv.allow 含 repeat 即输出“用“重复”积木不超过…”，波及 12 个无 repeat 关卡"
+      }
+    ],
+    "E4_SRCDOC_FONT_CORS_AND_401_GUARD": [],
+    "E5_MOBILE_VIEWPORT_CSS_AND_CLIP_STATIC": [
+      {
+        "id": "E5:css:templates_src/hanzi_grade.src.html:hg_pocket_nowrap_overflow",
+        "max_count": 1,
+        "owner_goal": "#922",
+        "reason": "BUG-03：hanzi_grade.src.html @media(max-width:720px) 对 .hg-pocket 设 flex-wrap:nowrap;overflow-x:auto，导致 390px 竖屏第 8 字“土”右裁切 17px"
+      },
+      {
+        "id": "E5:js:frontend/js/lesson-drawer.js:pack_switcher_center_clips_left_tab",
+        "max_count": 1,
+        "owner_goal": "#922",
+        "reason": "BUG-06：lesson-drawer.js scrollActivePackTabIntoView 无条件居中当前 Tab 将左侧相邻 Tab 推至左边界外半截裁切"
+      }
+    ],
+    "E6_TEMPLATE_INTERACTION_SAFETY": [
+      {
+        "id": "E6:template:templates_src/life_math_studio.src.html:shapes3d_experiment_pick_coupled",
+        "max_count": 1,
+        "owner_goal": "#922",
+        "reason": "BUG-05：life_math_studio.src.html lab_roll_stack 点击立体图形卡片同时触发 runExperiment 与 picked[sh] = !picked[sh]"
+      },
+      {
+        "id": "E6:frontend:frontend/app.js:welcome_caption_contradicts_quick_play",
+        "max_count": 1,
+        "owner_goal": "#922",
+        "reason": "BUG-06：app.js showWelcomeCompanion 仍仅提示“点一点右上角的「选课」”，与首页已展示的快速开玩推荐卡指引矛盾"
+      }
+    ]
+  }
+}

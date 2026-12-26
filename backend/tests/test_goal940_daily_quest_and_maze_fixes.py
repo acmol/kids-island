@@ -357,25 +357,94 @@ def test_p2_5_older_grade_profile_remains_supported(tmp_path: Path):
 
 
 def test_security_auth_validation_and_anti_spoof_for_goal940(tmp_path: Path):
-    """安全验证：跨 owner 越权被拒、非法 pack_id 注入被拒、AI 演示/伪造 is_wrong_review 错槽提交不得误标完成。"""
-    client, _ = _mk_app(tmp_path)
+    """安全验证（按路由逐项）：
+    1. 未授权访问（allow_local_owner=False 且无会话/鉴权头）返回 401；
+    2. GET /daily-quest 与 POST /daily-quest/reroll 传入路径穿越/SQL 注入/未知 pack_id 精确返回 404 且无堆栈、DB 零写入；
+    3. 跨 owner 越权访问 GET /daily-quest、POST /daily-quest/reroll、POST /lesson-result 精确返回 404，响应不泄露档案/关卡信息且 DB 零写入/零篡改；
+    4. AI 演示（play_mode=demo）与错课伪造 is_wrong_review=True 均无法点亮槽 0。
+    """
+    client, db_path = _mk_app(tmp_path)
     pid_a = _mk_profile(client, HDR_A, "甲宝宝")
     _mk_profile(client, HDR_B, "乙宝宝")
 
-    # 1. 非法/注入式 pack_id 必须返回 404/422，不得泄露异常堆栈
-    for bad_pack in ("../etc/passwd", "age-4-5' OR 1=1--", "nonexistent-pack"):
-        r = client.get(f"/api/profiles/{pid_a}/daily-quest", params={"pack_id": bad_pack}, headers=HDR_A)
-        assert r.status_code in (404, 422), f"非法 pack_id={bad_pack!r} 应被拒: {r.status_code} {r.text}"
-        assert "Traceback" not in r.text
+    # 0. 未授权访问（关闭 allow_local_owner 时无认证头精确返回 401）
+    strict_settings = Settings(
+        db_path=tmp_path / "strict_auth.db",
+        courses_dir=REPO_ROOT / "courses",
+        templates_dir=REPO_ROOT / "templates",
+        media_dir=REPO_ROOT / "media",
+        frontend_dir=REPO_ROOT / "frontend",
+        secret="goal940-strict-secret",
+        allow_local_owner=False,
+        ai_provider="none",
+    )
+    strict_client = TestClient(create_app(strict_settings))
+    for method, url, payload in (
+        ("GET", f"/api/profiles/{pid_a}/daily-quest", None),
+        ("POST", f"/api/profiles/{pid_a}/daily-quest/reroll", {"slot_index": 0}),
+        ("POST", f"/api/profiles/{pid_a}/lesson-result", {"lesson_id": "w01-math-count", "pack_id": "age-4-5", "score": 100, "attempts": 3, "wrong_count": 0, "duration_sec": 20}),
+    ):
+        resp = strict_client.request(method, url, json=payload)
+        assert resp.status_code == 401, f"未授权 {method} {url} 应返回 401: {resp.status_code} {resp.text}"
+        assert "Traceback" not in resp.text
 
-    # 2. 跨 owner 越权访问每日探险、换一换、提交答题结果全部拒绝
-    assert client.get(f"/api/profiles/{pid_a}/daily-quest", headers=HDR_B).status_code in (403, 404)
-    assert client.post(f"/api/profiles/{pid_a}/daily-quest/reroll", json={"slot_index": 0}, headers=HDR_B).status_code in (403, 404)
-    assert client.post(
+    # 1. GET /daily-quest 与 POST /daily-quest/reroll 非法/注入式 pack_id 必须精确返回 404，无堆栈且不写入 daily_quests
+    for bad_pack in ("../etc/passwd", "age-4-5' OR 1=1--", "nonexistent-pack"):
+        r_get = client.get(f"/api/profiles/{pid_a}/daily-quest", params={"pack_id": bad_pack}, headers=HDR_A)
+        assert r_get.status_code == 404, f"GET 非法 pack_id={bad_pack!r} 应返回 404: {r_get.status_code} {r_get.text}"
+        assert "Traceback" not in r_get.text and "slots" not in r_get.text
+
+        r_reroll = client.post(
+            f"/api/profiles/{pid_a}/daily-quest/reroll",
+            json={"slot_index": 0, "pack_id": bad_pack},
+            headers=HDR_A,
+        )
+        assert r_reroll.status_code == 404, f"POST reroll 非法 pack_id={bad_pack!r} 应返回 404: {r_reroll.status_code} {r_reroll.text}"
+        assert "Traceback" not in r_reroll.text and "slots" not in r_reroll.text
+
+    # 校验非法 pack_id 期间对 daily_quests 零写入
+    conn = db.connect(db_path)
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM daily_quests WHERE profile_id=?", (pid_a,)).fetchone()[0] == 0
+    finally:
+        conn.close()
+
+    # 先为 Owner A 正常生成今日探险，记录原始快照用于核验跨 owner 零篡改
+    dq_before = client.get(f"/api/profiles/{pid_a}/daily-quest", headers=HDR_A)
+    assert dq_before.status_code == 200
+    slots_before = [s["lesson_id"] for s in dq_before.json()["slots"]]
+
+    # 2. 跨 owner 越权访问三接口必须精确返回 404，响应不得泄露任何业务字段，且 DB 零写入/零篡改
+    r_cross_get = client.get(f"/api/profiles/{pid_a}/daily-quest", headers=HDR_B)
+    assert r_cross_get.status_code == 404
+    assert "甲宝宝" not in r_cross_get.text and "slots" not in r_cross_get.text and slots_before[0] not in r_cross_get.text
+
+    r_cross_reroll = client.post(
+        f"/api/profiles/{pid_a}/daily-quest/reroll",
+        json={"slot_index": 0, "pack_id": "age-4-5"},
+        headers=HDR_B,
+    )
+    assert r_cross_reroll.status_code == 404
+    assert "slots" not in r_cross_reroll.text
+
+    r_cross_result = client.post(
         f"/api/profiles/{pid_a}/lesson-result",
         json={"lesson_id": "w01-math-count", "pack_id": "age-4-5", "score": 100, "attempts": 3, "wrong_count": 0, "duration_sec": 20},
         headers=HDR_B,
-    ).status_code in (403, 404)
+    )
+    assert r_cross_result.status_code == 404
+    assert "daily_quest" not in r_cross_result.text
+
+    # 核验数据库对 Owner A 零写入/零篡改
+    conn = db.connect(db_path)
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM results WHERE profile_id=?", (pid_a,)).fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM wrong_items WHERE profile_id=?", (pid_a,)).fetchone()[0] == 0
+        row_dq = conn.execute("SELECT slots_json, completed_slots FROM daily_quests WHERE profile_id=?", (pid_a,)).fetchone()
+        assert [s["lesson_id"] for s in json.loads(row_dq["slots_json"])] == slots_before
+        assert json.loads(row_dq["completed_slots"]) == []
+    finally:
+        conn.close()
 
     # 3. 制造一条槽 0 错题变式关，随后尝试用 demo/AI 污点局或错课伪造 is_wrong_review=True -> 均不得点亮槽 0
     client.post(

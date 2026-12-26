@@ -1,4 +1,4 @@
-const CACHE = "kids-island-shell-v19";
+const CACHE = "kids-island-shell-v20";
 
 // 仅预缓存站点最精简基础外壳（严禁在此放入课程课件、模板、音视频、大图标或玩法专用模块）
 const SHELL = [
@@ -26,6 +26,7 @@ const SHELL = [
 
 // 玩法专用按需模块：严禁在 install 期提前下载，仅在进入对应课件触发按需 import 后做运行时缓存
 const ON_DEMAND_LESSON_MODULES = new Set([
+  "/js/sdk-context.js",
   "/js/speak-voice-router.js",
   "/js/game-finish-bridge.js",
   "/js/platform-tts.js",

@@ -217,7 +217,7 @@ export function validateGameMessage(raw, { expectedNonce = null } = {}) {
  */
 export function formatGameFinishSummary(record) {
   const typeLabel = record.source_type === "html_sandbox" ? "AI现场小游戏" : "内置小游戏";
-  const name = cleanText(record.game_name, 48) || (record.source_type === "html_sandbox" ? "互动小游戏" : "闯关小游戏");
+  const name = cleanText(record.game_name, 28) || (record.source_type === "html_sandbox" ? "互动小游戏" : "闯关小游戏");
   let outcome = record.cleared ? "已通关" : (REASON_LABELS[record.reason] || "未通关");
   if (!record.cleared && record.reason && record.reason !== "failed" && REASON_LABELS[record.reason]) {
     outcome = `未通关(${REASON_LABELS[record.reason]})`;
@@ -237,9 +237,9 @@ export function formatGameFinishSummary(record) {
     parts.push(`耗时${record.duration_sec}秒`);
   }
   if (record.note) {
-    parts.push(cleanText(record.note, 48));
+    parts.push(cleanText(record.note, 28));
   }
-  return parts.join("｜").slice(0, 240);
+  return parts.join("｜").slice(0, 120);
 }
 
 /**

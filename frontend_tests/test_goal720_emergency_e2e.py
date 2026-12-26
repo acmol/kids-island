@@ -241,10 +241,11 @@ def test_goal720_open_lesson_accounting_contracts_say_and_voice_safety(director_
         assert q_nav["ok"] is True
         _wait_eval(page, "window.__kidsIsland.getState().stage.template === 'block_maze'")
 
-        # 5. N-10 字幕与状态快照防御性剥离 [say] / 【say】
+        # 5. N-10 字幕与后端状态快照防御性剥离 [say] / 【say】（且目标 #917 精简 SDK Push 不再携带冗长 subtitle_text）
         page.evaluate("() => window.__sdkOpts.onTranscript({role: 'assistant', text: '[say]小朋友你好呀！'})")
         assert page.locator('[data-testid="subtitle-text"]').inner_text().strip() == "小朋友你好呀！"
-        assert page.evaluate("() => window.__sdkOpts.getState().subtitle_text") == "小朋友你好呀！"
+        assert page.evaluate("() => window.__kidsIsland.getState().subtitle.text") == "小朋友你好呀！"
+        assert "subtitle_text" not in page.evaluate("() => window.__sdkOpts.getState()")
 
         push_command(page, {"op": "subtitle.speak", "text": "[say] 【say】我们一起继续冒险吧！", "mood": "happy"})
         _wait_eval(page, "document.querySelector('[data-testid=\"subtitle-text\"]').textContent.includes('一起继续冒险吧')")

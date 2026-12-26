@@ -1,11 +1,4 @@
-/**
- * 状态注入桥前端模块（Program -> AI，对齐 architecture §4.2 与平台 #699）。
- *
- * 1. 每标签页维护独立 sessionStorage client_id，上报 visibility 与 voice_active 参与多端仲裁。
- * 2. 定期（默认 120s）/ 切页 / 可见性变化时静默同步 <8KB 结构化前端/HTML 状态，绝不打断孩子游玩。
- * 3. 维护最近 3 步操作队列与 20 秒停顿无操作自动检测（黄金触发 ②）。
- * 4. 仅在服务端显式下发 capture_snapshot 时按需抓拍单张压缩脱敏图（绝不高频截图、绝不拍家长锁）。
- */
+/** 状态注入桥前端模块（Program -> AI，负责 <8KB 后端 Pull 快照与按需脱敏截图）。 */
 
 import { stripSayPrefix } from "./audio.js";
 

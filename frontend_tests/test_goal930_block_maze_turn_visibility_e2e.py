@@ -21,10 +21,11 @@ from __future__ import annotations
 import json
 import os
 import re
+import struct
+import zlib
 from pathlib import Path
 
 import pytest
-from PIL import Image
 
 from conftest import (
     active_frame,
@@ -74,12 +75,64 @@ def _parse_rgb_tuples(css_text: str) -> list[tuple[int, int, int]]:
     return out
 
 
+def _decode_png_rgb(png_path: Path) -> tuple[int, int, list[tuple[int, int, int]]]:
+    """零第三方依赖纯标准库解码 8-bit Truecolor/RGBA PNG 像素（兼容无 Pillow 的 CI 环境）。"""
+    data = png_path.read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", f"非法 PNG 头: {png_path}"
+    pos = 8
+    w = h = bit_depth = color_type = 0
+    idat = bytearray()
+    while pos < len(data):
+        length, ctype = struct.unpack(">I4s", data[pos : pos + 8])
+        chunk = data[pos + 8 : pos + 8 + length]
+        pos += 12 + length
+        if ctype == b"IHDR":
+            w, h, bit_depth, color_type = struct.unpack(">IIBB", chunk[:10])
+        elif ctype == b"IDAT":
+            idat.extend(chunk)
+        elif ctype == b"IEND":
+            break
+    assert bit_depth == 8 and color_type in (2, 6), f"不支持的 PNG 格式: depth={bit_depth} color={color_type}"
+    bpp = 3 if color_type == 2 else 4
+    stride = w * bpp
+    raw = zlib.decompress(bytes(idat))
+    recon = bytearray(h * stride)
+    for y in range(h):
+        ftype = raw[y * (stride + 1)]
+        row = raw[y * (stride + 1) + 1 : (y + 1) * (stride + 1)]
+        off = y * stride
+        prev_off = (y - 1) * stride
+        for x in range(stride):
+            a = recon[off + x - bpp] if x >= bpp else 0
+            b = recon[prev_off + x] if y > 0 else 0
+            c = recon[prev_off + x - bpp] if (y > 0 and x >= bpp) else 0
+            v = row[x]
+            if ftype == 1:
+                v = (v + a) & 0xFF
+            elif ftype == 2:
+                v = (v + b) & 0xFF
+            elif ftype == 3:
+                v = (v + ((a + b) >> 1)) & 0xFF
+            elif ftype == 4:
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                v = (v + pr) & 0xFF
+            recon[off + x] = v
+    pixels: list[tuple[int, int, int]] = []
+    for y in range(h):
+        off = y * stride
+        for x in range(w):
+            i = off + x * bpp
+            pixels.append((recon[i], recon[i + 1], recon[i + 2]))
+    return w, h, pixels
+
+
 def _button_pixel_contrast_ratio(png_path: Path) -> dict:
-    im = Image.open(png_path).convert("RGB")
-    w, h = im.size
-    box = (int(w * 0.12), int(h * 0.14), int(w * 0.88), int(h * 0.82))
-    crop = im.crop(box)
-    pixels = list(crop.get_flattened_data()) if hasattr(crop, "get_flattened_data") else list(crop.getdata())
+    w, h, all_px = _decode_png_rgb(png_path)
+    x0, x1 = int(w * 0.12), int(w * 0.88)
+    y0, y1 = int(h * 0.14), int(h * 0.82)
+    pixels = [all_px[y * w + x] for y in range(y0, y1) for x in range(x0, x1)]
     rs = sorted(p[0] for p in pixels)
     gs = sorted(p[1] for p in pixels)
     bs = sorted(p[2] for p in pixels)

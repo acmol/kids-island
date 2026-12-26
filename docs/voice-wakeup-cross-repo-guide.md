@@ -150,3 +150,60 @@
 3. **测试环境与数据零污染铁律重申**：
    - 任何时候跑启蒙岛测试或 `#865` 探针，**目标站只能是 `https://kids-island.tonglu.ai/`**；**严禁使用 `test.simishu.ai` 或调用 `acquire_test_env`**，严禁重启同路主平台；任何试玩写入必须使用临时测试档并在测后清理，保证 `/data/kids.db` 属主正式档 `id=1` 零污染。
 
+---
+
+## 七、三期深度复盘（#949）：为何 #878/#944 与 7/7 探针仍漏出 #947？
+
+> **触发背景**：在 `#878`（一期反思）与 `#944`（二期反思，2026-12-26 16:04Z 闭环）均已完成、且 `#865` 语音探针持续 **7/7 全绿**的情况下，2026-12-26 22:03Z（2026-12-27 06:03 CST）在属主真实设备（`HUAWEI SCA-AL00`，Android 16 / `SupaiApp/0.6.40-call` / `apk-v53`）上仍爆发严重故障 **#947**（第 1 轮收到「你好呀。」后，22:04:21.09Z 起持续 67.3 秒后端 0 字节上行收音，且属主完全听不到助手回复声音）。近 14 天 `voice_site_wakeup` 域累计故障达 **6 次**（`#707/#812/#837/#847/#939/#947`），触发三期反思 `#949`。
+
+### 7.1 三维度结构性盲区对比（为何 7/7 探针全绿仍掩盖真实体验归零）
+
+| 维度 | 线上真实设备现场（`#947` 22:03–22:05Z） | `#865` 无头探针（`probe-result.json` 7/7 绿）与 `#878/#944` 已有测试 | 结构性盲区本质 |
+|---|---|---|---|
+| **维度一：真实设备 / Android WebView 原生桥 vs 无头 Chromium fake media stream** | `HUAWEI SCA-AL00` Android APK WebView 走 `capture_mode="native_audio_record"` + `ws_transport="direct_ws_bridge"` + `tts_format="adpcm_ima"`；切后台时 APK `DirectPostBridge` 触发 `SupaiNativeAudio` `mic_stopped("activity_pause")` 停掉原生 `AudioRecord` | 无头桌面 Chromium 始终走 `androidWebView: false`、`captureMode: "worklet"`、`wsTransport: "native_ws"`、`ttsFormat: "pcm_s16le"`，麦克风为 `--use-fake-device-for-media-stream` 永不断流的合成轨，且 `--autoplay-policy=no-user-gesture-required` 让 `AudioContext` 永远 `running` | 无头探针压根未经过 `SupaiNativeAudio` 原生采音桥、ADPCM 解码路径与严苛 autoplay / `AudioContext suspended` 恢复路径 |
+| **维度二：长对话中途断流 / 切后台 / 半双工切换 vs 单轮短探针** | 第 1 轮（`22:04:09–22:04:19Z`）满速 32,000 B/s 正常；`22:04:21.09Z` 短暂 `visibilitychange(hidden -> visible)`（仅 1.005 秒）后 `trackReadyState` 永久变 `"ended"`、上行帧停留在 280 帧不再增长；`site-sdk.js` 仅在开场查 `uplinkFrames === 0`，启蒙岛 `_pollVoiceHealth()` 同样只查 `uplinkFrames === 0`，两者一起把后续 67.3 秒彻底漏掉 | 探针只发单轮 `zh_loopback_turn.wav` 拿回 1 段回复就结束，从未模拟通话中途 `visibilitychange` / `mic_stopped` / `track.onended` / `uplinkFrames` 停涨，也未验证本地播报 `onended` 丢失后半双工 `UplinkGate` 静音门控是否能被看门狗超时释放 | 「开场能通（第 1 轮 OK）」≠「全程在线（第 2..N 轮不死）」；所有既有看门狗只防“开场 0 帧”，不防“中途死亡” |
+| **维度三：跨仓契约漂移（主平台 SDK/APK ↔ 启蒙岛桥接与状态机）** | 主平台 `site-sdk.js` 在 `AudioContext.state === "suspended"` 下仍继续调 `source.start(at)` 并上报 `client_timing (play_delay_ms=84, jitter_lead_ms=80)` 误导服务端以为已出声；APK `onPause` 停麦后 `onResume` 未发 `activity_resumed`；启蒙岛 `voice.js` 仍残留 `#944` 遗留的 `ws.onopen` 假绿灯与 `401` 错归 `local_fallback`；同时启蒙岛首屏静态外壳已涨至 149.8 KB 紧逼 160 KB 红线（`#947` PR #72 甚至被迫删注释腾字节） | 两仓各自 mock 对方协议边界：主平台单测不验证启蒙岛状态条消费字段，启蒙岛 E2E 仅用手工 stub 对象；首屏 160 KB 预算只放在 15 分钟 Playwright E2E 里事后报错，缺少 1 秒级静态前置预算守卫 | 跨仓协议字段与状态语义缺少机器可读的契约守卫，导致“前端报绿、服务端收假 timing、用户听不到声音”三方失真 |
+
+### 7.2 `#947` 引入 Commit 与全仓同构盲区收口清单
+
+- **主平台侧引入 Commit（`#662` 核验）**：`51094521f33f41595155b686f4c477d162bf4fd6`（`acmol/supai` **PR #1464**，`feat(#867): Android APK 托管站语音通话接入原生 AudioRecord 16kHz 采音桥`，`2026-12-25 01:42:47Z` 合入，`2026-12-25 05:21:17Z` 随部署 `#178` / `apk-v46` 首次上线，严格早于 `2026-12-26 22:04Z` 案发）。主平台修复落于 `acmol/supai#1529`（APK `activity_resumed` + `site-sdk.js` 原生麦重连与 `midCallWatchdog` + `AudioContext suspended` 禁误报 + 服务端 `vcall.uplink_stalled`），启蒙岛运行时修复落于 `acmol/kids-island#72`（`_pollVoiceHealth()` 监测 `trackReadyState === "ended"` 与 `uplink_stalled_midcall` + `V7` 守卫）。
+- **三期 `#949` 排查并收口的站点侧遗留同构盲区（与 PR `#72` 零冲突）**：
+  1. **`frontend/js/voice.js` `ws.onopen` 假绿灯与缺少 `ready`/`error`/`bye` 帧处理**：`#944` 唯一遗留债务 `V1:ws_onopen_fake_live:frontend/js/voice.js` 已彻底收口——`ws.onopen` 仅置 `mode="connecting", callActive=false`，收到服务端 `ready` 帧才置 `tonglu_vcall / callActive=true`，收到 `error` 帧立即关连并转 `voice_error`。
+  2. **`frontend/js/voice.js` HTTP `401` 鉴权失效错归 `local_fallback`**：`probeAndConnect()` 与 `_connectTongluVcall()` 现显式将 HTTP `401` 分类为 `mode="auth_expired"`（`fallbackReason="platform_http_401"`），将 `403` 分类为 `mode="voice_error"`，与 `supai-sdk-bridge.js` 保持一致。
+  3. **`tools/voice_wakeup_baseline.json` 历史债务彻底归零**：9 项二期历史债务（8 项 `#939` + 1 项 `#939-followup`）全部清空归零，CI `backend-tests.yml` 已将二期守卫升级为 `--strict-no-debt` 严格零债务门禁。
+  4. **首屏 160 KB 传输预算静态前置预警缺位**：实测首屏静态壳 gzip 已达 ~150 KB（叠加动态 API 仅余 <3 KB 空间），新增 `V9` 静态预算门禁在 1 秒内提前预警并硬拦截超标与违规静态 import。
+
+---
+
+## 八、三期新增 4 条防复发硬契约（第 10～13 条）
+
+### 10. 通话全生命周期保活与中段断流零假绿灯契约
+- 语音健康监控（`site-sdk.js` 与 `supai-sdk-bridge.js`）绝不得仅在开场检测 `uplinkFrames === 0`：通话进入 `uplinkFrames > 0` 后，必须持续监测 `trackReadyState === "ended"`、`uplink_stalled_midcall`（帧增量停滞）与 `diag.uplinkStalled`；发生 `activity_pause` 等可恢复暂停切回前台时必须自动恢复采音并同步 `AudioContext.resume()`；无法恢复时顶部按钮必须立即摘掉绿灯并切明确可恢复提示态。
+- `frontend/js/voice.js` 必须遵守「先收到服务端 `ready` 再亮绿灯」原则，显式处理 `error`/`bye` 帧与 HTTP `401 -> auth_expired`，由 `tools/check_voice_wakeup_v3_guardrails.py` 规则 `V8` 永久锁定。
+
+### 11. 首屏 160 KB 弱网传输静态前置预算契约
+- 任何涉及 `frontend/index.html`、`frontend/styles.css`、`frontend/app.js` 及其顶层静态 import 闭包的改动，必须通过 `tools/check_voice_wakeup_v3_guardrails.py` 规则 `V9`：
+  - 静态外壳 gzip 线上传输硬上限 **`154 KB`**（为首屏动态 API 预留 ≥ 6 KB，确保真实 1 Mbps 首屏严格 `< 160 KB`）；
+  - 达到 **`148 KB`** 时立即输出 `[WARN]` 预警与 Top 文件体积占比；
+  - 严禁首屏静态 import 懒加载按需模块（`speak-voice-router.js`、`game-finish-bridge.js`、`sdk-context.js`、`platform-tts.js`、`parent-report.js`）。
+
+### 12. 半双工静音门控看门狗自愈与配对释放契约
+- `AudioArbiter` 必须对每一次本地播报挂接强超时看门狗 `_watchdogTimer`，超时自动触发 `watchdog_timeout` → `_finalizeLocalSpeech` → `onLocalSpeechChange("end", ...)` 释放 `UplinkGate`，确保 `onended` 丢失时绝不永久静音上行麦；
+- `UplinkGate.reconcile()` 在 `reasons.size === 0` 且底层 `actual === true` 时必须强制执行 `applyUplinkPause(false)`；`app.js` 对 `web_tts` 门控必须配对 `release` 且在 `pagehide` 兜底释放，由规则 `V10` 锁定。
+
+### 13. 跨仓协议字段对齐与零基线债契约
+- `SupaiSdkBridge`、`VoiceCallClient`、`VoiceCompanion` 与主平台 `site-sdk.js` 之间的状态集合（`CONNECTED_VOICE_STATES` / `SDK_CONNECTED_STATES`）、标准 `hello` 握手帧字段（`type/client_source/audio/tts.formats`）、诊断核心字段（`audioSuspended/ctxState/uplinkFrames/uplinkPaused`）以及降级态映射（`audioSuspended -> audio_suspended`、`uplinkStalled -> no_audio`、`slowConnect -> slow_connect`）受规则 `V11` 强校验；
+- `tools/voice_wakeup_baseline.json` 必须保持 **0 条未清债务**（规则 `V12` + `check_voice_wakeup_guardrails.py --strict-no-debt`），杜绝“债表长期挂账沦为摆设”。
+
+---
+
+## 九、#865 探针升级矩阵与三期复盘验收检查清单
+
+每次涉及语音通话 / `site-sdk.js` / Android WebView 原生桥 / 启蒙岛语音桥接的改动，除传统 7/7 活体探针外，必须逐项核对以下升级防线：
+1. **单轮活体 → 中途切后台复音回归**：覆盖第 1 轮收音 → `visibilitychange(hidden)` + `mic_stopped("activity_pause")` → `visibilitychange(visible)`/`supai:activity-resumed` → 第 2 轮帧增量 `> 0` 且 `trackReadyState === "live"`（见主平台 `site_voice_e2e_probe.py` 新增 `midcall_uplink_resume` 检查与启蒙岛 `test_goal947_*` / `test_goal949_*`）；
+2. **下行真出声校验（防 `AudioContext suspended` 假 timing）**：确认 `AudioContext.state === "running"` 且非 `running` 态严禁向服务端误报 `client_timing`；
+3. **两级静态门禁必跑**：`python tools/check_voice_wakeup_guardrails.py --strict-no-debt` 与 `python tools/check_voice_wakeup_v3_guardrails.py`（均纳入 `.github/workflows/backend-tests.yml`）；
+4. **首屏预算红线**：静态壳 wire `<= 154 KB` 且 `frontend_tests/test_lazy_loading_1mbps_e2e.py` 首屏 `< 160 KB` 通过；
+5. **物理真机硬件路由边界如实留痕**：无头容器无法替代华为等真机实体麦克风/听筒硬件路由测试，发版后由真机复核时须重点核查 APK `SupaiSiteMic` `AudioManager` 路由与音量快照及 `vcall.uplink_stalled` 服务端日志。
+
+

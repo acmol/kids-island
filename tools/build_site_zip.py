@@ -91,6 +91,9 @@ def validate_release_manifest(manifest: dict) -> list[str]:
             errors.append("agent.system_prompt 不能为空")
         elif len(prompt) > 4000:
             errors.append(f"agent.system_prompt 超长 ({len(prompt)} > 4000)")
+        hint = str(agent.get("state_summary_hint") or "")
+        if len(hint) > 500:
+            errors.append(f"agent.state_summary_hint 超长 ({len(hint)} > 500)")
 
     site_agent = manifest.get("site_agent")
     if not isinstance(site_agent, dict):

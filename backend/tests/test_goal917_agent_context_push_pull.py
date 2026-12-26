@@ -89,7 +89,7 @@ def test_system_prompt_and_state_summary_hint_aligned_and_bounded(tmp_path: Path
     hint_agent = str(site["agent"].get("state_summary_hint") or "").strip()
     hint_site = str(site["site_agent"].get("state_summary_hint") or "").strip()
     assert hint_agent and hint_agent == hint_site, "agent 与 site_agent 必须配置一致的 state_summary_hint"
-    assert len(hint_agent) <= 1500, f"state_summary_hint 过长: {len(hint_agent)}"
+    assert len(hint_agent) <= 500, f"state_summary_hint 超过平台 500 字符硬上限: {len(hint_agent)}"
     for field_name in ("stage", "lesson_id", "lesson_title", "template", "layer", "get_stage_state", "list_lessons", "suggested_speech", "[say]"):
         assert field_name in hint_agent, f"state_summary_hint 缺少关键说明: {field_name}"
 

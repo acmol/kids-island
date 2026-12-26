@@ -180,16 +180,35 @@ def test_real_repo_strict_mode_matches_baseline_contract():
 
 
 def test_clean_repo_passes_strict_no_debt_and_retires_all_baseline_debts(tmp_path: Path):
-    """干净仓库（标准带 audio+tts.formats 握手且零假绿灯）在 --strict-no-debt 下严格 0 债务，全部基线转为 retired。"""
+    """干净仓库（标准带 audio+tts.formats 握手且零假绿灯）在 --strict-no-debt 下严格 0 债务，且历史基线项自动转为 retired。"""
     repo = _make_clean_mini_repo(tmp_path)
     strict_res = guard.evaluate_guardrails(repo, baseline_path=BASELINE_PATH, strict_no_debt=True)
     assert strict_res["ok"] is True, f"干净仓库未通过 strict 模式：{strict_res['blocking']}"
     assert strict_res["summary"]["blocking_count"] == 0
 
-    base_res = guard.evaluate_guardrails(repo, baseline_path=BASELINE_PATH, strict_no_debt=False)
+    # 用内联临时基线验证 retired_debt 机制（生产 voice_wakeup_baseline.json 已于 #949 正式清零）
+    synthetic_bl = tmp_path / "synthetic_baseline.json"
+    synthetic_bl.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "rules": {
+                    "V1_NO_LEGACY_WS_HELLO_HANDSHAKE": [
+                        {"id": "V1:ws_onopen_fake_live:frontend/js/voice.js", "max_count": 1, "owner_goal": "#939-followup"}
+                    ],
+                    "V4_NO_DUPLICATE_WAKE_BUTTON_TALK_LAYER": [
+                        {"id": "V4:duplicate_button_text:frontend/index.html:重新叫醒小助手", "max_count": 2, "owner_goal": "#939"}
+                    ],
+                },
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    base_res = guard.evaluate_guardrails(repo, baseline_path=synthetic_bl, strict_no_debt=False)
     assert base_res["ok"] is True
     assert base_res["summary"]["tracked_debt_count"] == 0
-    assert base_res["summary"]["retired_debt_count"] == 9
+    assert base_res["summary"]["retired_debt_count"] == 2
 
 
 def test_mutation_v1_legacy_ws_hello_and_onopen_fake_live_killed(tmp_path: Path):
@@ -319,7 +338,7 @@ function renderCallButton(vs) {
 
 def test_baseline_debt_expansion_and_cli_and_ci_wiring(tmp_path: Path):
     """验证基线不扩张、CLI 退出码/JSON 输出与 backend-tests.yml CI 接线。"""
-    # 1. 基线不扩张：若 #talk-layer 出现 3 个「重新叫醒小助手」（超 max_count=2）必须阻断
+    # 1. 基线不扩张：若 #talk-layer 出现 3 个「重新叫醒小助手」（超基线 max_count=2）必须以 debt_expanded 阻断
     repo = _make_clean_mini_repo(tmp_path / "exp")
     _write(
         repo / "frontend" / "index.html",
@@ -329,7 +348,22 @@ def test_baseline_debt_expansion_and_cli_and_ci_wiring(tmp_path: Path):
           <button data-testid="w3">重新叫醒小助手</button>
         </div>""",
     )
-    exp_res = guard.evaluate_guardrails(repo, baseline_path=BASELINE_PATH, rules=("V4_NO_DUPLICATE_WAKE_BUTTON_TALK_LAYER",))
+    exp_bl = tmp_path / "exp_baseline.json"
+    exp_bl.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "rules": {
+                    "V4_NO_DUPLICATE_WAKE_BUTTON_TALK_LAYER": [
+                        {"id": "V4:duplicate_button_text:frontend/index.html:重新叫醒小助手", "max_count": 2, "owner_goal": "#939"}
+                    ]
+                },
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    exp_res = guard.evaluate_guardrails(repo, baseline_path=exp_bl, rules=("V4_NO_DUPLICATE_WAKE_BUTTON_TALK_LAYER",))
     assert exp_res["ok"] is False
     assert exp_res["blocking"][0]["status"] == "debt_expanded"
     assert exp_res["blocking"][0]["count"] == 3

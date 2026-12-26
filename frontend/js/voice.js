@@ -92,13 +92,15 @@ export class VoiceCompanion {
       if (!res.ok) {
         this.state.platformSupported = false;
         this.state.callActive = false;
-        if (res.status === 403) {
+        if (res.status === 401) {
+          this.state.mode = "auth_expired";
+          this.state.fallbackReason = "platform_http_401";
+          console.warn("[kids-island][voice-diag] voice_info_401", { status: 401, mode: this.state.mode });
+          this.onDiag({ stage: "voice_probe", kind: "error", code: "auth_expired", detail: "登录已失效，请重新打开页面" });
+        } else if (res.status === 403) {
           this.state.mode = "voice_error";
           this.state.fallbackReason = "platform_http_403";
-          console.warn("[kids-island][voice-diag] voice_info_403", {
-            status: 403,
-            mode: this.state.mode,
-          });
+          console.warn("[kids-island][voice-diag] voice_info_403", { status: 403, mode: this.state.mode });
         } else {
           this.state.mode = "local_fallback";
           this.state.fallbackReason = `platform_http_${res.status}`;
@@ -170,7 +172,23 @@ export class VoiceCompanion {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ client_id: this.getClientId() }),
       });
-      if (!res.ok) throw new Error(`ticket_http_${res.status}`);
+      if (!res.ok) {
+        this.state.platformStatus = res.status;
+        if (res.status === 401 || res.status === 403) {
+          this.state.callActive = false;
+          this.state.mode = res.status === 401 ? "auth_expired" : "voice_error";
+          this.state.fallbackReason = `platform_http_${res.status}`;
+          this.onDiag({
+            stage: "voice_ticket",
+            kind: "error",
+            code: res.status === 401 ? "auth_expired" : "permission-403",
+            detail: res.status === 401 ? "登录已失效，请重新打开页面" : "站点语音权限还没生效，请检查权限设置后重试",
+          });
+          this._emit();
+          return;
+        }
+        throw new Error(`ticket_http_${res.status}`);
+      }
       const data = await res.json().catch(() => ({}));
       const ticket = data && data.ticket ? String(data.ticket) : "";
       const wsPath = (data && (data.ws_path || data.ws_url)) || (info && (info.ws_path || info.ws_url)) || "/_supai/voice-call/ws";
@@ -192,16 +210,38 @@ export class VoiceCompanion {
             }));
           } catch (e) { /* ignore */ }
         }
-        this.state.callActive = true;
-        this.state.mode = "tonglu_vcall";
+        this.state.callActive = false;
+        this.state.mode = "connecting";
         this.state.fallbackReason = null;
         this._emit();
       };
       ws.onmessage = (ev) => {
+        if (this.ws !== ws) return;
         let msg;
         try { msg = JSON.parse(ev.data); } catch (e) { return; }
         if (!msg || typeof msg !== "object") return;
-        if (msg.type === "transcript" && typeof msg.text === "string" && msg.text.trim()) {
+        if (msg.type === "ready") {
+          this.state.callActive = true;
+          this.state.mode = "tonglu_vcall";
+          this.state.fallbackReason = null;
+          this._emit();
+        } else if (msg.type === "error") {
+          const code = String(msg.code || "ws_protocol_error").slice(0, 48);
+          this._closeWs();
+          this.state.callActive = false;
+          this.state.mode = "voice_error";
+          this.state.fallbackReason = code;
+          this.onDiag({ stage: "voice_ws", kind: "error", code, detail: "语音连接异常，请稍后重试" });
+          this._emit();
+        } else if (msg.type === "bye") {
+          this._closeWs();
+          this.state.callActive = false;
+          if (!this.state.userDisabled && !this.state.offline) {
+            this.state.mode = "local_fallback";
+            this.state.fallbackReason = String(msg.reason || "ws_bye").slice(0, 48);
+          }
+          this._emit();
+        } else if (msg.type === "transcript" && typeof msg.text === "string" && msg.text.trim()) {
           if (!this.state.uplinkPaused) this.onTranscript(msg.text.trim(), "tonglu_vcall");
         } else if (msg.op && typeof msg.op === "string") {
           this.onCommand(msg);

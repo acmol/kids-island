@@ -1,71 +1,17 @@
 {
   "schema_version": 1,
-  "goal": "#944",
-  "note": "仅记录并行修复任务 #939（PR #70）正在修复中的既有债务，以及 PR #70 尚未清理的同构假绿灯遗留项（为保证与 PR #70 零合并冲突，本 PR 不修改 PR #70 已改动的前端核心文件；待 #939 合入 master 后，7 项 #939 债务将自动转为 retired_debt）。二期复盘与 #865 探针文档（V6）及所有新增违规实行严格 0 债务零容忍。",
-  "rules": {
-    "V1_NO_LEGACY_WS_HELLO_HANDSHAKE": [
-      {
-        "id": "V1:legacy_ws_hello:frontend/js/voice-call-client.js",
-        "max_count": 1,
-        "owner_goal": "#939",
-        "reason": "#939 (PR #70) 并行修复 voice-call-client.js:525 缺 audio/tts.formats 的旧版 hello 握手帧"
-      },
-      {
-        "id": "V1:legacy_ws_hello:frontend/js/voice.js",
-        "max_count": 1,
-        "owner_goal": "#939",
-        "reason": "#939 (PR #70) 并行修复 voice.js:185 缺 tts.formats 的旧版 hello 握手帧"
-      },
-      {
-        "id": "V1:ws_onopen_fake_live:frontend/js/voice.js",
-        "max_count": 1,
-        "owner_goal": "#939-followup",
-        "reason": "#944 审计发现 voice.js:188-190 在 ws.onopen 未收到服务端 ready 前即硬置 callActive=true/tonglu_vcall 假绿灯（PR #70 亦改了 voice.js，待 PR #70 合入后单独清零）"
-      }
-    ],
-    "V2_SDK_SCRIPT_LOAD_RESILIENT": [
-      {
-        "id": "V2:irreversible_short_timeout:frontend/js/supai-sdk-bridge.js",
-        "max_count": 1,
-        "owner_goal": "#939",
-        "reason": "#939 (PR #70) 并行修复 supai-sdk-bridge.js:332 8000ms 硬超时不可逆降级"
-      },
-      {
-        "id": "V2:existing_script_retry_hang:frontend/js/supai-sdk-bridge.js",
-        "max_count": 1,
-        "owner_goal": "#939",
-        "reason": "#939 (PR #70) 并行修复 supai-sdk-bridge.js:314-320 失败后 existing script 永久挂起"
-      }
-    ],
-    "V3_NO_STANDBY_FAKE_GREEN_CALL_BUTTON": [
-      {
-        "id": "V3:html_static_green_btn_call:frontend/index.html",
-        "max_count": 1,
-        "owner_goal": "#939",
-        "reason": "#939 (PR #70) 并行修复 index.html #btn-call 默认静态绿色通话开"
-      },
-      {
-        "id": "V3:render_call_button_standby_green:frontend/app.js",
-        "max_count": 1,
-        "owner_goal": "#939",
-        "reason": "#939 (PR #70) 并行修复 app.js renderCallButton standby 误亮绿灯"
-      }
-    ],
-    "V4_NO_DUPLICATE_WAKE_BUTTON_TALK_LAYER": [
-      {
-        "id": "V4:duplicate_button_text:frontend/index.html:重新叫醒小助手",
-        "max_count": 2,
-        "owner_goal": "#939",
-        "reason": "#939 (PR #70) 并行修复 #talk-layer 弹窗重复「重新叫醒小助手」按钮"
-      }
-    ],
-    "V5_SUBTITLE_RAIL_MOBILE_NO_CLIP_STATIC": [
-      {
-        "id": "V5:subtitle_meta_640_nowrap_squeeze:frontend/styles.css",
-        "max_count": 1,
-        "owner_goal": "#939",
-        "reason": "#939 (PR #70) 并行修复 390×844 手机端报错态 #subtitle-rail 胶囊挤压截断"
-      }
-    ]
-  }
+  "goal": "#949",
+  "note": "二期 #944 登记的 9 项并行债务（8 项 #939 + 1 项 #939-followup voice.js ws.onopen 假绿灯）已于 #939 (PR #70) 与 #949 全部清零；本基线表正式归零，CI 已切换为 --strict-no-debt 严格零债务门禁。",
+  "retired_history": [
+    "V1:legacy_ws_hello:frontend/js/voice-call-client.js (#939 PR #70)",
+    "V1:legacy_ws_hello:frontend/js/voice.js (#939 PR #70)",
+    "V1:ws_onopen_fake_live:frontend/js/voice.js (#949)",
+    "V2:irreversible_short_timeout:frontend/js/supai-sdk-bridge.js (#939 PR #70)",
+    "V2:existing_script_retry_hang:frontend/js/supai-sdk-bridge.js (#939 PR #70)",
+    "V3:html_static_green_btn_call:frontend/index.html (#939 PR #70)",
+    "V3:render_call_button_standby_green:frontend/app.js (#939 PR #70)",
+    "V4:duplicate_button_text:frontend/index.html:重新叫醒小助手 (#939 PR #70)",
+    "V5:subtitle_meta_640_nowrap_squeeze:frontend/styles.css (#939 PR #70)"
+  ],
+  "rules": {}
 }

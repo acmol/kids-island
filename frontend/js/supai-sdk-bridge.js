@@ -553,20 +553,12 @@ export class SupaiSdkBridge {
     const diag = this.getAudioDiagnostics();
     if (!diag || typeof diag !== "object") return;
     const eng = diag.engine && typeof diag.engine === "object" ? diag.engine : null;
-    if (eng && typeof eng.ctxState === "string") {
-      this.state.voiceCtxState = eng.ctxState;
-    }
-    if (eng && typeof eng.trackReadyState === "string") {
-      this.state.voiceTrackReadyState = eng.trackReadyState;
-    }
-    if (eng && typeof eng.lastStopReason === "string") {
-      this.state.voiceLastStopReason = eng.lastStopReason;
-    }
-    if (eng && typeof eng.nativeResumeCount === "number") {
-      this.state.voiceNativeResumeCount = eng.nativeResumeCount;
-    }
-    if (eng && typeof eng.framesPlayed === "number") {
-      this.state.voiceFramesPlayed = eng.framesPlayed;
+    if (eng) {
+      if (typeof eng.ctxState === "string") this.state.voiceCtxState = eng.ctxState;
+      if (typeof eng.trackReadyState === "string") this.state.voiceTrackReadyState = eng.trackReadyState;
+      if (typeof eng.lastStopReason === "string") this.state.voiceLastStopReason = eng.lastStopReason;
+      if (typeof eng.nativeResumeCount === "number") this.state.voiceNativeResumeCount = eng.nativeResumeCount;
+      if (typeof eng.framesPlayed === "number") this.state.voiceFramesPlayed = eng.framesPlayed;
     }
     const suspended = !!(diag.audioSuspended || (eng && eng.ctxState === "suspended"));
     if (suspended !== this.state.voiceAudioSuspended) {
@@ -591,84 +583,44 @@ export class SupaiSdkBridge {
       const isDocHidden = typeof document !== "undefined" && document.visibilityState === "hidden";
       const shouldExpectFrames = !!diag.active && diag.ready !== false && !diag.muted && !diag.uplinkPaused;
       if (!shouldExpectFrames) {
-        this._uplinkZeroSince = 0;
-        this._trackEndedSince = 0;
-        this._lastUplinkFrames = eng.uplinkFrames;
-        this._lastUplinkGrowthAt = now;
+        this._uplinkZeroSince = 0; this._trackEndedSince = 0; this._lastUplinkFrames = eng.uplinkFrames; this._lastUplinkGrowthAt = now;
         return;
       }
-      if (isDocHidden) {
-        // 页面不可见期间暂停断流计时，避免 Android Activity onPause 瞬间误报，切回前台后立刻恢复监测
-        this._lastUplinkGrowthAt = now;
-        this._trackEndedSince = 0;
-        return;
-      }
-      const trackEnded = eng.trackReadyState === "ended";
-      const sdkStalled = !!diag.uplinkStalled;
+      if (isDocHidden) { this._lastUplinkGrowthAt = now; this._trackEndedSince = 0; return; }
+      const trackEnded = eng.trackReadyState === "ended", sdkStalled = !!diag.uplinkStalled;
       if (eng.uplinkFrames > 0) {
         this._uplinkZeroSince = 0;
         const grew = this._lastUplinkFrames === null || eng.uplinkFrames > this._lastUplinkFrames;
-        if (grew) {
-          this._lastUplinkFrames = eng.uplinkFrames;
-          this._lastUplinkGrowthAt = now;
-        }
-        if (trackEnded) {
-          if (!this._trackEndedSince) this._trackEndedSince = now;
-        } else {
-          this._trackEndedSince = 0;
-        }
-        const trackGraceMs = Math.min(1200, uplinkStallWarnMs);
-        const trackEndedStalled = trackEnded && (sdkStalled || (now - this._trackEndedSince) >= trackGraceMs);
+        if (grew) { this._lastUplinkFrames = eng.uplinkFrames; this._lastUplinkGrowthAt = now; }
+        this._trackEndedSince = trackEnded ? (this._trackEndedSince || now) : 0;
+        const trackEndedStalled = trackEnded && (sdkStalled || (now - this._trackEndedSince) >= Math.min(1200, uplinkStallWarnMs));
         const stallElapsed = this._lastUplinkGrowthAt ? (now - this._lastUplinkGrowthAt) : 0;
-        const midCallFrozen = !grew && stallElapsed >= uplinkStallWarnMs;
-        if (sdkStalled || trackEndedStalled || midCallFrozen) {
+        if (sdkStalled || trackEndedStalled || (!grew && stallElapsed >= uplinkStallWarnMs)) {
           const reason = trackEnded ? "track_ended" : "uplink_stalled_midcall";
           if (!this.state.voiceUplinkStalled || this.state.voiceDiagReason !== reason) {
-            this.state.voiceUplinkStalled = true;
-            this.state.voiceDiagReason = reason;
+            this.state.voiceUplinkStalled = true; this.state.voiceDiagReason = reason;
             this.state.voiceDetail = "麦克风收音已中断，点顶部橘色按钮重连";
             console.warn(`[kids-island][voice-diag] ${trackEnded ? "voice_uplink_track_ended" : "voice_uplink_stalled_midcall"}`, {
-              uplinkFrames: eng.uplinkFrames,
-              trackReadyState: this.state.voiceTrackReadyState,
-              lastStopReason: this.state.voiceLastStopReason,
-              sdkStalled,
-              elapsedMs: stallElapsed,
-              ctxState: this.state.voiceCtxState,
-              androidWebView: this.state.androidWebView,
+              uplinkFrames: eng.uplinkFrames, trackReadyState: this.state.voiceTrackReadyState, lastStopReason: this.state.voiceLastStopReason,
+              sdkStalled, elapsedMs: stallElapsed, ctxState: this.state.voiceCtxState, androidWebView: this.state.androidWebView,
             });
             this._emitVoiceHealthUpdate();
           }
         } else if (grew && this.state.voiceUplinkStalled) {
           this.state.voiceUplinkStalled = false;
-          if (!this.state.voiceAudioSuspended) {
-            this.state.voiceDiagReason = "";
-            this.state.voiceDetail = "";
-          }
-          console.info("[kids-island][voice-diag] voice_uplink_recovered", {
-            uplinkFrames: eng.uplinkFrames,
-            trackReadyState: this.state.voiceTrackReadyState,
-            ctxState: this.state.voiceCtxState,
-          });
+          if (!this.state.voiceAudioSuspended) { this.state.voiceDiagReason = ""; this.state.voiceDetail = ""; }
+          console.info("[kids-island][voice-diag] voice_uplink_recovered", { uplinkFrames: eng.uplinkFrames, trackReadyState: this.state.voiceTrackReadyState, ctxState: this.state.voiceCtxState });
           this._emitVoiceHealthUpdate();
         }
       } else {
-        this._lastUplinkFrames = 0;
-        this._lastUplinkGrowthAt = now;
+        this._lastUplinkFrames = 0; this._lastUplinkGrowthAt = now;
         if (!this._uplinkZeroSince) this._uplinkZeroSince = now;
         const zeroElapsed = now - this._uplinkZeroSince;
         if (zeroElapsed >= uplinkZeroWarnMs && !this.state.voiceUplinkStalled) {
           this.state.voiceUplinkStalled = true;
           this.state.voiceDiagReason = suspended ? "audio_suspended" : "uplink_zero_frames";
-          this.state.voiceDetail = suspended
-            ? "声音已暂停且无收音，点顶部按钮恢复"
-            : "未收到麦克风声音，点顶部橘色按钮重连";
-          console.warn("[kids-island][voice-diag] voice_uplink_zero", {
-            uplinkFrames: 0,
-            ctxState: this.state.voiceCtxState,
-            audioSuspended: suspended,
-            elapsedMs: zeroElapsed,
-            androidWebView: this.state.androidWebView,
-          });
+          this.state.voiceDetail = suspended ? "声音已暂停且无收音，点顶部按钮恢复" : "未收到麦克风声音，点顶部橘色按钮重连";
+          console.warn("[kids-island][voice-diag] voice_uplink_zero", { uplinkFrames: 0, ctxState: this.state.voiceCtxState, audioSuspended: suspended, elapsedMs: zeroElapsed, androidWebView: this.state.androidWebView });
           this._emitVoiceHealthUpdate();
         }
       }

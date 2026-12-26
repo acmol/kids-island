@@ -35,14 +35,19 @@
 
   /* ---------- Mode 1: 立体图形工坊 ---------- */
   .s3-stage{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1.25fr 1fr;gap:10px;align-items:stretch}
-  .s3-lab-svg-wrap{position:relative;border-radius:20px;background:rgba(255,255,255,.78);border:2px solid #ebd7b3;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:130px}
+  .s3-lab-col{display:flex;flex-direction:column;gap:6px;min-height:0}
+  .s3-lab-svg-wrap{position:relative;flex:1 1 auto;border-radius:20px;background:rgba(255,255,255,.78);border:2px solid #ebd7b3;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:110px}
   .s3-lab-svg-wrap svg{width:100%;height:100%;max-height:100%;display:block}
+  .s3-exp-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:16px;background:rgba(255,253,246,.95);border:2px solid #ecd2a4}
+  .s3-exp-status{font-size:clamp(12px,1.8vh,15px);font-weight:800;color:#6c451c;min-width:0;flex:1 1 auto;line-height:1.3}
+  .s3-pick-btn{flex:0 0 auto;min-height:38px;padding:5px 12px;font-size:clamp(12px,1.8vh,15px);border-radius:14px}
   .s3-panel{display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:0}
   .s3-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;flex:1 1 auto;min-height:0}
   .s3-card{border:3px solid #ecd09d;border-radius:18px;background:#fffdf8;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
     cursor:pointer;font-family:inherit;box-shadow:0 4px 0 #d9ba86;transition:transform .12s,border-color .15s,background .15s;min-height:54px}
   .s3-card:active{transform:translateY(2px)}
   .s3-card.tested{border-color:#68beea;background:#f0faff}
+  .s3-card.active-exp{box-shadow:0 0 0 3px rgba(68,168,222,.35),0 4px 0 #3f93c4}
   .s3-card.picked{border-color:#ff852e;background:#fff0d4;box-shadow:0 0 0 3px rgba(255,133,46,.32),0 4px 0 #d66c1c}
   .s3-card svg{width:clamp(40px,7vh,62px);height:clamp(40px,7vh,62px);display:block}
   .s3-card .nm{font-size:clamp(13px,2vh,17px);font-weight:800;color:#4a3423}
@@ -147,6 +152,9 @@
     .lm-board{padding:6px;border-radius:20px;border-width:3px;gap:6px}
     .mbtn{min-height:42px;padding:5px 12px;font-size:14px;border-radius:16px}
     .s3-stage{grid-template-columns:1fr;grid-template-rows:1fr auto}
+    .s3-exp-bar{padding:4px 8px;gap:6px;border-radius:12px}
+    .s3-exp-status{font-size:11px}
+    .s3-pick-btn{min-height:34px;padding:4px 9px;font-size:12px}
     .s3-cards{grid-template-columns:repeat(4,1fr);gap:5px}
     .s3-card{padding:4px 2px;border-radius:14px}
     .s3-card svg{width:34px;height:34px}
@@ -459,7 +467,10 @@
     if (round.type === "lab_roll_stack") {
       var tested = {};
       var picked = {};
+      var activeShape = "";
+      var cardMap = {};
       var stage = Kit.h("div", { class: "s3-stage" });
+      var labCol = Kit.h("div", { class: "s3-lab-col" });
       var svgWrap = Kit.h("div", { class: "s3-lab-svg-wrap", testid: "shapes-lab-canvas" });
       svgWrap.innerHTML =
         '<svg viewBox="0 0 420 230" aria-hidden="true">' +
@@ -470,11 +481,45 @@
           '<text x="323" y="170" text-anchor="middle" font-size="14" font-weight="800" fill="#fffdf6">堆叠台</text>' +
           '<g id="s3-ramp-obj" transform="translate(30,52)" style="transition:transform .65s cubic-bezier(.3,1.2,.4,1)"></g>' +
           '<g id="s3-stack-obj" transform="translate(292,94)" style="transition:transform .55s ease"></g>' +
-          '<text id="s3-lab-note" x="210" y="28" text-anchor="middle" font-size="16" font-weight="800" fill="#8f4c14">点右边的立体图形，放上斜坡和堆叠台做实验！</text>' +
+          '<text id="s3-lab-note" x="210" y="28" text-anchor="middle" font-size="16" font-weight="800" fill="#8f4c14">点右边的立体图形，先放上斜坡和堆叠台做实验！</text>' +
         '</svg>';
+
+      var expStatus = Kit.h("div", { class: "s3-exp-status", testid: "shape-exp-status", text: "第 1 步：点图形做斜坡实验 → 第 2 步：在这里决定要不要选它" });
+      var pickToggleBtn = Kit.h("button", { type: "button", class: "mbtn blue s3-pick-btn", testid: "shape-pick-toggle", text: "先做实验再选择", disabled: true });
+      var expBar = Kit.h("div", { class: "s3-exp-bar", testid: "shape-exp-bar" }, [expStatus, pickToggleBtn]);
+      labCol.append(svgWrap, expBar);
 
       var panel = Kit.h("div", { class: "s3-panel" });
       var cards = Kit.h("div", { class: "s3-cards" });
+
+      function syncShapeUi() {
+        Object.keys(cardMap).forEach(function (sh) {
+          var card = cardMap[sh];
+          var info = SHAPE_INFO[sh];
+          var isPicked = !!picked[sh];
+          var isTested = !!tested[sh];
+          card.classList.toggle("tested", isTested);
+          card.classList.toggle("active-exp", activeShape === sh);
+          card.classList.toggle("picked", isPicked);
+          card.setAttribute("aria-pressed", isPicked ? "true" : "false");
+          card.querySelector(".tg").textContent = isPicked
+            ? "✓ 已选作答"
+            : (isTested ? (info.rolls ? "已试 · 会滚" : "已试 · 不会滚") : "点我放斜坡");
+        });
+        if (!activeShape) {
+          pickToggleBtn.disabled = true;
+          pickToggleBtn.className = "mbtn soft s3-pick-btn";
+          pickToggleBtn.textContent = "先做实验再选择";
+          return;
+        }
+        var curInfo = SHAPE_INFO[activeShape];
+        var curPicked = !!picked[activeShape];
+        pickToggleBtn.disabled = false;
+        pickToggleBtn.className = curPicked ? "mbtn soft s3-pick-btn" : "mbtn blue s3-pick-btn";
+        pickToggleBtn.textContent = curPicked ? ("取消选择「" + curInfo.name + "」") : ("✓ 选「" + curInfo.name + "」作答");
+        var pickedNames = round.shapes.filter(function (k) { return picked[k]; }).map(function (k) { return SHAPE_INFO[k].name; });
+        expStatus.textContent = "正在观察「" + curInfo.name + "」 · 已选答案：" + (pickedNames.length ? pickedNames.join("、") : "暂无");
+      }
 
       function runExperiment(shape) {
         var info = SHAPE_INFO[shape];
@@ -507,24 +552,31 @@
         Kit.say(expTxt, { text: expTxt, speak: true });
       }
 
+      pickToggleBtn.addEventListener("click", function () {
+        if (!activeShape) return;
+        Kit.sfx.pop();
+        picked[activeShape] = !picked[activeShape];
+        syncShapeUi();
+      });
+
       round.shapes.forEach(function (sh) {
         var info = SHAPE_INFO[sh];
         var card = Kit.h("button", { type: "button", class: "s3-card", testid: "shape-card-" + sh });
-        card.innerHTML = shape3dSvg(sh) + '<span class="nm">' + info.name + '</span><span class="tg">点我实验/选中</span>';
+        card.innerHTML = shape3dSvg(sh) + '<span class="nm">' + info.name + '</span><span class="tg">点我放斜坡</span>';
         card.addEventListener("click", function () {
           Kit.sfx.tap();
           tested[sh] = true;
-          picked[sh] = !picked[sh];
-          card.classList.add("tested");
-          card.classList.toggle("picked", !!picked[sh]);
-          card.querySelector(".tg").textContent = picked[sh] ? "✓ 已选中" : (info.rolls ? "会滚" : "能堆稳");
+          activeShape = sh;
+          syncShapeUi();
           runExperiment(sh);
         });
+        cardMap[sh] = card;
         cards.appendChild(card);
       });
+      syncShapeUi();
 
       panel.appendChild(cards);
-      stage.append(svgWrap, panel);
+      stage.append(labCol, panel);
       board.appendChild(stage);
 
       var submitBtn = Kit.h("button", { type: "button", class: "mbtn green", testid: "lm-submit", text: "选好啦，检查一下！" });
@@ -532,7 +584,7 @@
         var sel = Object.keys(picked).filter(function (k) { return picked[k]; }).sort();
         var exp = round.expected.slice().sort();
         if (sel.length === 0) {
-          wrongFeedback("先点一点立体图形做实验，再把符合条件的都选上哦！", { round: roundIdx, reason: "empty" }, sel, exp);
+          wrongFeedback("先点立体图形放上斜坡做实验，再点实验结果区的「选它作答」勾选答案哦！", { round: roundIdx, reason: "empty" }, sel, exp);
           return;
         }
         if (sel.join(",") === exp.join(",")) {

@@ -277,7 +277,7 @@
       if (s.speaking || s.pending) s.cancel();
       var u = new SpeechSynthesisUtterance(spoken);
       u.lang = "en-US";
-      u.rate = 0.86;
+      u.rate = typeof opts.rate === "number" ? opts.rate : 0.86;
       u.pitch = 1.08;
       try {
         var voices = s.getVoices ? (s.getVoices() || []) : [];
@@ -378,6 +378,19 @@
     });
   }
 
+  function isKStageLesson() {
+    var st = cfg && cfg.stageLabel ? String(cfg.stageLabel) : "";
+    return /(?:^|[\s·・-])K(?:小班|中班|大班|\b)|幼儿园/i.test(st) || (cfg && cfg.focus === "rhyme");
+  }
+
+  function isRhymeWordLesson() {
+    if (!cfg) return false;
+    if (cfg.focus === "rhyme") return true;
+    return Array.isArray(cfg.cards) && cfg.cards.length > 0 && cfg.cards.some(function (x) {
+      return String(x.display || "").length > 2;
+    });
+  }
+
   /* =========================================================
      模式 1：letter_sounds（26 字母精灵探索 + 盲听零泄题闯关）
      ========================================================= */
@@ -385,6 +398,8 @@
     setBlindMode(false, []);
     var cards = cfg.cards;
     var c = cards[cardIdx];
+    var hideIpa = isKStageLesson();
+    var rhymeMode = isRhymeWordLesson();
     seenCards[c.id] = true;
     recordItem(c.display || c.letter.toUpperCase());
     var seenCount = Object.keys(seenCards).length;
@@ -396,35 +411,48 @@
       Kit.h("h2", { class: "ep-h2", text: cfg.title }),
       Kit.h("div", { class: "ep-pills" }, [
         cfg.stageLabel ? Kit.h("span", { class: "ep-pill", text: cfg.stageLabel }) : null,
-        Kit.h("span", { class: "ep-pill on", text: "① 字母精灵 " + seenCount + "/" + cards.length }),
+        Kit.h("span", { class: "ep-pill on", text: (rhymeMode ? "① 韵律词卡 " : "① 字母精灵 ") + seenCount + "/" + cards.length }),
         Kit.h("span", { class: "ep-pill", text: "② 盲听闯关" })
       ])
     ]));
 
     function speakCardFull(userInit) {
       Kit.sfx.tap();
-      speakEn(c.speak, { userInitiated: !!userInit, essentialPrompt: !userInit });
+      var txt = rhymeMode ? (c.sound_speak || c.word || c.speak) : c.speak;
+      speakEn(txt, { userInitiated: !!userInit, essentialPrompt: !userInit, rate: rhymeMode ? 0.72 : 0.86 });
     }
     function speakCardSound(userInit) {
       Kit.sfx.pop();
-      speakEn(c.sound_speak || (c.sound_cue ? (c.sound_cue + ", " + c.word) : c.word), {
+      var txt = rhymeMode
+        ? (c.chant || c.speak || c.word)
+        : (c.sound_speak || (c.sound_cue ? (c.sound_cue + ", " + c.word) : c.word));
+      speakEn(txt, {
         userInitiated: !!userInit,
-        essentialPrompt: !userInit
+        essentialPrompt: !userInit,
+        rate: rhymeMode ? 0.96 : 0.86
       });
     }
 
     board.appendChild(makeGuide(
-      "点一点听发音",
-      "认识字母精灵「" + (c.display || c.letter) + "」，听听它的字母名和自然拼读音！",
+      rhymeMode ? "点一点拍手跟读" : "点一点听发音",
+      rhymeMode
+        ? ("跟着节奏认识「" + (c.display || c.word) + "」，一起慢速跟读和唱儿歌吧！")
+        : ("认识字母精灵「" + (c.display || c.letter) + "」，听听它的字母名和自然拼读音！"),
       function () { speakCardFull(true); },
       "再听一遍"
     ));
 
     var grid = Kit.h("div", { class: "ls-grid" });
-    var letterCard = Kit.h("button", { type: "button", class: "en-lines ls-card", testid: "letter-card-main" }, [
-      Kit.h("span", { class: "en-sym en-font", text: c.display || (c.letter.toUpperCase() + c.letter.toLowerCase()) }),
-      Kit.h("span", { class: "ls-ipa en-font", text: c.ipa + (c.sound_cue ? (" · " + c.sound_cue) : "") })
-    ]);
+    var subCueText = hideIpa
+      ? (c.sound_cue ? ((rhymeMode ? "节拍：" : "跟读：") + c.sound_cue) : "")
+      : (c.ipa + (c.sound_cue ? (" · " + c.sound_cue) : ""));
+    var cardChildren = [
+      Kit.h("span", { class: "en-sym en-font", text: c.display || (c.letter.toUpperCase() + c.letter.toLowerCase()) })
+    ];
+    if (subCueText) {
+      cardChildren.push(Kit.h("span", { class: "ls-ipa en-font", text: subCueText }));
+    }
+    var letterCard = Kit.h("button", { type: "button", class: "en-lines ls-card", testid: "letter-card-main" }, cardChildren);
     letterCard.addEventListener("click", function () {
       Kit.hop(letterCard);
       speakCardFull(true);
@@ -443,9 +471,9 @@
       side.appendChild(Kit.h("div", { class: "ls-chant en-font", text: c.chant }));
     }
     var acts = Kit.h("div", { class: "ls-acts" });
-    var btnName = Kit.h("button", { type: "button", class: "btn blue", testid: "btn-say-name", text: "听字母名" });
+    var btnName = Kit.h("button", { type: "button", class: "btn blue", testid: "btn-say-name", text: rhymeMode ? "慢速跟读" : "听字母名" });
     btnName.addEventListener("click", function () { speakCardFull(true); });
-    var btnSound = Kit.h("button", { type: "button", class: "btn orange", testid: "btn-say-sound", text: "听自然音" });
+    var btnSound = Kit.h("button", { type: "button", class: "btn orange", testid: "btn-say-sound", text: rhymeMode ? "欢快儿歌节奏" : "听自然音" });
     btnSound.addEventListener("click", function () { speakCardSound(true); });
     var allSeen = seenCount >= cards.length;
     var btnGo = Kit.h("button", {
@@ -483,7 +511,10 @@
     board.appendChild(tray);
     main.appendChild(board);
 
-    Kit.say("点一点字母精灵卡片，听听英文发音吧！", { text: "点一点字母精灵卡片，听听英文发音吧！" });
+    var exploreSay = rhymeMode
+      ? "点一点绘本词卡，跟着欢快儿歌节奏一起读吧！"
+      : "点一点字母精灵卡片，听听英文发音吧！";
+    Kit.say(exploreSay, { text: exploreSay });
     speakEn(c.speak, { essentialPrompt: true });
     Kit.reportState({
       template: "english_phonics_lab",
@@ -496,6 +527,8 @@
 
   function renderLetterQuiz() {
     var target = quizList[quizIdx];
+    var hideIpa = isKStageLesson();
+    var rhymeMode = isRhymeWordLesson();
     setBlindMode(true, [target.letter, target.word, target.display]);
     solved = false;
     var totalSteps = cfg.cards.length + quizList.length;
@@ -506,20 +539,20 @@
     board.appendChild(Kit.h("div", { class: "ep-head" }, [
       Kit.h("h2", { class: "ep-h2", text: cfg.title + " · 盲听寻音" }),
       Kit.h("div", { class: "ep-pills" }, [
-        Kit.h("span", { class: "ep-pill done", text: "① 字母精灵 ✓" }),
+        Kit.h("span", { class: "ep-pill done", text: rhymeMode ? "① 韵律词卡 ✓" : "① 字母精灵 ✓" }),
         Kit.h("span", { class: "ep-pill on", text: "② 第 " + (quizIdx + 1) + "/" + quizList.length + " 题" })
       ])
     ]));
 
     // 严守盲听零泄题红线：界面提示与底部字幕严禁出现目标字母或目标单词
-    var blindPrompt = target.quiz_prompt || "仔细听魔法音球发音，找出对应的字母精灵！";
+    var blindPrompt = target.quiz_prompt || (rhymeMode ? "仔细听魔法音球发音，找出对应的小宝贝词卡！" : "仔细听魔法音球发音，找出对应的字母精灵！");
     var blindAudio = target.sound_speak || target.word;
     function replayBlind(userInit) {
       Kit.sfx.tap();
       speakEn(blindAudio, { userInitiated: !!userInit, essentialPrompt: !userInit, keepSubtitle: true });
     }
 
-    board.appendChild(makeGuide("盲听寻精灵", blindPrompt, function () { replayBlind(true); }, "再播发音"));
+    board.appendChild(makeGuide(rhymeMode ? "盲听找宝贝" : "盲听寻精灵", blindPrompt, function () { replayBlind(true); }, "再播发音"));
 
     var orb = Kit.h("button", { type: "button", class: "ep-orb", testid: "phonics-orb", "aria-label": "听魔法音球发音" });
     orb.innerHTML = BIG_SPK;
@@ -553,10 +586,13 @@
           Kit.sfx.ok();
           Kit.confetti(22);
           Kit.bobo("happy", 700);
-          Kit.flash("听得真准！" + (target.display || target.letter) + " · " + target.ipa + " · " + target.word + " (" + target.meaning + ")");
+          var okMsg = hideIpa
+            ? ("听得真准！" + (target.display || target.letter) + " · " + target.word + " (" + target.meaning + ")")
+            : ("听得真准！" + (target.display || target.letter) + " · " + target.ipa + " · " + target.word + " (" + target.meaning + ")");
+          Kit.flash(okMsg);
           Kit.later(function () {
             quizIdx += 1;
-            if (quizIdx >= quizList.length) finishLesson("太厉害啦！这一组字母精灵和自然拼读音全部通关！", totalSteps);
+            if (quizIdx >= quizList.length) finishLesson(rhymeMode ? "太厉害啦！这一组英文韵律词卡全部通关！" : "太厉害啦！这一组字母精灵和自然拼读音全部通关！", totalSteps);
             else renderLetterQuiz();
           }, 950);
         } else {

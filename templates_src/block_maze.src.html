@@ -2359,12 +2359,14 @@
     appEl.dataset.maxRepeatDepth = String(lv.maxRepeatDepth);
     appEl.dataset.maxSteps = String(lv.maxSteps);
     resetRobot(); render();
+    var hasRepeat = lv.allow.indexOf("repeat") >= 0;
     var tipTxt;
     if (lv.isLevel1B && lv.hintText) tipTxt = lv.hintText;
     else if (lv.mode === "debug") tipTxt = "找虫小侦探：点「单步▶」观察哪一步出错，再点故障积木修改修复它！";
-    else if (lv.parBlocks && lv.allowNestedRepeat) tipTxt = "本关支持「重复里套重复」（最多 " + lv.maxRepeatDepth + " 层），不超过 " + lv.parBlocks + " 块拿三星；拖出放置区可撤销";
-    else if (lv.parBlocks) tipTxt = "用“重复”积木不超过 " + lv.parBlocks + " 块可拿三星徽章；最多可用 " + lv.maxBlocks + " 块";
-    else if (lv.allow.indexOf("repeat") >= 0) tipTxt = "积木最多 " + lv.maxBlocks + " 块；用“重复”可以少放几块哦";
+    else if (lv.parBlocks && lv.allowNestedRepeat && hasRepeat) tipTxt = "本关支持「重复里套重复」（最多 " + lv.maxRepeatDepth + " 层），不超过 " + lv.parBlocks + " 块拿三星；拖出放置区可撤销";
+    else if (lv.parBlocks && hasRepeat) tipTxt = "用“重复”积木不超过 " + lv.parBlocks + " 块可拿三星徽章；最多可用 " + lv.maxBlocks + " 块";
+    else if (lv.parBlocks) tipTxt = "用不超过 " + lv.parBlocks + " 块积木通关可拿三星徽章；最多可用 " + lv.maxBlocks + " 块";
+    else if (hasRepeat) tipTxt = "积木最多 " + lv.maxBlocks + " 块；用“重复”可以少放几块哦";
     else if (lv.hasAnySwitch) tipTxt = "先踩红色开关搭起小桥，再过河去旗子那里";
     else if (lv.hasAnyKey) tipTxt = "先去捡金钥匙，锁着的门会自动打开哦";
     else if (lv.items.length) tipTxt = "路上把所有" + (COLLECT_NAME[lv.collectible] || "小星星") + "都收齐，再去旗子那里吧";

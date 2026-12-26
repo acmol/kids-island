@@ -1140,6 +1140,7 @@ button { touch-action: manipulation; }
   border-bottom: 2px dashed #edd4a6;
 }
 .pack-switcher {
+  position: relative;
   display: flex;
   gap: 8px;
   overflow-x: auto;

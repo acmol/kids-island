@@ -224,6 +224,39 @@ CREATE TABLE IF NOT EXISTS sunday_task_logs (
   completed_at TEXT NOT NULL,
   PRIMARY KEY (profile_id, week)
 );
+
+CREATE TABLE IF NOT EXISTS daily_quests (
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  day TEXT NOT NULL,
+  slots_json TEXT NOT NULL DEFAULT '[]',
+  completed_slots TEXT NOT NULL DEFAULT '[]',
+  chest_opened INTEGER NOT NULL DEFAULT 0,
+  chest_reward_json TEXT NOT NULL DEFAULT '{}',
+  generated_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (profile_id, day)
+);
+
+CREATE TABLE IF NOT EXISTS wrong_review_queue (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  wrong_item_id INTEGER REFERENCES wrong_items(id) ON DELETE CASCADE,
+  pack_id TEXT NOT NULL DEFAULT '',
+  lesson_id TEXT NOT NULL,
+  domain TEXT NOT NULL,
+  template TEXT NOT NULL DEFAULT '',
+  skill_tag TEXT NOT NULL DEFAULT '',
+  box_level INTEGER NOT NULL DEFAULT 1,
+  clean_streak INTEGER NOT NULL DEFAULT 0,
+  next_review_day TEXT NOT NULL,
+  variant_seed INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'pending',
+  last_reviewed_at TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(profile_id, lesson_id)
+);
+CREATE INDEX IF NOT EXISTS idx_wrong_review_due ON wrong_review_queue(profile_id, status, next_review_day);
 """
 
 _RESULTS_EXTRA_COLS: tuple[tuple[str, str], ...] = (

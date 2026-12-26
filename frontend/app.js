@@ -2,13 +2,13 @@ import { Api } from "./js/api.js";
 import { Sfx, SubtitleTrack, stripSayPrefix } from "./js/audio.js";
 import { StageManager, getStageCacheStats } from "./js/stage.js";
 import { BoboView } from "./js/companion.js";
-import { Rewards } from "./js/rewards.js";
-import { kindIcon, outfitIcon, starSvg, clamp } from "./js/icons.js";
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 import { VoiceCallClient } from "./js/voice-call-client.js";
 import { StateBridgeClient } from "./js/bridge.js";
 import { VoiceCompanion } from "./js/voice.js";
 import { SupaiSdkBridge, UplinkGate } from "./js/supai-sdk-bridge.js";
 import { AssistantStatusStore, stripJargonForUser } from "./js/assistant-status.js";
+import { renderDailyQuestPanel } from "./js/daily-quest.js";
 
 const DEFAULT_GAME_FINISH_STATE = Object.freeze({
   notifiedCount: 0,
@@ -135,6 +135,7 @@ const dom = {
   rewardPopTitle: $("reward-pop-title"),
   rewardPopSub: $("reward-pop-sub"),
   confettiCanvas: $("confetti-canvas"),
+  questNextBanner: $("quest-next-banner"),
   toast: $("toast"),
   authExpiredBanner: $("auth-expired-banner"),
   authExpiredText: $("auth-expired-text"),
@@ -144,7 +145,7 @@ const dom = {
   bootRetry: $("boot-retry"),
 };
 
-const LAYERS = ["lessons-layer", "dress-layer", "parent-lock-layer", "parent-layer", "talk-layer"];
+const LAYERS = ["lessons-layer", "dress-layer", "parent-lock-layer", "parent-layer", "talk-layer", "chest-layer"];
 const KIND_LABEL = { template: "互动小游戏", html: "互动微课", image: "绘本图片", video: "小视频", companion: "波波陪伴" };
 const OUTFIT_FALLBACK_NAMES = {
   dino_hat: "恐龙帽",
@@ -204,6 +205,7 @@ const state = {
   switchingPack: false,
   progress: {},
   progressLoaded: false,
+  dailyQuest: null,
   loadedModules: new Set(),
   gameFinishMod: null,
   gameFinishPromise: null,
@@ -1524,6 +1526,34 @@ function setupStageAndSubtitles() {
   renderCallButton(state.voiceCall.getState());
   state.stage = new StageManager(dom.stageView, {
     getOutfit: () => state.selectedOutfit,
+    renderDailyQuest: (wrap, { scene } = {}) => {
+      if (scene === "sleepy") return false;
+      const packIds = new Set((state.packs || []).map((p) => p.pack_id));
+      const fallback = [
+        { pack_id: "age-4-5", lesson_id: "w01-math-count", title: "1～5 手口一致点数", tag: "热身出发", domain: "math", kind: "template" },
+        { pack_id: "age-4-5", lesson_id: "w01-coding-maze", title: "积木走迷宫", tag: "今日新发现", domain: "coding", kind: "template" },
+        { pack_id: "age-4-5", lesson_id: "w01-literacy-magic", title: "活画魔法识字", tag: "惊喜彩蛋", domain: "literacy", kind: "template" },
+      ].filter((item) => packIds.size === 0 || packIds.has(item.pack_id));
+      return renderDailyQuestPanel(wrap, {
+        quest: state.dailyQuest,
+        fallbackItems: fallback,
+        onPlaySlot: (slot) => {
+          if (!slot || !slot.lesson_id) return;
+          navigateToLesson({
+            id: slot.lesson_id,
+            pack_id: slot.pack_id,
+            title: slot.title,
+            kind: slot.kind || "template",
+            domain: slot.domain || "math",
+            quest_slot: slot.slot_index,
+            is_wrong_review: !!slot.is_wrong_review,
+          });
+        },
+        onRerollSlot: (slotIdx) => rerollDailyQuestSlot(slotIdx),
+        onOpenChest: () => openDailyQuestChest(),
+        onOpenLessons: () => openLessonDrawer(),
+      });
+    },
     getQuickPlayItems: () => {
       const packIds = new Set((state.packs || []).map((p) => p.pack_id));
       const curated = [
@@ -1588,16 +1618,49 @@ function setupStageAndSubtitles() {
       if (state.sfx) state.sfx.setMixDuck(duckPatch);
     },
   });
-  state.rewards = new Rewards({
-    jarBtn: dom.btnDress,
-    countEl: dom.starCount,
-    canvas: dom.confettiCanvas,
-    popEl: dom.rewardPop,
-    popStars: dom.rewardPopupStars,
-    popTitle: dom.rewardPopTitle,
-    popSub: dom.rewardPopSub,
-    sfx: state.sfx,
-  });
+  let _rewardsInst = null;
+  let _rewardsPromise = null;
+  let _starsCache = 0;
+  const ensureRewards = () => {
+    if (_rewardsInst) return Promise.resolve(_rewardsInst);
+    if (!_rewardsPromise) {
+      _rewardsPromise = import("./js/rewards.js").then(({ Rewards }) => {
+        _rewardsInst = new Rewards({
+          jarBtn: dom.btnDress,
+          countEl: dom.starCount,
+          canvas: dom.confettiCanvas,
+          popEl: dom.rewardPop,
+          popStars: dom.rewardPopupStars,
+          popTitle: dom.rewardPopTitle,
+          popSub: dom.rewardPopSub,
+          sfx: state.sfx,
+        });
+        _rewardsInst.setStars(_starsCache);
+        return _rewardsInst;
+      }).catch((e) => {
+        _rewardsPromise = null;
+        throw e;
+      });
+    }
+    return _rewardsPromise;
+  };
+  state.rewards = {
+    setStars(n) {
+      _starsCache = Math.max(0, Number(n) || 0);
+      if (_rewardsInst) { _rewardsInst.setStars(_starsCache); return; }
+      dom.starCount.textContent = String(_starsCache);
+      dom.starCount.dataset.value = String(_starsCache);
+      dom.btnDress.dataset.stars = String(_starsCache);
+    },
+    celebrate(opts) { ensureRewards().then((r) => r.celebrate(opts)).catch(() => {}); },
+    launchConfetti(cnt) { ensureRewards().then((r) => r.launchConfetti(cnt)).catch(() => {}); },
+    _resize() { if (_rewardsInst) _rewardsInst._resize(); },
+    getState() {
+      return _rewardsInst ? _rewardsInst.getState() : {
+        stars: _starsCache, flyCount: 0, celebrateCount: 0, confettiRuns: 0, activeParticles: 0, popVisible: false,
+      };
+    },
+  };
   state.bridge = new StateBridgeClient({
     api: state.api,
     getProfile: () => state.profile,
@@ -2619,6 +2682,8 @@ async function submitLessonResult(data) {
     play_mode: gs.playMode || "normal",
     tainted_by_ai: !!(gs.taintedByAi || isHtmlSandbox),
     taint_reason: gs.taintReason || (isHtmlSandbox ? "ai_custom_game" : null),
+    quest_slot: typeof meta.quest_slot === "number" ? meta.quest_slot : null,
+    is_wrong_review: !!meta.is_wrong_review,
   };
   if (Array.isArray(data.learned_chars)) payload.learned_chars = data.learned_chars.slice(0, 64);
   if (state.bridge) state.bridge.pushAction("lesson_result", { lesson_id: payload.lesson_id, score: payload.score });
@@ -2699,6 +2764,19 @@ async function submitLessonResult(data) {
     }
     if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
     loadProgress();
+    if (resp && resp.daily_quest) {
+      loadDailyQuest().catch(() => {});
+      import("./js/daily-quest-overlay.js").then((mod) => {
+        mod.renderQuestNextBanner(dom.questNextBanner, resp.daily_quest, {
+          onContinueNext: (nxt) => navigateToLesson({
+            id: nxt.lesson_id, pack_id: nxt.pack_id, title: nxt.title, kind: "template",
+            domain: nxt.domain || "math", quest_slot: nxt.slot_index, is_wrong_review: !!nxt.is_wrong_review,
+          }),
+          onGoHome: () => showWelcomeCompanion(),
+          onOpenChest: () => openDailyQuestChest(),
+        });
+      }).catch(() => {});
+    }
     if (payload.pack_id === "hanzi-curriculum" || String(payload.lesson_id || "").startsWith("hanzi-")) {
       state.hanziIndex = null;
       state.hanziGradeCache.clear();
@@ -2832,9 +2910,88 @@ async function openLessonDrawer() {
   return run;
 }
 
+/* ---------- 每日 3 关小探险主线与宝箱（目标 #925） ---------- */
+function refreshCompanionQuestView() {
+  if (!state.stage || !dom.stageView) return;
+  const st = state.stage.getState();
+  if (st.kind !== "companion" || st.scene === "sleepy") return;
+  const wrap = dom.stageView.querySelector('[data-testid="companion-stage"]');
+  if (!wrap || !state.stage.options || typeof state.stage.options.renderDailyQuest !== "function") return;
+  if (state.stage.options.renderDailyQuest(wrap, { scene: st.scene || "island" })) {
+    wrap.classList.add("has-quickplay");
+  }
+}
+
+async function loadDailyQuest() {
+  if (!state.profile) return null;
+  try {
+    const q = await state.api.get(`/api/profiles/${state.profile.id}/daily-quest`);
+    if (q && Array.isArray(q.slots)) {
+      state.dailyQuest = q;
+      refreshCompanionQuestView();
+      return q;
+    }
+  } catch (e) {
+    console.warn("[kids-island] loadDailyQuest failed", e && e.message);
+  }
+  return null;
+}
+
+async function rerollDailyQuestSlot(slotIndex) {
+  if (!state.profile) return null;
+  try {
+    state.sfx.play("tap");
+    const q = await state.api.post(`/api/profiles/${state.profile.id}/daily-quest/reroll`, { slot_index: slotIndex });
+    if (q && Array.isArray(q.slots)) {
+      state.dailyQuest = q;
+      refreshCompanionQuestView();
+      toast("已经换好新关卡啦，点一下马上玩！", 1500);
+      return q;
+    }
+  } catch (e) {
+    toast((e && e.message) || "暂时换不了这一关，先玩这一关试试吧", 1800);
+  }
+  return null;
+}
+
+async function openDailyQuestChest() {
+  if (!state.profile) return null;
+  try {
+    const res = await state.api.post(`/api/profiles/${state.profile.id}/daily-quest/chest`);
+    if (res && res.quest) {
+      state.dailyQuest = res.quest;
+      refreshCompanionQuestView();
+    }
+    if (res && res.reward) {
+      if (state.rewards) state.rewards.launchConfetti(110);
+      if (state.sfx) {
+        state.sfx.play("unlock");
+        setTimeout(() => state.sfx.play("star"), 220);
+      }
+      const mod = await import("./js/daily-quest-overlay.js");
+      mod.openChestModal(res.reward, {
+        onClose: () => {
+          closeLayer("chest-layer");
+          refreshCompanionQuestView();
+        },
+      });
+      state.openLayer = "chest-layer";
+      document.body.dataset.openLayer = "chest-layer";
+    }
+    return res;
+  } catch (e) {
+    toast((e && e.message) || "先走完今天的 3 关小探险再来开宝箱哦", 2000);
+  }
+  return null;
+}
+
 async function navigateToLesson(lesson) {
   if (!lesson || !state.profile) return;
   if (!guardAction(`nav:${lesson.id}`, 280)) return;
+  if (dom.questNextBanner) {
+    dom.questNextBanner.hidden = true;
+    dom.questNextBanner.replaceChildren();
+  }
   if (state.stage) {
     state.stage.showLoading(lesson.kind === "template" ? "小游戏正在打开…" : "小舞台正在打开…");
   }
@@ -2844,12 +3001,14 @@ async function navigateToLesson(lesson) {
   state.pendingLessonMeta = lesson;
   const reqPackId = lesson.pack_id || (state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : null));
   try {
-    const resp = await state.api.post("/api/stage/navigate", {
+    const navBody = {
       profile_id: state.profile.id,
       lesson_id: lesson.id,
       pack_id: reqPackId,
       client_id: state.bridge ? state.bridge.getClientId() : null,
-    });
+    };
+    if (typeof lesson.quest_slot === "number") navBody.quest_slot = lesson.quest_slot;
+    const resp = await state.api.post("/api/stage/navigate", navBody);
     if (resp.warnings && resp.warnings.length) console.info("[kids-island] navigate warnings", resp.warnings);
     if (resp.game_session) {
       setGameSessionState({
@@ -2865,7 +3024,14 @@ async function navigateToLesson(lesson) {
       setGameSessionState({ sessionId: null, sourceType: "builtin", playMode: "normal", taintedByAi: false, taintReason: "", jsInjected: false, startedAt: Date.now() });
     }
     const id = Array.isArray(resp.event_ids) && resp.event_ids.length ? resp.event_ids[0] : null;
-    if (resp.command) applyCommand(resp.command, id, { ...lesson, pack_id: (resp.lesson && resp.lesson.pack_id) || reqPackId });
+    const questMeta = resp.quest || null;
+    const mergedMeta = {
+      ...lesson,
+      pack_id: (resp.lesson && resp.lesson.pack_id) || reqPackId,
+      quest_slot: questMeta && typeof questMeta.slot_index === "number" ? questMeta.slot_index : lesson.quest_slot,
+      is_wrong_review: questMeta ? !!questMeta.is_wrong_review : !!lesson.is_wrong_review,
+    };
+    if (resp.command) applyCommand(resp.command, id, mergedMeta);
     if (state.pendingLessonMeta === lesson) state.pendingLessonMeta = null;
   } catch (e) {
     state.pendingLessonMeta = null;
@@ -2875,231 +3041,26 @@ async function navigateToLesson(lesson) {
   }
 }
 
-/* ---------- 换装间 ---------- */
-function openDressPanel() {
-  showLayer("dress-layer");
-  state.sfx.play("open");
-  renderDressPanel();
-  refreshProfile();
-}
-
-function renderDressPanel() {
-  if (!state.profile) return;
-  refreshUnlocked();
-  dom.dressStarCount.textContent = String(state.profile.stars || 0);
-  if (!state.dressBobo) {
-    state.dressBobo = new BoboView(dom.dressPreview, { outfit: state.selectedOutfit, baseState: "idle" });
-  } else {
-    state.dressBobo.setOutfit(state.selectedOutfit);
-  }
-  dom.dressCurrent.textContent = `现在戴着：${state.selectedOutfit ? outfitName(state.selectedOutfit) : "没有配饰"}`;
-  dom.dressCurrent.dataset.outfit = state.selectedOutfit || "none";
-  const options = [{ id: null, name: "不戴配饰", stars_required: 0 }].concat(
-    [...state.outfits].sort((a, b) => Number(a.stars_required) - Number(b.stars_required))
-  );
-  const frag = document.createDocumentFragment();
-  for (const o of options) {
-    const isNone = !o.id;
-    const unlocked = isNone || state.unlocked.has(o.id) || Number(o.stars_required) <= Number(state.profile.stars || 0);
-    const equipped = state.selectedOutfit === (isNone ? null : o.id);
-    const need = Math.max(0, Number(o.stars_required || 0) - Number(state.profile.stars || 0));
-    const stateText = isNone ? (equipped ? "已脱下" : "不戴") : (!unlocked ? `还差 ${need} 颗星` : (equipped ? "已穿戴" : "穿上"));
-    const btn = h("button", {
-      type: "button",
-      class: `outfit-card${equipped ? " equipped" : ""}`,
-      "data-testid": `outfit-${isNone ? "none" : o.id}`,
-      "data-outfit-id": isNone ? "none" : o.id,
-      "data-unlocked": unlocked ? "true" : "false",
-      "data-equipped": equipped ? "true" : "false",
-      disabled: !unlocked,
-      "aria-label": `${isNone ? "不戴配饰" : (o.name || outfitName(o.id))}，${stateText}`,
-    },
-      h("span", { class: "outfit-thumb", html: outfitIcon(isNone ? "none" : o.id) }),
-      h("span", { class: "outfit-info" },
-        h("span", { class: "outfit-name", text: isNone ? "不戴配饰" : (o.name || outfitName(o.id)) }),
-        h("span", { class: "outfit-req", text: isNone ? "轻松自在一整天" : `需要 ${o.stars_required} 颗星星` })
-      ),
-      h("span", { class: "outfit-state", text: stateText })
-    );
-    btn.addEventListener("click", () => {
-      if (!unlocked) return;
-      state.selectedOutfit = isNone ? null : o.id;
-      persistOutfit();
-      applyOutfit();
-      state.sfx.play("tap");
-      renderDressPanel();
-      toast(isNone ? "波波把配饰收好啦" : `波波戴上了${o.name || outfitName(o.id)}！`, 1400);
-    });
-    frag.appendChild(btn);
-  }
-  dom.outfitList.replaceChildren(frag);
-}
-
-/* ---------- 家长算术锁与看板 ---------- */
-async function openParentEntry() {
-  if (state.parentToken && Date.now() < state.parentTokenExp) {
-    openParentPanel();
-    return;
-  }
-  state.parentToken = null;
-  await openParentLock();
-}
-
-async function openParentLock() {
-  showLayer("parent-lock-layer");
-  closeLayer("parent-layer");
-  state.sfx.play("open");
-  dom.parentQuestion.textContent = "正在出题…";
-  dom.parentQuestion.dataset.challenge = "";
-  dom.parentAnswer.value = "";
-  dom.parentError.textContent = "";
-  state.parentChallenge = null;
-  try {
-    const ch = await state.api.post("/api/parent/challenge");
-    state.parentChallenge = ch;
-    dom.parentQuestion.textContent = ch.question || "题目准备中";
-    dom.parentQuestion.dataset.challenge = ch.challenge || "";
-    setTimeout(() => { try { dom.parentAnswer.focus(); } catch (e) { /* ignore */ } }, 40);
-  } catch (e) {
-    dom.parentQuestion.textContent = "题目跑丢了";
-    dom.parentError.textContent = "网络有点慢，请关掉再试一次";
-  }
-}
-
-async function submitParentAnswer() {
-  const raw = dom.parentAnswer.value.trim();
-  const lockSheet = dom.parentQuestion.closest(".lock-sheet");
-  if (!/^\d{1,6}$/.test(raw)) {
-    dom.parentError.textContent = "请输入数字答案哦";
-    shake(lockSheet);
-    return;
-  }
-  if (!state.parentChallenge) {
-    dom.parentError.textContent = "题目失效了，请关掉再打开";
-    return;
-  }
-  try {
-    const resp = await state.api.post("/api/parent/unlock", {
-      challenge: state.parentChallenge.challenge,
-      answer: Number(raw),
-    });
-    state.parentToken = resp.parent_token;
-    state.parentTokenExp = Date.now() + (Number(resp.expires_in) || 600) * 1000;
-    closeLayer("parent-lock-layer");
-    state.sfx.play("unlock");
-    openParentPanel();
-  } catch (e) {
-    dom.parentError.textContent = e && e.status === 403 ? "答案不对哦，再算一算吧" : "连不上小岛，请稍后再试";
-    dom.parentAnswer.value = "";
-    shake(lockSheet);
-    state.sfx.play("wrong");
-    setTimeout(() => { try { dom.parentAnswer.focus(); } catch (err) { /* ignore */ } }, 40);
-  }
-}
-
-function shake(node) {
-  if (!node) return;
-  node.classList.remove("shake");
-  void node.offsetWidth;
-  node.classList.add("shake");
-}
-
-function buildKeypad() {
-  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "clear", "0", "ok"];
-  for (const key of keys) {
-    const label = key === "clear" ? "清空" : key === "ok" ? "确定" : key;
-    const btn = h("button", {
-      type: "button",
-      "data-key": key,
-      "data-testid": `keypad-${key}`,
-      text: label,
-      "aria-label": label,
-    });
-    btn.addEventListener("click", () => {
-      if (key === "clear") {
-        dom.parentAnswer.value = "";
-        dom.parentError.textContent = "";
-        state.sfx.play("tap");
-      } else if (key === "ok") {
-        submitParentAnswer();
-      } else {
-        if (dom.parentAnswer.value.length < 4) dom.parentAnswer.value += key;
-        dom.parentError.textContent = "";
-        state.sfx.play("tap");
-      }
-    });
-    dom.parentKeypad.appendChild(btn);
-  }
-}
-
-async function openParentPanel() {
-  if (!state.parentToken) {
-    await openParentLock();
-    return;
-  }
-  showLayer("parent-layer");
-  state.sfx.play("open");
-  openParentPanel._lastReport = null;
-  dom.parentBody.replaceChildren(h("div", { class: "empty-tip", text: "正在读取成长记录…" }));
-  await loadParentReport();
-}
-
-async function loadParentReport() {
-  if (!state.profile || !state.parentToken) return;
-  try {
-    // 弱网按需拉取：仅当打开家长看板时并发请求轻量覆盖度摘要，首屏绝不加载全量字库/知识点目录
-    const [rep, cov] = await Promise.all([
-      state.api.get(`/api/parent/profiles/${state.profile.id}/report?parent_token=${encodeURIComponent(state.parentToken)}`, {
-        "X-Parent-Token": state.parentToken,
-      }),
-      state.api.get("/api/knowledge/coverage").catch(() => null),
-    ]);
-    state.parentReport = rep;
-    state.knowledgeCoverage = cov;
-    await renderParentReport(rep, cov);
-  } catch (e) {
-    if (e && e.status === 403) {
-      state.parentToken = null;
-      closeLayer("parent-layer");
-      await openParentLock();
-    } else {
-      dom.parentBody.replaceChildren(h("div", { class: "empty-tip", text: "读取失败，请点右上角「刷新」再试一次" }));
-    }
-  }
-}
-
-let _parentReportRendererPromise = null;
-async function ensureParentReportRenderer() {
-  if (!_parentReportRendererPromise) {
-    _parentReportRendererPromise = import("./js/parent-report.js").then(({ createParentReportRenderer }) => {
-      state.loadedModules.add("parent-report");
-      return createParentReportRenderer({
-        state,
-        dom,
-        h,
-        toast,
-        shake,
-        closeLayer,
-        domainName,
-        updateHeader,
-        loadParentReport,
-        navigateToLesson,
-        openParentLock,
-        pollStageEvents,
-      });
-    }).catch((e) => {
-      _parentReportRendererPromise = null;
+/* ---------- 换装间与家长锁/看板（按需懒加载 frontend/js/secondary-panels.js） ---------- */
+let _secondaryPanelsPromise = null;
+function ensureSecondaryPanels() {
+  if (!_secondaryPanelsPromise) {
+    _secondaryPanelsPromise = import("./js/secondary-panels.js").then(({ createSecondaryPanels }) => createSecondaryPanels({
+      state, dom, h, toast, showLayer, closeLayer, refreshUnlocked, outfitName,
+      persistOutfit, applyOutfit, refreshProfile, domainName, updateHeader,
+      navigateToLesson, pollStageEvents,
+    })).catch((e) => {
+      _secondaryPanelsPromise = null;
       throw e;
     });
   }
-  return _parentReportRendererPromise;
+  return _secondaryPanelsPromise;
 }
 
-async function renderParentReport(rep, cov = state.knowledgeCoverage) {
-  if (!rep) return;
-  const { renderParentReport: render } = await ensureParentReportRenderer();
-  return render(rep, cov);
-}
+function openDressPanel() { ensureSecondaryPanels().then((p) => p.openDressPanel()).catch(() => {}); }
+function openParentEntry() { ensureSecondaryPanels().then((p) => p.openParentEntry()).catch(() => {}); }
+function submitParentAnswer() { ensureSecondaryPanels().then((p) => p.submitParentAnswer()).catch(() => {}); }
+function loadParentReport() { ensureSecondaryPanels().then((p) => p.loadParentReport()).catch(() => {}); }
 
 /* ---------- 护眼计时与休息界面（支持跨自然日自动归零与多端同步） ---------- */
 function updatePlaytimeState(st) {
@@ -3575,6 +3536,7 @@ async function boot() {
     loadStoredOutfit();
     updateHeader();
     applyOutfit();
+    await loadDailyQuest();
     showWelcomeCompanion();
     await restoreStageState();
     connectSSE();
@@ -3642,6 +3604,7 @@ function publicState() {
     parentUnlocked: !!(state.parentToken && Date.now() < state.parentTokenExp),
     gameSession: { ...state.gameSession },
     starQuota: state.starQuota ? { ...state.starQuota } : null,
+    dailyQuest: state.dailyQuest,
     restOpen: state.restOpen,
     playtime: { ...state.playtime },
     sse: document.body.dataset.sse || null,
@@ -3700,7 +3663,6 @@ state.api.setUnauthorizedHandler(({ path, status }) => {
 });
 setupStageAndSubtitles();
 bindUi();
-buildKeypad();
 registerServiceWorker();
 window.__kidsIsland = {
   getState: publicState,

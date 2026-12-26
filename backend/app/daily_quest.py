@@ -16,12 +16,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
+import re
 import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
 from .courses import CourseStore, Lesson, LoadedPack, is_retired_lesson_spec
 from .variant_gen import SUPPORTED_VARIANT_TEMPLATES, generate_variant_args
+
+log = logging.getLogger("kids.daily_quest")
 
 # C 级老旧/测试模板严禁进入今日 3 关探险推荐
 BLOCKED_TEMPLATES: frozenset[str] = frozenset({
@@ -84,9 +88,168 @@ def _add_days(day_str: str, delta: int) -> str:
     return (date.fromisoformat(day_str) + timedelta(days=delta)).isoformat()
 
 
+# 底座测试样例包严禁进入日常 3 关探险推荐
+EXCLUDED_QUEST_PACKS: frozenset[str] = frozenset({"sample"})
+
+# 学段适龄分层集合（对齐 curriculum/master-syllabus.json stage_codes）
+PRESCHOOL_STAGE_CODES: frozenset[str] = frozenset({"preschool_3_4", "preschool_4_5"})
+GRADE1_2_STAGE_CODES: frozenset[str] = frozenset({
+    "preschool_5_6",
+    "grade1_up",
+    "grade1_down",
+    "grade2_up",
+    "grade2_down",
+})
+GRADE3_5_STAGE_CODES: frozenset[str] = frozenset({
+    "grade3_up",
+    "grade3_down",
+    "grade4_up",
+    "grade4_down",
+    "grade5_up",
+    "grade5_down",
+})
+PRIMARY_ABOVE_PRESCHOOL_STAGES: frozenset[str] = frozenset({
+    "grade1_down",
+    "grade2_up",
+    "grade2_down",
+    "grade3_up",
+    "grade3_down",
+    "grade4_up",
+    "grade4_down",
+    "grade5_up",
+    "grade5_down",
+})
+_PARENT_NOTE_GRADE3_5_HINTS: tuple[str, ...] = ("三年级", "四年级", "五年级", "小数", "分数", "电路", "几何展开", "概率")
+_PARENT_NOTE_GRADE1_2_HINTS: tuple[str, ...] = ("一年级", "二年级", "竖式", "乘法", "除法", "百以内")
+_AGE_RANGE_RE = re.compile(r"(\d+)")
+
+
+def _parse_min_age(age_range: str | None) -> int | None:
+    if not age_range:
+        return None
+    m = _AGE_RANGE_RE.search(str(age_range))
+    return int(m.group(1)) if m else None
+
+
+def _is_lesson_age_4_5(pack_id: str, les: Lesson) -> bool:
+    """判定课程是否适合 4~5 岁学龄前启蒙档：严禁混入小学一年级下及以上高龄课程与 sample 包。"""
+    if pack_id in EXCLUDED_QUEST_PACKS:
+        return False
+    meta = les.meta
+    if meta is None:
+        return pack_id == "age-4-5"
+    sc = set(meta.stage_codes or [])
+    if sc & PRIMARY_ABOVE_PRESCHOOL_STAGES:
+        return False
+    min_age = _parse_min_age(meta.age_range)
+    if min_age is not None and min_age > 5:
+        return False
+    return bool(sc & PRESCHOOL_STAGE_CODES)
+
+
+def _resolve_age_tier(
+    conn: sqlite3.Connection,
+    profile: sqlite3.Row,
+    courses: CourseStore,
+    *,
+    pack_id: str | None = None,
+) -> str:
+    """按显式 pack_id、档案难度、家长叮嘱与历史作答学段推断每日探险适龄档位。"""
+    if pack_id == "age-4-5":
+        return "age_4_5"
+
+    diff = str(profile["difficulty"] or "normal").strip().lower()
+    if diff == "easy":
+        return "age_4_5"
+
+    note = str(profile["parent_note"] or "").strip()
+    if note:
+        if any(kw in note for kw in _PARENT_NOTE_GRADE3_5_HINTS):
+            return "grade_3_5"
+        if any(kw in note for kw in _PARENT_NOTE_GRADE1_2_HINTS):
+            return "grade_1_2"
+
+    # 若档案已有小学中高年级真实作答历史，按其最高参与学段平滑升级
+    pid = int(profile["id"])
+    hist_rows = conn.execute(
+        "SELECT DISTINCT lesson_id, pack_id FROM results "
+        "WHERE profile_id=? AND play_mode='normal' AND tainted_by_ai=0",
+        (pid,),
+    ).fetchall()
+    has_g35 = False
+    has_g12 = False
+    for hr in hist_rows:
+        found = courses.find_lesson(str(hr["lesson_id"]), str(hr["pack_id"] or "") or None) or courses.find_lesson(str(hr["lesson_id"]))
+        if not found:
+            continue
+        meta = found[1].meta
+        sc = set(meta.stage_codes or []) if meta else set()
+        if sc & GRADE3_5_STAGE_CODES:
+            has_g35 = True
+            break
+        if sc & {"grade1_down", "grade2_up", "grade2_down"}:
+            has_g12 = True
+    if has_g35:
+        return "grade_3_5"
+    if has_g12 or diff == "hard":
+        return "grade_1_2"
+    return "age_4_5"
+
+
+def _filter_playable_by_age_tier(
+    playable: list[tuple[str, Lesson, int]],
+    age_tier: str,
+    *,
+    pack_id: str | None = None,
+) -> list[tuple[str, Lesson, int]]:
+    """按适龄档位（及可选显式 pack_id）过滤候选课池，防止低龄新档跨龄抽到小学题。"""
+    non_sample = [item for item in playable if item[0] not in EXCLUDED_QUEST_PACKS]
+    base = non_sample or playable
+
+    if pack_id == "age-4-5":
+        strict_pack = [item for item in base if item[0] == "age-4-5" and _is_lesson_age_4_5(item[0], item[1])]
+        if strict_pack:
+            return strict_pack
+        pack_only = [item for item in base if item[0] == "age-4-5"]
+        if pack_only:
+            return pack_only
+
+    if pack_id and pack_id not in EXCLUDED_QUEST_PACKS:
+        explicit = [item for item in base if item[0] == pack_id]
+        if explicit:
+            if age_tier == "age_4_5":
+                explicit_45 = [item for item in explicit if _is_lesson_age_4_5(item[0], item[1])]
+                if explicit_45:
+                    return explicit_45
+            return explicit
+
+    if age_tier == "age_4_5":
+        age45 = [item for item in base if _is_lesson_age_4_5(item[0], item[1])]
+        if age45:
+            return age45
+    elif age_tier == "grade_1_2":
+        g12 = [
+            item for item in base
+            if not (item[1].meta and set(item[1].meta.stage_codes or []) & GRADE3_5_STAGE_CODES)
+        ]
+        if g12:
+            return g12
+    elif age_tier == "grade_3_5":
+        g35 = [
+            item for item in base
+            if item[1].meta and (set(item[1].meta.stage_codes or []) & GRADE3_5_STAGE_CODES)
+        ]
+        if g35:
+            return g35
+
+    return base
+
+
 def _iter_playable_lessons(courses: CourseStore) -> list[tuple[str, Lesson, int]]:
     out: list[tuple[str, Lesson, int]] = []
     for lp in courses.packs():
+        if lp.pack.pack_id in EXCLUDED_QUEST_PACKS:
+            continue
         for w in sorted(lp.pack.weeks, key=lambda x: x.week):
             for les in w.lessons:
                 if les.kind != "template" or not les.template:
@@ -275,6 +438,7 @@ def _pick_from_pool(
     preferred_domains: set[str],
     avoid_domains: set[str],
     seed_key: str,
+    prefer_l1_warmup: bool = False,
 ) -> tuple[str, Lesson, int]:
     pool = [item for item in playable if item[1].id not in exclude_ids]
     if not pool:
@@ -282,16 +446,20 @@ def _pick_from_pool(
 
     tpl_rank = {t: i for i, t in enumerate(preferred_templates)}
 
-    def _score(item: tuple[str, Lesson, int]) -> tuple[int, int, int, int, int]:
+    def _score(item: tuple[str, Lesson, int]) -> tuple[int, int, int, int, int, int]:
         pk, les, wk = item
         in_pref_tpl = 0 if les.template in tpl_rank else 1
         t_pos = tpl_rank.get(les.template or "", 99)
         unplayed = 0 if les.id not in cleared_ids else 1
         dom_pref = 0 if (preferred_domains and les.domain in preferred_domains) else 1
         dom_div = 0 if (les.domain not in avoid_domains) else 1
-        # 低龄/早期周次优先保证上手友好，再按确定性哈希打破平局
+        # 热身关优先 L1 入门级且优先 age-4-5 主启蒙包，确保低龄上手友好
+        diff_code = (les.meta.difficulty if les.meta else None) or ""
+        warmup_pref = 0
+        if prefer_l1_warmup:
+            warmup_pref = (0 if diff_code == "L1" else 1) * 2 + (0 if pk == "age-4-5" else 1)
         tie = _det_int(f"{seed_key}:{pk}:{les.id}") % 10000
-        return (in_pref_tpl, unplayed, dom_pref, dom_div, t_pos * 10000 + tie)
+        return (in_pref_tpl, warmup_pref, unplayed, dom_pref, dom_div, t_pos * 10000 + tie)
 
     pool.sort(key=_score)
     return pool[0]
@@ -371,11 +539,15 @@ def _build_initial_slots(
     profile: sqlite3.Row,
     courses: CourseStore,
     today: str,
+    *,
+    pack_id: str | None = None,
 ) -> list[dict[str, Any]]:
     pid = int(profile["id"])
-    playable = _iter_playable_lessons(courses)
-    if not playable:
+    all_playable = _iter_playable_lessons(courses)
+    if not all_playable:
         return []
+    age_tier = _resolve_age_tier(conn, profile, courses, pack_id=pack_id)
+    playable = _filter_playable_by_age_tier(all_playable, age_tier, pack_id=pack_id)
 
     cleared_ids = {
         str(r["lesson_id"])
@@ -406,6 +578,7 @@ def _build_initial_slots(
             preferred_domains=set(),
             avoid_domains=set(),
             seed_key=f"dq:{pid}:{today}:slot0",
+            prefer_l1_warmup=(age_tier == "age_4_5"),
         )
         slots.append(_make_regular_slot(0, "warmup", pk0, les0))
         used_ids.add(les0.id)
@@ -484,6 +657,8 @@ def get_or_create_daily_quest(
     courses: CourseStore,
     today: str,
     now: str,
+    *,
+    pack_id: str | None = None,
 ) -> dict[str, Any]:
     """获取或确定性生成当日 3 关探险主线，自动盘活老库 wrong_items。"""
     pid = int(profile["id"])
@@ -493,7 +668,7 @@ def get_or_create_daily_quest(
         (pid, today),
     ).fetchone()
     if row is None:
-        slots = _build_initial_slots(conn, profile, courses, today)
+        slots = _build_initial_slots(conn, profile, courses, today, pack_id=pack_id)
         conn.execute(
             "INSERT INTO daily_quests(profile_id, day, slots_json, completed_slots, chest_opened, chest_reward_json, generated_at, updated_at) "
             "VALUES (?,?,?,?,0,'{}',?,?)",
@@ -535,10 +710,12 @@ def reroll_slot(
     today: str,
     now: str,
     slot_index: int,
+    *,
+    pack_id: str | None = None,
 ) -> dict[str, Any]:
     """单槽换一关：已完成槽位抛 ValueError('slot_already_completed')。"""
     pid = int(profile["id"])
-    quest = get_or_create_daily_quest(conn, profile, courses, today, now)
+    quest = get_or_create_daily_quest(conn, profile, courses, today, now, pack_id=pack_id)
     slots = [dict(s) for s in quest["slots"]]
     if slot_index < 0 or slot_index >= len(slots):
         raise ValueError("invalid_slot_index")
@@ -570,7 +747,9 @@ def reroll_slot(
                 if row and found:
                     slots[0] = _make_review_slot(row, found[0], found[1], reroll_count=reroll_n)
     else:
-        playable = _iter_playable_lessons(courses)
+        all_playable = _iter_playable_lessons(courses)
+        age_tier = _resolve_age_tier(conn, profile, courses, pack_id=pack_id)
+        playable = _filter_playable_by_age_tier(all_playable, age_tier, pack_id=pack_id)
         cleared_ids = {
             str(r["lesson_id"])
             for r in conn.execute(
@@ -587,6 +766,7 @@ def reroll_slot(
             preferred_domains=_detect_note_domains(profile["parent_note"]) if slot_index == 1 else set(),
             avoid_domains=avoid_domains,
             seed_key=f"dq:{pid}:{today}:slot{slot_index}:rr{reroll_n}",
+            prefer_l1_warmup=(slot_index == 0 and age_tier == "age_4_5"),
         )
         role = str(cur.get("role") or ("warmup" if slot_index == 0 else ("explore" if slot_index == 1 else "bonus")))
         slots[slot_index] = _make_regular_slot(slot_index, role, pk, les, reroll_count=reroll_n)
@@ -598,7 +778,7 @@ def reroll_slot(
         (json.dumps(stored_slots, ensure_ascii=False), now, pid, today),
     )
     conn.commit()
-    return get_or_create_daily_quest(conn, profile, courses, today, now)
+    return get_or_create_daily_quest(conn, profile, courses, today, now, pack_id=pack_id)
 
 
 def open_chest(
@@ -701,6 +881,10 @@ def record_quest_completion(
 ) -> dict[str, Any]:
     """在孩子独立完成一关后，联动推进今日探险进度与 Leitner 错题复习箱。"""
     pid = int(profile["id"])
+    # 普通答题（非变式巩固关）且本次产生错题：刚写入的错题只负责入队/排入槽 0 待巩固，
+    # 严禁被同一笔普通答题误结算为“复习失败推迟次日”或误标槽 0 已完成（目标 #940 P1-2）。
+    is_plain_wrong_submission = (not is_wrong_review) and (int(wrong_count) > 0)
+
     quest = get_or_create_daily_quest(conn, profile, courses, today, now)
     slots = quest["slots"]
     completed_set = {s["slot_index"] for s in slots if s["completed"]}
@@ -711,7 +895,7 @@ def record_quest_completion(
         "SELECT * FROM wrong_review_queue WHERE profile_id=? AND lesson_id=? AND status='pending'",
         (pid, lesson_id),
     ).fetchone()
-    if wrow is not None:
+    if wrow is not None and not is_plain_wrong_submission:
         if wrong_count == 0 and score >= 70:
             next_streak = int(wrow["clean_streak"] or 0) + 1
             next_box = min(3, int(wrow["box_level"] or 1) + 1)
@@ -751,8 +935,8 @@ def record_quest_completion(
                     "next_review_day": next_day,
                     "message": f"小怪兽逃跑啦！{interval} 天后我们再来变身巩固一次就能彻底打败它！",
                 }
-        else:
-            # 温和零挫败：有错则回到箱 1，明天换个新变式再温柔练一练
+        elif is_wrong_review:
+            # 仅真实进入变式巩固关后仍有错，才温和回落箱 1 并安排次日换新变式再练
             next_seed = int(wrow["variant_seed"] or 1) + 1
             next_day = _add_days(today, 1)
             conn.execute(
@@ -768,21 +952,46 @@ def record_quest_completion(
                 "next_review_day": next_day,
                 "message": "坚持玩完真勇敢！明天波波帮你换个更有趣的新样子再试一次！",
             }
-        conn.commit()
+        if wrong_review_info is not None:
+            conn.commit()
 
-    # 2. 匹配并点亮今日 3 关探险槽位（得分 >= 40 即视为走完该关，零挫败）
+    # 2. 匹配并点亮今日 3 关探险槽位
+    # - 普通槽位：得分 >= 40 即可点亮（零挫败）；
+    # - 错题变式巩固槽（is_wrong_review=True）：仅允许玩家真正进入并完成该变式巩固关（is_wrong_review=True 且 score>=40），
+    #   或普通模式零错高分彻底攻克该既有错题（wrong_count==0 且 score>=70）；
+    #   严禁带错题的普通答题反过来把刚排进槽 0 的「错题小怪兽」当场标为已完成。
+    skip_reason = ""
+
+    def _can_complete_slot(sl: dict[str, Any]) -> bool:
+        nonlocal skip_reason
+        if sl.get("lesson_id") != lesson_id:
+            return False
+        if sl.get("is_wrong_review"):
+            if is_wrong_review and score >= 40:
+                return True
+            if (not is_wrong_review) and int(wrong_count) == 0 and score >= 70:
+                return True
+            skip_reason = (
+                "plain_wrong_submission_blocked"
+                if is_plain_wrong_submission
+                else "wrong_review_slot_requires_review_or_clean_mastery"
+            )
+            return False
+        return score >= 40
+
     matched_slot: int | None = None
     if score >= 40:
-        if quest_slot is not None and 0 <= quest_slot < len(slots) and slots[quest_slot]["lesson_id"] == lesson_id:
-            matched_slot = quest_slot
+        if quest_slot is not None:
+            if 0 <= quest_slot < len(slots) and _can_complete_slot(slots[quest_slot]):
+                matched_slot = quest_slot
         else:
             for s in slots:
-                if s["lesson_id"] == lesson_id and s["slot_index"] not in completed_set:
+                if s["slot_index"] not in completed_set and _can_complete_slot(s):
                     matched_slot = s["slot_index"]
                     break
             if matched_slot is None:
                 for s in slots:
-                    if s["lesson_id"] == lesson_id:
+                    if _can_complete_slot(s):
                         matched_slot = s["slot_index"]
                         break
 
@@ -795,6 +1004,19 @@ def record_quest_completion(
             (json.dumps(sorted(completed_set)), now, pid, today),
         )
         conn.commit()
+
+    log.info(
+        "daily_quest.completion profile=%s lesson=%s score=%s wrong=%s quest_slot=%s is_wrong_review=%s matched_slot=%s newly_completed=%s skip_reason=%s",
+        pid,
+        lesson_id,
+        score,
+        wrong_count,
+        quest_slot,
+        is_wrong_review,
+        matched_slot,
+        newly_completed,
+        skip_reason or "-",
+    )
 
     updated = get_or_create_daily_quest(conn, profile, courses, today, now)
     next_slot = updated["slots"][updated["next_slot_index"]] if updated["next_slot_index"] is not None else None

@@ -126,6 +126,7 @@ class Navigate(BaseModel):
 
 class DailyQuestRerollBody(BaseModel):
     slot_index: int = Field(ge=0, le=2)
+    pack_id: str | None = Field(default=None, max_length=64)
 
 
 class PushCommand(BaseModel):
@@ -1493,19 +1494,28 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         return scoring.wrong_book(conn, pid, include_resolved)
 
     @app.get("/api/profiles/{pid}/daily-quest", tags=["play"])
-    def get_daily_quest(pid: int, owner: Owner, conn: Db):
+    def get_daily_quest(
+        pid: int,
+        owner: Owner,
+        conn: Db,
+        pack_id: str | None = Query(default=None, max_length=64),
+    ):
         """获取或确定性生成今日 3 关小探险（自动盘活 wrong_items 进入错题变式复习闭环）。"""
         row = own_profile(conn, owner, pid)
+        if pack_id:
+            _pack_or_404(pack_id)
         today, now_s = day_now()
-        return daily_quest.get_or_create_daily_quest(conn, row, app.state.courses, today, now_s)
+        return daily_quest.get_or_create_daily_quest(conn, row, app.state.courses, today, now_s, pack_id=pack_id)
 
     @app.post("/api/profiles/{pid}/daily-quest/reroll", tags=["play"])
     def reroll_daily_quest(pid: int, body: DailyQuestRerollBody, owner: Owner, conn: Db):
         """单槽换一关（已完成槽位返回 409）。"""
         row = own_profile(conn, owner, pid)
+        if body.pack_id:
+            _pack_or_404(body.pack_id)
         today, now_s = day_now()
         try:
-            return daily_quest.reroll_slot(conn, row, app.state.courses, today, now_s, body.slot_index)
+            return daily_quest.reroll_slot(conn, row, app.state.courses, today, now_s, body.slot_index, pack_id=body.pack_id)
         except ValueError as e:
             code = str(e)
             if code == "slot_already_completed":

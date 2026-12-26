@@ -531,7 +531,7 @@ def test_goal863_scene4_text_and_quick_action_fallback_triggers_wake(playwright_
         # 打开文字/快捷指令兜底面板
         page.click('[data-testid="bobo-talk-btn"]')
         page.wait_for_selector('[data-testid="talk-layer"]:not([hidden])')
-        for tid in ("quick-next-level", "quick-read-again", "quick-give-hint", "quick-wake-assistant", "talk-input", "talk-send"):
+        for tid in ("quick-next-level", "quick-read-again", "quick-give-hint", "talk-wake-btn", "talk-input", "talk-send"):
             assert page.locator(f'[data-testid="{tid}"]').is_visible(), f"缺少兜底控件: {tid}"
         _assert_zero_jargon_in_dom(page, f"s4-talk-open-{vp_tag}")
         shot(page, shots_dir, f"863-s4-text-fallback-{vp_tag}.png")

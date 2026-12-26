@@ -1,16 +1,15 @@
-/**
- * 小小AI启蒙岛 · 默认常开同路实时语音通话客户端适配层。
- *
- * 设计要点：
- * - 默认任何时刻都开启通话（除非用户显式点击关闭并持久化到 localStorage）。
- * - 完整对齐同路平台 /web/vcall/ws 协议（16kHz PCM16 上行 + 24kHz PCM 排队播放 + hello/ready/transcript/say/stop_playback/bye）。
- * - 同时把实时本地麦克风音量电平（0 额外服务器流量）转发给模板，供声控魔法关（吹泡泡/风车/叫醒小熊）直接复用同一路麦克风。
- * - 在平台 #699 尚未开放站点通话端点或反代尚有 permissions-policy: microphone=() 时，保持温和可控状态，绝不报错卡死。
- */
+/** 小小AI启蒙岛 · 实时语音通话客户端适配层。 */
 
 const STORAGE_KEY = "kids-island:call-enabled";
 const BACKPRESSURE_BYTES = 512 * 1024;
 const SDK_CONNECTED_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
+const isHostedVoiceOrigin = () => !/^(|localhost|127\.0\.0\.1|::1)$/.test((window.location && window.location.hostname) || "") || !!window.__kidsEnableSupaiSdk;
+
+export function buildVoiceCallHelloFrame({ ticket, clientId = "", profileId = null, isMock = false } = {}) {
+  const f = { type: "hello", ticket, client_source: "site_sdk", audio: { format: "pcm_s16le", rate: 16000 }, tts: { formats: ["pcm_s16le"] } };
+  if (isMock) { f.client_id = clientId; f.profile_id = profileId; f.caps = ["stage", "frontend_state"]; }
+  return f;
+}
 
 export function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true } = {}) {
   const s = sdkState && typeof sdkState === "object" ? sdkState : {};
@@ -233,6 +232,9 @@ export class VoiceCallClient {
     const flag = !!next;
     this.enabled = flag;
     savePreference(flag);
+    if (flag && !window.__kidsSupaiSdkVoiceOwned && window.__kidsSupaiSdk && isHostedVoiceOrigin() && !window.__kidsCallMock) {
+      try { await window.__kidsSupaiSdk.init(); } catch (e) {}
+    }
     if (window.__kidsSupaiSdkVoiceOwned && window.__kidsSupaiSdk) {
       if (!flag) {
         await window.__kidsSupaiSdk.setVoiceEnabled(false);
@@ -277,6 +279,7 @@ export class VoiceCallClient {
       || this.status === "error"
       || this.status === "standby"
       || this.status === "standby_policy"
+      || this.status === "mic_only"
     ) {
       return this.setEnabled(true);
     }
@@ -489,6 +492,16 @@ export class VoiceCallClient {
         }
         const info = await infoRes.json();
         if (!info || !info.enabled) return { connected: false, reason: "platform_disabled", httpStatus: infoRes.status };
+        if (isHostedVoiceOrigin()) {
+          if (window.SupaiSiteSDK && window.__kidsSupaiSdk && typeof window.__kidsSupaiSdk.init === "function") {
+            try { await window.__kidsSupaiSdk.init(); } catch (e) {}
+            if (window.__kidsSupaiSdkVoiceOwned) return { connected: false, reason: "delegated_to_sdk", httpStatus: infoRes.status };
+          }
+          const st = window.__kidsSupaiSdk && window.__kidsSupaiSdk.getState ? window.__kidsSupaiSdk.getState() : null;
+          const pending = !!(st && (st.sdkScriptPending || st.status === "loading" || st.detail === "sdk_load_timeout"));
+          console.warn("[kids-island][voice-diag] legacy_ws_blocked_wait_sdk", { sdkStatus: st ? st.status : "none", sdkScriptPending: pending });
+          return { connected: false, reason: pending ? "sdk_loading_timeout" : "sdk_required", httpStatus: infoRes.status };
+        }
         const tkRes = await fetch(endpoints.ticket, {
           method: "POST",
           credentials: "same-origin",
@@ -522,13 +535,12 @@ export class VoiceCallClient {
         this.ws = ws;
         ws.onopen = () => {
           if (seq !== this._seq || !this.enabled) { ws.close(); done({ connected: false }); return; }
-          ws.send(JSON.stringify({
-            type: "hello",
+          ws.send(JSON.stringify(buildVoiceCallHelloFrame({
             ticket,
-            client_id: this.clientId,
-            profile_id: this.getProfileId(),
-            caps: ["stage", "frontend_state"],
-          }));
+            clientId: this.clientId,
+            profileId: this.getProfileId(),
+            isMock: !!mock,
+          })));
         };
         ws.onmessage = (ev) => {
           if (seq !== this._seq || !this.enabled) return;
@@ -545,6 +557,11 @@ export class VoiceCallClient {
             this.reason = "与波波实时通话中";
             this._notify();
             done({ connected: true });
+          } else if (msg.type === "error") {
+            const errCode = String(msg.code || "ws_protocol_error").slice(0, 48);
+            console.warn("[kids-island][voice-diag] voice_ws_error", { code: errCode });
+            this.onDiag({ stage: "voice_ws", kind: "error", code: errCode, detail: "语音连接异常，请点我重试" });
+            done({ connected: false, reason: errCode, protocolError: true });
           } else if (msg.type === "transcript" && msg.text) {
             this.onTranscript(String(msg.text), msg);
           } else if (msg.type === "say" && msg.text) {
@@ -562,12 +579,16 @@ export class VoiceCallClient {
           this.onDiag({ stage: "voice_ws", kind: "error", code: "ws_error", detail: "语音连接失败，点我重试" });
           done({ connected: false, reason: "ws_error" });
         };
-        ws.onclose = () => {
+        ws.onclose = (ev) => {
+          const closeCode = ev && typeof ev.code === "number" ? ev.code : null;
           this.wsReady = false;
           if (this.ws === ws) this.ws = null;
           if (!settled) {
-            this.onDiag({ stage: "voice_ws", kind: "error", code: "ws_closed", detail: "语音连接断开了，点我重试" });
-            done({ connected: false, reason: "ws_closed" });
+            if (closeCode === 1008) {
+              console.warn("[kids-island][voice-diag] voice_ws_error", { code: "ws_1008", closeCode: 1008 });
+            }
+            this.onDiag({ stage: "voice_ws", kind: "error", code: closeCode === 1008 ? "ws_1008" : "ws_closed", detail: "语音连接断开了，点我重试" });
+            done({ connected: false, reason: closeCode === 1008 ? "ws_1008" : "ws_closed", closeCode, protocolError: closeCode === 1008 });
           } else if (this.enabled && seq === this._seq) {
             this.status = this.micActive ? "mic_only" : "standby";
             this.reason = "语音断开了，点我重新叫醒";
@@ -624,11 +645,38 @@ export class VoiceCallClient {
       const isPolicyBlocked = !mic.ok && mic.code === "policy-blocked";
       this.httpStatus = call.httpStatus || (sdkForbidden ? 403 : null);
 
+      if (call.reason === "delegated_to_sdk" && window.__kidsSupaiSdkVoiceOwned && window.__kidsSupaiSdk) {
+        this._stopAudio();
+        const latestSdk = window.__kidsSupaiSdk.getState();
+        this.applySdkVoiceState(latestSdk, { requestedEnabled: !latestSdk.voiceExplicitOff });
+        return;
+      }
+
       if (call.connected) {
         this.status = "connected";
         this.errorCode = "";
         this.micError = false;
         this.reason = "与波波实时通话中";
+      } else if (call.reason === "sdk_loading_timeout") {
+        this._stopAudio();
+        this.status = "slow_connect";
+        this.micError = false;
+        this.errorCode = "ws-connect-slow";
+        this.reason = "语音连接较慢，正在等待小助手接通或点顶部按钮重试";
+      } else if (call.reason === "sdk_required") {
+        this._stopAudio();
+        this.enabled = false;
+        this.status = "standby";
+        this.micError = false;
+        this.errorCode = "";
+        this.reason = "小助手准备中，点一下就能叫醒";
+      } else if (call.protocolError || call.closeCode === 1008 || call.reason === "bad_frame") {
+        this._stopAudio();
+        this.enabled = false;
+        this.status = "error";
+        this.micError = false;
+        this.errorCode = call.reason || "ws_1008";
+        this.reason = "语音连接失败，请稍后点击重试";
       } else if (isPolicyBlocked || callForbidden || sdkForbidden) {
         // 目标 #837：Permissions-Policy: microphone=() 或平台 403 权限被拒时，严禁保留 enabled=true 伪装绿灯“通话开”
         this.enabled = false;

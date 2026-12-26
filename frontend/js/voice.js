@@ -1,14 +1,7 @@
-/**
- * 同路常开语音通话与语音代理适配层（对齐平台目标 #699 与 architecture §6）。
- *
- * 1. 启动时探测 /_supai/voice-call/info：
- *    - 平台授权开放时：默认开启常驻语音通话（除非用户显式关闭并记入 localStorage），复用同源 WebSocket；
- *    - 平台未上线（404）/ 未授权（403）/ 断网时：静默优雅降级为本地语音伴随（Web Speech ASR + 快捷语/文字对话），
- *      零错误阻断，人工点播与本地朗读 100% 可用。
- * 2. 监听浏览器 online/offline 状态，断网自动切换离线人工可玩模式，联网自动恢复。
- */
+/** 同路常开语音通话与语音代理适配层。 */
 
 const DISABLED_KEY = "kids-island:vcall-disabled";
+const isHostedOrigin = () => !/^(|localhost|127\.0\.0\.1|::1)$/.test((window.location && window.location.hostname) || "") || !!window.__kidsEnableSupaiSdk;
 
 function storageGet(k) {
   try { return window.localStorage.getItem(k); } catch (e) { return null; }
@@ -137,6 +130,14 @@ export class VoiceCompanion {
         this._emit();
         return this.getState();
       }
+      if (isHostedOrigin() && window.__kidsSupaiSdk) {
+        this._closeWs();
+        this.state.callActive = false;
+        this.state.mode = this.state.userDisabled ? "user_off" : "probing";
+        this.state.fallbackReason = this.state.userDisabled ? "user_disabled" : "waiting_for_sdk";
+        this._emit();
+        return this.getState();
+      }
       // 对齐 #699 用户原话 1：除非用户显式关闭，默认自动开启常驻通话
       if (this.state.userDisabled) {
         this.state.callActive = false;
@@ -182,7 +183,13 @@ export class VoiceCompanion {
         if (this.ws !== ws) return;
         if (ticket) {
           try {
-            ws.send(JSON.stringify({ type: "hello", ticket, audio: { format: "pcm_s16le", rate: 16000 } }));
+            ws.send(JSON.stringify({
+              type: "hello",
+              ticket,
+              client_source: "site_sdk",
+              audio: { format: "pcm_s16le", rate: 16000 },
+              tts: { formats: ["pcm_s16le"] },
+            }));
           } catch (e) { /* ignore */ }
         }
         this.state.callActive = true;

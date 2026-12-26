@@ -105,7 +105,7 @@ def test_goal863_index_html_contains_anti_stall_status_and_fallback_hooks():
         "quick-next-level",
         "quick-read-again",
         "quick-give-hint",
-        "quick-wake-assistant",
+        # 目标 #939 P2-3：移除 #talk-quick 重复的 quick-wake-assistant，仅保留顶部 talk-wake-btn
         "talk-input",
         "talk-send",
     ]

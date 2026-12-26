@@ -20,7 +20,7 @@
    - 前端 `frontend/js/stage.js`：`buildTemplateDocument()` 始终剥离 `srcdoc` 内的远程 `/fonts/` `@font-face`（内联成功走 `data:font/woff2;base64,...`，拉取异常平滑回退系统圆体，零 `origin: null` 字体请求）；`embeddedFontUri()` 改为 2500ms 超时 + 15s 冷却可恢复，不再单次失败永久锁死会话。
 2. **390px 顶栏紧凑排布 + 早点「选课」即时加载态与排队**：
    - `frontend/styles.css`：`@media (max-width: 640px)` 适当收紧 `.brand-island`（28px）、按钮内边距与 `.jar-count` 字号，保持全部 4 按钮 `>= 44×44px` 触控区与「选课」文字可见；`.brand-kid` 改为 `max-width: 100%; box-sizing: border-box;`，`.stage-top` 保持 `gap: 8px`，使 `.brand-copy` 宽度从 44px 提升至 ~86px，“小小AI启蒙岛”与“小探险家”均完整显示且与绿色通话按钮留足安全间距。
-   - `frontend/app.js`：早于 `state.ready` 点击 `#btn-lessons` 记录 `pendingOpenLessons` 并立即给按钮加载态与轻提示，待 `boot()` 就绪后自动弹出；已就绪但目录/模块未缓存时立即展示按钮 `aria-busy="true"` + 抽屉加载占位 `[data-testid="lessons-loading"]`，就绪后无缝切换完整课程卡片。
+   - `frontend/app.js`：早于 `state.ready` 点击 `#btn-lessons` 记录 `pendingOpenLessons` 并立即给按钮旋转加载态与轻提示，待 `boot()` 就绪后自动弹出；已就绪但目录/模块未缓存时立即展示按钮 `aria-busy="true"` / “加载中” 与轻提示“正在加载课程目录…”，就绪后一次性完整展开抽屉（保持 `lessons-layer:not([hidden])` 展开即列表就绪的向后兼容契约）。
 3. **统一 401 会话过期守卫（遵守 `core-constraints.md §8`）**：
    - `frontend/js/api.js`、`frontend/js/bridge.js`、`frontend/js/supai-sdk-bridge.js`、`frontend/app.js`：统一接入 `handleAuthExpired()` 与同源 `/api/` & `/_supai/` `fetch` 401 观察器；首次遇 401 即停止全部轮询/SSE/心跳/Bridge/SDK 定时器并拦截后续后台静默轮询，展示温和悬浮条 `#auth-expired-banner`（“登录已过期，点击刷新重新进入小岛” + “点我刷新”按钮）；正常 200 态保持 `hidden` 占 0px 空间，不新增手机端常驻行。
    - 同步输出结构化诊断日志 `[kids-island][auth] session_expired_401`（脱敏记录 `source`、`path`、`status`、`count`）。

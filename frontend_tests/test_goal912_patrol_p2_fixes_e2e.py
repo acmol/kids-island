@@ -196,31 +196,34 @@ def test_early_lessons_click_loading_and_queue(browser, server, shots_dir):
         mid = page.evaluate(
             """() => {
                 const btn = document.getElementById('btn-lessons');
-                const layer = document.getElementById('lessons-layer');
-                const loading = document.querySelector('[data-testid="lessons-loading"]');
+                const toastEl = document.getElementById('toast');
                 return {
                     btnBusy: btn.getAttribute('aria-busy'),
                     btnLoadingCls: btn.classList.contains('is-loading'),
-                    layerVisible: !layer.hidden,
-                    loadingVisible: !!(loading && loading.offsetParent !== null),
+                    btnText: (btn.innerText || '').trim(),
+                    toastVisible: !!(toastEl && !toastEl.hidden),
+                    toastText: toastEl ? (toastEl.textContent || '').trim() : '',
                 };
             }"""
         )
         assert mid["btnBusy"] == "true" and mid["btnLoadingCls"] is True, f"冷启动早点选课按钮缺少加载态: {mid}"
-        assert mid["layerVisible"] is True and mid["loadingVisible"] is True, (
-            f"冷启动早点选课未立即打开抽屉加载占位: {mid}"
+        assert "加载中" in mid["btnText"], f"冷启动早点选课按钮文案未切换加载中: {mid}"
+        assert mid["toastVisible"] is True and "加载课程" in mid["toastText"], (
+            f"冷启动早点选课未立即显示加载轻提示: {mid}"
         )
 
-        # 等待慢 catalog 返回后自动渲染真实课程卡片并清除 loading 态
-        page.wait_for_selector("#lessons-layer .lesson-card", timeout=8000)
+        # 等待慢 catalog 返回后自动展开抽屉、渲染真实课程卡片并清除 loading 态
+        page.wait_for_selector("#lessons-layer:not([hidden]) .lesson-card", timeout=8000)
         done = page.evaluate(
             """() => ({
                 btnBusy: document.getElementById('btn-lessons').getAttribute('aria-busy'),
                 btnLoadingCls: document.getElementById('btn-lessons').classList.contains('is-loading'),
+                btnText: (document.getElementById('btn-lessons').innerText || '').trim(),
                 cardCount: document.querySelectorAll('#lessons-layer .lesson-card').length,
             })"""
         )
         assert done["btnBusy"] != "true" and done["btnLoadingCls"] is False
+        assert "选课" in done["btnText"]
         assert done["cardCount"] >= 5
         page.screenshot(path=str(shots_dir / "g912_mobile_lessons_opened.png"))
     finally:

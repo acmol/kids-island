@@ -2696,18 +2696,6 @@ function setLessonsButtonLoading(loading) {
   if (lbl) lbl.textContent = active ? "加载中" : "选课";
 }
 
-function renderLessonsLoadingPlaceholder() {
-  if (dom.lessonPackSub) dom.lessonPackSub.textContent = "正在加载课程目录…";
-  if (dom.lessonList) {
-    dom.lessonList.replaceChildren(
-      h("div", { class: "lessons-loading-card", "data-testid": "lessons-loading" },
-        h("div", { class: "lessons-loading-spinner", "aria-hidden": "true" }),
-        h("span", { text: "课程目录正在赶来，请稍等一下…" })
-      )
-    );
-  }
-}
-
 async function ensureLessonDrawer() {
   if (state.lessonDrawerCtrl) return state.lessonDrawerCtrl;
   if (!state.lessonDrawerPromise) {
@@ -2765,7 +2753,7 @@ async function refreshPacksSilently() {
 }
 
 async function openLessonDrawer() {
-  // 冷启动尚未就绪时先记录排队意图并立即给按钮加载态，待 boot() 完成后自动弹出（#912）
+  // 冷启动尚未就绪时先记录排队意图并立即给按钮加载态与提示，待 boot() 完成后自动弹出（#912）
   if (!state.ready || !state.pack) {
     state.pendingOpenLessons = true;
     setLessonsButtonLoading(true);
@@ -2773,17 +2761,16 @@ async function openLessonDrawer() {
     return;
   }
   if (state.lessonDrawerOpenPromise) {
-    showLayer("lessons-layer");
+    toast("正在加载课程目录…", 1400);
     return state.lessonDrawerOpenPromise;
   }
   state.sfx.play("open");
   state.lessonDrawerOpening = true;
-  setLessonsButtonLoading(true);
 
   const needsAsyncLoad = !state.lessonDrawerCtrl || !state.catalog;
   if (needsAsyncLoad) {
-    renderLessonsLoadingPlaceholder();
-    showLayer("lessons-layer");
+    setLessonsButtonLoading(true);
+    toast("正在加载课程目录…", 1800);
   }
 
   const run = (async () => {
@@ -2793,11 +2780,9 @@ async function openLessonDrawer() {
         state.catalog ? Promise.resolve(state.catalog) : ensureCatalogLoaded(),
       ]);
     } catch (e) {
-      if (state.openLayer === "lessons-layer" || !needsAsyncLoad) {
-        showLayer("lessons-layer");
-        dom.lessonPackSub.textContent = "课程目录加载失败";
-        dom.lessonList.replaceChildren(h("div", { class: "empty-tip", text: "课程目录暂时打不开，请再点一次试试" }));
-      }
+      showLayer("lessons-layer");
+      dom.lessonPackSub.textContent = "课程目录加载失败";
+      dom.lessonList.replaceChildren(h("div", { class: "empty-tip", text: "课程目录暂时打不开，请再点一次试试" }));
       return;
     } finally {
       state.lessonDrawerOpening = false;
@@ -2805,10 +2790,6 @@ async function openLessonDrawer() {
       setLessonsButtonLoading(false);
     }
 
-    // 若用户在加载期间主动关闭了抽屉，则尊重用户关闭意图，不再强行弹回
-    if (needsAsyncLoad && state.openLayer !== "lessons-layer") {
-      return;
-    }
     if (state.drawerMode === "hanzi_grades" && (!state.hanziIndex || !state.hanziGradeCache.has(state.selectedHanziGrade))) {
       showLayer("lessons-layer");
       await openHanziGradesView(state.selectedHanziGrade);

@@ -280,29 +280,6 @@ button { touch-action: manipulation; }
   animation: spin .8s linear infinite;
   flex: 0 0 auto;
 }
-.lessons-loading-card {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 28px 18px;
-  border-radius: 22px;
-  background: rgba(255, 250, 234, .92);
-  border: 2px dashed #e9c27d;
-  color: #7a4a24;
-  font-size: 16px;
-  text-align: center;
-}
-.lessons-loading-spinner {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 4px solid #ffe0a8;
-  border-top-color: #ff9b45;
-  animation: spin .85s linear infinite;
-}
 .jar-btn { background: linear-gradient(180deg, #fffbe0, #ffe58f); box-shadow: 0 5px 0 #d7a33d, 0 8px 14px rgba(140, 95, 45, .16); padding-right: 12px; }
 .jar-btn:active { box-shadow: 0 1px 0 #d7a33d; }
 .call-btn { position: relative; background: linear-gradient(180deg, #e3f9e5, #b4ebb8); color: #22663a; box-shadow: 0 5px 0 #5db36d, 0 8px 14px rgba(54, 132, 67, .16); }

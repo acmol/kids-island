@@ -71,10 +71,27 @@ def test_bug05_life_math_shapes3d_decouples_experiment_from_answer_pick():
 
 
 def test_bug06_welcome_subtitle_and_drawer_tab_alignment():
-    """BUG-06：首页欢迎语引导推荐冒险卡，选课抽屉左首标签按容器对齐不半截裁切。"""
+    """BUG-06：首页欢迎语引导舞台上的小冒险且 100% 落于 kids-shell.woff2 首屏字集，选课抽屉左首标签零半截裁切。"""
     app_js = (REPO_ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
     assert "你好呀，我是波波！点一点右上角的「选课」，挑一个喜欢的冒险吧！" not in app_js
-    assert "推荐冒险" in app_js
+    m = re.search(r'function showWelcomeCompanion\(\)[\s\S]*?text:\s*"([^"]+)"', app_js)
+    assert m is not None
+    welcome_text = m.group(1)
+    assert "舞台上的小冒险" in welcome_text
+    # 守卫 1Mbps 首屏字体子集：欢迎语全部字符必须在 kids-shell.woff2 覆盖范围内
+    chunks = json.loads((REPO_ROOT / "frontend" / "fonts" / "font-chunks.json").read_text(encoding="utf-8"))["chunks"]
+    shell = next(c for c in chunks if c["file"] == "kids-shell.woff2")
+    allowed = set()
+    for part in shell["unicode_range"].split(","):
+        part = part.strip().replace("U+", "")
+        if "-" in part:
+            a, b = part.split("-")
+            for cp in range(int(a, 16), int(b, 16) + 1):
+                allowed.add(chr(cp))
+        else:
+            allowed.add(chr(int(part, 16)))
+    missing = [ch for ch in welcome_text if ch not in allowed]
+    assert missing == [], f"首页欢迎语含 kids-shell.woff2 未收录字符，会破坏 1Mbps 首屏懒加载预算: {missing}"
     drawer_js = (REPO_ROOT / "frontend" / "js" / "lesson-drawer.js").read_text(encoding="utf-8")
     assert "if (activeRight <= sw.clientWidth + 1)" in drawer_js
     assert "sw.scrollLeft = 0;" in drawer_js

@@ -1,4 +1,4 @@
-const CACHE = "kids-island-shell-v19";
+const CACHE = "kids-island-shell-v20";
 
 // 仅预缓存站点最精简基础外壳（严禁在此放入课程课件、模板、音视频、大图标或玩法专用模块）
 const SHELL = [
@@ -16,6 +16,7 @@ const SHELL = [
   "/js/voice-call-client.js",
   "/js/bridge.js",
   "/js/voice.js",
+  "/js/sdk-context.js",
   "/js/supai-sdk-bridge.js",
   "/js/assistant-status.js",
   "/manifest.webmanifest",

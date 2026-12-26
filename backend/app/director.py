@@ -480,6 +480,8 @@ class DirectorEngine:
                     "op": "subtitle.speak",
                     "text": f"波波悄悄告诉你，爸爸妈妈给{nick}留了小叮嘱：{parent_note}",
                     "mood": "gentle",
+                    "advisory": True,
+                    "event_kind": "parent_note",
                 },
                 {"op": "stage.act", "action": "happy", "payload": {"reason": "parent_note"}},
             ]
@@ -498,7 +500,13 @@ class DirectorEngine:
             else:
                 text = f"{nick}已经很努力啦，波波陪你再来一次，一定能拿星星！{note_tail}"
             return [
-                {"op": "subtitle.speak", "text": text[:500], "mood": "excited" if stars >= 3 else "gentle"},
+                {
+                    "op": "subtitle.speak",
+                    "text": text[:500],
+                    "mood": "excited" if stars >= 3 else "gentle",
+                    "advisory": True,
+                    "event_kind": "lesson_completed",
+                },
                 {"op": "stage.act", "action": "celebrate", "payload": {"stars": stars, "lesson_id": lesson_id}},
             ]
 
@@ -515,6 +523,8 @@ class DirectorEngine:
                         "op": "subtitle.speak",
                         "text": f"{nick}不着急，这一关我们慢慢试，波波给你一个小提示，想换关再告诉我哦！",
                         "mood": "gentle",
+                        "advisory": True,
+                        "event_kind": "stage_wrong",
                     },
                     {
                         "op": "stage.act",
@@ -523,7 +533,13 @@ class DirectorEngine:
                     },
                 ]
             return [
-                {"op": "subtitle.speak", "text": f"{nick}别着急，波波帮你亮起来，我们跟着一步一步慢慢数！", "mood": "gentle"},
+                {
+                    "op": "subtitle.speak",
+                    "text": f"{nick}别着急，波波帮你亮起来，我们跟着一步一步慢慢数！",
+                    "mood": "gentle",
+                    "advisory": True,
+                    "event_kind": "stage_wrong",
+                },
                 {"op": "stage.act", "action": "highlight_steps", "payload": {"lesson_id": lesson_id, "steps": steps, "consecutive_wrong": wrong_n}},
             ]
 
@@ -555,6 +571,8 @@ class DirectorEngine:
                     "op": "subtitle.speak",
                     "text": f"波波打了个哈欠～{nick}今天已经认真玩了 {used_min} 分钟，{star_part}{note_part}让小眼睛看一看远处休息一下，明天再一起玩吧！"[:500],
                     "mood": "sleepy",
+                    "advisory": True,
+                    "event_kind": "eyecare_reached",
                 },
             ]
 

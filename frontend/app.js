@@ -1633,7 +1633,13 @@ function setupStageAndSubtitles() {
     onCommand: (cmd) => applyCommand(cmd, null, null),
   });
   state.supaiSdk = new SupaiSdkBridge({
-    getSnapshot: () => (state.bridge ? state.bridge.buildSnapshot() : {}),
+    getSnapshot: () => {
+      const base = state.bridge ? state.bridge.buildSnapshot() : {};
+      if (state.pendingSuggestedSpeech) {
+        return { ...base, suggested_speech: state.pendingSuggestedSpeech };
+      }
+      return base;
+    },
     captureCanvasDataUrl: (opts) => (state.bridge ? state.bridge.renderSanitizedScreenshot(opts) : { ok: false, error: "no_bridge" }),
     onAction: (name, params) => handleSupaiSdkAction(name, params),
     onNavigate: (url) => handleSupaiSdkNavigate(url),
@@ -1980,6 +1986,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     }
     state.templateState = null;
     state.htmlSummary = null;
+    state.pendingSuggestedSpeech = "";
     state.blindMode = { active: false, forbidden: [], safeText: "" };
     if (state.gameFinish) state.gameFinish.onStageReset();
     if (cmd.kind === "template" || cmd.kind === "html") {
@@ -2030,14 +2037,58 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
   }
   if (cmd.op === "subtitle.speak") {
     let speakCmd = cmd;
+    const blindForbidden = (state.blindMode && state.blindMode.active && Array.isArray(state.blindMode.forbidden))
+      ? state.blindMode.forbidden
+      : [];
     if (state.blindMode && state.blindMode.active && typeof cmd.text === "string") {
       const low = cmd.text.toLowerCase();
-      const leaked = (state.blindMode.forbidden || []).some((tok) => tok && low.includes(String(tok).toLowerCase()));
+      const leaked = blindForbidden.some((tok) => tok && low.includes(String(tok).toLowerCase()));
       if (leaked) {
         speakCmd = { ...cmd, text: state.blindMode.safeText || "竖起小耳朵仔细听，点出对应的汉字吧！" };
       }
     }
-    state.subtitle.speak(speakCmd);
+    const voiceAgentOnline = !!(
+      state.supaiSdk
+      && state.supaiSdk.getState().status === "connected"
+      && isVoiceCallSuppressing()
+    );
+    // 统一开口总控（目标 #917）：语音通话在线时，后台自动提示语（advisory=true）不触发本地 TTS 抢播，
+    // 改为静默更新底部字幕，并将脱敏 suggested_speech 随重大事件推送给站点助手统一裁决（可沉默）。
+    if (speakCmd.advisory && voiceAgentOnline) {
+      state.subtitle.speak(speakCmd, { local: true, silent: true });
+      const evKind = String(speakCmd.event_kind || "advisory_hint");
+      const recentlyFinished = !!(
+        evKind === "lesson_completed"
+        && state.gameFinish
+        && state.gameFinish.lastFinishAt
+        && (Date.now() - state.gameFinish.lastFinishAt) < 5000
+      );
+      // speak_quest 开口闯关期间，未命中/卡关由单通道 SpeakVoiceRouter 独占防抖转发，绝不再叠发第二条 stage_wrong 通知
+      const handledBySpeakRouter = !!(
+        evKind === "stage_wrong"
+        && state.voiceRouter
+        && state.voiceRouter.active
+      );
+      if (!recentlyFinished && !handledBySpeakRouter && typeof state.supaiSdk.notifyMajorEvent === "function") {
+        const curTitle = (state.currentLesson && state.currentLesson.title) || "";
+        // 切关开场建议话术（lesson_intro）走静默状态承载（wakeAgent=false），防孩子快速翻课时连环唤醒；
+        // 真正重大即时节点（护眼、连续卡关、家长叮嘱等）立即 notifyAgent=true 推送（助手可不带 [say] 沉默）。
+        const shouldWake = evKind !== "lesson_intro";
+        if (evKind === "lesson_intro") {
+          state.pendingSuggestedSpeech = String(speakCmd.text || "").slice(0, 60);
+        }
+        state.supaiSdk.notifyMajorEvent({
+          eventKind: evKind,
+          title: curTitle,
+          suggestedSpeech: String(speakCmd.text || ""),
+          allowSilence: true,
+          wakeAgent: shouldWake,
+          blindForbidden,
+        }).catch(() => {});
+      }
+    } else {
+      state.subtitle.speak(speakCmd);
+    }
     scheduleStateReport();
     return;
   }
@@ -3151,6 +3202,19 @@ function openRestScreen(reason = "reached") {
   if (state.restShown && reason !== "force") return;
   state.restOpen = true;
   state.restShown = true;
+  if (
+    state.supaiSdk
+    && state.supaiSdk.getState().status === "connected"
+    && isVoiceCallSuppressing()
+    && typeof state.supaiSdk.notifyMajorEvent === "function"
+  ) {
+    state.supaiSdk.notifyMajorEvent({
+      eventKind: "eyecare_reached",
+      title: "护眼休息",
+      suggestedSpeech: "今天玩得够久啦，让小眼睛休息 20 秒吧！",
+      allowSilence: true,
+    }).catch(() => {});
+  }
   closeAllLayers();
   dom.restLayer.hidden = false;
   if (!state.restBobo || state.restBobo.container !== dom.restBobo) {
@@ -3592,6 +3656,9 @@ function publicState() {
     voiceRoute: state.voiceRouter ? state.voiceRouter.getState() : { ...DEFAULT_VOICE_ROUTE_STATE },
     uplinkGate: state.uplinkGate ? state.uplinkGate.getState() : null,
     supaiSdk: state.supaiSdk ? state.supaiSdk.getState() : null,
+    sdkSnapshot: state.supaiSdk && typeof state.supaiSdk.getCompactSnapshot === "function"
+      ? state.supaiSdk.getCompactSnapshot()
+      : null,
     gameFinish: state.gameFinish ? state.gameFinish.getState() : { ...DEFAULT_GAME_FINISH_STATE },
     lazyLoad: {
       catalogLoaded: !!state.catalog,

@@ -10,6 +10,12 @@
  */
 
 import { stripJargonForUser } from "./assistant-status.js";
+import {
+  buildSdkPushSnapshot,
+  formatMajorEventSummary,
+  MAJOR_EVENT_SUMMARY_MAX_CHARS,
+  sdkSnapshotSignature,
+} from "./sdk-context.js";
 
 const CONNECTED_VOICE_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
 const SENSITIVE_DIAG_RE = /(Bearer\s+[A-Za-z0-9._\-+/=]{6,}|supai_session=[^;\s]+|x-supai-token\s*[:=]\s*\S+|parent_token\s*[:=]\s*\S+|cookie\s*[:=]\s*\S+)/gi;
@@ -360,6 +366,9 @@ export class SupaiSdkBridge {
     this._initPromise = null;
     this._healthTimer = null;
     this._uplinkZeroSince = 0;
+    this._lastPushedSig = "";
+    this._lastMajorEventSig = "";
+    this._lastMajorEventAt = 0;
     this.state = {
       available: false,
       status: "idle", // idle | loading | connected | needs_consent | not_approved | unavailable | error
@@ -398,7 +407,12 @@ export class SupaiSdkBridge {
       clientId: null,
       actionCount: 0,
       pushCount: 0,
+      dedupedPushCount: 0,
       notifyCount: 0,
+      majorEventCount: 0,
+      lastPushChars: 0,
+      lastPushBytes: 0,
+      lastMajorEvent: "",
       lastNotifySummary: "",
       lastNotifyAt: 0,
     };
@@ -602,7 +616,7 @@ export class SupaiSdkBridge {
         autoConnect: true,
         pollIntervalMs: 1200,
         stateIntervalMs: 15000,
-        getState: () => this.getSnapshot(),
+        getState: () => this.getCompactSnapshot(),
         actions,
         onAction: (name, params) => this._runAction(name, params),
         onNavigate: this.onNavigate ? (url) => this.onNavigate(url) : undefined,
@@ -787,11 +801,39 @@ export class SupaiSdkBridge {
     return await this.onAction(name, params || {});
   }
 
-  async pushState({ notifyAgent = false, summary = "" } = {}) {
+  getCompactSnapshot() {
+    let raw = {};
+    try {
+      raw = this.getSnapshot ? (this.getSnapshot() || {}) : {};
+    } catch (e) {
+      raw = {};
+    }
+    const compact = buildSdkPushSnapshot(raw);
+    const serialized = JSON.stringify(compact);
+    this.state.lastPushChars = serialized.length;
+    try {
+      this.state.lastPushBytes = typeof TextEncoder !== "undefined"
+        ? new TextEncoder().encode(serialized).length
+        : serialized.length * 2;
+    } catch (e) {
+      this.state.lastPushBytes = serialized.length * 2;
+    }
+    return compact;
+  }
+
+  async pushState({ notifyAgent = false, summary = "", force = false } = {}) {
     if (!this.sdk || this.state.status !== "connected") return null;
-    const cleanSummary = String(summary || "").slice(0, 280);
+    const cleanSummary = String(summary || "").slice(0, notifyAgent ? 200 : 120);
+    const compact = this.getCompactSnapshot();
+    const sig = sdkSnapshotSignature(compact);
+    // 静默同步按语义签名去重（目标 #917）：现场指针无变化时不发冗余 pushState
+    if (!notifyAgent && !force && !cleanSummary && this._lastPushedSig && sig === this._lastPushedSig) {
+      this.state.dedupedPushCount += 1;
+      return { ok: true, deduped: true };
+    }
     try {
       const res = await this.sdk.pushState({ notifyAgent: !!notifyAgent, summary: cleanSummary });
+      this._lastPushedSig = sig;
       this.state.pushCount += 1;
       if (notifyAgent) {
         this.state.notifyCount += 1;
@@ -816,7 +858,50 @@ export class SupaiSdkBridge {
   }
 
   /**
-   * 通知平台 SDK 本地非 AI 播报开始（向后兼容探测 #820 新增 reportLocalSpeechStart，并静默 pushState 刷新 localSpeech）。
+   * 推送重大语义变化与站点建议话术（suggested_speech），交由站点助手在统一开口总控下自主裁决（可沉默）。
+   * wakeAgent=true：重大即时事件（如护眼、连续卡关、家长叮嘱）立即 notifyAgent:true 唤醒助手（助手可不带 [say] 沉默）；
+   * wakeAgent=false：切关开场建议话术等静默刷新平台状态缓存与摘要，避免孩子快速翻课时连环唤醒消耗 token。
+   */
+  async notifyMajorEvent({
+    eventKind = "advisory_hint",
+    title = "",
+    detail = "",
+    suggestedSpeech = "",
+    allowSilence = true,
+    wakeAgent = true,
+    blindForbidden = [],
+  } = {}) {
+    if (!this.sdk || this.state.status !== "connected") {
+      return { ok: false, delivered: false, reason: "sdk_not_connected" };
+    }
+    const summary = formatMajorEventSummary({
+      eventKind,
+      title,
+      detail,
+      suggestedSpeech,
+      allowSilence,
+      blindForbidden,
+      maxChars: MAJOR_EVENT_SUMMARY_MAX_CHARS,
+    });
+    const now = Date.now();
+    const evSig = `${eventKind}:${wakeAgent ? 1 : 0}:${summary}`;
+    if (evSig === this._lastMajorEventSig && (now - this._lastMajorEventAt) < 1500) {
+      this.state.dedupedPushCount += 1;
+      return { ok: true, delivered: false, deduped: true, summary };
+    }
+    this._lastMajorEventSig = evSig;
+    this._lastMajorEventAt = now;
+    const res = await this.pushState({ notifyAgent: !!wakeAgent, summary, force: true });
+    if (res) {
+      this.state.majorEventCount += 1;
+      this.state.lastMajorEvent = summary;
+      return { ok: true, delivered: true, wakeAgent: !!wakeAgent, summary, res };
+    }
+    return { ok: false, delivered: false, reason: "push_failed", summary };
+  }
+
+  /**
+   * 通知平台 SDK 本地非 AI 播报开始（向后兼容探测 #820 新增 reportLocalSpeechStart，并按语义变更同步 localSpeech.speaking）。
    */
   reportLocalSpeechStart(localSpeech = {}) {
     this.state.localSpeechReportStarts += 1;

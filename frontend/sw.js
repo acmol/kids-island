@@ -16,7 +16,6 @@ const SHELL = [
   "/js/voice-call-client.js",
   "/js/bridge.js",
   "/js/voice.js",
-  "/js/sdk-context.js",
   "/js/supai-sdk-bridge.js",
   "/js/assistant-status.js",
   "/manifest.webmanifest",
@@ -27,6 +26,7 @@ const SHELL = [
 
 // 玩法专用按需模块：严禁在 install 期提前下载，仅在进入对应课件触发按需 import 后做运行时缓存
 const ON_DEMAND_LESSON_MODULES = new Set([
+  "/js/sdk-context.js",
   "/js/speak-voice-router.js",
   "/js/game-finish-bridge.js",
   "/js/platform-tts.js",

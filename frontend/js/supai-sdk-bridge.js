@@ -1,21 +1,23 @@
-/**
- * 同路平台 #699 通用 AI 浏览器 SDK（/_supai/sdk.js）适配桥。
- *
- * 1. 在同路托管域名（或测试注入 window.SupaiSiteSDK / window.__kidsEnableSupaiSdk）上自动加载 /_supai/sdk.js；
- *    本地 127.0.0.1 / 离线环境不触发无意义 404，零报错降级回本地适配层。
- * 2. 获批后自动初始化每用户专属常驻 Agent 会话（POST /_supai/agent/session）、上报 <8KB 脱敏状态、
- *    接收 site_agent_control / site_agent_screenshot / site_agent_inject_js 指令，并驱动默认常开语音通话。
- * 3. 注册白名单站点动作（open_lesson / open_level / navigate_stage / stage_command / remix_lesson / add_level / voice_answer），
- *    供专属 Agent 或隔离沙箱 JS 安全调用，严禁泄露家长锁与敏感凭据。
- */
+/** 同路平台通用 AI 浏览器 SDK（/_supai/sdk.js）适配桥。 */
 
 import { stripJargonForUser } from "./assistant-status.js";
-import {
-  buildSdkPushSnapshot,
-  formatMajorEventSummary,
-  MAJOR_EVENT_SUMMARY_MAX_CHARS,
-  sdkSnapshotSignature,
-} from "./sdk-context.js";
+
+let _sdkCtxMod = null;
+async function ensureSdkContextMod() {
+  if (_sdkCtxMod) return _sdkCtxMod;
+  try { _sdkCtxMod = await import("./sdk-context.js"); } catch (e) { _sdkCtxMod = null; }
+  return _sdkCtxMod;
+}
+
+function fallbackCompactSnap(raw) {
+  const s = raw && typeof raw === "object" ? raw : {};
+  const o = { stage: String(s.stage_kind || s.stage || "companion").slice(0, 24) || "companion" };
+  if (s.lesson_id) o.lesson_id = String(s.lesson_id).slice(0, 48);
+  if (s.lesson_title) o.lesson_title = String(s.lesson_title).slice(0, 24);
+  if (s.template) o.template = String(s.template).slice(0, 32);
+  if (s.localSpeech && s.localSpeech.speaking === true) o.localSpeech = { speaking: true };
+  return o;
+}
 
 const CONNECTED_VOICE_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
 const SENSITIVE_DIAG_RE = /(Bearer\s+[A-Za-z0-9._\-+/=]{6,}|supai_session=[^;\s]+|x-supai-token\s*[:=]\s*\S+|parent_token\s*[:=]\s*\S+|cookie\s*[:=]\s*\S+)/gi;
@@ -182,11 +184,7 @@ export function detectUplinkPauseCapability(sdk) {
   return { method: "none", supported: false, apply: () => false, isPaused: () => null };
 }
 
-/**
- * 常驻轻量上行麦引用计数门控（目标 #745）：
- * 统一协调 speak_quest 单通道分流（"speak_quest"）与网页教学/盲听播报防回声（"web_tts"）。
- * 每次 acquire/release/reconcile 均对照真实 SDK 状态校准，彻底根除 _lastAppliedPaused 假锁死与懒加载空窗。
- */
+/** 上行麦引用计数门控（目标 #745）。 */
 export class UplinkGate {
   constructor({ isVoiceCallActive, applyUplinkPause, isActuallyPaused, onStateChange } = {}) {
     this.isVoiceCallActive = isVoiceCallActive || (() => false);
@@ -599,6 +597,7 @@ export class SupaiSdkBridge {
       return this.getState();
     }
     this.state.available = true;
+    await ensureSdkContextMod();
 
     const actions = {
       open_lesson: (params) => this._runAction("open_lesson", params),
@@ -803,30 +802,19 @@ export class SupaiSdkBridge {
 
   getCompactSnapshot() {
     let raw = {};
-    try {
-      raw = this.getSnapshot ? (this.getSnapshot() || {}) : {};
-    } catch (e) {
-      raw = {};
-    }
-    const compact = buildSdkPushSnapshot(raw);
-    const serialized = JSON.stringify(compact);
-    this.state.lastPushChars = serialized.length;
-    try {
-      this.state.lastPushBytes = typeof TextEncoder !== "undefined"
-        ? new TextEncoder().encode(serialized).length
-        : serialized.length * 2;
-    } catch (e) {
-      this.state.lastPushBytes = serialized.length * 2;
-    }
-    return compact;
+    try { raw = this.getSnapshot ? (this.getSnapshot() || {}) : {}; } catch (e) { raw = {}; }
+    const c = _sdkCtxMod ? _sdkCtxMod.buildSdkPushSnapshot(raw) : fallbackCompactSnap(raw);
+    const s = JSON.stringify(c);
+    this.state.lastPushChars = s.length;
+    this.state.lastPushBytes = typeof TextEncoder !== "undefined" ? new TextEncoder().encode(s).length : s.length * 2;
+    return c;
   }
 
   async pushState({ notifyAgent = false, summary = "", force = false } = {}) {
     if (!this.sdk || this.state.status !== "connected") return null;
     const cleanSummary = String(summary || "").slice(0, notifyAgent ? 200 : 120);
     const compact = this.getCompactSnapshot();
-    const sig = sdkSnapshotSignature(compact);
-    // 静默同步按语义签名去重（目标 #917）：现场指针无变化时不发冗余 pushState
+    const sig = _sdkCtxMod ? _sdkCtxMod.sdkSnapshotSignature(compact) : JSON.stringify(compact);
     if (!notifyAgent && !force && !cleanSummary && this._lastPushedSig && sig === this._lastPushedSig) {
       this.state.dedupedPushCount += 1;
       return { ok: true, deduped: true };
@@ -857,102 +845,92 @@ export class SupaiSdkBridge {
     }
   }
 
-  /**
-   * 推送重大语义变化与站点建议话术（suggested_speech），交由站点助手在统一开口总控下自主裁决（可沉默）。
-   * wakeAgent=true：重大即时事件（如护眼、连续卡关、家长叮嘱）立即 notifyAgent:true 唤醒助手（助手可不带 [say] 沉默）；
-   * wakeAgent=false：切关开场建议话术等静默刷新平台状态缓存与摘要，避免孩子快速翻课时连环唤醒消耗 token。
-   */
-  async notifyMajorEvent({
-    eventKind = "advisory_hint",
-    title = "",
-    detail = "",
-    suggestedSpeech = "",
-    allowSilence = true,
-    wakeAgent = true,
-    blindForbidden = [],
-  } = {}) {
-    if (!this.sdk || this.state.status !== "connected") {
-      return { ok: false, delivered: false, reason: "sdk_not_connected" };
-    }
-    const summary = formatMajorEventSummary({
-      eventKind,
-      title,
-      detail,
-      suggestedSpeech,
-      allowSilence,
-      blindForbidden,
-      maxChars: MAJOR_EVENT_SUMMARY_MAX_CHARS,
-    });
+  async notifyMajorEvent(opts = {}) {
+    if (!this.sdk || this.state.status !== "connected") return { ok: false, delivered: false, reason: "sdk_not_connected" };
+    const mod = await ensureSdkContextMod();
+    const wake = opts.wakeAgent !== false;
+    const summary = mod ? mod.formatMajorEventSummary(opts) : String(opts.suggestedSpeech || opts.title || "").slice(0, 120);
     const now = Date.now();
-    const evSig = `${eventKind}:${wakeAgent ? 1 : 0}:${summary}`;
-    if (evSig === this._lastMajorEventSig && (now - this._lastMajorEventAt) < 1500) {
+    const sig = `${opts.eventKind || ""}:${wake ? 1 : 0}:${summary}`;
+    if (sig === this._lastMajorEventSig && (now - this._lastMajorEventAt) < 1500) {
       this.state.dedupedPushCount += 1;
       return { ok: true, delivered: false, deduped: true, summary };
     }
-    this._lastMajorEventSig = evSig;
+    this._lastMajorEventSig = sig;
     this._lastMajorEventAt = now;
-    const res = await this.pushState({ notifyAgent: !!wakeAgent, summary, force: true });
+    const res = await this.pushState({ notifyAgent: wake, summary, force: true });
     if (res) {
       this.state.majorEventCount += 1;
       this.state.lastMajorEvent = summary;
-      return { ok: true, delivered: true, wakeAgent: !!wakeAgent, summary, res };
+      return { ok: true, delivered: true, wakeAgent: wake, summary, res };
     }
     return { ok: false, delivered: false, reason: "push_failed", summary };
   }
 
-  /**
-   * 通知平台 SDK 本地非 AI 播报开始（向后兼容探测 #820 新增 reportLocalSpeechStart，并按语义变更同步 localSpeech.speaking）。
-   */
-  reportLocalSpeechStart(localSpeech = {}) {
-    this.state.localSpeechReportStarts += 1;
-    const payload = {
-      speaking: true,
-      currentText: String(localSpeech.currentText || "").slice(0, 120),
-      lastSpokenText: String(localSpeech.lastSpokenText || "").slice(0, 120),
-      source: String(localSpeech.source || "local"),
-    };
-    let sdkMethodCalled = false;
+  _callSdkLocalSpeech(methodName, payload) {
+    let ok = false;
     try {
-      if (this.sdk && typeof this.sdk.reportLocalSpeechStart === "function") {
-        this.sdk.reportLocalSpeechStart(payload);
-        sdkMethodCalled = true;
-      } else if (typeof window !== "undefined" && window.supai && typeof window.supai.reportLocalSpeechStart === "function") {
-        window.supai.reportLocalSpeechStart(payload);
-        sdkMethodCalled = true;
-      }
+      if (this.sdk && typeof this.sdk[methodName] === "function") { this.sdk[methodName](payload); ok = true; }
+      else if (typeof window !== "undefined" && window.supai && typeof window.supai[methodName] === "function") { window.supai[methodName](payload); ok = true; }
     } catch (e) { /* ignore */ }
-    if (this.sdk && this.state.status === "connected") {
-      this.pushState({ notifyAgent: false, summary: "" }).catch(() => {});
-    }
-    return { ok: true, sdkMethodCalled };
+    if (this.sdk && this.state.status === "connected") this.pushState({ notifyAgent: false, summary: "" }).catch(() => {});
+    return { ok: true, sdkMethodCalled: ok };
   }
 
-  /**
-   * 通知平台 SDK 本地非 AI 播报结束（向后兼容探测 #820 新增 reportLocalSpeechEnd，并静默 pushState 刷新 localSpeech）。
-   */
-  reportLocalSpeechEnd(localSpeech = {}) {
+  reportLocalSpeechStart(ls = {}) {
+    this.state.localSpeechReportStarts += 1;
+    return this._callSdkLocalSpeech("reportLocalSpeechStart", {
+      speaking: true,
+      currentText: String(ls.currentText || "").slice(0, 120),
+      lastSpokenText: String(ls.lastSpokenText || "").slice(0, 120),
+      source: String(ls.source || "local"),
+    });
+  }
+
+  reportLocalSpeechEnd(ls = {}) {
     this.state.localSpeechReportEnds += 1;
-    const payload = {
+    return this._callSdkLocalSpeech("reportLocalSpeechEnd", {
       speaking: false,
       currentText: "",
-      lastSpokenText: String(localSpeech.lastSpokenText || "").slice(0, 120),
-      endedAt: localSpeech.endedAt || Date.now(),
-      source: String(localSpeech.source || "local"),
+      lastSpokenText: String(ls.lastSpokenText || "").slice(0, 120),
+      endedAt: ls.endedAt || Date.now(),
+      source: String(ls.source || "local"),
+    });
+  }
+
+  _failStartVoice(errSource, logTag) {
+    this._stopHealthMonitor();
+    this._resetVoiceHealth();
+    const c = classifySdkVoiceError(errSource);
+    this.state.voiceState = "error";
+    this.state.voiceActive = false;
+    this.state.voiceExplicitOff = false;
+    this.state.voiceMicError = c.micError;
+    this.state.voiceErrorCode = c.code;
+    this.state.voiceError = c.message;
+    this.state.voiceDetail = c.detail;
+    this.state.voiceDiagReason = c.code;
+    console.info(`[kids-island][voice-sdk] ${logTag}`, { code: c.code, micError: c.micError, detail: c.detail.slice(0, 80) });
+    this._emitVoiceHealthUpdate({
+      state: "error",
+      active: false,
+      muted: false,
+      explicitOff: false,
+      micError: c.micError,
+      errorCode: c.code,
+      error: c.message,
+      detail: c.detail,
+      diagReason: c.code,
+    });
+    return {
+      ...this.getState(),
+      ok: false,
+      connected: false,
+      error: c.message,
+      errorCode: c.code,
+      micError: c.micError,
+      detail: c.detail,
     };
-    let sdkMethodCalled = false;
-    try {
-      if (this.sdk && typeof this.sdk.reportLocalSpeechEnd === "function") {
-        this.sdk.reportLocalSpeechEnd(payload);
-        sdkMethodCalled = true;
-      } else if (typeof window !== "undefined" && window.supai && typeof window.supai.reportLocalSpeechEnd === "function") {
-        window.supai.reportLocalSpeechEnd(payload);
-        sdkMethodCalled = true;
-      }
-    } catch (e) { /* ignore */ }
-    if (this.sdk && this.state.status === "connected") {
-      this.pushState({ notifyAgent: false, summary: "" }).catch(() => {});
-    }
-    return { ok: true, sdkMethodCalled };
   }
 
   async setVoiceEnabled(enabled) {
@@ -995,161 +973,38 @@ export class SupaiSdkBridge {
       const resFailed = res === false || (res && typeof res === "object" && res.ok === false);
       const stateFailed = this.state.voiceState === "error" || this.state.voiceMicError;
       if (resFailed || stateFailed) {
-        this._stopHealthMonitor();
-        this._resetVoiceHealth();
         const errSource = (res && typeof res === "object" && (res.error || res.detail || res.micError || res.code || res.name))
           ? {
-              ...res,
-              detail: res.detail || res.error || this.state.voiceDetail || this.state.voiceError,
-              micError: !!(res.micError || this.state.voiceMicError),
-              errorCode: res.errorCode || res.code || this.state.voiceErrorCode,
-            }
+            ...res,
+            detail: res.detail || res.error || this.state.voiceDetail || this.state.voiceError,
+            micError: !!(res.micError || this.state.voiceMicError),
+            errorCode: res.errorCode || res.code || this.state.voiceErrorCode,
+          }
           : {
-              state: "error",
-              detail: this.state.voiceDetail || this.state.voiceError,
-              micError: this.state.voiceMicError,
-              errorCode: this.state.voiceErrorCode,
-            };
-        const classified = classifySdkVoiceError(errSource);
-        this.state.voiceState = "error";
-        this.state.voiceActive = false;
-        this.state.voiceExplicitOff = false;
-        this.state.voiceMicError = classified.micError;
-        this.state.voiceErrorCode = classified.code;
-        this.state.voiceError = classified.message;
-        this.state.voiceDetail = classified.detail;
-        this.state.voiceDiagReason = classified.code;
-        console.info("[kids-island][voice-sdk] startVoice failed result", {
-          code: classified.code,
-          micError: classified.micError,
-          detail: classified.detail.slice(0, 80),
-        });
-        this._emitVoiceHealthUpdate({
-          state: "error",
-          active: false,
-          muted: false,
-          explicitOff: false,
-          micError: classified.micError,
-          errorCode: classified.code,
-          error: classified.message,
-          detail: classified.detail,
-          diagReason: classified.code,
-        });
-        return {
-          ...this.getState(),
-          ok: false,
-          connected: false,
-          error: classified.message,
-          errorCode: classified.code,
-          micError: classified.micError,
-          detail: classified.detail,
-        };
+            state: "error",
+            detail: this.state.voiceDetail || this.state.voiceError,
+            micError: this.state.voiceMicError,
+            errorCode: this.state.voiceErrorCode,
+          };
+        return this._failStartVoice(errSource, "startVoice failed result");
       }
 
       const sdkSaysActive = typeof this.sdk.isVoiceActive === "function" && !!this.sdk.isVoiceActive();
       const connected = isSdkVoiceConnectedState(this.state.voiceState) || this.state.voiceActive || sdkSaysActive;
       if (connected) {
-        if (this.state.voiceState === "off" || !this.state.voiceState) {
-          this.state.voiceState = "listening";
-        }
+        if (this.state.voiceState === "off" || !this.state.voiceState) this.state.voiceState = "listening";
         this.state.voiceActive = true;
         this.state.voiceExplicitOff = false;
-        return {
-          ...this.getState(),
-          ok: true,
-          connected: true,
-          pending: false,
-          error: "",
-          errorCode: "",
-          micError: false,
-        };
+        return { ...this.getState(), ok: true, connected: true, pending: false, error: "", errorCode: "", micError: false };
       }
 
       if (this.state.voiceState === "connecting") {
-        return {
-          ...this.getState(),
-          ok: true,
-          connected: false,
-          pending: true,
-          error: "",
-          errorCode: "",
-          micError: false,
-        };
+        return { ...this.getState(), ok: true, connected: false, pending: true, error: "", errorCode: "", micError: false };
       }
 
-      // startVoice 未抛错但也未进入 listening/connected/connecting，按失败处理避免误显通话中
-      this._stopHealthMonitor();
-      this._resetVoiceHealth();
-      const fallback = classifySdkVoiceError({ detail: this.state.voiceDetail || "语音未成功连接，请点击重试" });
-      this.state.voiceState = "error";
-      this.state.voiceActive = false;
-      this.state.voiceExplicitOff = false;
-      this.state.voiceMicError = fallback.micError;
-      this.state.voiceErrorCode = fallback.code;
-      this.state.voiceError = fallback.message;
-      this.state.voiceDetail = fallback.detail;
-      this.state.voiceDiagReason = fallback.code;
-      console.info("[kids-island][voice-sdk] startVoice did not connect", {
-        state: this.state.voiceState,
-        code: fallback.code,
-      });
-      this._emitVoiceHealthUpdate({
-        state: "error",
-        active: false,
-        muted: false,
-        explicitOff: false,
-        micError: fallback.micError,
-        errorCode: fallback.code,
-        error: fallback.message,
-        detail: fallback.detail,
-        diagReason: fallback.code,
-      });
-      return {
-        ...this.getState(),
-        ok: false,
-        connected: false,
-        error: fallback.message,
-        errorCode: fallback.code,
-        micError: fallback.micError,
-        detail: fallback.detail,
-      };
+      return this._failStartVoice({ detail: this.state.voiceDetail || "语音未成功连接，请点击重试" }, "startVoice did not connect");
     } catch (err) {
-      this._stopHealthMonitor();
-      this._resetVoiceHealth();
-      const classified = classifySdkVoiceError(err);
-      this.state.voiceState = "error";
-      this.state.voiceActive = false;
-      this.state.voiceExplicitOff = false;
-      this.state.voiceMicError = classified.micError;
-      this.state.voiceErrorCode = classified.code;
-      this.state.voiceError = classified.message;
-      this.state.voiceDetail = classified.detail;
-      this.state.voiceDiagReason = classified.code;
-      console.info("[kids-island][voice-sdk] startVoice rejected", {
-        code: classified.code,
-        micError: classified.micError,
-        detail: classified.detail.slice(0, 80),
-      });
-      this._emitVoiceHealthUpdate({
-        state: "error",
-        active: false,
-        muted: false,
-        explicitOff: false,
-        micError: classified.micError,
-        errorCode: classified.code,
-        error: classified.message,
-        detail: classified.detail,
-        diagReason: classified.code,
-      });
-      return {
-        ...this.getState(),
-        ok: false,
-        connected: false,
-        error: classified.message,
-        errorCode: classified.code,
-        micError: classified.micError,
-        detail: classified.detail,
-      };
+      return this._failStartVoice(err, "startVoice rejected");
     }
   }
 

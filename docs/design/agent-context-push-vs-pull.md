@@ -59,7 +59,7 @@
 |---|---|---|---|---|
 | `stage` | `string` | 始终存在 | 舞台类型：`companion` / `template` / `image` / `video` / `html` | P0（必保） |
 | `lesson_id` | `string` | 当前在关卡内 | 关卡唯一 ID（≤48 字符） | P1 |
-| `title` | `string` | 当前在关卡内 | 关卡名称（≤24 字符，超预算优先截短至 12 字符） | P2 |
+| `lesson_title` | `string` | 当前在关卡内 | 关卡名称（≤24 字符，超预算优先截短至 12 字符） | P2 |
 | `template` | `string` | 模板关 | 互动模板标识（≤32 字符） | P3 |
 | `localSpeech` | `{"speaking":true}` | **仅本地正在播报时** | 实时防抢话信号（兼容 `#821` 仲裁）；空闲态**完全省略**，绝不传 `endedAt` / `lastSpokenText` / `source` | P1 |
 | `rest` | `true` | **仅护眼休息层打开时** | 告知助手当前进入护眼休息锁定；常态 `false` 省略 | P2 |

@@ -2037,52 +2037,27 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
   }
   if (cmd.op === "subtitle.speak") {
     let speakCmd = cmd;
-    const blindForbidden = (state.blindMode && state.blindMode.active && Array.isArray(state.blindMode.forbidden))
-      ? state.blindMode.forbidden
-      : [];
-    if (state.blindMode && state.blindMode.active && typeof cmd.text === "string") {
+    const blindForbidden = (state.blindMode && state.blindMode.active && Array.isArray(state.blindMode.forbidden)) ? state.blindMode.forbidden : [];
+    if (blindForbidden.length && typeof cmd.text === "string") {
       const low = cmd.text.toLowerCase();
-      const leaked = blindForbidden.some((tok) => tok && low.includes(String(tok).toLowerCase()));
-      if (leaked) {
+      if (blindForbidden.some((t) => t && low.includes(String(t).toLowerCase()))) {
         speakCmd = { ...cmd, text: state.blindMode.safeText || "竖起小耳朵仔细听，点出对应的汉字吧！" };
       }
     }
-    const voiceAgentOnline = !!(
-      state.supaiSdk
-      && state.supaiSdk.getState().status === "connected"
-      && isVoiceCallSuppressing()
-    );
-    // 统一开口总控（目标 #917）：语音通话在线时，后台自动提示语（advisory=true）不触发本地 TTS 抢播，
-    // 改为静默更新底部字幕，并将脱敏 suggested_speech 随重大事件推送给站点助手统一裁决（可沉默）。
-    if (speakCmd.advisory && voiceAgentOnline) {
+    const online = !!(state.supaiSdk && state.supaiSdk.getState().status === "connected" && isVoiceCallSuppressing());
+    if (speakCmd.advisory && online) {
       state.subtitle.speak(speakCmd, { local: true, silent: true });
       const evKind = String(speakCmd.event_kind || "advisory_hint");
-      const recentlyFinished = !!(
-        evKind === "lesson_completed"
-        && state.gameFinish
-        && state.gameFinish.lastFinishAt
-        && (Date.now() - state.gameFinish.lastFinishAt) < 5000
-      );
-      // speak_quest 开口闯关期间，未命中/卡关由单通道 SpeakVoiceRouter 独占防抖转发，绝不再叠发第二条 stage_wrong 通知
-      const handledBySpeakRouter = !!(
-        evKind === "stage_wrong"
-        && state.voiceRouter
-        && state.voiceRouter.active
-      );
-      if (!recentlyFinished && !handledBySpeakRouter && typeof state.supaiSdk.notifyMajorEvent === "function") {
-        const curTitle = (state.currentLesson && state.currentLesson.title) || "";
-        // 切关开场建议话术（lesson_intro）走静默状态承载（wakeAgent=false），防孩子快速翻课时连环唤醒；
-        // 真正重大即时节点（护眼、连续卡关、家长叮嘱等）立即 notifyAgent=true 推送（助手可不带 [say] 沉默）。
-        const shouldWake = evKind !== "lesson_intro";
-        if (evKind === "lesson_intro") {
-          state.pendingSuggestedSpeech = String(speakCmd.text || "").slice(0, 60);
-        }
+      const skipDup = (evKind === "lesson_completed" && state.gameFinish && state.gameFinish.lastFinishAt && (Date.now() - state.gameFinish.lastFinishAt) < 5000)
+        || (evKind === "stage_wrong" && state.voiceRouter && state.voiceRouter.active);
+      if (!skipDup && typeof state.supaiSdk.notifyMajorEvent === "function") {
+        if (evKind === "lesson_intro") state.pendingSuggestedSpeech = String(speakCmd.text || "").slice(0, 60);
         state.supaiSdk.notifyMajorEvent({
           eventKind: evKind,
-          title: curTitle,
+          title: (state.currentLesson && state.currentLesson.title) || "",
           suggestedSpeech: String(speakCmd.text || ""),
           allowSilence: true,
-          wakeAgent: shouldWake,
+          wakeAgent: evKind !== "lesson_intro",
           blindForbidden,
         }).catch(() => {});
       }
@@ -3202,18 +3177,8 @@ function openRestScreen(reason = "reached") {
   if (state.restShown && reason !== "force") return;
   state.restOpen = true;
   state.restShown = true;
-  if (
-    state.supaiSdk
-    && state.supaiSdk.getState().status === "connected"
-    && isVoiceCallSuppressing()
-    && typeof state.supaiSdk.notifyMajorEvent === "function"
-  ) {
-    state.supaiSdk.notifyMajorEvent({
-      eventKind: "eyecare_reached",
-      title: "护眼休息",
-      suggestedSpeech: "今天玩得够久啦，让小眼睛休息 20 秒吧！",
-      allowSilence: true,
-    }).catch(() => {});
+  if (state.supaiSdk && state.supaiSdk.getState().status === "connected" && isVoiceCallSuppressing() && state.supaiSdk.notifyMajorEvent) {
+    state.supaiSdk.notifyMajorEvent({ eventKind: "eyecare_reached", title: "护眼休息", suggestedSpeech: "今天玩得够久啦，让小眼睛休息 20 秒吧！", allowSilence: true }).catch(() => {});
   }
   closeAllLayers();
   dom.restLayer.hidden = false;

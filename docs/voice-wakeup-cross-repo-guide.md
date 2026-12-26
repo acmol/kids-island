@@ -88,3 +88,65 @@
      - `[kids-island][audio-arbiter]`：`interrupted local speech` / `watchdog rescued stuck local speech`。
 3. **跨仓端到端活体回归**：
    - 启蒙岛站点发版后，由主平台侧运行 `scripts/site_voice_e2e_probe.py` 验证真登录态打开 + 站点助手 Task 真唤醒反查 + 真人声 WAV 往返闭环。
+
+---
+
+## 四、二期深度复盘（#944）：为何 #878 之后仍漏出 #939？
+
+> **触发背景**：2026-12-26 晚间启蒙岛核心主路径活体巡检（`#934` / Task `#2700`）在线上正式站 v56（`ed80217`）实测捕获 **#939**（慢网 `/_supai/sdk.js` 8s 超时回退旧 WS `hello` 握手帧致服务端返回 `{"type":"error","code":"bad_frame"}` + `closeCode: 1008` 哑火，并伴随 P2-1/P2-3/P2-4 三项语音 UI 状态与排版缺陷）。近 14 天 `voice_site_wakeup` 域故障累计达 5 次（`#707` / `#812` / `#837` / `#847` / `#939`），触发二期反思目标 `#944`。
+
+### 4.1 #939 引入链与时间线（精确 commit 核验）
+
+| 缺陷项 | 引入 Commit & PR | 引入时间 | 首次实测捕获 | 为何逃过 #878 护栏 |
+|---|---|---|---|---|
+| **P1-1a：废弃直连 WS `hello` 握手帧**（`voice-call-client.js:525`）与**同构兄弟分支**（`voice.js:185`） | `00d68ffc` (PR #10) & `6b02246a`/`1743d565` (PR #11/#13) | 2026-12-19 14:43~17:29 +08:00 | `#934` (2026-12-26 13:11Z) → `#939` | `#878` 全部 E2E 通过 `page.add_init_script()` 预注入 `window.SupaiSiteSDK`，从未走过真实 `<script src="/_supai/sdk.js">` 慢加载或失败回退路径，且未对全仓旧 `hello` 握手帧立静态禁令 |
+| **P1-1b：`loadPlatformSdkScript()` 8000ms 硬超时不可逆降级**（`supai-sdk-bridge.js:332`）及**同构 `existing` 死脚本重试挂起**（`supai-sdk-bridge.js:314-320`） | `17e1304b` (PR #57 `#864`) + `1743d565` (PR #13) | 2026-12-25 10:44 +08:00（早于 `#878` 仅 5 小时） | `#934` (2026-12-26 13:11Z) & `#944` 实验复现 | `#878` 只测试了 `sdk.init()` 内部延迟 750ms 的重入合并，未注入 `/_supai/sdk.js` 网络层慢网/503 故障；`settled=true` 丢弃迟到 `onload` 且失败后未移除 `<script data-supai-sdk="1">` 致二次 `init()` 永久挂起 |
+| **P2-4：`standby` 未连上 WS 前顶栏 `#btn-call` 误呈绿色「通话开」** | `00d68ffc` (PR #10) → `ef6c8804` (PR #50 `#847`) | 2026-12-19 14:43 +08:00 | `#934` 截图 01/02 | `#878`/`#837` 只断言了 `error` / `denied` 态不亮绿灯，漏测了默认初始与 `standby` 态（`index.html:48` 静态硬编码 `call-btn on` + `app.js:522,541` 未排除 `standby` 且 `else` 兜底「通话开」） |
+| **P2-3：`#talk-layer` 出现两个重复「重新叫醒小助手」按钮** | `d818aeff` (PR #56 `#863`) | 2026-12-25 09:31 +08:00 | `#934` 截图 09 | `#863` 单测只断言了两个 `data-testid` 存在，没有「同一弹窗内可见按钮不得重复文案/重复动作」的 DOM 契约测试 |
+| **P2-1：390×844 报错态 `#subtitle-rail` 胶囊被截断成 `● 未..`** | `d818aeff` (PR #56 `#863`) | 2026-12-25 09:31 +08:00 | `#934` 截图 06/07 | 传统 `assert_layout()` 仅检 `documentElement.scrollWidth <= innerWidth`；因 `.subtitle-meta` 设了 `overflow: hidden; flex-wrap: nowrap` 且 `.assistant-pill-label` 设了 `text-overflow: ellipsis`，截断不会产生水平滚动条（实测 `metaScrollWidth == metaClientWidth == 272`，但 `#assistant-status-label` 自身 `scrollWidth 66 > clientWidth 48`） |
+
+### 4.2 全仓同构盲区排查矩阵（#944 地毯式审计结果）
+
+| 序号 | 文件与位置 | 同构隐患详情 | 处理归属 | 自动化守卫规则 |
+|---|---|---|---|---|
+| 1 | `frontend/js/voice.js:162-229` | 与 `voice-call-client.js:525` 完全同构：残留缺少 `tts.formats` 的旧 `{type:"hello", ticket, audio}` 帧直连 `/_supai/voice-call/ws`，且 `ws.onopen` 不等 `ready` 即硬置 `callActive=true; mode="tonglu_vcall"` 假绿灯；SDK 未接管时双开两条 WS 一起触发 `1008 bad_frame` | `hello` 握手补 `tts.formats` 由 `#939` (PR #70) 并行处理；`ws.onopen` 假绿灯为 PR #70 仍遗漏的同构盲区，由 `#944` `V1` 守卫建档锁定待 PR #70 合入后清零（零文件冲突） | `V1_NO_LEGACY_WS_HELLO_HANDSHAKE` + `test_goal944_voice_wakeup_contract_v2_e2e.py` |
+| 2 | `frontend/js/voice-call-client.js:525` | 生产直连 `/_supai/voice-call/ws` 发送旧版 `{type:"hello", ticket, client_id, profile_id, caps}` 握手帧 | `#939` 并行修复（`#944` 仅保留 `window.__kidsCallMock` 隔离校验并建基线记账，避免并行冲突） | `V1_NO_LEGACY_WS_HELLO_HANDSHAKE` |
+| 3 | `frontend/js/supai-sdk-bridge.js:314-335` | ① `332` 行 8000ms 硬超时不可逆降级；② `314-320` 行 `if (existing)` 同构盲区：首次 503/失败后未移除死 `<script data-supai-sdk="1">` 且无超时兜底，后续 `init()` 永久挂起 | `#939` 并行修复 `loadPlatformSdkScript`（`#944` 建双项基线追踪并在 `--strict-no-debt` 与 E2E 中固化验证） | `V2_SDK_SCRIPT_LOAD_RESILIENT` |
+| 4 | `frontend/index.html:48,54` & `frontend/app.js:522,541` | `standby` 未连上 WS 前即呈现绿色 `on` + `aria-pressed="true"` + 「通话开」 | `#939` 并行修复 P2-4 | `V3_NO_STANDBY_FAKE_GREEN_CALL_BUTTON` + E2E `audit_standby_call_button` |
+| 5 | `frontend/index.html:250,258` | `#talk-layer` 同时存在 `#btn-talk-wake` 与 `quick-wake-assistant` 两个「重新叫醒小助手」按钮 | `#939` 并行修复 P2-3 | `V4_NO_DUPLICATE_WAKE_BUTTON_TALK_LAYER` + E2E `audit_talk_layer_unique_buttons` |
+| 6 | `frontend/styles.css:784,807,1897` | 640px 手机端 `.subtitle-meta` 单行 `nowrap` + 5 胶囊同行挤压将 `#assistant-status-label` 截断 | `#939` 并行修复 P2-1 | `V5_SUBTITLE_RAIL_MOBILE_NO_CLIP_STATIC` + E2E `audit_subtitle_rail_no_truncation` |
+
+---
+
+## 五、二期新增 3 条防复发硬契约（第 7～9 条）
+
+### 7. 废弃直连 WS `hello` 协议永久禁令与防假绿灯契约
+- 托管站点生产环境下，同源实时语音通道 `/_supai/voice-call/ws` 应由官方 `SupaiSiteSDK`（`/_supai/sdk.js`）优先接管。
+- 全仓 `frontend/` 严禁在生产直连 `/_supai/voice-call/ws` 路径残留缺少 `audio` 或 `tts.formats` 的废弃旧版 `{ type: "hello", ticket, ... }` 握手帧（仅允许隔离在 `window.__kidsCallMock` 本地测试桩内）；严禁在 `ws.onopen` 未收到服务端 `ready` 确认前将连接标为活跃绿灯（`callActive = true` / `tonglu_vcall`）。
+- 由 CI 守卫 `python tools/check_voice_wakeup_guardrails.py`（规则 `V1`）强制拦截。
+
+### 8. SDK 脚本加载可恢复与网络层故障注入契约
+- `loadPlatformSdkScript()` 加载 `/_supai/sdk.js` 必须满足：① 即使慢网超过初始等待阈值，脚本迟到 `onload` 后仍可触发恢复接管，绝不可永久锁死 `unavailable`；② 失败或超时后的 `<script data-supai-sdk="1">` 必须清理/标记或复用带超时的在途 Promise，严禁第二次 `init()` 挂在死 `<script>` 节点上永久无响应。
+- 涉及 SDK 唤醒的 E2E 测试不得全部依赖 `add_init_script()` 预注入 `window.SupaiSiteSDK`，必须包含经 `page.route("**/_supai/sdk.js*")` 真实延迟与失败故障注入的用例（见 `frontend_tests/test_goal944_voice_wakeup_contract_v2_e2e.py`）。
+
+### 9. 语音 UI 语义真实性与 390×844 胶囊零截断契约
+- **顶栏按钮语义**：`standby`（尚未真正连上 WS）态下，`#btn-call` 严禁带 `.on` 类、`aria-pressed="true"` 或显示「通话开」。
+- **弹窗动作唯一性**：`#talk-layer` 弹窗内所有可见按钮严禁存在重复 `id` 或重复可见文案（杜绝双「重新叫醒小助手」）。
+- **窄屏防胶囊内截断**：390×844 报错态（显示「未找到麦克风」/「需要允许麦克风」与「点我重试」时），不仅要满足整页零横向滚动，还必须逐胶囊校验 `#assistant-status-label` 等文字节点满足 `scrollWidth <= clientWidth + 2`、无越出 `.subtitle-meta` 边界且无胶囊互相重叠。
+
+---
+
+## 六、#865 语音探针（`site_voice_e2e_probe.py`）与冷启动窗口配合规范
+
+针对 `#934` 活体巡检同时暴露的 **P1-1（慢网 8s 超时回退旧 WS `1008 bad_frame`）** 与 **P1-3（站点助手 Task `#2100` 从 `stop` 冷启动首句回复耗时 42.2s 超过 35s 探针窗口）**，跨仓执行 `#865` 真端到端活体探针时必须遵守以下配合规范：
+
+1. **区分「热态探针」与「冷启动预热」**：
+   - 在运行 `scripts/site_voice_e2e_probe.py` 注入真实中文 WAV 前，先通过平台只读 API 反查站点助手 Task 状态：若为 `stop`（冷态），应先完成一次打开站点会话并等待助手进入活跃态（或先预留 **≥ 60s** 冷启动预热窗口完成首轮唤醒），再开始 **35s** 音频往返计窗，避免把主平台 Agent 容器冷启动耗时误判为启蒙岛前端无声。
+   - 若探针同时检验「冷启动端到端首句延迟」，应单独记录 `cold_start_ms` 与 `hot_roundtrip_ms` 两项指标，严禁混为一谈。
+2. **明确区分三类 `tts_chunks=0` 根因的排障决策树**：
+   - **看浏览器 WS 帧与 closeCode**：若出现 `{"type":"error","code":"bad_frame"}` + `closeCode: 1008`，属于**站点侧回退旧协议或 SDK 未接管**（排查 `supai-sdk-bridge.js` / `voice-call-client.js` / `voice.js` 与 `check_voice_wakeup_guardrails.py`）；
+   - **看 `/_supai/sdk.js` 请求耗时与状态码**：若 `/_supai/sdk.js` 超过 8s 才返回 200 或首包 503，排查 `loadPlatformSdkScript()` 迟到接管与重试清理逻辑；
+   - **看站点助手 Task 消息时间戳**：若 WS 正常建连、ASR 文本已投递给站点助手 Task 但模型/容器冷启动 >35s 才回复，属于**主平台侧冷启动性能（如 `#934` P1-3）**，须明确归因并走主平台预唤醒优化，不要盲改启蒙岛前端。
+3. **测试环境与数据零污染铁律重申**：
+   - 任何时候跑启蒙岛测试或 `#865` 探针，**目标站只能是 `https://kids-island.tonglu.ai/`**；**严禁使用 `test.simishu.ai` 或调用 `acquire_test_env`**，严禁重启同路主平台；任何试玩写入必须使用临时测试档并在测后清理，保证 `/data/kids.db` 属主正式档 `id=1` 零污染。
+

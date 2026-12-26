@@ -30,6 +30,8 @@ class LessonResult(BaseModel):
     play_mode: Literal["normal", "demo"] | None = None
     tainted_by_ai: bool | None = None
     taint_reason: str | None = Field(default=None, max_length=40)
+    quest_slot: int | None = Field(default=None, ge=0, le=2)
+    is_wrong_review: bool = False
 
 
 def compute_stars(score: int, wrong_count: int) -> int:
@@ -66,6 +68,7 @@ def record_result(
     js_injected: bool = False,
     game_session_id: str = "",
     lesson_title: str = "",
+    auto_resolve_wrong_items: bool = True,
 ) -> dict[str, Any]:
     pid = int(profile["id"])
     ts = now_ts if now_ts is not None else time.time()
@@ -173,8 +176,8 @@ def record_result(
         decision_status = "already_best"
         ledger_reason = f"重复完成内置课程 {lesson_title or r.lesson_id}（未超过历史最高 {best_prev} 星）"
 
-    # 一次干净的过关会把该课以前的错题标为已攻克
-    if r.wrong_count == 0 and r.score >= 70:
+    # 一次干净的过关会把该课以前的错题标为已攻克（错题变式巩固关走 Leitner 间隔复习箱，由 daily_quest 在连续 2 次独立过关后统一标记）
+    if auto_resolve_wrong_items and r.wrong_count == 0 and r.score >= 70:
         conn.execute("UPDATE wrong_items SET resolved=1 WHERE profile_id=? AND lesson_id=? AND resolved=0",
                      (pid, r.lesson_id))
     cur = conn.execute(

@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import auth, hanzi_bank, learning_memory, scoring, star_policy
+from . import auth, daily_quest, hanzi_bank, learning_memory, scoring, star_policy
 from .agent_bridge import FrontendBridgeHub
 from .ai import AIProvider, make_provider
 from .bridge import StateBridge, serialized_size
@@ -121,6 +121,11 @@ class Navigate(BaseModel):
     pack_id: str | None = None
     scene: str | None = None  # 无 lesson_id 时回到伙伴态
     client_id: str | None = None
+    quest_slot: int | None = Field(default=None, ge=0, le=2)
+
+
+class DailyQuestRerollBody(BaseModel):
+    slot_index: int = Field(ge=0, le=2)
 
 
 class PushCommand(BaseModel):
@@ -387,7 +392,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         _mig_conn.close()
     app = FastAPI(title="小小AI启蒙岛 后端", version="0.1.0",
                   description="阶段1：确定性底座——课程包、档案、记分统计、舞台指令通道、家长算术锁。")
-    app.add_middleware(_SafeGZipMiddleware, minimum_size=500, compresslevel=6)
+    app.add_middleware(_SafeGZipMiddleware, minimum_size=400, compresslevel=9)
     tz = ZoneInfo(settings.timezone)
     app.state.settings = settings
     app.state.courses = CourseStore(settings.courses_dir)
@@ -1407,7 +1412,21 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             js_injected=js_injected,
             game_session_id=session_id,
             lesson_title=lesson_title,
+            auto_resolve_wrong_items=not bool(r.is_wrong_review),
         )
+        if not (play_mode == "demo" or tainted_by_ai or js_injected):
+            out["daily_quest"] = daily_quest.record_quest_completion(
+                conn,
+                row,
+                cs,
+                lesson_id=r.lesson_id,
+                score=r.score,
+                wrong_count=r.wrong_count,
+                today=day,
+                now=now,
+                quest_slot=r.quest_slot,
+                is_wrong_review=bool(r.is_wrong_review),
+            )
         if lesson_meta_obj:
             out["lesson_meta"] = star_policy.extract_meta_knowledge(
                 lesson_meta_obj, fallback_domain=domain, fallback_skill_tag=r.lesson_id
@@ -1473,6 +1492,38 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         own_profile(conn, owner, pid)
         return scoring.wrong_book(conn, pid, include_resolved)
 
+    @app.get("/api/profiles/{pid}/daily-quest", tags=["play"])
+    def get_daily_quest(pid: int, owner: Owner, conn: Db):
+        """获取或确定性生成今日 3 关小探险（自动盘活 wrong_items 进入错题变式复习闭环）。"""
+        row = own_profile(conn, owner, pid)
+        today, now_s = day_now()
+        return daily_quest.get_or_create_daily_quest(conn, row, app.state.courses, today, now_s)
+
+    @app.post("/api/profiles/{pid}/daily-quest/reroll", tags=["play"])
+    def reroll_daily_quest(pid: int, body: DailyQuestRerollBody, owner: Owner, conn: Db):
+        """单槽换一关（已完成槽位返回 409）。"""
+        row = own_profile(conn, owner, pid)
+        today, now_s = day_now()
+        try:
+            return daily_quest.reroll_slot(conn, row, app.state.courses, today, now_s, body.slot_index)
+        except ValueError as e:
+            code = str(e)
+            if code == "slot_already_completed":
+                raise HTTPException(409, "这一关已经完成啦，不能再换咯")
+            raise HTTPException(422, "无效的探险槽位")
+
+    @app.post("/api/profiles/{pid}/daily-quest/chest", tags=["play"])
+    def open_daily_quest_chest(pid: int, owner: Owner, conn: Db):
+        """3/3 完成后开启每日小岛宝箱（视觉印章/宝物奖励，不突破每日星星上限，重复开启幂等）。"""
+        row = own_profile(conn, owner, pid)
+        today, now_s = day_now()
+        try:
+            return daily_quest.open_chest(conn, row, app.state.courses, today, now_s)
+        except ValueError as e:
+            if str(e) == "quest_not_completed":
+                raise HTTPException(409, "先把今天的 3 关小探险全部走完，再来开宝箱吧")
+            raise HTTPException(400, str(e))
+
     @app.get("/api/profiles/{pid}/hanzi", tags=["play"])
     def get_hanzi(pid: int, owner: Owner, conn: Db):
         own_profile(conn, owner, pid)
@@ -1508,12 +1559,13 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     @app.post("/api/stage/navigate", tags=["stage"])
     def navigate(body: Navigate, request: Request, owner: Owner, conn: Db):
         """人工点播与 AI 导航共用：把一节课（或伙伴态）变成 stage.show 推给该档案的舞台。"""
-        own_profile(conn, owner, body.profile_id)
+        profile_row = own_profile(conn, owner, body.profile_id)
         warnings: list[str] = []
         cmds: list[dict[str, Any]]
         lesson_meta: dict[str, Any] | None = None
         session_info: dict[str, Any] | None = None
-        _, now_s = day_now()
+        quest_meta: dict[str, Any] | None = None
+        today_s, now_s = day_now()
         now_ts = app.state.clock().timestamp()
         if body.lesson_id:
             found = app.state.courses.find_lesson(body.lesson_id, body.pack_id)
@@ -1560,12 +1612,29 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 now=now_s,
                 now_ts=now_ts,
             )
-            cmds = [lesson_command(pk, les)]
-            if les.subtitle:
-                audio_url = resolve_url(pk, les.audio_url)
+            stage_cmd = lesson_command(pk, les)
+            if body.quest_slot is not None:
+                stage_cmd, quest_meta = daily_quest.resolve_slot_command(
+                    conn,
+                    profile_row,
+                    app.state.courses,
+                    today_s,
+                    now_s,
+                    body.quest_slot,
+                    stage_cmd,
+                    les,
+                )
+            cmds = [stage_cmd]
+            intro_subtitle = (
+                quest_meta.get("variant_summary")
+                if (quest_meta and quest_meta.get("is_wrong_review") and quest_meta.get("variant_summary"))
+                else les.subtitle
+            )
+            if intro_subtitle:
+                audio_url = None if (quest_meta and quest_meta.get("is_wrong_review")) else resolve_url(pk, les.audio_url)
                 cmds.append({
                     "op": "subtitle.speak",
-                    "text": les.subtitle,
+                    "text": intro_subtitle,
                     "advisory": True,
                     "event_kind": "lesson_intro",
                     **({"audio_url": audio_url} if audio_url else {}),
@@ -1590,7 +1659,16 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             client_id=body.client_id,
             silent=True,
         )
-        return {"event_ids": ids, "command": cmds[0], "lesson": lesson_meta, "warnings": warnings, "game_session": session_info}
+        out_nav: dict[str, Any] = {
+            "event_ids": ids,
+            "command": cmds[0],
+            "lesson": lesson_meta,
+            "warnings": warnings,
+            "game_session": session_info,
+        }
+        if quest_meta is not None:
+            out_nav["quest"] = quest_meta
+        return out_nav
 
     @app.post("/api/stage/command", tags=["stage"])
     def push_command(body: PushCommand, owner: Owner, conn: Db):
@@ -1880,6 +1958,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "recent_actions": bridge_st["recent_actions"],
             "summary": stats_full.get("summary", {}),
             "weak_points": (stats_full.get("weak_points") or [])[:5],
+            "daily_quest": daily_quest.compact_agent_summary(conn, row, app.state.courses, today, now_s),
             "playtime": playtime,
             "star_quota": {
                 "today_total_earned": quota["today_total_earned"],

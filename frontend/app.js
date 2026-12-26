@@ -1633,7 +1633,13 @@ function setupStageAndSubtitles() {
     onCommand: (cmd) => applyCommand(cmd, null, null),
   });
   state.supaiSdk = new SupaiSdkBridge({
-    getSnapshot: () => (state.bridge ? state.bridge.buildSnapshot() : {}),
+    getSnapshot: () => {
+      const base = state.bridge ? state.bridge.buildSnapshot() : {};
+      if (state.pendingSuggestedSpeech) {
+        return { ...base, suggested_speech: state.pendingSuggestedSpeech };
+      }
+      return base;
+    },
     captureCanvasDataUrl: (opts) => (state.bridge ? state.bridge.renderSanitizedScreenshot(opts) : { ok: false, error: "no_bridge" }),
     onAction: (name, params) => handleSupaiSdkAction(name, params),
     onNavigate: (url) => handleSupaiSdkNavigate(url),
@@ -1980,6 +1986,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     }
     state.templateState = null;
     state.htmlSummary = null;
+    state.pendingSuggestedSpeech = "";
     state.blindMode = { active: false, forbidden: [], safeText: "" };
     if (state.gameFinish) state.gameFinish.onStageReset();
     if (cmd.kind === "template" || cmd.kind === "html") {
@@ -2030,14 +2037,33 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
   }
   if (cmd.op === "subtitle.speak") {
     let speakCmd = cmd;
-    if (state.blindMode && state.blindMode.active && typeof cmd.text === "string") {
+    const blindForbidden = (state.blindMode && state.blindMode.active && Array.isArray(state.blindMode.forbidden)) ? state.blindMode.forbidden : [];
+    if (blindForbidden.length && typeof cmd.text === "string") {
       const low = cmd.text.toLowerCase();
-      const leaked = (state.blindMode.forbidden || []).some((tok) => tok && low.includes(String(tok).toLowerCase()));
-      if (leaked) {
+      if (blindForbidden.some((t) => t && low.includes(String(t).toLowerCase()))) {
         speakCmd = { ...cmd, text: state.blindMode.safeText || "竖起小耳朵仔细听，点出对应的汉字吧！" };
       }
     }
-    state.subtitle.speak(speakCmd);
+    const online = !!(state.supaiSdk && state.supaiSdk.getState().status === "connected" && isVoiceCallSuppressing());
+    if (speakCmd.advisory && online) {
+      state.subtitle.speak(speakCmd, { local: true, silent: true });
+      const evKind = String(speakCmd.event_kind || "advisory_hint");
+      const skipDup = (evKind === "lesson_completed" && state.gameFinish && state.gameFinish.lastFinishAt && (Date.now() - state.gameFinish.lastFinishAt) < 5000)
+        || (evKind === "stage_wrong" && state.voiceRouter && state.voiceRouter.active);
+      if (!skipDup && typeof state.supaiSdk.notifyMajorEvent === "function") {
+        if (evKind === "lesson_intro") state.pendingSuggestedSpeech = String(speakCmd.text || "").slice(0, 60);
+        state.supaiSdk.notifyMajorEvent({
+          eventKind: evKind,
+          title: (state.currentLesson && state.currentLesson.title) || "",
+          suggestedSpeech: String(speakCmd.text || ""),
+          allowSilence: true,
+          wakeAgent: evKind !== "lesson_intro",
+          blindForbidden,
+        }).catch(() => {});
+      }
+    } else {
+      state.subtitle.speak(speakCmd);
+    }
     scheduleStateReport();
     return;
   }
@@ -3151,6 +3177,9 @@ function openRestScreen(reason = "reached") {
   if (state.restShown && reason !== "force") return;
   state.restOpen = true;
   state.restShown = true;
+  if (state.supaiSdk && state.supaiSdk.getState().status === "connected" && isVoiceCallSuppressing() && state.supaiSdk.notifyMajorEvent) {
+    state.supaiSdk.notifyMajorEvent({ eventKind: "eyecare_reached", title: "护眼休息", suggestedSpeech: "今天玩得够久啦，让小眼睛休息 20 秒吧！", allowSilence: true }).catch(() => {});
+  }
   closeAllLayers();
   dom.restLayer.hidden = false;
   if (!state.restBobo || state.restBobo.container !== dom.restBobo) {
@@ -3592,6 +3621,9 @@ function publicState() {
     voiceRoute: state.voiceRouter ? state.voiceRouter.getState() : { ...DEFAULT_VOICE_ROUTE_STATE },
     uplinkGate: state.uplinkGate ? state.uplinkGate.getState() : null,
     supaiSdk: state.supaiSdk ? state.supaiSdk.getState() : null,
+    sdkSnapshot: state.supaiSdk && typeof state.supaiSdk.getCompactSnapshot === "function"
+      ? state.supaiSdk.getCompactSnapshot()
+      : null,
     gameFinish: state.gameFinish ? state.gameFinish.getState() : { ...DEFAULT_GAME_FINISH_STATE },
     lazyLoad: {
       catalogLoaded: !!state.catalog,

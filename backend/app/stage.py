@@ -40,6 +40,8 @@ class SubtitleSpeak(BaseModel):
     text: str = Field(min_length=1, max_length=500)
     audio_url: str | None = None
     mood: str | None = None
+    advisory: bool | None = None
+    event_kind: str | None = Field(default=None, max_length=40)
 
 
 class StageAct(BaseModel):

@@ -260,32 +260,38 @@ def test_builtin_game_finish_notifies_assistant_once_and_dedupes(notify_server, 
         # 1. 打开内置游戏 island-count（stage_count）
         open_lesson(page, "island-count", '[data-testid="stage-iframe"]')
         frame = active_frame(page, '[data-testid="choice-5"]')
+        # 目标 #917：语音在线切关会静默字幕并推送【切换关卡】建议话术（可沉默），但游戏结束通知严格为 0
+        page.wait_for_timeout(200)
+        assert page.evaluate("window.__sdkNotifyPushes.filter(p => p.summary.includes('【游戏结束】')).length") == 0
 
-        # 游玩中途点错一次：严禁主动通知助手（克制推送原则）
+        # 游玩中途点错一次：严禁主动通知助手（克制推送原则，通知总数不得增加）
+        pushes_before_wrong = page.evaluate("window.__sdkNotifyPushes.length")
         frame.locator('[data-testid="choice-4"]').click()
         page.wait_for_timeout(350)
-        assert page.evaluate("window.__sdkNotifyPushes.length") == 0
+        assert page.evaluate("window.__sdkNotifyPushes.length") == pushes_before_wrong
 
-        # 点正确答案 5 通关 -> 应当立刻向常驻助手推送唯一一条结构化通知
+        # 点正确答案 5 通关 -> 应当立刻向常驻助手推送唯一一条【游戏结束】结构化通知
         frame.locator('[data-testid="choice-5"]').click()
-        wait_eval(page, "window.__sdkNotifyPushes.length === 1", 6000)
+        wait_eval(page, "window.__sdkNotifyPushes.filter(p => p.summary.includes('【游戏结束】')).length === 1", 6000)
         page.wait_for_selector("#reward-pop.show", timeout=6000)
         shot(page, shots_dir, "gf-01-builtin-finish-notified.png")
 
-        pushes = page.evaluate("window.__sdkNotifyPushes")
+        pushes = page.evaluate("window.__sdkNotifyPushes.filter(p => p.summary.includes('【游戏结束】'))")
         assert len(pushes) == 1
         p0 = pushes[0]
         assert p0["notifyAgent"] is True
-        assert p0["stateBytes"] < 8192
+        assert p0["stateBytes"] <= 380  # 目标 #917 极简 SDK Push 预算（零截断）
         assert "【游戏结束】" in p0["summary"]
         assert "内置小游戏" in p0["summary"]
         assert "已通关" in p0["summary"]
         assert "得分" in p0["summary"] and "颗星" in p0["summary"]
-        last_fin = p0["state"]["last_game_finish"]
-        assert last_fin["source_type"] == "builtin"
-        assert last_fin["lesson_id"] == "island-count"
-        assert last_fin["cleared"] is True
-        assert last_fin["stars"] >= 1
+        assert p0["state"]["lesson_id"] == "island-count"
+        assert "last_game_finish" not in p0["state"]  # 低频战绩对象不再塞入每句 SDK Push，改由 Pull API 拉取
+        gf_after = get_state(page)["gameFinish"]["lastFinish"]
+        assert gf_after["source_type"] == "builtin"
+        assert gf_after["lesson_id"] == "island-count"
+        assert gf_after["cleared"] is True
+        assert gf_after["stars"] >= 1
 
         # 同一局在沙箱内故意连发 2 次重复 lesson.result -> 必须幂等防重
         frame.evaluate(
@@ -295,7 +301,7 @@ def test_builtin_game_finish_notifies_assistant_once_and_dedupes(notify_server, 
             }"""
         )
         page.wait_for_timeout(400)
-        assert page.evaluate("window.__sdkNotifyPushes.length") == 1
+        assert page.evaluate("window.__sdkNotifyPushes.filter(p => p.summary.includes('【游戏结束】')).length") == 1
         gf_state = get_state(page)["gameFinish"]
         assert gf_state["notifiedCount"] == 1
         assert gf_state["sdkDeliveredCount"] == 1
@@ -305,11 +311,12 @@ def test_builtin_game_finish_notifies_assistant_once_and_dedupes(notify_server, 
         open_lesson(page, "island-count-2", '[data-testid="stage-iframe"]')
         star_frame = active_frame(page, '[data-testid="choice-3"]')
         star_frame.locator('[data-testid="choice-3"]').click()
-        wait_eval(page, "window.__sdkNotifyPushes.length === 2", 6000)
-        p1 = page.evaluate("window.__sdkNotifyPushes[1]")
+        wait_eval(page, "window.__sdkNotifyPushes.filter(p => p.summary.includes('【游戏结束】')).length === 2", 6000)
+        p1 = page.evaluate("window.__sdkNotifyPushes.filter(p => p.summary.includes('【游戏结束】'))[1]")
         assert "小星星" in p1["summary"]
         assert "内置小游戏" in p1["summary"]
-        assert p1["state"]["last_game_finish"]["lesson_id"] == "island-count-2"
+        assert p1["state"]["lesson_id"] == "island-count-2"
+        assert get_state(page)["gameFinish"]["lastFinish"]["lesson_id"] == "island-count-2"
 
         assert not page_errors, page_errors
     finally:
@@ -369,7 +376,7 @@ def test_html_sandbox_postmessage_protocol_and_security_guards(notify_server, br
 
         p0 = page.evaluate("window.__sdkNotifyPushes[0]")
         assert p0["notifyAgent"] is True
-        assert p0["stateBytes"] < 8192
+        assert p0["stateBytes"] <= 380  # 目标 #917 极简 SDK Push 预算（零截断）
         assert "小熊森林数数" in p0["summary"]
         assert "AI现场小游戏" in p0["summary"]
         assert "已通关" in p0["summary"]
@@ -379,7 +386,8 @@ def test_html_sandbox_postmessage_protocol_and_security_guards(notify_server, br
         assert "耗时12秒" in p0["summary"]
         assert "leakedToken123456" not in p0["summary"]
         assert "[已脱敏]" in p0["summary"]
-        fin0 = p0["state"]["last_game_finish"]
+        assert "last_game_finish" not in p0["state"]  # 完整战绩已下沉至后端 Pull API /api/agent/state
+        fin0 = get_state(page)["gameFinish"]["lastFinish"]
         assert fin0["source_type"] == "html_sandbox"
         assert fin0["game_name"] == "小熊森林数数"
         assert fin0["run_id"] == "bear-1"

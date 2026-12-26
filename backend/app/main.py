@@ -751,6 +751,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 "op": "subtitle.speak",
                 "text": f"波波悄悄告诉你，爸爸妈妈给{row['nickname']}留了小叮嘱：{note_text[:80]}",
                 "mood": "gentle",
+                "advisory": True,
+                "event_kind": "parent_note",
             }])
         app.state.bridge.push_agent_event(pid, "parent.note_delivered", f"已转达家长叮嘱：{note_text[:60]}", {"parent_note": note_text[:200]})
         return {"ok": True, "event_ids": ids, "parent_note": note_text, "ai_provider": app.state.ai.name}
@@ -1526,7 +1528,18 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 else:
                     dyn = find_dynamic_lesson(conn, owner, body.lesson_id, body.pack_id)
                     if not dyn:
-                        raise HTTPException(404, "课程不存在")
+                        raise HTTPException(
+                            404,
+                            detail={
+                                "error": "lesson_not_found",
+                                "message": "课程不存在",
+                                "requested_lesson_id": body.lesson_id,
+                                "correction_hint": (
+                                    f"未找到关卡 {body.lesson_id!r}：请先调用 list_lessons（可传 q / domain / template）"
+                                    "查询有效 lesson_id，切勿臆造 ID。"
+                                ),
+                            },
+                        )
                     pk, les, _ = dyn
                     is_dyn = True
             lesson_meta = {
@@ -1550,7 +1563,13 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             cmds = [lesson_command(pk, les)]
             if les.subtitle:
                 audio_url = resolve_url(pk, les.audio_url)
-                cmds.append({"op": "subtitle.speak", "text": les.subtitle, **({"audio_url": audio_url} if audio_url else {})})
+                cmds.append({
+                    "op": "subtitle.speak",
+                    "text": les.subtitle,
+                    "advisory": True,
+                    "event_kind": "lesson_intro",
+                    **({"audio_url": audio_url} if audio_url else {}),
+                })
             if les.kind == "template" and les.template not in list_templates()["templates"]:
                 warnings.append(f"模板 {les.template} 尚未提供")
         else:
@@ -2136,6 +2155,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     "message": f"不支持的舞台类型 kind={req_kind!r}，可选: {', '.join(valid_kinds)}",
                     "available_kinds": list(valid_kinds),
                     "available_templates": available_templates,
+                    "correction_hint": f"请改传合法 kind（{', '.join(valid_kinds)}），或先调 list_lessons 查目标关卡。",
                 },
             )
 
@@ -2161,6 +2181,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                         "error": "missing_template",
                         "message": f"kind='template' 必须指定 template；可用模板: {', '.join(available_templates)}",
                         "available_templates": available_templates,
+                        "correction_hint": "请补充 template 字段（从 available_templates 选取），或改调 list_lessons 获取 lesson_id。",
                     },
                 )
             if req_template not in available_templates:
@@ -2171,6 +2192,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                         "message": f"未知模板 {req_template!r}；可用模板: {', '.join(available_templates)}",
                         "requested_template": req_template,
                         "available_templates": available_templates,
+                        "correction_hint": "请从 available_templates 选取合法模板名，或调用 list_lessons / search_site_apis 查表后重试。",
                     },
                 )
             if body.args is not None:
@@ -2202,6 +2224,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                         "error": "lesson_not_found_for_template",
                         "message": f"未找到匹配模板 {req_template!r}（query={req_query or ''}）的课程，请传 args 或改用 list_lessons 查询具体 lesson_id",
                         "available_templates": available_templates,
+                        "correction_hint": f"请调用 list_lessons(template={req_template!r}) 查询具体 lesson_id 后再导航。",
                     },
                 )
             pk, les = matched
@@ -2228,6 +2251,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                         "error": "lesson_not_found",
                         "message": f"未找到匹配条件的课程（kind={req_kind or ''}, query={req_query or ''}），请先调用 list_lessons 查看可用课程",
                         "available_templates": available_templates,
+                        "correction_hint": "当前关键词未匹配课程：请先调用 list_lessons 按学科/模板浏览有效关卡列表后再导航。",
                     },
                 )
             pk, les = matched
@@ -2260,7 +2284,14 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         pid = row["id"]
         raw_list = body.commands if body.commands is not None else ([body.command] if body.command is not None else [])
         if not raw_list or len(raw_list) > 10:
-            raise HTTPException(422, "需要提供 1~10 条合法指令")
+            raise HTTPException(
+                422,
+                detail={
+                    "error": "invalid_command_count",
+                    "message": "需要提供 1~10 条合法指令",
+                    "correction_hint": "请在 commands 传入 1~10 条对象（支持 op: stage.show / stage.act / subtitle.speak）；记不清参数可调 search_site_apis 查询 stage_command。",
+                },
+            )
         validated: list[dict[str, Any]] = []
         for raw in raw_list:
             try:
@@ -2269,7 +2300,14 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     validate_sandbox_html(cmd["html"], max_html_bytes=settings.max_html_bytes)
                 validated.append(cmd)
             except (ValidationError, ValueError) as e:
-                raise HTTPException(422, f"指令不合法: {str(e)[:300]}")
+                raise HTTPException(
+                    422,
+                    detail={
+                        "error": "invalid_command",
+                        "message": f"指令不合法: {str(e)[:300]}",
+                        "correction_hint": "请核对指令 op（stage.show / stage.act / subtitle.speak）与必填字段；记不清参数可调 search_site_apis 查询 stage_command。",
+                    },
+                )
         target_cid = body.target_client_id or app.state.state_bridge.active_client(pid, now=app.state.clock().timestamp())
         _, now_s = day_now()
         now_ts = app.state.clock().timestamp()

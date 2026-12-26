@@ -38,7 +38,7 @@ export class AudioArbiter {
     onMixDuckChange,
     onStateChange,
     nowFn,
-    defaultWatchdogMs = 12000,
+    defaultWatchdogMs = 24000,
     minWatchdogMs = 2200,
     deferredTtlMs = 8000,
     deferredDelayMs = 240,
@@ -51,7 +51,7 @@ export class AudioArbiter {
     this.onStateChange = onStateChange || (() => {});
     this.nowFn = typeof nowFn === "function" ? nowFn : () => Date.now();
 
-    this.defaultWatchdogMs = Math.max(120, Number(defaultWatchdogMs) || 12000);
+    this.defaultWatchdogMs = Math.max(120, Number(defaultWatchdogMs) || 24000);
     this.minWatchdogMs = Math.max(80, Number(minWatchdogMs) || 2200);
     this.deferredTtlMs = Math.max(500, Number(deferredTtlMs) || 8000);
     this.deferredDelayMs = Math.max(0, Number(deferredDelayMs) || 240);
@@ -368,7 +368,7 @@ export class AudioArbiter {
 
     const rawWatchdog = Number(req.watchdogMs) > 0
       ? Number(req.watchdogMs)
-      : Math.max(this.minWatchdogMs, Math.min(this.defaultWatchdogMs, text.length * 260 + 2200));
+      : Math.max(this.minWatchdogMs, Math.min(this.defaultWatchdogMs, text.length * 280 + 3200));
 
     this._clearWatchdog();
     this._watchdogTimer = setTimeout(() => {

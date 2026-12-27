@@ -1046,6 +1046,7 @@ const SUPPORTED_LOCAL_STAGE_OPS = new Set([
   "stars.sync",
   "stage.demo_mode",
 ]);
+const pendingEvalWaiters = new Map();
 
 function renderStageTaintBadge({ showRetry = false, customText = "" } = {}) {
   if (!dom.stageTaintBadge || !dom.stageTaintText) return;
@@ -1210,6 +1211,53 @@ async function handleSupaiSdkAction(name, params = {}) {
     } catch (e) {
       return formatApiActionError(e, "stage_command_failed");
     }
+  }
+  if (name === "stage_eval" || name === "frontend_eval") {
+    const code = typeof p.code === "string" ? p.code : "";
+    if (!code.trim() || code.length > 16000) {
+      return { ok: false, ack: false, error: "invalid_eval_code", message: "code 必须为 1~16000 字符的 JS 代码" };
+    }
+    if (!state.stage) {
+      return { ok: false, ack: false, error: "no_stage" };
+    }
+    const reqId = `eval-sdk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    state.gameSession.taintedByAi = true;
+    state.gameSession.jsInjected = true;
+    if (state.gameSession.playMode !== "demo") {
+      state.gameSession.taintReason = "sandbox_js_injected";
+    }
+    renderStageTaintBadge({ customText: "波波协助/注入中 · 本局默认不计星" });
+    state.api.post(`/api/profiles/${state.profile.id}/game-sessions/taint`, {
+      session_id: state.gameSession.sessionId || null,
+      taint_reason: "sandbox_js_injected",
+      detail: "stage.eval:sdk_action",
+    }).then((s) => {
+      if (s && s.session && s.session.session_id) state.gameSession.sessionId = s.session.session_id;
+    }).catch(() => {});
+    const waitMs = Math.max(300, Math.min(5000, Number(p.timeout_ms || p.wait_ms || 3000) || 3000));
+    const waiter = new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        pendingEvalWaiters.delete(reqId);
+        resolve({ ok: false, ack: false, request_id: reqId, timed_out: true, error: "eval_timeout" });
+      }, waitMs);
+      pendingEvalWaiters.set(reqId, (ev) => {
+        clearTimeout(timer);
+        pendingEvalWaiters.delete(reqId);
+        resolve({
+          ok: !!ev.ok,
+          ack: !!ev.ok,
+          request_id: reqId,
+          result: ev.result === undefined ? null : ev.result,
+          error: ev.error || null,
+        });
+      });
+    });
+    const sent = state.stage.evalInSandbox(reqId, code);
+    if (!sent.sent) {
+      const fn = pendingEvalWaiters.get(reqId);
+      if (fn) fn({ ok: false, result: null, error: sent.error || "沙箱不可用" });
+    }
+    return await waiter;
   }
   if (name === "voice_answer") {
     if (state.stage) {
@@ -2404,14 +2452,21 @@ function handleStageEvent(name, data) {
     state.htmlSummary = data && typeof data === "object" ? data : null;
     scheduleStateReport();
   } else if (name === "stage.eval_result") {
-    if (state.profile && data && data.request_id) {
-      state.api.post(`/api/profiles/${state.profile.id}/frontend/eval/result`, {
-        request_id: String(data.request_id),
-        client_id: state.clientId,
-        ok: !!data.ok,
-        result: data.result === undefined ? null : data.result,
-        error: data.error || null,
-      }).catch(() => {});
+    if (data && data.request_id) {
+      const rid = String(data.request_id);
+      const waiter = pendingEvalWaiters.get(rid);
+      if (waiter) {
+        try { waiter(data); } catch (_) {}
+      }
+      if (state.profile) {
+        state.api.post(`/api/profiles/${state.profile.id}/frontend/eval/result`, {
+          request_id: rid,
+          client_id: state.clientId,
+          ok: !!data.ok,
+          result: data.result === undefined ? null : data.result,
+          error: data.error || null,
+        }).catch(() => {});
+      }
     }
   } else if (name === "stage.capture_result") {
     if (state.profile && data && data.request_id && data.data_url) {

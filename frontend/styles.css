@@ -247,8 +247,8 @@ button { touch-action: manipulation; }
 }
 .corner-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 .corner-btn {
-  min-height: 46px;
-  min-width: 46px;
+  min-height: 48px;
+  min-width: 48px;
   padding: 0 11px;
   border: 0;
   border-radius: 16px;
@@ -977,8 +977,8 @@ button { touch-action: manipulation; }
 @keyframes waveBar { 0%, 100% { height: 7px; } 50% { height: 24px; } }
 .talk-orb {
   position: relative;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   flex: 0 0 auto;
   border: 0;
   border-radius: 50%;

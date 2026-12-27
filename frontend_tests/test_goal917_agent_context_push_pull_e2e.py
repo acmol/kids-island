@@ -200,13 +200,13 @@ def test_goal917_compact_sdk_push_zero_truncation_and_unified_advisory(server, b
         )
         assert not trunc_diff and ok_diff, "平台 480 字符预算下发生截断"
 
-        # 3. 属主拍板统一开口总控：
-        #    (a) 语音在线切关（lesson_intro）不触发本地 speechSynthesis 抢播，静默更新底部字幕，
-        #        并将脱敏建议话术通过静默状态（notifyAgent=false + snap.hint + summary）送达 SDK，避免快速翻课连环唤醒；
+        # 3. 属主拍板统一开口总控（含 #950 最新原话：开启通话时只显示 Agent say，本地提示仅转交 Agent 不覆盖底部字幕）：
+        #    (a) 语音在线切关（lesson_intro）不触发本地 speechSynthesis 抢播、也不覆盖底部字幕，
+        #        仅将脱敏建议话术通过静默状态（notifyAgent=false + snap.hint + summary）送达 SDK，避免快速翻课连环唤醒；
         local_speaks_online = page.evaluate("() => window.__probe917.localSpeaks")
         assert not any("拖一拖" in s for s in local_speaks_online), f"语音在线时后台开场白不应本地抢播: {local_speaks_online}"
-        subtitle_text = page.locator("#subtitle-text").inner_text()
-        assert "前进" in subtitle_text or "积木" in subtitle_text, f"底部字幕应静默更新: {subtitle_text}"
+        subtitle_text = page.locator("#subtitle-text").inner_text().strip()
+        assert "前进" not in subtitle_text and "积木" not in subtitle_text, f"语音在线时本地导语不应覆盖底部字幕（#950）: {subtitle_text}"
 
         advisory_pushes = page.evaluate("() => window.__probe917.pushes.filter(p => p.summary && p.summary.includes('建议话术'))")
         assert len(advisory_pushes) >= 1, f"语音在线切关未将建议话术推送给 SDK: {page.evaluate('() => window.__probe917.pushes')}"

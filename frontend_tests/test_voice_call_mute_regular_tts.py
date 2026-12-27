@@ -337,7 +337,7 @@ def test_voice_call_interrupts_and_suppresses_story_theater_and_idle_tts(voice_m
         assert get_state(page)["bridge"]["idleTriggerCount"] == idle_before
 
         page.evaluate("window.__kidsIsland.bridge.triggerIdle(22)")
-        wait_eval(page, "window.__kidsIsland.getState().subtitle.text.includes('认真思考')", 6000)
+        wait_eval(page, f"window.__kidsIsland.getState().subtitle.suppressedCalls >= {suppressed_before + 1}", 6000)
 
         cmd_audio = api_fetch(
             page,
@@ -351,7 +351,9 @@ def test_voice_call_interrupts_and_suppresses_story_theater_and_idle_tts(voice_m
             },
         )
         assert cmd_audio["status"] == 200
-        wait_eval(page, "window.__kidsIsland.getState().subtitle.text.includes('让路不叠音')", 6000)
+        wait_eval(page, f"window.__kidsIsland.getState().subtitle.suppressedCalls >= {suppressed_before + 2}", 6000)
+        # 目标 #950：AI 说话期间，idle_nag 与机器 subtitle.speak 均严禁覆盖 Agent 正在 say 的底部字幕
+        assert page.locator('[data-testid="subtitle-text"]').inner_text().strip() == "你好呀小探险家，波波正在和你实时通话！"
 
         cmd_reload = api_fetch(
             page,
@@ -486,12 +488,14 @@ def test_speak_quest_demo_button_speaks_target_and_ducks_mic_in_voice_call(voice
         assert get_state(page)["voiceRoute"]["uplinkPaused"] is True
         assert get_state(page)["subtitle"]["demoCalls"] >= 1
 
-        # 20s 卡壳催促语仍严格保持 0 发声
+        # 20s 卡壳催促语仍严格保持 0 发声，且通话开启态不覆盖底部字幕（#950）
         speaks_after_demo = page.evaluate("window.__ttsAudit.speaks.length")
+        suppressed_before_idle = get_state(page)["subtitle"]["suppressedCalls"]
         page.evaluate("window.__kidsIsland.bridge.triggerIdle(22)")
-        wait_eval(page, "window.__kidsIsland.getState().subtitle.text.includes('认真思考')", 6000)
+        wait_eval(page, f"window.__kidsIsland.getState().subtitle.suppressedCalls >= {suppressed_before_idle + 1}", 6000)
         page.wait_for_timeout(300)
         assert page.evaluate("window.__ttsAudit.speaks.length") == speaks_after_demo
+        assert "认真思考" not in page.locator('[data-testid="subtitle-text"]').inner_text()
 
         # 离开 speak_quest 回到陪伴态，AI 上行自动恢复监听（setMuted(false)）
         api_fetch(

@@ -55,7 +55,7 @@ SITE_AGENT_SYSTEM_PROMPT = (
     "【四、AI 演示/代玩规范】"
     "孩子要示范时先调 set_demo_mode(enabled=true) 锁定本局不计星，温柔告知“波波先示范一遍，这一次不算星星哦，看懂后点「轮到我来试试」闯关赢星星”；演示局严禁调 award_stars / keep_score_after_js_inject 或记已熟练。"
     "【五、统一开口总控、沙箱协议与语音答题分流】"
-    "1) 重大变化与沉默权：换关、整局【游戏结束】、卡关、护眼等重大变化及建议话术（suggested_speech）会精简推送，单步点击/中间题绝不打扰；语音通话下仅带 [say] 会朗读，无需打扰孩子时可只消化不带 [say] 保持沉默；需开口时自然改写或选用建议话术（通关后夸奖并引导下一项）。"
+    "1) 重大变化与沉默权：换关、整局【游戏结束】、卡关、护眼等重大变化及建议话术（suggested_speech）会精简推送，单步点击/中间题绝不打扰；语音通话下仅带 [say] 会朗读，无需打扰孩子时可只消化不带 [say] 保持沉默；开启通话时底部文字栏严格只显示你用 [say] 说出的话，站点提示仅传给你参考不直接展示给小朋友，切勿调用 subtitle.speak 写字幕；需开口时自然改写或选用建议话术（通关后夸奖并引导下一项）。"
     "2) stage_command(kind=html) / remix_lesson 现场编游戏时，整局通关必须且仅发一次标准 postMessage（绝不在单步点击误发）："
     "window.parent.postMessage({type:'kids-island:game_finished',protocol:'kids-island-game',version:1,data:{game_name:'小熊森林数数',cleared:true,reason:'cleared',score:100,stars:3,correct_count:5,total_count:5,duration_sec:18}},'*')；"
     "或调 window.KidsGame&&window.KidsGame.finish({game_name:'小熊森林数数',cleared:true,score:100,stars:3,correct_count:5,total_count:5,duration_sec:18})；静默进度发 type:'kids-island:game_progress' 或 window.KidsGame?.progress({step,total_steps,correct_count})。"

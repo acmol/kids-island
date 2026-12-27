@@ -180,10 +180,7 @@ export class AudioArbiter {
     return this.getState();
   }
 
-  /**
-   * AI 助手波波说话状态变化：
-   * 一旦 AI 开口（speaking=true），毫秒级打断全部站点本地非 AI 播报并清空排队队列，保证零叠音。
-   */
+  /** AI 开口毫秒级打断本地播报。 */
   setAiSpeaking(speaking, reason = "sdk_ai_speaking") {
     const next = !!speaking;
     if (next) {
@@ -204,10 +201,7 @@ export class AudioArbiter {
     return this.getState();
   }
 
-  /**
-   * 用户开口说话状态变化（最高优先级）：
-   * 一旦用户开口，毫秒级打断全部本地播报并清空所有等待队列。
-   */
+  /** 用户开口最高优先级打断本地播报。 */
   setUserSpeaking(speaking, reason = "user_speaking", { autoResetMs = 0 } = {}) {
     const next = !!speaking;
     this._clearUserPulseTimer();
@@ -236,10 +230,7 @@ export class AudioArbiter {
     return this.getState();
   }
 
-  /**
-   * 显式打断接口（对接未来 #820 SDK onLocalSpeechInterrupt 回调、用户转录、或本地麦克风人声打断）：
-   * 立即停止本地播报、清空排队队列，并短时标记用户抢话窗口防止同帧自动播报立刻抢回声道。
-   */
+  /** 显式打断接口（SDK onLocalSpeechInterrupt / 麦克风人声）。 */
   interruptLocalSpeech(reason = "external_interrupt", { pulseUserMs = 0 } = {}) {
     const wasSpeaking = this._localActive;
     const hadDeferred = this._clearDeferred(reason);
@@ -277,10 +268,7 @@ export class AudioArbiter {
     }, this.deferredDelayMs);
   }
 
-  /**
-   * 仲裁一次本地非 AI 播报请求。
-   * 返回 { allowed, deferred, token, reason, watchdogMs, localSpeech }
-   */
+  /** 仲裁本地播报请求。 */
   requestLocalSpeech(req = {}) {
     const text = sanitizeLocalSpeechText(req.text || "", 160);
     const keepSubtitle = !!req.keepSubtitle;

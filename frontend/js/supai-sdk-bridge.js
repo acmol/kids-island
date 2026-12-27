@@ -375,6 +375,7 @@ export class SupaiSdkBridge {
     onNavigate,
     onVoiceState,
     onTranscript,
+    onStopPlayback,
     onLocalSpeechInterrupt,
     onStatusChange,
     onDiagError,
@@ -387,6 +388,7 @@ export class SupaiSdkBridge {
     this.onNavigate = onNavigate || null;
     this.onVoiceState = onVoiceState || (() => {});
     this.onTranscript = onTranscript || (() => {});
+    this.onStopPlayback = onStopPlayback || (() => {});
     this.onLocalSpeechInterrupt = onLocalSpeechInterrupt || (() => {});
     this.onStatusChange = onStatusChange || (() => {});
     this.onDiagError = onDiagError || (() => {});
@@ -812,6 +814,9 @@ export class SupaiSdkBridge {
         },
         onTranscript: (tr) => {
           this.onTranscript(tr);
+        },
+        onStopPlayback: (info) => {
+          this.onStopPlayback(info || {});
         },
       });
       this.state.clientId = this.sdk.clientId || null;

@@ -957,6 +957,7 @@ button { touch-action: manipulation; }
 .subtitle-text {
   font-size: clamp(20px, 3.5dvh, 4.4dvh);
   line-height: 1.32;
+  min-height: 1.32em;
   color: #4a3423;
   display: -webkit-box;
   -webkit-line-clamp: 2;

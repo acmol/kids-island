@@ -1,12 +1,4 @@
-/**
- * 小小AI启蒙岛 · 助手与语音大白话状态机 + 防吞错可观测模块（目标 #863）。
- *
- * 职责：
- * 1. 把分散在平台 SDK / 语音通话 / 麦克风 / 字幕轨的底层状态翻译为儿童与家长一眼懂的大白话，
- *    彻底杜绝“智能语音协调中 / SDK / WS / AudioContext / Permissions-Policy / 403 / 0帧”等技术黑话出现在用户界面；
- * 2. 维护 4 项实时可观测状态：助手唤醒态、麦克风状态与实时音量波纹、用户/助手双人字幕回显、脱敏诊断时间线；
- * 3. 消除关键链路静默吞错：所有唤醒/建连/麦克风/发消息异常都会记录脱敏摘要并输出结构化诊断日志。
- */
+/** 助手与语音大白话状态机 + 防吞错诊断（#863）。 */
 
 const SENSITIVE_RE = /(Bearer\s+[A-Za-z0-9._\-+/=]{6,}|supai_session=[^;\s]+|x-supai-token\s*[:=]\s*\S+|parent_token\s*[:=]\s*\S+|cookie\s*[:=]\s*\S+|secret[_\w-]*\s*[:=]\s*\S+)/gi;
 
@@ -397,7 +389,7 @@ export class AssistantStatusStore {
       this.state.micActive = false;
     }
 
-    if (subtitle && subtitle.text) {
+    if (subtitle && subtitle.text && (!subtitle.agentSayOnly || subtitle.source === "agent_say")) {
       const subText = sanitizeDiagText(subtitle.text, 160);
       if (subText && subText !== "正在唤醒小岛…") {
         this.state.assistantEcho = subText;

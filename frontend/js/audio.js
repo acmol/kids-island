@@ -52,10 +52,7 @@ export function isAndroidWebViewEnv() {
   }
 }
 
-/**
- * 第一层音频：非人声轻提示音效（SFX）。
- * 始终保持启用，绝不因开启语音通话而被封杀；仅在视频/AI说话/用户说话/本地播报时轻柔闪避增益，避免回采与抢声。
- */
+/** 第一层音效 SFX（轻柔闪避，不因通话封杀）。 */
 export class Sfx {
   constructor() {
     this.ctx = null;
@@ -156,11 +153,7 @@ export class Sfx {
   }
 }
 
-/**
- * 第二层音频执行器：字幕轨 + 单一音频仲裁器（无「网站播报开关」）。
- * 统一承载站点本地非 AI 播报（进关导语、课程配音 <audio>、读题与小喇叭示范），
- * 一切发声经 AudioArbiter 仲裁：用户开口 > AI 波波说话 > 本地非 AI 播报，严保零叠音与超时自愈。
- */
+/** 第二层音频执行器：字幕轨 + AudioArbiter（user > ai > local）。 */
 export class SubtitleTrack {
   constructor({
     textEl,
@@ -206,6 +199,9 @@ export class SubtitleTrack {
       mode: "idle",
       videoPlaying: false,
       voiceCallActive: false,
+      agentSayOnly: false,
+      agentSayEpoch: null,
+      blockedMachineWrites: 0,
       suppressedCalls: 0,
       demoCalls: 0,
       essentialCalls: 0,
@@ -374,17 +370,53 @@ export class SubtitleTrack {
     return this.arbiter.interruptLocalSpeech(reason, opts);
   }
 
+  clearSubtitle(r = "clear") {
+    this.state.text = ""; this.state.source = "none";
+    if (this.textEl) this.textEl.textContent = "";
+    console.info("[kids-island][subtitle] cleared", { reason: String(r || "") });
+  }
+  _isOlderEpoch(ep, cur) {
+    if (cur == null) return false;
+    const d = (cur - ep) & 0xffff;
+    return d > 0 && d < 0x8000;
+  }
+  setAgentSay(raw, { mood = "happy", epoch = null } = {}) {
+    const text = stripSayPrefix(typeof raw === "string" ? raw : "");
+    if (!text) return false;
+    if (Number.isFinite(epoch)) {
+      const ep = epoch & 0xffff;
+      if (this._isOlderEpoch(ep, this.state.agentSayEpoch)) return false;
+      this.state.agentSayEpoch = ep;
+    }
+    this.state.text = text; this.state.last = { text, audio_url: null, mood }; this.state.source = "agent_say";
+    if (this.textEl) this.textEl.textContent = text;
+    this.setMood(mood);
+    if (!this.speaking) { this.state.mode = "text"; this._applyIdleStatus(); }
+    return true;
+  }
+  handleAgentStopPlayback({ epoch = null, reason = "stop_playback" } = {}) {
+    this.arbiter.setAiSpeaking(false, reason);
+    if (Number.isFinite(epoch)) {
+      const ep = epoch & 0xffff;
+      if (!this._isOlderEpoch(ep, this.state.agentSayEpoch)) this.state.agentSayEpoch = ep;
+    }
+  }
+
   speak(cmd, { local = false, silent = false, onStart, onEnd } = {}) {
     const text = stripSayPrefix(typeof cmd.text === "string" ? cmd.text : "");
     if (!text) return false;
     const isIdleNag = !!(cmd && (cmd.category === "idle_nag" || cmd.silent === true || text.includes("是不是在认真思考呀")));
     const audioUrl = safeAudioUrl(cmd.audio_url);
     const mood = cmd.mood || "happy";
-    this.state.text = text;
-    this.state.last = { text, audio_url: audioUrl, mood };
-    this.state.source = local ? "local" : "command";
-    if (this.textEl) this.textEl.textContent = text;
-    this.setMood(mood);
+    if (!this.state.agentSayOnly) {
+      this.state.text = text;
+      this.state.last = { text, audio_url: audioUrl, mood };
+      this.state.source = local ? "local" : "command";
+      if (this.textEl) this.textEl.textContent = text;
+      this.setMood(mood);
+    } else {
+      this.state.blockedMachineWrites += 1;
+    }
 
     if (silent) {
       // 仅更新字幕（如 AI 说话的同步文字或首屏欢迎静默文字），不打断也不抢占本地声道
@@ -573,10 +605,12 @@ export class SubtitleTrack {
     this.state.source = sourceTag;
     this.state.demoCalls += 1;
     if (essentialPrompt) this.state.essentialCalls += 1;
-    // 盲听模式严禁把含目标字的播报正文写入父窗口底部字幕（严守 #702 双层零泄题红线）
-    if (!keepSubtitle && this.textEl) {
+    // 盲听模式与通话 Agent Say 独占态严禁把本地示范正文覆写入底部字幕（#702/#950）
+    if (!keepSubtitle && !this.state.agentSayOnly && this.textEl) {
       this.state.text = text;
       this.textEl.textContent = text;
+    } else if (this.state.agentSayOnly) {
+      this.state.blockedMachineWrites += 1;
     }
     this.setMood(mood);
     this._onFinishOnce = typeof onEnd === "function" ? onEnd : null;
@@ -812,19 +846,21 @@ export class SubtitleTrack {
     this._flushFinishCallback();
   }
 
-  /**
-   * 同步语音通话活跃态（不再一刀切封杀进关非 AI 播报，交由 AudioArbiter 按“用户 > AI > 本地”实时仲裁）。
-   */
+  /** 同步语音通话活跃态与 Agent Say 独占字幕门控。 */
   setVoiceCallActive(active, reason = "") {
     const next = !!active;
     if (next === this.state.voiceCallActive) return;
-    this.state.voiceCallActive = next;
-    if (this.railEl) this.railEl.dataset.voiceCallActive = next ? "true" : "false";
+    this.state.voiceCallActive = this.state.agentSayOnly = next;
+    if (this.railEl) {
+      this.railEl.dataset.voiceCallActive = this.railEl.dataset.agentSayOnly = next ? "true" : "false";
+    }
+    if (next) {
+      if (this.state.source !== "agent_say") this.clearSubtitle(`enter:${reason || ""}`);
+    } else {
+      this.state.agentSayEpoch = null;
+    }
     this.arbiter.setVoiceCallActive(next, reason);
-    console.info("[kids-island][audio-arbiter] voiceCallActive", {
-      voiceCallActive: next,
-      reason: String(reason || ""),
-    });
+    console.info("[kids-island][audio-arbiter] voiceCallActive", { voiceCallActive: next, agentSayOnly: next, reason: String(reason || "") });
     this._syncIdleVisualState();
   }
 
@@ -871,6 +907,9 @@ export class SubtitleTrack {
       mode: this.state.mode,
       videoPlaying: this.state.videoPlaying,
       voiceCallActive: this.state.voiceCallActive,
+      agentSayOnly: this.state.agentSayOnly,
+      agentSayEpoch: this.state.agentSayEpoch,
+      blockedMachineWrites: this.state.blockedMachineWrites,
       // 兼容既有监控/回归脚本（#745/#812）检测当前是否处于语音通话协调态
       voiceCallMuted: this.state.voiceCallActive,
       assistantSpeaking: arb.aiSpeaking,

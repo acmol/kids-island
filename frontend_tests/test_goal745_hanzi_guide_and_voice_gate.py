@@ -266,10 +266,12 @@ def test_w01_literacy_magic_visual_guide_and_voice_call_echo_gate_full_flow(serv
         page.evaluate("() => { window.__kidsIsland.bridge.lastActivityAt = Date.now() - 35000; window.__kidsIsland.bridge.lastIdleSentAt = 0; }")
         page.wait_for_timeout(1200)
         assert get_state(page)["bridge"]["idleTriggerCount"] == 0, "自动 20s 循环催促定时器应已彻底移除"
+        suppressed_before_idle = get_state(page)["subtitle"]["suppressedCalls"]
         page.evaluate("() => window.__kidsIsland.bridge.triggerIdle(25)")
-        wait_eval(page, "window.__kidsIsland.getState().subtitle.text.includes('认真思考')", 5000)
+        wait_eval(page, f"window.__kidsIsland.getState().subtitle.suppressedCalls >= {suppressed_before_idle + 1}", 5000)
         page.wait_for_timeout(250)
         assert page.evaluate("() => window.__ttsAudit.speaks.length") == speaks_before_idle, "idle_nag 严禁发声"
+        assert "认真思考" not in page.locator('[data-testid="subtitle-text"]').inner_text(), "通话开启态 idle_nag 不得覆写底部字幕（#950）"
 
         # 3) 阶段② 用字施魔法：验证 4 个机关框彻底消除相同占位词、具备唯一图画剪影 + 序号角标 + 当前活跃高亮 + 手势指引
         for _ in range(6):

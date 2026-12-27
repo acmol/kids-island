@@ -1853,6 +1853,7 @@ function setupStageAndSubtitles() {
 }
 
 function showWelcomeCompanion() {
+  if (dom.questNextBanner) { dom.questNextBanner.hidden = true; dom.questNextBanner.replaceChildren(); }
   state.stage.show({ op: "stage.show", kind: "companion", scene: "island" }, { local: true, title: "波波" });
   if (!isVoiceCallSuppressing()) {
     state.subtitle.speak({
@@ -2015,6 +2016,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     return;
   }
   if (cmd.op === "stage.show") {
+    if (dom.questNextBanner) { dom.questNextBanner.hidden = true; dom.questNextBanner.replaceChildren(); }
     let meta = metaOverride;
     if (!meta && cmd.lesson_id) {
       const known = state.lessonsById && state.lessonsById.get(cmd.lesson_id);
@@ -2809,13 +2811,20 @@ async function submitLessonResult(data) {
     }
     if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
     loadProgress();
-    if (resp && resp.daily_quest) {
-      loadDailyQuest().catch(() => {});
+    if (resp && resp.daily_quest) loadDailyQuest().catch(() => {});
+    const hasChoices = !!(resp && resp.next_choices && Array.isArray(resp.next_choices.items) && resp.next_choices.items.length);
+    if (hasChoices || (resp && resp.daily_quest && resp.daily_quest.slot_completed)) {
       import("./js/daily-quest-overlay.js").then((mod) => {
-        mod.renderQuestNextBanner(dom.questNextBanner, resp.daily_quest, {
-          onContinueNext: (nxt) => navigateToLesson({
-            id: nxt.lesson_id, pack_id: nxt.pack_id, title: nxt.title, kind: "template",
-            domain: nxt.domain || "math", quest_slot: nxt.slot_index, is_wrong_review: !!nxt.is_wrong_review,
+        mod.renderPostClearChoices(dom.questNextBanner, {
+          nextChoices: resp.next_choices || null,
+          dailyQuest: resp.daily_quest || null,
+          stars: resp.stars,
+        }, {
+          onSelectChoice: (it) => navigateToLesson({
+            id: it.lesson_id, pack_id: it.pack_id, title: it.title, kind: it.kind_type || "template",
+            domain: it.domain || "math",
+            quest_slot: typeof it.quest_slot === "number" ? it.quest_slot : undefined,
+            is_wrong_review: !!it.is_wrong_review,
           }),
           onGoHome: () => showWelcomeCompanion(),
           onOpenChest: () => openDailyQuestChest(),

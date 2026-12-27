@@ -1428,6 +1428,18 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 quest_slot=r.quest_slot,
                 is_wrong_review=bool(r.is_wrong_review),
             )
+        if r.score >= 40 and play_mode == "normal" and not js_injected:
+            out["next_choices"] = daily_quest.build_post_clear_choices(
+                conn,
+                row,
+                cs,
+                lesson_id=r.lesson_id,
+                today=day,
+                now=now,
+                pack_id=pack_id or r.pack_id,
+                domain=domain,
+                template=template,
+            )
         if lesson_meta_obj:
             out["lesson_meta"] = star_policy.extract_meta_knowledge(
                 lesson_meta_obj, fallback_domain=domain, fallback_skill_tag=r.lesson_id
@@ -1492,6 +1504,29 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     def get_wrong_book(pid: int, owner: Owner, conn: Db, include_resolved: bool = False):
         own_profile(conn, owner, pid)
         return scoring.wrong_book(conn, pid, include_resolved)
+
+    @app.get("/api/profiles/{pid}/next-choices", tags=["play"])
+    def get_next_choices(
+        pid: int,
+        owner: Owner,
+        conn: Db,
+        lesson_id: str = Query(..., min_length=1, max_length=120),
+        pack_id: str | None = Query(default=None, max_length=64),
+    ):
+        """通关后通用 3 选 1 选关推荐（选项 1 为当前游戏下一更高难度关，另 2 项为推荐的其他游戏）。"""
+        row = own_profile(conn, owner, pid)
+        if pack_id and pack_id != hanzi_bank.VIRTUAL_PACK_ID:
+            _pack_or_404(pack_id)
+        today, now_s = day_now()
+        return daily_quest.build_post_clear_choices(
+            conn,
+            row,
+            app.state.courses,
+            lesson_id=lesson_id.strip(),
+            today=today,
+            now=now_s,
+            pack_id=pack_id,
+        )
 
     @app.get("/api/profiles/{pid}/daily-quest", tags=["play"])
     def get_daily_quest(

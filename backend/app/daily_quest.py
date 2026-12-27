@@ -1076,3 +1076,437 @@ def compact_agent_summary(
             else None
         ),
     }
+
+
+# ---------- 通关后通用「3 选 1」选关推荐引擎（目标 #962） ----------
+
+DIFFICULTY_RANK: dict[str, int] = {"L1": 1, "L2": 2, "L3": 3, "L4": 4, "L5": 5}
+DIFFICULTY_LABELS: dict[str, str] = {
+    "L1": "启蒙 L1",
+    "L2": "进阶 L2",
+    "L3": "挑战 L3",
+    "L4": "高阶 L4",
+    "L5": "大师 L5",
+}
+DOMAIN_LABELS: dict[str, str] = {
+    "math": "数感与逻辑",
+    "literacy": "识字与表达",
+    "coding": "编程与AI启蒙",
+    "science": "科普与习惯",
+    "english": "英语启蒙",
+}
+TEMPLATE_GAME_LABELS: dict[str, str] = {
+    "block_maze": "积木迷宫",
+    "count_bond": "数感闯关",
+    "pattern_strip": "规律小火车",
+    "hanzi_magic": "汉字魔法",
+    "pinyin_magic": "拼音魔法",
+    "science_lab": "科学实验室",
+    "ai_theater": "AI 小剧场",
+    "speak_quest": "开口冒险",
+    "classify_lab": "分类实验室",
+    "life_math_studio": "生活数学",
+    "word_problem_atelier": "应用题工坊",
+    "geometry_sandbox": "几何沙盒",
+    "math_lab_g35": "数学实验室",
+    "data_chart_lab": "图表实验室",
+    "sentence_builder": "造句积木",
+    "poetry_garden": "诗词花园",
+    "reading_detective": "阅读小侦探",
+    "idiom_vocab_arena": "成语擂台",
+    "english_phonics_lab": "自然拼读",
+    "english_reader": "英语绘本",
+    "physics_circuit_lab": "物理电路",
+    "life_earth_eng_lab": "地球与工程",
+    "place_value_100": "竖式与位值",
+    "flash_card": "趣味闪卡",
+    "stage_count": "点数乐园",
+}
+
+
+def _difficulty_code(les: Lesson | None) -> str:
+    if les is not None and les.meta is not None and les.meta.difficulty:
+        code = str(les.meta.difficulty).upper()
+        if code in DIFFICULTY_RANK:
+            return code
+    return "L1"
+
+
+def _difficulty_rank(les: Lesson | None) -> int:
+    return DIFFICULTY_RANK.get(_difficulty_code(les), 1)
+
+
+def _iter_ordered_template_lessons(
+    courses: CourseStore,
+    *,
+    include_blocked_template: str | None = None,
+) -> list[tuple[str, Lesson, int, int]]:
+    """遍历非 sample 课程包内所有未下线的模板关，附带 (pack_id, lesson, week, order_in_week)。"""
+    out: list[tuple[str, Lesson, int, int]] = []
+    for lp in courses.packs():
+        if lp.pack.pack_id in EXCLUDED_QUEST_PACKS:
+            continue
+        for w in sorted(lp.pack.weeks, key=lambda x: x.week):
+            for order_idx, les in enumerate(w.lessons):
+                if les.kind != "template" or not les.template:
+                    continue
+                if les.template in BLOCKED_TEMPLATES and les.template != include_blocked_template:
+                    continue
+                retired, _ = is_retired_lesson_spec(
+                    lesson_id=les.id,
+                    title=les.title,
+                    template=les.template,
+                    args=les.args,
+                    html=les.html,
+                )
+                if retired:
+                    continue
+                out.append((lp.pack.pack_id, les, w.week, order_idx))
+    return out
+
+
+def _next_hanzi_curriculum_unit(lesson_id: str) -> tuple[str, Lesson] | None:
+    """虚拟分年级识字大纲（hanzi-curriculum）的顺序下一单元。"""
+    from . import hanzi_bank
+
+    m = hanzi_bank.UNIT_ID_RE.match(lesson_id or "")
+    if not m:
+        return None
+    stage_id, unit_num = m.group(1), int(m.group(2))
+    next_same = f"hanzi-{stage_id}-u{unit_num + 1:02d}"
+    built = hanzi_bank.build_unit_lesson(next_same)
+    if built is not None:
+        return str(built[0]), built[1]
+
+    # 当前学段末单元 -> 尝试顺延到下一学段 u01
+    idx = hanzi_bank.load_hanzi_index()
+    stage_ids: list[str] = []
+    for g in idx.get("grades", []):
+        for st in g.get("stages", []):
+            sid = str(st.get("stage_id") or "")
+            if sid:
+                stage_ids.append(sid)
+    if stage_id in stage_ids:
+        pos = stage_ids.index(stage_id)
+        for next_sid in stage_ids[pos + 1 :]:
+            cand = hanzi_bank.build_unit_lesson(f"hanzi-{next_sid}-u01")
+            if cand is not None:
+                return str(cand[0]), cand[1]
+    return None
+
+
+def _format_choice_item(
+    *,
+    choice_index: int,
+    kind: str,
+    pack_id: str,
+    les: Lesson,
+    badge: str,
+    reason: str,
+    is_series_fallback: bool = False,
+    quest_slot: int | None = None,
+    is_wrong_review: bool = False,
+) -> dict[str, Any]:
+    diff_code = _difficulty_code(les)
+    tpl = str(les.template or les.kind or "")
+    dom = str(les.domain or "math")
+    theme = "next" if choice_index == 0 else ("rec_a" if choice_index == 1 else "rec_b")
+    return {
+        "choice_index": choice_index,
+        "kind": kind,
+        "badge": badge,
+        "reason": reason,
+        "pack_id": pack_id,
+        "lesson_id": les.id,
+        "title": les.title or les.id,
+        "domain": dom,
+        "domain_name": DOMAIN_LABELS.get(dom, dom),
+        "template": tpl,
+        "game_label": TEMPLATE_GAME_LABELS.get(tpl, "趣味闯关"),
+        "kind_type": les.kind or "template",
+        "difficulty": diff_code,
+        "difficulty_label": DIFFICULTY_LABELS.get(diff_code, diff_code),
+        "is_series_fallback": bool(is_series_fallback),
+        "quest_slot": quest_slot,
+        "is_wrong_review": bool(is_wrong_review),
+        "theme": theme,
+    }
+
+
+def build_post_clear_choices(
+    conn: sqlite3.Connection,
+    profile: sqlite3.Row,
+    courses: CourseStore,
+    *,
+    lesson_id: str,
+    today: str,
+    now: str,
+    pack_id: str | None = None,
+    domain: str | None = None,
+    template: str | None = None,
+) -> dict[str, Any]:
+    """任意关卡通过后构造固定 3 选 1 选关推荐：
+
+    - 选项 1（kind='next_level'）：当前游戏/同系列的下一更高难度关卡；若已是系列最高关，则优雅兜底同领域进阶关；
+    - 选项 2 & 3（kind='recommend'）：另外 2 个不同游戏/玩法的推荐关卡（优先未完成今日三关、适龄、薄弱域与未通关课），
+      3 项之间及与当前关严格去重。
+    """
+    pid = int(profile["id"])
+    found = courses.find_lesson(lesson_id, pack_id or None) or courses.find_lesson(lesson_id)
+    cur_pack_id = ""
+    cur_les: Lesson | None = None
+    cur_week = 0
+    cur_order = 0
+
+    if found is not None:
+        lp, cur_les, cur_week = found
+        cur_pack_id = lp.pack.pack_id
+        for w in lp.pack.weeks:
+            if w.week == cur_week:
+                for oi, candidate in enumerate(w.lessons):
+                    if candidate.id == cur_les.id:
+                        cur_order = oi
+                        break
+                break
+    else:
+        from . import hanzi_bank
+
+        if pack_id in (None, "", hanzi_bank.VIRTUAL_PACK_ID):
+            hz_unit = hanzi_bank.build_unit_lesson(lesson_id)
+            if hz_unit is not None:
+                cur_pack_id = str(hz_unit[0])
+                cur_les = hz_unit[1]
+                cur_week = hz_unit[2]
+
+    cur_template = str((cur_les.template if cur_les else None) or template or "").strip()
+    cur_domain = str((cur_les.domain if cur_les else None) or domain or "math").strip() or "math"
+    cur_diff_code = _difficulty_code(cur_les)
+    cur_diff_rank = _difficulty_rank(cur_les)
+    cur_title = (cur_les.title if cur_les else "") or lesson_id
+
+    # 适龄档与候选池
+    effective_pack = cur_pack_id if cur_pack_id and cur_pack_id not in EXCLUDED_QUEST_PACKS and cur_pack_id != "hanzi-curriculum" else None
+    age_tier = _resolve_age_tier(conn, profile, courses, pack_id=effective_pack)
+    all_ordered = _iter_ordered_template_lessons(courses, include_blocked_template=cur_template or None)
+    all_playable = _iter_playable_lessons(courses)
+    age_pool = _filter_playable_by_age_tier(all_playable, age_tier, pack_id=effective_pack)
+
+    cleared_ids = {
+        str(r["lesson_id"])
+        for r in conn.execute(
+            "SELECT DISTINCT lesson_id FROM results "
+            "WHERE profile_id=? AND play_mode='normal' AND tainted_by_ai=0 AND stars>=1",
+            (pid,),
+        ).fetchall()
+    }
+    weak_domains = {
+        str(r["domain"])
+        for r in conn.execute(
+            "SELECT domain FROM wrong_items WHERE profile_id=? AND resolved=0 GROUP BY domain ORDER BY COUNT(*) DESC",
+            (pid,),
+        ).fetchall()
+        if r["domain"]
+    }
+    note_domains = _detect_note_domains(profile["parent_note"])
+
+    # 读取当前今日三关未完成槽位，供命中透传 quest_slot 与智能优先推荐
+    quest = get_or_create_daily_quest(conn, profile, courses, today, now, pack_id=effective_pack)
+    pending_quest_slots: list[dict[str, Any]] = [s for s in quest.get("slots", []) if not s.get("completed")]
+    pending_slot_by_lid: dict[str, dict[str, Any]] = {
+        str(s.get("lesson_id") or ""): s for s in pending_quest_slots if s.get("lesson_id")
+    }
+
+    items: list[dict[str, Any]] = []
+    used_ids: set[str] = {lesson_id}
+    avoid_templates: set[str] = {cur_template} if cur_template else set()
+    used_domains: set[str] = set()
+
+    # ---------- 1) 选项 1：本游戏/同系列的下一关或更高难度关 ----------
+    opt1_tuple: tuple[str, Lesson] | None = None
+    opt1_fallback = False
+
+    if cur_pack_id == "hanzi-curriculum":
+        hz_next = _next_hanzi_curriculum_unit(lesson_id)
+        if hz_next is not None and hz_next[1].id not in used_ids:
+            opt1_tuple = hz_next
+
+    if opt1_tuple is None and cur_template:
+        # 1a. 优先同包同模板紧邻下一关（按难度升序、周次、课序严格后继）
+        same_pack_cands: list[tuple[tuple[int, int, int, str], str, Lesson]] = []
+        cur_prog_key = (cur_diff_rank, cur_week, cur_order, lesson_id)
+        for pk, les, wk, oi in all_ordered:
+            if pk != cur_pack_id or les.template != cur_template or les.id in used_ids:
+                continue
+            cand_key = (_difficulty_rank(les), wk, oi, les.id)
+            if cand_key > cur_prog_key:
+                same_pack_cands.append((cand_key, pk, les))
+        if same_pack_cands:
+            same_pack_cands.sort(key=lambda x: x[0])
+            _, pk1, les1 = same_pack_cands[0]
+            opt1_tuple = (pk1, les1)
+
+    if opt1_tuple is None and cur_template:
+        # 1b. 同包已达该系列末尾 -> 跨非 sample 包寻找同模板更高/同阶未通关进阶关
+        cross_pack_cands: list[tuple[tuple[int, int, int, int, int, str], str, Lesson]] = []
+        for pk, les, wk, oi in all_ordered:
+            if pk == cur_pack_id or les.template != cur_template or les.id in used_ids:
+                continue
+            dr = _difficulty_rank(les)
+            if dr < cur_diff_rank:
+                continue
+            strictly_higher = 0 if dr > cur_diff_rank else 1
+            unplayed = 0 if les.id not in cleared_ids else 1
+            cross_pack_cands.append(((strictly_higher, dr, unplayed, wk, oi, les.id), pk, les))
+        if cross_pack_cands:
+            cross_pack_cands.sort(key=lambda x: x[0])
+            _, pk1, les1 = cross_pack_cands[0]
+            opt1_tuple = (pk1, les1)
+
+    if opt1_tuple is None:
+        # 1c. 已是该系列全局最高关 / 单关模板 -> 优雅兜底同领域进阶关（再退化至适龄/全池任一不重复关）
+        opt1_fallback = True
+        fallback_pools = [
+            [(pk, les, wk) for pk, les, wk in age_pool if les.domain == cur_domain and les.id not in used_ids],
+            [(pk, les, wk) for pk, les, wk in all_playable if les.domain == cur_domain and les.id not in used_ids],
+            [(pk, les, wk) for pk, les, wk in age_pool if les.id not in used_ids],
+            [(pk, les, wk) for pk, les, wk in all_playable if les.id not in used_ids],
+        ]
+        for pool in fallback_pools:
+            if not pool:
+                continue
+            pool.sort(
+                key=lambda item: (
+                    0 if item[1].template != cur_template else 1,
+                    0 if _difficulty_rank(item[1]) >= cur_diff_rank else 1,
+                    -_difficulty_rank(item[1]),
+                    0 if item[1].id not in cleared_ids else 1,
+                    item[2],
+                    _det_int(f"nc1:{pid}:{today}:{lesson_id}:{item[0]}:{item[1].id}") % 10000,
+                )
+            )
+            opt1_tuple = (pool[0][0], pool[0][1])
+            break
+
+    if opt1_tuple is not None:
+        pk1, les1 = opt1_tuple
+        qslot1 = pending_slot_by_lid.get(les1.id)
+        game_name = TEMPLATE_GAME_LABELS.get(str(les1.template or ""), "同系列")
+        if opt1_fallback:
+            dom_name = DOMAIN_LABELS.get(cur_domain, "同领域")
+            badge1 = "本系列已通关 · 同领域进阶"
+            reason1 = f"{dom_name}进阶挑战"
+        else:
+            step_up = _difficulty_rank(les1) > cur_diff_rank
+            badge1 = "下一关 · 更难一点"
+            reason1 = f"{game_name}升级挑战（{_difficulty_code(les1)}）" if step_up else f"{game_name}下一关"
+        items.append(
+            _format_choice_item(
+                choice_index=0,
+                kind="next_level",
+                pack_id=pk1,
+                les=les1,
+                badge=badge1,
+                reason=reason1,
+                is_series_fallback=opt1_fallback,
+                quest_slot=int(qslot1["slot_index"]) if qslot1 is not None else None,
+                is_wrong_review=bool(qslot1.get("is_wrong_review")) if qslot1 is not None else False,
+            )
+        )
+        used_ids.add(les1.id)
+        if les1.template:
+            avoid_templates.add(les1.template)
+
+    # ---------- 2) 选项 2 & 3：另外 2 个不同游戏的智能推荐 ----------
+    def _append_rec(pk: str, les: Lesson, *, qslot: dict[str, Any] | None = None, reason_override: str | None = None) -> None:
+        idx = len(items)
+        if qslot is not None:
+            if qslot.get("is_wrong_review"):
+                badge = "换个游戏玩 · 错题变身"
+                reason = "今日错题小怪兽"
+            else:
+                badge = "换个游戏玩 · 今日探险"
+                reason = f"今日探险第 {int(qslot['slot_index']) + 1} 关"
+        else:
+            badge = "换个游戏玩"
+            reason = reason_override or (
+                "巩固薄弱小本领" if les.domain in weak_domains else (
+                    "爸爸妈妈推荐领域" if les.domain in note_domains else "换种玩法更有趣"
+                )
+            )
+        items.append(
+            _format_choice_item(
+                choice_index=idx,
+                kind="recommend",
+                pack_id=pk,
+                les=les,
+                badge=badge,
+                reason=reason,
+                is_series_fallback=False,
+                quest_slot=int(qslot["slot_index"]) if qslot is not None else None,
+                is_wrong_review=bool(qslot.get("is_wrong_review")) if qslot is not None else False,
+            )
+        )
+        used_ids.add(les.id)
+        if les.template:
+            avoid_templates.add(les.template)
+        if les.domain:
+            used_domains.add(les.domain)
+
+    # 2a. 优先纳入未完成的今日三关槽位（须与当前游戏和已选项玩法不同、课程不重复）
+    for sl in pending_quest_slots:
+        if len(items) >= 3:
+            break
+        sl_lid = str(sl.get("lesson_id") or "")
+        sl_tpl = str(sl.get("template") or "")
+        if not sl_lid or sl_lid in used_ids:
+            continue
+        if sl_tpl and sl_tpl in avoid_templates:
+            continue
+        found_sl = courses.find_lesson(sl_lid, sl.get("pack_id") or None) or courses.find_lesson(sl_lid)
+        if found_sl is None:
+            continue
+        sl_lp, sl_les, _ = found_sl
+        if sl_les.kind != "template" or not sl_les.template or sl_les.template in BLOCKED_TEMPLATES:
+            continue
+        if sl_les.template in avoid_templates:
+            continue
+        _append_rec(sl_lp.pack.pack_id, sl_les, qslot=sl)
+
+    # 2b. 从适龄池（不足再回落全池）补足到 3 项，强保证玩法多样与去重
+    preferred_sa_templates = set(WARMUP_TEMPLATES) | set(EXPLORE_TEMPLATES) | set(BONUS_TEMPLATES)
+    while len(items) < 3:
+        slot_no = len(items)
+        cand_pool = [it for it in age_pool if it[1].id not in used_ids]
+        if not cand_pool:
+            cand_pool = [it for it in all_playable if it[1].id not in used_ids]
+        if not cand_pool:
+            break
+
+        def _rec_score(item: tuple[str, Lesson, int]) -> tuple[int, int, int, int, int, int, int]:
+            pk, les, _wk = item
+            same_tpl = 0 if (les.template and les.template not in avoid_templates) else 1
+            unplayed = 0 if les.id not in cleared_ids else 1
+            weak_or_note = 0 if (les.domain in weak_domains or les.domain in note_domains) else 1
+            if les.domain not in used_domains and les.domain != cur_domain:
+                dom_div = 0
+            elif les.domain not in used_domains:
+                dom_div = 1
+            else:
+                dom_div = 2
+            sa_pref = 0 if les.template in preferred_sa_templates else 1
+            same_pack = 0 if (effective_pack and pk == effective_pack) else 1
+            tie = _det_int(f"nc:{pid}:{today}:{lesson_id}:{slot_no}:{pk}:{les.id}") % 10000
+            return (same_tpl, unplayed, dom_div, weak_or_note, sa_pref, same_pack, tie)
+
+        cand_pool.sort(key=_rec_score)
+        best_pk, best_les, _ = cand_pool[0]
+        _append_rec(best_pk, best_les, qslot=pending_slot_by_lid.get(best_les.id))
+
+    return {
+        "current_lesson_id": lesson_id,
+        "current_title": cur_title,
+        "current_template": cur_template,
+        "current_difficulty": cur_diff_code,
+        "age_tier": age_tier,
+        "items": items,
+    }

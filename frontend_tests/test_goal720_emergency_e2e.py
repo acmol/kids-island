@@ -241,16 +241,20 @@ def test_goal720_open_lesson_accounting_contracts_say_and_voice_safety(director_
         assert q_nav["ok"] is True
         _wait_eval(page, "window.__kidsIsland.getState().stage.template === 'block_maze'")
 
-        # 5. N-10 字幕与后端状态快照防御性剥离 [say] / 【say】（且目标 #917 精简 SDK Push 不再携带冗长 subtitle_text）
+        # 5. N-10 字幕与后端状态快照防御性剥离 [say] / 【say】（且 #950 通话活跃态仅 Agent say 可写底部字幕）
         page.evaluate("() => window.__sdkOpts.onTranscript({role: 'assistant', text: '[say]小朋友你好呀！'})")
         assert page.locator('[data-testid="subtitle-text"]').inner_text().strip() == "小朋友你好呀！"
         assert page.evaluate("() => window.__kidsIsland.getState().subtitle.text") == "小朋友你好呀！"
         assert "subtitle_text" not in page.evaluate("() => window.__sdkOpts.getState()")
 
-        push_command(page, {"op": "subtitle.speak", "text": "[say] 【say】我们一起继续冒险吧！", "mood": "happy"})
+        page.evaluate("() => window.__sdkOpts.onTranscript({role: 'assistant', text: '[say] 【say】我们一起继续冒险吧！'})")
         _wait_eval(page, "document.querySelector('[data-testid=\"subtitle-text\"]').textContent.includes('一起继续冒险吧')")
         sub_txt = page.locator('[data-testid="subtitle-text"]').inner_text().strip()
         assert "[say]" not in sub_txt and "【say】" not in sub_txt
+        # 通话活跃态下后端机器 subtitle.speak 不得覆写 Agent say 字幕（#950）
+        push_command(page, {"op": "subtitle.speak", "text": "机器提示不应覆盖Agent字幕", "mood": "happy"})
+        page.wait_for_timeout(200)
+        assert page.locator('[data-testid="subtitle-text"]').inner_text().strip() == sub_txt
         shot(page, shots_dir, "720-04-subtitle-clean.png")
 
         # 6. P0 排查回归：语音通话活跃态下连续 3 次 stage.show(kind="html") 零断连、零 reload、零销毁 SDK

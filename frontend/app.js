@@ -795,7 +795,7 @@ function renderAssistantStatus(as) {
     dom.diagUserEcho.textContent = as.userEcho || "还没有开口或打字";
   }
   if (dom.diagAssistantEcho) {
-    dom.diagAssistantEcho.textContent = as.assistantEcho || (dom.subtitleText ? dom.subtitleText.textContent.trim() : "准备就绪");
+    dom.diagAssistantEcho.textContent = as.assistantEcho || (dom.subtitleText && dom.subtitleText.textContent.trim()) || "等待波波开口";
   }
   if (dom.diagEvents) {
     const list = Array.isArray(as.events) ? as.events.slice(-3).reverse() : [];
@@ -1121,7 +1121,7 @@ async function handleSupaiSdkAction(name, params = {}) {
     const found = state.lessonsById && state.lessonsById.get(lid);
     if (found) {
       await navigateToLesson(found);
-      if (p.subtitle || p.speak) {
+      if ((p.subtitle || p.speak) && !isVoiceCallSuppressing()) {
         state.subtitle.speak({ text: String(p.subtitle || p.speak), mood: "happy" });
       }
       return { ok: true, lesson_id: lid, title: found.title || lid, lesson: { id: found.id, title: found.title, kind: found.kind, domain: found.domain, template: found.template || null } };
@@ -1518,16 +1518,20 @@ function setupStageAndSubtitles() {
       }
       if (state.stage) state.stage.act("voice.transcript", { transcript: text, isFinal: meta ? meta.is_final !== false : true, source: "voice_call" });
     },
-    onAgentSay: (text) => {
+    onAgentSay: (text, meta) => {
       syncVoiceCallAudioSuppression("voice_call_agent_say");
       const clean = stripSayPrefix(text);
-      if (state.assistantStatus && clean) {
-        state.assistantStatus.setAssistantEcho(clean);
-      }
       if (state.subtitle) {
         state.subtitle.interruptLocalSpeech("voice_call_agent_say");
-        if (clean) state.subtitle.speak({ text: clean, mood: "happy" }, { local: true, silent: true });
+        if (clean && state.subtitle.setAgentSay(clean, { mood: "happy", epoch: meta && Number.isFinite(meta.epoch) ? meta.epoch : null })) {
+          if (state.assistantStatus) state.assistantStatus.setAssistantEcho(clean);
+        }
+      } else if (state.assistantStatus && clean) {
+        state.assistantStatus.setAssistantEcho(clean);
       }
+    },
+    onStopPlayback: (info) => {
+      if (state.subtitle) state.subtitle.handleAgentStopPlayback({ ...(info || {}), reason: "voice_call_stop_playback" });
     },
   });
   // speak-voice-router.js 与 game-finish-bridge.js 按需动态懒加载，首屏 0 字节开销
@@ -1805,17 +1809,21 @@ function setupStageAndSubtitles() {
         state.subtitle.interruptLocalSpeech(reason, { pulseUserMs: 1200 });
       }
     },
+    onStopPlayback: (info) => {
+      if (state.subtitle) state.subtitle.handleAgentStopPlayback({ ...(info || {}), reason: "sdk_stop_playback" });
+    },
     onTranscript: (tr) => {
       if (!tr || !tr.text) return;
       if (tr.role === "assistant") {
         syncVoiceCallAudioSuppression("sdk_assistant_transcript");
         const clean = stripSayPrefix(tr.text);
-        if (state.assistantStatus && clean) {
-          state.assistantStatus.setAssistantEcho(clean);
-        }
         if (state.subtitle) {
           state.subtitle.interruptLocalSpeech("sdk_assistant_transcript");
-          if (clean) state.subtitle.speak({ text: clean, mood: "happy" }, { local: true, silent: true });
+          if (clean && state.subtitle.setAgentSay(clean, { mood: "happy", epoch: Number.isFinite(tr.epoch) ? tr.epoch : null })) {
+            if (state.assistantStatus) state.assistantStatus.setAssistantEcho(clean);
+          }
+        } else if (state.assistantStatus && clean) {
+          state.assistantStatus.setAssistantEcho(clean);
         }
       } else {
         if (Date.now() < state.demoEchoGuardUntil) {
@@ -1846,10 +1854,12 @@ function setupStageAndSubtitles() {
 
 function showWelcomeCompanion() {
   state.stage.show({ op: "stage.show", kind: "companion", scene: "island" }, { local: true, title: "波波" });
-  state.subtitle.speak({
-    text: "你好呀，我是波波！点一点舞台上的小冒险，右上角「选课」挑一个喜欢的吧！",
-    mood: "happy",
-  }, { local: true, silent: true });
+  if (!isVoiceCallSuppressing()) {
+    state.subtitle.speak({
+      text: "你好呀，我是波波！点一点舞台上的小冒险，右上角「选课」挑一个喜欢的吧！",
+      mood: "happy",
+    }, { local: true, silent: true });
+  }
 }
 
 async function restoreStageState() {
@@ -2135,22 +2145,25 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
         speakCmd = { ...cmd, text: state.blindMode.safeText || "竖起小耳朵仔细听，点出对应的汉字吧！" };
       }
     }
-    const online = !!(state.supaiSdk && state.supaiSdk.getState().status === "connected" && isVoiceCallSuppressing());
-    if (speakCmd.advisory && online) {
-      state.subtitle.speak(speakCmd, { local: true, silent: true });
-      const evKind = String(speakCmd.event_kind || "advisory_hint");
-      const skipDup = (evKind === "lesson_completed" && state.gameFinish && state.gameFinish.lastFinishAt && (Date.now() - state.gameFinish.lastFinishAt) < 5000)
-        || (evKind === "stage_wrong" && state.voiceRouter && state.voiceRouter.active);
-      if (!skipDup && typeof state.supaiSdk.notifyMajorEvent === "function") {
-        if (evKind === "lesson_intro") state.pendingSuggestedSpeech = String(speakCmd.text || "").slice(0, 60);
-        state.supaiSdk.notifyMajorEvent({
-          eventKind: evKind,
-          title: (state.currentLesson && state.currentLesson.title) || "",
-          suggestedSpeech: String(speakCmd.text || ""),
-          allowSilence: true,
-          wakeAgent: evKind !== "lesson_intro",
-          blindForbidden,
-        }).catch(() => {});
+    if (isVoiceCallSuppressing()) {
+      if (!speakCmd.advisory && typeof speakCmd.audio_url === "string" && speakCmd.audio_url.trim()) {
+        state.subtitle.speak(speakCmd);
+      } else {
+        if (state.subtitle) { state.subtitle.state.suppressedCalls += 1; state.subtitle.state.blockedMachineWrites += 1; }
+        const evKind = String(speakCmd.event_kind || "advisory_hint");
+        const skipDup = (evKind === "lesson_completed" && state.gameFinish && state.gameFinish.lastFinishAt && (Date.now() - state.gameFinish.lastFinishAt) < 5000)
+          || (evKind === "stage_wrong" && state.voiceRouter && state.voiceRouter.active);
+        if (state.supaiSdk && state.supaiSdk.getState().status === "connected" && typeof state.supaiSdk.notifyMajorEvent === "function" && !skipDup && typeof speakCmd.text === "string" && speakCmd.text.trim()) {
+          if (evKind === "lesson_intro") state.pendingSuggestedSpeech = String(speakCmd.text || "").slice(0, 60);
+          state.supaiSdk.notifyMajorEvent({
+            eventKind: evKind,
+            title: (state.currentLesson && state.currentLesson.title) || "",
+            suggestedSpeech: String(speakCmd.text || ""),
+            allowSilence: true,
+            wakeAgent: !!(speakCmd.advisory && evKind !== "lesson_intro"),
+            blindForbidden,
+          }).catch(() => {});
+        }
       }
     } else {
       state.subtitle.speak(speakCmd);
@@ -2421,8 +2434,12 @@ function handleStageEvent(name, data) {
       : "仔细辨别声音，点出波波念的魔法字！";
     state.blindMode = { active, forbidden, safeText };
     if (active && state.subtitle) {
-      // 立即静默覆盖主舞台底部字幕，避免课前包含汉字清单的 subtitle 留在屏幕上泄题
-      state.subtitle.speak({ text: safeText, mood: "curious" }, { local: true, silent: true });
+      if (isVoiceCallSuppressing()) {
+        const curLow = String(state.subtitle.state.text || "").toLowerCase();
+        if (forbidden.some((t) => t && curLow.includes(String(t).toLowerCase()))) state.subtitle.clearSubtitle("blind_mode_redact");
+      } else {
+        state.subtitle.speak({ text: safeText, mood: "curious" }, { local: true, silent: true });
+      }
     }
     scheduleStateReport();
   } else if (name === "voice.probe") {

@@ -160,6 +160,7 @@ export class VoiceCallClient {
     this.onLevel = options.onLevel || (() => {});
     this.onTranscript = options.onTranscript || (() => {});
     this.onAgentSay = options.onAgentSay || (() => {});
+    this.onStopPlayback = options.onStopPlayback || (() => {});
     this.onDiag = options.onDiag || (() => {});
 
     this.enabled = readPreference();
@@ -568,6 +569,7 @@ export class VoiceCallClient {
             this.onAgentSay(String(msg.text), msg);
           } else if (msg.type === "stop_playback") {
             this.stopPlayback();
+            this.onStopPlayback({ epoch: Number.isFinite(msg.epoch) ? msg.epoch : null });
           } else if (msg.type === "bye") {
             this.wsReady = false;
             this.status = this.micActive ? "mic_only" : "standby";

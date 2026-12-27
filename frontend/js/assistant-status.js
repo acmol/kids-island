@@ -245,6 +245,7 @@ export class AssistantStatusStore {
   setAssistantEcho(text) {
     const clean = sanitizeDiagText(text, 160);
     if (!clean) return;
+    this._echoFromAgentSay = true;
     this.state.assistantEcho = clean;
     this.state.assistantEchoAt = Date.now();
     this._emit();
@@ -392,8 +393,11 @@ export class AssistantStatusStore {
     if (subtitle && subtitle.text && (!subtitle.agentSayOnly || subtitle.source === "agent_say")) {
       const subText = sanitizeDiagText(subtitle.text, 160);
       if (subText && subText !== "正在唤醒小岛…") {
+        this._echoFromAgentSay = subtitle.source === "agent_say";
         this.state.assistantEcho = subText;
       }
+    } else if (subtitle && subtitle.agentSayOnly && subtitle.source !== "agent_say" && !subtitle.text && !this._echoFromAgentSay) {
+      this.state.assistantEcho = "";
     }
 
     this._emit();

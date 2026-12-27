@@ -206,4 +206,28 @@
 4. **首屏预算红线**：静态壳 wire `<= 154 KB` 且 `frontend_tests/test_lazy_loading_1mbps_e2e.py` 首屏 `< 160 KB` 通过；
 5. **物理真机硬件路由边界如实留痕**：无头容器无法替代华为等真机实体麦克风/听筒硬件路由测试，发版后由真机复核时须重点核查 APK `SupaiSiteMic` `AudioManager` 路由与音量快照及 `vcall.uplink_stalled` 服务端日志。
 
+---
+
+## 十、四期深度复盘（#953）：为何 #949 后仍漏出 #950 及主干 E2E 竞态根治
+
+> **触发背景**：三期反思 `#949`（`V8~V12`）刚落地数小时，2026-12-27 03:07 UTC 属主真机反馈 **#950**（开启通话/站点助手时下方文字提示与 Agent `say` 对不上，本地提示覆写下方字幕栏），`voice_site_wakeup` 域近 14 天故障升至 **7 次**（`#812/#837/#847/#939/#947/#950`）；同时主干巡检发现 `acmol/kids-island` 主干 `master@bf96098353`（Run `#52037410647`）及 PR `#74` 合入后 `master@9c0497fe16`（Run `#52056063651`）连续两次在 `test_goal949_voice_wakeup_contract_v3_e2e.py:174` 报 `AssertionError: assert 3 == 2`。
+
+### 10.1 三期护栏漏出 `#950` 的根因与剩余边缘漏洞封堵
+1. **前三期只守「音频/建连」，未守「字幕归属权」**：`V1~V12` 无任何规则约束 `#subtitle-text` DOM 单一受控写入入口或 `agentSayOnly` 单一真相源，且历史 `#917` 测试把“通话态静默覆写本地导语到字幕栏”当成了预期行为。
+2. **PR `#74` 合入后全仓审计新发现并封堵的 3 处 `agentSayOnly` 边缘漏洞**：
+   - `frontend/js/audio.js`：点读示范（`_startCoordinatedDemoPlayback`）、课程音频（`_playNarration`）与 `_fallbackTts` 在 `agentSayOnly=true` 时不再覆写 `this.state.source`，守住 `source === "agent_say"` 单一真相源；
+   - `frontend/js/audio.js`：`clearSubtitle()` 同步清空 `this.state.last = null`，且 `replay()` 在 `agentSayOnly=true && source !== "agent_say"` 时禁止重播关通话前遗留的旧机器提示；
+   - `frontend/js/assistant-status.js`：进入 `agentSayOnly` 清空态时同步清除非 `agent_say` 来源的旧 `assistantEcho`，消除诊断面板与底部字幕栏不一致。
+
+### 10.2 主干 E2E 红灯 `assert 3 == 2` 根因与引入 Commit 核验
+- **引入 Commit**：`53564f1ba7478c0b7cabcca92d14a85a89d78942`（PR `#73`，2026-12-26 23:38:29Z 合入）新增 `test_goal949_voice_wakeup_contract_v3_e2e.py`。
+- **堆栈实锤根因**：该纯 `/js/voice.js` 协议用例打开完整首页 `page.goto("/")`，触发 `frontend/app.js` 后台 `boot() -> startAssistantWarmup()`（并发启动 `state.voice.start()` 与 `state.voiceCall.init()`）及 `installAuthFetchGuard()`。在劫持全局 `window.WebSocket = FakeWS` 期间，后台实例并发建链发出第 3/4 条 `hello` 帧并覆写全局 `lastWs`（致 `assert 3 == 2`），并在 401 阶段抢先置 `state.authExpired = true` 致后续测试请求被 `AUTH_BACKGROUND_POLL_RE` 拦截。
+- **根治措施**：纯 `/js/voice.js` 协议测试改用无后台干扰的同源空白测试宿主（`/__test_voice_js_harness`）并按实例追踪 `FakeWS`（保留并加强全部断言）；同时在 `voice.js` 中将 `auth_expired_poll_suppressed` 正确归类为 `auth_expired`。
+
+### 10.3 四期新增 3 条永久防复发契约（第 14～16 条，守卫 `V13~V17`）
+- **14. 字幕 DOM 单一受控写入契约（`V13`）**：全仓 `frontend/` 与 `templates_src/` 除 `frontend/js/audio.js` 四个受控方法（`clearSubtitle` / `setAgentSay` / `speak` / `_startCoordinatedDemoPlayback`）外严禁任何文件直写 `#subtitle-text` / `subtitleText` / `subtitle-speaker`；`audio.js` 严禁对 `this.textEl` 使用 `innerHTML`，本地写入方法必须受 `!this.state.agentSayOnly` 门控。
+- **15. `agentSayOnly` 单一真相源与通话态本地提示转交契约（`V14`、`V15`）**：通话开启态严格仅经 `setAgentSay()` 写字幕（含 `stripSayPrefix` + 16-bit `_isOlderEpoch` 乱序丢弃 + 双通道 `onStopPlayback` 透传），进入通话清空 `text/source/last` 与非 `agent_say` `assistantEcho`，音频通道严禁污染 `source === "agent_say"`；本地 `subtitle.speak` 严禁 `silent:true` 覆写字幕，必须经 `notifyMajorEvent(suggestedSpeech)` 转交 Agent。
+- **16. 语音协议 E2E 隔离与四期守卫必跑契约（`V16`、`V17`）**：覆写全局 `window.WebSocket` 测试 `/js/voice.js` 的 E2E 严禁直接在不隔离后台 `app.js` 的完整首页 `/` 上竞态执行；CI `backend-tests.yml` 强制执行 `python tools/check_voice_wakeup_v4_guardrails.py`（`V13~V17`），并与 `V1~V7`、`V8~V12` 共同组成零债务四期防复发门禁体系。
+
+
 

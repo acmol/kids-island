@@ -154,9 +154,10 @@ export class VoiceCompanion {
       clearTimeout(timer);
       this.state.platformSupported = false;
       this.state.callActive = false;
-      this.state.mode = this.state.offline ? "offline" : "local_fallback";
-      this.state.fallbackReason = e && e.name === "AbortError" ? "probe_timeout" : "probe_network_error";
-      this.onDiag({ stage: "voice_probe", kind: "warn", code: this.state.fallbackReason, detail: (e && e.message) || this.state.fallbackReason });
+      const isAuthSup = !!(e && e.message === "auth_expired_poll_suppressed");
+      this.state.mode = isAuthSup ? "auth_expired" : (this.state.offline ? "offline" : "local_fallback");
+      this.state.fallbackReason = isAuthSup ? "platform_http_401" : (e && e.name === "AbortError" ? "probe_timeout" : "probe_network_error");
+      this.onDiag({ stage: "voice_probe", kind: isAuthSup ? "error" : "warn", code: isAuthSup ? "auth_expired" : this.state.fallbackReason, detail: (e && e.message) || this.state.fallbackReason });
       this._emit();
       return this.getState();
     }
@@ -268,9 +269,10 @@ export class VoiceCompanion {
     } catch (e) {
       this._closeWs();
       this.state.callActive = false;
-      this.state.mode = this.state.offline ? "offline" : "local_fallback";
-      this.state.fallbackReason = (e && e.message) || "ticket_failed";
-      this.onDiag({ stage: "voice_ticket", kind: "error", code: "ticket_failed", detail: this.state.fallbackReason });
+      const isAuthSup = !!(e && e.message === "auth_expired_poll_suppressed");
+      this.state.mode = isAuthSup ? "auth_expired" : (this.state.offline ? "offline" : "local_fallback");
+      this.state.fallbackReason = isAuthSup ? "platform_http_401" : ((e && e.message) || "ticket_failed");
+      this.onDiag({ stage: "voice_ticket", kind: "error", code: isAuthSup ? "auth_expired" : "ticket_failed", detail: this.state.fallbackReason });
       this._emit();
     }
   }

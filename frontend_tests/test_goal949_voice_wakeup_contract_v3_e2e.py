@@ -129,23 +129,40 @@ def test_goal949_voice_js_no_fake_live_ready_error_and_401_security_classificati
             "**/_supai/voice-call/ticket*",
             lambda r: r.fulfill(status=route_cfg["ticket_status"], content_type="application/json", body=route_cfg["ticket_body"]),
         )
-        page.goto(f"{g949_env['base_url']}/", wait_until="domcontentloaded")
+        # 为纯 VoiceCompanion 协议测试提供无后台 app.js 并发干扰的同源空白宿主，
+        # 彻底根治 app.js startAssistantWarmup()（state.voice/state.voiceCall）在 FakeWS 窗口期并发建链导致
+        # sent 出现第 3 条 hello（assert 3 == 2）以及 installAuthFetchGuard 并发抢占 401 态的竞态（目标 #953）。
+        harness_url = f"{g949_env['base_url']}/__test_voice_js_harness"
+        page.route(
+            "**/__test_voice_js_harness*",
+            lambda r: r.fulfill(
+                status=200,
+                content_type="text/html; charset=utf-8",
+                body="<!doctype html><html><head><meta charset='utf-8'></head><body></body></html>",
+            ),
+        )
+        page.goto(harness_url, wait_until="domcontentloaded")
 
         # 1. WS 握手全状态机：onopen(connecting/false) -> error(voice_error/false) & ready(tonglu_vcall/true) -> bye(local_fallback/false)
         rws = page.evaluate(
             """async () => {
               const { VoiceCompanion } = await import('/js/voice.js');
               const sent = [];
+              const wsInstances = [];
               const OrigWS = window.WebSocket;
-              let lastWs = null;
               window.WebSocket = class FakeWS {
                 constructor(url) {
                   this.url = url;
                   this.readyState = 1;
-                  lastWs = this;
+                  this.sent = [];
+                  wsInstances.push(this);
                   setTimeout(() => this.onopen && this.onopen(), 5);
                 }
-                send(d) { sent.push(JSON.parse(d)); }
+                send(d) {
+                  const parsed = JSON.parse(d);
+                  this.sent.push(parsed);
+                  sent.push(parsed);
+                }
                 close() { this.readyState = 3; }
               };
               window.__kidsSupaiSdkVoiceOwned = false;
@@ -153,24 +170,37 @@ def test_goal949_voice_js_no_fake_live_ready_error_and_401_security_classificati
 
               const vcErr = new VoiceCompanion({});
               await vcErr.probeAndConnect();
+              const wsErr = vcErr.ws;
               await new Promise((r) => setTimeout(r, 25));
               const beforeReady = vcErr.getState();
-              lastWs.onmessage({ data: JSON.stringify({ type: 'error', code: 'bad_frame' }) });
+              wsErr.onmessage({ data: JSON.stringify({ type: 'error', code: 'bad_frame' }) });
               const afterErr = vcErr.getState();
 
               const vcOk = new VoiceCompanion({});
               await vcOk.probeAndConnect();
+              const wsOk = vcOk.ws;
               await new Promise((r) => setTimeout(r, 25));
               const beforeReady2 = vcOk.getState();
-              lastWs.onmessage({ data: JSON.stringify({ type: 'ready' }) });
+              wsOk.onmessage({ data: JSON.stringify({ type: 'ready' }) });
               const afterReady = vcOk.getState();
-              lastWs.onmessage({ data: JSON.stringify({ type: 'bye', reason: 'idle_timeout' }) });
+              wsOk.onmessage({ data: JSON.stringify({ type: 'bye', reason: 'idle_timeout' }) });
               const afterBye = vcOk.getState();
 
               window.WebSocket = OrigWS;
-              return { sent, beforeReady, afterErr, beforeReady2, afterReady, afterBye };
+              return {
+                sent,
+                wsCount: wsInstances.length,
+                errSentCount: wsErr ? wsErr.sent.length : 0,
+                okSentCount: wsOk ? wsOk.sent.length : 0,
+                beforeReady,
+                afterErr,
+                beforeReady2,
+                afterReady,
+                afterBye,
+              };
             }"""
         )
+        assert rws["wsCount"] == 2 and rws["errSentCount"] == 1 and rws["okSentCount"] == 1, rws
         assert len(rws["sent"]) == 2
         assert rws["sent"][0]["audio"]["rate"] == 16000 and "pcm_s16le" in rws["sent"][0]["tts"]["formats"]
         assert rws["beforeReady"]["mode"] == "connecting" and rws["beforeReady"]["callActive"] is False, rws["beforeReady"]

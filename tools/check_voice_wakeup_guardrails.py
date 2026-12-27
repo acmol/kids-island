@@ -38,6 +38,7 @@ ALL_RULES = (
     "V4_NO_DUPLICATE_WAKE_BUTTON_TALK_LAYER",
     "V5_SUBTITLE_RAIL_MOBILE_NO_CLIP_STATIC",
     "V6_VOICE_WAKEUP_V2_DOCS_AND_PROBE_SPEC",
+    "V7_MIDCALL_UPLINK_STALL_AND_TRACK_ENDED_GUARD",
 )
 
 _BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
@@ -475,6 +476,69 @@ def _check_v6_docs_and_probe_spec(root: Path) -> list[dict[str, Any]]:
     return findings
 
 
+def _check_v7_midcall_uplink_stall_and_track_ended_guard(root: Path) -> list[dict[str, Any]]:
+    """V7（目标 #947）：严禁 _pollVoiceHealth 只检查 uplinkFrames===0 而放过中途断流或 trackReadyState==='ended'。"""
+    findings: list[dict[str, Any]] = []
+    bridge = root / "frontend" / "js" / "supai-sdk-bridge.js"
+    if not bridge.is_file():
+        return findings
+    rel = bridge.relative_to(root).as_posix()
+    cleaned = _strip_js_comments(bridge.read_text("utf-8"))
+    if not re.search(r"class\s+SupaiSdkBridge\b", cleaned) and not re.search(r"_pollVoiceHealth\s*\(", cleaned):
+        return findings
+    body = _extract_function_body(cleaned, r"_pollVoiceHealth\s*\([^)]*\)\s*\{")
+    if not body:
+        findings.append(
+            {
+                "rule": "V7_MIDCALL_UPLINK_STALL_AND_TRACK_ENDED_GUARD",
+                "debt_id": f"V7:missing_poll_voice_health:{rel}",
+                "file": rel,
+                "count": 1,
+                "detail": f"{rel} 缺少 _pollVoiceHealth() 健康监测实现",
+            }
+        )
+        return findings
+
+    checks_track_ended = bool(re.search(r"""trackReadyState\s*===\s*["']ended["']""", body))
+    checks_midcall_growth = bool(
+        re.search(r"_lastUplinkFrames", body)
+        and re.search(r"uplinkStallWarnMs", body)
+        and re.search(r"""uplink_stalled_midcall""", body)
+    )
+    checks_sdk_stalled = bool(re.search(r"""diag\.uplinkStalled""", body))
+    if not checks_track_ended:
+        findings.append(
+            {
+                "rule": "V7_MIDCALL_UPLINK_STALL_AND_TRACK_ENDED_GUARD",
+                "debt_id": f"V7:missing_track_ended_check:{rel}",
+                "file": rel,
+                "count": 1,
+                "detail": f"{rel} _pollVoiceHealth() 未检测 eng.trackReadyState === 'ended'，中途采音停止后仍会假绿灯",
+            }
+        )
+    if not checks_midcall_growth:
+        findings.append(
+            {
+                "rule": "V7_MIDCALL_UPLINK_STALL_AND_TRACK_ENDED_GUARD",
+                "debt_id": f"V7:missing_midcall_frame_growth_check:{rel}",
+                "file": rel,
+                "count": 1,
+                "detail": f"{rel} _pollVoiceHealth() 缺少 uplinkFrames > 0 后的增量停滞检测（uplinkStallWarnMs / uplink_stalled_midcall）",
+            }
+        )
+    if not checks_sdk_stalled:
+        findings.append(
+            {
+                "rule": "V7_MIDCALL_UPLINK_STALL_AND_TRACK_ENDED_GUARD",
+                "debt_id": f"V7:missing_sdk_stalled_propagation:{rel}",
+                "file": rel,
+                "count": 1,
+                "detail": f"{rel} _pollVoiceHealth() 未透传 diag.uplinkStalled 断流状态",
+            }
+        )
+    return findings
+
+
 RULE_CHECKERS = {
     "V1_NO_LEGACY_WS_HELLO_HANDSHAKE": _check_v1_no_legacy_ws_hello_handshake,
     "V2_SDK_SCRIPT_LOAD_RESILIENT": _check_v2_sdk_script_load_resilient,
@@ -482,6 +546,7 @@ RULE_CHECKERS = {
     "V4_NO_DUPLICATE_WAKE_BUTTON_TALK_LAYER": _check_v4_no_duplicate_wake_button_in_talk_layer,
     "V5_SUBTITLE_RAIL_MOBILE_NO_CLIP_STATIC": _check_v5_subtitle_rail_mobile_no_clip_static,
     "V6_VOICE_WAKEUP_V2_DOCS_AND_PROBE_SPEC": _check_v6_docs_and_probe_spec,
+    "V7_MIDCALL_UPLINK_STALL_AND_TRACK_ENDED_GUARD": _check_v7_midcall_uplink_stall_and_track_ended_guard,
 }
 
 

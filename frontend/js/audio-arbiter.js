@@ -1,20 +1,4 @@
-/**
- * 小小AI启蒙岛 · 单一音频仲裁器（目标 #821）。
- *
- * 设计核心：
- * 1. 两层音频拆分：
- *    - 第一层（非人声轻提示 SFX）：点击/答对/答错/星星/通关音效始终保持可用，仅按场景做柔和混音闪避，永不封杀变哑巴；
- *    - 第二层（人声通道单一仲裁）：同一时刻至多允许 1 个人声源发声（activeSpeakers.length <= 1）。
- * 2. 严格人声优先级：
- *    用户开口打断（user, 3） > AI 助手波波说话（ai, 2） > 站点本地非 AI 播报（local, 1） > 空闲（none, 0）。
- * 3. 核心契约：
- *    - 进关导语 / 读题 / 点小喇叭：只要用户和 AI 未在说话（即使语音通话已开启），即可立即用本地非 AI 播报发声；
- *    - 零叠音毫秒级打断：一旦 AI 开始说话（SDK speaking）或用户开口打断（user_speaking / onLocalSpeechInterrupt / 真实语音能量），
- *      立即停止当前全部本地播报（<audio> / speechSynthesis / iframe Kit）并清空等待队列；
- *    - AI 说话期间不抢声：自动导语静默让路；仅 essentialPrompt 核心教学读题进入单槽错峰队列，等 AI 说完再播（用户开口立刻清空）；
- *    - 看门狗超时兜底：任意本地播报必配强超时看门狗，即使 onended/onerror 缺失也能可靠自愈并释放上行麦门控；
- *    - localSpeech 状态透明同步：实时维护 { speaking, currentText, lastSpokenText, endedAt, source } 供 AI 助手感知，盲听模式严守零泄题。
- */
+/** 小小AI启蒙岛 · 单一音频仲裁器（目标 #821）：人声优先级 user > ai > local，零叠音打断与看门狗兜底。 */
 
 export const BLIND_SAFE_SPEECH_LABEL = "（盲听题目播报中）";
 
@@ -38,7 +22,7 @@ export class AudioArbiter {
     onMixDuckChange,
     onStateChange,
     nowFn,
-    defaultWatchdogMs = 12000,
+    defaultWatchdogMs = 24000,
     minWatchdogMs = 2200,
     deferredTtlMs = 8000,
     deferredDelayMs = 240,
@@ -51,7 +35,7 @@ export class AudioArbiter {
     this.onStateChange = onStateChange || (() => {});
     this.nowFn = typeof nowFn === "function" ? nowFn : () => Date.now();
 
-    this.defaultWatchdogMs = Math.max(120, Number(defaultWatchdogMs) || 12000);
+    this.defaultWatchdogMs = Math.max(120, Number(defaultWatchdogMs) || 24000);
     this.minWatchdogMs = Math.max(80, Number(minWatchdogMs) || 2200);
     this.deferredTtlMs = Math.max(500, Number(deferredTtlMs) || 8000);
     this.deferredDelayMs = Math.max(0, Number(deferredDelayMs) || 240);
@@ -368,7 +352,7 @@ export class AudioArbiter {
 
     const rawWatchdog = Number(req.watchdogMs) > 0
       ? Number(req.watchdogMs)
-      : Math.max(this.minWatchdogMs, Math.min(this.defaultWatchdogMs, text.length * 260 + 2200));
+      : Math.max(this.minWatchdogMs, Math.min(this.defaultWatchdogMs, text.length * 280 + 3200));
 
     this._clearWatchdog();
     this._watchdogTimer = setTimeout(() => {

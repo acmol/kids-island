@@ -14,8 +14,8 @@
     "vehicle": { "type": "string", "enum": ["none", "excavator", "rocket", "submarine", "sailboat"] },
     "props": {
       "type": "array",
-      "maxItems": 6,
-      "items": { "type": "string", "enum": ["wings", "dino_pal", "moon", "treasure", "rainbow_arc", "stars"] }
+      "maxItems": 8,
+      "items": { "type": "string", "enum": ["wings", "dino_pal", "moon", "treasure", "rainbow_arc", "stars", "laser_cannon"] }
     },
     "intro": { "type": "string", "maxLength": 140 },
     "prompts": {
@@ -29,7 +29,7 @@
         "properties": {
           "id": { "type": "string", "minLength": 1, "maxLength": 24 },
           "label": { "type": "string", "minLength": 1, "maxLength": 36 },
-          "action": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "action": { "type": "string", "minLength": 1, "maxLength": 32 },
           "say": { "type": "string", "maxLength": 100 }
         }
       }

@@ -47,15 +47,20 @@ def _clean_apis(raw_apis: list[dict], *, safe_only: bool = False) -> list[dict]:
         needs = bool(a.get("needs_approval", False))
         if safe_only and needs:
             continue
-        out.append(
-            {
-                "name": a["name"],
-                "method": a["method"],
-                "path": path,
-                "desc": a.get("desc") or a.get("description") or a["name"],
-                "needs_approval": needs,
-            }
-        )
+        desc = str(a.get("desc") or a.get("description") or a.get("summary") or a["name"])
+        summary = str(a.get("summary") or desc).strip()[:300]
+        item: dict = {
+            "name": a["name"],
+            "method": a["method"],
+            "path": path,
+            "summary": summary,
+            "desc": desc,
+            "needs_approval": needs,
+        }
+        schema = a.get("input_schema")
+        if isinstance(schema, dict) and len(json.dumps(schema, ensure_ascii=False)) <= 4096:
+            item["input_schema"] = schema
+        out.append(item)
     return out
 
 
@@ -130,6 +135,20 @@ def validate_release_manifest(manifest: dict) -> list[str]:
         bad_paths = [a.get("path") for a in apis if not isinstance(a, dict) or "{" in str(a.get("path") or "")]
         if bad_paths:
             errors.append(f"api 存在非法路径参数: {bad_paths}")
+        api_map = {str(a.get("name") or ""): a for a in apis if isinstance(a, dict)}
+        for req_api in ("frontend_eval", "stage_command", "remix_lesson", "request_agent_screenshot"):
+            entry = api_map.get(req_api)
+            if not entry:
+                errors.append(f"api 缺失核心现场改画/查看接口: {req_api}")
+            elif entry.get("needs_approval") is True:
+                errors.append(f"核心现场改画接口不应被 needs_approval=true 阻塞: {req_api}")
+        bad_summaries = [
+            a.get("name")
+            for a in apis
+            if isinstance(a, dict) and (not isinstance(a.get("summary"), str) or len(a.get("summary") or "") > 300)
+        ]
+        if bad_summaries:
+            errors.append(f"api 存在缺失或超长(>300)的 summary: {bad_summaries}")
 
     return errors
 

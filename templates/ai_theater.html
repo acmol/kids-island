@@ -116,6 +116,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   .prop-hit:hover{transform:scale(1.07)}
   .prop-hit.pop{animation:thPop .5s ease}
   @keyframes thPop{0%,100%{transform:scale(1)}40%{transform:scale(1.18)}75%{transform:scale(.95)}}
+  .th-glow-pulse{animation:thGlow 1.8s ease-in-out infinite}
+  @keyframes thGlow{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.95;transform:scale(1.12)}}
+  .th-laser-active{animation:thLaserPulse .35s ease-in-out infinite alternate}
+  @keyframes thLaserPulse{0%{opacity:.88}100%{opacity:1}}
   .th-banner{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:12;background:rgba(255,255,255,.95);color:#56319c;padding:6px 18px;border-radius:999px;font-size:clamp(13px,2vh,16px);font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,.16);white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
   .th-banner.show{opacity:1}
   .th-dock{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -1176,7 +1180,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var vehs = { none: 1, excavator: 1, rocket: 1, submarine: 1, sailboat: 1 };
     var prompts = Kit.arr(a.prompts, 6).map(function (p, i) {
       if (!Kit.isObj(p) || !p.label || !p.action) return null;
-      return { id: Kit.str(p.id, "p" + i, 24), label: Kit.str(p.label, "", 36), action: Kit.str(p.action, "", 24), say: Kit.str(p.say, "", 100) };
+      return { id: Kit.str(p.id, "p" + i, 24), label: Kit.str(p.label, "", 36), action: Kit.str(p.action, "", 32), say: Kit.str(p.say, "", 100) };
     }).filter(Boolean);
     if (prompts.length < 2) prompts = DEFAULT_PROMPTS;
     return {
@@ -1185,7 +1189,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       world: worlds[a.world] ? a.world : "meadow",
       hero: heroes[a.hero] ? a.hero : "bear",
       vehicle: vehs[a.vehicle] ? a.vehicle : "none",
-      props: Kit.arr(a.props, 6),
+      props: Kit.arr(a.props, 8),
       intro: Kit.str(a.intro, "开口说或点下面奇思妙想，和波波一起导演专属大冒险吧！", 140),
       prompts: prompts,
       minBeats: Kit.int(a.min_beats, 2, 1, 6),
@@ -1225,6 +1229,9 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       hero: st.hero,
       vehicle: st.vehicle,
       props: Object.keys(st.props).filter(function (k) { return st.props[k]; }),
+      laser_mounted: !!st.props.laser_cannon,
+      chest_state: st.chestSmashed ? "smashed" : "intact",
+      laser_fired: !!st.laserFired,
       beats: st.beats,
       note: note || ""
     };
@@ -1239,26 +1246,84 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     Kit.emit("stage.state", snap);
   }
 
+  function updateLaserBeamCoords(fly) {
+    var sx = fly ? 404 : 445;
+    var sy = fly ? 124 : 206;
+    var tx = 730;
+    var ty = 266;
+    var outer = Kit.$("th-beam-outer");
+    var core = Kit.$("th-beam-core");
+    var muzzle = Kit.$("th-beam-muzzle");
+    if (outer) { outer.setAttribute("x1", sx); outer.setAttribute("y1", sy); outer.setAttribute("x2", tx); outer.setAttribute("y2", ty); }
+    if (core) { core.setAttribute("x1", sx); core.setAttribute("y1", sy); core.setAttribute("x2", tx); core.setAttribute("y2", ty); }
+    if (muzzle) { muzzle.setAttribute("cx", sx); muzzle.setAttribute("cy", sy); }
+  }
+
   function renderScene() {
     var stage = Kit.$("th-stage");
     if (!stage) return;
     stage.dataset.world = st.world;
+    stage.dataset.laserMounted = st.props.laser_cannon ? "true" : "false";
+    stage.dataset.chestState = st.chestSmashed ? "smashed" : "intact";
+    stage.dataset.laserFired = st.laserFired ? "true" : "false";
     Kit.$("th-ground").setAttribute("fill", st.world === "space" ? "#4e538c" : st.world === "ocean" ? "#d9b468" : st.world === "forest" ? "#50a65a" : "#77cf6d");
     Kit.$("th-stars").setAttribute("opacity", st.world === "space" || st.props.stars ? "1" : "0");
     Kit.$("th-moon-wrap").setAttribute("opacity", st.world === "space" || st.props.moon ? "1" : "0");
     Kit.$("th-rainbow-wrap").setAttribute("opacity", st.world === "rainbow" || st.props.rainbow_arc ? "1" : "0");
-    Kit.$("th-chest-wrap").setAttribute("opacity", st.world === "ocean" || st.props.treasure ? "1" : "0");
+    var hasChest = st.world === "ocean" || st.props.treasure || st.chestSmashed;
+    Kit.$("th-chest-wrap").setAttribute("opacity", hasChest ? "1" : "0");
+    var intact = Kit.$("prop-chest");
+    var smashed = Kit.$("th-chest-smashed");
+    if (intact) intact.setAttribute("opacity", st.chestSmashed ? "0" : "1");
+    if (smashed) smashed.setAttribute("opacity", st.chestSmashed ? "1" : "0");
     Kit.$("th-wings").setAttribute("opacity", st.props.wings ? "1" : "0");
     Kit.$("th-dino").setAttribute("opacity", st.props.dino_pal ? "1" : "0");
+    var laser = Kit.$("th-laser-cannon");
+    if (laser) laser.setAttribute("opacity", st.props.laser_cannon ? "1" : "0");
     Kit.$("th-hero-slot").innerHTML = heroSvg(st.hero);
     Kit.$("th-veh-slot").innerHTML = vehicleSvg(st.vehicle);
     var fly = st.world === "space" || st.world === "rainbow" || st.props.wings;
     Kit.$("th-flame").setAttribute("opacity", fly && st.vehicle !== "none" ? "1" : "0");
     Kit.$("th-actor-group").setAttribute("transform", fly ? "translate(230,122) rotate(-10)" : "translate(275,186)");
+    updateLaserBeamCoords(fly);
+    var beam = Kit.$("th-laser-beam");
+    if (beam) {
+      beam.setAttribute("opacity", st.laserBeamOn ? "1" : "0");
+      beam.classList.toggle("th-laser-active", !!st.laserBeamOn);
+    }
     Kit.$("th-beats").textContent = "已共创 " + st.beats + " 个剧情创意";
     var fin = Kit.$("th-fin");
     if (fin) fin.disabled = st.beats < cfg.minBeats;
     Kit.progress(cfg.minBeats, Math.min(st.beats, cfg.minBeats));
+  }
+
+  function fireLaserAtChest(customSay, opts) {
+    if (finished) return;
+    opts = opts || {};
+    st.props.laser_cannon = true;
+    st.props.treasure = true;
+    st.laserFired = true;
+    st.laserBeamOn = true;
+    st.chestSmashed = true;
+    st.beats += 1;
+    Kit.sfx.whoosh();
+    setTimeout(function () { try { Kit.sfx.ok(); } catch (e) {} }, 180);
+    Kit.confetti(22);
+    renderScene();
+    clearTimeout(st._beamTimer);
+    if (!opts.holdBeam) {
+      st._beamTimer = setTimeout(function () {
+        if (!st) return;
+        st.laserBeamOn = false;
+        var b = Kit.$("th-laser-beam");
+        if (b) { b.setAttribute("opacity", "0"); b.classList.remove("th-laser-active"); }
+      }, Number(opts.beamMs) > 0 ? Number(opts.beamMs) : 2600);
+    }
+    var msg = customSay || "哔——轰！超级激光炮发射能量光束，一炮击碎了发光宝箱，宝藏全亮出来啦！";
+    showBanner(msg);
+    Kit.say(msg, { text: msg, speak: true });
+    Kit.bobo("happy", 900);
+    reportState("effect:laser_smash");
   }
 
   function applyAction(action, customSay) {
@@ -1267,6 +1332,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var parts = String(action || "").split(":");
     var kind = parts[0], val = parts[1] || "";
     var msg = customSay || "";
+    if (kind === "effect" && val === "laser_smash") {
+      fireLaserAtChest(msg);
+      return;
+    }
     if (kind === "world" && val) {
       st.world = val;
       if (val === "space") st.props.moon = true;
@@ -1282,7 +1351,11 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       msg = msg || "超级座驾开上舞台啦，点一下试试彩蛋！";
     } else if (kind === "prop" && val) {
       st.props[val] = true; Kit.sfx.ok();
-      msg = msg || "哇，舞台变出了新魔法道具！";
+      if (val === "laser_cannon") {
+        msg = msg || "酷！船上装好了超级发光激光炮，点一下炮口就能发射光束！";
+      } else {
+        msg = msg || "哇，舞台变出了新魔法道具！";
+      }
     }
     st.beats += 1;
     renderScene();
@@ -1318,7 +1391,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   function handleVoice(transcript) {
     var t = String(transcript || "");
     if (!t || finished) return;
-    if (/挖掘机|挖土机/.test(t)) applyAction("vehicle:excavator", "收到！立刻把大挖掘机开上舞台！");
+    if (/击碎|打碎|轰碎|射爆|炸开|发射激光|开炮|开火/.test(t) || (/激光/.test(t) && /宝箱|宝藏/.test(t))) {
+      applyAction("effect:laser_smash", "哔——轰！激光炮发射光束，一炮击碎了发光宝箱！");
+    } else if (/激光炮|激光|大炮/.test(t)) {
+      if (st.props.laser_cannon) applyAction("effect:laser_smash", "激光炮再次充能发射，击碎发光宝箱！");
+      else applyAction("prop:laser_cannon", "收到！已经在船上装好炫酷的发光激光炮啦！");
+    } else if (/挖掘机|挖土机/.test(t)) applyAction("vehicle:excavator", "收到！立刻把大挖掘机开上舞台！");
     else if (/火箭|飞船/.test(t)) applyAction("vehicle:rocket", "收到！超级小火箭点火准备！");
     else if (/潜艇|潜水/.test(t)) applyAction("vehicle:submarine", "收到！黄色小潜艇潜入深海！");
     else if (/帆船|小船/.test(t)) applyAction("vehicle:sailboat", "收到！小帆船扬帆起航！");
@@ -1339,7 +1417,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (run) run.dispose();
     cfg = normalize(a);
     finished = false;
-    st = { world: cfg.world, hero: cfg.hero, vehicle: cfg.vehicle, props: {}, beats: 0 };
+    st = { world: cfg.world, hero: cfg.hero, vehicle: cfg.vehicle, props: {}, beats: 0, chestSmashed: false, laserFired: false, laserBeamOn: false, _beamTimer: null };
     cfg.props.forEach(function (k) { st.props[k] = true; });
     Kit.theme(cfg.theme);
     Kit.voiceOn = cfg.voice;
@@ -1350,19 +1428,67 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var stage = Kit.h("div", { class: "th-stage", id: "th-stage", testid: "theater-stage" });
     stage.innerHTML =
       '<div class="th-hud"><div class="th-beats" id="th-beats" data-testid="theater-beats">已共创 0 个剧情创意</div><div id="th-vc-slot"></div></div>' +
-      '<svg class="th-svg" viewBox="0 0 900 390">' +
+      '<svg class="th-svg" id="th-svg" viewBox="0 0 900 390">' +
+        '<defs>' +
+          '<radialGradient id="thChestGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff8b0" stop-opacity="0.95"/><stop offset="55%" stop-color="#ffd23f" stop-opacity="0.45"/><stop offset="100%" stop-color="#ffd23f" stop-opacity="0"/></radialGradient>' +
+          '<linearGradient id="thLaserGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#00f0ff"/><stop offset="50%" stop-color="#ff3b7f"/><stop offset="100%" stop-color="#ffe66d"/></linearGradient>' +
+        '</defs>' +
         '<g id="th-stars" opacity="0" style="transition:opacity .7s"><circle cx="110" cy="82" r="3.5" fill="#fff6a8"/><circle cx="240" cy="64" r="2.8" fill="#fff"/><circle cx="380" cy="92" r="4" fill="#ffd75e"/><circle cx="530" cy="68" r="2.8" fill="#fff"/><circle cx="620" cy="145" r="3" fill="#fff6a8"/></g>' +
         '<g id="th-rainbow-wrap" opacity="0" style="transition:opacity .7s"><path d="M180 280 A270 270 0 0 1 720 280" fill="none" stroke="#ff5c5c" stroke-width="12"/><path d="M192 280 A258 258 0 0 1 708 280" fill="none" stroke="#ff9f43" stroke-width="12"/><path d="M204 280 A246 246 0 0 1 696 280" fill="none" stroke="#ffe156" stroke-width="12"/><path d="M216 280 A234 234 0 0 1 684 280" fill="none" stroke="#6bd46e" stroke-width="12"/><path d="M228 280 A222 222 0 0 1 672 280" fill="none" stroke="#48d1cc" stroke-width="12"/><path d="M240 280 A210 210 0 0 1 660 280" fill="none" stroke="#4f9cf9" stroke-width="12"/><path d="M252 280 A198 198 0 0 1 648 280" fill="none" stroke="#a67bf5" stroke-width="12"/></g>' +
         '<path id="th-ground" d="M0 288 Q240 258 480 284 T900 274 L900 390 L0 390 Z" fill="#77cf6d"/>' +
         '<g id="th-moon-wrap" opacity="0" transform="translate(748,136)" style="transition:opacity .6s"><g class="prop-hit" id="prop-moon" data-testid="prop-moon"><circle cx="0" cy="0" r="58" fill="#ffe89c" stroke="#e5be54" stroke-width="5"/><circle cx="-20" cy="-12" r="11" fill="#efd072"/><circle cx="16" cy="14" r="14" fill="#efd072"/><text x="0" y="78" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffe89c">点月球挖奶酪</text></g></g>' +
-        '<g id="th-chest-wrap" opacity="0" transform="translate(730,270)" style="transition:opacity .6s"><g class="prop-hit" id="prop-chest" data-testid="prop-chest"><rect x="-38" y="-20" width="76" height="50" rx="10" fill="#c97b32" stroke="#7d4716" stroke-width="4"/><rect x="-38" y="-20" width="76" height="18" rx="6" fill="#ffd23f" stroke="#7d4716" stroke-width="4"/><circle cx="0" cy="-2" r="7" fill="#ff6b8b"/></g></g>' +
+        '<g id="th-chest-wrap" opacity="0" transform="translate(730,270)" style="transition:opacity .6s">' +
+          '<circle id="th-chest-glow" class="th-glow-pulse" cx="0" cy="4" r="64" fill="url(#thChestGlow)" style="transform-box:fill-box;transform-origin:center"/>' +
+          '<g class="prop-hit" id="prop-chest" data-testid="prop-chest" style="transition:opacity .25s">' +
+            '<rect x="-38" y="-20" width="76" height="50" rx="10" fill="#c97b32" stroke="#7d4716" stroke-width="4"/>' +
+            '<rect x="-38" y="-20" width="76" height="18" rx="6" fill="#ffd23f" stroke="#7d4716" stroke-width="4"/>' +
+            '<circle cx="0" cy="-2" r="7" fill="#ff6b8b"/>' +
+            '<polygon points="-46,-26 -42,-36 -38,-26 -28,-22 -38,-18 -42,-8 -46,-18 -56,-22" fill="#fff59d"/>' +
+            '<polygon points="44,-32 47,-39 50,-32 57,-29 50,-26 47,-19 44,-26 37,-29" fill="#fff"/>' +
+          '</g>' +
+          '<g class="prop-hit" id="th-chest-smashed" data-testid="chest-smashed" opacity="0" style="transition:opacity .25s">' +
+            '<polygon points="0,-54 11,-24 44,-30 22,-4 46,16 14,12 4,38 -8,14 -42,20 -20,-4 -44,-28 -12,-22" fill="#fff3a0" opacity="0.88"/>' +
+            '<rect x="-56" y="4" width="38" height="22" rx="5" fill="#b86b24" stroke="#6b3a10" stroke-width="3.5" transform="rotate(-24 -38 14)"/>' +
+            '<rect x="18" y="6" width="40" height="20" rx="5" fill="#b86b24" stroke="#6b3a10" stroke-width="3.5" transform="rotate(28 38 16)"/>' +
+            '<rect x="-46" y="-26" width="34" height="14" rx="4" fill="#ffd23f" stroke="#7d4716" stroke-width="3" transform="rotate(-38 -30 -18)"/>' +
+            '<rect x="20" y="-28" width="34" height="14" rx="4" fill="#ffd23f" stroke="#7d4716" stroke-width="3" transform="rotate(35 36 -20)"/>' +
+            '<polygon points="-14,16 -4,0 6,16 -4,28" fill="#ff4d79" stroke="#fff" stroke-width="2.5"/>' +
+            '<polygon points="10,14 20,0 30,14 20,26" fill="#38d9ff" stroke="#fff" stroke-width="2.5"/>' +
+            '<circle cx="-26" cy="24" r="8" fill="#ffe156" stroke="#d48e15" stroke-width="2.5"/>' +
+            '<circle cx="4" cy="28" r="7.5" fill="#fff7d6" stroke="#e2b94b" stroke-width="2"/>' +
+            '<circle cx="34" cy="26" r="7" fill="#ffe156" stroke="#d48e15" stroke-width="2.5"/>' +
+            '<polygon points="-58,-12 -54,-22 -50,-12 -40,-8 -50,-4 -54,6 -58,-4 -68,-8" fill="#fff"/>' +
+            '<polygon points="56,-14 60,-24 64,-14 74,-10 64,-6 60,4 56,-6 46,-10" fill="#ffeb75"/>' +
+          '</g>' +
+        '</g>' +
         '<g id="th-actor-group" transform="translate(275,186)" style="transition:transform .85s cubic-bezier(.34,1.3,.64,1)">' +
           '<g id="th-wings" opacity="0" style="transition:opacity .5s"><path d="M-16 42 C-104 -22 -142 22 -108 70 C-80 90 -32 78 -8 64 Z" fill="#ff8fa3" stroke="#fff" stroke-width="4"/><path d="M-18 54 C-92 16 -116 48 -92 78 C-68 94 -34 84 -12 72 Z" fill="#ffd166"/><path d="M162 42 C250 -22 288 22 254 70 C226 90 178 78 154 64 Z" fill="#ff8fa3" stroke="#fff" stroke-width="4"/><path d="M164 54 C238 16 262 48 238 78 C214 94 180 84 158 72 Z" fill="#ffd166"/></g>' +
           '<polygon id="th-flame" opacity="0" points="-42,72 18,52 18,92" fill="#ff7436"/>' +
           '<g class="prop-hit" id="th-veh-slot" data-testid="prop-vehicle"></g>' +
           '<g transform="translate(64,16)"><g class="prop-hit" id="th-hero-slot" data-testid="prop-hero"></g></g>' +
           '<g id="th-dino" opacity="0" transform="translate(118,18)" style="transition:opacity .5s"><g class="prop-hit" id="prop-dino" data-testid="prop-dino">' + heroSvg("dino") + '</g></g>' +
+          '<g id="th-veh-attachments" data-testid="vehicle-attachments">' +
+            '<g class="prop-hit" id="th-laser-cannon" data-testid="prop-laser-cannon" opacity="0" transform="translate(112,-2)" style="transition:opacity .35s">' +
+              '<rect x="-8" y="20" width="32" height="16" rx="6" fill="#2c4a82" stroke="#182c52" stroke-width="3.5"/>' +
+              '<rect x="6" y="6" width="52" height="22" rx="9" fill="#e6f2ff" stroke="#2c4a82" stroke-width="4"/>' +
+              '<rect x="18" y="6" width="10" height="22" fill="#ff4d6d"/>' +
+              '<rect x="34" y="6" width="8" height="22" fill="#ffd23f"/>' +
+              '<circle cx="12" cy="17" r="6" fill="#00f0ff" stroke="#fff" stroke-width="2"/>' +
+              '<polygon points="56,10 72,13 72,21 56,24" fill="#ff3b5c" stroke="#991b33" stroke-width="2.5"/>' +
+              '<circle cx="72" cy="17" r="6" fill="#fff7a8" opacity="0.95"/>' +
+            '</g>' +
+          '</g>' +
         '</g>' +
+        '<g id="th-fx-layer" data-testid="theater-fx-layer" style="pointer-events:none">' +
+          '<g id="th-laser-beam" data-testid="laser-beam" opacity="0" style="transition:opacity .18s">' +
+            '<line id="th-beam-outer" x1="445" y1="206" x2="730" y2="266" stroke="url(#thLaserGrad)" stroke-width="18" stroke-linecap="round" opacity="0.88"/>' +
+            '<line id="th-beam-core" x1="445" y1="206" x2="730" y2="266" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>' +
+            '<circle id="th-beam-muzzle" cx="445" cy="206" r="14" fill="#00f0ff" opacity="0.85"/>' +
+            '<circle cx="730" cy="266" r="34" fill="none" stroke="#ffeb66" stroke-width="6" stroke-dasharray="12 8"/>' +
+            '<circle cx="730" cy="266" r="20" fill="#ffffff" opacity="0.9"/>' +
+          '</g>' +
+        '</g>' +
+        '<g id="th-custom-layer" data-testid="theater-custom-layer"></g>' +
       '</svg>' +
       '<div class="th-banner" id="th-banner"></div>';
 
@@ -1404,11 +1530,37 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       Kit.sfx.pop(); Kit.restart(this, "pop");
       showBanner("小恐龙开心地打了个喷嚏喷出小星星！");
     });
+    stage.querySelector("#th-laser-cannon").addEventListener("click", function () {
+      if (st.props.laser_cannon) fireLaserAtChest();
+    });
+    stage.querySelector("#th-chest-smashed").addEventListener("click", function () {
+      Kit.sfx.ok(); Kit.confetti(18);
+      showBanner("闪闪发光的宝石和珍珠全被找到啦！");
+    });
 
     renderScene();
     Kit.say(cfg.intro, { text: cfg.intro, speak: true });
     reportState("init");
     Kit.VoiceCall.on("transcript", function (tr) { handleVoice(tr && tr.transcript); });
+
+    window.TheaterStage = {
+      getState: function () {
+        return {
+          world: st.world,
+          hero: st.hero,
+          vehicle: st.vehicle,
+          props: Object.keys(st.props).filter(function (k) { return st.props[k]; }),
+          laserMounted: !!st.props.laser_cannon,
+          chestState: st.chestSmashed ? "smashed" : "intact",
+          laserFired: !!st.laserFired,
+          beats: st.beats
+        };
+      },
+      mountLaser: function (say) { applyAction("prop:laser_cannon", say); return true; },
+      fireLaser: function (say, opts) { fireLaserAtChest(say, opts); return true; },
+      getCustomLayer: function () { return Kit.$("th-custom-layer"); },
+      getVehicleAnchor: function () { return Kit.$("th-veh-attachments"); }
+    };
 
     document.body.dataset.ready = String(Date.now());
     Kit.emit("stage.ready", { template: "ai_theater", world: st.world, hero: st.hero });
@@ -1421,11 +1573,20 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     else if (action === "set_hero" && p.hero) applyAction("hero:" + p.hero, p.say);
     else if (action === "set_vehicle" && p.vehicle) applyAction("vehicle:" + p.vehicle, p.say);
     else if ((action === "add_prop" || action === "toggle_prop") && p.prop) applyAction("prop:" + p.prop, p.say);
-    else if (action === "apply_story_beat") {
+    else if (action === "mount_laser") applyAction("prop:laser_cannon", p.say);
+    else if (action === "fire_laser" || action === "smash_chest") fireLaserAtChest(p.say, { holdBeam: !!p.hold_beam, beamMs: p.beam_ms });
+    else if (action === "restore_chest") {
+      st.chestSmashed = false; st.laserBeamOn = false; renderScene(); reportState("restore_chest");
+    } else if (action === "apply_story_beat") {
       if (p.world) st.world = p.world;
       if (p.hero) st.hero = p.hero;
       if (p.vehicle) st.vehicle = p.vehicle;
       if (p.prop) st.props[p.prop] = true;
+      if (Array.isArray(p.props)) p.props.forEach(function (k) { if (k) st.props[String(k)] = true; });
+      if (p.effect === "laser_smash" || p.effect === "smash_chest" || p.fire_laser) {
+        fireLaserAtChest(p.say || p.text, { holdBeam: !!p.hold_beam, beamMs: p.beam_ms });
+        return;
+      }
       st.beats += 1; renderScene();
       var msg = p.say || p.text || "哇，波波导演变出了新剧情！";
       showBanner(msg); Kit.say(msg, { text: msg, speak: true }); reportState("ai_beat");

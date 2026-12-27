@@ -231,6 +231,14 @@ class ScreenshotUploadBody(BaseModel):
 class StageEvalRequestBody(BaseModel):
     code: str = Field(min_length=1, max_length=16000)
     client_id: str | None = Field(default=None, max_length=80)
+    wait_ms: int = Field(default=0, ge=0, le=5000)
+
+
+class AgentFrontendEvalBody(BaseModel):
+    code: str = Field(min_length=1, max_length=16000)
+    profile_id: int | None = None
+    client_id: str | None = Field(default=None, max_length=80)
+    wait_ms: int = Field(default=2000, ge=0, le=5000)
 
 
 class StageEvalResultBody(BaseModel):
@@ -2459,7 +2467,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             outcome="ok",
             now=now_ts,
         )
-        return {"profile_id": pid, "target_client_id": target_cid, "event_ids": ids, "commands": validated}
+        return {"profile_id": pid, "target_client_id": target_cid, "ack": True, "event_ids": ids, "commands": validated}
 
     @app.post("/api/agent/stage/demo-mode", tags=["agent"])
     def agent_set_demo_mode(body: star_policy.DemoModeBody, owner: Owner, conn: Db):
@@ -2603,6 +2611,119 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         row = resolve_agent_profile(conn, owner, body.profile_id)
         res = bridge_screenshot_request(row["id"], body, owner=owner, conn=conn)
         return {"profile_id": row["id"], **res}
+
+    @app.get("/api/agent/screenshot", tags=["agent"])
+    def agent_get_screenshot(
+        owner: Owner,
+        conn: Db,
+        profile_id: int | None = Query(default=None),
+        request_id: str | None = Query(default=None),
+    ):
+        """免路径参数读取最新按需单张脱敏截图（优先查 StateBridge，回退 FrontendBridgeHub）。"""
+        row = resolve_agent_profile(conn, owner, profile_id)
+        pid = row["id"]
+        rec = app.state.state_bridge.latest_screenshot(pid)
+        if rec is not None and (not request_id or rec.request_id == request_id):
+            return {"profile_id": pid, **rec.meta(), "data_url": rec.data_url}
+        item = app.state.bridge.get_screenshot(pid, request_id)
+        if item is None:
+            raise HTTPException(404, "暂无对应截图")
+        return {"profile_id": pid, **item}
+
+    def _dispatch_stage_eval(
+        conn: sqlite3.Connection,
+        pid: int,
+        code: str,
+        client_id: str | None = None,
+    ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+        """向 sandbox='allow-scripts' 舞台 iframe 派发 stage.eval，并自动触发默认清零安全阀。"""
+        _, now_s = day_now()
+        now_ts = app.state.clock().timestamp()
+        sess = star_policy.mark_session_taint(
+            conn,
+            pid,
+            taint_reason="sandbox_js_injected",
+            detail="stage.eval",
+            now=now_s,
+            now_ts=now_ts,
+        )
+        req_id = app.state.bridge.new_request_id("eval")
+        target = (
+            client_id
+            or app.state.bridge.get_state(pid).get("active_client_id")
+            or app.state.state_bridge.active_client(pid, now=now_ts)
+        )
+        cmd: dict[str, Any] = {"op": "stage.eval", "request_id": req_id, "code": code}
+        if target:
+            cmd["target_client_id"] = target
+        ev = app.state.hub.publish(pid, parse_command(cmd, settings.max_html_bytes))
+        emit(
+            pid,
+            [{
+                "op": "stage.demo_mode",
+                "enabled": True,
+                "tainted_by_ai": True,
+                "taint_reason": sess["taint_reason"],
+                "play_mode": sess["play_mode"],
+                "session_id": sess["session_id"],
+                "label": "波波协助/注入中 · 本局默认不计星",
+            }],
+        )
+        rec = app.state.bridge.register_eval(pid, req_id, len(code), target)
+        log.info(
+            "frontend.eval.request profile=%s req=%s code_len=%s target=%s tainted=True",
+            pid,
+            req_id,
+            len(code),
+            target,
+        )
+        return rec, ev, sess
+
+    async def _await_eval_result(pid: int, req_id: str, wait_ms: int) -> dict[str, Any] | None:
+        if wait_ms <= 0:
+            return app.state.bridge.get_eval_result(pid, req_id)
+        deadline = time.monotonic() + (min(int(wait_ms), 5000) / 1000.0)
+        while True:
+            cur = app.state.bridge.get_eval_result(pid, req_id)
+            if cur is not None and cur.get("status") == "done":
+                return cur
+            if time.monotonic() >= deadline:
+                return cur
+            await asyncio.sleep(0.05)
+
+    @app.post("/api/agent/frontend/eval", tags=["agent"])
+    async def agent_frontend_eval(body: AgentFrontendEvalBody, owner: Owner, conn: Db):
+        """免路径参数沙箱看/改 HTML 与 JS 接口：自动定位当前活跃孩子舞台，向 sandbox='allow-scripts' iframe 下发 stage.eval，默认短等待直返 ack 与结构化结果。"""
+        row = resolve_agent_profile(conn, owner, body.profile_id)
+        pid = row["id"]
+        rec, ev, sess = _dispatch_stage_eval(conn, pid, body.code, body.client_id)
+        final_rec = await _await_eval_result(pid, rec["request_id"], body.wait_ms) or rec
+        done = final_rec.get("status") == "done"
+        ack = bool(done and final_rec.get("ok") is True)
+        return {
+            **final_rec,
+            "profile_id": pid,
+            "event_id": ev["id"],
+            "ack": ack,
+            "timed_out": not done and body.wait_ms > 0,
+            "game_session": sess,
+        }
+
+    @app.get("/api/agent/frontend/eval", tags=["agent"])
+    def agent_get_frontend_eval(
+        owner: Owner,
+        conn: Db,
+        request_id: str = Query(min_length=1, max_length=64),
+        profile_id: int | None = Query(default=None),
+    ):
+        """免路径参数查询沙箱 JS 注入执行结果与 ack 状态。"""
+        row = resolve_agent_profile(conn, owner, profile_id)
+        pid = row["id"]
+        rec = app.state.bridge.get_eval_result(pid, request_id)
+        if rec is None:
+            raise HTTPException(404, "执行记录不存在")
+        ack = bool(rec.get("status") == "done" and rec.get("ok") is True)
+        return {**rec, "profile_id": pid, "ack": ack}
 
     @app.get("/api/profiles/{pid}/stage/state", tags=["stage"])
     def stage_state(pid: int, owner: Owner, conn: Db):
@@ -2826,40 +2947,19 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         return item
 
     @app.post("/api/profiles/{pid}/frontend/eval", tags=["agent-bridge"])
-    def request_stage_eval(pid: int, body: StageEvalRequestBody, owner: Owner, conn: Db):
+    async def request_stage_eval(pid: int, body: StageEvalRequestBody, owner: Owner, conn: Db):
         """Agent 向模板沙箱（sandbox='allow-scripts' iframe）注入短 JS，绝不在父窗口执行；自动触发默认清零安全阀。"""
         own_profile(conn, owner, pid)
-        _, now_s = day_now()
-        now_ts = app.state.clock().timestamp()
-        sess = star_policy.mark_session_taint(
-            conn,
-            pid,
-            taint_reason="sandbox_js_injected",
-            detail="stage.eval",
-            now=now_s,
-            now_ts=now_ts,
-        )
-        req_id = app.state.bridge.new_request_id("eval")
-        target = body.client_id or app.state.bridge.get_state(pid).get("active_client_id")
-        cmd: dict[str, Any] = {"op": "stage.eval", "request_id": req_id, "code": body.code}
-        if target:
-            cmd["target_client_id"] = target
-        ev = app.state.hub.publish(pid, parse_command(cmd, settings.max_html_bytes))
-        emit(
-            pid,
-            [{
-                "op": "stage.demo_mode",
-                "enabled": True,
-                "tainted_by_ai": True,
-                "taint_reason": sess["taint_reason"],
-                "play_mode": sess["play_mode"],
-                "session_id": sess["session_id"],
-                "label": "波波协助/注入中 · 本局默认不计星",
-            }],
-        )
-        rec = app.state.bridge.register_eval(pid, req_id, len(body.code), target)
-        log.info("frontend.eval.request profile=%s req=%s code_len=%s target=%s tainted=True", pid, req_id, len(body.code), target)
-        return {**rec, "event_id": ev["id"], "game_session": sess}
+        rec, ev, sess = _dispatch_stage_eval(conn, pid, body.code, body.client_id)
+        final_rec = await _await_eval_result(pid, rec["request_id"], body.wait_ms) if body.wait_ms > 0 else rec
+        final_rec = final_rec or rec
+        done = final_rec.get("status") == "done"
+        return {
+            **final_rec,
+            "event_id": ev["id"],
+            "ack": bool(done and final_rec.get("ok") is True),
+            "game_session": sess,
+        }
 
     @app.post("/api/profiles/{pid}/frontend/eval/result", tags=["agent-bridge"])
     def submit_stage_eval_result(pid: int, body: StageEvalResultBody, owner: Owner, conn: Db):

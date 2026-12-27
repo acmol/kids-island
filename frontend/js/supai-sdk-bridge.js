@@ -710,6 +710,8 @@ export class SupaiSdkBridge {
       open_level: (params) => this._runAction("open_lesson", params),
       navigate_stage: (params) => this._runAction("navigate_stage", params),
       stage_command: (params) => this._runAction("stage_command", params),
+      stage_eval: (params) => this._runAction("stage_eval", params),
+      frontend_eval: (params) => this._runAction("stage_eval", params),
       remix_lesson: (params) => this._runAction("remix_lesson", params),
       add_level: (params) => this._runAction("add_level", params),
       voice_answer: (params) => this._runAction("voice_answer", params),

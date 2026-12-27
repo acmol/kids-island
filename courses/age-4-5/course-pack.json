@@ -2934,6 +2934,18 @@
                 "label": "冲出海面飞上彩虹",
                 "action": "world:rainbow",
                 "say": "哗啦！潜艇冲出海面飞上了七色彩虹天空！"
+              },
+              {
+                "id": "p-laser",
+                "label": "给潜艇装上激光炮",
+                "action": "prop:laser_cannon",
+                "say": "酷！黄色小潜艇装上了发光超级激光炮！"
+              },
+              {
+                "id": "p-smash",
+                "label": "发射激光击碎宝箱",
+                "action": "effect:laser_smash",
+                "say": "哔——轰！激光炮击碎了发光宝箱，海底宝藏亮晶晶！"
               }
             ],
             "min_beats": 2

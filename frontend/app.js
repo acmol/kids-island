@@ -1046,6 +1046,7 @@ const SUPPORTED_LOCAL_STAGE_OPS = new Set([
   "stars.sync",
   "stage.demo_mode",
 ]);
+const pendingEvalWaiters = new Map();
 
 function renderStageTaintBadge({ showRetry = false, customText = "" } = {}) {
   if (!dom.stageTaintBadge || !dom.stageTaintText) return;
@@ -1210,6 +1211,10 @@ async function handleSupaiSdkAction(name, params = {}) {
     } catch (e) {
       return formatApiActionError(e, "stage_command_failed");
     }
+  }
+  if (name === "stage_eval" || name === "frontend_eval") {
+    const { runStageEvalAction } = await import("./js/stage-eval-action.js");
+    return await runStageEvalAction({ state, params: p, pendingEvalWaiters, renderStageTaintBadge });
   }
   if (name === "voice_answer") {
     if (state.stage) {
@@ -2406,14 +2411,21 @@ function handleStageEvent(name, data) {
     state.htmlSummary = data && typeof data === "object" ? data : null;
     scheduleStateReport();
   } else if (name === "stage.eval_result") {
-    if (state.profile && data && data.request_id) {
-      state.api.post(`/api/profiles/${state.profile.id}/frontend/eval/result`, {
-        request_id: String(data.request_id),
-        client_id: state.clientId,
-        ok: !!data.ok,
-        result: data.result === undefined ? null : data.result,
-        error: data.error || null,
-      }).catch(() => {});
+    if (data && data.request_id) {
+      const rid = String(data.request_id);
+      const waiter = pendingEvalWaiters.get(rid);
+      if (waiter) {
+        try { waiter(data); } catch (_) {}
+      }
+      if (state.profile) {
+        state.api.post(`/api/profiles/${state.profile.id}/frontend/eval/result`, {
+          request_id: rid,
+          client_id: state.clientId,
+          ok: !!data.ok,
+          result: data.result === undefined ? null : data.result,
+          error: data.error || null,
+        }).catch(() => {});
+      }
     }
   } else if (name === "stage.capture_result") {
     if (state.profile && data && data.request_id && data.data_url) {

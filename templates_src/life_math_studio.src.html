@@ -18,8 +18,10 @@
   .lm-board.mode-clock{background:linear-gradient(180deg,#e6f5ff 0%,#fff7e8 100%)}
   .lm-board.mode-money{background:linear-gradient(180deg,#fff6e0 0%,#e9f9e5 100%)}
   .lm-board.mode-ruler{background:linear-gradient(180deg,#fff7e6 0%,#f5e3c2 100%)}
-  .lm-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-  .lm-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;flex:1 1 auto}
+  .lm-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:nowrap}
+  .lm-actions{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;justify-content:flex-start;flex:1 1 auto;min-width:0}
+  .lm-bar .mbtn{min-height:30px;padding:3px 9px;font-size:clamp(11.5px,1.6vh,14px);border-radius:12px;box-shadow:0 2px 0 #cc6016}
+  @media (max-width:440px){.lm-bar{gap:4px}.lm-actions{gap:4px}.lm-bar .mbtn{min-height:28px;padding:3px 6px;font-size:11px;min-width:0}}
   .mbtn{border:0;border-radius:20px;min-height:46px;min-width:52px;padding:6px clamp(12px,2vw,20px);cursor:pointer;font-family:inherit;
     font-size:clamp(15px,2.3vh,20px);font-weight:800;color:#fff;background:linear-gradient(180deg,#ffae52,#ff852e);
     box-shadow:0 5px 0 #cc6016;transition:transform .08s,box-shadow .08s,filter .18s;touch-action:manipulation}
@@ -172,7 +174,7 @@
     .mn-shelf,.mn-tray{padding:6px 8px}
     .tok-money.coin svg{width:42px;height:42px}
     .tok-money.note svg{width:64px;height:38px}
-    .voice-cue{min-height:38px;padding:4px 10px;font-size:12px}
+    .voice-cue{min-height:28px;padding:2px 8px;font-size:11.5px}
   }
 </style>
 </head>

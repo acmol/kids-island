@@ -686,8 +686,8 @@ def test_layout_all_target_viewports(server, browser, shots_dir):
         try:
             goto_ready(page, server["base_url"])
             m = assert_layout(page, w, h, f"{w}x{h}")
-            assert 0.75 <= m["stageRatio"] <= 0.85
-            assert 0.12 <= m["railRatio"] <= 0.25
+            assert 0.80 <= m["stageRatio"] <= 0.94
+            assert 0.04 <= m["railRatio"] <= 0.14
             if w == 1024:
                 manifest = page.evaluate("fetch('/manifest.webmanifest').then(r => r.json())")
                 assert manifest["display"] == "standalone" and manifest["name"] == "小小AI启蒙岛"

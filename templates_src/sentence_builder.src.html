@@ -22,8 +22,10 @@
   .sb-board.mode-clinic{background:linear-gradient(180deg,#f4faf8 0%,#e6f3ef 65%,#eef6f2 100%);border-color:#a8d5c9}
   body[data-theme="night"] .sb-board{background:linear-gradient(180deg,#242f61 0%,#333a78 100%);border-color:rgba(255,228,158,.42);color:#fff8e6}
 
-  .sb-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-  .sb-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;flex:1 1 auto}
+  .sb-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:nowrap}
+  .sb-actions{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;justify-content:flex-start;flex:1 1 auto;min-width:0}
+  .sb-bar .sbtn{min-height:30px;padding:3px 9px;font-size:clamp(11.5px,1.6vh,14px);border-radius:12px;box-shadow:0 2px 0 #892519}
+  @media (max-width:440px){.sb-bar{gap:4px}.sb-actions{gap:4px}.sb-bar .sbtn{min-height:28px;padding:3px 6px;font-size:11px;min-width:0}}
 
   .sbtn{border:0;border-radius:18px;min-height:44px;min-width:48px;padding:6px clamp(12px,1.8vw,18px);cursor:pointer;font-family:inherit;
     font-size:clamp(14px,2vh,17px);font-weight:800;color:#fff;background:linear-gradient(180deg,#d85a47,#b93b2a);

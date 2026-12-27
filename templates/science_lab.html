@@ -26,11 +26,11 @@ body[data-theme="night"] .cloud{opacity:.15}
 @keyframes drift{from{transform:translateX(-14px)}to{transform:translateX(18px)}}
 .meadow{position:absolute;left:-5%;right:-5%;bottom:-46px;height:120px;background:var(--ground);border-radius:50% 50% 0 0/60px 60px 0 0;opacity:.7}
 
-.app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:clamp(6px,1.4vh,14px) clamp(12px,2.4vw,28px) clamp(6px,1.4vh,12px);gap:clamp(6px,1.2vh,12px)}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto}
-.badge{display:inline-flex;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:6px 16px;font-size:clamp(15px,2.3vh,21px);color:var(--accent-d);box-shadow:0 4px 0 var(--shadow)}
+.app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:clamp(4px,.8vh,8px) clamp(8px,1.6vw,18px) clamp(4px,.8vh,8px);gap:clamp(4px,.8vh,8px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--card);border-radius:999px;padding:3px 11px;font-size:clamp(13px,1.85vh,16px);color:var(--accent-d);box-shadow:0 2px 0 var(--shadow);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body[data-theme="night"] .badge{color:#ffe58a}
-.badge .dot{width:10px;height:10px;border-radius:50%;background:#ffb347;box-shadow:0 0 0 4px rgba(255,179,71,.28)}
+.badge .dot{width:8px;height:8px;border-radius:50%;background:#ffb347;box-shadow:0 0 0 3px rgba(255,179,71,.24);flex:0 0 auto}
 .progress{display:flex;gap:7px;align-items:center}
 .progress i{width:10px;height:10px;border-radius:50%;background:rgba(191,132,66,.28);transition:all .25s}
 .progress i.done{background:var(--ok)}
@@ -54,19 +54,19 @@ body[data-theme="night"] .prompt b{color:#ffe16b}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 .card{background:var(--card);border-radius:24px;box-shadow:0 6px 0 var(--shadow),0 14px 22px rgba(0,0,0,.06)}
 
-/* 底部波波提示条 */
-.dock{flex:0 0 auto;display:flex;align-items:center;gap:12px;min-height:56px;max-width:100%;align-self:center}
-.bobo{position:relative;flex:0 0 auto;width:52px;height:48px;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 35% 30%,#b9f0a2,#7bd36d);box-shadow:0 4px 0 #4ba557;animation:breathe 3.2s ease-in-out infinite}
-.bobo::before,.bobo::after{content:"";position:absolute;top:17px;width:9px;height:11px;border-radius:50%;background:#2c3e2a;animation:blink 4.4s infinite}
-.bobo::before{left:13px}.bobo::after{right:13px}
-.bobo i{position:absolute;left:19px;bottom:9px;width:14px;height:7px;border-radius:0 0 14px 14px;background:#2c3e2a;transition:all .2s}
+/* 底部波波提示条（#960 紧凑单行，不抢占主课程画布） */
+.dock{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:28px;max-width:100%;align-self:center}
+.bobo{position:relative;flex:0 0 auto;width:28px;height:26px;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 35% 30%,#b9f0a2,#7bd36d);box-shadow:0 2px 0 #4ba557;animation:breathe 3.2s ease-in-out infinite}
+.bobo::before,.bobo::after{content:"";position:absolute;top:9px;width:5px;height:6px;border-radius:50%;background:#2c3e2a;animation:blink 4.4s infinite}
+.bobo::before{left:7px}.bobo::after{right:7px}
+.bobo i{position:absolute;left:10px;bottom:4px;width:8px;height:4px;border-radius:0 0 8px 8px;background:#2c3e2a;transition:all .2s}
 .bobo.talk i{animation:talk .3s ease-in-out infinite alternate}
 .bobo.happy{animation:hop .6s ease}
 @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04,.97)}}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-@keyframes talk{from{height:4px}to{height:10px}}
-@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
-.hint{max-width:min(78vw,760px);padding:9px 20px;border-radius:22px;background:var(--card);font-size:clamp(15px,2.5vh,22px);color:var(--ink2);box-shadow:0 4px 0 var(--shadow);opacity:.0;transform:translateY(6px);transition:opacity .2s,transform .2s;line-height:1.35}
+@keyframes talk{from{height:3px}to{height:6px}}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-8px)}}
+.hint{max-width:min(82vw,760px);padding:3px 12px;border-radius:16px;background:var(--card);font-size:clamp(12px,1.7vh,15px);color:var(--ink2);box-shadow:0 2px 0 var(--shadow);opacity:.0;transform:translateY(4px);transition:opacity .2s,transform .2s;line-height:1.28;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hint.show{opacity:1;transform:none}
 .hint b{color:#ef7f3a}
 body[data-theme="night"] .hint b{color:#ffe16b}
@@ -87,23 +87,24 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 .tok svg{width:100%;height:100%;display:block;overflow:visible}
 .tok .txt{font-size:62%;line-height:1;color:var(--ink);font-weight:700}
 
-/* 统一轻量开口提示胶囊（融入现有按钮行，不新增垂直高度） */
-.voice-cue{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;min-height:44px;padding:5px 14px;cursor:pointer;font-family:inherit;font-size:clamp(14px,2.1vh,18px);color:#22663a;white-space:nowrap;flex:0 0 auto;
-  background:linear-gradient(180deg,#e7fbe8,#bef0c2);box-shadow:0 4px 0 #5db36d;transition:transform .08s,box-shadow .08s}
-.voice-cue:active{transform:translateY(3px);box-shadow:0 1px 0 #5db36d}
-.voice-cue.off{background:linear-gradient(180deg,#f5efe4,#e4dac8);color:#7b6650;box-shadow:0 4px 0 #bfb19c}
-.voice-cue svg{width:18px;height:18px;flex:0 0 auto}
-.voice-cue .vc-bars{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
-.voice-cue .vc-bars i{display:block;width:3px;height:4px;border-radius:99px;background:#2d8d4e;transition:height .08s}
+/* 统一轻量开口提示胶囊（#960 紧凑单行，不换行不挤占主舞台） */
+.voice-cue{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:999px;min-height:28px;padding:3px 10px;cursor:pointer;font-family:inherit;font-size:clamp(11.5px,1.55vh,13.5px);color:#22663a;white-space:nowrap;flex:0 0 auto;
+  background:linear-gradient(180deg,#e7fbe8,#bef0c2);box-shadow:0 2px 0 #5db36d;transition:transform .08s,box-shadow .08s}
+.voice-cue:active{transform:translateY(2px);box-shadow:0 1px 0 #5db36d}
+.voice-cue.off{background:linear-gradient(180deg,#f5efe4,#e4dac8);color:#7b6650;box-shadow:0 2px 0 #bfb19c}
+.voice-cue svg{width:14px;height:14px;flex:0 0 auto}
+.voice-cue .vc-bars{display:inline-flex;align-items:flex-end;gap:1.5px;height:11px}
+.voice-cue .vc-bars i{display:block;width:2.5px;height:3px;border-radius:99px;background:#2d8d4e;transition:height .08s}
 .voice-cue.off .vc-bars{display:none}
-.voice-chip-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;flex:0 0 auto}
+.voice-chip-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;flex:0 0 auto}
 
-@media (max-height:420px){.hint{padding:6px 14px}.bobo{width:40px;height:38px}.voice-cue{min-height:38px;padding:4px 11px}}
+@media (max-width:520px){.app{padding:4px 6px 4px;gap:4px}.badge{padding:2px 9px;font-size:12.5px}.voice-cue{min-height:26px;padding:2px 8px;font-size:11px;gap:3px}.dock{min-height:24px;gap:6px}.bobo{width:24px;height:22px}.hint{padding:2px 9px;font-size:11.5px}}
+@media (max-height:420px){.hint{padding:2px 10px}.bobo{width:24px;height:22px}.voice-cue{min-height:26px;padding:2px 8px}}
 @media (prefers-reduced-motion:reduce){.cloud,.bobo{animation:none}}
 </style>
 <style>
-  .lab-shell{width:100%;max-width:960px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(6px,1.2vh,12px);align-items:stretch;justify-content:center}
-  .lab-canvas-wrap{position:relative;flex:1 1 auto;min-height:220px;border-radius:28px;overflow:hidden;border:4px solid #fff;background:linear-gradient(180deg,#cfefff 0%,#f7fcff 64%,#90da7a 64%,#6dc464 100%);box-shadow:0 8px 0 var(--shadow),0 14px 24px rgba(80,55,25,.12);touch-action:none}
+  .lab-shell{width:100%;max-width:1200px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,.8vh,8px);align-items:stretch;justify-content:center}
+  .lab-canvas-wrap{position:relative;flex:1 1 auto;min-height:220px;border-radius:22px;overflow:hidden;border:3px solid #fff;background:linear-gradient(180deg,#cfefff 0%,#f7fcff 64%,#90da7a 64%,#6dc464 100%);box-shadow:0 5px 0 var(--shadow),0 10px 20px rgba(80,55,25,.12);touch-action:none}
   .lab-canvas-wrap.ocean-bg{background:linear-gradient(180deg,#e4f6ff 0%,#fffaf0 100%)}
   .lab-canvas-wrap.space-bg{background:radial-gradient(circle at 75% 24%,#3c4496 0%,#1d2152 60%,#121536 100%)}
   .lab-canvas-wrap.warm-bg{background:linear-gradient(180deg,#fff3d6 0%,#ffe5bf 100%)}
@@ -114,14 +115,15 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   .lab-pill.now{background:#ff943b;color:#fff}
   .lab-pill.done{background:#5ec46c;color:#fff}
   .lab-stat{background:rgba(255,255,255,.92);border-radius:999px;padding:4px 12px;font-size:clamp(12px,1.8vh,15px);font-weight:800;color:#b85a14;box-shadow:0 3px 0 rgba(0,0,0,.08)}
-  .lab-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:2px 2px}
-  .lab-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .lbtn{border:0;border-radius:22px;padding:clamp(7px,1.2vh,11px) clamp(12px,1.8vw,18px);font-family:inherit;font-size:clamp(14px,2.2vh,18px);font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(180deg,#ffae52,#ff852e);box-shadow:0 5px 0 #cc6016;transition:transform .1s,box-shadow .1s}
-  .lbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #cc6016}
-  .lbtn.blue{background:linear-gradient(180deg,#70caf5,#44a8de);box-shadow:0 5px 0 #2b7fad}
-  .lbtn.green{background:linear-gradient(180deg,#82dd86,#52ba5b);box-shadow:0 5px 0 #368b3e}
-  .lbtn.purple{background:linear-gradient(180deg,#b092f8,#845be3);box-shadow:0 5px 0 #623eb8}
-  .lbtn.soft{background:#fff4dd;color:#593a1d;box-shadow:0 4px 0 #dfc292}
+  .lab-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;padding:1px 0}
+  .lab-actions{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-width:0;flex:1 1 auto}
+  .lbtn{border:0;border-radius:16px;padding:clamp(5px,.8vh,8px) clamp(9px,1.3vw,14px);font-family:inherit;font-size:clamp(12px,1.7vh,15px);font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(180deg,#ffae52,#ff852e);box-shadow:0 3px 0 #cc6016;transition:transform .1s,box-shadow .1s;white-space:nowrap}
+  .lbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #cc6016}
+  .lbtn.blue{background:linear-gradient(180deg,#70caf5,#44a8de);box-shadow:0 3px 0 #2b7fad}
+  .lbtn.green{background:linear-gradient(180deg,#82dd86,#52ba5b);box-shadow:0 3px 0 #368b3e}
+  .lbtn.purple{background:linear-gradient(180deg,#b092f8,#845be3);box-shadow:0 3px 0 #623eb8}
+  .lbtn.soft{background:#fff4dd;color:#593a1d;box-shadow:0 3px 0 #dfc292}
+  body.phys-mode .dock{min-height:0;height:0;overflow:hidden;margin:-4px 0 0;opacity:0;pointer-events:none}
   .lbtn:disabled{opacity:.42;cursor:not-allowed}
   .lbtn.glow{animation:lbtnPulse 1.2s ease-in-out infinite}
   @keyframes lbtnPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
@@ -162,28 +164,28 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     .fs-tray-col{border-left:0;border-top:2px dashed #ead0a1}
   }
 
-  /* ==================== G3-G5 小学物理与电路动手实验台样式（#853） ==================== */
-  .phys-root{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;padding:8px 10px;background:linear-gradient(180deg,#eef8ff 0%,#fffaf0 100%);overflow:hidden}
-  .phys-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:0 0 auto;flex-wrap:nowrap}
-  .phys-prompt{flex:1 1 auto;min-width:0;background:rgba(255,255,255,.94);border:2px solid #f2cf8d;border-radius:14px;padding:5px 10px;font-size:clamp(12px,1.75vh,15px);font-weight:800;color:#4a3423;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  .phys-meta{display:flex;align-items:center;gap:5px;flex:0 0 auto}
-  .phys-chip{background:#fff;border:2px solid #e7d1a5;border-radius:999px;padding:3px 9px;font-size:clamp(11px,1.5vh,13px);font-weight:800;color:#8c541a;white-space:nowrap}
+  /* ==================== G3-G5 小学物理与电路动手实验台样式（#853 / #960 主体放大） ==================== */
+  .phys-root{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:linear-gradient(180deg,#eef8ff 0%,#fffaf0 100%);overflow:hidden}
+  .phys-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto;flex-wrap:nowrap}
+  .phys-prompt{flex:1 1 auto;min-width:0;background:rgba(255,255,255,.96);border:2px solid #f2cf8d;border-radius:14px;padding:7px 12px;font-size:clamp(15px,2.25vh,19px);font-weight:800;color:#4a3423;line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .phys-meta{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+  .phys-chip{background:#fff;border:2px solid #e7d1a5;border-radius:999px;padding:4px 10px;font-size:clamp(12px,1.65vh,14px);font-weight:800;color:#8c541a;white-space:nowrap}
   .phys-chip.ok{background:#e7faea;border-color:#5ec46c;color:#1f7a32}
   .phys-chip.warn{background:#ffe9e9;border-color:#ff6b6b;color:#c02828}
-  .phys-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1.38fr 1fr;gap:8px;overflow:hidden}
-  .phys-stage{position:relative;min-height:0;border-radius:20px;border:3px solid #fff;background:#fdfefe;box-shadow:inset 0 0 0 2px #d8ebf7,0 4px 10px rgba(45,75,110,.08);overflow:hidden;display:flex;flex-direction:column}
+  .phys-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1.45fr 1fr;gap:10px;overflow:hidden}
+  .phys-stage{position:relative;min-height:0;border-radius:18px;border:3px solid #fff;background:#fdfefe;box-shadow:inset 0 0 0 2px #d8ebf7,0 4px 10px rgba(45,75,110,.08);overflow:hidden;display:flex;flex-direction:column}
   .phys-svg{width:100%;height:100%;display:block;flex:1 1 auto;min-height:0}
-  .phys-alert{position:absolute;left:10px;right:10px;bottom:8px;z-index:6;padding:5px 10px;border-radius:12px;font-size:clamp(11px,1.6vh,13px);font-weight:800;text-align:center;background:rgba(255,248,232,.95);border:2px solid #f0c26b;color:#8a4d12;pointer-events:none}
+  .phys-alert{position:absolute;left:10px;right:10px;bottom:8px;z-index:6;padding:6px 12px;border-radius:12px;font-size:clamp(13px,1.8vh,15px);font-weight:800;text-align:center;background:rgba(255,248,232,.95);border:2px solid #f0c26b;color:#8a4d12;pointer-events:none}
   .phys-alert.danger{background:rgba(255,232,232,.97);border-color:#ff5252;color:#b81d1d}
   .phys-alert.ok{background:rgba(232,252,235,.96);border-color:#52ba5b;color:#1e7830}
-  .phys-panel{min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px;background:rgba(255,252,244,.94);border:2px solid #edd6aa;border-radius:20px;padding:8px 10px;overflow-y:auto;overflow-x:hidden}
-  .phys-ctrl-box{display:flex;flex-direction:column;gap:5px;flex:0 0 auto}
+  .phys-panel{min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:rgba(255,252,244,.95);border:2px solid #edd6aa;border-radius:18px;padding:10px 12px;overflow-y:auto;overflow-x:hidden}
+  .phys-ctrl-box{display:flex;flex-direction:column;gap:7px;flex:0 0 auto}
   .phys-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
-  .phys-lbl{font-size:clamp(11px,1.55vh,13px);font-weight:800;color:#6c4a26}
-  .phys-val{font-size:clamp(12px,1.65vh,14px);font-weight:900;color:#d66618;background:#fff4df;padding:2px 8px;border-radius:999px}
-  .phys-range{width:100%;accent-color:#ff8c3a;cursor:pointer;height:22px;margin:0}
-  .phys-btn-grid{display:flex;flex-wrap:wrap;gap:5px}
-  .pbtn{border:2px solid #e6cb99;border-radius:12px;background:#fffdf8;color:#593a1d;padding:5px 9px;font-family:inherit;font-size:clamp(11px,1.55vh,13px);font-weight:800;cursor:pointer;transition:all .15s;line-height:1.15}
+  .phys-lbl{font-size:clamp(13px,1.8vh,15px);font-weight:800;color:#6c4a26}
+  .phys-val{font-size:clamp(13px,1.85vh,15px);font-weight:900;color:#d66618;background:#fff4df;padding:2px 9px;border-radius:999px}
+  .phys-range{width:100%;accent-color:#ff8c3a;cursor:pointer;height:24px;margin:0}
+  .phys-btn-grid{display:flex;flex-wrap:wrap;gap:7px}
+  .pbtn{border:2px solid #e6cb99;border-radius:12px;background:#fffdf8;color:#593a1d;padding:7px 12px;font-family:inherit;font-size:clamp(13px,1.8vh,15.5px);font-weight:800;cursor:pointer;transition:all .15s;line-height:1.2}
   .pbtn.on{background:#ff943b;border-color:#d46714;color:#fff;box-shadow:0 2px 0 #b8530b}
   .pbtn.blue.on{background:#46aae0;border-color:#267cab;color:#fff}
   .pbtn.green.on{background:#52ba5b;border-color:#328c3b;color:#fff}
@@ -191,26 +193,37 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   .pbtn.tested-cond{background:#e7faea;border-color:#52ba5b;color:#1e7a2f}
   .pbtn.tested-ins{background:#f2f4f8;border-color:#9aa7b8;color:#556275}
   .pbtn:disabled{opacity:.45;cursor:not-allowed}
-  .phys-quiz{border-top:2px dashed #ead2a5;padding-top:6px;display:flex;flex-direction:column;gap:5px;flex:0 0 auto}
-  .phys-quiz-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:clamp(11px,1.5vh,13px);font-weight:800;color:#8c541a}
-  .phys-choices{display:grid;grid-template-columns:1fr;gap:5px}
-  .phys-choice{border:2px solid #e7cba0;border-radius:13px;background:#fff;color:#4a3423;padding:6px 10px;text-align:left;font-family:inherit;font-size:clamp(12px,1.6vh,14px);font-weight:800;cursor:pointer;box-shadow:0 3px 0 #e2c693;transition:all .15s;line-height:1.25}
+  .phys-quiz{border-top:2px dashed #ead2a5;padding-top:8px;display:flex;flex-direction:column;gap:7px;flex:0 0 auto}
+  .phys-quiz-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:clamp(12.5px,1.7vh,14.5px);font-weight:800;color:#8c541a}
+  .phys-choices{display:grid;grid-template-columns:1fr;gap:7px}
+  .phys-choice{border:2px solid #e7cba0;border-radius:13px;background:#fff;color:#4a3423;padding:9px 12px;text-align:left;font-family:inherit;font-size:clamp(14px,1.95vh,17px);font-weight:800;cursor:pointer;box-shadow:0 3px 0 #e2c693;transition:all .15s;line-height:1.3}
   .phys-choice:disabled{opacity:.46;cursor:not-allowed;box-shadow:none}
   .phys-choice.ok{background:#e6faea;border-color:#4ab856;color:#1c752b;box-shadow:0 3px 0 #399644}
   .phys-choice.bad{background:#ffecec;border-color:#ff6b6b;color:#b82424}
   .phys-choice.hint-glow{border-color:#ff943b;box-shadow:0 0 0 3px rgba(255,148,59,.35)}
   @media (max-width:720px), (orientation:portrait){
-    .phys-root{padding:5px 6px;gap:4px}
-    .phys-prompt{font-size:11.5px;padding:3px 7px;-webkit-line-clamp:2}
-    .phys-body{grid-template-columns:1fr;grid-template-rows:0.92fr 1.24fr;gap:5px}
-    .phys-alert{position:static;margin:0 6px 4px;padding:3px 8px;font-size:10.5px;border-radius:8px;flex:0 0 auto}
-    .phys-panel{padding:6px 8px;gap:5px;justify-content:flex-start}
-    .phys-ctrl-box{gap:4px}
-    .phys-lbl{font-size:11px}
-    .pbtn{padding:4px 7px;font-size:11px}
-    .phys-quiz{padding-top:4px;gap:4px}
-    .phys-choice{padding:4px 8px;font-size:11.5px;line-height:1.2}
-    .phys-choices{gap:3px}
+    .lab-bar{gap:4px}
+    .lab-actions{gap:4px}
+    .lbtn{padding:4px 8px;font-size:12px;border-radius:12px;box-shadow:0 2px 0 #cc6016}
+    .phys-root{padding:6px 7px;gap:6px}
+    .phys-top{flex-wrap:wrap;gap:4px}
+    .phys-prompt{flex:1 1 100%;font-size:clamp(14.5px,2.1vh,17px);padding:6px 10px;line-height:1.35;-webkit-line-clamp:3}
+    .phys-meta{width:100%;justify-content:flex-end}
+    .phys-chip{padding:2px 9px;font-size:12px}
+    .phys-body{grid-template-columns:1fr;grid-template-rows:minmax(200px,1.12fr) minmax(0,1fr);gap:6px}
+    .phys-alert{position:static;margin:0 6px 5px;padding:4px 8px;font-size:clamp(12px,1.65vh,14px);border-radius:9px;flex:0 0 auto}
+    .phys-panel{padding:7px 9px;gap:6px;justify-content:flex-start}
+    .phys-ctrl-box{gap:5px}
+    .phys-lbl{font-size:clamp(13px,1.75vh,15px)}
+    .pbtn{padding:6px 10px;font-size:clamp(13px,1.75vh,15px)}
+    .phys-quiz{padding-top:6px;gap:5px}
+    .phys-quiz-hd{font-size:clamp(12px,1.65vh,14px)}
+    .phys-choice{padding:7px 10px;font-size:clamp(13.5px,1.85vh,16px);line-height:1.28}
+    .phys-choices{gap:5px}
+  }
+  @media (max-width:440px){
+    .lbtn{padding:4px 6px;font-size:11px}
+    .phys-body{grid-template-rows:minmax(188px,1.08fr) minmax(0,1fr)}
   }
 </style>
 </head>
@@ -2692,7 +2705,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           rState.candle = false;
           rState.ice = false;
           var svg4 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-          svg4.setAttribute("viewBox", "0 0 520 320");
+          svg4.setAttribute("viewBox", "0 0 520 268");
           svg4.setAttribute("class", "phys-svg");
           stage.append(svg4, alertEl);
           var bCandle = Kit.h("button", { type: "button", class: "pbtn", testid: "conv-heat-btn", text: "🕯️ 点燃热源蜡烛" });
@@ -2700,17 +2713,23 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           ctrlBox.append(Kit.h("div", { class: "phys-lbl", text: "控制热源与冷源，观察玻璃风箱内的气流循环：" }), Kit.h("div", { class: "phys-btn-grid" }, [bCandle, bIce]));
           function drawConv() {
             var side = r.heat_side || "left";
-            var hx = side === "right" ? 360 : 150;
-            var cx = side === "right" ? 150 : 360;
+            var hx = side === "right" ? 412 : 108;
+            var cx = side === "right" ? 108 : 412;
             var active = rState.candle && rState.ice;
+            var dirSign = cx > hx ? 1 : -1;
             var arrows = active
-              ? '<path d="M' + hx + ' 200 L' + hx + ' 105 L' + cx + ' 105" fill="none" stroke="#ff6b45" stroke-width="6" stroke-dasharray="10 6"/><path d="M' + cx + ' 115 L' + cx + ' 215 L' + hx + ' 215" fill="none" stroke="#3aa2e8" stroke-width="6" stroke-dasharray="10 6"/><text x="260" y="92" text-anchor="middle" font-size="14" font-weight="bold" fill="#d44522">热空气变轻上升 →</text><text x="260" y="238" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e75ad">← 冷空气较重下沉补充</text>'
-              : '<text x="260" y="166" text-anchor="middle" font-size="16" font-weight="bold" fill="#7c8a99">开启热源与冷源观察空气对流循环</text>';
+              ? '<path d="M' + hx + ' 174 L' + hx + ' 58 L' + (cx - dirSign * 52) + ' 58" fill="none" stroke="#ff5d38" stroke-width="7" stroke-dasharray="12 7" stroke-linecap="round"/>' +
+                '<polygon points="' + (cx - dirSign * 58) + ',46 ' + (cx - dirSign * 38) + ',58 ' + (cx - dirSign * 58) + ',70" fill="#ff5d38"/>' +
+                '<path d="M' + cx + ' 88 L' + cx + ' 212 L' + (hx + dirSign * 36) + ' 212" fill="none" stroke="#2c98e3" stroke-width="7" stroke-dasharray="12 7" stroke-linecap="round"/>' +
+                '<polygon points="' + (hx + dirSign * 42) + ',200 ' + (hx + dirSign * 22) + ',212 ' + (hx + dirSign * 42) + ',224" fill="#2c98e3"/>' +
+                '<text x="260" y="42" text-anchor="middle" font-size="18" font-weight="bold" fill="#cf3c18">热空气变轻上升 ' + (dirSign > 0 ? "→" : "←") + '</text>' +
+                '<text x="260" y="242" text-anchor="middle" font-size="18" font-weight="bold" fill="#176ea6">' + (dirSign > 0 ? "← " : "→ ") + '冷空气较重下沉补充</text>'
+              : '<text x="260" y="142" text-anchor="middle" font-size="19" font-weight="bold" fill="#637487">开启热源与冷源，观察空气对流循环</text>';
             svg4.innerHTML =
-              '<rect x="76" y="64" width="368" height="196" rx="18" fill="#f7fcff" stroke="#6aa9cc" stroke-width="5"/>' +
-              '<rect x="' + (hx - 14) + '" y="218" width="28" height="36" rx="4" fill="#fff2cc" stroke="#c98b2c" stroke-width="3"/>' +
-              (rState.candle ? '<path d="M' + (hx - 10) + ' 218 Q' + hx + ' 186 ' + (hx + 10) + ' 218 Z" fill="#ff7b29"/>' : '') +
-              (rState.ice ? '<rect x="' + (cx - 26) + '" y="80" width="52" height="30" rx="8" fill="#bce8ff" stroke="#4da6d9" stroke-width="3"/><text x="' + cx + '" y="100" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e5c82">冰袋</text>' : '') +
+              '<rect x="18" y="12" width="484" height="244" rx="20" fill="#f7fcff" stroke="#5ba0c7" stroke-width="5"/>' +
+              '<rect x="' + (hx - 18) + '" y="206" width="36" height="44" rx="6" fill="#fff2cc" stroke="#c98b2c" stroke-width="3.5"/>' +
+              (rState.candle ? '<path d="M' + (hx - 14) + ' 206 Q' + hx + ' 164 ' + (hx + 14) + ' 206 Z" fill="#ff7324"/><path d="M' + (hx - 7) + ' 206 Q' + hx + ' 182 ' + (hx + 7) + ' 206 Z" fill="#ffe169"/>' : '') +
+              (rState.ice ? '<rect x="' + (cx - 34) + '" y="36" width="68" height="38" rx="10" fill="#bce8ff" stroke="#3c98cf" stroke-width="3.5"/><text x="' + cx + '" y="61" text-anchor="middle" font-size="16" font-weight="bold" fill="#175275">冰袋</text>' : '') +
               arrows;
             if (active) unlockQuiz("热空气上升、冷空气下沉补充形成风！请选出实验结论！");
           }
@@ -4398,9 +4417,11 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     main.appendChild(Kit.h("div", { class: "lab-shell" }, [wrap, bar]));
 
     if (PHYSICS_LABS[cfg.lab] || LIFE_EARTH_LABS[cfg.lab]) {
+      document.body.classList.add("phys-mode");
       mountPhysicsLab(wrap, actions);
       stepTotal = Math.max(1, cfg.rounds.length || LAB_META[cfg.lab].steps);
     } else {
+      document.body.classList.remove("phys-mode");
       if (cfg.lab === "rain_cycle") mountRainCycle(wrap, actions);
       else if (cfg.lab === "float_sink") mountFloatSink(wrap, actions);
       else if (cfg.lab === "color_mix") mountColorMix(wrap, actions);

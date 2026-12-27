@@ -6,10 +6,10 @@
 <title>查字典小侦探与词语成语擂台（idiom_vocab_arena）</title>
 <!--@kit-css-->
 <style>
-  .iva-shell{width:100%;max-width:960px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,.8vh,8px);align-items:stretch;justify-content:center}
-  .iva-prompt{flex:0 0 auto;background:rgba(255,251,240,.96);border-radius:18px;padding:clamp(5px,.8vh,9px) clamp(10px,1.8vw,18px);
-    font-size:clamp(14px,2.2vh,19px);font-weight:800;line-height:1.32;color:#3b2d1f;text-align:center;
-    box-shadow:0 4px 0 rgba(145,108,65,.22);border:2px solid #e3cfab}
+  .iva-shell{width:100%;max-width:1140px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,.8vh,8px);align-items:stretch;justify-content:center}
+  .iva-prompt{flex:0 0 auto;background:rgba(255,251,240,.96);border-radius:16px;padding:clamp(5px,.8vh,9px) clamp(10px,1.8vw,18px);
+    font-size:clamp(15px,2.25vh,20px);font-weight:800;line-height:1.32;color:#3b2d1f;text-align:center;
+    box-shadow:0 3px 0 rgba(145,108,65,.22);border:2px solid #e3cfab}
   body[data-theme="night"] .iva-prompt{background:rgba(24,30,66,.84);color:#fff6dc;border-color:rgba(255,226,148,.38)}
 
   .iva-board{position:relative;flex:1 1 auto;min-height:155px;border-radius:24px;overflow-x:hidden;overflow-y:auto;
@@ -22,8 +22,10 @@
   .iva-board.mode-arena{background:linear-gradient(180deg,#fff7ed 0%,#f8ead6 100%);border-color:#e2b886}
   body[data-theme="night"] .iva-board{background:linear-gradient(180deg,#242f61 0%,#333a78 100%);border-color:rgba(255,228,158,.42);color:#fff8e6}
 
-  .iva-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-  .iva-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;flex:1 1 auto}
+  .iva-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap}
+  .iva-actions{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;justify-content:flex-start;flex:1 1 auto;min-width:0}
+  .iva-bar .ibtn{min-height:32px;padding:4px 10px;font-size:clamp(12px,1.7vh,14.5px);border-radius:13px;box-shadow:0 2px 0 #892519}
+  @media (max-width:440px){.iva-bar{gap:4px}.iva-actions{gap:4px}.iva-bar .ibtn{min-height:28px;padding:3px 8px;font-size:11.5px;min-width:0}}
 
   .ibtn{border:0;border-radius:18px;min-height:44px;min-width:46px;padding:6px clamp(11px,1.8vw,18px);cursor:pointer;font-family:inherit;
     font-size:clamp(14px,2vh,17px);font-weight:800;color:#fff;background:linear-gradient(180deg,#d85a47,#b93b2a);

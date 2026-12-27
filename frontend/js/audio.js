@@ -371,7 +371,7 @@ export class SubtitleTrack {
   }
 
   clearSubtitle(r = "clear") {
-    this.state.text = ""; this.state.source = "none";
+    this.state.text = ""; this.state.source = "none"; this.state.last = null;
     if (this.textEl) this.textEl.textContent = "";
     console.info("[kids-island][subtitle] cleared", { reason: String(r || "") });
   }
@@ -480,12 +480,12 @@ export class SubtitleTrack {
         audio.volume = 0.9;
         this.audioEl = audio;
         this.state.mode = "audio";
-        this.state.source = "audio_file";
+        if (!this.state.agentSayOnly) this.state.source = "audio_file";
         audio.onplaying = () => {
           if (token !== this.token) return;
           this.state.audioPlays += 1;
           this.state.mode = "audio";
-          this.state.source = "audio_file";
+          if (!this.state.agentSayOnly) this.state.source = "audio_file";
           this.state.ttsBackend = "audio_file";
           this.state.ttsError = "";
           this.setStatus("正在播放课程语音", false, "local-speaking");
@@ -602,7 +602,7 @@ export class SubtitleTrack {
 
     this._teardownPlaybackOnly();
     this._activeArbiterToken = arbiterToken;
-    this.state.source = sourceTag;
+    if (!this.state.agentSayOnly) this.state.source = sourceTag;
     this.state.demoCalls += 1;
     if (essentialPrompt) this.state.essentialCalls += 1;
     // 盲听模式与通话 Agent Say 独占态严禁把本地示范正文覆写入底部字幕（#702/#950）
@@ -696,7 +696,7 @@ export class SubtitleTrack {
 
   _fallbackTts(text, token, { statusLabel = null, sourceTag = null, lang = "zh-CN", arbiterToken = 0 } = {}) {
     this.state.mode = "tts";
-    this.state.source = sourceTag || (statusLabel ? "user_demo" : "tts");
+    if (!this.state.agentSayOnly) this.state.source = sourceTag || (statusLabel ? "user_demo" : "tts");
     this.state.ttsCalls += 1;
     const isEn = /^en/i.test(lang || "");
     const webTtsOk = hasWebSpeechSynthesis();
@@ -891,6 +891,7 @@ export class SubtitleTrack {
 
   replay({ onStart, onEnd } = {}) {
     if (!this.state.last || this.state.videoPlaying) return false;
+    if (this.state.agentSayOnly && this.state.source !== "agent_say") return false;
     return this.speakUserDemo(this.state.last, { userInitiated: true, onStart, onEnd });
   }
 

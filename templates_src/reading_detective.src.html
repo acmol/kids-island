@@ -150,8 +150,10 @@
     font-size:clamp(12px,1.7vh,14px);line-height:1.42;color:#1a4b2f;font-weight:800;text-align:left}
   body[data-theme="night"] .rd-note{background:rgba(110,210,150,.18);color:#defae8}
 
-  .rd-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
-  .rd-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;flex:1 1 auto}
+  .rd-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:nowrap}
+  .rd-actions{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;justify-content:flex-start;flex:1 1 auto;min-width:0}
+  .rd-bar .rbtn{min-height:30px;padding:3px 9px;font-size:clamp(11.5px,1.6vh,14px);border-radius:12px}
+  @media (max-width:440px){.rd-bar{gap:4px}.rd-actions{gap:4px}.rd-bar .rbtn{min-height:28px;padding:3px 6px;font-size:11px;min-width:0}}
 
   @media (max-width:520px){
     .rd-board{padding:6px;gap:5px}

@@ -81,8 +81,10 @@
     font-size:clamp(12px,1.75vh,14px);line-height:1.4;color:#1e4d32;font-weight:800;text-align:left}
   body[data-theme="night"] .wpa-note{background:rgba(110,210,150,.18);color:#defae8}
 
-  .wpa-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
-  .wpa-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;flex:1 1 auto}
+  .wpa-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:nowrap}
+  .wpa-actions{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;justify-content:flex-start;flex:1 1 auto;min-width:0}
+  .wpa-bar .wbtn{min-height:30px;padding:3px 9px;font-size:clamp(11.5px,1.6vh,14px);border-radius:12px}
+  @media (max-width:440px){.wpa-bar{gap:4px}.wpa-actions{gap:4px}.wpa-bar .wbtn{min-height:28px;padding:3px 6px;font-size:11px;min-width:0}}
 
   /* 排队槽位 */
   .q-line{display:flex;align-items:flex-end;justify-content:center;gap:clamp(3px,.8vw,7px);flex-wrap:wrap;width:100%;padding:4px 2px}

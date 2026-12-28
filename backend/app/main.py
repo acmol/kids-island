@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import auth, daily_quest, hanzi_bank, learning_memory, scoring, star_policy
+from . import auth, daily_quest, hanzi_bank, learning_memory, learning_prefs, scoring, star_policy
 from .agent_bridge import FrontendBridgeHub
 from .ai import AIProvider, make_provider
 from .bridge import StateBridge, serialized_size
@@ -727,7 +727,90 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "learning_memory": learning_memory.get_learning_memory(
                 conn, row, mem_dir, now=now, section="full", include_revisions=True
             ),
+            "learning_preferences": learning_prefs.get_profile_preferences(conn, pid, courses=app.state.courses),
         }
+
+    @app.get("/api/parent/profiles/{pid}/learning-preferences", tags=["parent"])
+    def parent_get_learning_preferences(pid: int, owner: Parent, conn: Db):
+        own_profile(conn, owner, pid)
+        return learning_prefs.get_profile_preferences(conn, pid, courses=app.state.courses)
+
+    @app.put("/api/parent/profiles/{pid}/learning-preferences", tags=["parent"])
+    def parent_set_learning_preferences(
+        pid: int,
+        body: learning_prefs.LearningPreferencesUpdateBody,
+        request: Request,
+        owner: Parent,
+        conn: Db,
+    ):
+        row = own_profile(conn, owner, pid)
+        today, now_s = day_now()
+        try:
+            updated = learning_prefs.set_profile_preferences(
+                conn,
+                pid,
+                body.modes,
+                now=now_s,
+                reset_default=body.reset_default,
+                courses=app.state.courses,
+            )
+        except ValueError as e:
+            msg = str(e)
+            if msg == "at_least_one_open_category":
+                raise HTTPException(
+                    400,
+                    detail={
+                        "error": "at_least_one_open_category",
+                        "message": "至少需要保留 1 个开放课程类别，防止孩子没有课程可玩",
+                    },
+                )
+            raise HTTPException(422, detail={"error": "invalid_learning_preferences", "message": msg})
+
+        quest_refreshed = daily_quest.reconcile_daily_quest_with_prefs(
+            conn,
+            row,
+            app.state.courses,
+            today,
+            now_s,
+            force_refresh_uncompleted=True,
+        )
+        app.state.state_bridge.record_action(
+            pid,
+            {
+                "action": "parent.learning_prefs_updated",
+                "prioritized": updated["prioritized"],
+                "blocked": updated["blocked"],
+                "reset_default": body.reset_default,
+            },
+            now=app.state.clock().timestamp(),
+        )
+        app.state.bridge.push_agent_event(
+            pid,
+            "parent.learning_prefs_updated",
+            (
+                f"家长更新学习方向：重点多推={','.join(updated['prioritized_names']) or '无'}；"
+                f"完全屏蔽={','.join(updated['blocked_names']) or '无'}"
+            ),
+            {
+                "prioritized": updated["prioritized"],
+                "blocked": updated["blocked"],
+                "reset_default": body.reset_default,
+            },
+        )
+        log.info(
+            "parent learning prefs saved profile=%s prioritized=%s blocked=%s quest_refreshed=%s",
+            pid,
+            updated["prioritized"],
+            updated["blocked"],
+            quest_refreshed,
+        )
+        return {**updated, "daily_quest_refreshed": quest_refreshed}
+
+    @app.get("/api/profiles/{pid}/learning-preferences", tags=["profiles"])
+    def get_profile_learning_preferences(pid: int, owner: Owner, conn: Db):
+        """孩子端只读查询当前档案的课程方向偏好（用于前端目录过滤与提示，不含家长敏感信息）。"""
+        own_profile(conn, owner, pid)
+        return learning_prefs.get_profile_preferences(conn, pid, courses=app.state.courses)
 
     @app.post("/api/parent/profiles/{pid}/sunday-tasks/{week}", tags=["parent"])
     def toggle_sunday_task(pid: int, week: int, body: SundayTaskBody, owner: Parent, conn: Db):
@@ -896,15 +979,72 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         base = (settings.supai_platform_url or "").strip().rstrip("/")
         return bool(base and (base.startswith("http://") or base.startswith("https://")))
 
+    def _optional_profile_prefs(
+        conn: sqlite3.Connection,
+        request: Request,
+        profile_id: int | None,
+    ) -> dict[str, Any] | None:
+        if profile_id is None:
+            return None
+        owner = try_owner(request)
+        if not owner:
+            return None
+        row = conn.execute("SELECT id FROM profiles WHERE id=? AND owner_id=?", (profile_id, owner)).fetchone()
+        if row is None:
+            return None
+        return learning_prefs.get_profile_preferences(conn, profile_id)
+
     @app.get("/api/courses", tags=["courses"])
-    def list_courses():
+    def list_courses(
+        request: Request,
+        conn: Db,
+        profile_id: int | None = Query(default=None, ge=1),
+    ):
         cs: CourseStore = app.state.courses
-        return {"packs": [{"pack_id": lp.pack.pack_id, "title": lp.pack.title, "description": lp.pack.description,
-                           "weeks": len(lp.pack.weeks), "lessons": len(lp.lessons),
-                           "domains": [d.model_dump() for d in lp.pack.domains],
-                           "outfits": [o.model_dump() for o in lp.pack.outfits]} for lp in cs.packs()],
-                "invalid": cs.invalid,
-                "platform_tts_configured": _platform_tts_configured()}
+        prefs = _optional_profile_prefs(conn, request, profile_id)
+        blocked_set = set((prefs or {}).get("blocked") or ())
+        packs_out = []
+        for lp in cs.packs():
+            if prefs and blocked_set:
+                kept_lessons = 0
+                kept_weeks = 0
+                used_domains: set[str] = set()
+                for w in lp.pack.weeks:
+                    w_kept = 0
+                    for les in w.lessons:
+                        cid = learning_prefs.resolve_lesson_category(les, pack_id=lp.pack.pack_id)
+                        if cid not in blocked_set:
+                            w_kept += 1
+                            used_domains.add(les.domain)
+                    if w_kept > 0:
+                        kept_weeks += 1
+                        kept_lessons += w_kept
+                doms = [d.model_dump() for d in lp.pack.domains if d.id in used_domains]
+            else:
+                kept_weeks = len(lp.pack.weeks)
+                kept_lessons = len(lp.lessons)
+                doms = [d.model_dump() for d in lp.pack.domains]
+            packs_out.append({
+                "pack_id": lp.pack.pack_id,
+                "title": lp.pack.title,
+                "description": lp.pack.description,
+                "weeks": kept_weeks,
+                "lessons": kept_lessons,
+                "domains": doms,
+                "outfits": [o.model_dump() for o in lp.pack.outfits],
+            })
+        resp: dict[str, Any] = {
+            "packs": packs_out,
+            "invalid": cs.invalid,
+            "platform_tts_configured": _platform_tts_configured(),
+        }
+        if prefs is not None:
+            resp["learning_preferences"] = {
+                "prioritized": prefs["prioritized"],
+                "blocked": prefs["blocked"],
+                "hanzi_curriculum_blocked": learning_prefs.is_category_blocked("literacy", prefs),
+            }
+        return resp
 
     def _pack_or_404(pack_id: str):
         lp = app.state.courses.get(pack_id)
@@ -918,6 +1058,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         request: Request,
         conn: Db,
         view: str = Query(default="full"),
+        profile_id: int | None = Query(default=None, ge=1),
     ):
         if view not in ("full", "summary"):
             raise HTTPException(422, "不支持的 view 参数，仅支持 full 或 summary")
@@ -950,8 +1091,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                         out["by_domain"].setdefault(les.domain, []).append(les.id)
                 for wk, items in sorted(by_week.items()):
                     out["weeks"].append({"week": wk, "title": "波波现场定制关", "stage": "AI", "lessons": items})
+        prefs = _optional_profile_prefs(conn, request, profile_id)
+        if prefs is not None:
+            out = learning_prefs.filter_catalog_by_prefs(out, prefs)
         raw_bytes = json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        etag = f'"cat-{hashlib.sha256((f"{pack_id}|{view}|{owner or ""}|").encode("utf-8") + raw_bytes).hexdigest()[:24]}"'
+        etag = f'"cat-{hashlib.sha256((f"{pack_id}|{view}|{owner or ""}|{profile_id or ""}|").encode("utf-8") + raw_bytes).hexdigest()[:24]}"'
         headers = {"ETag": etag, "Cache-Control": "private, max-age=60, must-revalidate", "Vary": "Accept-Encoding"}
         inm = (request.headers.get("if-none-match") or "").strip()
         if inm and (inm == etag or etag in {t.strip() for t in inm.split(",")}):
@@ -1068,11 +1212,22 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             raise HTTPException(404, "动态关卡不存在")
 
     @app.get("/api/courses/{pack_id}/lessons/{lesson_id}", tags=["courses"])
-    def course_lesson(pack_id: str, lesson_id: str):
+    def course_lesson(
+        pack_id: str,
+        lesson_id: str,
+        request: Request,
+        conn: Db,
+        profile_id: int | None = Query(default=None, ge=1),
+    ):
         lp = _pack_or_404(pack_id)
         if lesson_id not in lp.lessons:
             raise HTTPException(404, "课程不存在")
         les, week = lp.lessons[lesson_id]
+        prefs = _optional_profile_prefs(conn, request, profile_id)
+        if prefs is not None:
+            blocked, cid, cname = learning_prefs.is_lesson_blocked(les, prefs, pack_id=pack_id)
+            if blocked:
+                raise HTTPException(403, detail=learning_prefs.blocked_navigation_detail(cid, cname))
         order = next(i for w in lp.pack.weeks if w.week == week for i, x in enumerate(w.lessons) if x.id == lesson_id)
         detail = les.model_dump(exclude_none=True)
         return {**detail, **lesson_summary(lp, les, week, order), "stage": lesson_command(pack_id, les)}
@@ -1259,8 +1414,19 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     ):
         """按需返回幼儿园至五年级轻量目录索引（不含单字条目，gzip ~1.1KB），支持 ETag 条件缓存。"""
         owner = try_owner(request)
-        prog, known = _hanzi_progress_for_profile(conn, owner, profile_id)
-        out = hanzi_bank.index_with_progress(progress_map=prog, known_chars=known)
+        prefs = _optional_profile_prefs(conn, request, profile_id)
+        if prefs is not None and learning_prefs.is_category_blocked("literacy", prefs):
+            out = {
+                "pack_id": hanzi_bank.VIRTUAL_PACK_ID,
+                "blocked_by_parent": True,
+                "blocked_category": "literacy",
+                "total_unique_chars": 0,
+                "total_units": 0,
+                "grades": [],
+            }
+        else:
+            prog, known = _hanzi_progress_for_profile(conn, owner, profile_id)
+            out = hanzi_bank.index_with_progress(progress_map=prog, known_chars=known)
         raw_bytes = json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         etag = f'"hzidx-{hashlib.sha256(raw_bytes).hexdigest()[:24]}"'
         headers = {"ETag": etag, "Cache-Control": "private, max-age=60, must-revalidate", "Vary": "Accept-Encoding"}
@@ -1279,6 +1445,13 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     ):
         """按需拉取单个年级或单个学期的单元目录（不含单字完整词条与题干，保障弱网流畅）。"""
         owner = try_owner(request)
+        prefs = _optional_profile_prefs(conn, request, profile_id)
+        if prefs is not None and learning_prefs.is_category_blocked("literacy", prefs):
+            cat_info = load_knowledge_catalog().category_map.get("literacy")
+            raise HTTPException(
+                403,
+                detail=learning_prefs.blocked_navigation_detail("literacy", cat_info.name if cat_info else "识字与阅读"),
+            )
         prog, known = _hanzi_progress_for_profile(conn, owner, profile_id)
         out = hanzi_bank.get_grade_or_stage_units(grade_id, stage_id=stage_id, progress_map=prog, known_chars=known)
         if out is None:
@@ -1647,6 +1820,12 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                         )
                     pk, les, _ = dyn
                     is_dyn = True
+            # 防绕过直链拦截：家长完全屏蔽的课程类别禁止通过导航直接进入
+            prefs = learning_prefs.get_profile_preferences(conn, body.profile_id)
+            blocked, blk_cid, blk_cname = learning_prefs.is_lesson_blocked(les, prefs, pack_id=pk)
+            if blocked:
+                log.info("stage.navigate blocked by parent prefs profile=%s lesson=%s category=%s", body.profile_id, les.id, blk_cid)
+                raise HTTPException(403, detail=learning_prefs.blocked_navigation_detail(blk_cid, blk_cname))
             lesson_meta = {
                 "id": les.id, "title": les.title or les.id, "domain": les.domain,
                 "kind": les.kind, "template": les.template, "pack_id": pk,
@@ -2012,6 +2191,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "summary": stats_full.get("summary", {}),
             "weak_points": (stats_full.get("weak_points") or [])[:5],
             "daily_quest": daily_quest.compact_agent_summary(conn, row, app.state.courses, today, now_s),
+            "learning_preferences": learning_prefs.compact_agent_preferences(conn, pid),
             "playtime": playtime,
             "star_quota": {
                 "today_total_earned": quota["today_total_earned"],
@@ -2033,6 +2213,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     def agent_lessons(
         owner: Owner,
         conn: Db,
+        profile_id: int | None = Query(default=None),
         pack_id: str | None = Query(default=None),
         domain: str | None = Query(default=None),
         category: str | None = Query(default=None, max_length=40),
@@ -2042,7 +2223,14 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         q: str | None = Query(default=None, max_length=64),
         limit: int = Query(30, ge=1, le=100),
     ):
-        """供专属 Agent 快速检索可导航课程与模板列表（自动排除已下线课程，支持按类别/知识点/难度筛选）。"""
+        """供专属 Agent 快速检索可导航课程与模板列表（自动排除已下线与家长屏蔽类别课程，优先推荐重点多推方向）。"""
+        prefs: dict[str, Any] | None = None
+        try:
+            prow = resolve_agent_profile(conn, owner, profile_id)
+            prefs = learning_prefs.get_profile_preferences(conn, int(prow["id"]))
+        except HTTPException:
+            prefs = None
+
         def _meta_matches(les: Lesson) -> bool:
             if category:
                 if les.meta is None:
@@ -2068,6 +2256,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
                     if retired:
                         continue
+                    if prefs and learning_prefs.is_lesson_blocked(les, prefs, pack_id=lp.pack.pack_id)[0]:
+                        continue
                     if domain and les.domain != domain:
                         continue
                     if kind and les.kind != kind:
@@ -2077,42 +2267,54 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     meta_hay = " ".join((les.meta.tags if les.meta else []) + (les.meta.knowledge_points if les.meta else [])).lower()
                     if kw and kw not in (les.title or "").lower() and kw not in les.id.lower() and kw not in (les.template or "").lower() and kw not in meta_hay:
                         continue
-                    items.append(lesson_summary(lp, les, w.week, idx))
-                    if len(items) >= limit:
-                        return {"lessons": items, "templates": list_templates()["templates"]}
-        # 补充当前用户未下线的动态关卡
-        if len(items) < limit:
-            sql = "SELECT * FROM dynamic_lessons WHERE owner_id=?"
-            params: list[Any] = [owner]
-            if pack_id:
-                sql += " AND pack_id=?"
-                params.append(pack_id)
-            sql += " ORDER BY id DESC"
-            for idx, r in enumerate(conn.execute(sql, params).fetchall()):
-                pk, les, wk = row_to_dynamic_lesson(r)
-                retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
-                if retired:
-                    continue
-                if domain and les.domain != domain:
-                    continue
-                if kind and les.kind != kind:
-                    continue
-                if not _meta_matches(les):
-                    continue
-                meta_hay = " ".join((les.meta.tags if les.meta else []) + (les.meta.knowledge_points if les.meta else [])).lower()
-                if kw and kw not in (les.title or "").lower() and kw not in les.id.lower() and kw not in (les.template or "").lower() and kw not in meta_hay:
-                    continue
-                dyn_item: dict[str, Any] = {
-                    "id": les.id, "pack_id": pk, "title": les.title, "domain": les.domain,
-                    "kind": les.kind, "template": les.template, "week": wk, "order": idx,
-                    "placeholder": False, "asset_exists": True, "dynamic": True,
-                }
-                if les.meta is not None:
-                    dyn_item["meta"] = compact_meta(les.meta)
-                items.append(dyn_item)
-                if len(items) >= limit:
-                    break
-        return {"lessons": items, "templates": list_templates()["templates"]}
+                    s = lesson_summary(lp, les, w.week, idx)
+                    if prefs and learning_prefs.preference_priority_rank(les, prefs, pack_id=lp.pack.pack_id) == 0:
+                        s["prioritized"] = True
+                    items.append(s)
+        # 补充当前用户未下线且未屏蔽的动态关卡
+        sql = "SELECT * FROM dynamic_lessons WHERE owner_id=?"
+        params: list[Any] = [owner]
+        if pack_id:
+            sql += " AND pack_id=?"
+            params.append(pack_id)
+        sql += " ORDER BY id DESC"
+        for idx, r in enumerate(conn.execute(sql, params).fetchall()):
+            pk, les, wk = row_to_dynamic_lesson(r)
+            retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
+            if retired:
+                continue
+            if prefs and learning_prefs.is_lesson_blocked(les, prefs, pack_id=pk)[0]:
+                continue
+            if domain and les.domain != domain:
+                continue
+            if kind and les.kind != kind:
+                continue
+            if not _meta_matches(les):
+                continue
+            meta_hay = " ".join((les.meta.tags if les.meta else []) + (les.meta.knowledge_points if les.meta else [])).lower()
+            if kw and kw not in (les.title or "").lower() and kw not in les.id.lower() and kw not in (les.template or "").lower() and kw not in meta_hay:
+                continue
+            dyn_item: dict[str, Any] = {
+                "id": les.id, "pack_id": pk, "title": les.title, "domain": les.domain,
+                "kind": les.kind, "template": les.template, "week": wk, "order": idx,
+                "placeholder": False, "asset_exists": True, "dynamic": True,
+            }
+            if les.meta is not None:
+                dyn_item["meta"] = compact_meta(les.meta)
+            if prefs and learning_prefs.preference_priority_rank(les, prefs, pack_id=pk) == 0:
+                dyn_item["prioritized"] = True
+            items.append(dyn_item)
+        if prefs and prefs.get("prioritized"):
+            items = learning_prefs.filter_and_rank_recommendations(items, prefs)
+        out_resp: dict[str, Any] = {"lessons": items[:limit], "templates": list_templates()["templates"]}
+        if prefs is not None:
+            out_resp["learning_preferences"] = {
+                "prioritized": prefs["prioritized"],
+                "prioritized_names": prefs["prioritized_names"],
+                "blocked": prefs["blocked"],
+                "blocked_names": prefs["blocked_names"],
+            }
+        return out_resp
 
     def _find_lesson_for_agent_navigate(
         conn: sqlite3.Connection,
@@ -2122,6 +2324,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         kind: str | None = None,
         template: str | None = None,
         query: str | None = None,
+        prefs: dict[str, Any] | None = None,
     ) -> tuple[str, Lesson] | None:
         packs = [app.state.courses.get(pack_id)] if pack_id else sorted(
             app.state.courses.packs(),
@@ -2253,17 +2456,42 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 return False
             return True
 
+        def _pick_first(seq: list[tuple[str, Lesson]]) -> tuple[str, Lesson] | None:
+            if not seq:
+                return None
+            if prefs and prefs.get("blocked"):
+                open_seq = [
+                    it for it in seq
+                    if not learning_prefs.is_lesson_blocked(it[1], prefs, pack_id=it[0])[0]
+                ]
+                if open_seq:
+                    seq = open_seq
+                else:
+                    # 全部候选均被家长屏蔽：返回首个匹配，由下游 navigate() 明确抛出 403 category_blocked
+                    return seq[0]
+            if prefs and prefs.get("prioritized"):
+                seq = learning_prefs.filter_and_rank_recommendations(
+                    seq, prefs, lesson_getter=lambda x: x[1], pack_getter=lambda x: x[0]
+                )
+            return seq[0] if seq else None
+
         if alias_tpl and kw in query_template_aliases:
-            for pk, les in candidates:
-                if (not kind or les.kind == kind) and (not template or les.template == template) and les.template == alias_tpl:
-                    return pk, les
-        for pk, les in candidates:
-            if _match(les, use_alias=False):
-                return pk, les
+            alias_exact = [
+                (pk, les) for pk, les in candidates
+                if (not kind or les.kind == kind) and (not template or les.template == template) and les.template == alias_tpl
+            ]
+            picked = _pick_first(alias_exact)
+            if picked:
+                return picked
+        direct_hits = [(pk, les) for pk, les in candidates if _match(les, use_alias=False)]
+        picked = _pick_first(direct_hits)
+        if picked:
+            return picked
         if alias_tpl:
-            for pk, les in candidates:
-                if _match(les, use_alias=True):
-                    return pk, les
+            alias_hits = [(pk, les) for pk, les in candidates if _match(les, use_alias=True)]
+            picked = _pick_first(alias_hits)
+            if picked:
+                return picked
         return None
 
     @app.post("/api/agent/navigate", tags=["agent"])
@@ -2328,6 +2556,14 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     },
                 )
             if body.args is not None:
+                prefs = learning_prefs.get_profile_preferences(conn, pid)
+                tpl_cat = learning_prefs.resolve_template_category(req_template)
+                if tpl_cat and learning_prefs.is_category_blocked(tpl_cat, prefs):
+                    c_info = load_knowledge_catalog().category_map.get(tpl_cat)
+                    raise HTTPException(
+                        403,
+                        detail=learning_prefs.blocked_navigation_detail(tpl_cat, c_info.name if c_info else tpl_cat),
+                    )
                 cmd: dict[str, Any] = {"op": "stage.show", "kind": "template", "template": req_template, "args": body.args}
                 cmds = [cmd]
                 if req_subtitle:
@@ -2346,8 +2582,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     "lesson": None,
                     "warnings": [],
                 }
+            prefs = learning_prefs.get_profile_preferences(conn, pid)
             matched = _find_lesson_for_agent_navigate(
-                conn, owner, pack_id=body.pack_id, kind="template", template=req_template, query=req_query
+                conn, owner, pack_id=body.pack_id, kind="template", template=req_template, query=req_query, prefs=prefs
             )
             if not matched:
                 raise HTTPException(
@@ -2373,8 +2610,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
 
         # 3. 按 query 或非 companion kind（image / video / html）检索课程并导航，找不到明确 404 不静默回退
         if req_query or (req_kind and req_kind != "companion"):
+            prefs = learning_prefs.get_profile_preferences(conn, pid)
             matched = _find_lesson_for_agent_navigate(
-                conn, owner, pack_id=body.pack_id, kind=req_kind, query=req_query
+                conn, owner, pack_id=body.pack_id, kind=req_kind, query=req_query, prefs=prefs
             )
             if not matched:
                 raise HTTPException(

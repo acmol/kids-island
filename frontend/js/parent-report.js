@@ -17,7 +17,239 @@ export function createParentReportRenderer(ctx) {
     navigateToLesson,
     openParentLock,
     pollStageEvents,
+    onLearningPreferencesChanged,
   } = ctx;
+
+const PARENT_PREFS_CSS = `
+.lp-summary-bar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.lp-pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+.lp-pill.prio{background:#fff1cc;color:#9a5200;border:1px solid #f0b84b}
+.lp-pill.norm{background:#eaf8ee;color:#1e6b36;border:1px solid #82cb98}
+.lp-pill.blk{background:#ffe9e7;color:#a82424;border:1px solid #f09c96}
+.lp-list{display:flex;flex-direction:column;gap:8px}
+.lp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:#fffdf8;border:1.5px solid #f0e1c6;transition:border-color .15s,background .15s}
+.lp-row[data-mode="prioritized"]{border-color:#f2b64b;background:#fffaf0}
+.lp-row[data-mode="blocked"]{border-color:#ef9a9a;background:#fff6f5}
+.lp-info{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 200px}
+.lp-title-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.lp-name{font-size:14px;font-weight:800;color:#4f3117}
+.lp-count{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:#f7efe0;color:#7f5d38}
+.lp-desc{font-size:12px;line-height:1.35;color:#866745}
+.lp-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:0 0 auto;min-width:252px}
+.lp-mode-btn{min-height:48px;min-width:48px;padding:6px 8px;border-radius:12px;border:1.5px solid #e7d4b3;background:#fff;color:#6e4e2c;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;line-height:1.2;text-align:center;transition:background .12s,border-color .12s,color .12s}
+.lp-mode-btn.active[data-mode="prioritized"]{background:linear-gradient(180deg,#ffbe45,#f2921d);border-color:#d9790b;color:#fff}
+.lp-mode-btn.active[data-mode="normal"]{background:linear-gradient(180deg,#4bc274,#2fa157);border-color:#238244;color:#fff}
+.lp-mode-btn.active[data-mode="blocked"]{background:linear-gradient(180deg,#ee6b66,#d64541);border-color:#b5302c;color:#fff}
+.lp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.lp-actions .primary-btn,.lp-reset-btn{min-height:48px;min-width:48px;padding:10px 16px;border-radius:14px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+.lp-reset-btn{border:1.5px solid #e2c593;background:#fff9ea;color:#7a4f22}
+.lp-tip{margin:8px 0 0;font-size:12px;color:#8a6a47;line-height:1.4}
+@media (max-width:680px){
+  .lp-row{flex-direction:column;align-items:stretch;gap:8px;padding:10px}
+  .lp-info{flex:0 0 auto}
+  .lp-seg{width:100%;min-width:0}
+  .lp-mode-btn{font-size:12px;padding:6px 4px}
+}
+`;
+
+function ensureParentPrefsStyle() {
+  if (document.getElementById("parent-prefs-style")) return;
+  const st = document.createElement("style");
+  st.id = "parent-prefs-style";
+  st.textContent = PARENT_PREFS_CSS;
+  document.head.appendChild(st);
+}
+
+function buildLearningPreferencesCard(prefs) {
+  ensureParentPrefsStyle();
+  const categories = Array.isArray(prefs && prefs.categories) ? prefs.categories : [];
+  const draft = {};
+  for (const c of categories) {
+    draft[c.id] = c.mode || "normal";
+  }
+
+  const card = h("div", { class: "panel-card", "data-testid": "parent-learning-prefs-card" },
+    h("h3", null,
+      "学习方向偏好与课程屏蔽",
+      h("span", { class: "hint-text", text: "立即生效于选课、每日三关与波波推荐" })
+    )
+  );
+
+  const summaryBar = h("div", { class: "lp-summary-bar", "data-testid": "lp-summary-bar" });
+  const prioPill = h("span", { class: "lp-pill prio", "data-testid": "lp-count-prioritized" });
+  const normPill = h("span", { class: "lp-pill norm", "data-testid": "lp-count-normal" });
+  const blkPill = h("span", { class: "lp-pill blk", "data-testid": "lp-count-blocked" });
+  summaryBar.append(prioPill, normPill, blkPill);
+  card.appendChild(summaryBar);
+
+  const statusEl = h("span", { class: "save-status", "data-testid": "parent-prefs-status" });
+  const rowRefs = new Map();
+
+  function refreshDraftUi() {
+    let pCnt = 0;
+    let nCnt = 0;
+    let bCnt = 0;
+    for (const c of categories) {
+      const m = draft[c.id] || "normal";
+      if (m === "prioritized") pCnt += 1;
+      else if (m === "blocked") bCnt += 1;
+      else nCnt += 1;
+      const ref = rowRefs.get(c.id);
+      if (ref) {
+        ref.row.dataset.mode = m;
+        for (const btn of ref.btns) {
+          const active = btn.dataset.mode === m;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-checked", active ? "true" : "false");
+        }
+      }
+    }
+    prioPill.textContent = `重点多推 ${pCnt} 类`;
+    normPill.textContent = `正常开放 ${nCnt} 类`;
+    blkPill.textContent = `完全屏蔽 ${bCnt} 类`;
+  }
+
+  const modeChoices = [
+    ["prioritized", "重点多推"],
+    ["normal", "正常开放"],
+    ["blocked", "完全屏蔽"],
+  ];
+
+  const listEl = h("div", { class: "lp-list", "data-testid": "parent-prefs-list" });
+  for (const c of categories) {
+    const seg = h("div", { class: "lp-seg", role: "radiogroup", "aria-label": `${c.name}学习方向设置` });
+    const btns = [];
+    for (const [mVal, mLabel] of modeChoices) {
+      const btn = h("button", {
+        type: "button",
+        role: "radio",
+        class: "lp-mode-btn",
+        "data-mode": mVal,
+        "data-category": c.id,
+        "data-testid": `pref-btn-${c.id}-${mVal}`,
+        "aria-checked": draft[c.id] === mVal ? "true" : "false",
+        text: mLabel,
+      });
+      btn.addEventListener("click", () => {
+        if (draft[c.id] === mVal) return;
+        if (mVal === "blocked") {
+          const openAfter = categories.filter((x) => (x.id === c.id ? "blocked" : draft[x.id]) !== "blocked").length;
+          if (openAfter < 1) {
+            statusEl.textContent = "至少保留 1 个开放课程类别，防止孩子无课可玩";
+            statusEl.classList.add("err");
+            shake(card);
+            state.sfx.play("wrong");
+            return;
+          }
+        }
+        draft[c.id] = mVal;
+        statusEl.classList.remove("err");
+        statusEl.textContent = "已修改，点击下方「保存方向设置」生效";
+        state.sfx.play("tap");
+        refreshDraftUi();
+      });
+      btns.push(btn);
+      seg.appendChild(btn);
+    }
+
+    const row = h("div", {
+      class: "lp-row",
+      "data-testid": `pref-cat-${c.id}`,
+      "data-category": c.id,
+      "data-mode": draft[c.id] || "normal",
+    },
+      h("div", { class: "lp-info" },
+        h("div", { class: "lp-title-line" },
+          h("span", { class: "lp-name", text: c.name || c.id }),
+          c.lesson_count != null ? h("span", { class: "lp-count", text: `${c.lesson_count} 课` }) : null
+        ),
+        c.description ? h("span", { class: "lp-desc", text: c.description }) : null
+      ),
+      seg
+    );
+    rowRefs.set(c.id, { row, btns });
+    listEl.appendChild(row);
+  }
+  card.appendChild(listEl);
+
+  const saveBtn = h("button", {
+    type: "button",
+    class: "primary-btn",
+    "data-testid": "parent-prefs-save",
+    text: "保存方向设置",
+  });
+  const resetBtn = h("button", {
+    type: "button",
+    class: "lp-reset-btn",
+    "data-testid": "parent-prefs-reset",
+    text: "一键恢复默认",
+  });
+
+  async function submitPrefs({ resetDefault = false } = {}) {
+    saveBtn.disabled = true;
+    resetBtn.disabled = true;
+    statusEl.classList.remove("err");
+    statusEl.textContent = resetDefault ? "正在恢复默认…" : "正在保存…";
+    try {
+      const payload = resetDefault ? { reset_default: true, modes: {} } : { modes: { ...draft } };
+      const resp = await state.api.request(
+        `/api/parent/profiles/${state.profile.id}/learning-preferences?parent_token=${encodeURIComponent(state.parentToken)}`,
+        { method: "PUT", body: payload, headers: { "X-Parent-Token": state.parentToken } }
+      );
+      for (const c of resp.categories || []) {
+        draft[c.id] = c.mode || "normal";
+      }
+      if (state.parentReport) {
+        state.parentReport.learning_preferences = resp;
+      }
+      refreshDraftUi();
+      if (typeof onLearningPreferencesChanged === "function") {
+        await onLearningPreferencesChanged(resp);
+      }
+      if (state.supaiSdk && state.supaiSdk.getState().status === "connected") {
+        const pTxt = (resp.prioritized_names || []).join("、") || "无";
+        const bTxt = (resp.blocked_names || []).join("、") || "无";
+        state.supaiSdk.pushState({
+          notifyAgent: false,
+          summary: `家长学习方向更新：重点多推=${pTxt}；完全屏蔽=${bTxt}`,
+        }).catch(() => {});
+      }
+      state.sfx.play("correct");
+      statusEl.textContent = resetDefault
+        ? "已全部恢复正常开放并同步课程与今日探险"
+        : `已保存并生效（重点 ${resp.prioritized.length} 类 · 屏蔽 ${resp.blocked.length} 类）`;
+      statusEl.classList.remove("err");
+      toast(resetDefault ? "已恢复全部类别正常开放" : "学习方向设置已保存并立即生效", 1800);
+    } catch (e) {
+      if (e && e.status === 403) {
+        state.parentToken = null;
+        closeLayer("parent-layer");
+        await openParentLock();
+      } else {
+        const det = e && e.detail && e.detail.detail;
+        statusEl.textContent = (det && det.message) || "保存失败，请检查设置后重试";
+        statusEl.classList.add("err");
+        shake(card);
+        state.sfx.play("wrong");
+      }
+    } finally {
+      saveBtn.disabled = false;
+      resetBtn.disabled = false;
+    }
+  }
+
+  saveBtn.addEventListener("click", () => submitPrefs({ resetDefault: false }));
+  resetBtn.addEventListener("click", () => submitPrefs({ resetDefault: true }));
+
+  card.appendChild(h("div", { class: "lp-actions" }, saveBtn, resetBtn, statusEl));
+  card.appendChild(h("p", {
+    class: "lp-tip",
+    text: "说明：设为「完全屏蔽」的类别会在选课目录、每日三关和波波推荐中隐藏且无法直接进入；设为「重点多推」的类别会在每日探险和推荐中优先出现（至少保留 1 个开放类别）。",
+  }));
+
+  refreshDraftUi();
+  return card;
+}
 
 function buildKnowledgeCoverageCard(cov) {
   const s = (cov && cov.summary) || {};
@@ -265,6 +497,11 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
     ));
   }
   frag.appendChild(kpiGrid);
+
+  /* ---------- #971 学习方向偏好与课程类别屏蔽（重点多推 / 正常开放 / 完全屏蔽） ---------- */
+  if (rep.learning_preferences && Array.isArray(rep.learning_preferences.categories) && rep.learning_preferences.categories.length) {
+    frag.appendChild(buildLearningPreferencesCard(rep.learning_preferences));
+  }
 
   /* ---------- #714 今日星星罐子与配额卡 ---------- */
   const sq = rep.star_quota || {};

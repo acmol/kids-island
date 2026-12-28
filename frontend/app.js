@@ -371,7 +371,8 @@ async function ensureCatalogLoaded(packId = null, { force = false } = {}) {
   if (!force && state.catalogLoading && state.catalogLoading.packId === targetId) {
     return state.catalogLoading.promise;
   }
-  const promise = state.api.get(`/api/courses/${encodeURIComponent(targetId)}/catalog`, {}, { cache: "default" })
+  const p = state.profile ? `?profile_id=${state.profile.id}` : "";
+  const promise = state.api.get(`/api/courses/${encodeURIComponent(targetId)}/catalog${p}`, {}, { cache: state.prefsDirtyCache ? "no-cache" : "default" })
     .then((cat) => {
       state.catalogFetchCount += 1;
       state.catalogCache.set(targetId, cat);
@@ -404,28 +405,9 @@ function visiblePacks() {
   const all = state.packs || [];
   const curId = state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : null);
   const nonSample = all.filter((p) => p.pack_id !== "sample" || p.pack_id === curId);
-  return nonSample.length ? nonSample : all;
-}
-
-async function switchPack(packId, { silent = false } = {}) {
-  if (!packId || state.switchingPack) return;
-  state.switchingPack = true;
-  try {
-    await ensureCatalogLoaded(packId);
-    state.selectedDomain = "all";
-    state.selectedWeek = "all";
-    if (!silent) {
-      await ensureLessonDrawer();
-      state.sfx.play("tap");
-      renderLessonDrawer();
-      if (dom.lessonList) dom.lessonList.scrollTop = 0;
-    }
-  } catch (e) {
-    console.warn("[kids-island] switch pack failed", packId, e && e.message);
-    if (!silent) toast("这个课程包暂时打不开，稍后再试吧", 1800);
-  } finally {
-    state.switchingPack = false;
-  }
+  const base = nonSample.length ? nonSample : all;
+  const ok = base.filter((p) => Number(p.lessons || 0) > 0);
+  return ok.length ? ok : base;
 }
 
 function refreshUnlocked() {
@@ -2871,14 +2853,7 @@ async function ensureLessonDrawer() {
   if (!state.lessonDrawerPromise) {
     state.lessonDrawerPromise = import("./js/lesson-drawer.js").then((mod) => {
       state.lessonDrawerCtrl = mod.createLessonDrawerController({
-        state,
-        dom,
-        h,
-        visiblePacks,
-        switchPack,
-        navigateToLesson,
-        kindLabel,
-        domainName,
+        state, dom, h, visiblePacks, ensureCatalogLoaded, toast, navigateToLesson, kindLabel, domainName,
       });
       return state.lessonDrawerCtrl;
     }).catch((err) => {
@@ -2889,41 +2864,11 @@ async function ensureLessonDrawer() {
   return state.lessonDrawerPromise;
 }
 
-function renderLessonControls() {
-  if (state.lessonDrawerCtrl) state.lessonDrawerCtrl.renderLessonControls();
-}
-
 function renderLessonDrawer() {
   if (state.lessonDrawerCtrl) state.lessonDrawerCtrl.renderLessonDrawer();
 }
 
-async function openHanziGradesView(gradeId = null) {
-  const ctrl = await ensureLessonDrawer();
-  return ctrl.openHanziGradesView(gradeId);
-}
-
-function scrollActivePackTabIntoView() {
-  if (state.lessonDrawerCtrl) state.lessonDrawerCtrl.scrollActivePackTabIntoView();
-}
-
-async function refreshPacksSilently() {
-  if (Date.now() - state.packsFetchedAt < 60000 && state.packs.length > 0) return;
-  try {
-    const courses = await state.api.get("/api/courses");
-    state.packsFetchedAt = Date.now();
-    const next = courses.packs || [];
-    const oldSig = (state.packs || []).map((p) => `${p.pack_id}:${p.lessons}`).join(",");
-    const newSig = next.map((p) => `${p.pack_id}:${p.lessons}`).join(",");
-    if (oldSig !== newSig) {
-      state.packs = next;
-      state.catalogCache.clear();
-      if (state.openLayer === "lessons-layer") renderLessonControls();
-    }
-  } catch (e) { /* ignore */ }
-}
-
 async function openLessonDrawer() {
-  // 冷启动尚未就绪时先记录排队意图并立即给按钮加载态与提示，待 boot() 完成后自动弹出（#912）
   if (!state.ready || !state.pack) {
     state.pendingOpenLessons = true;
     setLessonsButtonLoading(true);
@@ -2944,11 +2889,10 @@ async function openLessonDrawer() {
   }
 
   const run = (async () => {
+    let ctrl;
     try {
-      await Promise.all([
-        ensureLessonDrawer(),
-        state.catalog ? Promise.resolve(state.catalog) : ensureCatalogLoaded(),
-      ]);
+      ctrl = await ensureLessonDrawer();
+      await ctrl.syncBeforeOpen();
     } catch (e) {
       showLayer("lessons-layer");
       dom.lessonPackSub.textContent = "课程目录加载失败";
@@ -2962,14 +2906,14 @@ async function openLessonDrawer() {
 
     if (state.drawerMode === "hanzi_grades" && (!state.hanziIndex || !state.hanziGradeCache.has(state.selectedHanziGrade))) {
       showLayer("lessons-layer");
-      await openHanziGradesView(state.selectedHanziGrade);
+      await ctrl.openHanziGradesView(state.selectedHanziGrade);
     } else {
-      renderLessonDrawer();
+      ctrl.renderLessonDrawer();
       showLayer("lessons-layer");
-      requestAnimationFrame(() => scrollActivePackTabIntoView());
+      requestAnimationFrame(() => ctrl.scrollActivePackTabIntoView());
     }
     loadProgress();
-    refreshPacksSilently();
+    ctrl.refreshPacksSilently();
   })();
 
   state.lessonDrawerOpenPromise = run;
@@ -2994,6 +2938,7 @@ async function loadDailyQuest() {
     const q = await state.api.get(`/api/profiles/${state.profile.id}/daily-quest`);
     if (q && Array.isArray(q.slots)) {
       state.dailyQuest = q;
+      state.learningPrefs = q.learning_preferences || null;
       refreshCompanionQuestView();
       return q;
     }
@@ -3102,7 +3047,10 @@ async function navigateToLesson(lesson) {
   } catch (e) {
     state.pendingLessonMeta = null;
     console.error("[kids-island] navigate failed", e);
-    toast("舞台暂时打不开，再试一次吧", 2000);
+    const det = e && e.detail && e.detail.detail;
+    const isBlk = e && e.status === 403 && det && det.error === "category_blocked";
+    toast(isBlk ? (det.message || "爸爸妈妈暂时没有开放这类课程哦") : "舞台暂时打不开，再试一次吧", isBlk ? 2500 : 2000);
+    if (isBlk) showWelcomeCompanion();
     state.sfx.play("wrong");
   }
 }
@@ -3114,7 +3062,7 @@ function ensureSecondaryPanels() {
     _secondaryPanelsPromise = import("./js/secondary-panels.js").then(({ createSecondaryPanels }) => createSecondaryPanels({
       state, dom, h, toast, showLayer, closeLayer, refreshUnlocked, outfitName,
       persistOutfit, applyOutfit, refreshProfile, domainName, updateHeader,
-      navigateToLesson, pollStageEvents,
+      navigateToLesson, pollStageEvents, loadDailyQuest,
     })).catch((e) => {
       _secondaryPanelsPromise = null;
       throw e;

@@ -659,6 +659,21 @@ function scheduleStateReport(immediate = false, { force = false } = {}) {
   else state.stateReportTimer = setTimeout(send, 220);
 }
 
+let _actMod = null;
+const loadActMod = () => (_actMod ? Promise.resolve(_actMod) : import("./js/action-sync.js").then((m) => (_actMod = m)).catch(() => null));
+const getCompactPageContext = () => (_actMod ? _actMod.extractCompactPageContext(state) : null);
+
+function recordUserAction(action, info = {}, { immediate = false, syncSdk = true, syncBackend = true } = {}) {
+  const isP = state.openLayer === "parent-lock-layer" || state.openLayer === "parent-layer";
+  const raw = _actMod ? _actMod.sanitizeUserActionInput(state, info).raw : (isP ? { target: "parent_private" } : (info || {}));
+  const entry = state.bridge ? state.bridge.pushAction(action, raw) : { ts: Math.round(Date.now() / 1000), action, ...raw };
+  if (syncBackend && state.ready) scheduleSilentSync("act");
+  if (syncSdk && state.supaiSdk && isVoiceCallSuppressing()) {
+    loadActMod().then((m) => m && m.syncActionToSdk(state, entry, { immediate, isVoiceActive: isVoiceCallSuppressing }));
+  }
+  return entry;
+}
+
 function scheduleSilentSync(reason = "stage_changed") {
   if (state.authExpired || !state.bridge || !state.ready) return;
   if (state.syncDebounce) clearTimeout(state.syncDebounce);
@@ -1078,6 +1093,7 @@ function setGameSessionState(next = {}) {
 
 async function restartCleanChallenge() {
   const cur = state.currentLesson;
+  recordUserAction("replay_lesson", { target: (cur && cur.title) || "重玩", lesson_id: cur ? cur.id : "" });
   setGameSessionState({ playMode: "normal", taintedByAi: false, taintReason: "", jsInjected: false, startedAt: Date.now() });
   if (cur && cur.id) {
     await navigateToLesson(cur);
@@ -1230,7 +1246,10 @@ function syncVoiceCallAudioSuppression(reason = "voice_state") {
   if (state.stage) state.stage.setVoiceMuted(active);
   if (state.sfx) state.sfx.setMixDuck({ voiceCall: active });
   if (prev && !active && state.bridge && state.ready) {
+    state.bridge.pushAction("voice_call_off", { target: "关闭通话" });
     state.bridge.syncNow("voice_call_off", { force: true }).catch(() => {});
+  } else if (!prev && active && state.ready) {
+    recordUserAction("voice_call_on", { target: "开启通话" }, { immediate: true });
   }
   return active;
 }
@@ -1528,7 +1547,7 @@ function setupStageAndSubtitles() {
     onCompanionTap: () => {
       if (!guardAction("companion_tap", 300)) return;
       state.sfx.play("happy");
-      if (state.bridge) state.bridge.pushAction("companion_tap", { scene: state.stage ? state.stage.getState().scene : "island" });
+      recordUserAction("companion_tap", { target: "波波", detail: state.stage ? state.stage.getState().scene : "island" }, { syncBackend: false });
       if (state.ready && (!state.voice || !state.voice.getState().offline)) {
         sendChildSpeak("点一点波波", { source: "companion_tap", silentFallback: true });
       }
@@ -1626,6 +1645,7 @@ function setupStageAndSubtitles() {
     getVoiceActive: () => isVoiceCallSuppressing(),
     getVoiceRouteSnapshot: () => (state.voiceRouter ? state.voiceRouter.getSnapshotSummary() : null),
     getGameFinishSnapshot: () => (state.gameFinish ? state.gameFinish.getSnapshotFields() : {}),
+    getPageContext: () => getCompactPageContext(),
     getInteractiveActions: () => state.stageActions,
     getStageContext: () => state.stageContext,
     stageViewEl: dom.stageView,
@@ -2378,10 +2398,15 @@ function handleStageEvent(name, data) {
       }
       if (inlineSummary && typeof inlineSummary === "object") state.htmlSummary = inlineSummary;
       else if (state.stage) state.stage.requestHtmlSummary();
+      if (state.supaiSdk && isVoiceCallSuppressing() && (rest.prompt || rest.question)) {
+        loadActMod().then((m) => m && m.syncActionToSdk(state, { action: "stage_state_update", target: rest.template || "", lesson_id: (state.currentLesson && state.currentLesson.id) || "", detail: String(rest.prompt || rest.question || "").slice(0, 32) }, { isVoiceActive: isVoiceCallSuppressing }));
+      }
     } else {
       state.templateState = null;
     }
     scheduleStateReport();
+  } else if (name === "stage.user_action") {
+    loadActMod().then((m) => m && m.handleStageUserActionEvent(state, data, { recordUserAction, isVoiceActive: isVoiceCallSuppressing }));
   } else if (name === "stage.voice_judge") {
     if (state.voiceRouter) state.voiceRouter.handleStageJudge(data && typeof data === "object" ? data : {});
   } else if (name === "stage.actions_sync") {
@@ -2568,6 +2593,9 @@ function handleUserDemoSpeak(data) {
   // 模板自动播报保持底部主字幕不被短词覆盖，同时非盲听场景仍向 AI 同步真实 localSpeech.currentText
   const keepSubtitle = blindActive || isAuto;
   const lang = typeof (data && data.lang) === "string" && data.lang.trim() ? data.lang.trim().slice(0, 16) : "zh-CN";
+  if (userInitiated && state._helpHintClickedAt && isVoiceCallSuppressing()) {
+    loadActMod().then((m) => m && m.handleHelpDemoSpeak(state, { text, blindActive, isVoiceActive: isVoiceCallSuppressing, recordUserAction }));
+  }
   state.subtitle.speakUserDemo(
     { text, mood: "happy", lang },
     {
@@ -2588,7 +2616,7 @@ function ensureLessonResult() {
       ensureGameFinishBridge, refreshUnlocked, updateHeader, applyOutfit,
       renderStageTaintBadge, toast, outfitName, loadProgress,
       touchCachedLessonRecord, loadDailyQuest, navigateToLesson,
-      showWelcomeCompanion, openDailyQuestChest,
+      showWelcomeCompanion, openDailyQuestChest, recordUserAction,
     })).catch((e) => { _lessonResultPromise = null; throw e; });
   }
   return _lessonResultPromise;
@@ -2715,6 +2743,7 @@ async function rerollDailyQuestSlot(slotIndex) {
     if (q && Array.isArray(q.slots)) {
       state.dailyQuest = q;
       refreshCompanionQuestView();
+      recordUserAction("daily_quest_reroll", { target: `槽位${Number(slotIndex) + 1}` });
       toast("已经换好新关卡啦，点一下马上玩！", 1500);
       return q;
     }
@@ -2728,6 +2757,7 @@ async function openDailyQuestChest() {
   if (!state.profile) return null;
   try {
     const res = await state.api.post(`/api/profiles/${state.profile.id}/daily-quest/chest`);
+    recordUserAction("daily_quest_chest", { target: "每日宝箱" });
     if (res && res.quest) {
       state.dailyQuest = res.quest;
       refreshCompanionQuestView();
@@ -2769,6 +2799,7 @@ async function navigateToLesson(lesson) {
   closeLayer("parent-layer");
   state.sfx.play("tap");
   state.pendingLessonMeta = lesson;
+  recordUserAction("open_lesson", { target: lesson.title || lesson.id, lesson_id: lesson.id, detail: lesson.domain || "" });
   const reqPackId = lesson.pack_id || (state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : null));
   try {
     const navBody = {
@@ -2960,11 +2991,13 @@ function openRestScreen(reason = "reached") {
   if (state.restOpen) return;
   if (reason !== "force" && state.profile && state.profile.eyecare_enabled === false) return;
   if (state.restShown && reason !== "force" && reason !== "continuous") return;
+  recordUserAction("eyecare_open", { target: "护眼休息" }, { syncSdk: false });
   ensureRestMod().then((m) => m.openRestScreen(reason)).catch(() => {});
 }
 
 function closeRestScreen(opts) {
   if (!state.restOpen) return;
+  recordUserAction("eyecare_close", { target: "结束休息" });
   ensureRestMod().then((m) => m.closeRestScreen(opts)).catch(() => {});
 }
 
@@ -2983,6 +3016,7 @@ function showLayer(id) {
   }
   state.openLayer = id;
   syncOpenLayerBodyAttrs();
+  recordUserAction("layer_open", { target: (id === "parent-lock-layer" || id === "parent-layer") ? "parent_private" : String(id || "").replace(/-layer$/, "") });
   scheduleStateReport();
 }
 
@@ -2992,6 +3026,7 @@ function closeLayer(id) {
   node.hidden = true;
   if (state.openLayer === id) state.openLayer = null;
   syncOpenLayerBodyAttrs();
+  recordUserAction("layer_close", { target: (id === "parent-lock-layer" || id === "parent-layer") ? "parent_private" : String(id || "").replace(/-layer$/, "") });
   scheduleStateReport();
 }
 
@@ -3069,6 +3104,7 @@ function bindUi() {
       if (state.subtitle) state.subtitle.stopSpeech("", "go_home");
       await loadDailyQuest();
       showWelcomeCompanion();
+      recordUserAction("go_home", { target: "首页" });
       scheduleStateReport(true);
     });
   }
@@ -3610,6 +3646,7 @@ window.__kidsIsland = {
   assistantStatus: state.assistantStatus,
   wakeAssistant,
   toggleDiagPanel,
+  recordUserAction,
   setReloadHandler: (fn) => { state.reloadHandler = typeof fn === "function" ? fn : null; },
   setPlaytimeTestConfig: (cfg = {}) => {
     if (Number.isFinite(cfg.idleTimeoutMs)) state.playtimeIdleTimeoutMs = Math.max(500, Number(cfg.idleTimeoutMs));

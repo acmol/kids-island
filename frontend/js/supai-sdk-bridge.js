@@ -588,6 +588,8 @@ export class SupaiSdkBridge {
 
   cancelPendingOutbound(reason = "voice_call_off") {
     this._voiceEpoch += 1;
+    if (this._actT) { clearTimeout(this._actT); this._actT = null; }
+    if (this._actQ) this._actQ.length = 0;
     for (const t of this._pendingTimers) clearTimeout(t);
     this._pendingTimers.clear();
     this.state.lastBlockedReason = String(reason || "voice_call_off");
@@ -1233,6 +1235,14 @@ export class SupaiSdkBridge {
     return { ok: false, delivered: false, reason: "push_failed", summary };
   }
 
+  syncUserAction(ev = {}, pageCtx = {}, opts = {}) {
+    if (!this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1; this.state.lastBlockedReason = "voice_call_off";
+      return Promise.resolve({ ok: false, blocked: true, reason: "voice_call_off" });
+    }
+    return ensureSdkContextMod().then((m) => (m && m.queueUserAction ? m.queueUserAction(this, ev, pageCtx, opts) : null));
+  }
+
   _callSdkLocalSpeech(methodName, payload) {
     if (!this._canOutboundToAgent()) {
       this.state.blockedOutboundCount += 1;
@@ -1494,6 +1504,8 @@ export class SupaiSdkBridge {
     this._stopTaskWakePoll();
     this._pendingVoiceEpoch += 1;
     this._voiceOpEpoch += 1;
+    if (this._actT) { clearTimeout(this._actT); this._actT = null; }
+    if (this._actQ) this._actQ.length = 0;
     this._stopHealthMonitor();
     if (this.sdk && typeof this.sdk.destroy === "function") {
       try { this.sdk.destroy(); } catch (e) { /* ignore */ }

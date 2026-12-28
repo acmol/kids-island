@@ -6,7 +6,7 @@ export function createLessonResultHandlers(ctx) {
     ensureGameFinishBridge, refreshUnlocked, updateHeader, applyOutfit,
     renderStageTaintBadge, toast, outfitName, loadProgress,
     touchCachedLessonRecord, loadDailyQuest, navigateToLesson,
-    showWelcomeCompanion, openDailyQuestChest,
+    showWelcomeCompanion, openDailyQuestChest, recordUserAction,
   } = ctx;
 
   function postWrongSignal(data) {
@@ -21,11 +21,14 @@ export function createLessonResultHandlers(ctx) {
       client_id: state.bridge ? state.bridge.getClientId() : null,
       voice_active: isVoiceCallSuppressing(),
       snapshot: state.bridge ? state.bridge.buildSnapshot() : null,
-      recent_actions: state.bridge ? state.bridge.recentActions.slice(-3) : null,
+      recent_actions: state.bridge ? state.bridge.recentActions.slice(-18) : null,
     };
-    if (state.bridge) {
-      state.bridge.pushAction("stage_wrong", { lesson_id: payload.lesson_id, consecutive_wrong: payload.consecutive_wrong });
-    }
+    recordUserAction("stage_wrong", {
+      target: "答错",
+      lesson_id: payload.lesson_id,
+      detail: `连错${payload.consecutive_wrong}`,
+      consecutive_wrong: payload.consecutive_wrong,
+    }, { syncBackend: false });
     state.api.post(`/api/profiles/${state.profile.id}/events`, payload).then((resp) => {
       if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
     }).catch((e) => {
@@ -69,6 +72,11 @@ export function createLessonResultHandlers(ctx) {
         stageToken: st.token,
         fallbackGameName: resolveCurrentGameName(""),
       });
+      recordUserAction("game_progress", {
+        target: resolveCurrentGameName(checked.data && checked.data.game_name),
+        lesson_id: (state.currentLesson && state.currentLesson.id) || "",
+        detail: checked.data && checked.data.step != null ? `步骤${checked.data.step}` : "",
+      }, { syncBackend: false });
       return;
     }
     if (checked.kind === "game_finished") {
@@ -158,7 +166,7 @@ export function createLessonResultHandlers(ctx) {
       voice_active: isVoiceCallSuppressing(),
     };
     if (Array.isArray(data.learned_chars)) payload.learned_chars = data.learned_chars.slice(0, 64);
-    if (state.bridge) state.bridge.pushAction("lesson_result", { lesson_id: payload.lesson_id, score: payload.score });
+    recordUserAction("lesson_result", { target: meta.title || payload.lesson_id, lesson_id: payload.lesson_id, detail: `得分${payload.score}`, score: payload.score }, { syncSdk: false, syncBackend: false });
     try {
       const resp = await state.api.post(`/api/profiles/${state.profile.id}/lesson-result`, payload);
       const prevUnlocked = new Set(state.unlocked);
@@ -266,7 +274,10 @@ export function createLessonResultHandlers(ctx) {
               quest_slot: typeof it.quest_slot === "number" ? it.quest_slot : undefined,
               is_wrong_review: !!it.is_wrong_review,
             }),
-            onGoHome: () => showWelcomeCompanion(),
+            onGoHome: () => {
+              recordUserAction("go_home", { target: "首页" });
+              showWelcomeCompanion();
+            },
             onOpenChest: () => openDailyQuestChest(),
           });
         }).catch(() => {});

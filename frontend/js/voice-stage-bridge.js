@@ -23,6 +23,67 @@ const FORBIDDEN_JS_RES = [
 const LOCAL_DECL_ASSIGN_RE = /\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=(?!=)/g;
 const BARE_ASSIGN_RE = /(?<![=!<>])=(?![=>])/;
 
+export function buildSandboxHeadSnippet(args, fontUri, voiceMuted = false, stageNonce = "") {
+  let argsJson = "{}";
+  try { argsJson = JSON.stringify(args && typeof args === "object" ? args : {}); } catch (e) { argsJson = "{}"; }
+  argsJson = argsJson.replace(/</g, "\\u003c").replace(/[\u2028\u2029]/g, " ");
+  const safeNonce = JSON.stringify(String(stageNonce || "")).replace(/</g, "\\u003c");
+  const fontTag = fontUri ? `<style>@font-face{font-family:"KidsRound";src:url("${fontUri}") format("woff2");font-display:swap}</style>` : "";
+  return `${fontTag}<script>(function(){
+  try { window.supai = window.supai || {}; window.supai.args = ${argsJson}; } catch (e) {}
+  window.__kidsVoiceCallMuted = ${voiceMuted ? "true" : "false"};
+  var __kiNonce = ${safeNonce};
+  var __kiFinishedSent = {};
+  function post(name, data) {
+    try { window.parent.postMessage({ source: "kids-island-stage", stage: String(name || ""), data: data == null ? null : data }, "*"); } catch (e) {}
+  }
+  function postGame(type, data) {
+    var payload = data && typeof data === "object" ? data : {};
+    if (type === "kids-island:game_finished") {
+      var rk = payload.run_id ? String(payload.run_id) : "__default__";
+      if (__kiFinishedSent[rk]) return false;
+      __kiFinishedSent[rk] = true;
+    }
+    try {
+      window.parent.postMessage({ type: type, protocol: "kids-island-game", version: 1, nonce: __kiNonce, data: payload }, "*");
+      return true;
+    } catch (e) { return false; }
+  }
+  if (!window.KidsGame || typeof window.KidsGame !== "object") {
+    window.KidsGame = {
+      protocol: "kids-island-game",
+      version: 1,
+      finish: function (data) { return postGame("kids-island:game_finished", data); },
+      progress: function (data) { return postGame("kids-island:game_progress", data); }
+    };
+  }
+  if (!window.StageBridge || typeof window.StageBridge !== "object") {
+    window.StageBridge = { init: function () {}, onAct: function () {}, emit: post };
+  } else if (typeof window.StageBridge.emit !== "function") {
+    window.StageBridge.emit = post;
+  }
+  window.addEventListener("message", function (ev) {
+    var d = ev.data;
+    if (!d || typeof d !== "object") return;
+    if (d.type === "kids-island:act") {
+      if (d.action === "voice.tts_stop") { try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {} }
+      if (d.action === "voice.tts_mute") {
+        var mutedFlag = !!(d.payload && d.payload.muted);
+        window.__kidsVoiceCallMuted = mutedFlag;
+        if (mutedFlag || (d.payload && d.payload.cancel)) { try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {} }
+      }
+      try {
+        if (window.StageBridge && typeof window.StageBridge.onAct === "function") {
+          window.StageBridge.onAct(String(d.action || ""), d.payload && typeof d.payload === "object" ? d.payload : {});
+        }
+      } catch (e) {}
+      return;
+    }
+  });
+${sandboxVoiceBootstrapSnippet()}
+})();<\/script>`;
+}
+
 export function sandboxVoiceBootstrapSnippet() {
   return `(function(){
   function post(n,d){try{window.parent.postMessage({source:"kids-island-stage",stage:n,data:d},"*")}catch(e){}}
@@ -102,6 +163,24 @@ export function sandboxVoiceBootstrapSnippet() {
     if(hit){var lbl=(hit.textContent||hit.getAttribute("aria-label")||"").trim().slice(0,32);try{hit.click();}catch(e0){}post("stage.interact_result",{request_id:irid,ok:true,matched:true,scope:"stage",clicked_label:lbl,matched_action:{action_id:hit.getAttribute("data-testid")||hit.id||lbl,label:lbl,scope:"stage"}});}
     else{post("stage.interact_result",{request_id:irid,ok:false,matched:false,scope:"stage",error:"no_matching_action",candidates:ord.slice(0,6).map(function(b,i){return {action_id:b.getAttribute("data-testid")||b.id||("btn-"+i),label:(b.textContent||"").trim().slice(0,28),scope:"stage"};})});}
   });
+  var __at=0;
+  document.addEventListener("click",function(ev){
+    try{
+      var t=ev.target&&ev.target.closest?ev.target.closest("button,[role=button],[data-testid],a"):null;
+      if(!t||t.disabled||Date.now()-__at<120)return;
+      __at=Date.now();
+      var tid=t.getAttribute("data-testid")||"",txt=(t.getAttribute("aria-label")||t.textContent||tid).replace(/\\s+/g," ").trim().slice(0,24);
+      if(!txt)return;
+      var btns=[];
+      document.querySelectorAll("button,[role=button]").forEach(function(b){
+        if(btns.length<8&&!b.disabled&&b.getBoundingClientRect().width>0){
+          var l=(b.getAttribute("aria-label")||b.textContent||"").replace(/\\s+/g," ").trim().slice(0,16);
+          if(l)btns.push(l);
+        }
+      });
+      post("stage.user_action",{action:"tap_option",target:txt,testid:tid.slice(0,32),hint:((document.querySelector("[data-testid=hint]")||{}).textContent||"").trim().slice(0,60),prompt:((document.querySelector("[data-testid=prompt]")||{}).textContent||"").trim().slice(0,48),buttons:btns});
+    }catch(e){}
+  },true);
   window.addEventListener("DOMContentLoaded",function(){setTimeout(syncFb,120);});
   window.addEventListener("load",function(){setTimeout(syncFb,180);});
 })();`;

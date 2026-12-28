@@ -600,7 +600,8 @@ def test_939_p2_4_btn_call_standby_not_green_until_connected(playwright_inst, se
                         task_no: 2100,
                         reused: true,
                         needs_consent: false,
-                        voice_default_on: true,
+                        // #992 默认开启通话后，本用例专为验证 standby 未连上 WS 前的中性非绿视觉，显式置 voice_default_on: false 保持在 standby
+                        voice_default_on: false,
                         permissions: ["microphone", "voice:call", "site_agent:task", "site_agent:control"],
                       };
                     },

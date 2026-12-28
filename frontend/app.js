@@ -287,6 +287,9 @@ const state = {
   gameFinish: null,
   assistantStatus: null,
   assistantWakePromise: null,
+  bootWakeSpoken: false,
+  bootWakeSpeechAttempts: 0,
+  wakeSpeechCleanup: null,
   diagOpen: false,
   syncDebounce: null,
   assistantOutboundBlocked: 0,
@@ -542,30 +545,38 @@ function renderCallButton(vs) {
   const isError = status === "denied" || status === "error" || status === "standby_policy";
   const isWarn = status === "no_audio" || status === "audio_suspended" || status === "slow_connect";
   const isConnected = status === "connected";
-  const isStandby = status === "standby" || status === "connecting" || status === "mic_only";
+  const isWaking = status === "waking";
+  const isAwaiting = status === "awaiting_gesture";
+  const isStandby = status === "standby" || status === "connecting" || status === "mic_only" || isWaking || isAwaiting;
   const isOff = status === "disabled" || (!isConnected && !isError && !isWarn && !isStandby);
   const on = isConnected && !!vs.enabled;
   dom.btnCall.classList.toggle("on", on);
   dom.btnCall.classList.toggle("live", isConnected);
-  dom.btnCall.classList.toggle("standby", isStandby && !isError && !isWarn);
+  dom.btnCall.classList.toggle("waking", isWaking);
+  dom.btnCall.classList.toggle("awaiting", isAwaiting);
+  dom.btnCall.classList.toggle("standby", isStandby && !isError && !isWarn && !isWaking && !isAwaiting);
   dom.btnCall.classList.toggle("off", isOff);
   dom.btnCall.classList.toggle("error", isError);
   dom.btnCall.classList.toggle("warn", isWarn);
   dom.btnCall.classList.toggle("denied", status === "denied" || status === "standby_policy");
   dom.btnCall.setAttribute("aria-pressed", on ? "true" : "false");
+  dom.btnCall.setAttribute("aria-disabled", isWaking ? "true" : "false");
   dom.btnCall.dataset.callStatus = status;
+  dom.btnCall.dataset.callUnavailable = isWaking ? "true" : "false";
   if (dom.callLabel) {
     if (status === "denied" || status === "standby_policy") dom.callLabel.textContent = "麦离线";
     else if (status === "error") dom.callLabel.textContent = "已离线";
     else if (status === "no_audio") dom.callLabel.textContent = "无收音";
     else if (status === "audio_suspended") dom.callLabel.textContent = "点此恢复";
     else if (status === "slow_connect") dom.callLabel.textContent = "连接慢";
+    else if (isWaking) dom.callLabel.textContent = "唤醒中";
+    else if (isAwaiting) dom.callLabel.textContent = "轻触开麦";
     else if (status === "connecting" || status === "standby") dom.callLabel.textContent = "准备中";
     else if (status === "mic_only") dom.callLabel.textContent = "麦已开";
     else if (isConnected) dom.callLabel.textContent = "通话中";
     else dom.callLabel.textContent = "已关麦";
   }
-  dom.btnCall.title = vs.reason || (on ? "语音通话已开启（点一下可关闭）" : (isStandby ? "小助手准备中，点一下开启实时通话" : "语音通话已关闭（点一下开启）"));
+  dom.btnCall.title = vs.reason || (on ? "语音通话已开启（点一下可关闭）" : (isWaking ? "站点正在启动中，波波唤醒完成后自动开启通话" : (isAwaiting ? "轻触页面任意处或点此即可自动开启通话" : (isStandby ? "小助手准备中，点一下开启实时通话" : "语音通话已关闭（点一下开启）"))));
 }
 
 function buildFrontendStatePayload() {
@@ -1110,6 +1121,43 @@ async function handleSupaiSdkNavigate(url) {
 }
 
 const ACTIVE_SDK_VOICE_STATES = new Set(["connecting", "connected", "listening", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
+const SITE_STARTING_SPEECH = "站点正在启动中，波波正在醒来，请稍等一下哦！";
+const isLocalExplicitVoiceOffPref = () => { const ce = storageGet("kids-island:call-enabled"); return ce === "0" || ce === "false" || storageGet("kids-island:vcall-disabled") === "1"; };
+const isHostedOriginForWake = () => !/^(|localhost|127\.0\.0\.1|::1)$/.test((window.location && window.location.hostname) || "") || !!window.__kidsEnableSupaiSdk;
+function isSiteTaskWaking() {
+  if (isVoiceCallExplicitlyOff() || isVoiceCallSuppressing()) return false;
+  const sdk = state.supaiSdk && state.supaiSdk.getState(), vc = state.voiceCall && state.voiceCall.getState();
+  return !!(sdk && (sdk.taskWaking || (sdk.status === "loading" && !sdk.voiceExplicitOff))) || !!(vc && vc.status === "waking");
+}
+function disarmWakeSpeechRetry() {
+  if (state.wakeSpeechCleanup) { try { state.wakeSpeechCleanup(); } catch (e) {} state.wakeSpeechCleanup = null; }
+}
+function armWakeSpeechRetry() {
+  if (state.wakeSpeechCleanup || state.bootWakeSpoken || !isSiteTaskWaking()) return;
+  const retry = () => { disarmWakeSpeechRetry(); if (!state.bootWakeSpoken && isSiteTaskWaking()) announceSiteStartingOnce({ fromGesture: true }); };
+  window.addEventListener("pointerdown", retry, true);
+  window.addEventListener("keydown", retry, true);
+  state.wakeSpeechCleanup = () => { window.removeEventListener("pointerdown", retry, true); window.removeEventListener("keydown", retry, true); };
+}
+function announceSiteStartingOnce({ fromGesture = false } = {}) {
+  if (state.bootWakeSpoken || !state.subtitle || !isSiteTaskWaking()) return false;
+  state.bootWakeSpeechAttempts += 1;
+  const prevEv = state.subtitle.getState().lastTtsEvent || "";
+  if (!state.subtitle.speak({ text: SITE_STARTING_SPEECH, mood: "thinking" }, { local: true })) {
+    if (!fromGesture) armWakeSpeechRetry();
+    return false;
+  }
+  state.bootWakeSpoken = true;
+  disarmWakeSpeechRetry();
+  setTimeout(() => {
+    const st = state.subtitle && state.subtitle.getState(), ev = st ? String(st.lastTtsEvent || "") : "";
+    if (/not-allowed|onerror/.test(ev) || (st && st.ttsBackend === "unavailable") || (ev === prevEv && st && !st.speaking && st.ttsBackend === "none")) {
+      state.bootWakeSpoken = false;
+      if (!fromGesture) armWakeSpeechRetry();
+    }
+  }, 140);
+  return true;
+}
 
 function isVoiceCallExplicitlyOff() {
   const sdk = state.supaiSdk ? state.supaiSdk.getState() : null;
@@ -1475,6 +1523,11 @@ function setupStageAndSubtitles() {
     statusEl: dom.audioStatus,
     onAudioDiag: (ev) => {
       if (!ev || ev.kind !== "tts_unavailable") return;
+      if (isSiteTaskWaking() && state.bootWakeSpeechAttempts > 0) {
+        state.bootWakeSpoken = false;
+        armWakeSpeechRetry();
+        return;
+      }
       const now = Date.now();
       if (!state.lastTtsDiagToastAt || (now - state.lastTtsDiagToastAt) >= 15000) {
         state.lastTtsDiagToastAt = now;
@@ -1584,7 +1637,16 @@ function setupStageAndSubtitles() {
     canSendToAgent: () => isVoiceCallSuppressing(),
     onAction: (name, params) => handleSupaiSdkAction(name, params),
     onNavigate: (url) => handleSupaiSdkNavigate(url),
-    onStatusChange: () => {
+    onStatusChange: (sdkSt) => {
+      if (sdkSt && state.voiceCall && (sdkSt.voiceOwned || sdkSt.taskWaking || isHostedOriginForWake())) {
+        if (sdkSt.taskWaking && !sdkSt.voiceActive && !sdkSt.voiceExplicitOff) {
+          state.voiceCall.applySdkVoiceState(sdkSt, { requestedEnabled: true });
+        } else if (state.voiceCall.status === "waking" && !sdkSt.taskWaking && sdkSt.status !== "loading") {
+          disarmWakeSpeechRetry();
+          const errLike = sdkSt.status === "error" || sdkSt.status === "not_approved" || sdkSt.status === "auth_expired";
+          state.voiceCall.applySdkVoiceState(errLike ? { ...sdkSt, state: "error", voiceState: "error" } : sdkSt, { requestedEnabled: !sdkSt.voiceExplicitOff });
+        }
+      }
       syncAssistantStatus();
     },
     onDiagError: (diag) => {
@@ -1637,9 +1699,18 @@ function setupStageAndSubtitles() {
           : (isDegraded ? (vs.diagReason || "voice_degraded") : null);
         updateVoiceUi(state.voice.getState());
       }
-      if (vs && vs.voiceOwned && state.voiceCall) {
+      if (vs && (vs.voiceOwned || (state.voiceCall && state.voiceCall.status === "waking")) && state.voiceCall) {
         const prevStatus = state.voiceCall.status;
         const nextVc = state.voiceCall.applySdkVoiceState(vs, { requestedEnabled: !vs.explicitOff });
+        if (nextVc.status === "connected" || (!vs.taskWaking && prevStatus === "waking")) {
+          disarmWakeSpeechRetry();
+        }
+        if (nextVc.status === "connected" && state.subtitle && state.subtitle.speaking) {
+          state.subtitle.interruptLocalSpeech("voice_call_woke");
+        }
+        if (nextVc.status === "awaiting_gesture" && prevStatus !== "awaiting_gesture") {
+          toast("波波已醒来，轻触页面任意处即可自动开启语音通话", 2600);
+        }
         if (
           (nextVc.status === "no_audio" || nextVc.status === "audio_suspended" || nextVc.status === "slow_connect")
           && prevStatus !== nextVc.status
@@ -3211,10 +3282,16 @@ function bindUi() {
       state.sfx.play("tap");
       if (!state.voiceCall) return;
       const curVc = state.voiceCall.getState();
+      if (curVc.status === "waking" && isSiteTaskWaking()) {
+        announceSiteStartingOnce({ fromGesture: true });
+        toast("站点正在启动中，波波醒来后会自动开启语音通话", 2200);
+        return;
+      }
       const wantEnable = (
         !curVc.enabled
         || curVc.status === "disabled"
         || curVc.status === "standby"
+        || curVc.status === "awaiting_gesture"
         || curVc.status === "error"
         || curVc.status === "denied"
         || curVc.status === "standby_policy"
@@ -3451,18 +3528,22 @@ function registerServiceWorker() {
   });
 }
 
-function startAssistantWarmup() {
-  // 目标 #863：后台非阻塞预热助手与语音连接，绝不卡死首屏选关游玩
+function startAssistantWarmup(earlySdkPromise = null) {
+  // 目标 #863/#992：后台非阻塞预热/衔接助手与语音连接，绝不卡死首屏选关游玩
   if (state.assistantStatus) {
     if (isVoiceCallExplicitlyOff()) {
       syncAssistantStatus();
+    } else if (!state.supaiSdk || state.supaiSdk.getState().status !== "connected" || isSiteTaskWaking()) {
+      state.assistantStatus.markWaking("站点正在启动中，正在叫醒小助手，现在就可以先点右上角「选课」玩游戏！", { incrementAttempt: true });
     } else {
-      state.assistantStatus.markWaking("正在叫醒小助手，现在就可以先点右上角「选课」玩游戏！", { incrementAttempt: true });
+      syncAssistantStatus();
     }
   }
   (async () => {
     try {
-      if (state.supaiSdk) {
+      if (earlySdkPromise) {
+        await earlySdkPromise;
+      } else if (state.supaiSdk) {
         await state.supaiSdk.init();
       }
     } catch (e) {
@@ -3496,7 +3577,22 @@ async function boot() {
   state.booting = true;
   state.ready = false;
   document.body.dataset.ready = "false";
-  showBoot(true, "正在加载你的冒险地图");
+  const bootStartedAt = Date.now();
+  state.bootWakeSpoken = false;
+  state.bootWakeSpeechAttempts = 0;
+  disarmWakeSpeechRetry();
+  const useBootWakeWait = !!(state.supaiSdk && isHostedOriginForWake() && !isLocalExplicitVoiceOffPref());
+  let earlySdkPromise = null;
+  showBoot(true, useBootWakeWait ? "站点正在启动中，正在叫醒波波…" : "正在加载你的冒险地图");
+  if (useBootWakeWait) {
+    earlySdkPromise = state.supaiSdk.init().catch((e) => {
+      if (state.assistantStatus) state.assistantStatus.recordError("warmup_sdk", e);
+      return null;
+    });
+    if (state.voiceCall) {
+      state.voiceCall.applySdkVoiceState(state.supaiSdk.getState(), { requestedEnabled: true });
+    }
+  }
   try {
     // 首页冷启动仅并行拉取最精简的课程包摘要与孩子档案，绝不提前拉取完整课程目录或任何课件素材
     const [courses, initialProfiles] = await Promise.all([
@@ -3533,7 +3629,18 @@ async function boot() {
     connectSSE();
     startPlaytime();
     if (state.bridge) state.bridge.start();
-    // 立即解除启动遮罩并允许选关游玩（打开即玩，绝不阻塞等待助手唤醒，#863/#864）
+    // 目标 #992：快启热态短等待直达；慢唤醒超过短等待窗即解除遮罩，保持通话不可用保护与本地语音提示
+    if (useBootWakeWait && earlySdkPromise && isSiteTaskWaking()) {
+      const waitBudgetMs = window.__kidsBootWakeWaitMs !== undefined
+        ? Math.max(0, Number(window.__kidsBootWakeWaitMs) || 0)
+        : 950;
+      const remainMs = Math.max(0, waitBudgetMs - (Date.now() - bootStartedAt));
+      if (remainMs > 0) {
+        showBoot(true, "站点正在启动中，波波正在醒来…");
+        await Promise.race([earlySdkPromise, new Promise((r) => setTimeout(r, remainMs))]);
+      }
+    }
+    // 解除启动遮罩并允许选关游玩（打开即玩，绝不长时间卡死首屏，#863/#864/#992）
     showBoot(false);
     state.ready = true;
     document.body.dataset.ready = "true";
@@ -3542,7 +3649,10 @@ async function boot() {
       openLessonDrawer();
     }
     startEventPolling();
-    startAssistantWarmup();
+    startAssistantWarmup(earlySdkPromise);
+    if (useBootWakeWait && isSiteTaskWaking()) {
+      announceSiteStartingOnce({ fromGesture: false });
+    }
     scheduleStateReport(true);
     window.dispatchEvent(new CustomEvent("kids-ready"));
   } catch (e) {
@@ -3611,6 +3721,9 @@ function publicState() {
     sfxMix: state.sfx.getMixState(),
     openLayer: state.openLayer,
     clientId: state.clientId,
+    bootWakeSpoken: !!state.bootWakeSpoken,
+    bootWakeSpeechAttempts: state.bootWakeSpeechAttempts || 0,
+    siteTaskWaking: isSiteTaskWaking(),
     voiceCallActive: isVoiceCallSuppressing(),
     assistantOutboundBlocked: state.assistantOutboundBlocked,
     voiceCall: state.voiceCall ? state.voiceCall.getState() : null,

@@ -324,6 +324,10 @@ button { touch-action: manipulation; }
 .call-btn.standby:active { box-shadow: 0 1px 0 #cfb382; }
 .call-btn.standby .call-dot { background: #e0a63b; box-shadow: 0 0 0 3px rgba(224, 166, 59, .22); animation: none; }
 .call-btn.standby[data-call-status="connecting"] .call-dot { animation: callPulse 1.4s ease-in-out infinite; }
+.call-btn.waking { background: linear-gradient(180deg, #f4f1ea, #e6dfd1); color: #7c6848; box-shadow: 0 4px 0 #c5b89e, 0 6px 10px rgba(130, 110, 75, .12); opacity: .82; cursor: not-allowed; }
+.call-btn.waking .call-dot { background: #e6a23c; box-shadow: 0 0 0 3px rgba(230, 162, 60, .28); animation: callPulse 1.3s ease-in-out infinite; }
+.call-btn.awaiting { background: linear-gradient(180deg, #eef9ff, #cbeeff); color: #1d6282; box-shadow: 0 5px 0 #6cb5d6, 0 6px 12px rgba(56, 136, 178, .16); }
+.call-btn.awaiting .call-dot { background: #2697d1; box-shadow: 0 0 0 4px rgba(38, 151, 209, .24); animation: callPulse 1.4s ease-in-out infinite; }
 .call-btn.error { background: linear-gradient(180deg, #fff0ec, #ffd5cb); color: #a63222; box-shadow: 0 5px 0 #d97a6c, 0 6px 12px rgba(180, 68, 52, .16); }
 .call-btn.error:active { box-shadow: 0 1px 0 #d97a6c; }
 .call-btn.error .call-dot { background: #e04836; box-shadow: 0 0 0 4px rgba(224, 72, 54, .24); animation: none; }

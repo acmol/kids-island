@@ -20,6 +20,8 @@ function fallbackCompactSnap(raw) {
 }
 
 const CONNECTED_VOICE_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
+const WAKING_TASK_STATES = new Set(["stop", "stopped", "starting", "creating", "pending", "queued", "waking"]);
+const GESTURE_VOICE_STATES = new Set(["awaiting_gesture", "needs_gesture"]);
 export const DEFAULT_SDK_SCRIPT_TIMEOUT_MS = 25000;
 const SENSITIVE_DIAG_RE = /(Bearer\s+[A-Za-z0-9._\-+/=]{6,}|supai_session=[^;\s]+|x-supai-token\s*[:=]\s*\S+|parent_token\s*[:=]\s*\S+|cookie\s*[:=]\s*\S+)/gi;
 
@@ -367,6 +369,18 @@ function loadPlatformSdkScript({ timeoutMs = DEFAULT_SDK_SCRIPT_TIMEOUT_MS, onLa
   });
 }
 
+function isGestureBlockedError(s) {
+  const o = s && typeof s === "object" ? s : { message: s != null ? String(s) : "" };
+  if (GESTURE_VOICE_STATES.has(String(o.state || "").toLowerCase())) return true;
+  const n = String(o.name || o.errorCode || o.code || "").trim();
+  const d = String(o.detail || o.error || o.message || "").toLowerCase();
+  if (/permissions policy|policy-blocked|permission denied|notfound/.test(d) || n === "NotFoundError" || n === "DevicesNotFoundError") return false;
+  return n === "AutoplayError" || /gesture|autoplay|user interaction|not-allowed|needs_gesture|awaiting_gesture/.test(d);
+}
+function clearPlatformVoiceOffKey() {
+  try { window.localStorage && window.location && window.localStorage.removeItem(`supai:site_voice_off:${window.location.origin || ""}`); } catch (e) {}
+}
+
 function isUserExplicitOffPref() {
   try {
     const ce = window.localStorage.getItem("kids-island:call-enabled");
@@ -411,6 +425,10 @@ export class SupaiSdkBridge {
     this._initPromise = null;
     this._autoStartPromise = null;
     this._healthTimer = null;
+    this._gestureCleanup = null;
+    this._taskPollTimer = null;
+    this._taskPollStartedAt = 0;
+    this._sessionExplicitOff = false;
     this._voiceEpoch = 0;
     this._pendingVoiceEpoch = 0;
     this._voiceOpEpoch = 0;
@@ -428,14 +446,19 @@ export class SupaiSdkBridge {
       httpStatus: null,
       detail: "",
       taskNo: null,
+      taskState: "",
+      taskWoken: false,
+      taskWaking: false,
       reused: null,
       permissions: [],
       voiceOwned: false,
+      voiceDefaultOn: true,
       voiceState: "off",
       voiceDetail: "",
       voiceActive: false,
       voiceMuted: false,
       voiceExplicitOff: false,
+      voiceAwaitingGesture: false,
       pendingVoiceStart: false,
       voiceMicError: false,
       voiceErrorCode: "",
@@ -484,6 +507,7 @@ export class SupaiSdkBridge {
 
   requestVoiceStartPending() {
     this._pendingVoiceEpoch += 1;
+    this._sessionExplicitOff = false;
     this.state.pendingVoiceStart = true;
     this.state.voiceExplicitOff = false;
     console.info("[kids-island][voice-diag] pending_voice_start_queued", { sdkStatus: this.state.status, voiceOwned: !!this.state.voiceOwned, epoch: this._pendingVoiceEpoch });
@@ -494,9 +518,60 @@ export class SupaiSdkBridge {
     const had = !!this.state.pendingVoiceStart;
     this._pendingVoiceEpoch += 1;
     this._voiceOpEpoch += 1;
+    this._sessionExplicitOff = true;
+    this._disarmGestureResume();
+    this._stopTaskWakePoll();
     this.state.pendingVoiceStart = false;
+    this.state.taskWaking = false;
     this.state.voiceExplicitOff = true;
     if (had) console.info("[kids-island][voice-diag] pending_voice_start_cancelled", { reason: String(reason || "user_cancel"), epoch: this._pendingVoiceEpoch });
+  }
+
+  _disarmGestureResume() {
+    if (this._gestureCleanup) { try { this._gestureCleanup(); } catch (e) {} this._gestureCleanup = null; }
+    this.state.voiceAwaitingGesture = false;
+  }
+
+  _armGestureResume(detail = "") {
+    if (this._destroyed || this.state.voiceExplicitOff || this._sessionExplicitOff || this.state.voiceActive) return;
+    const msg = sanitizeDiagDetail(detail, 140) || "轻触页面任意处即可自动开启语音通话";
+    Object.assign(this.state, { voiceAwaitingGesture: true, voiceState: "awaiting_gesture", voiceDetail: msg, voiceActive: false, voiceExplicitOff: false, voiceMicError: false, voiceErrorCode: "", voiceError: "" });
+    if (!this._gestureCleanup && typeof window !== "undefined" && window.addEventListener) {
+      const onG = (ev) => {
+        if (ev && ev.target && ev.target.closest && ev.target.closest("#btn-call")) return;
+        this._disarmGestureResume();
+        if (!this._destroyed && !this.state.voiceExplicitOff && !this._sessionExplicitOff && !this.state.voiceActive && this.state.voiceOwned) {
+          this.setVoiceEnabled(true).catch(() => {});
+        }
+      };
+      ["pointerdown", "keydown"].forEach((t) => window.addEventListener(t, onG, true));
+      this._gestureCleanup = () => ["pointerdown", "keydown"].forEach((t) => window.removeEventListener(t, onG, true));
+    }
+    this._emitVoiceHealthUpdate({ state: "awaiting_gesture", detail: msg, active: false, muted: false, explicitOff: false, awaitingGesture: true, micError: false, errorCode: "", error: "" });
+  }
+
+  _stopTaskWakePoll() {
+    if (this._taskPollTimer) { clearTimeout(this._taskPollTimer); this._taskPollTimer = null; }
+    this._taskPollStartedAt = 0;
+  }
+
+  _scheduleTaskWakePoll() {
+    if (this._destroyed || !this.state.taskWaking || this.state.voiceExplicitOff || this._sessionExplicitOff || this._taskPollTimer) return;
+    const cfg = (typeof window !== "undefined" && window.__kidsVoiceDiagConfig) || {};
+    const pollMs = Math.max(120, Number(cfg.taskWakePollMs) || 1500), maxMs = Math.max(800, Number(cfg.taskWakeTimeoutMs) || 45000);
+    if (!this._taskPollStartedAt) this._taskPollStartedAt = Date.now();
+    if ((Date.now() - this._taskPollStartedAt) >= maxMs) {
+      this._stopTaskWakePoll();
+      const err = "站点助手唤醒超时，点一下按钮重试";
+      Object.assign(this.state, { taskWaking: false, voiceState: "error", voiceErrorCode: "task_wake_timeout", voiceError: err, voiceDetail: err });
+      this.onStatusChange(this.getState());
+      this._emitVoiceHealthUpdate({ state: "error", active: false, errorCode: "task_wake_timeout", error: err, detail: err });
+      return;
+    }
+    this._taskPollTimer = setTimeout(() => {
+      this._taskPollTimer = null;
+      if (!this._destroyed && this.state.taskWaking && !this.state.voiceExplicitOff && !this._sessionExplicitOff) this.init({ consent: false }).catch(() => {});
+    }, pollMs);
   }
 
   isVoiceCallActive() {
@@ -554,6 +629,9 @@ export class SupaiSdkBridge {
       aiSpeaking: this.state.aiSpeaking,
       userSpeaking: this.state.userSpeaking,
       explicitOff: this.state.voiceExplicitOff,
+      awaitingGesture: !!this.state.voiceAwaitingGesture,
+      taskWaking: !!this.state.taskWaking,
+      taskState: this.state.taskState || "",
       pendingVoiceStart: !!this.state.pendingVoiceStart,
       micError: this.state.voiceMicError,
       errorCode: this.state.voiceErrorCode,
@@ -733,6 +811,12 @@ export class SupaiSdkBridge {
   }
 
   async _runInit({ consent = false } = {}) {
+    const prefOff = isUserExplicitOffPref();
+    const canHosted = isHostedTongluOrigin() || !!(window.SupaiSiteSDK && typeof window.SupaiSiteSDK.create === "function");
+    if (canHosted && !prefOff && !this._sessionExplicitOff) {
+      clearPlatformVoiceOffKey();
+      this.state.taskWaking = true;
+    }
     this.state.status = "loading";
     this.onStatusChange(this.getState());
     const { sdkLoadTimeoutMs } = getVoiceDiagThresholds();
@@ -747,6 +831,8 @@ export class SupaiSdkBridge {
     if (!api || typeof api.create !== "function") {
       const hadPending = !!this.state.pendingVoiceStart;
       this.state.pendingVoiceStart = false;
+      this.state.taskWaking = false;
+      this._stopTaskWakePoll();
       this.state.available = false;
       if (loadRes && loadRes.timedOut) {
         this.state.sdkScriptPending = true;
@@ -805,10 +891,19 @@ export class SupaiSdkBridge {
           if (vs && typeof vs.uplinkPaused === "boolean") {
             this.state.uplinkPaused = vs.uplinkPaused;
           }
+          if (GESTURE_VOICE_STATES.has(stateName)) {
+            this._stopHealthMonitor();
+            this._resetVoiceHealth();
+            this.state.taskWaking = false;
+            this._stopTaskWakePoll();
+            this._armGestureResume(vs && vs.detail);
+            return;
+          }
           if (isErr) {
             this.cancelPendingOutbound("sdk_voice_error");
             this._stopHealthMonitor();
             this._resetVoiceHealth();
+            this._disarmGestureResume();
             const classified = classifySdkVoiceError(vs);
             this.state.voiceState = "error";
             this.state.voiceDetail = classified.detail;
@@ -841,6 +936,7 @@ export class SupaiSdkBridge {
             return;
           }
           const prevState = this.state.voiceState;
+          if (stateName === "off" && this.state.voiceAwaitingGesture && !(vs && vs.explicitOff)) return;
           this.state.voiceState = stateName;
           this.state.voiceDetail = (vs && vs.detail) ? sanitizeDiagDetail(vs.detail, 200) : "";
           this.state.voiceActive = vs && typeof vs.active === "boolean"
@@ -852,6 +948,11 @@ export class SupaiSdkBridge {
           this.state.voiceExplicitOff = (this.state.pendingVoiceStart && stateName === "off")
             ? false
             : (!!(vs && vs.explicitOff) || (stateName === "off" && (this.state.voiceExplicitOff || isUserExplicitOffPref())));
+          if (this.state.voiceExplicitOff) {
+            this._disarmGestureResume();
+            this._stopTaskWakePoll();
+            this.state.taskWaking = false;
+          }
           this.state.voiceMicError = false;
           this.state.voiceErrorCode = "";
           this.state.voiceError = "";
@@ -860,12 +961,16 @@ export class SupaiSdkBridge {
             if (vs.audioSuspended) this.state.voiceDiagReason = "audio_suspended";
           }
           if (stateName === "connecting") {
+            this._disarmGestureResume();
             if (prevState !== "connecting") {
               this._resetVoiceHealth({ keepConnectStart: false });
               this.state.voiceConnectStartedAt = Date.now();
             }
             this._ensureHealthMonitor();
           } else if (this.state.voiceActive && !this.state.voiceExplicitOff) {
+            this._disarmGestureResume();
+            this.state.taskWaking = false;
+            this._stopTaskWakePoll();
             if (this.state.voiceConnectStartedAt && !this.state.voiceConnectedAt) {
               this.state.voiceConnectedAt = Date.now();
               this.state.voiceConnectMs = Math.max(0, this.state.voiceConnectedAt - this.state.voiceConnectStartedAt);
@@ -903,6 +1008,9 @@ export class SupaiSdkBridge {
       this.state.httpStatus = 200;
       this.state.permissions = Array.isArray(info && info.permissions) ? info.permissions.slice() : [];
       this.state.taskNo = info && info.task_no != null ? info.task_no : null;
+      this.state.taskState = String((info && info.task_state) || "").toLowerCase();
+      this.state.taskWoken = !!(info && info.woken);
+      this.state.voiceDefaultOn = !(info && info.voice_default_on === false);
       this.state.reused = info && typeof info.reused === "boolean" ? info.reused : null;
       if (info && info.needs_consent) {
         this.state.status = "needs_consent";
@@ -924,6 +1032,9 @@ export class SupaiSdkBridge {
         this.state.voiceActive = true;
         if (this.state.voiceState === "off") this.state.voiceState = "listening";
       }
+      const userClosedNow = !!(this._sessionExplicitOff || isUserExplicitOffPref());
+      const taskStillBooting = !!(ownsVoice && !userClosedNow && !this.state.voiceActive && ((this.state.taskState && WAKING_TASK_STATES.has(this.state.taskState)) || (info && info.task_ready === false)));
+      this.state.taskWaking = taskStillBooting;
       window.__kidsSupaiSdkVoiceOwned = ownsVoice;
       window.__kidsSupaiSdk = this;
       console.info("[kids-island][voice-diag] sdk_init_ok", {
@@ -931,25 +1042,44 @@ export class SupaiSdkBridge {
         status: this.state.status,
         permissionsCount: this.state.permissions.length,
         voiceOwned: ownsVoice,
+        taskState: this.state.taskState || "",
+        taskWaking: taskStillBooting,
+        voiceDefaultOn: this.state.voiceDefaultOn,
       });
       if (ownsVoice && (this.state.voiceState === "connecting" || this.state.voiceActive)) {
         this._ensureHealthMonitor();
       }
-      const shouldAutoStart = !!(ownsVoice && this.state.pendingVoiceStart && !this.state.voiceExplicitOff);
+      if (taskStillBooting) {
+        this.onStatusChange(this.getState());
+        this._emitVoiceHealthUpdate();
+        this._scheduleTaskWakePoll();
+        return this.getState();
+      }
+      this._stopTaskWakePoll();
+      const pendingStart = !!(this.state.pendingVoiceStart && !this.state.voiceExplicitOff);
+      const serverStalePrefOff = !!(info && info.voice_enabled_pref === false && info.voice_default_on !== false && !userClosedNow && (!this.state.voiceDetail || this.state.voiceDetail === "user_disabled"));
+      const defaultStart = !!(this.state.voiceDefaultOn && !userClosedNow && this.state.voiceState !== "error" && !this.state.voiceMicError && (!this.state.voiceExplicitOff || serverStalePrefOff));
+      const shouldAutoStart = !!(ownsVoice && (pendingStart || defaultStart) && !this.state.voiceActive && this.state.voiceState !== "connecting" && !this.state.voiceAwaitingGesture);
       if (shouldAutoStart) {
         const pendingEp = this._pendingVoiceEpoch;
         this.state.pendingVoiceStart = false;
-        console.info("[kids-island][voice-diag] pending_voice_start_auto_dispatch", {
+        if (serverStalePrefOff) {
+          this.state.voiceExplicitOff = false;
+          clearPlatformVoiceOffKey();
+          if (typeof fetch === "function" && isHostedTongluOrigin() && !window.__kidsCallMock) {
+            fetch("/_supai/agent/voice-pref", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voice_enabled: true }) }).catch(() => {});
+          }
+        }
+        console.info("[kids-island][voice-diag] voice_auto_dispatch", {
+          reason: pendingStart ? "pending" : (serverStalePrefOff ? "default_override_stale_pref" : "default_on"),
           epoch: pendingEp,
           voiceState: this.state.voiceState,
           voiceActive: !!this.state.voiceActive,
         });
         this.onStatusChange(this.getState());
-        if (!this.state.voiceActive && this.state.voiceState !== "connecting") {
-          const autoRun = this.setVoiceEnabled(true);
-          this._autoStartPromise = autoRun;
-          try { await autoRun; } finally { if (this._autoStartPromise === autoRun) this._autoStartPromise = null; }
-        }
+        const autoRun = this.setVoiceEnabled(true, { auto: !pendingStart });
+        this._autoStartPromise = autoRun;
+        try { await autoRun; } finally { if (this._autoStartPromise === autoRun) this._autoStartPromise = null; }
         return this.getState();
       }
       if (!ownsVoice && this.state.pendingVoiceStart) {
@@ -964,6 +1094,8 @@ export class SupaiSdkBridge {
       const rawMsg = (e && e.message) ? String(e.message).slice(0, 200) : "init_failed";
       const hadPending = !!this.state.pendingVoiceStart;
       this.state.pendingVoiceStart = false;
+      this.state.taskWaking = false;
+      this._stopTaskWakePoll();
       this._pendingVoiceEpoch += 1;
       this._stopHealthMonitor();
       this._resetVoiceHealth();
@@ -1169,7 +1301,7 @@ export class SupaiSdkBridge {
     };
   }
 
-  async setVoiceEnabled(enabled) {
+  async setVoiceEnabled(enabled, { auto = false } = {}) {
     const flag = !!enabled;
     if (!flag) {
       this.cancelPendingVoiceStart("set_voice_disabled");
@@ -1192,6 +1324,9 @@ export class SupaiSdkBridge {
       this.cancelPendingOutbound("user_voice_off");
       this._stopHealthMonitor();
       this._resetVoiceHealth();
+      this._disarmGestureResume();
+      this._stopTaskWakePoll();
+      this.state.taskWaking = false;
       this.state.voiceMicError = false;
       this.state.voiceErrorCode = "";
       this.state.voiceError = "";
@@ -1219,6 +1354,8 @@ export class SupaiSdkBridge {
     } catch (e) { /* ignore */ }
 
     const opEpoch = ++this._voiceOpEpoch;
+    this._sessionExplicitOff = false;
+    this._disarmGestureResume();
     this.state.pendingVoiceStart = false;
     this._resetVoiceHealth();
     this.state.voiceExplicitOff = false;
@@ -1228,10 +1365,15 @@ export class SupaiSdkBridge {
     this.state.voiceError = "";
     if (this.state.voiceOwned) this._ensureHealthMonitor();
     try {
-      const res = await this.sdk.startVoice({ explicit: true });
+      const res = await this.sdk.startVoice({ explicit: !auto });
       if (opEpoch !== this._voiceOpEpoch || this.state.voiceExplicitOff) {
         try { this.sdk.stopVoice(); } catch (e) { /* ignore */ }
         return { ...this.getState(), ok: true, connected: false, cancelled: true, error: "", errorCode: "", micError: false };
+      }
+      if (auto && (this.state.voiceAwaitingGesture || GESTURE_VOICE_STATES.has(this.state.voiceState) || isGestureBlockedError(res))) {
+        this._stopHealthMonitor();
+        this._armGestureResume(res && (res.detail || res.message));
+        return { ...this.getState(), ok: true, connected: false, awaitingGesture: true, error: "", errorCode: "", micError: false };
       }
       const resFailed = res === false || (res && typeof res === "object" && res.ok === false);
       const stateFailed = this.state.voiceState === "error" || this.state.voiceMicError;
@@ -1263,6 +1405,9 @@ export class SupaiSdkBridge {
         if (this.state.voiceState === "off" || !this.state.voiceState) this.state.voiceState = "listening";
         this.state.voiceActive = true;
         this.state.voiceExplicitOff = false;
+        this.state.taskWaking = false;
+        this._stopTaskWakePoll();
+        this._emitVoiceHealthUpdate();
         return { ...this.getState(), ok: true, connected: true, pending: false, error: "", errorCode: "", micError: false };
       }
 
@@ -1274,6 +1419,11 @@ export class SupaiSdkBridge {
 
       return this._failStartVoice({ detail: this.state.voiceDetail || "语音未成功连接，请点击重试" }, "startVoice did not connect");
     } catch (err) {
+      if (auto && (this.state.voiceAwaitingGesture || isGestureBlockedError(err))) {
+        this._stopHealthMonitor();
+        this._armGestureResume(err && (err.detail || err.message));
+        return { ...this.getState(), ok: true, connected: false, awaitingGesture: true, error: "", errorCode: "", micError: false };
+      }
       return this._failStartVoice(err, "startVoice rejected");
     }
   }
@@ -1336,6 +1486,9 @@ export class SupaiSdkBridge {
   destroy() {
     this._destroyed = true;
     this.state.pendingVoiceStart = false;
+    this.state.taskWaking = false;
+    this._disarmGestureResume();
+    this._stopTaskWakePoll();
     this._pendingVoiceEpoch += 1;
     this._voiceOpEpoch += 1;
     this._stopHealthMonitor();

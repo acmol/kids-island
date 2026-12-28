@@ -100,6 +100,26 @@ export function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true 
     };
   }
 
+  if (rawState === "awaiting_gesture" || rawState === "needs_gesture" || s.voiceAwaitingGesture || s.awaitingGesture) {
+    return {
+      enabled: true,
+      status: "awaiting_gesture",
+      reason: detail || "轻触页面任意处即可自动开启语音通话",
+      errorCode: "",
+      micError: false,
+    };
+  }
+
+  if (s.taskWaking && !explicitOff) {
+    return {
+      enabled: false,
+      status: "waking",
+      reason: detail || "站点正在启动中，正在叫醒波波…",
+      errorCode: "",
+      micError: false,
+    };
+  }
+
   if (s.pendingVoiceStart && !explicitOff) {
     return {
       enabled: true,
@@ -222,7 +242,7 @@ export class VoiceCallClient {
       this.applySdkVoiceState(sdkState, { requestedEnabled: !sdkState.voiceExplicitOff });
       return;
     }
-    if (this.status === "error" || this.status === "denied" || this.status === "slow_connect" || this.status === "connected") {
+    if (this.status === "error" || this.status === "denied" || this.status === "slow_connect" || this.status === "connected" || this.status === "awaiting_gesture" || this.status === "waking") {
       this._notify();
       return;
     }
@@ -303,6 +323,9 @@ export class VoiceCallClient {
   }
 
   async toggle() {
+    if (this.status === "waking") {
+      return this.getState();
+    }
     if (
       this.status === "no_audio"
       || this.status === "audio_suspended"
@@ -321,6 +344,7 @@ export class VoiceCallClient {
       || this.status === "error"
       || this.status === "standby"
       || this.status === "standby_policy"
+      || this.status === "awaiting_gesture"
       || this.status === "mic_only"
     ) {
       return this.setEnabled(true);

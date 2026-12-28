@@ -301,6 +301,8 @@ export class AssistantStatusStore {
       this.state.canRetry = false;
     } else if (
       sdkStatus === "loading"
+      || (sdk && sdk.taskWaking)
+      || vcStatus === "waking"
       || ((sdkStatus !== "error" && sdkStatus !== "not_approved") && (vcStatus === "connecting" || vcStatus === "slow_connect"))
     ) {
       const slow = vcStatus === "slow_connect" || !!(sdk && sdk.voiceSlowConnect);
@@ -308,9 +310,16 @@ export class AssistantStatusStore {
       this.state.assistantLabel = slow ? "叫醒有点慢…" : "正在叫醒小助手…";
       this.state.assistantDetail = slow
         ? "小助手起床有点慢（预计 5–15 秒），可以先点「选课」玩游戏或点我重试"
-        : "正在叫醒小助手，现在就可以直接点「选课」玩游戏";
-      this.state.assistantTip = "随时可以点右下角打字，或点这里重新叫醒";
+        : "站点正在启动中，波波正在醒来，唤醒完成后自动开启通话";
+      this.state.assistantTip = "随时可以点右下角打字，或先点选课开始玩";
       this.state.canRetry = true;
+    } else if (vcStatus === "awaiting_gesture" || (sdk && sdk.voiceAwaitingGesture)) {
+      this.state.assistantState = "ready";
+      this.state.assistantLabel = "轻触开启通话";
+      this.state.assistantDetail = "波波已醒来，轻触页面任意处即可自动开启语音通话";
+      this.state.assistantTip = "也可以点顶部「轻触开麦」按钮立即说话";
+      this.state.canRetry = false;
+      this.state.lastWakeAt = this.state.lastWakeAt || Date.now();
     } else if (
       sdkStatus === "not_approved"
       || sdkStatus === "error"
@@ -391,6 +400,14 @@ export class AssistantStatusStore {
       this.state.micState = "listening";
       this.state.micLabel = "正在听你说话";
       this.state.micActive = true;
+    } else if (vcStatus === "waking" || (sdk && sdk.taskWaking)) {
+      this.state.micState = "waking";
+      this.state.micLabel = "站点启动中…";
+      this.state.micActive = false;
+    } else if (vcStatus === "awaiting_gesture" || (sdk && sdk.voiceAwaitingGesture)) {
+      this.state.micState = "standby";
+      this.state.micLabel = "轻触开启麦克风";
+      this.state.micActive = false;
     } else if (vcStatus === "connecting" || vcStatus === "slow_connect") {
       this.state.micState = "slow_connect";
       this.state.micLabel = "正在打开麦克风…";

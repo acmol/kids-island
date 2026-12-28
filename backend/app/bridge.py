@@ -362,6 +362,31 @@ class StateBridge:
         with self._lock:
             return self._elect_active(self._get(pid), ts)
 
+    def client_liveness(self, pid: int, client_id: str | None = None, now: float | None = None) -> dict[str, Any]:
+        ts = now if now is not None else time.time()
+        with self._lock:
+            pb = self._get(pid)
+            active_id = self._elect_active(pb, ts)
+            clients = [
+                {
+                    "client_id": c.client_id,
+                    "updated_at": c.last_seen,
+                    "last_seen_ms": max(0, int(round((ts - c.last_seen) * 1000))),
+                    "alive": (ts - c.last_seen) <= self.client_ttl_sec,
+                    "visibility": c.visibility,
+                    "call_active": c.voice_active,
+                }
+                for c in pb.clients.values()
+            ]
+            req_info = next((c for c in clients if client_id and c["client_id"] == client_id), None)
+            active_info = next((c for c in clients if c["client_id"] == active_id), None)
+            return {
+                "active_client_id": active_id,
+                "active": active_info,
+                "requested": req_info,
+                "clients": clients,
+            }
+
     def is_voice_explicitly_off(self, pid: int, client_id: str | None = None, now: float | None = None) -> bool:
         """判断当前活跃端是否已明确上报语音通话关闭（#972）。"""
         ts = now if now is not None else time.time()

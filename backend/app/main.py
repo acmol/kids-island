@@ -75,6 +75,7 @@ class SundayTaskBody(BaseModel):
 
 class ParentSettings(BaseModel):
     daily_limit_minutes: int | None = Field(default=None, ge=1, le=180)
+    eyecare_enabled: bool | None = None
     difficulty: Literal["easy", "normal", "hard"] | None = None
     parent_note: str | None = Field(default=None, max_length=500)
 
@@ -144,6 +145,11 @@ class Playtime(BaseModel):
     seconds: int = Field(ge=1, le=300)
     client_id: str | None = None
     voice_active: bool | None = None
+    report_id: str | None = Field(default=None, max_length=64)
+
+
+class PlaytimeExtend(BaseModel):
+    minutes: int = Field(default=15, ge=5, le=60)
 
 
 class TtsRequest(BaseModel):
@@ -557,10 +563,13 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     def profile_out(row: sqlite3.Row) -> dict[str, Any]:
         keys = row.keys()
         eq = row["equipped_outfit"] if "equipped_outfit" in keys else ""
+        eyecare = bool(row["eyecare_enabled"]) if "eyecare_enabled" in keys else True
         return {"id": row["id"], "nickname": row["nickname"], "theme": row["theme"], "stars": row["stars"],
                 "unlocked_outfits": json.loads(row["unlocked_outfits"]),
                 "equipped_outfit": eq or "",
-                "daily_limit_minutes": row["daily_limit_minutes"], "difficulty": row["difficulty"],
+                "daily_limit_minutes": row["daily_limit_minutes"],
+                "eyecare_enabled": eyecare,
+                "difficulty": row["difficulty"],
                 "parent_note": row["parent_note"], "parent_note_week": row["parent_note_week"],
                 "created_at": row["created_at"]}
 
@@ -955,9 +964,13 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         note_changed = body.parent_note is not None
         if note_changed:
             note, note_week = body.parent_note.strip(), week_key()
-        conn.execute("UPDATE profiles SET daily_limit_minutes=?, difficulty=?, parent_note=?, parent_note_week=? WHERE id=?",
-                     (body.daily_limit_minutes or row["daily_limit_minutes"], body.difficulty or row["difficulty"],
-                      note, note_week, pid))
+        cur_eyecare = int(row["eyecare_enabled"]) if "eyecare_enabled" in row.keys() else 1
+        new_eyecare = cur_eyecare if body.eyecare_enabled is None else (1 if body.eyecare_enabled else 0)
+        conn.execute(
+            "UPDATE profiles SET daily_limit_minutes=?, eyecare_enabled=?, difficulty=?, parent_note=?, parent_note_week=? WHERE id=?",
+            (body.daily_limit_minutes or row["daily_limit_minutes"], new_eyecare, body.difficulty or row["difficulty"],
+             note, note_week, pid),
+        )
         conn.commit()
         if note_changed:
             app.state.state_bridge.record_action(
@@ -1796,15 +1809,29 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         own_profile(conn, owner, pid)
         return scoring.known_hanzi(conn, pid)
 
+    playtime_dedup_lock = threading.Lock()
+    playtime_seen_reports: OrderedDict[tuple[int, str, str], float] = OrderedDict()
+
     @app.get("/api/profiles/{pid}/playtime", tags=["play"])
     def get_playtime(pid: int, owner: Owner, conn: Db):
         return scoring.playtime_status(conn, own_profile(conn, owner, pid), day_now()[0])
 
     @app.post("/api/profiles/{pid}/playtime", tags=["play"])
     def add_playtime(pid: int, body: Playtime, request: Request, owner: Owner, conn: Db):
-        """前端心跳：每次上报实际游玩秒数。首次越过每日上限时触发一次护眼信号。"""
+        """前端心跳：每次上报实际游玩秒数（支持 report_id 幂等去重）。首次越过每日上限时触发一次护眼信号。"""
         row = own_profile(conn, owner, pid)
         day = day_now()[0]
+        rep_id = (body.report_id or "").strip()
+        if rep_id:
+            dedup_key = (pid, day, rep_id)
+            with playtime_dedup_lock:
+                if dedup_key in playtime_seen_reports:
+                    cur = scoring.playtime_status(conn, row, day)
+                    log.info("playtime dedup profile=%s report_id=%s used=%s", pid, rep_id[:32], cur["used_seconds"])
+                    return {**cur, "just_reached": False, "event_ids": [], "deduplicated": True}
+                playtime_seen_reports[dedup_key] = app.state.clock().timestamp()
+                while len(playtime_seen_reports) > 2048:
+                    playtime_seen_reports.popitem(last=False)
         before = scoring.playtime_status(conn, row, day)
         scoring.add_playtime(conn, pid, day, body.seconds)
         after = scoring.playtime_status(conn, row, day)
@@ -1822,6 +1849,16 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 voice_active=body.voice_active,
             )
         return {**after, "just_reached": bool(after["reached"] and not before["reached"]), "event_ids": ids}
+
+    @app.post("/api/profiles/{pid}/playtime/extend", tags=["play"])
+    def extend_playtime(pid: int, body: PlaytimeExtend, owner: Owner, conn: Db):
+        """当日临时续时（温和护眼提醒一键继续 / 家长看板快捷续时），次日自动恢复基础上限。"""
+        row = own_profile(conn, owner, pid)
+        day = day_now()[0]
+        scoring.extend_playtime_limit(conn, pid, day, body.minutes * 60, row["daily_limit_minutes"] * 60)
+        after = scoring.playtime_status(conn, row, day)
+        log.info("playtime extended profile=%s minutes=%s used=%s limit=%s", pid, body.minutes, after["used_seconds"], after["limit_seconds"])
+        return after
 
     # ---- 舞台指令通道 ----
     @app.post("/api/stage/navigate", tags=["stage"])
@@ -2221,6 +2258,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 "stars": row["stars"],
                 "difficulty": row["difficulty"],
                 "daily_limit_minutes": row["daily_limit_minutes"],
+                "eyecare_enabled": bool(row["eyecare_enabled"]) if "eyecare_enabled" in row.keys() else True,
                 "parent_note": row["parent_note"][:200],
             },
             "viewer_trust": trust,
@@ -2968,12 +3006,121 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             raise HTTPException(404, "暂无对应截图")
         return {"profile_id": pid, **item}
 
+    def _resolve_eval_target(
+        pid: int,
+        requested_client_id: str | None,
+        now_ts: float,
+    ) -> dict[str, Any]:
+        """融合 FrontendBridgeHub + StateBridge + StageHub SSE 订阅数，校验目标 tab 存活并支持失活自动回退或快速失败（#989）。"""
+        # FrontendBridgeHub 内部记录基于 wall-clock time.time()，StateBridge 基于 app.state.clock()；
+        # 各自按对应时钟计算相对年龄 last_seen_ms 后合并，确保测试冻结时钟与生产真实时钟下均精确一致。
+        fb = app.state.bridge.get_client_liveness(pid, requested_client_id, now=time.time())
+        sb = app.state.state_bridge.client_liveness(pid, requested_client_id, now=now_ts)
+        sse_subs = int(app.state.hub.state(pid).get("subscribers") or 0)
+
+        merged: dict[str, dict[str, Any]] = {}
+        for src in (fb["clients"], sb["clients"]):
+            for c in src:
+                cid = c["client_id"]
+                prev = merged.get(cid)
+                if prev is None or c["last_seen_ms"] < prev["last_seen_ms"]:
+                    merged[cid] = dict(c)
+                elif prev is not None:
+                    prev["call_active"] = bool(prev["call_active"] or c["call_active"])
+                    prev["alive"] = bool(prev["alive"] or c["alive"])
+                    if c["visibility"] == "visible":
+                        prev["visibility"] = "visible"
+
+        alive_candidates = sorted(
+            [c for c in merged.values() if c["alive"]],
+            key=lambda c: (1 if c["call_active"] else 0, 1 if c["visibility"] == "visible" else 0, -c["last_seen_ms"]),
+            reverse=True,
+        )
+        stale_candidates = sorted(
+            [c for c in merged.values() if not c["alive"]],
+            key=lambda c: c["last_seen_ms"],
+        )
+        best_alive = alive_candidates[0] if alive_candidates else None
+        best_stale = stale_candidates[0] if stale_candidates else None
+
+        if requested_client_id:
+            req_rec = merged.get(requested_client_id)
+            if req_rec and req_rec["alive"]:
+                return {
+                    "target_client_id": requested_client_id,
+                    "requested_client_id": requested_client_id,
+                    "client_alive": True,
+                    "last_seen_ms": req_rec["last_seen_ms"],
+                    "sse_subscribers": sse_subs,
+                    "fallback_used": False,
+                    "failure_reason": None,
+                }
+            if best_alive:
+                return {
+                    "target_client_id": best_alive["client_id"],
+                    "requested_client_id": requested_client_id,
+                    "client_alive": True,
+                    "last_seen_ms": best_alive["last_seen_ms"],
+                    "sse_subscribers": sse_subs,
+                    "fallback_used": True,
+                    "failure_reason": None,
+                }
+            if sse_subs > 0:
+                return {
+                    "target_client_id": None,
+                    "requested_client_id": requested_client_id,
+                    "client_alive": True,
+                    "last_seen_ms": req_rec["last_seen_ms"] if req_rec else None,
+                    "sse_subscribers": sse_subs,
+                    "fallback_used": True,
+                    "failure_reason": None,
+                }
+            return {
+                "target_client_id": requested_client_id,
+                "requested_client_id": requested_client_id,
+                "client_alive": False,
+                "last_seen_ms": req_rec["last_seen_ms"] if req_rec else None,
+                "sse_subscribers": sse_subs,
+                "fallback_used": False,
+                "failure_reason": "target_client_stale" if req_rec else "target_client_offline",
+            }
+
+        if best_alive:
+            return {
+                "target_client_id": best_alive["client_id"],
+                "requested_client_id": None,
+                "client_alive": True,
+                "last_seen_ms": best_alive["last_seen_ms"],
+                "sse_subscribers": sse_subs,
+                "fallback_used": False,
+                "failure_reason": None,
+            }
+        if sse_subs > 0:
+            return {
+                "target_client_id": None,
+                "requested_client_id": None,
+                "client_alive": True,
+                "last_seen_ms": best_stale["last_seen_ms"] if best_stale else None,
+                "sse_subscribers": sse_subs,
+                "fallback_used": False,
+                "failure_reason": None,
+            }
+        return {
+            "target_client_id": best_stale["client_id"] if best_stale else None,
+            "requested_client_id": None,
+            "client_alive": False,
+            "last_seen_ms": best_stale["last_seen_ms"] if best_stale else None,
+            "sse_subscribers": sse_subs,
+            "fallback_used": False,
+            "failure_reason": "target_client_stale" if best_stale else "no_active_client",
+        }
+
     def _dispatch_stage_eval(
         conn: sqlite3.Connection,
         pid: int,
         code: str,
         client_id: str | None = None,
-    ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    ) -> tuple[dict[str, Any], dict[str, Any] | None, dict[str, Any], dict[str, Any]]:
         """向 sandbox='allow-scripts' 舞台 iframe 派发 stage.eval，并自动触发默认清零安全阀。"""
         _, now_s = day_now()
         now_ts = app.state.clock().timestamp()
@@ -2986,15 +3133,35 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             now_ts=now_ts,
         )
         req_id = app.state.bridge.new_request_id("eval")
-        target = (
-            client_id
-            or app.state.bridge.get_state(pid).get("active_client_id")
-            or app.state.state_bridge.active_client(pid, now=now_ts)
-        )
+        routing = _resolve_eval_target(pid, client_id, now_ts)
+        target = routing["target_client_id"]
+        if not routing["client_alive"]:
+            reason = routing["failure_reason"] or "no_active_client"
+            rec = app.state.bridge.register_eval(
+                pid,
+                req_id,
+                len(code),
+                target,
+                status="failed",
+                ok=False,
+                error=f"fast_fail:{reason}",
+                completed_at=now_ts,
+            )
+            log.warning(
+                "frontend.eval.fast_fail profile=%s req=%s target=%s requested=%s reason=%s last_seen_ms=%s sse_subs=%s",
+                pid,
+                req_id,
+                target,
+                client_id,
+                reason,
+                routing["last_seen_ms"],
+                routing["sse_subscribers"],
+            )
+            return rec, None, sess, routing
         cmd: dict[str, Any] = {"op": "stage.eval", "request_id": req_id, "code": code}
         if target:
             cmd["target_client_id"] = target
-        ev = app.state.hub.publish(pid, parse_command(cmd, settings.max_html_bytes))
+        ev = app.state.hub.publish(pid, parse_command(cmd, settings.max_html_bytes), target_client_id=target)
         emit(
             pid,
             [{
@@ -3009,59 +3176,107 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         )
         rec = app.state.bridge.register_eval(pid, req_id, len(code), target)
         log.info(
-            "frontend.eval.request profile=%s req=%s code_len=%s target=%s tainted=True",
+            "frontend.eval.request profile=%s req=%s code_len=%s target=%s fallback=%s last_seen_ms=%s sse_subs=%s tainted=True",
             pid,
             req_id,
             len(code),
             target,
+            routing["fallback_used"],
+            routing["last_seen_ms"],
+            routing["sse_subscribers"],
         )
-        return rec, ev, sess
+        return rec, ev, sess, routing
 
     async def _await_eval_result(pid: int, req_id: str, wait_ms: int) -> dict[str, Any] | None:
-        if wait_ms <= 0:
-            return app.state.bridge.get_eval_result(pid, req_id)
-        deadline = time.monotonic() + (min(int(wait_ms), 5000) / 1000.0)
-        while True:
-            cur = app.state.bridge.get_eval_result(pid, req_id)
-            if cur is not None and cur.get("status") == "done":
-                return cur
-            if time.monotonic() >= deadline:
-                return cur
-            await asyncio.sleep(0.05)
+        cur = app.state.bridge.get_eval_result(pid, req_id)
+        if wait_ms <= 0 or (cur is not None and cur.get("status") in ("done", "failed")):
+            return cur
+        loop = asyncio.get_running_loop()
+        waiter = app.state.bridge.subscribe_eval_waiter(pid, req_id, loop)
+        try:
+            await asyncio.wait_for(waiter.wait(), timeout=min(int(wait_ms), 5000) / 1000.0)
+        except asyncio.TimeoutError:
+            pass
+        finally:
+            app.state.bridge.unsubscribe_eval_waiter(pid, req_id, waiter)
+        return app.state.bridge.get_eval_result(pid, req_id)
 
-    @app.post("/api/agent/frontend/eval", tags=["agent"])
+    @app.post("/api/agent/frontend/eval", tags=["agent"], deprecated=True)
     async def agent_frontend_eval(body: AgentFrontendEvalBody, owner: Owner, conn: Db):
-        """免路径参数沙箱看/改 HTML 与 JS 接口：自动定位当前活跃孩子舞台，向 sandbox='allow-scripts' iframe 下发 stage.eval，默认短等待直返 ack 与结构化结果。"""
+        """[Deprecated · 兼容保留] 后端队列式沙箱 JS 执行接口；站点助手请改用平台直连 site_agent_control(kind='action', action='stage_eval')。"""
+        t0 = time.monotonic()
         row = resolve_agent_profile(conn, owner, body.profile_id)
         pid = row["id"]
-        rec, ev, sess = _dispatch_stage_eval(conn, pid, body.code, body.client_id)
-        final_rec = await _await_eval_result(pid, rec["request_id"], body.wait_ms) or rec
-        done = final_rec.get("status") == "done"
+        rec, ev, sess, routing = _dispatch_stage_eval(conn, pid, body.code, body.client_id)
+        if routing["client_alive"]:
+            final_rec = await _await_eval_result(pid, rec["request_id"], body.wait_ms) or rec
+        else:
+            final_rec = rec
+        elapsed_ms = max(0, int(round((time.monotonic() - t0) * 1000)))
+        status = final_rec.get("status")
+        done = status == "done"
         ack = bool(done and final_rec.get("ok") is True)
-        return {
+        timed_out = bool(routing["client_alive"] and not done and status != "failed" and body.wait_ms > 0)
+        failure_reason = routing["failure_reason"]
+        if not failure_reason:
+            if timed_out:
+                failure_reason = "eval_timeout"
+            elif done and final_rec.get("ok") is False:
+                err_txt = str(final_rec.get("error") or "")
+                failure_reason = "sandbox_unavailable" if "沙箱" in err_txt else "eval_error"
+        if timed_out:
+            log.warning(
+                "frontend.eval.timeout profile=%s req=%s target=%s elapsed_ms=%s wait_ms=%s last_seen_ms=%s sse_subs=%s fallback=%s",
+                pid,
+                rec["request_id"],
+                routing["target_client_id"],
+                elapsed_ms,
+                body.wait_ms,
+                routing["last_seen_ms"],
+                routing["sse_subscribers"],
+                routing["fallback_used"],
+            )
+        out: dict[str, Any] = {
             **final_rec,
             "profile_id": pid,
-            "event_id": ev["id"],
+            "event_id": ev["id"] if ev else None,
             "ack": ack,
-            "timed_out": not done and body.wait_ms > 0,
+            "timed_out": timed_out,
+            "client_alive": routing["client_alive"],
+            "last_seen_ms": routing["last_seen_ms"],
+            "sse_subscribers": routing["sse_subscribers"],
+            "fallback_used": routing["fallback_used"],
+            "failure_reason": failure_reason,
+            "elapsed_ms": elapsed_ms,
+            "deprecated": True,
+            "recommended_channel": "site_agent_control(kind='action', action='stage_eval')",
             "game_session": sess,
         }
+        if routing["fallback_used"] and routing["requested_client_id"]:
+            out["requested_client_id"] = routing["requested_client_id"]
+        return out
 
-    @app.get("/api/agent/frontend/eval", tags=["agent"])
+    @app.get("/api/agent/frontend/eval", tags=["agent"], deprecated=True)
     def agent_get_frontend_eval(
         owner: Owner,
         conn: Db,
         request_id: str = Query(min_length=1, max_length=64),
         profile_id: int | None = Query(default=None),
     ):
-        """免路径参数查询沙箱 JS 注入执行结果与 ack 状态。"""
+        """[Deprecated · 兼容保留] 免路径参数查询沙箱 JS 注入执行结果与 ack 状态。"""
         row = resolve_agent_profile(conn, owner, profile_id)
         pid = row["id"]
         rec = app.state.bridge.get_eval_result(pid, request_id)
         if rec is None:
             raise HTTPException(404, "执行记录不存在")
         ack = bool(rec.get("status") == "done" and rec.get("ok") is True)
-        return {**rec, "profile_id": pid, "ack": ack}
+        return {
+            **rec,
+            "profile_id": pid,
+            "ack": ack,
+            "deprecated": True,
+            "recommended_channel": "site_agent_control(kind='action', action='stage_eval')",
+        }
 
     @app.get("/api/profiles/{pid}/stage/state", tags=["stage"])
     def stage_state(pid: int, owner: Owner, conn: Db):
@@ -3287,15 +3502,29 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     @app.post("/api/profiles/{pid}/frontend/eval", tags=["agent-bridge"])
     async def request_stage_eval(pid: int, body: StageEvalRequestBody, owner: Owner, conn: Db):
         """Agent 向模板沙箱（sandbox='allow-scripts' iframe）注入短 JS，绝不在父窗口执行；自动触发默认清零安全阀。"""
+        t0 = time.monotonic()
         own_profile(conn, owner, pid)
-        rec, ev, sess = _dispatch_stage_eval(conn, pid, body.code, body.client_id)
-        final_rec = await _await_eval_result(pid, rec["request_id"], body.wait_ms) if body.wait_ms > 0 else rec
-        final_rec = final_rec or rec
-        done = final_rec.get("status") == "done"
+        rec, ev, sess, routing = _dispatch_stage_eval(conn, pid, body.code, body.client_id)
+        if routing["client_alive"] and body.wait_ms > 0:
+            final_rec = await _await_eval_result(pid, rec["request_id"], body.wait_ms) or rec
+        else:
+            final_rec = rec
+        elapsed_ms = max(0, int(round((time.monotonic() - t0) * 1000)))
+        status = final_rec.get("status")
+        done = status == "done"
+        timed_out = bool(routing["client_alive"] and not done and status != "failed" and body.wait_ms > 0)
+        failure_reason = routing["failure_reason"] or ("eval_timeout" if timed_out else None)
         return {
             **final_rec,
-            "event_id": ev["id"],
+            "event_id": ev["id"] if ev else None,
             "ack": bool(done and final_rec.get("ok") is True),
+            "timed_out": timed_out,
+            "client_alive": routing["client_alive"],
+            "last_seen_ms": routing["last_seen_ms"],
+            "sse_subscribers": routing["sse_subscribers"],
+            "fallback_used": routing["fallback_used"],
+            "failure_reason": failure_reason,
+            "elapsed_ms": elapsed_ms,
             "game_session": sess,
         }
 

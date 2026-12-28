@@ -1705,7 +1705,7 @@ function setupStageAndSubtitles() {
         if (nextVc.status === "connected" || (!vs.taskWaking && prevStatus === "waking")) {
           disarmWakeSpeechRetry();
         }
-        if (nextVc.status === "connected" && state.subtitle && state.subtitle.speaking) {
+        if (nextVc.status === "connected" && prevStatus === "waking" && state.bootWakeSpoken && state.subtitle && state.subtitle.speaking) {
           state.subtitle.interruptLocalSpeech("voice_call_woke");
         }
         if (nextVc.status === "awaiting_gesture" && prevStatus !== "awaiting_gesture") {

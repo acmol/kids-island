@@ -242,6 +242,8 @@ export class VoiceCallClient {
       this.applySdkVoiceState(sdkState, { requestedEnabled: !sdkState.voiceExplicitOff });
       return;
     }
+    const pol = checkMicPolicy();
+    if (pol.checked && !pol.allowed) this.policyBlocked = true;
     if (this.status === "error" || this.status === "denied" || this.status === "slow_connect" || this.status === "connected" || this.status === "awaiting_gesture" || this.status === "waking") {
       this._notify();
       return;

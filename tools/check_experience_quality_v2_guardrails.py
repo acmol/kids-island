@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""小小AI启蒙岛体验质量与交互状态防复发守卫二期（目标 #979 · E7~E10 严格零债务）。
+"""小小AI启蒙岛体验质量与交互状态防复发守卫二期（目标 #979 / #980 · E7~E10 严格零债务）。
 
 在一期 #924（E1~E6）之后，2026-12-28 v66 活体巡检（#975）仍在快速迭代 #960/#962/#971/#972
 后捕获 #977 的 5 项共性前端状态与双视口体验缺陷。本守卫以严格零债务（0 blocking）模式
-直接封堵其背后的 4 类结构性盲区：
+直接封堵其背后的 4 类结构性盲区，并在目标 #980 完成 3 项盲区加固：
+- 所有 E7~E10 受检目标文件均通过 ``_require_file()`` 强制存在性校验（缺失/重命名即阻断，严禁 ``is_file()`` 静默跳过）；
+- 提供 ``discover_mount_cue_templates()`` 动态扫描全仓 ``templates_src/*.src.html`` 中全部调用 ``mountCue(`` 的模板，
+  供后端单测与双视口 Playwright 护栏共同锁死 100% 覆盖（当前共 14 个模板，新增漏配即自动打红）。
 
 - E7 (``E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE``):
   封闭 P1-2（#btn-call 从关麦态重开停在 standby 需点两次）：
@@ -21,7 +24,7 @@
   封闭 P2-4（进课后顶栏缺少返回首页入口）：
   强制 ``frontend/index.html`` 提供语义化按钮 ``#btn-home`` 与 ``#brand-home-chip``；
   ``stage.js`` 与 ``app.js`` 联动 ``onStageKindChange`` / ``syncHomeButtonUi`` 与点击回首页；
-  ``styles.css`` 保障桌面/手机热区下限（>=48px / >=44px）。
+  ``styles.css`` 保障桌面/手机热区下限（>=48px / >=44px，运行时 E2E 容差下限 43.5px）。
 - E10 (``E10_OVERLAY_ZINDEX_AND_MOBILE_COLLISION_STATIC``):
   封闭 P2-2（手机 390×844 右下胶囊遮挡按钮）与 P2-5（toast/SDK 浮层遮挡家长看板保存状态）：
   强制 ``templates_src/kit.js`` 关麦态胶囊展示文案紧凑（<=6 字，禁回退「通话已关·点此重开」）；
@@ -47,6 +50,46 @@ ALL_RULES = (
     "E9_STAGE_HOME_NAVIGATION_CONTRACT",
     "E10_OVERLAY_ZINDEX_AND_MOBILE_COLLISION_STATIC",
 )
+
+# 每条规则必检的目标文件清单（目标 #980：严禁 is_file() 静默跳过，任一文件缺失或移动即阻断）
+RULE_REQUIRED_FILES: dict[str, tuple[str, ...]] = {
+    "E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE": (
+        "frontend/js/voice-call-client.js",
+        "frontend/js/supai-sdk-bridge.js",
+        "frontend/app.js",
+    ),
+    "E8_VOICE_OFF_SUBTITLE_SEMANTICS": (
+        "frontend/js/assistant-status.js",
+        "frontend/app.js",
+        "frontend/js/platform-tts.js",
+    ),
+    "E9_STAGE_HOME_NAVIGATION_CONTRACT": (
+        "frontend/index.html",
+        "frontend/app.js",
+        "frontend/js/stage.js",
+        "frontend/styles.css",
+    ),
+    "E10_OVERLAY_ZINDEX_AND_MOBILE_COLLISION_STATIC": (
+        "templates_src/kit.js",
+        "templates_src/science_lab.src.html",
+        "frontend/app.js",
+        "frontend/styles.css",
+    ),
+}
+
+MOUNT_CUE_CALL_RE = re.compile(r"\bmountCue\s*\(")
+
+
+def discover_mount_cue_templates(root: Path = REPO_ROOT) -> list[str]:
+    """动态扫描 templates_src/*.src.html 中全部调用 mountCue( 的课程模板名（按字母序返回）。"""
+    tpl_dir = root / "templates_src"
+    if not tpl_dir.is_dir():
+        raise FileNotFoundError(f"缺少模板源码目录：{tpl_dir}")
+    names: list[str] = []
+    for src_file in sorted(tpl_dir.glob("*.src.html")):
+        if MOUNT_CUE_CALL_RE.search(src_file.read_text("utf-8")):
+            names.append(src_file.name.removesuffix(".src.html"))
+    return names
 
 
 @dataclass
@@ -88,27 +131,41 @@ def _extract_fn_body(text: str, pattern: str) -> tuple[int, str]:
     return m.start(), _extract_braced_block(text, brace_idx)
 
 
+def _require_file(
+    root: Path,
+    rel_path: str,
+    *,
+    rule: str,
+    rule_code: str,
+    findings: list[Finding],
+) -> str | None:
+    """读取必检目标文件；若文件缺失或被移动，立即记录阻断 Finding 而非静默跳过（#980）。"""
+    target = root / rel_path
+    if not target.is_file():
+        findings.append(
+            Finding(
+                rule=rule,
+                debt_id=f"{rule_code}:missing:{rel_path}",
+                path=rel_path,
+                line=1,
+                message=f"缺少必检目标文件 {rel_path}（禁止静默跳过；如文件已移动或重命名，请同步更新护栏检查路径）",
+            )
+        )
+        return None
+    return target.read_text("utf-8")
+
+
 def check_e7_voice_state_single_source_and_toggle(root: Path) -> list[Finding]:
     """E7：语音通话关麦/重开状态机与双键持久化单一真源守卫（#977 P1-2）。"""
     findings: list[Finding] = []
+    rule = "E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE"
 
-    vc_path = root / "frontend" / "js" / "voice-call-client.js"
-    if not vc_path.is_file():
-        findings.append(
-            Finding(
-                rule="E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE",
-                debt_id="E7:missing:frontend/js/voice-call-client.js",
-                path="frontend/js/voice-call-client.js",
-                line=1,
-                message="缺少 frontend/js/voice-call-client.js",
-            )
-        )
-    else:
-        src = vc_path.read_text("utf-8")
+    src = _require_file(root, "frontend/js/voice-call-client.js", rule=rule, rule_code="E7", findings=findings)
+    if src is not None:
         if "kids-island:vcall-disabled" not in src:
             findings.append(
                 Finding(
-                    rule="E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE",
+                    rule=rule,
                     debt_id="E7:voice_call_client:missing_disabled_storage_key",
                     path="frontend/js/voice-call-client.js",
                     line=1,
@@ -119,7 +176,7 @@ def check_e7_voice_state_single_source_and_toggle(root: Path) -> list[Finding]:
         if not read_body or not re.search(r"DISABLED_STORAGE_KEY|vcall-disabled", read_body):
             findings.append(
                 Finding(
-                    rule="E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE",
+                    rule=rule,
                     debt_id="E7:voice_call_client:read_preference_ignores_vcall_disabled",
                     path="frontend/js/voice-call-client.js",
                     line=_line_no(src, pos) if pos >= 0 else 1,
@@ -130,7 +187,7 @@ def check_e7_voice_state_single_source_and_toggle(root: Path) -> list[Finding]:
         if not save_body or not re.search(r"DISABLED_STORAGE_KEY|vcall-disabled", save_body):
             findings.append(
                 Finding(
-                    rule="E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE",
+                    rule=rule,
                     debt_id="E7:voice_call_client:save_preference_single_key_only",
                     path="frontend/js/voice-call-client.js",
                     line=_line_no(src, pos) if pos >= 0 else 1,
@@ -141,7 +198,7 @@ def check_e7_voice_state_single_source_and_toggle(root: Path) -> list[Finding]:
         if not toggle_body or not re.search(r'this\.status\s*===\s*["\']disabled["\']', toggle_body):
             findings.append(
                 Finding(
-                    rule="E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE",
+                    rule=rule,
                     debt_id="E7:voice_call_client:toggle_missing_disabled_branch",
                     path="frontend/js/voice-call-client.js",
                     line=_line_no(src, pos) if pos >= 0 else 1,
@@ -152,7 +209,7 @@ def check_e7_voice_state_single_source_and_toggle(root: Path) -> list[Finding]:
         if not disc_body or not re.search(r'nextStatus\s*===\s*["\']disabled["\'][^;\n]*this\.enabled\s*=\s*false', disc_body):
             findings.append(
                 Finding(
-                    rule="E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE",
+                    rule=rule,
                     debt_id="E7:voice_call_client:disconnect_disabled_stale_enabled",
                     path="frontend/js/voice-call-client.js",
                     line=_line_no(src, pos) if pos >= 0 else 1,
@@ -163,7 +220,7 @@ def check_e7_voice_state_single_source_and_toggle(root: Path) -> list[Finding]:
         if not del_m or "setVoiceEnabled(true)" not in del_m.group(1):
             findings.append(
                 Finding(
-                    rule="E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE",
+                    rule=rule,
                     debt_id="E7:voice_call_client:delegated_to_sdk_no_start_voice",
                     path="frontend/js/voice-call-client.js",
                     line=_line_no(src, del_m.start()) if del_m else 1,
@@ -171,17 +228,26 @@ def check_e7_voice_state_single_source_and_toggle(root: Path) -> list[Finding]:
                 )
             )
 
-    sdk_path = root / "frontend" / "js" / "supai-sdk-bridge.js"
-    if sdk_path.is_file():
-        ssrc = sdk_path.read_text("utf-8")
+    ssrc = _require_file(root, "frontend/js/supai-sdk-bridge.js", rule=rule, rule_code="E7", findings=findings)
+    if ssrc is not None:
         pos, set_body = _extract_fn_body(ssrc, r"async\s+setVoiceEnabled\s*\([^)]*\)\s*\{")
-        if set_body:
+        if not set_body:
+            findings.append(
+                Finding(
+                    rule=rule,
+                    debt_id="E7:sdk_bridge:missing_set_voice_enabled",
+                    path="frontend/js/supai-sdk-bridge.js",
+                    line=1,
+                    message="supai-sdk-bridge.js 缺少 async setVoiceEnabled() 方法，无法验证 voiceExplicitOff 清理时序",
+                )
+            )
+        else:
             start_idx = set_body.find("startVoice(")
             clear_idx = set_body.find("this.state.voiceExplicitOff = false")
             if clear_idx < 0 or (start_idx >= 0 and clear_idx > start_idx):
                 findings.append(
                     Finding(
-                        rule="E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE",
+                        rule=rule,
                         debt_id="E7:sdk_bridge:voice_explicit_off_not_cleared_before_start",
                         path="frontend/js/supai-sdk-bridge.js",
                         line=_line_no(ssrc, pos) if pos >= 0 else 1,
@@ -189,11 +255,20 @@ def check_e7_voice_state_single_source_and_toggle(root: Path) -> list[Finding]:
                     )
                 )
 
-    app_path = root / "frontend" / "app.js"
-    if app_path.is_file():
-        asrc = app_path.read_text("utf-8")
+    asrc = _require_file(root, "frontend/app.js", rule=rule, rule_code="E7", findings=findings)
+    if asrc is not None:
         btn_m = re.search(r"if\s*\(\s*dom\.btnCall\s*\)\s*\{([\s\S]{0,2200})", asrc)
-        if btn_m:
+        if not btn_m:
+            findings.append(
+                Finding(
+                    rule=rule,
+                    debt_id="E7:app_js:missing_btn_call_handler",
+                    path="frontend/app.js",
+                    line=1,
+                    message="frontend/app.js 缺少 if (dom.btnCall) 点击事件绑定，无法保障语音按钮双键同步",
+                )
+            )
+        else:
             bbody = btn_m.group(1)
             if not (
                 'storageSet("kids-island:call-enabled", "1")' in bbody
@@ -202,7 +277,7 @@ def check_e7_voice_state_single_source_and_toggle(root: Path) -> list[Finding]:
             ):
                 findings.append(
                     Finding(
-                        rule="E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE",
+                        rule=rule,
                         debt_id="E7:app_js:btn_call_handler_incomplete_dual_key_sync",
                         path="frontend/app.js",
                         line=_line_no(asrc, btn_m.start()),
@@ -210,7 +285,17 @@ def check_e7_voice_state_single_source_and_toggle(root: Path) -> list[Finding]:
                     )
                 )
         req_m = re.search(r'name\s*===\s*["\']voice\.request_call["\']([\s\S]{0,600})', asrc)
-        if req_m:
+        if not req_m:
+            findings.append(
+                Finding(
+                    rule=rule,
+                    debt_id="E7:app_js:missing_request_call_handler",
+                    path="frontend/app.js",
+                    line=1,
+                    message="frontend/app.js 缺少 voice.request_call 回调处理，无法保障课程胶囊重开同步双键",
+                )
+            )
+        else:
             rbody = req_m.group(1)
             if not (
                 'storageSet("kids-island:call-enabled", "1")' in rbody
@@ -218,7 +303,7 @@ def check_e7_voice_state_single_source_and_toggle(root: Path) -> list[Finding]:
             ):
                 findings.append(
                     Finding(
-                        rule="E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE",
+                        rule=rule,
                         debt_id="E7:app_js:request_call_missing_dual_key_sync",
                         path="frontend/app.js",
                         line=_line_no(asrc, req_m.start()),
@@ -232,10 +317,10 @@ def check_e7_voice_state_single_source_and_toggle(root: Path) -> list[Finding]:
 def check_e8_voice_off_subtitle_semantics(root: Path) -> list[Finding]:
     """E8：关麦态底部字幕与助手状态语义净化守卫（#977 P2-3）。"""
     findings: list[Finding] = []
+    rule = "E8_VOICE_OFF_SUBTITLE_SEMANTICS"
 
-    as_path = root / "frontend" / "js" / "assistant-status.js"
-    if as_path.is_file():
-        src = as_path.read_text("utf-8")
+    src = _require_file(root, "frontend/js/assistant-status.js", rule=rule, rule_code="E8", findings=findings)
+    if src is not None:
         has_off_branch = bool(
             re.search(r"isExplicitVoiceOff", src)
             and re.search(r'assistantLabel\s*=\s*["\']自动语音播报["\']', src)
@@ -243,7 +328,7 @@ def check_e8_voice_off_subtitle_semantics(root: Path) -> list[Finding]:
         if not has_off_branch:
             findings.append(
                 Finding(
-                    rule="E8_VOICE_OFF_SUBTITLE_SEMANTICS",
+                    rule=rule,
                     debt_id="E8:assistant_status:missing_explicit_voice_off_label",
                     path="frontend/js/assistant-status.js",
                     line=1,
@@ -257,7 +342,7 @@ def check_e8_voice_off_subtitle_semantics(root: Path) -> list[Finding]:
             if wake_pos >= 0 and off_pos > wake_pos:
                 findings.append(
                     Finding(
-                        rule="E8_VOICE_OFF_SUBTITLE_SEMANTICS",
+                        rule=rule,
                         debt_id="E8:assistant_status:voice_off_after_waking_branch",
                         path="frontend/js/assistant-status.js",
                         line=_line_no(src, off_pos),
@@ -265,15 +350,14 @@ def check_e8_voice_off_subtitle_semantics(root: Path) -> list[Finding]:
                     )
                 )
 
-    app_path = root / "frontend" / "app.js"
-    if app_path.is_file():
-        asrc = app_path.read_text("utf-8")
+    asrc = _require_file(root, "frontend/app.js", rule=rule, rule_code="E8", findings=findings)
+    if asrc is not None:
         pos, warm_body = _extract_fn_body(asrc, r"function\s+startAssistantWarmup\s*\([^)]*\)\s*\{")
         if warm_body and "markWaking(" in warm_body:
             if "isVoiceCallExplicitlyOff()" not in warm_body:
                 findings.append(
                     Finding(
-                        rule="E8_VOICE_OFF_SUBTITLE_SEMANTICS",
+                        rule=rule,
                         debt_id="E8:app_js:warmup_unconditional_mark_waking",
                         path="frontend/app.js",
                         line=_line_no(asrc, pos) if pos >= 0 else 1,
@@ -281,14 +365,13 @@ def check_e8_voice_off_subtitle_semantics(root: Path) -> list[Finding]:
                     )
                 )
 
-    tts_path = root / "frontend" / "js" / "platform-tts.js"
-    if tts_path.is_file():
-        tsrc = tts_path.read_text("utf-8")
+    tsrc = _require_file(root, "frontend/js/platform-tts.js", rule=rule, rule_code="E8", findings=findings)
+    if tsrc is not None:
         bad_m = re.search(r"正在准备语音", tsrc)
         if bad_m:
             findings.append(
                 Finding(
-                    rule="E8_VOICE_OFF_SUBTITLE_SEMANTICS",
+                    rule=rule,
                     debt_id="E8:platform_tts:ambiguous_preparing_voice_copy",
                     path="frontend/js/platform-tts.js",
                     line=_line_no(tsrc, bad_m.start()),
@@ -302,14 +385,14 @@ def check_e8_voice_off_subtitle_semantics(root: Path) -> list[Finding]:
 def check_e9_stage_home_navigation_contract(root: Path) -> list[Finding]:
     """E9：课程舞台顶栏返回首页核心导航契约守卫（#977 P2-4）。"""
     findings: list[Finding] = []
+    rule = "E9_STAGE_HOME_NAVIGATION_CONTRACT"
 
-    idx_path = root / "frontend" / "index.html"
-    if idx_path.is_file():
-        hsrc = idx_path.read_text("utf-8")
+    hsrc = _require_file(root, "frontend/index.html", rule=rule, rule_code="E9", findings=findings)
+    if hsrc is not None:
         if not re.search(r'<button[^>]*id="btn-home"[^>]*data-testid="btn-home"', hsrc):
             findings.append(
                 Finding(
-                    rule="E9_STAGE_HOME_NAVIGATION_CONTRACT",
+                    rule=rule,
                     debt_id="E9:index_html:missing_btn_home_button",
                     path="frontend/index.html",
                     line=1,
@@ -319,7 +402,7 @@ def check_e9_stage_home_navigation_contract(root: Path) -> list[Finding]:
         if 'data-testid="brand-home-chip"' not in hsrc:
             findings.append(
                 Finding(
-                    rule="E9_STAGE_HOME_NAVIGATION_CONTRACT",
+                    rule=rule,
                     debt_id="E9:index_html:missing_brand_home_chip",
                     path="frontend/index.html",
                     line=1,
@@ -327,13 +410,12 @@ def check_e9_stage_home_navigation_contract(root: Path) -> list[Finding]:
                 )
             )
 
-    app_path = root / "frontend" / "app.js"
-    if app_path.is_file():
-        asrc = app_path.read_text("utf-8")
+    asrc = _require_file(root, "frontend/app.js", rule=rule, rule_code="E9", findings=findings)
+    if asrc is not None:
         if "function syncHomeButtonUi(" not in asrc or "if (dom.btnHome)" not in asrc:
             findings.append(
                 Finding(
-                    rule="E9_STAGE_HOME_NAVIGATION_CONTRACT",
+                    rule=rule,
                     debt_id="E9:app_js:missing_btn_home_wiring",
                     path="frontend/app.js",
                     line=1,
@@ -341,13 +423,12 @@ def check_e9_stage_home_navigation_contract(root: Path) -> list[Finding]:
                 )
             )
 
-    stage_path = root / "frontend" / "js" / "stage.js"
-    if stage_path.is_file():
-        stsrc = stage_path.read_text("utf-8")
+    stsrc = _require_file(root, "frontend/js/stage.js", rule=rule, rule_code="E9", findings=findings)
+    if stsrc is not None:
         if "onStageKindChange" not in stsrc:
             findings.append(
                 Finding(
-                    rule="E9_STAGE_HOME_NAVIGATION_CONTRACT",
+                    rule=rule,
                     debt_id="E9:stage_js:missing_stage_kind_change_hook",
                     path="frontend/js/stage.js",
                     line=1,
@@ -355,13 +436,12 @@ def check_e9_stage_home_navigation_contract(root: Path) -> list[Finding]:
                 )
             )
 
-    css_path = root / "frontend" / "styles.css"
-    if css_path.is_file():
-        csrc = css_path.read_text("utf-8")
+    csrc = _require_file(root, "frontend/styles.css", rule=rule, rule_code="E9", findings=findings)
+    if csrc is not None:
         if ".brand-home-btn" not in csrc or not re.search(r"\.brand-home-btn\s*\{[^}]*min-height\s*:\s*(?:4[4-9]|[5-9]\d)px", csrc):
             findings.append(
                 Finding(
-                    rule="E9_STAGE_HOME_NAVIGATION_CONTRACT",
+                    rule=rule,
                     debt_id="E9:styles_css:brand_home_btn_missing_hotzone",
                     path="frontend/styles.css",
                     line=1,
@@ -375,16 +455,16 @@ def check_e9_stage_home_navigation_contract(root: Path) -> list[Finding]:
 def check_e10_overlay_zindex_and_mobile_collision_static(root: Path) -> list[Finding]:
     """E10：手机端胶囊防遮挡与全局浮层（toast / SDK 浮层）分层避让静态守卫（#977 P2-2 & P2-5）。"""
     findings: list[Finding] = []
+    rule = "E10_OVERLAY_ZINDEX_AND_MOBILE_COLLISION_STATIC"
 
     # 1. kit.js 关麦胶囊文案必须保持紧凑（严禁退化回 9 字超长「通话已关·点此重开」）
-    kit_path = root / "templates_src" / "kit.js"
-    if kit_path.is_file():
-        ksrc = kit_path.read_text("utf-8")
+    ksrc = _require_file(root, "templates_src/kit.js", rule=rule, rule_code="E10", findings=findings)
+    if ksrc is not None:
         bad_m = re.search(r'txt\.textContent\s*=\s*[^;\n]*通话已关·点此重开', ksrc)
         if bad_m:
             findings.append(
                 Finding(
-                    rule="E10_OVERLAY_ZINDEX_AND_MOBILE_COLLISION_STATIC",
+                    rule=rule,
                     debt_id="E10:kit_js:bloated_off_capsule_text",
                     path="templates_src/kit.js",
                     line=_line_no(ksrc, bad_m.start()),
@@ -395,7 +475,7 @@ def check_e10_overlay_zindex_and_mobile_collision_static(root: Path) -> list[Fin
         if cue_m and len(cue_m.group(1)) > 6:
             findings.append(
                 Finding(
-                    rule="E10_OVERLAY_ZINDEX_AND_MOBILE_COLLISION_STATIC",
+                    rule=rule,
                     debt_id="E10:kit_js:off_capsule_text_too_long",
                     path="templates_src/kit.js",
                     line=_line_no(ksrc, cue_m.start()),
@@ -404,16 +484,15 @@ def check_e10_overlay_zindex_and_mobile_collision_static(root: Path) -> list[Fin
             )
 
     # 2. science_lab.src.html 非 phys-mode 窄屏必须允许 .lab-bar / .lab-actions 安全换行
-    sl_path = root / "templates_src" / "science_lab.src.html"
-    if sl_path.is_file():
-        slsrc = sl_path.read_text("utf-8")
+    slsrc = _require_file(root, "templates_src/science_lab.src.html", rule=rule, rule_code="E10", findings=findings)
+    if slsrc is not None:
         if not (
             re.search(r"body:not\(\.phys-mode\)\s*\.lab-bar\s*\{[^}]*flex-wrap\s*:\s*wrap", slsrc)
             and re.search(r"body:not\(\.phys-mode\)\s*\.lab-actions\s*\{[^}]*flex-wrap\s*:\s*wrap", slsrc)
         ):
             findings.append(
                 Finding(
-                    rule="E10_OVERLAY_ZINDEX_AND_MOBILE_COLLISION_STATIC",
+                    rule=rule,
                     debt_id="E10:science_lab:missing_narrow_wrap_guard",
                     path="templates_src/science_lab.src.html",
                     line=1,
@@ -422,13 +501,12 @@ def check_e10_overlay_zindex_and_mobile_collision_static(root: Path) -> list[Fin
             )
 
     # 3. app.js 必须同步 body.parent-open 类名以供浮层避让
-    app_path = root / "frontend" / "app.js"
-    if app_path.is_file():
-        asrc = app_path.read_text("utf-8")
+    asrc = _require_file(root, "frontend/app.js", rule=rule, rule_code="E10", findings=findings)
+    if asrc is not None:
         if 'classList.toggle("parent-open"' not in asrc:
             findings.append(
                 Finding(
-                    rule="E10_OVERLAY_ZINDEX_AND_MOBILE_COLLISION_STATIC",
+                    rule=rule,
                     debt_id="E10:app_js:missing_parent_open_body_class",
                     path="frontend/app.js",
                     line=1,
@@ -437,14 +515,13 @@ def check_e10_overlay_zindex_and_mobile_collision_static(root: Path) -> list[Fin
             )
 
     # 4. styles.css .toast 不得拦截点击、家长开启时须避让、且压低 SDK 注入浮层 z-index < .layer
-    css_path = root / "frontend" / "styles.css"
-    if css_path.is_file():
-        csrc = css_path.read_text("utf-8")
+    csrc = _require_file(root, "frontend/styles.css", rule=rule, rule_code="E10", findings=findings)
+    if csrc is not None:
         toast_m = re.search(r"(?:^|\n)\.toast\s*\{([^}]*)\}", csrc)
         if not toast_m or not re.search(r"pointer-events\s*:\s*none", toast_m.group(1)):
             findings.append(
                 Finding(
-                    rule="E10_OVERLAY_ZINDEX_AND_MOBILE_COLLISION_STATIC",
+                    rule=rule,
                     debt_id="E10:styles_css:toast_missing_pointer_events_none",
                     path="frontend/styles.css",
                     line=_line_no(csrc, toast_m.start()) if toast_m else 1,
@@ -454,7 +531,7 @@ def check_e10_overlay_zindex_and_mobile_collision_static(root: Path) -> list[Fin
         if "body.parent-open .toast" not in csrc:
             findings.append(
                 Finding(
-                    rule="E10_OVERLAY_ZINDEX_AND_MOBILE_COLLISION_STATIC",
+                    rule=rule,
                     debt_id="E10:styles_css:missing_parent_open_toast_dodge",
                     path="frontend/styles.css",
                     line=1,
@@ -473,7 +550,7 @@ def check_e10_overlay_zindex_and_mobile_collision_static(root: Path) -> list[Fin
         if not sdk_m:
             findings.append(
                 Finding(
-                    rule="E10_OVERLAY_ZINDEX_AND_MOBILE_COLLISION_STATIC",
+                    rule=rule,
                     debt_id="E10:styles_css:missing_parent_open_sdk_toast_z_cap",
                     path="frontend/styles.css",
                     line=1,
@@ -485,7 +562,7 @@ def check_e10_overlay_zindex_and_mobile_collision_static(root: Path) -> list[Fin
             if not sz_m or (layer_z is not None and int(sz_m.group(1)) >= layer_z):
                 findings.append(
                     Finding(
-                        rule="E10_OVERLAY_ZINDEX_AND_MOBILE_COLLISION_STATIC",
+                        rule=rule,
                         debt_id="E10:styles_css:sdk_toast_z_not_below_layer",
                         path="frontend/styles.css",
                         line=_line_no(csrc, sdk_m.start()),

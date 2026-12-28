@@ -115,25 +115,41 @@
 | **P2-4** | 进课后顶栏无清晰「返回首页」入口，点击左上角品牌区无反应 | `fb07b7e`（`#647` `frontend/index.html` 将 `.brand` 写为静态 `<div>`），`#925` 每日三关上线后缺回程交互 | 全部 200+ E2E 通过 `page.reload()` 或直调 `/api/stage/navigate` 切关，**0 条测试模拟“进课 → 点顶栏回首页 → 看到每日三关”核心导航闭环** | **盲区 ④：核心导航入口与全局浮层层级契约缺失** |
 | **P2-5** | 无麦克风错误 toast 与平台 SDK 右下红浮层遮挡家长看板保存状态 | `fb07b7e`（`#647` `.toast` 未设 `pointer-events:none` 与抽屉避让）+ `78adc0b`（`#971` 新增家长偏好保存状态） | `test_goal971_parent_learning_prefs_e2e.py:135-143` 仅检查 `textContent.includes('已保存并生效')`，既未模拟 SDK 高 `z-index` 浮层，也未用 `boundingBox` 与 `document.elementFromPoint()` 校验顶层可见可点 | **盲区 ④：核心导航入口与全局浮层层级契约缺失** |
 
-### 5.3 二期自动化防复发护栏（目标 `#979` · 严格零债务）
+### 5.3 二期自动化防复发护栏（目标 `#979` + `#980` 盲区补强 · 严格零债务）
 
 1. **静态/结构强门禁（`tools/check_experience_quality_v2_guardrails.py`，已接入 `.github/workflows/backend-tests.yml` 严格零债务执行）**：
-   - **`E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE`**：强制 `voice-call-client.js`、`supai-sdk-bridge.js`、`app.js` 同步读写 `call-enabled` / `vcall-disabled` 双键，锁死 `toggle()` 覆盖 `disabled`、`disconnect('disabled')` 置 `enabled=false`、`delegated_to_sdk` 主动 `setVoiceEnabled(true)` 及 `startVoice()` 前清 `voiceExplicitOff=false`。
+   - **缺失即阻断铁律（`#980` 补强）**：E7~E10 涉及的全部 10 个目标文件均通过 `_require_file()` 强制检查存在性，**彻底消除 `is_file()` 静默跳过**；任一受检文件被误删、移动或重命名，门禁立即输出 `:missing:<rel_path>` 阻断 Finding 并返回非零退出码 `1`。
+   - **`E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE`**：强制 `voice-call-client.js`、`supai-sdk-bridge.js`、`app.js` 同步读写 `call-enabled` / `vcall-disabled` 双键，锁死 `toggle()` 覆盖 `disabled`、`disconnect('disabled')` 置 `enabled=false`、`delegated_to_sdk` 主动 `setVoiceEnabled(true)`、`setVoiceEnabled()` 与 `#btn-call`/`voice.request_call` 处理块存在性，以及 `startVoice()` 前清 `voiceExplicitOff=false`。
    - **`E8_VOICE_OFF_SUBTITLE_SEMANTICS`**：强制 `assistant-status.js` 显式关麦分支先于 waking 输出「自动语音播报」、`startAssistantWarmup()` 判 `isVoiceCallExplicitlyOff()`、`platform-tts.js` 禁用「正在准备语音…」。
-   - **`E9_STAGE_HOME_NAVIGATION_CONTRACT`**：强制顶栏语义化 `#btn-home` 与 `#brand-home-chip`、`stage.js` `onStageKindChange` 回调及桌面 ≥48px / 手机 ≥44px 热区。
+   - **`E9_STAGE_HOME_NAVIGATION_CONTRACT`**：强制顶栏语义化 `#btn-home` 与 `#brand-home-chip`、`stage.js` `onStageKindChange` 回调及桌面 ≥48px / 手机 ≥44px 热区（运行时 E2E 容差下限 `43.5px`）。
    - **`E10_OVERLAY_ZINDEX_AND_MOBILE_COLLISION_STATIC`**：强制 `kit.js` 关麦胶囊文案 ≤6 字（禁回退「通话已关·点此重开」）、`science_lab.src.html` 非 `phys-mode` 窄屏安全换行、`app.js` 同步 `body.parent-open`、`.toast` 设 `pointer-events:none` 与家长态避让且 SDK 浮层 `z-index < .layer`。
 2. **双视口与状态机运行时护栏（`frontend_tests/test_goal979_dual_viewport_and_state_guardrails_e2e.py`，自动纳入 4 分片 CI）**：
-   - **10 场景双视口悬浮碰撞矩阵**：在关麦最坏态下扫描桌面 `1280×800` 与手机 `390×844` 全部 9 类 `.voice-cue` 模板（共 10 场景），强制 `boundingBox` 零交叠、0px 水平溢出、顶栏/语音球热区 ≥44×44px；
+   - **全仓 14 个 `mountCue` 模板（15 场景）双视口悬浮碰撞矩阵 + 防漏动态扫描守卫（`#980` 补强）**：
+     - 通过 `discover_mount_cue_templates()` 动态扫描 `templates_src/*.src.html` 中所有调用 `mountCue(` 的模板，在后端单测与 Playwright E2E 中双重断言 100% 覆盖（当前覆盖全部 14 个模板共 15 个双视口场景：`ai_theater`、`count_bond`、`english_phonics_lab`、`flash_card`、`idiom_vocab_arena`、`life_math_studio`、`math_lab_g35`、`pattern_strip`、`pinyin_magic`、`poetry_garden`、`reading_detective`、`science_lab`（含非 phys 刷牙课与 phys 物理课）、`sentence_builder`、`word_problem_atelier`），**任意新增调用 `mountCue` 的模板若未登记到矩阵即自动打红**；
+     - 在关麦最坏态下扫描桌面 `1280×800` 与手机 `390×844` 全部 15 个场景，对多阶段模板（`flash_card` 听音挑战、`pinyin_magic` 易混音闯关）真实交互推进至胶囊挂载态并强制校验 `floaterCount >= 1`（杜绝停在未挂载阶段空扫放行），按 §5.5 显式容差口径断言无实质重叠、无横向溢出、无按钮裁切且顶栏/语音球热区达标；
    - **家长看板保存状态遮挡防线**：同时激活 `#toast` 与模拟 `z-index:99999` SDK 红浮层，校验 `boundingBox` 零重叠 + `elementFromPoint` 3 点顶层命中；
    - **语音双键状态机与字幕语义不变量**：覆盖初始关麦（零站点助手消息外发）→ 单击一次建连 → 挂断零外发 → 再单击一次重连 → 历史双键冲突自愈 + 字幕 XSS 纯文本安全验证；
-   - **3 类代表课程回首页导航闭环** + **5 组实时浏览器 DOM/状态机先红后绿反向变异击杀**。
+   - **3 类代表课程回首页导航闭环** + **6 组先红后绿反向变异击杀**（含 5 组实时浏览器 DOM/状态机变异与 1 组 `mountCue` 漏配/新增模板覆盖守卫变异）。
 
 ### 5.4 新功能开发与 PR 验收防复发强制核对清单（长期约束）
 
 后续任何涉及前端状态、壳层样式、模板交互或语音/字幕逻辑的 PR，在提交前必须逐条核对：
 1. **状态单一真源**：凡新增 `localStorage` 键或跨模块布尔标志（如语音开关/家长状态），必须集中通过同一读写契约同步，并在 E2E 中预置“已关闭/历史漂移态”验证**单击一次**完成切换。
-2. **双视口几何碰撞扫描**：任何新增或改动悬浮按钮、胶囊、toast 或窄屏按钮条，必须在 **桌面 `1280×800` + 手机 `390×844`** 且包含 **最坏文案态（如关麦态）** 下验证 `boundingBox` 零重叠、0px 水平溢出、核心控件热区 ≥44px，不得只看 `scrollWidth`。
+2. **双视口几何碰撞扫描与全模板覆盖**：任何新增调用 `mountCue` 的课程模板或改动悬浮按钮、胶囊、toast 或窄屏按钮条，必须同步登记到 `COLLISION_MATRIX_LESSONS`（否则 CI 自动红灯），并在 **桌面 `1280×800` + 手机 `390×844`** 且包含 **最坏文案态（如关麦态）与真实渲染胶囊态（`floaterCount >= 1`）** 下验证满足 §5.5 容差标准，不得只看 `scrollWidth`。
 3. **模式切换文案一致性**：关闭/切换某个功能通道（如关闭站点助手切本地语音）时，必须同步审计所有关联状态胶囊、加载提示与错误文案，并在 E2E 中对旧模式黑词做负向断言。
 4. **浮层分层与 `elementFromPoint` 实测**：任何弹窗/抽屉/toast 改动，必须核实 `z-index` 分层协议（`.layer: 60` > 外部注入浮层: `50`，`.toast` 设 `pointer-events: none` 且避让关键状态文本），并用 `elementFromPoint` 确认关键交互与反馈文本位于最顶层。
-5. **核心导航回程闭环**：禁止仅用 `page.reload()` 或后端 API 代替用户导航路径；新页面/舞台必须保留可触达、热区 ≥44px 的返回首页入口并在 E2E 中真实点击回程。
+5. **核心导航回程闭环**：禁止仅用 `page.reload()` 或后端 API 代替用户导航路径；新页面/舞台必须保留可触达、热区达标（CSS ≥44px / 运行时 ≥43.5px）的返回首页入口并在 E2E 中真实点击回程。
+6. **静态门禁路径同步**：移动或重命名受 E7~E10 守护的 10 个核心前端/模板文件时，必须同步更新 `tools/check_experience_quality_v2_guardrails.py`，任何目标文件缺失均将触发 CI 阻断。
+
+### 5.5 双视口运行时几何判定容差口径（目标 `#980` 显式校准）
+
+为避免文档表述与自动化判定阈值口径偏差，二期双视口护栏（`frontend_tests/test_goal979_dual_viewport_and_state_guardrails_e2e.py`）所有几何阈值统一收口为具名常量，具体口径与技术依据如下：
+
+| 检查项 | 代码常量 | 判定阈值（通过条件） | 容差设定依据 |
+|---|---|---|---|
+| **壳页 / iframe 横向溢出** | `MAX_OVERFLOW_X_PX` | `scrollWidth - innerWidth <= 2px` | 兼容 Linux/macOS/Windows 不同字体回退、DPI 缩放与浏览器滚动条宽度四舍五入引起的 1–2px 亚像素抖动；任何真实排版撑破通常 `>= 8px`，`> 2px` 立即阻断。 |
+| **可见按钮左右越界裁切** | `BUTTON_CLIP_TOLERANCE_PX` | `rect.left >= -2px` 且 `rect.right <= vw + 2px` | 与横向溢出容差保持一致，容忍按钮阴影/描边在视口边缘 1–2px 亚像素对齐，超出 2px 即判裁切阻断。 |
+| **悬浮胶囊与按钮重叠面积** | `MAX_OVERLAP_AREA_PX2` | `ix * iy <= 1px²` | 容忍 CSS Flex/Grid 紧邻元素在亚像素抗锯齿下可能出现的 `<= 1px²` 边线贴合；任何实质遮挡（如 `#977 P2-2` 胶囊盖住按钮）重叠面积在数十至数千 `px²`，`> 1px²` 立即阻断。 |
+| **顶栏 / 语音球核心热区** | `MIN_HOTZONE_PX` | `width >= 43.5px` 且 `height >= 43.5px` | CSS 契约仍严格按 Apple HIG / WCAG 要求 `>= 44px`（桌面顶栏 `>= 48px`）；运行时 `getBoundingClientRect()` 在非整数缩放/字体行高计算下可能返回 `43.6px–43.9px`，因此预留 `0.5px` 亚像素取整容差，`< 43.5px` 立即阻断。 |
+| **可见 `.voice-cue` 存在性** | `require_floater=True` | `floaterCount >= 1` | 强制校验碰撞矩阵内每个 `mountCue` 模板场景均处于已渲染可见胶囊的真实交互阶段，防止停在未挂载胶囊的前置页面导致空扫误绿。 |
 

@@ -334,12 +334,52 @@ export function buildSilentActionPayload(
   };
 }
 
+export function queueUserAction(bridge, ev = {}, pageCtx = {}, opts = {}) {
+  if (!bridge._canOutboundToAgent()) {
+    bridge.state.blockedOutboundCount += 1;
+    bridge.state.userActionDroppedOffCount = (bridge.state.userActionDroppedOffCount || 0) + 1;
+    bridge.state.lastBlockedReason = "voice_call_off";
+    return Promise.resolve({ ok: false, delivered: false, blocked: true, reason: "voice_call_off" });
+  }
+  if (!bridge.sdk || bridge.state.status !== "connected") {
+    return Promise.resolve({ ok: false, delivered: false, reason: "sdk_not_connected" });
+  }
+  if (!bridge._actQ) bridge._actQ = [];
+  const e = ev && typeof ev === "object" ? ev : { action: String(ev || "tap_option") };
+  const it = {
+    ts: e.ts || Math.round(Date.now() / 1000),
+    action: String(e.action || "tap_option").slice(0, 32),
+    target: String(e.target || "").slice(0, 32),
+    lesson_id: String(e.lesson_id || "").slice(0, 48),
+    detail: String(e.detail || "").slice(0, 48),
+    repeat: e.repeat || 1,
+  };
+  const p = bridge._actQ[bridge._actQ.length - 1];
+  if (p && p.action === it.action && p.target === it.target && p.lesson_id === it.lesson_id) {
+    p.ts = it.ts;
+    p.repeat = Math.min(99, (p.repeat || 1) + 1);
+    if (it.detail) p.detail = it.detail;
+  } else {
+    bridge._actQ.push(it);
+    if (bridge._actQ.length > 6) bridge._actQ.shift();
+  }
+  const ep = bridge._voiceEpoch;
+  const ms = opts && opts.immediate ? 0 : Math.max(0, Number(opts && opts.debounceMs) || 350);
+  if (bridge._actT) { clearTimeout(bridge._actT); bridge._actT = null; }
+  if (!ms) return deliverSilentUserAction(bridge, ep, pageCtx, opts || {});
+  bridge._actT = setTimeout(() => {
+    bridge._actT = null;
+    deliverSilentUserAction(bridge, ep, pageCtx, opts || {}).catch(() => {});
+  }, ms);
+  return Promise.resolve({ ok: true, queued: true, batchSize: bridge._actQ.length });
+}
+
 export async function deliverSilentUserAction(bridge, ep, pageContext, { blindForbidden = [] } = {}) {
-  const batch = bridge._actionBatch.splice(0);
+  const batch = bridge._actQ ? bridge._actQ.splice(0) : [];
   if (!batch.length) return { ok: true, delivered: false, reason: "empty_batch" };
   const deny = (r) => {
     bridge.state.blockedOutboundCount += 1;
-    bridge.state.userActionDroppedOffCount += 1;
+    bridge.state.userActionDroppedOffCount = (bridge.state.userActionDroppedOffCount || 0) + 1;
     bridge.state.lastBlockedReason = r;
     return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
   };
@@ -351,12 +391,12 @@ export async function deliverSilentUserAction(bridge, ep, pageContext, { blindFo
   const payload = buildSilentActionPayload(batch, merged, { blindForbidden });
   const sig = `${payload.summary}|${payload.page_state.stage}|${payload.page_state.lesson_id || ""}`;
   const now = Date.now();
-  if (sig && sig === bridge._lastActionSyncSig && (now - bridge._lastActionSyncAt) < 600) {
+  if (sig && sig === bridge._lastActSig && (now - (bridge._lastActAt || 0)) < 600) {
     bridge.state.dedupedPushCount += 1;
     return { ok: true, delivered: false, deduped: true, summary: payload.summary };
   }
-  bridge._lastActionSyncSig = sig;
-  bridge._lastActionSyncAt = now;
+  bridge._lastActSig = sig;
+  bridge._lastActAt = now;
   try {
     const ch = ["reportUserAction", "reportEvent", "pushContextEvent"].find((k) => typeof bridge.sdk[k] === "function");
     bridge.state.sdkActionChannel = ch || "pushState";
@@ -366,7 +406,7 @@ export async function deliverSilentUserAction(bridge, ep, pageContext, { blindFo
     const compact = bridge.getCompactSnapshot();
     bridge._lastPushedSig = sdkSnapshotSignature(compact);
     bridge.state.pushCount += 1;
-    bridge.state.userActionSyncCount += 1;
+    bridge.state.userActionSyncCount = (bridge.state.userActionSyncCount || 0) + 1;
     bridge.state.lastUserActionSummary = payload.summary;
     return { ok: true, delivered: true, silent: true, channel: bridge.state.sdkActionChannel, payload, res };
   } catch (e) {

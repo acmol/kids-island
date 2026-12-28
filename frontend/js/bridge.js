@@ -3,8 +3,7 @@
 import { stripSayPrefix } from "./audio.js";
 
 const CLIENT_ID_KEY = "kids-island:client-id";
-export const MAX_RECENT_ACTIONS = 18;
-const SENSITIVE_ACTION_VAL_RE = /(Bearer\s+[A-Za-z0-9._\-+/=]{6,}|supai_session=[^;\s]+|x-supai-token\s*[:=]\s*\S+|parent_token\s*[:=]\s*\S+)/gi;
+const MAX_RECENT_ACTIONS = 18;
 
 function getOrCreateClientId() {
   try {
@@ -94,25 +93,22 @@ export class StateBridgeClient {
   pushAction(action, detail = {}) {
     this.touchActivity();
     const now = Date.now(), cur = this.getCurrentLesson ? this.getCurrentLesson() : null;
-    const cs = (v, n) => String(v == null ? "" : v).replace(SENSITIVE_ACTION_VAL_RE, "[已脱敏]").replace(/\s+/g, " ").trim().slice(0, n);
-    const e = { ts: Math.round(now / 1000), action: String(action || "unknown").trim().slice(0, 32) || "unknown" };
+    const clean = { action: String(action || "unknown").slice(0, 32), ts: Math.round(now / 1000) };
+    if (cur && cur.id) clean.lesson_id = String(cur.id).slice(0, 48);
     if (detail && typeof detail === "object") {
-      const tg = detail.target != null ? cs(detail.target, 32) : ""; if (tg) e.target = tg;
-      const lid = detail.lesson_id != null ? cs(detail.lesson_id, 48) : (cur && cur.id ? cs(cur.id, 48) : ""); if (lid) e.lesson_id = lid;
-      if (detail.detail != null) { const d0 = cs(detail.detail, 48); if (d0) e.detail = d0; }
       for (const [k, v] of Object.entries(detail)) {
-        if (k === "target" || k === "lesson_id" || k === "detail" || k === "ts" || k === "action" || /cookie|token|secret|password|challenge|answer|parent_lock/i.test(k)) continue;
-        if (typeof v === "string") { const sv = cs(v, 48); if (sv) { e[k] = sv; if (!e.target && (k === "template" || k === "scene" || k === "kind")) e.target = sv.slice(0, 32); } }
-        else if (typeof v === "number" || typeof v === "boolean") { e[k] = v; if (!e.detail && (k === "score" || k === "consecutive_wrong")) e.detail = `${k}:${v}`; }
+        if (/cookie|token|secret|password|challenge|answer/i.test(k)) continue;
+        if (typeof v === "string" && v) clean[k] = v.slice(0, 48);
+        else if (typeof v === "number" || typeof v === "boolean") clean[k] = v;
       }
-    } else if (cur && cur.id) e.lesson_id = cs(cur.id, 48);
-    const p = this.recentActions[this.recentActions.length - 1];
-    if (p && p.action === e.action && (p.target || "") === (e.target || "") && (p.lesson_id || "") === (e.lesson_id || "") && this._lastActionAtMs && (now - this._lastActionAtMs) <= 300) {
-      p.ts = e.ts; p.repeat = Math.min(99, (p.repeat || 1) + 1); if (e.detail) p.detail = e.detail; this._lastActionAtMs = now; return p;
     }
-    this._lastActionAtMs = now; this.recentActions.push(e);
+    const p = this.recentActions[this.recentActions.length - 1];
+    if (p && p.action === clean.action && (p.target || "") === (clean.target || "") && (now - (this._laMs || 0)) <= 300) {
+      p.ts = clean.ts; p.repeat = Math.min(99, (p.repeat || 1) + 1); this._laMs = now; return p;
+    }
+    this._laMs = now; this.recentActions.push(clean);
     if (this.recentActions.length > MAX_RECENT_ACTIONS) this.recentActions.shift();
-    return e;
+    return clean;
   }
 
   _extractStageHtmlSummary() {
@@ -178,17 +174,8 @@ export class StateBridgeClient {
       viewport: { width: window.innerWidth || 0, height: window.innerHeight || 0 },
       stage_html_summary: this._extractStageHtmlSummary(),
       recent_actions: this.recentActions.slice(-MAX_RECENT_ACTIONS),
-      ...(this.recentActions.length
-        ? {
-          last_user_action: (() => {
-            const la = this.recentActions[this.recentActions.length - 1];
-            return la.target ? `${la.action}:${la.target}`.slice(0, 24) : String(la.action || "").slice(0, 24);
-          })(),
-        }
-        : {}),
-      ...(layer !== "parent-lock-layer" && layer !== "parent-layer" && this.getPageContext
-        ? { page_context: this.getPageContext() }
-        : {}),
+      ...(this.recentActions.length ? { last_user_action: `${this.recentActions[this.recentActions.length - 1].action}:${this.recentActions[this.recentActions.length - 1].target || ""}`.slice(0, 24) } : {}),
+      ...(layer !== "parent-lock-layer" && layer !== "parent-layer" && this.getPageContext ? { page_context: this.getPageContext() } : {}),
       ...(this.getVoiceRouteSnapshot ? { voice_route: this.getVoiceRouteSnapshot() } : {}),
       ...(this.getGameFinishSnapshot ? this.getGameFinishSnapshot() : {}),
     };

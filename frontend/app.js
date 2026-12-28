@@ -642,41 +642,17 @@ function scheduleStateReport(immediate = false, { force = false } = {}) {
   else state.stateReportTimer = setTimeout(send, 220);
 }
 
-let _actionSyncMod = null;
-function ensureActionSyncMod() {
-  if (_actionSyncMod) return Promise.resolve(_actionSyncMod);
-  return import("./js/action-sync.js").then((m) => { _actionSyncMod = m; return m; }).catch(() => null);
-}
-
-function getCompactPageContext() {
-  if (_actionSyncMod) return _actionSyncMod.extractCompactPageContext(state);
-  if (state.openLayer === "parent-lock-layer" || state.openLayer === "parent-layer") return null;
-  const st = state.stage ? state.stage.getState() : {};
-  if (st.kind === "companion" && state.dailyQuest && Array.isArray(state.dailyQuest.slots)) {
-    const recs = state.dailyQuest.slots.map((s) => String((s && (s.title || s.lesson_id)) || "").trim().slice(0, 18)).filter(Boolean).slice(0, 3);
-    if (recs.length) return { recommendations: recs };
-  }
-  return null;
-}
-
-function notifyHelpHintToAgent(detail, speech, { blindForbidden = [], dedupe = false } = {}) {
-  if (!speech || !isVoiceCallSuppressing()) return;
-  const run = (m) => m && m.dispatchHelpHintToAgent(state, { detail, speech, blindForbidden, dedupe, isVoiceActive: isVoiceCallSuppressing });
-  if (_actionSyncMod) run(_actionSyncMod);
-  else ensureActionSyncMod().then(run);
-}
+let _actMod = null;
+const loadActMod = () => (_actMod ? Promise.resolve(_actMod) : import("./js/action-sync.js").then((m) => (_actMod = m)).catch(() => null));
+const getCompactPageContext = () => (_actMod ? _actMod.extractCompactPageContext(state) : null);
 
 function recordUserAction(action, info = {}, { immediate = false, syncSdk = true, syncBackend = true } = {}) {
-  const isParent = state.openLayer === "parent-lock-layer" || state.openLayer === "parent-layer";
-  const bf = (state.blindMode && state.blindMode.active && Array.isArray(state.blindMode.forbidden)) ? state.blindMode.forbidden : [];
-  const raw = _actionSyncMod
-    ? _actionSyncMod.sanitizeUserActionInput(state, info).raw
-    : (isParent ? { ...(info || {}), target: "parent_private", detail: "" } : (info || {}));
-  const entry = state.bridge ? state.bridge.pushAction(action, raw) : { ts: Math.round(Date.now() / 1000), action: String(action || "unknown").slice(0, 32), ...raw };
-  if (syncBackend && state.ready) scheduleSilentSync(`act:${String(action || "").slice(0, 20)}`);
+  const isP = state.openLayer === "parent-lock-layer" || state.openLayer === "parent-layer";
+  const raw = _actMod ? _actMod.sanitizeUserActionInput(state, info).raw : (isP ? { target: "parent_private" } : (info || {}));
+  const entry = state.bridge ? state.bridge.pushAction(action, raw) : { ts: Math.round(Date.now() / 1000), action, ...raw };
+  if (syncBackend && state.ready) scheduleSilentSync("act");
   if (syncSdk && state.supaiSdk && isVoiceCallSuppressing()) {
-    if (_actionSyncMod) state.supaiSdk.syncUserAction(entry, _actionSyncMod.extractCompactPageContext(state) || {}, { immediate, blindForbidden: bf });
-    else ensureActionSyncMod().then((m) => { if (state.supaiSdk && isVoiceCallSuppressing()) state.supaiSdk.syncUserAction(entry, (m && m.extractCompactPageContext(state)) || {}, { immediate, blindForbidden: bf }); });
+    loadActMod().then((m) => m && m.syncActionToSdk(state, entry, { immediate, isVoiceActive: isVoiceCallSuppressing }));
   }
   return entry;
 }
@@ -2341,22 +2317,15 @@ function handleStageEvent(name, data) {
       }
       if (inlineSummary && typeof inlineSummary === "object") state.htmlSummary = inlineSummary;
       else if (state.stage) state.stage.requestHtmlSummary();
-      if (state.supaiSdk && isVoiceCallSuppressing() && (rest.prompt || rest.question || rest.phase)) {
-        const bf = (state.blindMode && state.blindMode.active && Array.isArray(state.blindMode.forbidden)) ? state.blindMode.forbidden : [];
-        state.supaiSdk.syncUserAction(
-          { action: "stage_state_update", target: rest.template || "", lesson_id: (state.currentLesson && state.currentLesson.id) || "", detail: String(rest.prompt || rest.phase || "").slice(0, 32) },
-          getCompactPageContext() || {},
-          { debounceMs: 420, blindForbidden: bf },
-        );
+      if (state.supaiSdk && isVoiceCallSuppressing() && (rest.prompt || rest.question)) {
+        loadActMod().then((m) => m && m.syncActionToSdk(state, { action: "stage_state_update", target: rest.template || "", lesson_id: (state.currentLesson && state.currentLesson.id) || "", detail: String(rest.prompt || rest.question || "").slice(0, 32) }, { isVoiceActive: isVoiceCallSuppressing }));
       }
     } else {
       state.templateState = null;
     }
     scheduleStateReport();
   } else if (name === "stage.user_action") {
-    const run = (m) => m && m.handleStageUserActionEvent(state, data, { recordUserAction, isVoiceActive: isVoiceCallSuppressing });
-    if (_actionSyncMod) run(_actionSyncMod);
-    else ensureActionSyncMod().then(run);
+    loadActMod().then((m) => m && m.handleStageUserActionEvent(state, data, { recordUserAction, isVoiceActive: isVoiceCallSuppressing }));
   } else if (name === "stage.voice_judge") {
     if (state.voiceRouter) state.voiceRouter.handleStageJudge(data && typeof data === "object" ? data : {});
   } else if (name === "stage.html_summary") {
@@ -2545,11 +2514,8 @@ function handleUserDemoSpeak(data) {
   // 模板自动播报保持底部主字幕不被短词覆盖，同时非盲听场景仍向 AI 同步真实 localSpeech.currentText
   const keepSubtitle = blindActive || isAuto;
   const lang = typeof (data && data.lang) === "string" && data.lang.trim() ? data.lang.trim().slice(0, 16) : "zh-CN";
-  if (userInitiated && isVoiceCallSuppressing()) {
-    const bf = (state.blindMode && state.blindMode.active && Array.isArray(state.blindMode.forbidden)) ? state.blindMode.forbidden : [];
-    const safeHint = blindActive ? "" : text.slice(0, 60);
-    recordUserAction("request_hint", { target: "听提示", lesson_id: (state.currentLesson && state.currentLesson.id) || "", detail: safeHint.slice(0, 48) }, { immediate: true, syncSdk: false });
-    notifyHelpHintToAgent("孩子点了听提示/读一遍", safeHint || "请帮小朋友念一遍当前题目提示", { blindForbidden: bf });
+  if (userInitiated && state._helpHintClickedAt && isVoiceCallSuppressing()) {
+    loadActMod().then((m) => m && m.handleHelpDemoSpeak(state, { text, blindActive, isVoiceActive: isVoiceCallSuppressing, recordUserAction }));
   }
   state.subtitle.speakUserDemo(
     { text, mood: "happy", lang },

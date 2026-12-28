@@ -19,16 +19,16 @@
 1. **事件结构**：单条精简结构 `{ ts, action, target, lesson_id, detail }`（按需省略空字段，剥离 `cookie/token/secret/password/challenge/answer/parent_lock` 及 Bearer 凭据）；
 2. **环形缓冲上限**：前端 `StateBridgeClient.recentActions` 上限 `18` 条（15–20 条规范内），后端 `StateBridge` 上限 `20` 条，并随 `/api/profiles/{pid}/bridge/sync` 实时反映在 `GET /api/agent/state`（`get_stage_state`）；接近 `<8KB` 上限时平滑裁剪较早条目，绝不触发 422；
 3. **去噪与防抖合并**：
-   - 沙箱 iframe 点击捕获（`frontend/js/stage.js` `bridgeBootstrap`）：仅监听交互控件（`button/[role=button]/[data-testid]/a/input/select`），120ms 最小间隔，零侵入覆盖全部 20+ 模板与 AI 现场 HTML 游戏；
-   - 本地 `pushAction`：300ms 内连续相同 `(action, target, lesson_id)` 原地合并递增 `repeat`；
+   - 沙箱 iframe 点击捕获（懒加载 `frontend/js/stage-bootstrap.js` `bridgeBootstrap`）：仅监听交互控件（`button/[role=button]/[data-testid]/a`），120ms 最小间隔，零侵入覆盖全部 20+ 模板与 AI 现场 HTML 游戏；
+   - 本地 `pushAction`：300ms 内连续相同 `(action, target)` 原地合并递增 `repeat`；
    - SDK 外发 `syncUserAction`：350ms 防抖合批（最多合 6 条）+ 600ms 语义签名去重，摘要明确标注 `【操作同步·静默可不说】`，严禁强制播报催促；
 4. **「听提示 / 读一遍」求助分流**：
-   - 点击求助类按钮（如 `hanzi-blocks-radicals` 的「听提示」）在 `voice_active=true` 时，立即通过 `notifyMajorEvent(eventKind="user_help_hint", wakeAgent=true, allowSilence=false)` 将脱敏后的当前题目提示文本直推给通话中的波波，让波波顺势 `[say]` 念出；
+   - 仅当孩子显式点击求助类按钮（匹配 `HELP_HINT_BTN_RE`：`听提示 / 帮帮我 / 求提示 / btn-guide-hear / btn-.*hear`，及点击后 500ms 内触发的 `stage.demo_speak`）且 `voice_active=true` 时，才通过 `notifyMajorEvent(eventKind="user_help_hint", wakeAgent=true, allowSilence=false)` 将脱敏后的当前题目提示文本直推给通话中的波波，让波波顺势 `[say]` 念出；普通模板自动/点选播报绝不误触发 `notifyAgent: true`；
 5. **关麦红线（`#972`）与隐私脱敏**：
    - `voice_active=false` 时前端 `_canOutboundToAgent()` 拦死所有 SDK 外发、挂断瞬间清空防抖队列，后端 `TongluSiteProvider` 严格 0 次 HTTP 调用站点助手；本地与后端 `get_stage_state` 照常记录轨迹，重新开启通话时自动补发 `voice_call_on` 同步；
    - 家长锁/家长看板统一脱敏为 `parent_private` 且省略 `act/q/btns/page_context`；盲听模式自动屏蔽命中禁词防泄题；
-6. **首屏预算守卫（`#949 V9`）**：
-   - 新增页面上下文提取、脱敏过滤、摘要拼接与批处理投递下沉至懒加载模块 `frontend/js/action-sync.js` 与 `frontend/js/sdk-context.js`，确保首屏静态壳 `shell_wire` 稳守 `154 KB` 硬上限内。
+6. **首屏预算守卫（`#949 V9` / `#737` 160 KB 弱网首屏）**：
+   - 新增页面上下文提取、脱敏过滤、摘要拼接、批处理投递及沙箱 iframe 内嵌引导脚本分别下沉至按需懒加载模块 `frontend/js/action-sync.js`、`frontend/js/sdk-context.js` 与 `frontend/js/stage-bootstrap.js`，首屏静态壳 `shell_wire=149.6 KB`（远低于 `154 KB` 硬上限），1 Mbps 首屏总传输稳守 `< 160 KB` 预算内。
 
 ## 四、给同路主平台（`acmol/supai` `#990`）的底座衔接建议
 1. 在 `/_supai/sdk.js` 实例上暴露原生 `reportUserAction(payload)`（或 `reportEvent(payload)`）并识别 `silent: true / allow_silence: true / force_speech: false`，支持将静默操作流写入站点助手上下文缓冲区而不强制触发语音播报；

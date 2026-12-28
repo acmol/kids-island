@@ -298,6 +298,9 @@ const state = {
   gameFinish: null,
   assistantStatus: null,
   assistantWakePromise: null,
+  bootWakeSpoken: false,
+  bootWakeSpeechAttempts: 0,
+  wakeSpeechCleanup: null,
   diagOpen: false,
   syncDebounce: null,
   assistantOutboundBlocked: 0,
@@ -342,6 +345,7 @@ function toast(message, ms = 1700) {
 }
 
 function showBoot(show, message, retry = false) {
+  if (retry) import("./js/overlay-styles.js").catch(() => {});
   dom.bootOverlay.hidden = !show;
   if (message) dom.bootMessage.textContent = message;
   dom.bootRetry.hidden = !retry;
@@ -553,30 +557,38 @@ function renderCallButton(vs) {
   const isError = status === "denied" || status === "error" || status === "standby_policy";
   const isWarn = status === "no_audio" || status === "audio_suspended" || status === "slow_connect";
   const isConnected = status === "connected";
-  const isStandby = status === "standby" || status === "connecting" || status === "mic_only";
+  const isWaking = status === "waking";
+  const isAwaiting = status === "awaiting_gesture";
+  const isStandby = status === "standby" || status === "connecting" || status === "mic_only" || isWaking || isAwaiting;
   const isOff = status === "disabled" || (!isConnected && !isError && !isWarn && !isStandby);
   const on = isConnected && !!vs.enabled;
   dom.btnCall.classList.toggle("on", on);
   dom.btnCall.classList.toggle("live", isConnected);
-  dom.btnCall.classList.toggle("standby", isStandby && !isError && !isWarn);
+  dom.btnCall.classList.toggle("waking", isWaking);
+  dom.btnCall.classList.toggle("awaiting", isAwaiting);
+  dom.btnCall.classList.toggle("standby", isStandby && !isError && !isWarn && !isWaking && !isAwaiting);
   dom.btnCall.classList.toggle("off", isOff);
   dom.btnCall.classList.toggle("error", isError);
   dom.btnCall.classList.toggle("warn", isWarn);
   dom.btnCall.classList.toggle("denied", status === "denied" || status === "standby_policy");
   dom.btnCall.setAttribute("aria-pressed", on ? "true" : "false");
+  dom.btnCall.setAttribute("aria-disabled", isWaking ? "true" : "false");
   dom.btnCall.dataset.callStatus = status;
+  dom.btnCall.dataset.callUnavailable = isWaking ? "true" : "false";
   if (dom.callLabel) {
     if (status === "denied" || status === "standby_policy") dom.callLabel.textContent = "麦离线";
     else if (status === "error") dom.callLabel.textContent = "已离线";
     else if (status === "no_audio") dom.callLabel.textContent = "无收音";
     else if (status === "audio_suspended") dom.callLabel.textContent = "点此恢复";
     else if (status === "slow_connect") dom.callLabel.textContent = "连接慢";
+    else if (isWaking) dom.callLabel.textContent = "唤醒中";
+    else if (isAwaiting) dom.callLabel.textContent = "轻触开麦";
     else if (status === "connecting" || status === "standby") dom.callLabel.textContent = "准备中";
     else if (status === "mic_only") dom.callLabel.textContent = "麦已开";
     else if (isConnected) dom.callLabel.textContent = "通话中";
     else dom.callLabel.textContent = "已关麦";
   }
-  dom.btnCall.title = vs.reason || (on ? "语音通话已开启（点一下可关闭）" : (isStandby ? "小助手准备中，点一下开启实时通话" : "语音通话已关闭（点一下开启）"));
+  dom.btnCall.title = vs.reason || (on ? "语音通话已开启（点一下可关闭）" : (isWaking ? "站点正在启动中，波波唤醒完成后自动开启通话" : (isAwaiting ? "轻触页面任意处或点此即可自动开启通话" : (isStandby ? "小助手准备中，点一下开启实时通话" : "语音通话已关闭（点一下开启）"))));
 }
 
 function buildFrontendStatePayload() {
@@ -880,6 +892,7 @@ function syncAssistantStatus() {
 function toggleDiagPanel(forceOpen = null) {
   if (!dom.assistantDiagPanel) return;
   const next = forceOpen === null ? !state.diagOpen : !!forceOpen;
+  if (next) import("./js/overlay-styles.js").catch(() => {});
   state.diagOpen = next;
   dom.assistantDiagPanel.hidden = !next;
   if (dom.assistantStatusPill) {
@@ -1146,6 +1159,43 @@ async function handleSupaiSdkNavigate(url) {
 }
 
 const ACTIVE_SDK_VOICE_STATES = new Set(["connecting", "connected", "listening", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
+const SITE_STARTING_SPEECH = "站点正在启动中，波波正在醒来，请稍等一下哦！";
+const isLocalExplicitVoiceOffPref = () => { const ce = storageGet("kids-island:call-enabled"); return ce === "0" || ce === "false" || storageGet("kids-island:vcall-disabled") === "1"; };
+const isHostedOriginForWake = () => !/^(|localhost|127\.0\.0\.1|::1)$/.test((window.location && window.location.hostname) || "") || !!window.__kidsEnableSupaiSdk;
+function isSiteTaskWaking() {
+  if (isVoiceCallExplicitlyOff() || isVoiceCallSuppressing()) return false;
+  const sdk = state.supaiSdk && state.supaiSdk.getState(), vc = state.voiceCall && state.voiceCall.getState();
+  return !!(sdk && (sdk.taskWaking || (sdk.status === "loading" && !sdk.voiceExplicitOff))) || !!(vc && vc.status === "waking");
+}
+function disarmWakeSpeechRetry() {
+  if (state.wakeSpeechCleanup) { try { state.wakeSpeechCleanup(); } catch (e) {} state.wakeSpeechCleanup = null; }
+}
+function armWakeSpeechRetry() {
+  if (state.wakeSpeechCleanup || state.bootWakeSpoken || !isSiteTaskWaking()) return;
+  const retry = () => { disarmWakeSpeechRetry(); if (!state.bootWakeSpoken && isSiteTaskWaking()) announceSiteStartingOnce({ fromGesture: true }); };
+  window.addEventListener("pointerdown", retry, true);
+  window.addEventListener("keydown", retry, true);
+  state.wakeSpeechCleanup = () => { window.removeEventListener("pointerdown", retry, true); window.removeEventListener("keydown", retry, true); };
+}
+function announceSiteStartingOnce({ fromGesture = false } = {}) {
+  if (state.bootWakeSpoken || !state.subtitle || !isSiteTaskWaking()) return false;
+  state.bootWakeSpeechAttempts += 1;
+  const prevEv = state.subtitle.getState().lastTtsEvent || "";
+  if (!state.subtitle.speak({ text: SITE_STARTING_SPEECH, mood: "thinking" }, { local: true })) {
+    if (!fromGesture) armWakeSpeechRetry();
+    return false;
+  }
+  state.bootWakeSpoken = true;
+  disarmWakeSpeechRetry();
+  setTimeout(() => {
+    const st = state.subtitle && state.subtitle.getState(), ev = st ? String(st.lastTtsEvent || "") : "";
+    if (/not-allowed|onerror/.test(ev) || (st && st.ttsBackend === "unavailable") || (ev === prevEv && st && !st.speaking && st.ttsBackend === "none")) {
+      state.bootWakeSpoken = false;
+      if (!fromGesture) armWakeSpeechRetry();
+    }
+  }, 140);
+  return true;
+}
 
 function isVoiceCallExplicitlyOff() {
   const sdk = state.supaiSdk ? state.supaiSdk.getState() : null;
@@ -1514,6 +1564,11 @@ function setupStageAndSubtitles() {
     statusEl: dom.audioStatus,
     onAudioDiag: (ev) => {
       if (!ev || ev.kind !== "tts_unavailable") return;
+      if (isSiteTaskWaking() && state.bootWakeSpeechAttempts > 0) {
+        state.bootWakeSpoken = false;
+        armWakeSpeechRetry();
+        return;
+      }
       const now = Date.now();
       if (!state.lastTtsDiagToastAt || (now - state.lastTtsDiagToastAt) >= 15000) {
         state.lastTtsDiagToastAt = now;
@@ -1627,7 +1682,16 @@ function setupStageAndSubtitles() {
     canSendToAgent: () => isVoiceCallSuppressing(),
     onAction: (name, params) => handleSupaiSdkAction(name, params),
     onNavigate: (url) => handleSupaiSdkNavigate(url),
-    onStatusChange: () => {
+    onStatusChange: (sdkSt) => {
+      if (sdkSt && state.voiceCall && (sdkSt.voiceOwned || sdkSt.taskWaking || isHostedOriginForWake())) {
+        if (sdkSt.taskWaking && !sdkSt.voiceActive && !sdkSt.voiceExplicitOff) {
+          state.voiceCall.applySdkVoiceState(sdkSt, { requestedEnabled: true });
+        } else if (state.voiceCall.status === "waking" && !sdkSt.taskWaking && sdkSt.status !== "loading") {
+          disarmWakeSpeechRetry();
+          const errLike = sdkSt.status === "error" || sdkSt.status === "not_approved" || sdkSt.status === "auth_expired";
+          state.voiceCall.applySdkVoiceState(errLike ? { ...sdkSt, state: "error", voiceState: "error" } : sdkSt, { requestedEnabled: !sdkSt.voiceExplicitOff });
+        }
+      }
       syncAssistantStatus();
     },
     onDiagError: (diag) => {
@@ -1680,9 +1744,18 @@ function setupStageAndSubtitles() {
           : (isDegraded ? (vs.diagReason || "voice_degraded") : null);
         updateVoiceUi(state.voice.getState());
       }
-      if (vs && vs.voiceOwned && state.voiceCall) {
+      if (vs && (vs.voiceOwned || (state.voiceCall && state.voiceCall.status === "waking")) && state.voiceCall) {
         const prevStatus = state.voiceCall.status;
         const nextVc = state.voiceCall.applySdkVoiceState(vs, { requestedEnabled: !vs.explicitOff });
+        if (nextVc.status === "connected" || (!vs.taskWaking && prevStatus === "waking")) {
+          disarmWakeSpeechRetry();
+        }
+        if (nextVc.status === "connected" && prevStatus === "waking" && state.bootWakeSpoken && state.subtitle && state.subtitle.speaking) {
+          state.subtitle.interruptLocalSpeech("voice_call_woke");
+        }
+        if (nextVc.status === "awaiting_gesture" && prevStatus !== "awaiting_gesture") {
+          toast("波波已醒来，轻触页面任意处即可自动开启语音通话", 2600);
+        }
         if (
           (nextVc.status === "no_audio" || nextVc.status === "audio_suspended" || nextVc.status === "slow_connect")
           && prevStatus !== nextVc.status
@@ -2535,292 +2608,22 @@ function handleUserDemoSpeak(data) {
   );
 }
 
-function postWrongSignal(data) {
-  if (!state.profile) return;
-  const meta = state.currentLesson || {};
-  const payload = {
-    event: "stage.wrong",
-    lesson_id: data.lesson_id || meta.id || "adhoc",
-    consecutive_wrong: clamp(Math.round(Number(data.consecutive_wrong) || 0), 0, 99),
-    selected: data.selected === undefined ? null : data.selected,
-    expected: data.expected === undefined ? null : data.expected,
-    client_id: state.bridge ? state.bridge.getClientId() : null,
-    voice_active: isVoiceCallSuppressing(),
-    snapshot: state.bridge ? state.bridge.buildSnapshot() : null,
-    recent_actions: state.bridge ? state.bridge.recentActions.slice(-18) : null,
-  };
-  recordUserAction("stage_wrong", {
-    target: "答错",
-    lesson_id: payload.lesson_id,
-    detail: `连错${payload.consecutive_wrong}`,
-    consecutive_wrong: payload.consecutive_wrong,
-  }, { syncBackend: false });
-  state.api.post(`/api/profiles/${state.profile.id}/events`, payload).then((resp) => {
-    if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
-  }).catch((e) => {
-    console.warn("[kids-island] stage.wrong report failed", e && e.message);
-  });
+let _lessonResultPromise = null;
+function ensureLessonResult() {
+  if (!_lessonResultPromise) {
+    _lessonResultPromise = import("./js/lesson-result.js").then(({ createLessonResultHandlers }) => createLessonResultHandlers({
+      state, dom, clamp, isVoiceCallSuppressing, pollStageEvents,
+      ensureGameFinishBridge, refreshUnlocked, updateHeader, applyOutfit,
+      renderStageTaintBadge, toast, outfitName, loadProgress,
+      touchCachedLessonRecord, loadDailyQuest, navigateToLesson,
+      showWelcomeCompanion, openDailyQuestChest, recordUserAction,
+    })).catch((e) => { _lessonResultPromise = null; throw e; });
+  }
+  return _lessonResultPromise;
 }
-
-function resolveCurrentGameName(explicitName = "") {
-  const cleanExplicit = typeof explicitName === "string" ? explicitName.trim() : "";
-  if (cleanExplicit) return cleanExplicit.slice(0, 60);
-  const meta = state.currentLesson || {};
-  if (meta.title && meta.title !== "AI 现场改题") return String(meta.title).slice(0, 60);
-  const st = state.stage ? state.stage.getState() : {};
-  if (st.caption) return String(st.caption).slice(0, 60);
-  if (state.htmlSummary && state.htmlSummary.title) return String(state.htmlSummary.title).slice(0, 60);
-  if (state.stage && state.stage.iframe) {
-    const ftitle = (state.stage.iframe.getAttribute("title") || "").trim();
-    if (ftitle && ftitle !== "互动小舞台" && ftitle !== "互动小游戏") return ftitle.slice(0, 60);
-  }
-  if (meta.title) return String(meta.title).slice(0, 60);
-  return st.kind === "html" ? "AI 现场小游戏" : "互动小游戏";
-}
-
-async function handleSandboxGameMessage(ev, raw) {
-  const srcWin = ev.source;
-  const loaded = await ensureGameFinishBridge();
-  if (!loaded || !state.gameFinish) return;
-  if (!state.stage || !state.stage.isActiveFrame(srcWin)) {
-    state.gameFinish.recordRejection("source_mismatch", `sourceNull=${srcWin == null}`);
-    return;
-  }
-  const checked = loaded.mod.validateGameMessage(raw, { expectedNonce: state.stage.getStageNonce() });
-  if (!checked.ok) {
-    state.gameFinish.recordRejection(checked.reason, raw && raw.type ? String(raw.type) : "");
-    return;
-  }
-  const st = state.stage.getState();
-  if (state.bridge) state.bridge.touchActivity();
-  if (checked.kind === "game_progress") {
-    state.gameFinish.handleProgress(checked.data, {
-      stageToken: st.token,
-      fallbackGameName: resolveCurrentGameName(""),
-    });
-    recordUserAction("game_progress", {
-      target: resolveCurrentGameName(checked.data && checked.data.game_name),
-      lesson_id: (state.currentLesson && state.currentLesson.id) || "",
-      detail: checked.data && checked.data.step != null ? `步骤${checked.data.step}` : "",
-    }, { syncBackend: false });
-    return;
-  }
-  if (checked.kind === "game_finished") {
-    const meta = state.currentLesson || {};
-    const isHtmlSandbox = st.kind === "html" && (!meta.id || meta.template === "ai_remix_html");
-    const d = checked.data;
-    if (isHtmlSandbox && state.profile) {
-      const hostDur = state.gameSession.startedAt > 0
-        ? Math.max(0, Math.round((Date.now() - state.gameSession.startedAt) / 1000))
-        : (d.duration_sec || 0);
-      const qTotal = d.total_count ?? d.attempts ?? d.correct_count ?? 0;
-      const cTotal = d.correct_count ?? (d.cleared ? qTotal : 0);
-      state.api.post(`/api/profiles/${state.profile.id}/game-sessions/finish`, {
-        session_id: state.gameSession.sessionId || null,
-        game_name: resolveCurrentGameName(d.game_name),
-        lesson_id: d.lesson_id || meta.id || "",
-        domain: meta.domain || "math",
-        cleared: !!d.cleared,
-        score: d.score,
-        valid_questions: Number(qTotal) || 0,
-        correct_count: Number(cTotal) || 0,
-        wrong_count: Number(d.wrong_count) || 0,
-        host_duration_sec: hostDur,
-        evidence: { source: "postMessage:game_finished", run_id: d.run_id || "" },
-      }).then((res) => {
-        if (res && res.session && res.session.session_id) {
-          state.gameSession.sessionId = res.session.session_id;
-        }
-      }).catch(() => {});
-    }
-    state.gameFinish.notifyFinish({
-      sourceType: isHtmlSandbox ? "html_sandbox" : "builtin",
-      gameName: resolveCurrentGameName(d.game_name),
-      lessonId: d.lesson_id || meta.id || "",
-      template: st.template || (isHtmlSandbox ? "html_sandbox" : (meta.template || null)),
-      stageToken: st.token,
-      runId: d.run_id || "",
-      cleared: d.cleared,
-      reason: d.reason,
-      score: d.score,
-      stars: d.stars,
-      totalStars: state.profile ? state.profile.stars : null,
-      correctCount: d.correct_count,
-      totalCount: d.total_count,
-      attempts: d.attempts,
-      wrongCount: d.wrong_count,
-      hintsUsed: d.hints_used,
-      durationSec: d.duration_sec,
-      note: d.note || "",
-    });
-  }
-}
-
-async function submitLessonResult(data) {
-  if (!state.profile) return;
-  const st = state.stage.getState();
-  const token = st.token;
-  if (state.resultInFlight || state.lastSubmittedToken === token) {
-    if (state.gameFinish) state.gameFinish.dedupedCount += 1;
-    console.info("[kids-island] lesson.result ignored (duplicate/in-flight)", { token, inFlight: state.resultInFlight, lastToken: state.lastSubmittedToken });
-    return;
-  }
-  state.resultInFlight = true;
-  state.lastSubmittedToken = token;
-  const meta = state.currentLesson || {};
-  const isRemix = data.template === "ai_remix_html" || String(data.lesson_id || "").startsWith("remix-") || (!meta.id && meta.template === "ai_remix_html");
-  const isHtmlSandbox = isRemix || (st.kind === "html" && !meta.id);
-  const gs = state.gameSession;
-  const payload = {
-    // 封堵 remix-${Date.now()} 无限刷星漏洞：自定义/改写游戏不再凭时间戳伪造新 lesson_id 直刷星星，统一由后端标记 ai_custom_game 默认 0 分
-    lesson_id: isRemix ? (meta.id || "ai-custom-html") : (meta.id || data.lesson_id || "adhoc-lesson"),
-    pack_id: isRemix ? null : (meta.id ? (meta.pack_id || (state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : ""))) : ""),
-    domain: isRemix ? (data.domain || "math") : (meta.domain || data.domain || "math"),
-    template: isRemix ? (data.template || "ai_remix_html") : (meta.template || meta.kind || "template"),
-    score: clamp(Math.round(Number(data.score) || 0), 0, 100),
-    attempts: clamp(Math.round(Number(data.attempts) || 1), 0, 1000),
-    wrong_count: clamp(Math.round(Number(data.wrong_count) || 0), 0, 1000),
-    hints_used: clamp(Math.round(Number(data.hints_used) || 0), 0, 1000),
-    duration_sec: clamp(Math.round(Number(data.duration_sec) || 1), 0, 10800),
-    wrong_details: Array.isArray(data.wrong_details) ? data.wrong_details.slice(0, 50) : [],
-    game_session_id: gs.sessionId || null,
-    play_mode: gs.playMode || "normal",
-    tainted_by_ai: !!(gs.taintedByAi || isHtmlSandbox),
-    taint_reason: gs.taintReason || (isHtmlSandbox ? "ai_custom_game" : null),
-    quest_slot: typeof meta.quest_slot === "number" ? meta.quest_slot : null,
-    is_wrong_review: !!meta.is_wrong_review,
-    client_id: state.bridge ? state.bridge.getClientId() : null,
-    voice_active: isVoiceCallSuppressing(),
-  };
-  if (Array.isArray(data.learned_chars)) payload.learned_chars = data.learned_chars.slice(0, 64);
-  recordUserAction("lesson_result", { target: meta.title || payload.lesson_id, lesson_id: payload.lesson_id, detail: `得分${payload.score}`, score: payload.score }, { syncSdk: false, syncBackend: false });
-  try {
-    const resp = await state.api.post(`/api/profiles/${state.profile.id}/lesson-result`, payload);
-    const prevUnlocked = new Set(state.unlocked);
-    const backendNew = (resp.new_outfits || []).map((o) => (typeof o === "string" ? o : o.id)).filter(Boolean);
-    state.profile.stars = resp.total_stars;
-    const owned = new Set(state.profile.unlocked_outfits || []);
-    for (const id of backendNew) owned.add(id);
-    state.profile.unlocked_outfits = Array.from(owned);
-    if (resp.daily_limit != null) {
-      state.starQuota = {
-        daily_earned: Number(resp.daily_earned) || 0,
-        daily_limit: Number(resp.daily_limit) || 15,
-        ai_daily_earned: Number(resp.ai_daily_earned) || 0,
-        ai_daily_limit: Number(resp.ai_daily_limit) || 8,
-      };
-    }
-    refreshUnlocked();
-    if (!state.selectedOutfit && state.unlocked.has("dino_hat")) state.selectedOutfit = "dino_hat";
-    updateHeader();
-    applyOutfit();
-    const newlyVisible = backendNew.filter((id) => !prevUnlocked.has(id) && state.outfits.some((o) => o.id === id));
-    if (resp.play_mode === "demo" || resp.decision_status === "skipped_demo_mode") {
-      renderStageTaintBadge({ showRetry: true, customText: "波波示范完成啦 · 本局不计星" });
-      toast("波波示范完成啦！点「轮到我来试试！」自己闯关赢星星吧", 2600);
-    } else if (resp.tainted_by_ai && Number(resp.stars_awarded || 0) === 0) {
-      if (resp.decision_status === "default_zero_js_injected") {
-        renderStageTaintBadge({ showRetry: true, customText: "波波魔法改题完成啦 · 独立重玩可赢星星" });
-        toast("魔法改题局完成啦！点「轮到我来试试！」自己闯关赢星星吧", 2200);
-      } else {
-        toast("小游戏完成啦！波波正在看看你的表现～", 1800);
-      }
-    } else {
-      if (!resp.tainted_by_ai && (state.gameSession.taintedByAi || state.gameSession.jsInjected)) {
-        state.gameSession.taintedByAi = false;
-        state.gameSession.jsInjected = false;
-        state.gameSession.taintReason = "";
-        renderStageTaintBadge({ showRetry: false });
-      }
-      state.rewards.celebrate({
-        stars: resp.stars,
-        starsAwarded: resp.stars_awarded,
-        totalStars: resp.total_stars,
-        newOutfits: newlyVisible,
-        stageRect: dom.stageView.getBoundingClientRect(),
-      });
-      if (newlyVisible.length) {
-        const names = newlyVisible.map((id) => outfitName(id)).join("、");
-        toast(`解锁新配饰：${names}！去换装间看看吧`, 2600);
-      } else if (resp.decision_status === "capped_daily") {
-        toast("今天的星星罐子已经装满啦，继续开心玩吧！", 2400);
-      } else if (resp.first_clear) {
-        toast(`闯关成功！获得 ${resp.stars_awarded} 颗星星`, 1700);
-      }
-    }
-    if (!state.gameFinish) await ensureGameFinishBridge();
-    if (state.gameFinish) {
-      const totalCount = data.total_count ?? data.rounds ?? data.keywords_total ?? null;
-      const correctCount = data.correct_count != null
-        ? data.correct_count
-        : Math.max(0, payload.attempts - payload.wrong_count);
-      state.gameFinish.notifyFinish({
-        sourceType: isHtmlSandbox ? "html_sandbox" : "builtin",
-        gameName: resolveCurrentGameName(data.game_name || data.title || ""),
-        lessonId: payload.lesson_id,
-        template: payload.template,
-        stageToken: token,
-        runId: typeof data.run_id === "string" ? data.run_id : "",
-        cleared: data.cleared !== false,
-        reason: typeof data.reason === "string" ? data.reason : "cleared",
-        score: payload.score,
-        stars: resp.stars,
-        totalStars: resp.total_stars,
-        correctCount,
-        totalCount,
-        attempts: payload.attempts,
-        wrongCount: payload.wrong_count,
-        hintsUsed: payload.hints_used,
-        durationSec: payload.duration_sec,
-        note: typeof data.ending === "string" && data.ending ? `结局:${data.ending}` : "",
-      });
-    }
-    if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
-    loadProgress();
-    if (resp.play_mode !== "demo") {
-      touchCachedLessonRecord(payload.pack_id, payload.lesson_id, {
-        played: true,
-        passed: !resp.tainted_by_ai && Number(resp.stars || 0) >= 1,
-        stars: !resp.tainted_by_ai ? Number(resp.stars || 0) : 0,
-        score: payload.score,
-        isResult: true,
-      });
-    }
-    if (resp && resp.daily_quest) loadDailyQuest().catch(() => {});
-    const hasChoices = !!(resp && resp.next_choices && Array.isArray(resp.next_choices.items) && resp.next_choices.items.length);
-    if (hasChoices || (resp && resp.daily_quest && resp.daily_quest.slot_completed)) {
-      import("./js/daily-quest-overlay.js").then((mod) => {
-        mod.renderPostClearChoices(dom.questNextBanner, {
-          nextChoices: resp.next_choices || null,
-          dailyQuest: resp.daily_quest || null,
-          stars: resp.stars,
-        }, {
-          onSelectChoice: (it) => navigateToLesson({
-            id: it.lesson_id, pack_id: it.pack_id, title: it.title, kind: it.kind_type || "template",
-            domain: it.domain || "math",
-            quest_slot: typeof it.quest_slot === "number" ? it.quest_slot : undefined,
-            is_wrong_review: !!it.is_wrong_review,
-          }),
-          onGoHome: () => {
-            recordUserAction("go_home", { target: "首页" });
-            showWelcomeCompanion();
-          },
-          onOpenChest: () => openDailyQuestChest(),
-        });
-      }).catch(() => {});
-    }
-    if (payload.pack_id === "hanzi-curriculum" || String(payload.lesson_id || "").startsWith("hanzi-")) {
-      state.hanziIndex = null;
-      state.hanziGradeCache.clear();
-    }
-  } catch (e) {
-    console.error("[kids-island] lesson-result failed", e);
-    state.lastSubmittedToken = null;
-    toast("没记住这次成绩，我们再试一次吧", 2200);
-  } finally {
-    state.resultInFlight = false;
-  }
-}
+function postWrongSignal(data) { ensureLessonResult().then((m) => m.postWrongSignal(data)).catch(() => {}); }
+async function handleSandboxGameMessage(ev, raw) { const m = await ensureLessonResult(); return m.handleSandboxGameMessage(ev, raw); }
+async function submitLessonResult(data) { const m = await ensureLessonResult(); return m.submitLessonResult(data); }
 
 /* ---------- 选课抽屉（按需懒加载 frontend/js/lesson-drawer.js） ---------- */
 function setLessonsButtonLoading(loading) {
@@ -3206,6 +3009,7 @@ function syncOpenLayerBodyAttrs() {
 }
 
 function showLayer(id) {
+  import("./js/overlay-styles.js").catch(() => {});
   for (const lid of LAYERS) {
     const node = $(lid);
     if (node) node.hidden = lid !== id;
@@ -3311,10 +3115,16 @@ function bindUi() {
       state.sfx.play("tap");
       if (!state.voiceCall) return;
       const curVc = state.voiceCall.getState();
+      if (curVc.status === "waking" && isSiteTaskWaking()) {
+        announceSiteStartingOnce({ fromGesture: true });
+        toast("站点正在启动中，波波醒来后会自动开启语音通话", 2200);
+        return;
+      }
       const wantEnable = (
         !curVc.enabled
         || curVc.status === "disabled"
         || curVc.status === "standby"
+        || curVc.status === "awaiting_gesture"
         || curVc.status === "error"
         || curVc.status === "denied"
         || curVc.status === "standby_policy"
@@ -3562,18 +3372,22 @@ function registerServiceWorker() {
   });
 }
 
-function startAssistantWarmup() {
-  // 目标 #863：后台非阻塞预热助手与语音连接，绝不卡死首屏选关游玩
+function startAssistantWarmup(earlySdkPromise = null) {
+  // 目标 #863/#992：后台非阻塞预热/衔接助手与语音连接，绝不卡死首屏选关游玩
   if (state.assistantStatus) {
     if (isVoiceCallExplicitlyOff()) {
       syncAssistantStatus();
+    } else if (!state.supaiSdk || state.supaiSdk.getState().status !== "connected" || isSiteTaskWaking()) {
+      state.assistantStatus.markWaking("站点正在启动中，正在叫醒小助手，现在就可以先点右上角「选课」玩游戏！", { incrementAttempt: true });
     } else {
-      state.assistantStatus.markWaking("正在叫醒小助手，现在就可以先点右上角「选课」玩游戏！", { incrementAttempt: true });
+      syncAssistantStatus();
     }
   }
   (async () => {
     try {
-      if (state.supaiSdk) {
+      if (earlySdkPromise) {
+        await earlySdkPromise;
+      } else if (state.supaiSdk) {
         await state.supaiSdk.init();
       }
     } catch (e) {
@@ -3607,7 +3421,22 @@ async function boot() {
   state.booting = true;
   state.ready = false;
   document.body.dataset.ready = "false";
-  showBoot(true, "正在加载你的冒险地图");
+  const bootStartedAt = Date.now();
+  state.bootWakeSpoken = false;
+  state.bootWakeSpeechAttempts = 0;
+  disarmWakeSpeechRetry();
+  const useBootWakeWait = !!(state.supaiSdk && isHostedOriginForWake() && !isLocalExplicitVoiceOffPref());
+  let earlySdkPromise = null;
+  showBoot(true, useBootWakeWait ? "站点正在启动中，正在叫醒波波…" : "正在加载你的冒险地图");
+  if (useBootWakeWait) {
+    earlySdkPromise = state.supaiSdk.init().catch((e) => {
+      if (state.assistantStatus) state.assistantStatus.recordError("warmup_sdk", e);
+      return null;
+    });
+    if (state.voiceCall) {
+      state.voiceCall.applySdkVoiceState(state.supaiSdk.getState(), { requestedEnabled: true });
+    }
+  }
   try {
     // 首页冷启动仅并行拉取最精简的课程包摘要与孩子档案，绝不提前拉取完整课程目录或任何课件素材
     const [courses, initialProfiles] = await Promise.all([
@@ -3644,7 +3473,18 @@ async function boot() {
     connectSSE();
     startPlaytime();
     if (state.bridge) state.bridge.start();
-    // 立即解除启动遮罩并允许选关游玩（打开即玩，绝不阻塞等待助手唤醒，#863/#864）
+    // 目标 #992：快启热态短等待直达；慢唤醒超过短等待窗即解除遮罩，保持通话不可用保护与本地语音提示
+    if (useBootWakeWait && earlySdkPromise && isSiteTaskWaking()) {
+      const waitBudgetMs = window.__kidsBootWakeWaitMs !== undefined
+        ? Math.max(0, Number(window.__kidsBootWakeWaitMs) || 0)
+        : 950;
+      const remainMs = Math.max(0, waitBudgetMs - (Date.now() - bootStartedAt));
+      if (remainMs > 0) {
+        showBoot(true, "站点正在启动中，波波正在醒来…");
+        await Promise.race([earlySdkPromise, new Promise((r) => setTimeout(r, remainMs))]);
+      }
+    }
+    // 解除启动遮罩并允许选关游玩（打开即玩，绝不长时间卡死首屏，#863/#864/#992）
     showBoot(false);
     state.ready = true;
     document.body.dataset.ready = "true";
@@ -3653,7 +3493,10 @@ async function boot() {
       openLessonDrawer();
     }
     startEventPolling();
-    startAssistantWarmup();
+    startAssistantWarmup(earlySdkPromise);
+    if (useBootWakeWait && isSiteTaskWaking()) {
+      announceSiteStartingOnce({ fromGesture: false });
+    }
     scheduleStateReport(true);
     window.dispatchEvent(new CustomEvent("kids-ready"));
   } catch (e) {
@@ -3729,6 +3572,9 @@ function publicState() {
     sfxMix: state.sfx.getMixState(),
     openLayer: state.openLayer,
     clientId: state.clientId,
+    bootWakeSpoken: !!state.bootWakeSpoken,
+    bootWakeSpeechAttempts: state.bootWakeSpeechAttempts || 0,
+    siteTaskWaking: isSiteTaskWaking(),
     voiceCallActive: isVoiceCallSuppressing(),
     assistantOutboundBlocked: state.assistantOutboundBlocked,
     voiceCall: state.voiceCall ? state.voiceCall.getState() : null,

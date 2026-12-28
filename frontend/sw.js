@@ -1,4 +1,4 @@
-const CACHE = "kids-island-shell-v24";
+const CACHE = "kids-island-shell-v25";
 
 // 仅预缓存站点最精简基础外壳（严禁在此放入课程课件、模板、音视频、大图标或玩法专用模块）
 const SHELL = [
@@ -32,6 +32,10 @@ const ON_DEMAND_LESSON_MODULES = new Set([
   "/js/game-finish-bridge.js",
   "/js/platform-tts.js",
   "/js/parent-report.js",
+  "/js/overlay-styles.js",
+  "/js/lesson-result.js",
+  "/js/voice-stage-bridge.js",
+  "/js/action-sync.js",
 ]);
 
 self.addEventListener("install", (event) => {

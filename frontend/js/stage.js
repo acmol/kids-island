@@ -258,6 +258,39 @@ function bridgeBootstrap(args, fontUri, voiceMuted = false, stageNonce = "") {
       } catch (e) {}
     }
   });
+  var __kiLastActAt = 0;
+  document.addEventListener("click", function (ev) {
+    try {
+      var t = ev.target && ev.target.closest ? ev.target.closest("button,[role=button],[data-testid],a,input,select") : null;
+      if (!t || t.disabled) return;
+      var now = Date.now();
+      if (now - __kiLastActAt < 120) return;
+      __kiLastActAt = now;
+      var tid = t.getAttribute("data-testid") || "";
+      var txt = (t.getAttribute("aria-label") || t.textContent || t.value || tid || "").replace(/\s+/g, " ").trim().slice(0, 24);
+      if (!txt && !tid) return;
+      var btns = [];
+      document.querySelectorAll("button,[role=button]").forEach(function (b) {
+        if (btns.length >= 8 || b.disabled) return;
+        var r = b.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        var l = (b.getAttribute("aria-label") || b.textContent || b.getAttribute("data-testid") || "").replace(/\s+/g, " ").trim().slice(0, 16);
+        if (l) btns.push(l);
+      });
+      var pr = ((document.querySelector("[data-testid=prompt]") || {}).textContent || "").replace(/\s+/g, " ").trim().slice(0, 48);
+      var ht = ((document.querySelector("[data-testid=hint]") || {}).textContent || "").replace(/\s+/g, " ").trim().slice(0, 60);
+      var isHelp = /听提示|读一遍|再读|听读|听题|提示|求助|hear|hint|read_aloud|replay/i.test(txt + " " + tid);
+      post("stage.user_action", {
+        action: isHelp ? "request_hint" : ((t.tagName === "BUTTON" || t.getAttribute("role") === "button") ? "tap_option" : "click_control"),
+        target: txt || tid.slice(0, 24),
+        testid: tid.slice(0, 32),
+        help: isHelp,
+        hint: isHelp ? ht : "",
+        prompt: pr,
+        buttons: btns
+      });
+    } catch (e) {}
+  }, true);
 })();<\/script>`;
 }
 

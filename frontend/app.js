@@ -633,6 +633,45 @@ function scheduleStateReport(immediate = false, { force = false } = {}) {
   else state.stateReportTimer = setTimeout(send, 220);
 }
 
+let _actionSyncMod = null;
+function ensureActionSyncMod() {
+  if (_actionSyncMod) return Promise.resolve(_actionSyncMod);
+  return import("./js/action-sync.js").then((m) => { _actionSyncMod = m; return m; }).catch(() => null);
+}
+
+function getCompactPageContext() {
+  if (_actionSyncMod) return _actionSyncMod.extractCompactPageContext(state);
+  if (state.openLayer === "parent-lock-layer" || state.openLayer === "parent-layer") return null;
+  const st = state.stage ? state.stage.getState() : {};
+  if (st.kind === "companion" && state.dailyQuest && Array.isArray(state.dailyQuest.slots)) {
+    const recs = state.dailyQuest.slots.map((s) => String((s && (s.title || s.lesson_id)) || "").trim().slice(0, 18)).filter(Boolean).slice(0, 3);
+    if (recs.length) return { recommendations: recs };
+  }
+  return null;
+}
+
+function notifyHelpHintToAgent(detail, speech, { blindForbidden = [], dedupe = false } = {}) {
+  if (!speech || !isVoiceCallSuppressing()) return;
+  const run = (m) => m && m.dispatchHelpHintToAgent(state, { detail, speech, blindForbidden, dedupe, isVoiceActive: isVoiceCallSuppressing });
+  if (_actionSyncMod) run(_actionSyncMod);
+  else ensureActionSyncMod().then(run);
+}
+
+function recordUserAction(action, info = {}, { immediate = false, syncSdk = true, syncBackend = true } = {}) {
+  const isParent = state.openLayer === "parent-lock-layer" || state.openLayer === "parent-layer";
+  const bf = (state.blindMode && state.blindMode.active && Array.isArray(state.blindMode.forbidden)) ? state.blindMode.forbidden : [];
+  const raw = _actionSyncMod
+    ? _actionSyncMod.sanitizeUserActionInput(state, info).raw
+    : (isParent ? { ...(info || {}), target: "parent_private", detail: "" } : (info || {}));
+  const entry = state.bridge ? state.bridge.pushAction(action, raw) : { ts: Math.round(Date.now() / 1000), action: String(action || "unknown").slice(0, 32), ...raw };
+  if (syncBackend && state.ready) scheduleSilentSync(`act:${String(action || "").slice(0, 20)}`);
+  if (syncSdk && state.supaiSdk && isVoiceCallSuppressing()) {
+    if (_actionSyncMod) state.supaiSdk.syncUserAction(entry, _actionSyncMod.extractCompactPageContext(state) || {}, { immediate, blindForbidden: bf });
+    else ensureActionSyncMod().then((m) => { if (state.supaiSdk && isVoiceCallSuppressing()) state.supaiSdk.syncUserAction(entry, (m && m.extractCompactPageContext(state)) || {}, { immediate, blindForbidden: bf }); });
+  }
+  return entry;
+}
+
 function scheduleSilentSync(reason = "stage_changed") {
   if (state.authExpired || !state.bridge || !state.ready) return;
   if (state.syncDebounce) clearTimeout(state.syncDebounce);
@@ -1050,6 +1089,7 @@ function setGameSessionState(next = {}) {
 
 async function restartCleanChallenge() {
   const cur = state.currentLesson;
+  recordUserAction("replay_lesson", { target: (cur && cur.title) || "重玩", lesson_id: cur ? cur.id : "" });
   setGameSessionState({ playMode: "normal", taintedByAi: false, taintReason: "", jsInjected: false, startedAt: Date.now() });
   if (cur && cur.id) {
     await navigateToLesson(cur);
@@ -1160,7 +1200,10 @@ function syncVoiceCallAudioSuppression(reason = "voice_state") {
   if (state.stage) state.stage.setVoiceMuted(active);
   if (state.sfx) state.sfx.setMixDuck({ voiceCall: active });
   if (prev && !active && state.bridge && state.ready) {
+    state.bridge.pushAction("voice_call_off", { target: "关闭通话" });
     state.bridge.syncNow("voice_call_off", { force: true }).catch(() => {});
+  } else if (!prev && active && state.ready) {
+    recordUserAction("voice_call_on", { target: "开启通话" }, { immediate: true });
   }
   return active;
 }
@@ -1458,7 +1501,7 @@ function setupStageAndSubtitles() {
     onCompanionTap: () => {
       if (!guardAction("companion_tap", 300)) return;
       state.sfx.play("happy");
-      if (state.bridge) state.bridge.pushAction("companion_tap", { scene: state.stage ? state.stage.getState().scene : "island" });
+      recordUserAction("companion_tap", { target: "波波", detail: state.stage ? state.stage.getState().scene : "island" }, { syncBackend: false });
       if (state.ready && (!state.voice || !state.voice.getState().offline)) {
         sendChildSpeak("点一点波波", { source: "companion_tap", silentFallback: true });
       }
@@ -1551,6 +1594,7 @@ function setupStageAndSubtitles() {
     getVoiceActive: () => isVoiceCallSuppressing(),
     getVoiceRouteSnapshot: () => (state.voiceRouter ? state.voiceRouter.getSnapshotSummary() : null),
     getGameFinishSnapshot: () => (state.gameFinish ? state.gameFinish.getSnapshotFields() : {}),
+    getPageContext: () => getCompactPageContext(),
     stageViewEl: dom.stageView,
     onIdleTriggered: () => { if (!state.sseConnected) pollStageEvents(); },
   });
@@ -2276,10 +2320,22 @@ function handleStageEvent(name, data) {
       }
       if (inlineSummary && typeof inlineSummary === "object") state.htmlSummary = inlineSummary;
       else if (state.stage) state.stage.requestHtmlSummary();
+      if (state.supaiSdk && isVoiceCallSuppressing() && (rest.prompt || rest.question || rest.phase)) {
+        const bf = (state.blindMode && state.blindMode.active && Array.isArray(state.blindMode.forbidden)) ? state.blindMode.forbidden : [];
+        state.supaiSdk.syncUserAction(
+          { action: "stage_state_update", target: rest.template || "", lesson_id: (state.currentLesson && state.currentLesson.id) || "", detail: String(rest.prompt || rest.phase || "").slice(0, 32) },
+          getCompactPageContext() || {},
+          { debounceMs: 420, blindForbidden: bf },
+        );
+      }
     } else {
       state.templateState = null;
     }
     scheduleStateReport();
+  } else if (name === "stage.user_action") {
+    const run = (m) => m && m.handleStageUserActionEvent(state, data, { recordUserAction, isVoiceActive: isVoiceCallSuppressing });
+    if (_actionSyncMod) run(_actionSyncMod);
+    else ensureActionSyncMod().then(run);
   } else if (name === "stage.voice_judge") {
     if (state.voiceRouter) state.voiceRouter.handleStageJudge(data && typeof data === "object" ? data : {});
   } else if (name === "stage.html_summary") {
@@ -2467,6 +2523,12 @@ function handleUserDemoSpeak(data) {
   // 模板自动播报保持底部主字幕不被短词覆盖，同时非盲听场景仍向 AI 同步真实 localSpeech.currentText
   const keepSubtitle = blindActive || isAuto;
   const lang = typeof (data && data.lang) === "string" && data.lang.trim() ? data.lang.trim().slice(0, 16) : "zh-CN";
+  if (userInitiated && isVoiceCallSuppressing()) {
+    const bf = (state.blindMode && state.blindMode.active && Array.isArray(state.blindMode.forbidden)) ? state.blindMode.forbidden : [];
+    const safeHint = blindActive ? "" : text.slice(0, 60);
+    recordUserAction("request_hint", { target: "听提示", lesson_id: (state.currentLesson && state.currentLesson.id) || "", detail: safeHint.slice(0, 48) }, { immediate: true, syncSdk: false });
+    notifyHelpHintToAgent("孩子点了听提示/读一遍", safeHint || "请帮小朋友念一遍当前题目提示", { blindForbidden: bf });
+  }
   state.subtitle.speakUserDemo(
     { text, mood: "happy", lang },
     {
@@ -2491,11 +2553,14 @@ function postWrongSignal(data) {
     client_id: state.bridge ? state.bridge.getClientId() : null,
     voice_active: isVoiceCallSuppressing(),
     snapshot: state.bridge ? state.bridge.buildSnapshot() : null,
-    recent_actions: state.bridge ? state.bridge.recentActions.slice(-3) : null,
+    recent_actions: state.bridge ? state.bridge.recentActions.slice(-18) : null,
   };
-  if (state.bridge) {
-    state.bridge.pushAction("stage_wrong", { lesson_id: payload.lesson_id, consecutive_wrong: payload.consecutive_wrong });
-  }
+  recordUserAction("stage_wrong", {
+    target: "答错",
+    lesson_id: payload.lesson_id,
+    detail: `连错${payload.consecutive_wrong}`,
+    consecutive_wrong: payload.consecutive_wrong,
+  }, { syncBackend: false });
   state.api.post(`/api/profiles/${state.profile.id}/events`, payload).then((resp) => {
     if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
   }).catch((e) => {
@@ -2539,6 +2604,11 @@ async function handleSandboxGameMessage(ev, raw) {
       stageToken: st.token,
       fallbackGameName: resolveCurrentGameName(""),
     });
+    recordUserAction("game_progress", {
+      target: resolveCurrentGameName(checked.data && checked.data.game_name),
+      lesson_id: (state.currentLesson && state.currentLesson.id) || "",
+      detail: checked.data && checked.data.step != null ? `步骤${checked.data.step}` : "",
+    }, { syncBackend: false });
     return;
   }
   if (checked.kind === "game_finished") {
@@ -2629,7 +2699,7 @@ async function submitLessonResult(data) {
     voice_active: isVoiceCallSuppressing(),
   };
   if (Array.isArray(data.learned_chars)) payload.learned_chars = data.learned_chars.slice(0, 64);
-  if (state.bridge) state.bridge.pushAction("lesson_result", { lesson_id: payload.lesson_id, score: payload.score });
+  recordUserAction("lesson_result", { target: meta.title || payload.lesson_id, lesson_id: payload.lesson_id, detail: `得分${payload.score}`, score: payload.score }, { syncSdk: false, syncBackend: false });
   try {
     const resp = await state.api.post(`/api/profiles/${state.profile.id}/lesson-result`, payload);
     const prevUnlocked = new Set(state.unlocked);
@@ -2731,7 +2801,10 @@ async function submitLessonResult(data) {
             quest_slot: typeof it.quest_slot === "number" ? it.quest_slot : undefined,
             is_wrong_review: !!it.is_wrong_review,
           }),
-          onGoHome: () => showWelcomeCompanion(),
+          onGoHome: () => {
+            recordUserAction("go_home", { target: "首页" });
+            showWelcomeCompanion();
+          },
           onOpenChest: () => openDailyQuestChest(),
         });
       }).catch(() => {});
@@ -2867,6 +2940,7 @@ async function rerollDailyQuestSlot(slotIndex) {
     if (q && Array.isArray(q.slots)) {
       state.dailyQuest = q;
       refreshCompanionQuestView();
+      recordUserAction("daily_quest_reroll", { target: `槽位${Number(slotIndex) + 1}` });
       toast("已经换好新关卡啦，点一下马上玩！", 1500);
       return q;
     }
@@ -2880,6 +2954,7 @@ async function openDailyQuestChest() {
   if (!state.profile) return null;
   try {
     const res = await state.api.post(`/api/profiles/${state.profile.id}/daily-quest/chest`);
+    recordUserAction("daily_quest_chest", { target: "每日宝箱" });
     if (res && res.quest) {
       state.dailyQuest = res.quest;
       refreshCompanionQuestView();
@@ -2921,6 +2996,7 @@ async function navigateToLesson(lesson) {
   closeLayer("parent-layer");
   state.sfx.play("tap");
   state.pendingLessonMeta = lesson;
+  recordUserAction("open_lesson", { target: lesson.title || lesson.id, lesson_id: lesson.id, detail: lesson.domain || "" });
   const reqPackId = lesson.pack_id || (state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : null));
   try {
     const navBody = {
@@ -3068,6 +3144,7 @@ function openRestScreen(reason = "reached") {
   if (state.restShown && reason !== "force") return;
   state.restOpen = true;
   state.restShown = true;
+  recordUserAction("eyecare_open", { target: "护眼休息" }, { syncSdk: false });
   if (state.supaiSdk && state.supaiSdk.getState().status === "connected" && isVoiceCallSuppressing() && state.supaiSdk.notifyMajorEvent) {
     state.supaiSdk.notifyMajorEvent({ eventKind: "eyecare_reached", title: "护眼休息", suggestedSpeech: "今天玩得够久啦，让小眼睛休息 20 秒吧！", allowSilence: true }).catch(() => {});
   }
@@ -3106,6 +3183,7 @@ function closeRestScreen() {
   state.restBobo = null;
   state.playAccum = 0;
   state.sfx.play("tap");
+  recordUserAction("eyecare_close", { target: "结束休息" });
   toast("欢迎回来，小眼睛休息好啦～", 1600);
 }
 
@@ -3123,6 +3201,7 @@ function showLayer(id) {
   }
   state.openLayer = id;
   syncOpenLayerBodyAttrs();
+  recordUserAction("layer_open", { target: (id === "parent-lock-layer" || id === "parent-layer") ? "parent_private" : String(id || "").replace(/-layer$/, "") });
   scheduleStateReport();
 }
 
@@ -3132,6 +3211,7 @@ function closeLayer(id) {
   node.hidden = true;
   if (state.openLayer === id) state.openLayer = null;
   syncOpenLayerBodyAttrs();
+  recordUserAction("layer_close", { target: (id === "parent-lock-layer" || id === "parent-layer") ? "parent_private" : String(id || "").replace(/-layer$/, "") });
   scheduleStateReport();
 }
 
@@ -3201,6 +3281,7 @@ function bindUi() {
       if (state.subtitle) state.subtitle.stopSpeech("", "go_home");
       await loadDailyQuest();
       showWelcomeCompanion();
+      recordUserAction("go_home", { target: "首页" });
       scheduleStateReport(true);
     });
   }
@@ -3682,6 +3763,7 @@ window.__kidsIsland = {
   assistantStatus: state.assistantStatus,
   wakeAssistant,
   toggleDiagPanel,
+  recordUserAction,
   setReloadHandler: (fn) => { state.reloadHandler = typeof fn === "function" ? fn : null; },
 };
 boot();

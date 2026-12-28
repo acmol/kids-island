@@ -29,6 +29,7 @@ SENSITIVE_VAL_RE = re.compile(
 CLIENT_ID_RE = re.compile(r"^[A-Za-z0-9_.-]{4,64}$")
 
 ALLOWED_SHOT_MIMES = {"image/jpeg", "image/webp", "image/png"}
+MAX_RECENT_ACTIONS = 20
 GOLDEN_SIGNALS = {
     "lesson.completed": "golden_complete",
     "stage.wrong": "golden_stuck_wrong",
@@ -148,7 +149,7 @@ class _ProfileBridge:
     snapshot_bytes: int = 0
     last_sync_at: float = 0.0
     sync_count: int = 0
-    recent_actions: deque = field(default_factory=lambda: deque(maxlen=10))
+    recent_actions: deque = field(default_factory=lambda: deque(maxlen=MAX_RECENT_ACTIONS))
     pending_shot: ScreenshotRequest | None = None
     last_shot_req_at: float = 0.0
     latest_shot: ScreenshotRecord | None = None
@@ -223,8 +224,10 @@ class StateBridge:
             cleaned = {}
 
         if isinstance(recent_actions, list):
-            clean_actions = [sanitize_value(a) for a in recent_actions[-5:] if isinstance(a, dict)]
-            cleaned["recent_actions"] = clean_actions[-3:]
+            clean_actions = [sanitize_value(a) for a in recent_actions[-MAX_RECENT_ACTIONS:] if isinstance(a, dict)]
+            cleaned["recent_actions"] = clean_actions[-MAX_RECENT_ACTIONS:]
+        elif isinstance(cleaned.get("recent_actions"), list):
+            cleaned["recent_actions"] = [a for a in cleaned["recent_actions"][-MAX_RECENT_ACTIONS:] if isinstance(a, dict)]
 
         cleaned["client_id"] = cid
         cleaned["visibility"] = vis
@@ -233,6 +236,12 @@ class StateBridge:
         cleaned["updated_at"] = round(ts, 3)
 
         size_bytes = serialized_size(cleaned)
+        if size_bytes > self.max_snapshot_bytes and isinstance(cleaned.get("recent_actions"), list):
+            for lim in (10, 5, 3):
+                cleaned["recent_actions"] = cleaned["recent_actions"][-lim:]
+                size_bytes = serialized_size(cleaned)
+                if size_bytes <= self.max_snapshot_bytes:
+                    break
         if size_bytes > self.max_snapshot_bytes:
             raise ValueError(f"状态快照超过 {self.max_snapshot_bytes} 字节上限")
 
@@ -258,7 +267,7 @@ class StateBridge:
             pb.sync_count += 1
             if isinstance(cleaned.get("recent_actions"), list):
                 pb.recent_actions.clear()
-                for act in cleaned["recent_actions"][-3:]:
+                for act in cleaned["recent_actions"][-MAX_RECENT_ACTIONS:]:
                     pb.recent_actions.append(act)
             pb.logs.append({
                 "ts": round(ts, 3),
@@ -317,9 +326,9 @@ class StateBridge:
                 snap.update(sanitize_value(inline_snapshot))
                 pb.snapshot = snap
                 pb.snapshot_bytes = serialized_size(snap)
-            actions = list(pb.recent_actions)[-3:]
+            actions = list(pb.recent_actions)[-MAX_RECENT_ACTIONS:]
             if isinstance(recent_actions, list) and recent_actions:
-                actions = [sanitize_value(a) for a in recent_actions[-3:] if isinstance(a, dict)]
+                actions = [sanitize_value(a) for a in recent_actions[-MAX_RECENT_ACTIONS:] if isinstance(a, dict)]
                 pb.recent_actions.clear()
                 for a in actions:
                     pb.recent_actions.append(a)
@@ -329,14 +338,18 @@ class StateBridge:
         ctx["client_id"] = cid or active_id
         ctx["active_client_id"] = active_id
         ctx["snapshot"] = snap
-        ctx["recent_actions"] = actions[-3:]
+        ctx["recent_actions"] = actions[-MAX_RECENT_ACTIONS:]
         # 确保最终注入给 AI 的总上下文仍严格 <8KB
         if serialized_size(ctx) > self.max_snapshot_bytes:
+            ctx["recent_actions"] = actions[-8:]
             snap_trim = dict(snap)
             if isinstance(snap_trim.get("stage_html_summary"), str):
                 snap_trim["stage_html_summary"] = snap_trim["stage_html_summary"][:200]
+            if isinstance(snap_trim.get("recent_actions"), list):
+                snap_trim["recent_actions"] = snap_trim["recent_actions"][-5:]
             ctx["snapshot"] = snap_trim
             if serialized_size(ctx) > self.max_snapshot_bytes:
+                ctx["recent_actions"] = actions[-3:]
                 ctx["snapshot"] = {
                     k: snap_trim.get(k)
                     for k in ("stage_kind", "template", "lesson_id", "lesson_title", "domain", "scene", "visibility", "voice_active")
@@ -514,7 +527,7 @@ class StateBridge:
                 "max_snapshot_bytes": self.max_snapshot_bytes,
                 "last_sync_at": round(pb.last_sync_at, 3) if pb.last_sync_at else None,
                 "sync_count": pb.sync_count,
-                "recent_actions": list(pb.recent_actions)[-3:],
+                "recent_actions": list(pb.recent_actions)[-MAX_RECENT_ACTIONS:],
                 "screenshot_count": pb.shot_count,
                 "pending_screenshot": (
                     {

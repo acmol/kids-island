@@ -422,6 +422,10 @@ export class SupaiSdkBridge {
     this._lastPushedSig = "";
     this._lastMajorEventSig = "";
     this._lastMajorEventAt = 0;
+    this._actionBatch = [];
+    this._actionSyncTimer = null;
+    this._lastActionSyncSig = "";
+    this._lastActionSyncAt = 0;
     this.state = {
       available: false,
       status: "idle", // idle | loading | connected | needs_consent | not_approved | unavailable | error
@@ -478,6 +482,10 @@ export class SupaiSdkBridge {
       lastNotifyAt: 0,
       blockedOutboundCount: 0,
       lastBlockedReason: "",
+      userActionSyncCount: 0,
+      userActionDroppedOffCount: 0,
+      lastUserActionSummary: "",
+      sdkActionChannel: "pushState",
     };
     if (typeof window !== "undefined") window.__kidsSupaiSdk = this;
   }
@@ -513,6 +521,8 @@ export class SupaiSdkBridge {
 
   cancelPendingOutbound(reason = "voice_call_off") {
     this._voiceEpoch += 1;
+    if (this._actionSyncTimer) { clearTimeout(this._actionSyncTimer); this._actionSyncTimer = null; }
+    this._actionBatch.length = 0;
     for (const t of this._pendingTimers) clearTimeout(t);
     this._pendingTimers.clear();
     this.state.lastBlockedReason = String(reason || "voice_call_off");
@@ -1098,6 +1108,28 @@ export class SupaiSdkBridge {
     return { ok: false, delivered: false, reason: "push_failed", summary };
   }
 
+  syncUserAction(ev = {}, pageCtx = {}, opts = {}) {
+    if (!this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1; this.state.userActionDroppedOffCount += 1; this.state.lastBlockedReason = "voice_call_off";
+      return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    }
+    if (!this.sdk || this.state.status !== "connected") return { ok: false, delivered: false, reason: "sdk_not_connected" };
+    const e = ev && typeof ev === "object" ? ev : { action: String(ev || "tap_option") };
+    const it = { ts: e.ts || Math.round(Date.now() / 1000), action: String(e.action || "tap_option").slice(0, 32), target: String(e.target || "").slice(0, 32), lesson_id: String(e.lesson_id || "").slice(0, 48), detail: String(e.detail || "").slice(0, 48), repeat: e.repeat || 1 };
+    const p = this._actionBatch[this._actionBatch.length - 1];
+    if (p && p.action === it.action && p.target === it.target && p.lesson_id === it.lesson_id) { p.ts = it.ts; p.repeat = Math.min(99, (p.repeat || 1) + 1); if (it.detail) p.detail = it.detail; }
+    else { this._actionBatch.push(it); if (this._actionBatch.length > 6) this._actionBatch.shift(); }
+    const ep = this._voiceEpoch, ms = opts.immediate ? 0 : Math.max(0, Number(opts.debounceMs) || 350);
+    if (this._actionSyncTimer) { clearTimeout(this._actionSyncTimer); this._actionSyncTimer = null; }
+    const run = async () => {
+      const mod = await ensureSdkContextMod();
+      return mod && mod.deliverSilentUserAction ? mod.deliverSilentUserAction(this, ep, pageCtx, opts) : { ok: false, delivered: false, reason: "no_ctx_mod" };
+    };
+    if (!ms) return run();
+    this._actionSyncTimer = setTimeout(() => { this._actionSyncTimer = null; run().catch(() => {}); }, ms);
+    return { ok: true, queued: true, batchSize: this._actionBatch.length };
+  }
+
   _callSdkLocalSpeech(methodName, payload) {
     if (!this._canOutboundToAgent()) {
       this.state.blockedOutboundCount += 1;
@@ -1338,6 +1370,8 @@ export class SupaiSdkBridge {
     this.state.pendingVoiceStart = false;
     this._pendingVoiceEpoch += 1;
     this._voiceOpEpoch += 1;
+    if (this._actionSyncTimer) { clearTimeout(this._actionSyncTimer); this._actionSyncTimer = null; }
+    this._actionBatch.length = 0;
     this._stopHealthMonitor();
     if (this.sdk && typeof this.sdk.destroy === "function") {
       try { this.sdk.destroy(); } catch (e) { /* ignore */ }

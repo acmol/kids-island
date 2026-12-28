@@ -3,6 +3,8 @@
 import { stripSayPrefix } from "./audio.js";
 
 const CLIENT_ID_KEY = "kids-island:client-id";
+export const MAX_RECENT_ACTIONS = 18;
+const SENSITIVE_ACTION_VAL_RE = /(Bearer\s+[A-Za-z0-9._\-+/=]{6,}|supai_session=[^;\s]+|x-supai-token\s*[:=]\s*\S+|parent_token\s*[:=]\s*\S+)/gi;
 
 function getOrCreateClientId() {
   try {
@@ -30,6 +32,7 @@ export class StateBridgeClient {
     getVoiceActive,
     getVoiceRouteSnapshot,
     getGameFinishSnapshot,
+    getPageContext,
     stageViewEl,
     onIdleTriggered,
     syncIntervalMs = 120000,
@@ -47,6 +50,7 @@ export class StateBridgeClient {
     this.getVoiceActive = getVoiceActive || (() => false);
     this.getVoiceRouteSnapshot = getVoiceRouteSnapshot || null;
     this.getGameFinishSnapshot = getGameFinishSnapshot || (() => ({}));
+    this.getPageContext = typeof getPageContext === "function" ? getPageContext : null;
     this.stageViewEl = stageViewEl;
     this.onIdleTriggered = onIdleTriggered || (() => {});
     this.syncIntervalMs = syncIntervalMs;
@@ -88,16 +92,26 @@ export class StateBridgeClient {
 
   pushAction(action, detail = {}) {
     this.touchActivity();
-    const clean = { action: String(action || "unknown").slice(0, 48), ts: Math.round(Date.now() / 1000) };
+    const now = Date.now(), cur = this.getCurrentLesson ? this.getCurrentLesson() : null;
+    const cs = (v, n) => String(v == null ? "" : v).replace(SENSITIVE_ACTION_VAL_RE, "[已脱敏]").replace(/\s+/g, " ").trim().slice(0, n);
+    const e = { ts: Math.round(now / 1000), action: String(action || "unknown").trim().slice(0, 32) || "unknown" };
     if (detail && typeof detail === "object") {
+      const tg = detail.target != null ? cs(detail.target, 32) : ""; if (tg) e.target = tg;
+      const lid = detail.lesson_id != null ? cs(detail.lesson_id, 48) : (cur && cur.id ? cs(cur.id, 48) : ""); if (lid) e.lesson_id = lid;
+      if (detail.detail != null) { const d0 = cs(detail.detail, 48); if (d0) e.detail = d0; }
       for (const [k, v] of Object.entries(detail)) {
-        if (/cookie|token|secret|password|challenge|answer/i.test(k)) continue;
-        if (typeof v === "string") clean[k] = v.slice(0, 120);
-        else if (typeof v === "number" || typeof v === "boolean") clean[k] = v;
+        if (k === "target" || k === "lesson_id" || k === "detail" || k === "ts" || k === "action" || /cookie|token|secret|password|challenge|answer|parent_lock/i.test(k)) continue;
+        if (typeof v === "string") { const sv = cs(v, 48); if (sv) { e[k] = sv; if (!e.target && (k === "template" || k === "scene" || k === "kind")) e.target = sv.slice(0, 32); } }
+        else if (typeof v === "number" || typeof v === "boolean") { e[k] = v; if (!e.detail && (k === "score" || k === "consecutive_wrong")) e.detail = `${k}:${v}`; }
       }
+    } else if (cur && cur.id) e.lesson_id = cs(cur.id, 48);
+    const p = this.recentActions[this.recentActions.length - 1];
+    if (p && p.action === e.action && (p.target || "") === (e.target || "") && (p.lesson_id || "") === (e.lesson_id || "") && this._lastActionAtMs && (now - this._lastActionAtMs) <= 300) {
+      p.ts = e.ts; p.repeat = Math.min(99, (p.repeat || 1) + 1); if (e.detail) p.detail = e.detail; this._lastActionAtMs = now; return p;
     }
-    this.recentActions.push(clean);
-    if (this.recentActions.length > 3) this.recentActions.shift();
+    this._lastActionAtMs = now; this.recentActions.push(e);
+    if (this.recentActions.length > MAX_RECENT_ACTIONS) this.recentActions.shift();
+    return e;
   }
 
   _extractStageHtmlSummary() {
@@ -162,7 +176,18 @@ export class StateBridgeClient {
       },
       viewport: { width: window.innerWidth || 0, height: window.innerHeight || 0 },
       stage_html_summary: this._extractStageHtmlSummary(),
-      recent_actions: this.recentActions.slice(-3),
+      recent_actions: this.recentActions.slice(-MAX_RECENT_ACTIONS),
+      ...(this.recentActions.length
+        ? {
+          last_user_action: (() => {
+            const la = this.recentActions[this.recentActions.length - 1];
+            return la.target ? `${la.action}:${la.target}`.slice(0, 24) : String(la.action || "").slice(0, 24);
+          })(),
+        }
+        : {}),
+      ...(layer !== "parent-lock-layer" && layer !== "parent-layer" && this.getPageContext
+        ? { page_context: this.getPageContext() }
+        : {}),
       ...(this.getVoiceRouteSnapshot ? { voice_route: this.getVoiceRouteSnapshot() } : {}),
       ...(this.getGameFinishSnapshot ? this.getGameFinishSnapshot() : {}),
     };
@@ -190,7 +215,7 @@ export class StateBridgeClient {
       voice_active: voiceActive,
       reason: String(reason || "periodic").slice(0, 32),
       snapshot,
-      recent_actions: this.recentActions.slice(-3),
+      recent_actions: this.recentActions.slice(-MAX_RECENT_ACTIONS),
     };
     try {
       const resp = await this.api.post(`/api/profiles/${profile.id}/bridge/sync`, payload);
@@ -229,7 +254,7 @@ export class StateBridgeClient {
       client_id: this.clientId,
       voice_active: !!(this.getVoiceActive && this.getVoiceActive()),
       snapshot: this.buildSnapshot(),
-      recent_actions: this.recentActions.slice(-3),
+      recent_actions: this.recentActions.slice(-MAX_RECENT_ACTIONS),
     };
     try {
       const resp = await this.api.post(`/api/profiles/${profile.id}/events`, payload);
@@ -381,7 +406,7 @@ export class StateBridgeClient {
       lastSyncAt: this.lastSyncAt,
       lastSyncOk: this.lastSyncOk,
       lastSnapshotBytes: this.lastSnapshotBytes,
-      recentActions: this.recentActions.slice(-3),
+      recentActions: this.recentActions.slice(-MAX_RECENT_ACTIONS),
       screenshotCount: this.screenshotCount,
       lastScreenshotId: this.lastScreenshotId,
       idleTriggerCount: this.idleTriggerCount,

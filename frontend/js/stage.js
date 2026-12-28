@@ -490,6 +490,13 @@ export class StageManager {
       if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); engage(); }
     });
     wrap.append(img, hint, boboWrap);
+    if (scene === "sleepy" && typeof this.options.onOpenLessons === "function") {
+      const wakeBtn = el("button", "quickplay-more", "休息好啦 · 去选课 →");
+      wakeBtn.type = "button";
+      wakeBtn.dataset.testid = "sleepy-wake-btn";
+      wakeBtn.addEventListener("click", () => this.options.onOpenLessons());
+      wrap.appendChild(wakeBtn);
+    }
     let renderedQuest = false;
     if (scene !== "sleepy" && typeof this.options.renderDailyQuest === "function") {
       try {

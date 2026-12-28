@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   stars INTEGER NOT NULL DEFAULT 0,
   unlocked_outfits TEXT NOT NULL DEFAULT '[]',
   daily_limit_minutes INTEGER NOT NULL,
+  eyecare_enabled INTEGER NOT NULL DEFAULT 1,
   difficulty TEXT NOT NULL DEFAULT 'normal',
   parent_note TEXT NOT NULL DEFAULT '',
   parent_note_week TEXT NOT NULL DEFAULT '',
@@ -75,6 +76,7 @@ CREATE TABLE IF NOT EXISTS daily_usage (
   profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
   day TEXT NOT NULL,
   seconds INTEGER NOT NULL DEFAULT 0,
+  extra_limit_seconds INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (profile_id, day)
 );
 
@@ -386,6 +388,11 @@ def init_db(path: Path, *, busy_timeout_ms: int | None = None) -> None:
             cols = {row[1] for row in conn.execute("PRAGMA table_info(profiles)").fetchall()}
             if "equipped_outfit" not in cols:
                 conn.execute("ALTER TABLE profiles ADD COLUMN equipped_outfit TEXT NOT NULL DEFAULT ''")
+            if "eyecare_enabled" not in cols:
+                conn.execute("ALTER TABLE profiles ADD COLUMN eyecare_enabled INTEGER NOT NULL DEFAULT 1")
+            usage_cols = {row[1] for row in conn.execute("PRAGMA table_info(daily_usage)").fetchall()}
+            if "extra_limit_seconds" not in usage_cols:
+                conn.execute("ALTER TABLE daily_usage ADD COLUMN extra_limit_seconds INTEGER NOT NULL DEFAULT 0")
             conn.commit()
         except Exception:
             if conn.in_transaction:

@@ -132,6 +132,8 @@ const dom = {
   restBobo: $("rest-bobo"),
   restCountdown: $("rest-countdown"),
   restContinue: $("rest-continue"),
+  restGoHome: $("rest-go-home"),
+  restText: $("rest-text"),
   rewardPop: $("reward-pop"),
   rewardPopupStars: $("reward-pop-stars"),
   rewardPopTitle: $("reward-pop-title"),
@@ -266,6 +268,14 @@ const state = {
   restRemaining: 0,
   playAccum: 0,
   playTimer: null,
+  playtimeBooted: false,
+  playtimeSessionActiveSec: 0,
+  playtimeLastActiveAt: Date.now(),
+  playtimeIdlePaused: false,
+  playtimeLeaseOwner: true,
+  playtimeReportSeq: 0,
+  playtimeIdleTimeoutMs: 60000,
+  playtimeContinuousRemindSec: 900,
   pollTimer: null,
   playtime: { used_seconds: 0, limit_seconds: 1200, remaining_seconds: 1200, reached: false },
   toastTimer: null,
@@ -1747,9 +1757,11 @@ async function restoreStageState() {
   try {
     const st = await state.api.get(`/api/profiles/${state.profile.id}/stage/state`);
     state.lastEventId = Math.max(state.lastEventId, Number(st.last_event_id) || 0);
-    if (st.stage && st.stage.op) {
+    const isSleepyStage = st.stage && st.stage.kind === "companion" && st.stage.scene === "sleepy";
+    const isSleepySub = st.subtitle && (st.subtitle.mood === "sleepy" || st.subtitle.event_kind === "eyecare_reached");
+    if (st.stage && st.stage.op && !isSleepyStage) {
       applyCommand(st.stage, null, null);
-      if (st.subtitle && st.subtitle.op) applyCommand(st.subtitle, null, null);
+      if (st.subtitle && st.subtitle.op && !isSleepySub) applyCommand(st.subtitle, null, null);
     }
   } catch (e) {
     console.warn("[kids-island] restore stage state failed", e && e.message);
@@ -2006,10 +2018,15 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
       if (state.voiceRouter) state.voiceRouter.exitSpeakQuest("stage_changed");
       if (state.uplinkGate) state.uplinkGate.release("speak_quest", "stage_changed");
     }
+    if (cmd.kind === "companion" && cmd.scene === "sleepy") {
+      if (state.profile && state.profile.eyecare_enabled === false) return;
+      openRestScreen("sleepy");
+      scheduleStateReport(true);
+      return;
+    }
     state.stage.show(cmd, meta || {});
     if (cmd.kind === "companion") {
       state.stage.setCompanionTalking(state.subtitle.getState().speaking);
-      if (cmd.scene === "sleepy") openRestScreen("sleepy");
     }
     scheduleStateReport(true);
     if (state.bridge && state.ready) {
@@ -2991,7 +3008,69 @@ function openParentEntry() { ensureSecondaryPanels().then((p) => p.openParentEnt
 function submitParentAnswer() { ensureSecondaryPanels().then((p) => p.submitParentAnswer()).catch(() => {}); }
 function loadParentReport() { ensureSecondaryPanels().then((p) => p.loadParentReport()).catch(() => {}); }
 
-/* ---------- 护眼计时与休息界面（支持跨自然日自动归零与多端同步） ---------- */
+/* ---------- 护眼计时与休息界面（冷启动不拦门 + 活跃门控 + 多Tab互斥 + 温和可继续） ---------- */
+function markPlaytimeActivity() {
+  state.playtimeLastActiveAt = Date.now();
+  state.playtimeIdlePaused = false;
+}
+
+function playtimeLeaseKey() {
+  return `kids_island_pt_lease_${state.profile ? state.profile.id : "0"}`;
+}
+
+function claimPlaytimeLease() {
+  if (typeof localStorage === "undefined" || !state.profile) {
+    state.playtimeLeaseOwner = true;
+    return true;
+  }
+  const now = Date.now();
+  const key = playtimeLeaseKey();
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const cur = JSON.parse(raw);
+      if (cur && cur.tab && cur.tab !== state.clientId && Number(cur.exp) > now) {
+        state.playtimeLeaseOwner = false;
+        return false;
+      }
+    }
+    localStorage.setItem(key, JSON.stringify({ tab: state.clientId, exp: now + 8000 }));
+    state.playtimeLeaseOwner = true;
+    return true;
+  } catch (e) {
+    state.playtimeLeaseOwner = true;
+    return true;
+  }
+}
+
+function releasePlaytimeLease() {
+  if (typeof localStorage === "undefined" || !state.profile) return;
+  const key = playtimeLeaseKey();
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const cur = JSON.parse(raw);
+      if (cur && cur.tab === state.clientId) localStorage.removeItem(key);
+    }
+  } catch (e) { /* ignore */ }
+  state.playtimeLeaseOwner = false;
+}
+
+function isPlaytimeActiveNow() {
+  if (state.authExpired || !state.ready || state.restOpen || document.visibilityState !== "visible") return false;
+  const stg = state.stage ? state.stage.getState() : null;
+  if ((stg && stg.videoPlaying) || isVoiceCallSuppressing()) {
+    state.playtimeIdlePaused = false;
+    return true;
+  }
+  if (Date.now() - state.playtimeLastActiveAt > state.playtimeIdleTimeoutMs) {
+    state.playtimeIdlePaused = true;
+    return false;
+  }
+  state.playtimeIdlePaused = false;
+  return true;
+}
+
 function updatePlaytimeState(st) {
   if (!st) return;
   const prevDay = state.playtime && state.playtime.day;
@@ -2999,8 +3078,9 @@ function updatePlaytimeState(st) {
   if (prevDay && nextDay && prevDay !== nextDay) {
     state.restShown = false;
     state.playAccum = 0;
+    state.playtimeSessionActiveSec = 0;
     if (state.restOpen && !st.reached) {
-      closeRestScreen();
+      closeRestScreen({ silent: true });
     }
   }
   state.playtime = { ...state.playtime, ...st };
@@ -3015,7 +3095,6 @@ async function syncPlaytimeAndProfile() {
       loadProgress(),
     ]);
     updatePlaytimeState(st);
-    if (st && st.reached) openRestScreen("reached");
     return st;
   } catch (e) {
     return null;
@@ -3024,15 +3103,26 @@ async function syncPlaytimeAndProfile() {
 
 async function sendPlaytime(seconds = 5) {
   if (state.authExpired || !state.profile) return null;
+  const prevReached = !!(state.playtime && state.playtime.reached);
+  const reportId = `${state.clientId}-${++state.playtimeReportSeq}-${Date.now()}`;
   try {
     const st = await state.api.post(`/api/profiles/${state.profile.id}/playtime`, {
       seconds: clamp(seconds, 1, 300),
       client_id: state.bridge ? state.bridge.getClientId() : null,
       voice_active: isVoiceCallSuppressing(),
+      report_id: reportId,
     });
     updatePlaytimeState(st);
     if (!state.sseConnected && st && Array.isArray(st.event_ids) && st.event_ids.length) pollStageEvents();
-    if (st && st.reached) openRestScreen("reached");
+    const eyecareOn = !state.profile || state.profile.eyecare_enabled !== false;
+    if (eyecareOn && st) {
+      const crossedLimit = !!(st.just_reached || (!prevReached && st.reached));
+      const continuousReached = !!(st.reached && state.playtimeSessionActiveSec >= state.playtimeContinuousRemindSec);
+      if (crossedLimit || continuousReached) {
+        state.playtimeSessionActiveSec = 0;
+        openRestScreen(continuousReached ? "continuous" : "reached");
+      }
+    }
     return st;
   } catch (e) {
     if (e && Number(e.status) === 401) {
@@ -3048,13 +3138,19 @@ function startPlaytime() {
   if (state.playTimer) clearInterval(state.playTimer);
   if (state.authExpired) return;
   state.playAccum = 0;
+  state.playtimeBooted = false;
+  state.playtimeSessionActiveSec = 0;
+  markPlaytimeActivity();
   state.api.get(`/api/profiles/${state.profile.id}/playtime`).then((st) => {
     updatePlaytimeState(st);
-    if (st && st.reached) openRestScreen("reached");
-  }).catch(() => {});
+  }).catch(() => {}).finally(() => {
+    state.playtimeBooted = true;
+  });
   state.playTimer = setInterval(() => {
-    if (state.authExpired || !state.ready || state.restOpen || document.visibilityState !== "visible") return;
+    if (!state.playtimeBooted || !isPlaytimeActiveNow()) return;
+    if (!claimPlaytimeLease()) return;
     state.playAccum += 1;
+    state.playtimeSessionActiveSec += 1;
     if (state.playAccum >= 5) {
       const sec = state.playAccum;
       state.playAccum = 0;
@@ -3065,11 +3161,12 @@ function startPlaytime() {
 
 function openRestScreen(reason = "reached") {
   if (state.restOpen) return;
-  if (state.restShown && reason !== "force") return;
+  if (reason !== "force" && state.profile && state.profile.eyecare_enabled === false) return;
+  if (state.restShown && reason !== "force" && reason !== "continuous") return;
   state.restOpen = true;
   state.restShown = true;
   if (state.supaiSdk && state.supaiSdk.getState().status === "connected" && isVoiceCallSuppressing() && state.supaiSdk.notifyMajorEvent) {
-    state.supaiSdk.notifyMajorEvent({ eventKind: "eyecare_reached", title: "护眼休息", suggestedSpeech: "今天玩得够久啦，让小眼睛休息 20 秒吧！", allowSilence: true }).catch(() => {});
+    state.supaiSdk.notifyMajorEvent({ eventKind: "eyecare_reached", title: "护眼休息", suggestedSpeech: "已经玩了一会儿啦，让小眼睛休息一下，休息好可以继续玩哦！", allowSilence: true }).catch(() => {});
   }
   closeAllLayers();
   dom.restLayer.hidden = false;
@@ -3080,8 +3177,8 @@ function openRestScreen(reason = "reached") {
     state.restBobo.setState("sleepy");
   }
   state.restRemaining = 20;
-  dom.restContinue.disabled = true;
-  dom.restContinue.textContent = "我休息好啦";
+  dom.restContinue.disabled = false;
+  dom.restContinue.textContent = "继续玩一会儿 (+15分钟)";
   dom.restCountdown.textContent = `休息倒计时 ${state.restRemaining} 秒`;
   state.sfx.play("rest");
   if (state.restTimer) clearInterval(state.restTimer);
@@ -3091,22 +3188,48 @@ function openRestScreen(reason = "reached") {
       clearInterval(state.restTimer);
       state.restTimer = null;
       dom.restCountdown.textContent = "休息好啦，慢慢睁开眼睛吧";
-      dom.restContinue.disabled = false;
+      dom.restContinue.textContent = "我休息好啦，继续玩";
     } else {
       dom.restCountdown.textContent = `休息倒计时 ${state.restRemaining} 秒`;
     }
   }, 1000);
 }
 
-function closeRestScreen() {
+async function continueAfterRest() {
+  if (!state.restOpen) return;
+  const needExtend = !!(state.profile && state.playtime && state.playtime.reached);
+  closeRestScreen({ silent: true });
+  state.restShown = false;
+  state.playtimeSessionActiveSec = 0;
+  markPlaytimeActivity();
+  if (needExtend && !state.authExpired) {
+    try {
+      const ext = await state.api.post(`/api/profiles/${state.profile.id}/playtime/extend`, { minutes: 15 });
+      if (ext) updatePlaytimeState(ext);
+      toast("已为你续时 15 分钟，注意保持看屏幕的距离哦～", 2000);
+      return;
+    } catch (e) {
+      console.warn("[kids-island] playtime extend failed", e && e.message);
+    }
+  }
+  toast("欢迎回来，小眼睛休息好啦～", 1600);
+}
+
+function closeRestScreen({ silent = false, goHome = false } = {}) {
   if (!state.restOpen) return;
   state.restOpen = false;
   if (state.restTimer) { clearInterval(state.restTimer); state.restTimer = null; }
   dom.restLayer.hidden = true;
   state.restBobo = null;
   state.playAccum = 0;
+  state.playtimeSessionActiveSec = 0;
+  markPlaytimeActivity();
+  const curStage = state.stage ? state.stage.getState() : null;
+  if (goHome || (curStage && curStage.kind === "companion" && curStage.scene === "sleepy")) {
+    showWelcomeCompanion();
+  }
   state.sfx.play("tap");
-  toast("欢迎回来，小眼睛休息好啦～", 1600);
+  if (!silent) toast("欢迎回来，小眼睛休息好啦～", 1600);
 }
 
 /* ---------- 图层与事件绑定 ---------- */
@@ -3146,6 +3269,7 @@ function closeAllLayers() {
 
 function bindUi() {
   document.addEventListener("pointerdown", () => {
+    markPlaytimeActivity();
     state.sfx.unlock();
     if (state.voiceCall) state.voiceCall.resumeAudio();
   }, { passive: true });
@@ -3153,8 +3277,10 @@ function bindUi() {
     if (state.authExpired) return;
     scheduleStateReport(true);
     if (document.visibilityState === "hidden") {
+      releasePlaytimeLease();
       stopEventPolling();
     } else if (state.ready) {
+      markPlaytimeActivity();
       syncPlaytimeAndProfile();
       if (!state.sseConnected) {
         state.pollBackoffMs = 3000;
@@ -3163,9 +3289,14 @@ function bindUi() {
     }
   });
   document.addEventListener("keydown", (ev) => {
+    markPlaytimeActivity();
     if (ev.key === "Escape" && state.diagOpen) {
       toggleDiagPanel(false);
       state.sfx.play("close");
+      return;
+    }
+    if (ev.key === "Escape" && state.restOpen) {
+      closeRestScreen();
       return;
     }
     if (ev.key === "Escape" && !state.restOpen && state.openLayer) {
@@ -3375,7 +3506,8 @@ function bindUi() {
   window.addEventListener("supai:agent-js-injected", (ev) => {
     reportHostJsInjected((ev && ev.detail) || { event: "supai:agent-js-injected" });
   });
-  dom.restContinue.addEventListener("click", () => closeRestScreen());
+  dom.restContinue.addEventListener("click", () => continueAfterRest());
+  if (dom.restGoHome) dom.restGoHome.addEventListener("click", () => closeRestScreen({ goHome: true }));
   dom.parentAnswer.addEventListener("input", () => {
     dom.parentAnswer.value = dom.parentAnswer.value.replace(/\D/g, "").slice(0, 4);
   });
@@ -3400,6 +3532,7 @@ function bindUi() {
     const d = ev.data;
     if (!d || typeof d !== "object") return;
     if (isGameProtocolEvent(d)) {
+      markPlaytimeActivity();
       handleSandboxGameMessage(ev, d);
       return;
     }
@@ -3418,6 +3551,7 @@ function bindUi() {
       return;
     }
     const data = d.data && typeof d.data === "object" ? d.data : (d.data == null ? {} : { value: d.data });
+    markPlaytimeActivity();
     handleStageEvent(name, data);
   });
 
@@ -3428,11 +3562,14 @@ function bindUi() {
       state.uplinkGate.release("web_tts", "pagehide");
     }
     if (state.voiceCall) state.voiceCall.disconnect("disabled", "pagehide");
-    if (state.playAccum >= 1) {
+    const canBeacon = state.profile && state.playAccum >= 1 && state.playtimeLeaseOwner && !state.playtimeIdlePaused && document.visibilityState === "visible";
+    releasePlaytimeLease();
+    if (canBeacon) {
       const sec = state.playAccum;
       state.playAccum = 0;
       try {
-        const blob = new Blob([JSON.stringify({ seconds: sec })], { type: "application/json" });
+        const rid = `${state.clientId}-hide-${++state.playtimeReportSeq}-${Date.now()}`;
+        const blob = new Blob([JSON.stringify({ seconds: sec, client_id: state.clientId, report_id: rid })], { type: "application/json" });
         if (navigator.sendBeacon) navigator.sendBeacon(`/api/profiles/${state.profile.id}/playtime`, blob);
       } catch (e) { /* ignore */ }
     }
@@ -3598,6 +3735,13 @@ function publicState() {
     dailyQuest: state.dailyQuest,
     restOpen: state.restOpen,
     playtime: { ...state.playtime },
+    playtimeTracker: {
+      booted: state.playtimeBooted,
+      sessionActiveSec: state.playtimeSessionActiveSec,
+      idlePaused: state.playtimeIdlePaused,
+      leaseOwner: state.playtimeLeaseOwner,
+      eyecareEnabled: !state.profile || state.profile.eyecare_enabled !== false,
+    },
     sse: document.body.dataset.sse || null,
     sseConnected: state.sseConnected,
     pollCount: state.pollCount,
@@ -3683,5 +3827,10 @@ window.__kidsIsland = {
   wakeAssistant,
   toggleDiagPanel,
   setReloadHandler: (fn) => { state.reloadHandler = typeof fn === "function" ? fn : null; },
+  setPlaytimeTestConfig: (cfg = {}) => {
+    if (Number.isFinite(cfg.idleTimeoutMs)) state.playtimeIdleTimeoutMs = Math.max(500, Number(cfg.idleTimeoutMs));
+    if (Number.isFinite(cfg.continuousRemindSec)) state.playtimeContinuousRemindSec = Math.max(1, Number(cfg.continuousRemindSec));
+    if (Number.isFinite(cfg.lastActiveAt)) state.playtimeLastActiveAt = Number(cfg.lastActiveAt);
+  },
 };
 boot();

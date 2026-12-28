@@ -1687,6 +1687,9 @@ button { touch-action: manipulation; }
 }
 .rest-btn:disabled { background: #e8dfcf; color: #a89c8a; box-shadow: 0 5px 0 #c9bfae; cursor: not-allowed; }
 .rest-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #d49a31; }
+.rest-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 6px; width: 100%; }
+.rest-btn-home { background: linear-gradient(180deg, #fffdf8, #f2e4cc); box-shadow: 0 5px 0 #cbb591; color: #6b4428; }
+.rest-btn-home:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #cbb591; }
 
 /* ---------- 奖励与提示 ---------- */
 .reward-pop {

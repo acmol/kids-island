@@ -49,7 +49,7 @@ class MockProvider(AIProvider):
         if signal == "eyecare.reached":
             return [
                 {"op": "stage.show", "kind": "companion", "scene": "sleepy"},
-                {"op": "subtitle.speak", "text": "今天玩得够久啦，让眼睛休息一下，明天再见！", "mood": "sleepy"},
+                {"op": "subtitle.speak", "text": "已经玩了一会儿啦，让小眼睛看一看远处休息一下，休息好可以继续回来玩哦！", "mood": "sleepy"},
             ]
         return []
 

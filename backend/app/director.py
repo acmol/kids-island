@@ -569,7 +569,7 @@ class DirectorEngine:
                 {"op": "stage.show", "kind": "companion", "scene": "sleepy"},
                 {
                     "op": "subtitle.speak",
-                    "text": f"波波打了个哈欠～{nick}今天已经认真玩了 {used_min} 分钟，{star_part}{note_part}让小眼睛看一看远处休息一下，明天再一起玩吧！"[:500],
+                    "text": f"波波打了个哈欠～{nick}已经认真玩了 {used_min} 分钟啦，{star_part}{note_part}让小眼睛看一看远处休息一下吧，休息好还可以继续回来玩哦！"[:500],
                     "mood": "sleepy",
                     "advisory": True,
                     "event_kind": "eyecare_reached",

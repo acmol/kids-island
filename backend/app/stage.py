@@ -143,9 +143,18 @@ class StageHub:
                 ev["target_client_id"] = target_client_id
             ch = self._chan(pid)
             ch.events.append(ev)
-            if command["op"] == "stage.show":
+            is_transient_sleepy_stage = (
+                command["op"] == "stage.show"
+                and command.get("kind") == "companion"
+                and command.get("scene") == "sleepy"
+            )
+            is_transient_sleepy_subtitle = (
+                command["op"] == "subtitle.speak"
+                and (command.get("event_kind") == "eyecare_reached" or command.get("mood") == "sleepy")
+            )
+            if command["op"] == "stage.show" and not is_transient_sleepy_stage:
                 ch.stage = command
-            elif command["op"] == "subtitle.speak":
+            elif command["op"] == "subtitle.speak" and not is_transient_sleepy_subtitle:
                 ch.subtitle = command
             subs = list(ch.subs)
         for s in subs:

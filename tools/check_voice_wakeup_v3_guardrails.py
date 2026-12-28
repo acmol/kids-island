@@ -46,6 +46,11 @@ FORBIDDEN_FIRST_SCREEN_IMPORTS = (
     "js/sdk-context.js",
     "js/platform-tts.js",
     "js/parent-report.js",
+    "js/lesson-result.js",
+    "js/voice-stage-bridge.js",
+    "js/action-sync.js",
+    "js/eyecare-rest.js",
+    "js/stage-eval-action.js",
 )
 
 _BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)

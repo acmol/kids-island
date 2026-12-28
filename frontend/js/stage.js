@@ -154,7 +154,12 @@ export class StageManager {
     }
     this.iframe = null;
     this.iframeReady = false;
-    this._pendingEvals = [];
+    const droppedEvals = this._pendingEvals.splice(0);
+    if (droppedEvals.length && typeof this.options.onEvalCancelled === "function") {
+      for (const item of droppedEvals) {
+        try { this.options.onEvalCancelled(item.requestId, "stage_changed_before_eval"); } catch (_) {}
+      }
+    }
     this.stageNonce = null;
     this.bobo = null;
     this.imageState = null;

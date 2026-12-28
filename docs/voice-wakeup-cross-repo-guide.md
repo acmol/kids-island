@@ -229,5 +229,18 @@
 - **15. `agentSayOnly` 单一真相源与通话态本地提示转交契约（`V14`、`V15`）**：通话开启态严格仅经 `setAgentSay()` 写字幕（含 `stripSayPrefix` + 16-bit `_isOlderEpoch` 乱序丢弃 + 双通道 `onStopPlayback` 透传），进入通话清空 `text/source/last` 与非 `agent_say` `assistantEcho`，音频通道严禁污染 `source === "agent_say"`；本地 `subtitle.speak` 严禁 `silent:true` 覆写字幕，必须经 `notifyMajorEvent(suggestedSpeech)` 转交 Agent。
 - **16. 语音协议 E2E 隔离与四期守卫必跑契约（`V16`、`V17`）**：覆写全局 `window.WebSocket` 测试 `/js/voice.js` 的 E2E 严禁直接在不隔离后台 `app.js` 的完整首页 `/` 上竞态执行；CI `backend-tests.yml` 强制执行 `python tools/check_voice_wakeup_v4_guardrails.py`（`V13~V17`），并与 `V1~V7`、`V8~V12` 共同组成零债务四期防复发门禁体系。
 
+---
+
+## 十一、五期深度复盘（#999）：交互桥/结算超时、默认四态联合与资源预算预警防线
+
+> **触发背景**：四期反思 `#953`（`V13~V17`）完成后，启蒙岛在 `voice_site_wakeup` 域近 14 天故障升至 **9 次**，新增 **#987**（纯语音代点交互桥缺失与只读 eval 误判 AI 注入不计分）与 **#989**（`frontend_eval` 结算后回执超时 `ack:false,timed_out:true`），随后 v75 连续合入 `#986 / #987 / #988 / #989 / #992 / #993` 暴露出跨特性状态机叠加与 `site.json` / 首屏预算逼近风险。
+
+### 11.1 五期新增永久防复发契约（第 17～20 条，守卫 `V18~V22`）
+- **17. 沙箱 eval 通道去重与 0ms 快退契约（`V18`）**：`site.json` 严禁重新暴露慢速后端队列接口 `frontend_eval` / `get_frontend_eval`（统一走平台直连 `site_agent_control(kind='action', action='stage_eval')`）；后端保留活跃优先仲裁（`CLIENT_ALIVE_SEC` + `asyncio.Event`）与无活跃端 0ms 快退诊断；前端 `StageManager._cleanup()` 清空 `_pendingEvals` 前必经 `onEvalCancelled` 立即快退 `stage_changed`，杜绝切关悬空等超时。
+- **18. 只读探查零污点、运行时 `dom_mutated` 同步落库与通关三关推荐解耦契约（`V19`）**：前后端双层只读分类器（`eval_safety.py` + `voice-stage-bridge.js`）拦截伪装只读写代码；运行时 `MutationObserver` 捕获 `ev.dom_mutated` 时必须同步向后端 `POST /game-sessions/taint` 落库；通关三关推荐 `next_choices` 严格与 `js_injected` 解耦，跨关 `stale_session_ignored` 阻断旧局污点传染新关，并保留免审批 `click_stage_action` 与 `post_clear_choices` 协同。
+- **19. 默认开麦 + 进站唤醒 + 静默操作同步 + 主动关麦四态联合契约（`V20`）**：保持默认开启通话双开关与 `/_supai/agent/voice-pref` 残留自愈、手势软拦截 `awaiting_gesture` 无感续连、慢唤醒 `waking` 按钮保护与本地启动提示（就绪瞬间 `interruptLocalSpeech` 防叠音）、日常操作静默同步（`notifyAgent:false` / `silent:true` / `allow_silence:true` / `force_speech:false`，仅显式「听提示」走 `user_help_hint` 唤醒）及主动关麦 `_canOutboundToAgent()` 严格零外发。
+- **20. 四维资源预算硬门禁与 15 懒加载模块防回流契约（`V21`、`V22`）**：`tools/check_voice_wakeup_v5_guardrails.py` 纳入 `.github/workflows/backend-tests.yml` 强制运行，对 `system_prompt`（硬 4000 / 预警 3850）、`state_summary_hint`（硬 500 / 预警 460）、`api[]`（硬 20 / 预警 18）与首屏静态壳（硬 154 KB / 预警 148 KB，含全部 15 个按需懒加载模块防静态 import 回流）执行零债务硬守卫与临界预警。
+
+
 
 

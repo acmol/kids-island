@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import auth, daily_quest, hanzi_bank, learning_memory, learning_prefs, scoring, star_policy
+from . import auth, daily_quest, eval_safety, hanzi_bank, learning_memory, learning_prefs, scoring, star_policy
 from .agent_bridge import FrontendBridgeHub
 from .ai import AIProvider, make_provider
 from .bridge import StateBridge, serialized_size
@@ -217,6 +217,8 @@ class FrontendStateReport(BaseModel):
     lesson: dict[str, Any] | None = None
     template_state: dict[str, Any] | None = None
     html_summary: dict[str, Any] | None = None
+    interactive_actions: list[dict[str, Any]] | None = None
+    stage_context: dict[str, Any] | None = None
     subtitle: dict[str, Any] | None = None
     localSpeech: dict[str, Any] | None = None
     open_layer: str | None = None
@@ -236,15 +238,17 @@ class ScreenshotUploadBody(BaseModel):
 
 class StageEvalRequestBody(BaseModel):
     code: str = Field(min_length=1, max_length=16000)
+    readonly: bool | None = None
     client_id: str | None = Field(default=None, max_length=80)
     wait_ms: int = Field(default=0, ge=0, le=5000)
 
 
 class AgentFrontendEvalBody(BaseModel):
     code: str = Field(min_length=1, max_length=16000)
+    readonly: bool | None = None
     profile_id: int | None = None
     client_id: str | None = Field(default=None, max_length=80)
-    wait_ms: int = Field(default=2000, ge=0, le=5000)
+    wait_ms: int = Field(default=3000, ge=0, le=5000)
 
 
 class StageEvalResultBody(BaseModel):
@@ -252,6 +256,32 @@ class StageEvalResultBody(BaseModel):
     client_id: str = Field(min_length=1, max_length=80)
     ok: bool = True
     result: Any = None
+    error: str | None = Field(default=None, max_length=500)
+    dom_mutated: bool = False
+
+
+class AgentStageInteractBody(BaseModel):
+    profile_id: int | None = None
+    action_id: str | None = Field(default=None, max_length=120)
+    label: str | None = Field(default=None, max_length=120)
+    query: str | None = Field(default=None, max_length=120)
+    index: int | None = Field(default=None, ge=1, le=50)
+    client_id: str | None = Field(default=None, max_length=80)
+    wait_ms: int = Field(default=3000, ge=0, le=5000)
+
+
+class StageInteractResultBody(BaseModel):
+    request_id: str = Field(min_length=1, max_length=64)
+    client_id: str = Field(min_length=1, max_length=80)
+    ok: bool = True
+    matched: bool = False
+    ambiguous: bool = False
+    scope: str | None = Field(default=None, max_length=24)
+    matched_action: dict[str, Any] | None = None
+    clicked_label: str | None = Field(default=None, max_length=80)
+    candidates: list[dict[str, Any]] = Field(default_factory=list, max_length=12)
+    next_actions: list[dict[str, Any]] = Field(default_factory=list, max_length=32)
+    stage_context: dict[str, Any] | None = None
     error: str | None = Field(default=None, max_length=500)
 
 
@@ -1562,10 +1592,33 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         now_ts = app.state.clock().timestamp()
 
         # 统一 tainted_by_ai 安全阀判定：覆盖 AI 演示/代玩、AI 自定义/改题/动态关、JS 注入（含 #716 与 stage.eval）
+        # 防跨局残留（#987）：若前端传入了上一关的旧 game_session_id（lesson_id 不匹配）且后端已有属于本关的最新活跃干净会话，
+        # 则以本关真实会话为准，绝不让旧局污点误伤干净新局。
         sess = star_policy.get_active_session(conn, pid, r.game_session_id)
+        stale_session_ignored = False
+        if (
+            sess is not None
+            and r.game_session_id
+            and sess["lesson_id"]
+            and r.lesson_id
+            and sess["lesson_id"] != r.lesson_id
+        ):
+            latest_sess = star_policy.get_active_session(conn, pid, None)
+            if latest_sess is not None and latest_sess["lesson_id"] == r.lesson_id:
+                log.info(
+                    "lesson_result.stale_session_replaced profile=%s stale_sid=%s(lesson=%s) -> active_sid=%s(lesson=%s)",
+                    pid,
+                    sess["session_id"],
+                    sess["lesson_id"],
+                    latest_sess["session_id"],
+                    latest_sess["lesson_id"],
+                )
+                sess = latest_sess
+                stale_session_ignored = True
+
         sess_matches = False
         if sess is not None:
-            if r.game_session_id and sess["session_id"] == r.game_session_id:
+            if (r.game_session_id and sess["session_id"] == r.game_session_id) or stale_session_ignored:
                 sess_matches = True
             elif sess["status"] == "active" and (
                 sess["play_mode"] == "demo"
@@ -1586,8 +1639,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         taint_reason = ""
         js_injected = False
         session_id = sess["session_id"] if (sess is not None and sess_matches) else ""
+        req_tainted = False if stale_session_ignored else bool(r.tainted_by_ai)
+        req_play_mode = "normal" if stale_session_ignored else r.play_mode
 
-        if r.play_mode == "demo" or (sess_matches and sess is not None and sess["play_mode"] == "demo"):
+        if req_play_mode == "demo" or (sess_matches and sess is not None and sess["play_mode"] == "demo"):
             play_mode = "demo"
             tainted_by_ai = True
             taint_reason = "ai_demo"
@@ -1596,9 +1651,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             tainted_by_ai = True
             js_injected = True
             taint_reason = sess["taint_reason"] or "host_js_injected"
-        elif is_custom_or_remix or bool(r.tainted_by_ai) or (sess_matches and sess is not None and bool(sess["tainted_by_ai"])):
+        elif is_custom_or_remix or req_tainted or (sess_matches and sess is not None and bool(sess["tainted_by_ai"])):
             tainted_by_ai = True
-            taint_reason = r.taint_reason or (sess["taint_reason"] if (sess_matches and sess is not None and sess["taint_reason"]) else "ai_custom_game")
+            taint_reason = ("" if stale_session_ignored else (r.taint_reason or "")) or (
+                sess["taint_reason"] if (sess_matches and sess is not None and sess["taint_reason"]) else "ai_custom_game"
+            )
 
         # 同步回写会话客观游玩凭证，便于后续受控发星（award_stars / keep_score_after_js_inject）读取
         if sess_matches and sess is not None:
@@ -2214,6 +2271,54 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                         cur_lesson_meta = micro_meta(dyn_cur[1].meta)
         trust = auth.resolve_viewer_trust_context(request, settings)
         quota = star_policy.get_quota(conn, row, day=today, now=now_s, now_ts=now_ts)
+        hub_state = app.state.bridge.get_state(pid)
+        hub_snap = hub_state.get("state") if isinstance(hub_state.get("state"), dict) else {}
+        sb_snap = _strip_spoofed_trust(bridge_st["snapshot"])
+        sb_snap_dict = sb_snap if isinstance(sb_snap, dict) else {}
+        open_layer = sb_snap_dict.get("open_layer") or hub_snap.get("open_layer")
+        is_parent_private = str(open_layer or "") in ("parent_private", "parent-lock-layer", "parent-layer")
+        if is_parent_private:
+            interactive_actions: list[dict[str, Any]] = []
+            stage_context: dict[str, Any] = {"open_layer": "parent_private"}
+        else:
+            hub_ts = float(hub_state.get("updated_at") or 0.0)
+            sb_ts = float(sb_snap_dict.get("updated_at") or 0.0)
+            primary_src = hub_snap if hub_ts >= sb_ts and hub_snap.get("interactive_actions") is not None else sb_snap_dict
+            fallback_src = sb_snap_dict if primary_src is hub_snap else hub_snap
+            raw_actions = primary_src.get("interactive_actions")
+            if not isinstance(raw_actions, list):
+                raw_actions = fallback_src.get("interactive_actions") if isinstance(fallback_src.get("interactive_actions"), list) else []
+            if not raw_actions and isinstance(hub_snap.get("html_summary"), dict):
+                btns = hub_snap["html_summary"].get("buttons") or []
+                raw_actions = [
+                    {
+                        "action_id": b.get("testid") or f"btn-{i}",
+                        "label": str(b.get("text") or "").strip(),
+                        "role": "control",
+                        "scope": "stage",
+                        "disabled": bool(b.get("disabled")),
+                        "testid": b.get("testid"),
+                    }
+                    for i, b in enumerate(btns[:24])
+                    if isinstance(b, dict) and str(b.get("text") or "").strip()
+                ]
+            interactive_actions = [a for a in raw_actions[:28] if isinstance(a, dict)]
+            raw_ctx = primary_src.get("stage_context")
+            if not isinstance(raw_ctx, dict) or not raw_ctx:
+                raw_ctx = fallback_src.get("stage_context") if isinstance(fallback_src.get("stage_context"), dict) else {}
+            stage_context = dict(raw_ctx) if isinstance(raw_ctx, dict) else {}
+            if not stage_context and isinstance(hub_snap.get("html_summary"), dict):
+                hs = hub_snap["html_summary"]
+                stage_context = {
+                    k: v
+                    for k, v in {
+                        "title": hs.get("title"),
+                        "prompt": hs.get("prompt"),
+                        "hint": hs.get("hint"),
+                    }.items()
+                    if v
+                }
+        resolved_active_cid = bridge_st["active_client_id"] or hub_state.get("active_client_id")
         out = {
             "profile": {
                 "id": pid,
@@ -2225,12 +2330,15 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             },
             "viewer_trust": trust,
             "viewer_is_site_owner_or_admin": trust["viewer_is_site_owner_or_admin"],
-            "active_client_id": bridge_st["active_client_id"],
+            "active_client_id": resolved_active_cid,
             "clients": bridge_st["clients"][:5],
             "stage": stage["stage"],
             "current_lesson_meta": cur_lesson_meta,
             "subtitle": stage["subtitle"],
-            "frontend_snapshot": _strip_spoofed_trust(bridge_st["snapshot"]),
+            "interactive_actions": interactive_actions,
+            "stage_context": stage_context,
+            "voice_interaction_ready": bool(resolved_active_cid),
+            "frontend_snapshot": sb_snap,
             "recent_actions": bridge_st["recent_actions"],
             "summary": stats_full.get("summary", {}),
             "weak_points": (stats_full.get("weak_points") or [])[:5],
@@ -2662,7 +2770,27 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                         403,
                         detail=learning_prefs.blocked_navigation_detail(tpl_cat, c_info.name if c_info else tpl_cat),
                     )
-                cmd: dict[str, Any] = {"op": "stage.show", "kind": "template", "template": req_template, "args": body.args}
+                _, now_s = day_now()
+                now_ts = app.state.clock().timestamp()
+                sess_tpl = star_policy.start_game_session(
+                    conn,
+                    pid,
+                    source_type="builtin",
+                    lesson_id="",
+                    title=req_template,
+                    domain=tpl_cat or "math",
+                    template=req_template,
+                    play_mode="normal",
+                    now=now_s,
+                    now_ts=now_ts,
+                )
+                cmd: dict[str, Any] = {
+                    "op": "stage.show",
+                    "kind": "template",
+                    "template": req_template,
+                    "args": body.args,
+                    "game_session_id": sess_tpl["session_id"],
+                }
                 cmds = [cmd]
                 if req_subtitle:
                     cmds.append({"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"})
@@ -2968,54 +3096,99 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             raise HTTPException(404, "暂无对应截图")
         return {"profile_id": pid, **item}
 
+    def _resolve_active_client(pid: int, client_id: str | None, now_ts: float) -> str | None:
+        if client_id:
+            return client_id
+        hub_st = app.state.bridge.get_state(pid)
+        hub_cid = hub_st.get("active_client_id")
+        hub_ts = float(hub_st.get("updated_at") or 0.0)
+        sb_st = app.state.state_bridge.status(pid, now=now_ts)
+        sb_cid = sb_st.get("active_client_id")
+        sb_ts = 0.0
+        for c in sb_st.get("clients") or []:
+            if c.get("client_id") == sb_cid:
+                sb_ts = float(c.get("last_seen") or 0.0)
+                break
+        if hub_cid and sb_cid:
+            return hub_cid if hub_ts >= sb_ts else sb_cid
+        return hub_cid or sb_cid
+
     def _dispatch_stage_eval(
         conn: sqlite3.Connection,
         pid: int,
         code: str,
         client_id: str | None = None,
-    ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
-        """向 sandbox='allow-scripts' 舞台 iframe 派发 stage.eval，并自动触发默认清零安全阀。"""
+        *,
+        readonly: bool | None = None,
+    ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any] | None, eval_safety.EvalSafetyVerdict]:
+        """向 sandbox='allow-scripts' 舞台 iframe 派发 stage.eval：
+        - 严格只读查询（通过 eval_safety.classify_eval_code）：绝不触发 tainted_by_ai、不广播污点角标；
+        - 声明 readonly=True 但含写操作：HTTP 422 拒绝（防绕过安全阀）；
+        - 真正写操作/改画：触发默认清零安全阀，并广播儿童友好温和角标「波波魔法改题中 · 自由玩耍模式」。
+        """
+        try:
+            verdict = eval_safety.classify_eval_code(code, requested_readonly=readonly)
+        except ValueError as e:
+            raise HTTPException(
+                422,
+                detail={
+                    "error": "readonly_violation",
+                    "message": str(e),
+                    "correction_hint": "如需只读查看舞台按钮请直接调 get_stage_state；如需替孩子点按钮请调 click_stage_action；如需真正改画请去掉 readonly=true。",
+                },
+            )
         _, now_s = day_now()
         now_ts = app.state.clock().timestamp()
-        sess = star_policy.mark_session_taint(
-            conn,
-            pid,
-            taint_reason="sandbox_js_injected",
-            detail="stage.eval",
-            now=now_s,
-            now_ts=now_ts,
-        )
+        sess: dict[str, Any] | None
+        if verdict.is_readonly:
+            raw_sess = star_policy.get_active_session(conn, pid)
+            sess = star_policy._session_dict(raw_sess) if raw_sess is not None else None
+        else:
+            sess = star_policy.mark_session_taint(
+                conn,
+                pid,
+                taint_reason="sandbox_js_injected",
+                detail="stage.eval",
+                now=now_s,
+                now_ts=now_ts,
+            )
         req_id = app.state.bridge.new_request_id("eval")
-        target = (
-            client_id
-            or app.state.bridge.get_state(pid).get("active_client_id")
-            or app.state.state_bridge.active_client(pid, now=now_ts)
-        )
-        cmd: dict[str, Any] = {"op": "stage.eval", "request_id": req_id, "code": code}
+        target = _resolve_active_client(pid, client_id, now_ts)
+        cmd: dict[str, Any] = {
+            "op": "stage.eval",
+            "request_id": req_id,
+            "code": code,
+            "readonly": verdict.is_readonly,
+        }
         if target:
             cmd["target_client_id"] = target
-        ev = app.state.hub.publish(pid, parse_command(cmd, settings.max_html_bytes))
-        emit(
-            pid,
-            [{
-                "op": "stage.demo_mode",
-                "enabled": True,
-                "tainted_by_ai": True,
-                "taint_reason": sess["taint_reason"],
-                "play_mode": sess["play_mode"],
-                "session_id": sess["session_id"],
-                "label": "波波协助/注入中 · 本局默认不计星",
-            }],
-        )
+        ev = app.state.hub.publish(pid, parse_command(cmd, settings.max_html_bytes), target_client_id=target)
+        if not verdict.is_readonly and sess is not None:
+            emit(
+                pid,
+                [{
+                    "op": "stage.demo_mode",
+                    "enabled": True,
+                    "tainted_by_ai": True,
+                    "taint_reason": sess["taint_reason"],
+                    "play_mode": sess["play_mode"],
+                    "session_id": sess["session_id"],
+                    "label": "波波魔法改题中 · 自由玩耍模式",
+                }],
+                target_client_id=target,
+            )
         rec = app.state.bridge.register_eval(pid, req_id, len(code), target)
+        rec["readonly"] = verdict.is_readonly
         log.info(
-            "frontend.eval.request profile=%s req=%s code_len=%s target=%s tainted=True",
+            "frontend.eval.request profile=%s req=%s code_len=%s target=%s readonly=%s tainted=%s",
             pid,
             req_id,
             len(code),
             target,
+            verdict.is_readonly,
+            not verdict.is_readonly,
         )
-        return rec, ev, sess
+        return rec, ev, sess, verdict
 
     async def _await_eval_result(pid: int, req_id: str, wait_ms: int) -> dict[str, Any] | None:
         if wait_ms <= 0:
@@ -3029,22 +3202,117 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 return cur
             await asyncio.sleep(0.05)
 
-    @app.post("/api/agent/frontend/eval", tags=["agent"])
-    async def agent_frontend_eval(body: AgentFrontendEvalBody, owner: Owner, conn: Db):
-        """免路径参数沙箱看/改 HTML 与 JS 接口：自动定位当前活跃孩子舞台，向 sandbox='allow-scripts' iframe 下发 stage.eval，默认短等待直返 ack 与结构化结果。"""
+    async def _await_interact_result(pid: int, req_id: str, wait_ms: int) -> dict[str, Any] | None:
+        if wait_ms <= 0:
+            return app.state.bridge.get_interact_result(pid, req_id)
+        deadline = time.monotonic() + (min(int(wait_ms), 5000) / 1000.0)
+        while True:
+            cur = app.state.bridge.get_interact_result(pid, req_id)
+            if cur is not None and cur.get("status") == "done":
+                return cur
+            if time.monotonic() >= deadline:
+                return cur
+            await asyncio.sleep(0.05)
+
+    @app.post("/api/agent/stage/interact", tags=["agent"])
+    async def agent_stage_interact(body: AgentStageInteractBody, owner: Owner, conn: Db):
+        """纯语音游玩一等公民语义点击接口（目标 #987）：按 action_id / label / query / index 精准触发页面真实按钮点击，绝不污染计分（tainted_by_ai=false）。"""
         row = resolve_agent_profile(conn, owner, body.profile_id)
         pid = row["id"]
-        rec, ev, sess = _dispatch_stage_eval(conn, pid, body.code, body.client_id)
-        final_rec = await _await_eval_result(pid, rec["request_id"], body.wait_ms) or rec
+        action_id = (body.action_id or "").strip() or None
+        label = (body.label or "").strip() or None
+        query = (body.query or "").strip() or None
+        if not (action_id or label or query or body.index is not None):
+            raise HTTPException(
+                422,
+                detail={
+                    "error": "missing_interact_target",
+                    "message": "至少需要提供 action_id、label、query 或 index 之一来指定要点击的按钮",
+                    "correction_hint": "先调 get_stage_state 读取 interactive_actions，再传 action_id 或孩子口述选项文案 label（如 label='会飞的'）。",
+                },
+            )
+        now_ts = app.state.clock().timestamp()
+        req_id = app.state.bridge.new_request_id("act")
+        target = _resolve_active_client(pid, body.client_id, now_ts)
+        cmd: dict[str, Any] = {
+            "op": "stage.interact",
+            "request_id": req_id,
+            **({"action_id": action_id} if action_id else {}),
+            **({"label": label} if label else {}),
+            **({"query": query} if query else {}),
+            **({"index": body.index} if body.index is not None else {}),
+            **({"target_client_id": target} if target else {}),
+        }
+        ev = app.state.hub.publish(pid, parse_command(cmd, settings.max_html_bytes), target_client_id=target)
+        rec = app.state.bridge.register_interact(
+            pid,
+            req_id,
+            action_id=action_id,
+            label=label,
+            query=query,
+            index=body.index,
+            target_client_id=target,
+        )
+        log.info(
+            "stage.interact.request profile=%s req=%s action_id=%s label=%s query=%s index=%s target=%s",
+            pid,
+            req_id,
+            action_id,
+            label,
+            query,
+            body.index,
+            target,
+        )
+        final_rec = await _await_interact_result(pid, req_id, body.wait_ms) or rec
         done = final_rec.get("status") == "done"
-        ack = bool(done and final_rec.get("ok") is True)
+        ack = bool(done and final_rec.get("ok") is True and final_rec.get("matched") is True)
+        raw_sess = star_policy.get_active_session(conn, pid)
+        sess = star_policy._session_dict(raw_sess) if raw_sess is not None else None
         return {
             **final_rec,
             "profile_id": pid,
             "event_id": ev["id"],
             "ack": ack,
             "timed_out": not done and body.wait_ms > 0,
+            "tainted_by_ai": bool(sess["tainted_by_ai"]) if sess else False,
             "game_session": sess,
+        }
+
+    @app.get("/api/agent/stage/interact", tags=["agent"])
+    def agent_get_stage_interact(
+        owner: Owner,
+        conn: Db,
+        request_id: str = Query(min_length=1, max_length=64),
+        profile_id: int | None = Query(default=None),
+    ):
+        """按 request_id 补查语音点击交互结果。"""
+        row = resolve_agent_profile(conn, owner, profile_id)
+        pid = row["id"]
+        rec = app.state.bridge.get_interact_result(pid, request_id)
+        if rec is None:
+            raise HTTPException(404, "交互记录不存在")
+        ack = bool(rec.get("status") == "done" and rec.get("ok") is True and rec.get("matched") is True)
+        return {**rec, "profile_id": pid, "ack": ack}
+
+    @app.post("/api/agent/frontend/eval", tags=["agent"])
+    async def agent_frontend_eval(body: AgentFrontendEvalBody, owner: Owner, conn: Db):
+        """免路径参数沙箱看/改 HTML 与 JS 接口：自动区分只读探查（绝不污染计分）与写操作改画（温和角标+默认清零安全阀）。"""
+        row = resolve_agent_profile(conn, owner, body.profile_id)
+        pid = row["id"]
+        rec, ev, sess, verdict = _dispatch_stage_eval(conn, pid, body.code, body.client_id, readonly=body.readonly)
+        final_rec = await _await_eval_result(pid, rec["request_id"], body.wait_ms) or rec
+        done = final_rec.get("status") == "done"
+        ack = bool(done and final_rec.get("ok") is True)
+        raw_latest = star_policy.get_active_session(conn, pid)
+        latest_sess = star_policy._session_dict(raw_latest) if raw_latest is not None else sess
+        return {
+            **final_rec,
+            "profile_id": pid,
+            "event_id": ev["id"],
+            "ack": ack,
+            "readonly": verdict.is_readonly,
+            "timed_out": not done and body.wait_ms > 0,
+            "game_session": latest_sess,
         }
 
     @app.get("/api/agent/frontend/eval", tags=["agent"])
@@ -3286,24 +3554,71 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
 
     @app.post("/api/profiles/{pid}/frontend/eval", tags=["agent-bridge"])
     async def request_stage_eval(pid: int, body: StageEvalRequestBody, owner: Owner, conn: Db):
-        """Agent 向模板沙箱（sandbox='allow-scripts' iframe）注入短 JS，绝不在父窗口执行；自动触发默认清零安全阀。"""
+        """Agent 向模板沙箱（sandbox='allow-scripts' iframe）执行只读查询或写操作改画；仅写操作触发默认清零安全阀。"""
         own_profile(conn, owner, pid)
-        rec, ev, sess = _dispatch_stage_eval(conn, pid, body.code, body.client_id)
+        rec, ev, sess, verdict = _dispatch_stage_eval(conn, pid, body.code, body.client_id, readonly=body.readonly)
         final_rec = await _await_eval_result(pid, rec["request_id"], body.wait_ms) if body.wait_ms > 0 else rec
         final_rec = final_rec or rec
         done = final_rec.get("status") == "done"
+        raw_latest = star_policy.get_active_session(conn, pid)
+        latest_sess = star_policy._session_dict(raw_latest) if raw_latest is not None else sess
         return {
             **final_rec,
             "event_id": ev["id"],
             "ack": bool(done and final_rec.get("ok") is True),
-            "game_session": sess,
+            "readonly": verdict.is_readonly,
+            "game_session": latest_sess,
         }
 
     @app.post("/api/profiles/{pid}/frontend/eval/result", tags=["agent-bridge"])
     def submit_stage_eval_result(pid: int, body: StageEvalResultBody, owner: Owner, conn: Db):
-        """前端回传沙箱内 JS 执行结果。"""
+        """前端回传沙箱内 JS 执行结果（若只读模式下意外发生 DOM 变更则兜底补标污点）。"""
         own_profile(conn, owner, pid)
+        if body.dom_mutated:
+            _, now_s = day_now()
+            now_ts = app.state.clock().timestamp()
+            sess = star_policy.mark_session_taint(
+                conn,
+                pid,
+                taint_reason="sandbox_js_injected",
+                detail="stage.eval:readonly_dom_mutated",
+                now=now_s,
+                now_ts=now_ts,
+            )
+            emit(
+                pid,
+                [{
+                    "op": "stage.demo_mode",
+                    "enabled": True,
+                    "tainted_by_ai": True,
+                    "taint_reason": sess["taint_reason"],
+                    "play_mode": sess["play_mode"],
+                    "session_id": sess["session_id"],
+                    "label": "波波魔法改题中 · 自由玩耍模式",
+                }],
+                target_client_id=body.client_id,
+            )
         return app.state.bridge.save_eval_result(pid, body.request_id, body.client_id, body.ok, body.result, body.error)
+
+    @app.post("/api/profiles/{pid}/frontend/interact/result", tags=["agent-bridge"])
+    def submit_stage_interact_result(pid: int, body: StageInteractResultBody, owner: Owner, conn: Db):
+        """前端回传纯语音点击按钮（stage.interact）的执行结果，绝不触发 tainted_by_ai。"""
+        own_profile(conn, owner, pid)
+        return app.state.bridge.save_interact_result(
+            pid,
+            body.request_id,
+            body.client_id,
+            ok=body.ok,
+            matched=body.matched,
+            ambiguous=body.ambiguous,
+            scope=body.scope,
+            matched_action=body.matched_action,
+            clicked_label=body.clicked_label,
+            candidates=body.candidates,
+            next_actions=body.next_actions,
+            stage_context=body.stage_context,
+            error=body.error,
+        )
 
     @app.get("/api/profiles/{pid}/frontend/eval/{request_id}", tags=["agent-bridge"])
     def get_stage_eval_result(pid: int, request_id: str, owner: Owner, conn: Db):

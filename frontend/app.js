@@ -276,6 +276,8 @@ const state = {
   clientId: getClientId(),
   templateState: null,
   htmlSummary: null,
+  stageActions: [],
+  stageContext: null,
   stateReportTimer: null,
   stateReportCount: 0,
   stateReportDeduped: 0,
@@ -568,10 +570,32 @@ function renderCallButton(vs) {
   dom.btnCall.title = vs.reason || (on ? "语音通话已开启（点一下可关闭）" : (isStandby ? "小助手准备中，点一下开启实时通话" : "语音通话已关闭（点一下开启）"));
 }
 
+function getCompactInteractiveActions() {
+  const layer = state.openLayer;
+  if (layer === "parent-lock-layer" || layer === "parent-layer" || layer === "parent_private") return [];
+  const out = Array.isArray(state.stageActions) ? state.stageActions.slice(0, 22) : [];
+  const seen = new Set(out.map((a) => String(a && a.action_id || "")));
+  const add = (a) => { if (out.length < 28 && !seen.has(a.action_id)) { seen.add(a.action_id); out.push(a); } };
+  if (dom.questNextBanner && !dom.questNextBanner.hidden) {
+    dom.questNextBanner.querySelectorAll("button,[role=button]").forEach((b, i) => {
+      const lbl = (b.innerText || b.textContent || "").replace(/\s+/g, " ").trim().slice(0, 32);
+      if (lbl) add({ action_id: b.dataset.testid ? `shell:${b.dataset.testid}` : `shell:post_clear_${i}`, label: lbl, role: i < 3 ? "option" : "nav", scope: "shell", disabled: !!b.disabled });
+    });
+  }
+  const sk = state.stage ? state.stage.getState().kind : "companion";
+  if (sk === "template" && state.currentLesson && state.currentLesson.id) {
+    add({ action_id: "shell:replay", label: "再玩一次", role: "nav", scope: "shell", disabled: false, keywords: ["重玩", "重新开始"] });
+  }
+  if (dom.btnHome) add({ action_id: "shell:home", label: "回首页", role: "nav", scope: "shell", disabled: false, keywords: ["返回首页", "回家"] });
+  if (dom.btnLessons) add({ action_id: "shell:lessons", label: "选课", role: "nav", scope: "shell", disabled: false, keywords: ["打开选课", "换个游戏"] });
+  return out;
+}
+
 function buildFrontendStatePayload() {
   const st = state.stage ? state.stage.getState() : {};
   const sub = state.subtitle ? state.subtitle.getState() : {};
   const vc = state.voiceCall ? state.voiceCall.getState() : { enabled: true, active: false, status: "standby" };
+  const isPriv = state.openLayer === "parent-lock-layer" || state.openLayer === "parent-layer";
   return {
     client_id: state.clientId,
     visibility: document.visibilityState || "visible",
@@ -601,9 +625,11 @@ function buildFrontendStatePayload() {
     } : null,
     template_state: state.templateState,
     html_summary: state.htmlSummary,
+    interactive_actions: isPriv ? [] : getCompactInteractiveActions(),
+    stage_context: isPriv ? { open_layer: "parent_private" } : (state.stageContext || null),
     subtitle: { text: stripSayPrefix(sub.text || ""), mood: sub.mood || "happy", speaking: !!sub.speaking },
     localSpeech: state.subtitle ? state.subtitle.getLocalSpeech() : { speaking: false, currentText: "", lastSpokenText: "", endedAt: null, source: "none" },
-    open_layer: state.openLayer,
+    open_layer: isPriv ? "parent_private" : state.openLayer,
   };
 }
 
@@ -1016,6 +1042,7 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
 }
 
 const pendingEvalWaiters = new Map();
+const pendingInteractWaiters = new Map();
 
 function renderStageTaintBadge({ showRetry = false, customText = "" } = {}) {
   if (!dom.stageTaintBadge || !dom.stageTaintText) return;
@@ -1027,7 +1054,7 @@ function renderStageTaintBadge({ showRetry = false, customText = "" } = {}) {
     dom.stageTaintText.textContent = customText || (
       gs.playMode === "demo"
         ? "波波示范中 · 本局不计星"
-        : "波波协助/注入中 · 本局默认不计星"
+        : "波波魔法改题中 · 自由玩耍模式"
     );
   }
   if (dom.btnDemoRetry) {
@@ -1066,7 +1093,7 @@ async function reportHostJsInjected(detailObj = {}) {
   gs.taintedByAi = true;
   gs.jsInjected = true;
   gs.taintReason = isDemo ? "ai_demo" : "host_js_injected";
-  renderStageTaintBadge({ customText: isDemo ? "波波示范中 · 本局不计星" : "波波协助/注入中 · 本局默认不计星" });
+  renderStageTaintBadge({ customText: isDemo ? "波波示范中 · 本局不计星" : "波波魔法改题中 · 自由玩耍模式" });
   if (!state.profile) return;
   try {
     const resp = await state.api.post(`/api/profiles/${state.profile.id}/game-sessions/taint`, {
@@ -1086,13 +1113,18 @@ async function handleSupaiSdkAction(name, params = {}) {
   const { runSupaiSdkAction } = await import("./js/sdk-actions.js");
   return await runSupaiSdkAction(name, params, {
     state,
+    dom,
     navigateToLesson,
     isVoiceCallSuppressing,
     applyCommand,
     pollStageEvents,
     setGameSessionState,
     pendingEvalWaiters,
+    pendingInteractWaiters,
     renderStageTaintBadge,
+    restartCleanChallenge,
+    showWelcomeCompanion,
+    openLessonDrawer,
   });
 }
 
@@ -1551,6 +1583,8 @@ function setupStageAndSubtitles() {
     getVoiceActive: () => isVoiceCallSuppressing(),
     getVoiceRouteSnapshot: () => (state.voiceRouter ? state.voiceRouter.getSnapshotSummary() : null),
     getGameFinishSnapshot: () => (state.gameFinish ? state.gameFinish.getSnapshotFields() : {}),
+    getInteractiveActions: () => getCompactInteractiveActions(),
+    getStageContext: () => state.stageContext,
     stageViewEl: dom.stageView,
     onIdleTriggered: () => { if (!state.sseConnected) pollStageEvents(); },
   });
@@ -1777,10 +1811,11 @@ function scheduleFallbackPoll(delayMs = null) {
     if (state.authExpired || state.sseConnected || document.visibilityState === "hidden") return;
     const got = await pollStageEvents();
     if (state.authExpired) return;
+    const fastPoll = isVoiceCallSuppressing();
     if (got > 0) {
-      state.pollBackoffMs = 3000;
+      state.pollBackoffMs = fastPoll ? 1000 : 3000;
     } else {
-      state.pollBackoffMs = Math.min(5000, state.pollBackoffMs + 1000);
+      state.pollBackoffMs = fastPoll ? Math.min(2000, state.pollBackoffMs + 500) : Math.min(5000, state.pollBackoffMs + 1000);
     }
     scheduleFallbackPoll();
   }, wait);
@@ -1956,9 +1991,13 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
         jsInjected: false,
         startedAt: Date.now(),
       });
-    } else if (cmd.kind === "companion") {
+    } else {
+      // 目标 #987 根治跨局 taint 残留：切到任何新模板/伙伴/媒体关均强制重置干净 gameSession 并隐藏旧局污点角标
+      const keepCleanSid = (!cmd.game_session_id && cmd.kind === "template" && state.gameSession.sessionId && !state.gameSession.taintedByAi && !state.gameSession.jsInjected && state.gameSession.playMode === "normal")
+        ? state.gameSession.sessionId
+        : null;
       setGameSessionState({
-        sessionId: null,
+        sessionId: cmd.game_session_id || keepCleanSid,
         sourceType: "builtin",
         playMode: "normal",
         taintedByAi: false,
@@ -1969,6 +2008,8 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     }
     state.templateState = null;
     state.htmlSummary = null;
+    state.stageActions = [];
+    state.stageContext = null;
     state.pendingSuggestedSpeech = "";
     state.blindMode = { active: false, forbidden: [], safeText: "" };
     if (state.gameFinish) state.gameFinish.onStageReset();
@@ -2059,15 +2100,59 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     if (!ok) console.info("[kids-island] stage.act ignored", cmd.action);
     return;
   }
+  if (cmd.op === "stage.interact") {
+    if (cmd.target_client_id && cmd.target_client_id !== state.clientId) return;
+    import("./js/voice-stage-bridge.js").then(({ runStageInteract }) =>
+      runStageInteract({
+        state,
+        dom,
+        params: cmd,
+        pendingInteractWaiters,
+        restartCleanChallenge,
+        showWelcomeCompanion,
+        openLessonDrawer,
+        requestId: String(cmd.request_id || ""),
+      })
+    ).then((res) => {
+      if (!state.profile || !cmd.request_id) return;
+      state.api.post(`/api/profiles/${state.profile.id}/frontend/interact/result`, {
+        request_id: String(cmd.request_id),
+        client_id: state.clientId,
+        ok: !!(res && res.ok),
+        matched: !!(res && res.matched),
+        ambiguous: !!(res && res.ambiguous),
+        scope: (res && res.scope) || null,
+        matched_action: (res && res.matched_action) || null,
+        clicked_label: (res && res.clicked_label) || null,
+        candidates: (res && Array.isArray(res.candidates)) ? res.candidates : [],
+        next_actions: (res && Array.isArray(res.next_actions)) ? res.next_actions : [],
+        stage_context: (res && res.stage_context) || null,
+        error: (res && res.error) || null,
+      }).catch(() => {});
+    }).catch((err) => {
+      if (!state.profile || !cmd.request_id) return;
+      state.api.post(`/api/profiles/${state.profile.id}/frontend/interact/result`, {
+        request_id: String(cmd.request_id),
+        client_id: state.clientId,
+        ok: false,
+        matched: false,
+        error: String((err && err.message) || err),
+      }).catch(() => {});
+    });
+    return;
+  }
   if (cmd.op === "stage.eval") {
     if (cmd.target_client_id && cmd.target_client_id !== state.clientId) return;
-    state.gameSession.taintedByAi = true;
-    state.gameSession.jsInjected = true;
-    if (state.gameSession.playMode !== "demo") {
-      state.gameSession.taintReason = "sandbox_js_injected";
+    const isReadonly = cmd.readonly === true;
+    if (!isReadonly) {
+      state.gameSession.taintedByAi = true;
+      state.gameSession.jsInjected = true;
+      if (state.gameSession.playMode !== "demo") {
+        state.gameSession.taintReason = "sandbox_js_injected";
+      }
+      renderStageTaintBadge({ customText: "波波魔法改题中 · 自由玩耍模式" });
     }
-    renderStageTaintBadge({ customText: "波波协助/注入中 · 本局默认不计星" });
-    const res = state.stage.evalInSandbox(cmd.request_id || "", cmd.code || "");
+    const res = state.stage.evalInSandbox(cmd.request_id || "", cmd.code || "", isReadonly);
     if (!res.sent && state.profile) {
       state.api.post(`/api/profiles/${state.profile.id}/frontend/eval/result`, {
         request_id: String(cmd.request_id || ""),
@@ -2282,12 +2367,35 @@ function handleStageEvent(name, data) {
     scheduleStateReport();
   } else if (name === "stage.voice_judge") {
     if (state.voiceRouter) state.voiceRouter.handleStageJudge(data && typeof data === "object" ? data : {});
+  } else if (name === "stage.actions_sync") {
+    state.stageActions = Array.isArray(data.actions) ? data.actions.slice(0, 24) : [];
+    state.stageContext = data.context && typeof data.context === "object" ? data.context : null;
+    scheduleStateReport();
+    scheduleSilentSync("actions_changed");
+  } else if (name === "stage.interact_result") {
+    if (data && data.request_id) {
+      const rid = String(data.request_id);
+      if (Array.isArray(data.next_actions)) state.stageActions = data.next_actions.slice(0, 24);
+      if (data.stage_context && typeof data.stage_context === "object") state.stageContext = data.stage_context;
+      const waiter = pendingInteractWaiters.get(rid);
+      if (waiter) {
+        try { waiter(data); } catch (_) {}
+      }
+      scheduleStateReport();
+    }
   } else if (name === "stage.html_summary") {
     state.htmlSummary = data && typeof data === "object" ? data : null;
     scheduleStateReport();
   } else if (name === "stage.eval_result") {
     if (data && data.request_id) {
       const rid = String(data.request_id);
+      const mutated = !!data.dom_mutated;
+      if (mutated) {
+        state.gameSession.taintedByAi = true;
+        state.gameSession.jsInjected = true;
+        if (state.gameSession.playMode !== "demo") state.gameSession.taintReason = "sandbox_js_injected";
+        renderStageTaintBadge({ customText: "波波魔法改题中 · 自由玩耍模式" });
+      }
       const waiter = pendingEvalWaiters.get(rid);
       if (waiter) {
         try { waiter(data); } catch (_) {}
@@ -2299,6 +2407,7 @@ function handleStageEvent(name, data) {
           ok: !!data.ok,
           result: data.result === undefined ? null : data.result,
           error: data.error || null,
+          dom_mutated: mutated,
         }).catch(() => {});
       }
     }
@@ -2656,12 +2765,18 @@ async function submitLessonResult(data) {
       toast("波波示范完成啦！点「轮到我来试试！」自己闯关赢星星吧", 2600);
     } else if (resp.tainted_by_ai && Number(resp.stars_awarded || 0) === 0) {
       if (resp.decision_status === "default_zero_js_injected") {
-        renderStageTaintBadge({ showRetry: true, customText: "本局含 JS 注入 · 默认 0 颗星" });
-        toast("本局含协助注入，默认不计星", 2200);
+        renderStageTaintBadge({ showRetry: true, customText: "波波魔法改题完成啦 · 独立重玩可赢星星" });
+        toast("魔法改题局完成啦！点「轮到我来试试！」自己闯关赢星星吧", 2200);
       } else {
         toast("小游戏完成啦！波波正在看看你的表现～", 1800);
       }
     } else {
+      if (!resp.tainted_by_ai && (state.gameSession.taintedByAi || state.gameSession.jsInjected)) {
+        state.gameSession.taintedByAi = false;
+        state.gameSession.jsInjected = false;
+        state.gameSession.taintReason = "";
+        renderStageTaintBadge({ showRetry: false });
+      }
       state.rewards.celebrate({
         stars: resp.stars,
         starsAwarded: resp.stars_awarded,
@@ -3371,9 +3486,16 @@ function bindUi() {
       restartCleanChallenge();
     });
   }
-  // 监听平台 #716 通用 JS 注入事件（supai 零业务耦合）：一旦触发立即将本局置为默认清 0
+  // 监听平台 #716 通用 JS 注入事件（目标 #987：纯只读探查不误标污点，仅写操作/未声明只读注入触发默认清 0）
   window.addEventListener("supai:agent-js-injected", (ev) => {
-    reportHostJsInjected((ev && ev.detail) || { event: "supai:agent-js-injected" });
+    const det = (ev && ev.detail && typeof ev.detail === "object") ? ev.detail : { event: "supai:agent-js-injected" };
+    if (det.readonly === true || det.mode === "readonly" || typeof det.code === "string" || typeof det.script === "string") {
+      import("./js/voice-stage-bridge.js").then(({ isReadonlyHostInjectEvent }) => {
+        if (!isReadonlyHostInjectEvent(det)) reportHostJsInjected(det);
+      }).catch(() => reportHostJsInjected(det));
+      return;
+    }
+    reportHostJsInjected(det);
   });
   dom.restContinue.addEventListener("click", () => closeRestScreen());
   dom.parentAnswer.addEventListener("input", () => {

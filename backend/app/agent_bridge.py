@@ -11,6 +11,7 @@ from typing import Any
 
 MAX_CLIENTS_PER_PROFILE = 8
 CLIENT_STALE_SEC = 1800
+ACTIVE_HEARTBEAT_WINDOW_SEC = 90
 MAX_STATE_BYTES = 24_000
 MAX_SCREENSHOT_BYTES = 650_000
 MAX_EVAL_RESULT_CHARS = 8_000
@@ -33,6 +34,8 @@ class _ProfileBridge:
     screenshots: deque = field(default_factory=lambda: deque(maxlen=5))
     evals: dict[str, dict[str, Any]] = field(default_factory=dict)
     eval_order: deque = field(default_factory=lambda: deque(maxlen=25))
+    interacts: dict[str, dict[str, Any]] = field(default_factory=dict)
+    interact_order: deque = field(default_factory=lambda: deque(maxlen=40))
     agent_events: deque = field(default_factory=lambda: deque(maxlen=40))
 
 
@@ -59,13 +62,21 @@ class FrontendBridgeHub:
             for snap in oldest[: len(pb.clients) - MAX_CLIENTS_PER_PROFILE]:
                 pb.clients.pop(snap.client_id, None)
 
-    def _pick_active(self, pb: _ProfileBridge) -> str | None:
+    def _pick_active(self, pb: _ProfileBridge, now: float | None = None) -> str | None:
         if not pb.clients:
             return None
-        # 仲裁优先级：1) 正在开启语音通话的最近活跃端；2) 页面可见的最近活跃端；3) 最近上报端
+        ref_now = now if now is not None else time.time()
+        # 仲裁优先级（#987 修复旧通话标签页劫持）：
+        # 1) 优先处于近实时活跃窗口内（90s）的端，避免已关闭旧标签页的 call_active 压过最新活跃端；
+        # 2) 同活跃窗口内：正在语音通话 > 页面可见 > 最近上报时间戳。
         candidates = sorted(
             pb.clients.values(),
-            key=lambda c: (1 if c.call_active else 0, 1 if c.visibility == "visible" else 0, c.updated_at),
+            key=lambda c: (
+                1 if (ref_now - c.updated_at) <= ACTIVE_HEARTBEAT_WINDOW_SEC else 0,
+                1 if c.call_active else 0,
+                1 if c.visibility == "visible" else 0,
+                c.updated_at,
+            ),
             reverse=True,
         )
         return candidates[0].client_id
@@ -87,7 +98,7 @@ class FrontendBridgeHub:
                 call_active=call_active,
                 state=payload,
             )
-            pb.active_client_id = self._pick_active(pb)
+            pb.active_client_id = self._pick_active(pb, now=ts)
             return {
                 "ok": True,
                 "client_id": client_id,
@@ -100,8 +111,9 @@ class FrontendBridgeHub:
     def get_state(self, pid: int, client_id: str | None = None) -> dict[str, Any]:
         with self._lock:
             pb = self._pb(pid)
-            self._prune_clients(pb, time.time())
-            pb.active_client_id = self._pick_active(pb)
+            now_ts = time.time()
+            self._prune_clients(pb, now_ts)
+            pb.active_client_id = self._pick_active(pb, now=now_ts)
             target_id = client_id if (client_id and client_id in pb.clients) else pb.active_client_id
             snap = pb.clients.get(target_id) if target_id else None
             clients_summary = [
@@ -232,6 +244,96 @@ class FrontendBridgeHub:
         with self._lock:
             pb = self._pb(pid)
             rec = pb.evals.get(request_id)
+            return dict(rec) if rec else None
+
+    def register_interact(
+        self,
+        pid: int,
+        request_id: str,
+        *,
+        action_id: str | None = None,
+        label: str | None = None,
+        query: str | None = None,
+        index: int | None = None,
+        target_client_id: str | None = None,
+    ) -> dict[str, Any]:
+        rec = {
+            "request_id": request_id,
+            "status": "pending",
+            "action_id": action_id,
+            "label": label,
+            "query": query,
+            "index": index,
+            "target_client_id": target_client_id,
+            "created_at": round(time.time(), 3),
+            "completed_at": None,
+            "ok": None,
+            "matched": None,
+            "ambiguous": False,
+            "scope": None,
+            "matched_action": None,
+            "clicked_label": None,
+            "candidates": [],
+            "next_actions": [],
+            "stage_context": None,
+            "error": None,
+        }
+        with self._lock:
+            pb = self._pb(pid)
+            if len(pb.interact_order) == pb.interact_order.maxlen:
+                oldest = pb.interact_order[0]
+                pb.interacts.pop(oldest, None)
+            pb.interact_order.append(request_id)
+            pb.interacts[request_id] = rec
+            return dict(rec)
+
+    def save_interact_result(
+        self,
+        pid: int,
+        request_id: str,
+        client_id: str,
+        *,
+        ok: bool,
+        matched: bool = False,
+        ambiguous: bool = False,
+        scope: str | None = None,
+        matched_action: dict[str, Any] | None = None,
+        clicked_label: str | None = None,
+        candidates: list[dict[str, Any]] | None = None,
+        next_actions: list[dict[str, Any]] | None = None,
+        stage_context: dict[str, Any] | None = None,
+        error: str | None = None,
+    ) -> dict[str, Any]:
+        with self._lock:
+            pb = self._pb(pid)
+            rec = pb.interacts.get(request_id) or {
+                "request_id": request_id,
+                "created_at": round(time.time(), 3),
+            }
+            rec.update({
+                "status": "done",
+                "client_id": client_id,
+                "ok": bool(ok),
+                "matched": bool(matched),
+                "ambiguous": bool(ambiguous),
+                "scope": scope,
+                "matched_action": matched_action,
+                "clicked_label": str(clicked_label)[:80] if clicked_label else None,
+                "candidates": (candidates or [])[:8],
+                "next_actions": (next_actions or [])[:28],
+                "stage_context": stage_context if isinstance(stage_context, dict) else None,
+                "error": str(error)[:500] if error else None,
+                "completed_at": round(time.time(), 3),
+            })
+            pb.interacts[request_id] = rec
+            if request_id not in pb.interact_order:
+                pb.interact_order.append(request_id)
+            return dict(rec)
+
+    def get_interact_result(self, pid: int, request_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            pb = self._pb(pid)
+            rec = pb.interacts.get(request_id)
             return dict(rec) if rec else None
 
     def drop(self, pid: int) -> None:

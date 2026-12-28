@@ -273,7 +273,7 @@ def test_stage_eval_auto_taints_and_demo_mode_one_way_lock(client, alice, kid, c
     # A. stage.eval 自动打标 sandbox_js_injected
     nav = client.post("/api/stage/navigate", json={"profile_id": kid, "lesson_id": "sample-math-1"}, headers=alice)
     sid = nav.json()["game_session"]["session_id"]
-    ev_resp = client.post(f"/api/profiles/{kid}/frontend/eval", json={"code": "return 1;"}, headers=alice)
+    ev_resp = client.post(f"/api/profiles/{kid}/frontend/eval", json={"code": "document.body.dataset.eval714='1'; return 1;"}, headers=alice)
     assert ev_resp.status_code == 200
     assert ev_resp.json()["game_session"]["js_injected"] is True
     assert ev_resp.json()["game_session"]["taint_reason"] == "sandbox_js_injected"

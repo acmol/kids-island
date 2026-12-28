@@ -3205,7 +3205,9 @@ function bindUi() {
     });
   }
   if (dom.btnCall) {
+    let callClickSeq = 0;
     dom.btnCall.addEventListener("click", async () => {
+      const mySeq = ++callClickSeq;
       state.sfx.play("tap");
       if (!state.voiceCall) return;
       const curVc = state.voiceCall.getState();
@@ -3227,6 +3229,7 @@ function bindUi() {
         if (state.voice) state.voice.state.userDisabled = false;
       }
       const vs = await state.voiceCall.toggle();
+      if (mySeq !== callClickSeq) return;
       if (!wantEnable && state.voice) {
         state.voice.setUserCallEnabled(false);
       } else if (wantEnable) {

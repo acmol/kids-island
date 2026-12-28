@@ -367,6 +367,15 @@ function loadPlatformSdkScript({ timeoutMs = DEFAULT_SDK_SCRIPT_TIMEOUT_MS, onLa
   });
 }
 
+function isUserExplicitOffPref() {
+  try {
+    const ce = window.localStorage.getItem("kids-island:call-enabled");
+    return ce === "0" || ce === "false" || window.localStorage.getItem("kids-island:vcall-disabled") === "1";
+  } catch (e) {
+    return false;
+  }
+}
+
 export class SupaiSdkBridge {
   constructor({
     getSnapshot,
@@ -400,8 +409,11 @@ export class SupaiSdkBridge {
     this.sdk = null;
     this._destroyed = false;
     this._initPromise = null;
+    this._autoStartPromise = null;
     this._healthTimer = null;
     this._voiceEpoch = 0;
+    this._pendingVoiceEpoch = 0;
+    this._voiceOpEpoch = 0;
     this._pendingTimers = new Set();
     this._uplinkZeroSince = 0;
     this._lastUplinkFrames = null;
@@ -424,6 +436,7 @@ export class SupaiSdkBridge {
       voiceActive: false,
       voiceMuted: false,
       voiceExplicitOff: false,
+      pendingVoiceStart: false,
       voiceMicError: false,
       voiceErrorCode: "",
       voiceError: "",
@@ -466,6 +479,24 @@ export class SupaiSdkBridge {
       blockedOutboundCount: 0,
       lastBlockedReason: "",
     };
+    if (typeof window !== "undefined") window.__kidsSupaiSdk = this;
+  }
+
+  requestVoiceStartPending() {
+    this._pendingVoiceEpoch += 1;
+    this.state.pendingVoiceStart = true;
+    this.state.voiceExplicitOff = false;
+    console.info("[kids-island][voice-diag] pending_voice_start_queued", { sdkStatus: this.state.status, voiceOwned: !!this.state.voiceOwned, epoch: this._pendingVoiceEpoch });
+    return this._pendingVoiceEpoch;
+  }
+
+  cancelPendingVoiceStart(reason = "user_cancel") {
+    const had = !!this.state.pendingVoiceStart;
+    this._pendingVoiceEpoch += 1;
+    this._voiceOpEpoch += 1;
+    this.state.pendingVoiceStart = false;
+    this.state.voiceExplicitOff = true;
+    if (had) console.info("[kids-island][voice-diag] pending_voice_start_cancelled", { reason: String(reason || "user_cancel"), epoch: this._pendingVoiceEpoch });
   }
 
   isVoiceCallActive() {
@@ -523,6 +554,7 @@ export class SupaiSdkBridge {
       aiSpeaking: this.state.aiSpeaking,
       userSpeaking: this.state.userSpeaking,
       explicitOff: this.state.voiceExplicitOff,
+      pendingVoiceStart: !!this.state.pendingVoiceStart,
       micError: this.state.voiceMicError,
       errorCode: this.state.voiceErrorCode,
       error: this.state.voiceError,
@@ -713,6 +745,8 @@ export class SupaiSdkBridge {
       this.state.sdkLoadMs = loadRes.loadMs;
     }
     if (!api || typeof api.create !== "function") {
+      const hadPending = !!this.state.pendingVoiceStart;
+      this.state.pendingVoiceStart = false;
       this.state.available = false;
       if (loadRes && loadRes.timedOut) {
         this.state.sdkScriptPending = true;
@@ -724,6 +758,12 @@ export class SupaiSdkBridge {
         this.state.sdkScriptPending = false;
         this.state.status = "unavailable";
         this.state.detail = (loadRes && loadRes.failed) ? "sdk_script_error" : "sdk_not_present";
+      }
+      if (hadPending) {
+        console.warn("[kids-island][voice-diag] pending_voice_start_cleared_on_init_fail", {
+          status: this.state.status,
+          detail: this.state.detail,
+        });
       }
       window.__kidsSupaiSdk = this;
       this.onStatusChange(this.getState());
@@ -746,11 +786,7 @@ export class SupaiSdkBridge {
     };
 
     if (!this.sdk) {
-      let prefOff = false;
-      try {
-        const ce = window.localStorage.getItem("kids-island:call-enabled");
-        prefOff = ce === "0" || ce === "false" || window.localStorage.getItem("kids-island:vcall-disabled") === "1";
-      } catch (e) { /* ignore */ }
+      const prefOff = isUserExplicitOffPref();
       this.sdk = api.create({
         voiceDefaultOn: !prefOff,
         autoConnect: true,
@@ -813,7 +849,9 @@ export class SupaiSdkBridge {
           this.state.voiceMuted = !!(vs && vs.muted);
           this.state.aiSpeaking = aiSpeaking;
           this.state.userSpeaking = userSpeaking;
-          this.state.voiceExplicitOff = !!(vs && vs.explicitOff);
+          this.state.voiceExplicitOff = (this.state.pendingVoiceStart && stateName === "off")
+            ? false
+            : (!!(vs && vs.explicitOff) || (stateName === "off" && (this.state.voiceExplicitOff || isUserExplicitOffPref())));
           this.state.voiceMicError = false;
           this.state.voiceErrorCode = "";
           this.state.voiceError = "";
@@ -897,6 +935,26 @@ export class SupaiSdkBridge {
       if (ownsVoice && (this.state.voiceState === "connecting" || this.state.voiceActive)) {
         this._ensureHealthMonitor();
       }
+      const shouldAutoStart = !!(ownsVoice && this.state.pendingVoiceStart && !this.state.voiceExplicitOff);
+      if (shouldAutoStart) {
+        const pendingEp = this._pendingVoiceEpoch;
+        this.state.pendingVoiceStart = false;
+        console.info("[kids-island][voice-diag] pending_voice_start_auto_dispatch", {
+          epoch: pendingEp,
+          voiceState: this.state.voiceState,
+          voiceActive: !!this.state.voiceActive,
+        });
+        this.onStatusChange(this.getState());
+        if (!this.state.voiceActive && this.state.voiceState !== "connecting") {
+          const autoRun = this.setVoiceEnabled(true);
+          this._autoStartPromise = autoRun;
+          try { await autoRun; } finally { if (this._autoStartPromise === autoRun) this._autoStartPromise = null; }
+        }
+        return this.getState();
+      }
+      if (!ownsVoice && this.state.pendingVoiceStart) {
+        this.state.pendingVoiceStart = false;
+      }
       this.onStatusChange(this.getState());
       // 补发一次带最新 voiceOwned/voiceActive/error 的回调，避免 sdk.init() 内部同步回调时 voiceOwned 尚未就绪
       this._emitVoiceHealthUpdate();
@@ -904,6 +962,9 @@ export class SupaiSdkBridge {
     } catch (e) {
       const st = e && e.status ? Number(e.status) : null;
       const rawMsg = (e && e.message) ? String(e.message).slice(0, 200) : "init_failed";
+      const hadPending = !!this.state.pendingVoiceStart;
+      this.state.pendingVoiceStart = false;
+      this._pendingVoiceEpoch += 1;
       this._stopHealthMonitor();
       this._resetVoiceHealth();
       this.state.httpStatus = st;
@@ -914,11 +975,11 @@ export class SupaiSdkBridge {
         this.destroy();
         try { this.onAuthExpired({ source: "sdk_init", status: 401, detail: rawMsg }); } catch (err) { /* ignore */ }
       }
-      if (st === 403) {
+      if (st === 403 || hadPending) {
         this.state.voiceState = "error";
         this.state.voiceActive = false;
-        this.state.voiceErrorCode = "permission-403";
-        this.state.voiceError = "站点语音权限还没生效，请检查权限设置后重试";
+        this.state.voiceErrorCode = st === 403 ? "permission-403" : (st ? `http_${st}` : "sdk_init_failed");
+        this.state.voiceError = st === 403 ? "站点语音权限还没生效，请检查权限设置后重试" : "语音服务暂时没连上，请稍后点击重试";
         this.state.voiceDetail = this.state.voiceError;
       }
       window.__kidsSupaiSdkVoiceOwned = false;
@@ -927,14 +988,15 @@ export class SupaiSdkBridge {
         httpStatus: st,
         status: this.state.status,
         voiceErrorCode: this.state.voiceErrorCode || "",
+        hadPendingVoiceStart: hadPending,
       });
       this.onDiagError({ stage: "sdk_init", code: this.state.voiceErrorCode || `http_${st || "err"}`, detail: rawMsg });
-      if (st === 403) {
+      if (st === 403 || hadPending) {
         this._emitVoiceHealthUpdate({
           state: "error",
           active: false,
           muted: false,
-          diagReason: "permission-403",
+          diagReason: this.state.voiceErrorCode || "sdk_init_failed",
         });
       }
       this.onStatusChange(this.getState());
@@ -1109,6 +1171,9 @@ export class SupaiSdkBridge {
 
   async setVoiceEnabled(enabled) {
     const flag = !!enabled;
+    if (!flag) {
+      this.cancelPendingVoiceStart("set_voice_disabled");
+    }
     if (!this.sdk) {
       if (flag) {
         return {
@@ -1153,6 +1218,8 @@ export class SupaiSdkBridge {
       if (typeof this.sdk.setStateSyncEnabled === "function") this.sdk.setStateSyncEnabled(true);
     } catch (e) { /* ignore */ }
 
+    const opEpoch = ++this._voiceOpEpoch;
+    this.state.pendingVoiceStart = false;
     this._resetVoiceHealth();
     this.state.voiceExplicitOff = false;
     this.state.voiceConnectStartedAt = Date.now();
@@ -1162,6 +1229,10 @@ export class SupaiSdkBridge {
     if (this.state.voiceOwned) this._ensureHealthMonitor();
     try {
       const res = await this.sdk.startVoice({ explicit: true });
+      if (opEpoch !== this._voiceOpEpoch || this.state.voiceExplicitOff) {
+        try { this.sdk.stopVoice(); } catch (e) { /* ignore */ }
+        return { ...this.getState(), ok: true, connected: false, cancelled: true, error: "", errorCode: "", micError: false };
+      }
       const resFailed = res === false || (res && typeof res === "object" && res.ok === false);
       const stateFailed = this.state.voiceState === "error" || this.state.voiceMicError;
       if (resFailed || stateFailed) {
@@ -1264,6 +1335,9 @@ export class SupaiSdkBridge {
 
   destroy() {
     this._destroyed = true;
+    this.state.pendingVoiceStart = false;
+    this._pendingVoiceEpoch += 1;
+    this._voiceOpEpoch += 1;
     this._stopHealthMonitor();
     if (this.sdk && typeof this.sdk.destroy === "function") {
       try { this.sdk.destroy(); } catch (e) { /* ignore */ }

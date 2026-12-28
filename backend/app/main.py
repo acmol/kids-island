@@ -82,6 +82,7 @@ class ParentSettings(BaseModel):
 class UnlockBody(BaseModel):
     challenge: str
     answer: int
+    set_cookie: bool = False
 
 
 class StageWrong(BaseModel):
@@ -537,8 +538,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
 
     def parent_guard(request: Request, owner: Owner, x_parent_token: Annotated[str | None, Header()] = None,
                      parent_token: str | None = Query(default=None)) -> str:
-        # 首选请求头；平台站点反向代理会剥离自定义请求头，因此也接受 query 参数（令牌本身是短时 HMAC 签名）
-        token = x_parent_token or parent_token
+        # 优先请求头 -> HttpOnly Cookie -> query 兜底（兼容站点反向代理剥离自定义请求头/Cookie，令牌本身为短时 owner 绑定 HMAC）
+        token = x_parent_token or request.cookies.get("kids_parent_token") or parent_token
         if not auth.check_parent_token(settings, owner, token, app.state.clock().timestamp()):
             raise HTTPException(403, "需要先通过家长算术锁")
         return owner
@@ -703,11 +704,22 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         return auth.new_challenge(settings, owner, now=app.state.clock().timestamp())
 
     @app.post("/api/parent/unlock", tags=["parent"])
-    def parent_unlock(body: UnlockBody, owner: Owner):
+    def parent_unlock(body: UnlockBody, owner: Owner, request: Request, response: Response):
         tok = auth.solve_challenge(settings, owner, body.challenge, body.answer, app.state.clock().timestamp())
         if tok is None:
             log.info("parent unlock rejected owner=%s", owner)
             raise HTTPException(403, "答案不对或题目已过期")
+        if body.set_cookie:
+            is_https = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").lower().startswith("https")
+            response.set_cookie(
+                key="kids_parent_token",
+                value=tok,
+                max_age=settings.parent_token_ttl_sec,
+                path="/api/parent",
+                httponly=True,
+                samesite="lax",
+                secure=is_https,
+            )
         return {"parent_token": tok, "expires_in": settings.parent_token_ttl_sec}
 
     @app.get("/api/parent/profiles/{pid}/report", tags=["parent"])

@@ -1,6 +1,7 @@
 /** 小小AI启蒙岛 · 实时语音通话客户端适配层。 */
 
 const STORAGE_KEY = "kids-island:call-enabled";
+const DISABLED_STORAGE_KEY = "kids-island:vcall-disabled";
 const BACKPRESSURE_BYTES = 512 * 1024;
 const SDK_CONNECTED_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
 const isHostedVoiceOrigin = () => !/^(|localhost|127\.0\.0\.1|::1)$/.test((window.location && window.location.hostname) || "") || !!window.__kidsEnableSupaiSdk;
@@ -122,6 +123,7 @@ function readPreference() {
   try {
     const v = window.localStorage.getItem(STORAGE_KEY);
     if (v === "0" || v === "false") return false;
+    if (window.localStorage.getItem(DISABLED_STORAGE_KEY) === "1") return false;
   } catch (e) { /* ignore */ }
   return true; // 默认开启，除非用户显式关掉
 }
@@ -129,6 +131,7 @@ function readPreference() {
 function savePreference(enabled) {
   try {
     window.localStorage.setItem(STORAGE_KEY, enabled ? "1" : "0");
+    window.localStorage.setItem(DISABLED_STORAGE_KEY, enabled ? "0" : "1");
   } catch (e) { /* ignore */ }
 }
 
@@ -276,7 +279,8 @@ export class VoiceCallClient {
       return this.setEnabled(true);
     }
     if (
-      this.status === "denied"
+      this.status === "disabled"
+      || this.status === "denied"
       || this.status === "error"
       || this.status === "standby"
       || this.status === "standby_policy"
@@ -337,6 +341,7 @@ export class VoiceCallClient {
       } catch (e) { /* ignore */ }
     }
     this._stopAudio();
+    if (nextStatus === "disabled") this.enabled = false;
     this.status = nextStatus;
     this.reason = reason;
     this._notify();
@@ -649,8 +654,13 @@ export class VoiceCallClient {
 
       if (call.reason === "delegated_to_sdk" && window.__kidsSupaiSdkVoiceOwned && window.__kidsSupaiSdk) {
         this._stopAudio();
-        const latestSdk = window.__kidsSupaiSdk.getState();
-        this.applySdkVoiceState(latestSdk, { requestedEnabled: !latestSdk.voiceExplicitOff });
+        if (this.enabled) {
+          const res = await window.__kidsSupaiSdk.setVoiceEnabled(true);
+          this.applySdkVoiceState(res, { requestedEnabled: true });
+        } else {
+          const latestSdk = window.__kidsSupaiSdk.getState();
+          this.applySdkVoiceState(latestSdk, { requestedEnabled: !latestSdk.voiceExplicitOff });
+        }
         return;
       }
 

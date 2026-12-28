@@ -966,7 +966,9 @@
       function sync(st) {
         var on = st.enabled !== false;
         btn.classList.toggle("off", !on);
-        txt.textContent = on ? labelText : "通话已关·点此重开";
+        txt.textContent = on ? labelText : "已关麦·重开";
+        btn.title = on ? labelText : "通话已关，点此重新开启语音通话";
+        btn.setAttribute("aria-label", on ? labelText : "通话已关，点此重新开启语音通话");
       }
       sync(vcState);
       Kit.VoiceCall.on("state", sync);

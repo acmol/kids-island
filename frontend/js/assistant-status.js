@@ -282,12 +282,23 @@ export class AssistantStatusStore {
     }
 
     // 1. 助手连接/唤醒态判定
+    const isExplicitVoiceOff = (
+      vcStatus === "disabled"
+      || !!(voice && voice.userDisabled)
+      || !!(sdk && sdk.voiceExplicitOff)
+    );
     if (offline) {
       this.state.assistantState = "offline";
       this.state.assistantLabel = "当前没联网";
       this.state.assistantDetail = "现在没有网络，小助手会在联网后自动醒来";
       this.state.assistantTip = "离线也能直接点「选课」玩小游戏";
       this.state.canRetry = true;
+    } else if (isExplicitVoiceOff) {
+      this.state.assistantState = "standby";
+      this.state.assistantLabel = "自动语音播报";
+      this.state.assistantDetail = "实时语音通话已关闭，当前由本地自动语音朗读题目与反馈";
+      this.state.assistantTip = "想和波波实时语音聊天时，点顶部「已关麦」按钮即可一次开启";
+      this.state.canRetry = false;
     } else if (
       sdkStatus === "loading"
       || ((sdkStatus !== "error" && sdkStatus !== "not_approved") && (vcStatus === "connecting" || vcStatus === "slow_connect"))

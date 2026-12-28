@@ -75,6 +75,8 @@ const dom = {
   stageTaintBadge: $("stage-taint-badge"),
   stageTaintText: $("stage-taint-text"),
   btnDemoRetry: $("btn-demo-retry"),
+  btnHome: $("btn-home"),
+  brandHomeChip: $("brand-home-chip"),
   childName: $("child-name"),
   starCount: $("star-count"),
   btnDress: $("btn-dress"),
@@ -1365,6 +1367,7 @@ function setupStageAndSubtitles() {
   renderCallButton(state.voiceCall.getState());
   state.stage = new StageManager(dom.stageView, {
     getOutfit: () => state.selectedOutfit,
+    onStageKindChange: (kind) => syncHomeButtonUi(kind),
     renderDailyQuest: (wrap, { scene } = {}) => {
       if (scene === "sleepy") return false;
       const packIds = new Set((state.packs || []).map((p) => p.pack_id));
@@ -1681,9 +1684,22 @@ function setupStageAndSubtitles() {
   });
 }
 
+function syncHomeButtonUi(kind) {
+  const k = String(kind || "companion");
+  if (dom.mainStage) dom.mainStage.dataset.stageKind = k;
+  const inLesson = k !== "companion";
+  if (dom.brandHomeChip) dom.brandHomeChip.hidden = !inLesson;
+  if (dom.btnHome) {
+    dom.btnHome.setAttribute("aria-label", inLesson ? "返回首页每日三关" : "小小AI启蒙岛首页");
+    dom.btnHome.title = inLesson ? "点击返回首页每日三关与错题小怪兽" : "小小AI启蒙岛首页";
+  }
+}
+
 function showWelcomeCompanion() {
+  state.currentLesson = null;
   if (dom.questNextBanner) { dom.questNextBanner.hidden = true; dom.questNextBanner.replaceChildren(); }
   state.stage.show({ op: "stage.show", kind: "companion", scene: "island" }, { local: true, title: "波波" });
+  syncHomeButtonUi("companion");
   if (!isVoiceCallSuppressing()) {
     state.subtitle.speak({
       text: "你好呀，我是波波！点一点舞台上的小冒险，右上角「选课」挑一个喜欢的吧！",
@@ -2293,8 +2309,14 @@ function handleStageEvent(name, data) {
       state.stage.act("voice.tts_mute", { muted, cancel: muted });
     }
   } else if (name === "voice.request_call") {
-    if (state.voiceCall && !state.voiceCall.enabled) {
-      state.voiceCall.setEnabled(true);
+    storageSet("kids-island:call-enabled", "1");
+    storageSet("kids-island:vcall-disabled", "0");
+    if (state.voice) state.voice.state.userDisabled = false;
+    if (state.voiceCall && (!state.voiceCall.enabled || state.voiceCall.status === "disabled")) {
+      state.voiceCall.setEnabled(true).then(() => {
+        syncVoiceCallAudioSuppression("template_request_call");
+        syncAssistantStatus();
+      }).catch(() => {});
     } else if (state.voiceCall) {
       state.voiceCall.resumeAudio();
       if (!state.voiceCall.micActive && !state.voiceCall.policyBlocked) {
@@ -3041,12 +3063,19 @@ function closeRestScreen() {
 }
 
 /* ---------- 图层与事件绑定 ---------- */
+function syncOpenLayerBodyAttrs() {
+  const id = state.openLayer || "";
+  document.body.dataset.openLayer = id;
+  document.body.classList.toggle("parent-open", id === "parent-layer" || id === "parent-lock-layer");
+}
+
 function showLayer(id) {
   for (const lid of LAYERS) {
     const node = $(lid);
     if (node) node.hidden = lid !== id;
   }
   state.openLayer = id;
+  syncOpenLayerBodyAttrs();
   scheduleStateReport();
 }
 
@@ -3055,6 +3084,7 @@ function closeLayer(id) {
   if (!node || node.hidden) return;
   node.hidden = true;
   if (state.openLayer === id) state.openLayer = null;
+  syncOpenLayerBodyAttrs();
   scheduleStateReport();
 }
 
@@ -3064,6 +3094,7 @@ function closeAllLayers() {
     if (node) node.hidden = true;
   }
   state.openLayer = null;
+  syncOpenLayerBodyAttrs();
 }
 
 function bindUi() {
@@ -3114,27 +3145,53 @@ function bindUi() {
       if (state.subtitle) state.subtitle.replay();
     });
   }
+  if (dom.btnHome) {
+    dom.btnHome.addEventListener("click", async () => {
+      if (!guardAction("go_home", 220)) return;
+      state.sfx.play("tap");
+      closeAllLayers();
+      toggleDiagPanel(false);
+      if (state.subtitle) state.subtitle.stopSpeech("", "go_home");
+      await loadDailyQuest();
+      showWelcomeCompanion();
+      scheduleStateReport(true);
+    });
+  }
   if (dom.btnCall) {
     dom.btnCall.addEventListener("click", async () => {
       state.sfx.play("tap");
       if (!state.voiceCall) return;
       const curVc = state.voiceCall.getState();
-      if (!curVc.enabled && state.voice && state.voice.state.userDisabled) {
-        state.voice.state.userDisabled = false;
+      const wantEnable = (
+        !curVc.enabled
+        || curVc.status === "disabled"
+        || curVc.status === "standby"
+        || curVc.status === "error"
+        || curVc.status === "denied"
+        || curVc.status === "standby_policy"
+        || curVc.status === "no_audio"
+        || curVc.status === "audio_suspended"
+        || curVc.status === "slow_connect"
+        || curVc.status === "mic_only"
+      );
+      if (wantEnable) {
+        storageSet("kids-island:call-enabled", "1");
         storageSet("kids-island:vcall-disabled", "0");
+        if (state.voice) state.voice.state.userDisabled = false;
       }
       const vs = await state.voiceCall.toggle();
-      if (!vs.enabled && state.voice) {
+      if (!wantEnable && state.voice) {
         state.voice.setUserCallEnabled(false);
-      } else if (vs.enabled && state.voice && state.voice.getState().userDisabled) {
-        state.voice.state.userDisabled = false;
+      } else if (wantEnable) {
         storageSet("kids-island:vcall-disabled", "0");
+        if (state.voice) state.voice.state.userDisabled = false;
       }
-      syncVoiceCallAudioSuppression(vs.enabled ? "btn_call_on" : "btn_call_off");
+      syncVoiceCallAudioSuppression(wantEnable && vs.enabled ? "btn_call_on" : "btn_call_off");
+      syncAssistantStatus();
       if (vs.status === "denied" || vs.status === "error") {
         toast(vs.reason || "语音连接失败，请检查麦克风权限后重试", 2800);
       } else {
-        toast(vs.enabled ? (vs.reason || "波波语音通话已开启") : "波波语音通话已关闭", 1800);
+        toast(wantEnable ? (vs.reason || "波波语音通话已开启") : "波波语音通话已关闭", 1800);
       }
     });
   }
@@ -3347,7 +3404,11 @@ function registerServiceWorker() {
 function startAssistantWarmup() {
   // 目标 #863：后台非阻塞预热助手与语音连接，绝不卡死首屏选关游玩
   if (state.assistantStatus) {
-    state.assistantStatus.markWaking("正在叫醒小助手，现在就可以先点右上角「选课」玩游戏！", { incrementAttempt: true });
+    if (isVoiceCallExplicitlyOff()) {
+      syncAssistantStatus();
+    } else {
+      state.assistantStatus.markWaking("正在叫醒小助手，现在就可以先点右上角「选课」玩游戏！", { incrementAttempt: true });
+    }
   }
   (async () => {
     try {

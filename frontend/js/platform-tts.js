@@ -20,7 +20,7 @@ export async function playPlatformTtsAudio(track, text, token, opts = {}) {
   track.state.mode = "platform-tts";
   track.state.source = sourceTag || track.state.source || "tts";
   track.state.lastTtsEvent = "platform_tts_request";
-  track.setStatus("正在准备语音…", false, "local-loading");
+  track.setStatus("自动语音加载中…", false, "local-loading");
 
   track._abortPendingTts();
   let signal;

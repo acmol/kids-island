@@ -359,6 +359,41 @@ function buildCatalogMaps() {
   }
 }
 
+function touchCachedLessonRecord(packId, lessonId, patch = {}) {
+  if (!lessonId) return;
+  const cats = new Set();
+  if (packId && state.catalogCache.has(packId)) cats.add(state.catalogCache.get(packId));
+  if (state.catalog && (!packId || state.catalog.pack_id === packId)) cats.add(state.catalog);
+  for (const cat of cats) {
+    for (const w of (cat && cat.weeks) || []) {
+      for (const l of w.lessons || []) {
+        if (l.id !== lessonId) continue;
+        const lr = l.learning_record && typeof l.learning_record === "object"
+          ? { ...l.learning_record }
+          : { status: "unplayed", played: false, passed: false, completed: false, play_count: 0, best_score: null, best_stars: 0, last_score: null, last_played_at: null };
+        if (patch.played) lr.played = true;
+        if (!patch.isResult && patch.played) lr.play_count = Number(lr.play_count || 0) + 1;
+        if (patch.isResult) {
+          lr.play_count = Math.max(1, Number(lr.play_count || 0));
+          if (patch.score != null) {
+            lr.last_score = patch.score;
+            lr.best_score = lr.best_score == null ? patch.score : Math.max(Number(lr.best_score), patch.score);
+          }
+          if (patch.stars != null) lr.best_stars = Math.max(Number(lr.best_stars || 0), Number(patch.stars || 0));
+        }
+        if (patch.passed || Number(lr.best_stars || 0) >= 1) {
+          lr.passed = true;
+          lr.completed = true;
+          lr.status = "passed";
+        } else if (lr.played) {
+          lr.status = "played_not_passed";
+        }
+        l.learning_record = lr;
+      }
+    }
+  }
+}
+
 async function ensureCatalogLoaded(packId = null, { force = false } = {}) {
   const targetId = packId || (state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : null));
   if (!targetId) return null;
@@ -2672,6 +2707,15 @@ async function submitLessonResult(data) {
     }
     if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
     loadProgress();
+    if (resp.play_mode !== "demo") {
+      touchCachedLessonRecord(payload.pack_id, payload.lesson_id, {
+        played: true,
+        passed: !resp.tainted_by_ai && Number(resp.stars || 0) >= 1,
+        stars: !resp.tainted_by_ai ? Number(resp.stars || 0) : 0,
+        score: payload.score,
+        isResult: true,
+      });
+    }
     if (resp && resp.daily_quest) loadDailyQuest().catch(() => {});
     const hasChoices = !!(resp && resp.next_choices && Array.isArray(resp.next_choices.items) && resp.next_choices.items.length);
     if (hasChoices || (resp && resp.daily_quest && resp.daily_quest.slot_completed)) {
@@ -2911,6 +2955,9 @@ async function navigateToLesson(lesson) {
       is_wrong_review: questMeta ? !!questMeta.is_wrong_review : !!lesson.is_wrong_review,
     };
     if (resp.command) applyCommand(resp.command, id, mergedMeta);
+    if (!resp.game_session || resp.game_session.play_mode !== "demo") {
+      touchCachedLessonRecord(mergedMeta.pack_id, lesson.id, { played: true });
+    }
     if (state.pendingLessonMeta === lesson) state.pendingLessonMeta = null;
   } catch (e) {
     state.pendingLessonMeta = null;

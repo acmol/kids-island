@@ -611,3 +611,310 @@ def set_sunday_task(
     )
     conn.commit()
     return {"week": int(week), "completed": bool(completed), "note": (note or "").strip()[:200], "completed_at": now if completed else None}
+
+
+# ---- 逐关学习记录统一聚合引擎（目标 #982：list_lessons 与课程目录天然自带逐关记录） ----
+
+LESSON_STATUS_UNPLAYED = "unplayed"
+LESSON_STATUS_PLAYED_NOT_PASSED = "played_not_passed"
+LESSON_STATUS_PASSED = "passed"
+
+LESSON_STATUS_RANK: dict[str, int] = {
+    LESSON_STATUS_UNPLAYED: 0,
+    LESSON_STATUS_PLAYED_NOT_PASSED: 1,
+    LESSON_STATUS_PASSED: 2,
+}
+
+LESSON_STATUS_LEGEND: dict[str, str] = {
+    LESSON_STATUS_UNPLAYED: "未玩过：当前孩子尚无该关游玩或结算记录，优先推荐",
+    LESSON_STATUS_PLAYED_NOT_PASSED: "已玩未通关：进入游玩过或曾结算但尚未独立达标（独立通关线：stars>=1 即 score>=40），可引导攻克",
+    LESSON_STATUS_PASSED: "已通关：已独立达标通关（stars>=1），有未玩关卡时禁止重复推荐",
+}
+
+
+def default_learning_record() -> dict[str, Any]:
+    """未玩过关卡的标准学习记录结构。"""
+    return {
+        "status": LESSON_STATUS_UNPLAYED,
+        "played": False,
+        "passed": False,
+        "completed": False,
+        "play_count": 0,
+        "result_count": 0,
+        "best_score": None,
+        "best_stars": 0,
+        "last_score": None,
+        "last_stars": None,
+        "last_played_at": None,
+    }
+
+
+def _empty_bucket() -> dict[str, Any]:
+    return {
+        "result_count": 0,
+        "independent_passed": False,
+        "ind_best_score": None,
+        "ind_best_stars": 0,
+        "any_best_score": None,
+        "last_result_id": -1,
+        "last_score": None,
+        "last_stars": None,
+        "last_result_at": None,
+        "linked_sids": set(),
+    }
+
+
+def _accumulate_result_row(bucket: dict[str, Any], row: sqlite3.Row) -> None:
+    rid = int(row["id"])
+    score = int(row["score"])
+    stars = int(row["stars"])
+    tainted = bool(row["tainted_by_ai"])
+    created_at = str(row["created_at"] or "")
+    gsid = str(row["game_session_id"] or "").strip()
+
+    bucket["result_count"] += 1
+    if gsid:
+        bucket["linked_sids"].add(gsid)
+    if bucket["any_best_score"] is None or score > bucket["any_best_score"]:
+        bucket["any_best_score"] = score
+    if not tainted:
+        if stars >= 1 or score >= 40:
+            bucket["independent_passed"] = True
+        if bucket["ind_best_score"] is None or score > bucket["ind_best_score"]:
+            bucket["ind_best_score"] = score
+        if stars > bucket["ind_best_stars"]:
+            bucket["ind_best_stars"] = stars
+    if rid >= bucket["last_result_id"]:
+        bucket["last_result_id"] = rid
+        bucket["last_score"] = score
+        bucket["last_stars"] = 0 if tainted else stars
+        bucket["last_result_at"] = created_at or bucket["last_result_at"]
+
+
+def _merge_buckets(*buckets: dict[str, Any] | None) -> dict[str, Any]:
+    merged = _empty_bucket()
+    for b in buckets:
+        if not b:
+            continue
+        merged["result_count"] += b["result_count"]
+        merged["independent_passed"] = merged["independent_passed"] or b["independent_passed"]
+        if b["ind_best_score"] is not None and (
+            merged["ind_best_score"] is None or b["ind_best_score"] > merged["ind_best_score"]
+        ):
+            merged["ind_best_score"] = b["ind_best_score"]
+        if b["ind_best_stars"] > merged["ind_best_stars"]:
+            merged["ind_best_stars"] = b["ind_best_stars"]
+        if b["any_best_score"] is not None and (
+            merged["any_best_score"] is None or b["any_best_score"] > merged["any_best_score"]
+        ):
+            merged["any_best_score"] = b["any_best_score"]
+        if b["last_result_id"] > merged["last_result_id"]:
+            merged["last_result_id"] = b["last_result_id"]
+            merged["last_score"] = b["last_score"]
+            merged["last_stars"] = b["last_stars"]
+            merged["last_result_at"] = b["last_result_at"]
+        merged["linked_sids"].update(b["linked_sids"])
+    return merged
+
+
+def lesson_learning_records(conn: sqlite3.Connection, pid: int) -> dict[str, Any]:
+    """一次读取并聚合单个孩子档案在 results 与 game_sessions 中的全部逐关学习记录。
+
+    设计口径：
+    - 仅统计当前 profile_id 的正常游玩记录（play_mode='normal'），纯波波示范（play_mode='demo'）不误标为孩子已玩；
+    - 兼容 /data/kids.db 存量历史数据：results 中 pack_id='' 的老记录按 lesson_id 自动兜底归并；
+    - 合并 game_sessions（无 pack_id 列）以准确捕获“进入游玩但中途退出尚未结算”的关卡（如多小关迷宫）。
+    """
+    by_pair: dict[tuple[str, str], dict[str, Any]] = {}
+    by_empty_pack: dict[str, dict[str, Any]] = {}
+    by_lesson_fallback: dict[str, dict[str, Any]] = {}
+
+    res_rows = conn.execute(
+        "SELECT id, pack_id, lesson_id, score, stars, tainted_by_ai, created_at, game_session_id "
+        "FROM results WHERE profile_id=? AND play_mode='normal' ORDER BY id ASC",
+        (pid,),
+    ).fetchall()
+    for row in res_rows:
+        lid = str(row["lesson_id"] or "").strip()
+        if not lid:
+            continue
+        pk = str(row["pack_id"] or "").strip()
+        if pk:
+            bucket = by_pair.setdefault((pk, lid), _empty_bucket())
+            _accumulate_result_row(bucket, row)
+        else:
+            bucket = by_empty_pack.setdefault(lid, _empty_bucket())
+            _accumulate_result_row(bucket, row)
+        fb = by_lesson_fallback.setdefault(lid, _empty_bucket())
+        _accumulate_result_row(fb, row)
+
+    sessions_by_lesson: dict[str, dict[str, Any]] = {}
+    sess_rows = conn.execute(
+        "SELECT session_id, lesson_id, started_at, ended_at, score, cleared, tainted_by_ai "
+        "FROM game_sessions WHERE profile_id=? AND lesson_id!='' AND play_mode='normal' "
+        "ORDER BY started_ts ASC, rowid ASC",
+        (pid,),
+    ).fetchall()
+    for row in sess_rows:
+        lid = str(row["lesson_id"] or "").strip()
+        if not lid:
+            continue
+        sid = str(row["session_id"] or "").strip()
+        ts_str = str(row["ended_at"] or row["started_at"] or "")
+        info = sessions_by_lesson.setdefault(lid, {"sids": set(), "last_at": None})
+        if sid:
+            info["sids"].add(sid)
+        if ts_str and (info["last_at"] is None or ts_str > info["last_at"]):
+            info["last_at"] = ts_str
+
+    return {
+        "profile_id": pid,
+        "by_pair": by_pair,
+        "by_empty_pack": by_empty_pack,
+        "by_lesson_fallback": by_lesson_fallback,
+        "sessions_by_lesson": sessions_by_lesson,
+    }
+
+
+def resolve_lesson_record(
+    records_index: dict[str, Any] | None,
+    pack_id: str | None,
+    lesson_id: str,
+) -> dict[str, Any]:
+    """根据 lesson_learning_records() 返回的索引解析单门课的标准化学习记录。"""
+    if not records_index:
+        return default_learning_record()
+    pk = str(pack_id or "").strip()
+    lid = str(lesson_id or "").strip()
+    if not lid:
+        return default_learning_record()
+
+    by_pair = records_index["by_pair"]
+    by_empty_pack = records_index["by_empty_pack"]
+    by_lesson_fallback = records_index["by_lesson_fallback"]
+    sessions_by_lesson = records_index["sessions_by_lesson"]
+
+    if pk:
+        pair_b = by_pair.get((pk, lid))
+        empty_b = by_empty_pack.get(lid)
+        merged = _merge_buckets(pair_b, empty_b)
+    else:
+        merged = _merge_buckets(by_lesson_fallback.get(lid))
+
+    sess_info = sessions_by_lesson.get(lid)
+    unlinked_sessions = 0
+    last_sess_at = None
+    if sess_info:
+        unlinked_sessions = len(sess_info["sids"] - merged["linked_sids"])
+        last_sess_at = sess_info["last_at"]
+
+    result_count = int(merged["result_count"])
+    play_count = result_count + unlinked_sessions
+    if play_count <= 0:
+        return default_learning_record()
+
+    passed = bool(merged["independent_passed"])
+    status = LESSON_STATUS_PASSED if passed else LESSON_STATUS_PLAYED_NOT_PASSED
+    best_score = merged["ind_best_score"] if merged["ind_best_score"] is not None else merged["any_best_score"]
+    best_stars = int(merged["ind_best_stars"])
+    last_played_at = merged["last_result_at"]
+    if last_sess_at and (last_played_at is None or last_sess_at > last_played_at):
+        last_played_at = last_sess_at
+
+    return {
+        "status": status,
+        "played": True,
+        "passed": passed,
+        "completed": passed,
+        "play_count": play_count,
+        "result_count": result_count,
+        "best_score": best_score,
+        "best_stars": best_stars,
+        "last_score": merged["last_score"],
+        "last_stars": merged["last_stars"],
+        "last_played_at": last_played_at,
+    }
+
+
+def attach_learning_record(item: dict[str, Any], rec: dict[str, Any], *, compact: bool = False) -> dict[str, Any]:
+    """将标准化逐关学习记录附加到课程摘要字典上。
+
+    - compact=False（供 list_lessons）：同时写入 learning_record 嵌套对象与顶层直读字段，助手零解析门槛；
+    - compact=True（供前端 catalog）：仅附带轻量 learning_record 对象，保持弱网体积精简。
+    """
+    if compact:
+        item["learning_record"] = {
+            "status": rec["status"],
+            "played": rec["played"],
+            "passed": rec["passed"],
+            "completed": rec["completed"],
+            "play_count": rec["play_count"],
+            "best_score": rec["best_score"],
+            "best_stars": rec["best_stars"],
+            "last_score": rec["last_score"],
+            "last_played_at": rec["last_played_at"],
+        }
+        return item
+
+    item["learning_record"] = dict(rec)
+    item["play_status"] = rec["status"]
+    item["played"] = rec["played"]
+    item["passed"] = rec["passed"]
+    item["completed"] = rec["completed"]
+    item["play_count"] = rec["play_count"]
+    item["best_score"] = rec["best_score"]
+    item["best_stars"] = rec["best_stars"]
+    item["last_score"] = rec["last_score"]
+    item["last_played_at"] = rec["last_played_at"]
+    return item
+
+
+def build_progress_summary(items: list[dict[str, Any]]) -> dict[str, Any]:
+    """汇总当前筛选课程池的游玩/通关统计。"""
+    unplayed = 0
+    played_not_passed = 0
+    passed = 0
+    for it in items:
+        st = it.get("play_status") or (it.get("learning_record") or {}).get("status") or LESSON_STATUS_UNPLAYED
+        if st == LESSON_STATUS_PASSED:
+            passed += 1
+        elif st == LESSON_STATUS_PLAYED_NOT_PASSED:
+            played_not_passed += 1
+        else:
+            unplayed += 1
+    total = len(items)
+    played = played_not_passed + passed
+    return {
+        "total_matched": total,
+        "unplayed_count": unplayed,
+        "played_not_passed_count": played_not_passed,
+        "passed_count": passed,
+        "played_count": played,
+        "all_played": total > 0 and unplayed == 0,
+        "all_passed": total > 0 and passed == total,
+    }
+
+
+def build_recommendation_hint(summary: dict[str, Any]) -> str:
+    """生成给站点助手的防重复推荐直白行动指引。"""
+    total = int(summary.get("total_matched") or 0)
+    unplayed = int(summary.get("unplayed_count") or 0)
+    pnp = int(summary.get("played_not_passed_count") or 0)
+    passed = int(summary.get("passed_count") or 0)
+    if total == 0:
+        return "当前筛选条件暂无匹配课程，请放宽筛选条件后重新查询 list_lessons。"
+    if unplayed > 0:
+        return (
+            f"当前匹配共 {total} 课（未玩 {unplayed} / 已玩未通关 {pnp} / 已通关 {passed}）："
+            "列表已按未玩优先排序，请优先推荐 play_status='unplayed'（其次 'played_not_passed'）的关卡，"
+            "严禁在仍有未玩关卡时重复推荐已玩过或已通关关卡。"
+        )
+    if pnp > 0:
+        return (
+            f"当前匹配 {total} 课均已玩过（其中 {pnp} 课待通关、{passed} 课已通关）："
+            "请优先引导孩子攻克 play_status='played_not_passed' 的关卡，或询问是否换其他学科/难度。"
+        )
+    return (
+        f"当前匹配 {total} 课已全部通关：列表已将低星或最久未玩关卡排在前面，"
+        "可向孩子说明这一类都通关啦，再建议切换其他分类、进阶难度，或重玩冲三星。"
+    )

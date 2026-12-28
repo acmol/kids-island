@@ -538,7 +538,13 @@ export function createLessonDrawerController({
       for (const l of filteredLessons) {
         shownCount += 1;
         const key = `${state.catalog.pack_id}/${l.id}`;
-        const best = (state.progress[key] && state.progress[key].best_stars) || 0;
+        const progRec = state.progress[key] || null;
+        const lr = l.learning_record && typeof l.learning_record === "object" ? l.learning_record : null;
+        const best = Math.max(Number((lr && lr.best_stars) || 0), Number((progRec && progRec.best_stars) || 0));
+        const passed = Boolean((lr && lr.passed) || best > 0);
+        const played = Boolean((lr && lr.played) || passed || (progRec && Number(progRec.plays || 0) > 0));
+        const playStatus = passed ? "passed" : (played ? "played_not_passed" : "unplayed");
+        const playCount = Math.max(Number((lr && lr.play_count) || 0), Number((progRec && progRec.plays) || 0));
         const current = state.currentLesson && state.currentLesson.id === l.id && state.stage.getState().kind !== "companion";
         const meta = l.meta && typeof l.meta === "object" ? l.meta : null;
         const kpIds = meta && Array.isArray(meta.knowledge_points) ? meta.knowledge_points : [];
@@ -559,6 +565,21 @@ export function createLessonDrawerController({
             text: "重点推荐",
           }));
         }
+        if (playStatus === "passed") {
+          metaRowKids.push(h("span", {
+            class: "diff-chip",
+            style: "background:#e6f9ef;color:#147a47;border:1px solid #82d9ac;",
+            "data-testid": `lesson-status-${l.id}`,
+            text: "已通关",
+          }));
+        } else if (playStatus === "played_not_passed") {
+          metaRowKids.push(h("span", {
+            class: "diff-chip",
+            style: "background:#fff4e5;color:#a85500;border:1px solid #f5b971;",
+            "data-testid": `lesson-status-${l.id}`,
+            text: "已玩过",
+          }));
+        }
         if (diff) {
           metaRowKids.push(h("span", { class: `diff-chip diff-${diff.toLowerCase()}`, text: diff }));
         }
@@ -570,6 +591,9 @@ export function createLessonDrawerController({
             text: `${kpIds.length}个知识点`,
           }));
         }
+        const statusText = playStatus === "passed"
+          ? `最佳 ${best} 星`
+          : (playStatus === "played_not_passed" ? (playCount > 0 ? `已玩 ${playCount} 次 · 待通关` : "已玩过 · 待通关") : "还没玩过");
         const btn = h("button", {
           type: "button",
           class: `lesson-card${current ? " current" : ""}`,
@@ -579,10 +603,14 @@ export function createLessonDrawerController({
           "data-lesson-id": l.id,
           "data-category": (meta && meta.category) || "",
           "data-prioritized": isPrioritized ? "true" : "false",
+          "data-play-status": playStatus,
+          "data-played": played ? "true" : "false",
+          "data-passed": passed ? "true" : "false",
+          "data-play-count": String(playCount),
           "data-difficulty": diff,
           "data-kp-count": String(kpIds.length),
-          title: kpNames.length ? `${l.title} · 知识点：${kpNames.join("、")}` : (l.title || l.id),
-          "aria-label": `${l.title}（${kindLabel(l.kind)}${kpIds.length ? `，含${kpIds.length}个知识点` : ""}）`,
+          title: kpNames.length ? `${l.title} · ${statusText} · 知识点：${kpNames.join("、")}` : `${l.title || l.id} · ${statusText}`,
+          "aria-label": `${l.title}（${statusText}，${kindLabel(l.kind)}${kpIds.length ? `，含${kpIds.length}个知识点` : ""}）`,
         },
           h("span", { class: "lesson-icon", "data-domain": l.domain, html: kindIcon(l.kind) }),
           h("span", { class: "lesson-info" },
@@ -591,7 +619,7 @@ export function createLessonDrawerController({
           ),
           h("span", { class: "lesson-best" },
             renderStarsRow(h, best),
-            h("span", { text: best > 0 ? `最佳 ${best} 星` : "还没玩过" })
+            h("span", { text: statusText })
           )
         );
         btn.addEventListener("click", () => navigateToLesson(l));

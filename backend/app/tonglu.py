@@ -47,6 +47,7 @@ SITE_AGENT_SYSTEM_PROMPT = (
     "2) 严禁擅自切关：未获要求不得因连错/卡关切走当前关。"
     "3) 学习记忆：开场/定难调 get_learning_memory，独立通关或错题调 patch_learning_memory，演示局禁记已熟练。"
     "4) 家长学习方向：遵守 get_stage_state 返回的 learning_preferences，优先多推荐 prioritized 重点方向，严禁主动推荐或切入 blocked 已屏蔽类别。"
+    "5) 选课防重：list_lessons 天然自带当前孩子逐关学习记录（play_status: unplayed/played_not_passed/passed、played/passed、play_count/best_score），严禁另调单独接口拼凑；推荐新游戏必看 play_status，优先推 unplayed（次选 played_not_passed），有未玩关时严禁重复推荐已玩过或已通关关（全已玩过才建议冲三星或换方向）。"
     "【二、默认清零安全阀与双 ack】"
     "AI 演示/代玩、AI 改写或注入 JS 默认清 0（tainted_by_ai=true）："
     "1) AI 改写游戏/语音突破确认学到新知后调 award_stars（1~3星）并逐字填 ack："

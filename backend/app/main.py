@@ -2302,7 +2302,16 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     for i, b in enumerate(btns[:24])
                     if isinstance(b, dict) and str(b.get("text") or "").strip()
                 ]
-            interactive_actions = [a for a in raw_actions[:28] if isinstance(a, dict)]
+            interactive_actions = [a for a in raw_actions[:24] if isinstance(a, dict)]
+            seen_aids = {str(a.get("action_id") or "") for a in interactive_actions}
+            if isinstance(cur_stage, dict) and cur_stage.get("kind") == "template" and "shell:replay" not in seen_aids:
+                interactive_actions.append({"action_id": "shell:replay", "label": "再玩一次", "role": "nav", "scope": "shell", "disabled": False, "keywords": ["重玩", "重新开始"]})
+            for sh in (
+                {"action_id": "shell:home", "label": "回首页", "role": "nav", "scope": "shell", "disabled": False, "keywords": ["返回首页", "回家"]},
+                {"action_id": "shell:lessons", "label": "选课", "role": "nav", "scope": "shell", "disabled": False, "keywords": ["打开选课", "换个游戏"]},
+            ):
+                if sh["action_id"] not in seen_aids and len(interactive_actions) < 28:
+                    interactive_actions.append(sh)
             raw_ctx = primary_src.get("stage_context")
             if not isinstance(raw_ctx, dict) or not raw_ctx:
                 raw_ctx = fallback_src.get("stage_context") if isinstance(fallback_src.get("stage_context"), dict) else {}

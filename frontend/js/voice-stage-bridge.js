@@ -23,6 +23,144 @@ const FORBIDDEN_JS_RES = [
 const LOCAL_DECL_ASSIGN_RE = /\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=(?!=)/g;
 const BARE_ASSIGN_RE = /(?<![=!<>])=(?![=>])/;
 
+export function sandboxVoiceBootstrapSnippet() {
+  return `<script>(function(){
+  function post(n,d){try{window.parent.postMessage({source:"kids-island-stage",stage:n,data:d},"*")}catch(e){}}
+  function syncFb(){
+    if(window.Kit&&window.Kit.VoiceActions)return;
+    try{
+      var list=[];
+      document.querySelectorAll("button,[role=button],[data-voice-action]").forEach(function(b,i){
+        if(list.length>=24||b.hidden)return;
+        var r=b.getBoundingClientRect();
+        if(r.width<=1||r.height<=1)return;
+        var tid=b.getAttribute("data-testid")||"";
+        var lbl=(/^item-\\d+$/.test(tid)?(b.getAttribute("aria-label")||""):(b.textContent||b.getAttribute("aria-label")||"")).replace(/\\s+/g," ").trim().slice(0,32);
+        if(!lbl)return;
+        list.push({action_id:b.getAttribute("data-voice-action")||tid||b.id||("btn-"+i),label:lbl,role:/^(?:choice|opt|label)-/.test(tid)?"option":"control",scope:"stage",disabled:!!b.disabled,testid:tid||undefined});
+      });
+      if(list.length)post("stage.actions_sync",{actions:list,context:{title:(document.title||"").slice(0,48)}});
+    }catch(e){}
+  }
+  window.addEventListener("message",function(ev){
+    var d=ev.data;if(!d||typeof d!=="object")return;
+    if(d.type==="kids-island:capture"){
+      var cid=String(d.request_id||"");
+      try{
+        var w=Math.min(640,Math.max(320,Math.round(window.innerWidth*0.6))),h=Math.min(480,Math.max(240,Math.round(window.innerHeight*0.6)));
+        var cv=document.createElement("canvas");cv.width=w;cv.height=h;var g=cv.getContext("2d");
+        var grad=g.createLinearGradient(0,0,w,h);grad.addColorStop(0,"#fff6d9");grad.addColorStop(0.5,"#ffe9c2");grad.addColorStop(1,"#d8f3ff");
+        g.fillStyle=grad;g.fillRect(0,0,w,h);g.fillStyle="#4a3423";g.font="bold 20px sans-serif";
+        var badge=document.querySelector("[data-testid=badge]"),prompt=document.querySelector("[data-testid=prompt]"),hint=document.querySelector("[data-testid=hint]");
+        g.fillText((badge?badge.textContent:document.title||"互动舞台").slice(0,32),20,36);g.font="18px sans-serif";
+        if(prompt)g.fillText(prompt.textContent.trim().slice(0,42),20,74);
+        var txt=(document.body&&document.body.innerText||"").replace(/\\s+/g," ").trim().slice(0,220);
+        g.font="14px sans-serif";g.fillStyle="#7a5430";
+        for(var li=0;li<5&&li*36<txt.length;li++)g.fillText(txt.slice(li*36,(li+1)*36),20,114+li*24);
+        if(hint&&hint.textContent.trim()){g.fillStyle="#d97734";g.fillText(hint.textContent.trim().slice(0,46),20,h-22);}
+        post("stage.capture_result",{request_id:cid,data_url:cv.toDataURL("image/png"),meta:{width:w,height:h,title:document.title||"",text_len:txt.length}});
+      }catch(err){post("stage.capture_result",{request_id:cid,error:String((err&&err.message)||err)});}
+      return;
+    }
+    if(d.type==="kids-island:inspect"){if(window.Kit&&window.Kit.VoiceActions)window.Kit.VoiceActions.syncNow(true);else syncFb();return;}
+    if(d.type!=="kids-island:interact")return;
+    if(window.Kit&&window.Kit.VoiceActions){window.Kit.VoiceActions.handleInteract(d);return;}
+    var irid=String(d.request_id||""),q=String(d.label||d.query||"").trim().toLowerCase(),aid=String(d.action_id||"").trim().toLowerCase(),idx=d.index!=null?parseInt(d.index,10):NaN;
+    var btns=Array.prototype.slice.call(document.querySelectorAll("button,[role=button],[data-voice-action]")).filter(function(b){var r=b.getBoundingClientRect();return !b.disabled&&!b.hidden&&r.width>1&&r.height>1;});
+    var cn={"零":0,"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
+    var qNum=/^\\d{1,2}$/.test(q)?parseInt(q,10):(cn[q]!==undefined?cn[q]:NaN);
+    var ord=btns.slice().sort(function(a,b){return (/^(?:choice|opt|label)-/.test(a.getAttribute("data-testid")||"")?0:1)-(/^(?:choice|opt|label)-/.test(b.getAttribute("data-testid")||"")?0:1);});
+    var hit=null;
+    if(aid)hit=ord.find(function(b){return (b.getAttribute("data-voice-action")||b.getAttribute("data-testid")||b.id||"").toLowerCase()===aid;});
+    if(!hit&&isFinite(idx)&&idx>=1&&idx<=ord.length)hit=ord[idx-1];
+    if(!hit&&q)hit=ord.find(function(b){var tid=(b.getAttribute("data-testid")||"").toLowerCase();var t=(/^item-\\d+$/.test(tid)?(b.getAttribute("aria-label")||""):(b.textContent||b.getAttribute("aria-label")||"")).trim().toLowerCase();return t===q||(q.length>=2&&(t.indexOf(q)>=0||q.indexOf(t)>=0))||(isFinite(qNum)&&(t===String(qNum)||tid==="choice-"+qNum));});
+    if(hit){var lbl=(hit.textContent||hit.getAttribute("aria-label")||"").trim().slice(0,32);try{hit.click();}catch(e0){}post("stage.interact_result",{request_id:irid,ok:true,matched:true,scope:"stage",clicked_label:lbl,matched_action:{action_id:hit.getAttribute("data-testid")||hit.id||lbl,label:lbl,scope:"stage"}});}
+    else{post("stage.interact_result",{request_id:irid,ok:false,matched:false,scope:"stage",error:"no_matching_action",candidates:ord.slice(0,6).map(function(b,i){return {action_id:b.getAttribute("data-testid")||b.id||("btn-"+i),label:(b.textContent||"").trim().slice(0,28),scope:"stage"};})});}
+  });
+  window.addEventListener("DOMContentLoaded",function(){setTimeout(syncFb,120);});
+  window.addEventListener("load",function(){setTimeout(syncFb,180);});
+})();<\/script>`;
+}
+
+export function dispatchStageEvalCommand(cmd, { state, renderStageTaintBadge }) {
+  const isReadonly = cmd.readonly === true;
+  if (!isReadonly) {
+    state.gameSession.taintedByAi = true;
+    state.gameSession.jsInjected = true;
+    if (state.gameSession.playMode !== "demo") state.gameSession.taintReason = "sandbox_js_injected";
+    renderStageTaintBadge({ customText: "波波魔法改题中 · 自由玩耍模式" });
+  }
+  const res = state.stage.evalInSandbox(cmd.request_id || "", cmd.code || "", isReadonly);
+  if (!res.sent && state.profile) {
+    state.api.post(`/api/profiles/${state.profile.id}/frontend/eval/result`, {
+      request_id: String(cmd.request_id || ""),
+      client_id: state.clientId,
+      ok: false,
+      result: null,
+      error: res.error || "沙箱不可用",
+    }).catch(() => {});
+  }
+}
+
+export function handleStageEvalResultEvent(data, { state, pendingEvalWaiters, renderStageTaintBadge }) {
+  if (!data || !data.request_id) return;
+  const rid = String(data.request_id);
+  const mutated = !!data.dom_mutated;
+  if (mutated) {
+    state.gameSession.taintedByAi = true;
+    state.gameSession.jsInjected = true;
+    if (state.gameSession.playMode !== "demo") state.gameSession.taintReason = "sandbox_js_injected";
+    renderStageTaintBadge({ customText: "波波魔法改题中 · 自由玩耍模式" });
+  }
+  const waiter = pendingEvalWaiters.get(rid);
+  if (waiter) { try { waiter(data); } catch (_) {} }
+  if (state.profile) {
+    state.api.post(`/api/profiles/${state.profile.id}/frontend/eval/result`, {
+      request_id: rid,
+      client_id: state.clientId,
+      ok: !!data.ok,
+      result: data.result === undefined ? null : data.result,
+      error: data.error || null,
+      dom_mutated: mutated,
+    }).catch(() => {});
+  }
+}
+
+export async function dispatchStageInteractCommand(cmd, helpers) {
+  const { state } = helpers;
+  try {
+    const res = await runStageInteract({
+      ...helpers,
+      params: cmd,
+      requestId: String(cmd.request_id || ""),
+    });
+    if (!state.profile || !cmd.request_id) return;
+    await state.api.post(`/api/profiles/${state.profile.id}/frontend/interact/result`, {
+      request_id: String(cmd.request_id),
+      client_id: state.clientId,
+      ok: !!(res && res.ok),
+      matched: !!(res && res.matched),
+      ambiguous: !!(res && res.ambiguous),
+      scope: (res && res.scope) || null,
+      matched_action: (res && res.matched_action) || null,
+      clicked_label: (res && res.clicked_label) || null,
+      candidates: (res && Array.isArray(res.candidates)) ? res.candidates : [],
+      next_actions: (res && Array.isArray(res.next_actions)) ? res.next_actions : [],
+      stage_context: (res && res.stage_context) || null,
+      error: (res && res.error) || null,
+    }).catch(() => {});
+  } catch (err) {
+    if (!state.profile || !cmd.request_id) return;
+    await state.api.post(`/api/profiles/${state.profile.id}/frontend/interact/result`, {
+      request_id: String(cmd.request_id),
+      client_id: state.clientId,
+      ok: false,
+      matched: false,
+      error: String((err && err.message) || err),
+    }).catch(() => {});
+  }
+}
+
 export function isReadonlyJsSnippet(code) {
   const raw = typeof code === "string" ? code.trim() : "";
   if (!raw) return false;
@@ -297,10 +435,19 @@ export async function runStageInteract({
       pendingInteractWaiters.delete(reqId);
       resolve(ev || { ok: false, matched: false, error: "empty_result" });
     });
-    const sent = state.stage.interactInSandbox(reqId, { action_id: aid || null, label: label || null, query: query || null, index });
-    if (!sent.sent) {
+    try {
+      state.stage.iframe.contentWindow.postMessage({
+        source: "kids-island-parent",
+        type: "kids-island:interact",
+        request_id: reqId,
+        action_id: aid || null,
+        label: label || null,
+        query: query || null,
+        index,
+      }, "*");
+    } catch (e) {
       const fn = pendingInteractWaiters.get(reqId);
-      if (fn) fn({ ok: false, matched: false, error: sent.error || "sandbox_unavailable" });
+      if (fn) fn({ ok: false, matched: false, error: String((e && e.message) || e) });
     }
   });
 

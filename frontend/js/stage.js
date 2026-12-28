@@ -154,55 +154,11 @@ function bridgeBootstrap(args, fontUri, voiceMuted = false, stageNonce = "") {
       } catch (e) {}
       return;
     }
-    if (d.type === "kids-island:interact") {
-      if (window.Kit && window.Kit.VoiceActions) {
-        window.Kit.VoiceActions.handleInteract(d);
-        return;
-      }
-      var irid = String(d.request_id || "");
-      var q = String(d.label || d.query || "").trim().toLowerCase();
-      var aid = String(d.action_id || "").trim().toLowerCase();
-      var idx = d.index != null ? parseInt(d.index, 10) : NaN;
-      var btns = Array.prototype.slice.call(document.querySelectorAll("button,[role=button],[data-voice-action]")).filter(function (b) {
-        var r = b.getBoundingClientRect();
-        return !b.disabled && !b.hidden && r.width > 1 && r.height > 1;
-      });
-      var hit = null;
-      if (aid) hit = btns.find(function (b) { return (b.getAttribute("data-voice-action") || b.getAttribute("data-testid") || b.id || "").toLowerCase() === aid; });
-      if (!hit && isFinite(idx) && idx >= 1 && idx <= btns.length) hit = btns[idx - 1];
-      var cnMap = {"零":0,"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
-      var qNum = /^\d{1,2}$/.test(q) ? parseInt(q, 10) : (cnMap[q] !== undefined ? cnMap[q] : NaN);
-      var orderedBtns = btns.slice().sort(function (a, b) {
-        var pa = /^(?:choice|opt|label)-/.test(a.getAttribute("data-testid") || "") ? 0 : 1;
-        var pb = /^(?:choice|opt|label)-/.test(b.getAttribute("data-testid") || "") ? 0 : 1;
-        return pa - pb;
-      });
-      if (!hit && q) hit = orderedBtns.find(function (b) {
-        var tid = (b.getAttribute("data-testid") || "").toLowerCase();
-        var t = (/^item-\d+$/.test(tid) ? (b.getAttribute("aria-label") || "") : (b.textContent || b.getAttribute("aria-label") || "")).trim().toLowerCase();
-        if (t === q || (q.length >= 2 && (t.indexOf(q) >= 0 || q.indexOf(t) >= 0))) return true;
-        return isFinite(qNum) && (t === String(qNum) || tid === ("choice-" + qNum));
-      });
-      if (hit) {
-        var lbl = (hit.textContent || hit.getAttribute("aria-label") || "").trim().slice(0, 32);
-        try { hit.click(); } catch (e0) {}
-        post("stage.interact_result", { request_id: irid, ok: true, matched: true, scope: "stage", clicked_label: lbl, matched_action: { action_id: hit.getAttribute("data-testid") || hit.id || lbl, label: lbl, scope: "stage" } });
-      } else {
-        post("stage.interact_result", { request_id: irid, ok: false, matched: false, scope: "stage", error: "no_matching_action", candidates: btns.slice(0, 6).map(function (b, i) { return { action_id: b.getAttribute("data-testid") || b.id || ("btn-" + i), label: (b.textContent || "").trim().slice(0, 28), scope: "stage" }; }) });
-      }
-      return;
-    }
     if (d.type === "kids-island:eval") {
       var rid = String(d.request_id || "");
       var code = typeof d.code === "string" ? d.code : "";
       var ro = !!d.readonly;
-      function domFp() {
-        var b = document.body;
-        if (!b) return "";
-        var bs = Array.prototype.map.call(document.querySelectorAll("button,[role=button]"), function (x) { return (x.disabled ? "1" : "0") + (x.textContent || "").trim().slice(0, 12); }).join("|");
-        return b.childElementCount + ":" + b.innerHTML.length + ":" + bs;
-      }
-      var fp0 = ro ? domFp() : "";
+      var fp0 = ro && document.body ? (document.body.childElementCount + ":" + document.body.innerHTML.length) : "";
       var done = false;
       function finishEval(ok, val, errMsg) {
         if (done) return;
@@ -211,8 +167,8 @@ function bridgeBootstrap(args, fontUri, voiceMuted = false, stageNonce = "") {
         if (ok) {
           try { safeVal = val === undefined ? null : JSON.parse(JSON.stringify(val)); } catch (e2) { safeVal = String(val); }
         }
-        var mutated = ro ? (domFp() !== fp0) : false;
-        post("stage.eval_result", { request_id: rid, ok: !!ok, result: ok ? safeVal : null, error: ok ? null : String(errMsg || "eval failed"), dom_mutated: mutated });
+        var mut = ro && document.body ? ((document.body.childElementCount + ":" + document.body.innerHTML.length) !== fp0) : false;
+        post("stage.eval_result", { request_id: rid, ok: !!ok, result: ok ? safeVal : null, error: ok ? null : String(errMsg || "eval failed"), dom_mutated: mut });
       }
       var cbKey = "__ki_eval_cb_" + rid.replace(/[^a-zA-Z0-9_]/g, "_");
       window[cbKey] = finishEval;
@@ -248,44 +204,8 @@ function bridgeBootstrap(args, fontUri, voiceMuted = false, stageNonce = "") {
       }
       return;
     }
-    if (d.type === "kids-island:capture") {
-      var cid = String(d.request_id || "");
-      try {
-        var w = Math.min(640, Math.max(320, Math.round(window.innerWidth * 0.6)));
-        var h = Math.min(480, Math.max(240, Math.round(window.innerHeight * 0.6)));
-        var cv = document.createElement("canvas");
-        cv.width = w; cv.height = h;
-        var g = cv.getContext("2d");
-        var grad = g.createLinearGradient(0, 0, w, h);
-        grad.addColorStop(0, "#fff6d9"); grad.addColorStop(0.5, "#ffe9c2"); grad.addColorStop(1, "#d8f3ff");
-        g.fillStyle = grad; g.fillRect(0, 0, w, h);
-        g.fillStyle = "#4a3423"; g.font = "bold 20px sans-serif";
-        var badge = document.querySelector("[data-testid=badge]");
-        var prompt = document.querySelector("[data-testid=prompt]");
-        var hint = document.querySelector("[data-testid=hint]");
-        g.fillText((badge ? badge.textContent : document.title || "互动舞台").slice(0, 32), 20, 36);
-        g.font = "18px sans-serif";
-        if (prompt) g.fillText(prompt.textContent.trim().slice(0, 42), 20, 74);
-        var txt = (document.body && document.body.innerText || "").replace(/\s+/g, " ").trim().slice(0, 220);
-        g.font = "14px sans-serif"; g.fillStyle = "#7a5430";
-        for (var li = 0; li < 5 && li * 36 < txt.length; li++) {
-          g.fillText(txt.slice(li * 36, (li + 1) * 36), 20, 114 + li * 24);
-        }
-        if (hint && hint.textContent.trim()) {
-          g.fillStyle = "#d97734";
-          g.fillText(hint.textContent.trim().slice(0, 46), 20, h - 22);
-        }
-        var dataUrl = cv.toDataURL("image/png");
-        post("stage.capture_result", { request_id: cid, data_url: dataUrl, meta: { width: w, height: h, title: document.title || "", text_len: txt.length } });
-      } catch (err) {
-        post("stage.capture_result", { request_id: cid, error: String((err && err.message) || err) });
-      }
-      return;
-    }
     if (d.type === "kids-island:inspect") {
       try {
-        if (window.Kit && window.Kit.VoiceActions) window.Kit.VoiceActions.syncNow(true);
-        else __kiSyncFallbackActions();
         var buttons = [];
         document.querySelectorAll("button,[role=button]").forEach(function (b) {
           if (buttons.length >= 16) return;
@@ -307,29 +227,11 @@ function bridgeBootstrap(args, fontUri, voiceMuted = false, stageNonce = "") {
       } catch (e) {}
     }
   });
-  function __kiSyncFallbackActions() {
-    if (window.Kit && window.Kit.VoiceActions) return;
-    try {
-      var list = [];
-      document.querySelectorAll("button,[role=button],[data-voice-action]").forEach(function (b, i) {
-        if (list.length >= 24 || b.hidden) return;
-        var r = b.getBoundingClientRect();
-        if (r.width <= 1 || r.height <= 1) return;
-        var tid = b.getAttribute("data-testid") || "";
-        var lbl = (/^item-\d+$/.test(tid) ? (b.getAttribute("aria-label") || "") : (b.textContent || b.getAttribute("aria-label") || "")).replace(/\s+/g, " ").trim().slice(0, 32);
-        if (!lbl) return;
-        list.push({ action_id: b.getAttribute("data-voice-action") || tid || b.id || ("btn-" + i), label: lbl, role: /^choice-|^opt-|^label-/.test(tid) ? "option" : "control", scope: "stage", disabled: !!b.disabled, testid: tid || undefined });
-      });
-      if (list.length) post("stage.actions_sync", { actions: list, context: { title: (document.title || "").slice(0, 48) } });
-    } catch (e) {}
-  }
-  window.addEventListener("DOMContentLoaded", function () { setTimeout(__kiSyncFallbackActions, 120); });
-  window.addEventListener("load", function () { setTimeout(__kiSyncFallbackActions, 180); });
 })();<\/script>`;
 }
 
-export function buildTemplateDocument(html, args, fontUri = null, voiceMuted = false, stageNonce = "") {
-  const snippet = bridgeBootstrap(args, fontUri, voiceMuted, stageNonce);
+export function buildTemplateDocument(html, args, fontUri = null, voiceMuted = false, stageNonce = "", extraHead = "") {
+  const snippet = bridgeBootstrap(args, fontUri, voiceMuted, stageNonce) + (extraHead || "");
   if (typeof html !== "string") html = "";
   // 沙箱 srcdoc iframe 运行在 opaque origin 'null' 下：无论内联字体是否成功，均移除指向远程 /fonts/ 的 @font-face，
   // 杜绝上游代理剥离 CORS 头时产生控制台 CORS 报错（内联成功则走 data:font/woff2，失败则平滑回退系统圆体）。
@@ -469,8 +371,9 @@ export class StageManager {
     if (token !== this.token) return;
     // 测试环境站点代理会剥离字体的 CORS 头，沙箱 iframe（opaque origin）直接取 /fonts 会被拦；
     // 因此把中文字体作为 data URI 注入 srcdoc（CSP font-src 允许 data:），离线也可用。
-    const fontUri = await embeddedFontUri();
+    const [fontUri, vbMod] = await Promise.all([embeddedFontUri(), import("./voice-stage-bridge.js").catch(() => null)]);
     if (token !== this.token) return;
+    const extraHead = vbMod && vbMod.sandboxVoiceBootstrapSnippet ? vbMod.sandboxVoiceBootstrapSnippet() : "";
     const iframe = document.createElement("iframe");
     iframe.className = "stage-frame";
     iframe.setAttribute("sandbox", "allow-scripts");
@@ -482,7 +385,7 @@ export class StageManager {
     const stageNonce = makeStageNonce();
     iframe.dataset.kind = kind;
     iframe.dataset.template = cmd.template || "";
-    iframe.srcdoc = buildTemplateDocument(html, args, fontUri, this.voiceMuted, stageNonce);
+    iframe.srcdoc = buildTemplateDocument(html, args, fontUri, this.voiceMuted, stageNonce, extraHead);
     this.iframe = iframe;
     this.stageNonce = stageNonce;
     this.root.replaceChildren(iframe);
@@ -655,41 +558,11 @@ export class StageManager {
   }
 
   evalInSandbox(requestId, code, readonly = false) {
-    if (!this.iframe || !this.iframe.contentWindow) {
-      return { sent: false, error: "当前舞台不是模板隔离沙箱，拒绝在主窗口执行 JS" };
-    }
+    if (!this.iframe || !this.iframe.contentWindow) return { sent: false, error: "当前舞台不是模板隔离沙箱，拒绝在主窗口执行 JS" };
     try {
-      this.iframe.contentWindow.postMessage({
-        source: "kids-island-parent",
-        type: "kids-island:eval",
-        request_id: String(requestId || ""),
-        code: String(code || ""),
-        readonly: !!readonly,
-      }, "*");
+      this.iframe.contentWindow.postMessage({ source: "kids-island-parent", type: "kids-island:eval", request_id: String(requestId || ""), code: String(code || ""), readonly: !!readonly }, "*");
       return { sent: true };
-    } catch (e) {
-      return { sent: false, error: String((e && e.message) || e) };
-    }
-  }
-
-  interactInSandbox(requestId, payload = {}) {
-    if (!this.iframe || !this.iframe.contentWindow) {
-      return { sent: false, error: "当前舞台未挂载互动沙箱" };
-    }
-    try {
-      this.iframe.contentWindow.postMessage({
-        source: "kids-island-parent",
-        type: "kids-island:interact",
-        request_id: String(requestId || ""),
-        action_id: payload.action_id || null,
-        label: payload.label || null,
-        query: payload.query || null,
-        index: payload.index != null ? Number(payload.index) : null,
-      }, "*");
-      return { sent: true };
-    } catch (e) {
-      return { sent: false, error: String((e && e.message) || e) };
-    }
+    } catch (e) { return { sent: false, error: String((e && e.message) || e) }; }
   }
 
   requestHtmlSummary() {

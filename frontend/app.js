@@ -570,27 +570,6 @@ function renderCallButton(vs) {
   dom.btnCall.title = vs.reason || (on ? "语音通话已开启（点一下可关闭）" : (isStandby ? "小助手准备中，点一下开启实时通话" : "语音通话已关闭（点一下开启）"));
 }
 
-function getCompactInteractiveActions() {
-  const layer = state.openLayer;
-  if (layer === "parent-lock-layer" || layer === "parent-layer" || layer === "parent_private") return [];
-  const out = Array.isArray(state.stageActions) ? state.stageActions.slice(0, 22) : [];
-  const seen = new Set(out.map((a) => String(a && a.action_id || "")));
-  const add = (a) => { if (out.length < 28 && !seen.has(a.action_id)) { seen.add(a.action_id); out.push(a); } };
-  if (dom.questNextBanner && !dom.questNextBanner.hidden) {
-    dom.questNextBanner.querySelectorAll("button,[role=button]").forEach((b, i) => {
-      const lbl = (b.innerText || b.textContent || "").replace(/\s+/g, " ").trim().slice(0, 32);
-      if (lbl) add({ action_id: b.dataset.testid ? `shell:${b.dataset.testid}` : `shell:post_clear_${i}`, label: lbl, role: i < 3 ? "option" : "nav", scope: "shell", disabled: !!b.disabled });
-    });
-  }
-  const sk = state.stage ? state.stage.getState().kind : "companion";
-  if (sk === "template" && state.currentLesson && state.currentLesson.id) {
-    add({ action_id: "shell:replay", label: "再玩一次", role: "nav", scope: "shell", disabled: false, keywords: ["重玩", "重新开始"] });
-  }
-  if (dom.btnHome) add({ action_id: "shell:home", label: "回首页", role: "nav", scope: "shell", disabled: false, keywords: ["返回首页", "回家"] });
-  if (dom.btnLessons) add({ action_id: "shell:lessons", label: "选课", role: "nav", scope: "shell", disabled: false, keywords: ["打开选课", "换个游戏"] });
-  return out;
-}
-
 function buildFrontendStatePayload() {
   const st = state.stage ? state.stage.getState() : {};
   const sub = state.subtitle ? state.subtitle.getState() : {};
@@ -625,8 +604,8 @@ function buildFrontendStatePayload() {
     } : null,
     template_state: state.templateState,
     html_summary: state.htmlSummary,
-    interactive_actions: isPriv ? [] : getCompactInteractiveActions(),
-    stage_context: isPriv ? { open_layer: "parent_private" } : (state.stageContext || null),
+    interactive_actions: isPriv ? [] : state.stageActions,
+    stage_context: isPriv ? { open_layer: "parent_private" } : state.stageContext,
     subtitle: { text: stripSayPrefix(sub.text || ""), mood: sub.mood || "happy", speaking: !!sub.speaking },
     localSpeech: state.subtitle ? state.subtitle.getLocalSpeech() : { speaking: false, currentText: "", lastSpokenText: "", endedAt: null, source: "none" },
     open_layer: isPriv ? "parent_private" : state.openLayer,
@@ -1583,7 +1562,7 @@ function setupStageAndSubtitles() {
     getVoiceActive: () => isVoiceCallSuppressing(),
     getVoiceRouteSnapshot: () => (state.voiceRouter ? state.voiceRouter.getSnapshotSummary() : null),
     getGameFinishSnapshot: () => (state.gameFinish ? state.gameFinish.getSnapshotFields() : {}),
-    getInteractiveActions: () => getCompactInteractiveActions(),
+    getInteractiveActions: () => state.stageActions,
     getStageContext: () => state.stageContext,
     stageViewEl: dom.stageView,
     onIdleTriggered: () => { if (!state.sseConnected) pollStageEvents(); },
@@ -2102,66 +2081,12 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
   }
   if (cmd.op === "stage.interact") {
     if (cmd.target_client_id && cmd.target_client_id !== state.clientId) return;
-    import("./js/voice-stage-bridge.js").then(({ runStageInteract }) =>
-      runStageInteract({
-        state,
-        dom,
-        params: cmd,
-        pendingInteractWaiters,
-        restartCleanChallenge,
-        showWelcomeCompanion,
-        openLessonDrawer,
-        requestId: String(cmd.request_id || ""),
-      })
-    ).then((res) => {
-      if (!state.profile || !cmd.request_id) return;
-      state.api.post(`/api/profiles/${state.profile.id}/frontend/interact/result`, {
-        request_id: String(cmd.request_id),
-        client_id: state.clientId,
-        ok: !!(res && res.ok),
-        matched: !!(res && res.matched),
-        ambiguous: !!(res && res.ambiguous),
-        scope: (res && res.scope) || null,
-        matched_action: (res && res.matched_action) || null,
-        clicked_label: (res && res.clicked_label) || null,
-        candidates: (res && Array.isArray(res.candidates)) ? res.candidates : [],
-        next_actions: (res && Array.isArray(res.next_actions)) ? res.next_actions : [],
-        stage_context: (res && res.stage_context) || null,
-        error: (res && res.error) || null,
-      }).catch(() => {});
-    }).catch((err) => {
-      if (!state.profile || !cmd.request_id) return;
-      state.api.post(`/api/profiles/${state.profile.id}/frontend/interact/result`, {
-        request_id: String(cmd.request_id),
-        client_id: state.clientId,
-        ok: false,
-        matched: false,
-        error: String((err && err.message) || err),
-      }).catch(() => {});
-    });
+    import("./js/voice-stage-bridge.js").then((m) => m.dispatchStageInteractCommand(cmd, { state, dom, pendingInteractWaiters, restartCleanChallenge, showWelcomeCompanion, openLessonDrawer })).catch(() => {});
     return;
   }
   if (cmd.op === "stage.eval") {
     if (cmd.target_client_id && cmd.target_client_id !== state.clientId) return;
-    const isReadonly = cmd.readonly === true;
-    if (!isReadonly) {
-      state.gameSession.taintedByAi = true;
-      state.gameSession.jsInjected = true;
-      if (state.gameSession.playMode !== "demo") {
-        state.gameSession.taintReason = "sandbox_js_injected";
-      }
-      renderStageTaintBadge({ customText: "波波魔法改题中 · 自由玩耍模式" });
-    }
-    const res = state.stage.evalInSandbox(cmd.request_id || "", cmd.code || "", isReadonly);
-    if (!res.sent && state.profile) {
-      state.api.post(`/api/profiles/${state.profile.id}/frontend/eval/result`, {
-        request_id: String(cmd.request_id || ""),
-        client_id: state.clientId,
-        ok: false,
-        result: null,
-        error: res.error || "沙箱不可用",
-      }).catch(() => {});
-    }
+    import("./js/voice-stage-bridge.js").then((m) => m.dispatchStageEvalCommand(cmd, { state, renderStageTaintBadge })).catch(() => {});
     return;
   }
   if (cmd.op === "stage.demo_mode") {
@@ -2374,43 +2299,17 @@ function handleStageEvent(name, data) {
     scheduleSilentSync("actions_changed");
   } else if (name === "stage.interact_result") {
     if (data && data.request_id) {
-      const rid = String(data.request_id);
       if (Array.isArray(data.next_actions)) state.stageActions = data.next_actions.slice(0, 24);
-      if (data.stage_context && typeof data.stage_context === "object") state.stageContext = data.stage_context;
-      const waiter = pendingInteractWaiters.get(rid);
-      if (waiter) {
-        try { waiter(data); } catch (_) {}
-      }
+      if (data.stage_context) state.stageContext = data.stage_context;
+      const w = pendingInteractWaiters.get(String(data.request_id));
+      if (w) try { w(data); } catch (_) {}
       scheduleStateReport();
     }
   } else if (name === "stage.html_summary") {
     state.htmlSummary = data && typeof data === "object" ? data : null;
     scheduleStateReport();
   } else if (name === "stage.eval_result") {
-    if (data && data.request_id) {
-      const rid = String(data.request_id);
-      const mutated = !!data.dom_mutated;
-      if (mutated) {
-        state.gameSession.taintedByAi = true;
-        state.gameSession.jsInjected = true;
-        if (state.gameSession.playMode !== "demo") state.gameSession.taintReason = "sandbox_js_injected";
-        renderStageTaintBadge({ customText: "波波魔法改题中 · 自由玩耍模式" });
-      }
-      const waiter = pendingEvalWaiters.get(rid);
-      if (waiter) {
-        try { waiter(data); } catch (_) {}
-      }
-      if (state.profile) {
-        state.api.post(`/api/profiles/${state.profile.id}/frontend/eval/result`, {
-          request_id: rid,
-          client_id: state.clientId,
-          ok: !!data.ok,
-          result: data.result === undefined ? null : data.result,
-          error: data.error || null,
-          dom_mutated: mutated,
-        }).catch(() => {});
-      }
-    }
+    import("./js/voice-stage-bridge.js").then((m) => m.handleStageEvalResultEvent(data, { state, pendingEvalWaiters, renderStageTaintBadge })).catch(() => {});
   } else if (name === "stage.capture_result") {
     if (state.profile && data && data.request_id && data.data_url) {
       state.api.post(`/api/profiles/${state.profile.id}/frontend/screenshot`, {

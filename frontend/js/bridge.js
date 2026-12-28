@@ -171,21 +171,10 @@ export class StateBridgeClient {
       ...(this.getGameFinishSnapshot ? this.getGameFinishSnapshot() : {}),
     };
     if (snap.open_layer !== "parent_private") {
-      const rawActs = this.getInteractiveActions ? this.getInteractiveActions() : null;
-      if (Array.isArray(rawActs) && rawActs.length) {
-        snap.interactive_actions = rawActs.slice(0, 20).map((a) => ({
-          action_id: String(a.action_id || "").slice(0, 48),
-          label: String(a.label || "").slice(0, 32),
-          role: String(a.role || "control").slice(0, 16),
-          scope: String(a.scope || "stage").slice(0, 12),
-          disabled: !!a.disabled,
-          ...(Array.isArray(a.keywords) && a.keywords.length ? { keywords: a.keywords.slice(0, 4) } : {}),
-        }));
-      }
-      const rawCtx = this.getStageContext ? this.getStageContext() : null;
-      if (rawCtx && typeof rawCtx === "object" && Object.keys(rawCtx).length) {
-        snap.stage_context = rawCtx;
-      }
+      const a = this.getInteractiveActions ? this.getInteractiveActions() : null;
+      if (Array.isArray(a) && a.length) snap.interactive_actions = a.slice(0, 20);
+      const c = this.getStageContext ? this.getStageContext() : null;
+      if (c && typeof c === "object") snap.stage_context = c;
     }
     return snap;
   }

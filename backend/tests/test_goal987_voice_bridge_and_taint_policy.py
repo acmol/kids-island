@@ -238,7 +238,7 @@ def test_get_stage_state_exposes_interactive_actions_and_masks_parent_private(cl
     assert r_rep.status_code == 200
     st = client.get("/api/agent/state", params={"profile_id": pid}, headers=OWNER_A).json()
     assert st["voice_interaction_ready"] is True
-    assert [a["label"] for a in st["interactive_actions"]] == ["会飞的", "地上走的"]
+    assert {"会飞的", "地上走的", "回首页", "选课"} <= {a["label"] for a in st["interactive_actions"]}
     assert st["stage_context"]["sample_name"] == "小燕子"
 
     # 切入家长锁私密层 -> 绝不泄露任何按钮或题目

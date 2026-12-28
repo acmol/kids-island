@@ -167,7 +167,7 @@ def test_backend_tonglu_four_states_zero_messages_when_voice_off_and_fallback_au
         assert all("站点助手收到:" not in t for t in sub_texts)
 
         status_off = c.get(f"/api/profiles/{pid}/bridge/status", headers=alice_h).json()
-        assert status_off["tonglu"]["mode"] == "voice_off_local"
+        assert status_off["tonglu"]["mode"] == "fallback"
         assert status_off["tonglu"]["last_reason"] == "voice_call_off"
         # 安全校验：诊断状态与日志绝不泄露 Token 或密钥
         dump_off = json.dumps(status_off, ensure_ascii=False)
@@ -277,4 +277,4 @@ def test_frontend_voice_off_single_authority_gate_static_guard():
     assert re.search(r"onForwardToAi\s*:\s*async\s*\([^)]*\)\s*=>\s*\{\s*if\s*\(\s*!isVoiceCallSuppressing\(\)\s*\)", app_js)
 
     # 3. backend tonglu.py 必须具备 _voice_call_off 拦截并切回 fallback
-    assert "_voice_call_off" in tonglu_py and "voice_off_local" in tonglu_py
+    assert "_voice_call_off" in tonglu_py and 'reason="voice_call_off"' in tonglu_py

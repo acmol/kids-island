@@ -227,7 +227,7 @@ class TongluSiteProvider(AIProvider):
 
         # 目标 #972：语音通话处于关闭态时，彻底停止向站点小助手发任何消息/状态，全部切回原有自动语音（fallback）
         if context.get("_voice_call_off") is True:
-            self._record_diag(owner_id, mode="voice_off_local", connected=False, reason="voice_call_off", http_status=None)
+            self._record_diag(owner_id, mode="fallback", connected=False, reason="voice_call_off", http_status=None)
             if signal in ("stage.sync", "stage.changed"):
                 return []
             return self.fallback.on_signal(signal, clean_ctx)

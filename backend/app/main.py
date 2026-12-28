@@ -75,6 +75,7 @@ class SundayTaskBody(BaseModel):
 
 class ParentSettings(BaseModel):
     daily_limit_minutes: int | None = Field(default=None, ge=1, le=180)
+    eyecare_enabled: bool | None = None
     difficulty: Literal["easy", "normal", "hard"] | None = None
     parent_note: str | None = Field(default=None, max_length=500)
 
@@ -144,6 +145,11 @@ class Playtime(BaseModel):
     seconds: int = Field(ge=1, le=300)
     client_id: str | None = None
     voice_active: bool | None = None
+    report_id: str | None = Field(default=None, max_length=64)
+
+
+class PlaytimeExtend(BaseModel):
+    minutes: int = Field(default=15, ge=5, le=60)
 
 
 class TtsRequest(BaseModel):
@@ -557,10 +563,13 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     def profile_out(row: sqlite3.Row) -> dict[str, Any]:
         keys = row.keys()
         eq = row["equipped_outfit"] if "equipped_outfit" in keys else ""
+        eyecare = bool(row["eyecare_enabled"]) if "eyecare_enabled" in keys else True
         return {"id": row["id"], "nickname": row["nickname"], "theme": row["theme"], "stars": row["stars"],
                 "unlocked_outfits": json.loads(row["unlocked_outfits"]),
                 "equipped_outfit": eq or "",
-                "daily_limit_minutes": row["daily_limit_minutes"], "difficulty": row["difficulty"],
+                "daily_limit_minutes": row["daily_limit_minutes"],
+                "eyecare_enabled": eyecare,
+                "difficulty": row["difficulty"],
                 "parent_note": row["parent_note"], "parent_note_week": row["parent_note_week"],
                 "created_at": row["created_at"]}
 
@@ -955,9 +964,13 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         note_changed = body.parent_note is not None
         if note_changed:
             note, note_week = body.parent_note.strip(), week_key()
-        conn.execute("UPDATE profiles SET daily_limit_minutes=?, difficulty=?, parent_note=?, parent_note_week=? WHERE id=?",
-                     (body.daily_limit_minutes or row["daily_limit_minutes"], body.difficulty or row["difficulty"],
-                      note, note_week, pid))
+        cur_eyecare = int(row["eyecare_enabled"]) if "eyecare_enabled" in row.keys() else 1
+        new_eyecare = cur_eyecare if body.eyecare_enabled is None else (1 if body.eyecare_enabled else 0)
+        conn.execute(
+            "UPDATE profiles SET daily_limit_minutes=?, eyecare_enabled=?, difficulty=?, parent_note=?, parent_note_week=? WHERE id=?",
+            (body.daily_limit_minutes or row["daily_limit_minutes"], new_eyecare, body.difficulty or row["difficulty"],
+             note, note_week, pid),
+        )
         conn.commit()
         if note_changed:
             app.state.state_bridge.record_action(
@@ -1796,15 +1809,29 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         own_profile(conn, owner, pid)
         return scoring.known_hanzi(conn, pid)
 
+    playtime_dedup_lock = threading.Lock()
+    playtime_seen_reports: OrderedDict[tuple[int, str, str], float] = OrderedDict()
+
     @app.get("/api/profiles/{pid}/playtime", tags=["play"])
     def get_playtime(pid: int, owner: Owner, conn: Db):
         return scoring.playtime_status(conn, own_profile(conn, owner, pid), day_now()[0])
 
     @app.post("/api/profiles/{pid}/playtime", tags=["play"])
     def add_playtime(pid: int, body: Playtime, request: Request, owner: Owner, conn: Db):
-        """前端心跳：每次上报实际游玩秒数。首次越过每日上限时触发一次护眼信号。"""
+        """前端心跳：每次上报实际游玩秒数（支持 report_id 幂等去重）。首次越过每日上限时触发一次护眼信号。"""
         row = own_profile(conn, owner, pid)
         day = day_now()[0]
+        rep_id = (body.report_id or "").strip()
+        if rep_id:
+            dedup_key = (pid, day, rep_id)
+            with playtime_dedup_lock:
+                if dedup_key in playtime_seen_reports:
+                    cur = scoring.playtime_status(conn, row, day)
+                    log.info("playtime dedup profile=%s report_id=%s used=%s", pid, rep_id[:32], cur["used_seconds"])
+                    return {**cur, "just_reached": False, "event_ids": [], "deduplicated": True}
+                playtime_seen_reports[dedup_key] = app.state.clock().timestamp()
+                while len(playtime_seen_reports) > 2048:
+                    playtime_seen_reports.popitem(last=False)
         before = scoring.playtime_status(conn, row, day)
         scoring.add_playtime(conn, pid, day, body.seconds)
         after = scoring.playtime_status(conn, row, day)
@@ -1822,6 +1849,16 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 voice_active=body.voice_active,
             )
         return {**after, "just_reached": bool(after["reached"] and not before["reached"]), "event_ids": ids}
+
+    @app.post("/api/profiles/{pid}/playtime/extend", tags=["play"])
+    def extend_playtime(pid: int, body: PlaytimeExtend, owner: Owner, conn: Db):
+        """当日临时续时（温和护眼提醒一键继续 / 家长看板快捷续时），次日自动恢复基础上限。"""
+        row = own_profile(conn, owner, pid)
+        day = day_now()[0]
+        scoring.extend_playtime_limit(conn, pid, day, body.minutes * 60, row["daily_limit_minutes"] * 60)
+        after = scoring.playtime_status(conn, row, day)
+        log.info("playtime extended profile=%s minutes=%s used=%s limit=%s", pid, body.minutes, after["used_seconds"], after["limit_seconds"])
+        return after
 
     # ---- 舞台指令通道 ----
     @app.post("/api/stage/navigate", tags=["stage"])
@@ -2221,6 +2258,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 "stars": row["stars"],
                 "difficulty": row["difficulty"],
                 "daily_limit_minutes": row["daily_limit_minutes"],
+                "eyecare_enabled": bool(row["eyecare_enabled"]) if "eyecare_enabled" in row.keys() else True,
                 "parent_note": row["parent_note"][:200],
             },
             "viewer_trust": trust,

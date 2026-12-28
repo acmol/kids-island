@@ -268,11 +268,50 @@ def today_seconds(conn: sqlite3.Connection, pid: int, day: str) -> int:
     return row[0] if row else 0
 
 
+def today_extra_limit_seconds(conn: sqlite3.Connection, pid: int, day: str) -> int:
+    row = conn.execute("SELECT extra_limit_seconds FROM daily_usage WHERE profile_id=? AND day=?", (pid, day)).fetchone()
+    return int(row[0]) if row and row[0] is not None else 0
+
+
+def extend_playtime_limit(
+    conn: sqlite3.Connection,
+    pid: int,
+    day: str,
+    extra_seconds: int,
+    base_limit_seconds: int,
+    max_extra_seconds: int = 12 * 3600,
+) -> int:
+    """为当日临时续时：若已超额先补齐至当前已用时长再追加 extra_seconds，跨日自然归零。"""
+    row = conn.execute(
+        "SELECT seconds, extra_limit_seconds FROM daily_usage WHERE profile_id=? AND day=?",
+        (pid, day),
+    ).fetchone()
+    used = int(row["seconds"]) if row and row["seconds"] is not None else 0
+    cur_extra = int(row["extra_limit_seconds"]) if row and row["extra_limit_seconds"] is not None else 0
+    base = max(60, int(base_limit_seconds))
+    target_extra = max(cur_extra + extra_seconds, max(0, used - base) + extra_seconds)
+    new_extra = min(max_extra_seconds, max(cur_extra, target_extra))
+    conn.execute(
+        "INSERT INTO daily_usage(profile_id,day,seconds,extra_limit_seconds) VALUES (?,?,0,?) "
+        "ON CONFLICT(profile_id,day) DO UPDATE SET extra_limit_seconds=excluded.extra_limit_seconds",
+        (pid, day, new_extra),
+    )
+    conn.commit()
+    return new_extra
+
+
 def playtime_status(conn: sqlite3.Connection, profile: sqlite3.Row, day: str) -> dict[str, Any]:
-    used = today_seconds(conn, profile["id"], day)
-    limit = profile["daily_limit_minutes"] * 60
+    row = conn.execute(
+        "SELECT seconds, extra_limit_seconds FROM daily_usage WHERE profile_id=? AND day=?",
+        (profile["id"], day),
+    ).fetchone()
+    used = int(row["seconds"]) if row and row["seconds"] is not None else 0
+    extra = int(row["extra_limit_seconds"]) if row and row["extra_limit_seconds"] is not None else 0
+    keys = profile.keys() if hasattr(profile, "keys") else ()
+    eyecare_enabled = bool(profile["eyecare_enabled"]) if "eyecare_enabled" in keys else True
+    limit = profile["daily_limit_minutes"] * 60 + max(0, extra)
     return {"day": day, "used_seconds": used, "limit_seconds": limit,
-            "remaining_seconds": max(0, limit - used), "reached": used >= limit}
+            "remaining_seconds": max(0, limit - used), "reached": bool(eyecare_enabled and used >= limit)}
 
 
 def wrong_book(conn: sqlite3.Connection, pid: int, include_resolved: bool = False, limit: int = 100) -> list[dict[str, Any]]:

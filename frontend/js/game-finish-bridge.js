@@ -212,8 +212,26 @@ export function validateGameMessage(raw, { expectedNonce = null } = {}) {
   };
 }
 
+function compactChoicesList(raw) {
+  const arr = raw && Array.isArray(raw.items) ? raw.items : (Array.isArray(raw) ? raw : []);
+  const out = [];
+  for (let i = 0; i < Math.min(3, arr.length); i += 1) {
+    const it = arr[i];
+    if (!it || typeof it !== "object") continue;
+    const lid = cleanId(it.lesson_id);
+    if (!lid) continue;
+    out.push({
+      slot: i + 1,
+      kind: cleanText(it.kind || (i === 0 ? "next_level" : "recommend"), 16),
+      lesson_id: lid,
+      title: cleanText(it.title || lid, 24),
+    });
+  }
+  return out;
+}
+
 /**
- * 构造极简、清晰的中文结构化通知摘要（<=240字），供常驻站点助手第一时间获知并鼓励孩子。
+ * 构造极简、清晰的中文结构化通知摘要（<=200字），供常驻站点助手第一时间获知战绩与通关推荐三关。
  */
 export function formatGameFinishSummary(record) {
   const typeLabel = record.source_type === "html_sandbox" ? "AI现场小游戏" : "内置小游戏";
@@ -239,7 +257,12 @@ export function formatGameFinishSummary(record) {
   if (record.note) {
     parts.push(cleanText(record.note, 28));
   }
-  return parts.join("｜").slice(0, 120);
+  const base = parts.join("｜").slice(0, 120);
+  const choices = Array.isArray(record.next_choices) ? record.next_choices.slice(0, 3) : [];
+  if (!choices.length) return base;
+  const nums = ["①", "②", "③"];
+  const slots = choices.map((c, idx) => `${nums[idx] || `${idx + 1}.`}${cleanText(c.title || c.lesson_id, 12)}(${c.lesson_id})`).join(" ");
+  return `${base}｜推荐3关:${slots}`.slice(0, 200);
 }
 
 /**
@@ -265,6 +288,7 @@ export class GameFinishBridge {
     this.lastProgressAt = 0;
 
     this.lastFinish = null;
+    this.activePostClearChoices = null;
     this.currentProgress = null;
     this.notifiedCount = 0;
     this.sdkDeliveredCount = 0;
@@ -278,6 +302,19 @@ export class GameFinishBridge {
 
   onStageReset() {
     this.currentProgress = null;
+    this.activePostClearChoices = null;
+  }
+
+  setPostClearChoices(nextChoices) {
+    const items = compactChoicesList(nextChoices);
+    this.activePostClearChoices = items.length ? {
+      current_lesson_id: (nextChoices && nextChoices.current_lesson_id) ? cleanId(nextChoices.current_lesson_id) : null,
+      items,
+    } : null;
+  }
+
+  clearPostClearChoices() {
+    this.activePostClearChoices = null;
   }
 
   recordRejection(reason, detail = "") {
@@ -389,6 +426,7 @@ export class GameFinishBridge {
       hints_used: cleanInt(input.hintsUsed, 0, 1000),
       duration_sec: durationSec,
       note: cleanText(input.note, 80) || null,
+      next_choices: compactChoicesList(input.nextChoices),
       finished_at: Math.round(now / 1000),
     };
     const summary = formatGameFinishSummary(record);
@@ -402,6 +440,9 @@ export class GameFinishBridge {
     this.stageFinishCounts.set(stageToken, stageCount + 1);
     this.lastFinishAt = now;
     this.lastFinish = { ...record, summary };
+    if (record.next_choices && record.next_choices.length) {
+      this.setPostClearChoices(input.nextChoices || { items: record.next_choices });
+    }
     this.currentProgress = null;
     this.notifiedCount += 1;
 
@@ -464,6 +505,7 @@ export class GameFinishBridge {
         total_count: f.total_count,
         wrong_count: f.wrong_count,
         duration_sec: f.duration_sec,
+        ...(Array.isArray(f.next_choices) && f.next_choices.length ? { next_choices: f.next_choices } : {}),
         finished_at: f.finished_at,
       };
     }
@@ -487,4 +529,84 @@ export class GameFinishBridge {
       history: this.history.slice(-5),
     };
   }
+}
+
+export async function dispatchSandboxGameMessage(raw, ctx) {
+  const { state, resolveCurrentGameName, showPostClearPanel, recordUserAction } = ctx;
+  const checked = validateGameMessage(raw, { expectedNonce: state.stage.getStageNonce() });
+  if (!checked.ok) {
+    state.gameFinish.recordRejection(checked.reason, raw && raw.type ? String(raw.type) : "");
+    return;
+  }
+  const st = state.stage.getState();
+  if (state.bridge) state.bridge.touchActivity();
+  if (checked.kind === "game_progress") {
+    state.gameFinish.handleProgress(checked.data, {
+      stageToken: st.token,
+      fallbackGameName: resolveCurrentGameName(""),
+    });
+    if (typeof recordUserAction === "function") {
+      recordUserAction("game_progress", {
+        target: resolveCurrentGameName(checked.data && checked.data.game_name),
+        lesson_id: (state.currentLesson && state.currentLesson.id) || "",
+        detail: checked.data && checked.data.step != null ? `步骤${checked.data.step}` : "",
+      }, { syncBackend: false });
+    }
+    return;
+  }
+  if (checked.kind !== "game_finished") return;
+  const meta = state.currentLesson || {};
+  const isHtmlSandbox = st.kind === "html" && (!meta.id || meta.template === "ai_remix_html");
+  const d = checked.data;
+  let sandboxChoices = null;
+  if (isHtmlSandbox && state.profile) {
+    const hostDur = state.gameSession.startedAt > 0
+      ? Math.max(0, Math.round((Date.now() - state.gameSession.startedAt) / 1000))
+      : (d.duration_sec || 0);
+    const qTotal = d.total_count ?? d.attempts ?? d.correct_count ?? 0;
+    const cTotal = d.correct_count ?? (d.cleared ? qTotal : 0);
+    try {
+      const res = await state.api.post(`/api/profiles/${state.profile.id}/game-sessions/finish`, {
+        session_id: state.gameSession.sessionId || null,
+        game_name: resolveCurrentGameName(d.game_name),
+        lesson_id: d.lesson_id || meta.id || "",
+        domain: meta.domain || "math",
+        cleared: !!d.cleared,
+        score: d.score,
+        valid_questions: Number(qTotal) || 0,
+        correct_count: Number(cTotal) || 0,
+        wrong_count: Number(d.wrong_count) || 0,
+        host_duration_sec: hostDur,
+        evidence: { source: "postMessage:game_finished", run_id: d.run_id || "" },
+      });
+      if (res && res.session && res.session.session_id) {
+        state.gameSession.sessionId = res.session.session_id;
+      }
+      if (res && res.next_choices && Array.isArray(res.next_choices.items) && res.next_choices.items.length) {
+        sandboxChoices = res.next_choices;
+        showPostClearPanel(sandboxChoices, null, d.stars);
+      }
+    } catch (e) { /* ignore */ }
+  }
+  state.gameFinish.notifyFinish({
+    sourceType: isHtmlSandbox ? "html_sandbox" : "builtin",
+    gameName: resolveCurrentGameName(d.game_name),
+    lessonId: d.lesson_id || meta.id || "",
+    template: st.template || (isHtmlSandbox ? "html_sandbox" : (meta.template || null)),
+    stageToken: st.token,
+    runId: d.run_id || "",
+    cleared: d.cleared,
+    reason: d.reason,
+    score: d.score,
+    stars: d.stars,
+    totalStars: state.profile ? state.profile.stars : null,
+    correctCount: d.correct_count,
+    totalCount: d.total_count,
+    attempts: d.attempts,
+    wrongCount: d.wrong_count,
+    hintsUsed: d.hints_used,
+    durationSec: d.duration_sec,
+    note: d.note || "",
+    nextChoices: sandboxChoices,
+  });
 }

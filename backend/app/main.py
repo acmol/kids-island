@@ -1605,7 +1605,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         now_ts = app.state.clock().timestamp()
 
         # 统一 tainted_by_ai 安全阀判定：覆盖 AI 演示/代玩、AI 自定义/改题/动态关、JS 注入（含 #716 与 stage.eval）
-        # 防跨局残留（#987）：若前端传入了上一关的旧 game_session_id（lesson_id 不匹配）且后端已有属于本关的最新活跃干净会话，
+        # 防跨局残留（#987 / #988）：若前端传入了上一关的旧 game_session_id（lesson_id 不匹配）且后端已有属于本关的最新活跃干净会话，
         # 则以本关真实会话为准，绝不让旧局污点误伤干净新局。
         sess = star_policy.get_active_session(conn, pid, r.game_session_id)
         stale_session_ignored = False
@@ -1617,7 +1617,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             and sess["lesson_id"] != r.lesson_id
         ):
             latest_sess = star_policy.get_active_session(conn, pid, None)
-            if latest_sess is not None and latest_sess["lesson_id"] == r.lesson_id:
+            if (
+                latest_sess is not None
+                and latest_sess["session_id"] != sess["session_id"]
+                and (not latest_sess["lesson_id"] or latest_sess["lesson_id"] == r.lesson_id)
+            ):
                 log.info(
                     "lesson_result.stale_session_replaced profile=%s stale_sid=%s(lesson=%s) -> active_sid=%s(lesson=%s)",
                     pid,
@@ -1717,7 +1721,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 quest_slot=r.quest_slot,
                 is_wrong_review=bool(r.is_wrong_review),
             )
-        if r.score >= 40 and play_mode == "normal" and not js_injected:
+        compact_choices: dict[str, Any] | None = None
+        # 通关推荐与防刷星安全阀解耦（#988）：只要孩子正常模式通关（score>=40），即使本局曾被助手
+        # frontend_eval / host_js_injected 标污（stars_awarded 仍受 #714 安全阀保护为 0），也必须展示 3 选 1 推荐
+        if r.score >= 40 and play_mode == "normal":
             out["next_choices"] = daily_quest.build_post_clear_choices(
                 conn,
                 row,
@@ -1729,6 +1736,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 domain=domain,
                 template=template,
             )
+            compact_choices = daily_quest.compact_post_clear_choices(out["next_choices"])
+            app.state.state_bridge.set_post_clear_choices(pid, compact_choices)
         if lesson_meta_obj:
             out["lesson_meta"] = star_policy.extract_meta_knowledge(
                 lesson_meta_obj, fallback_domain=domain, fallback_skill_tag=r.lesson_id
@@ -1738,17 +1747,23 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             {"action": "lesson.result", "lesson_id": r.lesson_id, "score": r.score, "stars": out["stars"], "stars_awarded": out["stars_awarded"]},
             now=now_ts,
         )
+        choices_note = ""
+        if compact_choices and compact_choices.get("items"):
+            slots_txt = " ".join(f"{it['slot']}.{it['title'][:12]}({it['lesson_id']})" for it in compact_choices["items"][:3])
+            choices_note = f"；推荐3关：{slots_txt}"
         out["event_ids"] = signal(pid, "lesson.completed", {
             "nickname": row["nickname"], "lesson_id": r.lesson_id, "pack_id": pack_id, "domain": domain,
             "score": r.score, "stars": out["stars"], "stars_awarded": out["stars_awarded"],
             "total_stars": out["total_stars"], "play_mode": play_mode, "tainted_by_ai": tainted_by_ai,
+            "post_clear_choices": compact_choices,
             "parent_note": row["parent_note"], "parent_note_week": row["parent_note_week"]},
             owner=owner, request=request, client_id=r.client_id, voice_active=r.voice_active)
-        app.state.bridge.push_agent_event(pid, "lesson.completed", f"完成 {r.lesson_id}，得分 {r.score}，获 {out['stars_awarded']} 颗星", {
+        app.state.bridge.push_agent_event(pid, "lesson.completed", f"完成 {r.lesson_id}，得分 {r.score}，获 {out['stars_awarded']} 颗星{choices_note}", {
             "lesson_id": r.lesson_id, "score": r.score, "stars": out["stars"], "stars_awarded": out["stars_awarded"],
-            "total_stars": out["total_stars"], "tainted_by_ai": tainted_by_ai, "taint_reason": taint_reason})
-        log.info("lesson.result profile=%s lesson=%s score=%s stars=%s awarded=%s tainted=%s reason=%s", pid, r.lesson_id, r.score,
-                 out["stars"], out["stars_awarded"], tainted_by_ai, taint_reason)
+            "total_stars": out["total_stars"], "tainted_by_ai": tainted_by_ai, "taint_reason": taint_reason,
+            "post_clear_choices": compact_choices})
+        log.info("lesson.result profile=%s lesson=%s score=%s stars=%s awarded=%s tainted=%s reason=%s next_choices=%s", pid, r.lesson_id, r.score,
+                 out["stars"], out["stars_awarded"], tainted_by_ai, taint_reason, len((out.get("next_choices") or {}).get("items", [])))
         return out
 
     @app.post("/api/profiles/{pid}/events", tags=["play"])
@@ -2012,6 +2027,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         else:
             cmds = [{"op": "stage.show", "kind": "companion", "scene": body.scene or "default"}]
         ids = emit(body.profile_id, cmds, target_client_id=body.client_id)
+        app.state.state_bridge.clear_post_clear_choices(body.profile_id)
         app.state.state_bridge.record_action(
             body.profile_id,
             {"action": "navigate", "lesson_id": body.lesson_id, "scene": body.scene},
@@ -2102,8 +2118,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     @app.post("/api/profiles/{pid}/game-sessions/finish", tags=["play"])
     def finish_profile_game_session(pid: int, body: star_policy.GameSessionFinishBody, owner: Owner, conn: Db):
         """前端宿主在收到 #713 HTML 沙箱 game_finished 时写入客观耗时与有效题数凭证（绝不直接加星）。"""
-        own_profile(conn, owner, pid)
-        _, now_s = day_now()
+        row = own_profile(conn, owner, pid)
+        today_s, now_s = day_now()
         sess = star_policy.record_session_finish(
             conn,
             pid,
@@ -2111,7 +2127,21 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             now=now_s,
             now_ts=app.state.clock().timestamp(),
         )
-        return {"ok": True, "session": sess}
+        out_fin: dict[str, Any] = {"ok": True, "session": sess}
+        if body.cleared and sess.get("play_mode") == "normal" and (body.score is None or int(body.score) >= 40):
+            nc = daily_quest.build_post_clear_choices(
+                conn,
+                row,
+                app.state.courses,
+                lesson_id=(body.lesson_id or sess.get("lesson_id") or "ai-custom-html").strip() or "ai-custom-html",
+                today=today_s,
+                now=now_s,
+                domain=(body.domain or sess.get("domain") or "math").strip() or "math",
+                template=str(sess.get("template") or "ai_remix_html"),
+            )
+            out_fin["next_choices"] = nc
+            app.state.state_bridge.set_post_clear_choices(pid, daily_quest.compact_post_clear_choices(nc))
+        return out_fin
 
     @app.get("/api/profiles/{pid}/star-quota", tags=["play"])
     def profile_star_quota(pid: int, owner: Owner, conn: Db):
@@ -2390,6 +2420,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "summary": stats_full.get("summary", {}),
             "weak_points": (stats_full.get("weak_points") or [])[:5],
             "daily_quest": daily_quest.compact_agent_summary(conn, row, app.state.courses, today, now_s),
+            "post_clear_choices": bridge_st["post_clear_choices"],
             "learning_preferences": learning_prefs.compact_agent_preferences(conn, pid),
             "playtime": playtime,
             "star_quota": {
@@ -2842,6 +2873,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 if req_subtitle:
                     cmds.append({"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"})
                 ids = emit(pid, cmds, target_client_id=target_cid)
+                app.state.state_bridge.clear_post_clear_choices(pid)
                 app.state.state_bridge.record_action(
                     pid,
                     {"action": "navigate", "template": req_template},

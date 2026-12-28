@@ -7,6 +7,7 @@ export function createLessonResultHandlers(ctx) {
     renderStageTaintBadge, toast, outfitName, loadProgress,
     touchCachedLessonRecord, loadDailyQuest, navigateToLesson,
     showWelcomeCompanion, openDailyQuestChest, recordUserAction,
+    syncHomeToServer, scheduleSilentSync,
   } = ctx;
 
   function postWrongSignal(data) {
@@ -60,74 +61,39 @@ export function createLessonResultHandlers(ctx) {
       state.gameFinish.recordRejection("source_mismatch", `sourceNull=${srcWin == null}`);
       return;
     }
-    const checked = loaded.mod.validateGameMessage(raw, { expectedNonce: state.stage.getStageNonce() });
-    if (!checked.ok) {
-      state.gameFinish.recordRejection(checked.reason, raw && raw.type ? String(raw.type) : "");
-      return;
-    }
-    const st = state.stage.getState();
-    if (state.bridge) state.bridge.touchActivity();
-    if (checked.kind === "game_progress") {
-      state.gameFinish.handleProgress(checked.data, {
-        stageToken: st.token,
-        fallbackGameName: resolveCurrentGameName(""),
+    await loaded.mod.dispatchSandboxGameMessage(raw, { state, resolveCurrentGameName, showPostClearPanel, recordUserAction });
+  }
+
+  function showPostClearPanel(nextChoices, dailyQuest, stars) {
+    const has = !!(nextChoices && Array.isArray(nextChoices.items) && nextChoices.items.length);
+    state.postClearChoices = has ? nextChoices : null;
+    if (state.gameFinish) state.gameFinish.setPostClearChoices(state.postClearChoices);
+    if (!has && !(dailyQuest && dailyQuest.slot_completed)) return;
+    import("./daily-quest-overlay.js").then((mod) => {
+      mod.renderPostClearChoices(dom.questNextBanner, {
+        nextChoices: nextChoices || null,
+        dailyQuest: dailyQuest || null,
+        stars,
+      }, {
+        onSelectChoice: (it) => navigateToLesson({
+          id: it.lesson_id, pack_id: it.pack_id, title: it.title, kind: it.kind_type || "template",
+          domain: it.domain || "math",
+          quest_slot: typeof it.quest_slot === "number" ? it.quest_slot : undefined,
+          is_wrong_review: !!it.is_wrong_review,
+        }),
+        onGoHome: () => {
+          recordUserAction("go_home", { target: "首页" });
+          showWelcomeCompanion();
+          if (syncHomeToServer) syncHomeToServer();
+        },
+        onOpenChest: () => openDailyQuestChest(),
+        onDismiss: () => {
+          state.postClearChoices = null;
+          if (state.gameFinish) state.gameFinish.clearPostClearChoices();
+          if (scheduleSilentSync) scheduleSilentSync("post_clear_dismissed");
+        },
       });
-      recordUserAction("game_progress", {
-        target: resolveCurrentGameName(checked.data && checked.data.game_name),
-        lesson_id: (state.currentLesson && state.currentLesson.id) || "",
-        detail: checked.data && checked.data.step != null ? `步骤${checked.data.step}` : "",
-      }, { syncBackend: false });
-      return;
-    }
-    if (checked.kind === "game_finished") {
-      const meta = state.currentLesson || {};
-      const isHtmlSandbox = st.kind === "html" && (!meta.id || meta.template === "ai_remix_html");
-      const d = checked.data;
-      if (isHtmlSandbox && state.profile) {
-        const hostDur = state.gameSession.startedAt > 0
-          ? Math.max(0, Math.round((Date.now() - state.gameSession.startedAt) / 1000))
-          : (d.duration_sec || 0);
-        const qTotal = d.total_count ?? d.attempts ?? d.correct_count ?? 0;
-        const cTotal = d.correct_count ?? (d.cleared ? qTotal : 0);
-        state.api.post(`/api/profiles/${state.profile.id}/game-sessions/finish`, {
-          session_id: state.gameSession.sessionId || null,
-          game_name: resolveCurrentGameName(d.game_name),
-          lesson_id: d.lesson_id || meta.id || "",
-          domain: meta.domain || "math",
-          cleared: !!d.cleared,
-          score: d.score,
-          valid_questions: Number(qTotal) || 0,
-          correct_count: Number(cTotal) || 0,
-          wrong_count: Number(d.wrong_count) || 0,
-          host_duration_sec: hostDur,
-          evidence: { source: "postMessage:game_finished", run_id: d.run_id || "" },
-        }).then((res) => {
-          if (res && res.session && res.session.session_id) {
-            state.gameSession.sessionId = res.session.session_id;
-          }
-        }).catch(() => {});
-      }
-      state.gameFinish.notifyFinish({
-        sourceType: isHtmlSandbox ? "html_sandbox" : "builtin",
-        gameName: resolveCurrentGameName(d.game_name),
-        lessonId: d.lesson_id || meta.id || "",
-        template: st.template || (isHtmlSandbox ? "html_sandbox" : (meta.template || null)),
-        stageToken: st.token,
-        runId: d.run_id || "",
-        cleared: d.cleared,
-        reason: d.reason,
-        score: d.score,
-        stars: d.stars,
-        totalStars: state.profile ? state.profile.stars : null,
-        correctCount: d.correct_count,
-        totalCount: d.total_count,
-        attempts: d.attempts,
-        wrongCount: d.wrong_count,
-        hintsUsed: d.hints_used,
-        durationSec: d.duration_sec,
-        note: d.note || "",
-      });
-    }
+    }).catch((err) => { console.warn("[kids-island] post-clear overlay failed", err && err.message); });
   }
 
   async function submitLessonResult(data) {
@@ -221,6 +187,9 @@ export function createLessonResultHandlers(ctx) {
           toast(`闯关成功！获得 ${resp.stars_awarded} 颗星星`, 1700);
         }
       }
+      state.postClearChoices = (resp && resp.next_choices && Array.isArray(resp.next_choices.items) && resp.next_choices.items.length)
+        ? resp.next_choices
+        : null;
       if (!state.gameFinish) await ensureGameFinishBridge();
       if (state.gameFinish) {
         const totalCount = data.total_count ?? data.rounds ?? data.keywords_total ?? null;
@@ -246,6 +215,7 @@ export function createLessonResultHandlers(ctx) {
           hintsUsed: payload.hints_used,
           durationSec: payload.duration_sec,
           note: typeof data.ending === "string" && data.ending ? `结局:${data.ending}` : "",
+          nextChoices: resp.next_choices || null,
         });
       }
       if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
@@ -260,28 +230,11 @@ export function createLessonResultHandlers(ctx) {
         });
       }
       if (resp && resp.daily_quest) loadDailyQuest().catch(() => {});
-      const hasChoices = !!(resp && resp.next_choices && Array.isArray(resp.next_choices.items) && resp.next_choices.items.length);
-      if (hasChoices || (resp && resp.daily_quest && resp.daily_quest.slot_completed)) {
-        import("./daily-quest-overlay.js").then((mod) => {
-          mod.renderPostClearChoices(dom.questNextBanner, {
-            nextChoices: resp.next_choices || null,
-            dailyQuest: resp.daily_quest || null,
-            stars: resp.stars,
-          }, {
-            onSelectChoice: (it) => navigateToLesson({
-              id: it.lesson_id, pack_id: it.pack_id, title: it.title, kind: it.kind_type || "template",
-              domain: it.domain || "math",
-              quest_slot: typeof it.quest_slot === "number" ? it.quest_slot : undefined,
-              is_wrong_review: !!it.is_wrong_review,
-            }),
-            onGoHome: () => {
-              recordUserAction("go_home", { target: "首页" });
-              showWelcomeCompanion();
-            },
-            onOpenChest: () => openDailyQuestChest(),
-          });
-        }).catch(() => {});
-      }
+      showPostClearPanel(
+        resp.next_choices || null,
+        resp.daily_quest || null,
+        resp.tainted_by_ai && Number(resp.stars_awarded || 0) === 0 ? null : resp.stars,
+      );
       if (payload.pack_id === "hanzi-curriculum" || String(payload.lesson_id || "").startsWith("hanzi-")) {
         state.hanziIndex = null;
         state.hanziGradeCache.clear();

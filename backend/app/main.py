@@ -1117,9 +1117,24 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         prefs = _optional_profile_prefs(conn, request, profile_id)
         if prefs is not None:
             out = learning_prefs.filter_catalog_by_prefs(out, prefs)
+        records_index: dict[str, Any] | None = None
+        if owner and profile_id is not None:
+            prow_cat = conn.execute(
+                "SELECT id FROM profiles WHERE id=? AND owner_id=?",
+                (profile_id, owner),
+            ).fetchone()
+            if prow_cat is not None:
+                records_index = scoring.lesson_learning_records(conn, int(prow_cat["id"]))
+                for w in out.get("weeks") or []:
+                    for les_item in w.get("lessons") or []:
+                        lid = str(les_item.get("id") or "")
+                        if lid:
+                            rec = scoring.resolve_lesson_record(records_index, pack_id, lid)
+                            scoring.attach_learning_record(les_item, rec, compact=True)
         raw_bytes = json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         etag = f'"cat-{hashlib.sha256((f"{pack_id}|{view}|{owner or ""}|{profile_id or ""}|").encode("utf-8") + raw_bytes).hexdigest()[:24]}"'
-        headers = {"ETag": etag, "Cache-Control": "private, max-age=60, must-revalidate", "Vary": "Accept-Encoding"}
+        cache_ctrl = "private, no-cache, must-revalidate" if records_index is not None else "private, max-age=60, must-revalidate"
+        headers = {"ETag": etag, "Cache-Control": cache_ctrl, "Vary": "Accept-Encoding"}
         inm = (request.headers.get("if-none-match") or "").strip()
         if inm and (inm == etag or etag in {t.strip() for t in inm.split(",")}):
             return Response(status_code=304, headers=headers)
@@ -2249,16 +2264,30 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         knowledge_point: str | None = Query(default=None, max_length=80),
         difficulty: Literal["L1", "L2", "L3"] | None = Query(default=None),
         kind: str | None = Query(default=None),
+        play_status: str | None = Query(default=None, max_length=32),
         q: str | None = Query(default=None, max_length=64),
         limit: int = Query(30, ge=1, le=100),
     ):
-        """供专属 Agent 快速检索可导航课程与模板列表（自动排除已下线与家长屏蔽类别课程，优先推荐重点多推方向）。"""
+        """供专属 Agent 单次查询可导航课程列表并天然附带当前孩子逐关学习记录（自动排除已下线与家长屏蔽类别，未玩优先排序，无需另调接口拼凑）。"""
+        if play_status is not None and play_status not in ("unplayed", "played_not_passed", "passed", "played"):
+            raise HTTPException(
+                422,
+                "不支持的 play_status 参数，仅支持 unplayed / played_not_passed / passed / played",
+            )
+        prow: sqlite3.Row | None = None
         prefs: dict[str, Any] | None = None
-        try:
+        records_index: dict[str, Any] | None = None
+        if profile_id is not None:
             prow = resolve_agent_profile(conn, owner, profile_id)
-            prefs = learning_prefs.get_profile_preferences(conn, int(prow["id"]))
-        except HTTPException:
-            prefs = None
+        else:
+            try:
+                prow = resolve_agent_profile(conn, owner, None)
+            except HTTPException:
+                prow = None
+        if prow is not None:
+            pid_resolved = int(prow["id"])
+            prefs = learning_prefs.get_profile_preferences(conn, pid_resolved)
+            records_index = scoring.lesson_learning_records(conn, pid_resolved)
 
         def _meta_matches(les: Lesson) -> bool:
             if category:
@@ -2299,6 +2328,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     s = lesson_summary(lp, les, w.week, idx)
                     if prefs and learning_prefs.preference_priority_rank(les, prefs, pack_id=lp.pack.pack_id) == 0:
                         s["prioritized"] = True
+                    rec = scoring.resolve_lesson_record(records_index, lp.pack.pack_id, les.id)
+                    scoring.attach_learning_record(s, rec)
                     items.append(s)
         # 补充当前用户未下线且未屏蔽的动态关卡
         sql = "SELECT * FROM dynamic_lessons WHERE owner_id=?"
@@ -2332,10 +2363,37 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 dyn_item["meta"] = compact_meta(les.meta)
             if prefs and learning_prefs.preference_priority_rank(les, prefs, pack_id=pk) == 0:
                 dyn_item["prioritized"] = True
+            rec = scoring.resolve_lesson_record(records_index, pk, les.id)
+            scoring.attach_learning_record(dyn_item, rec)
             items.append(dyn_item)
-        if prefs and prefs.get("prioritized"):
-            items = learning_prefs.filter_and_rank_recommendations(items, prefs)
-        out_resp: dict[str, Any] = {"lessons": items[:limit], "templates": list_templates()["templates"]}
+
+        progress_summary = scoring.build_progress_summary(items)
+        recommendation_hint = scoring.build_recommendation_hint(progress_summary)
+
+        if play_status == "played":
+            items = [it for it in items if it.get("played")]
+        elif play_status is not None:
+            items = [it for it in items if it.get("play_status") == play_status]
+
+        def _lesson_sort_key(pair: tuple[int, dict[str, Any]]) -> tuple[Any, ...]:
+            orig_i, it = pair
+            prio_rank = 0 if it.get("prioritized") else 1
+            st = str(it.get("play_status") or scoring.LESSON_STATUS_UNPLAYED)
+            st_rank = scoring.LESSON_STATUS_RANK.get(st, 0)
+            if st == scoring.LESSON_STATUS_PASSED:
+                return (prio_rank, st_rank, int(it.get("best_stars") or 0), str(it.get("last_played_at") or ""), orig_i)
+            return (prio_rank, st_rank, 0, "", orig_i)
+
+        items = [it for _, it in sorted(enumerate(items), key=_lesson_sort_key)]
+
+        out_resp: dict[str, Any] = {
+            "profile_id": int(prow["id"]) if prow is not None else None,
+            "lessons": items[:limit],
+            "templates": list_templates()["templates"],
+            "progress_summary": progress_summary,
+            "status_legend": scoring.LESSON_STATUS_LEGEND,
+            "recommendation_hint": recommendation_hint,
+        }
         if prefs is not None:
             out_resp["learning_preferences"] = {
                 "prioritized": prefs["prioritized"],
@@ -2354,6 +2412,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         template: str | None = None,
         query: str | None = None,
         prefs: dict[str, Any] | None = None,
+        records_index: dict[str, Any] | None = None,
     ) -> tuple[str, Lesson] | None:
         packs = [app.state.courses.get(pack_id)] if pack_id else sorted(
             app.state.courses.packs(),
@@ -2498,11 +2557,21 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 else:
                     # 全部候选均被家长屏蔽：返回首个匹配，由下游 navigate() 明确抛出 403 category_blocked
                     return seq[0]
-            if prefs and prefs.get("prioritized"):
-                seq = learning_prefs.filter_and_rank_recommendations(
-                    seq, prefs, lesson_getter=lambda x: x[1], pack_getter=lambda x: x[0]
-                )
-            return seq[0] if seq else None
+
+            def _nav_rank(pair: tuple[int, tuple[str, Lesson]]) -> tuple[Any, ...]:
+                orig_i, (pk, les) = pair
+                pref_rank = learning_prefs.preference_priority_rank(les, prefs, pack_id=pk) if prefs else 1
+                if records_index is None:
+                    return (pref_rank, 0, 0, "", orig_i)
+                rec = scoring.resolve_lesson_record(records_index, pk, les.id)
+                st = rec["status"]
+                st_rank = scoring.LESSON_STATUS_RANK.get(st, 0)
+                if st == scoring.LESSON_STATUS_PASSED:
+                    return (pref_rank, st_rank, int(rec["best_stars"] or 0), str(rec["last_played_at"] or ""), orig_i)
+                return (pref_rank, st_rank, 0, "", orig_i)
+
+            ranked = [it for _, it in sorted(enumerate(seq), key=_nav_rank)]
+            return ranked[0] if ranked else None
 
         if alias_tpl and kw in query_template_aliases:
             alias_exact = [
@@ -2612,8 +2681,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     "warnings": [],
                 }
             prefs = learning_prefs.get_profile_preferences(conn, pid)
+            records_index = scoring.lesson_learning_records(conn, pid)
             matched = _find_lesson_for_agent_navigate(
-                conn, owner, pack_id=body.pack_id, kind="template", template=req_template, query=req_query, prefs=prefs
+                conn, owner, pack_id=body.pack_id, kind="template", template=req_template, query=req_query, prefs=prefs, records_index=records_index
             )
             if not matched:
                 raise HTTPException(
@@ -2640,8 +2710,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         # 3. 按 query 或非 companion kind（image / video / html）检索课程并导航，找不到明确 404 不静默回退
         if req_query or (req_kind and req_kind != "companion"):
             prefs = learning_prefs.get_profile_preferences(conn, pid)
+            records_index = scoring.lesson_learning_records(conn, pid)
             matched = _find_lesson_for_agent_navigate(
-                conn, owner, pack_id=body.pack_id, kind=req_kind, query=req_query, prefs=prefs
+                conn, owner, pack_id=body.pack_id, kind=req_kind, query=req_query, prefs=prefs, records_index=records_index
             )
             if not matched:
                 raise HTTPException(

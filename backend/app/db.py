@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS results (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_results_profile ON results(profile_id, day);
+CREATE INDEX IF NOT EXISTS idx_results_profile_lesson ON results(profile_id, lesson_id, id DESC);
 
 CREATE TABLE IF NOT EXISTS wrong_items (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -144,6 +145,7 @@ CREATE TABLE IF NOT EXISTS game_sessions (
   status TEXT NOT NULL DEFAULT 'active'
 );
 CREATE INDEX IF NOT EXISTS idx_game_sessions_profile ON game_sessions(profile_id, started_ts DESC);
+CREATE INDEX IF NOT EXISTS idx_game_sessions_profile_lesson ON game_sessions(profile_id, lesson_id, started_ts DESC);
 
 CREATE TABLE IF NOT EXISTS star_ledger (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

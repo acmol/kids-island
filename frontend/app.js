@@ -2672,6 +2672,7 @@ async function submitLessonResult(data) {
     }
     if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
     loadProgress();
+    state.catalogCache.clear();
     if (resp && resp.daily_quest) loadDailyQuest().catch(() => {});
     const hasChoices = !!(resp && resp.next_choices && Array.isArray(resp.next_choices.items) && resp.next_choices.items.length);
     if (hasChoices || (resp && resp.daily_quest && resp.daily_quest.slot_completed)) {
@@ -2911,6 +2912,7 @@ async function navigateToLesson(lesson) {
       is_wrong_review: questMeta ? !!questMeta.is_wrong_review : !!lesson.is_wrong_review,
     };
     if (resp.command) applyCommand(resp.command, id, mergedMeta);
+    state.catalogCache.clear();
     if (state.pendingLessonMeta === lesson) state.pendingLessonMeta = null;
   } catch (e) {
     state.pendingLessonMeta = null;

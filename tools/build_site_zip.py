@@ -136,12 +136,17 @@ def validate_release_manifest(manifest: dict) -> list[str]:
         if bad_paths:
             errors.append(f"api 存在非法路径参数: {bad_paths}")
         api_map = {str(a.get("name") or ""): a for a in apis if isinstance(a, dict)}
-        for req_api in ("frontend_eval", "stage_command", "remix_lesson", "request_agent_screenshot"):
+        for req_api in ("stage_command", "remix_lesson", "request_agent_screenshot"):
             entry = api_map.get(req_api)
             if not entry:
                 errors.append(f"api 缺失核心现场改画/查看接口: {req_api}")
             elif entry.get("needs_approval") is True:
                 errors.append(f"核心现场改画接口不应被 needs_approval=true 阻塞: {req_api}")
+        for forbidden_api in ("frontend_eval", "get_frontend_eval"):
+            if forbidden_api in api_map:
+                errors.append(
+                    f"api 不应再暴露已废弃的重叠后端队列接口: {forbidden_api}（请统一走平台 site_agent_control(action='stage_eval')）"
+                )
         bad_summaries = [
             a.get("name")
             for a in apis

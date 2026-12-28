@@ -32,6 +32,7 @@ export class StateBridgeClient {
     getGameFinishSnapshot,
     stageViewEl,
     onIdleTriggered,
+    clientId = null,
     syncIntervalMs = 120000,
     idleThresholdSec = 20,
   }) {
@@ -52,7 +53,7 @@ export class StateBridgeClient {
     this.syncIntervalMs = syncIntervalMs;
     this.idleThresholdSec = idleThresholdSec;
 
-    this.clientId = getOrCreateClientId();
+    this.clientId = clientId || getOrCreateClientId();
     this.recentActions = [];
     this.syncTimer = null;
     this.idleTimer = null;

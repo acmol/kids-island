@@ -675,9 +675,7 @@ export function createLessonDrawerController({
     if (state.packsDirty || (state.learningPrefs && state.learningPrefs.blocked && state.learningPrefs.blocked.length && state.packsProfileId !== (state.profile && state.profile.id))) {
       await refreshPacksSilently({ force: true });
     }
-    if (!state.catalog || !state.catalogCache.has(state.catalog.pack_id)) {
-      await ensureCatalogLoaded(state.catalog ? state.catalog.pack_id : null, { force: true });
-    }
+    if (!state.catalog) await ensureCatalogLoaded();
   }
 
   return {

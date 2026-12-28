@@ -82,6 +82,12 @@ def test_frontend_eval_readonly_clean_vs_mutation_taints_and_422_bypass(client):
     assert nav.status_code == 200, nav.text
     sid = nav.json()["game_session"]["session_id"]
     assert sid
+    # 注册一个活跃前端客户端（配合 #989 活跃端路由与离线快退机制）
+    client.post(
+        f"/api/profiles/{pid}/frontend/state",
+        json={"client_id": "tab-987", "visibility": "visible", "call_active": True, "stage": {"kind": "template", "template": "classify_lab"}},
+        headers=OWNER_A,
+    )
 
     # 1. 纯只读查按钮（自动判定 + 显式 readonly=True）-> 绝不污染
     r_ro1 = client.post(
@@ -274,6 +280,11 @@ def test_stale_cross_lesson_session_id_does_not_taint_clean_new_lesson(client):
     nav1 = client.post("/api/stage/navigate", json={"profile_id": pid, "lesson_id": "w08-coding-classify", "pack_id": "age-4-5"}, headers=OWNER_A)
     assert nav1.status_code == 200
     sid1 = nav1.json()["game_session"]["session_id"]
+    client.post(
+        f"/api/profiles/{pid}/frontend/state",
+        json={"client_id": "tab-987-cross", "visibility": "visible", "call_active": True, "stage": {"kind": "template", "template": "classify_lab"}},
+        headers=OWNER_A,
+    )
 
     # 第 1 局触发真正写注入
     ev = client.post(
@@ -325,7 +336,9 @@ def test_site_json_three_layer_contract_and_release_bundle(tmp_path: Path):
     assert ca["needs_approval"] is False
     assert 1 <= len(ca["summary"]) <= 300
     assert "interactive_actions" in api_map["get_stage_state"]["summary"]
-    assert "readonly" in api_map["frontend_eval"]["input_schema"]["properties"]
+    # 与 #989 协同：site.json 不再暴露重叠慢速队列接口 frontend_eval / get_frontend_eval
+    assert "frontend_eval" not in api_map
+    assert "get_frontend_eval" not in api_map
 
     p1 = site["agent"]["system_prompt"]
     p2 = site["site_agent"]["system_prompt"]
@@ -341,6 +354,8 @@ def test_site_json_three_layer_contract_and_release_bundle(tmp_path: Path):
         "ambiguous:true",
         "tainted_by_ai=false",
         "readonly",
+        "site_agent_control(kind='action',action='stage_eval'",
+        "已摘除慢速后端队列",
     ):
         assert tok in p1, f"system_prompt 缺失三层分工关键指引: {tok}"
 
@@ -350,4 +365,4 @@ def test_site_json_three_layer_contract_and_release_bundle(tmp_path: Path):
     zpath = write_zip(manifest, tmp_path / "site-987.zip")
     rep = verify_zip_bundle(zpath)
     assert rep["ok"] is True, rep
-    assert rep["api_count"] >= 22
+    assert rep["api_count"] >= 20

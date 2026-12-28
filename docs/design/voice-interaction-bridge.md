@@ -35,7 +35,7 @@
    │     • 绝对零污染：tainted_by_ai=false, js_injected=false
    │
    └─► 第三层 · 现场魔改剧场 / 自定义改画（仅模板外创意）
-         • 站点 API / 平台能力：frontend_eval / site_agent_inject_js / stage_command(kind="html") / remix_lesson
+         • 平台直连 / 站点能力：site_agent_control(kind="action", action="stage_eval") / site_agent_inject_js / stage_command(kind="html") / remix_lesson（已与 #989 协同摘除 site.json 中重叠慢速队列接口 frontend_eval / get_frontend_eval，后端兼容端点保留但标记 deprecated 并具备只读校验与离线快退）
          • 只读探查（readonly:true 或严格静态无写操作 + 运行期 DOM 无变更）：不污染计分、不弹角标
          • 真正写操作改画：触发默认清零安全阀，显示儿童友好温和角标「波波魔法改题中 · 自由玩耍模式」
 ```
@@ -85,7 +85,8 @@
 
 1. **`site.json` `api[]`**：
    - 新增免审批接口 `click_stage_action`（`POST /api/agent/stage/interact`），同步纳入 `tools/build_site_zip.py` 发布防丢权守卫；
-   - 更新 `get_stage_state` 与 `frontend_eval` 描述，明确三层分工并暴露 `frontend_eval.readonly` 参数。
+   - 更新 `get_stage_state` 描述，天然暴露 `interactive_actions` 与 `stage_context`；
+   - 与 #989 协同移除重叠慢速队列接口 `frontend_eval` / `get_frontend_eval`，消除助手选错工具诱饵（后端兼容端点仍保留并支持 `readonly` 零污染校验与离线快退）。
 2. **`site.json`（`agent` / `site_agent`）与 `backend/app/tonglu.py:SITE_AGENT_SYSTEM_PROMPT`**：
    - 三处保持字节级一致且总长 `<= 4000` 字；
    - 置顶写透「纯语音游玩与三层工具分工（严禁用错工具）」与防误触/歧义追问规则；

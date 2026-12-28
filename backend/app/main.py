@@ -3105,22 +3105,119 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             raise HTTPException(404, "暂无对应截图")
         return {"profile_id": pid, **item}
 
-    def _resolve_active_client(pid: int, client_id: str | None, now_ts: float) -> str | None:
-        if client_id:
-            return client_id
-        hub_st = app.state.bridge.get_state(pid)
-        hub_cid = hub_st.get("active_client_id")
-        hub_ts = float(hub_st.get("updated_at") or 0.0)
-        sb_st = app.state.state_bridge.status(pid, now=now_ts)
-        sb_cid = sb_st.get("active_client_id")
-        sb_ts = 0.0
-        for c in sb_st.get("clients") or []:
-            if c.get("client_id") == sb_cid:
-                sb_ts = float(c.get("last_seen") or 0.0)
-                break
-        if hub_cid and sb_cid:
-            return hub_cid if hub_ts >= sb_ts else sb_cid
-        return hub_cid or sb_cid
+    def _resolve_eval_target(
+        pid: int,
+        requested_client_id: str | None,
+        now_ts: float,
+    ) -> dict[str, Any]:
+        """融合 FrontendBridgeHub + StateBridge + StageHub SSE 订阅数，校验目标 tab 存活并支持失活自动回退或快速失败（#987 + #989）。"""
+        # FrontendBridgeHub 内部记录基于 wall-clock time.time()，StateBridge 基于 app.state.clock()；
+        # 各自按对应时钟计算相对年龄 last_seen_ms 后合并，确保测试冻结时钟与生产真实时钟下均精确一致。
+        fb = app.state.bridge.get_client_liveness(pid, requested_client_id, now=time.time())
+        sb = app.state.state_bridge.client_liveness(pid, requested_client_id, now=now_ts)
+        sse_subs = int(app.state.hub.state(pid).get("subscribers") or 0)
+
+        merged: dict[str, dict[str, Any]] = {}
+        for src in (fb["clients"], sb["clients"]):
+            for c in src:
+                cid = c["client_id"]
+                prev = merged.get(cid)
+                if prev is None or c["last_seen_ms"] < prev["last_seen_ms"]:
+                    merged[cid] = dict(c)
+                elif prev is not None:
+                    prev["call_active"] = bool(prev["call_active"] or c["call_active"])
+                    prev["alive"] = bool(prev["alive"] or c["alive"])
+                    if c["visibility"] == "visible":
+                        prev["visibility"] = "visible"
+
+        alive_candidates = sorted(
+            [c for c in merged.values() if c["alive"]],
+            key=lambda c: (
+                1 if c["last_seen_ms"] <= 90_000 else 0,
+                1 if c["call_active"] else 0,
+                1 if c["visibility"] == "visible" else 0,
+                -c["last_seen_ms"],
+            ),
+            reverse=True,
+        )
+        stale_candidates = sorted(
+            [c for c in merged.values() if not c["alive"]],
+            key=lambda c: c["last_seen_ms"],
+        )
+        best_alive = alive_candidates[0] if alive_candidates else None
+        best_stale = stale_candidates[0] if stale_candidates else None
+
+        if requested_client_id:
+            req_rec = merged.get(requested_client_id)
+            if req_rec and req_rec["alive"]:
+                return {
+                    "target_client_id": requested_client_id,
+                    "requested_client_id": requested_client_id,
+                    "client_alive": True,
+                    "last_seen_ms": req_rec["last_seen_ms"],
+                    "sse_subscribers": sse_subs,
+                    "fallback_used": False,
+                    "failure_reason": None,
+                }
+            if best_alive:
+                return {
+                    "target_client_id": best_alive["client_id"],
+                    "requested_client_id": requested_client_id,
+                    "client_alive": True,
+                    "last_seen_ms": best_alive["last_seen_ms"],
+                    "sse_subscribers": sse_subs,
+                    "fallback_used": True,
+                    "failure_reason": None,
+                }
+            if sse_subs > 0:
+                return {
+                    "target_client_id": None,
+                    "requested_client_id": requested_client_id,
+                    "client_alive": True,
+                    "last_seen_ms": req_rec["last_seen_ms"] if req_rec else None,
+                    "sse_subscribers": sse_subs,
+                    "fallback_used": True,
+                    "failure_reason": None,
+                }
+            return {
+                "target_client_id": requested_client_id,
+                "requested_client_id": requested_client_id,
+                "client_alive": False,
+                "last_seen_ms": req_rec["last_seen_ms"] if req_rec else None,
+                "sse_subscribers": sse_subs,
+                "fallback_used": False,
+                "failure_reason": "target_client_stale" if req_rec else "target_client_offline",
+            }
+
+        if best_alive:
+            return {
+                "target_client_id": best_alive["client_id"],
+                "requested_client_id": None,
+                "client_alive": True,
+                "last_seen_ms": best_alive["last_seen_ms"],
+                "sse_subscribers": sse_subs,
+                "fallback_used": False,
+                "failure_reason": None,
+            }
+        if sse_subs > 0:
+            return {
+                "target_client_id": None,
+                "requested_client_id": None,
+                "client_alive": True,
+                "last_seen_ms": best_stale["last_seen_ms"] if best_stale else None,
+                "sse_subscribers": sse_subs,
+                "fallback_used": False,
+                "failure_reason": None,
+            }
+        return {
+            "target_client_id": best_stale["client_id"] if best_stale else None,
+            "requested_client_id": None,
+            "client_alive": False,
+            "last_seen_ms": best_stale["last_seen_ms"] if best_stale else None,
+            "sse_subscribers": sse_subs,
+            "fallback_used": False,
+            "failure_reason": "target_client_stale" if best_stale else "no_active_client",
+        }
 
     def _dispatch_stage_eval(
         conn: sqlite3.Connection,
@@ -3129,10 +3226,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         client_id: str | None = None,
         *,
         readonly: bool | None = None,
-    ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any] | None, eval_safety.EvalSafetyVerdict]:
-        """向 sandbox='allow-scripts' 舞台 iframe 派发 stage.eval：
+    ) -> tuple[dict[str, Any], dict[str, Any] | None, dict[str, Any] | None, dict[str, Any], eval_safety.EvalSafetyVerdict]:
+        """向 sandbox='allow-scripts' 舞台 iframe 派发 stage.eval（融合 #987 只读零污染校验与 #989 活跃 tab 路由/快退）：
         - 严格只读查询（通过 eval_safety.classify_eval_code）：绝不触发 tainted_by_ai、不广播污点角标；
         - 声明 readonly=True 但含写操作：HTTP 422 拒绝（防绕过安全阀）；
+        - 无活跃端：0ms 快速失败，绝不拖垮实时语音；
         - 真正写操作/改画：触发默认清零安全阀，并广播儿童友好温和角标「波波魔法改题中 · 自由玩耍模式」。
         """
         try:
@@ -3162,7 +3260,33 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 now_ts=now_ts,
             )
         req_id = app.state.bridge.new_request_id("eval")
-        target = _resolve_active_client(pid, client_id, now_ts)
+        routing = _resolve_eval_target(pid, client_id, now_ts)
+        target = routing["target_client_id"]
+        if not routing["client_alive"]:
+            reason = routing["failure_reason"] or "no_active_client"
+            rec = app.state.bridge.register_eval(
+                pid,
+                req_id,
+                len(code),
+                target,
+                status="failed",
+                ok=False,
+                error=f"fast_fail:{reason}",
+                completed_at=now_ts,
+            )
+            rec["readonly"] = verdict.is_readonly
+            log.warning(
+                "frontend.eval.fast_fail profile=%s req=%s target=%s requested=%s reason=%s last_seen_ms=%s sse_subs=%s readonly=%s",
+                pid,
+                req_id,
+                target,
+                client_id,
+                reason,
+                routing["last_seen_ms"],
+                routing["sse_subscribers"],
+                verdict.is_readonly,
+            )
+            return rec, None, sess, routing, verdict
         cmd: dict[str, Any] = {
             "op": "stage.eval",
             "request_id": req_id,
@@ -3189,43 +3313,51 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         rec = app.state.bridge.register_eval(pid, req_id, len(code), target)
         rec["readonly"] = verdict.is_readonly
         log.info(
-            "frontend.eval.request profile=%s req=%s code_len=%s target=%s readonly=%s tainted=%s",
+            "frontend.eval.request profile=%s req=%s code_len=%s target=%s fallback=%s last_seen_ms=%s sse_subs=%s readonly=%s tainted=%s",
             pid,
             req_id,
             len(code),
             target,
+            routing["fallback_used"],
+            routing["last_seen_ms"],
+            routing["sse_subscribers"],
             verdict.is_readonly,
             not verdict.is_readonly,
         )
-        return rec, ev, sess, verdict
+        return rec, ev, sess, routing, verdict
 
     async def _await_eval_result(pid: int, req_id: str, wait_ms: int) -> dict[str, Any] | None:
-        if wait_ms <= 0:
-            return app.state.bridge.get_eval_result(pid, req_id)
-        deadline = time.monotonic() + (min(int(wait_ms), 5000) / 1000.0)
-        while True:
-            cur = app.state.bridge.get_eval_result(pid, req_id)
-            if cur is not None and cur.get("status") == "done":
-                return cur
-            if time.monotonic() >= deadline:
-                return cur
-            await asyncio.sleep(0.05)
+        cur = app.state.bridge.get_eval_result(pid, req_id)
+        if wait_ms <= 0 or (cur is not None and cur.get("status") in ("done", "failed")):
+            return cur
+        loop = asyncio.get_running_loop()
+        waiter = app.state.bridge.subscribe_eval_waiter(pid, req_id, loop)
+        try:
+            await asyncio.wait_for(waiter.wait(), timeout=min(int(wait_ms), 5000) / 1000.0)
+        except asyncio.TimeoutError:
+            pass
+        finally:
+            app.state.bridge.unsubscribe_eval_waiter(pid, req_id, waiter)
+        return app.state.bridge.get_eval_result(pid, req_id)
 
     async def _await_interact_result(pid: int, req_id: str, wait_ms: int) -> dict[str, Any] | None:
-        if wait_ms <= 0:
-            return app.state.bridge.get_interact_result(pid, req_id)
-        deadline = time.monotonic() + (min(int(wait_ms), 5000) / 1000.0)
-        while True:
-            cur = app.state.bridge.get_interact_result(pid, req_id)
-            if cur is not None and cur.get("status") == "done":
-                return cur
-            if time.monotonic() >= deadline:
-                return cur
-            await asyncio.sleep(0.05)
+        cur = app.state.bridge.get_interact_result(pid, req_id)
+        if wait_ms <= 0 or (cur is not None and cur.get("status") in ("done", "failed")):
+            return cur
+        loop = asyncio.get_running_loop()
+        waiter = app.state.bridge.subscribe_interact_waiter(pid, req_id, loop)
+        try:
+            await asyncio.wait_for(waiter.wait(), timeout=min(int(wait_ms), 5000) / 1000.0)
+        except asyncio.TimeoutError:
+            pass
+        finally:
+            app.state.bridge.unsubscribe_interact_waiter(pid, req_id, waiter)
+        return app.state.bridge.get_interact_result(pid, req_id)
 
     @app.post("/api/agent/stage/interact", tags=["agent"])
     async def agent_stage_interact(body: AgentStageInteractBody, owner: Owner, conn: Db):
         """纯语音游玩一等公民语义点击接口（目标 #987）：按 action_id / label / query / index 精准触发页面真实按钮点击，绝不污染计分（tainted_by_ai=false）。"""
+        t0 = time.monotonic()
         row = resolve_agent_profile(conn, owner, body.profile_id)
         pid = row["id"]
         action_id = (body.action_id or "").strip() or None
@@ -3242,7 +3374,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             )
         now_ts = app.state.clock().timestamp()
         req_id = app.state.bridge.new_request_id("act")
-        target = _resolve_active_client(pid, body.client_id, now_ts)
+        routing = _resolve_eval_target(pid, body.client_id, now_ts)
+        target = routing["target_client_id"]
         cmd: dict[str, Any] = {
             "op": "stage.interact",
             "request_id": req_id,
@@ -3263,7 +3396,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             target_client_id=target,
         )
         log.info(
-            "stage.interact.request profile=%s req=%s action_id=%s label=%s query=%s index=%s target=%s",
+            "stage.interact.request profile=%s req=%s action_id=%s label=%s query=%s index=%s target=%s client_alive=%s fallback=%s",
             pid,
             req_id,
             action_id,
@@ -3271,8 +3404,14 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             query,
             body.index,
             target,
+            routing["client_alive"],
+            routing["fallback_used"],
         )
-        final_rec = await _await_interact_result(pid, req_id, body.wait_ms) or rec
+        if routing["client_alive"] and body.wait_ms > 0:
+            final_rec = await _await_interact_result(pid, req_id, body.wait_ms) or rec
+        else:
+            final_rec = rec
+        elapsed_ms = max(0, int(round((time.monotonic() - t0) * 1000)))
         done = final_rec.get("status") == "done"
         ack = bool(done and final_rec.get("ok") is True and final_rec.get("matched") is True)
         raw_sess = star_policy.get_active_session(conn, pid)
@@ -3280,9 +3419,12 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         return {
             **final_rec,
             "profile_id": pid,
-            "event_id": ev["id"],
+            "event_id": ev["id"] if ev else None,
             "ack": ack,
-            "timed_out": not done and body.wait_ms > 0,
+            "timed_out": bool(routing["client_alive"] and not done and body.wait_ms > 0),
+            "client_alive": routing["client_alive"],
+            "fallback_used": routing["fallback_used"],
+            "elapsed_ms": elapsed_ms,
             "tainted_by_ai": bool(sess["tainted_by_ai"]) if sess else False,
             "game_session": sess,
         }
@@ -3303,42 +3445,91 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         ack = bool(rec.get("status") == "done" and rec.get("ok") is True and rec.get("matched") is True)
         return {**rec, "profile_id": pid, "ack": ack}
 
-    @app.post("/api/agent/frontend/eval", tags=["agent"])
+    @app.post("/api/agent/frontend/eval", tags=["agent"], deprecated=True)
     async def agent_frontend_eval(body: AgentFrontendEvalBody, owner: Owner, conn: Db):
-        """免路径参数沙箱看/改 HTML 与 JS 接口：自动区分只读探查（绝不污染计分）与写操作改画（温和角标+默认清零安全阀）。"""
+        """[Deprecated · 兼容保留] 后端队列式沙箱 JS 执行接口；自动区分只读探查（绝不污染计分）与写操作改画（温和角标+默认清零安全阀）。站点助手请优先用 get_stage_state / click_stage_action / site_agent_control(action='stage_eval')。"""
+        t0 = time.monotonic()
         row = resolve_agent_profile(conn, owner, body.profile_id)
         pid = row["id"]
-        rec, ev, sess, verdict = _dispatch_stage_eval(conn, pid, body.code, body.client_id, readonly=body.readonly)
-        final_rec = await _await_eval_result(pid, rec["request_id"], body.wait_ms) or rec
-        done = final_rec.get("status") == "done"
+        rec, ev, sess, routing, verdict = _dispatch_stage_eval(
+            conn,
+            pid,
+            body.code,
+            body.client_id,
+            readonly=body.readonly,
+        )
+        if routing["client_alive"]:
+            final_rec = await _await_eval_result(pid, rec["request_id"], body.wait_ms) or rec
+        else:
+            final_rec = rec
+        elapsed_ms = max(0, int(round((time.monotonic() - t0) * 1000)))
+        status = final_rec.get("status")
+        done = status == "done"
         ack = bool(done and final_rec.get("ok") is True)
+        timed_out = bool(routing["client_alive"] and not done and status != "failed" and body.wait_ms > 0)
+        failure_reason = routing["failure_reason"]
+        if not failure_reason:
+            if timed_out:
+                failure_reason = "eval_timeout"
+            elif done and final_rec.get("ok") is False:
+                err_txt = str(final_rec.get("error") or "")
+                failure_reason = "sandbox_unavailable" if "沙箱" in err_txt else "eval_error"
+        if timed_out:
+            log.warning(
+                "frontend.eval.timeout profile=%s req=%s target=%s elapsed_ms=%s wait_ms=%s last_seen_ms=%s sse_subs=%s fallback=%s",
+                pid,
+                rec["request_id"],
+                routing["target_client_id"],
+                elapsed_ms,
+                body.wait_ms,
+                routing["last_seen_ms"],
+                routing["sse_subscribers"],
+                routing["fallback_used"],
+            )
         raw_latest = star_policy.get_active_session(conn, pid)
         latest_sess = star_policy._session_dict(raw_latest) if raw_latest is not None else sess
-        return {
+        out: dict[str, Any] = {
             **final_rec,
             "profile_id": pid,
-            "event_id": ev["id"],
+            "event_id": ev["id"] if ev else None,
             "ack": ack,
             "readonly": verdict.is_readonly,
-            "timed_out": not done and body.wait_ms > 0,
+            "timed_out": timed_out,
+            "client_alive": routing["client_alive"],
+            "last_seen_ms": routing["last_seen_ms"],
+            "sse_subscribers": routing["sse_subscribers"],
+            "fallback_used": routing["fallback_used"],
+            "failure_reason": failure_reason,
+            "elapsed_ms": elapsed_ms,
+            "deprecated": True,
+            "recommended_channel": "site_agent_control(kind='action', action='stage_eval')",
             "game_session": latest_sess,
         }
+        if routing["fallback_used"] and routing["requested_client_id"]:
+            out["requested_client_id"] = routing["requested_client_id"]
+        return out
 
-    @app.get("/api/agent/frontend/eval", tags=["agent"])
+    @app.get("/api/agent/frontend/eval", tags=["agent"], deprecated=True)
     def agent_get_frontend_eval(
         owner: Owner,
         conn: Db,
         request_id: str = Query(min_length=1, max_length=64),
         profile_id: int | None = Query(default=None),
     ):
-        """免路径参数查询沙箱 JS 注入执行结果与 ack 状态。"""
+        """[Deprecated · 兼容保留] 免路径参数查询沙箱 JS 注入执行结果与 ack 状态。"""
         row = resolve_agent_profile(conn, owner, profile_id)
         pid = row["id"]
         rec = app.state.bridge.get_eval_result(pid, request_id)
         if rec is None:
             raise HTTPException(404, "执行记录不存在")
         ack = bool(rec.get("status") == "done" and rec.get("ok") is True)
-        return {**rec, "profile_id": pid, "ack": ack}
+        return {
+            **rec,
+            "profile_id": pid,
+            "ack": ack,
+            "deprecated": True,
+            "recommended_channel": "site_agent_control(kind='action', action='stage_eval')",
+        }
 
     @app.get("/api/profiles/{pid}/stage/state", tags=["stage"])
     def stage_state(pid: int, owner: Owner, conn: Db):
@@ -3564,18 +3755,38 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     @app.post("/api/profiles/{pid}/frontend/eval", tags=["agent-bridge"])
     async def request_stage_eval(pid: int, body: StageEvalRequestBody, owner: Owner, conn: Db):
         """Agent 向模板沙箱（sandbox='allow-scripts' iframe）执行只读查询或写操作改画；仅写操作触发默认清零安全阀。"""
+        t0 = time.monotonic()
         own_profile(conn, owner, pid)
-        rec, ev, sess, verdict = _dispatch_stage_eval(conn, pid, body.code, body.client_id, readonly=body.readonly)
-        final_rec = await _await_eval_result(pid, rec["request_id"], body.wait_ms) if body.wait_ms > 0 else rec
-        final_rec = final_rec or rec
-        done = final_rec.get("status") == "done"
+        rec, ev, sess, routing, verdict = _dispatch_stage_eval(
+            conn,
+            pid,
+            body.code,
+            body.client_id,
+            readonly=body.readonly,
+        )
+        if routing["client_alive"] and body.wait_ms > 0:
+            final_rec = await _await_eval_result(pid, rec["request_id"], body.wait_ms) or rec
+        else:
+            final_rec = rec
+        elapsed_ms = max(0, int(round((time.monotonic() - t0) * 1000)))
+        status = final_rec.get("status")
+        done = status == "done"
+        timed_out = bool(routing["client_alive"] and not done and status != "failed" and body.wait_ms > 0)
+        failure_reason = routing["failure_reason"] or ("eval_timeout" if timed_out else None)
         raw_latest = star_policy.get_active_session(conn, pid)
         latest_sess = star_policy._session_dict(raw_latest) if raw_latest is not None else sess
         return {
             **final_rec,
-            "event_id": ev["id"],
+            "event_id": ev["id"] if ev else None,
             "ack": bool(done and final_rec.get("ok") is True),
             "readonly": verdict.is_readonly,
+            "timed_out": timed_out,
+            "client_alive": routing["client_alive"],
+            "last_seen_ms": routing["last_seen_ms"],
+            "sse_subscribers": routing["sse_subscribers"],
+            "fallback_used": routing["fallback_used"],
+            "failure_reason": failure_reason,
+            "elapsed_ms": elapsed_ms,
             "game_session": latest_sess,
         }
 

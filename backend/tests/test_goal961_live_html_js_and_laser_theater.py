@@ -37,8 +37,6 @@ def test_site_json_live_edit_apis_open_and_platform_contract_valid(tmp_path: Pat
     api_map = {a["name"]: a for a in site["api"]}
 
     required_open = (
-        "frontend_eval",
-        "get_frontend_eval",
         "stage_command",
         "remix_lesson",
         "push_stage_command",
@@ -56,10 +54,9 @@ def test_site_json_live_edit_apis_open_and_platform_contract_valid(tmp_path: Pat
         assert isinstance(entry.get("input_schema"), dict)
         assert len(json.dumps(entry["input_schema"], ensure_ascii=False)) <= 4096
 
-    assert api_map["frontend_eval"]["path"] == "/api/agent/frontend/eval"
-    assert api_map["frontend_eval"]["method"] == "POST"
-    assert api_map["get_frontend_eval"]["path"] == "/api/agent/frontend/eval"
-    assert api_map["get_frontend_eval"]["method"] == "GET"
+    # 目标 #989：已摘除与平台直连通道重叠的慢速后端队列接口 frontend_eval / get_frontend_eval
+    assert "frontend_eval" not in api_map
+    assert "get_frontend_eval" not in api_map
 
     # 默认 full 打包（safe_api_only=True）必须保留上述所有免审批接口
     manifest = build_manifest(image=TEST_IMAGE, mode="full")
@@ -69,11 +66,13 @@ def test_site_json_live_edit_apis_open_and_platform_contract_valid(tmp_path: Pat
         assert built_map[name]["needs_approval"] is False
         assert built_map[name]["summary"]
         assert "input_schema" in built_map[name]
+    assert "frontend_eval" not in built_map
+    assert "get_frontend_eval" not in built_map
 
     zpath = write_zip(manifest, tmp_path / "site-961.zip")
     rep = verify_zip_bundle(zpath)
     assert rep["ok"] is True, rep
-    assert rep["api_count"] >= 21
+    assert rep["api_count"] >= 19
 
 
 def test_system_prompt_has_live_html_js_guide_ack_rule_and_no_publish_redline():
@@ -86,8 +85,9 @@ def test_system_prompt_has_live_html_js_guide_ack_rule_and_no_publish_redline():
 
     required_tokens = (
         "【核心能力·现场看和改 HTML/JS 与游戏内容】",
-        "frontend_eval",
-        "get_frontend_eval",
+        "site_agent_get_state",
+        "site_agent_inject_js",
+        "site_agent_control(kind='action',action='stage_eval'",
         "stage_eval",
         "stage_command",
         "remix_lesson",
@@ -107,12 +107,14 @@ def test_system_prompt_has_live_html_js_guide_ack_rule_and_no_publish_redline():
     )
     for tok in required_tokens:
         assert tok in SITE_AGENT_SYSTEM_PROMPT, f"system_prompt 缺失关键指引或红线: {tok}"
+    assert "api='frontend_eval'" not in SITE_AGENT_SYSTEM_PROMPT
+    assert "get_frontend_eval" not in SITE_AGENT_SYSTEM_PROMPT
 
     # state_summary_hint 也同步包含核心改画提示且 <= 500 字
     hint = site["agent"]["state_summary_hint"]
     assert hint == site["site_agent"]["state_summary_hint"]
     assert len(hint) <= 500
-    for htok in ("frontend_eval", "stage_command", "remix_lesson", "publish_site"):
+    for htok in ("stage_eval", "site_agent_inject_js", "stage_command", "remix_lesson", "publish_site"):
         assert htok in hint, f"state_summary_hint 缺失 {htok}"
 
 
@@ -248,17 +250,24 @@ def test_ai_theater_laser_cannon_schema_template_and_w04_course():
 
 
 def test_validate_release_manifest_blocks_regression_if_live_edit_apis_missing():
-    """反向验证：若发布清单丢失 frontend_eval 或 stage_command 被 needs_approval=true 阻塞，守卫必须明确拒绝。"""
+    """反向验证：若发布清单重新暴露已废弃的 frontend_eval、或丢失 stage_command / 被 needs_approval=true 阻塞，守卫必须明确拒绝。"""
     manifest = build_manifest(image=TEST_IMAGE, mode="full")
     assert validate_release_manifest(manifest) == []
 
-    # 变异：删除 frontend_eval
+    # 变异 1：重新塞回已废弃的重叠队列接口 frontend_eval（必须被守卫阻断）
     broken = json.loads(json.dumps(manifest))
-    broken["api"] = [a for a in broken["api"] if a["name"] != "frontend_eval"]
+    broken["api"].append({
+        "name": "frontend_eval",
+        "method": "POST",
+        "path": "/api/agent/frontend/eval",
+        "summary": "deprecated",
+        "needs_approval": False,
+        "input_schema": {"type": "object"},
+    })
     errs = validate_release_manifest(broken)
     assert any("frontend_eval" in e for e in errs), errs
 
-    # 变异：把 stage_command 改回 needs_approval=True
+    # 变异 2：把 stage_command 改回 needs_approval=True
     broken2 = json.loads(json.dumps(manifest))
     for a in broken2["api"]:
         if a["name"] == "stage_command":

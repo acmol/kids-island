@@ -1565,6 +1565,7 @@ function setupStageAndSubtitles() {
     getInteractiveActions: () => state.stageActions,
     getStageContext: () => state.stageContext,
     stageViewEl: dom.stageView,
+    clientId: state.clientId,
     onIdleTriggered: () => { if (!state.sseConnected) pollStageEvents(); },
   });
   state.voice = new VoiceCompanion({
@@ -2080,12 +2081,14 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     return;
   }
   if (cmd.op === "stage.interact") {
-    if (cmd.target_client_id && cmd.target_client_id !== state.clientId) return;
+    const interactTarget = cmd.target_client_id || targetClientId;
+    if (interactTarget && interactTarget !== state.clientId) return;
     import("./js/voice-stage-bridge.js").then((m) => m.dispatchStageInteractCommand(cmd, { state, dom, pendingInteractWaiters, restartCleanChallenge, showWelcomeCompanion, openLessonDrawer })).catch(() => {});
     return;
   }
   if (cmd.op === "stage.eval") {
-    if (cmd.target_client_id && cmd.target_client_id !== state.clientId) return;
+    const evalTarget = cmd.target_client_id || targetClientId;
+    if (evalTarget && evalTarget !== state.clientId) return;
     import("./js/voice-stage-bridge.js").then((m) => m.dispatchStageEvalCommand(cmd, { state, renderStageTaintBadge })).catch(() => {});
     return;
   }
@@ -2368,6 +2371,7 @@ function handleStageEvent(name, data) {
     }
   } else if (name === "stage.ready") {
     document.body.dataset.stageReady = "1";
+    if (state.stage && typeof state.stage.markIframeReady === "function") state.stage.markIframeReady();
     const muted = isVoiceCallSuppressing();
     if (state.stage && state.voiceCall) {
       const vr = state.voiceRouter ? state.voiceRouter.getState() : null;

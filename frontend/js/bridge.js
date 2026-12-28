@@ -32,6 +32,8 @@ export class StateBridgeClient {
     getVoiceRouteSnapshot,
     getGameFinishSnapshot,
     getPageContext,
+    getInteractiveActions,
+    getStageContext,
     stageViewEl,
     onIdleTriggered,
     clientId = null,
@@ -51,6 +53,8 @@ export class StateBridgeClient {
     this.getVoiceRouteSnapshot = getVoiceRouteSnapshot || null;
     this.getGameFinishSnapshot = getGameFinishSnapshot || (() => ({}));
     this.getPageContext = typeof getPageContext === "function" ? getPageContext : null;
+    this.getInteractiveActions = getInteractiveActions || null;
+    this.getStageContext = getStageContext || null;
     this.stageViewEl = stageViewEl;
     this.onIdleTriggered = onIdleTriggered || (() => {});
     this.syncIntervalMs = syncIntervalMs;
@@ -179,6 +183,12 @@ export class StateBridgeClient {
       ...(this.getVoiceRouteSnapshot ? { voice_route: this.getVoiceRouteSnapshot() } : {}),
       ...(this.getGameFinishSnapshot ? this.getGameFinishSnapshot() : {}),
     };
+    if (snap.open_layer !== "parent_private") {
+      const a = this.getInteractiveActions ? this.getInteractiveActions() : null;
+      if (Array.isArray(a) && a.length) snap.interactive_actions = a.slice(0, 20);
+      const c = this.getStageContext ? this.getStageContext() : null;
+      if (c && typeof c === "object") snap.stage_context = c;
+    }
     return snap;
   }
 

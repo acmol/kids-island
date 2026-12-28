@@ -82,14 +82,8 @@ function makeStageNonce() {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }
 
-let _bootModPromise = null;
-function loadStageBootstrap() {
-  if (!_bootModPromise) _bootModPromise = import("./stage-bootstrap.js");
-  return _bootModPromise;
-}
-
-export function buildTemplateDocument(html, args, fontUri = null, voiceMuted = false, stageNonce = "", bootstrapFn = null) {
-  const snippet = typeof bootstrapFn === "function" ? bootstrapFn(args, fontUri, voiceMuted, stageNonce) : "";
+export function buildTemplateDocument(html, args, fontUri = null, voiceMuted = false, stageNonce = "", headSnippet = "") {
+  const snippet = typeof headSnippet === "string" ? headSnippet : "";
   if (typeof html !== "string") html = "";
   // 沙箱 srcdoc iframe 运行在 opaque origin 'null' 下：无论内联字体是否成功，均移除指向远程 /fonts/ 的 @font-face，
   // 杜绝上游代理剥离 CORS 头时产生控制台 CORS 报错（内联成功则走 data:font/woff2，失败则平滑回退系统圆体）。
@@ -233,8 +227,10 @@ export class StageManager {
     if (token !== this.token) return;
     // 测试环境站点代理会剥离字体的 CORS 头，沙箱 iframe（opaque origin）直接取 /fonts 会被拦；
     // 因此把中文字体作为 data URI 注入 srcdoc（CSP font-src 允许 data:），离线也可用。
-    const [fontUri, bootMod] = await Promise.all([embeddedFontUri(), loadStageBootstrap()]);
+    const [fontUri, vbMod] = await Promise.all([embeddedFontUri(), import("./voice-stage-bridge.js").catch(() => null)]);
     if (token !== this.token) return;
+    const stageNonce = makeStageNonce();
+    const headSnippet = vbMod && vbMod.buildSandboxHeadSnippet ? vbMod.buildSandboxHeadSnippet(args, fontUri, this.voiceMuted, stageNonce) : "";
     const iframe = document.createElement("iframe");
     iframe.className = "stage-frame";
     iframe.setAttribute("sandbox", "allow-scripts");
@@ -243,10 +239,9 @@ export class StageManager {
     iframe.setAttribute("allow", allowMic ? "autoplay; microphone" : "autoplay");
     iframe.setAttribute("title", meta.title || (kind === "template" ? "互动小游戏" : "互动小舞台"));
     iframe.setAttribute("data-testid", "stage-iframe");
-    const stageNonce = makeStageNonce();
     iframe.dataset.kind = kind;
     iframe.dataset.template = cmd.template || "";
-    iframe.srcdoc = buildTemplateDocument(html, args, fontUri, this.voiceMuted, stageNonce, bootMod && bootMod.bridgeBootstrap);
+    iframe.srcdoc = buildTemplateDocument(html, args, fontUri, this.voiceMuted, stageNonce, headSnippet);
     this.iframe = iframe;
     this.iframeReady = false;
     this.stageNonce = stageNonce;
@@ -266,15 +261,9 @@ export class StageManager {
 
   _flushPendingEvals() {
     if (!this.iframe || !this.iframe.contentWindow || !this._pendingEvals.length) return;
-    const queued = this._pendingEvals.splice(0);
-    for (const item of queued) {
+    for (const item of this._pendingEvals.splice(0)) {
       try {
-        this.iframe.contentWindow.postMessage({
-          source: "kids-island-parent",
-          type: "kids-island:eval",
-          request_id: item.requestId,
-          code: item.code,
-        }, "*");
+        this.iframe.contentWindow.postMessage({ source: "kids-island-parent", type: "kids-island:eval", request_id: item.requestId, code: item.code, readonly: !!item.readonly }, "*");
       } catch (e) { /* ignore */ }
     }
   }
@@ -452,31 +441,24 @@ export class StageManager {
     if (this.bobo) this.bobo.react(state, ms);
   }
 
-  evalInSandbox(requestId, code) {
+  evalInSandbox(requestId, code, readonly = false) {
     const kind = this.current ? this.current.kind : "";
     const isFrameKind = kind === "template" || kind === "html";
     if (!this.iframe || !this.iframe.contentWindow) {
       if (isFrameKind) {
-        this._pendingEvals.push({ requestId: String(requestId || ""), code: String(code || "") });
+        this._pendingEvals.push({ requestId: String(requestId || ""), code: String(code || ""), readonly: !!readonly });
         return { sent: true, queued: true };
       }
       return { sent: false, error: "当前舞台不是模板隔离沙箱，拒绝在主窗口执行 JS" };
     }
     if (!this.iframeReady) {
-      this._pendingEvals.push({ requestId: String(requestId || ""), code: String(code || "") });
+      this._pendingEvals.push({ requestId: String(requestId || ""), code: String(code || ""), readonly: !!readonly });
       return { sent: true, queued: true };
     }
     try {
-      this.iframe.contentWindow.postMessage({
-        source: "kids-island-parent",
-        type: "kids-island:eval",
-        request_id: String(requestId || ""),
-        code: String(code || ""),
-      }, "*");
+      this.iframe.contentWindow.postMessage({ source: "kids-island-parent", type: "kids-island:eval", request_id: String(requestId || ""), code: String(code || ""), readonly: !!readonly }, "*");
       return { sent: true };
-    } catch (e) {
-      return { sent: false, error: String((e && e.message) || e) };
-    }
+    } catch (e) { return { sent: false, error: String((e && e.message) || e) }; }
   }
 
   requestHtmlSummary() {

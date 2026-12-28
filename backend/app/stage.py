@@ -26,6 +26,7 @@ class StageShow(BaseModel):
     domain: str | None = None
     pack_id: str | None = None
     meta: dict[str, Any] | None = None
+    game_session_id: str | None = Field(default=None, max_length=80)
 
     @model_validator(mode="after")
     def _check(self) -> "StageShow":
@@ -55,6 +56,17 @@ class StageEval(BaseModel):
     op: Literal["stage.eval"]
     request_id: str = Field(min_length=1, max_length=64)
     code: str = Field(min_length=1, max_length=16000)
+    readonly: bool | None = None
+    target_client_id: str | None = Field(default=None, max_length=80)
+
+
+class StageInteract(BaseModel):
+    op: Literal["stage.interact"]
+    request_id: str = Field(min_length=1, max_length=64)
+    action_id: str | None = Field(default=None, max_length=120)
+    label: str | None = Field(default=None, max_length=120)
+    query: str | None = Field(default=None, max_length=120)
+    index: int | None = Field(default=None, ge=1, le=50)
     target_client_id: str | None = Field(default=None, max_length=80)
 
 
@@ -90,7 +102,7 @@ class StageDemoMode(BaseModel):
 
 
 Command = Annotated[
-    Union[StageShow, SubtitleSpeak, StageAct, StageEval, StageCapture, StarsSync, StageDemoMode],
+    Union[StageShow, SubtitleSpeak, StageAct, StageEval, StageInteract, StageCapture, StarsSync, StageDemoMode],
     Field(discriminator="op"),
 ]
 command_adapter: TypeAdapter = TypeAdapter(Command)

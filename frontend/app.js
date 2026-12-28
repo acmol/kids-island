@@ -133,7 +133,6 @@ const dom = {
   restCountdown: $("rest-countdown"),
   restContinue: $("rest-continue"),
   restGoHome: $("rest-go-home"),
-  restText: $("rest-text"),
   rewardPop: $("reward-pop"),
   rewardPopupStars: $("reward-pop-stars"),
   rewardPopTitle: $("reward-pop-title"),
@@ -3008,80 +3007,58 @@ function openParentEntry() { ensureSecondaryPanels().then((p) => p.openParentEnt
 function submitParentAnswer() { ensureSecondaryPanels().then((p) => p.submitParentAnswer()).catch(() => {}); }
 function loadParentReport() { ensureSecondaryPanels().then((p) => p.loadParentReport()).catch(() => {}); }
 
-/* ---------- 护眼计时与休息界面（冷启动不拦门 + 活跃门控 + 多Tab互斥 + 温和可继续） ---------- */
-function markPlaytimeActivity() {
-  state.playtimeLastActiveAt = Date.now();
-  state.playtimeIdlePaused = false;
+/* ---------- 护眼计时与懒加载休息层（冷启动不拦门 + 活跃门控 + 多Tab互斥） ---------- */
+let _restModPromise = null;
+function ensureRestMod() {
+  if (!_restModPromise) {
+    _restModPromise = import("/js/eyecare-rest.js").then((m) => m.createEyecareRest({
+      state, dom, BoboView, closeAllLayers, showWelcomeCompanion, updatePlaytimeState,
+      markPlaytimeActivity, isVoiceCallSuppressing, toast,
+    })).catch((e) => { _restModPromise = null; throw e; });
+  }
+  return _restModPromise;
 }
 
-function playtimeLeaseKey() {
-  return `kids_island_pt_lease_${state.profile ? state.profile.id : "0"}`;
-}
+function markPlaytimeActivity() { state.playtimeLastActiveAt = Date.now(); state.playtimeIdlePaused = false; }
 
 function claimPlaytimeLease() {
-  if (typeof localStorage === "undefined" || !state.profile) {
-    state.playtimeLeaseOwner = true;
-    return true;
-  }
-  const now = Date.now();
-  const key = playtimeLeaseKey();
+  if (typeof localStorage === "undefined" || !state.profile) return (state.playtimeLeaseOwner = true);
+  const now = Date.now(), key = `kids_island_pt_lease_${state.profile.id}`;
   try {
-    const raw = localStorage.getItem(key);
-    if (raw) {
-      const cur = JSON.parse(raw);
-      if (cur && cur.tab && cur.tab !== state.clientId && Number(cur.exp) > now) {
-        state.playtimeLeaseOwner = false;
-        return false;
-      }
-    }
+    const cur = JSON.parse(localStorage.getItem(key) || "null");
+    if (cur && cur.tab && cur.tab !== state.clientId && Number(cur.exp) > now) return (state.playtimeLeaseOwner = false);
     localStorage.setItem(key, JSON.stringify({ tab: state.clientId, exp: now + 8000 }));
-    state.playtimeLeaseOwner = true;
-    return true;
-  } catch (e) {
-    state.playtimeLeaseOwner = true;
-    return true;
-  }
+  } catch (e) { /* ignore */ }
+  return (state.playtimeLeaseOwner = true);
 }
 
 function releasePlaytimeLease() {
-  if (typeof localStorage === "undefined" || !state.profile) return;
-  const key = playtimeLeaseKey();
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw) {
-      const cur = JSON.parse(raw);
+  if (typeof localStorage !== "undefined" && state.profile) {
+    const key = `kids_island_pt_lease_${state.profile.id}`;
+    try {
+      const cur = JSON.parse(localStorage.getItem(key) || "null");
       if (cur && cur.tab === state.clientId) localStorage.removeItem(key);
-    }
-  } catch (e) { /* ignore */ }
+    } catch (e) { /* ignore */ }
+  }
   state.playtimeLeaseOwner = false;
 }
 
 function isPlaytimeActiveNow() {
   if (state.authExpired || !state.ready || state.restOpen || document.visibilityState !== "visible") return false;
   const stg = state.stage ? state.stage.getState() : null;
-  if ((stg && stg.videoPlaying) || isVoiceCallSuppressing()) {
-    state.playtimeIdlePaused = false;
-    return true;
-  }
-  if (Date.now() - state.playtimeLastActiveAt > state.playtimeIdleTimeoutMs) {
-    state.playtimeIdlePaused = true;
-    return false;
-  }
-  state.playtimeIdlePaused = false;
-  return true;
+  if ((stg && stg.videoPlaying) || isVoiceCallSuppressing()) return !(state.playtimeIdlePaused = false);
+  if (Date.now() - state.playtimeLastActiveAt > state.playtimeIdleTimeoutMs) return !(state.playtimeIdlePaused = true);
+  return !(state.playtimeIdlePaused = false);
 }
 
 function updatePlaytimeState(st) {
   if (!st) return;
   const prevDay = state.playtime && state.playtime.day;
-  const nextDay = st.day;
-  if (prevDay && nextDay && prevDay !== nextDay) {
+  if (prevDay && st.day && prevDay !== st.day) {
     state.restShown = false;
     state.playAccum = 0;
     state.playtimeSessionActiveSec = 0;
-    if (state.restOpen && !st.reached) {
-      closeRestScreen({ silent: true });
-    }
+    if (state.restOpen && !st.reached) closeRestScreen({ silent: true });
   }
   state.playtime = { ...state.playtime, ...st };
 }
@@ -3096,9 +3073,7 @@ async function syncPlaytimeAndProfile() {
     ]);
     updatePlaytimeState(st);
     return st;
-  } catch (e) {
-    return null;
-  }
+  } catch (e) { return null; }
 }
 
 async function sendPlaytime(seconds = 5) {
@@ -3114,22 +3089,17 @@ async function sendPlaytime(seconds = 5) {
     });
     updatePlaytimeState(st);
     if (!state.sseConnected && st && Array.isArray(st.event_ids) && st.event_ids.length) pollStageEvents();
-    const eyecareOn = !state.profile || state.profile.eyecare_enabled !== false;
-    if (eyecareOn && st) {
-      const crossedLimit = !!(st.just_reached || (!prevReached && st.reached));
-      const continuousReached = !!(st.reached && state.playtimeSessionActiveSec >= state.playtimeContinuousRemindSec);
-      if (crossedLimit || continuousReached) {
+    if ((!state.profile || state.profile.eyecare_enabled !== false) && st) {
+      const crossed = !!(st.just_reached || (!prevReached && st.reached));
+      const cont = !!(st.reached && state.playtimeSessionActiveSec >= state.playtimeContinuousRemindSec);
+      if (crossed || cont) {
         state.playtimeSessionActiveSec = 0;
-        openRestScreen(continuousReached ? "continuous" : "reached");
+        openRestScreen(cont ? "continuous" : "reached");
       }
     }
     return st;
   } catch (e) {
-    if (e && Number(e.status) === 401) {
-      handleAuthExpired({ source: "playtime", url: `/api/profiles/${state.profile.id}/playtime`, status: 401 });
-      return null;
-    }
-    console.warn("[kids-island] playtime heartbeat failed", e && e.message);
+    if (e && Number(e.status) === 401) handleAuthExpired({ source: "playtime", url: `/api/profiles/${state.profile.id}/playtime`, status: 401 });
     return null;
   }
 }
@@ -3141,14 +3111,9 @@ function startPlaytime() {
   state.playtimeBooted = false;
   state.playtimeSessionActiveSec = 0;
   markPlaytimeActivity();
-  state.api.get(`/api/profiles/${state.profile.id}/playtime`).then((st) => {
-    updatePlaytimeState(st);
-  }).catch(() => {}).finally(() => {
-    state.playtimeBooted = true;
-  });
+  state.api.get(`/api/profiles/${state.profile.id}/playtime`).then((st) => updatePlaytimeState(st)).catch(() => {}).finally(() => { state.playtimeBooted = true; });
   state.playTimer = setInterval(() => {
-    if (!state.playtimeBooted || !isPlaytimeActiveNow()) return;
-    if (!claimPlaytimeLease()) return;
+    if (!state.playtimeBooted || !isPlaytimeActiveNow() || !claimPlaytimeLease()) return;
     state.playAccum += 1;
     state.playtimeSessionActiveSec += 1;
     if (state.playAccum >= 5) {
@@ -3163,73 +3128,12 @@ function openRestScreen(reason = "reached") {
   if (state.restOpen) return;
   if (reason !== "force" && state.profile && state.profile.eyecare_enabled === false) return;
   if (state.restShown && reason !== "force" && reason !== "continuous") return;
-  state.restOpen = true;
-  state.restShown = true;
-  if (state.supaiSdk && state.supaiSdk.getState().status === "connected" && isVoiceCallSuppressing() && state.supaiSdk.notifyMajorEvent) {
-    state.supaiSdk.notifyMajorEvent({ eventKind: "eyecare_reached", title: "护眼休息", suggestedSpeech: "已经玩了一会儿啦，让小眼睛休息一下，休息好可以继续玩哦！", allowSilence: true }).catch(() => {});
-  }
-  closeAllLayers();
-  dom.restLayer.hidden = false;
-  if (!state.restBobo || state.restBobo.container !== dom.restBobo) {
-    state.restBobo = new BoboView(dom.restBobo, { outfit: state.selectedOutfit, baseState: "sleepy" });
-  } else {
-    state.restBobo.setOutfit(state.selectedOutfit);
-    state.restBobo.setState("sleepy");
-  }
-  state.restRemaining = 20;
-  dom.restContinue.disabled = false;
-  dom.restContinue.textContent = "继续玩一会儿 (+15分钟)";
-  dom.restCountdown.textContent = `休息倒计时 ${state.restRemaining} 秒`;
-  state.sfx.play("rest");
-  if (state.restTimer) clearInterval(state.restTimer);
-  state.restTimer = setInterval(() => {
-    state.restRemaining -= 1;
-    if (state.restRemaining <= 0) {
-      clearInterval(state.restTimer);
-      state.restTimer = null;
-      dom.restCountdown.textContent = "休息好啦，慢慢睁开眼睛吧";
-      dom.restContinue.textContent = "我休息好啦，继续玩";
-    } else {
-      dom.restCountdown.textContent = `休息倒计时 ${state.restRemaining} 秒`;
-    }
-  }, 1000);
+  ensureRestMod().then((m) => m.openRestScreen(reason)).catch(() => {});
 }
 
-async function continueAfterRest() {
+function closeRestScreen(opts) {
   if (!state.restOpen) return;
-  const needExtend = !!(state.profile && state.playtime && state.playtime.reached);
-  closeRestScreen({ silent: true });
-  state.restShown = false;
-  state.playtimeSessionActiveSec = 0;
-  markPlaytimeActivity();
-  if (needExtend && !state.authExpired) {
-    try {
-      const ext = await state.api.post(`/api/profiles/${state.profile.id}/playtime/extend`, { minutes: 15 });
-      if (ext) updatePlaytimeState(ext);
-      toast("已为你续时 15 分钟，注意保持看屏幕的距离哦～", 2000);
-      return;
-    } catch (e) {
-      console.warn("[kids-island] playtime extend failed", e && e.message);
-    }
-  }
-  toast("欢迎回来，小眼睛休息好啦～", 1600);
-}
-
-function closeRestScreen({ silent = false, goHome = false } = {}) {
-  if (!state.restOpen) return;
-  state.restOpen = false;
-  if (state.restTimer) { clearInterval(state.restTimer); state.restTimer = null; }
-  dom.restLayer.hidden = true;
-  state.restBobo = null;
-  state.playAccum = 0;
-  state.playtimeSessionActiveSec = 0;
-  markPlaytimeActivity();
-  const curStage = state.stage ? state.stage.getState() : null;
-  if (goHome || (curStage && curStage.kind === "companion" && curStage.scene === "sleepy")) {
-    showWelcomeCompanion();
-  }
-  state.sfx.play("tap");
-  if (!silent) toast("欢迎回来，小眼睛休息好啦～", 1600);
+  ensureRestMod().then((m) => m.closeRestScreen(opts)).catch(() => {});
 }
 
 /* ---------- 图层与事件绑定 ---------- */
@@ -3506,8 +3410,6 @@ function bindUi() {
   window.addEventListener("supai:agent-js-injected", (ev) => {
     reportHostJsInjected((ev && ev.detail) || { event: "supai:agent-js-injected" });
   });
-  dom.restContinue.addEventListener("click", () => continueAfterRest());
-  if (dom.restGoHome) dom.restGoHome.addEventListener("click", () => closeRestScreen({ goHome: true }));
   dom.parentAnswer.addEventListener("input", () => {
     dom.parentAnswer.value = dom.parentAnswer.value.replace(/\D/g, "").slice(0, 4);
   });

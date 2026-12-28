@@ -87,3 +87,53 @@
 1. **当前阶段（`#924` 先于 `#922` 合入）**：CI 运行 `python tools/check_experience_quality_guardrails.py`（默认不扩张模式），当前 `master` 保持 6/6 全绿，同时彻底锁死零新增体验债务；
 2. **`#922` 合入瞬间**：随着 6 项修复合入，债表中对应项自动标记为 `RETIRED DEBT`（不误红 CI）；
 3. **收口清零**：删除已清零的基线条目，并将 `.github/workflows/backend-tests.yml` 中的命令切换为 `python tools/check_experience_quality_guardrails.py --strict-no-debt`，永久锁死体验零债务！
+
+---
+
+## 5. 二期复盘：为什么 `#924` 落地 2 天后，v66 活体巡检（`#975`）仍漏出 `#977` 的 5 项缺陷？（目标 `#979`）
+
+> **触发来源**：平台 `repeated_fault_alerts` 告警（同主题 `topic:修复启蒙/发现的` 近 14 天发生第 3 次集中缺陷修复：`#912` → `#922` → `#977`）。  
+> **复盘区间**：`#924`（`5fdd51f`，2026-12-26）→ `#960`/`#962`/`#971`/`#972`（`9b33567`..`f150554`，2026-12-28）→ `#977`（PR `#81` / `859fc23`，2026-12-28）。
+
+### 5.1 `#912 → #922 → #924 → #977` 演进时间线与四类结构性盲区对比
+
+| 阶段 / 目标 | 日期 & Commit | 暴露缺陷 / 护栏覆盖 | 仍留下的结构性盲区 |
+|---|---|---|---|
+| **`#912`（PR `#61`）** | 2026-12-26 `0fb1e98` | 修复字体 CORS、手机顶栏裁切/早点选课、401 轮询风暴（3 项） | 仅修复点状缺陷，尚未抽象全仓守卫 |
+| **`#922`（PR `#65`）** | 2026-12-26 `5f0e2b6` | 修复 25 类游戏深审捕获的 6 项现网体验 Bug（剧透/误提示/字栏裁切/低龄 IPA/实验耦合/Tab 裁切） | 逐项修补回归测试 |
+| **`#924`（PR `#64`）** | 2026-12-26 `5fdd51f` | 落地一期 E1~E6 静态守卫 + `test_goal924_mobile_viewport_guard_e2e.py`（390px 溢出/裁切 + 102 星顶栏） | ①只检越界裁切（`viewport_clip`/`container_clip`），**未检悬浮控件与兄弟按钮的 `boundingBox` 碰撞**；②未检关麦态超长胶囊文案；③未检跨模块多键状态机与模式切换后文案残留；④未检全局浮层 `z-index`/`elementFromPoint` 遮挡与顶栏回首页导航契约 |
+| **`#960/#962/#971/#972`** | 2026-12-28 `9b33567`..`f150554` | 快速迭代主体放大、通关 3 选 1、家长学习方向偏好、关麦停发站点助手 | 新特性各自只测 happy-path，未交叉覆盖“关麦态 × 手机窄屏 × 外部 SDK 浮层 × 进课回首页”组合边界 |
+| **`#977`（PR `#81`）** | 2026-12-28 `859fc23` | v66 活体巡检（`#975`）再次抓出 1 P1 + 4 P2 共 5 项缺陷并修复上线 | 需升级二期自动防复发护栏（`#979`）将 4 类盲区永久锁死在 CI |
+
+### 5.2 `#977` 5 项缺陷引入 Commit 与现有测试漏测精确定位
+
+| 编号 | 缺陷现象（`#975` v66 实测） | 精确引入 Commit 与源码定位 | 为何逃过 `#924` 与 200+ 条 E2E（精确到测试文件与行号） | 归类盲区 |
+|---|---|---|---|---|
+| **P1-2** | 已关麦（`disabled`）态单击 `#btn-call` 停在「准备中（`standby`）」，13.5s 未建连，需点两次才通话 | `f150554`（`#972`，2026-12-28 09:26）叠加历史双键 `6b02246`（`vcall-disabled`）与 `fb07b7e`（`call-enabled`）；`voice-call-client.js` 仅读写单键、`toggle()` 未覆盖 `disabled`、`disconnect('disabled')` 未置 `enabled=false`、`delegated_to_sdk` 不调 `setVoiceEnabled(true)` | `test_goal972_voice_off_stop_assistant_e2e.py:47-60` 未预置 `localStorage` 双键（`call-enabled=0` + `vcall-disabled=1`），`startVoice()` mock 同步返回无异步 `connecting` 过渡态，且从未断言双键一致与 `delegated_to_sdk` 重连路径 | **盲区 ①：跨模块状态双写 / 多键持久化不变量缺失** |
+| **P2-2** | 手机 `390×844` 进入 `w01-science-lab` 时，右下「通话已关·点此重开」胶囊遮挡「刷右下牙」按钮 | `00d68ff`（`#698` `templates_src/kit.js` 写死 9 字关麦文案）+ `58092af`（`#700` `science_lab.src.html`）+ `9b33567`（`#960` 未给非 `phys-mode` 开 `flex-wrap:wrap`） | `test_goal924_mobile_viewport_guard_e2e.py:35,46-119` 虽收录 `w01-science-lab`，但只在非关麦短文案态跑，且 `audit_mobile_frame_390()` 只检 `docOverflowX` 与 `viewport_clip`/`container_clip`（实测旧基线 `ovfX=0, clipped=[]`），**未算兄弟按钮与 `.voice-cue` 的 `boundingBox` 交叠面积**；`test_goal960_*.py:250` 仅测 `phys-g3-thermal-05` | **盲区 ②：壳层/悬浮控件与课程交互元素的双视口几何碰撞盲区** |
+| **P2-3** | 关麦态底部字幕栏仍残留「正在叫醒小助手… / 小助手准备好了 / 正在准备语音…」误导文案 | `d818aef`（`#863` `assistant-status.js` & `app.js` `startAssistantWarmup` 无条件 `markWaking`）+ `ef6c880`（`#847` `platform-tts.js`）在 `f150554`（`#972`）关麦改造后未同步净化 | `test_goal972_voice_off_stop_assistant_e2e.py:258-268` 只断言 `len(subtitle) > 0`（字幕非空），**从未检查 `#assistant-status-label` 与 `#audio-status` 是否残留站点助手语义黑词** | **盲区 ③：多模式切换后的文案/字幕语义一致性盲区** |
+| **P2-4** | 进课后顶栏无清晰「返回首页」入口，点击左上角品牌区无反应 | `fb07b7e`（`#647` `frontend/index.html` 将 `.brand` 写为静态 `<div>`），`#925` 每日三关上线后缺回程交互 | 全部 200+ E2E 通过 `page.reload()` 或直调 `/api/stage/navigate` 切关，**0 条测试模拟“进课 → 点顶栏回首页 → 看到每日三关”核心导航闭环** | **盲区 ④：核心导航入口与全局浮层层级契约缺失** |
+| **P2-5** | 无麦克风错误 toast 与平台 SDK 右下红浮层遮挡家长看板保存状态 | `fb07b7e`（`#647` `.toast` 未设 `pointer-events:none` 与抽屉避让）+ `78adc0b`（`#971` 新增家长偏好保存状态） | `test_goal971_parent_learning_prefs_e2e.py:135-143` 仅检查 `textContent.includes('已保存并生效')`，既未模拟 SDK 高 `z-index` 浮层，也未用 `boundingBox` 与 `document.elementFromPoint()` 校验顶层可见可点 | **盲区 ④：核心导航入口与全局浮层层级契约缺失** |
+
+### 5.3 二期自动化防复发护栏（目标 `#979` · 严格零债务）
+
+1. **静态/结构强门禁（`tools/check_experience_quality_v2_guardrails.py`，已接入 `.github/workflows/backend-tests.yml` 严格零债务执行）**：
+   - **`E7_VOICE_STATE_SINGLE_SOURCE_AND_TOGGLE`**：强制 `voice-call-client.js`、`supai-sdk-bridge.js`、`app.js` 同步读写 `call-enabled` / `vcall-disabled` 双键，锁死 `toggle()` 覆盖 `disabled`、`disconnect('disabled')` 置 `enabled=false`、`delegated_to_sdk` 主动 `setVoiceEnabled(true)` 及 `startVoice()` 前清 `voiceExplicitOff=false`。
+   - **`E8_VOICE_OFF_SUBTITLE_SEMANTICS`**：强制 `assistant-status.js` 显式关麦分支先于 waking 输出「自动语音播报」、`startAssistantWarmup()` 判 `isVoiceCallExplicitlyOff()`、`platform-tts.js` 禁用「正在准备语音…」。
+   - **`E9_STAGE_HOME_NAVIGATION_CONTRACT`**：强制顶栏语义化 `#btn-home` 与 `#brand-home-chip`、`stage.js` `onStageKindChange` 回调及桌面 ≥48px / 手机 ≥44px 热区。
+   - **`E10_OVERLAY_ZINDEX_AND_MOBILE_COLLISION_STATIC`**：强制 `kit.js` 关麦胶囊文案 ≤6 字（禁回退「通话已关·点此重开」）、`science_lab.src.html` 非 `phys-mode` 窄屏安全换行、`app.js` 同步 `body.parent-open`、`.toast` 设 `pointer-events:none` 与家长态避让且 SDK 浮层 `z-index < .layer`。
+2. **双视口与状态机运行时护栏（`frontend_tests/test_goal979_dual_viewport_and_state_guardrails_e2e.py`，自动纳入 4 分片 CI）**：
+   - **10 场景双视口悬浮碰撞矩阵**：在关麦最坏态下扫描桌面 `1280×800` 与手机 `390×844` 全部 9 类 `.voice-cue` 模板（共 10 场景），强制 `boundingBox` 零交叠、0px 水平溢出、顶栏/语音球热区 ≥44×44px；
+   - **家长看板保存状态遮挡防线**：同时激活 `#toast` 与模拟 `z-index:99999` SDK 红浮层，校验 `boundingBox` 零重叠 + `elementFromPoint` 3 点顶层命中；
+   - **语音双键状态机与字幕语义不变量**：覆盖初始关麦（零站点助手消息外发）→ 单击一次建连 → 挂断零外发 → 再单击一次重连 → 历史双键冲突自愈 + 字幕 XSS 纯文本安全验证；
+   - **3 类代表课程回首页导航闭环** + **5 组实时浏览器 DOM/状态机先红后绿反向变异击杀**。
+
+### 5.4 新功能开发与 PR 验收防复发强制核对清单（长期约束）
+
+后续任何涉及前端状态、壳层样式、模板交互或语音/字幕逻辑的 PR，在提交前必须逐条核对：
+1. **状态单一真源**：凡新增 `localStorage` 键或跨模块布尔标志（如语音开关/家长状态），必须集中通过同一读写契约同步，并在 E2E 中预置“已关闭/历史漂移态”验证**单击一次**完成切换。
+2. **双视口几何碰撞扫描**：任何新增或改动悬浮按钮、胶囊、toast 或窄屏按钮条，必须在 **桌面 `1280×800` + 手机 `390×844`** 且包含 **最坏文案态（如关麦态）** 下验证 `boundingBox` 零重叠、0px 水平溢出、核心控件热区 ≥44px，不得只看 `scrollWidth`。
+3. **模式切换文案一致性**：关闭/切换某个功能通道（如关闭站点助手切本地语音）时，必须同步审计所有关联状态胶囊、加载提示与错误文案，并在 E2E 中对旧模式黑词做负向断言。
+4. **浮层分层与 `elementFromPoint` 实测**：任何弹窗/抽屉/toast 改动，必须核实 `z-index` 分层协议（`.layer: 60` > 外部注入浮层: `50`，`.toast` 设 `pointer-events: none` 且避让关键状态文本），并用 `elementFromPoint` 确认关键交互与反馈文本位于最顶层。
+5. **核心导航回程闭环**：禁止仅用 `page.reload()` 或后端 API 代替用户导航路径；新页面/舞台必须保留可触达、热区 ≥44px 的返回首页入口并在 E2E 中真实点击回程。
+

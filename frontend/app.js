@@ -862,6 +862,7 @@ function syncAssistantStatus() {
 function toggleDiagPanel(forceOpen = null) {
   if (!dom.assistantDiagPanel) return;
   const next = forceOpen === null ? !state.diagOpen : !!forceOpen;
+  if (next) import("./js/overlay-styles.js").catch(() => {});
   state.diagOpen = next;
   dom.assistantDiagPanel.hidden = !next;
   if (dom.assistantStatusPill) {
@@ -3137,6 +3138,7 @@ function startPlaytime() {
 function openRestScreen(reason = "reached") {
   if (state.restOpen) return;
   if (state.restShown && reason !== "force") return;
+  import("./js/overlay-styles.js").catch(() => {});
   state.restOpen = true;
   state.restShown = true;
   if (state.supaiSdk && state.supaiSdk.getState().status === "connected" && isVoiceCallSuppressing() && state.supaiSdk.notifyMajorEvent) {
@@ -3188,6 +3190,7 @@ function syncOpenLayerBodyAttrs() {
 }
 
 function showLayer(id) {
+  if (id === "talk-layer") import("./js/overlay-styles.js").catch(() => {});
   for (const lid of LAYERS) {
     const node = $(lid);
     if (node) node.hidden = lid !== id;

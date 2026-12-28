@@ -32,6 +32,7 @@ const ON_DEMAND_LESSON_MODULES = new Set([
   "/js/game-finish-bridge.js",
   "/js/platform-tts.js",
   "/js/parent-report.js",
+  "/js/overlay-styles.js",
 ]);
 
 self.addEventListener("install", (event) => {

@@ -341,6 +341,7 @@ export class StageManager {
     this._cleanup();
     this.root.dataset.stageKind = "loading";
     this.root.dataset.stageToken = String(this.token);
+    if (this.options.onStageKindChange) this.options.onStageKindChange("loading");
     const loading = el("div", "stage-loading", message);
     loading.id = "stage-loading";
     this.root.replaceChildren(loading);
@@ -354,6 +355,7 @@ export class StageManager {
     this.root.dataset.stageKind = kind;
     this.current = { kind, cmd, meta, token };
     this.root.dataset.stageToken = String(token);
+    if (this.options.onStageKindChange) this.options.onStageKindChange(kind);
     if (kind === "template" || kind === "html") {
       return this._mountFrameStage(kind, cmd, meta, token);
     }

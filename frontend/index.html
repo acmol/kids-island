@@ -31,7 +31,7 @@
   <div id="app" class="app">
     <main id="main-stage" class="main-stage" data-edge-frame="storybook" data-stage-kind="companion" data-testid="main-stage" aria-label="主舞台">
       <div class="stage-top">
-        <div class="brand">
+        <button id="btn-home" class="brand brand-home-btn" type="button" data-testid="btn-home" aria-label="返回首页每日三关" title="点这里回到首页每日三关">
           <span class="brand-island" aria-hidden="true">
             <svg viewBox="0 0 48 48">
               <circle cx="24" cy="24" r="22" fill="#ffd35c"/>
@@ -43,7 +43,8 @@
             <span class="brand-name">小小AI启蒙岛</span>
             <span class="brand-kid" id="child-name" data-testid="child-name">小探险家</span>
           </span>
-        </div>
+          <span class="brand-home-chip" id="brand-home-chip" data-testid="brand-home-chip" hidden>← 首页</span>
+        </button>
         <div class="corner-actions" aria-label="角落控制">
           <button id="btn-call" class="corner-btn call-btn standby" type="button" data-testid="call-toggle" data-call-status="standby" aria-pressed="false" aria-label="波波语音通话开关">
             <span class="call-dot" aria-hidden="true"></span>

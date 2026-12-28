@@ -189,6 +189,7 @@ export function createSecondaryPanels({
       const resp = await state.api.post("/api/parent/unlock", {
         challenge: state.parentChallenge.challenge,
         answer: Number(raw),
+        set_cookie: true,
       });
       state.parentToken = resp.parent_token;
       state.parentTokenExp = Date.now() + (Number(resp.expires_in) || 600) * 1000;

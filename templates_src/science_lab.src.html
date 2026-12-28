@@ -107,6 +107,8 @@
   @media (max-width:720px), (orientation:portrait){
     .lab-bar{gap:4px}
     .lab-actions{gap:4px}
+    body:not(.phys-mode) .lab-bar{flex-wrap:wrap;row-gap:4px}
+    body:not(.phys-mode) .lab-actions{flex-wrap:wrap}
     .lbtn{padding:4px 8px;font-size:12px;border-radius:12px;box-shadow:0 2px 0 #cc6016}
     .phys-root{padding:6px 7px;gap:6px}
     .phys-top{flex-wrap:wrap;gap:4px}
@@ -125,7 +127,7 @@
     .phys-choices{gap:5px}
   }
   @media (max-width:440px){
-    .lbtn{padding:4px 6px;font-size:11px}
+    .lbtn{padding:4px 5px;font-size:11px}
     .phys-body{grid-template-rows:minmax(188px,1.08fr) minmax(0,1fr)}
   }
 </style>

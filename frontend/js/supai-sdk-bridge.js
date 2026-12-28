@@ -1154,6 +1154,7 @@ export class SupaiSdkBridge {
     } catch (e) { /* ignore */ }
 
     this._resetVoiceHealth();
+    this.state.voiceExplicitOff = false;
     this.state.voiceConnectStartedAt = Date.now();
     this.state.voiceMicError = false;
     this.state.voiceErrorCode = "";
@@ -1180,8 +1181,13 @@ export class SupaiSdkBridge {
         return this._failStartVoice(errSource, "startVoice failed result");
       }
 
+      const resState = res && typeof res === "object" && typeof res.state === "string" ? res.state.toLowerCase() : "";
+      if (resState && (this.state.voiceState === "off" || !this.state.voiceState)) {
+        this.state.voiceState = resState;
+      }
       const sdkSaysActive = typeof this.sdk.isVoiceActive === "function" && !!this.sdk.isVoiceActive();
-      const connected = isSdkVoiceConnectedState(this.state.voiceState) || this.state.voiceActive || sdkSaysActive;
+      const resSaysActive = !!(res && typeof res === "object" && (res.active === true || isSdkVoiceConnectedState(resState)));
+      const connected = isSdkVoiceConnectedState(this.state.voiceState) || this.state.voiceActive || sdkSaysActive || resSaysActive;
       if (connected) {
         if (this.state.voiceState === "off" || !this.state.voiceState) this.state.voiceState = "listening";
         this.state.voiceActive = true;
@@ -1189,7 +1195,9 @@ export class SupaiSdkBridge {
         return { ...this.getState(), ok: true, connected: true, pending: false, error: "", errorCode: "", micError: false };
       }
 
-      if (this.state.voiceState === "connecting") {
+      if (this.state.voiceState === "connecting" || (res && typeof res === "object" && res.pending === true)) {
+        this.state.voiceState = "connecting";
+        this.state.voiceExplicitOff = false;
         return { ...this.getState(), ok: true, connected: false, pending: true, error: "", errorCode: "", micError: false };
       }
 

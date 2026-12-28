@@ -97,6 +97,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 .voice-cue .vc-bars i{display:block;width:2.5px;height:3px;border-radius:99px;background:#2d8d4e;transition:height .08s}
 .voice-cue.off .vc-bars{display:none}
 .voice-chip-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;flex:0 0 auto}
+.ki-voice-hit{outline:4px solid #ffd166!important;outline-offset:3px!important;transform:scale(.96)!important;box-shadow:0 0 0 8px rgba(255,209,102,.38)!important;transition:transform .14s ease,box-shadow .18s ease}
 
 @media (max-width:520px){.app{padding:4px 6px 4px;gap:4px}.badge{padding:2px 9px;font-size:12.5px}.voice-cue{min-height:26px;padding:2px 8px;font-size:11px;gap:3px}.dock{min-height:24px;gap:6px}.bobo{width:24px;height:22px}.hint{padding:2px 9px;font-size:11.5px}}
 @media (max-height:420px){.hint{padding:2px 10px}.bobo{width:24px;height:22px}.voice-cue{min-height:26px;padding:2px 8px}}
@@ -1222,13 +1223,382 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   };
   window.StageVoice = Kit.VoiceCall;
 
+  /* ---------- 全站通用零污染语义控件感知与语音点击桥（目标 #987） ---------- */
+  var ACTION_SYNONYMS = {
+    agree: ["猜对啦", "猜对了", "对", "对了", "没错", "正确", "是的"],
+    "start-test": ["考考小ai", "考考小AI", "考考它", "考一考", "开始测试", "下一步", "继续"],
+    run: ["出发", "开始", "运行", "执行", "跑起来"],
+    step: ["单步执行", "单步", "一步一步", "走一步"],
+    clear: ["清空", "清除", "全部删掉"],
+    undo: ["撤销", "退一步", "删掉最后一个"],
+    hear: ["听一听", "再听一遍", "听一遍", "朗读", "读一遍"],
+    read: ["读一读", "朗读", "念一遍", "听一听"],
+    hint: ["提示", "给个提示", "帮帮我", "看提示"],
+    next: ["下一题", "下一关", "下一个", "继续"],
+    submit: ["确定", "提交", "检查", "确认", "好了"],
+    replay: ["再玩一次", "重玩", "再来一局", "重新开始"]
+  };
+  var DIR_SYNONYMS = [
+    [/^(?:fwd|forward|up|move_up|north)$|前进|向前|往前|向上|往上/i, ["向前走", "往前走", "前进", "向前", "向上", "往上"]],
+    [/^(?:down|back|move_down|south)$|向下|往下|后退/i, ["向下走", "往下走", "向下", "往下"]],
+    [/^(?:left|turn_left|move_left|west)$|左转|向左|往左/i, ["左转", "向左转", "向左", "往左"]],
+    [/^(?:right|turn_right|move_right|east)$|右转|向右|往右/i, ["右转", "向右转", "向右", "往右"]],
+    [/^(?:repeat|loop)$|重复|循环/i, ["重复", "循环"]]
+  ];
+  var POS_WORDS = [
+    [/^(?:第一个|第1个|选第一个|点第一个|最左边|左边那个|左边)$/, 0],
+    [/^(?:第二个|第2个|选第二个|点第二个|中间那个|中间)$/, 1],
+    [/^(?:第三个|第3个|选第三个|点第三个)$/, 2],
+    [/^(?:第四个|第4个|选第四个|点第四个)$/, 3],
+    [/^(?:最后一个|最右边|右边那个|右边)$/, -1]
+  ];
+
+  function isVisibleEl(el) {
+    if (!el || el.hidden || el.getAttribute("aria-hidden") === "true") return false;
+    var cs;
+    try { cs = window.getComputedStyle(el); } catch (e) { cs = null; }
+    if (cs && (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0)) return false;
+    var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    return !!(r && r.width > 1 && r.height > 1);
+  }
+  function cleanBtnText(el) {
+    var vLabel = el.getAttribute("data-voice-label");
+    if (vLabel && vLabel.trim()) return vLabel.trim().slice(0, 32);
+    var tid = el.getAttribute("data-testid") || "";
+    var aria = (el.getAttribute("aria-label") || el.getAttribute("title") || "").trim();
+    if (/^item-\d+$/.test(tid) && aria) return aria.slice(0, 32);
+    var txt = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
+    if (txt && txt.length <= 36) return txt;
+    var dkey = el.getAttribute("data-key") || el.getAttribute("data-token") || "";
+    if (dkey && VM && typeof VM.tokenLabel === "function") {
+      var tl = VM.tokenLabel(dkey);
+      if (tl) return tl;
+    }
+    if (aria) return aria.slice(0, 32);
+    var dv = el.getAttribute("data-value") || el.getAttribute("data-char") || el.getAttribute("data-cat") || el.getAttribute("data-cmd") || "";
+    return String(dv || txt || "").trim().slice(0, 32);
+  }
+  function inferRole(el, testid, label) {
+    var explicit = el.getAttribute("data-voice-role");
+    if (explicit) return explicit;
+    var idl = (testid || "").toLowerCase();
+    var cls = (el.className && typeof el.className === "string") ? el.className.toLowerCase() : "";
+    if (/^(?:label-|choice-|opt-|geo-choice-|rd-opt-|wpa-choice-|mlg-choice-|shape-card-|obj-card-|bin-|letter-chip-|fthumb-|iva-meaning-|iva-rad-|iva-letter-|iva-syl-)/.test(idl)
+      || /\b(?:cat|choice|opt|option|card-opt|word-btn|char-opt)\b/.test(cls)) return "option";
+    if (/^(?:agree|start-test|run|step|next|lm-submit|sb-check-btn|dcl-next-btn|geo-next-btn|pg-next-btn|btn-start-|btn-next-)/.test(idl)
+      || /(?:出发|下一题|下一关|猜对啦|考考|确定|提交|检查|开始)/.test(label)) return "primary";
+    if (/^(?:hear|btn-hear|btn-say-|pg-read-btn|dcl-read-btn|sb-read-btn|sb-reset-btn|iva-read-btn|btn-replay|theater-replay|lab-replay|lm-replay)/.test(idl)
+      || /(?:听一听|读一读|提示|重玩|再玩|清空|撤销)/.test(label)) return "tool";
+    return "control";
+  }
+  function buildKeywords(el, testid, label, allDataKeys) {
+    var out = [];
+    function add(w) {
+      var s = String(w || "").trim();
+      if (!s || s.length > 24 || out.indexOf(s) >= 0 || out.length >= 8) return;
+      out.push(s);
+    }
+    var custom = el.getAttribute("data-voice-keywords") || "";
+    if (custom) custom.split(/[,，|｜]/).forEach(add);
+    var dkey = el.getAttribute("data-key") || el.getAttribute("data-token") || "";
+    if (dkey && VM && typeof VM.tokenAliases === "function") {
+      VM.tokenAliases(dkey, allDataKeys).slice(0, 6).forEach(add);
+    }
+    var aria = (el.getAttribute("aria-label") || "").trim();
+    if (aria && aria !== label) add(aria);
+    var tidLow = (testid || "").toLowerCase();
+    if (ACTION_SYNONYMS[tidLow]) ACTION_SYNONYMS[tidLow].forEach(add);
+    Object.keys(ACTION_SYNONYMS).forEach(function (k) {
+      if (tidLow.indexOf(k) >= 0 && tidLow !== k) ACTION_SYNONYMS[k].slice(0, 4).forEach(add);
+    });
+    var dcmd = (el.getAttribute("data-cmd") || el.getAttribute("data-block") || el.getAttribute("data-dir") || "").trim();
+    var probe = [dcmd, tidLow, label].filter(Boolean).join(" ");
+    DIR_SYNONYMS.forEach(function (pair) {
+      if (pair[0].test(probe)) pair[1].forEach(add);
+    });
+    var numStr = (el.getAttribute("data-value") || label || "").trim();
+    if (/^\d{1,2}$/.test(numStr)) {
+      var n = parseInt(numStr, 10);
+      add(String(n));
+      if (n >= 0 && n <= 20) {
+        add(Kit.cn(n));
+        add("数字" + n);
+        if (n === 2) add("两");
+      }
+    }
+    return out;
+  }
+
+  var _vaLastSig = "";
+  var _vaSyncTimer = null;
+  var _vaObserver = null;
+
+  function scanElements() {
+    var nodes = Array.prototype.slice.call(document.querySelectorAll("button,[role=button],[data-voice-action],a[href]"));
+    var visible = nodes.filter(function (el) {
+      if (el.classList && el.classList.contains("voice-cue")) return false;
+      return isVisibleEl(el);
+    });
+    var allDataKeys = visible.map(function (el) { return el.getAttribute("data-key") || el.getAttribute("data-token") || ""; }).filter(Boolean);
+    var usedIds = {};
+    var entries = [];
+    var optCounter = 0;
+    for (var i = 0; i < visible.length && entries.length < 28; i++) {
+      var el = visible[i];
+      var testid = el.getAttribute("data-testid") || "";
+      var label = cleanBtnText(el);
+      if (!label) continue;
+      var rawId = el.getAttribute("data-voice-action") || el.getAttribute("data-action-id") || testid || el.id || ("btn-" + i);
+      var aid = rawId;
+      if (usedIds[aid]) aid = rawId + "-" + i;
+      usedIds[aid] = true;
+      var role = inferRole(el, testid, label);
+      var optIdx = null;
+      if (role === "option") { optCounter += 1; optIdx = optCounter; }
+      var kw = buildKeywords(el, testid, label, allDataKeys);
+      var item = {
+        action_id: aid,
+        label: label,
+        role: role,
+        scope: "stage",
+        disabled: !!(el.disabled || el.getAttribute("aria-disabled") === "true")
+      };
+      if (testid) item.testid = testid;
+      if (kw.length) item.keywords = kw;
+      if (optIdx !== null) item.option_index = optIdx;
+      entries.push({ el: el, item: item });
+    }
+    return entries;
+  }
+  function collectContext() {
+    var app = document.getElementById("app");
+    var tpl = (app && app.getAttribute("data-testid")) || "";
+    var badge = document.querySelector("[data-testid=badge]");
+    var phaseNode = document.querySelector("[data-testid=phase]");
+    var sampleNode = document.querySelector("[data-testid=sample-name]");
+    var promptNode = document.querySelector("[data-testid=prompt],[data-testid=dcl-prompt],[data-testid=geo-prompt],[data-testid=bubble]");
+    var hintNode = document.querySelector("[data-testid=hint]");
+    var chips = [];
+    document.querySelectorAll("[data-testid^='chip-']").forEach(function (c) {
+      if (chips.length < 6 && isVisibleEl(c)) {
+        var t = (c.textContent || "").trim();
+        if (t) chips.push(t.slice(0, 16));
+      }
+    });
+    var ctx = {};
+    if (tpl) ctx.template = tpl;
+    var title = (badge && badge.textContent ? badge.textContent.trim() : document.title || "").slice(0, 48);
+    if (title) ctx.title = title;
+    var phase = (app && app.dataset && app.dataset.phase) || (phaseNode && phaseNode.textContent ? phaseNode.textContent.trim() : "");
+    if (phase) ctx.phase = String(phase).slice(0, 32);
+    if (sampleNode && isVisibleEl(sampleNode) && sampleNode.textContent.trim()) ctx.sample_name = sampleNode.textContent.trim().slice(0, 32);
+    if (chips.length) ctx.chips = chips;
+    if (promptNode && isVisibleEl(promptNode) && promptNode.textContent.trim()) ctx.prompt = promptNode.textContent.replace(/\s+/g, " ").trim().slice(0, 120);
+    if (hintNode && isVisibleEl(hintNode) && hintNode.textContent.trim()) ctx.hint = hintNode.textContent.replace(/\s+/g, " ").trim().slice(0, 80);
+    return ctx;
+  }
+  function scoreEntry(entry, rawQuery, cleanQuery) {
+    var it = entry.item;
+    var nLabel = VM.normalize(it.label);
+    var cLabel = VM.clean(it.label) || nLabel;
+    if (!nLabel && !(it.keywords && it.keywords.length)) return 0;
+    if (rawQuery === nLabel || cleanQuery === nLabel || cleanQuery === cLabel) return 100;
+    var kws = Array.isArray(it.keywords) ? it.keywords : [];
+    for (var i = 0; i < kws.length; i++) {
+      var nk = VM.normalize(kws[i]);
+      if (nk && (rawQuery === nk || cleanQuery === nk)) return 96;
+    }
+    var qNum = VM.parseNumber(rawQuery);
+    if (qNum !== null && (/^\d{1,2}$/.test(nLabel) && parseInt(nLabel, 10) === qNum)) return 95;
+    if (cleanQuery.length >= 2 && nLabel.length >= 2) {
+      if (nLabel.indexOf(cleanQuery) >= 0 || cleanQuery.indexOf(nLabel) >= 0) {
+        return 88 + Math.min(6, Math.round((Math.min(cleanQuery.length, nLabel.length) / Math.max(cleanQuery.length, nLabel.length)) * 6));
+      }
+    }
+    for (var j = 0; j < kws.length; j++) {
+      var nk2 = VM.normalize(kws[j]);
+      if (nk2.length >= 2 && cleanQuery.length >= 2 && (nk2.indexOf(cleanQuery) >= 0 || cleanQuery.indexOf(nk2) >= 0)) return 84;
+    }
+    var targets = [it.label].concat(kws);
+    var m = VM.matchText(rawQuery, targets);
+    if (m && m.matched) {
+      if (m.mode === "exact") return 94;
+      if (m.mode === "number") return 92;
+      if (m.mode === "contains") return 82;
+      if (m.mode === "homophone") return 78;
+      return 74;
+    }
+    return 0;
+  }
+  function matchInteractive(entries, params) {
+    var enabled = entries.filter(function (e) { return !e.item.disabled; });
+    if (!enabled.length) return { matched: false, ambiguous: false, error: "no_enabled_actions", candidates: [] };
+    var aid = typeof params.action_id === "string" ? params.action_id.trim() : "";
+    if (aid) {
+      var aidLow = aid.toLowerCase();
+      var byId = enabled.find(function (e) {
+        return e.item.action_id.toLowerCase() === aidLow || (e.item.testid && e.item.testid.toLowerCase() === aidLow);
+      });
+      if (byId) return { matched: true, entry: byId, score: 100, mode: "action_id" };
+      var disabledHit = entries.find(function (e) {
+        return e.item.action_id.toLowerCase() === aidLow || (e.item.testid && e.item.testid.toLowerCase() === aidLow);
+      });
+      if (disabledHit) return { matched: false, ambiguous: false, error: "action_disabled", candidates: enabled.slice(0, 6).map(function (e) { return e.item; }) };
+    }
+    var idx = params.index != null ? parseInt(params.index, 10) : NaN;
+    if (isFinite(idx) && idx >= 1) {
+      var optPool = enabled.filter(function (e) { return e.item.role === "option"; });
+      var pool = optPool.length ? optPool : enabled;
+      if (idx <= pool.length) return { matched: true, entry: pool[idx - 1], score: 95, mode: "index" };
+    }
+    var qRaw = String(params.label || params.query || "").trim();
+    if (!qRaw) return { matched: false, ambiguous: false, error: "no_matching_action", candidates: enabled.slice(0, 6).map(function (e) { return e.item; }) };
+    var nq = VM.normalize(qRaw);
+    var cq = VM.clean(qRaw) || nq;
+    for (var pi = 0; pi < POS_WORDS.length; pi++) {
+      if (POS_WORDS[pi][0].test(nq)) {
+        var opts = enabled.filter(function (e) { return e.item.role === "option"; });
+        if (opts.length) {
+          var pos = POS_WORDS[pi][1];
+          var picked = pos < 0 ? opts[opts.length - 1] : opts[pos];
+          if (picked) return { matched: true, entry: picked, score: 90, mode: "position" };
+        }
+      }
+    }
+    var scored = enabled.map(function (e) {
+      return { entry: e, score: scoreEntry(e, nq, cq) };
+    }).filter(function (s) { return s.score >= 72; }).sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      var ra = a.entry.item.role === "option" ? 1 : 0;
+      var rb = b.entry.item.role === "option" ? 1 : 0;
+      return rb - ra;
+    });
+    if (!scored.length) {
+      return { matched: false, ambiguous: false, error: "no_matching_action", candidates: enabled.slice(0, 6).map(function (e) { return e.item; }) };
+    }
+    if (scored.length >= 2 && scored[0].score < 98 && (scored[0].score - scored[1].score) <= 4) {
+      return {
+        matched: false,
+        ambiguous: true,
+        error: "ambiguous_action",
+        candidates: scored.slice(0, 4).map(function (s) { return s.entry.item; })
+      };
+    }
+    return { matched: true, entry: scored[0].entry, score: scored[0].score, mode: scored[0].score >= 95 ? "exact" : "semantic" };
+  }
+  function syncActions(force) {
+    try {
+      var entries = scanElements();
+      var actions = entries.map(function (e) { return e.item; });
+      var context = collectContext();
+      var sig = JSON.stringify({ actions: actions, context: context });
+      if (!force && sig === _vaLastSig) return;
+      _vaLastSig = sig;
+      Kit.emit("stage.actions_sync", { actions: actions, context: context });
+    } catch (e) { /* ignore */ }
+  }
+  function scheduleSync(delayMs) {
+    if (_vaSyncTimer) clearTimeout(_vaSyncTimer);
+    _vaSyncTimer = setTimeout(function () { _vaSyncTimer = null; syncActions(false); }, delayMs == null ? 120 : delayMs);
+  }
+
+  Kit.VoiceActions = {
+    collect: function () {
+      return { actions: scanElements().map(function (e) { return e.item; }), context: collectContext() };
+    },
+    syncNow: function (force) { syncActions(!!force); },
+    startObserving: function () {
+      if (_vaObserver || typeof MutationObserver !== "function") return;
+      var root = document.getElementById("app") || document.body;
+      if (!root) return;
+      _vaObserver = new MutationObserver(function () { scheduleSync(120); });
+      _vaObserver.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "hidden", "style", "class", "data-phase"] });
+      scheduleSync(40);
+    },
+    handleInteract: function (payload) {
+      var p = Kit.isObj(payload) ? payload : {};
+      var rid = String(p.request_id || "");
+      var entries = scanElements();
+      var res = matchInteractive(entries, p);
+      if (!res.matched || !res.entry) {
+        Kit.emit("stage.interact_result", {
+          request_id: rid,
+          ok: false,
+          matched: false,
+          ambiguous: !!res.ambiguous,
+          scope: "stage",
+          candidates: res.candidates || [],
+          next_actions: entries.map(function (e) { return e.item; }),
+          stage_context: collectContext(),
+          error: res.error || "no_matching_action"
+        });
+        return false;
+      }
+      var targetEl = res.entry.el;
+      var matchedItem = res.entry.item;
+      try {
+        targetEl.classList.add("ki-voice-hit");
+        setTimeout(function () { try { targetEl.classList.remove("ki-voice-hit"); } catch (e) {} }, 380);
+        if (typeof targetEl.focus === "function") targetEl.focus({ preventScroll: true });
+        targetEl.click();
+      } catch (err) {
+        Kit.emit("stage.interact_result", {
+          request_id: rid,
+          ok: false,
+          matched: false,
+          ambiguous: false,
+          scope: "stage",
+          matched_action: matchedItem,
+          error: String((err && err.message) || err)
+        });
+        return false;
+      }
+      setTimeout(function () {
+        var afterEntries = scanElements();
+        var nextActions = afterEntries.map(function (e) { return e.item; });
+        var nextCtx = collectContext();
+        _vaLastSig = JSON.stringify({ actions: nextActions, context: nextCtx });
+        Kit.emit("stage.actions_sync", { actions: nextActions, context: nextCtx });
+        Kit.emit("stage.interact_result", {
+          request_id: rid,
+          ok: true,
+          matched: true,
+          ambiguous: false,
+          scope: "stage",
+          matched_action: matchedItem,
+          clicked_label: matchedItem.label,
+          match_mode: res.mode,
+          score: res.score,
+          next_actions: nextActions,
+          stage_context: nextCtx
+        });
+      }, 110);
+      return true;
+    }
+  };
+
   /* ---------- StageBridge ---------- */
   Kit.bridge = function (impl) {
     var B = window.StageBridge = {
-      init: function (a) { Kit.VoiceCall.clearListeners(); Kit.clearTimers(); impl.init(Kit.isObj(a) ? a : {}); },
+      init: function (a) {
+        Kit.VoiceCall.clearListeners();
+        Kit.clearTimers();
+        _vaLastSig = "";
+        impl.init(Kit.isObj(a) ? a : {});
+        Kit.VoiceActions.startObserving();
+        scheduleSync(60);
+      },
       onAct: function (action, payload) {
         var actName = String(action || "");
         var data = Kit.isObj(payload) ? payload : {};
+        if (actName === "voice.interact" || actName === "stage.interact") {
+          Kit.VoiceActions.handleInteract(data);
+          return;
+        }
+        if (actName === "voice.sync_actions") {
+          Kit.VoiceActions.syncNow(true);
+          return;
+        }
         if (Kit.VoiceCall._onParent(actName, data)) return;
         try { impl.act(actName, data); } catch (e) { console.warn("[kit] act failed", actName, e && e.message); }
       },

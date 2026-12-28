@@ -13,6 +13,7 @@ from typing import Any
 MAX_CLIENTS_PER_PROFILE = 8
 CLIENT_ALIVE_SEC = 180
 CLIENT_STALE_SEC = 1800
+ACTIVE_HEARTBEAT_WINDOW_SEC = 90
 MAX_STATE_BYTES = 24_000
 MAX_SCREENSHOT_BYTES = 650_000
 MAX_EVAL_RESULT_CHARS = 8_000
@@ -35,7 +36,10 @@ class _ProfileBridge:
     screenshots: deque = field(default_factory=lambda: deque(maxlen=5))
     evals: dict[str, dict[str, Any]] = field(default_factory=dict)
     eval_order: deque = field(default_factory=lambda: deque(maxlen=25))
+    interacts: dict[str, dict[str, Any]] = field(default_factory=dict)
+    interact_order: deque = field(default_factory=lambda: deque(maxlen=40))
     eval_waiters: dict[str, list[tuple[asyncio.AbstractEventLoop, asyncio.Event]]] = field(default_factory=dict)
+    interact_waiters: dict[str, list[tuple[asyncio.AbstractEventLoop, asyncio.Event]]] = field(default_factory=dict)
     agent_events: deque = field(default_factory=lambda: deque(maxlen=40))
 
 
@@ -66,11 +70,14 @@ class FrontendBridgeHub:
         if not pb.clients:
             return None
         ts = now if now is not None else time.time()
-        # 仲裁优先级（#989）：0) 仍在活跃窗口内（<= CLIENT_ALIVE_SEC）严格优先于失活旧端，杜绝离线旧 tab 劫持；
-        # 1) 正在开启语音通话的最近活跃端；2) 页面可见的最近活跃端；3) 最近上报端
+        # 仲裁优先级（#987 + #989）：
+        # 0) 优先处于近实时心跳窗口内（<= ACTIVE_HEARTBEAT_WINDOW_SEC=90s），次选存活窗口内（<= CLIENT_ALIVE_SEC=180s），
+        #    严格压过已关闭/失活旧 tab，杜绝旧 call_active 劫持最新活跃端；
+        # 1) 正在开启语音通话；2) 页面可见；3) 最近上报时间戳
         candidates = sorted(
             pb.clients.values(),
             key=lambda c: (
+                1 if (ts - c.updated_at) <= ACTIVE_HEARTBEAT_WINDOW_SEC else 0,
                 1 if (ts - c.updated_at) <= CLIENT_ALIVE_SEC else 0,
                 1 if c.call_active else 0,
                 1 if c.visibility == "visible" else 0,
@@ -311,6 +318,127 @@ class FrontendBridgeHub:
         with self._lock:
             pb = self._pb(pid)
             rec = pb.evals.get(request_id)
+            return dict(rec) if rec else None
+
+    def register_interact(
+        self,
+        pid: int,
+        request_id: str,
+        *,
+        action_id: str | None = None,
+        label: str | None = None,
+        query: str | None = None,
+        index: int | None = None,
+        target_client_id: str | None = None,
+    ) -> dict[str, Any]:
+        rec = {
+            "request_id": request_id,
+            "status": "pending",
+            "action_id": action_id,
+            "label": label,
+            "query": query,
+            "index": index,
+            "target_client_id": target_client_id,
+            "created_at": round(time.time(), 3),
+            "completed_at": None,
+            "ok": None,
+            "matched": None,
+            "ambiguous": False,
+            "scope": None,
+            "matched_action": None,
+            "clicked_label": None,
+            "candidates": [],
+            "next_actions": [],
+            "stage_context": None,
+            "error": None,
+        }
+        with self._lock:
+            pb = self._pb(pid)
+            if len(pb.interact_order) == pb.interact_order.maxlen:
+                oldest = pb.interact_order[0]
+                pb.interacts.pop(oldest, None)
+                pb.interact_waiters.pop(oldest, None)
+            pb.interact_order.append(request_id)
+            pb.interacts[request_id] = rec
+            return dict(rec)
+
+    def subscribe_interact_waiter(self, pid: int, request_id: str, loop: asyncio.AbstractEventLoop) -> asyncio.Event:
+        ev = asyncio.Event()
+        with self._lock:
+            pb = self._pb(pid)
+            rec = pb.interacts.get(request_id)
+            if rec is not None and rec.get("status") in ("done", "failed"):
+                ev.set()
+                return ev
+            pb.interact_waiters.setdefault(request_id, []).append((loop, ev))
+        return ev
+
+    def unsubscribe_interact_waiter(self, pid: int, request_id: str, ev: asyncio.Event) -> None:
+        with self._lock:
+            pb = self._pb(pid)
+            waiters = pb.interact_waiters.get(request_id)
+            if not waiters:
+                return
+            remaining = [w for w in waiters if w[1] is not ev]
+            if remaining:
+                pb.interact_waiters[request_id] = remaining
+            else:
+                pb.interact_waiters.pop(request_id, None)
+
+    def save_interact_result(
+        self,
+        pid: int,
+        request_id: str,
+        client_id: str,
+        *,
+        ok: bool,
+        matched: bool = False,
+        ambiguous: bool = False,
+        scope: str | None = None,
+        matched_action: dict[str, Any] | None = None,
+        clicked_label: str | None = None,
+        candidates: list[dict[str, Any]] | None = None,
+        next_actions: list[dict[str, Any]] | None = None,
+        stage_context: dict[str, Any] | None = None,
+        error: str | None = None,
+    ) -> dict[str, Any]:
+        with self._lock:
+            pb = self._pb(pid)
+            rec = pb.interacts.get(request_id) or {
+                "request_id": request_id,
+                "created_at": round(time.time(), 3),
+            }
+            rec.update({
+                "status": "done",
+                "client_id": client_id,
+                "ok": bool(ok),
+                "matched": bool(matched),
+                "ambiguous": bool(ambiguous),
+                "scope": scope,
+                "matched_action": matched_action,
+                "clicked_label": str(clicked_label)[:80] if clicked_label else None,
+                "candidates": (candidates or [])[:8],
+                "next_actions": (next_actions or [])[:28],
+                "stage_context": stage_context if isinstance(stage_context, dict) else None,
+                "error": str(error)[:500] if error else None,
+                "completed_at": round(time.time(), 3),
+            })
+            pb.interacts[request_id] = rec
+            if request_id not in pb.interact_order:
+                pb.interact_order.append(request_id)
+            waiters = pb.interact_waiters.pop(request_id, [])
+            out = dict(rec)
+        for loop, ev in waiters:
+            try:
+                loop.call_soon_threadsafe(ev.set)
+            except RuntimeError:
+                pass
+        return out
+
+    def get_interact_result(self, pid: int, request_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            pb = self._pb(pid)
+            rec = pb.interacts.get(request_id)
             return dict(rec) if rec else None
 
     def drop(self, pid: int) -> None:

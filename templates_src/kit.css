@@ -90,6 +90,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 .voice-cue .vc-bars i{display:block;width:2.5px;height:3px;border-radius:99px;background:#2d8d4e;transition:height .08s}
 .voice-cue.off .vc-bars{display:none}
 .voice-chip-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;flex:0 0 auto}
+.ki-voice-hit{outline:4px solid #ffd166!important;outline-offset:3px!important;transform:scale(.96)!important;box-shadow:0 0 0 8px rgba(255,209,102,.38)!important;transition:transform .14s ease,box-shadow .18s ease}
 
 @media (max-width:520px){.app{padding:4px 6px 4px;gap:4px}.badge{padding:2px 9px;font-size:12.5px}.voice-cue{min-height:26px;padding:2px 8px;font-size:11px;gap:3px}.dock{min-height:24px;gap:6px}.bobo{width:24px;height:22px}.hint{padding:2px 9px;font-size:11.5px}}
 @media (max-height:420px){.hint{padding:2px 10px}.bobo{width:24px;height:22px}.voice-cue{min-height:26px;padding:2px 8px}}

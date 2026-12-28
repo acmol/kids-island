@@ -1,6 +1,7 @@
 """Agent 前端感知与操控桥（线程安全）：结构化状态、多端 client_id 仲裁、按需截图、沙箱 JS 回报、关键节点事件队列。"""
 from __future__ import annotations
 
+import asyncio
 import json
 import secrets
 import threading
@@ -10,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 MAX_CLIENTS_PER_PROFILE = 8
+CLIENT_ALIVE_SEC = 180
 CLIENT_STALE_SEC = 1800
 MAX_STATE_BYTES = 24_000
 MAX_SCREENSHOT_BYTES = 650_000
@@ -33,6 +35,7 @@ class _ProfileBridge:
     screenshots: deque = field(default_factory=lambda: deque(maxlen=5))
     evals: dict[str, dict[str, Any]] = field(default_factory=dict)
     eval_order: deque = field(default_factory=lambda: deque(maxlen=25))
+    eval_waiters: dict[str, list[tuple[asyncio.AbstractEventLoop, asyncio.Event]]] = field(default_factory=dict)
     agent_events: deque = field(default_factory=lambda: deque(maxlen=40))
 
 
@@ -59,16 +62,49 @@ class FrontendBridgeHub:
             for snap in oldest[: len(pb.clients) - MAX_CLIENTS_PER_PROFILE]:
                 pb.clients.pop(snap.client_id, None)
 
-    def _pick_active(self, pb: _ProfileBridge) -> str | None:
+    def _pick_active(self, pb: _ProfileBridge, now: float | None = None) -> str | None:
         if not pb.clients:
             return None
-        # 仲裁优先级：1) 正在开启语音通话的最近活跃端；2) 页面可见的最近活跃端；3) 最近上报端
+        ts = now if now is not None else time.time()
+        # 仲裁优先级（#989）：0) 仍在活跃窗口内（<= CLIENT_ALIVE_SEC）严格优先于失活旧端，杜绝离线旧 tab 劫持；
+        # 1) 正在开启语音通话的最近活跃端；2) 页面可见的最近活跃端；3) 最近上报端
         candidates = sorted(
             pb.clients.values(),
-            key=lambda c: (1 if c.call_active else 0, 1 if c.visibility == "visible" else 0, c.updated_at),
+            key=lambda c: (
+                1 if (ts - c.updated_at) <= CLIENT_ALIVE_SEC else 0,
+                1 if c.call_active else 0,
+                1 if c.visibility == "visible" else 0,
+                c.updated_at,
+            ),
             reverse=True,
         )
         return candidates[0].client_id
+
+    def get_client_liveness(self, pid: int, client_id: str | None = None, *, now: float | None = None) -> dict[str, Any]:
+        ts = now if now is not None else time.time()
+        with self._lock:
+            pb = self._pb(pid)
+            self._prune_clients(pb, ts)
+            pb.active_client_id = self._pick_active(pb, ts)
+            clients = [
+                {
+                    "client_id": c.client_id,
+                    "updated_at": c.updated_at,
+                    "last_seen_ms": max(0, int(round((ts - c.updated_at) * 1000))),
+                    "alive": (ts - c.updated_at) <= CLIENT_ALIVE_SEC,
+                    "visibility": c.visibility,
+                    "call_active": c.call_active,
+                }
+                for c in pb.clients.values()
+            ]
+            req_info = next((c for c in clients if client_id and c["client_id"] == client_id), None)
+            active_info = next((c for c in clients if c["client_id"] == pb.active_client_id), None)
+            return {
+                "active_client_id": pb.active_client_id,
+                "active": active_info,
+                "requested": req_info,
+                "clients": clients,
+            }
 
     def report_state(self, pid: int, client_id: str, payload: dict[str, Any], *, now: float | None = None) -> dict[str, Any]:
         raw_bytes = len(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
@@ -87,7 +123,7 @@ class FrontendBridgeHub:
                 call_active=call_active,
                 state=payload,
             )
-            pb.active_client_id = self._pick_active(pb)
+            pb.active_client_id = self._pick_active(pb, ts)
             return {
                 "ok": True,
                 "client_id": client_id,
@@ -98,10 +134,11 @@ class FrontendBridgeHub:
             }
 
     def get_state(self, pid: int, client_id: str | None = None) -> dict[str, Any]:
+        now_ts = time.time()
         with self._lock:
             pb = self._pb(pid)
-            self._prune_clients(pb, time.time())
-            pb.active_client_id = self._pick_active(pb)
+            self._prune_clients(pb, now_ts)
+            pb.active_client_id = self._pick_active(pb, now_ts)
             target_id = client_id if (client_id and client_id in pb.clients) else pb.active_client_id
             snap = pb.clients.get(target_id) if target_id else None
             clients_summary = [
@@ -184,26 +221,61 @@ class FrontendBridgeHub:
                 return None
             return dict(pb.screenshots[-1])
 
-    def register_eval(self, pid: int, request_id: str, code_len: int, target_client_id: str | None) -> dict[str, Any]:
+    def register_eval(
+        self,
+        pid: int,
+        request_id: str,
+        code_len: int,
+        target_client_id: str | None,
+        *,
+        status: str = "pending",
+        ok: bool | None = None,
+        error: str | None = None,
+        completed_at: float | None = None,
+    ) -> dict[str, Any]:
         rec = {
             "request_id": request_id,
-            "status": "pending",
+            "status": status,
             "code_len": code_len,
             "target_client_id": target_client_id,
             "created_at": round(time.time(), 3),
-            "completed_at": None,
-            "ok": None,
+            "completed_at": round(completed_at, 3) if completed_at is not None else None,
+            "ok": ok,
             "result": None,
-            "error": None,
+            "error": str(error)[:500] if error else None,
         }
         with self._lock:
             pb = self._pb(pid)
             if len(pb.eval_order) == pb.eval_order.maxlen:
                 oldest = pb.eval_order[0]
                 pb.evals.pop(oldest, None)
+                pb.eval_waiters.pop(oldest, None)
             pb.eval_order.append(request_id)
             pb.evals[request_id] = rec
             return dict(rec)
+
+    def subscribe_eval_waiter(self, pid: int, request_id: str, loop: asyncio.AbstractEventLoop) -> asyncio.Event:
+        ev = asyncio.Event()
+        with self._lock:
+            pb = self._pb(pid)
+            rec = pb.evals.get(request_id)
+            if rec is not None and rec.get("status") in ("done", "failed"):
+                ev.set()
+                return ev
+            pb.eval_waiters.setdefault(request_id, []).append((loop, ev))
+        return ev
+
+    def unsubscribe_eval_waiter(self, pid: int, request_id: str, ev: asyncio.Event) -> None:
+        with self._lock:
+            pb = self._pb(pid)
+            waiters = pb.eval_waiters.get(request_id)
+            if not waiters:
+                return
+            remaining = [w for w in waiters if w[1] is not ev]
+            if remaining:
+                pb.eval_waiters[request_id] = remaining
+            else:
+                pb.eval_waiters.pop(request_id, None)
 
     def save_eval_result(self, pid: int, request_id: str, client_id: str, ok: bool, result: Any = None, error: str | None = None) -> dict[str, Any]:
         serialized = json.dumps(result, ensure_ascii=False) if result is not None else "null"
@@ -226,7 +298,14 @@ class FrontendBridgeHub:
             pb.evals[request_id] = rec
             if request_id not in pb.eval_order:
                 pb.eval_order.append(request_id)
-            return dict(rec)
+            waiters = pb.eval_waiters.pop(request_id, [])
+            out = dict(rec)
+        for loop, ev in waiters:
+            try:
+                loop.call_soon_threadsafe(ev.set)
+            except RuntimeError:
+                pass
+        return out
 
     def get_eval_result(self, pid: int, request_id: str) -> dict[str, Any] | None:
         with self._lock:

@@ -612,13 +612,14 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
 
   const usedMin = Math.round((Number(playtime.used_seconds) || 0) / 6) / 10;
   const limitMin = Math.round((Number(playtime.limit_seconds) || 0) / 60);
+  const eyecareOn = prof.eyecare_enabled !== false;
   const kpis = [
     ["kpi-stars", String(summary.total_stars != null ? summary.total_stars : (prof.stars || 0)), "总星星"],
     ["kpi-results", String(summary.results != null ? summary.results : 0), "闯关次数"],
     ["kpi-cleared", String(summary.lessons_cleared != null ? summary.lessons_cleared : 0), "已完成课程"],
     ["kpi-hanzi", String(summary.known_hanzi != null ? summary.known_hanzi : 0), "已认汉字"],
     ["kpi-wrong", String(summary.wrong_book_open != null ? summary.wrong_book_open : 0), "待攻克错题"],
-    ["kpi-playtime", `${usedMin}/${limitMin}`, "今日游玩（分钟）"],
+    ["kpi-playtime", eyecareOn ? `${usedMin}/${limitMin}` : `${usedMin} (已关闭提醒)`, "今日游玩（分钟）"],
   ];
   const kpiGrid = h("div", { class: "kpi-grid" });
   for (const [testid, value, label] of kpis) {
@@ -1251,6 +1252,47 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
     value: String(prof.daily_limit_minutes || 20), inputmode: "numeric",
     "data-testid": "parent-limit", "aria-label": "每日护眼时长（分钟）",
   });
+  const eyecareToggle = h("input", {
+    type: "checkbox", id: "parent-eyecare-toggle", "data-testid": "parent-eyecare-toggle",
+    "aria-label": "开启护眼休息提醒",
+    style: "width:22px;height:22px;min-height:22px;accent-color:#ff9b45;cursor:pointer;flex:0 0 auto;",
+  });
+  eyecareToggle.checked = prof.eyecare_enabled !== false;
+  const extendBtn = h("button", {
+    type: "button", class: "deliver-note-btn", id: "parent-extend-15", "data-testid": "parent-extend-15",
+    text: "今日续时 +15 分钟",
+  });
+  extendBtn.addEventListener("click", async () => {
+    extendBtn.disabled = true;
+    try {
+      const ext = await state.api.post(`/api/profiles/${state.profile.id}/playtime/extend`, { minutes: 15 });
+      if (ext) {
+        state.playtime = { ...state.playtime, ...ext };
+        const kpiVal = dom.parentBody && dom.parentBody.querySelector('[data-testid="kpi-playtime"] b');
+        if (kpiVal) {
+          const u = Math.round((Number(ext.used_seconds) || 0) / 6) / 10;
+          const l = Math.round((Number(ext.limit_seconds) || 0) / 60);
+          kpiVal.textContent = eyecareToggle.checked ? `${u}/${l}` : `${u} (已关闭提醒)`;
+        }
+      }
+      state.sfx.play("correct");
+      saveStatus.textContent = "已为今天额外续时 15 分钟";
+      saveStatus.classList.remove("err");
+      toast("已为今天临时续时 15 分钟！", 1800);
+    } catch (e) {
+      saveStatus.textContent = "续时失败，请稍后再试";
+      saveStatus.classList.add("err");
+    } finally {
+      extendBtn.disabled = false;
+    }
+  });
+  const eyecareControlRow = h("div", { class: "director-sync-row", "data-testid": "parent-eyecare-row" },
+    h("label", { for: "parent-eyecare-toggle", style: "display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:15px;color:#5b3f24;" },
+      eyecareToggle,
+      h("span", { text: "开启温和护眼提醒（冷启动不拦门）" })
+    ),
+    extendBtn
+  );
   const difficultySelect = h("select", { id: "parent-difficulty", "data-testid": "parent-difficulty", "aria-label": "难度模式" });
   for (const [val, label] of [["easy", "轻松模式"], ["normal", "标准模式"], ["hard", "挑战模式"]]) {
     const opt = h("option", { value: val, text: label });
@@ -1314,6 +1356,7 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
     try {
       const patch = {
         daily_limit_minutes: limit,
+        eyecare_enabled: !!eyecareToggle.checked,
         difficulty: difficultySelect.value,
         parent_note: noteArea.value.trim(),
       };
@@ -1321,7 +1364,8 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
         "X-Parent-Token": state.parentToken,
       });
       state.profile = { ...state.profile, ...updated };
-      state.playtime.limit_seconds = limit * 60;
+      state.playtime.limit_seconds = Math.max(Number(state.playtime.limit_seconds) || 0, limit * 60);
+      if (updated.eyecare_enabled === false) state.playtime.reached = false;
       const hasNote = !!(updated.parent_note || "").trim();
       deliverBtn.disabled = !hasNote;
       syncLabel.textContent = hasNote
@@ -1349,6 +1393,7 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
   });
   settingsCard.appendChild(h("div", { class: "settings-grid" },
     h("div", { class: "field" }, h("label", { for: "parent-limit", text: "每天最多玩多久（分钟，1～180）" }), limitInput),
+    eyecareControlRow,
     h("div", { class: "field" }, h("label", { for: "parent-difficulty", text: "难度模式" }), difficultySelect),
     h("div", { class: "field" }, h("label", { for: "parent-note", text: "爸爸妈妈的叮嘱（直达波波 AI 导演）" }), noteArea),
     syncRow,

@@ -132,6 +132,7 @@ const dom = {
   restBobo: $("rest-bobo"),
   restCountdown: $("rest-countdown"),
   restContinue: $("rest-continue"),
+  restGoHome: $("rest-go-home"),
   rewardPop: $("reward-pop"),
   rewardPopupStars: $("reward-pop-stars"),
   rewardPopTitle: $("reward-pop-title"),
@@ -266,6 +267,14 @@ const state = {
   restRemaining: 0,
   playAccum: 0,
   playTimer: null,
+  playtimeBooted: false,
+  playtimeSessionActiveSec: 0,
+  playtimeLastActiveAt: Date.now(),
+  playtimeIdlePaused: false,
+  playtimeLeaseOwner: true,
+  playtimeReportSeq: 0,
+  playtimeIdleTimeoutMs: 60000,
+  playtimeContinuousRemindSec: 900,
   pollTimer: null,
   playtime: { used_seconds: 0, limit_seconds: 1200, remaining_seconds: 1200, reached: false },
   toastTimer: null,
@@ -334,6 +343,7 @@ function toast(message, ms = 1700) {
 }
 
 function showBoot(show, message, retry = false) {
+  if (retry) import("./js/overlay-styles.js").catch(() => {});
   dom.bootOverlay.hidden = !show;
   if (message) dom.bootMessage.textContent = message;
   dom.bootRetry.hidden = !retry;
@@ -1606,6 +1616,7 @@ function setupStageAndSubtitles() {
     getVoiceRouteSnapshot: () => (state.voiceRouter ? state.voiceRouter.getSnapshotSummary() : null),
     getGameFinishSnapshot: () => (state.gameFinish ? state.gameFinish.getSnapshotFields() : {}),
     stageViewEl: dom.stageView,
+    clientId: state.clientId,
     onIdleTriggered: () => { if (!state.sseConnected) pollStageEvents(); },
   });
   state.voice = new VoiceCompanion({
@@ -1819,9 +1830,11 @@ async function restoreStageState() {
   try {
     const st = await state.api.get(`/api/profiles/${state.profile.id}/stage/state`);
     state.lastEventId = Math.max(state.lastEventId, Number(st.last_event_id) || 0);
-    if (st.stage && st.stage.op) {
+    const isSleepyStage = st.stage && st.stage.kind === "companion" && st.stage.scene === "sleepy";
+    const isSleepySub = st.subtitle && (st.subtitle.mood === "sleepy" || st.subtitle.event_kind === "eyecare_reached");
+    if (st.stage && st.stage.op && !isSleepyStage) {
       applyCommand(st.stage, null, null);
-      if (st.subtitle && st.subtitle.op) applyCommand(st.subtitle, null, null);
+      if (st.subtitle && st.subtitle.op && !isSleepySub) applyCommand(st.subtitle, null, null);
     }
   } catch (e) {
     console.warn("[kids-island] restore stage state failed", e && e.message);
@@ -2078,10 +2091,15 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
       if (state.voiceRouter) state.voiceRouter.exitSpeakQuest("stage_changed");
       if (state.uplinkGate) state.uplinkGate.release("speak_quest", "stage_changed");
     }
+    if (cmd.kind === "companion" && cmd.scene === "sleepy") {
+      if (state.profile && state.profile.eyecare_enabled === false) return;
+      openRestScreen("sleepy");
+      scheduleStateReport(true);
+      return;
+    }
     state.stage.show(cmd, meta || {});
     if (cmd.kind === "companion") {
       state.stage.setCompanionTalking(state.subtitle.getState().speaking);
-      if (cmd.scene === "sleepy") openRestScreen("sleepy");
     }
     scheduleStateReport(true);
     if (state.bridge && state.ready) {
@@ -2132,7 +2150,11 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     return;
   }
   if (cmd.op === "stage.eval") {
-    if (cmd.target_client_id && cmd.target_client_id !== state.clientId) return;
+    const evalTarget = cmd.target_client_id || targetClientId;
+    if (evalTarget && evalTarget !== state.clientId) {
+      console.warn("[kids-island] stage.eval skipped: target mismatch", { target: evalTarget, self: state.clientId, req: cmd.request_id || "" });
+      return;
+    }
     state.gameSession.taintedByAi = true;
     state.gameSession.jsInjected = true;
     if (state.gameSession.playMode !== "demo") {
@@ -2432,6 +2454,7 @@ function handleStageEvent(name, data) {
     }
   } else if (name === "stage.ready") {
     document.body.dataset.stageReady = "1";
+    if (state.stage && typeof state.stage.markIframeReady === "function") state.stage.markIframeReady();
     const muted = isVoiceCallSuppressing();
     if (state.stage && state.voiceCall) {
       const vr = state.voiceRouter ? state.voiceRouter.getState() : null;
@@ -2551,275 +2574,22 @@ function handleUserDemoSpeak(data) {
   );
 }
 
-function postWrongSignal(data) {
-  if (!state.profile) return;
-  const meta = state.currentLesson || {};
-  const payload = {
-    event: "stage.wrong",
-    lesson_id: data.lesson_id || meta.id || "adhoc",
-    consecutive_wrong: clamp(Math.round(Number(data.consecutive_wrong) || 0), 0, 99),
-    selected: data.selected === undefined ? null : data.selected,
-    expected: data.expected === undefined ? null : data.expected,
-    client_id: state.bridge ? state.bridge.getClientId() : null,
-    voice_active: isVoiceCallSuppressing(),
-    snapshot: state.bridge ? state.bridge.buildSnapshot() : null,
-    recent_actions: state.bridge ? state.bridge.recentActions.slice(-3) : null,
-  };
-  if (state.bridge) {
-    state.bridge.pushAction("stage_wrong", { lesson_id: payload.lesson_id, consecutive_wrong: payload.consecutive_wrong });
+let _lessonResultPromise = null;
+function ensureLessonResult() {
+  if (!_lessonResultPromise) {
+    _lessonResultPromise = import("./js/lesson-result.js").then(({ createLessonResultHandlers }) => createLessonResultHandlers({
+      state, dom, clamp, isVoiceCallSuppressing, pollStageEvents,
+      ensureGameFinishBridge, refreshUnlocked, updateHeader, applyOutfit,
+      renderStageTaintBadge, toast, outfitName, loadProgress,
+      touchCachedLessonRecord, loadDailyQuest, navigateToLesson,
+      showWelcomeCompanion, openDailyQuestChest,
+    })).catch((e) => { _lessonResultPromise = null; throw e; });
   }
-  state.api.post(`/api/profiles/${state.profile.id}/events`, payload).then((resp) => {
-    if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
-  }).catch((e) => {
-    console.warn("[kids-island] stage.wrong report failed", e && e.message);
-  });
+  return _lessonResultPromise;
 }
-
-function resolveCurrentGameName(explicitName = "") {
-  const cleanExplicit = typeof explicitName === "string" ? explicitName.trim() : "";
-  if (cleanExplicit) return cleanExplicit.slice(0, 60);
-  const meta = state.currentLesson || {};
-  if (meta.title && meta.title !== "AI 现场改题") return String(meta.title).slice(0, 60);
-  const st = state.stage ? state.stage.getState() : {};
-  if (st.caption) return String(st.caption).slice(0, 60);
-  if (state.htmlSummary && state.htmlSummary.title) return String(state.htmlSummary.title).slice(0, 60);
-  if (state.stage && state.stage.iframe) {
-    const ftitle = (state.stage.iframe.getAttribute("title") || "").trim();
-    if (ftitle && ftitle !== "互动小舞台" && ftitle !== "互动小游戏") return ftitle.slice(0, 60);
-  }
-  if (meta.title) return String(meta.title).slice(0, 60);
-  return st.kind === "html" ? "AI 现场小游戏" : "互动小游戏";
-}
-
-async function handleSandboxGameMessage(ev, raw) {
-  const srcWin = ev.source;
-  const loaded = await ensureGameFinishBridge();
-  if (!loaded || !state.gameFinish) return;
-  if (!state.stage || !state.stage.isActiveFrame(srcWin)) {
-    state.gameFinish.recordRejection("source_mismatch", `sourceNull=${srcWin == null}`);
-    return;
-  }
-  const checked = loaded.mod.validateGameMessage(raw, { expectedNonce: state.stage.getStageNonce() });
-  if (!checked.ok) {
-    state.gameFinish.recordRejection(checked.reason, raw && raw.type ? String(raw.type) : "");
-    return;
-  }
-  const st = state.stage.getState();
-  if (state.bridge) state.bridge.touchActivity();
-  if (checked.kind === "game_progress") {
-    state.gameFinish.handleProgress(checked.data, {
-      stageToken: st.token,
-      fallbackGameName: resolveCurrentGameName(""),
-    });
-    return;
-  }
-  if (checked.kind === "game_finished") {
-    const meta = state.currentLesson || {};
-    const isHtmlSandbox = st.kind === "html" && (!meta.id || meta.template === "ai_remix_html");
-    const d = checked.data;
-    if (isHtmlSandbox && state.profile) {
-      const hostDur = state.gameSession.startedAt > 0
-        ? Math.max(0, Math.round((Date.now() - state.gameSession.startedAt) / 1000))
-        : (d.duration_sec || 0);
-      const qTotal = d.total_count ?? d.attempts ?? d.correct_count ?? 0;
-      const cTotal = d.correct_count ?? (d.cleared ? qTotal : 0);
-      state.api.post(`/api/profiles/${state.profile.id}/game-sessions/finish`, {
-        session_id: state.gameSession.sessionId || null,
-        game_name: resolveCurrentGameName(d.game_name),
-        lesson_id: d.lesson_id || meta.id || "",
-        domain: meta.domain || "math",
-        cleared: !!d.cleared,
-        score: d.score,
-        valid_questions: Number(qTotal) || 0,
-        correct_count: Number(cTotal) || 0,
-        wrong_count: Number(d.wrong_count) || 0,
-        host_duration_sec: hostDur,
-        evidence: { source: "postMessage:game_finished", run_id: d.run_id || "" },
-      }).then((res) => {
-        if (res && res.session && res.session.session_id) {
-          state.gameSession.sessionId = res.session.session_id;
-        }
-      }).catch(() => {});
-    }
-    state.gameFinish.notifyFinish({
-      sourceType: isHtmlSandbox ? "html_sandbox" : "builtin",
-      gameName: resolveCurrentGameName(d.game_name),
-      lessonId: d.lesson_id || meta.id || "",
-      template: st.template || (isHtmlSandbox ? "html_sandbox" : (meta.template || null)),
-      stageToken: st.token,
-      runId: d.run_id || "",
-      cleared: d.cleared,
-      reason: d.reason,
-      score: d.score,
-      stars: d.stars,
-      totalStars: state.profile ? state.profile.stars : null,
-      correctCount: d.correct_count,
-      totalCount: d.total_count,
-      attempts: d.attempts,
-      wrongCount: d.wrong_count,
-      hintsUsed: d.hints_used,
-      durationSec: d.duration_sec,
-      note: d.note || "",
-    });
-  }
-}
-
-async function submitLessonResult(data) {
-  if (!state.profile) return;
-  const st = state.stage.getState();
-  const token = st.token;
-  if (state.resultInFlight || state.lastSubmittedToken === token) {
-    if (state.gameFinish) state.gameFinish.dedupedCount += 1;
-    console.info("[kids-island] lesson.result ignored (duplicate/in-flight)", { token, inFlight: state.resultInFlight, lastToken: state.lastSubmittedToken });
-    return;
-  }
-  state.resultInFlight = true;
-  state.lastSubmittedToken = token;
-  const meta = state.currentLesson || {};
-  const isRemix = data.template === "ai_remix_html" || String(data.lesson_id || "").startsWith("remix-") || (!meta.id && meta.template === "ai_remix_html");
-  const isHtmlSandbox = isRemix || (st.kind === "html" && !meta.id);
-  const gs = state.gameSession;
-  const payload = {
-    // 封堵 remix-${Date.now()} 无限刷星漏洞：自定义/改写游戏不再凭时间戳伪造新 lesson_id 直刷星星，统一由后端标记 ai_custom_game 默认 0 分
-    lesson_id: isRemix ? (meta.id || "ai-custom-html") : (meta.id || data.lesson_id || "adhoc-lesson"),
-    pack_id: isRemix ? null : (meta.id ? (meta.pack_id || (state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : ""))) : ""),
-    domain: isRemix ? (data.domain || "math") : (meta.domain || data.domain || "math"),
-    template: isRemix ? (data.template || "ai_remix_html") : (meta.template || meta.kind || "template"),
-    score: clamp(Math.round(Number(data.score) || 0), 0, 100),
-    attempts: clamp(Math.round(Number(data.attempts) || 1), 0, 1000),
-    wrong_count: clamp(Math.round(Number(data.wrong_count) || 0), 0, 1000),
-    hints_used: clamp(Math.round(Number(data.hints_used) || 0), 0, 1000),
-    duration_sec: clamp(Math.round(Number(data.duration_sec) || 1), 0, 10800),
-    wrong_details: Array.isArray(data.wrong_details) ? data.wrong_details.slice(0, 50) : [],
-    game_session_id: gs.sessionId || null,
-    play_mode: gs.playMode || "normal",
-    tainted_by_ai: !!(gs.taintedByAi || isHtmlSandbox),
-    taint_reason: gs.taintReason || (isHtmlSandbox ? "ai_custom_game" : null),
-    quest_slot: typeof meta.quest_slot === "number" ? meta.quest_slot : null,
-    is_wrong_review: !!meta.is_wrong_review,
-    client_id: state.bridge ? state.bridge.getClientId() : null,
-    voice_active: isVoiceCallSuppressing(),
-  };
-  if (Array.isArray(data.learned_chars)) payload.learned_chars = data.learned_chars.slice(0, 64);
-  if (state.bridge) state.bridge.pushAction("lesson_result", { lesson_id: payload.lesson_id, score: payload.score });
-  try {
-    const resp = await state.api.post(`/api/profiles/${state.profile.id}/lesson-result`, payload);
-    const prevUnlocked = new Set(state.unlocked);
-    const backendNew = (resp.new_outfits || []).map((o) => (typeof o === "string" ? o : o.id)).filter(Boolean);
-    state.profile.stars = resp.total_stars;
-    const owned = new Set(state.profile.unlocked_outfits || []);
-    for (const id of backendNew) owned.add(id);
-    state.profile.unlocked_outfits = Array.from(owned);
-    if (resp.daily_limit != null) {
-      state.starQuota = {
-        daily_earned: Number(resp.daily_earned) || 0,
-        daily_limit: Number(resp.daily_limit) || 15,
-        ai_daily_earned: Number(resp.ai_daily_earned) || 0,
-        ai_daily_limit: Number(resp.ai_daily_limit) || 8,
-      };
-    }
-    refreshUnlocked();
-    if (!state.selectedOutfit && state.unlocked.has("dino_hat")) state.selectedOutfit = "dino_hat";
-    updateHeader();
-    applyOutfit();
-    const newlyVisible = backendNew.filter((id) => !prevUnlocked.has(id) && state.outfits.some((o) => o.id === id));
-    if (resp.play_mode === "demo" || resp.decision_status === "skipped_demo_mode") {
-      renderStageTaintBadge({ showRetry: true, customText: "波波示范完成啦 · 本局不计星" });
-      toast("波波示范完成啦！点「轮到我来试试！」自己闯关赢星星吧", 2600);
-    } else if (resp.tainted_by_ai && Number(resp.stars_awarded || 0) === 0) {
-      if (resp.decision_status === "default_zero_js_injected") {
-        renderStageTaintBadge({ showRetry: true, customText: "本局含 JS 注入 · 默认 0 颗星" });
-        toast("本局含协助注入，默认不计星", 2200);
-      } else {
-        toast("小游戏完成啦！波波正在看看你的表现～", 1800);
-      }
-    } else {
-      state.rewards.celebrate({
-        stars: resp.stars,
-        starsAwarded: resp.stars_awarded,
-        totalStars: resp.total_stars,
-        newOutfits: newlyVisible,
-        stageRect: dom.stageView.getBoundingClientRect(),
-      });
-      if (newlyVisible.length) {
-        const names = newlyVisible.map((id) => outfitName(id)).join("、");
-        toast(`解锁新配饰：${names}！去换装间看看吧`, 2600);
-      } else if (resp.decision_status === "capped_daily") {
-        toast("今天的星星罐子已经装满啦，继续开心玩吧！", 2400);
-      } else if (resp.first_clear) {
-        toast(`闯关成功！获得 ${resp.stars_awarded} 颗星星`, 1700);
-      }
-    }
-    if (!state.gameFinish) await ensureGameFinishBridge();
-    if (state.gameFinish) {
-      const totalCount = data.total_count ?? data.rounds ?? data.keywords_total ?? null;
-      const correctCount = data.correct_count != null
-        ? data.correct_count
-        : Math.max(0, payload.attempts - payload.wrong_count);
-      state.gameFinish.notifyFinish({
-        sourceType: isHtmlSandbox ? "html_sandbox" : "builtin",
-        gameName: resolveCurrentGameName(data.game_name || data.title || ""),
-        lessonId: payload.lesson_id,
-        template: payload.template,
-        stageToken: token,
-        runId: typeof data.run_id === "string" ? data.run_id : "",
-        cleared: data.cleared !== false,
-        reason: typeof data.reason === "string" ? data.reason : "cleared",
-        score: payload.score,
-        stars: resp.stars,
-        totalStars: resp.total_stars,
-        correctCount,
-        totalCount,
-        attempts: payload.attempts,
-        wrongCount: payload.wrong_count,
-        hintsUsed: payload.hints_used,
-        durationSec: payload.duration_sec,
-        note: typeof data.ending === "string" && data.ending ? `结局:${data.ending}` : "",
-      });
-    }
-    if (!state.sseConnected && resp && Array.isArray(resp.event_ids) && resp.event_ids.length) pollStageEvents();
-    loadProgress();
-    if (resp.play_mode !== "demo") {
-      touchCachedLessonRecord(payload.pack_id, payload.lesson_id, {
-        played: true,
-        passed: !resp.tainted_by_ai && Number(resp.stars || 0) >= 1,
-        stars: !resp.tainted_by_ai ? Number(resp.stars || 0) : 0,
-        score: payload.score,
-        isResult: true,
-      });
-    }
-    if (resp && resp.daily_quest) loadDailyQuest().catch(() => {});
-    const hasChoices = !!(resp && resp.next_choices && Array.isArray(resp.next_choices.items) && resp.next_choices.items.length);
-    if (hasChoices || (resp && resp.daily_quest && resp.daily_quest.slot_completed)) {
-      import("./js/daily-quest-overlay.js").then((mod) => {
-        mod.renderPostClearChoices(dom.questNextBanner, {
-          nextChoices: resp.next_choices || null,
-          dailyQuest: resp.daily_quest || null,
-          stars: resp.stars,
-        }, {
-          onSelectChoice: (it) => navigateToLesson({
-            id: it.lesson_id, pack_id: it.pack_id, title: it.title, kind: it.kind_type || "template",
-            domain: it.domain || "math",
-            quest_slot: typeof it.quest_slot === "number" ? it.quest_slot : undefined,
-            is_wrong_review: !!it.is_wrong_review,
-          }),
-          onGoHome: () => showWelcomeCompanion(),
-          onOpenChest: () => openDailyQuestChest(),
-        });
-      }).catch(() => {});
-    }
-    if (payload.pack_id === "hanzi-curriculum" || String(payload.lesson_id || "").startsWith("hanzi-")) {
-      state.hanziIndex = null;
-      state.hanziGradeCache.clear();
-    }
-  } catch (e) {
-    console.error("[kids-island] lesson-result failed", e);
-    state.lastSubmittedToken = null;
-    toast("没记住这次成绩，我们再试一次吧", 2200);
-  } finally {
-    state.resultInFlight = false;
-  }
-}
+function postWrongSignal(data) { ensureLessonResult().then((m) => m.postWrongSignal(data)).catch(() => {}); }
+async function handleSandboxGameMessage(ev, raw) { const m = await ensureLessonResult(); return m.handleSandboxGameMessage(ev, raw); }
+async function submitLessonResult(data) { const m = await ensureLessonResult(); return m.submitLessonResult(data); }
 
 /* ---------- 选课抽屉（按需懒加载 frontend/js/lesson-drawer.js） ---------- */
 function setLessonsButtonLoading(loading) {
@@ -3063,17 +2833,58 @@ function openParentEntry() { ensureSecondaryPanels().then((p) => p.openParentEnt
 function submitParentAnswer() { ensureSecondaryPanels().then((p) => p.submitParentAnswer()).catch(() => {}); }
 function loadParentReport() { ensureSecondaryPanels().then((p) => p.loadParentReport()).catch(() => {}); }
 
-/* ---------- 护眼计时与休息界面（支持跨自然日自动归零与多端同步） ---------- */
+/* ---------- 护眼计时与懒加载休息层（冷启动不拦门 + 活跃门控 + 多Tab互斥） ---------- */
+let _restModPromise = null;
+function ensureRestMod() {
+  if (!_restModPromise) {
+    _restModPromise = import("/js/eyecare-rest.js").then((m) => m.createEyecareRest({
+      state, dom, BoboView, closeAllLayers, showWelcomeCompanion, updatePlaytimeState,
+      markPlaytimeActivity, isVoiceCallSuppressing, toast,
+    })).catch((e) => { _restModPromise = null; throw e; });
+  }
+  return _restModPromise;
+}
+
+function markPlaytimeActivity() { state.playtimeLastActiveAt = Date.now(); state.playtimeIdlePaused = false; }
+
+function claimPlaytimeLease() {
+  if (typeof localStorage === "undefined" || !state.profile) return (state.playtimeLeaseOwner = true);
+  const now = Date.now(), key = `kids_island_pt_lease_${state.profile.id}`;
+  try {
+    const cur = JSON.parse(localStorage.getItem(key) || "null");
+    if (cur && cur.tab && cur.tab !== state.clientId && Number(cur.exp) > now) return (state.playtimeLeaseOwner = false);
+    localStorage.setItem(key, JSON.stringify({ tab: state.clientId, exp: now + 8000 }));
+  } catch (e) { /* ignore */ }
+  return (state.playtimeLeaseOwner = true);
+}
+
+function releasePlaytimeLease() {
+  if (typeof localStorage !== "undefined" && state.profile) {
+    const key = `kids_island_pt_lease_${state.profile.id}`;
+    try {
+      const cur = JSON.parse(localStorage.getItem(key) || "null");
+      if (cur && cur.tab === state.clientId) localStorage.removeItem(key);
+    } catch (e) { /* ignore */ }
+  }
+  state.playtimeLeaseOwner = false;
+}
+
+function isPlaytimeActiveNow() {
+  if (state.authExpired || !state.ready || state.restOpen || document.visibilityState !== "visible") return false;
+  const stg = state.stage ? state.stage.getState() : null;
+  if ((stg && stg.videoPlaying) || isVoiceCallSuppressing()) return !(state.playtimeIdlePaused = false);
+  if (Date.now() - state.playtimeLastActiveAt > state.playtimeIdleTimeoutMs) return !(state.playtimeIdlePaused = true);
+  return !(state.playtimeIdlePaused = false);
+}
+
 function updatePlaytimeState(st) {
   if (!st) return;
   const prevDay = state.playtime && state.playtime.day;
-  const nextDay = st.day;
-  if (prevDay && nextDay && prevDay !== nextDay) {
+  if (prevDay && st.day && prevDay !== st.day) {
     state.restShown = false;
     state.playAccum = 0;
-    if (state.restOpen && !st.reached) {
-      closeRestScreen();
-    }
+    state.playtimeSessionActiveSec = 0;
+    if (state.restOpen && !st.reached) closeRestScreen({ silent: true });
   }
   state.playtime = { ...state.playtime, ...st };
 }
@@ -3087,31 +2898,34 @@ async function syncPlaytimeAndProfile() {
       loadProgress(),
     ]);
     updatePlaytimeState(st);
-    if (st && st.reached) openRestScreen("reached");
     return st;
-  } catch (e) {
-    return null;
-  }
+  } catch (e) { return null; }
 }
 
 async function sendPlaytime(seconds = 5) {
   if (state.authExpired || !state.profile) return null;
+  const prevReached = !!(state.playtime && state.playtime.reached);
+  const reportId = `${state.clientId}-${++state.playtimeReportSeq}-${Date.now()}`;
   try {
     const st = await state.api.post(`/api/profiles/${state.profile.id}/playtime`, {
       seconds: clamp(seconds, 1, 300),
       client_id: state.bridge ? state.bridge.getClientId() : null,
       voice_active: isVoiceCallSuppressing(),
+      report_id: reportId,
     });
     updatePlaytimeState(st);
     if (!state.sseConnected && st && Array.isArray(st.event_ids) && st.event_ids.length) pollStageEvents();
-    if (st && st.reached) openRestScreen("reached");
+    if ((!state.profile || state.profile.eyecare_enabled !== false) && st) {
+      const crossed = !!(st.just_reached || (!prevReached && st.reached));
+      const cont = !!(st.reached && state.playtimeSessionActiveSec >= state.playtimeContinuousRemindSec);
+      if (crossed || cont) {
+        state.playtimeSessionActiveSec = 0;
+        openRestScreen(cont ? "continuous" : "reached");
+      }
+    }
     return st;
   } catch (e) {
-    if (e && Number(e.status) === 401) {
-      handleAuthExpired({ source: "playtime", url: `/api/profiles/${state.profile.id}/playtime`, status: 401 });
-      return null;
-    }
-    console.warn("[kids-island] playtime heartbeat failed", e && e.message);
+    if (e && Number(e.status) === 401) handleAuthExpired({ source: "playtime", url: `/api/profiles/${state.profile.id}/playtime`, status: 401 });
     return null;
   }
 }
@@ -3120,13 +2934,14 @@ function startPlaytime() {
   if (state.playTimer) clearInterval(state.playTimer);
   if (state.authExpired) return;
   state.playAccum = 0;
-  state.api.get(`/api/profiles/${state.profile.id}/playtime`).then((st) => {
-    updatePlaytimeState(st);
-    if (st && st.reached) openRestScreen("reached");
-  }).catch(() => {});
+  state.playtimeBooted = false;
+  state.playtimeSessionActiveSec = 0;
+  markPlaytimeActivity();
+  state.api.get(`/api/profiles/${state.profile.id}/playtime`).then((st) => updatePlaytimeState(st)).catch(() => {}).finally(() => { state.playtimeBooted = true; });
   state.playTimer = setInterval(() => {
-    if (state.authExpired || !state.ready || state.restOpen || document.visibilityState !== "visible") return;
+    if (!state.playtimeBooted || !isPlaytimeActiveNow() || !claimPlaytimeLease()) return;
     state.playAccum += 1;
+    state.playtimeSessionActiveSec += 1;
     if (state.playAccum >= 5) {
       const sec = state.playAccum;
       state.playAccum = 0;
@@ -3137,49 +2952,14 @@ function startPlaytime() {
 
 function openRestScreen(reason = "reached") {
   if (state.restOpen) return;
-  if (state.restShown && reason !== "force") return;
-  import("./js/overlay-styles.js").catch(() => {});
-  state.restOpen = true;
-  state.restShown = true;
-  if (state.supaiSdk && state.supaiSdk.getState().status === "connected" && isVoiceCallSuppressing() && state.supaiSdk.notifyMajorEvent) {
-    state.supaiSdk.notifyMajorEvent({ eventKind: "eyecare_reached", title: "护眼休息", suggestedSpeech: "今天玩得够久啦，让小眼睛休息 20 秒吧！", allowSilence: true }).catch(() => {});
-  }
-  closeAllLayers();
-  dom.restLayer.hidden = false;
-  if (!state.restBobo || state.restBobo.container !== dom.restBobo) {
-    state.restBobo = new BoboView(dom.restBobo, { outfit: state.selectedOutfit, baseState: "sleepy" });
-  } else {
-    state.restBobo.setOutfit(state.selectedOutfit);
-    state.restBobo.setState("sleepy");
-  }
-  state.restRemaining = 20;
-  dom.restContinue.disabled = true;
-  dom.restContinue.textContent = "我休息好啦";
-  dom.restCountdown.textContent = `休息倒计时 ${state.restRemaining} 秒`;
-  state.sfx.play("rest");
-  if (state.restTimer) clearInterval(state.restTimer);
-  state.restTimer = setInterval(() => {
-    state.restRemaining -= 1;
-    if (state.restRemaining <= 0) {
-      clearInterval(state.restTimer);
-      state.restTimer = null;
-      dom.restCountdown.textContent = "休息好啦，慢慢睁开眼睛吧";
-      dom.restContinue.disabled = false;
-    } else {
-      dom.restCountdown.textContent = `休息倒计时 ${state.restRemaining} 秒`;
-    }
-  }, 1000);
+  if (reason !== "force" && state.profile && state.profile.eyecare_enabled === false) return;
+  if (state.restShown && reason !== "force" && reason !== "continuous") return;
+  ensureRestMod().then((m) => m.openRestScreen(reason)).catch(() => {});
 }
 
-function closeRestScreen() {
+function closeRestScreen(opts) {
   if (!state.restOpen) return;
-  state.restOpen = false;
-  if (state.restTimer) { clearInterval(state.restTimer); state.restTimer = null; }
-  dom.restLayer.hidden = true;
-  state.restBobo = null;
-  state.playAccum = 0;
-  state.sfx.play("tap");
-  toast("欢迎回来，小眼睛休息好啦～", 1600);
+  ensureRestMod().then((m) => m.closeRestScreen(opts)).catch(() => {});
 }
 
 /* ---------- 图层与事件绑定 ---------- */
@@ -3190,7 +2970,7 @@ function syncOpenLayerBodyAttrs() {
 }
 
 function showLayer(id) {
-  if (id === "talk-layer") import("./js/overlay-styles.js").catch(() => {});
+  import("./js/overlay-styles.js").catch(() => {});
   for (const lid of LAYERS) {
     const node = $(lid);
     if (node) node.hidden = lid !== id;
@@ -3220,6 +3000,7 @@ function closeAllLayers() {
 
 function bindUi() {
   document.addEventListener("pointerdown", () => {
+    markPlaytimeActivity();
     state.sfx.unlock();
     if (state.voiceCall) state.voiceCall.resumeAudio();
   }, { passive: true });
@@ -3227,8 +3008,10 @@ function bindUi() {
     if (state.authExpired) return;
     scheduleStateReport(true);
     if (document.visibilityState === "hidden") {
+      releasePlaytimeLease();
       stopEventPolling();
     } else if (state.ready) {
+      markPlaytimeActivity();
       syncPlaytimeAndProfile();
       if (!state.sseConnected) {
         state.pollBackoffMs = 3000;
@@ -3237,9 +3020,14 @@ function bindUi() {
     }
   });
   document.addEventListener("keydown", (ev) => {
+    markPlaytimeActivity();
     if (ev.key === "Escape" && state.diagOpen) {
       toggleDiagPanel(false);
       state.sfx.play("close");
+      return;
+    }
+    if (ev.key === "Escape" && state.restOpen) {
+      closeRestScreen();
       return;
     }
     if (ev.key === "Escape" && !state.restOpen && state.openLayer) {
@@ -3455,7 +3243,6 @@ function bindUi() {
   window.addEventListener("supai:agent-js-injected", (ev) => {
     reportHostJsInjected((ev && ev.detail) || { event: "supai:agent-js-injected" });
   });
-  dom.restContinue.addEventListener("click", () => closeRestScreen());
   dom.parentAnswer.addEventListener("input", () => {
     dom.parentAnswer.value = dom.parentAnswer.value.replace(/\D/g, "").slice(0, 4);
   });
@@ -3480,6 +3267,7 @@ function bindUi() {
     const d = ev.data;
     if (!d || typeof d !== "object") return;
     if (isGameProtocolEvent(d)) {
+      markPlaytimeActivity();
       handleSandboxGameMessage(ev, d);
       return;
     }
@@ -3498,6 +3286,7 @@ function bindUi() {
       return;
     }
     const data = d.data && typeof d.data === "object" ? d.data : (d.data == null ? {} : { value: d.data });
+    markPlaytimeActivity();
     handleStageEvent(name, data);
   });
 
@@ -3508,11 +3297,14 @@ function bindUi() {
       state.uplinkGate.release("web_tts", "pagehide");
     }
     if (state.voiceCall) state.voiceCall.disconnect("disabled", "pagehide");
-    if (state.playAccum >= 1) {
+    const canBeacon = state.profile && state.playAccum >= 1 && state.playtimeLeaseOwner && !state.playtimeIdlePaused && document.visibilityState === "visible";
+    releasePlaytimeLease();
+    if (canBeacon) {
       const sec = state.playAccum;
       state.playAccum = 0;
       try {
-        const blob = new Blob([JSON.stringify({ seconds: sec })], { type: "application/json" });
+        const rid = `${state.clientId}-hide-${++state.playtimeReportSeq}-${Date.now()}`;
+        const blob = new Blob([JSON.stringify({ seconds: sec, client_id: state.clientId, report_id: rid })], { type: "application/json" });
         if (navigator.sendBeacon) navigator.sendBeacon(`/api/profiles/${state.profile.id}/playtime`, blob);
       } catch (e) { /* ignore */ }
     }
@@ -3711,6 +3503,13 @@ function publicState() {
     dailyQuest: state.dailyQuest,
     restOpen: state.restOpen,
     playtime: { ...state.playtime },
+    playtimeTracker: {
+      booted: state.playtimeBooted,
+      sessionActiveSec: state.playtimeSessionActiveSec,
+      idlePaused: state.playtimeIdlePaused,
+      leaseOwner: state.playtimeLeaseOwner,
+      eyecareEnabled: !state.profile || state.profile.eyecare_enabled !== false,
+    },
     sse: document.body.dataset.sse || null,
     sseConnected: state.sseConnected,
     pollCount: state.pollCount,
@@ -3799,5 +3598,10 @@ window.__kidsIsland = {
   wakeAssistant,
   toggleDiagPanel,
   setReloadHandler: (fn) => { state.reloadHandler = typeof fn === "function" ? fn : null; },
+  setPlaytimeTestConfig: (cfg = {}) => {
+    if (Number.isFinite(cfg.idleTimeoutMs)) state.playtimeIdleTimeoutMs = Math.max(500, Number(cfg.idleTimeoutMs));
+    if (Number.isFinite(cfg.continuousRemindSec)) state.playtimeContinuousRemindSec = Math.max(1, Number(cfg.continuousRemindSec));
+    if (Number.isFinite(cfg.lastActiveAt)) state.playtimeLastActiveAt = Number(cfg.lastActiveAt);
+  },
 };
 boot();

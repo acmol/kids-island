@@ -291,6 +291,8 @@ export class StageManager {
     this.token = 0;
     this.current = null;
     this.iframe = null;
+    this.iframeReady = false;
+    this._pendingEvals = [];
     this.stageNonce = null;
     this.videoEl = null;
     this.videoPlaying = false;
@@ -330,6 +332,8 @@ export class StageManager {
       if (this.options.onVideoChange) this.options.onVideoChange(false);
     }
     this.iframe = null;
+    this.iframeReady = false;
+    this._pendingEvals = [];
     this.stageNonce = null;
     this.bobo = null;
     this.imageState = null;
@@ -417,8 +421,35 @@ export class StageManager {
     iframe.dataset.template = cmd.template || "";
     iframe.srcdoc = buildTemplateDocument(html, args, fontUri, this.voiceMuted, stageNonce);
     this.iframe = iframe;
+    this.iframeReady = false;
     this.stageNonce = stageNonce;
+    iframe.addEventListener("load", () => {
+      if (token !== this.token || this.iframe !== iframe) return;
+      this.iframeReady = true;
+      this._flushPendingEvals();
+    }, { once: true });
     this.root.replaceChildren(iframe);
+  }
+
+  markIframeReady() {
+    if (!this.iframe) return;
+    this.iframeReady = true;
+    this._flushPendingEvals();
+  }
+
+  _flushPendingEvals() {
+    if (!this.iframe || !this.iframe.contentWindow || !this._pendingEvals.length) return;
+    const queued = this._pendingEvals.splice(0);
+    for (const item of queued) {
+      try {
+        this.iframe.contentWindow.postMessage({
+          source: "kids-island-parent",
+          type: "kids-island:eval",
+          request_id: item.requestId,
+          code: item.code,
+        }, "*");
+      } catch (e) { /* ignore */ }
+    }
   }
 
   _mountError(message, token) {
@@ -490,6 +521,13 @@ export class StageManager {
       if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); engage(); }
     });
     wrap.append(img, hint, boboWrap);
+    if (scene === "sleepy" && typeof this.options.onOpenLessons === "function") {
+      const wakeBtn = el("button", "quickplay-more", "休息好啦 · 去选课 →");
+      wakeBtn.type = "button";
+      wakeBtn.dataset.testid = "sleepy-wake-btn";
+      wakeBtn.addEventListener("click", () => this.options.onOpenLessons());
+      wrap.appendChild(wakeBtn);
+    }
     let renderedQuest = false;
     if (scene !== "sleepy" && typeof this.options.renderDailyQuest === "function") {
       try {
@@ -588,8 +626,18 @@ export class StageManager {
   }
 
   evalInSandbox(requestId, code) {
+    const kind = this.current ? this.current.kind : "";
+    const isFrameKind = kind === "template" || kind === "html";
     if (!this.iframe || !this.iframe.contentWindow) {
+      if (isFrameKind) {
+        this._pendingEvals.push({ requestId: String(requestId || ""), code: String(code || "") });
+        return { sent: true, queued: true };
+      }
       return { sent: false, error: "当前舞台不是模板隔离沙箱，拒绝在主窗口执行 JS" };
+    }
+    if (!this.iframeReady) {
+      this._pendingEvals.push({ requestId: String(requestId || ""), code: String(code || "") });
+      return { sent: true, queued: true };
     }
     try {
       this.iframe.contentWindow.postMessage({

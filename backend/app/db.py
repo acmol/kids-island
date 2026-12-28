@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +13,7 @@ MIN_BUSY_TIMEOUT_MS = 1000
 MAX_BUSY_TIMEOUT_MS = 120000
 
 _LAST_JOURNAL_MODE: dict[str, str] = {}
+_INIT_LOCK = threading.Lock()
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS profiles (
@@ -306,8 +309,15 @@ def configure_connection(
         mode_row = conn.execute("PRAGMA journal_mode").fetchone()
         cur_mode = str(mode_row[0]).lower() if mode_row else ""
         if cur_mode not in ("wal", "memory"):
-            new_row = conn.execute("PRAGMA journal_mode=WAL").fetchone()
-            cur_mode = str(new_row[0]).lower() if new_row else cur_mode
+            for attempt in range(8):
+                try:
+                    new_row = conn.execute("PRAGMA journal_mode=WAL").fetchone()
+                    cur_mode = str(new_row[0]).lower() if new_row else cur_mode
+                    break
+                except sqlite3.OperationalError as exc:
+                    if "locked" not in str(exc).lower() or attempt == 7:
+                        raise
+                    time.sleep(0.02 * (attempt + 1))
         if db_key is not None and cur_mode:
             _LAST_JOURNAL_MODE[db_key] = cur_mode
     conn.execute("PRAGMA synchronous=NORMAL")
@@ -356,29 +366,30 @@ def connect(path: Path | str, *, busy_timeout_ms: int | None = None) -> sqlite3.
 def init_db(path: Path, *, busy_timeout_ms: int | None = None) -> None:
     if str(path) != ":memory:":
         path.parent.mkdir(parents=True, exist_ok=True)
-    conn = connect(path, busy_timeout_ms=busy_timeout_ms)
-    try:
-        # 全部建表与幂等列迁移置于单一 IMMEDIATE 事务内，消除多进程/多线程并发初始化竞态
-        conn.execute("BEGIN IMMEDIATE")
-        for stmt in SCHEMA.split(";"):
-            sql = stmt.strip()
-            if sql:
-                conn.execute(sql)
-        # 幂等迁移：老库 dynamic_lessons 补齐 meta_json 列、profiles 补齐 equipped_outfit 列，完整保留既有数据与星星
-        dyn_cols = {r[1] for r in conn.execute("PRAGMA table_info(dynamic_lessons)").fetchall()}
-        if "meta_json" not in dyn_cols:
-            conn.execute("ALTER TABLE dynamic_lessons ADD COLUMN meta_json TEXT NOT NULL DEFAULT '{}'")
-        existing_cols = {row[1] for row in conn.execute("PRAGMA table_info(results)").fetchall()}
-        for col_name, col_def in _RESULTS_EXTRA_COLS:
-            if col_name not in existing_cols:
-                conn.execute(f"ALTER TABLE results ADD COLUMN {col_name} {col_def}")
-        cols = {row[1] for row in conn.execute("PRAGMA table_info(profiles)").fetchall()}
-        if "equipped_outfit" not in cols:
-            conn.execute("ALTER TABLE profiles ADD COLUMN equipped_outfit TEXT NOT NULL DEFAULT ''")
-        conn.commit()
-    except Exception:
-        if conn.in_transaction:
-            conn.rollback()
-        raise
-    finally:
-        conn.close()
+    with _INIT_LOCK:
+        conn = connect(path, busy_timeout_ms=busy_timeout_ms)
+        try:
+            # 全部建表与幂等列迁移置于单一 IMMEDIATE 事务内，消除多进程/多线程并发初始化竞态
+            conn.execute("BEGIN IMMEDIATE")
+            for stmt in SCHEMA.split(";"):
+                sql = stmt.strip()
+                if sql:
+                    conn.execute(sql)
+            # 幂等迁移：老库 dynamic_lessons 补齐 meta_json 列、profiles 补齐 equipped_outfit 列，完整保留既有数据与星星
+            dyn_cols = {r[1] for r in conn.execute("PRAGMA table_info(dynamic_lessons)").fetchall()}
+            if "meta_json" not in dyn_cols:
+                conn.execute("ALTER TABLE dynamic_lessons ADD COLUMN meta_json TEXT NOT NULL DEFAULT '{}'")
+            existing_cols = {row[1] for row in conn.execute("PRAGMA table_info(results)").fetchall()}
+            for col_name, col_def in _RESULTS_EXTRA_COLS:
+                if col_name not in existing_cols:
+                    conn.execute(f"ALTER TABLE results ADD COLUMN {col_name} {col_def}")
+            cols = {row[1] for row in conn.execute("PRAGMA table_info(profiles)").fetchall()}
+            if "equipped_outfit" not in cols:
+                conn.execute("ALTER TABLE profiles ADD COLUMN equipped_outfit TEXT NOT NULL DEFAULT ''")
+            conn.commit()
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
+        finally:
+            conn.close()

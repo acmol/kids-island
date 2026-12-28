@@ -87,7 +87,7 @@ function makeStageNonce() {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function bridgeBootstrap(args, fontUri, voiceMuted = false, stageNonce = "") {
+function bridgeBootstrap(args, fontUri, voiceMuted = false, stageNonce = "", extraScript = "") {
   let argsJson = "{}";
   try {
     argsJson = JSON.stringify(args && typeof args === "object" ? args : {});
@@ -154,84 +154,13 @@ function bridgeBootstrap(args, fontUri, voiceMuted = false, stageNonce = "") {
       } catch (e) {}
       return;
     }
-    if (d.type === "kids-island:eval") {
-      var rid = String(d.request_id || "");
-      var code = typeof d.code === "string" ? d.code : "";
-      var ro = !!d.readonly;
-      var fp0 = ro && document.body ? (document.body.childElementCount + ":" + document.body.innerHTML.length) : "";
-      var done = false;
-      function finishEval(ok, val, errMsg) {
-        if (done) return;
-        done = true;
-        var safeVal = null;
-        if (ok) {
-          try { safeVal = val === undefined ? null : JSON.parse(JSON.stringify(val)); } catch (e2) { safeVal = String(val); }
-        }
-        var mut = ro && document.body ? ((document.body.childElementCount + ":" + document.body.innerHTML.length) !== fp0) : false;
-        post("stage.eval_result", { request_id: rid, ok: !!ok, result: ok ? safeVal : null, error: ok ? null : String(errMsg || "eval failed"), dom_mutated: mut });
-      }
-      var cbKey = "__ki_eval_cb_" + rid.replace(/[^a-zA-Z0-9_]/g, "_");
-      window[cbKey] = finishEval;
-      var sc = document.createElement("script");
-      sc.textContent = [
-        "(function(Kit, StageBridge, document, window){",
-        "var __cb = window[" + JSON.stringify(cbKey) + "];",
-        "try { delete window[" + JSON.stringify(cbKey) + "]; } catch (e) {}",
-        "try {",
-        "  var __res = (function(Kit, StageBridge, document, window){",
-        code,
-        "  })(Kit, StageBridge, document, window);",
-        "  if (__res && typeof __res.then === 'function') {",
-        "    __res.then(function(v){ __cb(true, v, null); }, function(err){ __cb(false, null, (err && err.message) || String(err)); });",
-        "  } else {",
-        "    __cb(true, __res, null);",
-        "  }",
-        "} catch (err) {",
-        "  __cb(false, null, (err && err.message) || String(err));",
-        "}",
-        "})(window.Kit || null, window.StageBridge || null, document, window);"
-      ].join("\\n");
-      try {
-        (document.head || document.documentElement).appendChild(sc);
-        sc.remove();
-        if (!done && window[cbKey]) {
-          try { delete window[cbKey]; } catch (e3) {}
-          finishEval(false, null, "SyntaxError: injected script failed to parse");
-        }
-      } catch (err) {
-        try { delete window[cbKey]; } catch (e4) {}
-        finishEval(false, null, (err && err.message) || String(err));
-      }
-      return;
-    }
-    if (d.type === "kids-island:inspect") {
-      try {
-        var buttons = [];
-        document.querySelectorAll("button,[role=button]").forEach(function (b) {
-          if (buttons.length >= 16) return;
-          var r = b.getBoundingClientRect();
-          if (r.width <= 0 || r.height <= 0) return;
-          buttons.push({
-            testid: b.getAttribute("data-testid") || null,
-            text: (b.textContent || "").trim().slice(0, 24),
-            disabled: !!b.disabled
-          });
-        });
-        post("stage.html_summary", {
-          title: document.title || "",
-          prompt: (document.querySelector("[data-testid=prompt]") || {}).textContent || "",
-          hint: (document.querySelector("[data-testid=hint]") || {}).textContent || "",
-          text_preview: ((document.body && document.body.innerText) || "").replace(/\s+/g, " ").trim().slice(0, 320),
-          buttons: buttons
-        });
-      } catch (e) {}
-    }
   });
+${extraScript || ""}
 })();<\/script>`;
 }
 
-export function buildTemplateDocument(html, args, fontUri = null, voiceMuted = false, stageNonce = "", extraHead = "") {
-  const snippet = bridgeBootstrap(args, fontUri, voiceMuted, stageNonce) + (extraHead || "");
+export function buildTemplateDocument(html, args, fontUri = null, voiceMuted = false, stageNonce = "", extraScript = "") {
+  const snippet = bridgeBootstrap(args, fontUri, voiceMuted, stageNonce, extraScript);
   if (typeof html !== "string") html = "";
   // 沙箱 srcdoc iframe 运行在 opaque origin 'null' 下：无论内联字体是否成功，均移除指向远程 /fonts/ 的 @font-face，
   // 杜绝上游代理剥离 CORS 头时产生控制台 CORS 报错（内联成功则走 data:font/woff2，失败则平滑回退系统圆体）。

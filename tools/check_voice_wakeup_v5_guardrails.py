@@ -47,15 +47,25 @@ ALL_V5_RULES = (
     "V22_VOICE_WAKEUP_V5_DOCS_AND_CI_INTEGRATION_GUARD",
 )
 
-# 资源预算硬上限与预警线
-SYSTEM_PROMPT_HARD_LIMIT = 4000
-SYSTEM_PROMPT_WARN_LIMIT = 3850
+# 平台硬配额与 #1002 锁定健康预算硬上限 / 预警线
+PLATFORM_SYSTEM_PROMPT_LIMIT = 4000
+PLATFORM_API_COUNT_LIMIT = 20
+SYSTEM_PROMPT_HARD_LIMIT = 3400
+SYSTEM_PROMPT_WARN_LIMIT = 3250
 STATE_SUMMARY_HINT_HARD_LIMIT = 500
 STATE_SUMMARY_HINT_WARN_LIMIT = 460
-API_COUNT_HARD_LIMIT = 20
-API_COUNT_WARN_LIMIT = 18
+API_COUNT_HARD_LIMIT = 17
+API_COUNT_WARN_LIMIT = 17
 SHELL_WIRE_HARD_LIMIT_BYTES = 154 * 1024
 SHELL_WIRE_WARN_LIMIT_BYTES = 148 * 1024
+
+# #1002 已兼容合并的冗余 site.json API 名称（后端保留旧路径，但严禁回流 site.json 消耗槽位）
+MERGED_REDUNDANT_SITE_APIS = (
+    "navigate_lesson",
+    "push_stage_command",
+    "get_knowledge_catalog",
+    "get_agent_screenshot",
+)
 
 # 全量按需懒加载模块清单（严禁回流至首屏 index.html + app.js 顶层静态 import 闭包）
 ALL_LAZY_MODULES = (
@@ -217,10 +227,13 @@ def measure_v5_resource_budgets(root: Path) -> dict[str, Any]:
             ),
             "hard_limit": SYSTEM_PROMPT_HARD_LIMIT,
             "warn_limit": SYSTEM_PROMPT_WARN_LIMIT,
+            "platform_limit": PLATFORM_SYSTEM_PROMPT_LIMIT,
             "headroom": SYSTEM_PROMPT_HARD_LIMIT - len(agent_prompt),
-            "usage_pct": round(len(agent_prompt) * 100.0 / SYSTEM_PROMPT_HARD_LIMIT, 2),
+            "platform_headroom": PLATFORM_SYSTEM_PROMPT_LIMIT - len(agent_prompt),
+            "usage_pct": round(len(agent_prompt) * 100.0 / PLATFORM_SYSTEM_PROMPT_LIMIT, 2),
             "warn_exceeded": len(agent_prompt) >= SYSTEM_PROMPT_WARN_LIMIT,
             "hard_exceeded": len(agent_prompt) > SYSTEM_PROMPT_HARD_LIMIT,
+            "platform_exceeded": len(agent_prompt) > PLATFORM_SYSTEM_PROMPT_LIMIT,
         },
         "state_summary_hint": {
             "length": len(hint),
@@ -235,10 +248,18 @@ def measure_v5_resource_budgets(root: Path) -> dict[str, Any]:
             "count": len(apis),
             "hard_limit": API_COUNT_HARD_LIMIT,
             "warn_limit": API_COUNT_WARN_LIMIT,
+            "platform_limit": PLATFORM_API_COUNT_LIMIT,
             "headroom": API_COUNT_HARD_LIMIT - len(apis),
-            "usage_pct": round(len(apis) * 100.0 / API_COUNT_HARD_LIMIT, 2),
+            "platform_headroom": PLATFORM_API_COUNT_LIMIT - len(apis),
+            "usage_pct": round(len(apis) * 100.0 / PLATFORM_API_COUNT_LIMIT, 2),
             "warn_exceeded": len(apis) >= API_COUNT_WARN_LIMIT,
             "hard_exceeded": len(apis) > API_COUNT_HARD_LIMIT,
+            "platform_exceeded": len(apis) > PLATFORM_API_COUNT_LIMIT,
+            "merged_backflow": [
+                str(a.get("name") or "")
+                for a in apis
+                if isinstance(a, dict) and str(a.get("name") or "") in MERGED_REDUNDANT_SITE_APIS
+            ],
         },
         "first_screen_shell": {
             "file_count": len(files),
@@ -610,7 +631,7 @@ def _check_v20_default_voice_wakeup_silent_sync_four_state(root: Path) -> list[d
 
 
 def _check_v21_resource_budget_and_lazy_modules(root: Path, budgets: dict[str, Any]) -> list[dict[str, Any]]:
-    """V21：资源预算硬门禁（4000 字 / 500 字 / 20 API / 154 KB 外壳）与 15 个懒加载模块防回流守卫。"""
+    """V21：资源预算硬门禁（#1002 健康硬上限 3400 字 / 500 字 / 17 API / 154 KB 外壳）与 15 个懒加载模块防回流守卫。"""
     findings: list[dict[str, Any]] = []
     rule = "V21_RESOURCE_BUDGET_AND_LAZY_MODULE_GUARD"
 
@@ -628,9 +649,19 @@ def _check_v21_resource_budget_and_lazy_modules(root: Path, budgets: dict[str, A
     if sp["hard_exceeded"]:
         findings.append({
             "rule": rule,
+            "id": "V21:system_prompt_exceeds_3400",
+            "file": "site.json",
+            "detail": (
+                f"site.json system_prompt 长度 {sp['length']} 超过健康预算硬上限 {sp['hard_limit']} 字"
+                f"（平台硬配额 {sp['platform_limit']}，须保留 >=600 字安全余量）"
+            ),
+        })
+    if sp["platform_exceeded"]:
+        findings.append({
+            "rule": rule,
             "id": "V21:system_prompt_exceeds_4000",
             "file": "site.json",
-            "detail": f"site.json system_prompt 长度 {sp['length']} 超过硬上限 {sp['hard_limit']} 字",
+            "detail": f"site.json system_prompt 长度 {sp['length']} 超过平台硬上限 {sp['platform_limit']} 字",
         })
 
     sh = budgets["state_summary_hint"]
@@ -643,12 +674,29 @@ def _check_v21_resource_budget_and_lazy_modules(root: Path, budgets: dict[str, A
         })
 
     ac = budgets["api_count"]
+    for backflow in ac.get("merged_backflow") or []:
+        findings.append({
+            "rule": rule,
+            "id": f"V21:merged_redundant_api_backflow:{backflow}",
+            "file": "site.json",
+            "detail": f"site.json api[] 违规回流已兼容合并的冗余端点 {backflow}（后端旧路径仍保留兼容，但严禁再占 site.json 槽位）",
+        })
     if ac["hard_exceeded"]:
+        findings.append({
+            "rule": rule,
+            "id": "V21:api_count_exceeds_17",
+            "file": "site.json",
+            "detail": (
+                f"site.json api[] 数量 {ac['count']} 超过健康预算硬上限 {ac['hard_limit']} 个"
+                f"（平台硬配额 {ac['platform_limit']}，须保留 >=3 槽安全余量）"
+            ),
+        })
+    if ac["platform_exceeded"]:
         findings.append({
             "rule": rule,
             "id": "V21:api_count_exceeds_20",
             "file": "site.json",
-            "detail": f"site.json api[] 数量 {ac['count']} 超过硬上限 {ac['hard_limit']} 个",
+            "detail": f"site.json api[] 数量 {ac['count']} 超过平台硬上限 {ac['platform_limit']} 个",
         })
 
     fs = budgets["first_screen_shell"]

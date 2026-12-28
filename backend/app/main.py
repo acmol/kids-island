@@ -168,8 +168,10 @@ class BridgeSyncBody(BaseModel):
 
 
 class BridgeScreenshotRequestBody(BaseModel):
+    action: Literal["request", "latest"] = "request"
     reason: str = Field(default="agent_inspect", max_length=120)
     profile_id: int | None = None
+    request_id: str | None = Field(default=None, max_length=64)
 
 
 class BridgeScreenshotUploadBody(BaseModel):
@@ -1371,12 +1373,16 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         pack_id: str | None = Query(default=None, max_length=64),
         category: str | None = Query(default=None, max_length=40),
         stage: str | None = Query(default=None, max_length=40),
+        stage_group: str | None = Query(default=None, max_length=40),
+        view: Literal["coverage", "catalog"] = Query(default="coverage"),
         include_sample: bool = Query(default=False),
         include_dynamic: bool = Query(default=False),
         include_all_missing_hanzi: bool = Query(default=False),
         include_all_gaps: bool = Query(default=False),
     ):
-        """统计全站/按课程包/按学科/按学段的知识点与分年级识字覆盖度及缺口清单。"""
+        """统计全站/按课程包/按学科/按学段的知识点与分年级识字覆盖度及缺口清单；view=catalog 时返回权威分龄/分年级知识点总清单。"""
+        if view == "catalog":
+            return knowledge_catalog(category=category, stage=stage, stage_group=stage_group)
         cat = load_knowledge_catalog()
         if pack_id:
             _pack_or_404(pack_id)
@@ -3153,6 +3159,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
 
     @app.post("/api/agent/screenshot", tags=["agent"])
     def agent_screenshot(body: BridgeScreenshotRequestBody, owner: Owner, conn: Db):
+        if body.action == "latest":
+            return agent_get_screenshot(owner=owner, conn=conn, profile_id=body.profile_id, request_id=body.request_id)
         row = resolve_agent_profile(conn, owner, body.profile_id)
         res = bridge_screenshot_request(row["id"], body, owner=owner, conn=conn)
         return {"profile_id": row["id"], **res}

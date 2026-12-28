@@ -36,6 +36,16 @@ REQUIRED_PLATFORM_SCOPES: tuple[str, ...] = (
 )
 
 MIN_FULL_MANIFEST_BYTES = 8000
+SYSTEM_PROMPT_BUDGET_LIMIT = 3400
+API_COUNT_BUDGET_LIMIT = 17
+FORBIDDEN_REDUNDANT_APIS: tuple[str, ...] = (
+    "frontend_eval",
+    "get_frontend_eval",
+    "navigate_lesson",
+    "push_stage_command",
+    "get_knowledge_catalog",
+    "get_agent_screenshot",
+)
 
 
 def _clean_apis(raw_apis: list[dict], *, safe_only: bool = False) -> list[dict]:
@@ -94,8 +104,10 @@ def validate_release_manifest(manifest: dict) -> list[str]:
         prompt = str(agent.get("system_prompt") or "").strip()
         if not prompt:
             errors.append("agent.system_prompt 不能为空")
-        elif len(prompt) > 4000:
-            errors.append(f"agent.system_prompt 超长 ({len(prompt)} > 4000)")
+        elif len(prompt) > SYSTEM_PROMPT_BUDGET_LIMIT:
+            errors.append(
+                f"agent.system_prompt 超过健康预算上限 ({len(prompt)} > {SYSTEM_PROMPT_BUDGET_LIMIT}，平台硬配额 4000)"
+            )
         hint = str(agent.get("state_summary_hint") or "")
         if len(hint) > 500:
             errors.append(f"agent.state_summary_hint 超长 ({len(hint)} > 500)")
@@ -111,8 +123,10 @@ def validate_release_manifest(manifest: dict) -> list[str]:
         sprompt = str(site_agent.get("system_prompt") or "").strip()
         if not sprompt:
             errors.append("site_agent.system_prompt 不能为空")
-        elif len(sprompt) > 4000:
-            errors.append(f"site_agent.system_prompt 超长 ({len(sprompt)} > 4000)")
+        elif len(sprompt) > SYSTEM_PROMPT_BUDGET_LIMIT:
+            errors.append(
+                f"site_agent.system_prompt 超过健康预算上限 ({len(sprompt)} > {SYSTEM_PROMPT_BUDGET_LIMIT}，平台硬配额 4000)"
+            )
 
     backend = manifest.get("backend")
     if not isinstance(backend, dict):
@@ -132,6 +146,10 @@ def validate_release_manifest(manifest: dict) -> list[str]:
     if not isinstance(apis, list) or len(apis) < 5:
         errors.append(f"api 列表异常（长度={len(apis) if isinstance(apis, list) else 'invalid'}）")
     else:
+        if len(apis) > API_COUNT_BUDGET_LIMIT:
+            errors.append(
+                f"api 数量超过健康预算上限 ({len(apis)} > {API_COUNT_BUDGET_LIMIT}，平台硬配额 20)"
+            )
         bad_paths = [a.get("path") for a in apis if not isinstance(a, dict) or "{" in str(a.get("path") or "")]
         if bad_paths:
             errors.append(f"api 存在非法路径参数: {bad_paths}")
@@ -142,10 +160,10 @@ def validate_release_manifest(manifest: dict) -> list[str]:
                 errors.append(f"api 缺失核心现场改画/查看接口: {req_api}")
             elif entry.get("needs_approval") is True:
                 errors.append(f"核心现场改画接口不应被 needs_approval=true 阻塞: {req_api}")
-        for forbidden_api in ("frontend_eval", "get_frontend_eval"):
+        for forbidden_api in FORBIDDEN_REDUNDANT_APIS:
             if forbidden_api in api_map:
                 errors.append(
-                    f"api 不应再暴露已废弃的重叠后端队列接口: {forbidden_api}（请统一走平台 site_agent_control(action='stage_eval')）"
+                    f"api 不应再暴露已废弃/已合并的冗余接口: {forbidden_api}"
                 )
         bad_summaries = [
             a.get("name")

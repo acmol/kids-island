@@ -100,6 +100,16 @@ export function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true 
     };
   }
 
+  if (s.pendingVoiceStart && !explicitOff) {
+    return {
+      enabled: true,
+      status: "connecting",
+      reason: detail || "正在叫醒小助手…",
+      errorCode: "",
+      micError: false,
+    };
+  }
+
   return {
     enabled: false,
     status: "standby",
@@ -212,6 +222,10 @@ export class VoiceCallClient {
       this.applySdkVoiceState(sdkState, { requestedEnabled: !sdkState.voiceExplicitOff });
       return;
     }
+    if (this.status === "error" || this.status === "denied" || this.status === "slow_connect" || this.status === "connected") {
+      this._notify();
+      return;
+    }
     if (this.enabled) {
       await this.connect({ auto: true });
     } else {
@@ -232,34 +246,57 @@ export class VoiceCallClient {
     return this.getState();
   }
 
+  _finishStatus(enabled, status, reason, errorCode = "") {
+    this.enabled = !!enabled;
+    this.status = status;
+    this.reason = reason;
+    this.errorCode = errorCode;
+    this.micError = false;
+    this._notify();
+    return this.getState();
+  }
+
   async setEnabled(next) {
+    const reqSeq = ++this._seq;
     const flag = !!next;
+    const sdk = window.__kidsSupaiSdk;
     this.enabled = flag;
     savePreference(flag);
-    if (flag && !window.__kidsSupaiSdkVoiceOwned && window.__kidsSupaiSdk && isHostedVoiceOrigin() && !window.__kidsCallMock) {
-      try { await window.__kidsSupaiSdk.init(); } catch (e) {}
-    }
-    if (window.__kidsSupaiSdkVoiceOwned && window.__kidsSupaiSdk) {
-      if (!flag) {
-        await window.__kidsSupaiSdk.setVoiceEnabled(false);
-        this.status = "disabled";
-        this.reason = "已关闭通话";
-        this.errorCode = "";
-        this.micError = false;
-        this._notify();
-        return this.getState();
-      }
-      this.status = "connecting";
-      this.reason = "正在叫醒小助手…";
-      this.errorCode = "";
-      this.micError = false;
-      this._notify();
-      const res = await window.__kidsSupaiSdk.setVoiceEnabled(true);
-      return this.applySdkVoiceState(res, { requestedEnabled: true });
-    }
     if (!flag) {
+      if (sdk && sdk.cancelPendingVoiceStart) sdk.cancelPendingVoiceStart("user_disable");
+      if (window.__kidsSupaiSdkVoiceOwned && sdk) {
+        await sdk.setVoiceEnabled(false);
+        return this._finishStatus(false, "disabled", "已关闭通话");
+      }
       this.disconnect("disabled", "已关闭通话");
       return this.getState();
+    }
+    if (!window.__kidsSupaiSdkVoiceOwned && sdk && isHostedVoiceOrigin() && !window.__kidsCallMock) {
+      if (sdk.requestVoiceStartPending) sdk.requestVoiceStartPending();
+      this._finishStatus(true, "connecting", "正在叫醒小助手…");
+      let initSt = null;
+      try { initSt = await sdk.init(); } catch (e) {}
+      if (reqSeq !== this._seq || !this.enabled) return this.getState();
+      if (window.__kidsSupaiSdkVoiceOwned) {
+        if (sdk._autoStartPromise) { try { await sdk._autoStartPromise; } catch (e) {} }
+        if (reqSeq !== this._seq || !this.enabled) return this.getState();
+        const st = sdk.getState();
+        if (st.voiceActive || st.voiceState === "connecting" || st.voiceState === "error" || st.voiceMicError) {
+          return this.applySdkVoiceState(st, { requestedEnabled: true });
+        }
+      } else if (initSt && initSt.detail === "sdk_load_timeout") {
+        return this._finishStatus(true, "slow_connect", "语音连接较慢，请稍候或点顶部按钮重试", "ws-connect-slow");
+      } else if (initSt && (initSt.status === "error" || initSt.status === "not_approved" || initSt.status === "auth_expired")) {
+        return this._finishStatus(false, "error", initSt.voiceError || "语音服务暂时没连上，请稍后点击重试", initSt.voiceErrorCode || initSt.detail || "sdk_init_failed");
+      } else if (initSt && initSt.status === "needs_consent") {
+        return this._finishStatus(false, "standby", "需要同意站点授权后开启语音");
+      }
+    }
+    if (window.__kidsSupaiSdkVoiceOwned && sdk) {
+      this._finishStatus(true, "connecting", "正在叫醒小助手…");
+      const res = await sdk.setVoiceEnabled(true);
+      if (reqSeq !== this._seq || !this.enabled) return this.getState();
+      return this.applySdkVoiceState(res, { requestedEnabled: true });
     }
     await this.connect({ auto: false });
     return this.getState();

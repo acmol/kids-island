@@ -1552,6 +1552,7 @@ function setupStageAndSubtitles() {
     getVoiceRouteSnapshot: () => (state.voiceRouter ? state.voiceRouter.getSnapshotSummary() : null),
     getGameFinishSnapshot: () => (state.gameFinish ? state.gameFinish.getSnapshotFields() : {}),
     stageViewEl: dom.stageView,
+    clientId: state.clientId,
     onIdleTriggered: () => { if (!state.sseConnected) pollStageEvents(); },
   });
   state.voice = new VoiceCompanion({
@@ -2060,7 +2061,11 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     return;
   }
   if (cmd.op === "stage.eval") {
-    if (cmd.target_client_id && cmd.target_client_id !== state.clientId) return;
+    const evalTarget = cmd.target_client_id || targetClientId;
+    if (evalTarget && evalTarget !== state.clientId) {
+      console.warn("[kids-island] stage.eval skipped: target mismatch", { target: evalTarget, self: state.clientId, req: cmd.request_id || "" });
+      return;
+    }
     state.gameSession.taintedByAi = true;
     state.gameSession.jsInjected = true;
     if (state.gameSession.playMode !== "demo") {
@@ -2360,6 +2365,7 @@ function handleStageEvent(name, data) {
     }
   } else if (name === "stage.ready") {
     document.body.dataset.stageReady = "1";
+    if (state.stage && typeof state.stage.markIframeReady === "function") state.stage.markIframeReady();
     const muted = isVoiceCallSuppressing();
     if (state.stage && state.voiceCall) {
       const vr = state.voiceRouter ? state.voiceRouter.getState() : null;

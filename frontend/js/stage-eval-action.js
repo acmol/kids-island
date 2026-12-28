@@ -22,21 +22,44 @@ export async function runStageEvalAction({ state, params, pendingEvalWaiters, re
   }).then((s) => {
     if (s && s.session && s.session.session_id) state.gameSession.sessionId = s.session.session_id;
   }).catch(() => {});
+  const startedAt = Date.now();
+  const stageSnap = typeof state.stage.getState === "function" ? state.stage.getState() : {};
+  const diag = {
+    client_id: state.clientId || null,
+    stage_kind: stageSnap.kind || null,
+    template: stageSnap.template || null,
+    lesson_id: state.currentLesson ? state.currentLesson.id : null,
+  };
   const waitMs = Math.max(300, Math.min(5000, Number(p.timeout_ms || p.wait_ms || 3000) || 3000));
   const waiter = new Promise((resolve) => {
     const timer = setTimeout(() => {
       pendingEvalWaiters.delete(reqId);
-      resolve({ ok: false, ack: false, request_id: reqId, timed_out: true, error: "eval_timeout" });
+      resolve({
+        ok: false,
+        ack: false,
+        request_id: reqId,
+        timed_out: true,
+        elapsed_ms: Date.now() - startedAt,
+        failure_reason: "eval_timeout",
+        error: "eval_timeout",
+        ...diag,
+      });
     }, waitMs);
     pendingEvalWaiters.set(reqId, (ev) => {
       clearTimeout(timer);
       pendingEvalWaiters.delete(reqId);
+      const ok = !!ev.ok;
+      const errText = ev.error || null;
       resolve({
-        ok: !!ev.ok,
-        ack: !!ev.ok,
+        ok,
+        ack: ok,
         request_id: reqId,
+        timed_out: false,
+        elapsed_ms: Date.now() - startedAt,
+        failure_reason: ok ? null : (String(errText || "").includes("沙箱") ? "sandbox_unavailable" : "eval_error"),
         result: ev.result === undefined ? null : ev.result,
-        error: ev.error || null,
+        error: errText,
+        ...diag,
       });
     });
   });

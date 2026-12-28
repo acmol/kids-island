@@ -254,6 +254,7 @@ const state = {
     startedAt: 0,
   },
   starQuota: null,
+  postClearChoices: null,
   ready: false,
   booting: false,
   openLayer: null,
@@ -1065,6 +1066,7 @@ function renderStageTaintBadge({ showRetry = false, customText = "" } = {}) {
   const gs = state.gameSession;
   const shouldShow = !!(gs && (gs.playMode === "demo" || gs.jsInjected));
   dom.stageTaintBadge.hidden = !shouldShow;
+  if (!shouldShow) dom.stageTaintBadge.style.bottom = "";
   dom.stageTaintBadge.classList.toggle("js-injected", !!(gs && gs.jsInjected && gs.playMode !== "demo"));
   if (shouldShow) {
     dom.stageTaintText.textContent = customText || (
@@ -1846,11 +1848,23 @@ function syncHomeButtonUi(kind) {
   }
 }
 
+function syncHomeToServer() {
+  if (!state.profile || state.authExpired) return;
+  state.api.post("/api/stage/navigate", {
+    profile_id: state.profile.id, scene: "island",
+    client_id: state.bridge ? state.bridge.getClientId() : null,
+    voice_active: isVoiceCallSuppressing(),
+  }).then((r) => { if (r && Array.isArray(r.event_ids)) r.event_ids.forEach((id) => state.appliedEventIds.add(id)); }).catch(() => {});
+}
+
 function showWelcomeCompanion() {
   state.currentLesson = null;
+  state.postClearChoices = null;
+  if (state.gameFinish) state.gameFinish.clearPostClearChoices();
   if (dom.questNextBanner) { dom.questNextBanner.hidden = true; dom.questNextBanner.replaceChildren(); }
   state.stage.show({ op: "stage.show", kind: "companion", scene: "island" }, { local: true, title: "波波" });
   syncHomeButtonUi("companion");
+  if (state.profile && (!state.dailyQuest || !state.dailyQuest.slots || !state.dailyQuest.slots.length)) loadDailyQuest().catch(() => {});
   if (!isVoiceCallSuppressing()) {
     state.subtitle.speak({
       text: "你好呀，我是波波！点一点舞台上的小冒险，右上角「选课」挑一个喜欢的吧！",
@@ -2015,6 +2029,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     return;
   }
   if (cmd.op === "stage.show") {
+    state.postClearChoices = null;
     if (dom.questNextBanner) { dom.questNextBanner.hidden = true; dom.questNextBanner.replaceChildren(); }
     let meta = metaOverride;
     if (!meta && cmd.lesson_id) {
@@ -2616,7 +2631,7 @@ function ensureLessonResult() {
       ensureGameFinishBridge, refreshUnlocked, updateHeader, applyOutfit,
       renderStageTaintBadge, toast, outfitName, loadProgress,
       touchCachedLessonRecord, loadDailyQuest, navigateToLesson,
-      showWelcomeCompanion, openDailyQuestChest, recordUserAction,
+      showWelcomeCompanion, openDailyQuestChest, recordUserAction, syncHomeToServer, scheduleSilentSync,
     })).catch((e) => { _lessonResultPromise = null; throw e; });
   }
   return _lessonResultPromise;
@@ -2788,6 +2803,7 @@ async function openDailyQuestChest() {
 async function navigateToLesson(lesson) {
   if (!lesson || !state.profile) return;
   if (!guardAction(`nav:${lesson.id}`, 280)) return;
+  state.postClearChoices = null;
   if (dom.questNextBanner) {
     dom.questNextBanner.hidden = true;
     dom.questNextBanner.replaceChildren();
@@ -3105,6 +3121,7 @@ function bindUi() {
       await loadDailyQuest();
       showWelcomeCompanion();
       recordUserAction("go_home", { target: "首页" });
+      syncHomeToServer();
       scheduleStateReport(true);
     });
   }
@@ -3616,6 +3633,8 @@ function publicState() {
     },
     templateState: state.templateState,
     htmlSummary: state.htmlSummary,
+    gameSession: { ...state.gameSession },
+    postClearChoices: state.postClearChoices,
     stateReportCount: state.stateReportCount,
     stateReportDeduped: state.stateReportDeduped,
   };

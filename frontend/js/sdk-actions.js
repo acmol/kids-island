@@ -46,17 +46,6 @@ function normalizeDomain(state, raw) {
 
 function syncLessonMetaFromResponse(state, applyCommand, setGameSessionState, resp) {
   if (!resp || typeof resp !== "object") return null;
-  if (resp.game_session && typeof setGameSessionState === "function") {
-    setGameSessionState({
-      sessionId: resp.game_session.session_id || null,
-      sourceType: resp.game_session.source_type || "builtin",
-      playMode: resp.game_session.play_mode || "normal",
-      taintedByAi: !!resp.game_session.tainted_by_ai,
-      taintReason: resp.game_session.taint_reason || "",
-      jsInjected: !!resp.game_session.js_injected,
-      startedAt: Date.now(),
-    });
-  }
   const les = resp.lesson && typeof resp.lesson === "object" ? resp.lesson : null;
   const cmd = resp.command && typeof resp.command === "object" ? resp.command : (resp.stage && typeof resp.stage === "object" ? resp.stage : null);
   let meta = null;
@@ -70,6 +59,18 @@ function syncLessonMetaFromResponse(state, applyCommand, setGameSessionState, re
       pack_id: les.pack_id || (state.catalog ? state.catalog.pack_id : null),
     };
     state.lessonsById.set(meta.id, { ...(state.lessonsById.get(meta.id) || {}), ...meta });
+  }
+  if (setGameSessionState && resp.game_session && typeof resp.game_session === "object") {
+    const gs = resp.game_session;
+    setGameSessionState({
+      sessionId: gs.session_id || null,
+      sourceType: gs.source_type || "builtin",
+      playMode: gs.play_mode || "normal",
+      taintedByAi: !!gs.tainted_by_ai,
+      taintReason: gs.taint_reason || "",
+      jsInjected: !!gs.js_injected,
+      startedAt: Date.now(),
+    });
   }
   const evId = Array.isArray(resp.event_ids) && resp.event_ids.length ? resp.event_ids[0] : null;
   if (cmd && cmd.op === "stage.show") {
@@ -265,7 +266,7 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
         state.lessonsById.set(resp.lesson.id, { ...(state.lessonsById.get(resp.lesson.id) || {}), ...resp.lesson });
       }
       if (navNow) {
-        syncLessonMetaFromResponse(state, applyCommand, resp);
+        syncLessonMetaFromResponse(state, applyCommand, setGameSessionState, resp);
         if (!state.sseConnected && !(resp && resp.stage)) await pollStageEvents();
       }
       return { ok: true, lesson_id: resp.lesson_id || lessonId, navigate_now: navNow, created: resp };

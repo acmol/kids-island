@@ -89,6 +89,21 @@ function ensureOverlayStyle() {
   document.head.appendChild(st);
 }
 
+function syncTaintBadgeOffset(bannerEl) {
+  const badge = document.getElementById("stage-taint-badge");
+  if (!badge) return;
+  if (!bannerEl || bannerEl.hidden) {
+    badge.style.bottom = "";
+    return;
+  }
+  const br = bannerEl.getBoundingClientRect();
+  if (br.height > 0 && br.top > 0) {
+    const parentRect = badge.offsetParent ? badge.offsetParent.getBoundingClientRect() : { bottom: window.innerHeight || 800 };
+    const lifted = Math.max(14, Math.ceil(parentRect.bottom - br.top) + 10);
+    badge.style.bottom = `${lifted}px`;
+  }
+}
+
 function positionAboveRail(bannerEl) {
   if (!bannerEl || bannerEl.hidden) return;
   const rail = document.getElementById("subtitle-rail");
@@ -105,6 +120,7 @@ function positionAboveRail(bannerEl) {
   const availH = Math.max(180, vh - bottomPx - topLimit);
   bannerEl.style.bottom = `${bottomPx}px`;
   bannerEl.style.maxHeight = `${availH}px`;
+  requestAnimationFrame(() => syncTaintBadgeOffset(bannerEl));
 }
 
 function unbindResize() {
@@ -119,6 +135,7 @@ export function hidePostClearChoices(bannerEl) {
   if (!bannerEl) return;
   bannerEl.hidden = true;
   bannerEl.replaceChildren();
+  syncTaintBadgeOffset(bannerEl);
 }
 
 export function renderPostClearChoices(

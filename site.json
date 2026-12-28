@@ -60,9 +60,9 @@
       "name": "get_stage_state",
       "method": "GET",
       "path": "/api/agent/state",
-      "summary": "首选零污染查看当前舞台接口：天然返回模板内全部可点按钮 interactive_actions、当前题面 stage_context、活跃 client_id、统计摘要、学习偏好与护眼时长（无需注入 JS）",
-      "desc": "首选零污染查看当前舞台接口：天然返回模板内全部可点按钮 interactive_actions、当前题面 stage_context、活跃 client_id、统计摘要、学习偏好与护眼时长（无需注入 JS）",
-      "description": "首选零污染查看当前舞台接口：天然返回模板内全部可点按钮 interactive_actions、当前题面 stage_context、活跃 client_id、统计摘要、学习偏好与护眼时长（无需注入 JS）",
+      "summary": "首选零污染查看当前舞台接口：天然返回模板内全部可点按钮 interactive_actions、当前题面 stage_context、通关后3选1推荐槽位(post_clear_choices)、活跃 client_id、统计摘要、学习偏好与护眼时长（无需注入 JS）",
+      "desc": "首选零污染查看当前舞台接口：天然返回模板内全部可点按钮 interactive_actions、当前题面 stage_context、通关后3选1推荐槽位(post_clear_choices)、活跃 client_id、统计摘要、学习偏好与护眼时长（无需注入 JS）",
+      "description": "首选零污染查看当前舞台接口：天然返回模板内全部可点按钮 interactive_actions、当前题面 stage_context、通关后3选1推荐槽位(post_clear_choices)、活跃 client_id、统计摘要、学习偏好与护眼时长（无需注入 JS）",
       "needs_approval": false,
       "input_schema": {
         "type": "object",

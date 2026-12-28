@@ -154,6 +154,7 @@ class _ProfileBridge:
     last_shot_req_at: float = 0.0
     latest_shot: ScreenshotRecord | None = None
     shot_count: int = 0
+    post_clear_choices: dict[str, Any] | None = None
     logs: deque = field(default_factory=lambda: deque(maxlen=50))
 
 
@@ -263,6 +264,8 @@ class StateBridge:
             if active_id == cid or not pb.snapshot:
                 pb.snapshot = cleaned
                 pb.snapshot_bytes = size_bytes
+            if cleaned.get("post_clear_dismissed") is True or cleaned.get("sync_reason") == "post_clear_dismissed":
+                pb.post_clear_choices = None
             pb.last_sync_at = ts
             pb.sync_count += 1
             if isinstance(cleaned.get("recent_actions"), list):
@@ -299,6 +302,15 @@ class StateBridge:
         clean.setdefault("ts", round(ts, 3))
         with self._lock:
             self._get(pid).recent_actions.append(clean)
+
+    def set_post_clear_choices(self, pid: int, choices: dict[str, Any] | None) -> None:
+        clean = sanitize_value(choices) if isinstance(choices, dict) else None
+        with self._lock:
+            self._get(pid).post_clear_choices = clean if isinstance(clean, dict) and clean.get("items") else None
+
+    def clear_post_clear_choices(self, pid: int) -> None:
+        with self._lock:
+            self._get(pid).post_clear_choices = None
 
     def build_context(
         self,
@@ -565,6 +577,7 @@ class StateBridge:
                     else None
                 ),
                 "latest_screenshot": pb.latest_shot.meta() if pb.latest_shot else None,
+                "post_clear_choices": dict(pb.post_clear_choices) if isinstance(pb.post_clear_choices, dict) else None,
                 "recent_logs": list(pb.logs)[-10:],
             }
 

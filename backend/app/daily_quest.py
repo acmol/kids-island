@@ -23,7 +23,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from .courses import CourseStore, Lesson, LoadedPack, is_retired_lesson_spec
-from . import learning_prefs
+from . import learning_prefs, scoring
 from .variant_gen import SUPPORTED_VARIANT_TEMPLATES, generate_variant_args
 
 log = logging.getLogger("kids.daily_quest")
@@ -744,9 +744,17 @@ def reconcile_daily_quest_with_prefs(
         return False
     slots = json.loads(row["slots_json"] or "[]")
     completed = set(int(i) for i in json.loads(row["completed_slots"] or "[]") if isinstance(i, int))
-    if not slots:
-        return False
     prefs = learning_prefs.get_profile_preferences(conn, pid)
+    if not slots:
+        rebuilt = _build_initial_slots(conn, profile, courses, today, pack_id=pack_id, prefs=prefs)
+        if not rebuilt:
+            return False
+        conn.execute(
+            "UPDATE daily_quests SET slots_json=?, updated_at=? WHERE profile_id=? AND day=?",
+            (json.dumps(rebuilt, ensure_ascii=False), now, pid, today),
+        )
+        conn.commit()
+        return True
 
     dirty_indices = [
         idx for idx, sl in enumerate(slots)
@@ -1446,6 +1454,7 @@ def _format_choice_item(
     quest_slot: int | None = None,
     is_wrong_review: bool = False,
     prefs: dict[str, Any] | None = None,
+    play_status: str = "unplayed",
 ) -> dict[str, Any]:
     diff_code = _difficulty_code(les)
     tpl = str(les.template or les.kind or "")
@@ -1454,6 +1463,7 @@ def _format_choice_item(
     theme = "next" if choice_index == 0 else ("rec_a" if choice_index == 1 else "rec_b")
     return {
         "choice_index": choice_index,
+        "slot": choice_index + 1,
         "kind": kind,
         "badge": badge,
         "reason": reason,
@@ -1472,7 +1482,44 @@ def _format_choice_item(
         "is_series_fallback": bool(is_series_fallback),
         "quest_slot": quest_slot,
         "is_wrong_review": bool(is_wrong_review),
+        "play_status": play_status,
         "theme": theme,
+    }
+
+
+def compact_post_clear_choices(next_choices: dict[str, Any] | None) -> dict[str, Any] | None:
+    """构造供 /api/agent/state 与 lesson.completed 事件使用的精简 3 选 1 推荐槽位摘要。"""
+    if not isinstance(next_choices, dict):
+        return None
+    raw_items = next_choices.get("items")
+    if not isinstance(raw_items, list) or not raw_items:
+        return None
+    compact_items: list[dict[str, Any]] = []
+    for idx, it in enumerate(raw_items[:3]):
+        if not isinstance(it, dict):
+            continue
+        lid = str(it.get("lesson_id") or "").strip()[:64]
+        if not lid:
+            continue
+        compact_items.append({
+            "slot": idx + 1,
+            "choice_index": int(it.get("choice_index", idx)),
+            "kind": str(it.get("kind") or ("next_level" if idx == 0 else "recommend"))[:24],
+            "lesson_id": lid,
+            "pack_id": str(it.get("pack_id") or "")[:32],
+            "title": str(it.get("title") or lid)[:36],
+            "template": str(it.get("template") or "")[:32],
+            "domain": str(it.get("domain") or "")[:24],
+            "difficulty": str(it.get("difficulty") or "")[:8],
+            "badge": str(it.get("badge") or "")[:24],
+            "is_series_fallback": bool(it.get("is_series_fallback")),
+        })
+    if not compact_items:
+        return None
+    return {
+        "current_lesson_id": str(next_choices.get("current_lesson_id") or "")[:64],
+        "current_title": str(next_choices.get("current_title") or "")[:40],
+        "items": compact_items,
     }
 
 
@@ -1546,14 +1593,19 @@ def build_post_clear_choices(
     )
     age_pool = _filter_playable_by_prefs_and_age(all_playable, age_tier, prefs, pack_id=effective_pack)
 
-    cleared_ids = {
-        str(r["lesson_id"])
-        for r in conn.execute(
-            "SELECT DISTINCT lesson_id FROM results "
-            "WHERE profile_id=? AND play_mode='normal' AND tainted_by_ai=0 AND stars>=1",
-            (pid,),
-        ).fetchall()
-    }
+    records_index = scoring.lesson_learning_records(conn, pid)
+
+    def _play_status_of(pk: str, lid: str) -> str:
+        return str(scoring.resolve_lesson_record(records_index, pk, lid).get("status") or "unplayed")
+
+    def _play_status_rank(pk: str, lid: str) -> int:
+        st = _play_status_of(pk, lid)
+        if st == "unplayed":
+            return 0
+        if st == "played_not_passed":
+            return 1
+        return 2
+
     weak_domains = {
         str(r["domain"])
         for r in conn.execute(
@@ -1610,7 +1662,7 @@ def build_post_clear_choices(
             if dr < cur_diff_rank:
                 continue
             strictly_higher = 0 if dr > cur_diff_rank else 1
-            unplayed = 0 if les.id not in cleared_ids else 1
+            unplayed = _play_status_rank(pk, les.id)
             cross_pack_cands.append(((strictly_higher, dr, unplayed, wk, oi, les.id), pk, les))
         if cross_pack_cands:
             cross_pack_cands.sort(key=lambda x: x[0])
@@ -1635,7 +1687,7 @@ def build_post_clear_choices(
                     0 if item[1].template != cur_template else 1,
                     0 if _difficulty_rank(item[1]) >= cur_diff_rank else 1,
                     -_difficulty_rank(item[1]),
-                    0 if item[1].id not in cleared_ids else 1,
+                    _play_status_rank(item[0], item[1].id),
                     item[2],
                     _det_int(f"nc1:{pid}:{today}:{lesson_id}:{item[0]}:{item[1].id}") % 10000,
                 )
@@ -1667,6 +1719,7 @@ def build_post_clear_choices(
                 quest_slot=int(qslot1["slot_index"]) if qslot1 is not None else None,
                 is_wrong_review=bool(qslot1.get("is_wrong_review")) if qslot1 is not None else False,
                 prefs=prefs,
+                play_status=_play_status_of(pk1, les1.id),
             )
         )
         used_ids.add(les1.id)
@@ -1707,6 +1760,7 @@ def build_post_clear_choices(
                 quest_slot=int(qslot["slot_index"]) if qslot is not None else None,
                 is_wrong_review=bool(qslot.get("is_wrong_review")) if qslot is not None else False,
                 prefs=prefs,
+                play_status=_play_status_of(pk, les.id),
             )
         )
         used_ids.add(les.id)
@@ -1751,7 +1805,7 @@ def build_post_clear_choices(
         def _rec_score(item: tuple[str, Lesson, int]) -> tuple[int, ...]:
             pk, les, _wk = item
             same_tpl = 0 if (les.template and les.template not in avoid_templates) else 1
-            unplayed = 0 if les.id not in cleared_ids else 1
+            unplayed = _play_status_rank(pk, les.id)
             weak_or_note = 0 if (les.domain in weak_domains or les.domain in note_domains) else 1
             if les.domain not in used_domains and les.domain != cur_domain:
                 dom_div = 0

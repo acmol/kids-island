@@ -226,6 +226,13 @@ class TongluSiteProvider(AIProvider):
         # 构造发送给远端与 fallback 的纯净上下文（绝不透传任何 _supai_token）
         clean_ctx = {k: v for k, v in context.items() if not str(k).startswith("_")}
 
+        # 目标 #972：语音通话处于关闭态时，彻底停止向站点小助手发任何消息/状态，全部切回原有自动语音（fallback）
+        if context.get("_voice_call_off") is True:
+            self._record_diag(owner_id, mode="fallback", connected=False, reason="voice_call_off", http_status=None)
+            if signal in ("stage.sync", "stage.changed"):
+                return []
+            return self.fallback.on_signal(signal, clean_ctx)
+
         if not api_base:
             reason = "tonglu_api_base_unconfigured"
             self._record_diag(owner_id, mode="fallback", connected=False, reason=reason, http_status=None)

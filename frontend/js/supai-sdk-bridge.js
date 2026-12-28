@@ -371,6 +371,7 @@ export class SupaiSdkBridge {
   constructor({
     getSnapshot,
     captureCanvasDataUrl,
+    canSendToAgent,
     onAction,
     onNavigate,
     onVoiceState,
@@ -384,6 +385,7 @@ export class SupaiSdkBridge {
   }) {
     this.getSnapshot = getSnapshot || (() => ({}));
     this.captureCanvasDataUrl = captureCanvasDataUrl || null;
+    this.canSendToAgent = typeof canSendToAgent === "function" ? canSendToAgent : null;
     this.onAction = onAction || (async () => ({ ok: false, error: "no_handler" }));
     this.onNavigate = onNavigate || null;
     this.onVoiceState = onVoiceState || (() => {});
@@ -399,6 +401,8 @@ export class SupaiSdkBridge {
     this._destroyed = false;
     this._initPromise = null;
     this._healthTimer = null;
+    this._voiceEpoch = 0;
+    this._pendingTimers = new Set();
     this._uplinkZeroSince = 0;
     this._lastUplinkFrames = null;
     this._lastUplinkGrowthAt = 0;
@@ -459,7 +463,31 @@ export class SupaiSdkBridge {
       lastMajorEvent: "",
       lastNotifySummary: "",
       lastNotifyAt: 0,
+      blockedOutboundCount: 0,
+      lastBlockedReason: "",
     };
+  }
+
+  isVoiceCallActive() {
+    if (this.state.voiceExplicitOff) return false;
+    if (this.state.voiceState === "error" || this.state.voiceMicError) return false;
+    if (this.state.voiceActive) return true;
+    return isSdkVoiceConnectedState(this.state.voiceState);
+  }
+
+  _canOutboundToAgent() {
+    if (this._destroyed) return false;
+    return this.canSendToAgent ? !!this.canSendToAgent() : this.isVoiceCallActive();
+  }
+
+  cancelPendingOutbound(reason = "voice_call_off") {
+    this._voiceEpoch += 1;
+    for (const t of this._pendingTimers) clearTimeout(t);
+    this._pendingTimers.clear();
+    this.state.lastBlockedReason = String(reason || "voice_call_off");
+    try {
+      if (this.sdk && typeof this.sdk.setStateSyncEnabled === "function") this.sdk.setStateSyncEnabled(false);
+    } catch (e) { /* ignore */ }
   }
 
   _resetVoiceHealth({ keepConnectStart = false } = {}) {
@@ -718,8 +746,13 @@ export class SupaiSdkBridge {
     };
 
     if (!this.sdk) {
+      let prefOff = false;
+      try {
+        const ce = window.localStorage.getItem("kids-island:call-enabled");
+        prefOff = ce === "0" || ce === "false" || window.localStorage.getItem("kids-island:vcall-disabled") === "1";
+      } catch (e) { /* ignore */ }
       this.sdk = api.create({
-        voiceDefaultOn: true,
+        voiceDefaultOn: !prefOff,
         autoConnect: true,
         pollIntervalMs: 1200,
         stateIntervalMs: 15000,
@@ -737,6 +770,7 @@ export class SupaiSdkBridge {
             this.state.uplinkPaused = vs.uplinkPaused;
           }
           if (isErr) {
+            this.cancelPendingOutbound("sdk_voice_error");
             this._stopHealthMonitor();
             this._resetVoiceHealth();
             const classified = classifySdkVoiceError(vs);
@@ -802,6 +836,7 @@ export class SupaiSdkBridge {
             if (this.state.voiceDiagReason === "ws_connect_slow") this.state.voiceDiagReason = "";
             this._ensureHealthMonitor();
           } else {
+            this.cancelPendingOutbound(this.state.voiceExplicitOff ? "user_voice_off" : `sdk_voice_${stateName || "off"}`);
             this._stopHealthMonitor();
             this._resetVoiceHealth();
           }
@@ -815,6 +850,7 @@ export class SupaiSdkBridge {
           this.onLocalSpeechInterrupt(payload);
         },
         onTranscript: (tr) => {
+          if (tr && tr.role === "assistant" && !this._canOutboundToAgent()) return;
           this.onTranscript(tr);
         },
         onStopPlayback: (info) => {
@@ -923,12 +959,23 @@ export class SupaiSdkBridge {
 
   async pushState({ notifyAgent = false, summary = "", force = false } = {}) {
     if (!this.sdk || this.state.status !== "connected") return null;
+    if (!this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1;
+      this.state.lastBlockedReason = "voice_call_off";
+      return null;
+    }
+    const epoch = this._voiceEpoch;
     const cleanSummary = String(summary || "").slice(0, notifyAgent ? 200 : 120);
     const compact = this.getCompactSnapshot();
     const sig = _sdkCtxMod ? _sdkCtxMod.sdkSnapshotSignature(compact) : JSON.stringify(compact);
     if (!notifyAgent && !force && !cleanSummary && this._lastPushedSig && sig === this._lastPushedSig) {
       this.state.dedupedPushCount += 1;
       return { ok: true, deduped: true };
+    }
+    if (epoch !== this._voiceEpoch || !this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1;
+      this.state.lastBlockedReason = "voice_call_off";
+      return null;
     }
     try {
       const res = await this.sdk.pushState({ notifyAgent: !!notifyAgent, summary: cleanSummary });
@@ -958,7 +1005,18 @@ export class SupaiSdkBridge {
 
   async notifyMajorEvent(opts = {}) {
     if (!this.sdk || this.state.status !== "connected") return { ok: false, delivered: false, reason: "sdk_not_connected" };
+    if (!this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1;
+      this.state.lastBlockedReason = "voice_call_off";
+      return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    }
+    const epoch = this._voiceEpoch;
     const mod = await ensureSdkContextMod();
+    if (epoch !== this._voiceEpoch || !this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1;
+      this.state.lastBlockedReason = "voice_call_off_mid_async";
+      return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    }
     const wake = opts.wakeAgent !== false;
     const summary = mod ? mod.formatMajorEventSummary(opts) : String(opts.suggestedSpeech || opts.title || "").slice(0, 120);
     const now = Date.now();
@@ -979,12 +1037,17 @@ export class SupaiSdkBridge {
   }
 
   _callSdkLocalSpeech(methodName, payload) {
+    if (!this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1;
+      this.state.lastBlockedReason = "voice_call_off";
+      return { ok: false, blocked: true, sdkMethodCalled: false, reason: "voice_call_off" };
+    }
     let ok = false;
     try {
       if (this.sdk && typeof this.sdk[methodName] === "function") { this.sdk[methodName](payload); ok = true; }
       else if (typeof window !== "undefined" && window.supai && typeof window.supai[methodName] === "function") { window.supai[methodName](payload); ok = true; }
     } catch (e) { /* ignore */ }
-    if (this.sdk && this.state.status === "connected") this.pushState({ notifyAgent: false, summary: "" }).catch(() => {});
+    if (this.sdk && this.state.status === "connected" && this._canOutboundToAgent()) this.pushState({ notifyAgent: false, summary: "" }).catch(() => {});
     return { ok: true, sdkMethodCalled: ok };
   }
 
@@ -1061,17 +1124,34 @@ export class SupaiSdkBridge {
       return { ...this.getState(), ok: true, connected: false, error: "", errorCode: "", micError: false };
     }
     if (!flag) {
+      this.cancelPendingOutbound("user_voice_off");
       this._stopHealthMonitor();
       this._resetVoiceHealth();
       this.state.voiceMicError = false;
       this.state.voiceErrorCode = "";
       this.state.voiceError = "";
-      this.sdk.stopVoice();
       this.state.voiceActive = false;
+      this.state.voiceMuted = false;
+      this.state.aiSpeaking = false;
+      this.state.userSpeaking = false;
       this.state.voiceExplicitOff = true;
       this.state.voiceState = "off";
+      this.state.voiceDetail = "";
+      this.sdk.stopVoice();
+      this._emitVoiceHealthUpdate({
+        state: "off",
+        active: false,
+        muted: false,
+        aiSpeaking: false,
+        userSpeaking: false,
+        explicitOff: true,
+        detail: "",
+      });
       return { ...this.getState(), ok: true, connected: false, error: "", errorCode: "", micError: false };
     }
+    try {
+      if (typeof this.sdk.setStateSyncEnabled === "function") this.sdk.setStateSyncEnabled(true);
+    } catch (e) { /* ignore */ }
 
     this._resetVoiceHealth();
     this.state.voiceConnectStartedAt = Date.now();

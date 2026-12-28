@@ -287,6 +287,8 @@ const state = {
   assistantWakePromise: null,
   diagOpen: false,
   syncDebounce: null,
+  assistantOutboundBlocked: 0,
+  lastVoiceSuppressActive: false,
   demoEchoGuardUntil: 0,
   demoUnduckTimer: null,
   demoDuckingMic: false,
@@ -604,6 +606,7 @@ function scheduleSilentSync(reason = "stage_changed") {
 }
 
 const AUTH_BACKGROUND_POLL_RE = /^\/(?:_supai\/(?:agent|voice-call)\/|api\/profiles\/[^/]+\/(?:stage\/events|bridge\/sync|playtime|frontend\/state))/;
+const AGENT_OUTBOUND_RE = /^\/_supai\/agent\/(?:state|message|events|notify)(?:\/|$)/;
 
 function sanitizePathForDiag(rawUrl) {
   try {
@@ -693,6 +696,13 @@ function installAuthFetchGuard() {
 
     if (state.authExpired && isSameOrigin && AUTH_BACKGROUND_POLL_RE.test(pathname)) {
       throw new Error("auth_expired_poll_suppressed");
+    }
+    if (isSameOrigin && AGENT_OUTBOUND_RE.test(pathname) && !isVoiceCallSuppressing()) {
+      state.assistantOutboundBlocked += 1;
+      return new Response('{"ok":true,"suppressed":"voice_call_off"}', {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
     const res = await origFetch(input, init);
@@ -831,6 +841,10 @@ async function wakeAssistant({ reason = "user_retry", openVoice = true, silent =
         if (state.uplinkGate) state.uplinkGate.reconcile(`wake:${reason}`);
       }
       if (openVoice) {
+        if (state.voice && state.voice.state.userDisabled) {
+          state.voice.state.userDisabled = false;
+          storageSet("kids-island:vcall-disabled", "0");
+        }
         if (window.__kidsSupaiSdkVoiceOwned && state.supaiSdk) {
           const vcSt = state.voiceCall ? state.voiceCall.getState() : null;
           if (vcSt && (vcSt.status === "no_audio" || vcSt.status === "audio_suspended" || vcSt.status === "slow_connect")) {
@@ -920,18 +934,19 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
   }
   if (state.bridge) state.bridge.pushAction("child_speak", { source, text: text.slice(0, 40) });
 
-  // 发送前若助手尚未唤醒，主动在后台触发唤醒并明确提示进度，不静默失败
+  // 发送前仅在通话开启或用户未关闭语音通话（如首启 503 失败手动打字重试）时才触达站点助手（#972）
+  const callActive = isVoiceCallSuppressing();
   if (state.supaiSdk) {
     const sdkSt = state.supaiSdk.getState();
-    if (sdkSt.status !== "connected" && sdkSt.status !== "loading" && sdkSt.status !== "unavailable") {
+    if (callActive && sdkSt.status === "connected" && source !== "companion_tap") {
+      state.supaiSdk.pushState({ notifyAgent: true, summary: `小朋友说：${text.slice(0, 120)}` }).catch((e) => {
+        if (state.assistantStatus) state.assistantStatus.recordError("text_notify_sdk", e);
+      });
+    } else if (!isVoiceCallExplicitlyOff() && source !== "companion_tap" && sdkSt.status !== "connected" && sdkSt.status !== "loading" && sdkSt.status !== "unavailable") {
       if (state.assistantStatus) {
         state.assistantStatus.markWaking("正在叫醒小助手并发送你的消息…");
       }
       wakeAssistant({ reason: "text_fallback", openVoice: false, silent: true }).catch(() => {});
-    } else if (sdkSt.status === "connected" && source !== "companion_tap") {
-      state.supaiSdk.pushState({ notifyAgent: true, summary: `小朋友说：${text.slice(0, 120)}` }).catch((e) => {
-        if (state.assistantStatus) state.assistantStatus.recordError("text_notify_sdk", e);
-      });
     }
   }
 
@@ -939,6 +954,7 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
     event: "child.speak",
     transcript: text,
     client_id: state.bridge ? state.bridge.getClientId() : null,
+    voice_active: callActive,
     snapshot: state.bridge ? state.bridge.buildSnapshot() : null,
     recent_actions: state.bridge ? state.bridge.recentActions.slice(-3) : null,
   };
@@ -962,72 +978,6 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
   }
 }
 
-function formatApiActionError(e, fallback = "request_failed") {
-  const status = e && e.status ? Number(e.status) : 0;
-  const rawDetail = e && e.detail && typeof e.detail === "object" && e.detail.detail !== undefined
-    ? e.detail.detail
-    : (e && e.detail ? e.detail : null);
-  const message = (rawDetail && typeof rawDetail === "object" && rawDetail.message)
-    ? String(rawDetail.message)
-    : ((e && e.message) ? String(e.message) : fallback);
-  return {
-    ok: false,
-    status,
-    error: (rawDetail && typeof rawDetail === "object" && rawDetail.error) ? String(rawDetail.error) : message,
-    message,
-    detail: rawDetail,
-  };
-}
-
-function normalizeDynamicLessonId(raw) {
-  const cleaned = String(raw || "").trim().replace(/[^A-Za-z0-9_-]/g, "-").replace(/^-+/, "").slice(0, 64);
-  if (cleaned.length >= 2 && /^[A-Za-z0-9]/.test(cleaned)) return cleaned;
-  return `dyn-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-}
-
-function normalizeDomain(raw) {
-  const d = String(raw || "").trim().toLowerCase();
-  if (!d || d === "logic") return "math";
-  if (state.domains && state.domains.size > 0 && !state.domains.has(d)) {
-    if (d === "language" || d === "reading" || d === "hanzi" || d === "chinese") return "literacy";
-    if (d === "code" || d === "ai" || d === "programming") return "coding";
-    if (d === "nature" || d === "habit") return "science";
-  }
-  return d;
-}
-
-function syncLessonMetaFromResponse(resp) {
-  if (!resp || typeof resp !== "object") return null;
-  const les = resp.lesson && typeof resp.lesson === "object" ? resp.lesson : null;
-  const cmd = resp.command && typeof resp.command === "object" ? resp.command : (resp.stage && typeof resp.stage === "object" ? resp.stage : null);
-  let meta = null;
-  if (les && les.id) {
-    meta = {
-      id: les.id,
-      title: les.title || les.id,
-      kind: les.kind || (cmd && cmd.kind) || "template",
-      domain: les.domain || "",
-      template: les.template || (cmd && cmd.template) || null,
-      pack_id: les.pack_id || (state.catalog ? state.catalog.pack_id : null),
-    };
-    state.lessonsById.set(meta.id, { ...(state.lessonsById.get(meta.id) || {}), ...meta });
-  }
-  const evId = Array.isArray(resp.event_ids) && resp.event_ids.length ? resp.event_ids[0] : null;
-  if (cmd && cmd.op === "stage.show") {
-    applyCommand(cmd, evId, meta);
-  }
-  return meta;
-}
-
-const SUPPORTED_LOCAL_STAGE_OPS = new Set([
-  "stage.show",
-  "subtitle.speak",
-  "stage.act",
-  "stage.eval",
-  "stage.capture",
-  "stars.sync",
-  "stage.demo_mode",
-]);
 const pendingEvalWaiters = new Map();
 
 function renderStageTaintBadge({ showRetry = false, customText = "" } = {}) {
@@ -1096,165 +1046,17 @@ async function reportHostJsInjected(detailObj = {}) {
 }
 
 async function handleSupaiSdkAction(name, params = {}) {
-  if (!state.profile) return { ok: false, error: "profile_not_ready" };
-  const p = params && typeof params === "object" ? params : {};
-  if (name === "open_lesson" || name === "open_level") {
-    const lid = String(p.lesson_id || p.id || "").trim();
-    if (!lid) return { ok: false, error: "missing_lesson_id" };
-    const found = state.lessonsById && state.lessonsById.get(lid);
-    if (found) {
-      await navigateToLesson(found);
-      if ((p.subtitle || p.speak) && !isVoiceCallSuppressing()) {
-        state.subtitle.speak({ text: String(p.subtitle || p.speak), mood: "happy" });
-      }
-      return { ok: true, lesson_id: lid, title: found.title || lid, lesson: { id: found.id, title: found.title, kind: found.kind, domain: found.domain, template: found.template || null } };
-    }
-    try {
-      const resp = await state.api.post("/api/agent/navigate", {
-        profile_id: state.profile.id,
-        lesson_id: lid,
-        pack_id: p.pack_id || null,
-        subtitle: p.subtitle || p.speak || null,
-      });
-      const meta = syncLessonMetaFromResponse(resp);
-      if (!state.sseConnected && !(resp && resp.command)) await pollStageEvents();
-      return {
-        ok: true,
-        lesson_id: (meta && meta.id) || lid,
-        title: (meta && meta.title) || lid,
-        lesson: meta,
-        navigated: resp,
-      };
-    } catch (e) {
-      return formatApiActionError(e, "open_lesson_failed");
-    }
-  }
-  if (name === "navigate_stage") {
-    try {
-      const resp = await state.api.post("/api/agent/navigate", {
-        profile_id: state.profile.id,
-        lesson_id: p.lesson_id || null,
-        pack_id: p.pack_id || null,
-        kind: p.kind || null,
-        query: p.query || p.q || null,
-        template: p.template || null,
-        args: p.args && typeof p.args === "object" ? p.args : null,
-        scene: p.scene || null,
-        media_id: p.media_id || null,
-        subtitle: p.subtitle || p.speak || null,
-      });
-      const meta = syncLessonMetaFromResponse(resp);
-      if (!state.sseConnected && !(resp && resp.command)) await pollStageEvents();
-      return { ok: true, lesson: meta, navigated: resp };
-    } catch (e) {
-      return formatApiActionError(e, "navigate_stage_failed");
-    }
-  }
-  if (name === "stage_command") {
-    if (p.op && typeof p.op === "string") {
-      if (!SUPPORTED_LOCAL_STAGE_OPS.has(p.op)) {
-        return {
-          ok: false,
-          error: "unsupported_op",
-          op: p.op,
-          message: `不支持通过 stage_command 执行 op=${p.op}；发星请调用受控工具 award_stars 或 keep_score_after_js_inject`,
-        };
-      }
-      if (p.op === "stage.show" && p.kind === "html") {
-        setGameSessionState({
-          sessionId: null,
-          sourceType: "ai_custom_game",
-          playMode: "normal",
-          taintedByAi: true,
-          taintReason: "ai_custom_game",
-          jsInjected: false,
-          startedAt: Date.now(),
-        });
-        state.api.post(`/api/profiles/${state.profile.id}/game-sessions/start`, {
-          source_type: "ai_custom_game",
-          lesson_id: p.lesson_id || "",
-          title: p.lesson_title || p.caption || "AI 现场小游戏",
-          domain: p.domain || "math",
-          template: "html",
-        }).then((s) => {
-          if (s && s.session_id) state.gameSession.sessionId = s.session_id;
-        }).catch(() => {});
-      }
-      applyCommand(p, null, null);
-      return { ok: true, applied: p.op };
-    }
-    try {
-      const resp = await state.api.post("/api/agent/command", {
-        profile_id: state.profile.id,
-        commands: Array.isArray(p.commands) ? p.commands : [p],
-      });
-      if (!state.sseConnected) await pollStageEvents();
-      return { ok: true, queued: resp };
-    } catch (e) {
-      return formatApiActionError(e, "stage_command_failed");
-    }
-  }
-  if (name === "stage_eval" || name === "frontend_eval") {
-    const { runStageEvalAction } = await import("./js/stage-eval-action.js");
-    return await runStageEvalAction({ state, params: p, pendingEvalWaiters, renderStageTaintBadge });
-  }
-  if (name === "voice_answer") {
-    if (state.stage) {
-      state.stage.act("voice_answer", p);
-      return { ok: true, forwarded: true };
-    }
-    return { ok: false, error: "no_stage" };
-  }
-  if (name === "remix_lesson") {
-    try {
-      const resp = await state.api.post("/api/agent/remix", {
-        profile_id: state.profile.id,
-        theme: p.theme || null,
-        target: p.target != null ? Number(p.target) : null,
-        difficulty: p.difficulty || "normal",
-        template: p.template || null,
-        args_patch: p.args_patch || p.args || null,
-        html: p.html || null,
-        subtitle: p.subtitle || p.speak || null,
-      });
-      if (!state.sseConnected) await pollStageEvents();
-      return { ok: true, remixed: resp };
-    } catch (e) {
-      return formatApiActionError(e, "remix_lesson_failed");
-    }
-  }
-  if (name === "add_level") {
-    const lessonId = normalizeDynamicLessonId(p.lesson_id || p.id);
-    const navNow = p.navigate_now !== undefined ? !!p.navigate_now : (p.open_now !== undefined ? !!p.open_now : true);
-    try {
-      const resp = await state.api.post("/api/courses/dynamic/lessons", {
-        lesson_id: lessonId,
-        pack_id: p.pack_id || (state.catalog ? state.catalog.pack_id : "island"),
-        week: p.week != null ? Number(p.week) : 99,
-        profile_id: state.profile.id,
-        title: String(p.title || "波波新关卡").slice(0, 80),
-        kind: p.kind || (p.html ? "html" : "template"),
-        domain: normalizeDomain(p.domain),
-        template: p.template || null,
-        args: p.args && typeof p.args === "object" ? p.args : {},
-        html: p.html || null,
-        subtitle: p.subtitle || p.speak || null,
-        hanzi: Array.isArray(p.hanzi) ? p.hanzi : [],
-        navigate_now: navNow,
-      });
-      if (resp && resp.lesson) {
-        state.lessonsById.set(resp.lesson.id, { ...(state.lessonsById.get(resp.lesson.id) || {}), ...resp.lesson });
-      }
-      if (navNow) {
-        syncLessonMetaFromResponse(resp);
-        if (!state.sseConnected && !(resp && resp.stage)) await pollStageEvents();
-      }
-      return { ok: true, lesson_id: resp.lesson_id || lessonId, navigate_now: navNow, created: resp };
-    } catch (e) {
-      return formatApiActionError(e, "add_level_failed");
-    }
-  }
-  return { ok: false, error: `unknown_action:${name}` };
+  const { runSupaiSdkAction } = await import("./js/sdk-actions.js");
+  return await runSupaiSdkAction(name, params, {
+    state,
+    navigateToLesson,
+    isVoiceCallSuppressing,
+    applyCommand,
+    pollStageEvents,
+    setGameSessionState,
+    pendingEvalWaiters,
+    renderStageTaintBadge,
+  });
 }
 
 async function handleSupaiSdkNavigate(url) {
@@ -1272,12 +1074,23 @@ async function handleSupaiSdkNavigate(url) {
 
 const ACTIVE_SDK_VOICE_STATES = new Set(["connecting", "connected", "listening", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
 
+function isVoiceCallExplicitlyOff() {
+  const sdk = state.supaiSdk ? state.supaiSdk.getState() : null;
+  if (sdk && sdk.voiceExplicitOff) return true;
+  const vc = state.voiceCall ? state.voiceCall.getState() : null;
+  if (vc && vc.status === "disabled") return true;
+  const voice = state.voice ? state.voice.getState() : null;
+  if (voice && voice.userDisabled) return true;
+  return false;
+}
+
 function isVoiceCallSuppressing() {
+  if (isVoiceCallExplicitlyOff()) return false;
   const sdk = state.supaiSdk ? state.supaiSdk.getState() : null;
   if (sdk) {
     if (sdk.voiceActive) return true;
     const vs = String(sdk.voiceState || "").toLowerCase();
-    if (!sdk.voiceExplicitOff && ACTIVE_SDK_VOICE_STATES.has(vs)) return true;
+    if (ACTIVE_SDK_VOICE_STATES.has(vs)) return true;
   }
   const voice = state.voice ? state.voice.getState() : null;
   if (voice && (voice.callActive || voice.mode === "tonglu_vcall")) return true;
@@ -1286,11 +1099,32 @@ function isVoiceCallSuppressing() {
   return false;
 }
 
+function clearPendingAssistantOutbound(reason = "voice_call_off") {
+  if (state.syncDebounce) { clearTimeout(state.syncDebounce); state.syncDebounce = null; }
+  if (state.stateReportTimer) { clearTimeout(state.stateReportTimer); state.stateReportTimer = null; }
+  state.pendingSuggestedSpeech = "";
+  if (state.supaiSdk && typeof state.supaiSdk.cancelPendingOutbound === "function") {
+    state.supaiSdk.cancelPendingOutbound(reason);
+  }
+}
+
 function syncVoiceCallAudioSuppression(reason = "voice_state") {
+  const prev = !!state.lastVoiceSuppressActive;
   const active = isVoiceCallSuppressing();
+  state.lastVoiceSuppressActive = active;
+  if (prev && !active) {
+    clearPendingAssistantOutbound(reason);
+    if (state.subtitle) {
+      state.subtitle.setAssistantSpeaking(false, "voice_call_off");
+      state.subtitle.setUserSpeaking(false, "voice_call_off");
+    }
+  }
   if (state.subtitle) state.subtitle.setVoiceCallActive(active, reason);
   if (state.stage) state.stage.setVoiceMuted(active);
   if (state.sfx) state.sfx.setMixDuck({ voiceCall: active });
+  if (prev && !active && state.bridge && state.ready) {
+    state.bridge.syncNow("voice_call_off", { force: true }).catch(() => {});
+  }
   return active;
 }
 
@@ -1347,6 +1181,9 @@ function ensureSpeakVoiceRouter() {
           if (state.stage) state.stage.act("voice.level", lv);
         },
         onForwardToAi: async ({ summary }) => {
+          if (!isVoiceCallSuppressing()) {
+            return { delivered: false, channel: "blocked_voice_off", reason: "voice_call_off" };
+          }
           if (state.supaiSdk && state.supaiSdk.getState().status === "connected") {
             const res = await state.supaiSdk.pushState({ notifyAgent: true, summary });
             return { delivered: !!res, channel: "supai_sdk", reason: res ? "ok" : "push_failed" };
@@ -1387,6 +1224,7 @@ function ensureGameFinishBridge() {
       state.gameFinishMod = mod;
       state.gameFinish = new mod.GameFinishBridge({
         onNotifySdk: async ({ summary }) => {
+          if (!isVoiceCallSuppressing()) return { delivered: false, reason: "voice_call_off" };
           if (!state.supaiSdk) return { delivered: false, reason: "sdk_unavailable" };
           const sdkSt = state.supaiSdk.getState();
           if (sdkSt.status !== "connected") {
@@ -1490,6 +1328,7 @@ function setupStageAndSubtitles() {
       }
     },
     onTranscript: (text, meta) => {
+      if (!isVoiceCallSuppressing()) return;
       if (Date.now() < state.demoEchoGuardUntil) return;
       if (state.assistantStatus && text) {
         state.assistantStatus.setUserEcho(text, "voice_call");
@@ -1506,6 +1345,7 @@ function setupStageAndSubtitles() {
       if (state.stage) state.stage.act("voice.transcript", { transcript: text, isFinal: meta ? meta.is_final !== false : true, source: "voice_call" });
     },
     onAgentSay: (text, meta) => {
+      if (!isVoiceCallSuppressing()) return;
       syncVoiceCallAudioSuppression("voice_call_agent_say");
       const clean = stripSayPrefix(text);
       if (state.subtitle) {
@@ -1703,6 +1543,7 @@ function setupStageAndSubtitles() {
       return base;
     },
     captureCanvasDataUrl: (opts) => (state.bridge ? state.bridge.renderSanitizedScreenshot(opts) : { ok: false, error: "no_bridge" }),
+    canSendToAgent: () => isVoiceCallSuppressing(),
     onAction: (name, params) => handleSupaiSdkAction(name, params),
     onNavigate: (url) => handleSupaiSdkNavigate(url),
     onStatusChange: () => {
@@ -1728,7 +1569,7 @@ function setupStageAndSubtitles() {
       if (state.uplinkGate) {
         state.uplinkGate.reconcile("sdk_late_recovered");
       }
-      if (state.supaiSdk && !sdkSt.voiceExplicitOff && !sdkSt.voiceActive && sdkSt.voiceState !== "connecting" && sdkSt.voiceState !== "error") {
+      if (state.supaiSdk && !isVoiceCallExplicitlyOff() && !sdkSt.voiceExplicitOff && !sdkSt.voiceActive && sdkSt.voiceState !== "connecting" && sdkSt.voiceState !== "error") {
         state.supaiSdk.setVoiceEnabled(true).then((vRes) => {
           if (state.voiceCall) state.voiceCall.applySdkVoiceState(vRes, { requestedEnabled: true });
           syncAssistantStatus();
@@ -1802,6 +1643,7 @@ function setupStageAndSubtitles() {
     onTranscript: (tr) => {
       if (!tr || !tr.text) return;
       if (tr.role === "assistant") {
+        if (!isVoiceCallSuppressing()) return;
         syncVoiceCallAudioSuppression("sdk_assistant_transcript");
         const clean = stripSayPrefix(tr.text);
         if (state.subtitle) {
@@ -2494,7 +2336,7 @@ function handleLocalSpeechLifecycle(phase, localSpeech, meta = {}) {
       state.voiceRouter.beginDemoSpeak(9000);
       state.demoDuckingMic = state.voiceRouter.uplinkPaused || state.demoDuckingMic;
     }
-    if (state.supaiSdk) {
+    if (state.supaiSdk && isVoiceCallSuppressing()) {
       state.supaiSdk.reportLocalSpeechStart(localSpeech);
     }
     scheduleStateReport(true);
@@ -2536,7 +2378,7 @@ function handleLocalSpeechLifecycle(phase, localSpeech, meta = {}) {
         releaseNow();
       }, tailMs);
     }
-    if (state.supaiSdk) {
+    if (state.supaiSdk && isVoiceCallSuppressing()) {
       state.supaiSdk.reportLocalSpeechEnd(localSpeech);
     }
     scheduleStateReport(true);
@@ -2590,6 +2432,7 @@ function postWrongSignal(data) {
     selected: data.selected === undefined ? null : data.selected,
     expected: data.expected === undefined ? null : data.expected,
     client_id: state.bridge ? state.bridge.getClientId() : null,
+    voice_active: isVoiceCallSuppressing(),
     snapshot: state.bridge ? state.bridge.buildSnapshot() : null,
     recent_actions: state.bridge ? state.bridge.recentActions.slice(-3) : null,
   };
@@ -2725,6 +2568,8 @@ async function submitLessonResult(data) {
     taint_reason: gs.taintReason || (isHtmlSandbox ? "ai_custom_game" : null),
     quest_slot: typeof meta.quest_slot === "number" ? meta.quest_slot : null,
     is_wrong_review: !!meta.is_wrong_review,
+    client_id: state.bridge ? state.bridge.getClientId() : null,
+    voice_active: isVoiceCallSuppressing(),
   };
   if (Array.isArray(data.learned_chars)) payload.learned_chars = data.learned_chars.slice(0, 64);
   if (state.bridge) state.bridge.pushAction("lesson_result", { lesson_id: payload.lesson_id, score: payload.score });
@@ -3017,6 +2862,7 @@ async function navigateToLesson(lesson) {
       lesson_id: lesson.id,
       pack_id: reqPackId,
       client_id: state.bridge ? state.bridge.getClientId() : null,
+      voice_active: isVoiceCallSuppressing(),
     };
     if (typeof lesson.quest_slot === "number") navBody.quest_slot = lesson.quest_slot;
     const resp = await state.api.post("/api/stage/navigate", navBody);
@@ -3113,6 +2959,7 @@ async function sendPlaytime(seconds = 5) {
     const st = await state.api.post(`/api/profiles/${state.profile.id}/playtime`, {
       seconds: clamp(seconds, 1, 300),
       client_id: state.bridge ? state.bridge.getClientId() : null,
+      voice_active: isVoiceCallSuppressing(),
     });
     updatePlaytimeState(st);
     if (!state.sseConnected && st && Array.isArray(st.event_ids) && st.event_ids.length) pollStageEvents();
@@ -3271,7 +3118,19 @@ function bindUi() {
     dom.btnCall.addEventListener("click", async () => {
       state.sfx.play("tap");
       if (!state.voiceCall) return;
+      const curVc = state.voiceCall.getState();
+      if (!curVc.enabled && state.voice && state.voice.state.userDisabled) {
+        state.voice.state.userDisabled = false;
+        storageSet("kids-island:vcall-disabled", "0");
+      }
       const vs = await state.voiceCall.toggle();
+      if (!vs.enabled && state.voice) {
+        state.voice.setUserCallEnabled(false);
+      } else if (vs.enabled && state.voice && state.voice.getState().userDisabled) {
+        state.voice.state.userDisabled = false;
+        storageSet("kids-island:vcall-disabled", "0");
+      }
+      syncVoiceCallAudioSuppression(vs.enabled ? "btn_call_on" : "btn_call_off");
       if (vs.status === "denied" || vs.status === "error") {
         toast(vs.reason || "语音连接失败，请检查麦克风权限后重试", 2800);
       } else {
@@ -3341,7 +3200,13 @@ function bindUi() {
       if (!state.voice) return;
       const cur = state.voice.getState();
       const nextEnabled = cur.userDisabled || cur.mode === "voice_error";
-      if (window.__kidsSupaiSdkVoiceOwned && state.supaiSdk) {
+      if (state.voiceCall) {
+        const res = await state.voiceCall.setEnabled(nextEnabled);
+        if (nextEnabled && res && (res.status === "denied" || res.status === "error")) {
+          toast(stripJargonForUser(res.reason || res.errorCode, "语音没连上，请允许麦克风权限后重试"), 2800);
+          return;
+        }
+      } else if (window.__kidsSupaiSdkVoiceOwned && state.supaiSdk) {
         const res = await state.supaiSdk.setVoiceEnabled(nextEnabled);
         if (nextEnabled && res && res.ok === false) {
           toast(stripJargonForUser(res.detail || res.error, "语音没连上，请允许麦克风权限后重试"), 2800);
@@ -3349,6 +3214,7 @@ function bindUi() {
         }
       }
       state.voice.setUserCallEnabled(nextEnabled);
+      syncVoiceCallAudioSuppression(nextEnabled ? "vcall_toggle_on" : "vcall_toggle_off");
     });
   }
   if (dom.talkQuick) {
@@ -3634,6 +3500,8 @@ function publicState() {
     sfxMix: state.sfx.getMixState(),
     openLayer: state.openLayer,
     clientId: state.clientId,
+    voiceCallActive: isVoiceCallSuppressing(),
+    assistantOutboundBlocked: state.assistantOutboundBlocked,
     voiceCall: state.voiceCall ? state.voiceCall.getState() : null,
     assistantStatus: state.assistantStatus ? state.assistantStatus.getState() : null,
     diagOpen: state.diagOpen,

@@ -227,6 +227,7 @@ export class StateBridgeClient {
       lesson_id: lesson ? lesson.id : null,
       idle_sec: sec,
       client_id: this.clientId,
+      voice_active: !!(this.getVoiceActive && this.getVoiceActive()),
       snapshot: this.buildSnapshot(),
       recent_actions: this.recentActions.slice(-3),
     };

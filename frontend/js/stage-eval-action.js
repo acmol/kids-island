@@ -73,9 +73,22 @@ export async function runStageEvalAction({ state, params, pendingEvalWaiters, re
         state.gameSession.jsInjected = true;
         if (state.gameSession.playMode !== "demo") state.gameSession.taintReason = "sandbox_js_injected";
         renderStageTaintBadge({ customText: "波波魔法改题中 · 自由玩耍模式" });
+        if (state.profile && state.api && typeof state.api.post === "function") {
+          state.api.post(`/api/profiles/${state.profile.id}/game-sessions/taint`, {
+            session_id: state.gameSession.sessionId || null,
+            taint_reason: "sandbox_js_injected",
+            detail: "stage.eval:readonly_dom_mutated",
+          }).catch(() => {});
+        }
       }
       const ok = !!(ev && ev.ok);
       const errText = (ev && ev.error) || null;
+      const errStr = String(errText || "");
+      const failureReason = ok
+        ? null
+        : (errStr.includes("stage_changed")
+          ? "stage_changed"
+          : (errStr.includes("沙箱") ? "sandbox_unavailable" : "eval_error"));
       resolve({
         ok,
         ack: ok,
@@ -83,7 +96,7 @@ export async function runStageEvalAction({ state, params, pendingEvalWaiters, re
         readonly: isReadonly && !(ev && ev.dom_mutated),
         timed_out: false,
         elapsed_ms: Date.now() - startedAt,
-        failure_reason: ok ? null : (String(errText || "").includes("沙箱") ? "sandbox_unavailable" : "eval_error"),
+        failure_reason: failureReason,
         result: ev.result === undefined ? null : ev.result,
         error: errText,
         ...diag,

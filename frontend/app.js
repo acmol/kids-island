@@ -1494,6 +1494,10 @@ function setupStageAndSubtitles() {
   state.stage = new StageManager(dom.stageView, {
     getOutfit: () => state.selectedOutfit,
     onStageKindChange: (kind) => syncHomeButtonUi(kind),
+    onEvalCancelled: (rid, reason) => {
+      const w = pendingEvalWaiters.get(String(rid || ""));
+      if (w) try { w({ ok: false, result: null, error: reason || "stage_changed_before_eval" }); } catch (_) {}
+    },
     renderDailyQuest: (wrap, { scene } = {}) => {
       if (scene === "sleepy") return false;
       const packIds = new Set((state.packs || []).map((p) => p.pack_id));
@@ -1752,7 +1756,8 @@ function setupStageAndSubtitles() {
         if (nextVc.status === "connected" || (!vs.taskWaking && prevStatus === "waking")) {
           disarmWakeSpeechRetry();
         }
-        if (nextVc.status === "connected" && prevStatus === "waking" && state.bootWakeSpoken && state.subtitle && state.subtitle.speaking) {
+        if (nextVc.status === "connected" && prevStatus !== "connected" && state.bootWakeSpoken && state.subtitle && state.subtitle.speaking) {
+          state.bootWakeSpoken = false;
           state.subtitle.interruptLocalSpeech("voice_call_woke");
         }
         if (nextVc.status === "awaiting_gesture" && prevStatus !== "awaiting_gesture") {

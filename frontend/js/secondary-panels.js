@@ -18,7 +18,40 @@ export function createSecondaryPanels({
   updateHeader,
   navigateToLesson,
   pollStageEvents,
+  loadDailyQuest,
 }) {
+  async function onLearningPreferencesChanged(prefs) {
+    if (prefs) {
+      state.learningPrefs = {
+        prioritized: prefs.prioritized || [],
+        blocked: prefs.blocked || [],
+        hanzi_curriculum_blocked: (prefs.blocked || []).includes("literacy"),
+      };
+    }
+    state.catalogCache.clear();
+    state.catalog = null;
+    state.hanziIndex = null;
+    state.hanziGradeCache.clear();
+    state.packsDirty = true;
+    state.prefsDirtyCache = true;
+    if (state.drawerMode === "hanzi_grades" && state.learningPrefs && state.learningPrefs.hanzi_curriculum_blocked) {
+      state.drawerMode = "packs";
+    }
+    await Promise.all([
+      state.profile
+        ? state.api.get(`/api/courses?profile_id=${state.profile.id}`).then((c) => {
+            state.packs = c.packs || [];
+            state.packsFetchedAt = Date.now();
+            state.packsProfileId = state.profile.id;
+            state.packsDirty = false;
+            if (c.learning_preferences) state.learningPrefs = c.learning_preferences;
+            const ok = state.packs.filter((p) => p.pack_id !== "sample" && Number(p.lessons || 0) > 0);
+            if (ok.length && (!state.pack || !ok.some((p) => p.pack_id === state.pack.pack_id))) state.pack = ok[0];
+          }).catch(() => {})
+        : Promise.resolve(),
+      typeof loadDailyQuest === "function" ? loadDailyQuest() : Promise.resolve(),
+    ]);
+  }
   let keypadBuilt = false;
   let parentReportPromise = null;
 
@@ -178,6 +211,7 @@ export function createSecondaryPanels({
         return createParentReportRenderer({
           state, dom, h, toast, shake, closeLayer, domainName, updateHeader,
           loadParentReport, navigateToLesson, openParentLock, pollStageEvents,
+          onLearningPreferencesChanged,
         });
       }).catch((e) => {
         parentReportPromise = null;

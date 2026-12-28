@@ -88,6 +88,8 @@ export function renderDailyQuestPanel(container, { quest, fallbackItems = [], on
     card.dataset.role = role;
     card.dataset.wrongReview = slot.is_wrong_review ? "1" : "0";
     if (slot.domain) card.dataset.domain = String(slot.domain);
+    if (slot.category) card.dataset.category = String(slot.category);
+    if (slot.prioritized) card.dataset.prioritized = "1";
 
     const topRow = el("span", "dq-card-top");
     topRow.append(el("span", `dq-step-dot${isDone ? " done" : ""}`, isDone ? "✓" : String(idx + 1)));

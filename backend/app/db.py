@@ -257,6 +257,15 @@ CREATE TABLE IF NOT EXISTS wrong_review_queue (
   UNIQUE(profile_id, lesson_id)
 );
 CREATE INDEX IF NOT EXISTS idx_wrong_review_due ON wrong_review_queue(profile_id, status, next_review_day);
+
+CREATE TABLE IF NOT EXISTS profile_category_prefs (
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  category_id TEXT NOT NULL,
+  mode TEXT NOT NULL DEFAULT 'normal',
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (profile_id, category_id)
+);
+CREATE INDEX IF NOT EXISTS idx_profile_category_prefs_profile ON profile_category_prefs(profile_id);
 """
 
 _RESULTS_EXTRA_COLS: tuple[tuple[str, str], ...] = (

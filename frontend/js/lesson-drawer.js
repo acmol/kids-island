@@ -19,15 +19,36 @@ export function createLessonDrawerController({
   dom,
   h,
   visiblePacks,
-  switchPack,
+  ensureCatalogLoaded,
+  toast,
   navigateToLesson,
   kindLabel,
   domainName,
 }) {
+  async function switchPack(packId, { silent = false } = {}) {
+    if (!packId || state.switchingPack) return;
+    state.switchingPack = true;
+    try {
+      await ensureCatalogLoaded(packId);
+      state.selectedDomain = "all";
+      state.selectedWeek = "all";
+      if (!silent) {
+        state.sfx.play("tap");
+        renderLessonDrawer();
+        if (dom.lessonList) dom.lessonList.scrollTop = 0;
+      }
+    } catch (e) {
+      console.warn("[kids-island] switch pack failed", packId, e && e.message);
+      if (!silent) toast("这个课程包暂时打不开，稍后再试吧", 1800);
+    } finally {
+      state.switchingPack = false;
+    }
+  }
   async function ensureHanziIndexLoaded({ force = false } = {}) {
     if (!force && state.hanziIndex) return state.hanziIndex;
     const pidQ = state.profile ? `?profile_id=${encodeURIComponent(state.profile.id)}` : "";
-    const data = await state.api.get(`/api/hanzi/index${pidQ}`, {}, { cache: "default" });
+    const cacheMode = state.prefsDirtyCache ? "no-cache" : "default";
+    const data = await state.api.get(`/api/hanzi/index${pidQ}`, {}, { cache: cacheMode });
     state.hanziIndexFetchCount += 1;
     state.hanziIndex = data;
     return data;
@@ -40,7 +61,8 @@ export function createLessonDrawerController({
       return state.hanziGradeCache.get(gid);
     }
     const pidQ = state.profile ? `?profile_id=${encodeURIComponent(state.profile.id)}` : "";
-    const data = await state.api.get(`/api/hanzi/grades/${encodeURIComponent(gid)}${pidQ}`, {}, { cache: "default" });
+    const cacheMode = state.prefsDirtyCache ? "no-cache" : "default";
+    const data = await state.api.get(`/api/hanzi/grades/${encodeURIComponent(gid)}${pidQ}`, {}, { cache: cacheMode });
     state.hanziGradeFetchCount += 1;
     state.hanziGradeCache.set(gid, data);
     return data;
@@ -237,23 +259,26 @@ export function createLessonDrawerController({
       });
       switcher.appendChild(btn);
     }
-    const hzActive = state.drawerMode === "hanzi_grades";
-    const hzTab = h("button", {
-      type: "button",
-      role: "tab",
-      class: `pack-tab hz-curriculum-tab${hzActive ? " active" : ""}`,
-      "aria-selected": hzActive ? "true" : "false",
-      "data-testid": "pack-tab-hanzi-curriculum",
-      "data-pack-id": "hanzi-curriculum",
-    },
-      h("span", { class: "pack-tab-title", text: "分年级识字大纲" }),
-      h("span", { class: "pack-tab-meta", text: "幼儿园~五年级 · 3000字" })
-    );
-    hzTab.addEventListener("click", () => {
-      state.sfx.play("tap");
-      openHanziGradesView();
-    });
-    switcher.appendChild(hzTab);
+    const hanziBlocked = !!(state.learningPrefs && state.learningPrefs.hanzi_curriculum_blocked);
+    if (!hanziBlocked) {
+      const hzActive = state.drawerMode === "hanzi_grades";
+      const hzTab = h("button", {
+        type: "button",
+        role: "tab",
+        class: `pack-tab hz-curriculum-tab${hzActive ? " active" : ""}`,
+        "aria-selected": hzActive ? "true" : "false",
+        "data-testid": "pack-tab-hanzi-curriculum",
+        "data-pack-id": "hanzi-curriculum",
+      },
+        h("span", { class: "pack-tab-title", text: "分年级识字大纲" }),
+        h("span", { class: "pack-tab-meta", text: "幼儿园~五年级 · 3000字" })
+      );
+      hzTab.addEventListener("click", () => {
+        state.sfx.play("tap");
+        openHanziGradesView();
+      });
+      switcher.appendChild(hzTab);
+    }
     frag.appendChild(switcher);
 
     if (state.drawerMode === "hanzi_grades") {
@@ -453,6 +478,8 @@ export function createLessonDrawerController({
 
   function renderLessonListOnly() {
     if (!state.catalog || state.drawerMode === "hanzi_grades") return;
+    const blockedCats = new Set((state.learningPrefs && state.learningPrefs.blocked) || []);
+    const prioritizedCats = new Set((state.learningPrefs && state.learningPrefs.prioritized) || []);
     const totalLessons = (state.catalog.weeks || []).reduce((acc, w) => acc + (w.lessons || []).length, 0);
     const q = String(state.lessonSearch || "").trim().toLowerCase();
     const frag = document.createDocumentFragment();
@@ -460,8 +487,10 @@ export function createLessonDrawerController({
     for (const week of state.catalog.weeks || []) {
       if (state.selectedWeek !== "all" && String(week.week) !== state.selectedWeek) continue;
       const filteredLessons = (week.lessons || []).filter((l) => {
-        if (state.selectedDomain !== "all" && l.domain !== state.selectedDomain) return false;
         const meta = l.meta && typeof l.meta === "object" ? l.meta : null;
+        const catId = (meta && meta.category) || "";
+        if (catId && blockedCats.has(catId)) return false;
+        if (state.selectedDomain !== "all" && l.domain !== state.selectedDomain) return false;
         const diff = meta && meta.difficulty ? String(meta.difficulty) : "";
         if (state.selectedDifficulty !== "all" && diff !== state.selectedDifficulty) return false;
         if (q) {
@@ -517,10 +546,19 @@ export function createLessonDrawerController({
           ? meta.knowledge_point_names
           : kpIds;
         const diff = meta && meta.difficulty ? meta.difficulty : "";
+        const isPrioritized = Boolean(l.prioritized || (meta && meta.category && prioritizedCats.has(meta.category)));
         const metaRowKids = [
           h("span", { class: "kind-chip", "data-kind": l.kind, text: kindLabel(l.kind) }),
           h("span", { text: (meta && meta.category_name) || domainName(l.domain) }),
         ];
+        if (isPrioritized) {
+          metaRowKids.push(h("span", {
+            class: "diff-chip",
+            style: "background:#fff0cc;color:#9a5200;border:1px solid #f0b84b;",
+            "data-testid": `lesson-prioritized-${l.id}`,
+            text: "重点推荐",
+          }));
+        }
         if (diff) {
           metaRowKids.push(h("span", { class: `diff-chip diff-${diff.toLowerCase()}`, text: diff }));
         }
@@ -540,6 +578,7 @@ export function createLessonDrawerController({
           "data-domain": l.domain,
           "data-lesson-id": l.id,
           "data-category": (meta && meta.category) || "",
+          "data-prioritized": isPrioritized ? "true" : "false",
           "data-difficulty": diff,
           "data-kp-count": String(kpIds.length),
           title: kpNames.length ? `${l.title} · 知识点：${kpNames.join("、")}` : (l.title || l.id),
@@ -560,9 +599,10 @@ export function createLessonDrawerController({
       }
       frag.appendChild(block);
     }
+    const blkHint = blockedCats.size > 0 ? ` · 已按家长设置隐藏 ${blockedCats.size} 类` : "";
     dom.lessonPackSub.textContent = (q || state.selectedDifficulty !== "all" || state.selectedDomain !== "all" || state.selectedWeek !== "all")
-      ? `${state.catalog.title || "课程目录"} · 找到 ${shownCount} / ${totalLessons} 课`
-      : `${state.catalog.title || "课程目录"} · 共 ${totalLessons} 课，点一下就能开始`;
+      ? `${state.catalog.title || "课程目录"} · 找到 ${shownCount} / ${totalLessons} 课${blkHint}`
+      : `${state.catalog.title || "课程目录"} · 共 ${totalLessons} 课，点一下就能开始${blkHint}`;
     if (!shownCount) {
       frag.appendChild(h("div", { class: "empty-tip", "data-testid": "lesson-empty", text: "当前筛选下暂时没有课程，换个关键词、难度或领域看看吧～" }));
     }
@@ -579,6 +619,37 @@ export function createLessonDrawerController({
     renderLessonListOnly();
   }
 
+  async function refreshPacksSilently({ force = false } = {}) {
+    if (!force && !state.packsDirty && Date.now() - state.packsFetchedAt < 60000 && state.packs.length > 0) return;
+    try {
+      const q = state.profile ? `?profile_id=${state.profile.id}` : "";
+      const courses = await state.api.get(`/api/courses${q}`);
+      state.packsFetchedAt = Date.now();
+      state.packsProfileId = state.profile ? state.profile.id : null;
+      state.packsDirty = false;
+      const next = courses.packs || [];
+      if (courses.learning_preferences) state.learningPrefs = courses.learning_preferences;
+      const oldSig = (state.packs || []).map((p) => `${p.pack_id}:${p.lessons}`).join(",");
+      const newSig = next.map((p) => `${p.pack_id}:${p.lessons}`).join(",");
+      state.packs = next;
+      const vis = visiblePacks();
+      if (vis.length && (!state.pack || !vis.some((p) => p.pack_id === state.pack.pack_id))) {
+        state.pack = vis[0];
+        state.catalog = null;
+      }
+      if (oldSig !== newSig && state.openLayer === "lessons-layer") {
+        renderLessonControls();
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  async function syncBeforeOpen() {
+    if (state.packsDirty || (state.learningPrefs && state.learningPrefs.blocked && state.learningPrefs.blocked.length && state.packsProfileId !== (state.profile && state.profile.id))) {
+      await refreshPacksSilently({ force: true });
+    }
+    if (!state.catalog) await ensureCatalogLoaded();
+  }
+
   return {
     openHanziGradesView,
     renderHanziGradesDrawer,
@@ -586,5 +657,7 @@ export function createLessonDrawerController({
     renderLessonListOnly,
     renderLessonDrawer,
     scrollActivePackTabIntoView,
+    refreshPacksSilently,
+    syncBeforeOpen,
   };
 }

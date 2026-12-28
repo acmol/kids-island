@@ -23,6 +23,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from .courses import CourseStore, Lesson, LoadedPack, is_retired_lesson_spec
+from . import learning_prefs
 from .variant_gen import SUPPORTED_VARIANT_TEMPLATES, generate_variant_args
 
 log = logging.getLogger("kids.daily_quest")
@@ -389,6 +390,50 @@ def sync_wrong_review_queue(
     }
 
 
+def _filter_playable_by_prefs_and_age(
+    all_playable: list[tuple[str, Lesson, int]],
+    age_tier: str,
+    prefs: dict[str, Any] | None,
+    *,
+    pack_id: str | None = None,
+) -> list[tuple[str, Lesson, int]]:
+    """先严格排除家长完全屏蔽类别，再按适龄档位筛选；若适龄池不足 3 课则仅从非屏蔽全池补足，绝不泄露已屏蔽类别。"""
+    non_blocked = learning_prefs.filter_lessons_by_prefs(
+        all_playable,
+        prefs,
+        lesson_getter=lambda x: x[1],
+        pack_getter=lambda x: x[0],
+    )
+    if not non_blocked:
+        return []
+    tier_pool = _filter_playable_by_age_tier(non_blocked, age_tier, pack_id=pack_id)
+    # 若存在重点多推类别，确保该重点类别下的非屏蔽课也进入候选池（例如英语/拼音等低龄课较少但家长明确要求重点多推时）
+    prioritized = set((prefs or {}).get("prioritized") or ())
+    if prioritized:
+        tier_ids = {(pk, les.id) for pk, les, _ in tier_pool}
+        has_prio_in_tier = any(
+            learning_prefs.resolve_lesson_category(les, pack_id=pk) in prioritized
+            for pk, les, _ in tier_pool
+        )
+        if not has_prio_in_tier:
+            extra_prio = [
+                item for item in non_blocked
+                if (item[0], item[1].id) not in tier_ids
+                and learning_prefs.resolve_lesson_category(item[1], pack_id=item[0]) in prioritized
+            ]
+            if extra_prio:
+                tier_pool = list(tier_pool) + extra_prio
+    if len(tier_pool) >= 3 or len(tier_pool) >= len(non_blocked):
+        return tier_pool
+    seen = {(pk, les.id) for pk, les, _ in tier_pool}
+    padded = list(tier_pool)
+    for item in non_blocked:
+        if (item[0], item[1].id) not in seen:
+            padded.append(item)
+            seen.add((item[0], item[1].id))
+    return padded
+
+
 def _pick_wrong_review_candidate(
     conn: sqlite3.Connection,
     pid: int,
@@ -396,6 +441,7 @@ def _pick_wrong_review_candidate(
     today: str,
     *,
     exclude_lesson_ids: set[str] | None = None,
+    prefs: dict[str, Any] | None = None,
 ) -> tuple[sqlite3.Row, LoadedPack, Lesson] | None:
     excluded = exclude_lesson_ids or set()
     rows = conn.execute(
@@ -405,8 +451,9 @@ def _pick_wrong_review_candidate(
         (pid, today),
     ).fetchall()
 
-    # 优先挑选支持 6 大变式引擎且可玩的模板课
-    best_fallback: tuple[sqlite3.Row, LoadedPack, Lesson] | None = None
+    # 优先挑选支持 6 大变式引擎且可玩的模板课（严格跳过已屏蔽类别，优先重点多推类别）
+    best_variant: tuple[int, sqlite3.Row, LoadedPack, Lesson] | None = None
+    best_fallback: tuple[int, sqlite3.Row, LoadedPack, Lesson] | None = None
     for row in rows:
         lid = str(row["lesson_id"])
         if lid in excluded:
@@ -422,11 +469,22 @@ def _pick_wrong_review_candidate(
         )
         if retired:
             continue
+        blocked, _, _ = learning_prefs.is_lesson_blocked(les, prefs, pack_id=lp.pack.pack_id)
+        if blocked:
+            continue
+        prank = learning_prefs.preference_priority_rank(les, prefs, pack_id=lp.pack.pack_id)
         if les.template in SUPPORTED_VARIANT_TEMPLATES:
-            return row, lp, les
-        if best_fallback is None:
-            best_fallback = (row, lp, les)
-    return best_fallback
+            if best_variant is None or prank < best_variant[0]:
+                best_variant = (prank, row, lp, les)
+                if prank == 0:
+                    return row, lp, les
+        elif best_fallback is None or prank < best_fallback[0]:
+            best_fallback = (prank, row, lp, les)
+    if best_variant is not None:
+        return best_variant[1], best_variant[2], best_variant[3]
+    if best_fallback is not None:
+        return best_fallback[1], best_fallback[2], best_fallback[3]
+    return None
 
 
 def _pick_from_pool(
@@ -439,14 +497,18 @@ def _pick_from_pool(
     avoid_domains: set[str],
     seed_key: str,
     prefer_l1_warmup: bool = False,
+    prefs: dict[str, Any] | None = None,
+    avoid_categories: set[str] | None = None,
 ) -> tuple[str, Lesson, int]:
     pool = [item for item in playable if item[1].id not in exclude_ids]
     if not pool:
         pool = list(playable)
 
     tpl_rank = {t: i for i, t in enumerate(preferred_templates)}
+    has_prioritized = bool(prefs and prefs.get("prioritized"))
+    avoid_cats = avoid_categories or set()
 
-    def _score(item: tuple[str, Lesson, int]) -> tuple[int, int, int, int, int, int]:
+    def _score(item: tuple[str, Lesson, int]) -> tuple[int, ...]:
         pk, les, wk = item
         in_pref_tpl = 0 if les.template in tpl_rank else 1
         t_pos = tpl_rank.get(les.template or "", 99)
@@ -459,15 +521,28 @@ def _pick_from_pool(
         if prefer_l1_warmup:
             warmup_pref = (0 if diff_code == "L1" else 1) * 2 + (0 if pk == "age-4-5" else 1)
         tie = _det_int(f"{seed_key}:{pk}:{les.id}") % 10000
+        if has_prioritized:
+            pref_rank = learning_prefs.preference_priority_rank(les, prefs, pack_id=pk)
+            cat_id = learning_prefs.resolve_lesson_category(les, pack_id=pk)
+            cat_div = 0 if (cat_id not in avoid_cats) else 1
+            return (pref_rank, cat_div, in_pref_tpl, warmup_pref, unplayed, dom_pref, dom_div, t_pos * 10000 + tie)
         return (in_pref_tpl, warmup_pref, unplayed, dom_pref, dom_div, t_pos * 10000 + tie)
 
     pool.sort(key=_score)
     return pool[0]
 
 
-def _make_review_slot(row: sqlite3.Row, lp: LoadedPack, les: Lesson, *, reroll_count: int = 0) -> dict[str, Any]:
+def _make_review_slot(
+    row: sqlite3.Row,
+    lp: LoadedPack,
+    les: Lesson,
+    *,
+    reroll_count: int = 0,
+    prefs: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     seed = max(1, int(row["variant_seed"] or 1))
     _, vmeta = generate_variant_args(les.template, les.args, seed=seed, lesson_title=les.title)
+    cat_id = learning_prefs.resolve_lesson_category(les, pack_id=lp.pack.pack_id)
     return {
         "slot_index": 0,
         "role": "review",
@@ -477,6 +552,8 @@ def _make_review_slot(row: sqlite3.Row, lp: LoadedPack, les: Lesson, *, reroll_c
         "lesson_id": les.id,
         "title": les.title or les.id,
         "domain": les.domain,
+        "category": cat_id,
+        "prioritized": learning_prefs.is_category_prioritized(cat_id, prefs),
         "template": les.template or "",
         "kind": "template",
         "est_minutes": 2,
@@ -498,6 +575,7 @@ def _make_regular_slot(
     les: Lesson,
     *,
     reroll_count: int = 0,
+    prefs: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if role == "warmup":
         badge = "热身出发"
@@ -511,6 +589,7 @@ def _make_regular_slot(
         badge = "惊喜彩蛋"
         subtitle = "好玩彩蛋关，通关就能开小岛宝箱！"
         est = 2
+    cat_id = learning_prefs.resolve_lesson_category(les, pack_id=pack_id)
     return {
         "slot_index": slot_index,
         "role": role,
@@ -520,6 +599,8 @@ def _make_regular_slot(
         "lesson_id": les.id,
         "title": les.title or les.id,
         "domain": les.domain,
+        "category": cat_id,
+        "prioritized": learning_prefs.is_category_prioritized(cat_id, prefs),
         "template": les.template or "",
         "kind": "template",
         "est_minutes": est,
@@ -534,6 +615,19 @@ def _make_regular_slot(
     }
 
 
+def _slot_is_blocked(slot: dict[str, Any], courses: CourseStore, prefs: dict[str, Any] | None) -> bool:
+    if not prefs or not prefs.get("blocked"):
+        return False
+    lid = str(slot.get("lesson_id") or "")
+    pk = str(slot.get("pack_id") or "") or None
+    found = courses.find_lesson(lid, pk) or courses.find_lesson(lid)
+    if found:
+        blocked, _, _ = learning_prefs.is_lesson_blocked(found[1], prefs, pack_id=found[0].pack.pack_id)
+        return blocked
+    blocked, _, _ = learning_prefs.is_lesson_blocked(slot, prefs, pack_id=pk)
+    return blocked
+
+
 def _build_initial_slots(
     conn: sqlite3.Connection,
     profile: sqlite3.Row,
@@ -541,13 +635,17 @@ def _build_initial_slots(
     today: str,
     *,
     pack_id: str | None = None,
+    prefs: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     pid = int(profile["id"])
+    active_prefs = prefs if prefs is not None else learning_prefs.get_profile_preferences(conn, pid)
     all_playable = _iter_playable_lessons(courses)
     if not all_playable:
         return []
     age_tier = _resolve_age_tier(conn, profile, courses, pack_id=pack_id)
-    playable = _filter_playable_by_age_tier(all_playable, age_tier, pack_id=pack_id)
+    playable = _filter_playable_by_prefs_and_age(all_playable, age_tier, active_prefs, pack_id=pack_id)
+    if not playable:
+        return []
 
     cleared_ids = {
         str(r["lesson_id"])
@@ -560,15 +658,18 @@ def _build_initial_slots(
     note_domains = _detect_note_domains(profile["parent_note"])
     used_ids: set[str] = set()
     used_domains: set[str] = set()
+    used_cats: set[str] = set()
     slots: list[dict[str, Any]] = []
 
-    # 槽 0：错题变式巩固关（有未攻克错题）或轻松热身关（无错题新档）
-    wr = _pick_wrong_review_candidate(conn, pid, courses, today)
+    # 槽 0：错题变式巩固关（有未攻克且未屏蔽错题）或轻松热身关（无错题新档）
+    wr = _pick_wrong_review_candidate(conn, pid, courses, today, prefs=active_prefs)
     if wr is not None:
         wrow, wlp, wles = wr
-        slots.append(_make_review_slot(wrow, wlp, wles))
+        sl0 = _make_review_slot(wrow, wlp, wles, prefs=active_prefs)
+        slots.append(sl0)
         used_ids.add(wles.id)
         used_domains.add(wles.domain)
+        used_cats.add(sl0["category"])
     else:
         pk0, les0, _ = _pick_from_pool(
             playable,
@@ -579,12 +680,16 @@ def _build_initial_slots(
             avoid_domains=set(),
             seed_key=f"dq:{pid}:{today}:slot0",
             prefer_l1_warmup=(age_tier == "age_4_5"),
+            prefs=active_prefs,
+            avoid_categories=used_cats,
         )
-        slots.append(_make_regular_slot(0, "warmup", pk0, les0))
+        sl0 = _make_regular_slot(0, "warmup", pk0, les0, prefs=active_prefs)
+        slots.append(sl0)
         used_ids.add(les0.id)
         used_domains.add(les0.domain)
+        used_cats.add(sl0["category"])
 
-    # 槽 1：今日新发现（优先 S/A 王牌课 + 家长关注领域）
+    # 槽 1：今日新发现（优先重点多推方向 + S/A 王牌课 + 家长关注领域）
     pk1, les1, _ = _pick_from_pool(
         playable,
         preferred_templates=EXPLORE_TEMPLATES,
@@ -593,12 +698,16 @@ def _build_initial_slots(
         preferred_domains=note_domains,
         avoid_domains=used_domains,
         seed_key=f"dq:{pid}:{today}:slot1",
+        prefs=active_prefs,
+        avoid_categories=used_cats,
     )
-    slots.append(_make_regular_slot(1, "explore", pk1, les1))
+    sl1 = _make_regular_slot(1, "explore", pk1, les1, prefs=active_prefs)
+    slots.append(sl1)
     used_ids.add(les1.id)
     used_domains.add(les1.domain)
+    used_cats.add(sl1["category"])
 
-    # 槽 2：惊喜彩蛋关（互动/共创/趣味关）
+    # 槽 2：惊喜彩蛋关（优先重点多推/互动趣味关）
     pk2, les2, _ = _pick_from_pool(
         playable,
         preferred_templates=BONUS_TEMPLATES,
@@ -607,9 +716,108 @@ def _build_initial_slots(
         preferred_domains=set(),
         avoid_domains=used_domains,
         seed_key=f"dq:{pid}:{today}:slot2",
+        prefs=active_prefs,
+        avoid_categories=used_cats,
     )
-    slots.append(_make_regular_slot(2, "bonus", pk2, les2))
+    sl2 = _make_regular_slot(2, "bonus", pk2, les2, prefs=active_prefs)
+    slots.append(sl2)
     return slots
+
+
+def reconcile_daily_quest_with_prefs(
+    conn: sqlite3.Connection,
+    profile: sqlite3.Row,
+    courses: CourseStore,
+    today: str,
+    now: str,
+    *,
+    pack_id: str | None = None,
+    force_refresh_uncompleted: bool = False,
+) -> bool:
+    """按最新家长学习方向偏好刷新当日未完成探险槽位（绝不改动已完成槽位）。返回是否发生变更。"""
+    pid = int(profile["id"])
+    row = conn.execute(
+        "SELECT * FROM daily_quests WHERE profile_id=? AND day=?",
+        (pid, today),
+    ).fetchone()
+    if row is None:
+        return False
+    slots = json.loads(row["slots_json"] or "[]")
+    completed = set(int(i) for i in json.loads(row["completed_slots"] or "[]") if isinstance(i, int))
+    if not slots:
+        return False
+    prefs = learning_prefs.get_profile_preferences(conn, pid)
+
+    dirty_indices = [
+        idx for idx, sl in enumerate(slots)
+        if idx not in completed and (force_refresh_uncompleted or _slot_is_blocked(sl, courses, prefs))
+    ]
+    if not dirty_indices:
+        return False
+
+    fresh_slots = _build_initial_slots(conn, profile, courses, today, pack_id=pack_id, prefs=prefs)
+    if not fresh_slots:
+        return False
+
+    completed_ids = {str(slots[i].get("lesson_id") or "") for i in completed if 0 <= i < len(slots)}
+    used_ids = set(completed_ids)
+    used_domains = {str(slots[i].get("domain") or "") for i in completed if 0 <= i < len(slots)}
+    used_cats = {
+        str(slots[i].get("category") or learning_prefs.resolve_lesson_category(slots[i]))
+        for i in completed if 0 <= i < len(slots)
+    }
+
+    all_playable = _iter_playable_lessons(courses)
+    age_tier = _resolve_age_tier(conn, profile, courses, pack_id=pack_id)
+    playable = _filter_playable_by_prefs_and_age(all_playable, age_tier, prefs, pack_id=pack_id)
+    cleared_ids = {
+        str(r["lesson_id"])
+        for r in conn.execute(
+            "SELECT DISTINCT lesson_id FROM results "
+            "WHERE profile_id=? AND play_mode='normal' AND tainted_by_ai=0 AND stars>=1",
+            (pid,),
+        ).fetchall()
+    }
+    note_domains = _detect_note_domains(profile["parent_note"])
+
+    new_slots = [dict(s) for s in slots]
+    for idx in dirty_indices:
+        cand = fresh_slots[idx] if idx < len(fresh_slots) else None
+        if cand is not None and str(cand.get("lesson_id") or "") not in used_ids:
+            chosen = dict(cand)
+            chosen["slot_index"] = idx
+            new_slots[idx] = chosen
+            used_ids.add(str(chosen.get("lesson_id") or ""))
+            used_domains.add(str(chosen.get("domain") or ""))
+            used_cats.add(str(chosen.get("category") or ""))
+        elif playable:
+            pref_tpls = WARMUP_TEMPLATES if idx == 0 else (EXPLORE_TEMPLATES if idx == 1 else BONUS_TEMPLATES)
+            role = "warmup" if idx == 0 else ("explore" if idx == 1 else "bonus")
+            pk, les, _ = _pick_from_pool(
+                playable,
+                preferred_templates=pref_tpls,
+                cleared_ids=cleared_ids,
+                exclude_ids=used_ids,
+                preferred_domains=note_domains if idx == 1 else set(),
+                avoid_domains=used_domains,
+                seed_key=f"dq:{pid}:{today}:reconcile:{idx}",
+                prefer_l1_warmup=(idx == 0 and age_tier == "age_4_5"),
+                prefs=prefs,
+                avoid_categories=used_cats,
+            )
+            chosen = _make_regular_slot(idx, role, pk, les, prefs=prefs)
+            new_slots[idx] = chosen
+            used_ids.add(les.id)
+            used_domains.add(les.domain)
+            used_cats.add(chosen["category"])
+
+    stored_slots = [{k: v for k, v in s.items() if k != "completed"} for s in new_slots]
+    conn.execute(
+        "UPDATE daily_quests SET slots_json=?, updated_at=? WHERE profile_id=? AND day=?",
+        (json.dumps(stored_slots, ensure_ascii=False), now, pid, today),
+    )
+    conn.commit()
+    return True
 
 
 def _format_quest_response(
@@ -620,6 +828,7 @@ def _format_quest_response(
     chest_opened: bool,
     chest_reward: dict[str, Any] | None,
     wrong_counts: dict[str, int],
+    prefs: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     done_set = {int(i) for i in completed_indices if isinstance(i, int) and 0 <= i < len(slots)}
     enriched: list[dict[str, Any]] = []
@@ -635,7 +844,7 @@ def _format_quest_response(
     completed_count = len(done_set)
     total_slots = len(enriched)
     all_completed = total_slots > 0 and completed_count >= total_slots
-    return {
+    out = {
         "day": day,
         "profile_id": pid,
         "completed_count": completed_count,
@@ -649,6 +858,13 @@ def _format_quest_response(
         "next_slot_index": next_idx,
         "slots": enriched,
     }
+    if prefs is not None and prefs.get("has_custom"):
+        out["learning_preferences"] = {
+            "prioritized": list(prefs.get("prioritized") or ()),
+            "blocked": list(prefs.get("blocked") or ()),
+            "hanzi_curriculum_blocked": learning_prefs.is_category_blocked("literacy", prefs),
+        }
+    return out
 
 
 def get_or_create_daily_quest(
@@ -667,22 +883,41 @@ def get_or_create_daily_quest(
         "SELECT * FROM daily_quests WHERE profile_id=? AND day=?",
         (pid, today),
     ).fetchone()
+    prefs = learning_prefs.get_profile_preferences(conn, pid)
     if row is None:
-        slots = _build_initial_slots(conn, profile, courses, today, pack_id=pack_id)
+        slots = _build_initial_slots(conn, profile, courses, today, pack_id=pack_id, prefs=prefs)
         conn.execute(
             "INSERT INTO daily_quests(profile_id, day, slots_json, completed_slots, chest_opened, chest_reward_json, generated_at, updated_at) "
             "VALUES (?,?,?,?,0,'{}',?,?)",
             (pid, today, json.dumps(slots, ensure_ascii=False), "[]", now, now),
         )
         conn.commit()
-        return _format_quest_response(pid, today, slots, [], False, None, wrong_counts)
+        return _format_quest_response(pid, today, slots, [], False, None, wrong_counts, prefs)
+
+    # 若家长已屏蔽某些类别，自动替换未完成槽位中的已屏蔽课程，绝不向孩子展示被屏蔽课程
+    if reconcile_daily_quest_with_prefs(conn, profile, courses, today, now, pack_id=pack_id, force_refresh_uncompleted=False):
+        row = conn.execute(
+            "SELECT * FROM daily_quests WHERE profile_id=? AND day=?",
+            (pid, today),
+        ).fetchone()
 
     slots = json.loads(row["slots_json"] or "[]")
     completed = json.loads(row["completed_slots"] or "[]")
     chest_opened = bool(row["chest_opened"])
     chest_reward = json.loads(row["chest_reward_json"] or "{}") or None
 
-    # 若今日原本生成时无错题（slot0=warmup 且未完成），而当前新增了未攻克错题，则平滑把 slot0 升级为错题变式关
+    # 补齐旧持久化槽位的 category / prioritized 元数据，便于前端和验收读取
+    for sl in slots:
+        if "category" not in sl:
+            found_sl = courses.find_lesson(str(sl.get("lesson_id") or ""), str(sl.get("pack_id") or "") or None)
+            sl["category"] = (
+                learning_prefs.resolve_lesson_category(found_sl[1], pack_id=found_sl[0].pack.pack_id)
+                if found_sl
+                else learning_prefs.resolve_lesson_category(sl)
+            )
+        sl["prioritized"] = learning_prefs.is_category_prioritized(str(sl["category"]), prefs)
+
+    # 若今日原本生成时无错题（slot0=warmup 且未完成），而当前新增了未攻克且未屏蔽错题，则平滑把 slot0 升级为错题变式关
     if (
         slots
         and 0 not in completed
@@ -690,17 +925,17 @@ def get_or_create_daily_quest(
         and wrong_counts["pending_wrong_count"] > 0
     ):
         other_ids = {str(s.get("lesson_id") or "") for s in slots[1:]}
-        wr = _pick_wrong_review_candidate(conn, pid, courses, today, exclude_lesson_ids=other_ids)
+        wr = _pick_wrong_review_candidate(conn, pid, courses, today, exclude_lesson_ids=other_ids, prefs=prefs)
         if wr is not None:
             wrow, wlp, wles = wr
-            slots[0] = _make_review_slot(wrow, wlp, wles, reroll_count=int(slots[0].get("reroll_count") or 0))
+            slots[0] = _make_review_slot(wrow, wlp, wles, reroll_count=int(slots[0].get("reroll_count") or 0), prefs=prefs)
             conn.execute(
                 "UPDATE daily_quests SET slots_json=?, updated_at=? WHERE profile_id=? AND day=?",
                 (json.dumps(slots, ensure_ascii=False), now, pid, today),
             )
             conn.commit()
 
-    return _format_quest_response(pid, today, slots, completed, chest_opened, chest_reward, wrong_counts)
+    return _format_quest_response(pid, today, slots, completed, chest_opened, chest_reward, wrong_counts, prefs)
 
 
 def reroll_slot(
@@ -727,13 +962,15 @@ def reroll_slot(
     reroll_n = int(cur.get("reroll_count") or 0) + 1
     exclude_ids = {str(s.get("lesson_id") or "") for s in slots}
     avoid_domains = {str(s.get("domain") or "") for i, s in enumerate(slots) if i != slot_index}
+    avoid_cats = {str(s.get("category") or "") for i, s in enumerate(slots) if i != slot_index and s.get("category")}
+    prefs = learning_prefs.get_profile_preferences(conn, pid)
 
     if slot_index == 0 and cur.get("role") == "review":
-        # 优先切下一条待复习错题；若仅剩这一条，则递增 variant_seed 换一套新变式
-        alt = _pick_wrong_review_candidate(conn, pid, courses, today, exclude_lesson_ids=exclude_ids)
+        # 优先切下一条待复习且未屏蔽错题；若仅剩这一条，则递增 variant_seed 换一套新变式
+        alt = _pick_wrong_review_candidate(conn, pid, courses, today, exclude_lesson_ids=exclude_ids, prefs=prefs)
         if alt is not None:
             wrow, wlp, wles = alt
-            slots[0] = _make_review_slot(wrow, wlp, wles, reroll_count=reroll_n)
+            slots[0] = _make_review_slot(wrow, wlp, wles, reroll_count=reroll_n, prefs=prefs)
         else:
             wid = cur.get("wrong_review_id")
             if wid is not None:
@@ -744,12 +981,12 @@ def reroll_slot(
                 )
                 row = conn.execute("SELECT * FROM wrong_review_queue WHERE id=?", (int(wid),)).fetchone()
                 found = courses.find_lesson(cur_lid, cur.get("pack_id")) or courses.find_lesson(cur_lid)
-                if row and found:
-                    slots[0] = _make_review_slot(row, found[0], found[1], reroll_count=reroll_n)
+                if row and found and not learning_prefs.is_lesson_blocked(found[1], prefs, pack_id=found[0].pack.pack_id)[0]:
+                    slots[0] = _make_review_slot(row, found[0], found[1], reroll_count=reroll_n, prefs=prefs)
     else:
         all_playable = _iter_playable_lessons(courses)
         age_tier = _resolve_age_tier(conn, profile, courses, pack_id=pack_id)
-        playable = _filter_playable_by_age_tier(all_playable, age_tier, pack_id=pack_id)
+        playable = _filter_playable_by_prefs_and_age(all_playable, age_tier, prefs, pack_id=pack_id)
         cleared_ids = {
             str(r["lesson_id"])
             for r in conn.execute(
@@ -767,9 +1004,11 @@ def reroll_slot(
             avoid_domains=avoid_domains,
             seed_key=f"dq:{pid}:{today}:slot{slot_index}:rr{reroll_n}",
             prefer_l1_warmup=(slot_index == 0 and age_tier == "age_4_5"),
+            prefs=prefs,
+            avoid_categories=avoid_cats,
         )
         role = str(cur.get("role") or ("warmup" if slot_index == 0 else ("explore" if slot_index == 1 else "bonus")))
-        slots[slot_index] = _make_regular_slot(slot_index, role, pk, les, reroll_count=reroll_n)
+        slots[slot_index] = _make_regular_slot(slot_index, role, pk, les, reroll_count=reroll_n, prefs=prefs)
 
     # 持久化写回（剥离临时计算字段 completed）
     stored_slots = [{k: v for k, v in s.items() if k != "completed"} for s in slots]
@@ -1206,10 +1445,12 @@ def _format_choice_item(
     is_series_fallback: bool = False,
     quest_slot: int | None = None,
     is_wrong_review: bool = False,
+    prefs: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     diff_code = _difficulty_code(les)
     tpl = str(les.template or les.kind or "")
     dom = str(les.domain or "math")
+    cat_id = learning_prefs.resolve_lesson_category(les, pack_id=pack_id)
     theme = "next" if choice_index == 0 else ("rec_a" if choice_index == 1 else "rec_b")
     return {
         "choice_index": choice_index,
@@ -1221,6 +1462,8 @@ def _format_choice_item(
         "title": les.title or les.id,
         "domain": dom,
         "domain_name": DOMAIN_LABELS.get(dom, dom),
+        "category": cat_id,
+        "prioritized": learning_prefs.is_category_prioritized(cat_id, prefs),
         "template": tpl,
         "game_label": TEMPLATE_GAME_LABELS.get(tpl, "趣味闯关"),
         "kind_type": les.kind or "template",
@@ -1284,12 +1527,24 @@ def build_post_clear_choices(
     cur_diff_rank = _difficulty_rank(cur_les)
     cur_title = (cur_les.title if cur_les else "") or lesson_id
 
-    # 适龄档与候选池
+    # 适龄档、家长学习方向偏好（#971）与候选池
+    prefs = learning_prefs.get_profile_preferences(conn, pid)
+    has_prioritized = bool(prefs.get("prioritized"))
     effective_pack = cur_pack_id if cur_pack_id and cur_pack_id not in EXCLUDED_QUEST_PACKS and cur_pack_id != "hanzi-curriculum" else None
     age_tier = _resolve_age_tier(conn, profile, courses, pack_id=effective_pack)
-    all_ordered = _iter_ordered_template_lessons(courses, include_blocked_template=cur_template or None)
-    all_playable = _iter_playable_lessons(courses)
-    age_pool = _filter_playable_by_age_tier(all_playable, age_tier, pack_id=effective_pack)
+    all_ordered = learning_prefs.filter_lessons_by_prefs(
+        _iter_ordered_template_lessons(courses, include_blocked_template=cur_template or None),
+        prefs,
+        lesson_getter=lambda x: x[1],
+        pack_getter=lambda x: x[0],
+    )
+    all_playable = learning_prefs.filter_lessons_by_prefs(
+        _iter_playable_lessons(courses),
+        prefs,
+        lesson_getter=lambda x: x[1],
+        pack_getter=lambda x: x[0],
+    )
+    age_pool = _filter_playable_by_prefs_and_age(all_playable, age_tier, prefs, pack_id=effective_pack)
 
     cleared_ids = {
         str(r["lesson_id"])
@@ -1325,7 +1580,7 @@ def build_post_clear_choices(
     opt1_tuple: tuple[str, Lesson] | None = None
     opt1_fallback = False
 
-    if cur_pack_id == "hanzi-curriculum":
+    if cur_pack_id == "hanzi-curriculum" and not learning_prefs.is_category_blocked("literacy", prefs):
         hz_next = _next_hanzi_curriculum_unit(lesson_id)
         if hz_next is not None and hz_next[1].id not in used_ids:
             opt1_tuple = hz_next
@@ -1376,6 +1631,7 @@ def build_post_clear_choices(
                 continue
             pool.sort(
                 key=lambda item: (
+                    learning_prefs.preference_priority_rank(item[1], prefs, pack_id=item[0]) if has_prioritized else 0,
                     0 if item[1].template != cur_template else 1,
                     0 if _difficulty_rank(item[1]) >= cur_diff_rank else 1,
                     -_difficulty_rank(item[1]),
@@ -1410,6 +1666,7 @@ def build_post_clear_choices(
                 is_series_fallback=opt1_fallback,
                 quest_slot=int(qslot1["slot_index"]) if qslot1 is not None else None,
                 is_wrong_review=bool(qslot1.get("is_wrong_review")) if qslot1 is not None else False,
+                prefs=prefs,
             )
         )
         used_ids.add(les1.id)
@@ -1417,8 +1674,11 @@ def build_post_clear_choices(
             avoid_templates.add(les1.template)
 
     # ---------- 2) 选项 2 & 3：另外 2 个不同游戏的智能推荐 ----------
+    used_rec_cats: set[str] = set()
+
     def _append_rec(pk: str, les: Lesson, *, qslot: dict[str, Any] | None = None, reason_override: str | None = None) -> None:
         idx = len(items)
+        is_prio = learning_prefs.preference_priority_rank(les, prefs, pack_id=pk) == 0
         if qslot is not None:
             if qslot.get("is_wrong_review"):
                 badge = "换个游戏玩 · 错题变身"
@@ -1427,10 +1687,12 @@ def build_post_clear_choices(
                 badge = "换个游戏玩 · 今日探险"
                 reason = f"今日探险第 {int(qslot['slot_index']) + 1} 关"
         else:
-            badge = "换个游戏玩"
+            badge = "换个游戏玩 · 重点推荐" if is_prio else "换个游戏玩"
             reason = reason_override or (
-                "巩固薄弱小本领" if les.domain in weak_domains else (
-                    "爸爸妈妈推荐领域" if les.domain in note_domains else "换种玩法更有趣"
+                "家长重点推荐方向" if is_prio else (
+                    "巩固薄弱小本领" if les.domain in weak_domains else (
+                        "爸爸妈妈推荐领域" if les.domain in note_domains else "换种玩法更有趣"
+                    )
                 )
             )
         items.append(
@@ -1444,6 +1706,7 @@ def build_post_clear_choices(
                 is_series_fallback=False,
                 quest_slot=int(qslot["slot_index"]) if qslot is not None else None,
                 is_wrong_review=bool(qslot.get("is_wrong_review")) if qslot is not None else False,
+                prefs=prefs,
             )
         )
         used_ids.add(les.id)
@@ -1451,8 +1714,9 @@ def build_post_clear_choices(
             avoid_templates.add(les.template)
         if les.domain:
             used_domains.add(les.domain)
+        used_rec_cats.add(learning_prefs.resolve_lesson_category(les, pack_id=pk))
 
-    # 2a. 优先纳入未完成的今日三关槽位（须与当前游戏和已选项玩法不同、课程不重复）
+    # 2a. 优先纳入未完成的今日三关槽位（须与当前游戏和已选项玩法不同、未屏蔽且不重复）
     for sl in pending_quest_slots:
         if len(items) >= 3:
             break
@@ -1466,13 +1730,15 @@ def build_post_clear_choices(
         if found_sl is None:
             continue
         sl_lp, sl_les, _ = found_sl
+        if learning_prefs.is_lesson_blocked(sl_les, prefs, pack_id=sl_lp.pack.pack_id)[0]:
+            continue
         if sl_les.kind != "template" or not sl_les.template or sl_les.template in BLOCKED_TEMPLATES:
             continue
         if sl_les.template in avoid_templates:
             continue
         _append_rec(sl_lp.pack.pack_id, sl_les, qslot=sl)
 
-    # 2b. 从适龄池（不足再回落全池）补足到 3 项，强保证玩法多样与去重
+    # 2b. 从适龄池（不足再回落非屏蔽全池）补足到 3 项，强保证玩法多样、去重与重点多推加权
     preferred_sa_templates = set(WARMUP_TEMPLATES) | set(EXPLORE_TEMPLATES) | set(BONUS_TEMPLATES)
     while len(items) < 3:
         slot_no = len(items)
@@ -1482,7 +1748,7 @@ def build_post_clear_choices(
         if not cand_pool:
             break
 
-        def _rec_score(item: tuple[str, Lesson, int]) -> tuple[int, int, int, int, int, int, int]:
+        def _rec_score(item: tuple[str, Lesson, int]) -> tuple[int, ...]:
             pk, les, _wk = item
             same_tpl = 0 if (les.template and les.template not in avoid_templates) else 1
             unplayed = 0 if les.id not in cleared_ids else 1
@@ -1496,6 +1762,11 @@ def build_post_clear_choices(
             sa_pref = 0 if les.template in preferred_sa_templates else 1
             same_pack = 0 if (effective_pack and pk == effective_pack) else 1
             tie = _det_int(f"nc:{pid}:{today}:{lesson_id}:{slot_no}:{pk}:{les.id}") % 10000
+            if has_prioritized:
+                pref_rank = learning_prefs.preference_priority_rank(les, prefs, pack_id=pk)
+                cat_id = learning_prefs.resolve_lesson_category(les, pack_id=pk)
+                cat_div = 0 if cat_id not in used_rec_cats else 1
+                return (same_tpl, pref_rank, cat_div, unplayed, dom_div, weak_or_note, sa_pref, same_pack, tie)
             return (same_tpl, unplayed, dom_div, weak_or_note, sa_pref, same_pack, tie)
 
         cand_pool.sort(key=_rec_score)

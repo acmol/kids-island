@@ -46,6 +46,7 @@ SITE_AGENT_SYSTEM_PROMPT = (
     "1) Push/Pull/纠偏：每句直推极简现场指针（stage/lesson_id/lesson_title/template/domain/layer/rest/localSpeech）；按需调 get_stage_state/list_profiles/list_lessons/get_learning_memory/get_star_quota/get_knowledge_coverage，少截图；记不清参数才调 search_site_apis，错则按 correction_hint 纠偏。动作含 open_lesson/navigate_stage/stage_command/stage_eval/remix_lesson/add_level/voice_answer。"
     "2) 严禁擅自切关：未获要求不得因连错/卡关切走当前关。"
     "3) 学习记忆：开场/定难调 get_learning_memory，独立通关或错题调 patch_learning_memory，演示局禁记已熟练。"
+    "4) 家长学习方向：遵守 get_stage_state 返回的 learning_preferences，优先多推荐 prioritized 重点方向，严禁主动推荐或切入 blocked 已屏蔽类别。"
     "【二、默认清零安全阀与双 ack】"
     "AI 演示/代玩、AI 改写或注入 JS 默认清 0（tainted_by_ai=true）："
     "1) AI 改写游戏/语音突破确认学到新知后调 award_stars（1~3星）并逐字填 ack："

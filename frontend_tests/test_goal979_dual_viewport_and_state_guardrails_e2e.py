@@ -1,10 +1,16 @@
-"""目标 #979 双视口悬浮控件碰撞、语音双键状态机与核心导航自动防复发护栏 E2E（二期）。
+"""目标 #979 / #980 双视口悬浮控件碰撞、语音双键状态机与核心导航自动防复发护栏 E2E（二期）。
 
-针对 #912 -> #922 -> #924 -> #977 反复暴露的 4 类结构性盲区，建立高确定性双视口运行时不变量门禁：
-1. 双视口（桌面 1280×800 & 手机 390×844）全量 10 个高频/含 .voice-cue 课程场景在关麦态下：
-   - 悬浮/角落胶囊（.voice-cue）与所有可见交互按钮 boundingBox 零重叠（overlapArea == 0）；
-   - 壳页与课程 iframe 严格 0px 横向溢出（docOverflowX <= 2）；
-   - 壳页顶栏 #btn-home / #btn-call / #btn-lessons / #btn-parent 与 #btn-bobo-talk 热区 >= 44×44px 且互不重叠；
+针对 #912 -> #922 -> #924 -> #977 反复暴露的 4 类结构性盲区，以及 #979 独立验收指出的 3 项盲区（#980），
+建立高确定性双视口运行时不变量门禁：
+1. 双视口（桌面 1280×800 & 手机 390×844）全仓全部 14 个调用 mountCue 的课程模板（共 15 个场景，
+   含 science_lab 非 phys 刷牙课与 phys 物理课）在关麦最坏态下，且附带“新增调用 mountCue 模板未被矩阵覆盖即打红”守卫：
+   - 每个场景必须真实渲染出可见的 .voice-cue 胶囊（floaterCount >= 1，禁止停在未挂载胶囊阶段空扫放行）；
+   - 悬浮/角落胶囊（.voice-cue）与所有可见交互按钮 boundingBox 零实质重叠（重叠面积 <= MAX_OVERLAP_AREA_PX2 = 1px²，
+     容忍亚像素抗锯齿贴边 1px² 边界误差）；
+   - 壳页与课程 iframe 无实质横向溢出（docOverflowX <= MAX_OVERFLOW_X_PX = 2px，按钮左右越界 <= BUTTON_CLIP_TOLERANCE_PX = 2px，
+     容忍不同 DPI/字体亚像素渲染与滚动条四舍五入误差）；
+   - 壳页顶栏 #btn-home / #btn-call / #btn-lessons / #btn-parent 与 #btn-bobo-talk 热区
+     >= MIN_HOTZONE_PX = 43.5px（对应 44×44px Apple HIG / WCAG 触控底线，预留 0.5px 亚像素缩放取整容差）且互不重叠；
    - 家长看板打开时 #toast 与模拟高 z-index 平台 SDK 红色浮层对保存状态区零遮挡（boundingBox + elementFromPoint）；
 2. 语音通话关麦/重开状态机、本地存储双键一致性（call-enabled / vcall-disabled）与关麦字幕语义不变量：
    - 默认关麦态双键一致（0/1）、字幕胶囊明确展示「自动语音播报」、严禁「正在叫醒小助手 / 小助手准备好了 / 正在准备语音」
@@ -14,12 +20,13 @@
    - 安全验证：字幕 XSS 载荷严格纯文本渲染（0 img/script 注入）。
 3. 核心导航契约守卫：进入多类代表课程后，顶栏存在清晰可见的 #btn-home 与 ← 首页徽标（热区 >=44×44px），
    点击直达首页每日三关（[data-testid="dq-track"]）。
-4. 真实浏览器在线反向变异击杀（5 组先红后绿）：
+4. 真实浏览器在线反向变异击杀（先红后绿）：
    - 变异 A：390×844 w01-science-lab 制造胶囊与「刷右下牙」按钮重叠 -> 碰撞扫描器必红；
    - 变异 B：关麦态向 #assistant-status-label 注入「正在叫醒小助手…」-> 字幕语义守卫必红；
    - 变异 C：制造 call-enabled=1 与 vcall-disabled=1 双键不一致 -> 双键一致性守卫必红；
    - 变异 D：强行抬高 SDK 浮层 z-index 盖住家长保存状态 -> 遮挡与 elementFromPoint 守卫必红；
-   - 变异 E：将 #btn-home 热区缩至 24×24px -> 导航热区守卫必红。
+   - 变异 E：将 #btn-home 热区缩至 24×24px -> 导航热区守卫必红；
+   - 变异 F（#980）：矩阵漏配任意 mountCue 模板或仓库新增未覆盖 mountCue 模板 -> 覆盖守卫必红。
 """
 from __future__ import annotations
 
@@ -27,14 +34,18 @@ import os
 import re
 import textwrap
 import time
+from pathlib import Path
 
 import pytest
 
 from conftest import api_fetch, assert_layout, get_state, shot
+from tools.check_experience_quality_v2_guardrails import discover_mount_cue_templates
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 pytestmark = pytest.mark.skipif(
     bool(os.environ.get("KIDS_E2E_BASE_URL")),
-    reason="目标 #979 本地真实 uvicorn + Playwright 双视口与状态机防复发护栏",
+    reason="目标 #979 / #980 本地真实 uvicorn + Playwright 双视口与状态机防复发护栏",
 )
 
 VIEWPORTS = [
@@ -42,19 +53,49 @@ VIEWPORTS = [
     ("mobile", {"width": 390, "height": 844}),
 ]
 
-# 覆盖全仓 9 类带 .voice-cue 胶囊的课程模板（含 science_lab 非 phys 刷牙课与 phys 物理课共 10 个场景）
+# 几何判定容差口径常量（#980 显式固化，与 docs/postmortems/experience-quality-guardrails.md §5.3/§5.5 严格一致）
+# - MAX_OVERFLOW_X_PX = 2：横向溢出容差（px），兼容跨平台字体/DPI 亚像素渲染与滚动条取整 ±2px 误差；
+# - BUTTON_CLIP_TOLERANCE_PX = 2：交互按钮左右视口裁切容差（px），同上 ±2px 亚像素边界误差；
+# - MAX_OVERLAP_AREA_PX2 = 1：悬浮胶囊与交互按钮重叠面积容差（px²），容忍亚像素抗锯齿 1px² 边线贴合；
+# - MIN_HOTZONE_PX = 43.5：核心触控热区下限（px），对应 44×44px 触控规范并预留 0.5px 亚像素缩放取整容差。
+MAX_OVERFLOW_X_PX = 2
+BUTTON_CLIP_TOLERANCE_PX = 2
+MAX_OVERLAP_AREA_PX2 = 1
+MIN_HOTZONE_PX = 43.5
+
+# 覆盖全仓全部 14 个调用 mountCue 的课程模板（含 science_lab 非 phys 刷牙课与 phys 物理课，共 15 个双视口场景）
 COLLISION_MATRIX_LESSONS = [
     ("science_lab_brush", "age-4-5", "w01-science-lab", "science_lab"),
     ("science_lab_phys", "island", "phys-g3-thermal-05", "science_lab"),
     ("ai_theater", "age-4-5", "w03-story-ai", "ai_theater"),
+    ("count_bond", "age-4-5", "w01-math-count", "count_bond"),
+    ("english_phonics_lab", "english", "en-k56-raz-ac", "english_phonics_lab"),
+    ("flash_card", "island", "island-tpl-flash", "flash_card"),
     ("idiom_vocab_arena", "island", "iva-g2-pinyin-01", "idiom_vocab_arena"),
     ("life_math_studio", "island", "lm-shapes3d-01", "life_math_studio"),
     ("math_lab_g35", "island", "mlg-g3-frac-01", "math_lab_g35"),
+    ("pattern_strip", "age-4-5", "w04-math-pattern", "pattern_strip"),
+    ("pinyin_magic", "pinyin", "pinyin-s2-yw-bdpq", "pinyin_magic"),
     ("poetry_garden", "island", "pg-g1-poem-01", "poetry_garden"),
     ("reading_detective", "island", "rd-g3-predict-01", "reading_detective"),
     ("sentence_builder", "island", "sb-g1-train-01", "sentence_builder"),
     ("word_problem_atelier", "island", "wpa-k56-queue-01", "word_problem_atelier"),
 ]
+
+
+def assert_collision_matrix_covers_all_mount_cue_templates(
+    root: Path = REPO_ROOT,
+    matrix_lessons: list[tuple[str, str, str, str]] = COLLISION_MATRIX_LESSONS,
+) -> list[str]:
+    """守卫断言（#980）：仓库中任意调用 mountCue( 的模板若未被 COLLISION_MATRIX_LESSONS 覆盖即自动打红。"""
+    actual_templates = set(discover_mount_cue_templates(root))
+    covered_templates = {tpl for _, _, _, tpl in matrix_lessons}
+    missing = sorted(actual_templates - covered_templates)
+    assert not missing, (
+        f"COLLISION_MATRIX_LESSONS 遗漏调用 mountCue 的模板：{missing} "
+        f"(仓库实际 {len(actual_templates)} 个，矩阵覆盖 {len(covered_templates)} 个)"
+    )
+    return sorted(actual_templates)
 
 HOME_NAV_REPRESENTATIVE_LESSONS = [
     ("age-4-5", "w01-science-lab", "science_lab"),
@@ -196,10 +237,39 @@ def _navigate_to_lesson(page, pid: str, pack_id: str, lesson_id: str, expected_t
     return fr
 
 
-def audit_floating_collision_and_overflow(page, frame) -> dict:
-    """扫描壳页与课程 iframe：悬浮控件碰撞（boundingBox）、水平溢出、顶栏核心按钮热区与互不重叠。"""
+def _prepare_lesson_for_voice_cue(page, fr, tpl: str) -> None:
+    """将多阶段课程推进到真实挂载 .voice-cue 的交互阶段，避免停在学习引导页导致 floaterCount==0 空扫（#980）。"""
+    if tpl == "pinyin_magic":
+        btn = fr.locator('[data-testid="btn-start-confusable-quiz"]')
+        if btn.count() > 0:
+            btn.click()
+            fr.wait_for_selector(".voice-cue", timeout=5000)
+            page.wait_for_timeout(150)
+    elif tpl == "flash_card":
+        for _ in range(10):
+            if fr.locator(".voice-cue").count() > 0:
+                break
+            nxt = fr.locator('[data-testid="next-card"]')
+            if nxt.count() > 0:
+                nxt.click()
+                page.wait_for_timeout(80)
+            else:
+                break
+        fr.wait_for_selector(".voice-cue", timeout=5000)
+        page.wait_for_timeout(150)
+
+
+def audit_floating_collision_and_overflow(page, frame, *, require_floater: bool = True) -> dict:
+    """扫描壳页与课程 iframe：悬浮控件碰撞（boundingBox）、水平溢出、顶栏核心按钮热区与互不重叠。
+
+    判定容差统一采用模块顶部常量：
+    - 横向溢出 <= MAX_OVERFLOW_X_PX (2px)
+    - 按钮裁切 <= BUTTON_CLIP_TOLERANCE_PX (2px)
+    - 重叠面积 <= MAX_OVERLAP_AREA_PX2 (1px²)
+    - 顶栏/语音球热区 >= MIN_HOTZONE_PX (43.5px)
+    """
     shell = page.evaluate(
-        """() => {
+        """(minHotzonePx) => {
             const vw = window.innerWidth;
             const ovfX = Math.max(
                 document.documentElement.scrollWidth - vw,
@@ -218,7 +288,7 @@ def audit_floating_collision_and_overflow(page, frame) -> dict:
             for (const sel of ['#btn-home', '#btn-call', '#btn-lessons', '#btn-parent', '#btn-bobo-talk']) {
                 const box = rectOf(sel);
                 hotzones[sel] = box ? { w: Math.round(box.w), h: Math.round(box.h) } : null;
-                if (!box || box.w < 43.5 || box.h < 43.5) {
+                if (!box || box.w < minHotzonePx || box.h < minHotzonePx) {
                     smallHotzones.push({ sel, box });
                 }
             }
@@ -240,11 +310,12 @@ def audit_floating_collision_and_overflow(page, frame) -> dict:
                 topbarOverlap,
                 homeChipVisible: chipVisible,
             };
-        }"""
+        }""",
+        MIN_HOTZONE_PX,
     )
 
     inner = frame.evaluate(
-        """() => {
+        """([clipTolPx, maxOverlapPx2]) => {
             const vw = window.innerWidth;
             const ovfX = Math.max(
                 document.documentElement.scrollWidth - vw,
@@ -264,7 +335,7 @@ def audit_floating_collision_and_overflow(page, frame) -> dict:
                 if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.1) continue;
                 const r = el.getBoundingClientRect();
                 if (r.width < 4 || r.height < 4) continue;
-                if (r.left < -2 || r.right > vw + 2) {
+                if (r.left < -clipTolPx || r.right > vw + clipTolPx) {
                     clipped.push({
                         text: (el.innerText || el.dataset.testid || '').trim().slice(0, 20),
                         left: Math.round(r.left),
@@ -277,7 +348,7 @@ def audit_floating_collision_and_overflow(page, frame) -> dict:
                     const fr = fl.getBoundingClientRect();
                     const ix = Math.max(0, Math.min(r.right, fr.right) - Math.max(r.left, fr.left));
                     const iy = Math.max(0, Math.min(r.bottom, fr.bottom) - Math.max(r.top, fr.top));
-                    if (ix * iy > 1) {
+                    if (ix * iy > maxOverlapPx2) {
                         overlaps.push({
                             floater: (fl.innerText || fl.dataset.testid || '').trim().slice(0, 20),
                             target: (el.innerText || el.dataset.testid || '').trim().slice(0, 20),
@@ -295,13 +366,14 @@ def audit_floating_collision_and_overflow(page, frame) -> dict:
                 overlaps,
                 clipped,
             };
-        }"""
+        }""",
+        [BUTTON_CLIP_TOLERANCE_PX, MAX_OVERLAP_AREA_PX2],
     )
 
     violations: list[str] = []
-    if shell["ovfX"] > 2:
+    if shell["ovfX"] > MAX_OVERFLOW_X_PX:
         violations.append(f"shell_overflow_x:{shell['ovfX']}")
-    if inner["ovfX"] > 2:
+    if inner["ovfX"] > MAX_OVERFLOW_X_PX:
         violations.append(f"inner_overflow_x:{inner['ovfX']}")
     if shell["smallHotzones"]:
         violations.append(f"small_hotzones:{shell['smallHotzones']}")
@@ -309,6 +381,8 @@ def audit_floating_collision_and_overflow(page, frame) -> dict:
         violations.append(f"topbar_home_actions_overlap:{shell['topbarOverlap']}")
     if not shell["homeChipVisible"]:
         violations.append("missing_home_chip_in_lesson")
+    if require_floater and inner["floaterCount"] < 1:
+        violations.append("missing_visible_voice_cue_floater")
     if inner["overlaps"]:
         violations.append(f"floater_button_overlaps:{inner['overlaps']}")
     if inner["clipped"]:
@@ -428,11 +502,35 @@ def _unlock_parent(page) -> None:
     page.wait_for_selector('[data-testid="parent-learning-prefs-card"]', timeout=8000)
 
 
+def test_goal979_mount_cue_template_coverage_guard_and_mutation(tmp_path: Path):
+    """目标 #980 守卫：全仓全部 14 个 mountCue 模板必须 100% 纳入碰撞矩阵，漏配或新增未覆模板必红灯拦截。"""
+    actual = assert_collision_matrix_covers_all_mount_cue_templates(REPO_ROOT, COLLISION_MATRIX_LESSONS)
+    assert len(actual) == 14, f"预期仓库含 14 个 mountCue 模板，实际扫描到 {len(actual)} 个：{actual}"
+
+    # 反向变异 1：从矩阵中移除任一模板（pinyin_magic），守卫必须立即报错并指出缺失模板名
+    trimmed_matrix = [row for row in COLLISION_MATRIX_LESSONS if row[3] != "pinyin_magic"]
+    with pytest.raises(AssertionError, match="pinyin_magic"):
+        assert_collision_matrix_covers_all_mount_cue_templates(REPO_ROOT, trimmed_matrix)
+
+    # 反向变异 2：模拟仓库新增调用 mountCue 的模板但未加入矩阵，守卫必须报错阻断
+    fake_src_dir = tmp_path / "templates_src"
+    fake_src_dir.mkdir(parents=True)
+    for tpl in actual:
+        (fake_src_dir / f"{tpl}.src.html").write_text("Kit.VoiceCall.mountCue({});", encoding="utf-8")
+    (fake_src_dir / "unregistered_voice_tpl.src.html").write_text(
+        "<script>Kit.VoiceCall.mountCue({ label: '开口说' });</script>",
+        encoding="utf-8",
+    )
+    with pytest.raises(AssertionError, match="unregistered_voice_tpl"):
+        assert_collision_matrix_covers_all_mount_cue_templates(tmp_path, COLLISION_MATRIX_LESSONS)
+
+
 @pytest.mark.parametrize("vp_tag,viewport", VIEWPORTS)
 def test_goal979_dual_viewport_floating_collision_hotzone_and_overflow_matrix(
     server, browser, shots_dir, vp_tag, viewport
 ):
-    """双视口巡检全部 10 个高频/含 .voice-cue 课程场景与家长看板：零重叠、热区 >=44px、0px 横向溢出。"""
+    """双视口巡检全仓全部 14 个 mountCue 模板（15 场景）与家长看板：真实渲染胶囊零重叠、热区 >=43.5px、横向溢出 <=2px。"""
+    assert_collision_matrix_covers_all_mount_cue_templates()
     ctx = browser.new_context(viewport=viewport, extra_http_headers={"X-Supai-User": f"e2e_979_matrix_{vp_tag}"})
     page = ctx.new_page()
     console_errors: list[str] = []
@@ -452,11 +550,16 @@ def test_goal979_dual_viewport_floating_collision_hotzone_and_overflow_matrix(
         matrix_failures = []
         for label, pack_id, lesson_id, tpl in COLLISION_MATRIX_LESSONS:
             fr = _navigate_to_lesson(page, pid, pack_id, lesson_id, tpl)
-            audit = audit_floating_collision_and_overflow(page, fr)
+            _prepare_lesson_for_voice_cue(page, fr, tpl)
+            audit = audit_floating_collision_and_overflow(page, fr, require_floater=True)
             if audit["violations"]:
                 matrix_failures.append((label, lesson_id, audit["violations"]))
             if label == "science_lab_brush":
                 shot(page, shots_dir, f"979-{vp_tag}-01-science-lab-zero-collision.png")
+            elif label == "pinyin_magic":
+                shot(page, shots_dir, f"980-{vp_tag}-05-pinyin-magic-voice-cue-zero-collision.png")
+            elif label == "flash_card":
+                shot(page, shots_dir, f"980-{vp_tag}-06-flash-card-quiz-voice-cue-zero-collision.png")
 
         assert matrix_failures == [], f"[{vp_tag}] 双视口悬浮碰撞/热区/溢出矩阵失败: {matrix_failures}"
 

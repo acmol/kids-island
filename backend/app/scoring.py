@@ -32,6 +32,8 @@ class LessonResult(BaseModel):
     taint_reason: str | None = Field(default=None, max_length=40)
     quest_slot: int | None = Field(default=None, ge=0, le=2)
     is_wrong_review: bool = False
+    client_id: str | None = None
+    voice_active: bool | None = None
 
 
 def compute_stars(score: int, wrong_count: int) -> int:

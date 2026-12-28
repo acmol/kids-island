@@ -89,6 +89,7 @@ class ClientSession:
     client_id: str
     visibility: str = "visible"  # visible | hidden
     voice_active: bool = False
+    voice_reported: bool = False
     viewport: dict[str, int] = field(default_factory=dict)
     stage_token: int = 0
     last_seen: float = field(default_factory=time.time)
@@ -98,6 +99,7 @@ class ClientSession:
             "client_id": self.client_id,
             "visibility": self.visibility,
             "voice_active": self.voice_active,
+            "voice_reported": self.voice_reported,
             "viewport": dict(self.viewport),
             "stage_token": self.stage_token,
             "last_seen": round(self.last_seen, 3),
@@ -201,7 +203,7 @@ class StateBridge:
         *,
         client_id: str,
         visibility: str = "visible",
-        voice_active: bool = False,
+        voice_active: bool | None = None,
         reason: str = "periodic",
         snapshot: dict[str, Any] | None = None,
         recent_actions: list[dict[str, Any]] | None = None,
@@ -211,6 +213,8 @@ class StateBridge:
         assert cid is not None
         ts = now if now is not None else time.time()
         vis = "hidden" if visibility == "hidden" else "visible"
+        voice_reported = voice_active is not None
+        voice_on = bool(voice_active) if voice_reported else False
         raw_snap = snapshot if isinstance(snapshot, dict) else {}
         if serialized_size(raw_snap) > self.max_snapshot_bytes:
             raise ValueError(f"状态快照超过 {self.max_snapshot_bytes} 字节上限")
@@ -224,7 +228,7 @@ class StateBridge:
 
         cleaned["client_id"] = cid
         cleaned["visibility"] = vis
-        cleaned["voice_active"] = bool(voice_active)
+        cleaned["voice_active"] = voice_on
         cleaned["sync_reason"] = str(reason or "periodic")[:32]
         cleaned["updated_at"] = round(ts, 3)
 
@@ -239,7 +243,8 @@ class StateBridge:
             pb.clients[cid] = ClientSession(
                 client_id=cid,
                 visibility=vis,
-                voice_active=bool(voice_active),
+                voice_active=voice_on,
+                voice_reported=voice_reported,
                 viewport={k: int(v) for k, v in vp.items() if k in ("width", "height") and isinstance(v, (int, float))},
                 stage_token=st_tok,
                 last_seen=ts,
@@ -343,6 +348,20 @@ class StateBridge:
         ts = now if now is not None else time.time()
         with self._lock:
             return self._elect_active(self._get(pid), ts)
+
+    def is_voice_explicitly_off(self, pid: int, client_id: str | None = None, now: float | None = None) -> bool:
+        """判断当前活跃端是否已明确上报语音通话关闭（#972）。"""
+        ts = now if now is not None else time.time()
+        cid = validate_client_id(client_id) if client_id else None
+        with self._lock:
+            pb = self._get(pid)
+            active_id = self._elect_active(pb, ts)
+            sess = pb.clients.get(cid) if cid else None
+            if sess is None and active_id:
+                sess = pb.clients.get(active_id)
+            if sess is None:
+                return False
+            return bool(sess.voice_reported and not sess.voice_active)
 
     def request_screenshot(
         self,

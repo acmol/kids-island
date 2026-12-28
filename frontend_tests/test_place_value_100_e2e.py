@@ -44,14 +44,18 @@ window.SupaiSiteSDK = {
   create(opts) {
     return {
       clientId: "cl_test795",
+      isVoiceActive() { return true; },
       async init() {
+        if (opts.onVoiceState) {
+          opts.onVoiceState({ state: "listening", detail: "ok", active: true, muted: false, explicitOff: false });
+        }
         return {
           task_no: 2325,
           reused: true,
           needs_consent: false,
-          voice_default_on: false,
-          voice_enabled_pref: false,
-          permissions: ["site_agent:task", "site_agent:control"],
+          voice_default_on: true,
+          voice_enabled_pref: true,
+          permissions: ["microphone", "voice:call", "site_agent:task", "site_agent:control"],
         };
       },
       async pushState(po) {

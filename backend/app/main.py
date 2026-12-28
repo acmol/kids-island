@@ -91,6 +91,7 @@ class StageWrong(BaseModel):
     selected: Any = None
     expected: Any = None
     client_id: str | None = None
+    voice_active: bool | None = None
     snapshot: dict[str, Any] | None = None
     recent_actions: list[dict[str, Any]] | None = None
 
@@ -100,6 +101,7 @@ class StageIdle(BaseModel):
     lesson_id: str | None = None
     idle_sec: int = Field(ge=0)
     client_id: str | None = None
+    voice_active: bool | None = None
     snapshot: dict[str, Any] | None = None
     recent_actions: list[dict[str, Any]] | None = None
 
@@ -108,6 +110,7 @@ class ChildSpeak(BaseModel):
     event: Literal["child.speak"]
     transcript: str = Field(max_length=500)
     client_id: str | None = None
+    voice_active: bool | None = None
     snapshot: dict[str, Any] | None = None
     recent_actions: list[dict[str, Any]] | None = None
 
@@ -121,6 +124,7 @@ class Navigate(BaseModel):
     pack_id: str | None = None
     scene: str | None = None  # 无 lesson_id 时回到伙伴态
     client_id: str | None = None
+    voice_active: bool | None = None
     quest_slot: int | None = Field(default=None, ge=0, le=2)
 
 
@@ -138,6 +142,7 @@ class PushCommand(BaseModel):
 class Playtime(BaseModel):
     seconds: int = Field(ge=1, le=300)
     client_id: str | None = None
+    voice_active: bool | None = None
 
 
 class TtsRequest(BaseModel):
@@ -149,7 +154,7 @@ class TtsRequest(BaseModel):
 class BridgeSyncBody(BaseModel):
     client_id: str = Field(min_length=4, max_length=64)
     visibility: Literal["visible", "hidden"] = "visible"
-    voice_active: bool = False
+    voice_active: bool | None = None
     reason: str = Field(default="periodic", max_length=32)
     snapshot: dict[str, Any] = Field(default_factory=dict)
     recent_actions: list[dict[str, Any]] | None = None
@@ -581,6 +586,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         inline_snapshot: dict[str, Any] | None = None,
         recent_actions: list[dict[str, Any]] | None = None,
         silent: bool = False,
+        voice_active: bool | None = None,
     ) -> list[int]:
         bridge: StateBridge = app.state.state_bridge
         now_ts = app.state.clock().timestamp()
@@ -596,7 +602,12 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         except ValueError as e:
             raise HTTPException(422, str(e))
         payload_bytes = serialized_size(merged)
-        provider_ctx = {**merged, **tonglu_meta(request, owner or "local_owner")} if owner or request else merged
+        provider_ctx = {**merged, **tonglu_meta(request, owner or "local_owner")} if owner or request else dict(merged)
+        snap_voice = inline_snapshot.get("voice_active") if isinstance(inline_snapshot, dict) else None
+        if voice_active is False or (voice_active is None and snap_voice is False):
+            provider_ctx["_voice_call_off"] = True
+        elif voice_active is None and bridge.is_voice_explicitly_off(pid, client_id=client_id, now=now_ts):
+            provider_ctx["_voice_call_off"] = True
         raw_cmds = app.state.ai.on_signal(name, provider_ctx)
         if silent:
             raw_cmds = []
@@ -1449,7 +1460,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "nickname": row["nickname"], "lesson_id": r.lesson_id, "pack_id": pack_id, "domain": domain,
             "score": r.score, "stars": out["stars"], "stars_awarded": out["stars_awarded"],
             "total_stars": out["total_stars"], "play_mode": play_mode, "tainted_by_ai": tainted_by_ai,
-            "parent_note": row["parent_note"], "parent_note_week": row["parent_note_week"]}, owner=owner, request=request)
+            "parent_note": row["parent_note"], "parent_note_week": row["parent_note_week"]},
+            owner=owner, request=request, client_id=r.client_id, voice_active=r.voice_active)
         app.state.bridge.push_agent_event(pid, "lesson.completed", f"完成 {r.lesson_id}，得分 {r.score}，获 {out['stars_awarded']} 颗星", {
             "lesson_id": r.lesson_id, "score": r.score, "stars": out["stars"], "stars_awarded": out["stars_awarded"],
             "total_stars": out["total_stars"], "tainted_by_ai": tainted_by_ai, "taint_reason": taint_reason})
@@ -1464,6 +1476,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         row = own_profile(conn, owner, pid)
         raw = body.model_dump()
         cid = raw.pop("client_id", None)
+        voice_act = raw.pop("voice_active", None)
         inline_snap = raw.pop("snapshot", None)
         recent_acts = raw.pop("recent_actions", None)
         app.state.state_bridge.record_action(
@@ -1483,6 +1496,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             client_id=cid,
             inline_snapshot=inline_snap,
             recent_actions=recent_acts,
+            voice_active=voice_act,
         )
         return {"event_ids": ids}
 
@@ -1570,6 +1584,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 owner=owner,
                 request=request,
                 client_id=body.client_id,
+                voice_active=body.voice_active,
             )
         return {**after, "just_reached": bool(after["reached"] and not before["reached"]), "event_ids": ids}
 
@@ -1676,6 +1691,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             request=request,
             client_id=body.client_id,
             silent=True,
+            voice_active=body.voice_active,
         )
         out_nav: dict[str, Any] = {
             "event_ids": ids,
@@ -1796,6 +1812,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             request=request,
             client_id=body.client_id,
             silent=True,
+            voice_active=body.voice_active,
         )
         return res
 

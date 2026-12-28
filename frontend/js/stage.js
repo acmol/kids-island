@@ -71,11 +71,6 @@ async function embeddedFontUri() {
   return shellFontUriPromise;
 }
 
-function fontStyle(fontUri) {
-  if (!fontUri) return "";
-  return `<style>@font-face{font-family:"KidsRound";src:url("${fontUri}") format("woff2");font-display:swap}</style>`;
-}
-
 function makeStageNonce() {
   try {
     if (window.crypto && window.crypto.getRandomValues) {
@@ -87,80 +82,8 @@ function makeStageNonce() {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function bridgeBootstrap(args, fontUri, voiceMuted = false, stageNonce = "", extraScript = "") {
-  let argsJson = "{}";
-  try {
-    argsJson = JSON.stringify(args && typeof args === "object" ? args : {});
-  } catch (e) { argsJson = "{}"; }
-  argsJson = argsJson.replace(/</g, "\\u003c").replace(/[\u2028\u2029]/g, " ");
-  const safeNonce = JSON.stringify(String(stageNonce || "")).replace(/</g, "\\u003c");
-  return `${fontStyle(fontUri)}<script>(function(){
-  try { window.supai = window.supai || {}; window.supai.args = ${argsJson}; } catch (e) {}
-  window.__kidsVoiceCallMuted = ${voiceMuted ? "true" : "false"};
-  var __kiNonce = ${safeNonce};
-  var __kiFinishedSent = {};
-  function post(name, data) {
-    try { window.parent.postMessage({ source: "kids-island-stage", stage: String(name || ""), data: data == null ? null : data }, "*"); } catch (e) {}
-  }
-  function postGame(type, data) {
-    var payload = data && typeof data === "object" ? data : {};
-    if (type === "kids-island:game_finished") {
-      var rk = payload.run_id ? String(payload.run_id) : "__default__";
-      if (__kiFinishedSent[rk]) return false;
-      __kiFinishedSent[rk] = true;
-    }
-    try {
-      window.parent.postMessage({
-        type: type,
-        protocol: "kids-island-game",
-        version: 1,
-        nonce: __kiNonce,
-        data: payload
-      }, "*");
-      return true;
-    } catch (e) { return false; }
-  }
-  if (!window.KidsGame || typeof window.KidsGame !== "object") {
-    window.KidsGame = {
-      protocol: "kids-island-game",
-      version: 1,
-      finish: function (data) { return postGame("kids-island:game_finished", data); },
-      progress: function (data) { return postGame("kids-island:game_progress", data); }
-    };
-  }
-  if (!window.StageBridge || typeof window.StageBridge !== "object") {
-    window.StageBridge = { init: function () {}, onAct: function () {}, emit: post };
-  } else if (typeof window.StageBridge.emit !== "function") {
-    window.StageBridge.emit = post;
-  }
-  window.addEventListener("message", function (ev) {
-    var d = ev.data;
-    if (!d || typeof d !== "object") return;
-    if (d.type === "kids-island:act") {
-      if (d.action === "voice.tts_stop") {
-        try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
-      }
-      if (d.action === "voice.tts_mute") {
-        var mutedFlag = !!(d.payload && d.payload.muted);
-        window.__kidsVoiceCallMuted = mutedFlag;
-        if (mutedFlag || (d.payload && d.payload.cancel)) {
-          try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
-        }
-      }
-      try {
-        if (window.StageBridge && typeof window.StageBridge.onAct === "function") {
-          window.StageBridge.onAct(String(d.action || ""), d.payload && typeof d.payload === "object" ? d.payload : {});
-        }
-      } catch (e) {}
-      return;
-    }
-  });
-${extraScript || ""}
-})();<\/script>`;
-}
-
-export function buildTemplateDocument(html, args, fontUri = null, voiceMuted = false, stageNonce = "", extraScript = "") {
-  const snippet = bridgeBootstrap(args, fontUri, voiceMuted, stageNonce, extraScript);
+export function buildTemplateDocument(html, args, fontUri = null, voiceMuted = false, stageNonce = "", headSnippet = "") {
+  const snippet = typeof headSnippet === "string" ? headSnippet : "";
   if (typeof html !== "string") html = "";
   // 沙箱 srcdoc iframe 运行在 opaque origin 'null' 下：无论内联字体是否成功，均移除指向远程 /fonts/ 的 @font-face，
   // 杜绝上游代理剥离 CORS 头时产生控制台 CORS 报错（内联成功则走 data:font/woff2，失败则平滑回退系统圆体）。
@@ -306,7 +229,8 @@ export class StageManager {
     // 因此把中文字体作为 data URI 注入 srcdoc（CSP font-src 允许 data:），离线也可用。
     const [fontUri, vbMod] = await Promise.all([embeddedFontUri(), import("./voice-stage-bridge.js").catch(() => null)]);
     if (token !== this.token) return;
-    const extraHead = vbMod && vbMod.sandboxVoiceBootstrapSnippet ? vbMod.sandboxVoiceBootstrapSnippet() : "";
+    const stageNonce = makeStageNonce();
+    const headSnippet = vbMod && vbMod.buildSandboxHeadSnippet ? vbMod.buildSandboxHeadSnippet(args, fontUri, this.voiceMuted, stageNonce) : "";
     const iframe = document.createElement("iframe");
     iframe.className = "stage-frame";
     iframe.setAttribute("sandbox", "allow-scripts");
@@ -315,10 +239,9 @@ export class StageManager {
     iframe.setAttribute("allow", allowMic ? "autoplay; microphone" : "autoplay");
     iframe.setAttribute("title", meta.title || (kind === "template" ? "互动小游戏" : "互动小舞台"));
     iframe.setAttribute("data-testid", "stage-iframe");
-    const stageNonce = makeStageNonce();
     iframe.dataset.kind = kind;
     iframe.dataset.template = cmd.template || "";
-    iframe.srcdoc = buildTemplateDocument(html, args, fontUri, this.voiceMuted, stageNonce, extraHead);
+    iframe.srcdoc = buildTemplateDocument(html, args, fontUri, this.voiceMuted, stageNonce, headSnippet);
     this.iframe = iframe;
     this.iframeReady = false;
     this.stageNonce = stageNonce;

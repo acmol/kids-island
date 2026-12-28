@@ -1,6 +1,6 @@
 /**
- * 启蒙岛站点 Agent 上下文极简 Push 构造器与重大事件建议话术格式化器（目标 #917）。
- * 严格白名单 + 优先级结构化裁剪（<=200 字符 / <=380 字节，100% 合法 JSON 零截断）+ 盲听/凭据脱敏。
+ * 启蒙岛站点 Agent 上下文极简 Push 构造器、日常操作静默同步格式化器与重大事件建议话术格式化器（目标 #917 / #993）。
+ * 严格白名单 + 优先级结构化裁剪（<=200 字符 / <=380 字节，100% 合法 JSON 零截断）+ 盲听/凭据/家长层脱敏。
  */
 
 import { stripSayPrefix } from "./audio.js";
@@ -9,6 +9,7 @@ export const SDK_PUSH_MAX_CHARS = 200;
 export const SDK_PUSH_MAX_BYTES = 380;
 export const SUGGESTED_SPEECH_MAX_CHARS = 60;
 export const MAJOR_EVENT_SUMMARY_MAX_CHARS = 120;
+export const USER_ACTION_SUMMARY_MAX_CHARS = 180;
 
 export const SDK_PUSH_FORBIDDEN_KEYS = Object.freeze([
   "playtime",
@@ -35,7 +36,32 @@ const EVENT_LABELS = {
   stage_wrong: "卡关提醒",
   eyecare_reached: "护眼休息",
   parent_note: "家长叮嘱",
+  user_help_hint: "听提示求助",
   advisory_hint: "站点提示",
+};
+
+const ACTION_LABELS = {
+  go_home: "回首页",
+  open_lesson: "选课进关",
+  stage_show: "切舞台",
+  layer_open: "开面板",
+  layer_close: "关面板",
+  tap_option: "点选项",
+  click_control: "点按钮",
+  request_hint: "听提示",
+  stage_wrong: "答错",
+  lesson_result: "结算",
+  game_finished: "通关",
+  game_progress: "答题进度",
+  replay_lesson: "重玩",
+  daily_quest_reroll: "换一换",
+  daily_quest_chest: "开宝箱",
+  companion_tap: "点波波",
+  eyecare_open: "护眼休息",
+  eyecare_close: "结束休息",
+  voice_call_on: "开启通话",
+  voice_call_off: "关闭通话",
+  stage_state_update: "页面更新",
 };
 
 function utf8Bytes(str) {
@@ -54,6 +80,15 @@ export function sanitizeContextText(raw, maxLen = 60) {
     .trim();
   if (!cleaned) return "";
   return cleaned.length <= maxLen ? cleaned : cleaned.slice(0, Math.max(1, maxLen - 1)) + "…";
+}
+
+function redactBlindText(text, blindForbidden, fallback = "[盲听项]") {
+  if (!text || !Array.isArray(blindForbidden) || !blindForbidden.length) return text;
+  const low = text.toLowerCase();
+  if (blindForbidden.some((tok) => tok && low.includes(String(tok).toLowerCase()))) {
+    return fallback;
+  }
+  return text;
 }
 
 function cleanShortId(raw, maxLen = 48) {
@@ -91,16 +126,17 @@ export function buildSdkPushSnapshot(raw = {}, { maxChars = SDK_PUSH_MAX_CHARS, 
   const domain = cleanShortId(src.domain, 24);
   if (domain) out.domain = domain;
 
-  const hint = sanitizeContextText(src.suggested_speech || src.hint || "", 36);
+  const layer = normalizeLayerName(src.open_layer != null ? src.open_layer : src.layer);
+  if (layer) out.layer = layer;
+  const isParentPrivate = layer === "parent_private";
+
+  const hint = isParentPrivate ? "" : sanitizeContextText(src.suggested_speech || src.hint || "", 36);
   if (hint) out.hint = hint;
 
   if (stage === "companion") {
     const scene = cleanShortId(src.scene, 24);
     if (scene && scene !== "island") out.scene = scene;
   }
-
-  const layer = normalizeLayerName(src.open_layer != null ? src.open_layer : src.layer);
-  if (layer) out.layer = layer;
 
   if (src.rest_open === true || src.rest === true) out.rest = true;
 
@@ -113,9 +149,30 @@ export function buildSdkPushSnapshot(raw = {}, { maxChars = SDK_PUSH_MAX_CHARS, 
   const ls = src.localSpeech && typeof src.localSpeech === "object" ? src.localSpeech : null;
   if (ls && ls.speaking === true) out.localSpeech = { speaking: true };
 
+  // 目标 #993：无时间戳低优先级实时页面上下文指针（家长私密层严格省略，超 200 字符预算最先自动裁剪）
+  if (!isParentPrivate) {
+    const act = sanitizeContextText(src.last_user_action || src.act || "", 24);
+    if (act) out.act = act;
+    const pc = src.page_context && typeof src.page_context === "object" ? src.page_context : null;
+    if (pc && !pc.blind) {
+      const q = sanitizeContextText(pc.prompt || "", 28);
+      if (q) out.q = q;
+      const rawBtns = Array.isArray(pc.visible_buttons) && pc.visible_buttons.length
+        ? pc.visible_buttons
+        : (Array.isArray(pc.recommendations) ? pc.recommendations : []);
+      if (rawBtns.length) {
+        const compactBtns = rawBtns
+          .map((b) => sanitizeContextText(typeof b === "string" ? b : (b && (b.text || b.title || b.label || "")), 10))
+          .filter(Boolean)
+          .slice(0, 4);
+        if (compactBtns.length) out.btns = compactBtns;
+      }
+    }
+  }
+
   if (fitsBudget(out, maxChars, maxBytes)) return out;
 
-  for (const key of ["scene", "hint", "domain", "speak_round", "layer", "template"]) {
+  for (const key of ["btns", "q", "act", "scene", "hint", "domain", "speak_round", "layer", "template"]) {
     if (key in out) {
       delete out[key];
       if (fitsBudget(out, maxChars, maxBytes)) return out;
@@ -156,6 +213,205 @@ export function sdkSnapshotSignature(snap) {
   const ordered = {};
   for (const k of Object.keys(snap).sort()) ordered[k] = snap[k];
   return JSON.stringify(ordered);
+}
+
+export function normalizeUserAction(action, info = {}, { blindForbidden = [], isParentPrivate = false } = {}) {
+  const act = cleanShortId(action || (info && info.action) || "unknown", 32) || "unknown";
+  const ts = info && Number.isFinite(Number(info.ts)) ? Math.round(Number(info.ts)) : Math.round(Date.now() / 1000);
+  const rawTarget = info && info.target != null ? info.target : "";
+  const rawLesson = info && info.lesson_id != null ? info.lesson_id : "";
+  const rawDetail = info && info.detail != null ? info.detail : "";
+  const targetNorm = isParentPrivate
+    ? "parent_private"
+    : redactBlindText(sanitizeContextText(rawTarget, 32), blindForbidden, "[盲听项]");
+  const detailNorm = isParentPrivate
+    ? ""
+    : redactBlindText(sanitizeContextText(rawDetail, 48), blindForbidden, "");
+  const out = { ts, action: act };
+  if (targetNorm) out.target = targetNorm;
+  const lid = cleanShortId(rawLesson, 48);
+  if (lid) out.lesson_id = lid;
+  if (detailNorm) out.detail = detailNorm;
+  if (info && Number(info.repeat) > 1) out.repeat = Math.min(99, Math.round(Number(info.repeat)));
+  return out;
+}
+
+export function formatUserActionSyncSummary(
+  actionsBatch = [],
+  pageState = {},
+  { blindForbidden = [], maxChars = USER_ACTION_SUMMARY_MAX_CHARS } = {},
+) {
+  const ps = pageState && typeof pageState === "object" ? pageState : {};
+  const layer = normalizeLayerName(ps.open_layer != null ? ps.open_layer : ps.layer);
+  const isParentPrivate = layer === "parent_private";
+
+  const list = Array.isArray(actionsBatch) ? actionsBatch : (actionsBatch ? [actionsBatch] : []);
+  const actTokens = [];
+  for (const raw of list.slice(-4)) {
+    const item = normalizeUserAction(raw && raw.action, raw || {}, { blindForbidden, isParentPrivate });
+    const label = ACTION_LABELS[item.action] || item.action;
+    let tok = item.target ? `${label}:${item.target}` : label;
+    if (item.detail && !isParentPrivate) tok += `(${item.detail.slice(0, 16)})`;
+    if (item.repeat && item.repeat > 1) tok += `×${item.repeat}`;
+    actTokens.push(tok);
+  }
+  const head = `【操作同步·静默可不说】${actTokens.join("→") || "页面状态更新"}`;
+  const parts = [head];
+
+  const lessonTitle = sanitizeContextText(ps.lesson_title || "", 18);
+  const stageKind = cleanShortId(ps.stage_kind || ps.stage || "", 16);
+  if (lessonTitle) parts.push(`关:${lessonTitle}`);
+  else if (stageKind === "companion") parts.push("页:首页");
+  if (layer) parts.push(`层:${layer}`);
+
+  if (!isParentPrivate) {
+    const prompt = redactBlindText(sanitizeContextText(ps.prompt || "", 26), blindForbidden, "");
+    if (prompt) parts.push(`题:${prompt}`);
+    const btns = Array.isArray(ps.visible_buttons) && ps.visible_buttons.length
+      ? ps.visible_buttons
+      : (Array.isArray(ps.recommendations) ? ps.recommendations : []);
+    if (btns.length) {
+      const btnLabels = btns
+        .map((b) => redactBlindText(sanitizeContextText(typeof b === "string" ? b : (b && (b.text || b.title || "")), 10), blindForbidden, ""))
+        .filter(Boolean)
+        .slice(0, 4);
+      if (btnLabels.length) parts.push(`可见:${btnLabels.join("/")}`);
+    }
+  }
+
+  let text = parts.join("｜");
+  if (text.length > maxChars) {
+    text = text.slice(0, Math.max(1, maxChars - 1)) + "…";
+  }
+  return text;
+}
+
+export function buildSilentActionPayload(
+  actionsBatch = [],
+  pageState = {},
+  { blindForbidden = [] } = {},
+) {
+  const ps = pageState && typeof pageState === "object" ? pageState : {};
+  const layer = normalizeLayerName(ps.open_layer != null ? ps.open_layer : ps.layer);
+  const isParentPrivate = layer === "parent_private";
+  const actions = (Array.isArray(actionsBatch) ? actionsBatch : [actionsBatch])
+    .filter(Boolean)
+    .slice(-6)
+    .map((a) => normalizeUserAction(a && a.action, a || {}, { blindForbidden, isParentPrivate }));
+
+  const compactPage = {
+    stage: cleanShortId(ps.stage_kind || ps.stage || "companion", 24) || "companion",
+  };
+  if (ps.lesson_id) compactPage.lesson_id = cleanShortId(ps.lesson_id, 48);
+  if (ps.lesson_title) compactPage.lesson_title = sanitizeContextText(ps.lesson_title, 24);
+  if (ps.template) compactPage.template = cleanShortId(ps.template, 32);
+  if (layer) compactPage.layer = layer;
+  if (!isParentPrivate) {
+    const prompt = redactBlindText(sanitizeContextText(ps.prompt || "", 48), blindForbidden, "");
+    if (prompt) compactPage.prompt = prompt;
+    if (Array.isArray(ps.visible_buttons) && ps.visible_buttons.length) {
+      compactPage.visible_buttons = ps.visible_buttons
+        .map((b) => redactBlindText(sanitizeContextText(typeof b === "string" ? b : (b && (b.text || b.testid || "")), 16), blindForbidden, ""))
+        .filter(Boolean)
+        .slice(0, 8);
+    }
+    if (Array.isArray(ps.recommendations) && ps.recommendations.length) {
+      compactPage.recommendations = ps.recommendations
+        .map((r) => sanitizeContextText(typeof r === "string" ? r : (r && (r.title || r.lesson_id || "")), 18))
+        .filter(Boolean)
+        .slice(0, 3);
+    }
+  }
+
+  return {
+    kind: "user_action",
+    silent: true,
+    allow_silence: true,
+    force_speech: false,
+    actions,
+    page_state: compactPage,
+    summary: formatUserActionSyncSummary(actions, ps, { blindForbidden }),
+  };
+}
+
+export function queueUserAction(bridge, ev = {}, pageCtx = {}, opts = {}) {
+  if (!bridge._canOutboundToAgent()) {
+    bridge.state.blockedOutboundCount += 1;
+    bridge.state.userActionDroppedOffCount = (bridge.state.userActionDroppedOffCount || 0) + 1;
+    bridge.state.lastBlockedReason = "voice_call_off";
+    return Promise.resolve({ ok: false, delivered: false, blocked: true, reason: "voice_call_off" });
+  }
+  if (!bridge.sdk || bridge.state.status !== "connected") {
+    return Promise.resolve({ ok: false, delivered: false, reason: "sdk_not_connected" });
+  }
+  if (!bridge._actQ) bridge._actQ = [];
+  const e = ev && typeof ev === "object" ? ev : { action: String(ev || "tap_option") };
+  const it = {
+    ts: e.ts || Math.round(Date.now() / 1000),
+    action: String(e.action || "tap_option").slice(0, 32),
+    target: String(e.target || "").slice(0, 32),
+    lesson_id: String(e.lesson_id || "").slice(0, 48),
+    detail: String(e.detail || "").slice(0, 48),
+    repeat: e.repeat || 1,
+  };
+  const p = bridge._actQ[bridge._actQ.length - 1];
+  if (p && p.action === it.action && p.target === it.target && p.lesson_id === it.lesson_id) {
+    p.ts = it.ts;
+    p.repeat = Math.min(99, (p.repeat || 1) + 1);
+    if (it.detail) p.detail = it.detail;
+  } else {
+    bridge._actQ.push(it);
+    if (bridge._actQ.length > 6) bridge._actQ.shift();
+  }
+  const ep = bridge._voiceEpoch;
+  const ms = opts && opts.immediate ? 0 : Math.max(0, Number(opts && opts.debounceMs) || 350);
+  if (bridge._actT) { clearTimeout(bridge._actT); bridge._actT = null; }
+  if (!ms) return deliverSilentUserAction(bridge, ep, pageCtx, opts || {});
+  bridge._actT = setTimeout(() => {
+    bridge._actT = null;
+    deliverSilentUserAction(bridge, ep, pageCtx, opts || {}).catch(() => {});
+  }, ms);
+  return Promise.resolve({ ok: true, queued: true, batchSize: bridge._actQ.length });
+}
+
+export async function deliverSilentUserAction(bridge, ep, pageContext, { blindForbidden = [] } = {}) {
+  const batch = bridge._actQ ? bridge._actQ.splice(0) : [];
+  if (!batch.length) return { ok: true, delivered: false, reason: "empty_batch" };
+  const deny = (r) => {
+    bridge.state.blockedOutboundCount += 1;
+    bridge.state.userActionDroppedOffCount = (bridge.state.userActionDroppedOffCount || 0) + 1;
+    bridge.state.lastBlockedReason = r;
+    return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+  };
+  if (ep !== bridge._voiceEpoch || !bridge._canOutboundToAgent()) return deny("voice_call_off");
+  if (!bridge.sdk || bridge.state.status !== "connected") return { ok: false, delivered: false, reason: "sdk_not_connected" };
+  let rawSnap = {};
+  try { rawSnap = bridge.getSnapshot ? (bridge.getSnapshot() || {}) : {}; } catch (e) {}
+  const merged = { ...(rawSnap || {}), ...(pageContext && typeof pageContext === "object" ? pageContext : {}) };
+  const payload = buildSilentActionPayload(batch, merged, { blindForbidden });
+  const sig = `${payload.summary}|${payload.page_state.stage}|${payload.page_state.lesson_id || ""}`;
+  const now = Date.now();
+  if (sig && sig === bridge._lastActSig && (now - (bridge._lastActAt || 0)) < 600) {
+    bridge.state.dedupedPushCount += 1;
+    return { ok: true, delivered: false, deduped: true, summary: payload.summary };
+  }
+  bridge._lastActSig = sig;
+  bridge._lastActAt = now;
+  try {
+    const ch = ["reportUserAction", "reportEvent", "pushContextEvent"].find((k) => typeof bridge.sdk[k] === "function");
+    bridge.state.sdkActionChannel = ch || "pushState";
+    const res = ch
+      ? await bridge.sdk[ch](payload)
+      : await bridge.sdk.pushState({ notifyAgent: false, silent: true, eventType: "user_action", summary: payload.summary, actionEvent: payload });
+    const compact = bridge.getCompactSnapshot();
+    bridge._lastPushedSig = sdkSnapshotSignature(compact);
+    bridge.state.pushCount += 1;
+    bridge.state.userActionSyncCount = (bridge.state.userActionSyncCount || 0) + 1;
+    bridge.state.lastUserActionSummary = payload.summary;
+    return { ok: true, delivered: true, silent: true, channel: bridge.state.sdkActionChannel, payload, res };
+  } catch (e) {
+    return { ok: false, delivered: false, reason: "sync_failed" };
+  }
 }
 
 export function formatMajorEventSummary({

@@ -44,8 +44,19 @@ function normalizeDomain(state, raw) {
   return d;
 }
 
-function syncLessonMetaFromResponse(state, applyCommand, resp) {
+function syncLessonMetaFromResponse(state, applyCommand, setGameSessionState, resp) {
   if (!resp || typeof resp !== "object") return null;
+  if (resp.game_session && typeof setGameSessionState === "function") {
+    setGameSessionState({
+      sessionId: resp.game_session.session_id || null,
+      sourceType: resp.game_session.source_type || "builtin",
+      playMode: resp.game_session.play_mode || "normal",
+      taintedByAi: !!resp.game_session.tainted_by_ai,
+      taintReason: resp.game_session.taint_reason || "",
+      jsInjected: !!resp.game_session.js_injected,
+      startedAt: Date.now(),
+    });
+  }
   const les = resp.lesson && typeof resp.lesson === "object" ? resp.lesson : null;
   const cmd = resp.command && typeof resp.command === "object" ? resp.command : (resp.stage && typeof resp.stage === "object" ? resp.stage : null);
   let meta = null;
@@ -70,13 +81,18 @@ function syncLessonMetaFromResponse(state, applyCommand, resp) {
 export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
   const {
     state,
+    dom,
     navigateToLesson,
     isVoiceCallSuppressing,
     applyCommand,
     pollStageEvents,
     setGameSessionState,
     pendingEvalWaiters,
+    pendingInteractWaiters,
     renderStageTaintBadge,
+    restartCleanChallenge,
+    showWelcomeCompanion,
+    openLessonDrawer,
   } = ctx;
   if (!state || !state.profile) return { ok: false, error: "profile_not_ready" };
   const p = params && typeof params === "object" ? params : {};
@@ -98,7 +114,7 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
         pack_id: p.pack_id || null,
         subtitle: p.subtitle || p.speak || null,
       });
-      const meta = syncLessonMetaFromResponse(state, applyCommand, resp);
+      const meta = syncLessonMetaFromResponse(state, applyCommand, setGameSessionState, resp);
       if (!state.sseConnected && !(resp && resp.command)) await pollStageEvents();
       return {
         ok: true,
@@ -125,7 +141,7 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
         media_id: p.media_id || null,
         subtitle: p.subtitle || p.speak || null,
       });
-      const meta = syncLessonMetaFromResponse(state, applyCommand, resp);
+      const meta = syncLessonMetaFromResponse(state, applyCommand, setGameSessionState, resp);
       if (!state.sseConnected && !(resp && resp.command)) await pollStageEvents();
       return { ok: true, lesson: meta, navigated: resp };
     } catch (e) {
@@ -175,6 +191,27 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
     } catch (e) {
       return formatApiActionError(e, "stage_command_failed");
     }
+  }
+  if (name === "click_stage_action" || name === "voice_interact") {
+    const { runStageInteract } = await import("./voice-stage-bridge.js");
+    return await runStageInteract({
+      state,
+      dom,
+      params: p,
+      pendingInteractWaiters,
+      restartCleanChallenge,
+      showWelcomeCompanion,
+      openLessonDrawer,
+    });
+  }
+  if (name === "get_stage_actions") {
+    const { mergeInteractiveActions } = await import("./voice-stage-bridge.js");
+    return {
+      ok: true,
+      tainted_by_ai: !!(state.gameSession && state.gameSession.taintedByAi),
+      interactive_actions: mergeInteractiveActions(state.stageActions, dom, state),
+      stage_context: state.stageContext || {},
+    };
   }
   if (name === "stage_eval" || name === "frontend_eval") {
     const { runStageEvalAction } = await import("./stage-eval-action.js");

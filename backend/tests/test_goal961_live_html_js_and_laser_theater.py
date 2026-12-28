@@ -134,7 +134,7 @@ def test_agent_frontend_eval_sync_wait_taint_and_cross_owner_security(client):
     # 2. 不等待模式（wait_ms=0）：立即下发 stage.eval、触发默认清零安全阀、返回 pending & ack=False
     r_eval = client.post(
         "/api/agent/frontend/eval",
-        json={"code": "return {domOk: true, count: 3};", "wait_ms": 0},
+        json={"code": "document.body.dataset.eval961='1'; return {domOk: true, count: 3};", "wait_ms": 0},
         headers=OWNER_A,
     )
     assert r_eval.status_code == 200, r_eval.text

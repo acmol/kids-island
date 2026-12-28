@@ -34,6 +34,7 @@ const ON_DEMAND_LESSON_MODULES = new Set([
   "/js/parent-report.js",
   "/js/overlay-styles.js",
   "/js/lesson-result.js",
+  "/js/voice-stage-bridge.js",
 ]);
 
 self.addEventListener("install", (event) => {

@@ -285,6 +285,8 @@ const state = {
   clientId: getClientId(),
   templateState: null,
   htmlSummary: null,
+  stageActions: [],
+  stageContext: null,
   stateReportTimer: null,
   stateReportCount: 0,
   stateReportDeduped: 0,
@@ -593,6 +595,7 @@ function buildFrontendStatePayload() {
   const st = state.stage ? state.stage.getState() : {};
   const sub = state.subtitle ? state.subtitle.getState() : {};
   const vc = state.voiceCall ? state.voiceCall.getState() : { enabled: true, active: false, status: "standby" };
+  const isPriv = state.openLayer === "parent-lock-layer" || state.openLayer === "parent-layer";
   return {
     client_id: state.clientId,
     visibility: document.visibilityState || "visible",
@@ -622,9 +625,11 @@ function buildFrontendStatePayload() {
     } : null,
     template_state: state.templateState,
     html_summary: state.htmlSummary,
+    interactive_actions: isPriv ? [] : state.stageActions,
+    stage_context: isPriv ? { open_layer: "parent_private" } : state.stageContext,
     subtitle: { text: stripSayPrefix(sub.text || ""), mood: sub.mood || "happy", speaking: !!sub.speaking },
     localSpeech: state.subtitle ? state.subtitle.getLocalSpeech() : { speaking: false, currentText: "", lastSpokenText: "", endedAt: null, source: "none" },
-    open_layer: state.openLayer,
+    open_layer: isPriv ? "parent_private" : state.openLayer,
   };
 }
 
@@ -1038,6 +1043,7 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
 }
 
 const pendingEvalWaiters = new Map();
+const pendingInteractWaiters = new Map();
 
 function renderStageTaintBadge({ showRetry = false, customText = "" } = {}) {
   if (!dom.stageTaintBadge || !dom.stageTaintText) return;
@@ -1049,7 +1055,7 @@ function renderStageTaintBadge({ showRetry = false, customText = "" } = {}) {
     dom.stageTaintText.textContent = customText || (
       gs.playMode === "demo"
         ? "波波示范中 · 本局不计星"
-        : "波波协助/注入中 · 本局默认不计星"
+        : "波波魔法改题中 · 自由玩耍模式"
     );
   }
   if (dom.btnDemoRetry) {
@@ -1088,7 +1094,7 @@ async function reportHostJsInjected(detailObj = {}) {
   gs.taintedByAi = true;
   gs.jsInjected = true;
   gs.taintReason = isDemo ? "ai_demo" : "host_js_injected";
-  renderStageTaintBadge({ customText: isDemo ? "波波示范中 · 本局不计星" : "波波协助/注入中 · 本局默认不计星" });
+  renderStageTaintBadge({ customText: isDemo ? "波波示范中 · 本局不计星" : "波波魔法改题中 · 自由玩耍模式" });
   if (!state.profile) return;
   try {
     const resp = await state.api.post(`/api/profiles/${state.profile.id}/game-sessions/taint`, {
@@ -1108,13 +1114,18 @@ async function handleSupaiSdkAction(name, params = {}) {
   const { runSupaiSdkAction } = await import("./js/sdk-actions.js");
   return await runSupaiSdkAction(name, params, {
     state,
+    dom,
     navigateToLesson,
     isVoiceCallSuppressing,
     applyCommand,
     pollStageEvents,
     setGameSessionState,
     pendingEvalWaiters,
+    pendingInteractWaiters,
     renderStageTaintBadge,
+    restartCleanChallenge,
+    showWelcomeCompanion,
+    openLessonDrawer,
   });
 }
 
@@ -1615,6 +1626,8 @@ function setupStageAndSubtitles() {
     getVoiceActive: () => isVoiceCallSuppressing(),
     getVoiceRouteSnapshot: () => (state.voiceRouter ? state.voiceRouter.getSnapshotSummary() : null),
     getGameFinishSnapshot: () => (state.gameFinish ? state.gameFinish.getSnapshotFields() : {}),
+    getInteractiveActions: () => state.stageActions,
+    getStageContext: () => state.stageContext,
     stageViewEl: dom.stageView,
     clientId: state.clientId,
     onIdleTriggered: () => { if (!state.sseConnected) pollStageEvents(); },
@@ -1862,10 +1875,11 @@ function scheduleFallbackPoll(delayMs = null) {
     if (state.authExpired || state.sseConnected || document.visibilityState === "hidden") return;
     const got = await pollStageEvents();
     if (state.authExpired) return;
+    const fastPoll = isVoiceCallSuppressing();
     if (got > 0) {
-      state.pollBackoffMs = 3000;
+      state.pollBackoffMs = fastPoll ? 1000 : 3000;
     } else {
-      state.pollBackoffMs = Math.min(5000, state.pollBackoffMs + 1000);
+      state.pollBackoffMs = fastPoll ? Math.min(2000, state.pollBackoffMs + 500) : Math.min(5000, state.pollBackoffMs + 1000);
     }
     scheduleFallbackPoll();
   }, wait);
@@ -2041,9 +2055,13 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
         jsInjected: false,
         startedAt: Date.now(),
       });
-    } else if (cmd.kind === "companion") {
+    } else {
+      // 目标 #987 根治跨局 taint 残留：切到任何新模板/伙伴/媒体关均强制重置干净 gameSession 并隐藏旧局污点角标
+      const keepCleanSid = (!cmd.game_session_id && cmd.kind === "template" && state.gameSession.sessionId && !state.gameSession.taintedByAi && !state.gameSession.jsInjected && state.gameSession.playMode === "normal")
+        ? state.gameSession.sessionId
+        : null;
       setGameSessionState({
-        sessionId: null,
+        sessionId: cmd.game_session_id || keepCleanSid,
         sourceType: "builtin",
         playMode: "normal",
         taintedByAi: false,
@@ -2054,6 +2072,8 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     }
     state.templateState = null;
     state.htmlSummary = null;
+    state.stageActions = [];
+    state.stageContext = null;
     state.pendingSuggestedSpeech = "";
     state.blindMode = { active: false, forbidden: [], safeText: "" };
     if (state.gameFinish) state.gameFinish.onStageReset();
@@ -2149,28 +2169,16 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null) {
     if (!ok) console.info("[kids-island] stage.act ignored", cmd.action);
     return;
   }
+  if (cmd.op === "stage.interact") {
+    const interactTarget = cmd.target_client_id || targetClientId;
+    if (interactTarget && interactTarget !== state.clientId) return;
+    import("./js/voice-stage-bridge.js").then((m) => m.dispatchStageInteractCommand(cmd, { state, dom, pendingInteractWaiters, restartCleanChallenge, showWelcomeCompanion, openLessonDrawer })).catch(() => {});
+    return;
+  }
   if (cmd.op === "stage.eval") {
     const evalTarget = cmd.target_client_id || targetClientId;
-    if (evalTarget && evalTarget !== state.clientId) {
-      console.warn("[kids-island] stage.eval skipped: target mismatch", { target: evalTarget, self: state.clientId, req: cmd.request_id || "" });
-      return;
-    }
-    state.gameSession.taintedByAi = true;
-    state.gameSession.jsInjected = true;
-    if (state.gameSession.playMode !== "demo") {
-      state.gameSession.taintReason = "sandbox_js_injected";
-    }
-    renderStageTaintBadge({ customText: "波波协助/注入中 · 本局默认不计星" });
-    const res = state.stage.evalInSandbox(cmd.request_id || "", cmd.code || "");
-    if (!res.sent && state.profile) {
-      state.api.post(`/api/profiles/${state.profile.id}/frontend/eval/result`, {
-        request_id: String(cmd.request_id || ""),
-        client_id: state.clientId,
-        ok: false,
-        result: null,
-        error: res.error || "沙箱不可用",
-      }).catch(() => {});
-    }
+    if (evalTarget && evalTarget !== state.clientId) return;
+    import("./js/voice-stage-bridge.js").then((m) => m.dispatchStageEvalCommand(cmd, { state, renderStageTaintBadge })).catch(() => {});
     return;
   }
   if (cmd.op === "stage.demo_mode") {
@@ -2376,26 +2384,24 @@ function handleStageEvent(name, data) {
     scheduleStateReport();
   } else if (name === "stage.voice_judge") {
     if (state.voiceRouter) state.voiceRouter.handleStageJudge(data && typeof data === "object" ? data : {});
+  } else if (name === "stage.actions_sync") {
+    state.stageActions = Array.isArray(data.actions) ? data.actions.slice(0, 24) : [];
+    state.stageContext = data.context && typeof data.context === "object" ? data.context : null;
+    scheduleStateReport();
+    scheduleSilentSync("actions_changed");
+  } else if (name === "stage.interact_result") {
+    if (data && data.request_id) {
+      if (Array.isArray(data.next_actions)) state.stageActions = data.next_actions.slice(0, 24);
+      if (data.stage_context) state.stageContext = data.stage_context;
+      const w = pendingInteractWaiters.get(String(data.request_id));
+      if (w) try { w(data); } catch (_) {}
+      scheduleStateReport();
+    }
   } else if (name === "stage.html_summary") {
     state.htmlSummary = data && typeof data === "object" ? data : null;
     scheduleStateReport();
   } else if (name === "stage.eval_result") {
-    if (data && data.request_id) {
-      const rid = String(data.request_id);
-      const waiter = pendingEvalWaiters.get(rid);
-      if (waiter) {
-        try { waiter(data); } catch (_) {}
-      }
-      if (state.profile) {
-        state.api.post(`/api/profiles/${state.profile.id}/frontend/eval/result`, {
-          request_id: rid,
-          client_id: state.clientId,
-          ok: !!data.ok,
-          result: data.result === undefined ? null : data.result,
-          error: data.error || null,
-        }).catch(() => {});
-      }
-    }
+    import("./js/voice-stage-bridge.js").then((m) => m.handleStageEvalResultEvent(data, { state, pendingEvalWaiters, renderStageTaintBadge })).catch(() => {});
   } else if (name === "stage.capture_result") {
     if (state.profile && data && data.request_id && data.data_url) {
       state.api.post(`/api/profiles/${state.profile.id}/frontend/screenshot`, {
@@ -3239,9 +3245,16 @@ function bindUi() {
       restartCleanChallenge();
     });
   }
-  // 监听平台 #716 通用 JS 注入事件（supai 零业务耦合）：一旦触发立即将本局置为默认清 0
+  // 监听平台 #716 通用 JS 注入事件（目标 #987：纯只读探查不误标污点，仅写操作/未声明只读注入触发默认清 0）
   window.addEventListener("supai:agent-js-injected", (ev) => {
-    reportHostJsInjected((ev && ev.detail) || { event: "supai:agent-js-injected" });
+    const det = (ev && ev.detail && typeof ev.detail === "object") ? ev.detail : { event: "supai:agent-js-injected" };
+    if (det.readonly === true || det.mode === "readonly" || typeof det.code === "string" || typeof det.script === "string") {
+      import("./js/voice-stage-bridge.js").then(({ isReadonlyHostInjectEvent }) => {
+        if (!isReadonlyHostInjectEvent(det)) reportHostJsInjected(det);
+      }).catch(() => reportHostJsInjected(det));
+      return;
+    }
+    reportHostJsInjected(det);
   });
   dom.parentAnswer.addEventListener("input", () => {
     dom.parentAnswer.value = dom.parentAnswer.value.replace(/\D/g, "").slice(0, 4);

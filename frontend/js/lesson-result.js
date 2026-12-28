@@ -185,12 +185,18 @@ export function createLessonResultHandlers(ctx) {
         toast("波波示范完成啦！点「轮到我来试试！」自己闯关赢星星吧", 2600);
       } else if (resp.tainted_by_ai && Number(resp.stars_awarded || 0) === 0) {
         if (resp.decision_status === "default_zero_js_injected") {
-          renderStageTaintBadge({ showRetry: true, customText: "本局含 JS 注入 · 默认 0 颗星" });
-          toast("本局含协助注入，默认不计星", 2200);
+          renderStageTaintBadge({ showRetry: true, customText: "波波魔法改题完成啦 · 独立重玩可赢星星" });
+          toast("魔法改题局完成啦！点「轮到我来试试！」自己闯关赢星星吧", 2200);
         } else {
           toast("小游戏完成啦！波波正在看看你的表现～", 1800);
         }
       } else {
+        if (!resp.tainted_by_ai && (state.gameSession.taintedByAi || state.gameSession.jsInjected)) {
+          state.gameSession.taintedByAi = false;
+          state.gameSession.jsInjected = false;
+          state.gameSession.taintReason = "";
+          renderStageTaintBadge({ showRetry: false });
+        }
         state.rewards.celebrate({
           stars: resp.stars,
           starsAwarded: resp.stars_awarded,

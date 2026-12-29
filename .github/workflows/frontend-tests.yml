@@ -32,6 +32,8 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - name: 模板产物与源码一致（templates_src → templates）
         run: python tools/build_templates.py --check
+      - name: 前端首屏打包产物与源码一致（frontend → frontend/dist）
+        run: python tools/build_frontend.py --check
       - name: 校验 E2E 分片 100% 覆盖并打印本分片文件清单
         env:
           KIDS_E2E_SHARD_INDEX: ${{ matrix.shard }}

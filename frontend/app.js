@@ -1185,7 +1185,7 @@ function announceSiteStartingOnce({ fromGesture = false } = {}) {
   if (state.bootWakeSpoken || !state.subtitle || !isSiteTaskWaking()) return false;
   state.bootWakeSpeechAttempts += 1;
   const prevEv = state.subtitle.getState().lastTtsEvent || "";
-  if (!state.subtitle.speak({ text: SITE_STARTING_SPEECH, mood: "thinking" }, { local: true })) {
+  if (!state.subtitle.speak({ text: SITE_STARTING_SPEECH, mood: "thinking" }, { local: true, userInitiated: !!fromGesture })) {
     if (!fromGesture) armWakeSpeechRetry();
     return false;
   }
@@ -1193,7 +1193,8 @@ function announceSiteStartingOnce({ fromGesture = false } = {}) {
   disarmWakeSpeechRetry();
   setTimeout(() => {
     const st = state.subtitle && state.subtitle.getState(), ev = st ? String(st.lastTtsEvent || "") : "";
-    if (/not-allowed|onerror/.test(ev) || (st && st.ttsBackend === "unavailable") || (ev === prevEv && st && !st.speaking && st.ttsBackend === "none")) {
+    const inPlatformTts = st && (st.mode === "platform-tts" || st.mode === "platform-tts-deferred" || /^platform_tts_/.test(ev));
+    if (!inPlatformTts && (/not-allowed|onerror/.test(ev) || (st && st.ttsBackend === "unavailable") || (ev === prevEv && st && !st.speaking && st.ttsBackend === "none"))) {
       state.bootWakeSpoken = false;
       if (!fromGesture) armWakeSpeechRetry();
     }

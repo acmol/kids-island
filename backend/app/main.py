@@ -5,6 +5,7 @@ import hashlib
 import json
 import logging
 import mimetypes
+import re
 import sqlite3
 import threading
 import time
@@ -383,12 +384,16 @@ for _font_ext, _font_mime in _FONT_MIME_TYPES.items():
     mimetypes.add_type(_font_mime, _font_ext)
 
 
+_HASHED_DIST_ASSET_RE = re.compile(r"^dist/[a-zA-Z0-9_-]+\.[0-9a-f]{8,16}\.(?:js|css)$")
+
+
 class _FrontendStatic(StaticFiles):
-    """前端 PWA 托管：入口、SW 与 manifest 不缓存，字体分片不可变长效缓存，壳子脚本/样式短时缓存 + ETag。"""
+    """前端 PWA 托管：入口、SW 与 manifest 不缓存，哈希打包产物与字体分片不可变长效缓存，其余短时缓存 + ETag。"""
 
     async def get_response(self, path, scope):
         norm_path = str(path or "").lstrip("/")
         is_font = norm_path.startswith("fonts/")
+        is_hashed_dist = bool(_HASHED_DIST_ASSET_RE.match(norm_path))
         if is_font and scope.get("method") == "OPTIONS":
             return Response(status_code=204, headers={
                 "Access-Control-Allow-Origin": "*",
@@ -400,6 +405,8 @@ class _FrontendStatic(StaticFiles):
         resp = await super().get_response(path, scope)
         if norm_path in {"", ".", "index.html", "sw.js", "manifest.webmanifest"} or norm_path.endswith(".html"):
             resp.headers["Cache-Control"] = "no-cache"
+        elif is_hashed_dist and resp.status_code in (200, 206, 304):
+            resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         elif is_font:
             if norm_path.endswith(".woff2"):
                 resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"

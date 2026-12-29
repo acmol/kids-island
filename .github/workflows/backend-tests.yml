@@ -24,6 +24,8 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements-dev.txt
       - run: pip install -r backend/requirements-dev.txt
+      - name: 前端首屏打包产物与源码一致（frontend → frontend/dist）
+        run: python tools/build_frontend.py --check
       - run: python -m pytest -v
       - name: 站点发布包防丢权硬守卫（build_site_zip + verify_site_release）
         run: |

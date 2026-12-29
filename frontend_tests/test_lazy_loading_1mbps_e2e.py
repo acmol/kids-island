@@ -120,9 +120,15 @@ def test_homepage_cold_boot_1mbps_budget_and_zero_course_assets(server, browser,
         total_wire_bytes = sum(r["encoded_bytes"] for r in records if not r["path"].startswith("data:"))
         assert total_wire_bytes < 160 * 1024, f"首屏传输超预算: {total_wire_bytes} B ({total_wire_bytes/1024:.1f} KB)"
 
-        # 关键静态资源已开启 gzip
-        app_js_reqs = [r for r in records if r["path"] == "/app.js"]
-        assert app_js_reqs and app_js_reqs[0]["encoding"] == "gzip", f"/app.js 未启用 gzip: {app_js_reqs}"
+        # 关键静态资源已开启 gzip 且入口打包产物带内容哈希与 immutable 长缓存（目标 #1012）
+        app_js_reqs = [
+            r for r in records
+            if r["path"] == "/app.js" or (r["path"].startswith("/dist/app.") and r["path"].endswith(".js"))
+        ]
+        assert len(app_js_reqs) == 1, f"首屏入口 JS 应仅请求 1 次打包产物: {app_js_reqs}"
+        assert app_js_reqs[0]["encoding"] == "gzip", f"入口 JS 未启用 gzip: {app_js_reqs}"
+        if app_js_reqs[0]["path"].startswith("/dist/"):
+            assert "immutable" in app_js_reqs[0]["cache_control"], f"哈希入口 JS 缺少 immutable 长缓存: {app_js_reqs[0]}"
 
         st = get_state(page)
         assert st["packId"] == "island"

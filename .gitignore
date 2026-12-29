@@ -11,7 +11,8 @@ __pycache__/
 !/data/curriculum/
 venv/
 node_modules/
-dist/
+/dist/
+!/frontend/dist/
 *.log
 .env
 frontend_tests/artifacts/

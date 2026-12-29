@@ -8816,9 +8816,9 @@ async function openDailyQuestChest() {
   return null;
 }
 
-async function navigateToLesson(lesson) {
+async function navigateToLesson(lesson, navOpts = {}) {
   if (!lesson || !state.profile) return;
-  if (!guardAction(`nav:${lesson.id}`, 280)) return;
+  if (!(navOpts && navOpts.bypassGuard) && !guardAction(`nav:${lesson.id}`, 280)) return;
   state.postClearChoices = null;
   if (dom.questNextBanner) {
     dom.questNextBanner.hidden = true;
@@ -9674,7 +9674,7 @@ window.__kidsIsland = {
     if (opts && opts.lesson_id) {
       const lid = String(opts.lesson_id);
       const known = (state.lessonsById && state.lessonsById.get(lid)) || { id: lid, pack_id: opts.pack_id ?? "", title: opts.title || lid, kind: opts.kind || "template" };
-      await navigateToLesson(opts.pack_id ? { ...known, pack_id: opts.pack_id } : known);
+      await navigateToLesson(opts.pack_id ? { ...known, pack_id: opts.pack_id } : known, { bypassGuard: true });
       return { ok: true, status: 200, lesson_id: lid };
     }
     showWelcomeCompanion();

@@ -233,7 +233,12 @@ def navigate_local(page, *, lesson_id=None, pack_id=None, scene=None):
 
 def push_command(page, command):
     st = get_state(page)
-    return api_fetch(page, "POST", "/api/stage/command", {"profile_id": st["profileId"], "command": command})
+    return api_fetch(
+        page,
+        "POST",
+        "/api/stage/command",
+        {"profile_id": st["profileId"], "command": command, "target_client_id": st.get("clientId")},
+    )
 
 
 def active_frame(page, selector, timeout_ms=10000):

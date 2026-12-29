@@ -161,6 +161,7 @@ def test_semantic_illustrations_and_stage_count_e2e(server, browser, shots_dir):
             }""",
             {
                 "profile_id": pid,
+                "target_client_id": st["clientId"],
                 "command": {
                     "op": "stage.show",
                     "kind": "template",
@@ -232,6 +233,7 @@ def test_speak_quest_visual_fields_xss_safe(server, browser):
         pid = st["profileId"]
         payload = {
             "profile_id": pid,
+            "target_client_id": st["clientId"],
             "command": {
                 "op": "stage.show",
                 "kind": "template",

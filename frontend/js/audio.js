@@ -190,6 +190,7 @@ export class SubtitleTrack {
     this._activeUtterance = null;
     this._activeObjectUrl = null;
     this._ttsAbort = null;
+    this._loadGateCleanup = null;
     this._onFinishOnce = null;
     this._activeArbiterToken = 0;
 
@@ -212,6 +213,11 @@ export class SubtitleTrack {
       audioPlays: 0,
       platformTtsPlays: 0,
       platformTtsErrors: 0,
+      platformTtsDeferredForLoad: 0,
+      platformTtsDeduped: 0,
+      platformTtsCacheHits: 0,
+      platformTtsInFlight: 0,
+      platformTtsMaxInFlight: 0,
       ttsUnavailableCount: 0,
       ttsBackend: "none",
       ttsError: "",
@@ -329,9 +335,14 @@ export class SubtitleTrack {
     }
   }
 
+  _clearLoadGate() {
+    if (this._loadGateCleanup) { try { this._loadGateCleanup(); } catch (e) {} this._loadGateCleanup = null; }
+  }
+
   _teardownPlaybackOnly() {
     this.token += 1;
     if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
+    this._clearLoadGate();
     this._abortPendingTts();
     this._activeUtterance = null;
     this._activeArbiterToken = 0;
@@ -402,7 +413,7 @@ export class SubtitleTrack {
     }
   }
 
-  speak(cmd, { local = false, silent = false, onStart, onEnd } = {}) {
+  speak(cmd, { local = false, silent = false, userInitiated = false, onStart, onEnd } = {}) {
     const text = stripSayPrefix(typeof cmd.text === "string" ? cmd.text : "");
     if (!text) return false;
     const isIdleNag = !!(cmd && (cmd.category === "idle_nag" || cmd.silent === true || text.includes("是不是在认真思考呀")));
@@ -466,11 +477,11 @@ export class SubtitleTrack {
       try { onStart(); } catch (e) { /* ignore */ }
     }
     this.token += 1;
-    this._playNarration({ text, audio_url: audioUrl, mood }, this.token, decision.token);
+    this._playNarration({ text, audio_url: audioUrl, mood }, this.token, decision.token, !!userInitiated);
     return true;
   }
 
-  _playNarration(payload, token, arbiterToken) {
+  _playNarration(payload, token, arbiterToken, userInitiated = false) {
     const { text, audio_url } = payload;
     if (audio_url) {
       try {
@@ -481,6 +492,7 @@ export class SubtitleTrack {
         this.audioEl = audio;
         this.state.mode = "audio";
         if (!this.state.agentSayOnly) this.state.source = "audio_file";
+        const fb = () => { if (token !== this.token) return; this.audioEl = null; this._fallbackTts(text, token, { arbiterToken, userInitiated }); };
         audio.onplaying = () => {
           if (token !== this.token) return;
           this.state.audioPlays += 1;
@@ -491,29 +503,14 @@ export class SubtitleTrack {
           this.setStatus("正在播放课程语音", false, "local-speaking");
           this.setSpeaking(true);
         };
-        audio.onended = () => {
-          if (token !== this.token) return;
-          this._finish(token, arbiterToken, "audio_ended");
-        };
-        audio.onerror = () => {
-          if (token !== this.token) return;
-          this.audioEl = null;
-          this._fallbackTts(text, token, { arbiterToken });
-        };
+        audio.onended = () => { if (token === this.token) this._finish(token, arbiterToken, "audio_ended"); };
+        audio.onerror = fb;
         const p = audio.play();
-        if (p && typeof p.catch === "function") {
-          p.catch(() => {
-            if (token !== this.token) return;
-            this.audioEl = null;
-            this._fallbackTts(text, token, { arbiterToken });
-          });
-        }
+        if (p && p.catch) p.catch(fb);
         return;
-      } catch (e) {
-        // fall through to TTS
-      }
+      } catch (e) {}
     }
-    this._fallbackTts(text, token, { arbiterToken });
+    this._fallbackTts(text, token, { arbiterToken, userInitiated });
   }
 
   setAssistantSpeaking(speaking, reason = "sdk_ai_speaking") {
@@ -621,7 +618,7 @@ export class SubtitleTrack {
       ? (userInitiated ? "波波示范发音 · 智能防叠音" : "正在播报题目 · 智能防叠音")
       : (userInitiated ? "波波示范发音" : "正在播报课程题目");
     this.token += 1;
-    this._fallbackTts(text, this.token, { statusLabel: label, sourceTag, lang: ttsLang, arbiterToken });
+    this._fallbackTts(text, this.token, { statusLabel: label, sourceTag, lang: ttsLang, arbiterToken, userInitiated });
     return true;
   }
 
@@ -640,43 +637,47 @@ export class SubtitleTrack {
     this.state.ttsError = cleanCode;
     this.state.lastTtsEvent = `unavailable:${cleanCode}`;
     this.state.mode = "tts-unavailable";
-    console.warn("[kids-island][voice-diag] tts_unavailable", {
-      fromError: String(fromError || ""),
-      code: cleanCode,
-      status,
-      source: this.state.source,
-    });
+    console.warn("[kids-island][voice-diag] tts_unavailable", { fromError: String(fromError || ""), code: cleanCode, status, source: this.state.source });
     this._finish(token, arbiterToken, "tts_unavailable");
     this.setStatus("朗读暂不可用（可看字幕）", true, "tts-unavailable");
-    try {
-      this.onAudioDiag({
-        kind: "tts_unavailable",
-        code: cleanCode,
-        status,
-        detail: String(detail || "当前环境暂不支持语音朗读，可先看字幕提示").slice(0, 160),
-        fromError: String(fromError || ""),
-        source: this.state.source,
-      });
-    } catch (e) { /* ignore */ }
+    try { this.onAudioDiag({ kind: "tts_unavailable", code: cleanCode, status, detail: String(detail || "当前环境暂不支持语音朗读，可先看字幕提示").slice(0, 160), fromError: String(fromError || ""), source: this.state.source }); } catch (e) {}
+  }
+
+  _schedulePlatformTtsAfterLoad(text, token, opts) {
+    this._clearLoadGate();
+    this.state.platformTtsDeferredForLoad += 1;
+    this.state.mode = "platform-tts-deferred";
+    this.state.lastTtsEvent = "platform_tts_deferred_for_load";
+    let done = false, t2 = null;
+    const go = () => {
+      if (done) return;
+      done = true;
+      this._clearLoadGate();
+      if (token !== this.token || this.state.voiceCallActive) return;
+      this._playPlatformTts(text, token, { ...opts, _afterLoad: true });
+    };
+    const onLoad = () => { t2 = setTimeout(go, 120); };
+    const t1 = setTimeout(go, 6000);
+    if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("load", onLoad, { once: true });
+    this._loadGateCleanup = () => {
+      done = true; clearTimeout(t1); if (t2) clearTimeout(t2);
+      if (typeof window !== "undefined" && window.removeEventListener) window.removeEventListener("load", onLoad);
+    };
   }
 
   async _playPlatformTts(text, token, opts = {}) {
     if (token !== this.token) return;
-    const { arbiterToken = 0, fromError = "" } = opts;
+    const { arbiterToken = 0, fromError = "", userInitiated = false, _afterLoad = false } = opts;
     if (!this.platformTtsEnabled) {
-      this._handleTtsUnavailable(token, arbiterToken, {
-        code: "tts_not_configured",
-        detail: "当前环境未启用平台语音朗读，请看字幕提示",
-        fromError,
-      });
+      this._handleTtsUnavailable(token, arbiterToken, { code: "tts_not_configured", detail: "当前环境未启用平台语音朗读，请看字幕提示", fromError });
       return;
     }
     if (this._platformTtsCooldownUntil && Date.now() < this._platformTtsCooldownUntil) {
-      this._handleTtsUnavailable(token, arbiterToken, {
-        code: this.state.ttsError || "tts_cooldown",
-        detail: "平台语音朗读暂不可用，请看字幕提示",
-        fromError,
-      });
+      this._handleTtsUnavailable(token, arbiterToken, { code: this.state.ttsError || "tts_cooldown", detail: "平台语音朗读暂不可用，请看字幕提示", fromError });
+      return;
+    }
+    if (!userInitiated && !_afterLoad && typeof document !== "undefined" && document.readyState !== "complete") {
+      this._schedulePlatformTtsAfterLoad(text, token, opts);
       return;
     }
     try {
@@ -686,56 +687,35 @@ export class SubtitleTrack {
     } catch (err) {
       if (token !== this.token) return;
       this.state.platformTtsErrors += 1;
-      this._handleTtsUnavailable(token, arbiterToken, {
-        code: "platform_tts_load_error",
-        detail: "平台语音模块加载失败，请看字幕提示",
-        fromError,
-      });
+      this._handleTtsUnavailable(token, arbiterToken, { code: "platform_tts_load_error", detail: "平台语音模块加载失败，请看字幕提示", fromError });
     }
   }
 
-  _fallbackTts(text, token, { statusLabel = null, sourceTag = null, lang = "zh-CN", arbiterToken = 0 } = {}) {
+  _fallbackTts(text, token, { statusLabel = null, sourceTag = null, lang = "zh-CN", arbiterToken = 0, userInitiated = false } = {}) {
     this.state.mode = "tts";
     if (!this.state.agentSayOnly) this.state.source = sourceTag || (statusLabel ? "user_demo" : "tts");
     this.state.ttsCalls += 1;
     const isEn = /^en/i.test(lang || "");
     const webTtsOk = hasWebSpeechSynthesis();
     this.state.ttsSupported = webTtsOk;
+    const toPlat = (fromError) => this._playPlatformTts(text, token, { statusLabel, sourceTag, lang, arbiterToken, userInitiated, fromError });
 
     if (!webTtsOk) {
       this.state.lastTtsEvent = "unsupported";
       console.warn("[kids-island][voice-diag] tts_unsupported", { source: this.state.source });
-      this._playPlatformTts(text, token, {
-        statusLabel,
-        sourceTag,
-        lang,
-        arbiterToken,
-        fromError: "web_tts_unsupported",
-      });
+      toPlat("web_tts_unsupported");
       return;
     }
 
     const synth = window.speechSynthesis;
     let voices = [];
-    try {
-      voices = synth.getVoices() || [];
-      this.state.ttsVoicesCount = voices.length;
-    } catch (e) {
-      voices = [];
-      this.state.ttsVoicesCount = 0;
-    }
+    try { voices = synth.getVoices() || []; this.state.ttsVoicesCount = voices.length; }
+    catch (e) { voices = []; this.state.ttsVoicesCount = 0; }
 
-    // Android WebView 偶发暴露空壳 speechSynthesis（0 语音包），优先走同源平台 TTS 避免静默假播报
     if (isAndroidWebViewEnv() && voices.length === 0) {
       this.state.lastTtsEvent = "webview_zero_voices";
       console.warn("[kids-island][voice-diag] webview_zero_voices_use_platform_tts", { source: this.state.source });
-      this._playPlatformTts(text, token, {
-        statusLabel,
-        sourceTag,
-        lang,
-        arbiterToken,
-        fromError: "webview_zero_voices",
-      });
+      toPlat("webview_zero_voices");
       return;
     }
 
@@ -744,6 +724,16 @@ export class SubtitleTrack {
     this.setStatus(statusLabel || (isEn ? "英语标准发音朗读" : "正在播报题目"), false, "local-speaking");
     this.setSpeaking(true);
     const finish = (reason = "tts_ended") => this._finish(token, arbiterToken, reason);
+    const onWebFail = (code) => {
+      if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
+      this._activeUtterance = null;
+      this.setSpeaking(false);
+      if (!this.platformTtsEnabled) {
+        this._handleTtsUnavailable(token, arbiterToken, { code, detail: "当前环境语音朗读暂不可用，可先看字幕提示", fromError: code });
+        return;
+      }
+      toPlat(code);
+    };
     const estimate = Math.max(1800, Math.min(9000, text.length * 220 + 1200));
     this.ttsTimer = setTimeout(() => finish("tts_timer_fallback"), estimate);
     try {
@@ -758,39 +748,16 @@ export class SubtitleTrack {
           ? (voices.find((v) => /^en[-_]?US/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang) || /English/i.test(v.name || "")))
           : voices.find((v) => /^zh/i.test(v.lang) || /Chinese|中文|普通话/i.test(v.name || ""));
         if (picked) u.voice = picked;
-      } catch (e) { /* ignore */ }
+      } catch (e) {}
       u.onstart = () => { this.state.lastTtsEvent = "onstart"; };
       u.onend = () => { this.state.lastTtsEvent = "onend"; finish("tts_onend"); };
       u.onerror = (ev) => {
         if (token !== this.token) return;
         const errCode = String((ev && ev.error) || "unknown");
         this.state.lastTtsEvent = `onerror:${errCode}`;
-        console.warn("[kids-island][voice-diag] tts_fallback_error", {
-          error: errCode,
-          voicesCount: this.state.ttsVoicesCount,
-        });
-        if (errCode === "canceled" || errCode === "interrupted") {
-          finish("tts_onerror");
-          return;
-        }
-        if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
-        this._activeUtterance = null;
-        this.setSpeaking(false);
-        if (!this.platformTtsEnabled) {
-          this._handleTtsUnavailable(token, arbiterToken, {
-            code: `web_tts_${errCode}`,
-            detail: "当前环境语音朗读暂不可用，可先看字幕提示",
-            fromError: `web_tts_${errCode}`,
-          });
-          return;
-        }
-        this._playPlatformTts(text, token, {
-          statusLabel,
-          sourceTag,
-          lang,
-          arbiterToken,
-          fromError: `web_tts_${errCode}`,
-        });
+        console.warn("[kids-island][voice-diag] tts_fallback_error", { error: errCode, voicesCount: this.state.ttsVoicesCount });
+        if (errCode === "canceled" || errCode === "interrupted") { finish("tts_onerror"); return; }
+        onWebFail(`web_tts_${errCode}`);
       };
       this._activeUtterance = u;
       this.state.lastTtsEvent = "queued";
@@ -800,24 +767,7 @@ export class SubtitleTrack {
       const errName = (e && e.name) || "Error";
       this.state.lastTtsEvent = "exception";
       console.warn("[kids-island][voice-diag] tts_exception", { name: errName });
-      if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
-      this._activeUtterance = null;
-      this.setSpeaking(false);
-      if (!this.platformTtsEnabled) {
-        this._handleTtsUnavailable(token, arbiterToken, {
-          code: `web_tts_${errName}`,
-          detail: "当前环境语音朗读暂不可用，可先看字幕提示",
-          fromError: `web_tts_${errName}`,
-        });
-        return;
-      }
-      this._playPlatformTts(text, token, {
-        statusLabel,
-        sourceTag,
-        lang,
-        arbiterToken,
-        fromError: `web_tts_${errName}`,
-      });
+      onWebFail(`web_tts_${errName}`);
     }
   }
 
@@ -927,6 +877,11 @@ export class SubtitleTrack {
       audioPlays: this.state.audioPlays,
       platformTtsPlays: this.state.platformTtsPlays,
       platformTtsErrors: this.state.platformTtsErrors,
+      platformTtsDeferredForLoad: this.state.platformTtsDeferredForLoad,
+      platformTtsDeduped: this.state.platformTtsDeduped,
+      platformTtsCacheHits: this.state.platformTtsCacheHits,
+      platformTtsInFlight: this.state.platformTtsInFlight,
+      platformTtsMaxInFlight: this.state.platformTtsMaxInFlight,
       ttsUnavailableCount: this.state.ttsUnavailableCount,
       ttsBackend: this.state.ttsBackend,
       ttsError: this.state.ttsError,

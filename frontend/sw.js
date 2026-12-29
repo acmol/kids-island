@@ -1,28 +1,21 @@
-const CACHE = "kids-island-shell-v25";
+const CACHE = "kids-island-shell-v26";
 
 // 仅预缓存站点最精简基础外壳（严禁在此放入课程课件、模板、音视频、大图标或玩法专用模块）
 const SHELL = [
   "/",
   "/index.html",
-  "/styles.css",
-  "/app.js",
-  "/js/api.js",
-  "/js/audio-arbiter.js",
-  "/js/audio.js",
-  "/js/stage.js",
-  "/js/companion.js",
-  "/js/rewards.js",
-  "/js/icons.js",
-  "/js/voice-call-client.js",
-  "/js/bridge.js",
-  "/js/voice.js",
-  "/js/supai-sdk-bridge.js",
-  "/js/assistant-status.js",
+  // @hashed-shell-start
+  "/dist/styles.b1e04e6516.css",
+  "/dist/app.ec3ee09ff4.js",
+  // @hashed-shell-end
   "/manifest.webmanifest",
   "/assets/companion-valley.svg",
   "/icons/icon.svg",
   "/fonts/kids-shell.woff2",
 ];
+
+// 内容哈希不可变入口产物（/dist/<name>.<hash>.(js|css)），走 cache-first 0 RTT 秒开
+const HASHED_DIST_RE = /^\/dist\/[a-zA-Z0-9_-]+\.[0-9a-f]{8,16}\.(?:js|css)$/;
 
 // 玩法专用按需模块：严禁在 install 期提前下载，仅在进入对应课件触发按需 import 后做运行时缓存
 const ON_DEMAND_LESSON_MODULES = new Set([
@@ -77,8 +70,25 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // JS 模块采用网络优先 + 离线缓存回退（目标 #745：确保部署更新在首次访问立即生效，杜绝旧版语音路由/静音代码滞留）
-  if (ON_DEMAND_LESSON_MODULES.has(url.pathname) || (SHELL.includes(url.pathname) && url.pathname.endsWith(".js"))) {
+  // 内容哈希入口打包产物不可变：优先命中缓存 0 RTT 秒开，未命中拉网落盘
+  if (HASHED_DIST_RE.test(url.pathname)) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        });
+      })
+    );
+    return;
+  }
+
+  // 按需懒加载模块（未带哈希）采用网络优先 + 离线缓存回退（目标 #745：确保部署更新在首次访问立即生效）
+  if (ON_DEMAND_LESSON_MODULES.has(url.pathname)) {
     event.respondWith(
       fetch(req).then((res) => {
         if (res && res.ok) {
@@ -91,7 +101,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 非 JS 静态资源（CSS/SVG/字体图标）走运行时缓存（stale-while-revalidate）
+  // 非 JS 静态资源（SVG/manifest）走运行时缓存（stale-while-revalidate）
   if (SHELL.includes(url.pathname)) {
     event.respondWith(
       caches.match(req).then((cached) => {

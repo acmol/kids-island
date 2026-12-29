@@ -151,6 +151,7 @@ def test_semantic_illustrations_and_stage_count_e2e(server, browser, shots_dir):
         # 1) speak_quest 彩虹配图必须是 rainbow（7 色弧）且夜间主题卡片字色清晰可读
         st = page.evaluate("window.__kidsIsland.getState()")
         pid = st["profileId"]
+        csec = page.evaluate("() => { try { return window.sessionStorage.getItem('kids-island:client-sec') || null; } catch (e) { return null; } }")
         r_rb = page.evaluate(
             """async (body) => {
                 const res = await fetch('/api/stage/command', {
@@ -162,6 +163,7 @@ def test_semantic_illustrations_and_stage_count_e2e(server, browser, shots_dir):
             {
                 "profile_id": pid,
                 "target_client_id": st["clientId"],
+                "client_secret": csec,
                 "command": {
                     "op": "stage.show",
                     "kind": "template",
@@ -231,9 +233,11 @@ def test_speak_quest_visual_fields_xss_safe(server, browser):
         goto_ready(page, server["base_url"])
         st = page.evaluate("window.__kidsIsland.getState()")
         pid = st["profileId"]
+        csec = page.evaluate("() => { try { return window.sessionStorage.getItem('kids-island:client-sec') || null; } catch (e) { return null; } }")
         payload = {
             "profile_id": pid,
             "target_client_id": st["clientId"],
+            "client_secret": csec,
             "command": {
                 "op": "stage.show",
                 "kind": "template",

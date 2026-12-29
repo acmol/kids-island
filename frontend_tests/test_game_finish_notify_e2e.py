@@ -474,8 +474,7 @@ def test_html_sandbox_postmessage_protocol_and_security_guards(notify_server, br
         )
         wait_eval(page, f"window.__kidsIsland.getState().gameFinish.dedupedCount >= {dedup_before + 1}", 3000)
 
-        # (f) 短时间换不同 run_id 高频刷屏 -> 限流拦截
-        # 先把 lastFinishAt 保持在冷却期内，连发 3 条不同 run_id
+        # (f) 短时间换不同 run_id 高频刷屏 -> 限流拦截（确定性等待异步 game-sessions/finish 回包到达 notifyFinish）
         throttled_before = get_state(page)["gameFinish"]["throttledCount"]
         bear_frame.evaluate(
             """() => {
@@ -489,8 +488,9 @@ def test_html_sandbox_postmessage_protocol_and_security_guards(notify_server, br
               }
             }"""
         )
-        page.wait_for_timeout(300)
         # 无论是否已过 1200ms 冷却，连续 3 条里至少后 2 条必然被 rate_limited 拦截
+        wait_eval(page, f"window.__kidsIsland.getState().gameFinish.throttledCount >= {throttled_before + 2}", 6000)
+        wait_eval(page, "window.__kidsIsland.getState().gameFinish.lastRejectReason === 'rate_limited'", 3000)
         gf_after_spam = get_state(page)["gameFinish"]
         assert gf_after_spam["throttledCount"] >= throttled_before + 2
         assert gf_after_spam["lastRejectReason"] == "rate_limited"

@@ -233,11 +233,17 @@ def navigate_local(page, *, lesson_id=None, pack_id=None, scene=None):
 
 def push_command(page, command):
     st = get_state(page)
+    sec = page.evaluate("() => { try { return window.sessionStorage.getItem('kids-island:client-sec') || null; } catch (e) { return null; } }")
     return api_fetch(
         page,
         "POST",
         "/api/stage/command",
-        {"profile_id": st["profileId"], "command": command, "target_client_id": st.get("clientId")},
+        {
+            "profile_id": st["profileId"],
+            "command": command,
+            "target_client_id": st.get("clientId"),
+            "client_secret": sec,
+        },
     )
 
 

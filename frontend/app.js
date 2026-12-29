@@ -1904,9 +1904,11 @@ async function restoreStageState() {
     const isSleepyStage = st.stage && st.stage.kind === "companion" && st.stage.scene === "sleepy";
     const isSleepySub = st.subtitle && (st.subtitle.mood === "sleepy" || st.subtitle.event_kind === "eyecare_reached");
     if (st.stage && st.stage.op && !isSleepyStage) {
-      const rOpt = { localUserInitiated: true, source: "restore" };
-      applyCommand(st.stage, null, null, state.clientId, rOpt);
-      if (st.subtitle && st.subtitle.op && !isSleepySub) applyCommand(st.subtitle, null, null, state.clientId, rOpt);
+      const stSrc = String(st.stage_source || "");
+      const rOpt = { fromRestore: true, restoreVerifiedLocal: stSrc === "local_nav", source: stSrc === "local_nav" ? "restore_local_nav" : (stSrc || "restore_remote"), eventTs: Number(st.stage_ts || 0) || null };
+      if (applyCommand(st.stage, null, null, state.clientId, rOpt) !== false && st.subtitle && st.subtitle.op && !isSleepySub) {
+        applyCommand(st.subtitle, null, null, state.clientId, rOpt);
+      }
     }
   } catch (e) {
     console.warn("[kids-island] restore stage state failed", e && e.message);
@@ -2061,13 +2063,17 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
   }
   if (cmd.op === "stage.show") {
     const effTarget = targetClientId || cmd.target_client_id || null;
+    const okRestore = !!(opts && opts.restoreVerifiedLocal && opts.source === "restore_local_nav");
     if (!localInit) {
-      if (!effTarget || (myCid && effTarget !== myCid)) { blockStageSwitch("cross_client", { eventId, target: effTarget, self: myCid }); return; }
-      const src = (opts && opts.source) || cmd._source || "";
-      if (src === "remote_nav" || src === "local_nav" || src === "user_nav") { blockStageSwitch("remote_nav_via_stream", { eventId, source: src }); return; }
-      if (isSdkSwitchBlocked()) { blockStageSwitch("voice_call_off", { eventId, source: src }); return; }
-      const evTs = Number((opts && opts.eventTs) || cmd._event_ts || 0);
-      if (evTs > 0 && (Date.now() - evTs * 1000) > STAGE_SHOW_PASSIVE_TTL_MS) { blockStageSwitch("stale_replay", { eventId, source: src }); return; }
+      if (!effTarget || (myCid && effTarget !== myCid)) { blockStageSwitch("cross_client", { eventId, target: effTarget, self: myCid }); return false; }
+      if (!okRestore) {
+        const src = (opts && opts.source) || cmd._source || "";
+        if (opts && opts.fromRestore) { blockStageSwitch("unverified_restore", { eventId, source: src }); return false; }
+        if (src === "remote_nav" || src === "local_nav" || src === "user_nav") { blockStageSwitch("remote_nav_via_stream", { eventId, source: src }); return false; }
+        if (isSdkSwitchBlocked()) { blockStageSwitch("voice_call_off", { eventId, source: src }); return false; }
+        const evTs = Number((opts && opts.eventTs) || cmd._event_ts || 0);
+        if (evTs > 0 && (Date.now() - evTs * 1000) > STAGE_SHOW_PASSIVE_TTL_MS) { blockStageSwitch("stale_replay", { eventId, source: src }); return false; }
+      }
     }
     markDone();
     if (cmd.kind === "companion" && cmd.scene === "sleepy") {

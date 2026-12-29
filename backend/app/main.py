@@ -142,6 +142,7 @@ class PushCommand(BaseModel):
     profile_id: int
     command: dict[str, Any]
     target_client_id: str | None = None
+    client_secret: str | None = Field(default=None, max_length=128)
 
 
 class Playtime(BaseModel):
@@ -698,16 +699,31 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             raise HTTPException(422, str(e))
         payload_bytes = serialized_size(merged)
         provider_ctx = {**merged, **tonglu_meta(request, owner or "local_owner")} if owner or request else dict(merged)
+        target_cid = client_id or merged.get("active_client_id")
         snap_voice = inline_snapshot.get("voice_active") if isinstance(inline_snapshot, dict) else None
-        if voice_active is False or (voice_active is None and snap_voice is False):
+        explicit_voice_off = bridge.is_voice_explicitly_off(pid, client_id=target_cid, now=now_ts, strict_explicit=True)
+        if explicit_voice_off:
+            provider_ctx["_voice_explicit_off"] = True
             provider_ctx["_voice_call_off"] = True
-        elif voice_active is None and bridge.is_voice_explicitly_off(pid, client_id=client_id, now=now_ts):
+        elif voice_active is False or (voice_active is None and snap_voice is False):
+            provider_ctx["_voice_call_off"] = True
+        elif voice_active is None and bridge.is_voice_explicitly_off(pid, client_id=target_cid, now=now_ts):
             provider_ctx["_voice_call_off"] = True
         raw_cmds = app.state.ai.on_signal(name, provider_ctx)
         if silent:
             raw_cmds = []
-        target_cid = merged.get("active_client_id")
-        ids = emit(pid, raw_cmds, target_client_id=target_cid)
+        elif explicit_voice_off and raw_cmds:
+            blocked_ops = [c.get("op") for c in raw_cmds if isinstance(c, dict) and c.get("op") in ("stage.show", "stage.interact")]
+            if blocked_ops:
+                log.warning(
+                    "signal.stage_switch.blocked_voice_off profile=%s signal=%s target_client_id=%s ops=%s",
+                    pid,
+                    name,
+                    target_cid,
+                    blocked_ops,
+                )
+                raw_cmds = [c for c in raw_cmds if not (isinstance(c, dict) and c.get("op") in ("stage.show", "stage.interact"))]
+        ids = emit(pid, raw_cmds, target_client_id=target_cid, source=f"signal:{name}")
         fb_reason = None
         if isinstance(app.state.ai, TongluSiteProvider) and owner:
             diag = app.state.ai.diag_for(owner, provider_ctx.get("_site_id"))
@@ -2161,15 +2177,39 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         return out_nav
 
     @app.post("/api/stage/command", tags=["stage"])
-    def push_command(body: PushCommand, owner: Owner, conn: Db):
-        """AI 导演 / 调试用：直接推一条标准指令（经协议校验、安全校验与大小限制）。"""
+    def push_command(body: PushCommand, request: Request, owner: Owner, conn: Db):
+        """AI 导演 / 调试用：直接推一条标准指令（经协议校验、client_id 校验、关语音与本端密钥防线）。"""
         own_profile(conn, owner, body.profile_id)
+        target_cid = _validate_optional_client_id(body.target_client_id)
         try:
             cmd = parse_command(body.command, settings.max_html_bytes)
             if cmd.get("op") == "stage.show" and cmd.get("kind") == "html":
                 validate_sandbox_html(cmd["html"], max_html_bytes=settings.max_html_bytes)
         except (ValidationError, ValueError) as e:
             raise HTTPException(422, f"指令不合法: {str(e)[:300]}")
+        now_ts = app.state.clock().timestamp()
+        matched_local = False
+        if cmd.get("op") in ("stage.show", "stage.interact"):
+            _guard_agent_stage_switch_voice_on(body.profile_id, target_cid, now_ts=now_ts, action="stage_command")
+            if target_cid:
+                req_secret = _read_client_secret(request, body.client_secret)
+                has_bound, matched = app.state.state_bridge.verify_client_secret(body.profile_id, target_cid, req_secret)
+                if has_bound and not matched:
+                    log.warning(
+                        "stage.command.blocked_remote_forged profile=%s target_client_id=%s op=%s",
+                        body.profile_id,
+                        target_cid,
+                        cmd.get("op"),
+                    )
+                    raise HTTPException(
+                        409,
+                        detail={
+                            "error": "remote_stage_command_blocked",
+                            "message": "检测到非本机标签页通过 /api/stage/command 尝试远程切屏或操控，已拦截",
+                            "target_client_id": target_cid,
+                        },
+                    )
+                matched_local = matched
         if cmd.get("op") == "stage.show" and cmd.get("kind") == "html":
             _, now_s = day_now()
             star_policy.start_game_session(
@@ -2181,9 +2221,14 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 domain=cmd.get("domain") or "math",
                 template="html",
                 now=now_s,
-                now_ts=app.state.clock().timestamp(),
+                now_ts=now_ts,
             )
-        ev = app.state.hub.publish(body.profile_id, cmd, target_client_id=body.target_client_id)
+        ev = app.state.hub.publish(
+            body.profile_id,
+            cmd,
+            target_client_id=target_cid,
+            source="local_command" if matched_local else "stage_command",
+        )
         return {"event_id": ev["id"], "command": cmd}
 
     # ---- 前端宿主游戏会话、污点安全阀与配额端点 ----

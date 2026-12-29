@@ -239,7 +239,7 @@ export class VoiceCallClient {
     }
     if (window.__kidsSupaiSdkVoiceOwned && window.__kidsSupaiSdk && typeof window.__kidsSupaiSdk.getState === "function") {
       const sdkState = window.__kidsSupaiSdk.getState();
-      this.applySdkVoiceState(sdkState, { requestedEnabled: !sdkState.voiceExplicitOff });
+      this.applySdkVoiceState(sdkState, { requestedEnabled: readPreference() && !sdkState.voiceExplicitOff });
       return;
     }
     const pol = checkMicPolicy();
@@ -333,7 +333,7 @@ export class VoiceCallClient {
       || this.status === "audio_suspended"
       || this.status === "slow_connect"
     ) {
-      // 异常降级态下点击顶部按钮：先释放旧连接再用本次用户手势重新建连恢复音频上下文
+    // 降级态点击重连
       if (window.__kidsSupaiSdkVoiceOwned && window.__kidsSupaiSdk) {
         await window.__kidsSupaiSdk.setVoiceEnabled(false);
         return this.setEnabled(true);
@@ -439,7 +439,7 @@ export class VoiceCallClient {
         analyser.smoothingTimeConstant = 0.55;
         src.connect(analyser);
 
-        // 零回放增益节点拉取采样，用于连上同路 /web/vcall/ws 时发 16kHz PCM16 帧
+        // 16kHz PCM16 零回放采样节点
         const mute = ctx.createGain();
         mute.gain.value = 0;
         if (typeof ctx.createScriptProcessor === "function") {
@@ -538,7 +538,7 @@ export class VoiceCallClient {
   }
 
   async _tryPlatformVoiceCall(seq) {
-    // 支持测试注入 mock（验证全链路协议），或连接同路平台 #699 开放的同源通话端点
+    // mock 或平台同源通话端点
     const endpoints = (this.config && this.config.endpoints) || {
       info: "/_supai/voice-call/info",
       ticket: "/_supai/voice-call/ticket",
@@ -681,7 +681,7 @@ export class VoiceCallClient {
         ? window.__kidsSupaiSdk.getState()
         : null;
       if (sdkState) {
-        this.applySdkVoiceState(sdkState, { requestedEnabled: !sdkState.voiceExplicitOff });
+        this.applySdkVoiceState(sdkState, { requestedEnabled: readPreference() && !sdkState.voiceExplicitOff });
       } else {
         this.enabled = false;
         this.status = "standby";
@@ -722,7 +722,7 @@ export class VoiceCallClient {
           this.applySdkVoiceState(res, { requestedEnabled: true });
         } else {
           const latestSdk = window.__kidsSupaiSdk.getState();
-          this.applySdkVoiceState(latestSdk, { requestedEnabled: !latestSdk.voiceExplicitOff });
+          this.applySdkVoiceState(latestSdk, { requestedEnabled: readPreference() && !latestSdk.voiceExplicitOff });
         }
         return;
       }

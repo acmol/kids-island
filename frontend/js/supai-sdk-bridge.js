@@ -422,7 +422,8 @@ export class SupaiSdkBridge {
     this._gestureCleanup = null;
     this._taskPollTimer = null;
     this._taskPollStartedAt = 0;
-    this._sessionExplicitOff = false;
+    const initialExplicitOff = isUserExplicitOffPref();
+    this._sessionExplicitOff = initialExplicitOff;
     this._voiceEpoch = 0;
     this._pendingVoiceEpoch = 0;
     this._voiceOpEpoch = 0;
@@ -451,7 +452,7 @@ export class SupaiSdkBridge {
       voiceDetail: "",
       voiceActive: false,
       voiceMuted: false,
-      voiceExplicitOff: false,
+      voiceExplicitOff: initialExplicitOff,
       voiceAwaitingGesture: false,
       pendingVoiceStart: false,
       voiceMicError: false,
@@ -1032,6 +1033,9 @@ export class SupaiSdkBridge {
         if (this.state.voiceState === "off") this.state.voiceState = "listening";
       }
       const userClosedNow = !!(this._sessionExplicitOff || isUserExplicitOffPref());
+      if (userClosedNow && !this.state.voiceActive) {
+        this.state.voiceExplicitOff = true;
+      }
       const taskStillBooting = !!(ownsVoice && !userClosedNow && !this.state.voiceActive && ((this.state.taskState && WAKING_TASK_STATES.has(this.state.taskState)) || (info && info.task_ready === false)));
       this.state.taskWaking = taskStillBooting;
       window.__kidsSupaiSdkVoiceOwned = ownsVoice;

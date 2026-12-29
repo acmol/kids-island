@@ -636,7 +636,7 @@ button { touch-action: manipulation; }
 @keyframes zzzFloat { 0%, 100% { transform: translateY(0); opacity: .55; } 50% { transform: translateY(-14px); opacity: 1; } }
 .bobo .bobo-thought { display: none; }
 
-/* ---------- 底部语音字幕轨（#960 紧凑单条，最大化课程主体占比） ---------- */
+/* ---------- 底部语音字幕轨 ---------- */
 .subtitle-rail {
   position: relative;
   min-height: 0;
@@ -861,6 +861,10 @@ button { touch-action: manipulation; }
   pointer-events: none;
   animation: toastIn .18s ease;
 }
+body:not(.parent-open) #quest-next-banner:not([hidden]) ~ .toast {
+  top: max(74px, calc(env(safe-area-inset-top) + 70px));
+  bottom: auto;
+}
 body.parent-open .toast {
   top: max(16px, env(safe-area-inset-top));
   bottom: auto;
@@ -885,6 +889,10 @@ body.parent-open .toast {
     font-size: 14px;
     padding: 8px 16px;
   }
+  body:not(.parent-open) #quest-next-banner:not([hidden]) ~ .toast {
+    top: max(66px, calc(env(safe-area-inset-top) + 64px));
+    bottom: auto;
+  }
 }
 body.parent-open [id*="supai-voice" i],
 body.parent-open [class*="supai-voice" i],
@@ -896,7 +904,7 @@ body.parent-open [data-supai-toast] {
 }
 @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 4px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
-/* 过期会话 401 温和浮层提示（正常态 hidden 占 0px 空间，不新增常驻行） */
+/* 401 浮层 */
 .auth-expired-banner {
   position: fixed;
   left: 50%;
@@ -1092,7 +1100,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   font-family: var(--num-font);
 }
 
-/* ---------- #714 轻量演示/JS 注入角落角标（悬浮叠加，零占用主内容区） ---------- */
+/* 演示角标 */
 .stage-taint-badge {
   position: absolute;
   left: 16px;

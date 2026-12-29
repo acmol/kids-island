@@ -1707,7 +1707,7 @@ function setupStageAndSubtitles() {
         } else if (state.voiceCall.status === "waking" && !sdkSt.taskWaking && sdkSt.status !== "loading") {
           disarmWakeSpeechRetry();
           const errLike = sdkSt.status === "error" || sdkSt.status === "not_approved" || sdkSt.status === "auth_expired";
-          state.voiceCall.applySdkVoiceState(errLike ? { ...sdkSt, state: "error", voiceState: "error" } : sdkSt, { requestedEnabled: !sdkSt.voiceExplicitOff });
+          state.voiceCall.applySdkVoiceState(errLike ? { ...sdkSt, state: "error", voiceState: "error" } : sdkSt, { requestedEnabled: !isLocalExplicitVoiceOffPref() && !sdkSt.voiceExplicitOff });
         }
       }
       syncAssistantStatus();
@@ -1727,7 +1727,7 @@ function setupStageAndSubtitles() {
       }
       if (state.voiceCall) {
         if (typeof state.voiceCall._stopAudio === "function") state.voiceCall._stopAudio();
-        state.voiceCall.applySdkVoiceState(sdkSt, { requestedEnabled: !sdkSt.voiceExplicitOff });
+        state.voiceCall.applySdkVoiceState(sdkSt, { requestedEnabled: !isLocalExplicitVoiceOffPref() && !sdkSt.voiceExplicitOff });
       }
       if (state.uplinkGate) {
         state.uplinkGate.reconcile("sdk_late_recovered");
@@ -1746,11 +1746,12 @@ function setupStageAndSubtitles() {
       const isDegraded = !isSdkError && !!(vs && (vs.uplinkStalled || vs.audioSuspended || vs.slowConnect));
       const aiSpeaking = !isSdkError && !!(vs && (vs.aiSpeaking || sdkStateName === "speaking"));
       const userSpeaking = !isSdkError && !!(vs && (vs.userSpeaking || sdkStateName === "user_speaking" || sdkStateName === "user-speaking"));
+      const effectiveExplicitOff = !!(vs && vs.explicitOff) || (sdkStateName === "off" && isLocalExplicitVoiceOffPref());
       if (vs && vs.voiceOwned && state.voice) {
         state.voice.state.platformSupported = true;
-        state.voice.state.userDisabled = !!vs.explicitOff;
-        state.voice.state.callActive = !isSdkError && !isDegraded && !!vs.active;
-        state.voice.state.mode = vs.explicitOff
+        state.voice.state.userDisabled = effectiveExplicitOff;
+        state.voice.state.callActive = !isSdkError && !isDegraded && !effectiveExplicitOff && !!vs.active;
+        state.voice.state.mode = effectiveExplicitOff
           ? "user_off"
           : (isSdkError
             ? "voice_error"
@@ -1764,7 +1765,7 @@ function setupStageAndSubtitles() {
       }
       if (vs && (vs.voiceOwned || (state.voiceCall && state.voiceCall.status === "waking")) && state.voiceCall) {
         const prevStatus = state.voiceCall.status;
-        const nextVc = state.voiceCall.applySdkVoiceState(vs, { requestedEnabled: !vs.explicitOff });
+        const nextVc = state.voiceCall.applySdkVoiceState(vs, { requestedEnabled: !effectiveExplicitOff });
         if (nextVc.status === "connected" || (!vs.taskWaking && prevStatus === "waking")) {
           disarmWakeSpeechRetry();
         }

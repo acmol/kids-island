@@ -2446,7 +2446,7 @@ class VoiceCallClient {
     }
     if (window.__kidsSupaiSdkVoiceOwned && window.__kidsSupaiSdk && typeof window.__kidsSupaiSdk.getState === "function") {
       const sdkState = window.__kidsSupaiSdk.getState();
-      this.applySdkVoiceState(sdkState, { requestedEnabled: !sdkState.voiceExplicitOff });
+      this.applySdkVoiceState(sdkState, { requestedEnabled: readPreference() && !sdkState.voiceExplicitOff });
       return;
     }
     const pol = checkMicPolicy();
@@ -2540,7 +2540,7 @@ class VoiceCallClient {
       || this.status === "audio_suspended"
       || this.status === "slow_connect"
     ) {
-      // 异常降级态下点击顶部按钮：先释放旧连接再用本次用户手势重新建连恢复音频上下文
+    // 降级态点击重连
       if (window.__kidsSupaiSdkVoiceOwned && window.__kidsSupaiSdk) {
         await window.__kidsSupaiSdk.setVoiceEnabled(false);
         return this.setEnabled(true);
@@ -2646,7 +2646,7 @@ class VoiceCallClient {
         analyser.smoothingTimeConstant = 0.55;
         src.connect(analyser);
 
-        // 零回放增益节点拉取采样，用于连上同路 /web/vcall/ws 时发 16kHz PCM16 帧
+        // 16kHz PCM16 零回放采样节点
         const mute = ctx.createGain();
         mute.gain.value = 0;
         if (typeof ctx.createScriptProcessor === "function") {
@@ -2745,7 +2745,7 @@ class VoiceCallClient {
   }
 
   async _tryPlatformVoiceCall(seq) {
-    // 支持测试注入 mock（验证全链路协议），或连接同路平台 #699 开放的同源通话端点
+    // mock 或平台同源通话端点
     const endpoints = (this.config && this.config.endpoints) || {
       info: "/_supai/voice-call/info",
       ticket: "/_supai/voice-call/ticket",
@@ -2888,7 +2888,7 @@ class VoiceCallClient {
         ? window.__kidsSupaiSdk.getState()
         : null;
       if (sdkState) {
-        this.applySdkVoiceState(sdkState, { requestedEnabled: !sdkState.voiceExplicitOff });
+        this.applySdkVoiceState(sdkState, { requestedEnabled: readPreference() && !sdkState.voiceExplicitOff });
       } else {
         this.enabled = false;
         this.status = "standby";
@@ -2929,7 +2929,7 @@ class VoiceCallClient {
           this.applySdkVoiceState(res, { requestedEnabled: true });
         } else {
           const latestSdk = window.__kidsSupaiSdk.getState();
-          this.applySdkVoiceState(latestSdk, { requestedEnabled: !latestSdk.voiceExplicitOff });
+          this.applySdkVoiceState(latestSdk, { requestedEnabled: readPreference() && !latestSdk.voiceExplicitOff });
         }
         return;
       }
@@ -4709,7 +4709,8 @@ class SupaiSdkBridge {
     this._gestureCleanup = null;
     this._taskPollTimer = null;
     this._taskPollStartedAt = 0;
-    this._sessionExplicitOff = false;
+    const initialExplicitOff = isUserExplicitOffPref();
+    this._sessionExplicitOff = initialExplicitOff;
     this._voiceEpoch = 0;
     this._pendingVoiceEpoch = 0;
     this._voiceOpEpoch = 0;
@@ -4738,7 +4739,7 @@ class SupaiSdkBridge {
       voiceDetail: "",
       voiceActive: false,
       voiceMuted: false,
-      voiceExplicitOff: false,
+      voiceExplicitOff: initialExplicitOff,
       voiceAwaitingGesture: false,
       pendingVoiceStart: false,
       voiceMicError: false,
@@ -5319,6 +5320,9 @@ class SupaiSdkBridge {
         if (this.state.voiceState === "off") this.state.voiceState = "listening";
       }
       const userClosedNow = !!(this._sessionExplicitOff || isUserExplicitOffPref());
+      if (userClosedNow && !this.state.voiceActive) {
+        this.state.voiceExplicitOff = true;
+      }
       const taskStillBooting = !!(ownsVoice && !userClosedNow && !this.state.voiceActive && ((this.state.taskState && WAKING_TASK_STATES.has(this.state.taskState)) || (info && info.task_ready === false)));
       this.state.taskWaking = taskStillBooting;
       window.__kidsSupaiSdkVoiceOwned = ownsVoice;
@@ -7680,7 +7684,7 @@ function setupStageAndSubtitles() {
         } else if (state.voiceCall.status === "waking" && !sdkSt.taskWaking && sdkSt.status !== "loading") {
           disarmWakeSpeechRetry();
           const errLike = sdkSt.status === "error" || sdkSt.status === "not_approved" || sdkSt.status === "auth_expired";
-          state.voiceCall.applySdkVoiceState(errLike ? { ...sdkSt, state: "error", voiceState: "error" } : sdkSt, { requestedEnabled: !sdkSt.voiceExplicitOff });
+          state.voiceCall.applySdkVoiceState(errLike ? { ...sdkSt, state: "error", voiceState: "error" } : sdkSt, { requestedEnabled: !isLocalExplicitVoiceOffPref() && !sdkSt.voiceExplicitOff });
         }
       }
       syncAssistantStatus();
@@ -7700,7 +7704,7 @@ function setupStageAndSubtitles() {
       }
       if (state.voiceCall) {
         if (typeof state.voiceCall._stopAudio === "function") state.voiceCall._stopAudio();
-        state.voiceCall.applySdkVoiceState(sdkSt, { requestedEnabled: !sdkSt.voiceExplicitOff });
+        state.voiceCall.applySdkVoiceState(sdkSt, { requestedEnabled: !isLocalExplicitVoiceOffPref() && !sdkSt.voiceExplicitOff });
       }
       if (state.uplinkGate) {
         state.uplinkGate.reconcile("sdk_late_recovered");
@@ -7719,11 +7723,12 @@ function setupStageAndSubtitles() {
       const isDegraded = !isSdkError && !!(vs && (vs.uplinkStalled || vs.audioSuspended || vs.slowConnect));
       const aiSpeaking = !isSdkError && !!(vs && (vs.aiSpeaking || sdkStateName === "speaking"));
       const userSpeaking = !isSdkError && !!(vs && (vs.userSpeaking || sdkStateName === "user_speaking" || sdkStateName === "user-speaking"));
+      const effectiveExplicitOff = !!(vs && vs.explicitOff) || (sdkStateName === "off" && isLocalExplicitVoiceOffPref());
       if (vs && vs.voiceOwned && state.voice) {
         state.voice.state.platformSupported = true;
-        state.voice.state.userDisabled = !!vs.explicitOff;
-        state.voice.state.callActive = !isSdkError && !isDegraded && !!vs.active;
-        state.voice.state.mode = vs.explicitOff
+        state.voice.state.userDisabled = effectiveExplicitOff;
+        state.voice.state.callActive = !isSdkError && !isDegraded && !effectiveExplicitOff && !!vs.active;
+        state.voice.state.mode = effectiveExplicitOff
           ? "user_off"
           : (isSdkError
             ? "voice_error"
@@ -7737,7 +7742,7 @@ function setupStageAndSubtitles() {
       }
       if (vs && (vs.voiceOwned || (state.voiceCall && state.voiceCall.status === "waking")) && state.voiceCall) {
         const prevStatus = state.voiceCall.status;
-        const nextVc = state.voiceCall.applySdkVoiceState(vs, { requestedEnabled: !vs.explicitOff });
+        const nextVc = state.voiceCall.applySdkVoiceState(vs, { requestedEnabled: !effectiveExplicitOff });
         if (nextVc.status === "connected" || (!vs.taskWaking && prevStatus === "waking")) {
           disarmWakeSpeechRetry();
         }

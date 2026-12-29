@@ -61,6 +61,13 @@ KIDS_E2E_BASE_URL=https://<临时站域名> KIDS_SHOTS_DIR=artifacts/testenv \
 
 > **⚠️ 硬红线**：小小AI启蒙岛项目的唯一测试与运行环境为启蒙岛自有永久站 `https://kids-island.tonglu.ai/`（保持 `tier=private` 与 `/data/kids.db` 完好，测好的站点永不删除）。**严禁对启蒙岛项目调用 `acquire_test_env` 或借用同路平台测试环境 `test.simishu.ai`**！完整跨仓语音/唤醒/发布防踩坑规范见 [docs/voice-wakeup-cross-repo-guide.md](voice-wakeup-cross-repo-guide.md)。
 
+## 活体巡检与测试会话物理隔离铁律（目标 #1018 护栏 B）
+
+> **⚠️ 严禁串台干扰用户真机**：2026-12-29 04:31 UTC 线上事故（#1010）系活体巡检复用同账号且未隔离 `client_id` 导致属主手机被强行切屏。所有线上活体巡检、自动化探针与 `*_live.py` / `*_testenv.py` 测试必须严格遵守以下物理隔离铁律（受 `tools/check_voice_wakeup_v6_guardrails.py` V24 与 `tools/probe_session_guard.py` 强制门禁约束）：
+> 1. **独立隔离会话**：巡检必须使用 `tools/probe_session_guard.py` 的 `new_isolated_client_id("patrol")` 与 `new_isolated_client_secret()` 生成专属 `client_id`（必须带 `probe-`/`patrol-`/`test-`/`e2e-` 前缀）与高熵 `client_secret`；
+> 2. **显式定向零广播**：所有发往 `/api/agent/*`、`/api/stage/*`、`/api/profiles/{pid}/bridge/remix`、`/api/courses/dynamic/lessons` 的写请求必须经 `ensure_isolated_stage_payload()` 校验并显式携带本会话 `client_id`（或 `target_client_id`），**严禁省略 `client_id` 触发 `active_client(pid)` 隐式回退命中用户真机**；
+> 3. **碰撞即拒**：巡检前如发现其他活跃客户端，严禁向非本会话 `client_id` 发送任何切屏/互动/改题指令；涉及只读验收时优先走纯只读接口（`/healthz`、`/openapi.json`、`/api/profiles`、`/api/courses`、隔离浏览器 Tab 静态验屏）。
+
 以下 2026-12-16 阶段 2 记录仅作历史归档，**不再适用于启蒙岛日常开发与验收**（禁止按其中步骤调用 `acquire_test_env` 或发布至 `test.simishu.ai`）：
 
 ### [已废弃归档] supai 测试环境（test.simishu.ai）实测步骤（2026-12-16，阶段 2）

@@ -241,6 +241,17 @@
 - **19. 默认开麦 + 进站唤醒 + 静默操作同步 + 主动关麦四态联合契约（`V20`）**：保持默认开启通话双开关与 `/_supai/agent/voice-pref` 残留自愈、手势软拦截 `awaiting_gesture` 无感续连、慢唤醒 `waking` 按钮保护与本地启动提示（就绪瞬间 `interruptLocalSpeech` 防叠音）、日常操作静默同步（`notifyAgent:false` / `silent:true` / `allow_silence:true` / `force_speech:false`，仅显式「听提示」走 `user_help_hint` 唤醒）及主动关麦 `_canOutboundToAgent()` 严格零外发。
 - **20. 四维资源预算硬门禁与 15 懒加载模块防回流契约（`V21`、`V22`；`#1002` 收紧锁定）**：`tools/check_voice_wakeup_v5_guardrails.py` 纳入 `.github/workflows/backend-tests.yml` 强制运行，并经 `#1002` 治理将健康硬上限收紧锁定为 `system_prompt`（健康硬上限 **3400** / 预警 **3250** / 平台硬配额 4000，留 ≥ 600 字余量）、`state_summary_hint`（硬 500 / 预警 460）、`api[]`（健康硬上限 **17** / 预警 **17** / 平台硬配额 20，留 ≥ 3 槽余量，且严禁已兼容合并的 `navigate_lesson`/`push_stage_command`/`get_knowledge_catalog`/`get_agent_screenshot` 回流）与首屏静态壳（硬 154 KB / 预警 148 KB，含全部 15 个按需懒加载模块防静态 import 回流），同步接入 `tools/build_site_zip.py` 发布清单强校验。
 
+---
+
+## 十二、六期深度复盘（#1018）：为何 #999 后 5.5 小时即爆发 #1010、人工审计为何 3 轮仍漏路由，与 AST/隔离/E2E 防线（V23~V26）
+
+> **触发背景**：五期反思 `#999`（2026-12-28 22:53Z 完成，规则 `V18~V22`）仅过去 **5.5 小时**，2026-12-29 04:29–04:34 UTC 即爆发严重体验事故 **#1010**（属主关闭语音通话正常游玩时，被活体巡检 Task #2963 复用同账号触发的舞台指令跨端串台强行切屏），近 14 天 `voice_site_wakeup` 域累计故障达到 **10 次**。更警醒的是，`#1010` 修复历经 **3 轮（PR #94 → #97/#98 → #99）** 才堵齐 `/api/agent/stage/interact`、`/api/stage/navigate`、`/api/stage/command`、`child.speak`→`signal()` 与 `restoreStageState()`，而在六期 `#1018` 引入后端全仓 AST 路由调用图扫描的**第 1 秒**，又立即捕获了第 4 处漏网路由：`POST /api/profiles/{pid}/bridge/remix`（直接调用 `build_remix_commands` + `emit` 却未接入 `_guard_agent_stage_switch_voice_on`）！同时 `frontend_tests/test_game_finish_notify_e2e.py:495` 与 `test_math_lab_g35_e2e.py` 的固定短等待竞态导致 `master` 近 5 次 push 中 3 次 E2E 假红。
+
+### 12.1 六期新增永久防复发契约（第 21～23 条，守卫 `V23~V26`）
+- **21. 舞台状态写入与消费入口全仓 AST 强登记契约（`V23`，护栏 A）**：严禁再靠人工列审计矩阵排查舞台入口。`tools/check_voice_wakeup_v6_guardrails.py` 通过 Python AST 解析 `backend/app/main.py` 全部 FastAPI 路由与调用图（直接及间接 helper 调用），任何触及 `emit` / `hub.publish` / `parse_command` / `build_remix_commands` / `lesson_command` / `signal` / `stage.show` / `stage.interact` / `stage_by_client` 的路由必须全部登记分类：① 切屏/交互路由（含本次顺手封堵的 `POST /api/profiles/{pid}/bridge/remix`）必须调用 `_guard_agent_stage_switch_voice_on` + `_validate_optional_client_id`；② 本地直写路由（`/api/stage/navigate`、`/api/stage/command`）必须校验每 Tab `client_secret`；③ 非切屏受控路由严禁函数体出现 `stage.show` / `stage.interact`；④ 前端全仓 `localUserInitiated: true` 仅限 `frontend/app.js` `navigateToLesson()` 唯一一处，`restoreStageState()` 严禁绕过 `applyCommand()` 门禁。任何未登记新入口或删除门禁的行为在 `pytest` 与 CI `backend-tests.yml` 直接红灯阻断。
+- **22. 活体巡检与测试会话物理隔离防串台契约（`V24`，护栏 B）**：所有线上活体巡检、探针与 `*_live.py`/`*_testenv.py` 脚本必须遵循 `tools/probe_session_guard.py` 隔离原语：使用带隔离前缀（`probe-`/`patrol-`/`test-`/`e2e-`）的独立 `client_id` 与高熵 `client_secret`，发往舞台/代理写接口前必须经 `ensure_isolated_stage_payload()` 校验显式定向且绝不碰撞其他在线活跃端，严禁无定向广播或回退命中用户真机导致跨端串台。
+- **23. 全仓 E2E 脆弱固定短等待治理与防新增 AST 契约（`V25`、`V26`，护栏 C）**：统一由 `frontend_tests/conftest.py` 提供 `wait_eval()` / `wait_until()` 确定性条件轮询辅助；`tools/e2e_wait_guard_baseline.json` 按文件锁定全仓未标注 `wait_for_timeout` / `time.sleep` / `asyncio.sleep` 基线上限（只减不增），任何新增 E2E 测试文件未标注固定等待上限严格为 **0**（负向防误触发观察窗口必须显式标注 `# negative-window:`，模拟延迟标注 `# mock-delay:`）；CI `backend-tests.yml` 强制运行 `python tools/check_voice_wakeup_v6_guardrails.py`（`V23~V26`）。
+
 
 
 

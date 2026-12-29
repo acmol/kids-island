@@ -261,12 +261,14 @@ def test_builtin_game_finish_notifies_assistant_once_and_dedupes(notify_server, 
         open_lesson(page, "island-count", '[data-testid="stage-iframe"]')
         frame = active_frame(page, '[data-testid="choice-5"]')
         # 目标 #917：语音在线切关会静默字幕并推送【切换关卡】建议话术（可沉默），但游戏结束通知严格为 0
+        # negative-window: 确认切关后 200ms 内不会误发【游戏结束】通知
         page.wait_for_timeout(200)
         assert page.evaluate("window.__sdkNotifyPushes.filter(p => p.summary.includes('【游戏结束】')).length") == 0
 
         # 游玩中途点错一次：严禁主动通知助手（克制推送原则，通知总数不得增加）
         pushes_before_wrong = page.evaluate("window.__sdkNotifyPushes.length")
         frame.locator('[data-testid="choice-4"]').click()
+        # negative-window: 确认答错后 350ms 内不会主动外发通知
         page.wait_for_timeout(350)
         assert page.evaluate("window.__sdkNotifyPushes.length") == pushes_before_wrong
 
@@ -300,6 +302,7 @@ def test_builtin_game_finish_notifies_assistant_once_and_dedupes(notify_server, 
               window.StageBridge.emit("lesson.result", { score: 82, attempts: 2, wrong_count: 1, duration_sec: 5 });
             }"""
         )
+        # negative-window: 确认重复 lesson.result 在 400ms 窗口内被幂等拦截，不再新增通知
         page.wait_for_timeout(400)
         assert page.evaluate("window.__sdkNotifyPushes.filter(p => p.summary.includes('【游戏结束】')).length") == 1
         gf_state = get_state(page)["gameFinish"]
@@ -362,6 +365,7 @@ def test_html_sandbox_postmessage_protocol_and_security_guards(notify_server, br
               document.querySelector('[data-testid="bear-3"]').click();
             }"""
         )
+        # negative-window: 确认 3 次 game_progress 在 350ms 窗口内绝不触发 notifyAgent=true
         page.wait_for_timeout(350)
         assert page.evaluate("window.__sdkNotifyPushes.length") == 0
         gf_mid = get_state(page)["gameFinish"]
@@ -393,10 +397,18 @@ def test_html_sandbox_postmessage_protocol_and_security_guards(notify_server, br
         assert fin0["run_id"] == "bear-1"
         assert fin0["correct_count"] == 3 and fin0["total_count"] == 3
 
-        # 等待防抖静默同步后，核对后端 /api/agent/state 也已更新 last_game_finish
-        page.wait_for_timeout(450)
-        ag_st = api_fetch(page, "GET", f"/api/agent/state?profile_id={pid}")
-        assert ag_st["status"] == 200
+        # 确定性轮询等待防抖静默同步落库后端 /api/agent/state（替代脆弱固定 450ms 等待）
+        deadline_sync = time.time() + 6.0
+        ag_st = None
+        while time.time() < deadline_sync:
+            ag_st = api_fetch(page, "GET", f"/api/agent/state?profile_id={pid}")
+            if (
+                ag_st["status"] == 200
+                and ((ag_st["data"].get("frontend_snapshot") or {}).get("last_game_finish") or {}).get("game_name") == "小熊森林数数"
+            ):
+                break
+            page.wait_for_timeout(100)
+        assert ag_st is not None and ag_st["status"] == 200
         assert ag_st["data"]["frontend_snapshot"]["last_game_finish"]["game_name"] == "小熊森林数数"
 
         # 4. 安全边界负向验证（全部必须被拦截，notifyAgent 推送次数保持严格为 1）
@@ -519,6 +531,7 @@ def test_html_sandbox_postmessage_protocol_and_security_guards(notify_server, br
         honey_frame.locator('[data-testid="finish-honey"]').click()
         honey_frame.locator('[data-testid="finish-honey"]').click()
         wait_eval(page, f"window.__sdkNotifyPushes.length === {notify_count_pre_honey + 1}", 6000)
+        # negative-window: 确认连点两次完成按钮后 300ms 内不会产生第 2 条重复推送
         page.wait_for_timeout(300)
         assert page.evaluate("window.__sdkNotifyPushes.length") == notify_count_pre_honey + 1
         last_push = page.evaluate("window.__sdkNotifyPushes[window.__sdkNotifyPushes.length - 1]")

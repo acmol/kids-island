@@ -132,7 +132,10 @@ def _complete_w08_classify(page) -> None:
             timeout=9000,
         )
 
-    page.wait_for_timeout(450)
+    fr.wait_for_function(
+        "() => { const t = (document.body && document.body.innerText) || ''; return t.includes('你是小 AI 的好老师') || t.includes('小 AI'); }",
+        timeout=8000,
+    )
     done_text = fr.locator("body").inner_text()
     assert "你是小 AI 的好老师" in done_text or "小 AI" in done_text, f"未进入 w08 结算态: {done_text[:200]}"
 

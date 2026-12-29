@@ -210,7 +210,10 @@ def test_w08_classify_lab_tainted_by_eval_shows_3_choices_and_syncs_voice_state(
             nav = page.evaluate("() => window.__kidsIsland.navigateLocal({ pack_id: 'age-4-5', lesson_id: 'w08-coding-classify' })")
             assert nav["status"] == 200, nav
             page.wait_for_selector('iframe[data-testid="stage-iframe"]', timeout=10000)
-            page.wait_for_timeout(400)
+            page.wait_for_function(
+                "() => { const st = window.__kidsIsland.getState(); return st.currentLesson && st.currentLesson.id === 'w08-coding-classify'; }",
+                timeout=10000,
+            )
 
             # 复现 23:18 现场条件：助手先调用一次写操作 frontend_eval 导致本局 tainted_by_ai=true
             ev = api_fetch(page, "POST", "/api/agent/frontend/eval", {
@@ -275,11 +278,17 @@ def test_w09_coding_loop_after_agent_navigate_from_tainted_w08_and_html_sandbox_
         # 1. 打开 w08 并调用 frontend_eval 标污
         page.evaluate("() => window.__kidsIsland.navigateLocal({ pack_id: 'age-4-5', lesson_id: 'w08-coding-classify' })")
         page.wait_for_selector('iframe[data-testid="stage-iframe"]', timeout=10000)
-        page.wait_for_timeout(400)
+        page.wait_for_function(
+            "() => { const st = window.__kidsIsland.getState(); return st.currentLesson && st.currentLesson.id === 'w08-coding-classify'; }",
+            timeout=10000,
+        )
         api_fetch(page, "POST", "/api/agent/frontend/eval", {
             "profile_id": pid, "code": "window.__g988_taint = 1; return 1;", "wait_ms": 800,
         })
-        page.wait_for_timeout(400)
+        page.wait_for_function(
+            "() => { const gs = window.__kidsIsland.getState().gameSession; return !!(gs && gs.jsInjected === true); }",
+            timeout=8000,
+        )
         assert get_state(page)["gameSession"]["jsInjected"] is True
 
         # 2. 语音助手通过 /api/agent/navigate 切入 w09-coding-loop（不刷新页面！）
@@ -288,10 +297,9 @@ def test_w09_coding_loop_after_agent_navigate_from_tainted_w08_and_html_sandbox_
         })
         assert nav_w09["status"] == 200, nav_w09
         page.wait_for_function(
-            "() => { const st = window.__kidsIsland.getState(); return st.currentLesson && st.currentLesson.id === 'w09-coding-loop'; }",
+            "() => { const st = window.__kidsIsland.getState(); return st.currentLesson && st.currentLesson.id === 'w09-coding-loop' && st.gameSession && st.gameSession.taintedByAi === false && st.gameSession.jsInjected === false; }",
             timeout=12000,
         )
-        page.wait_for_timeout(500)
         # 核心断言：切关后 gameSession 必须干净重置，绝不泄漏 w08 的污点！
         gs_w09 = get_state(page)["gameSession"]
         assert gs_w09["taintedByAi"] is False and gs_w09["jsInjected"] is False, gs_w09

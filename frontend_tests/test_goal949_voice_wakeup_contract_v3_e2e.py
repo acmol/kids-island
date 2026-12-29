@@ -308,7 +308,10 @@ def test_goal949_uplink_gate_watchdog_and_midcall_degraded_dual_viewport(
             })();"""
         )
         goto_ready(page, g949_env["base_url"])
-        page.wait_for_timeout(350)
+        page.wait_for_function(
+            "() => { const b = document.getElementById('btn-call'); return b && b.dataset.callStatus === 'connected'; }",
+            timeout=6000,
+        )
 
         # 阶段 1：正常通话态，顶栏应为绿灯 connected
         st_ok = page.evaluate(
@@ -354,7 +357,10 @@ def test_goal949_uplink_gate_watchdog_and_midcall_degraded_dual_viewport(
               window.__g949SdkCtrl.diag.engine.ctxState = 'suspended';
             }"""
         )
-        page.wait_for_timeout(300)
+        page.wait_for_function(
+            "() => { const b = document.getElementById('btn-call'); return b && b.dataset.callStatus === 'audio_suspended'; }",
+            timeout=6000,
+        )
         st_susp = page.evaluate(
             """() => {
               const btn = document.getElementById('btn-call');
@@ -384,7 +390,10 @@ def test_goal949_uplink_gate_watchdog_and_midcall_degraded_dual_viewport(
               window.__g949SdkCtrl.diag.engine.uplinkFrames += 10;
             }"""
         )
-        page.wait_for_timeout(300)
+        page.wait_for_function(
+            "() => { const b = document.getElementById('btn-call'); return b && b.dataset.callStatus === 'connected'; }",
+            timeout=6000,
+        )
         st_rec = page.evaluate(
             """() => {
               const btn = document.getElementById('btn-call');

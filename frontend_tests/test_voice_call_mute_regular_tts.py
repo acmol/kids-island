@@ -453,12 +453,7 @@ def test_speak_quest_demo_button_speaks_target_and_ducks_mic_in_voice_call(voice
         pid = get_state(page)["profileId"]
         page.evaluate("window.__ttsAudit.speaks.length = 0; window.__sdkTest.muteHistory = [];")
 
-        nav = api_fetch(
-            page,
-            "POST",
-            "/api/stage/navigate",
-            {"profile_id": pid, "lesson_id": "speak-word-04", "pack_id": "island"},
-        )
+        nav = page.evaluate("() => window.__kidsIsland.navigateLocal({ pack_id: 'island', lesson_id: 'speak-word-04' })")
         assert nav["status"] == 200
         frame = active_frame(page, '[data-testid="speak-quest"]', timeout_ms=8000)
 

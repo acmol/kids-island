@@ -74,7 +74,7 @@ function syncLessonMetaFromResponse(state, applyCommand, setGameSessionState, re
   }
   const evId = Array.isArray(resp.event_ids) && resp.event_ids.length ? resp.event_ids[0] : null;
   if (cmd && cmd.op === "stage.show") {
-    applyCommand(cmd, evId, meta);
+    applyCommand(cmd, evId, meta, state.clientId || null);
   }
   return meta;
 }
@@ -94,6 +94,7 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
     restartCleanChallenge,
     showWelcomeCompanion,
     openLessonDrawer,
+    isVoiceSwitchBlocked,
   } = ctx;
   if (!state || !state.profile) return { ok: false, error: "profile_not_ready" };
   const p = params && typeof params === "object" ? params : {};
@@ -182,7 +183,7 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
           if (s && s.session_id) state.gameSession.sessionId = s.session_id;
         }).catch(() => {});
       }
-      applyCommand(p, null, null);
+      applyCommand(p, null, null, cid);
       return { ok: true, applied: p.op };
     }
     try {
@@ -207,6 +208,7 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
       restartCleanChallenge,
       showWelcomeCompanion,
       openLessonDrawer,
+      isVoiceSwitchBlocked,
     });
   }
   if (name === "get_stage_actions") {

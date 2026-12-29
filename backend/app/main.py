@@ -628,6 +628,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 detail={"error": "invalid_client_id", "message": str(e)},
             ) from e
 
+    def _read_client_secret(request: Request) -> str | None:
+        raw = request.headers.get("x-kids-client-secret")
+        return raw.strip() if raw and raw.strip() else None
+
     def _guard_agent_stage_switch_voice_on(pid: int, target_cid: str | None, *, now_ts: float, action: str) -> None:
         """目标 #1010 硬门禁：目标端明确处于关闭语音通话态时，严禁远端 Agent 主动切走玩家当前关卡。"""
         if app.state.state_bridge.is_voice_explicitly_off(pid, client_id=target_cid, now=now_ts, strict_explicit=True):
@@ -2001,6 +2005,29 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         quest_meta: dict[str, Any] | None = None
         today_s, now_s = day_now()
         now_ts = app.state.clock().timestamp()
+        req_secret = _read_client_secret(request)
+        verified_local = False
+        if nav_cid:
+            has_bound, matched = app.state.state_bridge.verify_client_secret(body.profile_id, nav_cid, req_secret)
+            if _nav_source == "user_nav" and has_bound and not matched:
+                log.warning(
+                    "stage.navigate.blocked_remote_forged profile=%s target_client_id=%s",
+                    body.profile_id,
+                    nav_cid,
+                )
+                raise HTTPException(
+                    409,
+                    detail={
+                        "error": "remote_stage_navigate_blocked",
+                        "message": "检测到非本机标签页通过 /api/stage/navigate 尝试远程切关，已拦截",
+                        "target_client_id": nav_cid,
+                    },
+                )
+            if matched:
+                verified_local = True
+            elif _nav_source == "user_nav" and req_secret:
+                app.state.state_bridge.bind_client_secret(body.profile_id, nav_cid, req_secret, now=now_ts)
+                verified_local = True
         if nav_cid and (body.voice_active is not None or body.voice_explicit_off is not None):
             app.state.state_bridge.record_client_voice(
                 body.profile_id,
@@ -2091,11 +2118,14 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 warnings.append(f"模板 {les.template} 尚未提供")
         else:
             cmds = [{"op": "stage.show", "kind": "companion", "scene": body.scene or "default"}]
-        ids = emit(body.profile_id, cmds, target_client_id=nav_cid, source=_nav_source)
+        eff_source = _nav_source
+        if _nav_source == "user_nav":
+            eff_source = "local_nav" if (nav_cid and verified_local) else "remote_nav"
+        ids = emit(body.profile_id, cmds, target_client_id=nav_cid, source=eff_source)
         log.info(
             "stage.navigate profile=%s source=%s target_client_id=%s lesson_id=%s scene=%s",
             body.profile_id,
-            _nav_source,
+            eff_source,
             nav_cid,
             body.lesson_id,
             body.scene,
@@ -2240,6 +2270,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 recent_actions=body.recent_actions,
                 now=now_ts,
             )
+            app.state.state_bridge.bind_client_secret(pid, body.client_id, _read_client_secret(request), now=now_ts)
         except ValueError as e:
             raise HTTPException(422, str(e))
         # 静默通知 AI 适配层更新上下文，silent=True 保证不返回任何打断指令
@@ -3071,7 +3102,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         now_ts = app.state.clock().timestamp()
         req_cid = _validate_optional_client_id(body.target_client_id)
         target_cid = req_cid or app.state.state_bridge.active_client(pid, now=now_ts)
-        if any(cmd.get("op") == "stage.show" for cmd in validated):
+        if any(cmd.get("op") in ("stage.show", "stage.interact") for cmd in validated):
             _guard_agent_stage_switch_voice_on(pid, target_cid, now_ts=now_ts, action="agent_command")
         _, now_s = day_now()
         for cmd in validated:
@@ -3536,9 +3567,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 },
             )
         now_ts = app.state.clock().timestamp()
+        req_cid = _validate_optional_client_id(body.client_id)
         req_id = app.state.bridge.new_request_id("act")
-        routing = _resolve_eval_target(pid, body.client_id, now_ts)
+        routing = _resolve_eval_target(pid, req_cid, now_ts)
         target = routing["target_client_id"]
+        _guard_agent_stage_switch_voice_on(pid, target, now_ts=now_ts, action="agent_stage_interact")
         cmd: dict[str, Any] = {
             "op": "stage.interact",
             "request_id": req_id,
@@ -3548,7 +3581,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             **({"index": body.index} if body.index is not None else {}),
             **({"target_client_id": target} if target else {}),
         }
-        ev = app.state.hub.publish(pid, parse_command(cmd, settings.max_html_bytes), target_client_id=target)
+        ev = app.state.hub.publish(pid, parse_command(cmd, settings.max_html_bytes), target_client_id=target, source="agent_interact")
         rec = app.state.bridge.register_interact(
             pid,
             req_id,
@@ -3699,14 +3732,13 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         own_profile(conn, owner, pid)
         cid = _validate_optional_client_id(client_id)
         single = app.state.state_bridge.alive_client_count(pid, now=app.state.clock().timestamp()) <= 1
-        return app.state.hub.state(pid, client_id=cid, allow_untargeted_stage=single, allow_untargeted_subtitle=single)
+        return app.state.hub.state(pid, client_id=cid, allow_untargeted_subtitle=single)
 
     @app.get("/api/profiles/{pid}/stage/events", tags=["stage"])
     def stage_events(pid: int, owner: Owner, conn: Db, after: int = Query(0, ge=0), client_id: str | None = Query(default=None)):
         own_profile(conn, owner, pid)
         cid = _validate_optional_client_id(client_id)
-        allow_untargeted = app.state.state_bridge.alive_client_count(pid, now=app.state.clock().timestamp()) <= 1
-        return {"events": app.state.hub.since(pid, after, client_id=cid, allow_untargeted_show=allow_untargeted)}
+        return {"events": app.state.hub.since(pid, after, client_id=cid)}
 
     # ---- Agent 前端状态感知、按需截图、沙箱 JS 注入与常开通话配置 ----
     tts_cache_lock = threading.Lock()
@@ -4043,21 +4075,14 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             payload["_event_ts"] = ev["ts"]
             return f"id: {ev['id']}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
-        def _allow_untargeted() -> bool:
-            return app.state.state_bridge.alive_client_count(pid, now=app.state.clock().timestamp()) <= 1
-
         async def gen():
             sub = hub.subscribe(pid)
             sent, last = 0, after
             try:
                 yield "retry: 3000\n: connected\n\n"
-                initial_evs = (
-                    hub.since(pid, after, client_id=cid, allow_untargeted_show=_allow_untargeted())
-                    if cid
-                    else hub.since(pid, after)
-                )
+                initial_evs = hub.since(pid, after, client_id=cid) if cid else hub.since(pid, after)
                 for ev in initial_evs:
-                    if not hub.event_visible_to(ev, cid, allow_untargeted_show=_allow_untargeted()):
+                    if not hub.event_visible_to(ev, cid):
                         last = ev["id"]
                         continue
                     last = ev["id"]
@@ -4073,7 +4098,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                         continue
                     if ev["id"] <= last:
                         continue
-                    if not hub.event_visible_to(ev, cid, allow_untargeted_show=_allow_untargeted()):
+                    if not hub.event_visible_to(ev, cid):
                         last = ev["id"]
                         continue
                     last = ev["id"]

@@ -180,7 +180,7 @@ def test_goal714_full_e2e_safety_valve_dual_ack_and_parent_dashboard(server_714,
 
         # 3. 平台 #716 通用事件 supai:agent-js-injected -> 默认清 0 + 显式 keep_score=x + JS 专属 ack
         old_token2 = get_state(page)["stage"]["token"]
-        nav2 = api_fetch(page, "POST", "/api/stage/navigate", {"profile_id": pid, "lesson_id": "island-count"})
+        nav2 = page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'island-count' })")
         assert nav2["status"] == 200
         wait_eval(page, f"window.__kidsIsland.getState().stage.token > {old_token2}", 8000)
         frame_js = active_frame(page, '[data-testid="choice-5"]', timeout_ms=10000)

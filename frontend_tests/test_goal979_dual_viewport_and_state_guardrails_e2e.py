@@ -211,12 +211,7 @@ def _install_sdk_probe_979(page, *, init_off: bool = True, async_connect_ms: int
 
 def _navigate_to_lesson(page, pid: str, pack_id: str, lesson_id: str, expected_tpl: str):
     prev_tok = page.evaluate("() => document.getElementById('stage-view')?.dataset?.stageToken || ''")
-    nav = api_fetch(
-        page,
-        "POST",
-        "/api/stage/navigate",
-        {"profile_id": pid, "pack_id": pack_id, "lesson_id": lesson_id, "voice_active": False},
-    )
+    nav = page.evaluate("([pk, lid]) => window.__kidsIsland.navigateLocal({ pack_id: pk, lesson_id: lid })", [pack_id, lesson_id])
     assert nav["status"] == 200, f"navigate failed for {pack_id}/{lesson_id}: {nav}"
     page.wait_for_function(
         """([tok, tpl]) => {

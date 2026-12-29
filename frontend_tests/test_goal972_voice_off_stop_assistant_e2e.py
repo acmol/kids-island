@@ -226,12 +226,7 @@ def test_goal972_voice_off_stops_all_assistant_messages_and_restores_auto_voice(
 
         pid = st1["profileId"]
         # 1a. 选课切关 -> 触发原有自动语音播报与字幕显示
-        r_nav = api_fetch(
-            page,
-            "POST",
-            "/api/stage/navigate",
-            {"profile_id": pid, "lesson_id": "w01-coding-maze", "voice_active": False},
-        )
+        r_nav = page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'w01-coding-maze' })")
         assert r_nav["status"] == 200
         _wait_eval(
             page,
@@ -334,12 +329,7 @@ def test_goal972_voice_off_stops_all_assistant_messages_and_restores_auto_voice(
         page.evaluate("() => { window.__probe972.resetCounts(); window.__probe972.speaks.length = 0; }")
         network_agent_posts.clear()
 
-        r_nav2 = api_fetch(
-            page,
-            "POST",
-            "/api/stage/navigate",
-            {"profile_id": pid, "lesson_id": "w01-math-count", "voice_active": False},
-        )
+        r_nav2 = page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'w01-math-count' })")
         assert r_nav2["status"] == 200
         _wait_eval(page, "window.__probe972.speaks.length >= 1", 6000)
 

@@ -20,7 +20,7 @@ function fallbackCompactSnap(raw) {
 }
 
 const CONNECTED_VOICE_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
-const STAGE_SWITCH_SDK_ACTIONS = new Set(["open_lesson", "open_level", "navigate_stage", "remix_lesson", "add_level"]);
+const STAGE_SWITCH_SDK_ACTIONS = new Set(["open_lesson", "open_level", "navigate_stage", "remix_lesson", "add_level", "click_stage_action", "voice_interact"]);
 const WAKING_TASK_STATES = new Set(["stop", "stopped", "starting", "creating", "pending", "queued", "waking"]);
 const GESTURE_VOICE_STATES = new Set(["awaiting_gesture", "needs_gesture"]);
 export const DEFAULT_SDK_SCRIPT_TIMEOUT_MS = 25000;
@@ -1144,7 +1144,7 @@ export class SupaiSdkBridge {
 
   async _runAction(name, params) {
     const p = params || {};
-    const sw = STAGE_SWITCH_SDK_ACTIONS.has(name) || (name === "stage_command" && (p.op === "stage.show" || (Array.isArray(p.commands) && p.commands.some((c) => c && c.op === "stage.show"))));
+    const sw = STAGE_SWITCH_SDK_ACTIONS.has(name) || (name === "stage_command" && (p.op === "stage.show" || p.op === "stage.interact" || (Array.isArray(p.commands) && p.commands.some((c) => c && (c.op === "stage.show" || c.op === "stage.interact")))));
     const blk = sw && this._blockIfVoiceOff();
     if (blk) return blk;
     this.state.actionCount += 1;

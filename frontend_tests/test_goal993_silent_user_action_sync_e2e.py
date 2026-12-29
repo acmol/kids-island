@@ -213,7 +213,7 @@ def test_goal993_silent_action_sync_help_hint_and_voice_off_guard(
 
         # 切入 w01-coding-maze 并在沙箱 iframe 内点击真实积木按钮（避开 voice-cue 主动朗读胶囊）
         assert page.evaluate("() => window.__probe993.speaks.length") == 0
-        r_nav = api_fetch(page, "POST", "/api/stage/navigate", {"profile_id": pid, "lesson_id": "w01-coding-maze"})
+        r_nav = page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'w01-coding-maze' })")
         assert r_nav["status"] == 200
         _wait_eval(page, "window.__kidsIsland.getState().currentLesson && window.__kidsIsland.getState().currentLesson.id === 'w01-coding-maze'", 8000)
         frame = page.frame_locator('iframe[data-testid="stage-iframe"]')
@@ -289,7 +289,7 @@ def test_goal993_silent_action_sync_help_hint_and_voice_off_guard(
         # 3. 实玩线索：「听提示」按钮高语义求助直推（hanzi-blocks-radicals）
         # ------------------------------------------------------------------
         page.evaluate("() => window.__probe993.reset()")
-        r_hanzi = api_fetch(page, "POST", "/api/stage/navigate", {"profile_id": pid, "lesson_id": "hanzi-blocks-radicals"})
+        r_hanzi = page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'hanzi-blocks-radicals' })")
         assert r_hanzi["status"] == 200
         _wait_eval(page, "window.__kidsIsland.getState().currentLesson && window.__kidsIsland.getState().currentLesson.id === 'hanzi-blocks-radicals'", 8000)
         hear_btn = page.frame_locator('iframe[data-testid="stage-iframe"]').locator('button[aria-label="听提示"]').first

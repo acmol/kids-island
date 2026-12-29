@@ -271,12 +271,7 @@ def test_goal977_p2_2_and_p2_4_science_lab_zero_overlap_and_home_entry(
         pid = get_state(page)["profileId"]
 
         # 进入 age-4-5 / w01-science-lab（刷牙大作战）
-        nav = api_fetch(
-            page,
-            "POST",
-            "/api/stage/navigate",
-            {"profile_id": pid, "pack_id": "age-4-5", "lesson_id": "w01-science-lab", "voice_active": False},
-        )
+        nav = page.evaluate("() => window.__kidsIsland.navigateLocal({ pack_id: 'age-4-5', lesson_id: 'w01-science-lab' })")
         assert nav["status"] == 200
         page.wait_for_selector("iframe.stage-frame", timeout=10000)
         _wait_eval(page, "document.getElementById('stage-view')?.dataset.stageKind === 'template'", 8000)

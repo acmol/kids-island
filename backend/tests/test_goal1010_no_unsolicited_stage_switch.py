@@ -360,6 +360,35 @@ def test_g2_remote_stage_navigate_cannot_bypass_isolation_or_voice_off_even_sing
     )
     assert r_legit.status_code == 200
 
+    # 代理剥离自定义 X-* 头兼容校验：仅靠 JSON 请求体 client_secret（无 X-Kids-Client-Secret 头）同样绑定并拦伪造且绝不回显密钥
+    sec_proxy = "sec-proxy-body-9988"
+    assert c.post(
+        f"/api/profiles/{pid}/bridge/sync",
+        json={
+            "client_id": "tab-g2-proxy",
+            "client_secret": sec_proxy,
+            "visibility": "visible",
+            "voice_active": False,
+            "voice_explicit_off": True,
+            "snapshot": {"stage_kind": "template", "lesson_id": "w01-coding-maze"},
+        },
+        headers=alice,
+    ).status_code == 200
+    st_bridge_txt = c.get(f"/api/profiles/{pid}/bridge/status", headers=alice).text
+    assert sec_proxy not in st_bridge_txt, "bridge/status 严禁回显 client_secret"
+    r_proxy_forged = c.post(
+        "/api/stage/navigate",
+        json={"profile_id": pid, "lesson_id": "w08-coding-classify", "client_id": "tab-g2-proxy"},
+        headers=alice,
+    )
+    assert r_proxy_forged.status_code == 409 and r_proxy_forged.json()["detail"]["error"] == "remote_stage_navigate_blocked"
+    r_proxy_legit = c.post(
+        "/api/stage/navigate",
+        json={"profile_id": pid, "lesson_id": "w08-coding-classify", "client_id": "tab-g2-proxy", "client_secret": sec_proxy},
+        headers=alice,
+    )
+    assert r_proxy_legit.status_code == 200 and sec_proxy not in r_proxy_legit.text
+
 
 def test_static_guard_no_unsolicited_auto_switch_across_full_repo():
     """永久静态防复发门禁：锁定全仓零自动换关/零跨端裸广播/零关语音被动切屏（含 interact/shell:home/user_nav）/提示词预算达标。"""

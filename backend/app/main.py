@@ -127,6 +127,7 @@ class Navigate(BaseModel):
     pack_id: str | None = None
     scene: str | None = None  # 无 lesson_id 时回到伙伴态
     client_id: str | None = None
+    client_secret: str | None = Field(default=None, max_length=128)
     voice_active: bool | None = None
     voice_explicit_off: bool | None = None
     quest_slot: int | None = Field(default=None, ge=0, le=2)
@@ -162,6 +163,7 @@ class TtsRequest(BaseModel):
 
 class BridgeSyncBody(BaseModel):
     client_id: str = Field(min_length=4, max_length=64)
+    client_secret: str | None = Field(default=None, max_length=128)
     visibility: Literal["visible", "hidden"] = "visible"
     voice_active: bool | None = None
     voice_explicit_off: bool | None = None
@@ -628,8 +630,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 detail={"error": "invalid_client_id", "message": str(e)},
             ) from e
 
-    def _read_client_secret(request: Request) -> str | None:
-        raw = request.headers.get("x-kids-client-secret")
+    def _read_client_secret(request: Request, body_secret: str | None = None) -> str | None:
+        raw = body_secret if (isinstance(body_secret, str) and body_secret.strip()) else request.headers.get("x-kids-client-secret")
         return raw.strip() if raw and raw.strip() else None
 
     def _guard_agent_stage_switch_voice_on(pid: int, target_cid: str | None, *, now_ts: float, action: str) -> None:
@@ -2005,7 +2007,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         quest_meta: dict[str, Any] | None = None
         today_s, now_s = day_now()
         now_ts = app.state.clock().timestamp()
-        req_secret = _read_client_secret(request)
+        req_secret = _read_client_secret(request, body.client_secret)
         verified_local = False
         if nav_cid:
             has_bound, matched = app.state.state_bridge.verify_client_secret(body.profile_id, nav_cid, req_secret)
@@ -2270,7 +2272,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 recent_actions=body.recent_actions,
                 now=now_ts,
             )
-            app.state.state_bridge.bind_client_secret(pid, body.client_id, _read_client_secret(request), now=now_ts)
+            app.state.state_bridge.bind_client_secret(
+                pid, body.client_id, _read_client_secret(request, body.client_secret), now=now_ts
+            )
         except ValueError as e:
             raise HTTPException(422, str(e))
         # 静默通知 AI 适配层更新上下文，silent=True 保证不返回任何打断指令

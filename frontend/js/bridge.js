@@ -214,6 +214,7 @@ export class StateBridgeClient {
     this._syncInFlight = true;
     const payload = {
       client_id: this.clientId,
+      client_secret: this.clientSecret || undefined,
       visibility,
       voice_active: voiceActive,
       voice_explicit_off: voiceExplicitOff,

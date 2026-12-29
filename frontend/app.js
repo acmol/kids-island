@@ -1870,6 +1870,7 @@ function syncHomeToServer() {
   return state.api.post("/api/stage/navigate", {
     profile_id: state.profile.id, scene: "island",
     client_id: state.bridge ? state.bridge.getClientId() : state.clientId,
+    client_secret: state.clientSecret,
     voice_active: isVoiceCallSuppressing(),
     voice_explicit_off: isVoiceCallExplicitlyOff(),
   }, { "X-Kids-Client-Secret": state.clientSecret }).then((r) => { if (r && Array.isArray(r.event_ids)) r.event_ids.forEach((id) => state.processedIds.add(id)); return r; }).catch(() => null);
@@ -2867,6 +2868,7 @@ async function navigateToLesson(lesson, navOpts = {}) {
       lesson_id: lesson.id,
       pack_id: reqPackId,
       client_id: state.bridge ? state.bridge.getClientId() : state.clientId,
+      client_secret: state.clientSecret,
       voice_active: isVoiceCallSuppressing(),
       voice_explicit_off: isVoiceCallExplicitlyOff(),
     };

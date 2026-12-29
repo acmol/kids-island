@@ -65,6 +65,7 @@ def verify_zip_bundle(zip_path: Path) -> dict[str, Any]:
             x.get("scope") for x in (manifest.get("platform_scopes") or []) if isinstance(x, dict)
         ],
         "api_count": len(manifest.get("api") or []),
+        "system_prompt_length": len(str((manifest.get("agent") or {}).get("system_prompt") or "")),
     }
 
 

@@ -365,4 +365,4 @@ def test_site_json_three_layer_contract_and_release_bundle(tmp_path: Path):
     zpath = write_zip(manifest, tmp_path / "site-987.zip")
     rep = verify_zip_bundle(zpath)
     assert rep["ok"] is True, rep
-    assert rep["api_count"] >= 20
+    assert 14 <= rep["api_count"] <= 17

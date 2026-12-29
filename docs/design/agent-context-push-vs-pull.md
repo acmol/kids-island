@@ -106,7 +106,7 @@
    - 按学科/知识点/难度/关键词检索可玩课程与模板 → `list_lessons`
    - 查细粒度学习程度、已掌握汉字与错题记忆 → `get_learning_memory`
    - 查今日发星额度与 7 天重复衰减 → `get_star_quota`
-   - 查全站权威知识点大纲与覆盖缺口 → `get_knowledge_coverage` / `get_knowledge_catalog`
+   - 查全站权威知识点大纲与覆盖缺口 → `get_knowledge_coverage`（`view=coverage` 查覆盖率/缺口，`view=catalog` 查权威总清单；后端 `/api/knowledge/catalog` 保持兼容）
 3. **`tool_search` / `search_site_apis` 使用边界（回应用户原话 #6）**：
    - 开头工具地图已列出启蒙岛高频接口，**已知接口直接调用 `call_site_api`，平时不要每轮重复调用 `tool_search` / `search_site_apis`，也不需要系统每轮提醒去 search**；
    - 仅在以下特定场景按需检索：

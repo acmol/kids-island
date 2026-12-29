@@ -39,10 +39,8 @@ def test_site_json_live_edit_apis_open_and_platform_contract_valid(tmp_path: Pat
     required_open = (
         "stage_command",
         "remix_lesson",
-        "push_stage_command",
         "create_dynamic_lesson",
         "request_agent_screenshot",
-        "get_agent_screenshot",
     )
     for name in required_open:
         assert name in api_map, f"site.json 缺失接口 {name}"
@@ -72,7 +70,7 @@ def test_site_json_live_edit_apis_open_and_platform_contract_valid(tmp_path: Pat
     zpath = write_zip(manifest, tmp_path / "site-961.zip")
     rep = verify_zip_bundle(zpath)
     assert rep["ok"] is True, rep
-    assert rep["api_count"] >= 19
+    assert 14 <= rep["api_count"] <= 17
 
 
 def test_system_prompt_has_live_html_js_guide_ack_rule_and_no_publish_redline():

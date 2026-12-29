@@ -186,16 +186,20 @@ def test_v21_mutation_catches_lazy_module_backflow_and_site_json_budget_overflow
     assert "V21:lazy_module_leaked_into_first_screen:js/lesson-result.js" in ids1
     assert "V21:lazy_module_leaked_into_first_screen:js/voice-stage-bridge.js" in ids1
 
-    # 变异 2：site.json 超 4000 字与超 20 API
+    # 变异 2：site.json 超健康上限（>3400 字 / >17 API）与超平台硬上限（>4000 字 / >20 API）
     site_p = tmp_path / "site.json"
     site = json.loads(site_p.read_text("utf-8"))
-    site["agent"]["system_prompt"] += "超" * 100
-    site["api"].append({"name": "extra_21st_api", "path": "/api/extra", "method": "GET", "summary": "overflow"})
+    site["agent"]["system_prompt"] += "超" * (4050 - len(site["agent"]["system_prompt"]))
+    while len(site["api"]) <= 20:
+        idx = len(site["api"]) + 1
+        site["api"].append({"name": f"extra_api_{idx}", "path": f"/api/extra/{idx}", "method": "GET", "summary": "overflow"})
     site_p.write_text(json.dumps(site, ensure_ascii=False), "utf-8")
     r2 = v5.evaluate_v5(tmp_path, rules={"V21_RESOURCE_BUDGET_AND_LAZY_MODULE_GUARD"})
     assert r2["ok"] is False
     ids2 = {f["id"] for f in r2["blocking"]}
+    assert "V21:system_prompt_exceeds_3400" in ids2
     assert "V21:system_prompt_exceeds_4000" in ids2
+    assert "V21:api_count_exceeds_17" in ids2
     assert "V21:api_count_exceeds_20" in ids2
 
 

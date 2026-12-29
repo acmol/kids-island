@@ -887,14 +887,7 @@ export class SupaiSdkBridge {
         getState: () => this.getCompactSnapshot(),
         actions,
         onAction: (name, params) => this._runAction(name, params),
-        onNavigate: this.onNavigate ? (url) => {
-          if (!this._canOutboundToAgent()) {
-            this.state.blockedOutboundCount += 1;
-            this.state.lastBlockedReason = "voice_call_off";
-            return { ok: false, blocked: true, error: "voice_call_off" };
-          }
-          return this.onNavigate(url);
-        } : undefined,
+        onNavigate: this.onNavigate ? (url) => (this._blockIfVoiceOff() || this.onNavigate(url)) : undefined,
         onScreenshot: this.captureCanvasDataUrl
           ? async (opts) => this.captureCanvasDataUrl(opts || {})
           : undefined,
@@ -1149,14 +1142,18 @@ export class SupaiSdkBridge {
     }
   }
 
+  _blockIfVoiceOff() {
+    if (!this.state.voiceExplicitOff && !(!/^(|localhost|127\.0\.0\.1|::1)$/.test((window.location && window.location.hostname) || "") && !this._canOutboundToAgent())) return null;
+    this.state.blockedOutboundCount += 1;
+    this.state.lastBlockedReason = "voice_call_off";
+    return { ok: false, blocked: true, error: "voice_call_off" };
+  }
+
   async _runAction(name, params) {
     const p = params || {};
-    const isSwitch = STAGE_SWITCH_SDK_ACTIONS.has(name) || (name === "stage_command" && (p.op === "stage.show" || (Array.isArray(p.commands) && p.commands.some((c) => c && c.op === "stage.show"))));
-    if (isSwitch && !this._canOutboundToAgent()) {
-      this.state.blockedOutboundCount += 1;
-      this.state.lastBlockedReason = "voice_call_off";
-      return { ok: false, blocked: true, error: "voice_call_off" };
-    }
+    const sw = STAGE_SWITCH_SDK_ACTIONS.has(name) || (name === "stage_command" && (p.op === "stage.show" || (Array.isArray(p.commands) && p.commands.some((c) => c && c.op === "stage.show"))));
+    const blk = sw && this._blockIfVoiceOff();
+    if (blk) return blk;
     this.state.actionCount += 1;
     return await this.onAction(name, p);
   }

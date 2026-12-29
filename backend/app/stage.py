@@ -130,6 +130,7 @@ class _Channel:
     events: deque
     subs: list[_Sub] = field(default_factory=list)
     stage: dict[str, Any] | None = None  # 当前主舞台（最近一次 stage.show）
+    stage_is_untargeted: bool = False
     subtitle: dict[str, Any] | None = None  # 最近一次字幕
     subtitle_eid: int = 0
     stage_by_client: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -182,6 +183,12 @@ class StageHub:
                 ch.stage = command
                 if target_client_id:
                     ch.stage_by_client[target_client_id] = command
+                    ch.stage_is_untargeted = False
+                else:
+                    ch.stage_is_untargeted = True
+                    if len(ch.stage_by_client) == 1:
+                        only_cid = next(iter(ch.stage_by_client))
+                        ch.stage_by_client[only_cid] = command
             elif command["op"] == "subtitle.speak" and not is_transient_sleepy_subtitle:
                 if target_client_id:
                     ch.subtitle_by_client[target_client_id] = command
@@ -221,12 +228,21 @@ class StageHub:
                 if e["id"] > after and self.event_visible_to(e, client_id, allow_untargeted_show=allow_untargeted_show)
             ]
 
-    def state(self, pid: int, client_id: str | None = None, *, allow_untargeted_subtitle: bool = False) -> dict[str, Any]:
+    def state(
+        self,
+        pid: int,
+        client_id: str | None = None,
+        *,
+        allow_untargeted_stage: bool = False,
+        allow_untargeted_subtitle: bool = False,
+    ) -> dict[str, Any]:
         with self._lock:
             ch = self._chan(pid)
             last = ch.events[-1]["id"] if ch.events else 0
             if client_id:
                 st_stage = ch.stage_by_client.get(client_id)
+                if st_stage is None and allow_untargeted_stage and ch.stage_is_untargeted:
+                    st_stage = ch.stage
                 st_sub = ch.subtitle_by_client.get(client_id) if st_stage is not None else None
                 if (
                     st_stage is not None

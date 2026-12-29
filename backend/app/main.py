@@ -3691,8 +3691,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     def stage_state(pid: int, owner: Owner, conn: Db, client_id: str | None = Query(default=None)):
         own_profile(conn, owner, pid)
         cid = _validate_optional_client_id(client_id)
-        allow_sub = app.state.state_bridge.alive_client_count(pid, now=app.state.clock().timestamp()) <= 1
-        return app.state.hub.state(pid, client_id=cid, allow_untargeted_subtitle=allow_sub)
+        single = app.state.state_bridge.alive_client_count(pid, now=app.state.clock().timestamp()) <= 1
+        return app.state.hub.state(pid, client_id=cid, allow_untargeted_stage=single, allow_untargeted_subtitle=single)
 
     @app.get("/api/profiles/{pid}/stage/events", tags=["stage"])
     def stage_events(pid: int, owner: Owner, conn: Db, after: int = Query(0, ge=0), client_id: str | None = Query(default=None)):

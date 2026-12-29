@@ -1133,7 +1133,7 @@ async function reportHostJsInjected(detailObj = {}) {
 }
 
 const SDK_SW_ACTS = new Set(["open_lesson", "open_level", "navigate_stage", "remix_lesson", "add_level"]);
-const isSdkSwitchBlocked = () => isVoiceCallExplicitlyOff() || (isHostedOriginForWake() && !isVoiceCallSuppressing());
+const isSdkSwitchBlocked = () => isVoiceCallExplicitlyOff() || (isRealHostedOrigin() && !isVoiceCallSuppressing());
 function blockStageSwitch(reason, d = {}) {
   state.blockedPassiveStageSwitches += 1;
   state.lastBlockedStageSwitch = { reason, ts: Date.now(), ...d };
@@ -1164,7 +1164,8 @@ async function handleSupaiSdkNavigate(url) {
 const ACTIVE_SDK_VOICE_STATES = new Set(["connecting", "connected", "listening", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
 const SITE_STARTING_SPEECH = "站点正在启动中，波波正在醒来，请稍等一下哦！";
 const isLocalExplicitVoiceOffPref = () => { const ce = storageGet("kids-island:call-enabled"); return ce === "0" || ce === "false" || storageGet("kids-island:vcall-disabled") === "1"; };
-const isHostedOriginForWake = () => !/^(|localhost|127\.0\.0\.1|::1)$/.test((window.location && window.location.hostname) || "") || !!window.__kidsEnableSupaiSdk;
+const isRealHostedOrigin = () => !/^(|localhost|127\.0\.0\.1|::1)$/.test((window.location && window.location.hostname) || "");
+const isHostedOriginForWake = () => isRealHostedOrigin() || !!window.__kidsEnableSupaiSdk;
 function isSiteTaskWaking() {
   if (isVoiceCallExplicitlyOff() || isVoiceCallSuppressing()) return false;
   const sdk = state.supaiSdk && state.supaiSdk.getState(), vc = state.voiceCall && state.voiceCall.getState();
@@ -2071,7 +2072,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
     if (effTarget && myCid && effTarget !== myCid) { blockStageSwitch("cross_client_mismatch", { eventId, target: effTarget, self: myCid }); return; }
     const src = (opts && opts.source) || cmd._source || "";
     if (!(opts && opts.localUserInitiated)) {
-      if ((isVoiceCallExplicitlyOff() && src !== "user_nav") || (isHostedOriginForWake() && !isVoiceCallSuppressing() && AGENT_SW_SRCS.has(src))) {
+      if ((isVoiceCallExplicitlyOff() && src !== "user_nav") || (isRealHostedOrigin() && !isVoiceCallSuppressing() && AGENT_SW_SRCS.has(src))) {
         blockStageSwitch("voice_call_off", { eventId, source: src, lessonId: cmd.lesson_id || null });
         return;
       }

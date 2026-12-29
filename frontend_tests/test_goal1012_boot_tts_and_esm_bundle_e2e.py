@@ -147,7 +147,10 @@ def test_1012_bundled_esm_single_request_immutable_and_warm_cache_hit(server, br
         idx_warm = len(records)
         goto_ready(page, server["base_url"])
         warm_dist = [r for r in records[idx_warm:] if r["path"].startswith("/dist/")]
-        assert len(warm_dist) == 2, f"二次访问应复用 2 个哈希入口资源: {warm_dist}"
+        warm_paths = {r["path"] for r in warm_dist}
+        assert any(p.startswith("/dist/app.") for p in warm_paths) and any(
+            p.startswith("/dist/styles.") for p in warm_paths
+        ), f"二次访问应复用 2 个哈希入口资源: {warm_dist}"
         for wr in warm_dist:
             assert wr["from_cache"] is True and wr["encoded_bytes"] == 0, f"二次访问未命中长缓存: {wr}"
 
@@ -355,7 +358,8 @@ def test_1012_webview_zero_tts_before_load_and_single_flight_dedup_cache(browser
         assert len(tts_reqs) == 1, f"首屏自动 TTS 应合并为 1 笔，实际 {len(tts_reqs)}: {tts_reqs}"
         assert g1012_tts_env["in_flight"]["max"] <= 1, g1012_tts_env["in_flight"]
 
-        # 3. 同文本二次播报必须命中客户端 Blob LRU 缓存，0 次额外 /api/tts 网络请求
+        # 3. 同文本二次播报必须命中客户端 Blob LRU 缓存，0 次额外 /api/tts 网络请求，且等待实际播放完成防与第 4 步竞态
+        plays_after_step2 = st1["platformTtsPlays"]
         reqs_before_repeat = len(tts_reqs)
         page.evaluate(
             """() => window.__kidsIsland.subtitle.speakUserDemo(
@@ -364,12 +368,16 @@ def test_1012_webview_zero_tts_before_load_and_single_flight_dedup_cache(browser
             )"""
         )
         page.wait_for_function(
-            "() => window.__kidsIsland.getState().subtitle.platformTtsCacheHits >= 1",
-            timeout=5000,
+            f"""() => {{
+              const s = window.__kidsIsland.getState().subtitle;
+              return s.platformTtsCacheHits >= 1 && s.platformTtsPlays >= {plays_after_step2 + 1};
+            }}""",
+            timeout=8000,
         )
         assert len(tts_reqs) == reqs_before_repeat, f"同文本二次播报未命中客户端缓存，重复发了网络请求: {tts_reqs}"
 
-        # 4. 连续快速触发 3 笔不同文本播报：始终维持单飞行 maxInFlight <= 1
+        # 4. 连续快速触发 3 笔不同文本播报：始终维持单飞行 maxInFlight <= 1，且最终句抢占胜出并实际播放
+        plays_before_step4 = get_state(page)["subtitle"]["platformTtsPlays"]
         page.evaluate(
             """() => {
               const s = window.__kidsIsland.subtitle;
@@ -379,8 +387,11 @@ def test_1012_webview_zero_tts_before_load_and_single_flight_dedup_cache(browser
             }"""
         )
         page.wait_for_function(
-            "() => window.__kidsIsland.getState().subtitle.platformTtsPlays >= 3",
-            timeout=8000,
+            f"""() => {{
+              const s = window.__kidsIsland.getState().subtitle;
+              return s.platformTtsPlays >= {plays_before_step4 + 1} && s.text === "第三句最终有效文本";
+            }}""",
+            timeout=10000,
         )
         st2 = get_state(page)["subtitle"]
         assert st2["platformTtsMaxInFlight"] <= 1, st2

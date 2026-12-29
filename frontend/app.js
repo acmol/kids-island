@@ -2924,7 +2924,7 @@ let _secondaryPanelsPromise = null;
 function ensureSecondaryPanels() {
   if (!_secondaryPanelsPromise) {
     _secondaryPanelsPromise = import("./js/secondary-panels.js").then(({ createSecondaryPanels }) => createSecondaryPanels({
-      state, dom, h, toast, showLayer, closeLayer, refreshUnlocked, outfitName,
+      state, dom, h, BoboView, toast, showLayer, closeLayer, refreshUnlocked, outfitName,
       persistOutfit, applyOutfit, refreshProfile, domainName, updateHeader,
       navigateToLesson, pollStageEvents, loadDailyQuest,
     })).catch((e) => {
@@ -3433,14 +3433,19 @@ function bindUi() {
 
 function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
-  window.addEventListener("load", () => {
+  const doRegister = () => {
     navigator.serviceWorker.register("/sw.js").then((reg) => {
       document.body.dataset.sw = "registered";
       if (reg && reg.active) document.body.dataset.swActive = "1";
     }).catch((e) => {
       console.info("[kids-island] sw register skipped", e && e.message);
     });
-  });
+  };
+  if (document.readyState === "complete") {
+    doRegister();
+  } else {
+    window.addEventListener("load", doRegister, { once: true });
+  }
 }
 
 function startAssistantWarmup(earlySdkPromise = null) {

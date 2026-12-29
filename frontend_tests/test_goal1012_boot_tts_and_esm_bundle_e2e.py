@@ -21,7 +21,7 @@ from urllib.parse import urlparse
 
 import pytest
 
-from conftest import assert_layout, close_page, get_state, goto_ready, open_page, shot
+from conftest import assert_layout, close_page, get_state, goto_ready, open_page, shot, wait_until
 
 pytestmark = pytest.mark.skipif(
     bool(os.environ.get("KIDS_E2E_BASE_URL")),
@@ -80,11 +80,18 @@ def _attach_cdp_recorder(page, throttle_1mbps: bool = True):
             "encoding": "",
             "cache_control": "",
             "from_cache": False,
+            "served_from_memory_cache": False,
             "encoded_bytes": 0,
             "post_data": params["request"].get("postData", ""),
         }
         by_id[rid] = rec
         records.append(rec)
+
+    def on_served_from_cache(params):
+        rec = by_id.get(params["requestId"])
+        if rec:
+            rec["from_cache"] = True
+            rec["served_from_memory_cache"] = True
 
     def on_resp(params):
         rec = by_id.get(params["requestId"])
@@ -96,16 +103,23 @@ def _attach_cdp_recorder(page, throttle_1mbps: bool = True):
         rec["encoding"] = hdrs.get("content-encoding", "")
         rec["cache_control"] = hdrs.get("cache-control", "")
         rec["from_cache"] = bool(
-            resp.get("fromDiskCache") or resp.get("fromMemoryCache") or resp.get("fromServiceWorker")
+            rec["from_cache"]
+            or resp.get("fromDiskCache")
+            or resp.get("fromMemoryCache")
+            or resp.get("fromServiceWorker")
         )
-        rec["encoded_bytes"] = int(resp.get("encodedDataLength") or 0)
+        # Blink Memory Cache 命中时 response.encodedDataLength 填的是历史缓存体积，非本次走网字节
+        if not rec["from_cache"]:
+            rec["encoded_bytes"] = int(resp.get("encodedDataLength") or 0)
 
     def on_fin(params):
         rec = by_id.get(params["requestId"])
         if rec:
-            rec["encoded_bytes"] = max(rec["encoded_bytes"], int(params.get("encodedDataLength") or 0))
+            fin_bytes = int(params.get("encodedDataLength") or 0)
+            rec["encoded_bytes"] = fin_bytes if rec["from_cache"] else max(rec["encoded_bytes"], fin_bytes)
 
     cdp.on("Network.requestWillBeSent", on_req)
+    cdp.on("Network.requestServedFromCache", on_served_from_cache)
     cdp.on("Network.responseReceived", on_resp)
     cdp.on("Network.loadingFinished", on_fin)
     return records
@@ -402,3 +416,134 @@ def test_1012_webview_zero_tts_before_load_and_single_flight_dedup_cache(browser
         assert page_errors == [], f"pageerror: {page_errors}"
     finally:
         close_page(page)
+
+
+def test_1024_hosted_sdk_zero_audio_backflow_and_no_sw_memory_cache_hit(server, browser):
+    """目标 #1024 托管站模拟 E2E：
+    1. 模拟真实托管站 window.SupaiSiteSDK 启动并触发 sdk-context 懒加载：
+       - /dist/sdk-context.<hash>.js 以 gzip + max-age=31536000, immutable 正常加载；
+       - /js/audio.js、/js/audio-arbiter.js、/js/sdk-context.js 网络请求严格为 0；
+       - sanitizeContextText（[say] 剥离 + 凭据脱敏）在托管站上下文推送中正常工作；
+    2. 打开换装间懒加载 /js/secondary-panels.js：/js/companion.js 网络请求严格为 0，波波预览正常渲染；
+    3. 禁用 Service Worker（service_workers='block'）模拟线上 SW 尚未激活场景：
+       二次导航 /dist/app.<hash>.js、/dist/styles.<hash>.css、/dist/sdk-context.<hash>.js
+       均以 from_cache=True、encoded_bytes=0、ResourceTiming.transferSize=0 命中本地缓存。
+    """
+    context = browser.new_context(
+        viewport={"width": 1024, "height": 768},
+        device_scale_factor=2,
+        service_workers="block",
+        extra_http_headers={"X-Supai-User": "g1024_hosted_sdk"},
+    )
+    context.add_init_script(
+        """
+        window.__sdkPushes = [];
+        window.__kidsEnableSupaiSdk = true;
+        window.SupaiSiteSDK = {
+          create(opts) {
+            window.__sdkOpts = opts;
+            return {
+              clientId: "e2e-1024-sdk",
+              async init() {
+                if (opts && typeof opts.onVoiceState === "function") {
+                  opts.onVoiceState({ state: "off", active: false, muted: false, explicitOff: true });
+                }
+                return {
+                  permissions: ["microphone", "voice:call", "site_agent:task", "site_agent:control"],
+                  task_no: 2100,
+                  reused: true,
+                };
+              },
+              isVoiceActive: () => false,
+              startVoice: async () => ({ ok: true }),
+              stopVoice: () => {},
+              reportLocalSpeechStart() {},
+              reportLocalSpeechEnd() {},
+              async pushState(payload) { window.__sdkPushes.push(payload); return { ok: true }; },
+              async reportEvent(payload) { window.__sdkPushes.push(payload); return { ok: true }; },
+              destroy() {},
+            };
+          },
+        };
+        """
+    )
+    page = context.new_page()
+    page._kids_context = context
+    page_errors: list[str] = []
+    page.on("pageerror", lambda e: page_errors.append(str(e)))
+    try:
+        records = _attach_cdp_recorder(page, throttle_1mbps=False)
+        goto_ready(page, server["base_url"])
+        wait_until(
+            lambda: any(
+                r["path"].startswith("/dist/sdk-context.") and r["status"] == 200
+                for r in records
+            ),
+            timeout_ms=10000,
+            desc="托管站首屏按需加载 /dist/sdk-context.<hash>.js 完成",
+            page=page,
+        )
+
+        cold_paths = [r["path"] for r in records]
+        assert "/js/audio.js" not in cold_paths, f"首屏重复下载了 /js/audio.js: {cold_paths}"
+        assert "/js/audio-arbiter.js" not in cold_paths, f"首屏连锁重复下载了 /js/audio-arbiter.js: {cold_paths}"
+        assert "/js/sdk-context.js" not in cold_paths, f"应命中哈希长缓存 /dist/sdk-context.<hash>.js: {cold_paths}"
+
+        sdk_ctx_reqs = [r for r in records if r["path"].startswith("/dist/sdk-context.") and r["path"].endswith(".js")]
+        assert len(sdk_ctx_reqs) == 1, f"托管站启动应按需加载 1 笔哈希 sdk-context: {cold_paths}"
+        assert sdk_ctx_reqs[0]["encoding"] == "gzip", sdk_ctx_reqs[0]
+        assert "max-age=31536000" in sdk_ctx_reqs[0]["cache_control"] and "immutable" in sdk_ctx_reqs[0]["cache_control"], sdk_ctx_reqs[0]
+
+        # 验证哈希 sdk-context 模块导出与 [say] 剥离 / 凭据脱敏行为正常
+        sanitized = page.evaluate(
+            f"""async () => {{
+              const m = await import({json.dumps(sdk_ctx_reqs[0]["path"])});
+              return {{
+                say: m.sanitizeContextText("[say] 你好 Bearer abcdef123456 朋友"),
+                snap: m.buildSdkPushSnapshot({{ stage_kind: "companion", lesson_title: "【say】数恐龙蛋" }}),
+              }};
+            }}"""
+        )
+        assert "[say]" not in sanitized["say"] and "abcdef123456" not in sanitized["say"] and "[已脱敏]" in sanitized["say"], sanitized
+        assert sanitized["snap"].get("lesson_title") == "数恐龙蛋", sanitized
+
+        # 打开换装间懒加载 secondary-panels.js，验证不回流下载已打包的 /js/companion.js
+        page.click('[data-testid="star-jar"]')
+        page.wait_for_selector('#dress-layer:not([hidden])', timeout=10000)
+        page.wait_for_selector('#dress-preview .bobo', timeout=10000)
+        after_dress_paths = [r["path"] for r in records]
+        assert "/js/companion.js" not in after_dress_paths, f"换装间回流下载了 /js/companion.js: {after_dress_paths}"
+        assert "/js/secondary-panels.js" in after_dress_paths
+
+        # 禁用 SW 场景下二次导航：全部 /dist/* 必须命中 Blink Memory/Disk Cache（0 B 传输）
+        idx_warm = len(records)
+        goto_ready(page, server["base_url"])
+        wait_until(
+            lambda: any(
+                r["path"].startswith("/dist/sdk-context.") and r["status"] == 200
+                for r in records[idx_warm:]
+            ),
+            timeout_ms=10000,
+            desc="禁用 SW 二次导航 /dist/sdk-context.<hash>.js 复载完成",
+            page=page,
+        )
+        warm_dist = [r for r in records[idx_warm:] if r["path"].startswith("/dist/")]
+        warm_paths = {r["path"] for r in warm_dist}
+        assert any(p.startswith("/dist/app.") for p in warm_paths)
+        assert any(p.startswith("/dist/styles.") for p in warm_paths)
+        assert any(p.startswith("/dist/sdk-context.") for p in warm_paths)
+        for wr in warm_dist:
+            assert wr["from_cache"] is True and wr["encoded_bytes"] == 0, f"无 SW 二次导航未命中缓存: {wr}"
+
+        perf_dist = page.evaluate(
+            """() => performance.getEntriesByType('resource')
+              .filter(e => new URL(e.name).pathname.startsWith('/dist/'))
+              .map(e => ({ path: new URL(e.name).pathname, transferSize: e.transferSize }))"""
+        )
+        assert len(perf_dist) >= 3, perf_dist
+        for item in perf_dist:
+            assert item["transferSize"] == 0, f"ResourceTiming transferSize 非 0: {item}"
+
+        assert page_errors == [], f"pageerror: {page_errors}"
+    finally:
+        context.close()

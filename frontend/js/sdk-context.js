@@ -1,9 +1,17 @@
 /**
  * 启蒙岛站点 Agent 上下文极简 Push 构造器、日常操作静默同步格式化器与重大事件建议话术格式化器（目标 #917 / #993）。
  * 严格白名单 + 优先级结构化裁剪（<=200 字符 / <=380 字节，100% 合法 JSON 零截断）+ 盲听/凭据/家长层脱敏。
+ * 目标 #1024：零静态依赖已打包入口模块（内建极轻 stripSayPrefix 纯函数），杜绝重复下载 /js/audio.js 与双实例化。
  */
 
-import { stripSayPrefix } from "./audio.js";
+/** 防御性剥离平台语音/对话协议残留的 [say] / 【say】 前缀标记（与 audio.js stripSayPrefix 同口径，零外部依赖）。 */
+function _stripSayPrefix(raw) {
+  if (typeof raw !== "string") return "";
+  return raw
+    .replace(/\r\n/g, "\n")
+    .replace(/(?:^|\n)(?:[ \t]*[\[【]\s*say\s*[\]】][ \t]*)+/gi, (m) => (m.startsWith("\n") ? "\n" : ""))
+    .trim();
+}
 
 export const SDK_PUSH_MAX_CHARS = 200;
 export const SDK_PUSH_MAX_BYTES = 380;
@@ -73,7 +81,7 @@ function utf8Bytes(str) {
 
 export function sanitizeContextText(raw, maxLen = 60) {
   if (raw == null) return "";
-  const cleaned = stripSayPrefix(String(raw))
+  const cleaned = _stripSayPrefix(String(raw))
     .replace(/[\u0000-\u001f\u007f]/g, " ")
     .replace(SENSITIVE_RE, "[已脱敏]")
     .replace(/\s+/g, " ")

@@ -123,12 +123,8 @@ def _navigate_lesson(page, pid: str, pack_id: str, lesson_id: str, expected_tpl:
     prev_tok = page.evaluate("() => document.getElementById('stage-view').dataset.stageToken || ''")
     page.evaluate(
         """async ([pid, pk, lid]) => {
-            const r = await fetch('/api/stage/navigate', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({profile_id: pid, pack_id: pk, lesson_id: lid}),
-            });
-            if (!r.ok) throw new Error('navigate failed: ' + r.status);
+            const r = await window.__kidsIsland.navigateLocal({pack_id: pk, lesson_id: lid});
+            if (!r || !r.ok) throw new Error('navigate failed');
         }""",
         [pid, pack_id, lesson_id],
     )

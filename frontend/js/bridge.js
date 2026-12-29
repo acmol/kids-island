@@ -38,6 +38,7 @@ export class StateBridgeClient {
     stageViewEl,
     onIdleTriggered,
     clientId = null,
+    clientSecret = null,
     syncIntervalMs = 120000,
     idleThresholdSec = 20,
   }) {
@@ -63,6 +64,7 @@ export class StateBridgeClient {
     this.idleThresholdSec = idleThresholdSec;
 
     this.clientId = clientId || getOrCreateClientId();
+    this.clientSecret = clientSecret || null;
     this.recentActions = [];
     this.syncTimer = null;
     this.idleTimer = null;
@@ -220,7 +222,8 @@ export class StateBridgeClient {
       recent_actions: this.recentActions.slice(-MAX_RECENT_ACTIONS),
     };
     try {
-      const resp = await this.api.post(`/api/profiles/${profile.id}/bridge/sync`, payload);
+      const hdrs = this.clientSecret ? { "X-Kids-Client-Secret": this.clientSecret } : {};
+      const resp = await this.api.post(`/api/profiles/${profile.id}/bridge/sync`, payload, hdrs);
       this.syncCount += 1;
       this.lastSyncAt = Date.now();
       this.lastSyncOk = true;

@@ -451,6 +451,9 @@ function matchShellEntry(shellEntries, params) {
 }
 
 async function execShellEntry(entry, helpers) {
+  if (helpers && helpers.isVoiceSwitchBlocked && helpers.isVoiceSwitchBlocked()) {
+    return { ok: false, ack: false, matched: false, blocked: true, scope: "shell", error: "voice_call_off" };
+  }
   const { item, el } = entry;
   try {
     if (item.action_id === "shell:replay") {
@@ -486,8 +489,12 @@ export async function runStageInteract({
   restartCleanChallenge,
   showWelcomeCompanion,
   openLessonDrawer,
+  isVoiceSwitchBlocked = null,
   requestId = "",
 }) {
+  if (isVoiceSwitchBlocked && isVoiceSwitchBlocked()) {
+    return { ok: false, ack: false, matched: false, blocked: true, error: "voice_call_off", message: "当前已关闭语音通话，禁止远端触发页面按钮或切屏" };
+  }
   if (isParentPrivate(state)) {
     return { ok: false, ack: false, matched: false, error: "parent_private_blocked", message: "家长私密页面禁止语音代点" };
   }
@@ -501,7 +508,7 @@ export async function runStageInteract({
   }
 
   const shellEntries = collectShellActions(dom, state);
-  const helpers = { restartCleanChallenge, showWelcomeCompanion, openLessonDrawer };
+  const helpers = { restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked };
 
   // 1. 显式指定 shell:* 或当前无互动沙箱 iframe（如首页/通关 3 选 1/休息页）直接走壳层执行
   const hasSandbox = !!(state && state.stage && state.stage.iframe && state.stage.iframe.contentWindow);

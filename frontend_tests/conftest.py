@@ -219,9 +219,26 @@ def api_fetch(page, method, path, body=None, token=None):
     )
 
 
+def navigate_local(page, *, lesson_id=None, pack_id=None, scene=None):
+    """通过当前浏览器标签页自身的本地用户导航入口切关或回首页（携带本 Tab 密钥与 localUserInitiated=true）。"""
+    payload = {}
+    if lesson_id is not None:
+        payload["lesson_id"] = lesson_id
+    if pack_id is not None:
+        payload["pack_id"] = pack_id
+    if scene is not None:
+        payload["scene"] = scene
+    return page.evaluate("(opts) => window.__kidsIsland.navigateLocal(opts)", payload)
+
+
 def push_command(page, command):
     st = get_state(page)
-    return api_fetch(page, "POST", "/api/stage/command", {"profile_id": st["profileId"], "command": command})
+    return api_fetch(
+        page,
+        "POST",
+        "/api/stage/command",
+        {"profile_id": st["profileId"], "command": command, "target_client_id": st.get("clientId")},
+    )
 
 
 def active_frame(page, selector, timeout_ms=10000):

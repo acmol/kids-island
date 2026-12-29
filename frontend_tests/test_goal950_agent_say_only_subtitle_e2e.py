@@ -167,7 +167,7 @@ def test_goal950_agent_say_only_subtitle_and_toggle_contract(server, browser, sh
         pid = st_say["profileId"]
 
         # 3a. 切关导语（advisory=true, lesson_intro）
-        r_nav = api_fetch(page, "POST", "/api/stage/navigate", {"profile_id": pid, "lesson_id": "w01-coding-maze"})
+        r_nav = page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'w01-coding-maze' })")
         assert r_nav["status"] == 200
         _wait_eval(
             page,

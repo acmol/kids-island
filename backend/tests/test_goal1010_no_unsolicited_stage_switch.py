@@ -213,10 +213,13 @@ def test_security_client_id_validation_and_cross_owner_isolation(tmp_path, clock
     assert c.get(f"/api/profiles/{pid}/stage/stream", params={"client_id": "tab-a", "max_events": 1}, headers=bob).status_code == 404
     assert c.post("/api/agent/navigate", json={"profile_id": pid, "lesson_id": "w01-coding-maze"}, headers=bob).status_code == 404
 
-    # 非法注入式 client_id 必须 422 拒绝
+    # 非法注入式 client_id 必须 422 拒绝（涵盖 stage/events、stage/stream、stage/state、agent/navigate、agent/stage/interact）
     for bad_cid in ("<script>alert(1)</script>", "../etc/passwd", "a", "x" * 80, "bad id with space"):
         assert c.get(f"/api/profiles/{pid}/stage/events", params={"client_id": bad_cid}, headers=alice).status_code == 422
+        assert c.get(f"/api/profiles/{pid}/stage/stream", params={"client_id": bad_cid, "max_events": 1}, headers=alice).status_code == 422
+        assert c.get(f"/api/profiles/{pid}/stage/state", params={"client_id": bad_cid}, headers=alice).status_code == 422
         assert c.post("/api/agent/navigate", json={"profile_id": pid, "lesson_id": "w01-coding-maze", "client_id": bad_cid}, headers=alice).status_code == 422
+        assert c.post("/api/agent/stage/interact", json={"profile_id": pid, "action_id": "shell:home", "client_id": bad_cid}, headers=alice).status_code == 422
 
     # 恶意 HTML 必须 422 拦截
     assert c.post(
@@ -226,35 +229,177 @@ def test_security_client_id_validation_and_cross_owner_isolation(tmp_path, clock
     ).status_code == 422
 
 
+def test_g1_agent_stage_interact_and_command_interact_rejected_when_voice_off(tmp_path, clock):
+    """G1 补齐：关闭语音通话态下 /api/agent/stage/interact（含 shell:home）、/api/agent/command(stage.interact) 与 dynamic/lessons(navigate_now=true) 一律 409。"""
+    c = _make_client(tmp_path, clock)
+    alice = as_owner(c, "alice-g1")
+    pid = c.post("/api/profiles", json={"nickname": "静玩宝"}, headers=alice).json()["id"]
+
+    # 手机端显式关闭语音并同步状态
+    assert c.post(
+        f"/api/profiles/{pid}/bridge/sync",
+        json={
+            "client_id": "tab-g1-phone",
+            "visibility": "visible",
+            "voice_active": False,
+            "voice_explicit_off": True,
+            "snapshot": {"stage_kind": "template", "lesson_id": "w01-coding-maze"},
+        },
+        headers={**alice, "X-Kids-Client-Secret": "sec-g1-phone-9999"},
+    ).status_code == 200
+    ev0 = c.get(f"/api/profiles/{pid}/stage/state", params={"client_id": "tab-g1-phone"}, headers=alice).json()["last_event_id"]
+
+    # 1) /api/agent/stage/interact(shell:home) 必须返回 409 target_voice_call_off
+    r_int = c.post(
+        "/api/agent/stage/interact",
+        json={"profile_id": pid, "action_id": "shell:home", "client_id": "tab-g1-phone"},
+        headers=alice,
+    )
+    assert r_int.status_code == 409 and r_int.json()["detail"]["error"] == "target_voice_call_off", r_int.text
+
+    # 2) /api/agent/stage/interact 不传 client_id（回落到唯一活跃且关语音端）也必须返回 409
+    r_int2 = c.post(
+        "/api/agent/stage/interact",
+        json={"profile_id": pid, "label": "回首页"},
+        headers=alice,
+    )
+    assert r_int2.status_code == 409 and r_int2.json()["detail"]["error"] == "target_voice_call_off", r_int2.text
+
+    # 3) /api/agent/command(stage.interact) 必须返回 409 target_voice_call_off
+    r_cmd = c.post(
+        "/api/agent/command",
+        json={
+            "profile_id": pid,
+            "target_client_id": "tab-g1-phone",
+            "command": {"op": "stage.interact", "request_id": "act-g1-1", "action_id": "shell:home"},
+        },
+        headers=alice,
+    )
+    assert r_cmd.status_code == 409 and r_cmd.json()["detail"]["error"] == "target_voice_call_off", r_cmd.text
+
+    # 4) /api/courses/dynamic/lessons(navigate_now=True) 也必须返回 409 target_voice_call_off
+    r_dyn = c.post(
+        "/api/courses/dynamic/lessons",
+        json={
+            "profile_id": pid,
+            "client_id": "tab-g1-phone",
+            "lesson_id": "dyn-g1-block-test",
+            "title": "动态关",
+            "kind": "template",
+            "domain": "math",
+            "template": "count_bond",
+            "args": {"title": "测试", "rounds": [{"target": 5, "left": 2}]},
+            "navigate_now": True,
+        },
+        headers=alice,
+    )
+    assert r_dyn.status_code == 409 and r_dyn.json()["detail"]["error"] == "target_voice_call_off", r_dyn.text
+
+    # 手机端零切屏/零操控事件泄露
+    evs = c.get(f"/api/profiles/{pid}/stage/events", params={"after": ev0, "client_id": "tab-g1-phone"}, headers=alice).json()["events"]
+    assert evs == [], f"关语音态下不应下发任何 stage.interact/stage.show: {evs}"
+
+
+def test_g2_remote_stage_navigate_cannot_bypass_isolation_or_voice_off_even_single_client(tmp_path, clock):
+    """G2 补齐：即使仅单端活跃（alive_client_count==1），远端/巡检调用 /api/stage/navigate（无 client_id 或伪造 client_id 无密钥）绝不可劫持玩家画面。"""
+    c = _make_client(tmp_path, clock)
+    alice = as_owner(c, "alice-g2")
+    pid = c.post("/api/profiles", json={"nickname": "单端护航宝"}, headers=alice).json()["id"]
+    sec_a = "sec-phone-g2-abcd1234"
+
+    # 单端手机 A（alive_client_count == 1），关闭语音并绑定本地 Tab 密钥，正常手动进入 w01-coding-maze
+    assert c.post(
+        f"/api/profiles/{pid}/bridge/sync",
+        json={
+            "client_id": "tab-g2-phone",
+            "visibility": "visible",
+            "voice_active": False,
+            "voice_explicit_off": True,
+            "snapshot": {"stage_kind": "template", "lesson_id": "w01-coding-maze"},
+        },
+        headers={**alice, "X-Kids-Client-Secret": sec_a},
+    ).status_code == 200
+    nav_local = c.post(
+        "/api/stage/navigate",
+        json={"profile_id": pid, "lesson_id": "w01-coding-maze", "client_id": "tab-g2-phone", "voice_active": False, "voice_explicit_off": True},
+        headers={**alice, "X-Kids-Client-Secret": sec_a},
+    )
+    assert nav_local.status_code == 200
+    cursor = nav_local.json()["event_ids"][-1]
+
+    # 攻击 1：单端活跃场景下，巡检脚本不传 client_id 调用 /api/stage/navigate -> 绝不可广播到手机 A 的 events/stream/state！
+    r_untargeted = c.post(
+        "/api/stage/navigate",
+        json={"profile_id": pid, "lesson_id": "w08-coding-classify"},
+        headers=alice,
+    )
+    assert r_untargeted.status_code == 200
+    evs_a = c.get(f"/api/profiles/{pid}/stage/events", params={"after": cursor, "client_id": "tab-g2-phone"}, headers=alice).json()["events"]
+    show_a = [e for e in evs_a if e["command"]["op"] == "stage.show"]
+    assert show_a == [], f"单端活跃场景下无定向 /api/stage/navigate 严禁泄露给手机 A: {show_a}"
+    st_a = c.get(f"/api/profiles/{pid}/stage/state", params={"client_id": "tab-g2-phone"}, headers=alice).json()
+    assert st_a["stage"]["lesson_id"] == "w01-coding-maze", f"无定向 navigate 不得篡改手机 A 的 stage_by_client: {st_a}"
+
+    # 攻击 2：巡检脚本窃取 active_client_id='tab-g2-phone' 伪造 client_id（无匹配 X-Kids-Client-Secret）调 /api/stage/navigate -> 必须返回 409 拦截！
+    r_forged = c.post(
+        "/api/stage/navigate",
+        json={"profile_id": pid, "lesson_id": "w09-coding-loop", "client_id": "tab-g2-phone"},
+        headers=alice,
+    )
+    assert r_forged.status_code == 409 and r_forged.json()["detail"]["error"] == "remote_stage_navigate_blocked", r_forged.text
+
+    # 攻击 3：全新 Tab C 冷启动请求 stage/state?client_id=tab-g2-new -> 绝不能继承无定向的 w08-coding-classify！
+    st_new = c.get(f"/api/profiles/{pid}/stage/state", params={"client_id": "tab-g2-new"}, headers=alice).json()
+    assert st_new["stage"] is None, f"新 Tab 冷启动严禁被无定向全局舞台劫持: {st_new}"
+
+    # 正向校验：手机 A 自己带匹配 X-Kids-Client-Secret 主动切换关卡 -> 200 正常放行！
+    r_legit = c.post(
+        "/api/stage/navigate",
+        json={"profile_id": pid, "lesson_id": "w09-coding-loop", "client_id": "tab-g2-phone", "voice_active": False, "voice_explicit_off": True},
+        headers={**alice, "X-Kids-Client-Secret": sec_a},
+    )
+    assert r_legit.status_code == 200
+
+
 def test_static_guard_no_unsolicited_auto_switch_across_full_repo():
-    """永久静态防复发门禁：锁定全仓零自动换关/零跨端裸广播/零关语音被动切屏/提示词预算达标。"""
+    """永久静态防复发门禁：锁定全仓零自动换关/零跨端裸广播/零关语音被动切屏（含 interact/shell:home/user_nav）/提示词预算达标。"""
     app_js = (REPO_ROOT / "frontend" / "app.js").read_text("utf-8")
     sdk_bridge_js = (REPO_ROOT / "frontend" / "js" / "supai-sdk-bridge.js").read_text("utf-8")
+    voice_bridge_js = (REPO_ROOT / "frontend" / "js" / "voice-stage-bridge.js").read_text("utf-8")
     director_py = (REPO_ROOT / "backend" / "app" / "director.py").read_text("utf-8")
     ai_py = (REPO_ROOT / "backend" / "app" / "ai.py").read_text("utf-8")
     stage_py = (REPO_ROOT / "backend" / "app" / "stage.py").read_text("utf-8")
     main_py = (REPO_ROOT / "backend" / "app" / "main.py").read_text("utf-8")
     site_json = json.loads((REPO_ROOT / "site.json").read_text("utf-8"))
 
-    # 1. 后端 StageHub 与 SSE/events 必须支持 client_id 过滤且不剥离 target_client_id
+    # 1. 后端 StageHub 与 SSE/events 必须严格分端隔离且彻底移除单端无定向放行豁免
     assert "target_client_id" in stage_py and "client_id: str | None = None" in stage_py
+    assert "allow_untargeted_show" not in stage_py and "allow_untargeted_show" not in main_py
+    assert "allow_untargeted_stage" not in stage_py and "allow_untargeted_stage" not in main_py
     assert "client_id: str | None = Query" in main_py
     assert "target_voice_call_off" in main_py
+    assert "remote_stage_navigate_blocked" in main_py
+    assert 'action="agent_stage_interact"' in main_py
 
     # 2. 后端 director.py & ai.py 绝不允许在 eyecare.reached / stage.wrong / stage.idle 产出 stage.show
     assert '"scene": "sleepy"' not in ai_py, "ai.py 禁止再发 stage.show(sleepy)"
     assert '"scene": "sleepy"' not in director_py, "director.py 禁止再发 stage.show(sleepy)"
 
-    # 3. 前端 app.js 必须具备：client_id 透传、stage.show 归属+关语音+TTL 三重门禁、SDK 切屏关语音拦截、护眼游玩中不弹全屏
+    # 3. 前端 app.js / supai-sdk-bridge.js / voice-stage-bridge.js 必须彻底封堵 interact、shell:home 与 user_nav 豁免
     for tok in (
         "blockedPassiveStageSwitches",
         "localUserInitiated",
         "STAGE_SHOW_PASSIVE_TTL_MS",
         "pendingEyecareReminder",
         "client_id=",
+        "X-Kids-Client-Secret",
+        "click_stage_action",
+        "voice_interact",
     ):
         assert tok in app_js, f"frontend/app.js 缺少防自动切屏门禁符号: {tok}"
-    assert "voice_call_off" in sdk_bridge_js
+    assert 'src !== "user_nav"' not in app_js, "严禁保留 user_nav 跳过关语音或 TTL 门禁的豁免分支"
+    assert "voice_call_off" in sdk_bridge_js and "click_stage_action" in sdk_bridge_js and "stage.interact" in sdk_bridge_js
+    assert "voice_call_off" in voice_bridge_js and "isVoiceSwitchBlocked" in voice_bridge_js
 
     # 4. 全仓 21 个模板源码严禁包含“连错/超时/玩久自动换关/降难切屏”逻辑
     tpl_files = sorted((REPO_ROOT / "templates_src").glob("*.src.html")) + [REPO_ROOT / "templates" / "stage_count.html"]

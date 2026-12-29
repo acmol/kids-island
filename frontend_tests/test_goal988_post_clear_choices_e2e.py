@@ -207,9 +207,7 @@ def test_w08_classify_lab_tainted_by_eval_shows_3_choices_and_syncs_voice_state(
             goto_ready(page, server["base_url"])
             pid = get_state(page)["profileId"]
 
-            nav = api_fetch(page, "POST", "/api/stage/navigate", {
-                "profile_id": pid, "lesson_id": "w08-coding-classify", "pack_id": "age-4-5",
-            })
+            nav = page.evaluate("() => window.__kidsIsland.navigateLocal({ pack_id: 'age-4-5', lesson_id: 'w08-coding-classify' })")
             assert nav["status"] == 200, nav
             page.wait_for_selector('iframe[data-testid="stage-iframe"]', timeout=10000)
             page.wait_for_timeout(400)
@@ -275,9 +273,7 @@ def test_w09_coding_loop_after_agent_navigate_from_tainted_w08_and_html_sandbox_
         pid = get_state(page)["profileId"]
 
         # 1. 打开 w08 并调用 frontend_eval 标污
-        api_fetch(page, "POST", "/api/stage/navigate", {
-            "profile_id": pid, "lesson_id": "w08-coding-classify", "pack_id": "age-4-5",
-        })
+        page.evaluate("() => window.__kidsIsland.navigateLocal({ pack_id: 'age-4-5', lesson_id: 'w08-coding-classify' })")
         page.wait_for_selector('iframe[data-testid="stage-iframe"]', timeout=10000)
         page.wait_for_timeout(400)
         api_fetch(page, "POST", "/api/agent/frontend/eval", {

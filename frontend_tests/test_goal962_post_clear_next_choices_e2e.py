@@ -237,7 +237,7 @@ def test_count_bond_clear_click_recommend_game_and_daily_quest_chest_unified(bro
             assert r_pre["status"] == 200
 
         # 回到首页点击第 3 关今日探险卡片进入真实舞台，再通过页面真实通关通道触发第 3 槽完成
-        nav_home = api_fetch(page, "POST", "/api/stage/navigate", {"profile_id": pid, "scene": "island"})
+        nav_home = page.evaluate("() => window.__kidsIsland.navigateLocal({ scene: 'island' })")
         assert nav_home["status"] == 200, nav_home
         goto_ready(page, server["base_url"])
         page.wait_for_selector('[data-testid="dq-slot-2"] [data-testid="quick-play-card"]', timeout=10000)

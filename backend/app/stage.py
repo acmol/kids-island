@@ -130,7 +130,6 @@ class _Channel:
     events: deque
     subs: list[_Sub] = field(default_factory=list)
     stage: dict[str, Any] | None = None  # 当前主舞台（最近一次 stage.show）
-    stage_is_untargeted: bool = False
     subtitle: dict[str, Any] | None = None  # 最近一次字幕
     subtitle_eid: int = 0
     stage_by_client: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -183,12 +182,6 @@ class StageHub:
                 ch.stage = command
                 if target_client_id:
                     ch.stage_by_client[target_client_id] = command
-                    ch.stage_is_untargeted = False
-                else:
-                    ch.stage_is_untargeted = True
-                    if len(ch.stage_by_client) == 1:
-                        only_cid = next(iter(ch.stage_by_client))
-                        ch.stage_by_client[only_cid] = command
             elif command["op"] == "subtitle.speak" and not is_transient_sleepy_subtitle:
                 if target_client_id:
                     ch.subtitle_by_client[target_client_id] = command
@@ -202,15 +195,15 @@ class StageHub:
         return ev
 
     @staticmethod
-    def event_visible_to(ev: dict[str, Any], client_id: str | None, *, allow_untargeted_show: bool = False) -> bool:
-        """多端会话隔离：当订阅/轮询携带 client_id 时，绝不跨端广播属于他端或多人场景下无定向的 stage.show。"""
+    def event_visible_to(ev: dict[str, Any], client_id: str | None) -> bool:
+        """严格会话隔离（目标 #1010 G1/G2）：携带 client_id 时，任何无定向或他端的 stage.show / stage.interact 一律丢弃，绝无单端豁免。"""
         if not client_id:
             return True
         cmd = ev.get("command") if isinstance(ev.get("command"), dict) else {}
         target = ev.get("target_client_id") or cmd.get("target_client_id")
         if target:
             return target == client_id
-        if cmd.get("op") == "stage.show" and not allow_untargeted_show:
+        if cmd.get("op") in ("stage.show", "stage.interact"):
             return False
         return True
 
@@ -219,13 +212,11 @@ class StageHub:
         pid: int,
         after: int = 0,
         client_id: str | None = None,
-        *,
-        allow_untargeted_show: bool = False,
     ) -> list[dict[str, Any]]:
         with self._lock:
             return [
                 e for e in self._chan(pid).events
-                if e["id"] > after and self.event_visible_to(e, client_id, allow_untargeted_show=allow_untargeted_show)
+                if e["id"] > after and self.event_visible_to(e, client_id)
             ]
 
     def state(
@@ -233,7 +224,6 @@ class StageHub:
         pid: int,
         client_id: str | None = None,
         *,
-        allow_untargeted_stage: bool = False,
         allow_untargeted_subtitle: bool = False,
     ) -> dict[str, Any]:
         with self._lock:
@@ -241,8 +231,6 @@ class StageHub:
             last = ch.events[-1]["id"] if ch.events else 0
             if client_id:
                 st_stage = ch.stage_by_client.get(client_id)
-                if st_stage is None and allow_untargeted_stage and ch.stage_is_untargeted:
-                    st_stage = ch.stage
                 st_sub = ch.subtitle_by_client.get(client_id) if st_stage is not None else None
                 if (
                     st_stage is not None

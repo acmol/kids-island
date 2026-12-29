@@ -244,7 +244,7 @@ def test_legacy_43_wrong_items_home_variant_play_and_chest_closure(browser, serv
             assert res["status"] == 200, res
 
         # 切回小岛首页伙伴态并刷新：展示 3/3 已完成与高亮「开宝箱！」按钮
-        nav_home = api_fetch(page, "POST", "/api/stage/navigate", {"profile_id": pid, "scene": "island"})
+        nav_home = page.evaluate("() => window.__kidsIsland.navigateLocal({ scene: 'island' })")
         assert nav_home["status"] == 200, nav_home
         goto_ready(page, server["base_url"])
         page.wait_for_selector('[data-testid="quest-open-chest"]', timeout=10000)

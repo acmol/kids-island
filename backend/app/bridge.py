@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import base64
+import hmac
 import json
 import re
 import secrets
@@ -92,6 +93,7 @@ class ClientSession:
     voice_active: bool = False
     voice_reported: bool = False
     voice_explicit_off: bool | None = None
+    client_secret: str | None = None
     viewport: dict[str, int] = field(default_factory=dict)
     stage_token: int = 0
     last_seen: float = field(default_factory=time.time)
@@ -252,6 +254,7 @@ class StateBridge:
         with self._lock:
             pb = self._get(pid)
             vp = cleaned.get("viewport") if isinstance(cleaned.get("viewport"), dict) else {}
+            prev_cs = pb.clients.get(cid)
             st_tok = int(cleaned.get("stage_token") or 0) if str(cleaned.get("stage_token") or "0").isdigit() else 0
             pb.clients[cid] = ClientSession(
                 client_id=cid,
@@ -259,6 +262,7 @@ class StateBridge:
                 voice_active=voice_on,
                 voice_reported=voice_reported,
                 voice_explicit_off=voice_explicit_off,
+                client_secret=prev_cs.client_secret if prev_cs else None,
                 viewport={k: int(v) for k, v in vp.items() if k in ("width", "height") and isinstance(v, (int, float))},
                 stage_token=st_tok,
                 last_seen=ts,
@@ -297,6 +301,32 @@ class StateBridge:
                 "sync_count": pb.sync_count,
                 "snapshot": dict(pb.snapshot),
             }
+
+    def bind_client_secret(self, pid: int, client_id: str, secret: str | None, *, now: float | None = None) -> None:
+        if not secret or not isinstance(secret, str):
+            return
+        sec = secret.strip()
+        if len(sec) < 8 or len(sec) > 128:
+            return
+        cid = validate_client_id(client_id)
+        ts = now if now is not None else time.time()
+        with self._lock:
+            pb = self._get(pid)
+            cs = pb.clients.get(cid)
+            if cs is None:
+                pb.clients[cid] = ClientSession(client_id=cid, client_secret=sec, last_seen=ts)
+            elif not cs.client_secret:
+                cs.client_secret = sec
+
+    def verify_client_secret(self, pid: int, client_id: str, secret: str | None) -> tuple[bool, bool]:
+        """返回 (该 client_id 是否已绑定本地 Tab 密钥, 请求携带密钥是否匹配)。"""
+        with self._lock:
+            cs = self._get(pid).clients.get(client_id)
+            if cs is None or not cs.client_secret:
+                return (False, False)
+            if not secret or not isinstance(secret, str):
+                return (True, False)
+            return (True, hmac.compare_digest(cs.client_secret, secret.strip()))
 
     def record_action(self, pid: int, action: dict[str, Any], now: float | None = None) -> None:
         ts = now if now is not None else time.time()

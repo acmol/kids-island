@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "app_js": "/dist/app.ec3ee09ff4.js",
+  "app_js": "/dist/app.3799aa9a9e.js",
   "styles_css": "/dist/styles.b1e04e6516.css",
-  "app_hash": "ec3ee09ff4",
+  "app_hash": "3799aa9a9e",
   "styles_hash": "b1e04e6516",
   "module_count": 12,
   "bundled_modules": [
@@ -19,8 +19,8 @@
     "js/daily-quest.js",
     "app.js"
   ],
-  "app_raw_bytes": 406917,
-  "app_gzip_bytes": 100968,
+  "app_raw_bytes": 407508,
+  "app_gzip_bytes": 100734,
   "styles_raw_bytes": 44708,
   "styles_gzip_bytes": 11462
 }

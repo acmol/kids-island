@@ -99,23 +99,30 @@ def test_goal1010_dual_tab_cross_client_isolation_and_mobile_viewport(server, br
         assert sc1 == 200, d1
         wait_eval(page_b, "window.__kidsIsland.getState().currentLesson?.id === 'w08-coding-classify'", 8000)
 
-        # 再模拟巡检端切回首页
+        # 再模拟巡检端切回首页（注意：巡检端用自己的 agent/navigate 切回首页，而非伪造 /api/stage/navigate）
         sc2, d2 = _http_post(
             server["base_url"],
-            "/api/stage/navigate",
+            "/api/agent/navigate",
             owner,
-            {"profile_id": pid, "client_id": cid_b, "scene": "island"},
+            {"profile_id": pid, "client_id": cid_b, "kind": "companion", "scene": "island"},
         )
         assert sc2 == 200, d2
         wait_eval(page_b, "window.__kidsIsland.getState().stage?.kind === 'companion'", 8000)
 
-        # 再模拟巡检端未传 client_id 调用 /api/agent/navigate（多端并存时后端仍定向非静音活跃端或拦截，绝不广播给 Tab A）
+        # 再模拟巡检端调用 /api/stage/navigate（无 client_id）以及窃取 Tab A 的 client_id 伪造调用 -> 均绝不能影响 Tab A！
         _http_post(
             server["base_url"],
-            "/api/agent/navigate",
+            "/api/stage/navigate",
             owner,
             {"profile_id": pid, "pack_id": "age-4-5", "lesson_id": "w09-coding-loop"},
         )
+        sc_forged_a, d_forged_a = _http_post(
+            server["base_url"],
+            "/api/stage/navigate",
+            owner,
+            {"profile_id": pid, "client_id": cid_a, "pack_id": "age-4-5", "lesson_id": "w09-coding-loop"},
+        )
+        assert sc_forged_a == 409 and d_forged_a["detail"]["error"] == "remote_stage_navigate_blocked", (sc_forged_a, d_forged_a)
         page_a.wait_for_timeout(1200)
 
         # 核心断言：手机端 Tab A 全程丝毫不被切走，token 与当前课程完全不变！
@@ -189,7 +196,7 @@ def test_goal1010_voice_off_blocks_remote_sse_and_sdk_stage_switches(server, bro
         pid, cid = st0["profileId"], st0["clientId"]
         tok0 = st0["stage"]["token"]
 
-        # 1) 后端 agent 切屏 API 全部返回 409 target_voice_call_off
+        # 1) 后端 agent 切屏/操控 API 全部返回 409 target_voice_call_off（含 G1 interact/shell:home 与 command(stage.interact)）
         sc_nav, d_nav = _http_post(
             server["base_url"],
             "/api/agent/navigate",
@@ -198,13 +205,29 @@ def test_goal1010_voice_off_blocks_remote_sse_and_sdk_stage_switches(server, bro
         )
         assert sc_nav == 409 and d_nav["detail"]["error"] == "target_voice_call_off", (sc_nav, d_nav)
 
+        sc_int, d_int = _http_post(
+            server["base_url"],
+            "/api/agent/stage/interact",
+            owner,
+            {"profile_id": pid, "client_id": cid, "action_id": "shell:home"},
+        )
+        assert sc_int == 409 and d_int["detail"]["error"] == "target_voice_call_off", (sc_int, d_int)
+
         sc_cmd, d_cmd = _http_post(
             server["base_url"],
             "/api/agent/command",
             owner,
-            {"profile_id": pid, "client_id": cid, "commands": [{"op": "stage.show", "kind": "companion", "scene": "island"}]},
+            {"profile_id": pid, "target_client_id": cid, "commands": [{"op": "stage.show", "kind": "companion", "scene": "island"}]},
         )
         assert sc_cmd == 409 and d_cmd["detail"]["error"] == "target_voice_call_off", (sc_cmd, d_cmd)
+
+        sc_cmd_int, d_cmd_int = _http_post(
+            server["base_url"],
+            "/api/agent/command",
+            owner,
+            {"profile_id": pid, "target_client_id": cid, "commands": [{"op": "stage.interact", "request_id": "act-e2e-1", "action_id": "shell:home"}]},
+        )
+        assert sc_cmd_int == 409 and d_cmd_int["detail"]["error"] == "target_voice_call_off", (sc_cmd_int, d_cmd_int)
 
         sc_rmx, d_rmx = _http_post(
             server["base_url"],
@@ -214,7 +237,23 @@ def test_goal1010_voice_off_blocks_remote_sse_and_sdk_stage_switches(server, bro
         )
         assert sc_rmx == 409 and d_rmx["detail"]["error"] == "target_voice_call_off", (sc_rmx, d_rmx)
 
-        # 2) 前端 SDK actions / onNavigate 在关语音下全部硬拒
+        # 2) G2 单端活跃场景：远端/巡检调用 /api/stage/navigate（无 client_id 或窃取 client_id 无密钥）绝不可绕过切走画面！
+        sc_untargeted, _ = _http_post(
+            server["base_url"],
+            "/api/stage/navigate",
+            owner,
+            {"profile_id": pid, "lesson_id": "w08-coding-classify"},
+        )
+        assert sc_untargeted == 200
+        sc_forged, d_forged = _http_post(
+            server["base_url"],
+            "/api/stage/navigate",
+            owner,
+            {"profile_id": pid, "client_id": cid, "lesson_id": "w09-coding-loop"},
+        )
+        assert sc_forged == 409 and d_forged["detail"]["error"] == "remote_stage_navigate_blocked", (sc_forged, d_forged)
+
+        # 3) 前端 SDK actions / onNavigate 在关语音下全部硬拒（含 G1 click_stage_action / voice_interact / shell:home）
         sdk_res = page.evaluate(
             """async () => {
               const opts = window.__sdk1010.opts;
@@ -222,13 +261,17 @@ def test_goal1010_voice_off_blocks_remote_sse_and_sdk_stage_switches(server, bro
               const r2 = await opts.actions.open_lesson({ lesson_id: 'w08-coding-classify' });
               const r3 = await opts.actions.stage_command({ op: 'stage.show', kind: 'companion', scene: 'island' });
               const r4 = await opts.onNavigate('#lesson:w08-coding-classify');
-              return { r1, r2, r3, r4 };
+              const r5 = await opts.actions.click_stage_action({ action_id: 'shell:home' });
+              const r6 = await opts.actions.voice_interact({ label: '回首页' });
+              const r7 = await opts.actions.stage_command({ op: 'stage.interact', request_id: 'sdk-int-1', action_id: 'shell:home' });
+              return { r1, r2, r3, r4, r5, r6, r7 };
             }"""
         )
         for k, v in sdk_res.items():
             assert v.get("ok") is False and v.get("blocked") is True and v.get("error") == "voice_call_off", (k, v)
 
-        # 断言舞台丝毫未变
+        # 等待 800ms 确认单端无定向 /api/stage/navigate 绝无任何 SSE/轮询泄漏切走当前关卡
+        page.wait_for_timeout(800)
         st1 = get_state(page)
         assert st1["currentLesson"]["id"] == "island-count"
         assert st1["stage"]["token"] == tok0

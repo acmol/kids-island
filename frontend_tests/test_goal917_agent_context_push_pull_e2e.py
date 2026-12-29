@@ -175,7 +175,7 @@ def test_goal917_compact_sdk_push_zero_truncation_and_unified_advisory(server, b
         # 2. 语音在线时切入带后台开场白的关卡 w01-coding-maze
         page.evaluate("() => { window.__probe917.localSpeaks.length = 0; window.__probe917.pushes.length = 0; }")
         pid = get_state(page)["profileId"]
-        r_nav = api_fetch(page, "POST", "/api/stage/navigate", {"profile_id": pid, "lesson_id": "w01-coding-maze"})
+        r_nav = page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'w01-coding-maze' })")
         assert r_nav["status"] == 200
         wait_eval(page, "window.__kidsIsland.getState().currentLesson && window.__kidsIsland.getState().currentLesson.id === 'w01-coding-maze'", 8000)
         page.wait_for_timeout(450)
@@ -311,7 +311,7 @@ def test_goal917_compact_sdk_push_zero_truncation_and_unified_advisory(server, b
         # 7. 切换到语音离线态 -> 后台开场白必须恢复本地 speechSynthesis 播报（离线体验零回归）
         page.evaluate("() => { window.__kidsIsland.supaiSdk.setVoiceEnabled(false); window.__probe917.localSpeaks.length = 0; }")
         wait_eval(page, "window.__kidsIsland.getState().supaiSdk.voiceActive === false", 4000)
-        r_nav2 = api_fetch(page, "POST", "/api/stage/navigate", {"profile_id": pid, "lesson_id": "island-tpl-count-bond"})
+        r_nav2 = page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'island-tpl-count-bond' })")
         assert r_nav2["status"] == 200
         wait_eval(page, "window.__probe917.localSpeaks.length >= 1", 6000)
         local_speaks_offline = page.evaluate("() => window.__probe917.localSpeaks")

@@ -236,12 +236,7 @@ def test_w01_literacy_magic_visual_guide_and_voice_call_echo_gate_full_flow(serv
 
         # 清零统计，进入 w01-literacy-magic
         page.evaluate("() => { window.__ttsAudit.speaks.length = 0; window.__sdk745.setUplinkCalls.length = 0; }")
-        nav = api_fetch(
-            page,
-            "POST",
-            "/api/stage/navigate",
-            {"profile_id": pid, "pack_id": "age-4-5", "lesson_id": "w01-literacy-magic"},
-        )
+        nav = page.evaluate("() => window.__kidsIsland.navigateLocal({ pack_id: 'age-4-5', lesson_id: 'w01-literacy-magic' })")
         assert nav["status"] == 200
         fr = active_frame(page, '[data-testid="theater-learn"]', timeout_ms=8000)
 
@@ -408,12 +403,7 @@ def test_flash_card_blind_quiz_and_replay_work_in_voice_call(server_745, browser
         pid = get_state(page)["profileId"]
 
         page.evaluate("() => { window.__ttsAudit.speaks.length = 0; window.__sdk745.setUplinkCalls.length = 0; }")
-        nav = api_fetch(
-            page,
-            "POST",
-            "/api/stage/navigate",
-            {"profile_id": pid, "pack_id": "age-4-5", "lesson_id": "w01-literacy-flash"},
-        )
+        nav = page.evaluate("() => window.__kidsIsland.navigateLocal({ pack_id: 'age-4-5', lesson_id: 'w01-literacy-flash' })")
         assert nav["status"] == 200
         fr = active_frame(page, '[data-testid="flash-card"]', timeout_ms=8000)
 
@@ -457,13 +447,15 @@ def test_speak_word_05_single_channel_routing_and_late_sdk_reconcile(server_745,
     p0 = open_page(browser, server_745, 1024, 768, "kid-745-sq05")
     try:
         goto_ready(p0, server_745["base_url"])
-        pid = get_state(p0)["profileId"]
-        r = api_fetch(p0, "POST", "/api/stage/navigate", {"profile_id": pid, "pack_id": "island", "lesson_id": "speak-word-05"})
+        p0_cid = p0.evaluate("() => sessionStorage.getItem('kids-island:client-id')")
+        p0_sec = p0.evaluate("() => sessionStorage.getItem('kids-island:client-sec')")
+        r = p0.evaluate("() => window.__kidsIsland.navigateLocal({ pack_id: 'island', lesson_id: 'speak-word-05' })")
         assert r["status"] == 200
     finally:
         close_page(p0)
 
     page = open_page(browser, server_745, 1024, 768, "kid-745-sq05")
+    page.add_init_script(f"try {{ if (window === window.top) {{ sessionStorage.setItem('kids-island:client-id', {p0_cid!r}); sessionStorage.setItem('kids-island:client-sec', {p0_sec!r}); }} }} catch (e) {{}}")
     page_errors = []
     page.on("pageerror", lambda e: page_errors.append(str(e)))
     try:
@@ -531,7 +523,7 @@ def test_w01_literacy_magic_mobile_portrait_and_silent_mode_playable(server_745,
             assert page.locator('[data-testid="voice-toggle"]').count() == 0
             assert page.locator('#btn-voice').count() == 0
 
-            nav = api_fetch(page, "POST", "/api/stage/navigate", {"profile_id": pid, "pack_id": "age-4-5", "lesson_id": "w01-literacy-magic"})
+            nav = page.evaluate("() => window.__kidsIsland.navigateLocal({ pack_id: 'age-4-5', lesson_id: 'w01-literacy-magic' })")
             assert nav["status"] == 200
             fr = active_frame(page, '[data-testid="theater-learn"]', timeout_ms=8000)
             page.wait_for_timeout(250)

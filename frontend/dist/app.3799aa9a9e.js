@@ -3091,6 +3091,7 @@ class StateBridgeClient {
     stageViewEl,
     onIdleTriggered,
     clientId = null,
+    clientSecret = null,
     syncIntervalMs = 120000,
     idleThresholdSec = 20,
   }) {
@@ -3116,6 +3117,7 @@ class StateBridgeClient {
     this.idleThresholdSec = idleThresholdSec;
 
     this.clientId = clientId || getOrCreateClientId();
+    this.clientSecret = clientSecret || null;
     this.recentActions = [];
     this.syncTimer = null;
     this.idleTimer = null;
@@ -3273,7 +3275,8 @@ class StateBridgeClient {
       recent_actions: this.recentActions.slice(-MAX_RECENT_ACTIONS),
     };
     try {
-      const resp = await this.api.post(`/api/profiles/${profile.id}/bridge/sync`, payload);
+      const hdrs = this.clientSecret ? { "X-Kids-Client-Secret": this.clientSecret } : {};
+      const resp = await this.api.post(`/api/profiles/${profile.id}/bridge/sync`, payload, hdrs);
       this.syncCount += 1;
       this.lastSyncAt = Date.now();
       this.lastSyncOk = true;
@@ -4303,7 +4306,7 @@ function fallbackCompactSnap(raw) {
 }
 
 const CONNECTED_VOICE_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
-const STAGE_SWITCH_SDK_ACTIONS = new Set(["open_lesson", "open_level", "navigate_stage", "remix_lesson", "add_level"]);
+const STAGE_SWITCH_SDK_ACTIONS = new Set(["open_lesson", "open_level", "navigate_stage", "remix_lesson", "add_level", "click_stage_action", "voice_interact"]);
 const WAKING_TASK_STATES = new Set(["stop", "stopped", "starting", "creating", "pending", "queued", "waking"]);
 const GESTURE_VOICE_STATES = new Set(["awaiting_gesture", "needs_gesture"]);
 const DEFAULT_SDK_SCRIPT_TIMEOUT_MS = 25000;
@@ -5427,7 +5430,7 @@ class SupaiSdkBridge {
 
   async _runAction(name, params) {
     const p = params || {};
-    const sw = STAGE_SWITCH_SDK_ACTIONS.has(name) || (name === "stage_command" && (p.op === "stage.show" || (Array.isArray(p.commands) && p.commands.some((c) => c && c.op === "stage.show"))));
+    const sw = STAGE_SWITCH_SDK_ACTIONS.has(name) || (name === "stage_command" && (p.op === "stage.show" || p.op === "stage.interact" || (Array.isArray(p.commands) && p.commands.some((c) => c && (c.op === "stage.show" || c.op === "stage.interact")))));
     const blk = sw && this._blockIfVoiceOff();
     if (blk) return blk;
     this.state.actionCount += 1;
@@ -6022,18 +6025,17 @@ function isGameProtocolEvent(raw) {
   return t === "kids-island:game_finished" || t === "kids-island:game_progress" || raw.protocol === "kids-island-game";
 }
 
-function getClientId() {
-  const key = "kids-island:client-id";
+function getTabTok(key, pfx) {
   try {
-    const existing = window.sessionStorage.getItem(key);
-    if (existing) return existing;
-    const cid = `tab-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-    window.sessionStorage.setItem(key, cid);
-    return cid;
-  } catch (e) {
-    return `tab-${Date.now().toString(36)}`;
-  }
+    const e = window.sessionStorage.getItem(key);
+    if (e) return e;
+    const v = `${pfx}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    window.sessionStorage.setItem(key, v);
+    return v;
+  } catch (e) { return `${pfx}-${Date.now().toString(36)}`; }
 }
+const getClientId = () => getTabTok("kids-island:client-id", "tab");
+const getClientSecret = () => getTabTok("kids-island:client-sec", "sec");
 
 const $ = (id) => document.getElementById(id);
 
@@ -6257,6 +6259,7 @@ const state = {
   rewards: null,
   voiceCall: null,
   clientId: getClientId(),
+  clientSecret: getClientSecret(),
   templateState: null,
   htmlSummary: null,
   stageActions: [],
@@ -6686,7 +6689,7 @@ function handleAuthExpired({ source = "api", url = "", status = 401 } = {}) {
     });
   }
 
-  // 立即停止全部静默轮询、SSE 自动重连、计时心跳与平台 SDK 定时器，避免持续刷出 401 噪音
+  // 停止轮询、SSE、计时与 SDK 定时器
   stopEventPolling();
   if (state.sse) {
     try { state.sse.close(); } catch (e) { /* ignore */ }
@@ -6987,7 +6990,7 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
   }
   if (state.bridge) state.bridge.pushAction("child_speak", { source, text: text.slice(0, 40) });
 
-  // 发送前仅在通话开启或用户未关闭语音通话（如首启 503 失败手动打字重试）时才触达站点助手（#972）
+  // 仅通话开启或未关闭语音时触达站点助手（#972）
   const callActive = isVoiceCallSuppressing();
   if (state.supaiSdk) {
     const sdkSt = state.supaiSdk.getState();
@@ -7101,7 +7104,7 @@ async function reportHostJsInjected(detailObj = {}) {
   }
 }
 
-const SDK_SW_ACTS = new Set(["open_lesson", "open_level", "navigate_stage", "remix_lesson", "add_level"]);
+const SDK_SW_ACTS = new Set(["open_lesson", "open_level", "navigate_stage", "remix_lesson", "add_level", "click_stage_action", "voice_interact"]);
 const isSdkSwitchBlocked = () => isVoiceCallExplicitlyOff() || (isRealHostedOrigin() && !isVoiceCallSuppressing());
 function blockStageSwitch(reason, d = {}) {
   state.blockedPassiveStageSwitches += 1;
@@ -7112,13 +7115,13 @@ function blockStageSwitch(reason, d = {}) {
 
 async function handleSupaiSdkAction(name, params = {}) {
   const p = params && typeof params === "object" ? params : {};
-  const isSw = SDK_SW_ACTS.has(name) || (name === "stage_command" && (p.op === "stage.show" || (Array.isArray(p.commands) && p.commands.some((c) => c && c.op === "stage.show"))));
+  const isSw = SDK_SW_ACTS.has(name) || (name === "stage_command" && (p.op === "stage.show" || p.op === "stage.interact" || (Array.isArray(p.commands) && p.commands.some((c) => c && (c.op === "stage.show" || c.op === "stage.interact")))));
   if (isSw && isSdkSwitchBlocked()) return blockStageSwitch("sdk_action_voice_off", { action: name });
   const { runSupaiSdkAction } = await import("/js/sdk-actions.js");
   return await runSupaiSdkAction(name, params, {
     state, dom, navigateToLesson, isVoiceCallSuppressing, applyCommand, pollStageEvents,
     setGameSessionState, pendingEvalWaiters, pendingInteractWaiters, renderStageTaintBadge,
-    restartCleanChallenge, showWelcomeCompanion, openLessonDrawer,
+    restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked: isSdkSwitchBlocked,
   });
 }
 
@@ -7253,7 +7256,7 @@ function applyUnifiedUplinkPause(paused, reason) {
     }
   }
   if (state.voice) state.voice.setUplinkPaused(paused);
-  // 若平台 SDK 即将接管或可用但尚未真正应用到 SDK，明确标记 sdkApplied=false，待 SDK 连上后由 reconcile 补齐
+  // SDK 待连时标 sdkApplied=false 待 reconcile 补齐
   const expectSdk = !!(state.supaiSdk && (sdkSt.available || sdkSt.status === "loading" || sdkSt.status === "connected" || window.SupaiSiteSDK));
   return { ok, method, sdkApplied: expectSdk ? sdkApplied : ok };
 }
@@ -7421,7 +7424,7 @@ function setupStageAndSubtitles() {
     onLevel: (lv) => {
       if (state.assistantStatus && lv) state.assistantStatus.setMicLevel(lv);
       if (state.stage) state.stage.act("voice.level", lv);
-      // 本地麦克风检测到正常音量人声且未处于播报防回声避让期时，连续 3 帧触发用户开口打断本地非 AI 播报
+      // 连续 3 帧人声触发打断本地播报
       const rms = lv && typeof lv.rms === "number" ? lv.rms : 0;
       const uplinkPaused = !!(state.demoDuckingMic || (state.uplinkGate && state.uplinkGate.paused));
       if (state.subtitle && state.subtitle.speaking && !uplinkPaused && rms >= 0.075) {
@@ -7636,9 +7639,7 @@ function setupStageAndSubtitles() {
     getStageContext: () => state.stageContext,
     stageViewEl: dom.stageView,
     clientId: state.clientId,
-    blockedPassiveStageSwitches: state.blockedPassiveStageSwitches,
-    lastBlockedStageSwitch: state.lastBlockedStageSwitch,
-    pendingEyecareReminder: state.pendingEyecareReminder,
+    clientSecret: state.clientSecret,
     onIdleTriggered: () => { if (!state.sseConnected) pollStageEvents(); },
   });
   state.voice = new VoiceCompanion({
@@ -7837,13 +7838,13 @@ function syncHomeButtonUi(kind) {
 }
 
 function syncHomeToServer() {
-  if (!state.profile || state.authExpired) return;
-  state.api.post("/api/stage/navigate", {
+  if (!state.profile || state.authExpired) return Promise.resolve(null);
+  return state.api.post("/api/stage/navigate", {
     profile_id: state.profile.id, scene: "island",
     client_id: state.bridge ? state.bridge.getClientId() : state.clientId,
     voice_active: isVoiceCallSuppressing(),
     voice_explicit_off: isVoiceCallExplicitlyOff(),
-  }).then((r) => { if (r && Array.isArray(r.event_ids)) r.event_ids.forEach((id) => state.processedIds.add(id)); }).catch(() => {});
+  }, { "X-Kids-Client-Secret": state.clientSecret }).then((r) => { if (r && Array.isArray(r.event_ids)) r.event_ids.forEach((id) => state.processedIds.add(id)); return r; }).catch(() => null);
 }
 
 function showWelcomeCompanion() {
@@ -8001,7 +8002,6 @@ function startEventPolling() {
 }
 
 const STAGE_SHOW_PASSIVE_TTL_MS = 30000;
-const AGENT_SW_SRCS = new Set(["agent_nav", "agent_cmd", "agent_remix", "director"]);
 const inLessonNow = () => !!(state.stage && state.stage.getState().kind && state.stage.getState().kind !== "companion");
 function deferEyecareInLesson(reason = "reached") {
   if (inLessonNow()) {
@@ -8015,32 +8015,32 @@ function deferEyecareInLesson(reason = "reached") {
 
 function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = {}) {
   if (!cmd || typeof cmd !== "object" || typeof cmd.op !== "string") return;
-  if (eventId != null && eventId > 0) {
-    if (state.processedIds.has(eventId)) return;
-    state.processedIds.add(eventId);
-    if (eventId > state.lastEventId) state.lastEventId = eventId;
-  }
+  const localInit = !!(opts && opts.localUserInitiated);
+  if (!localInit && eventId != null && eventId > 0 && state.processedIds.has(eventId)) return;
+  const markDone = () => {
+    if (eventId != null && eventId > 0) {
+      state.processedIds.add(eventId);
+      if (eventId > state.lastEventId) state.lastEventId = eventId;
+    }
+  };
   const myCid = state.bridge ? state.bridge.getClientId() : state.clientId;
   if (cmd.op === "stage.act" && cmd.action === "capture_snapshot") {
     if (targetClientId && myCid && targetClientId !== myCid) return;
+    markDone();
     if (state.bridge) state.bridge.captureOnDemandSnapshot(cmd.payload || {});
     return;
   }
   if (cmd.op === "stage.show") {
     const effTarget = targetClientId || cmd.target_client_id || null;
-    if (effTarget && myCid && effTarget !== myCid) { blockStageSwitch("cross_client", { eventId, target: effTarget, self: myCid }); return; }
-    const src = (opts && opts.source) || cmd._source || "";
-    if (!(opts && opts.localUserInitiated)) {
-      if ((isVoiceCallExplicitlyOff() && src !== "user_nav") || (isRealHostedOrigin() && !isVoiceCallSuppressing() && AGENT_SW_SRCS.has(src))) {
-        blockStageSwitch("voice_call_off", { eventId, source: src });
-        return;
-      }
+    if (!localInit) {
+      if (!effTarget || (myCid && effTarget !== myCid)) { blockStageSwitch("cross_client", { eventId, target: effTarget, self: myCid }); return; }
+      const src = (opts && opts.source) || cmd._source || "";
+      if (src === "remote_nav" || src === "local_nav" || src === "user_nav") { blockStageSwitch("remote_nav_via_stream", { eventId, source: src }); return; }
+      if (isSdkSwitchBlocked()) { blockStageSwitch("voice_call_off", { eventId, source: src }); return; }
       const evTs = Number((opts && opts.eventTs) || cmd._event_ts || 0);
-      if (evTs > 0 && src !== "user_nav" && (Date.now() - evTs * 1000) > STAGE_SHOW_PASSIVE_TTL_MS) {
-        blockStageSwitch("stale_replay", { eventId, source: src });
-        return;
-      }
+      if (evTs > 0 && (Date.now() - evTs * 1000) > STAGE_SHOW_PASSIVE_TTL_MS) { blockStageSwitch("stale_replay", { eventId, source: src }); return; }
     }
+    markDone();
     if (cmd.kind === "companion" && cmd.scene === "sleepy") {
       if (state.profile && state.profile.eyecare_enabled === false) return;
       if (!deferEyecareInLesson("sleepy")) scheduleStateReport(true);
@@ -8087,7 +8087,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
     } else if (!metaOverride && cmd.kind === "companion") {
       state.currentLesson = null;
     } else if (!metaOverride) {
-      // 无 lesson_id 的通用模板/媒体舞台切换：绝不沿用上一关旧 lesson_id/title，杜绝错记账
+      // 无 lesson_id 切换不沿用旧关元信息
       state.currentLesson = {
         id: null,
         title: cmd.lesson_title || cmd.caption || cmd.template || kindLabel(cmd.kind),
@@ -8108,7 +8108,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
         startedAt: Date.now(),
       });
     } else {
-      // 目标 #987 根治跨局 taint 残留：切到任何新模板/伙伴/媒体关均强制重置干净 gameSession 并隐藏旧局污点角标
+      // 切入新关强制重置干净 gameSession（#987）
       const keepCleanSid = (!cmd.game_session_id && cmd.kind === "template" && state.gameSession.sessionId && !state.gameSession.taintedByAi && !state.gameSession.jsInjected && state.gameSession.playMode === "normal")
         ? state.gameSession.sessionId
         : null;
@@ -8126,7 +8126,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
     state.htmlSummary = null;
     state.stageActions = [];
     state.stageContext = null;
-    state.pendingSuggestedSpeech = "";
+    if (!(state.pendingSuggestedSpeechEvId && eventId && state.pendingSuggestedSpeechEvId > eventId)) state.pendingSuggestedSpeech = "";
     state.blindMode = { active: false, forbidden: [], safeText: "" };
     if (state.gameFinish) state.gameFinish.onStageReset();
     if (cmd.kind === "template" || cmd.kind === "html") {
@@ -8136,7 +8136,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
     const sqEpoch = state.speakQuestEpoch;
     state.pendingSpeakQuestState = null;
     if (cmd.kind === "template" && cmd.template === "speak_quest") {
-      // 0ms 零空窗：切入 speak_quest 立即同步暂停外部 AI 语音上行，绝不等 speak-voice-router.js 懒加载完成
+      // 0ms 暂停外部 AI 上行，不等懒加载
       if (state.uplinkGate) state.uplinkGate.acquire("speak_quest", "stage_show");
       const rounds = cmd.args && Array.isArray(cmd.args.rounds) ? cmd.args.rounds : [];
       const firstRound = rounds[0] && typeof rounds[0] === "object" ? rounds[0] : {};
@@ -8174,6 +8174,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
     }
     return;
   }
+  markDone();
   if (cmd.op === "subtitle.speak") {
     let speakCmd = cmd;
     const blindForbidden = (state.blindMode && state.blindMode.active && Array.isArray(state.blindMode.forbidden)) ? state.blindMode.forbidden : [];
@@ -8192,7 +8193,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
         const skipDup = (evKind === "lesson_completed" && state.gameFinish && state.gameFinish.lastFinishAt && (Date.now() - state.gameFinish.lastFinishAt) < 5000)
           || (evKind === "stage_wrong" && state.voiceRouter && state.voiceRouter.active);
         if (state.supaiSdk && state.supaiSdk.getState().status === "connected" && typeof state.supaiSdk.notifyMajorEvent === "function" && !skipDup && typeof speakCmd.text === "string" && speakCmd.text.trim()) {
-          if (evKind === "lesson_intro") state.pendingSuggestedSpeech = String(speakCmd.text || "").slice(0, 60);
+          if (evKind === "lesson_intro") { state.pendingSuggestedSpeech = String(speakCmd.text || "").slice(0, 60); state.pendingSuggestedSpeechEvId = eventId || 0; }
           state.supaiSdk.notifyMajorEvent({
             eventKind: evKind,
             title: (state.currentLesson && state.currentLesson.title) || "",
@@ -8220,8 +8221,9 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
   }
   if (cmd.op === "stage.interact") {
     const interactTarget = cmd.target_client_id || targetClientId;
-    if (interactTarget && interactTarget !== state.clientId) return;
-    import("/js/voice-stage-bridge.js").then((m) => m.dispatchStageInteractCommand(cmd, { state, dom, pendingInteractWaiters, restartCleanChallenge, showWelcomeCompanion, openLessonDrawer })).catch(() => {});
+    if (!interactTarget || (myCid && interactTarget !== myCid)) { blockStageSwitch("interact_cross_client", { eventId, target: interactTarget }); return; }
+    if (isSdkSwitchBlocked()) { blockStageSwitch("interact_voice_off", { eventId, action: cmd.action_id || cmd.label || "" }); return; }
+    import("/js/voice-stage-bridge.js").then((m) => m.dispatchStageInteractCommand(cmd, { state, dom, pendingInteractWaiters, restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked: isSdkSwitchBlocked })).catch(() => {});
     return;
   }
   if (cmd.op === "stage.eval") {
@@ -8611,7 +8613,7 @@ function handleUserDemoSpeak(data) {
     ? false
     : (data && data.userInitiated !== undefined ? !!data.userInitiated : true);
   const essentialPrompt = !!(data && data.essentialPrompt);
-  // 开口答题单通道收音活跃期（speak_quest）：自动切题提示让路给孩子开口，不打断本地 ASR；点击「听波波示范」正常放行
+  // speak_quest 活跃期不打断本地 ASR
   if (isAuto && !userInitiated && !essentialPrompt && state.voiceRouter && state.voiceRouter.active) {
     return;
   }
@@ -8619,7 +8621,7 @@ function handleUserDemoSpeak(data) {
     (data && data.keepSubtitle)
     || (state.blindMode && state.blindMode.active)
   );
-  // 模板自动播报保持底部主字幕不被短词覆盖，同时非盲听场景仍向 AI 同步真实 localSpeech.currentText
+  // 自动播报不覆盖主字幕，仍同步 localSpeech
   const keepSubtitle = blindActive || isAuto;
   const lang = typeof (data && data.lang) === "string" && data.lang.trim() ? data.lang.trim().slice(0, 16) : "zh-CN";
   if (userInitiated && state._helpHintClickedAt && isVoiceCallSuppressing()) {
@@ -8814,9 +8816,9 @@ async function openDailyQuestChest() {
   return null;
 }
 
-async function navigateToLesson(lesson) {
+async function navigateToLesson(lesson, navOpts = {}) {
   if (!lesson || !state.profile) return;
-  if (!guardAction(`nav:${lesson.id}`, 280)) return;
+  if (!(navOpts && navOpts.bypassGuard) && !guardAction(`nav:${lesson.id}`, 280)) return;
   state.postClearChoices = null;
   if (dom.questNextBanner) {
     dom.questNextBanner.hidden = true;
@@ -8830,7 +8832,7 @@ async function navigateToLesson(lesson) {
   state.sfx.play("tap");
   state.pendingLessonMeta = lesson;
   recordUserAction("open_lesson", { target: lesson.title || lesson.id, lesson_id: lesson.id, detail: lesson.domain || "" });
-  const reqPackId = lesson.pack_id || (state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : null));
+  const reqPackId = lesson.pack_id === "" ? null : (lesson.pack_id || (state.catalog ? state.catalog.pack_id : (state.pack ? state.pack.pack_id : null)));
   try {
     const navBody = {
       profile_id: state.profile.id,
@@ -8841,7 +8843,7 @@ async function navigateToLesson(lesson) {
       voice_explicit_off: isVoiceCallExplicitlyOff(),
     };
     if (typeof lesson.quest_slot === "number") navBody.quest_slot = lesson.quest_slot;
-    const resp = await state.api.post("/api/stage/navigate", navBody);
+    const resp = await state.api.post("/api/stage/navigate", navBody, { "X-Kids-Client-Secret": state.clientSecret });
     if (resp.warnings && resp.warnings.length) console.info("[kids-island] navigate warnings", resp.warnings);
     if (resp.game_session) {
       setGameSessionState({
@@ -8860,6 +8862,7 @@ async function navigateToLesson(lesson) {
     const questMeta = resp.quest || null;
     const mergedMeta = {
       ...lesson,
+      ...(resp.lesson || {}),
       pack_id: (resp.lesson && resp.lesson.pack_id) || reqPackId,
       quest_slot: questMeta && typeof questMeta.slot_index === "number" ? questMeta.slot_index : lesson.quest_slot,
       is_wrong_review: questMeta ? !!questMeta.is_wrong_review : !!lesson.is_wrong_review,
@@ -9313,7 +9316,7 @@ function bindUi() {
       restartCleanChallenge();
     });
   }
-  // 监听平台 #716 通用 JS 注入事件（目标 #987：纯只读探查不误标污点，仅写操作/未声明只读注入触发默认清 0）
+  // 监听平台 #716 JS 注入（#987 纯只读不标污）
   window.addEventListener("supai:agent-js-injected", (ev) => {
     const det = (ev && ev.detail && typeof ev.detail === "object") ? ev.detail : { event: "supai:agent-js-injected" };
     if (det.readonly === true || det.mode === "readonly" || typeof det.code === "string" || typeof det.script === "string") {
@@ -9405,7 +9408,7 @@ function registerServiceWorker() {
 }
 
 function startAssistantWarmup(earlySdkPromise = null) {
-  // 目标 #863/#992：后台非阻塞预热/衔接助手与语音连接，绝不卡死首屏选关游玩
+  // 后台非阻塞预热语音连接（#863/#992）
   if (state.assistantStatus) {
     if (isVoiceCallExplicitlyOff()) {
       syncAssistantStatus();
@@ -9470,7 +9473,7 @@ async function boot() {
     }
   }
   try {
-    // 首页冷启动仅并行拉取最精简的课程包摘要与孩子档案，绝不提前拉取完整课程目录或任何课件素材
+    // 冷启动仅拉精简课程包摘要与档案
     const [courses, initialProfiles] = await Promise.all([
       state.api.get("/api/courses"),
       state.api.get("/api/profiles"),
@@ -9505,7 +9508,7 @@ async function boot() {
     connectSSE();
     startPlaytime();
     if (state.bridge) state.bridge.start();
-    // 目标 #992：快启热态短等待直达；慢唤醒超过短等待窗即解除遮罩，保持通话不可用保护与本地语音提示
+    // 短等待直达，慢唤醒解除遮罩（#992）
     if (useBootWakeWait && earlySdkPromise && isSiteTaskWaking()) {
       const waitBudgetMs = window.__kidsBootWakeWaitMs !== undefined
         ? Math.max(0, Number(window.__kidsBootWakeWaitMs) || 0)
@@ -9516,7 +9519,7 @@ async function boot() {
         await Promise.race([earlySdkPromise, new Promise((r) => setTimeout(r, remainMs))]);
       }
     }
-    // 解除启动遮罩并允许选关游玩（打开即玩，绝不长时间卡死首屏，#863/#864/#992）
+    // 解除启动遮罩（#863/#864/#992）
     showBoot(false);
     state.ready = true;
     document.body.dataset.ready = "true";
@@ -9667,6 +9670,17 @@ bindUi();
 registerServiceWorker();
 window.__kidsIsland = {
   getState: publicState,
+  navigateLocal: async (opts = {}) => {
+    if (opts && opts.lesson_id) {
+      const lid = String(opts.lesson_id);
+      const known = (state.lessonsById && state.lessonsById.get(lid)) || { id: lid, pack_id: opts.pack_id ?? "", title: opts.title || lid, kind: opts.kind || "template" };
+      await navigateToLesson(opts.pack_id ? { ...known, pack_id: opts.pack_id } : known, { bypassGuard: true });
+      return { ok: true, status: 200, lesson_id: lid };
+    }
+    showWelcomeCompanion();
+    await syncHomeToServer();
+    return { ok: true, status: 200, scene: (opts && opts.scene) || "island" };
+  },
   sendPlaytime,
   refreshPlaytime: () => sendPlaytime(1),
   syncNow: syncPlaytimeAndProfile,

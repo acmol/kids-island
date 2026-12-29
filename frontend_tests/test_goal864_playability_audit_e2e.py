@@ -223,7 +223,7 @@ def test_mobile_390x844_templates_no_clip_no_hint_overlap_and_complete(browser, 
         failures = []
         for tpl, pack_id, lesson_id in MOBILE_TEMPLATE_CASES:
             prev_tok = page.evaluate("() => document.getElementById('stage-view').dataset.stageToken || ''")
-            _api_post(page, "/api/stage/navigate", {"profile_id": pid, "pack_id": pack_id, "lesson_id": lesson_id})
+            page.evaluate("([pk, lid]) => window.__kidsIsland.navigateLocal({ pack_id: pk, lesson_id: lid })", [pack_id, lesson_id])
             page.wait_for_function(
                 """([tok, expected]) => {
                     const sv = document.getElementById('stage-view');

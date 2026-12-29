@@ -25,12 +25,8 @@ def _nav(page, pack_id: str, lesson_id: str):
     st = get_state(page)
     res = page.evaluate(
         """async ([profile_id, pack_id, lesson_id]) => {
-            const r = await fetch('/api/stage/navigate', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({profile_id, pack_id, lesson_id})
-            });
-            return {status: r.status, body: await r.text()};
+            const r = await window.__kidsIsland.navigateLocal({pack_id, lesson_id});
+            return {status: r && r.ok ? 200 : 500, body: JSON.stringify(r)};
         }""",
         [st["profileId"], pack_id, lesson_id],
     )

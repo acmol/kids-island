@@ -297,17 +297,10 @@ export class UplinkGate {
   }
 }
 
-function isHostedTongluOrigin() {
-  try {
-    const host = (window.location && window.location.hostname) || "";
-    if (!host || host === "localhost" || host === "127.0.0.1" || host === "::1") {
-      return !!window.__kidsEnableSupaiSdk;
-    }
-    return true;
-  } catch (e) {
-    return false;
-  }
+function isRealHost() {
+  try { return !/^(|localhost|127\.0\.0\.1|::1)$/.test((window.location && window.location.hostname) || ""); } catch (e) { return false; }
 }
+function isHostedTongluOrigin() { return isRealHost() || !!(typeof window !== "undefined" && window.__kidsEnableSupaiSdk); }
 
 const _sdkLoader = { state: "idle", startedAt: 0, promise: null, lateCbs: new Set() };
 
@@ -1143,7 +1136,7 @@ export class SupaiSdkBridge {
   }
 
   _blockIfVoiceOff() {
-    if (!this.state.voiceExplicitOff && !(!/^(|localhost|127\.0\.0\.1|::1)$/.test((window.location && window.location.hostname) || "") && !this._canOutboundToAgent())) return null;
+    if (!this.state.voiceExplicitOff && !(isRealHost() && !this._canOutboundToAgent())) return null;
     this.state.blockedOutboundCount += 1;
     this.state.lastBlockedReason = "voice_call_off";
     return { ok: false, blocked: true, error: "voice_call_off" };

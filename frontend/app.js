@@ -1904,8 +1904,9 @@ async function restoreStageState() {
     const isSleepyStage = st.stage && st.stage.kind === "companion" && st.stage.scene === "sleepy";
     const isSleepySub = st.subtitle && (st.subtitle.mood === "sleepy" || st.subtitle.event_kind === "eyecare_reached");
     if (st.stage && st.stage.op && !isSleepyStage) {
-      applyCommand(st.stage, null, null, state.clientId, { localUserInitiated: true, source: "restore" });
-      if (st.subtitle && st.subtitle.op && !isSleepySub) applyCommand(st.subtitle, null, null, state.clientId, { localUserInitiated: true, source: "restore" });
+      const rOpt = { localUserInitiated: true, source: "restore" };
+      applyCommand(st.stage, null, null, state.clientId, rOpt);
+      if (st.subtitle && st.subtitle.op && !isSleepySub) applyCommand(st.subtitle, null, null, state.clientId, rOpt);
     }
   } catch (e) {
     console.warn("[kids-island] restore stage state failed", e && e.message);
@@ -1921,12 +1922,7 @@ function stopEventPolling() {
 
 function scheduleFallbackPoll(delayMs = null) {
   stopEventPolling();
-  // 会话过期后彻底停止轮询（#912）
-  if (state.authExpired) return;
-  // SSE 已连通时彻底停止短轮询（#712 N-08）
-  if (state.sseConnected || !state.profile || !state.ready) return;
-  // 后台标签页暂停轮询，回到可见态后再恢复
-  if (document.visibilityState === "hidden") return;
+  if (state.authExpired || state.sseConnected || !state.profile || !state.ready || document.visibilityState === "hidden") return;
   const wait = delayMs != null ? delayMs : state.pollBackoffMs;
   state.pollTimer = setTimeout(async () => {
     state.pollTimer = null;
@@ -1976,10 +1972,7 @@ function connectSSE() {
       return;
     }
     document.body.dataset.sse = "reconnecting";
-    // 不重置已在倒计时的降级轮询定时器，避免 EventSource 反复重试时饿死降级轮询
-    if (!state.pollTimer && !pollBusy) {
-      scheduleFallbackPoll(3000);
-    }
+    if (!state.pollTimer && !pollBusy) scheduleFallbackPoll(3000);
   };
   es.onmessage = (ev) => {
     if (!state.sseConnected) {
@@ -2000,7 +1993,6 @@ async function pollStageEvents() {
   if (state.authExpired || pollBusy || !state.profile || !state.ready) return 0;
   pollBusy = true;
   state.pollCount += 1;
-  // 平台代理偶发单次请求长时间不返回；5 秒中断，避免误杀正常代理往返又防止卡住后续轮询
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 5000);
   let delivered = 0;
@@ -2034,11 +2026,8 @@ async function pollStageEvents() {
 }
 
 function startEventPolling() {
-  // 仅当 SSE 未连通（如平台代理缓冲 SSE 或断开）时启动 3–5s 退避轮询；SSE 连通后彻底停止短轮询（#712 N-08）
   state.pollBackoffMs = 3000;
-  if (!state.sseConnected) {
-    scheduleFallbackPoll(3000);
-  }
+  if (!state.sseConnected) scheduleFallbackPoll(3000);
 }
 
 const STAGE_SHOW_PASSIVE_TTL_MS = 30000;
@@ -2069,16 +2058,16 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
   }
   if (cmd.op === "stage.show") {
     const effTarget = targetClientId || cmd.target_client_id || null;
-    if (effTarget && myCid && effTarget !== myCid) { blockStageSwitch("cross_client_mismatch", { eventId, target: effTarget, self: myCid }); return; }
+    if (effTarget && myCid && effTarget !== myCid) { blockStageSwitch("cross_client", { eventId, target: effTarget, self: myCid }); return; }
     const src = (opts && opts.source) || cmd._source || "";
     if (!(opts && opts.localUserInitiated)) {
       if ((isVoiceCallExplicitlyOff() && src !== "user_nav") || (isRealHostedOrigin() && !isVoiceCallSuppressing() && AGENT_SW_SRCS.has(src))) {
-        blockStageSwitch("voice_call_off", { eventId, source: src, lessonId: cmd.lesson_id || null });
+        blockStageSwitch("voice_call_off", { eventId, source: src });
         return;
       }
       const evTs = Number((opts && opts.eventTs) || cmd._event_ts || 0);
       if (evTs > 0 && src !== "user_nav" && (Date.now() - evTs * 1000) > STAGE_SHOW_PASSIVE_TTL_MS) {
-        blockStageSwitch("stale_replay_expired", { eventId, source: src });
+        blockStageSwitch("stale_replay", { eventId, source: src });
         return;
       }
     }

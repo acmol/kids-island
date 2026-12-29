@@ -273,8 +273,12 @@ def test_v5_post_clear_eval_readonly_taint_fast_cancel_and_post_clear_choices_e2
 
         # GET /api/agent/state 必须暴露 post_clear_choices（3 关，第 1 关为 w12-coding-eco）
         page.set_viewport_size({"width": 1280, "height": 800})
-        page.wait_for_timeout(400)
-        _, ag_state = _api(server, "GET", "/api/agent/state", owner)
+        from conftest import wait_until
+        def _poll_pcc():
+            _, st_now = _api(server, "GET", "/api/agent/state", owner)
+            p = st_now.get("post_clear_choices") or {}
+            return st_now if len(p.get("items") or []) == 3 else None
+        ag_state = wait_until(_poll_pcc, timeout_ms=6000, interval_ms=80, desc="post_clear_choices=3")
         pcc = ag_state.get("post_clear_choices") or {}
         items = pcc.get("items") or []
         assert len(items) == 3, f"get_stage_state 缺少 3 关推荐: {pcc}"
@@ -333,7 +337,9 @@ def test_v5_post_clear_eval_readonly_taint_fast_cancel_and_post_clear_choices_e2
               return { out, jsInjected: fakeState.gameSession.jsInjected };
             }"""
         )
-        page.wait_for_timeout(350)
+        # 确定性等待运行时 dom_mutated 异步 POST /game-sessions/taint 落库（替代脆弱 350ms 固定等待）
+        from conftest import wait_until
+        wait_until(lambda: len(taint_posts) >= 1, timeout_ms=6000, interval_ms=50, desc="dom_mutated taint POST", page=page)
         assert dom_mut_res["out"]["readonly"] is False, f"运行时 dom_mutated 后 readonly 必须降级为 False: {dom_mut_res}"
         assert dom_mut_res["jsInjected"] is True
         assert len(taint_posts) >= 1, f"运行时 dom_mutated 必须同步 POST /game-sessions/taint 落库: {taint_posts}"
@@ -448,7 +454,15 @@ def test_v5_default_voice_wakeup_silent_sync_and_mute_four_state_e2e(browser, se
 
         # 态 1：冷启动慢唤醒 -> 短等待解除遮罩 + 通话按钮进入 waking 不可用保护态 + 本地播报「站点正在启动中」
         goto_ready(page, server["base_url"])
-        page.wait_for_timeout(500)
+        page.wait_for_function(
+            """() => {
+              const b = document.getElementById("btn-call");
+              const waking = b && (b.dataset.callUnavailable === "true" || b.dataset.callStatus === "waking");
+              const spoke = (window.__v5Tts && window.__v5Tts.speaks || []).some((s) => s.includes("启动中") || s.includes("醒来"));
+              return !!(waking && spoke);
+            }""",
+            timeout=6000,
+        )
         wake_ui = page.evaluate(
             """() => {
               const btn = document.getElementById("btn-call");
@@ -488,7 +502,10 @@ def test_v5_default_voice_wakeup_silent_sync_and_mute_four_state_e2e(browser, se
               window.__kidsIsland.recordUserAction("tap_option", { target: "测试选项", lesson_id: "w08-coding-classify" }, { immediate: true });
             }"""
         )
-        page.wait_for_timeout(450)
+        page.wait_for_function(
+            "() => (window.__v5Four && window.__v5Four.reportActionCalls || []).length >= 1",
+            timeout=6000,
+        )
         sync_state = page.evaluate(
             "() => ({ reportCalls: window.__v5Four.reportActionCalls, pushCalls: window.__v5Four.pushCalls })"
         )
@@ -513,6 +530,7 @@ def test_v5_default_voice_wakeup_silent_sync_and_mute_four_state_e2e(browser, se
               window.__kidsIsland.recordUserAction("tap_option", { target: "关麦后点击", lesson_id: "w08-coding-classify" }, { immediate: true });
             }"""
         )
+        # negative-window: 确认关麦后 450ms 内严格零外发 reportUserAction / pushState
         page.wait_for_timeout(450)
         off_state = page.evaluate(
             """async () => {
@@ -541,6 +559,7 @@ def test_v5_lazy_modules_zero_first_screen_requests_e2e(browser, server):
     page.on("request", lambda req: requested_paths.append(req.url))
     try:
         goto_ready(page, server["base_url"])
+        # negative-window: 确认冷启动首页 800ms 窗口内 0 次请求任何按需懒加载模块
         page.wait_for_timeout(800)
         lazy_forbidden = (
             "/js/lesson-result.js",

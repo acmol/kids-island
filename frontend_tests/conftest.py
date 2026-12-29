@@ -201,6 +201,43 @@ def get_state(page):
     return page.evaluate("window.__kidsIsland.getState()")
 
 
+def wait_eval(page, expr: str, timeout_ms: int = 8000, interval_ms: int = 80):
+    """确定性条件轮询：轮询页面 JS 表达式直至返回真值，替代脆弱固定 wait_for_timeout。"""
+    deadline = time.time() + (timeout_ms * E2E_SLOW) / 1000.0
+    last = None
+    while time.time() < deadline:
+        try:
+            last = page.evaluate(expr)
+            if last:
+                return last
+        except Exception as exc:
+            last = exc
+        page.wait_for_timeout(interval_ms)
+    raise AssertionError(f"wait_eval 超时({timeout_ms}ms): {expr[:140]} last={last!r}")
+
+
+def wait_until(predicate, timeout_ms: int = 8000, interval_ms: int = 100, desc: str = "condition", page=None):
+    """确定性条件轮询：轮询 Python 谓词（如后端 API 查询或 Playwright 事件回调状态）直至返回真值。
+
+    注意：在 Playwright Sync API 中，若谓词依赖 page.on("request"/"response") 等回调更新列表，
+    必须传入 page=page，由 page.wait_for_timeout(interval_ms) 驱动 Playwright 事件循环派发回调。
+    """
+    deadline = time.time() + (timeout_ms * E2E_SLOW) / 1000.0
+    last = None
+    while time.time() < deadline:
+        try:
+            last = predicate()
+            if last:
+                return last
+        except Exception as exc:
+            last = exc
+        if page is not None:
+            page.wait_for_timeout(interval_ms)
+        else:
+            time.sleep(interval_ms / 1000.0)
+    raise AssertionError(f"wait_until 超时({timeout_ms}ms): {desc} last={last!r}")
+
+
 def api_fetch(page, method, path, body=None, token=None):
     return page.evaluate(
         """async ({method, path, body, token}) => {

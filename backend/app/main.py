@@ -2442,6 +2442,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         now_ts = app.state.clock().timestamp()
         req_cid = _validate_optional_client_id(body.client_id)
         target_cid = req_cid or st.get("active_client_id")
+        _guard_agent_stage_switch_voice_on(pid, target_cid, now_ts=now_ts, action="bridge_remix")
         sess = star_policy.start_game_session(
             conn,
             pid,

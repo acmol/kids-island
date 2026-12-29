@@ -87,6 +87,7 @@ def test_goal1010_dual_tab_cross_client_isolation_and_mobile_viewport(server, br
         token_a_before = get_state(page_a)["stage"]["token"]
 
         # 确认 Tab B 此时仍在首页（未被 Tab A 的选课串台切走！）
+        # negative-window: 确认 400ms 内 Tab B 绝未被串台切走
         page_b.wait_for_timeout(400)
         assert get_state(page_b)["stage"]["kind"] == "companion"
 
@@ -124,6 +125,7 @@ def test_goal1010_dual_tab_cross_client_isolation_and_mobile_viewport(server, br
             {"profile_id": pid, "client_id": cid_a, "pack_id": "age-4-5", "lesson_id": "w09-coding-loop"},
         )
         assert sc_forged_a == 409 and d_forged_a["detail"]["error"] == "remote_stage_navigate_blocked", (sc_forged_a, d_forged_a)
+        # negative-window: 确认 1200ms 观察窗口内手机端 Tab A 绝不被串台或伪造切走
         page_a.wait_for_timeout(1200)
 
         # 核心断言：手机端 Tab A 全程丝毫不被切走，token 与当前课程完全不变！
@@ -184,6 +186,7 @@ def test_goal1010_voice_off_blocks_remote_sse_and_sdk_stage_switches(server, bro
         # 玩家点击语音按钮关闭通话
         page.click("#btn-call")
         wait_eval(page, "window.__kidsIsland.getState().voiceCallActive === false", 5000)
+        # negative-window: 等待关麦后 400ms 稳定窗口确认状态未回弹
         page.wait_for_timeout(400)
 
         # 玩家手动进入 island-count（用户主动操作仍 100% 正常）
@@ -291,7 +294,7 @@ def test_goal1010_voice_off_blocks_remote_sse_and_sdk_stage_switches(server, bro
         )
         assert sc_cs == 200
 
-        # 等待 800ms 确认单端无定向 /api/stage/navigate 与 child.speak 绝无任何 SSE/轮询泄漏切走当前关卡
+        # negative-window: 等待 800ms 确认单端无定向 /api/stage/navigate 与 child.speak 绝无任何 SSE/轮询泄漏切走当前关卡
         page.wait_for_timeout(800)
         st1 = get_state(page)
         assert st1["currentLesson"]["id"] == "island-count"
@@ -382,6 +385,7 @@ def test_goal1010_mid_lesson_eyecare_and_wrong_streak_never_switch_stage(server,
         assert r_pt["status"] == 200 and r_pt["data"]["just_reached"] is True
 
         wait_eval(page, "window.__kidsIsland.getState().pendingEyecareReminder === true", 8000)
+        # negative-window: 确认护眼越线后 400ms 窗口内局中绝不切走或全屏遮挡
         page.wait_for_timeout(400)
         st_mid = get_state(page)
         assert st_mid["currentLesson"]["id"] == "island-count"

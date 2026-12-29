@@ -152,7 +152,12 @@ def test_stage5_live_full_loop(server, browser, shots_dir):
         page.wait_for_selector('[data-testid="image-stage"]', timeout=20000)
         shot(page, shots_dir, "live-s5-06-quick-nav-image.png")
 
-        req_shot = api_fetch(page, "POST", "/api/agent/screenshot", {"profile_id": pid, "reason": "live_verify"})
+        req_shot = api_fetch(
+            page,
+            "POST",
+            "/api/agent/screenshot",
+            {"profile_id": pid, "client_id": st0["bridge"]["clientId"], "reason": "live_verify"},
+        )
         assert req_shot["status"] in (200, 429)
         if req_shot["status"] == 200:
             wait_eval(page, "window.__kidsIsland.getState().bridge.screenshotCount >= 1", 20000)

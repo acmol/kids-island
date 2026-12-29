@@ -179,7 +179,8 @@ def test_math_lab_g35_five_tools_ipad_landscape_multipath_equation_notify_stars_
         _clear_overlays(page, fr1)
         shot(page, shots_dir, "809_ipad_01_equation_balance_multipath.png")
         _click(fr1, "mlg-choice-4")
-        page.wait_for_timeout(950)
+        fr1.wait_for_function("() => window.__mathLabG35 && window.__mathLabG35.getState().roundIdx >= 1", timeout=8000)
+        fr1.locator('[data-testid="mlg-eq-expr"]').wait_for(state="visible", timeout=5000)
 
         # 轮 2（3x + 6 = 21）：走「路径 A：先两边 -6 -> 3x = 15 -> 再两边 ÷3 -> x = 5」
         _click(fr1, "mlg-eq-num-6")
@@ -189,7 +190,8 @@ def test_math_lab_g35_five_tools_ipad_landscape_multipath_equation_notify_stars_
         _click(fr1, "mlg-eq-op-div_both")
         assert fr1.locator('[data-testid="mlg-eq-expr"]').inner_text().strip() == "x = 5"
         _click(fr1, "mlg-choice-5")
-        page.wait_for_timeout(950)
+        fr1.wait_for_function("() => window.__mathLabG35 && window.__mathLabG35.getState().roundIdx >= 2", timeout=8000)
+        fr1.locator('[data-testid="mlg-eq-expr"]').wait_for(state="visible", timeout=5000)
 
         # 轮 3（4x + 8 = 24）：走「路径 C：分步先 -2 -> 再 -6 -> 再 ÷4 -> x = 4」完整通关
         _click(fr1, "mlg-eq-num-2")
@@ -222,7 +224,7 @@ def test_math_lab_g35_five_tools_ipad_landscape_multipath_equation_notify_stars_
         _clear_overlays(page, fr2)
         shot(page, shots_dir, "809_ipad_02_fraction_lab.png")
         _click(fr2, "mlg-choice-5/6")
-        page.wait_for_timeout(900)
+        fr2.wait_for_function("() => window.__mathLabG35 && (window.__mathLabG35.getState().roundIdx >= 1 || window.__mathLabG35.getState().completed)", timeout=8000)
 
         # ---------- 3) 小数点滑轨：mlg-g4-dec-01（2.4 × 10 右移 1 位 → 24） ----------
         open_lesson(page, "mlg-g4-dec-01", '[data-testid="stage-iframe"]')
@@ -235,7 +237,7 @@ def test_math_lab_g35_five_tools_ipad_landscape_multipath_equation_notify_stars_
         _clear_overlays(page, fr3)
         shot(page, shots_dir, "809_ipad_03_decimal_rail.png")
         _click(fr3, "mlg-choice-24")
-        page.wait_for_timeout(900)
+        fr3.wait_for_function("() => window.__mathLabG35 && (window.__mathLabG35.getState().roundIdx >= 1 || window.__mathLabG35.getState().completed)", timeout=8000)
 
         # ---------- 4) 乘法分配律矩形拼合：mlg-g4-area-01（8×(10+2) 拆拼点亮两块 → 96） ----------
         open_lesson(page, "mlg-g4-area-01", '[data-testid="stage-iframe"]')
@@ -249,7 +251,7 @@ def test_math_lab_g35_five_tools_ipad_landscape_multipath_equation_notify_stars_
         _clear_overlays(page, fr4)
         shot(page, shots_dir, "809_ipad_04_area_distributive.png")
         _click(fr4, "mlg-choice-96")
-        page.wait_for_timeout(900)
+        fr4.wait_for_function("() => window.__mathLabG35 && (window.__mathLabG35.getState().roundIdx >= 1 || window.__mathLabG35.getState().completed)", timeout=8000)
 
         # ---------- 5) 埃拉托斯特尼质数筛网：mlg-g5-prime-01（1~20 点 1, 2, 3 筛质数 + 语音通话静音门控双通） ----------
         open_lesson(page, "mlg-g5-prime-01", '[data-testid="stage-iframe"]')
@@ -267,19 +269,21 @@ def test_math_lab_g35_five_tools_ipad_landscape_multipath_equation_notify_stars_
         fr5.evaluate("() => window.StageBridge.onAct('voice.tts_mute', { muted: true, cancel: true })")
         assert fr5.evaluate("() => !!(window.Kit && window.Kit.voiceCallMuted)") is True
         _click(fr5, "mlg-choice-8")
-        page.wait_for_timeout(950)
+        fr5.wait_for_function("() => window.__mathLabG35 && window.__mathLabG35.getState().roundIdx >= 1", timeout=8000)
+        fr5.locator('[data-testid="mlg-cell-5"]').wait_for(state="visible", timeout=5000)
 
         # 轮 2（1~30）：点 1, 2, 3, 5 -> 10 个质数
         for cid in ("mlg-cell-1", "mlg-cell-2", "mlg-cell-3", "mlg-cell-5"):
             _click(fr5, cid)
         _click(fr5, "mlg-choice-10")
-        page.wait_for_timeout(950)
+        fr5.wait_for_function("() => window.__mathLabG35 && window.__mathLabG35.getState().roundIdx >= 2", timeout=8000)
+        fr5.locator('[data-testid="mlg-cell-7"]').wait_for(state="visible", timeout=5000)
 
         # 轮 3（1~50）：点 1, 2, 3, 5, 7 -> 最大质数 47
         for cid in ("mlg-cell-1", "mlg-cell-2", "mlg-cell-3", "mlg-cell-5", "mlg-cell-7"):
             _click(fr5, cid)
         _click(fr5, "mlg-choice-47")
-        page.wait_for_timeout(500)
+        fr5.wait_for_function("() => window.__mathLabG35 && window.__mathLabG35.getState().completed === true", timeout=8000)
         assert fr5.evaluate("() => window.__mathLabG35.getState().completed") is True
 
         _assert_clean_logs(page, "mlg-ipad-809")
@@ -350,6 +354,7 @@ def test_math_lab_g35_mobile_portrait_and_xss_security(server, browser, shots_di
         )
         assert res["status"] == 200
         fr_xss = active_frame(page, '[data-testid="math-lab-g35"]')
+        # negative-window: 确认恶意 XSS payload 350ms 内 0 执行
         page.wait_for_timeout(350)
         xss_hit_frame = fr_xss.evaluate("() => window.__xss809 || null")
         xss_hit_top = page.evaluate("() => window.__xss809 || null")

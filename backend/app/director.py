@@ -559,14 +559,13 @@ class DirectorEngine:
                 {"op": "stage.act", "action": "show_hint", "payload": {"lesson_id": lesson_id, "reason": "idle", "idle_sec": idle_sec}},
             ]
 
-        # 黄金触发 ④：护眼到点
+        # 黄金触发 ④：护眼到点（目标 #1010：严禁游玩中发 stage.show 强切舞台，仅发温和字幕提醒）
         if signal == "eyecare.reached":
             used_min = max(1, round(int(context.get("used_seconds") or 60) / 60))
             total_stars = context.get("total_stars")
             star_part = f"今天已经攒到 {total_stars} 颗星星啦，" if total_stars is not None else ""
             note_part = f"记得爸爸妈妈的叮嘱：{parent_note}。" if parent_note else ""
             return [
-                {"op": "stage.show", "kind": "companion", "scene": "sleepy"},
                 {
                     "op": "subtitle.speak",
                     "text": f"波波打了个哈欠～{nick}已经认真玩了 {used_min} 分钟啦，{star_part}{note_part}让小眼睛看一看远处休息一下吧，休息好还可以继续回来玩哦！"[:500],

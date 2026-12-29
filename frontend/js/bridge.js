@@ -29,6 +29,7 @@ export class StateBridgeClient {
     getOpenLayer,
     isRestOpen,
     getVoiceActive,
+    getVoiceExplicitOff,
     getVoiceRouteSnapshot,
     getGameFinishSnapshot,
     getPageContext,
@@ -50,6 +51,7 @@ export class StateBridgeClient {
     this.getOpenLayer = getOpenLayer;
     this.isRestOpen = isRestOpen;
     this.getVoiceActive = getVoiceActive || (() => false);
+    this.getVoiceExplicitOff = getVoiceExplicitOff || (() => false);
     this.getVoiceRouteSnapshot = getVoiceRouteSnapshot || null;
     this.getGameFinishSnapshot = getGameFinishSnapshot || (() => ({}));
     this.getPageContext = typeof getPageContext === "function" ? getPageContext : null;
@@ -199,7 +201,8 @@ export class StateBridgeClient {
     const snapshot = this.buildSnapshot();
     const visibility = document.visibilityState === "hidden" ? "hidden" : "visible";
     const voiceActive = !!(this.getVoiceActive && this.getVoiceActive());
-    const sig = JSON.stringify({ visibility, voiceActive, snapshot });
+    const voiceExplicitOff = !!(this.getVoiceExplicitOff && this.getVoiceExplicitOff());
+    const sig = JSON.stringify({ visibility, voiceActive, voiceExplicitOff, snapshot });
     const now = Date.now();
     // 去重状态同步（#712 N-08）：内容未变化且距离上次成功同步不足 60 秒时跳过无谓 POST
     if (!force && reason !== "boot" && this.lastSyncOk === true && sig === this._lastSyncSig && (now - this.lastSyncAt) < 60000) {
@@ -211,6 +214,7 @@ export class StateBridgeClient {
       client_id: this.clientId,
       visibility,
       voice_active: voiceActive,
+      voice_explicit_off: voiceExplicitOff,
       reason: String(reason || "periodic").slice(0, 32),
       snapshot,
       recent_actions: this.recentActions.slice(-MAX_RECENT_ACTIONS),

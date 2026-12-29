@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field, ValidationError
 from . import auth, daily_quest, eval_safety, hanzi_bank, learning_memory, learning_prefs, scoring, star_policy
 from .agent_bridge import FrontendBridgeHub
 from .ai import AIProvider, make_provider
-from .bridge import StateBridge, serialized_size
+from .bridge import StateBridge, serialized_size, validate_client_id
 from .config import Settings
 from .courses import (
     CourseStore,
@@ -127,6 +127,7 @@ class Navigate(BaseModel):
     scene: str | None = None  # 无 lesson_id 时回到伙伴态
     client_id: str | None = None
     voice_active: bool | None = None
+    voice_explicit_off: bool | None = None
     quest_slot: int | None = Field(default=None, ge=0, le=2)
 
 
@@ -162,6 +163,7 @@ class BridgeSyncBody(BaseModel):
     client_id: str = Field(min_length=4, max_length=64)
     visibility: Literal["visible", "hidden"] = "visible"
     voice_active: bool | None = None
+    voice_explicit_off: bool | None = None
     reason: str = Field(default="periodic", max_length=32)
     snapshot: dict[str, Any] = Field(default_factory=dict)
     recent_actions: list[dict[str, Any]] | None = None
@@ -184,6 +186,7 @@ class BridgeScreenshotUploadBody(BaseModel):
 
 class RemixBody(BaseModel):
     profile_id: int | None = None
+    client_id: str | None = Field(default=None, max_length=80)
     theme: str | None = Field(default=None, max_length=64)
     target: int | None = Field(default=None, ge=1, le=20)
     difficulty: Literal["easy", "normal", "hard"] = "normal"
@@ -195,6 +198,7 @@ class RemixBody(BaseModel):
 
 class AgentNavigateBody(BaseModel):
     profile_id: int | None = None
+    client_id: str | None = Field(default=None, max_length=80)
     lesson_id: str | None = None
     pack_id: str | None = None
     kind: str | None = Field(default=None, max_length=32)
@@ -307,6 +311,7 @@ class DynamicLessonCreate(BaseModel):
     hanzi: list[str] = Field(default_factory=list, max_length=32)
     meta: LessonMeta | None = None
     profile_id: int | None = None
+    client_id: str | None = Field(default=None, max_length=80)
     navigate_now: bool | None = None
     open_now: bool | None = None
 
@@ -605,14 +610,49 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 "parent_note": row["parent_note"], "parent_note_week": row["parent_note_week"],
                 "created_at": row["created_at"]}
 
-    def emit(pid: int, commands: list[dict[str, Any]], *, target_client_id: str | None = None) -> list[int]:
+    def _validate_optional_client_id(raw: str | None) -> str | None:
+        if raw is None or raw == "":
+            return None
+        try:
+            return validate_client_id(raw)
+        except ValueError as e:
+            raise HTTPException(
+                422,
+                detail={"error": "invalid_client_id", "message": str(e)},
+            ) from e
+
+    def _guard_agent_stage_switch_voice_on(pid: int, target_cid: str | None, *, now_ts: float, action: str) -> None:
+        """目标 #1010 硬门禁：目标端明确处于关闭语音通话态时，严禁远端 Agent 主动切走玩家当前关卡。"""
+        if app.state.state_bridge.is_voice_explicitly_off(pid, client_id=target_cid, now=now_ts, strict_explicit=True):
+            log.warning(
+                "agent.stage_switch.blocked_voice_off profile=%s action=%s target_client_id=%s",
+                pid,
+                action,
+                target_cid,
+            )
+            raise HTTPException(
+                409,
+                detail={
+                    "error": "target_voice_call_off",
+                    "message": "当前玩家已关闭语音通话，严禁远端自动切换关卡",
+                    "target_client_id": target_cid,
+                },
+            )
+
+    def emit(
+        pid: int,
+        commands: list[dict[str, Any]],
+        *,
+        target_client_id: str | None = None,
+        source: str | None = None,
+    ) -> list[int]:
         ids = []
         for raw in commands:
             try:
                 cmd = parse_command(raw, settings.max_html_bytes)
                 if cmd.get("op") == "stage.show" and cmd.get("kind") == "html":
                     validate_sandbox_html(cmd["html"], max_html_bytes=settings.max_html_bytes)
-                ids.append(app.state.hub.publish(pid, cmd, target_client_id=target_client_id)["id"])
+                ids.append(app.state.hub.publish(pid, cmd, target_client_id=target_client_id, source=source)["id"])
             except (ValidationError, ValueError) as e:
                 log.warning("drop invalid command profile=%s err=%s", pid, str(e)[:200])
         return ids
@@ -1238,6 +1278,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         if nav_now and body.profile_id is not None:
             own_profile(conn, owner, body.profile_id)
             _, now_s = day_now()
+            now_ts_dyn = app.state.clock().timestamp()
+            dyn_cid = _validate_optional_client_id(body.client_id) or app.state.state_bridge.active_client(body.profile_id, now=now_ts_dyn)
+            _guard_agent_stage_switch_voice_on(body.profile_id, dyn_cid, now_ts=now_ts_dyn, action="dynamic_lesson_navigate")
             star_policy.start_game_session(
                 conn,
                 body.profile_id,
@@ -1247,12 +1290,12 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 domain=body.domain,
                 template=body.template or body.kind,
                 now=now_s,
-                now_ts=app.state.clock().timestamp(),
+                now_ts=now_ts_dyn,
             )
             cmds = [cmd]
             if body.subtitle:
                 cmds.append({"op": "subtitle.speak", "text": body.subtitle})
-            event_ids = emit(body.profile_id, cmds)
+            event_ids = emit(body.profile_id, cmds, target_client_id=dyn_cid, source="agent_nav")
             app.state.bridge.push_agent_event(body.profile_id, "lesson.created", f"新增并打开定制关卡 {body.title}", {"lesson_id": body.lesson_id})
         log.info("dynamic_lesson.upsert owner=%s lesson=%s kind=%s navigate_now=%s has_meta=%s", owner, body.lesson_id, body.kind, nav_now, body.meta is not None)
         lesson_meta: dict[str, Any] = {"id": les.id, "pack_id": body.pack_id, "week": body.week, "title": les.title,
@@ -1940,9 +1983,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
 
     # ---- 舞台指令通道 ----
     @app.post("/api/stage/navigate", tags=["stage"])
-    def navigate(body: Navigate, request: Request, owner: Owner, conn: Db):
-        """人工点播与 AI 导航共用：把一节课（或伙伴态）变成 stage.show 推给该档案的舞台。"""
+    def navigate(body: Navigate, request: Request, owner: Owner, conn: Db, _nav_source: str = "user_nav"):
+        """人工点播与 AI 导航共用：把一节课（或伙伴态）变成 stage.show 推给该档案的目标客户端舞台。"""
         profile_row = own_profile(conn, owner, body.profile_id)
+        nav_cid = _validate_optional_client_id(body.client_id)
         warnings: list[str] = []
         cmds: list[dict[str, Any]]
         lesson_meta: dict[str, Any] | None = None
@@ -1950,6 +1994,14 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         quest_meta: dict[str, Any] | None = None
         today_s, now_s = day_now()
         now_ts = app.state.clock().timestamp()
+        if nav_cid and (body.voice_active is not None or body.voice_explicit_off is not None):
+            app.state.state_bridge.record_client_voice(
+                body.profile_id,
+                nav_cid,
+                body.voice_active,
+                now=now_ts,
+                voice_explicit_off=body.voice_explicit_off,
+            )
         if body.lesson_id:
             found = app.state.courses.find_lesson(body.lesson_id, body.pack_id)
             is_dyn = False
@@ -2032,7 +2084,15 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 warnings.append(f"模板 {les.template} 尚未提供")
         else:
             cmds = [{"op": "stage.show", "kind": "companion", "scene": body.scene or "default"}]
-        ids = emit(body.profile_id, cmds, target_client_id=body.client_id)
+        ids = emit(body.profile_id, cmds, target_client_id=nav_cid, source=_nav_source)
+        log.info(
+            "stage.navigate profile=%s source=%s target_client_id=%s lesson_id=%s scene=%s",
+            body.profile_id,
+            _nav_source,
+            nav_cid,
+            body.lesson_id,
+            body.scene,
+        )
         app.state.state_bridge.clear_post_clear_choices(body.profile_id)
         app.state.state_bridge.record_action(
             body.profile_id,
@@ -2167,6 +2227,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 client_id=body.client_id,
                 visibility=body.visibility,
                 voice_active=body.voice_active,
+                voice_explicit_off=body.voice_explicit_off,
                 reason=body.reason,
                 snapshot=_strip_spoofed_trust(body.snapshot),
                 recent_actions=body.recent_actions,
@@ -2292,6 +2353,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             raise HTTPException(422, str(e))
         _, now_s = day_now()
         now_ts = app.state.clock().timestamp()
+        req_cid = _validate_optional_client_id(body.client_id)
+        target_cid = req_cid or st.get("active_client_id")
         sess = star_policy.start_game_session(
             conn,
             pid,
@@ -2303,7 +2366,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             now=now_s,
             now_ts=now_ts,
         )
-        ids = emit(pid, cmds, target_client_id=st.get("active_client_id"))
+        ids = emit(pid, cmds, target_client_id=target_cid, source="agent_remix")
         app.state.state_bridge.record_trigger(
             pid,
             signal="director.remix",
@@ -2788,7 +2851,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     def agent_navigate(body: AgentNavigateBody, request: Request, owner: Owner, conn: Db):
         row = resolve_agent_profile(conn, owner, body.profile_id)
         pid = row["id"]
-        target_cid = app.state.state_bridge.active_client(pid, now=app.state.clock().timestamp())
+        now_ts = app.state.clock().timestamp()
+        req_cid = _validate_optional_client_id(body.client_id)
+        target_cid = req_cid or app.state.state_bridge.active_client(pid, now=now_ts)
+        _guard_agent_stage_switch_voice_on(pid, target_cid, now_ts=now_ts, action="agent_navigate")
         available_templates = list_templates()["templates"]
         valid_kinds = ("template", "html", "image", "video", "companion")
         req_kind = (body.kind or "").strip() or None
@@ -2816,9 +2882,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 request=request,
                 owner=owner,
                 conn=conn,
+                _nav_source="agent_nav",
             )
             if req_subtitle:
-                extra_ids = emit(pid, [{"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"}], target_client_id=target_cid)
+                extra_ids = emit(pid, [{"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"}], target_client_id=target_cid, source="agent_nav")
                 res["event_ids"] = [*res["event_ids"], *extra_ids]
             return {"profile_id": pid, "target_client_id": target_cid, **res}
 
@@ -2878,7 +2945,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 cmds = [cmd]
                 if req_subtitle:
                     cmds.append({"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"})
-                ids = emit(pid, cmds, target_client_id=target_cid)
+                ids = emit(pid, cmds, target_client_id=target_cid, source="agent_nav")
                 app.state.state_bridge.clear_post_clear_choices(pid)
                 app.state.state_bridge.record_action(
                     pid,
@@ -2914,9 +2981,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 request=request,
                 owner=owner,
                 conn=conn,
+                _nav_source="agent_nav",
             )
             if req_subtitle:
-                extra_ids = emit(pid, [{"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"}], target_client_id=target_cid)
+                extra_ids = emit(pid, [{"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"}], target_client_id=target_cid, source="agent_nav")
                 res["event_ids"] = [*res["event_ids"], *extra_ids]
             return {"profile_id": pid, "target_client_id": target_cid, **res}
 
@@ -2943,9 +3011,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 request=request,
                 owner=owner,
                 conn=conn,
+                _nav_source="agent_nav",
             )
             if req_subtitle:
-                extra_ids = emit(pid, [{"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"}], target_client_id=target_cid)
+                extra_ids = emit(pid, [{"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"}], target_client_id=target_cid, source="agent_nav")
                 res["event_ids"] = [*res["event_ids"], *extra_ids]
             return {"profile_id": pid, "target_client_id": target_cid, **res}
 
@@ -2955,9 +3024,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             request=request,
             owner=owner,
             conn=conn,
+            _nav_source="agent_nav",
         )
         if req_subtitle:
-            extra_ids = emit(pid, [{"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"}], target_client_id=target_cid)
+            extra_ids = emit(pid, [{"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"}], target_client_id=target_cid, source="agent_nav")
             res["event_ids"] = [*res["event_ids"], *extra_ids]
         return {"profile_id": pid, "target_client_id": target_cid, **res}
 
@@ -2991,9 +3061,12 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                         "correction_hint": "请核对指令 op（stage.show / stage.act / subtitle.speak）与必填字段；记不清参数可调 search_site_apis 查询 stage_command。",
                     },
                 )
-        target_cid = body.target_client_id or app.state.state_bridge.active_client(pid, now=app.state.clock().timestamp())
-        _, now_s = day_now()
         now_ts = app.state.clock().timestamp()
+        req_cid = _validate_optional_client_id(body.target_client_id)
+        target_cid = req_cid or app.state.state_bridge.active_client(pid, now=now_ts)
+        if any(cmd.get("op") == "stage.show" for cmd in validated):
+            _guard_agent_stage_switch_voice_on(pid, target_cid, now_ts=now_ts, action="agent_command")
+        _, now_s = day_now()
         for cmd in validated:
             if cmd.get("op") == "stage.show" and cmd.get("kind") == "html":
                 star_policy.start_game_session(
@@ -3007,7 +3080,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     now=now_s,
                     now_ts=now_ts,
                 )
-        ids = [app.state.hub.publish(pid, cmd, target_client_id=target_cid)["id"] for cmd in validated]
+        ids = [app.state.hub.publish(pid, cmd, target_client_id=target_cid, source="agent_cmd")["id"] for cmd in validated]
         app.state.state_bridge.record_trigger(
             pid,
             signal="agent.command",
@@ -3155,7 +3228,12 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     @app.post("/api/agent/remix", tags=["agent"])
     def agent_remix(body: RemixBody, owner: Owner, conn: Db):
         row = resolve_agent_profile(conn, owner, body.profile_id)
-        return {"profile_id": row["id"], **bridge_remix(row["id"], body, owner=owner, conn=conn)}
+        pid = row["id"]
+        now_ts = app.state.clock().timestamp()
+        req_cid = _validate_optional_client_id(body.client_id)
+        target_cid = req_cid or app.state.state_bridge.active_client(pid, now=now_ts)
+        _guard_agent_stage_switch_voice_on(pid, target_cid, now_ts=now_ts, action="agent_remix")
+        return {"profile_id": pid, **bridge_remix(pid, body, owner=owner, conn=conn)}
 
     @app.post("/api/agent/screenshot", tags=["agent"])
     def agent_screenshot(body: BridgeScreenshotRequestBody, owner: Owner, conn: Db):
@@ -3610,14 +3688,18 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         }
 
     @app.get("/api/profiles/{pid}/stage/state", tags=["stage"])
-    def stage_state(pid: int, owner: Owner, conn: Db):
+    def stage_state(pid: int, owner: Owner, conn: Db, client_id: str | None = Query(default=None)):
         own_profile(conn, owner, pid)
-        return app.state.hub.state(pid)
+        cid = _validate_optional_client_id(client_id)
+        single = app.state.state_bridge.alive_client_count(pid, now=app.state.clock().timestamp()) <= 1
+        return app.state.hub.state(pid, client_id=cid, allow_untargeted_stage=single, allow_untargeted_subtitle=single)
 
     @app.get("/api/profiles/{pid}/stage/events", tags=["stage"])
-    def stage_events(pid: int, owner: Owner, conn: Db, after: int = Query(0, ge=0)):
+    def stage_events(pid: int, owner: Owner, conn: Db, after: int = Query(0, ge=0), client_id: str | None = Query(default=None)):
         own_profile(conn, owner, pid)
-        return {"events": app.state.hub.since(pid, after)}
+        cid = _validate_optional_client_id(client_id)
+        allow_untargeted = app.state.state_bridge.alive_client_count(pid, now=app.state.clock().timestamp()) <= 1
+        return {"events": app.state.hub.since(pid, after, client_id=cid, allow_untargeted_show=allow_untargeted)}
 
     # ---- Agent 前端状态感知、按需截图、沙箱 JS 注入与常开通话配置 ----
     tts_cache_lock = threading.Lock()
@@ -3929,11 +4011,13 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
 
     @app.get("/api/profiles/{pid}/stage/stream", tags=["stage"])
     async def stage_stream(pid: int, request: Request, after: int = Query(0, ge=0),
+                           client_id: str | None = Query(default=None),
                            max_events: int | None = Query(None, ge=1), heartbeat: float = Query(15.0, gt=0, le=60),
                            last_event_id: Annotated[str | None, Header()] = None):
-        """SSE：每条 data 是一条标准指令，id 为通道内单调序号；支持 Last-Event-ID/after 断线重放。
+        """SSE：每条 data 是一条标准指令，id 为通道内单调序号；按 client_id 严格隔离，支持 Last-Event-ID/after 断线重放。
         max_events 仅供测试与脚本：推满 N 条后正常结束。"""
         owner = auth.resolve_owner(request, settings)[0]
+        cid = _validate_optional_client_id(client_id)
         conn = connect(settings.db_path)
         try:
             own_profile(conn, owner, pid)
@@ -3944,14 +4028,31 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         hub: StageHub = app.state.hub
 
         def fmt(ev: dict[str, Any]) -> str:
-            return f"id: {ev['id']}\ndata: {json.dumps(ev['command'], ensure_ascii=False)}\n\n"
+            payload = dict(ev["command"])
+            if ev.get("target_client_id") and not payload.get("target_client_id"):
+                payload["target_client_id"] = ev["target_client_id"]
+            if ev.get("source"):
+                payload["_source"] = ev["source"]
+            payload["_event_ts"] = ev["ts"]
+            return f"id: {ev['id']}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+        def _allow_untargeted() -> bool:
+            return app.state.state_bridge.alive_client_count(pid, now=app.state.clock().timestamp()) <= 1
 
         async def gen():
             sub = hub.subscribe(pid)
             sent, last = 0, after
             try:
                 yield "retry: 3000\n: connected\n\n"
-                for ev in hub.since(pid, after):
+                initial_evs = (
+                    hub.since(pid, after, client_id=cid, allow_untargeted_show=_allow_untargeted())
+                    if cid
+                    else hub.since(pid, after)
+                )
+                for ev in initial_evs:
+                    if not hub.event_visible_to(ev, cid, allow_untargeted_show=_allow_untargeted()):
+                        last = ev["id"]
+                        continue
                     last = ev["id"]
                     yield fmt(ev)
                     sent += 1
@@ -3964,6 +4065,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                         yield ": ping\n\n"
                         continue
                     if ev["id"] <= last:
+                        continue
+                    if not hub.event_visible_to(ev, cid, allow_untargeted_show=_allow_untargeted()):
+                        last = ev["id"]
                         continue
                     last = ev["id"]
                     yield fmt(ev)

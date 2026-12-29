@@ -267,13 +267,13 @@ def test_four_golden_triggers_and_director_remix_navigation(director_client, ali
     assert evs_sp3[0]["command"]["op"] == "stage.show" and evs_sp3[0]["command"]["kind"] == "video"
     cursor = evs_sp3[-1]["id"]
 
-    # 黄金触发 ④：护眼到点
+    # 黄金触发 ④：护眼到点（目标 #1010 严禁发 stage.show 切走当前关，只发温和语音/字幕提示）
     for _ in range(4):
         last_pt = c.post(f"/api/profiles/{director_kid}/playtime", json={"seconds": 300}, headers=alice).json()
     assert last_pt["reached"] is True and last_pt["just_reached"] is True
     evs_eye = _events(c, alice, director_kid, after=cursor)
-    assert evs_eye[0]["command"] == {"op": "stage.show", "kind": "companion", "scene": "sleepy"}
-    assert evs_eye[1]["command"]["mood"] == "sleepy"
+    assert all(e["command"].get("op") != "stage.show" for e in evs_eye)
+    assert evs_eye[0]["command"]["op"] == "subtitle.speak" and evs_eye[0]["command"]["mood"] == "sleepy"
 
     # 诊断日志应完整记录全部黄金节点
     logs = c.get(f"/api/profiles/{director_kid}/bridge/logs", headers=alice).json()["logs"]

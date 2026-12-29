@@ -174,9 +174,15 @@ def test_active_eyecare_gentle_reminder_and_instant_continue_or_home(director_se
         page.click('[data-testid="lesson-island-count"]')
         page.wait_for_selector('[data-testid="stage-iframe"]', timeout=10000)
 
-        # 服务端越过上限，SSE 推送温和护眼提醒
+        # 服务端越过上限，游玩中绝不弹全屏遮挡（目标 #1010 严禁局中切走/遮挡），仅轻提示并记 pendingEyecareReminder
         r = api_fetch(page, "POST", f"/api/profiles/{pid}/playtime", {"seconds": 65})
         assert r["status"] == 200 and r["data"]["just_reached"] is True
+        page.wait_for_function("() => window.__kidsIsland.getState().pendingEyecareReminder === true", timeout=8000)
+        assert get_state(page)["restOpen"] is False
+        assert get_state(page)["stage"]["kind"] == "template"
+
+        # 玩家主动返回首页后，才温和展示护眼休息提醒（且不强锁，双按钮立即可点）
+        page.click('[data-testid="btn-home"]')
         page.wait_for_selector('[data-testid="rest-screen"]:not([hidden])', timeout=10000)
         page.wait_for_timeout(300)
 
@@ -196,7 +202,7 @@ def test_active_eyecare_gentle_reminder_and_instant_continue_or_home(director_se
         page.set_viewport_size({"width": 1024, "height": 768})
         page.wait_for_timeout(150)
 
-        # 点击「继续玩一会儿 (+15分钟)」：立即关闭弹窗，后端续时落库，原课程舞台完好可玩
+        # 点击「继续玩一会儿 (+15分钟)」：立即关闭弹窗，后端续时落库
         page.click('[data-testid="rest-continue"]')
         page.wait_for_selector('[data-testid="rest-screen"]', state="hidden", timeout=5000)
         page.wait_for_function("() => window.__kidsIsland.getState().playtime.reached === false", timeout=5000)
@@ -204,13 +210,11 @@ def test_active_eyecare_gentle_reminder_and_instant_continue_or_home(director_se
         assert st_after["restOpen"] is False
         assert st_after["playtime"]["reached"] is False
         assert st_after["playtime"]["remaining_seconds"] >= 890
-        assert st_after["stage"]["kind"] == "template"
 
-        # 验证返回首页按钮出口：手动模拟连续活跃再次触发温和提醒 -> 点「返回首页」回到正常首页
+        # 验证返回首页按钮出口：首页下再次越过新上限弹出提醒 -> 点「返回首页」回到正常首页
         page.evaluate("""() => {
           window.__kidsIsland.setPlaytimeTestConfig({ continuousRemindSec: 1 });
         }""")
-        # 推进并验证再次越过新上限弹出提醒 -> 点「返回首页」
         rem = st_after["playtime"]["remaining_seconds"]
         left = rem + 10
         while left > 0:

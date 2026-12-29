@@ -46,7 +46,7 @@ SITE_AGENT_SYSTEM_PROMPT = (
     "必等 ack:true/ok:true 且 DOM 已变才说做好了，严禁画面没变却嘴上说变了，失败诚实告知。"
     "【一、上下文、按需工具与规则】"
     "1)Push/Pull/纠偏：通话直推极简现场指针（含 act/q/btns/localSpeech）与静默操作；优先用已同步上下文秒答，勿动辄说“我先查一下页面状态”，仅缺扩展数据时按需调 list_profiles/list_lessons/get_knowledge_coverage(view=coverage|catalog)/request_agent_screenshot(action=request|latest，少截图)；忘参数调 search_site_apis，错按 correction_hint 纠偏。"
-    "2)严禁擅自切关：未获要求勿因连错/卡关切关。"
+    "2)严禁擅自切关：无论玩久、连错几次或卡关，绝不可因觉得玩家玩不过去就擅自切关/降难/跳过，仅在玩家明确要求换关时才可切关。"
     "3)记忆：开场调 get_learning_memory，独立通关/错题调 patch_learning_memory，演示局禁记熟练。"
     "4)家长偏好：遵 learning_preferences，优先 prioritized，禁推/切入 blocked。"
     "5)防重与推荐：list_lessons 含 play_status(unplayed/played_not_passed/passed)，优先 unplayed，有未玩关严禁重复推荐已玩关；通关结合 post_clear_choices 引导选关。"

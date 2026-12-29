@@ -47,9 +47,15 @@ class MockProvider(AIProvider):
         if signal == "stage.idle" and context.get("idle_sec", 0) >= 20:
             return [{"op": "subtitle.speak", "text": f"{nick}，需要波波帮忙吗？", "mood": "curious"}]
         if signal == "eyecare.reached":
+            # 目标 #1010：护眼到点绝不发 stage.show 强切正在游玩的游戏，仅发温和提醒字幕
             return [
-                {"op": "stage.show", "kind": "companion", "scene": "sleepy"},
-                {"op": "subtitle.speak", "text": "已经玩了一会儿啦，让小眼睛看一看远处休息一下，休息好可以继续回来玩哦！", "mood": "sleepy"},
+                {
+                    "op": "subtitle.speak",
+                    "text": "已经玩了一会儿啦，让小眼睛看一看远处休息一下，休息好可以继续回来玩哦！",
+                    "mood": "sleepy",
+                    "advisory": True,
+                    "event_kind": "eyecare_reached",
+                },
             ]
         return []
 

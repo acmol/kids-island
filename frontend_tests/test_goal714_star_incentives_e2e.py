@@ -127,9 +127,12 @@ def test_goal714_full_e2e_safety_valve_dual_ack_and_parent_dashboard(server_714,
             window.__sdk714Opts = opts;
             return {
               clientId: "sdk-714-tab",
-              async init() { return { permissions: ["site_agent:task", "site_agent:control"], task_no: 714, reused: true }; },
+              async init() {
+                if (opts.onVoiceState) opts.onVoiceState({ state: "listening", detail: "ok", active: true, muted: false, explicitOff: false });
+                return { permissions: ["microphone", "voice:call", "site_agent:task", "site_agent:control"], task_no: 714, reused: true, voice_default_on: true, voice_enabled_pref: true };
+              },
               async pushState() { return { ok: true }; },
-              isVoiceActive() { return false; },
+              isVoiceActive() { return true; },
             };
           },
         };

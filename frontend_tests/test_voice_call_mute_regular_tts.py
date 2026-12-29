@@ -174,7 +174,7 @@ MOCK_SDK_SCRIPT_TEMPLATE = """
           if (__INIT_ACTIVE__ && opts.onVoiceState) {
             opts.onVoiceState({ state: "listening", detail: "boot_active", active: true, muted: false, explicitOff: false });
           } else if (opts.onVoiceState) {
-            opts.onVoiceState({ state: "off", detail: "initial_off", active: false, muted: false, explicitOff: true });
+            opts.onVoiceState({ state: "off", detail: "initial_off", active: false, muted: false, explicitOff: false });
           }
           return {
             task_no: 2100,

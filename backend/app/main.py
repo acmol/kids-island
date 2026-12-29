@@ -702,14 +702,17 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         target_cid = client_id or merged.get("active_client_id")
         snap_voice = inline_snapshot.get("voice_active") if isinstance(inline_snapshot, dict) else None
         explicit_voice_off = bridge.is_voice_explicitly_off(pid, client_id=target_cid, now=now_ts, strict_explicit=True)
-        if voice_active is False or (voice_active is None and snap_voice is False):
+        if explicit_voice_off:
+            provider_ctx["_voice_explicit_off"] = True
             provider_ctx["_voice_call_off"] = True
-        elif explicit_voice_off or (voice_active is None and bridge.is_voice_explicitly_off(pid, client_id=target_cid, now=now_ts)):
+        elif voice_active is False or (voice_active is None and snap_voice is False):
+            provider_ctx["_voice_call_off"] = True
+        elif voice_active is None and bridge.is_voice_explicitly_off(pid, client_id=target_cid, now=now_ts):
             provider_ctx["_voice_call_off"] = True
         raw_cmds = app.state.ai.on_signal(name, provider_ctx)
         if silent:
             raw_cmds = []
-        elif provider_ctx.get("_voice_call_off") is True and raw_cmds:
+        elif explicit_voice_off and raw_cmds:
             blocked_ops = [c.get("op") for c in raw_cmds if isinstance(c, dict) and c.get("op") in ("stage.show", "stage.interact")]
             if blocked_ops:
                 log.warning(

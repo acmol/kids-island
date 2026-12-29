@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import time
 import urllib.error
 import urllib.request
 from urllib.parse import quote
@@ -270,13 +271,67 @@ def test_goal1010_voice_off_blocks_remote_sse_and_sdk_stage_switches(server, bro
         for k, v in sdk_res.items():
             assert v.get("ok") is False and v.get("blocked") is True and v.get("error") == "voice_call_off", (k, v)
 
-        # 等待 800ms 确认单端无定向 /api/stage/navigate 绝无任何 SSE/轮询泄漏切走当前关卡
+        # 4) G3-1 补齐：关语音态下 /api/stage/command(stage.show) 409、child.speak("下一关") 零切屏、且刷新时 restoreStageState 严禁恢复非 local_nav 远端舞台
+        sc_scmd, body_scmd = _http_post(
+            server["base_url"],
+            "/api/stage/command",
+            owner,
+            {
+                "profile_id": pid,
+                "target_client_id": cid,
+                "command": {"op": "stage.show", "kind": "companion", "scene": "island"},
+            },
+        )
+        assert sc_scmd == 409 and body_scmd["detail"]["error"] == "target_voice_call_off", (sc_scmd, body_scmd)
+        sc_cs, _ = _http_post(
+            server["base_url"],
+            f"/api/profiles/{pid}/events",
+            owner,
+            {"event": "child.speak", "transcript": "下一关", "client_id": cid, "voice_active": False},
+        )
+        assert sc_cs == 200
+
+        # 等待 800ms 确认单端无定向 /api/stage/navigate 与 child.speak 绝无任何 SSE/轮询泄漏切走当前关卡
         page.wait_for_timeout(800)
         st1 = get_state(page)
         assert st1["currentLesson"]["id"] == "island-count"
         assert st1["stage"]["token"] == tok0
         assert_layout(page, 1280, 800, "#1010 关语音硬门禁拦截")
         shot(page, shots_dir, "goal1010-03-voice-off-hard-gate.png")
+
+        # 5) G3-1 补齐：验证刷新/重开时 restoreStageState() 绝不以 localUserInitiated:true 绕过关语音门禁恢复远端写入的舞台
+        def _fake_remote_stage_state(route):
+            route.fulfill(
+                status=200,
+                content_type="application/json",
+                body=json.dumps(
+                    {
+                        "stage": {
+                            "op": "stage.show",
+                            "kind": "template",
+                            "template": "classify_lab",
+                            "lesson_id": "w08-coding-classify",
+                            "lesson_title": "远端注入舞台",
+                            "pack_id": "age-4-5",
+                            "args": {"title": "劫持测试"},
+                        },
+                        "stage_source": "agent_nav",
+                        "stage_ts": time.time(),
+                        "subtitle": None,
+                        "last_event_id": 999,
+                        "subscribers": 1,
+                    }
+                ),
+            )
+
+        page.route("**/stage/state*", _fake_remote_stage_state)
+        goto_ready(page, server["base_url"])
+        wait_eval(page, "window.__kidsIsland.getState().blockedPassiveStageSwitches >= 1", 6000)
+        st_reloaded = get_state(page)
+        assert st_reloaded["stage"]["kind"] == "companion", f"关语音态 restoreStageState 严禁恢复远端非 local_nav 舞台: {st_reloaded['stage']}"
+        assert not st_reloaded["currentLesson"], f"不应切入被拦截的远端课程: {st_reloaded['currentLesson']}"
+        assert st_reloaded["lastBlockedStageSwitch"]["reason"] == "unverified_restore", st_reloaded["lastBlockedStageSwitch"]
+        page.unroute("**/stage/state*", _fake_remote_stage_state)
         assert not page_errors, page_errors
     finally:
         close_page(page)

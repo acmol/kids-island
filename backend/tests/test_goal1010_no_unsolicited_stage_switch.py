@@ -390,6 +390,122 @@ def test_g2_remote_stage_navigate_cannot_bypass_isolation_or_voice_off_even_sing
     assert r_proxy_legit.status_code == 200 and sec_proxy not in r_proxy_legit.text
 
 
+def test_g3_1_stage_command_child_speak_and_restore_stage_source_guarded(tmp_path, clock):
+    """G3-1 补齐：封堵 /api/stage/command 绕过、child.speak->signal() 关语音切屏与 restoreStageState() 来源/时间戳元数据。"""
+    c = _make_client(tmp_path, clock)
+    alice = as_owner(c, "alice-g3-1")
+    pid = c.post("/api/profiles", json={"nickname": "三道闸宝"}, headers=alice).json()["id"]
+    sec_a = "sec-g3-phone-xyz999"
+
+    # 手机 A 绑定本端密钥并显式关闭语音通话，本地进入 w01-coding-maze
+    assert c.post(
+        f"/api/profiles/{pid}/bridge/sync",
+        json={
+            "client_id": "tab-g3-phone",
+            "client_secret": sec_a,
+            "visibility": "visible",
+            "voice_active": False,
+            "voice_explicit_off": True,
+            "snapshot": {"stage_kind": "template", "lesson_id": "w01-coding-maze"},
+        },
+        headers=alice,
+    ).status_code == 200
+    r_nav = c.post(
+        "/api/stage/navigate",
+        json={
+            "profile_id": pid,
+            "lesson_id": "w01-coding-maze",
+            "client_id": "tab-g3-phone",
+            "client_secret": sec_a,
+            "voice_active": False,
+            "voice_explicit_off": True,
+        },
+        headers=alice,
+    )
+    assert r_nav.status_code == 200
+    ev0 = r_nav.json()["event_ids"][-1]
+
+    # 1) POST /api/stage/command 非法 target_client_id -> 必须返回 422
+    r_bad_cid = c.post(
+        "/api/stage/command",
+        json={"profile_id": pid, "target_client_id": "<script>x</script>", "command": {"op": "stage.show", "kind": "companion", "scene": "island"}},
+        headers=alice,
+    )
+    assert r_bad_cid.status_code == 422, r_bad_cid.text
+
+    # 2) POST /api/stage/command 关语音态推 stage.show / stage.interact -> 必须返回 409 target_voice_call_off
+    r_cmd_show = c.post(
+        "/api/stage/command",
+        json={
+            "profile_id": pid,
+            "target_client_id": "tab-g3-phone",
+            "client_secret": sec_a,
+            "command": {"op": "stage.show", "kind": "companion", "scene": "island"},
+        },
+        headers=alice,
+    )
+    assert r_cmd_show.status_code == 409 and r_cmd_show.json()["detail"]["error"] == "target_voice_call_off", r_cmd_show.text
+
+    r_cmd_int = c.post(
+        "/api/stage/command",
+        json={
+            "profile_id": pid,
+            "target_client_id": "tab-g3-phone",
+            "client_secret": sec_a,
+            "command": {"op": "stage.interact", "request_id": "g3-int-1", "action_id": "shell:home"},
+        },
+        headers=alice,
+    )
+    assert r_cmd_int.status_code == 409 and r_cmd_int.json()["detail"]["error"] == "target_voice_call_off", r_cmd_int.text
+
+    # 3) 即使语音处于开启态，伪造 target_client_id 无匹配 client_secret 调 /api/stage/command(stage.show) -> 409 remote_stage_command_blocked
+    assert c.post(
+        f"/api/profiles/{pid}/bridge/sync",
+        json={
+            "client_id": "tab-g3-voice-on",
+            "client_secret": "sec-g3-on-1234",
+            "visibility": "visible",
+            "voice_active": True,
+            "voice_explicit_off": False,
+            "snapshot": {"stage_kind": "template", "lesson_id": "w01-coding-maze"},
+        },
+        headers=alice,
+    ).status_code == 200
+    r_cmd_forged = c.post(
+        "/api/stage/command",
+        json={
+            "profile_id": pid,
+            "target_client_id": "tab-g3-voice-on",
+            "command": {"op": "stage.show", "kind": "companion", "scene": "island"},
+        },
+        headers=alice,
+    )
+    assert r_cmd_forged.status_code == 409 and r_cmd_forged.json()["detail"]["error"] == "remote_stage_command_blocked", r_cmd_forged.text
+
+    # 4) child.speak -> director.py -> signal()：关语音态下（显式 voice_explicit_off 或 voice_active=False）严禁产出 stage.show 写入 stage_by_client
+    r_cs1 = c.post(
+        f"/api/profiles/{pid}/events",
+        json={"event": "child.speak", "transcript": "下一关", "client_id": "tab-g3-phone", "voice_active": False},
+        headers=alice,
+    )
+    assert r_cs1.status_code == 200
+    r_cs2 = c.post(
+        f"/api/profiles/{pid}/events",
+        json={"event": "child.speak", "transcript": "回首页", "client_id": "tab-g3-phone"},
+        headers=alice,
+    )
+    assert r_cs2.status_code == 200
+    evs_phone = c.get(f"/api/profiles/{pid}/stage/events", params={"after": ev0, "client_id": "tab-g3-phone"}, headers=alice).json()["events"]
+    leaked_ops = [e for e in evs_phone if e["command"]["op"] in ("stage.show", "stage.interact")]
+    assert leaked_ops == [], f"关语音态下 child.speak->signal() 严禁写入 stage.show/stage.interact: {leaked_ops}"
+
+    # 5) stage/state 返回 stage_source 与 stage_ts 元数据，且手机 A 舞台仍严格保持 local_nav 的 w01-coding-maze
+    st_phone = c.get(f"/api/profiles/{pid}/stage/state", params={"client_id": "tab-g3-phone"}, headers=alice).json()
+    assert st_phone["stage"]["lesson_id"] == "w01-coding-maze", st_phone
+    assert st_phone.get("stage_source") == "local_nav", st_phone
+    assert isinstance(st_phone.get("stage_ts"), (int, float)) and st_phone["stage_ts"] > 0, st_phone
+
+
 def test_static_guard_no_unsolicited_auto_switch_across_full_repo():
     """永久静态防复发门禁：锁定全仓零自动换关/零跨端裸广播/零关语音被动切屏（含 interact/shell:home/user_nav）/提示词预算达标。"""
     app_js = (REPO_ROOT / "frontend" / "app.js").read_text("utf-8")
@@ -408,7 +524,12 @@ def test_static_guard_no_unsolicited_auto_switch_across_full_repo():
     assert "client_id: str | None = Query" in main_py
     assert "target_voice_call_off" in main_py
     assert "remote_stage_navigate_blocked" in main_py
+    assert "remote_stage_command_blocked" in main_py
+    assert "signal.stage_switch.blocked_voice_off" in main_py
+    assert "stage_meta_by_client" in stage_py and "stage_source" in stage_py
+    assert "_voice_call_off" in director_py
     assert 'action="agent_stage_interact"' in main_py
+    assert 'action="stage_command"' in main_py
 
     # 2. 后端 director.py & ai.py 绝不允许在 eyecare.reached / stage.wrong / stage.idle 产出 stage.show
     assert '"scene": "sleepy"' not in ai_py, "ai.py 禁止再发 stage.show(sleepy)"
@@ -427,6 +548,10 @@ def test_static_guard_no_unsolicited_auto_switch_across_full_repo():
     ):
         assert tok in app_js, f"frontend/app.js 缺少防自动切屏门禁符号: {tok}"
     assert 'src !== "user_nav"' not in app_js, "严禁保留 user_nav 跳过关语音或 TTL 门禁的豁免分支"
+    restore_block_m = re.search(r"async function restoreStageState\(\)\s*\{[\s\S]*?\n\}", app_js)
+    assert restore_block_m is not None
+    assert "localUserInitiated" not in restore_block_m.group(0), "restoreStageState 严禁传 localUserInitiated:true 绕过 applyCommand 门禁"
+    assert "restoreVerifiedLocal" in restore_block_m.group(0) and "stage_source" in restore_block_m.group(0)
     assert "voice_call_off" in sdk_bridge_js and "click_stage_action" in sdk_bridge_js and "stage.interact" in sdk_bridge_js
     assert "voice_call_off" in voice_bridge_js and "isVoiceSwitchBlocked" in voice_bridge_js
 

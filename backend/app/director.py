@@ -575,10 +575,13 @@ class DirectorEngine:
                 },
             ]
 
-        # 黄金触发 ③：孩子主动开口 / 点伙伴
+        # 黄金触发 ③：孩子主动开口 / 点伙伴（关语音态严禁切屏/代点）
         if signal == "child.speak":
             transcript = str(context.get("transcript") or "").strip()
-            return self._handle_child_speak(nick, transcript, context, snap, lesson_id, pack_id)
+            cmds = self._handle_child_speak(nick, transcript, context, snap, lesson_id, pack_id)
+            if context.get("_voice_call_off") is True:
+                cmds = [c for c in cmds if isinstance(c, dict) and c.get("op") not in ("stage.show", "stage.interact")]
+            return cmds
 
         return []
 

@@ -133,6 +133,7 @@ class _Channel:
     subtitle: dict[str, Any] | None = None  # 最近一次字幕
     subtitle_eid: int = 0
     stage_by_client: dict[str, dict[str, Any]] = field(default_factory=dict)
+    stage_meta_by_client: dict[str, dict[str, Any]] = field(default_factory=dict)
     subtitle_by_client: dict[str, dict[str, Any]] = field(default_factory=dict)
     subtitle_by_client_eid: dict[str, int] = field(default_factory=dict)
 
@@ -182,6 +183,11 @@ class StageHub:
                 ch.stage = command
                 if target_client_id:
                     ch.stage_by_client[target_client_id] = command
+                    ch.stage_meta_by_client[target_client_id] = {
+                        "source": source or "",
+                        "ts": ev["ts"],
+                        "event_id": self._seq,
+                    }
             elif command["op"] == "subtitle.speak" and not is_transient_sleepy_subtitle:
                 if target_client_id:
                     ch.subtitle_by_client[target_client_id] = command
@@ -231,6 +237,7 @@ class StageHub:
             last = ch.events[-1]["id"] if ch.events else 0
             if client_id:
                 st_stage = ch.stage_by_client.get(client_id)
+                st_meta = ch.stage_meta_by_client.get(client_id) if st_stage is not None else None
                 st_sub = ch.subtitle_by_client.get(client_id) if st_stage is not None else None
                 if (
                     st_stage is not None
@@ -239,8 +246,15 @@ class StageHub:
                     and ch.subtitle_eid > ch.subtitle_by_client_eid.get(client_id, 0)
                 ):
                     st_sub = ch.subtitle
-                return {"stage": st_stage, "subtitle": st_sub, "last_event_id": last, "subscribers": len(ch.subs)}
-            return {"stage": ch.stage, "subtitle": ch.subtitle, "last_event_id": last, "subscribers": len(ch.subs)}
+                return {
+                    "stage": st_stage,
+                    "stage_source": (st_meta or {}).get("source", ""),
+                    "stage_ts": (st_meta or {}).get("ts"),
+                    "subtitle": st_sub,
+                    "last_event_id": last,
+                    "subscribers": len(ch.subs),
+                }
+            return {"stage": ch.stage, "stage_source": "", "stage_ts": None, "subtitle": ch.subtitle, "last_event_id": last, "subscribers": len(ch.subs)}
 
     def subscribe(self, pid: int) -> _Sub:
         sub = _Sub(asyncio.get_running_loop(), asyncio.Queue())

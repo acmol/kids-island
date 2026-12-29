@@ -1220,7 +1220,7 @@ class SubtitleTrack {
       return;
     }
     try {
-      const mod = await import("/js/platform-tts.js");
+      const mod = await import("/dist/platform-tts.ef3e2f7cb9.js");
       if (token !== this.token) return;
       await mod.playPlatformTtsAudio(this, text, token, opts);
     } catch (err) {
@@ -4292,7 +4292,7 @@ const { stripJargonForUser } = __kMod_8;
 let _sdkCtxMod = null;
 async function ensureSdkContextMod() {
   if (_sdkCtxMod) return _sdkCtxMod;
-  try { _sdkCtxMod = await import("/js/sdk-context.js"); } catch (e) { _sdkCtxMod = null; }
+  try { _sdkCtxMod = await import("/dist/sdk-context.242f2ee19b.js"); } catch (e) { _sdkCtxMod = null; }
   return _sdkCtxMod;
 }
 
@@ -8897,7 +8897,7 @@ let _secondaryPanelsPromise = null;
 function ensureSecondaryPanels() {
   if (!_secondaryPanelsPromise) {
     _secondaryPanelsPromise = import("/js/secondary-panels.js").then(({ createSecondaryPanels }) => createSecondaryPanels({
-      state, dom, h, toast, showLayer, closeLayer, refreshUnlocked, outfitName,
+      state, dom, h, BoboView, toast, showLayer, closeLayer, refreshUnlocked, outfitName,
       persistOutfit, applyOutfit, refreshProfile, domainName, updateHeader,
       navigateToLesson, pollStageEvents, loadDailyQuest,
     })).catch((e) => {
@@ -9406,14 +9406,19 @@ function bindUi() {
 
 function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
-  window.addEventListener("load", () => {
+  const doRegister = () => {
     navigator.serviceWorker.register("/sw.js").then((reg) => {
       document.body.dataset.sw = "registered";
       if (reg && reg.active) document.body.dataset.swActive = "1";
     }).catch((e) => {
       console.info("[kids-island] sw register skipped", e && e.message);
     });
-  });
+  };
+  if (document.readyState === "complete") {
+    doRegister();
+  } else {
+    window.addEventListener("load", doRegister, { once: true });
+  }
 }
 
 function startAssistantWarmup(earlySdkPromise = null) {

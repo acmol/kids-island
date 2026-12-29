@@ -30,10 +30,10 @@ def test_eyecare_triggers_once_when_limit_crossed(client, alice, kid):
     r = client.post(f"/api/profiles/{kid}/playtime", json={"seconds": 59}, headers=alice).json()
     assert r["reached"] is False and r["just_reached"] is False and r["event_ids"] == []
     r = client.post(f"/api/profiles/{kid}/playtime", json={"seconds": 5}, headers=alice).json()
-    assert r["reached"] is True and r["just_reached"] is True and len(r["event_ids"]) == 2
+    assert r["reached"] is True and r["just_reached"] is True and len(r["event_ids"]) == 1
     cmds = [e["command"] for e in client.get(f"/api/profiles/{kid}/stage/events", headers=alice).json()["events"]]
-    assert cmds[0] == {"op": "stage.show", "kind": "companion", "scene": "sleepy"}
-    assert cmds[1]["op"] == "subtitle.speak" and cmds[1]["mood"] == "sleepy"
+    assert all(c.get("op") != "stage.show" for c in cmds)
+    assert cmds[0]["op"] == "subtitle.speak" and cmds[0]["mood"] == "sleepy" and cmds[0].get("event_kind") == "eyecare_reached"
     r = client.post(f"/api/profiles/{kid}/playtime", json={"seconds": 30}, headers=alice).json()
     assert r["just_reached"] is False and r["event_ids"] == [] and r["remaining_seconds"] == 0
 

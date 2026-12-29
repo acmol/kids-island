@@ -215,14 +215,18 @@ def test_stage5_full_golden_triggers_remix_screenshot_and_layout(stage5_server, 
         assert_layout(page, 768, 1024, "阶段5竖屏")
         shot(page, shots_dir, "s5-09-portrait-layout.png")
 
-        # 8. 黄金节点 ④：护眼到点 -> 注入汇总 + 困倦道别 + 护眼休息界面
+        # 8. 黄金节点 ④：护眼到点 -> 局中不切屏/不弹全屏遮挡（目标 #1010），仅困倦字幕与轻提示；回首页后温和展示护眼休息界面
         page.set_viewport_size({"width": 1024, "height": 768})
         ptok = get_parent_token_via_api(page)
         assert api_fetch(page, "PATCH", f"/api/parent/profiles/{pid}/settings?parent_token={quote(ptok)}", {"daily_limit_minutes": 1})["status"] == 200
         add_pt = api_fetch(page, "POST", f"/api/profiles/{pid}/playtime", {"seconds": 60, "client_id": st0["bridge"]["clientId"]})
         assert add_pt["status"] == 200 and add_pt["data"]["just_reached"] is True
-        page.wait_for_selector('[data-testid="rest-screen"]:not([hidden])', timeout=8000)
         wait_eval(page, "window.__kidsIsland.getState().subtitle.mood === 'sleepy'", 6000)
+        wait_eval(page, "window.__kidsIsland.getState().pendingEyecareReminder === true", 6000)
+        assert get_state(page)["restOpen"] is False
+        assert get_state(page)["stage"]["kind"] == "image"
+        page.click('[data-testid="btn-home"]')
+        page.wait_for_selector('[data-testid="rest-screen"]:not([hidden])', timeout=8000)
         shot(page, shots_dir, "s5-10-golden-eyecare-sleepy.png")
 
         assert not page_errors, page_errors

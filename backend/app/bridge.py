@@ -91,6 +91,7 @@ class ClientSession:
     visibility: str = "visible"  # visible | hidden
     voice_active: bool = False
     voice_reported: bool = False
+    voice_explicit_off: bool | None = None
     viewport: dict[str, int] = field(default_factory=dict)
     stage_token: int = 0
     last_seen: float = field(default_factory=time.time)
@@ -101,6 +102,7 @@ class ClientSession:
             "visibility": self.visibility,
             "voice_active": self.voice_active,
             "voice_reported": self.voice_reported,
+            "voice_explicit_off": self.voice_explicit_off,
             "viewport": dict(self.viewport),
             "stage_token": self.stage_token,
             "last_seen": round(self.last_seen, 3),
@@ -206,6 +208,7 @@ class StateBridge:
         client_id: str,
         visibility: str = "visible",
         voice_active: bool | None = None,
+        voice_explicit_off: bool | None = None,
         reason: str = "periodic",
         snapshot: dict[str, Any] | None = None,
         recent_actions: list[dict[str, Any]] | None = None,
@@ -255,6 +258,7 @@ class StateBridge:
                 visibility=vis,
                 voice_active=voice_on,
                 voice_reported=voice_reported,
+                voice_explicit_off=voice_explicit_off,
                 viewport={k: int(v) for k, v in vp.items() if k in ("width", "height") and isinstance(v, (int, float))},
                 stage_token=st_tok,
                 last_seen=ts,
@@ -399,8 +403,18 @@ class StateBridge:
                 "clients": clients,
             }
 
-    def is_voice_explicitly_off(self, pid: int, client_id: str | None = None, now: float | None = None) -> bool:
-        """判断当前活跃端是否已明确上报语音通话关闭（#972）。"""
+    def is_voice_explicitly_off(
+        self,
+        pid: int,
+        client_id: str | None = None,
+        now: float | None = None,
+        *,
+        strict_explicit: bool = False,
+    ) -> bool:
+        """判断目标端/活跃端是否已关闭语音通话（#972 / #1010）。
+        strict_explicit=True 用于远端切屏门禁：若客户端显式上报了 voice_explicit_off，以该布尔值为准；
+        若客户端未传 voice_explicit_off（如直接调接口的后端单测），退化为 voice_reported and not voice_active。
+        """
         ts = now if now is not None else time.time()
         cid = validate_client_id(client_id) if client_id else None
         with self._lock:
@@ -411,7 +425,52 @@ class StateBridge:
                 sess = pb.clients.get(active_id)
             if sess is None:
                 return False
+            if strict_explicit and sess.voice_explicit_off is not None:
+                return bool(sess.voice_explicit_off)
             return bool(sess.voice_reported and not sess.voice_active)
+
+    def alive_client_count(self, pid: int, now: float | None = None) -> int:
+        ts = now if now is not None else time.time()
+        with self._lock:
+            pb = self._get(pid)
+            self._prune_clients(pb, ts)
+            return len(pb.clients)
+
+    def record_client_voice(
+        self,
+        pid: int,
+        client_id: str | None,
+        voice_active: bool | None,
+        now: float | None = None,
+        *,
+        voice_explicit_off: bool | None = None,
+    ) -> None:
+        """同步记录客户端最近一次上报的语音开关状态，确保先 navigate 后 sync 时也不漏判关语音门禁（#1010）。"""
+        if not client_id or (voice_active is None and voice_explicit_off is None):
+            return
+        cid = validate_client_id(client_id)
+        if not cid:
+            return
+        ts = now if now is not None else time.time()
+        with self._lock:
+            pb = self._get(pid)
+            cur = pb.clients.get(cid)
+            if cur is None:
+                pb.clients[cid] = ClientSession(
+                    client_id=cid,
+                    visibility="visible",
+                    voice_active=bool(voice_active) if voice_active is not None else False,
+                    voice_reported=voice_active is not None,
+                    voice_explicit_off=voice_explicit_off,
+                    last_seen=ts,
+                )
+            else:
+                if voice_active is not None:
+                    cur.voice_active = bool(voice_active)
+                    cur.voice_reported = True
+                if voice_explicit_off is not None:
+                    cur.voice_explicit_off = voice_explicit_off
+                cur.last_seen = ts
 
     def request_screenshot(
         self,

@@ -27,6 +27,7 @@ class StageShow(BaseModel):
     pack_id: str | None = None
     meta: dict[str, Any] | None = None
     game_session_id: str | None = Field(default=None, max_length=80)
+    target_client_id: str | None = Field(default=None, max_length=80)
 
     @model_validator(mode="after")
     def _check(self) -> "StageShow":
@@ -130,6 +131,10 @@ class _Channel:
     subs: list[_Sub] = field(default_factory=list)
     stage: dict[str, Any] | None = None  # 当前主舞台（最近一次 stage.show）
     subtitle: dict[str, Any] | None = None  # 最近一次字幕
+    subtitle_eid: int = 0
+    stage_by_client: dict[str, dict[str, Any]] = field(default_factory=dict)
+    subtitle_by_client: dict[str, dict[str, Any]] = field(default_factory=dict)
+    subtitle_by_client_eid: dict[str, int] = field(default_factory=dict)
 
 
 class StageHub:
@@ -147,12 +152,21 @@ class StageHub:
             ch = self._chans[pid] = _Channel(events=deque(maxlen=self._size))
         return ch
 
-    def publish(self, pid: int, command: dict[str, Any], target_client_id: str | None = None) -> dict[str, Any]:
+    def publish(
+        self,
+        pid: int,
+        command: dict[str, Any],
+        target_client_id: str | None = None,
+        *,
+        source: str | None = None,
+    ) -> dict[str, Any]:
         with self._lock:
             self._seq += 1
             ev: dict[str, Any] = {"id": self._seq, "ts": time.time(), "command": command}
             if target_client_id:
                 ev["target_client_id"] = target_client_id
+            if source:
+                ev["source"] = source
             ch = self._chan(pid)
             ch.events.append(ev)
             is_transient_sleepy_stage = (
@@ -166,21 +180,62 @@ class StageHub:
             )
             if command["op"] == "stage.show" and not is_transient_sleepy_stage:
                 ch.stage = command
+                if target_client_id:
+                    ch.stage_by_client[target_client_id] = command
             elif command["op"] == "subtitle.speak" and not is_transient_sleepy_subtitle:
-                ch.subtitle = command
+                if target_client_id:
+                    ch.subtitle_by_client[target_client_id] = command
+                    ch.subtitle_by_client_eid[target_client_id] = self._seq
+                else:
+                    ch.subtitle = command
+                    ch.subtitle_eid = self._seq
             subs = list(ch.subs)
         for s in subs:
             s.loop.call_soon_threadsafe(s.queue.put_nowait, ev)
         return ev
 
-    def since(self, pid: int, after: int = 0) -> list[dict[str, Any]]:
-        with self._lock:
-            return [e for e in self._chan(pid).events if e["id"] > after]
+    @staticmethod
+    def event_visible_to(ev: dict[str, Any], client_id: str | None, *, allow_untargeted_show: bool = False) -> bool:
+        """多端会话隔离：当订阅/轮询携带 client_id 时，绝不跨端广播属于他端或多人场景下无定向的 stage.show。"""
+        if not client_id:
+            return True
+        cmd = ev.get("command") if isinstance(ev.get("command"), dict) else {}
+        target = ev.get("target_client_id") or cmd.get("target_client_id")
+        if target:
+            return target == client_id
+        if cmd.get("op") == "stage.show" and not allow_untargeted_show:
+            return False
+        return True
 
-    def state(self, pid: int) -> dict[str, Any]:
+    def since(
+        self,
+        pid: int,
+        after: int = 0,
+        client_id: str | None = None,
+        *,
+        allow_untargeted_show: bool = False,
+    ) -> list[dict[str, Any]]:
+        with self._lock:
+            return [
+                e for e in self._chan(pid).events
+                if e["id"] > after and self.event_visible_to(e, client_id, allow_untargeted_show=allow_untargeted_show)
+            ]
+
+    def state(self, pid: int, client_id: str | None = None, *, allow_untargeted_subtitle: bool = False) -> dict[str, Any]:
         with self._lock:
             ch = self._chan(pid)
             last = ch.events[-1]["id"] if ch.events else 0
+            if client_id:
+                st_stage = ch.stage_by_client.get(client_id)
+                st_sub = ch.subtitle_by_client.get(client_id) if st_stage is not None else None
+                if (
+                    st_stage is not None
+                    and allow_untargeted_subtitle
+                    and ch.subtitle is not None
+                    and ch.subtitle_eid > ch.subtitle_by_client_eid.get(client_id, 0)
+                ):
+                    st_sub = ch.subtitle
+                return {"stage": st_stage, "subtitle": st_sub, "last_event_id": last, "subscribers": len(ch.subs)}
             return {"stage": ch.stage, "subtitle": ch.subtitle, "last_event_id": last, "subscribers": len(ch.subs)}
 
     def subscribe(self, pid: int) -> _Sub:

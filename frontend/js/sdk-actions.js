@@ -97,6 +97,7 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
   } = ctx;
   if (!state || !state.profile) return { ok: false, error: "profile_not_ready" };
   const p = params && typeof params === "object" ? params : {};
+  const cid = state.clientId || (state.bridge ? state.bridge.getClientId() : null);
   if (name === "open_lesson" || name === "open_level") {
     const lid = String(p.lesson_id || p.id || "").trim();
     if (!lid) return { ok: false, error: "missing_lesson_id" };
@@ -111,6 +112,7 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
     try {
       const resp = await state.api.post("/api/agent/navigate", {
         profile_id: state.profile.id,
+        client_id: cid,
         lesson_id: lid,
         pack_id: p.pack_id || null,
         subtitle: p.subtitle || p.speak || null,
@@ -132,6 +134,7 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
     try {
       const resp = await state.api.post("/api/agent/navigate", {
         profile_id: state.profile.id,
+        client_id: cid,
         lesson_id: p.lesson_id || null,
         pack_id: p.pack_id || null,
         kind: p.kind || null,
@@ -185,6 +188,7 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
     try {
       const resp = await state.api.post("/api/agent/command", {
         profile_id: state.profile.id,
+        client_id: cid,
         commands: Array.isArray(p.commands) ? p.commands : [p],
       });
       if (!state.sseConnected) await pollStageEvents();
@@ -229,6 +233,7 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
     try {
       const resp = await state.api.post("/api/agent/remix", {
         profile_id: state.profile.id,
+        client_id: cid,
         theme: p.theme || null,
         target: p.target != null ? Number(p.target) : null,
         difficulty: p.difficulty || "normal",
@@ -252,6 +257,7 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
         pack_id: p.pack_id || (state.catalog ? state.catalog.pack_id : "island"),
         week: p.week != null ? Number(p.week) : 99,
         profile_id: state.profile.id,
+        client_id: cid,
         title: String(p.title || "波波新关卡").slice(0, 80),
         kind: p.kind || (p.html ? "html" : "template"),
         domain: normalizeDomain(state, p.domain),

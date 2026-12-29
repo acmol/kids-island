@@ -20,6 +20,7 @@ function fallbackCompactSnap(raw) {
 }
 
 const CONNECTED_VOICE_STATES = new Set(["listening", "connected", "speaking", "thinking", "muted", "user_speaking", "user-speaking"]);
+const STAGE_SWITCH_SDK_ACTIONS = new Set(["open_lesson", "open_level", "navigate_stage", "remix_lesson", "add_level"]);
 const WAKING_TASK_STATES = new Set(["stop", "stopped", "starting", "creating", "pending", "queued", "waking"]);
 const GESTURE_VOICE_STATES = new Set(["awaiting_gesture", "needs_gesture"]);
 export const DEFAULT_SDK_SCRIPT_TIMEOUT_MS = 25000;
@@ -886,7 +887,14 @@ export class SupaiSdkBridge {
         getState: () => this.getCompactSnapshot(),
         actions,
         onAction: (name, params) => this._runAction(name, params),
-        onNavigate: this.onNavigate ? (url) => this.onNavigate(url) : undefined,
+        onNavigate: this.onNavigate ? (url) => {
+          if (!this._canOutboundToAgent()) {
+            this.state.blockedOutboundCount += 1;
+            this.state.lastBlockedReason = "voice_call_off";
+            return { ok: false, blocked: true, error: "voice_call_off" };
+          }
+          return this.onNavigate(url);
+        } : undefined,
         onScreenshot: this.captureCanvasDataUrl
           ? async (opts) => this.captureCanvasDataUrl(opts || {})
           : undefined,
@@ -1142,8 +1150,15 @@ export class SupaiSdkBridge {
   }
 
   async _runAction(name, params) {
+    const p = params || {};
+    const isSwitch = STAGE_SWITCH_SDK_ACTIONS.has(name) || (name === "stage_command" && (p.op === "stage.show" || (Array.isArray(p.commands) && p.commands.some((c) => c && c.op === "stage.show"))));
+    if (isSwitch && !this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1;
+      this.state.lastBlockedReason = "voice_call_off";
+      return { ok: false, blocked: true, error: "voice_call_off" };
+    }
     this.state.actionCount += 1;
-    return await this.onAction(name, params || {});
+    return await this.onAction(name, p);
   }
 
   getCompactSnapshot() {

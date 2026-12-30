@@ -110,10 +110,9 @@ ${sandboxVoiceBootstrapSnippet()}
 export function sandboxVoiceBootstrapSnippet() {
   return `(function(){
   function post(n,d){try{window.parent.postMessage({source:"kids-island-stage",stage:n,data:d},"*")}catch(e){}}
-  function syncFb(){
-    if(window.Kit&&window.Kit.VoiceActions)return;
+  function collectFb(){
+    var list=[];
     try{
-      var list=[];
       document.querySelectorAll("button,[role=button],[data-voice-action]").forEach(function(b,i){
         if(list.length>=24||b.hidden)return;
         var r=b.getBoundingClientRect();
@@ -123,8 +122,18 @@ export function sandboxVoiceBootstrapSnippet() {
         if(!lbl)return;
         list.push({action_id:b.getAttribute("data-voice-action")||tid||b.id||("btn-"+i),label:lbl,role:/^(?:choice|opt|label)-/.test(tid)?"option":"control",scope:"stage",disabled:!!b.disabled,testid:tid||undefined});
       });
-      if(list.length)post("stage.actions_sync",{actions:list,context:{title:(document.title||"").slice(0,48)}});
     }catch(e){}
+    var ctx={title:(document.title||"").slice(0,48)};
+    try{
+      var pr=(document.querySelector("[data-testid=prompt]")||{}).textContent||"";
+      if(pr.trim())ctx.prompt=pr.replace(/\\s+/g," ").trim().slice(0,64);
+    }catch(e){}
+    return {actions:list,context:ctx};
+  }
+  function syncFb(){
+    if(window.Kit&&window.Kit.VoiceActions)return;
+    var fb=collectFb();
+    if(fb.actions.length)post("stage.actions_sync",fb);
   }
   window.addEventListener("message",function(ev){
     var d=ev.data;if(!d||typeof d!=="object")return;
@@ -183,8 +192,8 @@ export function sandboxVoiceBootstrapSnippet() {
     if(aid)hit=ord.find(function(b){return (b.getAttribute("data-voice-action")||b.getAttribute("data-testid")||b.id||"").toLowerCase()===aid;});
     if(!hit&&isFinite(idx)&&idx>=1&&idx<=ord.length)hit=ord[idx-1];
     if(!hit&&q)hit=ord.find(function(b){var tid=(b.getAttribute("data-testid")||"").toLowerCase();var t=(/^item-\\d+$/.test(tid)?(b.getAttribute("aria-label")||""):(b.textContent||b.getAttribute("aria-label")||"")).trim().toLowerCase();return t===q||(q.length>=2&&(t.indexOf(q)>=0||q.indexOf(t)>=0))||(isFinite(qNum)&&(t===String(qNum)||tid==="choice-"+qNum));});
-    if(hit){var lbl=(hit.textContent||hit.getAttribute("aria-label")||"").trim().slice(0,32);try{hit.click();}catch(e0){}post("stage.interact_result",{request_id:irid,ok:true,matched:true,scope:"stage",clicked_label:lbl,matched_action:{action_id:hit.getAttribute("data-testid")||hit.id||lbl,label:lbl,scope:"stage"}});}
-    else{post("stage.interact_result",{request_id:irid,ok:false,matched:false,scope:"stage",error:"no_matching_action",candidates:ord.slice(0,6).map(function(b,i){return {action_id:b.getAttribute("data-testid")||b.id||("btn-"+i),label:(b.textContent||"").trim().slice(0,28),scope:"stage"};})});}
+    if(hit){var lbl=(hit.textContent||hit.getAttribute("aria-label")||"").trim().slice(0,32);var matchedAct={action_id:hit.getAttribute("data-voice-action")||hit.getAttribute("data-testid")||hit.id||lbl,label:lbl,scope:"stage"};var em0=(window.StageBridge&&Array.isArray(window.StageBridge._emitted))?window.StageBridge._emitted.length:0;try{hit.click();}catch(e0){}setTimeout(function(){var fb=collectFb();var clr=false;try{if(window.StageBridge&&Array.isArray(window.StageBridge._emitted)){for(var ei=em0;ei<window.StageBridge._emitted.length;ei++){if(window.StageBridge._emitted[ei]&&window.StageBridge._emitted[ei][0]==="lesson.result"){clr=true;break;}}}}catch(e1){}post("stage.actions_sync",fb);post("stage.interact_result",{request_id:irid,ok:true,matched:true,cleared:clr,scope:"stage",clicked_label:lbl,matched_action:matchedAct,next_actions:fb.actions,stage_context:fb.context});},60);}
+    else{var fbMiss=collectFb();post("stage.interact_result",{request_id:irid,ok:false,matched:false,scope:"stage",error:"no_matching_action",next_actions:fbMiss.actions,stage_context:fbMiss.context,candidates:ord.slice(0,6).map(function(b,i){return {action_id:b.getAttribute("data-testid")||b.id||("btn-"+i),label:(b.textContent||"").trim().slice(0,28),scope:"stage"};})});}
   });
   var __at=0;
   document.addEventListener("click",function(ev){
@@ -314,6 +323,9 @@ export async function dispatchStageInteractCommand(cmd, helpers) {
       candidates: (res && Array.isArray(res.candidates)) ? res.candidates : [],
       next_actions: (res && Array.isArray(res.next_actions)) ? res.next_actions : [],
       stage_context: (res && res.stage_context) || null,
+      steps: (res && Array.isArray(res.steps)) ? res.steps : [],
+      cleared: !!(res && res.cleared),
+      stopped_reason: (res && res.stopped_reason) || null,
       error: (res && res.error) || null,
     }).catch(() => {});
   } catch (err) {
@@ -559,7 +571,24 @@ export function collectShellActions(dom, state) {
     });
   }
 
-  // 3. 首页伙伴态快捷卡 / 每日任务卡
+  // 3. 媒体页与伙伴课程显式完成按钮（image / video / 课程态 companion）
+  if (dom && dom.stageView) {
+    const completeBtns = dom.stageView.querySelectorAll('[data-testid="stage-media-complete"]');
+    for (const btn of completeBtns) {
+      if (!isVisibleNode(btn)) continue;
+      const lbl = (btn.innerText || btn.textContent || btn.getAttribute("aria-label") || "我看完啦").replace(/\s+/g, " ").trim().slice(0, 32);
+      push({
+        action_id: "shell:media_complete",
+        label: lbl,
+        role: "primary",
+        keywords: ["看完啦", "看完了", "完成", "学完啦", "打完招呼", "打卡", "过关", "通关"],
+        testid: "stage-media-complete",
+      }, btn);
+      break;
+    }
+  }
+
+  // 4. 首页伙伴态快捷卡 / 每日任务卡
   const stageKind = state && state.stage ? state.stage.getState().kind : "companion";
   if (stageKind === "companion" && dom && dom.stageView) {
     const quickCards = dom.stageView.querySelectorAll('[data-testid="quick-play-card"],[data-testid="daily-quest-card"],[data-testid="quick-open-lessons"]');
@@ -684,7 +713,7 @@ async function execShellEntry(entry, helpers) {
   }
 }
 
-export async function runStageInteract({
+async function runSingleStageInteract({
   state,
   dom,
   params = {},
@@ -713,15 +742,19 @@ export async function runStageInteract({
   const shellEntries = collectShellActions(dom, state);
   const helpers = { restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked };
 
-  // 1. 显式指定 shell:* 或当前无互动沙箱 iframe（如首页/通关 3 选 1/休息页）直接走壳层执行
+  // 1. 显式指定 shell:* 或当前无互动沙箱 iframe（如首页/通关 3 选 1/休息页/媒体页）直接走壳层执行
   const hasSandbox = !!(state && state.stage && state.stage.iframe && state.stage.iframe.contentWindow);
   const explicitShell = aid.toLowerCase().startsWith("shell:");
   if (explicitShell || !hasSandbox) {
     const shellHit = matchShellEntry(shellEntries, p);
     if (shellHit) {
       const res = await execShellEntry(shellHit.entry, helpers);
+      const isMediaDone = shellHit.entry.item.action_id === "shell:media_complete";
+      if (isMediaDone) {
+        await new Promise((r) => setTimeout(r, 80));
+      }
       const nextActions = mergeInteractiveActions(state.stageActions, dom, state);
-      return { ...res, request_id: requestId || undefined, next_actions: nextActions, stage_context: state.stageContext || {} };
+      return { ...res, cleared: isMediaDone || !!(dom && dom.questNextBanner && !dom.questNextBanner.hidden), request_id: requestId || undefined, next_actions: nextActions, stage_context: state.stageContext || {} };
     }
     if (!hasSandbox) {
       const stageKindNow = state && state.stage ? state.stage.getState().kind : "companion";
@@ -778,6 +811,7 @@ export async function runStageInteract({
       ack: !!(sandboxResult.ok && sandboxResult.matched),
       matched: true,
       ambiguous: false,
+      cleared: !!sandboxResult.cleared,
       scope: "stage",
       request_id: reqId,
       matched_action: sandboxResult.matched_action || null,
@@ -814,5 +848,89 @@ export async function runStageInteract({
     stage_context: (sandboxResult && sandboxResult.stage_context) || state.stageContext || {},
     error: (sandboxResult && sandboxResult.error) || "no_matching_action",
     tainted_by_ai: !!(state.gameSession && state.gameSession.taintedByAi),
+  };
+}
+
+export async function runStageInteract(opts) {
+  const { state, dom, params = {}, isVoiceSwitchBlocked = null, requestId = "" } = opts || {};
+  if (isVoiceSwitchBlocked && isVoiceSwitchBlocked()) {
+    return { ok: false, ack: false, matched: false, blocked: true, error: "voice_call_off", message: "当前已关闭语音通话，禁止远端触发页面按钮或切屏" };
+  }
+  if (isParentPrivate(state)) {
+    return { ok: false, ack: false, matched: false, error: "parent_private_blocked", message: "家长私密页面禁止语音代点" };
+  }
+  const p = params && typeof params === "object" ? params : {};
+  if (!Array.isArray(p.actions) || p.actions.length === 0) {
+    return await runSingleStageInteract(opts);
+  }
+  const batch = p.actions.slice(0, 20);
+  const stepDelayMs = Math.max(0, Math.min(1000, Number(p.step_delay_ms != null ? p.step_delay_ms : 120) || 0));
+  const stopOnError = p.stop_on_error !== false;
+  const stopOnClear = p.stop_on_clear !== false;
+  const startToken = state && state.stage ? state.stage.getState().token : 0;
+  const steps = [];
+  let lastRes = null;
+  let cleared = false;
+  let stoppedReason = null;
+
+  for (let i = 0; i < batch.length; i += 1) {
+    const rawStep = batch[i];
+    const stepParams = typeof rawStep === "string"
+      ? ((rawStep.startsWith("shell:") || rawStep.startsWith("choice-") || rawStep.startsWith("iva-") || rawStep.startsWith("label-"))
+        ? { action_id: rawStep }
+        : { label: rawStep })
+      : (rawStep && typeof rawStep === "object" ? { ...rawStep } : {});
+    const subReqId = `${requestId || "act-batch"}-s${i + 1}-${Date.now().toString(36)}`;
+    const res = await runSingleStageInteract({ ...opts, params: stepParams, requestId: subReqId });
+    lastRes = res;
+    const stepOk = !!(res && res.ok && res.matched);
+    steps.push({
+      step: i + 1,
+      ok: stepOk,
+      matched: !!(res && res.matched),
+      scope: (res && res.scope) || null,
+      clicked_label: (res && res.clicked_label) || null,
+      error: stepOk ? null : ((res && res.error) || "step_failed"),
+    });
+    const curToken = state && state.stage ? state.stage.getState().token : startToken;
+    const bannerShown = !!(dom && dom.questNextBanner && !dom.questNextBanner.hidden);
+    const submittedThisToken = !!(startToken && state && state.lastSubmittedToken === startToken);
+    if ((res && res.cleared) || bannerShown || submittedThisToken || (curToken !== startToken && !stepParams.action_id?.startsWith?.("shell:"))) {
+      cleared = true;
+      if (stopOnClear && i < batch.length - 1) {
+        stoppedReason = "lesson_cleared";
+        break;
+      }
+    }
+    if (!stepOk && stopOnError) {
+      stoppedReason = (res && res.ambiguous) ? "ambiguous_action" : ((res && res.error) || "step_failed");
+      break;
+    }
+    if (i < batch.length - 1 && stepDelayMs > 0) {
+      await new Promise((r) => setTimeout(r, stepDelayMs));
+    }
+  }
+
+  const completedSteps = steps.filter((s) => s.ok).length;
+  const allOk = completedSteps > 0 && (cleared || completedSteps === batch.length);
+  return {
+    ok: allOk,
+    ack: allOk,
+    matched: completedSteps > 0,
+    ambiguous: !!(lastRes && lastRes.ambiguous),
+    scope: (lastRes && lastRes.scope) || "stage",
+    request_id: requestId || undefined,
+    matched_action: (lastRes && lastRes.matched_action) || null,
+    clicked_label: (lastRes && lastRes.clicked_label) || null,
+    candidates: (lastRes && Array.isArray(lastRes.candidates)) ? lastRes.candidates : [],
+    next_actions: mergeInteractiveActions((lastRes && lastRes.next_actions) || (state && state.stageActions) || [], dom, state),
+    stage_context: (lastRes && lastRes.stage_context) || (state && state.stageContext) || {},
+    steps,
+    completed_steps: completedSteps,
+    total_steps: batch.length,
+    cleared,
+    stopped_reason: stoppedReason,
+    error: allOk ? null : ((lastRes && lastRes.error) || stoppedReason || "batch_partial_failed"),
+    tainted_by_ai: !!(state && state.gameSession && state.gameSession.taintedByAi),
   };
 }

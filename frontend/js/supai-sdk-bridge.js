@@ -1139,8 +1139,8 @@ export class SupaiSdkBridge {
     }
   }
 
-  _blockIfVoiceOff() {
-    if (!this.state.voiceExplicitOff && !(isRealHost() && !this._canOutboundToAgent())) return null;
+  _blockIfVoiceOff(interactOnly = false) {
+    if (!this.state.voiceExplicitOff && (interactOnly || !(isRealHost() && !this._canOutboundToAgent()))) return null;
     this.state.blockedOutboundCount += 1;
     this.state.lastBlockedReason = "voice_call_off";
     return { ok: false, blocked: true, error: "voice_call_off" };
@@ -1148,8 +1148,10 @@ export class SupaiSdkBridge {
 
   async _runAction(name, params) {
     const p = params || {};
+    const isInteractOnly = name === "click_stage_action" || name === "voice_interact"
+      || (name === "stage_command" && (p.op === "stage.interact" || (Array.isArray(p.commands) && p.commands.length > 0 && p.commands.every((c) => c && c.op === "stage.interact"))));
     const sw = STAGE_SWITCH_SDK_ACTIONS.has(name) || (name === "stage_command" && (p.op === "stage.show" || p.op === "stage.interact" || (Array.isArray(p.commands) && p.commands.some((c) => c && (c.op === "stage.show" || c.op === "stage.interact")))));
-    const blk = sw && this._blockIfVoiceOff();
+    const blk = sw && this._blockIfVoiceOff(isInteractOnly);
     if (blk) return blk;
     this.state.actionCount += 1;
     return await this.onAction(name, p);

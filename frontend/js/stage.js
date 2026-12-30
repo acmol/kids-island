@@ -342,6 +342,27 @@ export class StageManager {
       if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); engage(); }
     });
     wrap.append(img, hint, boboWrap);
+    const isLessonComp = scene !== "sleepy" && Boolean(
+      (meta && meta.id)
+      || (cmd && cmd.lesson_id)
+      || (typeof this.options.isLessonCompanion === "function" && this.options.isLessonCompanion())
+    );
+    if (isLessonComp) {
+      const doneBtn = el("button", "quickplay-more companion-complete-btn", "打完招呼啦 ✓");
+      doneBtn.type = "button";
+      doneBtn.dataset.testid = "stage-media-complete";
+      doneBtn.setAttribute("aria-label", "打完招呼啦，完成这一课");
+      doneBtn.addEventListener("click", () => {
+        if (doneBtn.disabled) return;
+        doneBtn.disabled = true;
+        doneBtn.textContent = "已完成 ✓";
+        bobo.react("happy", 1000);
+        if (typeof this.options.onMediaComplete === "function") {
+          this.options.onMediaComplete({ kind: "companion", title: (meta && meta.title) || "和波波打招呼" });
+        }
+      });
+      wrap.appendChild(doneBtn);
+    }
     if (scene === "sleepy" && typeof this.options.onOpenLessons === "function") {
       const wakeBtn = el("button", "quickplay-more", "休息好啦 · 去选课 →");
       wakeBtn.type = "button";
@@ -350,7 +371,7 @@ export class StageManager {
       wrap.appendChild(wakeBtn);
     }
     let renderedQuest = false;
-    if (scene !== "sleepy" && typeof this.options.renderDailyQuest === "function") {
+    if (scene !== "sleepy" && !isLessonComp && typeof this.options.renderDailyQuest === "function") {
       try {
         renderedQuest = !!this.options.renderDailyQuest(wrap, { scene });
         if (renderedQuest) wrap.classList.add("has-quickplay");
@@ -358,7 +379,7 @@ export class StageManager {
         console.warn("[kids-island] renderDailyQuest failed, fallback to quickplay", e && e.message);
       }
     }
-    const quickItems = (!renderedQuest && scene !== "sleepy" && typeof this.options.getQuickPlayItems === "function")
+    const quickItems = (!renderedQuest && !isLessonComp && scene !== "sleepy" && typeof this.options.getQuickPlayItems === "function")
       ? (this.options.getQuickPlayItems() || [])
       : [];
     if (Array.isArray(quickItems) && quickItems.length) {
@@ -394,6 +415,13 @@ export class StageManager {
       wrap.appendChild(qp);
     }
     this.root.replaceChildren(wrap);
+    if (isLessonComp && typeof this.options.onMediaActionsReady === "function") {
+      this.options.onMediaActionsReady({
+        kind: "companion",
+        title: (meta && meta.title) || "和波波打招呼",
+        actionLabel: "打完招呼啦 ✓",
+      });
+    }
   }
 
   act(action, payload) {

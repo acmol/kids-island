@@ -329,6 +329,7 @@ class FrontendBridgeHub:
         label: str | None = None,
         query: str | None = None,
         index: int | None = None,
+        actions: list[dict[str, Any]] | None = None,
         target_client_id: str | None = None,
     ) -> dict[str, Any]:
         rec = {
@@ -338,6 +339,11 @@ class FrontendBridgeHub:
             "label": label,
             "query": query,
             "index": index,
+            "total_steps": len(actions) if isinstance(actions, list) and actions else 1,
+            "completed_steps": 0,
+            "steps": [],
+            "cleared": False,
+            "stopped_reason": None,
             "target_client_id": target_client_id,
             "created_at": round(time.time(), 3),
             "completed_at": None,
@@ -400,14 +406,19 @@ class FrontendBridgeHub:
         candidates: list[dict[str, Any]] | None = None,
         next_actions: list[dict[str, Any]] | None = None,
         stage_context: dict[str, Any] | None = None,
+        steps: list[dict[str, Any]] | None = None,
+        cleared: bool = False,
+        stopped_reason: str | None = None,
         error: str | None = None,
     ) -> dict[str, Any]:
+        clean_steps = [s for s in (steps or [])[:24] if isinstance(s, dict)]
         with self._lock:
             pb = self._pb(pid)
             rec = pb.interacts.get(request_id) or {
                 "request_id": request_id,
                 "created_at": round(time.time(), 3),
             }
+            done_steps = sum(1 for s in clean_steps if s.get("ok") and s.get("matched", True)) if clean_steps else (1 if (ok and matched) else 0)
             rec.update({
                 "status": "done",
                 "client_id": client_id,
@@ -420,6 +431,10 @@ class FrontendBridgeHub:
                 "candidates": (candidates or [])[:8],
                 "next_actions": (next_actions or [])[:28],
                 "stage_context": stage_context if isinstance(stage_context, dict) else None,
+                "steps": clean_steps,
+                "completed_steps": done_steps,
+                "cleared": bool(cleared),
+                "stopped_reason": str(stopped_reason)[:64] if stopped_reason else None,
                 "error": str(error)[:500] if error else None,
                 "completed_at": round(time.time(), 3),
             })

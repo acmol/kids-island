@@ -624,6 +624,7 @@ function buildFrontendStatePayload() {
     visibility: document.visibilityState || "visible",
     call_active: !!vc.active,
     call_enabled: !!vc.enabled,
+    voice_explicit_off: isVoiceCallExplicitlyOff(),
     viewport: { width: window.innerWidth, height: window.innerHeight },
     stage: {
       kind: st.kind || "companion",
@@ -1238,6 +1239,7 @@ function reportHostJsInjected(d = {}) {
 
 const SDK_SW_ACTS = new Set(["open_lesson", "open_level", "navigate_stage", "remix_lesson", "add_level", "click_stage_action", "voice_interact"]);
 const isSdkSwitchBlocked = () => isVoiceCallExplicitlyOff() || (isRealHostedOrigin() && !isVoiceCallSuppressing());
+const isInteractBlocked = () => isVoiceCallExplicitlyOff();
 function blockStageSwitch(reason, d = {}) {
   state.blockedPassiveStageSwitches += 1;
   state.lastBlockedStageSwitch = { reason, ts: Date.now(), ...d };
@@ -1247,13 +1249,15 @@ function blockStageSwitch(reason, d = {}) {
 
 async function handleSupaiSdkAction(name, params = {}) {
   const p = params && typeof params === "object" ? params : {};
+  const isInteractAct = name === "click_stage_action" || name === "voice_interact"
+    || (name === "stage_command" && (p.op === "stage.interact" || (Array.isArray(p.commands) && p.commands.length > 0 && p.commands.every((c) => c && c.op === "stage.interact"))));
   const isSw = SDK_SW_ACTS.has(name) || (name === "stage_command" && (p.op === "stage.show" || p.op === "stage.interact" || (Array.isArray(p.commands) && p.commands.some((c) => c && (c.op === "stage.show" || c.op === "stage.interact")))));
-  if (isSw && isSdkSwitchBlocked()) return blockStageSwitch("sdk_action_voice_off", { action: name });
+  if (isSw && (isInteractAct ? isInteractBlocked() : isSdkSwitchBlocked())) return blockStageSwitch("sdk_action_voice_off", { action: name });
   const { runSupaiSdkAction } = await import("./js/sdk-actions.js");
   return await runSupaiSdkAction(name, params, {
     state, dom, navigateToLesson, isVoiceCallSuppressing, applyCommand, pollStageEvents,
     setGameSessionState, pendingEvalWaiters, pendingInteractWaiters, renderStageTaintBadge,
-    restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked: isSdkSwitchBlocked,
+    restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked: isInteractAct ? isInteractBlocked : isSdkSwitchBlocked,
   });
 }
 
@@ -1608,6 +1612,31 @@ function setupStageAndSubtitles() {
   state.stage = new StageManager(dom.stageView, {
     getOutfit: () => state.selectedOutfit,
     onStageKindChange: (kind) => syncHomeButtonUi(kind),
+    isLessonCompanion: () => !!(state.currentLesson && state.currentLesson.id && state.currentLesson.kind === "companion"),
+    onMediaComplete: ({ kind, title } = {}) => {
+      submitLessonResult({
+        score: 100,
+        attempts: 1,
+        wrong_count: 0,
+        hints_used: 0,
+        duration_sec: 15,
+        title: title || (state.currentLesson && state.currentLesson.title) || "",
+        ending: kind ? `media_${kind}_done` : "media_done",
+      });
+    },
+    onMediaActionsReady: ({ kind, title, actionLabel } = {}) => {
+      state.stageActions = [{
+        action_id: "shell:media_complete",
+        label: actionLabel || "我看完啦 ✓",
+        role: "primary",
+        scope: "shell",
+        disabled: false,
+        keywords: ["看完啦", "看完了", "完成", "学完啦", "打完招呼", "打卡", "过关", "通关"],
+        testid: "stage-media-complete",
+      }];
+      state.stageContext = { kind: kind || "media", title: title || "" };
+      scheduleStateReport(true);
+    },
     onEvalCancelled: (rid, reason) => {
       const w = pendingEvalWaiters.get(String(rid || ""));
       if (w) try { w({ ok: false, result: null, error: reason || "stage_changed_before_eval" }); } catch (_) {}
@@ -2345,8 +2374,21 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
   if (cmd.op === "stage.interact") {
     const interactTarget = cmd.target_client_id || targetClientId;
     if (!interactTarget || (myCid && interactTarget !== myCid)) { blockStageSwitch("interact_cross_client", { eventId, target: interactTarget }); return; }
-    if (isSdkSwitchBlocked()) { blockStageSwitch("interact_voice_off", { eventId, action: cmd.action_id || cmd.label || "" }); return; }
-    import("./js/voice-stage-bridge.js").then((m) => m.dispatchStageInteractCommand(cmd, { state, dom, pendingInteractWaiters, restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked: isSdkSwitchBlocked })).catch(() => {});
+    if (isInteractBlocked()) {
+      blockStageSwitch("interact_voice_off", { eventId, action: cmd.action_id || cmd.label || "" });
+      if (state.profile && cmd.request_id) {
+        state.api.post(`/api/profiles/${state.profile.id}/frontend/interact/result`, {
+          request_id: String(cmd.request_id),
+          client_id: state.clientId,
+          ok: false,
+          matched: false,
+          error: "voice_call_off",
+          stopped_reason: "voice_call_off",
+        }).catch(() => {});
+      }
+      return;
+    }
+    import("./js/voice-stage-bridge.js").then((m) => m.dispatchStageInteractCommand(cmd, { state, dom, pendingInteractWaiters, restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked: isInteractBlocked })).catch(() => {});
     return;
   }
   if (cmd.op === "stage.eval") {

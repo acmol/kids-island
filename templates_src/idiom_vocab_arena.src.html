@@ -331,6 +331,7 @@
     if (completed || advancing) return;
     if (roundIdx + 1 < cfg.rounds.length) {
       advancing = true;
+      if (Kit.VoiceActions && Kit.VoiceActions.markTransition) Kit.VoiceActions.markTransition(1000);
       Kit.later(function () {
         roundIdx += 1;
         advancing = false;
@@ -420,6 +421,7 @@
               Kit.bobo("happy", 450);
               step = 2;
               drawSteps();
+              if (Kit.VoiceActions && Kit.VoiceActions.markTransition) Kit.VoiceActions.markTransition(450);
               Kit.later(drawRight, 260);
               reportProgress({ step: 2 });
             } else {
@@ -451,6 +453,7 @@
               Kit.sfx.whoosh();
               step = 3;
               drawSteps();
+              if (Kit.VoiceActions && Kit.VoiceActions.markTransition) Kit.VoiceActions.markTransition(450);
               Kit.later(drawRight, 280);
               reportProgress({ step: 3, page: round.target_page });
             } else {
@@ -499,6 +502,7 @@
         });
         rightPage.appendChild(mlist);
       }
+      if (Kit.VoiceActions && Kit.VoiceActions.endTransition) Kit.VoiceActions.endTransition();
     }
 
     var readBtn = Kit.h("button", { class: "ibtn sky", type: "button", testid: "iva-read-btn", text: "🔊 听读音与例句" });
@@ -584,6 +588,7 @@
               Kit.sfx.step(2);
               step = 2;
               drawSteps();
+              if (Kit.VoiceActions && Kit.VoiceActions.markTransition) Kit.VoiceActions.markTransition(450);
               Kit.later(drawRight, 260);
               reportProgress({ step: 2, radical: round.radical });
             } else {
@@ -623,6 +628,7 @@
             Kit.sfx.step(4);
             step = 3;
             drawSteps();
+            if (Kit.VoiceActions && Kit.VoiceActions.markTransition) Kit.VoiceActions.markTransition(450);
             Kit.later(drawRight, 260);
             reportProgress({ step: 3, remaining_strokes: round.remaining_strokes });
           } else {
@@ -680,6 +686,7 @@
               Kit.sfx.whoosh();
               step = 4;
               drawSteps();
+              if (Kit.VoiceActions && Kit.VoiceActions.markTransition) Kit.VoiceActions.markTransition(450);
               Kit.later(drawRight, 260);
               reportProgress({ step: 4, found_page: ent.page });
             } else {
@@ -733,6 +740,7 @@
         });
         rightPage.appendChild(mlist);
       }
+      if (Kit.VoiceActions && Kit.VoiceActions.endTransition) Kit.VoiceActions.endTransition();
     }
 
     var readBtn = Kit.h("button", { class: "ibtn sky", type: "button", testid: "iva-read-btn", text: "🔊 听读音与例句" });
@@ -1073,6 +1081,7 @@
                 run.right();
                 nextRoundOrFinish();
               } else {
+                if (Kit.VoiceActions && Kit.VoiceActions.markTransition) Kit.VoiceActions.markTransition(450);
                 Kit.later(drawChain, 280);
               }
             } else {
@@ -1088,6 +1097,7 @@
       } else {
         clueBar.textContent = "【" + round.theme_tag + "】成语长龙已经全部点亮！";
       }
+      if (Kit.VoiceActions && Kit.VoiceActions.endTransition) Kit.VoiceActions.endTransition();
     }
 
     var readBtn = Kit.h("button", { class: "ibtn gold", type: "button", testid: "iva-read-btn", text: "🔊 朗读成语龙" });
@@ -1245,6 +1255,7 @@
     else if (round.type === "antonym_scale") renderAntonymScale(round, board, actions);
     else if (round.type === "idiom_chain") renderIdiomChain(round, board, actions);
     else renderContextArena(round, board, actions);
+    if (Kit.VoiceActions && Kit.VoiceActions.endTransition) Kit.VoiceActions.endTransition();
 
     Kit.progress(cfg.rounds.length, roundIdx);
     Kit.say(round.prompt, { text: round.prompt, speak: true });

@@ -233,6 +233,28 @@ def test_goal1052_f1_cold_start_overlay_styles_and_close_btn_hitbox(server_1052,
         assert first_dress["closeW"] >= 44 and first_dress["closeH"] >= 44, (
             f"[{vp_name}] 换装关闭钮热区过小: {first_dress}"
         )
+        # 窄屏（<= 820px）下换装间必须垂直单列堆叠，严禁被后注入的桌面两列规则覆盖导致配饰文字竖排挤压
+        if w <= 820:
+            dress_layout = page.evaluate(
+                """() => {
+                  const preview = document.querySelector('#dress-layer .dress-preview');
+                  const list = document.querySelector('#dress-layer .outfit-list');
+                  const card = document.querySelector('#dress-layer .outfit-card');
+                  const name = document.querySelector('#dress-layer .outfit-name');
+                  const pr = preview ? preview.getBoundingClientRect() : null;
+                  const lr = list ? list.getBoundingClientRect() : null;
+                  const cr = card ? card.getBoundingClientRect() : null;
+                  const nr = name ? name.getBoundingClientRect() : null;
+                  return {
+                    stacked: !!(pr && lr && pr.bottom <= lr.top + 2),
+                    cardW: cr ? Math.round(cr.width) : 0,
+                    nameH: nr ? Math.round(nr.height) : 0,
+                  };
+                }"""
+            )
+            assert dress_layout["stacked"] is True, f"[{vp_name}] 窄屏换装间未单列堆叠: {dress_layout}"
+            assert dress_layout["cardW"] >= int(w * 0.7), f"[{vp_name}] 窄屏配饰卡被挤压过窄: {dress_layout}"
+            assert dress_layout["nameH"] <= 40, f"[{vp_name}] 窄屏配饰名异常折行/竖排挤压: {dress_layout}"
         shot(page, shots_dir, f"goal1052_f1_dress_ready_{vp_name}.png")
         page.click('[data-testid="close-dress"]')
         page.wait_for_selector('#dress-layer[hidden]', state="attached", timeout=5000)

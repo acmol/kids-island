@@ -393,17 +393,26 @@ def test_narrow_352x626_online_dom_mutation_killing_and_xss_safety(browser, serv
         )
         fr.evaluate("() => document.getElementById('v3-mut-clip-box')?.remove()")
 
-        # 3) 变异 C（还原 #1034 单行标题静默截断）：往 #badge-text 写入超长关卡名 -> 必被 badge.clipX 捕获
+        # 3) 变异 C（还原 #1034 单行标题静默截断）：向 #badge-text 注入退化单行截断样式并写入超长关卡名 -> 必被 badge.clipX 捕获
         fr.evaluate(
             """() => {
               const b = document.getElementById('badge-text');
               window.__origBadgeC = b.textContent;
+              window.__origBadgeStyleC = b.getAttribute('style') || '';
+              b.style.cssText = 'display:inline-block;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
               b.textContent = 'G5 · 综合嵌套挑战 · 指南针坐标寻宝与超长标题窄屏截断测试';
             }"""
         )
         mut_c = fr.evaluate(AUDIT_NARROW_FRAME_JS)
         assert mut_c["badge"] and mut_c["badge"]["clipX"] > 40, f"变异 C（标题静默截断）未被捕获: {mut_c}"
-        fr.evaluate("() => { document.getElementById('badge-text').textContent = window.__origBadgeC; }")
+        fr.evaluate(
+            """() => {
+              const b = document.getElementById('badge-text');
+              b.textContent = window.__origBadgeC;
+              if (window.__origBadgeStyleC) b.setAttribute('style', window.__origBadgeStyleC);
+              else b.removeAttribute('style');
+            }"""
+        )
 
         # 4) 变异 D（横向溢出）：注入宽 520px 刚性条 -> 必被 docOverflowX > 2 捕获
         fr.evaluate(

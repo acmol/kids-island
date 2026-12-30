@@ -35,8 +35,8 @@ jobs:
         run: python tools/check_experience_quality_guardrails.py
       - name: 体验质量与交互状态二期静态门禁（#979 E7~E10 严格零债务）
         run: python tools/check_experience_quality_v2_guardrails.py
-      - name: 体验质量与窄屏满载/深嵌套三期静态门禁（#1036 E11~E14 棘轮基线）
-        run: python tools/check_experience_quality_v3_guardrails.py
+      - name: 体验质量与窄屏满载/深嵌套三期静态门禁（#1036/#1037 E11~E14 严格零债务）
+        run: python tools/check_experience_quality_v3_guardrails.py --strict-no-debt
       - name: 语音唤醒与 UI 状态防复发静态门禁（#944 二期守卫 · 严格零债务）
         run: python tools/check_voice_wakeup_guardrails.py --strict-no-debt
       - name: 语音唤醒与首屏预算三期防复发静态门禁（#949 V8~V12）

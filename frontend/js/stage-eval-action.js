@@ -1,7 +1,7 @@
 /** 按需懒加载：处理站点助手经 site_agent_control(kind="action", action="stage_eval") 发起的沙箱 JS 查看/改画请求。
  * 目标 #987：严格区分只读探查（绝不污染计分）与写操作改画（温和角标 + 默认清零安全阀）。
  */
-import { isReadonlyJsSnippet } from "./voice-stage-bridge.js";
+import { inspectReadonlyJsSnippet } from "./voice-stage-bridge.js";
 
 const KEEP_SCORE_HINT_TEXT =
   "【计星安全阀提醒】本次 stage_eval 写操作已默认暂停本局计星（tainted_by_ai=true）。"
@@ -41,13 +41,20 @@ export async function runStageEvalAction({ state, params, pendingEvalWaiters, re
     return { ok: false, ack: false, error: "no_stage" };
   }
   const reqReadonly = typeof p.readonly === "boolean" ? p.readonly : null;
-  const staticReadonly = isReadonlyJsSnippet(code);
+  const safetyCheck = inspectReadonlyJsSnippet(code);
+  const staticReadonly = safetyCheck.readonly;
   if (reqReadonly === true && !staticReadonly) {
+    const hitParts = (safetyCheck.matches || []).slice(0, 3).map((m) => `${m.rule}: \`${m.token}\``);
+    const hitHint = hitParts.length ? `（命中 ${hitParts.join("; ")}）` : "";
     return {
       ok: false,
       ack: false,
       error: "readonly_violation",
-      message: "声明为只读探查的代码包含写操作或副作用；请改用 get_stage_state 看按钮或 click_stage_action 代点按钮",
+      matched_rule: safetyCheck.matched_rule,
+      matched_token: safetyCheck.matched_token,
+      reasons: safetyCheck.reasons,
+      matches: safetyCheck.matches,
+      message: `声明为只读探查的代码包含写操作或副作用${hitHint}；请根据命中片段修正，或改用 get_stage_state 看按钮 / click_stage_action 代点按钮`,
     };
   }
   const isReadonly = reqReadonly === false ? false : staticReadonly;

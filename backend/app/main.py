@@ -3525,12 +3525,29 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         """
         try:
             verdict = eval_safety.classify_eval_code(code, requested_readonly=readonly)
+        except eval_safety.ReadonlyViolationError as e:
+            raise HTTPException(
+                422,
+                detail={
+                    "error": "readonly_violation",
+                    "message": str(e),
+                    "matched_rule": e.matched_rule,
+                    "matched_token": e.matched_token,
+                    "reasons": list(e.reasons),
+                    "matches": [m.to_dict() for m in e.matches[:5]],
+                    "correction_hint": "请根据 matched_rule / matched_token 修正只读探查代码（避免赋值、跳转、存储写入或 DOM/事件写方法）；如需只读查看舞台按钮请直接调 get_stage_state；如需替孩子点按钮请调 click_stage_action；如需真正改画请去掉 readonly=true。",
+                },
+            )
         except ValueError as e:
             raise HTTPException(
                 422,
                 detail={
                     "error": "readonly_violation",
                     "message": str(e),
+                    "matched_rule": None,
+                    "matched_token": None,
+                    "reasons": [],
+                    "matches": [],
                     "correction_hint": "如需只读查看舞台按钮请直接调 get_stage_state；如需替孩子点按钮请调 click_stage_action；如需真正改画请去掉 readonly=true。",
                 },
             )

@@ -494,7 +494,9 @@ def _unlock_parent(page) -> None:
     ans = nums[0] * nums[1] if ("×" in q_text or "*" in q_text) else (nums[0] + nums[1] if "+" in q_text else nums[0] - nums[1])
     page.fill("#parent-answer", str(ans))
     page.press("#parent-answer", "Enter")
-    page.wait_for_selector('[data-testid="parent-learning-prefs-card"]', timeout=8000)
+    page.wait_for_selector('[data-testid="parent-tab-growth"]', timeout=8000)
+    page.click('[data-testid="parent-tab-growth"]')
+    page.wait_for_selector('[data-testid="parent-learning-prefs-card"]:visible', timeout=8000)
 
 
 def test_goal979_mount_cue_template_coverage_guard_and_mutation(tmp_path: Path):

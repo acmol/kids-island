@@ -33,7 +33,9 @@ def _solve_and_open_parent(page):
     page.fill('[data-testid="parent-answer"]', str(ans))
     page.click('[data-testid="keypad-ok"]')
     page.wait_for_selector('[data-testid="parent-layer"]:not([hidden])', timeout=10000)
-    page.wait_for_selector('[data-testid="kpi-stars"]', timeout=10000)
+    page.wait_for_selector('[data-testid="parent-tab-settings"]', timeout=10000)
+    page.click('[data-testid="parent-tab-settings"]')
+    page.wait_for_selector('[data-testid="parent-profiles-card"]:visible', timeout=10000)
 
 
 def test_f6_lesson_drawer_narrow_readability_labels_and_continuous_weeks(browser, server, shots_dir):

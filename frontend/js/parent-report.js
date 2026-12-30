@@ -117,9 +117,25 @@ const PARENT_PREFS_CSS = `
 .retry-btn{min-height:48px;min-width:96px;padding:0 14px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffbe63,#ff9436);box-shadow:0 3px 0 #c96e1d;color:#fff;font-size:15px;cursor:pointer;flex:0 0 auto}
 .retry-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #c96e1d}
 .wrong-item-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
-.sunday-nav{display:flex;align-items:center;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}
-.sunday-nav::-webkit-scrollbar{display:none}
-.sunday-wk-btn{flex:0 0 auto;min-width:50px;min-height:50px;padding:0 10px;border-radius:14px;border:2px solid #ead2a4;background:#fffdf6;color:#7c522c;font-size:14px;cursor:pointer}
+.parent-tabs{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:2px 0 10px;background:linear-gradient(180deg,#fffdf6 82%,rgba(255,253,246,0))}
+.parent-tab-btn{min-height:48px;min-width:48px;padding:6px 8px;border:2px solid #ecd4aa;border-radius:16px;background:#fffdf6;color:#6e4e2c;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1.2;white-space:nowrap;transition:background .12s,border-color .12s,color .12s}
+.parent-tab-btn.active{background:linear-gradient(180deg,#ffbe45,#f2921d);border-color:#d9790b;color:#fff;box-shadow:0 3px 0 #c96e1d}
+.parent-tab-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#ef5350;color:#fff;font-size:11px;font-weight:800}
+.parent-tab-btn.active .parent-tab-badge{background:rgba(255,255,255,.28);color:#fff}
+.parent-tab-panel{display:flex;flex-direction:column;gap:12px}
+.parent-tab-panel[hidden]{display:none}
+.parent-slot-profiles:empty{display:none}
+.kpi.is-link{cursor:pointer;transition:transform .08s ease,box-shadow .12s ease}
+.kpi.is-link:active{transform:translateY(2px)}
+.cov-fold-details{background:#fff;border-radius:22px;padding:12px 16px;box-shadow:0 4px 0 #ead0a3}
+.cov-fold-summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:17px;font-weight:700;color:#6b4428}
+.cov-fold-summary::-webkit-details-marker{display:none}
+.cov-fold-summary::after{content:"展开 ▾";flex:0 0 auto;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#fff4df;color:#9a5a18}
+.cov-fold-details[open] .cov-fold-summary::after{content:"收起 ▴"}
+.cov-fold-body{margin-top:10px;padding-top:10px;border-top:1px dashed #eed9b7}
+.cov-fold-body .panel-card{padding:0;box-shadow:none;border-radius:0;background:transparent}
+.sunday-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.sunday-wk-btn{width:100%;min-width:0;min-height:48px;padding:0 4px;border-radius:14px;border:2px solid #ead2a4;background:#fffdf6;color:#7c522c;font-size:13.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
 .sunday-wk-btn.done{background:#daf7df;border-color:#63c774;color:#1e6b2d}
 .sunday-wk-btn.active{background:#ffbd59;border-color:#dc7f22;color:#4f2c0b;font-weight:bold}
 .sunday-card{padding:12px 14px;border-radius:18px;background:linear-gradient(180deg,#f3fbff,#fff9ec);border:2px solid #cde8f7;display:flex;flex-direction:column;gap:8px}
@@ -148,6 +164,7 @@ const PARENT_PREFS_CSS = `
 .domain-row:nth-child(2) .domain-bar i{background:linear-gradient(90deg,#ffb1c4,#f07895)}
 .domain-row:nth-child(3) .domain-bar i{background:linear-gradient(90deg,#9fd8ff,#5da8ec)}
 .domain-row:nth-child(4) .domain-bar i{background:linear-gradient(90deg,#a8e9b8,#5fcc83)}
+.domain-row:nth-child(5) .domain-bar i{background:linear-gradient(90deg,#c5b4ff,#8f74f2)}
 .domain-value{text-align:right;color:#7a5a3a;font-size:15px}
 .cov-row{grid-template-columns:132px 1fr 94px;font-size:14px}
 .cov-row.cov-zero .domain-value{color:#c85828;font-weight:600}
@@ -206,6 +223,8 @@ const PARENT_PREFS_CSS = `
 .pm-create-btn{flex:0 0 auto;min-height:48px;padding:0 18px;border:0;border-radius:14px;background:linear-gradient(180deg,#7fe089,#4eb85f);box-shadow:0 3px 0 #348a42;color:#fff;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer}
 .pm-create-btn:disabled{opacity:.5;cursor:not-allowed}
 .pm-hint{margin:8px 0 0;font-size:12.5px;color:#8a6a47;line-height:1.4}
+@media(max-width:560px){.parent-tabs{position:static;background:transparent;grid-template-columns:repeat(2,minmax(0,1fr))}.sunday-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:440px){.panel-card{padding:12px 12px}.cov-fold-details{padding:10px 12px}}
 `;
 
 function ensureParentPrefsStyle() {
@@ -795,6 +814,56 @@ function buildWeeklyTrendSvg(weekly) {
   return svg;
 }
 
+const SKILL_LABEL_FALLBACKS = {
+  add_within_5: "5 以内加法启蒙",
+  add_within_10: "10 以内加法运算",
+  add_within_20: "20 以内加法运算",
+  add_sub_within_10: "10 以内加减法",
+  add_sub_within_20: "20 以内加减法",
+  mul_div_intro: "乘除法启蒙",
+  count_within_5: "5 以内点数",
+  count_within_10: "10 以内点数",
+  pinyin_tones: "拼音四声调",
+  hanzi_sun_moon: "象形识字：日月自然",
+  hanzi_demo: "趣味识字体验",
+  oral_story: "看图口语讲故事",
+};
+
+const DIFFICULTY_TIER_LABELS = {
+  L1_intro: "启蒙体验",
+  L2_practice: "巩固练习",
+  L3_challenge: "进阶挑战",
+  L4_advanced: "拓展提高",
+};
+
+function resolveSkillDisplayName(skill, optionsByTag) {
+  const disp = String((skill && skill.display_label) || "").trim();
+  if (disp && /[\u4e00-\u9fff]/.test(disp) && !/[a-z]+_[a-z0-9_]+/.test(disp)) return disp;
+  const lbl = String((skill && skill.label) || "").trim();
+  if (lbl && /[\u4e00-\u9fff]/.test(lbl) && !/[a-z]+_[a-z0-9_]+/.test(lbl)) return lbl;
+  const tag = String((skill && skill.skill_tag) || "").trim().toLowerCase();
+  if (optionsByTag && optionsByTag.has(tag)) return optionsByTag.get(tag);
+  if (SKILL_LABEL_FALLBACKS[tag]) return SKILL_LABEL_FALLBACKS[tag];
+  return `${domainName(skill && skill.domain)}练习要点`;
+}
+
+function makeCustomSkillSlug(chineseText) {
+  let hash = 2166136261;
+  for (let i = 0; i < chineseText.length; i += 1) {
+    hash ^= chineseText.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `custom_${(hash >>> 0).toString(36)}`;
+}
+
+function resolveLessonDisplayTitle(lessonId, serverTitle, domain) {
+  const st = String(serverTitle || "").trim();
+  if (st) return st;
+  const known = state.lessonsById && state.lessonsById.get(lessonId);
+  if (known && known.title) return known.title;
+  return `${domainName(domain || "math")}小练习`;
+}
+
 function renderParentReport(rep, cov = state.knowledgeCoverage) {
   if (!rep) return;
   ensureParentPrefsStyle();
@@ -802,38 +871,108 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
   const stats = rep.stats || {};
   const summary = stats.summary || {};
   const playtime = rep.playtime || {};
-  dom.parentSub.textContent = `${prof.nickname || "小探险家"} · 真实答题数据来自本站数据库`;
+  dom.parentSub.textContent = `${prof.nickname || "小探险家"} · 根据宝贝的真实答题记录生成`;
   const frag = document.createDocumentFragment();
+
+  const validTabs = ["overview", "review", "growth", "settings"];
+  if (!validTabs.includes(state.parentActiveTab)) {
+    state.parentActiveTab = "overview";
+  }
+
+  const wrongOpenCount = Number(summary.wrong_book_open) || 0;
+  const tabDefs = [
+    { id: "overview", testid: "parent-tab-overview", label: "今日概览", badge: 0 },
+    { id: "review", testid: "parent-tab-review", label: "错题复习", badge: wrongOpenCount },
+    { id: "growth", testid: "parent-tab-growth", label: "成长与课程", badge: 0 },
+    { id: "settings", testid: "parent-tab-settings", label: "护眼与设置", badge: 0 },
+  ];
+  const tabBarTop = h("div", {
+    class: "parent-tabs",
+    role: "tablist",
+    "aria-label": "家长看板分组",
+    "data-testid": "parent-tabs",
+  });
+  const tabBtns = new Map();
+  const tabPanels = new Map();
+
+  function activateParentTab(tabId, { scrollTop = false } = {}) {
+    if (!validTabs.includes(tabId)) return;
+    state.parentActiveTab = tabId;
+    for (const [id, btn] of tabBtns.entries()) {
+      const active = id === tabId;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    }
+    for (const [id, panel] of tabPanels.entries()) {
+      panel.hidden = id !== tabId;
+    }
+    if (scrollTop && dom.parentBody) {
+      dom.parentBody.scrollTop = 0;
+    }
+  }
+
+  for (const td of tabDefs) {
+    const active = state.parentActiveTab === td.id;
+    const btn = h("button", {
+      type: "button",
+      role: "tab",
+      class: `parent-tab-btn${active ? " active" : ""}`,
+      "aria-selected": active ? "true" : "false",
+      "data-parent-tab-btn": td.id,
+      "data-testid": td.testid,
+    },
+      h("span", { text: td.label }),
+      td.badge > 0 ? h("span", { class: "parent-tab-badge", "data-testid": `parent-tab-badge-${td.id}`, text: String(td.badge) }) : null
+    );
+    btn.addEventListener("click", () => {
+      state.sfx.play("tap");
+      activateParentTab(td.id, { scrollTop: true });
+    });
+    tabBtns.set(td.id, btn);
+    tabBarTop.appendChild(btn);
+
+    const panel = h("div", {
+      class: "parent-tab-panel",
+      role: "tabpanel",
+      "data-parent-tab": td.id,
+      "data-testid": `parent-panel-${td.id}`,
+      hidden: !active,
+    });
+    tabPanels.set(td.id, panel);
+  }
+  frag.appendChild(tabBarTop);
+
+  const overviewPanel = tabPanels.get("overview");
+  const reviewPanel = tabPanels.get("review");
+  const growthPanel = tabPanels.get("growth");
+  const settingsPanel = tabPanels.get("settings");
 
   const usedMin = Math.round((Number(playtime.used_seconds) || 0) / 6) / 10;
   const limitMin = Math.round((Number(playtime.limit_seconds) || 0) / 60);
   const eyecareOn = prof.eyecare_enabled !== false;
   const kpis = [
-    ["kpi-stars", String(summary.total_stars != null ? summary.total_stars : (prof.stars || 0)), "总星星"],
-    ["kpi-results", String(summary.results != null ? summary.results : 0), "闯关次数"],
-    ["kpi-cleared", String(summary.lessons_cleared != null ? summary.lessons_cleared : 0), "已完成课程"],
-    ["kpi-hanzi", String(summary.known_hanzi != null ? summary.known_hanzi : 0), "已认汉字"],
-    ["kpi-wrong", String(summary.wrong_book_open != null ? summary.wrong_book_open : 0), "待攻克错题"],
-    ["kpi-playtime", eyecareOn ? `${usedMin}/${limitMin}` : `${usedMin} (已关闭提醒)`, "今日游玩（分钟）"],
+    ["kpi-stars", String(summary.total_stars != null ? summary.total_stars : (prof.stars || 0)), "总星星", null],
+    ["kpi-results", String(summary.results != null ? summary.results : 0), "闯关次数", null],
+    ["kpi-cleared", String(summary.lessons_cleared != null ? summary.lessons_cleared : 0), "已完成课程", null],
+    ["kpi-hanzi", String(summary.known_hanzi != null ? summary.known_hanzi : 0), "已认汉字", "review"],
+    ["kpi-wrong", String(wrongOpenCount), "待攻克错题", "review"],
+    ["kpi-playtime", eyecareOn ? `${usedMin}/${limitMin}` : `${usedMin} (已关闭提醒)`, "今日游玩（分钟）", "settings"],
   ];
   const kpiGrid = h("div", { class: "kpi-grid" });
-  for (const [testid, value, label] of kpis) {
-    kpiGrid.appendChild(h("div", { class: "kpi", "data-testid": testid },
+  for (const [testid, value, label, jumpTab] of kpis) {
+    const kpiEl = h("div", { class: `kpi${jumpTab ? " is-link" : ""}`, "data-testid": testid },
       h("b", { text: value }),
       h("span", { text: label })
-    ));
+    );
+    if (jumpTab) {
+      kpiEl.addEventListener("click", () => {
+        state.sfx.play("tap");
+        activateParentTab(jumpTab, { scrollTop: true });
+      });
+    }
+    kpiGrid.appendChild(kpiEl);
   }
-  frag.appendChild(kpiGrid);
-
-  /* ---------- #1054 多孩档案切换、新建与安全清理 ---------- */
-  if (typeof switchProfile === "function" && typeof createProfile === "function" && typeof deleteProfile === "function") {
-    frag.appendChild(buildProfilesManageCard(rep));
-  }
-
-  /* ---------- #971 学习方向偏好与课程类别屏蔽（重点多推 / 正常开放 / 完全屏蔽） ---------- */
-  if (rep.learning_preferences && Array.isArray(rep.learning_preferences.categories) && rep.learning_preferences.categories.length) {
-    frag.appendChild(buildLearningPreferencesCard(rep.learning_preferences));
-  }
+  overviewPanel.appendChild(kpiGrid);
 
   /* ---------- #714 今日星星罐子与配额卡 ---------- */
   const sq = rep.star_quota || {};
@@ -846,7 +985,7 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
   const totPct = clamp(totLimit > 0 ? Math.round((totEarned / totLimit) * 100) : 0, 0, 100);
   const aiPct = clamp(aiLimit > 0 ? Math.round((aiEarned / aiLimit) * 100) : 0, 0, 100);
   const quotaCard = h("div", { class: "panel-card", "data-testid": "parent-star-quota" },
-    h("h3", null, "今日星星罐子与配额", h("span", { class: "hint-text", text: scfg.ai_award_paused ? "AI 发星已暂停" : "双池硬限额保护中" })),
+    h("h3", null, "今日星星罐子与配额", h("span", { class: "hint-text", text: scfg.ai_award_paused ? "波波发星已暂停" : "每日得星上限保护中" })),
     h("div", { class: "quota-bars" },
       h("div", { class: "quota-row" },
         h("div", { class: "quota-row-head" },
@@ -857,320 +996,26 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
       ),
       h("div", { class: "quota-row" },
         h("div", { class: "quota-row-head" },
-          h("span", { text: "其中 AI 自主奖励子上限" }),
+          h("span", { text: "其中波波互动奖励子上限" }),
           h("span", { "data-testid": "quota-ai-text", text: scfg.ai_award_paused ? "已暂停（0 颗）" : `${aiEarned} / ${aiLimit} 颗` })
         ),
         h("div", { class: "quota-bar-track" }, h("div", { class: "quota-bar-fill ai", style: `width:${aiPct}%` }))
       )
     ),
     h("div", { class: "quota-meta-line" },
-      h("span", { "data-testid": "quota-blocked-text", text: `今日触发衰减/拦截/演示不计星：${blockedCnt} 次` }),
-      h("span", { text: `重复递减：${scfg.repeat_decay_enabled !== false ? "已开启 (100%→50%→0%)" : "已关闭"}` })
+      h("span", { "data-testid": "quota-blocked-text", text: `今日重复练习或演示未计星：${blockedCnt} 次` }),
+      h("span", { text: `重复游玩递减：${scfg.repeat_decay_enabled !== false ? "已开启 (100%→50%→0%)" : "已关闭"}` })
     )
   );
-  frag.appendChild(quotaCard);
+  overviewPanel.appendChild(quotaCard);
 
-  /* ---------- #714 星星发放审计明细（最近 20 条） ---------- */
-  const ledger = Array.isArray(rep.star_ledger) ? rep.star_ledger : [];
-  const ledgerCard = h("div", { class: "panel-card", "data-testid": "parent-star-ledger" },
-    h("h3", null, "星星发放审计明细", h("span", { class: "hint-text", text: `最近 ${ledger.length} 条` }))
-  );
-  if (ledger.length) {
-    const listEl = h("div", { class: "ledger-list" });
-    const srcMap = {
-      builtin_lesson: ["内置课", "badge-builtin"],
-      ai_custom_game: ["AI 现场游戏", "badge-ai"],
-      js_inject_keep_score: ["JS 注入保留", "badge-js"],
-      voice_interaction: ["语音突破", "badge-ai"],
-      parent_adjust: ["家长微调", "badge-parent"],
-    };
-    for (const item of ledger) {
-      const [srcLabel, srcCls] = srcMap[item.source_type] || [item.source_type || "其他", "badge-decay"];
-      const badges = [];
-      if (item.source_type === "js_inject_keep_score") {
-        badges.push(h("span", {
-          class: "ledger-badge badge-js",
-          "data-testid": "ledger-js-flag",
-          text: "含 JS 注入 · keep_score 保留",
-        }));
-      } else {
-        badges.push(h("span", { class: `ledger-badge ${srcCls}`, text: srcLabel }));
-        if (item.js_injected) {
-          badges.push(h("span", {
-            class: "ledger-badge badge-js",
-            "data-testid": "ledger-js-flag",
-            text: "含 JS 注入",
-          }));
-        }
-      }
-      if (item.play_mode === "demo" || item.decision_status === "skipped_demo_mode" || item.decision_status === "rejected_demo_mode") {
-        badges.push(h("span", { class: "ledger-badge badge-demo", text: "演示代玩 · 0星" }));
-      }
-      if (item.decision_status === "decayed_to_zero") {
-        badges.push(h("span", { class: "ledger-badge badge-decay", text: "重复衰减归零" }));
-      } else if (item.decision_status === "rejected_ack_mismatch") {
-        badges.push(h("span", { class: "ledger-badge badge-js", text: "ack 校验拦截" }));
-      } else if (item.decision_status === "rejected_trivial") {
-        badges.push(h("span", { class: "ledger-badge badge-decay", text: "反水局拦截" }));
-      } else if (item.decision_status === "capped_daily" || item.decision_status === "capped_ai_daily") {
-        badges.push(h("span", { class: "ledger-badge badge-decay", text: "已达今日上限" }));
-      }
-      const deltaNum = Number(item.awarded_stars) || 0;
-      const starText = deltaNum > 0 ? `+${deltaNum} ★` : (deltaNum < 0 ? `${deltaNum} ★` : "0 ★");
-      listEl.appendChild(h("div", {
-        class: `ledger-row${item.js_injected ? " flagged-js" : ""}`,
-        "data-testid": `ledger-item-${item.id}`,
-        "data-decision": item.decision_status || "",
-      },
-        h("div", { class: "ledger-top" },
-          h("div", { class: "ledger-badges" }, ...badges, h("strong", { text: item.title || item.game_or_lesson_id || "记录" })),
-          h("span", { class: `ledger-stars${deltaNum === 0 ? " zero" : ""}`, text: starText })
-        ),
-        h("div", { class: "ledger-reason", text: item.reason || item.decision_status || "" }),
-        h("div", { class: "ledger-time", text: `${item.created_at || item.day || ""}${item.difficulty_tier ? " · " + item.difficulty_tier : ""} · 余额 ${item.balance_after} 颗` })
-      ));
-    }
-    ledgerCard.appendChild(listEl);
-  } else {
-    ledgerCard.appendChild(h("div", { class: "empty-tip", text: "暂无星星发放审计记录" }));
-  }
-  frag.appendChild(ledgerCard);
-
-  /* ---------- #714 星星激励规则与家长手动微调 ---------- */
-  const starRulesCard = h("div", { class: "panel-card", "data-testid": "parent-star-rules" },
-    h("h3", null, "星星激励规则设置", h("span", { class: "hint-text", text: "随时可调上限或一键暂停 AI 发星" }))
-  );
-  const dailyTotalInput = h("input", {
-    type: "number", id: "parent-star-total-limit", min: 5, max: 30, step: 1,
-    value: String(totLimit), inputmode: "numeric", "data-testid": "parent-star-total-limit",
-  });
-  const dailyAiInput = h("input", {
-    type: "number", id: "parent-star-ai-limit", min: 0, max: 15, step: 1,
-    value: String(aiLimit), inputmode: "numeric", "data-testid": "parent-star-ai-limit",
-  });
-  const pauseAiCb = h("input", { type: "checkbox", id: "parent-pause-ai", "data-testid": "parent-pause-ai" });
-  pauseAiCb.checked = !!scfg.ai_award_paused;
-  const decayCb = h("input", { type: "checkbox", id: "parent-decay-enabled", "data-testid": "parent-decay-enabled" });
-  decayCb.checked = scfg.repeat_decay_enabled !== false;
-  const starRuleStatus = h("span", { class: "save-status", "data-testid": "parent-star-rule-status" });
-  const saveStarRuleBtn = h("button", { type: "button", class: "primary-btn", "data-testid": "parent-save-star-rules", text: "保存星星规则" });
-  saveStarRuleBtn.addEventListener("click", async () => {
-    const dt = Number(dailyTotalInput.value);
-    const da = Number(dailyAiInput.value);
-    if (!Number.isInteger(dt) || dt < 5 || dt > 30 || !Number.isInteger(da) || da < 0 || da > 15) {
-      starRuleStatus.textContent = "总上限需 5~30，AI 子上限需 0~15";
-      starRuleStatus.classList.add("err");
-      return;
-    }
-    starRuleStatus.classList.remove("err");
-    starRuleStatus.textContent = "保存中…";
-    try {
-      await state.api.patch(`/api/parent/profiles/${state.profile.id}/star-settings?parent_token=${encodeURIComponent(state.parentToken)}`, {
-        daily_total_limit: dt,
-        daily_ai_limit: da,
-        ai_award_paused: pauseAiCb.checked,
-        repeat_decay_enabled: decayCb.checked,
-      }, { "X-Parent-Token": state.parentToken });
-      starRuleStatus.textContent = `已保存：总上限 ${dt} / AI ${pauseAiCb.checked ? "已暂停" : da}`;
-      toast("星星规则已更新", 1600);
-      loadParentReport();
-    } catch (e) {
-      starRuleStatus.textContent = "保存失败，请重试";
-      starRuleStatus.classList.add("err");
-    }
-  });
-  const adjDeltaInput = h("input", { type: "number", min: -30, max: 30, value: "1", "data-testid": "parent-adjust-delta", "aria-label": "手动调整星数" });
-  const adjReasonInput = h("input", { type: "text", maxlength: 120, placeholder: "填写微调理由（必填，记入审计流水）", "data-testid": "parent-adjust-reason" });
-  const adjBtn = h("button", { type: "button", class: "mini-btn", "data-testid": "parent-adjust-btn", text: "微调星星" });
-  adjBtn.addEventListener("click", async () => {
-    const delta = Number(adjDeltaInput.value);
-    const reason = adjReasonInput.value.trim();
-    if (!Number.isInteger(delta) || delta === 0 || reason.length < 2) {
-      starRuleStatus.textContent = "请填写非零星数与至少 2 字理由";
-      starRuleStatus.classList.add("err");
-      return;
-    }
-    try {
-      const resp = await state.api.post(`/api/parent/profiles/${state.profile.id}/stars/adjust?parent_token=${encodeURIComponent(state.parentToken)}`, {
-        delta, reason,
-      }, { "X-Parent-Token": state.parentToken });
-      state.profile.stars = resp.total_stars;
-      updateHeader();
-      adjReasonInput.value = "";
-      toast(`已调整 ${delta > 0 ? "+" + delta : delta} 颗星`, 1600);
-      loadParentReport();
-    } catch (e) {
-      starRuleStatus.textContent = "微调失败，请重试";
-      starRuleStatus.classList.add("err");
-    }
-  });
-  starRulesCard.appendChild(h("div", { class: "settings-grid" },
-    h("div", { class: "field" }, h("label", { for: "parent-star-total-limit", text: "每日总星星上限（5~30 颗）" }), dailyTotalInput),
-    h("div", { class: "field" }, h("label", { for: "parent-star-ai-limit", text: "AI 自主发星每日子上限（0~15 颗，设 0 即暂停）" }), dailyAiInput),
-    h("label", { class: "checkbox-row" }, pauseAiCb, h("span", { text: "一键暂停 AI 自主发星（仅保留内置课程得星）" })),
-    h("label", { class: "checkbox-row" }, decayCb, h("span", { text: "开启同知识点重复游玩衰减（100% → 50% → 0%）" })),
-    h("div", { class: "save-row" }, saveStarRuleBtn, starRuleStatus),
-    h("div", { class: "inline-adjust-row" }, adjDeltaInput, adjReasonInput, adjBtn)
-  ));
-  frag.appendChild(starRulesCard);
-
-  /* ---------- #714 孩子细颗粒度学习记忆档案（查看 / 校正 / 回滚） ---------- */
-  const mem = rep.learning_memory || {};
-  const memSkills = Array.isArray(mem.skills) ? mem.skills : [];
-  const memRevs = Array.isArray(mem.revisions) ? mem.revisions : [];
-  const memCard = h("div", { class: "panel-card", "data-testid": "parent-learning-memory" },
-    h("h3", null, "孩子细颗粒度学习记忆档案", h("span", { class: "hint-text", text: `${mem.file_name || "profile.md"} · v${mem.version || 1}` }))
-  );
-  const memTabs = [
-    ["overview", "总览"],
-    ["math", "数学"],
-    ["literacy", "识字"],
-    ["pinyin", "拼音"],
-    ["other", "编程/科普"],
-    ["revisions", `快照回滚(${memRevs.length})`],
-  ];
-  const tabBar = h("div", { class: "memory-tabs" });
-  const memContent = h("div", { class: "memory-box", "data-testid": "parent-memory-content" });
-  const statusMap = { mastered: "【已熟练】", learning: "【学习中】", needs_review: "【需巩固】", unstarted: "【未接触】" };
-
-  function renderMemTab() {
-    const active = state.parentMemoryTab || "overview";
-    for (const btn of tabBar.querySelectorAll("button")) {
-      btn.classList.toggle("active", btn.dataset.tab === active);
-    }
-    const box = document.createDocumentFragment();
-    if (active === "overview") {
-      const ov = (mem.summary && mem.summary.domain_overview) || {};
-      for (const [k, label] of [["math", "数学"], ["literacy", "识字"], ["pinyin", "拼音"], ["coding", "编程"], ["science", "科普"]]) {
-        box.appendChild(h("div", { class: "list-row" },
-          h("span", { text: label }),
-          h("span", { class: "muted", text: ov[k] || "尚未记录" })
-        ));
-      }
-      const ms = Array.isArray(mem.milestones) ? mem.milestones : [];
-      if (ms.length) {
-        for (const m of ms.slice(0, 3)) {
-          box.appendChild(h("div", { class: "memory-skill-row" },
-            h("div", { class: "memory-skill-main" },
-              h("strong", { text: `${m.day || ""} · 【${m.category || "成长"}】` }),
-              h("span", { class: "memory-skill-note", text: m.text || "" })
-            )
-          ));
-        }
-      }
-    } else if (active === "revisions") {
-      if (!memRevs.length) {
-        box.appendChild(h("div", { class: "empty-tip", text: "暂无历史快照，档案发生更新时会自动备份" }));
-      } else {
-        for (const rv of memRevs.slice(0, 8)) {
-          const rbBtn = h("button", { type: "button", class: "mini-btn", "data-testid": `rollback-rev-${rv.id}`, text: "回滚到此版" });
-          rbBtn.addEventListener("click", async () => {
-            try {
-              await state.api.post(`/api/parent/profiles/${state.profile.id}/learning-memory/rollback?parent_token=${encodeURIComponent(state.parentToken)}`, {
-                revision_id: rv.id,
-              }, { "X-Parent-Token": state.parentToken });
-              toast(`已回滚至 v${rv.version}`, 1800);
-              loadParentReport();
-            } catch (e) {
-              toast("回滚失败，请重试", 1800);
-            }
-          });
-          box.appendChild(h("div", { class: "memory-skill-row" },
-            h("div", { class: "memory-skill-main" },
-              h("strong", { text: `v${rv.version} · ${rv.summary || rv.actor}` }),
-              h("span", { class: "ledger-time", text: rv.created_at || "" })
-            ),
-            rbBtn
-          ));
-        }
-      }
-    } else {
-      const doms = active === "other" ? ["coding", "english", "science"] : [active];
-      const filtered = memSkills.filter((s) => doms.includes(s.domain));
-      if (!filtered.length) {
-        box.appendChild(h("div", { class: "empty-tip", text: "该学科暂无细颗粒度记录，可在下方手动添加或等波波互动后写入" }));
-      } else {
-        for (const s of filtered) {
-          const delBtn = h("button", { type: "button", class: "mini-btn", "data-testid": `del-skill-${s.skill_tag}`, text: "删除" });
-          delBtn.addEventListener("click", async () => {
-            try {
-              await state.api.post(`/api/parent/profiles/${state.profile.id}/learning-memory/edit?parent_token=${encodeURIComponent(state.parentToken)}`, {
-                ops: [{ op: "delete_skill", domain: s.domain, skill_tag: s.skill_tag }],
-                summary: `家长删除知识点 ${s.skill_tag}`,
-              }, { "X-Parent-Token": state.parentToken });
-              toast("已删除并自动留存快照", 1600);
-              loadParentReport();
-            } catch (e) {
-              toast("删除失败", 1600);
-            }
-          });
-          box.appendChild(h("div", { class: "memory-skill-row", "data-testid": `mem-skill-${s.skill_tag}` },
-            h("div", { class: "memory-skill-main" },
-              h("strong", { text: `${statusMap[s.status] || s.status} ${s.label || s.skill_tag} (${s.skill_tag})` }),
-              h("span", { class: "memory-skill-note", text: s.boundary_note || "—" }),
-              s.stuck_point ? h("span", { class: "ledger-time", text: `卡壳点：${s.stuck_point}` }) : null
-            ),
-            delBtn
-          ));
-        }
-      }
-    }
-    memContent.replaceChildren(box);
-  }
-
-  for (const [tid, label] of memTabs) {
-    const b = h("button", { type: "button", class: "memory-tab", "data-tab": tid, "data-testid": `mem-tab-${tid}`, text: label });
-    b.addEventListener("click", () => {
-      state.parentMemoryTab = tid;
-      renderMemTab();
-    });
-    tabBar.appendChild(b);
-  }
-  memCard.appendChild(tabBar);
-  memCard.appendChild(memContent);
-  renderMemTab();
-
-  // 家长快捷校正知识点表单
-  const editDom = h("select", { "data-testid": "mem-edit-domain" },
-    ...[["math", "数学"], ["literacy", "识字"], ["pinyin", "拼音"], ["coding", "编程"], ["english", "英语"], ["science", "科普"]].map(([v, l]) => h("option", { value: v, text: l }))
-  );
-  const editStatus = h("select", { "data-testid": "mem-edit-status" },
-    ...[["mastered", "已熟练"], ["learning", "学习中"], ["needs_review", "需巩固"], ["unstarted", "未接触"]].map(([v, l]) => h("option", { value: v, text: l }))
-  );
-  const editTag = h("input", { type: "text", placeholder: "skill_tag（如 add_within_10）", "data-testid": "mem-edit-tag" });
-  const editNote = h("input", { type: "text", placeholder: "掌握边界说明（如 10以内加减已熟练）", "data-testid": "mem-edit-note" });
-  const editBtn = h("button", { type: "button", class: "mini-btn", "data-testid": "mem-edit-save", text: "保存校正" });
-  editBtn.addEventListener("click", async () => {
-    const tag = editTag.value.trim().toLowerCase();
-    const note = editNote.value.trim();
-    if (!/^[a-z0-9][a-z0-9_.-]{1,63}$/.test(tag)) {
-      toast("skill_tag 需 2~64 位小写字母/数字/下划线", 2000);
-      return;
-    }
-    try {
-      await state.api.post(`/api/parent/profiles/${state.profile.id}/learning-memory/edit?parent_token=${encodeURIComponent(state.parentToken)}`, {
-        ops: [{ op: "upsert_skill", domain: editDom.value, skill_tag: tag, status: editStatus.value, boundary_note: note }],
-        summary: `家长校正 ${tag}`,
-      }, { "X-Parent-Token": state.parentToken });
-      editTag.value = "";
-      editNote.value = "";
-      toast("学习档案已更新并保存快照", 1600);
-      loadParentReport();
-    } catch (e) {
-      toast("校正失败，请检查输入", 1800);
-    }
-  });
-  memCard.appendChild(h("div", { class: "memory-edit-form" },
-    h("div", { class: "memory-edit-row" }, editDom, editStatus),
-    h("div", { class: "memory-edit-row" }, editTag, editNote, editBtn)
-  ));
-  frag.appendChild(memCard);
-
-  const domainCard = h("div", { class: "panel-card" },
-    h("h3", null, "四大领域正确率", h("span", { class: "hint-text", text: "按答题记录计算" }))
+  /* ---------- 各领域学习正确率（动态领域数，与实际渲染行数 100% 一致） ---------- */
+  const domainRows = stats.domains || [];
+  const domainCard = h("div", { class: "panel-card", "data-testid": "parent-domain-accuracy-card" },
+    h("h3", null, "各领域学习正确率", h("span", { class: "hint-text", text: `共 ${domainRows.length} 个领域 · 按答题记录计算` }))
   );
   const domainList = h("div", { class: "domain-list" });
-  for (const d of stats.domains || []) {
+  for (const d of domainRows) {
     const acc = d.accuracy == null ? 0 : Math.round(Number(d.accuracy) * 100);
     const scoreText = d.accuracy == null ? "还没练习" : `${acc}%`;
     const row = h("div", { class: "domain-row", "data-testid": `domain-${d.domain}`, "data-accuracy": d.accuracy == null ? "" : String(d.accuracy) },
@@ -1181,13 +1026,75 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
     domainList.appendChild(row);
   }
   domainCard.appendChild(domainList);
-  frag.appendChild(domainCard);
+  overviewPanel.appendChild(domainCard);
 
-  if (cov && cov.summary) {
-    frag.appendChild(buildKnowledgeCoverageCard(cov));
+  /* ---------- 最近星星记录（清零工程黑话） ---------- */
+  const ledger = Array.isArray(rep.star_ledger) ? rep.star_ledger : [];
+  const ledgerCard = h("div", { class: "panel-card", "data-testid": "parent-star-ledger" },
+    h("h3", null, "最近星星记录", h("span", { class: "hint-text", text: `最近 ${ledger.length} 条` }))
+  );
+  if (ledger.length) {
+    const listEl = h("div", { class: "ledger-list" });
+    const srcMap = {
+      builtin_lesson: ["内置课", "badge-builtin"],
+      ai_custom_game: ["波波现场游戏", "badge-ai"],
+      js_inject_keep_score: ["波波微调计星", "badge-js"],
+      voice_interaction: ["语音突破", "badge-ai"],
+      parent_adjust: ["家长微调", "badge-parent"],
+    };
+    for (const item of ledger) {
+      const [srcLabel, srcCls] = srcMap[item.source_type] || ["其他记录", "badge-decay"];
+      const badges = [];
+      if (item.source_type === "js_inject_keep_score") {
+        badges.push(h("span", {
+          class: "ledger-badge badge-js",
+          "data-testid": "ledger-js-flag",
+          text: "波波微调题目 · 已保留计星",
+        }));
+      } else {
+        badges.push(h("span", { class: `ledger-badge ${srcCls}`, text: srcLabel }));
+        if (item.js_injected) {
+          badges.push(h("span", {
+            class: "ledger-badge badge-js",
+            "data-testid": "ledger-js-flag",
+            text: "波波微调题目",
+          }));
+        }
+      }
+      if (item.play_mode === "demo" || item.decision_status === "skipped_demo_mode" || item.decision_status === "rejected_demo_mode") {
+        badges.push(h("span", { class: "ledger-badge badge-demo", text: "演示代玩 · 0星" }));
+      }
+      if (item.decision_status === "decayed_to_zero") {
+        badges.push(h("span", { class: "ledger-badge badge-decay", text: "重复练习暂不加星" }));
+      } else if (item.decision_status === "rejected_ack_mismatch") {
+        badges.push(h("span", { class: "ledger-badge badge-js", text: "未通过安全核验" }));
+      } else if (item.decision_status === "rejected_trivial") {
+        badges.push(h("span", { class: "ledger-badge badge-decay", text: "练习过短未计星" }));
+      } else if (item.decision_status === "capped_daily" || item.decision_status === "capped_ai_daily") {
+        badges.push(h("span", { class: "ledger-badge badge-decay", text: "已达今日上限" }));
+      }
+      const deltaNum = Number(item.awarded_stars) || 0;
+      const starText = deltaNum > 0 ? `+${deltaNum} ★` : (deltaNum < 0 ? `${deltaNum} ★` : "0 ★");
+      const tierText = item.difficulty_tier ? (DIFFICULTY_TIER_LABELS[item.difficulty_tier] || "常规练习") : "";
+      listEl.appendChild(h("div", {
+        class: `ledger-row${item.js_injected ? " flagged-js" : ""}`,
+        "data-testid": `ledger-item-${item.id}`,
+        "data-decision": item.decision_status || "",
+      },
+        h("div", { class: "ledger-top" },
+          h("div", { class: "ledger-badges" }, ...badges, h("strong", { text: item.title || "练习记录" })),
+          h("span", { class: `ledger-stars${deltaNum === 0 ? " zero" : ""}`, text: starText })
+        ),
+        h("div", { class: "ledger-reason", text: item.reason || "" }),
+        h("div", { class: "ledger-time", text: `${item.created_at || item.day || ""}${tierText ? " · " + tierText : ""} · 余额 ${item.balance_after} 颗` })
+      ));
+    }
+    ledgerCard.appendChild(listEl);
+  } else {
+    ledgerCard.appendChild(h("div", { class: "empty-tip", text: "还没有星星获得记录" }));
   }
 
-  // ① 周度学习趋势图 + 最近 7 天护眼时长（默认同屏双视图，兼容既有 7 日视图并可按 tab 聚焦）
+  /* ---------- 学习趋势图（概览 Tab） ---------- */
   const weekly = Array.isArray(rep.weekly_trend) ? rep.weekly_trend : [];
   const daily = stats.daily || [];
   const trendCard = h("div", { class: "panel-card", "data-testid": "trend-card" });
@@ -1247,19 +1154,78 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
   }
   dailyBox.appendChild(chart);
   trendCard.appendChild(dailyBox);
-  frag.appendChild(trendCard);
+  overviewPanel.appendChild(trendCard);
+  overviewPanel.appendChild(ledgerCard);
 
-  // ② 64 字掌握热力图（与数据库 known_hanzi / results 100% 一致）
+  /* ========== Tab 2：错题复习（错题本 + 64 字热力图 + 孩子学习成长档案） ========== */
+  const wrongCard = h("div", { class: "panel-card", "data-testid": "wrong-book-card" },
+    h("h3", null, "错题小本本 · 一键复练", h("span", { class: "hint-text", text: `待攻克 ${wrongOpenCount} 道` }))
+  );
+  const openRetryLesson = (lessonId, packId, title, domain) => {
+    const known = state.lessonsById.get(lessonId);
+    const targetLesson = known
+      ? { ...known, pack_id: packId || known.pack_id }
+      : { id: lessonId, pack_id: packId || null, title: title || resolveLessonDisplayTitle(lessonId, "", domain), domain: domain || "math", kind: "template" };
+    navigateToLesson(targetLesson);
+  };
+  const weak = stats.weak_points || [];
+  if (weak.length) {
+    for (const w of weak) {
+      const title = resolveLessonDisplayTitle(w.lesson_id, w.lesson_title, w.domain);
+      const btn = h("button", {
+        type: "button",
+        class: "retry-btn",
+        "data-testid": `retry-weak-${w.lesson_id}`,
+        text: "一键复练",
+      });
+      btn.addEventListener("click", () => openRetryLesson(w.lesson_id, w.pack_id, title, w.domain));
+      wrongCard.appendChild(h("div", { class: "list-row", "data-testid": `weak-${w.lesson_id}` },
+        h("div", { class: "wrong-item-main" },
+          h("span", { text: title }),
+          h("span", { class: "muted", text: `平均 ${w.avg_score} 分 · 错 ${w.wrong_total} 次` })
+        ),
+        btn
+      ));
+    }
+  }
+  const wb = rep.wrong_book || [];
+  for (const item of wb.slice(0, 6)) {
+    const title = resolveLessonDisplayTitle(item.lesson_id, item.lesson_title, item.domain);
+    const d = item.detail || {};
+    const answerPart = d.selected != null && d.expected != null ? `选了 ${d.selected}，正确是 ${d.expected}` : "点右侧直接回到原关卡复练";
+    const desc = d.prompt ? `${d.prompt}（${answerPart}）` : answerPart;
+    const btn = h("button", {
+      type: "button",
+      class: "retry-btn",
+      "data-testid": `retry-wrong-${item.lesson_id}`,
+      text: "一键复练",
+    });
+    btn.addEventListener("click", () => openRetryLesson(item.lesson_id, item.pack_id, title, item.domain));
+    wrongCard.appendChild(h("div", { class: "list-row", "data-testid": `wrong-row-${item.id}` },
+      h("div", { class: "wrong-item-main" },
+        h("span", { text: `错题：${title}` }),
+        h("span", { class: "muted", text: desc })
+      ),
+      btn
+    ));
+  }
+  if (!weak.length && !wb.length) {
+    wrongCard.appendChild(h("div", { class: "empty-tip", "data-testid": "wrong-empty", text: "暂时没有薄弱点，真棒！" }));
+  }
+  reviewPanel.appendChild(wrongCard);
+
+  // 64 字掌握热力图
   const hm = rep.hanzi_heatmap || { total: 0, known: 0, mastered: 0, learning: 0, by_stage: {}, items: [] };
   const hanziCard = h("div", { class: "panel-card", "data-testid": "hanzi-heatmap-card" },
     h("h3", null, "64 字掌握热力图", h("span", { class: "hint-text trend-num", "data-testid": "hanzi-heatmap-count", text: `已认 ${hm.known || 0}/${hm.total || 64} · 熟练 ${hm.mastered || 0}` }))
   );
   const bySt = hm.by_stage || {};
+  const stageTitleMap = { L1: "第1阶段", L2: "第2阶段", L3: "第3阶段" };
   hanziCard.appendChild(h("div", { class: "hanzi-stage-bar" },
     ...["L1", "L2", "L3"].map((st) => {
       const info = bySt[st] || { total: 0, known: 0, mastered: 0 };
       return h("span", { class: "hanzi-stage-chip", "data-testid": `hanzi-stage-${st}` },
-        `${st} `, h("b", { text: `${info.known}/${info.total}` })
+        `${stageTitleMap[st] || st} `, h("b", { text: `${info.known}/${info.total}` })
       );
     })
   ));
@@ -1313,70 +1279,216 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
     }
     hanziCard.appendChild(h("div", { class: "hanzi-detail", "data-testid": "hanzi-detail" },
       h("span", {
-        text: `「${selectedItem.glyph}」${selectedItem.pinyin ? `(${selectedItem.pinyin})` : ""} · ${selectedItem.meaning || ""} · ${selectedItem.stage}第${selectedItem.week}周 · ${levelLabel[selectedItem.level || 0]}（练习 ${selectedItem.plays || 0} 次）`,
+        text: `「${selectedItem.glyph}」${selectedItem.pinyin ? `(${selectedItem.pinyin})` : ""} · ${selectedItem.meaning || ""} · ${stageTitleMap[selectedItem.stage] || selectedItem.stage}第${selectedItem.week}周 · ${levelLabel[selectedItem.level || 0]}（练习 ${selectedItem.plays || 0} 次）`,
       }),
       goBtn
     ));
   }
-  frag.appendChild(hanziCard);
+  reviewPanel.appendChild(hanziCard);
 
-  // ③ 错题小本本 + 错题一键复练入口
-  const wrongCard = h("div", { class: "panel-card", "data-testid": "wrong-book-card" },
-    h("h3", null, "错题小本本 · 一键复练", h("span", { class: "hint-text", text: `待攻克 ${summary.wrong_book_open || 0} 道` }))
-  );
-  const openRetryLesson = (lessonId, packId, title, domain) => {
-    const known = state.lessonsById.get(lessonId);
-    const targetLesson = known
-      ? { ...known, pack_id: packId || known.pack_id }
-      : { id: lessonId, pack_id: packId || null, title: title || lessonId, domain: domain || "math", kind: "template" };
-    navigateToLesson(targetLesson);
-  };
-  const weak = stats.weak_points || [];
-  if (weak.length) {
-    for (const w of weak) {
-      const title = (state.lessonsById.get(w.lesson_id) || {}).title || w.lesson_id;
-      const btn = h("button", {
-        type: "button",
-        class: "retry-btn",
-        "data-testid": `retry-weak-${w.lesson_id}`,
-        text: "一键复练",
-      });
-      btn.addEventListener("click", () => openRetryLesson(w.lesson_id, w.pack_id, title, w.domain));
-      wrongCard.appendChild(h("div", { class: "list-row", "data-testid": `weak-${w.lesson_id}` },
-        h("div", { class: "wrong-item-main" },
-          h("span", { text: title }),
-          h("span", { class: "muted", text: `平均 ${w.avg_score} 分 · 错 ${w.wrong_total} 次` })
-        ),
-        btn
-      ));
+  // 孩子学习成长档案（查看 / 校正 / 恢复历史记录，全量中文能力名）
+  const mem = rep.learning_memory || {};
+  const memSkills = Array.isArray(mem.skills) ? mem.skills : [];
+  const memRevs = Array.isArray(mem.revisions) ? mem.revisions : [];
+  const skillOptions = Array.isArray(mem.skill_options) ? mem.skill_options : [];
+  const optionsByTag = new Map();
+  const optionsByLabel = new Map();
+  for (const opt of skillOptions) {
+    if (opt && opt.skill_tag && opt.label) {
+      optionsByTag.set(String(opt.skill_tag).toLowerCase(), opt.label);
+      optionsByLabel.set(String(opt.label).trim(), opt);
     }
   }
-  const wb = rep.wrong_book || [];
-  for (const item of wb.slice(0, 6)) {
-    const title = (state.lessonsById.get(item.lesson_id) || {}).title || item.lesson_id || "小练习";
-    const d = item.detail || {};
-    const desc = d.selected != null && d.expected != null ? `选了 ${d.selected}，正确是 ${d.expected}` : "点右侧直接回到原关卡复练";
-    const btn = h("button", {
-      type: "button",
-      class: "retry-btn",
-      "data-testid": `retry-wrong-${item.lesson_id}`,
-      text: "一键复练",
-    });
-    btn.addEventListener("click", () => openRetryLesson(item.lesson_id, item.pack_id, title, item.domain));
-    wrongCard.appendChild(h("div", { class: "list-row", "data-testid": `wrong-row-${item.id}` },
-      h("div", { class: "wrong-item-main" },
-        h("span", { text: `错题：${title}` }),
-        h("span", { class: "muted", text: desc })
-      ),
-      btn
-    ));
-  }
-  if (!weak.length && !wb.length) {
-    wrongCard.appendChild(h("div", { class: "empty-tip", "data-testid": "wrong-empty", text: "暂时没有薄弱点，真棒！" }));
-  }
-  frag.appendChild(wrongCard);
+  const memCard = h("div", { class: "panel-card", "data-testid": "parent-learning-memory" },
+    h("h3", null, "孩子学习成长档案", h("span", { class: "hint-text", text: `第 ${mem.version || 1} 版记录` }))
+  );
+  const memTabs = [
+    ["overview", "总览"],
+    ["math", "数学"],
+    ["literacy", "识字"],
+    ["pinyin", "拼音"],
+    ["other", "编程/科普"],
+    ["revisions", `历史记录(${memRevs.length})`],
+  ];
+  const tabBar = h("div", { class: "memory-tabs" });
+  const memContent = h("div", { class: "memory-box", "data-testid": "parent-memory-content" });
+  const statusMap = { mastered: "【已熟练】", learning: "【学习中】", needs_review: "【需巩固】", unstarted: "【未接触】" };
 
-  // ④ 每周日无屏幕亲子实操任务卡（支持持久化打卡）
+  function renderMemTab() {
+    const active = state.parentMemoryTab || "overview";
+    for (const btn of tabBar.querySelectorAll("button")) {
+      btn.classList.toggle("active", btn.dataset.tab === active);
+    }
+    const box = document.createDocumentFragment();
+    if (active === "overview") {
+      const ov = (mem.summary && mem.summary.domain_overview) || {};
+      for (const [k, label] of [["math", "数学"], ["literacy", "识字"], ["pinyin", "拼音"], ["coding", "编程"], ["science", "科普"]]) {
+        box.appendChild(h("div", { class: "list-row" },
+          h("span", { text: label }),
+          h("span", { class: "muted", text: ov[k] || "尚未记录" })
+        ));
+      }
+      const ms = Array.isArray(mem.milestones) ? mem.milestones : [];
+      if (ms.length) {
+        for (const m of ms.slice(0, 3)) {
+          box.appendChild(h("div", { class: "memory-skill-row" },
+            h("div", { class: "memory-skill-main" },
+              h("strong", { text: `${m.day || ""} · 【${m.category || "成长"}】` }),
+              h("span", { class: "memory-skill-note", text: m.text || "" })
+            )
+          ));
+        }
+      }
+    } else if (active === "revisions") {
+      if (!memRevs.length) {
+        box.appendChild(h("div", { class: "empty-tip", text: "暂无历史记录，档案更新时会自动备份" }));
+      } else {
+        for (const rv of memRevs.slice(0, 8)) {
+          const rbBtn = h("button", { type: "button", class: "mini-btn", "data-testid": `rollback-rev-${rv.id}`, text: "恢复到此版" });
+          rbBtn.addEventListener("click", async () => {
+            try {
+              await state.api.post(`/api/parent/profiles/${state.profile.id}/learning-memory/rollback?parent_token=${encodeURIComponent(state.parentToken)}`, {
+                revision_id: rv.id,
+              }, { "X-Parent-Token": state.parentToken });
+              toast(`已恢复至第 ${rv.version} 版记录`, 1800);
+              loadParentReport();
+            } catch (e) {
+              toast("恢复失败，请重试", 1800);
+            }
+          });
+          box.appendChild(h("div", { class: "memory-skill-row" },
+            h("div", { class: "memory-skill-main" },
+              h("strong", { text: `第 ${rv.version} 版 · ${rv.summary || "系统记录"}` }),
+              h("span", { class: "ledger-time", text: rv.created_at || "" })
+            ),
+            rbBtn
+          ));
+        }
+      }
+    } else {
+      const doms = active === "other" ? ["coding", "english", "science"] : [active];
+      const filtered = memSkills.filter((s) => doms.includes(s.domain));
+      if (!filtered.length) {
+        box.appendChild(h("div", { class: "empty-tip", text: "这个学科还没有记录，可以在下方补充，或等波波陪玩后自动记录" }));
+      } else {
+        for (const s of filtered) {
+          const displayName = resolveSkillDisplayName(s, optionsByTag);
+          const delBtn = h("button", { type: "button", class: "mini-btn", "data-testid": `del-skill-${s.skill_tag}`, text: "删除" });
+          delBtn.addEventListener("click", async () => {
+            try {
+              await state.api.post(`/api/parent/profiles/${state.profile.id}/learning-memory/edit?parent_token=${encodeURIComponent(state.parentToken)}`, {
+                ops: [{ op: "delete_skill", domain: s.domain, skill_tag: s.skill_tag }],
+                summary: `家长删除知识点：${displayName}`,
+              }, { "X-Parent-Token": state.parentToken });
+              toast("已删除并自动留存历史记录", 1600);
+              loadParentReport();
+            } catch (e) {
+              toast("删除失败", 1600);
+            }
+          });
+          box.appendChild(h("div", { class: "memory-skill-row", "data-testid": `mem-skill-${s.skill_tag}` },
+            h("div", { class: "memory-skill-main" },
+              h("strong", { text: `${statusMap[s.status] || s.status} ${displayName}` }),
+              h("span", { class: "memory-skill-note", text: s.boundary_note || "—" }),
+              s.stuck_point ? h("span", { class: "ledger-time", text: `易卡壳点：${s.stuck_point}` }) : null
+            ),
+            delBtn
+          ));
+        }
+      }
+    }
+    memContent.replaceChildren(box);
+  }
+
+  for (const [tid, label] of memTabs) {
+    const b = h("button", { type: "button", class: "memory-tab", "data-tab": tid, "data-testid": `mem-tab-${tid}`, text: label });
+    b.addEventListener("click", () => {
+      state.parentMemoryTab = tid;
+      renderMemTab();
+    });
+    tabBar.appendChild(b);
+  }
+  memCard.appendChild(tabBar);
+  memCard.appendChild(memContent);
+  renderMemTab();
+
+  // 家长快捷补充/校正知识点表单（支持中文输入与建议选择，同时兼容已有英文标识输入并显示中文名）
+  const editDom = h("select", { "data-testid": "mem-edit-domain", "aria-label": "选择学科" },
+    ...[["math", "数学"], ["literacy", "识字"], ["pinyin", "拼音"], ["coding", "编程"], ["english", "英语"], ["science", "科普"]].map(([v, l]) => h("option", { value: v, text: l }))
+  );
+  const editStatus = h("select", { "data-testid": "mem-edit-status", "aria-label": "掌握程度" },
+    ...[["mastered", "已熟练"], ["learning", "学习中"], ["needs_review", "需巩固"], ["unstarted", "未接触"]].map(([v, l]) => h("option", { value: v, text: l }))
+  );
+  const skillDatalist = h("datalist", { id: "parent-skill-options-list" });
+  function refreshSkillDatalist() {
+    const domVal = editDom.value;
+    const filteredOpts = skillOptions.filter((o) => !domVal || o.domain === domVal);
+    skillDatalist.replaceChildren(...filteredOpts.slice(0, 40).map((o) => h("option", { value: o.label })));
+  }
+  refreshSkillDatalist();
+  editDom.addEventListener("change", refreshSkillDatalist);
+
+  const editTag = h("input", {
+    type: "text",
+    list: "parent-skill-options-list",
+    placeholder: "知识点名称（如：10以内加法）",
+    "aria-label": "知识点名称",
+    "data-testid": "mem-edit-tag",
+  });
+  const editNote = h("input", {
+    type: "text",
+    placeholder: "掌握情况说明（如：10以内加减已熟练）",
+    "aria-label": "掌握情况说明",
+    "data-testid": "mem-edit-note",
+  });
+  const editBtn = h("button", { type: "button", class: "mini-btn", "data-testid": "mem-edit-save", text: "保存校正" });
+  editBtn.addEventListener("click", async () => {
+    const rawInput = editTag.value.trim();
+    const note = editNote.value.trim();
+    if (!rawInput || rawInput.length < 2 || rawInput.length > 64) {
+      toast("请输入 2～30 个字的知识点名称", 2000);
+      return;
+    }
+    let tag = "";
+    let labelVal = "";
+    const lowerRaw = rawInput.toLowerCase();
+    if (/^[a-z0-9][a-z0-9_.-]{1,63}$/.test(lowerRaw)) {
+      tag = lowerRaw;
+      labelVal = optionsByTag.get(lowerRaw) || SKILL_LABEL_FALLBACKS[lowerRaw] || "";
+    } else {
+      labelVal = rawInput;
+      const exactOpt = optionsByLabel.get(rawInput) || skillOptions.find((o) => o.label.includes(rawInput) || rawInput.includes(o.label));
+      tag = exactOpt ? exactOpt.skill_tag : makeCustomSkillSlug(rawInput);
+    }
+    try {
+      const opPayload = {
+        op: "upsert_skill",
+        domain: editDom.value,
+        skill_tag: tag,
+        status: editStatus.value,
+        boundary_note: note,
+      };
+      if (labelVal) opPayload.label = labelVal;
+      await state.api.post(`/api/parent/profiles/${state.profile.id}/learning-memory/edit?parent_token=${encodeURIComponent(state.parentToken)}`, {
+        ops: [opPayload],
+        summary: `家长校正：${labelVal || rawInput}`,
+      }, { "X-Parent-Token": state.parentToken });
+      editTag.value = "";
+      editNote.value = "";
+      toast("学习档案已更新并留存历史记录", 1600);
+      loadParentReport();
+    } catch (e) {
+      toast("保存失败，请检查输入内容", 1800);
+    }
+  });
+  memCard.appendChild(h("div", { class: "memory-edit-form" },
+    skillDatalist,
+    h("div", { class: "memory-edit-row" }, editDom, editStatus),
+    h("div", { class: "memory-edit-row" }, editTag, editNote, editBtn)
+  ));
+  reviewPanel.appendChild(memCard);
+
+  /* ========== Tab 3：成长与课程（周日亲子卡 + 学习方向偏好 + 默认折叠的大纲覆盖度） ========== */
   const sun = rep.sunday_tasks || { total: 0, completed_count: 0, recommended_week: 1, items: [] };
   if (Array.isArray(sun.items) && sun.items.length) {
     const activeWk = state.parentSundayWeek || sun.recommended_week || sun.items[0].week;
@@ -1390,6 +1502,7 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
         type: "button",
         class: `sunday-wk-btn${it.completed ? " done" : ""}${it.week === curTask.week ? " active" : ""}`,
         "data-testid": `sunday-wk-${it.week}`,
+        "aria-label": `第 ${it.week} 周`,
         text: it.completed ? `W${it.week}✓` : `W${it.week}`,
       });
       btn.addEventListener("click", () => {
@@ -1431,7 +1544,7 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
     });
 
     sundayCard.appendChild(h("div", { class: "sunday-card", "data-testid": `sunday-detail-w${curTask.week}` },
-      h("div", { class: "sunday-card-title", text: `第 ${curTask.week} 周（${curTask.stage}）· ${curTask.activity}` }),
+      h("div", { class: "sunday-card-title", text: `第 ${curTask.week} 周（${stageTitleMap[curTask.stage] || curTask.stage}）· ${curTask.activity}` }),
       h("div", { class: "sunday-meta" },
         h("span", { text: `预计 ${curTask.duration_min || 15} 分钟 · 0 屏幕护眼` }),
         h("span", { text: `准备物品：${(curTask.materials || []).join("、")}` })
@@ -1439,13 +1552,43 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
       h("ol", { class: "sunday-steps" }, ...(curTask.steps || []).map((s) => h("li", { text: s }))),
       checkBtn
     ));
-    frag.appendChild(sundayCard);
+    growthPanel.appendChild(sundayCard);
   }
 
-  // ⑤ 护眼小约定 + 家长叮嘱直达 AI 导演
+  if (rep.learning_preferences && Array.isArray(rep.learning_preferences.categories) && rep.learning_preferences.categories.length) {
+    growthPanel.appendChild(buildLearningPreferencesCard(rep.learning_preferences));
+  }
+
+  if (cov && cov.summary) {
+    const covSummary = cov.summary || {};
+    const foldDetails = h("details", {
+      class: "cov-fold-details",
+      "data-testid": "coverage-fold-details",
+    },
+      h("summary", {
+        class: "cov-fold-summary",
+        "data-testid": "coverage-fold-summary",
+        text: `教学大纲与知识点覆盖度（${covSummary.covered_knowledge_points || 0}/${covSummary.total_knowledge_points || 0} · ${covSummary.coverage_pct || 0}% · 教研参考）`,
+      }),
+      h("div", { class: "cov-fold-body" }, buildKnowledgeCoverageCard(cov))
+    );
+    growthPanel.appendChild(foldDetails);
+  }
+
+  /* ========== Tab 4：护眼与设置（#1054 多孩档案管理槽位 + 护眼与叮嘱 + 星星规则） ========== */
+  const profilesSlot = h("div", {
+    class: "parent-slot-profiles",
+    "data-testid": "parent-slot-profiles",
+    "data-parent-slot": "profiles",
+  });
+  if (typeof switchProfile === "function" && typeof createProfile === "function" && typeof deleteProfile === "function") {
+    profilesSlot.appendChild(buildProfilesManageCard(rep));
+  }
+  settingsPanel.appendChild(profilesSlot);
+
   const noteSync = rep.parent_note_sync || {};
   const settingsCard = h("div", { class: "panel-card", "data-testid": "parent-settings-card" },
-    h("h3", null, "护眼小约定 · 叮嘱直达 AI 导演", h("span", { class: "hint-text", text: "保存后立即同步波波" }))
+    h("h3", null, "护眼小约定 · 悄悄叮嘱波波", h("span", { class: "hint-text", text: "保存后立即同步波波" }))
   );
   const limitInput = h("input", {
     type: "number", id: "parent-limit", min: 1, max: 180, step: 1,
@@ -1489,7 +1632,7 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
   const eyecareControlRow = h("div", { class: "director-sync-row", "data-testid": "parent-eyecare-row" },
     h("label", { for: "parent-eyecare-toggle", style: "display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:15px;color:#5b3f24;" },
       eyecareToggle,
-      h("span", { text: "开启温和护眼提醒（冷启动不拦门）" })
+      h("span", { text: "开启温和护眼提醒（刚打开时不打断游玩）" })
     ),
     extendBtn
   );
@@ -1501,15 +1644,15 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
   }
   const noteArea = h("textarea", {
     id: "parent-note", maxlength: 500, "data-testid": "parent-note",
-    placeholder: "比如：今天记得多喝水，玩完和妈妈一起分享新学的字～（保存后自动直达波波 AI 导演）",
+    placeholder: "比如：今天记得多喝水，玩完和妈妈一起分享新学的字～（保存后波波会自动记住）",
     "aria-label": "家长叮嘱",
   });
   noteArea.value = prof.parent_note || "";
   const syncLabel = h("span", {
     "data-testid": "director-sync-status",
     text: noteSync.synced_to_director
-      ? `已直达波波 AI 导演（${noteSync.week || "本周"}生效 · 过关/聊天/护眼自然融入）`
-      : "填写并保存叮嘱后，波波 AI 导演会在陪玩中温柔传达给孩子",
+      ? `已直达波波（${noteSync.week || "本周"}生效 · 过关/聊天/护眼自然融入）`
+      : "填写并保存叮嘱后，波波会在陪玩中温柔传达给孩子",
   });
   const deliverBtn = h("button", {
     type: "button",
@@ -1569,15 +1712,15 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
       const hasNote = !!(updated.parent_note || "").trim();
       deliverBtn.disabled = !hasNote;
       syncLabel.textContent = hasNote
-        ? `已直达波波 AI 导演（${updated.parent_note_week || "本周"}生效 · 过关/聊天/护眼自然融入）`
+        ? `已直达波波（${updated.parent_note_week || "本周"}生效 · 过关/聊天/护眼自然融入）`
         : "已清空本周叮嘱";
       if (state.supaiSdk && state.supaiSdk.getState().status === "connected" && hasNote) {
         state.supaiSdk.pushState({ notifyAgent: false, summary: `家长本周叮嘱更新：${updated.parent_note.slice(0, 80)}` }).catch(() => {});
       }
       state.sfx.play("correct");
-      saveStatus.textContent = hasNote ? `已保存并直达 AI 导演（每日 ${limit} 分钟）` : `已保存：每天最多玩 ${limit} 分钟`;
+      saveStatus.textContent = hasNote ? `已保存并告诉波波（每日 ${limit} 分钟）` : `已保存：每天最多玩 ${limit} 分钟`;
       saveStatus.classList.remove("err");
-      toast(hasNote ? "护眼约定与叮嘱已同步波波 AI 导演" : "护眼约定已保存", 1600);
+      toast(hasNote ? "护眼约定与叮嘱已告诉波波" : "护眼约定已保存", 1600);
     } catch (e) {
       if (e && e.status === 403) {
         state.parentToken = null;
@@ -1595,11 +1738,94 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
     h("div", { class: "field" }, h("label", { for: "parent-limit", text: "每天最多玩多久（分钟，1～180）" }), limitInput),
     eyecareControlRow,
     h("div", { class: "field" }, h("label", { for: "parent-difficulty", text: "难度模式" }), difficultySelect),
-    h("div", { class: "field" }, h("label", { for: "parent-note", text: "爸爸妈妈的叮嘱（直达波波 AI 导演）" }), noteArea),
+    h("div", { class: "field" }, h("label", { for: "parent-note", text: "爸爸妈妈的叮嘱（波波会在陪玩时转达）" }), noteArea),
     syncRow,
     h("div", { class: "save-row" }, saveBtn, saveStatus)
   ));
-  frag.appendChild(settingsCard);
+  settingsPanel.appendChild(settingsCard);
+
+  // 星星激励规则与家长手动微调（收纳在护眼与设置 Tab）
+  const starRulesCard = h("div", { class: "panel-card", "data-testid": "parent-star-rules" },
+    h("h3", null, "星星激励规则设置", h("span", { class: "hint-text", text: "随时可调上限或一键暂停波波发星" }))
+  );
+  const dailyTotalInput = h("input", {
+    type: "number", id: "parent-star-total-limit", min: 5, max: 30, step: 1,
+    value: String(totLimit), inputmode: "numeric", "data-testid": "parent-star-total-limit",
+  });
+  const dailyAiInput = h("input", {
+    type: "number", id: "parent-star-ai-limit", min: 0, max: 15, step: 1,
+    value: String(aiLimit), inputmode: "numeric", "data-testid": "parent-star-ai-limit",
+  });
+  const pauseAiCb = h("input", { type: "checkbox", id: "parent-pause-ai", "data-testid": "parent-pause-ai" });
+  pauseAiCb.checked = !!scfg.ai_award_paused;
+  const decayCb = h("input", { type: "checkbox", id: "parent-decay-enabled", "data-testid": "parent-decay-enabled" });
+  decayCb.checked = scfg.repeat_decay_enabled !== false;
+  const starRuleStatus = h("span", { class: "save-status", "data-testid": "parent-star-rule-status" });
+  const saveStarRuleBtn = h("button", { type: "button", class: "primary-btn", "data-testid": "parent-save-star-rules", text: "保存星星规则" });
+  saveStarRuleBtn.addEventListener("click", async () => {
+    const dt = Number(dailyTotalInput.value);
+    const da = Number(dailyAiInput.value);
+    if (!Number.isInteger(dt) || dt < 5 || dt > 30 || !Number.isInteger(da) || da < 0 || da > 15) {
+      starRuleStatus.textContent = "总上限需 5~30，波波互动子上限需 0~15";
+      starRuleStatus.classList.add("err");
+      return;
+    }
+    starRuleStatus.classList.remove("err");
+    starRuleStatus.textContent = "保存中…";
+    try {
+      await state.api.patch(`/api/parent/profiles/${state.profile.id}/star-settings?parent_token=${encodeURIComponent(state.parentToken)}`, {
+        daily_total_limit: dt,
+        daily_ai_limit: da,
+        ai_award_paused: pauseAiCb.checked,
+        repeat_decay_enabled: decayCb.checked,
+      }, { "X-Parent-Token": state.parentToken });
+      starRuleStatus.textContent = `已保存：总上限 ${dt} / 波波互动 ${pauseAiCb.checked ? "已暂停" : da}`;
+      toast("星星规则已更新", 1600);
+      loadParentReport();
+    } catch (e) {
+      starRuleStatus.textContent = "保存失败，请重试";
+      starRuleStatus.classList.add("err");
+    }
+  });
+  const adjDeltaInput = h("input", { type: "number", min: -30, max: 30, value: "1", "data-testid": "parent-adjust-delta", "aria-label": "手动调整星数" });
+  const adjReasonInput = h("input", { type: "text", maxlength: 120, placeholder: "填写调整说明（必填，记入星星记录）", "data-testid": "parent-adjust-reason" });
+  const adjBtn = h("button", { type: "button", class: "mini-btn", "data-testid": "parent-adjust-btn", text: "微调星星" });
+  adjBtn.addEventListener("click", async () => {
+    const delta = Number(adjDeltaInput.value);
+    const reason = adjReasonInput.value.trim();
+    if (!Number.isInteger(delta) || delta === 0 || reason.length < 2) {
+      starRuleStatus.textContent = "请填写非零星数与至少 2 字说明";
+      starRuleStatus.classList.add("err");
+      return;
+    }
+    try {
+      const resp = await state.api.post(`/api/parent/profiles/${state.profile.id}/stars/adjust?parent_token=${encodeURIComponent(state.parentToken)}`, {
+        delta, reason,
+      }, { "X-Parent-Token": state.parentToken });
+      state.profile.stars = resp.total_stars;
+      updateHeader();
+      adjReasonInput.value = "";
+      toast(`已调整 ${delta > 0 ? "+" + delta : delta} 颗星`, 1600);
+      loadParentReport();
+    } catch (e) {
+      starRuleStatus.textContent = "微调失败，请重试";
+      starRuleStatus.classList.add("err");
+    }
+  });
+  starRulesCard.appendChild(h("div", { class: "settings-grid" },
+    h("div", { class: "field" }, h("label", { for: "parent-star-total-limit", text: "每日总星星上限（5~30 颗）" }), dailyTotalInput),
+    h("div", { class: "field" }, h("label", { for: "parent-star-ai-limit", text: "波波互动每日奖励子上限（0~15 颗，设 0 即暂停）" }), dailyAiInput),
+    h("label", { class: "checkbox-row" }, pauseAiCb, h("span", { text: "一键暂停波波互动发星（仅保留内置课程得星）" })),
+    h("label", { class: "checkbox-row" }, decayCb, h("span", { text: "开启同知识点重复游玩递减（100% → 50% → 0%）" })),
+    h("div", { class: "save-row" }, saveStarRuleBtn, starRuleStatus),
+    h("div", { class: "inline-adjust-row" }, adjDeltaInput, adjReasonInput, adjBtn)
+  ));
+  settingsPanel.appendChild(starRulesCard);
+
+  frag.appendChild(overviewPanel);
+  frag.appendChild(reviewPanel);
+  frag.appendChild(growthPanel);
+  frag.appendChild(settingsPanel);
 
   dom.parentBody.replaceChildren(frag);
 }

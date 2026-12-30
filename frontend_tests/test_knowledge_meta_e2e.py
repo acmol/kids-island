@@ -59,8 +59,12 @@ def test_knowledge_meta_lazy_load_and_parent_coverage_e2e(browser, server, shots
             page.click(f'[data-testid="keypad-{digit}"]')
         page.click('[data-testid="keypad-ok"]')
 
-        # 4. 家长看板打开后才按需请求 1 次 /api/knowledge/coverage
-        page.wait_for_selector('[data-testid="knowledge-coverage-card"]', timeout=15000)
+        # 4. 家长看板打开后才按需请求 1 次 /api/knowledge/coverage（收纳在「成长与课程」Tab 默认折叠区）
+        page.wait_for_selector('[data-testid="parent-tab-growth"]', timeout=15000)
+        page.click('[data-testid="parent-tab-growth"]')
+        page.wait_for_selector('[data-testid="coverage-fold-summary"]:visible', timeout=10000)
+        page.click('[data-testid="coverage-fold-summary"]')
+        page.wait_for_selector('[data-testid="knowledge-coverage-card"]:visible', timeout=10000)
         assert any("/api/knowledge/coverage" in u for u in knowledge_requests)
         assert not any("/api/knowledge/hanzi" in u for u in knowledge_requests), "未点击看缺字前不应提前拉取分年级字表"
 

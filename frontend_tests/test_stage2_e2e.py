@@ -316,7 +316,9 @@ def test_landscape_full_flow(server, browser, shots_dir):
         )
         assert token not in leak["ls"] and token not in leak["ss"] and token not in leak["cookie"] and token not in leak["state"]
 
-        # 护眼时长与家长叮嘱保存
+        # 护眼时长与家长叮嘱保存（切到「护眼与设置」Tab）
+        page.click('[data-testid="parent-tab-settings"]')
+        page.wait_for_selector('[data-testid="parent-limit"]:visible', timeout=5000)
         page.fill('[data-testid="parent-limit"]', "1")
         page.select_option('[data-testid="parent-difficulty"]', "easy")
         page.fill('[data-testid="parent-note"]', "今天真棒，记得多喝水！")
@@ -490,6 +492,8 @@ def test_portrait_full_flow(server, browser, shots_dir):
         assert page.locator('[data-testid="kpi-results"] b').inner_text() == "2"
         assert page.locator('[data-testid="kpi-cleared"] b').inner_text() == "2"
         assert page.locator('[data-testid="kpi-hanzi"] b').inner_text() == "3"
+        page.click('[data-testid="parent-tab-settings"]')
+        page.wait_for_selector('[data-testid="parent-limit"]:visible', timeout=5000)
         page.fill('[data-testid="parent-limit"]', "30")
         page.fill('[data-testid="parent-note"]', "竖屏测试叮嘱：吃完饭再玩哦")
         page.click('[data-testid="parent-save"]')
@@ -668,7 +672,9 @@ def test_security_sandbox_and_injection(server, browser, shots_dir):
         nums = [int(x) for x in re.findall(r"\d+", q)[:2]]
         page.fill('[data-testid="parent-answer"]', str(nums[0] * nums[1]))
         page.click('[data-testid="keypad-ok"]')
-        page.wait_for_selector('[data-testid="parent-note"]', timeout=8000)
+        page.wait_for_selector('[data-testid="parent-tab-settings"]', timeout=8000)
+        page.click('[data-testid="parent-tab-settings"]')
+        page.wait_for_selector('[data-testid="parent-note"]:visible', timeout=8000)
         page.wait_for_timeout(300)
         assert page.locator("#parent-body img").count() == 0
         assert page.locator('[data-testid="parent-note"]').input_value() == xss_note

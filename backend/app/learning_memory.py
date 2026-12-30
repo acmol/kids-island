@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
@@ -42,6 +43,95 @@ MAX_REVISIONS_KEEP = 20
 MAX_MARKDOWN_BYTES = 16 * 1024
 MAX_MILESTONES_IN_MD = 10
 SKILL_TAG_RE = re.compile(r"^[a-z0-9][a-z0-9_.-]{1,63}$")
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+_SNAKE_EN_RE = re.compile(r"[a-z]+_[a-z0-9_]+")
+
+# 常见历史/测试扩展 skill_tag 中文能力映射（补全 knowledge_catalog.json 173 项之外的别名）
+EXTRA_SKILL_LABELS: dict[str, tuple[str, str]] = {
+    "add_within_10": ("10 以内加法运算", "math"),
+    "add_within_20": ("20 以内加法运算", "math"),
+    "add_sub_within_10": ("10 以内加减法", "math"),
+    "add_sub_within_20": ("20 以内加减法", "math"),
+    "mul_div_intro": ("乘除法启蒙", "math"),
+    "count_within_5": ("5 以内点数", "math"),
+    "count_within_10": ("10 以内点数", "math"),
+    "count_within_20": ("20 以内点数", "math"),
+    "pinyin_tones": ("拼音四声调", "pinyin"),
+    "hanzi_sun_moon": ("象形识字：日月自然", "literacy"),
+    "hanzi_demo": ("趣味识字体验", "literacy"),
+    "oral_story": ("看图口语讲故事", "literacy"),
+    "maze_g3_cond_01": ("条件判断迷宫（基础）", "coding"),
+    "maze_g3_cond_02": ("条件判断迷宫（进阶）", "coding"),
+    "w08_cap": ("第 8 周综合能力挑战", "math"),
+}
+
+
+@lru_cache(maxsize=1)
+def _load_catalog_skill_entries() -> tuple[dict[str, str], list[dict[str, str]]]:
+    """加载 backend/data/knowledge_catalog.json 全量 skill_tag → 中文名称映射与选项表。"""
+    cat_path = Path(__file__).resolve().parents[1] / "data" / "knowledge_catalog.json"
+    label_map: dict[str, str] = {}
+    options: list[dict[str, str]] = []
+    if cat_path.is_file():
+        try:
+            raw = json.loads(cat_path.read_text("utf-8"))
+            for kp in raw.get("knowledge_points") or []:
+                tag = str(kp.get("skill_tag") or "").strip().lower()
+                name = str(kp.get("name") or "").strip()
+                dom = str(kp.get("domain") or "math").strip()
+                if tag and name:
+                    label_map[tag] = name
+                    options.append({"domain": dom, "skill_tag": tag, "label": name})
+        except Exception:
+            pass
+    for tag, (name, dom) in EXTRA_SKILL_LABELS.items():
+        if tag not in label_map:
+            label_map[tag] = name
+            options.append({"domain": dom, "skill_tag": tag, "label": name})
+    return label_map, options
+
+
+def list_skill_options() -> list[dict[str, str]]:
+    """返回全量中文知识点选项（供家长看板快捷选择，避免手敲英文 skill_tag）。"""
+    _map, options = _load_catalog_skill_entries()
+    return list(options)
+
+
+def resolve_skill_label(
+    skill_tag: str | None,
+    label: str | None = None,
+    domain: str | None = None,
+) -> str:
+    """将英文 skill_tag 映射为家长一眼读懂的自然中文能力名，杜绝裸露下划线英文标识。"""
+    clean_lbl = _clean_text(label, 80) if label else ""
+    if clean_lbl and _CJK_RE.search(clean_lbl) and not _SNAKE_EN_RE.search(clean_lbl):
+        return clean_lbl
+
+    tag = str(skill_tag or "").strip().lower()
+    if tag:
+        label_map, _ = _load_catalog_skill_entries()
+        if tag in label_map:
+            return label_map[tag]
+        if tag in EXTRA_SKILL_LABELS:
+            return EXTRA_SKILL_LABELS[tag][0]
+        # 常见数值规则智能中文翻译兜底（如 add_within_50 / sub_within_20 / count_1_20）
+        m_add = re.fullmatch(r"add_within_(\d+)", tag)
+        if m_add:
+            return f"{m_add.group(1)} 以内加法"
+        m_sub = re.fullmatch(r"sub_within_(\d+)", tag)
+        if m_sub:
+            return f"{m_sub.group(1)} 以内减法"
+        m_addsub = re.fullmatch(r"add_sub_within_(\d+)", tag)
+        if m_addsub:
+            return f"{m_addsub.group(1)} 以内加减法"
+        m_cnt = re.fullmatch(r"count(?:_within)?_(\d+)(?:_(\d+))?", tag)
+        if m_cnt:
+            if m_cnt.group(2):
+                return f"{m_cnt.group(1)}～{m_cnt.group(2)} 点数"
+            return f"{m_cnt.group(1)} 以内点数"
+
+    dom_name = DOMAIN_LABELS.get(str(domain or ""), "综合学习")
+    return f"{dom_name}练习要点"
 
 
 def _clean_text(val: str | None, max_len: int = MAX_TEXT_LEN) -> str:
@@ -153,14 +243,15 @@ def _ensure_meta(conn: sqlite3.Connection, pid: int, now: str) -> sqlite3.Row:
 def _fetch_state(conn: sqlite3.Connection, profile: sqlite3.Row, now: str) -> dict[str, Any]:
     pid = int(profile["id"])
     meta_row = _ensure_meta(conn, pid, now)
-    skills = [
-        dict(r)
-        for r in conn.execute(
-            "SELECT domain, skill_tag, label, status, boundary_note, stuck_point, practice_count, recent_accuracy, updated_at "
-            "FROM learning_skills WHERE profile_id=? ORDER BY domain, id",
-            (pid,),
-        ).fetchall()
-    ]
+    skills = []
+    for r in conn.execute(
+        "SELECT domain, skill_tag, label, status, boundary_note, stuck_point, practice_count, recent_accuracy, updated_at "
+        "FROM learning_skills WHERE profile_id=? ORDER BY domain, id",
+        (pid,),
+    ).fetchall():
+        item = dict(r)
+        item["display_label"] = resolve_skill_label(item.get("skill_tag"), item.get("label"), item.get("domain"))
+        skills.append(item)
     known_hanzi = [
         r["hanzi"]
         for r in conn.execute(
@@ -192,12 +283,12 @@ def _domain_one_liner(domain: str, skills: list[dict[str, Any]], known_hanzi: li
         if open_pairs:
             parts.append(f"易混淆「{'」「'.join(open_pairs[:3])}」")
         if dom_skills:
-            parts.append("、".join(f"{s['label'] or s['skill_tag']}({STATUS_BADGES.get(s['status'], s['status'])})" for s in dom_skills[:3]))
+            parts.append("、".join(f"{s.get('display_label') or resolve_skill_label(s['skill_tag'], s.get('label'), domain)}({STATUS_BADGES.get(s['status'], s['status'])})" for s in dom_skills[:3]))
         return "；".join(parts)
     if not dom_skills:
         return "尚未记录细分知识点"
-    mastered = [s["label"] or s["skill_tag"] for s in dom_skills if s["status"] == "mastered"]
-    learning = [s["label"] or s["skill_tag"] for s in dom_skills if s["status"] in ("learning", "needs_review")]
+    mastered = [s.get("display_label") or resolve_skill_label(s["skill_tag"], s.get("label"), domain) for s in dom_skills if s["status"] == "mastered"]
+    learning = [s.get("display_label") or resolve_skill_label(s["skill_tag"], s.get("label"), domain) for s in dom_skills if s["status"] in ("learning", "needs_review")]
     parts = []
     if mastered:
         parts.append(f"已熟练：{'、'.join(mastered[:4])}")
@@ -433,6 +524,7 @@ def get_learning_memory(
     }
     if section == "full":
         res["skills"] = state["skills"]
+        res["skill_options"] = list_skill_options()
         res["known_hanzi"] = state["known_hanzi"]
         res["learning_hanzi"] = state["learning_hanzi"]
         res["mistake_pairs"] = state["mistake_pairs"]
@@ -515,7 +607,8 @@ def patch_learning_memory(
         if item.op == "upsert_skill":
             key = (item.domain, item.skill_tag)
             prev = existing_skills.get(key)
-            label = _clean_text(item.label, 80) if item.label is not None else (prev["label"] if prev else "")
+            raw_label = _clean_text(item.label, 80) if item.label is not None else (prev["label"] if prev else "")
+            label = raw_label or resolve_skill_label(item.skill_tag, None, item.domain)
             status = item.status or (prev["status"] if prev else "learning")
             boundary_note = (
                 _clean_text(item.boundary_note, MAX_TEXT_LEN)

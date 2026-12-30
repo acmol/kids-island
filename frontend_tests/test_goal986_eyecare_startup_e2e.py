@@ -311,7 +311,9 @@ def test_parent_dashboard_eyecare_toggle_and_quick_extend(director_server, brows
         ans = int(m.group(1)) * int(m.group(2))
         page.fill('[data-testid="parent-answer"]', str(ans))
         page.click('[data-testid="keypad-ok"]')
-        page.wait_for_selector('[data-testid="parent-eyecare-toggle"]', timeout=8000)
+        page.wait_for_selector('[data-testid="parent-tab-settings"]', timeout=8000)
+        page.click('[data-testid="parent-tab-settings"]')
+        page.wait_for_selector('[data-testid="parent-eyecare-toggle"]:visible', timeout=8000)
 
         # 滚到护眼小约定区域截图
         page.locator('[data-testid="parent-settings-card"]').scroll_into_view_if_needed()

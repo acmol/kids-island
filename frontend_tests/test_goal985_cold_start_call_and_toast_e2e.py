@@ -326,7 +326,9 @@ def test_goal985_p2_2_parent_toast_safe_area_no_clip_no_overlap(
         ans = nums[0] * nums[1] if ("×" in q_text or "*" in q_text) else (nums[0] + nums[1] if "+" in q_text else nums[0] - nums[1])
         page.fill("#parent-answer", str(ans))
         page.press("#parent-answer", "Enter")
-        page.wait_for_selector('[data-testid="parent-learning-prefs-card"]', timeout=8000)
+        page.wait_for_selector('[data-testid="parent-tab-growth"]', timeout=8000)
+        page.click('[data-testid="parent-tab-growth"]')
+        page.wait_for_selector('[data-testid="parent-learning-prefs-card"]:visible', timeout=8000)
 
         page.click('[data-testid="parent-prefs-save"]')
         _wait_eval(page, "document.querySelector('[data-testid=\"parent-prefs-status\"]')?.textContent?.includes('已保存')", 6000)

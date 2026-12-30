@@ -43,7 +43,9 @@ def _unlock_parent(page) -> None:
         page.fill('[data-testid="parent-answer"]', str(a * b))
         page.click('[data-testid="keypad-ok"]')
     page.wait_for_selector('[data-testid="parent-layer"]:not([hidden])')
-    page.wait_for_selector('[data-testid="parent-learning-prefs-card"]')
+    page.wait_for_selector('[data-testid="parent-tab-growth"]')
+    page.click('[data-testid="parent-tab-growth"]')
+    page.wait_for_selector('[data-testid="parent-learning-prefs-card"]:visible')
     page.wait_for_function(
         "() => { const s = document.querySelector('#parent-layer .sheet'); return !s || !s.getAnimations || s.getAnimations().every(a => a.playState !== 'running'); }",
         timeout=5000,

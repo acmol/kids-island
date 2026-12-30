@@ -684,6 +684,7 @@ export async function runStageInteract({
       return { ...res, request_id: requestId || undefined, next_actions: nextActions, stage_context: state.stageContext || {} };
     }
     if (!hasSandbox) {
+      const stageKindNow = state && state.stage ? state.stage.getState().kind : "companion";
       return {
         ok: false,
         ack: false,
@@ -692,6 +693,11 @@ export async function runStageInteract({
         scope: "shell",
         candidates: shellEntries.slice(0, 6).map((e) => e.item),
         error: "no_matching_action",
+        ...(stageKindNow === "companion"
+          ? {
+            correction_hint: "当前在首页（仅平铺今日3关与选课按钮）；若要按玩法或学科打开游戏（如编程游戏），请直接调用 navigate_stage(query='编程游戏') 秒切。",
+          }
+          : {}),
       };
     }
   }

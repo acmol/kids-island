@@ -45,7 +45,7 @@ function normalizeDomain(state, raw) {
 }
 
 function syncLessonMetaFromResponse(state, applyCommand, setGameSessionState, resp) {
-  if (!resp || typeof resp !== "object") return null;
+  if (!resp || typeof resp !== "object") return { meta: null, applied: false, blocked: false };
   const les = resp.lesson && typeof resp.lesson === "object" ? resp.lesson : null;
   const cmd = resp.command && typeof resp.command === "object" ? resp.command : (resp.stage && typeof resp.stage === "object" ? resp.stage : null);
   let meta = null;
@@ -73,10 +73,17 @@ function syncLessonMetaFromResponse(state, applyCommand, setGameSessionState, re
     });
   }
   const evId = Array.isArray(resp.event_ids) && resp.event_ids.length ? resp.event_ids[0] : null;
+  let applied = false;
+  let blocked = false;
   if (cmd && cmd.op === "stage.show") {
-    applyCommand(cmd, evId, meta, state.clientId || null);
+    const res = applyCommand(cmd, evId, meta, state.clientId || null);
+    if (res === false) {
+      blocked = true;
+    } else {
+      applied = true;
+    }
   }
-  return meta;
+  return { meta, applied, blocked, lastBlocked: blocked ? (state.lastBlockedStageSwitch || null) : null };
 }
 
 export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
@@ -118,10 +125,24 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
         pack_id: p.pack_id || null,
         subtitle: p.subtitle || p.speak || null,
       });
-      const meta = syncLessonMetaFromResponse(state, applyCommand, setGameSessionState, resp);
+      const synced = syncLessonMetaFromResponse(state, applyCommand, setGameSessionState, resp);
+      const meta = synced.meta;
+      if (synced.blocked) {
+        return {
+          ok: false,
+          applied: false,
+          blocked: true,
+          error: (synced.lastBlocked && synced.lastBlocked.reason) || "stage_switch_blocked",
+          last_blocked: synced.lastBlocked,
+          lesson_id: (meta && meta.id) || lid,
+          navigated: resp,
+        };
+      }
       if (!state.sseConnected && !(resp && resp.command)) await pollStageEvents();
       return {
         ok: true,
+        applied: synced.applied || !!(resp && resp.event_ids && resp.event_ids.length),
+        stage: state.stage ? state.stage.getState().kind : null,
         lesson_id: (meta && meta.id) || lid,
         title: (meta && meta.title) || lid,
         lesson: meta,
@@ -146,9 +167,28 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
         media_id: p.media_id || null,
         subtitle: p.subtitle || p.speak || null,
       });
-      const meta = syncLessonMetaFromResponse(state, applyCommand, setGameSessionState, resp);
+      const synced = syncLessonMetaFromResponse(state, applyCommand, setGameSessionState, resp);
+      const meta = synced.meta;
+      if (synced.blocked) {
+        return {
+          ok: false,
+          applied: false,
+          blocked: true,
+          error: (synced.lastBlocked && synced.lastBlocked.reason) || "stage_switch_blocked",
+          last_blocked: synced.lastBlocked,
+          lesson: meta,
+          navigated: resp,
+        };
+      }
       if (!state.sseConnected && !(resp && resp.command)) await pollStageEvents();
-      return { ok: true, lesson: meta, navigated: resp };
+      return {
+        ok: true,
+        applied: synced.applied || !!(resp && resp.event_ids && resp.event_ids.length),
+        stage: state.stage ? state.stage.getState().kind : null,
+        lesson_id: (meta && meta.id) || null,
+        lesson: meta,
+        navigated: resp,
+      };
     } catch (e) {
       return formatApiActionError(e, "navigate_stage_failed");
     }

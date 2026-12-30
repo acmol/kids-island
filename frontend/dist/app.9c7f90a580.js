@@ -4292,7 +4292,7 @@ const { stripJargonForUser } = __kMod_8;
 let _sdkCtxMod = null;
 async function ensureSdkContextMod() {
   if (_sdkCtxMod) return _sdkCtxMod;
-  try { _sdkCtxMod = await import("/dist/sdk-context.242f2ee19b.js"); } catch (e) { _sdkCtxMod = null; }
+  try { _sdkCtxMod = await import("/dist/sdk-context.09ef1cc067.js"); } catch (e) { _sdkCtxMod = null; }
   return _sdkCtxMod;
 }
 
@@ -7666,13 +7666,7 @@ function setupStageAndSubtitles() {
     onCommand: (cmd) => applyCommand(cmd, null, null),
   });
   state.supaiSdk = new SupaiSdkBridge({
-    getSnapshot: () => {
-      const base = state.bridge ? state.bridge.buildSnapshot() : {};
-      if (state.pendingSuggestedSpeech) {
-        return { ...base, suggested_speech: state.pendingSuggestedSpeech };
-      }
-      return base;
-    },
+    getSnapshot: () => ({ ...(state.bridge ? state.bridge.buildSnapshot() : {}), dq: state.dailyQuest?.slots, ...(state.pendingSuggestedSpeech ? { suggested_speech: state.pendingSuggestedSpeech } : {}) }),
     captureCanvasDataUrl: (opts) => (state.bridge ? state.bridge.renderSanitizedScreenshot(opts) : { ok: false, error: "no_bridge" }),
     canSendToAgent: () => isVoiceCallSuppressing(),
     onAction: (name, params) => handleSupaiSdkAction(name, params),

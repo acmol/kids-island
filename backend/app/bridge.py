@@ -408,6 +408,29 @@ class StateBridge:
         with self._lock:
             return self._elect_active(self._get(pid), ts)
 
+    def touch_client(self, pid: int, client_id: str | None, *, now: float | None = None) -> bool:
+        """SSE 建连/心跳或 /stage/events 轮询续活客户端 last_seen，防止首页长停超 TTL 失活。
+        严格保留已有 voice_active / voice_explicit_off / client_secret，绝不绕过关麦与隔离门禁。"""
+        if not client_id:
+            return False
+        cid = validate_client_id(client_id)
+        ts = now if now is not None else time.time()
+        with self._lock:
+            pb = self._get(pid)
+            cs = pb.clients.get(cid)
+            if cs is not None:
+                cs.last_seen = max(cs.last_seen, ts)
+                return True
+            pb.clients[cid] = ClientSession(
+                client_id=cid,
+                visibility="visible",
+                voice_active=False,
+                voice_reported=False,
+                voice_explicit_off=False,
+                last_seen=ts,
+            )
+            return True
+
     def client_liveness(self, pid: int, client_id: str | None = None, now: float | None = None) -> dict[str, Any]:
         ts = now if now is not None else time.time()
         with self._lock:

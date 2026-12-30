@@ -2541,6 +2541,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                         cur_lesson_meta = micro_meta(dyn_cur[1].meta)
         trust = auth.resolve_viewer_trust_context(request, settings)
         quota = star_policy.get_quota(conn, row, day=today, now=now_s, now_ts=now_ts)
+        daily_quest_summary = daily_quest.compact_agent_summary(conn, row, app.state.courses, today, now_s)
         hub_state = app.state.bridge.get_state(pid)
         hub_snap = hub_state.get("state") if isinstance(hub_state.get("state"), dict) else {}
         sb_snap = _strip_spoofed_trust(bridge_st["snapshot"])
@@ -2574,6 +2575,28 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 ]
             interactive_actions = [a for a in raw_actions[:24] if isinstance(a, dict)]
             seen_aids = {str(a.get("action_id") or "") for a in interactive_actions}
+            cur_kind = cur_stage.get("kind") if isinstance(cur_stage, dict) else None
+            sb_kind = sb_snap_dict.get("stage_kind") if isinstance(sb_snap_dict, dict) else None
+            is_companion_stage = (cur_kind in (None, "", "companion")) and (sb_kind in (None, "", "companion"))
+            if is_companion_stage and not any(aid.startswith("shell:lesson:") for aid in seen_aids):
+                dq_full = daily_quest.get_or_create_daily_quest(conn, row, app.state.courses, today, now_s)
+                for s_idx, slot in enumerate((dq_full.get("slots") or [])[:3]):
+                    if not isinstance(slot, dict) or not slot.get("lesson_id"):
+                        continue
+                    aid = f"shell:lesson:{slot['lesson_id']}"
+                    if aid in seen_aids or len(interactive_actions) >= 24:
+                        continue
+                    seen_aids.add(aid)
+                    title_s = str(slot.get("title") or slot["lesson_id"]).strip()
+                    interactive_actions.append({
+                        "action_id": aid,
+                        "label": title_s[:36],
+                        "role": "option",
+                        "scope": "shell",
+                        "disabled": False,
+                        "keywords": [f"第{s_idx + 1}个", "开始玩", title_s[:16]],
+                        "testid": "quick-play-card",
+                    })
             if isinstance(cur_stage, dict) and cur_stage.get("kind") == "template" and "shell:replay" not in seen_aids:
                 interactive_actions.append({"action_id": "shell:replay", "label": "再玩一次", "role": "nav", "scope": "shell", "disabled": False, "keywords": ["重玩", "重新开始"]})
             for sh in (
@@ -2597,6 +2620,23 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     }.items()
                     if v
                 }
+            if is_companion_stage:
+                stage_context.setdefault("stage", "companion")
+                stage_context.setdefault(
+                    "quick_nav_hint",
+                    "当前在首页（仅平铺今日3关与选课按钮）；孩子说打开某类游戏（如“帮我打开编程游戏”“科学实验”“识字”）请直调 navigate_stage(query=...) 秒切未玩关。",
+                )
+                stage_context.setdefault(
+                    "quick_nav_domains",
+                    [
+                        {"label": "编程游戏", "query": "编程游戏", "template": "block_maze"},
+                        {"label": "数学算术", "query": "算术", "template": "count_bond"},
+                        {"label": "识字游戏", "query": "识字", "template": "hanzi_magic"},
+                        {"label": "英语拼读", "query": "英语", "template": "english_phonics_lab"},
+                        {"label": "科学实验", "query": "科学实验", "template": "science_lab"},
+                        {"label": "古诗故事", "query": "古诗", "template": "poetry_garden"},
+                    ],
+                )
         resolved_active_cid = bridge_st["active_client_id"] or hub_state.get("active_client_id")
         out = {
             "profile": {
@@ -2622,7 +2662,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "recent_actions": bridge_st["recent_actions"],
             "summary": stats_full.get("summary", {}),
             "weak_points": (stats_full.get("weak_points") or [])[:5],
-            "daily_quest": daily_quest.compact_agent_summary(conn, row, app.state.courses, today, now_s),
+            "daily_quest": daily_quest_summary,
             "post_clear_choices": bridge_st["post_clear_choices"],
             "learning_preferences": learning_prefs.compact_agent_preferences(conn, pid),
             "playtime": playtime,
@@ -2833,6 +2873,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "体积": "geometry_sandbox", "容积": "geometry_sandbox",
             "数数": "count_bond", "算术": "count_bond", "加法": "count_bond", "减法": "count_bond", "恐龙蛋": "stage_count",
             "迷宫": "block_maze", "积木": "block_maze", "编程": "block_maze",
+            "编程游戏": "block_maze", "编程小游戏": "block_maze", "积木编程": "block_maze",
+            "积木游戏": "block_maze", "写代码": "block_maze", "代码": "block_maze",
+            "coding": "block_maze", "机器人迷宫": "block_maze", "走迷宫": "block_maze",
             "规律": "pattern_strip", "排排队": "pattern_strip",
             "实验": "science_lab", "科普": "science_lab", "科学": "science_lab", "造雨": "science_lab", "浮沉": "science_lab", "混色": "science_lab",
             "水三态": "science_lab", "热传递": "science_lab", "热传导": "science_lab", "热对流": "science_lab",
@@ -2988,7 +3031,42 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         now_ts = app.state.clock().timestamp()
         req_cid = _validate_optional_client_id(body.client_id)
         target_cid = req_cid or app.state.state_bridge.active_client(pid, now=now_ts)
+        cid_source = "request" if req_cid else ("state_bridge" if target_cid else "none")
+        if not target_cid:
+            hub_cid = app.state.bridge.get_state(pid).get("active_client_id")
+            if hub_cid:
+                target_cid = hub_cid
+                cid_source = "frontend_hub"
         _guard_agent_stage_switch_voice_on(pid, target_cid, now_ts=now_ts, action="agent_navigate")
+
+        def _attach_delivery_meta(resp_obj: dict[str, Any]) -> dict[str, Any]:
+            warns = list(resp_obj.get("warnings") or [])
+            warning_code: str | None = None
+            hint_msg: str | None = None
+            if not target_cid:
+                warning_code = "no_active_client"
+                if warning_code not in warns:
+                    warns.append(warning_code)
+                hint_msg = (
+                    "当前未检测到在线活跃浏览器标签页（target_client_id=null），后端异步导航事件可能无法投递到前台页面；"
+                    "请改用平台 SDK 动作 site_agent_control(kind='action', action='navigate_stage', params={...}) 直达当前页面。"
+                )
+            les_info = resp_obj.get("lesson") if isinstance(resp_obj.get("lesson"), dict) else {}
+            log.info(
+                "agent.navigate profile=%s query=%r template=%r lesson_id=%r target_cid=%s cid_source=%s warning=%s",
+                pid,
+                (body.query or body.q or "")[:40],
+                (body.template or "")[:40],
+                les_info.get("id") or (body.lesson_id or "")[:48],
+                target_cid,
+                cid_source,
+                warning_code or "ok",
+            )
+            out_r = {**resp_obj, "warnings": warns, "target_client_id": target_cid, "client_source": cid_source}
+            if warning_code:
+                out_r["warning"] = warning_code
+                out_r["delivery_hint"] = hint_msg
+            return out_r
         available_templates = list_templates()["templates"]
         valid_kinds = ("template", "html", "image", "video", "companion")
         req_kind = (body.kind or "").strip() or None
@@ -3021,7 +3099,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             if req_subtitle:
                 extra_ids = emit(pid, [{"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"}], target_client_id=target_cid, source="agent_nav")
                 res["event_ids"] = [*res["event_ids"], *extra_ids]
-            return {"profile_id": pid, "target_client_id": target_cid, **res}
+            return _attach_delivery_meta({"profile_id": pid, "target_client_id": target_cid, **res})
 
         # 2. 按 template 或 kind="template" 导航：校验合法模板，未知模板明确返回 422 + 合法模板清单
         if req_template or req_kind == "template":
@@ -3086,14 +3164,14 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     {"action": "navigate", "template": req_template},
                     now=app.state.clock().timestamp(),
                 )
-                return {
+                return _attach_delivery_meta({
                     "profile_id": pid,
                     "target_client_id": target_cid,
                     "event_ids": ids,
                     "command": cmd,
                     "lesson": None,
                     "warnings": [],
-                }
+                })
             prefs = learning_prefs.get_profile_preferences(conn, pid)
             records_index = scoring.lesson_learning_records(conn, pid)
             matched = _find_lesson_for_agent_navigate(
@@ -3120,7 +3198,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             if req_subtitle:
                 extra_ids = emit(pid, [{"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"}], target_client_id=target_cid, source="agent_nav")
                 res["event_ids"] = [*res["event_ids"], *extra_ids]
-            return {"profile_id": pid, "target_client_id": target_cid, **res}
+            return _attach_delivery_meta({"profile_id": pid, "target_client_id": target_cid, **res})
 
         # 3. 按 query 或非 companion kind（image / video / html）检索课程并导航，找不到明确 404 不静默回退
         if req_query or (req_kind and req_kind != "companion"):
@@ -3150,7 +3228,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             if req_subtitle:
                 extra_ids = emit(pid, [{"op": "subtitle.speak", "text": req_subtitle, "mood": "happy"}], target_client_id=target_cid, source="agent_nav")
                 res["event_ids"] = [*res["event_ids"], *extra_ids]
-            return {"profile_id": pid, "target_client_id": target_cid, **res}
+            return _attach_delivery_meta({"profile_id": pid, "target_client_id": target_cid, **res})
 
         # 4. 明确回到伙伴态（kind="companion" / 指定 scene / 全空）
         res = navigate(
@@ -3853,6 +3931,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     def stage_events(pid: int, owner: Owner, conn: Db, after: int = Query(0, ge=0), client_id: str | None = Query(default=None)):
         own_profile(conn, owner, pid)
         cid = _validate_optional_client_id(client_id)
+        if cid:
+            app.state.state_bridge.touch_client(pid, cid, now=app.state.clock().timestamp())
         return {"events": app.state.hub.since(pid, after, client_id=cid)}
 
     # ---- Agent 前端状态感知、按需截图、沙箱 JS 注入与常开通话配置 ----
@@ -4195,6 +4275,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         async def gen():
             sub = hub.subscribe(pid)
             sent, last = 0, after
+            if cid:
+                app.state.state_bridge.touch_client(pid, cid, now=app.state.clock().timestamp())
             try:
                 yield "retry: 3000\n: connected\n\n"
                 initial_evs = hub.since(pid, after, client_id=cid) if cid else hub.since(pid, after)
@@ -4211,6 +4293,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     try:
                         ev = await asyncio.wait_for(sub.queue.get(), timeout=heartbeat)
                     except asyncio.TimeoutError:
+                        if cid:
+                            app.state.state_bridge.touch_client(pid, cid, now=app.state.clock().timestamp())
                         yield ": ping\n\n"
                         continue
                     if ev["id"] <= last:

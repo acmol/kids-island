@@ -2233,12 +2233,18 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     les,
                 )
             cmds = [stage_cmd]
+            fallback_intro = (
+                (les.args.get("intro") or "").strip()
+                if isinstance(les.args, dict) and isinstance(les.args.get("intro"), str)
+                else ""
+            ) or None
             intro_subtitle = (
                 quest_meta.get("variant_summary")
                 if (quest_meta and quest_meta.get("is_wrong_review") and quest_meta.get("variant_summary"))
-                else les.subtitle
+                else (les.subtitle or fallback_intro)
             )
             if intro_subtitle:
+                lesson_meta["subtitle"] = intro_subtitle
                 audio_url = None if (quest_meta and quest_meta.get("is_wrong_review")) else resolve_url(pk, les.audio_url)
                 cmds.append({
                     "op": "subtitle.speak",

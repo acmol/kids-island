@@ -234,6 +234,7 @@ const state = {
   pendingLessonMeta: null,
   processedIds: new Set(),
   lastEventId: 0,
+  lastSubtitleEventId: 0,
   blockedPassiveStageSwitches: 0,
   lastBlockedStageSwitch: null,
   pendingEyecareReminder: false,
@@ -1987,6 +1988,7 @@ function showWelcomeCompanion() {
   state.stage.show({ op: "stage.show", kind: "companion", scene: "island" }, { local: true, title: "波波" });
   syncHomeButtonUi("companion");
   if (state.profile && (!state.dailyQuest || !state.dailyQuest.slots || !state.dailyQuest.slots.length)) loadDailyQuest().catch(() => {});
+  resetSubtitleForStage(null, null, "home");
   if (!isVoiceCallSuppressing()) {
     state.subtitle.speak({
       text: "你好呀，我是波波！点一点舞台上的小冒险，右上角「选课」挑一个喜欢的吧！",
@@ -2155,6 +2157,17 @@ function deferEyecareInLesson(reason = "reached") {
   return false;
 }
 
+function resetSubtitleForStage(cmd, meta, r = "stage") {
+  if (!state.subtitle) return;
+  const s = state.subtitle.getState();
+  if (s.speaking) state.subtitle.stopSpeech(null, r);
+  if (isVoiceCallSuppressing() || s.agentSayOnly) { if (s.source !== "agent_say") state.subtitle.clearSubtitle(r); return; }
+  state.subtitle.clearSubtitle(r);
+  if (!cmd) return;
+  const a = cmd.args, g = String((meta && meta.subtitle) || (a && (a.intro || a.prompt)) || cmd.caption || (meta && meta.title) || cmd.lesson_title || "").trim().slice(0, 120);
+  if (g) state.subtitle.speak({ text: g, mood: "happy" }, { local: true, silent: true });
+}
+
 function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = {}) {
   if (!cmd || typeof cmd !== "object" || typeof cmd.op !== "string") return;
   const localInit = !!(opts && opts.localUserInitiated);
@@ -2197,77 +2210,37 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
     let meta = metaOverride;
     if (!meta && cmd.lesson_id) {
       const known = state.lessonsById && state.lessonsById.get(cmd.lesson_id);
-      meta = known ? {
-        ...known,
-        title: cmd.lesson_title || known.title || cmd.lesson_id,
-        domain: cmd.domain || known.domain || "",
-        pack_id: cmd.pack_id || known.pack_id || null,
-      } : {
-        id: cmd.lesson_id,
-        title: cmd.lesson_title || cmd.caption || cmd.lesson_id,
-        kind: cmd.kind,
-        domain: cmd.domain || "",
-        template: cmd.template || null,
-        pack_id: cmd.pack_id || null,
-      };
+      meta = known
+        ? { ...known, title: cmd.lesson_title || known.title || cmd.lesson_id, domain: cmd.domain || known.domain || "", pack_id: cmd.pack_id || known.pack_id || null }
+        : { id: cmd.lesson_id, title: cmd.lesson_title || cmd.caption || cmd.lesson_id, kind: cmd.kind, domain: cmd.domain || "", template: cmd.template || null, pack_id: cmd.pack_id || null };
       state.lessonsById.set(cmd.lesson_id, meta);
     }
     if (!meta && state.pendingLessonMeta) {
       const p = state.pendingLessonMeta;
-      const matchesTemplate = cmd.kind === "template" && p.kind === "template" && p.template === cmd.template;
-      const matchesKind = cmd.kind === p.kind && cmd.kind !== "template";
-      if (matchesTemplate || matchesKind) meta = p;
+      if ((cmd.kind === "template" && p.kind === "template" && p.template === cmd.template) || (cmd.kind === p.kind && cmd.kind !== "template")) meta = p;
     }
     if (meta) {
       state.currentLesson = meta;
       if (state.pendingLessonMeta === meta) state.pendingLessonMeta = null;
     } else if (!metaOverride && cmd.kind === "html") {
-      state.currentLesson = {
-        id: null,
-        title: cmd.caption || "互动微课",
-        kind: "html",
-        domain: cmd.domain || "math",
-        template: "ai_remix_html",
-        pack_id: null,
-      };
+      state.currentLesson = { id: null, title: cmd.caption || "互动微课", kind: "html", domain: cmd.domain || "math", template: "ai_remix_html", pack_id: null };
     } else if (!metaOverride && cmd.kind === "companion") {
       state.currentLesson = null;
     } else if (!metaOverride) {
-      // 无 lesson_id 切换不沿用旧关元信息
-      state.currentLesson = {
-        id: null,
-        title: cmd.lesson_title || cmd.caption || cmd.template || kindLabel(cmd.kind),
-        kind: cmd.kind,
-        domain: cmd.domain || "",
-        template: cmd.template || null,
-        pack_id: null,
-      };
+      state.currentLesson = { id: null, title: cmd.lesson_title || cmd.caption || cmd.template || kindLabel(cmd.kind), kind: cmd.kind, domain: cmd.domain || "", template: cmd.template || null, pack_id: null };
     }
-    if (cmd.kind === "html") {
-      setGameSessionState({
-        sessionId: state.gameSession.taintReason === "ai_custom_game" ? state.gameSession.sessionId : null,
-        sourceType: "ai_custom_game",
-        playMode: "normal",
-        taintedByAi: true,
-        taintReason: "ai_custom_game",
-        jsInjected: false,
-        startedAt: Date.now(),
-      });
-    } else {
-      // 切入新关强制重置干净 gameSession（#987）
-      const keepCleanSid = (!cmd.game_session_id && cmd.kind === "template" && state.gameSession.sessionId && !state.gameSession.taintedByAi && !state.gameSession.jsInjected && state.gameSession.playMode === "normal")
-        ? state.gameSession.sessionId
-        : null;
-      setGameSessionState({
-        sessionId: cmd.game_session_id || keepCleanSid,
-        sourceType: "builtin",
-        playMode: "normal",
-        taintedByAi: false,
-        taintReason: "",
-        jsInjected: false,
-        startedAt: Date.now(),
-      });
-    }
+    const isHtml = cmd.kind === "html";
+    const gs = state.gameSession;
+    const keepCleanSid = (!isHtml && !cmd.game_session_id && cmd.kind === "template" && gs.sessionId && !gs.taintedByAi && !gs.jsInjected && gs.playMode === "normal") ? gs.sessionId : null;
+    setGameSessionState({
+      sessionId: isHtml ? (gs.taintReason === "ai_custom_game" ? gs.sessionId : null) : (cmd.game_session_id || keepCleanSid),
+      sourceType: isHtml ? "ai_custom_game" : "builtin",
+      playMode: "normal",
+      taintedByAi: isHtml,
+      taintReason: isHtml ? "ai_custom_game" : "",
+      jsInjected: false,
+      startedAt: Date.now(),
+    });
     state.templateState = null;
     state.htmlSummary = null;
     state.stageActions = [];
@@ -2275,6 +2248,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
     if (!(state.pendingSuggestedSpeechEvId && eventId && state.pendingSuggestedSpeechEvId > eventId)) state.pendingSuggestedSpeech = "";
     state.blindMode = { active: false, forbidden: [], safeText: "" };
     if (state.gameFinish) state.gameFinish.onStageReset();
+    if (!(eventId > 0 && state.lastSubtitleEventId > eventId)) resetSubtitleForStage(cmd, meta || state.currentLesson, "stage_show");
     if (cmd.kind === "template" || cmd.kind === "html") {
       ensureGameFinishBridge();
     }
@@ -2322,6 +2296,9 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
   }
   markDone();
   if (cmd.op === "subtitle.speak") {
+    if (eventId != null && eventId > state.lastSubtitleEventId) {
+      state.lastSubtitleEventId = eventId;
+    }
     let speakCmd = cmd;
     const blindForbidden = (state.blindMode && state.blindMode.active && Array.isArray(state.blindMode.forbidden)) ? state.blindMode.forbidden : [];
     if (blindForbidden.length && typeof cmd.text === "string") {
@@ -2951,6 +2928,7 @@ async function navigateToLesson(lesson, navOpts = {}) {
   if (state.stage) {
     state.stage.showLoading(lesson.kind === "template" ? "小游戏正在打开…" : "小舞台正在打开…");
   }
+  resetSubtitleForStage({ kind: lesson.kind || "template", lesson_title: lesson.title || "" }, lesson, "lesson_navigate");
   closeLayer("lessons-layer");
   closeLayer("parent-layer");
   state.sfx.play("tap");
@@ -2971,18 +2949,9 @@ async function navigateToLesson(lesson, navOpts = {}) {
     const resp = await state.api.post("/api/stage/navigate", navBody, { "X-Kids-Client-Secret": state.clientSecret });
     if (resp.warnings && resp.warnings.length) console.info("[kids-island] navigate warnings", resp.warnings);
     if (resp.game_session) {
-      setGameSessionState({
-        sessionId: resp.game_session.session_id,
-        sourceType: resp.game_session.source_type || "builtin",
-        playMode: resp.game_session.play_mode || "normal",
-        taintedByAi: !!resp.game_session.tainted_by_ai,
-        taintReason: resp.game_session.taint_reason || "",
-        jsInjected: !!resp.game_session.js_injected,
-        startedAt: Date.now(),
-      });
-    } else {
-      setGameSessionState({ sessionId: null, sourceType: "builtin", playMode: "normal", taintedByAi: false, taintReason: "", jsInjected: false, startedAt: Date.now() });
-    }
+      const g = resp.game_session;
+      setGameSessionState({ sessionId: g.session_id, sourceType: g.source_type || "builtin", playMode: g.play_mode || "normal", taintedByAi: !!g.tainted_by_ai, taintReason: g.taint_reason || "", jsInjected: !!g.js_injected, startedAt: Date.now() });
+    } else setGameSessionState({ sessionId: null, sourceType: "builtin", playMode: "normal", taintedByAi: false, taintReason: "", jsInjected: false, startedAt: Date.now() });
     const id = Array.isArray(resp.event_ids) && resp.event_ids.length ? resp.event_ids[0] : null;
     const questMeta = resp.quest || null;
     const mergedMeta = {

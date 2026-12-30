@@ -195,6 +195,12 @@ class StageHub:
                         "ts": ev["ts"],
                         "event_id": self._seq,
                     }
+                    # 切关/回大厅立即清零本端旧字幕并推进事件水位，防旧关或更早无定向字幕跨关残留（#1061 F3）
+                    ch.subtitle_by_client.pop(target_client_id, None)
+                    ch.subtitle_by_client_eid[target_client_id] = self._seq
+                else:
+                    ch.subtitle = None
+                    ch.subtitle_eid = self._seq
             elif command["op"] == "subtitle.speak" and not is_transient_sleepy_subtitle:
                 if target_client_id:
                     ch.subtitle_by_client[target_client_id] = command

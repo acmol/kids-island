@@ -348,3 +348,14 @@ def test_negative_mutations_rejected_by_math_lab_validator_and_schema():
     m7["weeks"][0]["lessons"][0]["args"]["mode"] = "illegal_lab_mode"
     with pytest.raises(ValidationFailure, match="schema error"):
         validate_course_pack(m7, None, check_assets=False)
+
+
+def test_math_lab_g35_equation_tilt_reset_no_full_redraw_race():
+    """目标 #1039 契约守卫：等式天平非法操作 420ms 复平回调不得触发全量 redrawEq(0) 销毁按钮 DOM，须管理 tiltTimer 并仅原地更新天平角度。"""
+    src = (ROOT / "templates_src" / "math_lab_g35.src.html").read_text("utf-8")
+    assert "clearTiltTimer" in src, "renderEquationBalance 必须定义并调用 clearTiltTimer 取消过期天平复平定时器"
+    assert "updateBalanceTilt" in src, "420ms 天平复平必须仅原地更新天平 SVG 角度而不销毁重建 numBar"
+    assert "data-eq-beam=\"1\"" in src, "天平横梁 SVG <g> 必须带 data-eq-beam=\"1\" 供原地旋转复平"
+    assert "Kit.later(function () { redrawEq(0); }, 420)" not in src, (
+        "禁止使用未取消的 Kit.later(() => redrawEq(0), 420) 在后台销毁重建按钮 DOM"
+    )

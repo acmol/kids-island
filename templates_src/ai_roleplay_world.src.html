@@ -1,0 +1,1295 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>跨时空情境对话屋（ai_roleplay_world）</title>
+<!--@kit-css-->
+<style>
+  .rp-shell{width:100%;max-width:980px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,0.9vh,8px);position:relative}
+  .rp-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(255,255,255,.88);border-radius:18px;padding:5px 10px;box-shadow:0 3px 0 rgba(0,0,0,.09)}
+  body[data-theme="night"] .rp-bar{background:rgba(30,26,74,.86);color:#fff8e7}
+  .rp-goal-btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:14px;min-height:44px;padding:5px 10px;cursor:pointer;font-family:inherit;font-size:clamp(12px,1.7vh,14.5px);font-weight:800;text-align:left;background:linear-gradient(180deg,#fff7df,#ffe6ad);color:#6e3f10;box-shadow:0 3px 0 #d9a441;flex:1 1 190px;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+  .rp-goal-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #d9a441}
+  .rp-goal-dots{display:inline-flex;gap:4px;align-items:center;flex:0 0 auto}
+  .rp-goal-dots i{width:11px;height:11px;border-radius:50%;background:rgba(162,104,52,.25);display:inline-block;transition:all .25s}
+  .rp-goal-dots i.done{background:#4bb865;box-shadow:0 0 0 2px rgba(75,184,101,.28)}
+  .rp-goal-dots i.cur{background:#ff9436;transform:scale(1.18)}
+  .rp-bar-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:0 0 auto}
+  .rp-tbtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:14px;min-height:44px;min-width:44px;padding:6px 11px;cursor:pointer;font-family:inherit;font-size:clamp(12px,1.65vh,14px);font-weight:800;color:#fff;background:linear-gradient(180deg,#64c7f5,#3da2dc);box-shadow:0 4px 0 #2678ab;transition:transform .08s,box-shadow .08s;white-space:normal;line-height:1.15}
+  .rp-tbtn:active{transform:translateY(2px);box-shadow:0 2px 0 #2678ab}
+  .rp-tbtn.warm{background:linear-gradient(180deg,#ffb85c,#f28729);box-shadow:0 4px 0 #c26114}
+  .rp-tbtn.warm:active{box-shadow:0 2px 0 #c26114}
+  .rp-tbtn.soft{background:linear-gradient(180deg,#ffffff,#f2ebff);color:#5c35a3;box-shadow:0 4px 0 #c6b0f0}
+  .rp-tbtn.soft.on{background:linear-gradient(180deg,#9c7cf4,#7750df);color:#fff;box-shadow:0 4px 0 #5331a8}
+  .rp-tbtn svg,.rp-goal-btn svg{width:18px;height:18px;flex:0 0 auto}
+
+  .rp-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(6px,1.2vw,12px);overflow-y:auto;-webkit-overflow-scrolling:touch;align-content:stretch}
+  .rp-theater{position:relative;display:flex;flex-direction:column;border-radius:24px;border:3px solid rgba(255,255,255,.92);overflow:hidden;box-shadow:0 6px 0 var(--shadow),0 10px 20px rgba(45,28,70,.12);min-height:190px;background:linear-gradient(180deg,#ffecc8 0%,#ffd89f 55%,#d28e50 55%,#b87338 100%)}
+  .rp-theater[data-scenario="market"]{background:radial-gradient(circle at 75% 20%,#4c58c4 0%,#232b6d 58%,#161c4c 100%)}
+  .rp-theater[data-scenario="tang"]{background:linear-gradient(180deg,#24336b 0%,#4b5094 56%,#375a6d 56%,#253f4f 100%)}
+  .rp-theater[data-scenario="dino"]{background:linear-gradient(180deg,#93e0ff 0%,#d7f7c8 56%,#69b864 56%,#498e46 100%)}
+  .rp-scene-wrap{position:relative;flex:1 1 auto;min-height:110px;display:flex;align-items:center;justify-content:center}
+  .rp-scene-svg{width:100%;height:100%;display:block;max-height:220px}
+  .rp-npc-hit{cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform .2s ease}
+  .rp-npc-hit:hover{transform:scale(1.04)}
+  .rp-npc-hit.pop{animation:rpPop .48s ease}
+  @keyframes rpPop{0%,100%{transform:scale(1)}40%{transform:scale(1.1)}75%{transform:scale(.96)}}
+  .rp-npc-tag{position:absolute;top:8px;left:10px;z-index:4;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.94);color:#5c3412;border-radius:999px;padding:3px 10px;font-size:clamp(11.5px,1.55vh,13.5px);font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.1)}
+  .rp-vc-wrap{position:absolute;top:8px;right:10px;z-index:4}
+  .rp-bubble{position:relative;z-index:5;margin:0 8px 8px;border:0;border-radius:18px;padding:8px 12px;text-align:left;cursor:pointer;font-family:inherit;background:rgba(255,255,255,.96);color:#3f2a1d;box-shadow:0 4px 0 rgba(0,0,0,.12);display:flex;flex-direction:column;gap:3px;min-height:48px;transition:transform .08s}
+  .rp-bubble:active{transform:translateY(2px)}
+  .rp-bubble-main{font-size:clamp(13.5px,2vh,17px);font-weight:800;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+  .rp-bubble-sub{font-size:clamp(11.5px,1.65vh,14px);font-weight:700;color:#7a5230;line-height:1.28;white-space:normal;overflow-wrap:anywhere}
+  .rp-bubble-sub.hidden-sub{height:0;opacity:0;margin:0;padding:0;overflow:hidden;pointer-events:none}
+
+  .rp-desk{display:flex;flex-direction:column;gap:7px;background:rgba(255,255,255,.88);border-radius:24px;border:3px solid rgba(255,255,255,.95);padding:9px 10px;box-shadow:0 6px 0 var(--shadow);min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  body[data-theme="night"] .rp-desk{background:rgba(36,30,84,.88);color:#fff8e7;border-color:rgba(255,232,163,.45)}
+  .rp-sec-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:clamp(12px,1.7vh,14.5px);font-weight:800;color:#6e431c}
+  body[data-theme="night"] .rp-sec-head{color:#ffe58a}
+
+  .rp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .rp-item-btn{display:flex;align-items:center;gap:8px;border:2px solid #f2d5a4;border-radius:16px;min-height:54px;padding:6px 9px;cursor:pointer;font-family:inherit;text-align:left;background:linear-gradient(180deg,#fffef9,#fff4de);color:#4b3019;box-shadow:0 4px 0 #e2b878;transition:transform .08s,box-shadow .08s,border-color .15s}
+  .rp-item-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #e2b878}
+  .rp-item-btn.picked{border-color:#4fb967;background:linear-gradient(180deg,#f0fff2,#d7f8dc);box-shadow:0 4px 0 #4aa15d}
+  .rp-item-ico{width:36px;height:36px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center}
+  .rp-item-ico svg{width:36px;height:36px;display:block}
+  .rp-item-txt{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:1px}
+  .rp-item-name{font-size:clamp(12.5px,1.8vh,15px);font-weight:800;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+  .rp-item-sub{font-size:clamp(11px,1.45vh,12.5px);font-weight:700;color:#916130;line-height:1.18;white-space:normal;overflow-wrap:anywhere}
+
+  .rp-tray{background:linear-gradient(180deg,#fff8e8,#fde8c2);border:2px dashed #e0a756;border-radius:16px;padding:7px 9px;display:flex;flex-direction:column;gap:5px}
+  body[data-theme="night"] .rp-tray{background:rgba(255,255,255,.12);border-color:rgba(255,229,138,.55)}
+  .rp-tray-items{display:flex;flex-wrap:wrap;gap:6px;min-height:36px;align-items:center}
+  .rp-tray-pill{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:999px;min-height:38px;padding:4px 10px;background:#fff;color:#523117;font-family:inherit;font-size:clamp(12px,1.6vh,14px);font-weight:800;box-shadow:0 3px 0 rgba(190,130,50,.28);cursor:pointer;animation:rpPop .38s ease}
+  .rp-tray-pill svg{width:22px;height:22px;flex:0 0 auto}
+  .rp-tray-empty{font-size:clamp(11.5px,1.55vh,13.5px);font-weight:700;color:#9a6c3a}
+  body[data-theme="night"] .rp-tray-empty{color:#f2df9e}
+
+  .rp-bill{background:#fffef7;border:2px solid #f0c975;border-radius:16px;padding:7px 9px;color:#4a3016;display:flex;flex-direction:column;gap:6px;box-shadow:0 3px 0 rgba(212,160,40,.25)}
+  .rp-bill-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:clamp(12px,1.65vh,14.5px);font-weight:800}
+  .rp-coins-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .rp-coin-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:2px solid #d4961a;border-radius:999px;min-height:44px;min-width:60px;padding:5px 11px;cursor:pointer;font-family:inherit;font-size:clamp(13px,1.8vh,15.5px);font-weight:800;color:#683d08;background:radial-gradient(circle at 30% 30%,#fff3a6,#ffd047 68%,#e6a61d 100%);box-shadow:0 4px 0 #b87c11;transition:transform .08s}
+  .rp-coin-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #b87c11}
+  .rp-coin-reset{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:12px;min-height:44px;padding:5px 10px;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:800;background:#f2e7d5;color:#734c26;box-shadow:0 3px 0 #cbb595}
+
+  .rp-art-list{display:flex;flex-direction:column;gap:6px}
+  .rp-art-card{display:flex;align-items:center;gap:8px;border:2px solid #d6c5ff;border-radius:16px;min-height:54px;padding:6px 10px;text-align:left;cursor:pointer;font-family:inherit;background:linear-gradient(180deg,#ffffff,#f4efff);color:#3a2769;box-shadow:0 4px 0 #b99ef2;transition:transform .1s}
+  .rp-art-card:active{transform:translateY(2px)}
+  .rp-art-card.unlocked{border-color:#ffbf47;background:linear-gradient(180deg,#fffdf2,#fff0c2);color:#5c370c;box-shadow:0 4px 0 #d99b26}
+  .rp-art-card .rp-item-ico{width:38px;height:38px}
+  .rp-art-badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:800;background:#ffe08a;color:#6e4008;margin-left:4px}
+
+  .rp-foot{flex:0 0 auto;display:flex;align-items:stretch;justify-content:space-between;gap:7px;flex-wrap:wrap}
+  .rp-replies{flex:1 1 320px;display:flex;gap:6px;flex-wrap:wrap;align-items:stretch}
+  .rp-reply-btn{display:inline-flex;align-items:center;gap:6px;border:2px solid #cbb7fb;border-radius:16px;min-height:46px;padding:5px 10px;cursor:pointer;font-family:inherit;text-align:left;background:#fff;color:#4a2b8c;box-shadow:0 4px 0 #bba2f5;transition:transform .08s,background .15s;flex:1 1 135px;min-width:0}
+  .rp-reply-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #bba2f5}
+  .rp-reply-btn.used{background:linear-gradient(180deg,#e9fdeb,#cef7d3);border-color:#5cc56e;color:#226635;box-shadow:0 4px 0 #469f56}
+  .rp-reply-btn .rp-r-ico{width:26px;height:26px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center}
+  .rp-reply-btn .rp-r-ico svg{width:26px;height:26px}
+  .rp-reply-btn .rp-r-lbl{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+  .rp-reply-btn .rp-r-main{font-size:clamp(12px,1.7vh,14.5px);font-weight:800;white-space:normal;overflow-wrap:anywhere}
+  .rp-reply-btn .rp-r-sub{font-size:11px;font-weight:700;opacity:.82;white-space:normal;overflow-wrap:anywhere}
+
+  .rp-foot-actions{display:flex;gap:6px;align-items:center;flex:0 0 auto}
+  .rp-life-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:16px;min-height:46px;padding:6px 13px;cursor:pointer;font-family:inherit;font-size:clamp(12.5px,1.75vh,14.5px);font-weight:800;color:#fff;background:linear-gradient(180deg,#ff809a,#ea5578);box-shadow:0 4px 0 #bd3354;white-space:nowrap}
+  .rp-life-btn svg{width:20px;height:20px;flex:0 0 auto}
+  .rp-life-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #bd3354}
+  .rp-fin-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:16px;min-height:46px;padding:6px 15px;cursor:pointer;font-family:inherit;font-size:clamp(13px,1.85vh,15px);font-weight:800;color:#fff;background:linear-gradient(180deg,#7ee085,#4bb857);box-shadow:0 4px 0 #32883d;white-space:nowrap}
+  .rp-fin-btn:disabled{opacity:.48;cursor:not-allowed}
+  .rp-fin-btn:not(:disabled){animation:rpGlowBtn 1.2s ease-in-out infinite}
+  @keyframes rpGlowBtn{0%,100%{box-shadow:0 4px 0 #32883d,0 0 0 0 rgba(75,184,87,.45)}50%{box-shadow:0 4px 0 #32883d,0 0 0 8px rgba(75,184,87,.0)}}
+
+  /* 语音救生圈抽屉浮层 */
+  .rp-lifeline-drawer{position:absolute;left:8px;right:8px;bottom:56px;z-index:24;background:rgba(255,252,246,.98);border:3px solid #ff87a0;border-radius:22px;padding:10px 12px;box-shadow:0 10px 28px rgba(70,28,54,.24);display:none;flex-direction:column;gap:8px;max-height:70%;overflow-y:auto}
+  .rp-lifeline-drawer.open{display:flex}
+  .rp-ll-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .rp-ll-title{font-size:clamp(13.5px,1.9vh,16px);font-weight:800;color:#c93257}
+  .rp-ll-close{border:0;border-radius:12px;min-height:44px;min-width:44px;padding:4px 12px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:800;background:#ffe4ea;color:#b82a4c;box-shadow:0 3px 0 #e6a8b8}
+  .rp-ll-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .rp-ll-card{display:flex;align-items:center;gap:8px;border:2px solid #ffc0ce;border-radius:16px;min-height:52px;padding:6px 10px;text-align:left;cursor:pointer;font-family:inherit;background:#fff;color:#4a2334;box-shadow:0 4px 0 #f2a7b8}
+  .rp-ll-card:active{transform:translateY(2px)}
+  .rp-ll-card .rp-item-ico{width:30px;height:30px}
+  .rp-ll-card .rp-item-ico svg{width:30px;height:30px}
+
+  /* 通关结算浮层 */
+  .rp-done{position:absolute;inset:8px;z-index:28;background:rgba(255,253,246,.97);border:4px solid #ffd166;border-radius:24px;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;box-shadow:0 12px 32px rgba(80,50,15,.22);overflow-y:auto}
+  .rp-done h2{margin:0;font-size:clamp(20px,3.2vh,28px);color:#d96c1f}
+  .rp-done p{margin:0;max-width:560px;font-size:clamp(13.5px,2vh,17px);color:#52371e;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+  .rp-done-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+  @media (max-width:719px){
+    .rp-body{grid-template-columns:1fr;gap:6px;align-content:start}
+    .rp-theater{min-height:142px;flex:0 0 auto}
+    .rp-scene-wrap{min-height:82px}
+    .rp-scene-svg{max-height:100px}
+    .rp-bubble{margin:0 6px 6px;padding:6px 9px;min-height:40px}
+    .rp-desk{overflow-y:visible;flex:0 0 auto;padding:7px 8px}
+    .rp-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+    .rp-ll-grid{grid-template-columns:1fr}
+    .rp-replies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;flex:1 1 100%}
+    .rp-reply-btn{min-height:44px;padding:4px 7px;gap:5px}
+    .rp-reply-btn .rp-r-ico{width:22px;height:22px}
+    .rp-reply-btn .rp-r-ico svg{width:22px;height:22px}
+    .rp-foot{gap:5px}
+    .rp-foot-actions{width:100%;justify-content:space-between}
+    .rp-life-btn,.rp-fin-btn{flex:1 1 auto;min-height:44px;padding:5px 10px}
+  }
+  @media (max-width:380px){
+    .rp-bar{padding:4px 6px;gap:4px}
+    .rp-goal-btn{flex:1 1 100%;padding:4px 8px}
+    .rp-tbtn{padding:4px 8px;font-size:11.5px}
+    .rp-item-btn{padding:5px 6px;gap:5px;min-height:48px}
+    .rp-item-ico{width:28px;height:28px}
+    .rp-item-ico svg{width:28px;height:28px}
+  }
+  @media (max-height:450px){
+    .rp-bar{padding:2px 6px;gap:4px}
+    .rp-goal-btn{min-height:44px;padding:3px 8px;font-size:12px}
+    .rp-tbtn{min-height:44px;padding:3px 8px;font-size:11.5px}
+    .rp-body{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);overflow:hidden;gap:6px}
+    .rp-theater{min-height:0;flex-direction:row;align-items:stretch;overflow-y:auto}
+    .rp-scene-wrap{flex:0 0 48%;min-height:0}
+    .rp-scene-svg{max-height:none;height:100%}
+    .rp-bubble{flex:1 1 52%;margin:6px 6px 6px 0;padding:5px 8px;min-height:0;overflow-y:auto}
+    .rp-desk{min-height:0;overflow-y:auto;padding:5px 7px;gap:5px}
+    .rp-item-btn{min-height:44px;padding:4px 6px}
+    .rp-reply-btn{min-height:44px;padding:3px 7px}
+    .rp-life-btn,.rp-fin-btn{min-height:44px;padding:4px 10px}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="ai-roleplay-world">
+  <div class="main" id="main"></div>
+</div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var cfg, run, argsRaw, main, st, finished = false;
+  var _contextWrapped = false;
+
+  /* ---------- 精致绘本 SVG 图标库（100% 离线自包含，大图标让 5 岁不识字幼儿一眼认懂） ---------- */
+  var ICONS = {
+    croissant: '<svg viewBox="0 0 64 64"><path d="M10 42 C10 22 24 14 32 14 C40 14 54 22 54 42 C54 48 46 50 40 44 C36 40 28 40 24 44 C18 50 10 48 10 42 Z" fill="#f5a83b" stroke="#9e5b11" stroke-width="3.5" stroke-linejoin="round"/><path d="M22 18 C20 28 22 36 25 42 M42 18 C44 28 42 36 39 42 M32 15 L32 40" stroke="#c87619" stroke-width="3" stroke-linecap="round"/><ellipse cx="26" cy="24" rx="4" ry="2.2" fill="#ffe6a8" transform="rotate(-18 26 24)"/></svg>',
+    milk: '<svg viewBox="0 0 64 64"><rect x="18" y="20" width="28" height="36" rx="7" fill="#ffffff" stroke="#4a8dc4" stroke-width="3.5"/><path d="M20 28 H44 V49 C44 52 42 54 39 54 H25 C22 54 20 52 20 49 Z" fill="#e6f5ff"/><path d="M46 27 C54 27 54 43 46 43" fill="none" stroke="#4a8dc4" stroke-width="3.5" stroke-linecap="round"/><path d="M25 14 Q27 9 25 6 M33 14 Q35 9 33 6 M40 14 Q42 9 40 6" fill="none" stroke="#ff9f66" stroke-width="2.6" stroke-linecap="round"/><circle cx="32" cy="40" r="5" fill="#7fd3ff"/></svg>',
+    cake: '<svg viewBox="0 0 64 64"><rect x="12" y="28" width="40" height="24" rx="6" fill="#ffe5b4" stroke="#b5672c" stroke-width="3.5"/><path d="M12 32 C18 39 24 39 30 33 C36 39 44 39 52 32 V28 C52 24 48 22 44 22 H20 C16 22 12 24 12 28 Z" fill="#ff8fa8" stroke="#c94b69" stroke-width="3"/><circle cx="32" cy="17" r="7" fill="#ff4769" stroke="#b81f3d" stroke-width="2.8"/><path d="M28 11 Q32 6 36 11" fill="#5cc76b"/><rect x="15" y="40" width="34" height="5" rx="2" fill="#ff9fb6"/></svg>',
+    donut: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="#f3b165" stroke="#a66424" stroke-width="3.5"/><path d="M12 30 C12 18 22 11 32 11 C42 11 52 18 52 30 C48 34 44 30 40 34 C36 37 28 37 24 34 C20 30 16 34 12 30 Z" fill="#ff80b5"/><circle cx="32" cy="32" r="8" fill="#fff7e6" stroke="#a66424" stroke-width="3"/><rect x="22" y="17" width="6" height="3" rx="1.5" fill="#ffe156" transform="rotate(-25 25 18)"/><rect x="37" y="16" width="6" height="3" rx="1.5" fill="#5ce1e6" transform="rotate(20 40 17)"/><rect x="42" y="25" width="6" height="3" rx="1.5" fill="#8ef07d" transform="rotate(60 45 26)"/></svg>',
+    apple: '<svg viewBox="0 0 64 64"><path d="M32 20 C20 14 10 24 12 38 C14 50 24 56 32 54 C40 56 50 50 52 38 C54 24 44 14 32 20 Z" fill="#ff5c77" stroke="#b32642" stroke-width="3.5"/><path d="M32 20 C32 13 36 8 42 8" fill="none" stroke="#7d4a20" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="25" cy="14" rx="7" ry="4" fill="#6bd46e" stroke="#398a3c" stroke-width="2.2" transform="rotate(-22 25 14)"/><polygon points="40,28 42,33 47,34 43,37 44,42 40,39 36,42 37,37 33,34 38,33" fill="#fff28a"/></svg>',
+    juice: '<svg viewBox="0 0 64 64"><path d="M36 10 L46 6" stroke="#ff6b8b" stroke-width="4" stroke-linecap="round"/><line x1="36" y1="10" x2="34" y2="20" stroke="#ff6b8b" stroke-width="4"/><rect x="18" y="20" width="28" height="36" rx="7" fill="#7fd8ff" stroke="#2d77b3" stroke-width="3.5"/><circle cx="32" cy="38" r="9" fill="#ffe66d" stroke="#d49d1a" stroke-width="2.5"/><circle cx="36" cy="35" r="5" fill="#7fd8ff"/></svg>',
+    cookie: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="#f7c46c" stroke="#a6681e" stroke-width="3.5"/><circle cx="24" cy="24" r="4" fill="#7a4419"/><circle cx="40" cy="25" r="3.5" fill="#7a4419"/><circle cx="28" cy="39" r="4.2" fill="#7a4419"/><circle cx="41" cy="39" r="3.2" fill="#7a4419"/><circle cx="33" cy="31" r="2.8" fill="#7a4419"/></svg>',
+    rocket: '<svg viewBox="0 0 64 64"><path d="M32 8 C42 16 46 28 44 44 H20 C18 28 22 16 32 8 Z" fill="#ffffff" stroke="#3c7ac4" stroke-width="3.5"/><circle cx="32" cy="28" r="7" fill="#82e1ff" stroke="#3c7ac4" stroke-width="3"/><polygon points="20,34 10,46 20,46" fill="#ff6b6b" stroke="#b83232" stroke-width="2.5"/><polygon points="44,34 54,46 44,46" fill="#ff6b6b" stroke="#b83232" stroke-width="2.5"/><polygon points="26,44 32,57 38,44" fill="#ffb838"/></svg>',
+    coin: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="23" fill="#ffd84d" stroke="#b87c11" stroke-width="4"/><circle cx="32" cy="32" r="16" fill="#ffe885" stroke="#d4961a" stroke-width="2.5"/><polygon points="32,20 35,28 43,29 37,34 39,42 32,38 25,42 27,34 21,29 29,28" fill="#f09b18"/></svg>',
+    scroll: '<svg viewBox="0 0 64 64"><rect x="14" y="14" width="36" height="36" rx="4" fill="#fff5d6" stroke="#a66a24" stroke-width="3.5"/><rect x="10" y="11" width="8" height="42" rx="4" fill="#d98b32" stroke="#854a10" stroke-width="3"/><rect x="46" y="11" width="8" height="42" rx="4" fill="#d98b32" stroke="#854a10" stroke-width="3"/><circle cx="32" cy="27" r="7" fill="#ffd75e"/><path d="M22 40 H42 M25 45 H39" stroke="#7a4c21" stroke-width="3" stroke-linecap="round"/></svg>',
+    lantern: '<svg viewBox="0 0 64 64"><line x1="32" y1="6" x2="32" y2="14" stroke="#d4961a" stroke-width="3.5"/><rect x="24" y="12" width="16" height="6" rx="2" fill="#ffd23f" stroke="#a86d0c" stroke-width="2.5"/><ellipse cx="32" cy="32" rx="18" ry="15" fill="#ff5454" stroke="#a81d1d" stroke-width="3.5"/><path d="M24 18 Q20 32 24 46 M40 18 Q44 32 40 46" fill="none" stroke="#ffd23f" stroke-width="2.5"/><rect x="25" y="45" width="14" height="5" rx="2" fill="#ffd23f" stroke="#a86d0c" stroke-width="2.5"/><line x1="32" y1="50" x2="32" y2="59" stroke="#ff5454" stroke-width="4" stroke-linecap="round"/></svg>',
+    flute: '<svg viewBox="0 0 64 64"><rect x="8" y="27" width="48" height="10" rx="5" fill="#7be0b8" stroke="#28805f" stroke-width="3.2" transform="rotate(-18 32 32)"/><circle cx="24" cy="35" r="2.3" fill="#1e5c45"/><circle cx="32" cy="32" r="2.3" fill="#1e5c45"/><circle cx="40" cy="29" r="2.3" fill="#1e5c45"/><path d="M46 15 Q52 10 54 18" fill="none" stroke="#ff7a9e" stroke-width="3" stroke-linecap="round"/></svg>',
+    trex: '<svg viewBox="0 0 64 64"><path d="M16 46 C14 32 20 18 34 14 C46 11 54 18 52 28 C50 34 42 36 36 36 L34 48 H16 Z" fill="#67c76a" stroke="#2e7a34" stroke-width="3.5" stroke-linejoin="round"/><circle cx="40" cy="22" r="3" fill="#222"/><polygon points="40,34 43,40 46,34" fill="#fff"/><polygon points="46,33 49,39 51,32" fill="#fff"/><polygon points="22,18 26,11 30,17" fill="#ffd24d"/><polygon points="15,27 19,20 22,26" fill="#ff923c"/></svg>',
+    triceratops: '<svg viewBox="0 0 64 64"><ellipse cx="26" cy="32" rx="14" ry="18" fill="#59b8e6" stroke="#236a91" stroke-width="3.5"/><circle cx="38" cy="36" r="14" fill="#73ccf5" stroke="#236a91" stroke-width="3.5"/><polygon points="44,24 57,15 48,30" fill="#fff6d1" stroke="#b89844" stroke-width="2.5"/><polygon points="46,34 59,32 49,40" fill="#fff6d1" stroke="#b89844" stroke-width="2.5"/><circle cx="39" cy="33" r="3" fill="#222"/><path d="M35 42 Q40 46 45 42" fill="none" stroke="#236a91" stroke-width="2.5" stroke-linecap="round"/></svg>',
+    egg: '<svg viewBox="0 0 64 64"><path d="M32 10 C45 10 52 27 52 40 C52 51 43 56 32 56 C21 56 12 51 12 40 C12 27 19 10 32 10 Z" fill="#fff2cf" stroke="#b88437" stroke-width="3.5"/><circle cx="25" cy="32" r="5" fill="#7bd688"/><circle cx="40" cy="40" r="4.5" fill="#ff9e85"/><circle cx="30" cy="46" r="3.5" fill="#7bd688"/></svg>',
+    heart: '<svg viewBox="0 0 64 64"><path d="M32 54 C10 38 8 20 20 14 C27 11 31 16 32 21 C33 16 37 11 44 14 C56 20 54 38 32 54 Z" fill="#ff6b8b" stroke="#bd2d4e" stroke-width="3.5" stroke-linejoin="round"/></svg>',
+    speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="4 9 9 9 14 5 14 19 9 15 4 15 4 9" fill="currentColor"/><path d="M17.5 8.5a5 5 0 0 1 0 7"/><path d="M20 6a8.5 8.5 0 0 1 0 12"/></svg>',
+    lifeline: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9" stroke="#fff"/><circle cx="12" cy="12" r="4" stroke="#fff"/><line x1="5.6" y1="5.6" x2="9.2" y2="9.2" stroke="#ffd23f" stroke-width="3"/><line x1="18.4" y1="5.6" x2="14.8" y2="9.2" stroke="#ffd23f" stroke-width="3"/><line x1="5.6" y1="18.4" x2="9.2" y2="14.8" stroke="#ffd23f" stroke-width="3"/><line x1="18.4" y1="18.4" x2="14.8" y2="14.8" stroke="#ffd23f" stroke-width="3"/></svg>',
+    sparkle: '<svg viewBox="0 0 64 64"><polygon points="32,6 38,24 56,30 38,36 32,54 26,36 8,30 26,24" fill="#ffd84d" stroke="#c98410" stroke-width="3.2" stroke-linejoin="round"/></svg>'
+  };
+
+  function iconSvg(name) {
+    return ICONS[name] || ICONS.sparkle;
+  }
+
+  /* ---------- 4 套主题绘本场景背景 + 4 位活态表情 NPC ---------- */
+  function sceneBackdropSvg(scenario) {
+    if (scenario === "market") {
+      return '<circle cx="80" cy="48" r="24" fill="#ffd86b" opacity=".9"/><ellipse cx="80" cy="48" rx="40" ry="10" fill="none" stroke="#ff94c2" stroke-width="4" transform="rotate(-14 80 48)"/>' +
+        '<circle cx="320" cy="36" r="3" fill="#fff"/><circle cx="280" cy="64" r="2.5" fill="#fff6a8"/><circle cx="370" cy="70" r="3.5" fill="#7fe8ff"/>' +
+        '<rect x="0" y="148" width="420" height="72" fill="#2d3985"/><rect x="18" y="140" width="384" height="16" rx="8" fill="#5fd3ff" stroke="#24539c" stroke-width="3"/>';
+    }
+    if (scenario === "tang") {
+      return '<circle cx="342" cy="54" r="32" fill="#fff2a6" stroke="#f0cd67" stroke-width="4"/>' +
+        '<path d="M0 154 Q90 118 190 144 T420 134 V220 H0 Z" fill="#2f5266"/>' +
+        '<line x1="66" y1="0" x2="66" y2="28" stroke="#ffd23f" stroke-width="3"/><ellipse cx="66" cy="46" rx="18" ry="16" fill="#ff5454" stroke="#a81d1d" stroke-width="3"/>' +
+        '<rect x="0" y="160" width="420" height="60" fill="#6b3e24"/><rect x="16" y="152" width="388" height="14" rx="7" fill="#d99446" stroke="#7d4a18" stroke-width="3"/>';
+    }
+    if (scenario === "dino") {
+      return '<polygon points="48,150 96,52 144,150" fill="#7f6a63" stroke="#54423c" stroke-width="3"/><path d="M84 74 Q96 62 108 74" fill="#ff7436"/>' +
+        '<ellipse cx="350" cy="126" rx="34" ry="20" fill="#56a852"/><ellipse cx="322" cy="138" rx="26" ry="15" fill="#72c76b"/>' +
+        '<rect x="0" y="154" width="420" height="66" fill="#4f994b"/><rect x="16" y="146" width="388" height="14" rx="7" fill="#89d672" stroke="#3c7d38" stroke-width="3"/>';
+    }
+    // bakery default
+    return '<rect x="28" y="24" width="88" height="92" rx="44" fill="#bfeaff" stroke="#ffffff" stroke-width="5"/>' +
+      '<line x1="72" y1="24" x2="72" y2="116" stroke="#ffffff" stroke-width="4"/><line x1="28" y1="74" x2="116" y2="74" stroke="#ffffff" stroke-width="4"/>' +
+      '<rect x="304" y="26" width="84" height="84" rx="14" fill="#fff5d6" stroke="#d9984a" stroke-width="4"/>' +
+      '<circle cx="346" cy="68" r="24" fill="#ffd97d" stroke="#b57121" stroke-width="3"/><line x1="346" y1="68" x2="346" y2="52" stroke="#6b3e12" stroke-width="3" stroke-linecap="round"/><line x1="346" y1="68" x2="358" y2="68" stroke="#6b3e12" stroke-width="3" stroke-linecap="round"/>' +
+      '<rect x="0" y="152" width="420" height="68" fill="#c77b3e"/><rect x="14" y="144" width="392" height="16" rx="8" fill="#f7c873" stroke="#9e5a1d" stroke-width="3"/>';
+  }
+
+  function mouthByMood(mood) {
+    if (mood === "excited" || mood === "proud") return '<path d="M-12 10 Q0 24 12 10 Z" fill="#ff6b7b" stroke="#5a2c1c" stroke-width="2.5"/>';
+    if (mood === "surprised") return '<ellipse cx="0" cy="14" rx="6" ry="8" fill="#ff6b7b" stroke="#5a2c1c" stroke-width="2.5"/>';
+    if (mood === "thinking") return '<path d="M-8 14 Q0 10 8 14" fill="none" stroke="#5a2c1c" stroke-width="3" stroke-linecap="round"/>';
+    return '<path d="M-10 10 Q0 20 10 10" fill="none" stroke="#5a2c1c" stroke-width="3" stroke-linecap="round"/>';
+  }
+
+  function npcSvg(avatar, mood) {
+    var eyes = mood === "happy" || mood === "proud"
+      ? '<path d="M-16 -2 Q-11 -9 -6 -2 M6 -2 Q11 -9 16 -2" fill="none" stroke="#2d2420" stroke-width="3.2" stroke-linecap="round"/>'
+      : '<circle cx="-11" cy="-3" r="4" fill="#2d2420"/><circle cx="11" cy="-3" r="4" fill="#2d2420"/><circle cx="-10" cy="-4.5" r="1.4" fill="#fff"/><circle cx="12" cy="-4.5" r="1.4" fill="#fff"/>';
+    var blush = '<ellipse cx="-20" cy="6" rx="5.5" ry="3.2" fill="#ff9bb0" opacity=".75"/><ellipse cx="20" cy="6" rx="5.5" ry="3.2" fill="#ff9bb0" opacity=".75"/>';
+    var mouth = mouthByMood(mood);
+
+    if (avatar === "alien") {
+      return '<line x1="-14" y1="-34" x2="-22" y2="-52" stroke="#56d49c" stroke-width="4" stroke-linecap="round"/><circle cx="-22" cy="-54" r="6" fill="#ffe156"/>' +
+        '<line x1="14" y1="-34" x2="22" y2="-52" stroke="#56d49c" stroke-width="4" stroke-linecap="round"/><circle cx="22" cy="-54" r="6" fill="#ffe156"/>' +
+        '<ellipse cx="0" cy="48" rx="34" ry="24" fill="#63b3ff" stroke="#2763a6" stroke-width="3.5"/>' +
+        '<circle cx="0" cy="0" r="34" fill="#7be8b3" stroke="#2e9968" stroke-width="4"/>' + eyes + blush + mouth;
+    }
+    if (avatar === "libai") {
+      return '<path d="M-28 -16 C-28 -44 28 -44 28 -16 Z" fill="#2b2c3b"/><rect x="-12" y="-50" width="24" height="16" rx="6" fill="#3a405a" stroke="#ffd23f" stroke-width="2.5"/>' +
+        '<path d="M-36 72 C-32 34 -18 26 0 26 C18 26 32 34 36 72 Z" fill="#eef6ff" stroke="#5282b8" stroke-width="3.5"/>' +
+        '<path d="M-10 26 L0 44 L10 26" fill="none" stroke="#5282b8" stroke-width="3"/>' +
+        '<circle cx="0" cy="2" r="31" fill="#ffe2c2" stroke="#c48a5a" stroke-width="3.5"/>' +
+        '<path d="M-12 20 Q0 30 12 20" fill="none" stroke="#454555" stroke-width="3" stroke-linecap="round"/>' + eyes + blush + mouth;
+    }
+    if (avatar === "dino_doc") {
+      return '<ellipse cx="0" cy="-28" rx="40" ry="10" fill="#d9a152" stroke="#8a5a1d" stroke-width="3"/><path d="M-24 -28 C-22 -48 22 -48 24 -28 Z" fill="#e8b86b" stroke="#8a5a1d" stroke-width="3"/>' +
+        '<path d="M-34 72 C-30 34 -18 26 0 26 C18 26 30 34 34 72 Z" fill="#70b865" stroke="#397532" stroke-width="3.5"/>' +
+        '<circle cx="0" cy="2" r="31" fill="#ffe0bd" stroke="#bf8352" stroke-width="3.5"/>' +
+        '<circle cx="-11" cy="-2" r="9" fill="none" stroke="#3d5a80" stroke-width="3"/><circle cx="11" cy="-2" r="9" fill="none" stroke="#3d5a80" stroke-width="3"/><line x1="-2" y1="-2" x2="2" y2="-2" stroke="#3d5a80" stroke-width="3"/>' +
+        eyes + blush + mouth;
+    }
+    // baker default
+    return '<path d="M-26 -24 C-38 -42 -14 -56 0 -46 C14 -56 38 -42 26 -24 Z" fill="#ffffff" stroke="#d9c6b0" stroke-width="3.5"/>' +
+      '<rect x="-24" y="-28" width="48" height="12" rx="4" fill="#fff" stroke="#d9c6b0" stroke-width="3"/>' +
+      '<path d="M-34 72 C-30 34 -18 26 0 26 C18 26 30 34 34 72 Z" fill="#ffffff" stroke="#d49657" stroke-width="3.5"/>' +
+      '<polygon points="-8,28 0,36 8,28 0,42" fill="#ff6b6b"/>' +
+      '<circle cx="0" cy="2" r="31" fill="#ffe3c4" stroke="#c78b56" stroke-width="3.5"/>' + eyes + blush + mouth;
+  }
+
+  /* ---------- 参数归一化与离线兜底默认关卡（烘焙店） ---------- */
+  function normalize(a) {
+    a = Kit.isObj(a) ? a : {};
+    var scenarios = { bakery: 1, market: 1, tang: 1, dino: 1 };
+    var sc = scenarios[a.scenario] ? a.scenario : "bakery";
+    var personaRaw = Kit.isObj(a.persona) ? a.persona : {};
+    var persona = {
+      name: Kit.str(personaRaw.name, "面包师佩佩", 24),
+      role: Kit.str(personaRaw.role, "伦敦魔法面包店店主", 40),
+      avatar: Kit.str(personaRaw.avatar, sc === "market" ? "alien" : sc === "tang" ? "libai" : sc === "dino" ? "dino_doc" : "baker", 20),
+      mood: Kit.str(personaRaw.mood, "happy", 20),
+      style: Kit.str(personaRaw.style, "热情鼓励、耐心引导", 60),
+      greeting: Kit.str(personaRaw.greeting, "Hello! Welcome to London Magic Bakery!", 140),
+      greetingSub: Kit.str(personaRaw.greeting_sub, "欢迎来到伦敦魔法面包店！点大图标或开口说想吃什么吧！", 140),
+      greetingSpeak: Kit.str(personaRaw.greeting_speak, "Hello! 欢迎来到伦敦魔法面包店！点大图标或开口说想吃什么吧！", 200)
+    };
+    var goals = Kit.arr(a.goals, 5).map(function (g, i) {
+      if (!Kit.isObj(g)) return null;
+      return { id: Kit.str(g.id, "g" + i, 24), label: Kit.str(g.label, "完成任务 " + (i + 1), 48), speak: Kit.str(g.speak, g.label || "继续加油哦", 140) };
+    }).filter(Boolean);
+    if (goals.length < 2) {
+      goals = [
+        { id: "g1", label: "点一份香甜可颂", speak: "先点一个香甜可颂吧！" },
+        { id: "g2", label: "加一杯热牛奶", speak: "再点一杯暖暖的热牛奶吧！" },
+        { id: "g3", label: "看账单并说谢谢", speak: "看看账单并说声谢谢就能领星星啦！" }
+      ];
+    }
+    var menuItems = Kit.arr(a.menu_items, 6).map(function (m, i) {
+      if (!Kit.isObj(m)) return null;
+      return {
+        id: Kit.str(m.id, "item-" + i, 28),
+        name: Kit.str(m.name, "道具" + (i + 1), 24),
+        en: Kit.str(m.en, "", 36),
+        sub: Kit.str(m.sub, "", 36),
+        icon: Kit.str(m.icon, "sparkle", 28),
+        price: Kit.int(m.price, 2, 0, 99),
+        speak: Kit.str(m.speak, m.en || m.name || "道具", 140),
+        speakLang: m.speak_lang === "en-US" ? "en-US" : "zh-CN",
+        npcReply: Kit.str(m.npc_reply, "", 140),
+        npcReplySub: Kit.str(m.npc_reply_sub, "", 140)
+      };
+    }).filter(Boolean);
+    var artifacts = Kit.arr(a.artifacts, 6).map(function (ar, i) {
+      if (!Kit.isObj(ar)) return null;
+      return {
+        id: Kit.str(ar.id, "art-" + i, 28),
+        title: Kit.str(ar.title, "时空卡片", 28),
+        badge: Kit.str(ar.badge, "珍藏", 24),
+        sub: Kit.str(ar.sub, "", 48),
+        icon: Kit.str(ar.icon, "sparkle", 28),
+        fact: Kit.str(ar.fact, "神奇的小发现！", 140),
+        speak: Kit.str(ar.speak, ar.fact || ar.title || "", 180)
+      };
+    }).filter(Boolean);
+    var replies = Kit.arr(a.quick_replies, 5).map(function (q, i) {
+      if (!Kit.isObj(q)) return null;
+      return {
+        id: Kit.str(q.id, "qr-" + i, 28),
+        label: Kit.str(q.label, "说一句话", 40),
+        sub: Kit.str(q.sub, "", 48),
+        icon: Kit.str(q.icon, "sparkle", 28),
+        speak: Kit.str(q.speak, q.label || "", 140),
+        speakLang: q.speak_lang === "en-US" ? "en-US" : "zh-CN",
+        action: Kit.str(q.action, "advance", 40),
+        targetId: Kit.str(q.target_id, "", 28),
+        npcReply: Kit.str(q.npc_reply, "", 140),
+        npcReplySub: Kit.str(q.npc_reply_sub, "", 140),
+        npcSpeak: Kit.str(q.npc_speak, q.npc_reply || "", 180),
+        npcLang: q.npc_lang === "en-US" ? "en-US" : "zh-CN",
+        keywords: Kit.arr(q.keywords, 8).map(function (k) { return String(k || "").toLowerCase(); }).filter(Boolean)
+      };
+    }).filter(Boolean);
+    if (!replies.length) {
+      replies = [
+        { id: "qr-1", label: "One croissant, please!", sub: "我要一个可颂", icon: "croissant", speak: "One croissant, please!", speakLang: "en-US", action: "serve:croissant", targetId: "croissant", npcReply: "Here is your warm Croissant!", npcReplySub: "香喷喷的可颂端上托盘啦！", npcSpeak: "Here is your warm croissant! 可颂端上托盘啦！", npcLang: "zh-CN", keywords: ["croissant", "可颂"] },
+        { id: "qr-2", label: "Warm milk, please!", sub: "我要一杯热牛奶", icon: "milk", speak: "Warm milk, please!", speakLang: "en-US", action: "serve:milk", targetId: "milk", npcReply: "Warm Milk is ready!", npcReplySub: "暖暖的热牛奶来啦！", npcSpeak: "Warm milk is ready! 热牛奶端上来啦！", npcLang: "zh-CN", keywords: ["milk", "牛奶"] },
+        { id: "qr-3", label: "Thank you!", sub: "谢谢你！", icon: "heart", speak: "Thank you!", speakLang: "en-US", action: "checkout", targetId: "", npcReply: "You are welcome!", npcReplySub: "不客气，你真有礼貌！", npcSpeak: "You are welcome! 你真棒！", npcLang: "zh-CN", keywords: ["thank", "谢谢"] }
+      ];
+    }
+    var lifelines = Kit.arr(a.lifelines, 6).map(function (l, i) {
+      if (!Kit.isObj(l)) return null;
+      return {
+        id: Kit.str(l.id, "ll-" + i, 28),
+        text: Kit.str(l.text, "你好呀！", 56),
+        sub: Kit.str(l.sub, "", 56),
+        icon: Kit.str(l.icon, "sparkle", 28),
+        speak: Kit.str(l.speak, l.text || "", 140),
+        speakLang: l.speak_lang === "en-US" ? "en-US" : "zh-CN",
+        applyReplyId: Kit.str(l.apply_reply_id, "", 28)
+      };
+    }).filter(Boolean);
+    if (!lifelines.length) {
+      lifelines = [
+        { id: "ll-1", text: "One croissant, please!", sub: "请给我一个可颂", icon: "croissant", speak: "One croissant, please!", speakLang: "en-US", applyReplyId: replies[0].id },
+        { id: "ll-2", text: "Thank you!", sub: "谢谢你！", icon: "heart", speak: "Thank you!", speakLang: "en-US", applyReplyId: replies[replies.length - 1].id }
+      ];
+    }
+    var billRaw = Kit.isObj(a.bill_challenge) ? a.bill_challenge : null;
+    var billChallenge = billRaw && billRaw.enabled ? {
+      enabled: true,
+      mode: billRaw.mode === "pay" ? "pay" : "change",
+      customerPaid: Kit.int(billRaw.customer_paid, 10, 0, 100),
+      targetAmount: Kit.int(billRaw.target_amount, 5, 1, 50),
+      coins: Kit.arr(billRaw.coins, 4).map(function (c) { return Kit.int(c, 1, 1, 20); }),
+      prompt: Kit.str(billRaw.prompt, "点金币凑出正确找零", 120),
+      speak: Kit.str(billRaw.speak, "请点金币凑出找零金额吧！", 180)
+    } : null;
+    if (billChallenge && !billChallenge.coins.length) billChallenge.coins = [1, 2, 5];
+    if (!menuItems.length && (sc === "bakery" || sc === "market")) {
+      menuItems = [
+        { id: "croissant", name: "香甜可颂", en: "Croissant", sub: "3 金币", icon: "croissant", price: 3, speak: "Croissant! One croissant, please!", speakLang: "en-US", npcReply: "Here is your Croissant!", npcReplySub: "香甜可颂端上托盘啦！" },
+        { id: "milk", name: "热牛奶", en: "Warm Milk", sub: "2 金币", icon: "milk", price: 2, speak: "Warm milk, please!", speakLang: "en-US", npcReply: "Warm Milk for you!", npcReplySub: "暖暖的热牛奶来啦！" }
+      ];
+    }
+    return {
+      scenario: sc,
+      title: Kit.str(a.title, "跨时空情境对话屋", 40),
+      theme: a.theme || "meadow",
+      languageMode: Kit.str(a.language_mode, "zh", 20),
+      primaryLang: a.primary_lang === "en-US" ? "en-US" : "zh-CN",
+      ageRange: Kit.str(a.age_range, "4-7", 16),
+      helperLabel: Kit.str(a.helper_label, "辅助提示", 20),
+      currencyUnit: Kit.str(a.currency_unit, "金币", 12),
+      persona: persona,
+      intro: Kit.str(a.intro, persona.greetingSub || persona.greeting, 160),
+      introSpeak: Kit.str(a.intro_speak, persona.greetingSpeak || persona.greeting, 240),
+      goals: goals,
+      menuItems: menuItems,
+      billChallenge: billChallenge,
+      artifacts: artifacts,
+      quickReplies: replies,
+      lifelines: lifelines,
+      completeSay: Kit.str(a.complete_say, "太棒啦！你勇敢开口完成了全部跨时空任务，大星星送给你！", 180),
+      idleSec: a.idle_sec,
+      voice: a.voice !== false
+    };
+  }
+
+  /* ---------- 统一全语音播报封装（自动播报 + 点哪读哪 + 大号重读） ---------- */
+  function speakAuto(text, lang) {
+    if (!text) return;
+    st.lastSpoken = String(text);
+    st.lastLang = lang || cfg.primaryLang || "zh-CN";
+    Kit.speak(st.lastSpoken, st.lastLang, { essentialPrompt: true });
+  }
+
+  function speakUser(text, lang) {
+    if (!text) return;
+    st.lastSpoken = String(text);
+    st.lastLang = lang || cfg.primaryLang || "zh-CN";
+    Kit.speak(st.lastSpoken, st.lastLang, { userInitiated: true });
+  }
+
+  function buildRoleplayContext() {
+    if (!cfg || !st) return {};
+    var curGoal = cfg.goals[Math.min(st.goalsDone, cfg.goals.length - 1)] || null;
+    return {
+      template: "ai_roleplay_world",
+      scenario: cfg.scenario,
+      title: cfg.title,
+      age_range: cfg.ageRange,
+      language_mode: cfg.languageMode,
+      role_persona: {
+        name: cfg.persona.name,
+        role: cfg.persona.role,
+        mood: st.npcMood
+      },
+      mission_goal: curGoal ? curGoal.label : "已全部完成",
+      goals_done: st.goalsDone,
+      goals_total: cfg.goals.length,
+      npc_mood: st.npcMood,
+      npc_line: String(st.npcLine || "").slice(0, 60),
+      menu_items: cfg.menuItems.map(function (m) { return { id: m.id, name: m.name, price: m.price }; }),
+      tray_items: st.tray.map(function (t) { return { id: t.id, name: t.name, qty: t.qty }; }),
+      bill: {
+        visible: !!st.billVisible,
+        total: st.billTotal,
+        customer_paid: st.customerPaid,
+        target_change: st.targetChange,
+        coins_given: st.coinsGiven,
+        settled: !!st.billSettled
+      },
+      artifacts_unlocked: Object.keys(st.unlockedArtifacts).filter(function (k) { return st.unlockedArtifacts[k]; }),
+      lifeline_open: !!st.lifelineOpen,
+      lifeline_cards: st.lifelines.slice(0, 4).map(function (l) { return { id: l.id, text: l.text }; }),
+      finished: !!finished,
+      supported_actions: [
+        "serve_item", "show_bill", "give_coins", "show_artifact",
+        "show_lifeline", "npc_mood", "advance_goal", "complete_mission",
+        "ai_comment", "show_hint", "read_aloud", "reset"
+      ]
+    };
+  }
+
+  function installContextHook() {
+    if (_contextWrapped) return;
+    _contextWrapped = true;
+    var rawEmit = Kit.emit;
+    Kit.emit = function (name, data) {
+      if (name === "stage.actions_sync" && data && typeof data === "object" && cfg && st) {
+        data = Object.assign({}, data, {
+          context: Object.assign({}, data.context || {}, buildRoleplayContext())
+        });
+      } else if (name === "stage.interact_result" && data && typeof data === "object" && cfg && st) {
+        data = Object.assign({}, data, {
+          stage_context: Object.assign({}, data.stage_context || {}, buildRoleplayContext())
+        });
+      }
+      return rawEmit.call(Kit, name, data);
+    };
+  }
+
+  function syncState(note) {
+    var ctx = buildRoleplayContext();
+    var lite = {
+      template: "ai_roleplay_world",
+      scenario: cfg.scenario,
+      title: cfg.title,
+      prompt: ctx.mission_goal,
+      goals_done: st.goalsDone,
+      goals_total: cfg.goals.length,
+      npc_mood: st.npcMood,
+      finished: !!finished,
+      note: note || ""
+    };
+    try {
+      window.parent.postMessage({
+        type: "kids-island:game_progress",
+        protocol: "kids-island-game",
+        version: 1,
+        data: {
+          game_name: cfg.title,
+          step: st.goalsDone,
+          total_steps: cfg.goals.length,
+          correct_count: st.goalsDone
+        }
+      }, "*");
+    } catch (e) {}
+    Kit.emit("stage.state", lite);
+    if (Kit.VoiceActions && typeof Kit.VoiceActions.syncNow === "function") {
+      Kit.VoiceActions.syncNow(true);
+    }
+  }
+
+  function setNpcBubble(mainText, subText, mood, speakText, lang, isUserTap) {
+    if (mood) st.npcMood = mood;
+    if (mainText) st.npcLine = String(mainText);
+    if (subText !== undefined) st.npcSub = String(subText || "");
+    renderTheater();
+    var npcHit = Kit.$("rp-npc-hit");
+    if (npcHit) Kit.restart(npcHit, "pop");
+    var toSpeak = speakText || (st.npcSub && cfg.languageMode === "bilingual_en" ? (st.npcLine + " " + st.npcSub) : st.npcLine);
+    Kit.say(st.npcSub || st.npcLine, { text: st.npcSub || st.npcLine, speak: false });
+    if (toSpeak) {
+      if (isUserTap) speakUser(toSpeak, lang || cfg.primaryLang);
+      else speakAuto(toSpeak, lang || cfg.primaryLang);
+    }
+  }
+
+  function recalcBillTotal() {
+    var sum = 0;
+    st.tray.forEach(function (t) { sum += (t.price || 0) * (t.qty || 1); });
+    st.billTotal = sum;
+  }
+
+  function advanceGoal(stepOpt, customGoalText, customSay, lang, isUserTap) {
+    if (finished) return;
+    var target = typeof stepOpt === "number" && isFinite(stepOpt) ? Math.max(st.goalsDone, Math.min(cfg.goals.length, stepOpt)) : Math.min(cfg.goals.length, st.goalsDone + 1);
+    if (customGoalText && target - 1 < cfg.goals.length && target >= 1) {
+      cfg.goals[Math.min(target, cfg.goals.length - 1)].label = String(customGoalText).slice(0, 48);
+    }
+    st.goalsDone = target;
+    Kit.sfx.step(Math.max(1, st.goalsDone));
+    Kit.bobo("happy", 650);
+    renderBar();
+    renderFooter();
+    if (customSay) {
+      setNpcBubble(customSay, "", "happy", customSay, lang, isUserTap);
+    }
+    syncState("advance_goal:" + st.goalsDone);
+  }
+
+  function serveItem(opts, isUserTap) {
+    if (finished) return;
+    run.touch();
+    opts = opts || {};
+    var itemId = String(opts.item_id || opts.id || "").trim();
+    var found = cfg.menuItems.find(function (m) { return m.id === itemId; });
+    var qty = Kit.int(opts.qty, 1, 1, 9);
+    var name = Kit.str(opts.name, found ? found.name : (itemId || "魔法美食"), 24);
+    var en = Kit.str(opts.en, found ? found.en : "", 36);
+    var icon = Kit.str(opts.icon, found ? found.icon : "sparkle", 28);
+    var price = opts.price !== undefined ? Kit.int(opts.price, 2, 0, 99) : (found ? found.price : 2);
+    var existing = st.tray.find(function (t) { return t.id === (itemId || name); });
+    if (existing) existing.qty += qty;
+    else st.tray.push({ id: itemId || name, name: name, en: en, icon: icon, price: price, qty: qty });
+    recalcBillTotal();
+    if (st.tray.length >= 2 || cfg.scenario === "market") st.billVisible = true;
+    Kit.sfx.pop();
+    if (st.goalsDone < Math.min(2, cfg.goals.length)) st.goalsDone = Math.min(2, st.tray.length);
+    renderAll();
+    var replyMain = opts.say || (found && found.npcReply) || ("叮咚！" + qty + " 份" + name + "端上托盘啦！");
+    var replySub = opts.sub !== undefined ? opts.sub : (found && found.npcReplySub) || ("托盘小计 " + st.billTotal + " " + cfg.currencyUnit + "，点托盘物件还能再听发音哦！");
+    var speakTxt = opts.speak || (found && found.speakLang === "en-US" && isUserTap
+      ? (found.speak + " " + (found.npcReplySub || replyMain))
+      : (replyMain + (replySub && replySub !== replyMain ? " " + replySub : "")));
+    setNpcBubble(replyMain, replySub, "excited", speakTxt, opts.lang || cfg.primaryLang, isUserTap);
+    syncState("serve_item:" + (itemId || name));
+  }
+
+  function showBill(opts, isUserTap) {
+    if (finished) return;
+    opts = opts || {};
+    st.billVisible = true;
+    if (Array.isArray(opts.items) && opts.items.length) {
+      st.tray = opts.items.slice(0, 8).map(function (it, i) {
+        return {
+          id: Kit.str(it.id, "b-" + i, 28),
+          name: Kit.str(it.name, "商品" + (i + 1), 24),
+          en: Kit.str(it.en, "", 32),
+          icon: Kit.str(it.icon, "sparkle", 28),
+          price: Kit.int(it.price, 2, 0, 99),
+          qty: Kit.int(it.qty, 1, 1, 9)
+        };
+      });
+    }
+    if (opts.total !== undefined) st.billTotal = Kit.int(opts.total, st.billTotal, 0, 200);
+    else recalcBillTotal();
+    if (opts.customer_paid !== undefined) st.customerPaid = Kit.int(opts.customer_paid, st.customerPaid, 0, 200);
+    if (opts.target_change !== undefined) st.targetChange = Kit.int(opts.target_change, st.targetChange, 0, 100);
+    else if (st.customerPaid > st.billTotal) st.targetChange = st.customerPaid - st.billTotal;
+    Kit.sfx.ok();
+    renderAll();
+    var msg = opts.say || ("魔法小票打印好啦！一共 " + st.billTotal + " " + cfg.currencyUnit + (st.targetChange > 0 ? ("，收 " + st.customerPaid + "，需要找零 " + st.targetChange + " " + cfg.currencyUnit + "！") : "！"));
+    setNpcBubble(msg, "听一听账单金额，完成最后一步吧！", "happy", msg, opts.lang || cfg.primaryLang, isUserTap);
+    syncState("show_bill:" + st.billTotal);
+  }
+
+  function giveCoins(opts, isUserTap) {
+    if (finished) return;
+    run.touch();
+    opts = opts || {};
+    st.billVisible = true;
+    if (opts.reset) {
+      st.coinsGiven = 0;
+      st.billSettled = false;
+      Kit.sfx.tap();
+      renderAll();
+      var resetMsg = opts.say || "金币清空啦，我们重新数一数金币吧！";
+      setNpcBubble(resetMsg, "点击 1、2、5 金币重新凑找零", "gentle", resetMsg, "zh-CN", isUserTap);
+      syncState("give_coins:reset");
+      return;
+    }
+    var add = Kit.int(opts.amount !== undefined ? opts.amount : opts.coin, 1, 1, 50);
+    st.coinsGiven += add;
+    var target = st.targetChange > 0 ? st.targetChange : (cfg.billChallenge ? cfg.billChallenge.targetAmount : Math.max(1, st.billTotal));
+    Kit.sfx.step(Math.min(8, st.coinsGiven));
+    var msg = "", sub = "", mood = "happy";
+    if (st.coinsGiven === target) {
+      st.billSettled = true;
+      st.goalsDone = cfg.goals.length;
+      Kit.sfx.ok();
+      Kit.confetti(24);
+      msg = opts.say || ("叮咚！刚好 " + target + " " + cfg.currencyUnit + "，找零分毫不差！点「领星星」收下奖励吧！");
+      sub = "收银找零大成功！";
+      mood = "proud";
+    } else if (st.coinsGiven < target) {
+      msg = opts.say || ("放了 " + add + " " + cfg.currencyUnit + "，现在一共 " + st.coinsGiven + " " + cfg.currencyUnit + "，还差 " + (target - st.coinsGiven) + " " + cfg.currencyUnit + "哦！");
+      sub = "再点金币凑齐 " + target + " " + cfg.currencyUnit + "吧！";
+    } else {
+      Kit.sfx.soft();
+      msg = opts.say || ("放了 " + st.coinsGiven + " " + cfg.currencyUnit + "，比 " + target + " 多了 " + (st.coinsGiven - target) + " " + cfg.currencyUnit + "，点「重数」再试一次吧！");
+      sub = "多了一点点，点「清零重数」刚刚好！";
+      mood = "thinking";
+    }
+    renderAll();
+    setNpcBubble(msg, sub, mood, msg, "zh-CN", isUserTap);
+    syncState("give_coins:" + st.coinsGiven);
+  }
+
+  function showArtifact(opts, isUserTap) {
+    if (finished) return;
+    run.touch();
+    opts = opts || {};
+    var aid = String(opts.artifact_id || opts.id || "").trim();
+    var art = st.artifacts.find(function (x) { return x.id === aid; });
+    if (!art) {
+      art = {
+        id: aid || ("art-ai-" + (st.artifacts.length + 1)),
+        title: Kit.str(opts.title, "闪亮时空明信片", 28),
+        badge: Kit.str(opts.badge, "AI 惊喜发现", 24),
+        sub: Kit.str(opts.sub, "", 48),
+        icon: Kit.str(opts.icon, "sparkle", 28),
+        fact: Kit.str(opts.fact || opts.say, "太神奇啦，解锁了一张全新的时空明信片！", 140),
+        speak: Kit.str(opts.speak || opts.say || opts.fact, "解锁一张全新的时空明信片！", 180)
+      };
+      st.artifacts.push(art);
+    }
+    var wasNew = !st.unlockedArtifacts[art.id];
+    st.unlockedArtifacts[art.id] = true;
+    st.activeArtifactId = art.id;
+    var count = Object.keys(st.unlockedArtifacts).filter(function (k) { return st.unlockedArtifacts[k]; }).length;
+    if (wasNew) st.goalsDone = Math.min(cfg.goals.length, Math.max(st.goalsDone + 1, count));
+    Kit.sfx.ok();
+    Kit.confetti(16);
+    renderAll();
+    var sayText = opts.say || art.speak || (art.title + "：" + art.fact);
+    setNpcBubble("解锁「" + art.title + "」：" + art.fact, art.sub || ("已收集 " + count + "/" + st.artifacts.length + " 张明信片"), "excited", sayText, opts.lang || "zh-CN", isUserTap);
+    syncState("show_artifact:" + art.id);
+  }
+
+  function showLifeline(opts, isUserTap) {
+    opts = opts || {};
+    var open = opts.open !== undefined ? !!opts.open : !st.lifelineOpen;
+    if (Array.isArray(opts.cards) && opts.cards.length) {
+      st.lifelines = opts.cards.slice(0, 6).map(function (c, i) {
+        return {
+          id: Kit.str(c.id, "ll-ai-" + i, 28),
+          text: Kit.str(c.text || c.label, "开口试试看", 56),
+          sub: Kit.str(c.sub || c.cn, "", 56),
+          icon: Kit.str(c.icon, "sparkle", 28),
+          speak: Kit.str(c.speak || c.text || c.label, "", 140),
+          speakLang: c.speak_lang === "en-US" || c.lang === "en-US" ? "en-US" : (cfg.languageMode === "bilingual_en" ? "en-US" : "zh-CN"),
+          applyReplyId: Kit.str(c.apply_reply_id, "", 28)
+        };
+      });
+    }
+    st.lifelineOpen = open;
+    Kit.sfx.tap();
+    renderLifeline();
+    if (open) {
+      var msg = opts.say || "卡壳没关系，语音救生圈来帮你！点下面任意一张大图标卡片，听我读给你听，就能直接说出这句话哦！";
+      if (isUserTap) speakUser(msg, "zh-CN");
+      else speakAuto(msg, "zh-CN");
+      Kit.say(msg, { text: msg, speak: false });
+    }
+    syncState("show_lifeline:" + (open ? "open" : "close"));
+  }
+
+  function completeMission(opts, isUserTap) {
+    if (finished) return;
+    opts = opts || {};
+    finished = true;
+    st.goalsDone = cfg.goals.length;
+    st.lifelineOpen = false;
+    Kit.sfx.ok();
+    Kit.confetti(40);
+    renderBar();
+    renderLifeline();
+    renderFooter();
+    var summary = opts.summary || opts.say || cfg.completeSay;
+    var ov = Kit.h("div", { class: "rp-done", testid: "roleplay-complete" }, [
+      Kit.h("div", { class: "rp-item-ico", style: "width:60px;height:60px", html: iconSvg("sparkle") }),
+      Kit.h("h2", { text: "跨时空大冒险通关啦！" }),
+      Kit.h("p", { text: summary }),
+      Kit.h("div", { class: "rp-done-btns" }, [
+        Kit.h("button", { type: "button", class: "rp-tbtn warm", testid: "rp-done-hear", html: iconSvg("speaker") + "<span>再听表扬</span>" }),
+        Kit.h("button", { type: "button", class: "rp-fin-btn", testid: "rp-replay", text: "再玩一次" })
+      ])
+    ]);
+    ov.querySelector('[data-testid="rp-done-hear"]').addEventListener("click", function () {
+      Kit.sfx.tap();
+      speakUser(summary, "zh-CN");
+    });
+    ov.querySelector('[data-testid="rp-replay"]').addEventListener("click", function () {
+      Kit.sfx.pop();
+      init(argsRaw || {});
+    });
+    var shell = Kit.$("rp-shell");
+    if (shell) shell.appendChild(ov);
+    Kit.say(summary, { text: summary, speak: false });
+    if (isUserTap) speakUser(summary, opts.lang || "zh-CN");
+    else speakAuto(summary, opts.lang || "zh-CN");
+    run.right();
+    run.finish({
+      template: "ai_roleplay_world",
+      scenario: cfg.scenario,
+      title: cfg.title,
+      goals_done: st.goalsDone,
+      tray_count: st.tray.length,
+      artifacts_count: Object.keys(st.unlockedArtifacts).length
+    });
+    syncState("complete_mission");
+  }
+
+  function triggerReply(reply, isUserTap) {
+    if (!reply || finished) return;
+    run.touch();
+    st.usedReplies[reply.id] = true;
+    var act = String(reply.action || "");
+    var parts = act.split(":");
+    var kind = parts[0], val = parts[1] || reply.targetId || "";
+
+    if (kind === "serve" && val) {
+      serveItem({
+        item_id: val,
+        say: reply.npcReply || undefined,
+        sub: reply.npcReplySub || undefined,
+        speak: (reply.speakLang === "en-US" ? (reply.speak + " ") : "") + (reply.npcSpeak || reply.npcReply || ""),
+        lang: reply.npcLang || cfg.primaryLang
+      }, isUserTap);
+      return;
+    }
+    if (kind === "give_change") {
+      var amt = Kit.int(val, st.targetChange || 5, 1, 50);
+      st.coinsGiven = 0;
+      giveCoins({ amount: amt, say: reply.npcSpeak || reply.npcReply }, isUserTap);
+      return;
+    }
+    if (kind === "artifact" && val) {
+      showArtifact({ artifact_id: val, say: reply.npcSpeak || undefined }, isUserTap);
+      return;
+    }
+    if (kind === "checkout") {
+      st.billVisible = true;
+      st.billSettled = true;
+      st.goalsDone = cfg.goals.length;
+      renderAll();
+      setNpcBubble(
+        reply.npcReply || "You are welcome! What a star!",
+        reply.npcReplySub || "结账完成啦，点「领星星」收下大奖励吧！",
+        "proud",
+        (reply.speakLang === "en-US" ? (reply.speak + " ") : "") + (reply.npcSpeak || reply.npcReply || "太棒啦，点领星星吧！"),
+        reply.npcLang || "zh-CN",
+        isUserTap
+      );
+      Kit.sfx.ok();
+      Kit.confetti(22);
+      syncState("checkout");
+      return;
+    }
+    advanceGoal(undefined, "", reply.npcSpeak || reply.npcReply || reply.speak, reply.npcLang || cfg.primaryLang, isUserTap);
+  }
+
+  function handleVoiceTranscript(transcript) {
+    var t = String(transcript || "").trim().toLowerCase();
+    if (!t || finished) return;
+    if (/不会|救生圈|帮帮我|怎么说|提示/.test(t)) {
+      showLifeline({ open: true }, false);
+      return;
+    }
+    if (/再听|重读|听一遍/.test(t)) {
+      speakAuto(st.lastSpoken || cfg.introSpeak, st.lastLang || cfg.primaryLang);
+      return;
+    }
+    for (var i = 0; i < cfg.quickReplies.length; i++) {
+      var r = cfg.quickReplies[i];
+      if (r.keywords && r.keywords.some(function (kw) { return kw && t.indexOf(kw) >= 0; })) {
+        triggerReply(r, false);
+        return;
+      }
+    }
+    for (var j = 0; j < cfg.menuItems.length; j++) {
+      var m = cfg.menuItems[j];
+      if ((m.name && t.indexOf(m.name.toLowerCase()) >= 0) || (m.en && t.indexOf(m.en.toLowerCase()) >= 0)) {
+        serveItem({ item_id: m.id }, false);
+        return;
+      }
+    }
+    for (var k = 0; k < st.artifacts.length; k++) {
+      var ar = st.artifacts[k];
+      if (ar.title && t.indexOf(ar.title.toLowerCase()) >= 0) {
+        showArtifact({ artifact_id: ar.id }, false);
+        return;
+      }
+    }
+    if (/领星星|完成|通关|好了/.test(t) && st.goalsDone >= cfg.goals.length) {
+      completeMission({}, false);
+    }
+  }
+
+  /* ---------- 视图渲染 ---------- */
+  function renderBar() {
+    var goalBtn = Kit.$("rp-goal-btn");
+    if (goalBtn) {
+      var curIdx = Math.min(st.goalsDone, cfg.goals.length - 1);
+      var curGoal = cfg.goals[curIdx];
+      var dots = cfg.goals.map(function (_, i) {
+        var cls = i < st.goalsDone ? "done" : (i === st.goalsDone ? "cur" : "");
+        return '<i class="' + cls + '"></i>';
+      }).join("");
+      var labelTxt = st.goalsDone >= cfg.goals.length
+        ? ("任务完成 " + st.goalsDone + "/" + cfg.goals.length + " · 点领星星！")
+        : ("任务 " + (curIdx + 1) + "/" + cfg.goals.length + "：" + curGoal.label);
+      goalBtn.innerHTML = iconSvg("speaker") + '<span class="rp-goal-dots">' + dots + '</span><span>' + labelTxt + '</span>';
+    }
+    var helperBtn = Kit.$("rp-toggle-helper");
+    if (helperBtn) {
+      helperBtn.classList.toggle("on", !!st.showHelper);
+      helperBtn.textContent = (st.showHelper ? "隐藏" : "显示") + cfg.helperLabel;
+    }
+    Kit.progress(cfg.goals.length, Math.min(st.goalsDone, cfg.goals.length));
+  }
+
+  function renderTheater() {
+    var th = Kit.$("rp-theater");
+    if (!th) return;
+    th.dataset.scenario = cfg.scenario;
+    th.dataset.mood = st.npcMood;
+    var svg = Kit.$("rp-scene-svg");
+    if (svg) {
+      svg.innerHTML = sceneBackdropSvg(cfg.scenario) +
+        '<g transform="translate(210,104)">' +
+          '<g id="rp-npc-hit" class="rp-npc-hit" data-testid="rp-npc-avatar">' +
+            npcSvg(cfg.persona.avatar, st.npcMood) +
+          '</g>' +
+        '</g>';
+      var hit = svg.querySelector("#rp-npc-hit");
+      if (hit) {
+        hit.addEventListener("click", function () {
+          Kit.sfx.tap();
+          Kit.restart(hit, "pop");
+          speakUser(st.npcSub && cfg.languageMode === "bilingual_en" ? (st.npcLine + " " + st.npcSub) : (st.npcLine || cfg.introSpeak), cfg.primaryLang);
+        });
+      }
+    }
+    var bMain = Kit.$("rp-bubble-main");
+    var bSub = Kit.$("rp-bubble-sub");
+    if (bMain) bMain.textContent = st.npcLine;
+    if (bSub) {
+      bSub.textContent = st.npcSub || "";
+      bSub.classList.toggle("hidden-sub", !st.showHelper || !st.npcSub);
+    }
+  }
+
+  function renderDesk() {
+    var desk = Kit.$("rp-desk");
+    if (!desk) return;
+    desk.innerHTML = "";
+
+    // 1) 菜单 / 商品货架（点哪读哪 + 上托盘）
+    if (cfg.menuItems.length) {
+      desk.appendChild(Kit.h("div", { class: "rp-sec-head" }, [
+        Kit.h("span", { text: cfg.scenario === "market" ? "星际货架（点图标读价签并摆货）" : "魔法菜单（点图标听发音并上菜）" })
+      ]));
+      var grid = Kit.h("div", { class: "rp-grid", testid: "rp-menu-grid" });
+      cfg.menuItems.forEach(function (item) {
+        var inTray = st.tray.some(function (t) { return t.id === item.id; });
+        var btn = Kit.h("button", {
+          type: "button",
+          class: "rp-item-btn" + (inTray ? " picked" : ""),
+          testid: "rp-item-" + item.id,
+          "data-voice-role": "option"
+        }, [
+          Kit.h("span", { class: "rp-item-ico", html: iconSvg(item.icon) }),
+          Kit.h("span", { class: "rp-item-txt" }, [
+            Kit.h("span", { class: "rp-item-name", text: item.en ? (item.en + " · " + item.name) : item.name }),
+            Kit.h("span", { class: "rp-item-sub", text: item.sub || (item.price + " " + cfg.currencyUnit) })
+          ])
+        ]);
+        btn.addEventListener("click", function () {
+          serveItem({ item_id: item.id }, true);
+        });
+        grid.appendChild(btn);
+      });
+      desk.appendChild(grid);
+    }
+
+    // 2) 可视化互动托盘（端上来的食物/商品，点击托盘物件也能点读！）
+    if (cfg.menuItems.length || st.tray.length) {
+      var trayBox = Kit.h("div", { class: "rp-tray", testid: "rp-tray" });
+      trayBox.appendChild(Kit.h("div", { class: "rp-sec-head" }, [
+        Kit.h("span", { text: "互动托盘（已端上 " + st.tray.reduce(function (s, t) { return s + t.qty; }, 0) + " 件）" }),
+        Kit.h("span", { testid: "rp-tray-total", text: "合计 " + st.billTotal + " " + cfg.currencyUnit })
+      ]));
+      var trayList = Kit.h("div", { class: "rp-tray-items" });
+      if (!st.tray.length) {
+        trayList.appendChild(Kit.h("span", { class: "rp-tray-empty", text: "托盘还是空的，点上面大图标或大声告诉伙伴吧！" }));
+      } else {
+        st.tray.forEach(function (t) {
+          var pill = Kit.h("button", {
+            type: "button",
+            class: "rp-tray-pill",
+            testid: "rp-tray-item-" + t.id,
+            html: iconSvg(t.icon) + '<span>' + (t.en || t.name) + ' ×' + t.qty + '</span>'
+          });
+          pill.addEventListener("click", function () {
+            Kit.sfx.tap();
+            speakUser((t.en ? (t.en + ", ") : "") + t.qty + " 份" + t.name + "，单价 " + t.price + " " + cfg.currencyUnit, t.en ? "en-US" : "zh-CN");
+          });
+          trayList.appendChild(pill);
+        });
+      }
+      trayBox.appendChild(trayList);
+      desk.appendChild(trayBox);
+    }
+
+    // 3) 魔法账单与硬币找零台
+    if (st.billVisible || cfg.billChallenge) {
+      var billBox = Kit.h("div", { class: "rp-bill", testid: "rp-bill-box" });
+      var targetAmt = st.targetChange > 0 ? st.targetChange : (cfg.billChallenge ? cfg.billChallenge.targetAmount : st.billTotal);
+      var hasChangeTask = !!(cfg.billChallenge || st.targetChange > 0);
+      var billLine = hasChangeTask
+        ? ("收 " + st.customerPaid + " " + cfg.currencyUnit + " · 应付 " + (st.billTotal || Math.max(0, st.customerPaid - targetAmt)) + " · 找零目标 " + targetAmt + "（已放 " + st.coinsGiven + "）")
+        : ("魔法小票：共 " + st.billTotal + " " + cfg.currencyUnit + (st.billSettled ? " · 已礼貌结账" : ""));
+      billBox.appendChild(Kit.h("div", { class: "rp-bill-row" }, [
+        Kit.h("span", { testid: "rp-bill-summary", text: billLine })
+      ]));
+      if (cfg.billChallenge || st.targetChange > 0) {
+        var coinsRow = Kit.h("div", { class: "rp-coins-row", testid: "rp-coins-row" });
+        var coinVals = (cfg.billChallenge && cfg.billChallenge.coins) ? cfg.billChallenge.coins : [1, 2, 5];
+        coinVals.forEach(function (val) {
+          var cb = Kit.h("button", {
+            type: "button",
+            class: "rp-coin-btn",
+            testid: "rp-coin-" + val,
+            "data-voice-role": "option",
+            text: "+" + val + cfg.currencyUnit
+          });
+          cb.addEventListener("click", function () { giveCoins({ amount: val }, true); });
+          coinsRow.appendChild(cb);
+        });
+        var clr = Kit.h("button", { type: "button", class: "rp-coin-reset", testid: "rp-coin-reset", text: "清零重数" });
+        clr.addEventListener("click", function () { giveCoins({ reset: true }, true); });
+        coinsRow.appendChild(clr);
+        billBox.appendChild(coinsRow);
+      }
+      desk.appendChild(billBox);
+    }
+
+    // 4) 时空文物 / 恐龙化石明信片台（点哪读哪 + 语音科普）
+    if (st.artifacts.length) {
+      var unlockedNum = Object.keys(st.unlockedArtifacts).filter(function (k) { return st.unlockedArtifacts[k]; }).length;
+      desk.appendChild(Kit.h("div", { class: "rp-sec-head" }, [
+        Kit.h("span", { text: cfg.scenario === "tang" ? "盛唐文物明信片（点卡片听故事）" : "白垩纪化石明信片（点卡片听科普）" }),
+        Kit.h("span", { testid: "rp-artifact-count", text: "已集齐 " + unlockedNum + "/" + st.artifacts.length })
+      ]));
+      var artList = Kit.h("div", { class: "rp-art-list", testid: "rp-artifact-list" });
+      st.artifacts.forEach(function (ar) {
+        var unlocked = !!st.unlockedArtifacts[ar.id];
+        var card = Kit.h("button", {
+          type: "button",
+          class: "rp-art-card" + (unlocked ? " unlocked" : ""),
+          testid: "rp-artifact-" + ar.id,
+          "data-voice-role": "option"
+        }, [
+          Kit.h("span", { class: "rp-item-ico", html: iconSvg(ar.icon) }),
+          Kit.h("span", { class: "rp-item-txt" }, [
+            Kit.h("span", { class: "rp-item-name", html: ar.title + '<span class="rp-art-badge">' + (unlocked ? "已点亮" : ar.badge) + '</span>' }),
+            Kit.h("span", { class: "rp-item-sub", text: unlocked ? ar.fact : (ar.sub || "点我解锁并听语音故事") })
+          ])
+        ]);
+        card.addEventListener("click", function () { showArtifact({ artifact_id: ar.id }, true); });
+        artList.appendChild(card);
+      });
+      desk.appendChild(artList);
+    }
+  }
+
+  function renderLifeline() {
+    var drawer = Kit.$("rp-lifeline-drawer");
+    if (!drawer) return;
+    drawer.classList.toggle("open", !!st.lifelineOpen);
+    var grid = Kit.$("rp-ll-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    st.lifelines.forEach(function (ll, idx) {
+      var card = Kit.h("button", {
+        type: "button",
+        class: "rp-ll-card",
+        testid: "rp-ll-card-" + idx,
+        "data-voice-role": "option"
+      }, [
+        Kit.h("span", { class: "rp-item-ico", html: iconSvg(ll.icon) }),
+        Kit.h("span", { class: "rp-item-txt" }, [
+          Kit.h("span", { class: "rp-item-name", text: ll.text }),
+          Kit.h("span", { class: "rp-item-sub", text: ll.sub || "点我听发音并大声跟说" })
+        ])
+      ]);
+      card.addEventListener("click", function () {
+        Kit.sfx.pop();
+        speakUser(ll.speak || ll.text, ll.speakLang || cfg.primaryLang);
+        if (ll.applyReplyId) {
+          var targetReply = cfg.quickReplies.find(function (r) { return r.id === ll.applyReplyId; });
+          if (targetReply) {
+            st.lifelineOpen = false;
+            renderLifeline();
+            triggerReply(targetReply, true);
+          }
+        }
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  function renderFooter() {
+    var repliesEl = Kit.$("rp-replies");
+    if (repliesEl) {
+      repliesEl.innerHTML = "";
+      cfg.quickReplies.forEach(function (r, idx) {
+        var btn = Kit.h("button", {
+          type: "button",
+          class: "rp-reply-btn" + (st.usedReplies[r.id] ? " used" : ""),
+          testid: "rp-reply-" + idx,
+          "data-voice-role": "option"
+        }, [
+          Kit.h("span", { class: "rp-r-ico", html: iconSvg(r.icon) }),
+          Kit.h("span", { class: "rp-r-lbl" }, [
+            Kit.h("span", { class: "rp-r-main", text: r.label }),
+            st.showHelper && r.sub ? Kit.h("span", { class: "rp-r-sub", text: r.sub }) : null
+          ])
+        ]);
+        btn.addEventListener("click", function () { triggerReply(r, true); });
+        repliesEl.appendChild(btn);
+      });
+    }
+    var finBtn = Kit.$("rp-finish");
+    if (finBtn) {
+      finBtn.disabled = st.goalsDone < cfg.goals.length || finished;
+    }
+  }
+
+  function renderAll() {
+    renderBar();
+    renderTheater();
+    renderDesk();
+    renderLifeline();
+    renderFooter();
+  }
+
+  /* ---------- 初始化与 StageBridge ---------- */
+  function init(a) {
+    argsRaw = a;
+    installContextHook();
+    if (run) run.dispose();
+    cfg = normalize(a);
+    finished = false;
+    st = {
+      npcMood: cfg.persona.mood || "happy",
+      npcLine: cfg.persona.greeting,
+      npcSub: cfg.persona.greetingSub || "",
+      showHelper: true,
+      goalsDone: 0,
+      tray: [],
+      billVisible: !!(cfg.billChallenge && cfg.billChallenge.enabled),
+      billTotal: 0,
+      customerPaid: cfg.billChallenge ? cfg.billChallenge.customerPaid : 0,
+      targetChange: cfg.billChallenge ? cfg.billChallenge.targetAmount : 0,
+      coinsGiven: 0,
+      billSettled: false,
+      artifacts: cfg.artifacts.slice(),
+      unlockedArtifacts: {},
+      activeArtifactId: "",
+      lifelineOpen: false,
+      lifelines: cfg.lifelines.slice(),
+      usedReplies: {},
+      lastSpoken: cfg.introSpeak,
+      lastLang: cfg.primaryLang
+    };
+
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    Kit.$("badge-text").textContent = cfg.title;
+    run = new Kit.Run("ai_roleplay_world", { idleSec: cfg.idleSec });
+
+    main.innerHTML = "";
+    var shell = Kit.h("div", { class: "rp-shell", id: "rp-shell", testid: "roleplay-shell" });
+
+    // 顶部任务与全语音重读控制栏
+    var goalBtn = Kit.h("button", { type: "button", class: "rp-goal-btn", id: "rp-goal-btn", testid: "rp-goal-btn", "data-voice-role": "tool" });
+    goalBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      var g = cfg.goals[Math.min(st.goalsDone, cfg.goals.length - 1)];
+      speakUser(g ? g.speak : cfg.completeSay, "zh-CN");
+    });
+
+    var replayBtn = Kit.h("button", {
+      type: "button",
+      class: "rp-tbtn warm",
+      id: "rp-replay-voice",
+      testid: "rp-replay-voice",
+      "data-voice-role": "tool",
+      html: iconSvg("speaker") + '<span>再听一遍</span>'
+    });
+    replayBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      var g = cfg.goals[Math.min(st.goalsDone, cfg.goals.length - 1)];
+      var full = (st.npcLine || cfg.introSpeak) + (st.npcSub && st.npcSub !== st.npcLine ? (" " + st.npcSub) : "") + (g && st.goalsDone < cfg.goals.length ? (" " + g.speak) : "");
+      speakUser(full, cfg.primaryLang);
+    });
+
+    var helperBtn = Kit.h("button", {
+      type: "button",
+      class: "rp-tbtn soft on",
+      id: "rp-toggle-helper",
+      testid: "rp-toggle-helper",
+      "data-voice-role": "tool",
+      text: "隐藏" + cfg.helperLabel
+    });
+    helperBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      st.showHelper = !st.showHelper;
+      renderBar();
+      renderTheater();
+      renderFooter();
+      syncState("toggle_helper");
+    });
+
+    var topBar = Kit.h("div", { class: "rp-bar" }, [
+      goalBtn,
+      Kit.h("div", { class: "rp-bar-tools" }, [replayBtn, helperBtn])
+    ]);
+
+    // 左侧绘本情境剧场
+    var theater = Kit.h("div", { class: "rp-theater", id: "rp-theater", testid: "rp-theater" });
+    var sceneWrap = Kit.h("div", { class: "rp-scene-wrap" });
+    sceneWrap.innerHTML =
+      '<div class="rp-npc-tag" data-testid="rp-npc-tag">' + cfg.persona.name + '</div>' +
+      '<div class="rp-vc-wrap" id="rp-vc-slot"></div>' +
+      '<svg class="rp-scene-svg" id="rp-scene-svg" viewBox="0 0 420 220" preserveAspectRatio="xMidYMid slice"></svg>';
+    sceneWrap.querySelector("#rp-vc-slot").appendChild(
+      Kit.VoiceCall.mountCue({ label: "开口对话", hint: "直接大声和" + cfg.persona.name + "聊天吧！", testid: "roleplay-voice-cue" })
+    );
+
+    var bubble = Kit.h("button", { type: "button", class: "rp-bubble", id: "rp-bubble", testid: "rp-npc-bubble", "data-voice-role": "tool" }, [
+      Kit.h("span", { class: "rp-bubble-main", id: "rp-bubble-main" }),
+      Kit.h("span", { class: "rp-bubble-sub", id: "rp-bubble-sub" })
+    ]);
+    bubble.addEventListener("click", function () {
+      Kit.sfx.tap();
+      var txt = (st.npcLine || "") + (st.npcSub && st.npcSub !== st.npcLine ? (" " + st.npcSub) : "");
+      speakUser(txt, cfg.primaryLang);
+    });
+    theater.appendChild(sceneWrap);
+    theater.appendChild(bubble);
+
+    // 右侧可视化互动工作台（菜单/托盘/账单找零/文物化石）
+    var desk = Kit.h("div", { class: "rp-desk", id: "rp-desk", testid: "rp-desk" });
+    var body = Kit.h("div", { class: "rp-body" }, [theater, desk]);
+
+    // 底部场景短语卡 + 一键救生圈 + 通关领星星
+    var replies = Kit.h("div", { class: "rp-replies", id: "rp-replies", testid: "rp-replies" });
+    var lifeBtn = Kit.h("button", {
+      type: "button",
+      class: "rp-life-btn",
+      id: "rp-lifeline-btn",
+      testid: "rp-lifeline-btn",
+      "data-voice-role": "tool",
+      html: iconSvg("lifeline") + '<span>语音救生圈</span>'
+    });
+    lifeBtn.addEventListener("click", function () { showLifeline({ open: !st.lifelineOpen }, true); });
+
+    var finBtn = Kit.h("button", {
+      type: "button",
+      class: "rp-fin-btn",
+      id: "rp-finish",
+      testid: "rp-finish",
+      "data-voice-role": "primary",
+      text: "领星星",
+      disabled: true
+    });
+    finBtn.addEventListener("click", function () { completeMission({}, true); });
+
+    var foot = Kit.h("div", { class: "rp-foot" }, [
+      replies,
+      Kit.h("div", { class: "rp-foot-actions" }, [lifeBtn, finBtn])
+    ]);
+
+    // 语音救生圈抽屉浮层
+    var llClose = Kit.h("button", { type: "button", class: "rp-ll-close", testid: "rp-ll-close", text: "收起" });
+    llClose.addEventListener("click", function () { showLifeline({ open: false }, true); });
+    var llDrawer = Kit.h("div", { class: "rp-lifeline-drawer", id: "rp-lifeline-drawer", testid: "rp-lifeline-drawer" }, [
+      Kit.h("div", { class: "rp-ll-head" }, [
+        Kit.h("span", { class: "rp-ll-title", text: "语音救生圈：点任意大图标，听标准发音并直接说出！" }),
+        llClose
+      ]),
+      Kit.h("div", { class: "rp-ll-grid", id: "rp-ll-grid" })
+    ]);
+
+    shell.appendChild(topBar);
+    shell.appendChild(body);
+    shell.appendChild(foot);
+    shell.appendChild(llDrawer);
+    main.appendChild(shell);
+
+    renderAll();
+    Kit.say(cfg.intro, { text: cfg.intro, speak: false });
+    speakAuto(cfg.introSpeak, cfg.primaryLang);
+    syncState("init");
+    Kit.VoiceCall.on("transcript", function (tr) { handleVoiceTranscript(tr && tr.transcript); });
+
+    window.RoleplayStage = {
+      getState: buildRoleplayContext
+    };
+
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "ai_roleplay_world", scenario: cfg.scenario, title: cfg.title });
+  }
+
+  function act(action, p) {
+    if (!cfg) return;
+    p = Kit.isObj(p) ? p : {};
+    if (action === "serve_item") serveItem(p, false);
+    else if (action === "show_bill") showBill(p, false);
+    else if (action === "give_coins") giveCoins(p, false);
+    else if (action === "show_artifact") showArtifact(p, false);
+    else if (action === "show_lifeline") showLifeline(p, false);
+    else if (action === "npc_mood") {
+      setNpcBubble(p.say || p.en || p.text || st.npcLine, p.cn || p.sub || st.npcSub, p.mood || "happy", p.speak || p.say || p.text, p.lang || cfg.primaryLang, false);
+      syncState("npc_mood:" + st.npcMood);
+    } else if (action === "advance_goal") {
+      advanceGoal(p.step, p.goal_text || p.label, p.say || p.text, p.lang || cfg.primaryLang, false);
+    } else if (action === "complete_mission") {
+      completeMission(p, false);
+    } else if (action === "ai_comment" && (p.text || p.say)) {
+      var msg = String(p.text || p.say).slice(0, 140);
+      setNpcBubble(msg, p.sub || "", p.mood || "happy", msg, p.lang || cfg.primaryLang, false);
+      syncState("ai_comment");
+    } else if (action === "show_hint") {
+      run.hint();
+      showLifeline({ open: true, say: p.say || p.text }, false);
+    } else if (action === "read_aloud") {
+      var g = cfg.goals[Math.min(st.goalsDone, cfg.goals.length - 1)];
+      var readTxt = p.text || ((st.npcLine || cfg.introSpeak) + (g ? (" " + g.speak) : ""));
+      if (p.userInitiated) speakUser(readTxt, p.lang || cfg.primaryLang);
+      else speakAuto(readTxt, p.lang || cfg.primaryLang);
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  Kit.chrome("跨时空情境对话屋");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

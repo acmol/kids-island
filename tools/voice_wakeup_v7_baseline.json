@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "goal": 1046,
+  "policy": "棘轮基线仅允许记录 #1046 落地时 origin/master 已存在的并发存量（由并行 Task 3070/#1043 与 Task 3071/#1040 及后续口语别名治理清零）；严禁任何新增违规或计数扩张，存量清零后自动标记 RETIRED DEBT 并可切 --strict-no-debt。",
+  "debts": {
+    "V27:site_json_navigate_stage_missing_param_descriptions": {
+      "owner_goal": 1043,
+      "max_count": 1,
+      "note": "site.json navigate_stage 的 query/template/lesson_id/kind 参数缺少 description，由 #1043 并行补齐"
+    },
+    "V27:nav_alias_missing:math_general": {
+      "owner_goal": 1043,
+      "max_count": 1,
+      "note": "backend/app/main.py query_template_aliases 缺少泛化词「数学」，导致 query='数学游戏' 404 或 query='数学' 误命中 science_lab"
+    },
+    "V27:nav_alias_missing:chinese_general": {
+      "owner_goal": 1043,
+      "max_count": 1,
+      "note": "backend/app/main.py query_template_aliases 缺少泛化词「语文」，导致 query='语文'/'语文游戏' 404"
+    },
+    "V28:site_agent_get_state_drops_interactive_actions": {
+      "owner_goal": 1043,
+      "max_count": 1,
+      "note": "supai-sdk-bridge.js api.create({getState}) 复用 200 字 Push 裁剪器导致首页 site_agent_get_state 丢失 interactive_actions，由 #1043 并行修复"
+    },
+    "V29:director_lesson_completed_ignores_awarded_taint_demo": {
+      "owner_goal": 1040,
+      "max_count": 1,
+      "note": "backend/app/director.py handle_signal('lesson.completed') 仅读理论 stars 忽略 stars_awarded/tainted_by_ai/play_mode，由 #1040 并行修复"
+    },
+    "V29:mock_provider_lesson_completed_ignores_stars_awarded": {
+      "owner_goal": 1040,
+      "max_count": 1,
+      "note": "backend/app/ai.py MockProvider.on_signal('lesson.completed') 仅读理论 stars 忽略 stars_awarded，由 #1040 并行修复"
+    }
+  }
+}

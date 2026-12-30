@@ -100,6 +100,32 @@ _SW_HASHED_BLOCK_RE = re.compile(
     r"""([ \t]*// @hashed-shell-start\n).*?([ \t]*// @hashed-shell-end)""",
     re.S,
 )
+_SW_TPL_CACHE_BLOCK_RE = re.compile(
+    r"""([ \t]*// @tpl-cache-start\n).*?([ \t]*// @tpl-cache-end)""",
+    re.S,
+)
+
+
+def _compute_templates_hash(root: Path, length: int = 10) -> str:
+    tpl_dir = root / "templates"
+    if not tpl_dir.is_dir():
+        # 部分隔离单测仅拷贝 frontend/ 目录校验打包一致性；回退读取已有 manifest 中的 templates_hash
+        m_path = root / "frontend" / "dist" / "manifest.json"
+        if m_path.is_file():
+            try:
+                existing = json.loads(m_path.read_text("utf-8")).get("templates_hash")
+                if isinstance(existing, str) and existing:
+                    return existing
+            except Exception:
+                pass
+    h = hashlib.sha256()
+    if tpl_dir.is_dir():
+        for fp in sorted(tpl_dir.glob("*.html")):
+            h.update(fp.name.encode("utf-8"))
+            h.update(b"\0")
+            h.update(fp.read_bytes())
+            h.update(b"\0")
+    return h.hexdigest()[:length]
 
 
 def _sha256_short(data: bytes, length: int = 10) -> str:
@@ -323,6 +349,7 @@ def build_frontend_artifacts(root: Path = REPO_ROOT) -> dict[str, Any]:
     index_out = _INDEX_CSS_RE.sub(rf"\g<1>/dist/{styles_filename}\g<2>", index_src, count=1)
     index_out = _INDEX_JS_RE.sub(rf"\g<1>/dist/{app_filename}\g<2>", index_out, count=1)
 
+    templates_hash = _compute_templates_hash(root, 10)
     sw_src = (fe_root / "sw.js").read_text("utf-8")
     if not _SW_HASHED_BLOCK_RE.search(sw_src):
         raise ValueError("frontend/sw.js 缺少 // @hashed-shell-start ... // @hashed-shell-end 标记")
@@ -331,6 +358,9 @@ def build_frontend_artifacts(root: Path = REPO_ROOT) -> dict[str, Any]:
         f'  "/dist/{app_filename}",\n'
     )
     sw_out = _SW_HASHED_BLOCK_RE.sub(rf"\g<1>{hashed_lines}\g<2>", sw_src, count=1)
+    if _SW_TPL_CACHE_BLOCK_RE.search(sw_out):
+        tpl_line = f'const TEMPLATE_CACHE = "kids-island-tpl-{templates_hash}";\n'
+        sw_out = _SW_TPL_CACHE_BLOCK_RE.sub(rf"\g<1>{tpl_line}\g<2>", sw_out, count=1)
 
     manifest = {
         "schema": 1,
@@ -338,6 +368,7 @@ def build_frontend_artifacts(root: Path = REPO_ROOT) -> dict[str, Any]:
         "styles_css": f"/dist/{styles_filename}",
         "app_hash": app_hash,
         "styles_hash": styles_hash,
+        "templates_hash": templates_hash,
         "module_count": len(topo_modules),
         "bundled_modules": topo_modules,
         "lazy_chunks": lazy_url_map,

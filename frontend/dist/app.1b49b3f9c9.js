@@ -6273,10 +6273,19 @@ const state = {
   stageActions: [],
   stageContext: null,
   stateReportTimer: null,
+  stateReportDueAt: 0,
+  stateReportInFlight: false,
+  stateReportPending: false,
+  stateReportPendingForce: false,
   stateReportCount: 0,
   stateReportDeduped: 0,
+  stateReportCoalesced: 0,
   lastStateReportSig: "",
   lastStateReportAt: 0,
+  agentCommandsInFlight: 0,
+  agentCommandsMaxInFlight: 0,
+  agentCommandsDeduped: 0,
+  _prefetchedStageState: null,
   bridge: null,
   voice: null,
   voiceRouter: null,
@@ -6618,30 +6627,77 @@ function buildFrontendStatePayload() {
   };
 }
 
-function scheduleStateReport(immediate = false, { force = false } = {}) {
+const STATE_REPORT_IMMEDIATE_COALESCE_MS = 120;
+const STATE_REPORT_DEBOUNCE_MS = 220;
+
+function flushStateReport({ force = false } = {}) {
+  state.stateReportTimer = null;
+  state.stateReportDueAt = 0;
   if (state.authExpired || !state.profile || !state.ready) return;
-  const send = () => {
-    state.stateReportTimer = null;
-    if (state.authExpired || !state.profile) return;
-    const payload = buildFrontendStatePayload();
-    const sig = JSON.stringify(payload);
-    const now = Date.now();
-    // 去重状态同步（#712 N-08）：相同状态 30s 内不重复 POST /frontend/state
-    if (!force && sig === state.lastStateReportSig && (now - state.lastStateReportAt) < 30000) {
-      state.stateReportDeduped += 1;
-      return;
+  if (state.stateReportInFlight) {
+    state.stateReportPending = true;
+    if (force) state.stateReportPendingForce = true;
+    state.stateReportCoalesced += 1;
+    state.stateReportDeduped += 1;
+    return;
+  }
+  const payload = buildFrontendStatePayload();
+  const sig = JSON.stringify(payload);
+  const now = Date.now();
+  // 去重状态同步（#712 N-08）：相同状态 30s 内不重复 POST /frontend/state
+  if (!force && sig === state.lastStateReportSig && (now - state.lastStateReportAt) < 30000) {
+    state.stateReportDeduped += 1;
+    return;
+  }
+  state.lastStateReportSig = sig;
+  state.lastStateReportAt = now;
+  state.stateReportCount += 1;
+  state.stateReportInFlight = true;
+  state.api.post(`/api/profiles/${state.profile.id}/frontend/state`, payload).catch(() => {}).finally(() => {
+    state.stateReportInFlight = false;
+    if (state.stateReportPending && !state.authExpired && state.profile && state.ready) {
+      const pendingForce = state.stateReportPendingForce;
+      state.stateReportPending = false;
+      state.stateReportPendingForce = false;
+      scheduleStateReport(true, { force: pendingForce });
     }
-    state.lastStateReportSig = sig;
-    state.lastStateReportAt = now;
-    state.stateReportCount += 1;
-    state.api.post(`/api/profiles/${state.profile.id}/frontend/state`, payload).catch(() => {});
-  };
+  });
+}
+
+function scheduleStateReport(immediate = false, { force = false, sync = false } = {}) {
+  if (state.authExpired || !state.profile || !state.ready) return;
+  const immMs = (typeof window !== "undefined" && Number.isFinite(Number(window.__kidsStateReportImmediateMs)))
+    ? Math.max(0, Number(window.__kidsStateReportImmediateMs))
+    : STATE_REPORT_IMMEDIATE_COALESCE_MS;
+  const now = Date.now();
+  const elapsed = now - (state.lastStateReportAt || 0);
+  // 领边直发（空闲 >= immMs 且无在途/待发）+ 冷却窗内尾边微批合并：保实时回声门控零延迟，同时根治 3ms 连发风暴
+  if (sync || (immediate && (immMs === 0 || (!state.stateReportInFlight && !state.stateReportTimer && elapsed >= immMs)))) {
+    if (state.stateReportTimer) {
+      clearTimeout(state.stateReportTimer);
+      state.stateReportTimer = null;
+      state.stateReportDueAt = 0;
+    }
+    flushStateReport({ force });
+    return;
+  }
+  const delay = immediate ? Math.max(20, immMs - Math.min(elapsed, immMs)) : STATE_REPORT_DEBOUNCE_MS;
+  const targetAt = now + delay;
   if (state.stateReportTimer) {
+    state.stateReportCoalesced += 1;
+    state.stateReportDeduped += 1;
+    if (force) state.stateReportPendingForce = true;
+    // 已有更早或同窗的待发送任务：合并至同一批，不重置截止时间避免饥饿
+    if (state.stateReportDueAt && state.stateReportDueAt <= targetAt) return;
     clearTimeout(state.stateReportTimer);
     state.stateReportTimer = null;
   }
-  if (immediate) send();
-  else state.stateReportTimer = setTimeout(send, 220);
+  state.stateReportDueAt = targetAt;
+  state.stateReportTimer = setTimeout(() => {
+    const useForce = force || state.stateReportPendingForce;
+    state.stateReportPendingForce = false;
+    flushStateReport({ force: useForce });
+  }, delay);
 }
 
 let _actMod = null;
@@ -6670,6 +6726,8 @@ function scheduleSilentSync(reason = "stage_changed") {
 
 const AUTH_BACKGROUND_POLL_RE = /^\/(?:_supai\/(?:agent|voice-call)\/|api\/profiles\/[^/]+\/(?:stage\/events|bridge\/sync|playtime|frontend\/state))/;
 const AGENT_OUTBOUND_RE = /^\/_supai\/agent\/(?:state|message|events|notify)(?:\/|$)/;
+const AGENT_COMMANDS_RE = /^\/_supai\/agent\/commands\/?$/;
+const AGENT_COMMANDS_STALE_MS = 20000;
 
 function sanitizePathForDiag(rawUrl) {
   try {
@@ -6713,7 +6771,10 @@ function handleAuthExpired({ source = "api", url = "", status = 401 } = {}) {
   if (state.stateReportTimer) {
     clearTimeout(state.stateReportTimer);
     state.stateReportTimer = null;
+    state.stateReportDueAt = 0;
   }
+  state.stateReportPending = false;
+  state.stateReportPendingForce = false;
   if (state.syncDebounce) {
     clearTimeout(state.syncDebounce);
     state.syncDebounce = null;
@@ -6738,6 +6799,7 @@ function installAuthFetchGuard() {
   if (typeof window === "undefined" || typeof window.fetch !== "function") return;
   if (window.fetch.__kidsAuthGuardInstalled) return;
   const origFetch = window.fetch.bind(window);
+  let agentCommandsStartedAt = 0;
   const guardedFetch = async function kidsAuthGuardedFetch(input, init) {
     let rawUrl = "";
     try {
@@ -6756,6 +6818,7 @@ function installAuthFetchGuard() {
     const isSameOrigin = !!(parsed && parsed.origin === window.location.origin);
     const pathname = isSameOrigin ? parsed.pathname : "";
     const isMonitored = isSameOrigin && (pathname.startsWith("/api/") || pathname.startsWith("/_supai/"));
+    const method = String((init && init.method) || (input && typeof input === "object" && input.method) || "GET").toUpperCase();
 
     if (state.authExpired && isSameOrigin && AUTH_BACKGROUND_POLL_RE.test(pathname)) {
       throw new Error("auth_expired_poll_suppressed");
@@ -6766,6 +6829,37 @@ function installAuthFetchGuard() {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
+    }
+    // 防重入单飞护栏（目标 #1060 P1-F2）：拦截 site-sdk.js 1.2s setInterval 并发堆叠的 GET /_supai/agent/commands
+    const isAgentCmdPoll = isSameOrigin && method === "GET" && AGENT_COMMANDS_RE.test(pathname);
+    if (isAgentCmdPoll) {
+      const now = Date.now();
+      if (state.agentCommandsInFlight > 0 && agentCommandsStartedAt > 0 && (now - agentCommandsStartedAt) >= AGENT_COMMANDS_STALE_MS) {
+        state.agentCommandsInFlight = 0;
+        agentCommandsStartedAt = 0;
+      }
+      if (state.agentCommandsInFlight > 0) {
+        state.agentCommandsDeduped += 1;
+        return new Response('{"ok":true,"commands":[],"deduped":"in_flight"}', {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      state.agentCommandsInFlight += 1;
+      agentCommandsStartedAt = now;
+      if (state.agentCommandsInFlight > state.agentCommandsMaxInFlight) {
+        state.agentCommandsMaxInFlight = state.agentCommandsInFlight;
+      }
+      try {
+        const res = await origFetch(input, init);
+        if (isMonitored && res && res.status === 401) {
+          handleAuthExpired({ source: "fetch_401", url: pathname, status: 401 });
+        }
+        return res;
+      } finally {
+        state.agentCommandsInFlight = Math.max(0, state.agentCommandsInFlight - 1);
+        if (state.agentCommandsInFlight === 0) agentCommandsStartedAt = 0;
+      }
     }
 
     const res = await origFetch(input, init);
@@ -7877,8 +7971,16 @@ function showWelcomeCompanion() {
 
 async function restoreStageState() {
   try {
-    const cidQ = state.clientId ? `?client_id=${encodeURIComponent(state.clientId)}` : "";
-    const st = await state.api.get(`/api/profiles/${state.profile.id}/stage/state${cidQ}`);
+    let st = null;
+    if (state._prefetchedStageState) {
+      const p = state._prefetchedStageState;
+      state._prefetchedStageState = null;
+      st = await p;
+      if (!st) return;
+    } else {
+      const cidQ = state.clientId ? `?client_id=${encodeURIComponent(state.clientId)}` : "";
+      st = await state.api.get(`/api/profiles/${state.profile.id}/stage/state${cidQ}`);
+    }
     state.lastEventId = Math.max(state.lastEventId, Number(st.last_event_id) || 0);
     const isSleepyStage = st.stage && st.stage.kind === "companion" && st.stage.scene === "sleepy";
     const isSleepySub = st.subtitle && (st.subtitle.mood === "sleepy" || st.subtitle.event_kind === "eyecare_reached");
@@ -9087,7 +9189,7 @@ function bindUi() {
   }, { passive: true });
   document.addEventListener("visibilitychange", () => {
     if (state.authExpired) return;
-    scheduleStateReport(true);
+    scheduleStateReport(true, { sync: document.visibilityState === "hidden" });
     if (document.visibilityState === "hidden") {
       releasePlaytimeLease();
       stopEventPolling();
@@ -9511,7 +9613,13 @@ async function boot() {
     loadStoredOutfit();
     updateHeader();
     applyOutfit();
-    await loadDailyQuest();
+    const bootCidQ = state.clientId ? `?client_id=${encodeURIComponent(state.clientId)}` : "";
+    const bootStagePromise = state.api.get(`/api/profiles/${state.profile.id}/stage/state${bootCidQ}`).catch((e) => {
+      console.warn("[kids-island] restore stage state prefetch failed", e && e.message);
+      return null;
+    });
+    state._prefetchedStageState = bootStagePromise;
+    await Promise.all([loadDailyQuest(), bootStagePromise]);
     showWelcomeCompanion();
     await restoreStageState();
     connectSSE();
@@ -9607,6 +9715,12 @@ function publicState() {
     sseConnected: state.sseConnected,
     pollCount: state.pollCount,
     pollBackoffMs: state.pollBackoffMs,
+    stateReportCount: state.stateReportCount,
+    stateReportDeduped: state.stateReportDeduped,
+    stateReportCoalesced: state.stateReportCoalesced,
+    agentCommandsInFlight: state.agentCommandsInFlight,
+    agentCommandsMaxInFlight: state.agentCommandsMaxInFlight,
+    agentCommandsDeduped: state.agentCommandsDeduped,
     authExpired: state.authExpired,
     authExpiredCount: state.authExpiredCount,
     authExpiredSource: state.authExpiredSource,

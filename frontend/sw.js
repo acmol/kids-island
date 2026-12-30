@@ -1,12 +1,15 @@
-const CACHE = "kids-island-shell-v26";
+const CACHE = "kids-island-shell-v27";
+// @tpl-cache-start
+const TEMPLATE_CACHE = "kids-island-tpl-35f698f0be";
+// @tpl-cache-end
 
 // 仅预缓存站点最精简基础外壳（严禁在此放入课程课件、模板、音视频、大图标或玩法专用模块）
 const SHELL = [
   "/",
   "/index.html",
   // @hashed-shell-start
-  "/dist/styles.5416f5c345.css",
-  "/dist/app.0c2fd1e31f.js",
+  "/dist/styles.c555efc0d2.css",
+  "/dist/app.1b49b3f9c9.js",
   // @hashed-shell-end
   "/manifest.webmanifest",
   "/assets/companion-valley.svg",
@@ -16,6 +19,9 @@ const SHELL = [
 
 // 内容哈希不可变入口产物（/dist/<name>.<hash>.(js|css)），走 cache-first 0 RTT 秒开
 const HASHED_DIST_RE = /^\/dist\/[a-zA-Z0-9_-]+\.[0-9a-f]{8,16}\.(?:js|css)$/;
+// 静态互动游戏模板（/templates/<name>.html）：严禁进 install 预缓存，仅在用户进入对应关卡后按需运行时缓存；
+// TEMPLATE_CACHE 绑定全量模板内容哈希，发版更新模板后 activate 自动清理旧缓存立即生效（目标 #1060 P1-F2）
+const TEMPLATE_HTML_RE = /^\/templates\/[a-zA-Z0-9_.-]+\.html$/;
 
 // 玩法专用按需模块：严禁在 install 期提前下载，仅在进入对应课件触发按需 import 后做运行时缓存
 const ON_DEMAND_LESSON_MODULES = new Set([
@@ -38,9 +44,10 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
+  const keep = new Set([CACHE, TEMPLATE_CACHE]);
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => !keep.has(k)).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -50,11 +57,47 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // 接口与 SSE 始终直连网络，保证数据实时
+  // 接口与 SSE 始终直连网络，保证数据与登录态实时
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/_supai/")) return;
-  // 课程课件模板与媒体由浏览器 HTTP Cache-Control / ETag + 前端内存缓存接管，绝不做全量预缓存
+  // 静态游戏模板按需运行时缓存（绕开私有网关 private, no-store 透传，严禁缓存重定向/非200/非HTML响应）
+  if (TEMPLATE_HTML_RE.test(url.pathname) && !url.search) {
+    event.respondWith(
+      caches.open(TEMPLATE_CACHE).then((cache) =>
+        cache.match(req).then((cached) => {
+          if (cached) return cached;
+          return fetch(req).then((res) => {
+            const ctype = (res && res.headers && res.headers.get("content-type")) || "";
+            if (res && res.ok && res.status === 200 && !res.redirected && ctype.toLowerCase().includes("text/html")) {
+              const copy = res.clone();
+              cache.put(req, copy).catch(() => {});
+            }
+            return res;
+          });
+        })
+      )
+    );
+    return;
+  }
+  // 课程媒体与动态路径不进 SW 全量预缓存
   if (url.pathname.startsWith("/templates/") || url.pathname.startsWith("/courses/") || url.pathname.startsWith("/media/")) return;
-  // 沙箱 iframe 与字体分片交给浏览器直连（带不可变 Cache-Control 与 CORS 头）
+  // 核心外壳字体分片走缓存优先（仅缓存 200 非重定向响应）；其余字体直连
+  if (url.pathname === "/fonts/kids-shell.woff2") {
+    event.respondWith(
+      caches.open(CACHE).then((cache) =>
+        cache.match(req).then((cached) => {
+          if (cached) return cached;
+          return fetch(req).then((res) => {
+            if (res && res.ok && res.status === 200 && !res.redirected) {
+              const copy = res.clone();
+              cache.put(req, copy).catch(() => {});
+            }
+            return res;
+          });
+        })
+      )
+    );
+    return;
+  }
   if (url.pathname.startsWith("/fonts/")) return;
 
   if (req.mode === "navigate") {

@@ -99,6 +99,7 @@ def test_goal1060_no_font_avalanche_parallel_boot_and_state_coalesce(server, bro
             "() => !!(window.__kidsIsland && window.__kidsIsland.getState && window.__kidsIsland.getState().stateReportCount >= 2)",
             timeout=5000,
         )
+        idx_after_s2 = len(records)
 
         # 打开家长锁并等待算术题就绪
         page.click('[data-testid="open-parent"]')
@@ -116,7 +117,7 @@ def test_goal1060_no_font_avalanche_parallel_boot_and_state_coalesce(server, bro
 
         # 校验 P1-F2(a)：切关 POST /frontend/state 无 15ms 突发连发风暴
         s2_state_posts = [
-            r for r in records[idx_s2:]
+            r for r in records[idx_s2:idx_after_s2]
             if r["method"] == "POST" and r["path"].endswith("/frontend/state")
         ]
         starts = sorted(r["startMs"] for r in s2_state_posts)

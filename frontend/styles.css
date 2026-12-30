@@ -52,8 +52,20 @@ button, input, select, textarea { font-family: inherit; }
 button { touch-action: manipulation; }
 #lessons-layer .lesson-controls,
 #lessons-layer .sheet-body,
+#parent-layer .sheet-head,
 #parent-layer .sheet-body {
   font-family: var(--ui-sans-font);
+}
+#parent-layer .sheet-head {
+  padding: 12px 18px 10px 20px;
+}
+#parent-layer .sheet-head h2 {
+  line-height: 1.2;
+}
+#parent-layer .sheet-sub {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.25;
 }
 
 /* ---------- 绘本场景背景 ---------- */

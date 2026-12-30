@@ -647,7 +647,7 @@ function buildFrontendStatePayload() {
   };
 }
 
-const STATE_REPORT_IMMEDIATE_COALESCE_MS = 100;
+const STATE_REPORT_IMMEDIATE_COALESCE_MS = 120;
 const STATE_REPORT_DEBOUNCE_MS = 220;
 
 function flushStateReport({ force = false } = {}) {
@@ -658,6 +658,7 @@ function flushStateReport({ force = false } = {}) {
     state.stateReportPending = true;
     if (force) state.stateReportPendingForce = true;
     state.stateReportCoalesced += 1;
+    state.stateReportDeduped += 1;
     return;
   }
   const payload = buildFrontendStatePayload();
@@ -685,20 +686,13 @@ function flushStateReport({ force = false } = {}) {
 
 function scheduleStateReport(immediate = false, { force = false, sync = false } = {}) {
   if (state.authExpired || !state.profile || !state.ready) return;
-  if (sync) {
-    if (state.stateReportTimer) {
-      clearTimeout(state.stateReportTimer);
-      state.stateReportTimer = null;
-      state.stateReportDueAt = 0;
-    }
-    flushStateReport({ force });
-    return;
-  }
   const immMs = (typeof window !== "undefined" && Number.isFinite(Number(window.__kidsStateReportImmediateMs)))
     ? Math.max(0, Number(window.__kidsStateReportImmediateMs))
     : STATE_REPORT_IMMEDIATE_COALESCE_MS;
-  const delay = immediate ? immMs : STATE_REPORT_DEBOUNCE_MS;
-  if (delay === 0) {
+  const now = Date.now();
+  const elapsed = now - (state.lastStateReportAt || 0);
+  // 领边直发（空闲 >= immMs 且无在途/待发）+ 冷却窗内尾边微批合并：保实时回声门控零延迟，同时根治 3ms 连发风暴
+  if (sync || (immediate && (immMs === 0 || (!state.stateReportInFlight && !state.stateReportTimer && elapsed >= immMs)))) {
     if (state.stateReportTimer) {
       clearTimeout(state.stateReportTimer);
       state.stateReportTimer = null;
@@ -707,10 +701,11 @@ function scheduleStateReport(immediate = false, { force = false, sync = false } 
     flushStateReport({ force });
     return;
   }
-  const now = Date.now();
+  const delay = immediate ? Math.max(20, immMs - Math.min(elapsed, immMs)) : STATE_REPORT_DEBOUNCE_MS;
   const targetAt = now + delay;
   if (state.stateReportTimer) {
     state.stateReportCoalesced += 1;
+    state.stateReportDeduped += 1;
     if (force) state.stateReportPendingForce = true;
     // 已有更早或同窗的待发送任务：合并至同一批，不重置截止时间避免饥饿
     if (state.stateReportDueAt && state.stateReportDueAt <= targetAt) return;

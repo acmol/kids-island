@@ -11,7 +11,7 @@
 1. **静态/契约测试**：
    - `backend/tests/test_goal1037_cross_template_narrow_v3_contract.py` 全部通过；
    - `python tools/build_templates.py --check` 确认 23 个编译产物与源码 100% 一致；
-   - 预检 PR #103 `tools/check_experience_quality_v3_guardrails.py --rules E11... E12... E13... --strict-no-debt` 全仓 26 模板 `blocking=0, tracked_debt=0`；
+   - `python tools/check_experience_quality_v3_guardrails.py --strict-no-debt` 全仓 26 模板 `blocking=0, tracked_debt=0, retired_debt=0`（`tools/experience_quality_v3_baseline.json` 全部 4 条规则均已清零为空数组，`.github/workflows/backend-tests.yml` 已锁死 `--strict-no-debt`）；
    - 全仓既有 7 项静态守卫（`experience_quality` v1/v2、`voice_wakeup` v1/v3/v4/v5/v6）全部通过。
 2. **双窄屏真浏览器回归 E2E（`352×626` & `390×844`）**：
    - `frontend_tests/test_goal1037_cross_template_narrow_352_e2e.py` 全绿（含 5 组模板几何断言、在线 DOM 反向变异击杀、XSS 纯文本安全校验）；

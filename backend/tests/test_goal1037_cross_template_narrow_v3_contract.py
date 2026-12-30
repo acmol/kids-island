@@ -158,3 +158,21 @@ def test_goal1037_all_built_templates_in_sync():
         if not built.is_file() or built.read_text("utf-8") != expected:
             mismatched.append(stem)
     assert mismatched == [], f"以下编译产物未同步，请运行 python tools/build_templates.py: {mismatched}"
+
+
+def test_goal1037_v3_guardrails_strict_zero_debt_and_empty_baseline():
+    """契约 7：三期守卫基线 20 条存量债务（#1037 11 条 + #1034 9 条）全部清零，严格模式 --strict-no-debt 全绿且 CI 已锁死。"""
+    import json
+    from tools import check_experience_quality_v3_guardrails as v3
+
+    baseline_data = json.loads((REPO_ROOT / "tools" / "experience_quality_v3_baseline.json").read_text("utf-8"))
+    for rule_name, entries in baseline_data["rules"].items():
+        assert entries == [], f"基线规则 {rule_name} 仍有未清零债务: {entries}"
+
+    rep = v3.run_guardrails(REPO_ROOT, strict_no_debt=True)
+    assert rep["ok"] and rep["blocking"] == [], f"三期守卫严格零债务模式未通过: {rep['blocking']}"
+
+    ci_yml = (REPO_ROOT / ".github" / "workflows" / "backend-tests.yml").read_text("utf-8")
+    assert "check_experience_quality_v3_guardrails.py --strict-no-debt" in ci_yml, (
+        "backend-tests.yml 必须切换为 --strict-no-debt 锁死零债务"
+    )

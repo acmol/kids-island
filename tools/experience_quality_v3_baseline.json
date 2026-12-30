@@ -1,139 +1,16 @@
 {
   "schema_version": 1,
-  "description": "小小AI启蒙岛三期双视口与窄屏满载/深嵌套体验防线棘轮基线（目标 #1036，规则 E11~E14）。默认模式下仅允许存量债务减少或归零（自动标记 RETIRED DEBT），严禁任何新增窄屏反模式或计数扩张；#1034 及跨模板窄屏治理合入后，对应条目归零并可切换 --strict-no-debt 锁死零债务。",
-  "baseline_commit": "a76734f",
+  "description": "小小AI启蒙岛三期双视口与窄屏满载/深嵌套体验防线棘轮基线（目标 #1036 建立，经 #1034 与 #1037 治理已全部清零 20/20 存量债务；CI 已切换为 --strict-no-debt 锁死 E11~E14 零债务）。",
+  "baseline_commit": "980a6f3",
   "tracked_goals": [
     "#1034",
     "#1036",
     "#1037"
   ],
   "rules": {
-    "E11_NARROW_INTERACTIVE_HEIGHT_TRAP": [
-      {
-        "id": "E11:max_height:templates_src/block_maze.src.html:base:.program",
-        "max_count": 1,
-        "owner_goal": "#1034",
-        "reason": "block_maze.src.html:88 .program 声明 max-height:clamp(130px,29vh,234px)（下限 <140px、中值 <30vh），由并行 Task #3048（#1034）修复中"
-      },
-      {
-        "id": "E11:max_height:templates_src/block_maze.src.html:media_orientation_portrait:.program",
-        "max_count": 1,
-        "owner_goal": "#1034",
-        "reason": "block_maze.src.html:172 竖屏 .program 声明 max-height:clamp(108px,17vh,158px)，352×626 下仅约 108px，由 #1034 修复中"
-      },
-      {
-        "id": "E11:max_height:templates_src/block_maze.src.html:media_max-height_680px_and_orientation_landscape:.program",
-        "max_count": 1,
-        "owner_goal": "#1034",
-        "reason": "block_maze.src.html:180 横屏矮屏 .program 声明固定 max-height:146px（<160px），由 #1034 修复中"
-      },
-      {
-        "id": "E11:max_height:templates_src/block_maze.src.html:base:.fn-body",
-        "max_count": 1,
-        "owner_goal": "#1034",
-        "reason": "block_maze.src.html:211 .fn-body 函数定义体固定 max-height:92px，难容嵌套积木，由 #1034 修复中"
-      },
-      {
-        "id": "E11:max_height:templates_src/block_maze.src.html:base:.app_data-level1b_1_.program",
-        "max_count": 1,
-        "owner_goal": "#1034",
-        "reason": "block_maze.src.html:236 Level 1B .program 声明 max-height:clamp(112px,24vh,200px)，由 #1034 修复中"
-      },
-      {
-        "id": "E11:max_height:templates_src/block_maze.src.html:media_max-width_520px_and_orientation_portrait:.app_data-level1b_1_.program",
-        "max_count": 1,
-        "owner_goal": "#1034",
-        "reason": "block_maze.src.html:253（由 #930 ed80217e 引入）手机竖屏 Level 1B .program 硬锁 max-height:106px，实测 352×626 两层嵌套截断 76px，由 #1034 修复中"
-      },
-      {
-        "id": "E11:max_height:templates_src/block_maze.src.html:media_max-width_520px_and_orientation_portrait:.app_data-level1b_1_.fn-body",
-        "max_count": 1,
-        "owner_goal": "#1034",
-        "reason": "block_maze.src.html:255（由 #930 ed80217e 引入）手机竖屏 Level 1B .fn-body 硬锁 max-height:58px，由 #1034 修复中"
-      },
-      {
-        "id": "E11:overflow_hidden:templates_src/english_reader.src.html:base:.er-body",
-        "max_count": 1,
-        "owner_goal": "#1037",
-        "reason": "english_reader.src.html:38 .er-body 设 overflow:hidden，352×626 实测 .er-sentences 阅读区被压至 29px 高（scrollH=120px）"
-      },
-      {
-        "id": "E11:overflow_hidden:templates_src/science_lab.src.html:base:.phys-body",
-        "max_count": 1,
-        "owner_goal": "#1037",
-        "reason": "science_lab.src.html:78 .phys-body 设 overflow:hidden，352×626 实测 .phys-panel 仅露 112px/316px"
-      },
-      {
-        "id": "E11:overflow_hidden:templates_src/speak_quest.src.html:base:.magic-card",
-        "max_count": 1,
-        "owner_goal": "#1037",
-        "reason": "speak_quest.src.html:10 .magic-card 设 overflow:hidden，352×626 实测 clientH=154px vs scrollH=185px（静默纵裁 31px 不可滚）"
-      }
-    ],
-    "E12_TEXT_SILENT_TRUNCATION_STATIC": [
-      {
-        "id": "E12:text_clip:templates_src/block_maze.src.html:base:.badge",
-        "max_count": 1,
-        "owner_goal": "#1034",
-        "reason": "block_maze.src.html:16 .badge 写死 max-width:56%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis，由 #1034 修复中"
-      },
-      {
-        "id": "E12:text_clip:templates_src/block_maze.src.html:base:badge-text",
-        "max_count": 1,
-        "owner_goal": "#1034",
-        "reason": "block_maze.src.html:17 #badge-text 写死 overflow:hidden;text-overflow:ellipsis;white-space:nowrap，352×626 实测截断 69px，由 #1034 修复中"
-      },
-      {
-        "id": "E12:text_clip:templates_src/kit.css:base:.badge",
-        "max_count": 1,
-        "owner_goal": "#1037",
-        "reason": "kit.css:24（#960 9b335673 引入）全局 .badge 设 overflow:hidden;white-space:nowrap，波及全部 23 个 kit 模板"
-      },
-      {
-        "id": "E12:text_clip:templates_src/kit.css:base:.hint",
-        "max_count": 1,
-        "owner_goal": "#1037",
-        "reason": "kit.css:62（#960 9b335673 引入）全局 .hint 设 white-space:nowrap;overflow:hidden;text-overflow:ellipsis，352×626 实测 15/25 场景被截断 14~220px"
-      },
-      {
-        "id": "E12:text_clip:templates_src/english_reader.src.html:base:.er-book-title",
-        "max_count": 1,
-        "owner_goal": "#1037",
-        "reason": "english_reader.src.html:28 .er-book-title 设 max-width:34vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
-      },
-      {
-        "id": "E12:text_clip:templates_src/hanzi_magic.src.html:base:.hm-guide-text",
-        "max_count": 1,
-        "owner_goal": "#1037",
-        "reason": "hanzi_magic.src.html:29 .hm-guide-text 设 overflow:hidden;text-overflow:ellipsis"
-      }
-    ],
-    "E13_BUTTON_VISIBLE_LABEL_AND_FONT_SAFETY": [
-      {
-        "id": "E13:media_hide:templates_src/english_phonics_lab.src.html:media_max-width_480px:.ep-head",
-        "max_count": 1,
-        "owner_goal": "#1037",
-        "reason": "english_phonics_lab.src.html:195 @media(max-width:480px) 对 .ep-head 设 display:none 隐藏卡片头部标题"
-      },
-      {
-        "id": "E13:media_hide:templates_src/english_phonics_lab.src.html:media_max-width_480px:.tr-clue-sub",
-        "max_count": 1,
-        "owner_goal": "#1037",
-        "reason": "english_phonics_lab.src.html:213 @media(max-width:480px) 对 .tr-clue-sub 设 display:none 隐藏线索副标题"
-      },
-      {
-        "id": "E13:media_hide:templates_src/english_reader.src.html:media_max-width_719px:.er-book-title",
-        "max_count": 1,
-        "owner_goal": "#1037",
-        "reason": "english_reader.src.html:217 @media(max-width:719px) 对 .er-book-title 设 display:none 隐藏书名"
-      },
-      {
-        "id": "E13:media_hide:templates_src/hanzi_magic.src.html:media_max-width_480px:.wd-dock_.hm-bag-lbl",
-        "max_count": 1,
-        "owner_goal": "#1037",
-        "reason": "hanzi_magic.src.html:227 @media(max-width:480px) 对 .wd-dock .hm-bag-lbl 设 display:none 隐藏字袋按钮文字标签"
-      }
-    ],
+    "E11_NARROW_INTERACTIVE_HEIGHT_TRAP": [],
+    "E12_TEXT_SILENT_TRUNCATION_STATIC": [],
+    "E13_BUTTON_VISIBLE_LABEL_AND_FONT_SAFETY": [],
     "E14_V3_GUARDRAIL_SELF_INTEGRITY": []
   }
 }

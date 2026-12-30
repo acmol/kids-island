@@ -32,7 +32,7 @@
 5. **`templates_src/hanzi_magic.src.html` 与 `templates_src/english_phonics_lab.src.html`**：
    - `.hm-guide-text` 移除 `overflow:hidden;text-overflow:ellipsis`，改为安全换行；
    - 移除窄屏 `@media (max-width:480px)` 中 `.wd-dock .hm-bag-lbl`、`.ep-head`、`.tr-clue-sub` 的 `display:none`，改为紧凑字号与换行排布，使操作标签、关卡标题与拼读线索在 `352×626` 与 `390×844` 下 100% 可见。
-6. **编译同步与护栏协同**：
+6. **编译同步与三期零债务锁死**：
    - 执行 `python tools/build_templates.py` 同步全仓 23 个 `templates/*.html` 编译产物；
    - 新增后端静态契约测试 `backend/tests/test_goal1037_cross_template_narrow_v3_contract.py` 与双窄屏回归 E2E `frontend_tests/test_goal1037_cross_template_narrow_352_e2e.py`；
-   - 若 `#1036`（PR #103）在本 PR 合并前已合入 `master`，同步清理 `tools/experience_quality_v3_baseline.json` 并切 CI 至 `--strict-no-debt`；否则在交付报告中显式标注待 `#1036` 合入后同步收口。
+   - 已对齐合入 `#1036`（PR #103）后的最新 `master`，清零 `tools/experience_quality_v3_baseline.json` 中全部 20 条存量债务（`#1037` 11 条 + `#1034` 9 条），并将 `.github/workflows/backend-tests.yml` 切换为 `python tools/check_experience_quality_v3_guardrails.py --strict-no-debt` 锁死 E11~E14 零债务。

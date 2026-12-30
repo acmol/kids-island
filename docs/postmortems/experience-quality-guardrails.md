@@ -153,3 +153,48 @@
 | **顶栏 / 语音球核心热区** | `MIN_HOTZONE_PX` | `width >= 43.5px` 且 `height >= 43.5px` | CSS 契约仍严格按 Apple HIG / WCAG 要求 `>= 44px`（桌面顶栏 `>= 48px`）；运行时 `getBoundingClientRect()` 在非整数缩放/字体行高计算下可能返回 `43.6px–43.9px`，因此预留 `0.5px` 亚像素取整容差，`< 43.5px` 立即阻断。 |
 | **可见 `.voice-cue` 存在性** | `require_floater=True` | `floaterCount >= 1` | 强制校验碰撞矩阵内每个 `mountCue` 模板场景均处于已渲染可见胶囊的真实交互阶段，防止停在未挂载胶囊的前置页面导致空扫误绿。 |
 
+---
+
+## 6. 三期复盘：为什么 `#924` 与 `#979/#980` 落地后，`block_maze` 仍连续漏出 `#930` 与 `#1034`？（目标 `#1036`）
+
+> **触发来源**：平台 `master_check_plan` 重复故障告警（`repeated_fault_alerts`）——域 `topic:block_maze/修复启蒙` 近 14 天在 `#924` 一期、`#979/#980` 二期防线落地后仍连续发生 2 次窄屏故障：`#930`（2026-12-26）与 `#1034`（2026-12-30）。  
+> **复盘基线**：`acmol/kids-island` `master@a76734f`（2026-12-30）。
+
+### 6.1 三期演进对照表：为何 300+ pytest + 80 个 E2E 文件仍漏出 `#930` 与 `#1034`？
+
+| 故障编号 | 用户实测现象 | 精确引入 Commit 与源码定位 | 为何逃过一期 `#924` 与二期 `#979/#980`（精确到测试文件与行号） | 归类盲区 |
+|---|---|---|---|---|
+| **`#930`**（2026-12-26，PR `#68` / `ed80217` 已修复） | 手机端游玩 `w03-coding-maze` 时，左右转积木无文字/箭头，只显示纯色块 | `0e5fc2ef`（2026-12-17）写死 `ARROW = { f: "⬆", l: "↰", r: "↱" }`，无中文标签、无内联 SVG；主字体 `KidsRound` `cmap` 对 `U+21B0`/`U+21B1` 全缺失（`gid=None`），叠加 `#7fd8f5`/`#a6e38a` 对白字仅 1.50~2.20:1 低对比度 | `#924`（`test_goal924_mobile_viewport_guard_e2e.py:30,46-119`）只检查按钮 `boundingBox` 越界与 `docOverflowX`，**从未校验可见按钮是否有可读文字/内联 SVG 图形内容**；Linux Chromium 系统字体恰好有 `↰`/`↱` 回退字形，掩盖了手机 WebView 字库缺字；`#979` 二期仅覆盖调用 `mountCue` 的 14 个模板，`block_maze` 不在矩阵内 | **盲区 ①：按钮可读性与字体回退盲区** |
+| **`#1034`**（2026-12-30，并行 Task `#3048` 修复中） | 手机/App 内嵌 WebView 窄矮屏（实测 `352×626`）游玩 `maze-g3-cond-01`，放两层「重复 ×2」嵌套再加积木，`#program` 被压至 `58px`（隐藏 `76px` / 56.7% 不可见），且 `#badge-text`（截断 `69px`）与 `#hint`（截断 `139px`）被 `overflow:hidden` 裁断 | **三重叠加**：① `4bc6c9d1` / `55dae7a9`（2026-12-19）给 `.badge`/`#badge-text` 写 `max-width:56%;white-space:nowrap;overflow:hidden`，给 `.program` 设竖屏 `max-height:clamp(108px,17vh,158px)`；② `49210b92`（2026-12-25）Level 1B 引入 `@media(max-width:520px)`；③ **`ed80217e`（2026-12-26，`#930` 修复本身！）** 为给托盘按钮增高到 `40px`，反手把 `block_maze.src.html:253` `.app[data-level1b="1"] .program` 进一步压紧至 **`max-height:106px`**（`.fn-body` 压至 `58px`）；④ `9b335673`（2026-12-28 `#960`）在全局 `templates_src/kit.css:24,62` 对 `.badge`/`.hint` 写死 `white-space:nowrap;overflow:hidden;text-overflow:ellipsis` | ① **视口盲区**：`#924`、`#930`、`#979/#980` 全部手机测试仅用 `390×844`（iframe 高 ~690px），**0 条测试覆盖 `352×626` 真实 WebView 窄矮屏（iframe 仅 `330×478px`，垂直空间缩水 31%）**；② **交互态密度/深嵌套盲区**：`#924` 只测 `w01-coding-maze` 空态，`#930` 只测单块托盘按钮像素，**0 条测试在窄屏构造两层重复嵌套 + 多块积木并断言 `#program` 可见高度**；③ **CSS 静态反模式盲区**：`E5` 只检查横向 `nowrap+overflow-x:auto`，未扫描核心交互区过小 `max-height`、容器 `overflow:hidden` 与标题/提示条 `white-space:nowrap;overflow:hidden` | **盲区 ②：窄矮 WebView 视口盲区** + **盲区 ③：深嵌套满载交互态盲区** + **盲区 ④：静态 CSS 高度/截断反模式盲区** |
+
+### 6.2 全仓 26 个模板窄屏（静态 + `352×626` 真实 Chromium）体检总表
+
+基于 `master@a76734f` 扫描全仓 **26 个模板源码文件**（23 个 `templates_src/*.src.html` + `templates_src/kit.css` + 2 个独立未编译模板 `templates/sample_tap.html`、`templates/stage_count.html`），并在本地真实 `uvicorn + SQLite + Chromium` **`352×626`** 视口（iframe `330×478`）逐一实测，共锁定 **20 条静态反模式存量债务**（其中 9 条归属并行 `#1034`，11 条归属跨模板后续治理 `#1037`）：
+
+| 类别 / 规则 | 文件与精确行号 | 选择器与问题样式 | `352×626` 实测影响与归属 |
+|---|---|---|---|
+| **E11 过紧 `max-height`** | `templates_src/block_maze.src.html:88,172,180,211,236,253,255`（共 7 处） | `.program` `clamp(130px,29vh,234px)` / `clamp(108px,17vh,158px)` / `146px` / `clamp(112px,24vh,200px)` / **`106px`**；`.fn-body` `92px` / **`58px`** | 实测 `maze-g3-cond-01` 两层嵌套在 `352×626` 下 `#program` `clientH=58px, scrollH=134px`（**隐藏 76px / 56.7%**），且即便在 `390×844` 下同样命中 `@media(max-width:520px)` 仅剩 `clientH=58px, scrollH=133px`（隐藏 75px），归属 `#1034` |
+| **E11 不可滚 `overflow:hidden`** | `templates_src/english_reader.src.html:38` | `.er-body { overflow: hidden }` | **新发现高危**：实测 `er-g4-05` 核心阅读区 `.er-sentences` 被挤压至 **`clientH=29px` vs `scrollH=120px`**（不足 1 行高），归属 `#1037` |
+| **E11 不可滚 `overflow:hidden`** | `templates_src/speak_quest.src.html:10` | `.magic-card { overflow: hidden }` | **新发现高危**：实测 `speak-word-03` `clientH=154px` vs `scrollH=185px`（**静默纵裁 31px 不可滚动**），归属 `#1037` |
+| **E11 不可滚 `overflow:hidden`** | `templates_src/science_lab.src.html:78` | `.phys-body { overflow: hidden }` | 实测 `phys-g5-lever-01` `.phys-panel` 仅露 `112px/316px`（35%），归属 `#1037` |
+| **E12 文本静默截断** | `templates_src/kit.css:24,62`（全局 2 处） | `.badge` 与 `.hint` 写死 `white-space:nowrap;overflow:hidden;text-overflow:ellipsis` | **全局波及全部 23 个 kit 模板**！实测 `352×626` 下 **15/25 场景** `#hint` 被静默截断 `14px~220px`（最重：`word_problem_atelier` `220px`、`science_lab` `151px`、`idiom_vocab_arena` `143px`、`block_maze` `139px`、`ai_theater` `122px`），归属 `#1037` |
+| **E12 文本静默截断** | `templates_src/block_maze.src.html:16,17` | `.badge { max-width:56%; white-space:nowrap; overflow:hidden }`、`#badge-text` 同上 | 实测 `maze-g3-cond-01` `#badge-text` 截断 **`69px`**，归属 `#1034` |
+| **E12 文本静默截断** | `templates_src/english_reader.src.html:28`、`templates_src/hanzi_magic.src.html:29` | `.er-book-title`、`#hm-guide-text` 设 `overflow:hidden;text-overflow:ellipsis` | 窄屏书名与书写指引易被截断，归属 `#1037` |
+| **E13 窄屏隐藏文字** | `templates_src/english_phonics_lab.src.html:195,213`、`templates_src/english_reader.src.html:217`、`templates_src/hanzi_magic.src.html:227` | `@media (max-width:480px/719px)` 下对 `.ep-head`、`.tr-clue-sub`、`.er-book-title`、`.wd-dock .hm-bag-lbl` 设 `display:none` | 手机窄屏直接丢失字袋按钮文字与卡片标题，归属 `#1037` |
+
+### 6.3 三期自动化防复发护栏（目标 `#1036` · E11~E14 棘轮基线 + 窄屏极限态 E2E）
+
+1. **三期静态/结构门禁（`tools/check_experience_quality_v3_guardrails.py` + `tools/experience_quality_v3_baseline.json`，已接入 `.github/workflows/backend-tests.yml`）**：
+   - **`E11_NARROW_INTERACTIVE_HEIGHT_TRAP`**：拦截核心交互/编程/阅读容器过紧 `max-height`（`<160px` / `<28vh` / `clamp` 下限 `<140px` 或中值 `<30vh`）及 `overflow:hidden` 不可滚静默纵裁；
+   - **`E12_TEXT_SILENT_TRUNCATION_STATIC`**：拦截标题/徽章/提示条（`.badge`/`#badge-text`/`.hint`/`#hint`/`.er-book-title`/`.hm-guide-text` 等）单行 `overflow:hidden` + `nowrap/ellipsis` 静默截断；
+   - **`E13_BUTTON_VISIBLE_LABEL_AND_FONT_SAFETY`**：拦截 `@media` 隐藏按钮/语义文字、`KidsRound` 缺字裸罕见 Unicode 按钮/映射，并锁死 `block_maze` `BLK_ICON_SVG` + `.blk-lbl` 防回退契约；
+   - **`E14_V3_GUARDRAIL_SELF_INTEGRITY`（严格零债务）**：强制校验全部必检文件存在性、三期 E2E 含 `352×626` + `390×844` 与 `maze-g3-cond-01` 深嵌套、以及 `backend-tests.yml` CI 接线。
+   - **棘轮收敛机制**：默认模式锁定当前 20 条存量债务严禁新增或计数扩张；`#1034` 合入后其 9 条债务自动转 `RETIRED DEBT`（不误红 CI），后续清理完 `#1037` 的 11 条债务即可切换 `--strict-no-debt` 锁死零债务。
+2. **窄屏极限交互态 E2E 护栏（`frontend_tests/test_goal1036_narrow_viewport_dense_guardrails_e2e.py`，零 `wait_for_timeout`、自动纳入 4 分片 CI）**：
+   - 双窄屏 `352×626`（真实 App WebView）+ `390×844` 下真实点击构造 `maze-g3-cond-01` 两层重复嵌套 + 多块积木，校验零横向溢出、全部按钮非空白纯色块（文字或可见 SVG 非空）、核心按钮可见可点且在视口内、`#program`/`#badge-text`/`#hint` 受棘轮上限锁死不恶化；
+   - 跨学科 10 类高密度模板 `352×626` 矩阵巡检（含 `hanzi_grade` 8 字口袋零裁切）；
+   - 真实浏览器 4 类在线 DOM 反向变异击杀（纯色块按钮、过紧容器静默纵裁、超长标题截断、横向溢出）+ XSS 纯文本安全验证。
+3. **新增 PR 防复发强制约束（补充至 §5.4）**：
+   - **7. 窄矮 WebView 视口与满载交互态必测**：任何修改编程/阅读/多步交互模板布局或公共 `kit.css` 的 PR，必须在 **`352×626`** 视口下实测**满载/两层以上深嵌套态**，严禁“修一个按钮高度却把相邻代码区压进 `max-height:106px`”（吸取 `#930` 引入 `#1034` 的教训）。
+
+

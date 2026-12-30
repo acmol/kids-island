@@ -4,24 +4,47 @@
  * 3. 与后端 eval_safety.py 对齐的严格保守只读 JS 判定（防 supai:agent-js-injected / stage_eval 只读误伤计分）。
  */
 
-const JS_TOKEN_RE = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`)/g;
-const FORBIDDEN_JS_RES = [
-  /\.\s*(?:appendChild|append|prepend|insertBefore|insertAdjacentHTML|insertAdjacentElement|insertAdjacentText|replaceChild|replaceChildren|replaceWith|removeChild|remove|setAttribute|setAttributeNS|removeAttribute|toggleAttribute|setProperty|removeProperty|animate|scrollIntoView|write|writeln)\s*\(/,
-  /\.\s*(?:createElement|createElementNS|createTextNode|createDocumentFragment|importNode|adoptNode)\s*\(/,
-  /\bclassList\s*\.\s*(?:add|remove|toggle|replace)\s*\(/,
-  /\.\s*(?:click|dispatchEvent|submit|reset|focus|blur|select|showModal|close)\s*\(/,
-  /\b(?:KidsGame|StageBridge\s*\.\s*(?:emit|onAct|init)|Kit\s*\.\s*(?:emit|say|flash|confetti|speak|bobo|progress|theme|chrome|sfx|tone|later|clearTimers))\b/,
-  /\b(?:postMessage|fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|open)\s*\(/,
-  /\b(?:eval|Function|setTimeout|setInterval|requestAnimationFrame|queueMicrotask|importScripts)\s*\(/,
-  /\b(?:localStorage|sessionStorage|indexedDB|cookie|history|location)\b/,
-  /\b(?:Object\s*\.\s*(?:assign|defineProperty|defineProperties|setPrototypeOf)|Reflect\s*\.\s*(?:set|deleteProperty|defineProperty)|delete\s+[A-Za-z_$])/,
-  /\.\s*(?:push|pop|splice|shift|unshift|sort|reverse|fill|copyWithin|set|clear)\s*\(/,
-  /\]\s*\(/,
-  /\+\+|--/,
-  /(?:\+=|-=|\*=|\/=|%=|\*\*=|<<=|>>=|>>>=|&=|\^=|\|=|&&=|\|\|=|\?\?=)/,
+const ASSIGN_OP_LOOKAHEAD = "(?:=(?![=>])|\\+\\+|--|(?:[+\\-*/%&|^]|<<|>>|>>>|\\*\\*|&&|\\|\\||\\?\\?)=)";
+const FORBIDDEN_JS_RULES = [
+  ["dom_mutation_method", /\.\s*(?:appendChild|append|prepend|insertBefore|insertAdjacentHTML|insertAdjacentElement|insertAdjacentText|replaceChild|replaceChildren|replaceWith|removeChild|remove|setAttribute|setAttributeNS|removeAttribute|toggleAttribute|setProperty|removeProperty|animate|scrollIntoView|write|writeln)\s*\(/g],
+  ["dom_creation_method", /\.\s*(?:createElement|createElementNS|createTextNode|createDocumentFragment|importNode|adoptNode)\s*\(/g],
+  ["classlist_mutation", /\bclassList\s*\.\s*(?:add|remove|toggle|replace)\s*\(/g],
+  ["dom_event_trigger", /\.\s*(?:click|dispatchEvent|submit|reset|focus|blur|select|showModal|close)\s*\(/g],
+  ["game_or_bridge_write", /\b(?:KidsGame|StageBridge\s*\.\s*(?:emit|onAct|init)|Kit\s*\.\s*(?:emit|say|flash|confetti|speak|bobo|progress|theme|chrome|sfx|tone|later|clearTimers))\b/g],
+  ["storage_write", /\.\s*(?:setItem|removeItem|deleteDatabase)\s*\(|\bindexedDB(?:\s*\.\s*[\w$]+\s*\(?)?|(?:\bdocument\s*\.\s*)?\bcookie\b(?:\s*(?:=(?![=>])|[+\-*/%&|^]=))?/g],
+  ["messaging_or_network", /\b(?:postMessage|fetch|sendBeacon|open)\s*\(|\b(?:XMLHttpRequest|WebSocket|EventSource)\b/g],
+  ["dynamic_exec_or_timer", /\b(?:eval|Function|setTimeout|setInterval|requestAnimationFrame|queueMicrotask|importScripts)\s*\(/g],
+  ["navigation_mutation", /\.\s*(?:pushState|replaceState|reload)\s*\(/g],
+  ["object_or_collection_mutation", /\b(?:Object\s*\.\s*(?:assign|defineProperty|defineProperties|setPrototypeOf)|Reflect\s*\.\s*(?:set|deleteProperty|defineProperty)|delete\s+[A-Za-z_$])/g],
+  ["array_or_map_mutator", /\.\s*(?:push|pop|splice|shift|unshift|sort|reverse|fill|copyWithin|set|clear)\s*\(/g],
+  ["computed_member_call", /[\w$.\[\]"\s+]{0,24}\]\s*\(/g],
+  ["increment_decrement", /(?:[\w$.]{0,24}\s*)?(?:\+\+|--)(?:\s*[\w$.]{0,24})?/g],
+  ["compound_assignment", /(?:[\w$.]{0,32}\s*)?(?:\+=|-=|\*=|\/=|%=|\*\*=|<<=|>>=|>>>=|&=|\^=|\|=|&&=|\|\|=|\?\?=)/g],
 ];
-const LOCAL_DECL_ASSIGN_RE = /\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=(?!=)/g;
-const BARE_ASSIGN_RE = /(?<![=!<>])=(?![=>])/;
+const GUARDED_JS_OBJECTS = [
+  [
+    "navigation_mutation",
+    /\blocation\b/g,
+    new RegExp(`^\\s*(?:\\?\\.|\\.)\\s*(?:href|pathname|search|hash|origin|protocol|host|hostname|port)\\b(?!\\s*${ASSIGN_OP_LOOKAHEAD})`),
+  ],
+  [
+    "navigation_mutation",
+    /\bhistory\b/g,
+    new RegExp(`^\\s*(?:\\?\\.|\\.)\\s*(?:length|state|scrollRestoration)\\b(?!\\s*${ASSIGN_OP_LOOKAHEAD})`),
+  ],
+  [
+    "storage_write",
+    /\b(?:localStorage|sessionStorage)\b/g,
+    new RegExp(`^\\s*(?:\\?\\.|\\.)\\s*(?:(?:getItem|key)\\s*\\(|length\\b(?!\\s*${ASSIGN_OP_LOOKAHEAD}))`),
+  ],
+];
+const GUARDED_SNIPPET_TAIL_RE = /^\s*(?:(?:\?\.|\.)\s*[\w$]+\s*(?:\(|=(?![=>])|(?:[+\-*/%&|^]|<<|>>|>>>|\*\*|&&|\|\||\?\?)=|\+\+|--)?|\[[^\]]{0,24}\]\s*(?:=(?![=>])|\()?|=(?![=>])|(?:[+\-*/%&|^]|<<|>>|>>>|\*\*|&&|\|\||\?\?)=)/;
+const DOM_PROP_WRITE_RE = /(?:[\w$]+\s*(?:\?\.|\.)\s*)+(?:innerHTML|outerHTML|textContent|innerText|value|checked|disabled|selected|src|href|title|className|id|style(?:\s*\.\s*[\w$]+)*|dataset(?:\s*\.\s*[\w$]+)*)\s*(?<![=!<>])=(?![=>])/g;
+const LOCAL_DECL_SIMPLE_RE = /\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=(?!=)/g;
+const LOCAL_DECL_OBJ_DESTRUCT_RE = /\b(?:const|let|var)\s*\{\s*(?:\.\.\.\s*)?[A-Za-z_$][\w$]*(?:\s*:\s*[A-Za-z_$][\w$]*)?(?:\s*,\s*(?:\.\.\.\s*)?[A-Za-z_$][\w$]*(?:\s*:\s*[A-Za-z_$][\w$]*)?)*\s*,?\s*\}\s*=(?!=)/g;
+const LOCAL_DECL_ARR_DESTRUCT_RE = /\b(?:const|let|var)\s*\[\s*(?:(?:\.\.\.\s*)?[A-Za-z_$][\w$]*)?(?:\s*,\s*(?:(?:\.\.\.\s*)?[A-Za-z_$][\w$]*)?)*\s*\]\s*=(?!=)/g;
+const BARE_ASSIGN_RE = /(?<![=!<>])=(?![=>])/g;
+const ASSIGN_SNIPPET_RE = /([^\s;{}(),?][^\n;{}(),?]{0,36}\s*)?(?<![=!<>])=(?![=>])/g;
 
 export function buildSandboxHeadSnippet(args, fontUri, voiceMuted = false, stageNonce = "") {
   let argsJson = "{}";
@@ -265,20 +288,160 @@ export async function dispatchStageInteractCommand(cmd, helpers) {
   }
 }
 
-export function isReadonlyJsSnippet(code) {
-  const raw = typeof code === "string" ? code.trim() : "";
-  if (!raw) return false;
-  const stripped = raw.replace(JS_TOKEN_RE, (m) => {
-    if (m.startsWith("//") || m.startsWith("/*")) return " ";
-    if (m.startsWith("`")) return m.includes("${") ? m : '""';
-    return '""';
-  });
-  for (const re of FORBIDDEN_JS_RES) {
-    if (re.test(stripped)) return false;
+function stripJsSegment(code, start, stopOnRbrace = false) {
+  let out = "";
+  let i = start;
+  const n = code.length;
+  let braceDepth = 0;
+  while (i < n) {
+    const ch = code[i];
+    const nxt = i + 1 < n ? code[i + 1] : "";
+    if (stopOnRbrace) {
+      if (ch === "{") { braceDepth += 1; out += ch; i += 1; continue; }
+      if (ch === "}") {
+        if (braceDepth === 0) return { text: out, next: i + 1 };
+        braceDepth -= 1; out += ch; i += 1; continue;
+      }
+    }
+    if (ch === "/" && nxt === "/") {
+      i += 2;
+      while (i < n && code[i] !== "\n") i += 1;
+      out += " ";
+      continue;
+    }
+    if (ch === "/" && nxt === "*") {
+      i += 2;
+      while (i + 1 < n && !(code[i] === "*" && code[i + 1] === "/")) i += 1;
+      i = Math.min(n, i + 2);
+      out += " ";
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      const q = ch;
+      i += 1;
+      while (i < n) {
+        if (code[i] === "\\") { i += 2; continue; }
+        if (code[i] === q) { i += 1; break; }
+        i += 1;
+      }
+      out += '""';
+      continue;
+    }
+    if (ch === "`") {
+      i += 1;
+      out += '""';
+      while (i < n) {
+        if (code[i] === "\\") { i += 2; continue; }
+        if (code[i] === "`") { i += 1; break; }
+        if (code[i] === "$" && i + 1 < n && code[i + 1] === "{") {
+          const inner = stripJsSegment(code, i + 2, true);
+          out += ` \${${inner.text}} `;
+          i = inner.next;
+          continue;
+        }
+        i += 1;
+      }
+      continue;
+    }
+    out += ch;
+    i += 1;
   }
-  const withoutLocalDecl = stripped.replace(LOCAL_DECL_ASSIGN_RE, "var __decl__ ");
-  if (BARE_ASSIGN_RE.test(withoutLocalDecl)) return false;
-  return true;
+  return { text: out, next: i };
+}
+
+function normSafetyToken(raw) {
+  return String(raw || "").trim().replace(/\s+/g, " ").slice(0, 60);
+}
+
+export function inspectReadonlyJsSnippet(code) {
+  const raw = typeof code === "string" ? code.trim() : "";
+  if (!raw) {
+    return {
+      readonly: false,
+      reasons: ["empty_code"],
+      matched_rule: "empty_code",
+      matched_token: "",
+      matches: [{ rule: "empty_code", token: "" }],
+    };
+  }
+  const stripped = stripJsSegment(raw, 0, false).text;
+  const matches = [];
+  const seen = new Set();
+  const coveredAssignPos = new Set();
+
+  const recordMatch = (rule, token, spanStart = -1, spanEnd = -1) => {
+    const tok = normSafetyToken(token) || rule;
+    const key = `${rule}\0${tok}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      matches.push({ rule, token: tok });
+    }
+    if (spanStart >= 0 && spanEnd > spanStart) {
+      BARE_ASSIGN_RE.lastIndex = spanStart;
+      let eq;
+      while ((eq = BARE_ASSIGN_RE.exec(stripped)) && eq.index < spanEnd) {
+        coveredAssignPos.add(eq.index);
+      }
+    }
+  };
+
+  for (const [rule, objRe, allowedRe] of GUARDED_JS_OBJECTS) {
+    objRe.lastIndex = 0;
+    let m;
+    while ((m = objRe.exec(stripped))) {
+      const tail = stripped.slice(m.index + m[0].length);
+      if (allowedRe.test(tail)) continue;
+      const tm = GUARDED_SNIPPET_TAIL_RE.exec(tail);
+      const endPos = m.index + m[0].length + (tm ? tm[0].length : 0);
+      recordMatch(rule, stripped.slice(m.index, endPos), m.index, endPos);
+    }
+  }
+
+  for (const [rule, re] of FORBIDDEN_JS_RULES) {
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(stripped))) {
+      recordMatch(rule, m[0], m.index, m.index + m[0].length);
+    }
+  }
+
+  const maskSpaces = (m) => " ".repeat(m.length);
+  const withoutLocalDecl = stripped
+    .replace(LOCAL_DECL_SIMPLE_RE, maskSpaces)
+    .replace(LOCAL_DECL_OBJ_DESTRUCT_RE, maskSpaces)
+    .replace(LOCAL_DECL_ARR_DESTRUCT_RE, maskSpaces);
+
+  DOM_PROP_WRITE_RE.lastIndex = 0;
+  let dm;
+  while ((dm = DOM_PROP_WRITE_RE.exec(withoutLocalDecl))) {
+    const eqPos = dm.index + dm[0].length - 1;
+    if (coveredAssignPos.has(eqPos)) continue;
+    recordMatch("dom_property_write", dm[0], dm.index, dm.index + dm[0].length);
+  }
+
+  ASSIGN_SNIPPET_RE.lastIndex = 0;
+  let am;
+  while ((am = ASSIGN_SNIPPET_RE.exec(withoutLocalDecl))) {
+    const eqPos = am.index + am[0].length - 1;
+    if (coveredAssignPos.has(eqPos)) continue;
+    recordMatch("assignment_expression", am[0], am.index, am.index + am[0].length);
+  }
+
+  const reasons = [];
+  for (const item of matches) {
+    if (!reasons.includes(item.rule)) reasons.push(item.rule);
+  }
+  return {
+    readonly: matches.length === 0,
+    reasons,
+    matched_rule: matches[0] ? matches[0].rule : null,
+    matched_token: matches[0] ? matches[0].token : null,
+    matches: matches.slice(0, 5),
+  };
+}
+
+export function isReadonlyJsSnippet(code) {
+  return inspectReadonlyJsSnippet(code).readonly;
 }
 
 export function isReadonlyHostInjectEvent(detail) {

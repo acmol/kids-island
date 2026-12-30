@@ -28,6 +28,23 @@ SENSITIVE_VAL_RE = re.compile(
     re.IGNORECASE,
 )
 CLIENT_ID_RE = re.compile(r"^[A-Za-z0-9_.-]{4,64}$")
+LONE_SURROGATE_RE = re.compile(r"[\ud800-\udfff]")
+
+
+def strip_lone_surrogates(value: Any, *, _depth: int = 0) -> Any:
+    """递归移除 UTF-16 孤立代理码点（如前端 JS .slice() 截断 emoji 留下的 \\ud83d），防止 UTF-8 编码报 422。"""
+    if _depth > 10:
+        return value
+    if isinstance(value, str):
+        return LONE_SURROGATE_RE.sub("", value)
+    if isinstance(value, dict):
+        return {
+            (LONE_SURROGATE_RE.sub("", k) if isinstance(k, str) else k): strip_lone_surrogates(v, _depth=_depth + 1)
+            for k, v in value.items()
+        }
+    if isinstance(value, list):
+        return [strip_lone_surrogates(x, _depth=_depth + 1) for x in value]
+    return value
 
 ALLOWED_SHOT_MIMES = {"image/jpeg", "image/webp", "image/png"}
 MAX_RECENT_ACTIONS = 20
@@ -55,7 +72,8 @@ def sanitize_value(value: Any, *, depth: int = 0) -> Any:
     if isinstance(value, list):
         return [sanitize_value(item, depth=depth + 1) for item in value[:30]]
     if isinstance(value, str):
-        text = SENSITIVE_VAL_RE.sub("[REDACTED]", value)
+        text = LONE_SURROGATE_RE.sub("", value)
+        text = SENSITIVE_VAL_RE.sub("[REDACTED]", text)
         return text[:1024]
     if isinstance(value, (int, float, bool)) or value is None:
         return value
@@ -72,7 +90,7 @@ def validate_client_id(client_id: str | None) -> str | None:
 
 
 def serialized_size(obj: Any) -> int:
-    return len(json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    return len(json.dumps(strip_lone_surrogates(obj), ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
 
 def check_image_magic(mime: str, raw: bytes) -> bool:

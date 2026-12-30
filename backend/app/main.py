@@ -3029,6 +3029,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "古诗": "poetry_garden", "诗词": "poetry_garden", "飞花令": "poetry_garden", "成语": "poetry_garden", "寓言": "poetry_garden",
             "小古文": "poetry_garden", "文言文": "poetry_garden", "竹简": "poetry_garden", "断句": "poetry_garden",
             "司马光": "poetry_garden", "守株待兔": "poetry_garden", "精卫填海": "poetry_garden", "自相矛盾": "poetry_garden", "杨氏之子": "poetry_garden",
+            "我是小老师": "ai_tutor_bot", "小老师": "ai_tutor_bot", "教机器人": "ai_tutor_bot", "笨笨机器人": "ai_tutor_bot", "迷糊波比": "ai_tutor_bot",
             "故事": "ai_theater", "剧场": "ai_theater", "绘本": "ai_theater", "编故事": "ai_theater",
             "分类": "classify_lab", "小ai": "classify_lab",
             "识字": "hanzi_magic", "汉字": "hanzi_magic", "认字": "hanzi_magic",

@@ -692,6 +692,7 @@ class DirectorEngine:
             (("迷宫", "积木", "编程", "机器人"), {"template": "block_maze"}),
             (("规律", "排排队", "排队"), {"template": "pattern_strip"}),
             (("汉字", "认字", "识字", "月亮"), {"domain": "literacy"}),
+            (("小老师", "我是小老师", "教机器人", "笨笨机器人", "迷糊波比"), {"template": "ai_tutor_bot"}),
             (("故事", "剧场", "绘本", "编故事"), {"template": "ai_theater"}),
             (("分类", "小ai", "水果"), {"template": "classify_lab"}),
             (("数数", "算术", "加法", "恐龙蛋"), {"template": "count_bond"}),

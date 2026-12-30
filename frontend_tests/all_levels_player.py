@@ -281,6 +281,19 @@ async def play_ai_theater(page: Page, fr: Frame, entry: LevelEntry) -> None:
     await fr.locator('[data-testid="theater-complete"]').wait_for(state="visible", timeout=8000)
 
 
+async def play_ai_tutor_bot(page: Page, fr: Frame, entry: LevelEntry) -> None:
+    await fr.locator('[data-testid="ai-tutor-bot"]').wait_for(state="visible", timeout=8000)
+    steps = entry.args.get("steps") or []
+    for step in steps:
+        ok_card = next((c for c in (step.get("cards") or []) if c.get("correct") is True), None)
+        assert ok_card is not None, f"ai_tutor_bot step missing correct card: {step}"
+        btn = fr.locator(f'[data-card-id="{ok_card["id"]}"]').first
+        await btn.wait_for(state="visible", timeout=6000)
+        await click_loc(btn)
+        await wait_animation_frames(page, 4)
+    await fr.locator('[data-testid="tutor-graduated"]').wait_for(state="visible", timeout=8000)
+
+
 async def play_ai_roleplay_world(page: Page, fr: Frame, entry: LevelEntry) -> None:
     await fr.locator('[data-testid="ai-roleplay-world"]').wait_for(state="visible", timeout=8000)
     fin = fr.locator('[data-testid="rp-finish"]').first
@@ -1049,6 +1062,7 @@ PLAY_HANDLERS: dict[str, Callable[[Page, Frame, LevelEntry], Awaitable[None]]] =
     "ai_roleplay_world": play_ai_roleplay_world,
     "ai_magic_studio": play_ai_magic_studio,
     "ai_brain_teaser": play_ai_brain_teaser,
+    "ai_tutor_bot": play_ai_tutor_bot,
     "classify_lab": play_classify_lab,
     "pattern_strip": play_pattern_strip,
     "count_bond": play_count_bond,

@@ -1,0 +1,608 @@
+{
+  "weeks": [
+    {
+      "week": 132,
+      "title": "AI 创意玩法 · 我是小老师（教笨笨机器人）",
+      "stage": "AI互动",
+      "lessons": [
+        {
+          "id": "island-ai-tutor-math-5yo",
+          "title": "我是小老师 · 教波比算苹果加法",
+          "domain": "coding",
+          "kind": "template",
+          "template": "ai_tutor_bot",
+          "subtitle": "迷糊机器人把 3 个苹果加 4 个苹果算成了 34！快当小老师用语音教教它吧！",
+          "args": {
+            "title": "教波比算苹果加法",
+            "theme": "meadow",
+            "subject": "math",
+            "age_range": "4-6",
+            "bot_name": "迷糊波比",
+            "scene": "math_concat",
+            "problem": "3 个红苹果 + 4 个红苹果 = ？",
+            "bot_mistake": "波比把 3 和 4 直接拼在一起，算成了 34 个苹果！",
+            "mistake_label": "波比算成「34」啦！点这里指出来",
+            "mistake_speech": "哼哼，左边是 3 个苹果，右边是 4 个苹果，拼在一起不就是 34 个苹果吗？小老师，我算对了吗？",
+            "teaching_goal": "把两部分苹果合起来一颗颗数，3 加 4 等于 7，不能直接拼接数字成 34",
+            "intro_speech": "小老师你好呀！我是迷糊机器人波比！我把 3 个苹果加 4 个苹果算成了 34！点一点黑板上错掉的 34，或者直接开口教教波比吧！",
+            "graduated_speech": "哇！我彻底学会啦！3 个苹果加上 4 个苹果，合起来数一共是 7 个！谢谢你，金牌小老师！",
+            "badge_title": "数学金牌小老师",
+            "board": {
+              "a": 3,
+              "b": 4,
+              "wrong_result": "34",
+              "right_result": "7",
+              "token": "apple:red"
+            },
+            "steps": [
+              {
+                "id": "math-s1",
+                "key_point": "加法不能把3和4硬拼成34",
+                "prompt": "第 1 步：告诉波比，算成 34 哪里糊涂啦？",
+                "speak_prompt": "第一步！点一点黑板上错掉的 34，或者点卡片小喇叭听一听再教波比吧！",
+                "demo_say": "哎呀！我把 3 和 4 直接拼在一起变成 34 了，原来加法不是拼数字呀！",
+                "note_text": "加法不是拼数字，34 太大啦！",
+                "voice_keywords": ["不对", "拼", "太大", "34", "不是34"],
+                "cards": [
+                  {
+                    "id": "m1-ok",
+                    "label": "不能硬拼数字！",
+                    "speak": "波比，不能把 3 和 4 硬拼成 34 哦，要合起来算！",
+                    "icon": "magnifier",
+                    "correct": true
+                  },
+                  {
+                    "id": "m1-w1",
+                    "label": "34 算得挺好",
+                    "speak": "34 算得挺好，不用改啦！",
+                    "icon": "wrong_x",
+                    "correct": false,
+                    "wrong_reply": "咦？篮子里明明没有 34 个苹果那么多呀！小老师再帮我瞧瞧吧！"
+                  },
+                  {
+                    "id": "m1-w2",
+                    "label": "拼成 43 个",
+                    "speak": "把 4 放前面，拼成 43 个苹果！",
+                    "icon": "ball",
+                    "correct": false,
+                    "wrong_reply": "哇，43 个苹果更不对啦！小老师教教我为什么不能拼数字吧！"
+                  }
+                ]
+              },
+              {
+                "id": "math-s2",
+                "key_point": "把3个和4个合起来一颗颗数",
+                "prompt": "第 2 步：教波比怎样数出正确答案？",
+                "speak_prompt": "第二步！波比眼睛发亮啦！快教波比怎么把 3 个和 4 个苹果合起来数一数吧！",
+                "demo_say": "太棒了！我把左边 3 个和右边 4 个合在一起数：一、二、三、四、五、六、七！",
+                "note_text": "合起来一颗颗数：1 到 7！",
+                "voice_keywords": ["合起来", "数一数", "一起数", "一颗颗", "加起来"],
+                "cards": [
+                  {
+                    "id": "m2-w1",
+                    "label": "闭眼随便猜",
+                    "speak": "闭上眼睛随便猜一个大数字！",
+                    "icon": "wrong_x",
+                    "correct": false,
+                    "wrong_reply": "呜呜，闭眼猜我还是会糊涂呀，教教我怎么数清楚吧！"
+                  },
+                  {
+                    "id": "m2-ok",
+                    "label": "合起来一颗颗数",
+                    "speak": "把左边的 3 个苹果和右边的 4 个苹果合起来，一颗一颗数！",
+                    "icon": "count",
+                    "correct": true
+                  },
+                  {
+                    "id": "m2-w2",
+                    "label": "只数左边 3 个",
+                    "speak": "只数左边的 3 个，右边不管啦！",
+                    "icon": "apple",
+                    "correct": false,
+                    "wrong_reply": "那右边的 4 个苹果就被漏掉啦！要把两边合起来数才对哦！"
+                  }
+                ]
+              },
+              {
+                "id": "math-s3",
+                "key_point": "确认3加4等于7个苹果",
+                "prompt": "第 3 步：和波比一起确认一共几个苹果？",
+                "speak_prompt": "最后一步啦！波比把苹果都标上号啦，一共是几个大红苹果呢？开口说或者点卡片告诉我吧！",
+                "demo_say": "叮咚！3 加 4 等于 7！一共 7 个大红苹果，我学会啦！",
+                "note_text": "3 + 4 = 7 个红苹果！",
+                "voice_keywords": ["7", "七", "七个", "等于7", "等于七"],
+                "cards": [
+                  {
+                    "id": "m3-w1",
+                    "label": "一共 5 个",
+                    "speak": "一共是 5 个苹果！",
+                    "icon": "apple",
+                    "correct": false,
+                    "wrong_reply": "咦？3 后面再数 4 个，不止 5 个呀！看看黑板上的编号吧！"
+                  },
+                  {
+                    "id": "m3-ok",
+                    "label": "一共 7 个！",
+                    "speak": "3 个苹果加 4 个苹果，一共是 7 个红苹果！",
+                    "icon": "star",
+                    "correct": true
+                  },
+                  {
+                    "id": "m3-w2",
+                    "label": "一共 9 个",
+                    "speak": "一共是 9 个苹果！",
+                    "icon": "apple",
+                    "correct": false,
+                    "wrong_reply": "好像多长出两个苹果啦！再看黑板上最后一个号码是几呢？"
+                  }
+                ]
+              }
+            ]
+          },
+          "meta": {
+            "category": "ai_literacy",
+            "secondary_categories": ["math", "language"],
+            "knowledge_points": [
+              "ai.error_correction_feedback",
+              "math.add_within_10",
+              "language.oral_math_expression"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-6",
+            "stage_codes": ["preschool_4_5", "preschool_5_6"],
+            "tags": ["我是小老师", "教机器人", "AI原生游戏", "加法纠错", "全语音"],
+            "learning_goals": [
+              "发现机器人把数字硬拼的典型错误并用口语讲清加法合起来数的道理"
+            ]
+          }
+        },
+        {
+          "id": "island-ai-tutor-science-float",
+          "title": "我是小老师 · 教波比橡皮泥浮起来",
+          "domain": "coding",
+          "kind": "template",
+          "template": "ai_tutor_bot",
+          "subtitle": "波比说“橡皮泥怎么捏都一定沉水底”！快教它改变形状捏成空心小船！",
+          "args": {
+            "title": "教波比橡皮泥浮起来",
+            "theme": "ocean",
+            "subject": "science",
+            "age_range": "5-8",
+            "bot_name": "迷糊波比",
+            "scene": "science_float",
+            "problem": "怎么让沉底的橡皮泥浮在水面上？",
+            "bot_mistake": "波比说：橡皮泥太重了，不管怎么捏都一定会沉到水底！",
+            "mistake_label": "波比说「怎么捏都沉」！点这里纠正它",
+            "mistake_speech": "咕噜噜，你看橡皮泥圆球扑通沉到水底了！所以我敢肯定，橡皮泥不管怎么捏都浮不起来！对不对呀小老师？",
+            "teaching_goal": "把实心橡皮泥捏成空心小船，装进空气、排开更多水，浮力变大就能浮起来",
+            "intro_speech": "小老师快来实验台！迷糊波比说橡皮泥不管怎么捏都一定会沉到水底！点一点黑板上的错误说法，或者张嘴教波比怎么让橡皮泥浮起来吧！",
+            "graduated_speech": "哇塞！橡皮泥小船真的稳稳浮在水面上啦！原来改变形状变成空心小船就能借到大大浮力，谢谢科学小老师！",
+            "badge_title": "科学实验小老师",
+            "board": {
+              "wrong_phrase": "橡皮泥怎么捏都一定沉",
+              "right_phrase": "捏成空心小船就能浮起来"
+            },
+            "steps": [
+              {
+                "id": "sci-s1",
+                "key_point": "指出橡皮泥改变形状就能浮起来",
+                "prompt": "第 1 步：告诉波比，它为什么说错了？",
+                "speak_prompt": "第一步！橡皮泥真的怎么捏都沉吗？点黑板错处或点卡片小喇叭听一听再告诉波比吧！",
+                "demo_say": "咦？同样一块橡皮泥，换个形状就能浮起来吗？小老师快教我怎么捏！",
+                "note_text": "改变形状，橡皮泥也能浮起来！",
+                "voice_keywords": ["改变形状", "能浮", "浮起来", "不一定", "小船"],
+                "cards": [
+                  {
+                    "id": "sc1-ok",
+                    "label": "换个形状就能浮！",
+                    "speak": "波比说错啦，只要改变橡皮泥的形状，它就能浮在水面上！",
+                    "icon": "magnifier",
+                    "correct": true
+                  },
+                  {
+                    "id": "sc1-w1",
+                    "label": "确实怎么捏都沉",
+                    "speak": "波比说得对，橡皮泥怎么捏都会沉下去！",
+                    "icon": "ball",
+                    "correct": false,
+                    "wrong_reply": "不对不对，我听说铁做的大轮船都能浮在海上呢！橡皮泥一定也有办法！"
+                  },
+                  {
+                    "id": "sc1-w2",
+                    "label": "用力按进水底",
+                    "speak": "用手把橡皮泥球用力按到水底去！",
+                    "icon": "wrong_x",
+                    "correct": false,
+                    "wrong_reply": "哎呀，按进水底它还是沉着的呀，怎么才能让它浮上来呢？"
+                  }
+                ]
+              },
+              {
+                "id": "sci-s2",
+                "key_point": "把实心泥球压扁捏成空心小船或小碗",
+                "prompt": "第 2 步：教波比把橡皮泥捏成什么形状？",
+                "speak_prompt": "第二步！快教波比动手改造橡皮泥！应该把它捏成什么样子放进水里呢？",
+                "demo_say": "看我的机械手！我把圆球压扁，四周卷起来，捏成一只空心小碗小船啦！",
+                "note_text": "压扁捏成空心小船！",
+                "voice_keywords": ["小船", "空心", "碗", "压扁", "船"],
+                "cards": [
+                  {
+                    "id": "sc2-w1",
+                    "label": "揉成更紧的实心球",
+                    "speak": "把橡皮泥揉成更紧更小的实心圆球！",
+                    "icon": "ball",
+                    "correct": false,
+                    "wrong_reply": "扑通！揉成实心球又掉到水底啦！小老师换个能装空气的形状吧！"
+                  },
+                  {
+                    "id": "sc2-ok",
+                    "label": "捏成空心小船",
+                    "speak": "把橡皮泥压扁，捏成中间空心的小船或小碗！",
+                    "icon": "boat",
+                    "correct": true
+                  },
+                  {
+                    "id": "sc2-w2",
+                    "label": "搓成一根细长条",
+                    "speak": "把橡皮泥搓成一根实心细长条！",
+                    "icon": "wrong_x",
+                    "correct": false,
+                    "wrong_reply": "哗啦，细长条还是沉下去了！中间要空空的像小船一样对不对？"
+                  }
+                ]
+              },
+              {
+                "id": "sci-s3",
+                "key_point": "空心小船装进空气排开更多水浮力变大",
+                "prompt": "第 3 步：告诉波比，为什么小船就能浮起来？",
+                "speak_prompt": "最后一步啦！波比的小船快浮起来啦！快告诉它为什么空心小船能稳稳浮在水面上吧！",
+                "demo_say": "原来空心小船装进了空气、推开更多水，水的浮力变大，就把我托起来啦！",
+                "note_text": "空心装空气，浮力变大托起小船！",
+                "voice_keywords": ["空气", "浮力", "排水", "变大", "托起来"],
+                "cards": [
+                  {
+                    "id": "sc3-w1",
+                    "label": "橡皮泥突然变轻了",
+                    "speak": "因为橡皮泥变魔术突然没重量了！",
+                    "icon": "wrong_x",
+                    "correct": false,
+                    "wrong_reply": "咦？同样一块泥重量没变呀，是中间多了空气、水的浮力变大对不对？"
+                  },
+                  {
+                    "id": "sc3-ok",
+                    "label": "装进空气浮力变大",
+                    "speak": "空心小船装进空气、排开更多水，水的浮力变大就托起小船啦！",
+                    "icon": "air",
+                    "correct": true
+                  },
+                  {
+                    "id": "sc3-w2",
+                    "label": "水变成硬冰块了",
+                    "speak": "因为水槽里的水突然结冰啦！",
+                    "icon": "ball",
+                    "correct": false,
+                    "wrong_reply": "哈哈，水还是哗啦啦流动的呢！再听听哪张卡讲到了空气和浮力吧！"
+                  }
+                ]
+              }
+            ]
+          },
+          "meta": {
+            "category": "ai_literacy",
+            "secondary_categories": ["science", "language"],
+            "knowledge_points": [
+              "ai.error_correction_feedback",
+              "science.materials_properties",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L1",
+            "age_range": "5-8",
+            "stage_codes": ["preschool_5_6", "grade1_up", "grade2_up"],
+            "tags": ["我是小老师", "沉浮实验", "AI原生游戏", "橡皮泥小船", "全语音"],
+            "learning_goals": [
+              "通过反向教学解释改变物体形状增大浮力的科学原理"
+            ]
+          }
+        },
+        {
+          "id": "island-ai-tutor-chinese-words",
+          "title": "我是小老师 · 帮波比改糊涂量词诗",
+          "domain": "coding",
+          "kind": "template",
+          "template": "ai_tutor_bot",
+          "subtitle": "波比竟然说“一条大象”还背“举头望太阳”！快开口帮它把语文改对吧！",
+          "args": {
+            "title": "帮波比改糊涂量词诗",
+            "theme": "forest",
+            "subject": "literacy",
+            "age_range": "5-8",
+            "bot_name": "迷糊波比",
+            "scene": "chinese_measure",
+            "problem": "帮波比改正「一条大象」和「举头望太阳」",
+            "bot_mistake": "波比大声念：我看见一条大象，还背床前明月光，举头望太阳！",
+            "mistake_label": "波比念成「一条大象 · 望太阳」！点这里指错",
+            "mistake_speech": "哈哈听我朗诵：池塘边走来一条大象！床前明月光，举头望太阳！小老师我背得帅不帅？",
+            "teaching_goal": "大象用「一头大象」，《静夜思》夜晚抬头看的是「举头望明月」",
+            "intro_speech": "小老师快救场！迷糊波比说自己看到一条大象，还把古诗背成了举头望太阳！点一点黑板上的错处，或者直接开口教教波比吧！",
+            "graduated_speech": "太棒啦！我改对啦：一头大象，床前明月光，举头望明月！谢谢你，语文金牌小老师！",
+            "badge_title": "语文金牌小老师",
+            "board": {
+              "wrong_phrase": "一条大象 · 举头望太阳",
+              "mid_phrase": "一头大象 · 举头望太阳",
+              "right_phrase": "一头大象 · 举头望明月"
+            },
+            "steps": [
+              {
+                "id": "cn-s1",
+                "key_point": "发现量词一条和望太阳都闹了笑话",
+                "prompt": "第 1 步：先指出来，波比的话哪里闹笑话啦？",
+                "speak_prompt": "第一步！点一点黑板上错掉的词语，或者开口告诉波比，大象不是细细的一条，晚上也没有太阳哦！",
+                "demo_say": "哈哈哈难怪大家都笑我！大象胖乎乎的不是一条，晚上天上也不是太阳呀！",
+                "note_text": "大象不是一条，晚上没有太阳！",
+                "voice_keywords": ["不对", "笑话", "一头", "明月", "晚上"],
+                "cards": [
+                  {
+                    "id": "c1-ok",
+                    "label": "两处都念糊涂啦！",
+                    "speak": "波比，大象不能说一条，晚上也看不到太阳，两处都要改哦！",
+                    "icon": "magnifier",
+                    "correct": true
+                  },
+                  {
+                    "id": "c1-w1",
+                    "label": "念得完全正确",
+                    "speak": "一条大象和望太阳完全正确！",
+                    "icon": "wrong_x",
+                    "correct": false,
+                    "wrong_reply": "咦？细长的小鱼才说一条，大象这么大怎么会是一条呢？再帮我看看吧！"
+                  },
+                  {
+                    "id": "c1-w2",
+                    "label": "改成一片大象",
+                    "speak": "把一条大象改成一片大象吧！",
+                    "icon": "wrong_x",
+                    "correct": false,
+                    "wrong_reply": "哈哈，树叶才说一片呀！大象胖乎乎的要用什么量词呢？"
+                  }
+                ]
+              },
+              {
+                "id": "cn-s2",
+                "key_point": "大象体形大要用量词一头大象",
+                "prompt": "第 2 步：教波比，大象应该说「一什么大象」？",
+                "speak_prompt": "第二步！快教波比正确的量词，胖乎乎的大象应该说一什么大象呢？",
+                "demo_say": "记住啦！大象、老牛体形大大的，都要说「一头大象」！黑板改对咯！",
+                "note_text": "体形大的动物说：一「头」大象！",
+                "voice_keywords": ["一头", "头", "一头大象"],
+                "cards": [
+                  {
+                    "id": "c2-w1",
+                    "label": "一根大象",
+                    "speak": "应该说一根大象！",
+                    "icon": "wrong_x",
+                    "correct": false,
+                    "wrong_reply": "噗哧，铅笔和香蕉才说一根呀，大象可不是细细的棍子哦！"
+                  },
+                  {
+                    "id": "c2-ok",
+                    "label": "一「头」大象",
+                    "speak": "大象体形大大的，应该说一头大象！",
+                    "icon": "elephant",
+                    "correct": true
+                  },
+                  {
+                    "id": "c2-w2",
+                    "label": "一朵大象",
+                    "speak": "应该说一朵大象！",
+                    "icon": "wrong_x",
+                    "correct": false,
+                    "wrong_reply": "哈哈，白云和小花才说一朵，再帮我选对大象的量词吧！"
+                  }
+                ]
+              },
+              {
+                "id": "cn-s3",
+                "key_point": "静夜思夜晚抬头看的是举头望明月",
+                "prompt": "第 3 步：教波比把古诗《静夜思》背对吧！",
+                "speak_prompt": "最后一步啦！床前明月光，疑是地上霜，晚上抬头望天空，应该背举头望什么呢？",
+                "demo_say": "床前明月光，举头望明月，低头思故乡！晚上亮晶晶的是明月，我背对啦！",
+                "note_text": "夜晚抬头看：举头望「明月」！",
+                "voice_keywords": ["明月", "月亮", "举头望明月"],
+                "cards": [
+                  {
+                    "id": "c3-w1",
+                    "label": "举头望太阳",
+                    "speak": "晚上抬头看大太阳，举头望太阳！",
+                    "icon": "sun",
+                    "correct": false,
+                    "wrong_reply": "咦，这首诗叫静夜思，是大晚上呀，太阳公公早就睡觉啦！"
+                  },
+                  {
+                    "id": "c3-ok",
+                    "label": "举头望明月",
+                    "speak": "晚上天上是亮晶晶的月亮，应该背举头望明月！",
+                    "icon": "moon",
+                    "correct": true
+                  },
+                  {
+                    "id": "c3-w2",
+                    "label": "举头望彩虹",
+                    "speak": "应该背举头望彩虹！",
+                    "icon": "wrong_x",
+                    "correct": false,
+                    "wrong_reply": "彩虹要下雨天出太阳才有呀，静夜思的夜晚看的是明月对不对？"
+                  }
+                ]
+              }
+            ]
+          },
+          "meta": {
+            "category": "ai_literacy",
+            "secondary_categories": ["literacy", "language"],
+            "knowledge_points": [
+              "ai.error_correction_feedback",
+              "literacy.poetry_idioms_g12",
+              "language.rhyme_short_sentences"
+            ],
+            "difficulty": "L2",
+            "age_range": "5-8",
+            "stage_codes": ["preschool_5_6", "grade1_up", "grade2_up"],
+            "tags": ["我是小老师", "量词纠错", "古诗静夜思", "AI原生游戏", "全语音"],
+            "learning_goals": [
+              "纠正机器人常见量词与古诗意象混淆并流畅口头表达理由"
+            ]
+          }
+        },
+        {
+          "id": "island-ai-tutor-english-apples",
+          "title": "我是小老师 · 教波比说对英语",
+          "domain": "coding",
+          "kind": "template",
+          "template": "ai_tutor_bot",
+          "subtitle": "波比指着 2 个红苹果大喊 “I has two apple!” 快教它用 have 和复数 s 吧！",
+          "args": {
+            "title": "教波比说对英语",
+            "theme": "night",
+            "subject": "english",
+            "age_range": "6-10",
+            "bot_name": "迷糊波比",
+            "scene": "english_plural",
+            "problem": "纠正英语：I has two apple!（我有 2 个苹果）",
+            "bot_mistake": "波比指着两个红苹果骄傲地说：I has two apple!",
+            "mistake_label": "波比说成「has」和「apple」！点这里揪出来",
+            "mistake_speech": "听我的英文：I has two apple! 我有两个红苹果，小老师我这次说对了吧？",
+            "teaching_goal": "I 后面搭配 have，超过 1 个苹果要加复数尾巴 s 变成 two apples",
+            "intro_speech": "小老师好呀！迷糊波比想用英语说我有两个苹果，却说成了 I has two apple！点一点黑板上的错处，或者开口教波比怎么改吧！",
+            "graduated_speech": "太酷啦！I have two apples! 我有两个红苹果，英语说得地道极了，谢谢英语小老师！",
+            "badge_title": "英语金牌小老师",
+            "board": {
+              "english_wrong": "I has two apple!",
+              "english_mid": "I have two apple!",
+              "english_right": "I have two apples!"
+            },
+            "steps": [
+              {
+                "id": "en-s1",
+                "key_point": "指出has和单数apple两处小迷糊",
+                "prompt": "第 1 步：告诉波比，这句英语哪里糊涂啦？",
+                "speak_prompt": "第一步！听波比说的 I has two apple，点一点黑板上的红方块，或听卡片告诉它哪里不对吧！",
+                "demo_say": "哦！原来我一下子犯了两个小迷糊：has 用错了，而且 2 个苹果忘了加小尾巴呀！",
+                "note_text": "has 和 apple 两处都要改！",
+                "voice_keywords": ["has", "have", "apples", "s", "不对"],
+                "cards": [
+                  {
+                    "id": "e1-ok",
+                    "label": "has 和 apple 错了！",
+                    "speak": "波比，I 后面不能用 has，而且两个苹果不能只说 apple！",
+                    "icon": "magnifier",
+                    "correct": true
+                  },
+                  {
+                    "id": "e1-w1",
+                    "label": "说得超级标准",
+                    "speak": "I has two apple 说得超级标准，不用改！",
+                    "icon": "wrong_x",
+                    "correct": false,
+                    "wrong_reply": "咦？小鸟刚才飞过笑我啦，说 I 后面不跟 has 呢！再帮我看看吧！"
+                  },
+                  {
+                    "id": "e1-w2",
+                    "label": "把 two 改成 one",
+                    "speak": "把两个苹果藏起一个，改成 one 吧！",
+                    "icon": "apple",
+                    "correct": false,
+                    "wrong_reply": "哈哈，黑板上明明画着 2 个大红苹果呀，我们要把英语说对哦！"
+                  }
+                ]
+              },
+              {
+                "id": "en-s2",
+                "key_point": "第一人称I后面要搭配have",
+                "prompt": "第 2 步：教波比，I 后面应该牵手哪个词？",
+                "speak_prompt": "第二步！第一人称 I 后面不牵 has，应该牵手哪个词才对呢？",
+                "demo_say": "记牢啦！I 后面要牵手好朋友 have：I have！黑板变绿啦！",
+                "note_text": "I 牵手好朋友 have！",
+                "voice_keywords": ["have", "i have"],
+                "cards": [
+                  {
+                    "id": "e2-w1",
+                    "label": "继续用 has",
+                    "speak": "I 后面继续用 has！",
+                    "icon": "wrong_x",
+                    "correct": false,
+                    "wrong_reply": "不对哦，he 和 she 才找 has，I 的好朋友是 have 对不对？"
+                  },
+                  {
+                    "id": "e2-ok",
+                    "label": "改成 I have",
+                    "speak": "I 后面要牵手 have，说 I have！",
+                    "icon": "have",
+                    "correct": true
+                  },
+                  {
+                    "id": "e2-w2",
+                    "label": "改成 I is",
+                    "speak": "改成 I is two apple！",
+                    "icon": "wrong_x",
+                    "correct": false,
+                    "wrong_reply": "哈哈，那样就变成我是两个苹果啦！表示拥有要用 have 哦！"
+                  }
+                ]
+              },
+              {
+                "id": "en-s3",
+                "key_point": "两个以上苹果要加复数s变成two apples",
+                "prompt": "第 3 步：2 个苹果，apple 尾巴要加什么？",
+                "speak_prompt": "最后一步啦！有 2 个红苹果，比 1 个多，apple 后面要加上什么小尾巴呢？",
+                "demo_say": "叮咚！超过 1 个要加 s 变成 apples！I have two apples! 我彻底学会啦！",
+                "note_text": "2 个以上加 s：two apples！",
+                "voice_keywords": ["s", "apples", "复数", "加s"],
+                "cards": [
+                  {
+                    "id": "e3-w1",
+                    "label": "什么都不加",
+                    "speak": "apple 尾巴什么都不加！",
+                    "icon": "wrong_x",
+                    "correct": false,
+                    "wrong_reply": "可是这里有两个苹果呀，英语里两个以上要给名词加小尾巴 s 哦！"
+                  },
+                  {
+                    "id": "e3-ok",
+                    "label": "加尾巴 s → apples",
+                    "speak": "两个以上苹果要在末尾加 s，说 two apples！",
+                    "icon": "plural_s",
+                    "correct": true
+                  },
+                  {
+                    "id": "e3-w2",
+                    "label": "尾巴加数字 2",
+                    "speak": "在 apple 后面写 apple2！",
+                    "icon": "apple",
+                    "correct": false,
+                    "wrong_reply": "哈哈，英语复数不是写数字 2，是加可爱的字母 s 变成 apples 哦！"
+                  }
+                ]
+              }
+            ]
+          },
+          "meta": {
+            "category": "ai_literacy",
+            "secondary_categories": ["english", "language"],
+            "knowledge_points": [
+              "ai.error_correction_feedback",
+              "english.daily_themes_intro",
+              "english.level1_vocab_present_simple"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-10",
+            "stage_codes": ["grade1_up", "grade2_up", "grade3_up", "grade4_up"],
+            "tags": ["我是小老师", "英语纠错", "名词复数", "AI原生游戏", "全语音"],
+            "learning_goals": [
+              "通过教机器人掌握 I have 句型与可数名词复数加 s 规则"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

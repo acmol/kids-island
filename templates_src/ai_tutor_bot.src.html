@@ -1,0 +1,1271 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>我是小老师 · 教笨笨机器人（ai_tutor_bot）</title>
+<!--@kit-css-->
+<style>
+  .tb-stage{
+    position:relative;width:100%;max-width:1020px;height:100%;min-height:0;flex:1 1 auto;
+    display:grid;grid-template-columns:minmax(220px,33%) minmax(0,1fr);gap:clamp(8px,1.5vw,16px);
+    align-items:stretch;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  }
+
+  /* 左侧：迷糊小机器人角色台 + 悟性3灯泡 + 大号语音教学区 */
+  .tb-bot-col{
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:clamp(6px,1.1vh,11px);
+    background:linear-gradient(180deg,#fffef8 0%,#fff3da 100%);
+    border:4px solid #fff;border-radius:28px;padding:clamp(8px,1.4vh,14px) clamp(8px,1.2vw,14px);
+    box-shadow:0 7px 0 var(--shadow),0 14px 24px rgba(130,86,42,.12);
+    min-height:0;
+  }
+  .tb-bot-head{
+    width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  }
+  .tb-bot-tag{
+    display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+    background:#e8f6ff;color:#246894;font-size:clamp(12px,1.7vh,14px);font-weight:800;
+    box-shadow:0 2px 0 #b8def5;
+  }
+  .tb-bulbs{display:flex;align-items:center;gap:6px}
+  .tb-bulb{
+    width:clamp(30px,4.2vh,38px);height:clamp(30px,4.2vh,38px);border-radius:50%;
+    background:#f2eadb;border:2px solid #dfcfa8;display:inline-flex;align-items:center;justify-content:center;
+    box-shadow:inset 0 -3px 0 rgba(160,120,60,.16);transition:transform .3s cubic-bezier(.2,.9,.3,1.3),background .3s,box-shadow .3s;
+  }
+  .tb-bulb svg{width:76%;height:76%}
+  .tb-bulb.lit{
+    background:radial-gradient(circle at 45% 38%,#fff9c4,#ffd23f 70%,#ffaa2b);
+    border-color:#e59012;transform:scale(1.1);
+    box-shadow:0 0 14px rgba(255,204,51,.75),0 3px 0 #d48010;
+    animation:tbBulbPop .55s ease;
+  }
+  @keyframes tbBulbPop{0%{transform:scale(.75)}55%{transform:scale(1.26)}100%{transform:scale(1.1)}}
+
+  .tb-bot-btn{
+    position:relative;border:0;background:transparent;padding:2px;cursor:pointer;
+    width:clamp(118px,19vh,172px);height:clamp(118px,19vh,172px);min-width:88px;min-height:88px;
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+    transition:transform .16s ease;
+  }
+  .tb-bot-btn:active{transform:scale(.95)}
+  .tb-bot-btn svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 6px 8px rgba(80,105,145,.18))}
+  .tb-bot-btn[data-mood="confused"] .bot-body-g{animation:tbTilt 2.6s ease-in-out infinite}
+  .tb-bot-btn[data-mood="scratch"] .bot-body-g{animation:tbScratch .55s ease-in-out 2}
+  .tb-bot-btn[data-mood="spark"] .bot-body-g{animation:tbHop .55s ease}
+  .tb-bot-btn[data-mood="aha"] .bot-body-g{animation:tbHop .65s ease}
+  .tb-bot-btn[data-mood="graduated"] .bot-body-g{animation:tbCheer 1.2s ease-in-out infinite}
+  @keyframes tbTilt{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+  @keyframes tbScratch{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px) rotate(-3deg)}75%{transform:translateX(5px) rotate(3deg)}}
+  @keyframes tbHop{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-10px) scale(1.05)}}
+  @keyframes tbCheer{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+
+  .tb-speech{
+    position:relative;width:100%;background:#ffffff;border:3px solid #cfe7fb;border-radius:20px;
+    padding:clamp(7px,1.2vh,11px) clamp(10px,1.4vw,14px);
+    color:#3b4d63;font-size:clamp(13px,1.95vh,16px);font-weight:700;line-height:1.38;
+    text-align:left;box-shadow:0 4px 0 #cfe7fb;
+    white-space:normal;overflow-wrap:anywhere;word-break:break-word;
+  }
+  .tb-speech b{color:#d95b2b}
+  .tb-speech.aha{border-color:#ffd24d;background:#fffdf0;box-shadow:0 4px 0 #f2c037}
+  .tb-speech.graduated{border-color:#74d680;background:#f2fff4;box-shadow:0 4px 0 #4db65d}
+
+  /* 语音主操作区：大号语音教学麦 + 再听一遍大喇叭 */
+  .tb-voice-row{
+    width:100%;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+  }
+  .tb-mic-btn{
+    flex:1 1 132px;min-height:50px;padding:7px 14px;border:0;border-radius:999px;cursor:pointer;
+    font-family:inherit;font-size:clamp(14px,2vh,17px);font-weight:800;color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    background:linear-gradient(180deg,#ff8cb0,#ff5c8a);
+    box-shadow:0 6px 0 #c93b64,0 10px 16px rgba(201,59,100,.24);
+    transition:transform .08s,box-shadow .08s,background .2s;
+  }
+  .tb-mic-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c93b64}
+  .tb-mic-btn.live{
+    background:linear-gradient(180deg,#6ce694,#37bd68);
+    box-shadow:0 6px 0 #238847,0 0 0 6px rgba(92,224,138,.22);
+  }
+  .tb-mic-btn.off{
+    background:linear-gradient(180deg,#b7a896,#8f7f6d);
+    box-shadow:0 6px 0 #6b5d4e;
+  }
+  .tb-mic-btn svg{width:20px;height:20px;flex:0 0 auto}
+  .tb-mic-bars{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
+  .tb-mic-bars i{display:block;width:3px;height:4px;border-radius:99px;background:#fff;transition:height .07s}
+  .tb-mic-btn.off .tb-mic-bars{display:none}
+
+  .tb-read-btn{
+    flex:0 0 auto;min-height:50px;min-width:50px;padding:7px 14px;border:0;border-radius:999px;cursor:pointer;
+    font-family:inherit;font-size:clamp(13.5px,1.9vh,16px);font-weight:800;color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    background:linear-gradient(180deg,#76d2f7,#43a8dc);
+    box-shadow:0 6px 0 #297ea9;transition:transform .08s,box-shadow .08s;
+  }
+  .tb-read-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #297ea9}
+  .tb-read-btn svg{width:20px;height:20px;flex:0 0 auto}
+
+  /* 右侧：黑板实验台 + 示范卡 + 金句贴纸 */
+  .tb-work-col{
+    display:flex;flex-direction:column;gap:clamp(6px,1.2vh,12px);min-width:0;min-height:0;
+  }
+  .tb-board{
+    position:relative;flex:1 1 auto;min-height:178px;border-radius:28px;
+    background:linear-gradient(180deg,#255947 0%,#1d4738 100%);
+    border:6px solid #d59b57;
+    box-shadow:inset 0 0 0 3px rgba(255,244,210,.15),0 7px 0 #9f6a30,0 14px 24px rgba(70,45,20,.18);
+    padding:clamp(8px,1.4vh,14px) clamp(10px,1.6vw,16px);
+    display:flex;flex-direction:column;gap:6px;color:#fffdf2;
+  }
+  .tb-board-top{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  }
+  .tb-problem{
+    margin:0;font-size:clamp(15px,2.3vh,21px);font-weight:800;color:#fff8d6;line-height:1.28;
+    text-shadow:0 2px 0 rgba(0,0,0,.22);white-space:normal;overflow-wrap:anywhere;
+  }
+  .tb-board-audio{
+    flex:0 0 auto;min-height:44px;padding:4px 12px;border:2px solid rgba(255,244,196,.65);border-radius:999px;
+    background:rgba(255,255,255,.15);color:#fff8d6;font-family:inherit;font-size:13px;font-weight:800;
+    cursor:pointer;display:inline-flex;align-items:center;gap:5px;
+  }
+  .tb-board-audio:active{transform:scale(.95)}
+  .tb-board-audio svg{width:17px;height:17px}
+
+  .tb-canvas{
+    position:relative;flex:1 1 auto;min-height:112px;border-radius:18px;
+    background:rgba(15,38,30,.36);border:2px dashed rgba(255,243,196,.3);
+    display:flex;align-items:center;justify-content:center;padding:6px 10px;
+  }
+  .tb-canvas svg{width:100%;height:100%;max-height:190px;display:block;overflow:visible}
+
+  .tb-mistake-row{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  }
+  .tb-mistake-btn{
+    flex:1 1 200px;min-height:46px;padding:6px 14px;border:3px dashed #ff9e80;border-radius:18px;
+    background:rgba(255,107,107,.24);color:#fff8e6;font-family:inherit;
+    font-size:clamp(13.5px,1.95vh,16.5px);font-weight:800;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:left;
+    transition:transform .12s,background .2s,border-color .2s;
+  }
+  .tb-mistake-btn:active{transform:scale(.97)}
+  .tb-mistake-btn.pulse-spot{animation:tbSpotPulse 1.5s ease-in-out infinite}
+  .tb-mistake-btn.spotted{
+    border-style:solid;border-color:#7ce88c;background:rgba(92,199,114,.28);color:#e9ffed;animation:none;
+  }
+  @keyframes tbSpotPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,180,90,.55)}50%{box-shadow:0 0 0 8px rgba(255,180,90,0)}}
+
+  /* 孩子金句黑板贴纸板 */
+  .tb-notes{
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:28px;
+  }
+  .tb-note-chip{
+    display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:12px;
+    background:#fff4b8;color:#5c3c12;font-size:clamp(12px,1.7vh,14px);font-weight:800;
+    box-shadow:0 3px 0 rgba(0,0,0,.18);transform:rotate(-1deg);animation:tbNoteIn .35s ease;
+    white-space:normal;overflow-wrap:anywhere;
+  }
+  .tb-note-chip:nth-child(even){background:#d9f7ff;color:#174f6b;transform:rotate(1deg)}
+  @keyframes tbNoteIn{from{opacity:0;transform:scale(.7) rotate(-4deg)}to{opacity:1;transform:scale(1) rotate(-1deg)}}
+  .tb-note-empty{font-size:12.5px;color:rgba(255,248,214,.78);font-weight:700}
+
+  /* 教学示范卡区（无 AI 完整通关 + 5 岁幼儿点哪读哪） */
+  .tb-teach-box{
+    flex:0 0 auto;background:rgba(255,253,245,.94);border:3px solid #f0d7a3;border-radius:24px;
+    padding:clamp(7px,1.2vh,11px) clamp(8px,1.3vw,13px);
+    box-shadow:0 6px 0 var(--shadow);display:flex;flex-direction:column;gap:7px;
+  }
+  .tb-step-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  }
+  .tb-step-prompt{
+    font-size:clamp(14px,2.1vh,18px);font-weight:800;color:#623d1b;line-height:1.3;
+    white-space:normal;overflow-wrap:anywhere;
+  }
+  .tb-cards{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1vw,10px);
+  }
+  .tb-card-wrap{
+    position:relative;display:flex;flex-direction:column;
+  }
+  .tb-card{
+    width:100%;min-height:84px;padding:8px 36px 8px 10px;border:3px solid #edd29f;border-radius:20px;
+    background:linear-gradient(180deg,#ffffff,#fff8e8);color:#4a3423;font-family:inherit;
+    cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    box-shadow:0 5px 0 #e2be84;transition:transform .09s,box-shadow .09s,border-color .2s,background .2s;
+    text-align:center;
+  }
+  .tb-card:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #e2be84}
+  .tb-card.hint-glow{border-color:#ff9b45;box-shadow:0 0 0 5px rgba(255,155,69,.28),0 5px 0 #d97734}
+  .tb-card.ok{border-color:#5cc772;background:linear-gradient(180deg,#f1fff3,#d6f8dc);box-shadow:0 5px 0 #3f9a55}
+  .tb-card.wrong{border-color:#f28b82;background:#fff1f0}
+  .tb-card-icon{width:38px;height:38px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+  .tb-card-icon svg{width:100%;height:100%}
+  .tb-card-lbl{font-size:clamp(13px,1.9vh,16px);font-weight:800;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+
+  /* 每张示范卡右上角独立 44px 朗读小喇叭（5岁不识字幼儿先听再选） */
+  .tb-card-spk{
+    position:absolute;top:4px;right:4px;width:44px;height:44px;min-width:44px;min-height:44px;
+    border:2px solid #9bd8f5;border-radius:50%;background:#eaf8ff;color:#2477a8;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;
+    box-shadow:0 2px 0 #8cc7e6;z-index:3;
+  }
+  .tb-card-spk:active{transform:scale(.92)}
+  .tb-card-spk svg{width:20px;height:20px}
+
+  /* 毕业颁奖浮层 */
+  .tb-done{
+    position:absolute;inset:8px;z-index:25;border-radius:26px;
+    background:rgba(255,252,242,.97);border:4px solid #ffd24d;
+    box-shadow:0 12px 32px rgba(90,55,15,.22);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    padding:16px;text-align:center;overflow-y:auto;
+  }
+  .tb-badge-medal{
+    display:inline-flex;align-items:center;gap:8px;padding:8px 20px;border-radius:999px;
+    background:linear-gradient(180deg,#ffe066,#ffb830);color:#5c3200;
+    font-size:clamp(18px,3vh,24px);font-weight:900;box-shadow:0 5px 0 #d18612;
+  }
+  .tb-done h2{margin:0;font-size:clamp(20px,3.2vh,28px);color:#2c7d44}
+  .tb-done p{margin:0;max-width:520px;font-size:clamp(14px,2.1vh,17px);color:#5a4129;line-height:1.45}
+  .tb-done-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+  /* 竖屏 / 窄屏（390×844, 352×626）零裁切流畅排版 */
+  @media (orientation:portrait), (max-width:720px){
+    .tb-stage{
+      display:flex;flex-direction:column;justify-content:flex-start;gap:8px;
+      overflow-y:auto;overflow-x:hidden;max-height:100%;padding:0 2px 6px;
+    }
+    .tb-bot-col{
+      flex:0 0 auto;display:grid;grid-template-columns:86px minmax(0,1fr);grid-template-rows:auto auto;
+      gap:6px 10px;padding:8px 10px;border-radius:22px;align-items:center;
+    }
+    .tb-bot-head{grid-column:1 / -1;grid-row:1}
+    .tb-bot-btn{grid-column:1;grid-row:2;width:84px;height:84px;min-width:80px;min-height:80px}
+    .tb-speech{grid-column:2;grid-row:2;font-size:13.5px;padding:7px 10px;line-height:1.32}
+    .tb-voice-row{grid-column:1 / -1;grid-row:3;gap:6px}
+    .tb-mic-btn,.tb-read-btn{min-height:46px;font-size:14px;padding:6px 12px}
+    .tb-board{flex:0 0 auto;min-height:150px;padding:8px 10px;border-width:4px;border-radius:22px}
+    .tb-problem{font-size:15px}
+    .tb-canvas{min-height:96px}
+    .tb-canvas svg{max-height:132px}
+    .tb-cards{grid-template-columns:1fr;gap:7px}
+    .tb-card{
+      min-height:56px;flex-direction:row;justify-content:flex-start;text-align:left;
+      padding:7px 52px 7px 10px;gap:10px;border-radius:18px;
+    }
+    .tb-card-icon{width:34px;height:34px}
+    .tb-card-spk{top:50%;transform:translateY(-50%);right:6px}
+    .tb-card-spk:active{transform:translateY(-50%) scale(.92)}
+  }
+
+  /* 手机横屏（844×390）紧凑双栏零裁切 */
+  @media (orientation:landscape) and (max-height:460px){
+    .tb-stage{grid-template-columns:minmax(230px,36%) minmax(0,1fr);gap:8px;overflow:hidden}
+    .tb-bot-col{
+      display:grid;grid-template-columns:62px minmax(0,1fr);grid-template-rows:auto auto auto;
+      padding:6px 8px;gap:4px 8px;border-radius:18px;align-items:center;overflow-y:auto;min-height:0;
+    }
+    .tb-bot-head{grid-column:1 / -1;grid-row:1}
+    .tb-bot-tag{font-size:11.5px;padding:2px 8px}
+    .tb-bot-btn{grid-column:1;grid-row:2;width:58px;height:58px;min-width:56px;min-height:56px}
+    .tb-bulb{width:24px;height:24px}
+    .tb-speech{grid-column:2;grid-row:2;font-size:11.5px;padding:4px 7px;line-height:1.22;border-width:2px;border-radius:14px}
+    .tb-voice-row{grid-column:1 / -1;grid-row:3;gap:5px;flex-wrap:nowrap}
+    .tb-mic-btn,.tb-read-btn{min-height:44px;font-size:12px;padding:4px 8px;border-radius:14px}
+    .tb-mic-btn{flex:1 1 auto;min-width:0}
+    .tb-read-btn{flex:0 0 auto;min-width:44px}
+    .tb-work-col{gap:5px;overflow-y:auto;min-height:0;padding-right:2px}
+    .tb-board{flex:0 0 auto;min-height:0;padding:5px 9px;border-width:3px;border-radius:16px;gap:4px}
+    .tb-problem{font-size:13px}
+    .tb-board-audio{min-height:44px;padding:2px 9px;font-size:12px}
+    .tb-canvas{flex:0 0 auto;min-height:58px;padding:3px 6px}
+    .tb-canvas svg{max-height:66px}
+    .tb-mistake-btn{min-height:44px;padding:4px 10px;font-size:12px}
+    .tb-teach-box{flex:0 0 auto;padding:5px 8px;gap:4px;border-radius:16px}
+    .tb-step-prompt{font-size:12.5px}
+    .tb-card{min-height:50px;padding:4px 46px 4px 8px;gap:2px;border-radius:14px}
+    .tb-card-icon{width:22px;height:22px}
+    .tb-card-lbl{font-size:11.5px}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="ai-tutor-bot">
+  <div class="main" id="main"></div>
+</div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var cfg, run, argsRaw, main, st;
+
+  var SPEAKER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  var BULB_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6C15.7 6 10 12 10 19.8c0 5 2.7 8.5 6 11.4 1.3 1.1 2 2.5 2 4.3h12c0-1.8.7-3.2 2-4.3 3.3-2.9 6-6.4 6-11.4C38 12 32.3 6 24 6z" fill="currentColor" stroke="#b57614" stroke-width="2.8" stroke-linejoin="round"/><rect x="18" y="36" width="12" height="5" rx="2.5" fill="#9aa5b5"/><path d="M20 43h8" stroke="#6f7a8a" stroke-width="3" stroke-linecap="round"/></svg>';
+
+  var DEFAULT_CONFIG = {
+    title: "我是小老师 · 教波比算苹果",
+    theme: "meadow",
+    subject: "math",
+    age_range: "4-6",
+    bot_name: "迷糊波比",
+    scene: "math_concat",
+    problem: "3 个红苹果 + 4 个红苹果 = ？",
+    bot_mistake: "波比把 3 和 4 直接拼在一起，算成了 34 个苹果！",
+    mistake_label: "波比算成「34」啦！点这里指出来",
+    mistake_speech: "哼哼，左边是 3，右边是 4，拼在一起不就是 34 个苹果吗？小老师，我算对了吗？",
+    teaching_goal: "把两部分苹果合起来一颗一颗数，3 加 4 等于 7，不能把数字直接拼成 34",
+    intro_speech: "小老师你好呀！我是迷糊机器人波比！我把 3 个苹果加 4 个苹果算成了 34！点一点黑板上错掉的地方，或者开口教教波比怎么算吧！",
+    graduated_speech: "哇！我彻底学会啦！3 个苹果加上 4 个苹果，合起来数一共是 7 个！谢谢你，金牌小老师！",
+    badge_title: "金牌小老师徽章",
+    board: { a: 3, b: 4, wrong_result: "34", right_result: "7", token: "apple:red" },
+    steps: [
+      {
+        id: "s1-spot",
+        key_point: "指出不能把3和4直接拼成34",
+        prompt: "第 1 步：告诉波比，算成 34 哪里糊涂啦？",
+        speak_prompt: "第一步！快点一点黑板上错掉的 34，或者选下面卡片、开口告诉波比为什么不对吧！",
+        demo_say: "哎呀！我把数字 3 和 4 硬拼在一起了，原来加法不能拼数字呀！",
+        note_text: "加法不是拼数字，34 太大啦！",
+        voice_keywords: ["不对", "拼", "太大", "34", "错了"],
+        cards: [
+          { id: "c1-ok", label: "不能硬拼数字！", speak: "波比，不能把 3 和 4 硬拼成 34 哦，要合起来算！", icon: "magnifier", correct: true },
+          { id: "c1-w1", label: "34 很对呀", speak: "34 算得很对呀，不用改啦！", icon: "wrong_x", correct: false, wrong_reply: "咦？我数了数篮子，根本没有 34 个苹果那么多呀！小老师再帮我看看吧！" },
+          { id: "c1-w2", label: "变成 43 个", speak: "把 4 放前面，变成 43 个苹果！", icon: "ball", correct: false, wrong_reply: "哇，43 个苹果篮子都要装不下啦！小老师教教我真正的方法吧！" }
+        ]
+      },
+      {
+        id: "s2-method",
+        key_point: "把3个和4个合起来一颗颗数",
+        prompt: "第 2 步：教波比怎样才能数出正确答案？",
+        speak_prompt: "第二步！波比眼睛发亮啦！快教波比怎么把 3 个和 4 个苹果合起来数一数吧！",
+        demo_say: "好主意！我把左边 3 个和右边 4 个放进同一个篮子，一、二、三、四、五、六、七！",
+        note_text: "合起来一颗一颗数：1 到 7！",
+        voice_keywords: ["合起来", "数一数", "一起数", "一个一个", "继续数", "加起来"],
+        cards: [
+          { id: "c2-w1", label: "闭眼猜一个", speak: "闭上眼睛随便猜一个大数字！", icon: "wrong_x", correct: false, wrong_reply: "呜呜，闭眼睛猜我还是会算错呀，小老师教我怎么数吧！" },
+          { id: "c2-ok", label: "合起来一颗颗数", speak: "把左边的 3 个苹果和右边的 4 个苹果合起来，一颗一颗数！", icon: "count", correct: true },
+          { id: "c2-w2", label: "只数左边 3 个", speak: "只数左边的 3 个苹果，右边不管啦！", icon: "apple", correct: false, wrong_reply: "那右边的 4 个苹果会伤心的！要把两边合起来一起算对不对？" }
+        ]
+      },
+      {
+        id: "s3-answer",
+        key_point: "得出3加4等于7个苹果",
+        prompt: "第 3 步：和波比一起大声说出正确答案吧！",
+        speak_prompt: "最后一步啦！刚刚波比一颗一颗数完，一共是几个苹果呢？大声说出来或点卡片教我吧！",
+        demo_say: "叮咚！3 加 4 等于 7！一共 7 个大红苹果，我完全学会啦！",
+        note_text: "3 + 4 = 7 个红苹果！",
+        voice_keywords: ["7", "七", "七个", "等于7", "等于七"],
+        cards: [
+          { id: "c3-w1", label: "一共 5 个", speak: "一共是 5 个苹果！", icon: "apple", correct: false, wrong_reply: "咦？我数着数着好像不止 5 个呀，3 后面再数 4 个是多少呢？" },
+          { id: "c3-w2", label: "一共 9 个", speak: "一共是 9 个苹果！", icon: "apple", correct: false, wrong_reply: "好像多长出 2 个苹果啦！再数数黑板上的红苹果吧！" },
+          { id: "c3-ok", label: "一共 7 个！", speak: "3 个苹果加 4 个苹果，一共是 7 个大红苹果！", icon: "star", correct: true }
+        ]
+      }
+    ]
+  };
+
+  function normalize(a) {
+    a = Kit.isObj(a) ? a : {};
+    var scenes = { math_concat: 1, science_float: 1, chinese_measure: 1, english_plural: 1 };
+    var rawSteps = Kit.arr(a.steps, 3);
+    if (rawSteps.length !== 3) rawSteps = DEFAULT_CONFIG.steps;
+    var steps = rawSteps.map(function (s, idx) {
+      var defS = DEFAULT_CONFIG.steps[idx] || DEFAULT_CONFIG.steps[0];
+      s = Kit.isObj(s) ? s : defS;
+      var cards = Kit.arr(s.cards, 3).map(function (c, ci) {
+        if (!Kit.isObj(c)) return null;
+        return {
+          id: Kit.str(c.id, "s" + idx + "c" + ci, 24),
+          label: Kit.str(c.label, "教波比", 28),
+          speak: Kit.str(c.speak, c.label || "这样教波比哦", 140),
+          icon: Kit.str(c.icon, "bulb", 20),
+          correct: !!c.correct,
+          wrongReply: Kit.str(c.wrong_reply, "咦？好像不太对呀小老师，能再教教我吗？", 140)
+        };
+      }).filter(Boolean);
+      if (cards.length < 2) cards = defS.cards;
+      return {
+        id: Kit.str(s.id, "step-" + (idx + 1), 24),
+        keyPoint: Kit.str(s.key_point, defS.key_point, 60),
+        prompt: Kit.str(s.prompt, defS.prompt, 80),
+        speakPrompt: Kit.str(s.speak_prompt, s.prompt || defS.speak_prompt, 180),
+        demoSay: Kit.str(s.demo_say, defS.demo_say, 180),
+        noteText: Kit.str(s.note_text, defS.note_text, 48),
+        voiceKeywords: Kit.arr(s.voice_keywords, 12).map(function (k) { return Kit.str(k, "", 24); }).filter(Boolean),
+        cards: cards
+      };
+    });
+    var bd = Kit.isObj(a.board) ? a.board : DEFAULT_CONFIG.board;
+    return {
+      title: Kit.str(a.title, DEFAULT_CONFIG.title, 40),
+      theme: a.theme || "meadow",
+      subject: Kit.str(a.subject, "math", 16),
+      ageRange: Kit.str(a.age_range, "4-6", 16),
+      botName: Kit.str(a.bot_name, "迷糊波比", 16),
+      scene: scenes[a.scene] ? a.scene : "math_concat",
+      problem: Kit.str(a.problem, DEFAULT_CONFIG.problem, 80),
+      botMistake: Kit.str(a.bot_mistake, DEFAULT_CONFIG.bot_mistake, 120),
+      mistakeLabel: Kit.str(a.mistake_label, DEFAULT_CONFIG.mistake_label, 40),
+      mistakeSpeech: Kit.str(a.mistake_speech, DEFAULT_CONFIG.mistake_speech, 160),
+      teachingGoal: Kit.str(a.teaching_goal, DEFAULT_CONFIG.teaching_goal, 120),
+      introSpeech: Kit.str(a.intro_speech, DEFAULT_CONFIG.intro_speech, 220),
+      graduatedSpeech: Kit.str(a.graduated_speech, DEFAULT_CONFIG.graduated_speech, 180),
+      badgeTitle: Kit.str(a.badge_title, DEFAULT_CONFIG.badge_title, 28),
+      board: {
+        a: Kit.int(bd.a, 3, 1, 10),
+        b: Kit.int(bd.b, 4, 1, 10),
+        wrongResult: Kit.str(bd.wrong_result, "34", 24),
+        rightResult: Kit.str(bd.right_result, "7", 24),
+        token: Kit.str(bd.token, "apple:red", 32),
+        wrongPhrase: Kit.str(bd.wrong_phrase, "一条大象 · 举头望太阳", 60),
+        midPhrase: Kit.str(bd.mid_phrase, "一头大象 · 举头望太阳", 60),
+        rightPhrase: Kit.str(bd.right_phrase, "一头大象 · 举头望明月", 60),
+        englishWrong: Kit.str(bd.english_wrong, "I has two apple!", 60),
+        englishMid: Kit.str(bd.english_mid, "I have two apple!", 60),
+        englishRight: Kit.str(bd.english_right, "I have two apples!", 60)
+      },
+      steps: steps,
+      idleSec: a.idle_sec,
+      voice: a.voice !== false
+    };
+  }
+
+  function speakMsg(text, opts) {
+    if (!text) return;
+    opts = opts || {};
+    var lang = opts.lang || "zh-CN";
+    var userInitiated = !!opts.userInitiated;
+    var essentialPrompt = opts.essentialPrompt !== undefined ? !!opts.essentialPrompt : !userInitiated;
+    Kit.speak(String(text), lang, { userInitiated: userInitiated, essentialPrompt: essentialPrompt });
+  }
+
+  function cardIconSvg(icon) {
+    if (icon === "magnifier") return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="21" cy="21" r="13" fill="#dff6ff" stroke="#3f93c4" stroke-width="4"/><line x1="30" y1="30" x2="42" y2="42" stroke="#d97734" stroke-width="5.5" stroke-linecap="round"/><text x="21" y="26" text-anchor="middle" font-size="16" font-weight="900" fill="#e65540">!</text></svg>';
+    if (icon === "count") return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="14" cy="18" r="8" fill="#ff6b6b" stroke="#c94444" stroke-width="2.5"/><circle cx="34" cy="18" r="8" fill="#ff9f43" stroke="#c96b18" stroke-width="2.5"/><circle cx="24" cy="34" r="8" fill="#5cc772" stroke="#358a3c" stroke-width="2.5"/><text x="14" y="22" text-anchor="middle" font-size="10" fill="#fff" font-weight="900">1</text><text x="34" y="22" text-anchor="middle" font-size="10" fill="#fff" font-weight="900">2</text><text x="24" y="38" text-anchor="middle" font-size="10" fill="#fff" font-weight="900">3</text></svg>';
+    if (icon === "plus") return '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="12" fill="#ffd75e" stroke="#d49514" stroke-width="3"/><path d="M24 14v20M14 24h20" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>';
+    if (icon === "boat") return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 26h36l-6 12H12L6 26z" fill="#ff8f5c" stroke="#c45724" stroke-width="3" stroke-linejoin="round"/><path d="M24 10v16M24 10l12 12H24z" fill="#fff5cc" stroke="#d99a1e" stroke-width="2.5"/><path d="M4 41q5-4 10 0t10 0 10 0 10 0" fill="none" stroke="#42a8dc" stroke-width="3.2" stroke-linecap="round"/></svg>';
+    if (icon === "ball") return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16" fill="#ff8a65" stroke="#c44d2a" stroke-width="3.5"/><ellipse cx="18" cy="18" rx="4" ry="2.5" fill="#fff" opacity=".65"/></svg>';
+    if (icon === "air") return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 20h22a5 5 0 1 0-4-8M6 28h30a5 5 0 1 1-4 8M14 36h12" fill="none" stroke="#42a8dc" stroke-width="4" stroke-linecap="round"/></svg>';
+    if (icon === "elephant") return '<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="12" cy="22" rx="7" ry="10" fill="#a8b8c8" stroke="#687a8c" stroke-width="2.5"/><ellipse cx="36" cy="22" rx="7" ry="10" fill="#a8b8c8" stroke="#687a8c" stroke-width="2.5"/><circle cx="24" cy="24" r="12" fill="#bccad8" stroke="#687a8c" stroke-width="2.8"/><path d="M22 27q0 11 7 13" fill="none" stroke="#687a8c" stroke-width="4.5" stroke-linecap="round"/><circle cx="20" cy="21" r="2" fill="#2c3e50"/><circle cx="28" cy="21" r="2" fill="#2c3e50"/></svg>';
+    if (icon === "moon") return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M32 8C19 10 11 19 11 30c0 10 8 15 19 13-8-3-12-9-12-16 0-8 5-14 14-19z" fill="#ffd95e" stroke="#d49a16" stroke-width="3" stroke-linejoin="round"/><circle cx="35" cy="18" r="2.8" fill="#fff2a6"/></svg>';
+    if (icon === "sun") return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="11" fill="#ffd23f" stroke="#e08e16" stroke-width="3"/><g stroke="#f09a1e" stroke-width="3.5" stroke-linecap="round"><line x1="24" y1="4" x2="24" y2="9"/><line x1="24" y1="39" x2="24" y2="44"/><line x1="4" y1="24" x2="9" y2="24"/><line x1="39" y1="24" x2="44" y2="24"/></g></svg>';
+    if (icon === "apple") return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 15c-8-6-17 1-15 14 2 10 9 15 15 12 6 3 13-2 15-12 2-13-7-20-15-14z" fill="#ff6b6b" stroke="#c93b3b" stroke-width="3"/><path d="M24 14c1-5 4-7 7-8" fill="none" stroke="#855224" stroke-width="3" stroke-linecap="round"/><ellipse cx="30" cy="10" rx="5" ry="2.8" fill="#6fd06b"/></svg>';
+    if (icon === "have") return '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="10" width="40" height="28" rx="11" fill="#68d67a" stroke="#359446" stroke-width="3"/><text x="24" y="29" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">have</text></svg>';
+    if (icon === "plural_s") return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="#70c4f7" stroke="#3084bd" stroke-width="3"/><text x="24" y="31" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">+s</text></svg>';
+    if (icon === "wrong_x") return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="#ffe3e3" stroke="#e06666" stroke-width="3"/><path d="M16 16l16 16M32 16L16 32" stroke="#d94545" stroke-width="4.5" stroke-linecap="round"/></svg>';
+    if (icon === "star") return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l5.5 12 13 1.4-9.8 8.7 2.8 12.9L24 33.4 12.5 40l2.8-12.9-9.8-8.7 13-1.4z" fill="#ffd447" stroke="#d99012" stroke-width="3" stroke-linejoin="round"/></svg>';
+    return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="22" r="14" fill="#ffe47a" stroke="#d99618" stroke-width="3"/><rect x="18" y="36" width="12" height="5" rx="2" fill="#8b9bb0"/></svg>';
+  }
+
+  function botSvg(mood) {
+    var antennaColor = mood === "graduated" || mood === "aha" ? "#ffd23f" : mood === "spark" ? "#ff9f43" : "#6cc4ee";
+    var topAccessory = "";
+    if (mood === "confused") {
+      topAccessory = '<text x="136" y="34" font-size="30" font-weight="900" fill="#ff7c54">?</text><text x="20" y="42" font-size="22" font-weight="900" fill="#5cb9e8">?</text>';
+    } else if (mood === "scratch") {
+      topAccessory = '<path d="M138 30 C134 38 142 42 142 46 C142 49 138 51 135 49 C132 47 134 40 138 30 Z" fill="#6cc4ee" stroke="#2f85b8" stroke-width="2"/><path d="M136 92 Q154 68 134 46" fill="none" stroke="#85a9c9" stroke-width="11" stroke-linecap="round"/><circle cx="132" cy="44" r="8" fill="#ffd24d" stroke="#c98512" stroke-width="2.5"/>';
+    } else if (mood === "spark") {
+      topAccessory = '<text x="128" y="36" font-size="26" fill="#ffad26">★</text><text x="18" y="38" font-size="20" fill="#ffd23f">✦</text>';
+    } else if (mood === "aha") {
+      topAccessory = '<g transform="translate(80,18)"><circle cx="0" cy="0" r="18" fill="#fff07a" stroke="#e59b12" stroke-width="3"/><path d="M0 -24v-6M18 -14l5-4M-18 -14l-5-4M22 4h6M-22 4h-6" stroke="#ffae19" stroke-width="3.5" stroke-linecap="round"/><text x="0" y="6" text-anchor="middle" font-size="16" font-weight="900" fill="#d97706">!</text></g>';
+    } else if (mood === "graduated") {
+      topAccessory = '<polygon points="52,32 62,10 80,22 98,10 108,32" fill="#ffd447" stroke="#c98210" stroke-width="3.5" stroke-linejoin="round"/><circle cx="80" cy="18" r="4" fill="#ff6b8b"/><text x="134" y="38" font-size="22" fill="#ff8a3d">★</text><text x="14" y="38" font-size="22" fill="#5cc772">★</text>';
+    }
+
+    var eyes = '<circle cx="62" cy="84" r="9" fill="#fff"/><circle cx="64" cy="84" r="4.5" fill="#1e2b3c"/><circle cx="98" cy="84" r="7" fill="#fff"/><circle cx="96" cy="84" r="3.5" fill="#1e2b3c"/>';
+    var mouth = '<path d="M64 106 Q72 100 80 106 T96 106" fill="none" stroke="#8de8ff" stroke-width="4" stroke-linecap="round"/>';
+    if (mood === "scratch") {
+      eyes = '<path d="M54 82 L70 86 M54 88 L70 84" stroke="#ffe58a" stroke-width="3.5" stroke-linecap="round"/><path d="M90 86 L106 82 M90 82 L106 88" stroke="#ffe58a" stroke-width="3.5" stroke-linecap="round"/>';
+      mouth = '<circle cx="80" cy="107" r="6" fill="none" stroke="#ffb38a" stroke-width="3.5"/>';
+    } else if (mood === "spark") {
+      eyes = '<text x="62" y="91" text-anchor="middle" font-size="20" fill="#ffd447">★</text><text x="98" y="91" text-anchor="middle" font-size="20" fill="#ffd447">★</text>';
+      mouth = '<path d="M66 104 Q80 116 94 104" fill="none" stroke="#8effa8" stroke-width="4.5" stroke-linecap="round"/>';
+    } else if (mood === "aha" || mood === "graduated") {
+      eyes = '<path d="M54 86 Q62 76 70 86" fill="none" stroke="#ffe066" stroke-width="4.5" stroke-linecap="round"/><path d="M90 86 Q98 76 106 86" fill="none" stroke="#ffe066" stroke-width="4.5" stroke-linecap="round"/>';
+      mouth = '<path d="M64 100 Q80 120 96 100 Z" fill="#ff94aa" stroke="#fff" stroke-width="2.5"/>';
+    }
+
+    var arms = mood === "graduated"
+      ? '<path d="M26 112 L8 82" stroke="#7ea7cc" stroke-width="11" stroke-linecap="round"/><path d="M134 112 L152 82" stroke="#7ea7cc" stroke-width="11" stroke-linecap="round"/><circle cx="8" cy="80" r="8" fill="#ffd24d" stroke="#c98512" stroke-width="2.5"/><circle cx="152" cy="80" r="8" fill="#ffd24d" stroke="#c98512" stroke-width="2.5"/>'
+      : '<path d="M28 118 L14 134" stroke="#7ea7cc" stroke-width="10" stroke-linecap="round"/><path d="M132 118 L146 134" stroke="#7ea7cc" stroke-width="10" stroke-linecap="round"/>';
+
+    return '<svg viewBox="0 0 160 165" aria-hidden="true"><g class="bot-body-g">' +
+      (mood === "aha" ? "" : '<line x1="80" y1="24" x2="80" y2="46" stroke="#5d84ab" stroke-width="5" stroke-linecap="round"/><circle cx="80" cy="20" r="9" fill="' + antennaColor + '" stroke="#3c6288" stroke-width="3"/>') +
+      arms +
+      '<rect x="24" y="64" width="12" height="28" rx="6" fill="#ff9b45" stroke="#c96b18" stroke-width="3"/>' +
+      '<rect x="124" y="64" width="12" height="28" rx="6" fill="#ff9b45" stroke="#c96b18" stroke-width="3"/>' +
+      '<rect x="32" y="44" width="96" height="82" rx="28" fill="#9cd3f7" stroke="#4679a8" stroke-width="4.5"/>' +
+      '<rect x="44" y="58" width="72" height="58" rx="18" fill="#233754" stroke="#3c5e8a" stroke-width="3"/>' +
+      eyes + mouth +
+      '<circle cx="52" cy="100" r="5" fill="#ff9fb5" opacity="' + (mood === "aha" || mood === "graduated" ? ".8" : ".35") + '"/>' +
+      '<circle cx="108" cy="100" r="5" fill="#ff9fb5" opacity="' + (mood === "aha" || mood === "graduated" ? ".8" : ".35") + '"/>' +
+      '<rect x="48" y="126" width="64" height="28" rx="12" fill="#bfe6ff" stroke="#4679a8" stroke-width="4"/>' +
+      '<circle cx="68" cy="140" r="5" fill="#ff7c98"/><circle cx="80" cy="140" r="5" fill="#ffd447"/><circle cx="92" cy="140" r="5" fill="#68d67a"/>' +
+      topAccessory +
+      '</g></svg>';
+  }
+
+  function renderBoardSvg() {
+    var d = st.demoStage;
+    var b = cfg.board;
+    if (cfg.scene === "math_concat") {
+      var a = b.a, bn = b.b, total = a + bn;
+      var leftItems = "", rightItems = "";
+      var aCols = a === 4 ? 2 : 3;
+      var aRows = Math.ceil(a / aCols);
+      for (var i = 0; i < a; i++) {
+        var rIdxA = Math.floor(i / aCols), cIdxA = i % aCols;
+        var rowCntA = Math.min(aCols, a - rIdxA * aCols);
+        var lx = 86 + (cIdxA - (rowCntA - 1) / 2) * 42;
+        var ly = 81 + (rIdxA - (aRows - 1) / 2) * 42;
+        var litL = d >= 2;
+        leftItems += '<g transform="translate(' + lx + ',' + ly + ')"><circle cx="0" cy="0" r="17" fill="#ff6b6b" stroke="' + (litL ? "#ffe066" : "#b83232") + '" stroke-width="' + (litL ? "4" : "2.5") + '"/><path d="M0 -16 Q6 -24 12 -20" fill="none" stroke="#85e07d" stroke-width="3.5" stroke-linecap="round"/>' +
+          (litL ? '<text x="0" y="6" text-anchor="middle" font-size="14" font-weight="900" fill="#fff">' + (i + 1) + '</text>' : '') + '</g>';
+      }
+      var bCols = bn === 4 ? 2 : 3;
+      var bRows = Math.ceil(bn / bCols);
+      for (var j = 0; j < bn; j++) {
+        var rIdxB = Math.floor(j / bCols), cIdxB = j % bCols;
+        var rowCntB = Math.min(bCols, bn - rIdxB * bCols);
+        var rx = 262 + (cIdxB - (rowCntB - 1) / 2) * 42;
+        var ry = 81 + (rIdxB - (bRows - 1) / 2) * 42;
+        var litR = d >= 2;
+        rightItems += '<g transform="translate(' + rx + ',' + ry + ')"><circle cx="0" cy="0" r="17" fill="#ff6b6b" stroke="' + (litR ? "#ffe066" : "#b83232") + '" stroke-width="' + (litR ? "4" : "2.5") + '"/><path d="M0 -16 Q6 -24 12 -20" fill="none" stroke="#85e07d" stroke-width="3.5" stroke-linecap="round"/>' +
+          (litR ? '<text x="0" y="6" text-anchor="middle" font-size="14" font-weight="900" fill="#fff">' + (a + j + 1) + '</text>' : '') + '</g>';
+      }
+      var resBox = d >= 3
+        ? '<rect x="372" y="34" width="118" height="92" rx="22" fill="#4ec768" stroke="#c8ffd4" stroke-width="4"/><text x="431" y="94" text-anchor="middle" font-size="52" font-weight="900" fill="#fff">' + b.rightResult + '</text><text x="431" y="118" text-anchor="middle" font-size="14" font-weight="800" fill="#fff9c4">学会啦！</text>'
+        : '<rect x="372" y="34" width="118" height="92" rx="22" fill="' + (d >= 1 ? "rgba(255,107,107,.35)" : "rgba(255,120,90,.24)") + '" stroke="' + (d >= 1 ? "#ffd447" : "#ff8a75") + '" stroke-width="4" stroke-dasharray="' + (d >= 1 ? "0" : "8 5") + '"/><text x="431" y="92" text-anchor="middle" font-size="48" font-weight="900" fill="#ffb8a8">' + b.wrongResult + '</text>' +
+          (d >= 1 ? '<line x1="388" y1="46" x2="474" y2="114" stroke="#ff5c5c" stroke-width="6" stroke-linecap="round"/><text x="431" y="118" text-anchor="middle" font-size="13" font-weight="800" fill="#ffe066">不是拼数字!</text>' : '<text x="431" y="118" text-anchor="middle" font-size="13" font-weight="800" fill="#ffd8b8">波比的答案?</text>');
+      return '<svg viewBox="0 0 510 160" aria-hidden="true">' +
+        '<rect x="14" y="22" width="144" height="118" rx="20" fill="rgba(255,255,255,.1)" stroke="' + (d >= 2 ? "#ffe066" : "rgba(255,255,255,.35)") + '" stroke-width="3"/>' +
+        leftItems +
+        '<text x="174" y="94" text-anchor="middle" font-size="38" font-weight="900" fill="#ffd447">+</text>' +
+        '<rect x="190" y="22" width="144" height="118" rx="20" fill="rgba(255,255,255,.1)" stroke="' + (d >= 2 ? "#ffe066" : "rgba(255,255,255,.35)") + '" stroke-width="3"/>' +
+        rightItems +
+        '<text x="352" y="94" text-anchor="middle" font-size="36" font-weight="900" fill="#fff">=</text>' +
+        resBox +
+        (d >= 2 ? '<text x="174" y="152" text-anchor="middle" font-size="14" font-weight="800" fill="#ffe680">合起来数：1 → ' + total + ' 颗！</text>' : '') +
+        '</svg>';
+    }
+
+    if (cfg.scene === "science_float") {
+      var clayEl = "";
+      if (d < 2) {
+        clayEl = '<circle cx="255" cy="118" r="24" fill="#ff8a5c" stroke="#c94b1e" stroke-width="4"/><text x="255" y="123" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">实心球</text>' +
+          '<path d="M255 62 V88 M245 78 L255 90 L265 78" fill="none" stroke="#ff9482" stroke-width="4" stroke-linecap="round"/>';
+      } else if (d === 2) {
+        clayEl = '<path d="M205 78 Q255 110 305 78 L294 94 Q255 116 216 94 Z" fill="#ff9f5c" stroke="#ffe066" stroke-width="3.5"/><text x="255" y="72" text-anchor="middle" font-size="14" font-weight="900" fill="#ffe066">正在捏成空心碗！</text>';
+      } else {
+        clayEl = '<g transform="translate(0,-6)"><path d="M196 52 H314 L296 80 H214 Z" fill="#ff8c52" stroke="#ffe066" stroke-width="4" stroke-linejoin="round"/><rect x="249" y="22" width="6" height="30" fill="#ffe066"/><polygon points="255,22 292,42 255,46" fill="#fff9d6"/><text x="255" y="71" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">小船浮起来!</text></g>' +
+          '<path d="M158 110 V76 M148 86 L158 74 L168 86" fill="none" stroke="#7ce88c" stroke-width="4.5" stroke-linecap="round"/><text x="158" y="128" text-anchor="middle" font-size="13" font-weight="800" fill="#98f5a6">浮力托起!</text>' +
+          '<path d="M352 110 V76 M342 86 L352 74 L362 86" fill="none" stroke="#7ce88c" stroke-width="4.5" stroke-linecap="round"/><text x="352" y="128" text-anchor="middle" font-size="13" font-weight="800" fill="#98f5a6">装满空气!</text>';
+      }
+      var tag = d >= 3
+        ? '<rect x="148" y="4" width="214" height="28" rx="14" fill="#4ec768"/><text x="255" y="23" text-anchor="middle" font-size="14" font-weight="900" fill="#fff">捏成空心小船，稳稳浮起！</text>'
+        : '<rect x="128" y="6" width="254" height="30" rx="15" fill="rgba(255,107,107,.35)" stroke="' + (d >= 1 ? "#ffd447" : "#ff9482") + '" stroke-width="2.5"/><text x="255" y="26" text-anchor="middle" font-size="14" font-weight="800" fill="#ffdfd6">' + (d >= 1 ? "波比说错啦：形状变了会浮起！" : "波比说：橡皮泥怎么捏都一定沉！") + '</text>';
+      return '<svg viewBox="0 0 510 160" aria-hidden="true">' +
+        '<rect x="70" y="46" width="370" height="104" rx="18" fill="rgba(108,196,238,.28)" stroke="#9be0ff" stroke-width="4"/>' +
+        '<path d="M74 62 Q120 52 166 62 T258 62 T350 62 T436 62 L436 146 H74 Z" fill="rgba(66,176,230,.45)"/>' +
+        clayEl + tag + '</svg>';
+    }
+
+    if (cfg.scene === "chinese_measure") {
+      var phrase = d >= 3 ? b.rightPhrase : (d >= 2 ? b.midPhrase : b.wrongPhrase);
+      var elephantTag = d >= 2 ? "一「头」大象 ✓" : "一「条」大象 ?";
+      var moonTag = d >= 3 ? "举头望「明月」 ✓" : "举头望「太阳」 ?";
+      return '<svg viewBox="0 0 510 160" aria-hidden="true">' +
+        '<g transform="translate(86,68)"><ellipse cx="-26" cy="0" rx="16" ry="22" fill="#a8b8c8" stroke="#fff" stroke-width="2.5"/><ellipse cx="26" cy="0" rx="16" ry="22" fill="#a8b8c8" stroke="#fff" stroke-width="2.5"/><circle cx="0" cy="4" r="26" fill="#c0cedc" stroke="#fff" stroke-width="3"/><path d="M-2 10 Q-2 34 14 38" fill="none" stroke="#8597a8" stroke-width="9" stroke-linecap="round"/><circle cx="-10" cy="-2" r="3.5" fill="#233"/><circle cx="10" cy="-2" r="3.5" fill="#233"/></g>' +
+        '<g transform="translate(418,54)">' +
+        (d >= 3
+          ? '<path d="M18 -28 C-6 -24 -22 -6 -22 14 C-22 32 -6 44 16 40 C0 34 -8 22 -8 8 C-8 -6 2 -18 18 -28 Z" fill="#ffd95e" stroke="#fff5b8" stroke-width="3"/><text x="26" y="-8" font-size="18" fill="#fff29c">★</text>'
+          : '<circle cx="0" cy="8" r="24" fill="#ff9f43" stroke="#ffd447" stroke-width="4"/><text x="0" y="14" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">大太阳?</text>') +
+        '</g>' +
+        '<rect x="148" y="20" width="214" height="44" rx="16" fill="' + (d >= 2 ? "#4ec768" : "rgba(255,107,107,.38)") + '" stroke="' + (d >= 2 ? "#d2ffdb" : "#ff9b85") + '" stroke-width="3"/>' +
+        '<text x="255" y="49" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">' + elephantTag + '</text>' +
+        '<rect x="148" y="76" width="214" height="44" rx="16" fill="' + (d >= 3 ? "#4ec768" : "rgba(255,107,107,.38)") + '" stroke="' + (d >= 3 ? "#d2ffdb" : "#ff9b85") + '" stroke-width="3"/>' +
+        '<text x="255" y="105" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">' + moonTag + '</text>' +
+        '<text x="255" y="146" text-anchor="middle" font-size="15" font-weight="800" fill="#fff4bd">' + phrase + '</text>' +
+        '</svg>';
+    }
+
+    // english_plural
+    var verbWord = d >= 2 ? "have" : "has";
+    var nounWord = d >= 3 ? "apples" : "apple";
+    var verbFill = d >= 2 ? "#4ec768" : "#e85d5d";
+    var nounFill = d >= 3 ? "#4ec768" : "#e85d5d";
+    return '<svg viewBox="0 0 510 160" aria-hidden="true">' +
+      '<g transform="translate(196,42)"><circle cx="0" cy="0" r="22" fill="#ff6b6b" stroke="#fff" stroke-width="3"/><path d="M0 -20 Q8 -30 16 -24" fill="none" stroke="#85e07d" stroke-width="4" stroke-linecap="round"/><text x="0" y="6" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">1</text></g>' +
+      '<g transform="translate(262,42)"><circle cx="0" cy="0" r="22" fill="#ff6b6b" stroke="#fff" stroke-width="3"/><path d="M0 -20 Q8 -30 16 -24" fill="none" stroke="#85e07d" stroke-width="4" stroke-linecap="round"/><text x="0" y="6" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">2</text></g>' +
+      '<text x="334" y="48" font-size="18" font-weight="900" fill="#ffe680">two = 2个!</text>' +
+      '<rect x="34" y="84" width="64" height="52" rx="14" fill="#5cb9e8" stroke="#fff" stroke-width="3"/><text x="66" y="118" text-anchor="middle" font-size="26" font-weight="900" fill="#fff">I</text>' +
+      '<rect x="112" y="84" width="112" height="52" rx="14" fill="' + verbFill + '" stroke="' + (d >= 1 ? "#ffe066" : "#fff") + '" stroke-width="3.5"/><text x="168" y="118" text-anchor="middle" font-size="25" font-weight="900" fill="#fff">' + verbWord + '</text>' +
+      '<rect x="238" y="84" width="90" height="52" rx="14" fill="#5cb9e8" stroke="#fff" stroke-width="3"/><text x="283" y="118" text-anchor="middle" font-size="25" font-weight="900" fill="#fff">two</text>' +
+      '<rect x="342" y="84" width="134" height="52" rx="14" fill="' + nounFill + '" stroke="' + (d >= 1 ? "#ffe066" : "#fff") + '" stroke-width="3.5"/><text x="409" y="118" text-anchor="middle" font-size="25" font-weight="900" fill="#fff">' + nounWord + '</text>' +
+      '</svg>';
+  }
+
+  function currentStep() {
+    return cfg.steps[Math.min(st.stepIdx, cfg.steps.length - 1)];
+  }
+
+  function pushState(lastEvent) {
+    var cur = currentStep();
+    var snap = {
+      template: "ai_tutor_bot",
+      title: cfg.title,
+      subject: cfg.subject,
+      age_range: cfg.ageRange,
+      bot_name: cfg.botName,
+      scene: cfg.scene,
+      problem: cfg.problem,
+      bot_mistake: cfg.botMistake,
+      mistake_spotted: st.mistakeSpotted,
+      teaching_goal: cfg.teachingGoal,
+      key_points: cfg.steps.map(function (s) { return s.keyPoint; }),
+      received_points: st.receivedPoints.slice(),
+      understanding: st.understanding,
+      understanding_max: 3,
+      bot_mood: st.mood,
+      demo_stage: st.demoStage,
+      notes: st.notes.slice(),
+      current_step_index: st.stepIdx,
+      current_step_prompt: cur ? cur.prompt : "",
+      graduated: st.graduated,
+      last_event: lastEvent || "",
+      call_state: Kit.VoiceCall.getState(),
+      hint_for_agent: "你扮演迷糊机器人" + cfg.botName + "，题面「" + cfg.problem + "」，犯错「" + cfg.botMistake + "」，核心教学目标「" + cfg.teachingGoal + "」，当前悟性 " + st.understanding + "/3。若孩子只说错了不给理由，调 stage.act('bot_try',{mood:'scratch',say:'咦？哪里错了呀小老师，能教教我吗？'})；孩子讲出要点时调 bot_demo_step / bot_lightbulb / bot_note 驱动黑板现场演示并点亮悟性灯；全学会调 bot_graduated 颁金牌小老师徽章通关！"
+    };
+    try {
+      window.parent.postMessage({
+        type: "kids-island:game_progress",
+        protocol: "kids-island-game",
+        version: 1,
+        data: {
+          game_name: cfg.title,
+          step: st.understanding,
+          total_steps: 3,
+          correct_count: st.understanding,
+          tutor_state: snap
+        }
+      }, "*");
+    } catch (e) {}
+    Kit.reportState(snap);
+  }
+
+  function addNote(text) {
+    var t = Kit.str(text, "", 48).trim();
+    if (!t) return;
+    if (st.notes.indexOf(t) < 0) {
+      st.notes.push(t);
+      if (st.notes.length > 4) st.notes = st.notes.slice(-4);
+    }
+  }
+
+  function renderAll() {
+    var cur = currentStep();
+    var botBtn = Kit.$("tb-bot-btn");
+    if (botBtn) {
+      botBtn.dataset.mood = st.mood;
+      botBtn.innerHTML = botSvg(st.mood);
+    }
+    var sp = Kit.$("tb-speech");
+    if (sp) {
+      sp.textContent = st.botLine;
+      sp.classList.toggle("aha", st.mood === "aha" || st.mood === "spark");
+      sp.classList.toggle("graduated", st.mood === "graduated");
+    }
+    for (var i = 0; i < 3; i++) {
+      var bEl = Kit.$("tb-bulb-" + i);
+      if (bEl) {
+        var isLit = i < st.understanding;
+        bEl.classList.toggle("lit", isLit);
+        bEl.dataset.lit = isLit ? "true" : "false";
+        bEl.style.color = isLit ? "#fff4a8" : "#c7bba6";
+      }
+    }
+    var cv = Kit.$("tb-canvas");
+    if (cv) {
+      cv.dataset.demoStage = String(st.demoStage);
+      cv.innerHTML = renderBoardSvg();
+    }
+    var msBtn = Kit.$("mistake-spot");
+    if (msBtn) {
+      msBtn.classList.toggle("spotted", st.mistakeSpotted);
+      msBtn.classList.toggle("pulse-spot", !st.mistakeSpotted && !st.graduated);
+      msBtn.textContent = st.mistakeSpotted ? "✓ 错处已圈出！点我再听黑板演示" : "🔍 " + cfg.mistakeLabel;
+    }
+    var notesWrap = Kit.$("notes-strip");
+    if (notesWrap) {
+      notesWrap.innerHTML = "";
+      if (!st.notes.length) {
+        notesWrap.appendChild(Kit.h("span", { class: "tb-note-empty", text: "小老师教完一步，你的金句就会贴在黑板上哦！" }));
+      } else {
+        st.notes.forEach(function (n, idx) {
+          notesWrap.appendChild(Kit.h("span", { class: "tb-note-chip", testid: "note-chip-" + idx, text: "✨ " + n }));
+        });
+      }
+    }
+    var stepPrompt = Kit.$("tb-step-prompt");
+    if (stepPrompt && cur) {
+      stepPrompt.textContent = st.graduated ? "🎉 波比已经完全学会啦！" : cur.prompt;
+    }
+    var cardsEl = Kit.$("tb-cards");
+    if (cardsEl && cur) {
+      cardsEl.innerHTML = "";
+      cur.cards.forEach(function (c, idx) {
+        var wrap = Kit.h("div", { class: "tb-card-wrap" });
+        var btn = Kit.h("button", {
+          type: "button",
+          class: "tb-card" + (st.hintCardId === c.id ? " hint-glow" : ""),
+          testid: "teach-card-" + idx,
+          "data-card-id": c.id,
+          "data-voice-role": "option",
+          "data-voice-label": c.label,
+          "aria-label": c.label + "：" + c.speak,
+          disabled: st.graduated
+        }, [
+          Kit.h("span", { class: "tb-card-icon", html: cardIconSvg(c.icon) }),
+          Kit.h("span", { class: "tb-card-lbl", text: c.label })
+        ]);
+        btn.addEventListener("click", function () { onPickCard(c, btn); });
+
+        var spk = Kit.h("button", {
+          type: "button",
+          class: "tb-card-spk",
+          testid: "card-speak-" + idx,
+          "data-voice-role": "tool",
+          "data-voice-label": "听第" + (idx + 1) + "张卡",
+          "aria-label": "听一听这张卡片：" + c.label,
+          title: "点我听这张卡片说啥",
+          html: SPEAKER_SVG
+        });
+        spk.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          run.touch();
+          Kit.sfx.tap();
+          Kit.hop(btn);
+          var readTxt = "第" + Kit.cn(idx + 1) + "张教法卡：" + c.speak;
+          Kit.say(readTxt, { text: readTxt, speak: false });
+          speakMsg(readTxt, { userInitiated: true });
+        });
+
+        wrap.append(btn, spk);
+        cardsEl.appendChild(wrap);
+      });
+    }
+    Kit.progress(3, Math.min(st.understanding, 3));
+    if (Kit.VoiceActions) Kit.VoiceActions.syncNow(false);
+  }
+
+  function syncCallUi(cs) {
+    var micBtn = Kit.$("btn-voice-teach");
+    var micLbl = Kit.$("tb-mic-lbl");
+    if (!micBtn || !micLbl) return;
+    var off = cs && cs.enabled === false;
+    var live = !off && cs && (cs.active || cs.micActive);
+    micBtn.classList.toggle("off", !!off);
+    micBtn.classList.toggle("live", !!live);
+    if (off) {
+      micLbl.textContent = "已关麦·点此重开";
+      micBtn.setAttribute("aria-label", "通话已关，点此重新开启语音教学");
+    } else if (live) {
+      micLbl.textContent = "正在听小老师讲";
+      micBtn.setAttribute("aria-label", "正在聆听小老师语音教学，开口直接教波比");
+    } else {
+      micLbl.textContent = "开口教波比";
+      micBtn.setAttribute("aria-label", "点击开启语音教学，开口教波比");
+    }
+  }
+
+  function graduate(customSay, customBadge, customNote) {
+    if (st.graduated) return;
+    st.graduated = true;
+    st.understanding = 3;
+    st.demoStage = 3;
+    st.mistakeSpotted = true;
+    st.mood = "graduated";
+    if (customNote) addNote(customNote);
+    var msg = customSay || cfg.graduatedSpeech;
+    var badge = customBadge || cfg.badgeTitle;
+    st.botLine = msg;
+    Kit.sfx.ok();
+    Kit.confetti(40);
+    Kit.bobo("happy", 900);
+    renderAll();
+
+    var stage = Kit.$("tb-stage");
+    var existing = Kit.$("tb-done");
+    if (existing) existing.remove();
+    var done = Kit.h("div", { class: "tb-done", id: "tb-done", testid: "tutor-graduated" }, [
+      Kit.h("div", { class: "tb-badge-medal", testid: "teacher-badge", text: "🏅 " + badge }),
+      Kit.h("h2", { text: cfg.botName + "彻底学会毕业啦！" }),
+      Kit.h("p", { text: msg }),
+      Kit.h("div", { class: "tb-done-actions" }, [
+        Kit.h("button", { type: "button", class: "btn blue", testid: "btn-done-listen", text: "🔊 再听颁奖词" }),
+        Kit.h("button", { type: "button", class: "btn green", testid: "btn-replay-tutor", text: "再教一次" })
+      ])
+    ]);
+    done.querySelector('[data-testid="btn-done-listen"]').addEventListener("click", function () {
+      Kit.sfx.tap();
+      speakMsg(msg, { userInitiated: true });
+    });
+    done.querySelector('[data-testid="btn-replay-tutor"]').addEventListener("click", function () {
+      Kit.sfx.pop();
+      init(argsRaw || {});
+    });
+    if (stage) stage.appendChild(done);
+
+    Kit.say(msg, { text: msg, speak: false });
+    speakMsg(msg, { essentialPrompt: true });
+    pushState("bot_graduated");
+    run.finish({
+      title: cfg.title,
+      subject: cfg.subject,
+      understanding: 3,
+      badge: badge,
+      notes: st.notes.slice(),
+      received_points: st.receivedPoints.slice()
+    });
+  }
+
+  function advanceUnderstanding(opts) {
+    opts = opts || {};
+    if (st.graduated) return;
+    run.right();
+    var cur = currentStep();
+    if (cur && st.receivedPoints.indexOf(cur.keyPoint) < 0) {
+      st.receivedPoints.push(cur.keyPoint);
+    }
+    var nextLevel = opts.level !== undefined ? Kit.clamp(Number(opts.level) || 1, 1, 3) : Math.min(3, st.understanding + (Number(opts.delta) || 1));
+    st.understanding = Math.max(st.understanding, nextLevel);
+    st.demoStage = Math.max(st.demoStage, opts.demoStage !== undefined ? Kit.clamp(Number(opts.demoStage), 0, 3) : st.understanding);
+    st.mistakeSpotted = true;
+    st.hintCardId = "";
+    if (opts.note || (cur && cur.noteText)) addNote(opts.note || cur.noteText);
+
+    if (st.understanding >= 3) {
+      graduate(opts.say || cfg.graduatedSpeech, opts.badge, opts.note);
+      return;
+    }
+
+    st.stepIdx = Math.min(cfg.steps.length - 1, st.understanding);
+    st.mood = opts.mood || (st.understanding === 1 ? "spark" : "aha");
+    var sayLine = opts.say || (cur ? cur.demoSay : "哇！我好像听懂一步啦！");
+    var nextStep = currentStep();
+    var fullSpeech = sayLine + (opts.skipNextPrompt ? "" : (" " + (nextStep ? nextStep.speakPrompt : "")));
+    st.botLine = sayLine;
+    Kit.sfx.ok();
+    Kit.confetti(18);
+    Kit.flash("悟性灯泡 +" + st.understanding + "/3 ✨");
+    Kit.bobo("happy", 650);
+    renderAll();
+    Kit.say(sayLine, { text: sayLine, speak: false });
+    speakMsg(fullSpeech, { essentialPrompt: true });
+    pushState(opts.eventName || "advance_understanding");
+  }
+
+  function onSpotMistake() {
+    if (st.graduated) return;
+    run.touch();
+    if (!st.mistakeSpotted) {
+      st.mistakeSpotted = true;
+      st.demoStage = Math.max(st.demoStage, 1);
+      if (st.understanding === 0) {
+        advanceUnderstanding({
+          delta: 1,
+          demoStage: 1,
+          mood: "spark",
+          say: cfg.steps[0].demoSay,
+          note: cfg.steps[0].noteText,
+          eventName: "spot_mistake"
+        });
+        return;
+      }
+      renderAll();
+      pushState("spot_mistake");
+    }
+    Kit.sfx.pop();
+    var explain = st.demoStage >= 2 ? st.botLine : cfg.mistakeSpeech;
+    Kit.say(explain, { text: explain, speak: false });
+    speakMsg(explain, { userInitiated: true });
+  }
+
+  function onPickCard(card, btnEl) {
+    if (st.graduated) return;
+    run.touch();
+    if (card.correct) {
+      if (btnEl) btnEl.classList.add("ok");
+      var cur = currentStep();
+      advanceUnderstanding({
+        delta: 1,
+        demoStage: Math.min(3, st.understanding + 1),
+        mood: st.understanding >= 1 ? "aha" : "spark",
+        say: cur.demoSay,
+        note: cur.noteText,
+        eventName: "card_teach_ok"
+      });
+    } else {
+      if (btnEl) {
+        btnEl.classList.add("wrong");
+        Kit.shake(btnEl);
+      }
+      run.wrong({ step: st.stepIdx, card: card.id }, card.label, currentStep().keyPoint);
+      st.mood = "scratch";
+      st.botLine = card.wrongReply;
+      Kit.sfx.soft();
+      Kit.flash("波比更迷糊啦，再教教它！", true);
+      renderAll();
+      Kit.say(card.wrongReply, { text: card.wrongReply, speak: false });
+      speakMsg(card.wrongReply, { userInitiated: true });
+      pushState("card_teach_wrong");
+    }
+  }
+
+  function readCurrentFull(userInitiated) {
+    var cur = currentStep();
+    var text;
+    if (st.graduated) {
+      text = cfg.graduatedSpeech;
+    } else if (st.understanding === 0) {
+      text = cfg.introSpeech;
+    } else {
+      text = "当前题目：" + cfg.problem + "。" + (cur ? cur.speakPrompt : "");
+    }
+    Kit.say(text, { text: text, speak: false });
+    speakMsg(text, { userInitiated: !!userInitiated, essentialPrompt: !userInitiated });
+  }
+
+  function handleVoiceTranscript(payload) {
+    if (st.graduated) return;
+    var text = typeof payload === "string" ? payload : (payload && (payload.text || payload.transcript)) || "";
+    text = String(text || "").trim();
+    if (!text) return;
+    run.touch();
+    var cur = currentStep();
+    if (!cur) return;
+
+    // 孩子讲出本步核心关键词 → 机器人立刻响应并现场演示！
+    var matchedKw = cur.voiceKeywords.some(function (kw) { return kw && text.toLowerCase().indexOf(kw.toLowerCase()) >= 0; });
+    if (matchedKw) {
+      advanceUnderstanding({
+        delta: 1,
+        demoStage: Math.min(3, st.understanding + 1),
+        mood: st.understanding >= 1 ? "aha" : "spark",
+        say: "哇，小老师说得太清楚啦！" + cur.demoSay,
+        note: text.length <= 24 ? text : cur.noteText,
+        eventName: "voice_teach_matched"
+      });
+      return;
+    }
+
+    // 孩子只说“不对/错了”但没讲理由 → 机器人挠头追问，引导费曼表达
+    if (/不对|错了|不是|错啦|不对呀/.test(text) && text.length <= 8) {
+      st.mood = "scratch";
+      st.botLine = "咦？哪里错了呀小老师？能教教波比怎么算或者为什么吗？";
+      Kit.sfx.soft();
+      renderAll();
+      Kit.say(st.botLine, { text: st.botLine, speak: false });
+      speakMsg(st.botLine, { essentialPrompt: true });
+      pushState("voice_only_wrong_prompt_why");
+    }
+  }
+
+  function handleAct(action, payload) {
+    var p = Kit.isObj(payload) ? payload : {};
+    if (action === "read_aloud") {
+      var t = Kit.str(p.text, "", 200);
+      if (t) {
+        Kit.say(t, { text: t, speak: false });
+        speakMsg(t, { essentialPrompt: true });
+      } else {
+        readCurrentFull(false);
+      }
+      return;
+    }
+    if (action === "show_hint") {
+      run.hint();
+      var cur = currentStep();
+      var okCard = cur && cur.cards.find(function (c) { return c.correct; });
+      if (okCard) st.hintCardId = okCard.id;
+      var hintMsg = Kit.str(p.text, "", 160) || (cur ? ("小提示：" + cur.speakPrompt + (okCard ? " 可以试试听一听「" + okCard.label + "」这张卡哦！" : "")) : "试试点亮黑板上的错处哦！");
+      st.mood = "confused";
+      st.botLine = hintMsg;
+      renderAll();
+      Kit.say(hintMsg, { text: hintMsg, speak: false });
+      speakMsg(hintMsg, { essentialPrompt: true });
+      pushState("show_hint");
+      return;
+    }
+    if (action === "ai_comment") {
+      var cm = Kit.str(p.text || p.say, "", 180);
+      if (p.mood && { confused: 1, scratch: 1, spark: 1, aha: 1, graduated: 1 }[p.mood]) st.mood = p.mood;
+      if (cm) {
+        st.botLine = cm;
+        renderAll();
+        Kit.say(cm, { text: cm, speak: false });
+        if (p.speak !== false) speakMsg(cm, { essentialPrompt: true });
+      }
+      pushState("ai_comment");
+      return;
+    }
+    if (action === "bot_try") {
+      run.touch();
+      st.mood = (p.mood && { confused: 1, scratch: 1, spark: 1, aha: 1 }[p.mood]) ? p.mood : "scratch";
+      if (p.demo_stage !== undefined) st.demoStage = Kit.clamp(Number(p.demo_stage) || 0, 0, 3);
+      var trySay = Kit.str(p.say || p.text, "咦？哪里错了呀小老师，能再教教波比怎么想吗？", 180);
+      st.botLine = trySay;
+      Kit.sfx.pop();
+      renderAll();
+      Kit.say(trySay, { text: trySay, speak: false });
+      if (p.speak !== false) speakMsg(trySay, { essentialPrompt: true });
+      pushState("bot_try");
+      return;
+    }
+    if (action === "bot_note") {
+      var nt = Kit.str(p.text || p.note, "", 48);
+      if (nt) addNote(nt);
+      renderAll();
+      var spk = Kit.str(p.say, nt ? ("我把小老师的金句记到黑板上啦：" + nt) : "", 160);
+      if (spk && p.speak !== false) {
+        Kit.say(spk, { text: spk, speak: false });
+        speakMsg(spk, { essentialPrompt: true });
+      }
+      pushState("bot_note");
+      return;
+    }
+    if (action === "bot_demo_step") {
+      var nextDemo = p.demo_stage !== undefined ? Kit.clamp(Number(p.demo_stage), 1, 3) : Math.min(3, Math.max(st.demoStage + 1, st.understanding + 1));
+      var curS = currentStep();
+      var demoSay = Kit.str(p.say || p.text, curS ? curS.demoSay : "看我按小老师的方法现场演示一遍！", 180);
+      var demoNote = Kit.str(p.note, curS ? curS.noteText : "", 48);
+      if (p.advance === false) {
+        st.demoStage = nextDemo;
+        st.mood = p.mood || "aha";
+        st.botLine = demoSay;
+        if (demoNote) addNote(demoNote);
+        Kit.sfx.pop();
+        renderAll();
+        Kit.say(demoSay, { text: demoSay, speak: false });
+        if (p.speak !== false) speakMsg(demoSay, { essentialPrompt: true });
+        pushState("bot_demo_step");
+      } else {
+        advanceUnderstanding({
+          level: Math.max(st.understanding + 1, nextDemo),
+          demoStage: nextDemo,
+          mood: p.mood || "aha",
+          say: demoSay,
+          note: demoNote,
+          skipNextPrompt: p.skip_next_prompt === true,
+          eventName: "bot_demo_step"
+        });
+      }
+      return;
+    }
+    if (action === "bot_lightbulb") {
+      advanceUnderstanding({
+        delta: p.delta !== undefined ? Number(p.delta) : 1,
+        level: p.level !== undefined ? Number(p.level) : undefined,
+        demoStage: p.demo_stage !== undefined ? Number(p.demo_stage) : Math.min(3, st.understanding + 1),
+        mood: p.mood || "spark",
+        say: Kit.str(p.say || p.text, "", 180) || undefined,
+        note: Kit.str(p.note, "", 48) || undefined,
+        skipNextPrompt: p.skip_next_prompt === true,
+        eventName: "bot_lightbulb"
+      });
+      return;
+    }
+    if (action === "bot_graduated") {
+      graduate(Kit.str(p.say || p.text, "", 180) || cfg.graduatedSpeech, Kit.str(p.badge, "", 28) || cfg.badgeTitle, Kit.str(p.note, "", 48));
+      return;
+    }
+    if (action === "voice_answer") {
+      handleVoiceTranscript(p.spoken || p.text || "");
+    }
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (run) run.dispose();
+    cfg = normalize(a);
+    Kit.theme(cfg.theme);
+    if (!Kit.$("badge-text")) Kit.chrome(cfg.title);
+    else Kit.$("badge-text").textContent = cfg.title;
+    main = Kit.$("main");
+    Kit.voiceOn = cfg.voice;
+    run = new Kit.Run("ai_tutor_bot", { idleSec: cfg.idleSec });
+
+    st = {
+      understanding: 0,
+      stepIdx: 0,
+      demoStage: 0,
+      mistakeSpotted: false,
+      mood: "confused",
+      botLine: cfg.mistakeSpeech,
+      notes: [],
+      receivedPoints: [],
+      hintCardId: "",
+      graduated: false
+    };
+
+    var bulbs = Kit.h("div", { class: "tb-bulbs", testid: "lightbulb-bar", "aria-label": "波比悟性灯泡进度" });
+    for (var i = 0; i < 3; i++) {
+      bulbs.appendChild(Kit.h("span", { class: "tb-bulb", id: "tb-bulb-" + i, testid: "lightbulb-" + i, "data-lit": "false", html: BULB_SVG }));
+    }
+
+    var botBtn = Kit.h("button", {
+      type: "button",
+      class: "tb-bot-btn",
+      id: "tb-bot-btn",
+      testid: "bot-avatar",
+      "data-mood": "confused",
+      "data-voice-role": "tool",
+      "data-voice-label": "听波比说话",
+      "aria-label": "点一点迷糊机器人" + cfg.botName + "，听它说话"
+    });
+    botBtn.addEventListener("click", function () {
+      run.touch();
+      Kit.sfx.pop();
+      Kit.hop(botBtn);
+      Kit.say(st.botLine, { text: st.botLine, speak: false });
+      speakMsg(st.botLine, { userInitiated: true });
+    });
+
+    var micBtn = Kit.h("button", {
+      type: "button",
+      class: "tb-mic-btn",
+      id: "btn-voice-teach",
+      testid: "btn-voice-teach",
+      "data-voice-role": "primary",
+      "data-voice-label": "开口教波比"
+    });
+    micBtn.innerHTML = Kit.VoiceCall.MIC_SVG + '<span id="tb-mic-lbl">开口教波比</span><span class="tb-mic-bars" aria-hidden="true"><i></i><i></i><i></i></span>';
+    micBtn.addEventListener("click", function () {
+      run.touch();
+      Kit.sfx.tap();
+      var cs = Kit.VoiceCall.getState();
+      if (cs.enabled === false) {
+        Kit.VoiceCall.requestStart();
+        Kit.flash("正在重新开启语音教学～");
+        speakMsg("正在帮你打开麦克风，马上就可以开口教波比啦！", { userInitiated: true });
+      } else {
+        if (!cs.active) Kit.VoiceCall.requestStart();
+        var cue = "小老师请大声告诉我哪里错了、应该怎么做，波比竖起耳朵听着呢！";
+        Kit.say(cue, { text: cue, speak: false });
+        speakMsg(cue, { userInitiated: true });
+      }
+    });
+
+    var readBtn = Kit.h("button", {
+      type: "button",
+      class: "tb-read-btn",
+      id: "btn-read-aloud",
+      testid: "btn-read-aloud",
+      "data-voice-role": "tool",
+      "data-voice-label": "再听一遍",
+      "aria-label": "再听一遍题目和规则"
+    });
+    readBtn.innerHTML = SPEAKER_SVG + "<span>再听一遍</span>";
+    readBtn.addEventListener("click", function () {
+      run.touch();
+      Kit.sfx.tap();
+      readCurrentFull(true);
+    });
+
+    var botCol = Kit.h("section", { class: "tb-bot-col", "aria-label": "迷糊机器人区" }, [
+      Kit.h("div", { class: "tb-bot-head" }, [
+        Kit.h("span", { class: "tb-bot-tag", text: "🤖 " + cfg.botName }),
+        bulbs
+      ]),
+      botBtn,
+      Kit.h("div", { class: "tb-speech", id: "tb-speech", testid: "bot-speech", role: "status" }),
+      Kit.h("div", { class: "tb-voice-row" }, [micBtn, readBtn])
+    ]);
+
+    var boardAudioBtn = Kit.h("button", {
+      type: "button",
+      class: "tb-board-audio",
+      testid: "board-read",
+      "data-voice-role": "tool",
+      "data-voice-label": "读黑板题目",
+      "aria-label": "朗读黑板题目和波比的错处"
+    });
+    boardAudioBtn.innerHTML = SPEAKER_SVG + "<span>读黑板</span>";
+    boardAudioBtn.addEventListener("click", function () {
+      run.touch();
+      Kit.sfx.tap();
+      var txt = "黑板题目：" + cfg.problem + "。" + cfg.botMistake;
+      Kit.say(txt, { text: txt, speak: false });
+      speakMsg(txt, { userInitiated: true });
+    });
+
+    var mistakeBtn = Kit.h("button", {
+      type: "button",
+      class: "tb-mistake-btn pulse-spot",
+      id: "mistake-spot",
+      testid: "mistake-spot",
+      "data-voice-role": "primary",
+      "data-voice-label": "指出错处"
+    });
+    mistakeBtn.addEventListener("click", onSpotMistake);
+
+    var board = Kit.h("section", { class: "tb-board", testid: "error-board", "aria-label": "错误演示黑板" }, [
+      Kit.h("div", { class: "tb-board-top" }, [
+        Kit.h("h2", { class: "tb-problem", testid: "prompt", text: cfg.problem }),
+        boardAudioBtn
+      ]),
+      Kit.h("div", { class: "tb-canvas", id: "tb-canvas", testid: "board-canvas" }),
+      Kit.h("div", { class: "tb-mistake-row" }, [mistakeBtn]),
+      Kit.h("div", { class: "tb-notes", id: "notes-strip", testid: "notes-strip", "aria-label": "小老师金句笔记" })
+    ]);
+
+    var teachBox = Kit.h("section", { class: "tb-teach-box", testid: "teach-box", "aria-label": "教学示范卡区" }, [
+      Kit.h("div", { class: "tb-step-bar" }, [
+        Kit.h("div", { class: "tb-step-prompt", id: "tb-step-prompt", testid: "step-prompt" })
+      ]),
+      Kit.h("div", { class: "tb-cards", id: "tb-cards", testid: "teach-cards" })
+    ]);
+
+    var workCol = Kit.h("div", { class: "tb-work-col" }, [board, teachBox]);
+    var stage = Kit.h("div", { class: "tb-stage", id: "tb-stage", testid: "tutor-stage" }, [botCol, workCol]);
+
+    main.innerHTML = "";
+    main.appendChild(stage);
+
+    Kit.VoiceCall.on("state", syncCallUi);
+    Kit.VoiceCall.on("level", function (ev) {
+      var bars = micBtn.querySelectorAll(".tb-mic-bars i");
+      var lv = (ev && ev.level) || 0;
+      for (var k = 0; k < bars.length; k++) {
+        bars[k].style.height = Math.max(4, Math.min(14, Math.round(4 + lv * 10))) + "px";
+      }
+    });
+    Kit.VoiceCall.on("transcript", handleVoiceTranscript);
+    syncCallUi(Kit.VoiceCall.getState());
+    if (Kit.VoiceCall.isHosted()) Kit.emit("voice.probe", {});
+
+    renderAll();
+    Kit.setReadAloud(function (o) {
+      readCurrentFull(!o || o.userInitiated !== false);
+    });
+    Kit.say(cfg.introSpeech, { text: cfg.introSpeech, speak: false });
+    Kit.later(function () {
+      if (!st.graduated) speakMsg(cfg.introSpeech, { essentialPrompt: true });
+    }, 260);
+    pushState("init");
+  }
+
+  Kit.bridge({
+    init: init,
+    act: handleAct,
+    touch: function () { if (run) run.touch(); }
+  });
+})();
+</script>
+</body>
+</html>

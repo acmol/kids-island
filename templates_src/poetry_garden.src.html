@@ -1118,7 +1118,7 @@
     else renderBambooScroll(round, board, actions);
 
     Kit.progress(cfg.rounds.length, roundIdx);
-    Kit.say(round.prompt, { text: round.prompt, speak: true });
+    Kit.say(round.prompt, { text: round.prompt, speak: true, essentialPrompt: true });
     reportProgress({ note: "round_" + (roundIdx + 1) });
   }
 
@@ -1190,8 +1190,12 @@
       var primary = main.querySelector(".pbtn.jade, .pbtn.gold, .pm-hotspot:not(.found)");
       if (primary) { primary.classList.add("glow"); Kit.hop(primary); }
     } else if (action === "read_aloud") {
-      var rb = main.querySelector('[data-testid="pg-read-btn"]');
-      if (rb) rb.click();
+      var curR = cfg.rounds[roundIdx] || {};
+      if (curR.prompt) Kit.speak(curR.prompt, "zh-CN", { essentialPrompt: true });
+      else {
+        var rb = main.querySelector('[data-testid="pg-read-btn"]');
+        if (rb) rb.click();
+      }
     } else if (action === "ai_comment" && p && p.text) {
       var txt = String(p.text).slice(0, 120);
       Kit.say(txt, { text: txt, speak: true });

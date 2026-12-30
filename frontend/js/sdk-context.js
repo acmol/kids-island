@@ -45,6 +45,8 @@ const EVENT_LABELS = {
   eyecare_reached: "护眼休息",
   parent_note: "家长叮嘱",
   user_help_hint: "听提示求助",
+  template_read_aloud: "游戏读题提示",
+  template_speech: "游戏播报提示",
   advisory_hint: "站点提示",
 };
 

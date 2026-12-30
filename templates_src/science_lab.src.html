@@ -417,7 +417,13 @@
       rafId = requestAnimationFrame(loop);
     }
     rafId = requestAnimationFrame(loop);
-    currentLabCtrl = { next: function () { if (phase === 0) doHeat(); else if (phase === 1) doWind(); else if (phase === 2) doRain(); } };
+    currentLabCtrl = {
+      next: function () { if (phase === 0) doHeat(); else if (phase === 1) doWind(); else if (phase === 2) doRain(); },
+      readAloud: function (opts) {
+        var txt = (Kit.$("hint") && Kit.$("hint").textContent.trim()) || cfg.intro;
+        Kit.say(txt, { text: txt, speak: true, userInitiated: !(opts && opts.essentialPrompt), essentialPrompt: !!(opts && opts.essentialPrompt) });
+      }
+    };
   }
 
   function mountFloatSink(wrap, bar) {
@@ -531,7 +537,13 @@
       rafId = requestAnimationFrame(loop);
     }
     rafId = requestAnimationFrame(loop);
-    currentLabCtrl = { next: function () { var u = ITEMS.find(function (x) { return !tested[x.id]; }); if (u) drop(u); else { clayBoat = true; Kit.$("clay-drop").click(); } } };
+    currentLabCtrl = {
+      next: function () { var u = ITEMS.find(function (x) { return !tested[x.id]; }); if (u) drop(u); else { clayBoat = true; Kit.$("clay-drop").click(); } },
+      readAloud: function (opts) {
+        var txt = (Kit.$("hint") && Kit.$("hint").textContent.trim()) || cfg.intro;
+        Kit.say(txt, { text: txt, speak: true, userInitiated: !(opts && opts.essentialPrompt), essentialPrompt: !!(opts && opts.essentialPrompt) });
+      }
+    };
   }
 
   function mountColorMix(wrap, bar) {
@@ -581,7 +593,13 @@
       b.addEventListener("click", function () { add(x[0]); });
       bar.append(b);
     });
-    currentLabCtrl = { next: function () { if (!found.o) { add("red"); add("yellow"); } else if (!found.g) { add("yellow"); add("blue"); } else { add("red"); add("blue"); } } };
+    currentLabCtrl = {
+      next: function () { if (!found.o) { add("red"); add("yellow"); } else if (!found.g) { add("yellow"); add("blue"); } else { add("red"); add("blue"); } },
+      readAloud: function (opts) {
+        var txt = (Kit.$("hint") && Kit.$("hint").textContent.trim()) || cfg.intro;
+        Kit.say(txt, { text: txt, speak: true, userInitiated: !(opts && opts.essentialPrompt), essentialPrompt: !!(opts && opts.essentialPrompt) });
+      }
+    };
   }
 
   /* 通用多步骤高质量手绘 SVG 因果互动实验构建器（覆盖 W1-W12 全部科普主题，每关独有场景与触控动画） */
@@ -629,7 +647,13 @@
         Kit.$(s.targetId).addEventListener("pointerenter", function (e) { if (spec.scrub && e.buttons > 0) runStep(i); });
       }
     });
-    currentLabCtrl = { next: function () { for (var i = 0; i < spec.steps.length; i++) if (!doneSet[i]) { runStep(i); break; } } };
+    currentLabCtrl = {
+      next: function () { for (var i = 0; i < spec.steps.length; i++) if (!doneSet[i]) { runStep(i); break; } },
+      readAloud: function (opts) {
+        var txt = (Kit.$("hint") && Kit.$("hint").textContent.trim()) || cfg.intro;
+        Kit.say(txt, { text: txt, speak: true, userInitiated: !(opts && opts.essentialPrompt), essentialPrompt: !!(opts && opts.essentialPrompt) });
+      }
+    };
   }
 
   function buildLabSpec(lab) {
@@ -1216,12 +1240,17 @@
     var resetBtn = Kit.h("button", { type: "button", class: "lbtn soft", testid: "phys-reset", text: "↺ 重置实验" });
     actions.append(readBtn, hintBtn, resetBtn);
 
-    function speakRound() {
+    function speakRound(opts) {
       var r = rounds[rIdx];
       if (!r) return;
-      Kit.say(r.prompt, { text: r.prompt, speak: true, userInitiated: true });
+      var o = opts && typeof opts === "object" ? opts : {};
+      var text = r.prompt || cfg.intro;
+      if (!text) return;
+      var userInit = o.userInitiated !== undefined ? !!o.userInitiated : !o.essentialPrompt;
+      var ess = o.essentialPrompt !== undefined ? !!o.essentialPrompt : !userInit;
+      Kit.say(text, { text: text, speak: true, userInitiated: userInit, essentialPrompt: ess });
     }
-    readBtn.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); speakRound(); });
+    readBtn.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); speakRound({ userInitiated: true }); });
     hintBtn.addEventListener("click", function () {
       run.touch(); run.hint(); Kit.sfx.pop();
       var r = rounds[rIdx];
@@ -1307,6 +1336,7 @@
       body.append(stage, panel);
       root.append(top, body);
       wrap.append(root, Kit.h("div", { class: "lab-banner", id: "lab-banner" }));
+      speakRound({ userInitiated: false, essentialPrompt: true });
 
       function setAlert(msg, kind) {
         alertEl.textContent = msg;
@@ -3330,7 +3360,9 @@
     }
 
     Kit.progress(stepTotal, 0);
-    Kit.say(cfg.intro, { text: cfg.intro, speak: true });
+    if (!(PHYSICS_LABS[cfg.lab] || LIFE_EARTH_LABS[cfg.lab])) {
+      Kit.say(cfg.intro, { text: cfg.intro, speak: true, essentialPrompt: true });
+    }
     reportProgress({ note: "started" });
 
     // 监听 #699 语音转写：支持孩子口头喊“下一步/下雨/重玩”等联动
@@ -3357,7 +3389,7 @@
       if (nextBtn) { nextBtn.classList.add("glow"); Kit.hop(nextBtn); }
       Kit.say("跟着亮起来的按钮动手试一试吧！", { text: "跟着亮起来的按钮动手试一试吧！", speak: true });
     } else if (action === "read_aloud" && currentLabCtrl && currentLabCtrl.readAloud) {
-      currentLabCtrl.readAloud();
+      currentLabCtrl.readAloud({ essentialPrompt: true, userInitiated: false });
     } else if (action === "trigger_step" && currentLabCtrl && currentLabCtrl.next) {
       currentLabCtrl.next();
     } else if (action === "ai_comment" && p && p.text) {

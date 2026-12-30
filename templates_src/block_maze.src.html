@@ -1581,7 +1581,7 @@
       if (totalUsedBlocks() >= lv.maxBlocks) {
         Kit.sfx.soft();
         Kit.flash("积木用完啦，换个办法试试", true);
-        Kit.say("最多只能用 <b>" + lv.maxBlocks + "</b> 块积木哦，想想怎么用得更少", { text: "最多只能用 " + lv.maxBlocks + " 块积木哦，想想怎么用得更少" });
+        Kit.say("最多只能用 <b>" + lv.maxBlocks + "</b> 块积木哦，想想怎么用得更少", { text: "最多只能用 " + lv.maxBlocks + " 块积木哦，想想怎么用得更少", speak: true });
         return;
       }
       var chkAdd = canNestInto(drag.kind, tgt.parentRep);
@@ -2080,6 +2080,7 @@
     selectedBlk = null;
     if (isCompoundType(t)) { active = b; activeSlot = defaultSlotName(t); }
     Kit.sfx.pop(); clearMarks(); render();
+    if (NAME[t]) Kit.speak(NAME[t], "zh-CN");
   }
 
   /* ---------- Level 1B 画面应用与单步/全速执行 ---------- */
@@ -2193,7 +2194,7 @@
       idx += 1;
       Kit.later(tick, res === "bump" ? 420 : stepDelay);
     }
-    Kit.say("开始运行程序，观察变量与传感器变化！", { text: "开始运行程序，观察变量与传感器变化！" });
+    Kit.say("开始运行程序，观察变量与传感器变化！", { text: "开始运行程序，观察变量与传感器变化！", speak: true });
     Kit.later(tick, 180);
   }
 
@@ -2325,7 +2326,7 @@
       if (sim.reached) return win();
       lose(seq, sim);
     }
-    Kit.say("看，波波一步一步照着积木走", { text: "看，波波一步一步照着积木走" });
+    Kit.say("看，波波一步一步照着积木走", { text: "看，波波一步一步照着积木走", speak: true });
     Kit.later(step, 300);
   }
 
@@ -2573,7 +2574,7 @@
     else if (lv.items.length) tipTxt = "路上把所有" + (COLLECT_NAME[lv.collectible] || "小星星") + "都收齐，再去旗子那里吧";
     else tipTxt = "点积木排队，点已放积木可编辑，拖出放置区即撤销";
     Kit.say(tipTxt, { text: tipTxt });
-    Kit.speak(Kit.$("main").querySelector(".prompt").textContent);
+    Kit.speak(Kit.$("main").querySelector(".prompt").textContent, "zh-CN", { essentialPrompt: true });
   }
 
   function init(a) {
@@ -2620,6 +2621,10 @@
       if (running) return;
       li = p.index;
       loadLevel();
+    } else if (action === "read_aloud") {
+      var mp = Kit.$("main").querySelector(".prompt");
+      var mtxt = (mp && mp.textContent && mp.textContent.trim()) || (lv && lv.prompt) || cfg.title;
+      if (mtxt) Kit.speak(mtxt, "zh-CN", { essentialPrompt: true });
     } else if (action === "celebrate") { Kit.confetti(30); Kit.flash("真棒！"); Kit.sfx.ok(); }
     else if (action === "reset") init(argsRaw || {});
   }

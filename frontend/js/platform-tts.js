@@ -64,7 +64,7 @@ export function getPlatformTtsStats() {
 }
 
 function _playBlob(track, text, token, blob, opts, { fromCache = false } = {}) {
-  const { statusLabel = null, lang = "zh-CN", arbiterToken = 0, fromError = "" } = opts;
+  const { statusLabel = null, lang = "zh-CN", arbiterToken = 0, fromError = "", retryCtx = null, userInitiated = false } = opts;
   const isEn = /^en/i.test(lang || "");
   if (token !== track.token) return;
 
@@ -121,6 +121,8 @@ function _playBlob(track, text, token, blob, opts, { fromCache = false } = {}) {
         code: (err && err.name) ? `play_${err.name}` : "platform_tts_play_rejected",
         detail: "浏览器暂停了自动播放，点一下屏幕或小喇叭即可恢复声音",
         fromError,
+        retryCtx,
+        userInitiated,
       });
     });
   }

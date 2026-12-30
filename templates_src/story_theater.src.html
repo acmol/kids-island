@@ -187,7 +187,7 @@
     Kit.say(s.keywords.length ? "点一点<b>黄色的词</b>，波波会读给你听" : "先听一听故事吧", { text: s.keywords.length ? "点一点黄色的词，波波会读给你听" : "先听一听故事吧" });
     Kit.later(function () { readScene(s); }, 300);
   }
-  function readScene(s) { Kit.speak(s.text); Kit.bobo("happy", 500); }
+  function readScene(s, opts) { if (s && s.text) Kit.speak(s.text, "zh-CN", Object.assign({ essentialPrompt: true }, opts || {})); Kit.bobo("happy", 500); }
 
   function showRetell() {
     Kit.clearTimers();
@@ -238,7 +238,7 @@
   function act(action, p) {
     if (!cfg || run.finished) return;
     var s = byId[curId];
-    if (action === "read_scene") readScene(s);
+    if (action === "read_scene" || action === "read_aloud") readScene(s, { essentialPrompt: true });
     else if (action === "highlight_keyword" || action === "show_hint") {
       run.hint();
       var words = p.word ? [p.word] : s.keywords.map(function (k) { return k.word; });

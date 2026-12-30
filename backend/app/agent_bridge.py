@@ -10,6 +10,8 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
+from .bridge import strip_lone_surrogates
+
 MAX_CLIENTS_PER_PROFILE = 8
 CLIENT_ALIVE_SEC = 180
 CLIENT_STALE_SEC = 1800
@@ -114,12 +116,13 @@ class FrontendBridgeHub:
             }
 
     def report_state(self, pid: int, client_id: str, payload: dict[str, Any], *, now: float | None = None) -> dict[str, Any]:
-        raw_bytes = len(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+        clean_payload = strip_lone_surrogates(payload)
+        raw_bytes = len(json.dumps(clean_payload, ensure_ascii=False).encode("utf-8"))
         if raw_bytes > MAX_STATE_BYTES:
             raise ValueError(f"前端状态快照超过 {MAX_STATE_BYTES} 字节上限")
         ts = now if now is not None else time.time()
-        visibility = str(payload.get("visibility") or "visible")[:24]
-        call_active = bool(payload.get("call_active"))
+        visibility = str(clean_payload.get("visibility") or "visible")[:24]
+        call_active = bool(clean_payload.get("call_active"))
         with self._lock:
             pb = self._pb(pid)
             self._prune_clients(pb, ts)
@@ -128,7 +131,7 @@ class FrontendBridgeHub:
                 updated_at=ts,
                 visibility=visibility,
                 call_active=call_active,
-                state=payload,
+                state=clean_payload,
             )
             pb.active_client_id = self._pick_active(pb, ts)
             return {

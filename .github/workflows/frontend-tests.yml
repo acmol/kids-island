@@ -14,13 +14,13 @@ permissions:
 
 jobs:
   e2e:
-    name: e2e (shard ${{ matrix.shard }}/4)
+    name: e2e (shard ${{ matrix.shard }}/8)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,7 +37,7 @@ jobs:
       - name: 校验 E2E 分片 100% 覆盖并打印本分片文件清单
         env:
           KIDS_E2E_SHARD_INDEX: ${{ matrix.shard }}
-          KIDS_E2E_SHARD_TOTAL: "4"
+          KIDS_E2E_SHARD_TOTAL: "8"
         run: |
           python tools/e2e_shards.py --verify --total "${KIDS_E2E_SHARD_TOTAL}"
           echo "=== Shard ${KIDS_E2E_SHARD_INDEX}/${KIDS_E2E_SHARD_TOTAL} files ==="
@@ -46,7 +46,7 @@ jobs:
         env:
           KIDS_SHOTS_DIR: artifacts/frontend
           KIDS_E2E_SHARD_INDEX: ${{ matrix.shard }}
-          KIDS_E2E_SHARD_TOTAL: "4"
+          KIDS_E2E_SHARD_TOTAL: "8"
         run: python -m pytest frontend_tests -v --junitxml="artifacts/frontend/junit-shard-${KIDS_E2E_SHARD_INDEX}.xml"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -75,8 +75,8 @@ jobs:
         env:
           E2E_RESULT: ${{ needs.e2e.result }}
         run: |
-          python tools/e2e_shards.py --verify --total 4
-          python tools/e2e_shards.py --summarize-junit artifacts/shards --expected-shards 4 --min-tests 114
+          python tools/e2e_shards.py --verify --total 8
+          python tools/e2e_shards.py --summarize-junit artifacts/shards --expected-shards 8 --min-tests 124
           if [ "${E2E_RESULT}" != "success" ]; then
             echo "e2e matrix job did not succeed: result=${E2E_RESULT}" >&2
             exit 1

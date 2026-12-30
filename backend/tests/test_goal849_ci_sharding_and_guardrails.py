@@ -47,16 +47,16 @@ def _load_workflow(path: Path) -> dict:
 
 
 def test_e2e_shards_cover_all_frontend_tests_without_gaps_or_duplicates():
-    """真实扫描 frontend_tests/，确认 4 分片 100% 覆盖、零漏跑、零重复且负载合理。"""
+    """真实扫描 frontend_tests/，确认 8 分片 100% 覆盖、零漏跑、零重复且负载合理。"""
     files = discover_e2e_files(DEFAULT_TESTS_DIR)
-    assert len(files) >= 40, f"预期至少 40 个 E2E 文件，实际仅 {len(files)}"
+    assert len(files) >= 50, f"预期至少 50 个 E2E 文件，实际仅 {len(files)}"
 
-    shards = plan_shards(files, total_shards=4)
+    shards = plan_shards(files, total_shards=8)
     verify_shard_coverage(files, shards)
 
     union_from_select: list[Path] = []
-    for idx in range(1, 5):
-        selected = select_shard_files(DEFAULT_TESTS_DIR, shard_index=idx, shard_total=4)
+    for idx in range(1, 9):
+        selected = select_shard_files(DEFAULT_TESTS_DIR, shard_index=idx, shard_total=8)
         assert selected == shards[idx - 1]
         assert len(selected) > 0
         union_from_select.extend(selected)
@@ -66,13 +66,13 @@ def test_e2e_shards_cover_all_frontend_tests_without_gaps_or_duplicates():
 
     # CLI --verify 实跑返回 0
     proc = subprocess.run(
-        [sys.executable, str(REPO_ROOT / "tools" / "e2e_shards.py"), "--verify", "--total", "4"],
+        [sys.executable, str(REPO_ROOT / "tools" / "e2e_shards.py"), "--verify", "--total", "8"],
         capture_output=True,
         text=True,
         check=False,
     )
     assert proc.returncode == 0, f"e2e_shards --verify 失败：{proc.stderr}\n{proc.stdout}"
-    assert f"{len(files)} E2E files covered across 4 shards" in proc.stdout
+    assert f"{len(files)} E2E files covered across 8 shards" in proc.stdout
 
 
 def test_e2e_shards_auto_includes_new_unknown_file_and_detects_missing_or_dup(tmp_path):
@@ -185,7 +185,7 @@ def test_all_three_workflows_have_timeouts_concurrency_retention_and_no_injectio
 
 
 def test_frontend_workflow_matrix_sharding_and_summary_gate():
-    """校验 frontend-tests.yml 已拆分为 4 分片并行并具备 e2e-summary 汇总门禁。"""
+    """校验 frontend-tests.yml 已拆分为 8 分片并行并具备 e2e-summary 汇总门禁（含 #1069 全关卡回归套件）。"""
     wf = _load_workflow(FRONTEND_WF)
     jobs = wf.get("jobs") or {}
     e2e = jobs.get("e2e") or {}
@@ -194,7 +194,7 @@ def test_frontend_workflow_matrix_sharding_and_summary_gate():
     strategy = e2e.get("strategy") or {}
     assert strategy.get("fail-fast") is False
     shards = (strategy.get("matrix") or {}).get("shard")
-    assert shards == [1, 2, 3, 4], f"预期 4 分片 [1, 2, 3, 4]，实际：{shards!r}"
+    assert shards == [1, 2, 3, 4, 5, 6, 7, 8], f"预期 8 分片 [1..8]，实际：{shards!r}"
 
     e2e_runs = "\n".join(str(s.get("run") or "") for s in (e2e.get("steps") or []))
     assert "tools/e2e_shards.py --verify" in e2e_runs
@@ -205,7 +205,7 @@ def test_frontend_workflow_matrix_sharding_and_summary_gate():
     assert summary.get("if") == "always()"
     summary_runs = "\n".join(str(s.get("run") or "") for s in (summary.get("steps") or []))
     assert "--summarize-junit" in summary_runs
-    assert "--expected-shards 4" in summary_runs
+    assert "--expected-shards 8" in summary_runs
 
 
 def test_image_workflow_buildx_gha_cache_and_843_protection_intact():

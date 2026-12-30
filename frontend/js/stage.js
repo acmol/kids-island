@@ -160,6 +160,9 @@ export class StageManager {
         try { this.options.onEvalCancelled(item.requestId, "stage_changed_before_eval"); } catch (_) {}
       }
     }
+    if (typeof this.options.onDomSnapshotCancelled === "function") {
+      try { this.options.onDomSnapshotCancelled("stage_changed"); } catch (_) {}
+    }
     this.stageNonce = null;
     this.bobo = null;
     this.imageState = null;
@@ -470,6 +473,21 @@ export class StageManager {
     if (!this.iframe || !this.iframe.contentWindow) return false;
     try {
       this.iframe.contentWindow.postMessage({ source: "kids-island-parent", type: "kids-island:inspect" }, "*");
+      return true;
+    } catch (e) { return false; }
+  }
+
+  snapshotSandboxDom(requestId, opts = {}) {
+    if (!this.iframe || !this.iframe.contentWindow) return false;
+    try {
+      this.iframe.contentWindow.postMessage({
+        source: "kids-island-parent",
+        type: "kids-island:dom_snapshot",
+        request_id: String(requestId || ""),
+        max_controls: opts.max_controls || 20,
+        max_text_chars: opts.max_text_chars || 800,
+        selector: typeof opts.selector === "string" ? opts.selector : "",
+      }, "*");
       return true;
     } catch (e) { return false; }
   }

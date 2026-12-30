@@ -391,6 +391,7 @@ export class SupaiSdkBridge {
     canSendToAgent,
     onAction,
     onNavigate,
+    onDomSnapshot,
     onVoiceState,
     onTranscript,
     onStopPlayback,
@@ -405,6 +406,7 @@ export class SupaiSdkBridge {
     this.canSendToAgent = typeof canSendToAgent === "function" ? canSendToAgent : null;
     this.onAction = onAction || (async () => ({ ok: false, error: "no_handler" }));
     this.onNavigate = onNavigate || null;
+    this.onDomSnapshot = typeof onDomSnapshot === "function" ? onDomSnapshot : null;
     this.onVoiceState = onVoiceState || (() => {});
     this.onTranscript = onTranscript || (() => {});
     this.onStopPlayback = onStopPlayback || (() => {});
@@ -770,6 +772,16 @@ export class SupaiSdkBridge {
     this._healthTimer = setInterval(() => this._pollVoiceHealth(), pollMs);
   }
 
+  async captureDomSnapshot(baseSnap = null, params = {}) {
+    if (this._destroyed || !this.onDomSnapshot) return null;
+    try {
+      const res = await this.onDomSnapshot(baseSnap, params && typeof params === "object" ? params : {});
+      return res && typeof res === "object" ? res : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   async init({ consent = false } = {}) {
     if (this._initPromise && !consent) {
       return this._initPromise;
@@ -887,6 +899,9 @@ export class SupaiSdkBridge {
         onNavigate: this.onNavigate ? (url) => (this._blockIfVoiceOff() || this.onNavigate(url)) : undefined,
         onScreenshot: this.captureCanvasDataUrl
           ? async (opts) => this.captureCanvasDataUrl(opts || {})
+          : undefined,
+        onDomSnapshot: this.onDomSnapshot
+          ? async (baseSnap, params) => this.captureDomSnapshot(baseSnap, params)
           : undefined,
         onVoiceState: (vs) => {
           const { stateName, aiSpeaking, userSpeaking } = extractSdkSpeakerFlags(vs);

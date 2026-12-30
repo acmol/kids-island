@@ -3850,9 +3850,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             app.state.bridge.unsubscribe_interact_waiter(pid, req_id, waiter)
         return app.state.bridge.get_interact_result(pid, req_id)
 
-    @app.post("/api/agent/stage/interact", tags=["agent"])
+    @app.post("/api/agent/stage/interact", tags=["agent"], deprecated=True)
     async def agent_stage_interact(body: AgentStageInteractBody, owner: Owner, conn: Db):
-        """纯语音游玩一等公民语义点击接口（目标 #987）：按 action_id / label / query / index 精准触发页面真实按钮点击，绝不污染计分（tainted_by_ai=false）。"""
+        """[Deprecated · 兼容保留] 后端队列式语音按钮点击接口（目标 #1086 已改由前端直连 SDK action click_stage_action 毫秒执行，消除慢速 SSE 轮询超时）；保留本端点仅作向后兼容。"""
         t0 = time.monotonic()
         row = resolve_agent_profile(conn, owner, body.profile_id)
         pid = row["id"]
@@ -3927,7 +3927,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "game_session": sess,
         }
 
-    @app.get("/api/agent/stage/interact", tags=["agent"])
+    @app.get("/api/agent/stage/interact", tags=["agent"], deprecated=True)
     def agent_get_stage_interact(
         owner: Owner,
         conn: Db,

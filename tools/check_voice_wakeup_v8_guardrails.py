@@ -278,7 +278,7 @@ def check_v31_action_protocol_closed_loop(root: Path) -> list[Finding]:
             )
             site = {}
         api_names = {a.get("name") for a in (site.get("api") or []) if isinstance(a, dict)}
-        for req_api in ("get_stage_state", "click_stage_action", "navigate_stage", "stage_command"):
+        for req_api in ("get_stage_state", "navigate_stage", "stage_command"):
             if req_api not in api_names:
                 findings.append(
                     Finding(
@@ -636,6 +636,16 @@ def check_v34_proxy_compat_and_auth_boundary_guard(root: Path) -> list[Finding]:
                         path="site.json",
                         line=1,
                         message="site.json 重新暴露了与平台同源重叠的后端队列 frontend_eval 接口，会导致 #989 回执超时复发",
+                    )
+                )
+            if item.get("name") == "click_stage_action" or str(item.get("path") or "").endswith("/stage/interact"):
+                findings.append(
+                    Finding(
+                        rule=rule,
+                        debt_id="V34:site_json_reintroduced_backend_click_stage_action",
+                        path="site.json",
+                        line=1,
+                        message="site.json 重新暴露了与平台同源重叠的后端 SSE 队列 click_stage_action 接口，会导致 #1086 1500-3000ms 超时复发",
                     )
                 )
 

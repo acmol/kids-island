@@ -348,8 +348,8 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
     }
   }
   if (name === "click_stage_action" || name === "voice_interact") {
-    const { runStageInteract } = await import("./voice-stage-bridge.js");
-    return await runStageInteract({
+    const { runStageInteract, formatCompactInteractResult } = await import("./voice-stage-bridge.js");
+    const res = await runStageInteract({
       state,
       dom,
       params: p,
@@ -359,6 +359,7 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
       openLessonDrawer,
       isVoiceSwitchBlocked,
     });
+    return p.compact === true ? formatCompactInteractResult(res) : res;
   }
   if (name === "get_stage_actions") {
     const { mergeInteractiveActions } = await import("./voice-stage-bridge.js");

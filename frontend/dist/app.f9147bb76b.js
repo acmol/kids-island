@@ -1891,6 +1891,9 @@ class StageManager {
         try { this.options.onEvalCancelled(item.requestId, "stage_changed_before_eval"); } catch (_) {}
       }
     }
+    if (typeof this.options.onDomSnapshotCancelled === "function") {
+      try { this.options.onDomSnapshotCancelled("stage_changed"); } catch (_) {}
+    }
     this.stageNonce = null;
     this.bobo = null;
     this.imageState = null;
@@ -2201,6 +2204,21 @@ class StageManager {
     if (!this.iframe || !this.iframe.contentWindow) return false;
     try {
       this.iframe.contentWindow.postMessage({ source: "kids-island-parent", type: "kids-island:inspect" }, "*");
+      return true;
+    } catch (e) { return false; }
+  }
+
+  snapshotSandboxDom(requestId, opts = {}) {
+    if (!this.iframe || !this.iframe.contentWindow) return false;
+    try {
+      this.iframe.contentWindow.postMessage({
+        source: "kids-island-parent",
+        type: "kids-island:dom_snapshot",
+        request_id: String(requestId || ""),
+        max_controls: opts.max_controls || 20,
+        max_text_chars: opts.max_text_chars || 800,
+        selector: typeof opts.selector === "string" ? opts.selector : "",
+      }, "*");
       return true;
     } catch (e) { return false; }
   }
@@ -4773,6 +4791,7 @@ class SupaiSdkBridge {
     canSendToAgent,
     onAction,
     onNavigate,
+    onDomSnapshot,
     onVoiceState,
     onTranscript,
     onStopPlayback,
@@ -4787,6 +4806,7 @@ class SupaiSdkBridge {
     this.canSendToAgent = typeof canSendToAgent === "function" ? canSendToAgent : null;
     this.onAction = onAction || (async () => ({ ok: false, error: "no_handler" }));
     this.onNavigate = onNavigate || null;
+    this.onDomSnapshot = typeof onDomSnapshot === "function" ? onDomSnapshot : null;
     this.onVoiceState = onVoiceState || (() => {});
     this.onTranscript = onTranscript || (() => {});
     this.onStopPlayback = onStopPlayback || (() => {});
@@ -5152,6 +5172,16 @@ class SupaiSdkBridge {
     this._healthTimer = setInterval(() => this._pollVoiceHealth(), pollMs);
   }
 
+  async captureDomSnapshot(baseSnap = null, params = {}) {
+    if (this._destroyed || !this.onDomSnapshot) return null;
+    try {
+      const res = await this.onDomSnapshot(baseSnap, params && typeof params === "object" ? params : {});
+      return res && typeof res === "object" ? res : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   async init({ consent = false } = {}) {
     if (this._initPromise && !consent) {
       return this._initPromise;
@@ -5269,6 +5299,9 @@ class SupaiSdkBridge {
         onNavigate: this.onNavigate ? (url) => (this._blockIfVoiceOff() || this.onNavigate(url)) : undefined,
         onScreenshot: this.captureCanvasDataUrl
           ? async (opts) => this.captureCanvasDataUrl(opts || {})
+          : undefined,
+        onDomSnapshot: this.onDomSnapshot
+          ? async (baseSnap, params) => this.captureDomSnapshot(baseSnap, params)
           : undefined,
         onVoiceState: (vs) => {
           const { stateName, aiSpeaking, userSpeaking } = extractSdkSpeakerFlags(vs);
@@ -6975,7 +7008,7 @@ function installAuthFetchGuard() {
         headers: { "Content-Type": "application/json" },
       });
     }
-    // 防重入单飞护栏（目标 #1060 P1-F2）：拦截 site-sdk.js 1.2s setInterval 并发堆叠的 GET /_supai/agent/commands
+    // 防重入单飞护栏（目标 #1060 P1-F2；#1086 评估确认主平台 PR #1594 尚未部署，保留零延迟单飞兜底，兼容新版 SDK 内置单飞锁）
     const isAgentCmdPoll = isSameOrigin && method === "GET" && AGENT_COMMANDS_RE.test(pathname);
     if (isAgentCmdPoll) {
       const now = Date.now();
@@ -7303,6 +7336,7 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
 const pendingEvalWaiters = new Map();
 const pendingInteractWaiters = new Map();
 const pendingActWaiters = new Map();
+const pendingDomSnapshotWaiters = new Map();
 
 const TAINT_JS_TXT = "波波魔法改题中 · 这局先不计星星（只调画面可让波波留住星星）";
 
@@ -7731,6 +7765,12 @@ function setupStageAndSubtitles() {
       const w = pendingEvalWaiters.get(String(rid || ""));
       if (w) try { w({ ok: false, result: null, error: reason || "stage_changed_before_eval" }); } catch (_) {}
     },
+    onDomSnapshotCancelled: () => {
+      for (const [k, fn] of Array.from(pendingDomSnapshotWaiters.entries())) {
+        pendingDomSnapshotWaiters.delete(k);
+        try { fn(null); } catch (_) {}
+      }
+    },
     renderDailyQuest: (wrap, { scene } = {}) => {
       if (scene === "sleepy") return false;
       const packIds = new Set((state.packs || []).map((p) => p.pack_id));
@@ -7923,6 +7963,9 @@ function setupStageAndSubtitles() {
     canSendToAgent: () => isVoiceCallSuppressing(),
     onAction: (name, params) => handleSupaiSdkAction(name, params),
     onNavigate: (url) => handleSupaiSdkNavigate(url),
+    onDomSnapshot: (baseSnap, params) => import("/js/voice-stage-bridge.js")
+      .then((m) => m.collectStageDomSnapshot({ state, dom, baseSnap, params, pendingDomSnapshotWaiters }))
+      .catch(() => null),
     onStatusChange: (sdkSt) => {
       if (sdkSt && state.voiceCall && (sdkSt.voiceOwned || sdkSt.taskWaking || isHostedOriginForWake())) {
         if (sdkSt.taskWaking && !sdkSt.voiceActive && !sdkSt.voiceExplicitOff) {
@@ -8169,9 +8212,9 @@ function scheduleFallbackPoll(delayMs = null) {
     if (state.authExpired) return;
     const fastPoll = isVoiceCallSuppressing();
     if (got > 0) {
-      state.pollBackoffMs = fastPoll ? 1000 : 3000;
+      state.pollBackoffMs = fastPoll ? 800 : 3000;
     } else {
-      state.pollBackoffMs = fastPoll ? Math.min(2000, state.pollBackoffMs + 500) : Math.min(5000, state.pollBackoffMs + 1000);
+      state.pollBackoffMs = fastPoll ? Math.min(1500, Math.max(800, state.pollBackoffMs + 350)) : Math.min(5000, state.pollBackoffMs + 1000);
     }
     scheduleFallbackPoll();
   }, wait);
@@ -8191,13 +8234,13 @@ function connectSSE() {
   } catch (e) {
     console.warn("[kids-island] EventSource unavailable", e && e.message);
     document.body.dataset.sse = "unsupported";
-    scheduleFallbackPoll(3000);
+    scheduleFallbackPoll(isVoiceCallSuppressing() ? 800 : 3000);
     return;
   }
   state.sse = es;
   es.onopen = () => {
     state.sseConnected = true;
-    state.pollBackoffMs = 3000;
+    state.pollBackoffMs = isVoiceCallSuppressing() ? 800 : 3000;
     document.body.dataset.sse = "connected";
     stopEventPolling();
   };
@@ -8210,7 +8253,7 @@ function connectSSE() {
       return;
     }
     document.body.dataset.sse = "reconnecting";
-    if (!state.pollTimer && !pollBusy) scheduleFallbackPoll(3000);
+    if (!state.pollTimer && !pollBusy) scheduleFallbackPoll(isVoiceCallSuppressing() ? 800 : 3000);
   };
   es.onmessage = (ev) => {
     if (!state.sseConnected) {
@@ -8724,6 +8767,9 @@ function handleStageEvent(name, data) {
     scheduleStateReport();
   } else if (name === "stage.eval_result") {
     import("/js/voice-stage-bridge.js").then((m) => m.handleStageEvalResultEvent(data, { state, pendingEvalWaiters, renderStageTaintBadge })).catch(() => {});
+  } else if (name === "stage.dom_snapshot_result") {
+    const rid = data && data.request_id ? String(data.request_id) : "";
+    if (rid && pendingDomSnapshotWaiters.has(rid)) { const fn = pendingDomSnapshotWaiters.get(rid); pendingDomSnapshotWaiters.delete(rid); try { fn(data); } catch (e) {} }
   } else if (name === "stage.act_result") {
     const rid = data && data.request_id ? String(data.request_id) : "";
     if (rid && pendingActWaiters.has(rid)) { const fn = pendingActWaiters.get(rid); pendingActWaiters.delete(rid); try { fn(data); } catch (e) {} }

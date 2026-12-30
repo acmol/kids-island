@@ -4,7 +4,21 @@
  */
 import { kindIcon, starSvg, clamp } from "./icons.js";
 
-const _LAZY_CSS_KIDS_LESSON_DRAWER_CSS = "/* ---------- 选课抽屉 ---------- */\n.lesson-controls {\n  flex: 0 0 auto;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 2px 20px 10px 24px;\n  border-bottom: 2px dashed #edd4a6;\n}\n.pack-switcher {\n  position: relative;\n  display: flex;\n  gap: 8px;\n  overflow-x: auto;\n  padding-bottom: 2px;\n  scrollbar-width: none;\n}\n.pack-switcher::-webkit-scrollbar { display: none; }\n.pack-tab {\n  flex: 1 0 auto;\n  min-height: 52px;\n  padding: 8px 14px;\n  border: 2px solid #ecd09c;\n  border-radius: 18px;\n  background: #fffdf6;\n  color: #7c522c;\n  cursor: pointer;\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  justify-content: center;\n  gap: 2px;\n  box-shadow: 0 3px 0 #e6c48c;\n  transition: transform .08s ease, box-shadow .08s ease, background .15s ease;\n}\n.pack-tab:active { transform: translateY(2px); box-shadow: 0 1px 0 #e6c48c; }\n.pack-tab.active {\n  background: linear-gradient(180deg, #ffcf6e, #ffa93e);\n  border-color: #e68d22;\n  color: #4f2c0b;\n  box-shadow: 0 3px 0 #d07e19;\n}\n.pack-tab-title { font-size: 16px; line-height: 1.2; white-space: nowrap; }\n.pack-tab-meta { font-size: 12px; opacity: .82; white-space: nowrap; }\n.filter-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  overflow-x: auto;\n  padding: 2px 0;\n  scrollbar-width: none;\n}\n.filter-row::-webkit-scrollbar { display: none; }\n.filter-pill {\n  flex: 0 0 auto;\n  min-height: 48px;\n  min-width: 48px;\n  padding: 6px 14px;\n  border: 2px solid #eed6aa;\n  border-radius: 999px;\n  background: #fffef9;\n  color: #7e5630;\n  font-size: 15px;\n  cursor: pointer;\n  white-space: nowrap;\n  box-shadow: 0 2px 0 #e6c58e;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n}\n.filter-pill:active { transform: translateY(2px); box-shadow: 0 0 0 #e6c58e; }\n.filter-pill.active {\n  background: #5cb9e8;\n  border-color: #3f93c4;\n  color: #fff;\n  box-shadow: 0 2px 0 #347aa6;\n}\n.filter-pill.week-pill.active {\n  background: #7fd47a;\n  border-color: #4ba557;\n  color: #1d4a25;\n  box-shadow: 0 2px 0 #3f8f4b;\n}\n.pack-tab.hz-curriculum-tab {\n  border-color: #93d6a4;\n  background: linear-gradient(180deg, #f3fff5, #e3faea);\n  color: #1f6a37;\n  box-shadow: 0 3px 0 #74c288;\n}\n.pack-tab.hz-curriculum-tab.active {\n  background: linear-gradient(180deg, #68d388, #3fb364);\n  border-color: #2f9650;\n  color: #fff;\n  box-shadow: 0 3px 0 #267b41;\n}\n.hz-grade-pill.active {\n  background: linear-gradient(180deg, #ffb44c, #ff8c2e);\n  border-color: #dc721a;\n  color: #fff;\n  box-shadow: 0 2px 0 #b85c12;\n}\n.hz-stage-banner {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 12px 14px;\n  border-radius: 18px;\n  background: linear-gradient(135deg, #fffaf0, #fff0d1);\n  border: 2px solid #f0cb88;\n  box-shadow: 0 4px 0 rgba(215, 165, 92, .25);\n}\n.hz-banner-top {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.hz-banner-title {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  color: #5b3716;\n  font-size: 16px;\n}\n.hz-tier-pill {\n  padding: 2px 9px;\n  border-radius: 999px;\n  font-size: 12px;\n  font-weight: 700;\n}\n.hz-tier-pill.lower { background: #e5faeb; color: #1d743b; border: 1px solid #8bd8a1; }\n.hz-tier-pill.upper { background: #e8f3ff; color: #205796; border: 1px solid #96c2f2; }\n.hz-banner-stat { font-size: 13px; font-weight: 700; color: #9c5b1e; }\n.hz-banner-sub { font-size: 13px; color: #7a5533; line-height: 1.4; }\n.hz-progress-track {\n  height: 8px;\n  border-radius: 999px;\n  background: rgba(214, 170, 102, .28);\n  overflow: hidden;\n}\n.hz-progress-track i {\n  display: block;\n  height: 100%;\n  border-radius: 999px;\n  background: linear-gradient(90deg, #62cf7c, #ffb444);\n  transition: width .25s ease;\n}\n.hz-unit-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));\n  gap: 10px;\n}\n.hz-unit-card {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 8px;\n  padding: 12px 14px;\n  text-align: left;\n}\n.hz-unit-head {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n.hz-unit-no {\n  padding: 2px 8px;\n  border-radius: 999px;\n  background: #ffebc2;\n  color: #8c4a12;\n  font-size: 12px;\n  font-weight: 800;\n}\n.hz-unit-theme {\n  flex: 1 1 auto;\n  font-size: 15px;\n  font-weight: 800;\n  color: #4a321d;\n  min-width: 0;\n}\n.hz-unit-chars {\n  display: flex;\n  gap: 5px;\n  flex-wrap: wrap;\n}\n.hz-unit-foot {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n  font-size: 12px;\n  color: #8c643c;\n}\n.hz-unit-meta { font-weight: 600; }\n.lesson-list { display: flex; flex-direction: column; gap: 12px; }\n.week-block { display: flex; flex-direction: column; gap: 10px; }\n.week-head { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: #8a5a2b; font-size: 18px; flex-wrap: wrap; }\n.week-head::before { content: \"\"; width: 12px; height: 12px; border-radius: 50%; background: #ffb347; box-shadow: 0 0 0 4px rgba(255, 179, 71, .25); flex: 0 0 auto; }\n.week-head-title { flex: 1 1 auto; min-width: 0; }\n.stage-badge {\n  display: inline-flex;\n  align-items: center;\n  padding: 2px 10px;\n  border-radius: 999px;\n  font-size: 13px;\n  color: #fff;\n  background: #ff9b45;\n  flex: 0 0 auto;\n}\n.stage-badge.stage-l1 { background: #64b86c; }\n.stage-badge.stage-l2 { background: #5599e8; }\n.stage-badge.stage-l3 { background: #9b74e8; }\n.week-hanzi-bar {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n  flex-wrap: wrap;\n  padding: 6px 12px;\n  border-radius: 16px;\n  background: #fff9e8;\n  border: 2px solid #f0d7a3;\n  font-size: 14px;\n  color: #8a5a2b;\n}\n.week-hanzi-label { font-size: 13px; color: #9a6e3e; }\n.hanzi-chip {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 28px;\n  height: 28px;\n  padding: 0 6px;\n  border-radius: 10px;\n  background: #fff;\n  color: #df6c2a;\n  font-size: 16px;\n  box-shadow: 0 2px 0 #ebd19e;\n}\n.parent-tip-card {\n  border-radius: 16px;\n  background: #f3fbff;\n  border: 2px solid #c9e7f6;\n  padding: 8px 12px;\n  color: #38637c;\n  font-size: 14px;\n}\n.parent-tip-summary {\n  cursor: pointer;\n  list-style: none;\n  font-size: 14px;\n  color: #2f6c8d;\n}\n.parent-tip-summary::-webkit-details-marker { display: none; }\n.parent-tip-summary::before { content: \"▸ \"; }\n.parent-tip-card[open] .parent-tip-summary::before { content: \"▾ \"; }\n.parent-tip-list {\n  margin: 8px 0 2px;\n  padding-left: 18px;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  line-height: 1.45;\n}\n.lesson-card {\n  width: 100%;\n  min-height: 80px;\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  padding: 12px 16px;\n  border: 0;\n  border-radius: 24px;\n  background: #fffef9;\n  box-shadow: 0 5px 0 #e7c894, 0 8px 16px rgba(140, 95, 45, .08);\n  text-align: left;\n  cursor: pointer;\n  color: var(--ink);\n  transition: transform .08s ease, box-shadow .08s ease;\n}\n.lesson-card:active { transform: translateY(4px); box-shadow: 0 1px 0 #e7c894; }\n.lesson-card.current { box-shadow: 0 5px 0 #f0b35a, 0 0 0 3px #ffd88f; }\n.lesson-icon {\n  width: 54px;\n  height: 54px;\n  flex: 0 0 auto;\n  border-radius: 18px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  color: #fff;\n  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .12);\n}\n.lesson-icon svg { width: 28px; height: 28px; }\n.lesson-icon[data-domain=\"math\"] { background: linear-gradient(180deg, #ffb85f, #f08a35); }\n.lesson-icon[data-domain=\"literacy\"] { background: linear-gradient(180deg, #ff9fb5, #ef6f8e); }\n.lesson-icon[data-domain=\"coding\"] { background: linear-gradient(180deg, #86c9ff, #5599e8); }\n.lesson-icon[data-domain=\"science\"] { background: linear-gradient(180deg, #8fe0a3, #4fc477); }\n.lesson-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }\n.lesson-title { font-size: clamp(19px, 2vw, 22px); line-height: 1.2; color: #543a24; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.lesson-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: #9a7a55; }\n.kind-chip { padding: 1px 9px; border-radius: 999px; background: #f4e7d0; color: #8a6a48; }\n.kind-chip[data-kind=\"template\"], .kind-chip[data-kind=\"html\"] { background: #ffe1c2; color: #b46224; }\n.kind-chip[data-kind=\"image\"] { background: #d8f3ff; color: #2f7a9c; }\n.kind-chip[data-kind=\"video\"] { background: #e4dcff; color: #6f52b8; }\n.kind-chip[data-kind=\"companion\"] { background: #d9f6e2; color: #2f8a54; }\n.diff-chip { padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #eef6ff; color: #3672b4; }\n.diff-chip.diff-l1 { background: #e3f7e8; color: #2e8445; }\n.diff-chip.diff-l2 { background: #e5f1ff; color: #2f6db8; }\n.diff-chip.diff-l3 { background: #f2e8ff; color: #7142b8; }\n.kp-chip { padding: 1px 8px; border-radius: 999px; font-size: 12px; background: #fff1d6; color: #9c5a18; }\n.lesson-best { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 14px; color: #b98a55; }\n.star-row { display: inline-flex; gap: 2px; }\n.star-row svg { width: 18px; height: 18px; }\n.star-row .on { color: #ffb02e; }\n.star-row .off { color: #eadbc2; }\n\n";
+const DIFF_ORDER = ["L1", "L2", "L3", "L4", "L5"];
+const DIFF_LABELS = {
+  L1: "L1 启蒙",
+  L2: "L2 进阶",
+  L3: "L3 挑战",
+  L4: "L4 高阶",
+  L5: "L5 大师",
+};
+
+function diffLabel(code) {
+  const key = String(code || "").toUpperCase();
+  return DIFF_LABELS[key] || code || "L1";
+}
+
+const _LAZY_CSS_KIDS_LESSON_DRAWER_CSS = "/* ---------- 选课抽屉 ---------- */\n.lesson-controls {\n  flex: 0 0 auto;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 2px 20px 10px 24px;\n  border-bottom: 2px dashed #edd4a6;\n}\n.lesson-filter-bar {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 48px;\n}\n.lesson-filter-toggle {\n  flex: 0 0 auto;\n  min-height: 48px;\n  min-width: 88px;\n  padding: 0 14px;\n  border: 2px solid #e6c48c;\n  border-radius: 16px;\n  background: #fffdf6;\n  color: #6b4428;\n  font-family: inherit;\n  font-size: 14px;\n  font-weight: 800;\n  cursor: pointer;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 4px;\n  box-shadow: 0 2px 0 #e6c58e;\n  white-space: nowrap;\n}\n.lesson-filter-toggle[aria-expanded=\"true\"] {\n  background: linear-gradient(180deg, #ffefc8, #ffe0a3);\n  border-color: #df9a39;\n  color: #4f2c0b;\n}\n.lesson-filter-toggle:active { transform: translateY(2px); box-shadow: 0 0 0 #e6c58e; }\n.lesson-filter-summary {\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: 13px;\n  color: #8a6642;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.lesson-filter-reset {\n  flex: 0 0 auto;\n  min-height: 48px;\n  min-width: 56px;\n  padding: 0 12px;\n  border: 2px solid #eed6aa;\n  border-radius: 14px;\n  background: #fff7e6;\n  color: #8c521a;\n  font-family: inherit;\n  font-size: 13px;\n  font-weight: 700;\n  cursor: pointer;\n  white-space: nowrap;\n}\n.lesson-filter-panel {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.lesson-filter-panel[hidden] { display: none; }\n.pack-switcher {\n  position: relative;\n  display: flex;\n  gap: 8px;\n  overflow-x: auto;\n  padding-bottom: 2px;\n  scrollbar-width: none;\n}\n.pack-switcher::-webkit-scrollbar { display: none; }\n.pack-tab {\n  flex: 1 0 auto;\n  min-height: 52px;\n  padding: 8px 14px;\n  border: 2px solid #ecd09c;\n  border-radius: 18px;\n  background: #fffdf6;\n  color: #7c522c;\n  cursor: pointer;\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  justify-content: center;\n  gap: 2px;\n  box-shadow: 0 3px 0 #e6c48c;\n  transition: transform .08s ease, box-shadow .08s ease, background .15s ease;\n}\n.pack-tab:active { transform: translateY(2px); box-shadow: 0 1px 0 #e6c48c; }\n.pack-tab.active {\n  background: linear-gradient(180deg, #ffcf6e, #ffa93e);\n  border-color: #e68d22;\n  color: #4f2c0b;\n  box-shadow: 0 3px 0 #d07e19;\n}\n.pack-tab-title { font-size: 16px; line-height: 1.2; white-space: nowrap; }\n.pack-tab-meta { font-size: 12px; opacity: .82; white-space: nowrap; }\n.filter-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  overflow-x: auto;\n  padding: 2px 0;\n  scrollbar-width: none;\n}\n.filter-row::-webkit-scrollbar { display: none; }\n.filter-pill {\n  flex: 0 0 auto;\n  min-height: 48px;\n  min-width: 48px;\n  padding: 6px 14px;\n  border: 2px solid #eed6aa;\n  border-radius: 999px;\n  background: #fffef9;\n  color: #7e5630;\n  font-size: 15px;\n  cursor: pointer;\n  white-space: nowrap;\n  box-shadow: 0 2px 0 #e6c58e;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n}\n.filter-pill:active { transform: translateY(2px); box-shadow: 0 0 0 #e6c58e; }\n.filter-pill.active {\n  background: #5cb9e8;\n  border-color: #3f93c4;\n  color: #fff;\n  box-shadow: 0 2px 0 #347aa6;\n}\n.filter-pill.week-pill.active {\n  background: #7fd47a;\n  border-color: #4ba557;\n  color: #1d4a25;\n  box-shadow: 0 2px 0 #3f8f4b;\n}\n.pack-tab.hz-curriculum-tab {\n  border-color: #93d6a4;\n  background: linear-gradient(180deg, #f3fff5, #e3faea);\n  color: #1f6a37;\n  box-shadow: 0 3px 0 #74c288;\n}\n.pack-tab.hz-curriculum-tab.active {\n  background: linear-gradient(180deg, #68d388, #3fb364);\n  border-color: #2f9650;\n  color: #fff;\n  box-shadow: 0 3px 0 #267b41;\n}\n.hz-grade-pill.active {\n  background: linear-gradient(180deg, #ffb44c, #ff8c2e);\n  border-color: #dc721a;\n  color: #fff;\n  box-shadow: 0 2px 0 #b85c12;\n}\n.hz-stage-banner {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 12px 14px;\n  border-radius: 18px;\n  background: linear-gradient(135deg, #fffaf0, #fff0d1);\n  border: 2px solid #f0cb88;\n  box-shadow: 0 4px 0 rgba(215, 165, 92, .25);\n}\n.hz-banner-top {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n.hz-banner-title {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  color: #5b3716;\n  font-size: 16px;\n}\n.hz-tier-pill {\n  padding: 2px 9px;\n  border-radius: 999px;\n  font-size: 12px;\n  font-weight: 700;\n}\n.hz-tier-pill.lower { background: #e5faeb; color: #1d743b; border: 1px solid #8bd8a1; }\n.hz-tier-pill.upper { background: #e8f3ff; color: #205796; border: 1px solid #96c2f2; }\n.hz-banner-stat { font-size: 13px; font-weight: 700; color: #9c5b1e; }\n.hz-banner-sub { font-size: 13px; color: #7a5533; line-height: 1.4; }\n.hz-progress-track {\n  height: 8px;\n  border-radius: 999px;\n  background: rgba(214, 170, 102, .28);\n  overflow: hidden;\n}\n.hz-progress-track i {\n  display: block;\n  height: 100%;\n  border-radius: 999px;\n  background: linear-gradient(90deg, #62cf7c, #ffb444);\n  transition: width .25s ease;\n}\n.hz-unit-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));\n  gap: 10px;\n}\n.hz-unit-card {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 8px;\n  padding: 12px 14px;\n  text-align: left;\n}\n.hz-unit-head {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n.hz-unit-no {\n  padding: 2px 8px;\n  border-radius: 999px;\n  background: #ffebc2;\n  color: #8c4a12;\n  font-size: 12px;\n  font-weight: 800;\n}\n.hz-unit-theme {\n  flex: 1 1 auto;\n  font-size: 15px;\n  font-weight: 800;\n  color: #4a321d;\n  min-width: 0;\n}\n.hz-unit-chars {\n  display: flex;\n  gap: 5px;\n  flex-wrap: wrap;\n}\n.hz-unit-foot {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n  font-size: 12px;\n  color: #8c643c;\n}\n.hz-unit-meta { font-weight: 600; }\n.lesson-list { display: flex; flex-direction: column; gap: 12px; }\n.week-block { display: flex; flex-direction: column; gap: 10px; }\n.week-head { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: #8a5a2b; font-size: 18px; flex-wrap: wrap; }\n.week-head::before { content: \"\"; width: 12px; height: 12px; border-radius: 50%; background: #ffb347; box-shadow: 0 0 0 4px rgba(255, 179, 71, .25); flex: 0 0 auto; }\n.week-head-title { flex: 1 1 auto; min-width: 0; }\n.stage-badge {\n  display: inline-flex;\n  align-items: center;\n  padding: 2px 10px;\n  border-radius: 999px;\n  font-size: 13px;\n  color: #fff;\n  background: #ff9b45;\n  flex: 0 0 auto;\n}\n.stage-badge.stage-l1 { background: #64b86c; }\n.stage-badge.stage-l2 { background: #5599e8; }\n.stage-badge.stage-l3 { background: #9b74e8; }\n.stage-badge.stage-l4 { background: #e0822b; }\n.stage-badge.stage-l5 { background: #c93b6b; }\n.week-hanzi-bar {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n  flex-wrap: wrap;\n  padding: 6px 12px;\n  border-radius: 16px;\n  background: #fff9e8;\n  border: 2px solid #f0d7a3;\n  font-size: 14px;\n  color: #8a5a2b;\n}\n.week-hanzi-label { font-size: 13px; color: #9a6e3e; }\n.hanzi-chip {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 28px;\n  height: 28px;\n  padding: 0 6px;\n  border-radius: 10px;\n  background: #fff;\n  color: #df6c2a;\n  font-size: 16px;\n  box-shadow: 0 2px 0 #ebd19e;\n}\n.parent-tip-card {\n  border-radius: 16px;\n  background: #f3fbff;\n  border: 2px solid #c9e7f6;\n  padding: 8px 12px;\n  color: #38637c;\n  font-size: 14px;\n}\n.parent-tip-summary {\n  cursor: pointer;\n  list-style: none;\n  font-size: 14px;\n  color: #2f6c8d;\n}\n.parent-tip-summary::-webkit-details-marker { display: none; }\n.parent-tip-summary::before { content: \"▸ \"; }\n.parent-tip-card[open] .parent-tip-summary::before { content: \"▾ \"; }\n.parent-tip-list {\n  margin: 8px 0 2px;\n  padding-left: 18px;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  line-height: 1.45;\n}\n.lesson-card {\n  width: 100%;\n  min-height: 80px;\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  padding: 12px 16px;\n  border: 0;\n  border-radius: 24px;\n  background: #fffef9;\n  box-shadow: 0 5px 0 #e7c894, 0 8px 16px rgba(140, 95, 45, .08);\n  text-align: left;\n  cursor: pointer;\n  color: var(--ink);\n  transition: transform .08s ease, box-shadow .08s ease;\n}\n.lesson-card:active { transform: translateY(4px); box-shadow: 0 1px 0 #e7c894; }\n.lesson-card.current { box-shadow: 0 5px 0 #f0b35a, 0 0 0 3px #ffd88f; }\n.lesson-icon {\n  width: 54px;\n  height: 54px;\n  flex: 0 0 auto;\n  border-radius: 18px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  color: #fff;\n  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .12);\n}\n.lesson-icon svg { width: 28px; height: 28px; }\n.lesson-icon[data-domain=\"math\"] { background: linear-gradient(180deg, #ffb85f, #f08a35); }\n.lesson-icon[data-domain=\"literacy\"] { background: linear-gradient(180deg, #ff9fb5, #ef6f8e); }\n.lesson-icon[data-domain=\"coding\"] { background: linear-gradient(180deg, #86c9ff, #5599e8); }\n.lesson-icon[data-domain=\"science\"] { background: linear-gradient(180deg, #8fe0a3, #4fc477); }\n.lesson-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }\n.lesson-title { font-size: clamp(19px, 2vw, 22px); line-height: 1.25; color: #543a24; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.lesson-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: #9a7a55; }\n.kind-chip { padding: 1px 9px; border-radius: 999px; background: #f4e7d0; color: #8a6a48; }\n.kind-chip[data-kind=\"template\"], .kind-chip[data-kind=\"html\"] { background: #ffe1c2; color: #b46224; }\n.kind-chip[data-kind=\"image\"] { background: #d8f3ff; color: #2f7a9c; }\n.kind-chip[data-kind=\"video\"] { background: #e4dcff; color: #6f52b8; }\n.kind-chip[data-kind=\"companion\"] { background: #d9f6e2; color: #2f8a54; }\n.diff-chip { padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #eef6ff; color: #3672b4; }\n.diff-chip.diff-l1 { background: #e3f7e8; color: #2e8445; }\n.diff-chip.diff-l2 { background: #e5f1ff; color: #2f6db8; }\n.diff-chip.diff-l3 { background: #f2e8ff; color: #7142b8; }\n.diff-chip.diff-l4 { background: #fff0dc; color: #b45a0c; }\n.diff-chip.diff-l5 { background: #ffe8f0; color: #b42458; }\n.kp-chip { padding: 1px 8px; border-radius: 999px; font-size: 12px; background: #fff1d6; color: #9c5a18; }\n.lesson-best { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 14px; color: #b98a55; }\n.star-row { display: inline-flex; gap: 2px; }\n.star-row svg { width: 18px; height: 18px; }\n.star-row .on { color: #ffb02e; }\n.star-row .off { color: #eadbc2; }\n@media (max-width: 600px) {\n  #lessons-layer .sheet.drawer {\n    width: min(96vw, 620px);\n    height: calc(100% - max(12px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 8px));\n    margin: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) 0;\n    border-radius: 24px;\n  }\n  #lessons-layer .sheet-head { padding: 10px 12px 6px 14px; gap: 8px; }\n  #lessons-layer .sheet-head h2 { font-size: 20px; }\n  #lessons-layer .sheet-sub { font-size: 12.5px; margin-top: 2px; }\n  #lessons-layer .round-close { width: 48px; height: 48px; }\n  #lessons-layer .lesson-controls { padding: 2px 12px 8px; gap: 6px; }\n  #lessons-layer .pack-tab { min-height: 48px; padding: 6px 11px; border-radius: 15px; }\n  #lessons-layer .pack-tab-title { font-size: 14.5px; }\n  #lessons-layer .pack-tab-meta { font-size: 11px; }\n  #lessons-layer .lesson-filter-panel { gap: 6px; }\n  #lessons-layer .filter-pill { font-size: 13.5px; padding: 6px 12px; }\n  #lessons-layer .sheet-body { padding: 4px 12px 18px; }\n  #lessons-layer .week-head { font-size: 15.5px; margin-top: 2px; }\n  #lessons-layer .lesson-list { gap: 10px; }\n  #lessons-layer .week-block { gap: 8px; }\n  #lessons-layer .lesson-card:not(.hz-unit-card) {\n    display: grid;\n    grid-template-columns: 42px minmax(0, 1fr);\n    grid-template-rows: auto auto;\n    column-gap: 10px;\n    row-gap: 6px;\n    align-items: start;\n    padding: 10px 12px;\n    border-radius: 20px;\n    min-height: 76px;\n  }\n  #lessons-layer .lesson-card:not(.hz-unit-card) .lesson-icon {\n    width: 42px;\n    height: 42px;\n    border-radius: 14px;\n    grid-column: 1;\n    grid-row: 1;\n  }\n  #lessons-layer .lesson-card:not(.hz-unit-card) .lesson-icon svg { width: 22px; height: 22px; }\n  #lessons-layer .lesson-card:not(.hz-unit-card) .lesson-info {\n    grid-column: 2;\n    grid-row: 1;\n    gap: 4px;\n  }\n  #lessons-layer .lesson-card:not(.hz-unit-card) .lesson-title {\n    font-size: 16.5px;\n    line-height: 1.3;\n    white-space: normal;\n    display: -webkit-box;\n    -webkit-line-clamp: 2;\n    -webkit-box-orient: vertical;\n    overflow: hidden;\n  }\n  #lessons-layer .lesson-card:not(.hz-unit-card) .lesson-meta { gap: 5px; font-size: 12.5px; }\n  #lessons-layer .lesson-card:not(.hz-unit-card) .lesson-best {\n    grid-column: 1 / -1;\n    grid-row: 2;\n    flex-direction: row;\n    align-items: center;\n    justify-content: space-between;\n    padding-top: 6px;\n    border-top: 1px dashed #f0dfc2;\n    font-size: 12.5px;\n  }\n}\n\n";
 function _ensureStyle_kids_lesson_drawer_css() {
   if (typeof document === "undefined" || document.getElementById("kids-lesson-drawer-css")) return;
   const st = document.createElement("style");
@@ -209,7 +223,7 @@ export function createLessonDrawerController({
         h("div", { class: "hz-unit-head" },
           h("span", { class: "hz-unit-no", text: `第 ${u.unit_no} 关` }),
           h("span", { class: "hz-unit-theme", text: u.theme }),
-          h("span", { class: `diff-chip diff-${String(u.difficulty || "L1").toLowerCase()}`, text: u.difficulty || "L1" })
+          h("span", { class: `diff-chip diff-${String(u.difficulty || "L1").toLowerCase()}`, text: diffLabel(u.difficulty || "L1") })
         ),
         h("div", { class: "hz-unit-chars" },
           ...(u.chars || []).map((ch) => h("span", { class: "hanzi-chip", text: ch }))
@@ -342,6 +356,78 @@ export function createLessonDrawerController({
       return;
     }
 
+    const isCompactNarrow = typeof window !== "undefined" && (window.innerWidth <= 375 || window.innerHeight <= 700);
+    if (typeof state.lessonFiltersExpanded !== "boolean") {
+      state.lessonFiltersExpanded = !isCompactNarrow;
+    }
+    const filtersExpanded = state.lessonFiltersExpanded;
+    const weeks = state.catalog.weeks || [];
+    const weekDisplayMap = new Map();
+    weeks.forEach((w, idx) => {
+      const disp = Number(w.display_week) > 0 ? Number(w.display_week) : (idx + 1);
+      weekDisplayMap.set(String(w.week), disp);
+    });
+
+    const activeFilterParts = [];
+    if (state.lessonSearch) activeFilterParts.push(`搜「${state.lessonSearch}」`);
+    if (state.selectedDifficulty !== "all") activeFilterParts.push(diffLabel(state.selectedDifficulty));
+    if (state.selectedDomain !== "all") {
+      const dObj = (state.catalog.domains || []).find((d) => d.id === state.selectedDomain);
+      activeFilterParts.push((dObj && dObj.name) || domainName(state.selectedDomain));
+    }
+    if (state.selectedWeek !== "all") {
+      const dispW = weekDisplayMap.get(String(state.selectedWeek));
+      activeFilterParts.push(dispW ? `第${dispW}周` : `第${state.selectedWeek}周`);
+    }
+
+    const filterBar = h("div", { class: "lesson-filter-bar", "data-testid": "lesson-filter-bar" });
+    const toggleBtn = h("button", {
+      type: "button",
+      class: "lesson-filter-toggle",
+      "data-testid": "lesson-filter-toggle",
+      "aria-expanded": filtersExpanded ? "true" : "false",
+      "aria-controls": "lesson-filter-panel",
+      text: filtersExpanded
+        ? "收起筛选 ▴"
+        : (activeFilterParts.length ? `筛选(${activeFilterParts.length}) ▾` : "筛选与搜索 ▾"),
+    });
+    toggleBtn.addEventListener("click", () => {
+      state.lessonFiltersExpanded = !state.lessonFiltersExpanded;
+      state.sfx.play("tap");
+      renderLessonControls();
+    });
+    filterBar.appendChild(toggleBtn);
+    filterBar.appendChild(h("span", {
+      class: "lesson-filter-summary",
+      "data-testid": "lesson-filter-summary",
+      text: activeFilterParts.length ? activeFilterParts.join(" · ") : "可按难度、领域、周次或关键词快筛",
+    }));
+    if (activeFilterParts.length) {
+      const resetBtn = h("button", {
+        type: "button",
+        class: "lesson-filter-reset",
+        "data-testid": "lesson-filter-reset",
+        text: "重置",
+      });
+      resetBtn.addEventListener("click", () => {
+        state.lessonSearch = "";
+        state.selectedDifficulty = "all";
+        state.selectedDomain = "all";
+        state.selectedWeek = "all";
+        state.sfx.play("tap");
+        renderLessonDrawer();
+      });
+      filterBar.appendChild(resetBtn);
+    }
+    frag.appendChild(filterBar);
+
+    const filterPanel = h("div", {
+      id: "lesson-filter-panel",
+      class: "lesson-filter-panel",
+      "data-testid": "lesson-filter-panel",
+      hidden: !filtersExpanded,
+    });
+
     const searchRow = h("div", { class: "lesson-search-row" });
     const searchInput = h("input", {
       type: "search",
@@ -365,20 +451,18 @@ export function createLessonDrawerController({
       });
       searchRow.appendChild(clearBtn);
     }
-    frag.appendChild(searchRow);
+    filterPanel.appendChild(searchRow);
 
-    const diffOrder = ["L1", "L2", "L3"];
-    const diffLabels = { L1: "L1 启蒙", L2: "L2 进阶", L3: "L3 挑战" };
     const availDiffs = new Set();
-    for (const w of state.catalog.weeks || []) {
+    for (const w of weeks) {
       for (const l of w.lessons || []) {
         const d = l.meta && l.meta.difficulty ? String(l.meta.difficulty) : "";
         if (d) availDiffs.add(d);
       }
     }
     const orderedDiffs = [
-      ...diffOrder.filter((d) => availDiffs.has(d)),
-      ...Array.from(availDiffs).filter((d) => !diffOrder.includes(d)).sort(),
+      ...DIFF_ORDER.filter((d) => availDiffs.has(d)),
+      ...Array.from(availDiffs).filter((d) => !DIFF_ORDER.includes(d)).sort(),
     ];
     if (orderedDiffs.length > 1) {
       const diffRow = h("div", { class: "filter-row", role: "group", "aria-label": "按难度筛选", "data-testid": "difficulty-filters" });
@@ -401,7 +485,7 @@ export function createLessonDrawerController({
           class: `filter-pill${active ? " active" : ""}`,
           "data-difficulty": d,
           "data-testid": `filter-diff-${d}`,
-          text: diffLabels[d] || d,
+          text: diffLabel(d),
         });
         dBtn.addEventListener("click", () => {
           state.selectedDifficulty = d;
@@ -410,7 +494,7 @@ export function createLessonDrawerController({
         });
         diffRow.appendChild(dBtn);
       }
-      frag.appendChild(diffRow);
+      filterPanel.appendChild(diffRow);
     }
 
     const domains = state.catalog.domains || [];
@@ -444,10 +528,9 @@ export function createLessonDrawerController({
         });
         domRow.appendChild(btn);
       }
-      frag.appendChild(domRow);
+      filterPanel.appendChild(domRow);
     }
 
-    const weeks = state.catalog.weeks || [];
     if (weeks.length > 2) {
       const weekRow = h("div", { class: "filter-row week-filter-row", role: "group", "aria-label": "按周次筛选", "data-testid": "week-filters" });
       const allW = h("button", {
@@ -462,15 +545,18 @@ export function createLessonDrawerController({
         renderLessonDrawer();
       });
       weekRow.appendChild(allW);
-      for (const w of weeks) {
+      weeks.forEach((w, idx) => {
         const wKey = String(w.week);
+        const dispWeek = Number(w.display_week) > 0 ? Number(w.display_week) : (idx + 1);
         const active = state.selectedWeek === wKey;
-        const label = w.stage ? `第${w.week}周 ${w.stage}` : `第${w.week}周`;
+        const label = w.stage ? `第${dispWeek}周 ${w.stage}` : `第${dispWeek}周`;
         const btn = h("button", {
           type: "button",
           class: `filter-pill week-pill${active ? " active" : ""}`,
           "data-week": wKey,
+          "data-display-week": String(dispWeek),
           "data-testid": `filter-week-${w.week}`,
+          title: w.title || label,
           text: label,
         });
         btn.addEventListener("click", () => {
@@ -479,10 +565,11 @@ export function createLessonDrawerController({
           renderLessonDrawer();
         });
         weekRow.appendChild(btn);
-      }
-      frag.appendChild(weekRow);
+      });
+      filterPanel.appendChild(weekRow);
     }
 
+    frag.appendChild(filterPanel);
     dom.lessonControls.replaceChildren(frag);
     scrollActivePackTabIntoView();
   }
@@ -519,10 +606,11 @@ export function createLessonDrawerController({
       });
       if (!filteredLessons.length) continue;
 
-      const block = h("div", { class: "week-block", "data-testid": `week-block-${week.week}` });
+      const dispWeek = Number(week.display_week) > 0 ? Number(week.display_week) : week.week;
+      const block = h("div", { class: "week-block", "data-testid": `week-block-${week.week}`, "data-display-week": String(dispWeek) });
       const head = h("div", { class: "week-head" },
         week.stage ? h("span", { class: `stage-badge stage-${String(week.stage).toLowerCase()}`, text: week.stage }) : null,
-        h("span", { class: "week-head-title", text: week.title || `第 ${week.week} 周` })
+        h("span", { class: "week-head-title", text: week.title || `第 ${dispWeek} 周` })
       );
       block.append(head);
 
@@ -592,7 +680,7 @@ export function createLessonDrawerController({
           }));
         }
         if (diff) {
-          metaRowKids.push(h("span", { class: `diff-chip diff-${diff.toLowerCase()}`, text: diff }));
+          metaRowKids.push(h("span", { class: `diff-chip diff-${diff.toLowerCase()}`, text: diffLabel(diff) }));
         }
         if (kpIds.length) {
           metaRowKids.push(h("span", {

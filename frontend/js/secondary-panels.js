@@ -30,7 +30,101 @@ export function createSecondaryPanels({
   navigateToLesson,
   pollStageEvents,
   loadDailyQuest,
+  loadProgress,
+  loadStoredOutfit,
+  connectSSE,
+  startPlaytime,
+  visiblePacks,
+  scheduleStateReport,
 }) {
+  const ACTIVE_PROFILE_KEY = "kids-island:pid";
+  const saveActivePid = (id) => { try { localStorage.setItem(ACTIVE_PROFILE_KEY, String(id)); } catch (e) { /* ignore */ } };
+
+  async function refreshProfilesList() {
+    const list = await state.api.get("/api/profiles");
+    if (Array.isArray(list) && list.length) {
+      state.profiles = list;
+      if (state.profile) {
+        const cur = list.find((p) => Number(p.id) === Number(state.profile.id));
+        if (cur) state.profile = { ...state.profile, ...cur };
+      }
+    }
+    return state.profiles || [];
+  }
+
+  async function switchProfile(targetId, { reloadParent = false } = {}) {
+    let list = Array.isArray(state.profiles) ? state.profiles : [];
+    let target = list.find((p) => Number(p.id) === Number(targetId));
+    if (!target) {
+      list = await refreshProfilesList();
+      target = list.find((p) => Number(p.id) === Number(targetId));
+    }
+    if (!target) throw new Error("找不到要切换的孩子档案");
+    state.profile = target;
+    saveActivePid(target.id);
+    state.progress = {};
+    state.progressLoaded = false;
+    state.parentReport = null;
+    state.parentSelectedHanzi = null;
+    state.catalogCache.clear();
+    state.catalog = null;
+    state.hanziIndex = null;
+    state.hanziGradeCache.clear();
+    state.packsDirty = true;
+    state.prefsDirtyCache = true;
+    state.dailyQuest = null;
+    state.learningPrefs = null;
+    state.postClearChoices = null;
+    state.lastEventId = 0;
+    state.restShown = false;
+    refreshUnlocked();
+    loadStoredOutfit();
+    updateHeader();
+    applyOutfit();
+    connectSSE();
+    startPlaytime();
+    await Promise.all([
+      typeof loadDailyQuest === "function" ? loadDailyQuest() : Promise.resolve(),
+      typeof loadProgress === "function" ? loadProgress() : Promise.resolve(),
+      state.api.get(`/api/courses?profile_id=${target.id}`).then((c) => {
+        state.packs = c.packs || [];
+        state.packsFetchedAt = Date.now();
+        state.packsProfileId = target.id;
+        state.packsDirty = false;
+        if (c.learning_preferences) state.learningPrefs = c.learning_preferences;
+        const ok = visiblePacks();
+        if (ok.length && (!state.pack || !ok.some((p) => p.pack_id === state.pack.pack_id))) {
+          state.pack = ok[0];
+        }
+      }).catch(() => {}),
+    ]);
+    scheduleStateReport(true);
+    if (reloadParent && state.openLayer === "parent-layer") {
+      await loadParentReport();
+    }
+    return target;
+  }
+
+  async function createProfile(nickname, theme = "island") {
+    const name = String(nickname || "").trim();
+    if (!name) throw new Error("请输入孩子昵称");
+    const created = await state.api.post("/api/profiles", { nickname: name, theme });
+    await refreshProfilesList();
+    return created;
+  }
+
+  async function deleteProfile(pid) {
+    const numId = Number(pid);
+    const wasCurrent = !!(state.profile && Number(state.profile.id) === numId);
+    const res = await state.api.request(`/api/profiles/${numId}`, { method: "DELETE" });
+    const list = await refreshProfilesList();
+    if (wasCurrent && list.length) {
+      await switchProfile(list[0].id, { reloadParent: state.openLayer === "parent-layer" });
+    } else if (state.openLayer === "parent-layer") {
+      await loadParentReport();
+    }
+    return res;
+  }
   async function onLearningPreferencesChanged(prefs) {
     if (prefs) {
       state.learningPrefs = {
@@ -223,7 +317,8 @@ export function createSecondaryPanels({
         return createParentReportRenderer({
           state, dom, h, toast, shake, closeLayer, domainName, updateHeader,
           loadParentReport, navigateToLesson, openParentLock, pollStageEvents,
-          onLearningPreferencesChanged,
+          onLearningPreferencesChanged, switchProfile, createProfile, deleteProfile,
+          refreshProfilesList,
         });
       }).catch((e) => {
         parentReportPromise = null;
@@ -241,6 +336,7 @@ export function createSecondaryPanels({
           "X-Parent-Token": state.parentToken,
         }),
         state.api.get("/api/knowledge/coverage").catch(() => null),
+        typeof refreshProfilesList === "function" ? refreshProfilesList().catch(() => null) : Promise.resolve(null),
       ]);
       state.parentReport = rep;
       state.knowledgeCoverage = cov;

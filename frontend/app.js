@@ -247,6 +247,9 @@ const state = {
   parentChallenge: null,
   parentReport: null,
   parentMemoryTab: "overview",
+  profileSwitchSeq: 0,
+  dailyQuestLoading: false,
+  profileOpBusy: null,
   gameSession: {
     sessionId: null,
     sourceType: "builtin",
@@ -531,20 +534,25 @@ function updateHeader() {
   state.rewards.setStars(state.profile.stars || 0);
 }
 
-async function loadProgress() {
+const isSameProfileSeq = (pid, seq) => !!(state.profile && Number(state.profile.id) === pid && Number(state.profileSwitchSeq || 0) === seq);
+
+async function loadProgress(opts = {}) {
   if (!state.profile) return;
+  const pid = Number(state.profile.id), seq = opts.seq != null ? Number(opts.seq) : Number(state.profileSwitchSeq || 0);
   try {
-    state.progress = (await state.api.get(`/api/profiles/${state.profile.id}/progress`)) || {};
+    const data = (await state.api.get(`/api/profiles/${pid}/progress`)) || {};
+    if (!isSameProfileSeq(pid, seq)) return;
+    state.progress = data;
     state.progressLoaded = true;
-  } catch (e) {
-    console.warn("[kids-island] load progress failed", e && e.message);
-  }
+  } catch (e) { console.warn("[kids-island] load progress failed", e && e.message); }
 }
 
 async function refreshProfile() {
   if (!state.profile) return;
+  const pid = Number(state.profile.id), seq = Number(state.profileSwitchSeq || 0);
   try {
-    const fresh = await state.api.get(`/api/profiles/${state.profile.id}`);
+    const fresh = await state.api.get(`/api/profiles/${pid}`);
+    if (!isSameProfileSeq(pid, seq)) return;
     state.profile = { ...state.profile, ...fresh };
     refreshUnlocked();
     if (typeof fresh.equipped_outfit === "string") {
@@ -1614,6 +1622,8 @@ function setupStageAndSubtitles() {
       return renderDailyQuestPanel(wrap, {
         quest: state.dailyQuest,
         fallbackItems: fallback,
+        loading: !!state.dailyQuestLoading,
+        renderLoading: state.renderDailyQuestLoading,
         onPlaySlot: (slot) => {
           if (!slot || !slot.lesson_id) return;
           navigateToLesson({
@@ -2902,12 +2912,19 @@ function refreshCompanionQuestView() {
   }
 }
 
-async function loadDailyQuest() {
+async function loadDailyQuest(opts = {}) {
   if (!state.profile) return null;
+  const pid = Number(state.profile.id), seq = opts.seq != null ? Number(opts.seq) : Number(state.profileSwitchSeq || 0);
   try {
-    const q = await state.api.get(`/api/profiles/${state.profile.id}/daily-quest`);
+    const q = await state.api.get(`/api/profiles/${pid}/daily-quest`);
+    if (!isSameProfileSeq(pid, seq)) return null;
+    state.dailyQuestLoading = false;
     if (q && Array.isArray(q.slots)) { state.dailyQuest = q; state.learningPrefs = q.learning_preferences || null; refreshCompanionQuestView(); return q; }
-  } catch (e) { console.warn("[kids-island] loadDailyQuest failed", e && e.message); }
+    refreshCompanionQuestView();
+  } catch (e) {
+    console.warn("[kids-island] loadDailyQuest failed", e && e.message);
+    if (isSameProfileSeq(pid, seq) && state.dailyQuestLoading) { state.dailyQuestLoading = false; refreshCompanionQuestView(); }
+  }
   return null;
 }
 
@@ -3003,6 +3020,7 @@ function ensureSecondaryPanels() {
       persistOutfit, applyOutfit, refreshProfile, domainName, updateHeader,
       navigateToLesson, pollStageEvents, loadDailyQuest, loadProgress,
       loadStoredOutfit, connectSSE, startPlaytime, visiblePacks, scheduleStateReport,
+      refreshCompanionQuestView,
     })).catch((e) => {
       _secondaryPanelsPromise = null;
       throw e;
@@ -3120,7 +3138,8 @@ function startPlaytime() {
   state.playtimeBooted = false;
   state.playtimeSessionActiveSec = 0;
   markPlaytimeActivity();
-  state.api.get(`/api/profiles/${state.profile.id}/playtime`).then((st) => updatePlaytimeState(st)).catch(() => {}).finally(() => { state.playtimeBooted = true; });
+  const pid = Number(state.profile.id), seq = Number(state.profileSwitchSeq || 0);
+  state.api.get(`/api/profiles/${pid}/playtime`).then((st) => { if (isSameProfileSeq(pid, seq)) updatePlaytimeState(st); }).catch(() => {}).finally(() => { if (isSameProfileSeq(pid, seq)) state.playtimeBooted = true; });
   state.playTimer = setInterval(() => {
     if (!state.playtimeBooted || !isPlaytimeActiveNow() || !claimPlaytimeLease()) return;
     state.playAccum += 1;
@@ -3801,6 +3820,9 @@ function publicState() {
     postClearChoices: state.postClearChoices,
     stateReportCount: state.stateReportCount,
     stateReportDeduped: state.stateReportDeduped,
+    profileSwitchSeq: Number(state.profileSwitchSeq || 0),
+    dailyQuestLoading: !!state.dailyQuestLoading,
+    profileOpBusy: state.profileOpBusy ? { ...state.profileOpBusy } : null,
   };
 }
 

@@ -3117,77 +3117,6 @@ const { stripSayPrefix } = __kMod_2;
 
 const CLIENT_ID_KEY = "kids-island:client-id";
 const MAX_RECENT_ACTIONS = 18;
-const SNAPSHOT_MAX_UTF8_BYTES = 7600;
-const _utf8Encoder = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
-
-function utf8ByteLength(str) {
-  if (_utf8Encoder) return _utf8Encoder.encode(str).length;
-  return unescape(encodeURIComponent(str)).length;
-}
-
-function compactObjectForBudget(obj, maxStrLen = 80, maxArrLen = 6, depth = 0) {
-  if (depth > 3 || obj == null) return obj;
-  if (typeof obj === "string") return obj.length > maxStrLen ? obj.slice(0, maxStrLen) : obj;
-  if (typeof obj !== "object") return obj;
-  if (Array.isArray(obj)) {
-    return obj.slice(0, maxArrLen).map((x) => compactObjectForBudget(x, maxStrLen, maxArrLen, depth + 1));
-  }
-  const out = {};
-  const entries = Object.entries(obj).slice(0, 24);
-  for (const [k, v] of entries) {
-    out[k] = compactObjectForBudget(v, maxStrLen, maxArrLen, depth + 1);
-  }
-  return out;
-}
-
-function trimSnapshotToBudget(snap, maxBytes = SNAPSHOT_MAX_UTF8_BYTES) {
-  const sizeOf = () => {
-    try {
-      return utf8ByteLength(JSON.stringify(snap));
-    } catch (_) {
-      return 0;
-    }
-  };
-  if (sizeOf() <= maxBytes) return snap;
-
-  // 1) 优先逐步收缩 interactive_actions（复杂关如 block_maze 可有 20 个积木按钮）
-  if (Array.isArray(snap.interactive_actions)) {
-    for (const keep of [10, 5, 0]) {
-      if (sizeOf() <= maxBytes) return snap;
-      if (keep === 0) delete snap.interactive_actions;
-      else snap.interactive_actions = snap.interactive_actions.slice(0, keep);
-    }
-  }
-  // 2) 收缩 stage_context 嵌套数组与长文本，仍超限则只保留关键标量
-  if (snap.stage_context && typeof snap.stage_context === "object" && sizeOf() > maxBytes) {
-    snap.stage_context = compactObjectForBudget(snap.stage_context, 60, 4, 0);
-  }
-  if (snap.stage_context && typeof snap.stage_context === "object" && sizeOf() > maxBytes) {
-    const slim = {};
-    for (const [k, v] of Object.entries(snap.stage_context)) {
-      if (typeof v === "string") slim[k] = v.slice(0, 40);
-      else if (typeof v === "number" || typeof v === "boolean") slim[k] = v;
-    }
-    snap.stage_context = slim;
-  }
-  // 3) 收缩 recent_actions
-  if (Array.isArray(snap.recent_actions)) {
-    for (const keep of [8, 3, 0]) {
-      if (sizeOf() <= maxBytes) return snap;
-      snap.recent_actions = keep === 0 ? [] : snap.recent_actions.slice(-keep);
-    }
-  }
-  // 4) 收缩 page_context 与兜底删除 stage_context
-  if (snap.page_context && typeof snap.page_context === "object" && sizeOf() > maxBytes) {
-    snap.page_context = compactObjectForBudget(snap.page_context, 48, 4, 0);
-  }
-  if (sizeOf() > maxBytes && snap.stage_context) delete snap.stage_context;
-  if (sizeOf() > maxBytes && snap.page_context) delete snap.page_context;
-  if (sizeOf() > maxBytes && typeof snap.stage_html_summary === "string") {
-    snap.stage_html_summary = snap.stage_html_summary.slice(0, 120);
-  }
-  return snap;
-}
 
 function getOrCreateClientId() {
   try {
@@ -3377,7 +3306,6 @@ class StateBridgeClient {
       const c = this.getStageContext ? this.getStageContext() : null;
       if (c && typeof c === "object") snap.stage_context = c;
     }
-<<<<<<<< HEAD:frontend/dist/app.4d755941db.js
     const byteLen = (o) => {
       try { return new TextEncoder().encode(JSON.stringify(o)).length; } catch { return JSON.stringify(o).length * 2; }
     };
@@ -3414,9 +3342,6 @@ class StateBridgeClient {
       snap.interactive_actions = snap.interactive_actions.slice(0, 4);
     }
     return snap;
-========
-    return trimSnapshotToBudget(snap);
->>>>>>>> 616561b (feat(goal-1069): 建立全关卡875课/932子关纯用户点击拖拽通关E2E回归体系与CI八分片门禁并修复bridge/sync两类422):frontend/dist/app.afc930c936.js
   }
 
   async syncNow(reason = "periodic", { force = false } = {}) {

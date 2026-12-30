@@ -196,20 +196,37 @@ export class StateBridgeClient {
     const byteLen = (o) => {
       try { return new TextEncoder().encode(JSON.stringify(o)).length; } catch { return JSON.stringify(o).length * 2; }
     };
-    if (byteLen(snap) > 7600 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 6) {
+    if (byteLen(snap) > 6800 && Array.isArray(snap.interactive_actions)) {
+      snap.interactive_actions = snap.interactive_actions.map((x) => {
+        if (!x || typeof x !== "object") return x;
+        const { keywords, ...rest } = x;
+        return rest;
+      });
+    }
+    if (byteLen(snap) > 6800 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 6) {
       snap.recent_actions = snap.recent_actions.slice(-6);
     }
-    if (byteLen(snap) > 7600 && Array.isArray(snap.interactive_actions) && snap.interactive_actions.length > 14) {
-      snap.interactive_actions = snap.interactive_actions.slice(0, 14);
+    if (byteLen(snap) > 6800 && Array.isArray(snap.interactive_actions) && snap.interactive_actions.length > 10) {
+      snap.interactive_actions = snap.interactive_actions.slice(0, 10);
     }
-    if (byteLen(snap) > 7600 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 3) {
+    if (byteLen(snap) > 6800 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 3) {
       snap.recent_actions = snap.recent_actions.slice(-3);
     }
-    if (byteLen(snap) > 7600 && typeof snap.stage_html_summary === "string" && snap.stage_html_summary.length > 160) {
-      snap.stage_html_summary = snap.stage_html_summary.slice(0, 160);
+    if (byteLen(snap) > 6800 && typeof snap.stage_html_summary === "string" && snap.stage_html_summary.length > 120) {
+      snap.stage_html_summary = snap.stage_html_summary.slice(0, 120);
     }
-    if (byteLen(snap) > 7600 && snap.page_context && typeof snap.page_context === "object") {
+    if (byteLen(snap) > 6800 && snap.page_context && typeof snap.page_context === "object") {
       delete snap.page_context;
+    }
+    if (byteLen(snap) > 6800 && snap.localSpeech) {
+      snap.localSpeech.currentText = String(snap.localSpeech.currentText || "").slice(0, 48);
+      snap.localSpeech.lastSpokenText = String(snap.localSpeech.lastSpokenText || "").slice(0, 48);
+    }
+    if (byteLen(snap) > 6800 && snap.stage_context) {
+      delete snap.stage_context;
+    }
+    if (byteLen(snap) > 6800 && Array.isArray(snap.interactive_actions)) {
+      snap.interactive_actions = snap.interactive_actions.slice(0, 4);
     }
     return snap;
   }

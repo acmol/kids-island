@@ -1074,6 +1074,7 @@
     main.appendChild(board);
 
     if (!bkFused && !bkSlots[0] && !bkSlots[1]) {
+      Kit.setReadAloud(function (o) { Kit.speak(r.cue, "zh-CN", Object.assign({ userInitiated: true, target: r.glyph }, o || {})); });
       Kit.say(r.cue, { text: r.cue, speak: true, essentialPrompt: true, target: r.glyph });
     }
     emitState({ recipe_index: rIdx, fused: bkFused, glyph: r.glyph });
@@ -1134,7 +1135,7 @@
         Kit.speak(r.fused_say, "zh-CN", { essentialPrompt: true, target: r.glyph });
       } else {
         Kit.sfx.soft();
-        Kit.say("这两块积木暂时拼不成新字哦，再换一块试试！", { text: "这两块积木暂时拼不成新字哦，再换一块试试！" });
+        Kit.say("这两块积木暂时拼不成新字哦，再换一块试试！", { text: "这两块积木暂时拼不成新字哦，再换一块试试！", speak: true });
         Kit.later(function () { bkSlots = [null, null]; renderBlocksWorkshop(); }, 850);
       }
     }
@@ -1247,7 +1248,9 @@
     main.appendChild(board);
 
     if (foundCnt === 0) {
-      Kit.say("拖动手电筒光束（或点发光的小萤火虫），找出藏在画里的魔法汉字吧！", { text: "拖动手电筒光束（或点发光的小萤火虫），找出藏在画里的魔法汉字吧！", speak: true, essentialPrompt: true });
+      var flIntro = "拖动手电筒光束，或者点发光的小萤火虫，找出藏在画里的魔法汉字吧！";
+      Kit.setReadAloud(function (o) { Kit.speak(flIntro, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
+      Kit.say("拖动手电筒光束（或点发光的小萤火虫），找出藏在画里的魔法汉字吧！", { text: flIntro, speak: true, essentialPrompt: true });
     }
     emitState({ found: foundCnt, total: cfg.cards.length });
   }
@@ -1387,7 +1390,7 @@
           tiles.querySelectorAll(".qz-tile").forEach(function (x) {
             if (q.answers.indexOf(x.getAttribute("data-id")) >= 0) x.classList.add("pulse");
           });
-          Kit.say("轻轻跳动的就是答案，点一点它吧！", { text: "轻轻跳动的就是答案，点一点它吧！" });
+          Kit.say("轻轻跳动的就是答案，点一点它吧！", { text: "轻轻跳动的就是答案，点一点它吧！", speak: true, keepSubtitle: true });
         }
       }
     }
@@ -1407,7 +1410,14 @@
     };
 
     Kit.say("点中间喇叭按钮可以再播一遍哦！", { text: "点中间喇叭按钮可以再播一遍哦！" });
-    Kit.later(function () { playVoice({ essentialPrompt: true }); }, 380);
+    Kit.setReadAloud(function (o) { playVoice(Object.assign({ userInitiated: true, essentialPrompt: true }, o || {})); });
+    Kit.later(function () {
+      if (qi === 0) {
+        Kit.speak("语音辨字闯关！仔细听波波念的字，点出正确的汉字卡片。" + q.say, "zh-CN", { essentialPrompt: true, keepSubtitle: true, target: target ? target.glyph : "" });
+      } else {
+        playVoice({ essentialPrompt: true });
+      }
+    }, 380);
     emitState({ question_index: qi, blind_mode: true, option_count: q.options.length });
   }
 
@@ -1432,7 +1442,7 @@
     board.appendChild(box);
     main.appendChild(board);
     Kit.confetti(40); Kit.sfx.ok();
-    Kit.say("全部通关啦，你真厉害！", { text: "全部通关啦，你真厉害！" });
+    Kit.say("全部通关啦，你真是小小汉字魔法师！", { text: "全部通关啦，你真是小小汉字魔法师！", speak: true, essentialPrompt: true });
     run.finish({ rounds: cfg.questions.length, learned_chars: learnedChars.slice(0, 64) });
     emitState({ completed: true, learned_chars: learnedChars.slice(0, 64) });
   }

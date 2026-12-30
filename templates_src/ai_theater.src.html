@@ -378,6 +378,10 @@
     var chips = Kit.h("div", { class: "th-chips" });
     cfg.prompts.forEach(function (p, idx) {
       var b = Kit.h("button", { type: "button", class: "tchip", testid: "prompt-" + idx, text: p.label });
+      Kit.attachSpeakBtn(b, p.label, { testid: "prompt-speak-" + idx, ariaLabel: "听剧情创意：" + p.label, corner: false });
+      b.style.display = "inline-flex";
+      b.style.alignItems = "center";
+      b.style.gap = "6px";
       b.addEventListener("click", function () { b.classList.add("on"); applyAction(p.action, p.say); });
       chips.appendChild(b);
     });
@@ -400,16 +404,19 @@
     stage.querySelector("#th-hero-slot").addEventListener("click", function () {
       Kit.sfx.pop(); Kit.restart(this, "pop");
       showBanner("主角开心地挥手打招呼！");
+      Kit.speak("你好呀！快来一起编大冒险故事吧！", "zh-CN", { userInitiated: true });
     });
     stage.querySelector("#th-veh-slot").addEventListener("click", function () {
       Kit.sfx.pop();
       var arm = Kit.$("veh-arm");
       if (arm) { arm.style.transform = "rotate(-22deg)"; Kit.later(function () { arm.style.transform = "rotate(0deg)"; }, 380); }
       showBanner("咔嚓咔嚓！超级座驾启动魔法机关！");
+      Kit.speak("咔嚓咔嚓！超级座驾启动魔法机关啦！", "zh-CN", { userInitiated: true });
     });
     stage.querySelector("#prop-dino").addEventListener("click", function () {
       Kit.sfx.pop(); Kit.restart(this, "pop");
       showBanner("小恐龙开心地打了个喷嚏喷出小星星！");
+      Kit.speak("阿嚏！小恐龙开心地喷出好多小星星！", "zh-CN", { userInitiated: true });
     });
     stage.querySelector("#th-laser-cannon").addEventListener("click", function () {
       if (st.props.laser_cannon) fireLaserAtChest();
@@ -417,10 +424,16 @@
     stage.querySelector("#th-chest-smashed").addEventListener("click", function () {
       Kit.sfx.ok(); Kit.confetti(18);
       showBanner("闪闪发光的宝石和珍珠全被找到啦！");
+      Kit.speak("闪闪发光的宝石和珍珠全被找到啦！", "zh-CN", { userInitiated: true });
     });
 
     renderScene();
-    Kit.say(cfg.intro, { text: cfg.intro, speak: true, essentialPrompt: true });
+    var introFull = cfg.intro + " 可以点下面的小喇叭先听剧情按钮哦！";
+    Kit.setReadAloud(function (o) {
+      var names = cfg.prompts.map(function (x) { return x.label; }).join("、");
+      Kit.speak(cfg.intro + (names ? " 可以选：" + names : ""), "zh-CN", Object.assign({ userInitiated: true }, o || {}));
+    });
+    Kit.say(cfg.intro, { text: introFull, speak: true, essentialPrompt: true });
     reportState("init");
     Kit.VoiceCall.on("transcript", function (tr) { handleVoice(tr && tr.transcript); });
 

@@ -39,6 +39,8 @@
   body[data-theme="night"] .tray-label{color:#ffe58a}
   .tray{display:flex;gap:var(--tgap,16px);justify-content:center;align-items:center;flex-wrap:nowrap;max-width:100%;
     padding:10px 18px;border-radius:26px;background:rgba(255,255,255,.65);box-shadow:0 5px 0 var(--shadow)}
+  .opt-wrap{position:relative;display:inline-flex;flex:0 0 auto}
+  .opt-wrap .ki-spk-opt{position:absolute;top:-5px;right:-5px;z-index:6}
   body[data-theme="night"] .tray{background:rgba(255,255,255,.2)}
   .opt{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
     width:var(--os,82px);height:var(--os,82px);
@@ -175,7 +177,19 @@
     cur.seq.forEach(function (spec, i) {
       var isBlank = cur.blanks.indexOf(i) >= 0;
       var c = Kit.h("div", { class: "cell" + (isBlank ? " blank" : ""), "data-i": String(i), testid: "cell-" + i });
-      if (isBlank) blankEls.push(c); else c.appendChild(Kit.token(spec));
+      if (isBlank) {
+        blankEls.push(c);
+      } else {
+        c.appendChild(Kit.token(spec));
+        var lbl = Kit.voiceMatch.tokenLabel(spec) || "图案";
+        c.style.cursor = "pointer";
+        c.title = "点我听：" + lbl;
+        c.addEventListener("click", function () {
+          Kit.sfx.tap();
+          Kit.hop(c);
+          Kit.speak(lbl, "zh-CN", { userInitiated: true });
+        });
+      }
       strip.appendChild(c);
     });
     var per = cur.period, units = Math.ceil(n / per);
@@ -190,10 +204,15 @@
     blankEls[0].classList.add("current");
     var tray = Kit.h("div", { class: "tray", testid: "options" });
     cur.options.forEach(function (spec, i) {
-      var o = Kit.h("button", { type: "button", class: "opt", "data-key": Kit.tokenKey(spec), testid: "opt-" + i, "aria-label": "选项 " + (i + 1) });
+      var optLbl = Kit.voiceMatch.tokenLabel(spec) || ("选项 " + (i + 1));
+      var o = Kit.h("button", { type: "button", class: "opt", "data-key": Kit.tokenKey(spec), testid: "opt-" + i, "aria-label": optLbl });
       o.appendChild(Kit.token(spec));
       o.addEventListener("click", function () { choose(spec, o, strip, blankEls, function () { filledCount += 1; return filledCount; }); });
-      tray.appendChild(o);
+      var wrap = Kit.h("div", { class: "opt-wrap" }, [o]);
+      var spk = Kit.makeSpeakBtn(optLbl, { testid: "opt-speak-" + i, ariaLabel: "听选项：" + optLbl, insideButton: true, corner: false });
+      spk.classList.add("ki-spk-opt");
+      wrap.appendChild(spk);
+      tray.appendChild(wrap);
     });
     promptEl = Kit.h("div", { class: "prompt", testid: "prompt", text: cur.prompt || "找找排队的规律，点下面选出「？」是谁！" });
     var cue = Kit.VoiceCall.mountCue({ label: "说图案", hint: "直接说出问号里应该放什么图形或颜色，波波就能帮你填上哦！" });
@@ -206,8 +225,10 @@
     layoutSizes();
     main.dataset.filled = "0";
     if (cur.showGroups) showGroups(true);
+    var roundSpeak = promptEl.textContent + (ri === 0 ? "。点上面的图案可以听名字，再点下面选出问号是谁！" : "");
+    Kit.setReadAloud(function (o) { Kit.speak(roundSpeak, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
     Kit.say("先从左往右<b>读一读</b>，看看谁在重复出现，也可以直接说出答案哦", { text: "先从左往右读一读，看看谁在重复出现，也可以直接说出答案哦" });
-    Kit.speak(promptEl.textContent, "zh-CN", { essentialPrompt: true });
+    Kit.speak(roundSpeak, "zh-CN", { essentialPrompt: true });
     reportPatternState();
   }
 
@@ -265,7 +286,7 @@
       main.dataset.filled = String(bump());
       if (main.dataset.filled < blankEls.length) {
         blankEls[parseInt(main.dataset.filled, 10)].classList.add("current");
-        Kit.say("对啦！继续看看下一个问号", { text: "对啦！继续看看下一个问号", speak: true });
+        Kit.say("对啦！继续看看下一个问号是谁呢？", { text: "对啦！继续看看下一个问号是谁呢？", speak: true });
         reportPatternState();
       } else {
         showGroups(true);
@@ -312,6 +333,7 @@
       promptEl = null; trayLabelEl = null;
       main.appendChild(Kit.h("div", { class: "final", testid: "final", text: "全部完成，真棒！" }));
       Kit.confetti(40);
+      Kit.say("全部完成，你真是找规律小能手！", { text: "全部完成，你真是找规律小能手！", speak: true, essentialPrompt: true });
       run.finish({ rounds: rounds.length });
       return;
     }

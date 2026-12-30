@@ -406,7 +406,7 @@
     Kit.sfx.ok();
     Kit.confetti(34);
     Kit.bobo("happy", 1000);
-    Kit.say(summaryText, { text: summaryText });
+    Kit.say(summaryText, { text: summaryText, speak: true, essentialPrompt: true });
     Kit.reportState({
       template: "english_phonics_lab",
       mode: cfg.mode,
@@ -558,7 +558,13 @@
       ? "点一点绘本词卡，跟着欢快儿歌节奏一起读吧！"
       : "点一点字母精灵卡片，听听英文发音吧！";
     Kit.say(exploreSay, { text: exploreSay });
-    speakEn(c.speak, { essentialPrompt: true });
+    Kit.setReadAloud(function () { speakCardFull(true); });
+    if (cardIdx === 0 && seenCount === 1) {
+      Kit.speak(exploreSay, "zh-CN", { essentialPrompt: true });
+      Kit.later(function () { speakEn(c.speak, { essentialPrompt: true }); }, 1600);
+    } else {
+      speakEn(c.speak, { essentialPrompt: true });
+    }
     Kit.reportState({
       template: "english_phonics_lab",
       mode: "letter_sounds",
@@ -643,6 +649,7 @@
           btn.classList.add("bad");
           Kit.sfx.soft();
           Kit.flash("再点一下魔法音球仔细听听哦～", true);
+          Kit.say("别着急，再点一下魔法音球仔细听听哦！", { text: "别着急，再点一下魔法音球仔细听听哦！", speak: true, keepSubtitle: true });
         }
       });
       optRow.appendChild(btn);
@@ -651,6 +658,7 @@
     main.appendChild(board);
 
     Kit.say(blindPrompt, { text: blindPrompt });
+    Kit.setReadAloud(function () { replayBlind(true); });
     speakEn(blindAudio, { essentialPrompt: true, keepSubtitle: true });
     Kit.reportState({
       template: "english_phonics_lab",
@@ -874,11 +882,13 @@
         if (selVowel !== r.vowel) { carVowel.classList.add("bad"); wrongParts.push("短元音"); }
         if (selCoda !== r.coda) { carCoda.classList.add("bad"); wrongParts.push("尾辅音"); }
         Kit.flash("再检查一下「" + wrongParts.join("、") + "」车厢吧！", true);
+        Kit.say("再检查一下" + wrongParts.join("、") + "车厢吧！", { text: "再检查一下" + wrongParts.join("、") + "车厢吧！", speak: true });
       }
     }
 
     syncTrainUI();
     Kit.say(promptTxt, { text: promptTxt });
+    Kit.setReadAloud(function () { speakTargetClue(true); });
     speakTargetClue(false);
     Kit.reportState({
       template: "english_phonics_lab",
@@ -1116,6 +1126,7 @@
           btn.classList.add("bad");
           Kit.sfx.soft();
           Kit.flash("再听听是短元音还是带魔法 e 的长元音哦～", true);
+          Kit.say("再听听是短元音还是带魔法 e 的长元音哦！", { text: "再听听是短元音还是带魔法 e 的长元音哦！", speak: true, keepSubtitle: true });
         }
       });
       optRow.appendChild(btn);
@@ -1124,6 +1135,7 @@
     main.appendChild(board);
 
     Kit.say(blindPrompt, { text: blindPrompt });
+    Kit.setReadAloud(function () { speakEn(targetWord, { userInitiated: true, keepSubtitle: true }); });
     speakEn(targetWord, { essentialPrompt: true, keepSubtitle: true });
     Kit.reportState({
       template: "english_phonics_lab",
@@ -1196,6 +1208,7 @@
         Kit.shake(slot);
         Kit.sfx.soft();
         Kit.flash("再听听组合音，换一块魔法石试试～", true);
+        Kit.say("再听听组合音，换一块魔法石试试！", { text: "再听听组合音，换一块魔法石试试！", speak: true });
       }
     }
 
@@ -1227,6 +1240,7 @@
     main.appendChild(board);
 
     Kit.say(promptTxt, { text: promptTxt });
+    Kit.setReadAloud(function () { speakDigraph(true); });
     speakDigraph(false);
     Kit.reportState({
       template: "english_phonics_lab",
@@ -1306,6 +1320,7 @@
             b.classList.add("bad");
             Kit.sfx.soft();
             Kit.flash("再听一遍魔法音球，找找对应的气泡哦～", true);
+            Kit.say("再听一遍魔法音球，找找对应的气泡哦！", { text: "再听一遍魔法音球，找找对应的气泡哦！", speak: true, keepSubtitle: true });
           }
         });
         bRow.appendChild(b);
@@ -1339,6 +1354,7 @@
           Kit.shake(blankEl);
           Kit.sfx.soft();
           Kit.flash("读一读整句话，换一个高频词试试看！", true);
+          Kit.say("读一读整句话，换一个高频词试试看！", { text: "读一读整句话，换一个高频词试试看！", speak: true });
         }
       }
 
@@ -1383,6 +1399,7 @@
     main.appendChild(board);
 
     Kit.say(r.prompt, { text: r.prompt });
+    Kit.setReadAloud(function () { speakSight(true); });
     speakSight(false);
     Kit.reportState({
       template: "english_phonics_lab",

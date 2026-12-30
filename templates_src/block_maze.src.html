@@ -140,6 +140,9 @@
   .palette .palette-rm-tip{position:absolute;inset:0;display:none;align-items:center;justify-content:center;border-radius:16px;background:rgba(232,76,92,.88);color:#fff;font-size:18px;letter-spacing:.5px;pointer-events:none;z-index:5;box-shadow:0 4px 12px rgba(220,45,65,.3)}
   .palette.remove-hover .palette-rm-tip{display:flex}
   .palette .blk{min-width:82px;height:52px;min-height:52px;padding:0 12px;font-size:17px;gap:5px}
+  .palette .pal-item{position:relative;display:inline-flex;align-items:center}
+  .palette .pal-item .ki-spk-pal{position:absolute;top:-7px;right:-7px;z-index:4;width:22px;height:22px;min-width:22px;min-height:22px}
+  .palette .pal-item .ki-spk-pal svg{width:12px;height:12px}
   .palette .blk .ar{width:22px;height:22px}
   .palette .blk .blk-lbl{font-size:17px}
   .palette .blk.rep{height:52px;min-height:52px;padding:0 14px;flex-wrap:nowrap;justify-content:center}
@@ -2068,7 +2071,7 @@
     if (totalUsedBlocks() >= lv.maxBlocks) {
       Kit.sfx.soft();
       Kit.flash("积木用完啦，换个办法试试", true);
-      Kit.say("最多只能用 <b>" + lv.maxBlocks + "</b> 块积木哦，想想怎么用得更少", { text: "最多只能用 " + lv.maxBlocks + " 块积木哦，想想怎么用得更少" });
+      Kit.say("最多只能用 <b>" + lv.maxBlocks + "</b> 块积木哦，想想怎么用得更少", { text: "最多只能用 " + lv.maxBlocks + " 块积木哦，想想怎么用得更少", speak: true });
       return;
     }
     if (isLoopType(t) && active) {
@@ -2080,6 +2083,8 @@
     target.push(b);
     selectedBlk = null;
     if (isCompoundType(t)) { active = b; activeSlot = defaultSlotName(t); }
+    var blkVoice = { f: "前进", l: "左转", r: "右转", rep: "重复", "if": "如果", ifelse: "如果否则", pen_down: "落笔", pen_up: "抬笔" }[t];
+    if (blkVoice) Kit.speak(blkVoice, "zh-CN", { userInitiated: true });
     Kit.sfx.pop(); clearMarks(); render();
     if (NAME[t]) Kit.speak(NAME[t], "zh-CN");
   }
@@ -2511,7 +2516,11 @@
       b.addEventListener("pointerdown", function (ev) {
         beginPointerDrag(ev, { source: "palette", kind: code, el: b });
       });
-      pal.appendChild(b);
+      var palWrap = Kit.h("div", { class: "pal-item" }, [b]);
+      var spk = Kit.makeSpeakBtn(k[1], { testid: "pal-speak-" + a, ariaLabel: "听积木：" + k[1], insideButton: true, corner: false });
+      spk.classList.add("ki-spk-pal");
+      palWrap.appendChild(spk);
+      pal.appendChild(palWrap);
     });
     var go = Kit.h("button", { type: "button", class: "btn green", id: "btn-run", testid: "run", text: "出发！", disabled: "" });
     var undo = Kit.h("button", { type: "button", class: "btn ghost", testid: "undo", text: "撤回" });
@@ -2575,7 +2584,10 @@
     else if (lv.items.length) tipTxt = "路上把所有" + (COLLECT_NAME[lv.collectible] || "小星星") + "都收齐，再去旗子那里吧";
     else tipTxt = "点积木排队，点已放积木可编辑，拖出放置区即撤销";
     Kit.say(tipTxt, { text: tipTxt });
-    Kit.speak(Kit.$("main").querySelector(".prompt").textContent, "zh-CN", { essentialPrompt: true });
+    var lvPrompt = Kit.$("main").querySelector(".prompt").textContent;
+    var lvFullSpeak = lvPrompt + (li === 0 ? "。" + tipTxt + " 排好积木后点绿色出发按钮！" : "");
+    Kit.setReadAloud(function (o) { Kit.speak(lvPrompt + "。" + tipTxt, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
+    Kit.speak(lvFullSpeak, "zh-CN", { essentialPrompt: true });
   }
 
   function init(a) {

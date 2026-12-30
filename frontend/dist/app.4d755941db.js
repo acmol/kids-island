@@ -946,6 +946,8 @@ class SubtitleTrack {
   }
 
   stopSpeech(statusText, reason = "stop_speech") {
+    this.arbiter._clearDeferred(reason);
+    this._teardownPlaybackOnly();
     this.arbiter.stopLocalSpeech(reason, { isInterrupt: false });
     this.setSpeaking(false);
     if (statusText) this.setStatus(statusText);
@@ -3307,20 +3309,37 @@ class StateBridgeClient {
     const byteLen = (o) => {
       try { return new TextEncoder().encode(JSON.stringify(o)).length; } catch { return JSON.stringify(o).length * 2; }
     };
-    if (byteLen(snap) > 7600 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 6) {
+    if (byteLen(snap) > 6800 && Array.isArray(snap.interactive_actions)) {
+      snap.interactive_actions = snap.interactive_actions.map((x) => {
+        if (!x || typeof x !== "object") return x;
+        const { keywords, ...rest } = x;
+        return rest;
+      });
+    }
+    if (byteLen(snap) > 6800 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 6) {
       snap.recent_actions = snap.recent_actions.slice(-6);
     }
-    if (byteLen(snap) > 7600 && Array.isArray(snap.interactive_actions) && snap.interactive_actions.length > 14) {
-      snap.interactive_actions = snap.interactive_actions.slice(0, 14);
+    if (byteLen(snap) > 6800 && Array.isArray(snap.interactive_actions) && snap.interactive_actions.length > 10) {
+      snap.interactive_actions = snap.interactive_actions.slice(0, 10);
     }
-    if (byteLen(snap) > 7600 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 3) {
+    if (byteLen(snap) > 6800 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 3) {
       snap.recent_actions = snap.recent_actions.slice(-3);
     }
-    if (byteLen(snap) > 7600 && typeof snap.stage_html_summary === "string" && snap.stage_html_summary.length > 160) {
-      snap.stage_html_summary = snap.stage_html_summary.slice(0, 160);
+    if (byteLen(snap) > 6800 && typeof snap.stage_html_summary === "string" && snap.stage_html_summary.length > 120) {
+      snap.stage_html_summary = snap.stage_html_summary.slice(0, 120);
     }
-    if (byteLen(snap) > 7600 && snap.page_context && typeof snap.page_context === "object") {
+    if (byteLen(snap) > 6800 && snap.page_context && typeof snap.page_context === "object") {
       delete snap.page_context;
+    }
+    if (byteLen(snap) > 6800 && snap.localSpeech) {
+      snap.localSpeech.currentText = String(snap.localSpeech.currentText || "").slice(0, 48);
+      snap.localSpeech.lastSpokenText = String(snap.localSpeech.lastSpokenText || "").slice(0, 48);
+    }
+    if (byteLen(snap) > 6800 && snap.stage_context) {
+      delete snap.stage_context;
+    }
+    if (byteLen(snap) > 6800 && Array.isArray(snap.interactive_actions)) {
+      snap.interactive_actions = snap.interactive_actions.slice(0, 4);
     }
     return snap;
   }
@@ -7778,6 +7797,7 @@ function setupStageAndSubtitles() {
       state.sfx.play("tap");
       if (state.bridge) state.bridge.touchActivity();
     },
+    onSpeak: (text, opts = {}) => speakHostUi(text, opts),
   });
   state.subtitle = new SubtitleTrack({
     textEl: dom.subtitleText,
@@ -8260,10 +8280,18 @@ function deferEyecareInLesson(reason = "reached") {
   return false;
 }
 
+function speakHostUi(text, { userInitiated = true, essentialPrompt = false, keepSubtitle = true } = {}) {
+  const clean = String(text || "").trim().slice(0, 140);
+  if (!clean || !state.subtitle) return false;
+  handleUserDemoSpeak({ text: clean, lang: "zh-CN", userInitiated: !!userInitiated, essentialPrompt: !!essentialPrompt, keepSubtitle: !!keepSubtitle, auto: !(userInitiated || essentialPrompt) });
+  return true;
+}
+
 function resetSubtitleForStage(cmd, meta, r = "stage") {
+  if (state.stage) state.stage.stopTemplateSpeech(r);
   if (!state.subtitle) return;
   const s = state.subtitle.getState();
-  if (s.speaking) state.subtitle.stopSpeech(null, r);
+  state.subtitle.stopSpeech(null, r);
   if (isVoiceCallSuppressing() || s.agentSayOnly) { if (s.source !== "agent_say") state.subtitle.clearSubtitle(r); return; }
   state.subtitle.clearSubtitle(r);
   if (!cmd) return;
@@ -8710,6 +8738,8 @@ function handleStageEvent(name, data) {
     }
   } else if (name === "stage.demo_speak") {
     handleUserDemoSpeak(data && typeof data === "object" ? data : {});
+  } else if (name === "stage.stop_speech") {
+    if (state.subtitle) state.subtitle.stopSpeech(null, String((data && data.reason) || "stage_stop_speech"));
   } else if (name === "stage.blind_mode") {
     const active = !!(data && data.active);
     const forbidden = active && Array.isArray(data.forbidden)
@@ -8890,6 +8920,7 @@ function ensureLessonResult() {
       renderStageTaintBadge, toast, outfitName, loadProgress,
       touchCachedLessonRecord, loadDailyQuest, navigateToLesson,
       showWelcomeCompanion, openDailyQuestChest, recordUserAction, syncHomeToServer, scheduleSilentSync,
+      onSpeak: speakHostUi,
     })).catch((e) => { _lessonResultPromise = null; throw e; });
   }
   return _lessonResultPromise;
@@ -8919,7 +8950,7 @@ async function ensureLessonDrawer() {
       ensureOverlayStylesLoaded(),
     ]).then(([mod]) => {
       state.lessonDrawerCtrl = mod.createLessonDrawerController({
-        state, dom, h, visiblePacks, ensureCatalogLoaded, toast, navigateToLesson, kindLabel, domainName,
+        state, dom, h, visiblePacks, ensureCatalogLoaded, toast, navigateToLesson, kindLabel, domainName, onSpeak: speakHostUi,
       });
       return state.lessonDrawerCtrl;
     }).catch((err) => {

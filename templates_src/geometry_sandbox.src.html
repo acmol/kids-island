@@ -1821,10 +1821,9 @@
       step: roundIdx + 1,
       total_steps: cfg.rounds.length
     });
-    var qText = (r && r.prompt) || cfg.intro;
-    if (qText) {
-      Kit.speak(qText, "zh-CN", { essentialPrompt: true });
-    }
+    var roundTxt = (r && r.prompt) ? r.prompt : (cfg.intro || cfg.title);
+    Kit.setReadAloud(function (o) { Kit.speak(roundTxt, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
+    Kit.speak(roundIdx === 0 && cfg.intro && r && r.prompt && r.prompt !== cfg.intro ? (cfg.intro + " " + r.prompt) : roundTxt, "zh-CN", { essentialPrompt: true });
   }
 
   function finishAll() {

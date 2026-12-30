@@ -592,7 +592,8 @@
     main.dataset.roundType = cur.type;
     syncCallUi(Kit.VoiceCall.getState());
     Kit.say(cur.type === "say" ? "直接开口说出「<b>" + cur.target + "</b>」，魔法马上启动！" : "对着麦克风大声吹气或喊「<b>" + cur.spell + "</b>」吧！", { text: cur.prompt });
-    Kit.later(function () { Kit.speak(cur.prompt); }, 260);
+    Kit.setReadAloud(function (o) { Kit.speak(cur.prompt, "zh-CN", Object.assign({ userInitiated: true, target: cur.target }, o || {})); });
+    Kit.later(function () { Kit.speak(cur.prompt, "zh-CN", { target: cur.target }); }, 260);
     pushState();
   }
 

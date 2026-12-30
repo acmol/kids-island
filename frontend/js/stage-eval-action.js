@@ -3,6 +3,34 @@
  */
 import { isReadonlyJsSnippet } from "./voice-stage-bridge.js";
 
+const KEEP_SCORE_HINT_TEXT =
+  "【计星安全阀提醒】本次 stage_eval 写操作已默认暂停本局计星（tainted_by_ai=true）。"
+  + "①若本次仅为纯样式/排版/可读性修复或未降难、未替答的无损辅助且由孩子独立答题，"
+  + "请立即在当前关通关或切关前调用 keep_score_after_js_inject（传 keep_score=1..3、reason 与 JS 注入专属 ack）"
+  + "恢复孩子获得星星的资格并告知用户（通关前调用可预开启保分资格，通关自动结星；通关后切关前调用立即补发）；"
+  + "②若本次属于改题/降难/替答，严禁保分，请立即提前告知孩子和家长本局不计星。";
+
+const DEMO_NO_KEEP_HINT_TEXT =
+  "当前为 AI 演示/代玩模式（play_mode=demo），本局单向锁定不计星，严禁保分；示范后请引导点「轮到我来试试！」重新挑战赢星星。";
+
+const TAINT_BADGE_UNKEPT_TEXT = "波波魔法改题中 · 暂未开启保分（纯调画面可让波波保留星星）";
+
+function buildTaintFields(state, didTaint) {
+  const gs = (state && state.gameSession) || {};
+  const isDemo = gs.playMode === "demo" || gs.taintReason === "ai_demo";
+  const tainted = didTaint || !!gs.taintedByAi;
+  const keepAvailable = !isDemo && didTaint;
+  return {
+    tainted_by_ai: tainted,
+    score_tainted: tainted && !gs.keepScoreApplied,
+    taint_reason: gs.taintReason || (didTaint ? "sandbox_js_injected" : ""),
+    game_session_id: gs.sessionId || null,
+    keep_score_available: keepAvailable,
+    keep_score_tool: "keep_score_after_js_inject",
+    keep_score_hint: didTaint ? (isDemo ? DEMO_NO_KEEP_HINT_TEXT : KEEP_SCORE_HINT_TEXT) : null,
+  };
+}
+
 export async function runStageEvalAction({ state, params, pendingEvalWaiters, renderStageTaintBadge }) {
   const p = params && typeof params === "object" ? params : {};
   const code = typeof p.code === "string" ? p.code : "";
@@ -25,14 +53,16 @@ export async function runStageEvalAction({ state, params, pendingEvalWaiters, re
   const isReadonly = reqReadonly === false ? false : staticReadonly;
   const reqId = `eval-sdk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
+  let taintPromise = null;
   if (!isReadonly) {
     state.gameSession.taintedByAi = true;
     state.gameSession.jsInjected = true;
+    state.gameSession.keepScoreArmed = false;
     if (state.gameSession.playMode !== "demo") {
       state.gameSession.taintReason = "sandbox_js_injected";
     }
-    renderStageTaintBadge({ customText: "波波魔法改题中 · 自由玩耍模式" });
-    state.api.post(`/api/profiles/${state.profile.id}/game-sessions/taint`, {
+    renderStageTaintBadge({ customText: TAINT_BADGE_UNKEPT_TEXT });
+    taintPromise = state.api.post(`/api/profiles/${state.profile.id}/game-sessions/taint`, {
       session_id: state.gameSession.sessionId || null,
       taint_reason: "sandbox_js_injected",
       detail: "stage.eval:sdk_action",
@@ -63,24 +93,33 @@ export async function runStageEvalAction({ state, params, pendingEvalWaiters, re
         failure_reason: "eval_timeout",
         error: "eval_timeout",
         ...diag,
+        ...buildTaintFields(state, !isReadonly),
       });
     }, waitMs);
-    pendingEvalWaiters.set(reqId, (ev) => {
+    pendingEvalWaiters.set(reqId, async (ev) => {
       clearTimeout(timer);
       pendingEvalWaiters.delete(reqId);
-      if (isReadonly && ev && ev.dom_mutated) {
+      const runtimeMutated = !!(isReadonly && ev && ev.dom_mutated);
+      if (runtimeMutated) {
         state.gameSession.taintedByAi = true;
         state.gameSession.jsInjected = true;
+        state.gameSession.keepScoreArmed = false;
         if (state.gameSession.playMode !== "demo") state.gameSession.taintReason = "sandbox_js_injected";
-        renderStageTaintBadge({ customText: "波波魔法改题中 · 自由玩耍模式" });
+        renderStageTaintBadge({ customText: TAINT_BADGE_UNKEPT_TEXT });
         if (state.profile && state.api && typeof state.api.post === "function") {
-          state.api.post(`/api/profiles/${state.profile.id}/game-sessions/taint`, {
+          taintPromise = state.api.post(`/api/profiles/${state.profile.id}/game-sessions/taint`, {
             session_id: state.gameSession.sessionId || null,
             taint_reason: "sandbox_js_injected",
             detail: "stage.eval:readonly_dom_mutated",
+          }).then((s) => {
+            if (s && s.session && s.session.session_id) state.gameSession.sessionId = s.session.session_id;
           }).catch(() => {});
         }
       }
+      if (taintPromise) {
+        await Promise.race([taintPromise, new Promise((r) => setTimeout(r, 400))]);
+      }
+      const didTaint = !isReadonly || runtimeMutated;
       const ok = !!(ev && ev.ok);
       const errText = (ev && ev.error) || null;
       const errStr = String(errText || "");
@@ -100,6 +139,7 @@ export async function runStageEvalAction({ state, params, pendingEvalWaiters, re
         result: ev.result === undefined ? null : ev.result,
         error: errText,
         ...diag,
+        ...buildTaintFields(state, didTaint),
       });
     });
   });

@@ -192,7 +192,7 @@ export function dispatchStageEvalCommand(cmd, { state, renderStageTaintBadge }) 
     state.gameSession.taintedByAi = true;
     state.gameSession.jsInjected = true;
     if (state.gameSession.playMode !== "demo") state.gameSession.taintReason = "sandbox_js_injected";
-    renderStageTaintBadge({ customText: "波波魔法改题中 · 自由玩耍模式" });
+    renderStageTaintBadge({ customText: "波波魔法改题中 · 暂未开启保分（纯调画面可让波波保留星星）" });
   }
   const res = state.stage.evalInSandbox(cmd.request_id || "", cmd.code || "", isReadonly);
   if (!res.sent && state.profile) {
@@ -214,7 +214,7 @@ export function handleStageEvalResultEvent(data, { state, pendingEvalWaiters, re
     state.gameSession.taintedByAi = true;
     state.gameSession.jsInjected = true;
     if (state.gameSession.playMode !== "demo") state.gameSession.taintReason = "sandbox_js_injected";
-    renderStageTaintBadge({ customText: "波波魔法改题中 · 自由玩耍模式" });
+    renderStageTaintBadge({ customText: "波波魔法改题中 · 暂未开启保分（纯调画面可让波波保留星星）" });
   }
   const waiter = pendingEvalWaiters.get(rid);
   if (waiter) { try { waiter(data); } catch (_) {} }

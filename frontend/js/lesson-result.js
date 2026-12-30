@@ -64,7 +64,7 @@ export function createLessonResultHandlers(ctx) {
     await loaded.mod.dispatchSandboxGameMessage(raw, { state, resolveCurrentGameName, showPostClearPanel, recordUserAction });
   }
 
-  function showPostClearPanel(nextChoices, dailyQuest, stars) {
+  function showPostClearPanel(nextChoices, dailyQuest, stars, starNotice = null) {
     const has = !!(nextChoices && Array.isArray(nextChoices.items) && nextChoices.items.length);
     state.postClearChoices = has ? nextChoices : null;
     if (state.gameFinish) state.gameFinish.setPostClearChoices(state.postClearChoices);
@@ -74,6 +74,7 @@ export function createLessonResultHandlers(ctx) {
         nextChoices: nextChoices || null,
         dailyQuest: dailyQuest || null,
         stars,
+        starNotice,
       }, {
         onSelectChoice: (it) => navigateToLesson({
           id: it.lesson_id, pack_id: it.pack_id, title: it.title, kind: it.kind_type || "template",
@@ -154,21 +155,49 @@ export function createLessonResultHandlers(ctx) {
       updateHeader();
       applyOutfit();
       const newlyVisible = backendNew.filter((id) => !prevUnlocked.has(id) && state.outfits.some((o) => o.id === id));
+      let starNotice = null;
+      let finishNote = typeof data.ending === "string" && data.ending ? `结局:${data.ending}` : "";
       if (resp.play_mode === "demo" || resp.decision_status === "skipped_demo_mode") {
         renderStageTaintBadge({ showRetry: true, customText: "波波示范完成啦 · 本局不计星" });
         toast("波波示范完成啦！点「轮到我来试试！」自己闯关赢星星吧", 2600);
+        starNotice = { kind: "demo", text: "本局为波波示范模式，不计入星星；点「轮到我来试试！」自己闯关就能赢星星啦。" };
       } else if (resp.tainted_by_ai && Number(resp.stars_awarded || 0) === 0) {
         if (resp.decision_status === "default_zero_js_injected") {
-          renderStageTaintBadge({ showRetry: true, customText: "波波魔法改题完成啦 · 独立重玩可赢星星" });
-          toast("魔法改题局完成啦！点「轮到我来试试！」自己闯关赢星星吧", 2200);
+          renderStageTaintBadge({
+            showRetry: true,
+            customText: "本局有 AI 画面/题目调整且未开启保分 · 暂未计星星（纯调画面可让波波保留星星）",
+          });
+          toast("本局未开启保分暂未计星，纯调画面可让波波保留星星", 3200);
+          starNotice = {
+            kind: "tainted_unkept",
+            text: "本局因使用了 AI 画面/题目调整且未开启保分，暂未获得星星；若只是调整画面样式，可告诉波波帮你保留本局星星，或点「轮到我来试试！」独立通关赢星星。",
+          };
+          if (!finishNote) {
+            finishNote = `JS注入暂未计星(sid=${resp.game_session_id || ""})纯样式请保分`;
+          }
         } else {
           toast("小游戏完成啦！波波正在看看你的表现～", 1800);
         }
       } else {
-        if (!resp.tainted_by_ai && (state.gameSession.taintedByAi || state.gameSession.jsInjected)) {
+        const keptJs = !!(resp.keep_score_applied || resp.decision_status === "awarded_js_keep_score");
+        if (keptJs) {
+          state.gameSession.keepScoreApplied = true;
+          state.gameSession.keepScoreArmed = false;
+          renderStageTaintBadge({
+            showRetry: false,
+            keepScored: true,
+            customText: `波波已保留本局星星 · 获得 ${resp.stars_awarded} 颗星`,
+          });
+          starNotice = {
+            kind: "keep_scored",
+            text: `波波已为本局保留星星资格，独立通关获得 ${resp.stars_awarded} 颗星星！`,
+          };
+        } else if (!resp.tainted_by_ai && (state.gameSession.taintedByAi || state.gameSession.jsInjected)) {
           state.gameSession.taintedByAi = false;
           state.gameSession.jsInjected = false;
           state.gameSession.taintReason = "";
+          state.gameSession.keepScoreArmed = false;
+          state.gameSession.keepScoreApplied = false;
           renderStageTaintBadge({ showRetry: false });
         }
         state.rewards.celebrate({
@@ -181,6 +210,8 @@ export function createLessonResultHandlers(ctx) {
         if (newlyVisible.length) {
           const names = newlyVisible.map((id) => outfitName(id)).join("、");
           toast(`解锁新配饰：${names}！去换装间看看吧`, 2600);
+        } else if (keptJs) {
+          toast(`太棒啦！本局星星已保留，获得 ${resp.stars_awarded} 颗星星`, 2400);
         } else if (resp.decision_status === "capped_daily") {
           toast("今天的星星罐子已经装满啦，继续开心玩吧！", 2400);
         } else if (resp.first_clear) {
@@ -214,7 +245,7 @@ export function createLessonResultHandlers(ctx) {
           wrongCount: payload.wrong_count,
           hintsUsed: payload.hints_used,
           durationSec: payload.duration_sec,
-          note: typeof data.ending === "string" && data.ending ? `结局:${data.ending}` : "",
+          note: finishNote,
           nextChoices: resp.next_choices || null,
         });
       }
@@ -223,8 +254,8 @@ export function createLessonResultHandlers(ctx) {
       if (resp.play_mode !== "demo") {
         touchCachedLessonRecord(payload.pack_id, payload.lesson_id, {
           played: true,
-          passed: !resp.tainted_by_ai && Number(resp.stars || 0) >= 1,
-          stars: !resp.tainted_by_ai ? Number(resp.stars || 0) : 0,
+          passed: (!resp.tainted_by_ai || !!resp.keep_score_applied) && Number(resp.stars || 0) >= 1,
+          stars: (!resp.tainted_by_ai || !!resp.keep_score_applied) ? Number(resp.stars || 0) : 0,
           score: payload.score,
           isResult: true,
         });
@@ -233,7 +264,8 @@ export function createLessonResultHandlers(ctx) {
       showPostClearPanel(
         resp.next_choices || null,
         resp.daily_quest || null,
-        resp.tainted_by_ai && Number(resp.stars_awarded || 0) === 0 ? null : resp.stars,
+        resp.tainted_by_ai && Number(resp.stars_awarded || 0) === 0 ? null : (resp.keep_score_applied ? resp.stars_awarded : resp.stars),
+        starNotice,
       );
       if (payload.pack_id === "hanzi-curriculum" || String(payload.lesson_id || "").startsWith("hanzi-")) {
         state.hanziIndex = null;

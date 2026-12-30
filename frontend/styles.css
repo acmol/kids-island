@@ -1125,6 +1125,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   border-color: #e45c5c;
   color: #8f1d1d;
 }
+.stage-taint-badge.keep-scored{background:#e8faef;border-color:#3cb371;color:#166534}
 .demo-try-btn {
   min-height: 48px;
   min-width: 48px;

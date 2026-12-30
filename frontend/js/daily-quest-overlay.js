@@ -30,6 +30,8 @@ const OVERLAY_CSS = `
 .pc-home-btn{border:1.5px solid #e7c282;border-radius:999px;padding:6px 12px;min-height:48px;min-width:48px;background:#fff7e2;color:#78481a;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
 .pc-close-btn{border:1.5px solid #e7c282;border-radius:50%;width:48px;height:48px;min-width:48px;min-height:48px;background:#fff9eb;color:#855220;font-family:inherit;font-size:20px;font-weight:900;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .pc-sub-note{margin:-4px 0 0;font-size:12.5px;font-weight:700;color:#8a5624;line-height:1.35}
+.pc-star-notice{margin:-2px 0 0;padding:7px 11px;border-radius:12px;font-size:12.5px;font-weight:800;line-height:1.45;border:1.5px solid #ebb859;background:#fff4d6;color:#7a4410}
+.pc-star-notice.ok{border-color:#5ec481;background:#e4f9ec;color:#166534}
 .pc-grid{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:10px;min-width:0}
 .pc-card{
   position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;
@@ -130,6 +132,24 @@ function unbindResize() {
   }
 }
 
+export function markKeepScored(bannerEl, awarded, renderBadge) {
+  const n = Math.max(1, Number(awarded) || 1);
+  if (typeof renderBadge === "function") {
+    renderBadge({ showRetry: false, keepScored: true, customText: `波波已保留本局星星 · 获得 ${n} 颗星` });
+  }
+  if (!bannerEl || bannerEl.hidden) return;
+  const sn = bannerEl.querySelector('[data-testid="post-clear-star-notice"]');
+  if (sn) {
+    sn.className = "pc-star-notice ok";
+    sn.dataset.noticeKind = "keep_scored";
+    sn.textContent = `波波已为本局保留星星，获得 ${n} 颗星星！`;
+  }
+  const pt = bannerEl.querySelector('[data-testid="post-clear-title"]');
+  if (pt) {
+    pt.textContent = n >= 3 ? "通关拿满 3 颗星！接下来玩什么？" : `通关获得 ${n} 颗星！接下来玩什么？`;
+  }
+}
+
 export function hidePostClearChoices(bannerEl) {
   unbindResize();
   if (!bannerEl) return;
@@ -140,7 +160,7 @@ export function hidePostClearChoices(bannerEl) {
 
 export function renderPostClearChoices(
   bannerEl,
-  { nextChoices = null, dailyQuest = null, stars = null } = {},
+  { nextChoices = null, dailyQuest = null, stars = null, starNotice = null } = {},
   { onSelectChoice, onGoHome, onOpenChest, onDismiss } = {},
 ) {
   ensureOverlayStyle();
@@ -162,7 +182,9 @@ export function renderPostClearChoices(
   trophy.innerHTML = ICONS.trophy;
   const titleText = stars != null && Number(stars) >= 3
     ? "通关拿满 3 颗星！接下来玩什么？"
-    : "通关啦！接下来玩什么？";
+    : (stars != null && Number(stars) > 0
+      ? `通关获得 ${Number(stars)} 颗星！接下来玩什么？`
+      : "通关啦！接下来玩什么？");
   const titleEl = el("h3", "pc-title", titleText);
   titleEl.dataset.testid = "post-clear-title";
   headLeft.append(trophy, titleEl);
@@ -212,6 +234,13 @@ export function renderPostClearChoices(
   headActions.append(homeBtn, closeBtn);
   head.append(headLeft, headActions);
   wrap.appendChild(head);
+
+  if (starNotice && starNotice.text) {
+    const sn = el("p", `pc-star-notice${starNotice.kind === "keep_scored" ? " ok" : ""}`, String(starNotice.text));
+    sn.dataset.testid = "post-clear-star-notice";
+    sn.dataset.noticeKind = String(starNotice.kind || "info");
+    wrap.appendChild(sn);
+  }
 
   const wrMsg = dailyQuest && dailyQuest.wrong_review && dailyQuest.wrong_review.message
     ? String(dailyQuest.wrong_review.message)

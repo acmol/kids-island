@@ -318,9 +318,85 @@ def compute_decay(
 
 
 # ---------- 游戏会话与污点安全阀管理 ----------
+JS_INJECT_KEEP_SCORE_HINT = (
+    "【计星安全阀提醒】本次写操作注入已默认暂停本局计星（tainted_by_ai=true）。"
+    "①若本次仅为纯样式/排版/可读性修复或未降难、未替答的无损辅助且由孩子独立答题，"
+    "请立即在当前关通关或切关前调用 keep_score_after_js_inject（传 keep_score=1..3、reason 与 JS 注入专属 ack）"
+    "恢复孩子获得星星的资格并告知用户（通关前调用可预开启保分资格，通关时自动结算；通关后切关前调用可立即补发）；"
+    "②若本次属于改题/降难/替答，严禁保分，请提前告知孩子和家长本局不计星。"
+)
+DEMO_MODE_NO_KEEP_HINT = (
+    "当前局处于 AI 演示/代玩模式（play_mode=demo），单向锁定不计星，严禁保分；"
+    "示范后请引导小朋友点「轮到我来试试！」重新独立挑战赢星星。"
+)
+
+
+def build_js_inject_keep_score_hint(sess: dict[str, Any] | None) -> dict[str, Any]:
+    """为 stage_eval / taint / lesson.completed 等响应生成统一的计星污点与保分引导字段（目标 #1035）。"""
+    if not sess:
+        return {
+            "score_tainted": False,
+            "tainted_by_ai": False,
+            "game_session_id": None,
+            "keep_score_available": False,
+            "keep_score_tool": "keep_score_after_js_inject",
+            "keep_score_hint": None,
+        }
+    tainted = bool(sess.get("tainted_by_ai"))
+    js_inj = bool(sess.get("js_injected"))
+    is_demo = sess.get("play_mode") == "demo" or sess.get("taint_reason") == "ai_demo"
+    kept = bool(sess.get("keep_score_applied"))
+    armed = bool(sess.get("keep_score_armed"))
+    sid = sess.get("session_id")
+    if is_demo:
+        return {
+            "score_tainted": True,
+            "tainted_by_ai": True,
+            "game_session_id": sid,
+            "keep_score_available": False,
+            "keep_score_tool": "keep_score_after_js_inject",
+            "keep_score_hint": DEMO_MODE_NO_KEEP_HINT,
+        }
+    if js_inj and not kept:
+        return {
+            "score_tainted": True,
+            "tainted_by_ai": True,
+            "game_session_id": sid,
+            "keep_score_available": True,
+            "keep_score_armed": armed,
+            "keep_score_tool": "keep_score_after_js_inject",
+            "keep_score_hint": (
+                "本局已预开启保分资格，待孩子独立通关将自动结算星星。"
+                if armed
+                else JS_INJECT_KEEP_SCORE_HINT
+            ),
+        }
+    return {
+        "score_tainted": tainted and not kept,
+        "tainted_by_ai": tainted,
+        "game_session_id": sid,
+        "keep_score_available": False,
+        "keep_score_tool": "keep_score_after_js_inject",
+        "keep_score_hint": None,
+    }
+
+
 def _session_dict(row: sqlite3.Row | None) -> dict[str, Any] | None:
     if row is None:
         return None
+    try:
+        ev = json.loads(row["evidence_json"] or "{}")
+    except Exception:
+        ev = {}
+    preauth = ev.get("preauth_keep_score") if isinstance(ev, dict) else None
+    keep_score_armed = bool(
+        isinstance(preauth, dict)
+        and preauth.get("ack_verified") is True
+        and int(preauth.get("armed_js_inject_count") or -1) == int(row["js_inject_count"])
+        and not bool(row["keep_score_applied"])
+        and row["play_mode"] != "demo"
+        and row["taint_reason"] != "ai_demo"
+    )
     return {
         "session_id": row["session_id"],
         "profile_id": int(row["profile_id"]),
@@ -335,6 +411,7 @@ def _session_dict(row: sqlite3.Row | None) -> dict[str, Any] | None:
         "js_injected": bool(row["js_injected"]),
         "js_inject_count": int(row["js_inject_count"]),
         "keep_score_applied": bool(row["keep_score_applied"]),
+        "keep_score_armed": keep_score_armed,
         "keep_score_stars": int(row["keep_score_stars"]),
         "started_at": row["started_at"],
         "started_ts": float(row["started_ts"]),
@@ -463,6 +540,9 @@ def mark_session_taint(
     taints = list(ev.get("taints") or [])
     taints.append({"reason": taint_reason, "detail": detail[:120], "at": now})
     ev["taints"] = taints[-10:]
+    # 安全红线：一旦发生新的写操作 JS 注入或切入 demo，立即撤销此前预开启的保分授权，防止先保后作弊
+    if is_js or next_reason == "ai_demo":
+        ev.pop("preauth_keep_score", None)
     conn.execute(
         "UPDATE game_sessions SET play_mode=?, tainted_by_ai=1, taint_reason=?, "
         "js_injected=CASE WHEN ? THEN 1 ELSE js_injected END, "
@@ -1193,11 +1273,48 @@ def keep_score_after_js_inject(
             },
         )
     if not sess["js_injected"]:
+        # 排查是否因为孩子已切入下一关导致当前活跃会话是干净新局，而上一局曾发生 JS 注入且未保分
+        recent_js = conn.execute(
+            "SELECT session_id, lesson_id, title, score, cleared, status FROM game_sessions "
+            "WHERE profile_id=? AND js_injected=1 AND keep_score_applied=0 AND play_mode!='demo' "
+            "AND status='finished' AND session_id!=? ORDER BY started_ts DESC, rowid DESC LIMIT 1",
+            (pid, sess["session_id"]),
+        ).fetchone()
+        if recent_js is not None:
+            recent_info = {
+                "session_id": recent_js["session_id"],
+                "lesson_id": recent_js["lesson_id"],
+                "title": recent_js["title"],
+                "score": recent_js["score"],
+                "cleared": bool(recent_js["cleared"]),
+                "status": recent_js["status"],
+            }
+            cur_label = sess["lesson_id"] or sess["session_id"]
+            prev_label = recent_js["title"] or recent_js["lesson_id"] or recent_js["session_id"]
+            raise HTTPException(
+                400,
+                detail={
+                    "error": "session_not_js_injected",
+                    "message": (
+                        f"当前活跃会话（{cur_label}）未发生 JS 注入，无法直接保分；"
+                        f"检测到上一局「{prev_label}」（session_id={recent_js['session_id']}）曾发生 JS 注入且尚未保分。"
+                        "正确时机应在当前关通关后、切到下一关前调用 keep_score_after_js_inject；"
+                        "若确需为上一局纯样式/无损辅助补保分，请显式传入 game_session_id 再次调用。"
+                    ),
+                    "hint": "请在当前关通关/切关前调用 keep_score_after_js_inject；若已切关，请显式传入 recent_js_injected_session.session_id 作为 game_session_id。",
+                    "session_id": sess["session_id"],
+                    "recent_js_injected_session": recent_info,
+                },
+            )
         raise HTTPException(
             400,
             detail={
                 "error": "session_not_js_injected",
-                "message": "该会话未发生 JS 注入，请勿调用 keep_score_after_js_inject（自定义游戏请用 award_stars）。",
+                "message": (
+                    "当前活跃会话未发生 JS 注入（可能本局未注入或已切入新关），请勿对干净局调用 keep_score_after_js_inject。"
+                    "正确时机：仅在当前关发生写操作 JS 注入后、孩子独立通关或切关前调用（若已切关需显式传原局 game_session_id；AI 自定义游戏请用 award_stars）。"
+                ),
+                "hint": "仅在当前关发生写操作 JS 注入且孩子独立游玩时，于通关/切关前调用 keep_score_after_js_inject；自定义游戏请用 award_stars。",
                 "session_id": sess["session_id"],
             },
         )
@@ -1277,6 +1394,66 @@ def keep_score_after_js_inject(
 
     if cfg["ai_award_paused"] or cfg["daily_ai_limit"] <= 0:
         return _reject("rejected_paused", "家长已暂停 AI 发星与保留积分")
+
+    # 5.5 通关前预开启保分资格（目标 #1035）：当会话仍在 active 且孩子尚未完成通关时，
+    # 助手做完纯样式/排版/无损辅助后可立即调用 keep_score_after_js_inject 预开启本局保分资格；
+    # 此时不提前发星（0 星），待孩子真实独立通关时按成绩、配额与冷却自动结算并标红审计，
+    # 且若中途再次发生写操作注入将自动撤销预授权，严守防刷星红线。
+    is_preclear_arm = (
+        sess["status"] == "active"
+        and not bool(sess["cleared"])
+        and int(sess["valid_questions"]) == 0
+        and body.valid_questions is None
+    )
+    if is_preclear_arm:
+        ev_raw = json.loads(sess["evidence_json"] or "{}")
+        ev_raw["preauth_keep_score"] = {
+            "keep_score": int(body.keep_score),
+            "difficulty_tier": body.difficulty_tier,
+            "domain": body.domain,
+            "skill_tag": body.skill_tag,
+            "knowledge_points": eff_kps,
+            "meta": body.meta,
+            "title": body.title or sess["title"] or "",
+            "reason": body.reason.strip(),
+            "ack_verified": True,
+            "armed_at": now,
+            "armed_js_inject_count": int(sess["js_inject_count"]),
+            "idempotency_key": idem,
+        }
+        conn.execute(
+            "UPDATE game_sessions SET evidence_json=? WHERE session_id=?",
+            (json.dumps(ev_raw, ensure_ascii=False), sess["session_id"]),
+        )
+        conn.commit()
+        arm_cmd = {
+            "op": "stage.demo_mode",
+            "enabled": False,
+            "play_mode": "normal",
+            "tainted_by_ai": True,
+            "taint_reason": sess["taint_reason"] or "sandbox_js_injected",
+            "keep_score_armed": True,
+            "session_id": sess["session_id"],
+            "label": "波波已调好画面 · 独立通关正常赢星星",
+        }
+        log.info(
+            "stars.keep_score_armed profile=%s sid=%s keep=%s inject_cnt=%s",
+            pid, sess["session_id"], body.keep_score, int(sess["js_inject_count"]),
+        )
+        return {
+            "ok": True,
+            "armed": True,
+            "decision_status": "keep_score_armed",
+            "awarded_stars": 0,
+            "requested_stars": int(body.keep_score),
+            "total_stars": int(profile["stars"]),
+            "js_injected": True,
+            "flagged_for_parent": True,
+            "game_session_id": sess["session_id"],
+            "canonical_skill_key": skill_key,
+            "message": "已为当前局开启纯样式/无损辅助保分资格！待孩子独立通关时将自动按成绩与规则发放星星（家长看板会留痕「含 JS 注入 · keep_score 保留」）。",
+            "sync_command": arm_cmd,
+        }
 
     # 客观反水局校验
     elapsed = max(0, int(round(now_ts - float(sess["started_ts"]))))
@@ -1408,6 +1585,165 @@ def keep_score_after_js_inject(
         "ai_daily_earned": ai_earned + awarded,
         "ai_daily_limit": cfg["daily_ai_limit"],
         "sync_command": sync_cmd,
+    }
+
+
+def settle_preauth_keep_score(
+    conn: sqlite3.Connection,
+    profile: sqlite3.Row,
+    sess: sqlite3.Row,
+    *,
+    earned_stars: int,
+    score: int,
+    lesson_id: str,
+    lesson_title: str,
+    domain: str,
+    is_builtin_lesson: bool,
+    outfits,
+    day: str,
+    now: str,
+    now_ts: float,
+) -> dict[str, Any] | None:
+    """孩子独立通关时自动兑现此前通关前预开启的纯样式/无损辅助保分资格（目标 #1035）。
+
+    严守防刷星红线：
+    - 仅当 ack_verified=True、非 demo 局、未重复兑现且 armed_js_inject_count == 当前 js_inject_count（期间无新注入）时生效；
+    - 仍走家长暂停开关、冷却、重复衰减、每日总限额与 AI 子限额校验，并在 star_ledger 留痕「含 JS 注入 · keep_score 保留」。
+    """
+    if sess is None or bool(sess["keep_score_applied"]):
+        return None
+    if sess["play_mode"] == "demo" or sess["taint_reason"] == "ai_demo":
+        return None
+    if not bool(sess["js_injected"]) or score < 40 or earned_stars <= 0:
+        return None
+    try:
+        ev = json.loads(sess["evidence_json"] or "{}")
+    except Exception:
+        return None
+    pre = ev.get("preauth_keep_score") if isinstance(ev, dict) else None
+    if not isinstance(pre, dict) or pre.get("ack_verified") is not True:
+        return None
+    if int(pre.get("armed_js_inject_count") or -1) != int(sess["js_inject_count"]):
+        return None
+
+    pid = int(profile["id"])
+    idem = str(pre.get("idempotency_key") or f"keep:{pid}:{sess['session_id']}")
+    prev = conn.execute(
+        "SELECT * FROM star_ledger WHERE profile_id=? AND idempotency_key=?",
+        (pid, idem),
+    ).fetchone()
+    if prev is not None:
+        return None
+
+    cfg = get_star_settings(conn, pid, now)
+    if cfg["ai_award_paused"] or cfg["daily_ai_limit"] <= 0:
+        return None
+
+    tier = str(pre.get("difficulty_tier") or "L1_intro")
+    if tier not in TIER_RULES:
+        tier = "L1_intro"
+    rule = TIER_RULES[tier]
+    eff_domain = str(pre.get("domain") or domain or "math").strip().lower() or "math"
+    eff_skill = str(pre.get("skill_tag") or lesson_id or "general_practice").strip().lower() or "general_practice"
+    eff_kps = pre.get("knowledge_points") if isinstance(pre.get("knowledge_points"), list) else [eff_skill]
+    skill_key = canonical_skill_key_for(eff_domain, eff_kps[0] if eff_kps else eff_skill, tier)
+
+    cd = _cooldowns(conn, pid, now_ts, skill_key=skill_key)
+    if cd["global_cooldown_remaining_sec"] > 0 or cd["skill_cooldown_remaining_sec"] > 0:
+        return None
+
+    req_keep = max(1, min(3, int(pre.get("keep_score") or 1)))
+    if is_builtin_lesson:
+        # 内置课程按孩子真实通关成绩与助手声明保分上限取较小值，避免 L1 默认值意外截断 2~3 星真实成绩
+        base_stars = min(req_keep, max(1, min(3, int(earned_stars))))
+    else:
+        base_stars = min(req_keep, int(rule["max_stars"]), max(1, min(3, int(earned_stars))))
+
+    decay_factor, decayed, recent_cnt, mastered = compute_decay(
+        conn,
+        pid,
+        domain=eff_domain,
+        skill_tag=eff_skill,
+        difficulty_tier=tier,
+        base_stars=base_stars,
+        today=day,
+        repeat_decay_enabled=cfg["repeat_decay_enabled"],
+        knowledge_points=eff_kps,
+    )
+    if decayed <= 0:
+        return None
+
+    tot_earned, ai_earned, _ = _today_usage_counts(conn, pid, day)
+    tot_rem = max(0, cfg["daily_total_limit"] - tot_earned)
+    ai_rem = max(0, cfg["daily_ai_limit"] - ai_earned)
+    awarded = min(decayed, tot_rem, ai_rem)
+    if awarded <= 0:
+        return None
+
+    reason_text = str(pre.get("reason") or "纯样式/无损辅助，孩子独立通关").strip()
+    new_total, new_outfits = _apply_stars_to_profile(conn, profile, awarded, outfits)
+    ev_info = {
+        "session_id": sess["session_id"],
+        "taint_reason": sess["taint_reason"],
+        "js_inject_count": int(sess["js_inject_count"]),
+        "preauth_settled": True,
+        "score": score,
+        "earned_stars": earned_stars,
+        "recent_7d_awards": recent_cnt,
+        "is_mastered": mastered,
+        "decay_factor": decay_factor,
+    }
+    lid = _insert_ledger(
+        conn,
+        pid=pid,
+        day=day,
+        now=now,
+        now_ts=now_ts,
+        source_type="js_inject_keep_score",
+        play_mode="normal",
+        tainted_by_ai=True,
+        taint_reason=sess["taint_reason"] or "sandbox_js_injected",
+        js_injected=True,
+        game_or_lesson_id=lesson_id or sess["lesson_id"] or sess["session_id"],
+        game_session_id=sess["session_id"],
+        title=str(pre.get("title") or lesson_title or lesson_id),
+        domain=eff_domain,
+        skill_tag=eff_skill,
+        difficulty_tier=tier,
+        canonical_skill_key=skill_key,
+        requested_stars=req_keep,
+        decay_factor=decay_factor,
+        awarded_stars=awarded,
+        balance_after=new_total,
+        ack_verified=True,
+        decision_status="awarded",
+        reason=f"【含 JS 注入 · keep_score 保留】{reason_text}",
+        evidence=ev_info,
+        idempotency_key=idem,
+    )
+    conn.execute(
+        "UPDATE game_sessions SET keep_score_applied=1, keep_score_stars=?, status='settled' WHERE session_id=?",
+        (awarded, sess["session_id"]),
+    )
+    conn.commit()
+    log.info(
+        "stars.preauth_keep_score_settled profile=%s sid=%s score=%s awarded=%s total=%s",
+        pid, sess["session_id"], score, awarded, new_total,
+    )
+    return {
+        "ok": True,
+        "ledger_id": lid,
+        "decision_status": "awarded_js_keep_score",
+        "awarded_stars": awarded,
+        "total_stars": new_total,
+        "new_outfits": new_outfits,
+        "daily_earned": tot_earned + awarded,
+        "daily_limit": cfg["daily_total_limit"],
+        "ai_daily_earned": ai_earned + awarded,
+        "ai_daily_limit": cfg["daily_ai_limit"],
+        "flagged_for_parent": True,
+        "keep_score_applied": True,
+        "keep_score_reason": reason_text,
     }
 
 

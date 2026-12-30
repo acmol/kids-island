@@ -1305,7 +1305,7 @@
     var parts = ['<svg viewBox="0 0 560 124" aria-hidden="true">'];
     parts.push('<polygon points="280,82 254,116 306,116" fill="#c98e46" stroke="#85561d" stroke-width="2.5"/>');
     parts.push('<rect x="218" y="114" width="124" height="8" rx="4" fill="#9c692a"/>');
-    parts.push('<g transform="rotate(' + tiltDeg + ' 280 82)">');
+    parts.push('<g data-eq-beam="1" transform="rotate(' + tiltDeg + ' 280 82)">');
     parts.push('<rect x="86" y="76" width="388" height="10" rx="5" fill="#e2aa57" stroke="#8f5b1a" stroke-width="2"/>');
     parts.push('<circle cx="280" cy="81" r="7" fill="#fff3d1" stroke="#8f5b1a" stroke-width="2.5"/>');
 
@@ -1359,6 +1359,22 @@
     var selectedVal = 1;
     var lastMsg = "任意选择“两边同时加减或等分”操作，把方程化简成 x = ? ！";
     var lastErr = false;
+    var tiltTimer = null;
+
+    function clearTiltTimer() {
+      if (tiltTimer !== null) {
+        clearTimeout(tiltTimer);
+        tiltTimer = null;
+      }
+    }
+
+    function updateBalanceTilt(tiltDeg) {
+      if (!svgWrap.isConnected) return;
+      var beam = svgWrap.querySelector('[data-eq-beam="1"]');
+      if (beam) {
+        beam.setAttribute("transform", "rotate(" + (tiltDeg || 0) + " 280 82)");
+      }
+    }
 
     function suggestNumbers(st) {
       var set = {};
@@ -1392,6 +1408,7 @@
     selectedVal = smartDefaultVal(curSt);
 
     function redrawEq(tiltDeg) {
+      clearTiltTimer();
       var solvedNow = isEquationSolved(curSt);
       activeRoundState = {
         subtype: round.subtype,
@@ -1455,7 +1472,10 @@
         Kit.sfx.soft();
         Kit.flash(res.message, true);
         redrawEq(bothSides === false ? -9 : 6);
-        Kit.later(function () { redrawEq(0); }, 420);
+        tiltTimer = Kit.later(function () {
+          tiltTimer = null;
+          updateBalanceTilt(0);
+        }, 420);
         return;
       }
       lastErr = false;
@@ -1502,6 +1522,8 @@
 
   /* ==================== 回合渲染与初始化 ==================== */
   function renderRound() {
+    Kit.clearTimers();
+    advancing = false;
     var round = cfg.rounds[roundIdx];
     if (!round) return;
     main.innerHTML = "";

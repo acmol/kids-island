@@ -365,3 +365,125 @@ def test_math_lab_g35_mobile_portrait_and_xss_security(server, browser, shots_di
         _assert_clean_logs(page, "mlg-mobile-809")
     finally:
         close_page(page)
+
+
+def test_math_lab_g35_equation_tilt_reset_preserves_dom_and_clicks(server, browser, shots_dir):
+    """目标 #1039 回归：等式天平非法操作 420ms 复平定时回调不得销毁重建按钮 DOM 或吞掉后续点击。"""
+    import time as _time
+
+    page = open_page(browser, server, 1024, 768, "mlg-tilt-race-1039")
+    try:
+        goto_ready(page, server["base_url"])
+        open_lesson(page, "mlg-g5-eq-02", '[data-testid="stage-iframe"]')
+        fr = active_frame(page, '[data-testid="math-lab-g35"]')
+        assert_layout(page, 1024, 768, "mlg-tilt-race-1039")
+
+        # 场景 1：仅触发单边失衡，天平先倾斜 (-9°) 并在 ~420ms 后自动归平 (0°)，归平过程不得销毁重建数字芯片 DOM
+        _click(fr, "mlg-eq-bad-one-side")
+        tilted = fr.evaluate(
+            """() => {
+                const g = document.querySelector('.mlg-svg-wrap svg g');
+                window.__btn3Scene1 = document.querySelector('[data-testid="mlg-eq-num-3"]');
+                return {
+                    transform: g ? g.getAttribute('transform') : null,
+                    hasBtn: !!(window.__btn3Scene1 && window.__btn3Scene1.isConnected),
+                };
+            }"""
+        )
+        assert tilted["hasBtn"] is True
+        assert tilted["transform"] and "rotate(-9" in tilted["transform"], f"单边失衡应触发天平左倾: {tilted}"
+
+        fr.wait_for_function(
+            """() => {
+                const g = document.querySelector('.mlg-svg-wrap svg g');
+                return !!(g && g.getAttribute('transform') === 'rotate(0 280 82)');
+            }""",
+            timeout=3000,
+        )
+        after_auto_reset = fr.evaluate(
+            """() => {
+                const cur = document.querySelector('[data-testid="mlg-eq-num-3"]');
+                return {
+                    stillConnected: !!(window.__btn3Scene1 && window.__btn3Scene1.isConnected),
+                    sameNode: cur === window.__btn3Scene1,
+                };
+            }"""
+        )
+        assert after_auto_reset["stillConnected"] and after_auto_reset["sameNode"], (
+            f"420ms 天平自动复平不应销毁重建数字按钮 DOM: {after_auto_reset}"
+        )
+
+        # 场景 2：420ms 窗口内执行合法操作（÷2 -> x + 3 = 7），旧复平定时器必须被取消；
+        # 跨 420ms 边界的真实按压点击按钮 5 必须生效且既有按钮 DOM 不被销毁
+        _click(fr, "mlg-reset-tool")
+        fr.locator('[data-testid="mlg-eq-expr"]').wait_for(state="visible", timeout=5000)
+
+        _click(fr, "mlg-eq-bad-one-side")
+        t_bad = _time.monotonic()
+        _click(fr, "mlg-eq-num-2")
+        _click(fr, "mlg-eq-op-div_both")
+        assert fr.locator('[data-testid="mlg-eq-expr"]').inner_text().strip() == "x + 3 = 7"
+
+        fr.evaluate(
+            """() => {
+                window.__btn3Scene2 = document.querySelector('[data-testid="mlg-eq-num-3"]');
+                window.__btn5Scene2 = document.querySelector('[data-testid="mlg-eq-num-5"]');
+            }"""
+        )
+        elapsed_ms = (_time.monotonic() - t_bad) * 1000.0
+        # 尽量在 420ms 复平边界前按下，按住跨过 420ms 后抬起，模拟真实用户点击跨越定时器窗口
+        pre_down_ms = max(0, int(350 - elapsed_ms))
+        if pre_down_ms > 0:
+            # negative-window: 定位到 420ms 旧定时器边界前，以验证边界内按压点击不被销毁或吞掉
+            page.wait_for_timeout(pre_down_ms)
+        box = fr.locator('[data-testid="mlg-eq-num-5"]').bounding_box()
+        assert box is not None
+        cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        page.mouse.move(cx, cy)
+        page.mouse.down()
+        # negative-window: 持续按压 140ms 跨越 420ms 旧定时器到期点，验证按钮 DOM 稳定且不吞点击
+        page.wait_for_timeout(140)
+        page.mouse.up()
+
+        post_click = fr.evaluate(
+            """() => {
+                const active = document.querySelector('.eq-num-chip.active');
+                return {
+                    activeText: active ? active.textContent.trim() : null,
+                };
+            }"""
+        )
+        assert post_click["activeText"] == "5", f"跨 420ms 边界点击数字 5 被吞掉: {post_click}"
+        # 再做一次不触发点击的纯观察：单边失衡 -> ÷2 -> 等待超过 420ms -> mlg-eq-num-3 节点不得被旧定时器销毁
+        _click(fr, "mlg-reset-tool")
+        fr.locator('[data-testid="mlg-eq-expr"]').wait_for(state="visible", timeout=5000)
+        _click(fr, "mlg-eq-bad-one-side")
+        _click(fr, "mlg-eq-num-2")
+        _click(fr, "mlg-eq-op-div_both")
+        assert fr.locator('[data-testid="mlg-eq-expr"]').inner_text().strip() == "x + 3 = 7"
+        fr.evaluate("() => { window.__btn3Scene3 = document.querySelector('[data-testid=\"mlg-eq-num-3\"]'); }")
+        # negative-window: 等待 520ms 覆盖完整 420ms 过期定时器窗口，验证无后台 DOM 重建
+        page.wait_for_timeout(520)
+        post_wait = fr.evaluate(
+            """() => {
+                const cur3 = document.querySelector('[data-testid="mlg-eq-num-3"]');
+                return {
+                    stillConnected: !!(window.__btn3Scene3 && window.__btn3Scene3.isConnected),
+                    sameNode: cur3 === window.__btn3Scene3,
+                };
+            }"""
+        )
+        assert post_wait["stillConnected"] and post_wait["sameNode"], (
+            f"合法操作后 420ms 残留定时器仍销毁重建了数字按钮 DOM: {post_wait}"
+        )
+
+        # 继续完成本轮化简验证交互闭环完好
+        _click(fr, "mlg-eq-num-3")
+        _click(fr, "mlg-eq-op-sub_const")
+        assert fr.locator('[data-testid="mlg-eq-expr"]').inner_text().strip() == "x = 4"
+        assert not fr.locator('[data-testid="mlg-choice-4"]').is_disabled()
+        _clear_overlays(page, fr)
+        shot(page, shots_dir, "1039_ipad_equation_tilt_stable.png")
+        _assert_clean_logs(page, "mlg-tilt-race-1039")
+    finally:
+        close_page(page)

@@ -135,18 +135,44 @@ function unbindResize() {
 export function markKeepScored(bannerEl, awarded, renderBadge) {
   const n = Math.max(1, Number(awarded) || 1);
   if (typeof renderBadge === "function") {
-    renderBadge({ showRetry: false, keepScored: true, customText: `波波已保留本局星星 · 获得 ${n} 颗星` });
+    renderBadge({ showRetry: false, keepScored: true, customText: `波波帮你留住星星啦 · 获得 ${n} 颗星` });
   }
   if (!bannerEl || bannerEl.hidden) return;
   const sn = bannerEl.querySelector('[data-testid="post-clear-star-notice"]');
   if (sn) {
     sn.className = "pc-star-notice ok";
     sn.dataset.noticeKind = "keep_scored";
-    sn.textContent = `波波已为本局保留星星，获得 ${n} 颗星星！`;
+    delete sn.dataset.rejectCode;
+    sn.textContent = `波波已经帮你留住这局星星啦，获得 ${n} 颗星星！`;
   }
   const pt = bannerEl.querySelector('[data-testid="post-clear-title"]');
   if (pt) {
     pt.textContent = n >= 3 ? "通关拿满 3 颗星！接下来玩什么？" : `通关获得 ${n} 颗星！接下来玩什么？`;
+  }
+}
+
+export function markKeepScoreRejected(bannerEl, { code = "", text = "", badge = "" } = {}, renderBadge) {
+  const msg = String(text || "这局暂时没能领到星星，点「轮到我来试试！」自己独立闯关就能赢星星哦！");
+  const bText = String(badge || "这局暂未获得星星 · 自己闯关就能赢");
+  if (typeof renderBadge === "function") {
+    renderBadge({ showRetry: true, keepScored: false, customText: bText });
+  }
+  if (!bannerEl || bannerEl.hidden) return;
+  let sn = bannerEl.querySelector('[data-testid="post-clear-star-notice"]');
+  if (!sn) {
+    const wrap = bannerEl.querySelector(".pc-wrap");
+    const head = wrap && wrap.querySelector(".pc-head");
+    if (wrap && head) {
+      sn = el("p", "pc-star-notice", msg);
+      sn.dataset.testid = "post-clear-star-notice";
+      head.insertAdjacentElement("afterend", sn);
+    }
+  }
+  if (sn) {
+    sn.className = "pc-star-notice";
+    sn.dataset.noticeKind = "keep_rejected";
+    if (code) sn.dataset.rejectCode = String(code);
+    sn.textContent = msg;
   }
 }
 
@@ -239,6 +265,7 @@ export function renderPostClearChoices(
     const sn = el("p", `pc-star-notice${starNotice.kind === "keep_scored" ? " ok" : ""}`, String(starNotice.text));
     sn.dataset.testid = "post-clear-star-notice";
     sn.dataset.noticeKind = String(starNotice.kind || "info");
+    if (starNotice.code) sn.dataset.rejectCode = String(starNotice.code);
     wrap.appendChild(sn);
   }
 

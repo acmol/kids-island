@@ -157,26 +157,105 @@ export function createLessonResultHandlers(ctx) {
       const newlyVisible = backendNew.filter((id) => !prevUnlocked.has(id) && state.outfits.some((o) => o.id === id));
       let starNotice = null;
       let finishNote = typeof data.ending === "string" && data.ending ? `结局:${data.ending}` : "";
+      const REJECT_STATUSES = new Set([
+        "rejected_cooldown",
+        "decayed_to_zero",
+        "capped_ai_daily",
+        "rejected_paused",
+        "rejected_trivial",
+      ]);
+      const fallbackRejectCopy = (rObj) => {
+        const code = String((rObj && (rObj.keep_score_rejected_code || rObj.decision_status)) || "");
+        if (code === "rejected_cooldown") {
+          return {
+            badge: "刚领过星星 · 稍等一会儿再攒",
+            text: "刚刚才领过一次星星，先歇一小会儿再闯关就能继续攒星星啦！",
+          };
+        }
+        if (code === "decayed_to_zero") {
+          return {
+            badge: "这关最近玩过好几次啦 · 换新关赢星星",
+            text: "这一关最近已经拿过好几次星星啦，换个新关卡就能继续赢新星星哦！",
+          };
+        }
+        if (code === "capped_daily") {
+          return {
+            badge: "今天的星星罐子装满啦 · 明天继续攒",
+            text: "今天的星星罐子已经装满啦，你真努力！现在可以继续开心玩，明天再来攒新星星哦！",
+          };
+        }
+        if (code === "capped_ai_daily") {
+          return {
+            badge: "今天波波留星次数用完啦 · 自己闯关照样赢",
+            text: "今天波波帮忙保留星星的额度已经用完啦，点「轮到我来试试！」自己独立闯关照样可以攒普通星星哦！",
+          };
+        }
+        if (code === "rejected_paused") {
+          return {
+            badge: "爸爸妈妈暂停了波波留星 · 自己闯关可赢星",
+            text: "爸爸妈妈暂时关闭了波波发星功能，点「轮到我来试试！」自己独立闯关就能正常赢星星哦！",
+          };
+        }
+        if (code === "rejected_trivial") {
+          return {
+            badge: "这局玩得太快啦 · 再认真玩一局赢星星",
+            text: "这局答题时间或题数还不够，慢慢认真再来一局就能拿到星星啦！",
+          };
+        }
+        return {
+          badge: "这局暂未获得星星 · 自己闯关就能赢",
+          text: "这局暂时没能领到星星，点「轮到我来试试！」自己独立闯关就能赢星星哦！",
+        };
+      };
+      const isKeepRejected = !!(
+        resp.keep_score_rejected
+        || REJECT_STATUSES.has(resp.decision_status)
+        || (resp.tainted_by_ai && resp.decision_status === "capped_daily" && Number(resp.stars_awarded || 0) === 0)
+      );
       if (resp.play_mode === "demo" || resp.decision_status === "skipped_demo_mode") {
-        renderStageTaintBadge({ showRetry: true, customText: "波波示范完成啦 · 本局不计星" });
+        renderStageTaintBadge({ showRetry: true, customText: "波波示范完成啦 · 本局不计星星" });
         toast("波波示范完成啦！点「轮到我来试试！」自己闯关赢星星吧", 2600);
-        starNotice = { kind: "demo", text: "本局为波波示范模式，不计入星星；点「轮到我来试试！」自己闯关就能赢星星啦。" };
+        starNotice = { kind: "demo", text: "这一局是波波示范，先不计星星；点「轮到我来试试！」自己闯关就能赢星星啦。" };
+      } else if (isKeepRejected && Number(resp.stars_awarded || 0) === 0) {
+        const fb = fallbackRejectCopy(resp);
+        const rejectCode = resp.keep_score_rejected_code || resp.decision_status || "keep_rejected";
+        const badgeText = resp.keep_score_rejected_badge || fb.badge;
+        const noticeText = resp.keep_score_rejected_reason || fb.text;
+        state.gameSession.keepScoreArmed = false;
+        renderStageTaintBadge({ showRetry: true, customText: badgeText });
+        toast(noticeText, 3600);
+        starNotice = { kind: "keep_rejected", code: rejectCode, text: noticeText };
+        console.info("[kids-island] lesson.result keep_score_rejected", {
+          game_session_id: resp.game_session_id || "",
+          code: rejectCode,
+        });
+        if (!finishNote) {
+          finishNote = "波波调画面后本局未计星";
+        }
       } else if (resp.tainted_by_ai && Number(resp.stars_awarded || 0) === 0) {
         if (resp.decision_status === "default_zero_js_injected") {
           renderStageTaintBadge({
             showRetry: true,
-            customText: "本局有 AI 画面/题目调整且未开启保分 · 暂未计星星（纯调画面可让波波保留星星）",
+            customText: "波波刚才帮你调了一下画面，本局先不计星星（只调画面可让波波留住星星）",
           });
-          toast("本局未开启保分暂未计星，纯调画面可让波波保留星星", 3200);
+          toast("波波刚才帮你调了一下画面，这局先不计星星，只调画面可让波波帮你留住星星哦", 3200);
           starNotice = {
             kind: "tainted_unkept",
-            text: "本局因使用了 AI 画面/题目调整且未开启保分，暂未获得星星；若只是调整画面样式，可告诉波波帮你保留本局星星，或点「轮到我来试试！」独立通关赢星星。",
+            text: "波波刚才帮你调了一下画面，本局先不计星星；如果只是调画面，告诉波波就能帮你留住这局星星，或点「轮到我来试试！」自己闯关赢星星。",
           };
+          console.info("[kids-island] lesson.result taint_unkept", {
+            game_session_id: resp.game_session_id || "",
+            decision_status: resp.decision_status,
+          });
           if (!finishNote) {
-            finishNote = `JS注入暂未计星(sid=${resp.game_session_id || ""})纯样式请保分`;
+            finishNote = "波波调了画面暂未计星";
           }
         } else {
           toast("小游戏完成啦！波波正在看看你的表现～", 1800);
+          starNotice = {
+            kind: "custom_unkept",
+            text: "这一局是波波陪你玩的特别小游戏，先不计入普通星星；波波看完你的表现会夸夸你哦！",
+          };
         }
       } else {
         const keptJs = !!(resp.keep_score_applied || resp.decision_status === "awarded_js_keep_score");
@@ -186,11 +265,11 @@ export function createLessonResultHandlers(ctx) {
           renderStageTaintBadge({
             showRetry: false,
             keepScored: true,
-            customText: `波波已保留本局星星 · 获得 ${resp.stars_awarded} 颗星`,
+            customText: `波波帮你留住星星啦 · 获得 ${resp.stars_awarded} 颗星`,
           });
           starNotice = {
             kind: "keep_scored",
-            text: `波波已为本局保留星星资格，独立通关获得 ${resp.stars_awarded} 颗星星！`,
+            text: `波波已经帮你留住这局星星啦，自己闯关获得 ${resp.stars_awarded} 颗星星！`,
           };
         } else if (!resp.tainted_by_ai && (state.gameSession.taintedByAi || state.gameSession.jsInjected)) {
           state.gameSession.taintedByAi = false;
@@ -199,6 +278,13 @@ export function createLessonResultHandlers(ctx) {
           state.gameSession.keepScoreArmed = false;
           state.gameSession.keepScoreApplied = false;
           renderStageTaintBadge({ showRetry: false });
+        }
+        if (resp.decision_status === "capped_daily" && Number(resp.stars_awarded || 0) === 0) {
+          starNotice = {
+            kind: "keep_rejected",
+            code: "capped_daily",
+            text: "今天的星星罐子已经装满啦，你真努力！现在可以继续开心玩，明天再来攒新星星哦！",
+          };
         }
         state.rewards.celebrate({
           stars: resp.stars,
@@ -211,7 +297,7 @@ export function createLessonResultHandlers(ctx) {
           const names = newlyVisible.map((id) => outfitName(id)).join("、");
           toast(`解锁新配饰：${names}！去换装间看看吧`, 2600);
         } else if (keptJs) {
-          toast(`太棒啦！本局星星已保留，获得 ${resp.stars_awarded} 颗星星`, 2400);
+          toast(`太棒啦！这局星星留住啦，获得 ${resp.stars_awarded} 颗星星`, 2400);
         } else if (resp.decision_status === "capped_daily") {
           toast("今天的星星罐子已经装满啦，继续开心玩吧！", 2400);
         } else if (resp.first_clear) {
@@ -264,7 +350,7 @@ export function createLessonResultHandlers(ctx) {
       showPostClearPanel(
         resp.next_choices || null,
         resp.daily_quest || null,
-        resp.tainted_by_ai && Number(resp.stars_awarded || 0) === 0 ? null : (resp.keep_score_applied ? resp.stars_awarded : resp.stars),
+        (isKeepRejected || (resp.tainted_by_ai && Number(resp.stars_awarded || 0) === 0)) ? null : (resp.keep_score_applied ? resp.stars_awarded : resp.stars),
         starNotice,
       );
       if (payload.pack_id === "hanzi-curriculum" || String(payload.lesson_id || "").startsWith("hanzi-")) {

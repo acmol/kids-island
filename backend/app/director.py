@@ -486,28 +486,64 @@ class DirectorEngine:
                 {"op": "stage.act", "action": "happy", "payload": {"reason": "parent_note"}},
             ]
 
-        # 黄金触发 ①：过关收尾
+        # 黄金触发 ①：过关收尾（#1040-1 / #1044：严禁在 demo 局、未保分局或保分被拒 0 星时误报「拿到 N 颗星星」）
         if signal == "lesson.completed":
             stars = int(context.get("stars") or 0)
+            stars_awarded = int(context["stars_awarded"]) if context.get("stars_awarded") is not None else stars
             total_stars = int(context.get("total_stars") or 0)
+            play_mode = str(context.get("play_mode") or "normal")
+            tainted = bool(context.get("tainted_by_ai"))
+            decision_status = str(context.get("decision_status") or "")
+            reject_reason = str(context.get("keep_score_rejected_reason") or "").strip()
+            keep_available = bool(context.get("keep_score_available"))
             nxt = self._next_lesson(lesson_id, pack_id)
             next_hint = f"想继续挑战「{nxt[1].title}」就告诉波波哦！" if nxt else "点波波可以开启下一场冒险哦！"
             note_tail = f" 爸爸妈妈还叮嘱：{parent_note}。" if parent_note else ""
-            if stars >= 3:
+
+            if play_mode == "demo" or decision_status == "skipped_demo_mode":
+                text = f"波波示范完成啦！点一下「轮到我来试试！」，{nick}自己闯关就能赢星星哦！{note_tail}"
+                mood = "gentle"
+                act_stars = 0
+            elif reject_reason and stars_awarded == 0:
+                text = f"{nick}答得真棒，顺利过关啦！{reject_reason}{note_tail}{next_hint}"
+                mood = "gentle"
+                act_stars = 0
+            elif tainted and stars_awarded == 0:
+                if keep_available:
+                    text = f"{nick}真棒，顺利过关啦！波波刚才帮你调了一下画面，这局先不计星星；如果只是调画面，告诉波波就能帮你留住星星哦！{note_tail}{next_hint}"
+                else:
+                    text = f"{nick}挑战完成啦！这局是波波陪你玩的特别关，先不计入星星，点「轮到我来试试！」就能自己赢星星哦！{note_tail}{next_hint}"
+                mood = "gentle"
+                act_stars = 0
+            elif decision_status == "capped_daily" and stars_awarded == 0:
+                text = f"{nick}真棒！今天的星星罐子已经装满啦，继续开心闯关吧！{note_tail}{next_hint}"
+                mood = "gentle"
+                act_stars = 0
+            elif decision_status == "already_best" and stars_awarded == 0 and stars > 0:
+                text = f"{nick}复习得真棒，这关已经拿满星星啦！{note_tail}{next_hint}"
+                mood = "gentle"
+                act_stars = 0
+            elif stars_awarded >= 3:
                 text = f"{nick}太厉害啦！满分拿到 3 颗大星星，现在一共有 {total_stars} 颗星！{note_tail}{next_hint}"
-            elif stars > 0:
-                text = f"{nick}真棒，拿到 {stars} 颗星星！{note_tail}{next_hint}"
+                mood = "excited"
+                act_stars = stars_awarded
+            elif stars_awarded > 0:
+                text = f"{nick}真棒，拿到 {stars_awarded} 颗星星！{note_tail}{next_hint}"
+                mood = "gentle"
+                act_stars = stars_awarded
             else:
                 text = f"{nick}已经很努力啦，波波陪你再来一次，一定能拿星星！{note_tail}"
+                mood = "gentle"
+                act_stars = 0
             return [
                 {
                     "op": "subtitle.speak",
                     "text": text[:500],
-                    "mood": "excited" if stars >= 3 else "gentle",
+                    "mood": mood,
                     "advisory": True,
                     "event_kind": "lesson_completed",
                 },
-                {"op": "stage.act", "action": "celebrate", "payload": {"stars": stars, "lesson_id": lesson_id}},
+                {"op": "stage.act", "action": "celebrate", "payload": {"stars": act_stars, "lesson_id": lesson_id}},
             ]
 
         # 黄金触发 ②a：连续答错 ≥ 2 次卡壳（严禁在用户未主动要求时自动切关或换简单题）

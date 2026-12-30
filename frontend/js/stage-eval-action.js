@@ -6,28 +6,46 @@ import { inspectReadonlyJsSnippet } from "./voice-stage-bridge.js";
 const KEEP_SCORE_HINT_TEXT =
   "【计星安全阀提醒】本次 stage_eval 写操作已默认暂停本局计星（tainted_by_ai=true）。"
   + "①若本次仅为纯样式/排版/可读性修复或未降难、未替答的无损辅助且由孩子独立答题，"
-  + "请立即在当前关通关或切关前调用 keep_score_after_js_inject（传 keep_score=1..3、reason 与 JS 注入专属 ack）"
-  + "恢复孩子获得星星的资格并告知用户（通关前调用可预开启保分资格，通关自动结星；通关后切关前调用立即补发）；"
+  + "无需等孩子开口请求，请立即在当前关通关或切关前主动调用 keep_score_after_js_inject（传 keep_score=1..3、reason 与 JS 注入专属 ack）"
+  + "恢复孩子获得星星的资格并温和告知用户（通关前调用可预开启保分资格，通关自动结星；通关后切关前调用立即补发）；"
   + "②若本次属于改题/降难/替答，严禁保分，请立即提前告知孩子和家长本局不计星。";
+
+const AUTO_PURE_STYLE_HINT_TEXT =
+  "本次仅为纯画面样式/排版调整，系统已自动预开启本局保分资格（无需孩子开口请求），"
+  + "待孩子独立通关时将按真实成绩与防刷星规则自动发放星星。";
 
 const DEMO_NO_KEEP_HINT_TEXT =
   "当前为 AI 演示/代玩模式（play_mode=demo），本局单向锁定不计星，严禁保分；示范后请引导点「轮到我来试试！」重新挑战赢星星。";
 
-const TAINT_BADGE_UNKEPT_TEXT = "波波魔法改题中 · 暂未开启保分（纯调画面可让波波保留星星）";
+const TAINT_BADGE_UNKEPT_TEXT = "波波魔法改题中 · 这局先不计星星（只调画面可让波波留住星星）";
+const TAINT_BADGE_PURE_STYLE_TEXT = "波波调好画面啦 · 独立通关正常赢星星";
 
-function buildTaintFields(state, didTaint) {
+function buildTaintFields(state, didTaint, taintResp = null) {
   const gs = (state && state.gameSession) || {};
   const isDemo = gs.playMode === "demo" || gs.taintReason === "ai_demo";
   const tainted = didTaint || !!gs.taintedByAi;
   const keepAvailable = !isDemo && didTaint;
+  const armed = !!(
+    !isDemo
+    && ((taintResp && taintResp.keep_score_armed) || gs.keepScoreArmed)
+  );
+  const autoPure = !!(
+    !isDemo
+    && ((taintResp && taintResp.auto_pure_style_keep_score) || gs.autoPureStyleKeepScore)
+  );
+  const serverHint = taintResp && typeof taintResp.keep_score_hint === "string" ? taintResp.keep_score_hint : null;
   return {
     tainted_by_ai: tainted,
     score_tainted: tainted && !gs.keepScoreApplied,
     taint_reason: gs.taintReason || (didTaint ? "sandbox_js_injected" : ""),
     game_session_id: gs.sessionId || null,
     keep_score_available: keepAvailable,
+    keep_score_armed: armed,
+    auto_pure_style_keep_score: autoPure,
     keep_score_tool: "keep_score_after_js_inject",
-    keep_score_hint: didTaint ? (isDemo ? DEMO_NO_KEEP_HINT_TEXT : KEEP_SCORE_HINT_TEXT) : null,
+    keep_score_hint: didTaint
+      ? (serverHint || (isDemo ? DEMO_NO_KEEP_HINT_TEXT : (autoPure ? AUTO_PURE_STYLE_HINT_TEXT : KEEP_SCORE_HINT_TEXT)))
+      : null,
   };
 }
 
@@ -61,10 +79,12 @@ export async function runStageEvalAction({ state, params, pendingEvalWaiters, re
   const reqId = `eval-sdk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
   let taintPromise = null;
+  let taintResp = null;
   if (!isReadonly) {
     state.gameSession.taintedByAi = true;
     state.gameSession.jsInjected = true;
     state.gameSession.keepScoreArmed = false;
+    state.gameSession.autoPureStyleKeepScore = false;
     if (state.gameSession.playMode !== "demo") {
       state.gameSession.taintReason = "sandbox_js_injected";
     }
@@ -73,9 +93,17 @@ export async function runStageEvalAction({ state, params, pendingEvalWaiters, re
       session_id: state.gameSession.sessionId || null,
       taint_reason: "sandbox_js_injected",
       detail: "stage.eval:sdk_action",
+      code,
     }).then((s) => {
+      taintResp = s || null;
       if (s && s.session && s.session.session_id) state.gameSession.sessionId = s.session.session_id;
-    }).catch(() => {});
+      if (s && s.keep_score_armed && state.gameSession.playMode !== "demo") {
+        state.gameSession.keepScoreArmed = true;
+        state.gameSession.autoPureStyleKeepScore = !!s.auto_pure_style_keep_score;
+        renderStageTaintBadge({ keepScored: true, customText: TAINT_BADGE_PURE_STYLE_TEXT });
+      }
+      return s;
+    }).catch(() => null);
   }
 
   const startedAt = Date.now();
@@ -100,7 +128,7 @@ export async function runStageEvalAction({ state, params, pendingEvalWaiters, re
         failure_reason: "eval_timeout",
         error: "eval_timeout",
         ...diag,
-        ...buildTaintFields(state, !isReadonly),
+        ...buildTaintFields(state, !isReadonly, taintResp),
       });
     }, waitMs);
     pendingEvalWaiters.set(reqId, async (ev) => {
@@ -111,6 +139,7 @@ export async function runStageEvalAction({ state, params, pendingEvalWaiters, re
         state.gameSession.taintedByAi = true;
         state.gameSession.jsInjected = true;
         state.gameSession.keepScoreArmed = false;
+        state.gameSession.autoPureStyleKeepScore = false;
         if (state.gameSession.playMode !== "demo") state.gameSession.taintReason = "sandbox_js_injected";
         renderStageTaintBadge({ customText: TAINT_BADGE_UNKEPT_TEXT });
         if (state.profile && state.api && typeof state.api.post === "function") {
@@ -119,12 +148,14 @@ export async function runStageEvalAction({ state, params, pendingEvalWaiters, re
             taint_reason: "sandbox_js_injected",
             detail: "stage.eval:readonly_dom_mutated",
           }).then((s) => {
+            taintResp = s || null;
             if (s && s.session && s.session.session_id) state.gameSession.sessionId = s.session.session_id;
-          }).catch(() => {});
+            return s;
+          }).catch(() => null);
         }
       }
       if (taintPromise) {
-        await Promise.race([taintPromise, new Promise((r) => setTimeout(r, 400))]);
+        await Promise.race([taintPromise, new Promise((r) => setTimeout(r, 1200))]);
       }
       const didTaint = !isReadonly || runtimeMutated;
       const ok = !!(ev && ev.ok);
@@ -146,7 +177,7 @@ export async function runStageEvalAction({ state, params, pendingEvalWaiters, re
         result: ev.result === undefined ? null : ev.result,
         error: errText,
         ...diag,
-        ...buildTaintFields(state, didTaint),
+        ...buildTaintFields(state, didTaint, taintResp),
       });
     });
   });

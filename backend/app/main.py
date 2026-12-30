@@ -3758,17 +3758,25 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 verdict.is_readonly,
             )
             return rec, None, sess, routing, verdict
+        is_auto_kept_for_eval = bool(
+            not verdict.is_readonly
+            and sess is not None
+            and sess.get("auto_pure_style_keep_score")
+            and sess.get("play_mode") != "demo"
+        )
         cmd: dict[str, Any] = {
             "op": "stage.eval",
             "request_id": req_id,
             "code": code,
             "readonly": verdict.is_readonly,
+            "keep_score_armed": is_auto_kept_for_eval,
+            "auto_pure_style": is_auto_kept_for_eval,
         }
         if target:
             cmd["target_client_id"] = target
         ev = app.state.hub.publish(pid, parse_command(cmd, settings.max_html_bytes), target_client_id=target)
         if not verdict.is_readonly and sess is not None:
-            is_auto_kept = bool(sess.get("auto_pure_style_keep_score")) and sess.get("play_mode") != "demo"
+            is_auto_kept = is_auto_kept_for_eval
             emit(
                 pid,
                 [{

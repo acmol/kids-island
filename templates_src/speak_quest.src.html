@@ -287,6 +287,7 @@
     if (card) card.classList.add("glow-ok");
     var bubble = Kit.$("heard-bubble");
     if (bubble && spokenText) {
+      bubble.hidden = false;
       bubble.dataset.statusMode = "result";
       bubble.innerHTML = "听到啦：<b></b> ✨";
       bubble.querySelector("b").textContent = spokenText;
@@ -311,6 +312,7 @@
     Kit.sfx.soft();
     var bubble = Kit.$("heard-bubble");
     if (bubble) {
+      bubble.hidden = false;
       bubble.dataset.statusMode = "result";
       bubble.textContent = "刚才听到：「" + spokenText + "」，再试一次～";
     }
@@ -370,34 +372,36 @@
     var orb = Kit.$("mic-btn");
     var note = Kit.$("voice-fallback");
     var bubble = Kit.$("heard-bubble");
+    var live = !!(st && (st.status === "connected" || st.status === "mic_only" || st.micActive || st.asrActive));
+    var isPolicy = !live && !!(st && st.policyBlocked);
+    var isDenied = !live && !!(st && st.status === "denied");
+    var isOff = !live && !!(st && st.enabled === false);
+    var isUnavailable = isPolicy || isDenied || isOff;
     if (orb) {
-      var live = !!(st && (st.status === "connected" || st.status === "mic_only" || st.micActive || st.asrActive));
       orb.classList.toggle("live", live);
       var lbl = orb.querySelector("span");
-      if (lbl) lbl.textContent = st && st.enabled === false ? "点此开麦" : (live ? "正在听…" : "直接说话");
+      if (lbl) lbl.textContent = isOff ? "点此开麦" : (live ? "正在听…" : "直接说话");
     }
     if (note) {
-      if (st && st.policyBlocked) {
+      if (isPolicy) {
         note.hidden = false;
-        note.textContent = "麦克风权限还没打开，可以先点下方辅助按钮继续玩～";
-      } else if (st && st.status === "denied") {
+        note.textContent = "麦克风还没打开，点下方按钮也能继续玩哦～";
+      } else if (isDenied) {
         note.hidden = false;
-        note.textContent = "需要允许麦克风权限才能说话，也可以点下方辅助按钮继续玩～";
-      } else if (st && st.enabled === false) {
+        note.textContent = "需要允许麦克风才能说话，也可以点下方按钮继续玩～";
+      } else if (isOff) {
         note.hidden = false;
-        note.textContent = "语音已关闭，点一下麦克风可重新打开，或使用下方辅助按钮～";
+        note.textContent = "语音已关闭，点麦克风重新打开，或点下方按钮继续玩～";
       } else {
         note.hidden = true;
       }
     }
     if (bubble && bubble.dataset.statusMode === "default") {
-      if (st && st.policyBlocked) {
-        bubble.textContent = "麦克风权限还没打开，点下方辅助按钮也能玩哦～";
-      } else if (st && st.status === "denied") {
-        bubble.textContent = "需要允许麦克风，也可以点下方辅助按钮继续玩～";
-      } else if (st && st.enabled === false) {
-        bubble.textContent = "语音已暂停，点麦克风重新开启，或点下方辅助按钮～";
+      if (isUnavailable) {
+        bubble.hidden = true;
+        bubble.textContent = isPolicy ? "麦克风权限还没打开" : (isDenied ? "需要允许麦克风" : "语音已暂停");
       } else {
+        bubble.hidden = false;
         bubble.textContent = "直接开口大声说，波波实时听着呢～";
       }
     }
@@ -553,7 +557,7 @@
         completeRound(cur.target + "（家长确认）", "大声念出来啦！魔法成功！");
       });
       var note = Kit.h("div", { class: "fallback-note", id: "voice-fallback", testid: "voice-fallback", hidden: true });
-      panel.append(micOrb, waveBars, bubble, Kit.h("div", { class: "sq-aux" }, [demoBtn, parentBtn]), note);
+      panel.append(micOrb, waveBars, bubble, note, Kit.h("div", { class: "sq-aux" }, [demoBtn, parentBtn]));
     } else {
       var fill = Kit.h("div", { class: "energy-fill", id: "energy-fill", testid: "energy-fill" });
       var track = Kit.h("div", { class: "energy-track" }, [fill]);
@@ -574,7 +578,7 @@
       holdBtn.addEventListener("pointercancel", stopHold);
       holdBtn.addEventListener("click", function () { applyEnergyLevel(Math.max(0.32, cur.threshold * 4)); });
       var note2 = Kit.h("div", { class: "fallback-note", id: "voice-fallback", testid: "voice-fallback", hidden: true });
-      panel.append(micOrb, waveBars, eBox, Kit.h("div", { class: "sq-aux" }, [holdBtn]), note2);
+      panel.append(micOrb, waveBars, eBox, note2, Kit.h("div", { class: "sq-aux" }, [holdBtn]));
 
       decayTimer = setInterval(function () {
         if (solved || energyPct <= 0) return;

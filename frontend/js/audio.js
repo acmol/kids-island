@@ -168,6 +168,7 @@ export class SubtitleTrack {
     onLocalSpeechLifecycle,
     onStopExternalLocalAudio,
     onMixDuckChange,
+    onStatusChange = null,
   }) {
     this.textEl = textEl;
     this.railEl = railEl;
@@ -182,6 +183,7 @@ export class SubtitleTrack {
     this.onLocalSpeechLifecycle = onLocalSpeechLifecycle || (() => {});
     this.onStopExternalLocalAudio = onStopExternalLocalAudio || (() => {});
     this.onMixDuckChange = onMixDuckChange || (() => {});
+    this.onStatusChange = typeof onStatusChange === "function" ? onStatusChange : (() => {});
 
     this.token = 0;
     this.audioEl = null;
@@ -301,6 +303,7 @@ export class SubtitleTrack {
     if (typeof badgeState === "string" && badgeState) {
       this.statusEl.dataset.audioState = badgeState;
     }
+    try { this.onStatusChange(text, typeof badgeState === "string" ? badgeState : ""); } catch (e) { /* ignore */ }
   }
 
   setSpeaking(on) {

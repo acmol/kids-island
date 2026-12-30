@@ -1,7 +1,8 @@
 /** 按需懒加载的温和护眼提醒弹窗控制器与样式（冷启动首屏 0 字节开销，#986）。 */
 
 const REST_LAYER_CSS = `
-.rest-layer{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2c3e73 0%,#5c58a0 54%,#d6909d 100%);overflow:hidden;animation:fadeIn .35s ease}
+@keyframes restFadeIn{from{opacity:0}to{opacity:1}}
+.rest-layer{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2c3e73 0%,#5c58a0 54%,#d6909d 100%);overflow:hidden;animation:restFadeIn .35s ease}
 .rest-stars{position:absolute;inset:0;background-image:radial-gradient(2px 2px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 26% 10%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 42% 22%,#ffe9a8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 64% 12%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 78% 24%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 90% 10%,#ffe9a8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 54% 8%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 8% 36%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 34% 32%,#fff 50%,transparent 51%);opacity:.85;animation:starTwinkle 4s ease-in-out infinite alternate}
 @keyframes starTwinkle{from{opacity:.55}to{opacity:1}}
 .rest-moon{position:absolute;top:9%;right:9%;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 36% 34%,#fff9d9,#ffe27a);box-shadow:0 0 0 18px rgba(255,226,122,.16),0 0 60px 18px rgba(255,226,122,.35)}
@@ -16,6 +17,7 @@ const REST_LAYER_CSS = `
 .rest-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:6px;width:100%}
 .rest-btn-home{background:linear-gradient(180deg,#fffdf8,#f2e4cc);box-shadow:0 5px 0 #cbb591;color:#6b4428}
 .rest-btn-home:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #cbb591}
+@media (max-height:700px){.rest-card{gap:5px;padding:12px 22px 16px}.rest-bobo{height:min(28dvh,190px)}}
 `;
 
 function ensureRestStyle() {

@@ -31,6 +31,10 @@ body[data-theme="night"] .cloud{opacity:.15}
 .badge{display:inline-flex;align-items:center;gap:6px;background:var(--card);border-radius:16px;padding:3px 11px;font-size:clamp(13px,1.85vh,16px);line-height:1.22;color:var(--accent-d);box-shadow:0 2px 0 var(--shadow);min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
 body[data-theme="night"] .badge{color:#ffe58a}
 .badge .dot{width:8px;height:8px;border-radius:50%;background:#ffb347;box-shadow:0 0 0 3px rgba(255,179,71,.24);flex:0 0 auto}
+.top-left{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;flex-wrap:wrap}
+.kit-read-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;border-radius:999px;padding:6px 14px;min-height:44px;min-width:44px;cursor:pointer;font-family:inherit;font-size:clamp(12px,1.7vh,14.5px);font-weight:700;color:#fff;background:linear-gradient(180deg,#ffb866,#ff8c38);box-shadow:0 3px 0 #c9661e;flex:0 0 auto;white-space:nowrap;transition:transform .08s,box-shadow .08s}
+.kit-read-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #c9661e}
+body[data-theme="night"] .kit-read-btn{background:linear-gradient(180deg,#ffd166,#f4a236);color:#3a240e;box-shadow:0 3px 0 #9f6012}
 .progress{display:flex;gap:7px;align-items:center;flex:0 0 auto}
 .progress i{width:10px;height:10px;border-radius:50%;background:rgba(191,132,66,.28);transition:all .25s}
 .progress i.done{background:var(--ok)}
@@ -99,7 +103,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 .voice-chip-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;flex:0 0 auto}
 .ki-voice-hit{outline:4px solid #ffd166!important;outline-offset:3px!important;transform:scale(.96)!important;box-shadow:0 0 0 8px rgba(255,209,102,.38)!important;transition:transform .14s ease,box-shadow .18s ease}
 
-@media (max-width:520px){.app{padding:4px 6px 4px;gap:4px}.badge{padding:2px 9px;font-size:12px;line-height:1.2}.voice-cue{min-height:26px;padding:2px 8px;font-size:11px;gap:3px}.dock{min-height:24px;gap:5px;width:100%;justify-content:center}.bobo{width:22px;height:20px}.hint{max-width:calc(100% - 28px);padding:2px 8px;font-size:11px;line-height:1.22}}
+@media (max-width:520px){.app{padding:4px 6px 4px;gap:4px}.top{flex-wrap:nowrap;gap:4px}.top-left{flex-wrap:nowrap;flex:1 1 auto;min-width:0;gap:4px}.badge{padding:2px 9px;font-size:12px;line-height:1.2}.kit-read-btn{padding:4px 9px;font-size:12px;min-height:44px;min-width:44px}.voice-cue{min-height:26px;padding:2px 8px;font-size:11px;gap:3px}.dock{min-height:24px;gap:5px;width:100%;justify-content:center}.bobo{width:22px;height:20px}.hint{max-width:calc(100% - 28px);padding:2px 8px;font-size:11px;line-height:1.22}}
 @media (max-height:420px){.hint{padding:2px 10px}.bobo{width:24px;height:22px}.voice-cue{min-height:26px;padding:2px 8px}}
 @media (prefers-reduced-motion:reduce){.cloud,.bobo{animation:none}}
 </style>
@@ -435,6 +439,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     whoosh: function () { Kit.tone(300, 0.14, 0, "sawtooth", 0.05); Kit.tone(520, 0.14, 0.05, "sawtooth", 0.04); }
   };
   window.__kitSpeech = [];
+  Kit._lastSpoken = null;
   Kit.voiceOn = true;
   Kit.voiceCallMuted = !!window.__kidsVoiceCallMuted;
   Kit.stopSpeech = function () {
@@ -452,6 +457,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var keepSubtitle = !!opts.keepSubtitle;
     var spoken = String(text);
     window.__kitSpeech.push(spoken);
+    Kit._lastSpoken = {
+      text: keepSubtitle ? "（盲听题目播报中）" : spoken.slice(0, 120),
+      lang: lang || "zh-CN",
+      keepSubtitle: keepSubtitle,
+      essentialPrompt: essentialPrompt,
+      userInitiated: userInitiated,
+      ts: Date.now()
+    };
     var bobo = document.querySelector(".bobo");
     if (bobo) { bobo.classList.add("talk"); setTimeout(function () { bobo.classList.remove("talk"); }, Math.min(2600, 500 + spoken.length * 140)); }
     if (!userInitiated && !Kit.voiceOn) return;
@@ -514,7 +527,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (!el) return;
     if (opts.text !== undefined) el.textContent = opts.text; else el.innerHTML = html;
     el.classList.add("show");
-    if (opts.speak) Kit.speak(opts.speak === true ? el.textContent : opts.speak);
+    if (opts.speak) {
+      var spOpts = {};
+      if (opts.userInitiated) spOpts.userInitiated = true;
+      if (opts.essentialPrompt) spOpts.essentialPrompt = true;
+      if (opts.keepSubtitle) spOpts.keepSubtitle = true;
+      if (opts.target) spOpts.target = opts.target;
+      Kit.speak(opts.speak === true ? el.textContent : opts.speak, opts.lang, spOpts);
+    }
   };
   Kit.flash = function (text, soft) {
     var el = Kit.$("feedback");
@@ -546,10 +566,23 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       '<div class="deco" aria-hidden="true"><span class="cloud c1"></span><span class="cloud c2"></span><div class="meadow"></div></div>');
     var app = Kit.$("app");
     app.insertAdjacentHTML("afterbegin",
-      '<div class="top"><div class="badge"><span class="dot"></span><span id="badge-text" data-testid="badge"></span></div><div class="progress" id="progress" data-testid="progress" aria-hidden="true"></div></div>');
+      '<div class="top"><div class="top-left"><div class="badge"><span class="dot"></span><span id="badge-text" data-testid="badge"></span></div><button type="button" class="kit-read-btn" id="kit-read-aloud" data-testid="kit-read-aloud" aria-label="再听一遍题目">🔊 读题</button></div><div class="progress" id="progress" data-testid="progress" aria-hidden="true"></div></div>');
     app.insertAdjacentHTML("beforeend",
-      '<div class="dock"><div class="bobo" aria-hidden="true"><i></i></div><div class="hint" id="hint" data-testid="hint" role="status"></div></div><div class="feedback" id="feedback" data-testid="feedback" role="status"></div>');
+      '<div class="dock"><div class="bobo" role="button" tabindex="0" aria-label="点波波重读题目"><i></i></div><div class="hint" id="hint" data-testid="hint" role="status"></div></div><div class="feedback" id="feedback" data-testid="feedback" role="status"></div>');
     Kit.$("badge-text").textContent = title;
+    var triggerRead = function () {
+      Kit.sfx.tap();
+      if (window.StageBridge && typeof window.StageBridge.onAct === "function") {
+        window.StageBridge.onAct("read_aloud", { userInitiated: true });
+      }
+    };
+    var readBtn = Kit.$("kit-read-aloud");
+    if (readBtn) readBtn.addEventListener("click", triggerRead);
+    var boboEl = app.querySelector(".bobo");
+    if (boboEl) {
+      boboEl.style.cursor = "pointer";
+      boboEl.addEventListener("click", triggerRead);
+    }
   };
 
   /* ---------- SVG 图形 token ---------- */
@@ -1759,6 +1792,45 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     }
   };
 
+  function fallbackReadAloud(userInit) {
+    var before = window.__kitSpeech.length;
+    var readSelectors = [
+      '[data-testid="phys-read"]',
+      '[data-testid$="-read-btn"]',
+      '[data-testid="hear"]',
+      '[data-testid="replay"]',
+      '[data-testid="hg-btn-speak"]',
+      '[data-testid="sight-orb"]'
+    ];
+    for (var i = 0; i < readSelectors.length; i++) {
+      var btn = document.querySelector(readSelectors[i]);
+      if (btn && !btn.disabled && isVisibleEl(btn)) {
+        try { btn.click(); } catch (e) { /* ignore */ }
+        if (window.__kitSpeech.length > before) return true;
+      }
+    }
+    var promptSelectors = [
+      '[data-testid="phys-prompt"]',
+      '[data-testid="prompt"]',
+      '[data-testid="dcl-prompt"]',
+      '[data-testid="geo-prompt"]',
+      '[data-testid="hg-q-prompt"]',
+      '[data-testid="bubble"]',
+      '[data-testid="hint"]'
+    ];
+    for (var j = 0; j < promptSelectors.length; j++) {
+      var node = document.querySelector(promptSelectors[j]);
+      if (node && isVisibleEl(node)) {
+        var txt = (node.textContent || "").replace(/\s+/g, " ").trim();
+        if (txt) {
+          Kit.speak(txt, "zh-CN", userInit ? { userInitiated: true } : { essentialPrompt: true });
+          return window.__kitSpeech.length > before;
+        }
+      }
+    }
+    return false;
+  }
+
   /* ---------- StageBridge ---------- */
   Kit.bridge = function (impl) {
     var B = window.StageBridge = {
@@ -1782,7 +1854,32 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           return;
         }
         if (Kit.VoiceCall._onParent(actName, data)) return;
-        try { impl.act(actName, data); } catch (e) { console.warn("[kit] act failed", actName, e && e.message); }
+        var reqId = typeof data._request_id === "string" ? data._request_id : "";
+        var beforeSpeech = window.__kitSpeech.length;
+        var actErr = null;
+        try {
+          if (typeof impl.act === "function") impl.act(actName, data);
+        } catch (e) {
+          actErr = String((e && e.message) || e);
+          console.warn("[kit] act failed", actName, actErr);
+        }
+        if (actName === "read_aloud" && window.__kitSpeech.length === beforeSpeech) {
+          fallbackReadAloud(!!data.userInitiated);
+        }
+        if (reqId) {
+          var spoke = window.__kitSpeech.length > beforeSpeech;
+          var lastSp = spoke && Kit._lastSpoken ? Kit._lastSpoken : null;
+          var ok = !actErr && (actName !== "read_aloud" || spoke);
+          Kit.emit("stage.act_result", {
+            request_id: reqId,
+            ok: ok,
+            action: actName,
+            spoke: spoke,
+            spoken_text: lastSp ? lastSp.text : "",
+            lang: lastSp ? lastSp.lang : "",
+            error: actErr || (!ok ? "no_readable_prompt" : null)
+          });
+        }
       },
       emit: Kit.emit,
       _emitted: emitted
@@ -2639,7 +2736,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     main.appendChild(board);
 
     if (!bkFused && !bkSlots[0] && !bkSlots[1]) {
-      Kit.say(r.cue, { text: r.cue });
+      Kit.say(r.cue, { text: r.cue, speak: true, essentialPrompt: true, target: r.glyph });
     }
     emitState({ recipe_index: rIdx, fused: bkFused, glyph: r.glyph });
   }
@@ -2812,7 +2909,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     main.appendChild(board);
 
     if (foundCnt === 0) {
-      Kit.say("拖动手电筒光束（或点发光的小萤火虫），找出藏在画里的魔法汉字吧！", { text: "拖动手电筒光束（或点发光的小萤火虫），找出藏在画里的魔法汉字吧！" });
+      Kit.say("拖动手电筒光束（或点发光的小萤火虫），找出藏在画里的魔法汉字吧！", { text: "拖动手电筒光束（或点发光的小萤火虫），找出藏在画里的魔法汉字吧！", speak: true, essentialPrompt: true });
     }
     emitState({ found: foundCnt, total: cfg.cards.length });
   }
@@ -3026,10 +3123,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
   function act(action, p) {
     if (!cfg || run.finished) return;
-    if (action === "replay_sound" || action === "speak") {
-      if (phase === "quiz" && cfg.questions[qi]) Kit.speak(cfg.questions[qi].say, "zh-CN", { userInitiated: true, keepSubtitle: true });
-      else if (cfg.mode === "blocks" && cfg.recipes[rIdx]) Kit.speak(cfg.recipes[rIdx].cue, "zh-CN", { userInitiated: true });
-      else if (cfg.cards[ci]) Kit.speak(cfg.cards[ci].learn_say, "zh-CN", { userInitiated: true });
+    if (action === "replay_sound" || action === "speak" || action === "read_aloud") {
+      var isReadAct = action === "read_aloud";
+      if (phase === "quiz" && cfg.questions[qi]) Kit.speak(cfg.questions[qi].say, "zh-CN", { userInitiated: !isReadAct, essentialPrompt: isReadAct, keepSubtitle: true });
+      else if (cfg.mode === "blocks" && cfg.recipes[rIdx]) Kit.speak(cfg.recipes[rIdx].cue, "zh-CN", { userInitiated: !isReadAct, essentialPrompt: isReadAct });
+      else if (cfg.mode === "flashlight") Kit.speak("拖动手电筒光束，找出藏在画里的魔法汉字吧！", "zh-CN", { userInitiated: !isReadAct, essentialPrompt: isReadAct });
+      else if (cfg.cards[ci]) Kit.speak(cfg.cards[ci].learn_say, "zh-CN", { userInitiated: !isReadAct, essentialPrompt: isReadAct });
     } else if (action === "voice_answer") {
       if (phase === "quiz" && main._handleVoicePick) main._handleVoicePick(p.text || p.answer || "");
     } else if (action === "show_hint") {

@@ -864,6 +864,9 @@ export class SupaiSdkBridge {
       voice_interact: (params) => this._runAction("click_stage_action", params),
       get_stage_actions: (params) => this._runAction("get_stage_actions", params),
       stage_command: (params) => this._runAction("stage_command", params),
+      "stage.act": (params) => this._runAction("stage.act", params),
+      stage_act: (params) => this._runAction("stage.act", params),
+      read_aloud: (params) => this._runAction("read_aloud", params),
       stage_eval: (params) => this._runAction("stage_eval", params),
       frontend_eval: (params) => this._runAction("stage_eval", params),
       remix_lesson: (params) => this._runAction("remix_lesson", params),
@@ -1244,6 +1247,45 @@ export class SupaiSdkBridge {
       return { ok: true, delivered: true, wakeAgent: wake, summary, res };
     }
     return { ok: false, delivered: false, reason: "push_failed", summary };
+  }
+
+  /** 目标 #1064 方案 A：通话开启态页面自动读题/播报优先走平台原生 reportEvent(speechIntent) 送达波波，旧 SDK/测试桩静默走 notifyAgent:false 避免污染通关通道。 */
+  async reportTemplateSpeechEvent(opts = {}) {
+    if (!this.sdk || this.state.status !== "connected") return { ok: false, delivered: false, reason: "sdk_not_connected" };
+    if (!this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1;
+      this.state.lastBlockedReason = "voice_call_off";
+      return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    }
+    const epoch = this._voiceEpoch;
+    const mod = await ensureSdkContextMod();
+    if (epoch !== this._voiceEpoch || !this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1;
+      this.state.lastBlockedReason = "voice_call_off_mid_async";
+      return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    }
+    const summary = mod ? mod.formatMajorEventSummary(opts) : String(opts.suggestedSpeech || opts.title || "").slice(0, 120);
+    const speechText = String(opts.suggestedSpeech || "").trim().slice(0, 140);
+    if (typeof this.sdk.reportEvent === "function") {
+      try {
+        const res = await this.sdk.reportEvent({
+          eventType: opts.eventKind || "template_read_aloud",
+          summary,
+          urgency: opts.isPrompt ? "normal" : "low",
+          dedupeKey: `${opts.eventKind || "tpl"}:${speechText.slice(0, 48)}`,
+          speechIntent: {
+            text: speechText,
+            mode: "optional",
+            suppressLocalSpeech: true,
+            allowInterrupt: true,
+          },
+        });
+        this.state.majorEventCount += 1;
+        this.state.lastMajorEvent = summary;
+        return { ok: true, delivered: true, channel: "reportEvent", summary, res };
+      } catch (e) { /* fallback to silent state push */ }
+    }
+    return this.notifyMajorEvent({ ...opts, wakeAgent: false });
   }
 
   syncUserAction(ev = {}, pageCtx = {}, opts = {}) {

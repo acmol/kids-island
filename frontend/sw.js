@@ -1,6 +1,6 @@
 const CACHE = "kids-island-shell-v27";
 // @tpl-cache-start
-const TEMPLATE_CACHE = "kids-island-tpl-74a116fc8f";
+const TEMPLATE_CACHE = "kids-island-tpl-783167eec8";
 // @tpl-cache-end
 
 // 仅预缓存站点最精简基础外壳（严禁在此放入课程课件、模板、音视频、大图标或玩法专用模块）
@@ -9,7 +9,7 @@ const SHELL = [
   "/index.html",
   // @hashed-shell-start
   "/dist/styles.5284de3c38.css",
-  "/dist/app.6a858a28e8.js",
+  "/dist/app.d0aec9138d.js",
   // @hashed-shell-end
   "/manifest.webmanifest",
   "/assets/companion-valley.svg",

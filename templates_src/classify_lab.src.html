@@ -259,8 +259,9 @@
     left.append(phaseEl, card, bubbleEl, cats);
     main.appendChild(Kit.h("div", { class: "lab" }, [left, buildBrain()]));
     renderBrain(false);
+    var catNames = (cfg.cats || []).map(function (c) { return c.name; }).filter(Boolean).join("还是");
     Kit.say("请你告诉它：这是哪一类？按下面的按钮喂给它", { text: "请你告诉它：这是哪一类？按下面的按钮喂给它" });
-    Kit.later(function () { Kit.speak("这是" + s.name + "，它是哪一类呢？"); }, 300);
+    Kit.later(function () { Kit.speak("这是" + s.name + "，它是" + (catNames || "哪一类") + "呢？", "zh-CN", { essentialPrompt: true }); }, 300);
   }
   function endTrain() {
     if (!cfg.test.length) return finish();
@@ -342,7 +343,8 @@
     left.append(phaseEl, card, bubbleEl, actions, fixLabel, cats);
     main.appendChild(Kit.h("div", { class: "lab" }, [left, buildBrain()]));
     renderBrain(false);
-    Kit.say("看看小 AI 说得对不对？对就按“猜对啦”，不对就告诉它真正的类别", { text: "看看小 AI 说得对不对？对就按“猜对啦”，不对就告诉它真正的类别", speak: true });
+    var testAsk = "小AI猜" + s.name + "是" + guess.cat.name + "，看看它说得对不对？对就按猜对啦，不对就告诉它真正的类别";
+    Kit.say("看看小 AI 说得对不对？对就按“猜对啦”，不对就告诉它真正的类别", { text: "看看小 AI 说得对不对？对就按“猜对啦”，不对就告诉它真正的类别", speak: testAsk, essentialPrompt: true });
   }
 
   function finish() {
@@ -376,6 +378,11 @@
     } else if (action === "highlight_feature") {
       var el = main.querySelector('.chip[data-f="' + Kit.str(p.feature, "", 24) + '"]');
       if (el) { el.classList.add("key"); Kit.later(function () { el.classList.remove("key"); }, 2500); }
+    } else if (action === "read_aloud") {
+      var sn = main.querySelector('[data-testid="sample-name"]');
+      var bb = main.querySelector('[data-testid="bubble"]');
+      var txt = (bb && bb.textContent && bb.textContent.trim()) || (sn && sn.textContent ? ("这是" + sn.textContent.trim() + "，它是哪一类呢？") : cfg.title);
+      if (txt) Kit.speak(txt, "zh-CN", { essentialPrompt: true });
     } else if (action === "celebrate") { Kit.confetti(30); Kit.flash("真棒！"); Kit.sfx.ok(); }
     else if (action === "reset") init(argsRaw || {});
   }

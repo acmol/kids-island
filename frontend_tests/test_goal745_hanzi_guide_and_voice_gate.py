@@ -240,20 +240,18 @@ def test_w01_literacy_magic_visual_guide_and_voice_call_echo_gate_full_flow(serv
         assert nav["status"] == 200
         fr = active_frame(page, '[data-testid="theater-learn"]', timeout_ms=8000)
 
-        # 1) 阶段① 活画教学：顶部引导卡 + 脉冲徽标 + 进入自动播报 + 上行麦暂停与自动恢复 + 点击「听读音」走顶层发声 + 门控暂停/恢复
+        # 1) 阶段① 活画教学：按方案 A (#1064) 通话开启态页面 0 直放本地 TTS，进关与点「听读音」转发提示给波波；关通话正常本地播报
         assert fr.locator('[data-testid="learn-guide"]').is_visible()
         assert fr.locator('[data-testid="tap-morph-badge"]').is_visible()
-        wait_eval(page, "window.__ttsAudit.speaks.some(t => t.includes('日'))", 5000)
-        assert True in page.evaluate("() => window.__sdk745.setUplinkCalls"), "进场核心读音播报期必须暂停上行麦"
-        wait_eval(page, "window.__sdk745.uplinkPaused === false", 4000)
+        wait_eval(page, "window.__kidsIsland.getState().lastForwardedSpeech && window.__kidsIsland.getState().lastForwardedSpeech.text.includes('日')", 5000)
+        assert page.evaluate("() => window.__ttsAudit.speaks.length") == 0, "通话开启态严禁页面直放本地 TTS"
         assert_layout(page, 1024, 768, "w01 活画教学横屏")
 
-        page.evaluate("() => { window.__ttsAudit.speaks.length = 0; window.__sdk745.setUplinkCalls.length = 0; }")
+        fwd_before_hear = get_state(page).get("forwardedSpeechCount", 0)
         fr.locator('[data-testid="btn-hear"]').click()
-        wait_eval(page, "window.__ttsAudit.speaks.some(t => t.includes('太阳'))", 4000)
-        assert True in page.evaluate("() => window.__sdk745.setUplinkCalls"), "点「听读音」播报期间必须暂停上行麦防回声"
-        # 播完 + 350ms 尾音窗后自动恢复上行麦
-        wait_eval(page, "window.__sdk745.uplinkPaused === false", 4000)
+        wait_eval(page, f"window.__kidsIsland.getState().forwardedSpeechCount > {fwd_before_hear}", 4000)
+        assert "太阳" in (get_state(page)["lastForwardedSpeech"] or {}).get("text", "")
+        assert page.evaluate("() => window.__ttsAudit.speaks.length") == 0
         shot(page, shots_dir, "745-01-after-learn.png")
 
         # 2) 验证 20s 催促噪声已彻底根除（不再自动循环触发，且手动触发 idle_nag 也严格 0 发声）
@@ -296,13 +294,12 @@ def test_w01_literacy_magic_visual_guide_and_voice_call_echo_gate_full_flow(serv
         assert "照亮黑夜变白天" in texts[0] and "挂起弯弯夜明灯" in texts[1]
         shot(page, shots_dir, "745-02-after-world-guide.png")
 
-        # 点击阶段②「听提示」按钮，验证顶层发声 + 上行麦门控（先等进场播报 350ms 防回声尾音释放）
-        wait_eval(page, "window.__sdk745.uplinkPaused === false", 4000)
-        page.evaluate("() => { window.__ttsAudit.speaks.length = 0; window.__sdk745.setUplinkCalls.length = 0; }")
+        # 点击阶段②「听提示」按钮：通话开启态下按方案 A 转发给波波，本地播放为 0
+        fwd_before_w = get_state(page).get("forwardedSpeechCount", 0)
         fr.locator('[data-testid="btn-world-hear"]').click()
-        wait_eval(page, "window.__ttsAudit.speaks.some(t => t.includes('照亮黑夜变白天'))", 4000)
-        assert True in page.evaluate("() => window.__sdk745.setUplinkCalls")
-        wait_eval(page, "window.__sdk745.uplinkPaused === false", 4000)
+        wait_eval(page, f"window.__kidsIsland.getState().forwardedSpeechCount > {fwd_before_w}", 4000)
+        assert "照亮黑夜变白天" in (get_state(page)["lastForwardedSpeech"] or {}).get("text", "")
+        assert page.evaluate("() => window.__ttsAudit.speaks.length") == 0
 
         # Pointer Events 真实拖拽「日」进 1 号框，然后点击放入其余 3 字
         spell_ri = fr.locator('[data-testid="spell-ri"]').bounding_box()
@@ -322,27 +319,16 @@ def test_w01_literacy_magic_visual_guide_and_voice_call_echo_gate_full_flow(serv
             fr.locator(f'[data-testid="zone-{cid}"]').click()
             page.wait_for_timeout(200)
 
-        # 4) 阶段③ 语音辨字闯关：测试 AI 正在说话时自动错峰不叠音 + 说完自动播题 + 门控防回声 + 双层零泄题 + 再播一遍
-        wait_eval(page, "window.__sdk745.uplinkPaused === false", 4000)
-        page.evaluate("() => { window.__ttsAudit.speaks.length = 0; window.__sdk745.setUplinkCalls.length = 0; }")
-        page.evaluate("() => window.__sdk745.emitVoice({ state: 'speaking', detail: 'ai_talking', active: true, muted: false, explicitOff: false })")
+        # 4) 阶段③ 语音辨字闯关：通话开启态下盲听出题转发给波波且双层零泄题（页面本地直放 0），关闭通话后自动本地播报盲听题
+        fwd_before_q = get_state(page).get("forwardedSpeechCount", 0)
         fr.locator('[data-testid="btn-go-quiz"]').click()
         fr.locator('[data-testid="blind-quiz"]').wait_for(timeout=6000)
-        page.wait_for_timeout(600)
-        # AI 说话期间不得叠音，必须进入错峰排队
-        assert page.evaluate("() => window.__ttsAudit.speaks.length") == 0, "AI 正在说话时核心读题应排队错峰，不得叠音"
-        assert get_state(page)["subtitle"]["deferredCalls"] >= 1
-
-        # AI 切回 listening：自动错峰播报盲听题 + 暂停上行麦防回声 + 底部字幕绝不泄题
-        page.evaluate("() => window.__sdk745.emitVoice({ state: 'listening', detail: 'ai_done', active: true, muted: false, explicitOff: false })")
-        wait_eval(page, "window.__ttsAudit.speaks.length >= 1", 4000)
-        assert True in page.evaluate("() => window.__sdk745.setUplinkCalls"), "盲听自动出题播报期必须暂停上行麦防回声"
-        wait_eval(page, "window.__sdk745.uplinkPaused === false", 4000)
-
-        spoken_q0 = page.evaluate("() => window.__ttsAudit.speaks[window.__ttsAudit.speaks.length - 1]")
+        wait_eval(page, f"window.__kidsIsland.getState().forwardedSpeechCount > {fwd_before_q}", 5000)
+        assert page.evaluate("() => window.__ttsAudit.speaks.length") == 0, "通话开启态盲听题目由波波播报，页面严禁直放"
+        spoken_q0 = (get_state(page)["lastForwardedSpeech"] or {}).get("text", "")
         tile_glyphs = fr.evaluate("() => Array.from(document.querySelectorAll('.qz-tile')).map(b => b.getAttribute('data-glyph'))")
         target_g = next((g for g in tile_glyphs if g and g in spoken_q0), None)
-        assert target_g is not None, f"盲听题播报内容未匹配候选字: {spoken_q0!r} vs {tile_glyphs}"
+        assert target_g is not None, f"盲听题转发内容未匹配候选字: {spoken_q0!r} vs {tile_glyphs}"
 
         # 双层零泄题严格校验：父窗口底部字幕与 iframe 非选项卡文本均严禁含目标字！
         parent_sub = page.locator('[data-testid="subtitle-text"]').inner_text()
@@ -356,12 +342,13 @@ def test_w01_literacy_magic_visual_guide_and_voice_call_echo_gate_full_flow(serv
         )
         assert target_g not in iframe_non_tile, f"盲听 iframe 非选项卡泄题({target_g}): {iframe_non_tile!r}"
 
-        # 主动点击「点我再播一遍」大喇叭按钮：必须立刻经顶层发声 + 门控防回声 + 依然零泄题！
-        page.evaluate("() => { window.__ttsAudit.speaks.length = 0; window.__sdk745.setUplinkCalls.length = 0; }")
+        # 切换到关闭通话态：主动点击「点我再播一遍」大喇叭按钮立刻经顶层本地发声 + 依然零泄题！
+        page.evaluate("() => window.__sdk745.emitVoice({ state: 'off', detail: 'user_off', active: false, muted: false, explicitOff: true })")
+        wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallActive === false", 3000)
+        page.evaluate("() => { window.__ttsAudit.speaks.length = 0; }")
         fr.locator('[data-testid="replay-voice"]').click()
         wait_eval(page, "window.__ttsAudit.speaks.length >= 1", 4000)
         assert target_g in page.evaluate("() => window.__ttsAudit.speaks[0]")
-        assert True in page.evaluate("() => window.__sdk745.setUplinkCalls")
         assert target_g not in page.locator('[data-testid="subtitle-text"]').inner_text()
         shot(page, shots_dir, "745-03-after-blind-quiz.png")
 
@@ -407,26 +394,26 @@ def test_flash_card_blind_quiz_and_replay_work_in_voice_call(server_745, browser
         assert nav["status"] == 200
         fr = active_frame(page, '[data-testid="flash-card"]', timeout_ms=8000)
 
-        # 学习阶段点击「听一听」
+        # 学习阶段点击「听一听」：通话开启态下按方案 A (#1064) 转发提示给波波，本地直放严格为 0
+        fwd_before = get_state(page).get("forwardedSpeechCount", 0)
         fr.locator('[data-testid="hear"]').click()
-        wait_eval(page, "window.__ttsAudit.speaks.length >= 1", 4000)
-        assert True in page.evaluate("() => window.__sdk745.setUplinkCalls")
-        wait_eval(page, "window.__sdk745.uplinkPaused === false", 4000)
+        wait_eval(page, f"window.__kidsIsland.getState().forwardedSpeechCount > {fwd_before}", 4000)
+        assert page.evaluate("() => window.__ttsAudit.speaks.length") == 0
 
-        # 推进到听音挑战阶段
+        # 推进到听音挑战阶段并切换关闭通话态验证本地点播与盲听零泄题
         for _ in range(12):
             if fr.locator('[data-testid="replay"]').count() > 0:
                 break
             fr.locator('[data-testid="next-card"]').click()
             page.wait_for_timeout(120)
         fr.locator('[data-testid="replay"]').wait_for(timeout=6000)
-        wait_eval(page, "window.__sdk745.uplinkPaused === false", 4000)
 
-        page.evaluate("() => { window.__ttsAudit.speaks.length = 0; window.__sdk745.setUplinkCalls.length = 0; }")
+        page.evaluate("() => window.__sdk745.emitVoice({ state: 'off', detail: 'user_off', active: false, muted: false, explicitOff: true })")
+        wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallActive === false", 3000)
+        page.evaluate("() => { window.__ttsAudit.speaks.length = 0; }")
         fr.locator('[data-testid="replay"]').click()
         wait_eval(page, "window.__ttsAudit.speaks.length >= 1", 4000)
         spoken = page.evaluate("() => window.__ttsAudit.speaks[0]")
-        assert True in page.evaluate("() => window.__sdk745.setUplinkCalls")
         # 零泄题校验
         tiles = fr.evaluate("() => Array.from(document.querySelectorAll('.tile')).map(b => b.getAttribute('data-glyph'))")
         target_g = next((g for g in tiles if g and g in spoken), None)

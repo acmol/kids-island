@@ -207,7 +207,7 @@
     main.dataset.filled = "0";
     if (cur.showGroups) showGroups(true);
     Kit.say("先从左往右<b>读一读</b>，看看谁在重复出现，也可以直接说出答案哦", { text: "先从左往右读一读，看看谁在重复出现，也可以直接说出答案哦" });
-    Kit.speak(promptEl.textContent);
+    Kit.speak(promptEl.textContent, "zh-CN", { essentialPrompt: true });
     reportPatternState();
   }
 
@@ -265,7 +265,7 @@
       main.dataset.filled = String(bump());
       if (main.dataset.filled < blankEls.length) {
         blankEls[parseInt(main.dataset.filled, 10)].classList.add("current");
-        Kit.say("对啦！继续看看下一个问号", { text: "对啦！继续看看下一个问号" });
+        Kit.say("对啦！继续看看下一个问号", { text: "对啦！继续看看下一个问号", speak: true });
         reportPatternState();
       } else {
         showGroups(true);
@@ -344,6 +344,10 @@
     } else if (action === "highlight_steps") {
       var steps = Array.isArray(p.steps) ? p.steps.map(function (v) { return parseInt(v, 10) - 1; }).filter(function (v) { return v >= 0 && v < cur.seq.length; }) : cur.seq.map(function (_, i) { return i; });
       glowCells(steps, 450);
+    } else if (action === "read_aloud") {
+      var pe = main.querySelector('[data-testid="prompt"]');
+      var pt = (pe && pe.textContent && pe.textContent.trim()) || (cur && cur.prompt) || "找一找规律，下一个应该放什么呢？";
+      Kit.speak(pt, "zh-CN", { essentialPrompt: true });
     } else if (action === "celebrate") {
       Kit.confetti(30); Kit.flash("真棒！"); Kit.sfx.ok();
     } else if (action === "reset") {

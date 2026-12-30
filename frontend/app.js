@@ -1187,6 +1187,7 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
 
 const pendingEvalWaiters = new Map();
 const pendingInteractWaiters = new Map();
+const pendingActWaiters = new Map();
 
 const TAINT_JS_TXT = "波波魔法改题中 · 这局先不计星星（只调画面可让波波留住星星）";
 
@@ -1256,7 +1257,7 @@ async function handleSupaiSdkAction(name, params = {}) {
   const { runSupaiSdkAction } = await import("./js/sdk-actions.js");
   return await runSupaiSdkAction(name, params, {
     state, dom, navigateToLesson, isVoiceCallSuppressing, applyCommand, pollStageEvents,
-    setGameSessionState, pendingEvalWaiters, pendingInteractWaiters, renderStageTaintBadge,
+    setGameSessionState, pendingEvalWaiters, pendingInteractWaiters, pendingActWaiters, renderStageTaintBadge,
     restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked: isInteractAct ? isInteractBlocked : isSdkSwitchBlocked,
   });
 }
@@ -1560,10 +1561,9 @@ function setupStageAndSubtitles() {
     onLevel: (lv) => {
       if (state.assistantStatus && lv) state.assistantStatus.setMicLevel(lv);
       if (state.stage) state.stage.act("voice.level", lv);
-      // 连续 3 帧人声触发打断本地播报
+      // 连续 3 帧人声触发打断本地播报（绝不被 uplinkPaused 锁死打断）
       const rms = lv && typeof lv.rms === "number" ? lv.rms : 0;
-      const uplinkPaused = !!(state.demoDuckingMic || (state.uplinkGate && state.uplinkGate.paused));
-      if (state.subtitle && state.subtitle.speaking && !uplinkPaused && rms >= 0.075) {
+      if (state.subtitle && state.subtitle.speaking && rms >= 0.075) {
         state.micBargeStreak += 1;
         if (state.micBargeStreak >= 3) {
           state.micBargeStreak = 0;
@@ -1575,6 +1575,9 @@ function setupStageAndSubtitles() {
     },
     onTranscript: (text, meta) => {
       if (!isVoiceCallSuppressing()) return;
+      if (state.subtitle && text && state.subtitle.speaking) {
+        state.subtitle.interruptLocalSpeech("voice_call_user_transcript", { pulseUserMs: 1200 });
+      }
       if (Date.now() < state.demoEchoGuardUntil) return;
       if (state.assistantStatus && text) {
         state.assistantStatus.setUserEcho(text, "voice_call");
@@ -1961,6 +1964,9 @@ function setupStageAndSubtitles() {
           state.assistantStatus.setAssistantEcho(clean);
         }
       } else {
+        if (state.subtitle && state.subtitle.speaking) {
+          state.subtitle.interruptLocalSpeech("sdk_user_transcript", { pulseUserMs: 1200 });
+        }
         if (Date.now() < state.demoEchoGuardUntil) {
           console.info("[kids-island][voice-demo] ignored echoed transcript during demo playback");
           return;
@@ -2274,6 +2280,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
     state.htmlSummary = null;
     state.stageActions = [];
     state.stageContext = null;
+    if (pendingActWaiters.size) { for (const fn of pendingActWaiters.values()) { try { fn({ ok: false, error: "stage_changed" }); } catch (e) {} } pendingActWaiters.clear(); }
     if (!(state.pendingSuggestedSpeechEvId && eventId && state.pendingSuggestedSpeechEvId > eventId)) state.pendingSuggestedSpeech = "";
     state.blindMode = { active: false, forbidden: [], safeText: "" };
     if (state.gameFinish) state.gameFinish.onStageReset();
@@ -2634,6 +2641,9 @@ function handleStageEvent(name, data) {
     scheduleStateReport();
   } else if (name === "stage.eval_result") {
     import("./js/voice-stage-bridge.js").then((m) => m.handleStageEvalResultEvent(data, { state, pendingEvalWaiters, renderStageTaintBadge })).catch(() => {});
+  } else if (name === "stage.act_result") {
+    const rid = data && data.request_id ? String(data.request_id) : "";
+    if (rid && pendingActWaiters.has(rid)) { const fn = pendingActWaiters.get(rid); pendingActWaiters.delete(rid); try { fn(data); } catch (e) {} }
   } else if (name === "stage.capture_result") {
     if (state.profile && data && data.request_id && data.data_url) {
       state.api.post(`/api/profiles/${state.profile.id}/frontend/screenshot`, {
@@ -2789,29 +2799,30 @@ function handleUserDemoSpeak(data) {
     ? false
     : (data && data.userInitiated !== undefined ? !!data.userInitiated : true);
   const essentialPrompt = !!(data && data.essentialPrompt);
-  // speak_quest 活跃期不打断本地 ASR
-  if (isAuto && !userInitiated && !essentialPrompt && state.voiceRouter && state.voiceRouter.active) {
-    return;
-  }
   const blindActive = !!(
     (data && data.keepSubtitle)
     || (state.blindMode && state.blindMode.active)
   );
-  // 自动播报不覆盖主字幕，仍同步 localSpeech
-  const keepSubtitle = blindActive || isAuto;
   const lang = typeof (data && data.lang) === "string" && data.lang.trim() ? data.lang.trim().slice(0, 16) : "zh-CN";
-  if (userInitiated && state._helpHintClickedAt && isVoiceCallSuppressing()) {
-    loadActMod().then((m) => m && m.handleHelpDemoSpeak(state, { text, blindActive, isVoiceActive: isVoiceCallSuppressing, recordUserAction }));
+  // 目标 #1064 方案 A：开启语音通话时严禁页面直放本地播报，统一转发给站点助手波波决定是否 [say]
+  if (isVoiceCallSuppressing()) {
+    const entry = { text, lang, blindActive, isAuto, essentialPrompt, userInitiated, lessonId: (state.currentLesson && state.currentLesson.id) || "", ts: Date.now() };
+    state.lastForwardedSpeech = entry;
+    state.forwardedSpeechCount = Number(state.forwardedSpeechCount || 0) + 1;
+    state.subtitle.state.suppressedCalls += 1;
+    state.subtitle.state.demoDecisionSeq = (state.subtitle.state.demoDecisionSeq || 0) + 1;
+    state.subtitle.state.lastDemoDecision = { allowed: false, deferred: false, routedToAgent: true, reason: "routed_to_agent", source: userInitiated ? "user_demo" : (essentialPrompt ? "essential_prompt" : "template_auto"), seq: state.subtitle.state.demoDecisionSeq, ts: entry.ts };
+    loadActMod().then((m) => m && m.forwardTemplateSpeechToAgent(state, { text, lang, blindActive, isAuto, essentialPrompt, userInitiated, isVoiceActive: isVoiceCallSuppressing, recordUserAction }));
+    return;
   }
+  // 关通话：speak_quest 活跃期不打断本地 ASR
+  if (isAuto && !userInitiated && !essentialPrompt && state.voiceRouter && state.voiceRouter.active) {
+    return;
+  }
+  const keepSubtitle = blindActive || !userInitiated;
   state.subtitle.speakUserDemo(
     { text, mood: "happy", lang },
-    {
-      lang,
-      userInitiated,
-      essentialPrompt,
-      keepSubtitle,
-      redactSpeech: blindActive,
-    }
+    { lang, userInitiated, essentialPrompt, keepSubtitle, redactSpeech: blindActive }
   );
 }
 
@@ -3834,6 +3845,8 @@ function publicState() {
     profileSwitchSeq: Number(state.profileSwitchSeq || 0),
     dailyQuestLoading: !!state.dailyQuestLoading,
     profileOpBusy: state.profileOpBusy ? { ...state.profileOpBusy } : null,
+    forwardedSpeechCount: Number(state.forwardedSpeechCount || 0),
+    lastForwardedSpeech: state.lastForwardedSpeech ? { ...state.lastForwardedSpeech } : null,
   };
 }
 

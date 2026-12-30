@@ -540,8 +540,9 @@ def test_e2e_fake_mic_normal_wav_dual_viewport_audio_arbiter(server_821, playwri
 
                 pid = get_state(page)["profileId"]
 
-                # ③ 进关有本地非 AI 播报并同步更新 localSpeech + pushState + reportLocalSpeechStart
+                # ③ 方案 A（#1064）：开启语音通话时进关 story_theater 严禁页面直放本地播报，而是转发给波波决定是否 [say]，轻音效保持可用
                 page.evaluate("() => { window.__ttsAudit821.speaks.length = 0; window.__sdk821.localSpeechStarts.length = 0; window.__sdk821.pushSnapshots.length = 0; }")
+                fwd_before = get_state(page).get("forwardedSpeechCount", 0)
                 nav = api_fetch(
                     page,
                     "POST",
@@ -555,35 +556,44 @@ def test_e2e_fake_mic_normal_wav_dual_viewport_audio_arbiter(server_821, playwri
                 )
                 assert nav["status"] == 200
                 frame = active_frame(page, '[data-testid="story-theater"]', timeout_ms=8000)
-                wait_eval(page, "window.__kidsIsland.getState().localSpeech.speaking === true", 6000)
+                wait_eval(page, f"window.__kidsIsland.getState().forwardedSpeechCount > {fwd_before}", 6000)
 
+                st_in_call = get_state(page)
+                assert page.evaluate("window.__ttsAudit821.speaks.length") == 0, "通话开启态页面严禁直放本地 TTS"
+                assert st_in_call["localSpeech"]["speaking"] is False
+                assert st_in_call["lastForwardedSpeech"] and len(st_in_call["lastForwardedSpeech"]["text"]) > 0
+                assert page.evaluate(
+                    "() => window.__sdk821.pushSnapshots.some((x) => x.po && x.po.summary && x.po.summary.includes('读题提示'))"
+                ) is True, f"{tag} 通话开启态页面播报未转发给站点助手"
+
+                # 轻音效保留校验：通话中点击仍产生轻提示音效，绝不哑巴
+                sfx_before = st_in_call["sfxPlays"]
+                page.evaluate("() => { window.__kidsIsland.sfx.play('correct'); window.__kidsIsland.sfx.play('star'); }")
+                st_sfx = get_state(page)
+                assert st_sfx["sfxPlays"] == sfx_before + 2
+                assert st_sfx["sfxMix"]["enabled"] is True
+                assert 0.2 < st_sfx["sfxMix"]["mixGain"] < 0.8
+                shot(page, shots_dir, f"821-{tag}-01-in-call-routed-no-switch.png")
+
+                # ④ 切换到关通话态：本地播报正常发声并同步 localSpeech，随后 AI/通话打断毫秒级停止，同刻发声源 <= 1
+                page.evaluate("window.__sdk821.emitVoice({ state: 'off', detail: 'user_off', active: false, muted: false, explicitOff: true })")
+                wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallActive === false", 3000)
+                frame.locator('[data-testid="read"]').click()
+                wait_eval(page, "window.__kidsIsland.getState().localSpeech.speaking === true", 4000)
                 st_speaking = get_state(page)
-                assert st_speaking["localSpeech"]["speaking"] is True
-                assert len(st_speaking["localSpeech"]["currentText"]) > 0
                 assert st_speaking["audioArbiter"]["activeChannel"] == "local"
                 assert st_speaking["audioArbiter"]["activeSpeakerCount"] == 1
-                assert len(page.evaluate("window.__sdk821.localSpeechStarts")) >= 1
-                assert page.evaluate(
-                    "() => window.__sdk821.pushSnapshots.some((x) => x.snap && x.snap.localSpeech && x.snap.localSpeech.speaking === true)"
-                ) is True, f"{tag} SDK pushState 未同步 localSpeech.speaking=true"
-
-                # 同步校验后端 /api/profiles/{pid}/frontend/state 已保存 localSpeech
+                wait_eval(
+                    page,
+                    f"fetch('/api/profiles/{pid}/frontend/state').then(r => r.json()).then(d => !!(d && d.state && d.state.localSpeech && d.state.localSpeech.speaking))",
+                    3000,
+                )
                 fe_state = api_fetch(page, "GET", f"/api/profiles/{pid}/frontend/state")
                 assert fe_state["status"] == 200
                 active_fe = fe_state["data"].get("state") or {}
                 assert "localSpeech" in active_fe, f"后端 frontend/state 缺少 localSpeech: {fe_state['data']}"
                 assert active_fe["localSpeech"].get("speaking") is True
 
-                # 轻音效保留校验：通话中点击仍产生轻提示音效，绝不哑巴
-                sfx_before = st_speaking["sfxPlays"]
-                page.evaluate("() => { window.__kidsIsland.sfx.play('correct'); window.__kidsIsland.sfx.play('star'); }")
-                st_sfx = get_state(page)
-                assert st_sfx["sfxPlays"] == sfx_before + 2
-                assert st_sfx["sfxMix"]["enabled"] is True
-                assert 0.2 < st_sfx["sfxMix"]["mixGain"] < 0.8
-                shot(page, shots_dir, f"821-{tag}-01-local-speaking-no-switch.png")
-
-                # ④ 模拟 AI 开始说话（SDK speaking）：本地播报毫秒级打断停止，同刻发声源 <= 1
                 cancels_before = page.evaluate("window.__ttsAudit821.cancels")
                 page.evaluate("window.__sdk821.emitVoice({ state: 'speaking', detail: 'bobo_speaking', active: true, muted: false, explicitOff: false })")
                 wait_eval(page, "window.__kidsIsland.getState().localSpeech.speaking === false", 2000)
@@ -595,7 +605,6 @@ def test_e2e_fake_mic_normal_wav_dual_viewport_audio_arbiter(server_821, playwri
                 assert page.evaluate("window.__ttsAudit821.cancels") > cancels_before
                 assert len(st_ai["localSpeech"]["lastSpokenText"]) > 0
                 assert st_ai["localSpeech"]["endedAt"] is not None
-                assert len(page.evaluate("window.__sdk821.localSpeechEnds")) >= 1
                 shot(page, shots_dir, f"821-{tag}-02-ai-interrupt-zero-overlap.png")
 
                 # AI 说话期间下发新的自动导语：必须让路不叠音
@@ -609,12 +618,11 @@ def test_e2e_fake_mic_normal_wav_dual_viewport_audio_arbiter(server_821, playwri
                 page.wait_for_timeout(300)
                 assert page.evaluate("window.__ttsAudit821.speaks.length") == speaks_before_yield
 
-                # ⑤ AI 说完回到 listening -> 点击「听故事」本地播报 -> 模拟用户开口打断（onLocalSpeechInterrupt）瞬间停止且上行监听可靠恢复
-                page.evaluate("window.__sdk821.emitVoice({ state: 'listening', detail: 'ai_done', active: true, muted: false, explicitOff: false })")
-                wait_eval(page, "window.__kidsIsland.getState().subtitle.assistantSpeaking === false", 2000)
+                # ⑤ 关通话本地播报 -> 模拟用户开口打断（onLocalSpeechInterrupt）瞬间停止且上行监听可靠恢复
+                page.evaluate("window.__sdk821.emitVoice({ state: 'off', detail: 'user_off', active: false, muted: false, explicitOff: true })")
+                wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallActive === false", 3000)
                 frame.locator('[data-testid="read"]').click()
                 wait_eval(page, "window.__kidsIsland.getState().localSpeech.speaking === true", 3000)
-                assert get_state(page)["uplinkGate"]["paused"] is True
 
                 page.evaluate("window.__sdk821.emitInterrupt({ reason: 'user_voice_wav_barge_in' })")
                 wait_eval(page, "window.__kidsIsland.getState().localSpeech.speaking === false", 2000)
@@ -624,7 +632,7 @@ def test_e2e_fake_mic_normal_wav_dual_viewport_audio_arbiter(server_821, playwri
                 # ⑥ 看门狗自愈实测：用户说完回到空闲态，模拟 speechSynthesis 挂死不回调 onend，看门狗自动解锁并恢复收音
                 page.evaluate(
                     """() => {
-                      window.__sdk821.emitVoice({ state: "listening", detail: "user_done", active: true, muted: false, explicitOff: false, userSpeaking: false });
+                      window.__sdk821.emitVoice({ state: "off", detail: "user_done", active: false, muted: false, explicitOff: true, userSpeaking: false });
                       window.__ttsAudit821.stuckMode = true;
                       window.__kidsIsland.subtitle.speak({ text: "看门狗防卡死测试播报", watchdogMs: 220 });
                     }"""

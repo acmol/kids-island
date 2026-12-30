@@ -327,6 +327,8 @@
     main.appendChild(board);
 
     Kit.say("点一点大汉字或词语听读音，看完就可以进入" + (cfg.play_tier === "upper" ? "进阶辨析闯关" : "趣味识字闯关") + "啦！", { text: "点一点大汉字或词语听读音，看完就能闯关赢星星！" });
+    var learnSpeech = e.char + "，" + ((e.words && e.words[0]) || e.char) + "！" + (e.sentence || "");
+    Kit.later(function () { Kit.speak(learnSpeech, "zh-CN", { essentialPrompt: true, target: e.char }); }, 260);
     emitState({ current_char: e.char });
   }
 
@@ -465,7 +467,8 @@
       Kit.say("竖起小耳朵听读音，点出对应的汉字卡片吧！", { text: "竖起小耳朵听读音，点出对应的汉字卡片吧！" });
       Kit.later(function () { Kit.speak(q.say, "zh-CN", { essentialPrompt: true, keepSubtitle: true, target: q.target_char }); }, 320);
     } else {
-      Kit.say(q.badge + "：仔细看题，选出最准确的一项吧！", { text: q.badge + "：仔细看题，选出最准确的一项吧！" });
+      var qTxt = q.prompt || (q.badge + "：仔细看题，选出最准确的一项吧！");
+      Kit.say(qTxt, { text: qTxt, speak: true, essentialPrompt: true });
     }
     emitState({ round_type: q.type, blind_mode: isBlind, option_count: (q.options || []).length });
   }
@@ -536,6 +539,19 @@
         main.querySelectorAll(".hg-opt").forEach(function (el) {
           el.classList.toggle("pulse", el.getAttribute("data-correct") === "1");
         });
+      }
+    } else if (action === "read_aloud") {
+      if (phase === "quiz" && cfg.rounds[qi]) {
+        var qr = cfg.rounds[qi];
+        if (qr.type === "blind_listen") {
+          Kit.speak(qr.say || qr.target_char, "zh-CN", { essentialPrompt: true, keepSubtitle: true, target: qr.target_char });
+        } else {
+          var qRead = qr.prompt || qr.say || qr.target_char;
+          if (qRead) Kit.speak(qRead, "zh-CN", { essentialPrompt: true, target: qr.target_char });
+        }
+      } else if (cfg.entries[ci]) {
+        var ce = cfg.entries[ci];
+        Kit.speak(ce.char + "，" + ((ce.words && ce.words[0]) || ce.char) + "！" + (ce.sentence || ""), "zh-CN", { essentialPrompt: true, target: ce.char });
       }
     } else if (action === "reset") {
       init(argsRaw || {});

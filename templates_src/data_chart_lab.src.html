@@ -1749,8 +1749,9 @@
       step: roundIdx + 1,
       total_steps: cfg.rounds.length
     });
-    if (roundIdx === 0 && cfg.intro) {
-      Kit.speak(cfg.intro, "zh-CN");
+    var qText = (r && r.prompt) || cfg.intro;
+    if (qText) {
+      Kit.speak(qText, "zh-CN", { essentialPrompt: true });
     }
   }
 
@@ -1845,8 +1846,13 @@
       var primary = main.querySelector(".dcl-actions .dbtn:not(:disabled), .dcl-choice:not(:disabled)");
       if (primary) { primary.classList.add("glow"); Kit.hop(primary); }
     } else if (action === "read_aloud") {
-      var rb = main.querySelector('[data-testid="dcl-read-btn"]');
-      if (rb) rb.click();
+      var curR = cfg.rounds[roundIdx] || {};
+      var qTxt = curR.prompt || cfg.intro;
+      if (qTxt) Kit.speak(qTxt, "zh-CN", { essentialPrompt: true });
+      else {
+        var rb = main.querySelector('[data-testid="dcl-read-btn"]');
+        if (rb) rb.click();
+      }
     } else if (action === "ai_comment" && p && p.text) {
       var txt = String(p.text).slice(0, 120);
       Kit.say(txt, { text: txt, speak: true });

@@ -1214,7 +1214,7 @@
     else renderExpositoryLab(round, board);
 
     Kit.progress(cfg.rounds.length, roundIdx);
-    Kit.say(round.prompt || modeDef.intro, { text: round.prompt || modeDef.intro, speak: true });
+    Kit.say(round.prompt || modeDef.intro, { text: round.prompt || modeDef.intro, speak: true, essentialPrompt: true });
     reportProgress({ note: "round_" + (roundIdx + 1) });
   }
 
@@ -1296,8 +1296,13 @@
       var primary = main.querySelector(".rd-tray .rbtn:not(:disabled), .rd-sent:not(:disabled), .rd-opt:not(:disabled)");
       if (primary) { primary.classList.add("glow"); Kit.hop(primary); }
     } else if (action === "read_aloud") {
-      var rb = main.querySelector('[data-testid="rd-read-btn"]');
-      if (rb) rb.click();
+      var curR = cfg.rounds[roundIdx] || {};
+      var rdTxt = curR.prompt || modeDef.intro;
+      if (rdTxt) Kit.speak(rdTxt, "zh-CN", { essentialPrompt: true });
+      else {
+        var rb = main.querySelector('[data-testid="rd-read-btn"]');
+        if (rb) rb.click();
+      }
     } else if (action === "ai_comment" && p && p.text) {
       var txt = String(p.text).slice(0, 120);
       Kit.say(txt, { text: txt, speak: true });

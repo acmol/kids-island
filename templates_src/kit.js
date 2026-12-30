@@ -100,6 +100,7 @@
     whoosh: function () { Kit.tone(300, 0.14, 0, "sawtooth", 0.05); Kit.tone(520, 0.14, 0.05, "sawtooth", 0.04); }
   };
   window.__kitSpeech = [];
+  Kit._lastSpoken = null;
   Kit.voiceOn = true;
   Kit.voiceCallMuted = !!window.__kidsVoiceCallMuted;
   Kit.stopSpeech = function () {
@@ -117,6 +118,14 @@
     var keepSubtitle = !!opts.keepSubtitle;
     var spoken = String(text);
     window.__kitSpeech.push(spoken);
+    Kit._lastSpoken = {
+      text: keepSubtitle ? "（盲听题目播报中）" : spoken.slice(0, 120),
+      lang: lang || "zh-CN",
+      keepSubtitle: keepSubtitle,
+      essentialPrompt: essentialPrompt,
+      userInitiated: userInitiated,
+      ts: Date.now()
+    };
     var bobo = document.querySelector(".bobo");
     if (bobo) { bobo.classList.add("talk"); setTimeout(function () { bobo.classList.remove("talk"); }, Math.min(2600, 500 + spoken.length * 140)); }
     if (!userInitiated && !Kit.voiceOn) return;
@@ -179,7 +188,14 @@
     if (!el) return;
     if (opts.text !== undefined) el.textContent = opts.text; else el.innerHTML = html;
     el.classList.add("show");
-    if (opts.speak) Kit.speak(opts.speak === true ? el.textContent : opts.speak);
+    if (opts.speak) {
+      var spOpts = {};
+      if (opts.userInitiated) spOpts.userInitiated = true;
+      if (opts.essentialPrompt) spOpts.essentialPrompt = true;
+      if (opts.keepSubtitle) spOpts.keepSubtitle = true;
+      if (opts.target) spOpts.target = opts.target;
+      Kit.speak(opts.speak === true ? el.textContent : opts.speak, opts.lang, spOpts);
+    }
   };
   Kit.flash = function (text, soft) {
     var el = Kit.$("feedback");
@@ -211,10 +227,23 @@
       '<div class="deco" aria-hidden="true"><span class="cloud c1"></span><span class="cloud c2"></span><div class="meadow"></div></div>');
     var app = Kit.$("app");
     app.insertAdjacentHTML("afterbegin",
-      '<div class="top"><div class="badge"><span class="dot"></span><span id="badge-text" data-testid="badge"></span></div><div class="progress" id="progress" data-testid="progress" aria-hidden="true"></div></div>');
+      '<div class="top"><div class="top-left"><div class="badge"><span class="dot"></span><span id="badge-text" data-testid="badge"></span></div><button type="button" class="kit-read-btn" id="kit-read-aloud" data-testid="kit-read-aloud" aria-label="再听一遍题目">🔊 读题</button></div><div class="progress" id="progress" data-testid="progress" aria-hidden="true"></div></div>');
     app.insertAdjacentHTML("beforeend",
-      '<div class="dock"><div class="bobo" aria-hidden="true"><i></i></div><div class="hint" id="hint" data-testid="hint" role="status"></div></div><div class="feedback" id="feedback" data-testid="feedback" role="status"></div>');
+      '<div class="dock"><div class="bobo" role="button" tabindex="0" aria-label="点波波重读题目"><i></i></div><div class="hint" id="hint" data-testid="hint" role="status"></div></div><div class="feedback" id="feedback" data-testid="feedback" role="status"></div>');
     Kit.$("badge-text").textContent = title;
+    var triggerRead = function () {
+      Kit.sfx.tap();
+      if (window.StageBridge && typeof window.StageBridge.onAct === "function") {
+        window.StageBridge.onAct("read_aloud", { userInitiated: true });
+      }
+    };
+    var readBtn = Kit.$("kit-read-aloud");
+    if (readBtn) readBtn.addEventListener("click", triggerRead);
+    var boboEl = app.querySelector(".bobo");
+    if (boboEl) {
+      boboEl.style.cursor = "pointer";
+      boboEl.addEventListener("click", triggerRead);
+    }
   };
 
   /* ---------- SVG 图形 token ---------- */
@@ -1424,6 +1453,45 @@
     }
   };
 
+  function fallbackReadAloud(userInit) {
+    var before = window.__kitSpeech.length;
+    var readSelectors = [
+      '[data-testid="phys-read"]',
+      '[data-testid$="-read-btn"]',
+      '[data-testid="hear"]',
+      '[data-testid="replay"]',
+      '[data-testid="hg-btn-speak"]',
+      '[data-testid="sight-orb"]'
+    ];
+    for (var i = 0; i < readSelectors.length; i++) {
+      var btn = document.querySelector(readSelectors[i]);
+      if (btn && !btn.disabled && isVisibleEl(btn)) {
+        try { btn.click(); } catch (e) { /* ignore */ }
+        if (window.__kitSpeech.length > before) return true;
+      }
+    }
+    var promptSelectors = [
+      '[data-testid="phys-prompt"]',
+      '[data-testid="prompt"]',
+      '[data-testid="dcl-prompt"]',
+      '[data-testid="geo-prompt"]',
+      '[data-testid="hg-q-prompt"]',
+      '[data-testid="bubble"]',
+      '[data-testid="hint"]'
+    ];
+    for (var j = 0; j < promptSelectors.length; j++) {
+      var node = document.querySelector(promptSelectors[j]);
+      if (node && isVisibleEl(node)) {
+        var txt = (node.textContent || "").replace(/\s+/g, " ").trim();
+        if (txt) {
+          Kit.speak(txt, "zh-CN", userInit ? { userInitiated: true } : { essentialPrompt: true });
+          return window.__kitSpeech.length > before;
+        }
+      }
+    }
+    return false;
+  }
+
   /* ---------- StageBridge ---------- */
   Kit.bridge = function (impl) {
     var B = window.StageBridge = {
@@ -1447,7 +1515,32 @@
           return;
         }
         if (Kit.VoiceCall._onParent(actName, data)) return;
-        try { impl.act(actName, data); } catch (e) { console.warn("[kit] act failed", actName, e && e.message); }
+        var reqId = typeof data._request_id === "string" ? data._request_id : "";
+        var beforeSpeech = window.__kitSpeech.length;
+        var actErr = null;
+        try {
+          if (typeof impl.act === "function") impl.act(actName, data);
+        } catch (e) {
+          actErr = String((e && e.message) || e);
+          console.warn("[kit] act failed", actName, actErr);
+        }
+        if (actName === "read_aloud" && window.__kitSpeech.length === beforeSpeech) {
+          fallbackReadAloud(!!data.userInitiated);
+        }
+        if (reqId) {
+          var spoke = window.__kitSpeech.length > beforeSpeech;
+          var lastSp = spoke && Kit._lastSpoken ? Kit._lastSpoken : null;
+          var ok = !actErr && (actName !== "read_aloud" || spoke);
+          Kit.emit("stage.act_result", {
+            request_id: reqId,
+            ok: ok,
+            action: actName,
+            spoke: spoke,
+            spoken_text: lastSp ? lastSp.text : "",
+            lang: lastSp ? lastSp.lang : "",
+            error: actErr || (!ok ? "no_readable_prompt" : null)
+          });
+        }
       },
       emit: Kit.emit,
       _emitted: emitted

@@ -605,7 +605,7 @@
           run.touch();
           if (it.classList.contains("lit")) { Kit.sfx.tap(); Kit.hop(it); return; }
           lit += 1; lightItem(it, lit); updateCounter(); Kit.speak(cnNum(lit));
-          if (lit === n) Kit.say("数到最后一个啦！一共是几个呢？选一选吧", { text: "数到最后一个啦！一共是几个呢？选一选吧" });
+          if (lit === n) Kit.say("数到最后一个啦！一共是几个呢？选一选吧", { text: "数到最后一个啦！一共是几个呢？选一选吧", speak: true });
         });
         field.appendChild(it);
       })(i);
@@ -626,7 +626,7 @@
     main.append(p, field, counter, choices);
     updateCounter();
     Kit.say("先把它们<b>一个一个点亮</b>，边点边数吧", { text: "先把它们一个一个点亮，边点边数吧" });
-    Kit.speak(p.textContent);
+    Kit.speak(p.textContent, "zh-CN", { essentialPrompt: true });
   }
 
   /* ==================== 2. 既有题型：bond ==================== */
@@ -690,7 +690,7 @@
     main.append(prompt, row, eq, basket, okBtn);
     refresh();
     Kit.say("点一点篮子里的东西放进盘子，<b>凑够 " + r.total + " 个</b>再按“凑好啦”", { text: "点一点篮子里的东西放进盘子，凑够 " + r.total + " 个再按“凑好啦”" });
-    Kit.speak(prompt.textContent);
+    Kit.speak(prompt.textContent, "zh-CN", { essentialPrompt: true });
   }
 
   /* ==================== 3. 新题型：add（加法动画 + 凑十法） ==================== */
@@ -716,7 +716,7 @@
         run.touch();
         if (it.classList.contains("lit")) { Kit.sfx.tap(); Kit.hop(it); return; }
         lit += 1; lightItem(it, lit); updateCounter(); Kit.speak(cnNum(lit));
-        if (lit === r.ans) Kit.say("一共数到了 " + r.ans + "！快选出正确的答案吧", { text: "一共数到了 " + r.ans + "！快选出正确的答案吧" });
+        if (lit === r.ans) Kit.say("一共数到了 " + r.ans + "！快选出正确的答案吧", { text: "一共数到了 " + r.ans + "！快选出正确的答案吧", speak: true });
       });
     }
     for (var i = 0; i < r.a; i++) {
@@ -820,7 +820,7 @@
     Kit.say(r.makeTen ? "可以点「<b>凑十看看</b>」，或者一个个点亮数出总数哦" : "可以点「<b>合在一起</b>」，也可以逐个点亮数一数", {
       text: r.makeTen ? "可以点「凑十看看」，或者一个个点亮数出总数哦" : "可以点「合在一起」，也可以逐个点亮数一数"
     });
-    Kit.speak(p.textContent);
+    Kit.speak(p.textContent, "zh-CN", { essentialPrompt: true });
   }
 
   /* ==================== 4. 新题型：sub（减法动画 + 退位十框） ==================== */
@@ -859,7 +859,7 @@
             run.touch();
             if (node.classList.contains("lit")) { Kit.sfx.tap(); Kit.hop(node); return; }
             lit += 1; lightItem(node, lit); updateCounter("还剩数到 "); Kit.speak(cnNum(lit));
-            if (lit === r.ans) Kit.say("剩下的都数完啦！还剩 " + r.ans + " 个，选出答案吧", { text: "剩下的都数完啦！还剩 " + r.ans + " 个，选出答案吧" });
+            if (lit === r.ans) Kit.say("剩下的都数完啦！还剩 " + r.ans + " 个，选出答案吧", { text: "剩下的都数完啦！还剩 " + r.ans + " 个，选出答案吧", speak: true });
           });
         })(it);
         remainItems.push(it);
@@ -927,7 +927,7 @@
     main.append(p, opsBar, arena, choices);
     updateCounter("还剩数到 ");
     Kit.say("看它们飞走 " + r.take + " 个后，<b>点一点剩下的数一数</b>吧", { text: "看它们飞走 " + r.take + " 个后，点一点剩下的数一数吧" });
-    Kit.speak(p.textContent);
+    Kit.speak(p.textContent, "zh-CN", { essentialPrompt: true });
     runSubAnim(false);
   }
 
@@ -1032,7 +1032,7 @@
     Kit.say("点一点每一" + unitWord + "，<b>" + r.perGroup + " 个 " + r.perGroup + " 个跳着数</b>吧", {
       text: "点一点每一" + unitWord + "，" + r.perGroup + " 个 " + r.perGroup + " 个跳着数吧"
     });
-    Kit.speak(p.textContent);
+    Kit.speak(p.textContent, "zh-CN", { essentialPrompt: true });
   }
 
   /* ==================== 6. 新题型：div（除法平均分装动画） ==================== */
@@ -1101,7 +1101,7 @@
               lit += 1; lightItem(di, lit); updateDivCounter(bi, lit); Kit.speak(cnNum(lit));
               if (lit === r.ans) {
                 baskets[bi].classList.add("highlight");
-                Kit.say("每篮都正好有 " + r.ans + " 个！快选出答案吧", { text: "每篮都正好有 " + r.ans + " 个！快选出答案吧" });
+                Kit.say("每篮都正好有 " + r.ans + " 个！快选出答案吧", { text: "每篮都正好有 " + r.ans + " 个！快选出答案吧", speak: true });
               }
             });
             baskets[bi].appendChild(di);
@@ -1157,7 +1157,7 @@
     var p = Kit.h("div", { class: "prompt", testid: "prompt", text: r.prompt || (r.total + " 个平均分给 " + r.groups + " 个篮子，每篮有几个？") });
     main.append(p, opsBar, arena, choices);
     Kit.say("看它们<b>一个一个轮流分进篮子</b>，再点一点数出每篮几个吧", { text: "看它们一个一个轮流分进篮子，再点一点数出每篮几个吧" });
-    Kit.speak(p.textContent);
+    Kit.speak(p.textContent, "zh-CN", { essentialPrompt: true });
     runDivAnim(false);
   }
 
@@ -1342,7 +1342,7 @@
       var p = Kit.h("div", { class: "prompt", testid: "prompt", text: r.prompt || "数一数有几捆十和几根一，一共是多少？" });
       main.append(p, stage, choices);
       Kit.say("点一点每一捆十位小棒和单根小棒，读出这个两位数吧！", { text: "点一点每一捆十位小棒和单根小棒，读出这个两位数吧！" });
-      Kit.speak(p.textContent);
+      Kit.speak(p.textContent, "zh-CN", { essentialPrompt: true });
       return;
     }
 
@@ -1388,7 +1388,7 @@
       var p = Kit.h("div", { class: "prompt", testid: "prompt", text: r.prompt || ("比一比 " + r.left + " 和 " + r.right + "，选出正确的符号！") });
       main.append(p, row, box);
       Kit.say("先比<b>十位有几捆</b>，十位一样再比<b>个位有几根</b>！", { text: "先比十位有几捆，十位一样再比个位有几根！" });
-      Kit.speak(p.textContent);
+      Kit.speak(p.textContent, "zh-CN", { essentialPrompt: true });
       return;
     }
 
@@ -1528,7 +1528,7 @@
     main.append(p, stage);
     renderBuild();
     Kit.say("十位每捆是 10，个位每根是 1，凑出 <b>" + r.target + "</b> 再按「摆好啦」", { text: "十位每捆是 10，个位每根是 1，凑出 " + r.target + " 再按「摆好啦」" });
-    Kit.speak(p.textContent);
+    Kit.speak(p.textContent, "zh-CN", { essentialPrompt: true });
   }
 
   /* ==================== 9. 新题型：vertical_add（小棒满十进位联动标准加法竖式） ==================== */
@@ -1723,7 +1723,7 @@
     Kit.say(r.carry ? "先点「<b>凑十捆一捆</b>」看满十进一，再从个位算起填竖式！" : "数位对齐，从<b>个位</b>算起填好竖式吧！", {
       text: r.carry ? "先点「凑十捆一捆」看满十进一，再从个位算起填竖式！" : "数位对齐，从个位算起填好竖式吧！"
     });
-    Kit.speak(p.textContent);
+    Kit.speak(p.textContent, "zh-CN", { essentialPrompt: true });
   }
 
   /* ==================== 10. 新题型：vertical_sub（小棒拆捆借十联动标准减法竖式） ==================== */
@@ -1916,7 +1916,7 @@
     Kit.say(r.borrow ? "个位不够减时，先点「<b>拆一捆借十</b>」看看退位点，再算竖式！" : "数位对齐，从<b>个位</b>开始减一减吧！", {
       text: r.borrow ? "个位不够减时，先点「拆一捆借十」看看退位点，再算竖式！" : "数位对齐，从个位开始减一减吧！"
     });
-    Kit.speak(p.textContent);
+    Kit.speak(p.textContent, "zh-CN", { essentialPrompt: true });
   }
 
   /* ==================== 11. 新题型：vertical_puzzle（趣味竖式谜 & 两位数连加连减混合竖式） ==================== */
@@ -2072,7 +2072,7 @@
       Kit.say("从左到右分两步：先算第 1 步 <b>" + r.a + " " + op1Sym + " " + r.b + "</b>，再把结果接着算第 2 步！", {
         text: "从左到右分两步：先算第 1 步 " + r.a + " " + op1Sym + " " + r.b + "，再把结果接着算第 2 步！"
       });
-      Kit.speak(p.textContent);
+      Kit.speak(p.textContent, "zh-CN", { essentialPrompt: true });
       return;
     }
 
@@ -2189,7 +2189,7 @@
     var p = Kit.h("div", { class: "prompt", testid: "prompt", text: r.prompt || "小侦探破案啦：把竖式里藏起来的数字填回去！" });
     main.append(p, opsBar, stage, pad);
     Kit.say("竖式谜小窍门：<b>先从个位推理</b>，再看有没有进位或退位算十位！", { text: "竖式谜小窍门：先从个位推理，再看有没有进位或退位算十位！" });
-    Kit.speak(p.textContent);
+    Kit.speak(p.textContent, "zh-CN", { essentialPrompt: true });
   }
 
   function expectedOf(r) {
@@ -2315,6 +2315,10 @@
     } else if (action === "highlight_steps" || action === "demo_count") {
       run.hint();
       demo(p.steps, "看，波波一步一步带你演示！");
+    } else if (action === "read_aloud") {
+      var pr = main.querySelector('[data-testid="prompt"]');
+      var txt = (pr && pr.textContent && pr.textContent.trim()) || (rounds[ri] && rounds[ri].prompt) || cfg.title;
+      if (txt) Kit.speak(txt, "zh-CN", { essentialPrompt: true });
     } else if (action === "show_hint") {
       run.hint(); demo(null, "我们一起来看看怎么算吧");
     } else if (action === "celebrate") {

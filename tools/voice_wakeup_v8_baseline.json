@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "goal": 1080,
+  "description": "八期语音通话/托管站点唤醒与音频防复发守卫（V31~V35）棘轮基线。仅记录当前 master 上与并行 PR（#1064/#1079）直接关联或本轮实测新发现的存量缺口；严禁任何新增违规或单条扩张，待对应修复合入后自动标记 RETIRED DEBT 并切 --strict-no-debt。",
+  "debts": {
+    "V31:sdk_actions_missing_direct_stage_act_route": {
+      "max_count": 1,
+      "owner_goal": "#1064",
+      "reason": "PR #124（#1064）正在 frontend/js/sdk-actions.js 补齐 stage.act 直接路由，合入后自动归零"
+    },
+    "V32:template_missing_read_aloud:ai_theater.src": {
+      "max_count": 1,
+      "owner_goal": "#1064/#1079",
+      "reason": "PR #124（#1064）及 #1079 正在全量 23 模板补齐 read_aloud/重读能力，合入后自动归零"
+    },
+    "V32:template_missing_read_aloud:block_maze.src": {
+      "max_count": 1,
+      "owner_goal": "#1064/#1079",
+      "reason": "PR #124（#1064）及 #1079 正在全量 23 模板补齐 read_aloud/重读能力，合入后自动归零"
+    },
+    "V32:template_missing_read_aloud:classify_lab.src": {
+      "max_count": 1,
+      "owner_goal": "#1064/#1079",
+      "reason": "PR #124（#1064）及 #1079 正在全量 23 模板补齐 read_aloud/重读能力，合入后自动归零"
+    },
+    "V32:template_missing_read_aloud:count_bond.src": {
+      "max_count": 1,
+      "owner_goal": "#1064/#1079",
+      "reason": "PR #124（#1064）及 #1079 正在全量 23 模板补齐 read_aloud/重读能力，合入后自动归零"
+    },
+    "V32:template_missing_read_aloud:english_phonics_lab.src": {
+      "max_count": 1,
+      "owner_goal": "#1064/#1079",
+      "reason": "PR #124（#1064）及 #1079 正在全量 23 模板补齐 read_aloud/重读能力，合入后自动归零"
+    },
+    "V32:template_missing_read_aloud:flash_card.src": {
+      "max_count": 1,
+      "owner_goal": "#1064/#1079",
+      "reason": "PR #124（#1064）及 #1079 正在全量 23 模板补齐 read_aloud/重读能力，合入后自动归零"
+    },
+    "V32:template_missing_read_aloud:hanzi_magic.src": {
+      "max_count": 1,
+      "owner_goal": "#1064/#1079",
+      "reason": "PR #124（#1064）及 #1079 正在全量 23 模板补齐 read_aloud/重读能力，合入后自动归零"
+    },
+    "V32:template_missing_read_aloud:life_math_studio.src": {
+      "max_count": 1,
+      "owner_goal": "#1064/#1079",
+      "reason": "PR #124（#1064）及 #1079 正在全量 23 模板补齐 read_aloud/重读能力，合入后自动归零"
+    },
+    "V32:template_missing_read_aloud:pattern_strip.src": {
+      "max_count": 1,
+      "owner_goal": "#1064/#1079",
+      "reason": "PR #124（#1064）及 #1079 正在全量 23 模板补齐 read_aloud/重读能力，合入后自动归零"
+    },
+    "V32:template_missing_read_aloud:pinyin_magic.src": {
+      "max_count": 1,
+      "owner_goal": "#1064/#1079",
+      "reason": "PR #124（#1064）及 #1079 正在全量 23 模板补齐 read_aloud/重读能力，合入后自动归零"
+    },
+    "V32:template_missing_read_aloud:speak_quest.src": {
+      "max_count": 1,
+      "owner_goal": "#1064/#1079",
+      "reason": "PR #124（#1064）及 #1079 正在全量 23 模板补齐 read_aloud/重读能力，合入后自动归零"
+    },
+    "V33:audio_arbiter_stop_missing_clear_deferred": {
+      "max_count": 1,
+      "owner_goal": "#1080-followup",
+      "reason": "本轮真实 Chromium 实验新发现：audio-arbiter.js stopLocalSpeech 未清 _deferredPrompt 存在切关后旧关诈尸播报竞态；因修改 audio-arbiter.js 会重编 frontend/dist/ 与 PR #124 冲突，故先入棘轮基线锁定并由后续单点清债 PR 清理"
+    },
+    "V33:audio_load_gate_missing_arbiter_recheck": {
+      "max_count": 1,
+      "owner_goal": "#1064/#1080-followup",
+      "reason": "SubtitleTrack._schedulePlatformTtsAfterLoad 恢复回调未重检 videoPlaying/aiSpeaking/userSpeaking；因 frontend/js/audio.js 正由 PR #124 修改，先入棘轮基线锁定"
+    }
+  }
+}

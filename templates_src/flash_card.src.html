@@ -190,7 +190,7 @@
     c.evolution.forEach(function (f, i) {
       Kit.later(function () {
         setFrame(i); Kit.sfx.whoosh();
-        if (f.caption) Kit.say(f.caption, { text: f.caption });
+        if (f.caption) Kit.say(f.caption, { text: f.caption, speak: true });
         if (i === c.evolution.length - 1) { Kit.later(function () { speakCard(c); Kit.confetti(10); Kit.flash("变成今天的字啦！"); }, 500); }
       }, i * 1000);
     });
@@ -396,8 +396,11 @@
       if (main.querySelector(".learn") && main._setFrame) playEvolution(cfg.cards[ci], main._setFrame);
     } else if (action === "speak") {
       Kit.speak(Kit.str(p.text, "", 60) || (cfg.cards[ci] && cfg.cards[ci].say), "zh-CN", { userInitiated: true });
-    } else if (action === "replay_sound") {
-      var q = cfg.questions[qi]; if (q && main.querySelector(".tiles")) Kit.speak(q.say, "zh-CN", { userInitiated: true, keepSubtitle: true });
+    } else if (action === "replay_sound" || action === "read_aloud") {
+      var isReadAct = action === "read_aloud";
+      var q = cfg.questions[qi];
+      if (q && main.querySelector(".tiles")) Kit.speak(q.say, "zh-CN", { userInitiated: !isReadAct, essentialPrompt: isReadAct, keepSubtitle: true });
+      else if (cfg.cards[ci]) Kit.speak(cfg.cards[ci].say, "zh-CN", { userInitiated: !isReadAct, essentialPrompt: isReadAct });
     } else if (action === "show_hint") {
       run.hint();
       var tiles = main.querySelectorAll(".tile");

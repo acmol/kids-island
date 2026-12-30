@@ -2967,6 +2967,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "钟表": "life_math_studio", "拨钟": "life_math_studio", "看时间": "life_math_studio",
             "人民币": "life_math_studio", "找零": "life_math_studio", "超市": "life_math_studio",
             "直尺": "life_math_studio", "测量": "life_math_studio", "厘米": "life_math_studio",
+            "数学游戏": "count_bond", "数学小游戏": "count_bond", "数学": "count_bond",
+            "语文游戏": "hanzi_magic", "语文小游戏": "hanzi_magic", "语文": "hanzi_magic",
         }
         alias_tpl = None
         if kw and not template:

@@ -1,17 +1,10 @@
 {
   "version": 1,
-  "goal": 1046,
-  "policy": "棘轮基线仅记录 #1046 落地时 origin/master 已存在的 speak_quest 存量（由并行 Task 3071/#1040 修复）；全仓其余 25 个模板均严格 0 债务，严禁任何新增违规或计数扩张。",
-  "debts": {
-    "E15:portrait_stage_no_scroll:templates_src/speak_quest.src.html:.sq-stage": {
-      "owner_goal": 1040,
-      "max_count": 1,
-      "note": "templates_src/speak_quest.src.html portrait 下 .sq-stage 缺 overflow-y:auto 导致关麦黄条向下压盖 .dock 10px，由 #1040 并行修复"
-    },
-    "E16:voice_off_bubble_copy_contradiction:templates_src/speak_quest.src.html": {
-      "owner_goal": 1040,
-      "max_count": 1,
-      "note": "templates_src/speak_quest.src.html syncCallUi() 关麦态未同步收敛 #heard-bubble 文案，由 #1040 并行修复"
-    }
-  }
+  "goal": 1047,
+  "policy": "四期 #1046 登记的 2 项 speak_quest 存量棘轮债务已于 #1040 (PR #111) 全部清零；本基线表正式归零，CI 已切换为 --strict-no-debt 严格零债务硬门禁（全仓 26 模板严格 0 容忍，任何回退直接 CI 红灯）。",
+  "retired_history": [
+    "E15:portrait_stage_no_scroll:templates_src/speak_quest.src.html:.sq-stage (#1040 PR #111)",
+    "E16:voice_off_bubble_copy_contradiction:templates_src/speak_quest.src.html (#1040 PR #111)"
+  ],
+  "debts": {}
 }

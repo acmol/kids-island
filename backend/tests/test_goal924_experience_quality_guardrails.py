@@ -223,12 +223,20 @@ if (round.type === "lab_roll_stack") {
 
 
 def test_real_repo_passes_baseline_and_zero_debt_on_e4():
-    """真实仓库在默认基线不扩张模式下必须通过，且 #912 守卫 E4 严格零债务。"""
+    """真实仓库在默认基线不扩张模式下必须通过，且 E2~E6 及 E1 模板均严格零债务（#1047 已清零 7 项退役债）。"""
     report = guard.evaluate_guardrails(REPO_ROOT, baseline_path=BASELINE_PATH, strict_no_debt=False)
     assert report["ok"] is True, f"默认基线模式出现新增体验债务：{report['blocking']}"
     assert report["summary"]["blocking_count"] == 0
-    e4 = report["per_rule"]["E4_SRCDOC_FONT_CORS_AND_401_GUARD"]
-    assert e4["blocking"] == 0 and e4["tracked_debt"] == 0, f"E4 (#912 防线) 必须保持 0 债务：{e4}"
+    assert report["summary"]["retired_debt_count"] == 0, f"基线不得残留已退役债务：{report['retired_debt']}"
+    for rule_name in (
+        "E2_NO_ANSWER_SPOILER",
+        "E3_BLOCK_MAZE_HINT_CONSISTENCY",
+        "E4_SRCDOC_FONT_CORS_AND_401_GUARD",
+        "E5_MOBILE_VIEWPORT_CSS_AND_CLIP_STATIC",
+        "E6_TEMPLATE_INTERACTION_SAFETY",
+    ):
+        rstat = report["per_rule"][rule_name]
+        assert rstat["blocking"] == 0 and rstat["tracked_debt"] == 0, f"{rule_name} 必须保持 0 债务：{rstat}"
 
 
 def test_real_repo_strict_mode_matches_baseline_contract():
@@ -247,16 +255,20 @@ def test_real_repo_strict_mode_matches_baseline_contract():
 
 
 def test_clean_repo_passes_strict_no_debt_and_retires_all_debts(tmp_path: Path):
-    """干净仓库（模拟 #922 全部修完）在 --strict-no-debt 下严格 0 债务，原基线全部转为 retired_debt。"""
+    """干净仓库在 --strict-no-debt 下严格 0 债务，当前基线残余条目全部转为 retired_debt。"""
     repo = _make_clean_mini_repo(tmp_path)
     strict_res = guard.evaluate_guardrails(repo, baseline_path=BASELINE_PATH, strict_no_debt=True)
     assert strict_res["ok"] is True, f"干净仓库未通过 strict 模式：{strict_res['blocking']}"
     assert strict_res["summary"]["blocking_count"] == 0
 
+    baseline = guard.load_baseline(BASELINE_PATH)
+    expected_baseline_count = sum(len(entries) for entries in baseline.values())
+    assert expected_baseline_count == 5, f"#1047 清零 7 项后应仅余 5 项 K 段课程包 JSON ipa 元数据债，实际 {expected_baseline_count}"
+
     base_res = guard.evaluate_guardrails(repo, baseline_path=BASELINE_PATH, strict_no_debt=False)
     assert base_res["ok"] is True
     assert base_res["summary"]["tracked_debt_count"] == 0
-    assert base_res["summary"]["retired_debt_count"] == 12
+    assert base_res["summary"]["retired_debt_count"] == expected_baseline_count
 
 
 def test_mutation_e1_early_age_ipa_is_killed(tmp_path: Path):

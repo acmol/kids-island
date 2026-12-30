@@ -221,8 +221,8 @@ def test_goal1037_five_template_groups_narrow_viewport_zero_debt(browser, server
         assert sl_audit["elements"][".phys-panel"]["clientH"] >= 150, (
             f"[{vp_name}] .phys-panel 可视高度不足: {sl_audit['elements']['.phys-panel']}"
         )
-        assert sl_audit["elements"][".phys-stage"]["clipY"] <= 8, (
-            f"[{vp_name}] .phys-stage 内部提示被严重裁切: {sl_audit['elements']['.phys-stage']}"
+        assert sl_audit["elements"][".phys-stage"]["clipY"] <= 2, (
+            f"[{vp_name}] .phys-stage 内部提示被裁切: {sl_audit['elements']['.phys-stage']}"
         )
         if vp_name == "webview_352x626":
             shot(page, shots_dir, "g1037_352_science_lab_lever.png")

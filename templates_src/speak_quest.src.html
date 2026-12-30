@@ -683,8 +683,9 @@
       var lv = typeof p.level === "number" ? p.level : 0.35;
       updateBars([lv, lv, lv, lv, lv], lv);
       applyEnergyLevel(lv);
-    } else if (action === "speak") {
-      Kit.speak(Kit.str(p.text, "", 80) || (cur && cur.prompt));
+    } else if (action === "speak" || action === "read_aloud") {
+      var spTxt = Kit.str(p.text, "", 80) || (cur && cur.prompt);
+      if (spTxt) Kit.speak(spTxt, "zh-CN", { essentialPrompt: action === "read_aloud" });
     } else if (action === "show_hint") {
       run.hint();
       if (cur && cur.type === "say") {

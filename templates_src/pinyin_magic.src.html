@@ -919,7 +919,8 @@
     });
     board.appendChild(goBtn);
     main.appendChild(board);
-    Kit.say(p0.tip || "点一点易混音卡片，听听它们的区别吧！", { text: p0.tip || "点一点易混音卡片，听听它们的区别吧！" });
+    var cmpTip = p0.tip || "点一点易混音卡片，听听它们的区别吧！";
+    Kit.say(cmpTip, { text: cmpTip, speak: true, essentialPrompt: true });
     Kit.reportState({ template: "pinyin_magic", mode: "confusable_lab", phase: "compare", allow_voice: !!cfg.allowVoice });
   }
 
@@ -1074,6 +1075,7 @@
     main.appendChild(board);
 
     Kit.say(r.prompt, { text: r.prompt });
+    speakBridge(false);
     Kit.reportState({ template: "pinyin_magic", mode: "word_bridge", round_index: wbIdx, pinyin: r.pinyin, target: r.answer });
   }
 
@@ -1183,6 +1185,20 @@
     act: function (action, payload) {
       if (action === "voice_answer" && payload && payload.accepted && cfg.mode === "confusable_lab" && cfPhase === "quiz") {
         passConfusableRound("agent_action", Kit.str(payload.spoken, "", 40));
+      } else if (action === "read_aloud") {
+        if (cfg.mode === "card_learn") {
+          if (phase === "quiz" && quizOrder[quizIdx]) Kit.speak("请找出拼音：" + quizOrder[quizIdx].speak, "zh-CN", { essentialPrompt: true, keepSubtitle: true });
+          else if (cfg.cards[cardIdx]) Kit.speak(cfg.cards[cardIdx].speak, "zh-CN", { essentialPrompt: true });
+        } else if (cfg.mode === "tone_slide" && cfg.toneRounds[toneIdx]) {
+          Kit.speak(cfg.toneRounds[toneIdx].speak || cfg.toneRounds[toneIdx].prompt, "zh-CN", { essentialPrompt: true });
+        } else if (cfg.mode === "blend_factory" && cfg.blendRounds[blendIdx]) {
+          Kit.speak(cfg.blendRounds[blendIdx].speak || cfg.blendRounds[blendIdx].prompt, "zh-CN", { essentialPrompt: true });
+        } else if (cfg.mode === "confusable_lab") {
+          if (cfPhase === "quiz" && cfg.challenges[cfIdx]) Kit.speak(cfg.challenges[cfIdx].speak, "zh-CN", { essentialPrompt: true, keepSubtitle: true });
+          else if (cfg.pairs[0]) Kit.speak(cfg.pairs[0].tip || cfg.pairs[0].title, "zh-CN", { essentialPrompt: true });
+        } else if (cfg.mode === "word_bridge" && cfg.wordRounds[wbIdx]) {
+          Kit.speak(cfg.wordRounds[wbIdx].speak || cfg.wordRounds[wbIdx].prompt, "zh-CN", { essentialPrompt: true });
+        }
       } else if (action === "show_hint") {
         Kit.flash("仔细听示范音，再试试看！");
       }

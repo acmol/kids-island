@@ -193,6 +193,24 @@ export class StateBridgeClient {
       const c = this.getStageContext ? this.getStageContext() : null;
       if (c && typeof c === "object") snap.stage_context = c;
     }
+    const byteLen = (o) => {
+      try { return new TextEncoder().encode(JSON.stringify(o)).length; } catch { return JSON.stringify(o).length * 2; }
+    };
+    if (byteLen(snap) > 7600 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 6) {
+      snap.recent_actions = snap.recent_actions.slice(-6);
+    }
+    if (byteLen(snap) > 7600 && Array.isArray(snap.interactive_actions) && snap.interactive_actions.length > 14) {
+      snap.interactive_actions = snap.interactive_actions.slice(0, 14);
+    }
+    if (byteLen(snap) > 7600 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 3) {
+      snap.recent_actions = snap.recent_actions.slice(-3);
+    }
+    if (byteLen(snap) > 7600 && typeof snap.stage_html_summary === "string" && snap.stage_html_summary.length > 160) {
+      snap.stage_html_summary = snap.stage_html_summary.slice(0, 160);
+    }
+    if (byteLen(snap) > 7600 && snap.page_context && typeof snap.page_context === "object") {
+      delete snap.page_context;
+    }
     return snap;
   }
 

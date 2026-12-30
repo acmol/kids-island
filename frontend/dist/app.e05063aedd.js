@@ -732,6 +732,8 @@ class SubtitleTrack {
     this._activeObjectUrl = null;
     this._ttsAbort = null;
     this._loadGateCleanup = null;
+    this._autoplayRetry = null;
+    this._autoplayRetryCleanup = null;
     this._onFinishOnce = null;
     this._activeArbiterToken = 0;
 
@@ -766,6 +768,9 @@ class SubtitleTrack {
       ttsSupported: hasWebSpeechSynthesis(),
       ttsVoicesCount: 0,
       lastTtsEvent: "none",
+      lastDemoDecision: null,
+      demoDecisionSeq: 0,
+      autoplayRetryPending: false,
     };
 
     this.arbiter = arbiter || new AudioArbiter({
@@ -881,10 +886,37 @@ class SubtitleTrack {
     if (this._loadGateCleanup) { try { this._loadGateCleanup(); } catch (e) {} this._loadGateCleanup = null; }
   }
 
+  _clearAutoplayRetry() {
+    this._autoplayRetry = null;
+    this.state.autoplayRetryPending = false;
+    if (this._autoplayRetryCleanup) { try { this._autoplayRetryCleanup(); } catch (e) {} this._autoplayRetryCleanup = null; }
+  }
+
+  _armAutoplayRetry(retryCtx) {
+    if (!retryCtx || typeof window === "undefined" || !window.addEventListener) return;
+    this._clearAutoplayRetry();
+    this._autoplayRetry = { ...retryCtx, ts: Date.now() };
+    this.state.autoplayRetryPending = true;
+    const go = () => {
+      const item = this._autoplayRetry;
+      this._clearAutoplayRetry();
+      if (!item || (Date.now() - item.ts) > 30000) return;
+      if (this.arbiter.aiSpeaking || this.arbiter.userSpeaking || this.state.videoPlaying) return;
+      this.speakUserDemo(item.cmd, { ...item.opts, userInitiated: true });
+    };
+    window.addEventListener("pointerdown", go, true);
+    window.addEventListener("keydown", go, true);
+    this._autoplayRetryCleanup = () => {
+      window.removeEventListener("pointerdown", go, true);
+      window.removeEventListener("keydown", go, true);
+    };
+  }
+
   _teardownPlaybackOnly() {
     this.token += 1;
     if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
     this._clearLoadGate();
+    this._clearAutoplayRetry();
     this._abortPendingTts();
     this._activeUtterance = null;
     this._activeArbiterToken = 0;
@@ -1052,14 +1084,16 @@ class SubtitleTrack {
         return;
       } catch (e) {}
     }
-    this._fallbackTts(text, token, { arbiterToken, userInitiated });
+    this._fallbackTts(text, token, { arbiterToken, userInitiated, retryCtx: !userInitiated ? { cmd: { text, mood: payload.mood || "happy" }, opts: {} } : null });
   }
 
   setAssistantSpeaking(speaking, reason = "sdk_ai_speaking") {
+    if (speaking) this._clearAutoplayRetry();
     this.arbiter.setAiSpeaking(!!speaking, reason);
   }
 
   setUserSpeaking(speaking, reason = "user_speaking", opts = {}) {
+    if (speaking) this._clearAutoplayRetry();
     this.arbiter.setUserSpeaking(!!speaking, reason, opts);
   }
 
@@ -1088,6 +1122,15 @@ class SubtitleTrack {
       watchdogMs: Number(opts.watchdogMs || cmd.watchdogMs) || 0,
       deferredPayload: { cmd: { ...cmd, text }, opts },
     });
+    this.state.demoDecisionSeq = (this.state.demoDecisionSeq || 0) + 1;
+    this.state.lastDemoDecision = {
+      allowed: !!decision.allowed,
+      deferred: !!decision.deferred,
+      reason: decision.reason || "",
+      source: sourceTag,
+      seq: this.state.demoDecisionSeq,
+      ts: Date.now(),
+    };
 
     if (decision.deferred) {
       this.state.deferredCalls += 1;
@@ -1160,7 +1203,8 @@ class SubtitleTrack {
       ? (userInitiated ? "波波示范发音 · 智能防叠音" : "正在播报题目 · 智能防叠音")
       : (userInitiated ? "波波示范发音" : "正在播报课程题目");
     this.token += 1;
-    this._fallbackTts(text, this.token, { statusLabel: label, sourceTag, lang: ttsLang, arbiterToken, userInitiated });
+    const retryCtx = !userInitiated ? { cmd: { ...cmd, text }, opts: { keepSubtitle, essentialPrompt, lang: ttsLang } } : null;
+    this._fallbackTts(text, this.token, { statusLabel: label, sourceTag, lang: ttsLang, arbiterToken, userInitiated, retryCtx });
     return true;
   }
 
@@ -1171,7 +1215,7 @@ class SubtitleTrack {
     }
   }
 
-  _handleTtsUnavailable(token, arbiterToken, { code = "tts_unavailable", status = null, detail = "", fromError = "" } = {}) {
+  _handleTtsUnavailable(token, arbiterToken, { code = "tts_unavailable", status = null, detail = "", fromError = "", retryCtx = null, userInitiated = false } = {}) {
     if (token !== this.token) return;
     const cleanCode = String(code || "tts_unavailable").slice(0, 64);
     this.state.ttsBackend = "none";
@@ -1181,6 +1225,9 @@ class SubtitleTrack {
     this.state.mode = "tts-unavailable";
     console.warn("[kids-island][voice-diag] tts_unavailable", { fromError: String(fromError || ""), code: cleanCode, status, source: this.state.source });
     this._finish(token, arbiterToken, "tts_unavailable");
+    if (!userInitiated && retryCtx && /not[-_]?allowed|NotAllowedError/i.test(`${cleanCode} ${fromError}`)) {
+      this._armAutoplayRetry(retryCtx);
+    }
     this.setStatus("朗读暂不可用（可看字幕）", true, "tts-unavailable");
     try { this.onAudioDiag({ kind: "tts_unavailable", code: cleanCode, status, detail: String(detail || "当前环境暂不支持语音朗读，可先看字幕提示").slice(0, 160), fromError: String(fromError || ""), source: this.state.source }); } catch (e) {}
   }
@@ -1195,7 +1242,7 @@ class SubtitleTrack {
       if (done) return;
       done = true;
       this._clearLoadGate();
-      if (token !== this.token || this.state.voiceCallActive) return;
+      if (token !== this.token || this.state.voiceCallActive || this.arbiter.aiSpeaking || this.arbiter.userSpeaking || this.state.videoPlaying) return;
       this._playPlatformTts(text, token, { ...opts, _afterLoad: true });
     };
     const onLoad = () => { t2 = setTimeout(go, 120); };
@@ -1223,7 +1270,7 @@ class SubtitleTrack {
       return;
     }
     try {
-      const mod = await import("/dist/platform-tts.ef3e2f7cb9.js");
+      const mod = await import("/dist/platform-tts.12c602fb5e.js");
       if (token !== this.token) return;
       await mod.playPlatformTtsAudio(this, text, token, opts);
     } catch (err) {
@@ -1233,14 +1280,14 @@ class SubtitleTrack {
     }
   }
 
-  _fallbackTts(text, token, { statusLabel = null, sourceTag = null, lang = "zh-CN", arbiterToken = 0, userInitiated = false } = {}) {
+  _fallbackTts(text, token, { statusLabel = null, sourceTag = null, lang = "zh-CN", arbiterToken = 0, userInitiated = false, retryCtx = null } = {}) {
     this.state.mode = "tts";
     if (!this.state.agentSayOnly) this.state.source = sourceTag || (statusLabel ? "user_demo" : "tts");
     this.state.ttsCalls += 1;
     const isEn = /^en/i.test(lang || "");
     const webTtsOk = hasWebSpeechSynthesis();
     this.state.ttsSupported = webTtsOk;
-    const toPlat = (fromError) => this._playPlatformTts(text, token, { statusLabel, sourceTag, lang, arbiterToken, userInitiated, fromError });
+    const toPlat = (fromError) => this._playPlatformTts(text, token, { statusLabel, sourceTag, lang, arbiterToken, userInitiated, fromError, retryCtx });
 
     if (!webTtsOk) {
       this.state.lastTtsEvent = "unsupported";
@@ -1271,7 +1318,7 @@ class SubtitleTrack {
       this._activeUtterance = null;
       this.setSpeaking(false);
       if (!this.platformTtsEnabled) {
-        this._handleTtsUnavailable(token, arbiterToken, { code, detail: "当前环境语音朗读暂不可用，可先看字幕提示", fromError: code });
+        this._handleTtsUnavailable(token, arbiterToken, { code, detail: "当前环境语音朗读暂不可用，可先看字幕提示", fromError: code, retryCtx, userInitiated });
         return;
       }
       toPlat(code);
@@ -1347,6 +1394,11 @@ class SubtitleTrack {
       this.railEl.dataset.voiceCallActive = this.railEl.dataset.agentSayOnly = next ? "true" : "false";
     }
     if (next) {
+      this._clearAutoplayRetry();
+      this.arbiter._clearDeferred("voice_call_enter");
+      if (this.speaking || this.arbiter.localSpeech.speaking) {
+        this.interruptLocalSpeech("voice_call_enter");
+      }
       if (this.state.source !== "agent_say") this.clearSubtitle(`enter:${reason || ""}`);
     } else {
       this.state.agentSayEpoch = null;
@@ -1431,6 +1483,9 @@ class SubtitleTrack {
       ttsSupported: this.state.ttsSupported,
       ttsVoicesCount: this.state.ttsVoicesCount,
       lastTtsEvent: this.state.lastTtsEvent,
+      lastDemoDecision: this.state.lastDemoDecision,
+      demoDecisionSeq: this.state.demoDecisionSeq || 0,
+      autoplayRetryPending: !!this.state.autoplayRetryPending,
     };
   }
 }
@@ -3249,6 +3304,24 @@ class StateBridgeClient {
       const c = this.getStageContext ? this.getStageContext() : null;
       if (c && typeof c === "object") snap.stage_context = c;
     }
+    const byteLen = (o) => {
+      try { return new TextEncoder().encode(JSON.stringify(o)).length; } catch { return JSON.stringify(o).length * 2; }
+    };
+    if (byteLen(snap) > 7600 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 6) {
+      snap.recent_actions = snap.recent_actions.slice(-6);
+    }
+    if (byteLen(snap) > 7600 && Array.isArray(snap.interactive_actions) && snap.interactive_actions.length > 14) {
+      snap.interactive_actions = snap.interactive_actions.slice(0, 14);
+    }
+    if (byteLen(snap) > 7600 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 3) {
+      snap.recent_actions = snap.recent_actions.slice(-3);
+    }
+    if (byteLen(snap) > 7600 && typeof snap.stage_html_summary === "string" && snap.stage_html_summary.length > 160) {
+      snap.stage_html_summary = snap.stage_html_summary.slice(0, 160);
+    }
+    if (byteLen(snap) > 7600 && snap.page_context && typeof snap.page_context === "object") {
+      delete snap.page_context;
+    }
     return snap;
   }
 
@@ -4295,7 +4368,7 @@ const { stripJargonForUser } = __kMod_8;
 let _sdkCtxMod = null;
 async function ensureSdkContextMod() {
   if (_sdkCtxMod) return _sdkCtxMod;
-  try { _sdkCtxMod = await import("/dist/sdk-context.09ef1cc067.js"); } catch (e) { _sdkCtxMod = null; }
+  try { _sdkCtxMod = await import("/dist/sdk-context.226d2232b2.js"); } catch (e) { _sdkCtxMod = null; }
   return _sdkCtxMod;
 }
 
@@ -5154,6 +5227,9 @@ class SupaiSdkBridge {
       voice_interact: (params) => this._runAction("click_stage_action", params),
       get_stage_actions: (params) => this._runAction("get_stage_actions", params),
       stage_command: (params) => this._runAction("stage_command", params),
+      "stage.act": (params) => this._runAction("stage.act", params),
+      stage_act: (params) => this._runAction("stage.act", params),
+      read_aloud: (params) => this._runAction("read_aloud", params),
       stage_eval: (params) => this._runAction("stage_eval", params),
       frontend_eval: (params) => this._runAction("stage_eval", params),
       remix_lesson: (params) => this._runAction("remix_lesson", params),
@@ -5532,6 +5608,45 @@ class SupaiSdkBridge {
       return { ok: true, delivered: true, wakeAgent: wake, summary, res };
     }
     return { ok: false, delivered: false, reason: "push_failed", summary };
+  }
+
+  /** 目标 #1064 方案 A：通话开启态页面自动读题/播报优先走平台原生 reportEvent(speechIntent) 送达波波，旧 SDK/测试桩静默走 notifyAgent:false 避免污染通关通道。 */
+  async reportTemplateSpeechEvent(opts = {}) {
+    if (!this.sdk || this.state.status !== "connected") return { ok: false, delivered: false, reason: "sdk_not_connected" };
+    if (!this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1;
+      this.state.lastBlockedReason = "voice_call_off";
+      return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    }
+    const epoch = this._voiceEpoch;
+    const mod = await ensureSdkContextMod();
+    if (epoch !== this._voiceEpoch || !this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1;
+      this.state.lastBlockedReason = "voice_call_off_mid_async";
+      return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    }
+    const summary = mod ? mod.formatMajorEventSummary(opts) : String(opts.suggestedSpeech || opts.title || "").slice(0, 120);
+    const speechText = String(opts.suggestedSpeech || "").trim().slice(0, 140);
+    if (typeof this.sdk.reportEvent === "function") {
+      try {
+        const res = await this.sdk.reportEvent({
+          eventType: opts.eventKind || "template_read_aloud",
+          summary,
+          urgency: opts.isPrompt ? "normal" : "low",
+          dedupeKey: `${opts.eventKind || "tpl"}:${speechText.slice(0, 48)}`,
+          speechIntent: {
+            text: speechText,
+            mode: "optional",
+            suppressLocalSpeech: true,
+            allowInterrupt: true,
+          },
+        });
+        this.state.majorEventCount += 1;
+        this.state.lastMajorEvent = summary;
+        return { ok: true, delivered: true, channel: "reportEvent", summary, res };
+      } catch (e) { /* fallback to silent state push */ }
+    }
+    return this.notifyMajorEvent({ ...opts, wakeAgent: false });
   }
 
   syncUserAction(ev = {}, pageCtx = {}, opts = {}) {
@@ -7168,6 +7283,7 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
 
 const pendingEvalWaiters = new Map();
 const pendingInteractWaiters = new Map();
+const pendingActWaiters = new Map();
 
 const TAINT_JS_TXT = "波波魔法改题中 · 这局先不计星星（只调画面可让波波留住星星）";
 
@@ -7234,7 +7350,7 @@ async function handleSupaiSdkAction(name, params = {}) {
   const { runSupaiSdkAction } = await import("/js/sdk-actions.js");
   return await runSupaiSdkAction(name, params, {
     state, dom, navigateToLesson, isVoiceCallSuppressing, applyCommand, pollStageEvents,
-    setGameSessionState, pendingEvalWaiters, pendingInteractWaiters, renderStageTaintBadge,
+    setGameSessionState, pendingEvalWaiters, pendingInteractWaiters, pendingActWaiters, renderStageTaintBadge,
     restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked: isSdkSwitchBlocked,
   });
 }
@@ -7538,10 +7654,9 @@ function setupStageAndSubtitles() {
     onLevel: (lv) => {
       if (state.assistantStatus && lv) state.assistantStatus.setMicLevel(lv);
       if (state.stage) state.stage.act("voice.level", lv);
-      // 连续 3 帧人声触发打断本地播报
+      // 连续 3 帧人声触发打断本地播报（绝不被 uplinkPaused 锁死打断）
       const rms = lv && typeof lv.rms === "number" ? lv.rms : 0;
-      const uplinkPaused = !!(state.demoDuckingMic || (state.uplinkGate && state.uplinkGate.paused));
-      if (state.subtitle && state.subtitle.speaking && !uplinkPaused && rms >= 0.075) {
+      if (state.subtitle && state.subtitle.speaking && rms >= 0.075) {
         state.micBargeStreak += 1;
         if (state.micBargeStreak >= 3) {
           state.micBargeStreak = 0;
@@ -7553,6 +7668,9 @@ function setupStageAndSubtitles() {
     },
     onTranscript: (text, meta) => {
       if (!isVoiceCallSuppressing()) return;
+      if (state.subtitle && text && state.subtitle.speaking) {
+        state.subtitle.interruptLocalSpeech("voice_call_user_transcript", { pulseUserMs: 1200 });
+      }
       if (Date.now() < state.demoEchoGuardUntil) return;
       if (state.assistantStatus && text) {
         state.assistantStatus.setUserEcho(text, "voice_call");
@@ -7914,6 +8032,9 @@ function setupStageAndSubtitles() {
           state.assistantStatus.setAssistantEcho(clean);
         }
       } else {
+        if (state.subtitle && state.subtitle.speaking) {
+          state.subtitle.interruptLocalSpeech("sdk_user_transcript", { pulseUserMs: 1200 });
+        }
         if (Date.now() < state.demoEchoGuardUntil) {
           console.info("[kids-island][voice-demo] ignored echoed transcript during demo playback");
           return;
@@ -8227,6 +8348,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
     state.htmlSummary = null;
     state.stageActions = [];
     state.stageContext = null;
+    if (pendingActWaiters.size) { for (const fn of pendingActWaiters.values()) { try { fn({ ok: false, error: "stage_changed" }); } catch (e) {} } pendingActWaiters.clear(); }
     if (!(state.pendingSuggestedSpeechEvId && eventId && state.pendingSuggestedSpeechEvId > eventId)) state.pendingSuggestedSpeech = "";
     state.blindMode = { active: false, forbidden: [], safeText: "" };
     if (state.gameFinish) state.gameFinish.onStageReset();
@@ -8574,6 +8696,9 @@ function handleStageEvent(name, data) {
     scheduleStateReport();
   } else if (name === "stage.eval_result") {
     import("/js/voice-stage-bridge.js").then((m) => m.handleStageEvalResultEvent(data, { state, pendingEvalWaiters, renderStageTaintBadge })).catch(() => {});
+  } else if (name === "stage.act_result") {
+    const rid = data && data.request_id ? String(data.request_id) : "";
+    if (rid && pendingActWaiters.has(rid)) { const fn = pendingActWaiters.get(rid); pendingActWaiters.delete(rid); try { fn(data); } catch (e) {} }
   } else if (name === "stage.capture_result") {
     if (state.profile && data && data.request_id && data.data_url) {
       state.api.post(`/api/profiles/${state.profile.id}/frontend/screenshot`, {
@@ -8729,29 +8854,30 @@ function handleUserDemoSpeak(data) {
     ? false
     : (data && data.userInitiated !== undefined ? !!data.userInitiated : true);
   const essentialPrompt = !!(data && data.essentialPrompt);
-  // speak_quest 活跃期不打断本地 ASR
-  if (isAuto && !userInitiated && !essentialPrompt && state.voiceRouter && state.voiceRouter.active) {
-    return;
-  }
   const blindActive = !!(
     (data && data.keepSubtitle)
     || (state.blindMode && state.blindMode.active)
   );
-  // 自动播报不覆盖主字幕，仍同步 localSpeech
-  const keepSubtitle = blindActive || isAuto;
   const lang = typeof (data && data.lang) === "string" && data.lang.trim() ? data.lang.trim().slice(0, 16) : "zh-CN";
-  if (userInitiated && state._helpHintClickedAt && isVoiceCallSuppressing()) {
-    loadActMod().then((m) => m && m.handleHelpDemoSpeak(state, { text, blindActive, isVoiceActive: isVoiceCallSuppressing, recordUserAction }));
+  // 目标 #1064 方案 A：开启语音通话时严禁页面直放本地播报，统一转发给站点助手波波决定是否 [say]
+  if (isVoiceCallSuppressing()) {
+    const entry = { text, lang, blindActive, isAuto, essentialPrompt, userInitiated, lessonId: (state.currentLesson && state.currentLesson.id) || "", ts: Date.now() };
+    state.lastForwardedSpeech = entry;
+    state.forwardedSpeechCount = Number(state.forwardedSpeechCount || 0) + 1;
+    state.subtitle.state.suppressedCalls += 1;
+    state.subtitle.state.demoDecisionSeq = (state.subtitle.state.demoDecisionSeq || 0) + 1;
+    state.subtitle.state.lastDemoDecision = { allowed: false, deferred: false, routedToAgent: true, reason: "routed_to_agent", source: userInitiated ? "user_demo" : (essentialPrompt ? "essential_prompt" : "template_auto"), seq: state.subtitle.state.demoDecisionSeq, ts: entry.ts };
+    loadActMod().then((m) => m && m.forwardTemplateSpeechToAgent(state, { text, lang, blindActive, isAuto, essentialPrompt, userInitiated, isVoiceActive: isVoiceCallSuppressing, recordUserAction }));
+    return;
   }
+  // 关通话：speak_quest 活跃期不打断本地 ASR
+  if (isAuto && !userInitiated && !essentialPrompt && state.voiceRouter && state.voiceRouter.active) {
+    return;
+  }
+  const keepSubtitle = blindActive || !userInitiated;
   state.subtitle.speakUserDemo(
     { text, mood: "happy", lang },
-    {
-      lang,
-      userInitiated,
-      essentialPrompt,
-      keepSubtitle,
-      redactSpeech: blindActive,
-    }
+    { lang, userInitiated, essentialPrompt, keepSubtitle, redactSpeech: blindActive }
   );
 }
 
@@ -9774,6 +9900,8 @@ function publicState() {
     profileSwitchSeq: Number(state.profileSwitchSeq || 0),
     dailyQuestLoading: !!state.dailyQuestLoading,
     profileOpBusy: state.profileOpBusy ? { ...state.profileOpBusy } : null,
+    forwardedSpeechCount: Number(state.forwardedSpeechCount || 0),
+    lastForwardedSpeech: state.lastForwardedSpeech ? { ...state.lastForwardedSpeech } : null,
   };
 }
 

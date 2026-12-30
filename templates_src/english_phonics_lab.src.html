@@ -1499,6 +1499,24 @@
     act: function (action, payload) {
       if (action === "voice_answer" && payload && payload.accepted && cfg.mode === "sight_words") {
         passSightRound(Kit.str(payload.spoken, "", 40));
+      } else if (action === "read_aloud") {
+        if (cfg.mode === "letter_sounds") {
+          if (phase === "quiz" && quizList[quizIdx]) {
+            var qCard = quizList[quizIdx];
+            speakEn(qCard.blind_speak || qCard.speak || qCard.word, { essentialPrompt: true, keepSubtitle: true });
+          } else if (cfg.cards[cardIdx]) {
+            speakEn(cfg.cards[cardIdx].speak || cfg.cards[cardIdx].word, { essentialPrompt: true });
+          }
+        } else if (cfg.mode === "cvc_train" && cfg.cvcRounds[cvcIdx]) {
+          var cr = cfg.cvcRounds[cvcIdx];
+          speakEn(cr.speak || cr.word, { essentialPrompt: true, keepSubtitle: true });
+        } else if (cfg.mode === "magic_e" && cfg.magicRounds[magicIdx]) {
+          var mr = cfg.magicRounds[magicIdx];
+          speakEn(mr.speak || mr.target_word || mr.base_word || mr.word, { essentialPrompt: true, keepSubtitle: mr.kind === "contrast" });
+        } else if (cfg.mode === "sight_words" && cfg.sightRounds[sightIdx]) {
+          var sr = cfg.sightRounds[sightIdx];
+          speakEn(sr.speak || sr.answer, { essentialPrompt: true, keepSubtitle: true });
+        }
       } else if (action === "show_hint") {
         Kit.flash("再点一次听发音按钮，跟着节奏拼一拼吧！");
       }

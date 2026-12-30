@@ -420,7 +420,7 @@
     });
 
     renderScene();
-    Kit.say(cfg.intro, { text: cfg.intro, speak: true });
+    Kit.say(cfg.intro, { text: cfg.intro, speak: true, essentialPrompt: true });
     reportState("init");
     Kit.VoiceCall.on("transcript", function (tr) { handleVoice(tr && tr.transcript); });
 
@@ -474,6 +474,9 @@
     } else if (action === "speak_story" && p.text) {
       showBanner(String(p.text).slice(0, 60));
       Kit.say(String(p.text).slice(0, 120), { text: String(p.text).slice(0, 120), speak: true });
+    } else if (action === "read_aloud") {
+      var curHint = (Kit.$("hint") && Kit.$("hint").textContent && Kit.$("hint").textContent.trim()) || cfg.intro;
+      if (curHint) Kit.say(curHint, { text: curHint, speak: true, essentialPrompt: true });
     } else if (action === "show_hint") {
       run.hint();
       var btn = main.querySelector(".tchip:not(.on)");

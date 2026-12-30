@@ -137,3 +137,61 @@ export function handleHelpDemoSpeak(state, { text, blindActive, isVoiceActive, r
     isVoiceActive,
   });
 }
+
+/**
+ * 目标 #1064 方案 A：开启语音通话时，所有模板自动读题与页面播报严禁在页面直放本地音频，
+ * 统一转为提示发给站点助手波波，由波波自主决定原样 [say] 朗读、换更生动的话说、或视语境不说。
+ */
+export function forwardTemplateSpeechToAgent(state, {
+  text = "",
+  lang = "zh-CN",
+  blindActive = false,
+  isAuto = false,
+  essentialPrompt = false,
+  userInitiated = false,
+  isVoiceActive,
+  recordUserAction,
+} = {}) {
+  if (!state) return false;
+  if (typeof isVoiceActive === "function" && !isVoiceActive()) return false;
+  const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, 140);
+  if (!clean) return false;
+  if (userInitiated && state._helpHintClickedAt && (Date.now() - state._helpHintClickedAt) <= 500) {
+    return handleHelpDemoSpeak(state, { text: clean, blindActive, isVoiceActive, recordUserAction });
+  }
+  const now = Date.now();
+  const sig = `${(state.currentLesson && state.currentLesson.id) || ""}|${clean}`;
+  if (state._lastTemplateSpeechFwdSig === sig && (now - (state._lastTemplateSpeechFwdAt || 0)) < 450) {
+    return false;
+  }
+  state._lastTemplateSpeechFwdSig = sig;
+  state._lastTemplateSpeechFwdAt = now;
+  const isPrompt = !!(essentialPrompt || userInitiated);
+  const lessonTitle = (state.currentLesson && state.currentLesson.title) || "";
+  const isEn = /^en/i.test(String(lang || ""));
+  const detail = blindActive
+    ? "盲听题目请直接念出读音（勿写泄题字）"
+    : (isPrompt ? (isEn ? "英文自动读题（可 [say] 念出/改说/不说）" : "自动读题（可 [say] 念出/改说/不说）") : "页面提示（可说/可不说）");
+  if (!blindActive) {
+    state.pendingSuggestedSpeech = clean.slice(0, 60);
+  }
+  if (!state.supaiSdk || state.supaiSdk.getState().status !== "connected") {
+    return false;
+  }
+  const evOpts = {
+    eventKind: isPrompt ? "template_read_aloud" : "template_speech",
+    title: lessonTitle,
+    detail,
+    suggestedSpeech: clean,
+    allowSilence: true,
+    isPrompt,
+    wakeAgent: false,
+    blindForbidden: [],
+  };
+  if (typeof state.supaiSdk.reportTemplateSpeechEvent === "function") {
+    state.supaiSdk.reportTemplateSpeechEvent(evOpts).catch(() => {});
+  } else if (typeof state.supaiSdk.notifyMajorEvent === "function") {
+    state.supaiSdk.notifyMajorEvent(evOpts).catch(() => {});
+  }
+  return true;
+}

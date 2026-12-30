@@ -1074,7 +1074,7 @@
     main.appendChild(board);
 
     if (!bkFused && !bkSlots[0] && !bkSlots[1]) {
-      Kit.say(r.cue, { text: r.cue });
+      Kit.say(r.cue, { text: r.cue, speak: true, essentialPrompt: true, target: r.glyph });
     }
     emitState({ recipe_index: rIdx, fused: bkFused, glyph: r.glyph });
   }
@@ -1247,7 +1247,7 @@
     main.appendChild(board);
 
     if (foundCnt === 0) {
-      Kit.say("拖动手电筒光束（或点发光的小萤火虫），找出藏在画里的魔法汉字吧！", { text: "拖动手电筒光束（或点发光的小萤火虫），找出藏在画里的魔法汉字吧！" });
+      Kit.say("拖动手电筒光束（或点发光的小萤火虫），找出藏在画里的魔法汉字吧！", { text: "拖动手电筒光束（或点发光的小萤火虫），找出藏在画里的魔法汉字吧！", speak: true, essentialPrompt: true });
     }
     emitState({ found: foundCnt, total: cfg.cards.length });
   }
@@ -1461,10 +1461,12 @@
 
   function act(action, p) {
     if (!cfg || run.finished) return;
-    if (action === "replay_sound" || action === "speak") {
-      if (phase === "quiz" && cfg.questions[qi]) Kit.speak(cfg.questions[qi].say, "zh-CN", { userInitiated: true, keepSubtitle: true });
-      else if (cfg.mode === "blocks" && cfg.recipes[rIdx]) Kit.speak(cfg.recipes[rIdx].cue, "zh-CN", { userInitiated: true });
-      else if (cfg.cards[ci]) Kit.speak(cfg.cards[ci].learn_say, "zh-CN", { userInitiated: true });
+    if (action === "replay_sound" || action === "speak" || action === "read_aloud") {
+      var isReadAct = action === "read_aloud";
+      if (phase === "quiz" && cfg.questions[qi]) Kit.speak(cfg.questions[qi].say, "zh-CN", { userInitiated: !isReadAct, essentialPrompt: isReadAct, keepSubtitle: true });
+      else if (cfg.mode === "blocks" && cfg.recipes[rIdx]) Kit.speak(cfg.recipes[rIdx].cue, "zh-CN", { userInitiated: !isReadAct, essentialPrompt: isReadAct });
+      else if (cfg.mode === "flashlight") Kit.speak("拖动手电筒光束，找出藏在画里的魔法汉字吧！", "zh-CN", { userInitiated: !isReadAct, essentialPrompt: isReadAct });
+      else if (cfg.cards[ci]) Kit.speak(cfg.cards[ci].learn_say, "zh-CN", { userInitiated: !isReadAct, essentialPrompt: isReadAct });
     } else if (action === "voice_answer") {
       if (phase === "quiz" && main._handleVoicePick) main._handleVoicePick(p.text || p.answer || "");
     } else if (action === "show_hint") {

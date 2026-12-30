@@ -223,6 +223,10 @@ const PARENT_PREFS_CSS = `
 .pm-create-btn{flex:0 0 auto;min-height:48px;padding:0 18px;border:0;border-radius:14px;background:linear-gradient(180deg,#7fe089,#4eb85f);box-shadow:0 3px 0 #348a42;color:#fff;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer}
 .pm-create-btn:disabled{opacity:.5;cursor:not-allowed}
 .pm-hint{margin:8px 0 0;font-size:12.5px;color:#8a6a47;line-height:1.4}
+.pm-busy .pm-list{opacity:.82}
+.save-status.loading{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border-radius:12px;background:#fff7e1;border:1.5px solid #f0c26b;color:#8a5116;font-size:14px;font-weight:700}
+.save-status.loading::before{content:"";width:10px;height:10px;border-radius:50%;background:#ff9b45;flex:0 0 10px;animation:pmBusyPulse 1s ease-in-out infinite}
+@keyframes pmBusyPulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
 @media(max-width:560px){.parent-tabs{position:static;background:transparent;grid-template-columns:repeat(2,minmax(0,1fr))}.sunday-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:440px){.panel-card{padding:12px 12px}.cov-fold-details{padding:10px 12px}}
 `;
@@ -242,39 +246,84 @@ function buildProfilesManageCard(rep) {
   const curId = state.profile ? Number(state.profile.id) : null;
   const isOnlyOne = profiles.length <= 1;
   const atLimit = profiles.length >= 8;
+  const busy = state.profileOpBusy || null;
+  const isBusy = !!busy;
 
-  const card = h("div", { class: "panel-card", "data-testid": "parent-profiles-card" },
+  const card = h("div", {
+    class: `panel-card${isBusy ? " pm-busy" : ""}`,
+    "data-testid": "parent-profiles-card",
+    "data-busy": isBusy ? String(busy.type || "busy") : "",
+  },
     h("h3", null,
       "孩子档案管理",
       h("span", { class: "hint-text", text: `共 ${profiles.length} 个档案（最多 8 个）` })
     )
   );
-  const statusEl = h("div", { class: "save-status", "data-testid": "profile-manage-status" });
+  const statusEl = h("div", {
+    class: `save-status${isBusy ? " loading" : ""}`,
+    role: "status",
+    "aria-live": "polite",
+    "data-testid": "profile-manage-status",
+    text: isBusy ? (busy.label || "正在处理，请稍候…") : "",
+  });
   const listEl = h("div", { class: "pm-list", "data-testid": "profile-manage-list" });
+
+  const lockCardForBusy = (opType, pid, label, activeBtn, activeBtnText) => {
+    state.profileOpBusy = { type: opType, pid, label };
+    card.classList.add("pm-busy");
+    card.dataset.busy = opType;
+    card.querySelectorAll("button, input").forEach((el) => {
+      el.disabled = true;
+    });
+    if (activeBtn) {
+      activeBtn.textContent = activeBtnText;
+      activeBtn.dataset.loading = "1";
+    }
+    statusEl.classList.remove("err");
+    statusEl.classList.add("loading");
+    statusEl.textContent = label;
+  };
+
+  const unlockCardAfterError = (errMsg) => {
+    state.profileOpBusy = null;
+    card.classList.remove("pm-busy");
+    card.dataset.busy = "";
+    statusEl.classList.remove("loading");
+    statusEl.classList.add("err");
+    statusEl.textContent = errMsg;
+    renderParentReport(rep, state.knowledgeCoverage);
+  };
 
   for (const p of profiles) {
     const pid = Number(p.id);
     const isCur = pid === curId;
     const isConfirming = Number(state.parentPendingDeleteProfileId) === pid;
+    const isSwitchingThis = isBusy && busy.type === "switch" && Number(busy.pid) === pid;
+    const isDeletingThis = isBusy && busy.type === "delete" && Number(busy.pid) === pid;
     const actions = [];
     if (!isCur) {
       const swBtn = h("button", {
         type: "button",
         class: "pm-btn switch",
         "data-testid": `profile-switch-${pid}`,
-        text: "切换到TA",
+        "data-loading": isSwitchingThis ? "1" : "0",
+        disabled: isBusy,
+        text: isSwitchingThis ? "切换中…" : "切换到TA",
       });
       swBtn.addEventListener("click", async () => {
-        swBtn.disabled = true;
+        if (state.profileOpBusy) return;
         state.parentPendingDeleteProfileId = null;
+        lockCardForBusy("switch", pid, `正在切换到「${p.nickname}」…`, swBtn, "切换中…");
         try {
           await switchProfile(pid, { reloadParent: true });
+          state.profileOpBusy = null;
           state.sfx.play("correct");
           toast(`已切换到「${p.nickname}」`, 1800);
+          if (state.openLayer === "parent-layer" && state.parentReport) {
+            renderParentReport(state.parentReport, state.knowledgeCoverage);
+          }
         } catch (e) {
-          swBtn.disabled = false;
-          statusEl.textContent = (e && e.message) || "切换档案失败，请稍后再试";
-          statusEl.classList.add("err");
+          unlockCardAfterError((e && e.message) || "切换档案失败，请稍后再试");
         }
       });
       actions.push(swBtn);
@@ -283,15 +332,15 @@ function buildProfilesManageCard(rep) {
       type: "button",
       class: "pm-btn danger",
       "data-testid": `profile-delete-${pid}`,
-      disabled: isOnlyOne,
+      disabled: isOnlyOne || isBusy,
       title: isOnlyOne ? "至少保留 1 个孩子档案，防止误删后无档可用" : `删除「${p.nickname}」`,
-      text: "删除",
+      text: isDeletingThis ? "删除中…" : "删除",
     });
     delBtn.addEventListener("click", () => {
-      if (isOnlyOne) return;
+      if (isOnlyOne || state.profileOpBusy) return;
       state.parentPendingDeleteProfileId = pid;
       state.sfx.play("tap");
-      renderParentReport(rep);
+      renderParentReport(rep, state.knowledgeCoverage);
     });
     actions.push(delBtn);
 
@@ -311,32 +360,40 @@ function buildProfilesManageCard(rep) {
         type: "button",
         class: "pm-btn",
         "data-testid": `profile-delete-cancel-${pid}`,
+        disabled: isBusy,
         text: "取消",
       });
       cancelBtn.addEventListener("click", () => {
+        if (state.profileOpBusy) return;
         state.parentPendingDeleteProfileId = null;
         state.sfx.play("tap");
-        renderParentReport(rep);
+        renderParentReport(rep, state.knowledgeCoverage);
       });
       const okBtn = h("button", {
         type: "button",
         class: "pm-btn confirm-del",
         "data-testid": `profile-delete-ok-${pid}`,
-        text: "确认删除",
+        "data-loading": isDeletingThis ? "1" : "0",
+        disabled: isBusy,
+        text: isDeletingThis ? "删除中…" : "确认删除",
       });
       okBtn.addEventListener("click", async () => {
-        okBtn.disabled = true;
-        cancelBtn.disabled = true;
+        if (state.profileOpBusy) return;
+        const label = isCur
+          ? `正在删除「${p.nickname}」并切换档案…`
+          : `正在删除「${p.nickname}」…`;
+        lockCardForBusy("delete", pid, label, okBtn, "删除中…");
         try {
           await deleteProfile(pid);
+          state.profileOpBusy = null;
           state.parentPendingDeleteProfileId = null;
           state.sfx.play("tap");
           toast(`已安全删除「${p.nickname}」的档案`, 1800);
+          if (state.openLayer === "parent-layer" && state.parentReport) {
+            renderParentReport(state.parentReport, state.knowledgeCoverage);
+          }
         } catch (e) {
-          okBtn.disabled = false;
-          cancelBtn.disabled = false;
-          statusEl.textContent = (e && e.message) || "删除失败，请稍后再试";
-          statusEl.classList.add("err");
+          unlockCardAfterError((e && e.message) || "删除失败，请稍后再试");
         }
       });
       rowKids.push(h("div", { class: "pm-confirm", role: "alert", "data-testid": `profile-delete-confirm-${pid}` },
@@ -360,37 +417,36 @@ function buildProfilesManageCard(rep) {
     placeholder: atLimit ? "已达上限（8 个档案）" : "输入新孩子昵称（如：二宝、妹妹）",
     "aria-label": "新孩子昵称",
     "data-testid": "profile-create-input",
-    disabled: atLimit,
+    disabled: atLimit || isBusy,
   });
   const createBtn = h("button", {
     type: "button",
     class: "pm-create-btn",
     "data-testid": "profile-create-btn",
-    disabled: atLimit,
-    text: "新建档案",
+    disabled: atLimit || isBusy,
+    text: (isBusy && busy.type === "create") ? "创建中…" : "新建档案",
   });
   createBtn.addEventListener("click", async () => {
+    if (state.profileOpBusy) return;
     const nickname = nameInput.value.trim();
     if (!nickname) {
+      statusEl.classList.remove("loading");
       statusEl.textContent = "请先输入孩子昵称";
       statusEl.classList.add("err");
       shake(card);
       return;
     }
-    createBtn.disabled = true;
-    statusEl.classList.remove("err");
-    statusEl.textContent = "正在创建…";
+    lockCardForBusy("create", 0, `正在创建「${nickname}」…`, createBtn, "创建中…");
     try {
       const created = await createProfile(nickname, "island");
+      state.profileOpBusy = null;
       nameInput.value = "";
       state.parentPendingDeleteProfileId = null;
       state.sfx.play("correct");
       toast(`已创建孩子档案「${created.nickname}」`, 1800);
-      renderParentReport(rep);
+      renderParentReport(rep, state.knowledgeCoverage);
     } catch (e) {
-      createBtn.disabled = false;
-      statusEl.textContent = (e && e.message) || "创建档案失败，请稍后再试";
-      statusEl.classList.add("err");
+      unlockCardAfterError((e && e.message) || "创建档案失败，请稍后再试");
     }
   });
   card.appendChild(h("div", { class: "pm-create-row" }, nameInput, createBtn));

@@ -22,6 +22,9 @@
   --kids-font: "KidsRound", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --ui-sans-font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
   --num-font: "DejaVu Sans", "Liberation Sans", Arial, "KidsRound", "PingFang SC", sans-serif;
+  --supai-toast-bottom: max(106px, calc(env(safe-area-inset-bottom) + 102px));
+  --supai-toast-right: max(12px, env(safe-area-inset-right));
+  --supai-toast-z-index: 52;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -799,6 +802,10 @@ body.parent-open .toast {
   }
 }
 @media (max-width: 640px) {
+  :root {
+    --supai-toast-bottom: max(94px, calc(env(safe-area-inset-bottom) + 90px));
+    --supai-toast-right: max(10px, env(safe-area-inset-right));
+  }
   .toast {
     bottom: max(74px, calc(env(safe-area-inset-bottom) + 70px));
     max-width: calc(100vw - 24px);
@@ -810,6 +817,11 @@ body.parent-open .toast {
     bottom: auto;
   }
 }
+:is([id*="supai-voice" i],[class*="supai-voice" i],[id*="supai-toast" i],[class*="supai-toast" i],[data-supai-toast],[data-supai-sdk-toast]) {
+  bottom: var(--supai-toast-bottom, 106px) !important;
+  right: var(--supai-toast-right, 12px) !important;
+  z-index: var(--supai-toast-z-index, 52) !important;
+}
 body.parent-open [id*="supai-voice" i],
 body.parent-open [class*="supai-voice" i],
 body.parent-open [id*="supai-toast" i],
@@ -817,6 +829,7 @@ body.parent-open [class*="supai-toast" i],
 body.parent-open [data-supai-toast] {
   z-index: 50 !important;
   pointer-events: none !important;
+  opacity: 0 !important;
 }
 @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 4px); } to { opacity: 1; transform: translate(-50%, 0); } }
 

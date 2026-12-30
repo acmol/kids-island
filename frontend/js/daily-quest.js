@@ -35,12 +35,14 @@ function toFallback(items = []) {
   };
 }
 
-export function renderDailyQuestPanel(container, { quest, fallbackItems = [], onPlaySlot, onRerollSlot, onOpenChest, onOpenLessons } = {}) {
+export function renderDailyQuestPanel(container, { quest, fallbackItems = [], loading = false, renderLoading, onPlaySlot, onRerollSlot, onOpenChest, onOpenLessons } = {}) {
   ensureDqStyle();
-  const data = (quest && Array.isArray(quest.slots) && quest.slots.length) ? quest : toFallback(fallbackItems);
+  const hasReal = !!(quest && Array.isArray(quest.slots) && quest.slots.length);
+  const existing = container.querySelector('[data-testid="companion-quickplay"]');
+  if (loading && !hasReal && typeof renderLoading === "function") return renderLoading(container, existing, onOpenLessons);
+  const data = hasReal ? quest : toFallback(fallbackItems);
   if (!data.slots.length) return false;
 
-  const existing = container.querySelector('[data-testid="companion-quickplay"]');
   const panel = el("section", "companion-quickplay dq-panel");
   panel.dataset.testid = "companion-quickplay";
   panel.dataset.completed = String(data.completed_count || 0);

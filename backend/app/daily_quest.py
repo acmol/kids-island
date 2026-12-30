@@ -49,6 +49,7 @@ EXPLORE_TEMPLATES: tuple[str, ...] = (
     "geometry_sandbox",
 )
 BONUS_TEMPLATES: tuple[str, ...] = (
+    "ai_roleplay_world",
     "ai_theater",
     "speak_quest",
     "pattern_strip",
@@ -1350,6 +1351,7 @@ TEMPLATE_GAME_LABELS: dict[str, str] = {
     "pinyin_magic": "拼音魔法",
     "science_lab": "科学实验室",
     "ai_theater": "AI 小剧场",
+    "ai_roleplay_world": "情境对话屋",
     "speak_quest": "开口冒险",
     "classify_lab": "分类实验室",
     "life_math_studio": "生活数学",

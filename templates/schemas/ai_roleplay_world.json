@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kids-island.local/schemas/ai_roleplay_world.json",
+  "title": "ai_roleplay_world 模板参数",
+  "description": "AI 原生《跨时空情境对话屋》模板：支持全语音优先绘本角色扮演、互动托盘/账单/找零硬币/文物化石卡、自适应语音救生圈、完整 stage_context 与 stage.act 舞台控制协议，及无 AI 完整降级通关。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["scenario", "title", "persona", "goals", "quick_replies", "lifelines"],
+  "properties": {
+    "scenario": {
+      "type": "string",
+      "enum": ["bakery", "market", "tang", "dino"]
+    },
+    "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "theme": { "type": "string", "enum": ["meadow", "ocean", "forest", "night"] },
+    "language_mode": {
+      "type": "string",
+      "enum": ["zh", "bilingual_en", "en"]
+    },
+    "primary_lang": { "type": "string", "enum": ["zh-CN", "en-US"] },
+    "age_range": { "type": "string", "minLength": 1, "maxLength": 16 },
+    "helper_label": { "type": "string", "minLength": 1, "maxLength": 20 },
+    "currency_unit": { "type": "string", "minLength": 1, "maxLength": 12 },
+    "persona": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "role", "avatar", "greeting", "greeting_speak"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "avatar": { "type": "string", "enum": ["baker", "alien", "libai", "dino_doc"] },
+        "mood": { "type": "string", "enum": ["happy", "excited", "thinking", "gentle", "proud", "surprised"] },
+        "style": { "type": "string", "maxLength": 60 },
+        "greeting": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "greeting_sub": { "type": "string", "maxLength": 140 },
+        "greeting_speak": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
+    "intro": { "type": "string", "maxLength": 160 },
+    "intro_speak": { "type": "string", "maxLength": 240 },
+    "goals": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "speak"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "label": { "type": "string", "minLength": 1, "maxLength": 48 },
+          "speak": { "type": "string", "minLength": 1, "maxLength": 140 }
+        }
+      }
+    },
+    "menu_items": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "icon", "speak"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 28 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "en": { "type": "string", "maxLength": 36 },
+          "sub": { "type": "string", "maxLength": 36 },
+          "icon": { "type": "string", "minLength": 1, "maxLength": 28 },
+          "price": { "type": "integer", "minimum": 0, "maximum": 99 },
+          "speak": { "type": "string", "minLength": 1, "maxLength": 140 },
+          "speak_lang": { "type": "string", "enum": ["zh-CN", "en-US"] },
+          "npc_reply": { "type": "string", "maxLength": 140 },
+          "npc_reply_sub": { "type": "string", "maxLength": 140 }
+        }
+      }
+    },
+    "bill_challenge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "target_amount"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "mode": { "type": "string", "enum": ["pay", "change"] },
+        "customer_paid": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "target_amount": { "type": "integer", "minimum": 1, "maximum": 50 },
+        "coins": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": { "type": "integer", "minimum": 1, "maximum": 20 }
+        },
+        "prompt": { "type": "string", "maxLength": 120 },
+        "speak": { "type": "string", "maxLength": 180 }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "icon", "fact", "speak"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 28 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 28 },
+          "badge": { "type": "string", "maxLength": 24 },
+          "sub": { "type": "string", "maxLength": 48 },
+          "icon": { "type": "string", "minLength": 1, "maxLength": 28 },
+          "fact": { "type": "string", "minLength": 1, "maxLength": 140 },
+          "speak": { "type": "string", "minLength": 1, "maxLength": 180 }
+        }
+      }
+    },
+    "quick_replies": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "icon", "speak", "action"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 28 },
+          "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "sub": { "type": "string", "maxLength": 48 },
+          "icon": { "type": "string", "minLength": 1, "maxLength": 28 },
+          "speak": { "type": "string", "minLength": 1, "maxLength": 140 },
+          "speak_lang": { "type": "string", "enum": ["zh-CN", "en-US"] },
+          "action": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "target_id": { "type": "string", "maxLength": 28 },
+          "npc_reply": { "type": "string", "maxLength": 140 },
+          "npc_reply_sub": { "type": "string", "maxLength": 140 },
+          "npc_speak": { "type": "string", "maxLength": 180 },
+          "npc_lang": { "type": "string", "enum": ["zh-CN", "en-US"] },
+          "keywords": {
+            "type": "array",
+            "maxItems": 8,
+            "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+          }
+        }
+      }
+    },
+    "lifelines": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text", "icon", "speak"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 28 },
+          "text": { "type": "string", "minLength": 1, "maxLength": 56 },
+          "sub": { "type": "string", "maxLength": 56 },
+          "icon": { "type": "string", "minLength": 1, "maxLength": 28 },
+          "speak": { "type": "string", "minLength": 1, "maxLength": 140 },
+          "speak_lang": { "type": "string", "enum": ["zh-CN", "en-US"] },
+          "apply_reply_id": { "type": "string", "maxLength": 28 }
+        }
+      }
+    },
+    "complete_say": { "type": "string", "maxLength": 180 },
+    "idle_sec": { "type": "integer", "minimum": 1, "maximum": 600 },
+    "voice": { "type": "boolean" }
+  }
+}

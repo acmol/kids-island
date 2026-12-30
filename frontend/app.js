@@ -1065,7 +1065,7 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
 const pendingEvalWaiters = new Map();
 const pendingInteractWaiters = new Map();
 
-const TAINT_JS_TXT = "波波魔法改题中 · 暂未开启保分（纯调画面可让波波保留星星）";
+const TAINT_JS_TXT = "波波魔法改题中 · 这局先不计星星（只调画面可让波波留住星星）";
 
 function renderStageTaintBadge({ showRetry = false, customText = "", keepScored = false } = {}) {
   if (!dom.stageTaintBadge || !dom.stageTaintText) return;
@@ -1077,7 +1077,7 @@ function renderStageTaintBadge({ showRetry = false, customText = "", keepScored 
   dom.stageTaintBadge.classList.toggle("js-injected", !!(gs && gs.jsInjected && gs.playMode !== "demo" && !isKept));
   dom.stageTaintBadge.classList.toggle("keep-scored", isKept);
   if (shouldShow) {
-    dom.stageTaintText.textContent = customText || (gs.playMode === "demo" ? "波波示范中 · 本局不计星" : (isKept ? "已开启保分 · 通关正常赢星星" : TAINT_JS_TXT));
+    dom.stageTaintText.textContent = customText || (gs.playMode === "demo" ? "波波示范中 · 本局不计星" : (isKept ? "波波调好画面啦 · 独立通关正常赢星星" : TAINT_JS_TXT));
   }
   if (dom.btnDemoRetry) dom.btnDemoRetry.hidden = !(shouldShow && showRetry && !isKept);
 }
@@ -1110,26 +1110,8 @@ async function restartCleanChallenge() {
   }
 }
 
-async function reportHostJsInjected(detailObj = {}) {
-  const gs = state.gameSession;
-  const isDemo = gs.playMode === "demo";
-  gs.taintedByAi = true;
-  gs.jsInjected = true;
-  gs.taintReason = isDemo ? "ai_demo" : "host_js_injected";
-  renderStageTaintBadge({ customText: isDemo ? "波波示范中 · 本局不计星" : TAINT_JS_TXT });
-  if (!state.profile) return;
-  try {
-    const resp = await state.api.post(`/api/profiles/${state.profile.id}/game-sessions/taint`, {
-      session_id: gs.sessionId || null,
-      taint_reason: "host_js_injected",
-      detail: typeof detailObj === "string" ? detailObj.slice(0, 180) : JSON.stringify(detailObj || {}).slice(0, 180),
-    });
-    if (resp && resp.session && resp.session.session_id) {
-      gs.sessionId = resp.session.session_id;
-    }
-  } catch (e) {
-    console.warn("[kids-island] reportHostJsInjected failed", e && e.message);
-  }
+function reportHostJsInjected(d = {}) {
+  return import("./js/voice-stage-bridge.js").then((m) => m.reportHostJsInjectedAction(d, { state, renderStageTaintBadge, defaultText: TAINT_JS_TXT })).catch(() => {});
 }
 
 const SDK_SW_ACTS = new Set(["open_lesson", "open_level", "navigate_stage", "remix_lesson", "add_level", "click_stage_action", "voice_interact"]);
@@ -2310,7 +2292,11 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
         newOutfits: newlyVisible,
         stageRect: dom.stageView.getBoundingClientRect(),
       });
-      toast(`太棒啦！${isKeep ? "本局星星已保留，" : ""}获得 ${awarded} 颗新星星`, 2200);
+      toast(`太棒啦！${isKeep ? "这局星星留住啦，" : ""}获得 ${awarded} 颗新星星`, 2200);
+    } else if (cmd.source_type === "js_inject_keep_score" && cmd.rejected_reason) {
+      state.gameSession.keepScoreArmed = false;
+      import("./js/daily-quest-overlay.js").then((m) => m.markKeepScoreRejected(dom.questNextBanner, { code: cmd.decision_status || "", text: cmd.rejected_reason, badge: cmd.rejected_badge || "" }, renderStageTaintBadge)).catch(() => {});
+      toast(String(cmd.rejected_reason), 3600);
     }
     if (newlyVisible.length) {
       const names = newlyVisible.map((id) => outfitName(id)).join("、");
@@ -3356,14 +3342,10 @@ function bindUi() {
   }
   // 监听平台 #716 JS 注入（#987 纯只读不标污）
   window.addEventListener("supai:agent-js-injected", (ev) => {
-    const det = (ev && ev.detail && typeof ev.detail === "object") ? ev.detail : { event: "supai:agent-js-injected" };
-    if (det.readonly === true || det.mode === "readonly" || typeof det.code === "string" || typeof det.script === "string") {
-      import("./js/voice-stage-bridge.js").then(({ isReadonlyHostInjectEvent }) => {
-        if (!isReadonlyHostInjectEvent(det)) reportHostJsInjected(det);
-      }).catch(() => reportHostJsInjected(det));
-      return;
-    }
-    reportHostJsInjected(det);
+    const det = ev?.detail && typeof ev.detail === "object" ? ev.detail : { event: "supai:agent-js-injected" };
+    import("./js/voice-stage-bridge.js").then((m) => {
+      if (!m.isReadonlyHostInjectEvent(det)) m.reportHostJsInjectedAction(det, { state, renderStageTaintBadge, defaultText: TAINT_JS_TXT });
+    }).catch(() => {});
   });
   dom.parentAnswer.addEventListener("input", () => {
     dom.parentAnswer.value = dom.parentAnswer.value.replace(/\D/g, "").slice(0, 4);

@@ -209,13 +209,45 @@ export function sandboxVoiceBootstrapSnippet() {
 })();`;
 }
 
+export async function reportHostJsInjectedAction(d, { state, renderStageTaintBadge, defaultText }) {
+  const gs = state.gameSession;
+  const isDemo = gs.playMode === "demo";
+  gs.taintedByAi = true;
+  gs.jsInjected = true;
+  gs.keepScoreArmed = false;
+  gs.autoPureStyleKeepScore = false;
+  gs.taintReason = isDemo ? "ai_demo" : "host_js_injected";
+  renderStageTaintBadge({ customText: isDemo ? "波波示范中 · 本局不计星" : defaultText });
+  if (!state.profile) return;
+  const rawCode = d && typeof d === "object"
+    ? (typeof d.code === "string" ? d.code : (typeof d.script === "string" ? d.script : ""))
+    : "";
+  try {
+    const body = {
+      session_id: gs.sessionId || null,
+      taint_reason: "host_js_injected",
+      detail: (typeof d === "string" ? d : JSON.stringify(d || {})).slice(0, 180),
+    };
+    if (rawCode.trim()) body.code = rawCode.slice(0, 16000);
+    const resp = await state.api.post(`/api/profiles/${state.profile.id}/game-sessions/taint`, body);
+    if (resp && resp.session && resp.session.session_id) gs.sessionId = resp.session.session_id;
+    if (resp && resp.keep_score_armed && !isDemo) {
+      gs.keepScoreArmed = true;
+      gs.autoPureStyleKeepScore = !!resp.auto_pure_style_keep_score;
+      renderStageTaintBadge({ keepScored: true });
+    }
+  } catch (e) {
+    console.warn("[kids-island] reportHostJsInjected failed", e && e.message);
+  }
+}
+
 export function dispatchStageEvalCommand(cmd, { state, renderStageTaintBadge }) {
   const isReadonly = cmd.readonly === true;
   if (!isReadonly) {
     state.gameSession.taintedByAi = true;
     state.gameSession.jsInjected = true;
     if (state.gameSession.playMode !== "demo") state.gameSession.taintReason = "sandbox_js_injected";
-    renderStageTaintBadge({ customText: "波波魔法改题中 · 暂未开启保分（纯调画面可让波波保留星星）" });
+    renderStageTaintBadge({ customText: "波波魔法改题中 · 这局先不计星星（只调画面可让波波留住星星）" });
   }
   const res = state.stage.evalInSandbox(cmd.request_id || "", cmd.code || "", isReadonly);
   if (!res.sent && state.profile) {
@@ -237,7 +269,7 @@ export function handleStageEvalResultEvent(data, { state, pendingEvalWaiters, re
     state.gameSession.taintedByAi = true;
     state.gameSession.jsInjected = true;
     if (state.gameSession.playMode !== "demo") state.gameSession.taintReason = "sandbox_js_injected";
-    renderStageTaintBadge({ customText: "波波魔法改题中 · 暂未开启保分（纯调画面可让波波保留星星）" });
+    renderStageTaintBadge({ customText: "波波魔法改题中 · 这局先不计星星（只调画面可让波波留住星星）" });
   }
   const waiter = pendingEvalWaiters.get(rid);
   if (waiter) { try { waiter(data); } catch (_) {} }

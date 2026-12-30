@@ -89,7 +89,37 @@ AUDIT_TEMPLATE_JS = """(selectors) => {
       }
     }
   }
-  return { vw, vh, docOverflowX, elements, dockOverlapBtns, clippedBtnsX };
+  const dockOverlapBlocks = [];
+  if (dockRect) {
+    for (const blk of document.querySelectorAll('.fallback-note, #voice-fallback, .heard-bubble, .phys-alert, [role="status"]')) {
+      if (blk.hidden || (dock && dock.contains(blk))) continue;
+      const cs = getComputedStyle(blk);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.1) continue;
+      const r = blk.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) continue;
+      let clipBottom = vh;
+      let p = blk.parentElement;
+      while (p && p !== document.body) {
+        const pcs = getComputedStyle(p);
+        if (pcs.overflowY === 'auto' || pcs.overflowY === 'scroll' || pcs.overflowY === 'hidden') {
+          clipBottom = Math.min(clipBottom, p.getBoundingClientRect().bottom);
+        }
+        p = p.parentElement;
+      }
+      const visBottom = Math.min(r.bottom, clipBottom);
+      const hOv = r.left < dockRect.right - 2 && r.right > dockRect.left + 2;
+      if (hOv && visBottom > dockRect.top + 2) {
+        dockOverlapBlocks.push({
+          id: blk.id || blk.dataset.testid || blk.className,
+          visBottom: Math.round(visBottom),
+          rawBottom: Math.round(r.bottom),
+          dockTop: Math.round(dockRect.top),
+          overlapPx: Math.round(visBottom - dockRect.top),
+        });
+      }
+    }
+  }
+  return { vw, vh, docOverflowX, elements, dockOverlapBtns, dockOverlapBlocks, clippedBtnsX };
 }"""
 
 
@@ -134,6 +164,8 @@ def _check_v3_narrow_contract(audit: dict, *, expect_visible: tuple[str, ...] = 
         errors.append(f"clippedBtnsX={audit['clippedBtnsX']}")
     if audit["dockOverlapBtns"]:
         errors.append(f"dockOverlapBtns={audit['dockOverlapBtns']}")
+    if audit.get("dockOverlapBlocks"):
+        errors.append(f"dockOverlapBlocks={audit['dockOverlapBlocks']}")
     for sel in expect_visible:
         el = audit["elements"].get(sel)
         if not el or el["display"] == "none" or el["visibility"] == "hidden" or el["w"] <= 0 or el["h"] <= 0:
@@ -179,18 +211,27 @@ def test_goal1037_five_template_groups_narrow_viewport_zero_debt(browser, server
         if vp_name == "webview_352x626":
             shot(page, shots_dir, "g1037_352_english_reader.png")
 
-        # 2) speak_quest (speak-word-03)
+        # 2) speak_quest (speak-word-03)：含显式关麦态 #voice-fallback 展开与 .dock/#hint 零重叠及文案一致性（#1040-2）
         fr = _nav_template(page, "island", "speak-word-03", "speak_quest", ".magic-card")
-        sq_audit = fr.evaluate(AUDIT_TEMPLATE_JS, [".magic-card", ".magic-glyph", ".magic-pinyin", ".badge", "#hint"])
+        fr.evaluate(
+            "() => window.postMessage({type:'kids-island:act', action:'voice.call_state', payload:{enabled:false, status:'off', micActive:false, asrActive:false}}, '*')"
+        )
+        fr.wait_for_function(
+            "() => { const n = document.getElementById('voice-fallback'); return !!(n && !n.hidden); }",
+            timeout=5000,
+        )
+        sq_audit = fr.evaluate(AUDIT_TEMPLATE_JS, [".sq-stage", ".magic-card", ".magic-glyph", ".magic-pinyin", "#voice-fallback", "#heard-bubble", ".badge", "#hint"])
         assert _check_v3_narrow_contract(
             sq_audit,
-            expect_visible=(".magic-card", ".magic-glyph", ".magic-pinyin"),
+            expect_visible=(".magic-card", ".magic-glyph", ".magic-pinyin", "#voice-fallback", "#heard-bubble"),
             expect_unclipped_x=(".magic-card", ".badge", "#hint"),
-            expect_scroll_y=(".magic-card",),
+            expect_scroll_y=(".sq-stage", ".magic-card"),
         ) == [], f"[{vp_name}] speak_quest 违规: {sq_audit}"
         assert sq_audit["elements"][".magic-card"]["clipY"] <= 2, (
             f"[{vp_name}] .magic-card 存在纵裁: {sq_audit['elements']['.magic-card']}"
         )
+        bubble_txt = fr.locator("#heard-bubble").inner_text()
+        assert "实时听着呢" not in bubble_txt, f"[{vp_name}] 关麦态 #heard-bubble 仍出现矛盾文案: {bubble_txt}"
         if vp_name == "webview_352x626":
             shot(page, shots_dir, "g1037_352_speak_quest.png")
 
@@ -372,5 +413,24 @@ def test_goal1037_reverse_mutation_and_xss_safety_on_352x626(browser, server):
             }"""
         )
         assert xss == {"checked": 3, "badNodes": 0, "hit": False}, f"XSS 纯文本安全边界失败: {xss}"
+
+        # 变异 4（#1040-2）：speak_quest 关麦态还原 .sq-stage overflow:visible + justify-content:center 导致 #voice-fallback 压住 .dock -> 必被 dockOverlapBlocks 捕获
+        fr_sq = _nav_template(page, "island", "speak-word-03", "speak_quest", ".magic-card")
+        fr_sq.evaluate(
+            "() => window.postMessage({type:'kids-island:act', action:'voice.call_state', payload:{enabled:false, status:'off', micActive:false, asrActive:false}}, '*')"
+        )
+        fr_sq.wait_for_function("() => { const n = document.getElementById('voice-fallback'); return !!(n && !n.hidden); }", timeout=5000)
+        sq_clean = fr_sq.evaluate(AUDIT_TEMPLATE_JS, [".sq-stage", "#voice-fallback"])
+        assert sq_clean["dockOverlapBlocks"] == [], f"speak_quest 修复后不应与 .dock 重叠: {sq_clean}"
+        fr_sq.evaluate(
+            """() => {
+              const st = document.querySelector('.sq-stage');
+              const fb = document.getElementById('voice-fallback');
+              st.style.overflow = 'visible';
+              fb.style.marginTop = '90px';
+            }"""
+        )
+        sq_mut = fr_sq.evaluate(AUDIT_TEMPLATE_JS, [".sq-stage", "#voice-fallback"])
+        assert sq_mut["dockOverlapBlocks"], f"变异 4（#voice-fallback 压盖 .dock）未被捕获: {sq_mut}"
     finally:
         close_page(page)

@@ -114,20 +114,21 @@ def test_goal1035_stage_eval_hint_unkept_copy_and_keep_score_e2e(server_1035, br
         goto_ready(page, server_1035["base_url"])
         pid = get_state(page)["profileId"]
 
-        # ---------- 场景一：maze-g3-cond-01 纯 CSS stage_eval → 未保分完整提示 → 通关后保分即时翻转 ----------
+        # ---------- 场景一：maze-g3-cond-01 非纯样式 stage_eval → 未保分温和童语提示 → 通关后保分即时翻转 ----------
         nav1 = navigate_local(page, lesson_id="maze-g3-cond-01", pack_id="island")
         assert nav1["status"] == 200, nav1
         frame1 = active_frame(page, '[data-testid="run"]', timeout_ms=10000)
 
         eval1 = page.evaluate(
             """async () => await window.__sdk1035Opts.actions.stage_eval({
-              code: "const p=document.getElementById('program'); if(p){p.style.maxHeight='220px'; p.style.overflowY='auto';} return {ok: !!p};"
+              code: "const p=document.getElementById('program'); if(p){p.dataset.g1035='1';} return {ok: !!p};"
             })"""
         )
         assert eval1["ok"] is True and eval1["ack"] is True, eval1
         assert eval1["readonly"] is False
         assert eval1["tainted_by_ai"] is True and eval1["score_tainted"] is True
         assert eval1["keep_score_available"] is True
+        assert eval1["keep_score_armed"] is False
         assert eval1["keep_score_tool"] == "keep_score_after_js_inject"
         assert eval1["game_session_id"]
         assert "keep_score_after_js_inject" in (eval1["keep_score_hint"] or "")
@@ -135,7 +136,8 @@ def test_goal1035_stage_eval_hint_unkept_copy_and_keep_score_e2e(server_1035, br
 
         page.wait_for_selector('[data-testid="stage-taint-badge"].js-injected:not([hidden])', timeout=6000)
         badge_during = page.locator("#stage-taint-text").inner_text()
-        assert "波波魔法改题中" in badge_during and "纯调画面可让波波保留星星" in badge_during, badge_during
+        assert "波波魔法改题中" in badge_during and "让波波留住星星" in badge_during, badge_during
+        assert "JS 注入" not in badge_during and "sid=" not in badge_during, badge_during
 
         # 孩子独立 88 分（3/3 题型）通关（此时未保分）
         clk.advance(seconds=35)
@@ -147,9 +149,11 @@ def test_goal1035_stage_eval_hint_unkept_copy_and_keep_score_e2e(server_1035, br
         assert get_state(page)["stars"] == 0
 
         badge_unkept = page.locator("#stage-taint-text").inner_text()
-        assert "AI 画面/题目调整" in badge_unkept and "未开启保分" in badge_unkept and "纯调画面可让波波保留星星" in badge_unkept, badge_unkept
+        assert "波波刚才帮你调了一下画面" in badge_unkept and "先不计星星" in badge_unkept, badge_unkept
+        assert "AI 画面/题目调整" not in badge_unkept and "JS" not in badge_unkept and "sid=" not in badge_unkept, badge_unkept
         notice_unkept = page.locator('[data-testid="post-clear-star-notice"]').inner_text()
-        assert "未开启保分" in notice_unkept and "暂未获得星星" in notice_unkept and "保留本局星星" in notice_unkept, notice_unkept
+        assert "波波刚才帮你调了一下画面" in notice_unkept and "先不计星星" in notice_unkept and "留住这局星星" in notice_unkept, notice_unkept
+        assert "AI 画面/题目调整" not in notice_unkept and "未开启保分" not in notice_unkept and "sid=" not in notice_unkept, notice_unkept
         assert_layout(page, 1024, 768, "#1035 未保分结算完整提示布局")
         shot(page, shots_dir, "goal1035_01_after_unkept_clear_ipad.png")
 
@@ -178,9 +182,9 @@ def test_goal1035_stage_eval_hint_unkept_copy_and_keep_score_e2e(server_1035, br
             6000,
         )
         badge_kept1 = page.locator("#stage-taint-text").inner_text()
-        assert "波波已保留本局星星" in badge_kept1 and "没有获得星星" not in badge_kept1 and "魔法改题" not in badge_kept1, badge_kept1
+        assert "波波帮你留住星星啦" in badge_kept1 and "没有获得星星" not in badge_kept1 and "魔法改题" not in badge_kept1, badge_kept1
         notice_kept1 = page.locator('[data-testid="post-clear-star-notice"]').inner_text()
-        assert "波波已为本局保留星星" in notice_kept1 and "暂未获得星星" not in notice_kept1, notice_kept1
+        assert "波波已经帮你留住这局星星啦" in notice_kept1 and "先不计星星" not in notice_kept1, notice_kept1
         assert page.locator('[data-testid="demo-try-btn"]').is_hidden()
         shot(page, shots_dir, "goal1035_02_after_postclear_keep_score_ipad.png")
 
@@ -194,7 +198,7 @@ def test_goal1035_stage_eval_hint_unkept_copy_and_keep_score_e2e(server_1035, br
 
         eval2 = page.evaluate(
             """async () => await window.__sdk1035Opts.actions.stage_eval({
-              code: "const p=document.getElementById('program'); if(p){p.style.maxHeight='240px';} return {ok: !!p};"
+              code: "const p=document.getElementById('program'); if(p){p.dataset.g1035b='1';} return {ok: !!p};"
             })"""
         )
         assert eval2["ok"] is True and eval2["score_tainted"] is True and eval2["game_session_id"], eval2
@@ -233,8 +237,8 @@ def test_goal1035_stage_eval_hint_unkept_copy_and_keep_score_e2e(server_1035, br
         page.wait_for_selector('[data-testid="post-clear-panel"]', timeout=8000)
         wait_eval(page, "window.__kidsIsland.getState().stars === 4", 8000)
         notice_kept2 = page.locator('[data-testid="post-clear-star-notice"]').inner_text()
-        assert "波波已为本局保留星星资格" in notice_kept2 and "获得 2 颗星星" in notice_kept2, notice_kept2
-        assert "暂未获得星星" not in notice_kept2 and "魔法改题" not in notice_kept2
+        assert "波波已经帮你留住这局星星啦" in notice_kept2 and "获得 2 颗星星" in notice_kept2, notice_kept2
+        assert "先不计星星" not in notice_kept2 and "魔法改题" not in notice_kept2
         pc_title2 = page.locator('[data-testid="post-clear-title"]').inner_text()
         assert "获得 2 颗星" in pc_title2, pc_title2
         assert_layout(page, 1024, 768, "#1035 预保分通关正常获星布局")

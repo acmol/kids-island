@@ -90,6 +90,9 @@ class StarsSync(BaseModel):
     source_type: str = Field(default="ai_custom_game", max_length=40)
     js_injected: bool = False
     new_outfits: list[str] = Field(default_factory=list)
+    decision_status: str | None = Field(default=None, max_length=40)
+    rejected_reason: str | None = Field(default=None, max_length=240)
+    rejected_badge: str | None = Field(default=None, max_length=120)
 
 
 class StageDemoMode(BaseModel):
@@ -99,8 +102,9 @@ class StageDemoMode(BaseModel):
     taint_reason: str = Field(default="ai_demo", max_length=40)
     play_mode: Literal["normal", "demo"] = "demo"
     keep_score_armed: bool = False
+    auto_pure_style: bool = False
     session_id: str | None = Field(default=None, max_length=80)
-    label: str = Field(default="波波示范中 · 本局不计星", max_length=80)
+    label: str = Field(default="波波示范中 · 本局不计星", max_length=120)
 
 
 Command = Annotated[

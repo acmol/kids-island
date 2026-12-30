@@ -36,9 +36,32 @@ class MockProvider(AIProvider):
     def on_signal(self, signal, context):
         nick = context.get("nickname") or "小朋友"
         if signal == "lesson.completed":
-            stars = context.get("stars", 0)
-            text = f"{nick}真棒，拿到 {stars} 颗星星！" if stars else f"{nick}没关系，我们再试一次吧。"
-            return [{"op": "subtitle.speak", "text": text, "mood": "happy" if stars else "gentle"}]
+            stars = int(context.get("stars") or 0)
+            stars_awarded = int(context["stars_awarded"]) if context.get("stars_awarded") is not None else stars
+            play_mode = str(context.get("play_mode") or "normal")
+            tainted = bool(context.get("tainted_by_ai"))
+            decision_status = str(context.get("decision_status") or "")
+            reject_reason = str(context.get("keep_score_rejected_reason") or "").strip()
+            if play_mode == "demo" or decision_status == "skipped_demo_mode":
+                text = f"波波示范完成啦！点「轮到我来试试！」，{nick}自己闯关就能赢星星哦！"
+                return [{"op": "subtitle.speak", "text": text, "mood": "gentle"}]
+            if reject_reason and stars_awarded == 0:
+                text = f"{nick}真棒，顺利过关啦！不过{reject_reason}"
+                return [{"op": "subtitle.speak", "text": text[:500], "mood": "gentle"}]
+            if tainted and stars_awarded == 0:
+                if context.get("keep_score_available"):
+                    text = f"{nick}真棒，顺利过关啦！波波刚才帮你调了一下画面，这局先不计星星，只调画面可以让波波帮你留住星星哦！"
+                else:
+                    text = f"{nick}挑战完成啦！这局先不计入星星，点「轮到我来试试！」就能自己赢星星哦！"
+                return [{"op": "subtitle.speak", "text": text, "mood": "gentle"}]
+            if decision_status == "capped_daily" and stars_awarded == 0:
+                text = f"{nick}真棒！今天的星星罐子已经装满啦，继续开心玩吧！"
+                return [{"op": "subtitle.speak", "text": text, "mood": "gentle"}]
+            eff = stars_awarded
+            text = f"{nick}真棒，拿到 {eff} 颗星星！" if eff > 0 else (
+                f"{nick}复习得真棒，这关已经拿满星星啦！" if stars > 0 and decision_status == "already_best" else f"{nick}没关系，我们再试一次吧。"
+            )
+            return [{"op": "subtitle.speak", "text": text, "mood": "happy" if eff > 0 else "gentle"}]
         if signal == "stage.wrong" and context.get("consecutive_wrong", 0) >= 2:
             return [
                 {"op": "subtitle.speak", "text": "别着急，我们一起慢慢数一数。", "mood": "gentle"},

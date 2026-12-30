@@ -323,6 +323,16 @@ def check_e17_v4_self_integrity(root: Path) -> list[Finding]:
                     message=".github/workflows/backend-tests.yml 未接线运行 tools/check_experience_quality_v4_guardrails.py",
                 )
             )
+        elif "tools/check_experience_quality_v4_guardrails.py --strict-no-debt" not in wf_text:
+            findings.append(
+                Finding(
+                    rule=rule,
+                    debt_id="E17:ci_missing_v4_strict_no_debt",
+                    path=".github/workflows/backend-tests.yml",
+                    line=1,
+                    message=".github/workflows/backend-tests.yml 运行 tools/check_experience_quality_v4_guardrails.py 未锁死 --strict-no-debt（严禁从零债务硬门禁退回宽松棘轮）",
+                )
+            )
 
     e2e_path = root / "frontend_tests/test_goal1046_nav_subtitle_narrow_notice_e2e.py"
     if e2e_path.is_file():

@@ -49,6 +49,7 @@ REQUIRED_FILES: tuple[str, ...] = (
     "backend/app/main.py",
     "backend/app/director.py",
     "backend/app/ai.py",
+    "frontend/app.js",
     "frontend/js/supai-sdk-bridge.js",
     "frontend/js/sdk-context.js",
     "frontend/js/sdk-actions.js",
@@ -298,19 +299,35 @@ def check_v28_state_exposes_executable_entrypoints(root: Path) -> list[Finding]:
             expr = m_get_state.group(1).strip()
             line_no = _line_no(sb_text, m_get_state.start())
             uses_compact_only = "getCompactSnapshot" in expr
-            # 检查 buildSdkPushSnapshot 或 getState 专用构造器是否保留可执行入口（interactive_actions / nav_actions / entrypoints / quick_entries）
+            # 检查 buildSdkPushSnapshot 或 getState 专用构造器是否保留可执行入口：
+            # 1) 显式入口字段（interactive_actions / nav_actions / quick_entries / entrypoints / actions）；或
+            # 2) #1043/#917 紧凑契约：在 <=200 字符预算内，buildSdkPushSnapshot 针对 stage === "companion"
+            #    基于 recommendations 与 src.dq 输出 out.btns，且 frontend/app.js 将 dq 透传给 SupaiSdkBridge。
+            ctx_body = (
+                ctx_text[ctx_text.find("export function buildSdkPushSnapshot") : ctx_text.find("export function sdkSnapshotSignature")]
+                if "export function buildSdkPushSnapshot" in ctx_text and "export function sdkSnapshotSignature" in ctx_text
+                else ""
+            )
             ctx_has_entrypoints = bool(
                 re.search(
                     r"\b(interactive_actions|nav_actions|quick_entries|entrypoints|actions)\b",
-                    ctx_text[ctx_text.find("export function buildSdkPushSnapshot") : ctx_text.find("export function sdkSnapshotSignature")]
-                    if "export function buildSdkPushSnapshot" in ctx_text and "export function sdkSnapshotSignature" in ctx_text
-                    else "",
+                    ctx_body,
                 )
             )
+            ctx_has_companion_btns = (
+                'stage === "companion"' in ctx_body
+                and "pc.recommendations" in ctx_body
+                and "src.dq" in ctx_body
+                and "out.btns" in ctx_body
+            )
+            app_js_path = root / "frontend/app.js"
+            app_js_text = app_js_path.read_text("utf-8") if app_js_path.is_file() else ""
+            m_sdk_ctor = re.search(r"new\s+SupaiSdkBridge\s*\(\s*\{[\s\S]{0,600}", app_js_text)
+            app_passes_dq = bool(m_sdk_ctor and re.search(r"\bdq\s*:", m_sdk_ctor.group(0)))
             sb_has_entrypoints = bool(
                 re.search(r"\b(interactive_actions|nav_actions|quick_entries|entrypoints)\b", sb_text)
             )
-            if uses_compact_only and not ctx_has_entrypoints and not sb_has_entrypoints:
+            if uses_compact_only and not ctx_has_entrypoints and not sb_has_entrypoints and not (ctx_has_companion_btns and app_passes_dq):
                 findings.append(
                     Finding(
                         rule=rule,
@@ -319,8 +336,8 @@ def check_v28_state_exposes_executable_entrypoints(root: Path) -> list[Finding]:
                         line=line_no,
                         message=(
                             f"api.create({{ getState: () => {expr} }}) 直接复用 <=200 字符 Push 极简快照，"
-                            "未保留 interactive_actions / nav_actions / entrypoints；"
-                            "导致首页 stage=companion 调 site_agent_get_state 退化为裸 {\"stage\":\"companion\"} 且 ACTIONS=null（#1043 根因）"
+                            "且未保留首页 companion 入口（interactive_actions / out.btns + recommendations + src.dq + app.js dq 透传）；"
+                            "会导致首页 stage=companion 调 site_agent_get_state 退化为裸 {\"stage\":\"companion\"} 且 ACTIONS=null（#1043 根因）"
                         ),
                     )
                 )
@@ -512,6 +529,16 @@ def check_v30_self_integrity(root: Path) -> list[Finding]:
                     path=".github/workflows/backend-tests.yml",
                     line=1,
                     message=".github/workflows/backend-tests.yml 未接线运行 tools/check_voice_wakeup_v7_guardrails.py",
+                )
+            )
+        elif "tools/check_voice_wakeup_v7_guardrails.py --strict-no-debt" not in wf_text:
+            findings.append(
+                Finding(
+                    rule=rule,
+                    debt_id="V30:ci_missing_v7_strict_no_debt",
+                    path=".github/workflows/backend-tests.yml",
+                    line=1,
+                    message=".github/workflows/backend-tests.yml 运行 tools/check_voice_wakeup_v7_guardrails.py 未锁死 --strict-no-debt（严禁从零债务硬门禁退回宽松棘轮）",
                 )
             )
 

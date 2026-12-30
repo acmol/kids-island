@@ -231,12 +231,10 @@ def test_goal1046_narrow_non_button_notices_and_voice_off_guard(browser, server,
             assert audit["topOverlapNotices"] == [], f"[{vp_name}][{tag}] 非按钮提示块压盖顶栏: {audit}"
             assert audit["clippedNotices"] == [], f"[{vp_name}][{tag}] 非按钮提示块被裁切: {audit}"
 
-        # 2) speak_quest 显式关麦态 & 禁麦报错态实测（兼容并行 #1040 棘轮）
+        # 2) speak_quest 显式关麦态 & 禁麦报错态实测（#1047 已清零 E15/E16 债务，严格 0 重叠、0 文案矛盾）
         fr_sq = _nav_template(page, "island", "speak-word-03", "speak_quest", ".magic-card")
-        e15_debts = {f.debt_id for f in e4_guard.check_e15_portrait_stage_scroll_and_notice_overflow(REPO_ROOT)}
-        e16_debts = {f.debt_id for f in e4_guard.check_e16_voice_off_copy_consistency_static(REPO_ROOT)}
-        sq_scroll_debt_active = "E15:portrait_stage_no_scroll:templates_src/speak_quest.src.html:.sq-stage" in e15_debts
-        sq_copy_debt_active = "E16:voice_off_bubble_copy_contradiction:templates_src/speak_quest.src.html" in e16_debts
+        assert e4_guard.check_e15_portrait_stage_scroll_and_notice_overflow(REPO_ROOT) == []
+        assert e4_guard.check_e16_voice_off_copy_consistency_static(REPO_ROOT) == []
 
         for state_tag, payload in (
             ("explicit_off", {"status": "off", "enabled": False, "micActive": False, "asrActive": False}),
@@ -251,22 +249,12 @@ def test_goal1046_narrow_non_button_notices_and_voice_off_guard(browser, server,
             assert sq_audit["docOverflowX"] <= 2, f"[{vp_name}][{state_tag}] speak_quest 横向溢出: {sq_audit}"
             assert sq_audit["topOverlapNotices"] == [], f"[{vp_name}][{state_tag}] 顶栏重叠: {sq_audit}"
             assert sq_audit["clippedNotices"] == [], f"[{vp_name}][{state_tag}] 提示条裁切: {sq_audit}"
-
-            if not sq_scroll_debt_active:
-                # #1040 修复合入后自动升级为严格 0px 零重叠
-                assert sq_audit["dockOverlapNotices"] == [], (
-                    f"[{vp_name}][{state_tag}] .fallback-note 仍压盖 .dock: {sq_audit}"
-                )
-            else:
-                # 并发棘轮：绝不允许比当前 352×626 已知基线（10px）继续恶化
-                for item in sq_audit["dockOverlapNotices"]:
-                    assert item["id"] == "voice-fallback", f"非预期元素压盖 .dock: {item}"
-                    assert item["overlapPx"] <= 14, f"关麦黄条压盖恶化超棘轮上限: {item}"
-
-            if not sq_copy_debt_active:
-                assert not sq_audit["voiceOffCopyConflict"], (
-                    f"[{vp_name}][{state_tag}] 关麦态上下提示文案矛盾: {sq_audit}"
-                )
+            assert sq_audit["dockOverlapNotices"] == [], (
+                f"[{vp_name}][{state_tag}] .fallback-note 仍压盖 .dock: {sq_audit}"
+            )
+            assert not sq_audit["voiceOffCopyConflict"], (
+                f"[{vp_name}][{state_tag}] 关麦态上下提示文案矛盾: {sq_audit}"
+            )
 
             if vp_name == "webview_352x626" and state_tag == "explicit_off":
                 shot(page, shots_dir, "g1046_352_speak_quest_voice_off.png")

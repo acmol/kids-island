@@ -39,6 +39,7 @@ def _copy_minimal_repo(tmp_path: Path) -> Path:
         "backend/app/main.py",
         "backend/app/director.py",
         "backend/app/ai.py",
+        "frontend/app.js",
         "frontend/js/supai-sdk-bridge.js",
         "frontend/js/sdk-context.js",
         "frontend/js/sdk-actions.js",
@@ -63,17 +64,27 @@ def _copy_minimal_repo(tmp_path: Path) -> Path:
 # ---------- 1. 静态守卫默认棘轮模式与自完备性 ----------
 
 
-def test_v7_guardrails_pass_in_ratchet_mode():
-    res = v7_guard.run_all_checks(REPO_ROOT, strict_no_debt=False)
-    assert res["ok"], f"V27~V30 棘轮守卫存在阻断违规: {json.dumps(res['blocking'], ensure_ascii=False, indent=2)}"
-    assert res["by_rule"]["V30_V7_GUARDRAIL_SELF_INTEGRITY"]["blocking"] == 0
+def test_v7_guardrails_pass_in_strict_zero_debt_mode():
+    """目标 #1047：V27~V30 历史棘轮债务全部清零，严格零债务与默认模式均 0 阻断、0 债务、0 退役残账。"""
+    for strict in (True, False):
+        res = v7_guard.run_all_checks(REPO_ROOT, strict_no_debt=strict)
+        assert res["ok"], f"V27~V30 (strict={strict}) 存在阻断违规: {json.dumps(res['blocking'], ensure_ascii=False, indent=2)}"
+        assert res["blocking_count"] == 0
+        assert res["tracked_debt_count"] == 0, f"V27~V30 不得残留 tracked_debt: {res['tracked_debt']}"
+        assert res["retired_debt_count"] == 0, f"V27~V30 基线不得残留 retired_debt: {res['retired_debts']}"
+        assert res["by_rule"]["V30_V7_GUARDRAIL_SELF_INTEGRITY"]["blocking"] == 0
 
 
-def test_e4_guardrails_pass_in_ratchet_mode():
-    res = e4_guard.run_all_checks(REPO_ROOT, strict_no_debt=False)
-    assert res["ok"], f"E15~E17 棘轮守卫存在阻断违规: {json.dumps(res['blocking'], ensure_ascii=False, indent=2)}"
-    assert res["scanned_templates"] >= 26
-    assert res["by_rule"]["E17_V4_NON_BUTTON_COLLISION_E2E_INTEGRITY"]["blocking"] == 0
+def test_e4_guardrails_pass_in_strict_zero_debt_mode():
+    """目标 #1047：E15~E17 历史棘轮债务全部清零，严格零债务与默认模式均 0 阻断、0 债务、0 退役残账。"""
+    for strict in (True, False):
+        res = e4_guard.run_all_checks(REPO_ROOT, strict_no_debt=strict)
+        assert res["ok"], f"E15~E17 (strict={strict}) 存在阻断违规: {json.dumps(res['blocking'], ensure_ascii=False, indent=2)}"
+        assert res["scanned_templates"] >= 26
+        assert res["blocking_count"] == 0
+        assert res["tracked_debt_count"] == 0, f"E15~E17 不得残留 tracked_debt: {res['tracked_debt']}"
+        assert res["retired_debt_count"] == 0, f"E15~E17 基线不得残留 retired_debt: {res['retired_debts']}"
+        assert res["by_rule"]["E17_V4_NON_BUTTON_COLLISION_E2E_INTEGRITY"]["blocking"] == 0
 
 
 # ---------- 2. 反向变异击杀（证明每条规则具备真实阻断力） ----------
@@ -81,12 +92,22 @@ def test_e4_guardrails_pass_in_ratchet_mode():
 
 def test_v27_mutation_kills_removed_spoken_alias_and_missing_sdk_action(tmp_path: Path):
     fake_root = _copy_minimal_repo(tmp_path)
-    # 变异 A：从 backend/app/main.py 删除「编程/迷宫/积木」别名，必须被 V27 阻断
+    # 变异 A：从 backend/app/main.py 删除「编程/迷宫/积木」以及「数学」「语文」泛化别名，必须被 V27 硬门禁阻断
     main_p = fake_root / "backend/app/main.py"
     txt = main_p.read_text("utf-8")
     mutated = txt.replace('"迷宫": "block_maze", "积木": "block_maze", "编程": "block_maze",', "")
+    mutated = mutated.replace('"数学游戏": "count_bond", "数学小游戏": "count_bond", "数学": "count_bond",', "")
+    mutated = mutated.replace('"语文游戏": "hanzi_magic", "语文小游戏": "hanzi_magic", "语文": "hanzi_magic",', "")
     assert mutated != txt
     main_p.write_text(mutated, "utf-8")
+
+    # 变异 A2：删除 site.json navigate_stage.query 的 description，必须被 V27 硬门禁阻断
+    site_p = fake_root / "site.json"
+    site_obj = json.loads(site_p.read_text("utf-8"))
+    for api_item in site_obj["api"]:
+        if api_item.get("name") == "navigate_stage":
+            api_item["input_schema"]["properties"]["query"].pop("description", None)
+    site_p.write_text(json.dumps(site_obj, ensure_ascii=False, indent=2), "utf-8")
 
     # 变异 B：从 supai-sdk-bridge.js 删除 navigate_stage 注册，必须被 V27 阻断
     sb_p = fake_root / "frontend/js/supai-sdk-bridge.js"
@@ -103,6 +124,9 @@ def test_v27_mutation_kills_removed_spoken_alias_and_missing_sdk_action(tmp_path
     block_ids = {f["debt_id"] for f in res["blocking"]}
     assert not res["ok"]
     assert "V27:nav_alias_missing:coding" in block_ids
+    assert "V27:nav_alias_missing:math_general" in block_ids
+    assert "V27:nav_alias_missing:chinese_general" in block_ids
+    assert "V27:site_json_navigate_stage_missing_param_descriptions" in block_ids
     assert "V27:sdk_bridge_missing_action:navigate_stage" in block_ids
 
 
@@ -125,14 +149,32 @@ def test_v28_mutation_kills_removed_agent_state_shell_fallback(tmp_path: Path):
 
 
 def test_v28_strict_mode_catches_compact_snapshot_without_entrypoints(tmp_path: Path):
-    fake_root = _copy_minimal_repo(tmp_path)
-    # 强制还原到无 interactive_actions 的原始场景并跑 strict 模式，验证 V28 精准抓出
-    sb_p = fake_root / "frontend/js/supai-sdk-bridge.js"
-    ctx_p = fake_root / "frontend/js/sdk-context.js"
-    if "getCompactSnapshot" in sb_p.read_text("utf-8") and "interactive_actions" not in ctx_p.read_text("utf-8"):
-        res = v7_guard.run_all_checks(fake_root, strict_no_debt=True)
-        block_ids = {f["debt_id"] for f in res["blocking"]}
-        assert "V28:site_agent_get_state_drops_interactive_actions" in block_ids
+    """目标 #1047 反向变异：破坏 sdk-context.js 的 companion btns/dq 提取或 app.js dq 透传，V28 均必阻断。"""
+    # 变异 1：从 sdk-context.js 删去 out.btns 构造
+    fake_root1 = _copy_minimal_repo(tmp_path / "m1")
+    ctx_p = fake_root1 / "frontend/js/sdk-context.js"
+    ctx_txt = ctx_p.read_text("utf-8")
+    ctx_mut = ctx_txt.replace("out.btns = compactBtns;", "// stripped companion btns")
+    assert ctx_mut != ctx_txt
+    ctx_p.write_text(ctx_mut, "utf-8")
+    res1 = v7_guard.run_all_checks(
+        fake_root1,
+        baseline_path=fake_root1 / "tools/voice_wakeup_v7_baseline.json",
+        strict_no_debt=False,
+    )
+    assert not res1["ok"]
+    assert "V28:site_agent_get_state_drops_interactive_actions" in {f["debt_id"] for f in res1["blocking"]}
+
+    # 变异 2：从 frontend/app.js 删去 SupaiSdkBridge({ getSnapshot }) 的 dq 透传
+    fake_root2 = _copy_minimal_repo(tmp_path / "m2")
+    app_p = fake_root2 / "frontend/app.js"
+    app_txt = app_p.read_text("utf-8")
+    app_mut = app_txt.replace("dq: state.dailyQuest?.slots, ", "")
+    assert app_mut != app_txt
+    app_p.write_text(app_mut, "utf-8")
+    res2 = v7_guard.run_all_checks(fake_root2, strict_no_debt=True)
+    assert not res2["ok"]
+    assert "V28:site_agent_get_state_drops_interactive_actions" in {f["debt_id"] for f in res2["blocking"]}
 
 
 def test_v29_mutation_kills_director_and_main_signal_drop(tmp_path: Path):
@@ -157,22 +199,40 @@ def test_v29_mutation_kills_director_and_main_signal_drop(tmp_path: Path):
         "utf-8",
     )
 
+    # 变异 C：同时破坏 ai.py MockProvider 使其无视 stars_awarded，验证零债务下默认与严格模式双双拦截
+    ai_p = fake_root / "backend/app/ai.py"
+    ai_p.write_text(
+        """class MockProvider:
+    def on_signal(self, signal, context):
+        if signal == "lesson.completed":
+            stars = int(context.get("stars") or 0)
+            return [{"op": "subtitle.speak", "text": f"拿到 {stars} 颗星星！"}]
+        return []
+""",
+        "utf-8",
+    )
+
     res_ratchet = v7_guard.run_all_checks(
         fake_root,
         baseline_path=fake_root / "tools/voice_wakeup_v7_baseline.json",
         strict_no_debt=False,
     )
     assert not res_ratchet["ok"]
-    assert "V29:main_lesson_completed_missing_context_fields" in {f["debt_id"] for f in res_ratchet["blocking"]}
+    ratchet_ids = {f["debt_id"] for f in res_ratchet["blocking"]}
+    assert "V29:main_lesson_completed_missing_context_fields" in ratchet_ids
+    assert "V29:director_lesson_completed_ignores_awarded_taint_demo" in ratchet_ids
+    assert "V29:mock_provider_lesson_completed_ignores_stars_awarded" in ratchet_ids
 
     res_strict = v7_guard.run_all_checks(fake_root, strict_no_debt=True)
-    assert "V29:director_lesson_completed_ignores_awarded_taint_demo" in {f["debt_id"] for f in res_strict["blocking"]}
+    strict_ids = {f["debt_id"] for f in res_strict["blocking"]}
+    assert "V29:director_lesson_completed_ignores_awarded_taint_demo" in strict_ids
+    assert "V29:mock_provider_lesson_completed_ignores_stars_awarded" in strict_ids
 
 
 def test_v30_mutation_kills_ci_unwiring_and_unannotated_wait(tmp_path: Path):
-    fake_root = _copy_minimal_repo(tmp_path)
+    fake_root = _copy_minimal_repo(tmp_path / "m1")
     wf_p = fake_root / ".github/workflows/backend-tests.yml"
-    wf_p.write_text(wf_p.read_text("utf-8").replace("check_voice_wakeup_v7_guardrails.py", "removed.py"), "utf-8")
+    wf_p.write_text(wf_p.read_text("utf-8").replace("check_voice_wakeup_v7_guardrails.py --strict-no-debt", "removed.py"), "utf-8")
     e2e_p = fake_root / "frontend_tests/test_goal1046_nav_subtitle_narrow_notice_e2e.py"
     e2e_p.write_text(e2e_p.read_text("utf-8") + "\npage.wait_for_timeout(500)\n", "utf-8")
 
@@ -181,6 +241,17 @@ def test_v30_mutation_kills_ci_unwiring_and_unannotated_wait(tmp_path: Path):
     assert not res["ok"]
     assert "V30:ci_missing_v7_guardrail" in block_ids
     assert any(bid.startswith("V30:e2e_unannotated_fixed_wait:") for bid in block_ids)
+
+    # 变异 2：仅摘除 --strict-no-debt 试图退回宽松棘轮，必须被 V30 阻断
+    fake_root2 = _copy_minimal_repo(tmp_path / "m2")
+    wf_p2 = fake_root2 / ".github/workflows/backend-tests.yml"
+    wf_p2.write_text(
+        wf_p2.read_text("utf-8").replace("check_voice_wakeup_v7_guardrails.py --strict-no-debt", "check_voice_wakeup_v7_guardrails.py"),
+        "utf-8",
+    )
+    res2 = v7_guard.run_all_checks(fake_root2, strict_no_debt=True)
+    assert not res2["ok"]
+    assert "V30:ci_missing_v7_strict_no_debt" in {f["debt_id"] for f in res2["blocking"]}
 
 
 def test_e15_e16_e17_mutations_killed(tmp_path: Path):
@@ -207,9 +278,24 @@ def test_e15_e16_e17_mutations_killed(tmp_path: Path):
         "utf-8",
     )
 
+    # 变异 B2（E15+E16 回归击杀）：还原 speak_quest.src.html 回到 #1040 修复前（.sq-stage 居中无滚动 + syncCallUi 不更新 heard-bubble），零债务基线下必直接双双阻断
+    sq_p = fake_root / "templates_src/speak_quest.src.html"
+    sq_txt = sq_p.read_text("utf-8")
+    sq_mut = sq_txt.replace("justify-content:flex-start;overflow-y:auto;", "justify-content:center;")
+    fn_idx = sq_mut.index("function syncCallUi(st)")
+    fn_end = sq_mut.index("\n  function ", fn_idx + 20)
+    sync_fn_mut = (
+        sq_mut[fn_idx:fn_end]
+        .replace("heard-bubble", "removed-hb")
+        .replace("bubble", "removedB")
+    )
+    sq_mut = sq_mut[:fn_idx] + sync_fn_mut + sq_mut[fn_end:]
+    assert sq_mut != sq_txt
+    sq_p.write_text(sq_mut, "utf-8")
+
     # 变异 C（E17）：移除 CI 接线
     wf_p = fake_root / ".github/workflows/backend-tests.yml"
-    wf_p.write_text(wf_p.read_text("utf-8").replace("check_experience_quality_v4_guardrails.py", "removed.py"), "utf-8")
+    wf_p.write_text(wf_p.read_text("utf-8").replace("check_experience_quality_v4_guardrails.py --strict-no-debt", "removed.py"), "utf-8")
 
     res = e4_guard.run_all_checks(
         fake_root,
@@ -219,9 +305,22 @@ def test_e15_e16_e17_mutations_killed(tmp_path: Path):
     block_ids = {f["debt_id"] for f in res["blocking"]}
     assert not res["ok"]
     assert "E15:portrait_stage_no_scroll:templates_src/science_lab.src.html:.sl-stage" in block_ids
+    assert "E15:portrait_stage_no_scroll:templates_src/speak_quest.src.html:.sq-stage" in block_ids
     assert any(bid.startswith("E15:notice_silent_clip:templates_src/science_lab.src.html:") for bid in block_ids)
     assert "E16:voice_off_bubble_copy_contradiction:templates_src/demo_voice_bad.src.html" in block_ids
+    assert "E16:voice_off_bubble_copy_contradiction:templates_src/speak_quest.src.html" in block_ids
     assert "E17:ci_missing_v4_guardrail" in block_ids
+
+    # 变异 D（E17）：仅摘除 --strict-no-debt 试图退回宽松棘轮，必须被 E17 阻断
+    fake_root2 = _copy_minimal_repo(tmp_path / "e17_strict")
+    wf_p2 = fake_root2 / ".github/workflows/backend-tests.yml"
+    wf_p2.write_text(
+        wf_p2.read_text("utf-8").replace("check_experience_quality_v4_guardrails.py --strict-no-debt", "check_experience_quality_v4_guardrails.py"),
+        "utf-8",
+    )
+    res2 = e4_guard.run_all_checks(fake_root2, strict_no_debt=True)
+    assert not res2["ok"]
+    assert "E17:ci_missing_v4_strict_no_debt" in {f["debt_id"] for f in res2["blocking"]}
 
 
 # ---------- 3. 真实 FastAPI TestClient 语音导航可达性与全 stage 状态入口契约 ----------
@@ -256,11 +355,15 @@ def test_agent_navigate_spoken_queries_reachability_matrix(api_client):
     )
     assert sync_r.status_code == 200
 
-    # 覆盖全部主流学科口语词：必须 200 且落入预期模板族
+    # 覆盖全部主流学科口语词（含 #1047 补齐的泛化“数学/数学游戏/语文/语文游戏”，且“生活数学/古诗/拼音”零回归）
     expected_routes = [
         ("编程游戏", "block_maze"),
         ("编程", "block_maze"),
         ("迷宫", "block_maze"),
+        ("数学", "count_bond"),
+        ("数学游戏", "count_bond"),
+        ("语文", "hanzi_magic"),
+        ("语文游戏", "hanzi_magic"),
         ("英语绘本", "english_reader"),
         ("自然拼读", "english_phonics_lab"),
         ("古诗", "poetry_garden"),
@@ -360,11 +463,9 @@ def test_lesson_completed_subtitle_settlement_contract():
     assert "2 颗星" in d_norm[0]["text"]
     assert "2 颗星" in m_norm[0]["text"]
 
-    # 检测静态规则 V29 是否已清零（即 #1040 已合入）：
-    # - 若 V29 已清零（0 债务），则强断言 stars_awarded==0 严禁出现「拿到 N 颗星」；
-    # - 若 V29 仍存在登记债项（并行 #1040 尚未合入），确保该债项已准确暴露在 V29 报告中，不静默放行。
+    # 目标 #1047：V29 已严格零债务锁死，无条件强断言 stars_awarded==0 严禁出现「拿到 N 颗星」
     v29_findings = v7_guard.check_v29_subtitle_settlement_consistency_static(REPO_ROOT)
-    v29_ids = {f.debt_id for f in v29_findings}
+    assert v29_findings == [], f"V29 必须保持 0 违规: {v29_findings}"
 
     zero_award_cases = [
         ("tainted_js_no_keep", {
@@ -381,14 +482,12 @@ def test_lesson_completed_subtitle_settlement_contract():
     for case_name, ctx in zero_award_cases:
         d_txt = director.handle_signal("lesson.completed", ctx)[0]["text"]
         m_txt = mock_ai.on_signal("lesson.completed", ctx)[0]["text"]
-        if "V29:director_lesson_completed_ignores_awarded_taint_demo" not in v29_ids:
-            assert "拿到 2 颗" not in d_txt and "拿到 3 颗" not in d_txt, (
-                f"[{case_name}] DirectorEngine 在 stars_awarded==0 时仍误报得星: {d_txt}"
-            )
-        if "V29:mock_provider_lesson_completed_ignores_stars_awarded" not in v29_ids:
-            assert "拿到 2 颗" not in m_txt and "拿到 3 颗" not in m_txt, (
-                f"[{case_name}] MockProvider 在 stars_awarded==0 时仍误报得星: {m_txt}"
-            )
+        assert "拿到 2 颗" not in d_txt and "拿到 3 颗" not in d_txt, (
+            f"[{case_name}] DirectorEngine 在 stars_awarded==0 时仍误报得星: {d_txt}"
+        )
+        assert "拿到 2 颗" not in m_txt and "拿到 3 颗" not in m_txt, (
+            f"[{case_name}] MockProvider 在 stars_awarded==0 时仍误报得星: {m_txt}"
+        )
 
 
 def test_security_voice_off_blocks_navigate_and_sanitizes_xss_query(api_client):

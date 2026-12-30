@@ -223,6 +223,10 @@
   .blk.if{background:linear-gradient(180deg,#157a8f,#0d5e70);padding:5px 8px;height:auto;min-height:46px;max-width:100%;flex-wrap:wrap;justify-content:flex-start;gap:5px;font-size:16px}
   .blk.ifelse{background:linear-gradient(180deg,#2f5ec4,#21469c);padding:5px 8px;height:auto;min-height:46px;max-width:100%;flex-wrap:wrap;justify-content:flex-start;gap:5px;font-size:16px}
   .blk.rep_var{background:linear-gradient(180deg,#c25514,#9e3f09);padding:5px 8px;height:auto;min-height:46px;max-width:100%;flex-wrap:wrap;justify-content:flex-start;gap:5px;font-size:16px}
+  .blk.rep_var.depth-2{background:linear-gradient(180deg,#a63d6a,#822850);padding:4px 8px;min-height:44px}
+  .blk.rep_var.depth-3{background:linear-gradient(180deg,#167d82,#0e6064);padding:4px 7px;min-height:42px}
+  .blk.rep_var.depth-4{background:linear-gradient(180deg,#6c46b8,#502e96);padding:4px 7px;min-height:42px}
+  .blk.rep_var.depth-2 > .body,.blk.rep_var.depth-3 > .body,.blk.rep_var.depth-4 > .body{background:rgba(255,255,255,.24);outline:1.5px dashed rgba(255,255,255,.48)}
   .blk.set_var{background:linear-gradient(180deg,#bd590b,#994404);font-size:16px;padding:0 8px;gap:5px}
   .blk.set_var > span{pointer-events:none}
   .blk.inc_var{background:linear-gradient(180deg,#c44921,#a13514);font-size:16px;padding:0 10px}
@@ -294,7 +298,10 @@
     .app[data-level1b="1"] .blk.compound{height:auto;min-height:40px;padding:4px 6px;gap:4px;max-width:100%}
     .app[data-level1b="1"] .blk.rep.depth-2,
     .app[data-level1b="1"] .blk.rep.depth-3,
-    .app[data-level1b="1"] .blk.rep.depth-4{height:auto;min-height:38px;padding:4px 5px}
+    .app[data-level1b="1"] .blk.rep.depth-4,
+    .app[data-level1b="1"] .blk.rep_var.depth-2,
+    .app[data-level1b="1"] .blk.rep_var.depth-3,
+    .app[data-level1b="1"] .blk.rep_var.depth-4{height:auto;min-height:38px;padding:4px 5px}
     .app[data-level1b="1"] .blk.rep .body,
     .app[data-level1b="1"] .blk.compound .body,
     .app[data-level1b="1"] .blk.compound .else-body{min-width:44px;min-height:32px;padding:3px 5px;gap:4px;max-width:100%}
@@ -1807,6 +1814,17 @@
     return NAME[b.t] || b.t;
   }
 
+  function appendSlotTail(slotEl, blk, slotName, testid, ariaLabel) {
+    if (!(lv && lv.isLevel1B)) return;
+    var tailBtn = Kit.h("button", { type: "button", class: "slot-tail", testid: testid, text: "＋", "aria-label": ariaLabel });
+    tailBtn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      if (running || Date.now() < suppressClickUntil) return;
+      run.touch(); active = blk; activeSlot = slotName; selectedBlk = null; Kit.sfx.tap(); render();
+    });
+    slotEl.appendChild(tailBtn);
+  }
+
   function blkEl(b, ownerList, ownerIdx, depth) {
     var el;
     var isSel = selectedBlk === b;
@@ -1823,15 +1841,7 @@
       var body = Kit.h("div", { class: "body" + (active === b ? " active-slot" : ""), testid: "rep-body" });
       b.body.forEach(function (c, ci) { body.appendChild(blkEl(c, b.body, ci, d + 1)); });
       if (!b.body.length) body.appendChild(Kit.h("span", { class: "rep-ph", text: "放这里" }));
-      else if (lv && lv.isLevel1B) {
-        var tailBtn = Kit.h("button", { type: "button", class: "slot-tail", testid: "rep-tail", text: "＋", "aria-label": "继续放进重复体" });
-        tailBtn.addEventListener("click", function (ev) {
-          ev.stopPropagation();
-          if (running) return;
-          run.touch(); active = b; activeSlot = "body"; selectedBlk = null; Kit.sfx.tap(); render();
-        });
-        body.appendChild(tailBtn);
-      }
+      else appendSlotTail(body, b, "body", "rep-tail", "继续放进重复体");
       body.addEventListener("click", function (ev) {
         if (Date.now() < suppressClickUntil) return;
         if (ev.target === body) {
@@ -1850,19 +1860,22 @@
         Kit.sfx.tap(); render();
       });
       el.addEventListener("pointerdown", function (ev) {
-        if (ev.target && ev.target.closest && (ev.target.closest(".cnt") || (ev.target.closest(".blk") && ev.target.closest(".blk") !== el))) return;
+        if (ev.target && ev.target.closest && (ev.target.closest(".cnt,.slot-tail") || (ev.target.closest(".blk") && ev.target.closest(".blk") !== el))) return;
         ev.stopPropagation();
         beginPointerDrag(ev, { source: "program", kind: "rep", block: b, origList: ownerList, el: el });
       });
       b._bodyEl = body;
     } else if (b.t === "rep_var") {
+      var dRv = Math.max(1, Math.min(4, depth || 1));
       el = Kit.h("div", {
-        class: "blk rep_var compound" + (active === b ? " active" : "") + (isSel ? " selected" : ""),
-        "data-t": "rep_var", "data-blk-idx": String(ownerIdx), "data-selected": isSel ? "1" : "0", testid: "blk-rep_var"
+        class: "blk rep_var compound depth-" + dRv + (active === b ? " active" : "") + (isSel ? " selected" : ""),
+        "data-t": "rep_var", "data-blk-idx": String(ownerIdx), "data-depth": String(dRv),
+        "data-selected": isSel ? "1" : "0", testid: "blk-rep_var"
       });
       var rvBody = Kit.h("div", { class: "body" + (active === b ? " active-slot" : ""), testid: "rep-var-body" });
-      b.body.forEach(function (c, ci) { rvBody.appendChild(blkEl(c, b.body, ci, (depth || 1) + 1)); });
+      b.body.forEach(function (c, ci) { rvBody.appendChild(blkEl(c, b.body, ci, dRv + 1)); });
       if (!b.body.length) rvBody.appendChild(Kit.h("span", { class: "rep-ph", text: "放这里" }));
+      else appendSlotTail(rvBody, b, "body", "rep-var-tail", "继续放进变量重复体");
       rvBody.addEventListener("click", function (ev) {
         if (Date.now() < suppressClickUntil || running) return;
         if (ev.target !== rvBody && !(ev.target && ev.target.classList && ev.target.classList.contains("rep-ph"))) return;
@@ -1876,7 +1889,7 @@
         Kit.sfx.tap(); render();
       });
       el.addEventListener("pointerdown", function (ev) {
-        if (ev.target && ev.target.closest && (ev.target.closest(".blk") && ev.target.closest(".blk") !== el)) return;
+        if (ev.target && ev.target.closest && (ev.target.closest(".slot-tail") || (ev.target.closest(".blk") && ev.target.closest(".blk") !== el))) return;
         ev.stopPropagation();
         beginPointerDrag(ev, { source: "program", kind: "rep_var", block: b, origList: ownerList, el: el });
       });
@@ -1899,6 +1912,7 @@
         var ifBody = Kit.h("div", { class: "body" + (active === b ? " active-slot" : ""), testid: "if-body" });
         b.body.forEach(function (c, ci) { ifBody.appendChild(blkEl(c, b.body, ci, depth || 1)); });
         if (!b.body.length) ifBody.appendChild(Kit.h("span", { class: "rep-ph", text: "放这里" }));
+        else appendSlotTail(ifBody, b, "body", "if-tail", "继续放进条件体");
         ifBody.addEventListener("click", function (ev) {
           if (Date.now() < suppressClickUntil || running) return;
           if (ev.target !== ifBody && !(ev.target && ev.target.classList && ev.target.classList.contains("rep-ph"))) return;
@@ -1910,6 +1924,7 @@
         var thenBody = Kit.h("div", { class: "body" + (active === b && activeSlot === "then" ? " active-slot" : ""), testid: "ifelse-then" });
         b.then.forEach(function (c, ci) { thenBody.appendChild(blkEl(c, b.then, ci, depth || 1)); });
         if (!b.then.length) thenBody.appendChild(Kit.h("span", { class: "rep-ph", text: "是" }));
+        else appendSlotTail(thenBody, b, "then", "ifelse-then-tail", "继续放进条件成立分支");
         thenBody.addEventListener("click", function (ev) {
           if (Date.now() < suppressClickUntil || running) return;
           if (ev.target !== thenBody && !(ev.target && ev.target.classList && ev.target.classList.contains("rep-ph"))) return;
@@ -1918,6 +1933,7 @@
         var elseBody = Kit.h("div", { class: "else-body" + (active === b && activeSlot === "else" ? " active-slot" : ""), testid: "ifelse-else" });
         b.else.forEach(function (c, ci) { elseBody.appendChild(blkEl(c, b.else, ci, depth || 1)); });
         if (!b.else.length) elseBody.appendChild(Kit.h("span", { class: "rep-ph", text: "否" }));
+        else appendSlotTail(elseBody, b, "else", "ifelse-else-tail", "继续放进否则分支");
         elseBody.addEventListener("click", function (ev) {
           if (Date.now() < suppressClickUntil || running) return;
           if (ev.target !== elseBody && !(ev.target && ev.target.classList && ev.target.classList.contains("rep-ph"))) return;
@@ -1936,7 +1952,7 @@
         Kit.sfx.tap(); render();
       });
       el.addEventListener("pointerdown", function (ev) {
-        if (ev.target && ev.target.closest && (ev.target.closest(".cond-btn") || (ev.target.closest(".blk") && ev.target.closest(".blk") !== el))) return;
+        if (ev.target && ev.target.closest && (ev.target.closest(".cond-btn,.slot-tail") || (ev.target.closest(".blk") && ev.target.closest(".blk") !== el))) return;
         ev.stopPropagation();
         beginPointerDrag(ev, { source: "program", kind: b.t, block: b, origList: ownerList, el: el });
       });
@@ -2015,7 +2031,7 @@
     box.dataset.count = String(totalUsedBlocks());
     box.dataset.code = codeOf(prog);
     box.dataset.activeRep = active ? (repPathOf(prog, active, "") || (lv && lv.hasFn ? repPathOf(fnProg, active, "fn") : "")) : "";
-    box.dataset.selected = selectedBlk ? (selectedBlk.t === "rep" ? "rep" : selectedBlk.t) : "";
+    box.dataset.selected = selectedBlk ? selectedBlk.t : "";
 
     var fnBox = Kit.$("fn-body");
     var fnDrawer = Kit.$("fn-drawer");
@@ -2571,7 +2587,7 @@
     appEl.dataset.maxRepeatDepth = String(lv.maxRepeatDepth);
     appEl.dataset.maxSteps = String(lv.maxSteps);
     resetRobot(); render();
-    var hasRepeat = lv.allow.indexOf("repeat") >= 0;
+    var hasRepeat = lv.allow.indexOf("repeat") >= 0 || lv.allow.indexOf("rep_var") >= 0;
     var tipTxt;
     if (lv.isLevel1B && lv.hintText) tipTxt = lv.hintText;
     else if (lv.mode === "debug") tipTxt = "找虫小侦探：点「单步▶」观察哪一步出错，再点故障积木修改修复它！";

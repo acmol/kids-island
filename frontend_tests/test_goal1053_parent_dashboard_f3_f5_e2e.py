@@ -155,6 +155,21 @@ def test_goal1053_parent_dashboard_f3_f5_three_viewports_e2e(browser, server, sh
         }""", pid)
         assert res == 200
 
+        # 额外上报一条 tainted_by_ai=True 局，真实触发后端写入含历史工程词的 star_ledger.reason，验证展示层彻底净化
+        res_tainted = page.evaluate("""async (pid) => {
+            const r = await fetch(`/api/profiles/${pid}/lesson-result`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    pack_id: 'age-4-5', lesson_id: 'w01-math-count', domain: 'math', template: 'count_pick',
+                    score: 100, stars: 3, duration_sec: 20, hints_used: 0, wrong_count: 0,
+                    tainted_by_ai: true, taint_reason: 'js_inject'
+                })
+            });
+            return r.status;
+        }""", pid)
+        assert res_tainted == 200
+
         ch = page.evaluate("""async () => (await fetch('/api/parent/challenge', {method:'POST'})).json()""")
         a, b = [int(x.strip()) for x in ch["question"].split("=")[0].split("×")]
         tok = page.evaluate("""async (arg) => {

@@ -116,10 +116,23 @@ export function mountImageStage(mgr, cmd, meta, token) {
   img.addEventListener("pointercancel", endDrag);
   wrap.addEventListener("dragstart", (ev) => ev.preventDefault());
 
-  const caption = el("div", "stage-caption", typeof cmd.caption === "string" ? cmd.caption : (meta.title || ""));
+  const captionText = typeof cmd.caption === "string" && cmd.caption ? cmd.caption : (meta.title || "");
+  const caption = el("div", "stage-caption", captionText);
   caption.dataset.testid = "stage-caption";
   if (!caption.textContent) caption.hidden = true;
   const zoomBox = el("div", "stage-zoom");
+  if (captionText && typeof mgr.options.onSpeak === "function") {
+    const readBtn = el("button", "zoom-btn");
+    readBtn.type = "button";
+    readBtn.dataset.testid = "image-read-btn";
+    readBtn.setAttribute("aria-label", "听图片介绍");
+    readBtn.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+    readBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      mgr.options.onSpeak(captionText, { userInitiated: true, keepSubtitle: true });
+    });
+    zoomBox.append(readBtn);
+  }
   const zoomOutBtn = el("button", "zoom-btn", "−");
   zoomOutBtn.type = "button";
   zoomOutBtn.dataset.testid = "zoom-out";

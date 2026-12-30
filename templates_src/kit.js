@@ -64,6 +64,7 @@
 
   /* ---------- 上报 ---------- */
   Kit.emit = function (name, data) {
+    if (name === "stage.blind_mode") Kit._blindActive = !!(data && data.active);
     emitted.push([name, data]);
     try { window.parent.postMessage({ source: "kids-island-stage", stage: name, data: data }, "*"); } catch (e) { /* ignore */ }
   };
@@ -101,13 +102,88 @@
   };
   window.__kitSpeech = [];
   Kit._lastSpoken = null;
+  Kit._readAloudFn = null;
+  Kit._blindActive = false;
   Kit.voiceOn = true;
   Kit.voiceCallMuted = !!window.__kidsVoiceCallMuted;
-  Kit.stopSpeech = function () {
+  Kit.SPEAKER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+
+  Kit.cleanSpeechText = function (raw) {
+    if (raw === null || raw === undefined) return "";
+    var s = String(raw);
+    s = s.replace(/[🔊💡🔒🔓↺✓✔➜→←★☆▶🎉✨🎙📢🌈]/gu, " ").replace(/[\uFE0F\uD800-\uDFFF]/g, "");
+    s = s.replace(/①/g, "第一步，").replace(/②/g, "第二步，").replace(/③/g, "第三步，").replace(/④/g, "第四步，").replace(/⑤/g, "第五步，").replace(/⑥/g, "第六步，");
+    s = s.replace(/(\d+)\s*\+\s*(\d+)/g, "$1 加 $2")
+      .replace(/(\d+)\s*[−–-]\s*(\d+)/g, "$1 减 $2")
+      .replace(/(\d+)\s*×\s*(\d+)/g, "$1 乘 $2")
+      .replace(/(\d+)\s*÷\s*(\d+)/g, "$1 除以 $2")
+      .replace(/(\d+)\s*=\s*(\d+|\?)/g, "$1 等于 $2");
+    return s.replace(/\s+/g, " ").trim();
+  };
+
+  Kit.setReadAloud = function (fn) {
+    Kit._readAloudFn = typeof fn === "function" ? fn : null;
+  };
+
+  Kit.readCurrent = function (opts) {
+    var o = Object.assign({ userInitiated: true }, Kit.isObj(opts) ? opts : {});
+    if (Kit._readAloudFn) {
+      try { Kit._readAloudFn(o); return true; } catch (e) { /* fallback */ }
+    }
+    return fallbackReadAloud(o.userInitiated !== false);
+  };
+
+  Kit.makeSpeakBtn = function (getText, opts) {
+    opts = Kit.isObj(opts) ? opts : {};
+    var isNested = opts.insideButton !== false;
+    var tag = isNested ? "span" : "button";
+    var attrs = {
+      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : ""),
+      "data-voice-ignore": "1",
+      "aria-label": opts.ariaLabel || "点我听语音",
+      title: opts.title || "点我听语音"
+    };
+    if (isNested) { attrs.role = "button"; attrs.tabindex = "0"; } else { attrs.type = "button"; }
+    if (opts.testid) attrs.testid = opts.testid;
+    var btn = Kit.h(tag, attrs);
+    btn.innerHTML = Kit.SPEAKER_SVG;
+    var fire = function (ev) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      var raw = typeof getText === "function" ? getText() : getText;
+      var txt = Kit.cleanSpeechText(raw);
+      if (!txt) return;
+      Kit.sfx.tap();
+      btn.classList.add("speaking");
+      setTimeout(function () { btn.classList.remove("speaking"); }, 650);
+      Kit.speak(txt, opts.lang || "zh-CN", {
+        userInitiated: true,
+        keepSubtitle: !!opts.keepSubtitle || Kit._blindActive
+      });
+    };
+    btn.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
+    btn.addEventListener("click", fire);
+    btn.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") fire(ev); });
+    return btn;
+  };
+
+  Kit.attachSpeakBtn = function (hostEl, getText, opts) {
+    if (!hostEl) return null;
+    if (hostEl.querySelector && hostEl.querySelector(":scope > .ki-spk-btn")) return hostEl.querySelector(":scope > .ki-spk-btn");
+    opts = Object.assign({ insideButton: hostEl.tagName === "BUTTON", corner: true }, Kit.isObj(opts) ? opts : {});
+    if (opts.corner) hostEl.classList.add("has-ki-spk");
+    var btn = Kit.makeSpeakBtn(getText, opts);
+    hostEl.appendChild(btn);
+    return btn;
+  };
+
+  Kit.stopSpeech = function (reason, opts) {
     try {
       var s = window.speechSynthesis;
       if (s) s.cancel();
     } catch (e) { /* ignore */ }
+    if (!(opts && opts.localOnly) && isHostedFrame()) {
+      Kit.emit("stage.stop_speech", { reason: Kit.str(reason, "template_stop", 40) });
+    }
   };
   Kit.speak = function (text, lang, opts) {
     if (!text) return;
@@ -116,7 +192,8 @@
     var userInitiated = !!opts.userInitiated;
     var essentialPrompt = !!opts.essentialPrompt;
     var keepSubtitle = !!opts.keepSubtitle;
-    var spoken = String(text);
+    var spoken = opts.raw ? String(text).trim() : Kit.cleanSpeechText(text);
+    if (!spoken) return;
     window.__kitSpeech.push(spoken);
     Kit._lastSpoken = {
       text: keepSubtitle ? "（盲听题目播报中）" : spoken.slice(0, 120),
@@ -188,6 +265,7 @@
     if (!el) return;
     if (opts.text !== undefined) el.textContent = opts.text; else el.innerHTML = html;
     el.classList.add("show");
+    el.setAttribute("data-speakable", "1");
     if (opts.speak) {
       var spOpts = {};
       if (opts.userInitiated) spOpts.userInitiated = true;
@@ -229,7 +307,7 @@
     app.insertAdjacentHTML("afterbegin",
       '<div class="top"><div class="top-left"><div class="badge"><span class="dot"></span><span id="badge-text" data-testid="badge"></span></div><button type="button" class="kit-read-btn" id="kit-read-aloud" data-testid="kit-read-aloud" aria-label="再听一遍题目">🔊 读题</button></div><div class="progress" id="progress" data-testid="progress" aria-hidden="true"></div></div>');
     app.insertAdjacentHTML("beforeend",
-      '<div class="dock"><div class="bobo" role="button" tabindex="0" aria-label="点波波重读题目"><i></i></div><div class="hint" id="hint" data-testid="hint" role="status"></div></div><div class="feedback" id="feedback" data-testid="feedback" role="status"></div>');
+      '<div class="dock"><div class="bobo" role="button" tabindex="0" aria-label="点波波重读题目" data-voice-ignore="1"><i></i></div><div class="hint" id="hint" data-testid="hint" data-speakable="1" role="status" tabindex="0" title="点我再听一遍提示"></div></div><div class="feedback" id="feedback" data-testid="feedback" role="status"></div>');
     Kit.$("badge-text").textContent = title;
     var triggerRead = function () {
       Kit.sfx.tap();
@@ -243,6 +321,15 @@
     if (boboEl) {
       boboEl.style.cursor = "pointer";
       boboEl.addEventListener("click", triggerRead);
+    }
+    var hintEl = Kit.$("hint");
+    if (hintEl) {
+      hintEl.addEventListener("click", function () {
+        var txt = (hintEl.textContent || "").replace(/\s+/g, " ").trim();
+        if (!txt) return;
+        Kit.sfx.tap();
+        Kit.speak(txt, "zh-CN", { userInitiated: true, keepSubtitle: Kit._blindActive });
+      });
     }
   };
 
@@ -952,14 +1039,14 @@
     },
     _onParent: function (action, payload) {
       if (action === "voice.tts_stop") {
-        Kit.stopSpeech();
+        Kit.stopSpeech("parent_stop", { localOnly: true });
         return true;
       }
       if (action === "voice.tts_mute") {
         var muted = !!(payload && payload.muted);
         Kit.voiceCallMuted = muted;
         window.__kidsVoiceCallMuted = muted;
-        if (muted || (payload && payload.cancel)) Kit.stopSpeech();
+        if (muted || (payload && payload.cancel)) Kit.stopSpeech("parent_mute", { localOnly: true });
         return true;
       }
       if (action === "voice.call_state") {
@@ -967,7 +1054,7 @@
         if (payload && typeof payload.voiceCallMuted === "boolean") {
           Kit.voiceCallMuted = payload.voiceCallMuted;
           window.__kidsVoiceCallMuted = payload.voiceCallMuted;
-          if (Kit.voiceCallMuted) Kit.stopSpeech();
+          if (Kit.voiceCallMuted) Kit.stopSpeech("parent_call_mute", { localOnly: true });
         }
         vcListeners.state.forEach(function (fn) { try { fn(vcState); } catch (e) {} });
         return true;
@@ -1138,7 +1225,8 @@
   function scanElements() {
     var nodes = Array.prototype.slice.call(document.querySelectorAll("button,[role=button],[data-voice-action],a[href]"));
     var visible = nodes.filter(function (el) {
-      if (el.classList && el.classList.contains("voice-cue")) return false;
+      if (el.classList && (el.classList.contains("voice-cue") || el.classList.contains("ki-spk-btn") || el.classList.contains("kit-read-btn"))) return false;
+      if (el.getAttribute && el.getAttribute("data-voice-ignore") === "1") return false;
       return isVisibleEl(el);
     });
     var allDataKeys = visible.map(function (el) { return el.getAttribute("data-key") || el.getAttribute("data-token") || ""; }).filter(Boolean);
@@ -1455,6 +1543,12 @@
 
   function fallbackReadAloud(userInit) {
     var before = window.__kitSpeech.length;
+    if (Kit._readAloudFn) {
+      try {
+        Kit._readAloudFn(userInit ? { userInitiated: true } : { essentialPrompt: true });
+        if (window.__kitSpeech.length > before) return true;
+      } catch (e) { /* fallback */ }
+    }
     var readSelectors = [
       '[data-testid="phys-read"]',
       '[data-testid$="-read-btn"]',
@@ -1496,6 +1590,9 @@
   Kit.bridge = function (impl) {
     var B = window.StageBridge = {
       init: function (a) {
+        Kit.stopSpeech("stage_init");
+        Kit._readAloudFn = null;
+        Kit._blindActive = false;
         Kit.VoiceCall.clearListeners();
         Kit.clearTimers();
         _vaLastSig = "";

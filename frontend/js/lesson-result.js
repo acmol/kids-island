@@ -7,7 +7,7 @@ export function createLessonResultHandlers(ctx) {
     renderStageTaintBadge, toast, outfitName, loadProgress,
     touchCachedLessonRecord, loadDailyQuest, navigateToLesson,
     showWelcomeCompanion, openDailyQuestChest, recordUserAction,
-    syncHomeToServer, scheduleSilentSync,
+    syncHomeToServer, scheduleSilentSync, onSpeak,
   } = ctx;
 
   function postWrongSignal(data) {
@@ -93,6 +93,7 @@ export function createLessonResultHandlers(ctx) {
           if (state.gameFinish) state.gameFinish.clearPostClearChoices();
           if (scheduleSilentSync) scheduleSilentSync("post_clear_dismissed");
         },
+        onSpeak,
       });
     }).catch((err) => { console.warn("[kids-island] post-clear overlay failed", err && err.message); });
   }

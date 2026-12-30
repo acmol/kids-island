@@ -1710,6 +1710,7 @@ function setupStageAndSubtitles() {
       state.sfx.play("tap");
       if (state.bridge) state.bridge.touchActivity();
     },
+    onSpeak: (text, opts = {}) => speakHostUi(text, opts),
   });
   state.subtitle = new SubtitleTrack({
     textEl: dom.subtitleText,
@@ -2192,10 +2193,18 @@ function deferEyecareInLesson(reason = "reached") {
   return false;
 }
 
+function speakHostUi(text, { userInitiated = true, essentialPrompt = false, keepSubtitle = true } = {}) {
+  const clean = String(text || "").trim().slice(0, 140);
+  if (!clean || !state.subtitle) return false;
+  handleUserDemoSpeak({ text: clean, lang: "zh-CN", userInitiated: !!userInitiated, essentialPrompt: !!essentialPrompt, keepSubtitle: !!keepSubtitle, auto: !(userInitiated || essentialPrompt) });
+  return true;
+}
+
 function resetSubtitleForStage(cmd, meta, r = "stage") {
+  if (state.stage) state.stage.stopTemplateSpeech(r);
   if (!state.subtitle) return;
   const s = state.subtitle.getState();
-  if (s.speaking) state.subtitle.stopSpeech(null, r);
+  state.subtitle.stopSpeech(null, r);
   if (isVoiceCallSuppressing() || s.agentSayOnly) { if (s.source !== "agent_say") state.subtitle.clearSubtitle(r); return; }
   state.subtitle.clearSubtitle(r);
   if (!cmd) return;
@@ -2655,6 +2664,8 @@ function handleStageEvent(name, data) {
     }
   } else if (name === "stage.demo_speak") {
     handleUserDemoSpeak(data && typeof data === "object" ? data : {});
+  } else if (name === "stage.stop_speech") {
+    if (state.subtitle) state.subtitle.stopSpeech(null, String((data && data.reason) || "stage_stop_speech"));
   } else if (name === "stage.blind_mode") {
     const active = !!(data && data.active);
     const forbidden = active && Array.isArray(data.forbidden)
@@ -2835,6 +2846,7 @@ function ensureLessonResult() {
       renderStageTaintBadge, toast, outfitName, loadProgress,
       touchCachedLessonRecord, loadDailyQuest, navigateToLesson,
       showWelcomeCompanion, openDailyQuestChest, recordUserAction, syncHomeToServer, scheduleSilentSync,
+      onSpeak: speakHostUi,
     })).catch((e) => { _lessonResultPromise = null; throw e; });
   }
   return _lessonResultPromise;
@@ -2864,7 +2876,7 @@ async function ensureLessonDrawer() {
       ensureOverlayStylesLoaded(),
     ]).then(([mod]) => {
       state.lessonDrawerCtrl = mod.createLessonDrawerController({
-        state, dom, h, visiblePacks, ensureCatalogLoaded, toast, navigateToLesson, kindLabel, domainName,
+        state, dom, h, visiblePacks, ensureCatalogLoaded, toast, navigateToLesson, kindLabel, domainName, onSpeak: speakHostUi,
       });
       return state.lessonDrawerCtrl;
     }).catch((err) => {

@@ -520,7 +520,7 @@
           btn.classList.add("bad");
           Kit.sfx.soft();
           Kit.flash("再仔细听听口诀试试～", true);
-          Kit.say("提示：" + target.chant, { text: "提示：" + target.chant });
+          Kit.say("提示：" + target.chant, { text: "提示：" + target.chant, speak: true, keepSubtitle: true });
         }
       });
       optRow.appendChild(btn);
@@ -529,6 +529,7 @@
     main.appendChild(board);
 
     Kit.say(SAFE_BLIND_SUB, { text: SAFE_BLIND_SUB });
+    Kit.setReadAloud(function () { speakTarget(true); });
     Kit.speak("请找出拼音：" + target.speak, "zh-CN", { essentialPrompt: true, keepSubtitle: true });
     Kit.reportState({ template: "pinyin_magic", mode: "card_learn", phase: "quiz", round_index: quizIdx, target: target.symbol });
   }
@@ -627,6 +628,7 @@
             run.wrong({ round: toneIdx, picked: t, expected: r.tone }, String(t), String(r.tone));
             Kit.shake(b); Kit.sfx.soft();
             Kit.flash("再听一遍轨道高低，换个声调试试！", true);
+            Kit.say("再听一遍轨道高低，换个声调试试！", { text: "再听一遍轨道高低，换个声调试试！", speak: true });
           }
         });
         btnRow.appendChild(b);
@@ -662,6 +664,7 @@
             setTimeout(function () { lb.classList.remove("bad"); }, 450);
             Kit.sfx.soft();
             Kit.flash("记住口诀：有 a 不放过，没 a 找 o e，i u 并列标在后！", true);
+            Kit.say("记住口诀：有 a 不放过，没 a 找 o e，i u 并列标在后！", { text: "记住口诀：有 a 不放过，没 a 找 o e，i u 并列标在后！", speak: true });
           }
         });
         lRow.appendChild(lb);
@@ -671,6 +674,7 @@
 
     main.appendChild(board);
     Kit.say(r.prompt, { text: r.prompt });
+    Kit.setReadAloud(function () { speakRound(true); });
     Kit.speak(r.speak || r.prompt, "zh-CN", { essentialPrompt: true });
     Kit.reportState({ template: "pinyin_magic", mode: "tone_slide", round_index: toneIdx, kind: r.kind, syllable: r.syllable, expected: expectedMarked });
   }
@@ -793,6 +797,7 @@
             run.wrong({ round: blendIdx, picked: preview.marked, expected: targetRes.marked }, preview.marked, targetRes.marked);
             Kit.shake(resBox); Kit.sfx.soft();
             Kit.flash("拼出来是 " + preview.marked + "，再调整一下声韵母或声调吧！", true);
+          Kit.say("再调整一下声母、韵母或声调试试吧！", { text: "再调整一下声母、韵母或声调试试吧！", speak: true });
           }
         }
       } else {
@@ -921,6 +926,7 @@
     main.appendChild(board);
     var cmpTip = p0.tip || "点一点易混音卡片，听听它们的区别吧！";
     Kit.say(cmpTip, { text: cmpTip, speak: true, essentialPrompt: true });
+    Kit.setReadAloud(function (o) { Kit.speak(cmpTip, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
     Kit.reportState({ template: "pinyin_magic", mode: "confusable_lab", phase: "compare", allow_voice: !!cfg.allowVoice });
   }
 
@@ -989,6 +995,7 @@
           btn.classList.add("bad");
           Kit.sfx.soft();
           Kit.flash("再听听读音，换一个试试～", true);
+          Kit.say("再听听读音，换一个试试！", { text: "再听听读音，换一个试试！", speak: true, keepSubtitle: true });
         }
       });
       optRow.appendChild(btn);
@@ -997,6 +1004,7 @@
     main.appendChild(board);
 
     Kit.say(q.prompt, { text: q.prompt });
+    Kit.setReadAloud(function () { speakChallenge(true); });
     Kit.speak(q.speak, "zh-CN", { essentialPrompt: true, keepSubtitle: true });
     Kit.reportState({
       template: "pinyin_magic",
@@ -1067,6 +1075,7 @@
           btn.classList.add("bad");
           Kit.sfx.soft();
           Kit.flash("再慢一点拼一拼声母、韵母和声调吧！", true);
+          Kit.say("再慢一点拼一拼声母、韵母和声调吧！", { text: "再慢一点拼一拼声母、韵母和声调吧！", speak: true });
         }
       });
       optRow.appendChild(btn);
@@ -1076,6 +1085,7 @@
 
     Kit.say(r.prompt, { text: r.prompt });
     speakBridge(false);
+    Kit.setReadAloud(function () { speakBridge(true); });
     Kit.reportState({ template: "pinyin_magic", mode: "word_bridge", round_index: wbIdx, pinyin: r.pinyin, target: r.answer });
   }
 

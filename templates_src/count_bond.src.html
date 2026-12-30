@@ -572,6 +572,7 @@
     solved = true;
     Kit.sfx.ok(); Kit.confetti(22); Kit.flash("答对啦！");
     Kit.bobo("happy", 700);
+    Kit.speak("答对啦！真棒！", "zh-CN", { essentialPrompt: true });
     if (btn) { btn.classList.add("correct"); }
     run.right();
     Kit.later(nextRound, 1400);
@@ -626,7 +627,9 @@
     main.append(p, field, counter, choices);
     updateCounter();
     Kit.say("先把它们<b>一个一个点亮</b>，边点边数吧", { text: "先把它们一个一个点亮，边点边数吧" });
-    Kit.speak(p.textContent, "zh-CN", { essentialPrompt: true });
+    var countSpeak = p.textContent + (ri === 0 ? "。一个一个点亮数一数，再选下面的数字吧！" : "");
+    Kit.setReadAloud(function (o) { Kit.speak(countSpeak, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
+    Kit.speak(countSpeak, "zh-CN", { essentialPrompt: true });
   }
 
   /* ==================== 2. 既有题型：bond ==================== */
@@ -690,7 +693,9 @@
     main.append(prompt, row, eq, basket, okBtn);
     refresh();
     Kit.say("点一点篮子里的东西放进盘子，<b>凑够 " + r.total + " 个</b>再按“凑好啦”", { text: "点一点篮子里的东西放进盘子，凑够 " + r.total + " 个再按“凑好啦”" });
-    Kit.speak(prompt.textContent, "zh-CN", { essentialPrompt: true });
+    var bondSpeak = prompt.textContent + (ri === 0 ? "。点篮子里的东西放进盘子，凑够数再点绿色凑好啦！" : "");
+    Kit.setReadAloud(function (o) { Kit.speak(bondSpeak, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
+    Kit.speak(bondSpeak, "zh-CN", { essentialPrompt: true });
   }
 
   /* ==================== 3. 新题型：add（加法动画 + 凑十法） ==================== */
@@ -820,6 +825,7 @@
     Kit.say(r.makeTen ? "可以点「<b>凑十看看</b>」，或者一个个点亮数出总数哦" : "可以点「<b>合在一起</b>」，也可以逐个点亮数一数", {
       text: r.makeTen ? "可以点「凑十看看」，或者一个个点亮数出总数哦" : "可以点「合在一起」，也可以逐个点亮数一数"
     });
+    Kit.setReadAloud(function (o) { Kit.speak(p.textContent, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
     Kit.speak(p.textContent, "zh-CN", { essentialPrompt: true });
   }
 
@@ -927,6 +933,7 @@
     main.append(p, opsBar, arena, choices);
     updateCounter("还剩数到 ");
     Kit.say("看它们飞走 " + r.take + " 个后，<b>点一点剩下的数一数</b>吧", { text: "看它们飞走 " + r.take + " 个后，点一点剩下的数一数吧" });
+    Kit.setReadAloud(function (o) { Kit.speak(p.textContent, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
     Kit.speak(p.textContent, "zh-CN", { essentialPrompt: true });
     runSubAnim(false);
   }

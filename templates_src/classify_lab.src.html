@@ -184,11 +184,27 @@
   }
 
   /* ---------- 教学阶段 ---------- */
+  function sampleFeaturesText(s) {
+    var names = cfg.feats.filter(function (f) { return (s.x[f.id] || 0) > 0.5; }).map(function (f) { return f.name; });
+    return names.length ? "，它有" + names.join("、") : "";
+  }
+  function catNamesText() {
+    return cfg.cats.map(function (c) { return c.name; }).join("，还是");
+  }
   function sampleCard(s) {
     var pic = Kit.h("div", { class: "pic" }); pic.appendChild(Kit.token(s.token));
     var chips = Kit.h("div", { class: "chips", testid: "chips" });
-    cfg.feats.forEach(function (f) { if ((s.x[f.id] || 0) > 0.5) chips.appendChild(Kit.h("span", { class: "chip", "data-f": f.id, testid: "chip-" + f.id, text: f.name })); });
-    return Kit.h("div", { class: "sample", testid: "sample", "data-id": s.id, "data-label": s.label }, [pic, Kit.h("div", {}, [Kit.h("div", { class: "nm", testid: "sample-name", text: s.name }), chips])]);
+    cfg.feats.forEach(function (f) {
+      if ((s.x[f.id] || 0) > 0.5) {
+        var ch = Kit.h("span", { class: "chip", "data-f": f.id, testid: "chip-" + f.id, text: f.name, role: "button", tabindex: "0", title: "点我听特点", "data-voice-ignore": "1" });
+        ch.style.cursor = "pointer";
+        ch.addEventListener("click", function (ev) { ev.stopPropagation(); Kit.sfx.tap(); Kit.speak(s.name + "的特点：" + f.name, "zh-CN", { userInitiated: true }); });
+        chips.appendChild(ch);
+      }
+    });
+    var card = Kit.h("div", { class: "sample", testid: "sample", "data-id": s.id, "data-label": s.label }, [pic, Kit.h("div", {}, [Kit.h("div", { class: "nm", testid: "sample-name", text: s.name }), chips])]);
+    Kit.attachSpeakBtn(card, function () { return "这是" + s.name + sampleFeaturesText(s); }, { testid: "sample-speak", ariaLabel: "听样本介绍：" + s.name, insideButton: false });
+    return card;
   }
   function catButtons(onPick) {
     var box = Kit.h("div", { class: "cats", testid: "cats" });
@@ -196,6 +212,7 @@
       var b = Kit.h("button", { type: "button", class: "btn cat c" + i, "data-cat": c.id, testid: "label-" + c.id });
       var ic = Kit.h("span", { class: "ic" }); ic.appendChild(Kit.token(c.token));
       b.append(ic, document.createTextNode(c.name));
+      Kit.attachSpeakBtn(b, c.name, { testid: "cat-speak-" + c.id, ariaLabel: "听分类名称：" + c.name, corner: true });
       b.addEventListener("click", function () { run.touch(); onPick(c, b); });
       box.appendChild(b);
     });
@@ -259,9 +276,12 @@
     left.append(phaseEl, card, bubbleEl, cats);
     main.appendChild(Kit.h("div", { class: "lab" }, [left, buildBrain()]));
     renderBrain(false);
-    var catNames = (cfg.cats || []).map(function (c) { return c.name; }).filter(Boolean).join("还是");
-    Kit.say("请你告诉它：这是哪一类？按下面的按钮喂给它", { text: "请你告诉它：这是哪一类？按下面的按钮喂给它" });
-    Kit.later(function () { Kit.speak("这是" + s.name + "，它是" + (catNames || "哪一类") + "呢？", "zh-CN", { essentialPrompt: true }); }, 300);
+    var trainSpeak = "这是" + s.name + sampleFeaturesText(s) + "。请你教小 AI，它是" + catNamesText() + "呢？" + (qi === 0 ? "点按钮上的小喇叭可以先听名字哦！" : "");
+    bubbleEl.style.cursor = "pointer";
+    bubbleEl.addEventListener("click", function () { Kit.sfx.tap(); Kit.speak(trainSpeak, "zh-CN", { userInitiated: true }); });
+    Kit.setReadAloud(function (o) { Kit.speak(trainSpeak, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
+    Kit.say("请你告诉它：这是哪一类？点按钮上的小喇叭可以先听名字哦", { text: "请你告诉它：这是哪一类？点按钮上的小喇叭可以先听名字哦" });
+    Kit.later(function () { Kit.speak(trainSpeak, "zh-CN", { essentialPrompt: true }); }, 280);
   }
   function endTrain() {
     if (!cfg.test.length) return finish();
@@ -272,7 +292,9 @@
     left.append(Kit.h("div", { class: "prompt", testid: "prompt", text: "小 AI 学会了！来考考它吧" }), go);
     Kit.progress(cfg.train.length, cfg.train.length);
     Kit.confetti(24); Kit.sfx.ok();
-    Kit.say("看右边：它的小脑袋里记住了哪些特点", { text: "看右边：它的小脑袋里记住了哪些特点", speak: true });
+    var endTrainMsg = "小 AI 学会啦！点绿色大按钮，来考考小 AI 吧！";
+    Kit.setReadAloud(function (o) { Kit.speak(endTrainMsg, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
+    Kit.say("看右边：它的小脑袋里记住了哪些特点，点绿色大按钮来考考它吧", { text: endTrainMsg, speak: true, essentialPrompt: true });
   }
 
   /* ---------- 测试阶段 ---------- */
@@ -340,11 +362,15 @@
       Kit.later(function () { qi += 1; if (qi >= cfg.test.length) finish(); else showTest(); }, 2200);
     }
     ok.addEventListener("click", function () { run.touch(); judge(guess.cat.id, ok); });
+    Kit.attachSpeakBtn(ok, "猜对啦", { testid: "agree-speak", ariaLabel: "听按钮：猜对啦", corner: true });
     left.append(phaseEl, card, bubbleEl, actions, fixLabel, cats);
     main.appendChild(Kit.h("div", { class: "lab" }, [left, buildBrain()]));
     renderBrain(false);
-    var testAsk = "小AI猜" + s.name + "是" + guess.cat.name + "，看看它说得对不对？对就按猜对啦，不对就告诉它真正的类别";
-    Kit.say("看看小 AI 说得对不对？对就按“猜对啦”，不对就告诉它真正的类别", { text: "看看小 AI 说得对不对？对就按“猜对啦”，不对就告诉它真正的类别", speak: testAsk, essentialPrompt: true });
+    var testSpeak = "考一考：" + s.name + sampleFeaturesText(s) + "。小 AI 说：" + bubbleEl.textContent + "。对就点绿色猜对啦，不对就点下面的类别教教它！";
+    bubbleEl.style.cursor = "pointer";
+    bubbleEl.addEventListener("click", function () { Kit.sfx.tap(); Kit.speak(testSpeak, "zh-CN", { userInitiated: true }); });
+    Kit.setReadAloud(function (o) { Kit.speak(testSpeak, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
+    Kit.say("看看小 AI 说得对不对？对就按“猜对啦”，不对就告诉它真正的类别", { text: testSpeak, speak: true, essentialPrompt: true });
   }
 
   function finish() {

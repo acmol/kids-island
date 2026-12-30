@@ -624,7 +624,7 @@
           Kit.sfx.tap();
           selectedObjId = o.id;
           syncObjActive();
-          Kit.say("你拿起了「" + o.label + "」，点下面对应的立体图形篮子吧！", { text: "你拿起了「" + o.label + "」，点下面对应的立体图形篮子吧！" });
+          Kit.say("你拿起了「" + o.label + "」，点下面对应的立体图形篮子吧！", { text: "你拿起了「" + o.label + "」，点下面对应的立体图形篮子吧！", speak: true });
         });
         objRow.appendChild(btn);
       });

@@ -494,7 +494,7 @@
               card.classList.add("shake");
               Kit.sfx.soft();
               run.wrong({ char: round.target_char, picked: m.id });
-              Kit.say("把义项带回词语「" + round.word + "」里读一读再选哦！", { speak: false });
+              Kit.say("把义项带回词语「" + round.word + "」里读一读再选哦！", { speak: true });
               Kit.later(function () { card.classList.remove("shake"); }, 380);
             }
           });
@@ -732,7 +732,7 @@
               card.classList.add("shake");
               Kit.sfx.soft();
               run.wrong({ char: round.target_char, picked: m.id });
-              Kit.say("结合例句里的「" + round.word + "」想想哪个意思更贴切！", { speak: false });
+              Kit.say("结合例句里的「" + round.word + "」想想哪个意思更贴切！", { speak: true });
               Kit.later(function () { card.classList.remove("shake"); }, 380);
             }
           });
@@ -868,7 +868,7 @@
           badge.classList.add("shake");
           Kit.sfx.soft();
           run.wrong({ char: round.target_char, scene: sc.id, picked: rd.id });
-          Kit.say("想想「" + sc.word + "」的意思，再选另一个读音徽章试试！", { speak: false });
+          Kit.say("想想「" + sc.word + "」的意思，再选另一个读音徽章试试！", { speak: true });
           Kit.later(function () { badge.classList.remove("shake"); }, 380);
         }
       });
@@ -992,7 +992,7 @@
         selectedRight = null;
         Kit.sfx.soft();
         run.wrong({ type: "antonym_scale" });
-        Kit.say("这一对词还不太配哦，再想想它们词义的关系！", { speak: false });
+        Kit.say("这一对词还不太配哦，再想想它们词义的关系！", { speak: true });
         drawScale();
       }
     }
@@ -1088,7 +1088,7 @@
               btn.classList.add("shake");
               Kit.sfx.soft();
               run.wrong({ type: "idiom_chain", picked: optText });
-              Kit.say("看清接龙的首字「" + leadChar + "」再选哦！", { speak: false });
+              Kit.say("看清接龙的首字「" + leadChar + "」再选哦！", { speak: true });
               Kit.later(function () { btn.classList.remove("shake"); }, 380);
             }
           });
@@ -1178,7 +1178,7 @@
           btn.classList.add("shake");
           Kit.sfx.soft();
           run.wrong({ type: "context_arena", picked: opt.text });
-          Kit.say("「" + opt.text + "」表示" + opt.brief + "，放在这里不太合适哦！", { speak: false });
+          Kit.say("「" + opt.text + "」表示" + opt.brief + "，放在这里不太合适哦！", { speak: true });
           Kit.later(function () { btn.classList.remove("shake"); }, 380);
         }
       });
@@ -1208,7 +1208,7 @@
             tbtn.classList.add("shake");
             Kit.sfx.soft();
             run.wrong({ type: "context_arena_tone", picked: t.key });
-            Kit.say("想想句子是在赞美、批评还是客观描述哦！", { speak: false });
+            Kit.say("想想句子是在赞美、批评还是客观描述哦！", { speak: true });
             Kit.later(function () { tbtn.classList.remove("shake"); }, 380);
           }
         });

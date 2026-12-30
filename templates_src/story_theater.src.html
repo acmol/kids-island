@@ -151,6 +151,7 @@
       var opts = Kit.h("div", { class: "opts", testid: "choices" });
       s.choices.forEach(function (c, i) {
         var b = Kit.h("button", { type: "button", class: "btn opt", testid: "choice-" + i, "data-next": c.next, text: c.label });
+        Kit.attachSpeakBtn(b, c.label, { testid: "choice-speak-" + i, ariaLabel: "听选项：" + c.label, corner: true });
         b.addEventListener("click", function () {
           run.touch();
           if (c.correct === false) {
@@ -185,7 +186,13 @@
     main.appendChild(Kit.h("div", { class: "book" }, [art, page]));
     updateKwCount(s);
     Kit.say(s.keywords.length ? "点一点<b>黄色的词</b>，波波会读给你听" : "先听一听故事吧", { text: s.keywords.length ? "点一点黄色的词，波波会读给你听" : "先听一听故事吧" });
-    Kit.later(function () { readScene(s); }, 300);
+    Kit.setReadAloud(function (o) { readScene(s, o); });
+    Kit.later(function () { readScene(s, { essentialPrompt: true }); }, 300);
+  }
+  function readScene(s, opts) {
+    var txt = s.text + (s.ask ? "。" + s.ask : "") + (s.choices && s.choices.length ? "。点选项上的小喇叭可以先听选项哦！" : (s.ending ? "。结局：" + s.ending : ""));
+    Kit.speak(txt, "zh-CN", Object.assign({ essentialPrompt: true }, opts || {}));
+    Kit.bobo("happy", 500);
   }
   function readScene(s, opts) { if (s && s.text) Kit.speak(s.text, "zh-CN", Object.assign({ essentialPrompt: true }, opts || {})); Kit.bobo("happy", 500); }
 

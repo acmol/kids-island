@@ -244,10 +244,18 @@ export async function reportHostJsInjectedAction(d, { state, renderStageTaintBad
 export function dispatchStageEvalCommand(cmd, { state, renderStageTaintBadge }) {
   const isReadonly = cmd.readonly === true;
   if (!isReadonly) {
+    const isDemo = state.gameSession.playMode === "demo";
     state.gameSession.taintedByAi = true;
     state.gameSession.jsInjected = true;
-    if (state.gameSession.playMode !== "demo") state.gameSession.taintReason = "sandbox_js_injected";
-    renderStageTaintBadge({ customText: "波波魔法改题中 · 这局先不计星星（只调画面可让波波留住星星）" });
+    if (!isDemo) state.gameSession.taintReason = "sandbox_js_injected";
+    const armed = !isDemo && (cmd.keep_score_armed === true || state.gameSession.keepScoreArmed === true);
+    if (armed) {
+      state.gameSession.keepScoreArmed = true;
+      state.gameSession.autoPureStyleKeepScore = !!(cmd.auto_pure_style || state.gameSession.autoPureStyleKeepScore);
+      renderStageTaintBadge({ keepScored: true, customText: "波波调好画面啦 · 独立通关正常赢星星" });
+    } else {
+      renderStageTaintBadge({ customText: "波波魔法改题中 · 这局先不计星星（只调画面可让波波留住星星）" });
+    }
   }
   const res = state.stage.evalInSandbox(cmd.request_id || "", cmd.code || "", isReadonly);
   if (!res.sent && state.profile) {

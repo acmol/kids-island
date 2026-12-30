@@ -88,7 +88,11 @@ export async function runStageEvalAction({ state, params, pendingEvalWaiters, re
     if (state.gameSession.playMode !== "demo") {
       state.gameSession.taintReason = "sandbox_js_injected";
     }
-    renderStageTaintBadge({ customText: TAINT_BADGE_UNKEPT_TEXT });
+    const looksLikePureStyle = /\.style\b|classList\.(?:add|remove|toggle)|<style|createElement\s*\(\s*["']style["']\s*\)/.test(code)
+      && !/\b(?:textContent|innerText|innerHTML|dataset|value|click|dispatchEvent|StageBridge|postMessage|remove\s*\()/.test(code);
+    if (!looksLikePureStyle) {
+      renderStageTaintBadge({ customText: TAINT_BADGE_UNKEPT_TEXT });
+    }
     taintPromise = state.api.post(`/api/profiles/${state.profile.id}/game-sessions/taint`, {
       session_id: state.gameSession.sessionId || null,
       taint_reason: "sandbox_js_injected",
@@ -101,9 +105,14 @@ export async function runStageEvalAction({ state, params, pendingEvalWaiters, re
         state.gameSession.keepScoreArmed = true;
         state.gameSession.autoPureStyleKeepScore = !!s.auto_pure_style_keep_score;
         renderStageTaintBadge({ keepScored: true, customText: TAINT_BADGE_PURE_STYLE_TEXT });
+      } else if (looksLikePureStyle) {
+        renderStageTaintBadge({ customText: TAINT_BADGE_UNKEPT_TEXT });
       }
       return s;
-    }).catch(() => null);
+    }).catch(() => {
+      if (looksLikePureStyle) renderStageTaintBadge({ customText: TAINT_BADGE_UNKEPT_TEXT });
+      return null;
+    });
   }
 
   const startedAt = Date.now();

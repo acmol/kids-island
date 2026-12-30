@@ -211,7 +211,7 @@ def test_goal1037_five_template_groups_narrow_viewport_zero_debt(browser, server
         if vp_name == "webview_352x626":
             shot(page, shots_dir, "g1037_352_english_reader.png")
 
-        # 2) speak_quest (speak-word-03)：含显式关麦态 #voice-fallback 展开与 .dock/#hint 零重叠及文案一致性（#1040-2）
+        # 2) speak_quest (speak-word-03)：含显式关麦态单条 #voice-fallback 展开与 .dock/#hint 零重叠及去重一致性（#1040-2 / #1052 F4）
         fr = _nav_template(page, "island", "speak-word-03", "speak_quest", ".magic-card")
         fr.evaluate(
             "() => window.postMessage({type:'kids-island:act', action:'voice.call_state', payload:{enabled:false, status:'off', micActive:false, asrActive:false}}, '*')"
@@ -220,18 +220,18 @@ def test_goal1037_five_template_groups_narrow_viewport_zero_debt(browser, server
             "() => { const n = document.getElementById('voice-fallback'); return !!(n && !n.hidden); }",
             timeout=5000,
         )
-        sq_audit = fr.evaluate(AUDIT_TEMPLATE_JS, [".sq-stage", ".magic-card", ".magic-glyph", ".magic-pinyin", "#voice-fallback", "#heard-bubble", ".badge", "#hint"])
+        sq_audit = fr.evaluate(AUDIT_TEMPLATE_JS, [".sq-stage", ".magic-card", ".magic-glyph", ".magic-pinyin", "#voice-fallback", ".badge", "#hint"])
         assert _check_v3_narrow_contract(
             sq_audit,
-            expect_visible=(".magic-card", ".magic-glyph", ".magic-pinyin", "#voice-fallback", "#heard-bubble"),
+            expect_visible=(".magic-card", ".magic-glyph", ".magic-pinyin", "#voice-fallback"),
             expect_unclipped_x=(".magic-card", ".badge", "#hint"),
             expect_scroll_y=(".sq-stage", ".magic-card"),
         ) == [], f"[{vp_name}] speak_quest 违规: {sq_audit}"
         assert sq_audit["elements"][".magic-card"]["clipY"] <= 2, (
             f"[{vp_name}] .magic-card 存在纵裁: {sq_audit['elements']['.magic-card']}"
         )
-        bubble_txt = fr.locator("#heard-bubble").inner_text()
-        assert "实时听着呢" not in bubble_txt, f"[{vp_name}] 关麦态 #heard-bubble 仍出现矛盾文案: {bubble_txt}"
+        bubble_state = fr.evaluate("() => { const b = document.getElementById('heard-bubble'); return { hidden: !!(b && b.hidden), text: (b?.textContent || '').trim() }; }")
+        assert bubble_state["hidden"] is True and "实时听着呢" not in bubble_state["text"], f"[{vp_name}] 关麦态 #heard-bubble 应收敛隐藏杜绝重复: {bubble_state}"
         if vp_name == "webview_352x626":
             shot(page, shots_dir, "g1037_352_speak_quest.png")
 
@@ -427,7 +427,7 @@ def test_goal1037_reverse_mutation_and_xss_safety_on_352x626(browser, server):
               const st = document.querySelector('.sq-stage');
               const fb = document.getElementById('voice-fallback');
               st.style.overflow = 'visible';
-              fb.style.marginTop = '90px';
+              fb.style.marginTop = '160px';
             }"""
         )
         sq_mut = fr_sq.evaluate(AUDIT_TEMPLATE_JS, [".sq-stage", "#voice-fallback"])

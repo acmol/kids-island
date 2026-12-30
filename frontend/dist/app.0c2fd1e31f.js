@@ -707,6 +707,7 @@ class SubtitleTrack {
     onLocalSpeechLifecycle,
     onStopExternalLocalAudio,
     onMixDuckChange,
+    onStatusChange = null,
   }) {
     this.textEl = textEl;
     this.railEl = railEl;
@@ -721,6 +722,7 @@ class SubtitleTrack {
     this.onLocalSpeechLifecycle = onLocalSpeechLifecycle || (() => {});
     this.onStopExternalLocalAudio = onStopExternalLocalAudio || (() => {});
     this.onMixDuckChange = onMixDuckChange || (() => {});
+    this.onStatusChange = typeof onStatusChange === "function" ? onStatusChange : (() => {});
 
     this.token = 0;
     this.audioEl = null;
@@ -840,6 +842,7 @@ class SubtitleTrack {
     if (typeof badgeState === "string" && badgeState) {
       this.statusEl.dataset.audioState = badgeState;
     }
+    try { this.onStatusChange(text, typeof badgeState === "string" ? badgeState : ""); } catch (e) { /* ignore */ }
   }
 
   setSpeaking(on) {
@@ -6327,7 +6330,7 @@ function toast(message, ms = 1700) {
 }
 
 function showBoot(show, message, retry = false) {
-  if (retry) import("/js/overlay-styles.js").catch(() => {});
+  if (retry) ensureOverlayStylesLoaded();
   dom.bootOverlay.hidden = !show;
   if (message) dom.bootMessage.textContent = message;
   dom.bootRetry.hidden = !retry;
@@ -6775,6 +6778,21 @@ function installAuthFetchGuard() {
   window.fetch = guardedFetch;
 }
 
+function syncSubtitleMetaVisibility() {
+  const asState = (dom.assistantStatusPill && dom.assistantStatusPill.dataset.state) || "";
+  const pillText = ((dom.assistantStatusLabel && dom.assistantStatusLabel.textContent) || "").trim();
+  const micState = (dom.micLevelMeter && dom.micLevelMeter.dataset.micState) || "";
+  const inactive = asState === "waking" || asState === "disconnected" || asState === "offline";
+  if (dom.audioStatus) {
+    const aSt = dom.audioStatus.dataset.audioState || "idle";
+    const aTxt = (dom.audioStatus.textContent || "").trim();
+    dom.audioStatus.hidden = (aSt === "idle" && !!pillText)
+      || !!(aTxt && pillText && aTxt === pillText)
+      || (aSt === "voice-call-muted" && (inactive || micState === "muted"));
+  }
+  if (dom.micLevelMeter) dom.micLevelMeter.hidden = micState === "muted" || inactive;
+}
+
 function renderAssistantStatus(as) {
   if (!as) return;
   if (dom.assistantStatusPill) {
@@ -6796,6 +6814,7 @@ function renderAssistantStatus(as) {
       nodes[idx].style.height = `${hPx}px`;
     }
   }
+  syncSubtitleMetaVisibility();
   const showQuickRetry = (
     as.assistantState === "disconnected"
     || as.assistantState === "offline"
@@ -6871,16 +6890,19 @@ function syncAssistantStatus() {
   });
 }
 
+let _diagToggleSeq = 0;
 function toggleDiagPanel(forceOpen = null) {
   if (!dom.assistantDiagPanel) return;
   const next = forceOpen === null ? !state.diagOpen : !!forceOpen;
-  if (next) import("/js/overlay-styles.js").catch(() => {});
-  state.diagOpen = next;
-  dom.assistantDiagPanel.hidden = !next;
-  if (dom.assistantStatusPill) {
-    dom.assistantStatusPill.setAttribute("aria-expanded", next ? "true" : "false");
-  }
-  if (next) syncAssistantStatus();
+  const seq = ++_diagToggleSeq;
+  const apply = (open) => {
+    state.diagOpen = open;
+    dom.assistantDiagPanel.hidden = !open;
+    if (dom.assistantStatusPill) dom.assistantStatusPill.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) syncAssistantStatus();
+  };
+  if (!next || isOverlayStylesReady()) return apply(next);
+  ensureOverlayStylesLoaded().then(() => { if (seq === _diagToggleSeq) apply(true); });
 }
 
 async function wakeAssistant({ reason = "user_retry", openVoice = true, silent = false } = {}) {
@@ -7559,6 +7581,9 @@ function setupStageAndSubtitles() {
     },
     onStopExternalLocalAudio: (reason) => {
       if (state.stage) state.stage.stopTemplateSpeech(reason);
+    },
+    onStatusChange: () => {
+      syncSubtitleMetaVisibility();
     },
     onMixDuckChange: (duckPatch) => {
       if (state.sfx) state.sfx.setMixDuck(duckPatch);
@@ -8667,9 +8692,15 @@ function setLessonsButtonLoading(loading) {
 }
 
 async function ensureLessonDrawer() {
-  if (state.lessonDrawerCtrl) return state.lessonDrawerCtrl;
+  if (state.lessonDrawerCtrl) {
+    if (!isOverlayStylesReady()) await ensureOverlayStylesLoaded();
+    return state.lessonDrawerCtrl;
+  }
   if (!state.lessonDrawerPromise) {
-    state.lessonDrawerPromise = import("/js/lesson-drawer.js").then((mod) => {
+    state.lessonDrawerPromise = Promise.all([
+      import("/js/lesson-drawer.js"),
+      ensureOverlayStylesLoaded(),
+    ]).then(([mod]) => {
       state.lessonDrawerCtrl = mod.createLessonDrawerController({
         state, dom, h, visiblePacks, ensureCatalogLoaded, toast, navigateToLesson, kindLabel, domainName,
       });
@@ -8744,8 +8775,7 @@ function refreshCompanionQuestView() {
   const st = state.stage.getState();
   if (st.kind !== "companion" || st.scene === "sleepy") return;
   const wrap = dom.stageView.querySelector('[data-testid="companion-stage"]');
-  if (!wrap || !state.stage.options || typeof state.stage.options.renderDailyQuest !== "function") return;
-  if (state.stage.options.renderDailyQuest(wrap, { scene: st.scene || "island" })) {
+  if (wrap && state.stage.options && state.stage.options.renderDailyQuest && state.stage.options.renderDailyQuest(wrap, { scene: st.scene || "island" })) {
     wrap.classList.add("has-quickplay");
   }
 }
@@ -8754,66 +8784,21 @@ async function loadDailyQuest() {
   if (!state.profile) return null;
   try {
     const q = await state.api.get(`/api/profiles/${state.profile.id}/daily-quest`);
-    if (q && Array.isArray(q.slots)) {
-      state.dailyQuest = q;
-      state.learningPrefs = q.learning_preferences || null;
-      refreshCompanionQuestView();
-      return q;
-    }
-  } catch (e) {
-    console.warn("[kids-island] loadDailyQuest failed", e && e.message);
-  }
+    if (q && Array.isArray(q.slots)) { state.dailyQuest = q; state.learningPrefs = q.learning_preferences || null; refreshCompanionQuestView(); return q; }
+  } catch (e) { console.warn("[kids-island] loadDailyQuest failed", e && e.message); }
   return null;
 }
 
 async function rerollDailyQuestSlot(slotIndex) {
   if (!state.profile) return null;
-  try {
-    state.sfx.play("tap");
-    const q = await state.api.post(`/api/profiles/${state.profile.id}/daily-quest/reroll`, { slot_index: slotIndex });
-    if (q && Array.isArray(q.slots)) {
-      state.dailyQuest = q;
-      refreshCompanionQuestView();
-      recordUserAction("daily_quest_reroll", { target: `槽位${Number(slotIndex) + 1}` });
-      toast("已经换好新关卡啦，点一下马上玩！", 1500);
-      return q;
-    }
-  } catch (e) {
-    toast((e && e.message) || "暂时换不了这一关，先玩这一关试试吧", 1800);
-  }
-  return null;
+  const mod = await import("/js/daily-quest-overlay.js");
+  return mod.rerollDailyQuestSlotAction(slotIndex, { state, refreshCompanionQuestView, recordUserAction, toast });
 }
 
 async function openDailyQuestChest() {
   if (!state.profile) return null;
-  try {
-    const res = await state.api.post(`/api/profiles/${state.profile.id}/daily-quest/chest`);
-    recordUserAction("daily_quest_chest", { target: "每日宝箱" });
-    if (res && res.quest) {
-      state.dailyQuest = res.quest;
-      refreshCompanionQuestView();
-    }
-    if (res && res.reward) {
-      if (state.rewards) state.rewards.launchConfetti(110);
-      if (state.sfx) {
-        state.sfx.play("unlock");
-        setTimeout(() => state.sfx.play("star"), 220);
-      }
-      const mod = await import("/js/daily-quest-overlay.js");
-      mod.openChestModal(res.reward, {
-        onClose: () => {
-          closeLayer("chest-layer");
-          refreshCompanionQuestView();
-        },
-      });
-      state.openLayer = "chest-layer";
-      document.body.dataset.openLayer = "chest-layer";
-    }
-    return res;
-  } catch (e) {
-    toast((e && e.message) || "先走完今天的 3 关小探险再来开宝箱哦", 2000);
-  }
-  return null;
+  const [mod] = await Promise.all([import("/js/daily-quest-overlay.js"), ensureOverlayStylesLoaded()]);
+  return mod.openDailyQuestChestAction({ state, closeLayer, refreshCompanionQuestView, recordUserAction, toast });
 }
 
 async function navigateToLesson(lesson, navOpts = {}) {
@@ -8888,7 +8873,10 @@ async function navigateToLesson(lesson, navOpts = {}) {
 let _secondaryPanelsPromise = null;
 function ensureSecondaryPanels() {
   if (!_secondaryPanelsPromise) {
-    _secondaryPanelsPromise = import("/js/secondary-panels.js").then(({ createSecondaryPanels }) => createSecondaryPanels({
+    _secondaryPanelsPromise = Promise.all([
+      import("/js/secondary-panels.js"),
+      ensureOverlayStylesLoaded(),
+    ]).then(([{ createSecondaryPanels }]) => createSecondaryPanels({
       state, dom, h, BoboView, toast, showLayer, closeLayer, refreshUnlocked, outfitName,
       persistOutfit, applyOutfit, refreshProfile, domainName, updateHeader,
       navigateToLesson, pollStageEvents, loadDailyQuest, loadProgress,
@@ -9044,19 +9032,34 @@ function syncOpenLayerBodyAttrs() {
   document.body.classList.toggle("parent-open", id === "parent-layer" || id === "parent-lock-layer");
 }
 
-function showLayer(id) {
-  import("/js/overlay-styles.js").catch(() => {});
-  for (const lid of LAYERS) {
-    const node = $(lid);
-    if (node) node.hidden = lid !== id;
+let _overlayStylesPromise = null;
+let _layerOpenSeq = 0;
+const isOverlayStylesReady = () => typeof document !== "undefined" && !!document.getElementById("kids-overlay-css");
+function ensureOverlayStylesLoaded() {
+  if (isOverlayStylesReady()) return Promise.resolve();
+  if (!_overlayStylesPromise) {
+    _overlayStylesPromise = import("/js/overlay-styles.js")
+      .then((m) => { if (m && m.ensureOverlayStyles) m.ensureOverlayStyles(); })
+      .catch(() => { _overlayStylesPromise = null; });
   }
-  state.openLayer = id;
-  syncOpenLayerBodyAttrs();
-  recordUserAction("layer_open", { target: (id === "parent-lock-layer" || id === "parent-layer") ? "parent_private" : String(id || "").replace(/-layer$/, "") });
-  scheduleStateReport();
+  return _overlayStylesPromise;
+}
+
+function showLayer(id) {
+  const seq = ++_layerOpenSeq;
+  const commit = () => {
+    for (const lid of LAYERS) { const n = $(lid); if (n) n.hidden = lid !== id; }
+    state.openLayer = id;
+    syncOpenLayerBodyAttrs();
+    recordUserAction("layer_open", { target: (id === "parent-lock-layer" || id === "parent-layer") ? "parent_private" : String(id || "").replace(/-layer$/, "") });
+    scheduleStateReport();
+  };
+  if (isOverlayStylesReady()) { commit(); return Promise.resolve(true); }
+  return ensureOverlayStylesLoaded().then(() => { if (seq !== _layerOpenSeq) return false; commit(); return true; });
 }
 
 function closeLayer(id) {
+  _layerOpenSeq += 1;
   const node = $(id);
   if (!node || node.hidden) return;
   node.hidden = true;
@@ -9067,6 +9070,7 @@ function closeLayer(id) {
 }
 
 function closeAllLayers() {
+  _layerOpenSeq += 1;
   for (const lid of LAYERS) {
     const node = $(lid);
     if (node) node.hidden = true;

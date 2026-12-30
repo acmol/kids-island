@@ -91,25 +91,16 @@ function ensureOverlayStyle() {
   document.head.appendChild(st);
 }
 
-function syncTaintBadgeOffset(bannerEl) {
+function syncTaintBadgeOffset() {
   const badge = document.getElementById("stage-taint-badge");
-  if (!badge) return;
-  if (!bannerEl || bannerEl.hidden) {
-    badge.style.bottom = "";
-    return;
-  }
-  const br = bannerEl.getBoundingClientRect();
-  if (br.height > 0 && br.top > 0) {
-    const parentRect = badge.offsetParent ? badge.offsetParent.getBoundingClientRect() : { bottom: window.innerHeight || 800 };
-    const lifted = Math.max(14, Math.ceil(parentRect.bottom - br.top) + 10);
-    badge.style.bottom = `${lifted}px`;
-  }
+  if (badge) badge.style.bottom = "";
 }
 
 function positionAboveRail(bannerEl) {
   if (!bannerEl || bannerEl.hidden) return;
   const rail = document.getElementById("subtitle-rail");
   const topBar = document.querySelector(".stage-top");
+  const badge = document.getElementById("stage-taint-badge");
   const vh = window.innerHeight || 800;
   let bottomPx = 120;
   if (rail) {
@@ -118,11 +109,13 @@ function positionAboveRail(bannerEl) {
       bottomPx = Math.max(12, Math.ceil(vh - r.top) + 10);
     }
   }
-  const topLimit = topBar ? Math.ceil(topBar.getBoundingClientRect().bottom) + 8 : 68;
-  const availH = Math.max(180, vh - bottomPx - topLimit);
+  const topBarBottom = topBar ? Math.ceil(topBar.getBoundingClientRect().bottom) : 60;
+  const badgeBottom = (badge && !badge.hidden) ? Math.ceil(badge.getBoundingClientRect().bottom) : 0;
+  const topLimit = Math.max(topBarBottom, badgeBottom) + 8;
+  const availH = Math.max(160, vh - bottomPx - topLimit);
   bannerEl.style.bottom = `${bottomPx}px`;
   bannerEl.style.maxHeight = `${availH}px`;
-  requestAnimationFrame(() => syncTaintBadgeOffset(bannerEl));
+  syncTaintBadgeOffset();
 }
 
 function unbindResize() {
@@ -425,4 +418,32 @@ export function openChestModal(reward, { onClose } = {}) {
   const okBtn = layer.querySelector("#btn-chest-ok");
   if (okBtn) okBtn.onclick = () => { layer.hidden = true; if (onClose) onClose(); };
   return layer;
+}
+
+export async function rerollDailyQuestSlotAction(slotIndex, { state, refreshCompanionQuestView, recordUserAction, toast }) {
+  if (!state.profile) return null;
+  try {
+    state.sfx.play("tap");
+    const q = await state.api.post(`/api/profiles/${state.profile.id}/daily-quest/reroll`, { slot_index: slotIndex });
+    if (q && Array.isArray(q.slots)) { state.dailyQuest = q; refreshCompanionQuestView(); recordUserAction("daily_quest_reroll", { target: `槽位${Number(slotIndex) + 1}` }); toast("已经换好新关卡啦，点一下马上玩！", 1500); return q; }
+  } catch (e) { toast((e && e.message) || "暂时换不了这一关，先玩这一关试试吧", 1800); }
+  return null;
+}
+
+export async function openDailyQuestChestAction({ state, closeLayer, refreshCompanionQuestView, recordUserAction, toast }) {
+  if (!state.profile) return null;
+  try {
+    const res = await state.api.post(`/api/profiles/${state.profile.id}/daily-quest/chest`);
+    recordUserAction("daily_quest_chest", { target: "每日宝箱" });
+    if (res && res.quest) { state.dailyQuest = res.quest; refreshCompanionQuestView(); }
+    if (res && res.reward) {
+      if (state.rewards) state.rewards.launchConfetti(110);
+      if (state.sfx) { state.sfx.play("unlock"); setTimeout(() => state.sfx.play("star"), 220); }
+      openChestModal(res.reward, { onClose: () => { closeLayer("chest-layer"); refreshCompanionQuestView(); } });
+      state.openLayer = "chest-layer";
+      document.body.dataset.openLayer = "chest-layer";
+    }
+    return res;
+  } catch (e) { toast((e && e.message) || "先走完今天的 3 关小探险再来开宝箱哦", 2000); }
+  return null;
 }

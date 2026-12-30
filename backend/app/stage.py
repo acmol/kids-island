@@ -58,6 +58,8 @@ class StageEval(BaseModel):
     request_id: str = Field(min_length=1, max_length=64)
     code: str = Field(min_length=1, max_length=16000)
     readonly: bool | None = None
+    keep_score_armed: bool | None = None
+    auto_pure_style: bool | None = None
     target_client_id: str | None = Field(default=None, max_length=80)
 
 

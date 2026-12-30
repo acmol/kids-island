@@ -314,15 +314,66 @@ def playtime_status(conn: sqlite3.Connection, profile: sqlite3.Row, day: str) ->
             "remaining_seconds": max(0, limit - used), "reached": bool(eyecare_enabled and used >= limit)}
 
 
-def wrong_book(conn: sqlite3.Connection, pid: int, include_resolved: bool = False, limit: int = 100) -> list[dict[str, Any]]:
+def _resolve_lesson_meta(
+    conn: sqlite3.Connection,
+    courses: Any | None,
+    lesson_id: str,
+    pack_id: str | None = None,
+) -> tuple[str, str]:
+    """跨全量课程包与动态课程表解析可读中文课程标题，杜绝家长看板错题本裸露英文 lesson_id。"""
+    lid = str(lesson_id or "").strip()
+    pid_str = str(pack_id or "").strip()
+    if not lid:
+        return "", ""
+    if courses is not None:
+        found = courses.find_lesson(lid, pid_str or None)
+        if found is None and pid_str:
+            found = courses.find_lesson(lid, None)
+        if found is not None:
+            lp, les, _wk = found
+            return str(les.title or ""), str(lp.pack.title or "")
+    try:
+        row = conn.execute(
+            "SELECT title FROM dynamic_lessons WHERE lesson_id=? ORDER BY id DESC LIMIT 1",
+            (lid,),
+        ).fetchone()
+        if row and row["title"]:
+            return str(row["title"]), "AI 定制练习"
+    except Exception:
+        pass
+    return "", ""
+
+
+def wrong_book(
+    conn: sqlite3.Connection,
+    pid: int,
+    include_resolved: bool = False,
+    limit: int = 100,
+    courses: Any | None = None,
+) -> list[dict[str, Any]]:
     q = (
         "SELECT w.*, COALESCE(r.pack_id, '') AS pack_id "
         "FROM wrong_items w LEFT JOIN results r ON r.id = w.result_id "
         "WHERE w.profile_id=?" + ("" if include_resolved else " AND w.resolved=0") + " ORDER BY w.id DESC LIMIT ?"
     )
-    return [{"id": r["id"], "lesson_id": r["lesson_id"], "pack_id": r["pack_id"], "domain": r["domain"],
-             "detail": json.loads(r["detail"]), "resolved": bool(r["resolved"]), "created_at": r["created_at"]}
-            for r in conn.execute(q, (pid, limit))]
+    out: list[dict[str, Any]] = []
+    for r in conn.execute(q, (pid, limit)):
+        lesson_title, pack_title = _resolve_lesson_meta(conn, courses, r["lesson_id"], r["pack_id"])
+        item: dict[str, Any] = {
+            "id": r["id"],
+            "lesson_id": r["lesson_id"],
+            "pack_id": r["pack_id"],
+            "domain": r["domain"],
+            "detail": json.loads(r["detail"]),
+            "resolved": bool(r["resolved"]),
+            "created_at": r["created_at"],
+        }
+        if lesson_title:
+            item["lesson_title"] = lesson_title
+        if pack_title:
+            item["pack_title"] = pack_title
+        out.append(item)
+    return out
 
 
 def known_hanzi(conn: sqlite3.Connection, pid: int) -> list[dict[str, Any]]:
@@ -339,7 +390,14 @@ def progress(conn: sqlite3.Connection, pid: int) -> dict[str, dict[str, Any]]:
     return out
 
 
-def stats(conn: sqlite3.Connection, profile: sqlite3.Row, domain_ids: list[str], today: str, days: int = 7) -> dict[str, Any]:
+def stats(
+    conn: sqlite3.Connection,
+    profile: sqlite3.Row,
+    domain_ids: list[str],
+    today: str,
+    days: int = 7,
+    courses: Any | None = None,
+) -> dict[str, Any]:
     pid = profile["id"]
     tot = conn.execute(
         "SELECT COUNT(*) n, COALESCE(SUM(duration_sec),0) dur, COALESCE(SUM(hints_used),0) hints, "
@@ -365,14 +423,31 @@ def stats(conn: sqlite3.Connection, profile: sqlite3.Row, domain_ids: list[str],
             "accuracy": round(r["avg"] / 100, 3) if r else None,
             "clean_rate": round(r["clean"] / r["n"], 3) if r else None,
             "stars_awarded": r["stars"] if r else 0, "duration_sec": r["dur"] if r else 0})
-    weak = [{"lesson_id": r["lesson_id"], "pack_id": r["pack_id"], "domain": r["domain"], "template": r["template"],
-             "plays": r["n"], "avg_score": round(r["avg"], 1), "wrong_total": r["wrong"], "hints_total": r["hints"]}
-            for r in conn.execute(
-                "SELECT lesson_id, pack_id, domain, MAX(template) template, COUNT(*) n, AVG(score) avg, "
-                "SUM(wrong_count) wrong, SUM(hints_used) hints FROM results "
-                "WHERE profile_id=? AND play_mode='normal' AND tainted_by_ai=0 "
-                "GROUP BY pack_id, lesson_id HAVING AVG(score) < 70 OR SUM(wrong_count) >= 2 "
-                "ORDER BY AVG(score) ASC, SUM(wrong_count) DESC LIMIT 5", (pid,))]
+    weak = []
+    for r in conn.execute(
+        "SELECT lesson_id, pack_id, domain, MAX(template) template, COUNT(*) n, AVG(score) avg, "
+        "SUM(wrong_count) wrong, SUM(hints_used) hints FROM results "
+        "WHERE profile_id=? AND play_mode='normal' AND tainted_by_ai=0 "
+        "GROUP BY pack_id, lesson_id HAVING AVG(score) < 70 OR SUM(wrong_count) >= 2 "
+        "ORDER BY AVG(score) ASC, SUM(wrong_count) DESC LIMIT 5",
+        (pid,),
+    ):
+        lesson_title, pack_title = _resolve_lesson_meta(conn, courses, r["lesson_id"], r["pack_id"])
+        w_item: dict[str, Any] = {
+            "lesson_id": r["lesson_id"],
+            "pack_id": r["pack_id"],
+            "domain": r["domain"],
+            "template": r["template"],
+            "plays": r["n"],
+            "avg_score": round(r["avg"], 1),
+            "wrong_total": r["wrong"],
+            "hints_total": r["hints"],
+        }
+        if lesson_title:
+            w_item["lesson_title"] = lesson_title
+        if pack_title:
+            w_item["pack_title"] = pack_title
+        weak.append(w_item)
     end = date.fromisoformat(today)
     span = [(end - timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1)]
     play = dict(conn.execute("SELECT day, seconds FROM daily_usage WHERE profile_id=? AND day>=?", (pid, span[0])).fetchall())

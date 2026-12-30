@@ -30,7 +30,7 @@ def _unlock_parent(page) -> None:
     page.fill('[data-testid="parent-answer"]', str(a * b))
     page.click('[data-testid="keypad-ok"]')
     page.wait_for_selector('[data-testid="parent-layer"]:not([hidden])')
-    page.wait_for_selector('[data-testid="hanzi-heatmap-grid"]')
+    page.wait_for_selector('[data-testid="parent-tabs"]')
     # 等待弹窗 popIn(scale .92->1, 240ms) 入场动画完全结束，避免在缩放中间帧测量 48px 热区产生子像素抖动
     page.wait_for_function(
         "() => { const s = document.querySelector('#parent-layer .sheet'); return !s || !s.getAnimations || s.getAnimations().every(a => a.playState !== 'running'); }",
@@ -262,7 +262,9 @@ def test_parent_dashboard_deepening_and_multi_device_sync(browser, server, shots
     assert page_a.locator('[data-testid="daily-chart"]').is_visible()
     page_a.click('[data-testid="trend-tab-weekly"]')
 
-    # 2) 64 字热力图完整 64 格 + 已点亮「日」字为 level=3 + 点击弹出详情
+    # 2) 64 字热力图完整 64 格 + 已点亮「日」字为 level=3 + 点击弹出详情（「错题复习」Tab）
+    page_a.click('[data-testid="parent-tab-review"]')
+    page_a.wait_for_selector('[data-testid="hanzi-heatmap-grid"]:visible', timeout=5000)
     assert page_a.locator('[data-testid="hanzi-heatmap-grid"] .hanzi-cell').count() == 64
     assert page_a.locator('[data-testid="hanzi-cell-日"]').get_attribute("data-level") == "3"
     assert page_a.locator('[data-testid="hanzi-cell-鸟"]').get_attribute("data-level") == "0"
@@ -271,13 +273,17 @@ def test_parent_dashboard_deepening_and_multi_device_sync(browser, server, shots
     page_a.locator('[data-testid="hanzi-heatmap-card"]').scroll_into_view_if_needed()
     _shot(page_a, shots_dir, "06b_parent_dashboard_hanzi_heatmap.png")
 
-    # 3) 每周日无屏幕亲子实操卡打卡并刷新持久化
+    # 3) 每周日无屏幕亲子实操卡打卡并刷新持久化（「成长与课程」Tab）
+    page_a.click('[data-testid="parent-tab-growth"]')
+    page_a.wait_for_selector('[data-testid="sunday-toggle-btn"]:visible', timeout=5000)
     page_a.locator('[data-testid="sunday-toggle-btn"]').scroll_into_view_if_needed()
     page_a.click('[data-testid="sunday-toggle-btn"]')
     page_a.wait_for_function("() => document.querySelector('[data-testid=\"sunday-progress\"]')?.textContent?.includes('1/12')")
     _shot(page_a, shots_dir, "07_parent_dashboard_wrong_sunday_note.png")
 
-    # 4) 家长叮嘱直达 AI 导演 + 即时轻声转达验证
+    # 4) 家长叮嘱同步波波 + 即时轻声转达验证（「护眼与设置」Tab）
+    page_a.click('[data-testid="parent-tab-settings"]')
+    page_a.wait_for_selector('[data-testid="parent-note"]:visible', timeout=5000)
     note_text = "今天表现真棒，玩完一起去公园散步"
     page_a.fill('[data-testid="parent-note"]', note_text)
     page_a.click('[data-testid="parent-save"]')
@@ -285,7 +291,9 @@ def test_parent_dashboard_deepening_and_multi_device_sync(browser, server, shots
     page_a.click('[data-testid="deliver-note-btn"]')
     page_a.wait_for_function(f"() => (document.querySelector('[data-testid=\"subtitle-text\"]')?.textContent || '').includes('{note_text[:10]}')", timeout=10000)
 
-    # 5) 错题一键复练入口：点击后关闭家长看板并直接跳回 w01-math-count 关卡
+    # 5) 错题一键复练入口（「错题复习」Tab）：点击后关闭家长看板并直接跳回 w01-math-count 关卡
+    page_a.click('[data-testid="parent-tab-review"]')
+    page_a.wait_for_selector('[data-testid="retry-weak-w01-math-count"]:visible', timeout=5000)
     page_a.locator('[data-testid="retry-weak-w01-math-count"]').scroll_into_view_if_needed()
     page_a.click('[data-testid="retry-weak-w01-math-count"]')
     page_a.wait_for_selector('[data-testid="parent-layer"]', state="hidden")

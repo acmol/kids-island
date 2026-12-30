@@ -306,11 +306,13 @@ def test_goal714_full_e2e_safety_valve_dual_ack_and_parent_dashboard(server_714,
         assert "7 / 15" in page.locator('[data-testid="quota-total-text"]').inner_text()
         assert "4 / 8" in page.locator('[data-testid="quota-ai-text"]').inner_text()
         assert page.locator('[data-testid="ledger-js-flag"]').count() >= 1
-        assert "含 JS 注入" in page.locator('[data-testid="parent-star-ledger"]').inner_text()
+        assert "波波微调" in page.locator('[data-testid="parent-star-ledger"]').inner_text()
         assert "演示代玩" in page.locator('[data-testid="parent-star-ledger"]').inner_text()
         shot(page, shots_dir, "g714-05-parent-quota-and-ledger.png")
 
-        # 切到学习档案「数学」页签并做一次家长校正
+        # 切到「错题复习」Tab 内的学习档案「数学」页签并做一次家长校正
+        page.click('[data-testid="parent-tab-review"]')
+        page.wait_for_selector('[data-testid="parent-learning-memory"]:visible', timeout=5000)
         page.click('[data-testid="mem-tab-math"]')
         page.wait_for_selector('[data-testid="mem-skill-add_within_20"]', timeout=5000)
         page.fill('[data-testid="mem-edit-tag"]', "mul_div_intro")

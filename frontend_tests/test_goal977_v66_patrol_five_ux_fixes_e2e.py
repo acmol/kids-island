@@ -373,7 +373,9 @@ def test_goal977_p2_5_toast_does_not_occlude_parent_save_status(
         ans = nums[0] * nums[1] if ("×" in q_text or "*" in q_text) else (nums[0] + nums[1] if "+" in q_text else nums[0] - nums[1])
         page.fill("#parent-answer", str(ans))
         page.press("#parent-answer", "Enter")
-        page.wait_for_selector('[data-testid="parent-learning-prefs-card"]', timeout=8000)
+        page.wait_for_selector('[data-testid="parent-tab-growth"]', timeout=8000)
+        page.click('[data-testid="parent-tab-growth"]')
+        page.wait_for_selector('[data-testid="parent-learning-prefs-card"]:visible', timeout=8000)
 
         # 模拟平台 SDK 在右下角注入的红色无麦 toast（与 v66 线上图 02/05 一致）并保存学习偏好触发 #toast
         page.evaluate(

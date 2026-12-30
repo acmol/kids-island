@@ -220,7 +220,9 @@ def test_testenv_full_flow(server, browser, shots_dir):
         assert page.locator('[data-testid="kpi-stars"] b').inner_text() == str(rdata["stats"]["summary"]["total_stars"])
         assert page.locator('[data-testid="kpi-results"] b').inner_text() == str(rdata["stats"]["summary"]["results"])
         assert rdata["stats"]["summary"]["total_stars"] == st2["stars"]
-        # 保存护眼设置与叮嘱
+        # 保存护眼设置与叮嘱（切到「护眼与设置」Tab）
+        page.click('[data-testid="parent-tab-settings"]')
+        page.wait_for_selector('[data-testid="parent-limit"]:visible', timeout=8000)
         page.fill('[data-testid="parent-limit"]', "30")
         page.fill('[data-testid="parent-note"]', "测试环境家长叮嘱：今天也要开开心心学本领！")
         page.click('[data-testid="parent-save"]')

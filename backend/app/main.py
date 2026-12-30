@@ -886,11 +886,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         note_text = (row["parent_note"] or "").strip()
         return {
             "profile": profile_out(row),
-            "stats": scoring.stats(conn, row, sorted(app.state.courses.domain_ids()), today, days),
+            "stats": scoring.stats(conn, row, sorted(app.state.courses.domain_ids()), today, days, courses=app.state.courses),
             "weekly_trend": scoring.weekly_trend(conn, pid, today, weeks),
             "hanzi_heatmap": scoring.hanzi_heatmap(conn, pid, app.state.courses),
             "sunday_tasks": scoring.sunday_tasks(conn, pid, app.state.courses),
-            "wrong_book": scoring.wrong_book(conn, pid),
+            "wrong_book": scoring.wrong_book(conn, pid, courses=app.state.courses),
             "known_hanzi": scoring.known_hanzi(conn, pid),
             "playtime": scoring.playtime_status(conn, row, today),
             "parent_note_sync": {
@@ -1998,12 +1998,12 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     @app.get("/api/profiles/{pid}/stats", tags=["play"])
     def get_stats(pid: int, owner: Owner, conn: Db, days: int = Query(7, ge=1, le=90)):
         row = own_profile(conn, owner, pid)
-        return scoring.stats(conn, row, sorted(app.state.courses.domain_ids()), day_now()[0], days)
+        return scoring.stats(conn, row, sorted(app.state.courses.domain_ids()), day_now()[0], days, courses=app.state.courses)
 
     @app.get("/api/profiles/{pid}/wrong-book", tags=["play"])
     def get_wrong_book(pid: int, owner: Owner, conn: Db, include_resolved: bool = False):
         own_profile(conn, owner, pid)
-        return scoring.wrong_book(conn, pid, include_resolved)
+        return scoring.wrong_book(conn, pid, include_resolved, courses=app.state.courses)
 
     @app.get("/api/profiles/{pid}/next-choices", tags=["play"])
     def get_next_choices(
@@ -2600,7 +2600,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         today, now_s = day_now()
         now_ts = app.state.clock().timestamp()
         bridge_st = app.state.state_bridge.status(pid, now=now_ts)
-        stats_full = scoring.stats(conn, row, sorted(app.state.courses.domain_ids()), today, days=7)
+        stats_full = scoring.stats(conn, row, sorted(app.state.courses.domain_ids()), today, days=7, courses=app.state.courses)
         playtime = scoring.playtime_status(conn, row, today)
         stage = app.state.hub.state(pid)
         cur_stage = stage.get("stage") or {}

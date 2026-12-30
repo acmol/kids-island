@@ -98,6 +98,7 @@ class StageDemoMode(BaseModel):
     tainted_by_ai: bool = True
     taint_reason: str = Field(default="ai_demo", max_length=40)
     play_mode: Literal["normal", "demo"] = "demo"
+    keep_score_armed: bool = False
     session_id: str | None = Field(default=None, max_length=80)
     label: str = Field(default="波波示范中 · 本局不计星", max_length=80)
 

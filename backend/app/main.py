@@ -1786,6 +1786,41 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             lesson_title=lesson_title,
             auto_resolve_wrong_items=not bool(r.is_wrong_review),
         )
+        # 目标 #1035：若本局在通关前已由助手经 keep_score_after_js_inject 预开启纯样式/无损辅助保分资格，
+        # 且孩子独立通关（score>=40）且期间无二次注入，自动按防刷星配额与家长标红审计规则兑现星星。
+        if js_injected and play_mode != "demo" and sess_matches and sess is not None and r.score >= 40:
+            fresh_sess = conn.execute("SELECT * FROM game_sessions WHERE session_id=?", (sess["session_id"],)).fetchone()
+            fresh_profile = conn.execute("SELECT * FROM profiles WHERE id=?", (pid,)).fetchone()
+            kept = star_policy.settle_preauth_keep_score(
+                conn,
+                fresh_profile or row,
+                fresh_sess,
+                earned_stars=int(out["stars"]),
+                score=int(r.score),
+                lesson_id=r.lesson_id,
+                lesson_title=lesson_title,
+                domain=domain,
+                is_builtin_lesson=bool(found or is_builtin_virtual),
+                outfits=cs.outfits(),
+                day=day,
+                now=now,
+                now_ts=now_ts,
+            )
+            if kept and kept.get("ok") and int(kept.get("awarded_stars") or 0) > 0:
+                conn.execute(
+                    "UPDATE results SET stars_awarded=? WHERE id=?",
+                    (int(kept["awarded_stars"]), int(out["result_id"])),
+                )
+                conn.commit()
+                out["stars_awarded"] = int(kept["awarded_stars"])
+                out["total_stars"] = int(kept["total_stars"])
+                out["new_outfits"] = kept["new_outfits"]
+                out["decision_status"] = "awarded_js_keep_score"
+                out["keep_score_applied"] = True
+                out["flagged_for_parent"] = True
+                out["keep_score_reason"] = kept.get("keep_score_reason") or ""
+                out["daily_earned"] = int(kept["daily_earned"])
+                out["ai_daily_earned"] = int(kept["ai_daily_earned"])
         if not (play_mode == "demo" or tainted_by_ai or js_injected):
             out["daily_quest"] = daily_quest.record_quest_completion(
                 conn,
@@ -1829,17 +1864,28 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         if compact_choices and compact_choices.get("items"):
             slots_txt = " ".join(f"{it['slot']}.{it['title'][:12]}({it['lesson_id']})" for it in compact_choices["items"][:3])
             choices_note = f"；推荐3关：{slots_txt}"
+        keep_hint_extra: dict[str, Any] = {}
+        taint_note = ""
+        if tainted_by_ai and js_injected and play_mode != "demo" and int(out.get("stars_awarded") or 0) == 0:
+            keep_hint_extra = {
+                "game_session_id": session_id,
+                "score_tainted": True,
+                "keep_score_available": True,
+                "keep_score_tool": "keep_score_after_js_inject",
+                "keep_score_hint": star_policy.JS_INJECT_KEEP_SCORE_HINT,
+            }
+            taint_note = f"（因JS注入暂未计星，纯样式修改请在切关前保分，session_id={session_id}）"
         out["event_ids"] = signal(pid, "lesson.completed", {
             "nickname": row["nickname"], "lesson_id": r.lesson_id, "pack_id": pack_id, "domain": domain,
             "score": r.score, "stars": out["stars"], "stars_awarded": out["stars_awarded"],
             "total_stars": out["total_stars"], "play_mode": play_mode, "tainted_by_ai": tainted_by_ai,
             "post_clear_choices": compact_choices,
-            "parent_note": row["parent_note"], "parent_note_week": row["parent_note_week"]},
+            "parent_note": row["parent_note"], "parent_note_week": row["parent_note_week"], **keep_hint_extra},
             owner=owner, request=request, client_id=r.client_id, voice_active=r.voice_active)
-        app.state.bridge.push_agent_event(pid, "lesson.completed", f"完成 {r.lesson_id}，得分 {r.score}，获 {out['stars_awarded']} 颗星{choices_note}", {
+        app.state.bridge.push_agent_event(pid, "lesson.completed", f"完成 {r.lesson_id}，得分 {r.score}，获 {out['stars_awarded']} 颗星{taint_note}{choices_note}", {
             "lesson_id": r.lesson_id, "score": r.score, "stars": out["stars"], "stars_awarded": out["stars_awarded"],
             "total_stars": out["total_stars"], "tainted_by_ai": tainted_by_ai, "taint_reason": taint_reason,
-            "post_clear_choices": compact_choices})
+            "post_clear_choices": compact_choices, **keep_hint_extra})
         log.info("lesson.result profile=%s lesson=%s score=%s stars=%s awarded=%s tainted=%s reason=%s next_choices=%s", pid, r.lesson_id, r.score,
                  out["stars"], out["stars_awarded"], tainted_by_ai, taint_reason, len((out.get("next_choices") or {}).get("items", [])))
         return out
@@ -2263,7 +2309,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             now=now_s,
             now_ts=app.state.clock().timestamp(),
         )
-        return {"ok": True, "session": sess}
+        return {"ok": True, "session": sess, **star_policy.build_js_inject_keep_score_hint(sess)}
 
     @app.post("/api/profiles/{pid}/game-sessions/finish", tags=["play"])
     def finish_profile_game_session(pid: int, body: star_policy.GameSessionFinishBody, owner: Owner, conn: Db):
@@ -3550,7 +3596,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     "taint_reason": sess["taint_reason"],
                     "play_mode": sess["play_mode"],
                     "session_id": sess["session_id"],
-                    "label": "波波魔法改题中 · 自由玩耍模式",
+                    "label": "波波魔法改题中 · 暂未开启保分（纯调画面可让波波保留星星）",
                 }],
                 target_client_id=target,
             )
@@ -3734,6 +3780,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             )
         raw_latest = star_policy.get_active_session(conn, pid)
         latest_sess = star_policy._session_dict(raw_latest) if raw_latest is not None else sess
+        hint_fields = star_policy.build_js_inject_keep_score_hint(latest_sess)
         out: dict[str, Any] = {
             **final_rec,
             "profile_id": pid,
@@ -3750,6 +3797,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "deprecated": True,
             "recommended_channel": "site_agent_control(kind='action', action='stage_eval')",
             "game_session": latest_sess,
+            **hint_fields,
         }
         if routing["fallback_used"] and routing["requested_client_id"]:
             out["requested_client_id"] = routing["requested_client_id"]
@@ -4024,6 +4072,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         failure_reason = routing["failure_reason"] or ("eval_timeout" if timed_out else None)
         raw_latest = star_policy.get_active_session(conn, pid)
         latest_sess = star_policy._session_dict(raw_latest) if raw_latest is not None else sess
+        hint_fields = star_policy.build_js_inject_keep_score_hint(latest_sess)
         return {
             **final_rec,
             "event_id": ev["id"] if ev else None,
@@ -4037,6 +4086,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "failure_reason": failure_reason,
             "elapsed_ms": elapsed_ms,
             "game_session": latest_sess,
+            **hint_fields,
         }
 
     @app.post("/api/profiles/{pid}/frontend/eval/result", tags=["agent-bridge"])
@@ -4063,7 +4113,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     "taint_reason": sess["taint_reason"],
                     "play_mode": sess["play_mode"],
                     "session_id": sess["session_id"],
-                    "label": "波波魔法改题中 · 自由玩耍模式",
+                    "label": "波波魔法改题中 · 暂未开启保分（纯调画面可让波波保留星星）",
                 }],
                 target_client_id=body.client_id,
             )

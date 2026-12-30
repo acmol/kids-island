@@ -7042,23 +7042,21 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
 const pendingEvalWaiters = new Map();
 const pendingInteractWaiters = new Map();
 
-function renderStageTaintBadge({ showRetry = false, customText = "" } = {}) {
+const TAINT_JS_TXT = "波波魔法改题中 · 暂未开启保分（纯调画面可让波波保留星星）";
+
+function renderStageTaintBadge({ showRetry = false, customText = "", keepScored = false } = {}) {
   if (!dom.stageTaintBadge || !dom.stageTaintText) return;
   const gs = state.gameSession;
-  const shouldShow = !!(gs && (gs.playMode === "demo" || gs.jsInjected));
+  const isKept = !!(keepScored || (gs && (gs.keepScoreArmed || gs.keepScoreApplied) && gs.playMode !== "demo"));
+  const shouldShow = !!(gs && (gs.playMode === "demo" || gs.jsInjected || isKept));
   dom.stageTaintBadge.hidden = !shouldShow;
   if (!shouldShow) dom.stageTaintBadge.style.bottom = "";
-  dom.stageTaintBadge.classList.toggle("js-injected", !!(gs && gs.jsInjected && gs.playMode !== "demo"));
+  dom.stageTaintBadge.classList.toggle("js-injected", !!(gs && gs.jsInjected && gs.playMode !== "demo" && !isKept));
+  dom.stageTaintBadge.classList.toggle("keep-scored", isKept);
   if (shouldShow) {
-    dom.stageTaintText.textContent = customText || (
-      gs.playMode === "demo"
-        ? "波波示范中 · 本局不计星"
-        : "波波魔法改题中 · 自由玩耍模式"
-    );
+    dom.stageTaintText.textContent = customText || (gs.playMode === "demo" ? "波波示范中 · 本局不计星" : (isKept ? "已开启保分 · 通关正常赢星星" : TAINT_JS_TXT));
   }
-  if (dom.btnDemoRetry) {
-    dom.btnDemoRetry.hidden = !(shouldShow && showRetry);
-  }
+  if (dom.btnDemoRetry) dom.btnDemoRetry.hidden = !(shouldShow && showRetry && !isKept);
 }
 
 function setGameSessionState(next = {}) {
@@ -7069,6 +7067,8 @@ function setGameSessionState(next = {}) {
     taintedByAi: !!next.taintedByAi,
     taintReason: next.taintReason || "",
     jsInjected: !!next.jsInjected,
+    keepScoreArmed: !!next.keepScoreArmed,
+    keepScoreApplied: !!next.keepScoreApplied,
     startedAt: next.startedAt || Date.now(),
   };
   renderStageTaintBadge({ showRetry: false });
@@ -7093,7 +7093,7 @@ async function reportHostJsInjected(detailObj = {}) {
   gs.taintedByAi = true;
   gs.jsInjected = true;
   gs.taintReason = isDemo ? "ai_demo" : "host_js_injected";
-  renderStageTaintBadge({ customText: isDemo ? "波波示范中 · 本局不计星" : "波波魔法改题中 · 自由玩耍模式" });
+  renderStageTaintBadge({ customText: isDemo ? "波波示范中 · 本局不计星" : TAINT_JS_TXT });
   if (!state.profile) return;
   try {
     const resp = await state.api.post(`/api/profiles/${state.profile.id}/game-sessions/taint`, {
@@ -8253,8 +8253,9 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
     if (cmd.taint_reason === "host_js_injected" || cmd.taint_reason === "sandbox_js_injected") {
       state.gameSession.jsInjected = true;
     }
+    if (cmd.keep_score_armed !== undefined) state.gameSession.keepScoreArmed = !!cmd.keep_score_armed;
     if (cmd.session_id) state.gameSession.sessionId = cmd.session_id;
-    renderStageTaintBadge({ customText: cmd.label || "" });
+    renderStageTaintBadge({ customText: cmd.label || "", keepScored: !!cmd.keep_score_armed });
     scheduleStateReport(true);
     return;
   }
@@ -8279,6 +8280,12 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
     applyOutfit();
     const newlyVisible = backendNew.filter((id) => !prevUnlocked.has(id) && state.outfits.some((o) => o.id === id));
     if (awarded > 0) {
+      const isKeep = cmd.source_type === "js_inject_keep_score";
+      if (isKeep) {
+        state.gameSession.keepScoreApplied = true;
+        state.gameSession.keepScoreArmed = false;
+        import("/js/daily-quest-overlay.js").then((m) => m.markKeepScored(dom.questNextBanner, awarded, renderStageTaintBadge)).catch(() => {});
+      }
       state.rewards.celebrate({
         stars: Math.min(3, awarded),
         starsAwarded: awarded,
@@ -8286,7 +8293,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
         newOutfits: newlyVisible,
         stageRect: dom.stageView.getBoundingClientRect(),
       });
-      toast(`太棒啦！获得 ${awarded} 颗新星星`, 2000);
+      toast(`太棒啦！${isKeep ? "本局星星已保留，" : ""}获得 ${awarded} 颗新星星`, 2200);
     }
     if (newlyVisible.length) {
       const names = newlyVisible.map((id) => outfitName(id)).join("、");

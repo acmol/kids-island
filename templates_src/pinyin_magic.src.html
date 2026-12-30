@@ -25,8 +25,8 @@
   .pm-guide-main{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
   .pm-step-tag{flex:0 0 auto;padding:2px 9px;border-radius:999px;background:linear-gradient(135deg,#ff8b38,#ff5f40);color:#fff;font-size:clamp(11px,1.6vh,13px);font-weight:900;white-space:nowrap}
   .pm-guide-txt{font-size:clamp(12px,1.9vh,16px);font-weight:800;color:#5c3818;line-height:1.3}
-  .pm-spk-btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;border:0;cursor:pointer;
-    background:linear-gradient(135deg,#4bb5f5,#2a88d8);color:#fff;font-size:clamp(12px,1.7vh,14px);font-weight:800;box-shadow:0 3px 0 #1c62a3;white-space:nowrap}
+  .pm-spk-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 14px;border-radius:999px;border:0;cursor:pointer;
+    background:linear-gradient(135deg,#4bb5f5,#2a88d8);color:#fff;font-size:clamp(13px,1.8vh,15px);font-weight:800;box-shadow:0 3px 0 #1c62a3;white-space:nowrap}
   .pm-spk-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #1c62a3}
   .pm-spk-btn svg{width:16px;height:16px;flex:0 0 auto}
 
@@ -54,10 +54,10 @@
   .cl-word{font-size:clamp(13px,2vh,16px);font-weight:800;color:#7a4e24;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
   .cl-word b{color:#d95b16;font-size:1.15em}
   .cl-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-  .cl-acts .btn{min-height:clamp(42px,6vh,52px);padding:6px 18px;font-size:clamp(14px,2.1vh,18px)}
-  .cl-tray{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;background:#fff6e4;border-radius:16px;padding:6px 10px;border:2px dashed #e9c283}
-  .cl-chip{min-width:clamp(40px,6.4vh,52px);height:clamp(36px,5.6vh,46px);padding:0 10px;border-radius:12px;border:2px solid #e7ca96;background:#fff;
-    font-size:clamp(16px,2.6vh,22px);font-weight:800;color:#8c7456;cursor:pointer;transition:all .16s}
+  .cl-acts .btn{min-height:clamp(46px,6.4vh,54px);padding:8px 20px;font-size:clamp(15px,2.2vh,18px)}
+  .cl-tray{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#fff6e4;border-radius:16px;padding:8px 10px;border:2px dashed #e9c283}
+  .cl-chip{display:inline-flex;align-items:center;justify-content:center;min-width:clamp(48px,7vh,56px);min-height:44px;height:clamp(44px,6vh,48px);padding:6px 12px;border-radius:12px;border:2px solid #e7ca96;background:#fff;
+    font-size:clamp(17px,2.7vh,22px);font-weight:800;color:#8c7456;cursor:pointer;transition:all .16s}
   .cl-chip.seen{background:linear-gradient(180deg,#fffdf4,#ffe7b0);border-color:#f2a63a;color:#4a3019;box-shadow:0 3px 0 #d59740}
   .cl-chip.cur{box-shadow:0 0 0 3px #4db8f0,0 3px 0 #2b8cc2;color:#196294}
 
@@ -128,7 +128,7 @@
   .bf-groups{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(8px,1.4vw,14px)}
   .bf-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 10px;border-radius:16px;background:#fff6e3;border:2px dashed #e6be80}
   .bf-g-lbl{font-size:12px;font-weight:800;color:#8e5a24;margin-right:2px}
-  .bf-tile{min-width:clamp(48px,7.2vh,62px);height:clamp(44px,6.8vh,56px);padding:0 11px;border-radius:14px;border:2.5px solid #eab159;
+  .bf-tile{min-width:clamp(48px,7.2vh,62px);min-height:44px;height:clamp(44px,6.8vh,56px);padding:0 11px;border-radius:14px;border:2.5px solid #eab159;
     background:linear-gradient(180deg,#fffef8,#fde3a4);box-shadow:0 4px 0 #c99446;font-size:clamp(20px,3.2vh,26px);font-weight:900;color:#4a3019;cursor:pointer;transition:transform .1s}
   .bf-tile:active{transform:translateY(2px)}
   .bf-tile.sel{background:linear-gradient(180deg,#8be0ff,#4eb7eb);border-color:#2688c2;color:#fff;box-shadow:0 4px 0 #1f6d9e}
@@ -160,30 +160,60 @@
   .pm-final p{margin:0;font-size:clamp(14px,2.2vh,17px);color:var(--ink2);max-width:520px}
 
   @media (orientation:portrait){
-    .cl-grid,.ts-stage{grid-template-columns:1fr;gap:8px}
-    .cl-card{min-height:clamp(124px,18vh,164px)}
-    .ts-coaster{height:clamp(128px,20vh,172px)}
+    .pm-board{justify-content:space-between;gap:clamp(10px,1.9vh,18px);padding:clamp(10px,1.9vh,18px) clamp(10px,2.4vw,18px);overflow-y:auto}
+    .cl-grid,.ts-stage{grid-template-columns:1fr;gap:clamp(10px,1.8vh,16px);flex:1 1 auto;align-content:space-evenly}
+    .cl-card{min-height:clamp(148px,23vh,204px)}
+    .cl-side{gap:clamp(10px,1.8vh,16px)}
+    .cl-pic{width:clamp(72px,11vh,96px);height:clamp(72px,11vh,96px)}
+    .ts-coaster{height:clamp(136px,21vh,182px)}
   }
   @media (max-width:480px){
-    .pm-board{padding:6px 8px;gap:5px;overflow-y:auto;justify-content:flex-start}
-    .pm-h2{font-size:14px}
-    .pm-guide{padding:5px 8px}
-    .pm-guide-txt{font-size:11px}
-    .cl-grid{gap:6px}
-    .cl-card{min-height:92px;padding:8px;gap:4px}
-    .cl-card .py-sym{font-size:48px}
-    .cl-card .cl-sub{font-size:12px;padding:2px 10px}
-    .cl-side{gap:5px}
-    .cl-pic{width:52px;height:52px;padding:5px;border-radius:16px}
-    .cl-chant{padding:6px 10px;font-size:13px}
-    .cl-word{font-size:12px}
+    .pm-board{padding:10px 10px;gap:10px;overflow-y:auto;justify-content:space-between}
+    .pm-h2{font-size:16px}
+    .pm-guide{padding:8px 10px;gap:8px}
+    .pm-guide-txt{font-size:13px}
+    .pm-spk-btn{min-height:44px;padding:6px 13px;font-size:13px}
+    .cl-grid{gap:10px}
+    .cl-card{min-height:152px;padding:12px 10px;gap:8px}
+    .cl-card .py-sym{font-size:62px}
+    .cl-card .cl-sub{font-size:13.5px;padding:3px 12px}
+    .cl-side{gap:10px}
+    .cl-pic{width:72px;height:72px;padding:6px;border-radius:18px}
+    .cl-chant{padding:10px 12px;font-size:15px}
+    .cl-word{font-size:14px}
+    .cl-acts{gap:10px}
+    .cl-acts .btn{min-height:48px;padding:8px 18px;font-size:15px;border-radius:18px}
+    .cl-tray{padding:10px 10px;gap:10px;border-radius:14px}
+    .cl-chip{min-width:52px;min-height:46px;height:auto;padding:6px 14px;font-size:18px;border-radius:12px}
+    .bf-slot{min-width:56px;height:58px}
+    .bf-result{min-width:100px;height:66px}
+    .bf-tile{min-width:44px;min-height:44px;height:44px;font-size:18px}
+    .ts-tone-btn{min-width:80px;min-height:48px}
+    .qz-opt{min-width:84px;height:68px}
+  }
+  @media (max-width:480px) and (max-height:680px){
+    .pm-board{padding:5px 7px;gap:4px;justify-content:flex-start}
+    .pm-h2{font-size:13.5px;line-height:1.15}
+    .pm-pills{gap:4px}
+    .pm-pill{padding:2px 7px;font-size:10.5px}
+    .pm-guide{padding:4px 7px;gap:5px}
+    .pm-guide-txt{font-size:11px;line-height:1.2}
+    .pm-spk-btn{min-height:44px;padding:4px 9px;font-size:11.5px}
+    .cl-grid{gap:4px;flex:0 0 auto}
+    .cl-card{min-height:68px;padding:5px 8px;gap:2px}
+    .cl-card .py-sym{font-size:38px}
+    .cl-card .cl-sub{font-size:11px;padding:1px 8px}
+    .cl-side{gap:4px}
+    .cl-pic{width:34px;height:34px;padding:3px;border-radius:10px}
+    .cl-chant{padding:4px 8px;font-size:12px;line-height:1.2}
+    .cl-word{font-size:11.5px}
     .cl-acts{gap:6px}
-    .cl-acts .btn{min-height:36px;padding:4px 14px;font-size:13px;border-radius:16px}
-    .cl-tray{padding:4px 8px;gap:5px;border-radius:12px}
-    .cl-chip{min-width:36px;height:32px;padding:0 8px;font-size:15px;border-radius:10px}
+    .cl-acts .btn{min-height:44px;padding:5px 12px;font-size:13px;border-radius:15px}
+    .cl-tray{padding:4px 6px;gap:6px;border-radius:11px}
+    .cl-chip{min-width:44px;min-height:44px;height:auto;padding:4px 10px;font-size:15px;border-radius:10px}
     .bf-slot{min-width:54px;height:56px}
     .bf-result{min-width:96px;height:62px}
-    .bf-tile{min-width:42px;height:40px;font-size:18px}
+    .bf-tile{min-width:44px;min-height:44px;height:44px;font-size:18px}
     .ts-tone-btn{min-width:80px;min-height:48px}
     .qz-opt{min-width:82px;height:66px}
   }

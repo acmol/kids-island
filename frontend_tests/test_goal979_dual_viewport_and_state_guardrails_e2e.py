@@ -749,9 +749,9 @@ def test_goal979_live_browser_mutation_killing(server, browser):
               const cue = document.querySelector('[data-testid="lab-voice-cue"]');
               const target = document.querySelector('.lab-actions .lbtn:last-child');
               if (cue && target) {
-                const tr = target.getBoundingClientRect();
                 cue.dataset.origStyle = cue.getAttribute('style') || '';
                 cue.style.position = 'fixed';
+                const tr = target.getBoundingClientRect();
                 cue.style.left = Math.max(0, tr.left + 2) + 'px';
                 cue.style.top = Math.max(0, tr.top) + 'px';
                 cue.style.zIndex = '999';

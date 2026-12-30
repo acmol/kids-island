@@ -25,8 +25,8 @@
   .ep-guide-main{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
   .ep-step-tag{flex:0 0 auto;padding:2px 9px;border-radius:999px;background:linear-gradient(135deg,#6c63ff,#4895ef);color:#fff;font-size:clamp(11px,1.6vh,13px);font-weight:900;white-space:nowrap}
   .ep-guide-txt{font-size:clamp(12px,1.9vh,16px);font-weight:800;color:#5a3719;line-height:1.3}
-  .ep-spk-btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;border:0;cursor:pointer;
-    background:linear-gradient(135deg,#4bb5f5,#2884d6);color:#fff;font-size:clamp(12px,1.7vh,14px);font-weight:800;box-shadow:0 3px 0 #1b5f9e;white-space:nowrap}
+  .ep-spk-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 14px;border-radius:999px;border:0;cursor:pointer;
+    background:linear-gradient(135deg,#4bb5f5,#2884d6);color:#fff;font-size:clamp(13px,1.8vh,15px);font-weight:800;box-shadow:0 3px 0 #1b5f9e;white-space:nowrap}
   .ep-spk-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #1b5f9e}
   .ep-spk-btn svg{width:16px;height:16px;flex:0 0 auto}
 
@@ -54,9 +54,9 @@
   .ls-chant{width:100%;padding:7px 12px;border-radius:16px;background:#f2fbff;border:2px solid #b5e0f7;color:#1c587d;
     font-size:clamp(13px,2vh,16px);font-weight:800;text-align:center;line-height:1.3}
   .ls-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-  .ls-acts .btn{min-height:clamp(38px,5.6vh,48px);padding:5px 14px;font-size:clamp(13px,1.9vh,16px)}
-  .ls-tray{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;background:#fff6e4;border-radius:16px;padding:6px 10px;border:2px dashed #e9c283}
-  .ls-chip{min-width:clamp(42px,6.5vh,54px);height:clamp(36px,5.5vh,46px);padding:0 10px;border-radius:12px;border:2px solid #e7ca96;background:#fff;
+  .ls-acts .btn{min-height:clamp(46px,6.2vh,52px);padding:8px 16px;font-size:clamp(14px,2vh,16px)}
+  .ls-tray{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:#fff6e4;border-radius:16px;padding:8px 10px;border:2px dashed #e9c283}
+  .ls-chip{display:inline-flex;align-items:center;justify-content:center;min-width:clamp(48px,7vh,58px);min-height:44px;height:clamp(44px,6vh,48px);padding:6px 12px;border-radius:12px;border:2px solid #e7ca96;background:#fff;
     font-size:clamp(16px,2.5vh,21px);font-weight:900;color:#8c7456;cursor:pointer;transition:all .16s}
   .ls-chip.seen{background:linear-gradient(180deg,#fffdf4,#ffe7b0);border-color:#f2a63a;color:#4a3019;box-shadow:0 3px 0 #d59740}
   .ls-chip.cur{box-shadow:0 0 0 3px #4db8f0,0 3px 0 #2b8cc2;color:#196294}
@@ -115,7 +115,7 @@
   .tr-group.vowel{background:#fff2f5;border-color:#f5a3b0}
   .tr-g-lbl{font-size:11px;font-weight:900;color:#8c5a24}
   .tr-group.vowel .tr-g-lbl{color:#b8384e}
-  .tr-tile{min-width:clamp(46px,7vh,58px);height:clamp(42px,6.4vh,52px);padding:0 10px;border-radius:14px;border:2.5px solid #eab159;
+  .tr-tile{min-width:clamp(46px,7vh,58px);min-height:44px;height:clamp(44px,6.4vh,52px);padding:0 10px;border-radius:14px;border:2.5px solid #eab159;
     background:linear-gradient(180deg,#fffef8,#fde3a4);box-shadow:0 4px 0 #c99446;font-size:clamp(22px,3.4vh,28px);font-weight:900;color:#4a3019;cursor:grab;user-select:none;transition:transform .1s}
   .tr-tile:active{transform:translateY(2px);cursor:grabbing}
   .tr-tile.vowel{border-color:#f28094;background:linear-gradient(180deg,#fff8fa,#ffd2dc);box-shadow:0 4px 0 #c9586e;color:#a8203a}
@@ -187,46 +187,86 @@
   .ep-final p{margin:0;font-size:clamp(14px,2.2vh,17px);color:var(--ink2);max-width:520px}
 
   @media (orientation:portrait){
-    .ls-grid{grid-template-columns:1fr;gap:8px}
-    .ls-card{min-height:clamp(116px,17vh,154px)}
+    .ep-board{justify-content:space-between;gap:clamp(10px,1.9vh,18px);padding:clamp(10px,1.9vh,18px) clamp(10px,2.4vw,18px);overflow-y:auto}
+    .ls-grid{grid-template-columns:1fr;gap:clamp(10px,1.8vh,16px);flex:1 1 auto;align-content:space-evenly}
+    .ls-card{min-height:clamp(142px,22vh,196px);padding:14px 12px}
+    .ls-side{gap:clamp(10px,1.8vh,16px)}
+    .ls-pic{width:clamp(68px,10.5vh,92px);height:clamp(68px,10.5vh,92px)}
+    .ls-tray{padding:10px 10px;gap:8px}
   }
   @media (max-width:480px){
-    .ep-board{padding:6px 8px;gap:5px;overflow-y:auto;justify-content:flex-start}
+    .ep-board{padding:8px 9px;gap:7px;overflow-y:auto;justify-content:space-between}
     .ep-head{gap:4px}
-    .ep-h2{font-size:13px;line-height:1.2}
+    .ep-h2{font-size:15px;line-height:1.2}
     .ep-pills{gap:4px}
-    .ep-pill{padding:2px 7px;font-size:10px}
-    .ep-guide{padding:4px 8px}
-    .ep-guide-txt{font-size:11px}
-    .ls-grid{gap:5px}
-    .ls-card{min-height:84px;padding:7px 8px;gap:4px}
-    .ls-card .en-sym{font-size:40px}
-    .ls-ipa{font-size:12px;padding:2px 10px}
-    .ls-side{gap:5px}
-    .ls-pic{width:52px;height:52px;padding:5px;border-radius:16px}
-    .ls-word{font-size:16px}
-    .ls-chant{padding:5px 8px;font-size:12px}
+    .ep-pill{padding:2px 8px;font-size:11px}
+    .ep-guide{padding:6px 9px;gap:6px}
+    .ep-guide-txt{font-size:12.5px}
+    .ep-spk-btn{min-height:44px;padding:6px 12px;font-size:12.5px}
+    .ls-grid{gap:7px;flex:0 0 auto}
+    .ls-card{min-height:112px;padding:8px 10px;gap:4px}
+    .ls-card .en-sym{font-size:46px}
+    .ls-ipa{font-size:12.5px;padding:2px 10px}
+    .ls-side{gap:7px}
+    .ls-pic{width:54px;height:54px;padding:5px;border-radius:16px}
+    .ls-word{font-size:17px}
+    .ls-chant{padding:7px 10px;font-size:13px}
+    .ls-acts{gap:6px}
+    .ls-acts .btn{min-height:44px;padding:6px 10px;font-size:12.5px;border-radius:16px}
+    .ls-tray{padding:7px 7px;gap:6px;border-radius:14px}
+    .ls-chip{min-width:44px;min-height:44px;height:auto;padding:5px 10px;font-size:14px;border-radius:11px}
+    .tr-clue{padding:6px 10px;gap:8px;max-width:100%}
+    .tr-clue-pic{width:46px;height:46px}
+    .tr-clue-cn{font-size:16px}
+    .tr-clue-sub{font-size:12px;line-height:1.25}
+    .tr-track{padding:8px 6px 12px;gap:6px}
+    .tr-engine{width:54px;height:56px}
+    .tr-car{min-width:58px;height:56px}
+    .tr-car .car-val{font-size:26px}
+    .tr-trays{gap:6px}
+    .tr-group{padding:6px 8px;gap:6px}
+    .tr-tile{min-width:44px;min-height:44px;height:44px;font-size:18px}
+    .me-word-box{min-width:166px;min-height:92px}
+    .me-ch{font-size:36px}
+    .me-wand-btn{min-width:96px;min-height:82px;padding:8px 10px}
+    .sw-bubble{min-width:88px;height:68px;font-size:19px}
+    .ep-opt{min-width:84px;height:68px}
+    .btn{min-height:46px;padding:8px 16px;font-size:15px}
+  }
+  @media (max-width:480px) and (max-height:680px){
+    .ep-board{padding:5px 7px;gap:4px;justify-content:flex-start}
+    .ep-head{gap:3px}
+    .ep-h2{font-size:13px;line-height:1.15}
+    .ep-pills{gap:3px}
+    .ep-pill{padding:2px 6px;font-size:10px}
+    .ep-guide{padding:4px 7px;gap:5px}
+    .ep-step-tag{padding:2px 6px;font-size:10px}
+    .ep-guide-txt{font-size:11px;line-height:1.2}
+    .ep-spk-btn{min-height:44px;padding:4px 9px;font-size:11.5px}
+    .ls-grid{gap:4px;flex:0 0 auto}
+    .ls-card{min-height:66px;padding:4px 8px;gap:2px}
+    .ls-card .en-sym{font-size:34px}
+    .ls-ipa{font-size:11px;padding:1px 8px}
+    .ls-side{gap:4px}
+    .ls-pic{width:34px;height:34px;padding:3px;border-radius:10px}
+    .ls-word{font-size:14px}
+    .ls-chant{padding:4px 7px;font-size:11.5px;line-height:1.2}
     .ls-acts{gap:5px}
-    .ls-acts .btn{min-height:34px;padding:4px 10px;font-size:12px;border-radius:16px}
-    .ls-tray{padding:4px 6px;gap:4px;border-radius:12px}
-    .ls-chip{min-width:34px;height:32px;padding:0 8px;font-size:13px;border-radius:10px}
-    .tr-clue{padding:4px 10px;gap:8px;max-width:100%}
+    .ls-acts .btn{min-height:44px;padding:5px 9px;font-size:12px;border-radius:14px}
+    .ls-tray{padding:4px 5px;gap:5px;border-radius:11px}
+    .ls-chip{min-width:44px;min-height:44px;height:auto;padding:4px 8px;font-size:13px;border-radius:10px}
+    .tr-clue{padding:4px 10px;gap:8px}
     .tr-clue-pic{width:40px;height:40px}
     .tr-clue-cn{font-size:15px}
-    .tr-clue-sub{font-size:11px;line-height:1.25}
+    .tr-clue-sub{font-size:11px}
     .tr-track{padding:6px 6px 10px;gap:5px}
     .tr-engine{width:50px;height:52px}
     .tr-car{min-width:56px;height:52px}
     .tr-car .car-val{font-size:24px}
     .tr-trays{gap:4px}
     .tr-group{padding:4px 8px;gap:4px}
-    .tr-tile{min-width:38px;height:34px;font-size:17px}
-    .me-word-box{min-width:166px;min-height:86px}
-    .me-ch{font-size:34px}
-    .me-wand-btn{min-width:92px;min-height:78px;padding:7px 10px}
-    .sw-bubble{min-width:86px;height:66px;font-size:19px}
-    .ep-opt{min-width:82px;height:64px}
-    .btn{min-height:38px;padding:5px 14px;font-size:14px}
+    .tr-tile{min-width:44px;min-height:44px;height:44px;font-size:17px}
+    .btn{min-height:44px;padding:6px 14px;font-size:14px}
   }
 </style>
 </head>

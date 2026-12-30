@@ -8891,7 +8891,8 @@ function ensureSecondaryPanels() {
     _secondaryPanelsPromise = import("/js/secondary-panels.js").then(({ createSecondaryPanels }) => createSecondaryPanels({
       state, dom, h, BoboView, toast, showLayer, closeLayer, refreshUnlocked, outfitName,
       persistOutfit, applyOutfit, refreshProfile, domainName, updateHeader,
-      navigateToLesson, pollStageEvents, loadDailyQuest,
+      navigateToLesson, pollStageEvents, loadDailyQuest, loadProgress,
+      loadStoredOutfit, connectSSE, startPlaytime, visiblePacks, scheduleStateReport,
     })).catch((e) => {
       _secondaryPanelsPromise = null;
       throw e;
@@ -8903,7 +8904,7 @@ function ensureSecondaryPanels() {
 function openDressPanel() { ensureSecondaryPanels().then((p) => p.openDressPanel()).catch(() => {}); }
 function openParentEntry() { ensureSecondaryPanels().then((p) => p.openParentEntry()).catch(() => {}); }
 function submitParentAnswer() { ensureSecondaryPanels().then((p) => p.submitParentAnswer()).catch(() => {}); }
-function loadParentReport() { ensureSecondaryPanels().then((p) => p.loadParentReport()).catch(() => {}); }
+function loadParentReport() { return ensureSecondaryPanels().then((p) => p.loadParentReport()).catch(() => {}); }
 
 /* ---------- 护眼计时与懒加载休息层（冷启动不拦门 + 活跃门控 + 多Tab互斥） ---------- */
 let _restModPromise = null;
@@ -9498,8 +9499,10 @@ async function boot() {
       const created = await state.api.post("/api/profiles", { nickname: "小探险家", theme: "island" });
       profiles = [created];
     }
+    const sp = storageGet("kids-island:pid");
     state.profiles = profiles;
-    state.profile = profiles[0];
+    state.profile = (sp && profiles.find((p) => String(p.id) === sp)) || profiles[0];
+    storageSet("kids-island:pid", String(state.profile.id));
     refreshUnlocked();
     loadStoredOutfit();
     updateHeader();

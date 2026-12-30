@@ -292,7 +292,7 @@ def lesson_command(pack_id: str, les: Lesson) -> dict[str, Any]:
 
 def catalog(lp: LoadedPack) -> dict[str, Any]:
     weeks, by_domain = [], {d.id: [] for d in lp.pack.domains}
-    for w in sorted(lp.pack.weeks, key=lambda x: x.week):
+    for display_week, w in enumerate(sorted(lp.pack.weeks, key=lambda x: x.week), start=1):
         items = []
         for i, les in enumerate(w.lessons):
             s = lesson_summary(lp, les, w.week, i)
@@ -300,7 +300,7 @@ def catalog(lp: LoadedPack) -> dict[str, Any]:
                 s["hanzi"] = list(les.hanzi)
             items.append(s)
             by_domain[les.domain].append(les.id)
-        w_out: dict[str, Any] = {"week": w.week, "title": w.title, "lessons": items}
+        w_out: dict[str, Any] = {"week": w.week, "display_week": display_week, "title": w.title, "lessons": items}
         w_extra = w.model_extra or {}
         for key in ("stage", "summary", "theme", "focus", "hanzi", "parent_tips"):
             if key in w_extra and w_extra[key] is not None:
@@ -322,9 +322,9 @@ def catalog(lp: LoadedPack) -> dict[str, Any]:
 def catalog_summary(lp: LoadedPack) -> dict[str, Any]:
     """极简课程目录摘要（目标 #737 弱网分层）：仅返回选课卡片必需的元数据，绝不携带大体积扩展/课件详情字段。"""
     weeks = []
-    for w in sorted(lp.pack.weeks, key=lambda x: x.week):
+    for display_week, w in enumerate(sorted(lp.pack.weeks, key=lambda x: x.week), start=1):
         items = [lesson_summary(lp, les, w.week, i) for i, les in enumerate(w.lessons)]
-        w_out: dict[str, Any] = {"week": w.week, "title": w.title, "lessons": items}
+        w_out: dict[str, Any] = {"week": w.week, "display_week": display_week, "title": w.title, "lessons": items}
         w_extra = w.model_extra or {}
         if w_extra.get("stage") is not None:
             w_out["stage"] = w_extra["stage"]

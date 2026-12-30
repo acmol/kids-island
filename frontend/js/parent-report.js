@@ -18,6 +18,9 @@ export function createParentReportRenderer(ctx) {
     openParentLock,
     pollStageEvents,
     onLearningPreferencesChanged,
+    switchProfile,
+    createProfile,
+    deleteProfile,
   } = ctx;
 
 const PARENT_PREFS_CSS = `
@@ -180,6 +183,29 @@ const PARENT_PREFS_CSS = `
 .save-status.err{color:#c96a3a}
 @media(max-width:820px){.domain-row{grid-template-columns:100px 1fr 58px}}
 @media(max-width:640px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pm-list{display:flex;flex-direction:column;gap:8px}
+.pm-row{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:16px;background:#fffdf8;border:2px solid #f0e1c6}
+.pm-row.active{border-color:#ffad42;background:#fff9eb}
+.pm-row-main{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pm-info{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;flex:1 1 140px}
+.pm-name{font-size:16px;font-weight:800;color:#4f3117;word-break:break-word}
+.pm-stars{font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:#fff0cf;color:#9c5812;white-space:nowrap}
+.pm-badge-cur{font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;background:#ff9b45;color:#fff;white-space:nowrap}
+.pm-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pm-btn{min-height:48px;min-width:64px;padding:0 14px;border-radius:14px;border:2px solid #e7c995;background:#fffef9;color:#6b4428;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.pm-btn:active:not(:disabled){transform:translateY(2px)}
+.pm-btn.switch{background:linear-gradient(180deg,#eef9ff,#d5f0ff);border-color:#8ac4e2;color:#1f5c7e}
+.pm-btn.danger{background:#fff4f2;border-color:#f0b2ab;color:#b42b23}
+.pm-btn:disabled{opacity:.5;cursor:not-allowed}
+.pm-confirm{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;background:#fff2f0;border:2px solid #f09c96;color:#7f1d1d;font-size:13.5px;line-height:1.45}
+.pm-confirm-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pm-btn.confirm-del{background:linear-gradient(180deg,#ef5b53,#d1342c);border-color:#b22720;color:#fff}
+.pm-create-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1.5px dashed #eed9b7}
+.pm-create-input{flex:1 1 160px;min-width:0;min-height:48px;padding:0 12px;border-radius:14px;border:2px solid #e7c894;background:#fffef9;color:#4a3423;font-family:inherit;font-size:15px;outline:none;user-select:text;-webkit-user-select:text}
+.pm-create-input:focus{border-color:#ff9b45;box-shadow:0 0 0 3px rgba(255,155,69,.2)}
+.pm-create-btn{flex:0 0 auto;min-height:48px;padding:0 18px;border:0;border-radius:14px;background:linear-gradient(180deg,#7fe089,#4eb85f);box-shadow:0 3px 0 #348a42;color:#fff;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.pm-create-btn:disabled{opacity:.5;cursor:not-allowed}
+.pm-hint{margin:8px 0 0;font-size:12.5px;color:#8a6a47;line-height:1.4}
 `;
 
 function ensureParentPrefsStyle() {
@@ -188,6 +214,175 @@ function ensureParentPrefsStyle() {
   st.id = "parent-prefs-style";
   st.textContent = PARENT_PREFS_CSS;
   document.head.appendChild(st);
+}
+
+function buildProfilesManageCard(rep) {
+  const profiles = Array.isArray(state.profiles) && state.profiles.length
+    ? state.profiles
+    : (state.profile ? [state.profile] : []);
+  const curId = state.profile ? Number(state.profile.id) : null;
+  const isOnlyOne = profiles.length <= 1;
+  const atLimit = profiles.length >= 8;
+
+  const card = h("div", { class: "panel-card", "data-testid": "parent-profiles-card" },
+    h("h3", null,
+      "孩子档案管理",
+      h("span", { class: "hint-text", text: `共 ${profiles.length} 个档案（最多 8 个）` })
+    )
+  );
+  const statusEl = h("div", { class: "save-status", "data-testid": "profile-manage-status" });
+  const listEl = h("div", { class: "pm-list", "data-testid": "profile-manage-list" });
+
+  for (const p of profiles) {
+    const pid = Number(p.id);
+    const isCur = pid === curId;
+    const isConfirming = Number(state.parentPendingDeleteProfileId) === pid;
+    const actions = [];
+    if (!isCur) {
+      const swBtn = h("button", {
+        type: "button",
+        class: "pm-btn switch",
+        "data-testid": `profile-switch-${pid}`,
+        text: "切换到TA",
+      });
+      swBtn.addEventListener("click", async () => {
+        swBtn.disabled = true;
+        state.parentPendingDeleteProfileId = null;
+        try {
+          await switchProfile(pid, { reloadParent: true });
+          state.sfx.play("correct");
+          toast(`已切换到「${p.nickname}」`, 1800);
+        } catch (e) {
+          swBtn.disabled = false;
+          statusEl.textContent = (e && e.message) || "切换档案失败，请稍后再试";
+          statusEl.classList.add("err");
+        }
+      });
+      actions.push(swBtn);
+    }
+    const delBtn = h("button", {
+      type: "button",
+      class: "pm-btn danger",
+      "data-testid": `profile-delete-${pid}`,
+      disabled: isOnlyOne,
+      title: isOnlyOne ? "至少保留 1 个孩子档案，防止误删后无档可用" : `删除「${p.nickname}」`,
+      text: "删除",
+    });
+    delBtn.addEventListener("click", () => {
+      if (isOnlyOne) return;
+      state.parentPendingDeleteProfileId = pid;
+      state.sfx.play("tap");
+      renderParentReport(rep);
+    });
+    actions.push(delBtn);
+
+    const rowKids = [
+      h("div", { class: "pm-row-main" },
+        h("div", { class: "pm-info" },
+          h("span", { class: "pm-name", text: p.nickname || `孩子 ${pid}` }),
+          h("span", { class: "pm-stars", text: `★ ${Number(p.stars || 0)}` }),
+          isCur ? h("span", { class: "pm-badge-cur", "data-testid": `profile-current-${pid}`, text: "当前使用" }) : null
+        ),
+        h("div", { class: "pm-actions" }, ...actions)
+      ),
+    ];
+
+    if (isConfirming && !isOnlyOne) {
+      const cancelBtn = h("button", {
+        type: "button",
+        class: "pm-btn",
+        "data-testid": `profile-delete-cancel-${pid}`,
+        text: "取消",
+      });
+      cancelBtn.addEventListener("click", () => {
+        state.parentPendingDeleteProfileId = null;
+        state.sfx.play("tap");
+        renderParentReport(rep);
+      });
+      const okBtn = h("button", {
+        type: "button",
+        class: "pm-btn confirm-del",
+        "data-testid": `profile-delete-ok-${pid}`,
+        text: "确认删除",
+      });
+      okBtn.addEventListener("click", async () => {
+        okBtn.disabled = true;
+        cancelBtn.disabled = true;
+        try {
+          await deleteProfile(pid);
+          state.parentPendingDeleteProfileId = null;
+          state.sfx.play("tap");
+          toast(`已安全删除「${p.nickname}」的档案`, 1800);
+        } catch (e) {
+          okBtn.disabled = false;
+          cancelBtn.disabled = false;
+          statusEl.textContent = (e && e.message) || "删除失败，请稍后再试";
+          statusEl.classList.add("err");
+        }
+      });
+      rowKids.push(h("div", { class: "pm-confirm", role: "alert", "data-testid": `profile-delete-confirm-${pid}` },
+        h("span", { text: `确定要永久删除「${p.nickname}」的档案及全部闯关、星星、识字与错题记录吗？此操作无法撤销。` }),
+        h("div", { class: "pm-confirm-actions" }, cancelBtn, okBtn)
+      ));
+    }
+
+    listEl.appendChild(h("div", {
+      class: `pm-row${isCur ? " active" : ""}`,
+      "data-testid": `profile-row-${pid}`,
+      "data-profile-id": String(pid),
+    }, ...rowKids));
+  }
+  card.appendChild(listEl);
+
+  const nameInput = h("input", {
+    type: "text",
+    class: "pm-create-input",
+    maxlength: 24,
+    placeholder: atLimit ? "已达上限（8 个档案）" : "输入新孩子昵称（如：二宝、妹妹）",
+    "aria-label": "新孩子昵称",
+    "data-testid": "profile-create-input",
+    disabled: atLimit,
+  });
+  const createBtn = h("button", {
+    type: "button",
+    class: "pm-create-btn",
+    "data-testid": "profile-create-btn",
+    disabled: atLimit,
+    text: "新建档案",
+  });
+  createBtn.addEventListener("click", async () => {
+    const nickname = nameInput.value.trim();
+    if (!nickname) {
+      statusEl.textContent = "请先输入孩子昵称";
+      statusEl.classList.add("err");
+      shake(card);
+      return;
+    }
+    createBtn.disabled = true;
+    statusEl.classList.remove("err");
+    statusEl.textContent = "正在创建…";
+    try {
+      const created = await createProfile(nickname, "island");
+      nameInput.value = "";
+      state.parentPendingDeleteProfileId = null;
+      state.sfx.play("correct");
+      toast(`已创建孩子档案「${created.nickname}」`, 1800);
+      renderParentReport(rep);
+    } catch (e) {
+      createBtn.disabled = false;
+      statusEl.textContent = (e && e.message) || "创建档案失败，请稍后再试";
+      statusEl.classList.add("err");
+    }
+  });
+  card.appendChild(h("div", { class: "pm-create-row" }, nameInput, createBtn));
+  card.appendChild(statusEl);
+  card.appendChild(h("p", {
+    class: "pm-hint",
+    text: isOnlyOne
+      ? "当前仅剩 1 个档案，为防误删导致无档可用已锁定删除；新建其他档案后可随时切换或安全清理。"
+      : "切换后会自动记住当前孩子档案（刷新页面不丢失）；删除档案需二次确认并会同步清理其关联记录。",
+  }));
+  return card;
 }
 
 function buildLearningPreferencesCard(prefs) {
@@ -629,6 +824,11 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
     ));
   }
   frag.appendChild(kpiGrid);
+
+  /* ---------- #1054 多孩档案切换、新建与安全清理 ---------- */
+  if (typeof switchProfile === "function" && typeof createProfile === "function" && typeof deleteProfile === "function") {
+    frag.appendChild(buildProfilesManageCard(rep));
+  }
 
   /* ---------- #971 学习方向偏好与课程类别屏蔽（重点多推 / 正常开放 / 完全屏蔽） ---------- */
   if (rep.learning_preferences && Array.isArray(rep.learning_preferences.categories) && rep.learning_preferences.categories.length) {

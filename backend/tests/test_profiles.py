@@ -48,6 +48,7 @@ def test_profiles_isolated_between_owners(client, alice, bob, kid):
     pid = kid
     probes = [
         ("get", f"/api/profiles/{pid}", None), ("patch", f"/api/profiles/{pid}", {"nickname": "x"}),
+        ("delete", f"/api/profiles/{pid}", None),
         ("get", f"/api/profiles/{pid}/stats", None), ("get", f"/api/profiles/{pid}/progress", None),
         ("get", f"/api/profiles/{pid}/wrong-book", None), ("get", f"/api/profiles/{pid}/hanzi", None),
         ("get", f"/api/profiles/{pid}/playtime", None), ("post", f"/api/profiles/{pid}/playtime", {"seconds": 5}),

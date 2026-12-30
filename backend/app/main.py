@@ -808,6 +808,51 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         conn.commit()
         return profile_out(own_profile(conn, owner, pid))
 
+    _PROFILE_CASCADE_TABLES = (
+        "wrong_review_queue",
+        "wrong_items",
+        "results",
+        "known_hanzi",
+        "daily_usage",
+        "profile_star_settings",
+        "game_sessions",
+        "star_ledger",
+        "learning_skills",
+        "learning_memory_meta",
+        "learning_memory_revisions",
+        "sunday_task_logs",
+        "daily_quests",
+        "profile_category_prefs",
+    )
+
+    @app.delete("/api/profiles/{pid}", tags=["profiles"])
+    def delete_profile(pid: int, owner: Owner, conn: Db):
+        if not conn.in_transaction:
+            conn.execute("BEGIN IMMEDIATE")
+        own_profile(conn, owner, pid)
+        total = conn.execute("SELECT COUNT(*) FROM profiles WHERE owner_id=?", (owner,)).fetchone()[0]
+        if total <= 1:
+            if conn.in_transaction:
+                conn.rollback()
+            raise HTTPException(409, "至少保留 1 个孩子档案，不能删除最后一个档案")
+        for tbl in _PROFILE_CASCADE_TABLES:
+            conn.execute(f"DELETE FROM {tbl} WHERE profile_id=?", (pid,))
+        conn.execute("DELETE FROM profiles WHERE id=? AND owner_id=?", (pid, owner))
+        conn.commit()
+        try:
+            learning_memory.delete_memory_file(settings.resolved_learning_memory_dir(), pid)
+        except Exception as exc:
+            log.warning("delete profile memory file failed owner=%s pid=%s err=%s", owner, pid, exc)
+        # 顺手清理内存态中该档案的舞台/桥接残留，防止内存泄露
+        for attr in ("_events", "_state", "_subs", "_queues", "_clients", "_states", "_actions", "_screenshots"):
+            for obj in (app.state.hub, app.state.bridge, app.state.state_bridge):
+                store = getattr(obj, attr, None)
+                if isinstance(store, dict):
+                    store.pop(pid, None)
+        remaining = max(0, int(total) - 1)
+        log.info("profile deleted owner=%s pid=%s remaining=%s", owner, pid, remaining)
+        return {"deleted": True, "deleted_id": pid, "remaining_count": remaining}
+
     # ---- 家长算术锁与后台 ----
     @app.post("/api/parent/challenge", tags=["parent"])
     def parent_challenge(owner: Owner):
@@ -2724,7 +2769,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         domain: str | None = Query(default=None),
         category: str | None = Query(default=None, max_length=40),
         knowledge_point: str | None = Query(default=None, max_length=80),
-        difficulty: Literal["L1", "L2", "L3"] | None = Query(default=None),
+        difficulty: Literal["L1", "L2", "L3", "L4", "L5"] | None = Query(default=None),
         kind: str | None = Query(default=None),
         play_status: str | None = Query(default=None, max_length=32),
         q: str | None = Query(default=None, max_length=64),

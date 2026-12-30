@@ -1,0 +1,82 @@
+# 小小AI启蒙岛 · 语音通话 / 托管站点唤醒 / 音频仲裁防坑架构铁律手册
+
+> 本文档由目标 `#1080` 沉淀，面向所有参与 `acmol/kids-island` 开发的工程师与 AI Agent。
+> 凡改动语音通话、托管站点 SDK、音频/TTS、底部字幕轨、切关导航或游戏模板语音交互前，**必须逐条核对以下硬约束**，并在提 PR 前跑完文末自检命令。
+
+---
+
+## 1. 音频仲裁与字幕状态机 8 条硬不变量（`I1~I8`）
+
+由独立模块 `frontend/js/audio-arbiter-invariants.js` 定义与强制校验：
+
+| 编号 | 不变量名称 | 硬性约束 | 违规典型后果 |
+|---|---|---|---|
+| `I1` | `I1_SINGLE_ACTIVE_SPEAKER` | 任意时刻 `activeSpeakerCount <= 1`（`userSpeaking` / `aiSpeaking` / `localSpeaking` 互斥），且 `metrics.overlapViolations === 0` | 双声打架、麦克风回采死循环（`#707/#821`） |
+| `I2` | `I2_PRIORITY_DOMINANCE` | `activeChannel` 严格按 `user > ai > local > none` 裁决 | 本地读题盖过孩子说话或波波回复 |
+| `I3` | `I3_VOICE_OFF_NO_GHOST_AI_OR_AGENT_LOCK` | `voiceCallActive === false` 时必有 `!aiSpeaking && !userSpeaking && !hasDeferredPrompt && !subtitle.agentSayOnly` | 关麦后字幕永久锁死或顶栏假绿灯（`#812/#972/#1033`） |
+| `I4` | `I4_VIDEO_PREEMPTS_LOCAL_AND_DEFERRED` | `videoPlaying === true` 时必有 `!localSpeaking && !hasDeferredPrompt` | 视频声音与本地旁白叠音 |
+| `I5` | `I5_AGENT_SAY_ONLY_CHANNEL_PURITY` | `voiceCallActive && agentSayOnly` 时，`subtitle.source` 仅允许 `"none"` 或 `"agent_say"` | 开启通话时本地机器提示覆盖波波 `[say]` 字幕（`#950`） |
+| `I6` | `I6_STAGE_SWITCH_ZERO_RESIDUAL` | 切关 / 回首页（`stage_switch`）后必有 `!localSpeaking && !hasDeferredPrompt && !subtitle.pending`，且非通话态不残留上一关字幕文本 | 切关字幕轨残留（`#1061`）及旧关延迟队列在新关诈尸播报（`#1080` 实测发现） |
+| `I7` | `I7_LOCAL_SPEECH_CONSISTENCY` | `localSpeaking === localSpeech.speaking`，且 `!localSpeaking` 时 `localSpeech.currentText === ""` | 推送给站点助手的 `localSpeech` 卡死为 `speaking:true` 导致半双工静默 |
+| `I8` | `I8_NO_SENSITIVE_TOKEN_OR_SAY_TAG_LEAK` | `localSpeech` 与 `subtitle.text` 严禁包含 `Bearer` / `supai_session=` / `x-supai-token` / `parent_token` / `cookie=` 或残留 `[say]` / `【say】` 协议标记 | 凭证泄露或工程黑话暴露给儿童（`#720/#821`） |
+
+---
+
+## 2. 四层动作协议闭环铁律（`V31`）
+
+凡新增或修改站点助手可调用的舞台控制动作，必须同步保证 **4 处闭环一致**：
+1. **`site.json`**（`api[]` 声明 + 关键参数必须有清晰 `description` + `agent.system_prompt` 提及的动作名必须真实存在）；
+2. **`frontend/js/supai-sdk-bridge.js`**（`const actions = { ... }` 注册项指向的 `_runAction(target)` 必须闭合）；
+3. **`frontend/js/sdk-actions.js`**（`SUPPORTED_LOCAL_STAGE_OPS` 与 `runSupaiSdkAction(name, params)` 必须提供显式路由，**严禁声明在 Set 里却在分发器落入 `unknown_action:*`**，复盘 `#1064`）；
+4. **`templates_src/kit.js` 与 `templates_src/*.src.html`**（模板端动作处理器与壳层协议名完全一致）。
+
+---
+
+## 3. 模板层音频与幼儿全语音红线（`V32`）
+
+1. **严禁绕过 `AudioArbiter`**：任何 `templates_src/*.src.html` 绝对禁止直接调用 `window.speechSynthesis.speak(...)` 或 `new Audio(...)`；全部人声播报必须经 `Kit.speak()` → `Kit.emit("stage.demo_speak", ...)` 交由顶层父窗口 `AudioArbiter` 统一仲裁。
+2. **禁止哑巴模板**：每个互动模板必须具备通过 `Kit.speak` 或 `Kit.say(..., { speak: ... })` 的语音触发，以及可重播当前题目的 `read_aloud` / 重读能力（供不识字幼儿与站点助手按需重读）。
+3. **修改模板后必须同步产物**：改完 `templates_src/*` 必须执行 `python tools/build_templates.py` 并通过 `--check`。
+
+---
+
+## 4. 切关与延迟音频原子清理铁律（`V33`）
+
+1. **全切关入口统一走 `resetSubtitleForStage`**：`navigateToLesson`、`showWelcomeCompanion`、`applyCommand(stage.show)` 及任何未来新增的切舞台入口，必须同步停止旧本地播报并按当前通话态正确清理旧字幕。
+2. **停止本地播报必须清延迟队列**：任何显式 `stopLocalSpeech` / 切关清理动作必须同步清空 `_deferredPrompt`，严禁让关卡 A 的延迟播报在关卡 B 中被 `setAiSpeaking(false)` 唤醒诈尸。
+3. **异步延迟恢复回调必须重检全部高优先级门控**：如 `_schedulePlatformTtsAfterLoad` 等异步延迟执行点，恢复前必须重新检查 `token`、`voiceCallActive`、`videoPlaying`、`aiSpeaking`、`userSpeaking`。
+4. **首屏预算红线**：调试/审计/不变量模块（如 `audio-arbiter-invariants.js`）保持按需动态 `import()`，严禁被 `frontend/app.js` 顶层静态引入导致突破 V9 154 KB 静态壳预算。
+
+---
+
+## 5. 托管站点反代、权限与单 WS 边界铁律（`V34`）
+
+1. **反代双通道密钥兼容**：所有需校验 `client_secret` 的前后端接口（`/api/stage/navigate`、`/api/stage/command` 等），前端同时传 JSON body `client_secret` 与 `X-Kids-Client-Secret` Header，后端通过 `_read_client_secret(request, body.client_secret)` 优先读 body、回退读 Header，彻底免疫反向代理剥离自定义头引发 403（复盘 `#1010` PR #98）。
+2. **关麦严禁远端切关**：`/api/agent/navigate`、`/api/agent/command` 等所有远端舞台写路由，必须经 `_guard_agent_stage_switch_voice_on` 校验；目标端处于显式关语音态时硬返回 HTTP 409。
+3. **严禁重造重叠后端队列 `frontend_eval`**：`site.json` `api[]` 严禁再注册 `/api/agent/frontend/eval`，前端探查/改画一律走同源 `site_agent_control(action="stage_eval")` 或结构化 `get_stage_state` / `click_stage_action`（复盘 `#989`）。
+4. **单 WS 互斥所有权 + 401 停轮询**：托管域下 `window.__kidsSupaiSdkVoiceOwned` 生效时，`voice.js` 严禁建立第二条 WebSocket；遇到 HTTP 401 立即归类为 `auth_expired` 并抑制轮询，严禁退化为高频请求风暴（复盘 `#1060`）。
+5. **发版防丢权**：构建与上线前必跑 `tools/build_site_zip.py` + `tools/verify_site_release.py`，并在正式站核对 `permissions` / `platform_scopes` / `agent` 未丢权。
+
+---
+
+## 6. 开发者 PR 提交前防坑 Checklist
+
+- [ ] 新增/修改语音或舞台动作时，已核对 `site.json` / `supai-sdk-bridge.js` / `sdk-actions.js` / `kit.js` 四方动作名闭合（`V31`）。
+- [ ] 新增/修改模板时，0 处裸调 `speechSynthesis.speak` / `new Audio`，具备进关语音与 `read_aloud`（`V32`）。
+- [ ] 涉及切关、音频、字幕或延迟回调的改动，已核对 `I1~I8` 全部不变量（`V33`）。
+- [ ] 涉及舞台/助手 API 路由的改动，已兼容 JSON body `client_secret` 并守住关麦 409 与反代边界（`V34`）。
+- [ ] 新增 Playwright E2E 严格遵守 0 处未标注 `wait_for_timeout` / `sleep`（`V25` / `V35`）。
+- [ ] 提交前本地全绿跑完以下命令：
+  ```bash
+  python tools/build_templates.py --check
+  python tools/build_frontend.py --check
+  python tools/check_voice_wakeup_guardrails.py --strict-no-debt
+  python tools/check_voice_wakeup_v3_guardrails.py
+  python tools/check_voice_wakeup_v4_guardrails.py
+  python tools/check_voice_wakeup_v5_guardrails.py
+  python tools/check_voice_wakeup_v6_guardrails.py
+  python tools/check_voice_wakeup_v7_guardrails.py --strict-no-debt
+  python tools/check_voice_wakeup_v8_guardrails.py
+  pytest backend/tests/test_goal1080_voice_wakeup_v8_guardrails.py -v
+  pytest frontend_tests/test_goal1080_audio_arbiter_and_wakeup_invariants_e2e.py -v
+  ```

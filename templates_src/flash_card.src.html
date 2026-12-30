@@ -153,7 +153,10 @@
     c.evolution.forEach(function (f, i) {
       if (i) thumbs.appendChild(Kit.h("span", { class: "arrow", text: "➜" }));
       var t = Kit.h("button", { type: "button", class: "fthumb", testid: "fthumb-" + i, "aria-label": "第 " + (i + 1) + " 张" }, [frameEl(f)]);
-      t.addEventListener("click", function () { run.touch(); Kit.sfx.pop(); setFrame(i); });
+      t.addEventListener("click", function () {
+        run.touch(); Kit.sfx.pop(); setFrame(i);
+        if (f.caption) Kit.speak(f.caption + "，" + c.say, "zh-CN", { userInitiated: true, target: c.glyph });
+      });
       thumbs.appendChild(t);
     });
     var meta = Kit.h("div", { class: "meta", testid: "meta" });
@@ -178,7 +181,9 @@
     visited[c.id] = true;
     main.dataset.card = c.id;
     Kit.say("点一点<b>“看一看怎么变”</b>，看看图画怎么变成字", { text: "点一点“看一看怎么变”，看看图画怎么变成字" });
-    Kit.later(function () { speakCard(c); }, 350);
+    var learnSpeak = c.say + (c.meaning && c.say.indexOf(c.meaning) < 0 ? "，" + c.meaning : "") + (ci === 0 ? "。点蓝色按钮看图画怎么变成字，点绿色按钮学下一个！" : "");
+    Kit.setReadAloud(function (o) { Kit.speak(learnSpeak, "zh-CN", Object.assign({ userInitiated: true, target: c.glyph }, o || {})); });
+    Kit.later(function () { Kit.speak(learnSpeak, "zh-CN", { essentialPrompt: true, target: c.glyph }); }, 350);
     main._setFrame = setFrame;
     Kit.reportState({
       template: "flash_card", phase: "learn", card_index: ci, cards_total: cfg.cards.length,
@@ -200,6 +205,7 @@
     main.innerHTML = "";
     main.appendChild(Kit.h("div", { class: "final", testid: "final", text: "都认识啦，真棒！" }));
     Kit.confetti(36); Kit.sfx.ok();
+    Kit.say("这些汉字你都认识啦，真棒！", { text: "这些汉字你都认识啦，真棒！", speak: true, essentialPrompt: true });
     run.finish({ rounds: cfg.cards.length, learned_chars: charsOf(cfg.cards) });
   }
   function charsOf(list) {
@@ -274,6 +280,7 @@
       tiles.querySelectorAll(".tile").forEach(function (x) { if (q.answers.indexOf(x.dataset.id) >= 0) x.classList.add("correct"); x.disabled = true; });
       q.answers.forEach(function (id) { if (learned.indexOf(id) < 0) learned.push(id); });
       Kit.sfx.ok(); Kit.confetti(20); Kit.flash("听对啦！"); Kit.bobo("happy", 700);
+      Kit.speak("听对啦！真棒！", "zh-CN", { essentialPrompt: true, keepSubtitle: true });
       Kit.later(function () { qi += 1; if (qi >= cfg.questions.length) endQuiz(); else showQuestion(); }, 1500);
       void t;
     }
@@ -302,7 +309,11 @@
     main.append(prompt, hearRow, tiles, peek, confirm);
     main.dataset.question = String(qi);
     Kit.say("按<b>小喇叭</b>可以再听一遍，也可以直接大声念出来", { text: "按小喇叭可以再听一遍，也可以直接大声念出来" });
-    Kit.later(function () { Kit.speak(q.say, "zh-CN", { essentialPrompt: true, keepSubtitle: true }); }, 400);
+    var quizIntro = qi === 0
+      ? (q.multi ? "听音挑战！仔细听波波念的两个字，选好后点绿色选好了。" : "听音挑战！仔细听波波念的字，点出正确的汉字卡片。") + q.say
+      : q.say;
+    Kit.setReadAloud(function (o) { Kit.speak(q.say, "zh-CN", Object.assign({ userInitiated: true, keepSubtitle: true }, o || {})); });
+    Kit.later(function () { Kit.speak(quizIntro, "zh-CN", { essentialPrompt: true, keepSubtitle: true }); }, 400);
     Kit.reportState({
       template: "flash_card", phase: "quiz", question_index: qi, questions_total: cfg.questions.length,
       say: q.say, multi: q.multi,
@@ -319,6 +330,7 @@
     main.innerHTML = "";
     main.appendChild(Kit.h("div", { class: "final", testid: "final", text: "全部听对啦，真棒！" }));
     Kit.confetti(40);
+    Kit.say("全部听对啦，你真是识字小天才！", { text: "全部听对啦，你真是识字小天才！", speak: true, essentialPrompt: true });
     var cards = learned.map(function (id) { return cfg.ids[id]; }).filter(Boolean);
     run.finish({ rounds: cfg.questions.length, learned_chars: charsOf(cards) });
   }

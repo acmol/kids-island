@@ -322,6 +322,7 @@
           run.wrong({ selected: val, expected: round.answer });
           Kit.sfx.soft();
           Kit.flash("再看一眼上方模型！", true);
+        Kit.say("再看一眼上面的模型想一想哦！", { text: "再看一眼上面的模型想一想哦！", speak: true });
           Kit.later(function () { btn.classList.remove("shake"); }, 360);
         }
       });

@@ -453,6 +453,7 @@
           run.wrong({ round: qi + 1, type: q.type, selected: optVal, expected: q.answer }, optVal, q.answer);
           Kit.sfx.soft();
           Kit.flash("再想想看哦～", true);
+          Kit.say("别着急，再仔细想一想哦！", { text: "别着急，再仔细想一想哦！", speak: true, keepSubtitle: isBlind });
           Kit.later(function () { btn.classList.remove("bad"); }, 500);
         }
       });
@@ -465,10 +466,12 @@
 
     if (isBlind) {
       Kit.say("竖起小耳朵听读音，点出对应的汉字卡片吧！", { text: "竖起小耳朵听读音，点出对应的汉字卡片吧！" });
+      Kit.setReadAloud(function (o) { Kit.speak(q.say, "zh-CN", Object.assign({ userInitiated: true, keepSubtitle: true, target: q.target_char }, o || {})); });
       Kit.later(function () { Kit.speak(q.say, "zh-CN", { essentialPrompt: true, keepSubtitle: true, target: q.target_char }); }, 320);
     } else {
-      var qTxt = q.prompt || (q.badge + "：仔细看题，选出最准确的一项吧！");
-      Kit.say(qTxt, { text: qTxt, speak: true, essentialPrompt: true });
+      var qSpeak = q.prompt || (q.badge + "：仔细看题，选出最准确的一项吧！");
+      Kit.setReadAloud(function (o) { Kit.speak(qSpeak, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
+      Kit.say(qSpeak, { text: qSpeak, speak: true, essentialPrompt: true });
     }
     emitState({ round_type: q.type, blind_mode: isBlind, option_count: (q.options || []).length });
   }
@@ -499,7 +502,7 @@
 
     Kit.confetti(36);
     Kit.sfx.ok();
-    Kit.say("恭喜通关！你又掌握了 " + learned.length + " 个大纲汉字！", { text: "恭喜通关！" });
+    Kit.say("恭喜通关！你又掌握了 " + learned.length + " 个大纲汉字！", { text: "恭喜通关！你又掌握了 " + learned.length + " 个大纲汉字！", speak: true, essentialPrompt: true });
     var res = run.finish({ rounds: cfg.rounds.length, learned_chars: learned });
     if (!finishSent && window.KidsGame && typeof window.KidsGame.finish === "function") {
       finishSent = true;

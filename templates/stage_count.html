@@ -56,6 +56,10 @@
   .quiz{position:relative;z-index:2;flex:1 1 auto;max-width:min(52vw,470px);display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.8vh,18px);text-align:center}
   .badge{display:inline-flex;align-items:center;gap:8px;background:#fff;border-radius:999px;padding:7px 18px;font-size:clamp(15px,2.4vh,21px);
     color:#d97734;box-shadow:0 4px 0 rgba(191,132,66,.28)}
+  .top-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+  .reread-btn{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:999px;min-height:40px;padding:6px 14px;cursor:pointer;font-family:inherit;font-size:clamp(14px,2.1vh,17px);font-weight:700;color:#7a4312;background:linear-gradient(180deg,#fff7d6,#ffe08a);box-shadow:0 4px 0 #d9a036}
+  .reread-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #d9a036}
+  .reread-btn svg{width:18px;height:18px;flex:0 0 auto}
   body[data-theme="star"] .badge{background:rgba(255,255,255,.16);color:#ffe58a;box-shadow:0 4px 0 rgba(0,0,0,.2)}
   .badge .dot{width:10px;height:10px;border-radius:50%;background:#ffb347;box-shadow:0 0 0 4px rgba(255,179,71,.28)}
   .prompt{font-size:clamp(24px,4.8vh,40px);line-height:1.25;letter-spacing:1px;text-shadow:0 2px 0 rgba(255,255,255,.5)}
@@ -115,7 +119,10 @@
     </div>
   </div>
   <div class="quiz">
-    <div class="badge"><span class="dot"></span><span id="badge-text">数一数</span></div>
+    <div class="top-row">
+      <div class="badge"><span class="dot"></span><span id="badge-text">数一数</span></div>
+      <button type="button" class="reread-btn" id="kit-read-aloud" data-testid="kit-read-aloud" aria-label="再听一遍题目"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span>读题</span></button>
+    </div>
     <div class="prompt" id="prompt" data-testid="prompt">一共有几颗蛋？</div>
     <div class="choices" id="choices" data-testid="choices"></div>
     <div class="hint" id="hint" data-testid="hint"></div>
@@ -138,6 +145,48 @@
   var feedbackEl = document.getElementById("feedback");
   var progressEl = document.getElementById("progress");
   var litTimer = null;
+  var CN = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+  var litCount = 0;
+  window.__kitSpeech = [];
+
+  function isHosted() {
+    try { return window.parent && window.parent !== window; } catch (e) { return false; }
+  }
+  function stopSpeech(localOnly) {
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    if (!localOnly && isHosted()) emit("stage.stop_speech", { reason: "stage_count_stop" });
+  }
+  function speak(text, opts) {
+    if (!text) return;
+    opts = opts || {};
+    var spoken = String(text).replace(/\s+/g, " ").trim();
+    if (!spoken) return;
+    window.__kitSpeech.push(spoken);
+    if (isHosted()) {
+      emit("stage.demo_speak", {
+        text: spoken,
+        lang: "zh-CN",
+        userInitiated: !!opts.userInitiated,
+        essentialPrompt: !!opts.essentialPrompt,
+        keepSubtitle: !!opts.keepSubtitle,
+        auto: !(opts.userInitiated || opts.essentialPrompt)
+      });
+      return;
+    }
+    try {
+      var s = window.speechSynthesis;
+      if (!s || typeof window.SpeechSynthesisUtterance !== "function") return;
+      if (s.speaking || s.pending) s.cancel();
+      var u = new SpeechSynthesisUtterance(spoken);
+      u.lang = "zh-CN"; u.rate = 0.88; u.pitch = 1.2;
+      s.speak(u);
+    } catch (e) {}
+  }
+  function promptSpeechText() {
+    return theme === "star"
+      ? "天上有几颗小星星？挨个点一点数一数，再选出下面的数字吧！"
+      : "一共有几颗恐龙蛋？挨个点一点数一数，再选出下面的数字吧！";
+  }
 
   document.body.dataset.theme = theme;
   document.getElementById("badge-text").textContent = theme === "star" ? "数星星" : "数恐龙蛋";
@@ -173,7 +222,21 @@
       b.dataset.testid = "item-" + i;
       b.setAttribute("aria-label", "第 " + (i + 1) + (theme === "star" ? " 颗星星" : " 颗蛋"));
       b.innerHTML = '<span class="' + (theme === "star" ? "star-item" : "egg") + '"></span><span class="tick">' + (i + 1) + "</span>";
-      b.addEventListener("click", function () { tone(520 + Math.random() * 120, 0.09, 0, "sine"); });
+      b.addEventListener("click", function () {
+        tone(520 + Math.random() * 120, 0.09, 0, "sine");
+        if (!b.classList.contains("lit")) {
+          litCount += 1;
+          b.classList.add("lit");
+          var tk = b.querySelector(".tick");
+          if (tk) tk.textContent = String(litCount);
+          progressEl.querySelectorAll("i").forEach(function (dot, j) { dot.classList.toggle("on", j < litCount); });
+          if (litCount === count) {
+            speak((CN[litCount] || String(litCount)) + "！数完啦，一共有 " + count + " 颗，点出下面的数字吧！", { userInitiated: true });
+          } else {
+            speak(CN[litCount] || String(litCount), { userInitiated: true });
+          }
+        }
+      });
       itemsEl.appendChild(b);
     }
   }
@@ -193,9 +256,12 @@
     progressEl.innerHTML = "";
     for (var i = 0; i < count; i++) progressEl.appendChild(document.createElement("i"));
   }
-  function showHint(text) {
-    hintEl.innerHTML = text || ("我们挨个点一点，从 <b>1</b> 开始数到 <b>" + count + "</b> 吧！");
+  function showHint(text, doSpeak) {
+    var html = text || ("我们挨个点一点，从 <b>1</b> 开始数到 <b>" + count + "</b> 吧！");
+    hintEl.innerHTML = html;
     hintEl.classList.add("show");
+    hintEl.setAttribute("data-speakable", "1");
+    if (doSpeak !== false) speak(hintEl.textContent, { essentialPrompt: true });
   }
   function flash(text, bad) {
     feedbackEl.textContent = text;
@@ -247,6 +313,7 @@
       tone(523.25, 0.2, 0, "triangle"); tone(659.25, 0.2, 0.12, "triangle"); tone(783.99, 0.2, 0.24, "triangle"); tone(1046.5, 0.4, 0.36, "triangle");
       celebrate();
       flash("答对啦！", false);
+      speak("答对啦！一共有 " + count + (theme === "star" ? " 颗小星星，真棒！" : " 颗恐龙蛋，真棒！"), { essentialPrompt: true });
       var score = Math.max(40, 100 - wrongCount * 18);
       emit("lesson.result", {
         score: score,
@@ -261,6 +328,7 @@
       btn.classList.remove("wrong"); void btn.offsetWidth; btn.classList.add("wrong");
       tone(300, 0.16, 0, "sine"); tone(240, 0.18, 0.1, "sine");
       flash("再数一数，慢慢来～", true);
+      showHint("你选了 <b>" + val + "</b>，我们挨个点一点再慢慢数一次吧！", true);
       emit("stage.wrong", { selected: val, expected: count, consecutive_wrong: consecutiveWrong });
     }
   }
@@ -268,15 +336,22 @@
     init: function (a) { if (a && typeof a === "object") { window.__stageArgs = a; } },
     onAct: function (action, payload) {
       payload = payload || {};
-      if (action === "highlight_steps") { showHint("看，数字一个一个跳出来啦！"); highlightSteps(payload.steps || [1,2,3,4,5].slice(0, count)); }
-      else if (action === "show_hint") { hintsUsed += 1; showHint(); highlightSteps(Array.from({length: count}, function (_, i) { return i + 1; })); }
-      else if (action === "celebrate") { celebrate(); flash("真棒！", false); }
+      if (action === "voice.tts_stop" || action === "voice.tts_mute") { stopSpeech(true); return; }
+      if (action === "read_aloud") { speak(promptSpeechText(), { userInitiated: true }); return; }
+      if (action === "highlight_steps") { showHint("看，数字一个一个跳出来啦！", true); highlightSteps(payload.steps || [1,2,3,4,5].slice(0, count)); }
+      else if (action === "show_hint") { hintsUsed += 1; showHint(null, true); highlightSteps(Array.from({length: count}, function (_, i) { return i + 1; })); }
+      else if (action === "celebrate") { celebrate(); flash("真棒！", false); speak("太棒啦！", { essentialPrompt: true }); }
     },
     emit: emit,
     _emitted: emitted
   };
+  var rereadBtn = document.getElementById("kit-read-aloud");
+  if (rereadBtn) rereadBtn.addEventListener("click", function () { tone(560, 0.08, 0, "sine"); speak(promptSpeechText(), { userInitiated: true }); });
+  hintEl.addEventListener("click", function () { var t = (hintEl.textContent || "").trim(); if (t) speak(t, { userInitiated: true }); });
   buildItems(); buildChoices(); buildProgress();
   window.StageBridge.init(args);
+  showHint("点一点每颗" + (theme === "star" ? "小星星" : "恐龙蛋") + "，边点边数吧！", false);
+  speak(promptSpeechText(), { essentialPrompt: true });
   window.__stageCountReady = Date.now();
   emit("stage.ready", { template: "stage_count", count: count });
 })();

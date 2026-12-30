@@ -518,7 +518,7 @@
             Kit.later(function () { obtn.classList.remove("shake"); }, 350);
             run.wrong({ selected: opt.id, expected: round.answer_id });
             Kit.sfx.soft();
-            Kit.say("这个猜想和刚才圈出的线索不太对得上，再对照一下黄色线索句吧！", { text: "再对照一下黄色线索句重新预测哦！", speak: false });
+            Kit.say("这个猜想和刚才圈出的线索不太对得上，再对照一下黄色线索句吧！", { text: "再对照一下黄色线索句重新预测哦！", speak: true });
           }
         });
         optsBox.appendChild(obtn);
@@ -704,7 +704,7 @@
             Kit.later(function () { obtn.classList.remove("shake"); }, 350);
             run.wrong({ selected: cq.id, expected: round.best_question_id });
             Kit.sfx.soft();
-            Kit.say("想想哪个问题最能帮我们读懂整段话的核心意思或深层原因哦！", { text: "选最能帮我们深入理解核心意思的问题！", speak: false });
+            Kit.say("想想哪个问题最能帮我们读懂整段话的核心意思或深层原因哦！", { text: "选最能帮我们深入理解核心意思的问题！", speak: true });
           }
         });
         optsBox.appendChild(obtn);
@@ -961,7 +961,7 @@
               Kit.later(function () { obtn.classList.remove("shake"); }, 350);
               run.wrong({ question: q.id, selected: opt.id, expected: q.answer_id });
               Kit.sfx.soft();
-              Kit.say("别急着只求快，回想一下追光灯重点标黄的关键词再选一次！", { text: "回想追光灯高亮的关键句再选一次！", speak: false });
+              Kit.say("别急着只求快，回想一下追光灯重点标黄的关键词再选一次！", { text: "回想追光灯高亮的关键句再选一次！", speak: true });
             }
           });
           optList.appendChild(obtn);
@@ -1166,7 +1166,7 @@
               Kit.later(function () { btn.classList.remove("shake"); }, 350);
               run.wrong({ selected_center: idx, expected_center: round.center_sentence_index });
               Kit.sfx.soft();
-              Kit.say("这句是在举例或展开细节，找找哪一句能概括整段话的主要意思！", { text: "找找能概括整段话意思的中心句哦！", speak: false });
+              Kit.say("这句是在举例或展开细节，找找哪一句能概括整段话的主要意思！", { text: "找找能概括整段话意思的中心句哦！", speak: true });
             }
           }
         });

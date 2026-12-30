@@ -722,6 +722,9 @@
     Kit.say("点蓝色小喇叭听英语逐词高亮跟读，点彩色核心词看词卡哦！");
     var pageSpeech = (pg.sentences || []).map(function (s) { return s.en; }).filter(Boolean).join(" ");
     if (pageSpeech) speakEn(pageSpeech, { essentialPrompt: true });
+    Kit.setReadAloud(function (o) {
+      if (pageSpeech) speakEn(pageSpeech, Object.assign({ userInitiated: true }, o || {}));
+    });
     reportCurrentState();
   }
 
@@ -801,6 +804,7 @@
     backBtn.addEventListener("click", function () { Kit.sfx.tap(); phase = "read"; renderReadPage(); });
     wrap.appendChild(Kit.h("div", { class: "er-foot" }, [backBtn, nextBtn]));
     body.appendChild(wrap);
+    Kit.setReadAloud(function (o) { Kit.speak(task.prompt_cn, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
     Kit.say(task.prompt_cn, { text: task.prompt_cn, speak: true, essentialPrompt: true });
     reportCurrentState();
   }
@@ -834,7 +838,9 @@
         run.wrong({ task: task.id, type: "scene_fill", selected: word, expected: task.answer }, word, task.answer);
         Kit.sfx.soft();
         if (btnEl) btnEl.classList.add("bad");
-        Kit.flash(task.hint_cn || "再回想一下绘本画面吧！");
+        var fillHint = task.hint_cn || "再回想一下绘本画面吧！";
+        Kit.flash(fillHint);
+        Kit.say(fillHint, { text: fillHint, speak: true });
       }
     }
 
@@ -894,6 +900,7 @@
           Kit.h("div", { class: "er-match-cn", text: opt.label_cn })
         ])
       ]);
+      Kit.attachSpeakBtn(card, opt.label_cn || opt.label_en, { testid: "er-match-speak-" + opt.id, ariaLabel: "听选项：" + (opt.label_cn || opt.label_en), corner: true });
       card.addEventListener("click", function () {
         if (taskSolved) return;
         Kit.sfx.tap();
@@ -906,7 +913,9 @@
           run.wrong({ task: task.id, type: "story_match", selected: opt.id, expected: task.answer_id }, opt.id, task.answer_id);
           Kit.sfx.soft();
           card.classList.add("bad");
-          Kit.flash(task.hint_cn || "再仔细读一读线索句子哦！");
+          var matchHint = task.hint_cn || "再仔细读一读线索句子哦！";
+          Kit.flash(matchHint);
+          Kit.say(matchHint, { text: matchHint, speak: true });
         }
       });
       grid.appendChild(card);
@@ -968,6 +977,7 @@
             Kit.h("div", { style: "font-size:11px;font-weight:700;color:#785a3a;margin-top:2px", text: c.cn })
           ])
         ]);
+        Kit.attachSpeakBtn(btn, c.cn || c.en, { testid: "er-order-speak-" + c.id, ariaLabel: "听剧情：" + (c.cn || c.en), corner: true });
         btn.addEventListener("click", function () {
           if (taskSolved || used) return;
           Kit.sfx.step(orderPicked.length + 1);
@@ -983,7 +993,9 @@
               run.wrong({ task: task.id, type: "story_order", selected: orderPicked.slice(), expected: task.correct_order }, orderPicked.join(","), task.correct_order.join(","));
               Kit.sfx.soft();
               slotsWrap.querySelectorAll(".er-order-slot").forEach(function (el) { el.classList.add("bad"); });
-              Kit.flash(task.hint_cn || "顺序还差一点，按故事发生先后再排一次！");
+              var ordHint = task.hint_cn || "顺序还差一点，按故事发生先后再排一次！";
+              Kit.flash(ordHint);
+              Kit.say(ordHint, { text: ordHint, speak: true });
               Kit.later(function () { orderPicked = []; redraw(); }, 650);
             }
           }
@@ -1034,6 +1046,7 @@
         Kit.h("span", { class: "fb-en en-font", text: ch.en }),
         Kit.h("span", { class: "fb-cn", text: ch.cn })
       ]);
+      Kit.attachSpeakBtn(b, ch.cn || ch.en, { testid: "er-fb-speak-" + ch.id, ariaLabel: "听选项：" + (ch.cn || ch.en), corner: true });
       b.addEventListener("click", function () {
         if (taskSolved) return;
         Kit.sfx.tap();
@@ -1046,7 +1059,9 @@
           run.wrong({ task: task.id, type: "speak_echo_fallback", selected: ch.id, expected: task.fallback_answer_id }, ch.id, task.fallback_answer_id);
           Kit.sfx.soft();
           b.classList.add("bad");
-          Kit.flash(task.hint_cn || "对照句子里的彩色关键词再选一次！");
+          var spkHint = task.hint_cn || "对照句子里的彩色关键词再选一次！";
+          Kit.flash(spkHint);
+          Kit.say(spkHint, { text: spkHint, speak: true });
         }
       });
       fbGrid.appendChild(b);
@@ -1110,7 +1125,8 @@
       lexile: book.lexile,
       vocab_collected: savedCount
     });
-    Kit.say("太棒啦！你读完了《" + book.title_cn + "》并完成全部 3 项情景互动挑战！");
+    var doneMsg = "太棒啦！你读完了《" + book.title_cn + "》并完成全部情景互动挑战！";
+    Kit.say(doneMsg, { text: doneMsg, speak: true, essentialPrompt: true });
     reportCurrentState();
   }
 

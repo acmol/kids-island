@@ -6,6 +6,7 @@ const ICONS = {
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#fff2cc" stroke="#e07a12" stroke-width="1.8"/><path d="M12 16.5V7.5M8 11.2L12 7.2l4 4" fill="none" stroke="#d95b00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   rec_a: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#dbf3ff" stroke="#2281b8" stroke-width="1.8"/><polygon points="12,5.5 14.8,12 12,18.5 9.2,12" fill="#ff7f45"/></svg>',
   rec_b: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#ddf9e3" stroke="#2a944a" stroke-width="1.8"/><path d="M12 5.8l1.8 3.9 4.2.6-3 3 .7 4.2-3.7-2-3.7 2 .7-4.2-3-3 4.2-.6z" fill="#ffcf38" stroke="#c98014" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+  speaker: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
 };
 
 const OVERLAY_CSS = `
@@ -29,6 +30,10 @@ const OVERLAY_CSS = `
 .pc-chest-cta{border:0;border-radius:999px;padding:6px 14px;min-height:48px;min-width:48px;background:linear-gradient(180deg,#ffae34,#ef7e18);color:#fff;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #b85a0a;white-space:nowrap}
 .pc-home-btn{border:1.5px solid #e7c282;border-radius:999px;padding:6px 12px;min-height:48px;min-width:48px;background:#fff7e2;color:#78481a;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
 .pc-close-btn{border:1.5px solid #e7c282;border-radius:50%;width:48px;height:48px;min-width:48px;min-height:48px;background:#fff9eb;color:#855220;font-family:inherit;font-size:20px;font-weight:900;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.pc-read-all-btn{border:1.5px solid #e7c282;border-radius:999px;padding:6px 12px;min-height:48px;min-width:48px;background:linear-gradient(180deg,#fff9dc,#ffe18a);color:#6e3d0e;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+.pc-read-all-btn svg,.pc-card-speak svg{width:17px;height:17px;flex:0 0 auto;display:block}
+.pc-card-speak{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;min-width:32px;min-height:32px;border-radius:50%;background:linear-gradient(180deg,#fff9dc,#ffd86b);border:1.5px solid #e5a935;color:#744010;cursor:pointer;flex:0 0 auto;box-shadow:0 2px 0 rgba(168,108,24,.35)}
+.pc-card-speak:active{transform:scale(.92)}
 .pc-sub-note{margin:-4px 0 0;font-size:12.5px;font-weight:700;color:#8a5624;line-height:1.35}
 .pc-star-notice{margin:-2px 0 0;padding:7px 11px;border-radius:12px;font-size:12.5px;font-weight:800;line-height:1.45;border:1.5px solid #ebb859;background:#fff4d6;color:#7a4410}
 .pc-star-notice.ok{border-color:#5ec481;background:#e4f9ec;color:#166534}
@@ -65,6 +70,7 @@ const OVERLAY_CSS = `
   .pc-trophy,.pc-trophy svg{width:20px;height:20px;flex:0 0 20px}
   .pc-quest-pill{font-size:11px;padding:2px 7px}
   .pc-home-btn{padding:4px 10px;font-size:12px}
+  .pc-read-all-btn{padding:4px 10px;font-size:12px}
   .pc-chest-cta{padding:4px 10px;font-size:12px}
   .pc-grid{grid-template-columns:1fr;gap:7px}
   .pc-card{flex-direction:row;align-items:center;min-height:58px;padding:8px 10px;gap:8px;border-radius:15px}
@@ -180,7 +186,7 @@ export function hidePostClearChoices(bannerEl) {
 export function renderPostClearChoices(
   bannerEl,
   { nextChoices = null, dailyQuest = null, stars = null, starNotice = null } = {},
-  { onSelectChoice, onGoHome, onOpenChest, onDismiss } = {},
+  { onSelectChoice, onGoHome, onOpenChest, onDismiss, onSpeak } = {},
 ) {
   ensureOverlayStyle();
   if (!bannerEl) return;
@@ -250,6 +256,23 @@ export function renderPostClearChoices(
     if (onDismiss) onDismiss();
   });
 
+  const summarySpeech = (() => {
+    if (!items.length) return titleText;
+    const ord = ["第一", "第二", "第三"];
+    const names = items.map((it, idx) => `${ord[idx] || `第${idx + 1}`}，${String(it.title || it.lesson_id || "新关卡")}`).join("；");
+    return `${titleText}${names}。点小喇叭可以再听关名哦！`;
+  })();
+  if (typeof onSpeak === "function") {
+    const readAllBtn = el("button", "pc-read-all-btn");
+    readAllBtn.type = "button";
+    readAllBtn.dataset.testid = "post-clear-read-all";
+    readAllBtn.setAttribute("aria-label", "再听一遍推荐关卡");
+    readAllBtn.innerHTML = `${ICONS.speaker}<span>听推荐</span>`;
+    readAllBtn.addEventListener("click", () => {
+      onSpeak(summarySpeech, { userInitiated: true, essentialPrompt: false, keepSubtitle: true });
+    });
+    headActions.appendChild(readAllBtn);
+  }
   headActions.append(homeBtn, closeBtn);
   head.append(headLeft, headActions);
   wrap.appendChild(head);
@@ -299,6 +322,27 @@ export function renderPostClearChoices(
       iconWrap.innerHTML = ICONS[theme] || ICONS.rec_a;
       const badgeDesktop = el("span", "pc-badge", badgeText);
       top.append(iconWrap, badgeDesktop);
+      let speakBadge = null;
+      if (typeof onSpeak === "function") {
+        speakBadge = el("span", "pc-card-speak");
+        speakBadge.setAttribute("role", "button");
+        speakBadge.setAttribute("tabindex", "0");
+        speakBadge.dataset.testid = `post-clear-read-${idx}`;
+        const cardTitle = String(item.title || item.lesson_id || "开始冒险");
+        const speakText = `${idx === 0 ? "下一关" : "换个游戏玩"}，${cardTitle}`;
+        speakBadge.setAttribute("aria-label", `听关名：${cardTitle}`);
+        speakBadge.title = "点我听这一关的名字";
+        speakBadge.innerHTML = ICONS.speaker;
+        const doSpeak = (ev) => {
+          ev.stopPropagation();
+          ev.preventDefault();
+          onSpeak(speakText, { userInitiated: true, keepSubtitle: true });
+        };
+        speakBadge.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+        speakBadge.addEventListener("click", doSpeak);
+        speakBadge.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") doSpeak(ev); });
+        top.appendChild(speakBadge);
+      }
 
       const body = el("span", "pc-card-body");
       const name = el("span", "pc-card-title", String(item.title || item.lesson_id || "开始冒险"));
@@ -357,6 +401,9 @@ export function renderPostClearChoices(
   unbindResize();
   _resizeBound = () => positionAboveRail(bannerEl);
   window.addEventListener("resize", _resizeBound);
+  if (typeof onSpeak === "function" && summarySpeech) {
+    onSpeak(summarySpeech, { userInitiated: false, essentialPrompt: true, keepSubtitle: true });
+  }
 }
 
 export function renderQuestNextBanner(bannerEl, questUpdate, { onContinueNext, onGoHome, onOpenChest, nextChoices } = {}) {

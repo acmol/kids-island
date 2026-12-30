@@ -30,6 +30,7 @@
   .lbtn.purple{background:linear-gradient(180deg,#b092f8,#845be3);box-shadow:0 3px 0 #623eb8}
   .lbtn.soft{background:#fff4dd;color:#593a1d;box-shadow:0 3px 0 #dfc292}
   body.phys-mode .dock{min-height:0;height:0;overflow:hidden;margin:-4px 0 0;opacity:0;pointer-events:none}
+  body.phys-mode #ki-reread{display:none}
   .lbtn:disabled{opacity:.42;cursor:not-allowed}
   .lbtn.glow{animation:lbtnPulse 1.2s ease-in-out infinite}
   @keyframes lbtnPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
@@ -363,6 +364,10 @@
     var b1 = Kit.h("button", { type: "button", class: "lbtn glow", testid: "lab-act-1", text: "① 拖太阳晒小河" });
     var b2 = Kit.h("button", { type: "button", class: "lbtn blue", testid: "lab-act-2", text: "② 呼呼吹风聚乌云", disabled: true });
     var b3 = Kit.h("button", { type: "button", class: "lbtn green", testid: "lab-act-3", text: "③ 戳乌云下大雨", disabled: true });
+    Kit.attachSpeakBtn(b1, "第一步，拖太阳晒小河", { testid: "lab-act-speak-1", ariaLabel: "听步骤一", corner: false });
+    Kit.attachSpeakBtn(b2, "第二步，呼呼吹风聚乌云", { testid: "lab-act-speak-2", ariaLabel: "听步骤二", corner: false });
+    Kit.attachSpeakBtn(b3, "第三步，戳乌云下大雨", { testid: "lab-act-speak-3", ariaLabel: "听步骤三", corner: false });
+    [b1, b2, b3].forEach(function (b) { b.style.display = "inline-flex"; b.style.alignItems = "center"; b.style.gap = "5px"; });
     bar.append(b1, b2, b3);
 
     var phase = 0, parts = [];
@@ -438,7 +443,8 @@
     currentLabCtrl = {
       next: function () { if (phase === 0) doHeat(); else if (phase === 1) doWind(); else if (phase === 2) doRain(); },
       readAloud: function (opts) {
-        var txt = (Kit.$("hint") && Kit.$("hint").textContent.trim()) || cfg.intro;
+        var stepTip = phase === 0 ? "第一步，拖太阳晒小河" : (phase === 1 ? "第二步，呼呼吹风聚乌云" : "第三步，戳乌云下大雨");
+        var txt = cfg.intro + " 现在请点：" + stepTip;
         Kit.say(txt, { text: txt, speak: true, userInitiated: !(opts && opts.essentialPrompt), essentialPrompt: !!(opts && opts.essentialPrompt) });
       }
     };
@@ -506,6 +512,7 @@
         var b = Kit.h("button", { type: "button", class: "fs-card" + (tested[it.id] ? " used" : ""), testid: "tray-" + it.id });
         var st = tested[it.id] ? (it.floats === true ? "浮起来" : it.floats === false ? "沉下去" : "先浮后沉") : "点/拖试";
         b.innerHTML = SVGS[it.id] + '<span class="nm">' + it.name + '</span><span class="st' + (it.floats === false ? " sink" : "") + '">' + st + "</span>";
+        Kit.attachSpeakBtn(b, it.name + (tested[it.id] ? "，" + st : "，点一下放进水池试试"), { testid: "tray-speak-" + it.id, ariaLabel: "听物品：" + it.name, corner: true });
         b.addEventListener("click", function () { drop(it); });
         tray.appendChild(b);
       });
@@ -516,7 +523,9 @@
       run.touch(); clayBoat = !clayBoat; Kit.sfx.pop();
       Kit.$("clay-lbl").textContent = clayBoat ? "橡皮泥：空心小船" : "橡皮泥：实心球";
       this.textContent = clayBoat ? "揉回圆球" : "捏成小船";
-      showBanner(clayBoat ? "捏成空心小船啦，快丢进水池！" : "揉回实心球啦！");
+      var clayMsg = clayBoat ? "捏成空心小船啦，快点丢进水池试试看！" : "揉回实心球啦！";
+      showBanner(clayMsg);
+      Kit.say(clayMsg, { text: clayMsg, speak: true, userInitiated: true });
     });
     Kit.$("clay-drop").addEventListener("click", function () {
       drop({
@@ -590,6 +599,7 @@
         Kit.$("cm-liquid").setAttribute("fill", COL[c]);
         Kit.$("cm-label").textContent = "再倒一种颜色试试！";
         showBanner("倒进第一份颜料，再选另一种颜色！");
+        Kit.say("倒进第一份颜料啦，再选另一种颜色倒进大锅试试看！", { text: "倒进第一份颜料啦，再选另一种颜色！", speak: true });
       } else {
         var key = picked.slice().sort().join("+");
         var res = MIX[key];
@@ -608,6 +618,8 @@
     }
     [["red", "倒红颜料", "lbtn"], ["yellow", "倒黄颜料", "lbtn soft"], ["blue", "倒蓝颜料", "lbtn blue"]].forEach(function (x) {
       var b = Kit.h("button", { type: "button", class: x[2], testid: "mix-" + x[0], text: x[1] });
+      Kit.attachSpeakBtn(b, x[1], { testid: "mix-speak-" + x[0], ariaLabel: "听按钮：" + x[1], corner: false });
+      b.style.display = "inline-flex"; b.style.alignItems = "center"; b.style.gap = "5px";
       b.addEventListener("click", function () { add(x[0]); });
       bar.append(b);
     });
@@ -636,7 +648,9 @@
       if (doneSet[idx]) return;
       if (spec.ordered && idx !== cur) {
         Kit.sfx.soft();
+        var ordMsg = "先完成亮起来的那一步哦！" + (spec.steps[cur] ? "点：" + spec.steps[cur].btn : "");
         showBanner("先完成亮起来的那一步哦！");
+        Kit.say(ordMsg, { text: ordMsg, speak: true });
         return;
       }
       run.touch();
@@ -657,6 +671,8 @@
 
     spec.steps.forEach(function (s, i) {
       var b = Kit.h("button", { type: "button", class: "lbtn " + (s.cls || "") + (i === 0 ? " glow" : ""), testid: "lab-step-" + i, text: s.btn, disabled: spec.ordered && i > 0 ? true : false });
+      Kit.attachSpeakBtn(b, s.btn, { testid: "lab-step-speak-" + i, ariaLabel: "听步骤：" + s.btn, corner: false });
+      b.style.display = "inline-flex"; b.style.alignItems = "center"; b.style.gap = "5px";
       b.addEventListener("click", function () { runStep(i); });
       btns.push(b);
       bar.append(b);
@@ -668,7 +684,8 @@
     currentLabCtrl = {
       next: function () { for (var i = 0; i < spec.steps.length; i++) if (!doneSet[i]) { runStep(i); break; } },
       readAloud: function (opts) {
-        var txt = (Kit.$("hint") && Kit.$("hint").textContent.trim()) || cfg.intro;
+        var nextStep = spec.steps.find(function (_s, idx) { return !doneSet[idx]; });
+        var txt = cfg.intro + (nextStep ? " 下一步请点：" + nextStep.btn : "");
         Kit.say(txt, { text: txt, speak: true, userInitiated: !(opts && opts.essentialPrompt), essentialPrompt: !!(opts && opts.essentialPrompt) });
       }
     };
@@ -1271,6 +1288,7 @@
       Kit.say(text, { text: text, speak: true, userInitiated: userInit, essentialPrompt: ess });
     }
     readBtn.addEventListener("click", function () { run.touch(); Kit.sfx.tap(); speakRound({ userInitiated: true }); });
+    Kit.setReadAloud(function (o) { speakRound(Object.assign({ userInitiated: true }, o || {})); });
     hintBtn.addEventListener("click", function () {
       run.touch(); run.hint(); Kit.sfx.pop();
       var r = rounds[rIdx];
@@ -1323,6 +1341,7 @@
           "data-value": String(ch),
           text: String(ch)
         });
+        Kit.attachSpeakBtn(cb, String(ch), { testid: "phys-choice-speak-" + ci, ariaLabel: "听选项：" + String(ch), corner: true });
         cb.addEventListener("click", function () {
           if (!unlocked || answered) return;
           run.touch();
@@ -1377,7 +1396,13 @@
           choiceBtns.forEach(function (b) { b.disabled = false; });
           reportProgress({ round: rIdx + 1, subtype: r.subtype, unlocked: true });
         }
-        if (okMsg) setAlert(okMsg, "ok");
+        if (okMsg) {
+          setAlert(okMsg, "ok");
+          Kit.say(okMsg + " 请选出下面的实验结论，点小喇叭可以先听选项哦！", { text: okMsg + " 请选出下面的实验结论！", speak: true, essentialPrompt: true });
+        }
+      }
+      if (r.prompt) {
+        Kit.say(r.prompt, { text: r.prompt, speak: true, essentialPrompt: true });
       }
 
       /* ---------- 1) thermal_states ---------- */
@@ -3384,6 +3409,9 @@
     }
 
     Kit.progress(stepTotal, 0);
+    if (currentLabCtrl && currentLabCtrl.readAloud) {
+      Kit.setReadAloud(currentLabCtrl.readAloud);
+    }
     if (!(PHYSICS_LABS[cfg.lab] || LIFE_EARTH_LABS[cfg.lab])) {
       Kit.say(cfg.intro, { text: cfg.intro, speak: true, essentialPrompt: true });
     }

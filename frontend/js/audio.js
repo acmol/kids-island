@@ -407,6 +407,8 @@ export class SubtitleTrack {
   }
 
   stopSpeech(statusText, reason = "stop_speech") {
+    this.arbiter._clearDeferred(reason);
+    this._teardownPlaybackOnly();
     this.arbiter.stopLocalSpeech(reason, { isInterrupt: false });
     this.setSpeaking(false);
     if (statusText) this.setStatus(statusText);

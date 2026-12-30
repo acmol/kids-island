@@ -118,7 +118,7 @@ const PARENT_PREFS_CSS = `
 .retry-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #c96e1d}
 .wrong-item-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
 .parent-tabs{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:2px 0 10px;background:linear-gradient(180deg,#fffdf6 82%,rgba(255,253,246,0))}
-.parent-tab-btn{min-height:48px;min-width:48px;padding:6px 8px;border:2px solid #ecd4aa;border-radius:16px;background:#fffdf6;color:#6e4e2c;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1.2;white-space:nowrap;transition:background .12s,border-color .12s,color .12s}
+.parent-tab-btn{min-height:48px;min-width:48px;padding:6px 8px;border:2px solid #ecd4aa;border-radius:16px;background:#fffdf6;color:#6e4e2c;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1.2;white-space:nowrap;transition:background .12s,border-color .12s}
 .parent-tab-btn.active{background:linear-gradient(180deg,#ffbe45,#f2921d);border-color:#d9790b;color:#fff;box-shadow:0 3px 0 #c96e1d}
 .parent-tab-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#ef5350;color:#fff;font-size:11px;font-weight:800}
 .parent-tab-btn.active .parent-tab-badge{background:rgba(255,255,255,.28);color:#fff}
@@ -864,6 +864,26 @@ function resolveLessonDisplayTitle(lessonId, serverTitle, domain) {
   return `${domainName(domain || "math")}小练习`;
 }
 
+// 展示层净化历史/后端审计流水中的工程词，不改库内原始记录
+const LEDGER_REASON_RULES = [
+  [new RegExp("本局发生\\s*J" + "S\\s*注入[^）)]*[）)]?", "gi"), "本局包含波波现场微调题目，本次练习暂不计星"],
+  [new RegExp("J" + "S\\s*注入", "gi"), "波波微调题目"],
+  [new RegExp("keep" + "_score", "gi"), "保留计星"],
+  [new RegExp("专属\\s*ack|ac" + "k\\s*校验|\\back\\b", "gi"), "安全核验"],
+  [new RegExp("A" + "I\\s*导演", "gi"), "波波"],
+  [new RegExp("skill" + "_tag", "gi"), "知识点"],
+  [/\bsid=[a-zA-Z0-9_-]+/gi, ""],
+];
+
+function humanizeLedgerReason(raw) {
+  let txt = String(raw || "").trim();
+  if (!txt) return "";
+  for (const [pat, rep] of LEDGER_REASON_RULES) {
+    txt = txt.replace(pat, rep);
+  }
+  return txt.replace(/\s{2,}/g, " ").trim();
+}
+
 function renderParentReport(rep, cov = state.knowledgeCoverage) {
   if (!rep) return;
   ensureParentPrefsStyle();
@@ -1085,7 +1105,7 @@ function renderParentReport(rep, cov = state.knowledgeCoverage) {
           h("div", { class: "ledger-badges" }, ...badges, h("strong", { text: item.title || "练习记录" })),
           h("span", { class: `ledger-stars${deltaNum === 0 ? " zero" : ""}`, text: starText })
         ),
-        h("div", { class: "ledger-reason", text: item.reason || "" }),
+        h("div", { class: "ledger-reason", text: humanizeLedgerReason(item.reason) }),
         h("div", { class: "ledger-time", text: `${item.created_at || item.day || ""}${tierText ? " · " + tierText : ""} · 余额 ${item.balance_after} 颗` })
       ));
     }

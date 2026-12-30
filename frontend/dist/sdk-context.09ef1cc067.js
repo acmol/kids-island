@@ -167,7 +167,7 @@ export function buildSdkPushSnapshot(raw = {}, { maxChars = SDK_PUSH_MAX_CHARS, 
       if (q) out.q = q;
       const rawBtns = Array.isArray(pc.visible_buttons) && pc.visible_buttons.length
         ? pc.visible_buttons
-        : (Array.isArray(pc.recommendations) ? pc.recommendations : []);
+        : (stage === "companion" && Array.isArray(pc.recommendations) ? pc.recommendations : []);
       if (rawBtns.length) {
         const compactBtns = rawBtns
           .map((b) => sanitizeContextText(typeof b === "string" ? b : (b && (b.text || b.title || b.label || "")), 10))
@@ -175,6 +175,12 @@ export function buildSdkPushSnapshot(raw = {}, { maxChars = SDK_PUSH_MAX_CHARS, 
           .slice(0, 4);
         if (compactBtns.length) out.btns = compactBtns;
       }
+    } else if (stage === "companion" && Array.isArray(src.dq) && src.dq.length) {
+      const compactBtns = src.dq
+        .map((b) => sanitizeContextText(typeof b === "string" ? b : (b && (b.title || b.lesson_id || "")), 10))
+        .filter(Boolean)
+        .slice(0, 4);
+      if (compactBtns.length) out.btns = compactBtns;
     }
   }
 

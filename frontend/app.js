@@ -1689,13 +1689,7 @@ function setupStageAndSubtitles() {
     onCommand: (cmd) => applyCommand(cmd, null, null),
   });
   state.supaiSdk = new SupaiSdkBridge({
-    getSnapshot: () => {
-      const base = state.bridge ? state.bridge.buildSnapshot() : {};
-      if (state.pendingSuggestedSpeech) {
-        return { ...base, suggested_speech: state.pendingSuggestedSpeech };
-      }
-      return base;
-    },
+    getSnapshot: () => ({ ...(state.bridge ? state.bridge.buildSnapshot() : {}), dq: state.dailyQuest?.slots, ...(state.pendingSuggestedSpeech ? { suggested_speech: state.pendingSuggestedSpeech } : {}) }),
     captureCanvasDataUrl: (opts) => (state.bridge ? state.bridge.renderSanitizedScreenshot(opts) : { ok: false, error: "no_bridge" }),
     canSendToAgent: () => isVoiceCallSuppressing(),
     onAction: (name, params) => handleSupaiSdkAction(name, params),

@@ -42,7 +42,7 @@ SITE_AGENT_SYSTEM_PROMPT = (
     "【核心能力·现场看和改 HTML/JS 与游戏内容】"
     "①宿主：site_agent_get_state 或 site_agent_inject_js（不穿透沙箱）；"
     "②沙箱（sandbox='allow-scripts'）DOM/JS/SVG：直调 site_agent_control(kind='action',action='stage_eval',params={'code':'...','readonly':true|false}) 毫秒直返 ack/result（已摘除慢速后端队列；readonly:true 只读不清分；改画挂载 #th-custom-layer 或 svg 并 return {ok:!!g}）；"
-    "③切课/联动/共创：navigate_stage、stage_command(op:'stage.act'|kind:'html')、remix_lesson（免审批）。"
+    "③切课/联动/共创：孩子说“打开XX游戏/课程”（如“编程游戏”）直调 navigate_stage(query='编程游戏') 或 SDK action navigate_stage 秒切未玩关，勿因首页无按钮停住；另有 stage_command(op:'stage.act'|kind:'html')、remix_lesson（免审批）。"
     "必等 ack:true/ok:true 且 DOM 已变才说做好了，严禁画面没变却嘴上说变了，失败诚实告知。"
     "【一、上下文、按需工具与规则】"
     "1)Push/Pull/纠偏：通话直推极简现场指针（含 act/q/btns/localSpeech）与静默操作；优先用已同步上下文秒答，勿动辄说“我先查一下页面状态”，仅缺扩展数据时按需调 list_profiles/list_lessons/get_knowledge_coverage(view=coverage|catalog)/request_agent_screenshot(action=request|latest，少截图)；忘参数调 search_site_apis，错按 correction_hint 纠偏。"

@@ -175,17 +175,23 @@ export function forwardTemplateSpeechToAgent(state, {
   if (!blindActive) {
     state.pendingSuggestedSpeech = clean.slice(0, 60);
   }
-  if (!state.supaiSdk || state.supaiSdk.getState().status !== "connected" || typeof state.supaiSdk.notifyMajorEvent !== "function") {
+  if (!state.supaiSdk || state.supaiSdk.getState().status !== "connected") {
     return false;
   }
-  state.supaiSdk.notifyMajorEvent({
+  const evOpts = {
     eventKind: isPrompt ? "template_read_aloud" : "template_speech",
     title: lessonTitle,
     detail,
     suggestedSpeech: clean,
     allowSilence: true,
-    wakeAgent: isPrompt,
+    isPrompt,
+    wakeAgent: false,
     blindForbidden: [],
-  }).catch(() => {});
+  };
+  if (typeof state.supaiSdk.reportTemplateSpeechEvent === "function") {
+    state.supaiSdk.reportTemplateSpeechEvent(evOpts).catch(() => {});
+  } else if (typeof state.supaiSdk.notifyMajorEvent === "function") {
+    state.supaiSdk.notifyMajorEvent(evOpts).catch(() => {});
+  }
   return true;
 }

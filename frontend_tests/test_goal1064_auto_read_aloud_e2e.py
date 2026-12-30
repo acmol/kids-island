@@ -151,6 +151,13 @@ TTS_AND_SDK_1064_SCRIPT = """
         setUplinkPaused() {},
         reportLocalSpeechStart() {},
         reportLocalSpeechEnd() {},
+        async reportEvent(eo) {
+          const snap = typeof opts.getState === "function" ? opts.getState() : null;
+          window.__sdk1064.eventLogs = window.__sdk1064.eventLogs || [];
+          window.__sdk1064.eventLogs.push({ eo, snap, ts: Date.now() });
+          window.__sdk1064.pushLogs.push({ po: { notifyAgent: true, summary: (eo && eo.summary) || "", eventType: eo && eo.eventType, speechIntent: eo && eo.speechIntent }, snap, ts: Date.now() });
+          return { ok: true, seq: window.__sdk1064.eventLogs.length };
+        },
         async init() {
           if (opts.onVoiceState) {
             opts.onVoiceState({ state: "off", detail: "boot_off", active: false, muted: false, explicitOff: true });
@@ -335,6 +342,14 @@ def test_goal1064_in_call_plan_a_zero_local_playback_and_agent_forwarding(server
         assert "波波来陪你玩生命周期实验啦" in page.locator('[data-testid="subtitle-text"]').inner_text()
         push_r1 = page.evaluate("() => window.__sdk1064.pushLogs.map((x) => x.po && x.po.summary).filter(Boolean)")
         assert any("（可沉默）" in s and prompt_r1[:10] in s for s in push_r1), f"未带可沉默提示给波波: {push_r1}"
+        ev_r1 = page.evaluate("() => window.__sdk1064.eventLogs || []")
+        assert any(
+            (e.get("eo") or {}).get("eventType") == "template_read_aloud"
+            and (e.get("eo") or {}).get("speechIntent", {}).get("mode") == "optional"
+            and (e.get("eo") or {}).get("speechIntent", {}).get("suppressLocalSpeech") is True
+            and prompt_r1[:10] in ((e.get("eo") or {}).get("speechIntent", {}).get("text") or "")
+            for e in ev_r1
+        ), f"未走平台原生 reportEvent(speechIntent) 通道送达波波: {ev_r1}"
 
         # 2. 切第 2 题青蛙：页面本地播放仍严格 === 0，第 2 题题干完整送达波波
         for kw in ("卵", "若虫", "成虫"):

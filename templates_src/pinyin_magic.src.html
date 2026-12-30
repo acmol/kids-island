@@ -671,7 +671,6 @@
 
     main.appendChild(board);
     Kit.say(r.prompt, { text: r.prompt });
-    speakBridge(false);
     Kit.speak(r.speak || r.prompt, "zh-CN", { essentialPrompt: true });
     Kit.reportState({ template: "pinyin_magic", mode: "tone_slide", round_index: toneIdx, kind: r.kind, syllable: r.syllable, expected: expectedMarked });
   }

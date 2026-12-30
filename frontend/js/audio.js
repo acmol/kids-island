@@ -572,22 +572,6 @@ export class SubtitleTrack {
     if (!userInitiated && this.state.videoPlaying) {
       return false;
     }
-    // 目标 #1064 方案 A 硬闸门：开启语音通话时严禁页面直放本地播报（除非显式允许），统一交由站点助手波波决定是否 [say]
-    if (this.state.voiceCallActive && !opts.allowDuringVoiceCall) {
-      this.state.suppressedCalls += 1;
-      if (this.state.agentSayOnly) this.state.blockedMachineWrites += 1;
-      this.state.demoDecisionSeq = (this.state.demoDecisionSeq || 0) + 1;
-      this.state.lastDemoDecision = {
-        allowed: false,
-        deferred: false,
-        routedToAgent: true,
-        reason: "voice_call_agent_owns_speech",
-        source: sourceTag,
-        seq: this.state.demoDecisionSeq,
-        ts: Date.now(),
-      };
-      return false;
-    }
 
     const decision = this.arbiter.requestLocalSpeech({
       text,

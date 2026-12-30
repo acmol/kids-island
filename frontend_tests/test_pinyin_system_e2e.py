@@ -296,13 +296,12 @@ def test_pinyin_voice_routing_722_and_echo_gate_707_e2e(server, browser):
         assert st_cmp["voiceRoute"]["uplinkPaused"] is False, st_cmp["voiceRoute"]
         assert page.evaluate("window.__sdk722.uplinkPaused") is False
 
-        # 2. #707 防回声通道：通话激活期间，点击显微镜卡片发音走父窗口 stage.demo_speak 播报
-        before_speaks = page.evaluate("window.__ttsAudit722.speaks.length")
+        # 2. 目标 #1064 方案 A：通话激活期间，点击显微镜卡片发音不直放本地 TTS，而是转发给波波决定是否 [say]
+        fwd_before = get_state(page).get("forwardedSpeechCount", 0)
+        page.evaluate("() => { window.__ttsAudit722.speaks.length = 0; }")
         fr.locator('[data-testid="pair-b"]').click()
-        page.wait_for_timeout(350)
-        after_speaks = page.evaluate("window.__ttsAudit722.speaks.length")
-        assert after_speaks > before_speaks, "通话期间用户主动点卡发音未走父窗口防回声通道"
-        page.wait_for_timeout(650)  # 等待防回声冷却窗结束
+        page.wait_for_function(f"() => (window.__kidsIsland.getState().forwardedSpeechCount || 0) > {fwd_before}", timeout=4000)
+        assert page.evaluate("window.__ttsAudit722.speaks.length") == 0, "通话期间点卡发音应走方案 A 转交波波，页面 0 本地直放"
 
         # 3. 点击「我分清啦！开始闯关 →」进入 phase="quiz"：按需加载 speak-voice-router.js 并暂停 AI 上行
         fr.locator('[data-testid="btn-start-confusable-quiz"]').click()

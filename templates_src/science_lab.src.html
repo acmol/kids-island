@@ -1215,6 +1215,8 @@
   }
 
   function mountPhysicsLab(wrap, actions) {
+    var kitReadBtn = document.querySelector('[data-testid="kit-read-aloud"]');
+    if (kitReadBtn) kitReadBtn.style.display = "none";
     var rounds = cfg.rounds && cfg.rounds.length ? cfg.rounds : [];
     var rIdx = 0;
     var rState = {};

@@ -1111,22 +1111,6 @@ class SubtitleTrack {
     if (!userInitiated && this.state.videoPlaying) {
       return false;
     }
-    // 目标 #1064 方案 A 硬闸门：开启语音通话时严禁页面直放本地播报（除非显式允许），统一交由站点助手波波决定是否 [say]
-    if (this.state.voiceCallActive && !opts.allowDuringVoiceCall) {
-      this.state.suppressedCalls += 1;
-      if (this.state.agentSayOnly) this.state.blockedMachineWrites += 1;
-      this.state.demoDecisionSeq = (this.state.demoDecisionSeq || 0) + 1;
-      this.state.lastDemoDecision = {
-        allowed: false,
-        deferred: false,
-        routedToAgent: true,
-        reason: "voice_call_agent_owns_speech",
-        source: sourceTag,
-        seq: this.state.demoDecisionSeq,
-        ts: Date.now(),
-      };
-      return false;
-    }
 
     const decision = this.arbiter.requestLocalSpeech({
       text,
@@ -5624,6 +5608,45 @@ class SupaiSdkBridge {
       return { ok: true, delivered: true, wakeAgent: wake, summary, res };
     }
     return { ok: false, delivered: false, reason: "push_failed", summary };
+  }
+
+  /** 目标 #1064 方案 A：通话开启态页面自动读题/播报优先走平台原生 reportEvent(speechIntent) 送达波波，旧 SDK/测试桩静默走 notifyAgent:false 避免污染通关通道。 */
+  async reportTemplateSpeechEvent(opts = {}) {
+    if (!this.sdk || this.state.status !== "connected") return { ok: false, delivered: false, reason: "sdk_not_connected" };
+    if (!this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1;
+      this.state.lastBlockedReason = "voice_call_off";
+      return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    }
+    const epoch = this._voiceEpoch;
+    const mod = await ensureSdkContextMod();
+    if (epoch !== this._voiceEpoch || !this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1;
+      this.state.lastBlockedReason = "voice_call_off_mid_async";
+      return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    }
+    const summary = mod ? mod.formatMajorEventSummary(opts) : String(opts.suggestedSpeech || opts.title || "").slice(0, 120);
+    const speechText = String(opts.suggestedSpeech || "").trim().slice(0, 140);
+    if (typeof this.sdk.reportEvent === "function") {
+      try {
+        const res = await this.sdk.reportEvent({
+          eventType: opts.eventKind || "template_read_aloud",
+          summary,
+          urgency: opts.isPrompt ? "normal" : "low",
+          dedupeKey: `${opts.eventKind || "tpl"}:${speechText.slice(0, 48)}`,
+          speechIntent: {
+            text: speechText,
+            mode: "optional",
+            suppressLocalSpeech: true,
+            allowInterrupt: true,
+          },
+        });
+        this.state.majorEventCount += 1;
+        this.state.lastMajorEvent = summary;
+        return { ok: true, delivered: true, channel: "reportEvent", summary, res };
+      } catch (e) { /* fallback to silent state push */ }
+    }
+    return this.notifyMajorEvent({ ...opts, wakeAgent: false });
   }
 
   syncUserAction(ev = {}, pageCtx = {}, opts = {}) {

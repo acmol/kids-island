@@ -109,10 +109,16 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 </style>
 <style>
   .wpa-shell{width:100%;max-width:980px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,.75vh,8px);align-items:stretch;justify-content:center}
-  .wpa-prompt{flex:0 0 auto;background:rgba(255,252,242,.96);border-radius:18px;padding:clamp(5px,.75vh,9px) clamp(10px,1.8vw,18px);
-    font-size:clamp(13px,2.05vh,18px);font-weight:800;line-height:1.34;color:#342619;text-align:center;
-    box-shadow:0 4px 0 rgba(140,104,62,.2);border:2px solid #e2cfa8}
-  body[data-theme="night"] .wpa-prompt{background:rgba(24,32,68,.88);color:#fff6de;border-color:rgba(255,226,148,.38)}
+  .wpa-prompt{flex:0 0 auto;width:100%;background:transparent;border:0;border-radius:0;padding:0;
+    font-size:clamp(13.5px,2vh,17.5px);font-weight:800;line-height:1.34;color:#342619;text-align:center;box-shadow:none}
+  body[data-theme="night"] .wpa-prompt{background:transparent;color:#fff6de;border-color:transparent}
+  .wpa-split{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:clamp(5px,.8vh,8px)}
+  @media (min-width:760px) and (orientation:landscape){
+    .wpa-split{display:grid;grid-template-columns:1.35fr 1fr;align-items:stretch;gap:10px}
+    .wpa-answer-box{justify-content:center;text-align:left}
+    .wpa-prompt{text-align:left}
+    .wpa-lock-msg{text-align:left;width:100%}
+  }
 
   .wpa-board{position:relative;flex:1 1 auto;min-height:150px;border-radius:22px;overflow-x:hidden;overflow-y:auto;
     border:3px solid #d9c59d;background:linear-gradient(180deg,#fdf9ee 0%,#f2e7d0 100%);
@@ -132,7 +138,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   .wpa-step.active{background:#d45b3e;color:#fff;border-color:#a33a22}
   .wpa-step.done{background:#2f8554;color:#fff;border-color:#20633d}
 
-  .wpa-arena{flex:1 0 auto;min-height:110px;background:rgba(255,255,255,.78);border:2px solid rgba(160,128,84,.28);border-radius:18px;
+  .wpa-arena{flex:0 1 auto;min-height:110px;background:rgba(255,255,255,.78);border:2px solid rgba(160,128,84,.28);border-radius:18px;
     padding:clamp(6px,.9vh,10px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,.7vh,7px);min-width:0}
   body[data-theme="night"] .wpa-arena{background:rgba(18,24,54,.62);border-color:rgba(255,226,148,.28)}
 
@@ -1860,8 +1866,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var lockMsg = Kit.h("div", { class: "wpa-lock-msg", testid: "wpa-lock-msg", text: "🔒 第 1 步：先动手操作上方教具验证关系，即可解锁答题！" });
     var choicesRow = Kit.h("div", { class: "wpa-choices", testid: "wpa-choices" });
     var noteBox = Kit.h("div", { class: "wpa-note", style: "display:none", testid: "wpa-explain" });
-    ansBox.append(lockMsg, choicesRow, noteBox);
-    board.append(stepsEl, arena, ansBox);
+    var promptEl = Kit.h("div", { class: "wpa-prompt", testid: "prompt", text: round.prompt });
+    ansBox.append(promptEl, lockMsg, choicesRow, noteBox);
+    var split = Kit.h("div", { class: "wpa-split" }, [arena, ansBox]);
+    board.append(stepsEl, split);
 
     var unlocked = false;
     var solved = false;
@@ -2737,7 +2745,6 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var round = cfg.rounds[roundIdx];
     if (!round) return;
     main.innerHTML = "";
-    var promptEl = Kit.h("div", { class: "wpa-prompt", testid: "prompt", text: round.prompt });
     var modeDef = MODE_DEFAULTS[cfg.mode] || MODE_DEFAULTS.queue_line;
     var board = Kit.h("div", { class: "wpa-board " + modeDef.cls, id: "wpa-board", testid: "wpa-board" });
     var actions = Kit.h("div", { class: "wpa-actions", id: "wpa-actions" });
@@ -2753,7 +2760,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var bar = Kit.h("div", { class: "wpa-bar" }, [actions]);
     bar.appendChild(Kit.VoiceCall.mountCue({ label: "可语音问波波", hint: "先动手操作教具观察规律，有疑问随时问波波哦！", testid: "wpa-voice-cue" }));
 
-    main.appendChild(Kit.h("div", { class: "wpa-shell" }, [promptEl, board, bar]));
+    main.appendChild(Kit.h("div", { class: "wpa-shell" }, [board, bar]));
 
     if (cfg.mode === "queue_line") renderQueueLine(round, board);
     else if (cfg.mode === "balance_sub") renderBalanceSub(round, board);

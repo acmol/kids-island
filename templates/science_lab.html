@@ -172,28 +172,28 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     .fs-tray-col{border-left:0;border-top:2px dashed #ead0a1}
   }
 
-  /* ==================== G3-G5 小学物理与电路动手实验台样式（#853 / #960 主体放大） ==================== */
-  .phys-root{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:linear-gradient(180deg,#eef8ff 0%,#fffaf0 100%);overflow:hidden}
+  /* ==================== G3-G5 小学物理与电路动手实验台样式（#853 / #960 主体放大 / #1065 问答同框紧邻） ==================== */
+  .phys-root{position:absolute;inset:0;display:flex;flex-direction:column;gap:7px;padding:8px 12px;background:linear-gradient(180deg,#eef8ff 0%,#fffaf0 100%);overflow:hidden}
   .phys-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto;flex-wrap:nowrap}
-  .phys-prompt{flex:1 1 auto;min-width:0;background:rgba(255,255,255,.96);border:2px solid #f2cf8d;border-radius:14px;padding:7px 12px;font-size:clamp(15px,2.25vh,19px);font-weight:800;color:#4a3423;line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .phys-top-title{font-size:clamp(12px,1.65vh,14px);font-weight:800;color:#7a5226;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .phys-meta{display:flex;align-items:center;gap:6px;flex:0 0 auto}
-  .phys-chip{background:#fff;border:2px solid #e7d1a5;border-radius:999px;padding:4px 10px;font-size:clamp(12px,1.65vh,14px);font-weight:800;color:#8c541a;white-space:nowrap}
+  .phys-chip{background:#fff;border:2px solid #e7d1a5;border-radius:999px;padding:3px 10px;font-size:clamp(12px,1.6vh,14px);font-weight:800;color:#8c541a;white-space:nowrap}
   .phys-chip.ok{background:#e7faea;border-color:#5ec46c;color:#1f7a32}
   .phys-chip.warn{background:#ffe9e9;border-color:#ff6b6b;color:#c02828}
-  .phys-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1.45fr 1fr;gap:10px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+  .phys-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1.35fr 1fr;gap:10px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
   .phys-stage{position:relative;min-height:0;border-radius:18px;border:3px solid #fff;background:#fdfefe;box-shadow:inset 0 0 0 2px #d8ebf7,0 4px 10px rgba(45,75,110,.08);overflow:hidden;display:flex;flex-direction:column}
   .phys-svg{width:100%;height:100%;display:block;flex:1 1 auto;min-height:0}
-  .phys-alert{position:absolute;left:10px;right:10px;bottom:8px;z-index:6;padding:6px 12px;border-radius:12px;font-size:clamp(13px,1.8vh,15px);font-weight:800;text-align:center;background:rgba(255,248,232,.95);border:2px solid #f0c26b;color:#8a4d12;pointer-events:none}
+  .phys-alert{position:absolute;left:10px;right:10px;bottom:8px;z-index:6;padding:5px 12px;border-radius:12px;font-size:clamp(12.5px,1.75vh,14.5px);font-weight:800;text-align:center;background:rgba(255,248,232,.95);border:2px solid #f0c26b;color:#8a4d12;pointer-events:none}
   .phys-alert.danger{background:rgba(255,232,232,.97);border-color:#ff5252;color:#b81d1d}
   .phys-alert.ok{background:rgba(232,252,235,.96);border-color:#52ba5b;color:#1e7830}
-  .phys-panel{min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:rgba(255,252,244,.95);border:2px solid #edd6aa;border-radius:18px;padding:10px 12px;overflow-y:auto;overflow-x:hidden}
-  .phys-ctrl-box{display:flex;flex-direction:column;gap:7px;flex:0 0 auto}
+  .phys-panel{min-height:0;display:flex;flex-direction:column;justify-content:flex-start;gap:9px;background:rgba(255,252,244,.95);border:2px solid #edd6aa;border-radius:18px;padding:9px 11px;overflow-y:auto;overflow-x:hidden}
+  .phys-ctrl-box{display:flex;flex-direction:column;gap:6px;flex:0 0 auto;background:#fff;border:2px solid #e9d9ba;border-radius:14px;padding:8px 10px}
   .phys-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
-  .phys-lbl{font-size:clamp(13px,1.8vh,15px);font-weight:800;color:#6c4a26}
-  .phys-val{font-size:clamp(13px,1.85vh,15px);font-weight:900;color:#d66618;background:#fff4df;padding:2px 9px;border-radius:999px}
+  .phys-lbl{font-size:clamp(13px,1.75vh,14.5px);font-weight:800;color:#6c4a26}
+  .phys-val{font-size:clamp(13px,1.8vh,15px);font-weight:900;color:#d66618;background:#fff4df;padding:2px 9px;border-radius:999px}
   .phys-range{width:100%;accent-color:#ff8c3a;cursor:pointer;height:24px;margin:0}
   .phys-btn-grid{display:flex;flex-wrap:wrap;gap:7px}
-  .pbtn{border:2px solid #e6cb99;border-radius:12px;background:#fffdf8;color:#593a1d;padding:7px 12px;font-family:inherit;font-size:clamp(13px,1.8vh,15.5px);font-weight:800;cursor:pointer;transition:all .15s;line-height:1.2}
+  .pbtn{border:2px solid #e6cb99;border-radius:12px;background:#fffdf8;color:#593a1d;padding:7px 12px;font-family:inherit;font-size:clamp(13px,1.75vh,15px);font-weight:800;cursor:pointer;transition:all .15s;line-height:1.2}
   .pbtn.on{background:#ff943b;border-color:#d46714;color:#fff;box-shadow:0 2px 0 #b8530b}
   .pbtn.blue.on{background:#46aae0;border-color:#267cab;color:#fff}
   .pbtn.green.on{background:#52ba5b;border-color:#328c3b;color:#fff}
@@ -201,11 +201,20 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   .pbtn.tested-cond{background:#e7faea;border-color:#52ba5b;color:#1e7a2f}
   .pbtn.tested-ins{background:#f2f4f8;border-color:#9aa7b8;color:#556275}
   .pbtn:disabled{opacity:.45;cursor:not-allowed}
-  .phys-quiz{border-top:2px dashed #ead2a5;padding-top:8px;display:flex;flex-direction:column;gap:7px;flex:0 0 auto}
-  .phys-quiz-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:clamp(12.5px,1.7vh,14.5px);font-weight:800;color:#8c541a}
+  /* #1065 问答同框卡片：将问题与答案紧邻放入同一视觉容器，消除隔断 */
+  .phys-qa-card{flex:0 0 auto;display:flex;flex-direction:column;gap:7px;background:linear-gradient(180deg,#fffef8 0%,#fff6e3 100%);border:2.5px solid #f0b95b;border-radius:15px;padding:9px 11px;box-shadow:0 3px 0 rgba(212,155,66,.22);transition:border-color .2s,background .2s,box-shadow .2s}
+  .phys-qa-card.unlocked{border-color:#4ab856;background:linear-gradient(180deg,#f5fff7 0%,#e9faed 100%);box-shadow:0 3px 0 rgba(62,163,74,.25),0 0 0 3px rgba(74,184,86,.16)}
+  .phys-qa-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:clamp(12px,1.6vh,13.5px);font-weight:800;color:#8c541a}
+  .phys-qa-tag{display:inline-flex;align-items:center;gap:4px;background:#fff2d6;border:1.5px solid #ebc37a;border-radius:999px;padding:2px 9px;color:#874c12}
+  .phys-qa-card.unlocked .phys-qa-tag{background:#dcf7e2;border-color:#5ec46c;color:#1b6e2c}
+  .phys-qa-lock{font-size:clamp(12px,1.6vh,13.5px);font-weight:800;color:#995c1c;white-space:nowrap}
+  .phys-qa-card.unlocked .phys-qa-lock{color:#1d7a31}
+  .phys-prompt{flex:0 0 auto;min-width:0;font-size:clamp(14.5px,2.05vh,17.5px);font-weight:800;color:#3d2815;line-height:1.36;background:transparent;border:0;padding:0}
+  .phys-quiz{border-top:1.5px dashed rgba(210,164,90,.55);padding-top:7px;display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+  .phys-qa-card.unlocked .phys-quiz{border-top-color:rgba(74,184,86,.45)}
   .phys-choices{display:grid;grid-template-columns:1fr;gap:7px}
-  .phys-choice{border:2px solid #e7cba0;border-radius:13px;background:#fff;color:#4a3423;padding:9px 12px;text-align:left;font-family:inherit;font-size:clamp(14px,1.95vh,17px);font-weight:800;cursor:pointer;box-shadow:0 3px 0 #e2c693;transition:all .15s;line-height:1.3}
-  .phys-choice:disabled{opacity:.46;cursor:not-allowed;box-shadow:none}
+  .phys-choice{border:2px solid #e7cba0;border-radius:13px;background:#fff;color:#4a3423;padding:8px 11px;text-align:left;font-family:inherit;font-size:clamp(14px,1.9vh,16.5px);font-weight:800;cursor:pointer;box-shadow:0 3px 0 #e2c693;transition:all .15s;line-height:1.3}
+  .phys-choice:disabled{opacity:.52;cursor:not-allowed;box-shadow:none}
   .phys-choice.ok{background:#e6faea;border-color:#4ab856;color:#1c752b;box-shadow:0 3px 0 #399644}
   .phys-choice.bad{background:#ffecec;border-color:#ff6b6b;color:#b82424}
   .phys-choice.hint-glow{border-color:#ff943b;box-shadow:0 0 0 3px rgba(255,148,59,.35)}
@@ -216,38 +225,47 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     body:not(.phys-mode) .lab-actions{flex-wrap:wrap;gap:5px}
     .lbtn{padding:4px 8px;font-size:12px;border-radius:12px;box-shadow:0 2px 0 #cc6016}
     body:not(.phys-mode) .lbtn{min-height:44px;padding:6px 10px;font-size:12.5px;border-radius:14px;box-shadow:0 3px 0 #cc6016}
-    .phys-root{padding:6px 7px;gap:6px}
-    .phys-top{flex-wrap:wrap;gap:4px}
-    .phys-prompt{flex:1 1 100%;font-size:clamp(14.5px,2.1vh,17px);padding:6px 10px;line-height:1.35;-webkit-line-clamp:3}
-    .phys-meta{width:100%;justify-content:flex-end}
+    .phys-root{padding:5px 7px;gap:5px}
+    .phys-top{gap:4px;justify-content:space-between}
+    .phys-top-title{font-size:11.5px;flex:0 1 auto}
+    .phys-meta{width:auto;justify-content:flex-end}
     .phys-chip{padding:2px 9px;font-size:12px}
-    .phys-body{grid-template-columns:1fr;grid-template-rows:minmax(200px,1.12fr) minmax(0,1fr);gap:6px}
-    .phys-alert{position:static;margin:0 6px 5px;padding:4px 8px;font-size:clamp(12px,1.65vh,14px);border-radius:9px;flex:0 0 auto}
-    .phys-panel{padding:7px 9px;gap:6px;justify-content:flex-start}
-    .phys-ctrl-box{gap:5px}
-    .phys-lbl{font-size:clamp(13px,1.75vh,15px)}
-    .pbtn{padding:6px 10px;font-size:clamp(13px,1.75vh,15px)}
-    .phys-quiz{padding-top:6px;gap:5px}
-    .phys-quiz-hd{font-size:clamp(12px,1.65vh,14px)}
-    .phys-choice{padding:7px 10px;font-size:clamp(13.5px,1.85vh,16px);line-height:1.28}
+    .phys-body{grid-template-columns:1fr;grid-template-rows:minmax(224px,auto) minmax(0,1fr);gap:6px}
+    .phys-stage{min-height:224px}
+    .phys-svg{min-height:186px}
+    .phys-alert{position:static;margin:0 6px 5px;padding:4px 8px;font-size:clamp(12px,1.6vh,13.5px);border-radius:9px;flex:0 0 auto}
+    .phys-panel{padding:6px 8px;gap:6px;justify-content:flex-start}
+    .phys-ctrl-box{padding:6px 8px;gap:5px;border-radius:12px}
+    .phys-lbl{font-size:clamp(12.5px,1.7vh,14.5px)}
+    .pbtn{padding:6px 10px;font-size:clamp(13px,1.7vh,14.5px)}
+    .phys-qa-card{padding:7px 9px;gap:5px;border-radius:13px}
+    .phys-qa-head{font-size:12px}
+    .phys-prompt{font-size:clamp(14.5px,2vh,16.5px);line-height:1.34}
+    .phys-quiz{padding-top:5px;gap:5px}
+    .phys-choice{padding:7px 10px;font-size:clamp(13.5px,1.85vh,15.5px);line-height:1.28}
     .phys-choices{gap:5px}
   }
   @media (max-width:440px){
     .lbtn{padding:4px 5px;font-size:11px}
     body:not(.phys-mode) .lbtn{min-height:44px;padding:7px 10px;font-size:12.5px}
-    .phys-body{grid-template-rows:minmax(188px,1.08fr) minmax(0,1fr)}
+    .phys-body{grid-template-rows:minmax(218px,auto) minmax(0,1fr)}
+    .phys-stage{min-height:218px}
+    .phys-svg{min-height:184px}
   }
   @media (max-width:440px) and (max-height:680px){
     body:not(.phys-mode) .lab-canvas-wrap{min-height:160px}
   }
   @media (max-width:440px) and (max-height:560px){
-    .phys-root{padding:5px 6px;gap:4px}
-    .phys-prompt{padding:4px 8px;font-size:14px;line-height:1.25}
+    .phys-root{padding:4px 6px;gap:4px}
     .phys-body{grid-template-rows:auto auto;align-content:start;gap:5px}
-    .phys-stage{min-height:0;height:auto;overflow:visible;padding-bottom:5px}
-    .phys-svg{flex:0 0 auto;height:104px;min-height:104px}
+    .phys-stage{min-height:0;height:auto;overflow:visible;padding-bottom:4px}
+    .phys-svg{flex:0 0 auto;height:106px;min-height:106px}
     .phys-alert{margin:0 6px}
-    .phys-panel{overflow:visible;padding:6px 8px;gap:5px}
+    .phys-panel{overflow:visible;padding:6px 7px;gap:5px}
+    .phys-ctrl-box{padding:5px 7px;gap:4px}
+    .phys-qa-card{padding:6px 8px;gap:4px}
+    .phys-prompt{font-size:14px;line-height:1.28}
+    .phys-choice{padding:6px 9px;font-size:13.5px;line-height:1.25}
   }
 </style>
 </head>
@@ -2865,21 +2883,23 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       wrap.innerHTML = "";
       var root = Kit.h("div", { class: "phys-root", testid: "phys-root" });
       var top = Kit.h("div", { class: "phys-top" });
-      var promptEl = Kit.h("div", { class: "phys-prompt", testid: "phys-prompt", text: r.prompt });
+      var topTitle = Kit.h("span", { class: "phys-top-title", text: "① 动手实验 → ② 问答选答案" });
       var roundChip = Kit.h("span", { class: "phys-chip", testid: "phys-round-chip", text: "实验 " + (rIdx + 1) + "/" + rounds.length });
       var statusChip = Kit.h("span", { class: "phys-chip", testid: "phys-status-chip", text: "动手实验中" });
-      top.append(promptEl, Kit.h("div", { class: "phys-meta" }, [roundChip, statusChip]));
+      top.append(topTitle, Kit.h("div", { class: "phys-meta" }, [roundChip, statusChip]));
 
       var body = Kit.h("div", { class: "phys-body" });
       var stage = Kit.h("div", { class: "phys-stage", testid: "phys-stage" });
       var alertEl = Kit.h("div", { class: "phys-alert", testid: "phys-alert", text: "调节器材变量观察物理现象，达标后解锁实验结论！" });
       var panel = Kit.h("div", { class: "phys-panel", testid: "phys-panel" });
       var ctrlBox = Kit.h("div", { class: "phys-ctrl-box", testid: "phys-controls" });
-      var quizBox = Kit.h("div", { class: "phys-quiz", testid: "phys-quiz" });
-      var quizHd = Kit.h("div", { class: "phys-quiz-hd" }, [
-        Kit.h("span", { text: "实验结论（先完成动手操作解锁）" }),
-        Kit.h("span", { testid: "phys-lock-state", text: "🔒 待实验" })
+      var qaCard = Kit.h("div", { class: "phys-qa-card", testid: "phys-qa-card" });
+      var qaHead = Kit.h("div", { class: "phys-qa-head" }, [
+        Kit.h("span", { class: "phys-qa-tag", text: "实验问答" }),
+        Kit.h("span", { class: "phys-qa-lock", testid: "phys-lock-state", text: "待实验 · 完成后作答" })
       ]);
+      var promptEl = Kit.h("div", { class: "phys-prompt", testid: "phys-prompt", text: r.prompt });
+      var quizBox = Kit.h("div", { class: "phys-quiz", testid: "phys-quiz" });
       var choicesWrap = Kit.h("div", { class: "phys-choices", testid: "phys-choices" });
       var choiceBtns = [];
       (r.choices || []).forEach(function (ch, ci) {
@@ -2921,8 +2941,9 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         choiceBtns.push(cb);
         choicesWrap.appendChild(cb);
       });
-      quizBox.append(quizHd, choicesWrap);
-      panel.append(ctrlBox, quizBox);
+      quizBox.append(choicesWrap);
+      qaCard.append(qaHead, promptEl, quizBox);
+      panel.append(ctrlBox, qaCard);
       body.append(stage, panel);
       root.append(top, body);
       wrap.append(root, Kit.h("div", { class: "lab-banner", id: "lab-banner" }));
@@ -2938,8 +2959,9 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           Kit.sfx.pop();
           statusChip.textContent = "已达实验目标";
           statusChip.className = "phys-chip ok";
-          var lockEl = quizBox.querySelector('[data-testid="phys-lock-state"]');
-          if (lockEl) lockEl.textContent = "🔓 请选结论";
+          qaCard.classList.add("unlocked");
+          var lockEl = qaCard.querySelector('[data-testid="phys-lock-state"]');
+          if (lockEl) lockEl.textContent = "已解锁 · 请选答案";
           choiceBtns.forEach(function (b) { b.disabled = false; });
           reportProgress({ round: rIdx + 1, subtype: r.subtype, unlocked: true });
         }

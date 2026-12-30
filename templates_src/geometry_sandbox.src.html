@@ -7,10 +7,16 @@
 <!--@kit-css-->
 <style>
   .geo-shell{width:100%;max-width:980px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,.7vh,7px);align-items:stretch;justify-content:center}
-  .geo-prompt{flex:0 0 auto;background:rgba(255,252,243,.96);border-radius:16px;padding:clamp(4px,.7vh,8px) clamp(10px,1.6vw,16px);
-    font-size:clamp(12.5px,1.95vh,17px);font-weight:800;line-height:1.32;color:#2f2419;text-align:center;
-    box-shadow:0 4px 0 rgba(126,95,56,.18);border:2px solid #dfcca5}
-  body[data-theme="night"] .geo-prompt{background:rgba(24,33,68,.92);color:#fff6de;border-color:rgba(255,226,148,.42)}
+  .geo-prompt{flex:0 0 auto;width:100%;background:transparent;border:0;border-radius:0;padding:0;
+    font-size:clamp(13.5px,1.95vh,17px);font-weight:800;line-height:1.34;color:#2f2419;text-align:center;box-shadow:none}
+  body[data-theme="night"] .geo-prompt{background:transparent;color:#fff6de;border-color:transparent}
+  .geo-split{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:clamp(5px,.8vh,8px)}
+  @media (min-width:760px) and (orientation:landscape){
+    .geo-split{display:grid;grid-template-columns:1.35fr 1fr;align-items:stretch;gap:10px}
+    .geo-answer-box{justify-content:center;text-align:left}
+    .geo-prompt{text-align:left}
+    .geo-lock-msg{text-align:left;width:100%}
+  }
 
   .geo-board{position:relative;flex:1 1 auto;min-height:130px;border-radius:20px;overflow-x:hidden;overflow-y:auto;
     border:3px solid #d7c29a;background:linear-gradient(180deg,#fcfaf1 0%,#f1e7d2 100%);
@@ -28,7 +34,7 @@
   .geo-step.active{background:#d45b3e;color:#fff;border-color:#a33a22}
   .geo-step.done{background:#2d8554;color:#fff;border-color:#1e623c}
 
-  .geo-arena{flex:1 1 auto;min-height:110px;background:rgba(255,255,255,.86);border:2px solid rgba(130,110,82,.26);border-radius:16px;
+  .geo-arena{flex:0 1 auto;min-height:110px;background:rgba(255,255,255,.86);border:2px solid rgba(130,110,82,.26);border-radius:16px;
     padding:clamp(5px,.75vh,9px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,.6vh,6px);min-width:0}
   body[data-theme="night"] .geo-arena{background:rgba(18,24,54,.68);border-color:rgba(255,226,148,.28)}
 
@@ -437,13 +443,14 @@
       choicesRow.appendChild(btn);
     });
 
+    ansBox.appendChild(promptBox);
     ansBox.appendChild(lockMsg);
     ansBox.appendChild(choicesRow);
     ansBox.appendChild(noteEl);
 
+    var split = Kit.h("div", { class: "geo-split" }, [arena, ansBox]);
     board.appendChild(steps);
-    board.appendChild(arena);
-    board.appendChild(ansBox);
+    board.appendChild(split);
 
     var bar = Kit.h("div", { class: "geo-bar" });
     var counter = Kit.h("span", {
@@ -481,7 +488,6 @@
     bar.appendChild(counter);
     bar.appendChild(actions);
 
-    main.appendChild(promptBox);
     main.appendChild(board);
     main.appendChild(bar);
     Kit.progress(roundIdx, cfg.rounds.length);

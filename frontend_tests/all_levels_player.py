@@ -17,6 +17,7 @@ import asyncio
 import json
 import os
 import sqlite3
+import threading
 import time
 from typing import Any, Callable, Awaitable
 
@@ -1182,16 +1183,30 @@ def run_group_all_levels(
     assert entries, f"分组 {group_name!r} 无任何必测关卡"
     env_workers = int(os.environ.get("KIDS_ALL_LEVELS_WORKERS") or "0")
     eff_concurrency = env_workers if env_workers > 0 else concurrency
-    report = asyncio.run(
-        _run_group_async(
-            server["base_url"],
-            server.get("db_path"),
-            group_name,
-            entries,
-            concurrency=eff_concurrency,
-            shots_dir=shots_dir,
-        )
-    )
+    # 独立子线程跑全新的 asyncio event loop，彻底隔离同进程内 sync_playwright 占用的主线程事件循环
+    box: dict[str, Any] = {}
+
+    def _runner() -> None:
+        try:
+            box["report"] = asyncio.run(
+                _run_group_async(
+                    server["base_url"],
+                    server.get("db_path"),
+                    group_name,
+                    entries,
+                    concurrency=eff_concurrency,
+                    shots_dir=shots_dir,
+                )
+            )
+        except BaseException as exc:  # noqa: BLE001
+            box["exc"] = exc
+
+    t = threading.Thread(target=_runner, name=f"g1069-{group_name}", daemon=True)
+    t.start()
+    t.join()
+    if "exc" in box:
+        raise box["exc"]
+    report = box["report"]
     if report["failures"]:
         summary_lines = [
             f"分组 {group_name} 有 {len(report['failures'])}/{report['total']} 关未通过真实点击/拖拽通关："

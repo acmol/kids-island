@@ -39,7 +39,7 @@ SCHEMAS_DIR = ROOT / "templates" / "schemas"
 KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic",
     "life_math_studio", "pinyin_magic", "english_phonics_lab", "english_reader", "poetry_garden",
     "sentence_builder", "idiom_vocab_arena", "word_problem_atelier", "math_lab_g35", "geometry_sandbox", "data_chart_lab", "reading_detective",
-    "science_lab", "ai_theater", "story_theater", "block_maze", "classify_lab")
+    "science_lab", "ai_theater", "ai_roleplay_world", "story_theater", "block_maze", "classify_lab")
 
 
 class ValidationFailure(ValueError):
@@ -230,6 +230,24 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
                 cnxt = ch.get("next")
                 if cnxt and cnxt not in scene_ids:
                     errors.append(f"{lesson_id} scene#{idx} choice#{cidx}: next={cnxt!r} not found")
+
+    elif template == "ai_roleplay_world":
+        persona = args.get("persona") or {}
+        if not str(persona.get("greeting_speak") or "").strip():
+            errors.append(f"{lesson_id}: persona.greeting_speak must be non-empty for voice-first kids mode")
+        for idx, g in enumerate(args.get("goals", []), 1):
+            if not str(g.get("speak") or "").strip():
+                errors.append(f"{lesson_id} goal#{idx}: speak must be non-empty")
+        for idx, qr in enumerate(args.get("quick_replies", []), 1):
+            if not str(qr.get("speak") or "").strip():
+                errors.append(f"{lesson_id} quick_reply#{idx}: speak must be non-empty")
+        for idx, ll in enumerate(args.get("lifelines", []), 1):
+            if not str(ll.get("speak") or "").strip():
+                errors.append(f"{lesson_id} lifeline#{idx}: speak must be non-empty")
+        bc = args.get("bill_challenge")
+        if isinstance(bc, dict) and bc.get("enabled"):
+            if bc.get("mode") == "change" and bc.get("customer_paid", 0) < bc.get("target_amount", 0):
+                errors.append(f"{lesson_id}: bill_challenge customer_paid < target_amount")
 
     elif template == "block_maze":
         for idx, raw_lv in enumerate(args.get("levels", []), 1):

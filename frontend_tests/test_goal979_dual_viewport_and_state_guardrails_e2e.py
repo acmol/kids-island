@@ -63,8 +63,9 @@ BUTTON_CLIP_TOLERANCE_PX = 2
 MAX_OVERLAP_AREA_PX2 = 1
 MIN_HOTZONE_PX = 43.5
 
-# 覆盖全仓全部 14 个调用 mountCue 的课程模板（含 science_lab 非 phys 刷牙课与 phys 物理课，共 15 个双视口场景）
+# 覆盖全仓全部 15 个调用 mountCue 的课程模板（含 science_lab 非 phys 刷牙课与 phys 物理课，共 16 个双视口场景）
 COLLISION_MATRIX_LESSONS = [
+    ("ai_roleplay_world", "island", "rp-london-bakery", "ai_roleplay_world"),
     ("science_lab_brush", "age-4-5", "w01-science-lab", "science_lab"),
     ("science_lab_phys", "island", "phys-g3-thermal-05", "science_lab"),
     ("ai_theater", "age-4-5", "w03-story-ai", "ai_theater"),
@@ -500,9 +501,9 @@ def _unlock_parent(page) -> None:
 
 
 def test_goal979_mount_cue_template_coverage_guard_and_mutation(tmp_path: Path):
-    """目标 #980 守卫：全仓全部 14 个 mountCue 模板必须 100% 纳入碰撞矩阵，漏配或新增未覆模板必红灯拦截。"""
+    """目标 #980 守卫：全仓全部 15 个 mountCue 模板必须 100% 纳入碰撞矩阵，漏配或新增未覆模板必红灯拦截。"""
     actual = assert_collision_matrix_covers_all_mount_cue_templates(REPO_ROOT, COLLISION_MATRIX_LESSONS)
-    assert len(actual) == 14, f"预期仓库含 14 个 mountCue 模板，实际扫描到 {len(actual)} 个：{actual}"
+    assert len(actual) == 15, f"预期仓库含 15 个 mountCue 模板，实际扫描到 {len(actual)} 个：{actual}"
 
     # 反向变异 1：从矩阵中移除任一模板（pinyin_magic），守卫必须立即报错并指出缺失模板名
     trimmed_matrix = [row for row in COLLISION_MATRIX_LESSONS if row[3] != "pinyin_magic"]

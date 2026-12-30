@@ -1,0 +1,758 @@
+{
+  "weeks": [
+    {
+      "week": 131,
+      "stage": "S2",
+      "title": "跨时空情境对话屋 · AI 角色扮演剧场",
+      "summary": "和 AI 扮演的面包师、星际顾客、诗仙李白、恐龙博士实时对话互动，全语音播报加点读救生圈，不识字也能开口畅玩。",
+      "lessons": [
+        {
+          "id": "rp-london-bakery",
+          "title": "伦敦魔法面包店（英语点单）",
+          "domain": "english",
+          "kind": "template",
+          "template": "ai_roleplay_world",
+          "subtitle": "欢迎来到伦敦魔法面包店！听一听面包师佩佩的话，点大图标或开口用英语点香甜面包和热牛奶吧！",
+          "args": {
+            "scenario": "bakery",
+            "title": "伦敦魔法面包店",
+            "theme": "meadow",
+            "language_mode": "bilingual_en",
+            "primary_lang": "zh-CN",
+            "age_range": "4-7",
+            "helper_label": "中文提示",
+            "currency_unit": "金币",
+            "persona": {
+              "name": "面包师佩佩",
+              "role": "伦敦魔法面包店店主",
+              "avatar": "baker",
+              "mood": "happy",
+              "style": "热情风趣、中英双语鼓励、温柔示范地道点单句",
+              "greeting": "Hello! Welcome to London Magic Bakery!",
+              "greeting_sub": "你好呀！欢迎来到伦敦魔法面包店，想吃什么大声说或点大图标吧！",
+              "greeting_speak": "Hello! Welcome to London Magic Bakery! 欢迎来到伦敦魔法面包店！我是面包师佩佩，点大图标或直接说想吃可颂还是热牛奶吧！"
+            },
+            "intro": "和佩佩用英语点单：点一份可颂、一杯热牛奶，看看魔法小票再说谢谢！",
+            "intro_speak": "Hello! Welcome to London Magic Bakery! 欢迎来到伦敦魔法面包店！我是面包师佩佩。今天的小任务是：先点一个香香的可颂，再点一杯热牛奶，最后看看账单说声谢谢！所有卡片点一下都会读给你听哦！",
+            "goals": [
+              {
+                "id": "g-order-1",
+                "label": "点一份香甜可颂",
+                "speak": "第一步任务：点大图标或大声说 One croissant, please，点一个香甜可颂吧！"
+              },
+              {
+                "id": "g-order-2",
+                "label": "加一杯热牛奶或蛋糕",
+                "speak": "第二步任务：再挑一杯热牛奶 Warm milk 或草莓蛋糕 Strawberry cake 吧！"
+              },
+              {
+                "id": "g-thanks",
+                "label": "看账单并礼貌说谢谢",
+                "speak": "最后一步任务：听听魔法小票账单，点谢谢卡或大声说 Thank you，就能领星星啦！"
+              }
+            ],
+            "menu_items": [
+              {
+                "id": "croissant",
+                "name": "香甜可颂",
+                "en": "Croissant",
+                "sub": "3 金币 · 点读英文",
+                "icon": "croissant",
+                "price": 3,
+                "speak": "Croissant! One croissant, please!",
+                "speak_lang": "en-US",
+                "npc_reply": "Ding-dong! Here is your warm Croissant!",
+                "npc_reply_sub": "叮咚！刚出炉的香甜可颂端上你的托盘啦！"
+              },
+              {
+                "id": "milk",
+                "name": "热牛奶",
+                "en": "Warm Milk",
+                "sub": "2 金币 · 点读英文",
+                "icon": "milk",
+                "price": 2,
+                "speak": "Warm milk! Warm milk, please!",
+                "speak_lang": "en-US",
+                "npc_reply": "Yummy! One cup of Warm Milk for you!",
+                "npc_reply_sub": "咕嘟咕嘟，暖乎乎的热牛奶端上来啦！"
+              },
+              {
+                "id": "cake",
+                "name": "草莓蛋糕",
+                "en": "Strawberry Cake",
+                "sub": "4 金币 · 点读英文",
+                "icon": "cake",
+                "price": 4,
+                "speak": "Strawberry cake! Strawberry cake, please!",
+                "speak_lang": "en-US",
+                "npc_reply": "Wonderful! A sweet Strawberry Cake!",
+                "npc_reply_sub": "哇！甜甜的草莓魔法蛋糕来咯！"
+              },
+              {
+                "id": "donut",
+                "name": "彩虹甜甜圈",
+                "en": "Rainbow Donut",
+                "sub": "3 金币 · 点读英文",
+                "icon": "donut",
+                "price": 3,
+                "speak": "Rainbow donut! One donut, please!",
+                "speak_lang": "en-US",
+                "npc_reply": "Sparkle! One Rainbow Donut on your tray!",
+                "npc_reply_sub": "闪闪发光的彩虹甜甜圈摆好啦！"
+              }
+            ],
+            "quick_replies": [
+              {
+                "id": "qr-croissant",
+                "label": "One croissant, please!",
+                "sub": "我要一个可颂",
+                "icon": "croissant",
+                "speak": "One croissant, please!",
+                "speak_lang": "en-US",
+                "action": "serve:croissant",
+                "target_id": "croissant",
+                "npc_reply": "Ding-dong! Here is a golden Croissant!",
+                "npc_reply_sub": "真有礼貌！金黄香脆的可颂端上托盘啦！还想喝点什么呢？",
+                "npc_speak": "Great job! Here is your golden croissant! 可颂端上托盘啦，再点一杯热牛奶或草莓蛋糕吧！",
+                "npc_lang": "zh-CN",
+                "keywords": ["croissant", "可颂", "牛角包", "面包"]
+              },
+              {
+                "id": "qr-milk",
+                "label": "Warm milk, please!",
+                "sub": "我要一杯热牛奶",
+                "icon": "milk",
+                "speak": "Warm milk, please!",
+                "speak_lang": "en-US",
+                "action": "serve:milk",
+                "target_id": "milk",
+                "npc_reply": "Coming right up! Warm Milk and your magic bill!",
+                "npc_reply_sub": "暖暖的热牛奶来啦！快看看魔法小票一共几金币，再说声谢谢吧！",
+                "npc_speak": "Warm milk is ready! 热牛奶也端上来啦，魔法小票账单出来咯，大声说 Thank you 吧！",
+                "npc_lang": "zh-CN",
+                "keywords": ["milk", "牛奶", "热牛奶", "可可"]
+              },
+              {
+                "id": "qr-cake",
+                "label": "Strawberry cake, please!",
+                "sub": "我要草莓蛋糕",
+                "icon": "cake",
+                "speak": "Strawberry cake, please!",
+                "speak_lang": "en-US",
+                "action": "serve:cake",
+                "target_id": "cake",
+                "npc_reply": "Sweet choice! Strawberry Cake is on your tray!",
+                "npc_reply_sub": "甜甜的草莓蛋糕端上来啦！魔法账单也准备好啦！",
+                "npc_speak": "Yummy strawberry cake! 草莓蛋糕端上托盘啦，最后对佩佩说 Thank you 吧！",
+                "npc_lang": "zh-CN",
+                "keywords": ["cake", "蛋糕", "草莓蛋糕"]
+              },
+              {
+                "id": "qr-thanks",
+                "label": "Thank you! Yummy!",
+                "sub": "谢谢你！好好吃！",
+                "icon": "heart",
+                "speak": "Thank you! Yummy!",
+                "speak_lang": "en-US",
+                "action": "checkout",
+                "npc_reply": "You are welcome! What a polite little star!",
+                "npc_reply_sub": "不客气呀！你是最会用英语礼貌点单的小小魔法顾客！",
+                "npc_speak": "You are welcome! 太棒啦！你完成了一整套伦敦面包店英语点单！",
+                "npc_lang": "zh-CN",
+                "keywords": ["thank", "thanks", "谢谢", "好吃", "yummy", "结账"]
+              }
+            ],
+            "lifelines": [
+              {
+                "id": "ll-hello",
+                "text": "Hello! One croissant, please!",
+                "sub": "你好！请给我一个可颂！",
+                "icon": "croissant",
+                "speak": "Hello! One croissant, please!",
+                "speak_lang": "en-US",
+                "apply_reply_id": "qr-croissant"
+              },
+              {
+                "id": "ll-milk",
+                "text": "Warm milk, please!",
+                "sub": "请给我一杯热牛奶！",
+                "icon": "milk",
+                "speak": "Warm milk, please!",
+                "speak_lang": "en-US",
+                "apply_reply_id": "qr-milk"
+              },
+              {
+                "id": "ll-cake",
+                "text": "Strawberry cake, please!",
+                "sub": "请给我一块草莓蛋糕！",
+                "icon": "cake",
+                "speak": "Strawberry cake, please!",
+                "speak_lang": "en-US",
+                "apply_reply_id": "qr-cake"
+              },
+              {
+                "id": "ll-thanks",
+                "text": "Thank you! Yummy!",
+                "sub": "谢谢你！好好吃！",
+                "icon": "heart",
+                "speak": "Thank you! Yummy!",
+                "speak_lang": "en-US",
+                "apply_reply_id": "qr-thanks"
+              }
+            ],
+            "complete_say": "Awesome! 你太棒啦！学会了用英语礼貌点可颂、热牛奶和说谢谢，伦敦魔法面包店送你闪亮大星星！"
+          },
+          "meta": {
+            "category": "english",
+            "secondary_categories": ["language", "ai_literacy"],
+            "knowledge_points": [
+              "english.daily_themes_intro",
+              "english.basic_concrete_words",
+              "language.polite_greeting"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-7",
+            "stage_codes": ["preschool_4_5", "preschool_5_6", "grade1_up"],
+            "tags": ["英语点单", "角色扮演", "全语音", "AI对话屋"],
+            "learning_goals": [
+              "听懂英语面包店日常问候并跟读点单短句",
+              "结合图标与语音完成礼貌英语点单与致谢"
+            ]
+          }
+        },
+        {
+          "id": "rp-star-market",
+          "title": "星际小老板的杂货铺（算账找零）",
+          "domain": "math",
+          "kind": "template",
+          "template": "ai_roleplay_world",
+          "subtitle": "你来当星际杂货铺小老板！听听外星顾客嘟嘟要买什么，摆商品、听总价，点闪亮金币找零吧！",
+          "args": {
+            "scenario": "market",
+            "title": "星际小老板杂货铺",
+            "theme": "ocean",
+            "language_mode": "zh",
+            "primary_lang": "zh-CN",
+            "age_range": "5-8",
+            "helper_label": "算账提示",
+            "currency_unit": "星币",
+            "persona": {
+              "name": "顾客嘟嘟星人",
+              "role": "爱买零食的外星小伙伴",
+              "avatar": "alien",
+              "mood": "excited",
+              "style": "软萌好奇、会报出想买的商品和递出的星币、耐心等小老板找零",
+              "greeting": "嘀嘟嘀嘟！小老板，我要买星光苹果和月亮果汁！",
+              "greeting_sub": "苹果 2 星币 + 果汁 3 星币 = 一共 5 星币；我给你 10 星币，请找我 5 星币哦！",
+              "greeting_speak": "嘀嘟嘀嘟！小老板你好呀！我想买一个两星币的星光苹果，再来一瓶三星币的月亮果汁！先点货架把它们摆上柜台吧！"
+            },
+            "intro": "先帮嘟嘟摆好星光苹果和月亮果汁，再听账单并用金币找零 5 星币！",
+            "intro_speak": "欢迎来到星际小老板杂货铺！外星朋友嘟嘟来买东西啦。第一步把两星币的星光苹果摆上柜台，第二步把三星币的月亮果汁摆上柜台，第三步嘟嘟付了十星币，请你点金币找给它五星币！",
+            "goals": [
+              {
+                "id": "g-item-1",
+                "label": "摆上星光苹果（2星币）",
+                "speak": "第一步任务：点货架上的星光苹果，把它放进嘟嘟的购物托盘，星光苹果两星币！"
+              },
+              {
+                "id": "g-item-2",
+                "label": "摆上月亮果汁（3星币）",
+                "speak": "第二步任务：再点月亮果汁放进托盘！两星币加三星币，一共是五星币哦！"
+              },
+              {
+                "id": "g-change",
+                "label": "收10星币，找零5星币",
+                "speak": "第三步任务：嘟嘟递给你十星币，商品一共五星币，十减五等于五，点下面大金币凑出五星币找零吧！"
+              }
+            ],
+            "menu_items": [
+              {
+                "id": "star_apple",
+                "name": "星光苹果",
+                "sub": "2 星币 · 点我摆货",
+                "icon": "apple",
+                "price": 2,
+                "speak": "星光苹果，两星币！",
+                "speak_lang": "zh-CN",
+                "npc_reply": "哇，亮晶晶的星光苹果！2 星币对不对？",
+                "npc_reply_sub": "2 星币记在账单上啦，我还想来一瓶月亮果汁！"
+              },
+              {
+                "id": "moon_juice",
+                "name": "月亮果汁",
+                "sub": "3 星币 · 点我摆货",
+                "icon": "juice",
+                "price": 3,
+                "speak": "月亮果汁，三星币！",
+                "speak_lang": "zh-CN",
+                "npc_reply": "太棒啦！2 加 3 一共 5 星币，我付你 10 星币，快找我 5 星币吧！",
+                "npc_reply_sub": "10 - 5 = 5 星币，点下面闪亮金币凑出 5 星币就能结账！"
+              },
+              {
+                "id": "cheese_cookie",
+                "name": "奶酪饼干",
+                "sub": "1 星币 · 点我摆货",
+                "icon": "cookie",
+                "price": 1,
+                "speak": "奶酪饼干，一星币！",
+                "speak_lang": "zh-CN",
+                "npc_reply": "香脆的一星币奶酪饼干！",
+                "npc_reply_sub": "也摆进托盘里啦！"
+              },
+              {
+                "id": "rocket_toy",
+                "name": "迷你火箭",
+                "sub": "5 星币 · 点我摆货",
+                "icon": "rocket",
+                "price": 5,
+                "speak": "迷你火箭，五星币！",
+                "speak_lang": "zh-CN",
+                "npc_reply": "酷炫的五星币迷你火箭！",
+                "npc_reply_sub": "放进星际购物托盘啦！"
+              }
+            ],
+            "bill_challenge": {
+              "enabled": true,
+              "mode": "change",
+              "customer_paid": 10,
+              "target_amount": 5,
+              "coins": [1, 2, 5],
+              "prompt": "收 10 星币，商品 5 星币 → 点金币凑出 5 星币找零",
+              "speak": "嘟嘟给了十星币，商品一共五星币，请点下面金币凑出五星币找给嘟嘟！"
+            },
+            "quick_replies": [
+              {
+                "id": "qr-apple",
+                "label": "给你星光苹果（2星币）",
+                "sub": "摆上 2 星币苹果",
+                "icon": "apple",
+                "speak": "星光苹果两星币，给你摆好啦！",
+                "speak_lang": "zh-CN",
+                "action": "serve:star_apple",
+                "target_id": "star_apple",
+                "npc_reply": "耶！苹果 2 星币！我还想要一瓶月亮果汁！",
+                "npc_reply_sub": "再点月亮果汁放进托盘吧！",
+                "npc_speak": "耶！星光苹果两星币摆好啦！小老板，我还要一瓶三星币的月亮果汁！",
+                "npc_lang": "zh-CN",
+                "keywords": ["苹果", "星光苹果", "两块", "2"]
+              },
+              {
+                "id": "qr-juice",
+                "label": "月亮果汁来啦（共5星币）",
+                "sub": "2 + 3 = 5 星币",
+                "icon": "juice",
+                "speak": "月亮果汁三星币，一共五星币！",
+                "speak_lang": "zh-CN",
+                "action": "serve:moon_juice",
+                "target_id": "moon_juice",
+                "npc_reply": "一共 5 星币！我给你 10 星币，请找我 5 星币哦！",
+                "npc_reply_sub": "点右侧的金币凑出 5 星币，或者点下面的找零按钮！",
+                "npc_speak": "太聪明啦！两星币加三星币一共五星币！我给你十星币，快点金币找我五星币吧！",
+                "npc_lang": "zh-CN",
+                "keywords": ["果汁", "月亮果汁", "一共五", "5星币"]
+              },
+              {
+                "id": "qr-change",
+                "label": "找你 5 星币，欢迎再来！",
+                "sub": "10 - 5 = 5 星币",
+                "icon": "coin",
+                "speak": "十减五等于五，找你五星币，欢迎下次再来！",
+                "speak_lang": "zh-CN",
+                "action": "give_change:5",
+                "npc_reply": "嘀嘟嘀嘟！找零分毫不差，你是最棒的星际小老板！",
+                "npc_reply_sub": "10 星币减 5 星币刚好找 5 星币，收银大成功！",
+                "npc_speak": "嘀嘟嘀嘟！找零刚刚好五星币，你算得太准啦，是最棒的星际小老板！",
+                "npc_lang": "zh-CN",
+                "keywords": ["找零", "找你", "五块", "5", "结账"]
+              }
+            ],
+            "lifelines": [
+              {
+                "id": "ll-sum",
+                "text": "2 加 3 一共 5 星币！",
+                "sub": "苹果 2 + 果汁 3 = 5",
+                "icon": "apple",
+                "speak": "苹果两星币，果汁三星币，二加三一共是五星币！",
+                "speak_lang": "zh-CN",
+                "apply_reply_id": "qr-juice"
+              },
+              {
+                "id": "ll-change",
+                "text": "10 减 5，找你 5 星币！",
+                "sub": "点一枚 5 星币金币，或 2+2+1",
+                "icon": "coin",
+                "speak": "嘟嘟付了十星币，东西五星币，十减五等于五，找零五星币！",
+                "speak_lang": "zh-CN",
+                "apply_reply_id": "qr-change"
+              },
+              {
+                "id": "ll-welcome",
+                "text": "欢迎光临星际杂货铺！",
+                "sub": "热情招呼外星小顾客",
+                "icon": "rocket",
+                "speak": "欢迎光临星际杂货铺，请随便挑选！",
+                "speak_lang": "zh-CN",
+                "apply_reply_id": "qr-apple"
+              }
+            ],
+            "complete_say": "叮咚！收银大成功！你帮嘟嘟算清了总价还准确找零五星币，荣获金牌星际小老板大星星！"
+          },
+          "meta": {
+            "category": "math",
+            "secondary_categories": ["language", "ai_literacy"],
+            "knowledge_points": [
+              "math.money_rmb",
+              "language.oral_math_expression"
+            ],
+            "difficulty": "L1",
+            "age_range": "5-8",
+            "stage_codes": ["preschool_5_6", "grade1_down", "grade2_up"],
+            "tags": ["算账找零", "小老板", "全语音", "AI对话屋"],
+            "learning_goals": [
+              "看懂商品标价并口算两种物品总价",
+              "使用 1/2/5 币值组合完成 10 以内找零"
+            ]
+          }
+        },
+        {
+          "id": "rp-tang-libai",
+          "title": "穿越唐朝：和李白对诗聊天",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "ai_roleplay_world",
+          "subtitle": "穿越时光门来到盛唐长安！听诗仙李白吟诵古诗，开口或点大图标接下句，收集发光唐朝文物明信片吧！",
+          "args": {
+            "scenario": "tang",
+            "title": "穿越唐朝·对话李白",
+            "theme": "night",
+            "language_mode": "zh",
+            "primary_lang": "zh-CN",
+            "age_range": "5-9",
+            "helper_label": "拼音注音",
+            "currency_unit": "明信片",
+            "persona": {
+              "name": "诗仙李白",
+              "role": "大唐长安浪漫大诗人",
+              "avatar": "libai",
+              "mood": "happy",
+              "style": "潇洒温和、爱用浅显童语讲唐诗画面、和小朋友玩对诗接龙",
+              "greeting": "哈哈，未来小友来长安啦！床前明月光，下一句是什么呀？",
+              "greeting_sub": "chuáng qián míng yuè guāng → 听声音或点大图标接下句！",
+              "greeting_speak": "哈哈，欢迎未来的小朋友穿越到盛唐长安！我是爱看月亮的诗人李白。我念上句你来接：床前明月光，下一句是什么呀？"
+            },
+            "intro": "听李白念《静夜思》上句，接出下句并点亮 3 张发光唐朝文物明信片！",
+            "intro_speak": "时光门打开啦，我们来到一千多年前的唐朝长安！诗仙李白正在月光下等你对诗呢。听好上句：床前明月光，点下面大图标或直接大声接出下句吧！",
+            "goals": [
+              {
+                "id": "g-poem-1",
+                "label": "接诗：疑是地上霜",
+                "speak": "第一关对诗：李白说床前明月光，请你接出下一句，疑是地上霜！"
+              },
+              {
+                "id": "g-poem-2",
+                "label": "接诗：低头思故乡",
+                "speak": "第二关对诗：举头望明月，请你接出下一句，低头思故乡！"
+              },
+              {
+                "id": "g-artifact",
+                "label": "赏长安花灯收明信片",
+                "speak": "第三关寻宝：点亮发光的长安花灯或玉笛文物卡，听听李白讲唐朝故事吧！"
+              }
+            ],
+            "artifacts": [
+              {
+                "id": "moon_scroll",
+                "title": "明月诗卷",
+                "badge": "静夜思",
+                "sub": "yí shì dì shàng shuāng",
+                "icon": "scroll",
+                "fact": "白白的月光照在床前，亮得像秋天的白霜一样！",
+                "speak": "明月诗卷！床前明月光，疑是地上霜。白白的月光照在地板上，亮晶晶得好像铺了一层白霜！"
+              },
+              {
+                "id": "lantern",
+                "title": "长安红花灯",
+                "badge": "上元灯会",
+                "sub": "cháng ān huā dēng",
+                "icon": "lantern",
+                "fact": "唐朝元宵节整条街都挂满红花灯，晚上亮得像白天一样热闹！",
+                "speak": "长安红花灯！在唐朝过元宵节时，大街小巷都挂满五彩花灯，小朋友提着小兔灯逛灯会可开心啦！"
+              },
+              {
+                "id": "jade_flute",
+                "title": "春风玉笛",
+                "badge": "唐朝乐器",
+                "sub": "chūn fēng yù dí",
+                "icon": "flute",
+                "fact": "玉笛吹出清脆悠扬的曲子，李白听见笛声就想起远方的家乡！",
+                "speak": "春风玉笛！玉笛是唐朝非常受欢迎的吹奏乐器，声音清清脆脆，随春风飘遍长安城！"
+              }
+            ],
+            "quick_replies": [
+              {
+                "id": "qr-frost",
+                "label": "疑是地上霜！",
+                "sub": "yí shì dì shàng shuāng",
+                "icon": "scroll",
+                "speak": "疑是地上霜！",
+                "speak_lang": "zh-CN",
+                "action": "artifact:moon_scroll",
+                "target_id": "moon_scroll",
+                "npc_reply": "妙极了！送你《明月诗卷》！再来：举头望明月，下句呢？",
+                "npc_reply_sub": "jǔ tóu wàng míng yuè → 抬起头看圆圆月亮，低头想什么呀？",
+                "npc_speak": "妙极了！你接对了，疑是地上霜！送你一张明月诗卷明信片！再来一句：举头望明月，下一句是什么呀？",
+                "npc_lang": "zh-CN",
+                "keywords": ["地上霜", "疑是", "霜"]
+              },
+              {
+                "id": "qr-home",
+                "label": "低头思故乡！",
+                "sub": "dī tóu sī gù xiāng",
+                "icon": "flute",
+                "speak": "低头思故乡！",
+                "speak_lang": "zh-CN",
+                "action": "artifact:jade_flute",
+                "target_id": "jade_flute",
+                "npc_reply": "哈哈，小诗人出口成章！这支春风玉笛卡片送给你！",
+                "npc_reply_sub": "再点点长安红花灯，听李白讲盛唐灯会吧！",
+                "npc_speak": "哈哈，真是小诗人！举头望明月，低头思故乡！再送你一张春风玉笛明信片，快去看看长安红花灯吧！",
+                "npc_lang": "zh-CN",
+                "keywords": ["思故乡", "低头", "故乡"]
+              },
+              {
+                "id": "qr-lantern",
+                "label": "长安花灯真漂亮！",
+                "sub": "cháng ān huā dēng",
+                "icon": "lantern",
+                "speak": "李白爷爷，长安的红花灯真漂亮呀！",
+                "speak_lang": "zh-CN",
+                "action": "artifact:lantern",
+                "target_id": "lantern",
+                "npc_reply": "长安花灯照夜明！三张盛唐明信片集齐啦，真棒！",
+                "npc_reply_sub": "你集齐了唐朝三宝，荣获诗仙小友称号！",
+                "npc_speak": "哈哈哈！长安花灯夜里亮得像星星掉在人间！你已经集齐三张唐朝明信片，太厉害啦！",
+                "npc_lang": "zh-CN",
+                "keywords": ["花灯", "灯笼", "长安", "漂亮"]
+              }
+            ],
+            "lifelines": [
+              {
+                "id": "ll-frost",
+                "text": "疑是地上霜",
+                "sub": "yí shì dì shàng shuāng（像白霜）",
+                "icon": "scroll",
+                "speak": "疑是地上霜！",
+                "speak_lang": "zh-CN",
+                "apply_reply_id": "qr-frost"
+              },
+              {
+                "id": "ll-home",
+                "text": "低头思故乡",
+                "sub": "dī tóu sī gù xiāng（想念家乡）",
+                "icon": "flute",
+                "speak": "低头思故乡！",
+                "speak_lang": "zh-CN",
+                "apply_reply_id": "qr-home"
+              },
+              {
+                "id": "ll-lantern",
+                "text": "长安花灯真漂亮！",
+                "sub": "和李白聊聊唐朝元宵花灯",
+                "icon": "lantern",
+                "speak": "李白爷爷，长安的花灯真漂亮！",
+                "speak_lang": "zh-CN",
+                "apply_reply_id": "qr-lantern"
+              }
+            ],
+            "complete_say": "太棒啦！你穿越唐朝和李白对完了整首静夜思，还集齐了三张盛唐文物明信片，大星星送给小小诗人！"
+          },
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": ["language", "ai_literacy"],
+            "knowledge_points": [
+              "literacy.poetry_idioms_g12",
+              "language.rhyme_short_sentences"
+            ],
+            "difficulty": "L1",
+            "age_range": "5-9",
+            "stage_codes": ["preschool_5_6", "grade1_down", "grade2_up"],
+            "tags": ["唐诗对诗", "李白", "全语音", "AI对话屋"],
+            "learning_goals": [
+              "听懂并接诵经典五言唐诗《静夜思》",
+              "了解唐朝明月诗卷、玉笛与长安花灯文化"
+            ]
+          }
+        },
+        {
+          "id": "rp-dino-camp",
+          "title": "白垩纪连线：恐龙探险营地",
+          "domain": "science",
+          "kind": "template",
+          "template": "ai_roleplay_world",
+          "subtitle": "滴滴！白垩纪时空对讲机接通啦！和恐龙博士小凯一起观察化石、大声提问，收集 3 张发光恐龙明信片吧！",
+          "args": {
+            "scenario": "dino",
+            "title": "白垩纪恐龙探险营地",
+            "theme": "forest",
+            "language_mode": "zh",
+            "primary_lang": "zh-CN",
+            "age_range": "4-8",
+            "helper_label": "科普小贴士",
+            "currency_unit": "化石卡",
+            "persona": {
+              "name": "恐龙博士小凯",
+              "role": "白垩纪时空营地探险博士",
+              "avatar": "dino_doc",
+              "mood": "excited",
+              "style": "元气满满、擅长用形象比喻给小朋友讲恐龙科普",
+              "greeting": "滋滋——信号接通啦！小探险家，营地外面走过好多恐龙，你想先问哪一只？",
+              "greeting_sub": "点大图标问霸王龙牙齿、三角龙大角，还是恐龙蛋窝？",
+              "greeting_speak": "滋滋，时空信号接通啦！小探险家你好，我是白垩纪营地的恐龙博士小凯！这里有霸王龙大牙齿、三角龙三只角和神奇的恐龙蛋窝，点下面大图标或直接开口问我吧！"
+            },
+            "intro": "向恐龙博士提问，依次解锁霸王龙牙齿、三角龙盾牌和恐龙蛋窝 3 张发光化石卡！",
+            "intro_speak": "滴滴！白垩纪恐龙探险营地连线成功！小探险家，今天我们要和恐龙博士小凯一起收集三张发光恐龙化石卡。点下面的大图标提问，或者直接开口问恐龙的秘密吧！",
+            "goals": [
+              {
+                "id": "g-trex",
+                "label": "探索霸王龙的大牙齿",
+                "speak": "第一个探险任务：问问恐龙博士，霸王龙的牙齿为什么这么大呀？"
+              },
+              {
+                "id": "g-tri",
+                "label": "认识三角龙的三只角",
+                "speak": "第二个探险任务：问问博士，三角龙爱吃肉还是爱吃草？"
+              },
+              {
+                "id": "g-egg",
+                "label": "发现神奇恐龙蛋窝",
+                "speak": "第三个探险任务：看看温暖树叶里的恐龙蛋，问问恐龙宝宝是怎么孵出来的！"
+              }
+            ],
+            "artifacts": [
+              {
+                "id": "trex_tooth",
+                "title": "霸王龙香蕉牙",
+                "badge": "肉食大块头",
+                "sub": "长约 15 厘米 · 咬合力超强",
+                "icon": "trex",
+                "fact": "霸王龙的牙齿又粗又尖，一根就跟大香蕉差不多长，专门咬碎硬骨头！",
+                "speak": "解锁霸王龙香蕉牙化石卡！霸王龙是凶猛的肉食恐龙，它的一颗大牙齿就跟一根大香蕉一样长哦！"
+              },
+              {
+                "id": "triceratops_horn",
+                "title": "三角龙护盾",
+                "badge": "植食大力士",
+                "icon": "triceratops",
+                "sub": "三只尖角 · 爱吃嫩叶子",
+                "fact": "三角龙虽然有三只威风的尖角和头盾，其实它是个温和的素食大块头，最爱吃蕨类叶子！",
+                "speak": "解锁三角龙护盾化石卡！三角龙最爱吃草和树叶，头上的三只大角和圆盾牌是用来保护自己不被霸王龙欺负的！"
+              },
+              {
+                "id": "dino_egg",
+                "title": "温暖恐龙蛋窝",
+                "badge": "恐龙宝宝",
+                "icon": "egg",
+                "sub": "卵生动物 · 藏在沙土树叶里",
+                "fact": "恐龙和鸟类一样是下蛋的卵生动物，恐龙妈妈会用温暖的树叶盖住蛋窝保护宝宝！",
+                "speak": "解锁温暖恐龙蛋窝化石卡！恐龙宝宝是从圆滚滚的恐龙蛋里孵出来的，恐龙妈妈会细心守护蛋窝哦！"
+              }
+            ],
+            "quick_replies": [
+              {
+                "id": "qr-trex",
+                "label": "霸王龙牙齿为什么这么大？",
+                "sub": "探索肉食恐龙霸王龙",
+                "icon": "trex",
+                "speak": "博士博士，霸王龙的牙齿为什么这么大呀？",
+                "speak_lang": "zh-CN",
+                "action": "artifact:trex_tooth",
+                "target_id": "trex_tooth",
+                "npc_reply": "好问题！霸王龙是肉食大块头，一颗牙就跟大香蕉一样大！",
+                "npc_reply_sub": "已为你扫描《霸王龙香蕉牙》化石卡，再问问三角龙吧！",
+                "npc_speak": "问得真棒！霸王龙是肉食恐龙，一颗牙齿像大香蕉那么长！霸王龙化石卡扫描成功，再问问三角龙吃什么吧！",
+                "npc_lang": "zh-CN",
+                "keywords": ["霸王龙", "牙齿", "大牙", "吃肉"]
+              },
+              {
+                "id": "qr-tri",
+                "label": "三角龙吃肉还是吃草？",
+                "sub": "认识三只角的植食恐龙",
+                "icon": "triceratops",
+                "speak": "博士，三角龙爱吃肉还是爱吃草呢？",
+                "speak_lang": "zh-CN",
+                "action": "artifact:triceratops_horn",
+                "target_id": "triceratops_horn",
+                "npc_reply": "三角龙爱吃嫩叶子！三只尖角是保护自己的盾牌哦！",
+                "npc_reply_sub": "《三角龙护盾》化石卡到手！快去看看草丛里的恐龙蛋！",
+                "npc_speak": "猜对啦方向！三角龙只吃植物和嫩树叶，三只尖角是它的保护盾！三角龙化石卡到手，最后去看看恐龙蛋窝吧！",
+                "npc_lang": "zh-CN",
+                "keywords": ["三角龙", "吃草", "角", "盾牌"]
+              },
+              {
+                "id": "qr-egg",
+                "label": "恐龙宝宝是从蛋里孵的吗？",
+                "sub": "发现温暖的恐龙蛋窝",
+                "icon": "egg",
+                "speak": "恐龙宝宝是从圆圆的恐龙蛋里孵出来的吗？",
+                "speak_lang": "zh-CN",
+                "action": "artifact:dino_egg",
+                "target_id": "dino_egg",
+                "npc_reply": "没错！恐龙妈妈把蛋藏在暖暖的树叶窝里，三张化石卡全集齐啦！",
+                "npc_reply_sub": "白垩纪探险大圆满，你是最会提问的小小古生物学家！",
+                "npc_speak": "完全正确！恐龙宝宝都是从蛋里孵出来的！三张发光恐龙化石卡全部收集完毕，你真厉害！",
+                "npc_lang": "zh-CN",
+                "keywords": ["恐龙蛋", "蛋", "孵", "宝宝"]
+              }
+            ],
+            "lifelines": [
+              {
+                "id": "ll-trex",
+                "text": "霸王龙牙齿为什么这么大？",
+                "sub": "点我跟读，问霸王龙",
+                "icon": "trex",
+                "speak": "霸王龙牙齿为什么这么大？",
+                "speak_lang": "zh-CN",
+                "apply_reply_id": "qr-trex"
+              },
+              {
+                "id": "ll-tri",
+                "text": "三角龙爱吃肉还是吃草？",
+                "sub": "点我跟读，问三角龙",
+                "icon": "triceratops",
+                "speak": "三角龙爱吃肉还是吃草？",
+                "speak_lang": "zh-CN",
+                "apply_reply_id": "qr-tri"
+              },
+              {
+                "id": "ll-egg",
+                "text": "恐龙宝宝是从蛋里孵的吗？",
+                "sub": "点我跟读，问恐龙蛋",
+                "icon": "egg",
+                "speak": "恐龙宝宝是从蛋里孵的吗？",
+                "speak_lang": "zh-CN",
+                "apply_reply_id": "qr-egg"
+              }
+            ],
+            "complete_say": "滴滴！白垩纪时空探险圆满成功！你学会了霸王龙、三角龙和恐龙蛋的秘密，收下这颗探险大星星！"
+          },
+          "meta": {
+            "category": "science",
+            "secondary_categories": ["language", "ai_literacy"],
+            "knowledge_points": [
+              "science.dinosaurs_fossils",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-8",
+            "stage_codes": ["preschool_4_5", "preschool_5_6", "grade1_up"],
+            "tags": ["恐龙探险", "自然百科", "全语音", "AI对话屋"],
+            "learning_goals": [
+              "区分肉食霸王龙与植食三角龙的典型外形特征",
+              "了解恐龙是卵生动物并通过提问探索自然百科"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

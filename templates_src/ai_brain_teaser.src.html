@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>AI 脑洞急转弯擂台（ai_brain_teaser）</title>
+<!--@kit-css-->
+<style>
+  .bt-shell{width:100%;max-width:960px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(6px,1vh,10px);align-items:stretch}
+  /* 顶部互动状态栏：波波出题官 + 模式切换 + 连胜火花 + 语音麦胶囊 */
+  .bt-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;border-radius:20px;background:rgba(255,255,255,.9);box-shadow:0 4px 0 var(--shadow),0 6px 14px rgba(60,40,20,.08)}
+  body[data-theme="night"] .bt-bar{background:rgba(36,44,96,.88);border:2px solid rgba(255,229,138,.28)}
+  .bt-bar-left,.bt-bar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+  .bt-host{display:inline-flex;align-items:center;gap:8px;min-width:0;cursor:pointer;border:0;background:transparent;padding:2px 4px;border-radius:14px;font-family:inherit;color:inherit;text-align:left}
+  .bt-host:active{transform:scale(.97)}
+  .bt-bobo-avatar{width:44px;height:44px;flex:0 0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c8,#ffe08a);border:3px solid #fff;box-shadow:0 3px 0 rgba(191,132,66,.28);display:flex;align-items:center;justify-content:center;transition:transform .2s}
+  .bt-bobo-avatar svg{width:38px;height:38px;display:block}
+  .bt-bobo-avatar.pop{animation:btPop .48s ease}
+  @keyframes btPop{0%,100%{transform:scale(1) rotate(0)}35%{transform:scale(1.16) rotate(-6deg)}70%{transform:scale(.96) rotate(4deg)}}
+  .bt-host-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .bt-host-name{font-size:13px;font-weight:800;color:var(--accent-d);line-height:1.15}
+  body[data-theme="night"] .bt-host-name{color:#ffe58a}
+  .bt-host-bubble{font-size:12.5px;font-weight:700;color:var(--ink);line-height:1.25;max-width:260px;overflow-wrap:anywhere;word-break:break-word}
+  .bt-stats{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:linear-gradient(180deg,#fff7d6,#ffe8a3);color:#9a5210;font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;font-weight:800;box-shadow:0 3px 0 rgba(201,132,32,.25)}
+  body[data-theme="night"] .bt-stats{background:linear-gradient(180deg,#52449e,#3a2f7a);color:#ffe58a;box-shadow:0 3px 0 rgba(16,14,44,.45)}
+  .bt-mode-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:6px 13px;border:2px solid #d7c3ff;border-radius:999px;background:linear-gradient(180deg,#ffffff,#f3ecff);color:#5a34a6;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #cbb2fb;transition:transform .08s,box-shadow .08s}
+  .bt-mode-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #cbb2fb}
+  .bt-mode-btn.active{background:linear-gradient(180deg,#9c7bf2,#7852db);color:#fff;border-color:#5d38bd;box-shadow:0 4px 0 #4d2ca6}
+  .bt-mode-btn svg{width:17px;height:17px;flex:0 0 auto}
+
+  /* 主舞台区域：E15 严格可纵向平滑滚动，严禁 justify-content:center 压盖 .dock */
+  .bt-stage{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:clamp(8px,1.2vh,12px);padding:2px 2px 6px}
+
+  /* 3D 翻牌脑洞题目卡 */
+  .bt-card-wrap{perspective:1200px;width:100%;flex:0 0 auto}
+  .bt-card-3d{position:relative;width:100%;transform-style:preserve-3d;transition:transform .58s cubic-bezier(.34,1.35,.64,1);border-radius:26px}
+  .bt-card-3d.flipped{transform:rotateY(180deg)}
+  .bt-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:26px;padding:clamp(12px,1.8vh,18px) clamp(14px,2.2vw,22px);border:4px solid #fff;box-shadow:0 8px 0 var(--shadow),0 14px 26px rgba(70,45,20,.13);display:flex;flex-direction:column;gap:10px}
+  .bt-face-front{background:linear-gradient(180deg,#fffef9 0%,#fff6e3 100%);color:#4a3423}
+  body[data-theme="ocean"] .bt-face-front{background:linear-gradient(180deg,#fbfeff 0%,#e5f6ff 100%);color:#1b4661}
+  body[data-theme="forest"] .bt-face-front{background:linear-gradient(180deg,#fcfff9 0%,#e9fad9 100%);color:#284a24}
+  body[data-theme="night"] .bt-face-front{background:linear-gradient(180deg,#2d3674 0%,#22285a 100%);color:#fff8e7;border-color:rgba(255,230,145,.55)}
+  .bt-face-back{position:absolute;inset:0;transform:rotateY(180deg);background:linear-gradient(180deg,#fff8db 0%,#ffe59e 100%);color:#4a3016;justify-content:space-between;overflow-y:auto}
+  body[data-theme="night"] .bt-face-back{background:linear-gradient(180deg,#44338f 0%,#2d2169 100%);color:#fff8e7;border-color:#ffd75e}
+  .bt-card-3d.flipped .bt-face-front{pointer-events:none}
+  .bt-card-3d:not(.flipped) .bt-face-back{pointer-events:none}
+
+  .bt-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .bt-q-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:rgba(255,155,69,.18);color:var(--accent-d);font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;font-weight:800}
+  body[data-theme="night"] .bt-q-pill{background:rgba(255,229,138,.2);color:#ffe58a}
+  .bt-verdict-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:800;background:#e6f9e9;color:#247a3b}
+  .bt-verdict-pill.creative{background:linear-gradient(90deg,#fff0a6,#ffd4ec);color:#8f2c6c}
+  .bt-verdict-pill.close{background:#fff3cf;color:#9b5b10}
+  .bt-verdict-pill.miss{background:#ffecec;color:#b43d3d}
+
+  .bt-q-body{display:flex;align-items:center;gap:clamp(10px,2vw,18px);cursor:pointer;border-radius:18px;padding:6px;transition:background .15s}
+  .bt-q-body:hover{background:rgba(255,180,80,.1)}
+  .bt-q-body:active{transform:scale(.99)}
+  .bt-illus{width:clamp(74px,12vh,106px);height:clamp(74px,12vh,106px);flex:0 0 auto;border-radius:22px;background:rgba(255,255,255,.88);border:3px solid rgba(255,179,71,.35);box-shadow:0 5px 0 rgba(191,132,66,.18);display:flex;align-items:center;justify-content:center;padding:8px}
+  body[data-theme="night"] .bt-illus{background:rgba(255,255,255,.14);border-color:rgba(255,229,138,.45)}
+  .bt-illus svg{width:100%;height:100%;display:block}
+  .bt-q-text-wrap{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .bt-q-text{margin:0;font-size:clamp(19px,3.1vh,28px);line-height:1.35;font-weight:900;letter-spacing:.3px;overflow-wrap:anywhere;word-break:break-word}
+  .bt-q-sub{margin:0;font-size:clamp(12px,1.7vh,14px);opacity:.78;font-weight:700;line-height:1.3}
+
+  .bt-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .bt-speak-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:8px 18px;border:0;border-radius:999px;font-family:inherit;font-size:clamp(15px,2.1vh,18px);font-weight:900;color:#fff;cursor:pointer;background:linear-gradient(180deg,#64ccf5,#3aa4de);box-shadow:0 5px 0 #267cb0,0 8px 14px rgba(40,120,170,.2);transition:transform .08s,box-shadow .08s}
+  .bt-speak-btn:active{transform:translateY(4px);box-shadow:0 1px 0 #267cb0}
+  .bt-speak-btn svg{width:20px;height:20px;flex:0 0 auto}
+  .bt-speak-btn.speaking{animation:btPulse .9s ease-in-out infinite}
+  @keyframes btPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+
+  .bt-ans-box{display:flex;flex-direction:column;gap:8px;cursor:pointer;padding:4px 2px}
+  .bt-ans-title{margin:0;font-size:clamp(22px,3.4vh,30px);font-weight:900;color:#d65518;line-height:1.25;overflow-wrap:anywhere;word-break:break-word}
+  body[data-theme="night"] .bt-ans-title{color:#ffe16b}
+  .bt-ans-exp{margin:0;font-size:clamp(14px,2.1vh,17px);line-height:1.45;font-weight:700;overflow-wrap:anywhere;word-break:break-word}
+  .bt-back-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+  /* 3 枚渐进灵感锦囊 */
+  .bt-hints-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:0 0 auto}
+  .bt-hint-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:58px;padding:8px 11px;border-radius:18px;border:2.5px dashed #f0b96b;background:linear-gradient(180deg,#fffaf0,#ffefc9);color:#7c4714;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;text-align:left;box-shadow:0 4px 0 rgba(212,150,58,.24);transition:transform .08s,background .18s}
+  body[data-theme="night"] .bt-hint-card{background:linear-gradient(180deg,#394184,#2b316b);border-color:#ffe082;color:#fff4cc}
+  .bt-hint-card:active{transform:translateY(3px)}
+  .bt-hint-card.open{border-style:solid;border-color:#72cc72;background:linear-gradient(180deg,#f2fff1,#daf7d8);color:#205a28;box-shadow:0 4px 0 rgba(70,160,80,.22)}
+  body[data-theme="night"] .bt-hint-card.open{background:linear-gradient(180deg,#2c5b52,#224542);border-color:#82e6a4;color:#eafff0}
+  .bt-hint-top{display:flex;align-items:center;gap:5px;width:100%;font-size:12.5px;font-weight:900}
+  .bt-hint-top svg{width:17px;height:17px;flex:0 0 auto}
+  .bt-hint-txt{font-size:13px;line-height:1.32;font-weight:700;overflow-wrap:anywhere;word-break:break-word}
+
+  /* 展开的 3 张趣味备选脑洞卡（无 AI 降级点读作答，初始 DOM 不存在） */
+  .bt-choices-tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:0 0 auto}
+  .bt-choice-item{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:18px;background:#fff;border:3px solid #d9e7ff;box-shadow:0 5px 0 rgba(80,120,180,.2);transition:transform .1s,border-color .15s}
+  body[data-theme="night"] .bt-choice-item{background:rgba(44,53,115,.92);border-color:rgba(165,190,255,.48);color:#fff}
+  .bt-choice-item.correct{border-color:#5cc772;background:#e9fce9}
+  .bt-choice-item.wrong{border-color:#ff9b9b;background:#fff1f1}
+  body[data-theme="night"] .bt-choice-item.correct{background:#235c3e;border-color:#7ce895}
+  body[data-theme="night"] .bt-choice-item.wrong{background:#662d3c;border-color:#ff9b9b}
+  .bt-choice-main{flex:1 1 auto;min-width:0;min-height:44px;display:flex;align-items:center;gap:7px;border:0;background:transparent;padding:2px 4px;cursor:pointer;font-family:inherit;font-size:14.5px;font-weight:900;color:inherit;text-align:left}
+  .bt-choice-ico{width:34px;height:34px;flex:0 0 auto}
+  .bt-choice-ico svg{width:100%;height:100%;display:block}
+  .bt-choice-lbl{flex:1 1 auto;min-width:0;line-height:1.25;overflow-wrap:anywhere;word-break:break-word}
+  .bt-choice-say{flex:0 0 auto;min-width:44px;min-height:44px;border:0;border-radius:14px;background:linear-gradient(180deg,#7fd8f5,#4cb4e6);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:2px;font-family:inherit;font-size:12px;font-weight:800;box-shadow:0 3px 0 #2e84b5}
+  .bt-choice-say:active{transform:translateY(2px)}
+  .bt-choice-say svg{width:16px;height:16px}
+
+  /* 底部主互动按钮行 */
+  .bt-actions-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;flex:0 0 auto}
+  .bt-act-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:8px 18px;border:0;border-radius:999px;font-family:inherit;font-size:clamp(15px,2.1vh,18px);font-weight:900;color:#fff;cursor:pointer;transition:transform .08s,box-shadow .08s}
+  .bt-act-btn:active:not(:disabled){transform:translateY(4px)}
+  .bt-act-btn svg{width:19px;height:19px;flex:0 0 auto}
+  .bt-act-btn.mic{background:linear-gradient(180deg,#ff8cb4,#ef598c);box-shadow:0 5px 0 #be3464}
+  .bt-act-btn.choices{background:linear-gradient(180deg,#ffb95e,#f58f29);box-shadow:0 5px 0 #c76912}
+  .bt-act-btn.flip{background:linear-gradient(180deg,#9b7ef5,#7452db);box-shadow:0 5px 0 #5333b5}
+  .bt-act-btn.next{background:linear-gradient(180deg,#7ee085,#4bb957);box-shadow:0 5px 0 #2f8a3a}
+
+  /* 换我考波波反转模式 */
+  .bt-kid-panel{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:24px;border:4px solid #fff;background:linear-gradient(180deg,#fbf6ff,#efe4ff);color:#3c236e;box-shadow:0 8px 0 var(--shadow)}
+  body[data-theme="night"] .bt-kid-panel{background:linear-gradient(180deg,#372b75,#271f59);color:#fff8e7;border-color:#cbb2fb}
+  .bt-kid-hero{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .bt-kid-speech{flex:1 1 200px;min-width:0;padding:10px 14px;border-radius:18px;background:rgba(255,255,255,.92);color:#3c236e;font-size:15px;font-weight:800;line-height:1.4;overflow-wrap:anywhere;word-break:break-word}
+  body[data-theme="night"] .bt-kid-speech{background:rgba(255,255,255,.14);color:#fff8e7}
+  .bt-kid-samples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .bt-sample-btn{display:flex;align-items:center;gap:8px;min-height:54px;padding:8px 12px;border-radius:18px;border:2.5px solid #cbb2fb;background:#fff;color:#4a2b8a;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;text-align:left;box-shadow:0 4px 0 #b89af0}
+  body[data-theme="night"] .bt-sample-btn{background:rgba(255,255,255,.12);color:#fff;border-color:#b89af0}
+  .bt-sample-btn:active{transform:translateY(3px)}
+  .bt-sample-ico{width:34px;height:34px;flex:0 0 auto}
+  .bt-sample-ico svg{width:100%;height:100%;display:block}
+
+  /* 通关颁奖卡 */
+  .bt-done-card{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 18px;border-radius:28px;border:4px solid #fff;background:linear-gradient(180deg,#fffdf0,#ffeab3);color:#5c3410;text-align:center;box-shadow:0 9px 0 var(--shadow),0 16px 28px rgba(70,40,10,.15)}
+  body[data-theme="night"] .bt-done-card{background:linear-gradient(180deg,#40308c,#2a1f63);color:#fff8e7;border-color:#ffe16b}
+  .bt-done-card h2{margin:0;font-size:clamp(22px,3.6vh,32px);color:#df6418}
+  body[data-theme="night"] .bt-done-card h2{color:#ffe16b}
+  .bt-done-card p{margin:0;font-size:clamp(14px,2.1vh,17px);font-weight:700;max-width:560px;line-height:1.45}
+
+  /* 手机竖屏 & 超窄屏适配（390×844 / 352×626） */
+  @media (max-width:640px){
+    .bt-bar{padding:5px 8px;gap:6px}
+    .bt-bobo-avatar{width:38px;height:38px}
+    .bt-bobo-avatar svg{width:32px;height:32px}
+    .bt-host-bubble{max-width:180px;font-size:12px}
+    .bt-mode-btn{min-height:44px;padding:6px 10px;font-size:12.5px}
+    .bt-q-body{flex-direction:row;align-items:center;gap:10px}
+    .bt-illus{width:64px;height:64px;padding:6px}
+    .bt-q-text{font-size:18px}
+    .bt-hints-row{grid-template-columns:1fr;gap:6px}
+    .bt-hint-card{min-height:48px;padding:7px 10px}
+    .bt-choices-tray{grid-template-columns:1fr;gap:6px}
+    .bt-kid-samples{grid-template-columns:1fr;gap:6px}
+    .bt-act-btn{min-height:44px;padding:8px 13px;font-size:14px;flex:1 1 auto}
+    .bt-speak-btn{min-height:44px;padding:7px 14px;font-size:14.5px}
+  }
+
+  /* 手机横屏矮屏适配（844×390） */
+  @media (max-height:460px){
+    .bt-shell{gap:4px}
+    .bt-bar{padding:3px 8px;gap:5px}
+    .bt-bobo-avatar{width:30px;height:30px}
+    .bt-bobo-avatar svg{width:24px;height:24px}
+    .bt-host-name{font-size:11.5px}
+    .bt-host-bubble{max-width:210px;font-size:11px;line-height:1.18}
+    .bt-mode-btn{min-height:44px;padding:4px 10px;font-size:12px}
+    .bt-stage{gap:5px;padding:0 2px 4px}
+    .bt-play-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px;align-items:start}
+    .bt-face{padding:8px 11px;gap:5px}
+    .bt-q-body{padding:2px;gap:8px}
+    .bt-illus{width:48px;height:48px;padding:4px;border-radius:14px}
+    .bt-q-text{font-size:16px;line-height:1.24}
+    .bt-q-sub{font-size:11px}
+    .bt-hints-row{grid-template-columns:1fr;gap:4px}
+    .bt-hint-card{min-height:44px;padding:4px 9px;font-size:12px}
+    .bt-choices-tray{grid-template-columns:1fr;gap:4px}
+    .bt-actions-row{gap:5px;justify-content:flex-start}
+    .bt-act-btn{min-height:44px;padding:5px 11px;font-size:13px}
+    .bt-speak-btn{min-height:44px;padding:5px 12px;font-size:13px}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="ai-brain-teaser">
+  <div class="main" id="main"></div>
+</div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+
+  var cfg, run, argsRaw, main, st;
+  var lastSpeakText = "", lastSpeakAt = 0;
+
+  /* ---------- 绘本级内联 SVG 图标库（绝无裸罕见符号，零外链） ---------- */
+  var ICONS = {
+    rooster: '<circle cx="50" cy="58" r="28" fill="#fff3d6" stroke="#d9822b" stroke-width="4"/><path d="M36 30 Q42 12 50 24 Q58 10 64 26 Q72 18 68 34 Z" fill="#ff5757" stroke="#c92a2a" stroke-width="3"/><polygon points="74,52 92,58 74,64" fill="#ff9f1c" stroke="#c76d00" stroke-width="3"/><circle cx="60" cy="50" r="4" fill="#2c241b"/><path d="M22 60 Q10 46 18 36 Q26 42 28 56" fill="#ff9f43" stroke="#c76d00" stroke-width="3"/>',
+    elephant: '<ellipse cx="22" cy="54" rx="16" ry="22" fill="#a8c3de" stroke="#5b7ea1" stroke-width="4"/><ellipse cx="78" cy="54" rx="16" ry="22" fill="#a8c3de" stroke="#5b7ea1" stroke-width="4"/><circle cx="50" cy="52" r="26" fill="#bfd6ec" stroke="#5b7ea1" stroke-width="4"/><path d="M46 62 Q46 84 62 84 Q68 84 66 76" fill="none" stroke="#5b7ea1" stroke-width="8" stroke-linecap="round"/><circle cx="40" cy="48" r="3.8" fill="#263240"/><circle cx="60" cy="48" r="3.8" fill="#263240"/>',
+    fish: '<polygon points="18,50 4,32 4,68" fill="#ff9f43" stroke="#c86814" stroke-width="3.5"/><ellipse cx="56" cy="50" rx="34" ry="24" fill="#ffd166" stroke="#c86814" stroke-width="4"/><circle cx="72" cy="44" r="4.2" fill="#2c241b"/><path d="M48 34 Q54 50 48 66" fill="none" stroke="#ef7d22" stroke-width="4" stroke-linecap="round"/>',
+    panda: '<circle cx="26" cy="28" r="12" fill="#333"/><circle cx="74" cy="28" r="12" fill="#333"/><circle cx="50" cy="54" r="32" fill="#fff" stroke="#333" stroke-width="4.5"/><ellipse cx="38" cy="50" rx="9" ry="7" transform="rotate(-18 38 50)" fill="#333"/><ellipse cx="62" cy="50" rx="9" ry="7" transform="rotate(18 62 50)" fill="#333"/><circle cx="39" cy="49" r="2.6" fill="#fff"/><circle cx="61" cy="49" r="2.6" fill="#fff"/><ellipse cx="50" cy="61" rx="5.5" ry="4" fill="#333"/>',
+    dog: '<ellipse cx="22" cy="52" rx="11" ry="20" fill="#c98548" stroke="#7d4a20" stroke-width="4"/><ellipse cx="78" cy="52" rx="11" ry="20" fill="#c98548" stroke="#7d4a20" stroke-width="4"/><circle cx="50" cy="52" r="27" fill="#e6ae73" stroke="#7d4a20" stroke-width="4"/><ellipse cx="50" cy="60" rx="12" ry="9" fill="#fff2de"/><circle cx="40" cy="47" r="3.6" fill="#2b1f14"/><circle cx="60" cy="47" r="3.6" fill="#2b1f14"/><circle cx="50" cy="57" r="4.2" fill="#4a2e19"/>',
+    sun: '<circle cx="50" cy="50" r="24" fill="#ffd94a" stroke="#e09b16" stroke-width="4.5"/><g stroke="#f5a623" stroke-width="5" stroke-linecap="round"><line x1="50" y1="10" x2="50" y2="20"/><line x1="50" y1="80" x2="50" y2="90"/><line x1="10" y1="50" x2="20" y2="50"/><line x1="80" y1="50" x2="90" y2="50"/><line x1="22" y1="22" x2="29" y2="29"/><line x1="71" y1="71" x2="78" y2="78"/><line x1="78" y1="22" x2="71" y2="29"/><line x1="29" y1="71" x2="22" y2="78"/></g><circle cx="42" cy="47" r="3" fill="#6b400b"/><circle cx="58" cy="47" r="3" fill="#6b400b"/><path d="M42 57 Q50 64 58 57" fill="none" stroke="#6b400b" stroke-width="3" stroke-linecap="round"/>',
+    mango: '<path d="M58 18 C78 24 84 56 68 78 C54 92 26 86 22 66 C18 46 36 14 58 18 Z" fill="#ffca3a" stroke="#d98719" stroke-width="4.5"/><path d="M56 18 C62 8 76 10 74 20 C66 22 60 22 56 18 Z" fill="#66c76a" stroke="#3c8f40" stroke-width="3"/>',
+    melon: '<circle cx="50" cy="54" r="34" fill="#6bd176" stroke="#2d8a3c" stroke-width="4.5"/><path d="M36 22 Q28 54 36 86 M50 20 V88 M64 22 Q72 54 64 86" fill="none" stroke="#2d8a3c" stroke-width="4"/>',
+    pencil: '<polygon points="18,82 26,60 72,14 86,28 40,74" fill="#ffd166" stroke="#c87d1a" stroke-width="4" stroke-linejoin="round"/><polygon points="18,82 26,60 40,74" fill="#ffe8cc" stroke="#c87d1a" stroke-width="3"/><polygon points="18,82 22,72 28,78" fill="#3a332e"/><rect x="68" y="12" width="18" height="12" rx="4" transform="rotate(45 77 18)" fill="#ff8fa3" stroke="#c94b66" stroke-width="3"/>',
+    strawberry: '<path d="M50 24 C74 24 84 44 74 68 C66 84 56 90 50 90 C44 90 34 84 26 68 C16 44 26 24 50 24 Z" fill="#ff5964" stroke="#c62839" stroke-width="4"/><path d="M34 26 L44 14 L50 24 L56 14 L66 26 Z" fill="#66c76a" stroke="#338a39" stroke-width="3"/><circle cx="40" cy="46" r="2.6" fill="#fff2a6"/><circle cx="58" cy="48" r="2.6" fill="#fff2a6"/><circle cx="50" cy="64" r="2.6" fill="#fff2a6"/>',
+    book: '<rect x="16" y="18" width="68" height="66" rx="10" fill="#64b5f6" stroke="#276fb3" stroke-width="4.5"/><rect x="26" y="26" width="48" height="50" rx="5" fill="#fff"/><line x1="50" y1="26" x2="50" y2="76" stroke="#90caf9" stroke-width="3"/><line x1="32" y1="40" x2="44" y2="40" stroke="#64b5f6" stroke-width="3"/><line x1="56" y1="40" x2="68" y2="40" stroke="#64b5f6" stroke-width="3"/>',
+    bee: '<ellipse cx="40" cy="30" rx="14" ry="10" fill="#dff6ff" stroke="#70b7db" stroke-width="3"/><ellipse cx="60" cy="30" rx="14" ry="10" fill="#dff6ff" stroke="#70b7db" stroke-width="3"/><ellipse cx="50" cy="56" rx="28" ry="20" fill="#ffd43b" stroke="#7a4c00" stroke-width="4"/><line x1="42" y1="37" x2="42" y2="75" stroke="#4a3109" stroke-width="6"/><line x1="58" y1="37" x2="58" y2="75" stroke="#4a3109" stroke-width="6"/><circle cx="68" cy="52" r="3" fill="#222"/>',
+    drop: '<path d="M50 12 C50 12 20 48 20 66 C20 82 33 92 50 92 C67 92 80 82 80 66 C80 48 50 12 50 12 Z" fill="#63ccf7" stroke="#2789bd" stroke-width="4.5"/><ellipse cx="38" cy="60" rx="5" ry="10" fill="#fff" opacity=".75"/>',
+    shovel: '<rect x="44" y="12" width="12" height="44" rx="5" fill="#d99152" stroke="#8f511c" stroke-width="3.5"/><path d="M30 54 H70 L64 82 C62 89 38 89 36 82 Z" fill="#89a8c9" stroke="#446282" stroke-width="4"/>',
+    candle: '<rect x="34" y="42" width="32" height="46" rx="8" fill="#ff9fc0" stroke="#c94b76" stroke-width="4"/><path d="M50 12 C58 22 60 32 50 38 C40 32 42 22 50 12 Z" fill="#ffd43b" stroke="#e67e22" stroke-width="3"/>',
+    ball: '<circle cx="50" cy="50" r="34" fill="#fff" stroke="#364152" stroke-width="4.5"/><polygon points="50,32 64,42 58,58 42,58 36,42" fill="#364152"/><line x1="50" y1="16" x2="50" y2="32" stroke="#364152" stroke-width="3.5"/><line x1="64" y1="42" x2="80" y2="36" stroke="#364152" stroke-width="3.5"/><line x1="36" y1="42" x2="20" y2="36" stroke="#364152" stroke-width="3.5"/>',
+    wood: '<rect x="14" y="34" width="72" height="32" rx="14" fill="#c98548" stroke="#7d4a20" stroke-width="4.5"/><ellipse cx="26" cy="50" rx="8" ry="14" fill="#ffe2ba" stroke="#7d4a20" stroke-width="3.5"/><line x1="46" y1="34" x2="46" y2="66" stroke="#7d4a20" stroke-width="3.5" stroke-dasharray="4 4"/>',
+    ticket: '<path d="M14 30 H86 V44 A6 6 0 0 0 86 56 V70 H14 V56 A6 6 0 0 0 14 44 Z" fill="#ffd166" stroke="#c87d1a" stroke-width="4"/><line x1="62" y1="32" x2="62" y2="68" stroke="#c87d1a" stroke-width="3" stroke-dasharray="4 4"/><circle cx="38" cy="50" r="8" fill="#ff7b54"/>',
+    snail: '<circle cx="44" cy="54" r="24" fill="#ffb366" stroke="#b86018" stroke-width="4"/><path d="M44 54 m-10 0 a10 10 0 1 0 20 0 a6 6 0 1 0 -12 0" fill="none" stroke="#b86018" stroke-width="3.5"/><path d="M22 76 H76 C84 76 86 64 76 62 H66" fill="#9fe08a" stroke="#45944d" stroke-width="4" stroke-linecap="round"/><line x1="74" y1="60" x2="80" y2="44" stroke="#45944d" stroke-width="3.5"/><circle cx="80" cy="42" r="4" fill="#fff" stroke="#45944d" stroke-width="2.5"/>',
+    clock: '<circle cx="50" cy="50" r="34" fill="#fff" stroke="#4d8fd6" stroke-width="5"/><line x1="50" y1="50" x2="50" y2="26" stroke="#304866" stroke-width="5" stroke-linecap="round"/><line x1="50" y1="50" x2="72" y2="50" stroke="#ff6b6b" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="50" r="4.5" fill="#304866"/>',
+    scale: '<line x1="50" y1="18" x2="50" y2="82" stroke="#5b6e87" stroke-width="6" stroke-linecap="round"/><line x1="20" y1="34" x2="80" y2="34" stroke="#ff9f43" stroke-width="6" stroke-linecap="round"/><path d="M14 58 H36 L30 68 H20 Z" fill="#63ccf7" stroke="#2c7ca8" stroke-width="3"/><path d="M64 58 H86 L80 68 H70 Z" fill="#ffd166" stroke="#b87b14" stroke-width="3"/><rect x="34" y="78" width="32" height="10" rx="5" fill="#5b6e87"/>',
+    frog: '<circle cx="34" cy="34" r="10" fill="#77d67a" stroke="#388e3c" stroke-width="3.5"/><circle cx="66" cy="34" r="10" fill="#77d67a" stroke="#388e3c" stroke-width="3.5"/><ellipse cx="50" cy="58" rx="32" ry="22" fill="#77d67a" stroke="#388e3c" stroke-width="4"/><circle cx="34" cy="34" r="4" fill="#222"/><circle cx="66" cy="34" r="4" fill="#222"/><path d="M36 62 Q50 72 64 62" fill="none" stroke="#265429" stroke-width="3.5" stroke-linecap="round"/>',
+    egg: '<path d="M50 14 C70 14 82 42 82 62 C82 80 68 88 50 88 C32 88 18 80 18 62 C18 42 30 14 50 14 Z" fill="#fff2d6" stroke="#d49c54" stroke-width="4.5"/>',
+    duck: '<circle cx="54" cy="38" r="18" fill="#ffe05c" stroke="#d49415" stroke-width="4"/><ellipse cx="46" cy="64" rx="28" ry="18" fill="#ffe05c" stroke="#d49415" stroke-width="4"/><polygon points="70,36 88,42 70,48" fill="#ff8f32" stroke="#c75e0c" stroke-width="3"/><circle cx="60" cy="34" r="3.5" fill="#222"/>',
+    cat: '<polygon points="24,42 28,18 44,32" fill="#ffbe78" stroke="#c96f24" stroke-width="3.5"/><polygon points="76,42 72,18 56,32" fill="#ffbe78" stroke="#c96f24" stroke-width="3.5"/><circle cx="50" cy="56" r="28" fill="#ffbe78" stroke="#c96f24" stroke-width="4"/><circle cx="40" cy="52" r="3.5" fill="#222"/><circle cx="60" cy="52" r="3.5" fill="#222"/><path d="M44 62 Q50 67 56 62" fill="none" stroke="#5a3418" stroke-width="3"/>',
+    sheep: '<circle cx="34" cy="48" r="16" fill="#fff" stroke="#b9c2cc" stroke-width="3.5"/><circle cx="66" cy="48" r="16" fill="#fff" stroke="#b9c2cc" stroke-width="3.5"/><circle cx="50" cy="36" r="16" fill="#fff" stroke="#b9c2cc" stroke-width="3.5"/><circle cx="50" cy="58" r="22" fill="#ffe8cc" stroke="#b88c5e" stroke-width="3.5"/><circle cx="43" cy="56" r="3.2" fill="#222"/><circle cx="57" cy="56" r="3.2" fill="#222"/>',
+    bear: '<circle cx="28" cy="30" r="12" fill="#c98548" stroke="#7d4a20" stroke-width="4"/><circle cx="72" cy="30" r="12" fill="#c98548" stroke="#7d4a20" stroke-width="4"/><circle cx="50" cy="56" r="30" fill="#c98548" stroke="#7d4a20" stroke-width="4"/><ellipse cx="50" cy="63" rx="13" ry="9" fill="#ffe6c7"/><circle cx="40" cy="50" r="3.5" fill="#222"/><circle cx="60" cy="50" r="3.5" fill="#222"/>',
+    rabbit: '<ellipse cx="38" cy="24" rx="8" ry="18" fill="#fff" stroke="#c7b2c9" stroke-width="3.5"/><ellipse cx="62" cy="24" rx="8" ry="18" fill="#fff" stroke="#c7b2c9" stroke-width="3.5"/><circle cx="50" cy="58" r="26" fill="#fff" stroke="#c7b2c9" stroke-width="4"/><circle cx="41" cy="54" r="3.5" fill="#222"/><circle cx="59" cy="54" r="3.5" fill="#222"/><circle cx="50" cy="62" r="3.5" fill="#ff8fa3"/>',
+    rocket: '<path d="M50 12 C66 26 70 48 66 72 H34 C30 48 34 26 50 12 Z" fill="#fff" stroke="#3c8cc9" stroke-width="4"/><circle cx="50" cy="46" r="10" fill="#63ccf7" stroke="#3c8cc9" stroke-width="3"/><polygon points="34,54 18,74 34,72" fill="#ff6b6b"/><polygon points="66,54 82,74 66,72" fill="#ff6b6b"/>',
+    apple: '<path d="M50 28 C30 16 12 32 18 58 C23 80 38 90 50 84 C62 90 77 80 82 58 C88 32 70 16 50 28 Z" fill="#ff6b6b" stroke="#c93838" stroke-width="4"/><path d="M50 28 C52 16 58 12 64 12" fill="none" stroke="#8f5d2c" stroke-width="4.5" stroke-linecap="round"/>',
+    cloud: '<path d="M24 72 C10 72 8 50 24 48 C26 28 52 24 60 40 C74 34 90 48 82 62 C90 66 86 72 76 72 Z" fill="#fff" stroke="#7fb9db" stroke-width="4"/>',
+    star: '<path d="M50 10 L61 36 L90 38 L68 57 L75 86 L50 70 L25 86 L32 57 L10 38 L39 36 Z" fill="#ffd94a" stroke="#d99416" stroke-width="4" stroke-linejoin="round"/>'
+  };
+
+  var UI_SVG = {
+    speaker: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h4.2L13.5 5v14l-5.3-4.5H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    gift: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="3" fill="#ff9f43"/><rect x="2" y="6" width="20" height="4.5" rx="2" fill="#ffd166"/><rect x="10.5" y="6" width="3" height="15" fill="#fff3c4"/></svg>',
+    bulb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6.5 6.5 0 0 0-4 11.6V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.4A6.5 6.5 0 0 0 12 3z" fill="#ffd43b" stroke="#c77d0a" stroke-width="1.8"/><rect x="9" y="19" width="6" height="2.4" rx="1.2" fill="#8b6b3e"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    cards: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="12" height="15" rx="3" fill="currentColor" opacity=".88"/><rect x="9" y="3" width="12" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
+    flip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    swap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z" fill="#ffd43b" stroke="#c87d14" stroke-width="1.8"/><path d="M7 6H4a2 2 0 0 0 0 4h3M17 6h3a2 2 0 0 1 0 4h-3M12 14v4M8.5 20h7" fill="none" stroke="#c87d14" stroke-width="2" stroke-linecap="round"/></svg>'
+  };
+
+  function iconSvg(name) {
+    var body = ICONS[name] || ICONS.star;
+    return '<svg viewBox="0 0 100 100" aria-hidden="true">' + body + '</svg>';
+  }
+
+  function boboFaceSvg(mood) {
+    var mouth = '<path d="M38 62 Q50 72 62 62" fill="none" stroke="#264225" stroke-width="4.5" stroke-linecap="round"/>';
+    var eyes = '<circle cx="37" cy="46" r="5" fill="#264225"/><circle cx="63" cy="46" r="5" fill="#264225"/>';
+    if (mood === "laugh" || mood === "cheer") {
+      eyes = '<path d="M30 48 Q37 40 44 48" fill="none" stroke="#264225" stroke-width="4.5" stroke-linecap="round"/><path d="M56 48 Q63 40 70 48" fill="none" stroke="#264225" stroke-width="4.5" stroke-linecap="round"/>';
+      mouth = '<path d="M35 60 Q50 78 65 60 Z" fill="#ff748b" stroke="#264225" stroke-width="3.5"/>';
+    } else if (mood === "amazed") {
+      eyes = '<circle cx="37" cy="46" r="6.5" fill="#264225"/><circle cx="39" cy="44" r="2.2" fill="#fff"/><circle cx="63" cy="46" r="6.5" fill="#264225"/><circle cx="65" cy="44" r="2.2" fill="#fff"/>';
+      mouth = '<circle cx="50" cy="65" r="7.5" fill="#ff748b" stroke="#264225" stroke-width="3.5"/>';
+    } else if (mood === "think") {
+      eyes = '<circle cx="37" cy="45" r="4.5" fill="#264225"/><circle cx="63" cy="43" r="5.5" fill="#264225"/>';
+      mouth = '<path d="M42 65 Q50 61 58 65" fill="none" stroke="#264225" stroke-width="4" stroke-linecap="round"/>';
+    } else if (mood === "oops") {
+      eyes = '<path d="M32 44 L42 50 M42 44 L32 50" stroke="#264225" stroke-width="3.8" stroke-linecap="round"/><path d="M58 44 L68 50 M68 44 L58 50" stroke="#264225" stroke-width="3.8" stroke-linecap="round"/>';
+      mouth = '<ellipse cx="50" cy="65" rx="7" ry="5" fill="#ff9f43" stroke="#264225" stroke-width="3"/>';
+    }
+    return '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+      '<circle cx="50" cy="52" r="40" fill="#8be07e" stroke="#459d4a" stroke-width="5"/>' +
+      '<circle cx="24" cy="24" r="10" fill="#8be07e" stroke="#459d4a" stroke-width="4"/>' +
+      '<circle cx="76" cy="24" r="10" fill="#8be07e" stroke="#459d4a" stroke-width="4"/>' +
+      '<circle cx="26" cy="58" r="6" fill="#ff9eb5" opacity=".7"/>' +
+      '<circle cx="74" cy="58" r="6" fill="#ff9eb5" opacity=".7"/>' +
+      eyes + mouth + '</svg>';
+  }
+
+  var DEFAULT_RIDDLES = [
+    {
+      id: "an-1",
+      icon: "rooster",
+      question: "什么鸡从来不下蛋？",
+      answer: "公鸡",
+      explanation: "哈哈！只有母鸡会下蛋，每天喔喔叫的大公鸡可不下蛋哦！",
+      accepted_points: ["公鸡", "大公鸡", "飞机", "吹风机"],
+      hints: ["想想鸡妈妈和鸡爸爸，谁负责下蛋？", "它每天早上喔喔叫大家起床！", "它叫大……公鸡！"],
+      choices: [
+        { id: "c1", label: "大公鸡", icon: "rooster", is_answer: true },
+        { id: "c2", label: "老母鸡", icon: "egg", is_answer: false },
+        { id: "c3", label: "小黄鸭", icon: "duck", is_answer: false }
+      ]
+    },
+    {
+      id: "an-2",
+      icon: "elephant",
+      question: "大象的左耳朵像什么？",
+      answer: "像它的右耳朵",
+      explanation: "大象两只大耳朵一模一样，左耳朵当然最像右耳朵啦！",
+      accepted_points: ["右耳朵", "另一只耳朵", "耳朵", "大扇子"],
+      hints: ["摸摸你自己的左耳朵，再摸摸另一边！", "大象脑袋右边也有一只一样的哦！", "答案就在它脑袋右边——右耳朵！"],
+      choices: [
+        { id: "c1", label: "像右耳朵", icon: "elephant", is_answer: true },
+        { id: "c2", label: "像大西瓜", icon: "melon", is_answer: false },
+        { id: "c3", label: "像小火箭", icon: "rocket", is_answer: false }
+      ]
+    },
+    {
+      id: "an-3",
+      icon: "fish",
+      question: "什么鱼不能吃？",
+      answer: "木鱼",
+      explanation: "咚咚咚！小木鱼是木头雕出来的，只能敲着玩可不能吃！",
+      accepted_points: ["木鱼", "美人鱼", "玩具鱼"],
+      hints: ["它不是在水里游的真鱼哦！", "敲一敲会发出咚咚咚的声音。", "它是木头做的，叫小……木鱼！"],
+      choices: [
+        { id: "c1", label: "小木鱼", icon: "fish", is_answer: true },
+        { id: "c2", label: "小青蛙", icon: "frog", is_answer: false },
+        { id: "c3", label: "红草莓", icon: "strawberry", is_answer: false }
+      ]
+    }
+  ];
+
+  var DEFAULT_KID_SAMPLES = [
+    {
+      id: "ka-1",
+      icon: "bear",
+      label: "问小熊掉泥坑",
+      question: "波波波波！黑熊和小白熊一起掉进泥坑里，谁先脏？",
+      bobo_guess: "嗯……我猜小白熊最显眼，所以小白熊先脏？",
+      reveal: "哈哈波波猜错啦！它们一起掉进去，当然是一起脏呀！"
+    },
+    {
+      id: "ka-2",
+      icon: "duck",
+      label: "问什么鸭不下沉",
+      question: "波波我考你！什么鸭子在水里永远沉不下去？",
+      bobo_guess: "是特别会游泳的小黄鸭吗？",
+      reveal: "是吹满气的泳圈小黄鸭，还有烤鸭根本不下水！哈哈！"
+    },
+    {
+      id: "ka-3",
+      icon: "rabbit",
+      label: "问大象装冰箱",
+      question: "波波听好咯！把大象装进冰箱，一共要分几步？",
+      bobo_guess: "我知道！第一步开门，第二步放大象，第三步关门，三步搞定！",
+      reveal: "答对啦！波波今天反应真快！"
+    }
+  ];
+
+  function normalize(a) {
+    a = Kit.isObj(a) ? a : {};
+    var riddles = Kit.arr(a.riddles, 10).map(function (r, idx) {
+      if (!Kit.isObj(r) || !r.question || !r.answer) return null;
+      var hints = Kit.arr(r.hints, 3).map(function (x) { return Kit.str(x, "", 80); }).filter(Boolean);
+      while (hints.length < 3) hints.push("再仔细听一遍题目里的关键词哦！");
+      var pts = Kit.arr(r.accepted_points, 10).map(function (x) { return Kit.str(x, "", 24); }).filter(Boolean);
+      if (!pts.length) pts = [Kit.str(r.answer, "", 24)];
+      var choices = Kit.arr(r.choices, 4).map(function (c, ci) {
+        if (!Kit.isObj(c) || !c.label) return null;
+        return {
+          id: Kit.str(c.id, "c" + ci, 24),
+          label: Kit.str(c.label, "", 28),
+          icon: Kit.str(c.icon, r.icon || "star", 24),
+          is_answer: !!c.is_answer
+        };
+      }).filter(Boolean);
+      if (choices.length < 3) {
+        choices = [
+          { id: "c1", label: Kit.str(r.answer, "神秘答案", 28), icon: Kit.str(r.icon, "star", 24), is_answer: true },
+          { id: "c2", label: "大西瓜", icon: "melon", is_answer: false },
+          { id: "c3", label: "小火箭", icon: "rocket", is_answer: false }
+        ];
+      }
+      return {
+        id: Kit.str(r.id, "r-" + idx, 32),
+        icon: Kit.str(r.icon, "star", 24),
+        question: Kit.str(r.question, "", 120),
+        answer: Kit.str(r.answer, "", 48),
+        explanation: Kit.str(r.explanation, "太有脑洞啦！", 140),
+        accepted_points: pts,
+        hints: hints.slice(0, 3),
+        choices: choices
+      };
+    }).filter(Boolean);
+    if (!riddles.length) riddles = DEFAULT_RIDDLES;
+    var samples = Kit.arr(a.kid_ask_samples, 6).map(function (s, i) {
+      if (!Kit.isObj(s) || !s.question) return null;
+      return {
+        id: Kit.str(s.id, "ka-" + i, 24),
+        icon: Kit.str(s.icon, "star", 24),
+        label: Kit.str(s.label, "考考波波", 24),
+        question: Kit.str(s.question, "", 100),
+        bobo_guess: Kit.str(s.bobo_guess, "哇，让波波想想……", 100),
+        reveal: Kit.str(s.reveal, "哈哈，这道脑洞题真好玩！", 100)
+      };
+    }).filter(Boolean);
+    if (!samples.length) samples = DEFAULT_KID_SAMPLES;
+    return {
+      title: Kit.str(a.title, "AI 脑洞急转弯擂台", 40),
+      theme: a.theme || "meadow",
+      ageBand: Kit.str(a.age_band, "4-6", 20),
+      packTheme: Kit.str(a.pack_theme, "animals", 32),
+      intro: Kit.str(a.intro, "欢迎来到脑洞急转弯擂台！听波波念谜题，张嘴就能抢答，点卡片也会再读给你听哦！", 160),
+      riddles: riddles,
+      kidSamples: samples,
+      voice: a.voice !== false,
+      idleSec: a.idle_sec
+    };
+  }
+
+  function currentRiddle() {
+    if (!cfg || !st) return DEFAULT_RIDDLES[0];
+    return cfg.riddles[st.idx] || cfg.riddles[0];
+  }
+
+  /* ---------- 统一全语音播报（严格走 Kit.speak -> AudioArbiter，防重叠） ---------- */
+  function speakOut(text, opts) {
+    var s = String(text || "").trim();
+    if (!s) return;
+    opts = opts || {};
+    var now = Date.now();
+    if (!opts.force && s === lastSpeakText && (now - lastSpeakAt) < 420) return;
+    lastSpeakText = s;
+    lastSpeakAt = now;
+    var speakOpts = {
+      userInitiated: !!opts.userInitiated,
+      essentialPrompt: opts.essentialPrompt !== false,
+      target: opts.target || "ai_brain_teaser"
+    };
+    Kit.speak(s, "zh-CN", speakOpts);
+    var sb = Kit.$("bt-replay-voice");
+    if (sb) {
+      sb.classList.add("speaking");
+      clearTimeout(sb._spT);
+      sb._spT = setTimeout(function () { sb.classList.remove("speaking"); }, Math.min(2800, 700 + s.length * 120));
+    }
+  }
+
+  function setBobo(mood, line, doSpeak, speakOpts) {
+    if (!st) return;
+    if (mood) st.boboMood = mood;
+    if (line) {
+      var s = String(line).trim();
+      if (s.length > 36) {
+        var cut = s.slice(0, 36);
+        var punc = Math.max(cut.lastIndexOf("！"), cut.lastIndexOf("。"), cut.lastIndexOf("？"));
+        st.boboLine = punc >= 10 ? cut.slice(0, punc + 1) : (cut.slice(0, 34) + "…");
+      } else {
+        st.boboLine = s;
+      }
+    }
+    var av = Kit.$("bt-bobo-avatar");
+    if (av) {
+      av.innerHTML = boboFaceSvg(st.boboMood);
+      av.dataset.mood = st.boboMood;
+      Kit.restart(av, "pop");
+    }
+    var bb = Kit.$("bt-host-bubble");
+    if (bb && st.boboLine) bb.textContent = st.boboLine;
+    if (line) Kit.say(String(line).slice(0, 120), { text: String(line).slice(0, 120), speak: false });
+    if (doSpeak && line) speakOut(line, speakOpts || {});
+  }
+
+  /* ---------- 结构化 stage_context（含导演私有信息，初始 DOM 零剧透） ---------- */
+  function buildStageContext() {
+    if (!cfg || !st) return { template: "ai_brain_teaser" };
+    var cur = currentRiddle();
+    return {
+      template: "ai_brain_teaser",
+      title: cfg.title,
+      age_band: cfg.ageBand,
+      pack_theme: cfg.packTheme,
+      mode: st.mode,
+      round_index: st.idx,
+      total_rounds: cfg.riddles.length,
+      riddle_id: cur.id,
+      riddle: cur.question,
+      reference_answer: cur.answer,
+      explanation: cur.explanation,
+      accepted_points: cur.accepted_points.slice(),
+      hints: cur.hints.slice(),
+      revealed_hints: st.revealedHints.length,
+      revealed_hint_indices: st.revealedHints.slice(),
+      choices_open: !!st.choicesOpen,
+      flipped: !!st.flipped,
+      judged: st.judged,
+      streak: st.streak,
+      sparks: st.sparks,
+      solved_count: st.solvedCount,
+      bobo_mood: st.boboMood,
+      kid_riddle_count: st.kidRiddles,
+      finished: !!st.finished
+    };
+  }
+
+  /* 装饰 Kit.emit：在不修改 kit.js 的前提下，让 stage.actions_sync 与 stage.interact_result 始终携带最新 stage_context */
+  var _rawEmit = Kit.emit;
+  Kit.emit = function (name, data) {
+    if (cfg && st && Kit.isObj(data)) {
+      if (name === "stage.actions_sync") {
+        data = Object.assign({}, data, { context: Object.assign({}, data.context || {}, buildStageContext()) });
+      } else if (name === "stage.interact_result") {
+        data = Object.assign({}, data, { stage_context: Object.assign({}, data.stage_context || {}, buildStageContext()) });
+      }
+    }
+    return _rawEmit.call(Kit, name, data);
+  };
+
+  function syncAllState(note) {
+    if (!cfg || !st) return;
+    var ctx = buildStageContext();
+    ctx.note = note || "";
+    try {
+      window.parent.postMessage({
+        type: "kids-island:game_progress",
+        protocol: "kids-island-game",
+        version: 1,
+        data: {
+          game_name: cfg.title,
+          step: st.idx + (st.flipped ? 1 : 0),
+          total_steps: cfg.riddles.length,
+          correct_count: st.solvedCount,
+          sparks: st.sparks,
+          streak: st.streak,
+          mode: st.mode
+        }
+      }, "*");
+    } catch (e) {}
+    Kit.reportState(ctx);
+    if (Kit.VoiceActions && typeof Kit.VoiceActions.syncNow === "function") {
+      Kit.VoiceActions.syncNow(true);
+    }
+  }
+
+  /* ---------- 互动核心逻辑 ---------- */
+  function readCurrentPrompt(userInitiated, force) {
+    if (!cfg || !st) return;
+    var cur = currentRiddle();
+    var doForce = force !== undefined ? !!force : !!userInitiated;
+    if (st.finished) {
+      speakOut("恭喜你通关啦！你是超厉害的脑洞急转弯小达人，一共收获了 " + st.sparks + " 颗脑洞火花！", { userInitiated: !!userInitiated, essentialPrompt: true, force: doForce });
+      return;
+    }
+    if (st.mode === "kid_asks") {
+      speakOut(st.kidPromptSpeech || "现在换你来考波波啦！直接对着麦克风说一道脑筋急转弯，或者点下面大图标卡片考考波波吧！", { userInitiated: !!userInitiated, essentialPrompt: true, force: doForce });
+      return;
+    }
+    if (st.flipped) {
+      speakOut("答案是：" + cur.answer + "！" + cur.explanation, { userInitiated: !!userInitiated, essentialPrompt: true, force: doForce });
+    } else {
+      speakOut("第 " + (st.idx + 1) + " 题：" + cur.question, { userInitiated: !!userInitiated, essentialPrompt: true, force: doForce });
+    }
+  }
+
+  function revealHint(index, fromAi) {
+    if (!cfg || !st || st.finished || st.mode !== "bobo_asks") return false;
+    var cur = currentRiddle();
+    var targetIdx = typeof index === "number" ? index : -1;
+    if (targetIdx < 0 || targetIdx > 2) {
+      for (var i = 0; i < 3; i++) {
+        if (st.revealedHints.indexOf(i) < 0) { targetIdx = i; break; }
+      }
+      if (targetIdx < 0) targetIdx = 2;
+    }
+    var already = st.revealedHints.indexOf(targetIdx) >= 0;
+    if (!already) {
+      st.revealedHints.push(targetIdx);
+      st.revealedHints.sort();
+      if (run) run.hint();
+      Kit.sfx.pop();
+    } else {
+      Kit.sfx.tap();
+    }
+    var hText = cur.hints[targetIdx] || "";
+    renderStage();
+    setBobo("think", "灵感锦囊 " + (targetIdx + 1) + "：" + hText, true, { userInitiated: !fromAi, essentialPrompt: true, force: true });
+    syncAllState("reveal_hint:" + targetIdx);
+    return true;
+  }
+
+  function openChoicesTray(userInitiated) {
+    if (!cfg || !st || st.finished || st.mode !== "bobo_asks") return;
+    if (!st.choicesOpen) {
+      st.choicesOpen = true;
+      Kit.sfx.whoosh();
+      renderStage();
+      var cur = currentRiddle();
+      var labels = cur.choices.map(function (c, i) { return "第" + (i + 1) + "张，" + c.label; }).join("；");
+      setBobo("curious", "来看看 3 张趣味脑洞卡，点小喇叭听一听，再点选你的答案！", true, {
+        userInitiated: !!userInitiated,
+        essentialPrompt: true,
+        force: true
+      });
+      Kit.later(function () {
+        if (st && st.choicesOpen && !st.flipped && !st.finished) {
+          speakOut("备选脑洞卡有：" + labels + "。点卡片就能听声音和选答案哦！", { userInitiated: !!userInitiated, essentialPrompt: true });
+        }
+      }, 260);
+      syncAllState("open_choices");
+    } else {
+      var cur2 = currentRiddle();
+      var labels2 = cur2.choices.map(function (c, i) { return "第" + (i + 1) + "张，" + c.label; }).join("；");
+      speakOut("备选脑洞卡有：" + labels2, { userInitiated: true, essentialPrompt: true, force: true });
+    }
+  }
+
+  function handleChoicePick(choice) {
+    if (!cfg || !st || st.finished || st.flipped) return;
+    if (run) run.touch();
+    if (choice.is_answer) {
+      judgeAnswer({
+        verdict: "exact",
+        comment: "太棒啦！你选对了「" + choice.label + "」！",
+        child_answer: choice.label,
+        auto_flip: true
+      }, false);
+    } else {
+      st.wrongChoiceIds[choice.id] = true;
+      if (run) run.wrong({ riddle_id: currentRiddle().id, picked: choice.label }, choice.label, currentRiddle().answer);
+      Kit.sfx.soft();
+      renderStage();
+      var el = main.querySelector('[data-testid="bt-choice-' + choice.id + '"]');
+      if (el) Kit.shake(el);
+      setBobo("oops", "哈哈，不是「" + choice.label + "」哦！拆一枚灵感锦囊，再听听别的卡片吧！", true, { userInitiated: true, essentialPrompt: true, force: true });
+      syncAllState("choice_wrong");
+    }
+  }
+
+  function flipAnswer(opts) {
+    if (!cfg || !st || st.finished) return;
+    opts = opts || {};
+    var cur = currentRiddle();
+    var firstFlip = !st.flipped;
+    st.flipped = true;
+    if (firstFlip && !st.scoredCurrent) {
+      st.scoredCurrent = true;
+      st.solvedCount += 1;
+      st.sparks += 1;
+      if (run) run.right();
+    }
+    Kit.sfx.whoosh();
+    if (firstFlip) Kit.confetti(18);
+    renderStage();
+    var revealMsg = "哈哈！答案是：" + cur.answer + "！" + cur.explanation;
+    if (opts.speak !== false) {
+      setBobo(st.judged === "creative" ? "amazed" : "laugh", revealMsg, true, { userInitiated: !!opts.userInitiated, essentialPrompt: true, force: true });
+    } else {
+      setBobo("laugh", revealMsg, false);
+    }
+    syncAllState("flip_answer");
+  }
+
+  function judgeAnswer(p, fromAi) {
+    if (!cfg || !st || st.finished) return;
+    p = p || {};
+    var cur = currentRiddle();
+    var verdict = String(p.verdict || "exact").toLowerCase();
+    if (["exact", "creative", "close", "miss"].indexOf(verdict) < 0) verdict = "exact";
+    st.judged = verdict;
+    st.lastChildAnswer = Kit.str(p.child_answer, "", 80);
+
+    if (verdict === "exact" || verdict === "creative") {
+      if (!st.scoredCurrent) {
+        st.scoredCurrent = true;
+        st.solvedCount += 1;
+        st.streak += 1;
+        var addSparks = verdict === "creative" ? (Number(p.bonus_sparks) > 0 ? Number(p.bonus_sparks) : 3) : 2;
+        st.sparks += addSparks;
+        if (run) run.right();
+      }
+      Kit.sfx.ok();
+      Kit.confetti(verdict === "creative" ? 36 : 24);
+      var praise = p.comment || (verdict === "creative"
+        ? "哇塞！奇思妙想脑洞大开奖！这个想法超级绝，加 3 颗脑洞火花！"
+        : "答对啦！脑瓜转得飞快，连胜加一！");
+      if (p.auto_flip !== false) {
+        st.flipped = true;
+      }
+      renderStage();
+      var fullSay = st.flipped ? (praise + " 标准反转答案是：" + cur.answer + "。" + cur.explanation) : praise;
+      setBobo(verdict === "creative" ? "amazed" : "laugh", fullSay, true, { userInitiated: !fromAi, essentialPrompt: true, force: true });
+      Kit.flash(verdict === "creative" ? "奇思妙想脑洞奖！" : "答对啦！");
+    } else if (verdict === "close") {
+      Kit.sfx.pop();
+      var closeMsg = p.comment || "哇，非常接近啦！再往搞笑的方向转个弯，或者撕一枚灵感锦囊试试！";
+      renderStage();
+      setBobo("think", closeMsg, true, { userInitiated: !fromAi, essentialPrompt: true, force: true });
+      Kit.flash("很接近啦～", true);
+    } else {
+      st.streak = 0;
+      if (run) run.wrong({ riddle_id: cur.id, answer: st.lastChildAnswer }, st.lastChildAnswer, cur.answer);
+      Kit.sfx.soft();
+      var missMsg = p.comment || "差一点点哦，别灰心！拆一枚灵感锦囊，波波给你悄悄提示！";
+      renderStage();
+      setBobo("oops", missMsg, true, { userInitiated: !fromAi, essentialPrompt: true, force: true });
+      Kit.flash("再想一想哦～", true);
+    }
+    syncAllState("judge_answer:" + verdict);
+  }
+
+  function nextRiddle(fromAi) {
+    if (!cfg || !st || st.finished) return;
+    if (st.idx + 1 >= cfg.riddles.length) {
+      completeRound({}, fromAi);
+      return;
+    }
+    st.idx += 1;
+    st.flipped = false;
+    st.judged = null;
+    st.scoredCurrent = false;
+    st.choicesOpen = false;
+    st.wrongChoiceIds = {};
+    st.revealedHints = [];
+    st.mode = "bobo_asks";
+    Kit.sfx.pop();
+    renderStage();
+    var cur = currentRiddle();
+    setBobo("curious", "第 " + (st.idx + 1) + " 题来咯！仔细听好：", false);
+    speakOut("第 " + (st.idx + 1) + " 题：" + cur.question, { userInitiated: !fromAi, essentialPrompt: true, force: true });
+    syncAllState("next_riddle");
+  }
+
+  function switchMode(targetMode, fromAi) {
+    if (!cfg || !st || st.finished) return;
+    var nextM = targetMode === "kid_asks" || targetMode === "bobo_asks"
+      ? targetMode
+      : (st.mode === "bobo_asks" ? "kid_asks" : "bobo_asks");
+    st.mode = nextM;
+    Kit.sfx.pop();
+    if (nextM === "kid_asks") {
+      st.kidPromptSpeech = "哈哈，现在换你当小出题官考波波啦！直接对着麦克风说脑筋急转弯，或者点下面大图标卡片考考波波吧！";
+      renderStage();
+      setBobo("amazed", st.kidPromptSpeech, true, { userInitiated: !fromAi, essentialPrompt: true, force: true });
+    } else {
+      renderStage();
+      var cur = currentRiddle();
+      setBobo("curious", "好咧，回到波波出题！听好第 " + (st.idx + 1) + " 题！", false);
+      speakOut("回到波波出题！第 " + (st.idx + 1) + " 题：" + cur.question, { userInitiated: !fromAi, essentialPrompt: true, force: true });
+    }
+    syncAllState("switch_mode:" + nextM);
+  }
+
+  function triggerKidSample(sample) {
+    if (!cfg || !st || st.finished) return;
+    if (run) run.touch();
+    st.kidRiddles += 1;
+    st.sparks += 2;
+    Kit.sfx.ok();
+    Kit.confetti(16);
+    var combined = "小出题官问：" + sample.question + " 波波猜：" + sample.bobo_guess + " 揭晓：" + sample.reveal;
+    st.kidPromptSpeech = combined;
+    renderStage();
+    setBobo("laugh", combined, true, { userInitiated: true, essentialPrompt: true, force: true });
+    syncAllState("kid_ask_sample:" + sample.id);
+  }
+
+  function completeRound(p, fromAi) {
+    if (!cfg || !st || st.finished) return;
+    p = p || {};
+    st.finished = true;
+    Kit.sfx.ok();
+    Kit.confetti(42);
+    var summary = p.comment || ("太棒啦！你闯过了《" + cfg.title + "》全部 " + cfg.riddles.length + " 道脑筋急转弯，一共赢得 " + Math.max(st.sparks, cfg.riddles.length) + " 颗脑洞火花！你是真正的脑洞小冠军！");
+    renderStage();
+    setBobo("cheer", summary, true, { userInitiated: !fromAi, essentialPrompt: true, force: true });
+    if (run) {
+      if (run.attempts === 0) run.right();
+      run.finish({
+        title: cfg.title,
+        solved: st.solvedCount,
+        total: cfg.riddles.length,
+        sparks: st.sparks,
+        streak: st.streak,
+        kid_riddles: st.kidRiddles
+      });
+    }
+    syncAllState("complete_round");
+  }
+
+  /* ---------- 离线/本地语音转写兜底匹配（无 AI 或 AI 未拦截时也能秒响应） ---------- */
+  function handleVoiceTranscript(transcript) {
+    var t = String(transcript || "").trim();
+    if (!t || !cfg || !st || st.finished) return;
+    if (run) run.touch();
+    if (st.mode === "kid_asks") {
+      st.kidRiddles += 1;
+      st.sparks += 2;
+      Kit.sfx.ok();
+      Kit.confetti(14);
+      var reply = "哇，你考波波的问题是：「" + t.slice(0, 36) + "」！波波绞尽脑汁也差点被考倒，小出题官太厉害啦，送你 2 颗脑洞火花！";
+      st.kidPromptSpeech = reply;
+      renderStage();
+      setBobo("amazed", reply, true, { userInitiated: false, essentialPrompt: true, force: true });
+      syncAllState("kid_voice_riddle");
+      return;
+    }
+    if (/再听|再读|念一遍|听一遍/.test(t)) { readCurrentPrompt(true); return; }
+    if (/提示|锦囊|帮帮我/.test(t)) { revealHint(-1, false); return; }
+    if (/换我考|考波波|反考/.test(t)) { switchMode("kid_asks", false); return; }
+    if (/翻牌|揭晓|看答案|公布答案/.test(t)) { flipAnswer({ userInitiated: true }); return; }
+    if (/下一题|下一关|继续/.test(t) && st.flipped) { nextRiddle(false); return; }
+
+    var cur = currentRiddle();
+    var m = Kit.voiceMatch.matchText(t, [cur.answer].concat(cur.accepted_points));
+    if (m && m.matched) {
+      judgeAnswer({
+        verdict: "exact",
+        child_answer: t,
+        comment: "哇！波波听到你说「" + t.slice(0, 18) + "」，完全答对啦！",
+        auto_flip: true
+      }, false);
+    }
+  }
+
+  /* ---------- 视图渲染（严守初始 DOM 零剧透） ---------- */
+  function renderStage() {
+    if (!cfg || !st) return;
+    Kit.progress(cfg.riddles.length, st.finished ? cfg.riddles.length : st.idx);
+    main.innerHTML = "";
+
+    var shell = Kit.h("div", { class: "bt-shell" });
+
+    // 1. 顶部波波出题官 + 模式切换 + 连胜火花 + 语音麦胶囊
+    var av = Kit.h("div", { class: "bt-bobo-avatar", id: "bt-bobo-avatar", testid: "bt-bobo-avatar", "data-mood": st.boboMood });
+    av.innerHTML = boboFaceSvg(st.boboMood);
+    var hostBtn = Kit.h("button", { type: "button", class: "bt-host", testid: "bt-host-btn", "aria-label": "点波波听提示" }, [
+      av,
+      Kit.h("div", { class: "bt-host-meta" }, [
+        Kit.h("span", { class: "bt-host-name", text: "波波出题官" }),
+        Kit.h("span", { class: "bt-host-bubble", id: "bt-host-bubble", testid: "bt-host-bubble", text: st.boboLine || "听好谜题，张嘴抢答哦！" })
+      ])
+    ]);
+    hostBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      readCurrentPrompt(true);
+    });
+
+    var modeBtn = Kit.h("button", {
+      type: "button",
+      class: "bt-mode-btn" + (st.mode === "kid_asks" ? " active" : ""),
+      testid: "bt-mode-toggle",
+      "data-voice-keywords": "换我考波波,考波波,反考,回去猜谜"
+    });
+    modeBtn.innerHTML = UI_SVG.swap + '<span>' + (st.mode === "kid_asks" ? "回到波波出题" : "换我考波波") + '</span>';
+    modeBtn.addEventListener("click", function () { switchMode(null, false); });
+
+    var stats = Kit.h("div", { class: "bt-stats", testid: "bt-stats" }, [
+      Kit.h("span", { testid: "bt-streak", text: "连胜 " + st.streak }),
+      Kit.h("span", { text: "·" }),
+      Kit.h("span", { testid: "bt-sparks", text: "火花 " + st.sparks })
+    ]);
+
+    var vcSlot = Kit.h("div", { id: "bt-vc-slot" });
+    vcSlot.appendChild(Kit.VoiceCall.mountCue({
+      label: "开口抢答",
+      hint: "直接对着麦克风大声说出你的脑洞答案，波波马上接梗判答哦！",
+      testid: "bt-voice-cue"
+    }));
+
+    var bar = Kit.h("div", { class: "bt-bar" }, [
+      Kit.h("div", { class: "bt-bar-left" }, [hostBtn]),
+      Kit.h("div", { class: "bt-bar-right" }, [stats, modeBtn, vcSlot])
+    ]);
+    shell.appendChild(bar);
+
+    var stage = Kit.h("div", { class: "bt-stage", id: "bt-stage", testid: "bt-stage", "data-mode": st.mode });
+
+    if (st.finished) {
+      var doneCard = Kit.h("div", { class: "bt-done-card", testid: "bt-complete" });
+      var tro = Kit.h("div", { style: "width:74px;height:74px" });
+      tro.innerHTML = UI_SVG.trophy;
+      var speakDone = Kit.h("button", { type: "button", class: "bt-speak-btn", id: "bt-replay-voice", testid: "bt-replay-voice" });
+      speakDone.innerHTML = UI_SVG.speaker + '<span>再听奖状</span>';
+      speakDone.addEventListener("click", function () { Kit.sfx.tap(); readCurrentPrompt(true); });
+      var replayBtn = Kit.h("button", { type: "button", class: "bt-act-btn next", testid: "bt-replay" });
+      replayBtn.innerHTML = UI_SVG.flip + '<span>再玩一轮</span>';
+      replayBtn.addEventListener("click", function () { Kit.sfx.pop(); init(argsRaw || {}); });
+
+      doneCard.append(
+        tro,
+        Kit.h("h2", { text: "脑洞急转弯大通关！" }),
+        Kit.h("p", { text: "你完成了《" + cfg.title + "》全部 " + cfg.riddles.length + " 题，收获 " + st.sparks + " 颗脑洞火花，最高连胜 " + st.streak + " 题！" }),
+        Kit.h("div", { class: "bt-actions-row" }, [speakDone, replayBtn])
+      );
+      stage.appendChild(doneCard);
+    } else if (st.mode === "kid_asks") {
+      // 换我考波波反转模式
+      var kp = Kit.h("div", { class: "bt-kid-panel", testid: "bt-kid-panel" });
+      var kSpeakBtn = Kit.h("button", { type: "button", class: "bt-speak-btn", id: "bt-replay-voice", testid: "bt-replay-voice" });
+      kSpeakBtn.innerHTML = UI_SVG.speaker + '<span>再听引导</span>';
+      kSpeakBtn.addEventListener("click", function () { Kit.sfx.tap(); readCurrentPrompt(true); });
+      var kMicBtn = Kit.h("button", { type: "button", class: "bt-act-btn mic", testid: "bt-kid-mic" });
+      kMicBtn.innerHTML = UI_SVG.mic + '<span>开口出题考波波</span>';
+      kMicBtn.addEventListener("click", function () {
+        Kit.sfx.tap();
+        Kit.VoiceCall.requestStart();
+        setBobo("amazed", "波波竖起大耳朵啦！快大声说出你的脑筋急转弯吧！", true, { userInitiated: true, essentialPrompt: true, force: true });
+      });
+
+      var heroRow = Kit.h("div", { class: "bt-kid-hero" }, [
+        Kit.h("div", { class: "bt-kid-speech", testid: "bt-kid-speech", text: st.kidPromptSpeech || "换你当小出题官！点下面大图标卡片，或者直接开口考倒波波！" }),
+        kSpeakBtn
+      ]);
+      var sGrid = Kit.h("div", { class: "bt-kid-samples", testid: "bt-kid-samples" });
+      cfg.kidSamples.forEach(function (smp, si) {
+        var sb = Kit.h("button", { type: "button", class: "bt-sample-btn", testid: "bt-kid-sample-" + si });
+        sb.innerHTML = '<span class="bt-sample-ico">' + iconSvg(smp.icon) + '</span><span>' + smp.label + '</span>';
+        sb.addEventListener("click", function () { triggerKidSample(smp); });
+        Kit.attachSpeakBtn(sb, function () { return "考考波波：" + smp.label + "。" + smp.question; }, {
+          testid: "bt-say-sample-" + si,
+          padRight: true,
+          small: true,
+          ariaLabel: "预听考题：" + smp.label
+        });
+        sGrid.appendChild(sb);
+      });
+      var backBtn = Kit.h("button", { type: "button", class: "bt-act-btn flip", testid: "bt-back-to-bobo" });
+      backBtn.innerHTML = UI_SVG.next + '<span>回到波波出题</span>';
+      backBtn.addEventListener("click", function () { switchMode("bobo_asks", false); });
+
+      kp.append(
+        Kit.h("div", { class: "bt-card-head" }, [
+          Kit.h("span", { class: "bt-q-pill", text: "反转擂台 · 小小出题官" }),
+          Kit.h("span", { class: "bt-verdict-pill creative", testid: "bt-kid-count", text: "已考波波 " + st.kidRiddles + " 题" })
+        ]),
+        heroRow,
+        sGrid,
+        Kit.h("div", { class: "bt-actions-row" }, [kMicBtn, backBtn])
+      );
+      stage.appendChild(kp);
+    } else {
+      // 波波出题模式
+      var cur = currentRiddle();
+      var playGrid = Kit.h("div", { class: "bt-play-grid" });
+
+      // 左/上：3D 翻牌脑洞题目卡
+      var cardWrap = Kit.h("div", { class: "bt-card-wrap" });
+      var card3d = Kit.h("div", { class: "bt-card-3d" + (st.flipped ? " flipped" : ""), testid: "bt-card-3d", "data-flipped": st.flipped ? "true" : "false" });
+
+      // 正面（绝不含参考答案/解析/提示文本）
+      var front = Kit.h("div", { class: "bt-face bt-face-front", testid: "bt-card-front" });
+      var headKids = [Kit.h("span", { class: "bt-q-pill", testid: "bt-q-index", text: "第 " + (st.idx + 1) + " / " + cfg.riddles.length + " 题 · 适龄 " + cfg.ageBand + " 岁" })];
+      if (st.judged) {
+        var vMap = {
+          exact: ["答对啦！+2火花", ""],
+          creative: ["奇思妙想脑洞奖！+3火花", " creative"],
+          close: ["很接近啦，再猜猜", " close"],
+          miss: ["拆个锦囊再试试", " miss"]
+        };
+        var vm = vMap[st.judged] || vMap.exact;
+        headKids.push(Kit.h("span", { class: "bt-verdict-pill" + vm[1], testid: "bt-verdict-badge", text: vm[0] }));
+      }
+      var illus = Kit.h("div", { class: "bt-illus", testid: "bt-riddle-illus" });
+      illus.innerHTML = iconSvg(cur.icon);
+      var qBody = Kit.h("div", { class: "bt-q-body", testid: "bt-question-area", role: "button", tabindex: "0", "aria-label": "点我再听一遍谜题" }, [
+        illus,
+        Kit.h("div", { class: "bt-q-text-wrap" }, [
+          Kit.h("p", { class: "bt-q-text", testid: "prompt", text: cur.question }),
+          Kit.h("p", { class: "bt-q-sub", text: "点卡片或蓝色喇叭，随时再听一遍！" })
+        ])
+      ]);
+      qBody.addEventListener("click", function () { Kit.sfx.tap(); readCurrentPrompt(true); });
+
+      var replayVoiceBtn = Kit.h("button", {
+        type: "button",
+        class: "bt-speak-btn",
+        id: "bt-replay-voice",
+        testid: "bt-replay-voice",
+        "data-voice-keywords": "再听一遍,读一遍,听一听,重读"
+      });
+      replayVoiceBtn.innerHTML = UI_SVG.speaker + '<span>再听一遍</span>';
+      replayVoiceBtn.addEventListener("click", function () { Kit.sfx.tap(); readCurrentPrompt(true); });
+
+      front.append(
+        Kit.h("div", { class: "bt-card-head" }, headKids),
+        qBody,
+        Kit.h("div", { class: "bt-card-foot" }, [replayVoiceBtn])
+      );
+
+      // 背面：仅当 st.flipped === true 时才动态写入答案与解析，确保初始 DOM 100% 零剧透！
+      var back = Kit.h("div", { class: "bt-face bt-face-back", testid: "bt-card-back" });
+      if (st.flipped) {
+        var backHeadKids = [Kit.h("span", { class: "bt-q-pill", text: "哈哈！答案揭晓" })];
+        if (st.judged === "creative") {
+          backHeadKids.push(Kit.h("span", { class: "bt-verdict-pill creative", testid: "bt-verdict-badge", text: "奇思妙想脑洞奖！" }));
+        } else if (st.judged === "exact") {
+          backHeadKids.push(Kit.h("span", { class: "bt-verdict-pill", testid: "bt-verdict-badge", text: "答对啦！+2火花" }));
+        }
+        var ansBox = Kit.h("div", { class: "bt-ans-box", testid: "bt-answer-box", role: "button", tabindex: "0", "aria-label": "点我再听解析" }, [
+          Kit.h("p", { class: "bt-ans-title", testid: "bt-answer-text", text: "答案：" + cur.answer }),
+          Kit.h("p", { class: "bt-ans-exp", testid: "bt-answer-exp", text: cur.explanation })
+        ]);
+        ansBox.addEventListener("click", function () { Kit.sfx.tap(); readCurrentPrompt(true); });
+
+        var backSpeak = Kit.h("button", { type: "button", class: "bt-speak-btn", testid: "bt-back-replay-voice" });
+        backSpeak.innerHTML = UI_SVG.speaker + '<span>再听解析</span>';
+        backSpeak.addEventListener("click", function () { Kit.sfx.tap(); readCurrentPrompt(true); });
+
+        var isLast = st.idx + 1 >= cfg.riddles.length;
+        var nextBtn = Kit.h("button", {
+          type: "button",
+          class: "bt-act-btn next",
+          testid: "bt-next-btn",
+          "data-voice-keywords": "下一题,下一关,继续,领星星"
+        });
+        nextBtn.innerHTML = UI_SVG.next + '<span>' + (isLast ? "通关领星星" : "下一题") + '</span>';
+        nextBtn.addEventListener("click", function () { nextRiddle(false); });
+
+        back.append(
+          Kit.h("div", { class: "bt-card-head" }, backHeadKids),
+          ansBox,
+          Kit.h("div", { class: "bt-back-actions" }, [backSpeak, nextBtn])
+        );
+      } else {
+        back.append(Kit.h("div", { class: "bt-q-pill", text: "翻牌揭晓神秘反转答案" }));
+      }
+
+      card3d.append(front, back);
+      cardWrap.appendChild(card3d);
+
+      // 右/下：3 枚渐进灵感锦囊 + 可展开备选脑洞卡 + 底部互动按钮行
+      var rightCol = Kit.h("div", { style: "display:flex;flex-direction:column;gap:8px;min-width:0" });
+
+      var hintsRow = Kit.h("div", { class: "bt-hints-row", testid: "bt-hints-row" });
+      for (var hi = 0; hi < 3; hi++) {
+        (function (idx) {
+          var isOpen = st.revealedHints.indexOf(idx) >= 0;
+          var hb = Kit.h("button", {
+            type: "button",
+            class: "bt-hint-card" + (isOpen ? " open" : ""),
+            testid: "bt-hint-" + idx,
+            "data-open": isOpen ? "true" : "false",
+            "data-voice-keywords": "锦囊" + (idx + 1) + ",提示" + (idx + 1)
+          });
+          if (isOpen) {
+            hb.innerHTML = '<span class="bt-hint-top">' + UI_SVG.bulb + '<span>锦囊 ' + (idx + 1) + '（点我重读）</span></span>' +
+              '<span class="bt-hint-txt"></span>';
+            hb.querySelector(".bt-hint-txt").textContent = cur.hints[idx];
+          } else {
+            hb.innerHTML = '<span class="bt-hint-top">' + UI_SVG.gift + '<span>灵感锦囊 ' + (idx + 1) + '</span></span>' +
+              '<span class="bt-hint-txt">点我撕开听提示</span>';
+          }
+          hb.addEventListener("click", function () { revealHint(idx, false); });
+          hintsRow.appendChild(hb);
+        })(hi);
+      }
+      rightCol.appendChild(hintsRow);
+
+      // 仅当点开「选脑洞卡」后才渲染 3 张大图标点读备选卡（初始 DOM 0 剧透！）
+      if (st.choicesOpen && !st.flipped) {
+        var tray = Kit.h("div", { class: "bt-choices-tray", testid: "bt-choices-tray" });
+        cur.choices.forEach(function (ch) {
+          var isWrong = !!st.wrongChoiceIds[ch.id];
+          var item = Kit.h("div", { class: "bt-choice-item" + (isWrong ? " wrong" : ""), testid: "bt-choice-" + ch.id });
+          var pickBtn = Kit.h("button", { type: "button", class: "bt-choice-main", testid: "bt-pick-" + ch.id });
+          pickBtn.innerHTML = '<span class="bt-choice-ico">' + iconSvg(ch.icon) + '</span><span class="bt-choice-lbl"></span>';
+          pickBtn.querySelector(".bt-choice-lbl").textContent = ch.label;
+          pickBtn.addEventListener("click", function () { handleChoicePick(ch); });
+
+          var sayBtn = Kit.makeSpeakBtn("备选脑洞：" + ch.label, {
+            insideButton: false,
+            testid: "bt-say-choice-" + ch.id,
+            ariaLabel: "听一听" + ch.label
+          });
+          sayBtn.className = "bt-choice-say";
+          sayBtn.innerHTML = UI_SVG.speaker + '<span>听</span>';
+
+          item.append(pickBtn, sayBtn);
+          tray.appendChild(item);
+        });
+        rightCol.appendChild(tray);
+      }
+
+      var actRow = Kit.h("div", { class: "bt-actions-row", testid: "bt-actions-row" });
+      if (!st.flipped) {
+        var micBtn = Kit.h("button", {
+          type: "button",
+          class: "bt-act-btn mic",
+          testid: "bt-voice-answer-btn",
+          "data-voice-keywords": "开口回答,语音回答,我来答"
+        });
+        micBtn.innerHTML = UI_SVG.mic + '<span>开口抢答</span>';
+        micBtn.addEventListener("click", function () {
+          Kit.sfx.tap();
+          Kit.VoiceCall.requestStart();
+          setBobo("curious", "波波正在听哦！大声说出你想到的搞笑答案吧！", true, { userInitiated: true, essentialPrompt: true, force: true });
+        });
+
+        var choicesBtn = Kit.h("button", {
+          type: "button",
+          class: "bt-act-btn choices",
+          testid: "bt-open-choices",
+          "data-voice-keywords": "选脑洞卡,看选项,备选卡"
+        });
+        choicesBtn.innerHTML = UI_SVG.cards + '<span>' + (st.choicesOpen ? "再读脑洞卡" : "选脑洞卡") + '</span>';
+        choicesBtn.addEventListener("click", function () { openChoicesTray(true); });
+
+        var flipBtn = Kit.h("button", {
+          type: "button",
+          class: "bt-act-btn flip",
+          testid: "bt-flip-btn",
+          "data-voice-keywords": "翻牌揭秘,看答案,翻牌"
+        });
+        flipBtn.innerHTML = UI_SVG.flip + '<span>翻牌揭秘</span>';
+        flipBtn.addEventListener("click", function () { flipAnswer({ userInitiated: true }); });
+
+        actRow.append(micBtn, choicesBtn, flipBtn);
+      } else {
+        var isLast2 = st.idx + 1 >= cfg.riddles.length;
+        var nextBtn2 = Kit.h("button", { type: "button", class: "bt-act-btn next", testid: "bt-next-footer" });
+        nextBtn2.innerHTML = UI_SVG.next + '<span>' + (isLast2 ? "通关领星星" : "继续下一题") + '</span>';
+        nextBtn2.addEventListener("click", function () { nextRiddle(false); });
+        actRow.append(nextBtn2);
+      }
+      rightCol.appendChild(actRow);
+
+      playGrid.append(cardWrap, rightCol);
+      stage.appendChild(playGrid);
+    }
+
+    shell.appendChild(stage);
+    main.appendChild(shell);
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (run) run.dispose();
+    cfg = normalize(a);
+    st = {
+      idx: 0,
+      mode: "bobo_asks",
+      flipped: false,
+      judged: null,
+      scoredCurrent: false,
+      choicesOpen: false,
+      wrongChoiceIds: {},
+      revealedHints: [],
+      streak: 0,
+      sparks: 0,
+      solvedCount: 0,
+      kidRiddles: 0,
+      kidPromptSpeech: "",
+      boboMood: "curious",
+      boboLine: "听波波念谜题，张嘴抢答哦！",
+      lastChildAnswer: "",
+      finished: false
+    };
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    Kit.$("badge-text").textContent = cfg.title;
+    Kit.setReadAloud(function (o) {
+      readCurrentPrompt(o ? o.userInitiated !== false : true, true);
+    });
+    run = new Kit.Run("ai_brain_teaser", { idleSec: cfg.idleSec });
+
+    renderStage();
+    var firstQ = currentRiddle().question;
+    Kit.say(cfg.intro, { text: cfg.intro, speak: false });
+    speakOut(cfg.intro + " 第一题：" + firstQ, { userInitiated: false, essentialPrompt: true, force: true });
+    syncAllState("init");
+    Kit.VoiceCall.on("transcript", function (tr) { handleVoiceTranscript(tr && tr.transcript); });
+
+    window.BrainTeaserStage = {
+      getContext: buildStageContext,
+      getState: function () { return buildStageContext(); }
+    };
+
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "ai_brain_teaser", title: cfg.title, total_rounds: cfg.riddles.length });
+  }
+
+  function act(action, p) {
+    if (!cfg || !st) return;
+    p = Kit.isObj(p) ? p : {};
+    if (action === "reveal_hint") {
+      revealHint(typeof p.index === "number" ? p.index : -1, true);
+    } else if (action === "npc_react" || action === "ai_comment") {
+      var line = p.text || p.say || p.comment || "波波正在为你鼓掌呢！";
+      setBobo(p.mood || "laugh", line, p.speak !== false, { userInitiated: false, essentialPrompt: true, force: true });
+      syncAllState("npc_react");
+    } else if (action === "judge_answer") {
+      judgeAnswer(p, true);
+    } else if (action === "flip_answer") {
+      flipAnswer({ speak: p.speak !== false, userInitiated: false });
+    } else if (action === "next_riddle") {
+      nextRiddle(true);
+    } else if (action === "switch_mode") {
+      switchMode(p.mode || null, true);
+    } else if (action === "complete_round") {
+      completeRound(p, true);
+    } else if (action === "read_aloud") {
+      readCurrentPrompt(!!p.userInitiated, true);
+    } else if (action === "show_hint") {
+      revealHint(-1, true);
+    } else if (action === "celebrate") {
+      Kit.confetti(32); Kit.sfx.ok();
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  Kit.chrome("AI 脑洞急转弯擂台");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

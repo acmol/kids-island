@@ -81,6 +81,8 @@
     "parent_layer_privacy_redaction_required": true
   },
   "required_templates": [
+    "ai_brain_teaser",
+    "ai_magic_studio",
     "ai_roleplay_world",
     "ai_theater",
     "block_maze",

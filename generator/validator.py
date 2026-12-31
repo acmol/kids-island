@@ -39,7 +39,7 @@ SCHEMAS_DIR = ROOT / "templates" / "schemas"
 KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic",
     "life_math_studio", "pinyin_magic", "english_phonics_lab", "english_reader", "poetry_garden",
     "sentence_builder", "idiom_vocab_arena", "word_problem_atelier", "math_lab_g35", "geometry_sandbox", "data_chart_lab", "reading_detective",
-    "science_lab", "ai_theater", "ai_roleplay_world", "ai_magic_studio", "story_theater", "block_maze", "classify_lab")
+    "science_lab", "ai_theater", "ai_roleplay_world", "ai_magic_studio", "ai_brain_teaser", "story_theater", "block_maze", "classify_lab")
 
 
 class ValidationFailure(ValueError):
@@ -248,6 +248,27 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
         if isinstance(bc, dict) and bc.get("enabled"):
             if bc.get("mode") == "change" and bc.get("customer_paid", 0) < bc.get("target_amount", 0):
                 errors.append(f"{lesson_id}: bill_challenge customer_paid < target_amount")
+
+    elif template == "ai_brain_teaser":
+        riddles = args.get("riddles") or []
+        if not riddles:
+            errors.append(f"{lesson_id}: ai_brain_teaser requires non-empty riddles")
+        seen_rids: set[str] = set()
+        for idx, r in enumerate(riddles, 1):
+            rid = str(r.get("id") or "")
+            if rid in seen_rids:
+                errors.append(f"{lesson_id} riddle#{idx}: duplicate riddle id {rid!r}")
+            seen_rids.add(rid)
+            hints = [str(h or "").strip() for h in (r.get("hints") or [])]
+            if len(hints) != 3 or len(set(hints)) < 3 or any(not h for h in hints):
+                errors.append(f"{lesson_id} riddle#{idx}: hints must contain 3 distinct non-empty strings")
+            choices = r.get("choices") or []
+            ans_cnt = sum(1 for c in choices if bool(c.get("is_answer")))
+            if ans_cnt != 1:
+                errors.append(f"{lesson_id} riddle#{idx}: choices must have exactly 1 is_answer=True, got {ans_cnt}")
+            cids = [str(c.get("id") or "") for c in choices]
+            if len(set(cids)) != len(cids):
+                errors.append(f"{lesson_id} riddle#{idx}: duplicate choice ids {cids}")
 
     elif template == "ai_magic_studio":
         if not str(args.get("intro_speak") or "").strip():

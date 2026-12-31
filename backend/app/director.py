@@ -672,6 +672,7 @@ class DirectorEngine:
                 return self._lesson_to_commands(nxt[0], nxt[1], f"好呀！波波马上带你跳到「{nxt[1].title}」！")
 
         nav_rules = [
+            (("脑筋急转弯", "脑洞急转弯", "急转弯", "脑洞擂台", "猜谜", "猜谜语", "考波波", "考考波波", "动物王国奇思妙想", "汉字谐音笑翻天", "校园生活大反转", "数理脑洞王", "ai_brain_teaser"), {"template": "ai_brain_teaser"}),
             (("魔法神笔", "造物主", "神笔造物", "魔法工坊", "星际神兽", "超级潜艇", "深海潜艇", "魔法树屋", "未来发明", "ai_magic_studio", "ai_magic_brush"), {"template": "ai_magic_studio"}),
             (("跨时空", "情境对话", "对话屋", "角色扮演", "面包店", "伦敦魔法面包店", "星际小老板", "杂货铺", "李白", "恐龙探险", "ai_roleplay_world"), {"template": "ai_roleplay_world"}),
             (("阅读策略", "阅读侦探", "阅读小侦探", "预测小侦探", "预测策略", "提问批注", "批注本", "速读", "追光灯", "提高阅读速度", "说明方法", "解剖台", "列数字", "作比较", "打比方", "举例子", "中心句"), {"template": "reading_detective"}),

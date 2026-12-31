@@ -1,0 +1,134 @@
+[
+  {
+    "name": "动物王国奇思妙想（4–6 岁全语音幼儿关）",
+    "args": {
+      "title": "动物王国奇思妙想",
+      "theme": "meadow",
+      "age_band": "4-6",
+      "pack_theme": "animals",
+      "intro": "欢迎来到动物王国脑洞擂台！仔细听波波念谜题，张嘴就能抢答，点卡片也会再读给你听哦！",
+      "riddles": [
+        {
+          "id": "an-1",
+          "icon": "rooster",
+          "question": "什么鸡从来不下蛋？",
+          "answer": "公鸡",
+          "explanation": "哈哈，只有母鸡会下蛋，每天喔喔叫的大公鸡可不下蛋哦！飞机和吹风机也算答对啦！",
+          "accepted_points": ["公鸡", "大公鸡", "飞机", "吹风机", "玩具鸡"],
+          "hints": [
+            "想想鸡妈妈和鸡爸爸，谁负责下蛋呢？",
+            "它每天早上喔喔喔叫大家起床！",
+            "它叫大……公鸡！"
+          ],
+          "choices": [
+            { "id": "c1", "label": "大公鸡", "icon": "rooster", "is_answer": true },
+            { "id": "c2", "label": "母鸡妈妈", "icon": "egg", "is_answer": false },
+            { "id": "c3", "label": "小黄鸭", "icon": "duck", "is_answer": false }
+          ]
+        },
+        {
+          "id": "an-2",
+          "icon": "elephant",
+          "question": "大象的左耳朵像什么？",
+          "answer": "像它的右耳朵",
+          "explanation": "噗哈哈！大象两只大耳朵长得一模一样，左耳朵当然最像它的右耳朵啦！",
+          "accepted_points": ["右耳朵", "另一只耳朵", "耳朵", "蒲扇", "大扇子"],
+          "hints": [
+            "先摸摸你自己的左耳朵，再摸摸右边！",
+            "大象脑袋另一边也有一只长得一模一样的哦！",
+            "答案就在它脑袋右边——右耳朵！"
+          ],
+          "choices": [
+            { "id": "c1", "label": "像右耳朵", "icon": "elephant", "is_answer": true },
+            { "id": "c2", "label": "像小西瓜", "icon": "melon", "is_answer": false },
+            { "id": "c3", "label": "像小汽车", "icon": "rocket", "is_answer": false }
+          ]
+        },
+        {
+          "id": "an-3",
+          "icon": "fish",
+          "question": "什么鱼不能吃？",
+          "answer": "木鱼",
+          "explanation": "咚咚咚！小木鱼是木头雕出来的乐器，只能敲着玩，可咬不动哦！",
+          "accepted_points": ["木鱼", "美人鱼", "玩具鱼", "泥鳅玩具", "画的鱼"],
+          "hints": [
+            "它不是在水里游的真鱼哦！",
+            "用小木槌敲一敲，会发出咚咚咚的声音。",
+            "它是用木头做的，叫木……鱼！"
+          ],
+          "choices": [
+            { "id": "c1", "label": "小木鱼", "icon": "fish", "is_answer": true },
+            { "id": "c2", "label": "金鱼汤", "icon": "drop", "is_answer": false },
+            { "id": "c3", "label": "小苹果", "icon": "apple", "is_answer": false }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "小小福尔摩斯·数理脑洞王（8–10 岁巧算反转关）",
+    "args": {
+      "title": "小小福尔摩斯·数理脑洞王",
+      "theme": "night",
+      "age_band": "8-10",
+      "pack_theme": "math_logic",
+      "intro": "欢迎小小侦探登场！听清每一道数理急转弯，小心别掉进数字陷阱里哦！",
+      "riddles": [
+        {
+          "id": "ml-1",
+          "icon": "wood",
+          "question": "一根木头锯成 2 段要 3 分钟，锯成 4 段需要几分钟？",
+          "answer": "9 分钟",
+          "explanation": "锯成 2 段只需锯 1 刀用 3 分钟；锯成 4 段只需要锯 3 刀，3 乘 3 等于 9 分钟！",
+          "accepted_points": ["9", "九", "9分钟", "九分钟"],
+          "hints": [
+            "先数一数：把一根木头变成 2 段，需要锯几刀？",
+            "变成 4 段其实只需要锯 3 刀，不是 4 刀哦！",
+            "每刀 3 分钟，3 刀一共是 3 乘 3 分钟！"
+          ],
+          "choices": [
+            { "id": "c1", "label": "9 分钟", "icon": "clock", "is_answer": true },
+            { "id": "c2", "label": "12 分钟", "icon": "wood", "is_answer": false },
+            { "id": "c3", "label": "6 分钟", "icon": "star", "is_answer": false }
+          ]
+        },
+        {
+          "id": "ml-2",
+          "icon": "scale",
+          "question": "1 公斤铁和 1 公斤棉花，哪一个更重？",
+          "answer": "一样重",
+          "explanation": "哈哈，上当了吗？它们都是 1 公斤，只是棉花蓬松占地方大，重量完全一模一样！",
+          "accepted_points": ["一样重", "一样", "同样重", "相等"],
+          "hints": [
+            "别被铁硬邦邦的感觉骗啦，再听一遍重量数字！",
+            "铁是 1 公斤，棉花也是 1 公斤哦！",
+            "既然都是 1 公斤，当然是……一样重！"
+          ],
+          "choices": [
+            { "id": "c1", "label": "一样重", "icon": "scale", "is_answer": true },
+            { "id": "c2", "label": "铁更重", "icon": "wood", "is_answer": false },
+            { "id": "c3", "label": "棉花更重", "icon": "cloud", "is_answer": false }
+          ]
+        },
+        {
+          "id": "ml-3",
+          "icon": "clock",
+          "question": "3 点整时时针和分针成直角，把时钟放在放大镜下看，这个角会变大吗？",
+          "answer": "不会变大",
+          "explanation": "放大镜只会把表针拉长变粗，但两条边的张开程度不变，依然是 90 度直角！",
+          "accepted_points": ["不会", "不变", "还是直角", "一样大", "90度"],
+          "hints": [
+            "放大镜能把线条放大，能把角的度数撑开吗？",
+            "直角永远是 90 度，无论画大还是画小。",
+            "所以角的大小……不会变大！"
+          ],
+          "choices": [
+            { "id": "c1", "label": "不会变大", "icon": "clock", "is_answer": true },
+            { "id": "c2", "label": "变成钝角", "icon": "star", "is_answer": false },
+            { "id": "c3", "label": "缩小一半", "icon": "scale", "is_answer": false }
+          ]
+        }
+      ]
+    }
+  }
+]

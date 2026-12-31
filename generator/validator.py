@@ -39,7 +39,7 @@ SCHEMAS_DIR = ROOT / "templates" / "schemas"
 KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic",
     "life_math_studio", "pinyin_magic", "english_phonics_lab", "english_reader", "poetry_garden",
     "sentence_builder", "idiom_vocab_arena", "word_problem_atelier", "math_lab_g35", "geometry_sandbox", "data_chart_lab", "reading_detective",
-    "science_lab", "ai_theater", "ai_roleplay_world", "story_theater", "block_maze", "classify_lab")
+    "science_lab", "ai_theater", "ai_roleplay_world", "ai_magic_studio", "story_theater", "block_maze", "classify_lab")
 
 
 class ValidationFailure(ValueError):
@@ -248,6 +248,27 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
         if isinstance(bc, dict) and bc.get("enabled"):
             if bc.get("mode") == "change" and bc.get("customer_paid", 0) < bc.get("target_amount", 0):
                 errors.append(f"{lesson_id}: bill_challenge customer_paid < target_amount")
+
+    elif template == "ai_magic_studio":
+        if not str(args.get("intro_speak") or "").strip():
+            errors.append(f"{lesson_id}: intro_speak must be non-empty for voice-first kids mode")
+        part_ids: set[str] = set()
+        for idx, pt in enumerate(args.get("parts", []), 1):
+            pid = str(pt.get("id") or "").strip()
+            if pid in part_ids:
+                errors.append(f"{lesson_id} part#{idx}: duplicate part id {pid!r}")
+            part_ids.add(pid)
+            if not str(pt.get("speak") or "").strip():
+                errors.append(f"{lesson_id} part#{idx}: speak must be non-empty")
+        quests = args.get("quests", [])
+        if len(quests) < 2:
+            errors.append(f"{lesson_id}: quests must have at least 2 adventure challenges")
+        for idx, q in enumerate(quests, 1):
+            if not str(q.get("speak") or "").strip():
+                errors.append(f"{lesson_id} quest#{idx}: speak must be non-empty")
+            rec = str(q.get("recommended_part") or "").strip()
+            if rec and rec not in part_ids:
+                errors.append(f"{lesson_id} quest#{idx}: recommended_part={rec!r} not in parts")
 
     elif template == "block_maze":
         for idx, raw_lv in enumerate(args.get("levels", []), 1):

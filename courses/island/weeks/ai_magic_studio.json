@@ -1,0 +1,643 @@
+{
+  "weeks": [
+    {
+      "week": 133,
+      "stage": "S2",
+      "title": "魔法神笔造物主 · AI 创意变活工坊",
+      "summary": "用声音说出奇思妙想，或用随手画板涂鸦与魔法部件箱组装神奇作品，AI 实时魔改舞台并抛出专属即兴冒险挑战，让想象力动起来闯关！",
+      "lessons": [
+        {
+          "id": "ms-space-beast",
+          "title": "星际神兽发明家（机械恐龙造物）",
+          "domain": "coding",
+          "kind": "template",
+          "template": "ai_magic_studio",
+          "subtitle": "大声说出你想造的星际神兽，或用魔法部件箱和画笔给机械小恐龙装上太空头盔与彩虹喷射背包，一起闯过陨石雨大冒险！",
+          "args": {
+            "studio_theme": "space_beast",
+            "title": "星际神兽发明家",
+            "theme": "night",
+            "age_range": "4-7",
+            "default_scene": "space",
+            "default_creature": "dino",
+            "default_creature_name": "机械小恐龙",
+            "default_palette": "starlight",
+            "voice_prompt_hint": "直接说“给它戴宇航头盔、装彩虹喷气背包！”",
+            "intro": "欢迎来到星际神兽工坊！先用声音、画笔或部件箱给小恐龙装上 2 件魔法装备，再迎接陨石雨大挑战吧！",
+            "intro_speak": "欢迎来到星际神兽发明家工坊！你可以直接大声告诉我你想变出什么星际神兽，比如戴宇航头盔、背彩虹喷气背包的机械小恐龙，也可以点魔法部件箱或随手画画！装好两件魔法装备就能开启太空冒险挑战哦！",
+            "parts": [
+              {
+                "id": "space_helmet",
+                "name": "宇航员头盔",
+                "slot": "head",
+                "icon": "helmet",
+                "spell": "太空头盔",
+                "sub": "真空呼吸 · 发光面罩",
+                "speak": "宇航员头盔！戴上透明发光头盔，在太空也能自由呼吸啦！",
+                "keywords": ["头盔", "宇航", "太空帽", "面罩"]
+              },
+              {
+                "id": "rainbow_jetpack",
+                "name": "彩虹喷气背包",
+                "slot": "back",
+                "icon": "jetpack",
+                "spell": "彩虹喷射",
+                "sub": "超光速飞跃星云",
+                "speak": "彩虹喷气背包！咻的一声喷出七彩尾焰，冲上星空吧！",
+                "keywords": ["背包", "喷气", "喷射", "彩虹", "火箭"]
+              },
+              {
+                "id": "glow_wings",
+                "name": "星光能量翅膀",
+                "slot": "wing",
+                "icon": "wings",
+                "spell": "发光翅膀",
+                "sub": "滑翔闪避陨石",
+                "speak": "星光能量翅膀！张开亮晶晶的大翅膀，在星河里自由滑翔！",
+                "keywords": ["翅膀", "飞", "光翼"]
+              },
+              {
+                "id": "shield_core",
+                "name": "陨石守护盾",
+                "slot": "front",
+                "icon": "shield",
+                "spell": "星盾护航",
+                "sub": "弹开流星护住伙伴",
+                "speak": "陨石守护盾！撑开温暖的能量护盾，帮小企鹅挡住流星雨！",
+                "keywords": ["盾", "护盾", "保护", "防御"]
+              }
+            ],
+            "palettes": [
+              {
+                "id": "starlight",
+                "name": "星河蓝紫",
+                "primary": "#6366f1",
+                "accent": "#38bdf8",
+                "glow": "#fde047",
+                "speak": "星河蓝紫涂装！像夜空里闪闪发光的流星一样酷！"
+              },
+              {
+                "id": "solar_gold",
+                "name": "太阳金橙",
+                "primary": "#f59e0b",
+                "accent": "#fb7185",
+                "glow": "#fef08a",
+                "speak": "太阳金橙涂装！充满暖洋洋的恒星能量！"
+              },
+              {
+                "id": "emerald_mech",
+                "name": "翡翠机甲",
+                "primary": "#10b981",
+                "accent": "#34d399",
+                "glow": "#a7f3d0",
+                "speak": "翡翠机甲涂装！像勇敢的森林星际机甲战士！"
+              },
+              {
+                "id": "candy_nebula",
+                "name": "糖果星云",
+                "primary": "#ec4899",
+                "accent": "#a855f7",
+                "glow": "#fbcfe8",
+                "speak": "糖果星云涂装！粉粉紫紫的梦幻星云配色！"
+              }
+            ],
+            "effects": [
+              {
+                "id": "rainbow",
+                "name": "彩虹尾焰",
+                "icon": "rainbow",
+                "spell": "彩虹尾焰",
+                "speak": "启动彩虹尾焰魔法！七道彩光在星空里画出一道大彩虹！"
+              },
+              {
+                "id": "shield",
+                "name": "能量护盾",
+                "icon": "shield",
+                "spell": "星光护盾",
+                "speak": "展开星光能量护盾！叮当叮当，陨石全都弹开啦！"
+              },
+              {
+                "id": "sparkle",
+                "name": "星尘闪耀",
+                "icon": "sparkle",
+                "spell": "星尘魔法",
+                "speak": "撒下漫天魔法星尘，整个舞台都亮晶晶的！"
+              },
+              {
+                "id": "rocket",
+                "name": "超级推进",
+                "icon": "rocket",
+                "spell": "超光速推进",
+                "speak": "三二一，超级推进器全速点火，飞向新星球！"
+              }
+            ],
+            "quests": [
+              {
+                "id": "q-meteor-rescue",
+                "title": "挑战 1：护住太空小企鹅",
+                "prompt": "哎呀！陨石雨落下来啦，快开启能量护盾或装上陨石守护盾，护住迷路的太空小企鹅！",
+                "speak": "第一关即兴冒险来啦！陨石雨突然落下来了，快说出你的点子，或者点启动护盾救援，帮机械小恐龙护住太空小企鹅吧！",
+                "recommended_part": "shield_core",
+                "recommended_effect": "shield",
+                "solution_label": "撑开护盾挡陨石",
+                "reward_badge": "星盾守护章",
+                "celebrate_speak": "太棒啦！能量护盾叮叮当当弹开了所有陨石，小企鹅安全啦！"
+              },
+              {
+                "id": "q-rainbow-bridge",
+                "title": "挑战 2：飞越星云彩虹桥",
+                "prompt": "前面有一道超宽的星云峡谷！快启动彩虹尾焰或超级推进，带大家飞向星球终点！",
+                "speak": "第二关大挑战！前方出现一道星云大峡谷，快点彩虹飞跃或者大声想办法，飞过去就能拿到魔法造物大师徽章！",
+                "recommended_part": "rainbow_jetpack",
+                "recommended_effect": "rainbow",
+                "solution_label": "彩虹喷射飞越峡谷",
+                "reward_badge": "星际飞跃章",
+                "celebrate_speak": "哇塞！七彩光翼划破星空，你的星际神兽成功飞越星云峡谷啦！"
+              }
+            ],
+            "badge_title": "星际神兽造物大师",
+            "complete_say": "太有想象力啦！你的星际神兽闪耀全场，赢得星际神兽造物大师徽章和闪亮星星！"
+          },
+          "meta": {
+            "category": "ai_literacy",
+            "secondary_categories": ["coding", "science"],
+            "knowledge_points": [
+              "ai.prompt_4_elements",
+              "science.space_rockets_eco"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-7",
+            "stage_codes": ["preschool_4_5", "preschool_5_6", "grade1_up"],
+            "tags": ["魔法神笔", "星际神兽", "创意造物", "AI工坊"],
+            "learning_goals": [
+              "用语音或画笔组合角色、装备与特效表达奇思妙想",
+              "根据即兴太空陨石危机灵活升级装备完成冒险挑战"
+            ]
+          }
+        },
+        {
+          "id": "ms-deep-sub",
+          "title": "深海超级潜艇工坊（海底探险造物）",
+          "domain": "science",
+          "kind": "template",
+          "template": "ai_magic_studio",
+          "subtitle": "造一艘会发光、会吐魔法泡泡的深海超级潜艇，大声说出你的海底改造点子，一起照亮珊瑚秘境、救出小海龟！",
+          "args": {
+            "studio_theme": "deep_sub",
+            "title": "深海超级潜艇工坊",
+            "theme": "ocean",
+            "age_range": "4-8",
+            "default_scene": "ocean",
+            "default_creature": "sub",
+            "default_creature_name": "超级泡泡潜艇",
+            "default_palette": "coral_aqua",
+            "voice_prompt_hint": "试试说“装上大探照灯和章鱼机械臂！”",
+            "intro": "欢迎来到深海潜艇工坊！给你的潜艇装上 2 件深海神奇装备或画出海底涂鸦，然后开启海底大救援吧！",
+            "intro_speak": "欢迎来到深海超级潜艇工坊！你想给潜艇装上什么神奇本领？可以直接大声告诉我，也可以点魔法部件箱装上声呐探照灯、泡泡螺旋桨或章鱼机械臂，装好两件装备就开始深海探险吧！",
+            "parts": [
+              {
+                "id": "sonar_lamp",
+                "name": "深海探照灯",
+                "slot": "front",
+                "icon": "lamp",
+                "spell": "声呐探照",
+                "sub": "照亮漆黑深海沟",
+                "speak": "深海探照灯！唰的一束暖光照亮黑漆漆的海底峡谷！",
+                "keywords": ["灯", "探照灯", "照亮", "声呐", "光"]
+              },
+              {
+                "id": "turbo_prop",
+                "name": "双涡轮螺旋桨",
+                "slot": "back",
+                "icon": "propeller",
+                "spell": "涡轮加速",
+                "sub": "冲破漩涡水流",
+                "speak": "双涡轮螺旋桨！咕噜噜转起来，潜艇像小海豚一样游得飞快！",
+                "keywords": ["螺旋桨", "加速", "尾翼", "推进"]
+              },
+              {
+                "id": "mech_arm",
+                "name": "章鱼温柔机械臂",
+                "slot": "side",
+                "icon": "arm",
+                "spell": "章鱼机械臂",
+                "sub": "解开渔网抱起宝箱",
+                "speak": "章鱼温柔机械臂！灵活伸出来，轻轻帮海洋朋友解开麻烦！",
+                "keywords": ["手臂", "机械臂", "抓手", "章鱼"]
+              },
+              {
+                "id": "periscope_crown",
+                "name": "彩虹潜望镜",
+                "slot": "top",
+                "icon": "telescope",
+                "spell": "全视角潜望",
+                "sub": "偷看海面彩虹与鲸鱼",
+                "speak": "彩虹潜望镜！伸出水面转一圈，海面上的风景全看见啦！",
+                "keywords": ["潜望镜", "望远镜", "天线"]
+              }
+            ],
+            "palettes": [
+              {
+                "id": "coral_aqua",
+                "name": "碧海珊瑚",
+                "primary": "#0ea5e9",
+                "accent": "#fb7185",
+                "glow": "#7dd3fc",
+                "speak": "碧海珊瑚配色！像亮晶晶的海洋宝石一样漂亮！"
+              },
+              {
+                "id": "sun_yellow",
+                "name": "柠檬潜水黄",
+                "primary": "#eab308",
+                "accent": "#38bdf8",
+                "glow": "#fef08a",
+                "speak": "柠檬潜水黄！在深海里最醒目最安全的小黄潜艇！"
+              },
+              {
+                "id": "pearl_violet",
+                "name": "珍珠极光紫",
+                "primary": "#8b5cf6",
+                "accent": "#2dd4bf",
+                "glow": "#ddd6fe",
+                "speak": "珍珠极光紫！像会发光的深海魔法水母！"
+              }
+            ],
+            "effects": [
+              {
+                "id": "bubble",
+                "name": "魔法泡泡群",
+                "icon": "bubble",
+                "spell": "泡泡护航",
+                "speak": "啵啵啵！吐出一串七彩魔法大泡泡，托着潜艇稳稳漂浮！"
+              },
+              {
+                "id": "sparkle",
+                "name": "深海荧光波",
+                "icon": "sparkle",
+                "spell": "荧光声呐",
+                "speak": "发射深海荧光声呐波，珊瑚和小鱼全都亮起来啦！"
+              },
+              {
+                "id": "shield",
+                "name": "抗压水晶罩",
+                "icon": "shield",
+                "spell": "抗压水罩",
+                "speak": "开启抗压水晶护罩，深海一万米也稳稳当当！"
+              }
+            ],
+            "quests": [
+              {
+                "id": "q-dark-trench",
+                "title": "挑战 1：照亮漆黑珊瑚洞",
+                "prompt": "前面洞口黑漆漆的，小海龟找不到回家路啦！快打开探照灯或荧光波照亮通道！",
+                "speak": "深海第一关挑战！前面珊瑚洞黑漆漆的，小海龟迷路了，快点亮探照灯或者想个发光好办法帮它照亮路吧！",
+                "recommended_part": "sonar_lamp",
+                "recommended_effect": "sparkle",
+                "solution_label": "点亮深海探照灯",
+                "reward_badge": "深海明灯章",
+                "celebrate_speak": "暖暖的光束照亮了整片珊瑚洞，小海龟开心地朝你挥挥手！"
+              },
+              {
+                "id": "q-bubble-rescue",
+                "title": "挑战 2：冲出海底大漩涡",
+                "prompt": "海底洋流卷起泡泡漩涡啦！快用泡泡护航或涡轮螺旋桨，稳稳冲出漩涡找到宝藏！",
+                "speak": "深海第二关！海底大漩涡转起来啦，快用泡泡护航或涡轮加速冲过去，就能拿深海造物大师徽章！",
+                "recommended_part": "turbo_prop",
+                "recommended_effect": "bubble",
+                "solution_label": "泡泡涡轮冲漩涡",
+                "reward_badge": "深海探险章",
+                "celebrate_speak": "呼呼呼！泡泡护航加上涡轮加速，超级潜艇帅气冲出漩涡啦！"
+              }
+            ],
+            "badge_title": "深海潜艇造物大师",
+            "complete_say": "真了不起！你的超级潜艇征服了神秘深海，获得深海潜艇造物大师徽章和闪亮星星！"
+          },
+          "meta": {
+            "category": "science",
+            "secondary_categories": ["ai_literacy", "coding"],
+            "knowledge_points": [
+              "science.simple_tools_engineering",
+              "ai.prompt_4_elements"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-8",
+            "stage_codes": ["preschool_4_5", "preschool_5_6", "grade1_down"],
+            "tags": ["魔法神笔", "深海潜艇", "创意造物", "AI工坊"],
+            "learning_goals": [
+              "认识探照灯、螺旋桨与机械臂等深海探测工具功能",
+              "结合海底漆黑洞穴与漩涡场景完成创意工程改造"
+            ]
+          }
+        },
+        {
+          "id": "ms-magic-treehouse",
+          "title": "魔法树屋建筑师（云端森林奇观）",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "ai_magic_studio",
+          "subtitle": "在神奇大树冠上建造梦想魔法树屋！口述或拼装观星台、彩虹风铃与悬浮花翼，帮森林小动物办一场难忘派对！",
+          "args": {
+            "studio_theme": "magic_treehouse",
+            "title": "魔法树屋建筑师",
+            "theme": "forest",
+            "age_range": "5-9",
+            "default_scene": "forest",
+            "default_creature": "treehouse",
+            "default_creature_name": "云端魔法树屋",
+            "default_palette": "forest_amber",
+            "voice_prompt_hint": "说说“屋顶要装大望远镜和会唱歌的风铃！”",
+            "intro": "欢迎小小建筑师！给魔法树屋添上 2 件梦想奇观设施或涂鸦装饰，再帮森林小伙伴完成两项温暖挑战吧！",
+            "intro_speak": "欢迎来到魔法树屋建筑师工坊！大声告诉我你想在树屋里建什么奇妙机关，比如望远镜塔楼、魔法滑梯还是发光大风铃？点魔法部件箱装两件就能开启森林派对挑战哦！",
+            "parts": [
+              {
+                "id": "star_observatory",
+                "name": "观星望远镜塔",
+                "slot": "top",
+                "icon": "telescope",
+                "spell": "观星塔顶",
+                "sub": "看月亮数星星",
+                "speak": "观星望远镜塔！爬到树屋最高处，连月亮上的小兔子都能看清！",
+                "keywords": ["望远镜", "观星", "塔", "屋顶"]
+              },
+              {
+                "id": "petal_wings",
+                "name": "悬浮花叶风帆",
+                "slot": "wing",
+                "icon": "wings",
+                "spell": "花叶风帆",
+                "sub": "乘着微风飞上云端",
+                "speak": "悬浮花叶风帆！微风一吹，整座魔法树屋轻轻飘进云朵里！",
+                "keywords": ["风帆", "翅膀", "叶子", "花", "飞"]
+              },
+              {
+                "id": "wind_chime_lamp",
+                "name": "萤火风铃暖灯",
+                "slot": "front",
+                "icon": "lamp",
+                "spell": "萤火风铃",
+                "sub": "叮咚唱歌又发光",
+                "speak": "萤火风铃暖灯！叮叮咚咚唱着歌，把整片森林照得暖融融的！",
+                "keywords": ["灯", "风铃", "萤火虫", "音乐"]
+              },
+              {
+                "id": "crown_chimney",
+                "name": "棉花糖烟囱冠",
+                "slot": "head",
+                "icon": "crown",
+                "spell": "棉花糖云冠",
+                "sub": "飘出香甜云朵泡泡",
+                "speak": "棉花糖烟囱冠！噗噗吐出甜甜的云朵，小松鼠闻着香味跑来啦！",
+                "keywords": ["皇冠", "烟囱", "棉花糖", "屋顶帽"]
+              }
+            ],
+            "palettes": [
+              {
+                "id": "forest_amber",
+                "name": "橡木蜂蜜金",
+                "primary": "#d97706",
+                "accent": "#22c55e",
+                "glow": "#fde68a",
+                "speak": "橡木蜂蜜金！像童话绘本里暖烘烘的魔法木屋！"
+              },
+              {
+                "id": "blossom_pink",
+                "name": "樱花云朵粉",
+                "primary": "#f472b6",
+                "accent": "#34d399",
+                "glow": "#fbcfe8",
+                "speak": "樱花云朵粉！春风吹过，满树花瓣飘起来啦！"
+              },
+              {
+                "id": "sky_mint",
+                "name": "清风薄荷蓝",
+                "primary": "#14b8a6",
+                "accent": "#60a5fa",
+                "glow": "#99f6e4",
+                "speak": "清风薄荷蓝！凉爽清新，像住进天空城堡里！"
+              }
+            ],
+            "effects": [
+              {
+                "id": "sparkle",
+                "name": "萤火虫星舞",
+                "icon": "sparkle",
+                "spell": "萤火星舞",
+                "speak": "呼唤森林萤火虫！点点金光绕着树屋跳起圆舞曲！"
+              },
+              {
+                "id": "rainbow",
+                "name": "彩虹滑梯光桥",
+                "icon": "rainbow",
+                "spell": "彩虹滑梯",
+                "speak": "变出七彩彩虹滑梯！小动物们排队从树冠滑下来咯！"
+              },
+              {
+                "id": "shield",
+                "name": "暖心避雨罩",
+                "icon": "shield",
+                "spell": "避雨叶罩",
+                "speak": "撑开透明避雨魔法罩，外面刮风下雨屋里照样暖乎乎！"
+              }
+            ],
+            "quests": [
+              {
+                "id": "q-rain-shelter",
+                "title": "挑战 1：挡住森林阵雨",
+                "prompt": "哗啦啦下起太阳雨啦！快撑开暖心避雨罩或点亮萤火暖灯，保护森林小伙伴！",
+                "speak": "森林第一关挑战！突然下起阵雨啦，快用避雨魔法罩或者说出你的好点子，让小动物们躲进暖暖的树屋吧！",
+                "recommended_part": "wind_chime_lamp",
+                "recommended_effect": "shield",
+                "solution_label": "撑开暖心避雨罩",
+                "reward_badge": "森林守护章",
+                "celebrate_speak": "真温暖！避雨魔法罩挡住了大雨，屋里点起暖灯像童话世界！"
+              },
+              {
+                "id": "q-cloud-party",
+                "title": "挑战 2：点亮彩虹音乐派对",
+                "prompt": "雨停啦！快架起彩虹滑梯光桥或放出萤火虫星舞，和森林伙伴一起开庆功派对吧！",
+                "speak": "第二关挑战！雨过天晴啦，快放彩虹滑梯或萤火虫魔法，点亮最热闹的森林音乐派对吧！",
+                "recommended_part": "star_observatory",
+                "recommended_effect": "rainbow",
+                "solution_label": "点亮彩虹光桥派对",
+                "reward_badge": "树屋建筑章",
+                "celebrate_speak": "好热闹呀！彩虹光桥连起整片树林，大家为你欢呼鼓掌！"
+              }
+            ],
+            "badge_title": "魔法树屋建筑大师",
+            "complete_say": "你的魔法树屋太梦幻啦！森林伙伴一致授予你魔法树屋建筑大师徽章和闪亮星星！"
+          },
+          "meta": {
+            "category": "language",
+            "secondary_categories": ["ai_literacy", "literacy"],
+            "knowledge_points": [
+              "language.story_retelling",
+              "ai.prompt_4_elements"
+            ],
+            "difficulty": "L1",
+            "age_range": "5-9",
+            "stage_codes": ["preschool_5_6", "grade1_up", "grade2_up"],
+            "tags": ["魔法神笔", "魔法树屋", "创意造物", "AI工坊"],
+            "learning_goals": [
+              "用丰富语言描述梦想树屋结构并实时呈现舞台变化",
+              "在森林阵雨与派对情境中发挥想象力解决温暖小挑战"
+            ]
+          }
+        },
+        {
+          "id": "ms-future-expo",
+          "title": "未来超级发明展（全能环保机器人）",
+          "domain": "coding",
+          "kind": "template",
+          "template": "ai_magic_studio",
+          "subtitle": "化身未来发明家，用口述和涂鸦设计全能环保机器人，装上太阳能翼、星光皇冠与雷电能量芯，通关未来科技展终极考验！",
+          "args": {
+            "studio_theme": "future_expo",
+            "title": "未来超级发明展",
+            "theme": "meadow",
+            "age_range": "6-10",
+            "default_scene": "future",
+            "default_creature": "robot",
+            "default_creature_name": "全能环保机器人",
+            "default_palette": "cyber_mint",
+            "voice_prompt_hint": "喊出发明方案：“装太阳能翼和闪电核心！”",
+            "intro": "欢迎来到 2099 未来发明展！先给环保机器人升级至少 2 项核心发明模块，再接受未来城市两大科技大考吧！",
+            "intro_speak": "欢迎来到未来超级发明展！今天你是首席发明家，直接说出你想给环保机器人加什么黑科技，或者在部件箱挑选太阳能翼、全息皇冠和智能机械臂，装好两项模块就开启未来城市大考！",
+            "parts": [
+              {
+                "id": "solar_wings",
+                "name": "太阳能悬浮翼",
+                "slot": "wing",
+                "icon": "wings",
+                "spell": "太阳能飞翼",
+                "sub": "吸收阳光零碳飞行",
+                "speak": "太阳能悬浮翼！把阳光变成清洁电能，飞遍未来天空不耗一滴油！",
+                "keywords": ["太阳能", "翅膀", "飞翼", "光伏"]
+              },
+              {
+                "id": "holo_crown",
+                "name": "全息星光智脑冠",
+                "slot": "head",
+                "icon": "crown",
+                "spell": "全息智脑",
+                "sub": "翻译万物语言",
+                "speak": "全息星光智脑冠！不仅能精准计算，还能听懂花草和小鸟说话！",
+                "keywords": ["皇冠", "智脑", "芯片", "天线", "头冠"]
+              },
+              {
+                "id": "eco_arm",
+                "name": "垃圾分类机械臂",
+                "slot": "side",
+                "icon": "arm",
+                "spell": "秒分环保臂",
+                "sub": "一秒变废为宝",
+                "speak": "垃圾分类机械臂！嗖嗖两下把塑料瓶变成彩虹积木，变废为宝！",
+                "keywords": ["机械臂", "环保", "垃圾", "回收", "手臂"]
+              },
+              {
+                "id": "fusion_pack",
+                "name": "清洁彩虹推进芯",
+                "slot": "back",
+                "icon": "jetpack",
+                "spell": "清洁推进芯",
+                "sub": "喷出清风与彩雾",
+                "speak": "清洁彩虹推进芯！飞过的地方空气变得超级清新，还留下彩虹光带！",
+                "keywords": ["推进", "核心", "背包", "能源", "引擎"]
+              }
+            ],
+            "palettes": [
+              {
+                "id": "cyber_mint",
+                "name": "未来青柠白",
+                "primary": "#06b6d4",
+                "accent": "#84cc16",
+                "glow": "#a5f3fc",
+                "speak": "未来青柠白！干净环保又充满高科技感！"
+              },
+              {
+                "id": "aurora_indigo",
+                "name": "极光量子靛",
+                "primary": "#4f46e5",
+                "accent": "#f43f5e",
+                "glow": "#c7d2fe",
+                "speak": "极光量子靛！像科幻电影里的超级英雄战甲！"
+              },
+              {
+                "id": "sunset_coral",
+                "name": "暖阳科技橙",
+                "primary": "#f97316",
+                "accent": "#0ea5e9",
+                "glow": "#fed7aa",
+                "speak": "暖阳科技橙！温暖又有活力的未来发明家涂装！"
+              }
+            ],
+            "effects": [
+              {
+                "id": "lightning",
+                "name": "清洁闪电充能",
+                "icon": "lightning",
+                "spell": "绿电充能",
+                "speak": "兹啦！绿色清洁闪电瞬间充满电，能量表飙到百分百！"
+              },
+              {
+                "id": "rainbow",
+                "name": "彩虹净空波",
+                "icon": "rainbow",
+                "spell": "彩虹净空",
+                "speak": "释放彩虹净空波，把灰蒙蒙的雾霾全变成晴朗蓝天！"
+              },
+              {
+                "id": "rocket",
+                "name": "磁悬浮巡航",
+                "icon": "rocket",
+                "spell": "悬浮巡航",
+                "speak": "启动磁悬浮巡航引擎，机器人稳稳悬空展示绝活！"
+              }
+            ],
+            "quests": [
+              {
+                "id": "q-clean-energy",
+                "title": "挑战 1：点亮停电生态塔",
+                "prompt": "未来生态塔能量不足啦！快释放清洁闪电充能或展开太阳能翼，给城市输送绿色电力！",
+                "speak": "未来发明展第一项大考！生态塔突然缺电啦，快用清洁闪电充能或者大声说出你的发电妙招，帮城市重新亮起来！",
+                "recommended_part": "solar_wings",
+                "recommended_effect": "lightning",
+                "solution_label": "绿色闪电满格充能",
+                "reward_badge": "清洁能源章",
+                "celebrate_speak": "太厉害了！绿色电能瞬间点亮整座未来生态塔，评委全都竖起大拇指！"
+              },
+              {
+                "id": "q-grand-showcase",
+                "title": "挑战 2：发明展压轴彩虹秀",
+                "prompt": "压轴颁奖时刻到啦！启动彩虹净空波或磁悬浮巡航，向全场观众展示你的终极发明！",
+                "speak": "终极压轴考验！启动彩虹净空魔法秀，向全场观众展示你的超级环保机器人，拿下金奖徽章吧！",
+                "recommended_part": "holo_crown",
+                "recommended_effect": "rainbow",
+                "solution_label": "压轴彩虹科技秀",
+                "reward_badge": "未来发明金奖",
+                "celebrate_speak": "全场欢呼！你的全能环保机器人夺得未来超级发明展最高金奖！"
+              }
+            ],
+            "badge_title": "未来发明造物大师",
+            "complete_say": "掌声雷动！你用奇思妙想造出了改变世界的超级发明，赢得未来发明造物大师徽章和闪亮星星！"
+          },
+          "meta": {
+            "category": "science",
+            "secondary_categories": ["ai_literacy", "coding"],
+            "knowledge_points": [
+              "science.engineering_prototype_digital_safety",
+              "ai.prompt_4_elements"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-10",
+            "stage_codes": ["grade1_down", "grade2_up", "grade3_up", "grade4_up"],
+            "tags": ["魔法神笔", "未来发明", "环保机器人", "AI工坊"],
+            "learning_goals": [
+              "设计融合太阳能与环保回收功能的未来机器人原型",
+              "围绕城市停电与科技展演迭代升级发明方案"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

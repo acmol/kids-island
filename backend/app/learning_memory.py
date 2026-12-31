@@ -63,6 +63,10 @@ EXTRA_SKILL_LABELS: dict[str, tuple[str, str]] = {
     "maze_g3_cond_01": ("条件判断迷宫（基础）", "coding"),
     "maze_g3_cond_02": ("条件判断迷宫（进阶）", "coding"),
     "w08_cap": ("第 8 周综合能力挑战", "math"),
+    "ai_creative_design": ("AI 创意造物与表达", "coding"),
+    "ocean_engineering_creativity": ("海洋工程创意设计", "science"),
+    "imaginative_story_creation": ("想象力造物与情境表达", "literacy"),
+    "future_invention_design": ("未来发明工程创意", "coding"),
 }
 
 

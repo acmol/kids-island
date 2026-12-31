@@ -191,3 +191,67 @@ def test_goal1079_early_templates_illiterate_voice_and_arbiter(browser, server, 
         assert arb["overlapViolations"] == 0, f"AudioArbiter 出现叠音违规: {arb}"
     finally:
         close_page(page)
+
+
+def test_goal1079_k56_life_math_wpa_poetry_sentence_voice(browser, server, shots_dir):
+    """Round 2 新增：验证 5-6 岁 K大班 life_math_studio / word_problem_atelier 与 poetry_garden / sentence_builder 防误触点读闭环。"""
+    page = open_page(browser, server, 1024, 768, "g1079-k56-island")
+    try:
+        goto_ready(page, server["base_url"])
+
+        # 1. life_math_studio（5-6岁 K大班 shapes_3d + clock）
+        _nav(page, "lm-shapes3d-01", "island")
+        fr_lm = active_frame(page, '[data-testid="lm-spk-submit"]', timeout_ms=10000)
+        fr_lm.wait_for_function("() => Array.isArray(window.__kitSpeech) && window.__kitSpeech.length >= 1", timeout=5000)
+        prev_len = fr_lm.evaluate("() => window.__kitSpeech.length")
+        fr_lm.locator('[data-testid^="lm-spk-shape-"]').first.click()
+        fr_lm.wait_for_function(f"() => window.__kitSpeech.length > {prev_len}", timeout=5000)
+        assert fr_lm.locator('[data-testid="shape-pick-toggle"]').is_disabled(), "点图形小喇叭不应误触发斜坡实验"
+        prev_len = fr_lm.evaluate("() => window.__kitSpeech.length")
+        fr_lm.locator('[data-testid="lm-spk-submit"]').click()
+        fr_lm.wait_for_function(f"() => window.__kitSpeech.length > {prev_len}", timeout=5000)
+        assert "检查" in fr_lm.evaluate("() => window.__kitSpeech[window.__kitSpeech.length - 1]")
+
+        _nav(page, "lm-clock-01", "island")
+        fr_ck = active_frame(page, '[data-testid="lm-spk-h-plus"]', timeout_ms=10000)
+        fr_ck.wait_for_function("() => Array.isArray(window.__kitSpeech) && window.__kitSpeech.length >= 1", timeout=5000)
+        before_time = fr_ck.locator('[data-testid="clock-digital"]').text_content()
+        prev_len = fr_ck.evaluate("() => window.__kitSpeech.length")
+        fr_ck.locator('[data-testid="lm-spk-h-plus"]').click()
+        fr_ck.wait_for_function(f"() => window.__kitSpeech.length > {prev_len}", timeout=5000)
+        assert "时针" in fr_ck.evaluate("() => window.__kitSpeech[window.__kitSpeech.length - 1]")
+        assert fr_ck.locator('[data-testid="clock-digital"]').text_content() == before_time, "点时针小喇叭误拨动了时钟"
+
+        # 2. word_problem_atelier（5-6岁 K大班 queue_line）
+        _nav(page, "wpa-k56-queue-01", "island")
+        fr_wpa = active_frame(page, '[data-testid="wpa-spk-front-inc"]', timeout_ms=10000)
+        fr_wpa.wait_for_function("() => Array.isArray(window.__kitSpeech) && window.__kitSpeech.length >= 1", timeout=5000)
+        before_pill = fr_wpa.locator('[data-testid="wpa-q-status"]').text_content()
+        prev_len = fr_wpa.evaluate("() => window.__kitSpeech.length")
+        fr_wpa.locator('[data-testid="wpa-spk-front-inc"]').click()
+        fr_wpa.wait_for_function(f"() => window.__kitSpeech.length > {prev_len}", timeout=5000)
+        assert "前面" in fr_wpa.evaluate("() => window.__kitSpeech[window.__kitSpeech.length - 1]")
+        assert fr_wpa.locator('[data-testid="wpa-q-status"]').text_content() == before_pill, "点排队小喇叭误增加了人数"
+        prev_len = fr_wpa.evaluate("() => window.__kitSpeech.length")
+        fr_wpa.locator('[data-testid="kit-read-aloud"]').click()
+        fr_wpa.wait_for_function(f"() => window.__kitSpeech.length > {prev_len}", timeout=5000)
+
+        # 3. poetry_garden（成语木匾点读不误提交）
+        _nav(page, "pg-g2-idiom-01", "island")
+        fr_pg = active_frame(page, '[data-testid="pg-spk-idiom-0"]', timeout_ms=10000)
+        fr_pg.wait_for_function("() => Array.isArray(window.__kitSpeech) && window.__kitSpeech.length >= 1", timeout=5000)
+        prev_len = fr_pg.evaluate("() => window.__kitSpeech.length")
+        fr_pg.locator('[data-testid="pg-spk-idiom-0"]').click()
+        fr_pg.wait_for_function(f"() => window.__kitSpeech.length > {prev_len}", timeout=5000)
+        assert not fr_pg.locator('[data-testid="idiom-opt-0"]').is_disabled(), "poetry_garden 点木匾小喇叭误提交了作答"
+
+        # 4. sentence_builder（词块车厢点读不误上轨）
+        _nav(page, "sb-g1-train-01", "island")
+        fr_sb = active_frame(page, '[data-testid^="sb-spk-car-"]', timeout_ms=10000)
+        fr_sb.wait_for_function("() => Array.isArray(window.__kitSpeech) && window.__kitSpeech.length >= 1", timeout=5000)
+        prev_len = fr_sb.evaluate("() => window.__kitSpeech.length")
+        fr_sb.locator('[data-testid^="sb-spk-car-"]').first.click()
+        fr_sb.wait_for_function(f"() => window.__kitSpeech.length > {prev_len}", timeout=5000)
+        assert fr_sb.locator('[data-testid="train-rail-line"] .tr-slot.filled').count() == 0, "sentence_builder 点词块小喇叭误挂上了铁轨"
+    finally:
+        close_page(page)

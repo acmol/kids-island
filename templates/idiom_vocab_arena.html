@@ -39,7 +39,10 @@ body[data-theme="night"] .kit-read-btn{background:linear-gradient(180deg,#ffd166
 .ki-spk-btn svg{width:15px;height:15px;display:block;pointer-events:none}
 .ki-spk-btn:active,.ki-spk-btn.speaking{transform:scale(.92);box-shadow:0 0 0 3px rgba(255,209,102,.55)}
 .ki-spk-corner{position:absolute;top:4px;right:4px;z-index:6}
+.ki-spk-sm{width:22px;height:22px;min-width:22px;min-height:22px;top:3px;right:3px}
+.ki-spk-sm svg{width:12px;height:12px}
 .has-ki-spk{position:relative}
+.has-ki-spk-pad{padding-right:32px!important}
 .hint[data-speakable="1"]{cursor:pointer}
 .progress{display:flex;gap:7px;align-items:center;flex:0 0 auto}
 .progress i{width:10px;height:10px;border-radius:50%;background:rgba(191,132,66,.28);transition:all .25s}
@@ -474,7 +477,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var isNested = opts.insideButton !== false;
     var tag = isNested ? "span" : "button";
     var attrs = {
-      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : ""),
+      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : "") + (opts.small ? " ki-spk-sm" : ""),
       "data-voice-ignore": "1",
       "aria-label": opts.ariaLabel || "点我听语音",
       title: opts.title || "点我听语音"
@@ -507,6 +510,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (hostEl.querySelector && hostEl.querySelector(":scope > .ki-spk-btn")) return hostEl.querySelector(":scope > .ki-spk-btn");
     opts = Object.assign({ insideButton: hostEl.tagName === "BUTTON", corner: true }, Kit.isObj(opts) ? opts : {});
     if (opts.corner) hostEl.classList.add("has-ki-spk");
+    if (opts.padRight) hostEl.classList.add("has-ki-spk-pad");
     var btn = Kit.makeSpeakBtn(getText, opts);
     hostEl.appendChild(btn);
     return btn;
@@ -2192,7 +2196,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
             } else {
               btn.classList.add("err", "shake");
               Kit.sfx.soft();
-              Kit.say("再听听「" + round.target_char + "」的声母第一个字母的大写哦！", { speak: false });
+              Kit.say("再听听「" + round.target_char + "」的声母第一个字母的大写哦！", { speak: true });
               Kit.later(function () { btn.classList.remove("err", "shake"); }, 380);
             }
           });
@@ -2224,7 +2228,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
             } else {
               row.classList.add("shake");
               Kit.sfx.soft();
-              Kit.say("仔细看韵母和声母，音节不带声调哦！", { speak: false });
+              Kit.say("仔细看韵母和声母，音节不带声调哦！", { speak: true });
               Kit.later(function () { row.classList.remove("shake"); }, 380);
             }
           });
@@ -2242,6 +2246,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
             Kit.h("strong", { text: "义项 " + (idx + 1) + "：" + m.text }),
             m.example ? Kit.h("small", { text: "例词：" + m.example }) : null
           ]);
+          Kit.attachSpeakBtn(card, m.text + (m.example ? ("，例词：" + m.example) : ""), { small: true, padRight: true, testid: "iva-spk-meaning-" + m.id });
           card.addEventListener("click", function () {
             if (step !== 3 || completed || advancing) return;
             run.touch();
@@ -2345,6 +2350,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
               Kit.h("span", { text: opt.strokes + " 画", style: "opacity:.78" })
             ])
           ]);
+          Kit.attachSpeakBtn(tile, opt.name + "，" + opt.strokes + "画", { small: true, padRight: true, testid: "iva-spk-rad-" + idx });
           tile.addEventListener("click", function () {
             if (step !== 1 || completed) return;
             run.touch();
@@ -2359,7 +2365,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
             } else {
               tile.classList.add("shake");
               Kit.sfx.soft();
-              Kit.say("仔细观察「" + round.target_char + "」的偏旁部首哦！", { speak: false });
+              Kit.say("仔细观察「" + round.target_char + "」的偏旁部首哦！", { speak: true });
               Kit.later(function () { tile.classList.remove("shake"); }, 380);
             }
           });
@@ -2377,6 +2383,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         var decBtn = Kit.h("button", { class: "ibtn paper", type: "button", testid: "iva-stroke-dec", text: "−" });
         var incBtn = Kit.h("button", { class: "ibtn paper", type: "button", testid: "iva-stroke-inc", text: "+" });
         var okBtn = Kit.h("button", { class: "ibtn jade", type: "button", testid: "iva-stroke-confirm", text: "核对余画 ✓" });
+        Kit.attachSpeakBtn(okBtn, "核对余画", { small: true, padRight: true, testid: "iva-spk-stroke-ok" });
         var pills = Kit.h("div", { class: "stroke-pills" });
 
         function syncVal(v) {
@@ -2399,7 +2406,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           } else {
             valEl.classList.add("shake");
             Kit.sfx.soft();
-            Kit.say("总笔画减去部首笔画，再算算剩余笔画数吧！", { speak: false });
+            Kit.say("总笔画减去部首笔画，再算算剩余笔画数吧！", { speak: true });
             Kit.later(function () { valEl.classList.remove("shake"); }, 380);
           }
         }
@@ -2457,7 +2464,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
             } else {
               cell.classList.add("shake");
               Kit.sfx.soft();
-              Kit.say("放大镜对准「" + round.target_char + "」再点一下哦！", { speak: false });
+              Kit.say("放大镜对准「" + round.target_char + "」再点一下哦！", { speak: true });
               Kit.later(function () { cell.classList.remove("shake"); }, 380);
             }
           }
@@ -2480,6 +2487,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
             Kit.h("strong", { text: "义项 " + (idx + 1) + "：" + m.text }),
             m.example ? Kit.h("small", { text: "例词：" + m.example }) : null
           ]);
+          Kit.attachSpeakBtn(card, m.text + (m.example ? ("，例词：" + m.example) : ""), { small: true, padRight: true, testid: "iva-spk-meaning-" + m.id });
           card.addEventListener("click", function () {
             if (step !== 4 || completed || advancing) return;
             run.touch();
@@ -2700,6 +2708,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           testid: "iva-left-" + p.id,
           text: p.left + (m ? " ✓" : "")
         });
+        Kit.attachSpeakBtn(btn, p.left, { small: true, padRight: true, testid: "iva-spk-left-" + p.id });
         btn.addEventListener("click", function () {
           if (m || completed) return;
           run.touch();
@@ -2717,6 +2726,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           testid: "iva-right-" + p.id,
           text: p.right + (m ? " ✓" : "")
         });
+        Kit.attachSpeakBtn(btn, p.right, { small: true, padRight: true, testid: "iva-spk-right-" + p.id });
         btn.addEventListener("click", function () {
           if (m || completed) return;
           run.touch();
@@ -2740,7 +2750,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         selectedRight = null;
         Kit.sfx.step(Object.keys(matchedIds).length + 2);
         if (matchedPair) {
-          Kit.say(matchedPair.left + (isSyn ? " 和 " : " 对 ") + matchedPair.right + "，" + matchedPair.tip, { speak: false });
+          Kit.say(matchedPair.left + (isSyn ? " 和 " : " 对 ") + matchedPair.right + "，" + matchedPair.tip, { speak: true });
         }
         drawScale();
         reportProgress({ matched: Object.keys(matchedIds).length });
@@ -2829,6 +2839,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
             "data-idiom": optText,
             text: optText
           });
+          Kit.attachSpeakBtn(btn, optText, { small: true, padRight: true, testid: "iva-spk-chain-" + idx });
           btn.addEventListener("click", function () {
             if (completed || advancing) return;
             run.touch();
@@ -2923,6 +2934,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         "data-word": opt.text,
         text: opt.text
       });
+      Kit.attachSpeakBtn(btn, opt.text, { small: true, padRight: true, testid: "iva-spk-ctx-" + idx });
       btn.addEventListener("click", function () {
         if (pickedWord || completed || advancing) return;
         run.touch();
@@ -2935,7 +2947,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           if (round.check_tone) {
             Kit.sfx.step(3);
             toneWrap.style.display = "flex";
-            Kit.say("填对啦！再判断一下「" + opt.text + "」是褒义、贬义还是中性词吧！", { speak: false });
+            Kit.say("填对啦！再判断一下「" + opt.text + "」是褒义、贬义还是中性词吧！", { speak: true });
           } else {
             completeContextRound();
           }
@@ -2963,6 +2975,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           testid: "iva-tone-" + t.key,
           text: t.label
         });
+        Kit.attachSpeakBtn(tbtn, t.label, { small: true, padRight: true, testid: "iva-spk-tone-" + t.key });
         tbtn.addEventListener("click", function () {
           if (!pickedWord || completed || advancing) return;
           run.touch();
@@ -3023,6 +3036,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (Kit.VoiceActions && Kit.VoiceActions.endTransition) Kit.VoiceActions.endTransition();
 
     Kit.progress(cfg.rounds.length, roundIdx);
+    Kit.setReadAloud(function (o) { Kit.speak(round.prompt, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
     Kit.say(round.prompt, { text: round.prompt, speak: true, essentialPrompt: true });
     reportProgress({ note: "round_" + (roundIdx + 1) });
   }

@@ -326,6 +326,7 @@
           Kit.later(function () { btn.classList.remove("shake"); }, 360);
         }
       });
+      Kit.attachSpeakBtn(btn, String(val) + (round.unit ? (" " + round.unit) : ""), { small: true, padRight: true, testid: "wpa-spk-choice-" + val });
       choiceBtns.push(btn);
       choicesRow.appendChild(btn);
     });
@@ -343,6 +344,7 @@
         choiceBtns.forEach(function (b) { b.disabled = false; });
         renderSteps();
         Kit.sfx.pop();
+        if (summaryText) Kit.say(summaryText, { text: summaryText, speak: true });
         Kit.bobo("happy", 450);
         reportProgress({ unlocked: true });
         try { ansBox.scrollIntoView({ behavior: "instant", block: "nearest" }); } catch (e) {}
@@ -400,6 +402,10 @@
       var bFSub = Kit.h("button", { class: "wbtn paper", type: "button", testid: "wpa-q-front-dec", text: "➖ 前面减 1" });
       var bBAdd = Kit.h("button", { class: "wbtn jade", type: "button", testid: "wpa-q-back-inc", text: "➕ 后面排 1 位" });
       var bBSub = Kit.h("button", { class: "wbtn paper", type: "button", testid: "wpa-q-back-dec", text: "➖ 后面减 1" });
+      Kit.attachSpeakBtn(bFAdd, "前面排一位小朋友", { small: true, padRight: true, testid: "wpa-spk-front-inc" });
+      Kit.attachSpeakBtn(bFSub, "前面减少一位小朋友", { small: true, padRight: true, testid: "wpa-spk-front-dec" });
+      Kit.attachSpeakBtn(bBAdd, "后面排一位小朋友", { small: true, padRight: true, testid: "wpa-spk-back-inc" });
+      Kit.attachSpeakBtn(bBSub, "后面减少一位小朋友", { small: true, padRight: true, testid: "wpa-spk-back-dec" });
       bFAdd.addEventListener("click", function () { if (curFront < 10) { curFront++; Kit.sfx.tap(); drawFB(); } });
       bFSub.addEventListener("click", function () { if (curFront > 0) { curFront--; Kit.sfx.tap(); drawFB(); } });
       bBAdd.addEventListener("click", function () { if (curBack < 10) { curBack++; Kit.sfx.tap(); drawFB(); } });
@@ -433,6 +439,7 @@
                 btn.classList.add("shake");
                 Kit.sfx.soft();
                 Kit.flash("从前往后数第 " + round.from_front + " 位在哪里呢？", true);
+                Kit.say("从前往后数第 " + round.from_front + " 位在哪里呢？", { text: "从前往后数第 " + round.from_front + " 位在哪里呢？", speak: true });
                 Kit.later(function () { btn.classList.remove("shake"); }, 350);
               }
             });
@@ -453,6 +460,7 @@
       }
 
       var scanBtn = Kit.h("button", { class: "wbtn plum", type: "button", disabled: true, testid: "wpa-q-scan", text: "🔍 从前、从后双向数一数" });
+      Kit.attachSpeakBtn(scanBtn, "从前、从后双向数一数", { small: true, padRight: true, testid: "wpa-spk-q-scan" });
       scanBtn.addEventListener("click", function () {
         if (!markedPos || scanned) return;
         scanned = true;
@@ -491,6 +499,7 @@
               } else {
                 btn.classList.add("shake"); Kit.sfx.soft();
                 Kit.flash("分别点第 " + round.pos_a + " 位和第 " + round.pos_b + " 位哦！", true);
+                Kit.say("分别点第 " + round.pos_a + " 位和第 " + round.pos_b + " 位哦！", { text: "分别点第 " + round.pos_a + " 位和第 " + round.pos_b + " 位哦！", speak: true });
                 Kit.later(function () { btn.classList.remove("shake"); }, 350);
               }
             });
@@ -580,6 +589,9 @@
       var bAdd = Kit.h("button", { class: "wbtn jade", type: "button", testid: "wpa-bal-add", text: "➕ 右盘放 1 个" + round.item_b.name });
       var bSub = Kit.h("button", { class: "wbtn paper", type: "button", testid: "wpa-bal-sub", text: "➖ 取走 1 个" });
       var bGrp = Kit.h("button", { class: "wbtn sky", type: "button", testid: "wpa-bal-add-group", text: "✨ 换一组（+" + round.right_count + "）" });
+      Kit.attachSpeakBtn(bAdd, "右盘放 1 个" + round.item_b.name, { small: true, padRight: true, testid: "wpa-spk-bal-add" });
+      Kit.attachSpeakBtn(bSub, "取走 1 个", { small: true, padRight: true, testid: "wpa-spk-bal-sub" });
+      Kit.attachSpeakBtn(bGrp, "换一组，加 " + round.right_count + " 个" + round.item_b.name, { small: true, padRight: true, testid: "wpa-spk-bal-grp" });
       bAdd.addEventListener("click", function () { if (curRight < 28) { curRight++; Kit.sfx.tap(); drawDirect(); } });
       bSub.addEventListener("click", function () { if (curRight > 0) { curRight--; Kit.sfx.tap(); drawDirect(); } });
       bGrp.addEventListener("click", function () { if (curRight + round.right_count <= 28) { curRight += round.right_count; Kit.sfx.step(2); drawDirect(); } });
@@ -617,6 +629,10 @@
       var bGrpC = Kit.h("button", { class: "wbtn sky", type: "button", disabled: true, testid: "wpa-bal-add-group", text: "✨ 放 1 组（+" + round.b_to_c + " " + cName + "）" });
       var bAddC = Kit.h("button", { class: "wbtn jade", type: "button", disabled: true, testid: "wpa-bal-add", text: "➕ 放 1 个" + cName });
       var bSubC = Kit.h("button", { class: "wbtn paper", type: "button", disabled: true, testid: "wpa-bal-sub", text: "➖ 取走 1 个" });
+      Kit.attachSpeakBtn(bStep1, "第一步，把" + round.item_a.name + "换成" + round.item_b.name, { small: true, padRight: true, testid: "wpa-spk-bal-step1" });
+      Kit.attachSpeakBtn(bGrpC, "放 1 组，加 " + round.b_to_c + " 个" + cName, { small: true, padRight: true, testid: "wpa-spk-bal-grpc" });
+      Kit.attachSpeakBtn(bAddC, "放 1 个" + cName, { small: true, padRight: true, testid: "wpa-spk-bal-addc" });
+      Kit.attachSpeakBtn(bSubC, "取走 1 个", { small: true, padRight: true, testid: "wpa-spk-bal-subc" });
       bStep1.addEventListener("click", function () { step1Done = true; Kit.sfx.pop(); drawChain(); });
       bGrpC.addEventListener("click", function () { if (curC + round.b_to_c <= 36) { curC += round.b_to_c; Kit.sfx.step(2); drawChain(); } });
       bAddC.addEventListener("click", function () { if (curC < 36) { curC++; Kit.sfx.tap(); drawChain(); } });
@@ -658,6 +674,9 @@
       var bTrans = Kit.h("button", { class: "wbtn gold", type: "button", testid: "wpa-bal-transform", text: hasRatio ? ("🔄 把" + round.item_a.name + "替换成" + round.ratio + "个" + round.item_b.name) : ("🔄 两边减去差值 " + round.diff_ab) });
       var bInc = Kit.h("button", { class: "wbtn jade", type: "button", disabled: true, testid: "wpa-bal-add", text: "➕ 1个" + round.item_b.name + " +1" });
       var bDec = Kit.h("button", { class: "wbtn paper", type: "button", disabled: true, testid: "wpa-bal-sub", text: "➖ 1个" + round.item_b.name + " -1" });
+      Kit.attachSpeakBtn(bTrans, bTrans.textContent, { small: true, padRight: true, testid: "wpa-spk-bal-trans" });
+      Kit.attachSpeakBtn(bInc, "把 1 个" + round.item_b.name + "加 1", { small: true, padRight: true, testid: "wpa-spk-bal-inc" });
+      Kit.attachSpeakBtn(bDec, "把 1 个" + round.item_b.name + "减 1", { small: true, padRight: true, testid: "wpa-spk-bal-dec" });
       bTrans.addEventListener("click", function () { transformed = true; Kit.sfx.pop(); drawSumDiff(); });
       bInc.addEventListener("click", function () { if (curBGuess < 120) { curBGuess++; Kit.sfx.tap(); drawSumDiff(); } });
       bDec.addEventListener("click", function () { if (curBGuess > 1) { curBGuess--; Kit.sfx.tap(); drawSumDiff(); } });
@@ -707,6 +726,8 @@
 
       var bCut = Kit.h("button", { class: "wbtn gold", type: "button", testid: "wpa-bar-cut", text: "✂️ 截去多出的 " + round.diff });
       var bSplit = Kit.h("button", { class: "wbtn jade", type: "button", disabled: true, testid: "wpa-bar-split", text: "➗ 平均分成 2 等份" });
+      Kit.attachSpeakBtn(bCut, "截去多出的 " + round.diff, { small: true, padRight: true, testid: "wpa-spk-bar-cut" });
+      Kit.attachSpeakBtn(bSplit, "平均分成 2 等份", { small: true, padRight: true, testid: "wpa-spk-bar-split" });
       bCut.addEventListener("click", function () { cutDone = true; activeRoundState.cutDone = true; Kit.sfx.pop(); drawSD(); });
       bSplit.addEventListener("click", function () { splitDone = true; activeRoundState.splitDone = true; drawSD(); shell.unlock("线段图对齐并分出每份啦！快选正确答案："); });
       ctrlRow.append(bCut, bSplit);
@@ -765,15 +786,18 @@
       }
 
       var bSlice = Kit.h("button", { class: "wbtn sky", type: "button", testid: "wpa-bar-slice", text: "➕ 切出 1 等份（目标 " + mult + " 份）" });
+      Kit.attachSpeakBtn(bSlice, "切出 1 等份，目标 " + mult + " 份", { small: true, padRight: true, testid: "wpa-spk-bar-slice" });
       bSlice.addEventListener("click", function () { if (curSlices < mult) { curSlices++; Kit.sfx.step(curSlices); drawMult(); } });
       ctrlRow.appendChild(bSlice);
       var bExtra = null;
       if (extra !== 0) {
         bExtra = Kit.h("button", { class: "wbtn gold", type: "button", disabled: true, testid: "wpa-bar-extra", text: "✨ 标出" + (extra > 0 ? ("多出的 " + extra) : ("少出的 " + Math.abs(extra))) });
+        Kit.attachSpeakBtn(bExtra, bExtra.textContent, { small: true, padRight: true, testid: "wpa-spk-bar-extra" });
         bExtra.addEventListener("click", function () { extraMarked = true; Kit.sfx.pop(); drawMult(); });
         ctrlRow.appendChild(bExtra);
       }
       var bUnit = Kit.h("button", { class: "wbtn jade", type: "button", disabled: true, testid: "wpa-bar-unit", text: "🔍 算出 1 份的长度" });
+      Kit.attachSpeakBtn(bUnit, "算出 1 份的长度", { small: true, padRight: true, testid: "wpa-spk-bar-unit" });
       bUnit.addEventListener("click", function () {
         unitShown = true;
         drawMult();
@@ -894,6 +918,9 @@
     var bWhistle = Kit.h("button", { class: "wbtn gold", type: "button", testid: "wpa-cr-whistle", text: "📢 吹哨抬脚（假设全是" + sLabel + "）" });
     var bMore = Kit.h("button", { class: "wbtn jade", type: "button", disabled: true, testid: "wpa-cr-more-big", text: "➕ 变 1 个" + bLabel + "（+" + (bLegs - sLegs) + legUnit + "）" });
     var bLess = Kit.h("button", { class: "wbtn paper", type: "button", disabled: true, testid: "wpa-cr-less-big", text: "➖ 变回 1 个" + sLabel });
+    Kit.attachSpeakBtn(bWhistle, "吹哨抬脚，假设全是" + sLabel, { small: true, padRight: true, testid: "wpa-spk-cr-whistle" });
+    Kit.attachSpeakBtn(bMore, "变 1 个" + bLabel + "，增加 " + (bLegs - sLegs) + legUnit, { small: true, padRight: true, testid: "wpa-spk-cr-more" });
+    Kit.attachSpeakBtn(bLess, "变回 1 个" + sLabel, { small: true, padRight: true, testid: "wpa-spk-cr-less" });
     bWhistle.addEventListener("click", function () { whistled = true; Kit.sfx.whoosh(); drawCR(); });
     bMore.addEventListener("click", function () { if (bigCount < heads) { bigCount++; Kit.sfx.step(bigCount); drawCR(); } });
     bLess.addEventListener("click", function () { if (bigCount > 0) { bigCount--; Kit.sfx.tap(); drawCR(); } });
@@ -1008,6 +1035,8 @@
 
     var bStep = Kit.h("button", { class: "wbtn sky", type: "button", testid: "wpa-mt-step", text: "⏩ +1 " + tu });
     var bPlay = Kit.h("button", { class: "wbtn jade", type: "button", testid: "wpa-mt-play", text: "▶ 自动驶向目标时刻" });
+    Kit.attachSpeakBtn(bStep, "前进 1 " + tu, { small: true, padRight: true, testid: "wpa-spk-mt-step" });
+    Kit.attachSpeakBtn(bPlay, "自动驶向目标时刻", { small: true, padRight: true, testid: "wpa-spk-mt-play" });
     bStep.addEventListener("click", function () {
       stopPlay();
       if (curT < maxT) { curT++; Kit.sfx.tap(); drawMT(); }
@@ -1120,6 +1149,7 @@
 
     RULES.forEach(function (rl) {
       var rb = Kit.h("button", { class: "wbtn paper", type: "button", testid: "wpa-tree-rule-" + rl.id, text: rl.label });
+      Kit.attachSpeakBtn(rb, rl.label, { small: true, padRight: true, testid: "wpa-spk-tree-rule-" + rl.id });
       rb.addEventListener("click", function () {
         if (ruleSelected) return;
         run.touch();
@@ -1132,6 +1162,7 @@
           rb.classList.add("shake");
           Kit.sfx.soft();
           Kit.flash("再读读题目，两端要不要栽？是不是环形？", true);
+          Kit.say("再读读题目，两端要不要栽？是不是环形？", { text: "再读读题目，两端要不要栽？是不是环形？", speak: true });
           Kit.later(function () { rb.classList.remove("shake"); }, 350);
         }
       });
@@ -1140,6 +1171,8 @@
 
     var bPlant1 = Kit.h("button", { class: "wbtn jade", type: "button", disabled: true, testid: "wpa-tree-plant-one", text: "🌱 种 1 棵" + itemLabel });
     var bPlantAll = Kit.h("button", { class: "wbtn sky", type: "button", disabled: true, testid: "wpa-tree-auto", text: "✨ 按规则种满" + itemLabel });
+    Kit.attachSpeakBtn(bPlant1, "种 1 棵" + itemLabel, { small: true, padRight: true, testid: "wpa-spk-tree-one" });
+    Kit.attachSpeakBtn(bPlantAll, "按规则种满" + itemLabel, { small: true, padRight: true, testid: "wpa-spk-tree-auto" });
     bPlant1.addEventListener("click", function () {
       var pts = slotPositions().filter(function (p) { return p.allowed && planted.indexOf(p.idx) < 0; });
       if (pts.length) { planted.push(pts[0].idx); Kit.sfx.tap(); drawTree(); }
@@ -1165,8 +1198,10 @@
     var readBtn = Kit.h("button", { class: "wbtn gold", type: "button", testid: "wpa-read-btn", text: "🔊 朗读题目" });
     readBtn.addEventListener("click", function () { speakText(round.prompt); });
     var resetBtn = Kit.h("button", { class: "wbtn paper", type: "button", testid: "wpa-reset-tool", text: "🔄 重置教具" });
+    Kit.attachSpeakBtn(resetBtn, "重置教具", { small: true, padRight: true, testid: "wpa-spk-reset" });
     resetBtn.addEventListener("click", function () { Kit.sfx.tap(); renderRound(); });
     var hintBtn = Kit.h("button", { class: "wbtn plum", type: "button", testid: "wpa-hint-btn", text: "💡 思路提示" });
+    Kit.attachSpeakBtn(hintBtn, "思路提示", { small: true, padRight: true, testid: "wpa-spk-hint" });
     hintBtn.addEventListener("click", function () { act("show_hint", {}); });
     actions.append(readBtn, resetBtn, hintBtn);
 
@@ -1183,6 +1218,7 @@
     else renderTreeInterval(round, board);
 
     Kit.progress(cfg.rounds.length, roundIdx);
+    Kit.setReadAloud(function (o) { Kit.speak(round.prompt, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
     Kit.say(round.prompt, { text: round.prompt, speak: true, essentialPrompt: true });
     reportProgress({ note: "round_" + (roundIdx + 1) });
   }

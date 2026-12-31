@@ -138,7 +138,7 @@
     var isNested = opts.insideButton !== false;
     var tag = isNested ? "span" : "button";
     var attrs = {
-      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : ""),
+      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : "") + (opts.small ? " ki-spk-sm" : ""),
       "data-voice-ignore": "1",
       "aria-label": opts.ariaLabel || "点我听语音",
       title: opts.title || "点我听语音"
@@ -171,6 +171,7 @@
     if (hostEl.querySelector && hostEl.querySelector(":scope > .ki-spk-btn")) return hostEl.querySelector(":scope > .ki-spk-btn");
     opts = Object.assign({ insideButton: hostEl.tagName === "BUTTON", corner: true }, Kit.isObj(opts) ? opts : {});
     if (opts.corner) hostEl.classList.add("has-ki-spk");
+    if (opts.padRight) hostEl.classList.add("has-ki-spk-pad");
     var btn = Kit.makeSpeakBtn(getText, opts);
     hostEl.appendChild(btn);
     return btn;

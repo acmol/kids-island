@@ -407,6 +407,7 @@
         disabled: true,
         text: val
       });
+      Kit.attachSpeakBtn(btn, val, { small: true, padRight: true, testid: "geo-spk-choice-" + idx });
       btn.addEventListener("click", function () {
         if (!activeState.unlocked || activeState.answered) return;
         run.touch();
@@ -464,13 +465,16 @@
       Kit.speak(r.prompt, "zh-CN", { userInitiated: true });
     });
     var hintBtn = Kit.h("button", { type: "button", class: "gbtn gold", testid: "geo-hint-btn", text: "💡 提示" });
+    Kit.attachSpeakBtn(hintBtn, "提示", { small: true, padRight: true, testid: "geo-spk-hint" });
     hintBtn.addEventListener("click", function () { act("show_hint", {}); });
     var resetBtn = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-reset-btn", text: "↺ 重置" });
+    Kit.attachSpeakBtn(resetBtn, "重置", { small: true, padRight: true, testid: "geo-spk-reset" });
     resetBtn.addEventListener("click", function () {
       Kit.sfx.tap();
       if (onReset) onReset();
     });
     var nextBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-next-btn", hidden: true, text: "下一题 →" });
+    Kit.attachSpeakBtn(nextBtn, function () { return nextBtn.textContent; }, { small: true, padRight: true, testid: "geo-spk-next" });
     nextBtn.addEventListener("click", function () {
       if (advancing) return;
       advancing = true;
@@ -587,6 +591,7 @@
       });
 
       var tearBtn = Kit.h("button", { type: "button", class: "gbtn sky", testid: "geo-tear-btn", text: "✂️ 撕下三角拼平角" });
+      Kit.attachSpeakBtn(tearBtn, "撕下三角拼平角", { small: true, padRight: true, testid: "geo-spk-tear" });
       tearBtn.addEventListener("click", function () {
         Kit.sfx.whoosh();
         stopAnim();

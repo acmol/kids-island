@@ -437,6 +437,7 @@
         testid: "mlg-choice-" + valStr,
         text: valStr + unitStr
       });
+      Kit.attachSpeakBtn(btn, valStr + unitStr, { small: true, padRight: true, testid: "mlg-spk-choice-" + valStr });
       btn.addEventListener("click", function () {
         if (!unlocked || solved || completed) return;
         run.touch();
@@ -473,10 +474,12 @@
         if (unlocked) return;
         unlocked = true;
         ansBox.classList.add("unlocked");
-        lockMsg.textContent = "✓ " + (msg || "实验验证成功！现在选出正确结论吧！");
+        var uMsg = msg || "实验验证成功！现在选出正确结论吧！";
+        lockMsg.textContent = "✓ " + uMsg;
         choiceBtns.forEach(function (b) { b.disabled = false; });
         renderSteps();
         Kit.sfx.pop();
+        Kit.say(uMsg, { text: uMsg, speak: true });
         activeRoundState.unlocked = true;
         reportProgress({ unlocked: true });
       },
@@ -1543,8 +1546,10 @@
     var readBtn = Kit.h("button", { class: "mbtn gold", type: "button", testid: "mlg-read-btn", text: "♪ 朗读题目" });
     readBtn.addEventListener("click", function () { speakText(round.prompt); });
     var resetBtn = Kit.h("button", { class: "mbtn paper", type: "button", testid: "mlg-reset-tool", text: "↻ 重置实验" });
+    Kit.attachSpeakBtn(resetBtn, "重置实验", { small: true, padRight: true, testid: "mlg-spk-reset" });
     resetBtn.addEventListener("click", function () { Kit.sfx.tap(); renderRound(); });
     var hintBtn = Kit.h("button", { class: "mbtn plum", type: "button", testid: "mlg-hint-btn", text: "★ 实验提示" });
+    Kit.attachSpeakBtn(hintBtn, "实验提示", { small: true, padRight: true, testid: "mlg-spk-hint" });
     hintBtn.addEventListener("click", function () { act("show_hint", {}); });
     actions.append(readBtn, resetBtn, hintBtn);
 
@@ -1560,6 +1565,7 @@
     else renderEquationBalance(round, board);
 
     Kit.progress(cfg.rounds.length, roundIdx);
+    Kit.setReadAloud(function (o) { Kit.speak(round.prompt, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
     Kit.say(round.prompt, { text: round.prompt, speak: true, essentialPrompt: true });
     reportProgress({ note: "round_" + (roundIdx + 1) });
   }

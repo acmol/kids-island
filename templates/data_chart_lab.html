@@ -39,7 +39,10 @@ body[data-theme="night"] .kit-read-btn{background:linear-gradient(180deg,#ffd166
 .ki-spk-btn svg{width:15px;height:15px;display:block;pointer-events:none}
 .ki-spk-btn:active,.ki-spk-btn.speaking{transform:scale(.92);box-shadow:0 0 0 3px rgba(255,209,102,.55)}
 .ki-spk-corner{position:absolute;top:4px;right:4px;z-index:6}
+.ki-spk-sm{width:22px;height:22px;min-width:22px;min-height:22px;top:3px;right:3px}
+.ki-spk-sm svg{width:12px;height:12px}
 .has-ki-spk{position:relative}
+.has-ki-spk-pad{padding-right:32px!important}
 .hint[data-speakable="1"]{cursor:pointer}
 .progress{display:flex;gap:7px;align-items:center;flex:0 0 auto}
 .progress i{width:10px;height:10px;border-radius:50%;background:rgba(191,132,66,.28);transition:all .25s}
@@ -377,7 +380,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var isNested = opts.insideButton !== false;
     var tag = isNested ? "span" : "button";
     var attrs = {
-      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : ""),
+      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : "") + (opts.small ? " ki-spk-sm" : ""),
       "data-voice-ignore": "1",
       "aria-label": opts.ariaLabel || "点我听语音",
       title: opts.title || "点我听语音"
@@ -410,6 +413,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (hostEl.querySelector && hostEl.querySelector(":scope > .ki-spk-btn")) return hostEl.querySelector(":scope > .ki-spk-btn");
     opts = Object.assign({ insideButton: hostEl.tagName === "BUTTON", corner: true }, Kit.isObj(opts) ? opts : {});
     if (opts.corner) hostEl.classList.add("has-ki-spk");
+    if (opts.padRight) hostEl.classList.add("has-ki-spk-pad");
     var btn = Kit.makeSpeakBtn(getText, opts);
     hostEl.appendChild(btn);
     return btn;
@@ -2034,6 +2038,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
     var actionsEl = Kit.h("div", { class: "dcl-actions" });
     var nextBtn = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-next-btn", text: roundIdx + 1 >= cfg.rounds.length ? "完成领星星 →" : "下一题 →" });
+    Kit.attachSpeakBtn(nextBtn, function () { return nextBtn.textContent; }, { small: true, padRight: true, testid: "dcl-spk-next" });
     nextBtn.style.display = "none";
     nextBtn.addEventListener("click", function () {
       if (advancing) return;
@@ -2077,10 +2082,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       unlocked = true;
       activeState.unlocked = true;
       answerBox.classList.add("unlocked");
-      lockMsg.textContent = msg || "实验完成！现在请选择正确结论：";
+      var uMsg = msg || "实验完成！现在请选择正确结论：";
+      lockMsg.textContent = uMsg;
       choiceBtns.forEach(function (b) { b.disabled = false; });
       setStep(stepNodes.length - 1);
       Kit.sfx.pop();
+      Kit.say(uMsg, { text: uMsg, speak: true });
     }
 
     (roundObj.choices || []).forEach(function (ch) {
@@ -2089,6 +2096,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       btn.setAttribute("data-value", val);
       btn.setAttribute("data-testid", "dcl-choice-" + val);
       btn.disabled = true;
+      Kit.attachSpeakBtn(btn, val, { small: true, padRight: true, testid: "dcl-spk-choice-" + val });
       btn.addEventListener("click", function () {
         if (!unlocked || solved) return;
         if (val === String(roundObj.answer)) {
@@ -2621,7 +2629,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
       function runTrials(times) {
         if (balls.length < totalBalls) {
-          Kit.say("先装满 " + totalBalls + " 个球再开始试摸哦！", { text: "请先装满彩球袋！" });
+          Kit.say("先装满 " + totalBalls + " 个球再开始试摸哦！", { text: "请先装满彩球袋！", speak: true });
           return;
         }
         var tCnt = countTarget();

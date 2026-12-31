@@ -39,7 +39,10 @@ body[data-theme="night"] .kit-read-btn{background:linear-gradient(180deg,#ffd166
 .ki-spk-btn svg{width:15px;height:15px;display:block;pointer-events:none}
 .ki-spk-btn:active,.ki-spk-btn.speaking{transform:scale(.92);box-shadow:0 0 0 3px rgba(255,209,102,.55)}
 .ki-spk-corner{position:absolute;top:4px;right:4px;z-index:6}
+.ki-spk-sm{width:22px;height:22px;min-width:22px;min-height:22px;top:3px;right:3px}
+.ki-spk-sm svg{width:12px;height:12px}
 .has-ki-spk{position:relative}
+.has-ki-spk-pad{padding-right:32px!important}
 .hint[data-speakable="1"]{cursor:pointer}
 .progress{display:flex;gap:7px;align-items:center;flex:0 0 auto}
 .progress i{width:10px;height:10px;border-radius:50%;background:rgba(191,132,66,.28);transition:all .25s}
@@ -424,7 +427,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var isNested = opts.insideButton !== false;
     var tag = isNested ? "span" : "button";
     var attrs = {
-      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : ""),
+      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : "") + (opts.small ? " ki-spk-sm" : ""),
       "data-voice-ignore": "1",
       "aria-label": opts.ariaLabel || "点我听语音",
       title: opts.title || "点我听语音"
@@ -457,6 +460,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (hostEl.querySelector && hostEl.querySelector(":scope > .ki-spk-btn")) return hostEl.querySelector(":scope > .ki-spk-btn");
     opts = Object.assign({ insideButton: hostEl.tagName === "BUTTON", corner: true }, Kit.isObj(opts) ? opts : {});
     if (opts.corner) hostEl.classList.add("has-ki-spk");
+    if (opts.padRight) hostEl.classList.add("has-ki-spk-pad");
     var btn = Kit.makeSpeakBtn(getText, opts);
     hostEl.appendChild(btn);
     return btn;
@@ -2202,6 +2206,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         testid: "mlg-choice-" + valStr,
         text: valStr + unitStr
       });
+      Kit.attachSpeakBtn(btn, valStr + unitStr, { small: true, padRight: true, testid: "mlg-spk-choice-" + valStr });
       btn.addEventListener("click", function () {
         if (!unlocked || solved || completed) return;
         run.touch();
@@ -2238,10 +2243,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         if (unlocked) return;
         unlocked = true;
         ansBox.classList.add("unlocked");
-        lockMsg.textContent = "✓ " + (msg || "实验验证成功！现在选出正确结论吧！");
+        var uMsg = msg || "实验验证成功！现在选出正确结论吧！";
+        lockMsg.textContent = "✓ " + uMsg;
         choiceBtns.forEach(function (b) { b.disabled = false; });
         renderSteps();
         Kit.sfx.pop();
+        Kit.say(uMsg, { text: uMsg, speak: true });
         activeRoundState.unlocked = true;
         reportProgress({ unlocked: true });
       },
@@ -3308,8 +3315,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var readBtn = Kit.h("button", { class: "mbtn gold", type: "button", testid: "mlg-read-btn", text: "♪ 朗读题目" });
     readBtn.addEventListener("click", function () { speakText(round.prompt); });
     var resetBtn = Kit.h("button", { class: "mbtn paper", type: "button", testid: "mlg-reset-tool", text: "↻ 重置实验" });
+    Kit.attachSpeakBtn(resetBtn, "重置实验", { small: true, padRight: true, testid: "mlg-spk-reset" });
     resetBtn.addEventListener("click", function () { Kit.sfx.tap(); renderRound(); });
     var hintBtn = Kit.h("button", { class: "mbtn plum", type: "button", testid: "mlg-hint-btn", text: "★ 实验提示" });
+    Kit.attachSpeakBtn(hintBtn, "实验提示", { small: true, padRight: true, testid: "mlg-spk-hint" });
     hintBtn.addEventListener("click", function () { act("show_hint", {}); });
     actions.append(readBtn, resetBtn, hintBtn);
 
@@ -3325,6 +3334,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     else renderEquationBalance(round, board);
 
     Kit.progress(cfg.rounds.length, roundIdx);
+    Kit.setReadAloud(function (o) { Kit.speak(round.prompt, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
     Kit.say(round.prompt, { text: round.prompt, speak: true, essentialPrompt: true });
     reportProgress({ note: "round_" + (roundIdx + 1) });
   }

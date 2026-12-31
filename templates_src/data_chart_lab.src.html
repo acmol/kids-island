@@ -269,6 +269,7 @@
 
     var actionsEl = Kit.h("div", { class: "dcl-actions" });
     var nextBtn = Kit.h("button", { class: "dbtn jade", type: "button", testid: "dcl-next-btn", text: roundIdx + 1 >= cfg.rounds.length ? "完成领星星 →" : "下一题 →" });
+    Kit.attachSpeakBtn(nextBtn, function () { return nextBtn.textContent; }, { small: true, padRight: true, testid: "dcl-spk-next" });
     nextBtn.style.display = "none";
     nextBtn.addEventListener("click", function () {
       if (advancing) return;
@@ -312,10 +313,12 @@
       unlocked = true;
       activeState.unlocked = true;
       answerBox.classList.add("unlocked");
-      lockMsg.textContent = msg || "实验完成！现在请选择正确结论：";
+      var uMsg = msg || "实验完成！现在请选择正确结论：";
+      lockMsg.textContent = uMsg;
       choiceBtns.forEach(function (b) { b.disabled = false; });
       setStep(stepNodes.length - 1);
       Kit.sfx.pop();
+      Kit.say(uMsg, { text: uMsg, speak: true });
     }
 
     (roundObj.choices || []).forEach(function (ch) {
@@ -324,6 +327,7 @@
       btn.setAttribute("data-value", val);
       btn.setAttribute("data-testid", "dcl-choice-" + val);
       btn.disabled = true;
+      Kit.attachSpeakBtn(btn, val, { small: true, padRight: true, testid: "dcl-spk-choice-" + val });
       btn.addEventListener("click", function () {
         if (!unlocked || solved) return;
         if (val === String(roundObj.answer)) {
@@ -856,7 +860,7 @@
 
       function runTrials(times) {
         if (balls.length < totalBalls) {
-          Kit.say("先装满 " + totalBalls + " 个球再开始试摸哦！", { text: "请先装满彩球袋！" });
+          Kit.say("先装满 " + totalBalls + " 个球再开始试摸哦！", { text: "请先装满彩球袋！", speak: true });
           return;
         }
         var tCnt = countTarget();

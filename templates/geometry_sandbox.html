@@ -39,7 +39,10 @@ body[data-theme="night"] .kit-read-btn{background:linear-gradient(180deg,#ffd166
 .ki-spk-btn svg{width:15px;height:15px;display:block;pointer-events:none}
 .ki-spk-btn:active,.ki-spk-btn.speaking{transform:scale(.92);box-shadow:0 0 0 3px rgba(255,209,102,.55)}
 .ki-spk-corner{position:absolute;top:4px;right:4px;z-index:6}
+.ki-spk-sm{width:22px;height:22px;min-width:22px;min-height:22px;top:3px;right:3px}
+.ki-spk-sm svg{width:12px;height:12px}
 .has-ki-spk{position:relative}
+.has-ki-spk-pad{padding-right:32px!important}
 .hint[data-speakable="1"]{cursor:pointer}
 .progress{display:flex;gap:7px;align-items:center;flex:0 0 auto}
 .progress i{width:10px;height:10px;border-radius:50%;background:rgba(191,132,66,.28);transition:all .25s}
@@ -355,7 +358,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var isNested = opts.insideButton !== false;
     var tag = isNested ? "span" : "button";
     var attrs = {
-      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : ""),
+      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : "") + (opts.small ? " ki-spk-sm" : ""),
       "data-voice-ignore": "1",
       "aria-label": opts.ariaLabel || "点我听语音",
       title: opts.title || "点我听语音"
@@ -388,6 +391,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (hostEl.querySelector && hostEl.querySelector(":scope > .ki-spk-btn")) return hostEl.querySelector(":scope > .ki-spk-btn");
     opts = Object.assign({ insideButton: hostEl.tagName === "BUTTON", corner: true }, Kit.isObj(opts) ? opts : {});
     if (opts.corner) hostEl.classList.add("has-ki-spk");
+    if (opts.padRight) hostEl.classList.add("has-ki-spk-pad");
     var btn = Kit.makeSpeakBtn(getText, opts);
     hostEl.appendChild(btn);
     return btn;
@@ -2172,6 +2176,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         disabled: true,
         text: val
       });
+      Kit.attachSpeakBtn(btn, val, { small: true, padRight: true, testid: "geo-spk-choice-" + idx });
       btn.addEventListener("click", function () {
         if (!activeState.unlocked || activeState.answered) return;
         run.touch();
@@ -2229,13 +2234,16 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       Kit.speak(r.prompt, "zh-CN", { userInitiated: true });
     });
     var hintBtn = Kit.h("button", { type: "button", class: "gbtn gold", testid: "geo-hint-btn", text: "💡 提示" });
+    Kit.attachSpeakBtn(hintBtn, "提示", { small: true, padRight: true, testid: "geo-spk-hint" });
     hintBtn.addEventListener("click", function () { act("show_hint", {}); });
     var resetBtn = Kit.h("button", { type: "button", class: "gbtn paper", testid: "geo-reset-btn", text: "↺ 重置" });
+    Kit.attachSpeakBtn(resetBtn, "重置", { small: true, padRight: true, testid: "geo-spk-reset" });
     resetBtn.addEventListener("click", function () {
       Kit.sfx.tap();
       if (onReset) onReset();
     });
     var nextBtn = Kit.h("button", { type: "button", class: "gbtn jade", testid: "geo-next-btn", hidden: true, text: "下一题 →" });
+    Kit.attachSpeakBtn(nextBtn, function () { return nextBtn.textContent; }, { small: true, padRight: true, testid: "geo-spk-next" });
     nextBtn.addEventListener("click", function () {
       if (advancing) return;
       advancing = true;
@@ -2352,6 +2360,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       });
 
       var tearBtn = Kit.h("button", { type: "button", class: "gbtn sky", testid: "geo-tear-btn", text: "✂️ 撕下三角拼平角" });
+      Kit.attachSpeakBtn(tearBtn, "撕下三角拼平角", { small: true, padRight: true, testid: "geo-spk-tear" });
       tearBtn.addEventListener("click", function () {
         Kit.sfx.whoosh();
         stopAnim();

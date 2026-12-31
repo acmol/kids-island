@@ -39,7 +39,10 @@ body[data-theme="night"] .kit-read-btn{background:linear-gradient(180deg,#ffd166
 .ki-spk-btn svg{width:15px;height:15px;display:block;pointer-events:none}
 .ki-spk-btn:active,.ki-spk-btn.speaking{transform:scale(.92);box-shadow:0 0 0 3px rgba(255,209,102,.55)}
 .ki-spk-corner{position:absolute;top:4px;right:4px;z-index:6}
+.ki-spk-sm{width:22px;height:22px;min-width:22px;min-height:22px;top:3px;right:3px}
+.ki-spk-sm svg{width:12px;height:12px}
 .has-ki-spk{position:relative}
+.has-ki-spk-pad{padding-right:32px!important}
 .hint[data-speakable="1"]{cursor:pointer}
 .progress{display:flex;gap:7px;align-items:center;flex:0 0 auto}
 .progress i{width:10px;height:10px;border-radius:50%;background:rgba(191,132,66,.28);transition:all .25s}
@@ -467,7 +470,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var isNested = opts.insideButton !== false;
     var tag = isNested ? "span" : "button";
     var attrs = {
-      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : ""),
+      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : "") + (opts.small ? " ki-spk-sm" : ""),
       "data-voice-ignore": "1",
       "aria-label": opts.ariaLabel || "点我听语音",
       title: opts.title || "点我听语音"
@@ -500,6 +503,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (hostEl.querySelector && hostEl.querySelector(":scope > .ki-spk-btn")) return hostEl.querySelector(":scope > .ki-spk-btn");
     opts = Object.assign({ insideButton: hostEl.tagName === "BUTTON", corner: true }, Kit.isObj(opts) ? opts : {});
     if (opts.corner) hostEl.classList.add("has-ki-spk");
+    if (opts.padRight) hostEl.classList.add("has-ki-spk-pad");
     var btn = Kit.makeSpeakBtn(getText, opts);
     hostEl.appendChild(btn);
     return btn;
@@ -2416,6 +2420,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         "data-val": opt,
         text: opt
       });
+      Kit.attachSpeakBtn(st, opt, { small: true, testid: "pg-spk-feihua-" + idx });
       st.addEventListener("click", function () {
         if (solvedFh || completed) return;
         if (opt === round.answer) {
@@ -2527,6 +2532,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           "data-val": opt,
           text: opt
         });
+        Kit.attachSpeakBtn(btn, opt, { small: true, padRight: true, testid: "pg-spk-idiom-" + idx });
         btn.addEventListener("click", function () {
           if (solvedStory || completed) return;
           if (opt === round.answer) {
@@ -2629,6 +2635,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         Kit.h("span", { text: p[opts.leftKey] }),
         Kit.h("span", { class: "id-card-badge", text: p.badge || opts.modeTag })
       ]);
+      Kit.attachSpeakBtn(lbtn, p[opts.leftKey], { small: true, padRight: true, testid: "pg-spk-" + opts.leftPrefix + p.id });
       lbtn.addEventListener("click", function () {
         if (matchedIds[p.id] || completed) return;
         Kit.sfx.tap();
@@ -2645,6 +2652,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         Kit.h("span", { text: p[opts.rightKey] }),
         Kit.h("span", { class: "id-card-badge", text: "点选" })
       ]);
+      Kit.attachSpeakBtn(rbtn, p[opts.rightKey], { small: true, padRight: true, testid: "pg-spk-" + opts.rightPrefix + p.id });
       rbtn.addEventListener("click", function () {
         if (matchedIds[p.id] || completed) return;
         Kit.sfx.tap();
@@ -2731,6 +2739,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
       var clearBtn = Kit.h("button", { type: "button", class: "pbtn paper", testid: "pg-reset-btn", text: "清空斜杠" });
       var checkBtn = Kit.h("button", { type: "button", class: "pbtn jade", testid: "pg-check-btn", text: "检查断句" });
+      Kit.attachSpeakBtn(clearBtn, "清空斜杠", { small: true, padRight: true, testid: "pg-spk-reset" });
+      Kit.attachSpeakBtn(checkBtn, "检查断句", { small: true, padRight: true, testid: "pg-spk-check" });
       var readBtn = Kit.h("button", { type: "button", class: "pbtn paper", testid: "pg-read-btn", text: "听节奏范读" });
       actions.append(readBtn, clearBtn, checkBtn);
 
@@ -2843,6 +2853,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         "data-val": opt,
         text: opt
       });
+      Kit.attachSpeakBtn(btn, opt, { small: true, padRight: true, testid: "pg-spk-meaning-" + idx });
       btn.addEventListener("click", function () {
         if (solvedMq || completed) return;
         if (opt === round.answer) {
@@ -2883,6 +2894,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     else renderBambooScroll(round, board, actions);
 
     Kit.progress(cfg.rounds.length, roundIdx);
+    Kit.setReadAloud(function (o) { Kit.speak(round.prompt, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
     Kit.say(round.prompt, { text: round.prompt, speak: true, essentialPrompt: true });
     reportProgress({ note: "round_" + (roundIdx + 1) });
   }

@@ -39,7 +39,10 @@ body[data-theme="night"] .kit-read-btn{background:linear-gradient(180deg,#ffd166
 .ki-spk-btn svg{width:15px;height:15px;display:block;pointer-events:none}
 .ki-spk-btn:active,.ki-spk-btn.speaking{transform:scale(.92);box-shadow:0 0 0 3px rgba(255,209,102,.55)}
 .ki-spk-corner{position:absolute;top:4px;right:4px;z-index:6}
+.ki-spk-sm{width:22px;height:22px;min-width:22px;min-height:22px;top:3px;right:3px}
+.ki-spk-sm svg{width:12px;height:12px}
 .has-ki-spk{position:relative}
+.has-ki-spk-pad{padding-right:32px!important}
 .hint[data-speakable="1"]{cursor:pointer}
 .progress{display:flex;gap:7px;align-items:center;flex:0 0 auto}
 .progress i{width:10px;height:10px;border-radius:50%;background:rgba(191,132,66,.28);transition:all .25s}
@@ -415,7 +418,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var isNested = opts.insideButton !== false;
     var tag = isNested ? "span" : "button";
     var attrs = {
-      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : ""),
+      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : "") + (opts.small ? " ki-spk-sm" : ""),
       "data-voice-ignore": "1",
       "aria-label": opts.ariaLabel || "点我听语音",
       title: opts.title || "点我听语音"
@@ -448,6 +451,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (hostEl.querySelector && hostEl.querySelector(":scope > .ki-spk-btn")) return hostEl.querySelector(":scope > .ki-spk-btn");
     opts = Object.assign({ insideButton: hostEl.tagName === "BUTTON", corner: true }, Kit.isObj(opts) ? opts : {});
     if (opts.corner) hostEl.classList.add("has-ki-spk");
+    if (opts.padRight) hostEl.classList.add("has-ki-spk-pad");
     var btn = Kit.makeSpeakBtn(getText, opts);
     hostEl.appendChild(btn);
     return btn;
@@ -2188,7 +2192,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
             run.touch();
             if (!allRevealed()) {
               Kit.sfx.soft();
-              Kit.say("先点下方按钮展开悬念前的全部线索段哦！", { text: "先展开剩余线索段，再用放大镜圈线索！", speak: false });
+              Kit.say("先点下方按钮展开悬念前的全部线索段哦！", { text: "先展开剩余线索段，再用放大镜圈线索！", speak: true });
               return;
             }
             if (foundClues[idx]) return;
@@ -2200,14 +2204,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
               if (allCluesFound()) {
                 activeRoundState.unlocked = true;
                 Kit.sfx.step(4);
-                Kit.say(round.clue_note, { text: "太棒啦！" + round.clue_note, speak: false });
+                Kit.say(round.clue_note, { text: "太棒啦！" + round.clue_note, speak: true });
                 reportProgress({ unlocked: true });
               }
             } else {
               btn.classList.add("shake");
               Kit.later(function () { btn.classList.remove("shake"); }, 350);
               Kit.sfx.soft();
-              Kit.say("这句是背景铺垫，再细心找找藏着动作或细节的线索句！", { text: "再找找包含关键细节的线索句！", speak: false });
+              Kit.say("这句是背景铺垫，再细心找找藏着动作或细节的线索句！", { text: "再找找包含关键细节的线索句！", speak: true });
             }
           });
           notebook.appendChild(btn);
@@ -2223,6 +2227,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           testid: "rd-predict-unlock",
           text: "📖 展开下一线索段（还剩 " + leftN + " 段）"
         });
+        Kit.attachSpeakBtn(ubtn, "展开下一线索段", { small: true, padRight: true, testid: "rd-spk-predict-unlock" });
         ubtn.addEventListener("click", function () {
           run.touch();
           Kit.sfx.whoosh();
@@ -2263,6 +2268,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           testid: "rd-opt-" + opt.id
         });
         obtn.appendChild(Kit.h("span", { text: opt.text }));
+        Kit.attachSpeakBtn(obtn, opt.text, { small: true, padRight: true, testid: "rd-spk-opt-" + opt.id });
         obtn.addEventListener("click", function () {
           if (!ready || solved || completed) return;
           run.touch();
@@ -2358,6 +2364,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           testid: "rd-cat-" + catKey,
           text: meta.label
         });
+        Kit.attachSpeakBtn(btn, meta.label, { small: true, padRight: true, testid: "rd-spk-cat-" + catKey });
         btn.addEventListener("click", function () {
           run.touch();
           Kit.sfx.tap();
@@ -2399,7 +2406,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           run.touch();
           if (!selectedCat) {
             Kit.sfx.soft();
-            Kit.say("先点一下上方蓝、橙、绿三色便签里的角度按钮哦！", { text: "先选提问角度颜色，再点句子贴便签！", speak: false });
+            Kit.say("先点一下上方蓝、橙、绿三色便签里的角度按钮哦！", { text: "先选提问角度颜色，再点句子贴便签！", speak: true });
             return;
           }
           var cur = tasks[taskIdx];
@@ -2422,7 +2429,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
             var tip = idx !== cur.sentence_index
               ? "再读一读便签上的问题，它针对的是哪一句呢？"
               : "句子找对啦！再看看这个问题问的是内容、写法还是联系生活？";
-            Kit.say(tip, { text: tip, speak: false });
+            Kit.say(tip, { text: tip, speak: true });
           }
         });
         notebook.appendChild(btn);
@@ -2449,6 +2456,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         });
         obtn.appendChild(Kit.h("span", { text: cq.text }));
         obtn.appendChild(Kit.h("span", { class: "rd-tag " + m.tagCls, text: m.short }));
+        Kit.attachSpeakBtn(obtn, cq.text, { small: true, padRight: true, testid: "rd-spk-best-" + cq.id });
         obtn.addEventListener("click", function () {
           if (!ready || solved || completed) return;
           run.touch();
@@ -2588,6 +2596,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           testid: "rd-speed-start",
           text: "🔦 开启追光阅读"
         });
+        Kit.attachSpeakBtn(startBtn, "开启追光阅读", { small: true, padRight: true, testid: "rd-spk-speed-start" });
         startBtn.addEventListener("click", function () {
           run.touch();
           Kit.sfx.pop();
@@ -2691,6 +2700,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
             testid: "rd-sq-" + q.id + "-opt-" + opt.id,
             text: opt.text
           });
+          Kit.attachSpeakBtn(obtn, opt.text, { small: true, padRight: true, testid: "rd-spk-sq-" + q.id + "-" + opt.id });
           obtn.addEventListener("click", function () {
             if (!ready || answeredMap[q.id] || completed) return;
             run.touch();
@@ -2807,7 +2817,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         var msg = matchedSents[sentIdx]
           ? "这一句的说明方法已经贴好啦，试试别的句子！"
           : "这个徽章和这句话不太匹配，再找找有没有数字、比较词、“像……”或“例如”！";
-        Kit.say(msg, { text: msg, speak: false });
+        Kit.say(msg, { text: msg, speak: true });
       }
     }
 
@@ -2825,6 +2835,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
             testid: "rd-badge-" + mKey,
             text: meta.label
           });
+          Kit.attachSpeakBtn(btn, meta.label, { small: true, padRight: true, testid: "rd-spk-badge-" + mKey });
           btn.addEventListener("click", function () {
             run.touch();
             Kit.sfx.tap();
@@ -2909,7 +2920,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           if (!allMethodsMatched()) {
             if (!selectedMethod) {
               Kit.sfx.soft();
-              Kit.say("先点击上方一枚说明方法徽章，再来贴到句子上哦！", { text: "先选上方说明方法徽章再点句子！", speak: false });
+              Kit.say("先点击上方一枚说明方法徽章，再来贴到句子上哦！", { text: "先选上方说明方法徽章再点句子！", speak: true });
               return;
             }
             applyMethodToSentence(selectedMethod, idx, btn);
@@ -2963,8 +2974,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       speakText(text);
     });
     var resetBtn = Kit.h("button", { class: "rbtn paper", type: "button", testid: "rd-reset-btn", text: "🔄 重做本案" });
+    Kit.attachSpeakBtn(resetBtn, "重做本案", { small: true, padRight: true, testid: "rd-spk-reset" });
     resetBtn.addEventListener("click", function () { Kit.sfx.tap(); renderRound(); });
     var hintBtn = Kit.h("button", { class: "rbtn plum", type: "button", testid: "rd-hint-btn", text: "💡 侦探线索" });
+    Kit.attachSpeakBtn(hintBtn, "侦探线索", { small: true, padRight: true, testid: "rd-spk-hint" });
     hintBtn.addEventListener("click", function () { act("show_hint", {}); });
     actions.append(readBtn, resetBtn, hintBtn);
 
@@ -2979,6 +2992,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     else renderExpositoryLab(round, board);
 
     Kit.progress(cfg.rounds.length, roundIdx);
+    Kit.setReadAloud(function (o) { Kit.speak(round.prompt || modeDef.intro, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
     Kit.say(round.prompt || modeDef.intro, { text: round.prompt || modeDef.intro, speak: true, essentialPrompt: true });
     reportProgress({ note: "round_" + (roundIdx + 1) });
   }

@@ -21,6 +21,7 @@ from conftest import (
     goto_ready,
     open_page,
     shot,
+    wait_until,
 )
 from test_speak_quest_voice_routing import MOCK_ENV_INIT_TEMPLATE
 
@@ -164,8 +165,15 @@ def test_english_phonics_full_e2e_ipad_landscape_and_lazy_load(server, browser, 
 
         word_to_id = {"sun": "let-s", "apple": "let-a", "tiger": "let-t", "pear": "let-p", "igloo": "let-i", "nest": "let-n"}
         for q_idx in range(4):
+            fr.locator(f'.ep-pill.on:has-text("第 {q_idx + 1}/4 题")').wait_for(timeout=10000)
+            prev_tts_len = page.evaluate("() => (window.__ttsLog || []).length")
             fr.locator('[data-testid="phonics-orb"]').click()
-            page.wait_for_timeout(150)
+            wait_until(
+                lambda prev=prev_tts_len: page.evaluate("() => (window.__ttsLog || []).length") > prev,
+                timeout_ms=8000,
+                interval_ms=40,
+                desc=f"letter quiz q{q_idx + 1} phonics-orb tts",
+            )
             last_tts = page.evaluate("() => (window.__ttsLog || []).slice(-1)[0] || {}")
             spoken = str(last_tts.get("text") or "").lower()
             matched_word = next((w for w in word_to_id if w in spoken), None)
@@ -176,7 +184,8 @@ def test_english_phonics_full_e2e_ipad_landscape_and_lazy_load(server, browser, 
             assert matched_word not in guide_txt, f"题面盲听泄题: {matched_word!r} in {guide_txt!r}"
             assert matched_word not in sub_txt, f"父窗口底部字幕盲听泄题: {matched_word!r} in {sub_txt!r}"
             fr.locator(f'[data-testid="letter-opt-{word_to_id[matched_word]}"]').click()
-            page.wait_for_timeout(1100)
+            if q_idx < 3:
+                fr.locator(f'.ep-pill.on:has-text("第 {q_idx + 2}/4 题")').wait_for(timeout=10000)
 
         fr.locator('[data-testid="phonics-complete"]').wait_for(timeout=12000)
         page.wait_for_timeout(400)

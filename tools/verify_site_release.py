@@ -31,8 +31,115 @@ from tools.build_site_zip import (
     validate_release_manifest,
 )
 
+# 严禁进入发布包 site.json api[]（后端 HTTP/SSE 慢队列）的已摘除或纯前端直连动作（目标 #1088）
+FORBIDDEN_PROXY_SLOW_APIS: tuple[str, ...] = (
+    "frontend_eval",
+    "get_frontend_eval",
+    "stage_eval",
+    "get_stage_actions",
+    "read_aloud",
+    "stage.act",
+    "stage_act",
+    "voice_answer",
+    "voice_interact",
+)
 
-def verify_zip_bundle(zip_path: Path) -> dict[str, Any]:
+# 高频前台交互动作：应走直连前端 SDK action；若仍挂后端慢 SSE 路径则默认告警、--strict-proxy 下直接阻断
+HIGH_FREQ_FRONTEND_SSE_APIS: dict[str, str] = {
+    "click_stage_action": "/api/agent/stage/interact",
+}
+
+ALLOWED_HTTP_METHODS: frozenset[str] = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE"})
+
+
+def verify_site_proxy_contract(
+    manifest: dict[str, Any],
+    *,
+    strict_proxy: bool = False,
+) -> dict[str, Any]:
+    """发布前站点代理通道契约校验（目标 #1088）。
+
+    检查项：
+    1. 权限含 `site_agent:control`，且 `site_agent.sandbox_policy == "allow-scripts-only"`；
+    2. `agent.system_prompt` 与 `site_agent.system_prompt` 一致且保留 `stage_eval` 直连引导；
+    3. `api[]` 无重复 name、method 合法、path 以 `/api/` 开头且不含路径参数；
+    4. 硬拦截纯前端/已废弃后端队列动作（`FORBIDDEN_PROXY_SLOW_APIS`）进入 `api[]`；
+    5. 检测高频前台交互动作（如 `click_stage_action`）误挂慢 SSE 队列（默认记录 warnings，
+       `strict_proxy=True` 时升级为硬错误阻断）。
+    """
+    errors: list[str] = []
+    warnings: list[str] = []
+    if not isinstance(manifest, dict):
+        return {"ok": False, "errors": ["manifest 必须是 JSON 对象"], "warnings": [], "slow_sse_apis": []}
+
+    perms = set(manifest.get("permissions") or [])
+    if "site_agent:control" not in perms:
+        errors.append("代理契约失败：permissions 缺失 site_agent:control")
+
+    site_agent = manifest.get("site_agent")
+    if isinstance(site_agent, dict):
+        sb_policy = site_agent.get("sandbox_policy")
+        if sb_policy != "allow-scripts-only":
+            errors.append(
+                f"代理契约失败：site_agent.sandbox_policy 必须为 'allow-scripts-only'，实际={sb_policy!r}"
+            )
+
+    agent = manifest.get("agent")
+    if isinstance(agent, dict) and isinstance(site_agent, dict):
+        ap = str(agent.get("system_prompt") or "").strip()
+        sp = str(site_agent.get("system_prompt") or "").strip()
+        if ap and sp and ap != sp:
+            errors.append("代理契约失败：agent.system_prompt 与 site_agent.system_prompt 内容不一致（配置漂移）")
+        if ap and "stage_eval" not in ap:
+            errors.append("代理契约失败：system_prompt 缺失 stage_eval 直连沙箱协议指引")
+
+    apis = manifest.get("api")
+    slow_sse_apis: list[str] = []
+    if isinstance(apis, list):
+        seen: set[str] = set()
+        for idx, item in enumerate(apis):
+            if not isinstance(item, dict):
+                errors.append(f"代理契约失败：api[{idx}] 不是对象")
+                continue
+            name = str(item.get("name") or "").strip()
+            method = str(item.get("method") or "").strip().upper()
+            path = str(item.get("path") or "").strip()
+            if not name:
+                errors.append(f"代理契约失败：api[{idx}] 缺失 name")
+                continue
+            if name in seen:
+                errors.append(f"代理契约失败：api[] 存在重复接口名 {name!r}")
+            seen.add(name)
+            if method not in ALLOWED_HTTP_METHODS:
+                errors.append(f"代理契约失败：api `{name}` 非法 method={method!r}")
+            if not path.startswith("/api/") or "{" in path or "}" in path:
+                errors.append(f"代理契约失败：api `{name}` 非法 path={path!r}")
+            if name in FORBIDDEN_PROXY_SLOW_APIS:
+                errors.append(
+                    f"代理契约失败：纯前端/已废弃动作 `{name}` 严禁注册在 site.json api[] 走后端慢队列（path={path!r}）"
+                )
+            slow_path = HIGH_FREQ_FRONTEND_SSE_APIS.get(name)
+            if slow_path and path == slow_path:
+                slow_sse_apis.append(name)
+                msg = (
+                    f"高频前台交互动作 `{name}` 仍挂在后端慢 SSE 路径 `{slow_path}`，"
+                    "存在 1500-3000ms 超时风险（应改直连前端 SDK action）"
+                )
+                if strict_proxy:
+                    errors.append(f"代理契约失败（strict-proxy）：{msg}")
+                else:
+                    warnings.append(msg)
+
+    return {
+        "ok": len(errors) == 0,
+        "strict_proxy": bool(strict_proxy),
+        "errors": errors,
+        "warnings": warnings,
+        "slow_sse_apis": slow_sse_apis,
+    }
+
+
+def verify_zip_bundle(zip_path: Path, *, strict_proxy: bool = False) -> dict[str, Any]:
     errors: list[str] = []
     p = Path(zip_path)
     if not p.exists():
@@ -56,9 +163,13 @@ def verify_zip_bundle(zip_path: Path) -> dict[str, Any]:
             return {"ok": False, "errors": errors + [f"site.json 解析失败: {exc}"], "site_json_bytes": size_bytes}
 
     errors.extend(validate_release_manifest(manifest))
+    proxy_rep = verify_site_proxy_contract(manifest, strict_proxy=strict_proxy)
+    errors.extend(proxy_rep["errors"])
     return {
         "ok": len(errors) == 0,
         "errors": errors,
+        "warnings": list(proxy_rep["warnings"]),
+        "proxy_contract": proxy_rep,
         "site_json_bytes": size_bytes,
         "permissions": list(manifest.get("permissions") or []),
         "platform_scopes": [
@@ -220,6 +331,11 @@ def verify_live_site_snapshot(
 def main() -> None:
     p = argparse.ArgumentParser(description="Verify kids-island release zip and/or live permissions, scopes & headers")
     p.add_argument("--zip", dest="zip_path", default=None, help="Path to built site.zip")
+    p.add_argument(
+        "--strict-proxy",
+        action="store_true",
+        help="Strict proxy contract mode: block high-frequency frontend actions routed via backend SSE queue",
+    )
     p.add_argument("--permissions-policy", default=None, help="HTTP Permissions-Policy response header value")
     p.add_argument("--permissions-json", default=None, help="Path to JSON file from site_permissions_view")
     p.add_argument("--site-json", default=None, help="Path to JSON file from get_site")
@@ -239,7 +355,7 @@ def main() -> None:
     summary: dict[str, Any] = {}
 
     if args.zip_path:
-        zrep = verify_zip_bundle(Path(args.zip_path))
+        zrep = verify_zip_bundle(Path(args.zip_path), strict_proxy=args.strict_proxy)
         summary["zip"] = zrep
         all_errors.extend(zrep["errors"])
 

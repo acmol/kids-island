@@ -1,0 +1,12 @@
+{
+  "schema": "site-hosting-proxy-guardrails/v1",
+  "goal": 1088,
+  "note": "仅登记当前 master(d085598) 等待 #1086(PR #133) 合入后自动清零的 5 条真实存量站点代理通道债务；严禁新增或扩张，清零后切换 --strict-no-debt。",
+  "debts": {
+    "SH1:site_json_slow_sse_api:click_stage_action": 1,
+    "SH2:stage_eval_missing_auto_return": 1,
+    "SH3:sandbox_missing_dom_snapshot_handler": 1,
+    "SH3:sdk_bridge_missing_on_dom_snapshot": 1,
+    "SH3:stage_missing_snapshot_sandbox_dom": 1
+  }
+}

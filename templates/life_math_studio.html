@@ -39,7 +39,10 @@ body[data-theme="night"] .kit-read-btn{background:linear-gradient(180deg,#ffd166
 .ki-spk-btn svg{width:15px;height:15px;display:block;pointer-events:none}
 .ki-spk-btn:active,.ki-spk-btn.speaking{transform:scale(.92);box-shadow:0 0 0 3px rgba(255,209,102,.55)}
 .ki-spk-corner{position:absolute;top:4px;right:4px;z-index:6}
+.ki-spk-sm{width:22px;height:22px;min-width:22px;min-height:22px;top:3px;right:3px}
+.ki-spk-sm svg{width:12px;height:12px}
 .has-ki-spk{position:relative}
+.has-ki-spk-pad{padding-right:32px!important}
 .hint[data-speakable="1"]{cursor:pointer}
 .progress{display:flex;gap:7px;align-items:center;flex:0 0 auto}
 .progress i{width:10px;height:10px;border-radius:50%;background:rgba(191,132,66,.28);transition:all .25s}
@@ -431,7 +434,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var isNested = opts.insideButton !== false;
     var tag = isNested ? "span" : "button";
     var attrs = {
-      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : ""),
+      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : "") + (opts.small ? " ki-spk-sm" : ""),
       "data-voice-ignore": "1",
       "aria-label": opts.ariaLabel || "点我听语音",
       title: opts.title || "点我听语音"
@@ -464,6 +467,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (hostEl.querySelector && hostEl.querySelector(":scope > .ki-spk-btn")) return hostEl.querySelector(":scope > .ki-spk-btn");
     opts = Object.assign({ insideButton: hostEl.tagName === "BUTTON", corner: true }, Kit.isObj(opts) ? opts : {});
     if (opts.corner) hostEl.classList.add("has-ki-spk");
+    if (opts.padRight) hostEl.classList.add("has-ki-spk-pad");
     var btn = Kit.makeSpeakBtn(getText, opts);
     hostEl.appendChild(btn);
     return btn;
@@ -2283,9 +2287,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         var curPicked = !!picked[activeShape];
         pickToggleBtn.disabled = false;
         pickToggleBtn.className = curPicked ? "mbtn soft s3-pick-btn" : "mbtn blue s3-pick-btn";
-        pickToggleBtn.textContent = curPicked ? ("取消选择「" + curInfo.name + "」") : ("✓ 选「" + curInfo.name + "」作答");
+        var toggleLabel = curPicked ? ("取消选择「" + curInfo.name + "」") : ("✓ 选「" + curInfo.name + "」作答");
+        pickToggleBtn.textContent = toggleLabel;
+        Kit.attachSpeakBtn(pickToggleBtn, toggleLabel, { small: true, padRight: true, testid: "lm-spk-pick-toggle" });
         var pickedNames = round.shapes.filter(function (k) { return picked[k]; }).map(function (k) { return SHAPE_INFO[k].name; });
         expStatus.textContent = "正在观察「" + curInfo.name + "」 · 已选答案：" + (pickedNames.length ? pickedNames.join("、") : "暂无");
+        Kit.attachSpeakBtn(expStatus, function () { return expStatus.textContent; }, { small: true, padRight: true, testid: "lm-spk-exp-status" });
       }
 
       function runExperiment(shape) {
@@ -2330,6 +2337,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         var info = SHAPE_INFO[sh];
         var card = Kit.h("button", { type: "button", class: "s3-card", testid: "shape-card-" + sh });
         card.innerHTML = shape3dSvg(sh) + '<span class="nm">' + info.name + '</span><span class="tg">点我放斜坡</span>';
+        Kit.attachSpeakBtn(card, info.name + "，点我可以放上木斜坡做实验", { small: true, testid: "lm-spk-shape-" + sh });
         card.addEventListener("click", function () {
           Kit.sfx.tap();
           tested[sh] = true;
@@ -2341,12 +2349,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         cards.appendChild(card);
       });
       syncShapeUi();
+      Kit.attachSpeakBtn(expStatus, function () { return expStatus.textContent; }, { small: true, padRight: true, testid: "lm-spk-exp-status" });
 
       panel.appendChild(cards);
       stage.append(labCol, panel);
       board.appendChild(stage);
 
       var submitBtn = Kit.h("button", { type: "button", class: "mbtn green", testid: "lm-submit", text: "选好啦，检查一下！" });
+      Kit.attachSpeakBtn(submitBtn, "选好啦，检查一下！", { small: true, padRight: true, testid: "lm-spk-submit" });
       submitBtn.addEventListener("click", function () {
         var sel = Object.keys(picked).filter(function (k) { return picked[k]; }).sort();
         var exp = round.expected.slice().sort();
@@ -2384,6 +2394,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       round.objects.forEach(function (o) {
         var btn = Kit.h("button", { type: "button", class: "s3-obj-btn", testid: "obj-card-" + o.id, "data-oid": o.id });
         btn.innerHTML = realObjectSvg(o.item) + '<span>' + o.label + '</span>';
+        Kit.attachSpeakBtn(btn, o.label, { small: true, testid: "lm-spk-obj-" + o.id });
         btn.addEventListener("click", function () {
           if (matched[o.id]) return;
           Kit.sfx.tap();
@@ -2398,6 +2409,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         var info = SHAPE_INFO[sh];
         var bin = Kit.h("button", { type: "button", class: "s3-bin", testid: "bin-" + sh });
         bin.innerHTML = shape3dSvg(sh) + '<span class="bnm">' + info.name + '</span><span class="bcnt" id="bcnt-' + sh + '"></span>';
+        Kit.attachSpeakBtn(bin, info.name + "篮子", { small: true, testid: "lm-spk-bin-" + sh });
         bin.addEventListener("click", function () {
           var cur = round.objects.find(function (x) { return x.id === selectedObjId && !matched[x.id]; });
           if (!cur) return;
@@ -2470,6 +2482,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
     round.choices.forEach(function (num) {
       var b = Kit.h("button", { type: "button", class: "mbtn blue", testid: "choice-" + num, text: num + " 个" });
+      Kit.attachSpeakBtn(b, num + " 个", { small: true, padRight: true, testid: "lm-spk-choice-" + num });
       b.addEventListener("click", function () {
         if (num === answer) {
           advanceRound("数得真准！正好有 " + answer + " 个" + targetName + "！");
@@ -2614,6 +2627,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       var bHPlus = Kit.h("button", { type: "button", class: "mbtn soft", testid: "clock-hour-plus", text: "时针 +1时" });
       var bMMinus = Kit.h("button", { type: "button", class: "mbtn blue", testid: "clock-min-minus", text: "分针 -" + step + "分" });
       var bMPlus = Kit.h("button", { type: "button", class: "mbtn blue", testid: "clock-min-plus", text: "分针 +" + step + "分" });
+      Kit.attachSpeakBtn(bHMinus, "时针往回拨一小时", { small: true, padRight: true, testid: "lm-spk-h-minus" });
+      Kit.attachSpeakBtn(bHPlus, "时针往前拨一小时", { small: true, padRight: true, testid: "lm-spk-h-plus" });
+      Kit.attachSpeakBtn(bMMinus, "分针往回拨 " + step + " 分钟", { small: true, padRight: true, testid: "lm-spk-m-minus" });
+      Kit.attachSpeakBtn(bMPlus, "分针往前拨 " + step + " 分钟", { small: true, padRight: true, testid: "lm-spk-m-plus" });
       bHMinus.addEventListener("click", function () { addMinutes(-60); });
       bHPlus.addEventListener("click", function () { addMinutes(60); });
       bMMinus.addEventListener("click", function () { addMinutes(-step); });
@@ -2622,6 +2639,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       side.appendChild(stepGrid);
 
       var checkBtn = Kit.h("button", { type: "button", class: "mbtn green", testid: "lm-submit", text: "拨好啦，对时间！" });
+      Kit.attachSpeakBtn(checkBtn, "拨好啦，对时间！", { small: true, padRight: true, testid: "lm-spk-submit" });
       checkBtn.addEventListener("click", function () {
         if (normMin(curH, curM) === targetNorm) {
           advanceRound("叮咚！正好是 " + fmtTime(round.target_hour, round.target_minute) + "！");
@@ -2636,6 +2654,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       var expStr = fmtTime(round.target_hour, round.target_minute);
       round.options.forEach(function (opt, idx) {
         var b = Kit.h("button", { type: "button", class: "mbtn blue", testid: "clock-opt-" + idx, text: opt });
+        Kit.attachSpeakBtn(b, String(opt).replace(":00", " 点整").replace(":", " 点 ") + (String(opt).indexOf(":00") >= 0 ? "" : " 分"), { small: true, padRight: true, testid: "lm-spk-clock-opt-" + idx });
         b.addEventListener("click", function () {
           if (opt === expStr) {
             dig.textContent = expStr;
@@ -2783,8 +2802,11 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     }
 
     var clearBtn = Kit.h("button", { type: "button", class: "mbtn soft", testid: "money-clear", text: "清空托盘" });
+    Kit.attachSpeakBtn(clearBtn, "清空托盘", { small: true, padRight: true, testid: "lm-spk-money-clear" });
     clearBtn.addEventListener("click", function () { Kit.sfx.tap(); placed = []; renderTray(); });
-    var submitBtn = Kit.h("button", { type: "button", class: "mbtn green", testid: "lm-submit", text: round.type === "make_change" ? "递给客人找零" : (round.type === "exchange" ? "确认一样多" : "付款结账") });
+    var submitLabelM = round.type === "make_change" ? "递给客人找零" : (round.type === "exchange" ? "确认一样多" : "付款结账");
+    var submitBtn = Kit.h("button", { type: "button", class: "mbtn green", testid: "lm-submit", text: submitLabelM });
+    Kit.attachSpeakBtn(submitBtn, submitLabelM, { small: true, padRight: true, testid: "lm-spk-submit" });
     submitBtn.addEventListener("click", function () {
       var sum = currentSum();
       if (sum === targetJiao) {
@@ -2929,12 +2951,16 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       var bLeft = Kit.h("button", { type: "button", class: "mbtn soft", testid: "ruler-move-left", text: "← 左移直尺" });
       var bZero = Kit.h("button", { type: "button", class: "mbtn purple", testid: "ruler-align-zero", text: "对齐 0 刻度" });
       var bRight = Kit.h("button", { type: "button", class: "mbtn soft", testid: "ruler-move-right", text: "右移直尺 →" });
+      Kit.attachSpeakBtn(bLeft, "向左移动直尺", { small: true, padRight: true, testid: "lm-spk-ruler-left" });
+      Kit.attachSpeakBtn(bZero, "对齐 0 刻度", { small: true, padRight: true, testid: "lm-spk-ruler-zero" });
+      Kit.attachSpeakBtn(bRight, "向右移动直尺", { small: true, padRight: true, testid: "lm-spk-ruler-right" });
       bLeft.addEventListener("click", function () { Kit.sfx.tap(); setRulerX(rulerZeroX - cmPx); });
       bRight.addEventListener("click", function () { Kit.sfx.tap(); setRulerX(rulerZeroX + cmPx); });
       bZero.addEventListener("click", function () { setRulerX(objLeftX); });
       toolsRow.append(bLeft, bZero, bRight);
     } else {
       var bHop = Kit.h("button", { type: "button", class: "mbtn purple", testid: "ruler-count-hops", text: "数一数有几大格" });
+      Kit.attachSpeakBtn(bHop, "数一数有几大格", { small: true, padRight: true, testid: "lm-spk-ruler-hops" });
       bHop.addEventListener("click", function () {
         Kit.sfx.pop();
         var arcs = "";
@@ -2945,7 +2971,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
             '<text x="' + ((x1 + x2) / 2) + '" y="41" text-anchor="middle" font-size="12" font-weight="900" fill="#c94f0e">' + (i + 1) + '</text>';
         }
         hopsG.innerHTML = arcs;
-        Kit.say("从 " + fixedStart + " 到 " + (fixedStart + round.length_cm) + " 一共跳了 " + round.length_cm + " 大格，也就是 " + (fixedStart + round.length_cm) + " 减 " + fixedStart + "！", { text: "从 " + fixedStart + " 到 " + (fixedStart + round.length_cm) + " 一共跳了 " + round.length_cm + " 大格！" });
+        Kit.say("从 " + fixedStart + " 到 " + (fixedStart + round.length_cm) + " 一共跳了 " + round.length_cm + " 大格，也就是 " + (fixedStart + round.length_cm) + " 减 " + fixedStart + "！", { text: "从 " + fixedStart + " 到 " + (fixedStart + round.length_cm) + " 一共跳了 " + round.length_cm + " 大格！", speak: true });
       });
       toolsRow.appendChild(bHop);
     }
@@ -2955,6 +2981,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
     round.choices.forEach(function (cmVal) {
       var b = Kit.h("button", { type: "button", class: "mbtn green", testid: "choice-" + cmVal, text: cmVal + " 厘米" });
+      Kit.attachSpeakBtn(b, cmVal + " 厘米", { small: true, padRight: true, testid: "lm-spk-choice-" + cmVal });
       b.addEventListener("click", function () {
         if (alignZero && !isAligned) {
           Kit.shake(bench);
@@ -2996,6 +3023,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     else renderRuler(round, board, actions);
 
     Kit.progress(cfg.rounds.length, roundIdx);
+    Kit.setReadAloud(function (o) { Kit.speak(round.prompt, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
     Kit.say(round.prompt, { text: round.prompt, speak: true, essentialPrompt: true });
     reportProgress({ note: "round_" + (roundIdx + 1) });
   }

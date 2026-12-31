@@ -3,9 +3,9 @@
 
 守护「零识字幼儿全语音原则」：
 - K1_KIT_FULL_VOICE_PRIMITIVES: 公共引擎 templates_src/kit.js / kit.css 必须提供全语音基元
-  （cleanSpeechText / setReadAloud / readCurrent / makeSpeakBtn / attachSpeakBtn / ki-reread / stage.stop_speech / read_aloud 兜底 / Kit.say 透传）；
-- K2_EARLY_TEMPLATES_VOICE_COVERAGE: 全部前序与低龄启蒙模板均必须具备语音播报、read_aloud 能力，
-  且关键文字选项/步骤/卡片模板必须挂载防误触小喇叭（Kit.attachSpeakBtn）；
+  （cleanSpeechText / setReadAloud / readCurrent / makeSpeakBtn / attachSpeakBtn / kit-read-aloud / stage.stop_speech / read_aloud 兜底 / Kit.say 透传）；
+- K2_EARLY_TEMPLATES_VOICE_COVERAGE: 全部前序、低龄及 island 课程包模板均必须具备语音播报、read_aloud 能力，
+  且全部 16 个带文字选项/操作按钮/步骤/卡片的模板必须挂载防误触小喇叭（Kit.attachSpeakBtn / Kit.makeSpeakBtn）与 Kit.setReadAloud；
 - K3_HOST_POST_CLEAR_AND_DRAWER_VOICE: 宿主通关 3 选 1 推荐卡、选课抽屉卡片、图片舞台与切关语音清零完备；
 - K4_ARCHITECTURE_IRON_LAW_DOC: docs/architecture.md 必须沉淀「零识字幼儿全语音原则」与 6 大强制语音环节；
 - K5_E2E_AND_CI_INTEGRATION: 专用 Playwright E2E 回归测试与 GitHub Actions CI 门禁接线完备。
@@ -27,6 +27,7 @@ EARLY_TEMPLATES = (
     "pattern_strip",
     "flash_card",
     "hanzi_magic",
+    "hanzi_grade",
     "pinyin_magic",
     "english_phonics_lab",
     "english_reader",
@@ -38,6 +39,13 @@ EARLY_TEMPLATES = (
     "sentence_builder",
     "speak_quest",
     "ai_theater",
+    "life_math_studio",
+    "word_problem_atelier",
+    "data_chart_lab",
+    "math_lab_g35",
+    "reading_detective",
+    "idiom_vocab_arena",
+    "ai_roleplay_world",
 )
 
 OPTION_SPEAK_REQUIRED_TEMPLATES = (
@@ -48,6 +56,20 @@ OPTION_SPEAK_REQUIRED_TEMPLATES = (
     "science_lab",
     "story_theater",
     "english_reader",
+    "life_math_studio",
+    "word_problem_atelier",
+    "poetry_garden",
+    "sentence_builder",
+    "geometry_sandbox",
+    "data_chart_lab",
+    "math_lab_g35",
+    "reading_detective",
+    "idiom_vocab_arena",
+)
+
+NO_SILENT_GUIDANCE_TEMPLATES = (
+    "reading_detective",
+    "idiom_vocab_arena",
 )
 
 
@@ -97,12 +119,29 @@ def check_k2_early_templates(root: Path) -> list[Finding]:
         has_speak = bool(re.search(r"Kit\.speak\(|speak\s*:\s*true", src))
         if not has_speak:
             findings.append(Finding("K2_EARLY_TEMPLATES_VOICE_COVERAGE", f"templates_src/{tpl}.src.html", "模板缺少任何语音播报调用"))
-        if tpl in OPTION_SPEAK_REQUIRED_TEMPLATES and ("Kit.attachSpeakBtn(" not in src and "Kit.makeSpeakBtn(" not in src):
+        if tpl in OPTION_SPEAK_REQUIRED_TEMPLATES:
+            if "Kit.attachSpeakBtn(" not in src and "Kit.makeSpeakBtn(" not in src:
+                findings.append(
+                    Finding(
+                        "K2_EARLY_TEMPLATES_VOICE_COVERAGE",
+                        f"templates_src/{tpl}.src.html",
+                        "带文字选项/操作按钮/步骤/卡片的模板未挂载防误触点读小喇叭 Kit.attachSpeakBtn/Kit.makeSpeakBtn",
+                    )
+                )
+            if "Kit.setReadAloud(" not in src:
+                findings.append(
+                    Finding(
+                        "K2_EARLY_TEMPLATES_VOICE_COVERAGE",
+                        f"templates_src/{tpl}.src.html",
+                        "带文字选项/操作按钮的模板缺少 Kit.setReadAloud 注册（顶栏读题按钮无法完整重读）",
+                    )
+                )
+        if tpl in NO_SILENT_GUIDANCE_TEMPLATES and re.search(r"speak\s*:\s*false", src):
             findings.append(
                 Finding(
                     "K2_EARLY_TEMPLATES_VOICE_COVERAGE",
                     f"templates_src/{tpl}.src.html",
-                    "带文字选项/步骤/卡片的启蒙模板未挂载防误触点读小喇叭 Kit.attachSpeakBtn/Kit.makeSpeakBtn",
+                    "模板仍残留 speak: false 的静默提示/纠错调用",
                 )
             )
     # 独立底座模板 stage_count.html 也必须具备完整语音与重读
@@ -150,10 +189,13 @@ def check_k4_architecture_doc(root: Path) -> list[Finding]:
     for tok, msg in [
         ("零识字幼儿全语音原则", "docs/architecture.md 未沉淀「零识字幼儿全语音原则」铁律"),
         ("Kit.attachSpeakBtn", "docs/architecture.md 未记录防误触点读基元 Kit.attachSpeakBtn"),
+        ('data-testid="kit-read-aloud"', "docs/architecture.md 顶栏读题按钮选择器应为 data-testid=\"kit-read-aloud\""),
         ("check_illiterate_kids_voice_guardrails.py", "docs/architecture.md 未指向零识字全语音自动化护栏脚本"),
     ]:
         if tok not in txt:
             findings.append(Finding("K4_ARCHITECTURE_IRON_LAW_DOC", "docs/architecture.md", msg))
+    if 'data-testid="ki-reread"' in txt:
+        findings.append(Finding("K4_ARCHITECTURE_IRON_LAW_DOC", "docs/architecture.md", "docs/architecture.md 残留过期选择器 data-testid=\"ki-reread\"，应统一为 kit-read-aloud"))
     return findings
 
 
@@ -168,6 +210,10 @@ def check_k5_e2e_and_ci(root: Path) -> list[Finding]:
             ("post-clear-read-", "E2E 缺少通关 3 选 1 推荐卡点读断言"),
             ("lesson-read-", "E2E 缺少选课抽屉卡片点读断言"),
             ("cat-speak-", "E2E 缺少 classify_lab 分类选项防误触点读断言"),
+            ("lm-spk-", "E2E 缺少 life_math_studio 5-6岁操作按钮防误触点读断言"),
+            ("wpa-spk-", "E2E 缺少 word_problem_atelier 5-6岁操作按钮防误触点读断言"),
+            ("pg-spk-", "E2E 缺少 poetry_garden 选项防误触点读断言"),
+            ("sb-spk-", "E2E 缺少 sentence_builder 词块防误触点读断言"),
             ("kit-read-aloud", "E2E 缺少顶栏「读题」重读按钮断言"),
             ("stage.stop_speech", "E2E 缺少切关语音打断清零断言"),
         ]:

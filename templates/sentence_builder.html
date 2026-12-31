@@ -39,7 +39,10 @@ body[data-theme="night"] .kit-read-btn{background:linear-gradient(180deg,#ffd166
 .ki-spk-btn svg{width:15px;height:15px;display:block;pointer-events:none}
 .ki-spk-btn:active,.ki-spk-btn.speaking{transform:scale(.92);box-shadow:0 0 0 3px rgba(255,209,102,.55)}
 .ki-spk-corner{position:absolute;top:4px;right:4px;z-index:6}
+.ki-spk-sm{width:22px;height:22px;min-width:22px;min-height:22px;top:3px;right:3px}
+.ki-spk-sm svg{width:12px;height:12px}
 .has-ki-spk{position:relative}
+.has-ki-spk-pad{padding-right:32px!important}
 .hint[data-speakable="1"]{cursor:pointer}
 .progress{display:flex;gap:7px;align-items:center;flex:0 0 auto}
 .progress i{width:10px;height:10px;border-radius:50%;background:rgba(191,132,66,.28);transition:all .25s}
@@ -491,7 +494,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var isNested = opts.insideButton !== false;
     var tag = isNested ? "span" : "button";
     var attrs = {
-      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : ""),
+      class: "ki-spk-btn" + (opts.corner ? " ki-spk-corner" : "") + (opts.small ? " ki-spk-sm" : ""),
       "data-voice-ignore": "1",
       "aria-label": opts.ariaLabel || "点我听语音",
       title: opts.title || "点我听语音"
@@ -524,6 +527,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (hostEl.querySelector && hostEl.querySelector(":scope > .ki-spk-btn")) return hostEl.querySelector(":scope > .ki-spk-btn");
     opts = Object.assign({ insideButton: hostEl.tagName === "BUTTON", corner: true }, Kit.isObj(opts) ? opts : {});
     if (opts.corner) hostEl.classList.add("has-ki-spk");
+    if (opts.padRight) hostEl.classList.add("has-ki-spk-pad");
     var btn = Kit.makeSpeakBtn(getText, opts);
     hostEl.appendChild(btn);
     return btn;
@@ -2338,6 +2342,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         if (showRoleHints && ROLE_LABELS[car.role]) {
           carBtn.appendChild(Kit.h("small", { text: ROLE_LABELS[car.role] }));
         }
+        Kit.attachSpeakBtn(carBtn, car.text, { small: true, padRight: true, testid: "sb-spk-car-" + car.id });
         carBtn.addEventListener("click", function () {
           placeCarAt(car, null);
         });
@@ -2466,6 +2471,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var readBtn = Kit.h("button", { type: "button", class: "sbtn paper", testid: "sb-read-btn", text: "听题目" });
     var resetBtn = Kit.h("button", { type: "button", class: "sbtn paper", testid: "sb-reset-btn", text: "卸车重排" });
     var checkBtn = Kit.h("button", { type: "button", class: "sbtn jade", testid: "sb-check-btn", text: "鸣笛发车！" });
+    Kit.attachSpeakBtn(resetBtn, "卸车重排", { small: true, padRight: true, testid: "sb-spk-reset" });
+    Kit.attachSpeakBtn(checkBtn, "鸣笛发车！", { small: true, padRight: true, testid: "sb-spk-check" });
     readBtn.addEventListener("click", function () {
       Kit.sfx.tap();
       speakReading((round.base_sentence ? "原句：" + round.base_sentence + "。" : "") + round.prompt);
@@ -2593,6 +2600,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         Kit.h("strong", { text: sym }),
         Kit.h("span", { text: info.name })
       ]);
+      Kit.attachSpeakBtn(keyBtn, info.name + (info.mood ? ("，" + info.mood) : ""), { small: true, testid: "sb-spk-punc-" + idx });
       keyBtn.addEventListener("click", function () { placeSym(sym, activeSlot); });
       keyBtn.addEventListener("dragstart", function (ev) {
         draggingSym = sym;
@@ -2718,6 +2726,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           Kit.h("strong", { text: "⇄ " + sw.label }),
           Kit.h("small", { text: sw.desc })
         ]);
+        Kit.attachSpeakBtn(btn, sw.label + "，" + sw.desc, { small: true, padRight: true, testid: "sb-spk-switch-" + sw.id });
         btn.addEventListener("click", function () {
           if (switchLocked || completed) return;
           if (sw.id === round.correct_switch) {
@@ -2831,6 +2840,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
     (round.options_first || []).forEach(function (w, idx) {
       var b = Kit.h("button", { type: "button", class: "cb-opt", testid: "cb-first-" + idx, "data-val": w, draggable: "true", text: w });
+      Kit.attachSpeakBtn(b, w, { small: true, padRight: true, testid: "sb-spk-first-" + idx });
       b.addEventListener("click", function () {
         if (solvedCb || completed) return;
         Kit.sfx.pop();
@@ -2843,6 +2853,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     });
     (round.options_second || []).forEach(function (w, idx) {
       var b = Kit.h("button", { type: "button", class: "cb-opt", testid: "cb-second-" + idx, "data-val": w, draggable: "true", text: w });
+      Kit.attachSpeakBtn(b, w, { small: true, padRight: true, testid: "sb-spk-second-" + idx });
       b.addEventListener("click", function () {
         if (solvedCb || completed) return;
         Kit.sfx.pop();
@@ -3106,6 +3117,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       medBox.appendChild(Kit.h("div", { class: "cl-med-label", text: label }));
       options.forEach(function (opt, idx) {
         var b = Kit.h("button", { type: "button", class: "cl-med-opt", testid: "clinic-med-" + idx, "data-val": opt, text: opt });
+        Kit.attachSpeakBtn(b, opt, { small: true, padRight: true, testid: "sb-spk-med-" + idx });
         b.addEventListener("click", function () {
           if (solved || completed) return;
           Kit.sfx.tap();
@@ -3125,6 +3137,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         Kit.h("strong", { text: tool.symbol }),
         Kit.h("small", { text: tool.desc })
       ]);
+      Kit.attachSpeakBtn(btn, tool.symbol + "，" + tool.desc, { small: true, padRight: true, testid: "sb-spk-tool-" + tool.id });
       btn.addEventListener("click", function () {
         if (solved || completed) return;
         if (tool.id === correctTool) {
@@ -3195,6 +3208,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     else renderSentenceClinic(round, board, actions);
 
     Kit.progress(cfg.rounds.length, roundIdx);
+    Kit.setReadAloud(function (o) { Kit.speak(round.prompt, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
     Kit.say(round.prompt, { text: round.prompt, speak: true, essentialPrompt: true });
     reportProgress({ note: "round_" + (roundIdx + 1) });
   }

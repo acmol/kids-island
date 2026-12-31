@@ -651,6 +651,7 @@
         "data-val": opt,
         text: opt
       });
+      Kit.attachSpeakBtn(st, opt, { small: true, testid: "pg-spk-feihua-" + idx });
       st.addEventListener("click", function () {
         if (solvedFh || completed) return;
         if (opt === round.answer) {
@@ -762,6 +763,7 @@
           "data-val": opt,
           text: opt
         });
+        Kit.attachSpeakBtn(btn, opt, { small: true, padRight: true, testid: "pg-spk-idiom-" + idx });
         btn.addEventListener("click", function () {
           if (solvedStory || completed) return;
           if (opt === round.answer) {
@@ -864,6 +866,7 @@
         Kit.h("span", { text: p[opts.leftKey] }),
         Kit.h("span", { class: "id-card-badge", text: p.badge || opts.modeTag })
       ]);
+      Kit.attachSpeakBtn(lbtn, p[opts.leftKey], { small: true, padRight: true, testid: "pg-spk-" + opts.leftPrefix + p.id });
       lbtn.addEventListener("click", function () {
         if (matchedIds[p.id] || completed) return;
         Kit.sfx.tap();
@@ -880,6 +883,7 @@
         Kit.h("span", { text: p[opts.rightKey] }),
         Kit.h("span", { class: "id-card-badge", text: "点选" })
       ]);
+      Kit.attachSpeakBtn(rbtn, p[opts.rightKey], { small: true, padRight: true, testid: "pg-spk-" + opts.rightPrefix + p.id });
       rbtn.addEventListener("click", function () {
         if (matchedIds[p.id] || completed) return;
         Kit.sfx.tap();
@@ -966,6 +970,8 @@
 
       var clearBtn = Kit.h("button", { type: "button", class: "pbtn paper", testid: "pg-reset-btn", text: "清空斜杠" });
       var checkBtn = Kit.h("button", { type: "button", class: "pbtn jade", testid: "pg-check-btn", text: "检查断句" });
+      Kit.attachSpeakBtn(clearBtn, "清空斜杠", { small: true, padRight: true, testid: "pg-spk-reset" });
+      Kit.attachSpeakBtn(checkBtn, "检查断句", { small: true, padRight: true, testid: "pg-spk-check" });
       var readBtn = Kit.h("button", { type: "button", class: "pbtn paper", testid: "pg-read-btn", text: "听节奏范读" });
       actions.append(readBtn, clearBtn, checkBtn);
 
@@ -1078,6 +1084,7 @@
         "data-val": opt,
         text: opt
       });
+      Kit.attachSpeakBtn(btn, opt, { small: true, padRight: true, testid: "pg-spk-meaning-" + idx });
       btn.addEventListener("click", function () {
         if (solvedMq || completed) return;
         if (opt === round.answer) {
@@ -1118,6 +1125,7 @@
     else renderBambooScroll(round, board, actions);
 
     Kit.progress(cfg.rounds.length, roundIdx);
+    Kit.setReadAloud(function (o) { Kit.speak(round.prompt, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
     Kit.say(round.prompt, { text: round.prompt, speak: true, essentialPrompt: true });
     reportProgress({ note: "round_" + (roundIdx + 1) });
   }

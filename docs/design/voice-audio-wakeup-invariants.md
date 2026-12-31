@@ -65,6 +65,7 @@
 - [ ] 新增/修改模板时，0 处裸调 `speechSynthesis.speak` / `new Audio`，具备进关语音与 `read_aloud`（`V32`）。
 - [ ] 涉及切关、音频、字幕或延迟回调的改动，已核对 `I1~I8` 全部不变量（`V33`）。
 - [ ] 涉及舞台/助手 API 路由的改动，已兼容 JSON body `client_secret` 并守住关麦 409 与反代边界（`V34`）。
+- [ ] 涉及读题、连麦静音抑制或拼音/语音课程包改动时，已核对三通道正交路由契约（`user_explicit_click` / `pinyin_phonetic` / `auto_enter_prompt`，`VA1~VA6`）。
 - [ ] 新增 Playwright E2E 严格遵守 0 处未标注 `wait_for_timeout` / `sleep`（`V25` / `V35`）。
 - [ ] 提交前本地全绿跑完以下命令：
   ```bash
@@ -77,6 +78,18 @@
   python tools/check_voice_wakeup_v6_guardrails.py
   python tools/check_voice_wakeup_v7_guardrails.py --strict-no-debt
   python tools/check_voice_wakeup_v8_guardrails.py
-  pytest backend/tests/test_goal1080_voice_wakeup_v8_guardrails.py -v
+  python tools/check_voice_audio_routing_guardrails.py
+  pytest backend/tests/test_goal1080_voice_wakeup_v8_guardrails.py backend/tests/test_goal1096_voice_audio_routing_guardrails.py -v
   pytest frontend_tests/test_goal1080_audio_arbiter_and_wakeup_invariants_e2e.py -v
   ```
+
+---
+
+## 7. 声明式三通道音频路由与拼音禁走 AI TTS 铁律（#1096 · `VA1~VA6`）
+
+由 `tools/voice_audio_routing_contract.json` 与 `tools/check_voice_audio_routing_guardrails.py` 强制守护：
+
+1. **`user_explicit_click`（用户主动点击播音）**：点击「🔊 读题」「再听一遍」「听示范」「听发音」「听读音」「防误触小喇叭」「波波头像」「底部提示栏」时，**无论是否连麦都必须 0ms 本地播放**，严禁被 `isVoiceCallSuppressing()` 一刀切吞音，严禁反冲 `template_read_aloud`，严禁被 `HELP_HINT_BTN_RE` 误捕获为 `request_hint` 强唤醒 AI。
+2. **`pinyin_phonetic`（汉语拼音单音/声韵母）**：严禁将包含裸拉丁字母（`a/o/e/i/u/ü/b/p/m/f...`）的拼音发音文本交由通用 AI TTS 朗读成英文字母；必须绑定专用标准普通话拼音音频资产或中文安全映射并在页面本地播放。
+3. **`auto_enter_prompt`（系统自动进关读题）**：在连麦态下受控协调防双播（守住 `AudioArbiter` `activeSpeakerCount <= 1`），但绝不得越界压制 `user_explicit_click` 或把 `pinyin_phonetic` 推给 AI。
+4. **全模板与课程包扫描（`VA5`）**：任何新增/修改模板必须注册 `Kit.setReadAloud(...)`，所有显式点击播音必须显式携带 `userInitiated: true`。

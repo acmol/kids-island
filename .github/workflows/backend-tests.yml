@@ -55,6 +55,8 @@ jobs:
         run: python tools/check_voice_wakeup_v7_guardrails.py --strict-no-debt
       - name: 语音通话/托管站点唤醒与音频仲裁八期防复发门禁（#1080 V31~V35 棘轮基线）
         run: python tools/check_voice_wakeup_v8_guardrails.py
+      - name: 语音播报三通道路由契约与拼音发音九期防复发门禁（#1096 VA1~VA6 棘轮基线）
+        run: python tools/check_voice_audio_routing_guardrails.py
       - name: 零识字幼儿全语音覆盖与防误触点读门禁（#1079 K1~K5 严格零容忍）
         run: python tools/check_illiterate_kids_voice_guardrails.py
       - name: 托管站点发布与代理通道防复发门禁（#1088 SH1~SH5 严格零债务）

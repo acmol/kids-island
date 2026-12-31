@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "goal": 1096,
+  "title": "小小AI启蒙岛 · 声明式三通道音频路由契约（VA1~VA6 真相源）",
+  "description": "严格解耦三类正交语音播报通道：user_explicit_click（用户主动点播）、pinyin_phonetic（拼音单音/声韵母）、auto_enter_prompt（系统自动进关读题），彻底根治“修防双播误杀主动点播”与“修自动读题误推拼音给 AI 念成英文”的反复拉锯。",
+  "channels": {
+    "user_explicit_click": {
+      "label": "用户主动点击播音（读题 / 再听一遍题目 / 听示范 / 听发音 / 听读音 / 防误触小喇叭 / 点波波）",
+      "voice_call_on": {
+        "local_play": "required_0ms",
+        "forward_to_agent_read_aloud": "forbidden",
+        "force_wake_agent_help_hint": "forbidden",
+        "allow_silent_state_sync": true,
+        "subtitle_write": "blocked_when_agent_say_only",
+        "interrupt_policy": "user_or_ai_barge_in_ms"
+      },
+      "voice_call_off": {
+        "local_play": "required_0ms",
+        "forward_to_agent_read_aloud": "forbidden",
+        "force_wake_agent_help_hint": "forbidden",
+        "allow_silent_state_sync": false,
+        "subtitle_write": "allowed_unless_blind",
+        "interrupt_policy": "user_reclick_replaces_ms"
+      },
+      "must_not_match_help_hint_buttons": [
+        "btn-hear",
+        "btn-card-speak",
+        "kit-read-aloud",
+        "听示范",
+        "听发音",
+        "听读音",
+        "再听一遍题目"
+      ]
+    },
+    "pinyin_phonetic": {
+      "label": "汉语拼音单音 / 声母 / 韵母 / 声调 / 整体认读与示范发音",
+      "voice_call_on": {
+        "local_play": "required_phonetic_asset_or_sanitized",
+        "forward_bare_latin_to_ai_tts": "forbidden",
+        "ai_tts_bare_latin_forbidden": true,
+        "requires_dedicated_phonetic_audio_or_zh_safe_text": true,
+        "allow_silent_state_sync": true
+      },
+      "voice_call_off": {
+        "local_play": "required_phonetic_asset_or_sanitized",
+        "forward_bare_latin_to_ai_tts": "forbidden",
+        "ai_tts_bare_latin_forbidden": true,
+        "requires_dedicated_phonetic_audio_or_zh_safe_text": true,
+        "allow_silent_state_sync": false
+      },
+      "bare_latin_pinyin_pattern": "(?<![A-Za-z0-9_])(?:zh|ch|sh|ng|ang|eng|ing|ong|[a-zü]{1,4})(?![A-Za-z0-9_])",
+      "protected_templates": [
+        "pinyin_magic"
+      ],
+      "protected_course_packs": [
+        "courses/pinyin/course-pack.json"
+      ]
+    },
+    "auto_enter_prompt": {
+      "label": "系统自动进关读题 / 切题自动播报 / 非主动点击页面提示",
+      "voice_call_on": {
+        "local_play": "controlled_or_routed_no_double_speak",
+        "requires_audio_arbiter_single_speaker": true,
+        "must_not_suppress_user_explicit_click": true,
+        "forbidden_ai_forward_channels": [
+          "user_explicit_click",
+          "pinyin_phonetic"
+        ]
+      },
+      "voice_call_off": {
+        "local_play": "required_via_arbiter",
+        "requires_audio_arbiter_single_speaker": true,
+        "requires_gesture_unlock_retry": true
+      }
+    }
+  },
+  "security_invariants": {
+    "strip_say_prefix_required": true,
+    "sensitive_token_redaction_required": true,
+    "blind_mode_forbidden_redaction_required": true,
+    "parent_layer_privacy_redaction_required": true
+  },
+  "required_templates": [
+    "ai_roleplay_world",
+    "ai_theater",
+    "block_maze",
+    "classify_lab",
+    "count_bond",
+    "data_chart_lab",
+    "english_phonics_lab",
+    "english_reader",
+    "flash_card",
+    "geometry_sandbox",
+    "hanzi_grade",
+    "hanzi_magic",
+    "idiom_vocab_arena",
+    "life_math_studio",
+    "math_lab_g35",
+    "pattern_strip",
+    "pinyin_magic",
+    "poetry_garden",
+    "reading_detective",
+    "science_lab",
+    "sentence_builder",
+    "speak_quest",
+    "story_theater",
+    "word_problem_atelier"
+  ]
+}

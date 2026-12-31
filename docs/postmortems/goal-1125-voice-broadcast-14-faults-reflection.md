@@ -5,19 +5,19 @@
 
 ---
 
-## 1. 引入问题的 Commit 与时间线对照（严格遵循 #662）
+## 1. 引入问题的 Commit 与时间线对照（严格遵循 #662，含父提交 vs 引入提交实锤）
 
-针对第 14 次故障 `#1122`（2026-12-31 16:41–16:48 UTC 现网集中爆发），通过 `git log -S` 精确溯源，其由 **4 条不同时期合入的隐藏缺陷叠加共振** 触发：
+针对第 14 次故障 `#1122`（`2026-12-31 16:41–16:48 UTC` 现网集中爆发），经 `git log --follow -p -S` 与 `git show` 逐行核验其**真实首次引入 Commit**（并明确区分后续参数演化 commit），由 **4 条历史引入链** 叠加共振触发：
 
-| 引入链 | 引入 Commit（SHA） | 关联 PR / 目标 | 合入时间（UTC） | 线上生效窗口 | 引入的具体缺陷 |
-|---|---|---|---|---|---|
-| **链 1：后端 512KB 缓存硬上限 + Web Speech 无 `onstart` 看门狗** | `ef6c88047c82d9048139cf6955916f27b7ceded8` | PR `#50`（`#847`） | `2026-12-24T17:12:03Z` (`12-25 01:12 +0800`) | 2026-12-25 | `backend/app/main.py:4267` `_tts_cache_put` 硬限制 `size > min(512 * 1024, max_bytes)` 直接丢弃 >512KB 音频，导致 643–894KB 长读题 WAV 永久缓存穿透；`audio.js:764` 仅对 `isAndroidWebViewEnv() && voices.length === 0` 切 `/api/tts`，其他环境 `speechSynthesis.speak` 静默无 `onstart` 时卡死在 `queued` 永不回退 |
-| **链 2：看门狗未隔离网络下载阶段** | `bf960983531f6e2815f796c106f8a68cef220739` | PR `#72`（`#947`） | `2026-12-27T01:21:43Z` (`12-27 09:21 +0800`) | 2026-12-27 | `frontend/js/audio-arbiter.js:343` 看门狗公式 `text.length * 280 + 3200` 自 `requestLocalSpeech` 入队即倒计时，未隔离 `/api/tts` 合成+弱网下载阶段；17–25 字短句看门狗仅 8.0–10.2s，弱网下载到一半就被 `watchdog_timeout` 直接 `abort()` 掐死 |
-| **链 3：前端硬编码未压缩 `wav` + 异步 `new Audio()` + 6s load 门控** | `35026c3efbcd40d30f060ba71072e2b40a212e7e` | PR `#95`（`#1012`） | `2026-12-29T06:30:48Z` (`12-29 14:30 +0800`) | 2026-12-29 | `frontend/js/platform-tts.js:209` 硬编码 `const format = "wav"`（80 字高达 643–894KB，较 MP3 膨胀 12–16 倍，在 1Mbps 弱网下仅传输就需 5.4–21.4s）；`platform-tts.js:75` 在长达 3–24s 的 `await fetch` 后才 `new Audio().play()`，移动端手势激活早已过期触发 `NotAllowedError` 拒播 |
-| **链 4：测试矩阵吞掉 `audio.play()` reject 制造假绿灯** | `85439c389ad0c0cc90d67b9c8b5e03dc84b9addb` | PR `#143`（`#1108`） | `2026-12-31T13:21:10Z` (`12-31 21:21 +0800`) | 2026-12-31 16:30Z（v121 发布） | `frontend_tests/test_basic_voice_playback_matrix_e2e.py:241` 将 `HTMLAudioElement.prototype.play()` reject 回调直接改写成 `firePlaying()`，且使用 0ms 瞬时 8KB WAV 桩，导致 `#1122` 在合入发布 v121 时 100% 绿灯逃逸 |
+| 引入链 | 真实首次引入 Commit（完整 SHA） | 父提交状态（`git cat-file`） | 关联 PR / 目标 | 首次合入时间（UTC） | 后续演化（非首次引入） | 引入的具体缺陷（`git show` 实证） |
+|---|---|---|---|---|---|---|
+| **链 1：看门狗结构未隔离网络下载期** | `df08cdc909676e683e774c31577353c1d0bb794a` | `f31de57`（无 `audio-arbiter.js`） | `#821` | `2026-12-23T16:51:09Z` (`12-24 00:51 +0800`) | `bf960983531f6e2815f796c106f8a68cef220739`（PR `#72` / `#947`，`12-27 01:21Z`）仅将公式从 `12000 / 260+2200` 放宽至 `24000 / 280+3200`，未解耦下载期 | 首次新建 `frontend/js/audio-arbiter.js`，在 `requestLocalSpeech` 入队即启动 `setTimeout(..., rawWatchdog)` 并在超时触发 `_finalizeLocalSpeech(..., "watchdog_timeout", { callStopHook: true })`，未将网络下载期与音频播放期分离；弱网下载短句至 8.57s 即被直接 `abort()` 误杀 |
+| **链 2：硬编码未压缩 `wav` + 异步 `new Audio()` + 512KB 后端缓存上限 + Web Speech 缺 `onstart` 看门狗** | `ef6c88047c82d9048139cf6955916f27b7ceded8` | `361d244`（无 `platform-tts.js` 与 `/api/tts`） | PR `#50`（`#847`） | `2026-12-24T17:12:03Z` (`12-25 01:12 +0800`) | `35026c3efbcd40d30f060ba71072e2b40a212e7e`（PR `#95` / `#1012`，`12-29 06:30Z`）重构为单飞行+客户端 LRU 时延续了 `const format = "wav"` 与异步 `new Audio()`，并在 `audio.js` 新增最高 6000ms `document.readyState !== "complete"` 延迟门控 | 首次新建 `frontend/js/platform-tts.js`（L57 `format: "wav"`、L100 异步 `fetch` 后 `const audio = new Audio(); audio.play()`）；首次在 `backend/app/main.py` 引入 `/api/tts` 与 `_tts_cache_put` 的 `if size <= 0 or size > min(512 * 1024, max_bytes): return`（使 643–894KB 长读题永久缓存穿透）；首次在 `audio.js` 仅对 `isAndroidWebViewEnv() && voices.length === 0` 切 `/api/tts` 而无 `speechSynthesis` `onstart` 超时回退 |
+| **链 3：全模板 60–95 字自动读题全面铺开（放大长句 WAV 带宽与连麦绕大模型延迟）** | `9cbf98173b5e1971b15737ddaf45a86477d8dd5e` / `d6786e3` | 此前多数模板无进关长句自动读题 | PR `#124`（`#1064`）+ PR `#127`（`#1079`） | `2026-12-30T20:15:00Z` | `de17a5b`（PR `#135`，`12-31 01:17Z`）修复 `dedupeKey` 400 | 全量 25 套模板补齐 60–95 字进关自动读题：连麦态走 `template_read_aloud` 绕大模型耗时 9.9–23.5s；关麦态直接将 60–95 字长句高频打到 `/api/tts`，引爆 643–894KB 未压缩 WAV 缓存穿透与 1Mbps 弱网传输雪崩 |
+| **链 4：矩阵 E2E 吞掉 `audio.play()` reject 造假绿灯** | `85439c389ad0c0cc90d67b9c8b5e03dc84b9addb` | `5a7f0f2`（无 `test_basic_voice_playback_matrix_e2e.py`） | PR `#143`（`#1108`） | `2026-12-31T13:21:10Z` (`12-31 21:21 +0800`) | 2026-12-31 16:30Z 发布正式站 v121 | 首次新建 `frontend_tests/test_basic_voice_playback_matrix_e2e.py`，L241 将 `origAudioPlay.call(this)` 的 reject 回调强行改为 `firePlaying()`（`p.then(() => { firePlaying(); }, () => { firePlaying(); })`），并用 0ms 瞬时 8KB WAV 桩掩盖弱网延迟与 `NotAllowedError` 拒播 |
 
-- **首次线上集中爆发时间（真实证据）**：`2026-12-31T16:41:01Z ~ 16:48:41Z`（正式站 `https://kids-island.tonglu.ai/` v121 上线约 15 分钟后，用户先在连麦态遭遇 `template_read_aloud` 走大模型 9.9–23.5s，随后关闭语音通话切回本地自动播报，在 16:43–16:48 UTC 撞上 643–894KB WAV 下载长达 8.7–24.8s 及频繁无声，并于 `16:48:57Z` 建单 `#1122`）。
-- **时间线核验结论**：`ef6c880` (12-24) → `bf96098` (12-27) → `35026c3` (12-29) → `85439c3` (12-31 13:21Z) → v121 发布 (`16:30Z`) → 线上集中爆发 (`16:41Z–16:48Z`)，**全部引入与部署时间严格早于故障发生时间，因果链完全闭环无冲突**。
+- **线上首次集中爆发时间（真实证据）**：`2026-12-31T16:41:01Z ~ 16:48:41Z`（正式站 `https://kids-island.tonglu.ai/` v121 于 `16:30:19Z` 保存上线约 11 分钟后，用户先在连麦态遭遇 `template_read_aloud` 走大模型 9.9–23.5s，随后关闭语音通话切回本地自动播报，在 `16:43–16:48 UTC` 撞上 643–894KB WAV 下载长达 8.7–24.8s 及频繁无声，并于 `16:48:57Z` 建单 `#1122`）。
+- **时间线核验结论**：`df08cdc` (12-23 16:51Z) → `ef6c880` (12-24 17:12Z) → `bf96098` (12-27 01:21Z) → `35026c3` (12-29 06:30Z) → `9cbf981` (12-30 20:15Z) → `85439c3` (12-31 13:21Z) → v121 部署 (`12-31 16:30Z`) → 线上集中爆发 (`12-31 16:41Z–16:48Z`)，**全部真实首次引入与部署时间严格早于故障首次爆发时间，父提交→引入提交差异可经 `git show` 100% 复核，因果链完全闭环无冲突**。
 
 ---
 

@@ -91,6 +91,12 @@ _SWALLOW_PLAY_REJECT_RE = re.compile(
     re.S,
 )
 
+# 检出在 #1125 真实音频 E2E 中手工伪造 el.onplaying()/el.onended() 替代原生 audio.play() 的假桩反模式
+_FAKE_PLAY_SYNTH_EVENT_RE = re.compile(
+    r"\b(?:el|this|audio)\s*\.\s*onplaying\s*\(\s*\)|\b(?:el|this|audio)\s*\.\s*onended\s*\(\s*\)",
+    re.S,
+)
+
 
 @dataclass
 class Finding:
@@ -558,18 +564,32 @@ def check_vb5_e2e_anti_false_green(root: Path) -> list[Finding]:
                 )
             )
 
-    # (2) 校验十期端到端必跑防复发测试文件与核心断言俱全（严格零债务）
+    # (2) 校验十期端到端必跑防复发测试文件与核心去桩真实播放断言俱全（严格零债务）
     e2e_rel = "frontend_tests/test_goal1125_voice_broadcast_e2e_guardrails.py"
     e2e_path = root / e2e_rel
     if not e2e_path.is_file():
         findings.append(Finding(rule, "VB5:missing_goal1125_e2e", e2e_rel, 1, f"缺少十期必跑端到端契约测试 {e2e_rel}"))
     else:
         e2e_src = e2e_path.read_text("utf-8")
+        # 严禁在 #1125 契约 E2E 中手工伪造 el.onplaying()/el.onended() 替代原生 audio.play()
+        m_fake = _FAKE_PLAY_SYNTH_EVENT_RE.search(e2e_src)
+        if m_fake:
+            findings.append(
+                Finding(
+                    rule,
+                    "VB5:goal1125_e2e_fakes_play_events",
+                    e2e_rel,
+                    _line_no(e2e_src, m_fake.start()),
+                    f"{e2e_rel} 严禁手工调用 el.onplaying()/el.onended() 伪造播放事件，必须走浏览器原生 HTMLAudioElement.play() 与真实音频采集",
+                )
+            )
         required_markers = {
             "sentence_builder": "需覆盖 #1122 典型关卡 sentence_builder（词块造句火车）未连麦自动读题",
             "template_read_aloud": "需显式断言未连麦自动读题 0 次发送 template_read_aloud 给大模型",
             "NotAllowedError": "需显式测试真实 audio.play() reject(NotAllowedError) 暴露与手势补播恢复",
-            "rms": "需真实解码音频波形并断言能量 RMS > 阈值",
+            "decodeAudioData": "需通过浏览器原生 AudioContext.decodeAudioData 解码真实响应 AudioBuffer 计算 RMS",
+            "createMediaElementSource": "需通过原生 createMediaElementSource + AnalyserNode 实时采集播放输出波形 RMS",
+            "getFloatTimeDomainData": "需在真实 playing 阶段经 AnalyserNode.getFloatTimeDomainData 采样真实输出能量",
             "platformTtsCacheHits": "需校验同句重播命中缓存",
             "overlapViolations": "需校验 AudioArbiter overlapViolations == 0",
             "platformTtsMaxInFlight": "需校验高频抢占下单飞行 platformTtsMaxInFlight <= 1",

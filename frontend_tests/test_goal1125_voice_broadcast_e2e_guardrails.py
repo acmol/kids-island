@@ -336,10 +336,10 @@ def test_voice_off_auto_read_aloud_no_llm_bypass_and_real_rms_desktop(browser, s
             timeout_ms=10000,
         )
 
-        # 等待进关壳层旁白与模板自动读题（含造句火车正文）均经 /api/tts 完成真实解码与播放
+        # 等待模板自动读题（含造句火车正文）经 /api/tts 完成真实解码与播放并结束（允许壳层旁白被 stage_init 正常抢占）
         wait_eval(
             page,
-            "() => window.__vbAudit.ttsRequests.some(r => r.text.includes('造句火车')) && window.__vbAudit.playSuccesses >= 2 && window.__kidsIsland.getState().subtitle.platformTtsPlays >= 2",
+            "() => window.__vbAudit.ttsRequests.some(r => r.text.includes('造句火车')) && window.__vbAudit.playSuccesses >= 1 && window.__kidsIsland.getState().subtitle.platformTtsPlays >= 1 && window.__kidsIsland.getState().audioArbiter.localSpeech.speaking === false",
             timeout_ms=10000,
         )
         audit1 = page.evaluate("() => window.__vbAudit")

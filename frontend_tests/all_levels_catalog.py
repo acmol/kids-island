@@ -45,9 +45,10 @@ TEMPLATE_TO_SUITE_GROUP: dict[str, str] = {
     "word_problem_atelier": "math_g35",
     "geometry_sandbox": "math_g35",
     "data_chart_lab": "math_g35",
-    # 分组 4：科学实验、AI 剧场与 AI 分类实验室（79 课）
+    # 分组 4：科学实验、AI 剧场、跨时空情境对话屋与 AI 分类实验室（83 课）
     "science_lab": "science_ai",
     "ai_theater": "science_ai",
+    "ai_roleplay_world": "science_ai",
     "classify_lab": "science_ai",
     # 分组 5：识字、拼音、古诗文、造句、成语词海与阅读侦探（133 课）
     "flash_card": "chinese_lang",

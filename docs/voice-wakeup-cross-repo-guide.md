@@ -252,6 +252,23 @@
 - **22. 活体巡检与测试会话物理隔离防串台契约（`V24`，护栏 B）**：所有线上活体巡检、探针与 `*_live.py`/`*_testenv.py` 脚本必须遵循 `tools/probe_session_guard.py` 隔离原语：使用带隔离前缀（`probe-`/`patrol-`/`test-`/`e2e-`）的独立 `client_id` 与高熵 `client_secret`，发往舞台/代理写接口前必须经 `ensure_isolated_stage_payload()` 校验显式定向且绝不碰撞其他在线活跃端，严禁无定向广播或回退命中用户真机导致跨端串台。
 - **23. 全仓 E2E 脆弱固定短等待治理与防新增 AST 契约（`V25`、`V26`，护栏 C）**：统一由 `frontend_tests/conftest.py` 提供 `wait_eval()` / `wait_until()` 确定性条件轮询辅助；`tools/e2e_wait_guard_baseline.json` 按文件锁定全仓未标注 `wait_for_timeout` / `time.sleep` / `asyncio.sleep` 基线上限（只减不增），任何新增 E2E 测试文件未标注固定等待上限严格为 **0**（负向防误触发观察窗口必须显式标注 `# negative-window:`，模拟延迟标注 `# mock-delay:`）；CI `backend-tests.yml` 强制运行 `python tools/check_voice_wakeup_v6_guardrails.py`（`V23~V26`）。
 
+---
+
+## 十三、九期深度复盘（#1096）：为何 8 期 35 条护栏后仍爆发 #1094，与三通道音频路由防复发铁律（VA1~VA6）
+
+> **触发背景**：在八期反思 `#1080`（`V31~V35`）与零识字全语音 `#1079`（`K1~K5`）刚合入后数小时，2026-12-31 04:18Z–04:21Z 线上真实通话（Task `#3194`，`pinyin-s1-aoe`）连续爆发两类系统性回归 **#1094**（`voice_site_wakeup` 域近 14 天第 13 次故障）：① 拼音关卡裸拉丁字母 `a/o/e` 经 `template_read_aloud` 交由通用 AI TTS 被念成英文字母 **"A"**；② 连麦状态下用户主动点击「🔊 读题 / 听示范 / 听发音 / 听读音 / 再听一遍题目」被 `handleUserDemoSpeak` 一刀切静音截留导致完全无声，且反冲 3 条 `template_read_aloud` + 1 条误捕获的 `request_hint` 给 AI 拖慢通话。
+
+### 13.1 根因教训：二元开关无法承载三维正交音频语义
+- 此前 `frontend/app.js:handleUserDemoSpeak()` 仅用单一布尔分支 `if (isVoiceCallSuppressing())` 同时处理“自动进关读题”“用户主动点击播音”和“汉语拼音单音示范”，导致修“防双播”（`#707/#950/#1064`）必误杀“用户点播有声”，修“自动读题”（`#1064/#1079`）又误将 18 课 119 处含裸拉丁字母的拼音 `speak` 推给 AI 念成英文；同时 `action-sync.js:6` 的 `HELP_HINT_BTN_RE` 用 `btn-.*hear` 误吞 `btn-hear`（听示范/听读音）。
+
+### 13.2 九期新增永久防复发契约（第 24～26 条，守卫 `VA1~VA6`）
+- **24. 声明式三通道正交音频路由契约（`VA1`、`VA2`、`VA4`）**：由 `tools/voice_audio_routing_contract.json` 锁定三通道矩阵：
+  - `user_explicit_click`（主动点击读题/听示范/听发音/听读音/小喇叭）：无论是否连麦均必须 **0ms 本地直放**，严禁向 AI 转发 `template_read_aloud` 或经 `HELP_HINT_BTN_RE` 误触 `request_hint(wakeAgent:true)`，仅允许静默状态同步；
+  - `auto_enter_prompt`（非拼音关系统自动进关读题）：经 `AudioArbiter` 受控协调防双播，严禁越界拦截 `user_explicit_click` 或 `pinyin_phonetic`。
+- **25. 汉语拼音单音禁走通用 AI TTS 铁律（`VA3`）**：凡 `pinyin_phonetic` 通道（`pinyin_magic` 模板及 `courses/pinyin/course-pack.json` 全部 18 课）严禁将裸拉丁字母 `a/o/e/i/u/ü/b/p/m/f...` 交由通用 AI TTS 代念，必须经专用标准普通话拼音音频资产或中文安全映射由页面本地播放。
+- **26. 全站 25 模板显式点播审计与 CI 棘轮门禁（`VA5`、`VA6`）**：`templates_src/kit.js` 顶栏读题按钮、波波头像、提示栏与 `Kit.makeSpeakBtn` 强制显式传 `userInitiated: true`；全站互动模板逐个核验 `Kit.setReadAloud` 与点击点播 `userInitiated`；CI `.github/workflows/backend-tests.yml` 强制执行 `python tools/check_voice_audio_routing_guardrails.py`（`VA1~VA6`，精确追踪 `#1094` 在途债务并在合入清零后切换 `--strict-no-debt`）。
+
+
 
 
 

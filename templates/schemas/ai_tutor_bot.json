@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kids-island.local/schemas/ai_tutor_bot.json",
+  "title": "ai_tutor_bot 模板参数",
+  "description": "AI 原生费曼反向教学模板《我是小老师 · 教笨笨机器人》：支持多学科可视化错误黑板、5 岁幼儿零识字全语音播报与点哪读哪、无 AI 图文示范卡通关，以及完整 stage_context + stage.act AI 现场演示联动。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["scene", "problem", "bot_mistake", "steps"],
+  "properties": {
+    "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "theme": { "type": "string", "enum": ["meadow", "ocean", "forest", "night"] },
+    "subject": { "type": "string", "enum": ["math", "science", "literacy", "english", "general"] },
+    "age_range": { "type": "string", "minLength": 1, "maxLength": 16 },
+    "bot_name": { "type": "string", "minLength": 1, "maxLength": 16 },
+    "scene": {
+      "type": "string",
+      "enum": ["math_concat", "science_float", "chinese_measure", "english_plural"]
+    },
+    "problem": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "bot_mistake": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "mistake_label": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "mistake_speech": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "teaching_goal": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "intro_speech": { "type": "string", "minLength": 1, "maxLength": 220 },
+    "graduated_speech": { "type": "string", "minLength": 1, "maxLength": 180 },
+    "badge_title": { "type": "string", "minLength": 1, "maxLength": 28 },
+    "board": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "a": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "b": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "wrong_result": { "type": "string", "maxLength": 24 },
+        "right_result": { "type": "string", "maxLength": 24 },
+        "token": { "type": "string", "maxLength": 32 },
+        "wrong_phrase": { "type": "string", "maxLength": 60 },
+        "mid_phrase": { "type": "string", "maxLength": 60 },
+        "right_phrase": { "type": "string", "maxLength": 60 },
+        "english_wrong": { "type": "string", "maxLength": 60 },
+        "english_mid": { "type": "string", "maxLength": 60 },
+        "english_right": { "type": "string", "maxLength": 60 }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "key_point", "prompt", "speak_prompt", "demo_say", "note_text", "cards"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "key_point": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "prompt": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "speak_prompt": { "type": "string", "minLength": 1, "maxLength": 180 },
+          "demo_say": { "type": "string", "minLength": 1, "maxLength": 180 },
+          "note_text": { "type": "string", "minLength": 1, "maxLength": 48 },
+          "voice_keywords": {
+            "type": "array",
+            "maxItems": 12,
+            "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+          },
+          "cards": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "label", "speak", "icon", "correct"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+                "label": { "type": "string", "minLength": 1, "maxLength": 28 },
+                "speak": { "type": "string", "minLength": 1, "maxLength": 140 },
+                "icon": {
+                  "type": "string",
+                  "enum": ["magnifier", "count", "plus", "boat", "ball", "air", "elephant", "moon", "sun", "apple", "have", "plural_s", "bulb", "wrong_x", "star"]
+                },
+                "correct": { "type": "boolean" },
+                "wrong_reply": { "type": "string", "maxLength": 140 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "idle_sec": { "type": "integer", "minimum": 1, "maximum": 600 },
+    "voice": { "type": "boolean" }
+  }
+}

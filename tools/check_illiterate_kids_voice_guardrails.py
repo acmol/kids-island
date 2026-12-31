@@ -48,6 +48,7 @@ EARLY_TEMPLATES = (
     "ai_roleplay_world",
     "ai_magic_studio",
     "ai_brain_teaser",
+    "ai_tutor_bot",
 )
 
 OPTION_SPEAK_REQUIRED_TEMPLATES = (

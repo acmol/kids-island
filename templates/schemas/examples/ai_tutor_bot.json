@@ -1,0 +1,103 @@
+{
+  "title": "教波比算苹果加法",
+  "theme": "meadow",
+  "subject": "math",
+  "age_range": "4-6",
+  "bot_name": "迷糊波比",
+  "scene": "math_concat",
+  "problem": "3 个红苹果 + 4 个红苹果 = ？",
+  "bot_mistake": "波比把 3 和 4 直接拼在一起，算成了 34 个苹果！",
+  "mistake_label": "波比算成「34」啦！点这里指出来",
+  "mistake_speech": "哼哼，左边是 3 个苹果，右边是 4 个苹果，拼在一起不就是 34 个苹果吗？",
+  "teaching_goal": "把两部分苹果合起来一颗颗数，3 加 4 等于 7，不能直接拼接数字成 34",
+  "intro_speech": "小老师你好呀！我把 3 个苹果加 4 个苹果算成了 34！点一点黑板错处或开口教教我吧！",
+  "graduated_speech": "哇！我彻底学会啦！3 个苹果加上 4 个苹果一共是 7 个！谢谢你，金牌小老师！",
+  "badge_title": "数学金牌小老师",
+  "board": {
+    "a": 3,
+    "b": 4,
+    "wrong_result": "34",
+    "right_result": "7",
+    "token": "apple:red"
+  },
+  "steps": [
+    {
+      "id": "math-s1",
+      "key_point": "加法不能把3和4硬拼成34",
+      "prompt": "第 1 步：告诉波比，算成 34 哪里糊涂啦？",
+      "speak_prompt": "第一步！点一点黑板上错掉的 34，或者选下面卡片教波比吧！",
+      "demo_say": "哎呀！原来加法不是把数字硬拼在一起呀！",
+      "note_text": "加法不是拼数字，34 太大啦！",
+      "voice_keywords": ["不对", "拼", "太大", "34"],
+      "cards": [
+        {
+          "id": "m1-ok",
+          "label": "不能硬拼数字！",
+          "speak": "波比，不能把 3 和 4 硬拼成 34 哦，要合起来算！",
+          "icon": "magnifier",
+          "correct": true
+        },
+        {
+          "id": "m1-w1",
+          "label": "34 算得挺好",
+          "speak": "34 算得挺好，不用改啦！",
+          "icon": "wrong_x",
+          "correct": false,
+          "wrong_reply": "咦？篮子里根本没有 34 个苹果呀！再帮我看看吧！"
+        }
+      ]
+    },
+    {
+      "id": "math-s2",
+      "key_point": "把3个和4个合起来一颗颗数",
+      "prompt": "第 2 步：教波比怎样数出正确答案？",
+      "speak_prompt": "第二步！教波比怎么把 3 个和 4 个苹果合起来数一数吧！",
+      "demo_say": "太棒了！合在一起数：一、二、三、四、五、六、七！",
+      "note_text": "合起来一颗颗数：1 到 7！",
+      "voice_keywords": ["合起来", "数一数", "一起数"],
+      "cards": [
+        {
+          "id": "m2-ok",
+          "label": "合起来一颗颗数",
+          "speak": "把左边的 3 个和右边的 4 个合起来一颗颗数！",
+          "icon": "count",
+          "correct": true
+        },
+        {
+          "id": "m2-w1",
+          "label": "闭眼随便猜",
+          "speak": "闭上眼睛随便猜一个大数字！",
+          "icon": "wrong_x",
+          "correct": false,
+          "wrong_reply": "闭眼猜还是会错呀，教我怎么数清楚吧！"
+        }
+      ]
+    },
+    {
+      "id": "math-s3",
+      "key_point": "确认3加4等于7个苹果",
+      "prompt": "第 3 步：和波比一起确认一共几个苹果？",
+      "speak_prompt": "最后一步啦！一共是几个大红苹果呢？",
+      "demo_say": "叮咚！3 加 4 等于 7！我完全学会啦！",
+      "note_text": "3 + 4 = 7 个红苹果！",
+      "voice_keywords": ["7", "七", "七个"],
+      "cards": [
+        {
+          "id": "m3-ok",
+          "label": "一共 7 个！",
+          "speak": "3 个苹果加 4 个苹果一共是 7 个红苹果！",
+          "icon": "star",
+          "correct": true
+        },
+        {
+          "id": "m3-w1",
+          "label": "一共 5 个",
+          "speak": "一共是 5 个苹果！",
+          "icon": "apple",
+          "correct": false,
+          "wrong_reply": "好像不止 5 个呀，看看黑板上的编号吧！"
+        }
+      ]
+    }
+  ]
+}

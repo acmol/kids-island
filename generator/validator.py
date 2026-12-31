@@ -39,7 +39,7 @@ SCHEMAS_DIR = ROOT / "templates" / "schemas"
 KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic",
     "life_math_studio", "pinyin_magic", "english_phonics_lab", "english_reader", "poetry_garden",
     "sentence_builder", "idiom_vocab_arena", "word_problem_atelier", "math_lab_g35", "geometry_sandbox", "data_chart_lab", "reading_detective",
-    "science_lab", "ai_theater", "ai_roleplay_world", "ai_magic_studio", "ai_brain_teaser", "story_theater", "block_maze", "classify_lab")
+    "science_lab", "ai_theater", "ai_roleplay_world", "ai_magic_studio", "ai_brain_teaser", "ai_tutor_bot", "story_theater", "block_maze", "classify_lab")
 
 
 class ValidationFailure(ValueError):
@@ -311,6 +311,23 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
                 errors.append(f"{lesson_id} level#{idx}: min_blocks={res['min_blocks']} > max_blocks={lv.max_blocks}")
             elif not res["within_par"]:
                 errors.append(f"{lesson_id} level#{idx}: min_blocks={res['min_blocks']} > par_blocks={lv.par_blocks}")
+
+    elif template == "ai_tutor_bot":
+        steps = args.get("steps") or []
+        if len(steps) != 3:
+            errors.append(f"{lesson_id}: ai_tutor_bot requires exactly 3 teaching steps, got {len(steps)}")
+        for idx, step in enumerate(steps, 1):
+            cards = step.get("cards") or []
+            ok_cards = [c for c in cards if c.get("correct") is True]
+            if not ok_cards:
+                errors.append(f"{lesson_id} step#{idx}: ai_tutor_bot step must have at least 1 correct card")
+            if len(ok_cards) == len(cards):
+                errors.append(f"{lesson_id} step#{idx}: ai_tutor_bot step must include at least 1 distractor card")
+            if not str(step.get("speak_prompt") or "").strip():
+                errors.append(f"{lesson_id} step#{idx}: ai_tutor_bot step missing speak_prompt")
+            for cidx, card in enumerate(cards, 1):
+                if not str(card.get("speak") or "").strip():
+                    errors.append(f"{lesson_id} step#{idx} card#{cidx}: missing speak voice text")
 
     elif template == "classify_lab":
         cat_ids = {c["id"] for c in args.get("categories", [])}

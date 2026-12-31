@@ -51,22 +51,22 @@ def test_vb_guardrails_ratchet_pass_and_strict_catches_real_1122_debts():
     ratchet_report = vb.evaluate_against_baseline(findings, baseline, strict_no_debt=False)
     assert ratchet_report["ok"] is True, f"十期棘轮护栏出现阻断项: {ratchet_report['blocking']}"
     assert ratchet_report["blocking_count"] == 0
-    # VB1 / VB2 / VB6 必须始终严格 0 债务
+    # VB1 / VB2 / VB3 / VB4 / VB6 必须始终严格 0 债务（#1122 已清零全部 VB3/VB4 运行时债务）
     for zero_debt_rule in (
         "VB1_DECLARATIVE_BROADCAST_PERF_CONTRACT",
         "VB2_VOICE_OFF_NO_LLM_BYPASS_GUARD",
+        "VB3_TTS_COMPRESSION_PAYLOAD_AND_CACHE_GUARD",
+        "VB4_PLAYBACK_RELIABILITY_WATCHDOG_AND_FALLBACK_GUARD",
         "VB6_SELF_INTEGRITY_CI_DOCS_AND_NO_FIXED_WAIT",
     ):
         assert ratchet_report["per_rule"][zero_debt_rule]["blocking"] == 0
         assert ratchet_report["per_rule"][zero_debt_rule]["tracked_debt"] == 0
 
     strict_report = vb.evaluate_against_baseline(findings, baseline, strict_no_debt=True)
-    # 若 #1122 尚未合入 master，strict 模式必红且命中在途债务；若已合入清债，则 retired_debt_count > 0
+    # #1122 清债后仅余 1 项 VB5 遗留假绿灯债务（若也被清零则 strict 全绿）
     if ratchet_report["tracked_debt_count"] > 0:
         assert strict_report["ok"] is False
         strict_ids = {b["debt_id"] for b in strict_report["blocking"]}
-        assert "VB3:platform_tts_hardcoded_uncompressed_wav" in strict_ids
-        assert "VB4:watchdog_not_separated_from_download_phase" in strict_ids
         assert "VB5:e2e_swallows_audio_play_reject:test_basic_voice_playback_matrix_e2e.py" in strict_ids
 
 

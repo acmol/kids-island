@@ -11,9 +11,9 @@
 |---|---|---|---|---|---|
 | **`#1024`（子项 A）** | 首屏启动 `SupaiSiteSDK` 按需加载 `/js/sdk-context.js` 时，因静态 `import { stripSayPrefix } from "./audio.js"` 导致已打包进 `/dist/app.<hash>.js` 的 `/js/audio.js`（8.9 KB gz）+ `/js/audio-arbiter.js`（4.3 KB gz）被网络二次下载并双实例化 | **依赖引入**：`439672b35d`（PR #63，`2026-12-26T06:51:54Z`）写下 `sdk-context.js:6` 静态导入；<br>**打包回归引入**：`35026c3efb`（PR #95，`2026-12-29T06:30:48Z`）引入首屏 12 模块 ESM 打包但未加懒加载防回流静态门禁 | v83（`13084e1`，`2026-12-29` 晚间上线前） | `2026-12-29T11:29:19Z` 建单 `#1024`（承接 `#1023` 正式站 `1024×768` CDP Network 抓包实测） | **完全吻合**：回归引入 `06:30Z` 早于首次发现 `11:29Z` 约 5 小时；随后于 PR #101（`ca90e88823`，`2026-12-29T12:25:27Z`）修复并上线 v84 |
 | **`#1024`（子项 B）** | 正式站二次导航 `/dist/*` 在巡检脚本中误报 `from_cache: false` 与 115 KB 重传；同时 `registerServiceWorker` 仅挂 `window.load` 缺少 `readyState === "complete"` 保护 | `35026c3efb`（PR #95，`2026-12-29T06:30:48Z`）引入 `/dist/*` 打包及 `test_goal1012` CDP 观测器（漏监听 `Network.requestServedFromCache`） | v83（`2026-12-29`） | `2026-12-29T11:29:19Z`（`#1023` 巡检） | **完全吻合**：PR #101（`ca90e88823`）实证平台 `site_proxy` 响应头健康（0 B 真实传输）并修复 SW 注册与 CDP 观测 |
-| **`#1067` / `#1086`（P1）** | `stage_eval` 执行裸表达式（如 `document.title`）或声明+尾表达式（如 `const n=2; n+3`）时，`ack=true, status=done` 但 `result` 恒为 `null` | `dc00cfd5cb`（PR #88，`2026-12-28T18:54:58Z`）新建 `frontend/js/voice-stage-bridge.js:150-165`，第 163 行将 `ecode` 直接裸插 `(function(...){ ecode })(...)` 函数体，无自动 `return` | v80+ 至当前 v108（`d085598`，`2026-12-30T23:20:59Z` 仍在跑旧代码） | `2026-12-30T16:21Z` 属主语音追问与站点助手 Task #2100 实测（`#1067`），`2026-12-30T22:24:58Z` 建单 `#1086` | **完全吻合**：引入 `12-28T18:54Z` 早于首次暴露 `12-30T16:21Z` 约 45 小时；本任务实验 E2 在当前 `master` 真 Chromium 沙箱中 100% 复现 |
-| **`#1067` / `#1086`（P4）** | `click_stage_action` 频繁在 `1500–3000ms` 内返回 `status=pending, ok=null, timed_out=true` | `dc00cfd5cb`（PR #88，`2026-12-28T18:54:58Z`）在 `site.json:77` 注册 `POST /api/agent/stage/interact`（后端队列 + SSE/轮询），同时又在 `supai-sdk-bridge.js:863` 注册同名直连 SDK action；后续 `#1002`（`a2957f1`，`12-29T00:38Z`）与 `#1060`（`53ce58c`，`12-30T14:23Z`）未摘除该慢路径 | v80+ 至当前 v108（`d085598`） | `2026-12-30T16:21Z`（`#1067`）与 `#1070` 38 关实测，`2026-12-30T22:24:58Z` 建单 `#1086` | **完全吻合**：`#989`（`a00e956`，`12-28T17:05Z`）刚摘除 `frontend_eval` 后端慢队列，仅 2 小时后 PR #88 就把新高频动作 `click_stage_action` 又挂回后端队列 |
-| **`#1067` / `#1086`（P3）** | `site_agent_control(kind='dom', dom_op={op:'snapshot'})` 仅见壳层按钮、无法穿透沙箱模板 iframe 节点 | `fb07b7eb`（`2026-12-16T04:22:06Z`）将 `frontend/js/stage.js:241` 设为 `sandbox="allow-scripts"`（正确安全边界）；后续 `#987`/`#989` 演进中宿主 `supai-sdk-bridge.js` 未接入可选 `onDomSnapshot` 异步钩子 | v1 至当前 v108 | `2026-12-30T16:21Z`（`#1067`），`2026-12-30T22:24:58Z` 建单 `#1086` | **完全吻合**：属长期存量契约缺口，直至真实站点助手联调调用 `dom snapshot` 才暴露 |
+| **`#1067` / `#1086`（P1）** | `stage_eval` 执行裸表达式（如 `document.title`）或声明+尾表达式（如 `const n=2; n+3`）时，`ack=true, status=done` 但 `result` 恒为 `null` | `dc00cfd5cb`（PR #88，`2026-12-28T18:54:58Z`）新建 `frontend/js/voice-stage-bridge.js:150-165`，第 163 行将 `ecode` 直接裸插 `(function(...){ ecode })(...)` 函数体，无自动 `return` | v80+ 至 v108（`d085598` 提交于 `2026-12-30T23:16:30Z`，v108 发布于 `2026-12-30T23:20:59Z`；已于 PR #133 `739e0a8` 修复并上线 v109+） | `2026-12-30T16:21Z` 属主语音追问与站点助手 Task #2100 实测（`#1067`），`2026-12-30T22:24:58Z` 建单 `#1086` | **完全吻合**：引入 `12-28T18:54Z` 早于首次暴露 `12-30T16:21Z` 约 45 小时；本任务实验 E2 在 `d085598` 真 Chromium 沙箱中 100% 复现 |
+| **`#1067` / `#1086`（P4）** | `click_stage_action` 频繁在 `1500–3000ms` 内返回 `status=pending, ok=null, timed_out=true` | `dc00cfd5cb`（PR #88，`2026-12-28T18:54:58Z`）在 `site.json:77` 注册 `POST /api/agent/stage/interact`（后端队列 + SSE/轮询），同时又在 `supai-sdk-bridge.js:863` 注册同名直连 SDK action；后续 `#1002`（`a2957f1`，`12-29T00:38Z`）与 `#1060`（`53ce58c`，`12-30T14:23Z`）未摘除该慢路径 | v80+ 至 v108（`d085598`，已于 PR #133 `739e0a8` 修复并上线 v109+） | `2026-12-30T16:21Z`（`#1067`）与 `#1070` 38 关实测，`2026-12-30T22:24:58Z` 建单 `#1086` | **完全吻合**：`#989`（`a00e956`，`12-28T17:05Z`）刚摘除 `frontend_eval` 后端慢队列，仅 2 小时后 PR #88 就把新高频动作 `click_stage_action` 又挂回后端队列 |
+| **`#1067` / `#1086`（P3）** | `site_agent_control(kind='dom', dom_op={op:'snapshot'})` 仅见壳层按钮、无法穿透沙箱模板 iframe 节点 | `fb07b7eb`（`2026-12-16T04:22:06Z`）将 `frontend/js/stage.js:241` 设为 `sandbox="allow-scripts"`（正确安全边界）；后续 `#987`/`#989` 演进中宿主 `supai-sdk-bridge.js` 未接入可选 `onDomSnapshot` 异步钩子 | v1 至 v108（已于 PR #133 `739e0a8` 修复并上线 v109+） | `2026-12-30T16:21Z`（`#1067`），`2026-12-30T22:24:58Z` 建单 `#1086` | **完全吻合**：属长期存量契约缺口，直至真实站点助手联调调用 `dom snapshot` 才暴露 |
 
 ---
 
@@ -49,24 +49,23 @@
 
 | 护栏编号 | 落盘位置 | 守卫核心内容 | 拦截哪类故障复发 |
 |---|---|---|---|
-| **SH1** | `tools/check_site_hosting_proxy_guardrails.py` | `site.json` `api[]` ↔ `supai-sdk-bridge.js` `actions` ↔ `sdk-actions.js` 分发分支一致性；硬禁纯前端/已废弃动作进入 `api[]`；棘轮追踪 `click_stage_action` 慢 SSE 债务；校验 `site_agent:control`、`sandbox_policy == "allow-scripts-only"` 与 `agent`/`site_agent` prompt 一致性 | `#989`、`#1067` P4、`#1086` P4（高频动作误走慢 SSE / 声明漂移） |
-| **SH2** | `tools/check_site_hosting_proxy_guardrails.py` | 校验 `voice-stage-bridge.js` `kids-island:eval` 自动 `return` 契约（棘轮追踪待 `#1086` 清零）、`edone` 防重入与 `delete window[cbk]` 单次执行清理、`inspectReadonlyJsSnippet` 与 `dom_mutated` 运行时指纹、`stage-eval-action.js` `readonly_violation` 拦截 | `#1067` P1、`#1086` P1（`stage_eval` 恒返 `null` / 破坏只读安全边界） |
-| **SH3** | `tools/check_site_hosting_proxy_guardrails.py` | 严格锁定 `stage.js` `sandbox="allow-scripts"` 且零容忍禁 `allow-same-origin`；锁定 `isParentPrivate` 家长私密层拦截；棘轮追踪宿主/舞台/沙箱三端 `onDomSnapshot` 异步降级兼容与 `try/catch` 保护 | `#1067` P3、`#1086` P3（DOM 快照断链 / 旧版 SDK 崩溃 / 沙箱放宽安全事故） |
+| **SH1** | `tools/check_site_hosting_proxy_guardrails.py` | `site.json` `api[]` ↔ `supai-sdk-bridge.js` `actions` ↔ `sdk-actions.js` 分发分支一致性；严格零容忍禁纯前端/已废弃动作与 `click_stage_action` 慢 SSE 进入 `api[]`；校验 `site_agent:control`、`sandbox_policy == "allow-scripts-only"` 与 `agent`/`site_agent` prompt 一致性 | `#989`、`#1067` P4、`#1086` P4（高频动作误走慢 SSE / 声明漂移） |
+| **SH2** | `tools/check_site_hosting_proxy_guardrails.py` | 严格零容忍校验 `voice-stage-bridge.js` `kids-island:eval` 自动 `return` 契约、`edone` 防重入与 `delete window[cbk]` 单次执行清理、`inspectReadonlyJsSnippet` 与 `dom_mutated` 运行时指纹、`stage-eval-action.js` `readonly_violation` 拦截 | `#1067` P1、`#1086` P1（`stage_eval` 恒返 `null` / 破坏只读安全边界） |
+| **SH3** | `tools/check_site_hosting_proxy_guardrails.py` | 严格锁定 `stage.js` `sandbox="allow-scripts"` 且零容忍禁 `allow-same-origin`；锁定 `isParentPrivate` 家长私密层拦截；严格零容忍校验宿主/舞台/沙箱三端 `onDomSnapshot` 异步降级兼容与 `try/catch` 保护 | `#1067` P3、`#1086` P3（DOM 快照断链 / 旧版 SDK 崩溃 / 沙箱放宽安全事故） |
 | **SH4** | `tools/check_site_hosting_proxy_guardrails.py` | 严格零债务扫描全仓非打包 `frontend/js/*.js` 静态导入回流；校验 `manifest.json` `lazy_chunks`（`sdk-context`/`platform-tts`）10 位哈希产物存在且不写入 `sw.js` `SHELL`；校验 `registerServiceWorker` `readyState === "complete"` 与 `build_frontend.py` 防回流函数 | `#1024`（首屏 `/js/audio.js` 重复下载与双实例化 / SW 漏注册） |
-| **SH5** | `tools/check_site_hosting_proxy_guardrails.py` + `tools/verify_site_release.py` | 补强 `verify_site_release.py` 新增 `verify_site_proxy_contract()` 与 `--strict-proxy`；校验 `.github/workflows/backend-tests.yml` 必填 CI 接线、复盘与验收文档必含章节、新增 E2E 零未标注固定等待 | 发布守卫失效、CI 脱钩、E2E 脆弱等待回流 |
+| **SH5** | `tools/check_site_hosting_proxy_guardrails.py` + `tools/verify_site_release.py` | 补强 `verify_site_release.py` 新增 `verify_site_proxy_contract()` 与 `--strict-proxy`；校验 `.github/workflows/backend-tests.yml` 已接入并开启 `--strict-no-debt` 与 `--strict-proxy`、`site_hosting_proxy_baseline.json` 保持零债务 `debts={}`、复盘与验收文档必含章节、新增 E2E 零未标注固定等待 | 发布守卫失效、CI 参数退化、基线静默豁免、E2E 脆弱等待回流 |
 
 ---
 
-## 4. 并行 PR 边界隔离与棘轮清债路线
+## 4. 并行 PR 边界隔离、零债务强锁与 CI 执行说明
 
-1. **零文件冲突边界**：本 PR 完全不修改 `#1086`（PR #133）与 `#1083`（PR #128）占用的 `site.json`、`frontend/app.js`、`frontend/js/*`、`frontend/dist/*`、`backend/app/*`、`tools/build_site_zip.py` 与 `tools/check_voice_wakeup_v*.py`。
-2. **存量 5 条债务自动清零路线（`tools/site_hosting_proxy_baseline.json`）**：
-   - `SH1:site_json_slow_sse_api:click_stage_action`
-   - `SH2:stage_eval_missing_auto_return`
-   - `SH3:sdk_bridge_missing_on_dom_snapshot`
-   - `SH3:stage_missing_snapshot_sandbox_dom`
-   - `SH3:sandbox_missing_dom_snapshot_handler`
-   - 一旦 `#1086`（PR #133）合入 `master`，上述 5 条债务将在 `check_site_hosting_proxy_guardrails.py` 中全部转为 `RETIRED DEBT`，随后即可将 `.github/workflows/backend-tests.yml` 切换为 `python tools/check_site_hosting_proxy_guardrails.py --strict-no-debt` 并在 `verify_site_release.py` 启用 `--strict-proxy` 锁死永久零债务。
+1. **零文件冲突边界**：本目标全部改动仅触碰门禁脚本、基线文件、发布校验工具、测试、`.github/workflows/backend-tests.yml` 与复盘/验收文档，零修改前后端运行期业务代码。
+2. **5 条历史债务已彻底清零并永久强锁（无静默豁免）**：
+   - 随着 `#1086`（PR #133，`739e0a8`）合入 `master`，原登记的 5 条历史债务（`SH1:site_json_slow_sse_api:click_stage_action`、`SH2:stage_eval_missing_auto_return`、`SH3:sdk_bridge_missing_on_dom_snapshot`、`SH3:stage_missing_snapshot_sandbox_dom`、`SH3:sandbox_missing_dom_snapshot_handler`）已全部从 `tools/site_hosting_proxy_baseline.json` 清零（`debts: {}`）；
+   - `.github/workflows/backend-tests.yml` 已切换为严格模式：`python tools/check_site_hosting_proxy_guardrails.py --strict-no-debt` 与 `python tools/verify_site_release.py --zip /tmp/ci-site-release.zip --strict-proxy`；回退 `#1086` 任一修复或回流慢 SSE 均会直接返回非零退出码阻断 CI。
+3. **CI 触发与分支保护现状（如实说明）**：
+   - 上述检查已接入 `.github/workflows/backend-tests.yml` 标准 CI workflow（每次 `pull_request` 与 `push master` 自动执行，并按平台研发流程在合入前要求全绿）；
+   - 经 GitHub API 核实，当前 `acmol/kids-island` 仓库未开启 GitHub Branch Protection / Rulesets（`branches/master/protection` 返回 404、`rulesets` 为空），是否启用平台级仓库保护规则可作为后续独立运维建议，不在本 PR 中擅自修改仓库安全策略。
 
 ---
 

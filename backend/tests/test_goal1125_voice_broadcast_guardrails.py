@@ -219,12 +219,14 @@ def test_mutation_kills_vb4_autoplay_retry_removal(tmp_path: Path):
 
 
 def test_mutation_kills_vb5_new_e2e_swallowing_play_reject(tmp_path: Path):
-    """反向变异 5（VB5）：在新增 E2E 测试中复制 #1108 把 audio.play() reject 吞掉当成功的假绿灯反模式，门禁必红。"""
+    """反向变异 5（VB5）：在新增 E2E 测试中注入吞 play() reject 假绿灯或手工伪造 el.onplaying() 假桩，门禁必红。"""
     repo = _copy_minimal_repo(tmp_path)
     e2e = repo / "frontend_tests" / "test_goal1125_voice_broadcast_e2e_guardrails.py"
     e2e.write_text(
         e2e.read_text("utf-8")
-        + '\n# injected false-green mutation\n_BAD = "p.then(() => { firePlaying(); }, () => { firePlaying(); });"\n',
+        + '\n# injected false-green & fake-play-event mutations\n'
+        + '_BAD_REJECT = "p.then(() => { firePlaying(); }, () => { firePlaying(); });"\n'
+        + '_BAD_FAKE_EVENT = "el.onplaying(); el.onended();"\n',
         "utf-8",
     )
 
@@ -232,6 +234,7 @@ def test_mutation_kills_vb5_new_e2e_swallowing_play_reject(tmp_path: Path):
     assert rc == 1
     ids = {f.debt_id for f in vb.check_vb5_e2e_anti_false_green(repo)}
     assert "VB5:e2e_swallows_audio_play_reject:test_goal1125_voice_broadcast_e2e_guardrails.py" in ids
+    assert "VB5:goal1125_e2e_fakes_play_events" in ids
 
 
 def test_mutation_kills_vb6_fixed_wait_and_ci_removal(tmp_path: Path):
@@ -249,8 +252,8 @@ def test_mutation_kills_vb6_fixed_wait_and_ci_removal(tmp_path: Path):
     assert any(d.startswith("VB6:unannotated_fixed_wait:frontend_tests/test_goal1125_voice_broadcast_e2e_guardrails.py:") for d in ids)
 
 
-def test_security_api_tts_token_isolation_ssrf_and_input_validation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """安全验证：/api/tts 真实 FastAPI 请求校验缺令牌 503、防 SSRF 覆盖、非法空/超长文本 422、零令牌泄露。"""
+def test_security_api_tts_token_isolation_ssrf_and_input_validation(tmp_path: Path, caplog: pytest.LogCaptureFixture):
+    """安全验证：/api/tts 真实 FastAPI 请求校验缺令牌 503、防 SSRF 覆盖、非法空/超长文本 422、响应与日志零令牌泄露。"""
     secret_tok = "supai_secret_tok_do_not_leak_987654"
     app = create_app(
         Settings(
@@ -262,9 +265,11 @@ def test_security_api_tts_token_isolation_ssrf_and_input_validation(tmp_path: Pa
     )
     client = TestClient(app)
 
-    # 1. 空文本被 422 拦截
+    # 1. 空文本与超长文本(>240字)均被 422 拦截
     r_empty = client.post("/api/tts", json={"text": "   ", "lang": "zh-CN", "format": "wav"})
     assert r_empty.status_code == 422
+    r_too_long = client.post("/api/tts", json={"text": "测" * 300, "lang": "zh-CN", "format": "wav"})
+    assert r_too_long.status_code == 422
 
     # 2. 缺平台代理注入 x-supai-token 返回 503 且响应带 Cache-Control: no-store
     r_no_tok = client.post("/api/tts", json={"text": "把词块挂上小火车", "lang": "zh-CN", "format": "wav"})
@@ -272,7 +277,8 @@ def test_security_api_tts_token_isolation_ssrf_and_input_validation(tmp_path: Pa
     assert r_no_tok.json()["code"] == "tts_missing_token"
     assert r_no_tok.headers.get("cache-control") == "no-store"
 
-    # 3. 客户端尝试注入非法 base_url / supai_platform_url 无法劫持上游地址（防 SSRF），且错误响应 0 泄露令牌
+    # 3. 客户端尝试注入非法 base_url / supai_platform_url 无法劫持上游地址（防 SSRF），且响应与日志 0 泄露令牌
+    caplog.clear()
     r_ssrf = client.post(
         "/api/tts",
         json={
@@ -287,4 +293,5 @@ def test_security_api_tts_token_isolation_ssrf_and_input_validation(tmp_path: Pa
     assert r_ssrf.status_code == 502
     assert r_ssrf.json()["code"] == "tts_network_error"
     assert secret_tok not in r_ssrf.text
+    assert secret_tok not in caplog.text
     assert r_ssrf.headers.get("cache-control") == "no-store"

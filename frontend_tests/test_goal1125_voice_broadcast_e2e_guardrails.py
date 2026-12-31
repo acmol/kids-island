@@ -327,6 +327,9 @@ def _build_passive_audio_observer_init_script(
           const lat = audit.lastTriggerAt > 0 ? Math.max(1, Math.round(now - audit.lastTriggerAt)) : 1;
           audit.realFirstAudioLatenciesMs.push(lat);
           audit.realPlayEvents.push({{ src: String(audioEl.src || "").slice(0, 48), latMs: lat, readyState: audioEl.readyState }});
+          peakOutRms = 0;
+          sampledFrames = 0;
+          if (rafId) cancelAnimationFrame(rafId);
           sampling = true;
           sampleOut();
           // 同步走浏览器原生 AudioContext.decodeAudioData 解码真实 blob 响应计算 AudioBuffer RMS
@@ -347,11 +350,16 @@ def _build_passive_audio_observer_init_script(
               }})
               .catch(() => {{}});
           }}
-        }}, {{ once: true }});
+        }});
+
+        audioEl.addEventListener("pause", () => {{
+          sampling = false;
+          if (rafId) {{ cancelAnimationFrame(rafId); rafId = 0; }}
+        }});
 
         audioEl.addEventListener("ended", () => {{
           sampling = false;
-          if (rafId) cancelAnimationFrame(rafId);
+          if (rafId) {{ cancelAnimationFrame(rafId); rafId = 0; }}
           const outRms = Number(peakOutRms.toFixed(4));
           audit.liveAnalyserMaxOutputRms.push(outRms);
           audit.realEndEvents.push({{
@@ -359,7 +367,7 @@ def _build_passive_audio_observer_init_script(
             sampledFrames,
             maxOutputRms: outRms,
           }});
-        }}, {{ once: true }});
+        }});
       }}
       return origPlay.call(audioEl);
     }};

@@ -375,7 +375,7 @@ export class AudioArbiter {
     }, ms);
   }
 
-  refreshLocalWatchdog(token, ms) {
+  refreshWatchdog(token, ms) {
     if (!this._localActive || (token != null && token !== this._localToken)) return false;
     const d = Math.max(this.minWatchdogMs, Math.min(60000, Number(ms) || this.defaultWatchdogMs));
     this._armWatchdog(this._localToken, this.localSpeech.source || "local", d);

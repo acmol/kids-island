@@ -273,23 +273,23 @@ def test_1122_security_and_mutation_negative_checks(tmp_path: Path, mock_upstrea
 
     def verify_1122_contracts(arb: str, aud: str, plat: str) -> list[str]:
         errs: list[str] = []
-        if "refreshLocalWatchdog" not in arb:
-            errs.append("missing_refreshLocalWatchdog")
+        if "refreshWatchdog" not in arb:
+            errs.append("missing_refreshWatchdog")
         if "web_tts_start_timeout" not in aud:
             errs.append("missing_web_tts_start_timeout")
         if "localService" not in aud:
             errs.append("missing_localService_voice_pref")
-        if "splitTtsChunks" not in plat or "_preferredFormat = \"mp3\"" not in plat:
+        if "splitTtsChunks" not in plat or '_preferredFormat = "mp3"' not in plat:
             errs.append("missing_chunking_or_mp3_pref")
-        if "_sharedAudio" not in plat or "LOAD_WATCHDOG_GRACE_MS" not in plat:
+        if "_sharedAudioEl" not in plat or "LOAD_WATCHDOG_GRACE_MS" not in plat:
             errs.append("missing_shared_audio_or_watchdog_grace")
         return errs
 
     assert verify_1122_contracts(arbiter_src, audio_src, plat_src) == []
 
     # 变异 1：移除看门狗动态续期 -> 必红
-    assert "missing_refreshLocalWatchdog" in verify_1122_contracts(
-        arbiter_src.replace("refreshLocalWatchdog", "removed"), audio_src, plat_src
+    assert "missing_refreshWatchdog" in verify_1122_contracts(
+        arbiter_src.replace("refreshWatchdog", "removed"), audio_src, plat_src
     )
     # 变异 2：移除 Web Speech onstart 超时回退 -> 必红
     assert "missing_web_tts_start_timeout" in verify_1122_contracts(

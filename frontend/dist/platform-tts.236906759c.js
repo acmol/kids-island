@@ -24,17 +24,17 @@ let _blobCacheBytes = 0;
 let _inFlight = null; // { key, promise, abortCtrl, endpoint }
 
 /** 复用单一 <audio> 实例，避免 WebView 反复 new Audio() 耗尽 MediaPlayer 池并保持解锁态 */
-let _sharedAudio = null;
+let _sharedAudioEl = null;
 
 /** 优先 MP3，若旧后端返回 422 自动回退 wav */
 let _preferredFormat = "mp3";
 
 function _getSharedAudio() {
-  if (!_sharedAudio && typeof Audio === "function") {
-    _sharedAudio = new Audio();
-    _sharedAudio.preload = "auto";
+  if (!_sharedAudioEl && typeof Audio === "function") {
+    _sharedAudioEl = new Audio();
+    _sharedAudioEl.preload = "auto";
   }
-  return _sharedAudio || new Audio();
+  return _sharedAudioEl || new Audio();
 }
 
 function _normalizeText(text) {

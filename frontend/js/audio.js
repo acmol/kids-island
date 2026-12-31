@@ -180,7 +180,7 @@ export class SubtitleTrack {
     this.token = 0;
     this.audioEl = null;
     this.ttsTimer = null;
-    this._webStartTimer = null;
+    this._speechStartTimer = null;
     this.speaking = false;
     this._activeUtterance = null;
     this._activeObjectUrl = null;
@@ -369,7 +369,7 @@ export class SubtitleTrack {
   _teardownPlaybackOnly() {
     this.token += 1;
     if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
-    if (this._webStartTimer) { clearTimeout(this._webStartTimer); this._webStartTimer = null; }
+    if (this._speechStartTimer) { clearTimeout(this._speechStartTimer); this._speechStartTimer = null; }
     this._clearLoadGate();
     this._clearAutoplayRetry();
     this._abortPendingTts();
@@ -672,7 +672,7 @@ export class SubtitleTrack {
   }
 
   refreshWatchdog(token, arbiterToken, ms) {
-    if (token === this.token && arbiterToken) this.arbiter.refreshLocalWatchdog(arbiterToken, ms);
+    if (token === this.token && arbiterToken) this.arbiter.refreshWatchdog(arbiterToken, ms);
   }
 
   setPlatformTtsEnabled(enabled) {
@@ -782,7 +782,7 @@ export class SubtitleTrack {
     const finish = (reason = "tts_ended") => this._finish(token, arbiterToken, reason);
     const clearWeb = () => {
       if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
-      if (this._webStartTimer) { clearTimeout(this._webStartTimer); this._webStartTimer = null; }
+      if (this._speechStartTimer) { clearTimeout(this._speechStartTimer); this._speechStartTimer = null; }
     };
     const onWebFail = (code) => {
       clearWeb();
@@ -816,7 +816,7 @@ export class SubtitleTrack {
         if (picked) u.voice = picked;
       } catch (e) {}
       u.onstart = () => {
-        if (this._webStartTimer) { clearTimeout(this._webStartTimer); this._webStartTimer = null; }
+        if (this._speechStartTimer) { clearTimeout(this._speechStartTimer); this._speechStartTimer = null; }
         this.state.lastTtsEvent = "onstart";
       };
       u.onend = () => { clearWeb(); this.state.lastTtsEvent = "onend"; finish("tts_onend"); };
@@ -831,7 +831,7 @@ export class SubtitleTrack {
       this._activeUtterance = u;
       this.state.lastTtsEvent = "queued";
       if (this.platformTtsEnabled) {
-        this._webStartTimer = setTimeout(() => {
+        this._speechStartTimer = setTimeout(() => {
           if (token !== this.token || this._activeUtterance !== u || this.state.lastTtsEvent === "onstart") return;
           try { synth.cancel(); } catch (e) {}
           onWebFail("web_tts_start_timeout");
@@ -851,7 +851,7 @@ export class SubtitleTrack {
   _finish(token, arbiterToken = 0, reason = "ended") {
     if (token !== this.token) return;
     if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
-    if (this._webStartTimer) { clearTimeout(this._webStartTimer); this._webStartTimer = null; }
+    if (this._speechStartTimer) { clearTimeout(this._speechStartTimer); this._speechStartTimer = null; }
     this._abortPendingTts();
     this._activeUtterance = null;
     if (this.audioEl) {

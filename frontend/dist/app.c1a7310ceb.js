@@ -5680,23 +5680,39 @@ class SupaiSdkBridge {
     const summary = mod ? mod.formatMajorEventSummary(opts) : String(opts.suggestedSpeech || opts.title || "").slice(0, 120);
     const speechText = String(opts.suggestedSpeech || "").trim().slice(0, 140);
     if (typeof this.sdk.reportEvent === "function") {
+      const rawType = String(opts.eventKind || "template_read_aloud").replace(/[^A-Za-z0-9_.:-]/g, "_").slice(0, 48);
+      const eventType = /^[A-Za-z]/.test(rawType) ? rawType : `ev_${rawType.slice(0, 45)}`;
+      const dkPrefix = eventType.slice(0, 32) || "tpl";
+      const hashSrc = `${eventType}|${speechText}`;
+      let h1 = 0x811c9dc5;
+      let h2 = 0x9e3779b9;
+      for (let i = 0; i < hashSrc.length; i += 1) {
+        const c = hashSrc.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 0x01000193);
+        h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b);
+      }
+      const dedupeKey = `${dkPrefix}:${(h1 >>> 0).toString(16).padStart(8, "0")}${(h2 >>> 0).toString(16).padStart(8, "0")}`;
       try {
         const res = await this.sdk.reportEvent({
-          eventType: opts.eventKind || "template_read_aloud",
+          eventType,
           summary,
           urgency: opts.isPrompt ? "normal" : "low",
-          dedupeKey: `${opts.eventKind || "tpl"}:${speechText.slice(0, 48)}`,
+          dedupeKey,
           speechIntent: {
             text: speechText,
-            mode: "optional",
+            mode: opts.isPrompt ? "encourage" : "optional",
             suppressLocalSpeech: true,
             allowInterrupt: true,
           },
         });
         this.state.majorEventCount += 1;
         this.state.lastMajorEvent = summary;
-        return { ok: true, delivered: true, channel: "reportEvent", summary, res };
-      } catch (e) { /* fallback to silent state push */ }
+        return { ok: true, delivered: true, channel: "reportEvent", eventType, dedupeKey, summary, res };
+      } catch (e) {
+        const st = e && e.status ? Number(e.status) : null;
+        const msg = sanitizeDiagDetail((e && e.message) || "report_event_failed", 120);
+        console.warn("[kids-island][assistant-diag] report_event_failed", { status: st, eventType, dedupeKey, message: msg });
+      }
     }
     return this.notifyMajorEvent({ ...opts, wakeAgent: false });
   }

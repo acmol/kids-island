@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import os
+import re
 import time
 
 import pytest
@@ -154,6 +155,18 @@ TTS_AND_SDK_1064_SCRIPT = """
         async reportEvent(eo) {
           const snap = typeof opts.getState === "function" ? opts.getState() : null;
           window.__sdk1064.eventLogs = window.__sdk1064.eventLogs || [];
+          const evType = String((eo && (eo.eventType || eo.event_type)) || "");
+          const dk = (eo && (eo.dedupeKey != null ? eo.dedupeKey : eo.dedupe_key));
+          if (!/^[A-Za-z][A-Za-z0-9_.:-]{0,47}$/.test(evType)) {
+            const err = new Error("event_type_invalid");
+            err.status = 400;
+            throw err;
+          }
+          if (dk != null && String(dk).trim() && !/^[A-Za-z0-9_.:/-]{1,96}$/.test(String(dk).trim())) {
+            const err = new Error("dedupe_key_invalid");
+            err.status = 400;
+            throw err;
+          }
           window.__sdk1064.eventLogs.push({ eo, snap, ts: Date.now() });
           window.__sdk1064.pushLogs.push({ po: { notifyAgent: true, summary: (eo && eo.summary) || "", eventType: eo && eo.eventType, speechIntent: eo && eo.speechIntent }, snap, ts: Date.now() });
           return { ok: true, seq: window.__sdk1064.eventLogs.length };
@@ -345,11 +358,12 @@ def test_goal1064_in_call_plan_a_zero_local_playback_and_agent_forwarding(server
         ev_r1 = page.evaluate("() => window.__sdk1064.eventLogs || []")
         assert any(
             (e.get("eo") or {}).get("eventType") == "template_read_aloud"
-            and (e.get("eo") or {}).get("speechIntent", {}).get("mode") == "optional"
+            and re.fullmatch(r"[A-Za-z0-9_.:/-]{1,96}", str((e.get("eo") or {}).get("dedupeKey") or ""))
+            and (e.get("eo") or {}).get("speechIntent", {}).get("mode") in ("encourage", "optional")
             and (e.get("eo") or {}).get("speechIntent", {}).get("suppressLocalSpeech") is True
             and prompt_r1[:10] in ((e.get("eo") or {}).get("speechIntent", {}).get("text") or "")
             for e in ev_r1
-        ), f"未走平台原生 reportEvent(speechIntent) 通道送达波波: {ev_r1}"
+        ), f"未走平台原生 reportEvent(speechIntent) 通道或 dedupeKey 非法: {ev_r1}"
 
         # 2. 切第 2 题青蛙：页面本地播放仍严格 === 0，第 2 题题干完整送达波波
         for kw in ("卵", "若虫", "成虫"):

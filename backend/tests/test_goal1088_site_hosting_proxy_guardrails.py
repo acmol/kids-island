@@ -1,17 +1,20 @@
-"""目标 #1088 自动化契约、反向变异击杀与安全边界单测（SH1~SH5 + verify_site_release 增强）。
+"""目标 #1088 自动化契约、反向变异击杀与安全边界单测（SH1~SH5 严格零债务 + verify_site_release --strict-proxy）。
 
 覆盖要点：
-1. 当前 master 基线模式（RATCHET）PASS，且 `--strict-no-debt` 真实红灯精准捕获 `#1086` 未合入的 5 条存量缺陷（先红实证）；
-2. 在临时仓库副本中模拟合入 `#1086`（PR #133）三项修复后，`--strict-no-debt` 与 `verify_site_release --strict-proxy`
-   全部严格 0 债务、0 告警通过（证明与 PR #133 100% 兼容且债务自动 `RETIRED DEBT`）；
-3. SH1~SH5 全部规则逐条临时副本反向变异击杀（改坏必红并命中精确 debt_id）；
-4. `tools/verify_site_release.py` 发布前代理通道契约校验（默认告警 + `--strict-proxy` 阻断 + 硬禁动作/放宽沙箱/prompt 漂移即刻拦截）；
+1. 当前 master 在默认模式与 `--strict-no-debt` 下均严格 0 债务全绿，且 `site_hosting_proxy_baseline.json` `debts == {}`；
+2. 在临时仓库副本中把 `#1086`（PR #133）的全部 5 项修复回退到 `d085598` 历史故障态时，
+   无论默认模式还是 `--strict-no-debt` CLI 子进程都立即非零退出阻断（实证零静默豁免）；
+3. SH1~SH5 全部 21 项独立反向变异击杀（含 `#1086` 5 项历史缺陷复发回退 + 13 项结构/安全规则 + 3 项 CI 严格参数与零基线自锁），
+   逐条在真实仓库文件临时副本上改坏并断言默认模式与 `--strict-no-debt` 模式双重红灯命中精确 debt_id；
+4. `tools/verify_site_release.py --strict-proxy` 真实 CLI 子进程实证：健康包退出码 0（0 warning），
+   注入慢 SSE `click_stage_action -> /api/agent/stage/interact` 后退出码 1 阻断；
 5. 安全边界专项验证（沙箱禁 `allow-same-origin`、家长私密层拦截、只读校验拦截、私有站非 302 匿名访问拦截）。
 """
 from __future__ import annotations
 
 import copy
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -31,9 +34,9 @@ from tools.verify_site_release import (  # noqa: E402
     verify_zip_bundle,
 )
 
-TEST_IMAGE = "ghcr.io/acmol/kids-island-backend:d0855987b46b1d707351fae9245f8fe10e0b13ae"
+TEST_IMAGE = "ghcr.io/acmol/kids-island-backend:11f66ae44bf50358f1e0a0bf150394ef9895f01f"
 
-EXPECTED_MASTER_DEBT_IDS = {
+RETIRED_GOAL1086_DEBT_IDS = {
     "SH1:site_json_slow_sse_api:click_stage_action",
     "SH2:stage_eval_missing_auto_return",
     "SH3:sdk_bridge_missing_on_dom_snapshot",
@@ -66,126 +69,161 @@ def _copy_minimal_repo(tmp_path: Path) -> Path:
     return dst
 
 
-def _apply_simulated_goal1086_fixes(repo: Path) -> None:
-    """在临时副本中模拟合入 #1086（PR #133）的 3 项站点侧修复，用于验证清债归零与零误报。"""
-    # 1) site.json 摘除走慢 SSE 队列的 click_stage_action 后端 api[]
-    site_p = repo / "site.json"
-    site = json.loads(site_p.read_text("utf-8"))
-    site["api"] = [a for a in site["api"] if a.get("name") != "click_stage_action"]
-    site_p.write_text(json.dumps(site, ensure_ascii=False, indent=2) + "\n", "utf-8")
-
-    # 2) voice-stage-bridge.js 接入 buildStageEvalBody 自动 return + kids-island:dom_snapshot + collectStageDomSnapshot
-    vsb_p = repo / "frontend" / "js" / "voice-stage-bridge.js"
-    vsb = vsb_p.read_text("utf-8")
-    vsb = (
-        "export function buildStageEvalBody(rawCode) { return { body: 'return (' + String(rawCode || '') + ');', isAsync: false }; }\n"
-        + vsb
+def _revert_click_stage_action_to_slow_sse(repo: Path) -> None:
+    """回退 #1086 P4：把 click_stage_action 重新挂回 site.json api[] 后端慢 SSE 路径。"""
+    _mutate_json(
+        repo / "site.json",
+        lambda d: d["api"].append(
+            {
+                "name": "click_stage_action",
+                "method": "POST",
+                "path": "/api/agent/stage/interact",
+                "summary": "回退慢 SSE 队列",
+                "desc": "回退慢 SSE 队列",
+                "needs_approval": False,
+            }
+        ),
     )
-    vsb = vsb.replace(
-        '"try{var __res=(function(Kit,StageBridge,document,window){",ecode,"})(Kit,StageBridge,document,window);',
-        '"try{var __compiled=buildStageEvalBody(ecode);var __res=(function(Kit,StageBridge,document,window){",__compiled.body,"})(Kit,StageBridge,document,window);',
-    )
-    vsb = vsb.replace(
-        'if(d.type==="kids-island:inspect"){',
-        'if(d.type==="kids-island:dom_snapshot"){post("stage.dom_snapshot_result",{request_id:String(d.request_id||""),ok:true,controls:[]});return;}\n    if(d.type==="kids-island:inspect"){',
-    )
-    vsb += (
-        "\nexport async function collectStageDomSnapshot({ state }) {\n"
-        "  if (isParentPrivate(state)) return null;\n"
-        "  return { controls: [] };\n"
-        "}\n"
-    )
-    vsb_p.write_text(vsb, "utf-8")
-
-    # 3) supai-sdk-bridge.js 透传可选 onDomSnapshot 并带 try/catch 降级
-    br_p = repo / "frontend" / "js" / "supai-sdk-bridge.js"
-    br = br_p.read_text("utf-8")
-    br = br.replace(
-        "onScreenshot: this.captureCanvasDataUrl",
-        "onDomSnapshot: this.onDomSnapshot ? async (b, p) => this.captureDomSnapshot(b, p) : undefined,\n        onScreenshot: this.captureCanvasDataUrl",
-    )
-    br = br.replace(
-        "async init({ consent = false } = {}) {",
-        "async captureDomSnapshot(b = null, p = {}) { try { return this.onDomSnapshot ? await this.onDomSnapshot(b, p) : null; } catch (e) { return null; } }\n  async init({ consent = false } = {}) {",
-    )
-    br_p.write_text(br, "utf-8")
-
-    # 4) stage.js 增加 snapshotSandboxDom
-    st_p = repo / "frontend" / "js" / "stage.js"
-    st = st_p.read_text("utf-8")
-    st = st.replace(
-        "captureStage(requestId",
-        'snapshotSandboxDom(requestId, opts = {}) { if (!this.iframe || !this.iframe.contentWindow) return false; this.iframe.contentWindow.postMessage({ source: "kids-island-parent", type: "kids-island:dom_snapshot", request_id: String(requestId || "") }, "*"); return true; }\n  captureStage(requestId',
-    )
-    st_p.write_text(st, "utf-8")
 
 
-def test_sh_guardrails_ratchet_passes_and_strict_catches_real_master_defects():
-    """默认棘轮模式通过（0 新增违规），严格模式真实报红并精准捕获 master 上待 #1086 清零的存量缺陷。"""
-    rep_ratchet = sh_guard.evaluate_guardrails(REPO_ROOT, strict_no_debt=False)
-    assert rep_ratchet["ok"] is True, rep_ratchet
-    assert rep_ratchet["blocking_count"] == 0
-    assert rep_ratchet["per_rule"]["SH4_LAZY_BACKFLOW_AND_DIST_CACHE_CONTRACT"] == {"blocking": 0, "tracked_debt": 0}
-    assert rep_ratchet["per_rule"]["SH5_RELEASE_VERIFY_PROXY_SELF_INTEGRITY"] == {"blocking": 0, "tracked_debt": 0}
+def _revert_stage_eval_auto_return(repo: Path) -> None:
+    """回退 #1086 P1：移除 buildStageEvalBody 自动 return 包装，恢复裸插 ecode 致恒返 null。"""
+    p = repo / "frontend" / "js" / "voice-stage-bridge.js"
+    src = p.read_text("utf-8")
+    assert "buildStageEvalBody" in src
+    # 移除 buildStageEvalBody 导出定义并把 kids-island:eval 退化回原始裸插 ecode
+    src = src.replace("buildStageEvalBody", "removedLegacyEvalHelper")
+    src = re.sub(
+        r'if\s*\(\s*d\.type\s*===\s*"kids-island:eval"\s*\)\s*\{',
+        'if(d.type==="kids-island:eval"){var __legacy="(function(Kit,StageBridge,document,window){",ecode,"})";',
+        src,
+        count=1,
+    )
+    p.write_text(src, "utf-8")
 
-    # CLI 实跑校验
-    cli_ok = subprocess.run(
-        [sys.executable, str(REPO_ROOT / "tools" / "check_site_hosting_proxy_guardrails.py")],
+
+def _revert_sdk_bridge_on_dom_snapshot(repo: Path) -> None:
+    """回退 #1086 P3（宿主桥）：移除 supai-sdk-bridge.js 中全部 onDomSnapshot 接线。"""
+    p = repo / "frontend" / "js" / "supai-sdk-bridge.js"
+    src = p.read_text("utf-8")
+    assert "onDomSnapshot" in src
+    p.write_text(src.replace("onDomSnapshot", "removedDomHook"), "utf-8")
+
+
+def _revert_stage_snapshot_sandbox_dom(repo: Path) -> None:
+    """回退 #1086 P3（舞台层）：移除 stage.js 中 snapshotSandboxDom 与 kids-island:dom_snapshot 协议。"""
+    p = repo / "frontend" / "js" / "stage.js"
+    src = p.read_text("utf-8")
+    assert "snapshotSandboxDom" in src and "kids-island:dom_snapshot" in src
+    src = src.replace("snapshotSandboxDom", "removedSandboxSnap").replace("kids-island:dom_snapshot", "kids-island:removed_snap")
+    p.write_text(src, "utf-8")
+
+
+def _revert_sandbox_dom_snapshot_handler(repo: Path) -> None:
+    """回退 #1086 P3（沙箱层）：移除 voice-stage-bridge.js 中 kids-island:dom_snapshot 监听与回传。"""
+    p = repo / "frontend" / "js" / "voice-stage-bridge.js"
+    src = p.read_text("utf-8")
+    assert "kids-island:dom_snapshot" in src and "stage.dom_snapshot_result" in src
+    src = src.replace("kids-island:dom_snapshot", "kids-island:removed_snap").replace(
+        "stage.dom_snapshot_result", "stage.removed_snap_result"
+    )
+    p.write_text(src, "utf-8")
+
+
+def test_sh_guardrails_strict_zero_debt_on_master():
+    """当前 master 必须在默认模式与 --strict-no-debt 下均严格 0 债务通过，且基线 debts 必须为空 {}。"""
+    baseline_doc = json.loads((REPO_ROOT / "tools" / "site_hosting_proxy_baseline.json").read_text("utf-8"))
+    assert baseline_doc.get("debts") == {}, f"已退役债务未清零，baseline 仍含豁免配额: {baseline_doc}"
+
+    for strict in (False, True):
+        rep = sh_guard.evaluate_guardrails(REPO_ROOT, strict_no_debt=strict)
+        assert rep["ok"] is True, rep
+        assert rep["blocking_count"] == 0, rep
+        assert rep["tracked_debt_count"] == 0, rep
+        assert rep["retired_debt"] == [], rep
+        for rule in sh_guard.ALL_RULES:
+            assert rep["per_rule"][rule] == {"blocking": 0, "tracked_debt": 0}
+
+    cli_strict = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "tools" / "check_site_hosting_proxy_guardrails.py"), "--strict-no-debt"],
         capture_output=True,
         text=True,
         check=False,
     )
-    assert cli_ok.returncode == 0, cli_ok.stdout + cli_ok.stderr
-    assert "PASS | mode=RATCHET | blocking=0" in cli_ok.stdout
-
-    # 严格零债务模式（先红实证）：在 #1086 合入前必捕获 5 条真实存量债务；若 #1086 已合入则为 0 债务全绿
-    rep_strict = sh_guard.evaluate_guardrails(REPO_ROOT, strict_no_debt=True)
-    strict_ids = {item["debt_id"] for item in rep_strict["blocking"]}
-    if strict_ids:
-        assert strict_ids <= EXPECTED_MASTER_DEBT_IDS, f"出现基线外未预期债务: {strict_ids - EXPECTED_MASTER_DEBT_IDS}"
-        cli_strict = subprocess.run(
-            [sys.executable, str(REPO_ROOT / "tools" / "check_site_hosting_proxy_guardrails.py"), "--strict-no-debt"],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        assert cli_strict.returncode == 1
-        assert "FAIL | mode=STRICT_NO_DEBT" in cli_strict.stdout
+    assert cli_strict.returncode == 0, cli_strict.stdout + cli_strict.stderr
+    assert "PASS | mode=STRICT_NO_DEBT | blocking=0 | tracked_debt=0 | retired_debt=0" in cli_strict.stdout
 
 
-def test_sh_guardrails_zero_debt_after_goal1086_fixes_applied(tmp_path: Path):
-    """模拟合入 #1086(PR #133) 三项修复后：SH1~SH5 严格零债务全绿、5 条存量债务自动 RETIRED DEBT。"""
+def test_reverting_all_goal1086_fixes_fails_both_default_and_strict_cli(tmp_path: Path):
+    """实证：若将 #1086(PR #133) 5 项修复全部回退，默认零基线模式与 --strict-no-debt CLI 均立即返回非零阻断。"""
     repo = _copy_minimal_repo(tmp_path)
-    _apply_simulated_goal1086_fixes(repo)
+    _revert_click_stage_action_to_slow_sse(repo)
+    _revert_stage_eval_auto_return(repo)
+    _revert_sdk_bridge_on_dom_snapshot(repo)
+    _revert_stage_snapshot_sandbox_dom(repo)
+    _revert_sandbox_dom_snapshot_handler(repo)
 
-    rep_strict = sh_guard.evaluate_guardrails(
-        repo,
-        baseline_path=repo / "tools" / "site_hosting_proxy_baseline.json",
-        strict_no_debt=True,
-    )
-    assert rep_strict["ok"] is True, rep_strict
-    assert rep_strict["blocking_count"] == 0
-    assert rep_strict["tracked_debt_count"] == 0
-
-    rep_ratchet = sh_guard.evaluate_guardrails(
+    # 1) 不带 --strict-no-debt（默认模式 + 零基线）也必须全部阻断，绝不归入 tracked_debt 放行
+    rep_default = sh_guard.evaluate_guardrails(
         repo,
         baseline_path=repo / "tools" / "site_hosting_proxy_baseline.json",
         strict_no_debt=False,
     )
-    assert rep_ratchet["ok"] is True
-    assert set(rep_ratchet["retired_debt"]) == EXPECTED_MASTER_DEBT_IDS
+    assert rep_default["ok"] is False
+    assert rep_default["tracked_debt_count"] == 0
+    assert {item["debt_id"] for item in rep_default["blocking"]} >= RETIRED_GOAL1086_DEBT_IDS
 
-    # verify_site_proxy_contract 在严格模式下也应 0 错误 0 告警通过
-    fixed_site = json.loads((repo / "site.json").read_text("utf-8"))
-    proxy_rep = verify_site_proxy_contract(fixed_site, strict_proxy=True)
-    assert proxy_rep["ok"] is True, proxy_rep
-    assert proxy_rep["warnings"] == []
-    assert proxy_rep["slow_sse_apis"] == []
+    # 2) CI 实际执行的 --strict-no-debt 子进程命令必须返回非零退出码 1
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(REPO_ROOT / "tools" / "check_site_hosting_proxy_guardrails.py"),
+            "--repo-root",
+            str(repo),
+            "--baseline",
+            str(repo / "tools" / "site_hosting_proxy_baseline.json"),
+            "--strict-no-debt",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    assert "FAIL | mode=STRICT_NO_DEBT" in proc.stdout
+    for debt_id in RETIRED_GOAL1086_DEBT_IDS:
+        assert debt_id in proc.stdout, f"CLI 输出遗漏阻断项 {debt_id}:\n{proc.stdout}"
 
 
 @pytest.mark.parametrize(
     "case_name,mutator,expected_debt_prefix",
     [
+        # === 新增 5 项：直接击杀 #1086(PR #133) 全部历史缺陷复发回退（G1 补齐） ===
+        (
+            "sh1_click_stage_action_slow_sse_regression",
+            _revert_click_stage_action_to_slow_sse,
+            "SH1:site_json_slow_sse_api:click_stage_action",
+        ),
+        (
+            "sh2_stage_eval_auto_return_regression",
+            _revert_stage_eval_auto_return,
+            "SH2:stage_eval_missing_auto_return",
+        ),
+        (
+            "sh3_sdk_bridge_on_dom_snapshot_regression",
+            _revert_sdk_bridge_on_dom_snapshot,
+            "SH3:sdk_bridge_missing_on_dom_snapshot",
+        ),
+        (
+            "sh3_stage_snapshot_sandbox_dom_regression",
+            _revert_stage_snapshot_sandbox_dom,
+            "SH3:stage_missing_snapshot_sandbox_dom",
+        ),
+        (
+            "sh3_sandbox_dom_snapshot_handler_regression",
+            _revert_sandbox_dom_snapshot_handler,
+            "SH3:sandbox_missing_dom_snapshot_handler",
+        ),
+        # === 原有 13 项：SH1~SH5 结构、安全与缓存防回流变异 ===
         (
             "sh1_stage_eval_in_site_json_api",
             lambda r: _mutate_json(
@@ -285,7 +323,7 @@ def test_sh_guardrails_zero_debt_after_goal1086_fixes_applied(tmp_path: Path):
             "sh5_ci_missing_sh_guardrail",
             lambda r: _replace_text(
                 r / ".github" / "workflows" / "backend-tests.yml",
-                "tools/check_site_hosting_proxy_guardrails.py",
+                "tools/check_site_hosting_proxy_guardrails.py --strict-no-debt",
                 "tools/removed_guardrail.py",
             ),
             "SH5:ci_workflow_missing_sh_guardrail",
@@ -298,59 +336,114 @@ def test_sh_guardrails_zero_debt_after_goal1086_fixes_applied(tmp_path: Path):
             ),
             "SH5:e2e_fixed_wait:",
         ),
+        # === 新增 3 项：自锁 CI 严格参数与零基线配额（防静默降级回宽松模式） ===
+        (
+            "sh5_ci_drop_strict_no_debt_flag",
+            lambda r: _replace_text(
+                r / ".github" / "workflows" / "backend-tests.yml",
+                "tools/check_site_hosting_proxy_guardrails.py --strict-no-debt",
+                "tools/check_site_hosting_proxy_guardrails.py",
+            ),
+            "SH5:ci_workflow_missing_strict_no_debt",
+        ),
+        (
+            "sh5_ci_drop_strict_proxy_flag",
+            lambda r: _replace_text(
+                r / ".github" / "workflows" / "backend-tests.yml",
+                "tools/verify_site_release.py --zip /tmp/ci-site-release.zip --strict-proxy",
+                "tools/verify_site_release.py --zip /tmp/ci-site-release.zip",
+            ),
+            "SH5:ci_workflow_missing_strict_proxy",
+        ),
+        (
+            "sh5_baseline_reintroduce_debt",
+            lambda r: _mutate_json(
+                r / "tools" / "site_hosting_proxy_baseline.json",
+                lambda d: d["debts"].__setitem__("SH1:site_json_slow_sse_api:click_stage_action", 1),
+            ),
+            "SH5:baseline_not_empty",
+        ),
     ],
 )
 def test_sh_guardrails_mutation_kill_matrix(tmp_path: Path, case_name: str, mutator, expected_debt_prefix: str):
-    """SH1~SH5 逐条反向变异击杀：每条规则改坏后必须严格变红且命中精确 debt_id。"""
+    """21 项全量反向变异击杀：每条规则改坏后在默认模式与 --strict-no-debt 下均必须严格变红且命中精确 debt_id。"""
     repo = _copy_minimal_repo(tmp_path)
     base_path = repo / "tools" / "site_hosting_proxy_baseline.json"
-    # 变异前默认棘轮模式必绿
-    before = sh_guard.evaluate_guardrails(repo, baseline_path=base_path, strict_no_debt=False)
-    assert before["ok"] is True, f"{case_name} 变异前基线应通过: {before}"
+    # 变异前默认模式与严格模式均必绿（0 债务）
+    before = sh_guard.evaluate_guardrails(repo, baseline_path=base_path, strict_no_debt=True)
+    assert before["ok"] is True and before["tracked_debt_count"] == 0, f"{case_name} 变异前应严格全绿: {before}"
 
     # 注入定向反向变异
     mutator(repo)
-    after = sh_guard.evaluate_guardrails(repo, baseline_path=base_path, strict_no_debt=False)
-    assert after["ok"] is False, f"变异 `{case_name}` 未被门禁拦截！"
-    hit_ids = [item["debt_id"] for item in after["blocking"]]
-    assert any(d.startswith(expected_debt_prefix) for d in hit_ids), (
-        f"变异 `{case_name}` 期望命中前缀 `{expected_debt_prefix}`，实际={hit_ids}"
-    )
+    for strict in (False, True):
+        after = sh_guard.evaluate_guardrails(repo, baseline_path=base_path, strict_no_debt=strict)
+        assert after["ok"] is False, f"变异 `{case_name}` 在 strict={strict} 下未被门禁拦截！"
+        assert after["tracked_debt_count"] == 0, f"变异 `{case_name}` 不应被基线豁免放行: {after}"
+        hit_ids = [item["debt_id"] for item in after["blocking"]]
+        assert any(d.startswith(expected_debt_prefix) for d in hit_ids), (
+            f"变异 `{case_name}` (strict={strict}) 期望命中前缀 `{expected_debt_prefix}`，实际={hit_ids}"
+        )
 
 
-def test_verify_site_release_proxy_contract_and_strict_mode(tmp_path: Path):
-    """验证 tools/verify_site_release.py 新增的代理通道契约校验、告警与 --strict-proxy 硬拦截。"""
+def test_verify_site_release_proxy_contract_and_strict_mode_cli(tmp_path: Path):
+    """验证 tools/verify_site_release.py --strict-proxy：健康包返回 0，慢 SSE 回流包 CLI 真实返回非零退出码 1。"""
     manifest = build_manifest(image=TEST_IMAGE)
-    zpath = write_zip(manifest, tmp_path / "release-current.zip")
+    good_zip = write_zip(manifest, tmp_path / "release-clean.zip")
 
-    # 默认模式：通过，并在 proxy_contract.warnings 中高亮 click_stage_action 慢 SSE 告警（若仍在 api[] 中）
-    rep_default = verify_zip_bundle(zpath, strict_proxy=False)
-    assert rep_default["ok"] is True, rep_default
-    assert "proxy_contract" in rep_default
-    has_slow_click = any(a.get("name") == "click_stage_action" for a in manifest["api"])
-    if has_slow_click:
-        assert "click_stage_action" in rep_default["proxy_contract"]["slow_sse_apis"]
-        assert rep_default["proxy_contract"]["warnings"]
-        # --strict-proxy 必须阻断
-        rep_strict = verify_zip_bundle(zpath, strict_proxy=True)
-        assert rep_strict["ok"] is False
-        assert any("click_stage_action" in e for e in rep_strict["errors"])
+    # 1) 当前 master 健康 zip 在 --strict-proxy 下严格 0 错误 0 告警、CLI 退出码 0
+    rep_good = verify_zip_bundle(good_zip, strict_proxy=True)
+    assert rep_good["ok"] is True, rep_good
+    assert rep_good["warnings"] == []
+    assert rep_good["proxy_contract"]["slow_sse_apis"] == []
 
-    # 反向变异 A：注入纯前端动作 stage_eval 到 api[] -> 默认模式立即阻断
+    cli_good = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "tools" / "verify_site_release.py"), "--zip", str(good_zip), "--strict-proxy"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert cli_good.returncode == 0, cli_good.stdout + cli_good.stderr
+
+    # 2) G2 反向变异实证：构造包含 click_stage_action -> /api/agent/stage/interact 慢 SSE 的 zip，
+    #    CLI 带 --strict-proxy 必须返回非零退出码 1 阻断 CI！
+    slow_manifest = copy.deepcopy(manifest)
+    slow_manifest["api"].append(
+        {
+            "name": "click_stage_action",
+            "method": "POST",
+            "path": "/api/agent/stage/interact",
+            "summary": "回退慢 SSE 路径",
+            "desc": "回退慢 SSE 路径",
+            "needs_approval": False,
+        }
+    )
+    slow_zip = write_zip(slow_manifest, tmp_path / "release-slow-sse.zip")
+    cli_slow = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "tools" / "verify_site_release.py"), "--zip", str(slow_zip), "--strict-proxy"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert cli_slow.returncode == 1, f"慢 SSE zip 在 --strict-proxy 下应返回 1，实际 {cli_slow.returncode}: {cli_slow.stdout}"
+    slow_json = json.loads(cli_slow.stdout)
+    assert slow_json["ok"] is False
+    assert any("click_stage_action" in e for e in slow_json["zip"]["errors"])
+
+    # 3) 反向变异 A：注入纯前端动作 stage_eval 到 api[] -> 默认模式立即阻断
     bad_stage_eval = copy.deepcopy(manifest)
     bad_stage_eval["api"].append({"name": "stage_eval", "method": "POST", "path": "/api/agent/eval", "summary": "bad", "desc": "bad", "needs_approval": False})
     r_bad1 = verify_site_proxy_contract(bad_stage_eval, strict_proxy=False)
     assert r_bad1["ok"] is False
     assert any("stage_eval" in e for e in r_bad1["errors"])
 
-    # 反向变异 B：放宽 sandbox_policy -> 默认模式立即阻断
+    # 4) 反向变异 B：放宽 sandbox_policy -> 默认模式立即阻断
     bad_sandbox = copy.deepcopy(manifest)
     bad_sandbox["site_agent"]["sandbox_policy"] = "allow-scripts allow-same-origin"
     r_bad2 = verify_site_proxy_contract(bad_sandbox, strict_proxy=False)
     assert r_bad2["ok"] is False
     assert any("sandbox_policy" in e for e in r_bad2["errors"])
 
-    # 反向变异 C：agent 与 site_agent prompt 漂移 -> 默认模式立即阻断
+    # 5) 反向变异 C：agent 与 site_agent prompt 漂移 -> 默认模式立即阻断
     bad_drift = copy.deepcopy(manifest)
     bad_drift["site_agent"]["system_prompt"] = bad_drift["agent"]["system_prompt"] + " EXTRA"
     r_bad3 = verify_site_proxy_contract(bad_drift, strict_proxy=False)

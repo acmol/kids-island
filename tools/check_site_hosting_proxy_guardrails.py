@@ -786,7 +786,7 @@ def check_sh5_self_integrity_and_release_guard(repo_root: Path) -> list[Finding]
                 )
             )
 
-    # 3) CI 必填接线
+    # 3) CI 标准工作流接线（必须开启 --strict-no-debt 与 --strict-proxy，严禁退回仅告警/豁免模式）
     wf_path = repo_root / ".github" / "workflows" / "backend-tests.yml"
     if wf_path.exists():
         wf_src = wf_path.read_text("utf-8")
@@ -798,6 +798,53 @@ def check_sh5_self_integrity_and_release_guard(repo_root: Path) -> list[Finding]
                     ".github/workflows/backend-tests.yml",
                     1,
                     ".github/workflows/backend-tests.yml 尚未接入 tools/check_site_hosting_proxy_guardrails.py",
+                )
+            )
+        elif not re.search(r"tools/check_site_hosting_proxy_guardrails\.py[^\n]*--strict-no-debt", wf_src):
+            findings.append(
+                Finding(
+                    "SH5_RELEASE_VERIFY_PROXY_SELF_INTEGRITY",
+                    "SH5:ci_workflow_missing_strict_no_debt",
+                    ".github/workflows/backend-tests.yml",
+                    1,
+                    ".github/workflows/backend-tests.yml 调用 check_site_hosting_proxy_guardrails.py 必须携带 --strict-no-debt（严禁退回宽松豁免模式）",
+                )
+            )
+        if not re.search(r"tools/verify_site_release\.py[^\n]*--strict-proxy", wf_src):
+            findings.append(
+                Finding(
+                    "SH5_RELEASE_VERIFY_PROXY_SELF_INTEGRITY",
+                    "SH5:ci_workflow_missing_strict_proxy",
+                    ".github/workflows/backend-tests.yml",
+                    1,
+                    ".github/workflows/backend-tests.yml 调用 verify_site_release.py 必须携带 --strict-proxy（防止慢 SSE 仅告警不阻断）",
+                )
+            )
+
+    # 3b) 基线配额必须永久保持严格零债务（debts == {}）
+    base_path = repo_root / "tools" / "site_hosting_proxy_baseline.json"
+    if base_path.exists():
+        try:
+            base_doc = json.loads(base_path.read_text("utf-8"))
+            base_debts = base_doc.get("debts") if isinstance(base_doc, dict) else None
+            if not isinstance(base_debts, dict) or any(int(v) > 0 for v in base_debts.values()):
+                findings.append(
+                    Finding(
+                        "SH5_RELEASE_VERIFY_PROXY_SELF_INTEGRITY",
+                        "SH5:baseline_not_empty",
+                        "tools/site_hosting_proxy_baseline.json",
+                        1,
+                        f"site_hosting_proxy_baseline.json 必须保持零债务 debts={{}}，严禁保留或新增豁免配额（实际={base_debts!r}）",
+                    )
+                )
+        except Exception as exc:
+            findings.append(
+                Finding(
+                    "SH5_RELEASE_VERIFY_PROXY_SELF_INTEGRITY",
+                    "SH5:baseline_invalid_json",
+                    "tools/site_hosting_proxy_baseline.json",
+                    1,
+                    f"site_hosting_proxy_baseline.json 解析失败: {exc}",
                 )
             )
 

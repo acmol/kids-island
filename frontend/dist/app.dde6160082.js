@@ -407,19 +407,7 @@ class AudioArbiter {
       ? Number(req.watchdogMs)
       : Math.max(this.minWatchdogMs, Math.min(this.defaultWatchdogMs, text.length * 280 + 3200));
 
-    this._clearWatchdog();
-    this._watchdogTimer = setTimeout(() => {
-      if (this._localActive && this._localToken === token) {
-        this.metrics.watchdogRescues += 1;
-        console.warn("[kids-island][audio-arbiter] watchdog rescued stuck local speech", {
-          token,
-          source,
-          watchdogMs: rawWatchdog,
-          watchdogRescues: this.metrics.watchdogRescues,
-        });
-        this._finalizeLocalSpeech(token, "watchdog_timeout", { callStopHook: true, isInterrupt: false });
-      }
-    }, rawWatchdog);
+    this._armWatchdog(token, source, rawWatchdog);
 
     const snapshot = this.getLocalSpeech();
     try {
@@ -434,6 +422,29 @@ class AudioArbiter {
       watchdogMs: rawWatchdog,
       localSpeech: snapshot,
     };
+  }
+
+  _armWatchdog(token, source, ms) {
+    this._clearWatchdog();
+    this._watchdogTimer = setTimeout(() => {
+      if (this._localActive && this._localToken === token) {
+        this.metrics.watchdogRescues += 1;
+        console.warn("[kids-island][audio-arbiter] watchdog rescued stuck local speech", {
+          token,
+          source,
+          watchdogMs: ms,
+          watchdogRescues: this.metrics.watchdogRescues,
+        });
+        this._finalizeLocalSpeech(token, "watchdog_timeout", { callStopHook: true, isInterrupt: false });
+      }
+    }, ms);
+  }
+
+  refreshLocalWatchdog(token, ms) {
+    if (!this._localActive || (token != null && token !== this._localToken)) return false;
+    const d = Math.max(this.minWatchdogMs, Math.min(60000, Number(ms) || this.defaultWatchdogMs));
+    this._armWatchdog(this._localToken, this.localSpeech.source || "local", d);
+    return true;
   }
 
   finishLocalSpeech(token, reason = "ended") {
@@ -719,6 +730,7 @@ class SubtitleTrack {
     this.token = 0;
     this.audioEl = null;
     this.ttsTimer = null;
+    this._webStartTimer = null;
     this.speaking = false;
     this._activeUtterance = null;
     this._activeObjectUrl = null;
@@ -907,6 +919,7 @@ class SubtitleTrack {
   _teardownPlaybackOnly() {
     this.token += 1;
     if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
+    if (this._webStartTimer) { clearTimeout(this._webStartTimer); this._webStartTimer = null; }
     this._clearLoadGate();
     this._clearAutoplayRetry();
     this._abortPendingTts();
@@ -914,6 +927,7 @@ class SubtitleTrack {
     this._activeArbiterToken = 0;
     if (this.audioEl) {
       try {
+        this.audioEl.onloadedmetadata = null;
         this.audioEl.onplaying = null;
         this.audioEl.onended = null;
         this.audioEl.onerror = null;
@@ -1207,6 +1221,10 @@ class SubtitleTrack {
     return true;
   }
 
+  refreshWatchdog(token, arbiterToken, ms) {
+    if (token === this.token && arbiterToken) this.arbiter.refreshLocalWatchdog(arbiterToken, ms);
+  }
+
   setPlatformTtsEnabled(enabled) {
     this.platformTtsEnabled = !!enabled;
     if (this.platformTtsEnabled) {
@@ -1269,7 +1287,7 @@ class SubtitleTrack {
       return;
     }
     try {
-      const mod = await import("/dist/platform-tts.12219ab90a.js");
+      const mod = await import("/dist/platform-tts.86ffa67053.js");
       if (token !== this.token) return;
       await mod.playPlatformTtsAudio(this, text, token, opts);
     } catch (err) {
@@ -1312,8 +1330,12 @@ class SubtitleTrack {
     this.setStatus(statusLabel || (isEn ? "英语标准发音朗读" : "正在播报题目"), false, "local-speaking");
     this.setSpeaking(true);
     const finish = (reason = "tts_ended") => this._finish(token, arbiterToken, reason);
-    const onWebFail = (code) => {
+    const clearWeb = () => {
       if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
+      if (this._webStartTimer) { clearTimeout(this._webStartTimer); this._webStartTimer = null; }
+    };
+    const onWebFail = (code) => {
+      clearWeb();
       this._activeUtterance = null;
       this.setSpeaking(false);
       if (!this.platformTtsEnabled) {
@@ -1325,20 +1347,29 @@ class SubtitleTrack {
     const estimate = Math.max(1800, Math.min(9000, text.length * 220 + 1200));
     this.ttsTimer = setTimeout(() => finish("tts_timer_fallback"), estimate);
     try {
-      if (synth.paused && typeof synth.resume === "function") synth.resume();
-      if (synth.speaking || synth.pending) synth.cancel();
+      if (synth.paused && synth.resume) synth.resume();
+      const wasBusy = !!(synth.speaking || synth.pending);
+      if (wasBusy) synth.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lang || "zh-CN";
       u.rate = isEn ? 0.86 : 0.92;
       u.pitch = isEn ? 1.08 : 1.12;
       try {
-        const picked = isEn
-          ? (voices.find((v) => /^en[-_]?US/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang) || /English/i.test(v.name || "")))
-          : voices.find((v) => /^zh/i.test(v.lang) || /Chinese|中文|普通话/i.test(v.name || ""));
+        const isLang = isEn
+          ? (v) => /^en/i.test(v.lang) || /English/i.test(v.name || "")
+          : (v) => /^zh/i.test(v.lang) || /Chinese|中文|普通话/i.test(v.name || "");
+        const us = (v) => /^en[-_]?US/i.test(v.lang);
+        const picked = (isEn && voices.find((v) => v.localService && us(v)))
+          || voices.find((v) => v.localService && isLang(v))
+          || (isEn && voices.find(us))
+          || voices.find(isLang);
         if (picked) u.voice = picked;
       } catch (e) {}
-      u.onstart = () => { this.state.lastTtsEvent = "onstart"; };
-      u.onend = () => { this.state.lastTtsEvent = "onend"; finish("tts_onend"); };
+      u.onstart = () => {
+        if (this._webStartTimer) { clearTimeout(this._webStartTimer); this._webStartTimer = null; }
+        this.state.lastTtsEvent = "onstart";
+      };
+      u.onend = () => { clearWeb(); this.state.lastTtsEvent = "onend"; finish("tts_onend"); };
       u.onerror = (ev) => {
         if (token !== this.token) return;
         const errCode = String((ev && ev.error) || "unknown");
@@ -1349,7 +1380,15 @@ class SubtitleTrack {
       };
       this._activeUtterance = u;
       this.state.lastTtsEvent = "queued";
-      synth.speak(u);
+      if (this.platformTtsEnabled) {
+        this._webStartTimer = setTimeout(() => {
+          if (token !== this.token || this._activeUtterance !== u || this.state.lastTtsEvent === "onstart") return;
+          try { synth.cancel(); } catch (e) {}
+          onWebFail("web_tts_start_timeout");
+        }, 1500);
+      }
+      if (wasBusy) setTimeout(() => { if (token === this.token && this._activeUtterance === u) synth.speak(u); }, 24);
+      else synth.speak(u);
     } catch (e) {
       if (token !== this.token) return;
       const errName = (e && e.name) || "Error";
@@ -1362,10 +1401,12 @@ class SubtitleTrack {
   _finish(token, arbiterToken = 0, reason = "ended") {
     if (token !== this.token) return;
     if (this.ttsTimer) { clearTimeout(this.ttsTimer); this.ttsTimer = null; }
+    if (this._webStartTimer) { clearTimeout(this._webStartTimer); this._webStartTimer = null; }
     this._abortPendingTts();
     this._activeUtterance = null;
     if (this.audioEl) {
       try {
+        this.audioEl.onloadedmetadata = null;
         this.audioEl.onplaying = null;
         this.audioEl.onended = null;
         this.audioEl.onerror = null;
@@ -1444,47 +1485,20 @@ class SubtitleTrack {
 
   getState() {
     const arb = this.arbiter.getState();
+    const { pending, last, ...s } = this.state;
     return {
-      text: this.state.text,
-      mood: this.state.mood,
+      ...s,
       speaking: this.speaking,
-      mode: this.state.mode,
-      videoPlaying: this.state.videoPlaying,
-      voiceCallActive: this.state.voiceCallActive,
-      agentSayOnly: this.state.agentSayOnly,
-      agentSayEpoch: this.state.agentSayEpoch,
-      blockedMachineWrites: this.state.blockedMachineWrites,
-      // 兼容既有监控/回归脚本（#745/#812）检测当前是否处于语音通话协调态
-      voiceCallMuted: this.state.voiceCallActive,
+      voiceCallMuted: s.voiceCallActive,
       assistantSpeaking: arb.aiSpeaking,
       userSpeaking: arb.userSpeaking,
       activeChannel: arb.activeChannel,
       activeSpeakerCount: arb.activeSpeakerCount,
       hasDeferredPrompt: arb.hasDeferredPrompt,
       localSpeech: arb.localSpeech,
-      suppressedCalls: this.state.suppressedCalls,
-      demoCalls: this.state.demoCalls,
-      essentialCalls: this.state.essentialCalls,
-      deferredCalls: this.state.deferredCalls,
-      ttsCalls: this.state.ttsCalls,
-      audioPlays: this.state.audioPlays,
-      platformTtsPlays: this.state.platformTtsPlays,
-      platformTtsErrors: this.state.platformTtsErrors,
-      platformTtsDeferredForLoad: this.state.platformTtsDeferredForLoad,
-      platformTtsDeduped: this.state.platformTtsDeduped,
-      platformTtsCacheHits: this.state.platformTtsCacheHits,
-      platformTtsInFlight: this.state.platformTtsInFlight,
-      platformTtsMaxInFlight: this.state.platformTtsMaxInFlight,
-      ttsUnavailableCount: this.state.ttsUnavailableCount,
-      ttsBackend: this.state.ttsBackend,
-      ttsError: this.state.ttsError,
-      source: this.state.source,
-      ttsSupported: this.state.ttsSupported,
-      ttsVoicesCount: this.state.ttsVoicesCount,
-      lastTtsEvent: this.state.lastTtsEvent,
-      lastDemoDecision: this.state.lastDemoDecision,
-      demoDecisionSeq: this.state.demoDecisionSeq || 0,
-      autoplayRetryPending: !!this.state.autoplayRetryPending,
+      platformTtsDiag: s.platformTtsDiag || null,
+      demoDecisionSeq: s.demoDecisionSeq || 0,
+      autoplayRetryPending: !!s.autoplayRetryPending,
     };
   }
 }

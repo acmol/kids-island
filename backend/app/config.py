@@ -48,9 +48,13 @@ class Settings:
     tonglu_timeout_sec: float = field(default_factory=lambda: float(os.environ.get("KIDS_TONGLU_TIMEOUT_SEC", "4.0")))
     # 同路平台托管站点容器自动注入的平台内网地址（用于服务端代调 /_platform/site/voice/tts 等能力，严禁由客户端覆盖）
     supai_platform_url: str = field(default_factory=lambda: os.environ.get("SUPAI_PLATFORM_URL", "").strip().rstrip("/"))
-    tts_timeout_sec: float = field(default_factory=lambda: float(os.environ.get("KIDS_TTS_TIMEOUT_SEC", "8.0")))
-    tts_cache_max_entries: int = 64
-    tts_cache_max_bytes: int = 16 * 1024 * 1024
+    tts_timeout_sec: float = field(default_factory=lambda: float(os.environ.get("KIDS_TTS_TIMEOUT_SEC", "10.0")))
+    tts_cache_max_entries: int = 256
+    tts_cache_max_bytes: int = 24 * 1024 * 1024
+    tts_cache_max_item_bytes: int = 2 * 1024 * 1024
+    tts_disk_cache_max_bytes: int = 64 * 1024 * 1024
+    tts_disk_cache_max_files: int = 2000
+    tts_mp3_bitrate_kbps: int = 32
     # 家长算术锁令牌签名密钥；未配置则每次启动随机生成（重启后令牌失效）
     secret: str = field(default_factory=lambda: os.environ.get("KIDS_SECRET") or secrets.token_hex(32))
     default_daily_limit_minutes: int = 20

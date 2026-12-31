@@ -342,19 +342,7 @@ export class AudioArbiter {
       ? Number(req.watchdogMs)
       : Math.max(this.minWatchdogMs, Math.min(this.defaultWatchdogMs, text.length * 280 + 3200));
 
-    this._clearWatchdog();
-    this._watchdogTimer = setTimeout(() => {
-      if (this._localActive && this._localToken === token) {
-        this.metrics.watchdogRescues += 1;
-        console.warn("[kids-island][audio-arbiter] watchdog rescued stuck local speech", {
-          token,
-          source,
-          watchdogMs: rawWatchdog,
-          watchdogRescues: this.metrics.watchdogRescues,
-        });
-        this._finalizeLocalSpeech(token, "watchdog_timeout", { callStopHook: true, isInterrupt: false });
-      }
-    }, rawWatchdog);
+    this._armWatchdog(token, source, rawWatchdog);
 
     const snapshot = this.getLocalSpeech();
     try {
@@ -369,6 +357,29 @@ export class AudioArbiter {
       watchdogMs: rawWatchdog,
       localSpeech: snapshot,
     };
+  }
+
+  _armWatchdog(token, source, ms) {
+    this._clearWatchdog();
+    this._watchdogTimer = setTimeout(() => {
+      if (this._localActive && this._localToken === token) {
+        this.metrics.watchdogRescues += 1;
+        console.warn("[kids-island][audio-arbiter] watchdog rescued stuck local speech", {
+          token,
+          source,
+          watchdogMs: ms,
+          watchdogRescues: this.metrics.watchdogRescues,
+        });
+        this._finalizeLocalSpeech(token, "watchdog_timeout", { callStopHook: true, isInterrupt: false });
+      }
+    }, ms);
+  }
+
+  refreshLocalWatchdog(token, ms) {
+    if (!this._localActive || (token != null && token !== this._localToken)) return false;
+    const d = Math.max(this.minWatchdogMs, Math.min(60000, Number(ms) || this.defaultWatchdogMs));
+    this._armWatchdog(this._localToken, this.localSpeech.source || "local", d);
+    return true;
   }
 
   finishLocalSpeech(token, reason = "ended") {

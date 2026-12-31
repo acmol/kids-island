@@ -52,6 +52,7 @@ from .pinyin_rules import load_pinyin_curriculum, validate_pinyin_pack_coverage
 from .phonics_rules import load_phonics_curriculum_summary, validate_english_pack_coverage
 from .stage import StageHub, parse_command
 from .tonglu import TongluSiteProvider
+from .tts_codec import DiskTtsCache, encode_wav_to_mp3, mp3_encoder_available
 
 log = logging.getLogger("kids.app")
 MAX_PROFILES_PER_OWNER = 8
@@ -159,7 +160,7 @@ class PlaytimeExtend(BaseModel):
 class TtsRequest(BaseModel):
     text: str = Field(min_length=1, max_length=240)
     lang: str = Field(default="zh-CN", max_length=24)
-    format: Literal["wav"] = "wav"
+    format: Literal["wav", "mp3"] = "wav"
 
 
 class BridgeSyncBody(BaseModel):
@@ -4252,6 +4253,13 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     tts_cache_lock = threading.Lock()
     tts_cache: OrderedDict[tuple[str, str, str], tuple[bytes, str]] = OrderedDict()
     tts_cache_bytes = [0]
+    tts_inflight: dict[tuple[tuple[str, str, str], str], asyncio.Future] = {}
+    tts_disk_cache = DiskTtsCache(
+        settings.db_path.parent / "tts_cache",
+        max_bytes=settings.tts_disk_cache_max_bytes,
+        max_files=settings.tts_disk_cache_max_files,
+        max_item_bytes=settings.tts_cache_max_item_bytes,
+    )
 
     def _tts_cache_get(key: tuple[str, str, str]) -> tuple[bytes, str] | None:
         with tts_cache_lock:
@@ -4263,8 +4271,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     def _tts_cache_put(key: tuple[str, str, str], audio: bytes, media_type: str) -> None:
         max_entries = max(1, int(settings.tts_cache_max_entries))
         max_bytes = max(64 * 1024, int(settings.tts_cache_max_bytes))
+        max_item = max(64 * 1024, int(settings.tts_cache_max_item_bytes))
         size = len(audio)
-        if size <= 0 or size > min(512 * 1024, max_bytes):
+        if size <= 0 or size > min(max_item, max_bytes):
             return
         with tts_cache_lock:
             old = tts_cache.pop(key, None)
@@ -4277,7 +4286,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             tts_cache_bytes[0] += size
 
     def _fetch_platform_tts(base_url: str, token: str, text: str, fmt: str, timeout: float) -> tuple[bytes, str]:
-        payload = json.dumps({"text": text, "format": fmt}, ensure_ascii=False).encode("utf-8")
+        # 平台内网 /_platform/site/voice/tts 仅接受 wav/pcm，mp3 由本站后端实时压缩编码
+        upstream_fmt = "wav" if fmt == "mp3" else fmt
+        payload = json.dumps({"text": text, "format": upstream_fmt}, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(
             f"{base_url}/_platform/site/voice/tts",
             data=payload,
@@ -4294,6 +4305,79 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 raise ValueError("tts_audio_too_large")
             media_type = (resp.headers.get("Content-Type") or "audio/wav").split(";", 1)[0].strip() or "audio/wav"
             return audio, media_type
+
+    def _synthesize_and_encode_tts(
+        base_url: str,
+        token: str,
+        text: str,
+        fmt: str,
+        timeout: float,
+        bitrate_kbps: int,
+    ) -> tuple[bytes, str, dict[str, int]]:
+        t0 = time.monotonic()
+        raw_audio, raw_media = _fetch_platform_tts(base_url, token, text, fmt, timeout)
+        t1 = time.monotonic()
+        raw_bytes = len(raw_audio)
+        out_audio, out_media = raw_audio, raw_media
+        encode_ms = 0
+        if fmt == "mp3" and raw_audio:
+            out_audio, out_media, _ = encode_wav_to_mp3(raw_audio, bitrate_kbps=bitrate_kbps)
+            encode_ms = int(round((time.monotonic() - t1) * 1000))
+        return (
+            out_audio,
+            out_media,
+            {
+                "raw_bytes": raw_bytes,
+                "out_bytes": len(out_audio),
+                "upstream_ms": int(round((t1 - t0) * 1000)),
+                "encode_ms": encode_ms,
+            },
+        )
+
+    def _tts_audio_response(audio: bytes, media_type: str, *, cache_status: str) -> Response:
+        actual_fmt = "mp3" if media_type == "audio/mpeg" else "wav"
+        return Response(
+            audio,
+            media_type=media_type,
+            headers={
+                "Cache-Control": "private, max-age=86400",
+                "X-Kids-Tts-Cache": cache_status,
+                "X-Kids-Tts-Format": actual_fmt,
+                "X-Kids-Tts-Bytes": str(len(audio)),
+            },
+        )
+
+    def _tts_error_response(kind: str, detail_val: Any) -> JSONResponse:
+        if kind == "http_err":
+            status = int(detail_val or 502)
+            if status == 403:
+                return JSONResponse(
+                    status_code=503,
+                    content={"ok": False, "code": "tts_forbidden", "detail": "站点未获批平台语音合成权限（voice:tts）"},
+                    headers={"Cache-Control": "no-store"},
+                )
+            if status == 429:
+                return JSONResponse(
+                    status_code=429,
+                    content={"ok": False, "code": "tts_rate_limited", "detail": "语音合成请求过于频繁，请稍后再试"},
+                    headers={"Cache-Control": "no-store"},
+                )
+            return JSONResponse(
+                status_code=502,
+                content={"ok": False, "code": "tts_upstream_error", "detail": f"平台语音合成暂不可用（HTTP {status}）"},
+                headers={"Cache-Control": "no-store"},
+            )
+        if kind == "empty":
+            return JSONResponse(
+                status_code=502,
+                content={"ok": False, "code": "tts_empty_audio", "detail": "平台语音合成返回空音频"},
+                headers={"Cache-Control": "no-store"},
+            )
+        return JSONResponse(
+            status_code=502,
+            content={"ok": False, "code": "tts_network_error", "detail": "平台语音合成连接失败或超时"},
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.post("/api/tts", tags=["voice-call"])
     async def synthesize_tts(body: TtsRequest, request: Request, owner: Owner):
@@ -4320,64 +4404,93 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 headers={"Cache-Control": "no-store"},
             )
 
+        bitrate_kbps = max(16, min(128, int(settings.tts_mp3_bitrate_kbps)))
         cache_key = (clean_text, lang_norm.lower(), fmt)
         cached = _tts_cache_get(cache_key)
         if cached is not None:
-            return Response(
-                cached[0],
-                media_type=cached[1],
-                headers={"Cache-Control": "no-store", "X-Kids-Tts-Cache": "hit"},
-            )
-
-        try:
-            audio, media_type = await asyncio.to_thread(
-                _fetch_platform_tts,
-                base_url,
-                platform_token,
-                clean_text,
+            log.info(
+                "tts.ok cache=hit fmt=%s text_len=%d out_bytes=%d",
                 fmt,
-                max(1.0, float(settings.tts_timeout_sec)),
+                len(clean_text),
+                len(cached[0]),
             )
-        except urllib.error.HTTPError as exc:
-            status = int(getattr(exc, "code", 502) or 502)
-            log.warning("tts.upstream_http_error status=%s text_len=%d", status, len(clean_text))
-            if status == 403:
-                return JSONResponse(
-                    status_code=503,
-                    content={"ok": False, "code": "tts_forbidden", "detail": "站点未获批平台语音合成权限（voice:tts）"},
-                    headers={"Cache-Control": "no-store"},
-                )
-            if status == 429:
-                return JSONResponse(
-                    status_code=429,
-                    content={"ok": False, "code": "tts_rate_limited", "detail": "语音合成请求过于频繁，请稍后再试"},
-                    headers={"Cache-Control": "no-store"},
-                )
-            return JSONResponse(
-                status_code=502,
-                content={"ok": False, "code": "tts_upstream_error", "detail": f"平台语音合成暂不可用（HTTP {status}）"},
-                headers={"Cache-Control": "no-store"},
-            )
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-            log.warning("tts.upstream_network_error err=%s text_len=%d", type(exc).__name__, len(clean_text))
-            return JSONResponse(
-                status_code=502,
-                content={"ok": False, "code": "tts_network_error", "detail": "平台语音合成连接失败或超时"},
-                headers={"Cache-Control": "no-store"},
-            )
+            return _tts_audio_response(cached[0], cached[1], cache_status="hit")
 
-        if not audio:
-            return JSONResponse(
-                status_code=502,
-                content={"ok": False, "code": "tts_empty_audio", "detail": "平台语音合成返回空音频"},
-                headers={"Cache-Control": "no-store"},
+        disk_cached = await asyncio.to_thread(tts_disk_cache.get, cache_key, bitrate_kbps=bitrate_kbps)
+        if disk_cached is not None:
+            _tts_cache_put(cache_key, disk_cached[0], disk_cached[1])
+            log.info(
+                "tts.ok cache=disk_hit fmt=%s text_len=%d out_bytes=%d",
+                fmt,
+                len(clean_text),
+                len(disk_cached[0]),
             )
-        _tts_cache_put(cache_key, audio, media_type)
-        return Response(
-            audio,
-            media_type=media_type,
-            headers={"Cache-Control": "no-store", "X-Kids-Tts-Cache": "miss"},
-        )
+            return _tts_audio_response(disk_cached[0], disk_cached[1], cache_status="disk_hit")
+
+        # 单飞行合并：同一令牌 + 同一 (文本, 语言, 格式) 并发请求只打 1 次上游，避免重复合成
+        token_fp = hashlib.sha256(platform_token.encode("utf-8")).hexdigest()[:16]
+        inflight_key = (cache_key, token_fp)
+        existing_fut = tts_inflight.get(inflight_key)
+        if existing_fut is not None:
+            outcome = await asyncio.shield(existing_fut)
+            if outcome[0] == "ok":
+                return _tts_audio_response(outcome[1], outcome[2], cache_status="coalesced")
+            return _tts_error_response(outcome[0], outcome[1])
+
+        loop = asyncio.get_running_loop()
+        fut: asyncio.Future = loop.create_future()
+        tts_inflight[inflight_key] = fut
+        try:
+            try:
+                audio, media_type, stats = await asyncio.to_thread(
+                    _synthesize_and_encode_tts,
+                    base_url,
+                    platform_token,
+                    clean_text,
+                    fmt,
+                    max(1.0, float(settings.tts_timeout_sec)),
+                    bitrate_kbps,
+                )
+            except urllib.error.HTTPError as exc:
+                status = int(getattr(exc, "code", 502) or 502)
+                log.warning("tts.upstream_http_error status=%s fmt=%s text_len=%d", status, fmt, len(clean_text))
+                outcome = ("http_err", status)
+                if not fut.done():
+                    fut.set_result(outcome)
+                return _tts_error_response("http_err", status)
+            except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+                log.warning("tts.upstream_network_error err=%s fmt=%s text_len=%d", type(exc).__name__, fmt, len(clean_text))
+                outcome = ("net_err", type(exc).__name__)
+                if not fut.done():
+                    fut.set_result(outcome)
+                return _tts_error_response("net_err", type(exc).__name__)
+
+            if not audio:
+                outcome = ("empty", None)
+                if not fut.done():
+                    fut.set_result(outcome)
+                return _tts_error_response("empty", None)
+
+            _tts_cache_put(cache_key, audio, media_type)
+            await asyncio.to_thread(tts_disk_cache.put, cache_key, audio, media_type, bitrate_kbps=bitrate_kbps)
+            log.info(
+                "tts.ok cache=miss fmt=%s out_media=%s text_len=%d raw_bytes=%d out_bytes=%d upstream_ms=%d encode_ms=%d",
+                fmt,
+                media_type,
+                len(clean_text),
+                stats["raw_bytes"],
+                stats["out_bytes"],
+                stats["upstream_ms"],
+                stats["encode_ms"],
+            )
+            if not fut.done():
+                fut.set_result(("ok", audio, media_type))
+            return _tts_audio_response(audio, media_type, cache_status="miss")
+        finally:
+            if tts_inflight.get(inflight_key) is fut:
+                tts_inflight.pop(inflight_key, None)
+            if not fut.done():
+                fut.set_result(("net_err", "cancelled"))
 
     @app.get("/api/voice-call/config", tags=["voice-call"])
     def voice_call_config():
@@ -4394,6 +4507,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 "tts": "/api/tts",
             },
             "platform_tts_configured": _platform_tts_configured(),
+            "tts_formats": ["mp3", "wav"] if mp3_encoder_available() else ["wav"],
             "platform_prereq_goal": 699,
         }
 

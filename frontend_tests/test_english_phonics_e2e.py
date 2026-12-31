@@ -323,11 +323,12 @@ def test_english_phonics_mobile_viewport_and_voice_anti_echo_and_security(server
         assert not vr_cvc.get("active"), f"cvc_train 不应抢占 speak_quest 路由: {vr_cvc}"
         assert page_v.evaluate("window.__sdk722.uplinkPaused") is False
 
+        # 目标 #1094：通话期间用户主动点击「再听一遍/听示范」按钮必须立刻本地直放给人听，不静默截留
         fwd_before = get_state(page_v).get("forwardedSpeechCount", 0)
         page_v.evaluate("() => { window.__ttsAudit722.speaks.length = 0; }")
         fr_cvc.locator('[data-testid="btn-replay-guide"]').click()
-        page_v.wait_for_function(f"() => (window.__kidsIsland.getState().forwardedSpeechCount || 0) > {fwd_before}", timeout=4000)
-        assert page_v.evaluate("window.__ttsAudit722.speaks.length") == 0, "通话期间应走方案 A 转交波波，页面 0 本地直放"
+        page_v.wait_for_function("() => window.__ttsAudit722.speaks.length >= 1", timeout=4000)
+        assert get_state(page_v).get("forwardedSpeechCount", 0) == fwd_before, "用户主动点击听示范不应转发 AI 代念"
         page_v.wait_for_function("() => !window.__sdk722.uplinkPaused", timeout=6000)
 
         # 进入 Sight Words（allow_voice=true）自动挂接 #722 单通道语音分流并暂停 AI 上行

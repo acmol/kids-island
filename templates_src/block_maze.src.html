@@ -2100,9 +2100,8 @@
     selectedBlk = null;
     if (isCompoundType(t)) { active = b; activeSlot = defaultSlotName(t); }
     var blkVoice = { f: "前进", l: "左转", r: "右转", rep: "重复", "if": "如果", ifelse: "如果否则", pen_down: "落笔", pen_up: "抬笔" }[t];
-    if (blkVoice) Kit.speak(blkVoice, "zh-CN", { userInitiated: true });
+    if (blkVoice) Kit.speak(blkVoice, "zh-CN");
     Kit.sfx.pop(); clearMarks(); render();
-    if (NAME[t]) Kit.speak(NAME[t], "zh-CN");
   }
 
   /* ---------- Level 1B 画面应用与单步/全速执行 ---------- */

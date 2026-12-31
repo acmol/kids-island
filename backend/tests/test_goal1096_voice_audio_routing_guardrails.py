@@ -48,86 +48,67 @@ def _copy_va_repo(tmp_path: Path) -> Path:
 
 
 def _apply_compliant_1094_patch(clone: Path) -> None:
-    """在隔离副本中模拟合入 #1094 + #1096-followup 的合规代码态，用于验证清债后 --strict-no-debt 全绿及后续反向变异击杀。"""
-    # 1) frontend/app.js: handleUserDemoSpeak 放行 userInitiated 与 pinyin_phonetic 本地播放
-    app_p = clone / "frontend/app.js"
-    app_raw = app_p.read_text("utf-8")
-    old_block = "  if (isVoiceCallSuppressing()) {\n    const entry = { text, lang, blindActive, isAuto, essentialPrompt, userInitiated,"
-    new_block = (
-        "  const isPinyinLesson = !!(state.currentLesson && (state.currentLesson.template === 'pinyin_magic' || String(state.currentLesson.id || '').startsWith('pinyin-')));\n"
-        "  const forceLocal = !!(userInitiated || isPinyinLesson || (data && (data.forceLocal || data.audioUrl)));\n"
-        "  if (isVoiceCallSuppressing() && !forceLocal) {\n"
-        "    const entry = { text, lang, blindActive, isAuto, essentialPrompt, userInitiated,"
-    )
-    assert old_block in app_raw
-    app_p.write_text(app_raw.replace(old_block, new_block, 1), "utf-8")
-
-    # 2) frontend/js/action-sync.js: 禁止 forwardTemplateSpeechToAgent 转发 userInitiated / pinyin，并收窄 HELP_HINT_BTN_RE
-    sync_p = clone / "frontend/js/action-sync.js"
-    sync_raw = sync_p.read_text("utf-8")
-    sync_raw = sync_raw.replace(
-        "const HELP_HINT_BTN_RE = /^(?:听提示|帮帮我|求提示)$|btn-guide-hear|btn-.*hear/i;",
-        "const HELP_HINT_BTN_RE = /^(?:听提示|帮帮我|求提示)$|^btn-guide-hear$/i;",
-    )
-    sync_raw = sync_raw.replace(
-        "  if (!clean) return false;",
-        "  if (!clean) return false;\n  if (userInitiated) return false;",
-        1,
-    )
-    sync_p.write_text(sync_raw, "utf-8")
-
-    # 3) templates_src/pinyin_magic.src.html: 标注专用拼音音频通道
-    py_tpl = clone / "templates_src/pinyin_magic.src.html"
-    py_tpl.write_text(py_tpl.read_text("utf-8") + "\n<!-- channel: pinyin_phonetic; audioUrl: /media/pinyin/ -->\n", "utf-8")
-
-    # 4) courses/pinyin/course-pack.json: 为全部含 speak 对象补齐专用音频资产 audio_url
-    pack_p = clone / "courses/pinyin/course-pack.json"
-    pack = json.loads(pack_p.read_text("utf-8"))
-
-    def _attach_assets(obj):
-        if isinstance(obj, dict):
-            if isinstance(obj.get("speak"), str) and obj["speak"].strip():
-                obj["audio_url"] = "/media/pinyin/standard.wav"
-            for v in obj.values():
-                _attach_assets(v)
-        elif isinstance(obj, list):
-            for it in obj:
-                _attach_assets(it)
-
-    _attach_assets(pack)
-    pack_p.write_text(json.dumps(pack, ensure_ascii=False, indent=2), "utf-8")
-
-    # 5) 补齐 VA5 2 条存量模板债务（ai_roleplay_world + story_theater）
-    rp = clone / "templates_src/ai_roleplay_world.src.html"
-    rp.write_text(rp.read_text("utf-8") + "\n<script>/* Kit.setReadAloud(function(){}); */</script>\n", "utf-8")
-    st = clone / "templates_src/story_theater.src.html"
-    st_raw = st.read_text("utf-8")
-    st_raw = st_raw.replace("Kit.speak(k.say);", 'Kit.speak(k.say, "zh-CN", { userInitiated: true });')
-    st_raw = st_raw.replace("Kit.speak(t);", 'Kit.speak(t, "zh-CN", { userInitiated: true });')
-    st.write_text(st_raw, "utf-8")
+    """确认隔离副本已处于 #1094 合规态（--strict-no-debt 严格 0 债务），供后续反向变异击杀使用。"""
+    rep = va_guard.evaluate_findings(va_guard.run_all_checks(clone), strict_no_debt=True)
+    assert rep["ok"] and rep["blocking_count"] == 0, rep["blocking"]
 
 
 # ---------- 1. 默认棘轮模式与严格模式（先红后绿） ----------
 
 
 def test_va_guardrails_pass_in_ratchet_mode():
-    """九期守卫默认棘轮模式 0 阻断、0 退役残账，VA1 与 VA6 严格 0 债务。"""
+    """九期守卫默认棘轮与严格零债务模式均 0 阻断、0 残账，VA1~VA6 全部 0 债务。"""
     findings = va_guard.run_all_checks(REPO_ROOT)
     rep = va_guard.evaluate_findings(findings, baseline_path=va_guard.DEFAULT_BASELINE, strict_no_debt=False)
     assert rep["ok"], f"VA1~VA6 存在阻断违规:\n{json.dumps(rep['blocking'], ensure_ascii=False, indent=2)}"
     assert rep["blocking_count"] == 0
+    assert rep["tracked_debt_count"] == 0
     assert rep["retired_debt_count"] == 0
     assert rep["by_rule"]["VA1_DECLARATIVE_AUDIO_ROUTING_CONTRACT"] == {"blocking": 0, "tracked_debt": 0}
     assert rep["by_rule"]["VA6_SELF_INTEGRITY_CI_AND_DOCS"] == {"blocking": 0, "tracked_debt": 0}
     assert va_guard.main(["--root", str(REPO_ROOT)]) == 0
+    assert va_guard.main(["--root", str(REPO_ROOT), "--strict-no-debt"]) == 0
 
 
 def test_va_guardrails_strict_mode_red_before_fix_and_green_after_fix(tmp_path: Path):
-    """先红后绿：当前 master 在 --strict-no-debt 下真实红灯暴露全部 #1094 缺陷；合入合规修复后全绿 0 债务。"""
-    # 先红：当前 master 必须精准捕获 #1094 的全部关键违例
-    strict_before = va_guard.evaluate_findings(va_guard.run_all_checks(REPO_ROOT), strict_no_debt=True)
+    """先红后绿：当前已完成 #1094 清债严格模式 0 债务绿灯；在副本还原 #1094 修复前缺陷必精确红灯拦截。"""
+    # 当前仓库已合规：--strict-no-debt 必须 0 阻断通过
+    strict_now = va_guard.evaluate_findings(va_guard.run_all_checks(REPO_ROOT), strict_no_debt=True)
+    assert strict_now["ok"] and strict_now["blocking_count"] == 0
+    assert va_guard.main(["--root", str(REPO_ROOT), "--strict-no-debt"]) == 0
+
+    # 反向还原修复前缺陷副本：严格模式必红并精准命中 VA2/VA3 全部核心规则
+    clone = _copy_va_repo(tmp_path)
+    app_p = clone / "frontend/app.js"
+    app_p.write_text(
+        app_p.read_text("utf-8")
+        .replace("if (inCall && !userInitiated && !localDirect) {", "if (isVoiceCallSuppressing()) {")
+        .replace("const audioUrl = typeof (data && data.audioUrl) === \"string\" ? data.audioUrl.trim().slice(0, 240) : \"\";", "")
+        .replace("audio_url: audioUrl || null", ""),
+        "utf-8",
+    )
+    sync_p = clone / "frontend/js/action-sync.js"
+    sync_p.write_text(
+        sync_p.read_text("utf-8")
+        .replace("if (userInitiated) return false;", "")
+        .replace("btn-(?:guide|learn-guide|world|blocks|fl)-hear", "btn-.*hear")
+        .replace('const isPinyinLesson = !!(state.currentLesson && state.currentLesson.template === "pinyin_magic");', "")
+        .replace("const isHelp = !isPinyinLesson && (HELP_HINT_BTN_RE.test(target) || HELP_HINT_BTN_RE.test(tid));", "const isHelp = HELP_HINT_BTN_RE.test(target) || HELP_HINT_BTN_RE.test(tid);"),
+        "utf-8",
+    )
+    py_tpl = clone / "templates_src/pinyin_magic.src.html"
+    py_tpl.write_text(
+        py_tpl.read_text("utf-8").replace('localDirect: true, forceLocal: true, channel: "pinyin_phonetic"', "localDirect: true"),
+        "utf-8",
+    )
+    pack_p = clone / "courses/pinyin/course-pack.json"
+    pack = json.loads(pack_p.read_text("utf-8"))
+    pack["weeks"][0]["lessons"][0]["args"]["cards"][0]["speak"] = "a，张大嘴巴 a a a，阿姨的 ā"
+    pack_p.write_text(json.dumps(pack, ensure_ascii=False, indent=2), "utf-8")
+
+    strict_before = va_guard.evaluate_findings(va_guard.run_all_checks(clone), strict_no_debt=True)
     assert not strict_before["ok"]
-    assert va_guard.main(["--root", str(REPO_ROOT), "--strict-no-debt"]) == 1
+    assert va_guard.main(["--root", str(clone), "--strict-no-debt"]) == 1
     found_ids = {f["debt_id"] for f in strict_before["blocking"]}
     assert "VA2:handleUserDemoSpeak_suppresses_userInitiated_in_voice_call" in found_ids
     assert "VA2:forwardTemplateSpeechToAgent_routes_userInitiated_to_ai" in found_ids
@@ -135,14 +116,6 @@ def test_va_guardrails_strict_mode_red_before_fix_and_green_after_fix(tmp_path: 
     assert "VA3:routing_missing_pinyin_phonetic_isolation" in found_ids
     assert "VA3:pinyin_magic_missing_phonetic_audio_channel" in found_ids
     assert "VA3:pinyin_bare_latin_speak_without_asset:pinyin-s1-aoe" in found_ids
-
-    # 后绿：在独立隔离副本应用合规修复后，--strict-no-debt 必须 0 阻断通过
-    clone = _copy_va_repo(tmp_path)
-    _apply_compliant_1094_patch(clone)
-    strict_after = va_guard.evaluate_findings(va_guard.run_all_checks(clone), strict_no_debt=True)
-    assert strict_after["ok"], f"合规修复态仍有阻断:\n{json.dumps(strict_after['blocking'], ensure_ascii=False, indent=2)}"
-    assert strict_after["blocking_count"] == 0
-    assert va_guard.main(["--root", str(clone), "--strict-no-debt"]) == 0
 
 
 # ---------- 2. Task #3194 真实线上事件序列先红后绿回放 ----------
@@ -298,7 +271,7 @@ def test_mutation_03_va2_reintroduce_unconditional_voice_mute_is_killed(tmp_path
 
     app_p = clone / "frontend/app.js"
     app_p.write_text(
-        app_p.read_text("utf-8").replace("if (isVoiceCallSuppressing() && !forceLocal) {", "if (isVoiceCallSuppressing()) {"),
+        app_p.read_text("utf-8").replace("if (inCall && !userInitiated && !localDirect) {", "if (isVoiceCallSuppressing()) {"),
         "utf-8",
     )
     assert va_guard.main(["--root", str(clone), "--strict-no-debt"]) == 1
@@ -325,8 +298,8 @@ def test_mutation_05_va2_help_hint_regex_recaptures_btn_hear_is_killed(tmp_path:
     sync_p = clone / "frontend/js/action-sync.js"
     sync_p.write_text(
         sync_p.read_text("utf-8").replace(
-            "const HELP_HINT_BTN_RE = /^(?:听提示|帮帮我|求提示)$|^btn-guide-hear$/i;",
-            "const HELP_HINT_BTN_RE = /^(?:听提示|帮帮我|求提示)$|btn-.*hear/i;",
+            "btn-(?:guide|learn-guide|world|blocks|fl)-hear",
+            "btn-.*hear",
         ),
         "utf-8",
     )
@@ -361,7 +334,7 @@ def test_mutation_07_va3_remove_pinyin_phonetic_channel_marker_is_killed(tmp_pat
     _apply_compliant_1094_patch(clone)
     py_tpl = clone / "templates_src/pinyin_magic.src.html"
     py_tpl.write_text(
-        py_tpl.read_text("utf-8").replace("<!-- channel: pinyin_phonetic; audioUrl: /media/pinyin/ -->", ""),
+        py_tpl.read_text("utf-8").replace('localDirect: true, forceLocal: true, channel: "pinyin_phonetic"', "localDirect: true"),
         "utf-8",
     )
     assert va_guard.main(["--root", str(clone), "--strict-no-debt"]) == 1

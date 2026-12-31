@@ -441,6 +441,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   Kit._lastSpoken = null;
   Kit._readAloudFn = null;
   Kit._blindActive = false;
+  Kit._actUserInitiatedDepth = 0;
   Kit.voiceOn = true;
   Kit.voiceCallMuted = !!window.__kidsVoiceCallMuted;
   Kit.SPEAKER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
@@ -527,9 +528,11 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (!text) return;
     if (lang && typeof lang === "object") { opts = lang; lang = undefined; }
     opts = opts || {};
-    var userInitiated = !!opts.userInitiated;
+    var userInitiated = !!opts.userInitiated || Kit._actUserInitiatedDepth > 0;
     var essentialPrompt = !!opts.essentialPrompt;
+    var localDirect = !!opts.localDirect;
     var keepSubtitle = !!opts.keepSubtitle;
+    var audioUrl = Kit.str(opts.audioUrl || opts.audio_url, "", 240);
     var spoken = opts.raw ? String(text).trim() : Kit.cleanSpeechText(text);
     if (!spoken) return;
     window.__kitSpeech.push(spoken);
@@ -538,17 +541,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       lang: lang || "zh-CN",
       keepSubtitle: keepSubtitle,
       essentialPrompt: essentialPrompt,
+      localDirect: localDirect,
       userInitiated: userInitiated,
       ts: Date.now()
     };
     var bobo = document.querySelector(".bobo");
     if (bobo) { bobo.classList.add("talk"); setTimeout(function () { bobo.classList.remove("talk"); }, Math.min(2600, 500 + spoken.length * 140)); }
     if (!userInitiated && !Kit.voiceOn) return;
-    // 目标 #821：托管于父窗口时，所有非 AI 播报（进关导语、自动读题、点小喇叭、盲听出题）统一委托给顶层父窗口 AudioArbiter 仲裁：
-    // 1) 同一时刻至多 1 个人声源发声（用户开口 > AI 说话 > 本地播报），彻底消除 iframe 与父窗口/AI 双声打架；
-    // 2) 绕开 Chrome/Safari/iOS 沙箱 opaque-origin iframe 中 speechSynthesis 静默失效的问题；
-    // 3) 统一同步 localSpeech 给 AI 助手波波，并联动上行麦防回声与看门狗自愈；
-    // 4) 盲听题透传 keepSubtitle=true，严守 #702 双层零泄题红线。
+    // 目标 #821/#1094：托管于父窗口时，所有非 AI 播报统一委托给顶层父窗口 AudioArbiter 仲裁（用户主动点播与拼音标准发音由父窗口本地直放）
     if (isHostedFrame()) {
       Kit.emit("stage.demo_speak", {
         text: spoken,
@@ -556,8 +556,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         lang: lang || "zh-CN",
         userInitiated: userInitiated,
         essentialPrompt: essentialPrompt,
+        localDirect: localDirect,
+        audioUrl: audioUrl,
         keepSubtitle: keepSubtitle,
-        auto: !(userInitiated || essentialPrompt)
+        auto: !(userInitiated || essentialPrompt || localDirect)
       });
       return;
     }
@@ -1953,14 +1955,21 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         var reqId = typeof data._request_id === "string" ? data._request_id : "";
         var beforeSpeech = window.__kitSpeech.length;
         var actErr = null;
+        var isUserReadAct = actName === "read_aloud" && !!data.userInitiated;
+        if (isUserReadAct) Kit._actUserInitiatedDepth += 1;
         try {
           if (typeof impl.act === "function") impl.act(actName, data);
+          if (actName === "read_aloud" && window.__kitSpeech.length === beforeSpeech) {
+            fallbackReadAloud(!!data.userInitiated);
+          }
         } catch (e) {
           actErr = String((e && e.message) || e);
           console.warn("[kit] act failed", actName, actErr);
-        }
-        if (actName === "read_aloud" && window.__kitSpeech.length === beforeSpeech) {
-          fallbackReadAloud(!!data.userInitiated);
+          if (actName === "read_aloud" && window.__kitSpeech.length === beforeSpeech) {
+            try { fallbackReadAloud(!!data.userInitiated); } catch (e2) { /* ignore */ }
+          }
+        } finally {
+          if (isUserReadAct) Kit._actUserInitiatedDepth = Math.max(0, Kit._actUserInitiatedDepth - 1);
         }
         if (reqId) {
           var spoke = window.__kitSpeech.length > beforeSpeech;
@@ -2021,6 +2030,71 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   var TONE_NAMES = { 0: "轻声", 1: "一声平", 2: "二声扬", 3: "三声拐弯", 4: "四声降" };
   var TONE_MARKS = { 0: "·", 1: "ˉ", 2: "ˊ", 3: "ˇ", 4: "ˋ" };
   var JQXY = { j: 1, q: 1, x: 1, y: 1 };
+  /* 目标 #1094：《汉语拼音方案》标准普通话呼读音汉字映射（杜绝裸拉丁字母送 TTS 读成英文 A/O/E/B/P） */
+  var PY_SPEECH_MAP = {
+    a: "啊", o: "喔", e: "婀", i: "衣", u: "乌", "ü": "迂",
+    "ā": "啊", "á": "阿", "ǎ": "啊", "à": "啊",
+    "ō": "喔", "ó": "哦", "ǒ": "喔", "ò": "哦",
+    "ē": "婀", "é": "鹅", "ě": "鹅", "è": "饿",
+    "ī": "衣", "í": "姨", "ǐ": "椅", "ì": "意",
+    "ū": "乌", "ú": "吴", "ǔ": "五", "ù": "雾",
+    "ǖ": "迂", "ǘ": "鱼", "ǚ": "雨", "ǜ": "玉",
+    b: "玻", p: "坡", m: "摸", f: "佛",
+    d: "德", t: "特", n: "讷", l: "勒",
+    g: "哥", k: "科", h: "喝",
+    j: "鸡", q: "七", x: "西",
+    zh: "知", ch: "吃", sh: "诗", r: "日",
+    z: "资", c: "雌", s: "思",
+    y: "衣", w: "乌",
+    ai: "哀", ei: "诶", ui: "威", ao: "熬", ou: "欧", iu: "优", ie: "耶", "üe": "约", er: "儿",
+    an: "安", en: "恩", "in": "因", un: "温", "ün": "晕",
+    ang: "昂", eng: "微风的风", ing: "英", ong: "翁",
+    zhi: "知", chi: "吃", shi: "狮", ri: "日",
+    zi: "资", ci: "雌", si: "丝",
+    yi: "衣", wu: "乌", yu: "迂",
+    ye: "耶", yue: "约", yuan: "冤", yin: "音", yun: "晕", ying: "鹰",
+    ma: "吗", "mā": "妈", "bà": "爸", "tù": "兔", "hǔ": "虎",
+    "hǎo": "好", "liú": "流", "guā": "瓜", "huā": "花", "jiā": "家", "duō": "多",
+    "jū": "居", "qù": "去", "xuě": "雪", "yú": "鱼", "nǚ": "女", "lǜ": "绿",
+    "bái": "白", "bēi": "杯", "wéi": "围", "ǎo": "袄", "ōu": "鸥", "yōu": "优",
+    "yè": "叶", "yuè": "月", "ěr": "耳", "shān": "山", "sēn": "森", "yīn": "音",
+    "chūn": "春", "yún": "云", "yáng": "阳", "fēng": "风", "xīng": "星", "hóng": "红",
+    "lán": "蓝", "lín": "林", "dēng": "灯", "mén": "门", "yīng": "鹰",
+    "zhī": "知", "chī": "吃", "shī": "狮", "rì": "日", "zì": "字", "cì": "刺", "sī": "丝",
+    "yī": "衣", "wū": "乌", "yuán": "圆", "xī": "西", "xiǎo": "小", liang: "亮",
+    "wǒ": "我", "ài": "爱", "dú": "读", "shū": "书", ng: "后鼻音"
+  };
+
+  function toMandarinPinyinSpeech(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return "";
+    s = s.replace(/(^|[^A-Za-z])-ng\b/gi, "$1后鼻音").replace(/(^|[^A-Za-z])-n\b/gi, "$1前鼻音");
+    s = s.replace(/([A-Za-züāáǎàōóǒòēéěèīíǐìūúǔùǖǘǚǜ]+)(?:-([A-Za-züāáǎàōóǒòēéěèīíǐìūúǔùǖǘǚǜ]+))+/g, function (m) {
+      return m.split("-").filter(Boolean).map(function (p) {
+        var low = p.toLowerCase();
+        return PY_SPEECH_MAP[low] || PY_SPEECH_MAP[stripTone(low)] || p;
+      }).join("、");
+    });
+    s = s.replace(/[A-Za-züāáǎàōóǒòēéěèīíǐìūúǔùǖǘǚǜ]+/g, function (tok) {
+      var low = tok.toLowerCase();
+      if (PY_SPEECH_MAP[low]) return PY_SPEECH_MAP[low];
+      var plain = stripTone(low);
+      if (PY_SPEECH_MAP[plain]) return PY_SPEECH_MAP[plain];
+      var out = "";
+      for (var i = 0; i < plain.length; i++) out += PY_SPEECH_MAP[plain[i]] || "";
+      return out;
+    });
+    s = s.replace(/([的了大和小成读])\s+([\u4e00-\u9fff])/g, "$1$2");
+    s = s.replace(/([\u4e00-\u9fff])\s+(?=[就也和不能])/g, "$1");
+    s = s.replace(/([\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])/g, "$1、");
+    return s.replace(/\s+/g, " ").trim();
+  }
+
+  function speakPinyin(raw, opts) {
+    var txt = toMandarinPinyinSpeech(raw);
+    if (!txt) return;
+    Kit.speak(txt, "zh-CN", Object.assign({ localDirect: true, forceLocal: true, channel: "pinyin_phonetic" }, opts || {}));
+  }
 
   function stripTone(s) {
     var out = "";
@@ -2164,7 +2238,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
     function speakCard(userInitiated) {
       Kit.sfx.pop();
-      Kit.speak(c.speak, "zh-CN", { userInitiated: !!userInitiated, essentialPrompt: !userInitiated });
+      speakPinyin(c.speak, { userInitiated: !!userInitiated, essentialPrompt: !userInitiated });
     }
     board.appendChild(makeGuide("学一学", "点大拼音卡听标准读音和口诀，看完就能闯关！", function () { speakCard(true); }));
 
@@ -2222,7 +2296,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     main.appendChild(board);
 
     Kit.say(c.chant + "！点大卡片再听一遍吧。", { text: c.chant });
-    Kit.speak(c.speak, "zh-CN", { essentialPrompt: true });
+    Kit.setReadAloud(function (o) { speakCard(!!(o && o.userInitiated !== false)); });
+    speakPinyin(c.speak, { essentialPrompt: true });
     Kit.reportState({ template: "pinyin_magic", mode: "card_learn", phase: "learn", card_index: cardIdx, symbol: c.symbol, seen: seenCount, total: cards.length });
   }
 
@@ -2251,7 +2326,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
     function speakTarget(userInitiated) {
       Kit.sfx.tap();
-      Kit.speak("请找出拼音：" + target.speak, "zh-CN", { userInitiated: !!userInitiated, essentialPrompt: !userInitiated, keepSubtitle: true });
+      speakPinyin("请找出拼音：" + target.speak, { userInitiated: !!userInitiated, essentialPrompt: !userInitiated, keepSubtitle: true });
     }
     board.appendChild(makeGuide("听音找一找", "竖起小耳朵听波波念，点出对应的拼音卡片！", function () { speakTarget(true); }));
 
@@ -2289,7 +2364,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           btn.classList.add("bad");
           Kit.sfx.soft();
           Kit.flash("再仔细听听口诀试试～", true);
-          Kit.say("提示：" + target.chant, { text: "提示：" + target.chant, speak: true, keepSubtitle: true });
+          Kit.say("提示：" + target.chant, { text: "提示：" + target.chant });
+          speakPinyin("提示：" + target.chant, { keepSubtitle: true });
         }
       });
       optRow.appendChild(btn);
@@ -2298,8 +2374,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     main.appendChild(board);
 
     Kit.say(SAFE_BLIND_SUB, { text: SAFE_BLIND_SUB });
-    Kit.setReadAloud(function () { speakTarget(true); });
-    Kit.speak("请找出拼音：" + target.speak, "zh-CN", { essentialPrompt: true, keepSubtitle: true });
+    Kit.setReadAloud(function (o) { speakTarget(!!(o && o.userInitiated !== false)); });
+    speakPinyin("请找出拼音：" + target.speak, { essentialPrompt: true, keepSubtitle: true });
     Kit.reportState({ template: "pinyin_magic", mode: "card_learn", phase: "quiz", round_index: quizIdx, target: target.symbol });
   }
 
@@ -2350,7 +2426,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
     function speakRound(userInitiated) {
       Kit.sfx.tap();
-      Kit.speak(r.speak || r.prompt, "zh-CN", { userInitiated: !!userInitiated, essentialPrompt: !userInitiated });
+      speakPinyin(r.speak || r.prompt, { userInitiated: !!userInitiated, essentialPrompt: !userInitiated });
     }
     board.appendChild(makeGuide(r.kind === "mark_rule" ? "标调口诀" : "声调滑梯", r.prompt, function () { speakRound(true); }));
 
@@ -2443,8 +2519,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
     main.appendChild(board);
     Kit.say(r.prompt, { text: r.prompt });
-    Kit.setReadAloud(function () { speakRound(true); });
-    Kit.speak(r.speak || r.prompt, "zh-CN", { essentialPrompt: true });
+    Kit.setReadAloud(function (o) { speakRound(!!(o && o.userInitiated !== false)); });
+    speakPinyin(r.speak || r.prompt, { essentialPrompt: true });
     Kit.reportState({ template: "pinyin_magic", mode: "tone_slide", round_index: toneIdx, kind: r.kind, syllable: r.syllable, expected: expectedMarked });
   }
 
@@ -2472,7 +2548,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
     function speakTarget(userInitiated) {
       Kit.sfx.tap();
-      Kit.speak(r.speak || r.prompt, "zh-CN", { userInitiated: !!userInitiated, essentialPrompt: !userInitiated });
+      speakPinyin(r.speak || r.prompt, { userInitiated: !!userInitiated, essentialPrompt: !userInitiated });
     }
     board.appendChild(makeGuide("拼读工厂", r.prompt + "（目标词：" + r.word + "）", function () { speakTarget(true); }));
 
@@ -2556,7 +2632,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
               ? ("魔法成功！" + targetRes.marked + "（" + r.word + "），小 ü 摘掉帽子啦！")
               : ("拼对啦！" + targetRes.marked + "（" + r.word + "）！");
             Kit.flash(msg);
-            Kit.speak(r.speak || msg, "zh-CN", { essentialPrompt: true });
+            speakPinyin(r.speak || msg, { essentialPrompt: true });
             Kit.later(function () {
               blendIdx += 1;
               if (blendIdx >= rounds.length) finishLesson("拼读工厂全部音节组装完成，太厉害啦！", rounds.length);
@@ -2640,7 +2716,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     main.appendChild(board);
 
     Kit.say("按顺序选出声母、" + (needMed ? "介母、" : "") + "韵母和声调，拼出「" + r.word + "」！", { text: "拼出「" + r.word + "」的音节吧！" });
-    Kit.speak(r.speak || r.prompt, "zh-CN", { essentialPrompt: true });
+    Kit.setReadAloud(function (o) { speakTarget(!!(o && o.userInitiated !== false)); });
+    speakPinyin(r.speak || r.prompt, { essentialPrompt: true });
     Kit.reportState({ template: "pinyin_magic", mode: "blend_factory", round_index: blendIdx, target: targetRes.marked, dropped_dots: targetRes.dropped });
   }
 
@@ -2663,7 +2740,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
     var p0 = pairs[0];
     board.appendChild(makeGuide("分清双胞胎", p0.tip || "点一点下面的易混拼音，对比它们的样子和声音！", function () {
-      Kit.speak(p0.tip || p0.title, "zh-CN", { userInitiated: true });
+      speakPinyin(p0.tip || p0.title, { userInitiated: true });
     }));
 
     var grid = Kit.h("div", { class: "cf-pairs", testid: "confusable-pair-cards" });
@@ -2676,7 +2753,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         ]);
         card.addEventListener("click", function () {
           Kit.sfx.pop(); Kit.hop(card);
-          Kit.speak(it.speak, "zh-CN", { userInitiated: true });
+          speakPinyin(it.speak, { userInitiated: true });
           Kit.say(it.symbol + "：" + (it.chant || it.word || ""), { text: it.symbol + "：" + (it.chant || it.word || "") });
         });
         grid.appendChild(card);
@@ -2694,8 +2771,9 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     board.appendChild(goBtn);
     main.appendChild(board);
     var cmpTip = p0.tip || "点一点易混音卡片，听听它们的区别吧！";
-    Kit.say(cmpTip, { text: cmpTip, speak: true, essentialPrompt: true });
-    Kit.setReadAloud(function (o) { Kit.speak(cmpTip, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
+    Kit.say(cmpTip, { text: cmpTip });
+    speakPinyin(cmpTip, { essentialPrompt: true });
+    Kit.setReadAloud(function (o) { speakPinyin(cmpTip, Object.assign({ userInitiated: true }, o || {})); });
     Kit.reportState({ template: "pinyin_magic", mode: "confusable_lab", phase: "compare", allow_voice: !!cfg.allowVoice });
   }
 
@@ -2732,7 +2810,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
     function speakChallenge(userInitiated) {
       Kit.sfx.tap();
-      Kit.speak(q.speak, "zh-CN", { userInitiated: !!userInitiated, essentialPrompt: !userInitiated });
+      speakPinyin(q.speak, { userInitiated: !!userInitiated, essentialPrompt: !userInitiated });
     }
     board.appendChild(makeGuide("辨一辨", q.prompt, function () { speakChallenge(true); }));
 
@@ -2773,8 +2851,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     main.appendChild(board);
 
     Kit.say(q.prompt, { text: q.prompt });
-    Kit.setReadAloud(function () { speakChallenge(true); });
-    Kit.speak(q.speak, "zh-CN", { essentialPrompt: true, keepSubtitle: true });
+    Kit.setReadAloud(function (o) { speakChallenge(!!(o && o.userInitiated !== false)); });
+    speakPinyin(q.speak, { essentialPrompt: true, keepSubtitle: true });
     Kit.reportState({
       template: "pinyin_magic",
       mode: "confusable_lab",
@@ -2810,7 +2888,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
     function speakBridge(userInitiated) {
       Kit.sfx.tap();
-      Kit.speak(r.speak || (r.answer + "！"), "zh-CN", { userInitiated: !!userInitiated, essentialPrompt: !userInitiated });
+      speakPinyin(r.speak || (r.answer + "！"), { userInitiated: !!userInitiated, essentialPrompt: !userInitiated });
     }
     board.appendChild(makeGuide("看拼音读词", r.prompt, function () { speakBridge(true); }));
 
@@ -2833,7 +2911,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           btn.classList.add("ok");
           Kit.sfx.ok(); Kit.confetti(24); Kit.bobo("happy", 700);
           Kit.flash("拼读正确！" + r.pinyin + " → " + r.answer);
-          Kit.speak(r.speak || ("真棒！" + r.answer), "zh-CN", { essentialPrompt: true });
+          speakPinyin(r.speak || ("真棒！" + r.answer), { essentialPrompt: true });
           Kit.later(function () {
             wbIdx += 1;
             if (wbIdx >= rounds.length) finishLesson("看拼音识词与短句拼读全部通关，可以自己读绘本啦！", rounds.length);
@@ -2895,9 +2973,9 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
   /* ---------- 初始化与入口 ---------- */
   var DEFAULT_CARDS = [
-    { id: "a", symbol: "a", kind: "single_final", chant: "张大嘴巴 a a a", word: "阿姨", word_pinyin: "ā yí", speak: "a，张大嘴巴 a a a", token: "sun:yellow" },
-    { id: "o", symbol: "o", kind: "single_final", chant: "圆圆嘴巴 o o o", word: "公鸡喔喔", word_pinyin: "ō ō", speak: "o，圆圆嘴巴 o o o", token: "bird:orange" },
-    { id: "e", symbol: "e", kind: "single_final", chant: "扁扁嘴巴 e e e", word: "白鹅", word_pinyin: "bái é", speak: "e，扁扁嘴巴 e e e", token: "duck:white" }
+    { id: "a", symbol: "a", kind: "single_final", chant: "张大嘴巴 a a a", word: "阿姨", word_pinyin: "ā yí", speak: "啊，张大嘴巴，啊、啊、啊，阿姨的啊", token: "sun:yellow" },
+    { id: "o", symbol: "o", kind: "single_final", chant: "圆圆嘴巴 o o o", word: "公鸡喔喔", word_pinyin: "ō ō", speak: "喔，圆圆嘴巴，喔、喔、喔，公鸡喔喔叫", token: "bird:orange" },
+    { id: "e", symbol: "e", kind: "single_final", chant: "扁扁嘴巴 e e e", word: "白鹅", word_pinyin: "bái é", speak: "婀，扁扁嘴巴，婀、婀、婀，白鹅的鹅", token: "duck:white" }
   ];
 
   function normalize(a) {
@@ -2965,18 +3043,20 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       if (action === "voice_answer" && payload && payload.accepted && cfg.mode === "confusable_lab" && cfPhase === "quiz") {
         passConfusableRound("agent_action", Kit.str(payload.spoken, "", 40));
       } else if (action === "read_aloud") {
+        var uInit = !!(payload && payload.userInitiated);
+        var spOpts = { userInitiated: uInit, essentialPrompt: !uInit, localDirect: true };
         if (cfg.mode === "card_learn") {
-          if (phase === "quiz" && quizOrder[quizIdx]) Kit.speak("请找出拼音：" + quizOrder[quizIdx].speak, "zh-CN", { essentialPrompt: true, keepSubtitle: true });
-          else if (cfg.cards[cardIdx]) Kit.speak(cfg.cards[cardIdx].speak, "zh-CN", { essentialPrompt: true });
+          if (phase === "quiz" && quizList[quizIdx]) speakPinyin("请找出拼音：" + quizList[quizIdx].speak, Object.assign({}, spOpts, { keepSubtitle: true }));
+          else if (cfg.cards[cardIdx]) speakPinyin(cfg.cards[cardIdx].speak, spOpts);
         } else if (cfg.mode === "tone_slide" && cfg.toneRounds[toneIdx]) {
-          Kit.speak(cfg.toneRounds[toneIdx].speak || cfg.toneRounds[toneIdx].prompt, "zh-CN", { essentialPrompt: true });
+          speakPinyin(cfg.toneRounds[toneIdx].speak || cfg.toneRounds[toneIdx].prompt, spOpts);
         } else if (cfg.mode === "blend_factory" && cfg.blendRounds[blendIdx]) {
-          Kit.speak(cfg.blendRounds[blendIdx].speak || cfg.blendRounds[blendIdx].prompt, "zh-CN", { essentialPrompt: true });
+          speakPinyin(cfg.blendRounds[blendIdx].speak || cfg.blendRounds[blendIdx].prompt, spOpts);
         } else if (cfg.mode === "confusable_lab") {
-          if (cfPhase === "quiz" && cfg.challenges[cfIdx]) Kit.speak(cfg.challenges[cfIdx].speak, "zh-CN", { essentialPrompt: true, keepSubtitle: true });
-          else if (cfg.pairs[0]) Kit.speak(cfg.pairs[0].tip || cfg.pairs[0].title, "zh-CN", { essentialPrompt: true });
-        } else if (cfg.mode === "word_bridge" && cfg.wordRounds[wbIdx]) {
-          Kit.speak(cfg.wordRounds[wbIdx].speak || cfg.wordRounds[wbIdx].prompt, "zh-CN", { essentialPrompt: true });
+          if (cfPhase === "quiz" && cfg.challenges[cfIdx]) speakPinyin(cfg.challenges[cfIdx].speak, Object.assign({}, spOpts, { keepSubtitle: true }));
+          else if (cfg.pairs[0]) speakPinyin(cfg.pairs[0].tip || cfg.pairs[0].title, spOpts);
+        } else if (cfg.mode === "word_bridge" && cfg.bridgeRounds[wbIdx]) {
+          speakPinyin(cfg.bridgeRounds[wbIdx].speak || cfg.bridgeRounds[wbIdx].prompt, spOpts);
         }
       } else if (action === "show_hint") {
         Kit.flash("仔细听示范音，再试试看！");

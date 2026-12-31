@@ -141,7 +141,7 @@
     art.appendChild(actors);
     var bar = Kit.h("div", { class: "bar" });
     var read = Kit.h("button", { type: "button", class: "btn blue", testid: "read", text: "听故事" });
-    read.addEventListener("click", function () { run.touch(); readScene(s); });
+    read.addEventListener("click", function () { run.touch(); readScene(s, { userInitiated: true }); });
     bar.appendChild(read);
     if (s.keywords.length) bar.appendChild(Kit.h("span", { class: "kwcount", id: "kwcount", testid: "kwcount" }));
     var page = Kit.h("div", { class: "page" }, [paperFor(s), bar]);
@@ -208,7 +208,7 @@
       var b = Kit.h("button", { type: "button", class: "point", testid: "point-" + i }, [Kit.h("span", { class: "chk", text: "✓" }), Kit.h("span", { text: t })]);
       b.addEventListener("click", function () {
         if (b.classList.contains("on")) return;
-        run.touch(); b.classList.add("on"); lit += 1; Kit.sfx.step(lit); Kit.speak(t);
+        run.touch(); b.classList.add("on"); lit += 1; Kit.sfx.step(lit); Kit.speak(t, "zh-CN", { userInitiated: true });
         Kit.flash(lit === points.length ? "你都讲出来啦！" : "说得真好！"); Kit.bobo("happy", 600);
         if (lit === points.length) { fin.disabled = false; fin.classList.add("pulse"); }
       });

@@ -3,7 +3,8 @@
  * 负责紧凑页面上下文提取、盲听/家长私密脱敏、静默操作转发与「听提示」求助精准直推。
  */
 
-const HELP_HINT_BTN_RE = /^(?:听提示|帮帮我|求提示)$|btn-guide-hear|btn-.*hear/i;
+// 目标 #1094：仅显式「听提示/帮帮我」求助按钮走 user_help_hint 唤醒波波；严禁把「听示范/听发音/听读音(btn-hear)」误判为 AI 求助
+const HELP_HINT_BTN_RE = /^(?:听提示|帮帮我|求提示)$|btn-(?:guide|learn-guide|world|blocks|fl)-hear/i;
 
 export function extractCompactPageContext(state) {
   if (!state || state.openLayer === "parent-lock-layer" || state.openLayer === "parent-layer") return null;
@@ -93,7 +94,8 @@ export function handleStageUserActionEvent(state, data, { recordUserAction, isVo
   }
   const target = String(d.target || d.testid || "").trim();
   const tid = String(d.testid || "").trim();
-  const isHelp = HELP_HINT_BTN_RE.test(target) || HELP_HINT_BTN_RE.test(tid);
+  const isPinyinLesson = !!(state.currentLesson && state.currentLesson.template === "pinyin_magic");
+  const isHelp = !isPinyinLesson && (HELP_HINT_BTN_RE.test(target) || HELP_HINT_BTN_RE.test(tid));
   const actName = isHelp ? "request_hint" : (d.action || "tap_option");
   if (isHelp) state._helpHintClickedAt = Date.now();
   recordUserAction(actName, {
@@ -156,6 +158,7 @@ export function forwardTemplateSpeechToAgent(state, {
   if (typeof isVoiceActive === "function" && !isVoiceActive()) return false;
   const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, 140);
   if (!clean) return false;
+  if (userInitiated) return false;
   if (userInitiated && state._helpHintClickedAt && (Date.now() - state._helpHintClickedAt) <= 500) {
     return handleHelpDemoSpeak(state, { text: clean, blindActive, isVoiceActive, recordUserAction });
   }

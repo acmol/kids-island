@@ -247,11 +247,11 @@ def test_w01_literacy_magic_visual_guide_and_voice_call_echo_gate_full_flow(serv
         assert page.evaluate("() => window.__ttsAudit.speaks.length") == 0, "通话开启态严禁页面直放本地 TTS"
         assert_layout(page, 1024, 768, "w01 活画教学横屏")
 
+        # 用户主动点击「听读音」（目标 #1094）：连麦态也必须立刻本地直放给人听，不静默截留
         fwd_before_hear = get_state(page).get("forwardedSpeechCount", 0)
         fr.locator('[data-testid="btn-hear"]').click()
-        wait_eval(page, f"window.__kidsIsland.getState().forwardedSpeechCount > {fwd_before_hear}", 4000)
-        assert "太阳" in (get_state(page)["lastForwardedSpeech"] or {}).get("text", "")
-        assert page.evaluate("() => window.__ttsAudit.speaks.length") == 0
+        wait_eval(page, "window.__ttsAudit.speaks.some((s) => String(s).includes('太阳'))", 4000)
+        assert get_state(page).get("forwardedSpeechCount", 0) == fwd_before_hear
         shot(page, shots_dir, "745-01-after-learn.png")
 
         # 2) 验证 20s 催促噪声已彻底根除（不再自动循环触发，且手动触发 idle_nag 也严格 0 发声）
@@ -294,12 +294,11 @@ def test_w01_literacy_magic_visual_guide_and_voice_call_echo_gate_full_flow(serv
         assert "照亮黑夜变白天" in texts[0] and "挂起弯弯夜明灯" in texts[1]
         shot(page, shots_dir, "745-02-after-world-guide.png")
 
-        # 点击阶段②「听提示」按钮：通话开启态下按方案 A 转发给波波，本地播放为 0
-        fwd_before_w = get_state(page).get("forwardedSpeechCount", 0)
+        # 点击阶段②「听提示」按钮（目标 #1094）：用户主动点播立刻本地直放给人听
+        speaks_before_w = page.evaluate("() => window.__ttsAudit.speaks.length")
         fr.locator('[data-testid="btn-world-hear"]').click()
-        wait_eval(page, f"window.__kidsIsland.getState().forwardedSpeechCount > {fwd_before_w}", 4000)
-        assert "照亮黑夜变白天" in (get_state(page)["lastForwardedSpeech"] or {}).get("text", "")
-        assert page.evaluate("() => window.__ttsAudit.speaks.length") == 0
+        wait_eval(page, f"window.__ttsAudit.speaks.length > {speaks_before_w}", 4000)
+        assert any("照亮黑夜变白天" in str(s) for s in page.evaluate("() => window.__ttsAudit.speaks.slice()"))
 
         # Pointer Events 真实拖拽「日」进 1 号框，然后点击放入其余 3 字
         spell_ri = fr.locator('[data-testid="spell-ri"]').bounding_box()
@@ -320,6 +319,7 @@ def test_w01_literacy_magic_visual_guide_and_voice_call_echo_gate_full_flow(serv
             page.wait_for_timeout(200)
 
         # 4) 阶段③ 语音辨字闯关：通话开启态下盲听出题转发给波波且双层零泄题（页面本地直放 0），关闭通话后自动本地播报盲听题
+        page.evaluate("() => { window.__ttsAudit.speaks.length = 0; }")
         fwd_before_q = get_state(page).get("forwardedSpeechCount", 0)
         fr.locator('[data-testid="btn-go-quiz"]').click()
         fr.locator('[data-testid="blind-quiz"]').wait_for(timeout=6000)
@@ -394,11 +394,11 @@ def test_flash_card_blind_quiz_and_replay_work_in_voice_call(server_745, browser
         assert nav["status"] == 200
         fr = active_frame(page, '[data-testid="flash-card"]', timeout_ms=8000)
 
-        # 学习阶段点击「听一听」：通话开启态下按方案 A (#1064) 转发提示给波波，本地直放严格为 0
+        # 学习阶段点击「听一听」（目标 #1094）：用户主动点击播音按钮无论是否连麦均立刻本地直放给人听
         fwd_before = get_state(page).get("forwardedSpeechCount", 0)
         fr.locator('[data-testid="hear"]').click()
-        wait_eval(page, f"window.__kidsIsland.getState().forwardedSpeechCount > {fwd_before}", 4000)
-        assert page.evaluate("() => window.__ttsAudit.speaks.length") == 0
+        wait_eval(page, "window.__ttsAudit.speaks.length >= 1", 4000)
+        assert get_state(page).get("forwardedSpeechCount", 0) == fwd_before
 
         # 推进到听音挑战阶段并切换关闭通话态验证本地点播与盲听零泄题
         for _ in range(12):

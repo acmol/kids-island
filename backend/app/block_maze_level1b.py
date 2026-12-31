@@ -475,6 +475,10 @@ def execute_level1b_program(
     )
     fn_nodes = list(fn_body or [])
     has_end_checks = bool(lv.pen_target or lv.var_target is not None or lv.list_target is not None)
+    # 目标 #1113：有终点目标（require_goal=True）的关卡，只要到达终点那一刻全部通关条件
+    # （收集品/变量/画笔/列表背包等）已满足，立即停步判赢，避免后续多余循环/存背包破坏达标状态；
+    # 仅无终点的纯画笔/终态关（require_goal=False 且有终态校验）需等程序跑完再精确比对（防多画 pen_extra）。
+    allow_early_win = (not has_end_checks) or lv.require_goal
 
     def _consume_step() -> bool:
         if st.steps >= lv.max_steps:
@@ -654,7 +658,7 @@ def execute_level1b_program(
             else:
                 raise ValueError(f"unknown block type {t!r}")
 
-            if not st.halted and not has_end_checks:
+            if not st.halted and allow_early_win:
                 ok_now, _ = _check_goals_met(lv, st)
                 if ok_now:
                     st.halted = True

@@ -329,12 +329,8 @@ def test_site_json_three_layer_contract_and_release_bundle(tmp_path: Path):
     """site.json 与 tonglu.py 三层工具分工契约校验 + 打包守卫。"""
     site = json.loads((REPO_ROOT / "site.json").read_text("utf-8"))
     api_map = {a["name"]: a for a in site["api"]}
-    assert "click_stage_action" in api_map
-    ca = api_map["click_stage_action"]
-    assert ca["method"] == "POST"
-    assert ca["path"] == "/api/agent/stage/interact"
-    assert ca["needs_approval"] is False
-    assert 1 <= len(ca["summary"]) <= 300
+    # 与 #1086 协同：click_stage_action 已从 site.json 后端慢队列摘除，改走前端直连 SDK action
+    assert "click_stage_action" not in api_map
     assert "interactive_actions" in api_map["get_stage_state"]["summary"]
     # 与 #989 协同：site.json 不再暴露重叠慢速队列接口 frontend_eval / get_frontend_eval
     assert "frontend_eval" not in api_map
@@ -354,6 +350,7 @@ def test_site_json_three_layer_contract_and_release_bundle(tmp_path: Path):
         "ambiguous:true",
         "tainted_by_ai=false",
         "readonly",
+        "site_agent_control(kind='action',action='click_stage_action'",
         "site_agent_control(kind='action',action='stage_eval'",
         "已摘除慢速后端队列",
     ):
@@ -361,8 +358,8 @@ def test_site_json_three_layer_contract_and_release_bundle(tmp_path: Path):
 
     manifest = build_manifest(image=TEST_IMAGE, mode="full")
     built_map = {a["name"]: a for a in manifest["api"]}
-    assert "click_stage_action" in built_map and built_map["click_stage_action"]["needs_approval"] is False
+    assert "click_stage_action" not in built_map
     zpath = write_zip(manifest, tmp_path / "site-987.zip")
     rep = verify_zip_bundle(zpath)
     assert rep["ok"] is True, rep
-    assert 14 <= rep["api_count"] <= 17
+    assert 13 <= rep["api_count"] <= 17

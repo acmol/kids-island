@@ -41,6 +41,7 @@ API_COUNT_BUDGET_LIMIT = 17
 FORBIDDEN_REDUNDANT_APIS: tuple[str, ...] = (
     "frontend_eval",
     "get_frontend_eval",
+    "click_stage_action",
     "navigate_lesson",
     "push_stage_command",
     "get_knowledge_catalog",
@@ -154,7 +155,7 @@ def validate_release_manifest(manifest: dict) -> list[str]:
         if bad_paths:
             errors.append(f"api 存在非法路径参数: {bad_paths}")
         api_map = {str(a.get("name") or ""): a for a in apis if isinstance(a, dict)}
-        for req_api in ("click_stage_action", "stage_command", "remix_lesson", "request_agent_screenshot"):
+        for req_api in ("stage_command", "remix_lesson", "request_agent_screenshot"):
             entry = api_map.get(req_api)
             if not entry:
                 errors.append(f"api 缺失核心现场改画/查看接口: {req_api}")

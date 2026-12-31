@@ -281,6 +281,62 @@ async def play_ai_theater(page: Page, fr: Frame, entry: LevelEntry) -> None:
     await fr.locator('[data-testid="theater-complete"]').wait_for(state="visible", timeout=8000)
 
 
+async def play_ai_roleplay_world(page: Page, fr: Frame, entry: LevelEntry) -> None:
+    await fr.locator('[data-testid="ai-roleplay-world"]').wait_for(state="visible", timeout=8000)
+    fin = fr.locator('[data-testid="rp-finish"]').first
+    args = entry.args or {}
+    # 1. 若有商品货架：点选目标商品（默认前两项或 bill_challenge 指定项）
+    menu_items = args.get("menu_items") or []
+    bill = args.get("bill_challenge") if isinstance(args.get("bill_challenge"), dict) else {}
+    target_ids = [str(x) for x in (bill.get("target_items") or []) if x]
+    if not target_ids and menu_items:
+        target_ids = [str(it.get("id")) for it in menu_items[:2] if isinstance(it, dict) and it.get("id")]
+    for mid in target_ids:
+        if await fin.is_enabled():
+            break
+        loc = fr.locator(f'[data-testid="rp-item-{mid}"]').first
+        if await loc.count() > 0:
+            await click_loc(loc)
+            await wait_animation_frames(page, 3)
+    # 2. 若有找零金币挑战：按大到小面额贪心凑足找零
+    if bill and not await fin.is_enabled():
+        change_need = int(bill.get("change_due") or bill.get("expected_change") or max(0, int(bill.get("paid") or 0) - int(bill.get("target_total") or 0)))
+        if change_need <= 0:
+            change_need = 5
+        coins = sorted([int(c) for c in (bill.get("coins") or [5, 2, 1]) if int(c) > 0], reverse=True)
+        rem = change_need
+        for c in coins:
+            while rem >= c and not await fin.is_enabled():
+                cloc = fr.locator(f'[data-testid="rp-coin-{c}"]').first
+                if await cloc.count() == 0:
+                    break
+                await click_loc(cloc)
+                rem -= c
+                await wait_animation_frames(page, 3)
+    # 3. 若有文物/化石明信片：依次点亮
+    for art in (args.get("artifacts") or []):
+        if await fin.is_enabled():
+            break
+        aid = art.get("id") if isinstance(art, dict) else None
+        if aid:
+            aloc = fr.locator(f'[data-testid="rp-artifact-{aid}"]').first
+            if await aloc.count() > 0:
+                await click_loc(aloc)
+                await wait_animation_frames(page, 3)
+    # 4. 若仍未达成全部目标：依次点击快捷回复卡
+    replies = args.get("quick_replies") or []
+    for idx in range(len(replies)):
+        if await fin.is_enabled():
+            break
+        rloc = fr.locator(f'[data-testid="rp-reply-{idx}"]').first
+        if await rloc.count() > 0:
+            await click_loc(rloc)
+            await wait_animation_frames(page, 3)
+    await wait_for_condition(lambda: fin.is_enabled(), timeout_sec=6.0, desc="rp-finish enabled")
+    await click_loc(fin)
+    await fr.locator('[data-testid="roleplay-complete"]').wait_for(state="visible", timeout=8000)
+
+
 async def play_classify_lab(page: Page, fr: Frame, entry: LevelEntry) -> None:
     await fr.locator('[data-testid="classify-lab"]').wait_for(state="visible", timeout=8000)
     # 阶段 1：教一教
@@ -935,6 +991,7 @@ PLAY_HANDLERS: dict[str, Callable[[Page, Frame, LevelEntry], Awaitable[None]]] =
     "sample_tap": play_sample_tap,
     "stage_count": play_stage_count,
     "ai_theater": play_ai_theater,
+    "ai_roleplay_world": play_ai_roleplay_world,
     "classify_lab": play_classify_lab,
     "pattern_strip": play_pattern_strip,
     "count_bond": play_count_bond,

@@ -1,0 +1,564 @@
+{
+  "weeks": [
+    {
+      "week": 121,
+      "title": "AI 脑洞急转弯擂台（全语音分龄 4 关 · 22 题）",
+      "lessons": [
+        {
+          "id": "bt-k45-animals",
+          "title": "AI 脑洞擂台 ① · 动物王国奇思妙想",
+          "subtitle": "全程语音念题！听听小动物的搞笑脑筋急转弯，张嘴抢答或点大图标都能玩！",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "ai_brain_teaser",
+          "meta": {
+            "category": "language",
+            "secondary_categories": ["ai_literacy", "science"],
+            "knowledge_points": [
+              "language.listening_instruction",
+              "language.speak_clear_words",
+              "ai.prompt_4_elements"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-6",
+            "stage_codes": ["preschool_4_5", "preschool_5_6"],
+            "tags": ["脑筋急转弯", "全语音启蒙", "动物脑洞", "AI擂台"],
+            "learning_goals": [
+              "在全语音引导下听懂趣味动物脑筋急转弯，大胆开口表达奇思妙想"
+            ]
+          },
+          "args": {
+            "title": "动物王国奇思妙想",
+            "theme": "meadow",
+            "age_band": "4-6",
+            "pack_theme": "animals",
+            "intro": "欢迎来到动物王国脑洞擂台！波波会大声把每道题念给你听，你可以直接开口回答，也可以点小喇叭再听一遍哦！",
+            "riddles": [
+              {
+                "id": "an-1",
+                "icon": "rooster",
+                "question": "什么鸡从来不下蛋？",
+                "answer": "公鸡",
+                "explanation": "哈哈！只有母鸡会下蛋，每天早上喔喔叫的大公鸡从来不下蛋，飞机和吹风机也算奇思妙想答对哦！",
+                "accepted_points": ["公鸡", "大公鸡", "飞机", "吹风机", "玩具鸡", "小公鸡"],
+                "hints": [
+                  "想想鸡妈妈和鸡爸爸，谁才负责下鸡蛋呀？",
+                  "它头上有红红的大鸡冠，每天早上喔喔叫你起床！",
+                  "它就是威风凛凛的大……公鸡！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "大公鸡", "icon": "rooster", "is_answer": true },
+                  { "id": "c2", "label": "老母鸡", "icon": "egg", "is_answer": false },
+                  { "id": "c3", "label": "小黄鸭", "icon": "duck", "is_answer": false }
+                ]
+              },
+              {
+                "id": "an-2",
+                "icon": "elephant",
+                "question": "大象的左耳朵像什么？",
+                "answer": "像它的右耳朵",
+                "explanation": "噗哈哈！大象两只大耳朵长得一模一样，左耳朵当然最像它的右耳朵啦！说像大扇子也超有想象力！",
+                "accepted_points": ["右耳朵", "另一只耳朵", "大象右耳", "耳朵", "大扇子", "蒲扇"],
+                "hints": [
+                  "摸一摸你自己的左耳朵，再摸摸另一边！",
+                  "大象脑袋右边也长着一只一模一样的宝贝哦！",
+                  "答案就在它脑袋右边——它的右耳朵！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "像右耳朵", "icon": "elephant", "is_answer": true },
+                  { "id": "c2", "label": "像大西瓜", "icon": "melon", "is_answer": false },
+                  { "id": "c3", "label": "像小火箭", "icon": "rocket", "is_answer": false }
+                ]
+              },
+              {
+                "id": "an-3",
+                "icon": "fish",
+                "question": "什么鱼不能吃？",
+                "answer": "木鱼",
+                "explanation": "咚咚咚！小木鱼是木头雕出来的，敲着会响可不能吃！说美人鱼或玩具鱼也很棒哦！",
+                "accepted_points": ["木鱼", "小木鱼", "美人鱼", "玩具鱼", "画的鱼", "鳄鱼"],
+                "hints": [
+                  "它不是在水里游泳的真小鱼哦！",
+                  "用小木槌敲一敲，会发出咚咚咚的声音。",
+                  "它是用木头做成的，叫小……木鱼！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "小木鱼", "icon": "fish", "is_answer": true },
+                  { "id": "c2", "label": "小青蛙", "icon": "frog", "is_answer": false },
+                  { "id": "c3", "label": "大草莓", "icon": "strawberry", "is_answer": false }
+                ]
+              },
+              {
+                "id": "an-4",
+                "icon": "panda",
+                "question": "什么猫从来不抓老鼠？",
+                "answer": "熊猫",
+                "explanation": "滚滚滚！圆滚滚的大熊猫只爱抱着竹子咔嚓咔嚓啃，才不去抓小老鼠呢！机器猫和玩具猫也可以哦！",
+                "accepted_points": ["熊猫", "大熊猫", "机器猫", "哆啦A梦", "玩具猫", "招财猫"],
+                "hints": [
+                  "它穿着黑白花衣裳，顶着两个大黑眼圈！",
+                  "它住在竹林里，最爱抱一根绿竹子啃来啃去。",
+                  "它是国宝大……熊猫！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "大熊猫", "icon": "panda", "is_answer": true },
+                  { "id": "c2", "label": "小花猫", "icon": "cat", "is_answer": false },
+                  { "id": "c3", "label": "小狗狗", "icon": "dog", "is_answer": false }
+                ]
+              },
+              {
+                "id": "an-5",
+                "icon": "dog",
+                "question": "为什么小狗看到骨头总爱摇尾巴？",
+                "answer": "因为尾巴摇不动小狗",
+                "explanation": "哈哈哈！小狗胖乎乎的太重了，小尾巴根本摇不动整个小狗，只好让小狗摇尾巴咯！",
+                "accepted_points": ["尾巴摇不动", "摇不动小狗", "太重", "开心", "高兴"],
+                "hints": [
+                  "别光想它开不开心，反过来想想尾巴和小狗谁更重？",
+                  "如果让小小的尾巴去甩动胖胖的小狗，甩得动吗？",
+                  "因为小小的尾巴……摇不动小狗呀！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "尾巴摇不动狗", "icon": "dog", "is_answer": true },
+                  { "id": "c2", "label": "尾巴想飞天", "icon": "rocket", "is_answer": false },
+                  { "id": "c3", "label": "尾巴在画画", "icon": "pencil", "is_answer": false }
+                ]
+              },
+              {
+                "id": "an-6",
+                "icon": "sun",
+                "question": "什么“阳”从来不吃青草？",
+                "answer": "太阳",
+                "explanation": "暖洋洋！天上的大太阳读音像小绵羊，但它发光发热晒暖大地，从来不吃青草哦！",
+                "accepted_points": ["太阳", "大太阳", "斜阳", "夕阳", "暖阳"],
+                "hints": [
+                  "它不是草地上咩咩叫的小绵羊，而是高高挂在天上的！",
+                  "每天早晨它从东边升起，照得大地亮晶晶暖洋洋。",
+                  "它是挂在天空的大……太阳！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "大太阳", "icon": "sun", "is_answer": true },
+                  { "id": "c2", "label": "小绵羊", "icon": "sheep", "is_answer": false },
+                  { "id": "c3", "label": "小蜗牛", "icon": "snail", "is_answer": false }
+                ]
+              }
+            ],
+            "kid_ask_samples": [
+              {
+                "id": "ka-1",
+                "icon": "bear",
+                "label": "问问小熊洗澡",
+                "question": "波波波波！黑熊和小白熊掉进泥坑里，谁最先脏？",
+                "bobo_guess": "嗯……我猜小白熊最显眼，所以小白熊先脏？",
+                "reveal": "哈哈波波猜错啦！它们一起掉进去，当然是一起脏呀！"
+              },
+              {
+                "id": "ka-2",
+                "icon": "duck",
+                "label": "问问小鸭过河",
+                "question": "波波我考你！什么鸭子在水里永远沉不下去？",
+                "bobo_guess": "是会游泳的黄色小鸭子吗？",
+                "reveal": "是吹满气的泳圈小黄鸭，还有——烤鸭不用下水！哈哈！"
+              },
+              {
+                "id": "ka-3",
+                "icon": "rabbit",
+                "label": "问问大象冰箱",
+                "question": "波波听好咯！把大象装进冰箱，一共要分几步？",
+                "bobo_guess": "哇，我知道！第一步打开冰箱门，第二步把大象放进去，第三步关上门！",
+                "reveal": "答对啦！三步搞定，波波反应真快！"
+              }
+            ]
+          }
+        },
+        {
+          "id": "bt-g12-hanzi",
+          "title": "AI 脑洞擂台 ② · 汉字谐音笑翻天",
+          "subtitle": "听语音玩转汉字谐音与双关笑点，6–8 岁语言脑洞大爆发！",
+          "domain": "literacy",
+          "kind": "template",
+          "template": "ai_brain_teaser",
+          "meta": {
+            "category": "literacy",
+            "secondary_categories": ["language", "ai_literacy"],
+            "knowledge_points": [
+              "literacy.hanzi_64_review",
+              "language.rhyme_short_sentences",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-8",
+            "stage_codes": ["preschool_5_6", "grade1_up", "grade2_up"],
+            "tags": ["脑筋急转弯", "汉字谐音", "全语音", "语言脑洞"],
+            "learning_goals": [
+              "发现汉语同音谐音与多义词的趣味反转，提升语感与幽默表达力"
+            ]
+          },
+          "args": {
+            "title": "汉字谐音笑翻天",
+            "theme": "ocean",
+            "age_band": "6-8",
+            "pack_theme": "hanzi_pun",
+            "intro": "汉字谐音大擂台开场啦！竖起耳朵听发音里的秘密，猜猜是哪个搞笑的词吧！",
+            "riddles": [
+              {
+                "id": "hz-1",
+                "icon": "mango",
+                "question": "什么水果视力最差？",
+                "answer": "芒果",
+                "explanation": "哈哈！“芒”和“盲”读音一样，盲果看不清东西，所以视力最差的水果就是芒果！",
+                "accepted_points": ["芒果", "盲果"],
+                "hints": [
+                  "想想眼睛看不清楚叫什么“盲”？",
+                  "有一种黄澄澄、甜甜的水果，名字第一个字跟“盲”同音！",
+                  "它是香甜的黄黄的……芒果！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "大芒果", "icon": "mango", "is_answer": true },
+                  { "id": "c2", "label": "红苹果", "icon": "apple", "is_answer": false },
+                  { "id": "c3", "label": "大西瓜", "icon": "melon", "is_answer": false }
+                ]
+              },
+              {
+                "id": "hz-2",
+                "icon": "melon",
+                "question": "什么瓜不能吃？",
+                "answer": "傻瓜",
+                "explanation": "嘿嘿！西瓜冬瓜哈密瓜都甜丝丝的能吃，只有开玩笑叫的“傻瓜”可不能吃哦！",
+                "accepted_points": ["傻瓜", "呆瓜", "木瓜玩具", "苦瓜画"],
+                "hints": [
+                  "它不是菜市场里买回来的真瓜果哦！",
+                  "平时大家开玩笑说别人迷糊时，会叫他什么瓜？",
+                  "就是俏皮的小……傻瓜！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "小傻瓜", "icon": "melon", "is_answer": true },
+                  { "id": "c2", "label": "大冬瓜", "icon": "drop", "is_answer": false },
+                  { "id": "c3", "label": "甜南瓜", "icon": "sun", "is_answer": false }
+                ]
+              },
+              {
+                "id": "hz-3",
+                "icon": "pencil",
+                "question": "什么字大家写出来永远都是错的？",
+                "answer": "“错”字",
+                "explanation": "妙啊！不管书法家把“错”字写得多漂亮工整，它本身就念“错”呀！",
+                "accepted_points": ["错", "错字"],
+                "hints": [
+                  "不是因为你不会写，而是这个字本身的名字太特别！",
+                  "把题目最后那两个字大声再念一遍：“都是错的”！",
+                  "这个字就是……“错”字！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "“错”字", "icon": "pencil", "is_answer": true },
+                  { "id": "c2", "label": "“对”字", "icon": "star", "is_answer": false },
+                  { "id": "c3", "label": "“大”字", "icon": "book", "is_answer": false }
+                ]
+              },
+              {
+                "id": "hz-4",
+                "icon": "strawberry",
+                "question": "一只羊在草地上吃草，一只狼走过来没吃羊，猜一种水果？",
+                "answer": "草莓",
+                "explanation": "哈哈哈！草被羊吃光了，草没了，“草没”听起来就是红彤彤的草莓呀！",
+                "accepted_points": ["草莓", "杨梅"],
+                "hints": [
+                  "草地上的青草被小羊吃得一根不剩啦，叫“草没”！",
+                  "把“草没”连起来快快念两遍，像哪种酸甜红色水果？",
+                  "就是红彤彤的……草莓！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "红草莓", "icon": "strawberry", "is_answer": true },
+                  { "id": "c2", "label": "黄芒果", "icon": "mango", "is_answer": false },
+                  { "id": "c3", "label": "大苹果", "icon": "apple", "is_answer": false }
+                ]
+              },
+              {
+                "id": "hz-5",
+                "icon": "book",
+                "question": "什么海里没有一滴水？",
+                "answer": "辞海",
+                "explanation": "对啦！《辞海》是大字典，装满了文字和知识，脑海、人山人海、花海里也没有一滴海水哦！",
+                "accepted_points": ["辞海", "脑海", "花海", "人海", "人山人海", "火海", "学海"],
+                "hints": [
+                  "别往大海沙滩想，想想我们生活里带“海”字的词！",
+                  "书架上有本超厚的大词典叫《辞海》，或者你脑袋里的“脑海”！",
+                  "书本里的《辞海》或脑海，一滴水都没有！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "辞海/脑海", "icon": "book", "is_answer": true },
+                  { "id": "c2", "label": "蓝蓝大海", "icon": "drop", "is_answer": false },
+                  { "id": "c3", "label": "小鱼塘", "icon": "fish", "is_answer": false }
+                ]
+              },
+              {
+                "id": "hz-6",
+                "icon": "bee",
+                "question": "一只小蜜蜂停在日历上，猜一个描写好天气的成语？",
+                "answer": "风和日丽",
+                "explanation": "太机智啦！“蜂”谐音“风”，“日历”谐音“日丽”，合起来就是暖洋洋的风和日丽！",
+                "accepted_points": ["风和日丽", "蜂和日历"],
+                "hints": [
+                  "看看画面里哪两个东西：蜜“蜂”和“日历”！",
+                  "把“蜂”换成同音字“风”，把“日历”换成“日丽”！",
+                  "合起来就是成语——风和日丽！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "风和日丽", "icon": "bee", "is_answer": true },
+                  { "id": "c2", "label": "画蛇添足", "icon": "pencil", "is_answer": false },
+                  { "id": "c3", "label": "守株待兔", "icon": "rabbit", "is_answer": false }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "bt-g23-campus",
+          "title": "AI 脑洞擂台 ③ · 校园生活大反转",
+          "subtitle": "日常里的反常识搞笑谜题，听语音撕锦囊，越玩脑瓜转得越快！",
+          "domain": "science",
+          "kind": "template",
+          "template": "ai_brain_teaser",
+          "meta": {
+            "category": "language",
+            "secondary_categories": ["science", "ai_literacy"],
+            "knowledge_points": [
+              "language.listening_instruction",
+              "language.story_retelling",
+              "science.materials_properties"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-9",
+            "stage_codes": ["grade1_up", "grade2_up", "grade3_up"],
+            "tags": ["脑筋急转弯", "校园反转", "全语音", "逆向思维"],
+            "learning_goals": [
+              "跳出日常思维定势，用逆向观察发现生活现象中的巧妙逻辑"
+            ]
+          },
+          "args": {
+            "title": "校园生活大反转",
+            "theme": "forest",
+            "age_band": "6-9",
+            "pack_theme": "campus",
+            "intro": "校园生活大反转开始啦！这些东西你每天都见过，但答案绝对让你笑出声！",
+            "riddles": [
+              {
+                "id": "cp-1",
+                "icon": "drop",
+                "question": "什么东西越洗反而越脏？",
+                "answer": "水",
+                "explanation": "哈哈！你用清水洗脏手、洗脏衣服，衣服变干净了，清澈的水自己反而变脏啦！",
+                "accepted_points": ["水", "清水", "洗脸水", "脏水"],
+                "hints": [
+                  "洗手的时候，你的手变干净了，谁接走了脏东西？",
+                  "它装在水盆里，透明的，哗啦啦会流动。",
+                  "洗完东西变浑浊的就是——水！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "清水", "icon": "drop", "is_answer": true },
+                  { "id": "c2", "label": "香皂", "icon": "star", "is_answer": false },
+                  { "id": "c3", "label": "毛巾", "icon": "cloud", "is_answer": false }
+                ]
+              },
+              {
+                "id": "cp-2",
+                "icon": "book",
+                "question": "什么“书”在书店里绝对买不到？",
+                "answer": "秘书",
+                "explanation": "噗！书店里卖童话书、漫画书，可买不到在办公室帮忙整理文件的小秘书哦！",
+                "accepted_points": ["秘书", "叔叔", "遗书", "情书"],
+                "hints": [
+                  "它名字里带个“书”字，但其实是一个工作岗位的人哦！",
+                  "办公室里帮大家安排日程、写通知的人叫什么？",
+                  "叫“秘……书”！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "小秘书", "icon": "book", "is_answer": true },
+                  { "id": "c2", "label": "漫画书", "icon": "pencil", "is_answer": false },
+                  { "id": "c3", "label": "故事书", "icon": "star", "is_answer": false }
+                ]
+              },
+              {
+                "id": "cp-3",
+                "icon": "shovel",
+                "question": "什么东西你越拿走它，它反而变得越大？",
+                "answer": "洞（或坑）",
+                "explanation": "妙极了！在沙坑里挖洞，你挖走的沙子越多，剩下的那个洞反而变得越来越大！",
+                "accepted_points": ["洞", "坑", "沙坑", "土坑", "洞口"],
+                "hints": [
+                  "想象你拿着小铲子在沙滩上一直往外铲沙子！",
+                  "沙子被你拿走越多，地上凹下去的地方怎么样了？",
+                  "那个越挖越大的就是——洞，或者坑！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "沙坑/洞", "icon": "shovel", "is_answer": true },
+                  { "id": "c2", "label": "小蛋糕", "icon": "apple", "is_answer": false },
+                  { "id": "c3", "label": "大水桶", "icon": "drop", "is_answer": false }
+                ]
+              },
+              {
+                "id": "cp-4",
+                "icon": "candle",
+                "question": "生日蛋糕上有 10 支点着的蜡烛，风吹灭了 3 支，最后还剩几支蜡烛？",
+                "answer": "3 支",
+                "explanation": "反转来啦！没被吹灭的那 7 支会一直烧完融化掉，最后只剩下被吹灭的 3 支蜡烛！",
+                "accepted_points": ["3", "三", "3支", "三支"],
+                "hints": [
+                  "别急着算 10 减 3，想想点着的蜡烛一直烧到最后会怎样？",
+                  "还亮着的 7 支慢慢烧光融化没了，谁还能留下来？",
+                  "只有被吹灭的那……3 支蜡烛！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "剩 3 支", "icon": "candle", "is_answer": true },
+                  { "id": "c2", "label": "剩 7 支", "icon": "sun", "is_answer": false },
+                  { "id": "c3", "label": "剩 10 支", "icon": "star", "is_answer": false }
+                ]
+              },
+              {
+                "id": "cp-5",
+                "icon": "ball",
+                "question": "什么门永远都关不上？",
+                "answer": "球门",
+                "explanation": "哈哈！操场上的足球门敞开着等球踢进去，压根没有门板，当然永远关不上啦！",
+                "accepted_points": ["球门", "足球门", "天安门", "脑门"],
+                "hints": [
+                  "它不在教室里，而在大操场的草坪两端！",
+                  "踢足球的时候，守门员就站在它的前面。",
+                  "它就是没有门板的……球门！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "足球门", "icon": "ball", "is_answer": true },
+                  { "id": "c2", "label": "教室门", "icon": "book", "is_answer": false },
+                  { "id": "c3", "label": "冰箱门", "icon": "cloud", "is_answer": false }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "bt-g34-math",
+          "title": "AI 脑洞擂台 ④ · 小小福尔摩斯·数理脑洞王",
+          "subtitle": "巧算、空间与逆向推理高阶急转弯，8–10 岁逻辑挑战！",
+          "domain": "math",
+          "kind": "template",
+          "template": "ai_brain_teaser",
+          "meta": {
+            "category": "math",
+            "secondary_categories": ["language", "ai_literacy"],
+            "knowledge_points": [
+              "math.add_within_10",
+              "math.spatial_position",
+              "language.oral_math_expression"
+            ],
+            "difficulty": "L3",
+            "age_range": "8-10",
+            "stage_codes": ["grade2_up", "grade3_up", "grade4_up"],
+            "tags": ["脑筋急转弯", "数理脑洞", "全语音", "逆向思维"],
+            "learning_goals": [
+              "在趣味数理急转弯中识破隐含前提与边界条件，锻炼严谨推理能力"
+            ]
+          },
+          "args": {
+            "title": "小小福尔摩斯·数理脑洞王",
+            "theme": "night",
+            "age_band": "8-10",
+            "pack_theme": "math_logic",
+            "intro": "福尔摩斯数理脑洞擂台开启！仔细听每一道题的细节，避开直觉陷阱，用推理拿下脑洞王吧！",
+            "riddles": [
+              {
+                "id": "ml-1",
+                "icon": "wood",
+                "question": "一根木头锯成 2 段需要 3 分钟，锯成 4 段需要几分钟？",
+                "answer": "9 分钟",
+                "explanation": "锯成 2 段只要锯 1 刀用 3 分钟；锯成 4 段只需要锯 3 刀（不是 4 刀），3 乘 3 等于 9 分钟！",
+                "accepted_points": ["9", "九", "9分钟", "九分钟"],
+                "hints": [
+                  "把木头锯成 2 段，其实只需要锯几刀？",
+                  "那锯成 4 段需要锯 3 刀，每刀 3 分钟哦！",
+                  "3 刀乘 3 分钟，一共是……9 分钟！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "9 分钟", "icon": "clock", "is_answer": true },
+                  { "id": "c2", "label": "12 分钟", "icon": "wood", "is_answer": false },
+                  { "id": "c3", "label": "6 分钟", "icon": "star", "is_answer": false }
+                ]
+              },
+              {
+                "id": "ml-2",
+                "icon": "ticket",
+                "question": "2 个爸爸和 2 个儿子去游乐园，为什么只买 3 张票就够了？",
+                "answer": "爷爷、爸爸和儿子",
+                "explanation": "巧啦！中间那位爸爸既是爷爷的儿子，又是小男孩的爸爸，一共只有 3 个人！",
+                "accepted_points": ["爷爷", "三个人", "3个人", "祖孙三代", "既是爸爸又是儿子"],
+                "hints": [
+                  "如果一个人同时拥有两种身份，总人数就会变少哦！",
+                  "谁既是一个人的爸爸，又是另一个人的儿子呢？",
+                  "他们是祖孙三代：爷爷、爸爸和儿子，一共 3 个人！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "爷爷爸爸儿子", "icon": "ticket", "is_answer": true },
+                  { "id": "c2", "label": "漏买了一张", "icon": "book", "is_answer": false },
+                  { "id": "c3", "label": "有人躲起来", "icon": "panda", "is_answer": false }
+                ]
+              },
+              {
+                "id": "ml-3",
+                "icon": "snail",
+                "question": "蜗牛从 5 米深的井底往上爬，白天爬 3 米，晚上滑下 2 米，第几天爬出井口？",
+                "answer": "第 3 天",
+                "explanation": "别忘最后一天不会再下滑！前 2 天共净爬 2 米，第 3 天白天爬 3 米正好到 5 米井口出井啦！",
+                "accepted_points": ["3", "三", "第3天", "第三天", "3天", "三天"],
+                "hints": [
+                  "前两天每天净往上爬 1 米，两天后到了 2 米高度。",
+                  "第 3 天白天再往上爬 3 米，2 加 3 等于几米？",
+                  "直接到 5 米井口爬出来啦，所以是……第 3 天！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "第 3 天", "icon": "snail", "is_answer": true },
+                  { "id": "c2", "label": "第 5 天", "icon": "clock", "is_answer": false },
+                  { "id": "c3", "label": "第 4 天", "icon": "star", "is_answer": false }
+                ]
+              },
+              {
+                "id": "ml-4",
+                "icon": "clock",
+                "question": "3 点整时时针和分针成直角，放到放大镜下看，这个角会变大吗？",
+                "answer": "不会变大",
+                "explanation": "放大镜只把表针放长放粗，但两条边的张开程度丝毫不变，依然是 90 度直角！",
+                "accepted_points": ["不会", "不变", "还是直角", "一样大", "90度", "不放大"],
+                "hints": [
+                  "放大镜改变的是线条长短，还是张开的角度呢？",
+                  "不管直角画得多大或多小，它永远都是 90 度！",
+                  "所以角的大小……不会变大！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "不会变大", "icon": "clock", "is_answer": true },
+                  { "id": "c2", "label": "变成大钝角", "icon": "sun", "is_answer": false },
+                  { "id": "c3", "label": "变小成锐角", "icon": "scale", "is_answer": false }
+                ]
+              },
+              {
+                "id": "ml-5",
+                "icon": "scale",
+                "question": "1 公斤铁和 1 公斤棉花，哪一个更重？",
+                "answer": "一样重",
+                "explanation": "哈哈经典陷阱！它们明明都是 1 公斤，只是棉花蓬松占地方大，放天平上完全一样重！",
+                "accepted_points": ["一样重", "一样", "同样重", "相等", "都一样"],
+                "hints": [
+                  "别被铁硬邦邦的印象骗啦，再听一遍数字！",
+                  "铁重 1 公斤，棉花也重 1 公斤哦！",
+                  "重量数字完全相同，当然是……一样重！"
+                ],
+                "choices": [
+                  { "id": "c1", "label": "一样重", "icon": "scale", "is_answer": true },
+                  { "id": "c2", "label": "铁更重", "icon": "wood", "is_answer": false },
+                  { "id": "c3", "label": "棉花更重", "icon": "cloud", "is_answer": false }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

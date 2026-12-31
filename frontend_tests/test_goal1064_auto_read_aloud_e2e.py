@@ -463,9 +463,9 @@ def test_goal1064_millisecond_interrupt_and_stage_act_read_aloud_all_shapes(serv
         home_res = page.evaluate("() => window.__sdk1064.invokeAction('stage.act', { op: 'read_aloud' })")
         assert home_res["ok"] is False and home_res["error"] != "unknown_action:stage.act", home_res
 
-        # 8. 静态核查：全量 25 个 templates_src/*.src.html 均支持 read_aloud 且含安全沙箱
+        # 8. 静态核查：全量 26 个 templates_src/*.src.html 均支持 read_aloud 且含安全沙箱
         tpl_files = sorted((REPO_ROOT / "templates_src").glob("*.src.html"))
-        assert len(tpl_files) == 25
+        assert len(tpl_files) == 26
         for tf in tpl_files:
             content = tf.read_text(encoding="utf-8")
             assert "read_aloud" in content, f"{tf.name} 缺少 read_aloud 处理"

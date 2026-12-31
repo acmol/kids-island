@@ -338,6 +338,29 @@ async def play_ai_roleplay_world(page: Page, fr: Frame, entry: LevelEntry) -> No
     await fr.locator('[data-testid="roleplay-complete"]').wait_for(state="visible", timeout=8000)
 
 
+async def play_ai_brain_teaser(page: Page, fr: Frame, entry: LevelEntry) -> None:
+    await fr.locator('[data-testid="ai-brain-teaser"]').wait_for(state="visible", timeout=8000)
+    riddles = entry.args.get("riddles") or []
+    assert riddles, f"ai_brain_teaser 缺少 riddles: {entry.lesson_id}"
+    for idx, riddle in enumerate(riddles):
+        if idx == 0:
+            await click_tid(fr, "bt-open-choices")
+            await fr.locator('[data-testid="bt-choices-tray"]').wait_for(state="visible", timeout=6000)
+            choices = riddle.get("choices") or []
+            ans_choice = next((c for c in choices if c.get("is_answer")), None)
+            assert ans_choice and ans_choice.get("id"), f"riddle#1 缺少正答选项: {riddle}"
+            await click_tid(fr, f"bt-pick-{ans_choice['id']}")
+        else:
+            await click_tid(fr, "bt-flip-btn")
+        await fr.locator('[data-testid="bt-card-3d"][data-flipped="true"]').wait_for(state="visible", timeout=6000)
+        await wait_animation_frames(page, 2)
+        await click_tid(fr, "bt-next-btn")
+        if idx + 1 < len(riddles):
+            await fr.locator('[data-testid="bt-card-3d"][data-flipped="false"]').wait_for(state="visible", timeout=6000)
+            await wait_animation_frames(page, 2)
+    await fr.locator('[data-testid="bt-complete"]').wait_for(state="visible", timeout=8000)
+
+
 async def play_ai_magic_studio(page: Page, fr: Frame, entry: LevelEntry) -> None:
     """零作弊纯点击通关《魔法神笔造物主》(ai_magic_studio)：点选 2 个部件解锁冒险，再逐个点击闯关按钮并领星。"""
     await fr.locator('[data-testid="ai-magic-studio"]').wait_for(state="visible", timeout=8000)
@@ -1025,6 +1048,7 @@ PLAY_HANDLERS: dict[str, Callable[[Page, Frame, LevelEntry], Awaitable[None]]] =
     "ai_theater": play_ai_theater,
     "ai_roleplay_world": play_ai_roleplay_world,
     "ai_magic_studio": play_ai_magic_studio,
+    "ai_brain_teaser": play_ai_brain_teaser,
     "classify_lab": play_classify_lab,
     "pattern_strip": play_pattern_strip,
     "count_bond": play_count_bond,

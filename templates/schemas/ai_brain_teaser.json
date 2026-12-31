@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kids-island.local/schemas/ai_brain_teaser.json",
+  "title": "ai_brain_teaser 模板参数",
+  "description": "《AI 脑洞急转弯擂台》模板：幼儿全语音优先（进关/切题/撕锦囊/备选卡点读/翻牌揭晓/反考模式/通关全程语音播报），深度支持 AI 导演 stage_context（初始 DOM 零剧透）与 stage.act 互动判答，同时提供完整无 AI 降级人工通关闭环。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "riddles"],
+  "properties": {
+    "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "theme": { "type": "string", "enum": ["meadow", "ocean", "forest", "night"] },
+    "age_band": { "type": "string", "minLength": 1, "maxLength": 20 },
+    "pack_theme": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "intro": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "voice": { "type": "boolean" },
+    "idle_sec": { "type": "integer", "minimum": 1, "maximum": 600 },
+    "riddles": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "icon", "question", "answer", "explanation", "accepted_points", "hints", "choices"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 32 },
+          "icon": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "question": { "type": "string", "minLength": 4, "maxLength": 120 },
+          "answer": { "type": "string", "minLength": 1, "maxLength": 48 },
+          "explanation": { "type": "string", "minLength": 4, "maxLength": 140 },
+          "accepted_points": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+          },
+          "hints": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": { "type": "string", "minLength": 2, "maxLength": 80 }
+          },
+          "choices": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "label", "icon", "is_answer"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+                "label": { "type": "string", "minLength": 1, "maxLength": 28 },
+                "icon": { "type": "string", "minLength": 1, "maxLength": 24 },
+                "is_answer": { "type": "boolean" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "kid_ask_samples": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "icon", "label", "question", "bobo_guess", "reveal"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "icon": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "label": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "question": { "type": "string", "minLength": 4, "maxLength": 100 },
+          "bobo_guess": { "type": "string", "minLength": 2, "maxLength": 100 },
+          "reveal": { "type": "string", "minLength": 2, "maxLength": 100 }
+        }
+      }
+    }
+  }
+}

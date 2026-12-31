@@ -27,9 +27,12 @@ def test_bug01_no_stage_count_subtitle_answer_spoiler_and_templates_retained():
 
 
 def test_bug02_block_maze_par_tip_checks_repeat_availability():
-    """BUG-02：block_maze 三星提示必须检查本关是否允许 repeat 积木。"""
+    """BUG-02：block_maze 三星提示必须检查本关是否允许循环积木（repeat / rep_var）。"""
     src = (REPO_ROOT / "templates_src" / "block_maze.src.html").read_text(encoding="utf-8")
-    assert 'var hasRepeat = lv.allow.indexOf("repeat") >= 0;' in src
+    assert re.search(
+        r'var\s+hasRepeat\s*=\s*lv\.allow\.indexOf\("repeat"\)\s*>=\s*0(?:\s*\|\|\s*lv\.allow\.indexOf\("rep_var"\)\s*>=\s*0)?;',
+        src,
+    )
     assert 'else if (lv.parBlocks && hasRepeat)' in src
     assert 'else if (lv.parBlocks) tipTxt = "用不超过 "' in src
     built = (REPO_ROOT / "templates" / "block_maze.html").read_text(encoding="utf-8")

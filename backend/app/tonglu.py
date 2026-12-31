@@ -47,7 +47,7 @@ SITE_AGENT_SYSTEM_PROMPT = (
     "s_inject(1~3星,写reason,逐字填ack：\"我知道如果演示有可能让用户无法获得学习提升，积分会默认清0，如果想使用keep_score保留积分，必须确保用户还能获得学习成长\")，或通关未保分时主动温和提醒一次(切关无game_session_id报400)；改题/"
     "降难/演示禁保分且提前告知不计星。【三、星星与演示】发星查 get_learning_memory 与 get_star_quota(日15/AI8)：L1≤1(≥15s≥3题)L2≤2(≥25s≥4题≥70%)L3≤3(≥40s≥5题≥80%)语音突破≤1(冷3分)；7天100"
     "%→50%→0。示范调 set_demo_mode(enabled=true)锁不计星，禁发星/保分。【四、开口总控与沙箱协议】1)用户看不到你的聊天窗口，回复/引导必用 [say] 童语说出，不带 [say] 等于没说！通话播报不直放转 suggested_speech：可 ["
-    "say] 读/改/沉默；单步静默同步保持沉默；点「听提示/读一遍」[say] 念出；通话底仅显 [say]，勿调 subtitle.speak。2)自编通关仅发一次 postMessage：{type:'kids-island:game_finished',protocol:'k"
+    "say] 读/改/沉默；单步点击静默同步保持沉默；点「听提示/读一遍」[say] 念出；通话底仅显 [say]，勿调 subtitle.speak。2)自编通关仅发一次 postMessage：{type:'kids-island:game_finished',protocol:'k"
     "ids-island-game',version:1,data:{cleared:true,score:100,stars:3}} 或 window.KidsGame?.finish(...)。3)speak_quest 仅【语音答题未命中/求助】教读。4)localSpeech"
     "={speaking:true} 勿抢话。【五、模板联动】直调 stage.act/read_aloud(通话返题文你[say])：science_lab(水三态/电路/杠杆/月相食物网/工程迭代)用 ai_comment/show_hint/read_aloud/trigger"
     "_step；life_math_studio/poetry_garden/sentence_builder/idiom_vocab_arena/word_problem_atelier/math_lab_g35/english_reader/reading_detective/g"

@@ -19,6 +19,8 @@ if str(ROOT) not in sys.path:
 from backend.app.pinyin_rules import (  # noqa: E402
     apply_tone_mark,
     blend_syllable,
+    has_bare_latin_pinyin,
+    pinyin_to_mandarin_speech,
     validate_pinyin_pack_coverage,
 )
 
@@ -79,7 +81,7 @@ def build_pinyin_pack() -> dict[str, Any]:
                                 "chant": "圆圆脸蛋羊角辫，张大嘴巴 a a a",
                                 "mouth_tip": "嘴巴张到最大，舌头平放",
                                 "word": "阿姨", "word_pinyin": "ā yí",
-                                "speak": "a，张大嘴巴 a a a，阿姨的 ā",
+                                "speak": "啊，张大嘴巴，啊、啊、啊，阿姨的啊",
                                 "token": "sun:yellow",
                             },
                             {
@@ -87,7 +89,7 @@ def build_pinyin_pack() -> dict[str, Any]:
                                 "chant": "太阳出来红通通，公鸡一叫 o o o",
                                 "mouth_tip": "嘴唇拢成小圆圈，发音圆润",
                                 "word": "喔喔叫", "word_pinyin": "ō ō",
-                                "speak": "o，圆圆嘴巴 o o o，公鸡喔喔叫",
+                                "speak": "喔，圆圆嘴巴，喔、喔、喔，公鸡喔喔叫",
                                 "token": "bird:orange",
                             },
                             {
@@ -95,7 +97,7 @@ def build_pinyin_pack() -> dict[str, Any]:
                                 "chant": "清清池塘一只鹅，水中倒影 e e e",
                                 "mouth_tip": "嘴角向两边微微展开，声音清亮",
                                 "word": "白鹅", "word_pinyin": "bái é",
-                                "speak": "e，扁扁嘴巴 e e e，白鹅的 é",
+                                "speak": "婀，扁扁嘴巴，婀、婀、婀，白鹅的鹅",
                                 "token": "duck:white",
                             },
                         ],
@@ -128,7 +130,7 @@ def build_pinyin_pack() -> dict[str, Any]:
                                 "chant": "一件衣服小纽扣，牙齿对齐 i i i",
                                 "mouth_tip": "上下牙齿轻轻对齐，嘴角微微笑",
                                 "word": "衣服", "word_pinyin": "yī fu",
-                                "speak": "i，牙齿对齐 i i i，衣服的 yī",
+                                "speak": "衣，牙齿对齐，衣、衣、衣，衣服的衣",
                                 "token": "flower:pink",
                             },
                             {
@@ -136,7 +138,7 @@ def build_pinyin_pack() -> dict[str, Any]:
                                 "chant": "一只乌鸦搭小窝，嘴巴突出 u u u",
                                 "mouth_tip": "双唇拢圆微微向前突出，留小孔",
                                 "word": "乌龟", "word_pinyin": "wū guī",
-                                "speak": "u，嘴巴突出 u u u，乌龟的 wū",
+                                "speak": "乌，嘴巴突出，乌、乌、乌，乌龟的乌",
                                 "token": "drop:blue",
                             },
                             {
@@ -144,7 +146,7 @@ def build_pinyin_pack() -> dict[str, Any]:
                                 "chant": "一条小鱼吐泡泡，吹起笛子 ü ü ü",
                                 "mouth_tip": "嘴唇撮成小圆孔，头上顶着两点小泡泡",
                                 "word": "小鱼", "word_pinyin": "xiǎo yú",
-                                "speak": "ü，小鱼吐泡 ü ü ü，小鱼的 yú",
+                                "speak": "迂，小鱼吐泡，迂、迂、迂，小鱼的鱼",
                                 "token": "fish:orange",
                             },
                         ],
@@ -176,49 +178,49 @@ def build_pinyin_pack() -> dict[str, Any]:
                                 "kind": "ride", "syllable": "a", "tone": 1,
                                 "marked": apply_tone_mark("a", 1), "word": "阿姨 ā",
                                 "prompt": "听听小火车轨道，选出平平直直的一声 ā！",
-                                "speak": "ā，一声平，平平直直往前飞，阿姨的 ā！",
+                                "speak": "啊，一声平，平平直直往前飞，阿姨的啊！",
                                 "rule_hint": "一声平 ˉ：平平直直不拐弯",
                             },
                             {
                                 "kind": "ride", "syllable": "o", "tone": 2,
                                 "marked": apply_tone_mark("o", 2), "word": "哦？ó",
                                 "prompt": "听听小车爬山坡，选出往上扬的二声 ó！",
-                                "speak": "ó，二声扬，就像小车爬山坡！",
+                                "speak": "哦，二声扬，就像小车爬山坡！",
                                 "rule_hint": "二声扬 ˊ：由低往高爬山坡",
                             },
                             {
                                 "kind": "ride", "syllable": "ü", "tone": 3,
                                 "marked": apply_tone_mark("ü", 3), "word": "小雨 ǚ",
                                 "prompt": "听听小车先下山谷再上坡，选出三声拐弯 ǚ！",
-                                "speak": "ǚ，三声拐弯，先下山谷再上坡！",
+                                "speak": "雨，三声拐弯，先下山谷再上坡！",
                                 "rule_hint": "三声拐弯 ˇ：先降后升打个勾",
                             },
                             {
                                 "kind": "ride", "syllable": "e", "tone": 4,
                                 "marked": apply_tone_mark("e", 4), "word": "大鳄 è",
                                 "prompt": "坐着滑梯咻一下往下冲，选出四声 è！",
-                                "speak": "è，四声降，坐着滑梯咻一下！",
+                                "speak": "饿，四声降，坐着滑梯咻一下！",
                                 "rule_hint": "四声降 ˋ：从高往低用力滑",
                             },
                             {
                                 "kind": "ride", "syllable": "ma", "tone": 0,
                                 "marked": apply_tone_mark("ma", 0), "word": "妈妈（第二个 ma 轻声）",
                                 "prompt": "「妈妈」的第二个音又轻又短不戴帽，选出轻声 ma！",
-                                "speak": "轻声 ma，又轻又短，头上不戴小帽子！",
+                                "speak": "轻声吗，又轻又短，头上不戴小帽子！",
                                 "rule_hint": "轻声上面不标调，读得又轻又短",
                             },
                             {
                                 "kind": "mark_rule", "syllable": "hao", "tone": 3,
                                 "marked": apply_tone_mark("hao", 3), "word": "好 hǎo",
                                 "prompt": "标调小博士：给 hao 戴三声帽子，应该点哪个字母？",
-                                "speak": "hǎo，有 a 不放过，声调帽子优先戴在 a 头上！",
+                                "speak": "好，有啊不放过，声调帽子优先戴在啊头上！",
                                 "rule_hint": "有 a 不放过（先找老大 a）",
                             },
                             {
                                 "kind": "mark_rule", "syllable": "liu", "tone": 2,
                                 "marked": apply_tone_mark("liu", 2), "word": "流水 liú",
                                 "prompt": "i 和 u 并列排在一起，声调帽子戴在谁头上？",
-                                "speak": "liú，i u 并列标在后，戴在后面的 u 头上！",
+                                "speak": "流，衣和乌并列标在后，戴在后面的乌头上！",
                                 "rule_hint": "i u 并列标在后（iu 标 u，ui 标 i）",
                             },
                         ],
@@ -615,7 +617,7 @@ def build_pinyin_pack() -> dict[str, Any]:
                             {"id": "un", "symbol": "un", "kind": "front_nasal", "chant": "蚊子嗡嗡到处飞 un un un", "word": "春天", "word_pinyin": "chūn tiān", "speak": "un，前鼻音 un，春天的 chūn", "token": "flower:pink"},
                             {"id": "vn", "symbol": "ün", "kind": "front_nasal", "chant": "蓝天飘着白云朵 ün ün ün", "word": "白云", "word_pinyin": "bái yún", "speak": "ün，前鼻音 ün，白云的 yún", "token": "cloud:white"},
                             {"id": "ang", "symbol": "ang", "kind": "back_nasal", "chant": "大羊抬头望月亮 ang ang ang", "word": "阳光", "word_pinyin": "yáng guāng", "speak": "ang，后鼻音 ang，阳光的 yáng", "token": "sun:yellow"},
-                            {"id": "eng", "symbol": "eng", "kind": "back_nasal", "chant": "一盏台灯亮堂堂 eng eng eng", "word": "微风", "word_pinyin": "wēi fēng", "speak": "eng，后鼻音 eng，微风的 fēng", "token": "cloud:white"},
+                            {"id": "eng", "symbol": "eng", "kind": "back_nasal", "chant": "一盏台灯亮堂堂 eng eng eng", "word": "微风", "word_pinyin": "wēi fēng", "speak": "后鼻音，台灯的灯，微风的风", "token": "cloud:white"},
                             {"id": "ing", "symbol": "ing", "kind": "back_nasal", "chant": "一只老鹰飞得高 ing ing ing", "word": "星星", "word_pinyin": "xīng xing", "speak": "ing，后鼻音 ing，星星的 xīng", "token": "eagle:brown"},
                             {"id": "ong", "symbol": "ong", "kind": "back_nasal", "chant": "彩虹桥上敲大钟 ong ong ong", "word": "彩虹", "word_pinyin": "cǎi hóng", "speak": "ong，后鼻音 ong，彩虹的 hóng", "token": "rainbow:red"},
                         ],
@@ -650,7 +652,7 @@ def build_pinyin_pack() -> dict[str, Any]:
                                     {"symbol": "an", "chant": "前鼻 an（蓝天 lán）", "word": "蓝天", "speak": "an，前鼻音 an，蓝天的 lán"},
                                     {"symbol": "ang", "chant": "后鼻 ang（太阳 yáng）", "word": "太阳", "speak": "ang，后鼻音 ang，太阳的 yáng"},
                                     {"symbol": "en", "chant": "前鼻 en（森林 sēn）", "word": "森林", "speak": "en，前鼻音 en，森林的 sēn"},
-                                    {"symbol": "eng", "chant": "后鼻 eng（风筝 fēng）", "word": "风筝", "speak": "eng，后鼻音 eng，风筝的 fēng"},
+                                    {"symbol": "eng", "chant": "后鼻 eng（风筝 fēng）", "word": "风筝", "speak": "后鼻音，风筝的风，台灯的灯"},
                                     {"symbol": "in", "chant": "前鼻 in（树林 lín）", "word": "树林", "speak": "in，前鼻音 in，树林的 lín"},
                                     {"symbol": "ing", "chant": "后鼻 ing（星星 xīng）", "word": "星星", "speak": "ing，后鼻音 ing，星星的 xīng"},
                                 ],
@@ -659,7 +661,7 @@ def build_pinyin_pack() -> dict[str, Any]:
                         "challenges": [
                             {"answer": "ang", "display_word": "阳光", "syllable_hint": "yáng", "options": ["an", "ang", "en", "eng"], "aliases": ["ang", "阳光", "羊"], "prompt": "听听「阳光 yáng」，它是前鼻音 an 还是后鼻音 ang？", "speak": "ang，后鼻音 ang，阳光的 yáng", "token": "sun:yellow"},
                             {"answer": "an", "display_word": "大山", "syllable_hint": "shān", "options": ["an", "ang", "in", "ing"], "aliases": ["an", "大山", "山"], "prompt": "听听「大山 shān」的韵母是前鼻音 an 还是后鼻音 ang？", "speak": "an，前鼻音 an，大山的 shān", "token": "mountain:green"},
-                            {"answer": "eng", "display_word": "台灯", "syllable_hint": "dēng", "options": ["en", "eng", "an", "ang"], "aliases": ["eng", "台灯", "灯"], "prompt": "听听「台灯 dēng」，选出对应的鼻韵母！", "speak": "eng，后鼻音 eng，台灯的 dēng", "token": "star:yellow"},
+                            {"answer": "eng", "display_word": "台灯", "syllable_hint": "dēng", "options": ["en", "eng", "an", "ang"], "aliases": ["eng", "台灯", "灯"], "prompt": "听听「台灯 dēng」，选出对应的鼻韵母！", "speak": "后鼻音，台灯的灯，风筝的风", "token": "star:yellow"},
                             {"answer": "en", "display_word": "大门", "syllable_hint": "mén", "options": ["en", "eng", "in", "ing"], "aliases": ["en", "大门", "门"], "prompt": "听听「大门 mén」的韵母是前鼻音 en 还是后鼻音 eng？", "speak": "en，前鼻音 en，大门的 mén", "token": "box:brown"},
                             {"answer": "ing", "display_word": "老鹰", "syllable_hint": "yīng", "options": ["in", "ing", "en", "eng"], "aliases": ["ing", "老鹰", "鹰"], "prompt": "听听「老鹰 yīng」，选出对应的后鼻韵母！", "speak": "ing，后鼻音 ing，老鹰的 yīng", "token": "eagle:brown"},
                             {"answer": "in", "display_word": "森林", "syllable_hint": "lín", "options": ["in", "ing", "an", "ang"], "aliases": ["in", "森林", "林"], "prompt": "听听「森林 lín」的韵母是前鼻音 in 还是后鼻音 ing？", "speak": "in，前鼻音 in，森林的 lín", "token": "leaf:green"},
@@ -768,7 +770,7 @@ def build_pinyin_pack() -> dict[str, Any]:
                                 "answer": "西瓜",
                                 "options": ["西瓜", "南瓜", "苹果"],
                                 "prompt": "拼一拼上面的拼音，点出对应的水果词语！",
-                                "speak": "xī guā，西瓜！g-u-ā 是三拼音节哦！",
+                                "speak": "西瓜！哥、乌、啊，拼出瓜，是三拼音节哦！",
                                 "note": "三拼音节：g-u-ā → guā",
                             },
                             {
@@ -776,7 +778,7 @@ def build_pinyin_pack() -> dict[str, Any]:
                                 "answer": "小鱼",
                                 "options": ["小鱼", "小鸭", "小鸟"],
                                 "prompt": "注意整体认读 yú（y+ü摘帽），选出正确词语！",
-                                "speak": "xiǎo yú，小鱼！yú 是整体认读音节！",
+                                "speak": "小鱼！鱼是整体认读音节！",
                                 "note": "整体认读 + 三拼音节：x-i-ǎo + yú",
                             },
                             {
@@ -784,7 +786,7 @@ def build_pinyin_pack() -> dict[str, Any]:
                                 "answer": "月亮",
                                 "options": ["月亮", "太阳", "星星"],
                                 "prompt": "第二个音节 liang 读轻声不标调，拼一拼是谁？",
-                                "speak": "yuè liang，月亮！yuè 是整体认读音节！",
+                                "speak": "月亮！月是整体认读音节！",
                                 "note": "整体认读 yuè + 轻声 liang",
                             },
                             {
@@ -792,7 +794,7 @@ def build_pinyin_pack() -> dict[str, Any]:
                                 "answer": "白云",
                                 "options": ["白云", "蓝天", "彩虹"],
                                 "prompt": "复韵母 ai + 整体认读 yún，选出正确词语！",
-                                "speak": "bái yún，白云！",
+                                "speak": "白云！白、云，白云！",
                                 "note": "标调口诀：bái 有 a 标在 a 上",
                             },
                             {
@@ -800,7 +802,7 @@ def build_pinyin_pack() -> dict[str, Any]:
                                 "answer": "我爱读书",
                                 "options": ["我爱读书", "我去打球", "我要画画"],
                                 "prompt": "短句挑战！一口气拼读完整句话，选出正确句子！",
-                                "speak": "wǒ ài dú shū，我爱读书！",
+                                "speak": "我爱读书！我、爱、读、书！",
                                 "note": "综合实战：翘舌 shū + 复韵母 ài",
                             },
                         ],
@@ -819,12 +821,24 @@ def build_pinyin_pack() -> dict[str, Any]:
         },
     ]
 
-    # 额外在阶段三/四的拼读与标调检验中，确认 blend_syllable 计算结果全部自洽
+    # 额外在阶段三/四的拼读与标调检验中，确认 blend_syllable 计算结果全部自洽，
+    # 并将所有拼音 speak 统一转为纯普通话汉字呼读音（目标 #1094：零裸拉丁字母）
     for w in weeks:
         for les in w["lessons"]:
             args = les.get("args") or {}
             for br in args.get("blend_rounds", []):
                 blend_syllable(br["initial"], br["final"], medial=br.get("medial", ""), tone=br["tone"])
+            for key in ("cards", "tone_rounds", "blend_rounds", "challenges", "bridge_rounds"):
+                for item in args.get(key, []):
+                    if isinstance(item, dict) and item.get("speak"):
+                        item["speak"] = pinyin_to_mandarin_speech(item["speak"])
+                        assert not has_bare_latin_pinyin(item["speak"]), f"残留裸拉丁字母: {les['id']} {item['speak']!r}"
+            for grp in args.get("pairs", []):
+                if isinstance(grp, dict):
+                    for item in grp.get("items", []):
+                        if isinstance(item, dict) and item.get("speak"):
+                            item["speak"] = pinyin_to_mandarin_speech(item["speak"])
+                            assert not has_bare_latin_pinyin(item["speak"]), f"残留裸拉丁字母: {les['id']} {item['speak']!r}"
 
     pack: dict[str, Any] = {
         "pack_id": "pinyin",

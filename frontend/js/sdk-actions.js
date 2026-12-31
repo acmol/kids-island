@@ -186,7 +186,9 @@ async function runStageActAction(rawParams, ctx, defaultAction = "") {
     arbiter_channel: (arbState && arbState.activeChannel) || "none",
     hint: routedToAgent && actName === "read_aloud"
       ? "通话模式页面不直放本地声音，已返回当前题目文本给波波；请用 [say] 自然朗读、改说或视语境略过"
-      : undefined,
+      : (localPlayed && actName === "read_aloud" && meta.template === "pinyin_magic"
+        ? "拼音标准发音已由页面直接本地播放，请勿再用 AI 朗读裸拼音字母"
+        : undefined),
     error: ok ? null : ((ack && ack.error) || "stage_act_no_ack"),
   };
 }

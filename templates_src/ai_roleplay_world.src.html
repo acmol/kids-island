@@ -1100,6 +1100,7 @@
     installContextHook();
     if (run) run.dispose();
     cfg = normalize(a);
+    Kit.setReadAloud(function (o) { act("read_aloud", Object.assign({ userInitiated: true }, o || {})); });
     finished = false;
     st = {
       npcMood: cfg.persona.mood || "happy",

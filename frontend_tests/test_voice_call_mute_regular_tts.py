@@ -388,20 +388,17 @@ def test_voice_call_interrupts_and_suppresses_story_theater_and_idle_tts(voice_m
         assert "parent_token" not in state_dump and "707-e2e-secret" not in state_dump
         shot(page, shots_dir, "707-02-ai-speaking-zero-overlap.png")
 
-        # 4. AI 说完回到 listening（通话仍在线）：按方案 A (#1064) 页面严禁直放本地播报，点「听故事」转发给波波决定是否 [say]
+        # 4. AI 说完回到 listening（通话仍在线）：目标 #1094 用户主动点「听故事」必须立刻本地直放给人听，并同步 localSpeech 给波波
         page.evaluate("window.__sdkTest.emitVoice({ state: 'listening', detail: 'ai_done', active: true, muted: false, explicitOff: false })")
         wait_eval(page, "window.__kidsIsland.getState().subtitle.assistantSpeaking === false", 4000)
         fwd_before_read = get_state(page).get("forwardedSpeechCount", 0)
         speaks_before_read = page.evaluate("window.__ttsAudit.speaks.length")
         frame2.locator('[data-testid="read"]').click()
-        wait_eval(page, f"window.__kidsIsland.getState().forwardedSpeechCount > {fwd_before_read}", 4000)
-        assert page.evaluate("window.__ttsAudit.speaks.length") == speaks_before_read
+        wait_eval(page, f"window.__ttsAudit.speaks.length > {speaks_before_read}", 4000)
+        assert get_state(page).get("forwardedSpeechCount", 0) == fwd_before_read, "用户主动点听故事不应再转发 AI 代念"
+        assert len(page.evaluate("window.__sdkTest.localSpeechStarts")) >= 1
 
-        # 5. 关闭通话点「听故事」本地播报 -> 用户开口打断（onLocalSpeechInterrupt）瞬间停播
-        page.evaluate("window.__sdkTest.emitVoice({ state: 'off', detail: 'user_off', active: false, muted: false, explicitOff: true })")
-        wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallActive === false", 3000)
-        frame2.locator('[data-testid="read"]').click()
-        wait_eval(page, "window.__kidsIsland.getState().localSpeech.speaking === true", 4000)
+        # 5. 用户开口打断（onLocalSpeechInterrupt）瞬间停播
         page.evaluate("window.__sdkTest.emitInterrupt({ reason: 'user_barge_in' })")
         wait_eval(page, "window.__kidsIsland.getState().localSpeech.speaking === false", 3000)
         assert get_state(page)["audioArbiter"]["metrics"]["interruptCount"] >= 2
@@ -470,14 +467,14 @@ def test_speak_quest_demo_button_speaks_target_and_ducks_mic_in_voice_call(voice
         frame.locator('[data-testid="target-glyph"]', has_text="五").wait_for(timeout=6000)
         page.wait_for_timeout(700)
 
-        # 清零统计后主动点击「听波波示范」：通话开启态下按方案 A (#1064) 页面 0 本地直放，转发给波波决定是否 [say]
+        # 清零统计后主动点击「听波波示范」：目标 #1094 用户主动点播无论是否连麦均立刻本地直放给人听，并保持上行麦防回声避让
         page.evaluate("window.__ttsAudit.speaks.length = 0;")
         fwd_before = get_state(page).get("forwardedSpeechCount", 0)
         frame.locator('[data-testid="demo-speak"]').click()
-        wait_eval(page, f"window.__kidsIsland.getState().forwardedSpeechCount > {fwd_before}", 4000)
-        assert page.evaluate("window.__ttsAudit.speaks.length") == 0, "通话开启态严禁页面直放本地 TTS"
-        last_fwd = get_state(page)["lastForwardedSpeech"]
-        assert last_fwd and "五" in last_fwd["text"], f"未将示范文本「五」转发给波波: {last_fwd}"
+        wait_eval(page, "window.__ttsAudit.speaks.some((t) => t.includes('五'))", 4000)
+        parent_speaks = page.evaluate("window.__ttsAudit.speaks.slice()")
+        assert any("五" in s for s in parent_speaks), f"顶层父窗口未播报目标字「五」: {parent_speaks}"
+        assert get_state(page).get("forwardedSpeechCount", 0) == fwd_before, "用户主动点击听示范不应转发 AI 代念"
         assert "五" in frame.locator('[data-testid="feedback"]').inner_text()
         shot(page, shots_dir, "707-04-speak-quest-demo-five.png")
 

@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -80,6 +81,95 @@ for _base, _forms in TONE_TABLE.items():
     for _tone_idx, _ch in enumerate(_forms):
         if _tone_idx > 0:
             TONE_CHAR_TO_BASE[_ch] = (_base, _tone_idx)
+
+# 《汉语拼音方案》标准普通话呼读音汉字映射（目标 #1094：杜绝裸拉丁字母送通用 TTS 误读为英文字母 A/O/E/B/P）
+PINYIN_MANDARIN_SPEECH_MAP: dict[str, str] = {
+    # 6 单韵母（标准一声呼读音）
+    "a": "啊", "o": "喔", "e": "婀", "i": "衣", "u": "乌", "ü": "迂",
+    # 带调单韵母与高频音节
+    "ā": "啊", "á": "阿", "ǎ": "啊", "à": "啊",
+    "ō": "喔", "ó": "哦", "ǒ": "喔", "ò": "哦",
+    "ē": "婀", "é": "鹅", "ě": "鹅", "è": "饿",
+    "ī": "衣", "í": "姨", "ǐ": "椅", "ì": "意",
+    "ū": "乌", "ú": "吴", "ǔ": "五", "ù": "雾",
+    "ǖ": "迂", "ǘ": "鱼", "ǚ": "雨", "ǜ": "玉",
+    # 23 声母（标准普通话呼读音）
+    "b": "玻", "p": "坡", "m": "摸", "f": "佛",
+    "d": "德", "t": "特", "n": "讷", "l": "勒",
+    "g": "哥", "k": "科", "h": "喝",
+    "j": "鸡", "q": "七", "x": "西",
+    "zh": "知", "ch": "吃", "sh": "诗", "r": "日",
+    "z": "资", "c": "雌", "s": "思",
+    "y": "衣", "w": "乌",
+    # 8 复韵母 + 1 特殊韵母
+    "ai": "哀", "ei": "诶", "ui": "威", "ao": "熬",
+    "ou": "欧", "iu": "优", "ie": "耶", "üe": "约", "er": "儿",
+    # 5 前鼻韵母 + 4 后鼻韵母
+    "an": "安", "en": "恩", "in": "因", "un": "温", "ün": "晕",
+    "ang": "昂", "eng": "微风的风", "ing": "英", "ong": "翁",
+    # 16 整体认读音节
+    "zhi": "知", "chi": "吃", "shi": "狮", "ri": "日",
+    "zi": "资", "ci": "雌", "si": "丝",
+    "yi": "衣", "wu": "乌", "yu": "迂",
+    "ye": "耶", "yue": "约", "yuan": "冤",
+    "yin": "音", "yun": "晕", "ying": "鹰",
+    # 课程高频完整音节（兜底转换）
+    "ma": "吗", "mā": "妈", "bà": "爸", "tù": "兔", "hǔ": "虎",
+    "hǎo": "好", "liú": "流", "guā": "瓜", "huā": "花", "jiā": "家", "duō": "多",
+    "jū": "居", "qù": "去", "xuě": "雪", "yú": "鱼", "nǚ": "女", "lǜ": "绿",
+    "bái": "白", "bēi": "杯", "wéi": "围", "ǎo": "袄", "ōu": "鸥", "yōu": "优",
+    "yè": "叶", "yuè": "月", "ěr": "耳", "shān": "山", "sēn": "森", "yīn": "音",
+    "chūn": "春", "yún": "云", "yáng": "阳", "fēng": "风", "xīng": "星", "hóng": "红",
+    "lán": "蓝", "lín": "林", "dēng": "灯", "mén": "门", "yīng": "鹰",
+    "zhī": "知", "chī": "吃", "shī": "狮", "rì": "日", "zì": "字", "cì": "刺", "sī": "丝",
+    "yī": "衣", "wū": "乌", "yuán": "圆", "xī": "西", "xiǎo": "小", "liang": "亮",
+    "wǒ": "我", "ài": "爱", "dú": "读", "shū": "书",
+    "ng": "后鼻音",
+}
+
+BARE_LATIN_PINYIN_RE = re.compile(r"[A-Za-züāáǎàōóǒòēéěèīíǐìūúǔùǖǘǚǜ]+")
+
+
+def has_bare_latin_pinyin(text: str) -> bool:
+    """检测拼音朗读文本中是否残留裸拉丁字母/带调拼音字符（易被 TTS 误读为英文字母）。"""
+    return bool(BARE_LATIN_PINYIN_RE.search(str(text or "")))
+
+
+def pinyin_to_mandarin_speech(text: str) -> str:
+    """将含拉丁拼音符号的朗读文本确定性转为纯中文普通话呼读音文本（零裸拉丁字母）。"""
+    raw = str(text or "").strip()
+    if not raw:
+        return ""
+    # 先处理连字符拼读串（如 g-u-ā、-n、-ng）
+    cleaned = re.sub(r"(?<![A-Za-z])-ng\b", "后鼻音", raw, flags=re.IGNORECASE)
+    cleaned = re.sub(r"(?<![A-Za-z])-n\b", "前鼻音", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(
+        r"([A-Za-züāáǎàōóǒòēéěèīíǐìūúǔùǖǘǚǜ]+)(?:-([A-Za-züāáǎàōóǒòēéěèīíǐìūúǔùǖǘǚǜ]+))+",
+        lambda m: "、".join(
+            PINYIN_MANDARIN_SPEECH_MAP.get(p.lower(), PINYIN_MANDARIN_SPEECH_MAP.get(strip_tone_marks(p), p))
+            for p in m.group(0).split("-")
+            if p
+        ),
+        cleaned,
+    )
+
+    def _repl(match: re.Match[str]) -> str:
+        tok = match.group(0)
+        low = tok.lower()
+        if low in PINYIN_MANDARIN_SPEECH_MAP:
+            return PINYIN_MANDARIN_SPEECH_MAP[low]
+        plain = strip_tone_marks(low)
+        if plain in PINYIN_MANDARIN_SPEECH_MAP:
+            return PINYIN_MANDARIN_SPEECH_MAP[plain]
+        return "".join(PINYIN_MANDARIN_SPEECH_MAP.get(ch, "") for ch in plain)
+
+    out = BARE_LATIN_PINYIN_RE.sub(_repl, cleaned)
+    # 先把重复单音节空格连成顿号（如 "玻 玻 玻" -> "玻、玻、玻"），再清理普通中文词间的多余空格/顿号
+    out = re.sub(r"([的了大和小成读])\s+([\u4e00-\u9fff])", r"\1\2", out)
+    out = re.sub(r"([\u4e00-\u9fff])\s+(?=[就也和不能])", r"\1", out)
+    out = re.sub(r"([\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])", r"\1、", out)
+    out = re.sub(r"\s+", " ", out).strip()
+    return out
 
 
 def strip_tone_marks(text: str) -> str:
@@ -239,17 +329,30 @@ def validate_pinyin_pack_coverage(pack_data: dict[str, Any]) -> dict[str, Any]:
     has_word_bridge = False
     has_speak_enabled = False
     lesson_count = 0
+    total_speak_entries = 0
+    bare_latin_speaks: list[str] = []
+
+    def _audit_speak(lesson_id: str, label: str, text: Any) -> None:
+        nonlocal total_speak_entries
+        s = str(text or "").strip()
+        if not s:
+            return
+        total_speak_entries += 1
+        if has_bare_latin_pinyin(s) and len(bare_latin_speaks) < 8:
+            bare_latin_speaks.append(f"{lesson_id}:{label}")
 
     for w in pack_data.get("weeks", []):
         for les in w.get("lessons", []):
             if les.get("template") != "pinyin_magic":
                 continue
             lesson_count += 1
+            les_id = str(les.get("id") or "")
             args = les.get("args") or {}
             mode = str(args.get("mode") or "")
 
             # 从 cards 收集声韵母与整体认读覆盖
             for c in args.get("cards", []):
+                _audit_speak(les_id, f"card:{c.get('symbol', '')}", c.get("speak"))
                 sym = strip_tone_marks(c.get("symbol", ""))
                 kind = str(c.get("kind") or "")
                 if kind == "initial" and sym in INITIALS_23:
@@ -268,6 +371,7 @@ def validate_pinyin_pack_coverage(pack_data: dict[str, Any]) -> dict[str, Any]:
 
             # 从 tone_slide 收集声调与标调规则覆盖
             for r in args.get("tone_rounds", []):
+                _audit_speak(les_id, f"tone:{r.get('syllable', '')}", r.get("speak"))
                 t = r.get("tone")
                 if isinstance(t, int) and t in (0, 1, 2, 3, 4):
                     covered_tones.add(t)
@@ -279,6 +383,7 @@ def validate_pinyin_pack_coverage(pack_data: dict[str, Any]) -> dict[str, Any]:
 
             # 从 blend_factory 收集两拼/三拼与 j q x y + ü 规则覆盖
             for br in args.get("blend_rounds", []):
+                _audit_speak(les_id, f"blend:{br.get('initial', '')}{br.get('final', '')}", br.get("speak"))
                 ini = str(br.get("initial") or "").strip().lower()
                 med = str(br.get("medial") or "").strip().lower().replace("v", "ü")
                 fin = strip_tone_marks(br.get("final") or "")
@@ -305,6 +410,7 @@ def validate_pinyin_pack_coverage(pack_data: dict[str, Any]) -> dict[str, Any]:
                 syms_in_lesson: set[str] = set()
                 for c in args.get("pairs", []):
                     for item in c.get("items", []):
+                        _audit_speak(les_id, f"pair:{item.get('symbol', '')}", item.get("speak"))
                         s = strip_tone_marks(item.get("symbol", ""))
                         syms_in_lesson.add(s)
                         if s in INITIALS_23:
@@ -312,6 +418,7 @@ def validate_pinyin_pack_coverage(pack_data: dict[str, Any]) -> dict[str, Any]:
                         if s in FINALS_24:
                             covered_finals.add(s)
                 for q in args.get("challenges", []):
+                    _audit_speak(les_id, f"challenge:{q.get('answer', '')}", q.get("speak"))
                     ans = strip_tone_marks(q.get("answer", ""))
                     syms_in_lesson.add(ans)
                     if ans in INITIALS_23:
@@ -331,6 +438,7 @@ def validate_pinyin_pack_coverage(pack_data: dict[str, Any]) -> dict[str, Any]:
             if mode == "word_bridge" and args.get("bridge_rounds"):
                 has_word_bridge = True
                 for wr in args.get("bridge_rounds", []):
+                    _audit_speak(les_id, f"bridge:{wr.get('answer', '')}", wr.get("speak"))
                     for tok in str(wr.get("pinyin") or "").split():
                         t = detect_tone(tok)
                         covered_tones.add(t)
@@ -375,6 +483,12 @@ def validate_pinyin_pack_coverage(pack_data: dict[str, Any]) -> dict[str, Any]:
             "has_word_bridge": has_word_bridge,
             "has_speak_enabled": has_speak_enabled,
         },
+        "speech_clean": {
+            "total": total_speak_entries,
+            "bare_latin_count": len(bare_latin_speaks),
+            "bare_latin_samples": bare_latin_speaks,
+            "ok": total_speak_entries > 0 and not bare_latin_speaks,
+        },
         "complete": (
             not missing_initials
             and not missing_finals
@@ -389,5 +503,7 @@ def validate_pinyin_pack_coverage(pack_data: dict[str, Any]) -> dict[str, Any]:
             and has_nasal_confusable
             and has_word_bridge
             and has_speak_enabled
+            and total_speak_entries > 0
+            and not bare_latin_speaks
         ),
     }

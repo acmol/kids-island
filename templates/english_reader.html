@@ -490,6 +490,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   Kit._lastSpoken = null;
   Kit._readAloudFn = null;
   Kit._blindActive = false;
+  Kit._actUserInitiatedDepth = 0;
   Kit.voiceOn = true;
   Kit.voiceCallMuted = !!window.__kidsVoiceCallMuted;
   Kit.SPEAKER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
@@ -576,9 +577,11 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (!text) return;
     if (lang && typeof lang === "object") { opts = lang; lang = undefined; }
     opts = opts || {};
-    var userInitiated = !!opts.userInitiated;
+    var userInitiated = !!opts.userInitiated || Kit._actUserInitiatedDepth > 0;
     var essentialPrompt = !!opts.essentialPrompt;
+    var localDirect = !!opts.localDirect;
     var keepSubtitle = !!opts.keepSubtitle;
+    var audioUrl = Kit.str(opts.audioUrl || opts.audio_url, "", 240);
     var spoken = opts.raw ? String(text).trim() : Kit.cleanSpeechText(text);
     if (!spoken) return;
     window.__kitSpeech.push(spoken);
@@ -587,17 +590,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       lang: lang || "zh-CN",
       keepSubtitle: keepSubtitle,
       essentialPrompt: essentialPrompt,
+      localDirect: localDirect,
       userInitiated: userInitiated,
       ts: Date.now()
     };
     var bobo = document.querySelector(".bobo");
     if (bobo) { bobo.classList.add("talk"); setTimeout(function () { bobo.classList.remove("talk"); }, Math.min(2600, 500 + spoken.length * 140)); }
     if (!userInitiated && !Kit.voiceOn) return;
-    // 目标 #821：托管于父窗口时，所有非 AI 播报（进关导语、自动读题、点小喇叭、盲听出题）统一委托给顶层父窗口 AudioArbiter 仲裁：
-    // 1) 同一时刻至多 1 个人声源发声（用户开口 > AI 说话 > 本地播报），彻底消除 iframe 与父窗口/AI 双声打架；
-    // 2) 绕开 Chrome/Safari/iOS 沙箱 opaque-origin iframe 中 speechSynthesis 静默失效的问题；
-    // 3) 统一同步 localSpeech 给 AI 助手波波，并联动上行麦防回声与看门狗自愈；
-    // 4) 盲听题透传 keepSubtitle=true，严守 #702 双层零泄题红线。
+    // 目标 #821/#1094：托管于父窗口时，所有非 AI 播报统一委托给顶层父窗口 AudioArbiter 仲裁（用户主动点播与拼音标准发音由父窗口本地直放）
     if (isHostedFrame()) {
       Kit.emit("stage.demo_speak", {
         text: spoken,
@@ -605,8 +605,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         lang: lang || "zh-CN",
         userInitiated: userInitiated,
         essentialPrompt: essentialPrompt,
+        localDirect: localDirect,
+        audioUrl: audioUrl,
         keepSubtitle: keepSubtitle,
-        auto: !(userInitiated || essentialPrompt)
+        auto: !(userInitiated || essentialPrompt || localDirect)
       });
       return;
     }
@@ -2002,14 +2004,21 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         var reqId = typeof data._request_id === "string" ? data._request_id : "";
         var beforeSpeech = window.__kitSpeech.length;
         var actErr = null;
+        var isUserReadAct = actName === "read_aloud" && !!data.userInitiated;
+        if (isUserReadAct) Kit._actUserInitiatedDepth += 1;
         try {
           if (typeof impl.act === "function") impl.act(actName, data);
+          if (actName === "read_aloud" && window.__kitSpeech.length === beforeSpeech) {
+            fallbackReadAloud(!!data.userInitiated);
+          }
         } catch (e) {
           actErr = String((e && e.message) || e);
           console.warn("[kit] act failed", actName, actErr);
-        }
-        if (actName === "read_aloud" && window.__kitSpeech.length === beforeSpeech) {
-          fallbackReadAloud(!!data.userInitiated);
+          if (actName === "read_aloud" && window.__kitSpeech.length === beforeSpeech) {
+            try { fallbackReadAloud(!!data.userInitiated); } catch (e2) { /* ignore */ }
+          }
+        } finally {
+          if (isUserReadAct) Kit._actUserInitiatedDepth = Math.max(0, Kit._actUserInitiatedDepth - 1);
         }
         if (reqId) {
           var spoke = window.__kitSpeech.length > beforeSpeech;

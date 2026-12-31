@@ -296,12 +296,15 @@ def test_pinyin_voice_routing_722_and_echo_gate_707_e2e(server, browser):
         assert st_cmp["voiceRoute"]["uplinkPaused"] is False, st_cmp["voiceRoute"]
         assert page.evaluate("window.__sdk722.uplinkPaused") is False
 
-        # 2. 目标 #1064 方案 A：通话激活期间，点击显微镜卡片发音不直放本地 TTS，而是转发给波波决定是否 [say]
+        # 2. 目标 #1094：通话激活期间，点击显微镜卡片发音由页面立刻本地直放标准普通话拼音（不转给 AI 乱读裸字母）
         fwd_before = get_state(page).get("forwardedSpeechCount", 0)
         page.evaluate("() => { window.__ttsAudit722.speaks.length = 0; }")
         fr.locator('[data-testid="pair-b"]').click()
-        page.wait_for_function(f"() => (window.__kidsIsland.getState().forwardedSpeechCount || 0) > {fwd_before}", timeout=4000)
-        assert page.evaluate("window.__ttsAudit722.speaks.length") == 0, "通话期间点卡发音应走方案 A 转交波波，页面 0 本地直放"
+        page.wait_for_function("() => window.__ttsAudit722.speaks.length >= 1", timeout=4000)
+        spoken_b = page.evaluate("() => window.__ttsAudit722.speaks[0] || ''")
+        assert "玻" in spoken_b and "b" not in spoken_b.lower(), f"拼音发音应走标准普通话呼读且不含裸拉丁字母: {spoken_b!r}"
+        assert get_state(page).get("forwardedSpeechCount", 0) == fwd_before, "用户点击拼音卡不应转发给 AI 代念"
+        page.wait_for_function("() => !window.__kidsIsland.getState().localSpeech.speaking && window.__sdk722.uplinkPaused === false", timeout=6000)
 
         # 3. 点击「我分清啦！开始闯关 →」进入 phase="quiz"：按需加载 speak-voice-router.js 并暂停 AI 上行
         fr.locator('[data-testid="btn-start-confusable-quiz"]').click()

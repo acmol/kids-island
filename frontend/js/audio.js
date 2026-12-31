@@ -667,6 +667,11 @@ export class SubtitleTrack {
       : (userInitiated ? "波波示范发音" : "正在播报课程题目");
     this.token += 1;
     const retryCtx = !userInitiated ? { cmd: { ...cmd, text }, opts: { keepSubtitle, essentialPrompt, lang: ttsLang } } : null;
+    const audioUrl = safeAudioUrl(cmd.audio_url);
+    if (audioUrl) {
+      this._playNarration({ text, audio_url: audioUrl, mood }, this.token, arbiterToken, !!userInitiated);
+      return true;
+    }
     this._fallbackTts(text, this.token, { statusLabel: label, sourceTag, lang: ttsLang, arbiterToken, userInitiated, retryCtx });
     return true;
   }

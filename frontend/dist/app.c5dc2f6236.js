@@ -1206,6 +1206,11 @@ class SubtitleTrack {
       : (userInitiated ? "波波示范发音" : "正在播报课程题目");
     this.token += 1;
     const retryCtx = !userInitiated ? { cmd: { ...cmd, text }, opts: { keepSubtitle, essentialPrompt, lang: ttsLang } } : null;
+    const audioUrl = safeAudioUrl(cmd.audio_url);
+    if (audioUrl) {
+      this._playNarration({ text, audio_url: audioUrl, mood }, this.token, arbiterToken, !!userInitiated);
+      return true;
+    }
     this._fallbackTts(text, this.token, { statusLabel: label, sourceTag, lang: ttsLang, arbiterToken, userInitiated, retryCtx });
     return true;
   }
@@ -8964,34 +8969,30 @@ function handleUserDemoSpeak(data) {
   const text = String((data && data.text) || "").trim().slice(0, 140);
   if (!text) return;
   const isAuto = !!(data && data.auto);
-  const userInitiated = isAuto
-    ? false
-    : (data && data.userInitiated !== undefined ? !!data.userInitiated : true);
+  const userInitiated = isAuto ? false : (data && data.userInitiated !== undefined ? !!data.userInitiated : true);
   const essentialPrompt = !!(data && data.essentialPrompt);
-  const blindActive = !!(
-    (data && data.keepSubtitle)
-    || (state.blindMode && state.blindMode.active)
-  );
+  const localDirect = !!(data && data.localDirect);
+  const audioUrl = typeof (data && data.audioUrl) === "string" ? data.audioUrl.trim().slice(0, 240) : "";
+  const blindActive = !!((data && data.keepSubtitle) || (state.blindMode && state.blindMode.active));
   const lang = typeof (data && data.lang) === "string" && data.lang.trim() ? data.lang.trim().slice(0, 16) : "zh-CN";
-  // 目标 #1064 方案 A：开启语音通话时严禁页面直放本地播报，统一转发给站点助手波波决定是否 [say]
-  if (isVoiceCallSuppressing()) {
+  const inCall = isVoiceCallSuppressing();
+  // #1064/#1094 分流：用户点播与拼音直放本地立刻出声；非拼音自动读题连麦转波波
+  if (inCall && !userInitiated && !localDirect) {
     const entry = { text, lang, blindActive, isAuto, essentialPrompt, userInitiated, lessonId: (state.currentLesson && state.currentLesson.id) || "", ts: Date.now() };
     state.lastForwardedSpeech = entry;
     state.forwardedSpeechCount = Number(state.forwardedSpeechCount || 0) + 1;
     state.subtitle.state.suppressedCalls += 1;
     state.subtitle.state.demoDecisionSeq = (state.subtitle.state.demoDecisionSeq || 0) + 1;
-    state.subtitle.state.lastDemoDecision = { allowed: false, deferred: false, routedToAgent: true, reason: "routed_to_agent", source: userInitiated ? "user_demo" : (essentialPrompt ? "essential_prompt" : "template_auto"), seq: state.subtitle.state.demoDecisionSeq, ts: entry.ts };
+    state.subtitle.state.lastDemoDecision = { allowed: false, deferred: false, routedToAgent: true, reason: "routed_to_agent", source: essentialPrompt ? "essential_prompt" : "template_auto", seq: state.subtitle.state.demoDecisionSeq, ts: entry.ts };
     loadActMod().then((m) => m && m.forwardTemplateSpeechToAgent(state, { text, lang, blindActive, isAuto, essentialPrompt, userInitiated, isVoiceActive: isVoiceCallSuppressing, recordUserAction }));
     return;
   }
-  // 关通话：speak_quest 活跃期不打断本地 ASR
-  if (isAuto && !userInitiated && !essentialPrompt && state.voiceRouter && state.voiceRouter.active) {
-    return;
-  }
-  const keepSubtitle = blindActive || !userInitiated;
+  if (inCall) console.info("[kids-island][audio-route] local_direct_in_call", { reason: userInitiated ? "user" : "direct", lessonId: (state.currentLesson && state.currentLesson.id) || "" });
+  if (isAuto && !userInitiated && !essentialPrompt && !localDirect && state.voiceRouter && state.voiceRouter.active) return;
+  const keepSubtitle = inCall || blindActive || !userInitiated;
   state.subtitle.speakUserDemo(
-    { text, mood: "happy", lang },
-    { lang, userInitiated, essentialPrompt, keepSubtitle, redactSpeech: blindActive }
+    { text, mood: "happy", lang, audio_url: audioUrl || null },
+    { lang, userInitiated, essentialPrompt: essentialPrompt || localDirect, keepSubtitle, redactSpeech: blindActive }
   );
 }
 

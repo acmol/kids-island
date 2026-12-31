@@ -387,13 +387,12 @@ def test_speak_quest_single_channel_routing_full_loop(routing_server, browser, s
         wait_eval(page, "window.__asrTest.active === true", 4000)
         assert page.evaluate("window.__sdk722.uplinkPaused === true")
 
-        # 5. 点击「听波波示范」→ 目标 #1064 方案 A：通话开启态下严禁页面直放本地 TTS，改为转发示范文本给波波由其 [say] 念出，AI 上行保持暂停
+        # 5. 点击「听波波示范」→ 目标 #1094：用户主动点击示范按钮无论是否连麦均立刻本地直放，且播音期间本地 ASR 与 AI 上行保持避让防回声
         page.evaluate("window.__ttsAudit722.speaks.length = 0")
         fwd_before = get_state(page).get("forwardedSpeechCount", 0)
         fr.locator('[data-testid="demo-speak"]').click()
-        wait_eval(page, f"window.__kidsIsland.getState().forwardedSpeechCount > {fwd_before}", 4000)
-        assert page.evaluate("window.__ttsAudit722.speaks.length") == 0, "通话开启态严禁页面直放本地 TTS"
-        assert "月" in ((get_state(page).get("lastForwardedSpeech") or {}).get("text") or "")
+        wait_eval(page, "window.__ttsAudit722.speaks.some((t) => String(t).includes('月'))", 4000)
+        assert get_state(page).get("forwardedSpeechCount", 0) == fwd_before, "用户主动点击听示范不应转发 AI 代念"
         assert page.evaluate("window.__sdk722.uplinkPaused === true"), "在 speak_quest 内 AI 上行必须保持暂停"
         shot(page, shots_dir, "722-04-demo-speak-dual-duck.png")
         assert fr.locator('[data-testid="target-glyph"]').inner_text().strip() == "月"

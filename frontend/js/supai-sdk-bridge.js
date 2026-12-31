@@ -1,4 +1,4 @@
-/** 同路平台通用 AI 浏览器 SDK（/_supai/sdk.js）适配桥。 */
+// 同路平台通用 AI 浏览器 SDK（/_supai/sdk.js）适配桥。
 
 import { stripJargonForUser } from "./assistant-status.js";
 
@@ -190,7 +190,7 @@ export function detectUplinkPauseCapability(sdk) {
   return { method: "none", supported: false, apply: () => false, isPaused: () => null };
 }
 
-/** 上行麦引用计数门控（目标 #745）。 */
+// 上行麦引用计数门控（目标 #745）。
 export class UplinkGate {
   constructor({ isVoiceCallActive, applyUplinkPause, isActuallyPaused, onStateChange } = {}) {
     this.isVoiceCallActive = isVoiceCallActive || (() => false);
@@ -1157,8 +1157,8 @@ export class SupaiSdkBridge {
     }
   }
 
-  _blockIfVoiceOff() {
-    if (!this.state.voiceExplicitOff && !(isRealHost() && !this._canOutboundToAgent())) return null;
+  _blockIfVoiceOff(interactOnly = false) {
+    if (!this.state.voiceExplicitOff && (interactOnly || !(isRealHost() && !this._canOutboundToAgent()))) return null;
     this.state.blockedOutboundCount += 1;
     this.state.lastBlockedReason = "voice_call_off";
     return { ok: false, blocked: true, error: "voice_call_off" };
@@ -1166,8 +1166,10 @@ export class SupaiSdkBridge {
 
   async _runAction(name, params) {
     const p = params || {};
-    const sw = STAGE_SWITCH_SDK_ACTIONS.has(name) || (name === "stage_command" && (p.op === "stage.show" || p.op === "stage.interact" || (Array.isArray(p.commands) && p.commands.some((c) => c && (c.op === "stage.show" || c.op === "stage.interact")))));
-    const blk = sw && this._blockIfVoiceOff();
+    const cs = Array.isArray(p.commands) ? p.commands : null;
+    const isInteractOnly = name === "click_stage_action" || name === "voice_interact" || (name === "stage_command" && (p.op === "stage.interact" || (cs && cs.length > 0 && cs.every((c) => c && c.op === "stage.interact"))));
+    const sw = STAGE_SWITCH_SDK_ACTIONS.has(name) || isInteractOnly || (name === "stage_command" && (p.op === "stage.show" || (cs && cs.some((c) => c && c.op === "stage.show"))));
+    const blk = sw && this._blockIfVoiceOff(isInteractOnly);
     if (blk) return blk;
     this.state.actionCount += 1;
     return await this.onAction(name, p);
@@ -1262,7 +1264,7 @@ export class SupaiSdkBridge {
     return { ok: false, delivered: false, reason: "push_failed", summary };
   }
 
-  /** 目标 #1064 方案 A：通话开启态页面自动读题/播报优先走平台原生 reportEvent(speechIntent) 送达波波，旧 SDK/测试桩静默走 notifyAgent:false 避免污染通关通道。 */
+  // 目标 #1064 方案 A：通话开启态页面自动读题/播报优先走平台原生 reportEvent(speechIntent) 送达波波，旧 SDK/测试桩静默走 notifyAgent:false 避免污染通关通道。
   async reportTemplateSpeechEvent(opts = {}) {
     if (!this.sdk || this.state.status !== "connected") return { ok: false, delivered: false, reason: "sdk_not_connected" };
     if (!this._canOutboundToAgent()) {

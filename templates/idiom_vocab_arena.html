@@ -1728,11 +1728,30 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     _vaSyncTimer = setTimeout(function () { _vaSyncTimer = null; syncActions(false); }, delayMs == null ? 120 : delayMs);
   }
 
+  var _vaTransitionUntil = 0;
+  var _vaTransitionResolvers = [];
+  function flushTransitionResolvers() {
+    if (!_vaTransitionResolvers.length) return;
+    var list = _vaTransitionResolvers.splice(0);
+    for (var i = 0; i < list.length; i++) {
+      try { list[i](); } catch (e) {}
+    }
+  }
+
   Kit.VoiceActions = {
     collect: function () {
       return { actions: scanElements().map(function (e) { return e.item; }), context: collectContext() };
     },
     syncNow: function (force) { syncActions(!!force); },
+    markTransition: function (ms) {
+      var dur = Math.max(120, Math.min(1800, Number(ms) || 600));
+      _vaTransitionUntil = Math.max(_vaTransitionUntil, Date.now() + dur);
+    },
+    endTransition: function () {
+      _vaTransitionUntil = 0;
+      flushTransitionResolvers();
+      scheduleSync(30);
+    },
     startObserving: function () {
       if (_vaObserver || typeof MutationObserver !== "function") return;
       var root = document.getElementById("app") || document.body;
@@ -1745,6 +1764,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       var p = Kit.isObj(payload) ? payload : {};
       var rid = String(p.request_id || "");
       var entries = scanElements();
+      var beforeActions = entries.map(function (e) { return e.item; });
+      var beforeCtx = collectContext();
+      var beforeSig = JSON.stringify({ actions: beforeActions, context: beforeCtx });
+      var emittedBefore = emitted.length;
       var res = matchInteractive(entries, p);
       if (!res.matched || !res.entry) {
         Kit.emit("stage.interact_result", {
@@ -1754,8 +1777,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           ambiguous: !!res.ambiguous,
           scope: "stage",
           candidates: res.candidates || [],
-          next_actions: entries.map(function (e) { return e.item; }),
-          stage_context: collectContext(),
+          next_actions: beforeActions,
+          stage_context: beforeCtx,
           error: res.error || "no_matching_action"
         });
         return false;
@@ -1779,7 +1802,19 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         });
         return false;
       }
-      setTimeout(function () {
+      var doneSent = false;
+      var pollTimer = null;
+      var tStart = Date.now();
+      function hasLessonCleared() {
+        for (var i = emittedBefore; i < emitted.length; i++) {
+          if (emitted[i] && emitted[i][0] === "lesson.result") return true;
+        }
+        return false;
+      }
+      function finishInteract(clearedFlag) {
+        if (doneSent) return;
+        doneSent = true;
+        if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
         var afterEntries = scanElements();
         var nextActions = afterEntries.map(function (e) { return e.item; });
         var nextCtx = collectContext();
@@ -1790,6 +1825,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           ok: true,
           matched: true,
           ambiguous: false,
+          cleared: !!(clearedFlag || hasLessonCleared()),
           scope: "stage",
           matched_action: matchedItem,
           clicked_label: matchedItem.label,
@@ -1798,7 +1834,45 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           next_actions: nextActions,
           stage_context: nextCtx
         });
-      }, 110);
+      }
+      var lastChangedAt = 0;
+      var lastSeenSig = beforeSig;
+      function checkSettled() {
+        if (doneSent) return;
+        var now = Date.now();
+        var elapsed = now - tStart;
+        if (hasLessonCleared()) { finishInteract(true); return; }
+        var inTransition = _vaTransitionUntil > now;
+        var curActions = scanElements().map(function (e) { return e.item; });
+        var curCtx = collectContext();
+        var curSig = JSON.stringify({ actions: curActions, context: curCtx });
+        if (curSig !== lastSeenSig) {
+          lastSeenSig = curSig;
+          lastChangedAt = now;
+        }
+        if (!inTransition) {
+          if (curSig !== beforeSig && lastChangedAt && (now - lastChangedAt) >= 45) {
+            finishInteract(false);
+            return;
+          }
+          if (curSig === beforeSig && elapsed >= 340) {
+            finishInteract(false);
+            return;
+          }
+        }
+        if (elapsed >= 1250) {
+          finishInteract(false);
+          return;
+        }
+        pollTimer = setTimeout(checkSettled, 45);
+      }
+      _vaTransitionResolvers.push(function () {
+        if (!doneSent) {
+          if (pollTimer) clearTimeout(pollTimer);
+          pollTimer = setTimeout(checkSettled, 35);
+        }
+      });
+      pollTimer = setTimeout(checkSettled, 65);
       return true;
     }
   };
@@ -2022,6 +2096,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (completed || advancing) return;
     if (roundIdx + 1 < cfg.rounds.length) {
       advancing = true;
+      if (Kit.VoiceActions && Kit.VoiceActions.markTransition) Kit.VoiceActions.markTransition(1000);
       Kit.later(function () {
         roundIdx += 1;
         advancing = false;
@@ -2111,6 +2186,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
               Kit.bobo("happy", 450);
               step = 2;
               drawSteps();
+              if (Kit.VoiceActions && Kit.VoiceActions.markTransition) Kit.VoiceActions.markTransition(450);
               Kit.later(drawRight, 260);
               reportProgress({ step: 2 });
             } else {
@@ -2142,6 +2218,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
               Kit.sfx.whoosh();
               step = 3;
               drawSteps();
+              if (Kit.VoiceActions && Kit.VoiceActions.markTransition) Kit.VoiceActions.markTransition(450);
               Kit.later(drawRight, 280);
               reportProgress({ step: 3, page: round.target_page });
             } else {
@@ -2190,6 +2267,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         });
         rightPage.appendChild(mlist);
       }
+      if (Kit.VoiceActions && Kit.VoiceActions.endTransition) Kit.VoiceActions.endTransition();
     }
 
     var readBtn = Kit.h("button", { class: "ibtn sky", type: "button", testid: "iva-read-btn", text: "🔊 听读音与例句" });
@@ -2275,6 +2353,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
               Kit.sfx.step(2);
               step = 2;
               drawSteps();
+              if (Kit.VoiceActions && Kit.VoiceActions.markTransition) Kit.VoiceActions.markTransition(450);
               Kit.later(drawRight, 260);
               reportProgress({ step: 2, radical: round.radical });
             } else {
@@ -2314,6 +2393,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
             Kit.sfx.step(4);
             step = 3;
             drawSteps();
+            if (Kit.VoiceActions && Kit.VoiceActions.markTransition) Kit.VoiceActions.markTransition(450);
             Kit.later(drawRight, 260);
             reportProgress({ step: 3, remaining_strokes: round.remaining_strokes });
           } else {
@@ -2371,6 +2451,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
               Kit.sfx.whoosh();
               step = 4;
               drawSteps();
+              if (Kit.VoiceActions && Kit.VoiceActions.markTransition) Kit.VoiceActions.markTransition(450);
               Kit.later(drawRight, 260);
               reportProgress({ step: 4, found_page: ent.page });
             } else {
@@ -2424,6 +2505,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         });
         rightPage.appendChild(mlist);
       }
+      if (Kit.VoiceActions && Kit.VoiceActions.endTransition) Kit.VoiceActions.endTransition();
     }
 
     var readBtn = Kit.h("button", { class: "ibtn sky", type: "button", testid: "iva-read-btn", text: "🔊 听读音与例句" });
@@ -2764,6 +2846,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
                 run.right();
                 nextRoundOrFinish();
               } else {
+                if (Kit.VoiceActions && Kit.VoiceActions.markTransition) Kit.VoiceActions.markTransition(450);
                 Kit.later(drawChain, 280);
               }
             } else {
@@ -2779,6 +2862,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       } else {
         clueBar.textContent = "【" + round.theme_tag + "】成语长龙已经全部点亮！";
       }
+      if (Kit.VoiceActions && Kit.VoiceActions.endTransition) Kit.VoiceActions.endTransition();
     }
 
     var readBtn = Kit.h("button", { class: "ibtn gold", type: "button", testid: "iva-read-btn", text: "🔊 朗读成语龙" });
@@ -2936,6 +3020,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     else if (round.type === "antonym_scale") renderAntonymScale(round, board, actions);
     else if (round.type === "idiom_chain") renderIdiomChain(round, board, actions);
     else renderContextArena(round, board, actions);
+    if (Kit.VoiceActions && Kit.VoiceActions.endTransition) Kit.VoiceActions.endTransition();
 
     Kit.progress(cfg.rounds.length, roundIdx);
     Kit.say(round.prompt, { text: round.prompt, speak: true, essentialPrompt: true });

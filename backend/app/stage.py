@@ -70,6 +70,10 @@ class StageInteract(BaseModel):
     label: str | None = Field(default=None, max_length=120)
     query: str | None = Field(default=None, max_length=120)
     index: int | None = Field(default=None, ge=1, le=50)
+    actions: list[dict[str, Any]] | None = None
+    step_delay_ms: int | None = Field(default=None, ge=0, le=1000)
+    stop_on_error: bool | None = None
+    stop_on_clear: bool | None = None
     target_client_id: str | None = Field(default=None, max_length=80)
 
 

@@ -345,6 +345,15 @@ export class StageManager {
       if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); engage(); }
     });
     wrap.append(img, hint, boboWrap);
+    const isLessonComp = scene !== "sleepy" && Boolean(
+      (meta && meta.id) || (cmd && cmd.lesson_id)
+      || (typeof this.options.isLessonCompanion === "function" && this.options.isLessonCompanion())
+    );
+    if (isLessonComp) {
+      import("./stage-media.js").then((m) => {
+        if (token === this.token) m.mountCompanionComplete(wrap, bobo, meta, this.options);
+      }).catch(() => {});
+    }
     if (scene === "sleepy" && typeof this.options.onOpenLessons === "function") {
       const wakeBtn = el("button", "quickplay-more", "休息好啦 · 去选课 →");
       wakeBtn.type = "button";
@@ -353,7 +362,7 @@ export class StageManager {
       wrap.appendChild(wakeBtn);
     }
     let renderedQuest = false;
-    if (scene !== "sleepy" && typeof this.options.renderDailyQuest === "function") {
+    if (scene !== "sleepy" && !isLessonComp && typeof this.options.renderDailyQuest === "function") {
       try {
         renderedQuest = !!this.options.renderDailyQuest(wrap, { scene });
         if (renderedQuest) wrap.classList.add("has-quickplay");
@@ -361,7 +370,7 @@ export class StageManager {
         console.warn("[kids-island] renderDailyQuest failed, fallback to quickplay", e && e.message);
       }
     }
-    const quickItems = (!renderedQuest && scene !== "sleepy" && typeof this.options.getQuickPlayItems === "function")
+    const quickItems = (!renderedQuest && !isLessonComp && scene !== "sleepy" && typeof this.options.getQuickPlayItems === "function")
       ? (this.options.getQuickPlayItems() || [])
       : [];
     if (Array.isArray(quickItems) && quickItems.length) {

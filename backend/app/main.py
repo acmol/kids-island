@@ -228,6 +228,7 @@ class FrontendStateReport(BaseModel):
     visibility: str = Field(default="visible", max_length=24)
     call_active: bool = False
     call_enabled: bool = True
+    voice_explicit_off: bool | None = None
     viewport: dict[str, Any] = Field(default_factory=dict)
     stage: dict[str, Any] = Field(default_factory=dict)
     lesson: dict[str, Any] | None = None
@@ -282,8 +283,13 @@ class AgentStageInteractBody(BaseModel):
     label: str | None = Field(default=None, max_length=120)
     query: str | None = Field(default=None, max_length=120)
     index: int | None = Field(default=None, ge=1, le=50)
+    actions: list[dict[str, Any] | str] | None = Field(default=None, max_length=20)
+    step_delay_ms: int = Field(default=120, ge=0, le=1000)
+    stop_on_error: bool = True
+    stop_on_clear: bool = True
+    compact: bool = False
     client_id: str | None = Field(default=None, max_length=80)
-    wait_ms: int = Field(default=3000, ge=0, le=5000)
+    wait_ms: int = Field(default=3000, ge=0, le=15000)
 
 
 class StageInteractResultBody(BaseModel):
@@ -298,6 +304,9 @@ class StageInteractResultBody(BaseModel):
     candidates: list[dict[str, Any]] = Field(default_factory=list, max_length=12)
     next_actions: list[dict[str, Any]] = Field(default_factory=list, max_length=32)
     stage_context: dict[str, Any] | None = None
+    steps: list[dict[str, Any]] = Field(default_factory=list, max_length=24)
+    cleared: bool = False
+    stopped_reason: str | None = Field(default=None, max_length=64)
     error: str | None = Field(default=None, max_length=500)
 
 
@@ -2777,8 +2786,10 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         knowledge_point: str | None = Query(default=None, max_length=80),
         difficulty: Literal["L1", "L2", "L3", "L4", "L5"] | None = Query(default=None),
         kind: str | None = Query(default=None),
+        template: str | None = Query(default=None, max_length=64),
         play_status: str | None = Query(default=None, max_length=32),
         q: str | None = Query(default=None, max_length=64),
+        query: str | None = Query(default=None, max_length=64),
         limit: int = Query(30, ge=1, le=100),
     ):
         """供专属 Agent 单次查询可导航课程列表并天然附带当前孩子逐关学习记录（自动排除已下线与家长屏蔽类别，未玩优先排序，无需另调接口拼凑）。"""
@@ -2818,7 +2829,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
 
         packs = [app.state.courses.get(pack_id)] if pack_id else app.state.courses.packs()
         items: list[dict[str, Any]] = []
-        kw = (q or "").strip().lower()
+        kw = (q or query or "").strip().lower()
+        tpl_filter = (template or "").strip().lower()
         for lp in packs:
             if lp is None:
                 continue
@@ -2832,6 +2844,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     if domain and les.domain != domain:
                         continue
                     if kind and les.kind != kind:
+                        continue
+                    if tpl_filter and (les.template or "").lower() != tpl_filter:
                         continue
                     if not _meta_matches(les):
                         continue
@@ -2861,6 +2875,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             if domain and les.domain != domain:
                 continue
             if kind and les.kind != kind:
+                continue
+            if tpl_filter and (les.template or "").lower() != tpl_filter:
                 continue
             if not _meta_matches(les):
                 continue
@@ -3843,29 +3859,192 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         loop = asyncio.get_running_loop()
         waiter = app.state.bridge.subscribe_interact_waiter(pid, req_id, loop)
         try:
-            await asyncio.wait_for(waiter.wait(), timeout=min(int(wait_ms), 5000) / 1000.0)
+            await asyncio.wait_for(waiter.wait(), timeout=min(int(wait_ms), 15000) / 1000.0)
         except asyncio.TimeoutError:
             pass
         finally:
             app.state.bridge.unsubscribe_interact_waiter(pid, req_id, waiter)
         return app.state.bridge.get_interact_result(pid, req_id)
 
+    def _normalize_interact_actions(raw_actions: list[dict[str, Any] | str]) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for idx_item, item in enumerate(raw_actions):
+            if isinstance(item, str):
+                tok = item.strip()
+                if not tok:
+                    raise HTTPException(
+                        422,
+                        detail={
+                            "error": "invalid_interact_action",
+                            "message": f"actions[{idx_item}] 不能为空字符串",
+                        },
+                    )
+                if tok.startswith("shell:") or tok.startswith("choice-") or tok.startswith("iva-") or tok.startswith("label-"):
+                    out.append({"action_id": tok[:120]})
+                else:
+                    out.append({"label": tok[:120]})
+                continue
+            if not isinstance(item, dict):
+                raise HTTPException(
+                    422,
+                    detail={"error": "invalid_interact_action", "message": f"actions[{idx_item}] 必须为对象或字符串"},
+                )
+            aid = (str(item.get("action_id") or "")).strip()[:120] or None
+            lbl = (str(item.get("label") or "")).strip()[:120] or None
+            qry = (str(item.get("query") or "")).strip()[:120] or None
+            raw_idx = item.get("index")
+            idx_val: int | None = None
+            if raw_idx is not None:
+                try:
+                    idx_val = int(raw_idx)
+                except (TypeError, ValueError) as exc:
+                    raise HTTPException(
+                        422,
+                        detail={"error": "invalid_interact_action", "message": f"actions[{idx_item}].index 必须为 1~50 整数"},
+                    ) from exc
+                if idx_val < 1 or idx_val > 50:
+                    raise HTTPException(
+                        422,
+                        detail={"error": "invalid_interact_action", "message": f"actions[{idx_item}].index 须在 1~50 之间"},
+                    )
+            if not (aid or lbl or qry or idx_val is not None):
+                raise HTTPException(
+                    422,
+                    detail={
+                        "error": "missing_interact_target",
+                        "message": f"actions[{idx_item}] 至少需要提供 action_id、label、query 或 index 之一",
+                    },
+                )
+            step: dict[str, Any] = {}
+            if aid:
+                step["action_id"] = aid
+            if lbl:
+                step["label"] = lbl
+            if qry:
+                step["query"] = qry
+            if idx_val is not None:
+                step["index"] = idx_val
+            out.append(step)
+        return out
+
+    def _compact_stage_context(ctx: dict[str, Any] | None, max_chars: int = 96) -> str:
+        if not isinstance(ctx, dict) or not ctx:
+            return ""
+        parts: list[str] = []
+        for k in ("prompt", "question", "sample_name", "title", "phase", "round", "hint"):
+            v = ctx.get(k)
+            if v is not None and str(v).strip():
+                s = " ".join(str(v).split())
+                if s and s not in parts:
+                    parts.append(s)
+        joined = " | ".join(parts)
+        return joined[:max_chars]
+
+    def _compact_interact_response(full_resp: dict[str, Any], *, max_bytes: int = 880) -> dict[str, Any]:
+        """将 click_stage_action 回包裁剪至严格 < 900 字节 UTF-8，避免触发平台 MCP >1KB 落盘。"""
+        def _size(obj: dict[str, Any]) -> int:
+            return len(json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+        raw_next = full_resp.get("next_actions") if isinstance(full_resp.get("next_actions"), list) else []
+        enabled_next = [a for a in raw_next if isinstance(a, dict) and not a.get("disabled")]
+        stage_first = sorted(enabled_next, key=lambda a: (0 if a.get("scope") != "shell" else 1))
+        compact_next = [
+            {
+                "id": str(a.get("action_id") or "")[:40],
+                "l": str(a.get("label") or "")[:18],
+            }
+            for a in stage_first[:10]
+            if a.get("action_id") or a.get("label")
+        ]
+        raw_steps = full_resp.get("steps") if isinstance(full_resp.get("steps"), list) else []
+        compact_steps = [
+            {
+                "i": int(s.get("step", idx + 1)),
+                "ok": bool(s.get("ok") and s.get("matched", True)),
+                **({"l": str(s.get("clicked_label") or "")[:14]} if s.get("clicked_label") else {}),
+                **({"e": str(s.get("error") or "")[:24]} if s.get("error") else {}),
+            }
+            for idx, s in enumerate(raw_steps[:20])
+            if isinstance(s, dict)
+        ]
+
+        out: dict[str, Any] = {
+            "ok": bool(full_resp.get("ok")),
+            "ack": bool(full_resp.get("ack")),
+            "matched": bool(full_resp.get("matched")),
+            "tainted": bool(full_resp.get("tainted_by_ai")),
+        }
+        if compact_steps:
+            out["steps"] = compact_steps
+            out["done"] = int(full_resp.get("completed_steps") or sum(1 for s in compact_steps if s["ok"]))
+            out["total"] = int(full_resp.get("total_steps") or len(compact_steps))
+        elif full_resp.get("clicked_label"):
+            out["clicked"] = str(full_resp.get("clicked_label"))[:28]
+        if full_resp.get("cleared"):
+            out["cleared"] = True
+        if full_resp.get("timed_out"):
+            out["timed_out"] = True
+        if full_resp.get("ambiguous"):
+            out["amb"] = True
+            cands = full_resp.get("candidates") if isinstance(full_resp.get("candidates"), list) else []
+            out["cand"] = [
+                {"id": str(c.get("action_id") or "")[:32], "l": str(c.get("label") or "")[:16]}
+                for c in cands[:4]
+                if isinstance(c, dict)
+            ]
+        if full_resp.get("stopped_reason"):
+            out["stop"] = str(full_resp["stopped_reason"])[:32]
+        if full_resp.get("error"):
+            out["err"] = str(full_resp["error"])[:60]
+        ctx_str = _compact_stage_context(full_resp.get("stage_context"), 96)
+        if ctx_str:
+            out["ctx"] = ctx_str
+        if compact_next:
+            out["next"] = compact_next
+            if len(stage_first) > len(compact_next):
+                out["more"] = len(stage_first) - len(compact_next)
+
+        # 渐进裁剪确保 UTF-8 JSON 严格 <= max_bytes (< 900B)
+        if _size(out) > max_bytes and "ctx" in out:
+            out["ctx"] = out["ctx"][:48]
+        if _size(out) > max_bytes and "ctx" in out:
+            out["ctx"] = out["ctx"][:24]
+        if _size(out) > max_bytes and "next" in out:
+            omitted = int(out.get("more") or 0)
+            while out["next"] and _size(out) > max_bytes:
+                out["next"].pop()
+                omitted += 1
+            if omitted:
+                out["more"] = omitted
+            if not out["next"]:
+                out.pop("next", None)
+        if _size(out) > max_bytes and "ctx" in out:
+            out.pop("ctx", None)
+        if _size(out) > max_bytes and "steps" in out:
+            out["steps"] = f"{out.get('done', 0)}/{out.get('total', len(compact_steps))}"
+        if _size(out) > max_bytes and "cand" in out:
+            out["cand"] = out["cand"][:2]
+        if _size(out) > max_bytes and "err" in out:
+            out["err"] = out["err"][:28]
+        return out
+
     @app.post("/api/agent/stage/interact", tags=["agent"], deprecated=True)
     async def agent_stage_interact(body: AgentStageInteractBody, owner: Owner, conn: Db):
-        """[Deprecated · 兼容保留] 后端队列式语音按钮点击接口（目标 #1086 已改由前端直连 SDK action click_stage_action 毫秒执行，消除慢速 SSE 轮询超时）；保留本端点仅作向后兼容。"""
+        """纯语音游玩一等公民语义点击接口（目标 #987 / #1083）：支持单步与 actions[] 批量顺序点击及 compact=true <900B 极简回包，绝不污染计分（tainted_by_ai=false）。"""
         t0 = time.monotonic()
         row = resolve_agent_profile(conn, owner, body.profile_id)
         pid = row["id"]
         action_id = (body.action_id or "").strip() or None
         label = (body.label or "").strip() or None
         query = (body.query or "").strip() or None
-        if not (action_id or label or query or body.index is not None):
+        norm_actions = _normalize_interact_actions(body.actions) if body.actions else None
+        if not norm_actions and not (action_id or label or query or body.index is not None):
             raise HTTPException(
                 422,
                 detail={
                     "error": "missing_interact_target",
-                    "message": "至少需要提供 action_id、label、query 或 index 之一来指定要点击的按钮",
-                    "correction_hint": "先调 get_stage_state 读取 interactive_actions，再传 action_id 或孩子口述选项文案 label（如 label='会飞的'）。",
+                    "message": "至少需要提供 actions[]，或提供 action_id、label、query、index 之一来指定要点击的按钮",
+                    "correction_hint": "先调 get_stage_state 读取 interactive_actions，再传 action_id/label，或多步直接传 actions=[...] + compact=true。",
                 },
             )
         now_ts = app.state.clock().timestamp()
@@ -3881,6 +4060,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             **({"label": label} if label else {}),
             **({"query": query} if query else {}),
             **({"index": body.index} if body.index is not None else {}),
+            **({"actions": norm_actions, "step_delay_ms": body.step_delay_ms, "stop_on_error": body.stop_on_error, "stop_on_clear": body.stop_on_clear} if norm_actions else {}),
             **({"target_client_id": target} if target else {}),
         }
         ev = app.state.hub.publish(pid, parse_command(cmd, settings.max_html_bytes), target_client_id=target, source="agent_interact")
@@ -3891,12 +4071,15 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             label=label,
             query=query,
             index=body.index,
+            actions=norm_actions,
             target_client_id=target,
         )
         log.info(
-            "stage.interact.request profile=%s req=%s action_id=%s label=%s query=%s index=%s target=%s client_alive=%s fallback=%s",
+            "stage.interact.request profile=%s req=%s steps=%s compact=%s action_id=%s label=%s query=%s index=%s target=%s client_alive=%s fallback=%s",
             pid,
             req_id,
+            len(norm_actions) if norm_actions else 1,
+            body.compact,
             action_id,
             label,
             query,
@@ -3905,8 +4088,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             routing["client_alive"],
             routing["fallback_used"],
         )
-        if routing["client_alive"] and body.wait_ms > 0:
-            final_rec = await _await_interact_result(pid, req_id, body.wait_ms) or rec
+        eff_wait_ms = body.wait_ms
+        if norm_actions and len(norm_actions) > 1 and body.wait_ms > 0:
+            eff_wait_ms = min(15000, max(body.wait_ms, len(norm_actions) * 1800))
+        if routing["client_alive"] and eff_wait_ms > 0:
+            final_rec = await _await_interact_result(pid, req_id, eff_wait_ms) or rec
         else:
             final_rec = rec
         elapsed_ms = max(0, int(round((time.monotonic() - t0) * 1000)))
@@ -3914,18 +4100,21 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         ack = bool(done and final_rec.get("ok") is True and final_rec.get("matched") is True)
         raw_sess = star_policy.get_active_session(conn, pid)
         sess = star_policy._session_dict(raw_sess) if raw_sess is not None else None
-        return {
+        full_resp = {
             **final_rec,
             "profile_id": pid,
             "event_id": ev["id"] if ev else None,
             "ack": ack,
-            "timed_out": bool(routing["client_alive"] and not done and body.wait_ms > 0),
+            "timed_out": bool(routing["client_alive"] and not done and eff_wait_ms > 0),
             "client_alive": routing["client_alive"],
             "fallback_used": routing["fallback_used"],
             "elapsed_ms": elapsed_ms,
             "tainted_by_ai": bool(sess["tainted_by_ai"]) if sess else False,
             "game_session": sess,
         }
+        if body.compact:
+            return _compact_interact_response(full_resp, max_bytes=880)
+        return full_resp
 
     @app.get("/api/agent/stage/interact", tags=["agent"], deprecated=True)
     def agent_get_stage_interact(
@@ -4202,6 +4391,14 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         own_profile(conn, owner, pid)
         try:
             cleaned = _strip_spoofed_trust(body.model_dump(exclude_none=True))
+            if body.voice_explicit_off is not None:
+                app.state.state_bridge.record_client_voice(
+                    pid,
+                    body.client_id,
+                    bool(body.call_active),
+                    now=app.state.clock().timestamp(),
+                    voice_explicit_off=bool(body.voice_explicit_off),
+                )
             return app.state.bridge.report_state(pid, body.client_id, cleaned)
         except ValueError as e:
             raise HTTPException(422, str(e))
@@ -4346,6 +4543,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             candidates=body.candidates,
             next_actions=body.next_actions,
             stage_context=body.stage_context,
+            steps=body.steps,
+            cleared=body.cleared,
+            stopped_reason=body.stopped_reason,
             error=body.error,
         )
 

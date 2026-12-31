@@ -10,7 +10,7 @@ const MOOD_LABEL = {
   calm: "安静",
 };
 
-/** 防御性剥离平台语音/对话协议残留的 [say] / 【say】 前缀标记（#712 N-10）。 */
+// 防御性剥离平台语音/对话协议残留的 [say] / 【say】 前缀标记（#712 N-10）。
 export function stripSayPrefix(raw) {
   if (typeof raw !== "string") return "";
   let s = raw.replace(/\r\n/g, "\n");
@@ -52,7 +52,7 @@ export function isAndroidWebViewEnv() {
   }
 }
 
-/** 第一层音效 SFX（轻柔闪避，不因通话封杀）。 */
+// 第一层音效 SFX（轻柔闪避，不因通话封杀）。
 export class Sfx {
   constructor() {
     this.ctx = null;
@@ -153,7 +153,7 @@ export class Sfx {
   }
 }
 
-/** 第二层音频执行器：字幕轨 + AudioArbiter（user > ai > local）。 */
+// 第二层音频执行器：字幕轨 + AudioArbiter（user > ai > local）。
 export class SubtitleTrack {
   constructor({
     textEl,
@@ -848,7 +848,7 @@ export class SubtitleTrack {
     this._flushFinishCallback();
   }
 
-  /** 同步语音通话活跃态与 Agent Say 独占字幕门控。 */
+  // 同步语音通话活跃态与 Agent Say 独占字幕门控。
   setVoiceCallActive(active, reason = "") {
     const next = !!active;
     if (next === this.state.voiceCallActive) return;

@@ -342,7 +342,7 @@ function guardAction(key, cooldownMs = 260) {
   return true;
 }
 
-/* ---------- 基础工具 ---------- */
+// 基础工具
 function storageGet(key) {
   try { return window.localStorage.getItem(key); } catch (e) { return null; }
 }
@@ -380,7 +380,7 @@ function outfitName(id) {
   return found ? (found.name || OUTFIT_FALLBACK_NAMES[id] || id) : (OUTFIT_FALLBACK_NAMES[id] || id);
 }
 
-/* ---------- 账号 / 课程初始化 ---------- */
+// 账号 / 课程初始化
 function buildCatalogMaps() {
   if (!state.catalog) return;
   for (const d of state.catalog.domains || []) state.domains.set(d.id, d.name || d.id);
@@ -573,7 +573,7 @@ async function refreshProfile() {
   }
 }
 
-/* ---------- 舞台 / 字幕 / SSE ---------- */
+// 舞台 / 字幕 / SSE
 function renderCallButton(vs) {
   if (!dom.btnCall || !vs) return;
   const status = String(vs.status || "standby");
@@ -624,6 +624,7 @@ function buildFrontendStatePayload() {
     visibility: document.visibilityState || "visible",
     call_active: !!vc.active,
     call_enabled: !!vc.enabled,
+    voice_explicit_off: isVoiceCallExplicitlyOff(),
     viewport: { width: window.innerWidth, height: window.innerHeight },
     stage: {
       kind: st.kind || "companion",
@@ -1240,6 +1241,7 @@ function reportHostJsInjected(d = {}) {
 
 const SDK_SW_ACTS = new Set(["open_lesson", "open_level", "navigate_stage", "remix_lesson", "add_level", "click_stage_action", "voice_interact"]);
 const isSdkSwitchBlocked = () => isVoiceCallExplicitlyOff() || (isRealHostedOrigin() && !isVoiceCallSuppressing());
+const isInteractBlocked = () => isVoiceCallExplicitlyOff();
 function blockStageSwitch(reason, d = {}) {
   state.blockedPassiveStageSwitches += 1;
   state.lastBlockedStageSwitch = { reason, ts: Date.now(), ...d };
@@ -1249,13 +1251,15 @@ function blockStageSwitch(reason, d = {}) {
 
 async function handleSupaiSdkAction(name, params = {}) {
   const p = params && typeof params === "object" ? params : {};
-  const isSw = SDK_SW_ACTS.has(name) || (name === "stage_command" && (p.op === "stage.show" || p.op === "stage.interact" || (Array.isArray(p.commands) && p.commands.some((c) => c && (c.op === "stage.show" || c.op === "stage.interact")))));
-  if (isSw && isSdkSwitchBlocked()) return blockStageSwitch("sdk_action_voice_off", { action: name });
+  const cs = Array.isArray(p.commands) ? p.commands : null;
+  const isInteractAct = name === "click_stage_action" || name === "voice_interact" || (name === "stage_command" && (p.op === "stage.interact" || (cs && cs.length > 0 && cs.every((c) => c && c.op === "stage.interact"))));
+  const isSw = SDK_SW_ACTS.has(name) || isInteractAct || (name === "stage_command" && (p.op === "stage.show" || (cs && cs.some((c) => c && c.op === "stage.show"))));
+  if (isSw && (isInteractAct ? isInteractBlocked() : isSdkSwitchBlocked())) return blockStageSwitch("sdk_action_voice_off", { action: name });
   const { runSupaiSdkAction } = await import("./js/sdk-actions.js");
   return await runSupaiSdkAction(name, params, {
     state, dom, navigateToLesson, isVoiceCallSuppressing, applyCommand, pollStageEvents,
     setGameSessionState, pendingEvalWaiters, pendingInteractWaiters, pendingActWaiters, renderStageTaintBadge,
-    restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked: isSdkSwitchBlocked,
+    restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked: isInteractAct ? isInteractBlocked : isSdkSwitchBlocked,
   });
 }
 
@@ -1612,6 +1616,9 @@ function setupStageAndSubtitles() {
   state.stage = new StageManager(dom.stageView, {
     getOutfit: () => state.selectedOutfit,
     onStageKindChange: (kind) => syncHomeButtonUi(kind),
+    isLessonCompanion: () => !!(state.currentLesson && state.currentLesson.id && state.currentLesson.kind === "companion"),
+    onMediaComplete: (p) => submitLessonResult(p),
+    onMediaActionsReady: (a, c) => { state.stageActions = a; state.stageContext = c; scheduleStateReport(true); },
     onEvalCancelled: (rid, reason) => {
       const w = pendingEvalWaiters.get(String(rid || ""));
       if (w) try { w({ ok: false, result: null, error: reason || "stage_changed_before_eval" }); } catch (_) {}
@@ -2371,8 +2378,12 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
   if (cmd.op === "stage.interact") {
     const interactTarget = cmd.target_client_id || targetClientId;
     if (!interactTarget || (myCid && interactTarget !== myCid)) { blockStageSwitch("interact_cross_client", { eventId, target: interactTarget }); return; }
-    if (isSdkSwitchBlocked()) { blockStageSwitch("interact_voice_off", { eventId, action: cmd.action_id || cmd.label || "" }); return; }
-    import("./js/voice-stage-bridge.js").then((m) => m.dispatchStageInteractCommand(cmd, { state, dom, pendingInteractWaiters, restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked: isSdkSwitchBlocked })).catch(() => {});
+    if (isInteractBlocked()) {
+      blockStageSwitch("interact_voice_off", { eventId, action: cmd.action_id || cmd.label || "" });
+      import("./js/voice-stage-bridge.js").then((m) => m.reportInteractBlocked(state, cmd.request_id)).catch(() => {});
+      return;
+    }
+    import("./js/voice-stage-bridge.js").then((m) => m.dispatchStageInteractCommand(cmd, { state, dom, pendingInteractWaiters, restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked: isInteractBlocked })).catch(() => {});
     return;
   }
   if (cmd.op === "stage.eval") {
@@ -2826,7 +2837,7 @@ function postWrongSignal(data) { ensureLessonResult().then((m) => m.postWrongSig
 async function handleSandboxGameMessage(ev, raw) { const m = await ensureLessonResult(); return m.handleSandboxGameMessage(ev, raw); }
 async function submitLessonResult(data) { const m = await ensureLessonResult(); return m.submitLessonResult(data); }
 
-/* ---------- 选课抽屉（按需懒加载 frontend/js/lesson-drawer.js） ---------- */
+// 选课抽屉（按需懒加载 frontend/js/lesson-drawer.js）
 function setLessonsButtonLoading(loading) {
   if (!dom.btnLessons) return;
   const active = !!loading;
@@ -2914,7 +2925,7 @@ async function openLessonDrawer() {
   return run;
 }
 
-/* ---------- 每日 3 关小探险主线与宝箱（目标 #925） ---------- */
+// 每日 3 关小探险主线与宝箱（目标 #925）
 function refreshCompanionQuestView() {
   if (!state.stage || !dom.stageView) return;
   const st = state.stage.getState();
@@ -3013,7 +3024,7 @@ async function navigateToLesson(lesson, navOpts = {}) {
   }
 }
 
-/* ---------- 换装间与家长锁/看板（按需懒加载 frontend/js/secondary-panels.js） ---------- */
+// 换装间与家长锁/看板（按需懒加载 frontend/js/secondary-panels.js）
 let _secondaryPanelsPromise = null;
 function ensureSecondaryPanels() {
   if (!_secondaryPanelsPromise) {
@@ -3039,7 +3050,7 @@ function openParentEntry() { ensureSecondaryPanels().then((p) => p.openParentEnt
 function submitParentAnswer() { ensureSecondaryPanels().then((p) => p.submitParentAnswer()).catch(() => {}); }
 function loadParentReport() { return ensureSecondaryPanels().then((p) => p.loadParentReport()).catch(() => {}); }
 
-/* ---------- 护眼计时与懒加载休息层（冷启动不拦门 + 活跃门控 + 多Tab互斥） ---------- */
+// 护眼计时与懒加载休息层（冷启动不拦门 + 活跃门控 + 多Tab互斥）
 let _restModPromise = null;
 function ensureRestMod() {
   if (!_restModPromise) {
@@ -3171,7 +3182,7 @@ function closeRestScreen(opts) {
   ensureRestMod().then((m) => m.closeRestScreen(opts)).catch(() => {});
 }
 
-/* ---------- 图层与事件绑定 ---------- */
+// 图层与事件绑定
 function syncOpenLayerBodyAttrs() {
   const id = state.openLayer || "";
   document.body.dataset.openLayer = id;
@@ -3603,7 +3614,7 @@ function startAssistantWarmup(earlySdkPromise = null) {
   })();
 }
 
-/* ---------- 启动 ---------- */
+// 启动
 async function boot() {
   if (state.booting) return;
   state.booting = true;

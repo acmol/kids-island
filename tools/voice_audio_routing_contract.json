@@ -82,6 +82,7 @@
   },
   "required_templates": [
     "ai_brain_teaser",
+    "ai_detective",
     "ai_magic_studio",
     "ai_roleplay_world",
     "ai_theater",

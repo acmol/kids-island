@@ -448,7 +448,7 @@ def test_goal1064_millisecond_interrupt_and_stage_act_read_aloud_all_shapes(serv
         # 5. 回到关通话，在多类模板验证 stage.act read_aloud 全通（含传统科学实验、数学、图表、识字、英语）
         page.evaluate("() => window.__sdk1064.emitVoice({ state: 'off', detail: 'exit_call', active: false, muted: false, explicitOff: true })")
         wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallActive === false", 3000)
-        for lid in ("w01-science-lab", "w01-math-count", "dcl-g2-chart-01", "hanzi-grade3_up-u01", "er-g1-01"):
+        for lid in ("w01-science-lab", "w01-math-count", "dcl-g2-chart-01", "hanzi-grade3_up-u01", "er-g1-01", "ai-det-honey-pie"):
             _open_lesson(page, lid)
             r = page.evaluate("() => window.__sdk1064.invokeAction('stage.act', { op: 'read_aloud' })")
             assert r["ok"] is True and r["spoke"] is True and len(r["spoken_text"]) > 0, (lid, r)
@@ -465,7 +465,7 @@ def test_goal1064_millisecond_interrupt_and_stage_act_read_aloud_all_shapes(serv
 
         # 8. 静态核查：全量 27 个 templates_src/*.src.html 均支持 read_aloud 且含安全沙箱
         tpl_files = sorted((REPO_ROOT / "templates_src").glob("*.src.html"))
-        assert len(tpl_files) == 27
+        assert len(tpl_files) == 28
         for tf in tpl_files:
             content = tf.read_text(encoding="utf-8")
             assert "read_aloud" in content, f"{tf.name} 缺少 read_aloud 处理"

@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>奇幻探案局 · 自由提问推理（ai_detective）</title>
+<!--@kit-css-->
+<style>
+  .det-shell{width:100%;max-width:1000px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(6px,1vh,10px);align-items:stretch;justify-content:flex-start;position:relative}
+  /* 案发现场顶卡（大图标 + 自动/点读语音 + 开口盘问麦） */
+  .det-case{flex:0 0 auto;display:flex;align-items:center;gap:clamp(8px,1.2vw,14px);background:rgba(255,252,245,.95);border:3px solid #f2cf94;border-radius:22px;padding:clamp(7px,1vh,11px) clamp(10px,1.5vw,16px);box-shadow:0 5px 0 rgba(186,125,52,.26),0 10px 18px rgba(72,42,16,.08);color:#4a3423}
+  body[data-theme="night"] .det-case{background:rgba(34,38,84,.92);border-color:#8b7ce6;color:#fff8e7;box-shadow:0 5px 0 rgba(15,16,46,.48)}
+  .det-scene-pic{flex:0 0 auto;width:clamp(54px,7.5vh,72px);height:clamp(54px,7.5vh,72px);border-radius:18px;border:3px solid #ffd27d;background:linear-gradient(180deg,#fff5d6,#ffe3a8);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:4px;box-shadow:0 4px 0 #d99b3c;transition:transform .1s}
+  .det-scene-pic:active{transform:translateY(2px)}
+  .det-scene-pic svg{width:100%;height:100%;display:block}
+  .det-case-body{flex:1 1 auto;min-width:0;cursor:pointer}
+  .det-case-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px}
+  .det-case-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:clamp(11px,1.55vh,13px);font-weight:800;background:#ffe7b8;color:#995014}
+  body[data-theme="night"] .det-case-tag{background:#5948a8;color:#ffe68a}
+  .det-case-count{font-size:clamp(11px,1.55vh,13px);font-weight:800;color:#2f7d4b;background:#dff8e5;padding:2px 9px;border-radius:999px}
+  body[data-theme="night"] .det-case-count{background:#235742;color:#b8f7cb}
+  .det-case-text{margin:0;font-size:clamp(13px,1.9vh,16px);line-height:1.34;font-weight:700;overflow-wrap:anywhere;word-break:break-word}
+  .det-case-tools{flex:0 0 auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .det-read-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:44px;padding:6px 12px;border:0;border-radius:16px;font-family:inherit;font-size:clamp(13px,1.8vh,15px);font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(180deg,#ffbc57,#f08d28);box-shadow:0 4px 0 #ba6512;transition:transform .08s,box-shadow .08s;white-space:nowrap}
+  .det-read-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #ba6512}
+  .det-read-btn svg{width:18px;height:18px;flex:0 0 auto}
+
+  /* 主体双栏舞台（左：活角色盘问区 + 对话气泡；右：侦探软木线索板） */
+  .det-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,.98fr);gap:clamp(8px,1.3vw,14px);align-items:stretch}
+  .det-panel{min-height:0;display:flex;flex-direction:column;gap:clamp(6px,.9vh,9px);border-radius:24px;padding:clamp(8px,1.1vh,12px);border:3px solid rgba(255,255,255,.92);box-shadow:0 6px 0 var(--shadow),0 12px 20px rgba(50,30,10,.09);overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .det-suspect-panel{background:linear-gradient(180deg,rgba(255,252,244,.94),rgba(255,244,224,.94));color:#4a3423}
+  body[data-theme="night"] .det-suspect-panel{background:linear-gradient(180deg,rgba(44,48,104,.9),rgba(32,35,78,.92));border-color:rgba(167,154,245,.55);color:#fff8e7}
+  .det-board-panel{background:linear-gradient(180deg,#e9c690,#d8ae72);border-color:#9e6934;box-shadow:0 6px 0 #8a5625,inset 0 0 0 3px rgba(255,238,204,.45);color:#472c14}
+  body[data-theme="night"] .det-board-panel{background:linear-gradient(180deg,#6c4f37,#533a27);border-color:#c89a66;box-shadow:0 6px 0 #312014,inset 0 0 0 3px rgba(255,220,170,.25);color:#fff6e5}
+
+  .det-sec-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .det-sec-title{font-size:clamp(13px,1.85vh,16px);font-weight:800;display:inline-flex;align-items:center;gap:5px}
+  .det-sec-sub{font-size:clamp(11.5px,1.55vh,13px);font-weight:700;opacity:.85}
+
+  /* 活角色 NPC 阵列 */
+  .det-suspects{flex:0 0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:clamp(6px,.9vw,10px)}
+  .det-suspect{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:84px;padding:14px 5px 7px;border-radius:18px;border:3px solid #ecd4ae;background:#fff;color:#4a3423;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 #d9ba8b;transition:transform .12s,box-shadow .12s,border-color .15s}
+  body[data-theme="night"] .det-suspect{background:rgba(255,255,255,.14);border-color:rgba(196,184,255,.45);color:#fff8e7;box-shadow:0 4px 0 rgba(18,18,52,.5)}
+  .det-suspect:active{transform:translateY(3px)}
+  .det-suspect.active{border-color:#ff9436;background:linear-gradient(180deg,#fff9e6,#ffe9be);box-shadow:0 5px 0 #d6761f,0 0 0 4px rgba(255,176,74,.28);transform:translateY(-2px)}
+  body[data-theme="night"] .det-suspect.active{background:linear-gradient(180deg,#5b4db8,#443794);border-color:#ffd75e;box-shadow:0 5px 0 #2b2166,0 0 0 4px rgba(255,215,94,.28)}
+  .det-avatar{width:clamp(46px,6.8vh,62px);height:clamp(46px,6.8vh,62px);flex:0 0 auto}
+  .det-avatar svg{width:100%;height:100%;display:block;overflow:visible}
+  .det-sname{font-size:clamp(12px,1.75vh,14.5px);font-weight:800;line-height:1.15;text-align:center}
+  .det-mood-pill{position:absolute;top:3px;right:4px;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:#fff4d4;color:#a05716;border:1.5px solid #f0c271;line-height:1.2}
+  .det-mood-pill[data-mood="nervous"]{background:#dff3ff;color:#14649c;border-color:#69bef2;animation:detSweat 1s ease-in-out infinite}
+  .det-mood-pill[data-mood="sad"]{background:#ece8ff;color:#5a43a8;border-color:#b3a0f0}
+  .det-mood-pill[data-mood="excited"]{background:#ffe5ec;color:#b82a54;border-color:#ff8ea9}
+  @keyframes detSweat{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}
+
+  /* 当前角色发声气泡（点哪读哪） */
+  .det-speech{flex:0 0 auto;display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;border:2.5px solid #8fd4f8;border-radius:18px;background:#f4fbff;color:#214a66;padding:clamp(7px,1vh,10px) clamp(10px,1.3vw,13px);min-height:52px;cursor:pointer;font-family:inherit;box-shadow:0 3px 0 #70b7de;transition:transform .08s}
+  body[data-theme="night"] .det-speech{background:rgba(24,42,84,.88);border-color:#72c7f5;color:#eef8ff;box-shadow:0 3px 0 #1b325c}
+  .det-speech:active{transform:translateY(2px)}
+  .det-speech-ico{flex:0 0 auto;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;color:#2383bf}
+  .det-speech-ico svg{width:22px;height:22px;display:block}
+  .det-speech-body{flex:1 1 auto;min-width:0}
+  .det-speech-who{font-size:clamp(11.5px,1.55vh,13px);font-weight:800;opacity:.85;margin-bottom:2px}
+  .det-speech-txt{font-size:clamp(13px,1.9vh,15.5px);font-weight:700;line-height:1.35;overflow-wrap:anywhere;word-break:break-word}
+
+  /* 无 AI 降级 + 快捷侦探提问气泡 */
+  .det-qbox{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px}
+  .det-qgrid{display:flex;flex-wrap:wrap;gap:7px;align-items:stretch}
+  .det-qbtn{flex:1 1 calc(50% - 7px);min-width:128px;min-height:46px;display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:16px;border:2.5px solid #c7b4f7;background:#fff;color:#4f2e9c;font-family:inherit;font-size:clamp(12.5px,1.8vh,15px);font-weight:800;text-align:left;cursor:pointer;box-shadow:0 4px 0 #b89ef0;transition:transform .08s,background .15s;line-height:1.25}
+  body[data-theme="night"] .det-qbtn{background:rgba(255,255,255,.15);border-color:#a894f5;color:#fff8e7;box-shadow:0 4px 0 rgba(22,16,66,.5)}
+  .det-qbtn:active{transform:translateY(3px)}
+  .det-qbtn.asked{background:#f1ecff;border-color:#84d68c;color:#2f6d3b;box-shadow:0 3px 0 #66b870}
+  body[data-theme="night"] .det-qbtn.asked{background:rgba(66,140,86,.35);border-color:#84d68c;color:#dbffe0}
+  .det-qico{width:22px;height:22px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center}
+  .det-qico svg{width:20px;height:20px;display:block}
+  .det-qtxt{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+
+  /* 侦探软木线索板 */
+  .det-clues{flex:1 1 auto;min-height:80px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding-right:2px}
+  .det-empty{padding:14px 12px;border-radius:16px;border:2.5px dashed rgba(122,74,30,.45);background:rgba(255,250,238,.62);text-align:center;font-size:clamp(12.5px,1.8vh,15px);font-weight:700;color:#6e451e;line-height:1.4}
+  body[data-theme="night"] .det-empty{background:rgba(255,244,224,.12);border-color:rgba(255,218,162,.4);color:#ffecc8}
+  .det-clue-card{position:relative;display:flex;align-items:flex-start;gap:9px;width:100%;min-height:54px;padding:9px 11px 9px 12px;border:2.5px solid #f0d7a0;border-radius:16px;background:#fffdf4;color:#472c14;font-family:inherit;text-align:left;cursor:pointer;box-shadow:0 4px 0 rgba(122,74,30,.3);animation:detPin .32s cubic-bezier(.34,1.5,.64,1);transition:transform .08s}
+  .det-clue-card:active{transform:translateY(2px)}
+  .det-clue-card.contra{border-color:#ff5b6e;background:#fff2f4;box-shadow:0 4px 0 #c9374a,0 0 0 3px rgba(255,91,110,.22)}
+  @keyframes detPin{0%{transform:scale(.82) translateY(-10px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
+  .det-pin-dot{position:absolute;top:-6px;left:14px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8f9c,#d93048);box-shadow:0 2px 3px rgba(0,0,0,.3);border:2px solid #fff}
+  .det-clue-card.contra .det-pin-dot{background:radial-gradient(circle at 35% 35%,#ffe57a,#e67e00)}
+  .det-clue-ico{flex:0 0 auto;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:#fff4d6;border:2px solid #f0cf88}
+  .det-clue-ico svg{width:20px;height:20px;display:block}
+  .det-clue-body{flex:1 1 auto;min-width:0}
+  .det-clue-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+  .det-clue-title{font-size:clamp(13px,1.85vh,15px);font-weight:800;color:#5e3512}
+  .det-contra-tag{font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:#ff4d63;color:#fff}
+  .det-clue-txt{font-size:clamp(12px,1.65vh,14px);line-height:1.34;color:#5d4026;overflow-wrap:anywhere;word-break:break-word}
+
+  .det-board-foot{flex:0 0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:2px}
+  .det-accuse-btn{flex:1 1 auto;min-height:48px;padding:8px 16px;border:0;border-radius:18px;font-family:inherit;font-size:clamp(15px,2.2vh,19px);font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(180deg,#7ee081,#49b851);box-shadow:0 5px 0 #2e8736,0 8px 16px rgba(40,120,50,.22);transition:transform .08s,box-shadow .08s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .det-accuse-btn:active{transform:translateY(4px);box-shadow:0 1px 0 #2e8736}
+  .det-accuse-btn.ready{animation:detReadyGlow 1.5s ease-in-out infinite}
+  @keyframes detReadyGlow{0%,100%{box-shadow:0 5px 0 #2e8736,0 8px 16px rgba(40,120,50,.22)}50%{box-shadow:0 5px 0 #2e8736,0 0 0 7px rgba(126,224,129,.45),0 10px 20px rgba(40,120,50,.32)}}
+
+  /* 非按钮短提示胶囊（遵循 E15：顶部居中短闪，避免遮挡右下角「指认真相」主按钮，允许自动换行不裁切） */
+  .det-banner{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:18;max-width:min(88%,540px);background:rgba(255,252,240,.97);color:#703d0c;border:2.5px solid #ffb84d;padding:5px 14px;border-radius:16px;font-size:clamp(12px,1.7vh,14px);font-weight:800;box-shadow:0 5px 14px rgba(0,0,0,.18);text-align:center;line-height:1.3;white-space:normal;overflow-wrap:anywhere;opacity:0;pointer-events:none;transition:opacity .22s}
+  .det-banner.show{opacity:1}
+
+  /* 指认真相 & 破案颁奖弹层 */
+  .det-modal{position:absolute;inset:0;z-index:26;background:rgba(28,22,48,.58);border-radius:24px;display:flex;align-items:center;justify-content:center;padding:clamp(8px,1.6vh,16px)}
+  .det-modal-card{width:100%;max-width:660px;max-height:100%;overflow-y:auto;background:#fffdf6;color:#4a3423;border:4px solid #ffd166;border-radius:26px;padding:clamp(12px,2vh,20px);box-shadow:0 12px 30px rgba(20,12,40,.34);display:flex;flex-direction:column;gap:clamp(8px,1.4vh,14px);text-align:center}
+  .det-modal-card h2{margin:0;font-size:clamp(18px,2.8vh,25px);color:#b85814}
+  .det-modal-card p{margin:0;font-size:clamp(13px,1.9vh,16px);line-height:1.42;color:#5a4029}
+  .det-opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+  .det-opt-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:92px;padding:10px 8px;border-radius:20px;border:3px solid #ead4ae;background:#fff;color:#4a3423;font-family:inherit;cursor:pointer;box-shadow:0 4px 0 #d9ba8b;transition:transform .1s,border-color .15s}
+  .det-opt-card.picked{border-color:#ff8a34;background:#fff4db;box-shadow:0 5px 0 #d66d1e,0 0 0 4px rgba(255,156,64,.25);transform:translateY(-2px)}
+  .det-opt-ico{width:54px;height:54px}
+  .det-opt-ico svg{width:100%;height:100%;display:block}
+  .det-opt-name{font-size:clamp(14px,2vh,17px);font-weight:800}
+  .det-modal-acts{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+  .det-mbtn{min-height:46px;min-width:110px;padding:8px 18px;border:0;border-radius:18px;font-family:inherit;font-size:clamp(14px,2vh,17px);font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(180deg,#7ee081,#49b851);box-shadow:0 5px 0 #2e8736}
+  .det-mbtn:disabled{opacity:.48;cursor:not-allowed}
+  .det-mbtn.sec{background:#f5ead6;color:#7a4f23;box-shadow:0 4px 0 #d4bc95}
+  .det-medal{width:clamp(74px,12vh,104px);height:clamp(74px,12vh,104px);margin:0 auto;animation:hopy .8s ease}
+  .det-medal svg{width:100%;height:100%;display:block}
+
+  /* 窄屏竖屏适配（390×844 / 352×626）：单滚动容器自然排布，零面板互遮与死锁 */
+  @media (max-width:680px){
+    .det-shell{gap:6px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-right:1px}
+    .det-case{flex-wrap:wrap;padding:6px 8px;gap:6px 7px;border-radius:18px}
+    .det-scene-pic{width:46px;height:46px;border-radius:14px}
+    .det-case-body{flex:1 1 calc(100% - 58px)}
+    .det-case-tools{flex:1 0 100%;justify-content:flex-start}
+    .det-case-text{font-size:12.5px;line-height:1.3}
+    .det-read-btn{padding:4px 9px;font-size:12px}
+    .det-body{display:flex;flex-direction:column;flex:0 0 auto;gap:6px}
+    .det-panel{flex:0 0 auto;overflow:visible;padding:7px 8px;border-radius:18px;gap:5px}
+    .det-clues{overflow:visible;min-height:48px}
+    .det-suspects{grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:5px}
+    .det-suspect{min-height:74px;padding:15px 3px 4px}
+    .det-avatar{width:38px;height:38px}
+    .det-sname{font-size:11.5px}
+    .det-speech{padding:6px 8px;min-height:44px}
+    .det-speech-txt{font-size:12.5px}
+    .det-qbtn{flex:1 1 calc(50% - 5px);min-width:110px;min-height:44px;padding:5px 8px;font-size:12px}
+    .det-clue-card{padding:7px 9px;min-height:46px}
+    .det-accuse-btn{min-height:44px;font-size:14.5px}
+  }
+  /* 手机横屏短高适配（844×390） */
+  @media (max-height:440px) and (min-width:560px){
+    .det-shell{gap:4px;overflow-y:auto;overflow-x:hidden}
+    .det-case{padding:4px 10px;gap:8px;border-radius:16px}
+    .det-scene-pic{width:44px;height:44px}
+    .det-case-text{font-size:12px;line-height:1.22}
+    .det-body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.95fr);flex:1 1 auto;min-height:0;gap:7px}
+    .det-panel{padding:6px 8px;gap:5px;border-radius:16px;overflow-y:auto}
+    .det-suspect{min-height:62px;padding:4px}
+    .det-avatar{width:36px;height:36px}
+    .det-sname{font-size:11.5px}
+    .det-speech{padding:5px 8px;min-height:44px}
+    .det-speech-txt{font-size:12px}
+    .det-qbtn{min-height:44px;padding:4px 8px;font-size:12px}
+    .det-clue-card{padding:6px 8px;min-height:44px}
+    .det-accuse-btn{min-height:44px;font-size:14px;padding:5px 12px}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-testid="ai-detective">
+  <div class="main" id="main"></div>
+</div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var cfg, run, argsRaw, main, st, finished = false;
+
+  var MOOD_META = {
+    calm: { label: "淡定" },
+    nervous: { label: "冒汗" },
+    sad: { label: "委屈" },
+    excited: { label: "兴奋" },
+    thinking: { label: "思考" }
+  };
+
+  function uiIconSvg(kind) {
+    if (kind === "speaker") return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity=".18"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>';
+    if (kind === "check") return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#52c465"/><path d="M7 12.5 L10.5 16 L17.5 8.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if (kind === "bolt") return '<svg viewBox="0 0 24 24"><polygon points="13,2 4,14 11,14 9,22 20,10 13,10" fill="#ff4d63" stroke="#b81d34" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    if (kind === "pin") return '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5" fill="#ff6b6b" stroke="#b83232" stroke-width="2"/><path d="M12 13 L12 22" stroke="#8a4b1c" stroke-width="2.6" stroke-linecap="round"/></svg>';
+    if (kind === "gift") return '<svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="3" fill="#ffd24d" stroke="#b87612" stroke-width="2"/><rect x="2" y="6" width="20" height="4" rx="2" fill="#ff758f" stroke="#b8324c" stroke-width="1.6"/><line x1="12" y1="6" x2="12" y2="21" stroke="#b8324c" stroke-width="2.2"/></svg>';
+    if (kind === "chat") return '<svg viewBox="0 0 24 24"><path d="M4 5 H20 A2 2 0 0 1 22 7 V15 A2 2 0 0 1 20 17 H10 L5 21 V17 H4 A2 2 0 0 1 2 15 V7 A2 2 0 0 1 4 5 Z" fill="#a88ef7" stroke="#5b3cb8" stroke-width="2" stroke-linejoin="round"/><circle cx="8" cy="11" r="1.4" fill="#fff"/><circle cx="12" cy="11" r="1.4" fill="#fff"/><circle cx="16" cy="11" r="1.4" fill="#fff"/></svg>';
+    return '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="#fff3c4" stroke="#e07a1a" stroke-width="2.4"/><line x1="15.5" y1="15.5" x2="21" y2="21" stroke="#e07a1a" stroke-width="3" stroke-linecap="round"/></svg>';
+  }
+
+  var DEFAULT_CASE = {
+    title: "谁偷吃了熊奶奶的蜂蜜派",
+    theme: "meadow",
+    mode: "whodunit",
+    case_id: "honey-pie",
+    age_hint: "4-6岁",
+    scene_icon: "pie",
+    background: "熊奶奶刚烤好的香喷喷蜂蜜派不见啦！窗台只剩空盘子，快点一点小伙伴或大声问他们问题，找到线索吧！",
+    intro_speech: "欢迎来到奇幻探案局！熊奶奶刚烤好的蜂蜜派不见啦！点一个小伙伴听他说话，或者直接开口问他问题，找出是谁偷吃了蜂蜜派吧！",
+    min_clues: 2,
+    max_questions: 12,
+    suspects: [
+      {
+        id: "fox", name: "小狐狸阿橘", role: "贪吃邻居", avatar: "fox", personality: "爱吃甜食、嘴硬又容易心虚冒汗",
+        initial_mood: "calm",
+        intro_line: "哼，我一直在苹果树下睡午觉呢，才没见过什么蜂蜜派！",
+        alibi: "声称一直在苹果树下睡午觉",
+        secret_testimony: "其实偷偷溜到窗台偷吃了蜂蜜派，爪子上还粘着亮晶晶的蜂蜜，尾巴也蹭到窗台了。",
+        questions: [
+          { id: "q-fox-1", icon: "🐾", label: "看看你的小爪子", mood: "nervous", reply: "哎呀！我爪子上黏糊糊金黄色的……才、才不是蜂蜜呢，是树汁啦！", clue_id: "clue-honey-paw", contradiction: true },
+          { id: "q-fox-2", icon: "🌳", label: "刚才你在哪里呀", mood: "nervous", reply: "我就在大树下面睡觉呀，不过风把甜甜的香味吹过来了……咕噜！", clue_id: "clue-fox-fur", contradiction: false }
+        ]
+      },
+      {
+        id: "rabbit", name: "小白兔棉棉", role: "种菜小能手", avatar: "rabbit", personality: "乖巧细心、喜欢观察",
+        initial_mood: "calm",
+        intro_line: "我刚在菜园拔完胡萝卜，爪子上都是泥土呢，刚才看见窗台闪过一条橘色大尾巴！",
+        alibi: "在菜园拔胡萝卜，爪子沾满泥土",
+        secret_testimony: "完全清白，是关键目击者，看到橘色大尾巴往大树方向跑。",
+        questions: [
+          { id: "q-rab-1", icon: "👀", label: "你看见谁溜过窗台", mood: "excited", reply: "我看见一条毛茸茸的橘色大尾巴从窗台跳下去，飞快往苹果树跑啦！", clue_id: "clue-fox-fur", contradiction: false },
+          { id: "q-rab-2", icon: "🥕", label: "你的爪子沾了啥", mood: "calm", reply: "你看，我爪子上全是刚拔胡萝卜沾的泥土，一点都不甜也不粘哦！", clue_id: "clue-mud-paw", contradiction: false }
+        ]
+      },
+      {
+        id: "owl", name: "猫头鹰博士", role: "树屋读书迷", avatar: "owl", personality: "沉稳聪明、听力超好",
+        initial_mood: "thinking",
+        intro_line: "我戴着眼镜看书时，听见窗台传来“咔嚓咔嚓”咬酥皮的声音哦！",
+        alibi: "一直在高高的树屋看书",
+        secret_testimony: "听见咔嚓声并闻到甜味飘向苹果树，能提示孩子检查大家的爪子。",
+        questions: [
+          { id: "q-owl-1", icon: "👂", label: "你听见什么声音", mood: "excited", reply: "我听见“咔嚓咔嚓”偷吃派的声音，还飘来好浓的蜂蜜甜香，快去看看谁爪子粘蜂蜜吧！", clue_id: "clue-honey-paw", contradiction: true }
+        ]
+      }
+    ],
+    clues: [
+      { id: "clue-honey-paw", icon: "🍯", title: "粘甜蜂蜜爪印", text: "小狐狸说自己在睡觉，爪子却黏糊糊全是金黄蜂蜜！", suspect_id: "fox", is_contradiction: true },
+      { id: "clue-fox-fur", icon: "🦊", title: "橘色毛茸尾巴", text: "小白兔看见一条橘色大尾巴从窗台跳下去跑向苹果树。", suspect_id: "fox", is_contradiction: false },
+      { id: "clue-mud-paw", icon: "🥕", title: "清白泥土爪子", text: "小白兔爪子上只有拔萝卜的泥土，没有蜂蜜痕迹。", suspect_id: "rabbit", is_contradiction: false }
+    ],
+    secret_truth: {
+      culprit_id: "fox",
+      culprit_name: "小狐狸阿橘",
+      secret_item: "",
+      key_contradiction: "小狐狸声称一直在树下睡觉，但爪子上黏着金黄蜂蜜，窗台还留下橘色尾巴痕迹。",
+      summary: "破案啦！偷吃蜂蜜派的就是小狐狸阿橘！它嘴上说在睡觉，可爪子上沾满蜂蜜，还被小白兔看见橘色大尾巴从窗台溜走啦！"
+    }
+  };
+
+  function normalize(a) {
+    a = Kit.isObj(a) ? a : {};
+    var mode = a.mode === "twenty_questions" ? "twenty_questions" : "whodunit";
+    var rawSuspects = Kit.arr(a.suspects, 6).filter(function (s) { return Kit.isObj(s) && s.id && s.name; });
+    if (rawSuspects.length < 2) rawSuspects = DEFAULT_CASE.suspects;
+    var suspects = rawSuspects.map(function (s, idx) {
+      var qs = Kit.arr(s.questions, 6).filter(function (q) { return Kit.isObj(q) && q.label && q.reply; }).map(function (q, qi) {
+        return {
+          id: Kit.str(q.id, s.id + "-q" + qi, 36),
+          icon: Kit.str(q.icon, "💬", 8),
+          label: Kit.str(q.label, "", 40),
+          mood: MOOD_META[q.mood] ? q.mood : "calm",
+          reply: Kit.str(q.reply, "", 160),
+          clueId: Kit.str(q.clue_id, "", 40),
+          contradiction: !!q.contradiction
+        };
+      });
+      return {
+        id: Kit.str(s.id, "s" + idx, 32),
+        name: Kit.str(s.name, "小伙伴", 24),
+        role: Kit.str(s.role, "目击者", 24),
+        avatar: Kit.str(s.avatar, "fox", 24),
+        personality: Kit.str(s.personality, "友好热心", 80),
+        initialMood: MOOD_META[s.initial_mood] ? s.initial_mood : "calm",
+        introLine: Kit.str(s.intro_line, "你好呀小侦探，有什么想问我的吗？", 160),
+        alibi: Kit.str(s.alibi, "", 120),
+        secretTestimony: Kit.str(s.secret_testimony, "", 200),
+        questions: qs
+      };
+    });
+    var rawClues = Kit.arr(a.clues, 10).filter(function (c) { return Kit.isObj(c) && c.id && c.title && c.text; });
+    if (!rawClues.length) rawClues = DEFAULT_CASE.clues;
+    var clues = rawClues.map(function (c) {
+      return {
+        id: Kit.str(c.id, "", 40),
+        icon: Kit.str(c.icon, "🔎", 8),
+        title: Kit.str(c.title, "新线索", 32),
+        text: Kit.str(c.text, "", 160),
+        suspectId: Kit.str(c.suspect_id, "", 32),
+        isContradiction: !!c.is_contradiction
+      };
+    });
+    var rawCand = Kit.arr(a.candidates, 6).filter(function (c) { return Kit.isObj(c) && c.id && c.name; });
+    var candidates = rawCand.length >= 2 ? rawCand.map(function (c) {
+      return {
+        id: Kit.str(c.id, "", 32),
+        name: Kit.str(c.name, "", 28),
+        avatar: Kit.str(c.avatar, "star", 24),
+        wrongHint: Kit.str(c.wrong_hint, "", 140)
+      };
+    }) : suspects.map(function (s) {
+      return { id: s.id, name: s.name, avatar: s.avatar, wrongHint: "" };
+    });
+    var stRaw = Kit.isObj(a.secret_truth) ? a.secret_truth : DEFAULT_CASE.secret_truth;
+    var culpritId = Kit.str(stRaw.culprit_id, candidates[0].id, 32);
+    var culObj = candidates.find(function (c) { return c.id === culpritId; }) || candidates[0];
+    return {
+      title: Kit.str(a.title, DEFAULT_CASE.title, 44),
+      theme: a.theme || DEFAULT_CASE.theme,
+      mode: mode,
+      caseId: Kit.str(a.case_id, DEFAULT_CASE.case_id, 40),
+      ageHint: Kit.str(a.age_hint, DEFAULT_CASE.age_hint, 20),
+      sceneIcon: Kit.str(a.scene_icon, DEFAULT_CASE.scene_icon, 24),
+      background: Kit.str(a.background, DEFAULT_CASE.background, 200),
+      introSpeech: Kit.str(a.intro_speech, Kit.str(a.background, DEFAULT_CASE.intro_speech, 200), 240),
+      minClues: Kit.int(a.min_clues, Math.min(2, clues.length), 1, Math.max(1, clues.length)),
+      maxQuestions: Kit.int(a.max_questions, mode === "twenty_questions" ? 20 : 12, 3, 25),
+      suspects: suspects,
+      clues: clues,
+      candidates: candidates,
+      secretTruth: {
+        culpritId: culObj.id,
+        culpritName: Kit.str(stRaw.culprit_name, culObj.name, 32),
+        secretItem: Kit.str(stRaw.secret_item, mode === "twenty_questions" ? culObj.name : "", 40),
+        keyContradiction: Kit.str(stRaw.key_contradiction, DEFAULT_CASE.secret_truth.key_contradiction, 200),
+        summary: Kit.str(stRaw.summary, "太厉害啦！真相就是「" + culObj.name + "」，小小大侦探成功破案！", 220)
+      },
+      badgeTitle: Kit.str(a.badge_title, "小小大侦探徽章", 28),
+      idleSec: a.idle_sec,
+      voice: a.voice !== false
+    };
+  }
+
+  function faceOverlay(mood) {
+    if (mood === "nervous") {
+      return '<path d="M74 22 C79 30 82 35 76 41 C70 43 68 35 74 22 Z" fill="#6fd6ff" stroke="#1e88c9" stroke-width="2.2"/>' +
+        '<path d="M36 69 Q43 64 50 69 Q57 74 64 69" fill="none" stroke="#4a3020" stroke-width="3" stroke-linecap="round"/>';
+    }
+    if (mood === "sad") {
+      return '<circle cx="34" cy="56" r="3.4" fill="#7fd8ff"/><circle cx="66" cy="56" r="3.4" fill="#7fd8ff"/>' +
+        '<path d="M40 72 Q50 64 60 72" fill="none" stroke="#4a3020" stroke-width="3" stroke-linecap="round"/>';
+    }
+    if (mood === "excited") {
+      return '<polygon points="20,20 23,13 26,20 33,23 26,26 23,33 20,26 13,23" fill="#ffd75e"/>' +
+        '<path d="M38 65 Q50 78 62 65 Z" fill="#ff758f" stroke="#4a3020" stroke-width="2.6"/>';
+    }
+    if (mood === "thinking") {
+      return '<text x="76" y="30" font-size="22" font-weight="900" fill="#7d56e0">?</text>' +
+        '<path d="M43 69 Q50 68 57 66" fill="none" stroke="#4a3020" stroke-width="3" stroke-linecap="round"/>';
+    }
+    return '<path d="M41 67 Q50 74 59 67" fill="none" stroke="#4a3020" stroke-width="3" stroke-linecap="round"/>';
+  }
+
+  function avatarSvg(kind, mood) {
+    var m = mood || "calm";
+    var base = "";
+    if (kind === "fox") {
+      base = '<polygon points="18,42 22,12 42,28" fill="#ff8a3d" stroke="#b85314" stroke-width="4" stroke-linejoin="round"/>' +
+        '<polygon points="82,42 78,12 58,28" fill="#ff8a3d" stroke="#b85314" stroke-width="4" stroke-linejoin="round"/>' +
+        '<ellipse cx="50" cy="56" rx="34" ry="29" fill="#ff9a4d" stroke="#b85314" stroke-width="4.5"/>' +
+        '<path d="M22 60 Q50 86 78 60 Q66 78 50 82 Q34 78 22 60 Z" fill="#fff6e6"/>' +
+        '<circle cx="38" cy="50" r="4.5" fill="#2c221d"/><circle cx="62" cy="50" r="4.5" fill="#2c221d"/>' +
+        '<polygon points="46,58 54,58 50,63" fill="#3a2418"/>';
+    } else if (kind === "rabbit") {
+      base = '<ellipse cx="36" cy="22" rx="9" ry="20" fill="#fff" stroke="#c0a8bd" stroke-width="4"/><ellipse cx="36" cy="24" rx="4.5" ry="12" fill="#ffb8cb"/>' +
+        '<ellipse cx="64" cy="22" rx="9" ry="20" fill="#fff" stroke="#c0a8bd" stroke-width="4"/><ellipse cx="64" cy="24" rx="4.5" ry="12" fill="#ffb8cb"/>' +
+        '<circle cx="50" cy="58" r="29" fill="#fff" stroke="#c0a8bd" stroke-width="4.5"/>' +
+        '<circle cx="38" cy="52" r="4.2" fill="#d94862"/><circle cx="62" cy="52" r="4.2" fill="#d94862"/>' +
+        '<circle cx="50" cy="60" r="3.4" fill="#ff8ea8"/>';
+    } else if (kind === "owl") {
+      base = '<circle cx="50" cy="55" r="32" fill="#9d73c9" stroke="#62408a" stroke-width="4.5"/>' +
+        '<polygon points="24,34 22,16 38,26" fill="#9d73c9" stroke="#62408a" stroke-width="3.5"/>' +
+        '<polygon points="76,34 78,16 62,26" fill="#9d73c9" stroke="#62408a" stroke-width="3.5"/>' +
+        '<circle cx="38" cy="49" r="11" fill="#fff8e0" stroke="#62408a" stroke-width="3.5"/>' +
+        '<circle cx="62" cy="49" r="11" fill="#fff8e0" stroke="#62408a" stroke-width="3.5"/>' +
+        '<circle cx="38" cy="49" r="4.5" fill="#2c221d"/><circle cx="62" cy="49" r="4.5" fill="#2c221d"/>' +
+        '<polygon points="46,56 54,56 50,64" fill="#ffb732" stroke="#b8760e" stroke-width="2"/>';
+    } else if (kind === "penguin") {
+      base = '<ellipse cx="50" cy="56" rx="31" ry="33" fill="#3a4c6e" stroke="#22304a" stroke-width="4.5"/>' +
+        '<ellipse cx="50" cy="62" rx="22" ry="23" fill="#fff"/>' +
+        '<circle cx="39" cy="48" r="4.2" fill="#1e2430"/><circle cx="61" cy="48" r="4.2" fill="#1e2430"/>' +
+        '<polygon points="43,56 57,56 50,64" fill="#ff9e36" stroke="#c7690c" stroke-width="2"/>';
+    } else if (kind === "parrot") {
+      base = '<path d="M40 16 Q50 6 60 18 Q68 12 66 26 Z" fill="#ff5e78"/>' +
+        '<circle cx="50" cy="55" r="30" fill="#46c97e" stroke="#24854d" stroke-width="4.5"/>' +
+        '<circle cx="38" cy="49" r="8" fill="#fff"/><circle cx="62" cy="49" r="8" fill="#fff"/>' +
+        '<circle cx="38" cy="49" r="4" fill="#222"/><circle cx="62" cy="49" r="4" fill="#222"/>' +
+        '<path d="M44 57 Q50 53 56 57 L50 69 Z" fill="#ffd147" stroke="#bd8612" stroke-width="2.5"/>';
+    } else if (kind === "dog") {
+      base = '<ellipse cx="20" cy="52" rx="11" ry="21" fill="#b3723b" stroke="#78481f" stroke-width="3.5" transform="rotate(14 20 52)"/>' +
+        '<ellipse cx="80" cy="52" rx="11" ry="21" fill="#b3723b" stroke="#78481f" stroke-width="3.5" transform="rotate(-14 80 52)"/>' +
+        '<circle cx="50" cy="54" r="29" fill="#e5a96b" stroke="#78481f" stroke-width="4.5"/>' +
+        '<ellipse cx="50" cy="64" rx="14" ry="11" fill="#fff3db"/>' +
+        '<circle cx="38" cy="48" r="4.2" fill="#2c221d"/><circle cx="62" cy="48" r="4.2" fill="#2c221d"/>' +
+        '<ellipse cx="50" cy="59" rx="6" ry="4" fill="#3a2418"/>';
+    } else if (kind === "cat") {
+      base = '<polygon points="22,42 24,14 43,30" fill="#525670" stroke="#2c2f42" stroke-width="4"/>' +
+        '<polygon points="78,42 76,14 57,30" fill="#525670" stroke="#2c2f42" stroke-width="4"/>' +
+        '<circle cx="50" cy="56" r="30" fill="#686d8a" stroke="#2c2f42" stroke-width="4.5"/>' +
+        '<circle cx="38" cy="51" r="5" fill="#ffe169"/><circle cx="62" cy="51" r="5" fill="#ffe169"/>' +
+        '<circle cx="38" cy="51" r="2.6" fill="#1e202c"/><circle cx="62" cy="51" r="2.6" fill="#1e202c"/>' +
+        '<polygon points="46,59 54,59 50,64" fill="#ff9eb5"/>';
+    } else if (kind === "frog") {
+      base = '<circle cx="34" cy="30" r="12" fill="#77d66b" stroke="#368534" stroke-width="4"/>' +
+        '<circle cx="66" cy="30" r="12" fill="#77d66b" stroke="#368534" stroke-width="4"/>' +
+        '<circle cx="34" cy="30" r="6" fill="#fff"/><circle cx="66" cy="30" r="6" fill="#fff"/>' +
+        '<circle cx="34" cy="30" r="3.2" fill="#222"/><circle cx="66" cy="30" r="3.2" fill="#222"/>' +
+        '<ellipse cx="50" cy="59" rx="33" ry="25" fill="#77d66b" stroke="#368534" stroke-width="4.5"/>' +
+        '<circle cx="29" cy="60" r="5" fill="#ff9eb5" opacity=".75"/><circle cx="71" cy="60" r="5" fill="#ff9eb5" opacity=".75"/>';
+    } else if (kind === "squirrel") {
+      base = '<circle cx="28" cy="28" r="11" fill="#d48446" stroke="#8a4b1c" stroke-width="3.5"/>' +
+        '<circle cx="72" cy="28" r="11" fill="#d48446" stroke="#8a4b1c" stroke-width="3.5"/>' +
+        '<circle cx="50" cy="56" r="30" fill="#e69b5c" stroke="#8a4b1c" stroke-width="4.5"/>' +
+        '<ellipse cx="50" cy="65" rx="17" ry="13" fill="#fff1d6"/>' +
+        '<circle cx="38" cy="50" r="4.2" fill="#2b1e16"/><circle cx="62" cy="50" r="4.2" fill="#2b1e16"/>' +
+        '<circle cx="50" cy="59" r="3.6" fill="#4a2e1a"/>';
+    } else if (kind === "bear") {
+      base = '<circle cx="26" cy="28" r="12" fill="#b8763e" stroke="#78461c" stroke-width="4"/>' +
+        '<circle cx="74" cy="28" r="12" fill="#b8763e" stroke="#78461c" stroke-width="4"/>' +
+        '<circle cx="50" cy="56" r="31" fill="#c98548" stroke="#78461c" stroke-width="4.5"/>' +
+        '<ellipse cx="50" cy="64" rx="15" ry="11" fill="#ffe7c7"/>' +
+        '<circle cx="38" cy="49" r="4.2" fill="#2b1e16"/><circle cx="62" cy="49" r="4.2" fill="#2b1e16"/>' +
+        '<ellipse cx="50" cy="59" rx="5.5" ry="4" fill="#422917"/>';
+    } else if (kind === "genie") {
+      base = '<circle cx="50" cy="56" r="31" fill="#63d1f4" stroke="#1e80a8" stroke-width="4.5"/>' +
+        '<path d="M26 34 Q50 10 74 34 Z" fill="#ffd24d" stroke="#bd8612" stroke-width="3.5"/>' +
+        '<circle cx="50" cy="24" r="5" fill="#ff5e84"/>' +
+        '<circle cx="38" cy="52" r="4.4" fill="#1b2b3d"/><circle cx="62" cy="52" r="4.4" fill="#1b2b3d"/>';
+    } else if (kind === "dolphin") {
+      return '<svg viewBox="0 0 100 100"><path d="M16 64 C20 34 46 20 72 28 C84 32 90 42 84 48 C92 50 92 56 82 58 C74 62 60 64 46 66 L30 82 L28 68 C20 70 15 68 16 64 Z" fill="#5ec4f2" stroke="#1e78a8" stroke-width="4.5" stroke-linejoin="round"/><circle cx="68" cy="42" r="4" fill="#1c2a3a"/><path d="M44 26 Q52 12 60 24" fill="#5ec4f2" stroke="#1e78a8" stroke-width="3.5"/></svg>';
+    } else if (kind === "apple") {
+      return '<svg viewBox="0 0 100 100"><path d="M50 30 C30 16 12 32 16 58 C20 82 36 92 50 86 C64 92 80 82 84 58 C88 32 70 16 50 30 Z" fill="#ff6666" stroke="#c23636" stroke-width="4.5"/><path d="M50 30 Q52 16 58 12" fill="none" stroke="#855124" stroke-width="5" stroke-linecap="round"/><path d="M56 16 Q72 10 74 22 Q62 26 56 16 Z" fill="#77d66b" stroke="#3d913a" stroke-width="3"/></svg>';
+    } else if (kind === "rocket") {
+      return '<svg viewBox="0 0 100 100"><path d="M50 10 C68 24 72 52 68 74 L32 74 C28 52 32 24 50 10 Z" fill="#fff" stroke="#3d8ec4" stroke-width="4.5"/><circle cx="50" cy="42" r="11" fill="#8ce0ff" stroke="#3d8ec4" stroke-width="3.5"/><polygon points="32,58 16,74 32,74" fill="#ff6b6b"/><polygon points="68,58 84,74 68,74" fill="#ff6b6b"/><polygon points="40,74 50,92 60,74" fill="#ffb830"/></svg>';
+    } else if (kind === "panda") {
+      base = '<circle cx="26" cy="28" r="11" fill="#2e313d"/><circle cx="74" cy="28" r="11" fill="#2e313d"/>' +
+        '<circle cx="50" cy="56" r="31" fill="#fff" stroke="#2e313d" stroke-width="4.5"/>' +
+        '<ellipse cx="37" cy="51" rx="9" ry="7" fill="#2e313d" transform="rotate(-16 37 51)"/>' +
+        '<ellipse cx="63" cy="51" rx="9" ry="7" fill="#2e313d" transform="rotate(16 63 51)"/>' +
+        '<circle cx="38" cy="50" r="2.8" fill="#fff"/><circle cx="62" cy="50" r="2.8" fill="#fff"/>' +
+        '<ellipse cx="50" cy="60" rx="5" ry="3.5" fill="#2e313d"/>';
+    } else {
+      base = '<circle cx="50" cy="55" r="30" fill="#ffd75e" stroke="#cc8f16" stroke-width="4.5"/><circle cx="39" cy="50" r="4" fill="#2c221d"/><circle cx="61" cy="50" r="4" fill="#2c221d"/>';
+    }
+    return '<svg viewBox="0 0 100 100">' + base + faceOverlay(m) + '</svg>';
+  }
+
+  function sceneSvg(kind) {
+    if (kind === "dino_egg") {
+      return '<svg viewBox="0 0 100 100"><rect x="14" y="68" width="72" height="18" rx="6" fill="#d9a15b" stroke="#8f5b22" stroke-width="4"/><path d="M50 14 C68 14 78 40 76 58 C74 70 64 74 50 74 C36 74 26 70 24 58 C22 40 32 14 50 14 Z" fill="none" stroke="#8f5b22" stroke-width="4" stroke-dasharray="7 5"/><text x="50" y="54" text-anchor="middle" font-size="30" font-weight="900" fill="#e67e22">?</text></svg>';
+    }
+    if (kind === "potion") {
+      return '<svg viewBox="0 0 100 100"><path d="M40 16 H60 V34 L78 72 C82 80 76 88 66 88 H34 C24 88 18 80 22 72 L40 34 Z" fill="#e8d4ff" stroke="#7d4bc9" stroke-width="4.5"/><path d="M28 66 Q50 56 72 66 L76 74 C78 80 73 84 66 84 H34 C27 84 22 80 24 74 Z" fill="#ff75b5"/><circle cx="44" cy="48" r="5" fill="#70d6ff"/><circle cx="58" cy="40" r="4" fill="#ffd75e"/></svg>';
+    }
+    if (kind === "mystery_box") {
+      return '<svg viewBox="0 0 100 100"><rect x="14" y="34" width="72" height="50" rx="12" fill="#d68436" stroke="#7d4312" stroke-width="4.5"/><rect x="14" y="34" width="72" height="18" rx="8" fill="#ffd24d" stroke="#7d4312" stroke-width="4.5"/><circle cx="50" cy="54" r="10" fill="#ff5e84" stroke="#fff" stroke-width="3"/><text x="50" y="28" text-anchor="middle" font-size="24" font-weight="900" fill="#ff7d26">20?</text></svg>';
+    }
+    return '<svg viewBox="0 0 100 100"><ellipse cx="50" cy="66" rx="36" ry="18" fill="#fff" stroke="#c98e4b" stroke-width="4.5"/><ellipse cx="50" cy="62" rx="25" ry="11" fill="#ffe7b5" stroke="#e0ad63" stroke-width="2.5"/><circle cx="40" cy="62" r="4" fill="#ffb830"/><circle cx="58" cy="60" r="3" fill="#ffb830"/><circle cx="50" cy="34" r="16" fill="none" stroke="#ff7d26" stroke-width="4.5"/><line x1="62" y1="45" x2="74" y2="57" stroke="#ff7d26" stroke-width="6" stroke-linecap="round"/></svg>';
+  }
+
+  function medalSvg() {
+    return '<svg viewBox="0 0 120 120"><polygon points="36,70 24,112 48,100 58,114 60,72" fill="#ff6b6b" stroke="#bd3333" stroke-width="3.5"/><polygon points="84,70 96,112 72,100 62,114 60,72" fill="#4f9cf9" stroke="#2562ad" stroke-width="3.5"/><circle cx="60" cy="48" r="36" fill="#ffd75e" stroke="#cc8a14" stroke-width="5"/><circle cx="60" cy="48" r="27" fill="#fff3b0" stroke="#e6a825" stroke-width="3"/><polygon points="60,26 67,41 83,43 71,54 74,70 60,62 46,70 49,54 37,43 53,41" fill="#ff9f1c" stroke="#c46a08" stroke-width="2.5"/></svg>';
+  }
+
+  function speakText(text, opts) {
+    if (!text) return;
+    opts = opts || {};
+    Kit.say(text, { text: text, speak: false });
+    Kit.speak(text, "zh-CN", {
+      userInitiated: !!opts.userInitiated,
+      essentialPrompt: !!opts.essentialPrompt
+    });
+  }
+
+  function showBanner(msg) {
+    var b = Kit.$("det-banner");
+    if (!b || !msg) return;
+    b.textContent = msg;
+    b.classList.add("show");
+    clearTimeout(b._t);
+    b._t = setTimeout(function () { b.classList.remove("show"); }, 2600);
+  }
+
+  function getFocusedSuspect() {
+    return cfg.suspects.find(function (s) { return s.id === st.focusedId; }) || cfg.suspects[0];
+  }
+
+  function buildDirectorContext() {
+    var foc = getFocusedSuspect();
+    return {
+      template: "ai_detective",
+      mode: cfg.mode,
+      case_id: cfg.caseId,
+      case_title: cfg.title.slice(0, 20),
+      case_background: cfg.background.slice(0, 44),
+      phase: st.solved ? "solved" : (st.accuseOpen ? "accuse" : "investigate"),
+      focused_suspect_id: foc ? foc.id : "",
+      focused_suspect_name: foc ? foc.name : "",
+      focused_secret: foc ? (foc.alibi.slice(0, 18) + "|" + foc.secretTestimony.slice(0, 34)) : "",
+      suspects: st.solved ? [] : cfg.suspects.map(function (s) {
+        return s.id + ":" + s.name + "(" + (st.moods[s.id] || s.initialMood) + ")";
+      }),
+      pinned_clues: st.pinnedClues.map(function (c) {
+        return c.id + ":" + c.title.slice(0, 12) + (c.contradiction ? "[矛盾]" : "");
+      }),
+      pinned_count: st.pinnedClues.length,
+      min_clues: cfg.minClues,
+      questions_asked: st.askedCount,
+      ai_director_secret: {
+        culprit_id: cfg.secretTruth.culpritId,
+        culprit_name: cfg.secretTruth.culpritName,
+        secret_item: cfg.secretTruth.secretItem,
+        key_contradiction: cfg.secretTruth.keyContradiction.slice(0, 42),
+        truth_summary: cfg.secretTruth.summary.slice(0, 46),
+        do_not_spoil_directly: true
+      }
+    };
+  }
+
+  function reportState(note) {
+    var foc = getFocusedSuspect();
+    var lite = {
+      template: "ai_detective",
+      mode: cfg.mode,
+      case_id: cfg.caseId,
+      phase: st.solved ? "solved" : (st.accuseOpen ? "accuse" : "investigate"),
+      focused_suspect_id: foc ? foc.id : "",
+      pinned_count: st.pinnedClues.length,
+      questions_asked: st.askedCount,
+      note: note || ""
+    };
+    try {
+      window.parent.postMessage({
+        type: "kids-island:game_progress",
+        protocol: "kids-island-game",
+        version: 1,
+        data: {
+          game_name: cfg.title,
+          step: st.pinnedClues.length,
+          total_steps: cfg.minClues,
+          correct_count: st.pinnedClues.length,
+          detective_state: lite
+        }
+      }, "*");
+    } catch (e) {}
+    Kit.emit("stage.state", lite);
+    if (Kit.VoiceActions && typeof Kit.VoiceActions.syncNow === "function") {
+      Kit.VoiceActions.syncNow(true);
+    }
+  }
+
+  function findSuspect(idOrName) {
+    if (!idOrName) return null;
+    var q = String(idOrName).trim().toLowerCase();
+    return cfg.suspects.find(function (s) {
+      return s.id.toLowerCase() === q || s.name.toLowerCase() === q || s.name.toLowerCase().indexOf(q) >= 0 || q.indexOf(s.name.toLowerCase()) >= 0;
+    }) || null;
+  }
+
+  function focusSuspect(idOrName, opts) {
+    if (finished) return false;
+    opts = opts || {};
+    var target = findSuspect(idOrName);
+    if (!target) return false;
+    st.focusedId = target.id;
+    if (opts.mood && MOOD_META[opts.mood]) st.moods[target.id] = opts.mood;
+    if (opts.line) st.lines[target.id] = Kit.str(opts.line, target.introLine, 180);
+    Kit.sfx.tap();
+    renderAll();
+    var line = st.lines[target.id] || target.introLine;
+    var spoken = opts.say || (target.name + "说：" + line);
+    if (opts.speak !== false) {
+      speakText(spoken, { userInitiated: !!opts.userInitiated });
+    }
+    reportState("focus_suspect:" + target.id);
+    return true;
+  }
+
+  function pinClue(payload, opts) {
+    if (finished) return false;
+    opts = opts || {};
+    var p = Kit.isObj(payload) ? payload : {};
+    var cid = Kit.str(p.clue_id || p.id, "", 48);
+    var preset = cid ? cfg.clues.find(function (c) { return c.id === cid; }) : null;
+    var existing = cid ? st.pinnedClues.find(function (c) { return c.id === cid; }) : null;
+    if (existing) {
+      if (p.contradiction) existing.contradiction = true;
+      if (p.text) existing.text = Kit.str(p.text, existing.text, 160);
+      renderBoard();
+      if (opts.speak !== false) {
+        var msgEx = p.say || ((existing.contradiction ? "发现矛盾点！" : "线索提示：") + existing.title + "，" + existing.text);
+        showBanner(msgEx);
+        speakText(msgEx, { userInitiated: !!opts.userInitiated });
+      }
+      reportState("pin_clue_update:" + existing.id);
+      return true;
+    }
+    var clue = preset ? {
+      id: preset.id,
+      icon: Kit.str(p.icon, preset.icon, 8),
+      title: Kit.str(p.title, preset.title, 32),
+      text: Kit.str(p.text, preset.text, 160),
+      suspectId: Kit.str(p.suspect_id, preset.suspectId, 32),
+      contradiction: p.contradiction !== undefined ? !!p.contradiction : !!preset.isContradiction
+    } : {
+      id: cid || ("ai-clue-" + (st.pinnedClues.length + 1)),
+      icon: Kit.str(p.icon, "🔎", 8),
+      title: Kit.str(p.title, "新发现线索", 32),
+      text: Kit.str(p.text, "小侦探问出了重要线索！", 160),
+      suspectId: Kit.str(p.suspect_id, st.focusedId, 32),
+      contradiction: !!p.contradiction
+    };
+    st.pinnedClues.push(clue);
+    Kit.sfx.ok();
+    Kit.bobo("happy", 700);
+    renderAll();
+    var msg = p.say || ((clue.contradiction ? "啪！发现关键矛盾！" : "啪！新线索钉上侦探板啦！") + clue.title + "，" + clue.text);
+    showBanner(msg);
+    if (opts.speak !== false) {
+      speakText(msg, { userInitiated: !!opts.userInitiated });
+    }
+    reportState("pin_clue:" + clue.id);
+    return true;
+  }
+
+  function markContradiction(payload, opts) {
+    if (finished) return false;
+    opts = opts || {};
+    var p = Kit.isObj(payload) ? payload : {};
+    var cid = Kit.str(p.clue_id || p.id, "", 48);
+    var target = cid ? st.pinnedClues.find(function (c) { return c.id === cid; }) : st.pinnedClues[st.pinnedClues.length - 1];
+    if (!target) {
+      return pinClue({
+        id: cid || ("contra-" + (st.pinnedClues.length + 1)),
+        icon: "⚡",
+        title: Kit.str(p.title, "关键矛盾点", 32),
+        text: Kit.str(p.note || p.text, "这句话和现场证据对不上哦！", 160),
+        suspect_id: p.suspect_id || st.focusedId,
+        contradiction: true,
+        say: p.say
+      }, opts);
+    }
+    target.contradiction = true;
+    if (p.note) target.text = Kit.str(p.note, target.text, 160);
+    Kit.sfx.whoosh();
+    renderBoard();
+    var msg = p.say || ("叮咚！标记矛盾点：" + target.title + "，" + target.text);
+    showBanner(msg);
+    if (opts.speak !== false) speakText(msg, { userInitiated: !!opts.userInitiated });
+    reportState("mark_contradiction:" + target.id);
+    return true;
+  }
+
+  function askQuickQuestion(suspect, q) {
+    if (finished) return;
+    run.touch();
+    st.focusedId = suspect.id;
+    st.askedIds[q.id] = true;
+    st.askedCount += 1;
+    st.moods[suspect.id] = q.mood || "calm";
+    st.lines[suspect.id] = q.reply;
+    Kit.sfx.pop();
+    var spoken = suspect.name + "说：" + q.reply;
+    if (q.clueId) {
+      var already = st.pinnedClues.some(function (c) { return c.id === q.clueId; });
+      if (!already) {
+        pinClue({ clue_id: q.clueId, contradiction: q.contradiction }, { speak: false });
+        var pinned = st.pinnedClues.find(function (c) { return c.id === q.clueId; });
+        if (pinned) {
+          spoken += (pinned.contradiction ? " 叮咚，发现关键矛盾并钉上侦探板啦：" : " 新线索已钉上侦探板：") + pinned.title + "！";
+        }
+      }
+    }
+    renderAll();
+    speakText(spoken, { userInitiated: true });
+    reportState("ask_quick:" + q.id);
+  }
+
+  function openAccuseModal() {
+    if (finished) return;
+    run.touch();
+    Kit.sfx.tap();
+    st.accuseOpen = true;
+    st.pickedCandidateId = "";
+    renderModal();
+    var promptTxt = cfg.mode === "twenty_questions"
+      ? "你猜出百宝箱里藏着什么宝贝了吗？点一张大图卡片，再点确认指认吧！"
+      : "小小大侦探，你觉得真相是谁呢？点一位小伙伴的头像，再点确认指认，也可以大声告诉波波你的理由！";
+    speakText(promptTxt, { userInitiated: true });
+    reportState("open_accuse");
+  }
+
+  function closeAccuseModal() {
+    st.accuseOpen = false;
+    st.pickedCandidateId = "";
+    renderModal();
+    reportState("close_accuse");
+  }
+
+  function completeCase(customSummary, customBadge) {
+    if (finished) return;
+    finished = true;
+    st.solved = true;
+    st.accuseOpen = false;
+    st.finalSummary = Kit.str(customSummary, cfg.secretTruth.summary, 240);
+    st.finalBadge = Kit.str(customBadge, cfg.badgeTitle, 32);
+    Kit.confetti(44);
+    Kit.sfx.ok();
+    Kit.bobo("happy", 1000);
+    renderAll();
+    renderModal();
+    speakText("恭喜获得" + st.finalBadge + "！" + st.finalSummary, { userInitiated: true, essentialPrompt: true });
+    run.right();
+    run.finish({
+      title: cfg.title,
+      case_id: cfg.caseId,
+      mode: cfg.mode,
+      clues_found: st.pinnedClues.length,
+      questions_asked: st.askedCount,
+      solved: true
+    });
+    reportState("solved");
+  }
+
+  function submitVerdict(candidateId, opts) {
+    if (finished) return;
+    opts = opts || {};
+    var cid = candidateId || st.pickedCandidateId;
+    var cand = cfg.candidates.find(function (c) { return c.id === cid; });
+    if (!cand) return;
+    run.touch();
+    if (cand.id === cfg.secretTruth.culpritId) {
+      completeCase(opts.explanation, opts.badgeTitle);
+    } else {
+      Kit.sfx.soft();
+      run.wrong();
+      var wrongMsg = opts.reasonFeedback || cand.wrongHint || ("哈哈，不是" + cand.name + "哦！再听听大家的回答，看看线索板上的证据吧！");
+      showBanner(wrongMsg);
+      var card = main.querySelector(".det-modal-card");
+      if (card) Kit.shake(card);
+      speakText(wrongMsg, { userInitiated: true });
+      reportState("wrong_verdict:" + cand.id);
+    }
+  }
+
+  function readAloudCurrent(target, customText, userInit) {
+    var spOpts = userInit ? { userInitiated: true } : { userInitiated: false, essentialPrompt: true };
+    if (customText) {
+      speakText(String(customText).slice(0, 220), spOpts);
+      return;
+    }
+    var foc = getFocusedSuspect();
+    if (target === "clues") {
+      if (!st.pinnedClues.length) {
+        speakText("侦探线索板还是空的哦，点小伙伴或者开口问问题就能收集线索啦！", spOpts);
+      } else {
+        var listTxt = "侦探板上一共有" + st.pinnedClues.length + "条线索：" + st.pinnedClues.map(function (c, i) {
+          return "第" + (i + 1) + "条，" + c.title + "，" + c.text;
+        }).join(" ");
+        speakText(listTxt, spOpts);
+      }
+      return;
+    }
+    if (target === "suspect" && foc) {
+      speakText(foc.name + "说：" + (st.lines[foc.id] || foc.introLine), spOpts);
+      return;
+    }
+    var full = cfg.title + "。" + cfg.background + (foc ? " 现在正在问" + foc.name + "。" : "");
+    speakText(full, spOpts);
+  }
+
+  function renderCaseHeader() {
+    var countEl = Kit.$("det-case-count");
+    if (countEl) {
+      countEl.textContent = "线索 " + st.pinnedClues.length + "/" + Math.max(cfg.minClues, cfg.clues.length);
+    }
+    Kit.progress(Math.max(cfg.minClues, 2) + 1, st.solved ? Math.max(cfg.minClues, 2) + 1 : Math.min(st.pinnedClues.length, Math.max(cfg.minClues, 2)));
+  }
+
+  function renderSuspectArea() {
+    var grid = Kit.$("det-suspects");
+    var speechBtn = Kit.$("det-speech");
+    var qgrid = Kit.$("det-qgrid");
+    if (!grid || !speechBtn || !qgrid) return;
+
+    grid.innerHTML = "";
+    cfg.suspects.forEach(function (s) {
+      var mood = st.moods[s.id] || s.initialMood;
+      var mm = MOOD_META[mood] || MOOD_META.calm;
+      var active = st.focusedId === s.id;
+      var btn = Kit.h("button", {
+        type: "button",
+        class: "det-suspect" + (active ? " active" : ""),
+        testid: "suspect-" + s.id,
+        "data-voice-label": s.name,
+        "data-voice-keywords": "问" + s.name + ",问问" + s.name + "," + s.role,
+        "aria-pressed": active ? "true" : "false"
+      }, [
+        Kit.h("span", { class: "det-mood-pill", "data-mood": mood, text: mm.label }),
+        Kit.h("span", { class: "det-avatar", html: avatarSvg(s.avatar, mood) }),
+        Kit.h("span", { class: "det-sname", text: s.name })
+      ]);
+      btn.addEventListener("click", function () {
+        run.touch();
+        focusSuspect(s.id, { userInitiated: true, speak: true });
+      });
+      grid.appendChild(btn);
+    });
+
+    var foc = getFocusedSuspect();
+    var line = st.lines[foc.id] || foc.introLine;
+    var whoEl = speechBtn.querySelector(".det-speech-who");
+    var txtEl = speechBtn.querySelector(".det-speech-txt");
+    if (whoEl) whoEl.textContent = foc.name + "（" + foc.role + " · 点我再听一遍）";
+    if (txtEl) txtEl.textContent = line;
+    speechBtn.setAttribute("data-voice-label", "听" + foc.name + "说话");
+
+    qgrid.innerHTML = "";
+    foc.questions.forEach(function (q, idx) {
+      var asked = !!st.askedIds[q.id];
+      var qb = Kit.h("button", {
+        type: "button",
+        class: "det-qbtn" + (asked ? " asked" : ""),
+        testid: "qbubble-" + idx,
+        "data-qid": q.id,
+        "data-voice-role": "option",
+        "data-voice-label": q.label
+      }, [
+        Kit.h("span", { class: "det-qico", "aria-hidden": "true", html: uiIconSvg(asked ? "check" : "chat") }),
+        Kit.h("span", { class: "det-qtxt", text: q.label })
+      ]);
+      qb.addEventListener("click", function () { askQuickQuestion(foc, q); });
+      qgrid.appendChild(qb);
+    });
+  }
+
+  function renderBoard() {
+    var list = Kit.$("det-clues");
+    var accBtn = Kit.$("det-accuse-btn");
+    if (!list || !accBtn) return;
+
+    list.innerHTML = "";
+    if (!st.pinnedClues.length) {
+      list.appendChild(Kit.h("div", { class: "det-empty", testid: "clue-empty", text: "侦探板还空着哦！开口问小伙伴，或点左边紫色提问气泡，把线索钉上来吧！" }));
+    } else {
+      st.pinnedClues.forEach(function (c) {
+        var card = Kit.h("button", {
+          type: "button",
+          class: "det-clue-card" + (c.contradiction ? " contra" : ""),
+          testid: "clue-" + c.id,
+          "data-voice-role": "tool",
+          "data-voice-label": "读线索" + c.title
+        }, [
+          Kit.h("span", { class: "det-pin-dot", "aria-hidden": "true" }),
+          Kit.h("span", { class: "det-clue-ico", "aria-hidden": "true", html: uiIconSvg(c.contradiction ? "bolt" : "pin") }),
+          Kit.h("span", { class: "det-clue-body" }, [
+            Kit.h("span", { class: "det-clue-head" }, [
+              Kit.h("span", { class: "det-clue-title", text: c.title }),
+              c.contradiction ? Kit.h("span", { class: "det-contra-tag", testid: "contra-" + c.id, text: "矛盾发现" }) : null
+            ]),
+            Kit.h("span", { class: "det-clue-txt", text: c.text })
+          ])
+        ]);
+        card.addEventListener("click", function () {
+          Kit.sfx.tap();
+          speakText((c.contradiction ? "关键矛盾线索：" : "侦探线索：") + c.title + "，" + c.text, { userInitiated: true });
+        });
+        list.appendChild(card);
+      });
+    }
+    var ready = st.pinnedClues.length >= cfg.minClues;
+    accBtn.classList.toggle("ready", ready && !finished);
+    accBtn.innerHTML = '<span style="width:20px;height:20px;display:inline-flex">' + uiIconSvg(cfg.mode === "twenty_questions" ? "gift" : "mag") + '</span><span>' + (cfg.mode === "twenty_questions" ? "我猜出答案啦！" : "指认真相！") + '</span>';
+  }
+
+  function renderModal() {
+    var old = Kit.$("det-modal");
+    if (old) old.remove();
+    var shell = Kit.$("det-shell");
+    if (!shell) return;
+
+    if (st.solved) {
+      var doneModal = Kit.h("div", { class: "det-modal", id: "det-modal", testid: "detective-complete" }, [
+        Kit.h("div", { class: "det-modal-card" }, [
+          Kit.h("div", { class: "det-medal", html: medalSvg() }),
+          Kit.h("h2", { text: "🏅 获得「" + (st.finalBadge || cfg.badgeTitle) + "」！" }),
+          Kit.h("p", { testid: "detective-truth-summary", text: st.finalSummary || cfg.secretTruth.summary }),
+          Kit.h("div", { class: "det-modal-acts" }, [
+            Kit.h("button", { type: "button", class: "det-mbtn sec", testid: "det-read-verdict", text: "🔊 再听破案解析" }),
+            Kit.h("button", { type: "button", class: "det-mbtn", testid: "det-replay", text: "🔄 再破一次案" })
+          ])
+        ])
+      ]);
+      doneModal.querySelector('[data-testid="det-read-verdict"]').addEventListener("click", function () {
+        Kit.sfx.tap();
+        speakText(st.finalSummary || cfg.secretTruth.summary, { userInitiated: true });
+      });
+      doneModal.querySelector('[data-testid="det-replay"]').addEventListener("click", function () {
+        Kit.sfx.pop();
+        init(argsRaw || {});
+      });
+      shell.appendChild(doneModal);
+      return;
+    }
+
+    if (!st.accuseOpen) return;
+    var optGrid = Kit.h("div", { class: "det-opt-grid" });
+    cfg.candidates.forEach(function (c) {
+      var picked = st.pickedCandidateId === c.id;
+      var card = Kit.h("button", {
+        type: "button",
+        class: "det-opt-card" + (picked ? " picked" : ""),
+        testid: "accuse-opt-" + c.id,
+        "data-voice-role": "option",
+        "data-voice-label": c.name
+      }, [
+        Kit.h("span", { class: "det-opt-ico", html: avatarSvg(c.avatar, "calm") }),
+        Kit.h("span", { class: "det-opt-name", text: c.name })
+      ]);
+      card.addEventListener("click", function () {
+        Kit.sfx.tap();
+        st.pickedCandidateId = c.id;
+        renderModal();
+        speakText("你选了" + c.name + "！点绿色的确认指认按钮，就能揭晓真相啦！", { userInitiated: true });
+      });
+      optGrid.appendChild(card);
+    });
+
+    var confirmBtn = Kit.h("button", {
+      type: "button",
+      class: "det-mbtn",
+      testid: "accuse-confirm",
+      disabled: !st.pickedCandidateId,
+      text: "🔍 确认指认"
+    });
+    confirmBtn.addEventListener("click", function () { submitVerdict(st.pickedCandidateId); });
+
+    var cancelBtn = Kit.h("button", { type: "button", class: "det-mbtn sec", testid: "accuse-cancel", text: "再查查线索" });
+    cancelBtn.addEventListener("click", function () { Kit.sfx.tap(); closeAccuseModal(); });
+
+    var modal = Kit.h("div", { class: "det-modal", id: "det-modal", testid: "accuse-modal" }, [
+      Kit.h("div", { class: "det-modal-card" }, [
+        Kit.h("h2", { text: cfg.mode === "twenty_questions" ? "🎁 猜猜百宝箱里是谁？" : "🔍 指认真相时刻！" }),
+        Kit.h("p", { text: "点一张大图卡片听名字，选好后点「确认指认」吧！" }),
+        optGrid,
+        Kit.h("div", { class: "det-modal-acts" }, [cancelBtn, confirmBtn])
+      ])
+    ]);
+    shell.appendChild(modal);
+  }
+
+  function renderAll() {
+    renderCaseHeader();
+    renderSuspectArea();
+    renderBoard();
+  }
+
+  function handleVoice(transcript) {
+    var t = String(transcript || "").trim();
+    if (!t || finished) return;
+    if (/再听|读一遍|重读|背景/.test(t)) {
+      readAloudCurrent("case", "", true);
+      return;
+    }
+    if (/线索板|读线索|有什么线索/.test(t)) {
+      readAloudCurrent("clues", "", true);
+      return;
+    }
+    if (/指认|破案|我知道答案|我猜/.test(t) && !st.accuseOpen) {
+      openAccuseModal();
+      return;
+    }
+    for (var i = 0; i < cfg.suspects.length; i++) {
+      var s = cfg.suspects[i];
+      var shortName = s.name.replace(/^小/, "");
+      if (t.indexOf(s.name) >= 0 || (shortName.length >= 2 && t.indexOf(shortName) >= 0)) {
+        if (st.accuseOpen) {
+          st.pickedCandidateId = s.id;
+          renderModal();
+          speakText("已选中" + s.name + "，点确认指认吧！", { userInitiated: true });
+        } else {
+          focusSuspect(s.id, { userInitiated: true, speak: true });
+        }
+        return;
+      }
+    }
+  }
+
+  function init(a) {
+    argsRaw = a;
+    if (run) run.dispose();
+    cfg = normalize(a);
+    finished = false;
+    var initMoods = {};
+    var initLines = {};
+    cfg.suspects.forEach(function (s) {
+      initMoods[s.id] = s.initialMood;
+      initLines[s.id] = s.introLine;
+    });
+    st = {
+      focusedId: cfg.suspects[0].id,
+      moods: initMoods,
+      lines: initLines,
+      pinnedClues: [],
+      askedIds: {},
+      askedCount: 0,
+      accuseOpen: false,
+      pickedCandidateId: "",
+      solved: false,
+      finalSummary: "",
+      finalBadge: ""
+    };
+
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = cfg.voice;
+    Kit.$("badge-text").textContent = cfg.title;
+    run = new Kit.Run("ai_detective", { idleSec: cfg.idleSec });
+
+    main.innerHTML = "";
+    var shell = Kit.h("div", { class: "det-shell", id: "det-shell" });
+
+    var sceneBtn = Kit.h("button", {
+      type: "button",
+      class: "det-scene-pic",
+      testid: "det-scene-card",
+      "aria-label": "点击听案件背景",
+      "data-voice-label": "听案件背景",
+      html: sceneSvg(cfg.sceneIcon)
+    });
+    sceneBtn.addEventListener("click", function () { Kit.sfx.tap(); readAloudCurrent("case", "", true); });
+
+    var caseBody = Kit.h("div", { class: "det-case-body", testid: "det-case-body" }, [
+      Kit.h("div", { class: "det-case-top" }, [
+        Kit.h("span", { class: "det-case-tag", text: cfg.mode === "twenty_questions" ? "20问猜物" : "奇幻探案局" }),
+        Kit.h("span", { class: "det-case-count", id: "det-case-count", testid: "det-clue-count", text: "线索 0/" + cfg.clues.length })
+      ]),
+      Kit.h("p", { class: "det-case-text", testid: "det-case-bg", text: cfg.background })
+    ]);
+    caseBody.addEventListener("click", function () { Kit.sfx.tap(); readAloudCurrent("case", "", true); });
+
+    var readBtn = Kit.h("button", {
+      type: "button",
+      class: "det-read-btn",
+      id: "det-read-aloud",
+      testid: "det-read-aloud",
+      "data-voice-role": "tool",
+      "data-voice-label": "再听一遍",
+      "data-voice-keywords": "重读,读题目,听案件"
+    });
+    readBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg><span>再听一遍</span>';
+    readBtn.addEventListener("click", function () { Kit.sfx.tap(); readAloudCurrent("case", "", true); });
+
+    var voiceCue = Kit.VoiceCall.mountCue({
+      label: "开口问线索",
+      hint: "直接大声问小伙伴问题，比如“刚才你在哪里呀？”或“问问小狐狸”！",
+      testid: "det-voice-cue"
+    });
+
+    var caseCard = Kit.h("div", { class: "det-case", testid: "det-case-header" }, [
+      sceneBtn,
+      caseBody,
+      Kit.h("div", { class: "det-case-tools" }, [readBtn, voiceCue])
+    ]);
+
+    var speechBtn = Kit.h("button", {
+      type: "button",
+      class: "det-speech",
+      id: "det-speech",
+      testid: "det-speech-bubble",
+      "data-voice-role": "tool"
+    }, [
+      Kit.h("span", { class: "det-speech-ico", "aria-hidden": "true", html: uiIconSvg("speaker") }),
+      Kit.h("span", { class: "det-speech-body" }, [
+        Kit.h("div", { class: "det-speech-who" }),
+        Kit.h("div", { class: "det-speech-txt", testid: "det-speech-text" })
+      ])
+    ]);
+    speechBtn.addEventListener("click", function () { Kit.sfx.tap(); readAloudCurrent("suspect", "", true); });
+
+    var suspectPanel = Kit.h("section", { class: "det-panel det-suspect-panel", testid: "det-suspect-panel" }, [
+      Kit.h("div", { class: "det-sec-head" }, [
+        Kit.h("span", { class: "det-sec-title", text: cfg.mode === "twenty_questions" ? "线索精灵（点谁问谁）" : "现场小伙伴（点谁问谁）" }),
+        Kit.h("span", { class: "det-sec-sub", text: "点头像听说话" })
+      ]),
+      Kit.h("div", { class: "det-suspects", id: "det-suspects", testid: "det-suspect-list" }),
+      speechBtn,
+      Kit.h("div", { class: "det-qbox" }, [
+        Kit.h("div", { class: "det-sec-head" }, [
+          Kit.h("span", { class: "det-sec-title", text: "侦探提问气泡" }),
+          Kit.h("span", { class: "det-sec-sub", text: "可开口问，也能直接点" })
+        ]),
+        Kit.h("div", { class: "det-qgrid", id: "det-qgrid", testid: "det-qgrid" })
+      ])
+    ]);
+
+    var accuseBtn = Kit.h("button", {
+      type: "button",
+      class: "det-accuse-btn",
+      id: "det-accuse-btn",
+      testid: "det-accuse-btn",
+      "data-voice-role": "primary",
+      "data-voice-label": "指认真相",
+      "data-voice-keywords": "破案,我猜出来了,指认凶手",
+      text: "🔍 指认真相！"
+    });
+    accuseBtn.addEventListener("click", openAccuseModal);
+
+    var boardPanel = Kit.h("section", { class: "det-panel det-board-panel", testid: "det-clue-board" }, [
+      Kit.h("div", { class: "det-sec-head" }, [
+        Kit.h("span", { class: "det-sec-title", text: "侦探线索板" }),
+        Kit.h("span", { class: "det-sec-sub", text: "点线索卡再听一遍" })
+      ]),
+      Kit.h("div", { class: "det-clues", id: "det-clues", testid: "det-clue-list" }),
+      Kit.h("div", { class: "det-board-foot" }, [accuseBtn])
+    ]);
+
+    shell.append(
+      Kit.h("div", { class: "det-banner", id: "det-banner", testid: "det-banner" }),
+      caseCard,
+      Kit.h("div", { class: "det-body" }, [suspectPanel, boardPanel])
+    );
+    main.appendChild(shell);
+
+    if (Kit.VoiceActions && typeof Kit.VoiceActions.setContextProvider === "function") {
+      Kit.VoiceActions.setContextProvider(buildDirectorContext);
+    }
+    if (typeof Kit.setReadAloud === "function") {
+      Kit.setReadAloud(function (opts) { readAloudCurrent("case", "", !!(opts && opts.userInitiated)); });
+    }
+
+    renderAll();
+    speakText(cfg.introSpeech, { essentialPrompt: true });
+    reportState("init");
+    Kit.VoiceCall.on("transcript", function (tr) { handleVoice(tr && tr.transcript); });
+
+    window.DetectiveStage = {
+      getState: function () { return buildDirectorContext(); }
+    };
+
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "ai_detective", case_id: cfg.caseId, mode: cfg.mode });
+  }
+
+  function act(action, p) {
+    if (!cfg) return;
+    p = Kit.isObj(p) ? p : {};
+    if (action === "focus_suspect") {
+      focusSuspect(p.suspect_id || p.id || p.name, { mood: p.mood, line: p.line || p.reply, say: p.say, speak: p.speak !== false });
+    } else if (action === "npc_react") {
+      var target = findSuspect(p.suspect_id || p.id || p.name) || getFocusedSuspect();
+      if (target) {
+        st.focusedId = target.id;
+        if (p.mood && MOOD_META[p.mood]) st.moods[target.id] = p.mood;
+        if (p.line || p.reply || p.text) st.lines[target.id] = Kit.str(p.line || p.reply || p.text, st.lines[target.id], 180);
+        st.askedCount += 1;
+        Kit.sfx.pop();
+        renderAll();
+        var sNode = main.querySelector('[data-testid="suspect-' + target.id + '"]');
+        if (sNode) Kit.hop(sNode);
+        var replyTxt = p.say || (target.name + "说：" + st.lines[target.id]);
+        if (p.speak !== false) speakText(replyTxt, {});
+        if (p.auto_pin_clue_id) pinClue({ clue_id: p.auto_pin_clue_id }, { speak: false });
+        reportState("npc_react:" + target.id);
+      }
+    } else if (action === "pin_clue") {
+      pinClue(p, { speak: p.speak !== false });
+    } else if (action === "mark_contradiction") {
+      markContradiction(p, { speak: p.speak !== false });
+    } else if (action === "verdict_reveal") {
+      if (p.correct === false) {
+        Kit.sfx.soft();
+        var fb = p.reason_feedback || p.say || p.text || "再想想线索板上的关键矛盾哦，你一定能找到真相！";
+        showBanner(fb);
+        speakText(fb, {});
+        reportState("verdict_followup");
+      } else {
+        completeCase(p.explanation || p.say || p.text, p.badge_title);
+      }
+    } else if (action === "read_aloud") {
+      readAloudCurrent(p.target || "case", p.text, !!p.userInitiated);
+    } else if (action === "show_hint") {
+      run.hint();
+      var unasked = main.querySelector(".det-qbtn:not(.asked)");
+      if (unasked) Kit.hop(unasked);
+      var hintMsg = p.text || "点一位小伙伴听听他怎么说，或者直接开口问他刚才在哪里呀！";
+      showBanner(hintMsg);
+      speakText(hintMsg, {});
+    } else if (action === "ai_comment" && (p.text || p.say)) {
+      var cm = String(p.text || p.say).slice(0, 160);
+      showBanner(cm);
+      speakText(cm, {});
+    } else if (action === "celebrate") {
+      Kit.confetti(34); Kit.sfx.ok();
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  Kit.chrome("奇幻探案局");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

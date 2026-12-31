@@ -48,6 +48,7 @@ TEMPLATE_TO_SUITE_GROUP: dict[str, str] = {
     # 分组 4：科学实验、AI 剧场、跨时空情境对话屋、魔法神笔造物主、AI 脑洞急转弯擂台、我是小老师与 AI 分类实验室
     "science_lab": "science_ai",
     "ai_theater": "science_ai",
+    "ai_detective": "science_ai",
     "ai_roleplay_world": "science_ai",
     "ai_magic_studio": "science_ai",
     "ai_brain_teaser": "science_ai",

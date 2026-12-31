@@ -1224,6 +1224,7 @@
   var _vaLastSig = "";
   var _vaSyncTimer = null;
   var _vaObserver = null;
+  var _vaContextProvider = null;
 
   function scanElements() {
     var nodes = Array.prototype.slice.call(document.querySelectorAll("button,[role=button],[data-voice-action],a[href]"));
@@ -1288,6 +1289,12 @@
     if (chips.length) ctx.chips = chips;
     if (promptNode && isVisibleEl(promptNode) && promptNode.textContent.trim()) ctx.prompt = promptNode.textContent.replace(/\s+/g, " ").trim().slice(0, 120);
     if (hintNode && isVisibleEl(hintNode) && hintNode.textContent.trim()) ctx.hint = hintNode.textContent.replace(/\s+/g, " ").trim().slice(0, 80);
+    if (typeof _vaContextProvider === "function") {
+      try {
+        var extra = _vaContextProvider();
+        if (Kit.isObj(extra)) Object.keys(extra).forEach(function (k) { ctx[k] = extra[k]; });
+      } catch (e) { /* ignore */ }
+    }
     return ctx;
   }
   function scoreEntry(entry, rawQuery, cleanQuery) {
@@ -1406,6 +1413,9 @@
   }
 
   Kit.VoiceActions = {
+    setContextProvider: function (fn) {
+      _vaContextProvider = typeof fn === "function" ? fn : null;
+    },
     collect: function () {
       return { actions: scanElements().map(function (e) { return e.item; }), context: collectContext() };
     },
@@ -1599,6 +1609,7 @@
         Kit.VoiceCall.clearListeners();
         Kit.clearTimers();
         _vaLastSig = "";
+        _vaContextProvider = null;
         impl.init(Kit.isObj(a) ? a : {});
         Kit.VoiceActions.startObserving();
         scheduleSync(60);

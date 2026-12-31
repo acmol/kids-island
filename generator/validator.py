@@ -39,7 +39,7 @@ SCHEMAS_DIR = ROOT / "templates" / "schemas"
 KNOWN_TEMPLATES = ("count_bond", "pattern_strip", "flash_card", "hanzi_magic",
     "life_math_studio", "pinyin_magic", "english_phonics_lab", "english_reader", "poetry_garden",
     "sentence_builder", "idiom_vocab_arena", "word_problem_atelier", "math_lab_g35", "geometry_sandbox", "data_chart_lab", "reading_detective",
-    "science_lab", "ai_theater", "ai_roleplay_world", "ai_magic_studio", "ai_brain_teaser", "ai_tutor_bot", "story_theater", "block_maze", "classify_lab")
+    "science_lab", "ai_theater", "ai_detective", "ai_roleplay_world", "ai_magic_studio", "ai_brain_teaser", "ai_tutor_bot", "story_theater", "block_maze", "classify_lab")
 
 
 class ValidationFailure(ValueError):
@@ -230,6 +230,37 @@ def _check_template_semantics(lesson_id: str, template: str, args: dict[str, Any
                 cnxt = ch.get("next")
                 if cnxt and cnxt not in scene_ids:
                     errors.append(f"{lesson_id} scene#{idx} choice#{cidx}: next={cnxt!r} not found")
+
+    elif template == "ai_detective":
+        suspects = args.get("suspects") or []
+        clues = args.get("clues") or []
+        candidates = args.get("candidates") or suspects
+        s_ids = [s.get("id") for s in suspects if s.get("id")]
+        c_ids = [c.get("id") for c in clues if c.get("id")]
+        cand_ids = [c.get("id") for c in candidates if c.get("id")]
+        if len(s_ids) != len(set(s_ids)):
+            errors.append(f"{lesson_id}: ai_detective duplicate suspect id")
+        if len(c_ids) != len(set(c_ids)):
+            errors.append(f"{lesson_id}: ai_detective duplicate clue id")
+        if len(cand_ids) != len(set(cand_ids)):
+            errors.append(f"{lesson_id}: ai_detective duplicate candidate id")
+        clue_set = set(c_ids)
+        for s in suspects:
+            for q in s.get("questions") or []:
+                qid_clue = str(q.get("clue_id") or "").strip()
+                if qid_clue and qid_clue not in clue_set:
+                    errors.append(f"{lesson_id}: ai_detective question {q.get('id')!r} references unknown clue_id {qid_clue!r}")
+        truth = args.get("secret_truth") or {}
+        culprit_id = truth.get("culprit_id")
+        if culprit_id not in set(cand_ids):
+            errors.append(f"{lesson_id}: ai_detective culprit_id {culprit_id!r} not in candidates {cand_ids}")
+        min_clues = args.get("min_clues")
+        if min_clues is not None and int(min_clues) > len(clues):
+            errors.append(f"{lesson_id}: ai_detective min_clues={min_clues} > len(clues)={len(clues)}")
+        bg = str(args.get("background") or "")
+        summary = str(truth.get("summary") or "").strip()
+        if summary and summary in bg:
+            errors.append(f"{lesson_id}: ai_detective background leaks secret_truth.summary")
 
     elif template == "ai_roleplay_world":
         persona = args.get("persona") or {}

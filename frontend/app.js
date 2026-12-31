@@ -342,7 +342,6 @@ function guardAction(key, cooldownMs = 260) {
   return true;
 }
 
-// 基础工具
 function storageGet(key) {
   try { return window.localStorage.getItem(key); } catch (e) { return null; }
 }
@@ -380,7 +379,6 @@ function outfitName(id) {
   return found ? (found.name || OUTFIT_FALLBACK_NAMES[id] || id) : (OUTFIT_FALLBACK_NAMES[id] || id);
 }
 
-// 账号 / 课程初始化
 function buildCatalogMaps() {
   if (!state.catalog) return;
   for (const d of state.catalog.domains || []) state.domains.set(d.id, d.name || d.id);
@@ -573,7 +571,6 @@ async function refreshProfile() {
   }
 }
 
-// 舞台 / 字幕 / SSE
 function renderCallButton(vs) {
   if (!dom.btnCall || !vs) return;
   const status = String(vs.status || "standby");
@@ -701,8 +698,7 @@ function scheduleStateReport(immediate = false, { force = false, sync = false } 
     : STATE_REPORT_IMMEDIATE_COALESCE_MS;
   const now = Date.now();
   const elapsed = now - (state.lastStateReportAt || 0);
-  // 领边直发（空闲 >= immMs 且无在途/待发）+ 冷却窗内尾边微批合并：保实时回声门控零延迟，同时根治 3ms 连发风暴
-  if (sync || (immediate && (immMs === 0 || (!state.stateReportInFlight && !state.stateReportTimer && elapsed >= immMs)))) {
+    if (sync || (immediate && (immMs === 0 || (!state.stateReportInFlight && !state.stateReportTimer && elapsed >= immMs)))) {
     if (state.stateReportTimer) {
       clearTimeout(state.stateReportTimer);
       state.stateReportTimer = null;
@@ -717,8 +713,7 @@ function scheduleStateReport(immediate = false, { force = false, sync = false } 
     state.stateReportCoalesced += 1;
     state.stateReportDeduped += 1;
     if (force) state.stateReportPendingForce = true;
-    // 已有更早或同窗的待发送任务：合并至同一批，不重置截止时间避免饥饿
-    if (state.stateReportDueAt && state.stateReportDueAt <= targetAt) return;
+        if (state.stateReportDueAt && state.stateReportDueAt <= targetAt) return;
     clearTimeout(state.stateReportTimer);
     state.stateReportTimer = null;
   }
@@ -785,8 +780,7 @@ function handleAuthExpired({ source = "api", url = "", status = 401 } = {}) {
     });
   }
 
-  // 停止轮询、SSE、计时与 SDK 定时器
-  stopEventPolling();
+    stopEventPolling();
   if (state.sse) {
     try { state.sse.close(); } catch (e) { /* ignore */ }
     state.sse = null;
@@ -1687,9 +1681,20 @@ function setupStageAndSubtitles() {
       if (!guardAction("companion_tap", 300)) return;
       state.sfx.play("happy");
       recordUserAction("companion_tap", { target: "波波", detail: state.stage ? state.stage.getState().scene : "island" }, { syncBackend: false });
+      const inCall = isVoiceCallSuppressing();
+      const seq = (state.companionTapSeq = (state.companionTapSeq || 0) + 1);
+      const greet = seq % 2 ? "嗨！波波在这里陪你玩，想玩哪一关？" : "波波在呢！点下面小任务一起闯关吧！";
+      const speakLocal = (keepSubtitle) => {
+        if (!state.subtitle) return;
+        console.info("[kids-island][audio-route] companion_tap_local_direct", { seq, inCall });
+        state.subtitle.speakUserDemo({ text: greet, mood: "happy" }, { userInitiated: true, keepSubtitle });
+      };
+      if (inCall) speakLocal(true);
       if (state.ready && (!state.voice || !state.voice.getState().offline)) {
-        sendChildSpeak("点一点波波", { source: "companion_tap", silentFallback: true });
-      }
+        Promise.resolve(sendChildSpeak("点一点波波", { source: "companion_tap", silentFallback: true }))
+          .then((r) => { if (!inCall && (!r || !Array.isArray(r.event_ids) || !r.event_ids.length)) speakLocal(false); })
+          .catch(() => { if (!inCall) speakLocal(false); });
+      } else if (!inCall) speakLocal(false);
     },
     onTap: () => {
       state.sfx.play("tap");
@@ -2341,7 +2346,9 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
       }
     }
     if (isVoiceCallSuppressing()) {
-      if (!speakCmd.advisory && typeof speakCmd.audio_url === "string" && speakCmd.audio_url.trim()) {
+      if (speakCmd.user_initiated === true && state.subtitle) {
+        state.subtitle.speakUserDemo(speakCmd, { userInitiated: true, keepSubtitle: true });
+      } else if (!speakCmd.advisory && typeof speakCmd.audio_url === "string" && speakCmd.audio_url.trim()) {
         state.subtitle.speak(speakCmd);
       } else {
         if (state.subtitle) { state.subtitle.state.suppressedCalls += 1; state.subtitle.state.blockedMachineWrites += 1; }
@@ -2833,7 +2840,6 @@ function postWrongSignal(data) { ensureLessonResult().then((m) => m.postWrongSig
 async function handleSandboxGameMessage(ev, raw) { const m = await ensureLessonResult(); return m.handleSandboxGameMessage(ev, raw); }
 async function submitLessonResult(data) { const m = await ensureLessonResult(); return m.submitLessonResult(data); }
 
-// 选课抽屉（按需懒加载 frontend/js/lesson-drawer.js）
 function setLessonsButtonLoading(loading) {
   if (!dom.btnLessons) return;
   const active = !!loading;

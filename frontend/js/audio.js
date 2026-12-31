@@ -85,6 +85,7 @@ export class Sfx {
       mixGain: this.mixGain,
       duckReasons: { ...this.duckReasons },
       plays: this.plays,
+      ctxState: this.ctx ? this.ctx.state : "none",
     };
   }
 
@@ -92,11 +93,12 @@ export class Sfx {
     try {
       if (!this.ctx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
+        if (!Ctx) return null;
         this.ctx = new Ctx();
       }
-      if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      if (this.ctx.state === "suspended") return this.ctx.resume().catch(() => {});
     } catch (e) { /* audio is best-effort */ }
+    return null;
   }
 
   tone(freq, delay, dur, type = "triangle", vol = 0.14) {
@@ -119,37 +121,27 @@ export class Sfx {
   }
 
   play(name) {
-    this.unlock();
+    const resuming = this.unlock();
     this.plays += 1;
     this.log.push(name);
     if (this.log.length > 50) this.log.shift();
-    switch (name) {
-      case "tap": this.tone(620, 0, 0.09, "triangle", 0.11); break;
-      case "open": this.tone(520, 0, 0.1, "sine", 0.1); this.tone(720, 0.06, 0.12, "sine", 0.09); break;
-      case "close": this.tone(420, 0, 0.09, "sine", 0.08); break;
-      case "correct":
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, i * 0.11, 0.2, "triangle", 0.13));
-        break;
-      case "wrong":
-        this.tone(310, 0, 0.16, "sine", 0.1);
-        this.tone(250, 0.1, 0.2, "sine", 0.09);
-        break;
-      case "star":
-        [1318.5, 1568, 2093].forEach((f, i) => this.tone(f, i * 0.07, 0.16, "sine", 0.09));
-        break;
-      case "unlock":
-        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.tone(f, i * 0.09, 0.24, "triangle", 0.12));
-        break;
-      case "happy":
-        this.tone(880, 0, 0.1, "triangle", 0.1);
-        this.tone(1174.7, 0.08, 0.16, "triangle", 0.1);
-        break;
-      case "rest":
-        this.tone(392, 0, 0.4, "sine", 0.08);
-        this.tone(329.6, 0.3, 0.6, "sine", 0.07);
-        break;
-      default: this.tone(600, 0, 0.08, "triangle", 0.1);
+    const notes = {
+      tap: [[620, 0, 0.09, "triangle", 0.11]],
+      open: [[520, 0, 0.1, "sine", 0.1], [720, 0.06, 0.12, "sine", 0.09]],
+      close: [[420, 0, 0.09, "sine", 0.08]],
+      correct: [523.25, 659.25, 783.99, 1046.5].map((f, i) => [f, i * 0.11, 0.2, "triangle", 0.13]),
+      wrong: [[310, 0, 0.16, "sine", 0.1], [250, 0.1, 0.2, "sine", 0.09]],
+      star: [1318.5, 1568, 2093].map((f, i) => [f, i * 0.07, 0.16, "sine", 0.09]),
+      unlock: [523.25, 659.25, 783.99, 1046.5, 1318.5].map((f, i) => [f, i * 0.09, 0.24, "triangle", 0.12]),
+      happy: [[880, 0, 0.1, "triangle", 0.1], [1174.7, 0.08, 0.16, "triangle", 0.1]],
+      rest: [[392, 0, 0.4, "sine", 0.08], [329.6, 0.3, 0.6, "sine", 0.07]],
+    }[name] || [[600, 0, 0.08, "triangle", 0.1]];
+    const emit = () => notes.forEach((n) => this.tone(...n));
+    if (resuming && this.ctx && this.ctx.state === "suspended") {
+      resuming.then(() => { if (this.ctx && this.ctx.state === "running") emit(); });
+      return;
     }
+    emit();
   }
 }
 

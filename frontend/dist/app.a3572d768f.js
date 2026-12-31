@@ -624,6 +624,7 @@ class Sfx {
       mixGain: this.mixGain,
       duckReasons: { ...this.duckReasons },
       plays: this.plays,
+      ctxState: this.ctx ? this.ctx.state : "none",
     };
   }
 
@@ -631,11 +632,12 @@ class Sfx {
     try {
       if (!this.ctx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
+        if (!Ctx) return null;
         this.ctx = new Ctx();
       }
-      if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      if (this.ctx.state === "suspended") return this.ctx.resume().catch(() => {});
     } catch (e) { /* audio is best-effort */ }
+    return null;
   }
 
   tone(freq, delay, dur, type = "triangle", vol = 0.14) {
@@ -658,37 +660,27 @@ class Sfx {
   }
 
   play(name) {
-    this.unlock();
+    const resuming = this.unlock();
     this.plays += 1;
     this.log.push(name);
     if (this.log.length > 50) this.log.shift();
-    switch (name) {
-      case "tap": this.tone(620, 0, 0.09, "triangle", 0.11); break;
-      case "open": this.tone(520, 0, 0.1, "sine", 0.1); this.tone(720, 0.06, 0.12, "sine", 0.09); break;
-      case "close": this.tone(420, 0, 0.09, "sine", 0.08); break;
-      case "correct":
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, i * 0.11, 0.2, "triangle", 0.13));
-        break;
-      case "wrong":
-        this.tone(310, 0, 0.16, "sine", 0.1);
-        this.tone(250, 0.1, 0.2, "sine", 0.09);
-        break;
-      case "star":
-        [1318.5, 1568, 2093].forEach((f, i) => this.tone(f, i * 0.07, 0.16, "sine", 0.09));
-        break;
-      case "unlock":
-        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.tone(f, i * 0.09, 0.24, "triangle", 0.12));
-        break;
-      case "happy":
-        this.tone(880, 0, 0.1, "triangle", 0.1);
-        this.tone(1174.7, 0.08, 0.16, "triangle", 0.1);
-        break;
-      case "rest":
-        this.tone(392, 0, 0.4, "sine", 0.08);
-        this.tone(329.6, 0.3, 0.6, "sine", 0.07);
-        break;
-      default: this.tone(600, 0, 0.08, "triangle", 0.1);
+    const notes = {
+      tap: [[620, 0, 0.09, "triangle", 0.11]],
+      open: [[520, 0, 0.1, "sine", 0.1], [720, 0.06, 0.12, "sine", 0.09]],
+      close: [[420, 0, 0.09, "sine", 0.08]],
+      correct: [523.25, 659.25, 783.99, 1046.5].map((f, i) => [f, i * 0.11, 0.2, "triangle", 0.13]),
+      wrong: [[310, 0, 0.16, "sine", 0.1], [250, 0.1, 0.2, "sine", 0.09]],
+      star: [1318.5, 1568, 2093].map((f, i) => [f, i * 0.07, 0.16, "sine", 0.09]),
+      unlock: [523.25, 659.25, 783.99, 1046.5, 1318.5].map((f, i) => [f, i * 0.09, 0.24, "triangle", 0.12]),
+      happy: [[880, 0, 0.1, "triangle", 0.1], [1174.7, 0.08, 0.16, "triangle", 0.1]],
+      rest: [[392, 0, 0.4, "sine", 0.08], [329.6, 0.3, 0.6, "sine", 0.07]],
+    }[name] || [[600, 0, 0.08, "triangle", 0.1]];
+    const emit = () => notes.forEach((n) => this.tone(...n));
+    if (resuming && this.ctx && this.ctx.state === "suspended") {
+      resuming.then(() => { if (this.ctx && this.ctx.state === "running") emit(); });
+      return;
     }
+    emit();
   }
 }
 
@@ -1277,7 +1269,7 @@ class SubtitleTrack {
       return;
     }
     try {
-      const mod = await import("/dist/platform-tts.12c602fb5e.js");
+      const mod = await import("/dist/platform-tts.12219ab90a.js");
       if (token !== this.token) return;
       await mod.playPlatformTtsAudio(this, text, token, opts);
     } catch (err) {
@@ -6523,7 +6515,6 @@ function guardAction(key, cooldownMs = 260) {
   return true;
 }
 
-// 基础工具
 function storageGet(key) {
   try { return window.localStorage.getItem(key); } catch (e) { return null; }
 }
@@ -6561,7 +6552,6 @@ function outfitName(id) {
   return found ? (found.name || OUTFIT_FALLBACK_NAMES[id] || id) : (OUTFIT_FALLBACK_NAMES[id] || id);
 }
 
-// 账号 / 课程初始化
 function buildCatalogMaps() {
   if (!state.catalog) return;
   for (const d of state.catalog.domains || []) state.domains.set(d.id, d.name || d.id);
@@ -6754,7 +6744,6 @@ async function refreshProfile() {
   }
 }
 
-// 舞台 / 字幕 / SSE
 function renderCallButton(vs) {
   if (!dom.btnCall || !vs) return;
   const status = String(vs.status || "standby");
@@ -6882,8 +6871,7 @@ function scheduleStateReport(immediate = false, { force = false, sync = false } 
     : STATE_REPORT_IMMEDIATE_COALESCE_MS;
   const now = Date.now();
   const elapsed = now - (state.lastStateReportAt || 0);
-  // 领边直发（空闲 >= immMs 且无在途/待发）+ 冷却窗内尾边微批合并：保实时回声门控零延迟，同时根治 3ms 连发风暴
-  if (sync || (immediate && (immMs === 0 || (!state.stateReportInFlight && !state.stateReportTimer && elapsed >= immMs)))) {
+    if (sync || (immediate && (immMs === 0 || (!state.stateReportInFlight && !state.stateReportTimer && elapsed >= immMs)))) {
     if (state.stateReportTimer) {
       clearTimeout(state.stateReportTimer);
       state.stateReportTimer = null;
@@ -6898,8 +6886,7 @@ function scheduleStateReport(immediate = false, { force = false, sync = false } 
     state.stateReportCoalesced += 1;
     state.stateReportDeduped += 1;
     if (force) state.stateReportPendingForce = true;
-    // 已有更早或同窗的待发送任务：合并至同一批，不重置截止时间避免饥饿
-    if (state.stateReportDueAt && state.stateReportDueAt <= targetAt) return;
+        if (state.stateReportDueAt && state.stateReportDueAt <= targetAt) return;
     clearTimeout(state.stateReportTimer);
     state.stateReportTimer = null;
   }
@@ -6966,8 +6953,7 @@ function handleAuthExpired({ source = "api", url = "", status = 401 } = {}) {
     });
   }
 
-  // 停止轮询、SSE、计时与 SDK 定时器
-  stopEventPolling();
+    stopEventPolling();
   if (state.sse) {
     try { state.sse.close(); } catch (e) { /* ignore */ }
     state.sse = null;
@@ -7868,9 +7854,20 @@ function setupStageAndSubtitles() {
       if (!guardAction("companion_tap", 300)) return;
       state.sfx.play("happy");
       recordUserAction("companion_tap", { target: "波波", detail: state.stage ? state.stage.getState().scene : "island" }, { syncBackend: false });
+      const inCall = isVoiceCallSuppressing();
+      const seq = (state.companionTapSeq = (state.companionTapSeq || 0) + 1);
+      const greet = seq % 2 ? "嗨！波波在这里陪你玩，想玩哪一关？" : "波波在呢！点下面小任务一起闯关吧！";
+      const speakLocal = (keepSubtitle) => {
+        if (!state.subtitle) return;
+        console.info("[kids-island][audio-route] companion_tap_local_direct", { seq, inCall });
+        state.subtitle.speakUserDemo({ text: greet, mood: "happy" }, { userInitiated: true, keepSubtitle });
+      };
+      if (inCall) speakLocal(true);
       if (state.ready && (!state.voice || !state.voice.getState().offline)) {
-        sendChildSpeak("点一点波波", { source: "companion_tap", silentFallback: true });
-      }
+        Promise.resolve(sendChildSpeak("点一点波波", { source: "companion_tap", silentFallback: true }))
+          .then((r) => { if (!inCall && (!r || !Array.isArray(r.event_ids) || !r.event_ids.length)) speakLocal(false); })
+          .catch(() => { if (!inCall) speakLocal(false); });
+      } else if (!inCall) speakLocal(false);
     },
     onTap: () => {
       state.sfx.play("tap");
@@ -8522,7 +8519,9 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
       }
     }
     if (isVoiceCallSuppressing()) {
-      if (!speakCmd.advisory && typeof speakCmd.audio_url === "string" && speakCmd.audio_url.trim()) {
+      if (speakCmd.user_initiated === true && state.subtitle) {
+        state.subtitle.speakUserDemo(speakCmd, { userInitiated: true, keepSubtitle: true });
+      } else if (!speakCmd.advisory && typeof speakCmd.audio_url === "string" && speakCmd.audio_url.trim()) {
         state.subtitle.speak(speakCmd);
       } else {
         if (state.subtitle) { state.subtitle.state.suppressedCalls += 1; state.subtitle.state.blockedMachineWrites += 1; }
@@ -9014,7 +9013,6 @@ function postWrongSignal(data) { ensureLessonResult().then((m) => m.postWrongSig
 async function handleSandboxGameMessage(ev, raw) { const m = await ensureLessonResult(); return m.handleSandboxGameMessage(ev, raw); }
 async function submitLessonResult(data) { const m = await ensureLessonResult(); return m.submitLessonResult(data); }
 
-// 选课抽屉（按需懒加载 frontend/js/lesson-drawer.js）
 function setLessonsButtonLoading(loading) {
   if (!dom.btnLessons) return;
   const active = !!loading;

@@ -70,7 +70,6 @@ button { touch-action: manipulation; }
   line-height: 1.25;
 }
 
-/* 绘本场景背景 */
 .scenery {
   position: fixed;
   inset: 0;
@@ -129,7 +128,6 @@ button { touch-action: manipulation; }
   opacity: .85;
 }
 
-/* 主网格（iPad PWA 全屏安全区自适应） */
 .app {
   position: fixed;
   inset: 0;
@@ -334,7 +332,6 @@ button { touch-action: manipulation; }
 @keyframes softPulse { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
 
 /* 图片/视频舞台样式由 js/stage-media.js 按需懒注入 */
-/* 伙伴舞台 */
 .companion-scene {
   position: absolute;
   inset: 0;
@@ -491,7 +488,6 @@ button { touch-action: manipulation; }
   50% { transform: translateY(-16px) scale(1.25); opacity: .75; }
 }
 
-/* 波波 SVG 动效 */
 .bobo { width: 100%; height: 100%; display: block; overflow: visible; }
 .bobo-shadow { fill: rgba(52, 92, 70, .18); }
 .bobo [data-outfit] { display: none; }
@@ -554,7 +550,6 @@ button { touch-action: manipulation; }
 @keyframes zzzFloat { 0%, 100% { transform: translateY(0); opacity: .55; } 50% { transform: translateY(-14px); opacity: 1; } }
 .bobo .bobo-thought { display: none; }
 
-/* 底部语音字幕轨 */
 .subtitle-rail {
   position: relative;
   min-height: 0;
@@ -750,7 +745,6 @@ button { touch-action: manipulation; }
 .talk-orb[data-voice-mode="user_off"] .talk-dot,
 .talk-orb[data-voice-mode="offline"] .talk-dot { background: #9ca7af; }
 
-/* 弹层通用 */
 .layer { position: fixed; inset: 0; z-index: 60; display: flex; align-items: stretch; justify-content: flex-end; }
 #dress-layer, #parent-lock-layer, #talk-layer { align-items: center; justify-content: center; }
 .pack-switcher { position: relative; }
@@ -831,7 +825,6 @@ body.parent-open [data-supai-toast] {
 }
 @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 4px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
-/* 401 浮层 */
 .auth-expired-banner {
   position: fixed;
   left: 50%;
@@ -873,7 +866,6 @@ body.parent-open [data-supai-toast] {
 }
 .auth-expired-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #c76f18; }
 
-/* 启动遮罩 */
 .boot-overlay {
   position: fixed;
   inset: 0;
@@ -905,7 +897,6 @@ body.parent-open [data-supai-toast] {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* 响应式 */
 @media (max-width: 820px) {
   .app {
     padding:

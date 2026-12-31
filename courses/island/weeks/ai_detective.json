@@ -1,0 +1,780 @@
+{
+  "weeks": [
+    {
+      "week": 134,
+      "stage": "S2",
+      "title": "奇幻探案局 · AI 自由提问推理",
+      "summary": "面向 4–10 岁由浅入深的开放式多角色 AI 侦探推理与 20 问猜物挑战：全程语音自动播报与点哪读哪，自由盘问小伙伴、把线索与矛盾钉上侦探板、指认真相赢取小小大侦探徽章！",
+      "lessons": [
+        {
+          "id": "ai-det-honey-pie",
+          "title": "奇幻探案局①：谁偷吃了熊奶奶的蜂蜜派",
+          "domain": "coding",
+          "kind": "template",
+          "template": "ai_detective",
+          "subtitle": "熊奶奶的蜂蜜派不见啦！快点小伙伴听他们说话，或开口盘问找出真凶吧！",
+          "args": {
+            "title": "谁偷吃了熊奶奶的蜂蜜派",
+            "theme": "meadow",
+            "mode": "whodunit",
+            "case_id": "honey-pie",
+            "age_hint": "4-6岁",
+            "scene_icon": "pie",
+            "background": "熊奶奶把刚烤好的金黄蜂蜜派放在窗台晾凉，一转身只剩空盘子啦！快点小伙伴听他们说话，或开口盘问找出线索吧！",
+            "intro_speech": "欢迎来到奇幻探案局！熊奶奶刚烤好的蜂蜜派不见啦！点一位小伙伴听他说话，或者直接开口问他问题，把线索钉上侦探板，找出是谁偷吃了蜂蜜派吧！",
+            "min_clues": 2,
+            "max_questions": 12,
+            "badge_title": "蜂蜜派大侦探徽章",
+            "suspects": [
+              {
+                "id": "fox",
+                "name": "小狐狸阿橘",
+                "role": "贪吃邻居",
+                "avatar": "fox",
+                "personality": "爱吃甜食、嘴硬又容易心虚冒汗",
+                "initial_mood": "calm",
+                "intro_line": "哼，我一直在苹果树下睡午觉呢，才没见过什么蜂蜜派！",
+                "alibi": "声称一直在苹果树下睡午觉",
+                "secret_testimony": "偷偷溜到窗台偷吃了蜂蜜派，爪子还粘着金黄蜂蜜，逃跑时大尾巴被小白兔看到了。",
+                "questions": [
+                  {
+                    "id": "q-hp-fox-1",
+                    "icon": "🐾",
+                    "label": "看看你的小爪子",
+                    "mood": "nervous",
+                    "reply": "哎呀！我爪子上黏糊糊金黄色的……才、才不是蜂蜜呢，是树汁啦！",
+                    "clue_id": "clue-honey-paw",
+                    "contradiction": true
+                  },
+                  {
+                    "id": "q-hp-fox-2",
+                    "icon": "🌳",
+                    "label": "刚才你在哪里呀",
+                    "mood": "nervous",
+                    "reply": "我就在苹果树下闭着眼睡觉呀，只是甜香味飘过来让我肚子咕噜咕噜叫！",
+                    "clue_id": "clue-fox-tail",
+                    "contradiction": false
+                  }
+                ]
+              },
+              {
+                "id": "rabbit",
+                "name": "小白兔棉棉",
+                "role": "种菜小能手",
+                "avatar": "rabbit",
+                "personality": "礼貌乖巧、观察仔细",
+                "initial_mood": "calm",
+                "intro_line": "我刚在菜园拔完胡萝卜，爪子上都是泥土呢，刚才看见窗台闪过一条橘色大尾巴！",
+                "alibi": "一直在菜园拔胡萝卜，爪子沾满泥土",
+                "secret_testimony": "完全清白，亲眼目击橘色大尾巴跳下窗台跑向苹果树。",
+                "questions": [
+                  {
+                    "id": "q-hp-rab-1",
+                    "icon": "👀",
+                    "label": "你看见谁溜过窗台",
+                    "mood": "excited",
+                    "reply": "我亲眼看见一条毛茸茸的橘色大尾巴从窗台跳下去，飞快往苹果树跑啦！",
+                    "clue_id": "clue-fox-tail",
+                    "contradiction": false
+                  },
+                  {
+                    "id": "q-hp-rab-2",
+                    "icon": "🥕",
+                    "label": "你的爪子沾了啥",
+                    "mood": "calm",
+                    "reply": "你看，我爪子上全是刚拔胡萝卜沾的泥土，一点都不粘也不甜哦！",
+                    "clue_id": "clue-mud-paw",
+                    "contradiction": false
+                  }
+                ]
+              },
+              {
+                "id": "owl",
+                "name": "猫头鹰博士",
+                "role": "树屋读书迷",
+                "avatar": "owl",
+                "personality": "沉稳博学、听力灵敏",
+                "initial_mood": "thinking",
+                "intro_line": "我戴着眼镜在树屋看书时，听见窗台传来咔嚓咔嚓咬酥皮的声音哦！",
+                "alibi": "一直在高高的树屋看书",
+                "secret_testimony": "听见酥皮声并闻到甜味飘向苹果树，提醒小侦探检查谁的爪子粘蜂蜜。",
+                "questions": [
+                  {
+                    "id": "q-hp-owl-1",
+                    "icon": "👂",
+                    "label": "你听见什么声音",
+                    "mood": "excited",
+                    "reply": "我听见咔嚓咔嚓偷吃派的声音，蜂蜜甜香全飘去苹果树下了，快查查谁爪子粘蜂蜜！",
+                    "clue_id": "clue-honey-paw",
+                    "contradiction": true
+                  }
+                ]
+              }
+            ],
+            "clues": [
+              {
+                "id": "clue-honey-paw",
+                "icon": "🍯",
+                "title": "粘甜蜂蜜爪印",
+                "text": "小狐狸嘴上说一直在睡觉，爪子却黏糊糊全是金黄蜂蜜！",
+                "suspect_id": "fox",
+                "is_contradiction": true
+              },
+              {
+                "id": "clue-fox-tail",
+                "icon": "🦊",
+                "title": "橘色毛茸尾巴",
+                "text": "小白兔亲眼看见橘色大尾巴从窗台跳下跑向苹果树。",
+                "suspect_id": "fox",
+                "is_contradiction": false
+              },
+              {
+                "id": "clue-mud-paw",
+                "icon": "🥕",
+                "title": "清白泥土爪子",
+                "text": "小白兔爪子上只有拔胡萝卜的泥土，洗清了嫌疑。",
+                "suspect_id": "rabbit",
+                "is_contradiction": false
+              }
+            ],
+            "candidates": [
+              {
+                "id": "fox",
+                "name": "小狐狸阿橘",
+                "avatar": "fox"
+              },
+              {
+                "id": "rabbit",
+                "name": "小白兔棉棉",
+                "avatar": "rabbit",
+                "wrong_hint": "小白兔一直在拔胡萝卜，爪子上只有泥土，再看看蜂蜜爪印线索吧！"
+              },
+              {
+                "id": "owl",
+                "name": "猫头鹰博士",
+                "avatar": "owl",
+                "wrong_hint": "猫头鹰博士一直在树屋看书，没有橘色大尾巴哦，再查查谁心虚冒汗吧！"
+              }
+            ],
+            "secret_truth": {
+              "culprit_id": "fox",
+              "culprit_name": "小狐狸阿橘",
+              "secret_item": "",
+              "key_contradiction": "小狐狸声称一直在苹果树下睡觉，但爪子沾满金黄蜂蜜，还被目击橘色大尾巴溜离窗台。",
+              "summary": "破案成功！偷吃蜂蜜派的就是小狐狸阿橘！它说自己一直在睡觉，可爪子上沾满金黄蜂蜜，还被小白兔看见橘色大尾巴从窗台溜走啦！"
+            }
+          },
+          "meta": {
+            "category": "ai_literacy",
+            "knowledge_points": [
+              "ai.feature_observation",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L1",
+            "age_range": "4-6",
+            "stage_codes": [
+              "preschool_4_5",
+              "preschool_5_6",
+              "grade1_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "奇幻探案局",
+              "AI推理",
+              "蜂蜜派"
+            ],
+            "learning_goals": [
+              "通过语音自由提问收集关键证据并发现口供与现象之间的矛盾"
+            ]
+          }
+        },
+        {
+          "id": "ai-det-dino-egg",
+          "title": "奇幻探案局②：博物馆消失的恐龙蛋",
+          "domain": "coding",
+          "kind": "template",
+          "template": "ai_detective",
+          "subtitle": "发光恐龙蛋不见了！展示柜完好无损，盘问三位小伙伴找出说漏嘴的人！",
+          "args": {
+            "title": "博物馆消失的恐龙蛋",
+            "theme": "forest",
+            "mode": "whodunit",
+            "case_id": "dino-egg",
+            "age_hint": "5-7岁",
+            "scene_icon": "dino_egg",
+            "background": "奇幻博物馆里会发光的恐龙蛋不见了！展示柜门锁好好的，只留下了一根亮蓝色羽毛和被风吹倒的标牌！",
+            "intro_speech": "奇幻博物馆的发光恐龙蛋消失啦！展示柜没被砸坏，却落下一根蓝色羽毛。快点小伙伴听他们说话，或者开口问他们为什么知道恐龙蛋会发光吧！",
+            "min_clues": 2,
+            "max_questions": 14,
+            "badge_title": "博物馆神探徽章",
+            "suspects": [
+              {
+                "id": "penguin",
+                "name": "企鹅馆长胖胖",
+                "role": "展厅管理员",
+                "avatar": "penguin",
+                "personality": "认真踏实、爱干净",
+                "initial_mood": "sad",
+                "intro_line": "哎呀真着急！我一早擦完玻璃就去冷库吃小鱼了，我的黑白色短翅膀根本飞不到高高的天窗！",
+                "alibi": "早上在冷库吃鱼，不会飞且没有蓝色羽毛",
+                "secret_testimony": "清白无辜，可提供关键事实：展厅白天开着亮灯，只有天黑关灯后恐龙蛋才会发蓝光。",
+                "questions": [
+                  {
+                    "id": "q-de-pen-1",
+                    "icon": "💡",
+                    "label": "恐龙蛋什么时候发光",
+                    "mood": "calm",
+                    "reply": "这颗恐龙蛋白天看着像普通石头，只有晚上全黑的展厅里才会发出神秘蓝光哦！",
+                    "clue_id": "clue-blue-glow",
+                    "contradiction": false
+                  },
+                  {
+                    "id": "q-de-pen-2",
+                    "icon": "🪟",
+                    "label": "展示柜怎么打开的",
+                    "mood": "thinking",
+                    "reply": "门锁完好无损，只有头顶的高高天窗忘关啦，能从那儿进来的肯定会飞！",
+                    "clue_id": "clue-sky-wing",
+                    "contradiction": false
+                  }
+                ]
+              },
+              {
+                "id": "parrot",
+                "name": "鹦鹉小彩",
+                "role": "爱美小画家",
+                "avatar": "parrot",
+                "personality": "爱炫耀亮晶晶、容易说漏嘴",
+                "initial_mood": "calm",
+                "intro_line": "别看我呀！我最怕黑了，晚上从来不敢飞进漆黑的展厅里！",
+                "alibi": "声称最怕黑，晚上从没进过展厅",
+                "secret_testimony": "其实偷偷从天窗飞进去叼走了发光恐龙蛋，不小心掉了蓝羽毛，还说漏嘴提到蛋发蓝光。",
+                "questions": [
+                  {
+                    "id": "q-de-par-1",
+                    "icon": "🪶",
+                    "label": "地上蓝羽毛是谁的",
+                    "mood": "nervous",
+                    "reply": "这、这根亮蓝色羽毛怎么像我尾巴上的？肯定是大风从窗外吹进去的，反正我才没摸那颗发蓝光的蛋！",
+                    "clue_id": "clue-parrot-slip",
+                    "contradiction": true
+                  },
+                  {
+                    "id": "q-de-par-2",
+                    "icon": "🌙",
+                    "label": "你晚上进过展厅吗",
+                    "mood": "nervous",
+                    "reply": "我才没进去呢！黑漆漆的展厅里，那颗发蓝光的大圆蛋多亮眼呀……啊，我说漏嘴了吗？",
+                    "clue_id": "clue-parrot-slip",
+                    "contradiction": true
+                  }
+                ]
+              },
+              {
+                "id": "dog",
+                "name": "小狗警卫汪汪",
+                "role": "夜间巡逻员",
+                "avatar": "dog",
+                "personality": "忠厚勇敢、听觉敏锐",
+                "initial_mood": "thinking",
+                "intro_line": "汪！我昨晚在门口守夜，没看见有人推门，但听见天窗传来扑棱棱的翅膀声！",
+                "alibi": "在博物馆大门口值班巡逻",
+                "secret_testimony": "清白证人，证实有人靠翅膀从天窗飞入，还吹倒了标牌。",
+                "questions": [
+                  {
+                    "id": "q-de-dog-1",
+                    "icon": "🌬️",
+                    "label": "巡逻听见什么动静",
+                    "mood": "excited",
+                    "reply": "我听见天窗上方呼啦呼啦扇翅膀的声音，紧接着展厅里的标牌就被风吹倒啦！",
+                    "clue_id": "clue-sky-wing",
+                    "contradiction": false
+                  }
+                ]
+              }
+            ],
+            "clues": [
+              {
+                "id": "clue-parrot-slip",
+                "icon": "🪶",
+                "title": "说漏嘴的蓝光蛋",
+                "text": "鹦鹉说怕黑没进过展厅，却脱口而出蛋会发蓝光，还掉了亮蓝羽毛！",
+                "suspect_id": "parrot",
+                "is_contradiction": true
+              },
+              {
+                "id": "clue-sky-wing",
+                "icon": "🪽",
+                "title": "天窗翅膀风声",
+                "text": "门锁完好，小狗听见有人扇翅膀从高天窗飞进展厅。",
+                "suspect_id": "parrot",
+                "is_contradiction": false
+              },
+              {
+                "id": "clue-blue-glow",
+                "icon": "💡",
+                "title": "只在黑夜发蓝光",
+                "text": "企鹅馆长证实恐龙蛋白天不发光，只有夜里进黑展厅才能看见蓝光。",
+                "suspect_id": "penguin",
+                "is_contradiction": false
+              }
+            ],
+            "candidates": [
+              {
+                "id": "penguin",
+                "name": "企鹅馆长胖胖",
+                "avatar": "penguin",
+                "wrong_hint": "企鹅馆长飞不上高高的天窗，也没有亮蓝色羽毛哦！"
+              },
+              {
+                "id": "parrot",
+                "name": "鹦鹉小彩",
+                "avatar": "parrot"
+              },
+              {
+                "id": "dog",
+                "name": "小狗警卫汪汪",
+                "avatar": "dog",
+                "wrong_hint": "小狗汪汪没有翅膀，飞不进高天窗哦，再听听谁说漏嘴啦！"
+              }
+            ],
+            "secret_truth": {
+              "culprit_id": "parrot",
+              "culprit_name": "鹦鹉小彩",
+              "secret_item": "",
+              "key_contradiction": "鹦鹉声称怕黑从未在夜里进过展厅，却脱口说出恐龙蛋发蓝光，且现场留有亮蓝羽毛与天窗翅膀声。",
+              "summary": "破案啦！拿走恐龙蛋的就是爱亮晶晶的鹦鹉小彩！它嘴上说怕黑没进过夜展厅，却说漏嘴知道蛋会发蓝光，还从天窗飞进去掉了蓝羽毛！"
+            }
+          },
+          "meta": {
+            "category": "ai_literacy",
+            "knowledge_points": [
+              "ai.feature_observation",
+              "language.listening_instruction",
+              "language.story_retelling"
+            ],
+            "difficulty": "L1",
+            "age_range": "5-7",
+            "stage_codes": [
+              "preschool_5_6",
+              "grade1_up",
+              "grade2_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "奇幻探案局",
+              "恐龙蛋",
+              "逻辑推理"
+            ],
+            "learning_goals": [
+              "综合听觉证词与物理条件推理，抓住话语漏洞锁定真相"
+            ]
+          }
+        },
+        {
+          "id": "ai-det-rainbow-potion",
+          "title": "奇幻探案局③：彩虹药水奇案",
+          "domain": "coding",
+          "kind": "template",
+          "template": "ai_detective",
+          "subtitle": "魔法实验室七彩药水被打翻啦！四位小伙伴各执一词，找出时间线与证物的双重矛盾！",
+          "args": {
+            "title": "彩虹药水奇案",
+            "theme": "night",
+            "mode": "whodunit",
+            "case_id": "rainbow-potion",
+            "age_hint": "6-9岁",
+            "scene_icon": "potion",
+            "background": "魔法实验室刚调好的彩虹药水被打翻啦！桌上碎了紫色量杯，门口留着发光泡泡圆脚印。盘问四位小伙伴，比对时间与痕迹！",
+            "intro_speech": "魔法实验室的彩虹药水被打翻啦！有四位小伙伴在附近出现过。仔细问问他们三点钟前后去了哪里、身上有没有紫色药水，找出时间线和证物的矛盾吧！",
+            "min_clues": 3,
+            "max_questions": 16,
+            "badge_title": "魔法星辰大侦探徽章",
+            "suspects": [
+              {
+                "id": "cat",
+                "name": "黑猫学徒米米",
+                "role": "魔法见习生",
+                "avatar": "cat",
+                "personality": "冷静机敏、爱晒月亮",
+                "initial_mood": "calm",
+                "intro_line": "喵～我一直坐在阁楼窗台晒月亮背咒语，你看我的小靴底干干净净，一点泡泡都没有！",
+                "alibi": "在阁楼窗台晒月亮，靴底干净无紫渍",
+                "secret_testimony": "完全清白，提醒大家去查谁的围裙或衣服沾到了洗不掉的紫色发光药水。",
+                "questions": [
+                  {
+                    "id": "q-rp-cat-1",
+                    "icon": "🥾",
+                    "label": "检查你的靴底和爪子",
+                    "mood": "calm",
+                    "reply": "你看，我的黑靴底干干净净，也没沾紫色药水！听说彩虹药水一沾到布料就会发紫光呢！",
+                    "clue_id": "clue-glow-stain",
+                    "contradiction": false
+                  }
+                ]
+              },
+              {
+                "id": "frog",
+                "name": "青蛙炼金师呱呱",
+                "role": "实验室助手",
+                "avatar": "frog",
+                "personality": "热心直爽、声音响亮",
+                "initial_mood": "excited",
+                "intro_line": "呱呱！我三点零五分回来时，听见玻璃哐当一声，看见一个毛茸茸扛快递袋的影子冲出门！",
+                "alibi": "去花园采露水，三点零五分返回目击现场",
+                "secret_testimony": "清白目击者，看到扛快递袋的毛茸茸背影，地板留下圆滚滚的发光泡泡印。",
+                "questions": [
+                  {
+                    "id": "q-rp-frog-1",
+                    "icon": "🫧",
+                    "label": "你看见什么影子跑出去",
+                    "mood": "excited",
+                    "reply": "三点零五分玻璃哐当一响，我看见一个背着快递小包、尾巴翘得高高的影子踩着发光泡泡跑了！",
+                    "clue_id": "clue-bubble-print",
+                    "contradiction": false
+                  }
+                ]
+              },
+              {
+                "id": "squirrel",
+                "name": "松鼠快递员栗子",
+                "role": "森林速递员",
+                "avatar": "squirrel",
+                "personality": "风风火火、做错事怕挨批评",
+                "initial_mood": "calm",
+                "intro_line": "我两岁……不，我两点半就把药草放进实验室桌子上走了，三点的时候我根本不在那儿！",
+                "alibi": "声称两点半把药草放进实验室桌子就离开了",
+                "secret_testimony": "其实是三点多趁门开溜进去放快递时毛手毛脚碰倒了紫色量杯，围裙溅满发光紫药水。",
+                "questions": [
+                  {
+                    "id": "q-rp-sq-1",
+                    "icon": "🟣",
+                    "label": "你的小围裙怎么发紫光",
+                    "mood": "nervous",
+                    "reply": "啊！我围裙上这块发光紫色印子……是我不小心压碎紫葡萄啦，才不是实验室的彩虹药水！",
+                    "clue_id": "clue-purple-apron",
+                    "contradiction": true
+                  },
+                  {
+                    "id": "q-rp-sq-2",
+                    "icon": "⏰",
+                    "label": "你真的是两点半进屋的吗",
+                    "mood": "nervous",
+                    "reply": "对、对呀，我两点半推开门就把快递放桌上了……咦，大熊守门人不是两点就开门了吗？",
+                    "clue_id": "clue-time-lock",
+                    "contradiction": true
+                  }
+                ]
+              },
+              {
+                "id": "bear",
+                "name": "大熊守门人墩墩",
+                "role": "钥匙管家",
+                "avatar": "bear",
+                "personality": "严谨守时、记性极好",
+                "initial_mood": "thinking",
+                "intro_line": "我掌管实验室大门钥匙，今天整整三点整我才第一次拧开门锁，门锁完好，两点半谁也进不去！",
+                "alibi": "三点整才亲自开锁开门",
+                "secret_testimony": "关键时间证人，彻底戳穿松鼠两点半进屋的谎言。",
+                "questions": [
+                  {
+                    "id": "q-rp-bear-1",
+                    "icon": "🔑",
+                    "label": "实验室几点才开锁",
+                    "mood": "calm",
+                    "reply": "我敢百分之百保证！三点整钟声响完我才开锁，两点半大门锁得死死的，绝不可能有人进去放快递！",
+                    "clue_id": "clue-time-lock",
+                    "contradiction": true
+                  }
+                ]
+              }
+            ],
+            "clues": [
+              {
+                "id": "clue-purple-apron",
+                "icon": "🟣",
+                "title": "围裙发光紫药水",
+                "text": "松鼠快递员围裙沾着会发紫光的魔法药水渍，普通葡萄不会发光！",
+                "suspect_id": "squirrel",
+                "is_contradiction": true
+              },
+              {
+                "id": "clue-time-lock",
+                "icon": "⏰",
+                "title": "两点半时间线矛盾",
+                "text": "松鼠说两点半进屋放快递，但大熊守门人三点整才开锁，时间完全对不上！",
+                "suspect_id": "squirrel",
+                "is_contradiction": true
+              },
+              {
+                "id": "clue-bubble-print",
+                "icon": "🫧",
+                "title": "快递包与泡泡脚印",
+                "text": "青蛙在三点零五分看见背快递包、翘尾巴的影子踩着发光泡泡跑出门。",
+                "suspect_id": "squirrel",
+                "is_contradiction": false
+              },
+              {
+                "id": "clue-glow-stain",
+                "icon": "🥾",
+                "title": "黑猫靴底干净",
+                "text": "黑猫米米靴底干净无紫渍，排除了它的嫌疑。",
+                "suspect_id": "cat",
+                "is_contradiction": false
+              }
+            ],
+            "candidates": [
+              {
+                "id": "cat",
+                "name": "黑猫学徒米米",
+                "avatar": "cat",
+                "wrong_hint": "黑猫米米一直在阁楼晒月亮，靴底干干净净没有紫药水哦！"
+              },
+              {
+                "id": "frog",
+                "name": "青蛙炼金师呱呱",
+                "avatar": "frog",
+                "wrong_hint": "青蛙呱呱是三点零五分回来撞见逃跑影子的目击者哦！"
+              },
+              {
+                "id": "squirrel",
+                "name": "松鼠快递员栗子",
+                "avatar": "squirrel"
+              },
+              {
+                "id": "bear",
+                "name": "大熊守门人墩墩",
+                "avatar": "bear",
+                "wrong_hint": "大熊墩墩三点整才刚开锁，并没有背快递包或沾紫色药水哦！"
+              }
+            ],
+            "secret_truth": {
+              "culprit_id": "squirrel",
+              "culprit_name": "松鼠快递员栗子",
+              "secret_item": "",
+              "key_contradiction": "松鼠栗子谎称两点半就进屋放下快递，但大熊守门人三点整才开锁，且其围裙沾满发光紫色药水。",
+              "summary": "破案大成功！打翻彩虹药水的是风风火火的松鼠快递员栗子！它说两点半就进屋，却和三点开锁时间矛盾，围裙上还沾着发光紫色药水呢！"
+            }
+          },
+          "meta": {
+            "category": "ai_literacy",
+            "knowledge_points": [
+              "ai.feature_observation",
+              "ai.error_correction_feedback",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-9",
+            "stage_codes": [
+              "grade1_up",
+              "grade2_up",
+              "grade3_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "奇幻探案局",
+              "彩虹药水",
+              "时间线矛盾"
+            ],
+            "learning_goals": [
+              "交叉比对多名证人证词与物理时间线，发现双重矛盾并给出合理推理"
+            ]
+          }
+        },
+        {
+          "id": "ai-det-mystery-box",
+          "title": "奇幻探案局④：神秘百宝箱·20 问",
+          "domain": "coding",
+          "kind": "template",
+          "template": "ai_detective",
+          "subtitle": "百宝箱藏着一件神秘宝贝！用 20 问自由向三位精灵提问，一步步缩小范围猜中它！",
+          "args": {
+            "title": "神秘百宝箱·20问",
+            "theme": "ocean",
+            "mode": "twenty_questions",
+            "case_id": "mystery-box",
+            "age_hint": "6-10岁",
+            "scene_icon": "mystery_box",
+            "background": "航海精灵在神秘百宝箱里藏了一件神奇宝贝！向三位线索精灵自由提问（最多20问），把线索钉上侦探板，猜出宝箱里的秘密吧！",
+            "intro_speech": "欢迎来到神秘百宝箱二十问大挑战！宝箱里藏着一件神秘宝贝，你可以直接开口问三位精灵是不是动物、住在哪里、什么颜色，收集线索猜出答案吧！",
+            "min_clues": 3,
+            "max_questions": 20,
+            "badge_title": "20问猜物大师徽章",
+            "suspects": [
+              {
+                "id": "genie",
+                "name": "宝箱精灵灯灯",
+                "role": "类别与生活地",
+                "avatar": "genie",
+                "personality": "神秘俏皮、只用是或不是加提示作答",
+                "initial_mood": "excited",
+                "intro_line": "嘻嘻，宝箱里的宝贝藏得好好的！问我它是不是活的动物、住在哪里吧！",
+                "alibi": "负责回答类别与栖息地类问题",
+                "secret_testimony": "答案是小海豚：它是活的哺乳动物，不是植物也不是机器，住在宽阔的蓝色大海里。",
+                "questions": [
+                  {
+                    "id": "q-mb-gen-1",
+                    "icon": "🌊",
+                    "label": "它是住海里的动物吗",
+                    "mood": "excited",
+                    "reply": "答对啦！是的，它是一种活蹦乱跳的聪明动物，就住在蓝蓝的大海里！",
+                    "clue_id": "clue-mb-ocean",
+                    "contradiction": false
+                  },
+                  {
+                    "id": "q-mb-gen-2",
+                    "icon": "🍎",
+                    "label": "它是水果或机器吗",
+                    "mood": "calm",
+                    "reply": "不是哦！它既不能长在果树上，也不是铁做的火箭机器，它有温暖的生命！",
+                    "clue_id": "clue-mb-alive",
+                    "contradiction": false
+                  }
+                ]
+              },
+              {
+                "id": "owl",
+                "name": "博物猫头鹰",
+                "role": "本领与习性",
+                "avatar": "owl",
+                "personality": "博学温和、喜欢科普动物本领",
+                "initial_mood": "thinking",
+                "intro_line": "想知道箱子里的神秘宝贝有什么超厉害本领吗？快向我发问吧！",
+                "alibi": "负责回答习性与本领问题",
+                "secret_testimony": "小海豚会用声波唱歌交流、爱跃出水面顶球，还会浮出水面换气呼吸。",
+                "questions": [
+                  {
+                    "id": "q-mb-owl-1",
+                    "icon": "🎵",
+                    "label": "它会跃出水面唱歌吗",
+                    "mood": "excited",
+                    "reply": "是的！它特别聪明友好，会跳出水面转圈，还会发出清脆的声波歌声呢！",
+                    "clue_id": "clue-mb-sing",
+                    "contradiction": false
+                  }
+                ]
+              },
+              {
+                "id": "cat",
+                "name": "颜色小猫咪",
+                "role": "外形与触感",
+                "avatar": "cat",
+                "personality": "爱美敏锐、熟悉颜色和触感",
+                "initial_mood": "calm",
+                "intro_line": "喵呜，想知道它是什么颜色、摸起来滑不滑吗？快问我吧！",
+                "alibi": "负责回答颜色与外形问题",
+                "secret_testimony": "小海豚皮肤蓝灰光滑，背上有弯弯的背鳍，没有黑白毛绒绒的耳朵。",
+                "questions": [
+                  {
+                    "id": "q-mb-cat-1",
+                    "icon": "💙",
+                    "label": "它皮肤蓝灰光滑吗",
+                    "mood": "excited",
+                    "reply": "喵！是的！它穿着蓝灰色的光滑泳衣，背上还有弯弯的小背鳍，没有黑白绒毛哦！",
+                    "clue_id": "clue-mb-smooth",
+                    "contradiction": false
+                  }
+                ]
+              }
+            ],
+            "clues": [
+              {
+                "id": "clue-mb-ocean",
+                "icon": "🌊",
+                "title": "住在大海里的动物",
+                "text": "它是一种住在蓝蓝大海里、游得飞快的聪明动物。",
+                "is_contradiction": false
+              },
+              {
+                "id": "clue-mb-alive",
+                "icon": "💓",
+                "title": "不是水果也不是机器",
+                "text": "它是有生命的动物，排除了红苹果和小火箭。",
+                "is_contradiction": false
+              },
+              {
+                "id": "clue-mb-sing",
+                "icon": "🎵",
+                "title": "会跃水还会唱歌",
+                "text": "它聪明友好，喜欢跃出水面，还会发出清脆声波歌声。",
+                "is_contradiction": false
+              },
+              {
+                "id": "clue-mb-smooth",
+                "icon": "💙",
+                "title": "蓝灰光滑有背鳍",
+                "text": "皮肤蓝灰光滑、背上有小背鳍，不是黑白毛绒绒的陆地动物。",
+                "is_contradiction": false
+              }
+            ],
+            "candidates": [
+              {
+                "id": "dolphin",
+                "name": "小海豚",
+                "avatar": "dolphin"
+              },
+              {
+                "id": "apple",
+                "name": "红苹果",
+                "avatar": "apple",
+                "wrong_hint": "红苹果是果树上的水果，不是住在大海里会唱歌的动物哦！"
+              },
+              {
+                "id": "rocket",
+                "name": "小火箭",
+                "avatar": "rocket",
+                "wrong_hint": "小火箭是飞向太空的机器，不是有生命的海洋动物哦！"
+              },
+              {
+                "id": "panda",
+                "name": "大熊猫",
+                "avatar": "panda",
+                "wrong_hint": "大熊猫毛绒绒黑白相间住在竹林里，不是蓝灰光滑的海洋动物哦！"
+              }
+            ],
+            "secret_truth": {
+              "culprit_id": "dolphin",
+              "culprit_name": "小海豚",
+              "secret_item": "小海豚",
+              "key_contradiction": "既是有生命的海洋动物，又皮肤蓝灰光滑、会跃出水面唱歌。",
+              "summary": "太神啦！百宝箱里藏的神奇宝贝就是聪明友好、会跃出水面唱歌的小海豚！"
+            }
+          },
+          "meta": {
+            "category": "ai_literacy",
+            "knowledge_points": [
+              "ai.feature_observation",
+              "ai.supervised_classification",
+              "language.listening_instruction"
+            ],
+            "difficulty": "L2",
+            "age_range": "6-10",
+            "stage_codes": [
+              "grade1_up",
+              "grade2_up",
+              "grade3_up",
+              "grade4_up"
+            ],
+            "secondary_categories": [
+              "language"
+            ],
+            "tags": [
+              "奇幻探案局",
+              "20问",
+              "分类排除法"
+            ],
+            "learning_goals": [
+              "运用 20 问二分提问策略，按特征逐步排除候选项并精准锁定目标"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

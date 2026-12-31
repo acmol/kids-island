@@ -1,0 +1,175 @@
+[
+  {
+    "name": "honey_pie_whodunit",
+    "args": {
+      "title": "谁偷吃了熊奶奶的蜂蜜派",
+      "theme": "meadow",
+      "mode": "whodunit",
+      "case_id": "honey-pie",
+      "age_hint": "4-6岁",
+      "scene_icon": "pie",
+      "background": "熊奶奶刚烤好的金黄蜂蜜派放在窗台晾凉，一转身只剩空盘子啦！快问问三位小伙伴找出线索吧！",
+      "intro_speech": "欢迎来到奇幻探案局！熊奶奶刚烤好的蜂蜜派不见啦！点一位小伙伴听他说话，或者直接开口问他问题，把线索钉上侦探板吧！",
+      "min_clues": 2,
+      "max_questions": 12,
+      "badge_title": "蜂蜜派大侦探徽章",
+      "suspects": [
+        {
+          "id": "fox",
+          "name": "小狐狸阿橘",
+          "role": "贪吃邻居",
+          "avatar": "fox",
+          "personality": "爱吃甜食、嘴硬心虚",
+          "initial_mood": "calm",
+          "intro_line": "哼，我一直在苹果树下睡午觉呢，才没见过蜂蜜派！",
+          "alibi": "声称一直在苹果树下睡午觉",
+          "secret_testimony": "偷偷偷吃了蜂蜜派，爪子沾满金黄蜂蜜，尾巴闪过窗台。",
+          "questions": [
+            {
+              "id": "q-fox-1",
+              "icon": "🐾",
+              "label": "看看你的小爪子",
+              "mood": "nervous",
+              "reply": "哎呀！我爪子上黏糊糊金黄色的……才不是蜂蜜，是树汁啦！",
+              "clue_id": "clue-honey-paw",
+              "contradiction": true
+            }
+          ]
+        },
+        {
+          "id": "rabbit",
+          "name": "小白兔棉棉",
+          "role": "种菜能手",
+          "avatar": "rabbit",
+          "personality": "乖巧细心",
+          "initial_mood": "calm",
+          "intro_line": "我刚在菜园拔完胡萝卜，看见一条橘色大尾巴从窗台溜走啦！",
+          "alibi": "在菜园拔胡萝卜",
+          "secret_testimony": "清白目击者，爪子只有泥土。",
+          "questions": [
+            {
+              "id": "q-rab-1",
+              "icon": "👀",
+              "label": "看见谁溜过窗台",
+              "mood": "excited",
+              "reply": "一条毛茸茸的橘色大尾巴从窗台跳下去，飞快跑向苹果树啦！",
+              "clue_id": "clue-fox-fur",
+              "contradiction": false
+            }
+          ]
+        }
+      ],
+      "clues": [
+        {
+          "id": "clue-honey-paw",
+          "icon": "🍯",
+          "title": "粘甜蜂蜜爪印",
+          "text": "小狐狸说在睡觉，爪子却黏糊糊全是金黄蜂蜜！",
+          "suspect_id": "fox",
+          "is_contradiction": true
+        },
+        {
+          "id": "clue-fox-fur",
+          "icon": "🦊",
+          "title": "橘色毛茸尾巴",
+          "text": "小白兔亲眼看见橘色大尾巴从窗台跑向苹果树。",
+          "suspect_id": "fox",
+          "is_contradiction": false
+        }
+      ],
+      "secret_truth": {
+        "culprit_id": "fox",
+        "culprit_name": "小狐狸阿橘",
+        "secret_item": "",
+        "key_contradiction": "小狐狸嘴上说一直在睡觉，却满爪子金黄蜂蜜。",
+        "summary": "破案成功！偷吃蜂蜜派的就是小狐狸阿橘，它说在睡觉，爪子却黏满蜂蜜啦！"
+      }
+    }
+  },
+  {
+    "name": "mystery_box_20q",
+    "args": {
+      "title": "神秘百宝箱·20问",
+      "theme": "ocean",
+      "mode": "twenty_questions",
+      "case_id": "mystery-box",
+      "age_hint": "6-10岁",
+      "scene_icon": "mystery_box",
+      "background": "宝箱精灵藏了一件神奇宝贝！向三位精灵自由发问，根据线索猜出百宝箱里的秘密宝贝吧！",
+      "intro_speech": "欢迎来到神秘百宝箱20问挑战！点三位线索精灵或者直接开口问问题，猜猜箱子里藏着什么宝贝吧！",
+      "min_clues": 2,
+      "max_questions": 20,
+      "badge_title": "20问猜物大师徽章",
+      "suspects": [
+        {
+          "id": "genie",
+          "name": "宝箱精灵灯灯",
+          "role": "类别精灵",
+          "avatar": "genie",
+          "personality": "神秘幽默",
+          "initial_mood": "excited",
+          "intro_line": "箱子里的宝贝是会动的小动物哦，快继续问我缩小范围吧！",
+          "questions": [
+            {
+              "id": "q-gen-1",
+              "icon": "🌊",
+              "label": "它住在海里吗",
+              "mood": "excited",
+              "reply": "答对啦！是的，它就住在蓝蓝的大海里，游得飞快！",
+              "clue_id": "clue-ocean-home",
+              "contradiction": false
+            }
+          ]
+        },
+        {
+          "id": "owl",
+          "name": "博物猫头鹰",
+          "role": "本领精灵",
+          "avatar": "owl",
+          "personality": "博学严谨",
+          "initial_mood": "thinking",
+          "intro_line": "想知道这个宝贝有什么厉害本领吗？快来问问我吧！",
+          "questions": [
+            {
+              "id": "q-owl-1",
+              "icon": "🎵",
+              "label": "它会唱歌喷水吗",
+              "mood": "excited",
+              "reply": "是的！它特别聪明，会顶球、跳出水面，还会发出清脆的歌声！",
+              "clue_id": "clue-sing-jump",
+              "contradiction": false
+            }
+          ]
+        }
+      ],
+      "clues": [
+        {
+          "id": "clue-ocean-home",
+          "icon": "🌊",
+          "title": "住在大海里",
+          "text": "它是一种住在蓝蓝大海里、游得很快的动物。",
+          "is_contradiction": false
+        },
+        {
+          "id": "clue-sing-jump",
+          "icon": "🎵",
+          "title": "聪明会唱歌",
+          "text": "它会跃出水面、发出清脆声波歌声，特别亲近小朋友。",
+          "is_contradiction": false
+        }
+      ],
+      "candidates": [
+        { "id": "dolphin", "name": "小海豚", "avatar": "dolphin" },
+        { "id": "panda", "name": "大熊猫", "avatar": "panda", "wrong_hint": "大熊猫爱吃竹子住在森林，不住在大海里哦！" },
+        { "id": "rocket", "name": "小火箭", "avatar": "rocket", "wrong_hint": "小火箭不是会呼吸的海洋动物哦！" }
+      ],
+      "secret_truth": {
+        "culprit_id": "dolphin",
+        "culprit_name": "小海豚",
+        "secret_item": "小海豚",
+        "key_contradiction": "既住在海洋里，又是聪明会唱歌跃水的蓝灰动物。",
+        "summary": "猜对啦！百宝箱里藏的神奇宝贝就是聪明爱唱歌的小海豚！"
+      }
+    }
+  }
+]

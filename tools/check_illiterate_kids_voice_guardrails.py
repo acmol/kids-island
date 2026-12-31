@@ -49,6 +49,7 @@ EARLY_TEMPLATES = (
     "ai_magic_studio",
     "ai_brain_teaser",
     "ai_tutor_bot",
+    "ai_detective",
 )
 
 OPTION_SPEAK_REQUIRED_TEMPLATES = (

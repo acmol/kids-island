@@ -294,6 +294,37 @@ async def play_ai_tutor_bot(page: Page, fr: Frame, entry: LevelEntry) -> None:
     await fr.locator('[data-testid="tutor-graduated"]').wait_for(state="visible", timeout=8000)
 
 
+async def play_ai_detective(page: Page, fr: Frame, entry: LevelEntry) -> None:
+    """奇幻探案局纯用户点击通关：依次切换小伙伴点快捷提问气泡搜证，再点击指认真相与确认指认。"""
+    await fr.locator('[data-testid="ai-detective"]').wait_for(state="visible", timeout=8000)
+    suspects = entry.args.get("suspects") or []
+    min_clues = int(entry.args.get("min_clues") or 2)
+    pinned = 0
+    for s in suspects:
+        sid = s.get("id")
+        if not sid:
+            continue
+        await click_tid(fr, f"suspect-{sid}")
+        await wait_animation_frames(page, 4)
+        qs = s.get("questions") or []
+        for qi, _q in enumerate(qs):
+            await click_tid(fr, f"qbubble-{qi}")
+            await wait_animation_frames(page, 5)
+            pinned += 1
+            if pinned >= min_clues:
+                break
+        if pinned >= min_clues:
+            break
+    culprit_id = str((entry.args.get("secret_truth") or {}).get("culprit_id") or "")
+    assert culprit_id, f"{entry.lesson_id} missing secret_truth.culprit_id"
+    await click_tid(fr, "det-accuse-btn")
+    await fr.locator('[data-testid="accuse-modal"]').wait_for(state="visible", timeout=6000)
+    await click_tid(fr, f"accuse-opt-{culprit_id}")
+    await wait_animation_frames(page, 3)
+    await click_tid(fr, "accuse-confirm")
+    await fr.locator('[data-testid="detective-complete"]').wait_for(state="visible", timeout=8000)
+
+
 async def play_ai_roleplay_world(page: Page, fr: Frame, entry: LevelEntry) -> None:
     await fr.locator('[data-testid="ai-roleplay-world"]').wait_for(state="visible", timeout=8000)
     fin = fr.locator('[data-testid="rp-finish"]').first
@@ -1059,6 +1090,7 @@ PLAY_HANDLERS: dict[str, Callable[[Page, Frame, LevelEntry], Awaitable[None]]] =
     "sample_tap": play_sample_tap,
     "stage_count": play_stage_count,
     "ai_theater": play_ai_theater,
+    "ai_detective": play_ai_detective,
     "ai_roleplay_world": play_ai_roleplay_world,
     "ai_magic_studio": play_ai_magic_studio,
     "ai_brain_teaser": play_ai_brain_teaser,

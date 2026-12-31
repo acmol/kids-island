@@ -79,8 +79,9 @@
   python tools/check_voice_wakeup_v7_guardrails.py --strict-no-debt
   python tools/check_voice_wakeup_v8_guardrails.py
   python tools/check_voice_audio_routing_guardrails.py
-  pytest backend/tests/test_goal1080_voice_wakeup_v8_guardrails.py backend/tests/test_goal1096_voice_audio_routing_guardrails.py -v
-  pytest frontend_tests/test_goal1080_audio_arbiter_and_wakeup_invariants_e2e.py -v
+  python tools/check_voice_broadcast_guardrails.py
+  pytest backend/tests/test_goal1080_voice_wakeup_v8_guardrails.py backend/tests/test_goal1096_voice_audio_routing_guardrails.py backend/tests/test_goal1125_voice_broadcast_guardrails.py -v
+  pytest frontend_tests/test_goal1080_audio_arbiter_and_wakeup_invariants_e2e.py frontend_tests/test_goal1125_voice_broadcast_e2e_guardrails.py -v
   ```
 
 ---
@@ -93,3 +94,14 @@
 2. **`pinyin_phonetic`（汉语拼音单音/声韵母）**：严禁将包含裸拉丁字母（`a/o/e/i/u/ü/b/p/m/f...`）的拼音发音文本交由通用 AI TTS 朗读成英文字母；必须绑定专用标准普通话拼音音频资产或中文安全映射并在页面本地播放。
 3. **`auto_enter_prompt`（系统自动进关读题）**：在连麦态下受控协调防双播（守住 `AudioArbiter` `activeSpeakerCount <= 1`），但绝不得越界压制 `user_explicit_click` 或把 `pinyin_phonetic` 推给 AI。
 4. **全模板与课程包扫描（`VA5`）**：任何新增/修改模板必须注册 `Kit.setReadAloud(...)`，所有显式点击播音必须显式携带 `userInitiated: true`。
+
+---
+
+## 8. 语音播报性能、可靠性与反假绿灯测试铁律（#1125 · `VB1~VB6`）
+
+由 `tools/voice_broadcast_perf_contract.json`、`tools/check_voice_broadcast_guardrails.py` 与 `frontend_tests/test_goal1125_voice_broadcast_e2e_guardrails.py` 强制守护（针对近 14 天第 14 次故障 `#1122` 补齐性能与可靠性盲区）：
+
+1. **关麦自动播报严禁绕行大模型（`VB2`）**：关闭语音通话态（`voiceCallActive === false` 或 `voiceExplicitOff === true`）下，所有自动读题与页面播报必须本地直播，严禁向站点助手大模型外发 `template_read_aloud` 或 `notifyAgent: true`。
+2. **平台 TTS 压缩传输与长句缓存覆盖（`VB3`）**：`/api/tts` 与 `platform-tts.js` 严禁硬编码唯一未压缩 `wav`（单句 80 字达 643–894KB 挤爆 1Mbps 出口耗时 10–24.8s），必须优先请求压缩格式（`mp3`）同时兼容 `wav`，且服务端单条缓存上限不得低于 1MB；维持单飞行 `maxInFlight <= 1` 与客户端 LRU 缓存，严禁 SSRF 或暴露 `x-supai-token`。
+3. **播放可靠性与看门狗阶段分离（`VB4`）**：`AudioArbiter` 看门狗必须隔离网络下载期与播放期（防弱网 8.5s 误杀）；`platform-tts.js` 应复用已解锁音频元素防异步 `new Audio()` 手势过期报 `NotAllowedError`；`audio.js` 对 `speechSynthesis.speak` 必须设 `onstart` 超时看门狗自动降级 `/api/tts` 并保留 `_armAutoplayRetry`。
+4. **E2E 测试反假绿灯红线（`VB5`）**：任何语音播报 E2E 测试严禁在 `HTMLAudioElement.prototype.play()` 桩里把 reject 回调包装成成功（必须真实暴露 `NotAllowedError` 并验证恢复链路），且必须覆盖未连麦进关自动读题（含 `sentence_builder`）、首声延迟、缓存命中与真实解码波形能量 `RMS > 0.2`。

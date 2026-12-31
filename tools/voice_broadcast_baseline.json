@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "goal": 1125,
+  "description": "十期语音播报性能、可靠性与防假绿灯守卫（VB1~VB6）棘轮基线。精确锁定并行在跑目标 #1122（Task #3324）的 6 项现网运行时缺陷及 #1108 既有测试 1 处吞 reject 假绿灯；严禁任何新增违规或扩张，待 #1122 合入并清理完假绿灯后切换 --strict-no-debt 永久锁死零债务。",
+  "debts": {
+    "VB3:platform_tts_hardcoded_uncompressed_wav": {
+      "max_count": 1,
+      "owner_goal": 1122,
+      "reason": "frontend/js/platform-tts.js:209 当前硬编码 format='wav'，由并行 Task #3324（#1122）切换为压缩格式 mp3 清零"
+    },
+    "VB3:backend_tts_missing_mp3_format": {
+      "max_count": 1,
+      "owner_goal": 1122,
+      "reason": "backend/app/main.py TtsRequest.format 当前仅含 wav，由并行 Task #3324（#1122）补充 mp3 压缩格式清零"
+    },
+    "VB3:backend_tts_cache_cap_too_small_512kb": {
+      "max_count": 1,
+      "owner_goal": 1122,
+      "reason": "backend/app/main.py:_tts_cache_put 单条上限 512KB 导致长读题缓存穿透，由并行 Task #3324（#1122）提升清零"
+    },
+    "VB4:watchdog_not_separated_from_download_phase": {
+      "max_count": 1,
+      "owner_goal": 1122,
+      "reason": "AudioArbiter 看门狗当前未隔离 /api/tts 下载期导致弱网 8.57s 误杀，由并行 Task #3324（#1122）修复清零"
+    },
+    "VB4:platform_tts_missing_shared_audio_reuse": {
+      "max_count": 1,
+      "owner_goal": 1122,
+      "reason": "platform-tts.js 每次异步 fetch 后新建 new Audio() 易丢手势报 NotAllowedError，由并行 Task #3324（#1122）改共享播放器复用清零"
+    },
+    "VB4:web_speech_missing_onstart_fallback_watchdog": {
+      "max_count": 1,
+      "owner_goal": 1122,
+      "reason": "audio.js:_fallbackTts 缺少 speechSynthesis onstart 超时看门狗回退 /api/tts，由并行 Task #3324（#1122）补齐清零"
+    },
+    "VB5:e2e_swallows_audio_play_reject:test_basic_voice_playback_matrix_e2e.py": {
+      "max_count": 1,
+      "owner_goal": 1122,
+      "reason": "frontend_tests/test_basic_voice_playback_matrix_e2e.py:241 将 audio.play() reject 强行当成功执行（#1108 遗留假绿灯），锁定不扩张并随后续清债 PR 修复"
+    }
+  }
+}

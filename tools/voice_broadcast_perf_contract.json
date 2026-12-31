@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "goal": 1125,
+  "title": "小小AI启蒙岛 · 语音播报性能、可靠性与禁绕大模型契约（十期 VB1~VB6 真相源）",
+  "description": "补齐九期 VA1~VA6（三通道路由）之后暴露的第 14 次重复故障 #1122 盲区：管住未连麦自动播报严禁绕行大模型、压缩音频格式与载荷上限、后端长句缓存覆盖、下载期看门狗分离与播放器复用防 NotAllowedError、Web Speech onstart 回退、真实波形能量与防假绿灯测试红线。",
+  "voice_call_off_auto_broadcast": {
+    "forward_to_llm": "forbidden",
+    "max_first_audio_latency_ms": 2500,
+    "cache_hit_first_audio_latency_ms": 300,
+    "max_failure_rate": 0.0,
+    "min_decoded_audio_rms": 0.05,
+    "single_flight_max_inflight": 1
+  },
+  "voice_call_on_coexistence": {
+    "user_explicit_click_local_0ms": true,
+    "pinyin_bare_latin_to_ai_forbidden": true,
+    "max_concurrent_speakers": 1,
+    "overlap_violations_budget": 0
+  },
+  "tts_transport_and_cache": {
+    "preferred_compressed_formats": [
+      "mp3",
+      "ogg",
+      "opus"
+    ],
+    "forbid_hardcoded_wav_only": true,
+    "allow_wav_backward_compat": true,
+    "max_compressed_payload_bytes_per_char": 1200,
+    "max_single_utterance_payload_bytes": 160000,
+    "min_backend_cache_single_entry_bytes": 1048576
+  },
+  "playback_reliability": {
+    "watchdog_must_separate_download_phase": true,
+    "require_shared_audio_element_reuse": true,
+    "require_web_speech_onstart_fallback_watchdog": true,
+    "max_web_speech_onstart_timeout_ms": 1500,
+    "require_autoplay_gesture_retry": true,
+    "forbid_swallowing_audio_play_reject_in_tests": true
+  },
+  "security_invariants": {
+    "token_redaction_required": true,
+    "ssrf_platform_url_server_only": true,
+    "blind_mode_redaction_required": true,
+    "parent_layer_redaction_required": true
+  }
+}

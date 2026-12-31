@@ -57,12 +57,16 @@ jobs:
         run: python tools/check_voice_wakeup_v8_guardrails.py
       - name: 语音播报三通道路由契约与拼音发音九期防复发门禁（#1096 VA1~VA6 棘轮基线）
         run: python tools/check_voice_audio_routing_guardrails.py
+      - name: 语音播报性能、可靠性与禁绕大模型十期防复发门禁（#1125 VB1~VB6 棘轮基线）
+        run: python tools/check_voice_broadcast_guardrails.py
       - name: 零识字幼儿全语音覆盖与防误触点读门禁（#1079 K1~K5 严格零容忍）
         run: python tools/check_illiterate_kids_voice_guardrails.py
       - name: 托管站点发布与代理通道防复发门禁（#1088 SH1~SH5 严格零债务）
         run: python tools/check_site_hosting_proxy_guardrails.py --strict-no-debt
       - name: block_maze 全容器/全积木拖拽、嵌套布局、可见性与前后端同构防复发门禁（#1082 BM1~BM8 严格零债务）
         run: python tools/check_block_maze_contract_guardrails.py
+      - name: block_maze 全量 80 关执行引擎语义、到达即停、纯画笔终态与状态机边界防复发门禁（#1117 BMS1~BMS6 严格零债务）
+        run: python tools/check_block_maze_semantics_guardrails.py
       - name: 启动冒烟（uvicorn + /healthz + /openapi.json）
         run: |
           KIDS_DB=/tmp/smoke.db python -m uvicorn backend.app.main:app_factory --factory --port 8000 &

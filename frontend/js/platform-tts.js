@@ -209,7 +209,9 @@ export async function playPlatformTtsAudio(track, text, token, opts = {}) {
   const format = "wav";
   const cacheKey = _normalizeKey(track.ttsEndpoint, text, lang, format);
   track.state.mode = "platform-tts";
-  track.state.source = sourceTag || track.state.source || "tts";
+  if (!track.state.agentSayOnly) {
+    track.state.source = sourceTag || track.state.source || "tts";
+  }
 
   // 优先命中客户端有界内存 Blob LRU 缓存（0 次网络请求）
   const cachedBlob = _cacheGet(cacheKey);

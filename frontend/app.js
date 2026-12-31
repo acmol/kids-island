@@ -1687,8 +1687,27 @@ function setupStageAndSubtitles() {
       if (!guardAction("companion_tap", 300)) return;
       state.sfx.play("happy");
       recordUserAction("companion_tap", { target: "波波", detail: state.stage ? state.stage.getState().scene : "island" }, { syncBackend: false });
+      const inCall = isVoiceCallSuppressing();
+      const seq = (state.companionTapSeq = (state.companionTapSeq || 0) + 1);
+      const lines = [
+        "嗨！波波在这里陪你玩呢，想玩哪一关？",
+        "哈喽！点一关或者直接告诉波波你想玩什么吧！",
+        "嘻嘻，波波最喜欢和你一起闯关啦！",
+        "我在呢！点一点下面的小任务一起出发吧！",
+      ];
+      const greet = lines[(seq - 1) % lines.length];
+      const speakLocalGreet = (keepSub) => {
+        if (!state.subtitle) return;
+        console.info("[kids-island][audio-route] companion_tap_local_direct", { seq, inCall });
+        state.subtitle.speakUserDemo({ text: greet, mood: "happy" }, { userInitiated: true, keepSubtitle: keepSub });
+      };
+      if (inCall) speakLocalGreet(true);
       if (state.ready && (!state.voice || !state.voice.getState().offline)) {
-        sendChildSpeak("点一点波波", { source: "companion_tap", silentFallback: true });
+        Promise.resolve(sendChildSpeak("点一点波波", { source: "companion_tap", silentFallback: true })).then((resp) => {
+          if (!inCall && (!resp || !Array.isArray(resp.event_ids) || !resp.event_ids.length)) speakLocalGreet(false);
+        }).catch(() => { if (!inCall) speakLocalGreet(false); });
+      } else if (!inCall) {
+        speakLocalGreet(false);
       }
     },
     onTap: () => {
@@ -2341,7 +2360,9 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
       }
     }
     if (isVoiceCallSuppressing()) {
-      if (!speakCmd.advisory && typeof speakCmd.audio_url === "string" && speakCmd.audio_url.trim()) {
+      if (speakCmd.user_initiated === true && state.subtitle) {
+        state.subtitle.speakUserDemo(speakCmd, { userInitiated: true, keepSubtitle: true });
+      } else if (!speakCmd.advisory && typeof speakCmd.audio_url === "string" && speakCmd.audio_url.trim()) {
         state.subtitle.speak(speakCmd);
       } else {
         if (state.subtitle) { state.subtitle.state.suppressedCalls += 1; state.subtitle.state.blockedMachineWrites += 1; }

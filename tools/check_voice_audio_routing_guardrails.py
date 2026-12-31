@@ -406,6 +406,28 @@ def check_va2_user_explicit_click_guard(root: Path) -> list[Finding]:
                         )
                     )
 
+        # 目标 #1108：校验首页 onCompanionTap（「点一点波波」）在连麦态下必须直接触发本地主动发声，禁止仅发 sendChildSpeak 被 applyCommand 静默吞掉
+        m_tap = re.search(r"\bonCompanionTap\s*:\s*\(\s*\)\s*=>\s*\{", app_code)
+        if m_tap:
+            tap_body = _extract_top_level_js_func(app_code, m_tap.start())
+            has_local_speak = (
+                "speakUserDemo" in tap_body
+                and bool(re.search(r"userInitiated\s*:\s*true", tap_body))
+            )
+            if not has_local_speak:
+                findings.append(
+                    Finding(
+                        rule=rule,
+                        debt_id="VA2:companion_tap_silent_in_voice_call",
+                        path="frontend/app.js",
+                        line=_line_no(app_raw, m_tap.start()),
+                        message=(
+                            "onCompanionTap() 缺少连麦态本地主动发声（speakUserDemo(..., { userInitiated: true })），"
+                            "导致首页点击「点一点波波」被 applyCommand 静默拦截变成哑巴（#1108 根因）"
+                        ),
+                    )
+                )
+
     sync_path = root / "frontend/js/action-sync.js"
     if sync_path.is_file():
         sync_raw = sync_path.read_text("utf-8")

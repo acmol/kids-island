@@ -451,10 +451,11 @@ def _extract_e2e_collision_matrix_templates(e2e_path: Path) -> set[str]:
 
 
 def test_mount_cue_templates_matrix_coverage_and_mutation(tmp_path: Path):
-    """目标 #980：后端单测毫秒级守卫全仓全部 15 个 mountCue 模板覆盖 E2E 碰撞矩阵，并做反向变异击杀。"""
+    """目标 #980：后端单测毫秒级守卫全仓全部 16 个 mountCue 模板覆盖 E2E 碰撞矩阵，并做反向变异击杀。"""
     actual_templates = guard2.discover_mount_cue_templates(REPO_ROOT)
-    assert len(actual_templates) == 15, f"预期 15 个 mountCue 模板，实际：{actual_templates}"
-    expected_15 = [
+    assert len(actual_templates) == 16, f"预期 16 个 mountCue 模板，实际：{actual_templates}"
+    expected_16 = [
+        "ai_magic_studio",
         "ai_roleplay_world",
         "ai_theater",
         "count_bond",
@@ -471,7 +472,7 @@ def test_mount_cue_templates_matrix_coverage_and_mutation(tmp_path: Path):
         "sentence_builder",
         "word_problem_atelier",
     ]
-    assert actual_templates == expected_15
+    assert actual_templates == expected_16
 
     covered = _extract_e2e_collision_matrix_templates(E2E_GUARD_PATH)
     missing = sorted(set(actual_templates) - covered)

@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kids-island.local/schemas/ai_magic_studio.json",
+  "title": "ai_magic_studio 模板参数",
+  "description": "AI 原生《魔法神笔造物主》模板：支持口述/涂鸦/积木造物、严格白名单防 XSS 动态 SVG 渲染、AI 实时 stage.act 魔改舞台与即兴冒险挑战闭环，及零识字全语音与无 AI 降级畅玩。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "studio_theme",
+    "title",
+    "default_scene",
+    "default_creature",
+    "default_palette",
+    "intro",
+    "intro_speak",
+    "parts",
+    "palettes",
+    "effects",
+    "quests",
+    "badge_title"
+  ],
+  "properties": {
+    "studio_theme": {
+      "type": "string",
+      "enum": ["space_beast", "deep_sub", "magic_treehouse", "future_expo"]
+    },
+    "title": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "theme": { "type": "string", "enum": ["meadow", "ocean", "forest", "night"] },
+    "age_range": { "type": "string", "minLength": 1, "maxLength": 16 },
+    "default_scene": {
+      "type": "string",
+      "enum": ["space", "ocean", "forest", "future"]
+    },
+    "default_creature": {
+      "type": "string",
+      "enum": ["dino", "sub", "treehouse", "robot", "unicorn", "dragon"]
+    },
+    "default_creature_name": { "type": "string", "minLength": 1, "maxLength": 24 },
+    "default_palette": { "type": "string", "minLength": 1, "maxLength": 24 },
+    "intro": { "type": "string", "minLength": 1, "maxLength": 180 },
+    "intro_speak": { "type": "string", "minLength": 1, "maxLength": 260 },
+    "voice_prompt_hint": { "type": "string", "maxLength": 80 },
+    "parts": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "slot", "icon", "spell", "speak"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 28 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "slot": {
+            "type": "string",
+            "enum": ["head", "back", "wing", "front", "top", "side", "aura"]
+          },
+          "icon": { "type": "string", "minLength": 1, "maxLength": 28 },
+          "spell": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "sub": { "type": "string", "maxLength": 40 },
+          "speak": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "keywords": {
+            "type": "array",
+            "maxItems": 8,
+            "items": { "type": "string", "minLength": 1, "maxLength": 20 }
+          }
+        }
+      }
+    },
+    "palettes": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "primary", "accent", "glow", "speak"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 20 },
+          "primary": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "glow": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "speak": { "type": "string", "minLength": 1, "maxLength": 120 }
+        }
+      }
+    },
+    "effects": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "icon", "spell", "speak"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": ["rainbow", "shield", "sparkle", "rocket", "bubble", "lightning"]
+          },
+          "name": { "type": "string", "minLength": 1, "maxLength": 20 },
+          "icon": { "type": "string", "minLength": 1, "maxLength": 28 },
+          "spell": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "speak": { "type": "string", "minLength": 1, "maxLength": 140 }
+        }
+      }
+    },
+    "quests": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "prompt", "speak", "solution_label", "reward_badge"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 28 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 36 },
+          "prompt": { "type": "string", "minLength": 1, "maxLength": 140 },
+          "speak": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "recommended_part": { "type": "string", "maxLength": 28 },
+          "recommended_effect": {
+            "type": "string",
+            "enum": ["rainbow", "shield", "sparkle", "rocket", "bubble", "lightning"]
+          },
+          "solution_label": { "type": "string", "minLength": 1, "maxLength": 28 },
+          "reward_badge": { "type": "string", "minLength": 1, "maxLength": 28 },
+          "celebrate_speak": { "type": "string", "maxLength": 180 }
+        }
+      }
+    },
+    "badge_title": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "complete_say": { "type": "string", "maxLength": 180 },
+    "idle_sec": { "type": "integer", "minimum": 1, "maximum": 600 },
+    "voice": { "type": "boolean" }
+  }
+}

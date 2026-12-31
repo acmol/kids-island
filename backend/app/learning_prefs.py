@@ -48,6 +48,7 @@ TEMPLATE_CATEGORY_FALLBACK: dict[str, str] = {
     "classify_lab": "ai_literacy",
     "ai_theater": "ai_literacy",
     "ai_roleplay_world": "ai_literacy",
+    "ai_magic_studio": "ai_literacy",
     "science_lab": "science",
     "english_phonics_lab": "english",
     "english_reader": "english",

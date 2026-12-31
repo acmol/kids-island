@@ -338,6 +338,37 @@ async def play_ai_roleplay_world(page: Page, fr: Frame, entry: LevelEntry) -> No
     await fr.locator('[data-testid="roleplay-complete"]').wait_for(state="visible", timeout=8000)
 
 
+async def play_ai_magic_studio(page: Page, fr: Frame, entry: LevelEntry) -> None:
+    """零作弊纯点击通关《魔法神笔造物主》(ai_magic_studio)：点选 2 个部件解锁冒险，再逐个点击闯关按钮并领星。"""
+    await fr.locator('[data-testid="ai-magic-studio"]').wait_for(state="visible", timeout=8000)
+    fin = fr.locator('[data-testid="ms-finish"]').first
+
+    # 1) 造物阶段：点击 2 个魔法部件解锁即兴冒险挑战
+    parts = entry.args.get("parts") or []
+    for pt in parts[:2]:
+        if await fin.is_enabled():
+            break
+        await click_tid(fr, f"ms-part-{pt['id']}")
+        await wait_animation_frames(page, 3)
+
+    # 2) 切换到冒险挑战面板并依次点击闯关按钮完成 2 项冒险挑战
+    await click_tid(fr, "ms-tab-quest")
+    await wait_animation_frames(page, 2)
+    quests = entry.args.get("quests") or []
+    for idx in range(len(quests)):
+        if await fin.is_enabled():
+            break
+        solve_btn = fr.locator(f'[data-testid="ms-quest-solve-{idx}"]').first
+        if await solve_btn.is_enabled():
+            await click_loc(solve_btn)
+            await wait_animation_frames(page, 3)
+
+    # 3) 点击领取造物大师星星并等待结算卡片出现
+    await wait_for_condition(lambda: fin.is_enabled(), timeout_sec=8.0, desc="ms-finish enabled")
+    await click_loc(fin)
+    await fr.locator('[data-testid="magic-studio-complete"]').wait_for(state="visible", timeout=8000)
+
+
 async def play_classify_lab(page: Page, fr: Frame, entry: LevelEntry) -> None:
     await fr.locator('[data-testid="classify-lab"]').wait_for(state="visible", timeout=8000)
     # 阶段 1：教一教
@@ -993,6 +1024,7 @@ PLAY_HANDLERS: dict[str, Callable[[Page, Frame, LevelEntry], Awaitable[None]]] =
     "stage_count": play_stage_count,
     "ai_theater": play_ai_theater,
     "ai_roleplay_world": play_ai_roleplay_world,
+    "ai_magic_studio": play_ai_magic_studio,
     "classify_lab": play_classify_lab,
     "pattern_strip": play_pattern_strip,
     "count_bond": play_count_bond,

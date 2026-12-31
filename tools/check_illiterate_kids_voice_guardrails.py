@@ -46,6 +46,7 @@ EARLY_TEMPLATES = (
     "reading_detective",
     "idiom_vocab_arena",
     "ai_roleplay_world",
+    "ai_magic_studio",
 )
 
 OPTION_SPEAK_REQUIRED_TEMPLATES = (
@@ -65,6 +66,7 @@ OPTION_SPEAK_REQUIRED_TEMPLATES = (
     "math_lab_g35",
     "reading_detective",
     "idiom_vocab_arena",
+    "ai_magic_studio",
 )
 
 NO_SILENT_GUIDANCE_TEMPLATES = (

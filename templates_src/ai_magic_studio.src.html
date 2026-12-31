@@ -1,0 +1,1586 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>魔法神笔造物主（ai_magic_studio）</title>
+<!--@kit-css-->
+<style>
+  .ms-shell{width:100%;max-width:1000px;height:100%;min-height:0;display:flex;flex-direction:column;gap:clamp(4px,0.8vh,8px);position:relative;overflow:hidden}
+  .ms-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:rgba(255,255,255,.9);border-radius:18px;padding:4px 9px;box-shadow:0 3px 0 rgba(0,0,0,.09)}
+  body[data-theme="night"] .ms-bar{background:rgba(28,24,70,.88);color:#fff8e7}
+  .ms-quest-banner{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:14px;min-height:44px;padding:4px 10px;cursor:pointer;font-family:inherit;font-size:clamp(12px,1.65vh,14px);font-weight:800;text-align:left;background:linear-gradient(180deg,#fff7df,#ffe6ad);color:#6a3c0e;box-shadow:0 3px 0 #d9a441;flex:1 1 180px;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+  .ms-quest-banner:active{transform:translateY(2px);box-shadow:0 1px 0 #d9a441}
+  .ms-step-dots{display:inline-flex;gap:4px;align-items:center;flex:0 0 auto}
+  .ms-step-dots i{width:11px;height:11px;border-radius:50%;background:rgba(162,104,52,.28);display:inline-block;transition:transform .25s,background .25s}
+  .ms-step-dots i.done{background:#46b862;box-shadow:0 0 0 2px rgba(70,184,98,.28)}
+  .ms-step-dots i.cur{background:#ff8c2e;transform:scale(1.18)}
+  .ms-bar-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;flex:0 0 auto}
+  .ms-tbtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;border-radius:14px;min-height:44px;min-width:44px;padding:5px 10px;cursor:pointer;font-family:inherit;font-size:clamp(12px,1.6vh,13.5px);font-weight:800;color:#fff;background:linear-gradient(180deg,#64c7f5,#3da2dc);box-shadow:0 4px 0 #2678ab;transition:transform .08s,box-shadow .08s;white-space:nowrap}
+  .ms-tbtn:active{transform:translateY(2px);box-shadow:0 2px 0 #2678ab}
+  .ms-tbtn.warm{background:linear-gradient(180deg,#ffb85c,#f28729);box-shadow:0 4px 0 #c26114}
+  .ms-tbtn.warm:active{box-shadow:0 2px 0 #c26114}
+  .ms-tbtn.brush{background:linear-gradient(180deg,#b794ff,#8957f3);box-shadow:0 4px 0 #5f34bc}
+  .ms-tbtn.brush.on{background:linear-gradient(180deg,#ff7eb3,#e54684);box-shadow:0 4px 0 #b0285d}
+  .ms-tbtn.soft{background:linear-gradient(180deg,#ffffff,#f2ebff);color:#5a349c;box-shadow:0 4px 0 #c6b0f0}
+  .ms-tbtn svg{width:17px;height:17px;flex:0 0 auto}
+
+  .ms-body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:clamp(6px,1.1vw,11px);overflow-y:auto;-webkit-overflow-scrolling:touch;align-content:stretch}
+
+  /* 左侧：奇幻魔法造物舞台 */
+  .ms-stage-card{position:relative;display:flex;flex-direction:column;border-radius:22px;border:3px solid rgba(255,255,255,.92);overflow:hidden;box-shadow:0 6px 0 var(--shadow),0 10px 20px rgba(45,28,70,.12);min-height:200px;background:radial-gradient(circle at 72% 20%,#4d58c8 0%,#23296e 60%,#15194a 100%)}
+  .ms-stage-card[data-scene="ocean"]{background:linear-gradient(180deg,#3bc5f3 0%,#1488c6 55%,#0b5086 100%)}
+  .ms-stage-card[data-scene="forest"]{background:linear-gradient(180deg,#8be0ff 0%,#c7f5c4 56%,#56a85c 56%,#377c43 100%)}
+  .ms-stage-card[data-scene="future"]{background:linear-gradient(180deg,#bfe8ff 0%,#e9ddff 55%,#a7d8f7 100%)}
+
+  .ms-stage-hud{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px 2px;z-index:6;flex-wrap:wrap}
+  .ms-scene-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.92);color:#4f2e84;border-radius:999px;padding:4px 10px;font-size:clamp(11.5px,1.5vh,13px);font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.1)}
+  .ms-vc-slot{display:inline-flex;align-items:center;flex:0 0 auto}
+
+  .ms-canvas-wrap{position:relative;flex:1 1 auto;min-height:132px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .ms-stage-svg{width:100%;height:100%;max-height:255px;display:block;user-select:none}
+  .ms-doodle-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:5;touch-action:none;pointer-events:none;cursor:crosshair}
+  .ms-doodle-canvas.active{pointer-events:auto}
+
+  .ms-doodle-bar{flex:0 0 auto;display:none;align-items:center;justify-content:space-between;gap:6px;padding:4px 8px;background:rgba(255,255,255,.92);border-top:2px solid rgba(150,120,220,.2);z-index:7;flex-wrap:wrap}
+  .ms-doodle-bar.open{display:flex}
+  .ms-brush-colors{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .ms-color-dot{width:32px;height:32px;min-width:32px;min-height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.2);cursor:pointer;padding:0;transition:transform .1s}
+  .ms-color-dot.on{transform:scale(1.16);box-shadow:0 0 0 3px #7b4dff}
+  .ms-doodle-clear{border:0;border-radius:10px;min-height:34px;padding:4px 10px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;background:#ffe4ec;color:#b82854;box-shadow:0 2px 0 #e5a5ba}
+
+  /* 魔法咒语槽 */
+  .ms-spells-bar{flex:0 0 auto;display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:5px 8px 7px;background:rgba(20,16,52,.42);min-height:38px;z-index:6}
+  .ms-stage-card[data-scene="forest"] .ms-spells-bar,
+  .ms-stage-card[data-scene="future"] .ms-spells-bar{background:rgba(255,255,255,.78)}
+  .ms-spell-chip{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:999px;min-height:32px;padding:3px 9px;cursor:pointer;font-family:inherit;font-size:clamp(11px,1.5vh,12.5px);font-weight:800;color:#4e247d;background:linear-gradient(180deg,#fffef2,#ffe9a8);box-shadow:0 2px 0 #d5a23a;animation:msPop .36s ease}
+  .ms-spell-chip:active{transform:translateY(1px)}
+  .ms-spell-empty{font-size:12px;font-weight:700;color:#fff8e6;opacity:.92}
+  .ms-stage-card[data-scene="forest"] .ms-spell-empty,
+  .ms-stage-card[data-scene="future"] .ms-spell-empty{color:#4d3572}
+
+  /* 右侧：魔法造物工坊控制面板 */
+  .ms-desk{display:flex;flex-direction:column;gap:7px;background:rgba(255,255,255,.9);border-radius:22px;border:3px solid rgba(255,255,255,.96);padding:8px 9px;box-shadow:0 6px 0 var(--shadow);min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  body[data-theme="night"] .ms-desk{background:rgba(34,29,82,.9);color:#fff8e7;border-color:rgba(255,232,163,.45)}
+
+  .ms-active-quest{display:flex;align-items:center;justify-content:space-between;gap:7px;background:linear-gradient(180deg,#fff5db,#ffe3a8);border:2px solid #f4be55;border-radius:15px;padding:6px 9px;color:#5a320b}
+  .ms-active-quest.all-done{background:linear-gradient(180deg,#e7fdec,#c7f5d2);border-color:#53bf68;color:#1e5d2c}
+  .ms-aq-txt{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:2px}
+  .ms-aq-title{font-size:clamp(12px,1.65vh,14px);font-weight:900;line-height:1.2}
+  .ms-aq-desc{font-size:clamp(11px,1.5vh,12.8px);font-weight:700;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+
+  .ms-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;flex:0 0 auto}
+  .ms-tab-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:2px solid #d7c7fb;border-radius:14px;min-height:44px;padding:4px 6px;cursor:pointer;font-family:inherit;font-size:clamp(12px,1.6vh,13.5px);font-weight:800;background:#fff;color:#58369c;box-shadow:0 3px 0 #c1abf4;transition:transform .08s,background .15s}
+  .ms-tab-btn:active{transform:translateY(2px)}
+  .ms-tab-btn.on{background:linear-gradient(180deg,#926ef7,#7247e3);border-color:#6338d4;color:#fff;box-shadow:0 3px 0 #4d28b0}
+
+  .ms-panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:7px}
+  .ms-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .ms-card-btn{position:relative;display:flex;align-items:center;gap:7px;border:2px solid #ebd2ff;border-radius:15px;min-height:52px;padding:6px 34px 6px 8px;cursor:pointer;font-family:inherit;text-align:left;background:linear-gradient(180deg,#ffffff,#f7f1ff);color:#40256f;box-shadow:0 4px 0 #cfb3f7;transition:transform .08s,border-color .15s}
+  .ms-card-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #cfb3f7}
+  .ms-card-btn.on{border-color:#4cb963;background:linear-gradient(180deg,#f0fff3,#d6f9dc);color:#1f5e2e;box-shadow:0 4px 0 #449e57}
+  .ms-card-ico{width:32px;height:32px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center}
+  .ms-card-ico svg{width:32px;height:32px;display:block}
+  .ms-card-txt{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:1px}
+  .ms-card-name{font-size:clamp(12px,1.7vh,14px);font-weight:800;line-height:1.18;white-space:normal;overflow-wrap:anywhere}
+  .ms-card-sub{font-size:clamp(10.5px,1.4vh,12px);font-weight:700;opacity:.78;line-height:1.16;white-space:normal;overflow-wrap:anywhere}
+
+  .ms-palette-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .ms-swatch{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.18);flex:0 0 auto}
+
+  .ms-quest-list{display:flex;flex-direction:column;gap:6px}
+  .ms-q-card{position:relative;border:2px solid #f4c668;border-radius:16px;padding:7px 36px 7px 10px;background:linear-gradient(180deg,#fffdf5,#fff3d2);color:#5a3410;display:flex;flex-direction:column;gap:5px;box-shadow:0 3px 0 #e0ab43}
+  .ms-q-card.done{border-color:#5ac570;background:linear-gradient(180deg,#f2fff5,#d8f9df);color:#1f5f2e;box-shadow:0 3px 0 #47a359}
+  .ms-q-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:clamp(12px,1.65vh,14px);font-weight:900}
+  .ms-q-prompt{font-size:clamp(11.5px,1.55vh,13px);font-weight:700;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+  .ms-q-solve-btn{align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;border-radius:12px;min-height:44px;padding:5px 12px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:800;color:#fff;background:linear-gradient(180deg,#ff9d42,#eb6f1c);box-shadow:0 3px 0 #b8500c}
+  .ms-q-solve-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #b8500c}
+  .ms-q-solve-btn:disabled{background:#7fd18f;box-shadow:0 2px 0 #53a864;cursor:default}
+
+  /* 底部操作栏 */
+  .ms-foot{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .ms-ai-bubble{flex:1 1 240px;min-width:0;min-height:44px;border:2px solid #d5c1fa;border-radius:15px;padding:5px 11px;cursor:pointer;text-align:left;font-family:inherit;font-size:clamp(12px,1.65vh,14px);font-weight:800;background:rgba(255,255,255,.95);color:#462b77;box-shadow:0 3px 0 rgba(120,85,190,.2);white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+  .ms-ai-bubble:active{transform:translateY(1px)}
+  .ms-foot-btns{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+  .ms-spark-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;border-radius:15px;min-height:44px;padding:5px 12px;cursor:pointer;font-family:inherit;font-size:clamp(12px,1.65vh,14px);font-weight:800;color:#fff;background:linear-gradient(180deg,#ff7eb6,#e84c8a);box-shadow:0 4px 0 #b62b63;white-space:nowrap}
+  .ms-spark-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #b62b63}
+  .ms-fin-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;border-radius:15px;min-height:44px;padding:5px 14px;cursor:pointer;font-family:inherit;font-size:clamp(12.5px,1.7vh,14.5px);font-weight:800;color:#fff;background:linear-gradient(180deg,#7ee085,#4bb857);box-shadow:0 4px 0 #32883d;white-space:nowrap}
+  .ms-fin-btn:disabled{opacity:.48;cursor:not-allowed}
+  .ms-fin-btn:not(:disabled){animation:msGlowBtn 1.2s ease-in-out infinite}
+  @keyframes msGlowBtn{0%,100%{box-shadow:0 4px 0 #32883d,0 0 0 0 rgba(75,184,87,.45)}50%{box-shadow:0 4px 0 #32883d,0 0 0 8px rgba(75,184,87,0)}}
+  @keyframes msPop{0%{transform:scale(.82)}60%{transform:scale(1.07)}100%{transform:scale(1)}}
+  @keyframes msFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  @keyframes msPulse{0%,100%{opacity:.78;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
+  .ms-creature-anim{transform-box:fill-box;transform-origin:center;animation:msFloat 2.8s ease-in-out infinite}
+  .ms-creature-anim.boing{animation:msPop .45s ease}
+  .ms-aura-anim{transform-box:fill-box;transform-origin:center;animation:msPulse 1.8s ease-in-out infinite}
+
+  /* 通关徽章浮层 */
+  .ms-done{position:absolute;inset:8px;z-index:28;background:rgba(255,253,246,.97);border:4px solid #ffd166;border-radius:22px;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;box-shadow:0 12px 32px rgba(75,45,20,.24);overflow-y:auto}
+  .ms-done h2{margin:0;font-size:clamp(19px,3vh,26px);color:#d96c1f}
+  .ms-done p{margin:0;max-width:540px;font-size:clamp(13px,1.9vh,16px);color:#50341a;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+  .ms-done-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:linear-gradient(180deg,#fff3b0,#ffd166);color:#6e3f08;font-size:15px;font-weight:900;box-shadow:0 3px 0 #d4961a}
+
+  @media (max-width:719px){
+    .ms-body{grid-template-columns:1fr;gap:6px;align-content:start}
+    .ms-stage-card{min-height:168px;flex:0 0 auto}
+    .ms-canvas-wrap{min-height:112px}
+    .ms-stage-svg{max-height:132px}
+    .ms-desk{overflow-y:visible;flex:0 0 auto;padding:7px 8px}
+    .ms-foot{gap:5px}
+    .ms-ai-bubble{flex:1 1 100%;min-height:44px;padding:5px 9px}
+    .ms-foot-btns{width:100%;justify-content:space-between}
+    .ms-spark-btn,.ms-fin-btn{flex:1 1 auto;min-height:44px;padding:5px 8px}
+  }
+  @media (max-width:380px){
+    .ms-bar{padding:3px 6px;gap:4px}
+    .ms-quest-banner{flex:1 1 100%;padding:4px 8px;font-size:12px}
+    .ms-tbtn{padding:4px 7px;font-size:11.5px}
+    .ms-stage-hud{padding:4px 6px 2px}
+    .ms-card-btn{padding:5px 30px 5px 6px;min-height:48px}
+    .ms-card-ico{width:26px;height:26px}
+    .ms-card-ico svg{width:26px;height:26px}
+    .ms-tab-btn{font-size:11.5px;padding:4px}
+  }
+  @media (max-height:450px){
+    .ms-shell{gap:3px}
+    .ms-bar{padding:2px 6px;gap:4px}
+    .ms-quest-banner{min-height:44px;padding:3px 8px;font-size:11.5px}
+    .ms-tbtn{min-height:44px;padding:3px 7px;font-size:11.5px}
+    .ms-body{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);overflow:hidden;gap:5px}
+    .ms-stage-card{min-height:0}
+    .ms-stage-hud{padding:3px 6px 1px}
+    .ms-canvas-wrap{min-height:70px}
+    .ms-stage-svg{max-height:none;height:100%}
+    .ms-spells-bar{padding:3px 6px;min-height:28px}
+    .ms-spell-chip{min-height:26px;font-size:11px;padding:2px 7px}
+    .ms-desk{min-height:0;overflow-y:auto;padding:5px 7px;gap:5px}
+    .ms-tab-btn{min-height:44px;font-size:11.5px}
+    .ms-card-btn{min-height:44px;padding:4px 30px 4px 6px}
+    .ms-ai-bubble{min-height:44px;padding:4px 8px;font-size:11.5px}
+    .ms-spark-btn,.ms-fin-btn{min-height:44px;padding:4px 9px;font-size:12px}
+  }
+</style>
+</head>
+<body data-theme="night">
+<div class="app" id="app" data-testid="ai-magic-studio">
+  <div class="main" id="main" data-testid="stage-main"></div>
+</div>
+<!--@kit-js-->
+<script>
+(function () {
+  "use strict";
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var main = null;
+  var run = null;
+  var cfg = null;
+  var argsRaw = null;
+  var finished = false;
+  var _contextWrapped = false;
+  var st = null;
+  var doodleCtx = null;
+  var drawing = false;
+  var lastPt = null;
+  var brushColor = "#ffde59";
+
+  // 严格白名单动态 SVG 防 XSS 净化器（零 innerHTML 执行路径）
+  var SAFE_SVG_TAGS = {
+    svg: "svg", g: "g", path: "path", circle: "circle", ellipse: "ellipse",
+    rect: "rect", polygon: "polygon", polyline: "polyline", line: "line",
+    defs: "defs", lineargradient: "linearGradient", radialgradient: "radialGradient",
+    stop: "stop", text: "text"
+  };
+  var FORBIDDEN_SVG_TAGS = {
+    script: 1, foreignobject: 1, iframe: 1, object: 1, embed: 1,
+    use: 1, image: 1, style: 1, animate: 1, animatetransform: 1,
+    animatemotion: 1, set: 1, a: 1, handler: 1, link: 1, meta: 1
+  };
+  var SAFE_SVG_ATTRS = {
+    viewbox: "viewBox", width: "width", height: "height",
+    x: "x", y: "y", x1: "x1", y1: "y1", x2: "x2", y2: "y2",
+    cx: "cx", cy: "cy", r: "r", rx: "rx", ry: "ry",
+    d: "d", points: "points",
+    fill: "fill", stroke: "stroke", "stroke-width": "stroke-width",
+    "stroke-linecap": "stroke-linecap", "stroke-linejoin": "stroke-linejoin",
+    "stroke-dasharray": "stroke-dasharray",
+    opacity: "opacity", "fill-opacity": "fill-opacity", "stroke-opacity": "stroke-opacity",
+    transform: "transform", id: "id",
+    offset: "offset", "stop-color": "stop-color", "stop-opacity": "stop-opacity",
+    gradientunits: "gradientUnits",
+    "font-size": "font-size", "font-weight": "font-weight",
+    "text-anchor": "text-anchor", "dominant-baseline": "dominant-baseline"
+  };
+  var DANGEROUS_VAL_RE = /(?:javascript|vbscript|data)\s*:|expression\s*\(|@import|url\s*\(\s*['"]?\s*(?!#ms-u-)[a-zA-Z0-9:/.-]|<\/?script/i;
+  var SAFE_TRANSFORM_RE = /^(?:\s*(?:translate|scale|rotate|skewX|skewY|matrix)\s*\([0-9eE.,+\-\s]+\)\s*)+$/;
+  var SAFE_ID_RE = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
+
+  function sanitizeAttrValue(attrName, rawVal) {
+    var val = String(rawVal == null ? "" : rawVal).trim();
+    if (!val || val.length > 600) return null;
+    if (attrName === "id") {
+      return SAFE_ID_RE.test(val) ? ("ms-u-" + val) : null;
+    }
+    if (attrName === "fill" || attrName === "stroke") {
+      var mUrl = val.match(/^url\(#([A-Za-z][A-Za-z0-9_-]{0,31})\)$/);
+      if (mUrl) return "url(#ms-u-" + mUrl[1] + ")";
+    }
+    if (DANGEROUS_VAL_RE.test(val)) return null;
+    if (attrName === "transform" && !SAFE_TRANSFORM_RE.test(val)) return null;
+    if (attrName === "d" && !/^[0-9eE.,+\-\sMmLlHhVvCcSsQqTtAaZz]+$/.test(val)) return null;
+    if (attrName === "points" && !/^[0-9eE.,+\-\s]+$/.test(val)) return null;
+    return val;
+  }
+
+  function sanitizeCustomSvg(rawInput) {
+    var text = String(rawInput == null ? "" : rawInput).trim();
+    var stats = { acceptedNodes: 0, strippedTags: [], strippedAttrs: [], rejected: false };
+    if (!text) return { fragment: document.createDocumentFragment(), stats: stats };
+    // 预剥离 script / foreignObject 避免 XML 解析异常中断合法部分
+    var preCleaned = text
+      .replace(/<\s*script\b[\s\S]*?<\s*\/\s*script\s*>/gi, function () { stats.strippedTags.push("script"); return ""; })
+      .replace(/<\s*foreignObject\b[\s\S]*?<\s*\/\s*foreignObject\s*>/gi, function () { stats.strippedTags.push("foreignobject"); return ""; })
+      .replace(/<\s*style\b[\s\S]*?<\s*\/\s*style\s*>/gi, function () { stats.strippedTags.push("style"); return ""; });
+
+    var wrapped = /<\s*svg\b/i.test(preCleaned)
+      ? preCleaned
+      : ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 280">' + preCleaned + "</svg>");
+
+    var doc = null;
+    try {
+      var parser = new DOMParser();
+      doc = parser.parseFromString(wrapped, "image/svg+xml");
+      if (!doc || doc.querySelector("parsererror")) {
+        // 兼容宽松 HTML 片段（同样离线解析不执行脚本，仅经白名单重建）
+        doc = parser.parseFromString("<div>" + preCleaned + "</div>", "text/html");
+      }
+    } catch (e) {
+      stats.rejected = true;
+      return { fragment: document.createDocumentFragment(), stats: stats };
+    }
+
+    var maxNodes = 60;
+    var maxDepth = 8;
+    var outFrag = document.createDocumentFragment();
+
+    function walk(node, parentOut, depth) {
+      if (!node || depth > maxDepth || stats.acceptedNodes >= maxNodes) return;
+      if (node.nodeType === 3) {
+        if (parentOut && parentOut.tagName && parentOut.tagName.toLowerCase() === "text") {
+          var cleanTxt = String(node.nodeValue || "").slice(0, 48);
+          if (cleanTxt) parentOut.appendChild(document.createTextNode(cleanTxt));
+        }
+        return;
+      }
+      if (node.nodeType !== 1) return;
+      var rawTag = String(node.tagName || "").toLowerCase().replace(/^svg:/, "");
+      if (rawTag === "div" || rawTag === "body" || rawTag === "html") {
+        Array.prototype.forEach.call(node.childNodes || [], function (ch) { walk(ch, parentOut, depth); });
+        return;
+      }
+      if (FORBIDDEN_SVG_TAGS[rawTag] || !SAFE_SVG_TAGS[rawTag]) {
+        stats.strippedTags.push(rawTag);
+        return;
+      }
+      var safeTag = SAFE_SVG_TAGS[rawTag];
+      if (safeTag === "svg" && depth === 0) {
+        Array.prototype.forEach.call(node.childNodes || [], function (ch) { walk(ch, parentOut, depth + 1); });
+        return;
+      }
+      var el = document.createElementNS(SVG_NS, safeTag);
+      stats.acceptedNodes += 1;
+      Array.prototype.forEach.call(node.attributes || [], function (at) {
+        var an = String(at.name || "").toLowerCase();
+        if (an.indexOf("on") === 0 || an === "href" || an === "xlink:href" || an === "src" || an === "style") {
+          stats.strippedAttrs.push(an);
+          return;
+        }
+        var mapped = SAFE_SVG_ATTRS[an];
+        if (!mapped) {
+          stats.strippedAttrs.push(an);
+          return;
+        }
+        var safeVal = sanitizeAttrValue(an, at.value);
+        if (safeVal !== null) {
+          el.setAttribute(mapped, safeVal);
+        } else {
+          stats.strippedAttrs.push(an);
+        }
+      });
+      parentOut.appendChild(el);
+      Array.prototype.forEach.call(node.childNodes || [], function (ch) { walk(ch, el, depth + 1); });
+    }
+
+    var rootEl = doc.documentElement || doc.body;
+    if (rootEl) walk(rootEl, outFrag, 0);
+    return { fragment: outFrag, stats: stats };
+  }
+
+  function svgEl(tag, attrs, children) {
+    var el = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (attrs[k] !== undefined && attrs[k] !== null) el.setAttribute(k, String(attrs[k]));
+      });
+    }
+    if (children) {
+      children.forEach(function (c) {
+        if (!c) return;
+        if (typeof c === "string") el.appendChild(document.createTextNode(c));
+        else el.appendChild(c);
+      });
+    }
+    return el;
+  }
+
+  function makeIconSvg(kind) {
+    var wrap = svgEl("svg", { viewBox: "0 0 36 36", "aria-hidden": "true" });
+    if (kind === "helmet") {
+      wrap.appendChild(svgEl("circle", { cx: 18, cy: 18, r: 13, fill: "#e0f2fe", stroke: "#38bdf8", "stroke-width": 2.6 }));
+      wrap.appendChild(svgEl("ellipse", { cx: 18, cy: 18, rx: 9, ry: 7, fill: "#38bdf8", opacity: ".55" }));
+      wrap.appendChild(svgEl("circle", { cx: 14, cy: 14, r: 2.3, fill: "#fff" }));
+    } else if (kind === "jetpack" || kind === "rocket") {
+      wrap.appendChild(svgEl("rect", { x: 10, y: 7, width: 7, height: 15, rx: 3.5, fill: "#fb7185", stroke: "#be123c", "stroke-width": 1.6 }));
+      wrap.appendChild(svgEl("rect", { x: 19, y: 7, width: 7, height: 15, rx: 3.5, fill: "#38bdf8", stroke: "#0369a1", "stroke-width": 1.6 }));
+      wrap.appendChild(svgEl("path", { d: "M12 22 L13.5 31 L16 22 Z M20 22 L22.5 31 L25 22 Z", fill: "#facc15" }));
+    } else if (kind === "wings") {
+      wrap.appendChild(svgEl("path", { d: "M18 20 C11 10 4 10 4 18 C4 24 11 26 18 22 C25 26 32 24 32 18 C32 10 25 10 18 20 Z", fill: "#fde047", stroke: "#eab308", "stroke-width": 2 }));
+    } else if (kind === "shield") {
+      wrap.appendChild(svgEl("path", { d: "M18 5 L30 10 V19 C30 26 24 30 18 33 C12 30 6 26 6 19 V10 Z", fill: "#67e8f9", stroke: "#0284c7", "stroke-width": 2.2 }));
+      wrap.appendChild(svgEl("path", { d: "M14 18 L17 21 L23 14", fill: "none", stroke: "#fff", "stroke-width": 2.6, "stroke-linecap": "round" }));
+    } else if (kind === "lamp") {
+      wrap.appendChild(svgEl("circle", { cx: 18, cy: 16, r: 9, fill: "#fde047", stroke: "#f59e0b", "stroke-width": 2.2 }));
+      wrap.appendChild(svgEl("rect", { x: 14, y: 25, width: 8, height: 5, rx: 2, fill: "#64748b" }));
+    } else if (kind === "propeller") {
+      wrap.appendChild(svgEl("ellipse", { cx: 18, cy: 9, rx: 4, ry: 7, fill: "#38bdf8" }));
+      wrap.appendChild(svgEl("ellipse", { cx: 18, cy: 27, rx: 4, ry: 7, fill: "#38bdf8" }));
+      wrap.appendChild(svgEl("ellipse", { cx: 9, cy: 18, rx: 7, ry: 4, fill: "#fb7185" }));
+      wrap.appendChild(svgEl("ellipse", { cx: 27, cy: 18, rx: 7, ry: 4, fill: "#fb7185" }));
+      wrap.appendChild(svgEl("circle", { cx: 18, cy: 18, r: 4, fill: "#facc15" }));
+    } else if (kind === "arm") {
+      wrap.appendChild(svgEl("path", { d: "M7 24 Q14 10 23 14", fill: "none", stroke: "#a855f7", "stroke-width": 5, "stroke-linecap": "round" }));
+      wrap.appendChild(svgEl("path", { d: "M22 10 L29 12 M22 18 L29 16", fill: "none", stroke: "#ec4899", "stroke-width": 3, "stroke-linecap": "round" }));
+    } else if (kind === "telescope") {
+      wrap.appendChild(svgEl("path", { d: "M7 23 L27 11 L30 16 L10 28 Z", fill: "#a78bfa", stroke: "#6d28d9", "stroke-width": 2 }));
+      wrap.appendChild(svgEl("circle", { cx: 28, cy: 13.5, r: 3.5, fill: "#fde047" }));
+    } else if (kind === "crown") {
+      wrap.appendChild(svgEl("path", { d: "M6 26 L9 12 L18 19 L27 12 L30 26 Z", fill: "#facc15", stroke: "#d97706", "stroke-width": 2 }));
+      wrap.appendChild(svgEl("circle", { cx: 18, cy: 11, r: 2.5, fill: "#fb7185" }));
+    } else if (kind === "rainbow") {
+      wrap.appendChild(svgEl("path", { d: "M5 26 A13 13 0 0 1 31 26", fill: "none", stroke: "#fb7185", "stroke-width": 3.5 }));
+      wrap.appendChild(svgEl("path", { d: "M9 26 A9 9 0 0 1 27 26", fill: "none", stroke: "#facc15", "stroke-width": 3.5 }));
+      wrap.appendChild(svgEl("path", { d: "M13 26 A5 5 0 0 1 23 26", fill: "none", stroke: "#38bdf8", "stroke-width": 3.5 }));
+    } else if (kind === "bubble") {
+      wrap.appendChild(svgEl("circle", { cx: 14, cy: 20, r: 8, fill: "#bae6fd", stroke: "#0284c7", "stroke-width": 2, opacity: ".85" }));
+      wrap.appendChild(svgEl("circle", { cx: 25, cy: 13, r: 5.5, fill: "#e0f2fe", stroke: "#38bdf8", "stroke-width": 2 }));
+      wrap.appendChild(svgEl("circle", { cx: 11, cy: 17, r: 2, fill: "#fff" }));
+    } else if (kind === "lightning") {
+      wrap.appendChild(svgEl("path", { d: "M20 4 L9 20 H18 L15 32 L28 15 H19 Z", fill: "#fde047", stroke: "#eab308", "stroke-width": 2 }));
+    } else {
+      wrap.appendChild(svgEl("path", { d: "M18 4 L21 14 L32 18 L21 22 L18 32 L15 22 L4 18 L15 14 Z", fill: "#fde047", stroke: "#f59e0b", "stroke-width": 1.8 }));
+    }
+    return wrap;
+  }
+
+  function makeToolSvg(kind) {
+    var s = svgEl("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+    if (kind === "speaker") {
+      s.appendChild(svgEl("path", { d: "M4 9v6h4l5 4V5L8 9H4z", fill: "currentColor" }));
+      s.appendChild(svgEl("path", { d: "M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round" }));
+    } else if (kind === "brush") {
+      s.appendChild(svgEl("path", { d: "M18 3l3 3-9.5 9.5L8 16l.5-3.5L18 3z", fill: "currentColor" }));
+      s.appendChild(svgEl("path", { d: "M7 16c-2 0-3 1.5-3 3.5 0 .8-.5 1.5-1 1.5 2 1 5 .5 6.5-1 .8-.8 1-2 .5-3", fill: "currentColor" }));
+    } else {
+      s.appendChild(svgEl("path", { d: "M12 4a8 8 0 1 0 7.4 11", fill: "none", stroke: "currentColor", "stroke-width": 2.3, "stroke-linecap": "round" }));
+      s.appendChild(svgEl("path", { d: "M19 4v5h-5", fill: "none", stroke: "currentColor", "stroke-width": 2.3, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+    }
+    return s;
+  }
+
+  function speakAuto(text) {
+    var t = Kit.cleanSpeechText(text);
+    if (t) Kit.speak(t, "zh-CN", { essentialPrompt: true });
+  }
+  function speakUser(text) {
+    var t = Kit.cleanSpeechText(text);
+    if (t) Kit.speak(t, "zh-CN", { userInitiated: true });
+  }
+
+  function findPalette(id) {
+    var p = cfg.palettes.find(function (x) { return x.id === id; });
+    return p || cfg.palettes[0];
+  }
+
+  function getActiveQuest() {
+    for (var i = 0; i < st.quests.length; i++) {
+      if (!st.quests[i].done) return st.quests[i];
+    }
+    return null;
+  }
+
+  function doneQuestCount() {
+    return st.quests.filter(function (q) { return q.done; }).length;
+  }
+
+  function creationScore() {
+    return st.parts.length + st.effects.length + (st.doodleStrokes > 0 ? 1 : 0) + (st.customSvgCount > 0 ? 1 : 0) + (st.paletteChanged ? 1 : 0);
+  }
+
+  function addSpell(text) {
+    var t = Kit.str(text, "", 20);
+    if (!t) return;
+    if (st.spells.indexOf(t) === -1) {
+      st.spells.push(t);
+      if (st.spells.length > 8) st.spells.shift();
+    }
+  }
+
+  function buildStudioContext() {
+    var aq = getActiveQuest();
+    return {
+      template: "ai_magic_studio",
+      studio_theme: cfg.studioTheme,
+      title: cfg.title,
+      phase: st.phase,
+      scene: st.scene,
+      creature: st.creature,
+      creature_name: st.creatureName,
+      palette: { id: st.paletteId, primary: st.primaryColor, accent: st.accentColor, glow: st.glowColor },
+      parts: st.parts.map(function (p) { return { id: p.id, name: p.name, slot: p.slot }; }),
+      effects: st.effects.slice(),
+      spells: st.spells.slice(),
+      doodle_strokes: st.doodleStrokes,
+      custom_svg_count: st.customSvgCount,
+      quests_done: doneQuestCount(),
+      quests_total: st.quests.length,
+      active_quest: aq ? { id: aq.id, title: aq.title, prompt: aq.prompt } : null,
+      quests: st.quests.map(function (q) { return { id: q.id, title: q.title, done: !!q.done, prompt: q.prompt }; }),
+      can_finish: doneQuestCount() >= st.quests.length,
+      supported_actions: [
+        "conjure_creature", "add_part", "set_style", "cast_effect",
+        "set_scene", "spawn_quest", "complete_quest", "render_custom_svg",
+        "ai_comment", "show_hint", "read_aloud", "reset"
+      ]
+    };
+  }
+
+  function installContextHook() {
+    if (_contextWrapped) return;
+    _contextWrapped = true;
+    var rawEmit = Kit.emit;
+    Kit.emit = function (name, data) {
+      if (name === "stage.actions_sync" && data && typeof data === "object" && cfg && st) {
+        data = Object.assign({}, data, {
+          context: Object.assign({}, data.context || {}, buildStudioContext())
+        });
+      } else if (name === "stage.interact_result" && data && typeof data === "object" && cfg && st) {
+        data = Object.assign({}, data, {
+          stage_context: Object.assign({}, data.stage_context || {}, buildStudioContext())
+        });
+      }
+      return rawEmit.call(Kit, name, data);
+    };
+  }
+
+  function syncState(actionName) {
+    if (!cfg || !st) return;
+    var ctx = buildStudioContext();
+    var aq = getActiveQuest();
+    var qLabel = st.phase === "create"
+      ? ("造物阶段：已添加 " + creationScore() + " 项魔法创意（满 2 项开启冒险）")
+      : (aq ? (aq.title + "：" + aq.prompt) : ("全部冒险完成！可领取「" + cfg.badgeTitle + "」"));
+    try {
+      window.parent.postMessage({
+        type: "kids-island:game_progress",
+        protocol: "kids-island-game",
+        version: 1,
+        data: {
+          game_name: cfg.title,
+          step: doneQuestCount(),
+          total_steps: st.quests.length,
+          correct_count: doneQuestCount()
+        }
+      }, "*");
+    } catch (e) {}
+    Kit.emit("stage.state", {
+      template: "ai_magic_studio",
+      studio_theme: cfg.studioTheme,
+      title: cfg.title,
+      action: actionName || "update",
+      prompt: qLabel,
+      question: qLabel,
+      progress: doneQuestCount() + "/" + st.quests.length,
+      phase: st.phase,
+      finished: !!finished,
+      stage_context: ctx
+    });
+    if (Kit.VoiceActions && typeof Kit.VoiceActions.syncNow === "function") {
+      Kit.VoiceActions.syncNow(true);
+    }
+  }
+
+  function setAiBubble(text, isUserTap, speakText) {
+    st.aiBubble = Kit.str(text, st.aiBubble, 150);
+    var b = Kit.$("ms-ai-bubble");
+    if (b) b.textContent = "波波魔法师：" + st.aiBubble;
+    Kit.say(st.aiBubble, { text: st.aiBubble, speak: false });
+    var toSay = speakText || st.aiBubble;
+    if (toSay) {
+      if (isUserTap) speakUser(toSay);
+      else speakAuto(toSay);
+    }
+  }
+
+  /* ---------- 绘本矢量魔法舞台渲染 ---------- */
+  function renderSceneLayer(g) {
+    g.textContent = "";
+    if (st.scene === "space") {
+      [[52, 42, 3], [118, 28, 2.5], [348, 34, 3.2], [405, 68, 2.6], [80, 108, 2], [392, 134, 2.4]].forEach(function (s) {
+        g.appendChild(svgEl("circle", { cx: s[0], cy: s[1], r: s[2], fill: "#fef08a", opacity: ".9" }));
+      });
+      g.appendChild(svgEl("circle", { cx: 382, cy: 56, r: 22, fill: "#fb923c", opacity: ".85" }));
+      g.appendChild(svgEl("ellipse", { cx: 382, cy: 56, rx: 36, ry: 8, fill: "none", stroke: "#fde047", "stroke-width": 3, transform: "rotate(-16 382 56)" }));
+      g.appendChild(svgEl("ellipse", { cx: 230, cy: 268, rx: 220, ry: 42, fill: "#312e81", opacity: ".85" }));
+    } else if (st.scene === "ocean") {
+      g.appendChild(svgEl("path", { d: "M0 232 Q115 212 230 232 T460 232 V280 H0 Z", fill: "#0c4a6e", opacity: ".85" }));
+      g.appendChild(svgEl("path", { d: "M42 252 Q36 212 56 196 Q68 214 62 252 Z", fill: "#fb7185", opacity: ".85" }));
+      g.appendChild(svgEl("path", { d: "M408 254 Q396 206 420 192 Q434 214 426 254 Z", fill: "#34d399", opacity: ".82" }));
+      [[72, 60, 8], [102, 86, 5], [374, 52, 9], [348, 84, 5.5]].forEach(function (b) {
+        g.appendChild(svgEl("circle", { cx: b[0], cy: b[1], r: b[2], fill: "#bae6fd", opacity: ".45", stroke: "#e0f2fe", "stroke-width": 1.5 }));
+      });
+    } else if (st.scene === "forest") {
+      g.appendChild(svgEl("circle", { cx: 388, cy: 54, r: 24, fill: "#fde047", opacity: ".92" }));
+      g.appendChild(svgEl("ellipse", { cx: 92, cy: 58, rx: 36, ry: 16, fill: "#ffffff", opacity: ".85" }));
+      g.appendChild(svgEl("ellipse", { cx: 230, cy: 256, rx: 240, ry: 44, fill: "#4ade80", opacity: ".9" }));
+      g.appendChild(svgEl("rect", { x: 204, y: 178, width: 52, height: 86, rx: 14, fill: "#92400e", opacity: ".85" }));
+    } else {
+      g.appendChild(svgEl("rect", { x: 34, y: 148, width: 44, height: 96, rx: 10, fill: "#a5b4fc", opacity: ".55" }));
+      g.appendChild(svgEl("rect", { x: 376, y: 132, width: 50, height: 112, rx: 10, fill: "#93c5fd", opacity: ".55" }));
+      g.appendChild(svgEl("ellipse", { cx: 230, cy: 252, rx: 165, ry: 24, fill: "#e0f2fe", stroke: "#38bdf8", "stroke-width": 3 }));
+    }
+  }
+
+  function renderAuraLayer(g) {
+    g.textContent = "";
+    if (st.effects.indexOf("rainbow") !== -1) {
+      g.appendChild(svgEl("path", { d: "M75 214 A155 155 0 0 1 385 214", fill: "none", stroke: "#fb7185", "stroke-width": 8, opacity: ".72", "stroke-linecap": "round" }));
+      g.appendChild(svgEl("path", { d: "M90 214 A140 140 0 0 1 370 214", fill: "none", stroke: "#facc15", "stroke-width": 8, opacity: ".72", "stroke-linecap": "round" }));
+      g.appendChild(svgEl("path", { d: "M105 214 A125 125 0 0 1 355 214", fill: "none", stroke: "#38bdf8", "stroke-width": 8, opacity: ".72", "stroke-linecap": "round" }));
+    }
+    if (st.effects.indexOf("shield") !== -1) {
+      g.appendChild(svgEl("ellipse", { cx: 230, cy: 152, rx: 112, ry: 92, fill: "#67e8f9", "fill-opacity": ".16", stroke: "#38bdf8", "stroke-width": 4, "stroke-dasharray": "10 6", class: "ms-aura-anim" }));
+    }
+    if (st.effects.indexOf("rocket") !== -1) {
+      g.appendChild(svgEl("path", { d: "M192 222 L210 266 L224 224 Z", fill: "#fb923c", opacity: ".9" }));
+      g.appendChild(svgEl("path", { d: "M236 224 L250 266 L268 222 Z", fill: "#facc15", opacity: ".9" }));
+    }
+    if (st.effects.indexOf("sparkle") !== -1) {
+      [[112, 86], [348, 92], [134, 212], [332, 206], [230, 44]].forEach(function (pt) {
+        g.appendChild(svgEl("path", {
+          d: "M" + pt[0] + " " + (pt[1] - 10) + " L" + (pt[0] + 3) + " " + (pt[1] - 3) + " L" + (pt[0] + 10) + " " + pt[1] + " L" + (pt[0] + 3) + " " + (pt[1] + 3) + " L" + pt[0] + " " + (pt[1] + 10) + " L" + (pt[0] - 3) + " " + (pt[1] + 3) + " L" + (pt[0] - 10) + " " + pt[1] + " L" + (pt[0] - 3) + " " + (pt[1] - 3) + " Z",
+          fill: st.glowColor || "#fde047",
+          class: "ms-aura-anim"
+        }));
+      });
+    }
+    if (st.effects.indexOf("bubble") !== -1) {
+      [[124, 118, 12], [344, 126, 14], [148, 198, 9], [318, 190, 10]].forEach(function (b) {
+        g.appendChild(svgEl("circle", { cx: b[0], cy: b[1], r: b[2], fill: "#bae6fd", "fill-opacity": ".42", stroke: "#ffffff", "stroke-width": 2 }));
+      });
+    }
+    if (st.effects.indexOf("lightning") !== -1) {
+      g.appendChild(svgEl("path", { d: "M128 76 L108 118 H126 L116 154 L148 108 H130 Z", fill: "#fde047", stroke: "#f59e0b", "stroke-width": 2 }));
+      g.appendChild(svgEl("path", { d: "M342 78 L322 118 H340 L330 154 L362 108 H344 Z", fill: "#a3e635", stroke: "#4d7c0f", "stroke-width": 2 }));
+    }
+  }
+
+  function renderCreatureBody(g) {
+    var p = st.primaryColor;
+    var a = st.accentColor;
+    var gl = st.glowColor;
+    var c = st.creature;
+    if (c === "sub") {
+      g.appendChild(svgEl("ellipse", { cx: 230, cy: 162, rx: 86, ry: 48, fill: p, stroke: "#fff", "stroke-width": 3.5 }));
+      g.appendChild(svgEl("rect", { x: 204, y: 98, width: 52, height: 34, rx: 14, fill: a, stroke: "#fff", "stroke-width": 3 }));
+      g.appendChild(svgEl("circle", { cx: 196, cy: 160, r: 16, fill: "#e0f2fe", stroke: "#fff", "stroke-width": 3 }));
+      g.appendChild(svgEl("circle", { cx: 242, cy: 160, r: 16, fill: "#e0f2fe", stroke: "#fff", "stroke-width": 3 }));
+      g.appendChild(svgEl("circle", { cx: 282, cy: 160, r: 10, fill: gl, stroke: "#fff", "stroke-width": 2.5 }));
+      g.appendChild(svgEl("path", { d: "M190 164 Q196 170 202 164", fill: "none", stroke: "#0369a1", "stroke-width": 2.5, "stroke-linecap": "round" }));
+    } else if (c === "treehouse") {
+      g.appendChild(svgEl("circle", { cx: 174, cy: 136, r: 44, fill: "#22c55e" }));
+      g.appendChild(svgEl("circle", { cx: 286, cy: 136, r: 44, fill: "#16a34a" }));
+      g.appendChild(svgEl("circle", { cx: 230, cy: 104, r: 52, fill: "#4ade80" }));
+      g.appendChild(svgEl("rect", { x: 178, y: 126, width: 104, height: 74, rx: 14, fill: p, stroke: "#fff", "stroke-width": 3.2 }));
+      g.appendChild(svgEl("path", { d: "M166 132 L230 82 L294 132 Z", fill: a, stroke: "#fff", "stroke-width": 3.2 }));
+      g.appendChild(svgEl("rect", { x: 214, y: 158, width: 32, height: 42, rx: 14, fill: "#fef3c7", stroke: "#92400e", "stroke-width": 2.5 }));
+      g.appendChild(svgEl("circle", { cx: 196, cy: 154, r: 11, fill: gl, stroke: "#fff", "stroke-width": 2.2 }));
+      g.appendChild(svgEl("circle", { cx: 264, cy: 154, r: 11, fill: gl, stroke: "#fff", "stroke-width": 2.2 }));
+    } else if (c === "robot") {
+      g.appendChild(svgEl("rect", { x: 184, y: 132, width: 92, height: 78, rx: 20, fill: p, stroke: "#fff", "stroke-width": 3.2 }));
+      g.appendChild(svgEl("rect", { x: 192, y: 78, width: 76, height: 52, rx: 16, fill: a, stroke: "#fff", "stroke-width": 3.2 }));
+      g.appendChild(svgEl("rect", { x: 204, y: 92, width: 52, height: 24, rx: 10, fill: "#0f172a" }));
+      g.appendChild(svgEl("circle", { cx: 218, cy: 104, r: 5.5, fill: gl }));
+      g.appendChild(svgEl("circle", { cx: 242, cy: 104, r: 5.5, fill: gl }));
+      g.appendChild(svgEl("rect", { x: 204, y: 152, width: 52, height: 26, rx: 9, fill: "#e0f2fe" }));
+      g.appendChild(svgEl("circle", { cx: 230, cy: 165, r: 8, fill: "#22c55e" }));
+      g.appendChild(svgEl("rect", { x: 200, y: 208, width: 20, height: 24, rx: 8, fill: a }));
+      g.appendChild(svgEl("rect", { x: 240, y: 208, width: 20, height: 24, rx: 8, fill: a }));
+    } else if (c === "unicorn" || c === "dragon") {
+      g.appendChild(svgEl("ellipse", { cx: 224, cy: 174, rx: 58, ry: 40, fill: p, stroke: "#fff", "stroke-width": 3.2 }));
+      g.appendChild(svgEl("circle", { cx: 274, cy: 118, r: 30, fill: p, stroke: "#fff", "stroke-width": 3.2 }));
+      g.appendChild(svgEl("path", { d: "M274 88 L286 58 L292 92 Z", fill: gl, stroke: "#fff", "stroke-width": 2 }));
+      g.appendChild(svgEl("circle", { cx: 282, cy: 114, r: 5.5, fill: "#1e1b4b" }));
+      g.appendChild(svgEl("circle", { cx: 284, cy: 112, r: 2, fill: "#fff" }));
+      g.appendChild(svgEl("path", { d: "M172 170 Q138 152 146 190", fill: "none", stroke: a, "stroke-width": 12, "stroke-linecap": "round" }));
+    } else {
+      // 默认机械小恐龙 dino
+      g.appendChild(svgEl("path", { d: "M172 182 Q128 192 122 162 Q144 166 172 158 Z", fill: a, stroke: "#fff", "stroke-width": 2.8 }));
+      g.appendChild(svgEl("ellipse", { cx: 222, cy: 176, rx: 56, ry: 42, fill: p, stroke: "#fff", "stroke-width": 3.2 }));
+      g.appendChild(svgEl("ellipse", { cx: 234, cy: 184, rx: 32, ry: 24, fill: gl, opacity: ".72" }));
+      g.appendChild(svgEl("rect", { x: 240, y: 92, width: 64, height: 48, rx: 20, fill: p, stroke: "#fff", "stroke-width": 3.2 }));
+      g.appendChild(svgEl("circle", { cx: 280, cy: 112, r: 6.5, fill: "#1e1b4b" }));
+      g.appendChild(svgEl("circle", { cx: 282, cy: 110, r: 2.3, fill: "#fff" }));
+      g.appendChild(svgEl("path", { d: "M272 127 Q284 134 294 126", fill: "none", stroke: "#fff", "stroke-width": 3, "stroke-linecap": "round" }));
+      g.appendChild(svgEl("rect", { x: 194, y: 208, width: 22, height: 26, rx: 9, fill: a }));
+      g.appendChild(svgEl("rect", { x: 234, y: 208, width: 22, height: 26, rx: 9, fill: a }));
+    }
+  }
+
+  function renderPartsLayer(g) {
+    g.textContent = "";
+    st.parts.forEach(function (part) {
+      var ic = part.icon || part.slot;
+      if (ic === "helmet" || part.slot === "head" && part.id.indexOf("helmet") !== -1) {
+        g.appendChild(svgEl("circle", { cx: 270, cy: 114, r: 40, fill: "#bae6fd", "fill-opacity": ".35", stroke: "#38bdf8", "stroke-width": 3.5 }));
+        g.appendChild(svgEl("path", { d: "M246 92 Q262 80 282 88", fill: "none", stroke: "#fff", "stroke-width": 3.5, "stroke-linecap": "round" }));
+      } else if (ic === "crown" || part.slot === "head") {
+        g.appendChild(svgEl("path", { d: "M242 94 L250 64 L268 80 L286 64 L294 94 Z", fill: "#facc15", stroke: "#d97706", "stroke-width": 2.5 }));
+        g.appendChild(svgEl("circle", { cx: 268, cy: 64, r: 4, fill: "#fb7185" }));
+      } else if (ic === "jetpack" || part.slot === "back" && ic !== "propeller") {
+        g.appendChild(svgEl("rect", { x: 150, y: 132, width: 24, height: 48, rx: 10, fill: "#fb7185", stroke: "#fff", "stroke-width": 2.5 }));
+        g.appendChild(svgEl("path", { d: "M154 180 L142 216 L162 192 L172 214 L172 180 Z", fill: "#fde047" }));
+      } else if (ic === "propeller") {
+        g.appendChild(svgEl("rect", { x: 128, y: 154, width: 20, height: 14, rx: 5, fill: "#facc15", stroke: "#fff", "stroke-width": 2 }));
+        g.appendChild(svgEl("ellipse", { cx: 124, cy: 146, rx: 7, ry: 18, fill: "#38bdf8", stroke: "#fff", "stroke-width": 2 }));
+        g.appendChild(svgEl("ellipse", { cx: 124, cy: 178, rx: 7, ry: 18, fill: "#fb7185", stroke: "#fff", "stroke-width": 2 }));
+      } else if (ic === "wings" || part.slot === "wing") {
+        g.appendChild(svgEl("path", { d: "M188 156 C134 102 96 114 108 156 C118 184 156 184 188 170 Z", fill: "#fde047", "fill-opacity": ".88", stroke: "#fff", "stroke-width": 2.8 }));
+        g.appendChild(svgEl("path", { d: "M272 156 C326 102 364 114 352 156 C342 184 304 184 272 170 Z", fill: "#fde047", "fill-opacity": ".88", stroke: "#fff", "stroke-width": 2.8 }));
+      } else if (ic === "shield") {
+        g.appendChild(svgEl("path", { d: "M314 134 L344 146 V174 C344 194 328 206 314 214 C300 206 284 194 284 174 V146 Z", fill: "#67e8f9", "fill-opacity": ".85", stroke: "#0284c7", "stroke-width": 3 }));
+      } else if (ic === "lamp") {
+        g.appendChild(svgEl("path", { d: "M318 156 L422 122 L422 198 Z", fill: "#fef08a", opacity: ".42" }));
+        g.appendChild(svgEl("circle", { cx: 314, cy: 158, r: 12, fill: "#fde047", stroke: "#f59e0b", "stroke-width": 3 }));
+      } else if (ic === "arm" || part.slot === "side") {
+        g.appendChild(svgEl("path", { d: "M284 178 Q326 164 344 190", fill: "none", stroke: "#c084fc", "stroke-width": 10, "stroke-linecap": "round" }));
+        g.appendChild(svgEl("circle", { cx: 348, cy: 192, r: 9, fill: "#f472b6", stroke: "#fff", "stroke-width": 2.5 }));
+      } else if (ic === "telescope" || part.slot === "top") {
+        g.appendChild(svgEl("path", { d: "M220 82 L268 48 L278 60 L230 94 Z", fill: "#a78bfa", stroke: "#fff", "stroke-width": 2.6 }));
+        g.appendChild(svgEl("circle", { cx: 274, cy: 54, r: 7, fill: "#fde047" }));
+      } else {
+        g.appendChild(svgEl("circle", { cx: 230, cy: 84, r: 14, fill: "#fde047", stroke: "#fff", "stroke-width": 2.5 }));
+      }
+    });
+  }
+
+  function renderStageSvg(bounce) {
+    var card = Kit.$("ms-stage-card");
+    if (card) card.setAttribute("data-scene", st.scene);
+    var badge = Kit.$("ms-scene-badge");
+    if (badge) badge.textContent = st.creatureName + " · " + ({ space: "星空宇宙", ocean: "深海秘境", forest: "云端森林", future: "未来展馆" }[st.scene] || "魔法工坊");
+
+    var sceneG = Kit.$("ms-scene-layer");
+    var auraG = Kit.$("ms-aura-layer");
+    var bodyG = Kit.$("ms-creature-body");
+    var partsG = Kit.$("ms-parts-layer");
+    var animG = Kit.$("ms-creature-layer");
+    if (sceneG) renderSceneLayer(sceneG);
+    if (auraG) renderAuraLayer(auraG);
+    if (bodyG) {
+      bodyG.textContent = "";
+      renderCreatureBody(bodyG);
+    }
+    if (partsG) renderPartsLayer(partsG);
+    if (bounce && animG) Kit.restart(animG, "boing");
+  }
+
+  function renderSpells() {
+    var bar = Kit.$("ms-spells-bar");
+    if (!bar) return;
+    bar.textContent = "";
+    if (!st.spells.length) {
+      bar.appendChild(Kit.h("span", { class: "ms-spell-empty", text: "魔法咒语槽：说出奇思妙想或点右侧装备，创意词牌立刻亮起来！" }));
+      return;
+    }
+    st.spells.forEach(function (sp, idx) {
+      var chip = Kit.h("button", {
+        type: "button",
+        class: "ms-spell-chip",
+        testid: "ms-spell-" + idx,
+        text: "✦ " + sp
+      });
+      chip.addEventListener("click", function () {
+        Kit.sfx.tap();
+        speakUser("魔法咒语：" + sp);
+      });
+      bar.appendChild(chip);
+    });
+  }
+
+  function renderBar() {
+    var banner = Kit.$("ms-quest-banner");
+    if (!banner) return;
+    banner.textContent = "";
+    var dots = Kit.h("span", { class: "ms-step-dots" });
+    var createDone = st.phase !== "create";
+    var d0 = Kit.h("i", { class: createDone ? "done" : "cur" });
+    dots.appendChild(d0);
+    st.quests.forEach(function (q, idx) {
+      var cls = q.done ? "done" : (createDone && idx === doneQuestCount() ? "cur" : "");
+      dots.appendChild(Kit.h("i", { class: cls }));
+    });
+    var aq = getActiveQuest();
+    var txt = st.phase === "create"
+      ? ("第 1 步造物（" + Math.min(creationScore(), 2) + "/2）：装 2 件魔法创意开启冒险")
+      : (aq ? (aq.title + "（" + doneQuestCount() + "/" + st.quests.length + "）") : ("全挑战通关！快点领星星拿「" + cfg.badgeTitle + "」"));
+    banner.appendChild(dots);
+    banner.appendChild(Kit.h("span", { text: txt }));
+  }
+
+  function renderActiveQuestCard() {
+    var box = Kit.$("ms-active-quest");
+    if (!box) return;
+    box.textContent = "";
+    var aq = getActiveQuest();
+    box.classList.toggle("all-done", !aq && st.phase !== "create");
+    var txtWrap = Kit.h("div", { class: "ms-aq-txt" });
+    if (st.phase === "create") {
+      txtWrap.appendChild(Kit.h("div", { class: "ms-aq-title", text: "造物工坊：打造专属" + st.creatureName }));
+      txtWrap.appendChild(Kit.h("div", { class: "ms-aq-desc", text: "已融合 " + creationScore() + " 项创意（满 2 项解锁 2 个即兴冒险挑战）" }));
+    } else if (aq) {
+      txtWrap.appendChild(Kit.h("div", { class: "ms-aq-title", text: aq.title }));
+      txtWrap.appendChild(Kit.h("div", { class: "ms-aq-desc", text: aq.prompt }));
+    } else {
+      txtWrap.appendChild(Kit.h("div", { class: "ms-aq-title", text: "恭喜获得：" + cfg.badgeTitle }));
+      txtWrap.appendChild(Kit.h("div", { class: "ms-aq-desc", text: "2 个即兴冒险挑战已全部通关，点右下「领星星」结算吧！" }));
+    }
+    box.appendChild(txtWrap);
+  }
+
+  function renderDeskPanel() {
+    ["parts", "style", "quest"].forEach(function (t) {
+      var tb = Kit.$("ms-tab-" + t);
+      if (tb) tb.classList.toggle("on", st.activeTab === t);
+    });
+    var panel = Kit.$("ms-panel");
+    if (!panel) return;
+    panel.textContent = "";
+
+    if (st.activeTab === "parts") {
+      var grid = Kit.h("div", { class: "ms-grid", testid: "ms-parts-grid" });
+      cfg.parts.forEach(function (pt) {
+        var on = st.parts.some(function (x) { return x.id === pt.id; });
+        var btn = Kit.h("button", {
+          type: "button",
+          class: "ms-card-btn" + (on ? " on" : ""),
+          testid: "ms-part-" + pt.id,
+          "data-voice-role": "option"
+        }, [
+          Kit.h("span", { class: "ms-card-ico" }, [makeIconSvg(pt.icon)]),
+          Kit.h("span", { class: "ms-card-txt" }, [
+            Kit.h("span", { class: "ms-card-name", text: pt.name }),
+            Kit.h("span", { class: "ms-card-sub", text: on ? "已装备 · 点可卸下" : (pt.sub || pt.spell) })
+          ])
+        ]);
+        btn.addEventListener("click", function () { togglePart(pt, true); });
+        Kit.attachSpeakBtn(btn, function () { return pt.speak || pt.name; }, { testid: "ms-spk-part-" + pt.id, small: true });
+        grid.appendChild(btn);
+      });
+      panel.appendChild(grid);
+    } else if (st.activeTab === "style") {
+      var pRow = Kit.h("div", { class: "ms-palette-row", testid: "ms-palette-grid" });
+      cfg.palettes.forEach(function (pal) {
+        var on = st.paletteId === pal.id;
+        var pb = Kit.h("button", {
+          type: "button",
+          class: "ms-card-btn" + (on ? " on" : ""),
+          testid: "ms-palette-" + pal.id,
+          "data-voice-role": "option"
+        }, [
+          Kit.h("span", { class: "ms-swatch", style: "background:linear-gradient(135deg," + pal.primary + "," + pal.accent + ")" }),
+          Kit.h("span", { class: "ms-card-txt" }, [
+            Kit.h("span", { class: "ms-card-name", text: pal.name }),
+            Kit.h("span", { class: "ms-card-sub", text: on ? "当前涂装" : "点一下换魔法色彩" })
+          ])
+        ]);
+        pb.addEventListener("click", function () {
+          applyStyle({ palette: pal.id, primary: pal.primary, accent: pal.accent, glow: pal.glow, label: pal.name, say: pal.speak }, true);
+        });
+        Kit.attachSpeakBtn(pb, function () { return pal.speak || pal.name; }, { testid: "ms-spk-pal-" + pal.id, small: true });
+        pRow.appendChild(pb);
+      });
+      panel.appendChild(pRow);
+
+      var eGrid = Kit.h("div", { class: "ms-grid", testid: "ms-effects-grid" });
+      cfg.effects.forEach(function (ef) {
+        var on = st.effects.indexOf(ef.id) !== -1;
+        var eb = Kit.h("button", {
+          type: "button",
+          class: "ms-card-btn" + (on ? " on" : ""),
+          testid: "ms-effect-" + ef.id,
+          "data-voice-role": "option"
+        }, [
+          Kit.h("span", { class: "ms-card-ico" }, [makeIconSvg(ef.icon)]),
+          Kit.h("span", { class: "ms-card-txt" }, [
+            Kit.h("span", { class: "ms-card-name", text: ef.name }),
+            Kit.h("span", { class: "ms-card-sub", text: on ? "魔法生效中" : "点我施放特效" })
+          ])
+        ]);
+        eb.addEventListener("click", function () {
+          castEffect({ effect: ef.id, label: ef.spell, say: ef.speak }, true);
+        });
+        Kit.attachSpeakBtn(eb, function () { return ef.speak || ef.name; }, { testid: "ms-spk-eff-" + ef.id, small: true });
+        eGrid.appendChild(eb);
+      });
+      panel.appendChild(eGrid);
+    } else {
+      var qList = Kit.h("div", { class: "ms-quest-list", testid: "ms-quest-panel" });
+      st.quests.forEach(function (q, idx) {
+        var card = Kit.h("div", { class: "ms-q-card" + (q.done ? " done" : ""), testid: "ms-quest-card-" + idx });
+        card.appendChild(Kit.h("div", { class: "ms-q-head" }, [
+          Kit.h("span", { text: q.title }),
+          Kit.h("span", { text: q.done ? ("已获：" + q.rewardBadge) : "等待闯关" })
+        ]));
+        card.appendChild(Kit.h("div", { class: "ms-q-prompt", text: q.prompt }));
+        var solveBtn = Kit.h("button", {
+          type: "button",
+          class: "ms-q-solve-btn",
+          testid: "ms-quest-solve-" + idx,
+          "data-voice-role": "primary",
+          text: q.done ? ("已完成 · " + q.rewardBadge) : ("魔法闯关：" + q.solutionLabel),
+          disabled: !!q.done
+        });
+        solveBtn.addEventListener("click", function () {
+          solveQuestOffline(q, true);
+        });
+        card.appendChild(solveBtn);
+        Kit.attachSpeakBtn(card, function () { return q.speak || (q.title + "，" + q.prompt); }, { testid: "ms-spk-quest-" + idx, small: true });
+        qList.appendChild(card);
+      });
+      panel.appendChild(qList);
+    }
+  }
+
+  function renderFooter() {
+    var finBtn = Kit.$("ms-finish");
+    if (finBtn) {
+      var ready = doneQuestCount() >= st.quests.length && !finished;
+      finBtn.disabled = !ready;
+      finBtn.textContent = ready ? "领造物星星" : ("闯关 " + doneQuestCount() + "/" + st.quests.length);
+    }
+    var sparkBtn = Kit.$("ms-magic-spark");
+    if (sparkBtn) {
+      sparkBtn.textContent = st.phase === "create" ? "灵感魔法骰" : (getActiveQuest() ? "看冒险任务" : "展示徽章");
+    }
+  }
+
+  function renderAll(bounce) {
+    renderBar();
+    renderStageSvg(bounce);
+    renderSpells();
+    renderActiveQuestCard();
+    renderDeskPanel();
+    renderFooter();
+  }
+
+  /* ---------- 核心游戏与 AI 协议动作 ---------- */
+  function checkUnlockAdventure(isUserTap) {
+    if (st.phase === "create" && creationScore() >= 2) {
+      st.phase = "adventure";
+      st.activeTab = "quest";
+      Kit.sfx.step(1);
+      Kit.bobo("happy", 700);
+      var aq = getActiveQuest();
+      if (aq) {
+        setAiBubble("造物成功！冒险挑战开启：" + aq.title + "！" + aq.prompt, isUserTap, aq.speak);
+      }
+      renderAll(true);
+      syncState("phase_adventure");
+    }
+  }
+
+  function togglePart(pt, isUserTap) {
+    if (finished) return;
+    run.touch();
+    var idx = st.parts.findIndex(function (x) { return x.id === pt.id; });
+    if (idx !== -1) {
+      st.parts.splice(idx, 1);
+      Kit.sfx.tap();
+      renderAll(false);
+      setAiBubble("已取下「" + pt.name + "」，随时可以换别的魔法装备！", isUserTap);
+      syncState("remove_part:" + pt.id);
+      return;
+    }
+    addPart({ part_id: pt.id, name: pt.name, slot: pt.slot, icon: pt.icon, label: pt.spell, say: pt.speak }, isUserTap);
+  }
+
+  function conjureCreature(opts, isUserTap) {
+    if (finished) return;
+    run.touch();
+    opts = opts || {};
+    var allowed = ["dino", "sub", "treehouse", "robot", "unicorn", "dragon"];
+    if (opts.creature && allowed.indexOf(opts.creature) !== -1) st.creature = opts.creature;
+    if (opts.name) st.creatureName = Kit.str(opts.name, st.creatureName, 24);
+    if (opts.palette) {
+      var pal = findPalette(opts.palette);
+      if (pal) {
+        st.paletteId = pal.id;
+        st.primaryColor = pal.primary;
+        st.accentColor = pal.accent;
+        st.glowColor = pal.glow;
+        st.paletteChanged = true;
+      }
+    }
+    addSpell(st.creatureName);
+    Kit.sfx.pop();
+    Kit.confetti(14);
+    renderAll(true);
+    setAiBubble(opts.say || ("砰！魔法神笔变出了超酷的「" + st.creatureName + "」！"), isUserTap);
+    syncState("conjure_creature:" + st.creature);
+    checkUnlockAdventure(isUserTap);
+  }
+
+  function addPart(opts, isUserTap) {
+    if (finished) return;
+    run.touch();
+    opts = opts || {};
+    var pid = Kit.str(opts.part_id || opts.id, "custom_" + (st.parts.length + 1), 28);
+    var found = cfg.parts.find(function (x) { return x.id === pid; });
+    var entry = {
+      id: pid,
+      name: Kit.str(opts.name || opts.label, found ? found.name : "魔法配件", 24),
+      slot: Kit.str(opts.slot, found ? found.slot : "front", 16),
+      icon: Kit.str(opts.icon, found ? found.icon : "sparkle", 24),
+      spell: Kit.str(opts.label || opts.spell, found ? found.spell : (opts.name || "魔法装备"), 20)
+    };
+    if (!st.parts.some(function (x) { return x.id === entry.id; })) {
+      st.parts.push(entry);
+    }
+    addSpell(entry.spell);
+    Kit.sfx.pop();
+    renderAll(true);
+    setAiBubble(opts.say || (found ? found.speak : ("装上啦！「" + entry.name + "」已经闪闪发光！")), isUserTap);
+    syncState("add_part:" + entry.id);
+    checkUnlockAdventure(isUserTap);
+  }
+
+  function applyStyle(opts, isUserTap) {
+    if (finished) return;
+    run.touch();
+    opts = opts || {};
+    var pal = opts.palette ? cfg.palettes.find(function (x) { return x.id === opts.palette; }) : null;
+    if (pal) {
+      st.paletteId = pal.id;
+      st.primaryColor = pal.primary;
+      st.accentColor = pal.accent;
+      st.glowColor = pal.glow;
+    }
+    if (/^#[0-9a-fA-F]{6}$/.test(String(opts.primary || ""))) st.primaryColor = opts.primary;
+    if (/^#[0-9a-fA-F]{6}$/.test(String(opts.accent || ""))) st.accentColor = opts.accent;
+    if (/^#[0-9a-fA-F]{6}$/.test(String(opts.glow || ""))) st.glowColor = opts.glow;
+    st.paletteChanged = true;
+    var lbl = Kit.str(opts.label, pal ? pal.name : "魔法涂装", 20);
+    addSpell(lbl);
+    Kit.sfx.ok();
+    renderAll(true);
+    setAiBubble(opts.say || ("换上「" + lbl + "」魔法涂装，亮晶晶超吸睛！"), isUserTap);
+    syncState("set_style:" + st.paletteId);
+    checkUnlockAdventure(isUserTap);
+  }
+
+  function castEffect(opts, isUserTap) {
+    if (finished) return;
+    run.touch();
+    opts = opts || {};
+    var allowed = ["rainbow", "shield", "sparkle", "rocket", "bubble", "lightning"];
+    var ef = allowed.indexOf(opts.effect) !== -1 ? opts.effect : "sparkle";
+    if (st.effects.indexOf(ef) === -1) st.effects.push(ef);
+    var found = cfg.effects.find(function (x) { return x.id === ef; });
+    var lbl = Kit.str(opts.label, found ? found.spell : "魔法特效", 20);
+    addSpell(lbl);
+    Kit.sfx.step(2);
+    Kit.confetti(16);
+    renderAll(true);
+    setAiBubble(opts.say || (found ? found.speak : ("施法成功！「" + lbl + "」点亮全舞台！")), isUserTap);
+    syncState("cast_effect:" + ef);
+    checkUnlockAdventure(isUserTap);
+  }
+
+  function setScene(opts, isUserTap) {
+    if (finished) return;
+    run.touch();
+    opts = opts || {};
+    var allowed = ["space", "ocean", "forest", "future"];
+    if (allowed.indexOf(opts.scene) !== -1) st.scene = opts.scene;
+    var lbl = Kit.str(opts.label, ({ space: "星空宇宙", ocean: "深海秘境", forest: "云端森林", future: "未来展馆" }[st.scene] || "魔法场景"), 20);
+    addSpell(lbl);
+    Kit.sfx.ok();
+    renderAll(true);
+    setAiBubble(opts.say || ("魔法传送门开启！舞台瞬间切换成「" + lbl + "」！"), isUserTap);
+    syncState("set_scene:" + st.scene);
+  }
+
+  function spawnQuest(opts, isUserTap) {
+    if (finished) return;
+    opts = opts || {};
+    st.phase = "adventure";
+    st.activeTab = "quest";
+    var qid = Kit.str(opts.quest_id || opts.id, "ai_quest_" + (Date.now() % 10000), 28);
+    var title = Kit.str(opts.title, "AI 即兴大挑战", 36);
+    var prompt = Kit.str(opts.prompt || opts.text, "用你的奇思妙想升级魔法装备，化解眼前的奇妙危机吧！", 140);
+    var newQ = {
+      id: qid,
+      title: title,
+      prompt: prompt,
+      speak: Kit.str(opts.speak || opts.say, title + "！" + prompt, 180),
+      recommendedPart: Kit.str(opts.target_part || opts.recommended_part, "", 28),
+      recommendedEffect: Kit.str(opts.recommended_effect, "sparkle", 24),
+      solutionLabel: Kit.str(opts.solution_label, "施展创意魔法通关", 28),
+      rewardBadge: Kit.str(opts.badge_label || opts.reward_badge, "即兴创意章", 28),
+      celebrateSpeak: Kit.str(opts.celebrate_speak, "太有创意啦！你完美破解了即兴挑战！", 160),
+      done: false
+    };
+    var openIdx = st.quests.findIndex(function (q) { return !q.done; });
+    if (openIdx !== -1) st.quests[openIdx] = newQ;
+    else st.quests.push(newQ);
+    Kit.sfx.step(1);
+    renderAll(true);
+    setAiBubble(opts.say || (title + "：" + prompt), isUserTap, newQ.speak);
+    syncState("spawn_quest:" + qid);
+  }
+
+  function completeQuest(opts, isUserTap) {
+    if (finished) return;
+    run.touch();
+    opts = opts || {};
+    st.phase = "adventure";
+    var target = null;
+    if (opts.quest_id) {
+      target = st.quests.find(function (q) { return q.id === opts.quest_id && !q.done; });
+    }
+    if (!target) target = getActiveQuest();
+    if (target) {
+      target.done = true;
+      if (opts.reward_label) target.rewardBadge = Kit.str(opts.reward_label, target.rewardBadge, 28);
+      addSpell(target.rewardBadge);
+    }
+    if (opts.badge_title) cfg.badgeTitle = Kit.str(opts.badge_title, cfg.badgeTitle, 32);
+    Kit.sfx.ok();
+    Kit.confetti(22);
+    Kit.bobo("excited", 900);
+    var nextQ = getActiveQuest();
+    var msg = opts.say || (target ? target.celebrateSpeak : "太棒啦，冒险挑战完成！") + (nextQ ? (" 下一个挑战：" + nextQ.title) : (" 全部挑战完成，快领取「" + cfg.badgeTitle + "」吧！"));
+    renderAll(true);
+    setAiBubble(msg, isUserTap);
+    syncState("complete_quest:" + (target ? target.id : "all"));
+    if (opts.auto_finish && doneQuestCount() >= st.quests.length) {
+      finishStudio(opts.say);
+    }
+  }
+
+  function solveQuestOffline(q, isUserTap) {
+    if (finished || q.done) return;
+    run.touch();
+    if (q.recommendedPart) {
+      var found = cfg.parts.find(function (p) { return p.id === q.recommendedPart; });
+      if (found && !st.parts.some(function (x) { return x.id === found.id; })) {
+        st.parts.push({ id: found.id, name: found.name, slot: found.slot, icon: found.icon, spell: found.spell });
+        addSpell(found.spell);
+      }
+    }
+    if (q.recommendedEffect && st.effects.indexOf(q.recommendedEffect) === -1) {
+      st.effects.push(q.recommendedEffect);
+    }
+    completeQuest({ quest_id: q.id, say: q.celebrateSpeak }, isUserTap);
+  }
+
+  function renderCustomSvg(opts, isUserTap) {
+    if (finished) return { ok: false, error: "already_finished" };
+    run.touch();
+    opts = opts || {};
+    var layer = Kit.$("ms-custom-svg-layer");
+    if (!layer) return { ok: false, error: "no_layer" };
+    var res = sanitizeCustomSvg(opts.svg || "");
+    if (opts.replace !== false) layer.textContent = "";
+    layer.appendChild(res.fragment);
+    if (res.stats.acceptedNodes > 0) {
+      st.customSvgCount += res.stats.acceptedNodes;
+      addSpell(Kit.str(opts.label, "神笔特绘", 20));
+      Kit.sfx.pop();
+      Kit.confetti(12);
+      renderAll(true);
+      setAiBubble(opts.say || ("魔法神笔现场绘出了「" + Kit.str(opts.label, "专属矢量奇观", 20) + "」！"), isUserTap);
+      syncState("render_custom_svg");
+      checkUnlockAdventure(isUserTap);
+    } else {
+      syncState("render_custom_svg_sanitized_empty");
+    }
+    return { ok: true, stats: res.stats };
+  }
+
+  function finishStudio(customSay) {
+    if (finished) return;
+    if (doneQuestCount() < st.quests.length) {
+      st.phase = "adventure";
+      st.activeTab = "quest";
+      renderAll(false);
+      setAiBubble("还差一点点！先完成 2 个即兴冒险挑战就能领「" + cfg.badgeTitle + "」和星星啦！", true);
+      return;
+    }
+    finished = true;
+    st.phase = "completed";
+    var finalSay = Kit.str(customSay, cfg.completeSay, 180);
+    Kit.sfx.ok();
+    Kit.confetti(42);
+    Kit.bobo("excited", 1500);
+    renderBar();
+    renderFooter();
+    setAiBubble(finalSay, true);
+
+    var shell = Kit.$("ms-shell");
+    if (shell && !Kit.$("ms-done")) {
+      var doneBox = Kit.h("div", { class: "ms-done", id: "ms-done", testid: "magic-studio-complete" }, [
+        Kit.h("div", { class: "ms-done-badge", text: "★ " + cfg.badgeTitle + " ★" }),
+        Kit.h("h2", { text: "魔法造物大成功！" }),
+        Kit.h("p", { text: finalSay }),
+        Kit.h("p", { text: "你的专属作品融合了：" + (st.spells.join(" · ") || st.creatureName) })
+      ]);
+      shell.appendChild(doneBox);
+    }
+    syncState("completed");
+    run.right();
+    run.finish({
+      template: "ai_magic_studio",
+      studio_theme: cfg.studioTheme,
+      title: cfg.title,
+      creature: st.creature,
+      parts_count: st.parts.length,
+      effects_count: st.effects.length,
+      doodle_strokes: st.doodleStrokes,
+      quests_done: doneQuestCount(),
+      badge_title: cfg.badgeTitle
+    });
+  }
+
+  /* ---------- 自由画板涂鸦层 ---------- */
+  function resizeDoodleCanvas() {
+    var cv = Kit.$("ms-doodle-canvas");
+    var wrap = Kit.$("ms-canvas-wrap");
+    if (!cv || !wrap) return;
+    var rect = wrap.getBoundingClientRect();
+    var w = Math.max(160, Math.round(rect.width || 360));
+    var h = Math.max(100, Math.round(rect.height || 200));
+    if (cv.width !== w || cv.height !== h) {
+      cv.width = w;
+      cv.height = h;
+      doodleCtx = cv.getContext("2d");
+    }
+  }
+
+  function bindDoodleCanvas() {
+    var cv = Kit.$("ms-doodle-canvas");
+    if (!cv) return;
+    resizeDoodleCanvas();
+    doodleCtx = cv.getContext("2d");
+
+    function getPos(ev) {
+      var r = cv.getBoundingClientRect();
+      return {
+        x: (ev.clientX - r.left) * (cv.width / Math.max(1, r.width)),
+        y: (ev.clientY - r.top) * (cv.height / Math.max(1, r.height))
+      };
+    }
+
+    cv.addEventListener("pointerdown", function (ev) {
+      if (!st.doodleOn || finished) return;
+      resizeDoodleCanvas();
+      drawing = true;
+      lastPt = getPos(ev);
+      if (cv.setPointerCapture) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {} }
+      if (doodleCtx) {
+        doodleCtx.fillStyle = brushColor;
+        doodleCtx.beginPath();
+        doodleCtx.arc(lastPt.x, lastPt.y, 4, 0, Math.PI * 2);
+        doodleCtx.fill();
+      }
+      run.touch();
+    });
+
+    cv.addEventListener("pointermove", function (ev) {
+      if (!drawing || !st.doodleOn || !doodleCtx || !lastPt) return;
+      var pt = getPos(ev);
+      doodleCtx.strokeStyle = brushColor;
+      doodleCtx.lineWidth = 6;
+      doodleCtx.lineCap = "round";
+      doodleCtx.lineJoin = "round";
+      doodleCtx.beginPath();
+      doodleCtx.moveTo(lastPt.x, lastPt.y);
+      doodleCtx.lineTo(pt.x, pt.y);
+      doodleCtx.stroke();
+      lastPt = pt;
+    });
+
+    function endStroke() {
+      if (!drawing) return;
+      drawing = false;
+      lastPt = null;
+      st.doodleStrokes += 1;
+      addSpell("神笔涂鸦");
+      Kit.sfx.tap();
+      renderSpells();
+      renderBar();
+      renderActiveQuestCard();
+      syncState("doodle_stroke:" + st.doodleStrokes);
+      checkUnlockAdventure(true);
+    }
+    cv.addEventListener("pointerup", endStroke);
+    cv.addEventListener("pointercancel", endStroke);
+  }
+
+  function handleVoiceTranscript(rawText) {
+    var txt = String(rawText || "").trim();
+    if (!txt || finished) return;
+    // 关键词即时响应（离线或 AI 响应前即可点亮趣味反馈）
+    for (var i = 0; i < cfg.parts.length; i++) {
+      var pt = cfg.parts[i];
+      var kws = [pt.name, pt.spell].concat(pt.keywords || []);
+      if (kws.some(function (k) { return k && txt.indexOf(k) !== -1; })) {
+        addPart({ part_id: pt.id, say: pt.speak }, true);
+        return;
+      }
+    }
+    if (/彩虹/.test(txt)) { castEffect({ effect: "rainbow" }, true); return; }
+    if (/护盾|保护/.test(txt)) { castEffect({ effect: "shield" }, true); return; }
+    if (/泡泡/.test(txt)) { castEffect({ effect: "bubble" }, true); return; }
+    if (/闪电|充电/.test(txt)) { castEffect({ effect: "lightning" }, true); return; }
+    if (/恐龙/.test(txt)) { conjureCreature({ creature: "dino", name: "机械小恐龙" }, true); return; }
+    if (/独角兽/.test(txt)) { conjureCreature({ creature: "unicorn", name: "彩虹独角兽" }, true); return; }
+    if (/神龙|巨龙/.test(txt)) { conjureCreature({ creature: "dragon", name: "星际神龙" }, true); return; }
+  }
+
+  function buildReadAloudText() {
+    if (!cfg || !st) return "";
+    var aq = getActiveQuest();
+    if (st.phase === "create") return cfg.introSpeak;
+    if (aq) return aq.speak || (aq.title + "，" + aq.prompt);
+    return cfg.completeSay;
+  }
+
+  function init(raw) {
+    argsRaw = raw || {};
+    finished = false;
+    var a = Kit.isObj(raw) ? raw : {};
+    cfg = {
+      studioTheme: Kit.str(a.studio_theme, "space_beast", 24),
+      title: Kit.str(a.title, "魔法神笔造物主", 40),
+      theme: Kit.str(a.theme, "night", 16),
+      defaultScene: Kit.str(a.default_scene, "space", 16),
+      defaultCreature: Kit.str(a.default_creature, "dino", 16),
+      defaultCreatureName: Kit.str(a.default_creature_name, "机械小恐龙", 24),
+      defaultPalette: Kit.str(a.default_palette, "starlight", 24),
+      intro: Kit.str(a.intro, "用声音、画笔或部件箱造出你的奇思妙想，开启即兴冒险吧！", 180),
+      introSpeak: Kit.str(a.intro_speak, "欢迎来到魔法神笔造物主！说出你想造的神奇作品，或者点魔法部件箱装两件装备开启冒险！", 260),
+      voicePromptHint: Kit.str(a.voice_prompt_hint, "大声说出你想变出来的神奇魔法装备吧！", 80),
+      parts: Array.isArray(a.parts) && a.parts.length ? a.parts.map(function (p) {
+        return {
+          id: Kit.str(p.id, "part", 28),
+          name: Kit.str(p.name, "魔法零件", 24),
+          slot: Kit.str(p.slot, "front", 16),
+          icon: Kit.str(p.icon, "sparkle", 24),
+          spell: Kit.str(p.spell, p.name || "魔法词牌", 24),
+          sub: Kit.str(p.sub, "", 40),
+          speak: Kit.str(p.speak, p.name || "装上魔法装备！", 160),
+          keywords: Array.isArray(p.keywords) ? p.keywords : []
+        };
+      }) : [],
+      palettes: Array.isArray(a.palettes) && a.palettes.length ? a.palettes : [
+        { id: "starlight", name: "星河蓝紫", primary: "#6366f1", accent: "#38bdf8", glow: "#fde047", speak: "星河蓝紫涂装！" }
+      ],
+      effects: Array.isArray(a.effects) && a.effects.length ? a.effects : [
+        { id: "rainbow", name: "彩虹尾焰", icon: "rainbow", spell: "彩虹尾焰", speak: "启动彩虹尾焰魔法！" }
+      ],
+      quests: Array.isArray(a.quests) && a.quests.length ? a.quests.map(function (q) {
+        return {
+          id: Kit.str(q.id, "q", 28),
+          title: Kit.str(q.title, "冒险挑战", 36),
+          prompt: Kit.str(q.prompt, "用魔法创意通关！", 140),
+          speak: Kit.str(q.speak, q.prompt || "冒险挑战开始！", 200),
+          recommendedPart: Kit.str(q.recommended_part, "", 28),
+          recommendedEffect: Kit.str(q.recommended_effect, "sparkle", 24),
+          solutionLabel: Kit.str(q.solution_label, "施法闯关", 28),
+          rewardBadge: Kit.str(q.reward_badge, "魔法勇气章", 28),
+          celebrateSpeak: Kit.str(q.celebrate_speak, "太厉害啦，挑战成功！", 180),
+          done: false
+        };
+      }) : [],
+      badgeTitle: Kit.str(a.badge_title, "魔法造物大师", 32),
+      completeSay: Kit.str(a.complete_say, "太有想象力啦！恭喜赢得魔法造物大师徽章！", 180)
+    };
+
+    document.body.setAttribute("data-theme", cfg.theme);
+    Kit.theme(cfg.theme);
+    Kit.voiceOn = a.voice !== false;
+    if (Kit.$("badge-text")) Kit.$("badge-text").textContent = cfg.title;
+    installContextHook();
+    run = new Kit.Run("ai_magic_studio", { idleSec: Kit.int(a.idle_sec, 45, 5, 600) });
+
+    var defPal = findPalette(cfg.defaultPalette);
+    st = {
+      phase: "create",
+      scene: cfg.defaultScene,
+      creature: cfg.defaultCreature,
+      creatureName: cfg.defaultCreatureName,
+      paletteId: defPal.id,
+      primaryColor: defPal.primary,
+      accentColor: defPal.accent,
+      glowColor: defPal.glow,
+      paletteChanged: false,
+      parts: [],
+      effects: [],
+      spells: [cfg.defaultCreatureName],
+      doodleOn: false,
+      doodleStrokes: 0,
+      customSvgCount: 0,
+      activeTab: "parts",
+      quests: cfg.quests.map(function (q) { return Object.assign({}, q, { done: false }); }),
+      aiBubble: cfg.intro
+    };
+
+    Kit.setReadAloud(function (o) {
+      Kit.speak(buildReadAloudText(), "zh-CN", Object.assign({ userInitiated: true }, o || {}));
+    });
+    main.textContent = "";
+
+    var shell = Kit.h("div", { class: "ms-shell", id: "ms-shell", testid: "ms-shell" });
+
+    // 顶栏
+    var questBanner = Kit.h("button", { type: "button", class: "ms-quest-banner", id: "ms-quest-banner", testid: "ms-quest-banner", "data-voice-role": "tool" });
+    questBanner.addEventListener("click", function () {
+      Kit.sfx.tap();
+      speakUser(buildReadAloudText());
+    });
+
+    var replayBtn = Kit.h("button", { type: "button", class: "ms-tbtn warm", id: "ms-replay-voice", testid: "ms-replay-voice", "data-voice-role": "tool" }, [
+      makeToolSvg("speaker"),
+      Kit.h("span", { text: "再听一遍" })
+    ]);
+    replayBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      speakUser(buildReadAloudText());
+    });
+
+    var doodleBtn = Kit.h("button", { type: "button", class: "ms-tbtn brush", id: "ms-doodle-toggle", testid: "ms-doodle-toggle", "data-voice-role": "tool" }, [
+      makeToolSvg("brush"),
+      Kit.h("span", { text: "神笔画板" })
+    ]);
+    doodleBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      st.doodleOn = !st.doodleOn;
+      doodleBtn.classList.toggle("on", st.doodleOn);
+      var cv = Kit.$("ms-doodle-canvas");
+      if (cv) cv.classList.toggle("active", st.doodleOn);
+      var db = Kit.$("ms-doodle-bar");
+      if (db) db.classList.toggle("open", st.doodleOn);
+      if (st.doodleOn) {
+        resizeDoodleCanvas();
+        setAiBubble("神笔画板打开啦！直接在舞台上画出你的奇思妙想吧！", true);
+      } else {
+        setAiBubble("画笔收好啦，继续点魔法装备或跟波波说话吧！", true);
+      }
+      syncState("toggle_doodle:" + st.doodleOn);
+    });
+
+    var resetBtn = Kit.h("button", { type: "button", class: "ms-tbtn soft", id: "ms-reset-btn", testid: "ms-reset-btn", "data-voice-role": "tool" }, [
+      makeToolSvg("reset"),
+      Kit.h("span", { text: "重造" })
+    ]);
+    resetBtn.addEventListener("click", function () {
+      Kit.sfx.tap();
+      init(argsRaw || {});
+    });
+
+    var topBar = Kit.h("div", { class: "ms-bar" }, [
+      questBanner,
+      Kit.h("div", { class: "ms-bar-tools" }, [replayBtn, doodleBtn, resetBtn])
+    ]);
+
+    // 左侧魔法舞台
+    var stageCard = Kit.h("div", { class: "ms-stage-card", id: "ms-stage-card", testid: "ms-stage-card", "data-scene": st.scene });
+    var vcSlot = Kit.h("div", { class: "ms-vc-slot", id: "ms-vc-slot" });
+    vcSlot.appendChild(Kit.VoiceCall.mountCue({
+      label: "开口造物",
+      hint: cfg.voicePromptHint,
+      testid: "magic-studio-voice-cue"
+    }));
+    var stageHud = Kit.h("div", { class: "ms-stage-hud" }, [
+      Kit.h("span", { class: "ms-scene-badge", id: "ms-scene-badge", testid: "ms-scene-badge", text: st.creatureName }),
+      vcSlot
+    ]);
+
+    var stageSvg = svgEl("svg", { class: "ms-stage-svg", id: "ms-stage-svg", "data-testid": "ms-stage-svg", viewBox: "0 0 460 280", preserveAspectRatio: "xMidYMid meet" }, [
+      svgEl("g", { id: "ms-scene-layer" }),
+      svgEl("g", { id: "ms-aura-layer" }),
+      svgEl("g", { id: "ms-creature-layer", class: "ms-creature-anim" }, [
+        svgEl("g", { id: "ms-creature-body" }),
+        svgEl("g", { id: "ms-parts-layer" })
+      ]),
+      svgEl("g", { id: "ms-custom-svg-layer", "data-testid": "ms-custom-svg-layer" }),
+      svgEl("g", { id: "ms-fx-layer" })
+    ]);
+    var doodleCanvas = Kit.h("canvas", { class: "ms-doodle-canvas", id: "ms-doodle-canvas", testid: "ms-doodle-canvas" });
+    var canvasWrap = Kit.h("div", { class: "ms-canvas-wrap", id: "ms-canvas-wrap", testid: "ms-stage-canvas" }, [stageSvg, doodleCanvas]);
+
+    // 涂鸦颜色条
+    var brushColors = ["#ffde59", "#ff6b9d", "#38bdf8", "#4ade80", "#ffffff"];
+    var colorRow = Kit.h("div", { class: "ms-brush-colors" });
+    brushColors.forEach(function (hex, idx) {
+      var dot = Kit.h("button", {
+        type: "button",
+        class: "ms-color-dot" + (idx === 0 ? " on" : ""),
+        testid: "ms-brush-color-" + idx,
+        style: "background:" + hex,
+        "aria-label": "画笔颜色" + (idx + 1)
+      });
+      dot.addEventListener("click", function () {
+        brushColor = hex;
+        Array.prototype.forEach.call(colorRow.children, function (c) { c.classList.remove("on"); });
+        dot.classList.add("on");
+        Kit.sfx.tap();
+      });
+      colorRow.appendChild(dot);
+    });
+    var clearDoodle = Kit.h("button", { type: "button", class: "ms-doodle-clear", testid: "ms-doodle-clear", text: "擦除涂鸦" });
+    clearDoodle.addEventListener("click", function () {
+      var cv = Kit.$("ms-doodle-canvas");
+      if (cv && doodleCtx) doodleCtx.clearRect(0, 0, cv.width, cv.height);
+      Kit.sfx.tap();
+    });
+    var doodleBar = Kit.h("div", { class: "ms-doodle-bar", id: "ms-doodle-bar", testid: "ms-doodle-bar" }, [colorRow, clearDoodle]);
+
+    var spellsBar = Kit.h("div", { class: "ms-spells-bar", id: "ms-spells-bar", testid: "ms-spells-bar" });
+    stageCard.appendChild(stageHud);
+    stageCard.appendChild(canvasWrap);
+    stageCard.appendChild(doodleBar);
+    stageCard.appendChild(spellsBar);
+
+    // 右侧工坊面板
+    var desk = Kit.h("div", { class: "ms-desk", id: "ms-desk", testid: "ms-desk" });
+    var activeQuest = Kit.h("div", { class: "ms-active-quest", id: "ms-active-quest", testid: "ms-active-quest" });
+    var tabs = Kit.h("div", { class: "ms-tabs" }, [
+      Kit.h("button", { type: "button", class: "ms-tab-btn on", id: "ms-tab-parts", testid: "ms-tab-parts", text: "魔法部件" }),
+      Kit.h("button", { type: "button", class: "ms-tab-btn", id: "ms-tab-style", testid: "ms-tab-style", text: "色彩特效" }),
+      Kit.h("button", { type: "button", class: "ms-tab-btn", id: "ms-tab-quest", testid: "ms-tab-quest", text: "冒险挑战" })
+    ]);
+    ["parts", "style", "quest"].forEach(function (t, idx) {
+      tabs.children[idx].addEventListener("click", function () {
+        Kit.sfx.tap();
+        st.activeTab = t;
+        renderDeskPanel();
+        syncState("switch_tab:" + t);
+      });
+    });
+    var panel = Kit.h("div", { class: "ms-panel", id: "ms-panel" });
+    desk.appendChild(activeQuest);
+    desk.appendChild(tabs);
+    desk.appendChild(panel);
+
+    var body = Kit.h("div", { class: "ms-body" }, [stageCard, desk]);
+
+    // 底部反馈与主动作
+    var aiBubble = Kit.h("button", { type: "button", class: "ms-ai-bubble", id: "ms-ai-bubble", testid: "ms-ai-bubble", "data-voice-role": "tool", text: "波波魔法师：" + cfg.intro });
+    aiBubble.addEventListener("click", function () {
+      Kit.sfx.tap();
+      speakUser(st.aiBubble);
+    });
+
+    var sparkBtn = Kit.h("button", { type: "button", class: "ms-spark-btn", id: "ms-magic-spark", testid: "ms-magic-spark", "data-voice-role": "tool", text: "灵感魔法骰" });
+    sparkBtn.addEventListener("click", function () {
+      if (st.phase === "create") {
+        var nextPart = cfg.parts.find(function (p) { return !st.parts.some(function (x) { return x.id === p.id; }); });
+        if (nextPart) { addPart({ part_id: nextPart.id, say: nextPart.speak }, true); return; }
+        var nextEf = cfg.effects.find(function (e) { return st.effects.indexOf(e.id) === -1; });
+        if (nextEf) { castEffect({ effect: nextEf.id, label: nextEf.spell, say: nextEf.speak }, true); return; }
+      } else {
+        st.activeTab = "quest";
+        renderDeskPanel();
+        var aq = getActiveQuest();
+        if (aq) speakUser(aq.speak || aq.prompt);
+      }
+    });
+
+    var finBtn = Kit.h("button", { type: "button", class: "ms-fin-btn", id: "ms-finish", testid: "ms-finish", "data-voice-role": "primary", text: "闯关 0/2", disabled: true });
+    finBtn.addEventListener("click", function () { finishStudio(); });
+
+    var foot = Kit.h("div", { class: "ms-foot" }, [
+      aiBubble,
+      Kit.h("div", { class: "ms-foot-btns" }, [sparkBtn, finBtn])
+    ]);
+
+    shell.appendChild(topBar);
+    shell.appendChild(body);
+    shell.appendChild(foot);
+    main.appendChild(shell);
+
+    bindDoodleCanvas();
+    renderAll(false);
+    Kit.say(cfg.intro, { text: cfg.intro, speak: false });
+    speakAuto(cfg.introSpeak);
+    syncState("init");
+    Kit.VoiceCall.on("transcript", function (tr) { handleVoiceTranscript(tr && tr.transcript); });
+
+    window.MagicStudioStage = {
+      getState: buildStudioContext,
+      sanitizeSvg: sanitizeCustomSvg
+    };
+
+    document.body.dataset.ready = String(Date.now());
+    Kit.emit("stage.ready", { template: "ai_magic_studio", studio_theme: cfg.studioTheme, title: cfg.title });
+  }
+
+  function act(action, p) {
+    if (!cfg || !st) return;
+    p = Kit.isObj(p) ? p : {};
+    if (action === "conjure_creature") conjureCreature(p, false);
+    else if (action === "add_part") addPart(p, false);
+    else if (action === "set_style") applyStyle(p, false);
+    else if (action === "cast_effect") castEffect(p, false);
+    else if (action === "set_scene") setScene(p, false);
+    else if (action === "spawn_quest") spawnQuest(p, false);
+    else if (action === "complete_quest") completeQuest(p, false);
+    else if (action === "render_custom_svg") return renderCustomSvg(p, false);
+    else if (action === "ai_comment" && (p.text || p.say)) {
+      setAiBubble(String(p.text || p.say), false);
+      syncState("ai_comment");
+    } else if (action === "show_hint") {
+      run.hint();
+      var aq = getActiveQuest();
+      var hintTxt = p.say || p.text || (st.phase === "create"
+        ? "试试点「魔法部件」给作品装上 2 件酷炫装备，或者点「神笔画板」随手画画吧！"
+        : (aq ? ("小提示：" + aq.prompt + " 点「" + aq.solutionLabel + "」就能施法通关！") : "全部挑战已完成，快点「领造物星星」！"));
+      setAiBubble(hintTxt, false);
+      syncState("show_hint");
+    } else if (action === "read_aloud") {
+      var readTxt = p.text || buildReadAloudText();
+      if (p.userInitiated) speakUser(readTxt);
+      else speakAuto(readTxt);
+    } else if (action === "reset") {
+      init(argsRaw || {});
+    }
+  }
+
+  Kit.chrome("魔法神笔造物主");
+  main = Kit.$("main");
+  Kit.bridge({ init: init, act: act, touch: function () { if (run) run.touch(); } });
+})();
+</script>
+</body>
+</html>

@@ -1430,3 +1430,8 @@ export async function collectStageDomSnapshot({
   }
   return fallbackFromCache();
 }
+
+export function reportInteractBlocked(state, requestId, error = "voice_call_off") {
+  if (!state || !state.profile || !requestId) return;
+  state.api.post(`/api/profiles/${state.profile.id}/frontend/interact/result`, { request_id: String(requestId), client_id: state.clientId, ok: false, matched: false, error, stopped_reason: error }).catch(() => {});
+}

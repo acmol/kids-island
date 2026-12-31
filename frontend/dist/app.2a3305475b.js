@@ -63,7 +63,7 @@ return { ApiError, Api };
 
 // --- module: js/audio-arbiter.js ---
 const __kMod_1 = (() => {
-/** 小小AI启蒙岛 · 单一音频仲裁器（目标 #821）：人声优先级 user > ai > local，零叠音打断与看门狗兜底。 */
+// 小小AI启蒙岛 · 单一音频仲裁器（目标 #821）：人声优先级 user > ai > local，零叠音打断与看门狗兜底。
 
 const BLIND_SAFE_SPEECH_LABEL = "（盲听题目播报中）";
 
@@ -245,7 +245,7 @@ class AudioArbiter {
     return this.getState();
   }
 
-  /** AI 开口毫秒级打断本地播报。 */
+  // AI 开口毫秒级打断本地播报。
   setAiSpeaking(speaking, reason = "sdk_ai_speaking") {
     const next = !!speaking;
     if (next) {
@@ -266,7 +266,7 @@ class AudioArbiter {
     return this.getState();
   }
 
-  /** 用户开口最高优先级打断本地播报。 */
+  // 用户开口最高优先级打断本地播报。
   setUserSpeaking(speaking, reason = "user_speaking", { autoResetMs = 0 } = {}) {
     const next = !!speaking;
     this._clearUserPulseTimer();
@@ -295,7 +295,7 @@ class AudioArbiter {
     return this.getState();
   }
 
-  /** 显式打断接口（SDK onLocalSpeechInterrupt / 麦克风人声）。 */
+  // 显式打断接口（SDK onLocalSpeechInterrupt / 麦克风人声）。
   interruptLocalSpeech(reason = "external_interrupt", { pulseUserMs = 0 } = {}) {
     const wasSpeaking = this._localActive;
     const hadDeferred = this._clearDeferred(reason);
@@ -333,7 +333,7 @@ class AudioArbiter {
     }, this.deferredDelayMs);
   }
 
-  /** 仲裁本地播报请求。 */
+  // 仲裁本地播报请求。
   requestLocalSpeech(req = {}) {
     const text = sanitizeLocalSpeechText(req.text || "", 160);
     const keepSubtitle = !!req.keepSubtitle;
@@ -549,7 +549,7 @@ const MOOD_LABEL = {
   calm: "安静",
 };
 
-/** 防御性剥离平台语音/对话协议残留的 [say] / 【say】 前缀标记（#712 N-10）。 */
+// 防御性剥离平台语音/对话协议残留的 [say] / 【say】 前缀标记（#712 N-10）。
 function stripSayPrefix(raw) {
   if (typeof raw !== "string") return "";
   let s = raw.replace(/\r\n/g, "\n");
@@ -591,7 +591,7 @@ function isAndroidWebViewEnv() {
   }
 }
 
-/** 第一层音效 SFX（轻柔闪避，不因通话封杀）。 */
+// 第一层音效 SFX（轻柔闪避，不因通话封杀）。
 class Sfx {
   constructor() {
     this.ctx = null;
@@ -692,7 +692,7 @@ class Sfx {
   }
 }
 
-/** 第二层音频执行器：字幕轨 + AudioArbiter（user > ai > local）。 */
+// 第二层音频执行器：字幕轨 + AudioArbiter（user > ai > local）。
 class SubtitleTrack {
   constructor({
     textEl,
@@ -1387,7 +1387,7 @@ class SubtitleTrack {
     this._flushFinishCallback();
   }
 
-  /** 同步语音通话活跃态与 Agent Say 独占字幕门控。 */
+  // 同步语音通话活跃态与 Agent Say 独占字幕门控。
   setVoiceCallActive(active, reason = "") {
     const next = !!active;
     if (next === this.state.voiceCallActive) return;
@@ -2292,7 +2292,7 @@ return { getStageCacheStats, buildTemplateDocument, StageManager };
 
 // --- module: js/voice-call-client.js ---
 const __kMod_5 = (() => {
-/** 小小AI启蒙岛 · 实时语音通话客户端适配层。 */
+// 小小AI启蒙岛 · 实时语音通话客户端适配层。
 
 const STORAGE_KEY = "kids-island:call-enabled";
 const DISABLED_STORAGE_KEY = "kids-island:vcall-disabled";
@@ -4407,7 +4407,7 @@ return { sanitizeDiagText, stripJargonForUser, toFriendlyVoiceReason, AssistantS
 
 // --- module: js/supai-sdk-bridge.js ---
 const __kMod_9 = (() => {
-/** 同路平台通用 AI 浏览器 SDK（/_supai/sdk.js）适配桥。 */
+// 同路平台通用 AI 浏览器 SDK（/_supai/sdk.js）适配桥。
 
 const { stripJargonForUser } = __kMod_8;
 
@@ -4599,7 +4599,7 @@ function detectUplinkPauseCapability(sdk) {
   return { method: "none", supported: false, apply: () => false, isPaused: () => null };
 }
 
-/** 上行麦引用计数门控（目标 #745）。 */
+// 上行麦引用计数门控（目标 #745）。
 class UplinkGate {
   constructor({ isVoiceCallActive, applyUplinkPause, isActuallyPaused, onStateChange } = {}) {
     this.isVoiceCallActive = isVoiceCallActive || (() => false);
@@ -5575,9 +5575,9 @@ class SupaiSdkBridge {
 
   async _runAction(name, params) {
     const p = params || {};
-    const isInteractOnly = name === "click_stage_action" || name === "voice_interact"
-      || (name === "stage_command" && (p.op === "stage.interact" || (Array.isArray(p.commands) && p.commands.length > 0 && p.commands.every((c) => c && c.op === "stage.interact"))));
-    const sw = STAGE_SWITCH_SDK_ACTIONS.has(name) || (name === "stage_command" && (p.op === "stage.show" || p.op === "stage.interact" || (Array.isArray(p.commands) && p.commands.some((c) => c && (c.op === "stage.show" || c.op === "stage.interact")))));
+    const cs = Array.isArray(p.commands) ? p.commands : null;
+    const isInteractOnly = name === "click_stage_action" || name === "voice_interact" || (name === "stage_command" && (p.op === "stage.interact" || (cs && cs.length > 0 && cs.every((c) => c && c.op === "stage.interact"))));
+    const sw = STAGE_SWITCH_SDK_ACTIONS.has(name) || isInteractOnly || (name === "stage_command" && (p.op === "stage.show" || (cs && cs.some((c) => c && c.op === "stage.show"))));
     const blk = sw && this._blockIfVoiceOff(isInteractOnly);
     if (blk) return blk;
     this.state.actionCount += 1;
@@ -5673,7 +5673,7 @@ class SupaiSdkBridge {
     return { ok: false, delivered: false, reason: "push_failed", summary };
   }
 
-  /** 目标 #1064 方案 A：通话开启态页面自动读题/播报优先走平台原生 reportEvent(speechIntent) 送达波波，旧 SDK/测试桩静默走 notifyAgent:false 避免污染通关通道。 */
+  // 目标 #1064 方案 A：通话开启态页面自动读题/播报优先走平台原生 reportEvent(speechIntent) 送达波波，旧 SDK/测试桩静默走 notifyAgent:false 避免污染通关通道。
   async reportTemplateSpeechEvent(opts = {}) {
     if (!this.sdk || this.state.status !== "connected") return { ok: false, delivered: false, reason: "sdk_not_connected" };
     if (!this._canOutboundToAgent()) {
@@ -5691,23 +5691,39 @@ class SupaiSdkBridge {
     const summary = mod ? mod.formatMajorEventSummary(opts) : String(opts.suggestedSpeech || opts.title || "").slice(0, 120);
     const speechText = String(opts.suggestedSpeech || "").trim().slice(0, 140);
     if (typeof this.sdk.reportEvent === "function") {
+      const rawType = String(opts.eventKind || "template_read_aloud").replace(/[^A-Za-z0-9_.:-]/g, "_").slice(0, 48);
+      const eventType = /^[A-Za-z]/.test(rawType) ? rawType : `ev_${rawType.slice(0, 45)}`;
+      const dkPrefix = eventType.slice(0, 32) || "tpl";
+      const hashSrc = `${eventType}|${speechText}`;
+      let h1 = 0x811c9dc5;
+      let h2 = 0x9e3779b9;
+      for (let i = 0; i < hashSrc.length; i += 1) {
+        const c = hashSrc.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 0x01000193);
+        h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b);
+      }
+      const dedupeKey = `${dkPrefix}:${(h1 >>> 0).toString(16).padStart(8, "0")}${(h2 >>> 0).toString(16).padStart(8, "0")}`;
       try {
         const res = await this.sdk.reportEvent({
-          eventType: opts.eventKind || "template_read_aloud",
+          eventType,
           summary,
           urgency: opts.isPrompt ? "normal" : "low",
-          dedupeKey: `${opts.eventKind || "tpl"}:${speechText.slice(0, 48)}`,
+          dedupeKey,
           speechIntent: {
             text: speechText,
-            mode: "optional",
+            mode: opts.isPrompt ? "encourage" : "optional",
             suppressLocalSpeech: true,
             allowInterrupt: true,
           },
         });
         this.state.majorEventCount += 1;
         this.state.lastMajorEvent = summary;
-        return { ok: true, delivered: true, channel: "reportEvent", summary, res };
-      } catch (e) { /* fallback to silent state push */ }
+        return { ok: true, delivered: true, channel: "reportEvent", eventType, dedupeKey, summary, res };
+      } catch (e) {
+        const st = e && e.status ? Number(e.status) : null;
+        const msg = sanitizeDiagDetail((e && e.message) || "report_event_failed", 120);
+        console.warn("[kids-island][assistant-diag] report_event_failed", { status: st, eventType, dedupeKey, message: msg });
+      }
     }
     return this.notifyMajorEvent({ ...opts, wakeAgent: false });
   }
@@ -6502,7 +6518,7 @@ function guardAction(key, cooldownMs = 260) {
   return true;
 }
 
-/* ---------- 基础工具 ---------- */
+// 基础工具
 function storageGet(key) {
   try { return window.localStorage.getItem(key); } catch (e) { return null; }
 }
@@ -6540,7 +6556,7 @@ function outfitName(id) {
   return found ? (found.name || OUTFIT_FALLBACK_NAMES[id] || id) : (OUTFIT_FALLBACK_NAMES[id] || id);
 }
 
-/* ---------- 账号 / 课程初始化 ---------- */
+// 账号 / 课程初始化
 function buildCatalogMaps() {
   if (!state.catalog) return;
   for (const d of state.catalog.domains || []) state.domains.set(d.id, d.name || d.id);
@@ -6733,7 +6749,7 @@ async function refreshProfile() {
   }
 }
 
-/* ---------- 舞台 / 字幕 / SSE ---------- */
+// 舞台 / 字幕 / SSE
 function renderCallButton(vs) {
   if (!dom.btnCall || !vs) return;
   const status = String(vs.status || "standby");
@@ -7411,9 +7427,9 @@ function blockStageSwitch(reason, d = {}) {
 
 async function handleSupaiSdkAction(name, params = {}) {
   const p = params && typeof params === "object" ? params : {};
-  const isInteractAct = name === "click_stage_action" || name === "voice_interact"
-    || (name === "stage_command" && (p.op === "stage.interact" || (Array.isArray(p.commands) && p.commands.length > 0 && p.commands.every((c) => c && c.op === "stage.interact"))));
-  const isSw = SDK_SW_ACTS.has(name) || (name === "stage_command" && (p.op === "stage.show" || p.op === "stage.interact" || (Array.isArray(p.commands) && p.commands.some((c) => c && (c.op === "stage.show" || c.op === "stage.interact")))));
+  const cs = Array.isArray(p.commands) ? p.commands : null;
+  const isInteractAct = name === "click_stage_action" || name === "voice_interact" || (name === "stage_command" && (p.op === "stage.interact" || (cs && cs.length > 0 && cs.every((c) => c && c.op === "stage.interact"))));
+  const isSw = SDK_SW_ACTS.has(name) || isInteractAct || (name === "stage_command" && (p.op === "stage.show" || (cs && cs.some((c) => c && c.op === "stage.show"))));
   if (isSw && (isInteractAct ? isInteractBlocked() : isSdkSwitchBlocked())) return blockStageSwitch("sdk_action_voice_off", { action: name });
   const { runSupaiSdkAction } = await import("/js/sdk-actions.js");
   return await runSupaiSdkAction(name, params, {
@@ -8540,7 +8556,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
     if (!interactTarget || (myCid && interactTarget !== myCid)) { blockStageSwitch("interact_cross_client", { eventId, target: interactTarget }); return; }
     if (isInteractBlocked()) {
       blockStageSwitch("interact_voice_off", { eventId, action: cmd.action_id || cmd.label || "" });
-      if (state.profile && cmd.request_id) state.api.post(`/api/profiles/${state.profile.id}/frontend/interact/result`, { request_id: String(cmd.request_id), client_id: state.clientId, ok: false, matched: false, error: "voice_call_off", stopped_reason: "voice_call_off" }).catch(() => {});
+      import("/js/voice-stage-bridge.js").then((m) => m.reportInteractBlocked(state, cmd.request_id)).catch(() => {});
       return;
     }
     import("/js/voice-stage-bridge.js").then((m) => m.dispatchStageInteractCommand(cmd, { state, dom, pendingInteractWaiters, restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked: isInteractBlocked })).catch(() => {});
@@ -8997,7 +9013,7 @@ function postWrongSignal(data) { ensureLessonResult().then((m) => m.postWrongSig
 async function handleSandboxGameMessage(ev, raw) { const m = await ensureLessonResult(); return m.handleSandboxGameMessage(ev, raw); }
 async function submitLessonResult(data) { const m = await ensureLessonResult(); return m.submitLessonResult(data); }
 
-/* ---------- 选课抽屉（按需懒加载 frontend/js/lesson-drawer.js） ---------- */
+// 选课抽屉（按需懒加载 frontend/js/lesson-drawer.js）
 function setLessonsButtonLoading(loading) {
   if (!dom.btnLessons) return;
   const active = !!loading;
@@ -9085,7 +9101,7 @@ async function openLessonDrawer() {
   return run;
 }
 
-/* ---------- 每日 3 关小探险主线与宝箱（目标 #925） ---------- */
+// 每日 3 关小探险主线与宝箱（目标 #925）
 function refreshCompanionQuestView() {
   if (!state.stage || !dom.stageView) return;
   const st = state.stage.getState();
@@ -9184,7 +9200,7 @@ async function navigateToLesson(lesson, navOpts = {}) {
   }
 }
 
-/* ---------- 换装间与家长锁/看板（按需懒加载 frontend/js/secondary-panels.js） ---------- */
+// 换装间与家长锁/看板（按需懒加载 frontend/js/secondary-panels.js）
 let _secondaryPanelsPromise = null;
 function ensureSecondaryPanels() {
   if (!_secondaryPanelsPromise) {
@@ -9210,7 +9226,7 @@ function openParentEntry() { ensureSecondaryPanels().then((p) => p.openParentEnt
 function submitParentAnswer() { ensureSecondaryPanels().then((p) => p.submitParentAnswer()).catch(() => {}); }
 function loadParentReport() { return ensureSecondaryPanels().then((p) => p.loadParentReport()).catch(() => {}); }
 
-/* ---------- 护眼计时与懒加载休息层（冷启动不拦门 + 活跃门控 + 多Tab互斥） ---------- */
+// 护眼计时与懒加载休息层（冷启动不拦门 + 活跃门控 + 多Tab互斥）
 let _restModPromise = null;
 function ensureRestMod() {
   if (!_restModPromise) {
@@ -9342,7 +9358,7 @@ function closeRestScreen(opts) {
   ensureRestMod().then((m) => m.closeRestScreen(opts)).catch(() => {});
 }
 
-/* ---------- 图层与事件绑定 ---------- */
+// 图层与事件绑定
 function syncOpenLayerBodyAttrs() {
   const id = state.openLayer || "";
   document.body.dataset.openLayer = id;
@@ -9774,7 +9790,7 @@ function startAssistantWarmup(earlySdkPromise = null) {
   })();
 }
 
-/* ---------- 启动 ---------- */
+// 启动
 async function boot() {
   if (state.booting) return;
   state.booting = true;

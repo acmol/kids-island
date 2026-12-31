@@ -1,4 +1,4 @@
-/** 小小AI启蒙岛 · 单一音频仲裁器（目标 #821）：人声优先级 user > ai > local，零叠音打断与看门狗兜底。 */
+// 小小AI启蒙岛 · 单一音频仲裁器（目标 #821）：人声优先级 user > ai > local，零叠音打断与看门狗兜底。
 
 export const BLIND_SAFE_SPEECH_LABEL = "（盲听题目播报中）";
 
@@ -180,7 +180,7 @@ export class AudioArbiter {
     return this.getState();
   }
 
-  /** AI 开口毫秒级打断本地播报。 */
+  // AI 开口毫秒级打断本地播报。
   setAiSpeaking(speaking, reason = "sdk_ai_speaking") {
     const next = !!speaking;
     if (next) {
@@ -201,7 +201,7 @@ export class AudioArbiter {
     return this.getState();
   }
 
-  /** 用户开口最高优先级打断本地播报。 */
+  // 用户开口最高优先级打断本地播报。
   setUserSpeaking(speaking, reason = "user_speaking", { autoResetMs = 0 } = {}) {
     const next = !!speaking;
     this._clearUserPulseTimer();
@@ -230,7 +230,7 @@ export class AudioArbiter {
     return this.getState();
   }
 
-  /** 显式打断接口（SDK onLocalSpeechInterrupt / 麦克风人声）。 */
+  // 显式打断接口（SDK onLocalSpeechInterrupt / 麦克风人声）。
   interruptLocalSpeech(reason = "external_interrupt", { pulseUserMs = 0 } = {}) {
     const wasSpeaking = this._localActive;
     const hadDeferred = this._clearDeferred(reason);
@@ -268,7 +268,7 @@ export class AudioArbiter {
     }, this.deferredDelayMs);
   }
 
-  /** 仲裁本地播报请求。 */
+  // 仲裁本地播报请求。
   requestLocalSpeech(req = {}) {
     const text = sanitizeLocalSpeechText(req.text || "", 160);
     const keepSubtitle = !!req.keepSubtitle;

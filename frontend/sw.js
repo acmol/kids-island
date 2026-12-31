@@ -8,8 +8,8 @@ const SHELL = [
   "/",
   "/index.html",
   // @hashed-shell-start
-  "/dist/styles.3cab3e5acc.css",
-  "/dist/app.51e889c29b.js",
+  "/dist/styles.33ec03a8f1.css",
+  "/dist/app.2a3305475b.js",
   // @hashed-shell-end
   "/manifest.webmanifest",
   "/assets/companion-valley.svg",

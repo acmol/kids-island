@@ -1,4 +1,4 @@
-/** 同路平台通用 AI 浏览器 SDK（/_supai/sdk.js）适配桥。 */
+// 同路平台通用 AI 浏览器 SDK（/_supai/sdk.js）适配桥。
 
 import { stripJargonForUser } from "./assistant-status.js";
 
@@ -190,7 +190,7 @@ export function detectUplinkPauseCapability(sdk) {
   return { method: "none", supported: false, apply: () => false, isPaused: () => null };
 }
 
-/** 上行麦引用计数门控（目标 #745）。 */
+// 上行麦引用计数门控（目标 #745）。
 export class UplinkGate {
   constructor({ isVoiceCallActive, applyUplinkPause, isActuallyPaused, onStateChange } = {}) {
     this.isVoiceCallActive = isVoiceCallActive || (() => false);
@@ -1166,9 +1166,9 @@ export class SupaiSdkBridge {
 
   async _runAction(name, params) {
     const p = params || {};
-    const isInteractOnly = name === "click_stage_action" || name === "voice_interact"
-      || (name === "stage_command" && (p.op === "stage.interact" || (Array.isArray(p.commands) && p.commands.length > 0 && p.commands.every((c) => c && c.op === "stage.interact"))));
-    const sw = STAGE_SWITCH_SDK_ACTIONS.has(name) || (name === "stage_command" && (p.op === "stage.show" || p.op === "stage.interact" || (Array.isArray(p.commands) && p.commands.some((c) => c && (c.op === "stage.show" || c.op === "stage.interact")))));
+    const cs = Array.isArray(p.commands) ? p.commands : null;
+    const isInteractOnly = name === "click_stage_action" || name === "voice_interact" || (name === "stage_command" && (p.op === "stage.interact" || (cs && cs.length > 0 && cs.every((c) => c && c.op === "stage.interact"))));
+    const sw = STAGE_SWITCH_SDK_ACTIONS.has(name) || isInteractOnly || (name === "stage_command" && (p.op === "stage.show" || (cs && cs.some((c) => c && c.op === "stage.show"))));
     const blk = sw && this._blockIfVoiceOff(isInteractOnly);
     if (blk) return blk;
     this.state.actionCount += 1;
@@ -1264,7 +1264,7 @@ export class SupaiSdkBridge {
     return { ok: false, delivered: false, reason: "push_failed", summary };
   }
 
-  /** 目标 #1064 方案 A：通话开启态页面自动读题/播报优先走平台原生 reportEvent(speechIntent) 送达波波，旧 SDK/测试桩静默走 notifyAgent:false 避免污染通关通道。 */
+  // 目标 #1064 方案 A：通话开启态页面自动读题/播报优先走平台原生 reportEvent(speechIntent) 送达波波，旧 SDK/测试桩静默走 notifyAgent:false 避免污染通关通道。
   async reportTemplateSpeechEvent(opts = {}) {
     if (!this.sdk || this.state.status !== "connected") return { ok: false, delivered: false, reason: "sdk_not_connected" };
     if (!this._canOutboundToAgent()) {
@@ -1282,23 +1282,39 @@ export class SupaiSdkBridge {
     const summary = mod ? mod.formatMajorEventSummary(opts) : String(opts.suggestedSpeech || opts.title || "").slice(0, 120);
     const speechText = String(opts.suggestedSpeech || "").trim().slice(0, 140);
     if (typeof this.sdk.reportEvent === "function") {
+      const rawType = String(opts.eventKind || "template_read_aloud").replace(/[^A-Za-z0-9_.:-]/g, "_").slice(0, 48);
+      const eventType = /^[A-Za-z]/.test(rawType) ? rawType : `ev_${rawType.slice(0, 45)}`;
+      const dkPrefix = eventType.slice(0, 32) || "tpl";
+      const hashSrc = `${eventType}|${speechText}`;
+      let h1 = 0x811c9dc5;
+      let h2 = 0x9e3779b9;
+      for (let i = 0; i < hashSrc.length; i += 1) {
+        const c = hashSrc.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 0x01000193);
+        h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b);
+      }
+      const dedupeKey = `${dkPrefix}:${(h1 >>> 0).toString(16).padStart(8, "0")}${(h2 >>> 0).toString(16).padStart(8, "0")}`;
       try {
         const res = await this.sdk.reportEvent({
-          eventType: opts.eventKind || "template_read_aloud",
+          eventType,
           summary,
           urgency: opts.isPrompt ? "normal" : "low",
-          dedupeKey: `${opts.eventKind || "tpl"}:${speechText.slice(0, 48)}`,
+          dedupeKey,
           speechIntent: {
             text: speechText,
-            mode: "optional",
+            mode: opts.isPrompt ? "encourage" : "optional",
             suppressLocalSpeech: true,
             allowInterrupt: true,
           },
         });
         this.state.majorEventCount += 1;
         this.state.lastMajorEvent = summary;
-        return { ok: true, delivered: true, channel: "reportEvent", summary, res };
-      } catch (e) { /* fallback to silent state push */ }
+        return { ok: true, delivered: true, channel: "reportEvent", eventType, dedupeKey, summary, res };
+      } catch (e) {
+        const st = e && e.status ? Number(e.status) : null;
+        const msg = sanitizeDiagDetail((e && e.message) || "report_event_failed", 120);
+        console.warn("[kids-island][assistant-diag] report_event_failed", { status: st, eventType, dedupeKey, message: msg });
+      }
     }
     return this.notifyMajorEvent({ ...opts, wakeAgent: false });
   }

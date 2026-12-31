@@ -1,4 +1,4 @@
-/** 小小AI启蒙岛 · 实时语音通话客户端适配层。 */
+// 小小AI启蒙岛 · 实时语音通话客户端适配层。
 
 const STORAGE_KEY = "kids-island:call-enabled";
 const DISABLED_STORAGE_KEY = "kids-island:vcall-disabled";

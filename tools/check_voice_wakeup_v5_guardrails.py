@@ -479,18 +479,26 @@ def _check_v19_readonly_taint_and_post_clear_decouple(root: Path) -> list[dict[s
                 "detail": "backend/app/main.py 缺失 post_clear_choices / build_post_clear_choices 暴露",
             })
 
-    # 4. site.json：必须保留免审批 click_stage_action（POST /api/agent/stage/interact）
+    # 4. site.json：目标 #1086 禁止回流慢速后端队列 click_stage_action，统一走平台直连 SDK action
     site_path = root / "site.json"
     if site_path.is_file():
         site = json.loads(site_path.read_text("utf-8"))
         api_map = {str(a.get("name") or ""): a for a in (site.get("api") or []) if isinstance(a, dict)}
         csa = api_map.get("click_stage_action")
-        if not csa or csa.get("path") != "/api/agent/stage/interact" or csa.get("needs_approval") is True:
+        if csa is not None:
             findings.append({
                 "rule": rule,
-                "id": "V19:site_json_click_stage_action_invalid",
+                "id": "V19:site_json_click_stage_action_backend_queue_backflow",
                 "file": "site.json",
-                "detail": "site.json 必须包含免审批的 click_stage_action（path=/api/agent/stage/interact, needs_approval!=true）",
+                "detail": "site.json api[] 不应重新暴露慢速后端 SSE 队列接口 click_stage_action，请统一走平台 site_agent_control(kind='action',action='click_stage_action')",
+            })
+        prompt_txt = str((site.get("agent") or {}).get("system_prompt") or "")
+        if "site_agent_control(kind='action',action='click_stage_action'" not in prompt_txt:
+            findings.append({
+                "rule": rule,
+                "id": "V19:site_json_click_stage_action_prompt_missing",
+                "file": "site.json",
+                "detail": "site.json system_prompt 缺少直连 SDK action click_stage_action 指引",
             })
 
     return findings

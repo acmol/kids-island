@@ -435,19 +435,6 @@ button { touch-action: manipulation; }
   white-space: nowrap;
 }
 .quickplay-more:active { transform: translateY(2px); box-shadow: 0 1px 0 #d9a753; }
-.companion-complete-btn {
-  position: absolute;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  z-index: 4;
-  background: linear-gradient(180deg, #7be08a, #41b85c);
-  color: #fff;
-  box-shadow: 0 4px 0 #2b8a41;
-  padding: 8px 22px;
-}
-.companion-complete-btn:active:not(:disabled) { transform: translate(-50%, 2px); box-shadow: 0 1px 0 #2b8a41; }
-.companion-complete-btn:disabled { opacity: .72; cursor: default; }
 .quickplay-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

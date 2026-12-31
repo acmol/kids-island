@@ -4028,7 +4028,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             out["err"] = out["err"][:28]
         return out
 
-    @app.post("/api/agent/stage/interact", tags=["agent"])
+    @app.post("/api/agent/stage/interact", tags=["agent"], deprecated=True)
     async def agent_stage_interact(body: AgentStageInteractBody, owner: Owner, conn: Db):
         """纯语音游玩一等公民语义点击接口（目标 #987 / #1083）：支持单步与 actions[] 批量顺序点击及 compact=true <900B 极简回包，绝不污染计分（tainted_by_ai=false）。"""
         t0 = time.monotonic()
@@ -4116,7 +4116,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             return _compact_interact_response(full_resp, max_bytes=880)
         return full_resp
 
-    @app.get("/api/agent/stage/interact", tags=["agent"])
+    @app.get("/api/agent/stage/interact", tags=["agent"], deprecated=True)
     def agent_get_stage_interact(
         owner: Owner,
         conn: Db,

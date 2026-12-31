@@ -46,6 +46,313 @@ const LOCAL_DECL_ARR_DESTRUCT_RE = /\b(?:const|let|var)\s*\[\s*(?:(?:\.\.\.\s*)?
 const BARE_ASSIGN_RE = /(?<![=!<>])=(?![=>])/g;
 const ASSIGN_SNIPPET_RE = /([^\s;{}(),?][^\n;{}(),?]{0,36}\s*)?(?<![=!<>])=(?![=>])/g;
 
+export function buildStageEvalBody(rawCode) {
+  var src = typeof rawCode === "string" ? rawCode : "";
+  if (!src.trim()) return { body: "", isAsync: false };
+  var n = src.length;
+  var i = 0;
+  var pDepth = 0, bDepth = 0, cDepth = 0;
+  var tplStack = [];
+  var prevSig = "";
+  var prevSigText = "";
+  var hasTopReturn = false;
+  var hasTopAwait = false;
+  var stmts = [];
+  var curStart = -1;
+  var curEnd = -1;
+  var curFirstKw = "";
+  var curSecondKw = "";
+  var curTokenCount = 0;
+  var curHasAssign = false;
+  var curLastTok = "";
+  var curLastText = "";
+  var curLastLine = 0;
+  var lineNo = 0;
+
+  var STMT_KW = {
+    "const": 1, "let": 1, "var": 1, "function": 1, "class": 1,
+    "if": 1, "for": 1, "while": 1, "do": 1, "switch": 1,
+    "try": 1, "throw": 1, "debugger": 1, "import": 1, "export": 1,
+    "break": 1, "continue": 1, "with": 1, "return": 1
+  };
+  var REGEX_PRE_KW = {
+    "return": 1, "case": 1, "throw": 1, "typeof": 1, "void": 1,
+    "delete": 1, "in": 1, "instanceof": 1, "of": 1, "new": 1,
+    "yield": 1, "await": 1, "else": 1, "do": 1
+  };
+  var NO_ASI_END_OP = {
+    ",": 1, ".": 1, "?.": 1, "+": 1, "-": 1, "*": 1, "/": 1, "%": 1, "**": 1,
+    "=": 1, "+=": 1, "-=": 1, "*=": 1, "/=": 1, "&&": 1, "||": 1, "??": 1,
+    "?": 1, ":": 1, "&": 1, "|": 1, "^": 1, "<<": 1, ">>": 1, ">>>": 1,
+    "==": 1, "!=": 1, "===": 1, "!==": 1, "<": 1, ">": 1, "<=": 1, ">=": 1,
+    "=>": 1, "!": 1, "~": 1
+  };
+  var NO_ASI_START_OP = {
+    ".": 1, "?.": 1, "?": 1, ":": 1, "&&": 1, "||": 1, "??": 1,
+    "+": 1, "-": 1, "*": 1, "/": 1, "%": 1, "**": 1, "=": 1, ",": 1,
+    "==": 1, "!=": 1, "===": 1, "!==": 1, "<": 1, ">": 1, "<=": 1, ">=": 1,
+    "else": 1, "catch": 1, "finally": 1, "while": 1, "instanceof": 1, "in": 1
+  };
+
+  function flushStmt() {
+    if (curStart >= 0 && curEnd > curStart) {
+      stmts.push({
+        start: curStart,
+        end: curEnd,
+        firstKw: curFirstKw,
+        secondKw: curSecondKw,
+        tokenCount: curTokenCount
+      });
+    }
+    curStart = -1;
+    curEnd = -1;
+    curFirstKw = "";
+    curSecondKw = "";
+    curTokenCount = 0;
+    curHasAssign = false;
+    curLastTok = "";
+    curLastText = "";
+  }
+
+  function isIdentStart(ch) {
+    var c = ch.charCodeAt(0);
+    return (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95 || c === 36 || c > 127;
+  }
+  function isIdentPart(ch) {
+    var c = ch.charCodeAt(0);
+    return isIdentStart(ch) || (c >= 48 && c <= 57);
+  }
+  function canStartRegex() {
+    if (!prevSig) return true;
+    if (prevSig === "kw" && REGEX_PRE_KW[prevSigText]) return true;
+    if (prevSig === "op") return prevSigText !== ")" && prevSigText !== "]" && prevSigText !== "++" && prevSigText !== "--";
+    return false;
+  }
+  function maybeSplitNewline(tokType, tokText) {
+    if (curStart < 0 || lineNo === curLastLine) return;
+    if (pDepth !== 0 || bDepth !== 0 || cDepth !== 0 || tplStack.length !== 0) return;
+    if (NO_ASI_END_OP[curLastText] || (curLastTok === "kw" && REGEX_PRE_KW[curLastText])) return;
+    if (NO_ASI_START_OP[tokText] || tokText === "(" || tokText === "[" || tokText === "`") return;
+    if (curFirstKw === "const" || curFirstKw === "let" || curFirstKw === "var") {
+      if (curHasAssign) { flushStmt(); return; }
+    }
+    if (STMT_KW[tokText] || curLastText === "}" || curLastText === ")" || curLastText === "]" || curLastTok === "id" || curLastTok === "lit" || curLastTok === "num") {
+      if (curFirstKw === "if" || curFirstKw === "for" || curFirstKw === "while" || curFirstKw === "try" || curFirstKw === "switch" || curFirstKw === "function" || curFirstKw === "class") {
+        if (curLastText === "}") flushStmt();
+        return;
+      }
+      flushStmt();
+    }
+  }
+  function recordTopToken(tokType, tokText, startPos, endPos) {
+    if (pDepth === 0 && bDepth === 0 && cDepth === 0 && tplStack.length === 0) {
+      maybeSplitNewline(tokType, tokText);
+      if (curStart < 0) {
+        curStart = startPos;
+        curFirstKw = tokType === "kw" || tokType === "id" ? tokText : "";
+      } else if (curTokenCount === 1 && !curSecondKw) {
+        curSecondKw = tokText;
+      }
+      curEnd = endPos;
+      curTokenCount += 1;
+      if (tokText === "=") curHasAssign = true;
+      curLastTok = tokType;
+      curLastText = tokText;
+      curLastLine = lineNo;
+    }
+    prevSig = tokType;
+    prevSigText = tokText;
+  }
+
+  while (i < n) {
+    var ch = src[i];
+    var nxt = i + 1 < n ? src[i + 1] : "";
+    if (ch === "\n") { lineNo += 1; i += 1; continue; }
+    if (ch === " " || ch === "\t" || ch === "\r" || ch === "\f" || ch === "\v") { i += 1; continue; }
+    if (ch === "/" && nxt === "/") {
+      i += 2;
+      while (i < n && src[i] !== "\n") i += 1;
+      continue;
+    }
+    if (ch === "/" && nxt === "*") {
+      i += 2;
+      while (i + 1 < n && !(src[i] === "*" && src[i + 1] === "/")) {
+        if (src[i] === "\n") lineNo += 1;
+        i += 1;
+      }
+      i = Math.min(n, i + 2);
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      var q = ch, s0 = i;
+      i += 1;
+      while (i < n) {
+        if (src[i] === "\\") { if (src[i + 1] === "\n") lineNo += 1; i += 2; continue; }
+        if (src[i] === "\n") lineNo += 1;
+        if (src[i] === q) { i += 1; break; }
+        i += 1;
+      }
+      recordTopToken("lit", "str", s0, i);
+      continue;
+    }
+    if (ch === "`") {
+      var t0 = i;
+      i += 1;
+      while (i < n) {
+        if (src[i] === "\\") { if (src[i + 1] === "\n") lineNo += 1; i += 2; continue; }
+        if (src[i] === "\n") lineNo += 1;
+        if (src[i] === "`") { i += 1; break; }
+        if (src[i] === "$" && src[i + 1] === "{") {
+          tplStack.push(cDepth);
+          cDepth += 1;
+          i += 2;
+          break;
+        }
+        i += 1;
+      }
+      if (tplStack.length === 0) recordTopToken("lit", "tpl", t0, i);
+      else if (curStart < 0 && pDepth === 0 && bDepth === 0 && cDepth === 1) { curStart = t0; curEnd = i; }
+      continue;
+    }
+    if (ch === "/" && canStartRegex()) {
+      var r0 = i, inCls = false;
+      i += 1;
+      while (i < n) {
+        if (src[i] === "\\") { i += 2; continue; }
+        if (src[i] === "[") inCls = true;
+        else if (src[i] === "]") inCls = false;
+        else if (src[i] === "/" && !inCls) { i += 1; break; }
+        else if (src[i] === "\n") break;
+        i += 1;
+      }
+      while (i < n && /[a-z]/i.test(src[i])) i += 1;
+      recordTopToken("lit", "re", r0, i);
+      continue;
+    }
+    if (ch === ";" && pDepth === 0 && bDepth === 0 && cDepth === 0 && tplStack.length === 0) {
+      flushStmt();
+      prevSig = "op";
+      prevSigText = ";";
+      i += 1;
+      continue;
+    }
+    if (isIdentStart(ch)) {
+      var id0 = i;
+      i += 1;
+      while (i < n && isIdentPart(src[i])) i += 1;
+      var word = src.slice(id0, i);
+      var isProp = prevSig === "op" && (prevSigText === "." || prevSigText === "?.");
+      var isTop = pDepth === 0 && bDepth === 0 && cDepth === 0 && tplStack.length === 0;
+      if (!isProp && isTop) {
+        if (word === "return") hasTopReturn = true;
+        if (word === "await") hasTopAwait = true;
+      }
+      recordTopToken(!isProp && (STMT_KW[word] || REGEX_PRE_KW[word] || word === "async") ? "kw" : "id", word, id0, i);
+      continue;
+    }
+    if ((ch >= "0" && ch <= "9") || (ch === "." && nxt >= "0" && nxt <= "9")) {
+      var n0 = i;
+      i += 1;
+      while (i < n && /[0-9a-fA-FxXoObBn._eE]/.test(src[i])) i += 1;
+      recordTopToken("num", "num", n0, i);
+      continue;
+    }
+    var opStart = i;
+    var op = ch;
+    var tri = src.slice(i, i + 3);
+    var bi = src.slice(i, i + 2);
+    if (tri === "===" || tri === "!==" || tri === ">>>" || tri === "...") { op = tri; i += 3; }
+    else if (bi === "=>" || bi === "?." || bi === "&&" || bi === "||" || bi === "??" || bi === "==" || bi === "!=" || bi === "<=" || bi === ">=" || bi === "++" || bi === "--" || bi === "+=" || bi === "-=" || bi === "*=" || bi === "/=" || bi === "**" || bi === "<<" || bi === ">>") { op = bi; i += 2; }
+    else { i += 1; }
+
+    if (op === "(") {
+      if (pDepth === 0 && bDepth === 0 && cDepth === 0 && tplStack.length === 0) recordTopToken("op", "(", opStart, i);
+      pDepth += 1;
+      prevSig = "op"; prevSigText = "(";
+      continue;
+    }
+    if (op === ")") {
+      pDepth = Math.max(0, pDepth - 1);
+      if (pDepth === 0 && bDepth === 0 && cDepth === 0 && tplStack.length === 0) {
+        curEnd = i; curLastTok = "op"; curLastText = ")"; curLastLine = lineNo;
+      }
+      prevSig = "op"; prevSigText = ")";
+      continue;
+    }
+    if (op === "[") {
+      if (pDepth === 0 && bDepth === 0 && cDepth === 0 && tplStack.length === 0) recordTopToken("op", "[", opStart, i);
+      bDepth += 1;
+      prevSig = "op"; prevSigText = "[";
+      continue;
+    }
+    if (op === "]") {
+      bDepth = Math.max(0, bDepth - 1);
+      if (pDepth === 0 && bDepth === 0 && cDepth === 0 && tplStack.length === 0) {
+        curEnd = i; curLastTok = "op"; curLastText = "]"; curLastLine = lineNo;
+      }
+      prevSig = "op"; prevSigText = "]";
+      continue;
+    }
+    if (op === "{") {
+      if (pDepth === 0 && bDepth === 0 && cDepth === 0 && tplStack.length === 0) recordTopToken("op", "{", opStart, i);
+      cDepth += 1;
+      prevSig = "op"; prevSigText = "{";
+      continue;
+    }
+    if (op === "}") {
+      cDepth = Math.max(0, cDepth - 1);
+      if (tplStack.length > 0 && tplStack[tplStack.length - 1] === cDepth) {
+        tplStack.pop();
+        while (i < n) {
+          if (src[i] === "\\") { if (src[i + 1] === "\n") lineNo += 1; i += 2; continue; }
+          if (src[i] === "\n") lineNo += 1;
+          if (src[i] === "`") { i += 1; break; }
+          if (src[i] === "$" && src[i + 1] === "{") { tplStack.push(cDepth); cDepth += 1; i += 2; break; }
+          i += 1;
+        }
+        if (tplStack.length === 0 && pDepth === 0 && bDepth === 0 && cDepth === 0) {
+          curEnd = i; curLastTok = "lit"; curLastText = "tpl"; curLastLine = lineNo;
+        }
+        prevSig = "lit"; prevSigText = "tpl";
+        continue;
+      }
+      if (pDepth === 0 && bDepth === 0 && cDepth === 0 && tplStack.length === 0) {
+        curEnd = i; curLastTok = "op"; curLastText = "}"; curLastLine = lineNo;
+      }
+      prevSig = "op"; prevSigText = "}";
+      continue;
+    }
+    recordTopToken("op", op, opStart, i);
+  }
+  flushStmt();
+
+  if (hasTopReturn || stmts.length === 0) {
+    return { body: src, isAsync: hasTopAwait };
+  }
+  var last = stmts[stmts.length - 1];
+  var tailRaw = src.slice(last.start, last.end).trim();
+  if (!tailRaw) return { body: src, isAsync: hasTopAwait };
+  if (STMT_KW[last.firstKw] || (last.firstKw === "async" && last.secondKw === "function")) {
+    return { body: src, isAsync: hasTopAwait };
+  }
+  if (/^[A-Za-z_$][\w$]*\s*:/.test(tailRaw) && tailRaw[0] !== "{") {
+    return { body: src, isAsync: hasTopAwait };
+  }
+  if (tailRaw[0] === "{" && tailRaw[tailRaw.length - 1] === "}") {
+    var inner = tailRaw.slice(1, -1).trim();
+    if (/(?:^|[;\n])\s*(?:const|let|var|if|for|while|do|switch|try|throw|return|function|class)\b/.test(inner) || /;/.test(inner.replace(/(["'`])(?:\\.|(?!\1)[^\\])*\1/g, ""))) {
+      return { body: src, isAsync: hasTopAwait };
+    }
+  }
+  var head = src.slice(0, last.start);
+  var after = src.slice(last.end);
+  var sep = head && !/[;\n]\s*$/.test(head) ? "\n" : "";
+  return {
+    body: head + sep + "return (\n" + tailRaw + "\n);" + after,
+    isAsync: hasTopAwait
+  };
+}
+
 export function buildSandboxHeadSnippet(args, fontUri, voiceMuted = false, stageNonce = "") {
   let argsJson = "{}";
   try { argsJson = JSON.stringify(args && typeof args === "object" ? args : {}); } catch (e) { argsJson = "{}"; }
@@ -166,11 +473,81 @@ export function sandboxVoiceBootstrapSnippet() {
         var mut=ero&&document.body?((document.body.childElementCount+":"+document.body.innerHTML.length)!==fp0):false;
         post("stage.eval_result",{request_id:erid,ok:!!ok,result:ok?sv:null,error:ok?null:String(errMsg||"eval failed"),dom_mutated:mut});
       }
+      var __wrapEval=${buildStageEvalBody.toString()};
+      var __wrapped=__wrapEval(ecode);
+      var __fnHead=__wrapped.isAsync?"(async function(Kit,StageBridge,document,window){":"(function(Kit,StageBridge,document,window){";
       var cbk="__ki_eval_cb_"+erid.replace(/[^a-zA-Z0-9_]/g,"_");
       window[cbk]=finEv;
       var sc=document.createElement("script");
-      sc.textContent=["(function(Kit,StageBridge,document,window){","var __cb=window["+JSON.stringify(cbk)+"];","try{delete window["+JSON.stringify(cbk)+"];}catch(e){}","try{var __res=(function(Kit,StageBridge,document,window){",ecode,"})(Kit,StageBridge,document,window);if(__res&&typeof __res.then==='function'){__res.then(function(v){__cb(true,v,null);},function(err){__cb(false,null,(err&&err.message)||String(err));});}else{__cb(true,__res,null);}}catch(err){__cb(false,null,(err&&err.message)||String(err));}","})(window.Kit||null,window.StageBridge||null,document,window);"].join("\\n");
+      sc.textContent=["(function(Kit,StageBridge,document,window){","var __cb=window["+JSON.stringify(cbk)+"];","try{delete window["+JSON.stringify(cbk)+"];}catch(e){}","try{var __res="+__fnHead,__wrapped.body,"})(Kit,StageBridge,document,window);if(__res&&typeof __res.then==='function'){__res.then(function(v){__cb(true,v,null);},function(err){__cb(false,null,(err&&err.message)||String(err));});}else{__cb(true,__res,null);}}catch(err){__cb(false,null,(err&&err.message)||String(err));}","})(window.Kit||null,window.StageBridge||null,document,window);"].join("\\n");
       try{(document.head||document.documentElement).appendChild(sc);sc.remove();if(!edone&&window[cbk]){try{delete window[cbk];}catch(e3){}finEv(false,null,"SyntaxError: injected script failed to parse");}}catch(err){try{delete window[cbk];}catch(e4){}finEv(false,null,(err&&err.message)||String(err));}
+      return;
+    }
+    if(d.type==="kids-island:dom_snapshot"){
+      var srid=String(d.request_id||"");
+      try{
+        var maxC=Math.max(1,Math.min(40,Number(d.max_controls)||20));
+        var maxT=Math.max(100,Math.min(2400,Number(d.max_text_chars)||800));
+        var rootEl=document;
+        if(typeof d.selector==="string"&&d.selector.trim()){
+          try{var selEl=document.querySelector(d.selector.trim());if(selEl)rootEl=selEl;}catch(eSel){}
+        }
+        var isPriv=function(el){return !!(el&&el.closest&&el.closest("[data-supai-private],[data-private='true']"));};
+        var isVis=function(el){
+          if(!el||el.hidden||isPriv(el))return false;
+          var r=el.getBoundingClientRect?el.getBoundingClientRect():null;
+          if(!r||r.width<=1||r.height<=1)return false;
+          try{var st=window.getComputedStyle(el);if(st&&(st.display==="none"||st.visibility==="hidden"||st.visibility==="collapse"||Number(st.opacity)===0))return false;}catch(eSt){}
+          return true;
+        };
+        var cssSel=function(el){
+          if(el.id)return "#"+el.id.slice(0,48);
+          var tid=el.getAttribute("data-testid")||"";
+          if(tid)return '[data-testid="'+tid.slice(0,48)+'"]';
+          var va=el.getAttribute("data-voice-action")||"";
+          if(va)return '[data-voice-action="'+va.slice(0,48)+'"]';
+          return (el.tagName||"div").toLowerCase();
+        };
+        var controls=[],seen=new Set();
+        var qSel='button,[role="button"],[data-voice-action],[draggable="true"],#program > *,#palette > *,input,select,textarea,a,[data-testid]';
+        var nodes=rootEl.querySelectorAll?rootEl.querySelectorAll(qSel):[];
+        for(var ni=0;ni<nodes.length&&controls.length<maxC;ni++){
+          var el=nodes[ni];
+          if(seen.has(el)||!isVis(el))continue;
+          var tag=(el.tagName||"").toLowerCase();
+          if(tag==="input"&&String(el.type||"").toLowerCase()==="password")continue;
+          var tid=el.getAttribute("data-testid")||"";
+          var va=el.getAttribute("data-voice-action")||el.getAttribute("data-action")||"";
+          var isInteractive=tag==="button"||tag==="a"||tag==="input"||tag==="select"||tag==="textarea"||el.getAttribute("role")==="button"||el.getAttribute("draggable")==="true"||!!va||!!(el.parentElement&&(el.parentElement.id==="program"||el.parentElement.id==="palette"));
+          if(!isInteractive)continue;
+          var lbl=cut((/^item-\\d+$/.test(tid)?(el.getAttribute("aria-label")||""):(el.getAttribute("aria-label")||el.textContent||el.getAttribute("placeholder")||tid)).replace(/\\s+/g," ").trim(),36);
+          if(!lbl&&!va&&!tid&&!el.id)continue;
+          seen.add(el);
+          var item={tag:tag,selector:cssSel(el),frame:'iframe[data-testid="stage-iframe"]'};
+          if(el.id)item.id=cut(el.id,48);
+          if(tid)item.testid=cut(tid,48);
+          if(va||tid)item.action=cut(va||tid,48);
+          if(lbl)item.label=lbl;
+          if(el.disabled)item.disabled=true;
+          controls.push(item);
+        }
+        var vText="";
+        try{
+          var bEl=(rootEl===document?document.body:rootEl);
+          if(bEl&&!isPriv(bEl))vText=cut((bEl.innerText||"").replace(/\\s+/g," ").trim(),maxT);
+        }catch(eTxt){}
+        var prog=document.querySelector("#program");
+        var summary={
+          title:cut(document.title||"",48),
+          prompt:cut(((document.querySelector("[data-testid=prompt]")||{}).textContent||"").replace(/\\s+/g," ").trim(),96),
+          hint:cut(((document.querySelector("[data-testid=hint]")||{}).textContent||"").replace(/\\s+/g," ").trim(),96),
+          controls_count:controls.length,
+          program_count:prog?prog.children.length:0
+        };
+        post("stage.dom_snapshot_result",{request_id:srid,ok:true,controls:controls,visible_text:vText,stage_summary:summary});
+      }catch(err){
+        post("stage.dom_snapshot_result",{request_id:srid,ok:false,controls:[],visible_text:"",error:String((err&&err.message)||err)});
+      }
       return;
     }
     if(d.type==="kids-island:inspect"){
@@ -934,4 +1311,122 @@ export async function runStageInteract(opts) {
     error: allOk ? null : ((lastRes && lastRes.error) || stoppedReason || "batch_partial_failed"),
     tainted_by_ai: !!(state && state.gameSession && state.gameSession.taintedByAi),
   };
+}
+
+export function formatCompactInteractResult(res) {
+  const r = res && typeof res === "object" ? res : {};
+  const compactActions = (Array.isArray(r.next_actions) ? r.next_actions : [])
+    .filter((a) => a && !a.disabled)
+    .slice(0, 8)
+    .map((a) => ({
+      id: String(a.action_id || "").slice(0, 32),
+      label: String(a.label || "").slice(0, 20),
+    }));
+  const ctx = r.stage_context && typeof r.stage_context === "object" ? r.stage_context : {};
+  const out = {
+    ok: !!r.ok,
+    ack: !!r.ack,
+    matched: !!r.matched,
+    tainted_by_ai: !!r.tainted_by_ai,
+  };
+  if (r.ambiguous) out.ambiguous = true;
+  if (r.cleared) out.cleared = true;
+  if (r.clicked_label) out.clicked = String(r.clicked_label).slice(0, 24);
+  if (r.error) out.error = String(r.error).slice(0, 48);
+  if (Array.isArray(r.steps)) {
+    out.completed_steps = Number(r.completed_steps) || 0;
+    out.total_steps = Number(r.total_steps) || r.steps.length;
+    if (r.stopped_reason) out.stopped_reason = String(r.stopped_reason).slice(0, 32);
+  }
+  if (ctx.prompt) out.prompt = String(ctx.prompt).slice(0, 48);
+  if (compactActions.length) out.next = compactActions;
+  // 严格保证序列化长度 < 900 字节，避免 MCP >1KB 落盘
+  const byteLen = (o) => { const s = JSON.stringify(o); return typeof TextEncoder !== "undefined" ? new TextEncoder().encode(s).length : s.length * 3; };
+  while (byteLen(out) >= 880 && out.next && out.next.length > 2) {
+    out.next.pop();
+  }
+  if (byteLen(out) >= 880 && out.prompt) {
+    out.prompt = out.prompt.slice(0, 18);
+  }
+  while (byteLen(out) >= 880 && out.next && out.next.length > 0) {
+    out.next.pop();
+  }
+  return out;
+}
+
+export async function collectStageDomSnapshot({
+  state,
+  dom,
+  params = {},
+  pendingDomSnapshotWaiters,
+}) {
+  if (isParentPrivate(state)) return null;
+  if (dom && ((dom.parentLayer && !dom.parentLayer.hidden) || (dom.parentLockLayer && !dom.parentLockLayer.hidden))) {
+    return null;
+  }
+  const st = state && state.stage && typeof state.stage.getState === "function" ? state.stage.getState() : {};
+  const baseSummary = {
+    kind: st.kind || "companion",
+    template: st.template || (state && state.currentLesson && state.currentLesson.template) || null,
+    lesson_id: (state && state.currentLesson && state.currentLesson.id) || null,
+    title: (state && state.currentLesson && state.currentLesson.title) || null,
+  };
+  if (!state || !state.stage || !state.stage.iframe || !state.stage.iframe.contentWindow) {
+    return { stage_summary: baseSummary };
+  }
+  const p = params && typeof params === "object" ? params : {};
+  const maxControls = Math.max(1, Math.min(40, Number(p.max_controls) || 20));
+  const maxTextChars = Math.max(100, Math.min(2400, Number(p.max_text_chars) || 800));
+  const waitMs = Math.max(80, Math.min(1200, Number(p.timeout_ms) || 450));
+  const reqId = `snap-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+  const fallbackFromCache = () => {
+    const cached = Array.isArray(state.stageActions) ? state.stageActions.slice(0, maxControls) : [];
+    const controls = cached.map((a) => ({
+      tag: "button",
+      selector: a.testid ? `[data-testid="${String(a.testid).slice(0, 48)}"]` : `[data-voice-action="${String(a.action_id || "").slice(0, 48)}"]`,
+      ...(a.testid ? { testid: String(a.testid).slice(0, 48) } : {}),
+      action: String(a.action_id || "").slice(0, 48),
+      label: String(a.label || "").slice(0, 36),
+      ...(a.disabled ? { disabled: true } : {}),
+      frame: 'iframe[data-testid="stage-iframe"]',
+    }));
+    const ctx = state.stageContext && typeof state.stageContext === "object" ? state.stageContext : {};
+    return {
+      controls,
+      visible_text: [ctx.title, ctx.prompt, ctx.hint].filter(Boolean).join(" ").slice(0, maxTextChars),
+      stage_summary: { ...baseSummary, prompt: ctx.prompt || "", hint: ctx.hint || "", fallback: true },
+    };
+  };
+
+  const snap = await new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      if (pendingDomSnapshotWaiters) pendingDomSnapshotWaiters.delete(reqId);
+      resolve(null);
+    }, waitMs);
+    if (pendingDomSnapshotWaiters) {
+      pendingDomSnapshotWaiters.set(reqId, (ev) => {
+        clearTimeout(timer);
+        pendingDomSnapshotWaiters.delete(reqId);
+        resolve(ev || null);
+      });
+    }
+    const sent = typeof state.stage.snapshotSandboxDom === "function"
+      ? state.stage.snapshotSandboxDom(reqId, { max_controls: maxControls, max_text_chars: maxTextChars, selector: p.selector || "" })
+      : false;
+    if (!sent) {
+      clearTimeout(timer);
+      if (pendingDomSnapshotWaiters) pendingDomSnapshotWaiters.delete(reqId);
+      resolve(null);
+    }
+  });
+
+  if (snap && snap.ok && Array.isArray(snap.controls)) {
+    return {
+      controls: snap.controls.slice(0, maxControls),
+      visible_text: typeof snap.visible_text === "string" ? snap.visible_text.slice(0, maxTextChars) : "",
+      stage_summary: { ...baseSummary, ...(snap.stage_summary && typeof snap.stage_summary === "object" ? snap.stage_summary : {}) },
+    };
+  }
+  return fallbackFromCache();
 }

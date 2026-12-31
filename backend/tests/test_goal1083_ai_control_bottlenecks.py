@@ -261,9 +261,12 @@ def test_p1_6_list_lessons_query_template_and_schema_and_p2_7_prompt(tmp_path: P
     ll_props = api_map["list_lessons"]["input_schema"]["properties"]
     assert "query" in ll_props and "q" in ll_props and "template" in ll_props
 
-    cs_props = api_map["click_stage_action"]["input_schema"]["properties"]
-    for key in ("actions", "step_delay_ms", "stop_on_error", "stop_on_clear", "compact"):
-        assert key in cs_props, f"click_stage_action schema 缺少 {key}"
+    # 目标 #1086 已将 click_stage_action 迁移为前端 SDK 直连动作（零慢队列），此处核验前端 SDK 通道完整承接批量 actions[] 与 <900B compact
+    assert "click_stage_action" not in api_map
+    sdk_actions_src = (REPO_ROOT / "frontend/js/sdk-actions.js").read_text("utf-8")
+    vsb_src = (REPO_ROOT / "frontend/js/voice-stage-bridge.js").read_text("utf-8")
+    assert "formatCompactInteractResult" in sdk_actions_src and "runStageInteract" in sdk_actions_src
+    assert "p.actions" in vsb_src and "stop_on_clear" in vsb_src and "TextEncoder" in vsb_src
 
     # P2-7：三处一致、零预算告警、明确站内陪玩/测试不误拒且保留防冒充/防发布安全红线
     p1 = site["agent"]["system_prompt"]
@@ -271,7 +274,7 @@ def test_p1_6_list_lessons_query_template_and_schema_and_p2_7_prompt(tmp_path: P
     assert p1 == p2 == SITE_AGENT_SYSTEM_PROMPT
     assert len(p1) <= 3250, f"超出 3250 零告警预算: {len(p1)}"
     assert "测试/试试这关" in p1 and "勿误拒" in p1
-    assert "actions[]+compact=true" in p1
+    assert "'actions'" in p1 and "'compact':true" in p1
     assert "publish_site" in p1 and "viewer_is_site_owner_or_admin === true" in p1
 
     rep = v5.evaluate_v5(REPO_ROOT)

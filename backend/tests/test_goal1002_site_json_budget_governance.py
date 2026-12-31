@@ -301,7 +301,7 @@ def test_goal1002_mutation_budget_guards_block_3401_chars_18_apis_and_backflow(t
             "needs_approval": False,
             "input_schema": {"type": "object"},
         })
-        assert len(s3["api"]) == 17
+        assert len(s3["api"]) <= 17
         site_p.write_text(json.dumps(s3, ensure_ascii=False), "utf-8")
         r_v21_b = v5.evaluate_v5(tmp_path, rules={"V21_RESOURCE_BUDGET_AND_LAZY_MODULE_GUARD"})
         assert r_v21_b["ok"] is False

@@ -160,6 +160,9 @@ export class StageManager {
         try { this.options.onEvalCancelled(item.requestId, "stage_changed_before_eval"); } catch (_) {}
       }
     }
+    if (typeof this.options.onDomSnapshotCancelled === "function") {
+      try { this.options.onDomSnapshotCancelled("stage_changed"); } catch (_) {}
+    }
     this.stageNonce = null;
     this.bobo = null;
     this.imageState = null;
@@ -343,25 +346,13 @@ export class StageManager {
     });
     wrap.append(img, hint, boboWrap);
     const isLessonComp = scene !== "sleepy" && Boolean(
-      (meta && meta.id)
-      || (cmd && cmd.lesson_id)
+      (meta && meta.id) || (cmd && cmd.lesson_id)
       || (typeof this.options.isLessonCompanion === "function" && this.options.isLessonCompanion())
     );
     if (isLessonComp) {
-      const doneBtn = el("button", "quickplay-more companion-complete-btn", "打完招呼啦 ✓");
-      doneBtn.type = "button";
-      doneBtn.dataset.testid = "stage-media-complete";
-      doneBtn.setAttribute("aria-label", "打完招呼啦，完成这一课");
-      doneBtn.addEventListener("click", () => {
-        if (doneBtn.disabled) return;
-        doneBtn.disabled = true;
-        doneBtn.textContent = "已完成 ✓";
-        bobo.react("happy", 1000);
-        if (typeof this.options.onMediaComplete === "function") {
-          this.options.onMediaComplete({ kind: "companion", title: (meta && meta.title) || "和波波打招呼" });
-        }
-      });
-      wrap.appendChild(doneBtn);
+      import("./stage-media.js").then((m) => {
+        if (token === this.token) m.mountCompanionComplete(wrap, bobo, meta, this.options);
+      }).catch(() => {});
     }
     if (scene === "sleepy" && typeof this.options.onOpenLessons === "function") {
       const wakeBtn = el("button", "quickplay-more", "休息好啦 · 去选课 →");
@@ -415,13 +406,6 @@ export class StageManager {
       wrap.appendChild(qp);
     }
     this.root.replaceChildren(wrap);
-    if (isLessonComp && typeof this.options.onMediaActionsReady === "function") {
-      this.options.onMediaActionsReady({
-        kind: "companion",
-        title: (meta && meta.title) || "和波波打招呼",
-        actionLabel: "打完招呼啦 ✓",
-      });
-    }
   }
 
   act(action, payload) {
@@ -498,6 +482,21 @@ export class StageManager {
     if (!this.iframe || !this.iframe.contentWindow) return false;
     try {
       this.iframe.contentWindow.postMessage({ source: "kids-island-parent", type: "kids-island:inspect" }, "*");
+      return true;
+    } catch (e) { return false; }
+  }
+
+  snapshotSandboxDom(requestId, opts = {}) {
+    if (!this.iframe || !this.iframe.contentWindow) return false;
+    try {
+      this.iframe.contentWindow.postMessage({
+        source: "kids-island-parent",
+        type: "kids-island:dom_snapshot",
+        request_id: String(requestId || ""),
+        max_controls: opts.max_controls || 20,
+        max_text_chars: opts.max_text_chars || 800,
+        selector: typeof opts.selector === "string" ? opts.selector : "",
+      }, "*");
       return true;
     } catch (e) { return false; }
   }

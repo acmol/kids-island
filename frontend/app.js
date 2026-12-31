@@ -860,7 +860,7 @@ function installAuthFetchGuard() {
         headers: { "Content-Type": "application/json" },
       });
     }
-    // 防重入单飞护栏（目标 #1060 P1-F2）：拦截 site-sdk.js 1.2s setInterval 并发堆叠的 GET /_supai/agent/commands
+    // 防重入单飞护栏（目标 #1060 P1-F2；#1086 评估确认主平台 PR #1594 尚未部署，保留零延迟单飞兜底，兼容新版 SDK 内置单飞锁）
     const isAgentCmdPoll = isSameOrigin && method === "GET" && AGENT_COMMANDS_RE.test(pathname);
     if (isAgentCmdPoll) {
       const now = Date.now();
@@ -1188,6 +1188,7 @@ async function sendChildSpeak(transcript, { source = "ui", silentFallback = fals
 const pendingEvalWaiters = new Map();
 const pendingInteractWaiters = new Map();
 const pendingActWaiters = new Map();
+const pendingDomSnapshotWaiters = new Map();
 
 const TAINT_JS_TXT = "波波魔法改题中 · 这局先不计星星（只调画面可让波波留住星星）";
 
@@ -1616,33 +1617,17 @@ function setupStageAndSubtitles() {
     getOutfit: () => state.selectedOutfit,
     onStageKindChange: (kind) => syncHomeButtonUi(kind),
     isLessonCompanion: () => !!(state.currentLesson && state.currentLesson.id && state.currentLesson.kind === "companion"),
-    onMediaComplete: ({ kind, title } = {}) => {
-      submitLessonResult({
-        score: 100,
-        attempts: 1,
-        wrong_count: 0,
-        hints_used: 0,
-        duration_sec: 15,
-        title: title || (state.currentLesson && state.currentLesson.title) || "",
-        ending: kind ? `media_${kind}_done` : "media_done",
-      });
-    },
-    onMediaActionsReady: ({ kind, title, actionLabel } = {}) => {
-      state.stageActions = [{
-        action_id: "shell:media_complete",
-        label: actionLabel || "我看完啦 ✓",
-        role: "primary",
-        scope: "shell",
-        disabled: false,
-        keywords: ["看完啦", "看完了", "完成", "学完啦", "打完招呼", "打卡", "过关", "通关"],
-        testid: "stage-media-complete",
-      }];
-      state.stageContext = { kind: kind || "media", title: title || "" };
-      scheduleStateReport(true);
-    },
+    onMediaComplete: (p) => submitLessonResult(p),
+    onMediaActionsReady: (a, c) => { state.stageActions = a; state.stageContext = c; scheduleStateReport(true); },
     onEvalCancelled: (rid, reason) => {
       const w = pendingEvalWaiters.get(String(rid || ""));
       if (w) try { w({ ok: false, result: null, error: reason || "stage_changed_before_eval" }); } catch (_) {}
+    },
+    onDomSnapshotCancelled: () => {
+      for (const [k, fn] of Array.from(pendingDomSnapshotWaiters.entries())) {
+        pendingDomSnapshotWaiters.delete(k);
+        try { fn(null); } catch (_) {}
+      }
     },
     renderDailyQuest: (wrap, { scene } = {}) => {
       if (scene === "sleepy") return false;
@@ -1836,6 +1821,9 @@ function setupStageAndSubtitles() {
     canSendToAgent: () => isVoiceCallSuppressing(),
     onAction: (name, params) => handleSupaiSdkAction(name, params),
     onNavigate: (url) => handleSupaiSdkNavigate(url),
+    onDomSnapshot: (baseSnap, params) => import("./js/voice-stage-bridge.js")
+      .then((m) => m.collectStageDomSnapshot({ state, dom, baseSnap, params, pendingDomSnapshotWaiters }))
+      .catch(() => null),
     onStatusChange: (sdkSt) => {
       if (sdkSt && state.voiceCall && (sdkSt.voiceOwned || sdkSt.taskWaking || isHostedOriginForWake())) {
         if (sdkSt.taskWaking && !sdkSt.voiceActive && !sdkSt.voiceExplicitOff) {
@@ -2082,9 +2070,9 @@ function scheduleFallbackPoll(delayMs = null) {
     if (state.authExpired) return;
     const fastPoll = isVoiceCallSuppressing();
     if (got > 0) {
-      state.pollBackoffMs = fastPoll ? 1000 : 3000;
+      state.pollBackoffMs = fastPoll ? 800 : 3000;
     } else {
-      state.pollBackoffMs = fastPoll ? Math.min(2000, state.pollBackoffMs + 500) : Math.min(5000, state.pollBackoffMs + 1000);
+      state.pollBackoffMs = fastPoll ? Math.min(1500, Math.max(800, state.pollBackoffMs + 350)) : Math.min(5000, state.pollBackoffMs + 1000);
     }
     scheduleFallbackPoll();
   }, wait);
@@ -2104,13 +2092,13 @@ function connectSSE() {
   } catch (e) {
     console.warn("[kids-island] EventSource unavailable", e && e.message);
     document.body.dataset.sse = "unsupported";
-    scheduleFallbackPoll(3000);
+    scheduleFallbackPoll(isVoiceCallSuppressing() ? 800 : 3000);
     return;
   }
   state.sse = es;
   es.onopen = () => {
     state.sseConnected = true;
-    state.pollBackoffMs = 3000;
+    state.pollBackoffMs = isVoiceCallSuppressing() ? 800 : 3000;
     document.body.dataset.sse = "connected";
     stopEventPolling();
   };
@@ -2123,7 +2111,7 @@ function connectSSE() {
       return;
     }
     document.body.dataset.sse = "reconnecting";
-    if (!state.pollTimer && !pollBusy) scheduleFallbackPoll(3000);
+    if (!state.pollTimer && !pollBusy) scheduleFallbackPoll(isVoiceCallSuppressing() ? 800 : 3000);
   };
   es.onmessage = (ev) => {
     if (!state.sseConnected) {
@@ -2392,16 +2380,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
     if (!interactTarget || (myCid && interactTarget !== myCid)) { blockStageSwitch("interact_cross_client", { eventId, target: interactTarget }); return; }
     if (isInteractBlocked()) {
       blockStageSwitch("interact_voice_off", { eventId, action: cmd.action_id || cmd.label || "" });
-      if (state.profile && cmd.request_id) {
-        state.api.post(`/api/profiles/${state.profile.id}/frontend/interact/result`, {
-          request_id: String(cmd.request_id),
-          client_id: state.clientId,
-          ok: false,
-          matched: false,
-          error: "voice_call_off",
-          stopped_reason: "voice_call_off",
-        }).catch(() => {});
-      }
+      if (state.profile && cmd.request_id) state.api.post(`/api/profiles/${state.profile.id}/frontend/interact/result`, { request_id: String(cmd.request_id), client_id: state.clientId, ok: false, matched: false, error: "voice_call_off", stopped_reason: "voice_call_off" }).catch(() => {});
       return;
     }
     import("./js/voice-stage-bridge.js").then((m) => m.dispatchStageInteractCommand(cmd, { state, dom, pendingInteractWaiters, restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked: isInteractBlocked })).catch(() => {});
@@ -2650,6 +2629,9 @@ function handleStageEvent(name, data) {
     scheduleStateReport();
   } else if (name === "stage.eval_result") {
     import("./js/voice-stage-bridge.js").then((m) => m.handleStageEvalResultEvent(data, { state, pendingEvalWaiters, renderStageTaintBadge })).catch(() => {});
+  } else if (name === "stage.dom_snapshot_result") {
+    const rid = data && data.request_id ? String(data.request_id) : "";
+    if (rid && pendingDomSnapshotWaiters.has(rid)) { const fn = pendingDomSnapshotWaiters.get(rid); pendingDomSnapshotWaiters.delete(rid); try { fn(data); } catch (e) {} }
   } else if (name === "stage.act_result") {
     const rid = data && data.request_id ? String(data.request_id) : "";
     if (rid && pendingActWaiters.has(rid)) { const fn = pendingActWaiters.get(rid); pendingActWaiters.delete(rid); try { fn(data); } catch (e) {} }

@@ -47,6 +47,52 @@ def _wait_speech_grows(fr, prev_len: int, timeout: int = 8000) -> list[str]:
     return _speech_log(fr)
 
 
+def _assert_theater_hud_no_overlap(fr, label: str):
+    """核验 rp-theater 内角色标牌与语音提示胶囊（roleplay-voice-cue）零重叠且不越界裁切。"""
+    geo = fr.evaluate(
+        """() => {
+            const rect = (sel) => {
+                const el = document.querySelector(sel);
+                if (!el) return null;
+                const r = el.getBoundingClientRect();
+                return {x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom};
+            };
+            const overlap = (a, b) => {
+                if (!a || !b) return 0;
+                const dx = Math.max(0, Math.min(a.r, b.r) - Math.max(a.x, b.x));
+                const dy = Math.max(0, Math.min(a.b, b.b) - Math.max(a.y, b.y));
+                return dx * dy;
+            };
+            const tag = rect('[data-testid="rp-npc-tag"]');
+            const vc = rect('#rp-vc-slot');
+            const cue = rect('[data-testid="roleplay-voice-cue"]');
+            const scene = rect('.rp-scene-wrap');
+            const bubble = rect('[data-testid="rp-npc-bubble"]');
+            return {
+                tag, vc, cue, scene, bubble,
+                tag_vc_overlap: overlap(tag, vc),
+                tag_cue_overlap: overlap(tag, cue),
+                tag_bubble_overlap: overlap(tag, bubble),
+                vc_bubble_overlap: overlap(vc, bubble),
+            };
+        }"""
+    )
+    assert geo["tag"] and geo["vc"] and geo["cue"] and geo["scene"], f"{label}: theater HUD 元素缺失: {geo}"
+    assert geo["tag_vc_overlap"] == 0, f"{label}: rp-npc-tag 与 #rp-vc-slot 重叠 {geo['tag_vc_overlap']:.1f}px²: {geo}"
+    assert geo["tag_cue_overlap"] == 0, f"{label}: rp-npc-tag 与 roleplay-voice-cue 重叠 {geo['tag_cue_overlap']:.1f}px²: {geo}"
+    assert geo["tag_bubble_overlap"] == 0, f"{label}: rp-npc-tag 与对话气泡重叠: {geo}"
+    assert geo["vc_bubble_overlap"] == 0, f"{label}: 语音提示胶囊与对话气泡重叠: {geo}"
+    scene = geo["scene"]
+    for name in ("tag", "vc", "cue"):
+        box = geo[name]
+        assert box["x"] >= scene["x"] - 1.5 and box["r"] <= scene["r"] + 1.5, (
+            f"{label}: {name} 横向越出 scene-wrap ({box} vs {scene})"
+        )
+        assert box["y"] >= scene["y"] - 1.5 and box["b"] <= scene["b"] + 1.5, (
+            f"{label}: {name} 纵向越出 scene-wrap ({box} vs {scene})"
+        )
+
+
 def _assert_core_buttons_accessible(page, fr, vw: int, vh: int, label: str):
     """核验核心按钮均可见、≥43.5px 且不被视口裁切。"""
     iframe_box = page.locator('[data-testid="stage-iframe"]').bounding_box()
@@ -344,6 +390,7 @@ def test_multi_viewport_layout_zero_clip_and_touch_targets(server, browser, shot
             m = layout_metrics(page)
             assert m["scrollW"] <= w and m["scrollH"] <= h and m["stageRatio"] >= 0.72, f"rp-{tag} 横屏异常: {m}"
         _assert_core_buttons_accessible(page, fr, w, h, f"rp-{tag}")
+        _assert_theater_hud_no_overlap(fr, f"rp-{tag}")
         shot(page, shots_dir, f"rp-viewport-{tag}.png")
 
         # 切到算账杂货铺确认满载硬币台同样零裁切
@@ -356,6 +403,7 @@ def test_multi_viewport_layout_zero_clip_and_touch_targets(server, browser, shot
             m2 = layout_metrics(page)
             assert m2["scrollW"] <= w and m2["scrollH"] <= h and m2["stageRatio"] >= 0.72, f"rp-market-{tag} 横屏异常: {m2}"
         _assert_core_buttons_accessible(page, fr2, w, h, f"rp-market-{tag}")
+        _assert_theater_hud_no_overlap(fr2, f"rp-market-{tag}")
 
         assert not console_errors, f"{tag} console errors: {console_errors}"
         assert not page_errors, f"{tag} page errors: {page_errors}"

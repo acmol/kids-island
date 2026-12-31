@@ -362,3 +362,72 @@ def test_level1b_security_xss_recursion_guard_and_raw_json_404(server, browser):
         _assert_clean_logs(page, "sec-852")
     finally:
         close_page(page)
+
+
+def test_goal1113_maze_g4_list_01_instant_win_at_goal_and_negative_guard(server, browser, shots_dir):
+    """目标 #1113 真浏览器交互 E2E：
+    1) 正例（线上复现积木）：maze-g4-list-01 5-2 拼出「重复×3[重复×2[前进], 存背包, 右转]」，
+       到达终点 (0,2) 瞬间背包恰好为 [北角, 南角]，立即停步判赢（不执行后续多余存背包，不混入 0,2）；
+    2) 负例：到达终点时背包为空（未达标），必须判 list_mismatch 失败，绝不误判通关。
+    """
+    page = open_page(browser, server, 1024, 768, "goal1113-ipad")
+    try:
+        goto_ready(page, server["base_url"])
+        open_lesson(page, "maze-g4-list-01", '[data-testid="stage-iframe"]')
+        fr = active_frame(page, '[data-testid="hud-list"]')
+
+        # 切换到 5-2 遇墙拐点自动记录列表（level index = 1）
+        _click(fr, "level-dot-1")
+        fr.wait_for_function("() => document.getElementById('app').dataset.level === '1'", timeout=8000)
+        _assert_iframe_no_overflow(fr, "goal1113-5-2-init")
+
+        # 负例：先拼「重复×3[重复×2[前], 右]」（走到终点但背包为空）-> 必须判 list_mismatch 失败
+        _click(fr, "pal-repeat")
+        fr.locator('[data-testid="rep-count"]').nth(0).click()  # 2 -> 3
+        _click(fr, "pal-repeat")  # 嵌套在内层，默认 ×2
+        _click(fr, "pal-forward")
+        # 点外层重复的尾部插槽（最后一个 slot-tail 属于最外层重复）
+        fr.locator('[data-testid="blk-rep"]').first.locator('> [data-testid="rep-body"] > [data-testid="rep-tail"]').click()
+        _click(fr, "pal-right")
+        assert fr.locator('[data-testid="program"]').get_attribute("data-code") == "R3(R2(F)R)"
+        _click(fr, "run")
+        fr.wait_for_function(
+            "() => window.__blockMazeLevel1B && window.__blockMazeLevel1B.getState().lastSim && window.__blockMazeLevel1B.getState().lastSim.reason === 'list_mismatch' && document.getElementById('app').dataset.running === '0'",
+            timeout=15000,
+        )
+        neg_sim = fr.evaluate("() => window.__blockMazeLevel1B.getState().lastSim")
+        assert neg_sim["reached"] is False
+        assert neg_sim["bag"] == []
+        assert fr.locator("#app").get_attribute("data-level") == "1"
+
+        # 清空后拼出线上 Task #3194 真实复现积木：「重复×3[重复×2[前], 存背包, 右]」（5 块）
+        _click(fr, "clear")
+        _click(fr, "pal-repeat")
+        fr.locator('[data-testid="rep-count"]').nth(0).click()  # 2 -> 3
+        _click(fr, "pal-repeat")  # 嵌套 ×2
+        _click(fr, "pal-forward")
+        fr.locator('[data-testid="blk-rep"]').first.locator('> [data-testid="rep-body"] > [data-testid="rep-tail"]').click()
+        _click(fr, "pal-list_push")
+        _click(fr, "pal-right")
+        assert fr.locator('[data-testid="program"]').get_attribute("data-code") == "R3(R2(F)LPR)"
+        shot(page, shots_dir, "goal1113-5-2-before-run.png")
+
+        # 点击出发：到达终点 (0,2) 瞬间背包已为 [北角, 南角]，必须立即停步判赢并切到 5-3（level index = 2）
+        _click(fr, "run")
+        fr.wait_for_function(
+            "() => window.__blockMazeLevel1B && window.__blockMazeLevel1B.getState().lastSim && window.__blockMazeLevel1B.getState().lastSim.reached === true",
+            timeout=15000,
+        )
+        win_sim = fr.evaluate("() => window.__blockMazeLevel1B.getState().lastSim")
+        assert win_sim["reached"] is True, f"到终点瞬间已满足条件应判赢，实际: {win_sim}"
+        assert win_sim["reason"] is None
+        assert win_sim["bag"] == ["北角", "南角"], f"背包不得混入多余项 0,2: {win_sim['bag']}"
+        assert win_sim["stepsUsed"] == 10, f"应在到达终点第 10 步立即停步，实际: {win_sim['stepsUsed']}"
+        _wait_level_index(fr, 2)
+        shot(page, shots_dir, "goal1113-5-2-passed-to-5-3.png")
+
+        assert_layout(page, 1024, 768, "goal1113-ipad-final")
+        _assert_clean_logs(page, "goal1113-ipad")
+    finally:
+        close_page(page)
+

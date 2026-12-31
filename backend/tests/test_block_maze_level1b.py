@@ -323,3 +323,131 @@ def test_security_raw_json_404_and_system_prompt_and_release_zip_guard(client, t
     )
     assert canon_edge(2, 1, 1, 1) == (1, 1, 2, 1)
     assert count_ast_blocks([{"t": "ifelse", "cond": "wall_ahead", "then": [{"t": "f"}], "else": [{"t": "r"}]}]) == 3
+
+
+def test_goal1113_reach_goal_with_satisfied_conditions_wins_immediately():
+    """目标 #1113：有终点关卡在到达终点且全部条件已满足的那一刻立即停步判赢，不被后续多余积木破坏。"""
+    mod = _load_g35()
+    by_id = {les["id"]: les for w in mod["weeks"] for les in w["lessons"]}
+
+    # 1) 线上 Task #3194 真实复现：maze-g4-list-01 5-2 遇墙拐点自动记录列表
+    #    用户拼的 5 块积木：重复×3[重复×2[前进], 存背包, 右转]
+    lv_5_2 = parse_level1b(by_id["maze-g4-list-01"]["args"]["levels"][1])
+    user_repro_prog = [
+        {"t": "rep", "n": 3, "body": [{"t": "rep", "n": 2, "body": [{"t": "f"}]}, {"t": "list_push"}, {"t": "r"}]}
+    ]
+    sim_user = execute_level1b_program(lv_5_2, user_repro_prog)
+    assert sim_user["reached"] is True, f"到达终点瞬间背包已满足目标应立即判赢，实际: {sim_user}"
+    assert sim_user["reason"] is None
+    assert sim_user["end"] == (0, 2)
+    assert sim_user["bag"] == ["北角", "南角"], f"不得继续执行终点后多余的 list_push: {sim_user['bag']}"
+    assert sim_user["steps_used"] == 10
+
+    # 2) 循环次数写多（重复×9）的遇墙拐点解法，也应在到达终点瞬间停步判赢
+    over_loop_prog = [
+        {"t": "rep", "n": 9, "body": [{"t": "if", "cond": "wall_ahead", "body": [{"t": "list_push"}, {"t": "r"}]}, {"t": "f"}]}
+    ]
+    sim_over = execute_level1b_program(lv_5_2, over_loop_prog)
+    assert sim_over["reached"] is True
+    assert sim_over["bag"] == ["北角", "南角"]
+    assert sim_over["steps_used"] == 16
+
+    # 3) maze-g4-list-01 5-3（坐标测绘列表）：同理到达终点后跟多余 list_push 仍应在到终点瞬间判赢
+    lv_5_3 = parse_level1b(by_id["maze-g4-list-01"]["args"]["levels"][2])
+    prog_5_3 = [
+        {"t": "f"}, {"t": "f"}, {"t": "f"}, {"t": "list_push"}, {"t": "r"},
+        {"t": "f"}, {"t": "f"}, {"t": "list_push"}, {"t": "r"},
+        {"t": "f"}, {"t": "f"}, {"t": "f"},
+        {"t": "list_push"}, {"t": "r"},  # 终点后多余积木
+    ]
+    sim_5_3 = execute_level1b_program(lv_5_3, prog_5_3)
+    assert sim_5_3["reached"] is True
+    assert sim_5_3["bag"] == ["3,0", "3,2"]
+
+    # 4) 有终点 + 变量目标（3-2 螺旋寻宝、3-3 倒计时归零）：
+    #    到达终点那一刻变量尚未达标 -> 不误停 -> 原地增减变量达标瞬间立即判赢，忽略后续多余循环
+    lv_3_2 = parse_level1b(by_id["maze-g4-var-01"]["args"]["levels"][1])
+    prog_3_2_over = [
+        {"t": "set_var", "val": 1},
+        {"t": "rep", "n": 5, "body": [{"t": "rep_var", "body": [{"t": "f"}]}, {"t": "r"}, {"t": "inc_var"}]},
+    ]
+    sim_3_2 = execute_level1b_program(lv_3_2, prog_3_2_over)
+    assert sim_3_2["reached"] is True
+    assert sim_3_2["end"] == (0, 3)
+    assert sim_3_2["var"] == 4
+
+    # 5) 边界场景：到达终点后还需在终点格原地执行一次 list_push 才达标 -> 必须允许继续执行并在补齐后立即判赢
+    lv_goal_token = parse_level1b({
+        "mode": "list",
+        "title": "终点格补存边界关",
+        "map": ["S.G"],
+        "dir": "E",
+        "cell_tokens": [
+            {"x": 1, "y": 0, "label": "路标A"},
+            {"x": 2, "y": 0, "label": "终点标B"},
+        ],
+        "list_target": ["路标A", "终点标B"],
+        "allow": ["forward", "list_push", "right"],
+        "max_blocks": 8,
+    })
+    sim_goal_token = execute_level1b_program(
+        lv_goal_token,
+        [{"t": "f"}, {"t": "list_push"}, {"t": "f"}, {"t": "list_push"}, {"t": "list_push"}, {"t": "r"}],
+    )
+    assert sim_goal_token["reached"] is True
+    assert sim_goal_token["bag"] == ["路标A", "终点标B"]
+    assert sim_goal_token["steps_used"] == 4
+
+
+def test_goal1113_negative_guards_unmet_goal_and_pen_without_goal():
+    """目标 #1113 负例守卫：到达终点但条件未满足绝不误赢；无终点纯画笔多画线段仍必判 pen_extra。"""
+    mod = _load_g35()
+    by_id = {les["id"]: les for w in mod["weeks"] for les in w["lessons"]}
+    lv_5_2 = parse_level1b(by_id["maze-g4-list-01"]["args"]["levels"][1])
+
+    # 1) 到达终点但背包为空 -> list_mismatch
+    sim_empty = execute_level1b_program(
+        lv_5_2,
+        [{"t": "rep", "n": 3, "body": [{"t": "rep", "n": 2, "body": [{"t": "f"}]}, {"t": "r"}]}],
+    )
+    assert sim_empty["reached"] is False
+    assert sim_empty["reason"] == "list_mismatch"
+    assert sim_empty["bag"] == []
+
+    # 2) 到达终点但只存了 [北角] 缺 [南角] -> list_mismatch
+    sim_partial = execute_level1b_program(
+        lv_5_2,
+        [{"t": "f"}, {"t": "f"}, {"t": "list_push"}, {"t": "r"}, {"t": "f"}, {"t": "f"}, {"t": "r"}, {"t": "f"}, {"t": "f"}],
+    )
+    assert sim_partial["reached"] is False
+    assert sim_partial["reason"] == "list_mismatch"
+
+    # 3) 到达终点但顺序错误 -> list_mismatch
+    sim_wrong_order = execute_level1b_program(
+        lv_5_2,
+        [
+            {"t": "list_push"}, {"t": "f"}, {"t": "f"}, {"t": "list_push"}, {"t": "r"},
+            {"t": "f"}, {"t": "f"}, {"t": "list_push"}, {"t": "r"}, {"t": "f"}, {"t": "f"},
+        ],
+    )
+    assert sim_wrong_order["reached"] is False
+    assert sim_wrong_order["reason"] == "list_mismatch"
+
+    # 4) 无终点纯画笔关（4-1 正方形, require_goal=False）：画完 2x2 正方形后再多画 1 条多余边 -> 必须判 pen_extra
+    lv_pen = parse_level1b(by_id["maze-g4-pen-02"]["args"]["levels"][0])
+    assert lv_pen.require_goal is False
+    prog_pen_extra = [
+        {"t": "pen_down"},
+        {"t": "rep", "n": 4, "body": [{"t": "f"}, {"t": "f"}, {"t": "r"}]},
+        {"t": "l"},
+        {"t": "f"},  # (1,1) 朝北画到 (1,0) 为多余边
+    ]
+    sim_pen_extra = execute_level1b_program(lv_pen, prog_pen_extra)
+    assert sim_pen_extra["reached"] is False
+    assert sim_pen_extra["reason"] == "pen_extra"
+
+    # 5) 找虫调试画笔关 8-2 的 starter_program 仍必须失败
+    lv_debug_pen = by_id["maze-g5-debug-02"]["args"]["levels"][1]
+    res_debug = validate_level1b_level(lv_debug_pen)
+    assert res_debug["starter_sim"]["reached"] is False
+

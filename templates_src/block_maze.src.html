@@ -849,6 +849,9 @@
     };
     var trace = [];
     var hasEndChecks = !!(lv.penTarget.length || lv.varTarget || lv.listTarget);
+    // 目标 #1113：有终点目标（requireGoal=true）的关卡，只要到达终点那一刻全部通关条件已满足即立刻停步判赢；
+    // 仅无终点的纯画笔/终态关（!requireGoal && hasEndChecks）需等程序跑完再精确校验终态（防多画 pen_extra）。
+    var allowEarlyWin = !hasEndChecks || lv.requireGoal;
     function snap(extra) {
       var rec = {
         x: st.x, y: st.y, d: st.d, mask: st.mask, hasKey: st.hasKey, switchOn: st.switchOn,
@@ -989,7 +992,7 @@
           snap({ op: "fn_call", fnDepth: callDepth + 1, blk: b, ancestors: anc.slice() });
           runList(fnList || [], callDepth + 1, repDepth, anc.concat([b]));
         }
-        if (!st.halted && !hasEndChecks) {
+        if (!st.halted && allowEarlyWin) {
           var chk = checkGoals1B(st);
           if (chk.ok) { st.halted = true; st.haltReason = "reached"; return; }
         }

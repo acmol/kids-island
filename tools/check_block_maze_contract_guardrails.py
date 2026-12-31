@@ -689,6 +689,17 @@ def check_bm5_frontend_backend_schema_isomorphism(root: Path) -> list[Finding]:
                     rule=rule, finding_id=f"bm5:exec-missing-guard:{guard_tok}", path=rel_src, line=exec_ln,
                     message=f"executeLevel1B() 缺少死循环/无限递归保护 {guard_tok!r}",
                 ))
+        py_src = py_path.read_text("utf-8")
+        if "allowEarlyWin" not in exec_body or "lv.requireGoal" not in exec_body:
+            findings.append(Finding(
+                rule=rule, finding_id="bm5:fe-missing-goal-instant-win", path=rel_src, line=exec_ln,
+                message="executeLevel1B() 缺少有终点关卡到达终点瞬间即时判赢契约 allowEarlyWin（目标 #1113）",
+            ))
+        if "allow_early_win" not in py_src or "lv.require_goal" not in py_src:
+            findings.append(Finding(
+                rule=rule, finding_id="bm5:be-missing-goal-instant-win", path=_rel(root, py_path), line=1,
+                message="backend execute_level1b_program() 缺少与前端同构的 allow_early_win 契约（目标 #1113）",
+            ))
 
     # 4) cloneAst / codeOf 必须覆盖全部 4 类容器
     for fn in ("cloneAst", "codeOf"):

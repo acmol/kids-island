@@ -555,6 +555,8 @@ class StateBridge:
                     removed = True
                     if migrated is None or old_cs.last_seen >= migrated.last_seen:
                         migrated = old_cs
+                    if isinstance(pb_old.snapshot, dict) and pb_old.snapshot.get("client_id") == cid:
+                        pb_old.snapshot = {}
             if migrated is not None:
                 pb_keep = self._get(keep_pid)
                 cur = pb_keep.clients.get(cid)
@@ -583,7 +585,7 @@ class StateBridge:
     ) -> tuple[int | None, str | None]:
         """在同属主多个孩子档案中，选举当前存活且最活跃浏览器客户端所在的 (profile_id, client_id)（#1142）。"""
         ts = now if now is not None else time.time()
-        best_key: tuple[int, int, int, float] | None = None
+        best_key: tuple[int, int, float] | None = None
         best_pair: tuple[int | None, str | None] = (None, None)
         with self._lock:
             for pid in profile_ids:
@@ -592,10 +594,9 @@ class StateBridge:
                     continue
                 self._prune_clients(pb, ts)
                 for c in pb.clients.values():
-                    not_explicit_off = 0 if c.voice_explicit_off is True else 1
                     voice_on = 1 if (c.voice_active and c.voice_explicit_off is not True) else 0
                     vis_on = 1 if c.visibility == "visible" else 0
-                    key = (voice_on, not_explicit_off, vis_on, c.last_seen)
+                    key = (voice_on, vis_on, c.last_seen)
                     if best_key is None or key > best_key:
                         best_key = key
                         best_pair = (pid, c.client_id)

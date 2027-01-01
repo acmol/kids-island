@@ -459,6 +459,63 @@ class FrontendBridgeHub:
             rec = pb.interacts.get(request_id)
             return dict(rec) if rec else None
 
+    def detach_client_from_profiles(
+        self,
+        profile_ids: list[int] | set[int],
+        client_id: str | None,
+        *,
+        keep_pid: int,
+        now: float | None = None,
+    ) -> bool:
+        """同属主切档后将 client_id 从旧档案的 FrontendBridgeHub 原子移除并重算 active_client_id（#1142）。"""
+        if not client_id:
+            return False
+        ts = now if now is not None else time.time()
+        removed = False
+        with self._lock:
+            for other_pid in profile_ids:
+                if other_pid == keep_pid:
+                    continue
+                pb = self._profiles.get(other_pid)
+                if pb is None:
+                    continue
+                if client_id in pb.clients:
+                    pb.clients.pop(client_id, None)
+                    pb.active_client_id = self._pick_active(pb, ts)
+                    removed = True
+        return removed
+
+    def pick_most_active_profile(
+        self,
+        profile_ids: list[int],
+        *,
+        now: float | None = None,
+    ) -> tuple[int | None, str | None]:
+        """在同属主多个孩子档案中，从 FrontendBridgeHub 选举当前存活最活跃端所在的 (profile_id, client_id)（#1142）。"""
+        ts = now if now is not None else time.time()
+        best_key: tuple[int, int, int, int, float] | None = None
+        best_pair: tuple[int | None, str | None] = (None, None)
+        with self._lock:
+            for pid in profile_ids:
+                pb = self._profiles.get(pid)
+                if pb is None:
+                    continue
+                self._prune_clients(pb, ts)
+                for c in pb.clients.values():
+                    if (ts - c.updated_at) > CLIENT_ALIVE_SEC:
+                        continue
+                    key = (
+                        1 if (ts - c.updated_at) <= ACTIVE_HEARTBEAT_WINDOW_SEC else 0,
+                        1 if (ts - c.updated_at) <= CLIENT_ALIVE_SEC else 0,
+                        1 if c.call_active else 0,
+                        1 if c.visibility == "visible" else 0,
+                        c.updated_at,
+                    )
+                    if best_key is None or key > best_key:
+                        best_key = key
+                        best_pair = (pid, c.client_id)
+        return best_pair
+
     def drop(self, pid: int) -> None:
         with self._lock:
             self._profiles.pop(pid, None)

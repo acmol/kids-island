@@ -111,6 +111,7 @@ class ClientSession:
     voice_active: bool = False
     voice_reported: bool = False
     voice_explicit_off: bool | None = None
+    voice_seq: int = 0
     client_secret: str | None = None
     viewport: dict[str, int] = field(default_factory=dict)
     stage_token: int = 0
@@ -229,6 +230,7 @@ class StateBridge:
         visibility: str = "visible",
         voice_active: bool | None = None,
         voice_explicit_off: bool | None = None,
+        client_seq: int | None = None,
         reason: str = "periodic",
         snapshot: dict[str, Any] | None = None,
         recent_actions: list[dict[str, Any]] | None = None,
@@ -274,12 +276,27 @@ class StateBridge:
             vp = cleaned.get("viewport") if isinstance(cleaned.get("viewport"), dict) else {}
             prev_cs = pb.clients.get(cid)
             st_tok = int(cleaned.get("stage_token") or 0) if str(cleaned.get("stage_token") or "0").isdigit() else 0
+            seq_in = int(client_seq) if isinstance(client_seq, int) and client_seq > 0 else 0
+            stale_voice_ignored = False
+            if prev_cs is not None and seq_in > 0 and prev_cs.voice_seq > 0 and seq_in < prev_cs.voice_seq:
+                stale_voice_ignored = True
+                eff_voice_on = prev_cs.voice_active
+                eff_voice_reported = prev_cs.voice_reported
+                eff_voice_explicit_off = prev_cs.voice_explicit_off
+                eff_voice_seq = prev_cs.voice_seq
+                cleaned["voice_active"] = eff_voice_on
+            else:
+                eff_voice_on = voice_on
+                eff_voice_reported = voice_reported
+                eff_voice_explicit_off = voice_explicit_off
+                eff_voice_seq = max(prev_cs.voice_seq if prev_cs else 0, seq_in)
             pb.clients[cid] = ClientSession(
                 client_id=cid,
                 visibility=vis,
-                voice_active=voice_on,
-                voice_reported=voice_reported,
-                voice_explicit_off=voice_explicit_off,
+                voice_active=eff_voice_on,
+                voice_reported=eff_voice_reported,
+                voice_explicit_off=eff_voice_explicit_off,
+                voice_seq=eff_voice_seq,
                 client_secret=prev_cs.client_secret if prev_cs else None,
                 viewport={k: int(v) for k, v in vp.items() if k in ("width", "height") and isinstance(v, (int, float))},
                 stage_token=st_tok,
@@ -317,6 +334,7 @@ class StateBridge:
                 "is_active": active_id == cid,
                 "snapshot_bytes": size_bytes,
                 "sync_count": pb.sync_count,
+                "stale_voice_ignored": stale_voice_ignored,
                 "snapshot": dict(pb.snapshot),
             }
 
@@ -507,6 +525,82 @@ class StateBridge:
             self._prune_clients(pb, ts)
             return len(pb.clients)
 
+    def detach_client_from_profiles(
+        self,
+        profile_ids: list[int] | set[int],
+        client_id: str | None,
+        *,
+        keep_pid: int,
+        migrate_state_if_missing: bool = False,
+        now: float | None = None,
+    ) -> bool:
+        """同属主多孩切档时，将 client_id 从旧档案原子摘除，杜绝旧档案滞留僵尸端与过期语音/家长区快照（#1142）。"""
+        if not client_id:
+            return False
+        cid = validate_client_id(client_id)
+        if not cid:
+            return False
+        ts = now if now is not None else time.time()
+        removed = False
+        migrated: ClientSession | None = None
+        with self._lock:
+            for other_pid in profile_ids:
+                if other_pid == keep_pid:
+                    continue
+                pb_old = self._profiles.get(other_pid)
+                if pb_old is None:
+                    continue
+                old_cs = pb_old.clients.pop(cid, None)
+                if old_cs is not None:
+                    removed = True
+                    if migrated is None or old_cs.last_seen >= migrated.last_seen:
+                        migrated = old_cs
+            if migrated is not None:
+                pb_keep = self._get(keep_pid)
+                cur = pb_keep.clients.get(cid)
+                if cur is None and migrate_state_if_missing:
+                    pb_keep.clients[cid] = ClientSession(
+                        client_id=cid,
+                        visibility=migrated.visibility,
+                        voice_active=migrated.voice_active,
+                        voice_reported=migrated.voice_reported,
+                        voice_explicit_off=migrated.voice_explicit_off,
+                        voice_seq=migrated.voice_seq,
+                        client_secret=migrated.client_secret,
+                        viewport=dict(migrated.viewport),
+                        stage_token=0,
+                        last_seen=max(migrated.last_seen, ts),
+                    )
+                elif cur is not None and not cur.client_secret and migrated.client_secret:
+                    cur.client_secret = migrated.client_secret
+        return removed
+
+    def pick_most_active_profile(
+        self,
+        profile_ids: list[int],
+        *,
+        now: float | None = None,
+    ) -> tuple[int | None, str | None]:
+        """在同属主多个孩子档案中，选举当前存活且最活跃浏览器客户端所在的 (profile_id, client_id)（#1142）。"""
+        ts = now if now is not None else time.time()
+        best_key: tuple[int, int, int, float] | None = None
+        best_pair: tuple[int | None, str | None] = (None, None)
+        with self._lock:
+            for pid in profile_ids:
+                pb = self._profiles.get(pid)
+                if pb is None:
+                    continue
+                self._prune_clients(pb, ts)
+                for c in pb.clients.values():
+                    not_explicit_off = 0 if c.voice_explicit_off is True else 1
+                    voice_on = 1 if (c.voice_active and c.voice_explicit_off is not True) else 0
+                    vis_on = 1 if c.visibility == "visible" else 0
+                    key = (voice_on, not_explicit_off, vis_on, c.last_seen)
+                    if best_key is None or key > best_key:
+                        best_key = key
+                        best_pair = (pid, c.client_id)
+        return best_pair
+
     def record_client_voice(
         self,
         pid: int,
@@ -515,14 +609,16 @@ class StateBridge:
         now: float | None = None,
         *,
         voice_explicit_off: bool | None = None,
-    ) -> None:
-        """同步记录客户端最近一次上报的语音开关状态，确保先 navigate 后 sync 时也不漏判关语音门禁（#1010）。"""
+        client_seq: int | None = None,
+    ) -> bool:
+        """同步记录客户端最近一次上报的语音开关状态，确保先 navigate 后 sync 时也不漏判关语音门禁（#1010 / #1142）。"""
         if not client_id or (voice_active is None and voice_explicit_off is None):
-            return
+            return False
         cid = validate_client_id(client_id)
         if not cid:
-            return
+            return False
         ts = now if now is not None else time.time()
+        seq_in = int(client_seq) if isinstance(client_seq, int) and client_seq > 0 else 0
         with self._lock:
             pb = self._get(pid)
             cur = pb.clients.get(cid)
@@ -533,15 +629,22 @@ class StateBridge:
                     voice_active=bool(voice_active) if voice_active is not None else False,
                     voice_reported=voice_active is not None,
                     voice_explicit_off=voice_explicit_off,
+                    voice_seq=seq_in,
                     last_seen=ts,
                 )
-            else:
-                if voice_active is not None:
-                    cur.voice_active = bool(voice_active)
-                    cur.voice_reported = True
-                if voice_explicit_off is not None:
-                    cur.voice_explicit_off = voice_explicit_off
-                cur.last_seen = ts
+                return True
+            if seq_in > 0 and cur.voice_seq > 0 and seq_in < cur.voice_seq:
+                cur.last_seen = max(cur.last_seen, ts)
+                return False
+            if voice_active is not None:
+                cur.voice_active = bool(voice_active)
+                cur.voice_reported = True
+            if voice_explicit_off is not None:
+                cur.voice_explicit_off = voice_explicit_off
+            if seq_in > 0:
+                cur.voice_seq = max(cur.voice_seq, seq_in)
+            cur.last_seen = max(cur.last_seen, ts)
+            return True
 
     def request_screenshot(
         self,

@@ -628,7 +628,7 @@ function buildFrontendStatePayload() {
   return {
     client_id: state.clientId,
     visibility: document.visibilityState || "visible",
-    call_active: !!vc.active,
+    call_active: isVoiceCallSuppressing() || !!vc.active,
     call_enabled: !!vc.enabled,
     voice_explicit_off: isVoiceCallExplicitlyOff(),
     viewport: { width: window.innerWidth, height: window.innerHeight },
@@ -691,6 +691,7 @@ function flushStateReport({ force = false } = {}) {
   state.lastStateReportAt = now;
   state.stateReportCount += 1;
   state.stateReportInFlight = true;
+  if (state.bridge && state.bridge.nextSeq) payload.client_seq = state.bridge.nextSeq();
   state.api.post(`/api/profiles/${state.profile.id}/frontend/state`, payload).catch(() => {}).finally(() => {
     state.stateReportInFlight = false;
     if (state.stateReportPending && !state.authExpired && state.profile && state.ready) {
@@ -1371,9 +1372,11 @@ function syncVoiceCallAudioSuppression(reason = "voice_state") {
   if (((prev && !active) || (!prevOff && expOff)) && state.bridge && state.ready) {
     state.bridge.pushAction("voice_call_off", { target: "关闭通话" });
     state.bridge.syncNow("voice_call_off", { force: true }).catch(() => {});
+    scheduleStateReport(true, { force: true });
   } else if (((!prev && active) || (prevOff && !expOff)) && state.ready) {
     recordUserAction("voice_call_on", { target: "开启通话" }, { immediate: true });
     if (state.bridge) state.bridge.syncNow("voice_call_on", { force: true }).catch(() => {});
+    scheduleStateReport(true, { force: true });
   }
   return active;
 }
@@ -2251,6 +2254,9 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
       if (state.profile && state.profile.eyecare_enabled === false) return;
       if (!deferEyecareInLesson("sleepy")) scheduleStateReport(true);
       return;
+    }
+    if (state.openLayer && state.openLayer !== "parent-layer" && state.openLayer !== "parent-lock-layer") {
+      closeLayer(state.openLayer);
     }
     state.postClearChoices = null;
     if (dom.questNextBanner) { dom.questNextBanner.hidden = true; dom.questNextBanner.replaceChildren(); }

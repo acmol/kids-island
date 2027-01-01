@@ -3252,6 +3252,9 @@ class StateBridgeClient {
     this.lastScreenshotId = null;
     this.idleTriggerCount = 0;
     this._syncInFlight = false;
+    this._syncSeq = 0;
+    this._pendingSync = null;
+    this._retryTimer = null;
     this.pausedForAuth = false;
     this._boundVis = () => {
       if (this.pausedForAuth) return;
@@ -3263,6 +3266,8 @@ class StateBridgeClient {
   getClientId() {
     return this.clientId;
   }
+
+  nextSeq() { return ++this._syncSeq; }
 
   touchActivity() {
     this.lastActivityAt = Date.now();
@@ -3387,17 +3392,22 @@ class StateBridgeClient {
     return snap;
   }
 
-  async syncNow(reason = "periodic", { force = false } = {}) {
+  async syncNow(reason = "periodic", { force = false, _retried = false } = {}) {
     if (this.pausedForAuth) return null;
     const profile = this.getProfile ? this.getProfile() : null;
-    if (!profile || this._syncInFlight) return null;
+    if (!profile) return null;
+    const isKey = /^(voice_call_|profile_switch|layer_)/.test(String(reason || ""));
+    if (this._syncInFlight) {
+      const p = this._pendingSync;
+      this._pendingSync = { reason: (!p || isKey || force) ? reason : p.reason, force: !!(force || (p && p.force)) };
+      return { queued: true, reason };
+    }
     const snapshot = this.buildSnapshot();
     const visibility = document.visibilityState === "hidden" ? "hidden" : "visible";
     const voiceActive = !!(this.getVoiceActive && this.getVoiceActive());
     const voiceExplicitOff = !!(this.getVoiceExplicitOff && this.getVoiceExplicitOff());
     const sig = JSON.stringify({ visibility, voiceActive, voiceExplicitOff, snapshot });
     const now = Date.now();
-    // 去重状态同步（#712 N-08）：内容未变化且距离上次成功同步不足 60 秒时跳过无谓 POST
     if (!force && reason !== "boot" && this.lastSyncOk === true && sig === this._lastSyncSig && (now - this.lastSyncAt) < 60000) {
       this.dedupedSyncCount += 1;
       return { deduped: true, active_client_id: this.activeClientId || this.clientId, is_active: this.isActive };
@@ -3409,30 +3419,32 @@ class StateBridgeClient {
       visibility,
       voice_active: voiceActive,
       voice_explicit_off: voiceExplicitOff,
+      client_seq: this.nextSeq(),
       reason: String(reason || "periodic").slice(0, 32),
       snapshot,
       recent_actions: this.recentActions.slice(-MAX_RECENT_ACTIONS),
     };
     try {
-      const hdrs = this.clientSecret ? { "X-Kids-Client-Secret": this.clientSecret } : {};
-      const resp = await this.api.post(`/api/profiles/${profile.id}/bridge/sync`, payload, hdrs);
-      this.syncCount += 1;
-      this.lastSyncAt = Date.now();
-      this.lastSyncOk = true;
-      this._lastSyncSig = sig;
+      const resp = await this.api.post(`/api/profiles/${profile.id}/bridge/sync`, payload, this.clientSecret ? { "X-Kids-Client-Secret": this.clientSecret } : {});
+      this.syncCount += 1; this.lastSyncAt = Date.now(); this.lastSyncOk = true; this._lastSyncSig = sig;
       this.lastSnapshotBytes = Number((resp && resp.snapshot_bytes) || 0);
       this.activeClientId = (resp && resp.active_client_id) || this.clientId;
       this.isActive = resp ? !!resp.is_active : true;
       return resp;
     } catch (e) {
       this.lastSyncOk = false;
-      if (e && Number(e.status) === 401) {
-        this.pausedForAuth = true;
-        this.stop();
+      if (e && Number(e.status) === 401) { this.pausedForAuth = true; this.stop(); }
+      else if (!_retried && !this.pausedForAuth && isKey) {
+        if (this._retryTimer) clearTimeout(this._retryTimer);
+        this._retryTimer = setTimeout(() => { this._retryTimer = null; if (!this.pausedForAuth) this.syncNow(reason, { force: true, _retried: true }).catch(() => {}); }, 500);
       }
       return null;
     } finally {
       this._syncInFlight = false;
+      if (this._pendingSync && !this.pausedForAuth) {
+        const n = this._pendingSync; this._pendingSync = null;
+        Promise.resolve().then(() => this.syncNow(n.reason, { force: n.force })).catch(() => {});
+      }
     }
   }
 
@@ -3537,14 +3549,14 @@ class StateBridgeClient {
     this.syncTimer = setInterval(() => {
       this.syncNow("periodic");
     }, this.syncIntervalMs);
-    // 目标 #745：彻底去掉无意义的定时循环催促播报（不再每 20s/30s 自动发送 stage.idle 喊“是不是在认真思考呀”）；
-    // 保留显式 triggerIdle(sec) 接口供按需/测试触发，且前端对 idle_nag 始终保持静默文字与视觉高亮。
     this.idleTimer = null;
   }
 
   stop() {
     if (this.syncTimer) { clearInterval(this.syncTimer); this.syncTimer = null; }
     if (this.idleTimer) { clearInterval(this.idleTimer); this.idleTimer = null; }
+    if (this._retryTimer) { clearTimeout(this._retryTimer); this._retryTimer = null; }
+    this._pendingSync = null;
     document.removeEventListener("visibilitychange", this._boundVis);
     window.removeEventListener("pointerdown", this._boundActivity);
     window.removeEventListener("keydown", this._boundActivity);
@@ -6553,7 +6565,7 @@ function buildFrontendStatePayload() {
   return {
     client_id: state.clientId,
     visibility: document.visibilityState || "visible",
-    call_active: !!vc.active,
+    call_active: isVoiceCallSuppressing() || !!vc.active,
     call_enabled: !!vc.enabled,
     voice_explicit_off: isVoiceCallExplicitlyOff(),
     viewport: { width: window.innerWidth, height: window.innerHeight },
@@ -6616,6 +6628,7 @@ function flushStateReport({ force = false } = {}) {
   state.lastStateReportAt = now;
   state.stateReportCount += 1;
   state.stateReportInFlight = true;
+  if (state.bridge && state.bridge.nextSeq) payload.client_seq = state.bridge.nextSeq();
   state.api.post(`/api/profiles/${state.profile.id}/frontend/state`, payload).catch(() => {}).finally(() => {
     state.stateReportInFlight = false;
     if (state.stateReportPending && !state.authExpired && state.profile && state.ready) {
@@ -7296,9 +7309,11 @@ function syncVoiceCallAudioSuppression(reason = "voice_state") {
   if (((prev && !active) || (!prevOff && expOff)) && state.bridge && state.ready) {
     state.bridge.pushAction("voice_call_off", { target: "关闭通话" });
     state.bridge.syncNow("voice_call_off", { force: true }).catch(() => {});
+    scheduleStateReport(true, { force: true });
   } else if (((!prev && active) || (prevOff && !expOff)) && state.ready) {
     recordUserAction("voice_call_on", { target: "开启通话" }, { immediate: true });
     if (state.bridge) state.bridge.syncNow("voice_call_on", { force: true }).catch(() => {});
+    scheduleStateReport(true, { force: true });
   }
   return active;
 }
@@ -8176,6 +8191,9 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
       if (state.profile && state.profile.eyecare_enabled === false) return;
       if (!deferEyecareInLesson("sleepy")) scheduleStateReport(true);
       return;
+    }
+    if (state.openLayer && state.openLayer !== "parent-layer" && state.openLayer !== "parent-lock-layer") {
+      closeLayer(state.openLayer);
     }
     state.postClearChoices = null;
     if (dom.questNextBanner) { dom.questNextBanner.hidden = true; dom.questNextBanner.replaceChildren(); }

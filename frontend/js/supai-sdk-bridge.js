@@ -547,8 +547,8 @@ export class SupaiSdkBridge {
     this._localSpeechWatching = false;
   }
 
-  probeLiveSpeakerState() {
-    if (!this.isVoiceCallActive()) return { aiSpeaking: false, userSpeaking: false, activeSources: 0, framesPlayed: 0, reason: "voice_off" };
+  probeLiveSpeakerState({ includeTranscriptHold = false } = {}) {
+    if (!this.isVoiceCallActive()) return { aiSpeaking: false, userSpeaking: false, activeSources: 0, framesPlayed: 0, aiTranscriptHold: false, reason: "voice_off" };
     const now = Date.now(), diag = this.getAudioDiagnostics();
     const eng = diag && diag.engine && typeof diag.engine === "object" ? diag.engine : null;
     const activeSources = eng && Number.isFinite(Number(eng.activeSources)) ? Math.max(0, Number(eng.activeSources)) : 0;
@@ -560,7 +560,8 @@ export class SupaiSdkBridge {
     }
     const aiBySrc = activeSources > 0;
     const aiByLs = !!(ls && (ls.aiSpeaking || ls.activeSource === "ai"));
-    const aiByHold = !!(this._aiTranscriptHoldUntil && now < this._aiTranscriptHoldUntil);
+    const aiTranscriptHold = !!(this._aiTranscriptHoldUntil && now < this._aiTranscriptHoldUntil);
+    const aiByHold = includeTranscriptHold && aiTranscriptHold;
     const aiBySt = this.state.voiceState === "speaking";
     const userSpeaking = !!(this.state.userSpeaking || (ls && (ls.userSpeaking || ls.activeSource === "user")));
     const aiSpeaking = !!(aiBySt || aiBySrc || aiByLs || aiByHold);
@@ -569,7 +570,7 @@ export class SupaiSdkBridge {
       this._syncAiDrainWatch();
     }
     const reason = aiBySrc ? "sdk_engine_active_sources" : (aiByLs ? "sdk_local_speech_ai" : (aiByHold ? "sdk_assistant_transcript_hold" : (aiBySt ? "sdk_state_speaking" : "")));
-    return { aiSpeaking, userSpeaking, activeSources, framesPlayed, reason };
+    return { aiSpeaking, userSpeaking, activeSources, framesPlayed, aiTranscriptHold, reason };
   }
 
   _syncAiDrainWatch() {
@@ -581,7 +582,9 @@ export class SupaiSdkBridge {
       if (this._destroyed || !this.isVoiceCallActive()) { this._stopAiDrainWatch(); return; }
       const live = this.probeLiveSpeakerState();
       if (live.activeSources > 0 && this._aiTranscriptHoldUntil) this._aiTranscriptHoldUntil = 0;
-      if (live.aiSpeaking !== this.state.aiSpeaking || live.userSpeaking !== this.state.userSpeaking) {
+      const holdExpired = this._aiTranscriptHoldUntil > 0 && Date.now() >= this._aiTranscriptHoldUntil;
+      if (holdExpired) this._aiTranscriptHoldUntil = 0;
+      if (live.aiSpeaking !== this.state.aiSpeaking || live.userSpeaking !== this.state.userSpeaking || (holdExpired && !live.aiSpeaking)) {
         this.state.aiSpeaking = live.aiSpeaking;
         this.state.userSpeaking = live.userSpeaking;
         this._emitVoiceHealthUpdate({ aiSpeaking: live.aiSpeaking, userSpeaking: live.userSpeaking });
@@ -592,10 +595,9 @@ export class SupaiSdkBridge {
     }, 80);
   }
 
-  noteAssistantTranscript(holdMs = 1400) {
+  noteAssistantTranscript(holdMs = 900) {
     if (!this.isVoiceCallActive()) return false;
-    this._aiTranscriptHoldUntil = Date.now() + Math.max(300, Number(holdMs) || 1400);
-    if (!this.state.aiSpeaking) { this.state.aiSpeaking = true; this._emitVoiceHealthUpdate({ aiSpeaking: true }); }
+    this._aiTranscriptHoldUntil = Date.now() + Math.max(300, Number(holdMs) || 900);
     this._syncAiDrainWatch();
     return true;
   }
@@ -924,7 +926,7 @@ export class SupaiSdkBridge {
           if (this.state.voiceActive && !effAi) {
             const live = this.probeLiveSpeakerState();
             if (live.activeSources > 0) effAi = true;
-            else if (this._aiTranscriptHoldUntil && Date.now() < this._aiTranscriptHoldUntil && stateName !== "off") effAi = true;
+            else if (prevState === "speaking" || stateName === "off") this._aiTranscriptHoldUntil = 0;
           } else if (effAi) {
             this._aiTranscriptHoldUntil = 0;
           }

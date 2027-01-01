@@ -1586,7 +1586,15 @@ function setupStageAndSubtitles() {
           if (state.assistantStatus) state.assistantStatus.recordError("voice_transcript_post", e);
         });
       }
-      if (state.stage) state.stage.act("voice.transcript", { transcript: text, isFinal: meta ? meta.is_final !== false : true, source: "voice_call" });
+      const isFinal = meta ? (meta.is_final !== false && meta.final !== false) : true;
+      if (!isFinal) {
+        console.info("[kids-island][voice-guard] skipped_interim_stage_transcript", {
+          source: "voice_call",
+          textLen: text ? String(text).length : 0,
+        });
+        return;
+      }
+      if (state.stage) state.stage.act("voice.transcript", { transcript: text, isFinal: true, source: "voice_call" });
     },
     onAgentSay: (text, meta) => {
       if (!isVoiceCallSuppressing()) return;
@@ -1687,7 +1695,7 @@ function setupStageAndSubtitles() {
       const speakLocal = (keepSubtitle) => {
         if (!state.subtitle) return;
         console.info("[kids-island][audio-route] companion_tap_local_direct", { seq, inCall });
-        state.subtitle.speakUserDemo({ text: greet, mood: "happy" }, { userInitiated: true, keepSubtitle });
+        state.subtitle.speakUserDemo({ text: greet, mood: "happy" }, { userInitiated: true, deferWhenAiSpeaking: inCall, keepSubtitle });
       };
       if (inCall) speakLocal(true);
       if (state.ready && (!state.voice || !state.voice.getState().offline)) {
@@ -1960,7 +1968,7 @@ function setupStageAndSubtitles() {
         const clean = stripSayPrefix(tr.text);
         if (state.supaiSdk && state.supaiSdk.noteAssistantTranscript) state.supaiSdk.noteAssistantTranscript();
         if (state.subtitle) {
-          state.subtitle.setAssistantSpeaking(true, "sdk_assistant_transcript");
+          state.subtitle.interruptLocalSpeech("sdk_assistant_transcript");
           if (clean && state.subtitle.setAgentSay(clean, { mood: "happy", epoch: Number.isFinite(tr.epoch) ? tr.epoch : null })) {
             if (state.assistantStatus) state.assistantStatus.setAssistantEcho(clean);
           }
@@ -2833,7 +2841,7 @@ function handleUserDemoSpeak(data) {
   }
   if (!blindActive) state.lastReadPrompt = text.slice(0, 80);
   if (inCall && state.supaiSdk && state.supaiSdk.probeLiveSpeakerState && state.subtitle.arbiter) {
-    const liveSpk = state.supaiSdk.probeLiveSpeakerState();
+    const liveSpk = state.supaiSdk.probeLiveSpeakerState({ includeTranscriptHold: !userInitiated && !localDirect });
     if (liveSpk && liveSpk.aiSpeaking && !state.subtitle.arbiter.aiSpeaking) {
       state.subtitle.setAssistantSpeaking(true, liveSpk.reason || "live_probe_ai");
     }

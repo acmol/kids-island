@@ -193,12 +193,36 @@ def test_count_bond_w03_real_log_replay_no_auto_put_and_manual_play(server, brow
             "count 题型收到语音数字不应触发误点答错"
         )
 
-        # 手动点选正确答案 7 进入第 2 题（bond：已经有了 3 颗，再加几颗变成 5 颗？）
+        # 手动点选正确答案 7 进入第 2 题（#1145 已将 w03-math-compare 第 2 题正向化为 add：2+3=5）
         fr.locator('[data-testid="choice-7"]').click()
-        fr.locator('[data-testid="plate-right"]').wait_for(state="visible", timeout=8000)
-        assert "已经有了 3 颗" in fr.locator('[data-testid="prompt"]').inner_text()
+        fr.locator('[data-testid="add-arena"]').wait_for(state="visible", timeout=8000)
+        assert fr.locator("#app").get_attribute("data-round") == "1"
 
-        # 清空已有事件记录，专注监测第 2 题 bond 凑数期间的任何误放/误点
+        # add 题型：语音念「3+2等于几呀？」「一二三四五，五颗」不误点答案，手动点 5 正常进入第 3 题并通关
+        for line in ["3+2等于几呀？", "一二三四五，五颗。"]:
+            page.evaluate(
+                "(t) => window.__mockWsLog.last.emitServer({ type: 'transcript', text: t, is_final: true })",
+                line,
+            )
+        _dispatch_stage_sync_marker(fr)
+        assert fr.locator("#app").get_attribute("data-round") == "1", "add 题型被动语音不应自动点答案"
+        fr.locator('[data-testid="choice-5"]').click()
+        fr.wait_for_selector('[data-testid="count-bond"][data-round="2"]', timeout=8000)
+        fr.locator('[data-testid="choice-5"]').click()
+        fr.locator('[data-testid="final"]').wait_for(state="visible", timeout=8000)
+
+        # 显式进入 w05-math-bond（bond 凑数题型：第 1 题已有 1 凑够 4 需放 3 个），完整回放 Task #3194 真实语音日志
+        nav_bond = api_fetch(
+            page,
+            "POST",
+            "/api/agent/navigate",
+            {"lesson_id": "w05-math-bond", "target_client_id": st.get("clientId")},
+        )
+        assert nav_bond["status"] == 200, f"打开 w05-math-bond 失败: {nav_bond}"
+        fr = active_frame(page, '[data-testid="plate-right"]')
+        assert "凑够 4 个红苹果" in fr.locator('[data-testid="prompt"]').inner_text()
+
+        # 清空已有事件记录，专注监测 bond 凑数期间的任何误放/误点
         fr.evaluate("() => { window.__bondCheckClicks = 0; const b = document.querySelector('[data-testid=\"bond-check\"]'); if (b) b.addEventListener('click', () => { window.__bondCheckClicks += 1; }, true); window.StageBridge._emitted.length = 0; }")
 
         # 完整回放 Task #3194 真实线上语音日志（含流式非终态 + 终态算式 + 家长投诉）
@@ -240,33 +264,20 @@ def test_count_bond_w03_real_log_replay_no_auto_put_and_manual_play(server, brow
         assert snap["rightItems"] == 0, f"念算式/数字后盘子绝不能被自动放东西: {snap}"
         assert snap["bondCheckClicks"] == 0, f"念算式/数字后绝不能自动点「凑好啦」: {snap}"
         assert snap["wrongs"] == 0, f"念算式/数字后绝不能触发误判答错: {snap}"
-        assert snap["round"] == "1" and "?" in snap["eqText"], f"题面等式应保持 3 + ? = 5 未被篡改: {snap}"
+        assert snap["round"] == "0" and "?" in snap["eqText"], f"题面等式应保持 1 + ? = 4 未被篡改: {snap}"
 
         # 防纵深：即便误通过 stage.act('voice_answer') 传入算式文本「3+几=5」，也应被拒识而不乱放
         push_command(page, {"op": "stage.act", "action": "voice_answer", "payload": {"transcript": "3+几=5"}})
         _dispatch_stage_sync_marker(fr)
         assert fr.locator('[data-testid="plate-right"] .item').count() == 0, "voice_answer 收到算式句也不得乱放"
 
-        # 手动正常游玩：点篮子放 2 颗 -> 点「凑好啦」 -> 正确通关进入第 3 题
-        fr.locator('[data-testid="basket"] .item').nth(0).click()
-        fr.locator('[data-testid="basket"] .item').nth(0).click()
-        assert fr.locator('[data-testid="plate-right"] .item').count() == 2
+        # 手动正常游玩：点篮子放 3 个 -> 点「凑好啦」 -> 正确进入第 2 题，并校验横屏布局无溢出
+        for _ in range(3):
+            fr.locator('[data-testid="basket"] .item').nth(0).click()
+        assert fr.locator('[data-testid="plate-right"] .item').count() == 3
         fr.locator('[data-testid="bond-check"]').click()
-        fr.locator('[data-testid="add-arena"]').wait_for(state="visible", timeout=8000)
-        assert fr.locator("#app").get_attribute("data-round") == "2"
-
-        # 第 3 题（add：左边 3 颗、右边 2 颗，合起来几颗？）：语音念「3+2等于几呀？」「一二三四五，五颗」也不误点
-        for line in ["3+2等于几呀？", "一二三四五，五颗。"]:
-            page.evaluate(
-                "(t) => window.__mockWsLog.last.emitServer({ type: 'transcript', text: t, is_final: true })",
-                line,
-            )
-        _dispatch_stage_sync_marker(fr)
-        assert fr.locator('[data-testid="final"]').count() == 0, "add 题型被动语音不应自动点答案"
-
-        # 手动点 5 通关，验证完整手动流程与横屏布局无溢出
-        fr.locator('[data-testid="choice-5"]').click()
-        fr.locator('[data-testid="final"]').wait_for(state="visible", timeout=8000)
+        fr.wait_for_selector('[data-testid="count-bond"][data-round="1"]', timeout=8000)
+        assert fr.locator("#app").get_attribute("data-round") == "1"
         assert_layout(page, 1024, 768, "count_bond 修复后横屏")
         shot(page, shots_dir, "1144-02-count-bond-manual-clear.png")
     finally:

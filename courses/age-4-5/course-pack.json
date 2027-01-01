@@ -940,16 +940,20 @@
                 "prompt": "花园里开了几朵小红花？"
               },
               {
-                "type": "bond",
-                "total": 6,
-                "given": 4,
-                "extra": 2,
+                "type": "add",
+                "a": 4,
+                "b": 2,
+                "choices": [
+                  5,
+                  6,
+                  7
+                ],
                 "item": "egg",
-                "prompt": "篮子要凑够 6 颗蛋，再放几颗？"
+                "prompt": "左边 4 颗恐龙蛋、右边 2 颗，合起来几颗？"
               }
             ]
           },
-          "subtitle": "一起来帮小刺猬数出 6 到 10 个果子，再按数凑一凑！",
+          "subtitle": "一起来帮小刺猬数出 6 到 10 个果子，再合起来数一数！",
           "stage": "L1",
           "meta": {
             "category": "math",
@@ -1579,12 +1583,16 @@
                 "prompt": "上面一排有几颗亮星星？"
               },
               {
-                "type": "bond",
-                "total": 5,
-                "given": 3,
-                "extra": 2,
+                "type": "add",
+                "a": 2,
+                "b": 3,
+                "choices": [
+                  4,
+                  5,
+                  6
+                ],
                 "item": "moon:yellow",
-                "prompt": "已经有了 3 颗，再加几颗变成 5 颗？"
+                "prompt": "天上先有 2 颗月亮、又来 3 颗，一共几颗？"
               },
               {
                 "type": "add",
@@ -3065,7 +3073,7 @@
               }
             ]
           },
-          "subtitle": "把小草莓和恐龙蛋分一分、凑一凑，看看 5 可以分成几和几！",
+          "subtitle": "把红苹果、恐龙蛋和小星星分一分、凑一凑，看看 4 和 5 可以分成几和几！",
           "stage": "L2",
           "meta": {
             "category": "math",

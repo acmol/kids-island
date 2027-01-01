@@ -1,6 +1,6 @@
 const CACHE = "kids-island-shell-v27";
 // @tpl-cache-start
-const TEMPLATE_CACHE = "kids-island-tpl-907a3b32d8";
+const TEMPLATE_CACHE = "kids-island-tpl-74c67027ff";
 // @tpl-cache-end
 
 // 仅预缓存站点最精简基础外壳（严禁在此放入课程课件、模板、音视频、大图标或玩法专用模块）

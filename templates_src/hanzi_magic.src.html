@@ -993,10 +993,19 @@
     return '<svg viewBox="0 0 200 170"><rect x="18" y="24" width="164" height="122" rx="22" fill="#fff8e6" stroke="#e4bc78" stroke-width="4" stroke-dasharray="8 6"/><text x="100" y="92" text-anchor="middle" fill="#a26e32" font-size="17" font-weight="800">' + recipe.parts[0] + ' + ' + recipe.parts[1] + ' = ?</text></svg>';
   }
 
+  var bkResetTimer = null;
+  function clearBkResetTimer() {
+    if (bkResetTimer) {
+      clearTimeout(bkResetTimer);
+      bkResetTimer = null;
+    }
+  }
+
   function renderBlocksWorkshop() {
     phase = "teach";
     setParentBlindMode(false);
     updateTopBadge(cfg.title);
+    clearBkResetTimer();
     Kit.clearTimers();
     main.innerHTML = "";
     Kit.progress(cfg.recipes.length + 1, rIdx);
@@ -1126,10 +1135,12 @@
 
   function placeBrick(ch, explicitSlot) {
     if (bkFused) return;
+    clearBkResetTimer();
     var idx = explicitSlot !== null ? explicitSlot : (bkSlots[0] === null ? 0 : (bkSlots[1] === null ? 1 : 0));
     bkSlots[idx] = ch;
     Kit.sfx.pop();
     var r = cfg.recipes[rIdx];
+    var needWrongReset = false;
     if (bkSlots[0] && bkSlots[1]) {
       var need = r.parts.slice().sort().join("");
       var have = bkSlots.slice().sort().join("");
@@ -1142,10 +1153,18 @@
       } else {
         Kit.sfx.soft();
         Kit.say("这两块积木暂时拼不成新字哦，再换一块试试！", { text: "这两块积木暂时拼不成新字哦，再换一块试试！", speak: true });
-        Kit.later(function () { bkSlots = [null, null]; renderBlocksWorkshop(); }, 850);
+        needWrongReset = true;
       }
     }
     renderBlocksWorkshop();
+    if (needWrongReset) {
+      bkResetTimer = Kit.later(function () {
+        bkResetTimer = null;
+        if (bkFused || phase !== "teach") return;
+        bkSlots = [null, null];
+        renderBlocksWorkshop();
+      }, 850);
+    }
   }
 
   /* ============================================================

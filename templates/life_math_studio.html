@@ -531,7 +531,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       var u = new SpeechSynthesisUtterance(spoken);
       u.lang = lang || "zh-CN"; u.rate = 0.88; u.pitch = 1.2;
       var isEn = /^en/i.test(u.lang);
-      if (isEn) { u.rate = 0.86; u.pitch = 1.08; }
+      if (isEn) { u.pitch = 1.08; }
       try {
         var voices = s.getVoices ? (s.getVoices() || []) : [];
         var picked = isEn

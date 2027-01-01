@@ -81,9 +81,9 @@ def test_goal1010_dual_tab_cross_client_isolation_and_mobile_viewport(server, br
         # Tab A（手机端）玩家主动通过课程抽屉进入 island-count
         page_a.click('[data-testid="open-lessons"]')
         page_a.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])', timeout=8000)
-        page_a.click('[data-testid="lesson-island-count"]')
-        active_frame(page_a, '[data-testid="choice-5"]', timeout_ms=10000)
-        wait_eval(page_a, "window.__kidsIsland.getState().currentLesson?.id === 'island-count'", 8000)
+        page_a.click('[data-testid="lesson-arith-add-01"]')
+        active_frame(page_a, '[data-testid="count-bond"]', timeout_ms=10000)
+        wait_eval(page_a, "window.__kidsIsland.getState().currentLesson?.id === 'arith-add-01'", 8000)
         token_a_before = get_state(page_a)["stage"]["token"]
 
         # 确认 Tab B 此时仍在首页（未被 Tab A 的选课串台切走！）
@@ -131,7 +131,7 @@ def test_goal1010_dual_tab_cross_client_isolation_and_mobile_viewport(server, br
         # 核心断言：手机端 Tab A 全程丝毫不被切走，token 与当前课程完全不变！
         st_a_after = get_state(page_a)
         assert st_a_after["stage"]["kind"] == "template", st_a_after["stage"]
-        assert st_a_after["currentLesson"]["id"] == "island-count", st_a_after["currentLesson"]
+        assert st_a_after["currentLesson"]["id"] == "arith-add-01", st_a_after["currentLesson"]
         assert st_a_after["stage"]["token"] == token_a_before, "手机端舞台发生非预期切换"
         assert_layout(page_a, 390, 844, "#1010 手机端双端隔离游玩中")
         shot(page_a, shots_dir, "goal1010-01-mobile-tab-a-isolated.png")
@@ -192,9 +192,9 @@ def test_goal1010_voice_off_blocks_remote_sse_and_sdk_stage_switches(server, bro
         # 玩家手动进入 island-count（用户主动操作仍 100% 正常）
         page.click('[data-testid="open-lessons"]')
         page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])', timeout=6000)
-        page.click('[data-testid="lesson-island-count"]')
-        active_frame(page, '[data-testid="choice-5"]', timeout_ms=10000)
-        wait_eval(page, "window.__kidsIsland.getState().currentLesson?.id === 'island-count'", 8000)
+        page.click('[data-testid="lesson-arith-add-01"]')
+        active_frame(page, '[data-testid="count-bond"]', timeout_ms=10000)
+        wait_eval(page, "window.__kidsIsland.getState().currentLesson?.id === 'arith-add-01'", 8000)
 
         st0 = get_state(page)
         pid, cid = st0["profileId"], st0["clientId"]
@@ -297,7 +297,7 @@ def test_goal1010_voice_off_blocks_remote_sse_and_sdk_stage_switches(server, bro
         # negative-window: 等待 800ms 确认单端无定向 /api/stage/navigate 与 child.speak 绝无任何 SSE/轮询泄漏切走当前关卡
         page.wait_for_timeout(800)
         st1 = get_state(page)
-        assert st1["currentLesson"]["id"] == "island-count"
+        assert st1["currentLesson"]["id"] == "arith-add-01"
         assert st1["stage"]["token"] == tok0
         assert_layout(page, 1280, 800, "#1010 关语音硬门禁拦截")
         shot(page, shots_dir, "goal1010-03-voice-off-hard-gate.png")
@@ -360,9 +360,9 @@ def test_goal1010_mid_lesson_eyecare_and_wrong_streak_never_switch_stage(server,
         # 玩家进入课程游玩
         page.click('[data-testid="open-lessons"]')
         page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])', timeout=6000)
-        page.click('[data-testid="lesson-island-count"]')
-        active_frame(page, '[data-testid="choice-5"]', timeout_ms=10000)
-        wait_eval(page, "window.__kidsIsland.getState().currentLesson?.id === 'island-count'", 8000)
+        page.click('[data-testid="lesson-arith-add-01"]')
+        active_frame(page, '[data-testid="count-bond"]', timeout_ms=10000)
+        wait_eval(page, "window.__kidsIsland.getState().currentLesson?.id === 'arith-add-01'", 8000)
         tok0 = get_state(page)["stage"]["token"]
 
         # 连续 4 次答错 + 闲置信号 + 越过每日 1 分钟护眼上限
@@ -371,14 +371,14 @@ def test_goal1010_mid_lesson_eyecare_and_wrong_streak_never_switch_stage(server,
                 page,
                 "POST",
                 f"/api/profiles/{pid}/events",
-                {"event": "stage.wrong", "lesson_id": "island-count", "consecutive_wrong": idx},
+                {"event": "stage.wrong", "lesson_id": "arith-add-01", "consecutive_wrong": idx},
             )
             assert r_w["status"] == 200
         r_idle = api_fetch(
             page,
             "POST",
             f"/api/profiles/{pid}/events",
-            {"event": "stage.idle", "lesson_id": "island-count", "idle_sec": 300},
+            {"event": "stage.idle", "lesson_id": "arith-add-01", "idle_sec": 300},
         )
         assert r_idle["status"] == 200
         r_pt = api_fetch(page, "POST", f"/api/profiles/{pid}/playtime", {"seconds": 65})
@@ -388,7 +388,7 @@ def test_goal1010_mid_lesson_eyecare_and_wrong_streak_never_switch_stage(server,
         # negative-window: 确认护眼越线后 400ms 窗口内局中绝不切走或全屏遮挡
         page.wait_for_timeout(400)
         st_mid = get_state(page)
-        assert st_mid["currentLesson"]["id"] == "island-count"
+        assert st_mid["currentLesson"]["id"] == "arith-add-01"
         assert st_mid["stage"]["token"] == tok0
         assert st_mid["restOpen"] is False, "局中绝不允许弹出全屏护眼遮挡"
         assert_layout(page, 1024, 768, "#1010 局中连错与超限不中断")

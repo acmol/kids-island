@@ -114,7 +114,7 @@ def _representative_lessons() -> list[tuple[str, str, str]]:
         ("hanzi_grade", hanzi_pack_id, str(hanzi_unit["unit_id"])),
         ("english_phonics_lab", "english", "en-k34-rhyme-animals"),
         ("block_maze", "island", "maze-stage-2"),
-        ("science_lab", "island", "island-lab-rain"),
+        ("science_lab", "island", "life-g2-plant-01"),
     ]
 
 

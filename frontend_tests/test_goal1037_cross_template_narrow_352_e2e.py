@@ -239,7 +239,7 @@ def test_goal1037_five_template_groups_narrow_viewport_zero_debt(browser, server
         for pack_id, lesson_id, tpl, ready_sel in (
             ("island", "wpa-g3-tree-02", "word_problem_atelier", "#hint"),
             ("island", "iva-g2-pinyin-01", "idiom_vocab_arena", "#hint"),
-            ("island", "island-ai-theater", "ai_theater", "#hint"),
+            ("age-4-5", "w03-story-ai", "ai_theater", "#hint"),
             ("age-4-5", "w01-science-lab", "science_lab", "#hint"),
         ):
             fr = _nav_template(page, pack_id, lesson_id, tpl, ready_sel)

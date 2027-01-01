@@ -23,7 +23,7 @@ THREE_VIEWPORTS = [
 F5_MATRIX = [
     ("english", "english", "en-k34-rhyme-animals", "english_phonics_lab", '[data-testid="btn-replay-guide"]'),
     ("pinyin", "pinyin", "pinyin-s1-aoe", "pinyin_magic", '[data-testid="btn-hear"]'),
-    ("science", "island", "island-lab-rain", "science_lab", '[data-testid="lab-act-1"]'),
+    ("science", "age-4-5", "w01-science-rain", "science_lab", '[data-testid="lab-act-1"]'),
 ]
 
 
@@ -67,23 +67,23 @@ def test_goal1061_f3_subtitle_clears_across_lessons_home_and_xss_safe(browser, s
         _stub_no_sdk(page)
         goto_ready(page, server["base_url"])
 
-        # 1) 进入编程迷宫，等待迷宫字幕就位
-        _nav_template(page, "island", "island-tpl-maze", "block_maze", "#program")
+        # 1) 进入正式编程迷宫第 1 关，等待迷宫字幕就位
+        _nav_template(page, "age-4-5", "w01-coding-maze", "block_maze", "#program")
         page.wait_for_function(
-            "() => (document.getElementById('subtitle-text')?.textContent || '').includes('拼一拼积木')",
+            "() => (document.getElementById('subtitle-text')?.textContent || '').includes('前进')",
             timeout=10000,
         )
         maze_sub = (page.locator("#subtitle-text").text_content() or "").strip()
-        assert "拼一拼积木" in maze_sub
+        assert "前进" in maze_sub
 
         # 2) 切入古诗《咏鹅》pg-g1-poem-01（课程 JSON 无顶层 subtitle，仅 args.intro）
         _nav_template(page, "island", "pg-g1-poem-01", "poetry_garden", ".pg-stage, .pg-board, button")
         page.wait_for_function(
-            "() => !(document.getElementById('subtitle-text')?.textContent || '').includes('拼一拼积木')",
+            "() => !(document.getElementById('subtitle-text')?.textContent || '').includes('前进')",
             timeout=6000,
         )
         poetry_sub = (page.locator("#subtitle-text").text_content() or "").strip()
-        assert "拼一拼积木" not in poetry_sub, f"切入古诗后仍残留迷宫字幕: {poetry_sub!r}"
+        assert "前进" not in poetry_sub, f"切入古诗后仍残留迷宫字幕: {poetry_sub!r}"
         assert len(poetry_sub) > 0 and ("白鹅" in poetry_sub or "咏鹅" in poetry_sub), f"古诗关引导字幕异常: {poetry_sub!r}"
         shot(page, shots_dir, "g1061_f3_poetry_390x844.png")
 
@@ -96,12 +96,12 @@ def test_goal1061_f3_subtitle_clears_across_lessons_home_and_xss_safe(browser, s
         st_poetry = page.request.get(f"{server['base_url']}/api/profiles/{pid}/stage/state?client_id={cid}").json()
         assert st_poetry.get("stage", {}).get("template") == "poetry_garden", f"stage/state 异常: {st_poetry}"
         st_poetry_text = (st_poetry.get("subtitle") or {}).get("text", "")
-        assert "拼一拼积木" not in st_poetry_text, f"后端 stage/state 残留迷宫字幕: {st_poetry_text!r}"
+        assert "前进" not in st_poetry_text, f"后端 stage/state 残留迷宫字幕: {st_poetry_text!r}"
 
         # 3) 再次切到迷宫 -> 返回首页大厅 companion
-        _nav_template(page, "island", "island-tpl-maze", "block_maze", "#program")
+        _nav_template(page, "age-4-5", "w01-coding-maze", "block_maze", "#program")
         page.wait_for_function(
-            "() => (document.getElementById('subtitle-text')?.textContent || '').includes('拼一拼积木')",
+            "() => (document.getElementById('subtitle-text')?.textContent || '').includes('前进')",
             timeout=10000,
         )
         page.evaluate("async () => await window.__kidsIsland.navigateLocal({})")
@@ -110,7 +110,7 @@ def test_goal1061_f3_subtitle_clears_across_lessons_home_and_xss_safe(browser, s
             timeout=8000,
         )
         home_sub = (page.locator("#subtitle-text").text_content() or "").strip()
-        assert "拼一拼积木" not in home_sub
+        assert "前进" not in home_sub
         st_home = page.request.get(f"{server['base_url']}/api/profiles/{pid}/stage/state?client_id={cid}").json()
         assert st_home["stage"]["kind"] == "companion"
         assert st_home["subtitle"] is None, f"返回大厅后后端 stage/state 残留旧字幕: {st_home['subtitle']}"

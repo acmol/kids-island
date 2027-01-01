@@ -311,7 +311,7 @@ def test_goal917_compact_sdk_push_zero_truncation_and_unified_advisory(server, b
         # 7. 切换到语音离线态 -> 后台开场白必须恢复本地 speechSynthesis 播报（离线体验零回归）
         page.evaluate("() => { window.__kidsIsland.supaiSdk.setVoiceEnabled(false); window.__probe917.localSpeaks.length = 0; }")
         wait_eval(page, "window.__kidsIsland.getState().supaiSdk.voiceActive === false", 4000)
-        r_nav2 = page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'island-tpl-count-bond' })")
+        r_nav2 = page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'arith-add-01' })")
         assert r_nav2["status"] == 200
         wait_eval(page, "window.__probe917.localSpeaks.length >= 1", 6000)
         local_speaks_offline = page.evaluate("() => window.__probe917.localSpeaks")

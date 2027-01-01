@@ -268,7 +268,7 @@ def test_goal1134_layer1_regular_direct_no_rms_kill_and_ai_yield(server, browser
 
         # 4) 开放式 AI 创意剧场（ai_theater）连麦态仍保留 AI 主持开场转发
         page.evaluate("() => { window.__ttsDur1134 = 160; window.__audit1134.events.length = 0; }")
-        _open_lesson(page, "island", "island-ai-theater")
+        _open_lesson(page, "age-4-5", "w03-story-ai")
         _wait_eval(page, "window.__audit1134.events.some(e => (e.eo || {}).eventType === 'template_read_aloud')", 6000)
         assert get_state(page)["forwardedSpeechCount"] >= 1
 

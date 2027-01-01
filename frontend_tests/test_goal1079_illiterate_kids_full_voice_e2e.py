@@ -51,8 +51,19 @@ def test_goal1079_stage_count_post_clear_and_drawer_voice(browser, server, shots
         shot(page, shots_dir, "g1079_drawer_speak_ipad.png")
         page.click('[data-testid="close-lessons"]')
 
-        # 2. 进入 stage_count（island-count）：改前 0 语音，改后进关自动读规则+题干
-        _nav(page, "island-count", "island")
+        # 2. 进入 stage_count 模板（通过 stage.show 直推，目标 #1151 已从正式目录移除早期体验关 island-count）：进关自动读规则+题干
+        from conftest import push_command
+        push_command(page, {
+            "op": "stage.show",
+            "kind": "template",
+            "template": "stage_count",
+            "lesson_id": "w01-math-count",
+            "lesson_title": "数一数恐龙蛋",
+            "domain": "math",
+            "pack_id": "age-4-5",
+            "args": {"count": 5, "choices": [4, 5, 6], "theme": "dino"},
+        })
+        page.wait_for_selector('iframe[data-testid="stage-iframe"]', timeout=10000)
         fr = active_frame(page, '[data-testid="kit-read-aloud"]', timeout_ms=10000)
         fr.wait_for_function("() => Array.isArray(window.__kitSpeech) && window.__kitSpeech.length >= 1", timeout=5000)
         init_speaks = fr.evaluate("() => window.__kitSpeech.slice()")

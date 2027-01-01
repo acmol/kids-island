@@ -185,7 +185,7 @@ def test_goal1033_issue1_cold_start_muted_shows_disabled_not_standby(
         assert snap_reload["voiceMode"] == "user_off" and snap_reload["sdkExplicitOff"] is True, snap_reload
 
         # 3) 进入关卡后，顶栏与关卡内状态依然一致为「已关麦」
-        page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'island-tpl-flash', pack_id: 'island' })")
+        page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'w01-literacy-flash', pack_id: 'age-4-5' })")
         wait_eval(page, "document.querySelector('iframe[data-testid=\"stage-iframe\"]') !== null", 10000)
         snap_lesson = page.evaluate(
             """() => ({
@@ -286,7 +286,7 @@ def test_goal1033_issue2_outfit_toast_avoids_post_clear_banner_zero_overlap(
         wait_eval(page, "document.body.dataset.ready === 'true'", 10000)
 
         # 进入真实关卡 island-tpl-flash
-        page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'island-tpl-flash', pack_id: 'island' })")
+        page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'w01-literacy-flash', pack_id: 'age-4-5' })")
         page.wait_for_selector('iframe[data-testid="stage-iframe"]', timeout=10000)
 
         def _ready_stage_frame():
@@ -302,7 +302,7 @@ def test_goal1033_issue2_outfit_toast_avoids_post_clear_banner_zero_overlap(
         frame.evaluate(
             """() => {
               const payload = {
-                lesson_id: "island-tpl-flash",
+                lesson_id: "w01-literacy-flash",
                 score: 100,
                 attempts: 4,
                 wrong_count: 0,

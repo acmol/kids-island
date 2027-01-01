@@ -33,7 +33,6 @@ VIEWPORTS = [
 ]
 
 ALL_PATTERN_LESSONS = [
-    ("island", "island-tpl-pattern"),
     ("age-4-5", "w04-math-pattern"),
     ("age-4-5", "w07-math-pattern"),
     ("age-4-5", "w11-math-pattern"),
@@ -210,7 +209,7 @@ def test_all_pattern_strip_lessons_render_cleanly(server, browser, shots_dir, vp
         for pack_id, lesson_id in ALL_PATTERN_LESSONS:
             fr = _open_pack_lesson(page, pack_id, lesson_id)
             assert_pattern_strip_geometry(fr, f"{vp_name}/{lesson_id}")
-            if lesson_id in ("island-tpl-pattern", "w07-math-pattern"):
+            if lesson_id in ("w04-math-pattern", "w07-math-pattern"):
                 shot(page, shots_dir, f"pattern_{vp_name}_{lesson_id}.png")
     finally:
         close_page(page)
@@ -221,7 +220,28 @@ def test_pattern_strip_multi_round_9cell_and_resize_gameplay(server, browser):
     page = open_page(browser, server, 1280, 800, owner="pat-gameplay")
     try:
         goto_ready(page, server["base_url"])
-        fr = _open_pack_lesson(page, "island", "island-tpl-pattern")
+        from conftest import push_command
+        push_command(page, {
+            "op": "stage.show",
+            "kind": "template",
+            "template": "pattern_strip",
+            "args": {
+                "title": "排排队",
+                "rounds": [
+                    {
+                        "sequence": ["circle:red", "star:yellow", "circle:red", "star:yellow", "circle:red", "star:yellow"],
+                        "blanks": [5],
+                    },
+                    {
+                        "sequence": ["star:red", "star:red", "heart:pink", "star:red", "star:red", "heart:pink", "star:red", "star:red", "heart:pink"],
+                        "blanks": [7, 8],
+                    },
+                ],
+            },
+        })
+        page.wait_for_selector('iframe[data-testid="stage-iframe"]', timeout=10000)
+        fr = active_frame(page, '[data-testid="strip"]', timeout_ms=10000)
+        fr.locator('[data-testid="strip"] .cell').first.wait_for(state="visible", timeout=10000)
         assert_pattern_strip_geometry(fr, "gameplay-r1-1280")
 
         # 第 1 轮（6 格）：先故意答错 1 次，确认 stage.wrong + 引导提示出现且布局仍整洁

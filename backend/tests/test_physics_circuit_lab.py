@@ -309,7 +309,7 @@ def test_physics_circuit_lab_pack_structure_weeks_and_validation(client):
                     assert validate_physics_lab_args(les.id, les.args) == []
                     if les.args.get("lab") in LEGACY_SCIENCE_LABS:
                         legacy_checked += 1
-    assert legacy_checked >= 18, f"既有 K-G2 science_lab 关数不足: {legacy_checked}"
+    assert legacy_checked >= 15, f"既有 K-G2 science_lab 关数不足: {legacy_checked}"
 
     # 校验 6 大 G3-G5 物质科学 KP 全部实现实体关覆盖
     cov = compute_coverage(store, catalog=load_knowledge_catalog())

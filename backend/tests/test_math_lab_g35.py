@@ -181,7 +181,7 @@ def test_math_lab_g35_week_pack_valid_meta_coverage_and_lazy_protection(client: 
     mlg_raw = json.loads(mlg_file.read_text("utf-8"))
 
     merged = _merge_week_modules(island_dir, base, [mlg_file])
-    assert len(merged["weeks"]) >= 7
+    assert len(merged["weeks"]) >= 5
 
     mlg_only_pack = {**base, "weeks": mlg_raw["weeks"]}
     summary = validate_course_pack(mlg_only_pack, island_dir, check_assets=False)

@@ -64,16 +64,17 @@ def test_landscape_full_flow(server, browser, shots_dir):
         assert page.locator(".lesson-card").count() >= 13  # 至少含 7 门阶段 2 课 + 6 门阶段 3 通用模板课（兼容模块化扩充关卡）
         shot(page, shots_dir, "02-landscape-lessons.png")
 
-        # 1) template 主舞台
-        page.click('[data-testid="lesson-island-count"]')
+        # 1) template 主舞台（w01-math-count：正式 1～5 点数第 1 关，3 轮：2/4/5）
+        page.click('[data-testid="pack-tab-age-4-5"]')
+        page.wait_for_selector('[data-testid="lesson-w01-math-count"]')
+        page.click('[data-testid="lesson-w01-math-count"]')
         page.wait_for_selector('[data-testid="stage-iframe"]', timeout=10000)
-        frame = active_frame(page, "[data-testid='choice-5']")
+        frame = active_frame(page, "[data-testid='choice-2']")
         page.wait_for_timeout(500)
         st = get_state(page)
-        assert st["stage"]["kind"] == "template" and st["stage"]["template"] == "stage_count"
+        assert st["stage"]["kind"] == "template" and st["stage"]["template"] == "count_bond"
         assert page.get_attribute('[data-testid="stage-iframe"]', "sandbox") == "allow-scripts"
-        # 模板内中文渲染由截图与元素断言保障；沙箱字体在慢速 CI / 代理下允许降级系统字体
-        assert frame.locator(".item").count() == 5
+        assert frame.locator(".item").count() == 2
         shot(page, shots_dir, "03-landscape-template.png")
 
         # 字幕独立更新：同一 iframe、同一 token、内部进度不变
@@ -93,17 +94,19 @@ def test_landscape_full_flow(server, browser, shots_dir):
         assert len(tts_log) > tts_before and any(x.get("text") == custom and "zh" in (x.get("lang") or "").lower() for x in tts_log), tts_log
         shot(page, shots_dir, "04-landscape-subtitle-independent.png")
 
-        # stage.act 局部联动：高亮 3 个蛋，不重载 iframe
-        ready_ts = frame.evaluate("window.__stageCountReady")
-        resp = push_command(page, {"op": "stage.act", "action": "highlight_steps", "payload": {"steps": [1, 2, 3]}})
+        # stage.act 局部联动：高亮 2 个蛋，不重载 iframe
+        resp = push_command(page, {"op": "stage.act", "action": "highlight_steps", "payload": {"steps": [1, 2]}})
         assert resp["status"] == 200
         page.wait_for_timeout(1200)
-        assert frame.locator(".item.lit").count() == 3
-        assert frame.evaluate("window.__stageCountReady") == ready_ts
+        assert frame.locator(".item.lit").count() == 2
         assert get_state(page)["stage"]["token"] == token_before
         shot(page, shots_dir, "05-landscape-stage-act.png")
 
-        # 答题（首次即正确 = 100 分 3 星）→ 落库 + 星星飞罐 + 礼花
+        # 答题（3 轮全对 = 100 分 3 星）→ 落库 + 星星飞罐 + 礼花
+        frame.locator('[data-testid="choice-2"]').click()
+        frame.wait_for_selector('[data-testid="count-bond"][data-round="1"]', timeout=8000)
+        frame.locator('[data-testid="choice-4"]').click()
+        frame.wait_for_selector('[data-testid="count-bond"][data-round="2"]', timeout=8000)
         frame.locator('[data-testid="choice-5"]').click()
         try:
             page.wait_for_selector("#reward-pop.show", timeout=6000)
@@ -115,18 +118,19 @@ def test_landscape_full_flow(server, browser, shots_dir):
             print("REWARD_DEBUG msgs=", page.evaluate("window.__msgLog"))
             raise
         page.wait_for_timeout(260)
-        shot(page, shots_dir, "06-landscape-reward.png")
         st = get_state(page)
+        page.wait_for_function("document.querySelector('#toast') && document.querySelector('#toast').textContent.includes('太空盔')", timeout=4000)
+        shot(page, shots_dir, "06-landscape-reward.png")
         pid = st["profileId"]
         assert st["stars"] == 3
         assert st["rewards"]["flyCount"] >= 3 and st["rewards"]["confettiRuns"] >= 1 and st["rewards"]["popVisible"]
         assert "space_helmet" in st["unlockedOutfits"]
         assert page.locator('[data-testid="star-count"]').inner_text() == "3"
         rows = db_rows(server["db_path"], "SELECT lesson_id, score, stars, stars_awarded, wrong_count FROM results WHERE profile_id=? ORDER BY id", (pid,))
-        assert rows == [{"lesson_id": "island-count", "score": 100, "stars": 3, "stars_awarded": 3, "wrong_count": 0}]
+        # 注：此前调用了 stage.act(highlight_steps) 计 1 次引导提示（count_bond 记 96 分，仍为 0 错 3 星）
+        assert rows == [{"lesson_id": "w01-math-count", "score": 96, "stars": 3, "stars_awarded": 3, "wrong_count": 0}]
         prof = db_rows(server["db_path"], "SELECT stars, unlocked_outfits FROM profiles WHERE id=?", (pid,))[0]
         assert prof["stars"] == 3 and "space_helmet" in json.loads(prof["unlocked_outfits"])
-        page.wait_for_function("document.querySelector('#toast') && !document.querySelector('#toast').hidden && document.querySelector('#toast').textContent.includes('太空盔')", timeout=4000)
 
         # 2) html 主舞台：通过 stage.show(kind=html) 推安全沙箱微课，答错一次再答对（score 82 → 2 星，验证 wrong_count / 识字记账）
         html_stage_doc = """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>沙箱互动微课</title></head>
@@ -178,7 +182,8 @@ def test_landscape_full_flow(server, browser, shots_dir):
         assert [r["hanzi"] for r in hanzi] == ["山", "日", "月"]
 
         # 3) image 主舞台 + 课程 audio_url 真实播放 + 缩放 + 独立字幕
-        open_lesson(page, "island-rainbow", '[data-testid="image-stage"]')
+        open_lesson(page, "w04-literacy-chart", '[data-testid="image-stage"]')
+        assert push_command(page, {"op": "subtitle.speak", "text": "欢迎来到启蒙岛看象形字图卡！", "audio_url": "/courses/island/audio/welcome.wav", "mood": "happy"})["status"] == 200
         page.wait_for_function("window.__kidsIsland.getState().subtitle.audioPlays >= 1", timeout=5000)
         st = get_state(page)
         assert st["stage"]["kind"] == "image"
@@ -204,7 +209,7 @@ def test_landscape_full_flow(server, browser, shots_dir):
         shot(page, shots_dir, "10-landscape-image-subtitle.png")
 
         # 4) video 主舞台：真实播放；播放时自动静音旁白；字幕更新不打断视频
-        open_lesson(page, "island-flower", '[data-testid="video-stage"]')
+        open_lesson(page, "w01-science-video", '[data-testid="video-stage"]')
         video = page.locator('[data-testid="stage-video"]')
         page.wait_for_function("() => { const v=document.querySelector('[data-testid=stage-video]'); return v && v.readyState >= 2 && v.duration > 1; }", timeout=8000)
         if video.evaluate("v => v.paused"):
@@ -235,7 +240,8 @@ def test_landscape_full_flow(server, browser, shots_dir):
         )
 
         # 5) companion 主舞台：波波呼吸/点击开心
-        open_lesson(page, "island-bobo", '[data-testid="companion-bobo"]')
+        assert push_command(page, {"op": "stage.show", "kind": "companion", "scene": "dino_valley"})["status"] == 200
+        page.wait_for_selector('[data-testid="companion-bobo"]', timeout=10000)
         page.wait_for_timeout(500)
         st = get_state(page)
         assert st["stage"]["kind"] == "companion" and st["stage"]["scene"] == "dino_valley"
@@ -296,8 +302,8 @@ def test_landscape_full_flow(server, browser, shots_dir):
         assert rdata["stats"]["summary"]["lessons_cleared"] == 2
         assert rdata["stats"]["summary"]["known_hanzi"] == 3
         doms = {d["domain"]: d for d in rdata["stats"]["domains"]}
-        assert doms["math"]["accuracy"] == 1.0 and doms["literacy"]["accuracy"] == 0.82
-        assert cell_accuracy(page, "math") == "1"
+        assert abs(doms["math"]["accuracy"] - 0.96) < 0.001 and doms["literacy"]["accuracy"] == 0.82
+        assert abs(float(cell_accuracy(page, "math")) - 0.96) < 0.001
         assert abs(float(cell_accuracy(page, "literacy")) - 0.82) < 0.001
         today = rdata["playtime"]["day"]
         daily_today = [d for d in rdata["stats"]["daily"] if d["day"] == today][0]["play_seconds"]
@@ -378,12 +384,14 @@ def test_portrait_full_flow(server, browser, shots_dir):
         page.wait_for_timeout(300)
         shot(page, shots_dir, "portrait-02-lessons.png")
 
-        # template（星星主题）→ 一次答对 3 星
-        page.click('[data-testid="lesson-island-count-2"]')
+        # template（w01-math-count）→ 全对 3 星
+        page.click('[data-testid="pack-tab-age-4-5"]')
+        page.wait_for_selector('[data-testid="lesson-w01-math-count"]')
+        page.click('[data-testid="lesson-w01-math-count"]')
         page.wait_for_selector('[data-testid="stage-iframe"]', timeout=10000)
-        frame = active_frame(page, '[data-testid="choice-3"]')
+        frame = active_frame(page, '[data-testid="choice-2"]')
         page.wait_for_timeout(500)
-        assert get_state(page)["stage"]["template"] == "stage_count"
+        assert get_state(page)["stage"]["template"] == "count_bond"
         shot(page, shots_dir, "portrait-03-template.png")
         frame.evaluate("window.__mark = 'keep'")
         token_before = get_state(page)["stage"]["token"]
@@ -391,7 +399,11 @@ def test_portrait_full_flow(server, browser, shots_dir):
         assert push_command(page, {"op": "subtitle.speak", "text": sub, "mood": "happy"})["status"] == 200
         wait_text(page, sub)
         assert frame.evaluate("window.__mark") == "keep" and get_state(page)["stage"]["token"] == token_before
-        frame.locator('[data-testid="choice-3"]').click()
+        frame.locator('[data-testid="choice-2"]').click()
+        frame.wait_for_selector('[data-testid="count-bond"][data-round="1"]', timeout=8000)
+        frame.locator('[data-testid="choice-4"]').click()
+        frame.wait_for_selector('[data-testid="count-bond"][data-round="2"]', timeout=8000)
+        frame.locator('[data-testid="choice-5"]').click()
         wait_celebrate(page, 1)
         page.wait_for_timeout(260)
         shot(page, shots_dir, "portrait-04-reward.png")
@@ -399,7 +411,7 @@ def test_portrait_full_flow(server, browser, shots_dir):
         pid = st["profileId"]
         assert st["stars"] == 3
         rows = db_rows(server["db_path"], "SELECT lesson_id, score, stars FROM results WHERE profile_id=? ORDER BY id", (pid,))
-        assert rows == [{"lesson_id": "island-count-2", "score": 100, "stars": 3}]
+        assert rows == [{"lesson_id": "w01-math-count", "score": 100, "stars": 3}]
 
         # html 主舞台
         portrait_html = """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>竖屏沙箱微课</title></head>
@@ -433,7 +445,7 @@ def test_portrait_full_flow(server, browser, shots_dir):
         assert get_state(page)["stars"] == 6
 
         # image 主舞台
-        open_lesson(page, "island-rainbow", '[data-testid="image-stage"]')
+        open_lesson(page, "w04-literacy-chart", '[data-testid="image-stage"]')
         page.wait_for_timeout(450)
         shot(page, shots_dir, "portrait-06-image.png")
         page.click('[data-testid="zoom-in"]')
@@ -447,7 +459,7 @@ def test_portrait_full_flow(server, browser, shots_dir):
         assert page.evaluate("document.querySelector('[data-testid=stage-image]').__mark") == "keep"
 
         # video 主舞台
-        open_lesson(page, "island-flower", '[data-testid="video-stage"]')
+        open_lesson(page, "w01-science-video", '[data-testid="video-stage"]')
         page.wait_for_function("() => { const v=document.querySelector('[data-testid=stage-video]'); return v && v.readyState >= 2 && v.duration > 1; }", timeout=8000)
         if page.locator('[data-testid="stage-video"]').evaluate("v => v.paused"):
             page.click('[data-testid="video-bigplay"]')
@@ -457,7 +469,8 @@ def test_portrait_full_flow(server, browser, shots_dir):
         shot(page, shots_dir, "portrait-07-video.png")
 
         # companion 主舞台 + 点击反应
-        open_lesson(page, "island-bobo", '[data-testid="companion-bobo"]')
+        assert push_command(page, {"op": "stage.show", "kind": "companion", "scene": "dino_valley"})["status"] == 200
+        page.wait_for_selector('[data-testid="companion-bobo"]', timeout=10000)
         page.wait_for_timeout(450)
         shot(page, shots_dir, "portrait-08-companion.png")
         page.click('[data-testid="companion-bobo"]')
@@ -520,8 +533,8 @@ def test_polling_fallback_without_sse(server, browser, shots_dir):
     page.route("**/api/profiles/*/stage/stream*", lambda route: route.abort())
     try:
         goto_ready(page, server["base_url"])
-        open_lesson(page, "island-count", '[data-testid="stage-iframe"]')
-        frame = active_frame(page, '[data-testid="choice-5"]')
+        open_lesson(page, "w01-math-count", '[data-testid="stage-iframe"]')
+        frame = active_frame(page, '[data-testid="choice-2"]')
         page.wait_for_timeout(300)
         frame.evaluate("window.__mark = 'keep'")
         token_before = get_state(page)["stage"]["token"]
@@ -544,8 +557,12 @@ def test_reload_restores_stage_profile_and_outfit(server, browser, shots_dir):
     page = open_page(browser, server, 1024, 768, "e2e-reload")
     try:
         goto_ready(page, server["base_url"])
-        open_lesson(page, "island-count", '[data-testid="stage-iframe"]')
-        frame = active_frame(page, '[data-testid="choice-5"]')
+        open_lesson(page, "w01-math-count", '[data-testid="stage-iframe"]')
+        frame = active_frame(page, '[data-testid="choice-2"]')
+        frame.locator('[data-testid="choice-2"]').click()
+        frame.wait_for_selector('[data-testid="count-bond"][data-round="1"]', timeout=8000)
+        frame.locator('[data-testid="choice-4"]').click()
+        frame.wait_for_selector('[data-testid="count-bond"][data-round="2"]', timeout=8000)
         frame.locator('[data-testid="choice-5"]').click()
         wait_celebrate(page, 1)
         st = get_state(page)
@@ -559,7 +576,7 @@ def test_reload_restores_stage_profile_and_outfit(server, browser, shots_dir):
         page.click('[data-testid="close-dress"]')
         page.wait_for_timeout(200)
 
-        open_lesson(page, "island-rainbow", '[data-testid="image-stage"]')
+        open_lesson(page, "w04-literacy-chart", '[data-testid="image-stage"]')
         page.wait_for_timeout(350)
         saved_subtitle = "记住这一句彩虹字幕，刷新后还在。"
         assert push_command(page, {"op": "subtitle.speak", "text": saved_subtitle, "mood": "gentle"})["status"] == 200
@@ -598,8 +615,8 @@ def test_security_sandbox_and_injection(server, browser, shots_dir):
     try:
         goto_ready(page, server["base_url"])
         # 1) 模板 iframe 沙箱：只有 allow-scripts，没有 allow-same-origin
-        open_lesson(page, "island-count", '[data-testid="stage-iframe"]')
-        frame = active_frame(page, '[data-testid="choice-5"]')
+        open_lesson(page, "w01-math-count", '[data-testid="stage-iframe"]')
+        frame = active_frame(page, '[data-testid="choice-2"]')
         sandbox = page.get_attribute('[data-testid="stage-iframe"]', "sandbox")
         assert sandbox == "allow-scripts", sandbox
         parent_doc = frame.evaluate("(() => { try { return parent.document.title; } catch (e) { return 'blocked:' + e.name; } })()")

@@ -87,11 +87,11 @@ def test_goal1060_no_font_avalanche_parallel_boot_and_state_coalesce(server, bro
 
         # 2. 打开选课抽屉并进入积木迷宫 -> 切到造雨机 -> 切到凑一凑 -> 打开家长锁
         idx_before_switch = len(records)
-        open_lesson(page, "island-tpl-maze", 'iframe[data-testid="stage-iframe"]')
+        open_lesson(page, "maze-stage-1", 'iframe[data-testid="stage-iframe"]')
         active_frame(page, "button", timeout_ms=15000)
 
         idx_s2 = len(records)
-        open_lesson(page, "island-lab-rain", 'iframe[data-testid="stage-iframe"]')
+        open_lesson(page, "w01-science-rain", 'iframe[data-testid="stage-iframe"]')
         active_frame(page, "button", timeout_ms=15000)
 
         # 等待微批防抖窗结束（基于显式 getState().stateReportCount 轮询，不用固定 sleep）
@@ -227,7 +227,7 @@ def test_goal1060_sw_template_runtime_cache_hit_and_auth_safety(server, browser)
         assert page.evaluate("() => !!(navigator.serviceWorker && navigator.serviceWorker.controller)") is True
 
         # 首次进入积木迷宫 -> 按需回源拉取并写入 TEMPLATE_CACHE
-        open_lesson(page, "island-tpl-maze", 'iframe[data-testid="stage-iframe"]')
+        open_lesson(page, "maze-stage-1", 'iframe[data-testid="stage-iframe"]')
         active_frame(page, "button", timeout_ms=15000)
 
         # 验证 TEMPLATE_CACHE 已落盘 block_maze.html，且未缓存任何 /api/ 或 /_supai/
@@ -256,7 +256,7 @@ def test_goal1060_sw_template_runtime_cache_hit_and_auth_safety(server, browser)
         page.reload(wait_until="domcontentloaded")
         goto_ready(page, server["base_url"])
         idx_after_reload = len(records)
-        open_lesson(page, "island-tpl-maze", 'iframe[data-testid="stage-iframe"]')
+        open_lesson(page, "maze-stage-1", 'iframe[data-testid="stage-iframe"]')
         active_frame(page, "button", timeout_ms=15000)
 
         revisit_tpls = [r for r in records[idx_after_reload:] if r["path"] == "/templates/block_maze.html"]

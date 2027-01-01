@@ -89,13 +89,14 @@ def test_zero_old_story_theater_and_science_svg_in_active_packs(client):
     }
     assert expected_labs <= lab_kinds, f"缺少动手科普实验类型: {expected_labs - lab_kinds}"
 
-    # island 体验包包含旗舰科普实验与 AI 语音共创剧场
+    # 目标 #1151：island 原体验周的重复试玩关已移除，旧链接平滑重定向至 age-4-5 正式课；island 专题包保留全部正式科学实验课
     island_cat = client.get("/api/courses/island/catalog").json()
     island_lessons = {l["id"]: l for w in island_cat["weeks"] for l in w["lessons"]}
     for lid in ("island-lab-rain", "island-lab-float", "island-lab-color", "island-ai-theater"):
-        assert lid in island_lessons, f"island 缺少旗舰新课 {lid}"
-    assert island_lessons["island-ai-theater"]["template"] == "ai_theater"
-    assert island_lessons["island-lab-rain"]["template"] == "science_lab"
+        assert lid not in island_lessons, f"island 不应再残留体验关 {lid}"
+        r_redir = client.get(f"/api/courses/island/lessons/{lid}")
+        assert r_redir.status_code == 200 and r_redir.json()["redirected_from"] == lid
+    assert any(l.get("template") == "science_lab" for l in island_lessons.values())
 
     # API 模板列表包含两个新模板
     tpls = client.get("/api/templates").json()["templates"]

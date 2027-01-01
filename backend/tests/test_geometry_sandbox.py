@@ -211,7 +211,7 @@ def test_geometry_sandbox_week_pack_valid_meta_coverage_and_lazy_protection(clie
     geo_raw = json.loads(geo_file.read_text("utf-8"))
 
     merged = _merge_week_modules(island_dir, base, [geo_file])
-    assert len(merged["weeks"]) >= 6
+    assert len(merged["weeks"]) >= 4
 
     geo_only_pack = {**base, "weeks": geo_raw["weeks"]}
     summary = validate_course_pack(geo_only_pack, island_dir, check_assets=False)

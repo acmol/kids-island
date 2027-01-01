@@ -131,13 +131,12 @@ def test_goal1083_batch_compact_fresh_next_actions_and_media_exits(browser, serv
         assert b_tb < 900, f"批量 compact 回包应 <900B，实际 {b_tb}B"
 
         # 3. P1-6: image / video / companion 三类非闯关媒体页显式完成出口（含双视口无遮挡无溢出）
-        for lid, shot_name in (
-            ("island-rainbow", "goal1083-02-media-image-complete.png"),
-            ("island-flower", "goal1083-03-media-video-complete.png"),
-            ("island-bobo", "goal1083-04-media-companion-complete.png"),
+        for lid, pk, shot_name in (
+            ("w04-literacy-chart", "age-4-5", "goal1083-02-media-image-complete.png"),
+            ("w01-science-video", "age-4-5", "goal1083-03-media-video-complete.png"),
         ):
             sc_m, _ = _api_post(server["base_url"], "/api/agent/navigate", owner, {
-                "profile_id": pid, "client_id": cid, "lesson_id": lid, "pack_id": "island",
+                "profile_id": pid, "client_id": cid, "lesson_id": lid, "pack_id": pk,
             })
             assert sc_m == 200
             page.wait_for_selector('[data-testid="stage-media-complete"]', state="visible", timeout=8000)
@@ -152,19 +151,18 @@ def test_goal1083_batch_compact_fresh_next_actions_and_media_exits(browser, serv
             assert sc_mc == 200 and r_mc["ack"] is True and r_mc["cleared"] is True
             assert len(json.dumps(r_mc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) < 900
 
-        # 验证手机窄屏（352×626）下图片/视频/伙伴课完成按钮零溢出零裁切
+        # 验证手机窄屏（352×626）下图片/视频课完成按钮零溢出零裁切
         page_m = open_page(browser, server, 352, 626, f"{owner}_mobile")
         try:
             page_m.goto(server["base_url"], wait_until="domcontentloaded")
             wait_eval(page_m, "window.__kidsIsland && !!window.__kidsIsland.getState().profileId", 15000)
             stm0 = get_state(page_m)
-            for lid, mshot in (
-                ("island-rainbow", "goal1083-05-mobile-image-complete.png"),
-                ("island-flower", "goal1083-06-mobile-video-complete.png"),
-                ("island-bobo", "goal1083-07-mobile-companion-complete.png"),
+            for lid, pk, mshot in (
+                ("w04-literacy-chart", "age-4-5", "goal1083-05-mobile-image-complete.png"),
+                ("w01-science-video", "age-4-5", "goal1083-06-mobile-video-complete.png"),
             ):
                 _api_post(server["base_url"], "/api/agent/navigate", f"{owner}_mobile", {
-                    "profile_id": stm0["profileId"], "client_id": stm0["clientId"], "lesson_id": lid, "pack_id": "island",
+                    "profile_id": stm0["profileId"], "client_id": stm0["clientId"], "lesson_id": lid, "pack_id": pk,
                 })
                 page_m.wait_for_selector('[data-testid="stage-media-complete"]', state="visible", timeout=8000)
                 assert_layout(page_m, 352, 626, f"#1083 媒体页手机窄屏 {lid}")
@@ -198,9 +196,11 @@ def test_goal1083_hosted_non_voice_text_interact_no_blackhole(playwright_inst, s
 
         page.click('[data-testid="open-lessons"]')
         page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])', timeout=6000)
-        page.click('[data-testid="lesson-island-count"]')
-        wait_eval(page, "window.__kidsIsland.getState().currentLesson?.id === 'island-count'", 10000)
-        page.frame_locator('iframe[data-testid="stage-iframe"]').locator('[data-testid="choice-5"]').wait_for(state="visible", timeout=10000)
+        page.click('[data-testid="pack-tab-age-4-5"]')
+        page.wait_for_selector('[data-testid="lesson-w01-math-count"]', timeout=6000)
+        page.click('[data-testid="lesson-w01-math-count"]')
+        wait_eval(page, "window.__kidsIsland.getState().currentLesson?.id === 'w01-math-count'", 10000)
+        page.frame_locator('iframe[data-testid="stage-iframe"]').locator('[data-testid="choice-2"]').wait_for(state="visible", timeout=10000)
 
         st = get_state(page)
         pid, cid = st["profileId"], st["clientId"]
@@ -210,7 +210,7 @@ def test_goal1083_hosted_non_voice_text_interact_no_blackhole(playwright_inst, s
         # 1. 未连麦但未显式关麦 -> 纯文字指令 click_stage_action 毫秒级成功（不再被 isSdkSwitchBlocked 静默丢弃！）
         t0 = time.monotonic()
         sc, resp = _api_post(server["base_url"], "/api/agent/stage/interact", owner, {
-            "profile_id": pid, "client_id": cid, "action_id": "choice-5", "compact": True, "wait_ms": 3000,
+            "profile_id": pid, "client_id": cid, "action_id": "choice-2", "compact": True, "wait_ms": 3000,
         })
         dt_ms = int((time.monotonic() - t0) * 1000)
         assert sc == 200 and resp["ack"] is True and resp["matched"] is True and not resp.get("timed_out"), resp

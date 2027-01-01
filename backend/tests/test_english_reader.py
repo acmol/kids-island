@@ -136,7 +136,7 @@ def test_english_reader_week_pack_25_lessons_meta_coverage_and_lazy_protection(c
     er_raw = json.loads(er_file.read_text("utf-8"))
 
     merged = _merge_week_modules(island_dir, base, [er_file])
-    assert len(merged["weeks"]) >= 7
+    assert len(merged["weeks"]) >= 5
 
     er_only_pack = {**base, "weeks": er_raw["weeks"]}
     summary = validate_course_pack(er_only_pack, island_dir, check_assets=False)

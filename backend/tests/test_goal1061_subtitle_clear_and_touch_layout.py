@@ -51,15 +51,15 @@ def test_f3_navigate_block_maze_to_poetry_and_companion_no_stale_subtitle(client
     pid = client.post("/api/profiles", json={"nickname": "字幕测试娃"}, headers=headers).json()["id"]
     cid = "e2e-f3-nav-client"
 
-    # 1) 进入编程迷宫
+    # 1) 进入正式编程迷宫第 1 关
     r1 = client.post(
         "/api/stage/navigate",
-        json={"profile_id": pid, "pack_id": "island", "lesson_id": "island-tpl-maze", "client_id": cid},
+        json={"profile_id": pid, "pack_id": "age-4-5", "lesson_id": "w01-coding-maze", "client_id": cid},
         headers=headers,
     )
     assert r1.status_code == 200
     st1 = client.get(f"/api/profiles/{pid}/stage/state", params={"client_id": cid}, headers=headers).json()
-    assert st1["subtitle"] and "拼一拼积木" in st1["subtitle"]["text"]
+    assert st1["subtitle"] and "前进" in st1["subtitle"]["text"]
 
     # 2) 切入古诗《咏鹅》pg-g1-poem-01（课程 JSON 无顶层 subtitle，有 args.intro）
     r2 = client.post(
@@ -70,7 +70,7 @@ def test_f3_navigate_block_maze_to_poetry_and_companion_no_stale_subtitle(client
     assert r2.status_code == 200
     st2 = client.get(f"/api/profiles/{pid}/stage/state", params={"client_id": cid}, headers=headers).json()
     sub2 = (st2.get("subtitle") or {}).get("text", "")
-    assert "拼一拼积木" not in sub2, f"切入古诗后仍残留编程迷宫字幕: {sub2!r}"
+    assert "前进" not in sub2, f"切入古诗后仍残留编程迷宫字幕: {sub2!r}"
     assert "白鹅" in sub2 or "咏鹅" in sub2, f"古诗关应同步当前关引导文案，实际: {sub2!r}"
 
     # 3) 返回首页大厅 companion（不传 lesson_id）-> 旧关字幕必须清零

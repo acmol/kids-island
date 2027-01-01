@@ -87,7 +87,7 @@ def test_idiom_vocab_arena_week_pack_valid_meta_coverage_and_lazy_protection(cli
     assert overlap == [], f"与 #796 poetry_garden 成语重叠: {overlap}"
 
     merged = _merge_week_modules(island_dir, base, [iva_file])
-    assert len(merged["weeks"]) >= 6
+    assert len(merged["weeks"]) >= 4
 
     iva_only_pack = {**base, "weeks": iva_raw["weeks"]}
     summary = validate_course_pack(iva_only_pack, island_dir, check_assets=False)

@@ -20,7 +20,8 @@ def test_bug01_no_stage_count_subtitle_answer_spoiler_and_templates_retained():
                 sub = str(lesson.get("subtitle") or "")
                 assert cnt is not None
                 assert str(cnt) not in sub, f"{lesson['id']} 字幕剧透答案 {cnt}: {sub!r}"
-    assert len(stage_count_lessons) >= 2
+    # 目标 #1151：早期 stage_count 体验关（island-count / island-count-2）已从正式课程目录移除，4 个 C 级模板文件保持完好不擅删
+    assert len(stage_count_lessons) == 0
     # 边界守卫：4 个 C 级模板未被擅自删除
     for tpl in ("stage_count", "flash_card", "story_theater", "sample_tap"):
         assert (REPO_ROOT / "templates" / f"{tpl}.html").is_file(), f"不应擅自删除模板 {tpl}"

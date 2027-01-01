@@ -48,17 +48,22 @@ def _switch_pack_and_open(page, pack_id: str, lesson_id: str, wait_sel: str = '[
 
 
 def test_bug01_stage_count_no_answer_spoiler(server, browser, shots_dir):
-    """BUG-01：island-count（stage_count）开局底部字幕与题干不得剧透答案 5。"""
+    """BUG-01：stage_count 模板（通过 stage.show 直推，目标 #1151 已移除早期体验关 island-count）开局字幕与题干不得剧透答案 5。"""
+    from conftest import push_command
     page = open_page(browser, server, 1024, 768, "e2e-922-bug01")
     try:
         goto_ready(page, server["base_url"])
-        # 点击首页推荐第 1 张卡《数一数恐龙蛋》
-        first_card = page.locator('[data-testid="quick-play-card-0"], [data-lesson-id="island-count"]').first
-        if first_card.count() > 0:
-            first_card.click()
-            page.wait_for_selector('[data-testid="stage-iframe"]', timeout=15000)
-        else:
-            open_lesson(page, "island-count", '[data-testid="stage-iframe"]')
+        push_command(page, {
+            "op": "stage.show",
+            "kind": "template",
+            "template": "stage_count",
+            "lesson_id": "w01-math-count",
+            "lesson_title": "数一数恐龙蛋",
+            "domain": "math",
+            "pack_id": "age-4-5",
+            "args": {"count": 5, "choices": [4, 5, 6], "theme": "dino"},
+        })
+        page.wait_for_selector('[data-testid="stage-iframe"]', timeout=15000)
         fr = active_frame(page, '[data-testid="stage-count"]', timeout_ms=15000)
         page.wait_for_timeout(350)
         shot(page, shots_dir, f"{SHOT_PREFIX}-bug01-stage-count-ipad.png")

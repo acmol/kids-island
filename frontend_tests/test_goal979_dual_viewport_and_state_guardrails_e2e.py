@@ -74,7 +74,7 @@ COLLISION_MATRIX_LESSONS = [
     ("ai_theater", "age-4-5", "w03-story-ai", "ai_theater"),
     ("count_bond", "age-4-5", "w01-math-count", "count_bond"),
     ("english_phonics_lab", "english", "en-k56-raz-ac", "english_phonics_lab"),
-    ("flash_card", "island", "island-tpl-flash", "flash_card"),
+    ("flash_card", "age-4-5", "w01-literacy-flash", "flash_card"),
     ("idiom_vocab_arena", "island", "iva-g2-pinyin-01", "idiom_vocab_arena"),
     ("life_math_studio", "island", "lm-shapes3d-01", "life_math_studio"),
     ("math_lab_g35", "island", "mlg-g3-frac-01", "math_lab_g35"),

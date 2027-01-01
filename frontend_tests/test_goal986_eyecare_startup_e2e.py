@@ -143,7 +143,7 @@ def test_cold_start_when_daily_limit_already_reached_no_sleepy_and_playable(dire
                 assert st_after_hb["restOpen"] is False, "满额冷启动后首次心跳不应突然弹出休眠遮罩"
                 page.click('[data-testid="open-lessons"]')
                 page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])', timeout=6000)
-                page.click('[data-testid="lesson-island-count"]')
+                page.click('[data-testid="lesson-arith-add-01"]')
                 page.wait_for_selector('[data-testid="stage-iframe"]', timeout=10000)
                 assert get_state(page)["stage"]["kind"] == "template"
             assert not page_errors, page_errors
@@ -171,7 +171,7 @@ def test_active_eyecare_gentle_reminder_and_instant_continue_or_home(director_se
         # 进入一门课程游玩，模拟活跃游玩中越过 1 分钟上限
         page.click('[data-testid="open-lessons"]')
         page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])', timeout=6000)
-        page.click('[data-testid="lesson-island-count"]')
+        page.click('[data-testid="lesson-arith-add-01"]')
         page.wait_for_selector('[data-testid="stage-iframe"]', timeout=10000)
 
         # 服务端越过上限，游玩中绝不弹全屏遮挡（目标 #1010 严禁局中切走/遮挡），仅轻提示并记 pendingEyecareReminder

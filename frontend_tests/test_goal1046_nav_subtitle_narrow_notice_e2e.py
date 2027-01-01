@@ -43,7 +43,7 @@ CROSS_TEMPLATE_NOTICE_MATRIX = [
     ("idiom_vocab", "island", "iva-g2-pinyin-01", "idiom_vocab_arena", "#hint"),
     ("sentence_builder", "island", "sb-g4-track-02", "sentence_builder", "#hint"),
     ("math_lab_g35", "island", "mlg-g4-dec-01", "math_lab_g35", "#hint"),
-    ("ai_theater", "island", "island-ai-theater", "ai_theater", "#hint"),
+    ("ai_theater", "age-4-5", "w03-story-ai", "ai_theater", "#hint"),
     ("block_maze", "island", "maze-g3-cond-02", "block_maze", "#program"),
 ]
 

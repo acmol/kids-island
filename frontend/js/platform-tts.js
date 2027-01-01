@@ -191,25 +191,19 @@ function _playChunkBlob(track, chunkText, token, blob, opts, {
   if (typeof track._prePlayYielded === "function" && track._prePlayYielded(token, arbiterToken, retryCtx)) return;
 
   const audio = _getSharedAudio();
-  if (typeof track._detachAudioEl === "function") {
-    track._detachAudioEl(audio);
-  } else {
-    try {
-      audio.onloadedmetadata = null;
-      audio.onplaying = null;
-      audio.onended = null;
-      audio.onerror = null;
-      audio.pause();
-      audio.removeAttribute("src");
-      audio.load();
-    } catch (e) { /* ignore */ }
-  }
-  track._revokeObjectUrl();
+  try {
+    audio.onloadedmetadata = audio.onplaying = audio.onended = audio.onerror = null;
+    audio.pause();
+  } catch (e) { /* ignore */ }
+  const prevUrl = track._activeObjectUrl;
   const objUrl = URL.createObjectURL(blob);
   track._activeObjectUrl = objUrl;
   audio.preload = "auto";
   audio.volume = 0.9;
   audio.src = objUrl;
+  if (prevUrl && prevUrl !== objUrl) {
+    try { URL.revokeObjectURL(prevUrl); } catch (e) { /* ignore */ }
+  }
   track.audioEl = audio;
   _armChunkTimers(track, token, arbiterToken, chunkText, audio);
 

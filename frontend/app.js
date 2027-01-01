@@ -857,7 +857,7 @@ function installAuthFetchGuard() {
         headers: { "Content-Type": "application/json" },
       });
     }
-    // 防重入单飞护栏（目标 #1060 P1-F2；#1086 评估确认主平台 PR #1594 尚未部署，保留零延迟单飞兜底，兼容新版 SDK 内置单飞锁）
+    // 防重入单飞护栏（#1060/#1086）
     const isAgentCmdPoll = isSameOrigin && method === "GET" && AGENT_COMMANDS_RE.test(pathname);
     if (isAgentCmdPoll) {
       const now = Date.now();

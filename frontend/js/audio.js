@@ -24,7 +24,7 @@ function safeAudioUrl(url) {
   try {
     const parsed = new URL(u, window.location.origin);
     if (parsed.origin === window.location.origin) return parsed.pathname + parsed.search;
-  } catch (e) { /* ignore */ }
+  } catch {}
   return null;
 }
 
@@ -114,7 +114,7 @@ export class Sfx {
       gain.connect(this.ctx.destination);
       osc.start(t0);
       osc.stop(t0 + dur + 0.03);
-    } catch (e) { /* ignore */ }
+    } catch {}
   }
 
   play(name) {
@@ -239,7 +239,7 @@ export class SubtitleTrack {
       onLocalSpeechChange: (phase, localSpeech, meta) => {
         try {
           this.onLocalSpeechLifecycle(phase, localSpeech, meta);
-        } catch (e) { /* ignore */ }
+        } catch {}
       },
       onMixDuckChange: (duckPatch) => {
         try { this.onMixDuckChange(duckPatch); } catch (e) { /* ignore */ }
@@ -321,15 +321,16 @@ export class SubtitleTrack {
     }
   }
 
-  _detachAudioEl(el) {
+  _detachAudioEl(el, reset = true) {
     if (!el) return;
-    try { el.onloadedmetadata = el.onplaying = el.onended = el.onerror = null; el.pause(); el.removeAttribute("src"); el.load(); } catch (e) {}
+    try { el.onloadedmetadata = el.onplaying = el.onended = el.onerror = null; if (reset) { el.pause(); el.removeAttribute("src"); el.load(); } } catch {}
   }
-  _revokeObjectUrl() {
+  _revokeObjectUrl(el, defer) {
     const u = this._activeObjectUrl;
     if (!u) return;
     this._activeObjectUrl = null;
-    try { URL.revokeObjectURL(u); } catch (e) {}
+    const drop = () => { if (el && el.src === u) this._detachAudioEl(el); try { URL.revokeObjectURL(u); } catch {} };
+    if (defer) setTimeout(drop, 0); else drop();
   }
 
   _abortPendingTts() {
@@ -382,7 +383,7 @@ export class SubtitleTrack {
     this._revokeObjectUrl();
     try {
       if (hasWebSpeechSynthesis()) window.speechSynthesis.cancel();
-    } catch (e) { /* ignore */ }
+    } catch {}
     this._flushFinishCallback();
   }
 
@@ -869,8 +870,10 @@ export class SubtitleTrack {
     if (this._speechStartTimer) { clearTimeout(this._speechStartTimer); this._speechStartTimer = null; }
     this._abortPendingTts();
     this._activeUtterance = null;
-    this._detachAudioEl(this.audioEl); this.audioEl = null;
-    this._revokeObjectUrl();
+    const el = this.audioEl, ended = reason === "platform_tts_ended" || reason === "audio_ended";
+    this.audioEl = null;
+    this._detachAudioEl(el, !ended);
+    this._revokeObjectUrl(ended ? el : null, ended);
     this._activeArbiterToken = 0;
     this.setSpeaking(false);
     if (arbiterToken) {

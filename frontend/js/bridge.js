@@ -126,7 +126,6 @@ export class StateBridgeClient {
   _extractStageHtmlSummary() {
     const layer = this.getOpenLayer ? this.getOpenLayer() : null;
     if (layer === "parent-lock-layer" || layer === "parent-layer") {
-      // 严禁向 AI 暴露家长算术锁题目/答案或家长敏感层细节
       return "[parent_private_layer]";
     }
     if (!this.stageViewEl) return "";
@@ -231,7 +230,6 @@ export class StateBridgeClient {
     const voiceExplicitOff = !!(this.getVoiceExplicitOff && this.getVoiceExplicitOff());
     const sig = JSON.stringify({ visibility, voiceActive, voiceExplicitOff, snapshot });
     const now = Date.now();
-    // 去重状态同步（#712 N-08）：内容未变化且距离上次成功同步不足 60 秒时跳过无谓 POST
     if (!force && reason !== "boot" && this.lastSyncOk === true && sig === this._lastSyncSig && (now - this.lastSyncAt) < 60000) {
       this.dedupedSyncCount += 1;
       return { deduped: true, active_client_id: this.activeClientId || this.clientId, is_active: this.isActive };
@@ -371,8 +369,6 @@ export class StateBridgeClient {
     this.syncTimer = setInterval(() => {
       this.syncNow("periodic");
     }, this.syncIntervalMs);
-    // 目标 #745：彻底去掉无意义的定时循环催促播报（不再每 20s/30s 自动发送 stage.idle 喊“是不是在认真思考呀”）；
-    // 保留显式 triggerIdle(sec) 接口供按需/测试触发，且前端对 idle_nag 始终保持静默文字与视觉高亮。
     this.idleTimer = null;
   }
 

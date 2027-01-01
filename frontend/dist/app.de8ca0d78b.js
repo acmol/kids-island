@@ -63,8 +63,6 @@ return { ApiError, Api };
 
 // --- module: js/audio-arbiter.js ---
 const __kMod_1 = (() => {
-// 小小AI启蒙岛 · 单一音频仲裁器（目标 #821）：人声优先级 user > ai > local，零叠音打断与看门狗兜底。
-
 const BLIND_SAFE_SPEECH_LABEL = "（盲听题目播报中）";
 
 const SENSITIVE_RE = /(Bearer\s+[A-Za-z0-9._\-+/=]{6,}|supai_session=[^;\s]+|x-supai-token\s*[:=]\s*\S+|parent_token\s*[:=]\s*\S+|cookie\s*[:=]\s*\S+)/gi;
@@ -80,71 +78,26 @@ function sanitizeLocalSpeechText(raw, maxLen = 120) {
 }
 
 class AudioArbiter {
-  constructor({
-    onStopLocalPlayback,
-    onExecuteDeferred,
-    onLocalSpeechChange,
-    onMixDuckChange,
-    onStateChange,
-    isExternalBusy = null,
-    nowFn,
-    defaultWatchdogMs = 24000,
-    minWatchdogMs = 2200,
-    deferredTtlMs = 8000,
-    deferredDelayMs = 240,
-    userPulseTtlMs = 3500,
-  } = {}) {
-    this.onStopLocalPlayback = onStopLocalPlayback || (() => {});
-    this.onExecuteDeferred = onExecuteDeferred || (() => {});
-    this.onLocalSpeechChange = onLocalSpeechChange || (() => {});
-    this.onMixDuckChange = onMixDuckChange || (() => {});
-    this.onStateChange = onStateChange || (() => {});
-    this.isExternalBusy = typeof isExternalBusy === "function" ? isExternalBusy : null;
-    this.nowFn = typeof nowFn === "function" ? nowFn : () => Date.now();
-
-    this.defaultWatchdogMs = Math.max(120, Number(defaultWatchdogMs) || 24000);
-    this.minWatchdogMs = Math.max(80, Number(minWatchdogMs) || 2200);
-    this.deferredTtlMs = Math.max(500, Number(deferredTtlMs) || 8000);
-    this.deferredDelayMs = Math.max(0, Number(deferredDelayMs) || 240);
-    this.userPulseTtlMs = Math.max(200, Number(userPulseTtlMs) || 3500);
-
-    this.voiceCallActive = false;
-    this.videoPlaying = false;
-    this.aiSpeaking = false;
-    this.userSpeaking = false;
-
-    this._token = 0;
-    this._localActive = false;
-    this._localToken = 0;
-    this._watchdogTimer = null;
-    this._deferredPrompt = null;
-    this._deferredTimer = null;
-    this._userPulseTimer = null;
-
-    this.localSpeech = {
-      speaking: false,
-      text: "",
-      ts: null,
-      currentText: "",
-      lastSpokenText: "",
-      endedAt: null,
-      source: "none",
-    };
-
-    // 可观测性与零叠音硬不变式审计
-    this.metrics = {
-      allowedCount: 0,
-      yieldedToAiCount: 0,
-      yieldedToUserCount: 0,
-      yieldedToVideoCount: 0,
-      deferredCount: 0,
-      deferredClearedCount: 0,
-      interruptCount: 0,
-      watchdogRescues: 0,
-      lastInterruptReason: "",
-      maxConcurrentSpeakers: 0,
-      overlapViolations: 0,
-    };
+  constructor(opts = {}) {
+    const f = () => {};
+    Object.assign(this, {
+      onStopLocalPlayback: opts.onStopLocalPlayback || f,
+      onExecuteDeferred: opts.onExecuteDeferred || f,
+      onLocalSpeechChange: opts.onLocalSpeechChange || f,
+      onMixDuckChange: opts.onMixDuckChange || f,
+      onStateChange: opts.onStateChange || f,
+      isExternalBusy: typeof opts.isExternalBusy === "function" ? opts.isExternalBusy : null,
+      nowFn: typeof opts.nowFn === "function" ? opts.nowFn : () => Date.now(),
+      defaultWatchdogMs: Math.max(120, Number(opts.defaultWatchdogMs) || 24000),
+      minWatchdogMs: Math.max(80, Number(opts.minWatchdogMs) || 2200),
+      deferredTtlMs: Math.max(500, Number(opts.deferredTtlMs) || 8000),
+      deferredDelayMs: Math.max(0, Number(opts.deferredDelayMs) || 240),
+      userPulseTtlMs: Math.max(200, Number(opts.userPulseTtlMs) || 3500),
+      voiceCallActive: false, videoPlaying: false, aiSpeaking: false, userSpeaking: false,
+      _token: 0, _localActive: false, _localToken: 0, _watchdogTimer: null, _deferredPrompt: null, _deferredTimer: null, _userPulseTimer: null,
+      localSpeech: { speaking: false, text: "", ts: null, currentText: "", lastSpokenText: "", endedAt: null, source: "none" },
+      metrics: { allowedCount: 0, yieldedToAiCount: 0, yieldedToUserCount: 0, yieldedToVideoCount: 0, deferredCount: 0, deferredClearedCount: 0, interruptCount: 0, watchdogRescues: 0, lastInterruptReason: "", maxConcurrentSpeakers: 0, overlapViolations: 0 },
+    });
   }
 
   _activeSpeakersList() {
@@ -266,7 +219,6 @@ class AudioArbiter {
     }
   }
 
-  // AI 开口毫秒级打断本地播报。
   setAiSpeaking(speaking, reason = "sdk_ai_speaking") {
     const next = !!speaking;
     const entering = next && !this.aiSpeaking;
@@ -290,7 +242,6 @@ class AudioArbiter {
     return this.getState();
   }
 
-  // 用户开口最高优先级打断本地播报。
   setUserSpeaking(speaking, reason = "user_speaking", { autoResetMs = 0 } = {}) {
     const next = !!speaking;
     this._clearUserPulseTimer();
@@ -319,7 +270,6 @@ class AudioArbiter {
     return this.getState();
   }
 
-  // 显式打断接口（SDK onLocalSpeechInterrupt / 麦克风人声）。
   interruptLocalSpeech(reason = "external_interrupt", { pulseUserMs = 0 } = {}) {
     const wasSpeaking = this._localActive;
     const hadDeferred = this._clearDeferred(reason);
@@ -363,7 +313,6 @@ class AudioArbiter {
     }, this.deferredDelayMs);
   }
 
-  // 仲裁本地播报请求。
   requestLocalSpeech(req = {}) {
     const text = sanitizeLocalSpeechText(req.text || "", 160);
     const keepSubtitle = !!req.keepSubtitle;
@@ -381,13 +330,11 @@ class AudioArbiter {
       this.metrics.yieldedToVideoCount += 1;
       return { allowed: false, deferred: false, token: 0, reason: "video_playing", localSpeech: this.getLocalSpeech() };
     }
-    // 优先级 3：用户开口说话 > 一切本地播报
     if (this.userSpeaking) {
       this.metrics.yieldedToUserCount += 1;
       this._clearDeferred("user_speaking_block");
       return { allowed: false, deferred: false, token: 0, reason: "user_speaking", localSpeech: this.getLocalSpeech() };
     }
-    // 优先级 2：AI 正在说话 > 本地播报（硬约束：任意时刻同刻发声源 <= 1）
     if (this.aiSpeaking) {
       this.metrics.yieldedToAiCount += 1;
       if ((essentialPrompt && !userInitiated) || !!req.deferWhenAiSpeaking) {
@@ -415,7 +362,6 @@ class AudioArbiter {
       return { allowed: false, deferred: false, token: 0, reason: "ai_speaking", localSpeech: this.getLocalSpeech() };
     }
 
-    // 放行本地播报：先清理上一段可能残留的本地播报和排队队列
     this._clearDeferred("superseded_by_new_local_speech");
     if (this._localActive) {
       this.stopLocalSpeech("superseded", { isInterrupt: false, silentState: true });
@@ -604,11 +550,9 @@ const MOOD_LABEL = {
   calm: "安静",
 };
 
-// 防御性剥离平台语音/对话协议残留的 [say] / 【say】 前缀标记（#712 N-10）。
 function stripSayPrefix(raw) {
   if (typeof raw !== "string") return "";
   let s = raw.replace(/\r\n/g, "\n");
-  // 剥离开头及每行开头可能连续出现的 [say] / 【say】 标记
   s = s.replace(/(?:^|\n)(?:[ \t]*[\[【]\s*say\s*[\]】][ \t]*)+/gi, (m) => (m.startsWith("\n") ? "\n" : ""));
   return s.trim();
 }
@@ -646,7 +590,6 @@ function isAndroidWebViewEnv() {
   }
 }
 
-// 第一层音效 SFX（轻柔闪避，不因通话封杀）。
 class Sfx {
   constructor() {
     this.ctx = null;
@@ -739,7 +682,6 @@ class Sfx {
   }
 }
 
-// 第二层音频执行器：字幕轨 + AudioArbiter（user > ai > local）。
 class SubtitleTrack {
   constructor({
     textEl,
@@ -1059,7 +1001,6 @@ class SubtitleTrack {
     }
 
     if (silent) {
-      // 仅更新字幕（如 AI 说话的同步文字或首屏欢迎静默文字），不打断也不抢占本地声道
       if (!this.speaking) {
         this.state.mode = "text";
         this._applyIdleStatus();
@@ -1265,7 +1206,6 @@ class SubtitleTrack {
     if (!this.state.agentSayOnly) this.state.source = sourceTag;
     this.state.demoCalls += 1;
     if (essentialPrompt) this.state.essentialCalls += 1;
-    // 盲听模式与通话 Agent Say 独占态严禁把本地示范正文覆写入底部字幕（#702/#950）
     if (!keepSubtitle && !this.state.agentSayOnly && this.textEl) {
       this.state.text = text;
       this.textEl.textContent = text;
@@ -1497,7 +1437,6 @@ class SubtitleTrack {
     this._flushFinishCallback();
   }
 
-  // 同步语音通话活跃态与 Agent Say 独占字幕门控。
   setVoiceCallActive(active, reason = "") {
     const next = !!active;
     if (next === this.state.voiceCallActive) return;
@@ -1520,7 +1459,6 @@ class SubtitleTrack {
     this._syncIdleVisualState();
   }
 
-  // 向后兼容旧调用名
   setVoiceCallMuted(active, reason = "") {
     this.setVoiceCallActive(active, reason);
   }
@@ -1825,7 +1763,6 @@ let fontEmbedRetryAfter = 0;
 let shellFontUriPromise = null;
 let shellFontEmbedded = false;
 
-// 按需模板 HTML 内存缓存（目标 #737）：同会话回切已进入课件 0 网络请求
 const templateHtmlCache = new Map();
 const stageCacheStats = {
   templateFetchCount: 0,
@@ -1862,7 +1799,6 @@ async function embeddedFontUri() {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 2500);
     try {
-      // 仅内联首页已缓存的 ~27KB kids-shell.woff2，严禁在切关时重新拉取 1.5MB 全量 TTF
       const uri = await fontBlobToDataUri("/fonts/kids-shell.woff2", ctrl.signal);
       clearTimeout(timer);
       if (!uri) {
@@ -1899,8 +1835,6 @@ function makeStageNonce() {
 function buildTemplateDocument(html, args, fontUri = null, voiceMuted = false, stageNonce = "", headSnippet = "") {
   const snippet = typeof headSnippet === "string" ? headSnippet : "";
   if (typeof html !== "string") html = "";
-  // 沙箱 srcdoc iframe 运行在 opaque origin 'null' 下：无论内联字体是否成功，均移除指向远程 /fonts/ 的 @font-face，
-  // 杜绝上游代理剥离 CORS 头时产生控制台 CORS 报错（内联成功则走 data:font/woff2，失败则平滑回退系统圆体）。
   html = html.replace(/@font-face\s*\{[^}]*\/fonts\/[^}]*\}/gi, "");
   const isFull = /<html[\s>]/i.test(html) || /<!doctype/i.test(html);
   if (!isFull) {
@@ -2047,8 +1981,6 @@ class StageManager {
       }
     }
     if (token !== this.token) return;
-    // 测试环境站点代理会剥离字体的 CORS 头，沙箱 iframe（opaque origin）直接取 /fonts 会被拦；
-    // 因此把中文字体作为 data URI 注入 srcdoc（CSP font-src 允许 data:），离线也可用。
     const [fontUri, vbMod] = await Promise.all([embeddedFontUri(), import("/js/voice-stage-bridge.js").catch(() => null)]);
     if (token !== this.token) return;
     const stageNonce = makeStageNonce();
@@ -2056,7 +1988,6 @@ class StageManager {
     const iframe = document.createElement("iframe");
     iframe.className = "stage-frame";
     iframe.setAttribute("sandbox", "allow-scripts");
-    // 最小权限原则：仅内置受信任的 speak_quest 模板声明 microphone 权限，AI 现场 HTML 沙箱保持仅 autoplay
     const allowMic = kind === "template" && cmd.template === "speak_quest";
     iframe.setAttribute("allow", allowMic ? "autoplay; microphone" : "autoplay");
     iframe.setAttribute("title", meta.title || (kind === "template" ? "互动小游戏" : "互动小舞台"));
@@ -2327,7 +2258,6 @@ class StageManager {
         return { mode: "iframe", sent: true };
       } catch (e) { /* fall through */ }
     }
-    // 非 iframe 舞台（伙伴态 / 图片 / 视频）按需合成轻量 PNG 快照
     const cv = document.createElement("canvas");
     cv.width = 480;
     cv.height = 320;
@@ -2390,130 +2320,34 @@ function buildVoiceCallHelloFrame({ ticket, clientId = "", profileId = null, isM
 }
 
 function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true } = {}) {
+  const mk = (enabled, status, reason, errorCode = "", micError = false) => ({ enabled, status, reason, errorCode, micError });
   const s = sdkState && typeof sdkState === "object" ? sdkState : {};
   const explicitOff = !!(s.explicitOff || s.voiceExplicitOff);
-  if (!requestedEnabled || explicitOff) {
-    return {
-      enabled: false,
-      status: "disabled",
-      reason: "已关闭通话",
-      errorCode: "",
-      micError: false,
-    };
-  }
-
+  if (!requestedEnabled || explicitOff) return mk(false, "disabled", "已关闭通话");
   const rawState = String(s.voiceState || s.state || "off").toLowerCase();
   const okFlag = typeof s.ok === "boolean" ? s.ok : null;
   const micError = !!(s.micError || s.voiceMicError);
   const errorCode = String(s.errorCode || s.voiceErrorCode || "");
   const detail = String(s.voiceDetail || s.detail || s.voiceError || s.error || "").trim().slice(0, 200);
   const active = !!(s.voiceActive || s.active);
-
   if (okFlag === false || rawState === "error" || micError) {
-    const isDenied =
-      errorCode === "denied" ||
-      errorCode === "policy-blocked" ||
-      (micError && errorCode !== "no-device");
-    const status = isDenied ? "denied" : "error";
-    const fallbackReason = isDenied
-      ? "麦克风权限被拒绝，请在浏览器允许麦克风后重试"
-      : "语音连接失败，请稍后点击重试";
-    return {
-      enabled: false,
-      status,
-      reason: detail || fallbackReason,
-      errorCode: errorCode || (isDenied ? "denied" : "connect-failed"),
-      micError,
-    };
+    const isDenied = errorCode === "denied" || errorCode === "policy-blocked" || (micError && errorCode !== "no-device");
+    return mk(false, isDenied ? "denied" : "error", detail || (isDenied ? "麦克风权限被拒绝，请在浏览器允许麦克风后重试" : "语音连接失败，请稍后点击重试"), errorCode || (isDenied ? "denied" : "connect-failed"), micError);
   }
-
   if (SDK_CONNECTED_STATES.has(rawState) || (active && rawState !== "off" && rawState !== "connecting")) {
-    const audioSuspended = !!(s.audioSuspended || s.voiceAudioSuspended);
-    const uplinkStalled = !!(s.uplinkStalled || s.voiceUplinkStalled);
-    if (audioSuspended) {
-      return {
-        enabled: true,
-        status: "audio_suspended",
-        reason: detail || "声音被浏览器暂停，点顶部按钮即可恢复",
-        errorCode: "audio-suspended",
-        micError: false,
-      };
-    }
-    if (uplinkStalled) {
-      return {
-        enabled: true,
-        status: "no_audio",
-        reason: detail || "未收到麦克风声音，点顶部橘色按钮重连",
-        errorCode: "uplink-zero",
-        micError: false,
-      };
-    }
-    return {
-      enabled: true,
-      status: "connected",
-      reason: "波波在线，随时可以说话",
-      errorCode: "",
-      micError: false,
-    };
+    if (s.audioSuspended || s.voiceAudioSuspended) return mk(true, "audio_suspended", detail || "声音被浏览器暂停，点顶部按钮即可恢复", "audio-suspended");
+    if (s.uplinkStalled || s.voiceUplinkStalled) return mk(true, "no_audio", detail || "未收到麦克风声音，点顶部橘色按钮重连", "uplink-zero");
+    return mk(true, "connected", "波波在线，随时可以说话");
   }
-
   if (rawState === "connecting") {
-    const slowConnect = !!(s.slowConnect || s.voiceSlowConnect);
-    if (slowConnect) {
-      return {
-        enabled: true,
-        status: "slow_connect",
-        reason: detail || "语音连接较慢，请稍候或点顶部按钮重试",
-        errorCode: "ws-connect-slow",
-        micError: false,
-      };
-    }
-    return {
-      enabled: true,
-      status: "connecting",
-      reason: detail || "正在叫醒小助手…",
-      errorCode: "",
-      micError: false,
-    };
+    return (s.slowConnect || s.voiceSlowConnect)
+      ? mk(true, "slow_connect", detail || "语音连接较慢，请稍候或点顶部按钮重试", "ws-connect-slow")
+      : mk(true, "connecting", detail || "正在叫醒小助手…");
   }
-
-  if (rawState === "awaiting_gesture" || rawState === "needs_gesture" || s.voiceAwaitingGesture || s.awaitingGesture) {
-    return {
-      enabled: true,
-      status: "awaiting_gesture",
-      reason: detail || "轻触页面任意处即可自动开启语音通话",
-      errorCode: "",
-      micError: false,
-    };
-  }
-
-  if (s.taskWaking && !explicitOff) {
-    return {
-      enabled: false,
-      status: "waking",
-      reason: detail || "站点正在启动中，正在叫醒波波…",
-      errorCode: "",
-      micError: false,
-    };
-  }
-
-  if (s.pendingVoiceStart && !explicitOff) {
-    return {
-      enabled: true,
-      status: "connecting",
-      reason: detail || "正在叫醒小助手…",
-      errorCode: "",
-      micError: false,
-    };
-  }
-
-  return {
-    enabled: false,
-    status: "standby",
-    reason: detail || "点一下就能叫醒小助手",
-    errorCode: "",
-    micError: false,
-  };
+  if (rawState === "awaiting_gesture" || rawState === "needs_gesture" || s.voiceAwaitingGesture || s.awaitingGesture) return mk(true, "awaiting_gesture", detail || "轻触页面任意处即可自动开启语音通话");
+  if (s.taskWaking && !explicitOff) return mk(false, "waking", detail || "站点正在启动中，正在叫醒波波…");
+  if (s.pendingVoiceStart && !explicitOff) return mk(true, "connecting", detail || "正在叫醒小助手…");
+  return mk(false, "standby", detail || "点一下就能叫醒小助手");
 }
 
 function checkMicPolicy() {
@@ -3349,7 +3183,6 @@ class StateBridgeClient {
   _extractStageHtmlSummary() {
     const layer = this.getOpenLayer ? this.getOpenLayer() : null;
     if (layer === "parent-lock-layer" || layer === "parent-layer") {
-      // 严禁向 AI 暴露家长算术锁题目/答案或家长敏感层细节
       return "[parent_private_layer]";
     }
     if (!this.stageViewEl) return "";
@@ -3454,7 +3287,6 @@ class StateBridgeClient {
     const voiceExplicitOff = !!(this.getVoiceExplicitOff && this.getVoiceExplicitOff());
     const sig = JSON.stringify({ visibility, voiceActive, voiceExplicitOff, snapshot });
     const now = Date.now();
-    // 去重状态同步（#712 N-08）：内容未变化且距离上次成功同步不足 60 秒时跳过无谓 POST
     if (!force && reason !== "boot" && this.lastSyncOk === true && sig === this._lastSyncSig && (now - this.lastSyncAt) < 60000) {
       this.dedupedSyncCount += 1;
       return { deduped: true, active_client_id: this.activeClientId || this.clientId, is_active: this.isActive };
@@ -3594,8 +3426,6 @@ class StateBridgeClient {
     this.syncTimer = setInterval(() => {
       this.syncNow("periodic");
     }, this.syncIntervalMs);
-    // 目标 #745：彻底去掉无意义的定时循环催促播报（不再每 20s/30s 自动发送 stage.idle 喊“是不是在认真思考呀”）；
-    // 保留显式 triggerIdle(sec) 接口供按需/测试触发，且前端对 idle_nag 始终保持静默文字与视觉高亮。
     this.idleTimer = null;
   }
 
@@ -4436,8 +4266,6 @@ return { sanitizeDiagText, stripJargonForUser, toFriendlyVoiceReason, AssistantS
 
 // --- module: js/supai-sdk-bridge.js ---
 const __kMod_9 = (() => {
-// 同路平台通用 AI 浏览器 SDK（/_supai/sdk.js）适配桥。
-
 const { stripJargonForUser } = __kMod_8;
 
 let _sdkCtxMod = null;
@@ -4557,7 +4385,6 @@ function detectUplinkPauseCapability(sdk) {
   return { method: "none", supported: false, apply: () => false, isPaused: () => null };
 }
 
-// 上行麦引用计数门控（目标 #745）。
 class UplinkGate {
   constructor({ isVoiceCallActive, applyUplinkPause, isActuallyPaused, onStateChange } = {}) {
     this.isVoiceCallActive = isVoiceCallActive || (() => false);
@@ -4622,7 +4449,6 @@ class UplinkGate {
             });
           }
         } else {
-          // 通话尚未连上：清除已应用标记，待通话连接回调 reconcile 时立即补暂停
           this.paused = false;
           this.sdkApplied = false;
         }
@@ -5518,7 +5344,6 @@ class SupaiSdkBridge {
         this.state.pendingVoiceStart = false;
       }
       this.onStatusChange(this.getState());
-      // 补发一次带最新 voiceOwned/voiceActive/error 的回调，避免 sdk.init() 内部同步回调时 voiceOwned 尚未就绪
       this._emitVoiceHealthUpdate();
       return this.getState();
     } catch (e) {

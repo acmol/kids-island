@@ -10,11 +10,9 @@ const MOOD_LABEL = {
   calm: "安静",
 };
 
-// 防御性剥离平台语音/对话协议残留的 [say] / 【say】 前缀标记（#712 N-10）。
 export function stripSayPrefix(raw) {
   if (typeof raw !== "string") return "";
   let s = raw.replace(/\r\n/g, "\n");
-  // 剥离开头及每行开头可能连续出现的 [say] / 【say】 标记
   s = s.replace(/(?:^|\n)(?:[ \t]*[\[【]\s*say\s*[\]】][ \t]*)+/gi, (m) => (m.startsWith("\n") ? "\n" : ""));
   return s.trim();
 }
@@ -52,7 +50,6 @@ export function isAndroidWebViewEnv() {
   }
 }
 
-// 第一层音效 SFX（轻柔闪避，不因通话封杀）。
 export class Sfx {
   constructor() {
     this.ctx = null;
@@ -145,7 +142,6 @@ export class Sfx {
   }
 }
 
-// 第二层音频执行器：字幕轨 + AudioArbiter（user > ai > local）。
 export class SubtitleTrack {
   constructor({
     textEl,
@@ -465,7 +461,6 @@ export class SubtitleTrack {
     }
 
     if (silent) {
-      // 仅更新字幕（如 AI 说话的同步文字或首屏欢迎静默文字），不打断也不抢占本地声道
       if (!this.speaking) {
         this.state.mode = "text";
         this._applyIdleStatus();
@@ -671,7 +666,6 @@ export class SubtitleTrack {
     if (!this.state.agentSayOnly) this.state.source = sourceTag;
     this.state.demoCalls += 1;
     if (essentialPrompt) this.state.essentialCalls += 1;
-    // 盲听模式与通话 Agent Say 独占态严禁把本地示范正文覆写入底部字幕（#702/#950）
     if (!keepSubtitle && !this.state.agentSayOnly && this.textEl) {
       this.state.text = text;
       this.textEl.textContent = text;
@@ -903,7 +897,6 @@ export class SubtitleTrack {
     this._flushFinishCallback();
   }
 
-  // 同步语音通话活跃态与 Agent Say 独占字幕门控。
   setVoiceCallActive(active, reason = "") {
     const next = !!active;
     if (next === this.state.voiceCallActive) return;
@@ -926,7 +919,6 @@ export class SubtitleTrack {
     this._syncIdleVisualState();
   }
 
-  // 向后兼容旧调用名
   setVoiceCallMuted(active, reason = "") {
     this.setVoiceCallActive(active, reason);
   }

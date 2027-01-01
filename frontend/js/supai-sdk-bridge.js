@@ -1,5 +1,3 @@
-// 同路平台通用 AI 浏览器 SDK（/_supai/sdk.js）适配桥。
-
 import { stripJargonForUser } from "./assistant-status.js";
 
 let _sdkCtxMod = null;
@@ -119,7 +117,6 @@ export function detectUplinkPauseCapability(sdk) {
   return { method: "none", supported: false, apply: () => false, isPaused: () => null };
 }
 
-// 上行麦引用计数门控（目标 #745）。
 export class UplinkGate {
   constructor({ isVoiceCallActive, applyUplinkPause, isActuallyPaused, onStateChange } = {}) {
     this.isVoiceCallActive = isVoiceCallActive || (() => false);
@@ -184,7 +181,6 @@ export class UplinkGate {
             });
           }
         } else {
-          // 通话尚未连上：清除已应用标记，待通话连接回调 reconcile 时立即补暂停
           this.paused = false;
           this.sdkApplied = false;
         }
@@ -1080,7 +1076,6 @@ export class SupaiSdkBridge {
         this.state.pendingVoiceStart = false;
       }
       this.onStatusChange(this.getState());
-      // 补发一次带最新 voiceOwned/voiceActive/error 的回调，避免 sdk.init() 内部同步回调时 voiceOwned 尚未就绪
       this._emitVoiceHealthUpdate();
       return this.getState();
     } catch (e) {

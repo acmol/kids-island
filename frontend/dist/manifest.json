@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "app_js": "/dist/app.59692b9a0d.js",
+  "app_js": "/dist/app.de8ca0d78b.js",
   "styles_css": "/dist/styles.38c50d2bbb.css",
-  "app_hash": "59692b9a0d",
+  "app_hash": "de8ca0d78b",
   "styles_hash": "38c50d2bbb",
   "templates_hash": "9487cf12cf",
   "module_count": 12,
@@ -34,8 +34,8 @@
       "gzip_bytes": 6641
     }
   },
-  "app_raw_bytes": 440973,
-  "app_gzip_bytes": 108418,
+  "app_raw_bytes": 436180,
+  "app_gzip_bytes": 105985,
   "styles_raw_bytes": 39276,
   "styles_gzip_bytes": 9458
 }

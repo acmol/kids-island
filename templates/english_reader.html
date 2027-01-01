@@ -2620,6 +2620,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   }
 
   function renderTask() {
+    Kit.clearTimers();
     clearHighlightTimers();
     taskSolved = false;
     orderPicked = [];
@@ -2804,8 +2805,16 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (displayCards.length >= 3) {
       displayCards = [displayCards[1], displayCards[2], displayCards[0]].concat(displayCards.slice(3));
     }
+    var orderResetTimer = null;
+    function clearOrderResetTimer() {
+      if (orderResetTimer) {
+        clearTimeout(orderResetTimer);
+        orderResetTimer = null;
+      }
+    }
 
     function redraw() {
+      clearOrderResetTimer();
       slotsWrap.innerHTML = "";
       for (var i = 0; i < task.correct_order.length; i++) {
         (function (idx) {
@@ -2863,7 +2872,13 @@ body[data-theme="night"] .hint b{color:#ffe16b}
               var ordHint = task.hint_cn || "顺序还差一点，按故事发生先后再排一次！";
               Kit.flash(ordHint);
               Kit.say(ordHint, { text: ordHint, speak: true });
-              Kit.later(function () { orderPicked = []; redraw(); }, 650);
+              clearOrderResetTimer();
+              orderResetTimer = Kit.later(function () {
+                orderResetTimer = null;
+                if (taskSolved || !slotsWrap.isConnected) return;
+                orderPicked = [];
+                redraw();
+              }, 650);
             }
           }
         });
@@ -2873,6 +2888,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
     resetBtn.addEventListener("click", function () {
       if (taskSolved) return;
+      clearOrderResetTimer();
       Kit.sfx.tap();
       orderPicked = [];
       redraw();

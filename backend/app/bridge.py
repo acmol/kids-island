@@ -446,7 +446,7 @@ class StateBridge:
 
     def touch_client(self, pid: int, client_id: str | None, *, now: float | None = None) -> bool:
         """SSE 建连/心跳或 /stage/events 轮询续活客户端 last_seen，防止首页长停超 TTL 失活。
-        严格保留已有 voice_active / voice_explicit_off / client_secret，绝不绕过关麦与隔离门禁。"""
+        严格保留已有 voice_active / voice_explicit_off / client_secret，绝不绕过关闭 AI 通话与隔离门禁。"""
         if not client_id:
             return False
         cid = validate_client_id(client_id)

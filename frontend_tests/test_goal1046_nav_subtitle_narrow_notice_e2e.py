@@ -160,7 +160,7 @@ AUDIT_NON_BUTTON_NOTICES_JS = """() => {
   const voiceOffCopyConflict = !!(
     fallback && !fallback.hidden &&
     bubble && !bubble.hidden &&
-    /语音已关闭|麦克风权限/.test(fallback.innerText || '') &&
+    /语音已关闭|本地收音暂未启动|麦克风权限/.test(fallback.innerText || '') &&
     /实时听着呢|直接开口大声说/.test(bubble.innerText || '')
   );
 

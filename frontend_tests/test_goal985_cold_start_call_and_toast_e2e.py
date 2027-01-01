@@ -249,7 +249,7 @@ def test_goal985_p1_1_cold_start_cancel_and_init_failure_boundaries(server, brow
               };
             }"""
         )
-        assert cancel_snap["btnStatus"] == "disabled" and cancel_snap["btnLabel"] == "已关麦", cancel_snap
+        assert cancel_snap["btnStatus"] == "disabled" and cancel_snap["btnLabel"] == "通话已关", cancel_snap
         assert cancel_snap["pillLabel"] == "自动语音播报", cancel_snap
         assert cancel_snap["pendingVoiceStart"] is False, cancel_snap
         assert cancel_snap["lsCallEnabled"] == "0" and cancel_snap["lsVcallDisabled"] == "1", cancel_snap

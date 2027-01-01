@@ -263,7 +263,7 @@ def test_stage5_voice_call_toggle_and_offline_graceful_fallback(stage5_server, b
         page.wait_for_selector('[data-testid="talk-layer"]:not([hidden])')
         page.click('[data-testid="vcall-toggle"]')
         wait_eval(page, "window.__kidsIsland.getState().voice.mode === 'user_off'", 4000)
-        assert page.locator('[data-testid="vcall-toggle"]').inner_text() == "开启常开通话"
+        assert page.locator('[data-testid="vcall-toggle"]').inner_text() == "开启 AI 通话"
         page.click('[data-testid="close-talk"]')
 
         # 先进入一节互动课，然后模拟浏览器断网（offline），验证离线降级无崩溃且页面继续可交互

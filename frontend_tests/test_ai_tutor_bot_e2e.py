@@ -282,10 +282,13 @@ def test_four_viewports_zero_clip_touch_targets_and_voice_off_copy(browser, serv
         for pair, area in metrics["overlaps"].items():
             assert area == 0, f"{vw}x{vh} 布局重叠 {pair}={area}px²: {metrics}"
 
-        # 2) 关麦状态文案一致性（E16 护栏）
-        fr.evaluate("() => window.StageBridge.onAct('voice.call_state', { enabled: false, active: false, micActive: false })")
+        # 2) AI 通话关闭与本地收音解耦文案一致性（目标 #1153：关闭 AI 通话不等于关麦）
+        fr.evaluate("() => window.StageBridge.onAct('voice.call_state', { enabled: false, active: false, micActive: false, localCaptureActive: false, asrActive: false })")
         mic_text = fr.locator('[data-testid="btn-voice-teach"]').inner_text()
-        assert "已关麦" in mic_text and "正在听" not in mic_text, f"{vw}x{vh} 关麦文案不一致: {mic_text}"
+        assert "已关麦" not in mic_text and "开口教波比" in mic_text, f"{vw}x{vh} AI通话关闭态不得误显已关麦: {mic_text}"
+        fr.evaluate("() => window.StageBridge.onAct('voice.call_state', { enabled: false, active: false, micActive: false, localCaptureActive: true, asrActive: true })")
+        mic_text_live = fr.locator('[data-testid="btn-voice-teach"]').inner_text()
+        assert "正在听小老师讲" in mic_text_live and "已关麦" not in mic_text_live, f"{vw}x{vh} AI通话关闭但本地收音态异常: {mic_text_live}"
 
         shot(page, shots_dir, f"ai_tutor_bot_{lesson_id}_{vw}x{vh}.png")
         _assert_clean_logs(page, f"{lesson_id}-{vw}x{vh}")

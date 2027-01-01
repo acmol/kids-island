@@ -155,7 +155,7 @@ def test_goal1033_issue1_cold_start_muted_shows_disabled_not_standby(
             })"""
         )
         assert snap_home["btnStatus"] == "disabled", f"[{vp_tag}] 首页冷启动顶栏不得为 standby: {snap_home}"
-        assert snap_home["btnLabel"] == "已关麦", snap_home
+        assert snap_home["btnLabel"] == "通话已关", snap_home
         assert snap_home["ariaPressed"] == "false", snap_home
         assert snap_home["sdkExplicitOff"] is True, snap_home
         assert snap_home["voiceMode"] == "user_off", snap_home
@@ -181,7 +181,7 @@ def test_goal1033_issue1_cold_start_muted_shows_disabled_not_standby(
               sdkExplicitOff: !!window.__kidsIsland.getState().supaiSdk?.voiceExplicitOff,
             })"""
         )
-        assert snap_reload["btnStatus"] == "disabled" and snap_reload["btnLabel"] == "已关麦", snap_reload
+        assert snap_reload["btnStatus"] == "disabled" and snap_reload["btnLabel"] == "通话已关", snap_reload
         assert snap_reload["voiceMode"] == "user_off" and snap_reload["sdkExplicitOff"] is True, snap_reload
 
         # 3) 进入关卡后，顶栏与关卡内状态依然一致为「已关麦」
@@ -194,7 +194,7 @@ def test_goal1033_issue1_cold_start_muted_shows_disabled_not_standby(
               voiceMode: window.__kidsIsland.getState().voice?.mode,
             })"""
         )
-        assert snap_lesson["btnStatus"] == "disabled" and snap_lesson["btnLabel"] == "已关麦", snap_lesson
+        assert snap_lesson["btnStatus"] == "disabled" and snap_lesson["btnLabel"] == "通话已关", snap_lesson
         assert snap_lesson["voiceMode"] == "user_off", snap_lesson
 
         # 4) 用户主动单击顶栏按钮可一键重新开麦直达 connected

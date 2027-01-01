@@ -1041,7 +1041,7 @@
       Kit.h("div", { class: "cl-word", text: q.display_word ? ("词语：" + q.display_word) : "听音选出正确拼音" })
     ]);
     if (cfg.allowVoice) {
-      cueRow.appendChild(Kit.VoiceCall.mountCue({ label: "也可开口跟读", hint: "可以直接大声读出「" + (q.display_word || q.answer) + "」，或直接点下方卡片！" }));
+      cueRow.appendChild(Kit.VoiceCall.mountCue({ label: "也可开口跟读", localCapture: true, hint: "可以直接大声读出「" + (q.display_word || q.answer) + "」，不用开 AI 通话也能收音，或直接点下方卡片！" }));
     }
     board.appendChild(cueRow);
 

@@ -2322,7 +2322,7 @@ function buildVoiceCallHelloFrame({ ticket, clientId = "", profileId = null, isM
 function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true } = {}) {
   const s = sdkState && typeof sdkState === "object" ? sdkState : {};
   const explicitOff = !!(s.explicitOff || s.voiceExplicitOff);
-  if (!requestedEnabled || explicitOff) return { enabled: false, status: "disabled", reason: "已关闭通话", errorCode: "", micError: false };
+  if (!requestedEnabled || explicitOff) return { enabled: false, status: "disabled", reason: "AI 通话已关闭", errorCode: "", micError: false };
   const rawState = String(s.voiceState || s.state || "off").toLowerCase();
   const okFlag = typeof s.ok === "boolean" ? s.ok : null;
   const micError = !!(s.micError || s.voiceMicError);
@@ -2461,7 +2461,7 @@ class VoiceCallClient {
       await this.connect({ auto: true });
     } else {
       this.status = "disabled";
-      this.reason = "已手动关闭通话";
+      this.reason = "AI 通话已关闭";
       this._notify();
     }
   }
@@ -2497,9 +2497,9 @@ class VoiceCallClient {
       if (sdk && sdk.cancelPendingVoiceStart) sdk.cancelPendingVoiceStart("user_disable");
       if (window.__kidsSupaiSdkVoiceOwned && sdk) {
         await sdk.setVoiceEnabled(false);
-        return this._finishStatus(false, "disabled", "已关闭通话");
+        return this._finishStatus(false, "disabled", "AI 通话已关闭");
       }
-      this.disconnect("disabled", "已关闭通话");
+      this.disconnect("disabled", "AI 通话已关闭");
       return this.getState();
     }
     if (!window.__kidsSupaiSdkVoiceOwned && sdk && isHostedVoiceOrigin() && !window.__kidsCallMock) {
@@ -3902,7 +3902,7 @@ function toFriendlyVoiceReason(rawDetail = "", errorCode = "") {
     return {
       shortLabel: "需要允许麦克风",
       reason: "需要允许麦克风权限才能说话，请在浏览器点允许后重试",
-      tip: "暂时不开麦克风也可以点右下角打字和波波聊",
+      tip: "暂时不开 AI 通话也可以点右下角打字和波波聊",
     };
   }
   if (code === "no-device" || low.includes("notfound") || low.includes("no device") || low.includes("未检测到麦克风")) {
@@ -3974,8 +3974,8 @@ class AssistantStatusStore {
       wakingSince: Date.now(),
       wakeAttempts: 0,
       lastWakeAt: null,
-      micState: "standby", // listening | muted | denied | no_audio | audio_suspended | slow_connect | error | standby
-      micLabel: "麦克风准备中",
+      micState: "standby", // listening | call_off | muted | denied | no_audio | audio_suspended | slow_connect | error | standby
+      micLabel: "AI 通话准备中",
       micActive: false,
       micLevel: 0,
       micRms: 0,
@@ -4100,7 +4100,7 @@ class AssistantStatusStore {
     this._emit();
   }
 
-  syncFromSources({ sdk = null, voiceCall = null, voice = null, subtitle = null } = {}) {
+  syncFromSources({ sdk = null, voiceCall = null, voice = null, subtitle = null, voiceRoute = null } = {}) {
     const offline = !!(
       (voice && voice.offline)
       || (typeof navigator !== "undefined" && navigator && navigator.onLine === false)
@@ -4130,8 +4130,8 @@ class AssistantStatusStore {
     } else if (isExplicitVoiceOff) {
       this.state.assistantState = "standby";
       this.state.assistantLabel = "自动语音播报";
-      this.state.assistantDetail = "实时语音通话已关闭，当前由本地自动语音朗读题目与反馈";
-      this.state.assistantTip = "想和波波实时语音聊天时，点顶部「已关麦」按钮即可一次开启";
+      this.state.assistantDetail = "AI 语音通话已关闭，自动朗读与关卡本地收音仍正常工作";
+      this.state.assistantTip = "想和波波实时语音聊天时，点顶部「通话已关」按钮即可开启";
       this.state.canRetry = false;
     } else if (
       sdkStatus === "loading"
@@ -4151,7 +4151,7 @@ class AssistantStatusStore {
       this.state.assistantState = "ready";
       this.state.assistantLabel = "轻触开启通话";
       this.state.assistantDetail = "波波已醒来，轻触页面任意处即可自动开启语音通话";
-      this.state.assistantTip = "也可以点顶部「轻触开麦」按钮立即说话";
+      this.state.assistantTip = "也可以点顶部「点开通话」按钮立即开启通话";
       this.state.canRetry = false;
       this.state.lastWakeAt = this.state.lastWakeAt || Date.now();
     } else if (
@@ -4207,8 +4207,13 @@ class AssistantStatusStore {
       this.state.canRetry = true;
     }
 
-    // 2. 麦克风态判定
-    if (vcStatus === "denied" || vcStatus === "standby_policy" || vcErrCode === "denied" || vcErrCode === "policy-blocked") {
+    // 2. 收音/通话态判定（AI 通话关闭不代表禁用设备麦克风，关卡本地收音优先反映真实状态）
+    const localListening = !!(voiceRoute && voiceRoute.active && (voiceRoute.asrActive || voiceRoute.localLevelActive));
+    if (localListening) {
+      this.state.micState = "listening";
+      this.state.micLabel = "关卡正在收音";
+      this.state.micActive = true;
+    } else if (vcStatus === "denied" || vcStatus === "standby_policy" || vcErrCode === "denied" || vcErrCode === "policy-blocked") {
       this.state.micState = "denied";
       this.state.micLabel = "需要允许麦克风";
       this.state.micActive = false;
@@ -4222,11 +4227,11 @@ class AssistantStatusStore {
       this.state.micActive = false;
     } else if (vcStatus === "error") {
       this.state.micState = "error";
-      this.state.micLabel = "语音没连上";
+      this.state.micLabel = "AI 通话没连上";
       this.state.micActive = false;
     } else if (vcStatus === "disabled") {
-      this.state.micState = "muted";
-      this.state.micLabel = "麦克风已关闭";
+      this.state.micState = "call_off";
+      this.state.micLabel = "AI 通话已关（关卡可正常收音）";
       this.state.micActive = false;
       this.state.micLevel = 0;
       this.state.micBars = [0, 0, 0, 0, 0];
@@ -4240,15 +4245,15 @@ class AssistantStatusStore {
       this.state.micActive = false;
     } else if (vcStatus === "awaiting_gesture" || (sdk && sdk.voiceAwaitingGesture)) {
       this.state.micState = "standby";
-      this.state.micLabel = "轻触开启麦克风";
+      this.state.micLabel = "轻触开启 AI 通话";
       this.state.micActive = false;
     } else if (vcStatus === "connecting" || vcStatus === "slow_connect") {
       this.state.micState = "slow_connect";
-      this.state.micLabel = "正在打开麦克风…";
+      this.state.micLabel = "正在连接 AI 通话…";
       this.state.micActive = false;
     } else {
       this.state.micState = "standby";
-      this.state.micLabel = "点我打开麦克风";
+      this.state.micLabel = "点顶部按钮开启 AI 通话";
       this.state.micActive = false;
     }
 
@@ -6529,19 +6534,10 @@ function renderCallButton(vs) {
   dom.btnCall.dataset.callStatus = status;
   dom.btnCall.dataset.callUnavailable = isWaking ? "true" : "false";
   if (dom.callLabel) {
-    if (status === "denied" || status === "standby_policy") dom.callLabel.textContent = "麦离线";
-    else if (status === "error") dom.callLabel.textContent = "已离线";
-    else if (status === "no_audio") dom.callLabel.textContent = "无收音";
-    else if (status === "audio_suspended") dom.callLabel.textContent = "点此恢复";
-    else if (status === "slow_connect") dom.callLabel.textContent = "连接慢";
-    else if (isWaking) dom.callLabel.textContent = "唤醒中";
-    else if (isAwaiting) dom.callLabel.textContent = "轻触开麦";
-    else if (status === "connecting" || status === "standby") dom.callLabel.textContent = "准备中";
-    else if (status === "mic_only") dom.callLabel.textContent = "麦已开";
-    else if (isConnected) dom.callLabel.textContent = "通话中";
-    else dom.callLabel.textContent = "已关麦";
+    const lbls = { denied: "通话受限", standby_policy: "通话受限", error: "已离线", no_audio: "无收音", audio_suspended: "点此恢复", slow_connect: "连接慢", connecting: "准备中", standby: "准备中", mic_only: "通话待连" };
+    dom.callLabel.textContent = isWaking ? "唤醒中" : isAwaiting ? "点开通话" : isConnected ? "通话中" : (lbls[status] || "通话已关");
   }
-  dom.btnCall.title = vs.reason || (on ? "语音通话已开启（点一下可关闭）" : (isWaking ? "站点正在启动中，波波唤醒完成后自动开启通话" : (isAwaiting ? "轻触页面任意处或点此即可自动开启通话" : (isStandby ? "小助手准备中，点一下开启实时通话" : "语音通话已关闭（点一下开启）"))));
+  dom.btnCall.title = vs.reason || (on ? "AI 语音通话已开启（点一下可关闭，不影响普通语音关收音）" : isWaking ? "波波唤醒完成后自动开启 AI 通话" : isAwaiting ? "轻触页面或点此开启 AI 通话" : isStandby ? "小助手准备中，点一下开启 AI 通话" : "AI 语音通话已关闭（点一下开启；普通语音关仍正常收音）");
 }
 
 const AI_HOSTED_INTRO_TEMPLATES = new Set(["ai_theater", "ai_roleplay_world", "ai_magic_studio"]);
@@ -6851,9 +6847,9 @@ function syncSubtitleMetaVisibility() {
     const aTxt = (dom.audioStatus.textContent || "").trim();
     dom.audioStatus.hidden = (aSt === "idle" && !!pillText)
       || !!(aTxt && pillText && aTxt === pillText)
-      || (aSt === "voice-call-muted" && (inactive || micState === "muted"));
+      || (aSt === "voice-call-muted" && (inactive || micState === "muted" || micState === "call_off"));
   }
-  if (dom.micLevelMeter) dom.micLevelMeter.hidden = micState === "muted" || inactive;
+  if (dom.micLevelMeter) dom.micLevelMeter.hidden = micState === "muted" || micState === "call_off" || (inactive && micState !== "listening");
 }
 
 function renderAssistantStatus(as) {
@@ -6950,6 +6946,7 @@ function syncAssistantStatus() {
     voiceCall: state.voiceCall ? state.voiceCall.getState() : null,
     voice: state.voice ? state.voice.getState() : null,
     subtitle: state.subtitle ? state.subtitle.getState() : null,
+    voiceRoute: state.voiceRouter ? state.voiceRouter.getState() : null,
   });
 }
 
@@ -7046,7 +7043,7 @@ function updateVoiceUi(vstate) {
         ? "小助手语音权限还没打开，请检查站点权限后重试"
         : "语音暂时没连上，请允许麦克风权限或点我重试",
       local_fallback: "小助手待命中，可以直接打字或点快捷按钮一起玩",
-      user_off: "语音已关闭，点右侧按钮可以随时打开",
+      user_off: "AI 通话已关闭，点右侧按钮可随时打开（普通语音关仍正常收音）",
       offline: "当前没联网，选课和小游戏一样可以玩",
       probing: "正在叫醒小助手…",
     };
@@ -7055,10 +7052,10 @@ function updateVoiceUi(vstate) {
   if (dom.btnVcallToggle) {
     if (vstate.platformSupported) {
       dom.btnVcallToggle.hidden = false;
-      dom.btnVcallToggle.textContent = vstate.userDisabled ? "开启常开通话" : "关闭常开通话";
+      dom.btnVcallToggle.textContent = vstate.userDisabled ? "开启 AI 通话" : "关闭 AI 通话";
     } else if (vstate.mode === "user_off") {
       dom.btnVcallToggle.hidden = false;
-      dom.btnVcallToggle.textContent = "开启常开通话";
+      dom.btnVcallToggle.textContent = "开启 AI 通话";
     } else {
       dom.btnVcallToggle.hidden = true;
     }
@@ -7303,11 +7300,11 @@ function syncVoiceCallAudioSuppression(reason = "voice_state") {
   if (state.stage) state.stage.setVoiceMuted(active);
   if (state.sfx) state.sfx.setMixDuck({ voiceCall: active });
   if (((prev && !active) || (!prevOff && expOff)) && state.bridge && state.ready) {
-    state.bridge.pushAction("voice_call_off", { target: "关闭通话" });
+    state.bridge.pushAction("voice_call_off", { target: "关闭 AI 通话" });
     state.bridge.syncNow("voice_call_off", { force: true }).catch(() => {});
     scheduleStateReport(true, { force: true });
   } else if (((!prev && active) || (prevOff && !expOff)) && state.ready) {
-    recordUserAction("voice_call_on", { target: "开启通话" }, { immediate: true });
+    recordUserAction("voice_call_on", { target: "开启 AI 通话" }, { immediate: true });
     if (state.bridge) state.bridge.syncNow("voice_call_on", { force: true }).catch(() => {});
     scheduleStateReport(true, { force: true });
   }
@@ -7347,6 +7344,21 @@ function isUnifiedUplinkActuallyPaused() {
   return null;
 }
 
+function buildStageVoiceCallState(vcOverride = null, extra = null) {
+  const vc = vcOverride || (state.voiceCall ? state.voiceCall.getState() : { enabled: false, status: "disabled", active: false, micActive: false });
+  const vr = state.voiceRouter ? state.voiceRouter.getState() : null;
+  return {
+    ...vc,
+    voiceCallMuted: isVoiceCallSuppressing(),
+    uplinkPaused: !!(vr && vr.uplinkPaused) || !!(state.uplinkGate && state.uplinkGate.paused),
+    asrActive: !!(vr && vr.asrActive),
+    localLevelActive: !!(vr && vr.localLevelActive),
+    localCaptureActive: !!(vr && vr.localCaptureActive),
+    localMicError: (vr && vr.localLevelError) || "",
+    ...(extra || {}),
+  };
+}
+
 function ensureSpeakVoiceRouter() {
   if (state.voiceRouter) return Promise.resolve(state.voiceRouter);
   if (state.voiceRouterPromise) return state.voiceRouterPromise;
@@ -7377,15 +7389,9 @@ function ensureSpeakVoiceRouter() {
           const fallback = await sendChildSpeak(summary, { source: "speak_quest_fallback", silentFallback: true });
           return { delivered: !!fallback, channel: "backend_events", reason: fallback ? "ok" : "fallback_failed" };
         },
-        onRouteStateChange: (vr) => {
-          if (state.stage && state.voiceCall) {
-            state.stage.act("voice.call_state", {
-              ...state.voiceCall.getState(),
-              voiceCallMuted: isVoiceCallSuppressing(),
-              uplinkPaused: !!(vr.uplinkPaused || (state.uplinkGate && state.uplinkGate.paused)),
-              asrActive: !!vr.asrActive,
-            });
-          }
+        onRouteStateChange: () => {
+          syncAssistantStatus();
+          if (state.stage && state.voiceCall) state.stage.act("voice.call_state", buildStageVoiceCallState());
         },
       });
       if (window.__kidsIsland) window.__kidsIsland.voiceRouter = state.voiceRouter;
@@ -7458,13 +7464,7 @@ function setupStageAndSubtitles() {
     isActuallyPaused: isUnifiedUplinkActuallyPaused,
     onStateChange: (gs) => {
       if (state.stage && state.voiceCall) {
-        const vr = state.voiceRouter ? state.voiceRouter.getState() : null;
-        state.stage.act("voice.call_state", {
-          ...state.voiceCall.getState(),
-          voiceCallMuted: isVoiceCallSuppressing(),
-          uplinkPaused: !!gs.paused,
-          asrActive: !!(vr && vr.asrActive),
-        });
+        state.stage.act("voice.call_state", buildStageVoiceCallState(null, { uplinkPaused: !!gs.paused }));
       }
     },
   });
@@ -7481,13 +7481,7 @@ function setupStageAndSubtitles() {
       if (state.uplinkGate) state.uplinkGate.reconcile("voice_call_client");
       if (state.voiceRouter) state.voiceRouter.syncVoiceCallConnection("voice_call_client");
       if (state.stage) {
-        const vr = state.voiceRouter ? state.voiceRouter.getState() : null;
-        state.stage.act("voice.call_state", {
-          ...vs,
-          voiceCallMuted: muted,
-          uplinkPaused: !!(vr && vr.uplinkPaused) || !!(state.uplinkGate && state.uplinkGate.paused),
-          asrActive: !!(vr && vr.asrActive),
-        });
+        state.stage.act("voice.call_state", buildStageVoiceCallState(vs, { voiceCallMuted: muted }));
       }
       scheduleStateReport();
     },
@@ -8450,117 +8444,46 @@ function handleStageEvent(name, data) {
     if (data && typeof data === "object") {
       const { _html_summary: inlineSummary, ...rest } = data;
       state.templateState = rest;
-      if (rest.template === "speak_quest") {
+      const tpl = rest.template;
+      const VR_SPECS = {
+        "hanzi_grade": [() => rest.phase === "quiz" && rest.round_type === "read_aloud" && rest.completed !== true, "zh-CN", false],
+        "pinyin_magic": [() => rest.mode === "confusable_lab" && rest.phase === "quiz" && rest.allow_voice !== false && rest.finished !== true, "zh-CN", false],
+        "english_phonics_lab": [() => rest.mode === "sight_words" && rest.allow_voice !== false && rest.finished !== true, "en-US", false],
+        "english_reader": [() => rest.phase === "tasks" && rest.task_type === "speak_echo" && rest.allow_voice !== false && rest.finished !== true, "en-US", false],
+        "ai_tutor_bot": [() => rest.graduated !== true, "zh-CN", true],
+        "ai_brain_teaser": [() => rest.finished !== true, "zh-CN", true],
+      };
+      if (tpl === "speak_quest") {
         state.pendingSpeakQuestState = rest;
-        if (rest.finished === true && state.uplinkGate) {
-          state.uplinkGate.release("speak_quest", "lesson_finished");
-        }
-        if (state.voiceRouter) {
-          state.voiceRouter.updateStageState(rest);
-        }
-      } else if (rest.template === "pinyin_magic") {
-        const enterPinyinVoice = (
-          rest.mode === "confusable_lab"
-          && rest.phase === "quiz"
-          && rest.allow_voice !== false
-          && rest.finished !== true
-        );
-        if (enterPinyinVoice) {
+        if (rest.finished === true && state.uplinkGate) state.uplinkGate.release("speak_quest", "lesson_finished");
+        if (state.voiceRouter) state.voiceRouter.updateStageState(rest);
+      } else if (VR_SPECS[tpl]) {
+        const [pred, lang, localOnly] = VR_SPECS[tpl];
+        if (pred()) {
           state.pendingSpeakQuestState = rest;
-          if (state.uplinkGate) state.uplinkGate.acquire("speak_quest", "pinyin_quiz");
+          if (!localOnly && state.uplinkGate) state.uplinkGate.acquire("speak_quest", tpl);
           const curEpoch = state.speakQuestEpoch;
-          const pyInfo = {
-            lessonId: (state.currentLesson && state.currentLesson.id) || null,
-            title: rest.title || (state.currentLesson && state.currentLesson.title) || "拼音辨析跟读",
-            template: "pinyin_magic",
-            roundType: "say",
-            target: rest.target || "",
-            pinyin: rest.pinyin || "",
-            meaning: "",
-            prompt: rest.prompt || "",
-            roundIndex: Number(rest.round_index) || 0,
-          };
           ensureSpeakVoiceRouter().then((vr) => {
             if (!vr || state.speakQuestEpoch !== curEpoch) return;
-            if (!vr.active) vr.enterSpeakQuest(pyInfo);
+            if (!vr.active || vr.template !== tpl) {
+              vr.enterSpeakQuest({
+                lessonId: (state.currentLesson && state.currentLesson.id) || null,
+                title: rest.title || (state.currentLesson && state.currentLesson.title) || tpl,
+                template: tpl, roundType: "say", target: rest.target || rest.riddle || rest.problem || "",
+                pinyin: rest.pinyin || "", prompt: rest.prompt || rest.current_step_prompt || rest.riddle || "",
+                roundIndex: Number(rest.round_index ?? rest.task_index ?? rest.current_step_index) || 0, lang, localOnly,
+              });
+            }
             vr.updateStageState(state.pendingSpeakQuestState || rest);
+            syncAssistantStatus();
           });
         } else {
-          if (state.voiceRouter && state.voiceRouter.active && state.voiceRouter.template === "pinyin_magic") {
-            state.voiceRouter.exitSpeakQuest(rest.finished === true ? "lesson_finished" : "pinyin_phase_exit");
+          const reason = (rest.finished || rest.completed) ? "lesson_finished" : `${tpl}_exit`;
+          if (state.voiceRouter && state.voiceRouter.active && state.voiceRouter.template === tpl) {
+            state.voiceRouter.exitSpeakQuest(reason);
+            syncAssistantStatus();
           }
-          if (state.uplinkGate) {
-            state.uplinkGate.release("speak_quest", rest.finished === true ? "lesson_finished" : "pinyin_phase_exit");
-          }
-        }
-      } else if (rest.template === "english_phonics_lab") {
-        const enterPhonicsVoice = (
-          rest.mode === "sight_words"
-          && rest.allow_voice !== false
-          && rest.finished !== true
-        );
-        if (enterPhonicsVoice) {
-          state.pendingSpeakQuestState = rest;
-          if (state.uplinkGate) state.uplinkGate.acquire("speak_quest", "phonics_sight_words");
-          const curEpoch = state.speakQuestEpoch;
-          const enInfo = {
-            lessonId: (state.currentLesson && state.currentLesson.id) || null,
-            title: rest.title || (state.currentLesson && state.currentLesson.title) || "英语自然拼读跟读",
-            template: "english_phonics_lab",
-            roundType: "say",
-            target: rest.target || "",
-            pinyin: "",
-            meaning: "",
-            prompt: rest.prompt || "",
-            roundIndex: Number(rest.round_index) || 0,
-          };
-          ensureSpeakVoiceRouter().then((vr) => {
-            if (!vr || state.speakQuestEpoch !== curEpoch) return;
-            if (!vr.active) vr.enterSpeakQuest(enInfo);
-            vr.updateStageState(state.pendingSpeakQuestState || rest);
-          });
-        } else {
-          if (state.voiceRouter && state.voiceRouter.active && state.voiceRouter.template === "english_phonics_lab") {
-            state.voiceRouter.exitSpeakQuest(rest.finished === true ? "lesson_finished" : "phonics_phase_exit");
-          }
-          if (state.uplinkGate) {
-            state.uplinkGate.release("speak_quest", rest.finished === true ? "lesson_finished" : "phonics_phase_exit");
-          }
-        }
-      } else if (rest.template === "english_reader") {
-        const enterReaderVoice = (
-          rest.phase === "tasks"
-          && rest.task_type === "speak_echo"
-          && rest.allow_voice !== false
-          && rest.finished !== true
-        );
-        if (enterReaderVoice) {
-          state.pendingSpeakQuestState = rest;
-          if (state.uplinkGate) state.uplinkGate.acquire("speak_quest", "english_reader_speak_echo");
-          const curEpoch = state.speakQuestEpoch;
-          const erInfo = {
-            lessonId: (state.currentLesson && state.currentLesson.id) || null,
-            title: rest.title || (state.currentLesson && state.currentLesson.title) || "分级英语绘本跟读",
-            template: "english_reader",
-            roundType: "say",
-            target: rest.target || "",
-            pinyin: "",
-            meaning: "",
-            prompt: rest.prompt || "",
-            roundIndex: Number(rest.task_index) || 0,
-          };
-          ensureSpeakVoiceRouter().then((vr) => {
-            if (!vr || state.speakQuestEpoch !== curEpoch) return;
-            if (!vr.active) vr.enterSpeakQuest(erInfo);
-            vr.updateStageState(state.pendingSpeakQuestState || rest);
-          });
-        } else {
-          if (state.voiceRouter && state.voiceRouter.active && state.voiceRouter.template === "english_reader") {
-            state.voiceRouter.exitSpeakQuest(rest.finished === true ? "lesson_finished" : "reader_phase_exit");
-          }
-          if (state.uplinkGate) {
-            state.uplinkGate.release("speak_quest", rest.finished === true ? "lesson_finished" : "reader_phase_exit");
-          }
+          if (!localOnly && state.uplinkGate) state.uplinkGate.release("speak_quest", reason);
         }
       }
       if (inlineSummary && typeof inlineSummary === "object") state.htmlSummary = inlineSummary;
@@ -8634,15 +8557,29 @@ function handleStageEvent(name, data) {
   } else if (name === "voice.probe") {
     if (state.stage && state.voiceCall) {
       const muted = isVoiceCallSuppressing();
-      const vr = state.voiceRouter ? state.voiceRouter.getState() : null;
-      state.stage.act("voice.call_state", {
-        ...state.voiceCall.getState(),
-        voiceCallMuted: muted,
-        uplinkPaused: !!(vr && vr.uplinkPaused),
-        asrActive: !!(vr && vr.asrActive),
-      });
+      state.stage.act("voice.call_state", buildStageVoiceCallState(null, { voiceCallMuted: muted }));
       state.stage.act("voice.tts_mute", { muted, cancel: muted });
     }
+  } else if (name === "voice.request_local_capture") {
+    const curEpoch = state.speakQuestEpoch;
+    const tpl = (state.templateState && state.templateState.template) || (state.stage && state.stage.getState().template) || "speak_quest";
+    ensureSpeakVoiceRouter().then((vr) => {
+      if (!vr || state.speakQuestEpoch !== curEpoch) return;
+      if (!vr.active) {
+        vr.enterSpeakQuest({
+          lessonId: (state.currentLesson && state.currentLesson.id) || null,
+          title: (state.templateState && state.templateState.title) || (state.currentLesson && state.currentLesson.title) || tpl,
+          template: tpl,
+          roundType: (state.templateState && state.templateState.round_type === "energy") ? "energy" : "say",
+          target: (state.templateState && state.templateState.target) || "",
+          lang: (tpl === "english_phonics_lab" || tpl === "english_reader") ? "en-US" : "zh-CN",
+          localOnly: tpl === "ai_tutor_bot" || tpl === "ai_brain_teaser",
+        });
+      }
+      vr.requestLocalCapture("stage_mic_tap");
+      syncAssistantStatus();
+      if (state.stage && state.voiceCall) state.stage.act("voice.call_state", buildStageVoiceCallState());
+    });
   } else if (name === "voice.request_call") {
     storageSet("kids-island:call-enabled", "1");
     storageSet("kids-island:vcall-disabled", "0");
@@ -8663,13 +8600,7 @@ function handleStageEvent(name, data) {
     if (state.stage && typeof state.stage.markIframeReady === "function") state.stage.markIframeReady();
     const muted = isVoiceCallSuppressing();
     if (state.stage && state.voiceCall) {
-      const vr = state.voiceRouter ? state.voiceRouter.getState() : null;
-      state.stage.act("voice.call_state", {
-        ...state.voiceCall.getState(),
-        voiceCallMuted: muted,
-        uplinkPaused: !!(vr && vr.uplinkPaused),
-        asrActive: !!(vr && vr.asrActive),
-      });
+      state.stage.act("voice.call_state", buildStageVoiceCallState(null, { voiceCallMuted: muted }));
     }
     if (state.stage) state.stage.act("voice.tts_mute", { muted, cancel: muted });
     if (state.stage) state.stage.requestHtmlSummary();
@@ -9332,7 +9263,7 @@ function bindUi() {
       if (vs.status === "denied" || vs.status === "error") {
         toast(vs.reason || "语音连接失败，请检查麦克风权限后重试", 2800);
       } else {
-        toast(wantEnable ? (vs.reason || "波波语音通话已开启") : "波波语音通话已关闭", 1800);
+        toast(wantEnable ? (vs.reason || "波波 AI 通话已开启") : "波波 AI 通话已关闭（普通语音关仍正常收音）", 1800);
       }
     });
   }

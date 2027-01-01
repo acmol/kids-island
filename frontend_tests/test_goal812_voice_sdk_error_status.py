@@ -462,9 +462,9 @@ def test_goal812_dual_viewport_e2e_mic_denied_error_and_normal_connect(
 
         assert call_status == "denied", f"{tag} 期望 denied，实际 {call_status}（st={st['voiceCall']}）"
         assert "error" in call_classes.split() and "live" not in call_classes.split(), f"{tag} 按钮样式未进入错误态: {call_classes}"
-        assert call_label == "麦离线", f"{tag} 拒权时标签应为“麦离线”，实际={call_label}"
+        assert call_label == "通话受限", f"{tag} 拒权时标签应为“通话受限”，实际={call_label}"
         if strict_layout:
-            assert page.locator("#call-label").inner_text().strip() == "麦离线"
+            assert page.locator("#call-label").inner_text().strip() == "通话受限"
         assert call_pressed == "false", f"{tag} 拒权时 aria-pressed 应为 false，实际={call_pressed}"
         assert "实时通话中" not in call_title, f"{tag} title 不得误显实时通话中: {call_title}"
         assert "实时通话中" not in toast_text, f"{tag} toast 不得误显实时通话中: {toast_text}"
@@ -520,10 +520,10 @@ def test_goal812_dual_viewport_e2e_mic_denied_error_and_normal_connect(
         assert m_after["outside"] == [], f"{tag} 建连后元素越界: {m_after['outside']}"
         shot(page, shots_dir, f"812-{tag}-02-connected.png")
 
-        # 再次点击关闭通话 -> 进入 disabled / “已关麦”
+        # 再次点击关闭 AI 通话 -> 进入 disabled / “通话已关”
         page.click('[data-testid="call-toggle"]')
         _wait_eval(page, "document.querySelector('[data-testid=\"call-toggle\"]').dataset.callStatus === 'disabled'", 4000)
-        assert (page.locator("#call-label").text_content() or "").strip() == "已关麦"
+        assert (page.locator("#call-label").text_content() or "").strip() == "通话已关"
         assert page.get_attribute('[data-testid="call-toggle"]', "aria-pressed") == "false"
 
         _assert_zero_errors(console_errors, page_errors, tag)

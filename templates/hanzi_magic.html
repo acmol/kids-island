@@ -2349,7 +2349,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       });
     });
     if (!qs.length) {
-      var rounds = Kit.int(qCfg.rounds, Math.min(4, pool.length), 1, Math.min(8, pool.length));
+      // 目标 #1152：盲听辨字默认 100% 覆盖本关全部目标字，严禁截断为 4 或 8 导致漏字
+      var rounds = Math.max(pool.length, Kit.int(qCfg.rounds, pool.length, 1, pool.length));
       Kit.shuffle(pool, rr).slice(0, rounds).forEach(function (item) {
         var others = Kit.shuffle(pool.filter(function (o) { return o.id !== item.id; }), rr).slice(0, optN - 1);
         qs.push({
@@ -2633,9 +2634,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     updateTopBadge(cfg.title);
     Kit.clearTimers();
     main.innerHTML = "";
-    var worldCards = cfg.cards.slice(0, 4);
-    var doneCnt = worldCards.filter(function (c) { return worldDone[c.id]; }).length;
-    var allDone = doneCnt === worldCards.length;
+    var totalWorld = cfg.cards.length;
+    var doneCnt = cfg.cards.filter(function (c) { return worldDone[c.id]; }).length;
+    var allDone = doneCnt === totalWorld;
+    // 目标 #1152：4 字以上自动按每幕 4 字分页施法，保证全部目标汉字 100% 进入魔法世界不遗漏
+    var firstUndoneIdx = cfg.cards.findIndex(function (c) { return !worldDone[c.id]; });
+    var pageSize = 4;
+    var pageIdx = firstUndoneIdx >= 0 ? Math.floor(firstUndoneIdx / pageSize) : Math.max(0, Math.ceil(totalWorld / pageSize) - 1);
+    var worldCards = cfg.cards.slice(pageIdx * pageSize, pageIdx * pageSize + pageSize);
     var activeIdx = worldCards.findIndex(function (c) { return !worldDone[c.id]; });
     var activeCard = activeIdx >= 0 ? worldCards[activeIdx] : null;
     var activeId = activeCard ? activeCard.id : null;
@@ -2643,24 +2649,24 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
     var board = Kit.h("div", { class: "hm-board", testid: "theater-world" });
     board.appendChild(Kit.h("div", { class: "hm-head" }, [
-      Kit.h("h2", { class: "hm-h2", text: "用汉字施魔法改变世界（" + doneCnt + "/" + worldCards.length + "）" }),
+      Kit.h("h2", { class: "hm-h2", text: "用汉字施魔法改变世界（" + doneCnt + "/" + totalWorld + "）" }),
       stepStrip(["① 活画教学", "② 用字施魔法", "③ 语音辨字"], 1)
     ]));
 
     var guideStepLbl, guideText, guideSpeech;
     if (allDone) {
       guideStepLbl = "全部完成";
-      guideText = "太棒啦！4 个魔法全部成功，点下面粉色按钮进入语音辨字！";
-      guideSpeech = "太棒啦！四个魔法全都成功啦，点下面按钮进入语音辨字闯关吧！";
+      guideText = "太棒啦！" + totalWorld + " 个魔法全部成功，点下面粉色按钮进入语音辨字！";
+      guideSpeech = "太棒啦！" + totalWorld + "个魔法全都成功啦，点下面按钮进入语音辨字闯关吧！";
     } else if (selectedSpell && cfg.ids[selectedSpell]) {
       var selCard = cfg.ids[selectedSpell];
-      guideStepLbl = "第 " + (doneCnt + 1) + "/" + worldCards.length + " 步";
+      guideStepLbl = "第 " + (doneCnt + 1) + "/" + totalWorld + " 步";
       guideText = "已选中「" + selCard.glyph + "」，点上面对应图画的框放入施法！";
       guideSpeech = "已经拿起" + selCard.glyph + "字啦，点上面对应图画的框就能施法哦！";
     } else {
       var numMark = CIRCLE_NUMS[activeIdx] || ("第" + (activeIdx + 1));
       var activeCue = (activeCard && activeCard.spell_cue) || "唤醒神奇宝贝";
-      guideStepLbl = "第 " + (doneCnt + 1) + "/" + worldCards.length + " 步";
+      guideStepLbl = "第 " + (doneCnt + 1) + "/" + totalWorld + " 步";
       guideText = "看发光的 " + numMark + " 号框图画（" + activeCue + "），把下面对应的字拖进去或点进去！";
       guideSpeech = "第" + (doneCnt + 1) + "步，看看发光的" + (activeIdx + 1) + "号框，要" + activeCue + "，把下面对应的魔法字拖进去，或者先点字再点框！";
     }
@@ -2731,7 +2737,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     }
     emitState({
       world_done: doneCnt,
-      world_total: worldCards.length,
+      world_total: totalWorld,
       active_target_index: activeIdx,
       active_target_cue: activeCard ? activeCard.spell_cue : "",
       guide_text: guideText

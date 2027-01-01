@@ -171,8 +171,8 @@ def test_hanzi_magic_all_three_modes_landscape_and_portrait(server, browser, sho
             fr.locator('[data-testid="btn-next-recipe"]').click()
             page.wait_for_timeout(240)
 
-        # 进入零泄题盲听并全部通关
-        _solve_current_blind_quiz(page, fr, total_rounds=4, check_spoiler_first=True)
+        # 进入零泄题盲听并全部通关（6 个会意字 100% 全覆盖，不再截断为 4 题）
+        _solve_current_blind_quiz(page, fr, total_rounds=6, check_spoiler_first=True)
         fr.locator('[data-testid="final"]').wait_for(timeout=6000)
 
         # ---------- 玩法 3：魔法手电筒 · 夜游森林寻字 ----------
@@ -186,7 +186,7 @@ def test_hanzi_magic_all_three_modes_landscape_and_portrait(server, browser, sho
             if idx == 2:
                 shot(page, shots_dir, "702-05-flashlight-forest.png")
         fr.locator('[data-testid="btn-go-quiz"]').click()
-        _solve_current_blind_quiz(page, fr, total_rounds=4, check_spoiler_first=True)
+        _solve_current_blind_quiz(page, fr, total_rounds=5, check_spoiler_first=True)
         fr.locator('[data-testid="final"]').wait_for(timeout=6000)
 
         # ---------- 安全验证：恶意 SVG XSS 注入净化 ----------

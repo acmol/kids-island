@@ -2007,13 +2007,60 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       { char: "水", pinyin: "shuǐ", polyphones: [], write_required: false, radical: "水", structure: "独体字", words: ["流水", "河水", "水果"], sentence: "小河里的流水哗啦啦唱着歌。", mnemonic: "像波纹流淌的清澈小河。", confusables: ["冰", "木", "火"] }
     ],
     rounds: [
-      { type: "blind_listen", badge: "听音辨字", target_char: "日", target_pinyin: "rì", say: "竖起小耳朵听好啦，找出日出的日字！", prompt: "听波波读音，点出对应的汉字卡片", answer: "日", options: ["月", "日", "山", "水"], explain: "「日」（rì），组词：日出、日子" },
-      { type: "word_match", badge: "组词配对", target_char: "月", target_pinyin: "yuè", say: "帮词语找回缺少的汉字：月亮", prompt: "把正确的字送进词语里：（？）亮", answer: "月", options: ["山", "水", "月", "日"], explain: "正确词语是「月亮」！" }
+      { type: "blind_listen", badge: "听音辨字", stage_no: 1, stage_total: 3, stage_name: "听音辨字", stage_index: 1, stage_count: 4, target_char: "日", target_pinyin: "rì", say: "竖起小耳朵听好啦，找出日出的日字！", prompt: "听波波读音，点出对应的汉字卡片", answer: "日", options: ["月", "日", "山", "水"], explain: "「日」（rì），组词：日出、日子" },
+      { type: "blind_listen", badge: "听音辨字", stage_no: 1, stage_total: 3, stage_name: "听音辨字", stage_index: 2, stage_count: 4, target_char: "月", target_pinyin: "yuè", say: "竖起小耳朵听好啦，找出月亮的月字！", prompt: "听波波读音，点出对应的汉字卡片", answer: "月", options: ["山", "月", "日", "水"], explain: "「月」（yuè），组词：月亮、月光" },
+      { type: "blind_listen", badge: "听音辨字", stage_no: 1, stage_total: 3, stage_name: "听音辨字", stage_index: 3, stage_count: 4, target_char: "山", target_pinyin: "shān", say: "竖起小耳朵听好啦，找出高山的山字！", prompt: "听波波读音，点出对应的汉字卡片", answer: "山", options: ["水", "日", "山", "月"], explain: "「山」（shān），组词：高山、山水" },
+      { type: "blind_listen", badge: "听音辨字", stage_no: 1, stage_total: 3, stage_name: "听音辨字", stage_index: 4, stage_count: 4, target_char: "水", target_pinyin: "shuǐ", say: "竖起小耳朵听好啦，找出流水的水字！", prompt: "听波波读音，点出对应的汉字卡片", answer: "水", options: ["日", "月", "山", "水"], explain: "「水」（shuǐ），组词：流水、河水" },
+      { type: "word_match", badge: "组词配对", stage_no: 2, stage_total: 3, stage_name: "组词配对", stage_index: 1, stage_count: 4, target_char: "月", target_pinyin: "yuè", say: "帮词语找回缺少的汉字：月亮", prompt: "把正确的字送进词语里：（？）亮", answer: "月", options: ["山", "水", "月", "日"], explain: "正确词语是「月亮」！" },
+      { type: "word_match", badge: "组词配对", stage_no: 2, stage_total: 3, stage_name: "组词配对", stage_index: 2, stage_count: 4, target_char: "日", target_pinyin: "rì", say: "帮词语找回缺少的汉字：日子", prompt: "把正确的字送进词语里：（？）子", answer: "日", options: ["日", "目", "白", "田"], explain: "正确词语是「日子」！" },
+      { type: "word_match", badge: "组词配对", stage_no: 2, stage_total: 3, stage_name: "组词配对", stage_index: 3, stage_count: 4, target_char: "水", target_pinyin: "shuǐ", say: "帮词语找回缺少的汉字：河水", prompt: "把正确的字送进词语里：河（？）", answer: "水", options: ["冰", "水", "木", "火"], explain: "正确词语是「河水」！" },
+      { type: "word_match", badge: "组词配对", stage_no: 2, stage_total: 3, stage_name: "组词配对", stage_index: 4, stage_count: 4, target_char: "山", target_pinyin: "shān", say: "帮词语找回缺少的汉字：山水", prompt: "把正确的字送进词语里：（？）水", answer: "山", options: ["出", "石", "山", "土"], explain: "正确词语是「山水」！" },
+      { type: "read_aloud", badge: "开口跟读", stage_no: 3, stage_total: 3, stage_name: "开口跟读", stage_index: 1, stage_count: 4, target_char: "日", target_pinyin: "rì", say: "请跟着波波大声读两遍：日，日出！", prompt: "大声念出「日」和词语「日出」，再点确认过关", answer: "日", words: ["日出", "日子", "红日"], sentence: "清晨太阳公公升起，迎来了美丽日出。", explain: "读得真清楚！「日」（rì）记牢啦！" },
+      { type: "read_aloud", badge: "开口跟读", stage_no: 3, stage_total: 3, stage_name: "开口跟读", stage_index: 2, stage_count: 4, target_char: "月", target_pinyin: "yuè", say: "请跟着波波大声读两遍：月，月亮！", prompt: "大声念出「月」和词语「月亮」，再点确认过关", answer: "月", words: ["月亮", "月光", "弯月"], sentence: "夜空里挂着弯弯的月亮。", explain: "读得真清楚！「月」（yuè）记牢啦！" },
+      { type: "read_aloud", badge: "开口跟读", stage_no: 3, stage_total: 3, stage_name: "开口跟读", stage_index: 3, stage_count: 4, target_char: "山", target_pinyin: "shān", say: "请跟着波波大声读两遍：山，高山！", prompt: "大声念出「山」和词语「高山」，再点确认过关", answer: "山", words: ["高山", "山水", "山峰"], sentence: "远处连绵着青翠的高山。", explain: "读得真清楚！「山」（shān）记牢啦！" },
+      { type: "read_aloud", badge: "开口跟读", stage_no: 3, stage_total: 3, stage_name: "开口跟读", stage_index: 4, stage_count: 4, target_char: "水", target_pinyin: "shuǐ", say: "请跟着波波大声读两遍：水，流水！", prompt: "大声念出「水」和词语「流水」，再点确认过关", answer: "水", words: ["流水", "河水", "水果"], sentence: "小河里的流水哗啦啦唱着歌。", explain: "读得真清楚！「水」（shuǐ）记牢啦！" }
     ]
   };
 
+  function annotateStageMeta(rawRounds) {
+    var list = (rawRounds || []).map(function (r) { return Object.assign({}, r); });
+    if (!list.length) return list;
+    var hasExplicit = list.every(function (r) {
+      return Number(r.stage_no) >= 1 && Number(r.stage_total) >= 1 && Number(r.stage_index) >= 1 && Number(r.stage_count) >= 1;
+    });
+    if (hasExplicit) {
+      return list.map(function (r) {
+        r._stageNo = Number(r.stage_no);
+        r._stageTotal = Number(r.stage_total);
+        r._stageName = r.stage_name || r.badge || "闯关";
+        r._stageIndex = Number(r.stage_index);
+        r._stageCount = Number(r.stage_count);
+        return r;
+      });
+    }
+    var groups = [];
+    list.forEach(function (r) {
+      var key = r.type || r.badge || "quiz";
+      var last = groups[groups.length - 1];
+      if (!last || last.key !== key) groups.push({ key: key, name: r.badge || "闯关", items: [r] });
+      else last.items.push(r);
+    });
+    var totalStages = groups.length;
+    groups.forEach(function (g, gi) {
+      g.items.forEach(function (r, idx) {
+        r._stageNo = gi + 1;
+        r._stageTotal = totalStages;
+        r._stageName = g.name;
+        r._stageIndex = idx + 1;
+        r._stageCount = g.items.length;
+      });
+    });
+    return list;
+  }
+
   function normalize(raw) {
     var a = Kit.isObj(raw) && Array.isArray(raw.entries) && raw.entries.length ? raw : DEFAULT_ARGS;
+    var rawRounds = Array.isArray(a.rounds) && a.rounds.length ? a.rounds.slice(0, 48) : DEFAULT_ARGS.rounds;
     return {
       unit_id: Kit.str(a.unit_id, "hanzi-demo-u01", 64),
       title: Kit.str(a.title, "分年级大纲识字", 60),
@@ -2027,21 +2074,47 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       play_tier: a.play_tier === "upper" ? "upper" : "lower",
       difficulty: Kit.str(a.difficulty, "L1", 8),
       entries: a.entries.slice(0, 12),
-      rounds: Array.isArray(a.rounds) && a.rounds.length ? a.rounds.slice(0, 10) : DEFAULT_ARGS.rounds,
+      rounds: annotateStageMeta(rawRounds),
       idleSec: Kit.int(a.idle_sec, 25, 5, 300)
     };
   }
 
+  var SAFE_BLIND_SUBTITLES = [
+    "竖起小耳朵听波波读音，点出对应的汉字卡片吧！",
+    "仔细辨别声响，选出相符的那一张吧！",
+    "轻触喇叭重播，按中下方准确一块吧！"
+  ];
+
+  function pickSafeBlindText(forbiddenChar, pool, fallback) {
+    var list = pool || SAFE_BLIND_SUBTITLES;
+    for (var i = 0; i < list.length; i++) {
+      if (!forbiddenChar || list[i].indexOf(forbiddenChar) < 0) {
+        return list[i];
+      }
+    }
+    return fallback || "🔊";
+  }
+
+  function safeBlindUi(text, forbiddenChar, fallback) {
+    if (!forbiddenChar || !text || text.indexOf(forbiddenChar) < 0) return text;
+    return fallback;
+  }
+
   function setBlindMode(active, forbiddenChars, forbiddenPy) {
+    var fch = forbiddenChars ? String(forbiddenChars) : "";
     var list = [];
     if (active) {
-      if (forbiddenChars) list.push(String(forbiddenChars));
+      if (fch) list.push(fch);
       if (forbiddenPy) list.push(String(forbiddenPy));
+    }
+    var readBtn = Kit.$("kit-read-aloud");
+    if (readBtn) {
+      readBtn.textContent = (active && fch && "🔊 读题".indexOf(fch) >= 0) ? "🔊 重播" : "🔊 读题";
     }
     Kit.emit("stage.blind_mode", {
       active: !!active,
       forbidden: list,
-      safe_text: "竖起小耳朵听波波读音，点出对应的汉字卡片吧！"
+      safe_text: pickSafeBlindText(fch)
     });
   }
 
@@ -2050,10 +2123,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (b) b.textContent = txt;
   }
 
-  function renderSteps(stepIdx) {
+  function renderSteps(stepIdx, blindChar) {
     var labels = ["1 认字小课堂", cfg.play_tier === "upper" ? "2 进阶闯关" : "2 趣味闯关", "3 收获星星"];
+    var safeLabels = ["①", "②", "③"];
     return Kit.h("div", { class: "hg-steps", testid: "hg-steps" }, labels.map(function (lb, i) {
-      return Kit.h("span", { class: "hg-pill" + (i < stepIdx ? " done" : i === stepIdx ? " on" : ""), text: lb });
+      var shown = (blindChar && lb.indexOf(blindChar) >= 0) ? safeLabels[i] : lb;
+      return Kit.h("span", { class: "hg-pill" + (i < stepIdx ? " done" : i === stepIdx ? " on" : ""), text: shown });
     }));
   }
 
@@ -2196,20 +2271,43 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     qSolved = false;
     var q = cfg.rounds[qi];
     var isBlind = q.type === "blind_listen";
+    var blindChar = isBlind ? String(q.target_char || "") : "";
+    var stageNo = q._stageNo || 1;
+    var stageTotal = q._stageTotal || 1;
+    var stageName = q._stageName || q.badge || "识字闯关";
+    var stageIndex = q._stageIndex || (qi + 1);
+    var stageCount = q._stageCount || cfg.rounds.length;
     setBlindMode(isBlind, q.target_char, q.target_pinyin);
-    updateBadge(isBlind ? "听音寻字（盲听）" : (cfg.grade_name + " · " + (q.badge || "识字闯关")));
-    Kit.progress(cfg.rounds.length, qi);
+    updateBadge(isBlind ? safeBlindUi("听音寻字（盲听）", blindChar, "🔊 辨声寻卡") : (cfg.grade_name + " · " + stageName));
+    // 顶部圆点按当前重关卡内进度展示（最多 8~12 点），避免 24+ 题在 390px 手机窄屏横向溢出
+    Kit.progress(stageCount, Math.max(0, stageIndex - 1));
     main.innerHTML = "";
 
-    var board = Kit.h("div", { class: "hg-board", testid: "hg-quiz-board", "data-round-type": q.type });
+    var rawBadgeText = stageTotal > 1
+      ? ("第 " + stageNo + "/" + stageTotal + " 关 · " + stageName + "（" + stageIndex + "/" + stageCount + "）")
+      : (stageName + " · 第 " + (qi + 1) + "/" + cfg.rounds.length + " 题");
+    var badgeText = isBlind ? safeBlindUi(rawBadgeText, blindChar, stageNo + "/" + stageTotal + " · " + stageIndex + "/" + stageCount) : rawBadgeText;
+    var rawTierText = cfg.grade_name + (cfg.term ? "·" + cfg.term : "");
+    var tierText = isBlind ? safeBlindUi(rawTierText, blindChar, cfg.difficulty || "L1") : rawTierText;
+    var board = Kit.h("div", {
+      class: "hg-board",
+      testid: "hg-quiz-board",
+      "data-round-type": q.type,
+      "data-round-index": String(qi + 1),
+      "data-stage-no": String(stageNo),
+      "data-stage-total": String(stageTotal)
+    });
     board.appendChild(Kit.h("div", { class: "hg-head" }, [
-      Kit.h("span", { class: "hg-q-badge", testid: "hg-q-badge", text: (q.badge || "闯关") + " · 第 " + (qi + 1) + "/" + cfg.rounds.length + " 题" }),
-      renderSteps(1),
-      Kit.h("span", { class: "hg-tier-tag " + cfg.play_tier, text: cfg.grade_name + (cfg.term ? "·" + cfg.term : "") })
+      Kit.h("span", { class: "hg-q-badge", testid: "hg-q-badge", text: badgeText }),
+      renderSteps(1, blindChar),
+      Kit.h("span", { class: "hg-tier-tag " + cfg.play_tier, text: tierText })
     ]));
 
     var wrap = Kit.h("div", { class: "hg-quiz", testid: "hg-quiz-wrap" });
-    wrap.appendChild(Kit.h("div", { class: "hg-q-prompt", testid: "hg-q-prompt", text: q.prompt || "请选择正确答案" }));
+    var promptText = isBlind
+      ? pickSafeBlindText(blindChar, [q.prompt || "", "听波波读音，点出对应的汉字卡片", "仔细辨别声响，选出相符的那一张", "竖起小耳朵，轻触喇叭念到的那枚"], "🔊")
+      : (q.prompt || "请选择正确答案");
+    wrap.appendChild(Kit.h("div", { class: "hg-q-prompt", testid: "hg-q-prompt", text: promptText }));
 
     if (q.sentence && q.type !== "blind_listen" && q.type !== "read_aloud") {
       wrap.appendChild(Kit.h("div", { class: "hg-q-sent", testid: "hg-q-sent", text: q.sentence }));
@@ -2221,10 +2319,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var explain = Kit.h("div", { class: "hg-explain", testid: "hg-explain", text: q.explain || "答对啦！" });
 
     var advance = function () {
+      var nextQ = cfg.rounds[qi + 1];
+      if (nextQ && nextQ._stageNo && nextQ._stageNo !== stageNo) {
+        Kit.flash("第 " + stageNo + " 关通关！进入第 " + nextQ._stageNo + " 关·" + (nextQ._stageName || nextQ.badge || "闯关") + "～");
+      }
       Kit.later(function () {
         qi += 1;
         renderQuizRound();
-      }, 950);
+      }, 650);
     };
 
     if (q.type === "read_aloud") {
@@ -2277,15 +2379,16 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       Kit.say("先听波波示范，再大声跟着念出来吧！", { text: "跟着波波大声念出来吧！" });
       demoIgnoreUntil = Date.now() + 2200;
       scheduleAutoSpeak(function () { Kit.speak(q.say || q.target_char, "zh-CN", { essentialPrompt: true, target: q.target_char }); }, 280);
-      emitState({ round_type: q.type, target: q.target_char, pinyin: q.target_pinyin || "", words: q.words || [], allow_voice: true });
+      emitState({ round_type: q.type, target: q.target_char, pinyin: q.target_pinyin || "", words: q.words || [], allow_voice: true, stage_no: stageNo, stage_total: stageTotal, stage_name: stageName, stage_index: stageIndex, stage_count: stageCount });
       return;
     }
     activeReadAloudComplete = null;
 
     if (isBlind) {
-      var orb = Kit.h("button", { type: "button", class: "hg-orb", testid: "hg-blind-orb", "aria-label": "重听读音" }, [
+      var orbText = pickSafeBlindText(blindChar, ["重播语音", "再听一遍", "喇叭复读"], "🔊");
+      var orb = Kit.h("button", { type: "button", class: "hg-orb", testid: "hg-blind-orb", "aria-label": "重播读音" }, [
         Kit.h("span", { html: SPEAKER_SVG }),
-        Kit.h("span", { text: "点我听音" })
+        Kit.h("span", { text: orbText })
       ]);
       orb.addEventListener("click", function () {
         clearAutoSpeak();
@@ -2336,7 +2439,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     main.appendChild(board);
 
     if (isBlind) {
-      Kit.say("竖起小耳朵听读音，点出对应的汉字卡片吧！", { text: "竖起小耳朵听读音，点出对应的汉字卡片吧！" });
+      var safeSub = pickSafeBlindText(q.target_char || "");
+      Kit.say(safeSub, { text: safeSub });
       Kit.setReadAloud(function (o) { Kit.speak(q.say, "zh-CN", Object.assign({ userInitiated: true, keepSubtitle: true, target: q.target_char }, o || {})); });
       scheduleAutoSpeak(function () { Kit.speak(q.say, "zh-CN", { essentialPrompt: true, keepSubtitle: true, target: q.target_char }); }, 320);
     } else {
@@ -2344,7 +2448,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       Kit.setReadAloud(function (o) { Kit.speak(qSpeak, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
       Kit.say(qSpeak, { text: qSpeak, speak: true, essentialPrompt: true });
     }
-    emitState({ round_type: q.type, blind_mode: isBlind, option_count: (q.options || []).length });
+    emitState({ round_type: q.type, blind_mode: isBlind, option_count: (q.options || []).length, stage_no: stageNo, stage_total: stageTotal, stage_name: stageName, stage_index: stageIndex, stage_count: stageCount });
   }
 
   function finishAll() {
@@ -2352,7 +2456,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     phase = "done";
     setBlindMode(false);
     updateBadge(cfg.title);
-    Kit.progress(cfg.rounds.length, cfg.rounds.length);
+    var lastR = cfg.rounds[cfg.rounds.length - 1];
+    var finalDots = (lastR && lastR._stageCount) ? lastR._stageCount : Math.min(cfg.rounds.length, 12);
+    var totalStagesDone = (lastR && lastR._stageTotal) ? lastR._stageTotal : 1;
+    Kit.progress(finalDots, finalDots);
     main.innerHTML = "";
     var learned = cfg.entries.map(function (e) { return e.char; }).filter(function (c) { return c && c.length === 1; });
 
@@ -2364,7 +2471,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     ]));
     var box = Kit.h("div", { class: "hg-final" }, [
       Kit.h("h3", { testid: "hg-final-title", text: "太棒啦！本关大纲识字通关！" }),
-      Kit.h("p", { text: cfg.title + " · 得分 " + run.score() + " 分" }),
+      Kit.h("p", { text: cfg.title + " · " + learned.length + " 字完成 " + totalStagesDone + " 重关卡（共 " + cfg.rounds.length + " 题） · 得分 " + run.score() + " 分" }),
       Kit.h("div", { class: "hg-medal-chars", testid: "hg-learned-chars" }, learned.map(function (c) {
         return Kit.h("span", { class: "hg-medal-chip", text: c });
       }))

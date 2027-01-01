@@ -214,16 +214,16 @@ def test_goal1080_dual_viewport_stage_switch_and_voice_subtitle_purity_e2e(
         # 1) 进入编程迷宫
         _nav_template(page, "age-4-5", "w01-coding-maze", "block_maze", "#program")
         page.wait_for_function(
-            "() => (document.getElementById('subtitle-text')?.textContent || '').includes('拼一拼积木')",
+            "() => (document.getElementById('subtitle-text')?.textContent || '').includes('前进」积木')",
             timeout=10000,
         )
         maze_sub = (page.locator("#subtitle-text").text_content() or "").strip()
-        assert "拼一拼积木" in maze_sub
+        assert "前进」积木" in maze_sub
 
         # 2) 切换至古诗《咏鹅》，实时审计 I1~I8 与切关零旧字幕残留
         _nav_template(page, "island", "pg-g1-poem-01", "poetry_garden", ".pg-stage, .pg-board, button")
         page.wait_for_function(
-            "() => !(document.getElementById('subtitle-text')?.textContent || '').includes('拼一拼积木')",
+            "() => !(document.getElementById('subtitle-text')?.textContent || '').includes('前进」积木')",
             timeout=8000,
         )
         shot(page, shots_dir, shot_name)

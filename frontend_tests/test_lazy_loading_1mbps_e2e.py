@@ -218,6 +218,11 @@ def test_on_demand_lesson_loading_and_reopen_cache_hit(server, browser, shots_di
 def _open_lesson_slow(page, lesson_id: str, wait_selector: str, timeout_ms: int = 25000):
     page.click('[data-testid="open-lessons"]')
     page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])', timeout=timeout_ms)
+    if page.locator(f'[data-testid="lesson-{lesson_id}"]').count() == 0:
+        target_tab = "pack-tab-age-4-5" if lesson_id.startswith(("w0", "w1")) else "pack-tab-island"
+        tab = page.locator(f'[data-testid="{target_tab}"]')
+        if tab.count() > 0:
+            tab.click()
     page.wait_for_selector(f'[data-testid="lesson-{lesson_id}"]', timeout=timeout_ms)
     page.click(f'[data-testid="lesson-{lesson_id}"]')
     page.wait_for_selector('[data-testid="lessons-layer"]', state="hidden", timeout=timeout_ms)

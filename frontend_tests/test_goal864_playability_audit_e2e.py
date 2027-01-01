@@ -341,7 +341,11 @@ def test_mobile_390x844_templates_no_clip_no_hint_overlap_and_complete(browser, 
                 cf.locator('[data-testid="choice-4"]').click()
                 cf.wait_for_selector('[data-testid="count-bond"][data-round="2"]', timeout=8000)
                 cf.locator('[data-testid="choice-5"]').click()
-                page.wait_for_timeout(1200)
+                page.wait_for_function(
+                    "(prev) => window.__kidsIsland.getState().stars > prev && window.__kidsIsland.getState().gameFinish.notifiedCount >= 1",
+                    arg=stars_before,
+                    timeout=10000,
+                )
                 st_after = page.evaluate("() => window.__kidsIsland.getState()")
                 assert st_after["stars"] > stars_before, f"count_bond 手机端通关未加星: before={stars_before}, after={st_after['stars']}"
                 assert st_after["gameFinish"]["notifiedCount"] >= 1, f"count_bond 手机端未触发 #713 回调: {st_after['gameFinish']}"

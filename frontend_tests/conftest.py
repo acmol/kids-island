@@ -302,8 +302,9 @@ def active_frame(page, selector, timeout_ms=10000):
 def open_lesson(page, lesson_id, wait_selector):
     page.click('[data-testid="open-lessons"]')
     page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])')
-    if lesson_id.startswith(("w0", "w1")) and page.locator(f'[data-testid="lesson-{lesson_id}"]').count() == 0:
-        tab = page.locator('[data-testid="pack-tab-age-4-5"]')
+    if page.locator(f'[data-testid="lesson-{lesson_id}"]').count() == 0:
+        target_tab = "pack-tab-age-4-5" if lesson_id.startswith(("w0", "w1")) else "pack-tab-island"
+        tab = page.locator(f'[data-testid="{target_tab}"]')
         if tab.count() > 0:
             tab.click()
     page.wait_for_selector(f'[data-testid="lesson-{lesson_id}"]')

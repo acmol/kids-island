@@ -46,11 +46,11 @@
           <span class="brand-home-chip" id="brand-home-chip" data-testid="brand-home-chip" hidden>← 首页</span>
         </button>
         <div class="corner-actions" aria-label="角落控制">
-          <button id="btn-call" class="corner-btn call-btn standby" type="button" data-testid="call-toggle" data-call-status="standby" aria-pressed="false" aria-label="波波语音通话开关">
+          <button id="btn-call" class="corner-btn call-btn standby" type="button" data-testid="call-toggle" data-call-status="standby" aria-pressed="false" aria-label="AI 语音通话开关">
             <span class="call-dot" aria-hidden="true"></span>
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="9" y="3" width="6" height="11" rx="3" fill="#fff" stroke="#2d7a46" stroke-width="1.8"/>
-              <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="#2d7a46" stroke-width="1.9" stroke-linecap="round"/>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" data-icon="ai-call">
+              <path d="M6.6 10.8a13.4 13.4 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24c1.1.36 2.3.56 3.5.56a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.2.2 2.4.56 3.5a1 1 0 0 1-.25 1z" fill="#fff" stroke="#2d7a46" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M14.5 5.5a5 5 0 0 1 4 4M14.5 2.5a8 8 0 0 1 7 7" fill="none" stroke="#2d7a46" stroke-width="1.8" stroke-linecap="round"/>
             </svg>
             <span class="btn-label" id="call-label">准备中</span>
           </button>
@@ -131,7 +131,7 @@
     <p id="diag-detail" class="diag-detail" data-testid="diag-detail">正在等小助手起床，现在就能先点右上角「选课」玩游戏哦。</p>
     <p id="diag-tip" class="diag-tip" data-testid="diag-tip">点下方按钮可以随时重新叫醒，或者直接打字和波波聊天。</p>
     <div class="diag-mic-row">
-      <span id="diag-mic-label" class="diag-mic-label" data-testid="diag-mic-label">麦克风准备中</span>
+      <span id="diag-mic-label" class="diag-mic-label" data-testid="diag-mic-label">AI 通话准备中</span>
       <div class="diag-mic-track" aria-hidden="true">
         <i id="diag-mic-bar" class="diag-mic-bar" data-testid="diag-mic-bar" style="width:0%"></i>
       </div>
@@ -249,7 +249,7 @@
           <span id="talk-vcall-status" class="talk-vcall-status" data-testid="talk-vcall-status">正在叫醒小助手…</span>
           <div class="talk-vcall-actions">
             <button type="button" class="mini-btn" id="btn-talk-wake" data-testid="talk-wake-btn">重新叫醒小助手</button>
-            <button type="button" class="mini-btn" id="btn-vcall-toggle" data-testid="vcall-toggle">关闭常开通话</button>
+            <button type="button" class="mini-btn" id="btn-vcall-toggle" data-testid="vcall-toggle">关闭 AI 通话</button>
           </div>
         </div>
         <div class="talk-quick" id="talk-quick" data-testid="talk-quick">
@@ -312,6 +312,6 @@
     </div>
   </div>
 
-  <script type="module" src="/dist/app.e1df0feeff.js"></script>
+  <script type="module" src="/dist/app.21d98247e7.js"></script>
 </body>
 </html>

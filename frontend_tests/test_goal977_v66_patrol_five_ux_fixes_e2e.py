@@ -150,7 +150,7 @@ def test_goal977_p1_2_and_p2_3_single_click_reconnect_and_disabled_subtitle(
             })"""
         )
         assert init_snap["btnStatus"] == "disabled", init_snap
-        assert init_snap["btnLabel"] == "已关麦", init_snap
+        assert init_snap["btnLabel"] == "通话已关", init_snap
         assert init_snap["pillLabel"] == "自动语音播报", f"关麦态不得误显助手状态: {init_snap}"
         for bad in ("正在叫醒小助手", "小助手准备好了", "正在准备语音"):
             assert bad not in init_snap["pillLabel"] and bad not in init_snap["audioStatus"], init_snap
@@ -317,7 +317,7 @@ def test_goal977_p2_2_and_p2_4_science_lab_zero_overlap_and_home_entry(
             }"""
         )
         assert metrics["cueOff"] is True, metrics
-        assert metrics["cueText"] == "已关麦·重开", metrics
+        assert metrics["cueText"] == "AI通话已关", metrics
         assert metrics["ovfX"] <= 2, f"[{vp_tag}] science_lab 水平溢出: {metrics}"
         assert len(metrics["btns"]) == 4, metrics
         for b in metrics["btns"]:

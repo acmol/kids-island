@@ -295,7 +295,7 @@ def test_goal992_default_voice_on_fast_wake_and_972_hangup(server, browser, shot
               };
             }"""
         )
-        assert off_snap["btnStatus"] == "disabled" and off_snap["btnLabel"] == "已关麦", off_snap
+        assert off_snap["btnStatus"] == "disabled" and off_snap["btnLabel"] == "通话已关", off_snap
         assert off_snap["pillLabel"] == "自动语音播报", off_snap
         assert off_snap["pushes"] == 0 and agent_posts == [], (off_snap, agent_posts)
         assert off_snap["voiceCallActive"] is False
@@ -335,7 +335,7 @@ def test_goal992_gesture_blocked_seamless_resume_and_no_device_degrade(server, b
               startCalls: window.__p992.startCalls.length,
             })"""
         )
-        assert gest_snap["btnStatus"] == "awaiting_gesture" and gest_snap["btnLabel"] == "轻触开麦", gest_snap
+        assert gest_snap["btnStatus"] == "awaiting_gesture" and gest_snap["btnLabel"] == "点开通话", gest_snap
         assert gest_snap["pressed"] == "false", gest_snap
         assert "轻触" in gest_snap["pillLabel"], gest_snap
         assert gest_snap["startCalls"] == 1, gest_snap

@@ -1387,7 +1387,7 @@
 
     var vBar = Kit.h("div", { class: "sw-voice-bar" });
     if (cfg.allowVoice) {
-      vBar.appendChild(Kit.VoiceCall.mountCue({ label: "也可开口跟读", hint: "点选或拖动即可通关，有麦克风也能大声读出英文词哦！" }));
+      vBar.appendChild(Kit.VoiceCall.mountCue({ label: "也可开口跟读", localCapture: true, hint: "点选或拖动即可通关，不用开 AI 通话也能大声读出英文词哦！" }));
     }
     vBar.appendChild(Kit.h("div", {
       class: "sw-heard",

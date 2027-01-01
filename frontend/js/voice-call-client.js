@@ -15,7 +15,7 @@ export function buildVoiceCallHelloFrame({ ticket, clientId = "", profileId = nu
 export function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true } = {}) {
   const s = sdkState && typeof sdkState === "object" ? sdkState : {};
   const explicitOff = !!(s.explicitOff || s.voiceExplicitOff);
-  if (!requestedEnabled || explicitOff) return { enabled: false, status: "disabled", reason: "已关闭通话", errorCode: "", micError: false };
+  if (!requestedEnabled || explicitOff) return { enabled: false, status: "disabled", reason: "AI 通话已关闭", errorCode: "", micError: false };
   const rawState = String(s.voiceState || s.state || "off").toLowerCase();
   const okFlag = typeof s.ok === "boolean" ? s.ok : null;
   const micError = !!(s.micError || s.voiceMicError);
@@ -154,7 +154,7 @@ export class VoiceCallClient {
       await this.connect({ auto: true });
     } else {
       this.status = "disabled";
-      this.reason = "已手动关闭通话";
+      this.reason = "AI 通话已关闭";
       this._notify();
     }
   }
@@ -190,9 +190,9 @@ export class VoiceCallClient {
       if (sdk && sdk.cancelPendingVoiceStart) sdk.cancelPendingVoiceStart("user_disable");
       if (window.__kidsSupaiSdkVoiceOwned && sdk) {
         await sdk.setVoiceEnabled(false);
-        return this._finishStatus(false, "disabled", "已关闭通话");
+        return this._finishStatus(false, "disabled", "AI 通话已关闭");
       }
-      this.disconnect("disabled", "已关闭通话");
+      this.disconnect("disabled", "AI 通话已关闭");
       return this.getState();
     }
     if (!window.__kidsSupaiSdkVoiceOwned && sdk && isHostedVoiceOrigin() && !window.__kidsCallMock) {

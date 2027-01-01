@@ -68,7 +68,7 @@ export function toFriendlyVoiceReason(rawDetail = "", errorCode = "") {
     return {
       shortLabel: "需要允许麦克风",
       reason: "需要允许麦克风权限才能说话，请在浏览器点允许后重试",
-      tip: "暂时不开麦克风也可以点右下角打字和波波聊",
+      tip: "暂时不开 AI 通话也可以点右下角打字和波波聊",
     };
   }
   if (code === "no-device" || low.includes("notfound") || low.includes("no device") || low.includes("未检测到麦克风")) {
@@ -140,8 +140,8 @@ export class AssistantStatusStore {
       wakingSince: Date.now(),
       wakeAttempts: 0,
       lastWakeAt: null,
-      micState: "standby", // listening | muted | denied | no_audio | audio_suspended | slow_connect | error | standby
-      micLabel: "麦克风准备中",
+      micState: "standby", // listening | call_off | muted | denied | no_audio | audio_suspended | slow_connect | error | standby
+      micLabel: "AI 通话准备中",
       micActive: false,
       micLevel: 0,
       micRms: 0,
@@ -266,7 +266,7 @@ export class AssistantStatusStore {
     this._emit();
   }
 
-  syncFromSources({ sdk = null, voiceCall = null, voice = null, subtitle = null } = {}) {
+  syncFromSources({ sdk = null, voiceCall = null, voice = null, subtitle = null, voiceRoute = null } = {}) {
     const offline = !!(
       (voice && voice.offline)
       || (typeof navigator !== "undefined" && navigator && navigator.onLine === false)
@@ -296,8 +296,8 @@ export class AssistantStatusStore {
     } else if (isExplicitVoiceOff) {
       this.state.assistantState = "standby";
       this.state.assistantLabel = "自动语音播报";
-      this.state.assistantDetail = "实时语音通话已关闭，当前由本地自动语音朗读题目与反馈";
-      this.state.assistantTip = "想和波波实时语音聊天时，点顶部「已关麦」按钮即可一次开启";
+      this.state.assistantDetail = "AI 语音通话已关闭，自动朗读与关卡本地收音仍正常工作";
+      this.state.assistantTip = "想和波波实时语音聊天时，点顶部「通话已关」按钮即可开启";
       this.state.canRetry = false;
     } else if (
       sdkStatus === "loading"
@@ -317,7 +317,7 @@ export class AssistantStatusStore {
       this.state.assistantState = "ready";
       this.state.assistantLabel = "轻触开启通话";
       this.state.assistantDetail = "波波已醒来，轻触页面任意处即可自动开启语音通话";
-      this.state.assistantTip = "也可以点顶部「轻触开麦」按钮立即说话";
+      this.state.assistantTip = "也可以点顶部「点开通话」按钮立即开启通话";
       this.state.canRetry = false;
       this.state.lastWakeAt = this.state.lastWakeAt || Date.now();
     } else if (
@@ -373,8 +373,13 @@ export class AssistantStatusStore {
       this.state.canRetry = true;
     }
 
-    // 2. 麦克风态判定
-    if (vcStatus === "denied" || vcStatus === "standby_policy" || vcErrCode === "denied" || vcErrCode === "policy-blocked") {
+    // 2. 收音/通话态判定（AI 通话关闭不代表禁用设备麦克风，关卡本地收音优先反映真实状态）
+    const localListening = !!(voiceRoute && voiceRoute.active && (voiceRoute.asrActive || voiceRoute.localLevelActive));
+    if (localListening) {
+      this.state.micState = "listening";
+      this.state.micLabel = "关卡正在收音";
+      this.state.micActive = true;
+    } else if (vcStatus === "denied" || vcStatus === "standby_policy" || vcErrCode === "denied" || vcErrCode === "policy-blocked") {
       this.state.micState = "denied";
       this.state.micLabel = "需要允许麦克风";
       this.state.micActive = false;
@@ -388,11 +393,11 @@ export class AssistantStatusStore {
       this.state.micActive = false;
     } else if (vcStatus === "error") {
       this.state.micState = "error";
-      this.state.micLabel = "语音没连上";
+      this.state.micLabel = "AI 通话没连上";
       this.state.micActive = false;
     } else if (vcStatus === "disabled") {
-      this.state.micState = "muted";
-      this.state.micLabel = "麦克风已关闭";
+      this.state.micState = "call_off";
+      this.state.micLabel = "AI 通话已关（关卡可正常收音）";
       this.state.micActive = false;
       this.state.micLevel = 0;
       this.state.micBars = [0, 0, 0, 0, 0];
@@ -406,15 +411,15 @@ export class AssistantStatusStore {
       this.state.micActive = false;
     } else if (vcStatus === "awaiting_gesture" || (sdk && sdk.voiceAwaitingGesture)) {
       this.state.micState = "standby";
-      this.state.micLabel = "轻触开启麦克风";
+      this.state.micLabel = "轻触开启 AI 通话";
       this.state.micActive = false;
     } else if (vcStatus === "connecting" || vcStatus === "slow_connect") {
       this.state.micState = "slow_connect";
-      this.state.micLabel = "正在打开麦克风…";
+      this.state.micLabel = "正在连接 AI 通话…";
       this.state.micActive = false;
     } else {
       this.state.micState = "standby";
-      this.state.micLabel = "点我打开麦克风";
+      this.state.micLabel = "点顶部按钮开启 AI 通话";
       this.state.micActive = false;
     }
 

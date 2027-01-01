@@ -111,6 +111,8 @@ export class SpeakVoiceRouter {
     this.title = "";
     this.template = null;
     this.roundType = "say"; // say | energy
+    this.lang = "zh-CN";
+    this.localOnly = false;
     this.roundIndex = 0;
     this.target = "";
     this.pinyin = "";
@@ -143,6 +145,7 @@ export class SpeakVoiceRouter {
     this._localLevelCtx = null;
     this._localLevelTimer = null;
     this.localLevelActive = false;
+    this.localLevelError = null;
 
     this.localMatchedCount = 0;
     this.forwardedToAiCount = 0;
@@ -252,6 +255,7 @@ export class SpeakVoiceRouter {
   _shouldRunLocalAsr() {
     if (!this.active) return false;
     if (this.roundType !== "say") return false;
+    if (this.localOnly && this.isVoiceCallActive()) return false;
     if (this.demoPlaying || this.assistantSpeaking) return false;
     if (this._asrPermanentError) return false;
     return this._hasAsrSupport();
@@ -275,7 +279,7 @@ export class SpeakVoiceRouter {
     if (!rec) return false;
     this._asrInstance = rec;
     try {
-      rec.lang = "zh-CN";
+      rec.lang = this.lang || "zh-CN";
       rec.continuous = true;
       rec.interimResults = false;
       rec.maxAlternatives = 3;
@@ -379,12 +383,13 @@ export class SpeakVoiceRouter {
     this._emitState();
   }
 
-  async _startLocalLevelIfNeeded() {
+  async _startLocalLevelIfNeeded({ force = false } = {}) {
     if (!this.active || this.roundType !== "energy") return;
-    if (!this.needsLocalLevel() || this.localLevelActive) return;
+    if ((!force && !this.needsLocalLevel()) || this.localLevelActive) return;
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") return;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
+    this.localLevelError = null;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -429,6 +434,8 @@ export class SpeakVoiceRouter {
       this._emitState();
     } catch (e) {
       this.localLevelActive = false;
+      this.localLevelError = (e && (e.name || e.message)) || "mic_error";
+      this._emitState();
     }
   }
 
@@ -456,6 +463,9 @@ export class SpeakVoiceRouter {
     this.lessonId = meta.lessonId || null;
     this.title = sanitizeSpeechText(meta.title || "开口魔法屋", 40);
     this.template = meta.template || "speak_quest";
+    this.localOnly = !!meta.localOnly;
+    const defaultLang = (this.template === "english_phonics_lab" || this.template === "english_reader") ? "en-US" : "zh-CN";
+    this.lang = typeof meta.lang === "string" && meta.lang.trim() ? meta.lang.trim() : defaultLang;
     this.roundType = meta.roundType === "energy" ? "energy" : "say";
     this.roundIndex = Number(meta.roundIndex) || 0;
     this.target = sanitizeSpeechText(meta.target || "", 30);
@@ -464,15 +474,21 @@ export class SpeakVoiceRouter {
     this.prompt = sanitizeSpeechText(meta.prompt || "", 80);
     this._asrPermanentError = false;
     this.asrError = null;
+    this.localLevelError = null;
 
-    // 关键时序：先暂停外部 AI 语音上行，再按需启动本地单路采集，防止麦克风抢占与双路重听
-    this.pauseReasons.add("speak_quest");
-    if (meta.demoPlaying) {
+    // 关键时序：先暂停外部 AI 语音上行（仅确定性语音关），再按需启动本地单路采集，防止麦克风抢占与双路重听
+    if (!this.localOnly) {
+      this.pauseReasons.add("speak_quest");
+      if (meta.demoPlaying) {
+        this.demoPlaying = true;
+        this.echoGuardUntil = this.nowFn() + 9000;
+        this.pauseReasons.add("demo_speak");
+      }
+      this._syncUplinkPause("enter_speak_quest");
+    } else if (meta.demoPlaying) {
       this.demoPlaying = true;
       this.echoGuardUntil = this.nowFn() + 9000;
-      this.pauseReasons.add("demo_speak");
     }
-    this._syncUplinkPause("enter_speak_quest");
 
     if (this.roundType === "say") {
       this._stopLocalLevel();
@@ -487,7 +503,7 @@ export class SpeakVoiceRouter {
 
   updateStageState(tplState) {
     if (!this.active || !tplState || typeof tplState !== "object") return;
-    if (tplState.finished === true) {
+    if (tplState.finished === true || tplState.completed === true || tplState.graduated === true) {
       this.exitSpeakQuest("lesson_finished");
       return;
     }
@@ -497,11 +513,15 @@ export class SpeakVoiceRouter {
     if (typeof tplState.pinyin === "string") this.pinyin = sanitizeSpeechText(tplState.pinyin, 32);
     if (typeof tplState.meaning === "string") this.meaning = sanitizeSpeechText(tplState.meaning, 30);
     if (typeof tplState.prompt === "string") this.prompt = sanitizeSpeechText(tplState.prompt, 80);
+    if (typeof tplState.lang === "string" && tplState.lang.trim()) this.lang = tplState.lang.trim();
 
     const nextType = tplState.round_type === "energy" ? "energy" : "say";
     const typeChanged = nextType !== this.roundType;
     this.roundType = nextType;
-    if (typeChanged) {
+    if (this.localOnly && this.isVoiceCallActive()) {
+      this._stopLocalAsr();
+      this._stopLocalLevel();
+    } else if (typeChanged) {
       if (nextType === "say") {
         this._stopLocalLevel();
         if (this._shouldRunLocalAsr()) this._startLocalAsr();
@@ -511,13 +531,49 @@ export class SpeakVoiceRouter {
       }
     } else if (nextType === "say" && this._shouldRunLocalAsr() && !this.asrActive) {
       this._startLocalAsr();
+    } else if (nextType === "energy" && !this.localLevelActive && this.needsLocalLevel()) {
+      this._startLocalLevelIfNeeded();
     }
     this._emitState();
   }
 
+  requestLocalCapture(reason = "user_tap") {
+    if (!this.active) return this.getState();
+    this._asrPermanentError = false;
+    this.asrError = null;
+    this.localLevelError = null;
+    // 用户主动点麦克风开口跟读时，立即解除上一段示范朗读的回声保护窗
+    this.demoPlaying = false;
+    this.echoGuardUntil = 0;
+    if (this._demoCooldownTimer) {
+      clearTimeout(this._demoCooldownTimer);
+      this._demoCooldownTimer = null;
+    }
+    if (this.roundType === "energy") {
+      this._stopLocalAsr();
+      this._startLocalLevelIfNeeded({ force: true });
+    } else {
+      this._stopLocalLevel();
+      this._startLocalAsr();
+    }
+    console.info("[kids-island][voice-route] local capture requested", {
+      reason,
+      template: this.template,
+      roundType: this.roundType,
+      lang: this.lang,
+      asrActive: this.asrActive,
+      localLevelActive: this.localLevelActive,
+    });
+    this._emitState();
+    return this.getState();
+  }
+
   exitSpeakQuest(reason = "exit") {
     const wasActive = this.active;
+    const wasLocalOnly = this.localOnly;
     this.active = false;
+    this.localOnly = false;
+    this.lang = "zh-CN";
     this.lessonId = null;
     this.template = null;
     this.target = "";
@@ -529,7 +585,7 @@ export class SpeakVoiceRouter {
     this._stopLocalAsr();
     this._stopLocalLevel();
     const removed = this.pauseReasons.delete("speak_quest");
-    if (wasActive || removed || this.uplinkPaused) {
+    if (!wasLocalOnly && (wasActive || removed || this.uplinkPaused)) {
       this._syncUplinkPause(reason);
     } else {
       this._emitState();
@@ -538,20 +594,31 @@ export class SpeakVoiceRouter {
   }
 
   syncVoiceCallConnection(reason = "voice_state") {
-    if (this.uplinkGate) {
-      const gs = this.uplinkGate.reconcile(reason);
-      this.uplinkPaused = !!gs.paused;
-      if (gs.method && gs.method !== "none") this.uplinkPauseMethod = gs.method;
-      this.pauseTransitions = gs.pauseCount;
-      this.resumeTransitions = gs.resumeCount;
-      this._emitState();
-      return;
+    if (!this.localOnly) {
+      if (this.uplinkGate) {
+        const gs = this.uplinkGate.reconcile(reason);
+        this.uplinkPaused = !!gs.paused;
+        if (gs.method && gs.method !== "none") this.uplinkPauseMethod = gs.method;
+        this.pauseTransitions = gs.pauseCount;
+        this.resumeTransitions = gs.resumeCount;
+      } else if (this.pauseReasons.size > 0) {
+        this._syncUplinkPause(reason);
+      }
     }
-    if (this.pauseReasons.size > 0) {
-      this._syncUplinkPause(reason);
-    } else {
-      this._emitState();
+    // 目标 #1153：AI 通话中途关闭释放麦克风时，普通语音收音关无缝接力本地采集；localOnly 关在 AI 通话开启时自动让位
+    if (this.active) {
+      if (this.localOnly && this.isVoiceCallActive()) {
+        this._stopLocalAsr();
+        this._stopLocalLevel();
+      } else if (this.roundType === "energy") {
+        if (!this.localLevelActive && this.needsLocalLevel()) {
+          this._startLocalLevelIfNeeded();
+        }
+      } else if (this._shouldRunLocalAsr() && !this.asrActive) {
+        this._startLocalAsr();
+      }
     }
+    this._emitState();
   }
 
   beginDemoSpeak(guardMs = 9000) {
@@ -768,9 +835,13 @@ export class SpeakVoiceRouter {
     return {
       active: this.active,
       round_type: this.active ? this.roundType : null,
+      lang: this.active ? this.lang : null,
+      local_only: this.localOnly,
       uplink_paused: this.uplinkPaused,
       pause_method: this.uplinkPauseMethod,
       asr_active: this.asrActive,
+      local_level_active: this.localLevelActive,
+      local_capture_active: !!(this.active && (this.asrActive || this.localLevelActive)),
     };
   }
 
@@ -780,6 +851,8 @@ export class SpeakVoiceRouter {
       lessonId: this.lessonId,
       template: this.template,
       roundType: this.roundType,
+      lang: this.lang,
+      localOnly: this.localOnly,
       roundIndex: this.roundIndex,
       target: this.target,
       uplinkPaused: this.uplinkPaused,
@@ -793,6 +866,8 @@ export class SpeakVoiceRouter {
       asrActive: this.asrActive,
       asrError: this.asrError,
       localLevelActive: this.localLevelActive,
+      localLevelError: this.localLevelError,
+      localCaptureActive: !!(this.active && (this.asrActive || this.localLevelActive)),
       localMatchedCount: this.localMatchedCount,
       forwardedToAiCount: this.forwardedToAiCount,
       dedupedCount: this.dedupedCount,

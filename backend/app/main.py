@@ -745,6 +745,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     "error": "target_voice_call_off",
                     "message": "当前玩家已关闭语音通话，严禁远端自动切换关卡",
                     "target_client_id": target_cid,
+                    "correction_hint": "请先引导孩子或家长点击顶栏语音通话按钮开启通话，待语音状态同步后再发起切课。",
                 },
             )
 

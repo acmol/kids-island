@@ -3417,15 +3417,14 @@
     }
     reportProgress({ note: "started" });
 
-    // 监听 #699 语音转写：支持孩子口头喊“下一步/下雨/重玩”等联动
+    // 目标 #1173：严禁被动语音转写听闲聊词（太阳/下雨/转等）自动推进实验步骤；仅响应精确整句辅助口令并用 key 防重复注册叠加
     Kit.VoiceCall.on("transcript", function (tr) {
-      var txt = String((tr && tr.transcript) || "");
+      var txt = String((tr && tr.transcript) || "").trim();
       if (!txt || completed) return;
-      if (/重玩|再来一次/.test(txt)) { init(argsRaw || {}); return; }
-      if (/下一步|帮我|太阳|吹风|下雨|转|刷牙|点火/.test(txt) && currentLabCtrl && currentLabCtrl.next) {
-        currentLabCtrl.next();
-      }
-    });
+      if (Kit.VoiceCall.matchExactCommand(txt, /^(?:重玩|再来一次|重新开始)$/)) { init(argsRaw || {}); return; }
+      if (Kit.VoiceCall.matchExactCommand(txt, /^(?:提示|帮帮我|怎么玩)$/)) { act("show_hint", {}); return; }
+      if (Kit.VoiceCall.matchExactCommand(txt, /^(?:朗读|读一遍|念一遍)$/)) { act("read_aloud", {}); }
+    }, { key: "stage_transcript" });
 
     document.body.dataset.ready = String(Date.now());
     Kit.emit("stage.ready", { template: "science_lab", lab: cfg.lab, steps: stepTotal });

@@ -1,27 +1,6 @@
 {
   "schema_version": 1,
   "goal": 1143,
-  "note": "棘轮基线仅精准锁定剩余 5 项在途微调债务（#1144 PR #151 已核销 5 项、#1142 PR #150 已核销 6 项，共 11 项债务已永久清零锁死）；安全底线、语速禁调慢红线（VS6）、声明式契约（VS1）与工程自完备（VS7）全部严格 0 债务。",
-  "tracked_debts": {
-    "VS2:sdk_navigate_stage_missing_voice_alignment": {
-      "owner_goal": "#1142",
-      "reason": "sdk-actions.js navigate_stage 调用 /api/agent/navigate 前未显式对齐语音态（待后续硬化）"
-    },
-    "VS3:voice_off_409_missing_correction_hint": {
-      "owner_goal": "#1142",
-      "reason": "_guard_agent_stage_switch_voice_on 409 响应缺少 correction_hint（待后续硬化）"
-    },
-    "VS4:open_lesson_drawer_missing_async_stale_guard": {
-      "owner_goal": "#1142",
-      "reason": "openLessonDrawer() 异步 await 后无导航代际防倒灌校验（待后续硬化）"
-    },
-    "VS5:kit_voicecall_on_duplicate_listener_leak": {
-      "owner_goal": "#1144",
-      "reason": "Kit.VoiceCall.on 未对同回调去重以防模板 reset() 重调 init() 叠加旧监听器（待后续硬化）"
-    },
-    "VS6:assistant_transcript_missing_ai_speaking_guard": {
-      "owner_goal": "#1146",
-      "reason": "frontend/app.js onTranscript(role='assistant') 未同步置 setAssistantSpeaking(true)/保护窗，由 #1146 修复"
-    }
-  }
+  "note": "全部 16 项在途债务已随 #1142 / #1144 / #1146 / #1173 彻底清零，十一期 VS1~VS7 门禁已正式切换为 --strict-no-debt 永久锁死零债务。",
+  "tracked_debts": {}
 }

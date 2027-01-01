@@ -6095,6 +6095,7 @@ const state = {
   lessonDrawerPromise: null,
   lessonDrawerOpening: false,
   lessonDrawerOpenPromise: null,
+  navSeq: 0,
   pendingOpenLessons: false,
   authExpired: false,
   authExpiredCount: 0,
@@ -8128,6 +8129,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
       }
     }
     markDone();
+    state.navSeq += 1;
     if (cmd.kind === "companion" && cmd.scene === "sleepy") {
       if (state.profile && state.profile.eyecare_enabled === false) return;
       if (!deferEyecareInLesson("sleepy")) scheduleStateReport(true);
@@ -8741,12 +8743,15 @@ async function openLessonDrawer() {
     toast("正在加载课程目录…", 1800);
   }
 
+  const openSeq = state.navSeq;
+
   const run = (async () => {
     let ctrl;
     try {
       ctrl = await ensureLessonDrawer();
       await ctrl.syncBeforeOpen();
     } catch (e) {
+      if (state.navSeq !== openSeq) return;
       showLayer("lessons-layer");
       dom.lessonPackSub.textContent = "课程目录加载失败";
       dom.lessonList.replaceChildren(h("div", { class: "empty-tip", text: "课程目录暂时打不开，请再点一次试试" }));
@@ -8756,6 +8761,7 @@ async function openLessonDrawer() {
       state.lessonDrawerOpenPromise = null;
       setLessonsButtonLoading(false);
     }
+    if (state.navSeq !== openSeq) return;
 
     if (state.drawerMode === "hanzi_grades" && (!state.hanziIndex || !state.hanziGradeCache.has(state.selectedHanziGrade))) {
       showLayer("lessons-layer");

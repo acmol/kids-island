@@ -579,14 +579,14 @@ def check_vs5_transcript_anti_misfire(root: Path, contract: dict[str, Any]) -> l
                     )
                 )
 
-        vc_on = re.search(r"on\s*:\s*function\s*\(\s*kind\s*,\s*fn\s*\)\s*\{([^}]+)\}", ksrc)
-        if vc_on and "indexOf" not in vc_on.group(1) and "Set" not in vc_on.group(1):
+        vc_on = _extract_js_block(ksrc, r"on\s*:\s*function\s*\(\s*kind\s*,\s*fn(?:\s*,\s*opts)?\s*\)", max_len=1200)
+        if vc_on and "indexOf" not in vc_on[0] and "Set" not in vc_on[0] and "__vcKey" not in vc_on[0]:
             findings.append(
                 Finding(
                     rule="VS5_TRANSCRIPT_ANTI_FORMULA_MISFIRE_GUARD",
                     debt_id="VS5:kit_voicecall_on_duplicate_listener_leak",
                     path="templates_src/kit.js",
-                    line=_line_no(ksrc, vc_on.start()),
+                    line=vc_on[1],
                     message="Kit.VoiceCall.on 未对同回调去重，模板 reset() 直接重调 init() 时会叠加旧 transcript 监听器导致单句语音触发连点多次提交（复盘 #1144）",
                 )
             )
@@ -630,7 +630,7 @@ def check_vs6_audio_focus_speech_rate_and_security(root: Path, contract: dict[st
         asst_blk = _extract_js_block(asrc, r'if\s*\(\s*tr\.role\s*===\s*"assistant"\s*\)', max_len=2500)
         if asst_blk:
             abody, aline = asst_blk
-            if not re.search(r"setAssistantSpeaking\s*\(\s*true|markAiSpeaking|holdAiSpeaking|aiSpeaking\s*=\s*true", abody):
+            if not re.search(r"setAssistantSpeaking\s*\(\s*true|noteAssistantTranscript\s*\(|markAiSpeaking|holdAiSpeaking|aiSpeaking\s*=\s*true", abody):
                 findings.append(
                     Finding(
                         rule="VS6_AUDIO_FOCUS_SPEECH_RATE_AND_SECURITY_GUARD",

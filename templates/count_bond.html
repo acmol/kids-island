@@ -125,10 +125,11 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   .item .tick{position:absolute;right:-6px;top:-8px;min-width:26px;height:26px;padding:0 4px;border-radius:50%;background:#ff9f5a;color:#fff;font-size:16px;display:none;align-items:center;justify-content:center;box-shadow:0 3px 0 #d97734;z-index:3}
   .item.lit{transform:translateY(-6px) scale(1.09);filter:drop-shadow(0 0 10px #fff3a1) drop-shadow(0 5px 0 rgba(167,113,14,.4))}
   .item.lit .tick{display:flex;animation:pop .25s ease}
-  .item.fixed{cursor:default}
-  .item.fly-l{animation:flyInL .42s cubic-bezier(.2,.9,.3,1.15) both}
-  .item.fly-r{animation:flyInR .42s cubic-bezier(.2,.9,.3,1.15) both}
-  .item.drop-in{animation:dropIn .34s cubic-bezier(.2,.9,.3,1.2) both}
+  .item.fixed{cursor:pointer}
+  .item.fly-l{animation:flyInL .42s cubic-bezier(.2,.9,.3,1.15) backwards}
+  .item.fly-r{animation:flyInR .42s cubic-bezier(.2,.9,.3,1.15) backwards}
+  .item.drop-in{animation:dropIn .34s cubic-bezier(.2,.9,.3,1.2) backwards}
+  .item.hopy,.stick-single.hopy,.stick-bundle.hopy{animation:hopy .55s ease}
   .item.moved-ten{filter:drop-shadow(0 0 9px #ffe066) drop-shadow(0 4px 0 rgba(200,130,20,.38));animation:pop .35s ease}
   .item.taking{opacity:.24;transform:scale(.82) rotate(-10deg);filter:grayscale(.55);pointer-events:none}
   .item.taking::after{content:"";position:absolute;left:10%;right:10%;top:48%;height:5px;border-radius:99px;background:#e85d5d;transform:rotate(-28deg);box-shadow:0 1px 0 rgba(255,255,255,.7)}
@@ -153,10 +154,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   /* 既有 bond 布局 */
   .bondrow{display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,26px);flex-wrap:nowrap;width:100%;margin-top:10px}
   .plate{position:relative;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;align-content:center;width:clamp(230px,34vw,360px);min-height:clamp(112px,20vh,170px);padding:18px 14px 12px;border-radius:30px;background:rgba(255,255,255,.55);box-shadow:inset 0 -8px 0 rgba(191,132,66,.2),0 6px 0 var(--shadow)}
-  .plate.drop{border:4px dashed #ffb347;background:rgba(255,248,225,.7)}
+  .plate.drop{border:4px dashed #ffb347;background:rgba(255,248,225,.7);cursor:pointer;transition:transform .12s ease,background .18s ease,border-color .18s ease}
+  .plate.drop.drag-over,.plate.drop:active{background:rgba(255,242,200,.92);border-color:#ff8f2b}
   .plate .cap,.basket .cap{position:absolute;left:50%;top:-15px;transform:translateX(-50%);padding:2px 14px;border-radius:999px;background:#fff;color:var(--accent-d);font-size:clamp(13px,2vh,18px);box-shadow:0 3px 0 var(--shadow);white-space:nowrap;z-index:2}
   .plate-empty{font-size:clamp(13px,2vh,17px);color:var(--ink2);opacity:.72;pointer-events:none}
-  .item.fixed:disabled{opacity:1;cursor:default}
   .item.placed .tick{display:flex;background:#5cc772;box-shadow:0 3px 0 #3f9a55}
   .op{font-size:clamp(34px,6vh,54px);color:var(--accent-d)}
   body[data-theme="night"] .op{color:#ffe58a}
@@ -194,7 +195,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   body[data-theme="night"] .add-arena.merged .tray-a,body[data-theme="night"] .add-arena.merged .tray-b{background:rgba(255,255,255,.24)}
   .tray.ten-full{display:grid;grid-template-columns:repeat(5,auto);justify-items:center;border:4px solid #ffb830;background:rgba(255,248,214,.92);box-shadow:0 0 0 6px rgba(255,209,102,.32),0 6px 0 var(--shadow)}
   .tray.ten-full .tray-cap{background:#ff9f43;color:#fff}
-  .op-badge{flex:0 0 auto;width:clamp(42px,6.5vh,56px);height:clamp(42px,6.5vh,56px);border-radius:50%;background:linear-gradient(180deg,#ffcf6e,#ff9b45);color:#fff;font-size:clamp(26px,4.6vh,40px);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 var(--accent-d);transition:transform .35s ease}
+  .op-badge{flex:0 0 auto;width:clamp(42px,6.5vh,56px);height:clamp(42px,6.5vh,56px);border:0;padding:0;font-family:inherit;border-radius:50%;background:linear-gradient(180deg,#ffcf6e,#ff9b45);color:#fff;font-size:clamp(26px,4.6vh,40px);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 var(--accent-d);cursor:pointer;transition:transform .14s ease,box-shadow .14s ease}
+  .op-badge:active{transform:translateY(3px) scale(.94);box-shadow:0 1px 0 var(--accent-d)}
   .add-arena.merged .op-badge{transform:scale(.82)}
 
   /* 减法舞台 */
@@ -237,7 +239,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
   .final{font-size:clamp(34px,7vh,60px);text-align:center;color:#ef7f3a;text-shadow:0 3px 0 rgba(255,255,255,.6)}
   @media (orientation:portrait){
-    .bondrow{flex-wrap:wrap}.plate{width:min(86vw,420px)}
+    .bondrow{flex-direction:column;gap:8px;padding-top:12px}
+    .plate{width:min(88vw,420px);min-height:clamp(76px,12.5vh,124px);padding:14px 10px 8px;gap:6px;border-radius:22px}
+    .plate .cap{top:-12px;font-size:clamp(12px,1.9vh,16px);padding:1px 12px}
+    .op{font-size:clamp(24px,4vh,36px);line-height:1}
+    .eq{font-size:clamp(19px,3vh,28px);min-height:1.15em}
+    .basket{min-height:clamp(54px,9.5vh,84px);padding:8px 12px;gap:6px;max-width:min(94vw,820px)}
     .add-arena{gap:8px}
     .sub-arena{flex-direction:column;align-items:center;gap:24px}
     .tray-remain,.tray-away{width:min(90vw,640px);flex:0 0 auto;min-height:clamp(84px,12vh,130px)}
@@ -250,14 +257,16 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
   /* ==================== 100 以内位值小棒与竖式工坊样式（#795） ==================== */
   .stick-single{display:inline-flex;align-items:center;justify-content:center;width:clamp(10px,1.5vw,15px);height:clamp(34px,5.4vh,50px);flex:0 0 auto;transition:transform .22s ease,opacity .25s ease,filter .22s ease}
+  .stick-single.interactive{cursor:pointer}
+  .stick-single.interactive:active,.stick-bundle:active{transform:scale(.92)}
   .stick-single svg,.stick-bundle svg{width:100%;height:100%;display:block}
-  .stick-single.borrowed{filter:drop-shadow(0 0 6px #ffd166);animation:dropIn .32s ease both}
+  .stick-single.borrowed{filter:drop-shadow(0 0 6px #ffd166);animation:dropIn .32s ease backwards}
   .stick-single.bundling{transform:translateX(-20px) scale(.6);opacity:.35;filter:drop-shadow(0 0 8px #ffb830)}
   .stick-single.struck{opacity:.25;transform:scale(.84) rotate(-14deg);position:relative}
   .stick-single.struck::after{content:"";position:absolute;left:-2px;right:-2px;top:48%;height:3px;border-radius:99px;background:#e85d5d;transform:rotate(-28deg)}
   .stick-bundle{position:relative;display:inline-flex;align-items:center;justify-content:center;width:clamp(36px,4.8vw,48px);height:clamp(42px,6.4vh,58px);flex:0 0 auto;cursor:pointer;border:0;padding:0;background:transparent;transition:transform .2s ease,opacity .25s ease,filter .2s ease}
   .stick-bundle:hover{transform:translateY(-3px)}
-  .stick-bundle.pop-in{animation:pop .36s ease both;filter:drop-shadow(0 0 8px #ffd166)}
+  .stick-bundle.pop-in{animation:pop .36s ease backwards;filter:drop-shadow(0 0 8px #ffd166)}
   .stick-bundle.struck{opacity:.25;transform:scale(.86) rotate(-8deg)}
   .stick-bundle.struck::after{content:"";position:absolute;left:4%;right:4%;top:48%;height:4px;border-radius:99px;background:#e85d5d;transform:rotate(-24deg)}
   .stick-bundle.lit,.stick-single.lit{transform:translateY(-4px) scale(1.08);filter:drop-shadow(0 0 8px #ffe066)}
@@ -420,6 +429,68 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     .chain-stage{gap:6px}
     .chain-card{padding:5px 4px;border-radius:16px}
     .chain-arrow{font-size:18px}
+    .bondrow .item,.basket .item{width:min(var(--sz,56px),50px);height:calc(min(var(--sz,56px),50px) * 1.06)}
+    .btn[data-testid="bond-check"]{min-height:46px;padding:6px 18px;font-size:18px;border-radius:20px}
+  }
+  /* 手机横屏短高视口（如 844×390 内嵌 802×235 iframe）零遮挡紧凑布局 */
+  @media (max-height:420px){
+    .app{padding:2px 8px;gap:2px}
+    .main{gap:2px;justify-content:space-between}
+    .prompt{font-size:14px;line-height:1.15}
+    .ops-bar{gap:6px}
+    .eq-pill{padding:1px 10px;font-size:14px;box-shadow:0 3px 0 var(--shadow)}
+    .anim-btn{min-height:28px;min-width:48px;padding:2px 10px;font-size:12px;box-shadow:0 3px 0 var(--blue-d)}
+    .counter{min-width:68px;padding:2px 10px;font-size:12px;box-shadow:0 2px 0 var(--shadow)}
+    .voice-cue{min-height:24px;padding:1px 8px;font-size:11px}
+    .add-arena,.sub-arena{padding-top:8px;gap:8px;flex:1 1 auto}
+    .tray{min-height:54px;padding:10px 8px 4px;border-radius:16px;gap:4px}
+    .tray-cap{top:-10px;font-size:11px;padding:0 8px}
+    .op-badge{width:30px;height:30px;font-size:18px;box-shadow:0 3px 0 var(--accent-d)}
+    .add-arena .item,.sub-arena .item{width:min(var(--sz,40px),34px);height:calc(min(var(--sz,40px),34px) * 1.06)}
+    .choices{gap:10px}
+    .choice{min-width:64px;min-height:36px;font-size:22px;border-radius:16px;padding:2px 12px;box-shadow:0 4px 0 var(--accent-d)}
+    .bondrow{gap:10px;padding-top:8px}
+    .plate{width:clamp(160px,32vw,240px);min-height:46px;padding:8px 8px 4px;gap:4px;border-radius:16px}
+    .plate .cap{top:-10px;font-size:11px;padding:0 8px}
+    .op{font-size:20px;line-height:1}
+    .eq{font-size:15px;min-height:1.1em}
+    .basket{min-height:40px;padding:4px 12px;gap:6px;border-radius:14px}
+    .bondrow .item,.basket .item{width:32px;height:34px}
+    .btn[data-testid="bond-check"]{min-height:32px;padding:2px 14px;font-size:14px;border-radius:14px;box-shadow:0 3px 0 var(--green-d)}
+    .mul-arena{padding-top:8px;gap:8px}
+    .mul-group{padding:8px 8px 4px;min-width:68px;border-radius:14px;gap:3px}
+    .mul-group .g-cap{top:-9px;font-size:10px;padding:0 6px}
+    .mul-group .item{width:26px;height:28px}
+    .div-arena{gap:4px}
+    .div-pool{min-height:22px;padding:2px 10px;border-radius:12px}
+    .div-pool-msg{font-size:11px}
+    .div-baskets{padding-top:6px;gap:8px}
+    .div-basket{min-height:46px;padding:10px 6px 4px;border-radius:12px 12px 20px 20px}
+    .div-basket .b-cap{top:-9px;font-size:10px;padding:0 6px}
+    .div-basket .item{width:26px;height:28px}
+    .vw-stage{gap:8px;flex:1 1 auto;min-height:0;align-items:stretch}
+    .sticks-panel{padding:3px 6px;gap:2px;border-radius:14px;justify-content:center}
+    .sp-grid{gap:4px}
+    .sp-col{padding:2px 4px;gap:2px;border-radius:10px}
+    .sp-col-head{font-size:10px;padding:0 6px}
+    .sp-row{min-height:20px;gap:2px;padding:1px}
+    .sp-row + .sp-row{padding-top:2px}
+    .stick-single{width:7px;height:18px}
+    .stick-bundle{width:20px;height:22px}
+    .sp-act-btn{min-height:26px;font-size:11px;padding:2px 10px;box-shadow:0 2px 0 var(--accent-d)}
+    .vboard-card{min-width:144px;padding:3px 8px;gap:1px;border-radius:14px}
+    .vgrid{grid-template-columns:20px 32px 32px;row-gap:1px}
+    .v-hdr{font-size:10px;padding:0 5px}
+    .v-cell,.v-slot{width:30px;height:22px;font-size:16px;border-radius:7px}
+    .v-op{font-size:16px}
+    .v-line{height:2px;margin:1px 0}
+    .v-carry{width:15px;height:15px;font-size:10px;right:-3px;bottom:-2px}
+    .numpad{gap:4px}
+    .pad-key{min-width:34px;min-height:28px;font-size:14px;padding:1px 6px;border-radius:9px;box-shadow:0 2px 0 rgba(180,125,58,.36)}
+    .pad-key.act-clear,.pad-key.act-ok{font-size:12px;padding:1px 8px}
+    .dock{min-height:18px;gap:4px}
+    .bobo{width:18px;height:16px}
+    .hint{padding:1px 8px;font-size:10.5px;line-height:1.15}
   }
 </style>
 </head>
@@ -2335,6 +2406,67 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   function sizeFor(n) { return n <= 6 ? 84 : n <= 10 ? 70 : n <= 15 ? 58 : 50; }
   function arithSize(n) { return n <= 6 ? 62 : n <= 10 ? 52 : n <= 15 ? 42 : 36; }
 
+  function clearEntranceAnim(el) {
+    if (!el || !el.classList) return;
+    el.classList.remove("fly-l", "fly-r", "drop-in", "pop-in", "borrowed");
+    el.style.animationDelay = "";
+  }
+  function attachEntranceAnim(el, cls, delayMs) {
+    if (!el || !cls) return;
+    el.classList.add(cls);
+    var d = Math.max(0, Number(delayMs) || 0);
+    if (d) el.style.animationDelay = d + "ms";
+    var done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      clearEntranceAnim(el);
+    }
+    el.addEventListener("animationend", finish, { once: true });
+    el.addEventListener("animationcancel", finish, { once: true });
+    setTimeout(finish, d + 520);
+  }
+  function bindTap(el, handler) {
+    if (!el || typeof handler !== "function") return;
+    var down = null;
+    var lastPointerTapTs = 0;
+    function fire(ev, fromPointer) {
+      var now = Date.now();
+      if (!fromPointer && (now - lastPointerTapTs) < 400) return;
+      if (fromPointer) lastPointerTapTs = now;
+      clearEntranceAnim(el);
+      handler(ev);
+    }
+    el.addEventListener("pointerdown", function (ev) {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      down = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: Date.now(), type: ev.pointerType || "mouse" };
+    });
+    el.addEventListener("pointerup", function (ev) {
+      if (!down || ev.pointerId !== down.id) return;
+      var d = down;
+      down = null;
+      var dist = Math.hypot((ev.clientX || 0) - d.x, (ev.clientY || 0) - d.y);
+      var dt = Date.now() - d.t;
+      if (d.type !== "mouse" && dist <= 36 && dt <= 650) {
+        fire(ev, true);
+      }
+    });
+    el.addEventListener("pointercancel", function () { down = null; });
+    el.addEventListener("click", function (ev) { fire(ev, false); });
+  }
+  function bindStickFeedback(el, labelText) {
+    if (!el) return;
+    el.classList.add("interactive");
+    bindTap(el, function () {
+      if (solved) return;
+      run.touch();
+      el.classList.toggle("lit");
+      Kit.sfx.tap();
+      Kit.hop(el);
+      if (labelText) Kit.flash(labelText);
+    });
+  }
+
   function mkItem(spec, i, fixed) {
     var b = Kit.h("button", { type: "button", class: "item" + (fixed ? " fixed" : ""), "data-i": String(i), testid: "item-" + i, "aria-label": "第 " + (i + 1) + " 个" });
     b.appendChild(mkToken(spec));
@@ -2419,12 +2551,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     for (var i = 0; i < n; i++) {
       (function (i) {
         var it = mkItem(r.item, i);
-        it.addEventListener("click", function () {
+        bindTap(it, function () {
           if (solved) return;
           run.touch();
           if (it.classList.contains("lit")) { Kit.sfx.tap(); Kit.hop(it); return; }
-          lit += 1; lightItem(it, lit); updateCounter(); Kit.speak(cnNum(lit));
-          if (lit === n) Kit.say("数到最后一个啦！一共是几个呢？选一选吧", { text: "数到最后一个啦！一共是几个呢？选一选吧", speak: true });
+          lit += 1; lightItem(it, lit); updateCounter(); Kit.speak(cnNum(lit), "zh-CN", { userInitiated: true });
+          if (lit === n) Kit.say("数到最后一个啦！一共是几个呢？选一选吧", { text: "数到最后一个啦！一共是几个呢？选一选吧", speak: true, userInitiated: true });
         });
         field.appendChild(it);
       })(i);
@@ -2462,10 +2594,21 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var sz = sizeFor(r.total) + "px";
     [left, right, basket].forEach(function (e) { e.style.setProperty("--sz", Math.min(72, parseInt(sz, 10)) + "px"); });
     for (var g = 0; g < r.given; g++) {
-      var fixedIt = mkItem(r.item, g, true);
-      fixedIt.disabled = true;
-      fixedIt.setAttribute("aria-label", "已有第 " + (g + 1) + " 个");
-      left.appendChild(fixedIt);
+      (function (idx) {
+        var leftItem = mkItem(r.item, idx, true);
+        leftItem.dataset.bondGiven = "1";
+        leftItem.setAttribute("aria-label", "已有第 " + (idx + 1) + " 个");
+        bindTap(leftItem, function () {
+          if (solved) return;
+          run.touch();
+          Kit.sfx.step(idx + 1);
+          Kit.hop(leftItem);
+          Kit.say("左边盘子已有 <b>" + r.given + "</b> 个，点下面篮子放进右边盘子，凑够 " + r.total + " 个吧！", {
+            text: "左边盘子已有 " + r.given + " 个，点下面篮子放进右边盘子，凑够 " + r.total + " 个吧！"
+          });
+        });
+        left.appendChild(leftItem);
+      })(g);
     }
     var eq = Kit.h("div", { class: "eq", testid: "eq" });
     var statusEl = Kit.h("div", { class: "bond-status", testid: "bond-status" });
@@ -2510,16 +2653,20 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       }
     }
     currentBondRefresh = refresh;
+    function togglePoolItem(it) {
+      if (solved || !it) return;
+      run.touch(); Kit.sfx.pop();
+      if (it.parentNode === basket) right.appendChild(it); else basket.appendChild(it);
+      Kit.hop(it);
+      refresh();
+    }
     for (var j = 0; j < pool; j++) {
       (function (j) {
         var it = mkItem(r.item, r.given + j);
         it.dataset.pool = String(j);
-        it.addEventListener("click", function () {
-          if (solved) return;
-          run.touch(); Kit.sfx.pop();
-          if (it.parentNode === basket) right.appendChild(it); else basket.appendChild(it);
-          refresh();
-        });
+        it.setAttribute("draggable", "true");
+        it.addEventListener("dragstart", function (ev) { if (ev.dataTransfer) ev.dataTransfer.setData("text/plain", String(j)); });
+        bindTap(it, function () { togglePoolItem(it); });
         basket.appendChild(it);
       })(j);
     }
@@ -2531,6 +2678,34 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       els.forEach(function (el, i) { Kit.later(function () { lightItem(el, i + 1); Kit.speak(cnNum(i + 1)); }, 450 + i * 420); });
     }
     currentDemo = function (_steps, say) { runBondDemo(say); };
+    bindTap(right, function (ev) {
+      if (solved) return;
+      if (ev && ev.target && ev.target.closest && ev.target.closest(".item")) return;
+      var nextInBasket = basket.querySelector(".item");
+      if (nextInBasket) {
+        togglePoolItem(nextInBasket);
+      } else {
+        Kit.sfx.tap(); Kit.hop(right);
+        Kit.say("篮子里的都放进去啦，点下面「凑好啦」检查一下吧！", { text: "篮子里的都放进去啦，点下面「凑好啦」检查一下吧！" });
+      }
+    });
+    right.addEventListener("dragover", function (ev) { ev.preventDefault(); right.classList.add("drag-over"); });
+    right.addEventListener("dragleave", function () { right.classList.remove("drag-over"); });
+    right.addEventListener("drop", function (ev) {
+      ev.preventDefault(); right.classList.remove("drag-over");
+      if (solved) return;
+      var id = ev.dataTransfer ? ev.dataTransfer.getData("text/plain") : "";
+      var target = id ? basket.querySelector('.item[data-pool="' + id + '"]') : basket.querySelector(".item");
+      if (target) togglePoolItem(target);
+    });
+    basket.addEventListener("dragover", function (ev) { ev.preventDefault(); });
+    basket.addEventListener("drop", function (ev) {
+      ev.preventDefault();
+      if (solved) return;
+      var id = ev.dataTransfer ? ev.dataTransfer.getData("text/plain") : "";
+      var target = id ? right.querySelector('.item[data-pool="' + id + '"]') : null;
+      if (target) togglePoolItem(target);
+    });
     okBtn.addEventListener("click", function () {
       if (solved) return;
       var k = plateItems().length;
@@ -2576,32 +2751,52 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var capB = Kit.h("span", { class: "tray-cap", text: "再来 " + r.b });
     var trayA = Kit.h("div", { class: "tray tray-a", testid: "add-group-a" }, [capA]);
     var trayB = Kit.h("div", { class: "tray tray-b", testid: "add-group-b" }, [capB]);
-    var opBadge = Kit.h("div", { class: "op-badge", "aria-hidden": "true", text: "+" });
+    var opBadge = Kit.h("button", { type: "button", class: "op-badge", testid: "add-op-badge", "aria-label": r.makeTen ? "凑十看看" : "合在一起", text: "+" });
     var arena = Kit.h("div", { class: "add-arena", testid: "add-arena", "data-merged": "0" }, [trayA, opBadge, trayB]);
     arena.style.setProperty("--sz", sz);
 
     var itemsA = [], itemsB = [];
+    var demoRunning = false;
+    function cancelAddDemo(resetDemoLit) {
+      if (!demoRunning) return;
+      demoRunning = false;
+      Kit.clearTimers();
+      if (resetDemoLit) {
+        clearLitNodes(itemsA.concat(itemsB));
+        lit = 0;
+        updateCounter();
+      }
+    }
     function bindCountClick(it) {
-      it.addEventListener("click", function () {
+      bindTap(it, function () {
         if (solved) return;
         run.touch();
-        if (it.classList.contains("lit")) { Kit.sfx.tap(); Kit.hop(it); return; }
-        lit += 1; lightItem(it, lit); updateCounter(); Kit.speak(cnNum(lit));
-        if (lit === r.ans) Kit.say("一共数到了 " + r.ans + "！快选出正确的答案吧", { text: "一共数到了 " + r.ans + "！快选出正确的答案吧", speak: true });
+        cancelAddDemo(true);
+        if (it.classList.contains("lit")) {
+          Kit.sfx.tap();
+          Kit.hop(it);
+          var existingTick = it.querySelector(".tick");
+          if (existingTick && existingTick.textContent) Kit.speak(cnNum(parseInt(existingTick.textContent, 10)), "zh-CN", { userInitiated: true });
+          return;
+        }
+        lit += 1; lightItem(it, lit); updateCounter();
+        if (lit === r.ans) {
+          Kit.say("一共数到了 " + r.ans + "！快选出正确的答案吧", { text: "一共数到了 " + r.ans + "！快选出正确的答案吧", speak: true, userInitiated: true });
+        } else {
+          Kit.speak(cnNum(lit), "zh-CN", { userInitiated: true });
+        }
       });
     }
     for (var i = 0; i < r.a; i++) {
       var ia = mkItem(r.item, i);
-      ia.classList.add("fly-l");
-      ia.style.animationDelay = (i * 55) + "ms";
+      attachEntranceAnim(ia, "fly-l", i * 55);
       bindCountClick(ia);
       trayA.appendChild(ia);
       itemsA.push(ia);
     }
     for (var j = 0; j < r.b; j++) {
       var ib = mkItem(r.item2, r.a + j);
-      ib.classList.add("fly-r");
-      ib.style.animationDelay = (220 + j * 55) + "ms";
+      attachEntranceAnim(ib, "fly-r", 220 + j * 55);
       bindCountClick(ib);
       trayB.appendChild(ib);
       itemsB.push(ib);
@@ -2612,13 +2807,19 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       trayA.classList.remove("ten-full");
       capA.textContent = "先有 " + r.a;
       capB.textContent = "再来 " + r.b;
-      itemsB.forEach(function (el) { el.classList.remove("moved-ten"); if (el.parentNode !== trayB) trayB.appendChild(el); });
+      itemsB.forEach(function (el) {
+        clearEntranceAnim(el);
+        el.classList.remove("moved-ten");
+        if (el.parentNode !== trayB) trayB.appendChild(el);
+      });
       arena.dataset.merged = "0";
     }
 
     function runAddAnim(autoCount, customSay) {
       Kit.clearTimers();
+      demoRunning = !!autoCount;
       var allNow = itemsA.concat(itemsB);
+      allNow.forEach(clearEntranceAnim);
       clearLitNodes(allNow); lit = 0; updateCounter();
       resetPositions();
       var delayCount = 380;
@@ -2630,7 +2831,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           (function (idx) {
             Kit.later(function () {
               var mv = itemsB[idx];
-              if (mv) { trayA.appendChild(mv); mv.classList.add("moved-ten"); Kit.sfx.pop(); }
+              if (mv) { clearEntranceAnim(mv); trayA.appendChild(mv); mv.classList.add("moved-ten"); Kit.sfx.pop(); }
               if (idx === need - 1) {
                 trayA.classList.add("ten-full");
                 capA.textContent = "凑成 10！";
@@ -2655,16 +2856,23 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         var step = ordered.length <= 10 ? 310 : 210;
         ordered.forEach(function (el, idx) {
           Kit.later(function () {
+            if (!demoRunning) return;
             lightItem(el, idx + 1);
             lit = idx + 1; updateCounter();
             if (ordered.length <= 10 || idx === 9 || idx === ordered.length - 1) Kit.speak(cnNum(idx + 1));
             Kit.bobo("happy", 400);
+            if (idx === ordered.length - 1) demoRunning = false;
           }, delayCount + idx * step);
         });
       }
     }
 
-    actBtn.addEventListener("click", function () {
+    bindTap(actBtn, function () {
+      if (solved) return;
+      run.touch();
+      runAddAnim(false);
+    });
+    bindTap(opBadge, function () {
       if (solved) return;
       run.touch();
       runAddAnim(false);
@@ -2726,12 +2934,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         takeItems.push(it);
       } else {
         (function (node) {
-          node.addEventListener("click", function () {
+          bindTap(node, function () {
             if (solved) return;
             run.touch();
             if (node.classList.contains("lit")) { Kit.sfx.tap(); Kit.hop(node); return; }
-            lit += 1; lightItem(node, lit); updateCounter("还剩数到 "); Kit.speak(cnNum(lit));
-            if (lit === r.ans) Kit.say("剩下的都数完啦！还剩 " + r.ans + " 个，选出答案吧", { text: "剩下的都数完啦！还剩 " + r.ans + " 个，选出答案吧", speak: true });
+            lit += 1; lightItem(node, lit); updateCounter("还剩数到 "); Kit.speak(cnNum(lit), "zh-CN", { userInitiated: true });
+            if (lit === r.ans) Kit.say("剩下的都数完啦！还剩 " + r.ans + " 个，选出答案吧", { text: "剩下的都数完啦！还剩 " + r.ans + " 个，选出答案吧", speak: true, userInitiated: true });
           });
         })(it);
         remainItems.push(it);
@@ -2845,11 +3053,11 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         var cap = Kit.h("span", { class: "g-cap", text: r.layout === "grid" ? ("第 " + (gIdx + 1) + " 排 · " + r.perGroup + " 个") : ("每盘 " + r.perGroup + " 个") });
         var grp = Kit.h("button", { type: "button", class: "mul-group", testid: "mul-group-" + gIdx, "aria-label": "第 " + (gIdx + 1) + " 组，每组 " + r.perGroup + " 个" }, [cap]);
         for (var k = 0; k < r.perGroup; k++) {
-          var it = Kit.h("span", { class: "item fixed drop-in", "aria-hidden": "true" }, [mkToken(r.item)]);
-          it.style.animationDelay = ((gIdx * r.perGroup + k) * 35) + "ms";
+          var it = Kit.h("span", { class: "item fixed", "aria-hidden": "true" }, [mkToken(r.item)]);
+          attachEntranceAnim(it, "drop-in", (gIdx * r.perGroup + k) * 35);
           grp.appendChild(it);
         }
-        grp.addEventListener("click", function () {
+        bindTap(grp, function () {
           if (solved) return;
           run.touch();
           if (grp.classList.contains("lit")) { Kit.sfx.tap(); Kit.hop(grp); return; }
@@ -2961,9 +3169,9 @@ body[data-theme="night"] .hint b{color:#ffe16b}
             if (poolNodes[idx] && poolNodes[idx].parentNode === poolEl) poolNodes[idx].remove();
             var bi = idx % r.groups;
             var di = mkItem(r.item, idx);
-            di.classList.add("drop-in");
+            attachEntranceAnim(di, "drop-in", 0);
             di.dataset.basket = String(bi);
-            di.addEventListener("click", function () {
+            bindTap(di, function () {
               if (solved) return;
               run.touch();
               if (activeBasket !== bi) {
@@ -2971,10 +3179,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
                 activeBasket = bi; lit = 0;
               }
               if (di.classList.contains("lit")) { Kit.sfx.tap(); Kit.hop(di); return; }
-              lit += 1; lightItem(di, lit); updateDivCounter(bi, lit); Kit.speak(cnNum(lit));
+              lit += 1; lightItem(di, lit); updateDivCounter(bi, lit); Kit.speak(cnNum(lit), "zh-CN", { userInitiated: true });
               if (lit === r.ans) {
                 baskets[bi].classList.add("highlight");
-                Kit.say("每篮都正好有 " + r.ans + " 个！快选出答案吧", { text: "每篮都正好有 " + r.ans + " 个！快选出答案吧", speak: true });
+                Kit.say("每篮都正好有 " + r.ans + " 个！快选出答案吧", { text: "每篮都正好有 " + r.ans + " 个！快选出答案吧", speak: true, userInitiated: true });
               }
             });
             baskets[bi].appendChild(di);
@@ -3463,13 +3671,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     function renderAddSticks(bundled) {
       if (!sticksPanel) return;
       tensRowA.innerHTML = ""; tensRowB.innerHTML = ""; onesRowA.innerHTML = ""; onesRowB.innerHTML = "";
-      for (var i = 0; i < aT; i++) tensRowA.appendChild(mkBundleEl("a", "加数十位"));
+      for (var i = 0; i < aT; i++) { var ba = mkBundleEl("a", "加数十位"); bindStickFeedback(ba, "1 捆 = 10"); tensRowA.appendChild(ba); }
       if (!aT) tensRowA.appendChild(Kit.h("span", { class: "pv-empty", text: "0 捆" }));
-      for (var j = 0; j < bT; j++) tensRowB.appendChild(mkBundleEl("b", "加数十位"));
+      for (var j = 0; j < bT; j++) { var bb = mkBundleEl("b", "加数十位"); bindStickFeedback(bb, "1 捆 = 10"); tensRowB.appendChild(bb); }
       if (bundled && r.carry) {
         var newB = mkBundleEl("a", "进位新捆");
-        newB.classList.add("pop-in");
+        attachEntranceAnim(newB, "pop-in", 0);
         newB.setAttribute("data-testid", "carried-bundle");
+        bindStickFeedback(newB, "进位新捆 = 10");
         tensRowB.appendChild(newB);
       } else if (!bT) {
         tensRowB.appendChild(Kit.h("span", { class: "pv-empty", text: "0 捆" }));
@@ -3477,12 +3686,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       if (bundled && r.carry) {
         var remOnes = (aU + bU) - 10;
         onesRowA.appendChild(Kit.h("span", { class: "pv-empty", text: "满 10 根已捆进十位！" }));
-        for (var k = 0; k < remOnes; k++) onesRowB.appendChild(mkSingleStickEl("b"));
+        for (var k = 0; k < remOnes; k++) { var rk = mkSingleStickEl("b"); bindStickFeedback(rk); onesRowB.appendChild(rk); }
         if (!remOnes) onesRowB.appendChild(Kit.h("span", { class: "pv-empty", text: "个位剩 0 根" }));
       } else {
-        for (var m = 0; m < aU; m++) onesRowA.appendChild(mkSingleStickEl("a"));
+        for (var m = 0; m < aU; m++) { var sa = mkSingleStickEl("a"); bindStickFeedback(sa); onesRowA.appendChild(sa); }
         if (!aU) onesRowA.appendChild(Kit.h("span", { class: "pv-empty", text: "0 根" }));
-        for (var n = 0; n < bU; n++) onesRowB.appendChild(mkSingleStickEl("b"));
+        for (var n = 0; n < bU; n++) { var sb = mkSingleStickEl("b"); bindStickFeedback(sb); onesRowB.appendChild(sb); }
         if (!bU) onesRowB.appendChild(Kit.h("span", { class: "pv-empty", text: "0 根" }));
       }
     }
@@ -3667,12 +3876,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       for (var i = 0; i < curTens; i++) {
         var b = mkBundleEl("a", "十位小棒捆");
         if (unbundledAndStruck && i >= curTens - bT) b.classList.add("struck");
+        else bindStickFeedback(b, "1 捆 = 10");
         tensRow.appendChild(b);
       }
       if (!curTens) tensRow.appendChild(Kit.h("span", { class: "pv-empty", text: r.borrow && unbundledAndStruck ? "已拆捆借给个位" : "0 捆" }));
       for (var j = 0; j < curOnes; j++) {
         var s = mkSingleStickEl(unbundledAndStruck && r.borrow && j >= aU ? "borrowed" : "a");
         if (unbundledAndStruck && j >= curOnes - bU) s.classList.add("struck");
+        else bindStickFeedback(s);
         onesRow.appendChild(s);
       }
       if (!curOnes) onesRow.appendChild(Kit.h("span", { class: "pv-empty", text: "0 根" }));

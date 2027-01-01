@@ -52,12 +52,14 @@ def test_goal1145_w05_math_bond_clear_ux_voice_sync_and_post_clear_no_sub(browse
         assert "?" not in eq_txt and "4" in eq_txt and "5" in eq_txt, f"voice_answer 后算式未刷新，仍显示: {eq_txt}"
         assert fr.locator('[data-testid="plate-right"] .item').count() == 4
 
-        # 2. 左盘已有物品必须禁用，且不以误导性的“第 1 个”出现
+        # 2. 左盘已有物品使用语义标签“已有第 1 个”（不以误导性的“第 1 个”出现），点击给出温和引导且不移动物品
         left_items = fr.locator('[data-testid="plate-left"] .item')
         assert left_items.count() == 1
-        assert left_items.first.is_disabled(), "左盘固定红苹果必须是 disabled，防止孩子/AI 误点"
         left_label = left_items.first.get_attribute("aria-label") or ""
-        assert left_label != "第 1 个", f"左盘固定物 aria-label 仍误导为: {left_label}"
+        assert left_label == "已有第 1 个", f"左盘固定物 aria-label 应为语义标签已有第 1 个，实际: {left_label}"
+        left_items.first.click()
+        assert fr.locator('[data-testid="plate-left"] .item').count() == 1
+        assert fr.locator('[data-testid="plate-right"] .item').count() == 4
 
         # 3. 备选篮子必须有清晰分区标签，右盘与进度胶囊必须可见
         basket_cap = fr.locator('[data-testid="basket-cap"]')

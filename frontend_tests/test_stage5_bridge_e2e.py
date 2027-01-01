@@ -119,8 +119,8 @@ def test_stage5_full_golden_triggers_remix_screenshot_and_layout(stage5_server, 
         assert bst["data"]["tonglu"]["mode"] in ("fallback", "fallback_unconfigured")
 
         # 2. 切课静默同步 + 黄金节点 ②a（连错 2 次 -> 温柔引导 + stage.act 高亮）& ②b（停顿 20s -> 温柔提示）
-        open_lesson(page, "island-count", '[data-testid="stage-iframe"]')
-        frame = active_frame(page, '[data-testid="choice-5"]')
+        open_lesson(page, "w01-math-count", '[data-testid="stage-iframe"]')
+        frame = active_frame(page, '[data-testid="choice-2"]')
         wait_eval(page, "window.__kidsIsland.getState().bridge.syncCount >= 2", 6000)
         token_before = get_state(page)["stage"]["token"]
 
@@ -131,10 +131,10 @@ def test_stage5_full_golden_triggers_remix_screenshot_and_layout(stage5_server, 
             f"/api/profiles/{pid}/events",
             {
                 "event": "stage.wrong",
-                "lesson_id": "island-count",
+                "lesson_id": "w01-math-count",
                 "consecutive_wrong": 2,
                 "selected": 3,
-                "expected": 5,
+                "expected": 2,
                 "client_id": st0["bridge"]["clientId"],
             },
         )
@@ -145,10 +145,10 @@ def test_stage5_full_golden_triggers_remix_screenshot_and_layout(stage5_server, 
         lit = 0
         for _ in range(30):
             lit = frame.locator(".item.lit").count()
-            if lit >= 3:
+            if lit >= 2:
                 break
             page.wait_for_timeout(150)
-        assert lit >= 3, f"连错触发 stage.act 未点亮元素: {lit}"
+        assert lit >= 2, f"连错触发 stage.act 未点亮元素: {lit}"
         shot(page, shots_dir, "s5-02-golden-wrong-hint.png")
 
         # 触发停顿 ≥ 20 秒卡壳（黄金节点 ②b）
@@ -158,6 +158,10 @@ def test_stage5_full_golden_triggers_remix_screenshot_and_layout(stage5_server, 
 
         # 3. 黄金节点 ①：答对过关收尾 -> 星星入库 + AI 夸奖字幕
         stars_before = get_state(page)["stars"]
+        frame.locator('[data-testid="choice-2"]').click()
+        frame.wait_for_selector('[data-testid="count-bond"][data-round="1"]', timeout=8000)
+        frame.locator('[data-testid="choice-4"]').click()
+        frame.wait_for_selector('[data-testid="count-bond"][data-round="2"]', timeout=8000)
         frame.locator('[data-testid="choice-5"]').click()
         page.wait_for_selector("#reward-pop.show", timeout=6000)
         wait_eval(page, "window.__kidsIsland.getState().subtitle.text.includes('星星')", 6000)
@@ -267,7 +271,7 @@ def test_stage5_voice_call_toggle_and_offline_graceful_fallback(stage5_server, b
         page.click('[data-testid="close-talk"]')
 
         # 先进入一节互动课，然后模拟浏览器断网（offline），验证离线降级无崩溃且页面继续可交互
-        open_lesson(page, "island-count", '[data-testid="stage-iframe"]')
+        open_lesson(page, "w01-math-count", '[data-testid="stage-iframe"]')
         page._kids_context.set_offline(True)
         page.evaluate("window.dispatchEvent(new Event('offline'))")
         wait_eval(page, "window.__kidsIsland.getState().voice.mode === 'offline'", 4000)
@@ -341,9 +345,9 @@ def test_stage5_supai_sdk_699_integration(stage5_server, browser):
         assert page.get_attribute("#parent-layer", "data-supai-private") == "1"
 
         # 触发平台 SDK 注册动作：open_lesson -> 切换至互动数数课
-        res_open = page.evaluate("window.__sdkCapture.createdOpts.actions.open_lesson({ lesson_id: 'island-count' })")
+        res_open = page.evaluate("window.__sdkCapture.createdOpts.actions.open_lesson({ lesson_id: 'w01-math-count', pack_id: 'age-4-5' })")
         assert res_open["ok"] is True
-        active_frame(page, '[data-testid="choice-5"]', timeout_ms=8000)
+        active_frame(page, '[data-testid="choice-2"]', timeout_ms=8000)
 
         # 触发平台 SDK 注册动作：remix_lesson -> 安全沙箱挖掘机改题
         res_remix = page.evaluate("window.__sdkCapture.createdOpts.actions.remix_lesson({ request: '换成挖掘机数数' })")

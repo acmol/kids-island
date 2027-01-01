@@ -170,7 +170,7 @@ def test_1012_bundled_esm_single_request_immutable_and_warm_cache_hit(server, br
 
         # 验证按需懒加载交互仍完全可用（打开选课抽屉 -> 动态 import("/js/lesson-drawer.js")）
         page.click('[data-testid="open-lessons"]')
-        page.wait_for_selector('[data-testid="lesson-island-count"]', timeout=12000)
+        page.wait_for_selector('[data-testid="lesson-arith-add-01"]', timeout=12000)
         assert page_errors == [], f"pageerror: {page_errors}"
     finally:
         close_page(page)

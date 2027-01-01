@@ -148,11 +148,13 @@ def test_goal714_full_e2e_safety_valve_dual_ack_and_parent_dashboard(server_714,
         assert res_bad_op["ok"] is False and res_bad_op["error"] == "unsupported_op"
         assert get_state(page)["stars"] == 0
 
-        # 2. 打开内置数数关 + 开启 AI 演示/代玩模式（play_mode=demo）
+        # 2. 打开内置数数关 w01-math-count + 开启 AI 演示/代玩模式（play_mode=demo）
         page.click('[data-testid="open-lessons"]')
         page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])')
-        page.click('[data-testid="lesson-island-count"]')
-        frame = active_frame(page, '[data-testid="choice-5"]', timeout_ms=10000)
+        page.click('[data-testid="pack-tab-age-4-5"]')
+        page.wait_for_selector('[data-testid="lesson-w01-math-count"]')
+        page.click('[data-testid="lesson-w01-math-count"]')
+        frame = active_frame(page, '[data-testid="choice-2"]', timeout_ms=10000)
 
         demo_r = api_fetch(page, "POST", "/api/agent/stage/demo-mode", {"profile_id": pid, "enabled": True})
         assert demo_r["status"] == 200 and demo_r["data"]["play_mode"] == "demo"
@@ -162,6 +164,10 @@ def test_goal714_full_e2e_safety_valve_dual_ack_and_parent_dashboard(server_714,
         shot(page, shots_dir, "g714-01-demo-mode-badge.png")
 
         # 演示局通关 -> 0 星入账，显示「轮到我来试试！」按钮
+        frame.locator('[data-testid="choice-2"]').click()
+        frame.wait_for_selector('[data-testid="count-bond"][data-round="1"]', timeout=8000)
+        frame.locator('[data-testid="choice-4"]').click()
+        frame.wait_for_selector('[data-testid="count-bond"][data-round="2"]', timeout=8000)
         frame.locator('[data-testid="choice-5"]').click()
         page.wait_for_selector('[data-testid="demo-try-btn"]:not([hidden])', timeout=6000)
         assert get_state(page)["stars"] == 0
@@ -173,17 +179,21 @@ def test_goal714_full_e2e_safety_valve_dual_ack_and_parent_dashboard(server_714,
         wait_eval(page, f"window.__kidsIsland.getState().stage.token > {old_token}", 8000)
         wait_eval(page, "window.__kidsIsland.getState().gameSession.playMode === 'normal'", 6000)
         assert page.locator('[data-testid="stage-taint-badge"]').is_hidden()
-        frame_clean = active_frame(page, '[data-testid="choice-5"]', timeout_ms=10000)
+        frame_clean = active_frame(page, '[data-testid="choice-2"]', timeout_ms=10000)
+        frame_clean.locator('[data-testid="choice-2"]').click()
+        frame_clean.wait_for_selector('[data-testid="count-bond"][data-round="1"]', timeout=8000)
+        frame_clean.locator('[data-testid="choice-4"]').click()
+        frame_clean.wait_for_selector('[data-testid="count-bond"][data-round="2"]', timeout=8000)
         frame_clean.locator('[data-testid="choice-5"]').click()
         page.wait_for_selector("#reward-pop.show", timeout=6000)
         wait_eval(page, "window.__kidsIsland.getState().stars === 3", 6000)
 
         # 3. 平台 #716 通用事件 supai:agent-js-injected -> 默认清 0 + 显式 keep_score=x + JS 专属 ack
         old_token2 = get_state(page)["stage"]["token"]
-        nav2 = page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'island-count' })")
+        nav2 = page.evaluate("() => window.__kidsIsland.navigateLocal({ lesson_id: 'w01-math-count', pack_id: 'age-4-5' })")
         assert nav2["status"] == 200
         wait_eval(page, f"window.__kidsIsland.getState().stage.token > {old_token2}", 8000)
-        frame_js = active_frame(page, '[data-testid="choice-5"]', timeout_ms=10000)
+        frame_js = active_frame(page, '[data-testid="choice-2"]', timeout_ms=10000)
         page.evaluate("window.dispatchEvent(new CustomEvent('supai:agent-js-injected', { detail: { source: 'test_716' } }))")
         wait_eval(page, "window.__kidsIsland.getState().gameSession.jsInjected === true", 6000)
         page.wait_for_selector('[data-testid="stage-taint-badge"].js-injected:not([hidden])', timeout=6000)
@@ -198,6 +208,10 @@ def test_goal714_full_e2e_safety_valve_dual_ack_and_parent_dashboard(server_714,
             f"/api/profiles/{pid}/game-sessions/finish",
             {"session_id": js_sid, "game_name": "森林点数", "cleared": True, "score": 100, "valid_questions": 4, "correct_count": 4, "host_duration_sec": 30},
         )
+        frame_js.locator('[data-testid="choice-2"]').click()
+        frame_js.wait_for_selector('[data-testid="count-bond"][data-round="1"]', timeout=8000)
+        frame_js.locator('[data-testid="choice-4"]').click()
+        frame_js.wait_for_selector('[data-testid="count-bond"][data-round="2"]', timeout=8000)
         frame_js.locator('[data-testid="choice-5"]').click()
         page.wait_for_timeout(600)
         assert get_state(page)["stars"] == 3

@@ -379,7 +379,7 @@ def test_goal1064_in_call_plan_a_zero_local_playback_and_agent_forwarding(server
 
         # 4. 开放式 AI 创意剧场（ai_theater）连麦进关仍保留 AI 主持开场转发
         page.evaluate("() => { window.__audit1064.speaks.length = 0; window.__sdk1064.eventLogs = []; }")
-        _open_lesson(page, "island-ai-theater")
+        _open_lesson(page, "w03-story-ai")
         wait_eval(
             page,
             "(window.__sdk1064.eventLogs || []).some((e) => (e.eo || {}).eventType === 'template_read_aloud')",

@@ -9563,7 +9563,6 @@ async function boot() {
     }
     const reqPack = new URLSearchParams(window.location.search).get("pack");
     state.pack = (reqPack && state.packs.find((p) => p.pack_id === reqPack))
-      || state.packs.find((p) => p.pack_id === "age-4-5")
       || state.packs.find((p) => p.pack_id === "island")
       || state.packs[0];
     if (!state.pack) throw new Error("还没有可玩的课程包");

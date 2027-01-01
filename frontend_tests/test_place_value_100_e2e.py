@@ -172,17 +172,15 @@ def test_place_value_100_landscape_full_playthrough_and_notify(server, browser, 
         shot(page, shots_dir, "pv100-00-catalog-land.png")
         page.click('[data-testid="close-lessons"]')
 
-        # 1) 既有 count_bond 关卡无回归：island-tpl-count-bond (4, 7, bond 6-2=4)
-        open_lesson(page, "island-tpl-count-bond", '[data-testid="stage-iframe"]')
+        # 1) 既有 count_bond 关卡无回归：w01-math-count (2, 4, 5)
+        open_lesson(page, "w01-math-count", '[data-testid="stage-iframe"]')
         fr_old = active_frame(page, '[data-testid="count-bond"][data-round="0"]')
         assert page.get_attribute('[data-testid="stage-iframe"]', "sandbox") == "allow-scripts"
-        _click(fr_old, "choice-4")
+        _click(fr_old, "choice-2")
         fr_old.wait_for_selector('[data-testid="count-bond"][data-round="1"]', timeout=9000)
-        _click(fr_old, "choice-7")
+        _click(fr_old, "choice-4")
         fr_old.wait_for_selector('[data-testid="count-bond"][data-round="2"]', timeout=9000)
-        for idx in range(4):
-            fr_old.locator('[data-testid="basket"] .item').first.click(force=True)
-        _click(fr_old, "bond-check")
+        _click(fr_old, "choice-5")
         page.wait_for_function("window.__kidsIsland.getState().rewards.celebrateCount >= 1", timeout=20000)
 
         # 2) 新 100 以内位值小棒关：pv100-num-01（满十捆绑、未捆绑拒收校验、读数）
@@ -311,7 +309,7 @@ def test_place_value_100_landscape_full_playthrough_and_notify(server, browser, 
         rows = db_rows(server["db_path"], "SELECT lesson_id, score, stars, wrong_count FROM results WHERE profile_id=? ORDER BY id", (pid,))
         done_ids = [r["lesson_id"] for r in rows]
         assert done_ids == [
-            "island-tpl-count-bond",
+            "w01-math-count",
             "pv100-num-01",
             "pv100-add100-02",
             "pv100-sub100-02",

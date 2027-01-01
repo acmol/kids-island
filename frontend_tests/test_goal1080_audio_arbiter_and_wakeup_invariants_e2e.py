@@ -212,7 +212,7 @@ def test_goal1080_dual_viewport_stage_switch_and_voice_subtitle_purity_e2e(
         goto_ready(page, server["base_url"])
 
         # 1) 进入编程迷宫
-        _nav_template(page, "island", "island-tpl-maze", "block_maze", "#program")
+        _nav_template(page, "age-4-5", "w01-coding-maze", "block_maze", "#program")
         page.wait_for_function(
             "() => (document.getElementById('subtitle-text')?.textContent || '').includes('拼一拼积木')",
             timeout=10000,

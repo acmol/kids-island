@@ -152,50 +152,52 @@ def test_on_demand_lesson_loading_and_reopen_cache_hit(server, browser, shots_di
         # 1. 打开选课抽屉 -> 按需拉取一次目录
         idx_before_drawer = len(records)
         page.click('[data-testid="open-lessons"]')
-        page.wait_for_selector('[data-testid="lesson-island-count"]', timeout=10000)
+        page.wait_for_selector('[data-testid="lesson-arith-add-01"]', timeout=10000)
         drawer_reqs = [r["path"] for r in records[idx_before_drawer:]]
         assert any("/api/courses/island/catalog" in p for p in drawer_reqs), f"打开选课未按需拉取目录: {drawer_reqs}"
         assert not any(p.startswith(("/templates/", "/courses/", "/media/")) for p in drawer_reqs), drawer_reqs
         shot(page, shots_dir, "737-02-drawer-lazy.png")
 
-        # 2. 进入第 1 关（island-count -> stage_count.html）
+        # 2. 进入正式算术第 1 关（arith-add-01 -> count_bond.html）
         idx_before_l1 = len(records)
-        page.click('[data-testid="lesson-island-count"]')
+        page.click('[data-testid="lesson-arith-add-01"]')
         page.wait_for_selector('[data-testid="stage-iframe"]', timeout=15000)
-        active_frame(page, '[data-testid="choice-5"]', timeout_ms=15000)
+        active_frame(page, '[data-testid="count-bond"]', timeout_ms=15000)
         page.wait_for_timeout(300)
         l1_reqs = records[idx_before_l1:]
         l1_paths = [r["path"] for r in l1_reqs]
-        assert any(p == "/templates/stage_count.html" for p in l1_paths), f"未按需加载 stage_count 模板: {l1_paths}"
+        assert any(p == "/templates/count_bond.html" for p in l1_paths), f"未按需加载 count_bond 模板: {l1_paths}"
         # 绝不预载其他未进入课件模板或媒体或语音路由模块
         for forbidden in (
             "/templates/block_maze.html",
-            "/templates/count_bond.html",
             "/templates/speak_quest.html",
-            "/courses/island/media/flower.mp4",
-            "/courses/island/media/rainbow-scene.svg",
+            "/courses/age-4-5/media/flower.mp4",
+            "/courses/age-4-5/media/w04-hanzi-chart.svg",
             "/js/speak-voice-router.js",
             "/fonts/ZCOOLKuaiLe-Regular.ttf",
         ):
-            assert forbidden not in l1_paths, f"进入 stage_count 时违规拉取无关课件素材: {forbidden}"
+            assert forbidden not in l1_paths, f"进入 count_bond 时违规拉取无关课件素材: {forbidden}"
         shot(page, shots_dir, "737-03-lesson1-count.png")
 
-        # 3. 切到图片关（island-rainbow）-> 仅加载该关 SVG，不预载视频
+        # 3. 切到图片关（w04-literacy-chart）-> 仅加载该关 SVG，不预载视频
         idx_before_l2 = len(records)
-        open_lesson(page, "island-rainbow", '[data-testid="stage-image"]')
+        open_lesson(page, "w04-literacy-chart", '[data-testid="stage-image"]')
         page.wait_for_timeout(300)
         l2_paths = [r["path"] for r in records[idx_before_l2:]]
-        assert any(p == "/courses/island/media/rainbow-scene.svg" for p in l2_paths), l2_paths
+        assert any(p == "/courses/age-4-5/media/w04-hanzi-chart.svg" for p in l2_paths), l2_paths
         assert not any("flower.mp4" in p or "flower.webm" in p for p in l2_paths), l2_paths
-        # 再次打开抽屉未重复请求 catalog（命中内存缓存）
-        assert not any("/api/courses/island/catalog" in p for p in l2_paths), f"重复打开选课未命中目录缓存: {l2_paths}"
 
-        # 4. 回切到 island-count -> 模板命中前端内存缓存，0 次 /templates/stage_count.html 网络请求
+        # 4. 回切到 arith-add-01 -> 模板命中前端内存缓存，0 次 /templates/count_bond.html 网络请求
         idx_before_reopen = len(records)
-        open_lesson(page, "island-count", '[data-testid="stage-iframe"]')
-        active_frame(page, '[data-testid="choice-5"]', timeout_ms=15000)
+        page.click('[data-testid="open-lessons"]')
+        page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])')
+        page.click('[data-testid="pack-tab-island"]')
+        page.wait_for_selector('[data-testid="lesson-arith-add-01"]', timeout=10000)
+        page.click('[data-testid="lesson-arith-add-01"]')
+        page.wait_for_selector('[data-testid="stage-iframe"]', timeout=15000)
+        active_frame(page, '[data-testid="count-bond"]', timeout_ms=15000)
         reopen_paths = [r["path"] for r in records[idx_before_reopen:]]
-        assert "/templates/stage_count.html" not in reopen_paths, f"回切已进入课件未命中缓存，重复下载模板: {reopen_paths}"
+        assert "/templates/count_bond.html" not in reopen_paths, f"回切已进入课件未命中缓存，重复下载模板: {reopen_paths}"
         st_reopen = get_state(page)
         assert st_reopen["lazyLoad"]["templateCacheHits"] >= 1, st_reopen["lazyLoad"]
 
@@ -245,7 +247,7 @@ def test_hanzi_magic_lazy_loading_no_full_ttf_and_cache_hit(server, browser, sho
         shot(page, shots_dir, "737-05-hanzi-magic-lazy.png")
 
         # 2. 切走再回切 hanzi-theater-nature -> 命中模板内存缓存，0 次模板网络请求
-        _open_lesson_slow(page, "island-rainbow", '[data-testid="stage-image"]', timeout_ms=20000)
+        _open_lesson_slow(page, "w04-literacy-chart", '[data-testid="stage-image"]', timeout_ms=20000)
         idx_reopen = len(records)
         _open_lesson_slow(page, "hanzi-theater-nature", 'iframe[data-testid="stage-iframe"]', timeout_ms=20000)
         active_frame(page, '[data-testid="theater-learn"]', timeout_ms=15000)

@@ -332,7 +332,7 @@ def test_mobile_portrait_zero_overflow_and_legacy_plus_853_regression(server, br
         _assert_iframe_no_overflow(fr_p, "857-mobile-reg-853")
 
         # 回归 2：既有 K–G2 造雨机零回归
-        open_lesson(page, "island-lab-rain", '[data-testid="stage-iframe"]')
+        open_lesson(page, "w01-science-rain", '[data-testid="stage-iframe"]')
         fr_leg = active_frame(page, '[data-testid="lab-act-1"]')
         fr_leg.locator('[data-testid="lab-act-1"]').click(force=True)
         fr_leg.locator('[data-testid="lab-act-2"]:not([disabled])').wait_for(state="visible", timeout=6000)

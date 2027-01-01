@@ -54,7 +54,6 @@ def test_subtraction_and_bond_detector_accuracy(client):
         ("w06-math-bond", "age-4-5"),
         ("w08-math-bond", "age-4-5"),
         ("w10-math-sub", "age-4-5"),
-        ("island-tpl-count-bond", "island"),
         ("arith-add-04", "island"),
         ("arith-sub-01", "island"),
         ("arith-sub-02", "island"),

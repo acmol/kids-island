@@ -81,7 +81,7 @@ def test_schema_valid_and_backward_compatible_with_all_existing_count_bond_lesso
                 else:
                     checked_existing += 1
 
-    assert checked_existing >= 37, f"既有 count_bond 关卡数异常: {checked_existing}"
+    assert checked_existing >= 36, f"既有 count_bond 关卡数异常: {checked_existing}"
     assert checked_new == 14, f"新增 pv100 关卡数期望 14，实际 {checked_new}"
     # 确认 arithmetic.json 保持原样 6 周 28 关零破坏
     arith_weeks = json.loads(ARITH_WEEK_FILE.read_text("utf-8"))["weeks"]

@@ -83,17 +83,18 @@ def test_goal1151_drawer_and_maze_start_from_friendly_formal_level1(browser, ser
             assert "体验课" not in t["text"], f"课程包标签仍含「体验课」: {t}"
         age_tab = next((t for t in tabs if t["id"] == "age-4-5"), None)
         island_tab = next((t for t in tabs if t["id"] == "island"), None)
-        assert age_tab is not None and age_tab["active"] is True, f"默认应激活正式启蒙包 age-4-5: {tabs}"
+        assert age_tab is not None, f"缺少正式启蒙包 age-4-5: {tabs}"
         assert island_tab is not None and "专题闯关" in island_tab["text"], f"island 包应显示专题闯关: {island_tab}"
-        shot(page, shots_dir, f"goal1151-drawer-age45-{tag}.png")
+        shot(page, shots_dir, f"goal1151-drawer-island-{tag}.png")
 
-        # 2. 切到「专题闯关」(island)，验证无「欢迎来到启蒙岛」「通用模板试玩周」及 14 节体验关
-        page.click('[data-testid="pack-tab-island"]')
-        wait_eval(
-            page,
-            "document.querySelector('[data-testid=\"pack-tab-island\"]')?.classList.contains('active') === true",
-            timeout_ms=8000,
-        )
+        # 2. 在「专题闯关」(island)中验证无「欢迎来到启蒙岛」「通用模板试玩周」及 14 节体验关
+        if not island_tab["active"]:
+            page.click('[data-testid="pack-tab-island"]')
+            wait_eval(
+                page,
+                "document.querySelector('[data-testid=\"pack-tab-island\"]')?.classList.contains('active') === true",
+                timeout_ms=8000,
+            )
         page.wait_for_selector('.week-head', timeout=10000)
         week_titles = page.evaluate(
             "() => Array.from(document.querySelectorAll('.week-head')).map((el) => (el.innerText || '').trim())"
@@ -109,11 +110,12 @@ def test_goal1151_drawer_and_maze_start_from_friendly_formal_level1(browser, ser
         )
         leaked = [lid for lid in REMOVED_TRIAL_IDS if lid in lesson_ids_in_dom]
         assert leaked == [], f"专题闯关抽屉仍残留已移除体验关卡片: {leaked}"
-        shot(page, shots_dir, f"goal1151-drawer-island-{tag}.png")
+        assert "maze-stage-1" in lesson_ids_in_dom, "专题闯关应包含正式编程第 1 阶 maze-stage-1"
 
-        # 3. 切回 age-4-5，点击正式走迷宫第 1 关 w01-coding-maze
+        # 3. 切到 age-4-5，点击正式走迷宫第 1 关 w01-coding-maze
         page.click('[data-testid="pack-tab-age-4-5"]')
         page.wait_for_selector('[data-testid="lesson-w01-coding-maze"]', timeout=10000)
+        shot(page, shots_dir, f"goal1151-drawer-age45-{tag}.png")
         page.click('[data-testid="lesson-w01-coding-maze"]')
         page.wait_for_selector('[data-testid="lessons-layer"]', state="hidden", timeout=8000)
         page.wait_for_selector('iframe[data-testid="stage-iframe"]', timeout=10000)

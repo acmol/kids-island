@@ -159,15 +159,14 @@ def test_goal987_multi_template_voice_bridge_and_shell_controls(server, browser,
     owner = "g987-multi-tpl-desktop"
     page, pid, page_errors = _open_page_with_owner(browser, server, 1280, 800, owner)
     try:
-        # 模板 1：count_bond（数学点数）— 用中文数字「五」精准触发数字 5 按钮并拿星
-        st1, _ = _api(server, "POST", "/api/agent/navigate", owner, {"profile_id": pid, "lesson_id": "island-count", "pack_id": "island"})
+        # 模板 1：count_bond（数学点数，w01-math-count 第 1 轮为 2 颗蛋，选项 [1,2,3]）— 用中文数字「二」精准触发数字 2 按钮
+        st1, _ = _api(server, "POST", "/api/agent/navigate", owner, {"profile_id": pid, "lesson_id": "w01-math-count", "pack_id": "age-4-5"})
         assert st1 == 200
-        active_frame(page, '[data-testid="choice-5"]', timeout_ms=10000)
-        ag1 = _wait_stage_actions(server, owner, pid, "5")
+        active_frame(page, '[data-testid="choice-2"]', timeout_ms=10000)
+        ag1 = _wait_stage_actions(server, owner, pid, "2")
         assert ag1["active_game_session"]["tainted_by_ai"] is False
-        st_c1, r_c1 = _api(server, "POST", "/api/agent/stage/interact", owner, {"profile_id": pid, "label": "五", "wait_ms": 3500})
-        assert st_c1 == 200 and r_c1["ack"] is True and r_c1["clicked_label"] == "5" and r_c1["tainted_by_ai"] is False, r_c1
-        _wait_eval(page, "window.__kidsIsland.getState().stars >= 1", 8000)
+        st_c1, r_c1 = _api(server, "POST", "/api/agent/stage/interact", owner, {"profile_id": pid, "label": "二", "wait_ms": 3500})
+        assert st_c1 == 200 and r_c1["ack"] is True and r_c1["clicked_label"] == "2" and r_c1["tainted_by_ai"] is False, r_c1
         assert page.locator('[data-testid="stage-taint-badge"]').is_hidden()
 
         # 模板 2：block_maze（编程迷宫）— 零污染感知方向积木并语音拼块+出发

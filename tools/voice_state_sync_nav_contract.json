@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "goal": 1143,
+  "phase": "voice_state_sync_nav_v11",
+  "covered_faults": [
+    "#1010",
+    "#1043",
+    "#1060",
+    "#1069",
+    "#1083",
+    "#1094",
+    "#1122",
+    "#1134",
+    "#1142",
+    "#1144",
+    "#1146"
+  ],
+  "state_sync_contract": {
+    "bridge_sync_must_queue_inflight": true,
+    "bridge_sync_must_not_silently_drop_force": true,
+    "voice_toggle_must_sync_dual_channels": true,
+    "sdk_navigate_must_align_voice_state": true,
+    "backend_must_guard_stale_voice_overwrite": true,
+    "open_layer_merge_must_not_sticky_or": true,
+    "voice_off_409_must_include_correction_hint": true,
+    "parent_private_nav_must_be_explicit": true
+  },
+  "stage_retention_contract": {
+    "apply_command_stage_show_must_close_conflict_layers": true,
+    "conflict_layers_to_close_on_lesson_show": [
+      "lessons-layer",
+      "talk-layer",
+      "dress-layer",
+      "chest-layer"
+    ],
+    "open_lesson_drawer_must_guard_async_stale_reopen": true
+  },
+  "transcript_anti_misfire_contract": {
+    "forbid_raw_number_auto_place_and_submit": true,
+    "forbid_duplicate_transcript_listener_leak": true,
+    "forbid_hardcoded_is_final_true_on_partial": true,
+    "forbid_formula_recitation_auto_submit_templates": [
+      "count_bond",
+      "flash_card",
+      "pattern_strip"
+    ],
+    "formula_rejection_sample_phrases": [
+      "3+几=5",
+      "3 加几等于 5",
+      "已经有了 3 颗，再加几颗变成 5 颗？",
+      "三加几等于五",
+      "四",
+      "六"
+    ],
+    "controlled_voice_templates": [
+      "speak_quest",
+      "pinyin_magic",
+      "english_phonics_lab",
+      "ai_theater",
+      "ai_detective",
+      "ai_magic_studio",
+      "ai_roleplay_world",
+      "ai_brain_teaser",
+      "ai_tutor_bot"
+    ]
+  },
+  "audio_focus_and_rate_contract": {
+    "single_active_speaker_max": 1,
+    "assistant_transcript_must_sync_ai_speaking_guard": true,
+    "min_zh_speech_rate": 0.92,
+    "min_en_speech_rate": 0.86,
+    "forbid_tts_slowdown_below": 0.95,
+    "forbid_playback_rate_slowdown_below": 0.95
+  },
+  "security_invariants": {
+    "forbid_weakening_voice_off_409_guard": true,
+    "forbid_parent_private_leak": true,
+    "forbid_parent_lock_bypass_on_remote_nav": true,
+    "forbid_test_simishu_usage": true
+  }
+}

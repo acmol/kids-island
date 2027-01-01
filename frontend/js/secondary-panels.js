@@ -137,6 +137,8 @@ export function createSecondaryPanels({
     if (typeof refreshCompanionQuestView === "function") refreshCompanionQuestView();
     connectSSE();
     startPlaytime();
+    if (state.bridge) state.bridge.syncNow("profile_switch", { force: true }).catch(() => {});
+    scheduleStateReport(true, { force: true });
 
     // 后台并发预热进度与课程列表，严格带请求序号防过期响应覆写，不再串行阻塞切档与看板落定
     const progressJob = typeof loadProgress === "function"

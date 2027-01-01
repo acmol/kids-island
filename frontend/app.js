@@ -628,7 +628,7 @@ function buildFrontendStatePayload() {
   return {
     client_id: state.clientId,
     visibility: document.visibilityState || "visible",
-    call_active: !!vc.active,
+    call_active: isVoiceCallSuppressing() || !!vc.active,
     call_enabled: !!vc.enabled,
     voice_explicit_off: isVoiceCallExplicitlyOff(),
     viewport: { width: window.innerWidth, height: window.innerHeight },
@@ -691,6 +691,7 @@ function flushStateReport({ force = false } = {}) {
   state.lastStateReportAt = now;
   state.stateReportCount += 1;
   state.stateReportInFlight = true;
+  if (state.bridge && state.bridge.nextSeq) payload.client_seq = state.bridge.nextSeq();
   state.api.post(`/api/profiles/${state.profile.id}/frontend/state`, payload).catch(() => {}).finally(() => {
     state.stateReportInFlight = false;
     if (state.stateReportPending && !state.authExpired && state.profile && state.ready) {
@@ -1371,9 +1372,11 @@ function syncVoiceCallAudioSuppression(reason = "voice_state") {
   if (((prev && !active) || (!prevOff && expOff)) && state.bridge && state.ready) {
     state.bridge.pushAction("voice_call_off", { target: "关闭通话" });
     state.bridge.syncNow("voice_call_off", { force: true }).catch(() => {});
+    scheduleStateReport(true, { force: true });
   } else if (((!prev && active) || (prevOff && !expOff)) && state.ready) {
     recordUserAction("voice_call_on", { target: "开启通话" }, { immediate: true });
     if (state.bridge) state.bridge.syncNow("voice_call_on", { force: true }).catch(() => {});
+    scheduleStateReport(true, { force: true });
   }
   return active;
 }
@@ -1695,7 +1698,7 @@ function setupStageAndSubtitles() {
       const speakLocal = (keepSubtitle) => {
         if (!state.subtitle) return;
         console.info("[kids-island][audio-route] companion_tap_local_direct", { seq, inCall });
-        state.subtitle.speakUserDemo({ text: greet, mood: "happy" }, { userInitiated: true, keepSubtitle });
+        state.subtitle.speakUserDemo({ text: greet, mood: "happy" }, { userInitiated: true, deferWhenAiSpeaking: inCall, keepSubtitle });
       };
       if (inCall) speakLocal(true);
       if (state.ready && (!state.voice || !state.voice.getState().offline)) {
@@ -1744,6 +1747,9 @@ function setupStageAndSubtitles() {
     onMixDuckChange: (duckPatch) => {
       if (state.sfx) state.sfx.setMixDuck(duckPatch);
     },
+    isExternalAudioBusy: () => (state.supaiSdk && isVoiceCallSuppressing() && state.supaiSdk.probeLiveSpeakerState
+      ? state.supaiSdk.probeLiveSpeakerState()
+      : null),
   });
   let _rewardsInst = null;
   let _rewardsPromise = null;
@@ -1946,7 +1952,11 @@ function setupStageAndSubtitles() {
     },
     onLocalSpeechInterrupt: (info) => {
       const reason = String((info && info.reason) || "sdk_local_speech_interrupt");
-      if (state.subtitle) {
+      const isAi = reason === "ai_speaking" || !!(info && info.activeSource === "ai");
+      if (isAi) {
+        if (state.supaiSdk && state.supaiSdk.noteAiInterrupt) state.supaiSdk.noteAiInterrupt();
+        if (state.subtitle) state.subtitle.setAssistantSpeaking(true, reason);
+      } else if (state.subtitle) {
         state.subtitle.interruptLocalSpeech(reason, { pulseUserMs: 1200 });
       }
     },
@@ -1959,6 +1969,7 @@ function setupStageAndSubtitles() {
         if (!isVoiceCallSuppressing()) return;
         syncVoiceCallAudioSuppression("sdk_assistant_transcript");
         const clean = stripSayPrefix(tr.text);
+        if (state.supaiSdk && state.supaiSdk.noteAssistantTranscript) state.supaiSdk.noteAssistantTranscript();
         if (state.subtitle) {
           state.subtitle.interruptLocalSpeech("sdk_assistant_transcript");
           if (clean && state.subtitle.setAgentSay(clean, { mood: "happy", epoch: Number.isFinite(tr.epoch) ? tr.epoch : null })) {
@@ -2251,6 +2262,9 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
       if (state.profile && state.profile.eyecare_enabled === false) return;
       if (!deferEyecareInLesson("sleepy")) scheduleStateReport(true);
       return;
+    }
+    if (state.openLayer && state.openLayer !== "parent-layer" && state.openLayer !== "parent-lock-layer") {
+      closeLayer(state.openLayer);
     }
     state.postClearChoices = null;
     if (dom.questNextBanner) { dom.questNextBanner.hidden = true; dom.questNextBanner.replaceChildren(); }
@@ -2750,6 +2764,7 @@ function handleLocalSpeechLifecycle(phase, localSpeech, meta = {}) {
     const protectTerms = extractShadowProtectTerms((localSpeech && (localSpeech.text || localSpeech.currentText)) || "");
     if (state.supaiSdk && isVoiceCallSuppressing()) {
       state.supaiSdk.reportLocalSpeechStart(localSpeech, protectTerms);
+      if (state.supaiSdk.setLocalSpeechMonitor) state.supaiSdk.setLocalSpeechMonitor(true);
     }
     scheduleStateReport(true);
     scheduleSilentSync("local_speech_start");
@@ -2793,6 +2808,7 @@ function handleLocalSpeechLifecycle(phase, localSpeech, meta = {}) {
     }
     const endProtectTerms = extractShadowProtectTerms((localSpeech && localSpeech.lastSpokenText) || "");
     if (state.supaiSdk && isVoiceCallSuppressing()) {
+      if (state.supaiSdk.setLocalSpeechMonitor) state.supaiSdk.setLocalSpeechMonitor(false);
       state.supaiSdk.reportLocalSpeechEnd(localSpeech, endProtectTerms);
     }
     scheduleStateReport(true);
@@ -2830,18 +2846,26 @@ function handleUserDemoSpeak(data) {
     return;
   }
   if (!blindActive) state.lastReadPrompt = text.slice(0, 80);
+  if (inCall && state.supaiSdk && state.supaiSdk.probeLiveSpeakerState && state.subtitle.arbiter) {
+    const liveSpk = state.supaiSdk.probeLiveSpeakerState({ includeTranscriptHold: !userInitiated && !localDirect });
+    if (liveSpk && liveSpk.aiSpeaking && !state.subtitle.arbiter.aiSpeaking) {
+      state.subtitle.setAssistantSpeaking(true, liveSpk.reason || "live_probe_ai");
+    }
+  }
+  let deferWhenAi = false;
   if (inCall && (userInitiated || localDirect) && state.subtitle.arbiter && state.subtitle.arbiter.aiSpeaking) {
     const yr = state.supaiSdk && state.supaiSdk.requestAiYieldForLocalSpeech
       ? state.supaiSdk.requestAiYieldForLocalSpeech(userInitiated ? "user_explicit_click" : "local_direct_priority")
       : null;
     if (yr && yr.called) state.subtitle.setAssistantSpeaking(false, "local_priority_yield");
+    else deferWhenAi = true;
   }
-  if (inCall) console.info("[kids-island][audio-route] local_direct_in_call", { reason: userInitiated ? "user" : (localDirect ? "direct" : "layer1_auto"), template: curTpl, lessonId: (state.currentLesson && state.currentLesson.id) || "" });
+  if (inCall) console.info("[kids-island][audio-route] local_direct_in_call", { reason: userInitiated ? "user" : (localDirect ? "direct" : "layer1_auto"), template: curTpl, lessonId: (state.currentLesson && state.currentLesson.id) || "", deferWhenAi });
   if (isAuto && !userInitiated && !essentialPrompt && !localDirect && state.voiceRouter && state.voiceRouter.active) return;
   const keepSubtitle = inCall || blindActive || !userInitiated;
   state.subtitle.speakUserDemo(
     { text, mood: "happy", lang, audio_url: audioUrl || null },
-    { lang, userInitiated, essentialPrompt: essentialPrompt || localDirect || (inCall && isAuto), keepSubtitle, redactSpeech: blindActive }
+    { lang, userInitiated, essentialPrompt: essentialPrompt || localDirect || (inCall && isAuto), deferWhenAiSpeaking: deferWhenAi || (inCall && essentialPrompt), keepSubtitle, redactSpeech: blindActive }
   );
   if (inCall) { scheduleStateReport(); scheduleSilentSync("read_aloud"); }
 }

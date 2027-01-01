@@ -171,6 +171,7 @@ class BridgeSyncBody(BaseModel):
     visibility: Literal["visible", "hidden"] = "visible"
     voice_active: bool | None = None
     voice_explicit_off: bool | None = None
+    client_seq: int | None = Field(default=None, ge=0)
     reason: str = Field(default="periodic", max_length=32)
     snapshot: dict[str, Any] = Field(default_factory=dict)
     recent_actions: list[dict[str, Any]] | None = None
@@ -232,6 +233,7 @@ class FrontendStateReport(BaseModel):
     call_active: bool = False
     call_enabled: bool = True
     voice_explicit_off: bool | None = None
+    client_seq: int | None = Field(default=None, ge=0)
     viewport: dict[str, Any] = Field(default_factory=dict)
     stage: dict[str, Any] = Field(default_factory=dict)
     lesson: dict[str, Any] | None = None
@@ -585,13 +587,91 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             raise HTTPException(404, "档案不存在")
         return row
 
+    owner_active_profile_lock = threading.Lock()
+    owner_active_profile: dict[str, tuple[int, float]] = {}
+    profile_open_layer: dict[int, str | None] = {}
+
+    def _owner_profile_ids(conn: sqlite3.Connection, owner: str) -> list[int]:
+        return [int(r["id"]) for r in conn.execute("SELECT id FROM profiles WHERE owner_id=? ORDER BY id", (owner,)).fetchall()]
+
+    def _mark_client_profile_active(
+        conn: sqlite3.Connection,
+        owner: str,
+        pid: int,
+        client_id: str | None,
+        *,
+        now_ts: float,
+        migrate_state_if_missing: bool = False,
+    ) -> None:
+        with owner_active_profile_lock:
+            owner_active_profile[owner] = (pid, now_ts)
+        if not client_id:
+            return
+        pids = _owner_profile_ids(conn, owner)
+        if len(pids) <= 1:
+            return
+        sb_detached = app.state.state_bridge.detach_client_from_profiles(
+            pids,
+            client_id,
+            keep_pid=pid,
+            migrate_state_if_missing=migrate_state_if_missing,
+            now=now_ts,
+        )
+        hub_detached = app.state.bridge.detach_client_from_profiles(
+            pids,
+            client_id,
+            keep_pid=pid,
+        )
+        if sb_detached or hub_detached:
+            log.info(
+                "client.profile_migrated owner=%s client_id=%s keep_pid=%s sb=%s hub=%s",
+                owner,
+                client_id,
+                pid,
+                sb_detached,
+                hub_detached,
+            )
+
+    def _record_profile_open_layer(pid: int, open_layer: Any) -> None:
+        val = str(open_layer) if open_layer else None
+        with owner_active_profile_lock:
+            profile_open_layer[pid] = val
+
+    def _resolve_latest_open_layer(pid: int, *, now_ts: float) -> str | None:
+        with owner_active_profile_lock:
+            if pid in profile_open_layer:
+                return profile_open_layer[pid]
+        bridge_st = app.state.state_bridge.status(pid, now=now_ts)
+        hub_state = app.state.bridge.get_state(pid)
+        sb_snap = bridge_st.get("snapshot") if isinstance(bridge_st.get("snapshot"), dict) else {}
+        hub_snap = hub_state.get("state") if isinstance(hub_state.get("state"), dict) else {}
+        return sb_snap.get("open_layer") or hub_snap.get("open_layer")
+
     def resolve_agent_profile(conn: sqlite3.Connection, owner: str, pid: int | None) -> sqlite3.Row:
         if pid is not None:
             return own_profile(conn, owner, pid)
-        row = conn.execute("SELECT * FROM profiles WHERE owner_id=? ORDER BY id LIMIT 1", (owner,)).fetchone()
-        if row is None:
+        rows = conn.execute("SELECT * FROM profiles WHERE owner_id=? ORDER BY id", (owner,)).fetchall()
+        if not rows:
             raise HTTPException(404, "当前访客尚未创建孩子档案")
-        return row
+        if len(rows) == 1:
+            return rows[0]
+        by_id = {int(r["id"]): r for r in rows}
+        pids = list(by_id.keys())
+        now_ts = app.state.clock().timestamp()
+        sb_pid, sb_cid = app.state.state_bridge.pick_most_active_profile(pids, now=now_ts)
+        if sb_pid in by_id:
+            log.info("agent.profile.resolved owner=%s resolved_pid=%s source=state_bridge client_id=%s", owner, sb_pid, sb_cid)
+            return by_id[sb_pid]
+        hub_pid, hub_cid = app.state.bridge.pick_most_active_profile(pids)
+        if hub_pid in by_id:
+            log.info("agent.profile.resolved owner=%s resolved_pid=%s source=frontend_hub client_id=%s", owner, hub_pid, hub_cid)
+            return by_id[hub_pid]
+        with owner_active_profile_lock:
+            last_rec = owner_active_profile.get(owner)
+        if last_rec and last_rec[0] in by_id:
+            log.info("agent.profile.resolved owner=%s resolved_pid=%s source=last_active", owner, last_rec[0])
+            return by_id[last_rec[0]]
+        return rows[0]
 
     def tonglu_meta(request: Request | None, owner: str) -> dict[str, str]:
         if request is None:
@@ -664,6 +744,29 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     "error": "target_voice_call_off",
                     "message": "当前玩家已关闭语音通话，严禁远端自动切换关卡",
                     "target_client_id": target_cid,
+                },
+            )
+
+    def _guard_agent_stage_switch_parent_private(pid: int, target_cid: str | None, *, now_ts: float, action: str) -> None:
+        """目标 #1142 透明反馈门禁：当前活跃端处于家长私密区（家长锁或家长看板）时，保护家长隐私与未保存操作，
+        返回清晰结构化 409 target_parent_private_open，杜绝无声阻断或误报为语音关闭。"""
+        open_layer = _resolve_latest_open_layer(pid, now_ts=now_ts)
+        if str(open_layer or "") in ("parent_private", "parent-lock-layer", "parent-layer"):
+            log.warning(
+                "agent.stage_switch.blocked_parent_private profile=%s action=%s target_client_id=%s open_layer=%s",
+                pid,
+                action,
+                target_cid,
+                open_layer,
+            )
+            raise HTTPException(
+                409,
+                detail={
+                    "error": "target_parent_private_open",
+                    "message": "当前页面停留在家长区（家长锁或家长看板），为保护家长隐私与操作暂不自动切课；请先关闭家长区后再试",
+                    "open_layer": "parent_private",
+                    "target_client_id": target_cid,
+                    "user_prompt_hint": "请先点右上角关掉家长区回到主界面，波波马上帮你切到这节课哦",
                 },
             )
 
@@ -858,6 +961,13 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         except Exception as exc:
             log.warning("delete profile memory file failed owner=%s pid=%s err=%s", owner, pid, exc)
         # 顺手清理内存态中该档案的舞台/桥接残留，防止内存泄露
+        app.state.state_bridge.drop(pid)
+        app.state.bridge.drop(pid)
+        with owner_active_profile_lock:
+            cur_act = owner_active_profile.get(owner)
+            if cur_act and cur_act[0] == pid:
+                owner_active_profile.pop(owner, None)
+            profile_open_layer.pop(pid, None)
         for attr in ("_events", "_state", "_subs", "_queues", "_clients", "_states", "_actions", "_screenshots"):
             for obj in (app.state.hub, app.state.bridge, app.state.state_bridge):
                 store = getattr(obj, attr, None)
@@ -2175,6 +2285,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             elif _nav_source == "user_nav" and req_secret:
                 app.state.state_bridge.bind_client_secret(body.profile_id, nav_cid, req_secret, now=now_ts)
                 verified_local = True
+        if _nav_source == "user_nav":
+            _mark_client_profile_active(conn, owner, body.profile_id, nav_cid, now_ts=now_ts)
         if nav_cid and (body.voice_active is not None or body.voice_explicit_off is not None):
             app.state.state_bridge.record_client_voice(
                 body.profile_id,
@@ -2450,17 +2562,30 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         row = own_profile(conn, owner, pid)
         now_ts = app.state.clock().timestamp()
         try:
+            _mark_client_profile_active(conn, owner, pid, body.client_id, now_ts=now_ts)
             res = app.state.state_bridge.sync_state(
                 pid,
                 client_id=body.client_id,
                 visibility=body.visibility,
                 voice_active=body.voice_active,
                 voice_explicit_off=body.voice_explicit_off,
+                client_seq=body.client_seq,
                 reason=body.reason,
                 snapshot=_strip_spoofed_trust(body.snapshot),
                 recent_actions=body.recent_actions,
                 now=now_ts,
             )
+            if isinstance(body.snapshot, dict) and "open_layer" in body.snapshot and res.get("is_active"):
+                _record_profile_open_layer(pid, body.snapshot.get("open_layer"))
+            if res.get("stale_voice_ignored"):
+                log.warning(
+                    "bridge.sync.stale_voice_ignored owner=%s profile=%s client_id=%s client_seq=%s reason=%s",
+                    owner,
+                    pid,
+                    body.client_id,
+                    body.client_seq,
+                    body.reason,
+                )
             app.state.state_bridge.bind_client_secret(
                 pid, body.client_id, _read_client_secret(request, body.client_secret), now=now_ts
             )
@@ -2644,7 +2769,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         hub_snap = hub_state.get("state") if isinstance(hub_state.get("state"), dict) else {}
         sb_snap = _strip_spoofed_trust(bridge_st["snapshot"])
         sb_snap_dict = sb_snap if isinstance(sb_snap, dict) else {}
-        open_layer = sb_snap_dict.get("open_layer") or hub_snap.get("open_layer")
+        open_layer = _resolve_latest_open_layer(pid, now_ts=now_ts)
         is_parent_private = str(open_layer or "") in ("parent_private", "parent-lock-layer", "parent-layer")
         if is_parent_private:
             interactive_actions: list[dict[str, Any]] = []
@@ -3175,6 +3300,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 target_cid = hub_cid
                 cid_source = "frontend_hub"
         _guard_agent_stage_switch_voice_on(pid, target_cid, now_ts=now_ts, action="agent_navigate")
+        _guard_agent_stage_switch_parent_private(pid, target_cid, now_ts=now_ts, action="agent_navigate")
 
         def _attach_delivery_meta(resp_obj: dict[str, Any]) -> dict[str, Any]:
             warns = list(resp_obj.get("warnings") or [])
@@ -4264,7 +4390,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         own_profile(conn, owner, pid)
         cid = _validate_optional_client_id(client_id)
         if cid:
-            app.state.state_bridge.touch_client(pid, cid, now=app.state.clock().timestamp())
+            now_ts = app.state.clock().timestamp()
+            _mark_client_profile_active(conn, owner, pid, cid, now_ts=now_ts, migrate_state_if_missing=True)
+            app.state.state_bridge.touch_client(pid, cid, now=now_ts)
         return {"events": app.state.hub.since(pid, after, client_id=cid)}
 
     # ---- Agent 前端状态感知、按需截图、沙箱 JS 注入与常开通话配置 ----
@@ -4535,13 +4663,18 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         own_profile(conn, owner, pid)
         try:
             cleaned = _strip_spoofed_trust(body.model_dump(exclude_none=True))
+            cleaned["open_layer"] = body.open_layer
+            now_ts = app.state.clock().timestamp()
+            _mark_client_profile_active(conn, owner, pid, body.client_id, now_ts=now_ts)
+            _record_profile_open_layer(pid, body.open_layer)
             if body.voice_explicit_off is not None:
                 app.state.state_bridge.record_client_voice(
                     pid,
                     body.client_id,
                     bool(body.call_active),
-                    now=app.state.clock().timestamp(),
+                    now=now_ts,
                     voice_explicit_off=bool(body.voice_explicit_off),
+                    client_seq=body.client_seq,
                 )
             return app.state.bridge.report_state(pid, body.client_id, cleaned)
         except ValueError as e:
@@ -4714,6 +4847,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         conn = connect(settings.db_path)
         try:
             own_profile(conn, owner, pid)
+            if cid:
+                _mark_client_profile_active(conn, owner, pid, cid, now_ts=app.state.clock().timestamp(), migrate_state_if_missing=True)
         finally:
             conn.close()
         if last_event_id and last_event_id.isdigit():

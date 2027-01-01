@@ -13,10 +13,9 @@ export function buildVoiceCallHelloFrame({ ticket, clientId = "", profileId = nu
 }
 
 export function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true } = {}) {
-  const mk = (enabled, status, reason, errorCode = "", micError = false) => ({ enabled, status, reason, errorCode, micError });
   const s = sdkState && typeof sdkState === "object" ? sdkState : {};
   const explicitOff = !!(s.explicitOff || s.voiceExplicitOff);
-  if (!requestedEnabled || explicitOff) return mk(false, "disabled", "已关闭通话");
+  if (!requestedEnabled || explicitOff) return { enabled: false, status: "disabled", reason: "已关闭通话", errorCode: "", micError: false };
   const rawState = String(s.voiceState || s.state || "off").toLowerCase();
   const okFlag = typeof s.ok === "boolean" ? s.ok : null;
   const micError = !!(s.micError || s.voiceMicError);
@@ -25,22 +24,21 @@ export function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true 
   const active = !!(s.voiceActive || s.active);
   if (okFlag === false || rawState === "error" || micError) {
     const isDenied = errorCode === "denied" || errorCode === "policy-blocked" || (micError && errorCode !== "no-device");
-    return mk(false, isDenied ? "denied" : "error", detail || (isDenied ? "麦克风权限被拒绝，请在浏览器允许麦克风后重试" : "语音连接失败，请稍后点击重试"), errorCode || (isDenied ? "denied" : "connect-failed"), micError);
+    return { enabled: false, status: isDenied ? "denied" : "error", reason: detail || (isDenied ? "麦克风权限被拒绝，请在浏览器允许麦克风后重试" : "语音连接失败，请稍后点击重试"), errorCode: errorCode || (isDenied ? "denied" : "connect-failed"), micError };
   }
   if (SDK_CONNECTED_STATES.has(rawState) || (active && rawState !== "off" && rawState !== "connecting")) {
-    if (s.audioSuspended || s.voiceAudioSuspended) return mk(true, "audio_suspended", detail || "声音被浏览器暂停，点顶部按钮即可恢复", "audio-suspended");
-    if (s.uplinkStalled || s.voiceUplinkStalled) return mk(true, "no_audio", detail || "未收到麦克风声音，点顶部橘色按钮重连", "uplink-zero");
-    return mk(true, "connected", "波波在线，随时可以说话");
+    if (s.audioSuspended || s.voiceAudioSuspended) return { enabled: true, status: "audio_suspended", reason: detail || "声音被浏览器暂停，点顶部按钮即可恢复", errorCode: "audio-suspended", micError: false };
+    if (s.uplinkStalled || s.voiceUplinkStalled) return { enabled: true, status: "no_audio", reason: detail || "未收到麦克风声音，点顶部橘色按钮重连", errorCode: "uplink-zero", micError: false };
+    return { enabled: true, status: "connected", reason: "波波在线，随时可以说话", errorCode: "", micError: false };
   }
   if (rawState === "connecting") {
-    return (s.slowConnect || s.voiceSlowConnect)
-      ? mk(true, "slow_connect", detail || "语音连接较慢，请稍候或点顶部按钮重试", "ws-connect-slow")
-      : mk(true, "connecting", detail || "正在叫醒小助手…");
+    if (s.slowConnect || s.voiceSlowConnect) return { enabled: true, status: "slow_connect", reason: detail || "语音连接较慢，请稍候或点顶部按钮重试", errorCode: "ws-connect-slow", micError: false };
+    return { enabled: true, status: "connecting", reason: detail || "正在叫醒小助手…", errorCode: "", micError: false };
   }
-  if (rawState === "awaiting_gesture" || rawState === "needs_gesture" || s.voiceAwaitingGesture || s.awaitingGesture) return mk(true, "awaiting_gesture", detail || "轻触页面任意处即可自动开启语音通话");
-  if (s.taskWaking && !explicitOff) return mk(false, "waking", detail || "站点正在启动中，正在叫醒波波…");
-  if (s.pendingVoiceStart && !explicitOff) return mk(true, "connecting", detail || "正在叫醒小助手…");
-  return mk(false, "standby", detail || "点一下就能叫醒小助手");
+  if (rawState === "awaiting_gesture" || rawState === "needs_gesture" || s.voiceAwaitingGesture || s.awaitingGesture) return { enabled: true, status: "awaiting_gesture", reason: detail || "轻触页面任意处即可自动开启语音通话", errorCode: "", micError: false };
+  if (s.taskWaking && !explicitOff) return { enabled: false, status: "waking", reason: detail || "站点正在启动中，正在叫醒波波…", errorCode: "", micError: false };
+  if (s.pendingVoiceStart && !explicitOff) return { enabled: true, status: "connecting", reason: detail || "正在叫醒小助手…", errorCode: "", micError: false };
+  return { enabled: false, status: "standby", reason: detail || "点一下就能叫醒小助手", errorCode: "", micError: false };
 }
 
 export function checkMicPolicy() {

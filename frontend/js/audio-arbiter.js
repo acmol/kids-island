@@ -13,7 +13,7 @@ export function sanitizeLocalSpeechText(raw, maxLen = 120) {
 }
 
 export class AudioArbiter {
-  constructor(opts = {}) {
+  constructor({ defaultWatchdogMs = 24000, ...opts } = {}) {
     const f = () => {};
     Object.assign(this, {
       onStopLocalPlayback: opts.onStopLocalPlayback || f,
@@ -23,7 +23,7 @@ export class AudioArbiter {
       onStateChange: opts.onStateChange || f,
       isExternalBusy: typeof opts.isExternalBusy === "function" ? opts.isExternalBusy : null,
       nowFn: typeof opts.nowFn === "function" ? opts.nowFn : () => Date.now(),
-      defaultWatchdogMs: Math.max(120, Number(opts.defaultWatchdogMs) || 24000),
+      defaultWatchdogMs: Math.max(120, Number(defaultWatchdogMs) || 24000),
       minWatchdogMs: Math.max(80, Number(opts.minWatchdogMs) || 2200),
       deferredTtlMs: Math.max(500, Number(opts.deferredTtlMs) || 8000),
       deferredDelayMs: Math.max(0, Number(opts.deferredDelayMs) || 240),

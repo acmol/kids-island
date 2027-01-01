@@ -43,13 +43,18 @@
     "rounds": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 10,
+      "maxItems": 48,
       "items": {
         "type": "object",
         "required": ["type", "prompt", "answer"],
         "properties": {
           "type": { "type": "string", "enum": ["blind_listen", "word_match", "read_aloud", "confusable", "polyphone", "word_fill", "context_choice"] },
           "badge": { "type": "string", "maxLength": 24 },
+          "stage_no": { "type": "integer", "minimum": 1, "maximum": 10 },
+          "stage_total": { "type": "integer", "minimum": 1, "maximum": 10 },
+          "stage_name": { "type": "string", "maxLength": 24 },
+          "stage_index": { "type": "integer", "minimum": 1, "maximum": 20 },
+          "stage_count": { "type": "integer", "minimum": 1, "maximum": 20 },
           "target_char": { "type": "string", "maxLength": 4 },
           "target_pinyin": { "type": "string", "maxLength": 24 },
           "say": { "type": "string", "maxLength": 120 },

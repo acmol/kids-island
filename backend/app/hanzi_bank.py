@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import random
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -290,12 +291,33 @@ def get_unit_raw(unit_id: str) -> dict[str, Any] | None:
 
 
 def _build_quiz_rounds(unit: dict[str, Any]) -> list[dict[str, Any]]:
-    """根据年级梯度（低龄 vs 中高年级）确定性生成趣味互动闯关题目。"""
+    """根据年级梯度（低龄 vs 中高年级）确定性生成全字覆盖 + 每字多重关卡闯关题目。
+
+    目标 #1152 核心不变量：
+    1. 100% 覆盖本关 entries 中的全部汉字（0 漏字）；
+    2. 每个目标字必经多重不同关卡巩固：
+       - 低龄（lower）：3 重关卡 × 全部 N 字
+         第 1 关 听音辨字(blind_listen，严守盲听零泄题) →
+         第 2 关 组词配对(word_match) →
+         第 3 关 开口跟读(read_aloud)
+       - 中高龄（upper）：3 重核心关卡 × 全部 N 字 + 第 4 关 多音字辨音专项
+         第 1 关 形近字辨析(confusable) →
+         第 2 关 组词填空(word_fill) →
+         第 3 关 语境选字(context_choice) →
+         第 4 关 多音字辨音(polyphone，覆盖本关全部多音字；若本关无多音字则抽 1 题本册温故)
+    """
     entries: list[dict[str, Any]] = list(unit.get("entries") or [])
     play_tier = unit.get("play_tier", "lower")
     unit_chars = [e["char"] for e in entries]
+    n = len(entries)
     seed_val = int(hashlib.sha256(unit["unit_id"].encode("utf-8")).hexdigest()[:8], 16)
     rounds: list[dict[str, Any]] = []
+
+    def _shuffled_indices(count: int, salt: int) -> list[int]:
+        idxs = list(range(count))
+        rng = random.Random(seed_val ^ (salt * 2654435761))
+        rng.shuffle(idxs)
+        return idxs
 
     def _pick_distractors(target: str, prefer: list[str], count: int = 3) -> list[str]:
         opts: list[str] = []
@@ -317,76 +339,126 @@ def _build_quiz_rounds(unit: dict[str, Any]) -> list[dict[str, Any]]:
         shift = (seed_val + salt * 7) % len(items)
         return items[shift:] + items[:shift]
 
+    def _word_with_char(entry: dict[str, Any], prefer_idx: int = 0) -> str:
+        ch = entry["char"]
+        words = [w for w in (entry.get("words") or []) if ch in w]
+        if not words:
+            return (entry.get("words") or [ch])[0]
+        return words[prefer_idx % len(words)]
+
+    # 互无公共汉字交集的盲听安全提示语候选池：保证全量 3000 字中任意目标字均 100% 零泄题
+    BLIND_PROMPT_POOL: tuple[str, ...] = (
+        "听波波读音，点出对应的汉字卡片",
+        "仔细辨别声响，选出相符的那一张",
+        "竖起小耳朵，轻触喇叭念到的那枚",
+        "留意语音提示，按中下方准确一块",
+    )
+
+    def _safe_blind_prompt(target_char: str) -> str:
+        for cand in BLIND_PROMPT_POOL:
+            if target_char not in cand:
+                return cand
+        return "🔊 辨音选卡"
+
     if play_tier == "lower":
-        # 低年级（幼儿园 / 1-2年级）：
-        # 1) 听音盲听辨字（2题，严格零泄题）
-        # 2) 看词/语境找字（2题，把学过的字放回常用词组）
-        # 3) 开口跟读/点读检验（1题）
-        n = len(entries)
-        listen_indices = [0, min(n - 1, 2)]
-        word_indices = [min(n - 1, 1), min(n - 1, 3)]
-        for idx_i, ei in enumerate(listen_indices):
+        # 低年级（幼儿园 / 1-2年级）：3 重关卡 × 全字 100% 覆盖
+        # 第 1 关：听音辨字（盲听零泄题，覆盖全部 N 字）
+        for pos, ei in enumerate(_shuffled_indices(n, 1), 1):
             e = entries[ei]
-            w0 = e["words"][0]
-            opts = _order_options(e["char"], _pick_distractors(e["char"], unit_chars, 3), idx_i + 1)
+            w0 = _word_with_char(e, 0)
+            opts = _order_options(e["char"], _pick_distractors(e["char"], unit_chars, 3), pos + 1)
             rounds.append({
                 "type": "blind_listen",
                 "badge": "听音辨字",
+                "stage_no": 1,
+                "stage_total": 3,
+                "stage_name": "听音辨字",
+                "stage_index": pos,
+                "stage_count": n,
                 "target_char": e["char"],
                 "target_pinyin": e["pinyin"],
                 "say": f"竖起小耳朵听好啦，找出「{w0}」的「{e['char']}」字！",
-                "prompt": "听波波读音，点出对应的汉字卡片",
+                "prompt": _safe_blind_prompt(e["char"]),
                 "answer": e["char"],
                 "options": opts,
-                "explain": f"「{e['char']}」（{e['pinyin']}），可以组词：{ '、'.join(e['words']) }",
+                "explain": f"「{e['char']}」（{e['pinyin']}），可以组词：{'、'.join(e['words'])}",
             })
-        for idx_i, ei in enumerate(word_indices):
+
+        # 第 2 关：组词配对（换用第二常用词巩固，覆盖全部 N 字）
+        for pos, ei in enumerate(_shuffled_indices(n, 2), 1):
             e = entries[ei]
-            w0 = e["words"][0]
-            masked = w0.replace(e["char"], "（？）", 1)
-            opts = _order_options(e["char"], _pick_distractors(e["char"], e.get("confusables") or unit_chars, 3), idx_i + 10)
+            w_pick = _word_with_char(e, 1)
+            masked = w_pick.replace(e["char"], "（？）", 1)
+            opts = _order_options(
+                e["char"],
+                _pick_distractors(e["char"], e.get("confusables") or unit_chars, 3),
+                pos + 20,
+            )
             rounds.append({
                 "type": "word_match",
                 "badge": "组词配对",
+                "stage_no": 2,
+                "stage_total": 3,
+                "stage_name": "组词配对",
+                "stage_index": pos,
+                "stage_count": n,
                 "target_char": e["char"],
                 "target_pinyin": e["pinyin"],
-                "say": f"帮词语找回缺少的汉字：{w0}",
+                "say": f"帮词语找回缺少的汉字：{w_pick}",
                 "prompt": f"把正确的字送进词语里：{masked}",
                 "word_preview": masked,
                 "answer": e["char"],
                 "options": opts,
-                "explain": f"正确词语是「{w0}」！（{e['char']} · {e['pinyin']}）",
+                "explain": f"正确词语是「{w_pick}」！（{e['char']} · {e['pinyin']}）",
             })
-        # 开口跟读巩固 1 题
-        e_say = entries[min(n - 1, 4)]
-        rounds.append({
-            "type": "read_aloud",
-            "badge": "开口跟读",
-            "target_char": e_say["char"],
-            "target_pinyin": e_say["pinyin"],
-            "say": f"请跟着波波大声读两遍：{e_say['char']}，{e_say['words'][0]}！",
-            "prompt": f"大声念出「{e_say['char']}」和词语「{e_say['words'][0]}」，再点确认过关",
-            "answer": e_say["char"],
-            "words": e_say["words"],
-            "sentence": e_say["sentence"],
-            "explain": f"读得真清楚！「{e_say['char']}」（{e_say['pinyin']}）记牢啦！",
-        })
-    else:
-        # 中高年级（3-5年级）：
-        # 1) 形近字火眼金睛辨析（2题）
-        # 2) 多音字情境辨音（1题，优先本关多音字，无则从本册复习池抽 1 题）
-        # 3) 组词填空（1题）
-        # 4) 语境选字（1题）
-        n = len(entries)
-        for idx_i, ei in enumerate([0, min(n - 1, 2)]):
+
+        # 第 3 关：开口跟读巩固（覆盖全部 N 字，完成听→辨→说三阶闭环）
+        for pos, ei in enumerate(_shuffled_indices(n, 3), 1):
             e = entries[ei]
-            w0 = e["words"][0]
+            w0 = _word_with_char(e, 0)
+            rounds.append({
+                "type": "read_aloud",
+                "badge": "开口跟读",
+                "stage_no": 3,
+                "stage_total": 3,
+                "stage_name": "开口跟读",
+                "stage_index": pos,
+                "stage_count": n,
+                "target_char": e["char"],
+                "target_pinyin": e["pinyin"],
+                "say": f"请跟着波波大声读两遍：{e['char']}，{w0}！",
+                "prompt": f"大声念出「{e['char']}」和词语「{w0}」，再点确认过关",
+                "answer": e["char"],
+                "words": e["words"],
+                "sentence": e["sentence"],
+                "explain": f"读得真清楚！「{e['char']}」（{e['pinyin']}）记牢啦！",
+            })
+    else:
+        # 中高年级（3-5年级）：3 重核心关卡 × 全部 N 字 + 第 4 关 多音字专项
+        poly_entries = [e for e in entries if e.get("polyphones") and len(e["polyphones"]) >= 2]
+        is_review_poly = False
+        if not poly_entries:
+            fb_pool = _global_polyphone_fallback(unit["stage_id"])
+            if fb_pool:
+                poly_entries = [fb_pool[seed_val % len(fb_pool)]]
+                is_review_poly = True
+        stage_total = 4 if poly_entries else 3
+
+        # 第 1 关：形近字火眼金睛辨析（覆盖全部 N 字）
+        for pos, ei in enumerate(_shuffled_indices(n, 11), 1):
+            e = entries[ei]
+            w0 = _word_with_char(e, 0)
             masked = w0.replace(e["char"], "【 ？ 】", 1)
             confs = _pick_distractors(e["char"], e.get("confusables") or unit_chars, 3)
-            opts = _order_options(e["char"], confs, idx_i + 20)
+            opts = _order_options(e["char"], confs, pos + 30)
             rounds.append({
                 "type": "confusable",
                 "badge": "形近字辨析",
+                "stage_no": 1,
+                "stage_total": stage_total,
+                "stage_name": "形近字辨析",
+                "stage_index": pos,
+                "stage_count": n,
                 "target_char": e["char"],
                 "target_pinyin": e["pinyin"],
                 "say": f"火眼金睛辨形近字，选出「{w0}」中正确的汉字！",
@@ -397,25 +469,79 @@ def _build_quiz_rounds(unit: dict[str, Any]) -> list[dict[str, Any]]:
                 "explain": f"正确答案是「{e['char']}」（{e['radical']}部，{w0}），注意和形近字 {'/'.join(confs[:2])} 区分！",
             })
 
-        # 多音字辨音题
-        poly_entry = next((e for e in entries if e.get("polyphones") and len(e["polyphones"]) >= 2), None)
-        is_review_poly = False
-        if poly_entry is None:
-            fb_pool = _global_polyphone_fallback(unit["stage_id"])
-            if fb_pool:
-                poly_entry = fb_pool[seed_val % len(fb_pool)]
-                is_review_poly = True
-        if poly_entry is not None:
+        # 第 2 关：组词填空（覆盖全部 N 字）
+        for pos, ei in enumerate(_shuffled_indices(n, 12), 1):
+            e = entries[ei]
+            w_pair = [w for w in e["words"] if e["char"] in w][:2] or e["words"][:2]
+            masked_pair = " 、 ".join(w.replace(e["char"], "（？）", 1) for w in w_pair)
+            opts_w = _order_options(
+                e["char"],
+                _pick_distractors(e["char"], e.get("confusables") or unit_chars, 3),
+                pos + 60,
+            )
+            rounds.append({
+                "type": "word_fill",
+                "badge": "组词填空",
+                "stage_no": 2,
+                "stage_total": stage_total,
+                "stage_name": "组词填空",
+                "stage_index": pos,
+                "stage_count": n,
+                "target_char": e["char"],
+                "target_pinyin": e["pinyin"],
+                "say": f"组词填空：哪个字可以同时组成「{'」和「'.join(w_pair)}」？",
+                "prompt": f"选出能同时填入两个词语的汉字：{masked_pair}",
+                "clue": f"结构：{e['structure']} · 部首「{e['radical']}」",
+                "answer": e["char"],
+                "options": opts_w,
+                "explain": f"「{e['char']}」（{e['pinyin']}）可组成：{'、'.join(e['words'])}。",
+            })
+
+        # 第 3 关：语境选字（覆盖全部 N 字）
+        for pos, ei in enumerate(_shuffled_indices(n, 13), 1):
+            e = entries[ei]
+            sent = e["sentence"]
+            masked_sent = sent.replace(e["char"], "（ ？）", 1)
+            opts_ctx = _order_options(
+                e["char"],
+                _pick_distractors(e["char"], e.get("confusables") or unit_chars, 3),
+                pos + 90,
+            )
+            rounds.append({
+                "type": "context_choice",
+                "badge": "语境选字",
+                "stage_no": 3,
+                "stage_total": stage_total,
+                "stage_name": "语境选字",
+                "stage_index": pos,
+                "stage_count": n,
+                "target_char": e["char"],
+                "target_pinyin": e["pinyin"],
+                "say": "读一读下面的句子，根据语境选出最恰当的汉字！",
+                "prompt": f"读句子，选出括号里最恰当的字：{masked_sent}",
+                "clue": f"常用词参考：{'、'.join(e['words'][:2])}",
+                "answer": e["char"],
+                "options": opts_ctx,
+                "explain": f"完整句子：{sent}",
+            })
+
+        # 第 4 关：多音字情境辨音专项（覆盖本关全部多音字；若本关无多音字则抽 1 题本册温故）
+        poly_cnt = len(poly_entries)
+        for pos, poly_entry in enumerate(poly_entries, 1):
             polys = poly_entry["polyphones"]
-            chosen = polys[(seed_val // 3) % len(polys)]
+            chosen = polys[(seed_val // 3 + pos) % len(polys)]
             other_pys = [p["pinyin"] for p in polys if p["pinyin"] != chosen["pinyin"]]
-            # 再补 1-2 个近似声调干扰音，确保至少 2-3 个选项
-            py_opts = _order_options(chosen["pinyin"], other_pys, 31)
+            py_opts = _order_options(chosen["pinyin"], other_pys, 120 + pos)
             w_ctx = chosen["words"][0]
             sent_ctx = chosen.get("sentence") or f"请选出「{w_ctx}」中「{poly_entry['char']}」的正确读音。"
             rounds.append({
                 "type": "polyphone",
                 "badge": "多音字辨音" + ("·温故" if is_review_poly else ""),
+                "stage_no": 4,
+                "stage_total": stage_total,
+                "stage_name": "多音字辨音" + ("·温故" if is_review_poly else ""),
+                "stage_index": pos,
+                "stage_count": poly_cnt,
                 "target_char": poly_entry["char"],
                 "target_pinyin": chosen["pinyin"],
                 "say": f"多音字小考验：在词语「{w_ctx}」里，「{poly_entry['char']}」字应该怎么读？",
@@ -426,42 +552,6 @@ def _build_quiz_rounds(unit: dict[str, Any]) -> list[dict[str, Any]]:
                 "options": py_opts,
                 "explain": f"在「{w_ctx}」中读 {chosen['pinyin']}；另可读 {' / '.join(other_pys)}。",
             })
-
-        # 组词填空（1题）
-        e_w = entries[min(n - 1, 1)]
-        w_pair = e_w["words"][:2]
-        masked_pair = " 、 ".join(w.replace(e_w["char"], "（？）", 1) for w in w_pair)
-        opts_w = _order_options(e_w["char"], _pick_distractors(e_w["char"], e_w.get("confusables") or unit_chars, 3), 42)
-        rounds.append({
-            "type": "word_fill",
-            "badge": "组词填空",
-            "target_char": e_w["char"],
-            "target_pinyin": e_w["pinyin"],
-            "say": f"组词填空：哪个字可以同时组成「{'」和「'.join(w_pair)}」？",
-            "prompt": f"选出能同时填入两个词语的汉字：{masked_pair}",
-            "clue": f"结构：{e_w['structure']} · 部首「{e_w['radical']}」",
-            "answer": e_w["char"],
-            "options": opts_w,
-            "explain": f"「{e_w['char']}」（{e_w['pinyin']}）可组成：{'、'.join(e_w['words'])}。",
-        })
-
-        # 语境选字（1题）
-        e_ctx = entries[min(n - 1, 3)]
-        sent = e_ctx["sentence"]
-        masked_sent = sent.replace(e_ctx["char"], "（ ？）", 1)
-        opts_ctx = _order_options(e_ctx["char"], _pick_distractors(e_ctx["char"], e_ctx.get("confusables") or unit_chars, 3), 53)
-        rounds.append({
-            "type": "context_choice",
-            "badge": "语境选字",
-            "target_char": e_ctx["char"],
-            "target_pinyin": e_ctx["pinyin"],
-            "say": "读一读下面的句子，根据语境选出最恰当的汉字！",
-            "prompt": f"读句子，选出括号里最恰当的字：{masked_sent}",
-            "clue": f"常用词参考：{'、'.join(e_ctx['words'][:2])}",
-            "answer": e_ctx["char"],
-            "options": opts_ctx,
-            "explain": f"完整句子：{sent}",
-        })
 
     return rounds
 

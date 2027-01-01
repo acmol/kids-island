@@ -1029,8 +1029,10 @@ async def play_hanzi_grade(page: Page, fr: Frame, entry: LevelEntry) -> None:
     await fr.locator('[data-testid="hg-quiz-board"]').wait_for(state="visible", timeout=6000)
 
     answered = 0
-    deadline = time.time() + 45.0
-    while time.time() < deadline and answered < 30:
+    rounds_total = len(entry.args.get("rounds") or [])
+    max_steps = max(40, rounds_total + 10)
+    deadline = time.time() + 95.0
+    while time.time() < deadline and answered < max_steps:
         st = await fr.evaluate(
             """() => {
                 if (document.querySelector('[data-testid="final"]')) return {done: true};

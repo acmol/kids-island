@@ -105,3 +105,16 @@
 2. **平台 TTS 压缩传输与长句缓存覆盖（`VB3`）**：`/api/tts` 与 `platform-tts.js` 严禁硬编码唯一未压缩 `wav`（单句 80 字达 643–894KB 挤爆 1Mbps 出口耗时 10–24.8s），必须优先请求压缩格式（`mp3`）同时兼容 `wav`，且服务端单条缓存上限不得低于 1MB；维持单飞行 `maxInFlight <= 1` 与客户端 LRU 缓存，严禁 SSRF 或暴露 `x-supai-token`。
 3. **播放可靠性与看门狗阶段分离（`VB4`）**：`AudioArbiter` 看门狗必须隔离网络下载期与播放期（防弱网 8.5s 误杀）；`platform-tts.js` 应复用已解锁音频元素防异步 `new Audio()` 手势过期报 `NotAllowedError`；`audio.js` 对 `speechSynthesis.speak` 必须设 `onstart` 超时看门狗自动降级 `/api/tts` 并保留 `_armAutoplayRetry`。
 4. **E2E 测试反假绿灯红线（`VB5`）**：任何语音播报 E2E 测试严禁在 `HTMLAudioElement.prototype.play()` 桩里把 reject 回调包装成成功（必须真实暴露 `NotAllowedError` 并验证恢复链路），且必须覆盖未连麦进关自动读题（含 `sentence_builder`）、首声延迟、缓存命中与真实解码波形能量 `RMS > 0.2`。
+
+---
+
+## 9. 语音状态同步、切关留驻、反算式误触与单音频焦点/语速红线（#1143 · `VS1~VS7`）
+
+由 `tools/voice_state_sync_nav_contract.json`、`tools/check_voice_state_sync_nav_guardrails.py` 与 `frontend_tests/test_goal1143_voice_state_nav_and_transcript_e2e.py` 强制守护（复盘 `#1134` 上线后爆发的 `#1142`、`#1144`、`#1146`）：
+
+1. **状态同步严禁在途静默丢包（`VS2`）**：`StateBridgeClient.syncNow` 在 `_syncInFlight` 期间必须记录 pending 队列并在请求结束后自动补发，严禁静默丢弃 `{ force: true }` 的 `voice_call_on` / `voice_call_off`；切换通话态须双通道强刷 `/bridge/sync` 与 `/frontend/state`；前端经 SDK 发起 `navigate_stage` 时必须对齐语音态，杜绝“前端已重开麦却被后端过期 409 拒绝”。
+2. **双仓防旧包回写与 `open_layer` 去黏滞（`VS3`）**：后端 `StateBridge` 须校验单调版本/防乱序回写；`/api/agent/state` 严禁使用 `sb_snap_dict.get("open_layer") or hub_snap.get("open_layer")` 导致 `parent_private` 永久黏滞；409 `target_voice_call_off` 须带 `correction_hint`，`agent_navigate` 须显式感知并提示 `parent_private` 家长区状态。
+3. **切关留驻与防弹层倒灌（`VS4`）**：`applyCommand("stage.show")` 切入非 `companion` 关卡时须自动关闭冲突非私密弹层（`lessons-layer` 等）；`openLessonDrawer()` 异步加载完成后须校验导航代际，禁止切关后异步弹出选课抽屉冲刷关卡。
+4. **严禁听单个数字/算式复述自动放东西或自动提交（`VS5`）**：非语音题型模板（特别是 `count_bond` / `flash_card` / `pattern_strip`）严禁通过裸 `Kit.VoiceCall.on("transcript", ...)` 抽取首个数字即往盘子放东西或自动点击「凑好啦」提交；`Kit.voiceMatch.parseNumber` 必须排斥算式/复述句（如「3+几=5」「已经有了 3 颗再加几颗变成 5 颗」）；`Kit.VoiceCall.on` 必须防止重复 `init()` 叠加监听器；壳层派发 `voice.transcript` 严禁将 `is_final=false` 流式中间态透传或硬编码为 `isFinal: true`。
+5. **单一音频焦点互斥与严禁调慢语速（`VS6`）**：收到 AI `assistant` 转写或说话态必须同步维护 `AudioArbiter` 保护态，彻底杜绝站点本地读题与 AI 波波下行语音双声打架；**严禁为修打架而调慢语速**（锁死 `zh-CN rate >= 0.92`、`en rate >= 0.86`、禁 `< 0.95` 降速参数）；严禁削弱 `#1010` 关麦 409 安全底线或泄露家长私密层隐私。
+

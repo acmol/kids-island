@@ -210,14 +210,14 @@ def test_goal1153_ai_call_off_keeps_all_voice_levels_capturing_dual_viewport(
         # 2) 汉字闯关 hanzi_grade (read_aloud)：关闭 AI 通话状态下照常本地收音、识别并过关
         fr_hg = _nav_lesson(page, "hanzi-preschool_4_5-u01", "")
         fr_hg.locator('[data-testid="hg-btn-start-quiz"]').click()
-        # 快速答完前序选择题进入 read_aloud 题
-        for _ in range(12):
+        # 快速答完前序选择题进入 read_aloud 题（#1152 全字多重关卡下前两关共 16 题）
+        for _ in range(24):
             if fr_hg.locator('[data-testid="hg-read-char"]').count() > 0:
                 break
             corr = fr_hg.locator('[data-correct="1"]')
             if corr.count() > 0:
                 corr.first.click()
-            page.wait_for_timeout(1050)  # negative-window: 等待 hanzi_grade 950ms 过题动画切换至 read_aloud
+            page.wait_for_timeout(780)  # negative-window: 等待 hanzi_grade 650ms 过题动画切换至 read_aloud
         assert fr_hg.locator('[data-testid="hg-read-char"]').is_visible(), f"[{vp_tag}] 未到达汉字闯关 read_aloud 跟读题"
 
         wait_eval(

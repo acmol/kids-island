@@ -312,7 +312,7 @@ def test_w01_literacy_magic_visual_guide_and_voice_call_echo_gate_full_flow(serv
         # 1 号框完成后，2 号框应自动切换为活跃脉冲目标
         assert fr.locator('[data-testid="zone-yue"]').get_attribute("data-active") == "true"
 
-        for cid in ("yue", "shan", "shui"):
+        for cid in ("yue", "shan", "shui", "huo", "mu_wood"):
             fr.locator(f'[data-testid="spell-{cid}"]').click()
             page.wait_for_timeout(100)
             fr.locator(f'[data-testid="zone-{cid}"]').click()
@@ -352,8 +352,8 @@ def test_w01_literacy_magic_visual_guide_and_voice_call_echo_gate_full_flow(serv
         assert target_g not in page.locator('[data-testid="subtitle-text"]').inner_text()
         shot(page, shots_dir, "745-03-after-blind-quiz.png")
 
-        # 连续答完 4 题通关
-        for r_idx in range(4):
+        # 连续答完本关全部 6 题通关（#1152 全字覆盖）
+        for r_idx in range(6):
             if r_idx > 0:
                 fr.locator('[data-testid="blind-quiz"]').wait_for(timeout=6000)
                 wait_eval(page, "window.__ttsAudit.speaks.some(s => s.includes('竖起小耳朵') || s.includes('听'))", 5000)
@@ -530,8 +530,8 @@ def test_w01_literacy_magic_mobile_portrait_and_silent_mode_playable(server_745,
             else:
                 shot(page, shots_dir, "745-06-ipad-portrait-world-guide.png")
 
-            # 纯静音态下凭视觉剪影与引导即可顺利完成全部 4 框进入盲听
-            for cid in ("ri", "yue", "shan", "shui"):
+            # 纯静音态下凭视觉剪影与引导即可顺利完成全部 6 框（第 1 幕 4 字 + 第 2 幕 2 字）进入盲听
+            for cid in ("ri", "yue", "shan", "shui", "huo", "mu_wood"):
                 fr.locator(f'[data-testid="spell-{cid}"]').click()
                 page.wait_for_timeout(80)
                 fr.locator(f'[data-testid="zone-{cid}"]').click()

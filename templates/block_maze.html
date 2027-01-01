@@ -1156,12 +1156,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     "一": 1, "衣": 1, "医": 1, "椅": 1, "依": 1, "姨": 1, "亿": 1, "易": 1,
     "二": 2, "两": 2, "俩": 2, "儿": 2, "耳": 2, "饿": 2, "尔": 2,
     "三": 3, "山": 3, "伞": 3, "散": 3, "杉": 3, "删": 3,
-    "四": 4, "寺": 4, "死": 4, "似": 4, "思": 4, "斯": 4, "私": 4, "是": 4,
+    "四": 4, "寺": 4, "死": 4, "似": 4, "思": 4, "斯": 4, "私": 4,
     "五": 5, "午": 5, "舞": 5, "武": 5, "屋": 5, "乌": 5, "呜": 5, "捂": 5, "吴": 5,
     "六": 6, "溜": 6, "流": 6, "柳": 6, "留": 6, "刘": 6, "陆": 6,
-    "七": 7, "气": 7, "起": 7, "奇": 7, "期": 7, "妻": 7, "漆": 7, "齐": 7, "骑": 7,
-    "八": 8, "吧": 8, "爸": 8, "拔": 8, "把": 8, "芭": 8, "巴": 8, "趴": 8,
-    "九": 9, "久": 9, "酒": 9, "就": 9, "救": 9, "旧": 9, "舅": 9, "究": 9,
+    "七": 7, "奇": 7, "期": 7, "妻": 7, "漆": 7, "齐": 7, "骑": 7,
+    "八": 8, "爸": 8, "拔": 8, "芭": 8, "巴": 8, "趴": 8,
+    "九": 9, "久": 9, "酒": 9, "救": 9, "旧": 9, "舅": 9, "究": 9,
     "十": 10, "时": 10, "石": 10, "实": 10, "食": 10, "师": 10, "狮": 10, "拾": 10, "使": 10, "史": 10
   };
   var HOMOPHONE_GROUPS = [
@@ -1298,26 +1298,38 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (s === "一百" || s === "百") return 100;
     return null;
   }
+  VM.isFormulaOrNonAnswer = function (text) {
+    if (text === null || text === undefined) return true;
+    var orig = String(text).trim();
+    if (!orig) return true;
+    // 含运算符号、算式口语词（加/减/乘/除）或等号/问号/疑问词（几/多少/什么/怎么/不知道）一律视为念题或念算式
+    if (/[+＋\-－−×÷\/=＝?？]/.test(orig)) return true;
+    if (/(?:加|减|乘|除|几|多少|什么|哪个|怎么|为什么|不知道|念了|放了|往里|不对|不行)/.test(orig)) return true;
+    // 检测多个独立数字（如「已有3颗变成5颗」「一二三四五」「3和5」）；先剔除「一共有/一共/一样」固定词头防误伤「一共有两只」
+    var origHalf = orig
+      .replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+      .replace(/一共有|一共|一样/g, "");
+    var numTokens = origHalf.match(/\d+|[零〇洞一幺二两俩三四五六七八九十百]+/g) || [];
+    if (numTokens.length >= 2) return true;
+    // 检测连续念数串（如「一二三」「一二三四五」等无十/百位值的多字数串）
+    if (numTokens.length === 1 && !/^\d+$/.test(numTokens[0]) && parseCnExact(numTokens[0]) === null) return true;
+    return false;
+  };
   VM.parseNumber = function (text) {
+    if (VM.isFormulaOrNonAnswer(text)) return null;
     var raw = VM.normalize(text);
-    if (!raw) return null;
-    var m = raw.match(/\d{1,3}/);
-    if (m) {
-      var n = parseInt(m[0], 10);
+    if (!raw || raw.length > 14) return null;
+    var c = VM.clean(raw);
+    if (!c) return null;
+    // 仅当剥离常见口语前后缀后整体为纯数字表达时才接受，杜绝从长对话/吐槽句中硬抠数字
+    if (/^\d{1,3}$/.test(c)) {
+      var n = parseInt(c, 10);
       if (isFinite(n) && n >= 0 && n <= 999) return n;
     }
-    var c = VM.clean(raw);
     var exact = parseCnExact(c);
     if (exact !== null) return exact;
-    var cnChunk = raw.match(/[零〇洞一幺二两俩三四五六七八九十]{1,3}/g);
-    if (cnChunk) {
-      for (var k = cnChunk.length - 1; k >= 0; k--) {
-        var v = parseCnExact(cnChunk[k]);
-        if (v !== null) return v;
-      }
-    }
-    if (c.length === 1 && FUZZY_DIGIT[c] !== undefined) return FUZZY_DIGIT[c];
-    if (c.length === 2) {
+    if (c.length === 1 && raw.length <= 4 && FUZZY_DIGIT[c] !== undefined) return FUZZY_DIGIT[c];
+    if (c.length === 2 && raw.length <= 5) {
       if (c[0] === "十" && FUZZY_DIGIT[c[1]] !== undefined && FUZZY_DIGIT[c[1]] < 10) return 10 + FUZZY_DIGIT[c[1]];
       if (c[1] === "十" && FUZZY_DIGIT[c[0]] !== undefined && FUZZY_DIGIT[c[0]] < 10) return FUZZY_DIGIT[c[0]] * 10;
       if (FUZZY_DIGIT[c[0]] !== undefined && c[0] === c[1]) return FUZZY_DIGIT[c[0]];
@@ -1498,6 +1510,15 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         return true;
       }
       if (action === "voice.transcript") {
+        if (payload && (payload.isFinal === false || payload.is_final === false || payload.final === false)) {
+          try {
+            console.info("[kids-island][voice-guard] kit_dropped_interim_transcript", {
+              source: payload.source || "unknown",
+              textLen: String(payload.transcript || "").length
+            });
+          } catch (e) {}
+          return true;
+        }
         vcListeners.transcript.forEach(function (fn) { try { fn(payload || {}); } catch (e) {} });
         return true;
       }

@@ -2275,22 +2275,29 @@
       choices: r.choices || null,
       expected: exp,
       solved: !!solved,
-      hint_for_agent: "小朋友可直接口头说出答案数字 " + exp + "；Agent 听懂后发 stage.act voice_answer {value:" + exp + "} 即可自动作答"
+      hint_for_agent: "小朋友需自己动手放物品或点答案；念算式（如3+几=5）、数数或讨论时严禁代放或代答；仅当孩子明确要求波波帮忙选定最终答案时再发 stage.act voice_answer {value:" + exp + "}"
     });
   }
   function submitVoiceNumber(p) {
     if (!rounds || solved || run.finished) return;
     var r = rounds[ri];
     if (!r) return;
-    var rawTxt = String(p.transcript || p.spoken || p.text || "");
+    var rawTxt = String((p && (p.transcript || p.spoken || p.text)) || "");
     if (r.type === "place_value" && r.mode === "compare") {
-      if (rawTxt.indexOf("大于") >= 0 || rawTxt.indexOf("大") >= 0) { var gt = main.querySelector('[data-testid="cmp-gt"]'); if (gt && !gt.disabled) gt.click(); return; }
-      if (rawTxt.indexOf("小于") >= 0 || rawTxt.indexOf("小") >= 0) { var lt = main.querySelector('[data-testid="cmp-lt"]'); if (lt && !lt.disabled) lt.click(); return; }
-      if (rawTxt.indexOf("等于") >= 0 || rawTxt.indexOf("一样") >= 0) { var eqB = main.querySelector('[data-testid="cmp-eq"]'); if (eqB && !eqB.disabled) eqB.click(); return; }
+      if (!Kit.voiceMatch.isFormulaOrNonAnswer(rawTxt)) {
+        if (rawTxt.indexOf("大于") >= 0 || rawTxt.trim() === "大") { var gt = main.querySelector('[data-testid="cmp-gt"]'); if (gt && !gt.disabled) gt.click(); return; }
+        if (rawTxt.indexOf("小于") >= 0 || rawTxt.trim() === "小") { var lt = main.querySelector('[data-testid="cmp-lt"]'); if (lt && !lt.disabled) lt.click(); return; }
+        if (rawTxt.indexOf("等于") >= 0 || rawTxt.indexOf("一样") >= 0) { var eqB = main.querySelector('[data-testid="cmp-eq"]'); if (eqB && !eqB.disabled) eqB.click(); return; }
+      }
+      try { console.info("[kids-island][count_bond] voice_answer_rejected", { roundType: r.type, reason: "compare_non_answer", textLen: rawTxt.length }); } catch (e) {}
+      return;
     }
-    var num = typeof p.value === "number" && isFinite(p.value) ? Math.round(p.value)
-      : Kit.voiceMatch.parseNumber(rawTxt);
-    if (num === null) return;
+    var hasExplicitNum = p && typeof p.value === "number" && isFinite(p.value);
+    var num = hasExplicitNum ? Math.round(p.value) : Kit.voiceMatch.parseNumber(rawTxt);
+    if (num === null) {
+      try { console.info("[kids-island][count_bond] voice_answer_rejected", { roundType: r.type, reason: "formula_or_non_number", textLen: rawTxt.length }); } catch (e) {}
+      return;
+    }
     if (r.type === "vertical_add" || r.type === "vertical_sub" || (r.type === "vertical_puzzle" && r.mode === "chain")) {
       var stg = main.querySelector(".vw-stage, .chain-stage");
       if (stg && typeof stg._fillAnswer === "function") {
@@ -2308,7 +2315,8 @@
           basketEl.appendChild(rightPlate.querySelector(".item"));
         }
         var poolItems = Array.prototype.slice.call(basketEl.querySelectorAll(".item"));
-        for (var k = 0; k < Math.min(num, poolItems.length); k++) rightPlate.appendChild(poolItems[k]);
+        var putCount = Math.max(0, Math.min(num, poolItems.length));
+        for (var k = 0; k < putCount; k++) rightPlate.appendChild(poolItems[k]);
         if (typeof currentBondRefresh === "function") currentBondRefresh();
         checkBtn.click();
       }
@@ -2344,7 +2352,7 @@
     else if (r.type === "vertical_add") loadVerticalAdd(r);
     else if (r.type === "vertical_sub") loadVerticalSub(r);
     else if (r.type === "vertical_puzzle") loadVerticalPuzzle(r);
-    var cue = Kit.VoiceCall.mountCue({ label: "说答案", hint: "直接大声说出答案数字，波波就能帮你选上哦！" });
+    var cue = Kit.VoiceCall.mountCue({ label: "问波波", hint: "自己动手放一放、点一点；有疑问或想听提示，随时问波波哦！" });
     var ops = main.querySelector(".ops-bar") || main.querySelector(".pv-footer");
     if (ops) {
       ops.appendChild(cue);
@@ -2368,7 +2376,17 @@
     document.getElementById("badge-text").textContent = cfg.title;
     rounds = cfg.rounds; ri = 0;
     run = new Kit.Run("count_bond", { idleSec: cfg.idleSec });
-    Kit.VoiceCall.on("transcript", function (ev) { if (ev && ev.transcript) submitVoiceNumber(ev); });
+    // 目标 #1144：严禁被动语音转写听到数字就自动放物品、点选项或点「凑好啦」（防孩子念算式/数数/讨论误触）
+    Kit.VoiceCall.on("transcript", function (ev) {
+      if (!ev || !ev.transcript) return;
+      try {
+        console.info("[kids-island][count_bond] passive_transcript_ignored", {
+          roundType: rounds && rounds[ri] ? rounds[ri].type : "unknown",
+          source: ev.source || "unknown",
+          textLen: String(ev.transcript).length
+        });
+      } catch (e) {}
+    });
     loadRound();
     document.body.dataset.ready = String(Date.now());
     Kit.emit("stage.ready", { template: "count_bond", rounds: rounds.length });

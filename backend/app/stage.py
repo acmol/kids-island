@@ -141,6 +141,7 @@ class _Channel:
     events: deque
     subs: list[_Sub] = field(default_factory=list)
     stage: dict[str, Any] | None = None  # 当前主舞台（最近一次 stage.show）
+    stage_ts: float = 0.0
     subtitle: dict[str, Any] | None = None  # 最近一次字幕
     subtitle_eid: int = 0
     stage_by_client: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -192,6 +193,7 @@ class StageHub:
             )
             if command["op"] == "stage.show" and not is_transient_sleepy_stage:
                 ch.stage = command
+                ch.stage_ts = ev["ts"]
                 if target_client_id:
                     ch.stage_by_client[target_client_id] = command
                     ch.stage_meta_by_client[target_client_id] = {
@@ -271,7 +273,7 @@ class StageHub:
                     "last_event_id": last,
                     "subscribers": len(ch.subs),
                 }
-            return {"stage": ch.stage, "stage_source": "", "stage_ts": None, "subtitle": ch.subtitle, "last_event_id": last, "subscribers": len(ch.subs)}
+            return {"stage": ch.stage, "stage_source": "", "stage_ts": ch.stage_ts or None, "subtitle": ch.subtitle, "last_event_id": last, "subscribers": len(ch.subs)}
 
     def subscribe(self, pid: int) -> _Sub:
         sub = _Sub(asyncio.get_running_loop(), asyncio.Queue())

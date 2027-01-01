@@ -1617,6 +1617,7 @@ function setupStageAndSubtitles() {
       const w = pendingEvalWaiters.get(String(rid || ""));
       if (w) try { w({ ok: false, result: null, error: reason || "stage_changed_before_eval" }); } catch (_) {}
     },
+    onInteractCancelled: (rid, r) => { const w = pendingInteractWaiters.get(String(rid || "")); if (w) try { w({ ok: false, matched: false, error: r }); } catch (_) {} },
     onDomSnapshotCancelled: () => {
       for (const [k, fn] of Array.from(pendingDomSnapshotWaiters.entries())) {
         pendingDomSnapshotWaiters.delete(k);

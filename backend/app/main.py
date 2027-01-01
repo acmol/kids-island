@@ -2788,7 +2788,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     # ---- 标准化站点 Agent 工具接口（对齐 site.json api[] 与 #699 site_agent:control） ----
     @app.get("/api/agent/state", tags=["agent"])
     def agent_state(request: Request, owner: Owner, conn: Db, profile_id: int | None = Query(default=None)):
-        """供专属 Agent 查询当前访客的实时 <8KB 前端/HTML 状态、统计摘要、星星配额与不可伪造的站长/管理员身份标记，绝不含家长锁/凭据。"""
+        """供专属 Agent 查询当前访客的实时紧凑（<4KB 常规态）前端/HTML 状态、统计摘要、星星配额与不可伪造的站长/管理员身份标记，绝不含家长锁/凭据。"""
         row = resolve_agent_profile(conn, owner, profile_id)
         pid = row["id"]
         today, now_s = day_now()
@@ -2796,8 +2796,53 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         bridge_st = app.state.state_bridge.status(pid, now=now_ts)
         stats_full = scoring.stats(conn, row, sorted(app.state.courses.domain_ids()), today, days=7, courses=app.state.courses)
         playtime = scoring.playtime_status(conn, row, today)
-        stage = app.state.hub.state(pid)
-        cur_stage = stage.get("stage") or {}
+        trust = auth.resolve_viewer_trust_context(request, settings)
+        quota = star_policy.get_quota(conn, row, day=today, now=now_s, now_ts=now_ts)
+        daily_quest_summary = daily_quest.compact_agent_summary(conn, row, app.state.courses, today, now_s)
+        hub_state = app.state.bridge.get_state(pid)
+        hub_snap = hub_state.get("state") if isinstance(hub_state.get("state"), dict) else {}
+        sb_snap = _strip_spoofed_trust(bridge_st["snapshot"])
+        sb_snap_dict = sb_snap if isinstance(sb_snap, dict) else {}
+        resolved_active_cid = bridge_st["active_client_id"] or hub_state.get("active_client_id")
+
+        stage = app.state.hub.state(pid, client_id=resolved_active_cid) if resolved_active_cid else app.state.hub.state(pid)
+        if stage.get("stage") is None and resolved_active_cid:
+            stage = app.state.hub.state(pid)
+        raw_cur_stage = stage.get("stage")
+        hub_stage_ts = float(stage.get("stage_ts") or 0.0)
+        hub_ts = float(hub_state.get("updated_at") or 0.0)
+        sb_ts = float(sb_snap_dict.get("updated_at") or 0.0)
+        active_fe_ts = max(hub_ts, sb_ts)
+
+        # 对齐活跃前端真实舞台状态（目标 #1157：防止 hub 停留在旧 companion 而用户已在真实模板关）
+        fe_stage_obj = hub_snap.get("stage") if isinstance(hub_snap.get("stage"), dict) else {}
+        fe_lesson_obj = hub_snap.get("lesson") if isinstance(hub_snap.get("lesson"), dict) else {}
+        use_hub_first = hub_ts >= sb_ts and bool(fe_stage_obj.get("kind"))
+        fe_kind = str((fe_stage_obj.get("kind") if use_hub_first else sb_snap_dict.get("stage_kind")) or fe_stage_obj.get("kind") or sb_snap_dict.get("stage_kind") or "").strip()
+        fe_lid = str((fe_lesson_obj.get("id") if use_hub_first else sb_snap_dict.get("lesson_id")) or fe_lesson_obj.get("id") or sb_snap_dict.get("lesson_id") or "").strip() or None
+        fe_ltitle = str((fe_lesson_obj.get("title") if use_hub_first else sb_snap_dict.get("lesson_title")) or fe_lesson_obj.get("title") or sb_snap_dict.get("lesson_title") or "").strip() or None
+        fe_tpl = str((fe_stage_obj.get("template") or fe_lesson_obj.get("template") if use_hub_first else sb_snap_dict.get("template")) or fe_stage_obj.get("template") or sb_snap_dict.get("template") or "").strip() or None
+        fe_domain = str((fe_lesson_obj.get("domain") if use_hub_first else sb_snap_dict.get("domain")) or fe_lesson_obj.get("domain") or sb_snap_dict.get("domain") or "").strip() or None
+        fe_pack = str(sb_snap_dict.get("pack_id") or "").strip() or None
+        fe_scene = str((fe_stage_obj.get("scene") if use_hub_first else sb_snap_dict.get("scene")) or fe_stage_obj.get("scene") or sb_snap_dict.get("scene") or "").strip() or None
+
+        reconciled_stage: dict[str, Any] | None = dict(raw_cur_stage) if isinstance(raw_cur_stage, dict) else None
+        if fe_kind and fe_kind != "loading":
+            hub_kind = str((reconciled_stage or {}).get("kind") or "")
+            hub_lid = (reconciled_stage or {}).get("lesson_id")
+            fe_newer = active_fe_ts > hub_stage_ts + 0.05
+            if reconciled_stage is None or (fe_newer and (hub_kind != fe_kind or (fe_lid and hub_lid != fe_lid))):
+                reconciled_stage = {
+                    "op": "stage.show",
+                    "kind": fe_kind,
+                    **({"template": fe_tpl} if fe_tpl else {}),
+                    **({"scene": fe_scene or ("island" if fe_kind == "companion" else None)} if (fe_scene or fe_kind == "companion") else {}),
+                    **({"lesson_id": fe_lid} if fe_lid else {}),
+                    **({"lesson_title": fe_ltitle} if fe_ltitle else {}),
+                    **({"domain": fe_domain} if fe_domain else {}),
+                    **({"pack_id": fe_pack} if fe_pack else {}),
+                }
+        cur_stage = reconciled_stage or {}
         cur_lesson_meta: dict[str, Any] | None = None
         if isinstance(cur_stage, dict):
             if isinstance(cur_stage.get("meta"), dict):
@@ -2808,24 +2853,20 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 if found_cur and found_cur[1].meta is not None:
                     cur_lesson_meta = micro_meta(found_cur[1].meta)
                 else:
-                    dyn_cur = find_dynamic_lesson(conn, owner, lid, cur_stage.get("pack_id"))
-                    if dyn_cur and dyn_cur[1].meta is not None:
-                        cur_lesson_meta = micro_meta(dyn_cur[1].meta)
-        trust = auth.resolve_viewer_trust_context(request, settings)
-        quota = star_policy.get_quota(conn, row, day=today, now=now_s, now_ts=now_ts)
-        daily_quest_summary = daily_quest.compact_agent_summary(conn, row, app.state.courses, today, now_s)
-        hub_state = app.state.bridge.get_state(pid)
-        hub_snap = hub_state.get("state") if isinstance(hub_state.get("state"), dict) else {}
-        sb_snap = _strip_spoofed_trust(bridge_st["snapshot"])
-        sb_snap_dict = sb_snap if isinstance(sb_snap, dict) else {}
+                    hz_cur = hanzi_bank.build_unit_lesson(lid) if cur_stage.get("pack_id") in (None, "", hanzi_bank.VIRTUAL_PACK_ID) else None
+                    if hz_cur and hz_cur[1].meta is not None:
+                        cur_lesson_meta = micro_meta(hz_cur[1].meta)
+                    else:
+                        dyn_cur = find_dynamic_lesson(conn, owner, lid, cur_stage.get("pack_id"))
+                        if dyn_cur and dyn_cur[1].meta is not None:
+                            cur_lesson_meta = micro_meta(dyn_cur[1].meta)
+
         open_layer = _resolve_latest_open_layer(pid, now_ts=now_ts)
         is_parent_private = str(open_layer or "") in ("parent_private", "parent-lock-layer", "parent-layer")
         if is_parent_private:
             interactive_actions: list[dict[str, Any]] = []
             stage_context: dict[str, Any] = {"open_layer": "parent_private"}
         else:
-            hub_ts = float(hub_state.get("updated_at") or 0.0)
-            sb_ts = float(sb_snap_dict.get("updated_at") or 0.0)
             primary_src = hub_snap if hub_ts >= sb_ts and hub_snap.get("interactive_actions") is not None else sb_snap_dict
             fallback_src = sb_snap_dict if primary_src is hub_snap else hub_snap
             raw_actions = primary_src.get("interactive_actions")
@@ -2845,7 +2886,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     for i, b in enumerate(btns[:24])
                     if isinstance(b, dict) and str(b.get("text") or "").strip()
                 ]
-            interactive_actions = [a for a in raw_actions[:24] if isinstance(a, dict)]
+            interactive_actions = [dict(a) for a in raw_actions[:24] if isinstance(a, dict)]
             seen_aids = {str(a.get("action_id") or "") for a in interactive_actions}
             cur_kind = cur_stage.get("kind") if isinstance(cur_stage, dict) else None
             sb_kind = sb_snap_dict.get("stage_kind") if isinstance(sb_snap_dict, dict) else None
@@ -2909,7 +2950,85 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                         {"label": "古诗故事", "query": "古诗", "template": "poetry_garden"},
                     ],
                 )
-        resolved_active_cid = bridge_st["active_client_id"] or hub_state.get("active_client_id")
+
+        # 紧凑裁剪 stage / frontend_snapshot / clients / recent_actions（目标 #1157：杜绝 12KB+ 触发 MCP >4KB 落盘）
+        compact_stage: dict[str, Any] | None = None
+        if isinstance(reconciled_stage, dict) and reconciled_stage:
+            compact_stage = {
+                k: reconciled_stage[k]
+                for k in ("op", "kind", "template", "scene", "lesson_id", "lesson_title", "domain", "pack_id", "caption", "src")
+                if k in reconciled_stage and reconciled_stage[k] is not None
+            }
+            raw_args = reconciled_stage.get("args")
+            if isinstance(raw_args, dict):
+                if isinstance(raw_args.get("levels"), list):
+                    compact_stage["levels_count"] = len(raw_args["levels"])
+                if isinstance(raw_args.get("rounds"), list):
+                    compact_stage["rounds_count"] = len(raw_args["rounds"])
+                if isinstance(raw_args.get("title"), str) and raw_args["title"].strip():
+                    compact_stage["args_title"] = raw_args["title"].strip()[:48]
+            if isinstance(reconciled_stage.get("html"), str):
+                compact_stage["html_bytes"] = len(reconciled_stage["html"].encode("utf-8"))
+
+        compact_fe_snap: dict[str, Any] | None = None
+        if isinstance(sb_snap, dict) and sb_snap:
+            _DUP_KEYS = {"interactive_actions", "stage_context", "recent_actions", "shadowProtectTerms", "playtime"}
+            compact_fe_snap = {k: v for k, v in sb_snap.items() if k not in _DUP_KEYS}
+            if isinstance(compact_fe_snap.get("stage_html_summary"), str):
+                compact_fe_snap["stage_html_summary"] = compact_fe_snap["stage_html_summary"][:140]
+            ls_val = compact_fe_snap.get("localSpeech")
+            if isinstance(ls_val, dict):
+                compact_fe_snap["localSpeech"] = {
+                    k: (str(ls_val[k])[:64] if isinstance(ls_val[k], str) else ls_val[k])
+                    for k in ("speaking", "text", "lastSpokenText", "endedAt", "source")
+                    if k in ls_val and ls_val[k] not in (None, "")
+                }
+
+        raw_clients = bridge_st.get("clients") if isinstance(bridge_st.get("clients"), list) else []
+        real_clients = [c for c in raw_clients if isinstance(c, dict) and not str(c.get("client_id") or "").startswith("probe-")]
+        clean_clients = (real_clients if real_clients else raw_clients)[:3]
+
+        compact_recent = [
+            {
+                k: (str(a[k])[:36] if isinstance(a[k], str) else a[k])
+                for k in ("action", "ts", "lesson_id", "target", "detail", "repeat")
+                if k in a and a[k] not in (None, "")
+            }
+            for a in (bridge_st.get("recent_actions") or [])
+            if isinstance(a, dict)
+        ]
+
+        compact_actions: list[dict[str, Any]] = []
+        for a in interactive_actions:
+            ca = {k: v for k, v in a.items() if k != "keywords"}
+            if ca.get("testid") and ca.get("testid") == ca.get("action_id"):
+                ca.pop("testid", None)
+            if ca.get("disabled") is False:
+                ca.pop("disabled", None)
+            kws = a.get("keywords")
+            if isinstance(kws, list) and kws:
+                lbl_s = str(a.get("label") or "").strip()
+                kept = [str(w)[:16] for w in kws if str(w).strip() and str(w).strip() != lbl_s][:2]
+                if kept:
+                    ca["keywords"] = kept
+            compact_actions.append(ca)
+
+        raw_sess = quota["active_session"]
+        compact_sess = (
+            {
+                k: raw_sess[k]
+                for k in (
+                    "session_id", "source_type", "lesson_id", "title", "domain", "template",
+                    "play_mode", "tainted_by_ai", "taint_reason", "js_injected",
+                    "keep_score_applied", "keep_score_armed", "auto_pure_style_keep_score",
+                    "status", "cleared", "score",
+                )
+                if k in raw_sess
+            }
+            if isinstance(raw_sess, dict)
+            else None
+        )
+
         out = {
             "profile": {
                 "id": pid,
@@ -2918,22 +3037,22 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 "difficulty": row["difficulty"],
                 "daily_limit_minutes": row["daily_limit_minutes"],
                 "eyecare_enabled": bool(row["eyecare_enabled"]) if "eyecare_enabled" in row.keys() else True,
-                "parent_note": row["parent_note"][:200],
+                "parent_note": row["parent_note"][:120],
             },
             "viewer_trust": trust,
             "viewer_is_site_owner_or_admin": trust["viewer_is_site_owner_or_admin"],
             "active_client_id": resolved_active_cid,
-            "clients": bridge_st["clients"][:5],
-            "stage": stage["stage"],
+            "clients": clean_clients,
+            "stage": compact_stage,
             "current_lesson_meta": cur_lesson_meta,
             "subtitle": stage["subtitle"],
-            "interactive_actions": interactive_actions,
+            "interactive_actions": compact_actions,
             "stage_context": stage_context,
             "voice_interaction_ready": bool(resolved_active_cid),
-            "frontend_snapshot": sb_snap,
-            "recent_actions": bridge_st["recent_actions"],
+            "frontend_snapshot": compact_fe_snap if compact_fe_snap is not None else sb_snap,
+            "recent_actions": compact_recent,
             "summary": stats_full.get("summary", {}),
-            "weak_points": (stats_full.get("weak_points") or [])[:5],
+            "weak_points": (stats_full.get("weak_points") or [])[:3],
             "daily_quest": daily_quest_summary,
             "post_clear_choices": bridge_st["post_clear_choices"],
             "learning_preferences": learning_prefs.compact_agent_preferences(conn, pid),
@@ -2948,10 +3067,90 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 "ai_award_paused": quota["ai_award_paused"],
                 "repeat_decay_enabled": quota["repeat_decay_enabled"],
             },
-            "active_game_session": quota["active_session"],
+            "active_game_session": compact_sess,
             "latest_screenshot": bridge_st["latest_screenshot"],
             "ai_provider": app.state.ai.name,
         }
+
+        def _out_bytes() -> int:
+            return len(json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+        if _out_bytes() > 3600:
+            for item in out["interactive_actions"]:
+                item.pop("keywords", None)
+        if _out_bytes() > 3600 and len(out["weak_points"]) > 1:
+            out["weak_points"] = out["weak_points"][:1]
+        if _out_bytes() > 3600 and isinstance(out.get("frontend_snapshot"), dict):
+            for trim_k in ("stage_html_summary", "subtitle_text", "subtitle_mood", "viewport", "stars", "video_playing", "domain", "pack_id", "lesson_title"):
+                out["frontend_snapshot"].pop(trim_k, None)
+        if _out_bytes() > 3600 and isinstance(out.get("current_lesson_meta"), dict):
+            out["current_lesson_meta"] = {
+                k: out["current_lesson_meta"][k]
+                for k in ("category", "category_name", "difficulty", "age_range")
+                if k in out["current_lesson_meta"]
+            }
+        if _out_bytes() > 3600 and isinstance(out.get("daily_quest"), dict) and isinstance(out["daily_quest"].get("slots"), list):
+            out["daily_quest"] = {
+                **out["daily_quest"],
+                "slots": [
+                    {k: s[k] for k in ("lesson_id", "title", "done") if k in s}
+                    for s in out["daily_quest"]["slots"][:3]
+                    if isinstance(s, dict)
+                ],
+            }
+        if _out_bytes() > 3600 and isinstance(out.get("clients"), list) and len(out["clients"]) > 1:
+            out["clients"] = out["clients"][:1]
+        if _out_bytes() > 3600 and isinstance(out.get("active_game_session"), dict):
+            out["active_game_session"] = {
+                k: out["active_game_session"][k]
+                for k in ("session_id", "lesson_id", "play_mode", "tainted_by_ai", "keep_score_armed", "status")
+                if k in out["active_game_session"]
+            }
+        if _out_bytes() > 3600 and isinstance(out.get("subtitle"), dict) and isinstance(out["subtitle"].get("text"), str):
+            out["subtitle"] = {**out["subtitle"], "text": out["subtitle"]["text"][:120]}
+        if _out_bytes() > 3600 and isinstance(out.get("frontend_snapshot"), dict):
+            out["frontend_snapshot"] = {
+                k: out["frontend_snapshot"][k]
+                for k in ("stage_kind", "lesson_id", "template", "open_layer", "updated_at", "page_context", "last_game_finish")
+                if k in out["frontend_snapshot"]
+            }
+        if _out_bytes() > 3600 and isinstance(out.get("viewer_trust"), dict):
+            out["viewer_trust"] = {
+                k: out["viewer_trust"][k]
+                for k in ("viewer_is_site_owner_or_admin", "viewer_role", "trust_source", "allow_debug_and_master_notify")
+                if k in out["viewer_trust"]
+            }
+        if _out_bytes() > 3600 and isinstance(out.get("daily_quest"), dict):
+            out["daily_quest"] = {
+                k: out["daily_quest"][k]
+                for k in ("day", "completed_count", "total_slots", "chest_opened", "pending_wrong_count")
+                if k in out["daily_quest"]
+            }
+        if _out_bytes() > 3600 and isinstance(out.get("stage_context"), dict):
+            # 保留完整结构化业务字段（如 role_persona / supported_actions / scenario），仅裁剪超长字符串
+            out["stage_context"] = {
+                k: (v[:100] if isinstance(v, str) and len(v) > 100 else v)
+                for k, v in out["stage_context"].items()
+            }
+        if _out_bytes() > 3600 and isinstance(out.get("learning_preferences"), dict) and not out["learning_preferences"].get("has_custom"):
+            out["learning_preferences"] = {"has_custom": False}
+        if _out_bytes() > 3600 and isinstance(out.get("summary"), dict):
+            out["summary"] = {k: v for k, v in out["summary"].items() if not isinstance(v, (dict, list))}
+        if _out_bytes() > 3600 and len(out["interactive_actions"]) > 12:
+            shell_keep = [a for a in out["interactive_actions"] if a.get("scope") == "shell"]
+            stage_keep = [a for a in out["interactive_actions"] if a.get("scope") != "shell"]
+            room = max(9, 12 - len(shell_keep))
+            out["interactive_actions"] = stage_keep[:room] + shell_keep
+        if _out_bytes() > 3800 and len(out["recent_actions"]) > 1:
+            # 优先保留完整环形队列条数与末条 detail（兼容 #993 20 条审计轨迹），先压缩历史条冗余字段
+            trimmed_recent = []
+            last_idx = len(out["recent_actions"]) - 1
+            for idx, item in enumerate(out["recent_actions"]):
+                keep_keys = ("action", "ts", "target", "detail") if idx == last_idx else ("action", "ts", "target")
+                trimmed_recent.append({k: item[k] for k in keep_keys if k in item})
+            out["recent_actions"] = trimmed_recent
+        if _out_bytes() > 4050 and len(out["recent_actions"]) > 8:
+            out["recent_actions"] = out["recent_actions"][-8:]
         return out
 
     @app.get("/api/agent/lessons", tags=["agent"])

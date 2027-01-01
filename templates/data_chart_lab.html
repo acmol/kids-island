@@ -1517,9 +1517,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     });
     var allDataKeys = visible.map(function (el) { return el.getAttribute("data-key") || el.getAttribute("data-token") || ""; }).filter(Boolean);
     var usedIds = {};
-    var entries = [];
-    var optCounter = 0;
-    for (var i = 0; i < visible.length && entries.length < 28; i++) {
+    var rawEntries = [];
+    for (var i = 0; i < visible.length && rawEntries.length < 64; i++) {
       var el = visible[i];
       var testid = el.getAttribute("data-testid") || "";
       var label = cleanBtnText(el);
@@ -1529,8 +1528,6 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       if (usedIds[aid]) aid = rawId + "-" + i;
       usedIds[aid] = true;
       var role = inferRole(el, testid, label);
-      var optIdx = null;
-      if (role === "option") { optCounter += 1; optIdx = optCounter; }
       var kw = buildKeywords(el, testid, label, allDataKeys);
       var item = {
         action_id: aid,
@@ -1541,8 +1538,26 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       };
       if (testid) item.testid = testid;
       if (kw.length) item.keywords = kw;
-      if (optIdx !== null) item.option_index = optIdx;
-      entries.push({ el: el, item: item });
+      var prio = 2;
+      if (!item.disabled && (role === "primary" || role === "option" || /^(?:pal-|run$|submit$|next$|choice-|opt-|label-|lab-step-|hg-|btn-start-)/.test(testid))) {
+        prio = 0;
+      } else if (role === "primary" || /^(?:run$|clear$|undo$|step$|toggle-live-mode$|submit$|next$)/.test(testid)) {
+        prio = 1;
+      } else if (/^(?:level-dot-|blk-)/.test(testid)) {
+        prio = 3;
+      }
+      rawEntries.push({ el: el, item: item, prio: prio, idx: rawEntries.length });
+    }
+    rawEntries.sort(function (a, b) { return a.prio !== b.prio ? a.prio - b.prio : a.idx - b.idx; });
+    var entries = [];
+    var optCounter = 0;
+    for (var j = 0; j < rawEntries.length && entries.length < 28; j++) {
+      var cur = rawEntries[j];
+      if (cur.item.role === "option") {
+        optCounter += 1;
+        cur.item.option_index = optCounter;
+      }
+      entries.push({ el: cur.el, item: cur.item });
     }
     return entries;
   }

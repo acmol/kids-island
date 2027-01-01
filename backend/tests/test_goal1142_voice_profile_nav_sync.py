@@ -271,3 +271,74 @@ def test_real_voice_off_guard_and_cross_owner_client_id_isolation(client, alice,
     r_b = client.post("/api/agent/navigate", json={"lesson_id": "w09-math-add"}, headers=bob)
     assert r_b.status_code == 200, r_b.text
     assert r_b.json()["profile_id"] == pid_b
+
+
+def test_visible_foreground_tab_voice_off_beats_hidden_background_tab_and_clears_old_snapshot(client, alice):
+    """线上实测发现的多标签页边界：
+    属主在档案 1 留有后台隐藏标签页（visibility=hidden, voice_explicit_off=None），
+    同时在前台可见标签页切换到档案 2 并点击关闭语音通话（visibility=visible, voice_explicit_off=True）。
+    此时：
+    1) 不传 profile_id 时，活跃档案必须仍选举前台可见的档案 2，不得跳回后台隐藏的档案 1；
+    2) navigate_stage 必须按档案 2 的关麦状态返回 409 target_voice_call_off（守住 #1010 底线）；
+    3) 原迁移标签页在旧档案 1 留下的 snapshot 须随 client_id 摘除同步清理，避免跨档幽灵快照。
+    """
+    pid1 = _mk_profile(client, alice, "小探险家")
+    pid2 = _mk_profile(client, alice, "七喜")
+    bg_tab = "tab-bg-hidden-01"
+    fg_tab = "tab-fg-visible-02"
+
+    # 后台隐藏标签页停在档案 1（未显式关麦）
+    client.post(
+        f"/api/profiles/{pid1}/bridge/sync",
+        json={
+            "client_id": bg_tab,
+            "visibility": "hidden",
+            "voice_active": False,
+            "reason": "periodic",
+            "snapshot": {"stage_kind": "companion", "stars": 141},
+        },
+        headers=alice,
+    )
+    # 前台标签页先在档案 1 同步过一次，再切换到档案 2 并显式关闭语音通话
+    client.post(
+        f"/api/profiles/{pid1}/bridge/sync",
+        json={
+            "client_id": fg_tab,
+            "visibility": "visible",
+            "voice_active": True,
+            "voice_explicit_off": False,
+            "client_seq": 1,
+            "reason": "voice_call_on",
+            "snapshot": {"stage_kind": "companion", "stars": 141},
+        },
+        headers=alice,
+    )
+    client.post(
+        f"/api/profiles/{pid2}/bridge/sync",
+        json={
+            "client_id": fg_tab,
+            "visibility": "visible",
+            "voice_active": False,
+            "voice_explicit_off": True,
+            "client_seq": 2,
+            "reason": "voice_call_off",
+            "snapshot": {"stage_kind": "companion", "stars": 3},
+        },
+        headers=alice,
+    )
+
+    # 1) 不传 profile_id 必须留在前台可见的档案 2
+    st = client.get("/api/agent/state", headers=alice).json()
+    assert st["profile"]["id"] == pid2, f"前台关麦后活跃档案误跳回后台隐藏档案 1: {st['profile']}"
+    assert st["active_client_id"] == fg_tab
+
+    # 2) 不传 profile_id 调 navigate_stage 必须按前台档案 2 拦截 409 target_voice_call_off
+    nav = client.post("/api/agent/navigate", json={"lesson_id": "w09-math-add"}, headers=alice)
+    assert nav.status_code == 409, f"前台关麦应返回 409 而非误切后台隐藏档案: {nav.status_code} {nav.text}"
+    assert nav.json()["detail"]["error"] == "target_voice_call_off"
+
+    # 3) 旧档案 1 不再残留已迁移 fg_tab 的幽灵 snapshot
+    st1 = client.get(f"/api/agent/state?profile_id={pid1}", headers=alice).json()
+    snap1 = st1.get("frontend_snapshot") or {}
+    assert snap1.get("client_id") != fg_tab, f"旧档案仍残留已迁移标签页幽灵快照: {snap1}"
+

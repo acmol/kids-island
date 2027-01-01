@@ -8730,21 +8730,11 @@ async function openLessonDrawer() {
     toast("小岛正在准备课程，马上为你打开～", 1800);
     return;
   }
-  if (state.lessonDrawerOpenPromise) {
-    toast("正在加载课程目录…", 1400);
-    return state.lessonDrawerOpenPromise;
-  }
+  if (state.lessonDrawerOpenPromise) { toast("正在加载课程目录…", 1400); return state.lessonDrawerOpenPromise; }
   state.sfx.play("open");
   state.lessonDrawerOpening = true;
-
-  const needsAsyncLoad = !state.lessonDrawerCtrl || !state.catalog;
-  if (needsAsyncLoad) {
-    setLessonsButtonLoading(true);
-    toast("正在加载课程目录…", 1800);
-  }
-
+  if (!state.lessonDrawerCtrl || !state.catalog) { setLessonsButtonLoading(true); toast("正在加载课程目录…", 1800); }
   const openSeq = state.navSeq;
-
   const run = (async () => {
     let ctrl;
     try {
@@ -8757,12 +8747,9 @@ async function openLessonDrawer() {
       dom.lessonList.replaceChildren(h("div", { class: "empty-tip", text: "课程目录暂时打不开，请再点一次试试" }));
       return;
     } finally {
-      state.lessonDrawerOpening = false;
-      state.lessonDrawerOpenPromise = null;
-      setLessonsButtonLoading(false);
+      state.lessonDrawerOpening = false; state.lessonDrawerOpenPromise = null; setLessonsButtonLoading(false);
     }
     if (state.navSeq !== openSeq) return;
-
     if (state.drawerMode === "hanzi_grades" && (!state.hanziIndex || !state.hanziGradeCache.has(state.selectedHanziGrade))) {
       showLayer("lessons-layer");
       await ctrl.openHanziGradesView(state.selectedHanziGrade);
@@ -8774,9 +8761,7 @@ async function openLessonDrawer() {
     loadProgress();
     ctrl.refreshPacksSilently();
   })();
-
-  state.lessonDrawerOpenPromise = run;
-  return run;
+  return (state.lessonDrawerOpenPromise = run);
 }
 
 // 每日 3 关小探险主线与宝箱（目标 #925）

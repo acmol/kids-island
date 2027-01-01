@@ -1177,12 +1177,12 @@
     renderRound();
 
     Kit.VoiceCall.on("transcript", function (tr) {
-      var txt = String((tr && tr.transcript) || "");
+      var txt = String((tr && tr.transcript) || "").trim();
       if (!txt || completed) return;
-      if (/重玩|再来一次/.test(txt)) { init(argsRaw || {}); return; }
-      if (/提示|帮帮我|怎么玩/.test(txt)) { act("show_hint", {}); return; }
-      if (/朗读|读一遍|念一遍/.test(txt)) { act("read_aloud", {}); }
-    });
+      if (Kit.VoiceCall.matchExactCommand(txt, /^(?:重玩|再来一次|重新开始)$/)) { init(argsRaw || {}); return; }
+      if (Kit.VoiceCall.matchExactCommand(txt, /^(?:提示|帮帮我|怎么玩)$/)) { act("show_hint", {}); return; }
+      if (Kit.VoiceCall.matchExactCommand(txt, /^(?:朗读|读一遍|念一遍)$/)) { act("read_aloud", {}); }
+    }, { key: "stage_transcript" });
 
     document.body.dataset.ready = String(Date.now());
     Kit.emit("stage.ready", { template: "poetry_garden", mode: cfg.mode, rounds: cfg.rounds.length });

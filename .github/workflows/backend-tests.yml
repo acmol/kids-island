@@ -59,8 +59,10 @@ jobs:
         run: python tools/check_voice_audio_routing_guardrails.py
       - name: 语音播报性能、可靠性与禁绕大模型十期防复发门禁（#1125 VB1~VB6 棘轮基线）
         run: python tools/check_voice_broadcast_guardrails.py
-      - name: 语音状态同步、切关留驻、反算式误触与单音频焦点/语速十一期防复发门禁（#1143 VS1~VS7 棘轮基线）
-        run: python tools/check_voice_state_sync_nav_guardrails.py
+      - name: 语音状态同步、切关留驻、反算式误触与单音频焦点/语速十一期防复发门禁（#1143 VS1~VS7 严格零债务）
+        run: python tools/check_voice_state_sync_nav_guardrails.py --strict-no-debt
+      - name: 全仓音频互斥白名单、30模板语音输入防误触契约与语速禁调慢十二期防复发门禁（#1173 VM1~VM6 严格零债务）
+        run: python tools/check_voice_mutex_and_input_guardrails.py --strict-no-debt
       - name: 零识字幼儿全语音覆盖与防误触点读门禁（#1079 K1~K5 严格零容忍）
         run: python tools/check_illiterate_kids_voice_guardrails.py
       - name: 托管站点发布与代理通道防复发门禁（#1088 SH1~SH5 严格零债务）

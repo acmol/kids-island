@@ -336,7 +336,7 @@
     init: function (a) { if (a && typeof a === "object") { window.__stageArgs = a; } },
     onAct: function (action, payload) {
       payload = payload || {};
-      if (action === "voice.tts_stop" || action === "voice.tts_mute") { stopSpeech(true); return; }
+      if (action === "voice.tts_stop" || action === "voice.tts_mute" || (action === "voice.call_state" && payload.voiceCallMuted)) { stopSpeech(true); return; }
       if (action === "read_aloud") { speak(promptSpeechText(), { userInitiated: true }); return; }
       if (action === "highlight_steps") { showHint("看，数字一个一个跳出来啦！", true); highlightSteps(payload.steps || [1,2,3,4,5].slice(0, count)); }
       else if (action === "show_hint") { hintsUsed += 1; showHint(null, true); highlightSteps(Array.from({length: count}, function (_, i) { return i + 1; })); }

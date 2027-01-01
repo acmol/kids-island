@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "goal": 1173,
+  "phase": "voice_mutex_and_input_v12",
+  "description": "十二期（三期专项反思 #1173）全仓音频互斥、语音输入防误触与语速禁调慢声明式契约（严格零债务）",
+  "covered_faults": [
+    "#1134",
+    "#1142",
+    "#1143",
+    "#1144",
+    "#1146",
+    "#1153",
+    "#1173"
+  ],
+  "audio_engine_whitelist": {
+    "frontend/js/audio.js": [
+      "speechSynthesis",
+      "new_audio"
+    ],
+    "frontend/js/platform-tts.js": [
+      "new_audio"
+    ],
+    "frontend/js/voice-stage-bridge.js": [
+      "speechSynthesis_cancel_only"
+    ],
+    "templates_src/kit.js": [
+      "standalone_speechSynthesis_fallback"
+    ],
+    "templates/stage_count.html": [
+      "standalone_speechSynthesis_fallback"
+    ]
+  },
+  "template_voice_input_matrix": {
+    "none": [
+      "block_maze",
+      "classify_lab",
+      "hanzi_magic",
+      "story_theater",
+      "sample_tap",
+      "stage_count"
+    ],
+    "passive_reject_only": [
+      "count_bond",
+      "flash_card",
+      "pattern_strip"
+    ],
+    "strict_nav_helper": [
+      "data_chart_lab",
+      "geometry_sandbox",
+      "idiom_vocab_arena",
+      "life_math_studio",
+      "math_lab_g35",
+      "poetry_garden",
+      "reading_detective",
+      "science_lab",
+      "sentence_builder",
+      "word_problem_atelier"
+    ],
+    "controlled_voice_interactive": [
+      "speak_quest",
+      "pinyin_magic",
+      "english_phonics_lab",
+      "english_reader",
+      "hanzi_grade",
+      "ai_theater",
+      "ai_detective",
+      "ai_magic_studio",
+      "ai_roleplay_world",
+      "ai_brain_teaser",
+      "ai_tutor_bot"
+    ]
+  },
+  "speech_rate_floor_contract": {
+    "audio_js_min_zh_rate": 0.92,
+    "audio_js_min_en_rate": 0.86,
+    "kit_js_min_zh_rate": 0.88,
+    "kit_js_min_en_rate": 0.86,
+    "stage_count_min_zh_rate": 0.88,
+    "global_min_playback_or_tts_speed": 0.95,
+    "forbid_dynamic_rate_override_in_templates": true
+  },
+  "audio_mutex_invariants": {
+    "require_pre_play_yield_gate": true,
+    "require_live_active_sources_probe": true,
+    "require_assistant_transcript_hold": true,
+    "require_reentrant_ai_speaking_preserve_queue": true,
+    "require_hanzi_grade_auto_speak_timer_cleanup": true
+  },
+  "security_boundaries": {
+    "forbid_weakening_voice_off_409": true,
+    "require_voice_off_409_correction_hint": true,
+    "forbid_parent_private_bypass": true,
+    "forbid_test_simishu_usage": true
+  }
+}

@@ -118,3 +118,14 @@
 4. **严禁听单个数字/算式复述自动放东西或自动提交（`VS5`）**：非语音题型模板（特别是 `count_bond` / `flash_card` / `pattern_strip`）严禁通过裸 `Kit.VoiceCall.on("transcript", ...)` 抽取首个数字即往盘子放东西或自动点击「凑好啦」提交；`Kit.voiceMatch.parseNumber` 必须排斥算式/复述句（如「3+几=5」「已经有了 3 颗再加几颗变成 5 颗」）；`Kit.VoiceCall.on` 必须防止重复 `init()` 叠加监听器；壳层派发 `voice.transcript` 严禁将 `is_final=false` 流式中间态透传或硬编码为 `isFinal: true`。
 5. **单一音频焦点互斥与严禁调慢语速（`VS6`）**：收到 AI `assistant` 转写或说话态必须同步维护 `AudioArbiter` 保护态，彻底杜绝站点本地读题与 AI 波波下行语音双声打架；**严禁为修打架而调慢语速**（锁死 `zh-CN rate >= 0.92`、`en rate >= 0.86`、禁 `< 0.95` 降速参数）；严禁削弱 `#1010` 关麦 409 安全底线或泄露家长私密层隐私。
 
+---
+
+## 10. 全仓音频白名单、30 模板语音输入防误触契约与语速防调慢铁律（#1173 · `VM1~VM6`）
+
+由 `tools/voice_mutex_input_contract.json`、`tools/check_voice_mutex_and_input_guardrails.py`（严格 `--strict-no-debt`）与 `frontend_tests/test_goal1173_voice_mutex_and_input_guardrails_e2e.py` 强制守护（三期专项反思 `#1173`，彻底封堵 `#1143/#1144/#1146` 之后全仓残余盲区并锁死十一期 `VS1~VS7` 零债务）：
+
+1. **全仓音频引擎白名单与反别名绕过（`VM2`）**：全仓 `frontend/`、`templates_src/` 与直出 `templates/` 仅允许 `audio.js`、`platform-tts.js`、`voice-stage-bridge.js`（仅 `.cancel()`）、`kit.js`（仅 `!isHostedFrame()` 回退）与 `stage_count.html`（仅 `!isHosted()` 回退）触碰底层语音/音频 API；其余全部文件严禁出现 `speechSynthesis`、`SpeechSynthesisUtterance`、`new Audio(` 或 `<audio>`，彻底封堵 `var s = window.speechSynthesis; s.speak(u)` 局部变量别名逃逸；同时全链强守卫 `SupaiSdkBridge` `engine.activeSources` 实时探测、`noteAssistantTranscript` / `noteAiInterrupt` 保护窗、`AudioArbiter` 重入保护与 `_prePlayYielded` 起播前硬件门禁。
+2. **全仓 30 模板语音输入能力穷举契约（`VM1` / `VM3`）**：每个模板必须在 `tools/voice_mutex_input_contract.json` 显式归类为 `none` / `passive_reject_only` / `strict_nav_helper` / `controlled_voice_interactive`（新增未登记模板直接阻断 CI）；非语音交互模板严禁在被动 `transcript` 中调用 `.next()` / `.click()` / `parseNumber` / `submit*` 改写进度；所有在 `init()` 注册的 `Kit.VoiceCall.on("transcript", ...)` 必须带命名槽 `{ key }` 防重玩叠加泄漏，快捷口令必须经 `Kit.VoiceCall.matchExactCommand` 精确整句校验。
+3. **全仓语速防调慢硬红线（`VM4`）**：全仓扫描所有 `.rate` / `opts.rate` / `playbackRate` / `speed_ratio` / `speechRate`，严格锁死 `audio.js`（`zh >= 0.92, en >= 0.86`）、`kit.js`（`zh >= 0.88, en >= 0.86`）、`stage_count.html`（`>= 0.88`），严禁任何业务模板透传动态语速参数或前后端注入 `< 0.95` 降速配置。
+
+

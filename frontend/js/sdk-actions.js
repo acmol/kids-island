@@ -262,6 +262,10 @@ export async function runSupaiSdkAction(name, params = {}, ctx = {}) {
   }
   if (name === "navigate_stage") {
     try {
+      const voiceActiveNow = !!(state.voiceCallActive || (state.supaiSdk && state.supaiSdk.isVoiceCallActive && state.supaiSdk.isVoiceCallActive()));
+      if (voiceActiveNow && state.bridge && typeof state.bridge.syncNow === "function") {
+        try { await state.bridge.syncNow("sdk_navigate_voice_align", { force: true }); } catch (e) { /* ignore */ }
+      }
       const resp = await state.api.post("/api/agent/navigate", {
         profile_id: state.profile.id,
         client_id: cid,

@@ -646,10 +646,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       if (s.speaking || s.pending) s.cancel();
       var u = new SpeechSynthesisUtterance(spoken);
       u.lang = lang || "zh-CN"; u.rate = 0.88; u.pitch = 1.2;
+      var isEn = /^en/i.test(u.lang);
+      if (isEn) { u.rate = 0.86; u.pitch = 1.08; }
       try {
         var voices = s.getVoices ? (s.getVoices() || []) : [];
-        var zh = voices.find(function (v) { return /^zh/i.test(v.lang) || /Chinese|中文|普通话/i.test(v.name || ""); });
-        if (zh) u.voice = zh;
+        var picked = isEn
+          ? (voices.find(function (v) { return /^en[-_]?US/i.test(v.lang); }) || voices.find(function (v) { return /^en/i.test(v.lang) || /English/i.test(v.name || ""); }))
+          : voices.find(function (v) { return /^zh/i.test(v.lang) || /Chinese|中文|普通话/i.test(v.name || ""); });
+        if (picked) u.voice = picked;
       } catch (e2) { /* ignore */ }
       window.__kitLastUtterance = u;
       s.speak(u);
@@ -1432,7 +1436,26 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     MIC_SVG: MIC_SVG,
     isHosted: isHostedFrame,
     getState: function () { return Object.assign({}, vcState); },
-    on: function (kind, fn) { if (vcListeners[kind] && typeof fn === "function") vcListeners[kind].push(fn); },
+    on: function (kind, fn, opts) {
+      var list = vcListeners[kind];
+      if (!list || typeof fn !== "function") return;
+      var key = opts && opts.key ? String(opts.key) : "";
+      if (key) {
+        fn.__vcKey = key;
+        for (var i = list.length - 1; i >= 0; i--) {
+          if (list[i] === fn || (list[i] && list[i].__vcKey === key)) list.splice(i, 1);
+        }
+      } else if (list.indexOf(fn) >= 0) {
+        return;
+      }
+      list.push(fn);
+    },
+    _listenerCount: function (kind) { return vcListeners[kind] ? vcListeners[kind].length : 0; },
+    matchExactCommand: function (raw, re) {
+      var norm = String(raw || "").trim().replace(/^[\s，,。\.！？!?:：；;“”"'（）()]+|[\s，,。\.！？!?:：；;“”"'（）()啊呀吧呢啦哦哈]+$/g, "");
+      if (!norm || norm.length > 10) return false;
+      return !!(re && re.test(norm));
+    },
     clearListeners: function () { vcListeners.state = []; vcListeners.level = []; vcListeners.transcript = []; stopLocalMic(); },
     requestLocalCapture: function () {
       if (isHostedFrame()) { Kit.emit("voice.request_local_capture", {}); return; }

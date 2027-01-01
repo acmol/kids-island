@@ -88,7 +88,7 @@ def _make_clean_sandbox_copy(tmp_path: Path) -> Path:
 
     asst_blk = guard._extract_js_block(app_js, r'if\s*\(\s*tr\.role\s*===\s*"assistant"\s*\)', max_len=2500)
     assert asst_blk is not None
-    if not re.search(r"setAssistantSpeaking\s*\(\s*true|markAiSpeaking|holdAiSpeaking|aiSpeaking\s*=\s*true", asst_blk[0]):
+    if not re.search(r"setAssistantSpeaking\s*\(\s*true|noteAssistantTranscript\s*\(|markAiSpeaking|holdAiSpeaking|aiSpeaking\s*=\s*true", asst_blk[0]):
         patched_asst = asst_blk[0].replace(
             'state.subtitle.interruptLocalSpeech("sdk_assistant_transcript");',
             'state.subtitle.setAssistantSpeaking(true, "sdk_assistant_transcript");\n          state.subtitle.interruptLocalSpeech("sdk_assistant_transcript");',
@@ -312,7 +312,12 @@ def test_clean_sandbox_passes_strict_no_debt(tmp_path: Path) -> None:
         (
             "VS5_reintroduce_duplicate_voicecall_listener",
             "templates_src/kit.js",
-            lambda s: s.replace(" && vcListeners[kind].indexOf(fn) < 0", ""),
+            lambda s: _replace_js_block(
+                s,
+                r"on\s*:\s*function\s*\(\s*kind\s*,\s*fn(?:\s*,\s*opts)?\s*\)",
+                'on: function (kind, fn) { if (vcListeners[kind] && typeof fn === "function") vcListeners[kind].push(fn); }',
+                max_len=1200,
+            ),
             "VS5:kit_voicecall_on_duplicate_listener_leak",
         ),
         (

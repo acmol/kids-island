@@ -2624,27 +2624,16 @@ function handleStageEvent(name, data) {
       state.stage.act("voice.tts_mute", { muted, cancel: muted });
     }
   } else if (name === "voice.request_local_capture") {
-    const curEpoch = state.speakQuestEpoch;
-    const tpl = (state.templateState && state.templateState.template) || (state.stage && state.stage.getState().template) || "speak_quest";
-    const applyLocalCapture = (vr) => {
+    const curEpoch = state.speakQuestEpoch, ts = state.templateState;
+    const tpl = (ts && ts.template) || (state.stage && state.stage.getState().template) || "speak_quest";
+    const go = (vr) => {
       if (!vr || state.speakQuestEpoch !== curEpoch) return;
-      if (!vr.active) {
-        vr.enterSpeakQuest({
-          lessonId: (state.currentLesson && state.currentLesson.id) || null,
-          title: (state.templateState && state.templateState.title) || (state.currentLesson && state.currentLesson.title) || tpl,
-          template: tpl,
-          roundType: (state.templateState && state.templateState.round_type === "energy") ? "energy" : "say",
-          target: (state.templateState && state.templateState.target) || "",
-          lang: (tpl === "english_phonics_lab" || tpl === "english_reader") ? "en-US" : "zh-CN",
-          localOnly: tpl === "ai_tutor_bot" || tpl === "ai_brain_teaser",
-        });
-      }
+      if (!vr.active) vr.enterSpeakQuest({ lessonId: (state.currentLesson && state.currentLesson.id) || null, title: (ts && ts.title) || (state.currentLesson && state.currentLesson.title) || tpl, template: tpl, roundType: ts && ts.round_type === "energy" ? "energy" : "say", target: (ts && ts.target) || "", lang: tpl === "english_phonics_lab" || tpl === "english_reader" ? "en-US" : "zh-CN", localOnly: tpl === "ai_tutor_bot" || tpl === "ai_brain_teaser" });
       vr.requestLocalCapture("stage_mic_tap");
       syncAssistantStatus();
       if (state.stage && state.voiceCall) state.stage.act("voice.call_state", buildStageVoiceCallState());
     };
-    if (state.voiceRouter) applyLocalCapture(state.voiceRouter);
-    else ensureSpeakVoiceRouter().then(applyLocalCapture);
+    if (state.voiceRouter) go(state.voiceRouter); else ensureSpeakVoiceRouter().then(go);
   } else if (name === "voice.request_call") {
     storageSet("kids-island:call-enabled", "1");
     storageSet("kids-island:vcall-disabled", "0");

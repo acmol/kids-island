@@ -323,23 +323,13 @@ export class SubtitleTrack {
 
   _detachAudioEl(el) {
     if (!el) return;
-    try {
-      el.onloadedmetadata = null;
-      el.onplaying = null;
-      el.onended = null;
-      el.onerror = null;
-      el.pause();
-      el.removeAttribute("src");
-      el.load();
-    } catch (e) { /* ignore */ }
+    try { el.onloadedmetadata = el.onplaying = el.onended = el.onerror = null; el.pause(); el.removeAttribute("src"); el.load(); } catch (e) {}
   }
-
   _revokeObjectUrl() {
-    if (this._activeObjectUrl) {
-      const url = this._activeObjectUrl;
-      this._activeObjectUrl = null;
-      try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ }
-    }
+    const u = this._activeObjectUrl;
+    if (!u) return;
+    this._activeObjectUrl = null;
+    try { URL.revokeObjectURL(u); } catch (e) {}
   }
 
   _abortPendingTts() {
@@ -388,10 +378,7 @@ export class SubtitleTrack {
     this._abortPendingTts();
     this._activeUtterance = null;
     this._activeArbiterToken = 0;
-    if (this.audioEl) {
-      this._detachAudioEl(this.audioEl);
-      this.audioEl = null;
-    }
+    this._detachAudioEl(this.audioEl); this.audioEl = null;
     this._revokeObjectUrl();
     try {
       if (hasWebSpeechSynthesis()) window.speechSynthesis.cancel();
@@ -882,10 +869,7 @@ export class SubtitleTrack {
     if (this._speechStartTimer) { clearTimeout(this._speechStartTimer); this._speechStartTimer = null; }
     this._abortPendingTts();
     this._activeUtterance = null;
-    if (this.audioEl) {
-      this._detachAudioEl(this.audioEl);
-      this.audioEl = null;
-    }
+    this._detachAudioEl(this.audioEl); this.audioEl = null;
     this._revokeObjectUrl();
     this._activeArbiterToken = 0;
     this.setSpeaking(false);

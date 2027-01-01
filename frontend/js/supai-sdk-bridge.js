@@ -1106,8 +1106,11 @@ export class SupaiSdkBridge {
       this.state.blockedOutboundCount += 1; this.state.lastBlockedReason = "voice_call_off";
       return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
     }
-    const mod = await ensureSdkContextMod();
-    if (!this._canOutboundToAgent()) return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    const ep = this._voiceEpoch, mod = await ensureSdkContextMod();
+    if (ep !== this._voiceEpoch || !this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1; this.state.lastBlockedReason = "voice_call_off_mid_async";
+      return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    }
     if (mod && mod.sendMajorEvent) return mod.sendMajorEvent(this, opts);
     const res = await this.pushState({ notifyAgent: opts.wakeAgent !== false, summary: String(opts.suggestedSpeech || opts.title || "").slice(0, 120), force: true });
     return res ? { ok: true, delivered: true, res } : { ok: false, delivered: false, reason: "push_failed" };
@@ -1119,8 +1122,11 @@ export class SupaiSdkBridge {
       this.state.blockedOutboundCount += 1; this.state.lastBlockedReason = "voice_call_off";
       return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
     }
-    const mod = await ensureSdkContextMod();
-    if (!this._canOutboundToAgent()) return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    const ep = this._voiceEpoch, mod = await ensureSdkContextMod();
+    if (ep !== this._voiceEpoch || !this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1; this.state.lastBlockedReason = "voice_call_off_mid_async";
+      return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    }
     return mod && mod.sendTemplateSpeechEvent ? mod.sendTemplateSpeechEvent(this, opts) : this.notifyMajorEvent({ ...opts, wakeAgent: false });
   }
 

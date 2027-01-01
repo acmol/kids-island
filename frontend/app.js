@@ -1567,7 +1567,6 @@ function setupStageAndSubtitles() {
     onLevel: (lv) => {
       if (state.assistantStatus && lv) state.assistantStatus.setMicLevel(lv);
       if (state.stage) state.stage.act("voice.level", lv);
-      // 目标 #1134：移除 165ms 裸 RMS 音量硬杀本地播报（防止儿童跟读/感叹/环境声误掐 Layer 1 读题）
     },
     onTranscript: (text, meta) => {
       if (!isVoiceCallSuppressing()) return;
@@ -2824,8 +2823,10 @@ function handleUserDemoSpeak(data) {
   }
   if (!blindActive) state.lastReadPrompt = text.slice(0, 80);
   if (inCall && (userInitiated || localDirect) && state.subtitle.arbiter && state.subtitle.arbiter.aiSpeaking) {
-    if (state.supaiSdk && state.supaiSdk.requestAiYieldForLocalSpeech) state.supaiSdk.requestAiYieldForLocalSpeech(userInitiated ? "user_explicit_click" : "local_direct_priority");
-    state.subtitle.setAssistantSpeaking(false, "local_priority_yield");
+    const yr = state.supaiSdk && state.supaiSdk.requestAiYieldForLocalSpeech
+      ? state.supaiSdk.requestAiYieldForLocalSpeech(userInitiated ? "user_explicit_click" : "local_direct_priority")
+      : null;
+    if (yr && yr.called) state.subtitle.setAssistantSpeaking(false, "local_priority_yield");
   }
   if (inCall) console.info("[kids-island][audio-route] local_direct_in_call", { reason: userInitiated ? "user" : (localDirect ? "direct" : "layer1_auto"), template: curTpl, lessonId: (state.currentLesson && state.currentLesson.id) || "" });
   if (isAuto && !userInitiated && !essentialPrompt && !localDirect && state.voiceRouter && state.voiceRouter.active) return;

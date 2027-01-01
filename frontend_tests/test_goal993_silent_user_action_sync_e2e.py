@@ -242,8 +242,8 @@ def test_goal993_silent_action_sync_help_hint_and_voice_off_guard(
         snap_json = json.dumps(snap_now, ensure_ascii=False, separators=(",", ":"))
         assert len(snap_json) <= 200 and len(snap_json.encode("utf-8")) <= 380, f"极简 Push 超预算: {snap_json}"
         assert FORBIDDEN_PUSH_KEYS.isdisjoint(snap_now.keys()), f"极简 Push 含黑名单字段: {set(snap_now) & FORBIDDEN_PUSH_KEYS}"
-        # 未触发多余本地 TTS 抢播，且 0 次强制唤醒通知
-        assert page.evaluate("() => window.__probe993.speaks.length") == 0
+        # 目标 #1134 两层架构：常规关积木点击反馈音归 Layer 1 原生直出（0 大模型转发、0 次强制唤醒通知）
+        assert page.evaluate("() => window.__kidsIsland.getState().forwardedSpeechCount || 0") == 0
         assert page.evaluate("() => window.__probe993.notifies.length") == 0
 
         # 回首页并同步到后端，验证 /api/agent/state 完整有序反映 recent_actions

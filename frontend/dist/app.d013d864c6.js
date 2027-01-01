@@ -5487,8 +5487,11 @@ class SupaiSdkBridge {
       this.state.blockedOutboundCount += 1; this.state.lastBlockedReason = "voice_call_off";
       return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
     }
-    const mod = await ensureSdkContextMod();
-    if (!this._canOutboundToAgent()) return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    const ep = this._voiceEpoch, mod = await ensureSdkContextMod();
+    if (ep !== this._voiceEpoch || !this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1; this.state.lastBlockedReason = "voice_call_off_mid_async";
+      return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    }
     if (mod && mod.sendMajorEvent) return mod.sendMajorEvent(this, opts);
     const res = await this.pushState({ notifyAgent: opts.wakeAgent !== false, summary: String(opts.suggestedSpeech || opts.title || "").slice(0, 120), force: true });
     return res ? { ok: true, delivered: true, res } : { ok: false, delivered: false, reason: "push_failed" };
@@ -5500,8 +5503,11 @@ class SupaiSdkBridge {
       this.state.blockedOutboundCount += 1; this.state.lastBlockedReason = "voice_call_off";
       return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
     }
-    const mod = await ensureSdkContextMod();
-    if (!this._canOutboundToAgent()) return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    const ep = this._voiceEpoch, mod = await ensureSdkContextMod();
+    if (ep !== this._voiceEpoch || !this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1; this.state.lastBlockedReason = "voice_call_off_mid_async";
+      return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    }
     return mod && mod.sendTemplateSpeechEvent ? mod.sendTemplateSpeechEvent(this, opts) : this.notifyMajorEvent({ ...opts, wakeAgent: false });
   }
 
@@ -7486,7 +7492,6 @@ function setupStageAndSubtitles() {
     onLevel: (lv) => {
       if (state.assistantStatus && lv) state.assistantStatus.setMicLevel(lv);
       if (state.stage) state.stage.act("voice.level", lv);
-      // 目标 #1134：移除 165ms 裸 RMS 音量硬杀本地播报（防止儿童跟读/感叹/环境声误掐 Layer 1 读题）
     },
     onTranscript: (text, meta) => {
       if (!isVoiceCallSuppressing()) return;
@@ -8743,8 +8748,10 @@ function handleUserDemoSpeak(data) {
   }
   if (!blindActive) state.lastReadPrompt = text.slice(0, 80);
   if (inCall && (userInitiated || localDirect) && state.subtitle.arbiter && state.subtitle.arbiter.aiSpeaking) {
-    if (state.supaiSdk && state.supaiSdk.requestAiYieldForLocalSpeech) state.supaiSdk.requestAiYieldForLocalSpeech(userInitiated ? "user_explicit_click" : "local_direct_priority");
-    state.subtitle.setAssistantSpeaking(false, "local_priority_yield");
+    const yr = state.supaiSdk && state.supaiSdk.requestAiYieldForLocalSpeech
+      ? state.supaiSdk.requestAiYieldForLocalSpeech(userInitiated ? "user_explicit_click" : "local_direct_priority")
+      : null;
+    if (yr && yr.called) state.subtitle.setAssistantSpeaking(false, "local_priority_yield");
   }
   if (inCall) console.info("[kids-island][audio-route] local_direct_in_call", { reason: userInitiated ? "user" : (localDirect ? "direct" : "layer1_auto"), template: curTpl, lessonId: (state.currentLesson && state.currentLesson.id) || "" });
   if (isAuto && !userInitiated && !essentialPrompt && !localDirect && state.voiceRouter && state.voiceRouter.active) return;

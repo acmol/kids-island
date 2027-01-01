@@ -15,128 +15,30 @@ export function buildVoiceCallHelloFrame({ ticket, clientId = "", profileId = nu
 export function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true } = {}) {
   const s = sdkState && typeof sdkState === "object" ? sdkState : {};
   const explicitOff = !!(s.explicitOff || s.voiceExplicitOff);
-  if (!requestedEnabled || explicitOff) {
-    return {
-      enabled: false,
-      status: "disabled",
-      reason: "已关闭通话",
-      errorCode: "",
-      micError: false,
-    };
-  }
-
+  if (!requestedEnabled || explicitOff) return { enabled: false, status: "disabled", reason: "已关闭通话", errorCode: "", micError: false };
   const rawState = String(s.voiceState || s.state || "off").toLowerCase();
   const okFlag = typeof s.ok === "boolean" ? s.ok : null;
   const micError = !!(s.micError || s.voiceMicError);
   const errorCode = String(s.errorCode || s.voiceErrorCode || "");
   const detail = String(s.voiceDetail || s.detail || s.voiceError || s.error || "").trim().slice(0, 200);
   const active = !!(s.voiceActive || s.active);
-
   if (okFlag === false || rawState === "error" || micError) {
-    const isDenied =
-      errorCode === "denied" ||
-      errorCode === "policy-blocked" ||
-      (micError && errorCode !== "no-device");
-    const status = isDenied ? "denied" : "error";
-    const fallbackReason = isDenied
-      ? "麦克风权限被拒绝，请在浏览器允许麦克风后重试"
-      : "语音连接失败，请稍后点击重试";
-    return {
-      enabled: false,
-      status,
-      reason: detail || fallbackReason,
-      errorCode: errorCode || (isDenied ? "denied" : "connect-failed"),
-      micError,
-    };
+    const isDenied = errorCode === "denied" || errorCode === "policy-blocked" || (micError && errorCode !== "no-device");
+    return { enabled: false, status: isDenied ? "denied" : "error", reason: detail || (isDenied ? "麦克风权限被拒绝，请在浏览器允许麦克风后重试" : "语音连接失败，请稍后点击重试"), errorCode: errorCode || (isDenied ? "denied" : "connect-failed"), micError };
   }
-
   if (SDK_CONNECTED_STATES.has(rawState) || (active && rawState !== "off" && rawState !== "connecting")) {
-    const audioSuspended = !!(s.audioSuspended || s.voiceAudioSuspended);
-    const uplinkStalled = !!(s.uplinkStalled || s.voiceUplinkStalled);
-    if (audioSuspended) {
-      return {
-        enabled: true,
-        status: "audio_suspended",
-        reason: detail || "声音被浏览器暂停，点顶部按钮即可恢复",
-        errorCode: "audio-suspended",
-        micError: false,
-      };
-    }
-    if (uplinkStalled) {
-      return {
-        enabled: true,
-        status: "no_audio",
-        reason: detail || "未收到麦克风声音，点顶部橘色按钮重连",
-        errorCode: "uplink-zero",
-        micError: false,
-      };
-    }
-    return {
-      enabled: true,
-      status: "connected",
-      reason: "波波在线，随时可以说话",
-      errorCode: "",
-      micError: false,
-    };
+    if (s.audioSuspended || s.voiceAudioSuspended) return { enabled: true, status: "audio_suspended", reason: detail || "声音被浏览器暂停，点顶部按钮即可恢复", errorCode: "audio-suspended", micError: false };
+    if (s.uplinkStalled || s.voiceUplinkStalled) return { enabled: true, status: "no_audio", reason: detail || "未收到麦克风声音，点顶部橘色按钮重连", errorCode: "uplink-zero", micError: false };
+    return { enabled: true, status: "connected", reason: "波波在线，随时可以说话", errorCode: "", micError: false };
   }
-
   if (rawState === "connecting") {
-    const slowConnect = !!(s.slowConnect || s.voiceSlowConnect);
-    if (slowConnect) {
-      return {
-        enabled: true,
-        status: "slow_connect",
-        reason: detail || "语音连接较慢，请稍候或点顶部按钮重试",
-        errorCode: "ws-connect-slow",
-        micError: false,
-      };
-    }
-    return {
-      enabled: true,
-      status: "connecting",
-      reason: detail || "正在叫醒小助手…",
-      errorCode: "",
-      micError: false,
-    };
+    if (s.slowConnect || s.voiceSlowConnect) return { enabled: true, status: "slow_connect", reason: detail || "语音连接较慢，请稍候或点顶部按钮重试", errorCode: "ws-connect-slow", micError: false };
+    return { enabled: true, status: "connecting", reason: detail || "正在叫醒小助手…", errorCode: "", micError: false };
   }
-
-  if (rawState === "awaiting_gesture" || rawState === "needs_gesture" || s.voiceAwaitingGesture || s.awaitingGesture) {
-    return {
-      enabled: true,
-      status: "awaiting_gesture",
-      reason: detail || "轻触页面任意处即可自动开启语音通话",
-      errorCode: "",
-      micError: false,
-    };
-  }
-
-  if (s.taskWaking && !explicitOff) {
-    return {
-      enabled: false,
-      status: "waking",
-      reason: detail || "站点正在启动中，正在叫醒波波…",
-      errorCode: "",
-      micError: false,
-    };
-  }
-
-  if (s.pendingVoiceStart && !explicitOff) {
-    return {
-      enabled: true,
-      status: "connecting",
-      reason: detail || "正在叫醒小助手…",
-      errorCode: "",
-      micError: false,
-    };
-  }
-
-  return {
-    enabled: false,
-    status: "standby",
-    reason: detail || "点一下就能叫醒小助手",
-    errorCode: "",
-    micError: false,
-  };
+  if (rawState === "awaiting_gesture" || rawState === "needs_gesture" || s.voiceAwaitingGesture || s.awaitingGesture) return { enabled: true, status: "awaiting_gesture", reason: detail || "轻触页面任意处即可自动开启语音通话", errorCode: "", micError: false };
+  if (s.taskWaking && !explicitOff) return { enabled: false, status: "waking", reason: detail || "站点正在启动中，正在叫醒波波…", errorCode: "", micError: false };
+  if (s.pendingVoiceStart && !explicitOff) return { enabled: true, status: "connecting", reason: detail || "正在叫醒小助手…", errorCode: "", micError: false };
+  return { enabled: false, status: "standby", reason: detail || "点一下就能叫醒小助手", errorCode: "", micError: false };
 }
 
 export function checkMicPolicy() {

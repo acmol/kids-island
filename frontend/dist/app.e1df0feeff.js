@@ -63,8 +63,6 @@ return { ApiError, Api };
 
 // --- module: js/audio-arbiter.js ---
 const __kMod_1 = (() => {
-// 小小AI启蒙岛 · 单一音频仲裁器（目标 #821）：人声优先级 user > ai > local，零叠音打断与看门狗兜底。
-
 const BLIND_SAFE_SPEECH_LABEL = "（盲听题目播报中）";
 
 const SENSITIVE_RE = /(Bearer\s+[A-Za-z0-9._\-+/=]{6,}|supai_session=[^;\s]+|x-supai-token\s*[:=]\s*\S+|parent_token\s*[:=]\s*\S+|cookie\s*[:=]\s*\S+)/gi;
@@ -80,69 +78,26 @@ function sanitizeLocalSpeechText(raw, maxLen = 120) {
 }
 
 class AudioArbiter {
-  constructor({
-    onStopLocalPlayback,
-    onExecuteDeferred,
-    onLocalSpeechChange,
-    onMixDuckChange,
-    onStateChange,
-    nowFn,
-    defaultWatchdogMs = 24000,
-    minWatchdogMs = 2200,
-    deferredTtlMs = 8000,
-    deferredDelayMs = 240,
-    userPulseTtlMs = 3500,
-  } = {}) {
-    this.onStopLocalPlayback = onStopLocalPlayback || (() => {});
-    this.onExecuteDeferred = onExecuteDeferred || (() => {});
-    this.onLocalSpeechChange = onLocalSpeechChange || (() => {});
-    this.onMixDuckChange = onMixDuckChange || (() => {});
-    this.onStateChange = onStateChange || (() => {});
-    this.nowFn = typeof nowFn === "function" ? nowFn : () => Date.now();
-
-    this.defaultWatchdogMs = Math.max(120, Number(defaultWatchdogMs) || 24000);
-    this.minWatchdogMs = Math.max(80, Number(minWatchdogMs) || 2200);
-    this.deferredTtlMs = Math.max(500, Number(deferredTtlMs) || 8000);
-    this.deferredDelayMs = Math.max(0, Number(deferredDelayMs) || 240);
-    this.userPulseTtlMs = Math.max(200, Number(userPulseTtlMs) || 3500);
-
-    this.voiceCallActive = false;
-    this.videoPlaying = false;
-    this.aiSpeaking = false;
-    this.userSpeaking = false;
-
-    this._token = 0;
-    this._localActive = false;
-    this._localToken = 0;
-    this._watchdogTimer = null;
-    this._deferredPrompt = null;
-    this._deferredTimer = null;
-    this._userPulseTimer = null;
-
-    this.localSpeech = {
-      speaking: false,
-      text: "",
-      ts: null,
-      currentText: "",
-      lastSpokenText: "",
-      endedAt: null,
-      source: "none",
-    };
-
-    // 可观测性与零叠音硬不变式审计
-    this.metrics = {
-      allowedCount: 0,
-      yieldedToAiCount: 0,
-      yieldedToUserCount: 0,
-      yieldedToVideoCount: 0,
-      deferredCount: 0,
-      deferredClearedCount: 0,
-      interruptCount: 0,
-      watchdogRescues: 0,
-      lastInterruptReason: "",
-      maxConcurrentSpeakers: 0,
-      overlapViolations: 0,
-    };
+  constructor({ defaultWatchdogMs = 24000, ...opts } = {}) {
+    const f = () => {};
+    Object.assign(this, {
+      onStopLocalPlayback: opts.onStopLocalPlayback || f,
+      onExecuteDeferred: opts.onExecuteDeferred || f,
+      onLocalSpeechChange: opts.onLocalSpeechChange || f,
+      onMixDuckChange: opts.onMixDuckChange || f,
+      onStateChange: opts.onStateChange || f,
+      isExternalBusy: typeof opts.isExternalBusy === "function" ? opts.isExternalBusy : null,
+      nowFn: typeof opts.nowFn === "function" ? opts.nowFn : () => Date.now(),
+      defaultWatchdogMs: Math.max(120, Number(defaultWatchdogMs) || 24000),
+      minWatchdogMs: Math.max(80, Number(opts.minWatchdogMs) || 2200),
+      deferredTtlMs: Math.max(500, Number(opts.deferredTtlMs) || 8000),
+      deferredDelayMs: Math.max(0, Number(opts.deferredDelayMs) || 240),
+      userPulseTtlMs: Math.max(200, Number(opts.userPulseTtlMs) || 3500),
+      voiceCallActive: false, videoPlaying: false, aiSpeaking: false, userSpeaking: false,
+      _token: 0, _localActive: false, _localToken: 0, _watchdogTimer: null, _deferredPrompt: null, _deferredTimer: null, _userPulseTimer: null,
+      localSpeech: { speaking: false, text: "", ts: null, currentText: "", lastSpokenText: "", endedAt: null, source: "none" },
+      metrics: { allowedCount: 0, yieldedToAiCount: 0, yieldedToUserCount: 0, yieldedToVideoCount: 0, deferredCount: 0, deferredClearedCount: 0, interruptCount: 0, watchdogRescues: 0, lastInterruptReason: "", maxConcurrentSpeakers: 0, overlapViolations: 0 },
+    });
   }
 
   _activeSpeakersList() {
@@ -247,14 +202,33 @@ class AudioArbiter {
     return this.getState();
   }
 
-  // AI 开口毫秒级打断本地播报。
+  _syncExternalBusy() {
+    if (!this.isExternalBusy || !this.voiceCallActive) return null;
+    try {
+      const ext = this.isExternalBusy();
+      if (!ext || typeof ext !== "object") return null;
+      if (ext.userSpeaking && !this.userSpeaking) {
+        this.setUserSpeaking(true, ext.reason || "external_probe_user");
+      }
+      if (ext.aiSpeaking && !this.aiSpeaking) {
+        this.setAiSpeaking(true, ext.reason || "external_probe_ai");
+      }
+      return ext;
+    } catch (e) {
+      return null;
+    }
+  }
+
   setAiSpeaking(speaking, reason = "sdk_ai_speaking") {
     const next = !!speaking;
+    const entering = next && !this.aiSpeaking;
     if (next) {
       if (this._localActive) {
         this.stopLocalSpeech(reason || "ai_speaking", { isInterrupt: true });
       }
-      this._clearDeferred("ai_speaking_preempt");
+      if (entering) {
+        this._clearDeferred("ai_speaking_preempt");
+      }
     }
     if (this.aiSpeaking === next) {
       this._auditConcurrency();
@@ -268,7 +242,6 @@ class AudioArbiter {
     return this.getState();
   }
 
-  // 用户开口最高优先级打断本地播报。
   setUserSpeaking(speaking, reason = "user_speaking", { autoResetMs = 0 } = {}) {
     const next = !!speaking;
     this._clearUserPulseTimer();
@@ -297,7 +270,6 @@ class AudioArbiter {
     return this.getState();
   }
 
-  // 显式打断接口（SDK onLocalSpeechInterrupt / 麦克风人声）。
   interruptLocalSpeech(reason = "external_interrupt", { pulseUserMs = 0 } = {}) {
     const wasSpeaking = this._localActive;
     const hadDeferred = this._clearDeferred(reason);
@@ -328,14 +300,19 @@ class AudioArbiter {
     }
     this._deferredTimer = setTimeout(() => {
       this._deferredTimer = null;
-      if (this.aiSpeaking || this.userSpeaking || this.videoPlaying) return;
+      this._syncExternalBusy();
+      if (this.aiSpeaking || this.userSpeaking || this.videoPlaying) {
+        if (this.aiSpeaking && !this.userSpeaking && !this.videoPlaying) {
+          this._deferredPrompt = queued;
+        }
+        return;
+      }
       try {
         this.onExecuteDeferred(queued.payload);
       } catch (e) { /* ignore */ }
     }, this.deferredDelayMs);
   }
 
-  // 仲裁本地播报请求。
   requestLocalSpeech(req = {}) {
     const text = sanitizeLocalSpeechText(req.text || "", 160);
     const keepSubtitle = !!req.keepSubtitle;
@@ -348,29 +325,29 @@ class AudioArbiter {
     if (!text) {
       return { allowed: false, deferred: false, token: 0, reason: "empty_text", localSpeech: this.getLocalSpeech() };
     }
+    this._syncExternalBusy();
     if (this.videoPlaying) {
       this.metrics.yieldedToVideoCount += 1;
       return { allowed: false, deferred: false, token: 0, reason: "video_playing", localSpeech: this.getLocalSpeech() };
     }
-    // 优先级 3：用户开口说话 > 一切本地播报
     if (this.userSpeaking) {
       this.metrics.yieldedToUserCount += 1;
       this._clearDeferred("user_speaking_block");
       return { allowed: false, deferred: false, token: 0, reason: "user_speaking", localSpeech: this.getLocalSpeech() };
     }
-    // 优先级 2：AI 正在说话 > 本地播报（硬约束：任意时刻同刻发声源 <= 1）
     if (this.aiSpeaking) {
       this.metrics.yieldedToAiCount += 1;
-      if (essentialPrompt && !userInitiated) {
+      if ((essentialPrompt && !userInitiated) || !!req.deferWhenAiSpeaking) {
         this._clearDeferred("replace_deferred");
         this._deferredPrompt = {
           payload: req.deferredPayload || { ...req, text },
           createdAt: this.nowFn(),
         };
         this.metrics.deferredCount += 1;
-        console.info("[kids-island][audio-arbiter] deferred essential local speech while AI speaking", {
+        console.info("[kids-island][audio-arbiter] deferred local speech while AI speaking", {
           textLen: text.length,
           source,
+          userInitiated,
           deferredCount: this.metrics.deferredCount,
         });
         this._emitState("deferred_ai_speaking");
@@ -385,7 +362,6 @@ class AudioArbiter {
       return { allowed: false, deferred: false, token: 0, reason: "ai_speaking", localSpeech: this.getLocalSpeech() };
     }
 
-    // 放行本地播报：先清理上一段可能残留的本地播报和排队队列
     this._clearDeferred("superseded_by_new_local_speech");
     if (this._localActive) {
       this.stopLocalSpeech("superseded", { isInterrupt: false, silentState: true });
@@ -574,11 +550,9 @@ const MOOD_LABEL = {
   calm: "安静",
 };
 
-// 防御性剥离平台语音/对话协议残留的 [say] / 【say】 前缀标记（#712 N-10）。
 function stripSayPrefix(raw) {
   if (typeof raw !== "string") return "";
   let s = raw.replace(/\r\n/g, "\n");
-  // 剥离开头及每行开头可能连续出现的 [say] / 【say】 标记
   s = s.replace(/(?:^|\n)(?:[ \t]*[\[【]\s*say\s*[\]】][ \t]*)+/gi, (m) => (m.startsWith("\n") ? "\n" : ""));
   return s.trim();
 }
@@ -616,7 +590,6 @@ function isAndroidWebViewEnv() {
   }
 }
 
-// 第一层音效 SFX（轻柔闪避，不因通话封杀）。
 class Sfx {
   constructor() {
     this.ctx = null;
@@ -709,7 +682,6 @@ class Sfx {
   }
 }
 
-// 第二层音频执行器：字幕轨 + AudioArbiter（user > ai > local）。
 class SubtitleTrack {
   constructor({
     textEl,
@@ -725,6 +697,7 @@ class SubtitleTrack {
     onStopExternalLocalAudio,
     onMixDuckChange,
     onStatusChange = null,
+    isExternalAudioBusy = null,
   }) {
     this.textEl = textEl;
     this.railEl = railEl;
@@ -740,6 +713,7 @@ class SubtitleTrack {
     this.onStopExternalLocalAudio = onStopExternalLocalAudio || (() => {});
     this.onMixDuckChange = onMixDuckChange || (() => {});
     this.onStatusChange = typeof onStatusChange === "function" ? onStatusChange : (() => {});
+    this.isExternalAudioBusy = typeof isExternalAudioBusy === "function" ? isExternalAudioBusy : null;
 
     this.token = 0;
     this.audioEl = null;
@@ -813,6 +787,7 @@ class SubtitleTrack {
       onStateChange: () => {
         this._syncIdleVisualState();
       },
+      isExternalBusy: this.isExternalAudioBusy,
     });
     this._applyIdleStatus();
   }
@@ -1026,7 +1001,6 @@ class SubtitleTrack {
     }
 
     if (silent) {
-      // 仅更新字幕（如 AI 说话的同步文字或首屏欢迎静默文字），不打断也不抢占本地声道
       if (!this.speaking) {
         this.state.mode = "text";
         this._applyIdleStatus();
@@ -1077,7 +1051,26 @@ class SubtitleTrack {
     return true;
   }
 
+  _prePlayYielded(token, arbiterToken, deferredPayload = null) {
+    if (token !== this.token) return true;
+    const ext = this.isExternalAudioBusy ? this.isExternalAudioBusy() : null;
+    if (ext && ext.userSpeaking) this.arbiter.setUserSpeaking(true, ext.reason || "pre_play_user");
+    if (ext && ext.aiSpeaking) this.arbiter.setAiSpeaking(true, ext.reason || "pre_play_ai");
+    if (!this.arbiter.aiSpeaking && !this.arbiter.userSpeaking && !this.state.videoPlaying) return false;
+    console.info("[kids-island][audio-arbiter] pre_play_focus_yield", {
+      ai: this.arbiter.aiSpeaking,
+      user: this.arbiter.userSpeaking,
+      hasRetry: !!deferredPayload,
+    });
+    this._finish(token, arbiterToken, "pre_play_focus_yield");
+    if (this.arbiter.aiSpeaking && !this.arbiter.userSpeaking && deferredPayload && deferredPayload.cmd) {
+      this.speakUserDemo(deferredPayload.cmd, { ...(deferredPayload.opts || {}), deferWhenAiSpeaking: true });
+    }
+    return true;
+  }
+
   _playNarration(payload, token, arbiterToken, userInitiated = false) {
+    if (this._prePlayYielded(token, arbiterToken, null)) return;
     const { text, audio_url } = payload;
     if (audio_url) {
       try {
@@ -1138,6 +1131,7 @@ class SubtitleTrack {
       text,
       userInitiated,
       essentialPrompt,
+      deferWhenAiSpeaking: !!opts.deferWhenAiSpeaking,
       keepSubtitle,
       redactSpeech,
       source: sourceTag,
@@ -1182,10 +1176,12 @@ class SubtitleTrack {
       text,
       userInitiated,
       essentialPrompt,
+      deferWhenAiSpeaking: !!opts.deferWhenAiSpeaking,
       keepSubtitle,
       redactSpeech,
       source: sourceTag,
       watchdogMs: Number(opts.watchdogMs || cmd.watchdogMs) || 0,
+      deferredPayload: { cmd: { ...cmd, text }, opts },
     });
     if (!decision.allowed) {
       this.state.suppressedCalls += 1;
@@ -1210,7 +1206,6 @@ class SubtitleTrack {
     if (!this.state.agentSayOnly) this.state.source = sourceTag;
     this.state.demoCalls += 1;
     if (essentialPrompt) this.state.essentialCalls += 1;
-    // 盲听模式与通话 Agent Say 独占态严禁把本地示范正文覆写入底部字幕（#702/#950）
     if (!keepSubtitle && !this.state.agentSayOnly && this.textEl) {
       this.state.text = text;
       this.textEl.textContent = text;
@@ -1302,7 +1297,7 @@ class SubtitleTrack {
       return;
     }
     try {
-      const mod = await import("/dist/platform-tts.236906759c.js");
+      const mod = await import("/dist/platform-tts.1e61e26367.js");
       if (token !== this.token) return;
       await mod.playPlatformTtsAudio(this, text, token, opts);
     } catch (err) {
@@ -1402,8 +1397,10 @@ class SubtitleTrack {
           onWebFail("web_tts_start_timeout");
         }, 1500);
       }
-      if (wasBusy) setTimeout(() => { if (token === this.token && this._activeUtterance === u) synth.speak(u); }, 24);
-      else synth.speak(u);
+      if (wasBusy) setTimeout(() => {
+        if (token === this.token && this._activeUtterance === u && !this._prePlayYielded(token, arbiterToken, retryCtx)) synth.speak(u);
+      }, 24);
+      else if (!this._prePlayYielded(token, arbiterToken, retryCtx)) synth.speak(u);
     } catch (e) {
       if (token !== this.token) return;
       const errName = (e && e.name) || "Error";
@@ -1440,7 +1437,6 @@ class SubtitleTrack {
     this._flushFinishCallback();
   }
 
-  // 同步语音通话活跃态与 Agent Say 独占字幕门控。
   setVoiceCallActive(active, reason = "") {
     const next = !!active;
     if (next === this.state.voiceCallActive) return;
@@ -1463,7 +1459,6 @@ class SubtitleTrack {
     this._syncIdleVisualState();
   }
 
-  // 向后兼容旧调用名
   setVoiceCallMuted(active, reason = "") {
     this.setVoiceCallActive(active, reason);
   }
@@ -1768,7 +1763,6 @@ let fontEmbedRetryAfter = 0;
 let shellFontUriPromise = null;
 let shellFontEmbedded = false;
 
-// 按需模板 HTML 内存缓存（目标 #737）：同会话回切已进入课件 0 网络请求
 const templateHtmlCache = new Map();
 const stageCacheStats = {
   templateFetchCount: 0,
@@ -1805,7 +1799,6 @@ async function embeddedFontUri() {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 2500);
     try {
-      // 仅内联首页已缓存的 ~27KB kids-shell.woff2，严禁在切关时重新拉取 1.5MB 全量 TTF
       const uri = await fontBlobToDataUri("/fonts/kids-shell.woff2", ctrl.signal);
       clearTimeout(timer);
       if (!uri) {
@@ -1842,8 +1835,6 @@ function makeStageNonce() {
 function buildTemplateDocument(html, args, fontUri = null, voiceMuted = false, stageNonce = "", headSnippet = "") {
   const snippet = typeof headSnippet === "string" ? headSnippet : "";
   if (typeof html !== "string") html = "";
-  // 沙箱 srcdoc iframe 运行在 opaque origin 'null' 下：无论内联字体是否成功，均移除指向远程 /fonts/ 的 @font-face，
-  // 杜绝上游代理剥离 CORS 头时产生控制台 CORS 报错（内联成功则走 data:font/woff2，失败则平滑回退系统圆体）。
   html = html.replace(/@font-face\s*\{[^}]*\/fonts\/[^}]*\}/gi, "");
   const isFull = /<html[\s>]/i.test(html) || /<!doctype/i.test(html);
   if (!isFull) {
@@ -1990,8 +1981,6 @@ class StageManager {
       }
     }
     if (token !== this.token) return;
-    // 测试环境站点代理会剥离字体的 CORS 头，沙箱 iframe（opaque origin）直接取 /fonts 会被拦；
-    // 因此把中文字体作为 data URI 注入 srcdoc（CSP font-src 允许 data:），离线也可用。
     const [fontUri, vbMod] = await Promise.all([embeddedFontUri(), import("/js/voice-stage-bridge.js").catch(() => null)]);
     if (token !== this.token) return;
     const stageNonce = makeStageNonce();
@@ -1999,7 +1988,6 @@ class StageManager {
     const iframe = document.createElement("iframe");
     iframe.className = "stage-frame";
     iframe.setAttribute("sandbox", "allow-scripts");
-    // 最小权限原则：仅内置受信任的 speak_quest 模板声明 microphone 权限，AI 现场 HTML 沙箱保持仅 autoplay
     const allowMic = kind === "template" && cmd.template === "speak_quest";
     iframe.setAttribute("allow", allowMic ? "autoplay; microphone" : "autoplay");
     iframe.setAttribute("title", meta.title || (kind === "template" ? "互动小游戏" : "互动小舞台"));
@@ -2270,7 +2258,6 @@ class StageManager {
         return { mode: "iframe", sent: true };
       } catch (e) { /* fall through */ }
     }
-    // 非 iframe 舞台（伙伴态 / 图片 / 视频）按需合成轻量 PNG 快照
     const cv = document.createElement("canvas");
     cv.width = 480;
     cv.height = 320;
@@ -2335,128 +2322,30 @@ function buildVoiceCallHelloFrame({ ticket, clientId = "", profileId = null, isM
 function mapSdkVoiceStateToCallState(sdkState, { requestedEnabled = true } = {}) {
   const s = sdkState && typeof sdkState === "object" ? sdkState : {};
   const explicitOff = !!(s.explicitOff || s.voiceExplicitOff);
-  if (!requestedEnabled || explicitOff) {
-    return {
-      enabled: false,
-      status: "disabled",
-      reason: "已关闭通话",
-      errorCode: "",
-      micError: false,
-    };
-  }
-
+  if (!requestedEnabled || explicitOff) return { enabled: false, status: "disabled", reason: "已关闭通话", errorCode: "", micError: false };
   const rawState = String(s.voiceState || s.state || "off").toLowerCase();
   const okFlag = typeof s.ok === "boolean" ? s.ok : null;
   const micError = !!(s.micError || s.voiceMicError);
   const errorCode = String(s.errorCode || s.voiceErrorCode || "");
   const detail = String(s.voiceDetail || s.detail || s.voiceError || s.error || "").trim().slice(0, 200);
   const active = !!(s.voiceActive || s.active);
-
   if (okFlag === false || rawState === "error" || micError) {
-    const isDenied =
-      errorCode === "denied" ||
-      errorCode === "policy-blocked" ||
-      (micError && errorCode !== "no-device");
-    const status = isDenied ? "denied" : "error";
-    const fallbackReason = isDenied
-      ? "麦克风权限被拒绝，请在浏览器允许麦克风后重试"
-      : "语音连接失败，请稍后点击重试";
-    return {
-      enabled: false,
-      status,
-      reason: detail || fallbackReason,
-      errorCode: errorCode || (isDenied ? "denied" : "connect-failed"),
-      micError,
-    };
+    const isDenied = errorCode === "denied" || errorCode === "policy-blocked" || (micError && errorCode !== "no-device");
+    return { enabled: false, status: isDenied ? "denied" : "error", reason: detail || (isDenied ? "麦克风权限被拒绝，请在浏览器允许麦克风后重试" : "语音连接失败，请稍后点击重试"), errorCode: errorCode || (isDenied ? "denied" : "connect-failed"), micError };
   }
-
   if (SDK_CONNECTED_STATES.has(rawState) || (active && rawState !== "off" && rawState !== "connecting")) {
-    const audioSuspended = !!(s.audioSuspended || s.voiceAudioSuspended);
-    const uplinkStalled = !!(s.uplinkStalled || s.voiceUplinkStalled);
-    if (audioSuspended) {
-      return {
-        enabled: true,
-        status: "audio_suspended",
-        reason: detail || "声音被浏览器暂停，点顶部按钮即可恢复",
-        errorCode: "audio-suspended",
-        micError: false,
-      };
-    }
-    if (uplinkStalled) {
-      return {
-        enabled: true,
-        status: "no_audio",
-        reason: detail || "未收到麦克风声音，点顶部橘色按钮重连",
-        errorCode: "uplink-zero",
-        micError: false,
-      };
-    }
-    return {
-      enabled: true,
-      status: "connected",
-      reason: "波波在线，随时可以说话",
-      errorCode: "",
-      micError: false,
-    };
+    if (s.audioSuspended || s.voiceAudioSuspended) return { enabled: true, status: "audio_suspended", reason: detail || "声音被浏览器暂停，点顶部按钮即可恢复", errorCode: "audio-suspended", micError: false };
+    if (s.uplinkStalled || s.voiceUplinkStalled) return { enabled: true, status: "no_audio", reason: detail || "未收到麦克风声音，点顶部橘色按钮重连", errorCode: "uplink-zero", micError: false };
+    return { enabled: true, status: "connected", reason: "波波在线，随时可以说话", errorCode: "", micError: false };
   }
-
   if (rawState === "connecting") {
-    const slowConnect = !!(s.slowConnect || s.voiceSlowConnect);
-    if (slowConnect) {
-      return {
-        enabled: true,
-        status: "slow_connect",
-        reason: detail || "语音连接较慢，请稍候或点顶部按钮重试",
-        errorCode: "ws-connect-slow",
-        micError: false,
-      };
-    }
-    return {
-      enabled: true,
-      status: "connecting",
-      reason: detail || "正在叫醒小助手…",
-      errorCode: "",
-      micError: false,
-    };
+    if (s.slowConnect || s.voiceSlowConnect) return { enabled: true, status: "slow_connect", reason: detail || "语音连接较慢，请稍候或点顶部按钮重试", errorCode: "ws-connect-slow", micError: false };
+    return { enabled: true, status: "connecting", reason: detail || "正在叫醒小助手…", errorCode: "", micError: false };
   }
-
-  if (rawState === "awaiting_gesture" || rawState === "needs_gesture" || s.voiceAwaitingGesture || s.awaitingGesture) {
-    return {
-      enabled: true,
-      status: "awaiting_gesture",
-      reason: detail || "轻触页面任意处即可自动开启语音通话",
-      errorCode: "",
-      micError: false,
-    };
-  }
-
-  if (s.taskWaking && !explicitOff) {
-    return {
-      enabled: false,
-      status: "waking",
-      reason: detail || "站点正在启动中，正在叫醒波波…",
-      errorCode: "",
-      micError: false,
-    };
-  }
-
-  if (s.pendingVoiceStart && !explicitOff) {
-    return {
-      enabled: true,
-      status: "connecting",
-      reason: detail || "正在叫醒小助手…",
-      errorCode: "",
-      micError: false,
-    };
-  }
-
-  return {
-    enabled: false,
-    status: "standby",
-    reason: detail || "点一下就能叫醒小助手",
-    errorCode: "",
-    micError: false,
-  };
+  if (rawState === "awaiting_gesture" || rawState === "needs_gesture" || s.voiceAwaitingGesture || s.awaitingGesture) return { enabled: true, status: "awaiting_gesture", reason: detail || "轻触页面任意处即可自动开启语音通话", errorCode: "", micError: false };
+  if (s.taskWaking && !explicitOff) return { enabled: false, status: "waking", reason: detail || "站点正在启动中，正在叫醒波波…", errorCode: "", micError: false };
+  if (s.pendingVoiceStart && !explicitOff) return { enabled: true, status: "connecting", reason: detail || "正在叫醒小助手…", errorCode: "", micError: false };
+  return { enabled: false, status: "standby", reason: detail || "点一下就能叫醒小助手", errorCode: "", micError: false };
 }
 
 function checkMicPolicy() {
@@ -3297,7 +3186,6 @@ class StateBridgeClient {
   _extractStageHtmlSummary() {
     const layer = this.getOpenLayer ? this.getOpenLayer() : null;
     if (layer === "parent-lock-layer" || layer === "parent-layer") {
-      // 严禁向 AI 暴露家长算术锁题目/答案或家长敏感层细节
       return "[parent_private_layer]";
     }
     if (!this.stageViewEl) return "";
@@ -4391,8 +4279,6 @@ return { sanitizeDiagText, stripJargonForUser, toFriendlyVoiceReason, AssistantS
 
 // --- module: js/supai-sdk-bridge.js ---
 const __kMod_9 = (() => {
-// 同路平台通用 AI 浏览器 SDK（/_supai/sdk.js）适配桥。
-
 const { stripJargonForUser } = __kMod_8;
 
 let _sdkCtxMod = null;
@@ -4457,15 +4343,23 @@ function isSdkVoiceConnectedState(stateName) {
 
 function extractSdkSpeakerFlags(vs) {
   const s = vs && typeof vs === "object" ? vs : {};
+  const ls = s.localSpeech && typeof s.localSpeech === "object" ? s.localSpeech : null;
   const stateName = String(s.state || "off").toLowerCase();
-  const aiSpeaking = stateName === "speaking" || !!s.aiSpeaking || !!s.assistantSpeaking;
+  const aiSpeaking = (
+    stateName === "speaking"
+    || !!s.aiSpeaking
+    || !!s.assistantSpeaking
+    || !!(ls && (ls.aiSpeaking || ls.activeSource === "ai"))
+  );
   const userSpeaking = (
-    stateName === "user_speaking"
+    stateName === "hearing"
+    || stateName === "user_speaking"
     || stateName === "user-speaking"
     || !!s.userSpeaking
     || !!s.user_speaking
     || !!s.vadActive
     || !!s.interruptLocalSpeech
+    || !!(ls && (ls.userSpeaking || ls.activeSource === "user"))
   );
   return { stateName, aiSpeaking, userSpeaking };
 }
@@ -4504,7 +4398,6 @@ function detectUplinkPauseCapability(sdk) {
   return { method: "none", supported: false, apply: () => false, isPaused: () => null };
 }
 
-// 上行麦引用计数门控（目标 #745）。
 class UplinkGate {
   constructor({ isVoiceCallActive, applyUplinkPause, isActuallyPaused, onStateChange } = {}) {
     this.isVoiceCallActive = isVoiceCallActive || (() => false);
@@ -4569,7 +4462,6 @@ class UplinkGate {
             });
           }
         } else {
-          // 通话尚未连上：清除已应用标记，待通话连接回调 reconcile 时立即补暂停
           this.paused = false;
           this.sdkApplied = false;
         }
@@ -4751,6 +4643,11 @@ class SupaiSdkBridge {
     this._lastPushedSig = "";
     this._lastMajorEventSig = "";
     this._lastMajorEventAt = 0;
+    this._aiDrainTimer = null;
+    this._aiTranscriptHoldUntil = 0;
+    this._lastAiFrames = 0;
+    this._lastAiFrameAt = 0;
+    this._localSpeechWatching = false;
     this.state = {
       available: false,
       status: "idle", // idle | loading | connected | needs_consent | not_approved | unavailable | error
@@ -4922,6 +4819,88 @@ class SupaiSdkBridge {
       clearInterval(this._healthTimer);
       this._healthTimer = null;
     }
+    this._stopAiDrainWatch();
+  }
+
+  _stopAiDrainWatch() {
+    if (this._aiDrainTimer) { clearInterval(this._aiDrainTimer); this._aiDrainTimer = null; }
+    this._aiTranscriptHoldUntil = 0;
+    this._localSpeechWatching = false;
+  }
+
+  probeLiveSpeakerState({ includeTranscriptHold = false } = {}) {
+    if (!this.isVoiceCallActive()) return { aiSpeaking: false, userSpeaking: false, activeSources: 0, framesPlayed: 0, aiTranscriptHold: false, reason: "voice_off" };
+    const now = Date.now(), diag = this.getAudioDiagnostics();
+    const eng = diag && diag.engine && typeof diag.engine === "object" ? diag.engine : null;
+    const activeSources = eng && Number.isFinite(Number(eng.activeSources)) ? Math.max(0, Number(eng.activeSources)) : 0;
+    const framesPlayed = eng && Number.isFinite(Number(eng.framesPlayed)) ? Math.max(0, Number(eng.framesPlayed)) : 0;
+    if (framesPlayed > this._lastAiFrames) { this._lastAiFrames = framesPlayed; this._lastAiFrameAt = now; }
+    let ls = diag && diag.localSpeech && typeof diag.localSpeech === "object" ? diag.localSpeech : null;
+    if (!ls && this.sdk && typeof this.sdk.getLocalSpeechState === "function") {
+      try { ls = this.sdk.getLocalSpeechState(); } catch (e) { ls = null; }
+    }
+    const aiBySrc = activeSources > 0;
+    const aiByLs = !!(ls && (ls.aiSpeaking || ls.activeSource === "ai"));
+    const aiTranscriptHold = !!(this._aiTranscriptHoldUntil && now < this._aiTranscriptHoldUntil);
+    const aiByHold = includeTranscriptHold && aiTranscriptHold;
+    const aiBySt = this.state.voiceState === "speaking";
+    const userSpeaking = !!(this.state.userSpeaking || (ls && (ls.userSpeaking || ls.activeSource === "user")));
+    const aiSpeaking = !!(aiBySt || aiBySrc || aiByLs || aiByHold);
+    if (aiSpeaking && !this.state.aiSpeaking) {
+      this.state.aiSpeaking = true;
+      this._syncAiDrainWatch();
+    }
+    const reason = aiBySrc ? "sdk_engine_active_sources" : (aiByLs ? "sdk_local_speech_ai" : (aiByHold ? "sdk_assistant_transcript_hold" : (aiBySt ? "sdk_state_speaking" : "")));
+    return { aiSpeaking, userSpeaking, activeSources, framesPlayed, aiTranscriptHold, reason };
+  }
+
+  _syncAiDrainWatch() {
+    if (this._destroyed || !this.isVoiceCallActive()) { this._stopAiDrainWatch(); return; }
+    const need = !!(this.state.aiSpeaking || this._localSpeechWatching || (this._aiTranscriptHoldUntil && Date.now() < this._aiTranscriptHoldUntil));
+    if (!need) { if (this._aiDrainTimer) { clearInterval(this._aiDrainTimer); this._aiDrainTimer = null; } return; }
+    if (this._aiDrainTimer) return;
+    this._aiDrainTimer = setInterval(() => {
+      if (this._destroyed || !this.isVoiceCallActive()) { this._stopAiDrainWatch(); return; }
+      const live = this.probeLiveSpeakerState();
+      if (live.activeSources > 0 && this._aiTranscriptHoldUntil) this._aiTranscriptHoldUntil = 0;
+      const holdExpired = this._aiTranscriptHoldUntil > 0 && Date.now() >= this._aiTranscriptHoldUntil;
+      if (holdExpired) this._aiTranscriptHoldUntil = 0;
+      if (live.aiSpeaking !== this.state.aiSpeaking || live.userSpeaking !== this.state.userSpeaking || (holdExpired && !live.aiSpeaking)) {
+        this.state.aiSpeaking = live.aiSpeaking;
+        this.state.userSpeaking = live.userSpeaking;
+        this._emitVoiceHealthUpdate({ aiSpeaking: live.aiSpeaking, userSpeaking: live.userSpeaking });
+      }
+      if (!live.aiSpeaking && !this._localSpeechWatching && (!this._aiTranscriptHoldUntil || Date.now() >= this._aiTranscriptHoldUntil)) {
+        this._aiTranscriptHoldUntil = 0; clearInterval(this._aiDrainTimer); this._aiDrainTimer = null;
+      }
+    }, 80);
+  }
+
+  noteAssistantTranscript(holdMs = 900) {
+    if (!this.isVoiceCallActive()) return false;
+    this._aiTranscriptHoldUntil = Date.now() + Math.max(300, Number(holdMs) || 900);
+    this._syncAiDrainWatch();
+    return true;
+  }
+
+  noteAiInterrupt(holdMs = 1200) {
+    if (!this.isVoiceCallActive()) return false;
+    if (!this.probeLiveSpeakerState().activeSources) this._aiTranscriptHoldUntil = Math.max(this._aiTranscriptHoldUntil || 0, Date.now() + Math.max(300, Number(holdMs) || 1200));
+    if (!this.state.aiSpeaking) { this.state.aiSpeaking = true; this._emitVoiceHealthUpdate({ aiSpeaking: true }); }
+    this._syncAiDrainWatch();
+    return true;
+  }
+
+  noteStopPlayback() {
+    this._aiTranscriptHoldUntil = 0;
+    const stillAi = this.probeLiveSpeakerState().activeSources > 0;
+    if (this.state.aiSpeaking !== stillAi) { this.state.aiSpeaking = stillAi; this._emitVoiceHealthUpdate({ aiSpeaking: stillAi }); }
+    this._syncAiDrainWatch();
+  }
+
+  setLocalSpeechMonitor(active) {
+    this._localSpeechWatching = !!active && this.isVoiceCallActive();
+    this._syncAiDrainWatch();
   }
 
   _emitVoiceHealthUpdate(extra = {}) {
@@ -5223,8 +5202,17 @@ class SupaiSdkBridge {
             ? vs.active
             : isSdkVoiceConnectedState(stateName);
           this.state.voiceMuted = !!(vs && vs.muted);
-          this.state.aiSpeaking = aiSpeaking;
-          this.state.userSpeaking = userSpeaking;
+          let effAi = aiSpeaking;
+          let effUser = userSpeaking;
+          if (this.state.voiceActive && !effAi) {
+            const live = this.probeLiveSpeakerState();
+            if (live.activeSources > 0) effAi = true;
+            else if (prevState === "speaking" || stateName === "off") this._aiTranscriptHoldUntil = 0;
+          } else if (effAi) {
+            this._aiTranscriptHoldUntil = 0;
+          }
+          this.state.aiSpeaking = effAi;
+          this.state.userSpeaking = effUser;
           this.state.voiceExplicitOff = (this.state.pendingVoiceStart && stateName === "off")
             ? false
             : (!!(vs && vs.explicitOff) || (stateName === "off" && (this.state.voiceExplicitOff || isUserExplicitOffPref())));
@@ -5258,6 +5246,7 @@ class SupaiSdkBridge {
             this.state.voiceSlowConnect = false;
             if (this.state.voiceDiagReason === "ws_connect_slow") this.state.voiceDiagReason = "";
             this._ensureHealthMonitor();
+            this._syncAiDrainWatch();
           } else {
             this.cancelPendingOutbound(this.state.voiceExplicitOff ? "user_voice_off" : `sdk_voice_${stateName || "off"}`);
             this._stopHealthMonitor();
@@ -5277,6 +5266,7 @@ class SupaiSdkBridge {
           this.onTranscript(tr);
         },
         onStopPlayback: (info) => {
+          this.noteStopPlayback();
           this.onStopPlayback(info || {});
         },
       });
@@ -5369,7 +5359,6 @@ class SupaiSdkBridge {
         this.state.pendingVoiceStart = false;
       }
       this.onStatusChange(this.getState());
-      // 补发一次带最新 voiceOwned/voiceActive/error 的回调，避免 sdk.init() 内部同步回调时 voiceOwned 尚未就绪
       this._emitVoiceHealthUpdate();
       return this.getState();
     } catch (e) {
@@ -5538,7 +5527,14 @@ class SupaiSdkBridge {
       if (!obj) continue;
       for (const fn of ["stopPlayback", "interruptPlayback", "interrupt"]) {
         if (typeof obj[fn] === "function") {
-          try { obj[fn]({ reason: String(reason) }); this.state.localPriorityYieldCount += 1; return { ok: true, called: true, method: fn }; } catch (e) {}
+          try {
+            obj[fn]({ reason: String(reason) });
+            this.state.localPriorityYieldCount += 1;
+            this._aiTranscriptHoldUntil = 0;
+            this.state.aiSpeaking = false;
+            if (this.state.voiceState === "speaking") this.state.voiceState = "listening";
+            return { ok: true, called: true, method: fn };
+          } catch (e) {}
         }
       }
     }
@@ -7635,7 +7631,7 @@ function setupStageAndSubtitles() {
       const speakLocal = (keepSubtitle) => {
         if (!state.subtitle) return;
         console.info("[kids-island][audio-route] companion_tap_local_direct", { seq, inCall });
-        state.subtitle.speakUserDemo({ text: greet, mood: "happy" }, { userInitiated: true, keepSubtitle });
+        state.subtitle.speakUserDemo({ text: greet, mood: "happy" }, { userInitiated: true, deferWhenAiSpeaking: inCall, keepSubtitle });
       };
       if (inCall) speakLocal(true);
       if (state.ready && (!state.voice || !state.voice.getState().offline)) {
@@ -7684,6 +7680,9 @@ function setupStageAndSubtitles() {
     onMixDuckChange: (duckPatch) => {
       if (state.sfx) state.sfx.setMixDuck(duckPatch);
     },
+    isExternalAudioBusy: () => (state.supaiSdk && isVoiceCallSuppressing() && state.supaiSdk.probeLiveSpeakerState
+      ? state.supaiSdk.probeLiveSpeakerState()
+      : null),
   });
   let _rewardsInst = null;
   let _rewardsPromise = null;
@@ -7886,7 +7885,11 @@ function setupStageAndSubtitles() {
     },
     onLocalSpeechInterrupt: (info) => {
       const reason = String((info && info.reason) || "sdk_local_speech_interrupt");
-      if (state.subtitle) {
+      const isAi = reason === "ai_speaking" || !!(info && info.activeSource === "ai");
+      if (isAi) {
+        if (state.supaiSdk && state.supaiSdk.noteAiInterrupt) state.supaiSdk.noteAiInterrupt();
+        if (state.subtitle) state.subtitle.setAssistantSpeaking(true, reason);
+      } else if (state.subtitle) {
         state.subtitle.interruptLocalSpeech(reason, { pulseUserMs: 1200 });
       }
     },
@@ -7899,6 +7902,7 @@ function setupStageAndSubtitles() {
         if (!isVoiceCallSuppressing()) return;
         syncVoiceCallAudioSuppression("sdk_assistant_transcript");
         const clean = stripSayPrefix(tr.text);
+        if (state.supaiSdk && state.supaiSdk.noteAssistantTranscript) state.supaiSdk.noteAssistantTranscript();
         if (state.subtitle) {
           state.subtitle.interruptLocalSpeech("sdk_assistant_transcript");
           if (clean && state.subtitle.setAgentSay(clean, { mood: "happy", epoch: Number.isFinite(tr.epoch) ? tr.epoch : null })) {
@@ -8693,6 +8697,7 @@ function handleLocalSpeechLifecycle(phase, localSpeech, meta = {}) {
     const protectTerms = extractShadowProtectTerms((localSpeech && (localSpeech.text || localSpeech.currentText)) || "");
     if (state.supaiSdk && isVoiceCallSuppressing()) {
       state.supaiSdk.reportLocalSpeechStart(localSpeech, protectTerms);
+      if (state.supaiSdk.setLocalSpeechMonitor) state.supaiSdk.setLocalSpeechMonitor(true);
     }
     scheduleStateReport(true);
     scheduleSilentSync("local_speech_start");
@@ -8736,6 +8741,7 @@ function handleLocalSpeechLifecycle(phase, localSpeech, meta = {}) {
     }
     const endProtectTerms = extractShadowProtectTerms((localSpeech && localSpeech.lastSpokenText) || "");
     if (state.supaiSdk && isVoiceCallSuppressing()) {
+      if (state.supaiSdk.setLocalSpeechMonitor) state.supaiSdk.setLocalSpeechMonitor(false);
       state.supaiSdk.reportLocalSpeechEnd(localSpeech, endProtectTerms);
     }
     scheduleStateReport(true);
@@ -8773,18 +8779,26 @@ function handleUserDemoSpeak(data) {
     return;
   }
   if (!blindActive) state.lastReadPrompt = text.slice(0, 80);
+  if (inCall && state.supaiSdk && state.supaiSdk.probeLiveSpeakerState && state.subtitle.arbiter) {
+    const liveSpk = state.supaiSdk.probeLiveSpeakerState({ includeTranscriptHold: !userInitiated && !localDirect });
+    if (liveSpk && liveSpk.aiSpeaking && !state.subtitle.arbiter.aiSpeaking) {
+      state.subtitle.setAssistantSpeaking(true, liveSpk.reason || "live_probe_ai");
+    }
+  }
+  let deferWhenAi = false;
   if (inCall && (userInitiated || localDirect) && state.subtitle.arbiter && state.subtitle.arbiter.aiSpeaking) {
     const yr = state.supaiSdk && state.supaiSdk.requestAiYieldForLocalSpeech
       ? state.supaiSdk.requestAiYieldForLocalSpeech(userInitiated ? "user_explicit_click" : "local_direct_priority")
       : null;
     if (yr && yr.called) state.subtitle.setAssistantSpeaking(false, "local_priority_yield");
+    else deferWhenAi = true;
   }
-  if (inCall) console.info("[kids-island][audio-route] local_direct_in_call", { reason: userInitiated ? "user" : (localDirect ? "direct" : "layer1_auto"), template: curTpl, lessonId: (state.currentLesson && state.currentLesson.id) || "" });
+  if (inCall) console.info("[kids-island][audio-route] local_direct_in_call", { reason: userInitiated ? "user" : (localDirect ? "direct" : "layer1_auto"), template: curTpl, lessonId: (state.currentLesson && state.currentLesson.id) || "", deferWhenAi });
   if (isAuto && !userInitiated && !essentialPrompt && !localDirect && state.voiceRouter && state.voiceRouter.active) return;
   const keepSubtitle = inCall || blindActive || !userInitiated;
   state.subtitle.speakUserDemo(
     { text, mood: "happy", lang, audio_url: audioUrl || null },
-    { lang, userInitiated, essentialPrompt: essentialPrompt || localDirect || (inCall && isAuto), keepSubtitle, redactSpeech: blindActive }
+    { lang, userInitiated, essentialPrompt: essentialPrompt || localDirect || (inCall && isAuto), deferWhenAiSpeaking: deferWhenAi || (inCall && essentialPrompt), keepSubtitle, redactSpeech: blindActive }
   );
   if (inCall) { scheduleStateReport(); scheduleSilentSync("read_aloud"); }
 }

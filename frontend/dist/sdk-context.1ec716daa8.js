@@ -169,28 +169,27 @@ export function buildSdkPushSnapshot(raw = {}, { maxChars = SDK_PUSH_MAX_CHARS, 
     const act = sanitizeContextText(src.last_user_action || src.act || "", 24);
     if (act) out.act = act;
     const pc = src.page_context && typeof src.page_context === "object" ? src.page_context : null;
-    if (pc && !pc.blind) {
-      const q = sanitizeContextText(pc.prompt || src.last_read_prompt || "", 28);
+    const sc = src.stage_context && typeof src.stage_context === "object" ? src.stage_context : null;
+    const fallbackStageBtns = Array.isArray(src.interactive_actions)
+      ? src.interactive_actions.filter((a) => a && !a.disabled && a.scope !== "shell")
+      : [];
+    if (!(pc && pc.blind)) {
+      const q = sanitizeContextText((pc && pc.prompt) || (sc && sc.prompt) || src.last_read_prompt || "", 28);
       if (q) out.q = q;
-      const rawBtns = Array.isArray(pc.visible_buttons) && pc.visible_buttons.length
+      const rawBtns = (pc && Array.isArray(pc.visible_buttons) && pc.visible_buttons.length)
         ? pc.visible_buttons
-        : (stage === "companion" && Array.isArray(pc.recommendations) ? pc.recommendations : []);
+        : (fallbackStageBtns.length
+          ? fallbackStageBtns
+          : (stage === "companion" && pc && Array.isArray(pc.recommendations)
+            ? pc.recommendations
+            : (stage === "companion" && Array.isArray(src.dq) ? src.dq : [])));
       if (rawBtns.length) {
         const compactBtns = rawBtns
-          .map((b) => sanitizeContextText(typeof b === "string" ? b : (b && (b.text || b.title || b.label || "")), 10))
+          .map((b) => sanitizeContextText(typeof b === "string" ? b : (b && (b.text || b.title || b.label || b.lesson_id || "")), 10))
           .filter(Boolean)
           .slice(0, 4);
         if (compactBtns.length) out.btns = compactBtns;
       }
-    } else if (!pc && src.last_read_prompt) {
-      const q = sanitizeContextText(src.last_read_prompt, 28);
-      if (q) out.q = q;
-    } else if (stage === "companion" && Array.isArray(src.dq) && src.dq.length) {
-      const compactBtns = src.dq
-        .map((b) => sanitizeContextText(typeof b === "string" ? b : (b && (b.title || b.lesson_id || "")), 10))
-        .filter(Boolean)
-        .slice(0, 4);
-      if (compactBtns.length) out.btns = compactBtns;
     }
     if (Array.isArray(src.shadowProtectTerms) && src.shadowProtectTerms.length && !(pc && pc.blind)) {
       const compactTerms = src.shadowProtectTerms
@@ -203,7 +202,7 @@ export function buildSdkPushSnapshot(raw = {}, { maxChars = SDK_PUSH_MAX_CHARS, 
 
   if (fitsBudget(out, maxChars, maxBytes)) return out;
 
-  for (const key of ["shadowProtectTerms", "btns", "q", "act", "scene", "hint", "domain", "speak_round", "layer", "template"]) {
+  for (const key of ["shadowProtectTerms", "scene", "act", "domain", "hint", "btns", "q", "speak_round", "layer", "template"]) {
     if (key in out) {
       delete out[key];
       if (fitsBudget(out, maxChars, maxBytes)) return out;
@@ -433,11 +432,16 @@ export async function deliverSilentUserAction(bridge, ep, pageContext, { blindFo
   bridge._lastActSig = sig;
   bridge._lastActAt = now;
   try {
+    const summaryText = String(payload.summary || "操作同步");
+    try {
+      Object.defineProperty(payload, "toString", { value: () => summaryText, enumerable: false, configurable: true });
+      Object.defineProperty(payload, "valueOf", { value: () => summaryText, enumerable: false, configurable: true });
+    } catch (eDef) {}
     const ch = ["reportUserAction", "reportEvent", "pushContextEvent"].find((k) => typeof bridge.sdk[k] === "function");
     bridge.state.sdkActionChannel = ch || "pushState";
     const res = ch
-      ? await bridge.sdk[ch](payload)
-      : await bridge.sdk.pushState({ notifyAgent: false, silent: true, eventType: "user_action", summary: payload.summary, actionEvent: payload });
+      ? await bridge.sdk[ch](payload, summaryText)
+      : await bridge.sdk.pushState({ notifyAgent: false, silent: true, eventType: "user_action", summary: summaryText, actionEvent: payload });
     const compact = bridge.getCompactSnapshot();
     bridge._lastPushedSig = sdkSnapshotSignature(compact);
     bridge.state.pushCount += 1;

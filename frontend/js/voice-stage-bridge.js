@@ -53,6 +53,10 @@ export function buildStageEvalBody(rawCode) {
   var i = 0;
   var pDepth = 0, bDepth = 0, cDepth = 0;
   var tplStack = [];
+  var fnStack = [];
+  var expectFnBody = false;
+  var expectFnParams = false;
+  var fnParamDepth = -1;
   var prevSig = "";
   var prevSigText = "";
   var hasTopReturn = false;
@@ -242,10 +246,14 @@ export function buildStageEvalBody(rawCode) {
       while (i < n && isIdentPart(src[i])) i += 1;
       var word = src.slice(id0, i);
       var isProp = prevSig === "op" && (prevSigText === "." || prevSigText === "?.");
-      var isTop = pDepth === 0 && bDepth === 0 && cDepth === 0 && tplStack.length === 0;
-      if (!isProp && isTop) {
+      var inTopFn = fnStack.length === 0 && tplStack.length === 0;
+      if (!isProp && inTopFn) {
         if (word === "return") hasTopReturn = true;
         if (word === "await") hasTopAwait = true;
+      }
+      if (!isProp && word === "function") {
+        expectFnParams = true;
+        fnParamDepth = pDepth;
       }
       recordTopToken(!isProp && (STMT_KW[word] || REGEX_PRE_KW[word] || word === "async") ? "kw" : "id", word, id0, i);
       continue;
@@ -271,8 +279,16 @@ export function buildStageEvalBody(rawCode) {
       prevSig = "op"; prevSigText = "(";
       continue;
     }
+    if (op === "=>") {
+      expectFnBody = true;
+    }
     if (op === ")") {
       pDepth = Math.max(0, pDepth - 1);
+      if (expectFnParams && pDepth === fnParamDepth) {
+        expectFnParams = false;
+        fnParamDepth = -1;
+        expectFnBody = true;
+      }
       if (pDepth === 0 && bDepth === 0 && cDepth === 0 && tplStack.length === 0) {
         curEnd = i; curLastTok = "op"; curLastText = ")"; curLastLine = lineNo;
       }
@@ -295,12 +311,19 @@ export function buildStageEvalBody(rawCode) {
     }
     if (op === "{") {
       if (pDepth === 0 && bDepth === 0 && cDepth === 0 && tplStack.length === 0) recordTopToken("op", "{", opStart, i);
+      if (expectFnBody) {
+        fnStack.push(cDepth);
+        expectFnBody = false;
+      }
       cDepth += 1;
       prevSig = "op"; prevSigText = "{";
       continue;
     }
     if (op === "}") {
       cDepth = Math.max(0, cDepth - 1);
+      if (fnStack.length > 0 && fnStack[fnStack.length - 1] === cDepth) {
+        fnStack.pop();
+      }
       if (tplStack.length > 0 && tplStack[tplStack.length - 1] === cDepth) {
         tplStack.pop();
         while (i < n) {
@@ -322,6 +345,7 @@ export function buildStageEvalBody(rawCode) {
       prevSig = "op"; prevSigText = "}";
       continue;
     }
+    if (op !== "(" && op !== "=>" && expectFnBody) expectFnBody = false;
     recordTopToken("op", op, opStart, i);
   }
   flushStmt();
@@ -467,9 +491,35 @@ export function sandboxVoiceBootstrapSnippet() {
       var erid=String(d.request_id||""),ecode=typeof d.code==="string"?d.code:"",ero=!!d.readonly;
       var fp0=ero&&document.body?(document.body.childElementCount+":"+document.body.innerHTML.length):"";
       var edone=false;
+      function safeVal(v,d,seen){
+        if(v===undefined||v===null)return null;
+        var t=typeof v;
+        if(t==="boolean"||t==="string")return v;
+        if(t==="number")return isFinite(v)?v:String(v);
+        if(t==="bigint")return String(v);
+        if(t==="function")return "[Function:"+(v.name||"anon")+"]";
+        if(d>=5)return "[MaxDepth]";
+        if(v instanceof Error)return {name:v.name||"Error",message:String(v.message||"")};
+        if(typeof Element!=="undefined"&&v instanceof Element){
+          return {tag:(v.tagName||"").toLowerCase(),id:v.id||undefined,testid:v.getAttribute("data-testid")||undefined,text:cut((v.textContent||"").replace(/\\s+/g," ").trim(),64)};
+        }
+        if(seen.indexOf(v)>=0)return "[Circular]";
+        seen.push(v);
+        try{
+          if(Array.isArray(v)||(typeof NodeList!=="undefined"&&v instanceof NodeList)||(typeof HTMLCollection!=="undefined"&&v instanceof HTMLCollection)){
+            var arr=[];for(var ai=0;ai<Math.min(v.length,40);ai++)arr.push(safeVal(v[ai],d+1,seen));
+            return arr;
+          }
+          if(v instanceof Map){var mo={};var mc=0;v.forEach(function(mv,mk){if(mc++<30)mo[String(mk)]=safeVal(mv,d+1,seen);});return mo;}
+          if(v instanceof Set){var sa=[];v.forEach(function(sv2){if(sa.length<40)sa.push(safeVal(sv2,d+1,seen));});return sa;}
+          var obj={},ks=Object.keys(v);
+          for(var ki=0;ki<Math.min(ks.length,40);ki++)obj[ks[ki]]=safeVal(v[ks[ki]],d+1,seen);
+          return obj;
+        }finally{seen.pop();}
+      }
       function finEv(ok,val,errMsg){
         if(edone)return;edone=true;var sv=null;
-        if(ok){try{sv=val===undefined?null:JSON.parse(JSON.stringify(val));}catch(e2){sv=String(val);}}
+        if(ok){try{sv=val===undefined?null:JSON.parse(JSON.stringify(val));}catch(e2){try{sv=safeVal(val,0,[]);}catch(e3){sv=String(val);}}}
         var mut=ero&&document.body?((document.body.childElementCount+":"+document.body.innerHTML.length)!==fp0):false;
         post("stage.eval_result",{request_id:erid,ok:!!ok,result:ok?sv:null,error:ok?null:String(errMsg||"eval failed"),dom_mutated:mut});
       }
@@ -508,10 +558,10 @@ export function sandboxVoiceBootstrapSnippet() {
           if(va)return '[data-voice-action="'+va.slice(0,48)+'"]';
           return (el.tagName||"div").toLowerCase();
         };
-        var controls=[],seen=new Set();
+        var rawCtrls=[],seen=new Set();
         var qSel='button,[role="button"],[data-voice-action],[draggable="true"],#program > *,#palette > *,input,select,textarea,a,[data-testid]';
         var nodes=rootEl.querySelectorAll?rootEl.querySelectorAll(qSel):[];
-        for(var ni=0;ni<nodes.length&&controls.length<maxC;ni++){
+        for(var ni=0;ni<nodes.length&&rawCtrls.length<64;ni++){
           var el=nodes[ni];
           if(seen.has(el)||!isVis(el))continue;
           var tag=(el.tagName||"").toLowerCase();
@@ -529,8 +579,13 @@ export function sandboxVoiceBootstrapSnippet() {
           if(va||tid)item.action=cut(va||tid,48);
           if(lbl)item.label=lbl;
           if(el.disabled)item.disabled=true;
-          controls.push(item);
+          var prio=1;
+          if(/^(?:pal-|run$|clear$|undo$|step$|toggle-live-mode$|submit$|next$|choice-|opt-|label-|lab-step-|hg-|btn-start-)/.test(tid))prio=0;
+          else if(/^(?:level-dot-|blk-|kit-read-aloud$|pal-speak-)/.test(tid)||(el.parentElement&&el.parentElement.id==="program"))prio=2;
+          rawCtrls.push({item:item,prio:prio,idx:rawCtrls.length});
         }
+        rawCtrls.sort(function(a,b){return a.prio!==b.prio?a.prio-b.prio:a.idx-b.idx;});
+        var controls=rawCtrls.slice(0,maxC).map(function(x){return x.item;});
         var vText="";
         try{
           var bEl=(rootEl===document?document.body:rootEl);
@@ -576,7 +631,7 @@ export function sandboxVoiceBootstrapSnippet() {
   var __at=0;
   document.addEventListener("click",function(ev){
     try{
-      var t=ev.target&&ev.target.closest?ev.target.closest("button,[role=button],[data-testid],a"):null;
+      var t=ev.target&&ev.target.closest?ev.target.closest("button,[role=button],[data-voice-action],a"):null;
       if(!t||t.disabled||Date.now()-__at<120)return;
       __at=Date.now();
       var tid=t.getAttribute("data-testid")||"",txt=cut((t.getAttribute("aria-label")||t.textContent||tid).replace(/\\s+/g," ").trim(),24);
@@ -1121,7 +1176,9 @@ async function runSingleStageInteract({
   const helpers = { restartCleanChallenge, showWelcomeCompanion, openLessonDrawer, isVoiceSwitchBlocked };
 
   // 1. 显式指定 shell:* 或当前无互动沙箱 iframe（如首页/通关 3 选 1/休息页/媒体页）直接走壳层执行
-  const hasSandbox = !!(state && state.stage && state.stage.iframe && state.stage.iframe.contentWindow);
+  const stageKindNow = state && state.stage && typeof state.stage.getState === "function" ? state.stage.getState().kind : "companion";
+  const isFrameStage = stageKindNow === "template" || stageKindNow === "html";
+  const hasSandbox = !!(state && state.stage && ((state.stage.iframe && state.stage.iframe.contentWindow) || (isFrameStage && typeof state.stage.interactInSandbox === "function")));
   const explicitShell = aid.toLowerCase().startsWith("shell:");
   if (explicitShell || !hasSandbox) {
     const shellHit = matchShellEntry(shellEntries, p);
@@ -1167,15 +1224,26 @@ async function runSingleStageInteract({
       resolve(ev || { ok: false, matched: false, error: "empty_result" });
     });
     try {
-      state.stage.iframe.contentWindow.postMessage({
-        source: "kids-island-parent",
-        type: "kids-island:interact",
+      const msgPayload = {
         request_id: reqId,
         action_id: aid || null,
         label: label || null,
         query: query || null,
         index,
-      }, "*");
+      };
+      if (state.stage && typeof state.stage.interactInSandbox === "function") {
+        const sendRes = state.stage.interactInSandbox(msgPayload);
+        if (!sendRes || !sendRes.sent) {
+          const fn = pendingInteractWaiters.get(reqId);
+          if (fn) fn({ ok: false, matched: false, error: (sendRes && sendRes.error) || "sandbox_unavailable" });
+        }
+      } else {
+        state.stage.iframe.contentWindow.postMessage({
+          source: "kids-island-parent",
+          type: "kids-island:interact",
+          ...msgPayload,
+        }, "*");
+      }
     } catch (e) {
       const fn = pendingInteractWaiters.get(reqId);
       if (fn) fn({ ok: false, matched: false, error: String((e && e.message) || e) });
@@ -1371,13 +1439,15 @@ export async function collectStageDomSnapshot({
     lesson_id: (state && state.currentLesson && state.currentLesson.id) || null,
     title: (state && state.currentLesson && state.currentLesson.title) || null,
   };
-  if (!state || !state.stage || !state.stage.iframe || !state.stage.iframe.contentWindow) {
+  const isFrameStage = st.kind === "template" || st.kind === "html";
+  const canQuerySandbox = !!(state && state.stage && ((state.stage.iframe && state.stage.iframe.contentWindow) || (isFrameStage && typeof state.stage.snapshotSandboxDom === "function")));
+  if (!canQuerySandbox) {
     return { stage_summary: baseSummary };
   }
   const p = params && typeof params === "object" ? params : {};
   const maxControls = Math.max(1, Math.min(40, Number(p.max_controls) || 20));
   const maxTextChars = Math.max(100, Math.min(2400, Number(p.max_text_chars) || 800));
-  const waitMs = Math.max(80, Math.min(1200, Number(p.timeout_ms) || 450));
+  const waitMs = Math.max(80, Math.min(2000, Number(p.timeout_ms) || 800));
   const reqId = `snap-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
   const fallbackFromCache = () => {

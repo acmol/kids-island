@@ -73,12 +73,20 @@ export function extractCompactPageContext(state) {
   const hs = state.htmlSummary && typeof state.htmlSummary === "object" ? state.htmlSummary : null;
   const ts = state.templateState && typeof state.templateState === "object" ? state.templateState : null;
   if (!blind) {
-    const pr = (ts && (ts.prompt || ts.question)) || (hs && hs.prompt) || "";
+    const sc = state.stageContext && typeof state.stageContext === "object" ? state.stageContext : null;
+    const pr = (ts && (ts.prompt || ts.question)) || (hs && hs.prompt) || (sc && sc.prompt) || "";
     if (pr) ctx.prompt = String(pr).replace(/\s+/g, " ").trim().slice(0, 48);
     if (hs && Array.isArray(hs.buttons) && hs.buttons.length) {
       const btns = hs.buttons
         .filter((b) => b && !b.disabled)
         .map((b) => String(b.text || b.testid || "").replace(/\s+/g, " ").trim().slice(0, 16))
+        .filter(Boolean)
+        .slice(0, 8);
+      if (btns.length) ctx.visible_buttons = btns;
+    } else if (Array.isArray(state.stageActions) && state.stageActions.length) {
+      const btns = state.stageActions
+        .filter((a) => a && !a.disabled && a.scope !== "shell")
+        .map((a) => String(a.label || a.testid || a.action_id || "").replace(/\s+/g, " ").trim().slice(0, 16))
         .filter(Boolean)
         .slice(0, 8);
       if (btns.length) ctx.visible_buttons = btns;

@@ -28,15 +28,13 @@ export function getStageCacheStats() {
 
 function fontBlobToDataUri(url, signal) {
   return fetch(url, { cache: "force-cache", credentials: "same-origin", signal })
-    .then((res) => (res.ok ? res.arrayBuffer() : null))
+    .then((r) => (r.ok ? r.arrayBuffer() : null))
     .then((buf) => new Promise((resolve) => {
-      if (!buf || !buf.byteLength) { resolve(null); return; }
-      const mime = String(url || "").toLowerCase().endsWith(".woff2") ? "font/woff2" : "application/octet-stream";
-      const blob = new Blob([buf], { type: mime });
-      const reader = new FileReader();
-      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
+      if (!buf || !buf.byteLength) return resolve(null);
+      const fr = new FileReader();
+      fr.onload = () => resolve(typeof fr.result === "string" ? fr.result : null);
+      fr.onerror = () => resolve(null);
+      fr.readAsDataURL(new Blob([buf], { type: String(url || "").toLowerCase().endsWith(".woff2") ? "font/woff2" : "application/octet-stream" }));
     }));
 }
 
@@ -44,27 +42,15 @@ async function embeddedFontUri() {
   if (fontEmbedRetryAfter && Date.now() < fontEmbedRetryAfter) return null;
   if (shellFontUriPromise) return shellFontUriPromise;
   shellFontUriPromise = (async () => {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 2500);
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 2500);
     try {
       const uri = await fontBlobToDataUri("/fonts/kids-shell.woff2", ctrl.signal);
       clearTimeout(timer);
-      if (!uri) {
-        fontEmbedRetryAfter = Date.now() + 15000;
-        shellFontUriPromise = null;
-        console.info("[kids-island] sandbox shell woff2 embed unavailable; fallback to system font");
-        return null;
-      }
-      fontEmbedRetryAfter = 0;
-      shellFontEmbedded = true;
-      return uri;
-    } catch (e) {
-      clearTimeout(timer);
-      fontEmbedRetryAfter = Date.now() + 15000;
-      shellFontUriPromise = null;
-      console.info("[kids-island] sandbox shell woff2 embed aborted; fallback to system font");
-      return null;
-    }
+      if (uri) { fontEmbedRetryAfter = 0; shellFontEmbedded = true; return uri; }
+    } catch (e) { clearTimeout(timer); }
+    fontEmbedRetryAfter = Date.now() + 15000;
+    shellFontUriPromise = null;
+    return null;
   })();
   return shellFontUriPromise;
 }
@@ -150,11 +136,10 @@ export class StageManager {
     }
     this.iframe = null;
     this.iframeReady = false;
-    const droppedEvals = this._pendingEvals.splice(0);
-    if (droppedEvals.length && typeof this.options.onEvalCancelled === "function") {
-      for (const item of droppedEvals) {
-        try { this.options.onEvalCancelled(item.requestId, "stage_changed_before_eval"); } catch (_) {}
-      }
+    const items = this._pendingEvals.splice(0);
+    for (const x of items) {
+      const cb = x.t === "kids-island:interact" ? this.options.onInteractCancelled : (x.t === "kids-island:eval" ? this.options.onEvalCancelled : null);
+      if (typeof cb === "function") try { cb(x.p.request_id, x.t === "kids-island:interact" ? "stage_changed_before_interact" : "stage_changed_before_eval"); } catch (_) {}
     }
     if (typeof this.options.onDomSnapshotCancelled === "function") {
       try { this.options.onDomSnapshotCancelled("stage_changed"); } catch (_) {}
@@ -261,11 +246,10 @@ export class StageManager {
   }
 
   _flushPendingEvals() {
-    if (!this.iframe || !this.iframe.contentWindow || !this._pendingEvals.length) return;
-    for (const item of this._pendingEvals.splice(0)) {
-      try {
-        this.iframe.contentWindow.postMessage({ source: "kids-island-parent", type: "kids-island:eval", request_id: item.requestId, code: item.code, readonly: !!item.readonly }, "*");
-      } catch (e) { /* ignore */ }
+    const cw = this.iframe && this.iframe.contentWindow;
+    if (!cw) return;
+    for (const x of this._pendingEvals.splice(0)) {
+      try { cw.postMessage({ source: "kids-island-parent", type: x.t, ...x.p }, "*"); } catch (e) {}
     }
   }
 
@@ -452,76 +436,46 @@ export class StageManager {
   }
 
   evalInSandbox(requestId, code, readonly = false) {
-    const kind = this.current ? this.current.kind : "";
-    const isFrameKind = kind === "template" || kind === "html";
-    if (!this.iframe || !this.iframe.contentWindow) {
-      if (isFrameKind) {
-        this._pendingEvals.push({ requestId: String(requestId || ""), code: String(code || ""), readonly: !!readonly });
-        return { sent: true, queued: true };
-      }
-      return { sent: false, error: "当前舞台不是模板隔离沙箱，拒绝在主窗口执行 JS" };
-    }
-    if (!this.iframeReady) {
-      this._pendingEvals.push({ requestId: String(requestId || ""), code: String(code || ""), readonly: !!readonly });
-      return { sent: true, queued: true };
-    }
-    try {
-      this.iframe.contentWindow.postMessage({ source: "kids-island-parent", type: "kids-island:eval", request_id: String(requestId || ""), code: String(code || ""), readonly: !!readonly }, "*");
-      return { sent: true };
-    } catch (e) { return { sent: false, error: String((e && e.message) || e) }; }
+    const r = this._postOrQueue("kids-island:eval", { request_id: String(requestId || ""), code: String(code || ""), readonly: !!readonly });
+    return r.notFrame ? { sent: false, error: "当前舞台不是模板隔离沙箱，拒绝在主窗口执行 JS" } : r;
   }
 
   requestHtmlSummary() {
-    if (!this.iframe || !this.iframe.contentWindow) return false;
-    try {
-      this.iframe.contentWindow.postMessage({ source: "kids-island-parent", type: "kids-island:inspect" }, "*");
-      return true;
-    } catch (e) { return false; }
+    return this._postOrQueue("kids-island:inspect", {}).sent;
+  }
+
+  _postOrQueue(t, p) {
+    const k = this.current ? this.current.kind : "";
+    if (k !== "template" && k !== "html") return { sent: false, notFrame: true };
+    const cw = this.iframe && this.iframe.contentWindow;
+    if (!cw || !this.iframeReady) { this._pendingEvals.push({ t, p }); return { sent: true, queued: true }; }
+    try { cw.postMessage({ source: "kids-island-parent", type: t, ...p }, "*"); return { sent: true }; }
+    catch (e) { return { sent: false, error: String((e && e.message) || e) }; }
+  }
+
+  interactInSandbox(p = {}) {
+    return this._postOrQueue("kids-island:interact", { request_id: String(p.request_id || ""), action_id: p.action_id || null, label: p.label || null, query: p.query || null, index: p.index != null ? p.index : null });
   }
 
   snapshotSandboxDom(requestId, opts = {}) {
-    if (!this.iframe || !this.iframe.contentWindow) return false;
-    try {
-      this.iframe.contentWindow.postMessage({
-        source: "kids-island-parent",
-        type: "kids-island:dom_snapshot",
-        request_id: String(requestId || ""),
-        max_controls: opts.max_controls || 20,
-        max_text_chars: opts.max_text_chars || 800,
-        selector: typeof opts.selector === "string" ? opts.selector : "",
-      }, "*");
-      return true;
-    } catch (e) { return false; }
+    return this._postOrQueue("kids-island:dom_snapshot", { request_id: String(requestId || ""), max_controls: opts.max_controls || 20, max_text_chars: opts.max_text_chars || 800, selector: typeof opts.selector === "string" ? opts.selector : "" }).sent;
   }
 
   captureStage(requestId, reason = "") {
-    if (this.iframe && this.iframe.contentWindow) {
-      try {
-        this.iframe.contentWindow.postMessage({
-          source: "kids-island-parent",
-          type: "kids-island:capture",
-          request_id: String(requestId || ""),
-          reason: String(reason || ""),
-        }, "*");
-        return { mode: "iframe", sent: true };
-      } catch (e) { /* fall through */ }
+    const cw = this.iframe && this.iframe.contentWindow;
+    if (cw) {
+      try { cw.postMessage({ source: "kids-island-parent", type: "kids-island:capture", request_id: String(requestId || ""), reason: String(reason || "") }, "*"); return { mode: "iframe", sent: true }; } catch (e) {}
     }
     const cv = document.createElement("canvas");
-    cv.width = 480;
-    cv.height = 320;
-    const g = cv.getContext("2d");
-    const grad = g.createLinearGradient(0, 0, 480, 320);
-    grad.addColorStop(0, "#fff8e7");
-    grad.addColorStop(1, "#d8f3ff");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 480, 320);
-    g.fillStyle = "#4a3423";
-    g.font = "bold 20px sans-serif";
+    cv.width = 480; cv.height = 320;
+    const g = cv.getContext("2d"), grad = g.createLinearGradient(0, 0, 480, 320);
+    grad.addColorStop(0, "#fff8e7"); grad.addColorStop(1, "#d8f3ff");
+    g.fillStyle = grad; g.fillRect(0, 0, 480, 320);
+    g.fillStyle = "#4a3423"; g.font = "bold 20px sans-serif";
     const kind = this.current ? this.current.kind : "companion";
     g.fillText(`小小AI启蒙岛 · ${kind}`, 24, 42);
     const caption = this.root.innerText.replace(/\s+/g, " ").trim().slice(0, 120);
-    g.font = "15px sans-serif";
-    g.fillStyle = "#7a5430";
+    g.font = "15px sans-serif"; g.fillStyle = "#7a5430";
     g.fillText(caption || "波波正在主舞台陪伴中", 24, 92);
     return { mode: "local", dataUrl: cv.toDataURL("image/png"), meta: { width: 480, height: 320, kind } };
   }

@@ -3108,40 +3108,74 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             }
         if _out_bytes() > 3600 and isinstance(out.get("subtitle"), dict) and isinstance(out["subtitle"].get("text"), str):
             out["subtitle"] = {**out["subtitle"], "text": out["subtitle"]["text"][:120]}
-        if _out_bytes() > 3600 and isinstance(out.get("frontend_snapshot"), dict):
+        if _out_bytes() > 3500 and isinstance(out.get("frontend_snapshot"), dict):
             out["frontend_snapshot"] = {
                 k: out["frontend_snapshot"][k]
-                for k in ("stage_kind", "lesson_id", "template", "open_layer", "updated_at", "page_context", "last_game_finish")
-                if k in out["frontend_snapshot"]
+                for k in ("open_layer", "page_context", "last_game_finish")
+                if k in out["frontend_snapshot"] and out["frontend_snapshot"][k] is not None
             }
-        if _out_bytes() > 3600 and isinstance(out.get("viewer_trust"), dict):
+        if _out_bytes() > 3500 and isinstance(out.get("clients"), list):
+            out["clients"] = [
+                {k: c[k] for k in ("client_id", "active", "voice_active", "voice_explicit_off") if k in c}
+                for c in out["clients"][:1]
+                if isinstance(c, dict)
+            ]
+        if _out_bytes() > 3500 and isinstance(out.get("viewer_trust"), dict):
             out["viewer_trust"] = {
                 k: out["viewer_trust"][k]
-                for k in ("viewer_is_site_owner_or_admin", "viewer_role", "trust_source", "allow_debug_and_master_notify")
+                for k in ("viewer_is_site_owner_or_admin", "viewer_role", "allow_debug_and_master_notify")
                 if k in out["viewer_trust"]
             }
-        if _out_bytes() > 3600 and isinstance(out.get("daily_quest"), dict):
+        if _out_bytes() > 3500 and isinstance(out.get("daily_quest"), dict):
             out["daily_quest"] = {
                 k: out["daily_quest"][k]
                 for k in ("day", "completed_count", "total_slots", "chest_opened", "pending_wrong_count")
                 if k in out["daily_quest"]
             }
-        if _out_bytes() > 3600 and isinstance(out.get("stage_context"), dict):
+        if _out_bytes() > 3500 and isinstance(out.get("stage_context"), dict):
             # 保留完整结构化业务字段（如 role_persona / supported_actions / scenario），仅裁剪超长字符串
             out["stage_context"] = {
                 k: (v[:100] if isinstance(v, str) and len(v) > 100 else v)
                 for k, v in out["stage_context"].items()
             }
-        if _out_bytes() > 3600 and isinstance(out.get("learning_preferences"), dict) and not out["learning_preferences"].get("has_custom"):
+        if _out_bytes() > 3500 and isinstance(out.get("learning_preferences"), dict) and not out["learning_preferences"].get("has_custom"):
             out["learning_preferences"] = {"has_custom": False}
-        if _out_bytes() > 3600 and isinstance(out.get("summary"), dict):
+        if _out_bytes() > 3500 and isinstance(out.get("summary"), dict):
             out["summary"] = {k: v for k, v in out["summary"].items() if not isinstance(v, (dict, list))}
-        if _out_bytes() > 3600 and len(out["interactive_actions"]) > 12:
+        if _out_bytes() > 3500 and isinstance(out.get("star_quota"), dict):
+            out["star_quota"] = {
+                k: out["star_quota"][k]
+                for k in ("daily_total_remaining", "daily_ai_remaining", "ai_award_paused")
+                if k in out["star_quota"]
+            }
+        if _out_bytes() > 3500 and isinstance(out.get("playtime"), dict):
+            out["playtime"] = {
+                k: out["playtime"][k]
+                for k in ("used_seconds", "remaining_seconds", "reached")
+                if k in out["playtime"]
+            }
+        if _out_bytes() > 3500 and isinstance(out.get("profile"), dict) and not out["profile"].get("parent_note"):
+            out["profile"].pop("parent_note", None)
+        if _out_bytes() > 3500 and len(out["interactive_actions"]) > 12:
             shell_keep = [a for a in out["interactive_actions"] if a.get("scope") == "shell"]
             stage_keep = [a for a in out["interactive_actions"] if a.get("scope") != "shell"]
             room = max(9, 12 - len(shell_keep))
             out["interactive_actions"] = stage_keep[:room] + shell_keep
-        if _out_bytes() > 3800 and len(out["recent_actions"]) > 1:
+        if _out_bytes() > 3500:
+            for item in out["interactive_actions"]:
+                if item.get("role") == "control":
+                    item.pop("role", None)
+                if isinstance(item.get("label"), str) and len(item["label"]) > 12:
+                    item["label"] = item["label"][:12]
+        if _out_bytes() > 3500 and isinstance(out.get("subtitle"), dict) and isinstance(out["subtitle"].get("text"), str):
+            out["subtitle"] = {**out["subtitle"], "text": out["subtitle"]["text"][:60]}
+        if _out_bytes() > 3500 and isinstance(out.get("current_lesson_meta"), dict):
+            out["current_lesson_meta"] = {
+                k: out["current_lesson_meta"][k]
+                for k in ("category", "difficulty")
+                if k in out["current_lesson_meta"]
+            }
+        if _out_bytes() > 3500 and len(out["recent_actions"]) > 1:
             # 优先保留完整环形队列条数与末条 detail（兼容 #993 20 条审计轨迹），先压缩历史条冗余字段
             trimmed_recent = []
             last_idx = len(out["recent_actions"]) - 1
@@ -3149,8 +3183,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 keep_keys = ("action", "ts", "target", "detail") if idx == last_idx else ("action", "ts", "target")
                 trimmed_recent.append({k: item[k] for k in keep_keys if k in item})
             out["recent_actions"] = trimmed_recent
-        if _out_bytes() > 4050 and len(out["recent_actions"]) > 8:
-            out["recent_actions"] = out["recent_actions"][-8:]
+        if _out_bytes() > 3900 and len(out["recent_actions"]) > 6:
+            out["recent_actions"] = out["recent_actions"][-6:]
         return out
 
     @app.get("/api/agent/lessons", tags=["agent"])

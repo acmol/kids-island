@@ -272,3 +272,76 @@ def test_source_contracts_priority_eval_fnstack_and_no_object_string():
 
     # 4. stage.js 的 interactInSandbox 必须走 _postOrQueue 等待 iframeReady
     assert "interactInSandbox" in stage_src and "_postOrQueue" in stage_src
+
+
+def test_agent_state_production_site_owner_under_3800_bytes(tmp_path):
+    """模拟线上生产态（site_owner 身份头 + 12 个含长标签控件 + 8 条操作轨迹 + 完整活跃对局）仍严格 <3800B（留足 >300B 离 4096B 红线余量）。"""
+    client, app = _make_client(tmp_path)
+    owner = "u1157_prod_owner"
+    pid = _create_profile(client, owner, "__verify_1157_tmp")
+    cid = "tab-prod-e2e-long-client-id"
+    prod_headers = {
+        "X-Supai-User": owner,
+        "X-Supai-Site-Owner": "1",
+        "X-Supai-Viewer-Role": "site_owner",
+    }
+
+    # 开启真实对局并推送科学/英语重型关卡舞台
+    r_nav = client.post(
+        "/api/agent/navigate",
+        json={"profile_id": pid, "client_id": cid, "pack_id": "island", "lesson_id": "life-g2-plant-01"},
+        headers=prod_headers,
+    )
+    assert r_nav.status_code == 200, r_nav.text
+
+    actions = [
+        {
+            "action_id": f"plant-action-control-{i}",
+            "testid": f"plant-action-control-{i}",
+            "label": f"科学实验控制按钮非常长标签名称_{i}",
+            "role": "control",
+            "scope": "stage",
+            "disabled": False,
+        }
+        for i in range(14)
+    ]
+    recent = [
+        {"action": "tap_option", "ts": 1798830000 + i, "lesson_id": "life-g2-plant-01", "target": f"实验操作按钮{i}", "detail": f"小朋友点击了第 {i} 个控制变量按钮并观察发芽对比变化"}
+        for i in range(8)
+    ]
+    r_sync = client.post(
+        f"/api/profiles/{pid}/bridge/sync",
+        json={
+            "client_id": cid,
+            "reason": "stage_ready",
+            "visibility": "visible",
+            "voice_active": True,
+            "snapshot": {
+                "stage_kind": "template",
+                "lesson_id": "life-g2-plant-01",
+                "pack_id": "island",
+                "template": "science_lab",
+                "lesson_title": "种子发芽控制变量实验室",
+                "interactive_actions": actions,
+                "stage_context": {
+                    "prompt": "观察对照组与实验组的种子发芽差异，选择控制变量并点击开始实验观察结果！",
+                    "lab": "plant_germination",
+                    "round": 1,
+                    "total": 4,
+                },
+            },
+            "recent_actions": recent,
+        },
+        headers=prod_headers,
+    )
+    assert r_sync.status_code == 200, r_sync.text
+
+    resp = client.get(f"/api/agent/state?profile_id={pid}", headers=prod_headers)
+    assert resp.status_code == 200, resp.text
+    assert len(resp.content) < 3800, f"生产态模拟 /api/agent/state 超过 3800B 预算: {len(resp.content)}B"
+    body = resp.json()
+    assert body["stage"]["lesson_id"] == "life-g2-plant-01"
+    assert len(body["interactive_actions"]) >= 9
+    assert body["playtime"]["used_seconds"] >= 0
+    assert body["clients"][0]["voice_active"] is True
+

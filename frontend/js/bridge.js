@@ -86,6 +86,9 @@ export class StateBridgeClient {
     this.lastScreenshotId = null;
     this.idleTriggerCount = 0;
     this._syncInFlight = false;
+    this._syncSeq = 0;
+    this._pendingSync = null;
+    this._retryTimer = null;
     this.pausedForAuth = false;
     this._boundVis = () => {
       if (this.pausedForAuth) return;
@@ -97,6 +100,8 @@ export class StateBridgeClient {
   getClientId() {
     return this.clientId;
   }
+
+  nextSeq() { return ++this._syncSeq; }
 
   touchActivity() {
     this.lastActivityAt = Date.now();
@@ -220,10 +225,16 @@ export class StateBridgeClient {
     return snap;
   }
 
-  async syncNow(reason = "periodic", { force = false } = {}) {
+  async syncNow(reason = "periodic", { force = false, _retried = false } = {}) {
     if (this.pausedForAuth) return null;
     const profile = this.getProfile ? this.getProfile() : null;
-    if (!profile || this._syncInFlight) return null;
+    if (!profile) return null;
+    const isKey = /^(voice_call_|profile_switch|layer_)/.test(String(reason || ""));
+    if (this._syncInFlight) {
+      const p = this._pendingSync;
+      this._pendingSync = { reason: (!p || isKey || force) ? reason : p.reason, force: !!(force || (p && p.force)) };
+      return { queued: true, reason };
+    }
     const snapshot = this.buildSnapshot();
     const visibility = document.visibilityState === "hidden" ? "hidden" : "visible";
     const voiceActive = !!(this.getVoiceActive && this.getVoiceActive());
@@ -241,30 +252,32 @@ export class StateBridgeClient {
       visibility,
       voice_active: voiceActive,
       voice_explicit_off: voiceExplicitOff,
+      client_seq: this.nextSeq(),
       reason: String(reason || "periodic").slice(0, 32),
       snapshot,
       recent_actions: this.recentActions.slice(-MAX_RECENT_ACTIONS),
     };
     try {
-      const hdrs = this.clientSecret ? { "X-Kids-Client-Secret": this.clientSecret } : {};
-      const resp = await this.api.post(`/api/profiles/${profile.id}/bridge/sync`, payload, hdrs);
-      this.syncCount += 1;
-      this.lastSyncAt = Date.now();
-      this.lastSyncOk = true;
-      this._lastSyncSig = sig;
+      const resp = await this.api.post(`/api/profiles/${profile.id}/bridge/sync`, payload, this.clientSecret ? { "X-Kids-Client-Secret": this.clientSecret } : {});
+      this.syncCount += 1; this.lastSyncAt = Date.now(); this.lastSyncOk = true; this._lastSyncSig = sig;
       this.lastSnapshotBytes = Number((resp && resp.snapshot_bytes) || 0);
       this.activeClientId = (resp && resp.active_client_id) || this.clientId;
       this.isActive = resp ? !!resp.is_active : true;
       return resp;
     } catch (e) {
       this.lastSyncOk = false;
-      if (e && Number(e.status) === 401) {
-        this.pausedForAuth = true;
-        this.stop();
+      if (e && Number(e.status) === 401) { this.pausedForAuth = true; this.stop(); }
+      else if (!_retried && !this.pausedForAuth && isKey) {
+        if (this._retryTimer) clearTimeout(this._retryTimer);
+        this._retryTimer = setTimeout(() => { this._retryTimer = null; if (!this.pausedForAuth) this.syncNow(reason, { force: true, _retried: true }).catch(() => {}); }, 500);
       }
       return null;
     } finally {
       this._syncInFlight = false;
+      if (this._pendingSync && !this.pausedForAuth) {
+        const n = this._pendingSync; this._pendingSync = null;
+        Promise.resolve().then(() => this.syncNow(n.reason, { force: n.force })).catch(() => {});
+      }
     }
   }
 
@@ -375,6 +388,8 @@ export class StateBridgeClient {
   stop() {
     if (this.syncTimer) { clearInterval(this.syncTimer); this.syncTimer = null; }
     if (this.idleTimer) { clearInterval(this.idleTimer); this.idleTimer = null; }
+    if (this._retryTimer) { clearTimeout(this._retryTimer); this._retryTimer = null; }
+    this._pendingSync = null;
     document.removeEventListener("visibilitychange", this._boundVis);
     window.removeEventListener("pointerdown", this._boundActivity);
     window.removeEventListener("keydown", this._boundActivity);

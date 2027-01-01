@@ -1024,8 +1024,9 @@
     var micBtn = btnWithIcon("er-mini-btn alt", "er-speak-mic", ICO_MIC, " 开口跟读中（也可直接点选下方）");
     micBtn.addEventListener("click", function () {
       Kit.sfx.tap();
-      speakEn(task.target_sentence, { userInitiated: true });
-      Kit.flash("大声读出上面的英文句子，或点选下方正确关键词卡片！");
+      Kit.stopSpeech("er_mic_tap");
+      Kit.VoiceCall.requestLocalCapture();
+      Kit.flash("正在本地收音，大声读出上面的英文句子，或点选下方关键词卡片！");
     });
 
     var kwRow = Kit.h("div", { class: "er-kw-row" }, task.keywords.map(function (kw) {
@@ -1258,7 +1259,13 @@
     orderPicked = [];
 
     run = new Kit.Run("english_reader", { idleSec: book.idle_sec || 25 });
+    Kit.VoiceCall.on("transcript", function (ev) {
+      if (phase === "tasks" && activeSpeakResolver && ev && ev.transcript) {
+        activeSpeakResolver(ev.transcript);
+      }
+    });
     renderReadPage();
+    if (Kit.VoiceCall.isHosted()) Kit.emit("voice.probe", {});
     document.body.dataset.ready = String(Date.now());
     Kit.emit("stage.ready", { template: "english_reader", pages: (book.pages || []).length, tasks: (book.tasks || []).length });
   }

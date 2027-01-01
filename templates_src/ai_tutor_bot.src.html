@@ -767,19 +767,19 @@
     var micBtn = Kit.$("btn-voice-teach");
     var micLbl = Kit.$("tb-mic-lbl");
     if (!micBtn || !micLbl) return;
-    var off = cs && cs.enabled === false;
-    var live = !off && cs && (cs.active || cs.micActive);
-    micBtn.classList.toggle("off", !!off);
+    var live = !!(cs && (cs.localCaptureActive || cs.asrActive || cs.active || cs.micActive));
+    var blocked = !live && !!(cs && (cs.localMicError === "denied" || cs.status === "denied" || cs.policyBlocked));
+    micBtn.classList.toggle("off", !!blocked);
     micBtn.classList.toggle("live", !!live);
-    if (off) {
-      micLbl.textContent = "已关麦·点此重开";
-      micBtn.setAttribute("aria-label", "通话已关，点此重新开启语音教学");
+    if (blocked) {
+      micLbl.textContent = "点此重试收音";
+      micBtn.setAttribute("aria-label", "需要允许麦克风权限，点此重试本地收音教波比");
     } else if (live) {
       micLbl.textContent = "正在听小老师讲";
-      micBtn.setAttribute("aria-label", "正在聆听小老师语音教学，开口直接教波比");
+      micBtn.setAttribute("aria-label", "正在收音聆听小老师教学，开口直接教波比");
     } else {
       micLbl.textContent = "开口教波比";
-      micBtn.setAttribute("aria-label", "点击开启语音教学，开口教波比");
+      micBtn.setAttribute("aria-label", "点击开启本地收音，开口教波比");
     }
   }
 
@@ -1149,16 +1149,13 @@
       run.touch();
       Kit.sfx.tap();
       var cs = Kit.VoiceCall.getState();
-      if (cs.enabled === false) {
-        Kit.VoiceCall.requestStart();
-        Kit.flash("正在重新开启语音教学～");
-        speakMsg("正在帮你打开麦克风，马上就可以开口教波比啦！", { userInitiated: true });
-      } else {
-        if (!cs.active) Kit.VoiceCall.requestStart();
-        var cue = "小老师请大声告诉我哪里错了、应该怎么做，波比竖起耳朵听着呢！";
-        Kit.say(cue, { text: cue, speak: false });
-        speakMsg(cue, { userInitiated: true });
+      if (!cs.localCaptureActive && !cs.asrActive && !cs.active) {
+        Kit.VoiceCall.requestLocalCapture();
+        Kit.flash("正在开启本地收音，直接开口教波比吧～");
       }
+      var cue = "小老师请大声告诉我哪里错了、应该怎么做，波比竖起耳朵听着呢！";
+      Kit.say(cue, { text: cue, speak: false });
+      speakMsg(cue, { userInitiated: true });
     });
 
     var readBtn = Kit.h("button", {

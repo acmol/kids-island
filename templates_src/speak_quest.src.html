@@ -372,15 +372,15 @@
     var orb = Kit.$("mic-btn");
     var note = Kit.$("voice-fallback");
     var bubble = Kit.$("heard-bubble");
-    var live = !!(st && (st.status === "connected" || st.status === "mic_only" || st.micActive || st.asrActive));
+    var live = !!(st && (st.localCaptureActive || st.asrActive || st.localLevelActive || st.status === "connected" || st.status === "mic_only" || st.micActive));
     var isPolicy = !live && !!(st && st.policyBlocked);
-    var isDenied = !live && !!(st && st.status === "denied");
-    var isOff = !live && !!(st && st.enabled === false);
-    var isUnavailable = isPolicy || isDenied || isOff;
+    var isDenied = !live && !!(st && (st.status === "denied" || st.localMicError === "denied"));
+    var isLocalUnavailable = !live && !!(st && st.enabled === false);
+    var isUnavailable = isPolicy || isDenied || isLocalUnavailable;
     if (orb) {
       orb.classList.toggle("live", live);
       var lbl = orb.querySelector("span");
-      if (lbl) lbl.textContent = isOff ? "点此开麦" : (live ? "正在听…" : "直接说话");
+      if (lbl) lbl.textContent = isLocalUnavailable ? "重开收音" : (live ? "正在听…" : "直接说话");
     }
     if (note) {
       if (isPolicy) {
@@ -389,9 +389,9 @@
       } else if (isDenied) {
         note.hidden = false;
         note.textContent = "需要允许麦克风才能说话，也可以点下方按钮继续玩～";
-      } else if (isOff) {
+      } else if (isLocalUnavailable) {
         note.hidden = false;
-        note.textContent = "语音已关闭，点麦克风重新打开，或点下方按钮继续玩～";
+        note.textContent = "本地收音暂未启动，点麦克风重试，或点下方按钮继续玩～";
       } else {
         note.hidden = true;
       }
@@ -399,10 +399,10 @@
     if (bubble && bubble.dataset.statusMode === "default") {
       if (isUnavailable) {
         bubble.hidden = true;
-        bubble.textContent = isPolicy ? "麦克风权限还没打开" : (isDenied ? "需要允许麦克风" : "语音已暂停");
+        bubble.textContent = isPolicy ? "麦克风权限还没打开" : (isDenied ? "需要允许麦克风" : "等待开启本地收音");
       } else {
         bubble.hidden = false;
-        bubble.textContent = "直接开口大声说，波波实时听着呢～";
+        bubble.textContent = "直接开口大声说，本地麦克风实时听着呢～";
       }
     }
   }
@@ -526,8 +526,8 @@
     micOrb.innerHTML = Kit.VoiceCall.MIC_SVG + "<span>直接说话</span>";
     micOrb.addEventListener("click", function () {
       run.touch(); Kit.sfx.tap();
-      Kit.VoiceCall.requestStart();
-      if (cur.type === "say") Kit.say("波波正在认真听，大声说出「" + cur.target + "」吧！", { text: "波波正在认真听，大声说出「" + cur.target + "」吧！" });
+      Kit.VoiceCall.requestLocalCapture();
+      if (cur.type === "say") Kit.say("正在认真听你读，大声说出「" + cur.target + "」吧！", { text: "正在认真听你读，大声说出「" + cur.target + "」吧！" });
       else Kit.say("对着麦克风持续发出声音，看看魔法能量条涨起来！", { text: "对着麦克风持续发出声音，看看魔法能量条涨起来！" });
     });
 
@@ -537,7 +537,7 @@
     var panel = Kit.h("div", { class: "sq-panel" });
 
     if (cur.type === "say") {
-      var bubble = Kit.h("div", { class: "heard-bubble", id: "heard-bubble", testid: "heard-bubble", text: "直接开口大声说，波波实时听着呢～" });
+      var bubble = Kit.h("div", { class: "heard-bubble", id: "heard-bubble", testid: "heard-bubble", text: "直接开口大声说，本地麦克风实时听着呢～" });
       bubble.dataset.statusMode = "default";
       var demoBtn = Kit.h("button", { type: "button", class: "btn blue mini-pill", testid: "demo-speak", text: "听波波示范" });
       demoBtn.addEventListener("click", function () {

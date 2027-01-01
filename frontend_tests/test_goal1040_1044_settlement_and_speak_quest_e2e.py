@@ -145,8 +145,8 @@ def test_goal1040_speak_quest_narrow_muted_zero_overlap_and_consistent_copy(serv
         assert geom["docOverflowX"] <= 2, geom
         assert geom["stageOverflowY"] in ("auto", "scroll"), geom
         assert geom["overlapDockPx"] == 0 and geom["overlapHintPx"] == 0, f"{vp_name} 黄条仍压盖底栏: {geom}"
-        assert "语音已关闭" in geom["fbText"], geom
-        assert "实时听着呢" not in geom["bubbleText"] and "语音已暂停" in geom["bubbleText"], geom
+        assert "本地收音暂未启动" in geom["fbText"], geom
+        assert "实时听着呢" not in geom["bubbleText"] and "等待开启本地收音" in geom["bubbleText"], geom
         shot(page, shots_dir, f"goal1040_speak_quest_muted_{vp_name}.png")
 
         # 切回开麦态 -> 黄条隐藏且气泡恢复「波波实时听着呢」

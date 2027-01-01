@@ -844,7 +844,8 @@
     var vcSlot = Kit.h("div", { id: "bt-vc-slot" });
     vcSlot.appendChild(Kit.VoiceCall.mountCue({
       label: "开口抢答",
-      hint: "直接对着麦克风大声说出你的脑洞答案，波波马上接梗判答哦！",
+      localCapture: true,
+      hint: "直接对着麦克风大声说出你的脑洞答案，不用开 AI 通话也能本地收音判答哦！",
       testid: "bt-voice-cue"
     }));
 
@@ -884,7 +885,7 @@
       kMicBtn.innerHTML = UI_SVG.mic + '<span>开口出题考波波</span>';
       kMicBtn.addEventListener("click", function () {
         Kit.sfx.tap();
-        Kit.VoiceCall.requestStart();
+        Kit.VoiceCall.requestLocalCapture();
         setBobo("amazed", "波波竖起大耳朵啦！快大声说出你的脑筋急转弯吧！", true, { userInitiated: true, essentialPrompt: true, force: true });
       });
 
@@ -1073,7 +1074,7 @@
         micBtn.innerHTML = UI_SVG.mic + '<span>开口抢答</span>';
         micBtn.addEventListener("click", function () {
           Kit.sfx.tap();
-          Kit.VoiceCall.requestStart();
+          Kit.VoiceCall.requestLocalCapture();
           setBobo("curious", "波波正在听哦！大声说出你想到的搞笑答案吧！", true, { userInitiated: true, essentialPrompt: true, force: true });
         });
 

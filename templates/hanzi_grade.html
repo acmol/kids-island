@@ -195,7 +195,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   .hg-opt.bad{animation:shake .42s ease;opacity:.45}
   .hg-opt.pulse{animation:pulse .9s ease-in-out infinite}
 
-  .hg-read-box{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .hg-read-box{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+  .hg-read-mic-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;width:100%}
+  .hg-read-mic-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;border:2px solid #79d295;
+    background:linear-gradient(180deg,#f2fff6,#daf8e5);color:#1d6f3b;font-size:clamp(12px,1.8vh,14px);font-weight:800;cursor:pointer;box-shadow:0 3px 0 #95dca9}
+  .hg-read-mic-btn svg{width:16px;height:16px;display:block;flex:0 0 auto}
+  .hg-read-mic-btn.live{border-color:#2db865;background:linear-gradient(180deg,#e7ffef,#c3f5d4)}
+  .hg-read-mic-btn.off{border-color:#e8b36b;background:#fff5e0;color:#8c5416}
+  .hg-read-heard{padding:5px 12px;border-radius:999px;background:#fff7e4;border:1.5px solid #f0cb88;color:#6c451b;font-size:clamp(12px,1.8vh,14px);font-weight:700;text-align:center;max-width:94%}
   .hg-explain{display:none;padding:6px 14px;border-radius:16px;background:#e8faee;border:2px solid #7de09e;color:#1d6b37;font-size:clamp(13px,1.9vh,16px);font-weight:800;text-align:center;max-width:94%}
   .hg-explain.show{display:block}
 
@@ -1241,9 +1248,9 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     return c + s;
   };
 
-  /* ---------- 常开通话事件通道（接收父窗口 VoiceCallClient 推送；独立打开支持本地 WebAudio 音量回退） ---------- */
+  /* ---------- 语音通话与关卡本地收音事件通道（接收父窗口推送；独立打开支持本地 WebAudio 音量回退） ---------- */
   var MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
-  var vcState = { enabled: true, status: "standby", active: false, micActive: false, policyBlocked: false };
+  var vcState = { enabled: true, status: "standby", active: false, micActive: false, policyBlocked: false, localCaptureActive: false, asrActive: false, localLevelActive: false, localMicError: "" };
   var vcListeners = { state: [], level: [], transcript: [] };
   var localStream = null, localAudioCtx = null, localTimer = null;
 
@@ -1262,6 +1269,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     getState: function () { return Object.assign({}, vcState); },
     on: function (kind, fn) { if (vcListeners[kind] && typeof fn === "function") vcListeners[kind].push(fn); },
     clearListeners: function () { vcListeners.state = []; vcListeners.level = []; vcListeners.transcript = []; stopLocalMic(); },
+    requestLocalCapture: function () {
+      if (isHostedFrame()) { Kit.emit("voice.request_local_capture", {}); return; }
+      Kit.VoiceCall.requestStart();
+    },
     requestStart: function () {
       if (isHostedFrame()) { Kit.emit("voice.request_call", {}); return; }
       if (localStream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
@@ -1343,12 +1354,22 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       btn.innerHTML = MIC_SVG;
       btn.append(txt, bars);
 
+      var isLocal = opts.localCapture === true;
       function sync(st) {
+        if (isLocal) {
+          var liveLocal = !!(st && (st.localCaptureActive || st.asrActive || st.localLevelActive || st.micActive || st.active));
+          var blocked = !liveLocal && !!(st && (st.localMicError === "denied" || st.status === "denied" || st.policyBlocked));
+          btn.classList.toggle("off", blocked);
+          txt.textContent = blocked ? "点我收音" : labelText;
+          btn.title = blocked ? "需要允许麦克风权限，点此重试本地收音" : labelText;
+          btn.setAttribute("aria-label", btn.title);
+          return;
+        }
         var on = st.enabled !== false;
         btn.classList.toggle("off", !on);
-        txt.textContent = on ? labelText : "已关麦·重开";
-        btn.title = on ? labelText : "通话已关，点此重新开启语音通话";
-        btn.setAttribute("aria-label", on ? labelText : "通话已关，点此重新开启语音通话");
+        txt.textContent = on ? labelText : "AI通话已关";
+        btn.title = on ? labelText : "AI 通话已关闭，点此开启波波通话";
+        btn.setAttribute("aria-label", on ? labelText : "AI 通话已关闭，点此开启波波通话");
       }
       sync(vcState);
       Kit.VoiceCall.on("state", sync);
@@ -1363,9 +1384,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       });
       btn.addEventListener("click", function () {
         Kit.sfx.tap();
+        if (isLocal) {
+          Kit.VoiceCall.requestLocalCapture();
+          Kit.say(opts.hint || "直接大声读出来就可以，不用开 AI 通话也能收音哦！", { speak: true });
+          return;
+        }
         if (vcState.enabled === false) {
           Kit.VoiceCall.requestStart();
-          Kit.flash("正在重新开启通话～");
+          Kit.flash("正在开启波波 AI 通话～");
         } else {
           Kit.say(opts.hint || "直接大声说出答案，波波听到就能帮你选上哦！", { speak: true });
         }
@@ -1949,6 +1975,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   var argsRaw = null;
   var finishSent = false;
   var autoSpeakTimer = null;
+  var demoIgnoreUntil = 0;
+  var activeReadAloudComplete = null;
   function clearAutoSpeak() {
     if (autoSpeakTimer) { clearTimeout(autoSpeakTimer); autoSpeakTimer = null; }
   }
@@ -2200,40 +2228,59 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     };
 
     if (q.type === "read_aloud") {
-      // 低年级开口跟读巩固题
+      // 低年级开口跟读巩固题（独立支持本地麦克风跟读收音，关闭 AI 通话后仍正常收音通关）
       var rBox = Kit.h("div", { class: "hg-read-box" });
       var tz = Kit.h("div", { class: "hg-tz", testid: "hg-read-char" }, [
         Kit.h("span", { class: "hg-gl", text: q.target_char })
       ]);
       var info = Kit.h("div", { class: "hg-q-sent", text: q.target_pinyin + " · " + (q.words || []).slice(0, 3).join(" / ") });
+      var micPill = Kit.h("button", { type: "button", class: "hg-read-mic-btn", id: "hg-read-mic-btn", testid: "hg-read-mic-btn", "aria-label": "本地收音跟读" });
+      micPill.innerHTML = Kit.VoiceCall.MIC_SVG + '<span id="hg-read-mic-lbl">开口跟读中</span>';
+      micPill.addEventListener("click", function () {
+        clearAutoSpeak();
+        Kit.sfx.tap();
+        Kit.VoiceCall.requestLocalCapture();
+        Kit.flash("正在收音，大声读出「" + q.target_char + "」吧！");
+      });
+      var heardEl = Kit.h("div", { class: "hg-read-heard", id: "hg-read-heard", testid: "hg-read-heard", text: "大声读出「" + q.target_char + "」，不用开 AI 通话也能收音过关～" });
       var btnListen = Kit.h("button", { type: "button", class: "btn blue", testid: "hg-btn-demo-read", text: "听示范跟读" });
       btnListen.addEventListener("click", function () {
         clearAutoSpeak();
         Kit.sfx.tap();
+        demoIgnoreUntil = Date.now() + 2600;
         Kit.speak(q.say || q.target_char, "zh-CN", { userInitiated: true, target: q.target_char });
       });
       var btnDone = Kit.h("button", { type: "button", class: "btn green", testid: "hg-btn-read-done", text: "我大声读好啦！" });
-      btnDone.addEventListener("click", function () {
+      var completeReadAloud = function (spokenText) {
         if (qSolved) return;
         qSolved = true;
+        activeReadAloudComplete = null;
         run.right();
         Kit.sfx.ok();
         Kit.confetti(18);
+        if (spokenText && heardEl) {
+          heardEl.textContent = "听到啦：「" + spokenText + "」 ✨ 读得真棒！";
+        }
         Kit.flash("读得真棒！");
         explain.classList.add("show");
         btnDone.disabled = true;
         advance();
-      });
-      rBox.append(tz, info, Kit.h("div", { class: "hg-actions" }, [btnListen, btnDone]));
+      };
+      activeReadAloudComplete = completeReadAloud;
+      btnDone.addEventListener("click", function () { completeReadAloud(""); });
+      rBox.append(tz, info, Kit.h("div", { class: "hg-read-mic-row" }, [micPill]), heardEl, Kit.h("div", { class: "hg-actions" }, [btnListen, btnDone]));
       wrap.appendChild(rBox);
       wrap.appendChild(explain);
       board.appendChild(wrap);
       main.appendChild(board);
+      syncReadAloudMicUi(Kit.VoiceCall.getState());
       Kit.say("先听波波示范，再大声跟着念出来吧！", { text: "跟着波波大声念出来吧！" });
+      demoIgnoreUntil = Date.now() + 2200;
       scheduleAutoSpeak(function () { Kit.speak(q.say || q.target_char, "zh-CN", { essentialPrompt: true, target: q.target_char }); }, 280);
-      emitState({ round_type: q.type, target: q.target_char });
+      emitState({ round_type: q.type, target: q.target_char, pinyin: q.target_pinyin || "", words: q.words || [], allow_voice: true });
       return;
     }
+    activeReadAloudComplete = null;
 
     if (isBlind) {
       var orb = Kit.h("button", { type: "button", class: "hg-orb", testid: "hg-blind-orb", "aria-label": "重听读音" }, [
@@ -2346,6 +2393,53 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     emitState({ completed: true, score: res ? res.score : run.score(), learned_chars: learned });
   }
 
+  function syncReadAloudMicUi(st) {
+    var btn = Kit.$("hg-read-mic-btn");
+    var lbl = Kit.$("hg-read-mic-lbl");
+    if (!btn || !lbl) return;
+    var live = !!(st && (st.localCaptureActive || st.asrActive || st.localLevelActive || st.micActive || st.active));
+    var blocked = !live && !!(st && (st.localMicError === "denied" || st.status === "denied" || st.policyBlocked));
+    btn.classList.toggle("live", live);
+    btn.classList.toggle("off", blocked);
+    lbl.textContent = blocked ? "点此重试收音" : (live ? "正在收音跟读…" : "点我开口跟读");
+  }
+
+  function handleReadAloudTranscript(ev) {
+    if (phase !== "quiz" || qSolved || !cfg || !cfg.rounds[qi]) return;
+    var q = cfg.rounds[qi];
+    if (q.type !== "read_aloud" || !ev || !ev.transcript) return;
+    if (Date.now() < demoIgnoreUntil) return;
+    var text = String(ev.transcript || "").trim();
+    if (!text) return;
+    var targets = [q.target_char].concat(Array.isArray(q.words) ? q.words : []);
+    var m = Kit.voiceMatch.matchText(text, targets, { alternatives: ev.alternatives });
+    var heardEl = Kit.$("hg-read-heard");
+    if (m && m.matched) {
+      Kit.emit("stage.voice_judge", {
+        outcome: "matched",
+        source: ev.source || "local_asr",
+        utterance_id: ev.utteranceId || "",
+        round_index: qi,
+        round_type: "read_aloud",
+        target: q.target_char || "",
+        transcript: text.slice(0, 80)
+      });
+      if (activeReadAloudComplete) activeReadAloudComplete(text);
+    } else {
+      if (heardEl) heardEl.textContent = "刚才听到：「" + text.slice(0, 24) + "」，再大声读「" + q.target_char + "」试试～";
+      Kit.sfx.soft();
+      Kit.emit("stage.voice_judge", {
+        outcome: "unmatched",
+        source: ev.source || "local_asr",
+        utterance_id: ev.utteranceId || "",
+        round_index: qi,
+        round_type: "read_aloud",
+        target: q.target_char || "",
+        transcript: text.slice(0, 80)
+      });
+    }
+  }
+
   function init(a) {
     argsRaw = a;
     if (run) run.dispose();
@@ -2353,8 +2447,11 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     Kit.theme(cfg.theme);
     updateBadge(cfg.title);
     run = new Kit.Run("hanzi_grade", { idleSec: cfg.idleSec });
-    ci = 0; seenMap = {}; qi = 0; qSolved = false; finishSent = false;
+    ci = 0; seenMap = {}; qi = 0; qSolved = false; finishSent = false; activeReadAloudComplete = null;
+    Kit.VoiceCall.on("state", syncReadAloudMicUi);
+    Kit.VoiceCall.on("transcript", handleReadAloudTranscript);
     renderLearn();
+    if (Kit.VoiceCall.isHosted()) Kit.emit("voice.probe", {});
     document.body.dataset.ready = String(Date.now());
     Kit.emit("stage.ready", { template: "hanzi_grade", unit_id: cfg.unit_id, grade_id: cfg.grade_id, chars: cfg.entries.length, rounds: cfg.rounds.length });
   }

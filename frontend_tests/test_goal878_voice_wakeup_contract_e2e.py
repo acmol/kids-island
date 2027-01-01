@@ -436,7 +436,7 @@ def test_878_sdk_403_and_mic_denied_stop_timer_no_jargon_and_text_fallback(
         assert st_denied["res"]["errorCode"] == "denied", st_denied
         assert st_denied["timerIsNull"] is True, "startVoice 失败后必须立即停止 _healthTimer"
         assert st_denied["ariaPressed"] == "false", st_denied
-        assert st_denied["callLabel"] == "麦离线", st_denied
+        assert st_denied["callLabel"] == "通话受限", st_denied
         assert st_denied["xssFired"] is False
         assert "tok_878_secret_leak" not in st_denied["bodyText"]
         assert "tok_878_secret_leak" not in json.dumps(st_denied["as"], ensure_ascii=False)

@@ -105,19 +105,18 @@ def test_goal1143_count_bond_manual_play_and_hanzi_grade_audio_focus(browser, se
     try:
         goto_ready(page, server["base_url"])
 
-        # 1) 打开 w03-math-compare（count_bond）：完成第 0 轮点数，进入第 1 轮「已经有了 3 颗，再加几颗变成 5 颗？」手动放 2 颗并点「凑好啦」
-        page.evaluate("async () => { await window.__kidsIsland.navigateLocal({ lesson_id: 'w03-math-compare' }); }")
+        # 1) 打开 w05-math-bond（count_bond）：验证 bond 手动放 3 颗红苹果并点「凑好啦」正常过关（w03-math-compare 已按 #1145 正向化）
+        page.evaluate("async () => { await window.__kidsIsland.navigateLocal({ lesson_id: 'w05-math-bond', pack_id: 'age-4-5' }); }")
         fl = page.frame_locator('iframe[data-testid="stage-iframe"]')
         fl.locator("body[data-ready]").wait_for(timeout=15000)
-        fl.locator('[data-testid="choice-7"]').click()
         fl.locator('[data-testid="bond-check"]').wait_for(timeout=10000)
         expect(fl.locator('[data-testid="plate-right"] .item')).to_have_count(0)
-        fl.locator('[data-testid="basket"] .item').first.click()
-        fl.locator('[data-testid="basket"] .item').first.click()
-        expect(fl.locator('[data-testid="plate-right"] .item')).to_have_count(2)
-        _maybe_shot(page, shots_dir, "goal1143_w03_math_compare_manual_bond.png")
+        for _ in range(3):
+            fl.locator('[data-testid="basket"] .item').first.click()
+        expect(fl.locator('[data-testid="plate-right"] .item')).to_have_count(3)
+        _maybe_shot(page, shots_dir, "goal1143_w05_math_bond_manual_bond.png")
         fl.locator('[data-testid="bond-check"]').click()
-        fl.locator('#app[data-round="2"]').wait_for(timeout=10000)
+        fl.locator('#app[data-round="1"]').wait_for(timeout=10000)
 
         # 2) 打开 hanzi-preschool_4_5-u01（hanzi_grade）：验证 AudioArbiter 在 AI 说话态下严禁并发放行本地朗读（0 叠音）
         page.evaluate("async () => { await window.__kidsIsland.navigateLocal({ lesson_id: 'hanzi-preschool_4_5-u01' }); }")

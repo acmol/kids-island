@@ -22,7 +22,13 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
-from .courses import CourseStore, Lesson, LoadedPack, is_retired_lesson_spec
+from .courses import (
+    CourseStore,
+    Lesson,
+    LoadedPack,
+    is_retired_lesson_spec,
+    is_subtraction_or_reverse_bond_lesson,
+)
 from . import learning_prefs, scoring
 from .variant_gen import SUPPORTED_VARIANT_TEMPLATES, generate_variant_args
 
@@ -251,7 +257,7 @@ def _filter_playable_by_age_tier(
     return base
 
 
-def _iter_playable_lessons(courses: CourseStore) -> list[tuple[str, Lesson, int]]:
+def _iter_playable_lessons(courses: CourseStore, *, exclude_subtraction: bool = True) -> list[tuple[str, Lesson, int]]:
     out: list[tuple[str, Lesson, int]] = []
     for lp in courses.packs():
         if lp.pack.pack_id in EXCLUDED_QUEST_PACKS:
@@ -270,6 +276,8 @@ def _iter_playable_lessons(courses: CourseStore) -> list[tuple[str, Lesson, int]
                     html=les.html,
                 )
                 if retired:
+                    continue
+                if exclude_subtraction and is_subtraction_or_reverse_bond_lesson(les)[0]:
                     continue
                 out.append((lp.pack.pack_id, les, w.week))
     return out
@@ -474,6 +482,8 @@ def _pick_wrong_review_candidate(
         )
         if retired:
             continue
+        if is_subtraction_or_reverse_bond_lesson(les)[0]:
+            continue
         blocked, _, _ = learning_prefs.is_lesson_blocked(les, prefs, pack_id=lp.pack.pack_id)
         if blocked:
             continue
@@ -621,11 +631,15 @@ def _make_regular_slot(
 
 
 def _slot_is_blocked(slot: dict[str, Any], courses: CourseStore, prefs: dict[str, Any] | None) -> bool:
-    if not prefs or not prefs.get("blocked"):
-        return False
     lid = str(slot.get("lesson_id") or "")
     pk = str(slot.get("pack_id") or "") or None
     found = courses.find_lesson(lid, pk) or courses.find_lesson(lid)
+    if found and is_subtraction_or_reverse_bond_lesson(found[1])[0]:
+        return True
+    if not found and is_subtraction_or_reverse_bond_lesson(slot)[0]:
+        return True
+    if not prefs or not prefs.get("blocked"):
+        return False
     if found:
         blocked, _, _ = learning_prefs.is_lesson_blocked(found[1], prefs, pack_id=found[0].pack.pack_id)
         return blocked
@@ -1397,6 +1411,7 @@ def _iter_ordered_template_lessons(
     courses: CourseStore,
     *,
     include_blocked_template: str | None = None,
+    exclude_subtraction: bool = True,
 ) -> list[tuple[str, Lesson, int, int]]:
     """遍历非 sample 课程包内所有未下线的模板关，附带 (pack_id, lesson, week, order_in_week)。"""
     out: list[tuple[str, Lesson, int, int]] = []
@@ -1417,6 +1432,8 @@ def _iter_ordered_template_lessons(
                     html=les.html,
                 )
                 if retired:
+                    continue
+                if exclude_subtraction and is_subtraction_or_reverse_bond_lesson(les)[0]:
                     continue
                 out.append((lp.pack.pack_id, les, w.week, order_idx))
     return out

@@ -1927,6 +1927,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   var qSolved = false;
   var argsRaw = null;
   var finishSent = false;
+  var autoSpeakTimer = null;
+  function clearAutoSpeak() {
+    if (autoSpeakTimer) { clearTimeout(autoSpeakTimer); autoSpeakTimer = null; }
+  }
+  function scheduleAutoSpeak(fn, ms) {
+    clearAutoSpeak();
+    autoSpeakTimer = Kit.later(function () { autoSpeakTimer = null; fn(); }, ms);
+  }
 
   var SPEAKER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.6c.7-.5 1.7 0 1.7.9v11c0 .9-1 1.4-1.7.9l-4.8-3.9H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
@@ -2018,6 +2026,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   }
 
   function renderLearn() {
+    clearAutoSpeak();
     phase = "learn";
     setBlindMode(false);
     updateBadge(cfg.title);
@@ -2043,6 +2052,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       Kit.h("span", { class: "hg-gl", testid: "hg-char-glyph", text: e.char })
     ]);
     var speakChar = function () {
+      clearAutoSpeak();
       Kit.sfx.pop();
       Kit.hop(tz);
       var w0 = (e.words && e.words[0]) || e.char;
@@ -2069,6 +2079,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var wordsRow = Kit.h("div", { class: "hg-words", testid: "hg-char-words" }, (e.words || []).map(function (w) {
       var wb = Kit.h("button", { type: "button", class: "hg-word-btn", text: w });
       wb.addEventListener("click", function () {
+        clearAutoSpeak();
         Kit.sfx.tap();
         Kit.speak(w, "zh-CN", { userInitiated: true, target: w });
       });
@@ -2117,7 +2128,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
     Kit.say("点一点大汉字或词语听读音，看完就可以进入" + (cfg.play_tier === "upper" ? "进阶辨析闯关" : "趣味识字闯关") + "啦！", { text: "点一点大汉字或词语听读音，看完就能闯关赢星星！" });
     var learnSpeech = e.char + "，" + ((e.words && e.words[0]) || e.char) + "！" + (e.sentence || "");
-    Kit.later(function () { Kit.speak(learnSpeech, "zh-CN", { essentialPrompt: true, target: e.char }); }, 260);
+    scheduleAutoSpeak(function () { Kit.speak(learnSpeech, "zh-CN", { essentialPrompt: true, target: e.char }); }, 260);
     emitState({ current_char: e.char });
   }
 
@@ -2128,6 +2139,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   }
 
   function renderQuizRound() {
+    clearAutoSpeak();
     if (qi >= cfg.rounds.length) {
       finishAll();
       return;
@@ -2175,6 +2187,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       var info = Kit.h("div", { class: "hg-q-sent", text: q.target_pinyin + " · " + (q.words || []).slice(0, 3).join(" / ") });
       var btnListen = Kit.h("button", { type: "button", class: "btn blue", testid: "hg-btn-demo-read", text: "听示范跟读" });
       btnListen.addEventListener("click", function () {
+        clearAutoSpeak();
         Kit.sfx.tap();
         Kit.speak(q.say || q.target_char, "zh-CN", { userInitiated: true, target: q.target_char });
       });
@@ -2196,7 +2209,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       board.appendChild(wrap);
       main.appendChild(board);
       Kit.say("先听波波示范，再大声跟着念出来吧！", { text: "跟着波波大声念出来吧！" });
-      Kit.later(function () { Kit.speak(q.say || q.target_char, "zh-CN", { essentialPrompt: true, target: q.target_char }); }, 280);
+      scheduleAutoSpeak(function () { Kit.speak(q.say || q.target_char, "zh-CN", { essentialPrompt: true, target: q.target_char }); }, 280);
       emitState({ round_type: q.type, target: q.target_char });
       return;
     }
@@ -2207,6 +2220,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         Kit.h("span", { text: "点我听音" })
       ]);
       orb.addEventListener("click", function () {
+        clearAutoSpeak();
         Kit.sfx.tap();
         Kit.speak(q.say, "zh-CN", { userInitiated: true, keepSubtitle: true, target: q.target_char });
       });
@@ -2256,7 +2270,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (isBlind) {
       Kit.say("竖起小耳朵听读音，点出对应的汉字卡片吧！", { text: "竖起小耳朵听读音，点出对应的汉字卡片吧！" });
       Kit.setReadAloud(function (o) { Kit.speak(q.say, "zh-CN", Object.assign({ userInitiated: true, keepSubtitle: true, target: q.target_char }, o || {})); });
-      Kit.later(function () { Kit.speak(q.say, "zh-CN", { essentialPrompt: true, keepSubtitle: true, target: q.target_char }); }, 320);
+      scheduleAutoSpeak(function () { Kit.speak(q.say, "zh-CN", { essentialPrompt: true, keepSubtitle: true, target: q.target_char }); }, 320);
     } else {
       var qSpeak = q.prompt || (q.badge + "：仔细看题，选出最准确的一项吧！");
       Kit.setReadAloud(function (o) { Kit.speak(qSpeak, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
@@ -2266,6 +2280,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   }
 
   function finishAll() {
+    clearAutoSpeak();
     phase = "done";
     setBlindMode(false);
     updateBadge(cfg.title);

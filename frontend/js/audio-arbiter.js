@@ -21,6 +21,7 @@ export class AudioArbiter {
     onLocalSpeechChange,
     onMixDuckChange,
     onStateChange,
+    isExternalBusy = null,
     nowFn,
     defaultWatchdogMs = 24000,
     minWatchdogMs = 2200,
@@ -33,6 +34,7 @@ export class AudioArbiter {
     this.onLocalSpeechChange = onLocalSpeechChange || (() => {});
     this.onMixDuckChange = onMixDuckChange || (() => {});
     this.onStateChange = onStateChange || (() => {});
+    this.isExternalBusy = typeof isExternalBusy === "function" ? isExternalBusy : null;
     this.nowFn = typeof nowFn === "function" ? nowFn : () => Date.now();
 
     this.defaultWatchdogMs = Math.max(120, Number(defaultWatchdogMs) || 24000);
@@ -182,14 +184,34 @@ export class AudioArbiter {
     return this.getState();
   }
 
+  _syncExternalBusy() {
+    if (!this.isExternalBusy || !this.voiceCallActive) return null;
+    try {
+      const ext = this.isExternalBusy();
+      if (!ext || typeof ext !== "object") return null;
+      if (ext.userSpeaking && !this.userSpeaking) {
+        this.setUserSpeaking(true, ext.reason || "external_probe_user");
+      }
+      if (ext.aiSpeaking && !this.aiSpeaking) {
+        this.setAiSpeaking(true, ext.reason || "external_probe_ai");
+      }
+      return ext;
+    } catch (e) {
+      return null;
+    }
+  }
+
   // AI 开口毫秒级打断本地播报。
   setAiSpeaking(speaking, reason = "sdk_ai_speaking") {
     const next = !!speaking;
+    const entering = next && !this.aiSpeaking;
     if (next) {
       if (this._localActive) {
         this.stopLocalSpeech(reason || "ai_speaking", { isInterrupt: true });
       }
-      this._clearDeferred("ai_speaking_preempt");
+      if (entering) {
+        this._clearDeferred("ai_speaking_preempt");
+      }
     }
     if (this.aiSpeaking === next) {
       this._auditConcurrency();
@@ -263,7 +285,13 @@ export class AudioArbiter {
     }
     this._deferredTimer = setTimeout(() => {
       this._deferredTimer = null;
-      if (this.aiSpeaking || this.userSpeaking || this.videoPlaying) return;
+      this._syncExternalBusy();
+      if (this.aiSpeaking || this.userSpeaking || this.videoPlaying) {
+        if (this.aiSpeaking && !this.userSpeaking && !this.videoPlaying) {
+          this._deferredPrompt = queued;
+        }
+        return;
+      }
       try {
         this.onExecuteDeferred(queued.payload);
       } catch (e) { /* ignore */ }
@@ -283,6 +311,7 @@ export class AudioArbiter {
     if (!text) {
       return { allowed: false, deferred: false, token: 0, reason: "empty_text", localSpeech: this.getLocalSpeech() };
     }
+    this._syncExternalBusy();
     if (this.videoPlaying) {
       this.metrics.yieldedToVideoCount += 1;
       return { allowed: false, deferred: false, token: 0, reason: "video_playing", localSpeech: this.getLocalSpeech() };
@@ -296,16 +325,17 @@ export class AudioArbiter {
     // 优先级 2：AI 正在说话 > 本地播报（硬约束：任意时刻同刻发声源 <= 1）
     if (this.aiSpeaking) {
       this.metrics.yieldedToAiCount += 1;
-      if (essentialPrompt && !userInitiated) {
+      if ((essentialPrompt && !userInitiated) || !!req.deferWhenAiSpeaking) {
         this._clearDeferred("replace_deferred");
         this._deferredPrompt = {
           payload: req.deferredPayload || { ...req, text },
           createdAt: this.nowFn(),
         };
         this.metrics.deferredCount += 1;
-        console.info("[kids-island][audio-arbiter] deferred essential local speech while AI speaking", {
+        console.info("[kids-island][audio-arbiter] deferred local speech while AI speaking", {
           textLen: text.length,
           source,
+          userInitiated,
           deferredCount: this.metrics.deferredCount,
         });
         this._emitState("deferred_ai_speaking");

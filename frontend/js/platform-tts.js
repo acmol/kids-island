@@ -188,6 +188,7 @@ function _playChunkBlob(track, chunkText, token, blob, opts, {
   const { statusLabel = null, lang = "zh-CN", arbiterToken = 0, fromError = "", retryCtx = null, userInitiated = false } = opts;
   const isEn = /^en/i.test(lang || "");
   if (token !== track.token) return;
+  if (typeof track._prePlayYielded === "function" && track._prePlayYielded(token, arbiterToken, retryCtx)) return;
 
   track._revokeObjectUrl();
   const objUrl = URL.createObjectURL(blob);

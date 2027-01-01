@@ -64,15 +64,23 @@ export function isSdkVoiceConnectedState(stateName) {
 
 export function extractSdkSpeakerFlags(vs) {
   const s = vs && typeof vs === "object" ? vs : {};
+  const ls = s.localSpeech && typeof s.localSpeech === "object" ? s.localSpeech : null;
   const stateName = String(s.state || "off").toLowerCase();
-  const aiSpeaking = stateName === "speaking" || !!s.aiSpeaking || !!s.assistantSpeaking;
+  const aiSpeaking = (
+    stateName === "speaking"
+    || !!s.aiSpeaking
+    || !!s.assistantSpeaking
+    || !!(ls && (ls.aiSpeaking || ls.activeSource === "ai"))
+  );
   const userSpeaking = (
-    stateName === "user_speaking"
+    stateName === "hearing"
+    || stateName === "user_speaking"
     || stateName === "user-speaking"
     || !!s.userSpeaking
     || !!s.user_speaking
     || !!s.vadActive
     || !!s.interruptLocalSpeech
+    || !!(ls && (ls.userSpeaking || ls.activeSource === "user"))
   );
   return { stateName, aiSpeaking, userSpeaking };
 }
@@ -358,6 +366,11 @@ export class SupaiSdkBridge {
     this._lastPushedSig = "";
     this._lastMajorEventSig = "";
     this._lastMajorEventAt = 0;
+    this._aiDrainTimer = null;
+    this._aiTranscriptHoldUntil = 0;
+    this._lastAiFrames = 0;
+    this._lastAiFrameAt = 0;
+    this._localSpeechWatching = false;
     this.state = {
       available: false,
       status: "idle", // idle | loading | connected | needs_consent | not_approved | unavailable | error
@@ -529,6 +542,86 @@ export class SupaiSdkBridge {
       clearInterval(this._healthTimer);
       this._healthTimer = null;
     }
+    this._stopAiDrainWatch();
+  }
+
+  _stopAiDrainWatch() {
+    if (this._aiDrainTimer) { clearInterval(this._aiDrainTimer); this._aiDrainTimer = null; }
+    this._aiTranscriptHoldUntil = 0;
+    this._localSpeechWatching = false;
+  }
+
+  probeLiveSpeakerState() {
+    if (!this.isVoiceCallActive()) return { aiSpeaking: false, userSpeaking: false, activeSources: 0, framesPlayed: 0, reason: "voice_off" };
+    const now = Date.now(), diag = this.getAudioDiagnostics();
+    const eng = diag && diag.engine && typeof diag.engine === "object" ? diag.engine : null;
+    const activeSources = eng && Number.isFinite(Number(eng.activeSources)) ? Math.max(0, Number(eng.activeSources)) : 0;
+    const framesPlayed = eng && Number.isFinite(Number(eng.framesPlayed)) ? Math.max(0, Number(eng.framesPlayed)) : 0;
+    if (framesPlayed > this._lastAiFrames) { this._lastAiFrames = framesPlayed; this._lastAiFrameAt = now; }
+    let ls = diag && diag.localSpeech && typeof diag.localSpeech === "object" ? diag.localSpeech : null;
+    if (!ls && this.sdk && typeof this.sdk.getLocalSpeechState === "function") {
+      try { ls = this.sdk.getLocalSpeechState(); } catch (e) { ls = null; }
+    }
+    const aiBySrc = activeSources > 0;
+    const aiByLs = !!(ls && (ls.aiSpeaking || ls.activeSource === "ai"));
+    const aiByHold = !!(this._aiTranscriptHoldUntil && now < this._aiTranscriptHoldUntil);
+    const aiBySt = this.state.voiceState === "speaking";
+    const userSpeaking = !!(this.state.userSpeaking || (ls && (ls.userSpeaking || ls.activeSource === "user")));
+    const aiSpeaking = !!(aiBySt || aiBySrc || aiByLs || aiByHold);
+    if (aiSpeaking && !this.state.aiSpeaking) {
+      this.state.aiSpeaking = true;
+      this._syncAiDrainWatch();
+    }
+    const reason = aiBySrc ? "sdk_engine_active_sources" : (aiByLs ? "sdk_local_speech_ai" : (aiByHold ? "sdk_assistant_transcript_hold" : (aiBySt ? "sdk_state_speaking" : "")));
+    return { aiSpeaking, userSpeaking, activeSources, framesPlayed, reason };
+  }
+
+  _syncAiDrainWatch() {
+    if (this._destroyed || !this.isVoiceCallActive()) { this._stopAiDrainWatch(); return; }
+    const need = !!(this.state.aiSpeaking || this._localSpeechWatching || (this._aiTranscriptHoldUntil && Date.now() < this._aiTranscriptHoldUntil));
+    if (!need) { if (this._aiDrainTimer) { clearInterval(this._aiDrainTimer); this._aiDrainTimer = null; } return; }
+    if (this._aiDrainTimer) return;
+    this._aiDrainTimer = setInterval(() => {
+      if (this._destroyed || !this.isVoiceCallActive()) { this._stopAiDrainWatch(); return; }
+      const live = this.probeLiveSpeakerState();
+      if (live.activeSources > 0 && this._aiTranscriptHoldUntil) this._aiTranscriptHoldUntil = 0;
+      if (live.aiSpeaking !== this.state.aiSpeaking || live.userSpeaking !== this.state.userSpeaking) {
+        this.state.aiSpeaking = live.aiSpeaking;
+        this.state.userSpeaking = live.userSpeaking;
+        this._emitVoiceHealthUpdate({ aiSpeaking: live.aiSpeaking, userSpeaking: live.userSpeaking });
+      }
+      if (!live.aiSpeaking && !this._localSpeechWatching && (!this._aiTranscriptHoldUntil || Date.now() >= this._aiTranscriptHoldUntil)) {
+        this._aiTranscriptHoldUntil = 0; clearInterval(this._aiDrainTimer); this._aiDrainTimer = null;
+      }
+    }, 80);
+  }
+
+  noteAssistantTranscript(holdMs = 1400) {
+    if (!this.isVoiceCallActive()) return false;
+    this._aiTranscriptHoldUntil = Date.now() + Math.max(300, Number(holdMs) || 1400);
+    if (!this.state.aiSpeaking) { this.state.aiSpeaking = true; this._emitVoiceHealthUpdate({ aiSpeaking: true }); }
+    this._syncAiDrainWatch();
+    return true;
+  }
+
+  noteAiInterrupt(holdMs = 1200) {
+    if (!this.isVoiceCallActive()) return false;
+    if (!this.probeLiveSpeakerState().activeSources) this._aiTranscriptHoldUntil = Math.max(this._aiTranscriptHoldUntil || 0, Date.now() + Math.max(300, Number(holdMs) || 1200));
+    if (!this.state.aiSpeaking) { this.state.aiSpeaking = true; this._emitVoiceHealthUpdate({ aiSpeaking: true }); }
+    this._syncAiDrainWatch();
+    return true;
+  }
+
+  noteStopPlayback() {
+    this._aiTranscriptHoldUntil = 0;
+    const stillAi = this.probeLiveSpeakerState().activeSources > 0;
+    if (this.state.aiSpeaking !== stillAi) { this.state.aiSpeaking = stillAi; this._emitVoiceHealthUpdate({ aiSpeaking: stillAi }); }
+    this._syncAiDrainWatch();
+  }
+
+  setLocalSpeechMonitor(active) {
+    this._localSpeechWatching = !!active && this.isVoiceCallActive();
+    this._syncAiDrainWatch();
   }
 
   _emitVoiceHealthUpdate(extra = {}) {
@@ -830,8 +923,17 @@ export class SupaiSdkBridge {
             ? vs.active
             : isSdkVoiceConnectedState(stateName);
           this.state.voiceMuted = !!(vs && vs.muted);
-          this.state.aiSpeaking = aiSpeaking;
-          this.state.userSpeaking = userSpeaking;
+          let effAi = aiSpeaking;
+          let effUser = userSpeaking;
+          if (this.state.voiceActive && !effAi) {
+            const live = this.probeLiveSpeakerState();
+            if (live.activeSources > 0) effAi = true;
+            else if (this._aiTranscriptHoldUntil && Date.now() < this._aiTranscriptHoldUntil && stateName !== "off") effAi = true;
+          } else if (effAi) {
+            this._aiTranscriptHoldUntil = 0;
+          }
+          this.state.aiSpeaking = effAi;
+          this.state.userSpeaking = effUser;
           this.state.voiceExplicitOff = (this.state.pendingVoiceStart && stateName === "off")
             ? false
             : (!!(vs && vs.explicitOff) || (stateName === "off" && (this.state.voiceExplicitOff || isUserExplicitOffPref())));
@@ -865,6 +967,7 @@ export class SupaiSdkBridge {
             this.state.voiceSlowConnect = false;
             if (this.state.voiceDiagReason === "ws_connect_slow") this.state.voiceDiagReason = "";
             this._ensureHealthMonitor();
+            this._syncAiDrainWatch();
           } else {
             this.cancelPendingOutbound(this.state.voiceExplicitOff ? "user_voice_off" : `sdk_voice_${stateName || "off"}`);
             this._stopHealthMonitor();
@@ -884,6 +987,7 @@ export class SupaiSdkBridge {
           this.onTranscript(tr);
         },
         onStopPlayback: (info) => {
+          this.noteStopPlayback();
           this.onStopPlayback(info || {});
         },
       });
@@ -1145,7 +1249,14 @@ export class SupaiSdkBridge {
       if (!obj) continue;
       for (const fn of ["stopPlayback", "interruptPlayback", "interrupt"]) {
         if (typeof obj[fn] === "function") {
-          try { obj[fn]({ reason: String(reason) }); this.state.localPriorityYieldCount += 1; return { ok: true, called: true, method: fn }; } catch (e) {}
+          try {
+            obj[fn]({ reason: String(reason) });
+            this.state.localPriorityYieldCount += 1;
+            this._aiTranscriptHoldUntil = 0;
+            this.state.aiSpeaking = false;
+            if (this.state.voiceState === "speaking") this.state.voiceState = "listening";
+            return { ok: true, called: true, method: fn };
+          } catch (e) {}
         }
       }
     }

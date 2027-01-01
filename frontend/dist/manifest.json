@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "app_js": "/dist/app.d013d864c6.js",
+  "app_js": "/dist/app.59692b9a0d.js",
   "styles_css": "/dist/styles.38c50d2bbb.css",
-  "app_hash": "d013d864c6",
+  "app_hash": "59692b9a0d",
   "styles_hash": "38c50d2bbb",
-  "templates_hash": "b32e30cebb",
+  "templates_hash": "9487cf12cf",
   "module_count": 12,
   "bundled_modules": [
     "js/api.js",
@@ -22,7 +22,7 @@
   ],
   "lazy_chunks": {
     "js/sdk-context.js": "/dist/sdk-context.29f2be0f8c.js",
-    "js/platform-tts.js": "/dist/platform-tts.236906759c.js"
+    "js/platform-tts.js": "/dist/platform-tts.1e61e26367.js"
   },
   "lazy_chunk_bytes": {
     "js/sdk-context.js": {
@@ -30,12 +30,12 @@
       "gzip_bytes": 7087
     },
     "js/platform-tts.js": {
-      "raw_bytes": 20685,
-      "gzip_bytes": 6615
+      "raw_bytes": 20800,
+      "gzip_bytes": 6641
     }
   },
-  "app_raw_bytes": 431577,
-  "app_gzip_bytes": 106621,
+  "app_raw_bytes": 440973,
+  "app_gzip_bytes": 108418,
   "styles_raw_bytes": 39276,
   "styles_gzip_bytes": 9458
 }

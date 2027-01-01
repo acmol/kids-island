@@ -161,6 +161,7 @@ export class SubtitleTrack {
     onStopExternalLocalAudio,
     onMixDuckChange,
     onStatusChange = null,
+    isExternalAudioBusy = null,
   }) {
     this.textEl = textEl;
     this.railEl = railEl;
@@ -176,6 +177,7 @@ export class SubtitleTrack {
     this.onStopExternalLocalAudio = onStopExternalLocalAudio || (() => {});
     this.onMixDuckChange = onMixDuckChange || (() => {});
     this.onStatusChange = typeof onStatusChange === "function" ? onStatusChange : (() => {});
+    this.isExternalAudioBusy = typeof isExternalAudioBusy === "function" ? isExternalAudioBusy : null;
 
     this.token = 0;
     this.audioEl = null;
@@ -249,6 +251,7 @@ export class SubtitleTrack {
       onStateChange: () => {
         this._syncIdleVisualState();
       },
+      isExternalBusy: this.isExternalAudioBusy,
     });
     this._applyIdleStatus();
   }
@@ -513,7 +516,26 @@ export class SubtitleTrack {
     return true;
   }
 
+  _prePlayYielded(token, arbiterToken, deferredPayload = null) {
+    if (token !== this.token) return true;
+    const ext = this.isExternalAudioBusy ? this.isExternalAudioBusy() : null;
+    if (ext && ext.userSpeaking) this.arbiter.setUserSpeaking(true, ext.reason || "pre_play_user");
+    if (ext && ext.aiSpeaking) this.arbiter.setAiSpeaking(true, ext.reason || "pre_play_ai");
+    if (!this.arbiter.aiSpeaking && !this.arbiter.userSpeaking && !this.state.videoPlaying) return false;
+    console.info("[kids-island][audio-arbiter] pre_play_focus_yield", {
+      ai: this.arbiter.aiSpeaking,
+      user: this.arbiter.userSpeaking,
+      hasRetry: !!deferredPayload,
+    });
+    this._finish(token, arbiterToken, "pre_play_focus_yield");
+    if (this.arbiter.aiSpeaking && !this.arbiter.userSpeaking && deferredPayload && deferredPayload.cmd) {
+      this.speakUserDemo(deferredPayload.cmd, { ...(deferredPayload.opts || {}), deferWhenAiSpeaking: true });
+    }
+    return true;
+  }
+
   _playNarration(payload, token, arbiterToken, userInitiated = false) {
+    if (this._prePlayYielded(token, arbiterToken, null)) return;
     const { text, audio_url } = payload;
     if (audio_url) {
       try {
@@ -574,6 +596,7 @@ export class SubtitleTrack {
       text,
       userInitiated,
       essentialPrompt,
+      deferWhenAiSpeaking: !!opts.deferWhenAiSpeaking,
       keepSubtitle,
       redactSpeech,
       source: sourceTag,
@@ -618,10 +641,12 @@ export class SubtitleTrack {
       text,
       userInitiated,
       essentialPrompt,
+      deferWhenAiSpeaking: !!opts.deferWhenAiSpeaking,
       keepSubtitle,
       redactSpeech,
       source: sourceTag,
       watchdogMs: Number(opts.watchdogMs || cmd.watchdogMs) || 0,
+      deferredPayload: { cmd: { ...cmd, text }, opts },
     });
     if (!decision.allowed) {
       this.state.suppressedCalls += 1;
@@ -838,8 +863,10 @@ export class SubtitleTrack {
           onWebFail("web_tts_start_timeout");
         }, 1500);
       }
-      if (wasBusy) setTimeout(() => { if (token === this.token && this._activeUtterance === u) synth.speak(u); }, 24);
-      else synth.speak(u);
+      if (wasBusy) setTimeout(() => {
+        if (token === this.token && this._activeUtterance === u && !this._prePlayYielded(token, arbiterToken, retryCtx)) synth.speak(u);
+      }, 24);
+      else if (!this._prePlayYielded(token, arbiterToken, retryCtx)) synth.speak(u);
     } catch (e) {
       if (token !== this.token) return;
       const errName = (e && e.name) || "Error";

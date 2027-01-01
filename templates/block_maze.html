@@ -2308,8 +2308,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   var normalReadAloudFn = null;
 
   var DEFAULT_LEVELS = [
-    { map: ["S.#", "#.#", "#.G"], dir: "E", allow: ["forward", "left", "right"], max_blocks: 8 },
-    { map: ["S....G"], dir: "E", allow: ["forward", "repeat"], max_blocks: 3 }
+    { map: ["S.G"], dir: "E", allow: ["forward"], max_blocks: 3, prompt: "点两下前进，帮小机器人走到旗子那里" },
+    { map: ["S..G"], dir: "E", allow: ["forward"], max_blocks: 4, prompt: "再走三步到达旗子那里" }
   ];
 
   function canonEdge(x1, y1, x2, y2) {

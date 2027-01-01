@@ -73,7 +73,7 @@ def test_poetry_garden_week_pack_valid_meta_coverage_and_lazy_protection(client:
     pg_file = island_dir / "weeks" / "poetry_garden.json"
     pg_raw = json.loads(pg_file.read_text("utf-8"))
     merged = _merge_week_modules(island_dir, base, [pg_file])
-    assert len(merged["weeks"]) >= 7
+    assert len(merged["weeks"]) >= 5
 
     pg_only_pack = {**base, "weeks": pg_raw["weeks"]}
     summary = validate_course_pack(pg_only_pack, island_dir, check_assets=False)

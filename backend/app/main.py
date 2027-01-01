@@ -37,6 +37,7 @@ from .courses import (
     is_subtraction_or_reverse_bond_lesson,
     lesson_command,
     lesson_summary,
+    resolve_retired_trial_redirect,
     resolve_url,
 )
 from .db import connect, connection_pragmas, init_db
@@ -1544,17 +1545,34 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         profile_id: int | None = Query(default=None, ge=1),
     ):
         lp = _pack_or_404(pack_id)
-        if lesson_id not in lp.lessons:
+        eff_pack_id = pack_id
+        eff_lesson_id = lesson_id
+        redirected_from: str | None = None
+        if eff_lesson_id not in lp.lessons:
+            redir = resolve_retired_trial_redirect(lesson_id)
+            if redir is not None:
+                target_pk, target_lid = redir
+                target_lp = app.state.courses.get(target_pk)
+                if target_lp is not None and target_lid in target_lp.lessons:
+                    lp = target_lp
+                    eff_pack_id = target_pk
+                    eff_lesson_id = target_lid
+                    redirected_from = lesson_id
+                    log.info("course_lesson.trial_redirect old_id=%s -> %s/%s", lesson_id, target_pk, target_lid)
+        if eff_lesson_id not in lp.lessons:
             raise HTTPException(404, "课程不存在")
-        les, week = lp.lessons[lesson_id]
+        les, week = lp.lessons[eff_lesson_id]
         prefs = _optional_profile_prefs(conn, request, profile_id)
         if prefs is not None:
-            blocked, cid, cname = learning_prefs.is_lesson_blocked(les, prefs, pack_id=pack_id)
+            blocked, cid, cname = learning_prefs.is_lesson_blocked(les, prefs, pack_id=eff_pack_id)
             if blocked:
                 raise HTTPException(403, detail=learning_prefs.blocked_navigation_detail(cid, cname))
-        order = next(i for w in lp.pack.weeks if w.week == week for i, x in enumerate(w.lessons) if x.id == lesson_id)
+        order = next(i for w in lp.pack.weeks if w.week == week for i, x in enumerate(w.lessons) if x.id == eff_lesson_id)
         detail = les.model_dump(exclude_none=True)
-        return {**detail, **lesson_summary(lp, les, week, order), "stage": lesson_command(pack_id, les)}
+        out = {**detail, **lesson_summary(lp, les, week, order), "stage": lesson_command(eff_pack_id, les)}
+        if redirected_from is not None:
+            out["redirected_from"] = redirected_from
+        return out
 
     @app.get("/api/templates", tags=["courses"])
     def list_templates():
@@ -1826,28 +1844,36 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             lesson_title = les.title or les.id
             lesson_meta_obj = getattr(les, "meta", None)
         else:
-            hz_unit = hanzi_bank.build_unit_lesson(r.lesson_id) if r.pack_id in (None, "", hanzi_bank.VIRTUAL_PACK_ID) else None
-            if hz_unit:
-                is_builtin_virtual = True
-                pack_id, les, _ = hz_unit
-                domain, template, hanzi = les.domain, les.template or les.kind, les.hanzi
+            redir = resolve_retired_trial_redirect(r.lesson_id)
+            redir_found = cs.find_lesson(redir[1], redir[0]) if redir is not None else None
+            if redir_found:
+                lp, les, _ = redir_found
+                pack_id, domain, template, hanzi = lp.pack.pack_id, les.domain, les.template or les.kind, les.hanzi
                 lesson_title = les.title or les.id
                 lesson_meta_obj = getattr(les, "meta", None)
             else:
-                dyn = find_dynamic_lesson(conn, owner, r.lesson_id, r.pack_id)
-                if dyn:
-                    is_dynamic = True
-                    pack_id, les, _ = dyn
+                hz_unit = hanzi_bank.build_unit_lesson(r.lesson_id) if r.pack_id in (None, "", hanzi_bank.VIRTUAL_PACK_ID) else None
+                if hz_unit:
+                    is_builtin_virtual = True
+                    pack_id, les, _ = hz_unit
                     domain, template, hanzi = les.domain, les.template or les.kind, les.hanzi
                     lesson_title = les.title or les.id
                     lesson_meta_obj = getattr(les, "meta", None)
-                else:  # 现场改题等不在目录里的课：必须自带合法领域
-                    if r.pack_id:
-                        raise HTTPException(404, "课程不存在")
-                    allowed_domains = cs.domain_ids() | {c.domain for c in load_knowledge_catalog().categories}
-                    if r.domain not in allowed_domains:
-                        raise HTTPException(422, "未知课程需要提供合法的 domain")
-                    pack_id, domain, template, hanzi = "", r.domain, r.template or "adhoc", []
+                else:
+                    dyn = find_dynamic_lesson(conn, owner, r.lesson_id, r.pack_id)
+                    if dyn:
+                        is_dynamic = True
+                        pack_id, les, _ = dyn
+                        domain, template, hanzi = les.domain, les.template or les.kind, les.hanzi
+                        lesson_title = les.title or les.id
+                        lesson_meta_obj = getattr(les, "meta", None)
+                    else:  # 现场改题等不在目录里的课：必须自带合法领域
+                        if r.pack_id:
+                            raise HTTPException(404, "课程不存在")
+                        allowed_domains = cs.domain_ids() | {c.domain for c in load_knowledge_catalog().categories}
+                        if r.domain not in allowed_domains:
+                            raise HTTPException(422, "未知课程需要提供合法的 domain")
+                        pack_id, domain, template, hanzi = "", r.domain, r.template or "adhoc", []
         day, now = day_now()
         now_ts = app.state.clock().timestamp()
 
@@ -2295,6 +2321,9 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 now=now_ts,
                 voice_explicit_off=body.voice_explicit_off,
             )
+        redirected_from: str | None = None
+        eff_lesson_id: str | None = body.lesson_id
+        eff_pack_id: str | None = body.pack_id
         if body.lesson_id:
             found = app.state.courses.find_lesson(body.lesson_id, body.pack_id)
             is_dyn = False
@@ -2302,26 +2331,44 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 lp, les, _ = found
                 pk = lp.pack.pack_id
             else:
-                hz_unit = hanzi_bank.build_unit_lesson(body.lesson_id) if body.pack_id in (None, "", hanzi_bank.VIRTUAL_PACK_ID) else None
-                if hz_unit:
-                    pk, les, _ = hz_unit
+                redir = resolve_retired_trial_redirect(body.lesson_id)
+                redir_found = app.state.courses.find_lesson(redir[1], redir[0]) if redir is not None else None
+                if redir_found:
+                    lp, les, _ = redir_found
+                    pk = lp.pack.pack_id
+                    redirected_from = body.lesson_id
+                    eff_lesson_id = les.id
+                    eff_pack_id = pk
+                    log.info(
+                        "stage.navigate.trial_redirect profile=%s old_id=%s -> %s/%s",
+                        body.profile_id,
+                        body.lesson_id,
+                        pk,
+                        les.id,
+                    )
                 else:
-                    dyn = find_dynamic_lesson(conn, owner, body.lesson_id, body.pack_id)
-                    if not dyn:
-                        raise HTTPException(
-                            404,
-                            detail={
-                                "error": "lesson_not_found",
-                                "message": "课程不存在",
-                                "requested_lesson_id": body.lesson_id,
-                                "correction_hint": (
-                                    f"未找到关卡 {body.lesson_id!r}：请先调用 list_lessons（可传 q / domain / template）"
-                                    "查询有效 lesson_id，切勿臆造 ID。"
-                                ),
-                            },
-                        )
-                    pk, les, _ = dyn
-                    is_dyn = True
+                    hz_unit = hanzi_bank.build_unit_lesson(body.lesson_id) if body.pack_id in (None, "", hanzi_bank.VIRTUAL_PACK_ID) else None
+                    if hz_unit:
+                        pk, les, _ = hz_unit
+                    else:
+                        dyn = find_dynamic_lesson(conn, owner, body.lesson_id, body.pack_id)
+                        if not dyn:
+                            raise HTTPException(
+                                404,
+                                detail={
+                                    "error": "lesson_not_found",
+                                    "message": "课程不存在",
+                                    "requested_lesson_id": body.lesson_id,
+                                    "correction_hint": (
+                                        f"未找到关卡 {body.lesson_id!r}：请先调用 list_lessons（可传 q / domain / template）"
+                                        "查询有效 lesson_id，切勿臆造 ID。"
+                                    ),
+                                },
+                            )
+                        pk, les, _ = dyn
+                        is_dyn = True
+            eff_lesson_id = les.id
+            eff_pack_id = pk
             # 防绕过直链拦截：家长完全屏蔽的课程类别禁止通过导航直接进入
             prefs = learning_prefs.get_profile_preferences(conn, body.profile_id)
             blocked, blk_cid, blk_cname = learning_prefs.is_lesson_blocked(les, prefs, pack_id=pk)
@@ -2392,20 +2439,20 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             body.profile_id,
             eff_source,
             nav_cid,
-            body.lesson_id,
+            eff_lesson_id,
             body.scene,
         )
         app.state.state_bridge.clear_post_clear_choices(body.profile_id)
         app.state.state_bridge.record_action(
             body.profile_id,
-            {"action": "navigate", "lesson_id": body.lesson_id, "scene": body.scene},
+            {"action": "navigate", "lesson_id": eff_lesson_id, "scene": body.scene},
             now=now_ts,
         )
-        app.state.bridge.push_agent_event(body.profile_id, "stage.navigate", f"切换舞台到 {body.lesson_id or (body.scene or 'companion')}", {"lesson_id": body.lesson_id})
+        app.state.bridge.push_agent_event(body.profile_id, "stage.navigate", f"切换舞台到 {eff_lesson_id or (body.scene or 'companion')}", {"lesson_id": eff_lesson_id})
         ids += signal(
             body.profile_id,
             "stage.changed",
-            {"lesson_id": body.lesson_id, "pack_id": body.pack_id, "scene": body.scene},
+            {"lesson_id": eff_lesson_id, "pack_id": eff_pack_id, "scene": body.scene},
             owner=owner,
             request=request,
             client_id=body.client_id,
@@ -2419,6 +2466,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "warnings": warnings,
             "game_session": session_info,
         }
+        if redirected_from is not None:
+            out_nav["redirected_from"] = redirected_from
         if quest_meta is not None:
             out_nav["quest"] = quest_meta
         return out_nav
@@ -3082,7 +3131,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
     ) -> tuple[str, Lesson] | None:
         packs = [app.state.courses.get(pack_id)] if pack_id else sorted(
             app.state.courses.packs(),
-            key=lambda lp: (0 if lp.pack.pack_id == "island" else (1 if lp.pack.pack_id == "age-4-5" else 2), lp.pack.pack_id),
+            key=lambda lp: (0 if lp.pack.pack_id == "age-4-5" else (1 if lp.pack.pack_id == "island" else 2), lp.pack.pack_id),
         )
         kw = (query or "").strip().lower()
         query_template_aliases = {
@@ -4383,7 +4432,16 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         own_profile(conn, owner, pid)
         cid = _validate_optional_client_id(client_id)
         single = app.state.state_bridge.alive_client_count(pid, now=app.state.clock().timestamp()) <= 1
-        return app.state.hub.state(pid, client_id=cid, allow_untargeted_subtitle=single)
+        st = app.state.hub.state(pid, client_id=cid, allow_untargeted_subtitle=single)
+        stage_obj = st.get("stage") if isinstance(st, dict) else None
+        if isinstance(stage_obj, dict) and stage_obj.get("lesson_id"):
+            redir = resolve_retired_trial_redirect(str(stage_obj.get("lesson_id")))
+            if redir is not None:
+                found_redir = app.state.courses.find_lesson(redir[1], redir[0])
+                if found_redir is not None:
+                    lp_r, les_r, _ = found_redir
+                    st = {**st, "stage": lesson_command(lp_r.pack.pack_id, les_r), "redirected_from": str(stage_obj.get("lesson_id"))}
+        return st
 
     @app.get("/api/profiles/{pid}/stage/events", tags=["stage"])
     def stage_events(pid: int, owner: Owner, conn: Db, after: int = Query(0, ge=0), client_id: str | None = Query(default=None)):

@@ -369,7 +369,7 @@ def test_physics_circuit_lab_mobile_portrait_and_legacy_regression(server, brows
         shot(page, shots_dir, "phys853-mobile-pulley.png")
 
         # 5) 既有 K–G2 science_lab 零回归：造雨机（island-lab-rain）完整通关
-        open_lesson(page, "island-lab-rain", '[data-testid="stage-iframe"]')
+        open_lesson(page, "w01-science-rain", '[data-testid="stage-iframe"]')
         fr_leg = active_frame(page, '[data-testid="science-lab"]')
         page.wait_for_timeout(250)
         assert_layout(page, 390, 844, "phys853-legacy-rain")

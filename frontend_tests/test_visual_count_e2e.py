@@ -187,20 +187,21 @@ def test_semantic_illustrations_and_stage_count_e2e(server, browser, shots_dir):
         assert arc_cnt == 7, f"彩虹 token 应有 7 条色带，实际 {arc_cnt}"
         shot(page, shots_dir, "723-speak-quest-rainbow-night.png")
 
-        # 2) island-tpl-classify: 麻雀使用 bird 而非 leaf
-        open_lesson(page, "island-tpl-classify", 'iframe[data-testid="stage-iframe"]')
+        # 2) w06-coding-classify: 分类实验台 SVG 正确渲染（目标 #1151 已移除早期试玩关 island-tpl-classify）
+        open_lesson(page, "w06-coding-classify", 'iframe[data-testid="stage-iframe"]')
         fr_c = active_frame(page, '[data-testid="sample"]')
         page.wait_for_timeout(250)
         cl_key = fr_c.evaluate("document.querySelector('.sample .tok')?.dataset?.key")
-        assert cl_key and cl_key.startswith("bird:"), f"麻雀应使用 bird token，实际 {cl_key}"
+        assert cl_key and ":" in cl_key, f"分类实验台应渲染具象 token，实际 {cl_key}"
         shot(page, shots_dir, "723-classify-lab-bird.png")
 
-        # 3) stage_count: island-count (5 蛋) & island-count-2 (3 星)
-        open_lesson(page, "island-count", 'iframe[data-testid="stage-iframe"]')
+        # 3) stage_count 模板直推渲染校验（5 蛋 & 3 星，目标 #1151 已从正式目录移除体验关）
+        from conftest import push_command
+        push_command(page, {"op": "stage.show", "kind": "template", "template": "stage_count", "args": {"count": 5, "choices": [4, 5, 6], "theme": "dino"}})
         fr_sc = active_frame(page, '[data-testid="items"]')
         assert fr_sc.locator('[data-testid="items"] .item').count() == 5
 
-        open_lesson(page, "island-count-2", 'iframe[data-testid="stage-iframe"]')
+        push_command(page, {"op": "stage.show", "kind": "template", "template": "stage_count", "args": {"count": 3, "choices": [2, 3, 4], "theme": "star"}})
         fr_sc2 = active_frame(page, '[data-testid="items"]')
         assert fr_sc2.locator('[data-testid="items"] .item').count() == 3
 

@@ -74,7 +74,7 @@ def test_sentence_builder_week_pack_valid_meta_coverage_and_lazy_protection(clie
     sb_file = island_dir / "weeks" / "sentence_builder.json"
     sb_raw = json.loads(sb_file.read_text("utf-8"))
     merged = _merge_week_modules(island_dir, base, [sb_file])
-    assert len(merged["weeks"]) >= 7
+    assert len(merged["weeks"]) >= 5
 
     sb_only_pack = {**base, "weeks": sb_raw["weeks"]}
     summary = validate_course_pack(sb_only_pack, island_dir, check_assets=False)

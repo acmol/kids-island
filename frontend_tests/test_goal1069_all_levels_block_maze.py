@@ -15,7 +15,7 @@ from frontend_tests.all_levels_player import run_group_all_levels
 def test_goal1069_all_block_maze_levels_user_playthrough(server, shots_dir):
     assert not server["external"], "全关卡回归套件需在本地真实 uvicorn + SQLite 上执行"
     entries = get_playable_entries_for_group("block_maze")
-    assert len(entries) == 23
+    assert len(entries) == 22
     report = run_group_all_levels(server, "block_maze", concurrency=4, shots_dir=shots_dir)
-    assert report["passed"] == 23
-    assert report["sub_levels"] >= 80
+    assert report["passed"] == 22
+    assert report["sub_levels"] >= 78

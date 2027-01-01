@@ -46,7 +46,7 @@ def test_lazy_loading_no_preloaded_templates_on_home(server, browser):
         assert not any("/courses/" in u and "/media/" in u for u in home_urls), f"首页不应预加载课程媒体: {home_urls}"
 
         # 点进「造雨小实验」后才按需请求 science_lab.html
-        open_lesson(page, "island-lab-rain", '[data-testid="stage-iframe"]')
+        open_lesson(page, "w01-science-rain", '[data-testid="stage-iframe"]')
         active_frame(page, '[data-testid="science-lab"]')
         assert any("/templates/science_lab.html" in u for u in req_urls), "点进造雨关后应按需加载 science_lab.html"
         assert not any("/templates/ai_theater.html" in u for u in req_urls), "未点剧场关不应加载 ai_theater.html"
@@ -66,7 +66,7 @@ def test_science_lab_rain_float_and_ai_theater_dual_viewport(server, browser, sh
         goto_ready(page, server["base_url"])
 
         # 1) 造雨小实验（真实鼠标拖拽太阳到小河上方 -> 吹风 -> 戳乌云下雨 -> 过关记分）
-        open_lesson(page, "island-lab-rain", '[data-testid="stage-iframe"]')
+        open_lesson(page, "w01-science-rain", '[data-testid="stage-iframe"]')
         fr = active_frame(page, '[data-testid="science-lab"]')
         page.wait_for_timeout(350)
         assert_layout(page, w, h, f"g700-rain-{tag}")
@@ -92,7 +92,7 @@ def test_science_lab_rain_float_and_ai_theater_dual_viewport(server, browser, sh
         shot(page, shots_dir, f"goal700-rain-done-{tag}.png")
 
         # 2) 浮沉魔法池（投入 3 个物体 + 捏成橡皮泥小船浮起通关）
-        open_lesson(page, "island-lab-float", '[data-testid="stage-iframe"]')
+        open_lesson(page, "w02-science-float", '[data-testid="stage-iframe"]')
         fr2 = active_frame(page, '[data-testid="fs-tank"]')
         page.wait_for_timeout(350)
         assert_layout(page, w, h, f"g700-float-{tag}")
@@ -107,7 +107,7 @@ def test_science_lab_rain_float_and_ai_theater_dual_viewport(server, browser, sh
         _wait(fr2, "lab-complete")
 
         # 3) AI 语音共创绘本剧场（语音转写 + AI 导演 stage.act + 彩蛋点击 + 通关）
-        open_lesson(page, "island-ai-theater", '[data-testid="stage-iframe"]')
+        open_lesson(page, "w03-story-ai", '[data-testid="stage-iframe"]')
         fr3 = active_frame(page, '[data-testid="ai-theater"]')
         page.wait_for_timeout(350)
         assert_layout(page, w, h, f"g700-theater-{tag}")
@@ -139,7 +139,7 @@ def test_science_lab_rain_float_and_ai_theater_dual_viewport(server, browser, sh
         assert st["stars"] >= 9, f"3 关通关后应至少获得 9 颗星，实际 {st['stars']}"
         rows = db_rows(server["db_path"], "SELECT lesson_id, stars FROM results WHERE profile_id=?", (st["profileId"],))
         cleared = {r["lesson_id"] for r in rows if r["stars"] == 3}
-        assert {"island-lab-rain", "island-lab-float", "island-ai-theater"} <= cleared
+        assert {"w01-science-rain", "w02-science-float", "w03-story-ai"} <= cleared
 
         assert not page_errors, f"控制台页面异常: {page_errors}"
     finally:

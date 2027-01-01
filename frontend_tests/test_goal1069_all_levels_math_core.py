@@ -8,6 +8,6 @@ from frontend_tests.all_levels_player import run_group_all_levels
 def test_goal1069_all_math_core_levels_user_playthrough(server, shots_dir):
     assert not server["external"]
     entries = get_playable_entries_for_group("math_core")
-    assert len(entries) >= 72
+    assert len(entries) >= 68
     report = run_group_all_levels(server, "math_core", concurrency=4, shots_dir=shots_dir)
     assert report["passed"] == len(entries)

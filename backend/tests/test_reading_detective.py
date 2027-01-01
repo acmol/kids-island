@@ -194,7 +194,7 @@ def test_reading_detective_week_pack_valid_meta_coverage_and_lazy_protection(cli
     rd_raw = json.loads(rd_file.read_text("utf-8"))
 
     merged = _merge_week_modules(island_dir, base, [rd_file])
-    assert len(merged["weeks"]) >= 6
+    assert len(merged["weeks"]) >= 4
 
     rd_only_pack = {**base, "weeks": rd_raw["weeks"]}
     summary = validate_course_pack(rd_only_pack, island_dir, check_assets=False)

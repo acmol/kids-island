@@ -57,8 +57,10 @@ def test_catalog_includes_6_stage_37_maze_levels(client):
         "maze-stage-6": 5,
     }
     all_lessons = {les["id"]: les for w in cat["weeks"] for les in w["lessons"]}
-    # 原有体验课保持兼容
-    assert "island-tpl-maze" in all_lessons
+    # 目标 #1151：早期复杂体验关 island-tpl-maze 已从目录移除，旧链接走平滑重定向
+    assert "island-tpl-maze" not in all_lessons
+    redir = client.get("/api/courses/island/lessons/island-tpl-maze")
+    assert redir.status_code == 200 and redir.json()["id"] == "w01-coding-maze"
     total_new = 0
     for lid, want_cnt in expected_counts.items():
         assert lid in all_lessons, f"目录缺少 {lid}"

@@ -201,7 +201,7 @@ def test_goal1149_all_80_block_maze_levels_have_live_actions():
                     walk(it)
 
         walk(data)
-    assert found >= 80, f"全仓 block_maze 子关数异常偏低: {found}"
+    assert found >= 78, f"全仓 block_maze 正式子关数异常偏低: {found}"
 
 
 def test_goal1149_mutation_premature_formal_win_caught():

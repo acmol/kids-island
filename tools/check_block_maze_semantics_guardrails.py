@@ -733,9 +733,9 @@ def check_bms5_all_levels_discovery_and_solvability(
     solver: Any,
     all_levels: list[tuple[str, str, int, dict[str, Any]]],
     *,
-    min_expected_levels: int = 80,
+    min_expected_levels: int = 78,
 ) -> list[Finding]:
-    """BMS5：全仓 block_maze 关卡自动发现无漏关（>=80），100% 可解且满足块数/三星上限。"""
+    """BMS5：全仓 block_maze 正式关卡自动发现无漏关（>=78，目标 #1151 已移除 2 节早期体验小关），100% 可解且满足块数/三星上限。"""
     rule = "BMS5_ALL_LEVELS_DISCOVERY_AND_SOLVABILITY"
     findings: list[Finding] = []
 
@@ -807,7 +807,7 @@ def check_bms6_ci_wiring_and_e2e_hygiene(root: Path) -> list[Finding]:
     return findings
 
 
-def run_all_checks(root: Path = REPO_ROOT, *, min_expected_levels: int = 80) -> dict[str, Any]:
+def run_all_checks(root: Path = REPO_ROOT, *, min_expected_levels: int = 78) -> dict[str, Any]:
     py_1b_path = root / "backend" / "app" / "block_maze_level1b.py"
     solver_path = root / "tools" / "block_maze_solver.py"
 
@@ -859,7 +859,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--root", type=Path, default=REPO_ROOT, help="待检查仓库根目录")
     parser.add_argument("--json", action="store_true", help="输出结构化 JSON 报告")
-    parser.add_argument("--min-levels", type=int, default=80, help="全仓 block_maze 最小子关数量基线")
+    parser.add_argument("--min-levels", type=int, default=78, help="全仓 block_maze 最小子关数量基线")
     args = parser.parse_args(argv)
 
     result = run_all_checks(args.root, min_expected_levels=args.min_levels)

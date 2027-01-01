@@ -34,13 +34,13 @@ def test_knowledge_meta_lazy_load_and_parent_coverage_e2e(browser, server, shots
         # 2. 打开选课抽屉，核验多知识点 Meta 标签（难度 + 知识点数）
         page.click('[data-testid="open-lessons"]')
         page.wait_for_selector('[data-testid="lessons-layer"]:not([hidden])')
-        page.wait_for_selector('[data-testid="lesson-island-tpl-count-bond"]')
+        page.wait_for_selector('[data-testid="lesson-arith-add-01"]')
 
-        card = page.locator('[data-testid="lesson-island-tpl-count-bond"]')
+        card = page.locator('[data-testid="lesson-arith-add-01"]')
         assert card.get_attribute("data-category") == "math"
         assert card.get_attribute("data-difficulty") == "L1"
         assert int(card.get_attribute("data-kp-count") or "0") >= 2
-        kp_badge = page.locator('[data-testid="lesson-kp-island-tpl-count-bond"]')
+        kp_badge = page.locator('[data-testid="lesson-kp-arith-add-01"]')
         assert "个知识点" in kp_badge.inner_text()
         shot(page, shots_dir, "735-lesson-drawer-meta.png")
 

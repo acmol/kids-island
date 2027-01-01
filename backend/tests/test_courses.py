@@ -90,7 +90,7 @@ def test_static_routes(client):
     assert client.get("/media/none.png").status_code == 404
 
 
-def test_frontend_pwa_served_without_shadowing_api(client):
+def test_frontend_pwa_served_without_shadowing_api(client, settings):
     root = client.get("/")
     assert root.status_code == 200 and "小小AI启蒙岛" in root.text and "manifest.webmanifest" in root.text
     assert root.headers["cache-control"] == "no-cache"
@@ -104,12 +104,27 @@ def test_frontend_pwa_served_without_shadowing_api(client):
     font = client.get("/fonts/ZCOOLKuaiLe-Regular.ttf")
     assert font.status_code == 200 and font.headers["access-control-allow-origin"] == "*"
     # 导航指令中的相对音频路径解析成课程包静态地址
+    audio_pack = settings.courses_dir / "audio-demo"
+    (audio_pack / "audio").mkdir(parents=True)
+    (audio_pack / "audio" / "hello.wav").write_bytes(b"RIFF\x24\x00\x00\x00WAVEfmt ")
+    (audio_pack / "course-pack.json").write_text(
+        json.dumps({
+            "pack_id": "audio-demo",
+            "title": "音频解析测试包",
+            "weeks": [{"week": 1, "title": "第1周", "lessons": [{
+                "id": "audio-demo-1", "title": "音频测试课", "domain": "science",
+                "kind": "companion", "scene": "island",
+                "audio_url": "audio/hello.wav", "subtitle": "听一听欢迎声音",
+            }]}],
+        }),
+        "utf-8",
+    )
     pid = client.post("/api/profiles", json={"nickname": "音频测试"}, headers={"x-supai-user-id": "audio-owner"}).json()["id"]
-    nav = client.post("/api/stage/navigate", json={"profile_id": pid, "lesson_id": "island-rainbow"},
+    nav = client.post("/api/stage/navigate", json={"profile_id": pid, "pack_id": "audio-demo", "lesson_id": "audio-demo-1"},
                       headers={"x-supai-user-id": "audio-owner"})
     assert nav.status_code == 200
     state = client.get(f"/api/profiles/{pid}/stage/state", headers={"x-supai-user-id": "audio-owner"}).json()
-    assert state["subtitle"]["audio_url"] == "/courses/island/audio/welcome.wav"
+    assert state["subtitle"]["audio_url"] == "/courses/audio-demo/audio/hello.wav"
     assert client.get(state["subtitle"]["audio_url"]).status_code == 200
     assert client.get("/courses/island/course-pack.json").status_code == 404
     assert client.get("/courses/island/weeks/arithmetic.json").status_code == 404

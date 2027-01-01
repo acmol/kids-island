@@ -25,7 +25,7 @@ pytestmark = pytest.mark.skipif(
 
 # 跨学科 9 类零债务代表模板（390×844 必须严格 0 溢出、0 按钮越界裁切、0 容器意外横向滚动溢出）
 ZERO_DEBT_MOBILE_TEMPLATES = [
-    ("stage_count", "island", "island-count"),
+    ("count_bond", "age-4-5", "w01-math-count"),
     ("count_bond", "age-4-5", "w01-math-count"),
     ("block_maze", "age-4-5", "w01-coding-maze"),
     ("english_phonics_lab", "english", "en-k34-rhyme-animals"),

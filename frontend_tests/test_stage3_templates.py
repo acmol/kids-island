@@ -282,19 +282,114 @@ PLAY = {
 }
 
 LESSON = {
-    "count_bond": "island-tpl-count-bond", "pattern_strip": "island-tpl-pattern", "flash_card": "island-tpl-flash",
-    "science_lab": "island-lab-rain", "ai_theater": "island-ai-theater",
-    "block_maze": "island-tpl-maze", "classify_lab": "island-tpl-classify",
+    "count_bond": "w01-math-count",
+    "pattern_strip": "w04-math-pattern",
+    "flash_card": "w01-literacy-flash",
+    "science_lab": "w01-science-lab",
+    "ai_theater": "w03-story-ai",
+    "block_maze": "w01-coding-maze",
+    "classify_lab": "w04-coding-classify",
 }
 
 
 def pack_lessons():
-    pack = json.loads((ROOT / "courses" / "island" / "course-pack.json").read_text("utf-8"))
+    pack = json.loads((ROOT / "courses" / "age-4-5" / "course-pack.json").read_text("utf-8"))
     return {les["id"]: les for w in pack["weeks"] for les in w["lessons"]}
 
 
-# 课程包里的 6 节课就是玩通用的参数（也被 Schema 校验）
-ARGS = {tid: pack_lessons()[LESSON[tid]]["args"] for tid in TEMPLATES}
+# 7 个模板的确定性玩通用例参数（与 PLAY[tid] 精准对应，同时均经 Schema 校验；不依赖已移除的体验关）
+ARGS = {
+    "count_bond": {
+        "title": "数一数小鸡蛋",
+        "theme": "meadow",
+        "item": "egg",
+        "rounds": [
+            {"type": "count", "count": 4, "choices": [3, 4, 5]},
+            {"type": "count", "count": 7, "choices": [6, 7, 9], "item": "apple:red"},
+            {"type": "bond", "total": 6, "given": 2, "extra": 2},
+        ],
+    },
+    "pattern_strip": {
+        "title": "排排队",
+        "rounds": [
+            {"sequence": ["circle:red", "star:yellow", "circle:red", "star:yellow", "circle:red", "star:yellow"], "blanks": [5]},
+            {"sequence": ["star:red", "star:red", "heart:pink", "star:red", "star:red", "heart:pink", "star:red", "star:red", "heart:pink"], "blanks": [7, 8]},
+        ],
+    },
+    "flash_card": {
+        "title": "象形字小课堂",
+        "phase": "both",
+        "seed": 3,
+        "cards": [
+            {"id": "sun", "glyph": "日", "say": "日，太阳的日", "pinyin": "rì", "meaning": "太阳", "evolution": [{"caption": "图画", "token": "sun:yellow"}, {"caption": "今字", "glyph": "日"}]},
+            {"id": "moon", "glyph": "月", "say": "月，月亮的月", "pinyin": "yuè", "meaning": "月亮", "evolution": [{"caption": "图画", "token": "moon:yellow"}, {"caption": "今字", "glyph": "月"}]},
+            {"id": "mountain", "glyph": "山", "say": "山，大山的山", "pinyin": "shān", "meaning": "山", "evolution": [{"caption": "图画", "token": "mountain:green"}, {"caption": "今字", "glyph": "山"}]},
+        ],
+        "quiz": {
+            "options": 3,
+            "questions": [
+                {"say": "请找出：日", "answers": ["sun"], "options": ["sun", "moon", "mountain"]},
+                {"say": "请找出：月 和 山", "answers": ["moon", "mountain"], "options": ["sun", "moon", "mountain"]},
+            ],
+        },
+    },
+    "science_lab": {
+        "title": "小水滴造雨机",
+        "theme": "meadow",
+        "lab": "rain_cycle",
+        "intro": "把太阳拖到小河上方晒一晒，一起造一场神奇的小雨吧！",
+        "takeaway": "太阳晒水变白云，风吹聚成大乌云，下雨浇花出彩虹，这就是神奇的水循环！",
+    },
+    "ai_theater": {
+        "title": "小熊月球大冒险",
+        "theme": "night",
+        "world": "meadow",
+        "hero": "bear",
+        "vehicle": "none",
+        "props": [],
+        "intro": "小熊乐乐准备去探险啦！开口说“开挖掘机”“飞去月球”或点下面按钮一起编故事！",
+        "prompts": [
+            {"id": "p-exc", "label": "让小熊开挖掘机", "action": "vehicle:excavator", "say": "酷！黄色大挖掘机开来啦，点一下还能挥动铲斗！"},
+            {"id": "p-wings", "label": "装上彩虹大翅膀", "action": "prop:wings", "say": "哇！彩虹大翅膀展开，准备起飞咯！"},
+            {"id": "p-dino", "label": "叫上小恐龙一起去", "action": "prop:dino_pal", "say": "小恐龙蹦上副驾驶，大喊出发！"},
+            {"id": "p-space", "label": "轰隆隆飞去奶酪月球", "action": "world:space", "say": "3、2、1 点火升空！点右上角奶酪月球挖宝藏吧！"},
+        ],
+        "min_beats": 2,
+    },
+    "block_maze": {
+        "title": "小机器人回家",
+        "theme": "meadow",
+        "levels": [
+            {"map": ["S..G"], "dir": "E", "allow": ["forward"], "max_blocks": 4, "prompt": "让机器人走到旗子那里"},
+            {"map": ["S.#", "#..", "#.G"], "dir": "E", "allow": ["forward", "left", "right"], "max_blocks": 8},
+        ],
+    },
+    "classify_lab": {
+        "title": "教小 AI 认动物",
+        "theme": "meadow",
+        "categories": [
+            {"id": "bird", "name": "鸟", "token": "bird:blue"},
+            {"id": "pet", "name": "毛毛兽", "token": "paw:brown"},
+        ],
+        "features": [
+            {"id": "wings", "name": "有翅膀"},
+            {"id": "fly", "name": "会飞"},
+            {"id": "feather", "name": "有羽毛"},
+            {"id": "fur", "name": "有毛毛"},
+            {"id": "legs", "name": "四条腿"},
+        ],
+        "train": [
+            {"id": "sparrow", "name": "麻雀", "token": "bird:brown", "features": ["wings", "fly", "feather"], "label": "bird"},
+            {"id": "dog", "name": "小狗", "token": "dog:brown", "features": ["fur", "legs"], "label": "pet"},
+            {"id": "eagle", "name": "老鹰", "token": "eagle:brown", "features": ["wings", "fly", "feather"], "label": "bird"},
+            {"id": "cat", "name": "小猫", "token": "cat:orange", "features": ["fur", "legs"], "label": "pet"},
+        ],
+        "test": [
+            {"id": "duck", "name": "小鸭子", "token": "duck:yellow", "features": ["wings", "feather"], "label": "bird"},
+            {"id": "bat", "name": "蝙蝠", "token": "bat:purple", "features": ["wings", "fly", "fur"], "label": "pet"},
+        ],
+    },
+}
 
 
 @pytest.mark.parametrize("tid", TEMPLATES)
@@ -302,6 +397,7 @@ def test_pack_lessons_match_schema(tid):
     les = pack_lessons()[LESSON[tid]]
     assert les["template"] == tid
     jsonschema.validate(les["args"], load_schema(tid))
+    jsonschema.validate(ARGS[tid], load_schema(tid))
 
 
 EXPECT_WRONG = {"count_bond": 2, "pattern_strip": 1, "flash_card": 1 + 0, "science_lab": 0, "ai_theater": 0, "block_maze": 1, "classify_lab": 1}
@@ -369,13 +465,36 @@ def test_second_example_renders_without_errors(server, browser, tid):
 # ---------------------------------------------------------------- 主舞台内玩通
 
 
+DOMAIN = {
+    "count_bond": "math",
+    "pattern_strip": "math",
+    "flash_card": "literacy",
+    "science_lab": "science",
+    "ai_theater": "story",
+    "block_maze": "coding",
+    "classify_lab": "coding",
+}
+
+
 @pytest.mark.parametrize("tid", TEMPLATES)
 def test_playthrough_inside_stage2_main_stage(server, browser, shots_dir, tid):
     assert not server["external"]
     page = open_page(browser, server, 1024, 768, f"s3-stage-{tid}")
     try:
         goto_ready(page, server["base_url"])
-        open_lesson(page, LESSON[tid], '[data-testid="stage-iframe"]')
+        assert push_command(
+            page,
+            {
+                "op": "stage.show",
+                "kind": "template",
+                "template": tid,
+                "args": ARGS[tid],
+                "lesson_id": LESSON[tid],
+                "pack_id": "age-4-5",
+                "domain": DOMAIN[tid],
+            },
+        )["status"] == 200
+        page.wait_for_selector(f'[data-testid="stage-iframe"][data-template="{tid}"]', timeout=15000)
         frame = active_frame(page, '[data-testid="badge"]')
         page.wait_for_timeout(700)
         st = get_state(page)
@@ -418,7 +537,19 @@ def test_stage_act_demo_steps(server, browser, shots_dir):
     page = open_page(browser, server, 1024, 768, "s3-act")
     try:
         goto_ready(page, server["base_url"])
-        open_lesson(page, LESSON["count_bond"], '[data-testid="stage-iframe"]')
+        assert push_command(
+            page,
+            {
+                "op": "stage.show",
+                "kind": "template",
+                "template": "count_bond",
+                "args": ARGS["count_bond"],
+                "lesson_id": LESSON["count_bond"],
+                "pack_id": "age-4-5",
+                "domain": "math",
+            },
+        )["status"] == 200
+        page.wait_for_selector('[data-testid="stage-iframe"][data-template="count_bond"]', timeout=15000)
         frame = active_frame(page, '[data-testid="choice-3"]')
         page.wait_for_timeout(500)
         assert push_command(page, {"op": "stage.act", "action": "highlight_steps", "payload": {"steps": [1, 2, 3]}})["status"] == 200

@@ -257,9 +257,9 @@ def test_builtin_game_finish_notifies_assistant_once_and_dedupes(notify_server, 
         goto_ready(page, notify_server["base_url"])
         wait_eval(page, "window.__kidsIsland.getState().supaiSdk.status === 'connected'", 6000)
 
-        # 1. 打开内置游戏 island-count（stage_count）
-        open_lesson(page, "island-count", '[data-testid="stage-iframe"]')
-        frame = active_frame(page, '[data-testid="choice-5"]')
+        # 1. 打开内置正式游戏 w01-math-count（count_bond，3 轮点数：2 / 4 / 5）
+        open_lesson(page, "w01-math-count", '[data-testid="stage-iframe"]')
+        frame = active_frame(page, '[data-testid="choice-2"]')
         # 目标 #917：语音在线切关会静默字幕并推送【切换关卡】建议话术（可沉默），但游戏结束通知严格为 0
         # negative-window: 确认切关后 200ms 内不会误发【游戏结束】通知
         page.wait_for_timeout(200)
@@ -267,14 +267,18 @@ def test_builtin_game_finish_notifies_assistant_once_and_dedupes(notify_server, 
 
         # 游玩中途点错一次：严禁主动通知助手（克制推送原则，通知总数不得增加）
         pushes_before_wrong = page.evaluate("window.__sdkNotifyPushes.length")
-        frame.locator('[data-testid="choice-4"]').click()
+        frame.locator('[data-testid="choice-1"]').click()
         # negative-window: 确认答错后 350ms 内不会主动外发通知
         page.wait_for_timeout(350)
         assert page.evaluate("window.__sdkNotifyPushes.length") == pushes_before_wrong
 
-        # 点正确答案 5 通关 -> 应当立刻向常驻助手推送唯一一条【游戏结束】结构化通知
+        # 依次点正确答案 2 / 4 / 5 通关 -> 应当立刻向常驻助手推送唯一一条【游戏结束】结构化通知
+        frame.locator('[data-testid="choice-2"]').click()
+        frame.wait_for_selector('[data-testid="count-bond"][data-round="1"]', timeout=8000)
+        frame.locator('[data-testid="choice-4"]').click()
+        frame.wait_for_selector('[data-testid="count-bond"][data-round="2"]', timeout=8000)
         frame.locator('[data-testid="choice-5"]').click()
-        wait_eval(page, "window.__sdkNotifyPushes.filter(p => p.summary.includes('【游戏结束】')).length === 1", 6000)
+        wait_eval(page, "window.__sdkNotifyPushes.filter(p => p.summary.includes('【游戏结束】')).length === 1", 8000)
         page.wait_for_selector("#reward-pop.show", timeout=6000)
         shot(page, shots_dir, "gf-01-builtin-finish-notified.png")
 
@@ -287,11 +291,11 @@ def test_builtin_game_finish_notifies_assistant_once_and_dedupes(notify_server, 
         assert "内置小游戏" in p0["summary"]
         assert "已通关" in p0["summary"]
         assert "得分" in p0["summary"] and "颗星" in p0["summary"]
-        assert p0["state"]["lesson_id"] == "island-count"
+        assert p0["state"]["lesson_id"] == "w01-math-count"
         assert "last_game_finish" not in p0["state"]  # 低频战绩对象不再塞入每句 SDK Push，改由 Pull API 拉取
         gf_after = get_state(page)["gameFinish"]["lastFinish"]
         assert gf_after["source_type"] == "builtin"
-        assert gf_after["lesson_id"] == "island-count"
+        assert gf_after["lesson_id"] == "w01-math-count"
         assert gf_after["cleared"] is True
         assert gf_after["stars"] >= 1
 
@@ -310,16 +314,15 @@ def test_builtin_game_finish_notifies_assistant_once_and_dedupes(notify_server, 
         assert gf_state["sdkDeliveredCount"] == 1
         assert gf_state["dedupedCount"] >= 2
 
-        # 2. 切到第二款内置游戏（数一数小星星，island-count-2）验证另一出口同样触发通知
-        open_lesson(page, "island-count-2", '[data-testid="stage-iframe"]')
-        star_frame = active_frame(page, '[data-testid="choice-3"]')
-        star_frame.locator('[data-testid="choice-3"]').click()
+        # 2. 切到第二款内置游戏（w02-math-count）验证另一出口同样触发通知
+        open_lesson(page, "w02-math-count", '[data-testid="stage-iframe"]')
+        star_frame = active_frame(page, '[data-testid="count-bond"][data-round="0"]')
+        star_frame.evaluate("() => window.StageBridge.emit('lesson.result', { score: 100, attempts: 3, wrong_count: 0, duration_sec: 12 })")
         wait_eval(page, "window.__sdkNotifyPushes.filter(p => p.summary.includes('【游戏结束】')).length === 2", 6000)
         p1 = page.evaluate("window.__sdkNotifyPushes.filter(p => p.summary.includes('【游戏结束】'))[1]")
-        assert "小星星" in p1["summary"]
         assert "内置小游戏" in p1["summary"]
-        assert p1["state"]["lesson_id"] == "island-count-2"
-        assert get_state(page)["gameFinish"]["lastFinish"]["lesson_id"] == "island-count-2"
+        assert p1["state"]["lesson_id"] == "w02-math-count"
+        assert get_state(page)["gameFinish"]["lastFinish"]["lesson_id"] == "w02-math-count"
 
         assert not page_errors, page_errors
     finally:

@@ -201,7 +201,7 @@ def test_lesson_drawer_quick_filter_search_and_active_tab(browser, server, shots
 
 
 MOBILE_TEMPLATE_CASES = [
-    ("stage_count", "island", "island-count"),
+    ("count_bond", "age-4-5", "w01-math-count"),
     ("hanzi_magic", "age-4-5", "w01-literacy-magic"),
     ("english_phonics_lab", "english", "en-k34-rhyme-animals"),
     ("pinyin_magic", "pinyin", "pinyin-s1-aoe"),
@@ -333,14 +333,22 @@ def test_mobile_390x844_templates_no_clip_no_hint_overlap_and_complete(browser, 
             ):
                 failures.append((tpl, check))
 
-            # 对 stage_count 在手机端真实点击答案 5 通关并验证记星 + #713
-            if tpl == "stage_count":
+            # 对 count_bond (w01-math-count) 在手机端真实点击通关并验证记星 + #713
+            if tpl == "count_bond":
                 stars_before = page.evaluate("() => window.__kidsIsland.getState().stars")
+                cf.locator('[data-testid="choice-2"]').click()
+                cf.wait_for_selector('[data-testid="count-bond"][data-round="1"]', timeout=8000)
+                cf.locator('[data-testid="choice-4"]').click()
+                cf.wait_for_selector('[data-testid="count-bond"][data-round="2"]', timeout=8000)
                 cf.locator('[data-testid="choice-5"]').click()
-                page.wait_for_timeout(1200)
+                page.wait_for_function(
+                    "(prev) => window.__kidsIsland.getState().stars > prev && window.__kidsIsland.getState().gameFinish.notifiedCount >= 1",
+                    arg=stars_before,
+                    timeout=10000,
+                )
                 st_after = page.evaluate("() => window.__kidsIsland.getState()")
-                assert st_after["stars"] > stars_before, f"stage_count 手机端通关未加星: before={stars_before}, after={st_after['stars']}"
-                assert st_after["gameFinish"]["notifiedCount"] >= 1, f"stage_count 手机端未触发 #713 回调: {st_after['gameFinish']}"
+                assert st_after["stars"] > stars_before, f"count_bond 手机端通关未加星: before={stars_before}, after={st_after['stars']}"
+                assert st_after["gameFinish"]["notifiedCount"] >= 1, f"count_bond 手机端未触发 #713 回调: {st_after['gameFinish']}"
 
         assert not failures, f"手机 390×844 模板排版缺陷未消清: {failures}"
     finally:

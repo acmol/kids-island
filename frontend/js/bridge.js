@@ -131,7 +131,6 @@ export class StateBridgeClient {
   _extractStageHtmlSummary() {
     const layer = this.getOpenLayer ? this.getOpenLayer() : null;
     if (layer === "parent-lock-layer" || layer === "parent-layer") {
-      // 严禁向 AI 暴露家长算术锁题目/答案或家长敏感层细节
       return "[parent_private_layer]";
     }
     if (!this.stageViewEl) return "";

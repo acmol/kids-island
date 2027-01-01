@@ -10,11 +10,9 @@ const MOOD_LABEL = {
   calm: "安静",
 };
 
-// 防御性剥离平台语音/对话协议残留的 [say] / 【say】 前缀标记（#712 N-10）。
 export function stripSayPrefix(raw) {
   if (typeof raw !== "string") return "";
   let s = raw.replace(/\r\n/g, "\n");
-  // 剥离开头及每行开头可能连续出现的 [say] / 【say】 标记
   s = s.replace(/(?:^|\n)(?:[ \t]*[\[【]\s*say\s*[\]】][ \t]*)+/gi, (m) => (m.startsWith("\n") ? "\n" : ""));
   return s.trim();
 }
@@ -52,7 +50,6 @@ export function isAndroidWebViewEnv() {
   }
 }
 
-// 第一层音效 SFX（轻柔闪避，不因通话封杀）。
 export class Sfx {
   constructor() {
     this.ctx = null;
@@ -145,7 +142,6 @@ export class Sfx {
   }
 }
 
-// 第二层音频执行器：字幕轨 + AudioArbiter（user > ai > local）。
 export class SubtitleTrack {
   constructor({
     textEl,
@@ -161,6 +157,7 @@ export class SubtitleTrack {
     onStopExternalLocalAudio,
     onMixDuckChange,
     onStatusChange = null,
+    isExternalAudioBusy = null,
   }) {
     this.textEl = textEl;
     this.railEl = railEl;
@@ -176,6 +173,7 @@ export class SubtitleTrack {
     this.onStopExternalLocalAudio = onStopExternalLocalAudio || (() => {});
     this.onMixDuckChange = onMixDuckChange || (() => {});
     this.onStatusChange = typeof onStatusChange === "function" ? onStatusChange : (() => {});
+    this.isExternalAudioBusy = typeof isExternalAudioBusy === "function" ? isExternalAudioBusy : null;
 
     this.token = 0;
     this.audioEl = null;
@@ -249,6 +247,7 @@ export class SubtitleTrack {
       onStateChange: () => {
         this._syncIdleVisualState();
       },
+      isExternalBusy: this.isExternalAudioBusy,
     });
     this._applyIdleStatus();
   }
@@ -462,7 +461,6 @@ export class SubtitleTrack {
     }
 
     if (silent) {
-      // 仅更新字幕（如 AI 说话的同步文字或首屏欢迎静默文字），不打断也不抢占本地声道
       if (!this.speaking) {
         this.state.mode = "text";
         this._applyIdleStatus();
@@ -513,7 +511,26 @@ export class SubtitleTrack {
     return true;
   }
 
+  _prePlayYielded(token, arbiterToken, deferredPayload = null) {
+    if (token !== this.token) return true;
+    const ext = this.isExternalAudioBusy ? this.isExternalAudioBusy() : null;
+    if (ext && ext.userSpeaking) this.arbiter.setUserSpeaking(true, ext.reason || "pre_play_user");
+    if (ext && ext.aiSpeaking) this.arbiter.setAiSpeaking(true, ext.reason || "pre_play_ai");
+    if (!this.arbiter.aiSpeaking && !this.arbiter.userSpeaking && !this.state.videoPlaying) return false;
+    console.info("[kids-island][audio-arbiter] pre_play_focus_yield", {
+      ai: this.arbiter.aiSpeaking,
+      user: this.arbiter.userSpeaking,
+      hasRetry: !!deferredPayload,
+    });
+    this._finish(token, arbiterToken, "pre_play_focus_yield");
+    if (this.arbiter.aiSpeaking && !this.arbiter.userSpeaking && deferredPayload && deferredPayload.cmd) {
+      this.speakUserDemo(deferredPayload.cmd, { ...(deferredPayload.opts || {}), deferWhenAiSpeaking: true });
+    }
+    return true;
+  }
+
   _playNarration(payload, token, arbiterToken, userInitiated = false) {
+    if (this._prePlayYielded(token, arbiterToken, null)) return;
     const { text, audio_url } = payload;
     if (audio_url) {
       try {
@@ -574,6 +591,7 @@ export class SubtitleTrack {
       text,
       userInitiated,
       essentialPrompt,
+      deferWhenAiSpeaking: !!opts.deferWhenAiSpeaking,
       keepSubtitle,
       redactSpeech,
       source: sourceTag,
@@ -618,10 +636,12 @@ export class SubtitleTrack {
       text,
       userInitiated,
       essentialPrompt,
+      deferWhenAiSpeaking: !!opts.deferWhenAiSpeaking,
       keepSubtitle,
       redactSpeech,
       source: sourceTag,
       watchdogMs: Number(opts.watchdogMs || cmd.watchdogMs) || 0,
+      deferredPayload: { cmd: { ...cmd, text }, opts },
     });
     if (!decision.allowed) {
       this.state.suppressedCalls += 1;
@@ -646,7 +666,6 @@ export class SubtitleTrack {
     if (!this.state.agentSayOnly) this.state.source = sourceTag;
     this.state.demoCalls += 1;
     if (essentialPrompt) this.state.essentialCalls += 1;
-    // 盲听模式与通话 Agent Say 独占态严禁把本地示范正文覆写入底部字幕（#702/#950）
     if (!keepSubtitle && !this.state.agentSayOnly && this.textEl) {
       this.state.text = text;
       this.textEl.textContent = text;
@@ -838,8 +857,10 @@ export class SubtitleTrack {
           onWebFail("web_tts_start_timeout");
         }, 1500);
       }
-      if (wasBusy) setTimeout(() => { if (token === this.token && this._activeUtterance === u) synth.speak(u); }, 24);
-      else synth.speak(u);
+      if (wasBusy) setTimeout(() => {
+        if (token === this.token && this._activeUtterance === u && !this._prePlayYielded(token, arbiterToken, retryCtx)) synth.speak(u);
+      }, 24);
+      else if (!this._prePlayYielded(token, arbiterToken, retryCtx)) synth.speak(u);
     } catch (e) {
       if (token !== this.token) return;
       const errName = (e && e.name) || "Error";
@@ -876,7 +897,6 @@ export class SubtitleTrack {
     this._flushFinishCallback();
   }
 
-  // 同步语音通话活跃态与 Agent Say 独占字幕门控。
   setVoiceCallActive(active, reason = "") {
     const next = !!active;
     if (next === this.state.voiceCallActive) return;
@@ -899,7 +919,6 @@ export class SubtitleTrack {
     this._syncIdleVisualState();
   }
 
-  // 向后兼容旧调用名
   setVoiceCallMuted(active, reason = "") {
     this.setVoiceCallActive(active, reason);
   }

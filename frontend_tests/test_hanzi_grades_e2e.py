@@ -82,7 +82,7 @@ def _complete_hanzi_grade_unit(page, *, check_blind_zero_spoiler: bool = False, 
     seen_types: set[str] = set()
     shot_taken = False
 
-    for _ in range(12):
+    for _ in range(42):
         # 检查是否已经通关
         if fr.locator('[data-testid="final"]').count() > 0:
             break
@@ -91,7 +91,7 @@ def _complete_hanzi_grade_unit(page, *, check_blind_zero_spoiler: bool = False, 
         seen_types.add(rtype)
 
         if check_blind_zero_spoiler and rtype == "blind_listen":
-            page.wait_for_timeout(380)
+            page.wait_for_timeout(320)
             target_glyph = fr.locator('.hg-opt[data-correct="1"]').get_attribute("data-val") or ""
             non_opt_text = fr.evaluate(
                 """() => {
@@ -113,7 +113,7 @@ def _complete_hanzi_grade_unit(page, *, check_blind_zero_spoiler: bool = False, 
         else:
             fr.locator('.hg-opt[data-correct="1"]').click()
 
-        page.wait_for_timeout(1150)
+        page.wait_for_timeout(780)
 
     fr.locator('[data-testid="final"]').wait_for(timeout=10000)
     page.wait_for_timeout(450)

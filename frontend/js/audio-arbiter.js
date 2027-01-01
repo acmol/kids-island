@@ -56,6 +56,8 @@ export class AudioArbiter {
 
     this.localSpeech = {
       speaking: false,
+      text: "",
+      ts: null,
       currentText: "",
       lastSpokenText: "",
       endedAt: null,
@@ -330,8 +332,11 @@ export class AudioArbiter {
     this._localActive = true;
     this.metrics.allowedCount += 1;
 
+    const startedAt = this.nowFn();
     this.localSpeech = {
       speaking: true,
+      text: safeVisibleText,
+      ts: startedAt,
       currentText: safeVisibleText,
       lastSpokenText: this.localSpeech.lastSpokenText || "",
       endedAt: null,
@@ -419,11 +424,14 @@ export class AudioArbiter {
       });
     }
 
+    const endedAt = this.nowFn();
     this.localSpeech = {
       speaking: false,
+      text: "",
+      ts: endedAt,
       currentText: "",
       lastSpokenText: prevText,
-      endedAt: this.nowFn(),
+      endedAt,
       source: prevSource,
     };
 
@@ -443,11 +451,17 @@ export class AudioArbiter {
   }
 
   getLocalSpeech() {
+    const speaking = !!this.localSpeech.speaking;
+    const currentText = this.localSpeech.currentText || "";
+    const endedAt = this.localSpeech.endedAt;
+    const ts = this.localSpeech.ts != null ? this.localSpeech.ts : endedAt;
     return {
-      speaking: !!this.localSpeech.speaking,
-      currentText: this.localSpeech.currentText || "",
+      speaking,
+      text: speaking ? (this.localSpeech.text || currentText) : "",
+      ts,
+      currentText,
       lastSpokenText: this.localSpeech.lastSpokenText || "",
-      endedAt: this.localSpeech.endedAt,
+      endedAt,
       source: this.localSpeech.source || "none",
     };
   }

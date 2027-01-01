@@ -91,9 +91,9 @@ def test_goal1094_static_routing_prompt_and_template_contracts():
     assert "_actUserInitiatedDepth" in kit_src
     assert "localDirect: localDirect" in kit_src
 
-    # 4. app.js 精准分流：inCall && !userInitiated && !localDirect 才转波波，且带可检索诊断日志
+    # 4. app.js 精准分流（#1134 废除常规关方案 A）：仅开放式 AI 剧场连麦自动开场才转波波，常规关与主动点播一律本地直出，且带可检索诊断日志
     app_src = (REPO_ROOT / "frontend" / "app.js").read_text("utf-8")
-    assert "if (inCall && !userInitiated && !localDirect)" in app_src
+    assert "if (inCall && !userInitiated && !localDirect && isAiHostedIntro)" in app_src
     assert "[kids-island][audio-route] local_direct_in_call" in app_src
 
     # 5. action-sync.js 不再把通用 btn-hear 误判为 user_help_hint

@@ -15,7 +15,13 @@ function fallbackCompactSnap(raw) {
   if (s.lesson_id) o.lesson_id = String(s.lesson_id).slice(0, 48);
   if (s.lesson_title) o.lesson_title = String(s.lesson_title).slice(0, 24);
   if (s.template) o.template = String(s.template).slice(0, 32);
-  if (s.localSpeech && s.localSpeech.speaking === true) o.localSpeech = { speaking: true };
+  if (s.localSpeech && s.localSpeech.speaking === true) {
+    const txt = String(s.localSpeech.text || s.localSpeech.currentText || "").slice(0, 28);
+    o.localSpeech = txt ? { speaking: true, text: txt, ...(Number.isFinite(Number(s.localSpeech.ts)) ? { ts: Number(s.localSpeech.ts) } : {}) } : { speaking: true };
+  }
+  if (Array.isArray(s.shadowProtectTerms) && s.shadowProtectTerms.length && s.open_layer !== "parent_private") {
+    o.shadowProtectTerms = s.shadowProtectTerms.slice(0, 5);
+  }
   return o;
 }
 
@@ -76,116 +82,31 @@ export function classifySdkVoiceError(source) {
   const name = String(src.name || src.errorCode || src.code || "").trim();
   const rawDetail = sanitizeDiagDetail(src.detail || src.error || src.message || "", 160);
   const low = `${name} ${rawDetail}`.toLowerCase();
-
-  const isPolicy = low.includes("permissions policy") || low.includes("policy-blocked") || low.includes("policy");
-  const isDenied =
-    name === "NotAllowedError" ||
-    name === "PermissionDeniedError" ||
-    name === "SecurityError" ||
-    low.includes("notallowed") ||
-    low.includes("permission denied") ||
-    low.includes("denied") ||
-    rawDetail.includes("拒绝") ||
-    rawDetail.includes("未授权") ||
-    rawDetail.includes("麦克风权限");
-  const isNoDevice =
-    name === "NotFoundError" ||
-    name === "DevicesNotFoundError" ||
-    low.includes("notfound") ||
-    low.includes("no device") ||
-    rawDetail.includes("未检测到麦克风");
-  const micError = !!(
-    src.micError ||
-    isPolicy ||
-    isDenied ||
-    isNoDevice ||
-    name === "NotReadableError" ||
-    name === "TrackStartError" ||
-    low.includes("microphone") ||
-    low.includes("getusermedia") ||
-    rawDetail.includes("麦克风")
-  );
-
-  let code = "connect-failed";
-  let friendly = "没连上小助手，点我重试";
-  if (isPolicy) {
-    code = "policy-blocked";
-    friendly = "麦克风权限被限制了，请检查站点权限后重试";
-  } else if (isDenied) {
-    code = "denied";
-    friendly = "需要允许麦克风权限才能说话，请在浏览器点允许后重试";
-  } else if (isNoDevice) {
-    code = "no-device";
-    friendly = "没有找到可用麦克风，请检查设备后重试";
-  } else if (micError) {
-    code = "mic-error";
-    friendly = "麦克风没打开成功，请检查权限或设备后重试";
-  }
-
-  const hasCjk = /[\u4e00-\u9fff]/.test(rawDetail);
-  const cleanedDetail = hasCjk ? stripJargonForUser(rawDetail, friendly) : friendly;
-  const detail = cleanedDetail || friendly;
-
-  return {
-    code,
-    micError,
-    message: friendly,
-    detail,
-    rawDetail,
-  };
+  const isPolicy = /permissions policy|policy-blocked|policy/.test(low);
+  const isDenied = /^(NotAllowed|PermissionDenied|Security)Error$/.test(name) || /notallowed|permission denied|denied/.test(low) || /拒绝|未授权|麦克风权限/.test(rawDetail);
+  const isNoDevice = /^(NotFound|DevicesNotFound)Error$/.test(name) || /notfound|no device/.test(low) || rawDetail.includes("未检测到麦克风");
+  const micError = !!(src.micError || isPolicy || isDenied || isNoDevice || /^(NotReadable|TrackStart)Error$/.test(name) || /microphone|getusermedia/.test(low) || rawDetail.includes("麦克风"));
+  const [code, friendly] = isPolicy
+    ? ["policy-blocked", "麦克风权限被限制了，请检查站点权限后重试"]
+    : isDenied ? ["denied", "需要允许麦克风权限才能说话，请在浏览器点允许后重试"]
+    : isNoDevice ? ["no-device", "没有找到可用麦克风，请检查设备后重试"]
+    : micError ? ["mic-error", "麦克风没打开成功，请检查权限或设备后重试"]
+    : ["connect-failed", "没连上小助手，点我重试"];
+  const detail = (/[\u4e00-\u9fff]/.test(rawDetail) ? stripJargonForUser(rawDetail, friendly) : friendly) || friendly;
+  return { code, micError, message: friendly, detail, rawDetail };
 }
 
-// 内联轻量能力探测，避免首屏静态 import 28KB 的 speak-voice-router.js（目标 #737 按需懒加载）
 export function detectUplinkPauseCapability(sdk) {
-  const hasWinSupai = typeof window !== "undefined" && window.supai && typeof window.supai.setUplinkPaused === "function";
+  const ws = typeof window !== "undefined" ? window.supai : null;
+  const isP = () => (sdk && typeof sdk.isUplinkPaused === "function" ? !!sdk.isUplinkPaused() : null);
   if (sdk && typeof sdk === "object") {
-    if (typeof sdk.setUplinkPaused === "function") {
-      return {
-        method: "setUplinkPaused",
-        supported: true,
-        apply: (paused, reason) => { sdk.setUplinkPaused(!!paused, reason); return true; },
-        isPaused: () => (typeof sdk.isUplinkPaused === "function" ? !!sdk.isUplinkPaused() : null),
-      };
-    }
-    if (typeof sdk.setMicPaused === "function") {
-      return {
-        method: "setMicPaused",
-        supported: true,
-        apply: (paused, reason) => { sdk.setMicPaused(!!paused, reason); return true; },
-        isPaused: () => (typeof sdk.isUplinkPaused === "function" ? !!sdk.isUplinkPaused() : null),
-      };
-    }
-    if (typeof sdk.pauseUplink === "function") {
-      return {
-        method: "pauseUplink",
-        supported: true,
-        apply: (paused) => {
-          if (paused) sdk.pauseUplink(true);
-          else if (typeof sdk.resumeUplink === "function") sdk.resumeUplink();
-          else sdk.pauseUplink(false);
-          return true;
-        },
-        isPaused: () => null,
-      };
-    }
-    if (typeof sdk.setMuted === "function") {
-      return {
-        method: "setMuted",
-        supported: true,
-        apply: (paused) => { sdk.setMuted(!!paused); return true; },
-        isPaused: () => null,
-      };
-    }
+    if (typeof sdk.setUplinkPaused === "function") return { method: "setUplinkPaused", supported: true, apply: (p, r) => (sdk.setUplinkPaused(!!p, r), true), isPaused: isP };
+    if (typeof sdk.setMicPaused === "function") return { method: "setMicPaused", supported: true, apply: (p, r) => (sdk.setMicPaused(!!p, r), true), isPaused: isP };
+    if (typeof sdk.pauseUplink === "function") return { method: "pauseUplink", supported: true, apply: (p) => (p ? sdk.pauseUplink(true) : (typeof sdk.resumeUplink === "function" ? sdk.resumeUplink() : sdk.pauseUplink(false)), true), isPaused: () => null };
+    if (typeof sdk.setMuted === "function") return { method: "setMuted", supported: true, apply: (p) => (sdk.setMuted(!!p), true), isPaused: () => null };
   }
-  if (hasWinSupai) {
-    return {
-      method: "window.supai.setUplinkPaused",
-      supported: true,
-      apply: (paused, reason) => { window.supai.setUplinkPaused(!!paused, reason); return true; },
-      isPaused: () => (window.supai.voice && typeof window.supai.voice.isUplinkPaused === "function"
-        ? !!window.supai.voice.isUplinkPaused()
-        : null),
-    };
+  if (ws && typeof ws.setUplinkPaused === "function") {
+    return { method: "window.supai.setUplinkPaused", supported: true, apply: (p, r) => (ws.setUplinkPaused(!!p, r), true), isPaused: () => (ws.voice && typeof ws.voice.isUplinkPaused === "function" ? !!ws.voice.isUplinkPaused() : null) };
   }
   return { method: "none", supported: false, apply: () => false, isPaused: () => null };
 }
@@ -481,6 +402,8 @@ export class SupaiSdkBridge {
       userSpeaking: false,
       localSpeechReportStarts: 0,
       localSpeechReportEnds: 0,
+      localSpeechUnifiedReports: 0,
+      localPriorityYieldCount: 0,
       localSpeechInterrupts: 0,
       uplinkPaused: false,
       uplinkPauseMethod: "none",
@@ -596,20 +519,9 @@ export class SupaiSdkBridge {
   }
 
   _resetVoiceHealth({ keepConnectStart = false } = {}) {
-    if (!keepConnectStart) {
-      this.state.voiceConnectStartedAt = 0;
-      this.state.voiceConnectedAt = 0;
-    }
-    this._uplinkZeroSince = 0;
-    this._lastUplinkFrames = null;
-    this._lastUplinkGrowthAt = 0;
-    this._trackEndedSince = 0;
-    this.state.voiceSlowConnect = false;
-    this.state.voiceUplinkStalled = false;
-    this.state.voiceAudioSuspended = false;
-    this.state.voiceDiagReason = "";
-    this.state.voiceTrackReadyState = "";
-    this.state.voiceLastStopReason = "";
+    if (!keepConnectStart) { this.state.voiceConnectStartedAt = 0; this.state.voiceConnectedAt = 0; }
+    this._uplinkZeroSince = 0; this._lastUplinkFrames = null; this._lastUplinkGrowthAt = 0; this._trackEndedSince = 0;
+    Object.assign(this.state, { voiceSlowConnect: false, voiceUplinkStalled: false, voiceAudioSuspended: false, voiceDiagReason: "", voiceTrackReadyState: "", voiceLastStopReason: "" });
   }
 
   _stopHealthMonitor() {
@@ -620,33 +532,17 @@ export class SupaiSdkBridge {
   }
 
   _emitVoiceHealthUpdate(extra = {}) {
+    const s = this.state;
     this.onVoiceState({
-      state: this.state.voiceState,
-      detail: this.state.voiceDetail,
-      active: this.state.voiceActive,
-      muted: this.state.voiceMuted,
-      aiSpeaking: this.state.aiSpeaking,
-      userSpeaking: this.state.userSpeaking,
-      explicitOff: this.state.voiceExplicitOff,
-      awaitingGesture: !!this.state.voiceAwaitingGesture,
-      taskWaking: !!this.state.taskWaking,
-      taskState: this.state.taskState || "",
-      pendingVoiceStart: !!this.state.pendingVoiceStart,
-      micError: this.state.voiceMicError,
-      errorCode: this.state.voiceErrorCode,
-      error: this.state.voiceError,
-      voiceOwned: this.state.voiceOwned,
-      slowConnect: this.state.voiceSlowConnect,
-      uplinkStalled: this.state.voiceUplinkStalled,
-      audioSuspended: this.state.voiceAudioSuspended,
-      uplinkFrames: this.state.voiceUplinkFrames,
-      ctxState: this.state.voiceCtxState,
-      diagReason: this.state.voiceDiagReason,
-      trackReadyState: this.state.voiceTrackReadyState,
-      lastStopReason: this.state.voiceLastStopReason,
-      nativeResumeCount: this.state.voiceNativeResumeCount,
-      framesPlayed: this.state.voiceFramesPlayed,
-      wsConnectMs: this.state.voiceConnectMs,
+      state: s.voiceState, detail: s.voiceDetail, active: s.voiceActive, muted: s.voiceMuted,
+      aiSpeaking: s.aiSpeaking, userSpeaking: s.userSpeaking, explicitOff: s.voiceExplicitOff,
+      awaitingGesture: !!s.voiceAwaitingGesture, taskWaking: !!s.taskWaking, taskState: s.taskState || "",
+      pendingVoiceStart: !!s.pendingVoiceStart, micError: s.voiceMicError, errorCode: s.voiceErrorCode,
+      error: s.voiceError, voiceOwned: s.voiceOwned, slowConnect: s.voiceSlowConnect,
+      uplinkStalled: s.voiceUplinkStalled, audioSuspended: s.voiceAudioSuspended,
+      uplinkFrames: s.voiceUplinkFrames, ctxState: s.voiceCtxState, diagReason: s.voiceDiagReason,
+      trackReadyState: s.voiceTrackReadyState, lastStopReason: s.voiceLastStopReason,
+      nativeResumeCount: s.voiceNativeResumeCount, framesPlayed: s.voiceFramesPlayed, wsConnectMs: s.voiceConnectMs,
       ...extra,
     });
   }
@@ -919,38 +815,11 @@ export class SupaiSdkBridge {
           }
           if (isErr) {
             this.cancelPendingOutbound("sdk_voice_error");
-            this._stopHealthMonitor();
-            this._resetVoiceHealth();
-            this._disarmGestureResume();
-            const classified = classifySdkVoiceError(vs);
-            this.state.voiceState = "error";
-            this.state.voiceDetail = classified.detail;
-            this.state.voiceActive = false;
-            this.state.voiceMuted = false;
-            this.state.aiSpeaking = false;
-            this.state.userSpeaking = false;
-            this.state.voiceExplicitOff = !!(vs && vs.explicitOff);
-            this.state.voiceMicError = classified.micError;
-            this.state.voiceErrorCode = classified.code;
-            this.state.voiceError = classified.message;
-            console.info("[kids-island][voice-sdk] onVoiceState error", {
-              code: classified.code,
-              micError: classified.micError,
-              detail: classified.detail.slice(0, 80),
-            });
-            this._emitVoiceHealthUpdate({
-              ...(vs && typeof vs === "object" ? vs : {}),
-              state: "error",
-              active: false,
-              muted: false,
-              aiSpeaking: false,
-              userSpeaking: false,
-              micError: classified.micError,
-              errorCode: classified.code,
-              error: classified.message,
-              detail: classified.detail,
-              diagReason: classified.code,
-            });
+            this._stopHealthMonitor(); this._resetVoiceHealth(); this._disarmGestureResume();
+            const c = classifySdkVoiceError(vs);
+            Object.assign(this.state, { voiceState: "error", voiceDetail: c.detail, voiceActive: false, voiceMuted: false, aiSpeaking: false, userSpeaking: false, voiceExplicitOff: !!(vs && vs.explicitOff), voiceMicError: c.micError, voiceErrorCode: c.code, voiceError: c.message });
+            console.info("[kids-island][voice-sdk] onVoiceState error", { code: c.code, micError: c.micError, detail: c.detail.slice(0, 80) });
+            this._emitVoiceHealthUpdate({ ...(vs && typeof vs === "object" ? vs : {}), state: "error", active: false, muted: false, aiSpeaking: false, userSpeaking: false, micError: c.micError, errorCode: c.code, error: c.message, detail: c.detail, diagReason: c.code });
             return;
           }
           const prevState = this.state.voiceState;
@@ -1234,89 +1103,25 @@ export class SupaiSdkBridge {
   async notifyMajorEvent(opts = {}) {
     if (!this.sdk || this.state.status !== "connected") return { ok: false, delivered: false, reason: "sdk_not_connected" };
     if (!this._canOutboundToAgent()) {
-      this.state.blockedOutboundCount += 1;
-      this.state.lastBlockedReason = "voice_call_off";
+      this.state.blockedOutboundCount += 1; this.state.lastBlockedReason = "voice_call_off";
       return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
     }
-    const epoch = this._voiceEpoch;
     const mod = await ensureSdkContextMod();
-    if (epoch !== this._voiceEpoch || !this._canOutboundToAgent()) {
-      this.state.blockedOutboundCount += 1;
-      this.state.lastBlockedReason = "voice_call_off_mid_async";
-      return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
-    }
-    const wake = opts.wakeAgent !== false;
-    const summary = mod ? mod.formatMajorEventSummary(opts) : String(opts.suggestedSpeech || opts.title || "").slice(0, 120);
-    const now = Date.now();
-    const sig = `${opts.eventKind || ""}:${wake ? 1 : 0}:${summary}`;
-    if (sig === this._lastMajorEventSig && (now - this._lastMajorEventAt) < 1500) {
-      this.state.dedupedPushCount += 1;
-      return { ok: true, delivered: false, deduped: true, summary };
-    }
-    this._lastMajorEventSig = sig;
-    this._lastMajorEventAt = now;
-    const res = await this.pushState({ notifyAgent: wake, summary, force: true });
-    if (res) {
-      this.state.majorEventCount += 1;
-      this.state.lastMajorEvent = summary;
-      return { ok: true, delivered: true, wakeAgent: wake, summary, res };
-    }
-    return { ok: false, delivered: false, reason: "push_failed", summary };
+    if (!this._canOutboundToAgent()) return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    if (mod && mod.sendMajorEvent) return mod.sendMajorEvent(this, opts);
+    const res = await this.pushState({ notifyAgent: opts.wakeAgent !== false, summary: String(opts.suggestedSpeech || opts.title || "").slice(0, 120), force: true });
+    return res ? { ok: true, delivered: true, res } : { ok: false, delivered: false, reason: "push_failed" };
   }
 
-  // 目标 #1064 方案 A：通话开启态页面自动读题/播报优先走平台原生 reportEvent(speechIntent) 送达波波，旧 SDK/测试桩静默走 notifyAgent:false 避免污染通关通道。
   async reportTemplateSpeechEvent(opts = {}) {
     if (!this.sdk || this.state.status !== "connected") return { ok: false, delivered: false, reason: "sdk_not_connected" };
     if (!this._canOutboundToAgent()) {
-      this.state.blockedOutboundCount += 1;
-      this.state.lastBlockedReason = "voice_call_off";
+      this.state.blockedOutboundCount += 1; this.state.lastBlockedReason = "voice_call_off";
       return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
     }
-    const epoch = this._voiceEpoch;
     const mod = await ensureSdkContextMod();
-    if (epoch !== this._voiceEpoch || !this._canOutboundToAgent()) {
-      this.state.blockedOutboundCount += 1;
-      this.state.lastBlockedReason = "voice_call_off_mid_async";
-      return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
-    }
-    const summary = mod ? mod.formatMajorEventSummary(opts) : String(opts.suggestedSpeech || opts.title || "").slice(0, 120);
-    const speechText = String(opts.suggestedSpeech || "").trim().slice(0, 140);
-    if (typeof this.sdk.reportEvent === "function") {
-      const rawType = String(opts.eventKind || "template_read_aloud").replace(/[^A-Za-z0-9_.:-]/g, "_").slice(0, 48);
-      const eventType = /^[A-Za-z]/.test(rawType) ? rawType : `ev_${rawType.slice(0, 45)}`;
-      const dkPrefix = eventType.slice(0, 32) || "tpl";
-      const hashSrc = `${eventType}|${speechText}`;
-      let h1 = 0x811c9dc5;
-      let h2 = 0x9e3779b9;
-      for (let i = 0; i < hashSrc.length; i += 1) {
-        const c = hashSrc.charCodeAt(i);
-        h1 = Math.imul(h1 ^ c, 0x01000193);
-        h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b);
-      }
-      const dedupeKey = `${dkPrefix}:${(h1 >>> 0).toString(16).padStart(8, "0")}${(h2 >>> 0).toString(16).padStart(8, "0")}`;
-      try {
-        const res = await this.sdk.reportEvent({
-          eventType,
-          summary,
-          urgency: opts.isPrompt ? "normal" : "low",
-          dedupeKey,
-          speechIntent: {
-            text: speechText,
-            mode: opts.isPrompt ? "encourage" : "optional",
-            suppressLocalSpeech: true,
-            allowInterrupt: true,
-          },
-        });
-        this.state.majorEventCount += 1;
-        this.state.lastMajorEvent = summary;
-        return { ok: true, delivered: true, channel: "reportEvent", eventType, dedupeKey, summary, res };
-      } catch (e) {
-        const st = e && e.status ? Number(e.status) : null;
-        const msg = sanitizeDiagDetail((e && e.message) || "report_event_failed", 120);
-        console.warn("[kids-island][assistant-diag] report_event_failed", { status: st, eventType, dedupeKey, message: msg });
-      }
-    }
-    return this.notifyMajorEvent({ ...opts, wakeAgent: false });
+    if (!this._canOutboundToAgent()) return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+    return mod && mod.sendTemplateSpeechEvent ? mod.sendTemplateSpeechEvent(this, opts) : this.notifyMajorEvent({ ...opts, wakeAgent: false });
   }
 
   syncUserAction(ev = {}, pageCtx = {}, opts = {}) {
@@ -1327,123 +1132,89 @@ export class SupaiSdkBridge {
     return ensureSdkContextMod().then((m) => (m && m.queueUserAction ? m.queueUserAction(this, ev, pageCtx, opts) : null));
   }
 
-  _callSdkLocalSpeech(methodName, payload) {
+  requestAiYieldForLocalSpeech(reason = "user_local_priority") {
+    if (!this._canOutboundToAgent()) return { ok: false, called: false, method: "none" };
+    const ws = typeof window !== "undefined" ? window.supai : null;
+    for (const obj of [this.sdk, ws, ws && ws.voice]) {
+      if (!obj) continue;
+      for (const fn of ["stopPlayback", "interruptPlayback", "interrupt"]) {
+        if (typeof obj[fn] === "function") {
+          try { obj[fn]({ reason: String(reason) }); this.state.localPriorityYieldCount += 1; return { ok: true, called: true, method: fn }; } catch (e) {}
+        }
+      }
+    }
+    return { ok: true, called: false, method: "none" };
+  }
+
+  _callSdkLocalSpeech(methodName, p) {
     if (!this._canOutboundToAgent()) {
       this.state.blockedOutboundCount += 1;
       this.state.lastBlockedReason = "voice_call_off";
-      return { ok: false, blocked: true, sdkMethodCalled: false, reason: "voice_call_off" };
+      return { ok: false, blocked: true, sdkMethodCalled: false, unifiedCalled: false, reason: "voice_call_off" };
     }
-    let ok = false;
+    let ok = false, unifiedOk = false;
+    const ws = typeof window !== "undefined" ? window.supai : null;
+    const up = {
+      speaking: !!(p && p.speaking),
+      text: String((p && (p.text || p.currentText || p.lastSpokenText)) || "").slice(0, 120),
+      ts: (p && Number.isFinite(Number(p.ts))) ? Number(p.ts) : Date.now(),
+      protectTerms: Array.isArray(p && p.protectTerms) ? p.protectTerms.map((t) => String(t || "").trim().slice(0, 24)).filter(Boolean).slice(0, 12) : [],
+    };
     try {
-      if (this.sdk && typeof this.sdk[methodName] === "function") { this.sdk[methodName](payload); ok = true; }
-      else if (typeof window !== "undefined" && window.supai && typeof window.supai[methodName] === "function") { window.supai[methodName](payload); ok = true; }
-    } catch (e) { /* ignore */ }
+      const fn = (this.sdk && this.sdk.reportLocalSpeech) || (ws && ws.reportLocalSpeech);
+      if (typeof fn === "function") { fn.call(this.sdk && this.sdk.reportLocalSpeech ? this.sdk : ws, up); unifiedOk = true; this.state.localSpeechUnifiedReports += 1; }
+    } catch (e) {}
+    try {
+      const fn = (this.sdk && this.sdk[methodName]) || (ws && ws[methodName]);
+      if (typeof fn === "function") { fn.call(this.sdk && this.sdk[methodName] ? this.sdk : ws, p); ok = true; }
+    } catch (e) {}
     if (this.sdk && this.state.status === "connected" && this._canOutboundToAgent()) this.pushState({ notifyAgent: false, summary: "" }).catch(() => {});
-    return { ok: true, sdkMethodCalled: ok };
+    return { ok: true, sdkMethodCalled: ok || unifiedOk, unifiedCalled: unifiedOk };
   }
 
-  reportLocalSpeechStart(ls = {}) {
+  reportLocalSpeechStart(ls = {}, protectTerms = []) {
     this.state.localSpeechReportStarts += 1;
+    const text = String(ls.text || ls.currentText || "").slice(0, 120);
     return this._callSdkLocalSpeech("reportLocalSpeechStart", {
-      speaking: true,
-      currentText: String(ls.currentText || "").slice(0, 120),
-      lastSpokenText: String(ls.lastSpokenText || "").slice(0, 120),
-      source: String(ls.source || "local"),
+      speaking: true, text, ts: ls.ts != null ? Number(ls.ts) : Date.now(),
+      protectTerms: Array.isArray(protectTerms) ? protectTerms : [],
+      currentText: text, lastSpokenText: String(ls.lastSpokenText || "").slice(0, 120), source: String(ls.source || "local"),
     });
   }
 
-  reportLocalSpeechEnd(ls = {}) {
+  reportLocalSpeechEnd(ls = {}, protectTerms = []) {
     this.state.localSpeechReportEnds += 1;
+    const endedAt = ls.endedAt || Date.now();
     return this._callSdkLocalSpeech("reportLocalSpeechEnd", {
-      speaking: false,
-      currentText: "",
-      lastSpokenText: String(ls.lastSpokenText || "").slice(0, 120),
-      endedAt: ls.endedAt || Date.now(),
-      source: String(ls.source || "local"),
+      speaking: false, text: "", ts: endedAt,
+      protectTerms: Array.isArray(protectTerms) ? protectTerms : [],
+      currentText: "", lastSpokenText: String(ls.lastSpokenText || "").slice(0, 120), endedAt, source: String(ls.source || "local"),
     });
   }
 
   _failStartVoice(errSource, logTag) {
-    this._stopHealthMonitor();
-    this._resetVoiceHealth();
+    this._stopHealthMonitor(); this._resetVoiceHealth();
     const c = classifySdkVoiceError(errSource);
-    this.state.voiceState = "error";
-    this.state.voiceActive = false;
-    this.state.voiceExplicitOff = false;
-    this.state.voiceMicError = c.micError;
-    this.state.voiceErrorCode = c.code;
-    this.state.voiceError = c.message;
-    this.state.voiceDetail = c.detail;
-    this.state.voiceDiagReason = c.code;
+    Object.assign(this.state, { voiceState: "error", voiceActive: false, voiceExplicitOff: false, voiceMicError: c.micError, voiceErrorCode: c.code, voiceError: c.message, voiceDetail: c.detail, voiceDiagReason: c.code });
     console.info(`[kids-island][voice-sdk] ${logTag}`, { code: c.code, micError: c.micError, detail: c.detail.slice(0, 80) });
-    this._emitVoiceHealthUpdate({
-      state: "error",
-      active: false,
-      muted: false,
-      explicitOff: false,
-      micError: c.micError,
-      errorCode: c.code,
-      error: c.message,
-      detail: c.detail,
-      diagReason: c.code,
-    });
-    return {
-      ...this.getState(),
-      ok: false,
-      connected: false,
-      error: c.message,
-      errorCode: c.code,
-      micError: c.micError,
-      detail: c.detail,
-    };
+    this._emitVoiceHealthUpdate({ state: "error", active: false, muted: false, explicitOff: false, micError: c.micError, errorCode: c.code, error: c.message, detail: c.detail, diagReason: c.code });
+    return { ...this.getState(), ok: false, connected: false, error: c.message, errorCode: c.code, micError: c.micError, detail: c.detail };
   }
 
   async setVoiceEnabled(enabled, { auto = false } = {}) {
     const flag = !!enabled;
-    if (!flag) {
-      this.cancelPendingVoiceStart("set_voice_disabled");
-    }
+    if (!flag) this.cancelPendingVoiceStart("set_voice_disabled");
     if (!this.sdk) {
-      if (flag) {
-        return {
-          ...this.getState(),
-          ok: false,
-          connected: false,
-          error: "语音服务未就绪",
-          errorCode: "sdk-unavailable",
-          micError: false,
-          detail: "语音服务未就绪",
-        };
-      }
-      return { ...this.getState(), ok: true, connected: false, error: "", errorCode: "", micError: false };
+      return flag
+        ? { ...this.getState(), ok: false, connected: false, error: "语音服务未就绪", errorCode: "sdk-unavailable", micError: false, detail: "语音服务未就绪" }
+        : { ...this.getState(), ok: true, connected: false, error: "", errorCode: "", micError: false };
     }
     if (!flag) {
       this.cancelPendingOutbound("user_voice_off");
-      this._stopHealthMonitor();
-      this._resetVoiceHealth();
-      this._disarmGestureResume();
-      this._stopTaskWakePoll();
-      this.state.taskWaking = false;
-      this.state.voiceMicError = false;
-      this.state.voiceErrorCode = "";
-      this.state.voiceError = "";
-      this.state.voiceActive = false;
-      this.state.voiceMuted = false;
-      this.state.aiSpeaking = false;
-      this.state.userSpeaking = false;
-      this.state.voiceExplicitOff = true;
-      this.state.voiceState = "off";
-      this.state.voiceDetail = "";
+      this._stopHealthMonitor(); this._resetVoiceHealth(); this._disarmGestureResume(); this._stopTaskWakePoll();
+      Object.assign(this.state, { taskWaking: false, voiceMicError: false, voiceErrorCode: "", voiceError: "", voiceActive: false, voiceMuted: false, aiSpeaking: false, userSpeaking: false, voiceExplicitOff: true, voiceState: "off", voiceDetail: "" });
       this.sdk.stopVoice();
-      this._emitVoiceHealthUpdate({
-        state: "off",
-        active: false,
-        muted: false,
-        aiSpeaking: false,
-        userSpeaking: false,
-        explicitOff: true,
-        detail: "",
-      });
+      this._emitVoiceHealthUpdate({ state: "off", active: false, muted: false, aiSpeaking: false, userSpeaking: false, explicitOff: true, detail: "" });
       return { ...this.getState(), ok: true, connected: false, error: "", errorCode: "", micError: false };
     }
     try {

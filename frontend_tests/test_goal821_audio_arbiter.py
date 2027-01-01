@@ -540,7 +540,7 @@ def test_e2e_fake_mic_normal_wav_dual_viewport_audio_arbiter(server_821, playwri
 
                 pid = get_state(page)["profileId"]
 
-                # ③ 方案 A（#1064）：开启语音通话时进关 story_theater 严禁页面直放本地播报，而是转发给波波决定是否 [say]，轻音效保持可用
+                # ③ 目标 #1134 两层架构：连麦态进入常规关 story_theater 由 Layer 1 原生语音极速直出（0 大模型转发），同步 localSpeech 且轻音效保持可用
                 page.evaluate("() => { window.__ttsAudit821.speaks.length = 0; window.__sdk821.localSpeechStarts.length = 0; window.__sdk821.pushSnapshots.length = 0; }")
                 fwd_before = get_state(page).get("forwardedSpeechCount", 0)
                 nav = api_fetch(
@@ -556,15 +556,12 @@ def test_e2e_fake_mic_normal_wav_dual_viewport_audio_arbiter(server_821, playwri
                 )
                 assert nav["status"] == 200
                 frame = active_frame(page, '[data-testid="story-theater"]', timeout_ms=8000)
-                wait_eval(page, f"window.__kidsIsland.getState().forwardedSpeechCount > {fwd_before}", 6000)
+                wait_eval(page, "window.__ttsAudit821.speaks.length >= 1", 6000)
 
                 st_in_call = get_state(page)
-                assert page.evaluate("window.__ttsAudit821.speaks.length") == 0, "通话开启态页面严禁直放本地 TTS"
-                assert st_in_call["localSpeech"]["speaking"] is False
-                assert st_in_call["lastForwardedSpeech"] and len(st_in_call["lastForwardedSpeech"]["text"]) > 0
-                assert page.evaluate(
-                    "() => window.__sdk821.pushSnapshots.some((x) => x.po && x.po.summary && x.po.summary.includes('读题提示'))"
-                ) is True, f"{tag} 通话开启态页面播报未转发给站点助手"
+                assert st_in_call.get("forwardedSpeechCount", 0) == fwd_before, "常规关连麦进关不应转发大模型"
+                assert st_in_call["audioArbiter"]["metrics"]["overlapViolations"] == 0
+                assert page.evaluate("() => window.__sdk821.localSpeechStarts.length >= 1") is True, f"{tag} 本地播报起播未上报 localSpeech 给 SDK"
 
                 # 轻音效保留校验：通话中点击仍产生轻提示音效，绝不哑巴
                 sfx_before = st_in_call["sfxPlays"]

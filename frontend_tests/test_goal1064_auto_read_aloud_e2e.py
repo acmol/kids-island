@@ -339,57 +339,59 @@ def test_goal1064_in_call_plan_a_zero_local_playback_and_agent_forwarding(server
         page.evaluate("() => window.__sdk1064.emitTranscript({ role: 'assistant', text: '[say] 波波来陪你玩生命周期实验啦！', final: true, epoch: 10 })")
         wait_eval(page, "document.getElementById('subtitle-text').textContent.includes('波波来陪你玩')", 3000)
 
-        # 1. 进关 body-g3-life-02：本地播放严格 0，题目提示完整发给站点助手
-        page.evaluate("() => { window.__audit1064.speaks.length = 0; window.__sdk1064.pushLogs.length = 0; }")
+        # 1. 目标 #1134（废除方案 A）：连麦态进常规关 body-g3-life-02，Layer 1 原生语音直接播报，严格 0 次发 template_read_aloud 给大模型
+        page.evaluate("() => { window.__audit1064.speaks.length = 0; window.__sdk1064.pushLogs.length = 0; window.__sdk1064.eventLogs = []; }")
         _open_lesson(page, "body-g3-life-02")
         fr = active_frame(page, '[data-testid="phys-prompt"]', timeout_ms=8000)
         prompt_r1 = fr.locator('[data-testid="phys-prompt"]').inner_text().strip()
-        wait_eval(
-            page,
-            f"window.__sdk1064.pushLogs.some((x) => x.po && x.po.summary && x.po.summary.includes({prompt_r1[:10]!r}))",
-            5000,
-        )
-        assert page.evaluate("() => window.__audit1064.speaks.length") == 0, "通话开启态进关严禁页面直放本地 TTS"
-        assert get_state(page)["localSpeech"]["speaking"] is False
+        wait_eval(page, "window.__audit1064.speaks.length >= 1", 5000)
+        assert prompt_r1[:10] in page.evaluate("() => window.__audit1064.speaks.map(x => x.text).join(' ')")
+        assert get_state(page).get("forwardedSpeechCount", 0) == 0, "常规关连麦进关严禁再走方案 A 转发大模型"
+        ev_r1 = page.evaluate("() => window.__sdk1064.eventLogs || []")
+        assert not any((e.get("eo") or {}).get("eventType") == "template_read_aloud" for e in ev_r1), f"常规关不应再外发 template_read_aloud: {ev_r1}"
         # 底部字幕仍仅显示波波的 [say]，未被机器题目覆写（#950）
         assert "波波来陪你玩生命周期实验啦" in page.locator('[data-testid="subtitle-text"]').inner_text()
-        push_r1 = page.evaluate("() => window.__sdk1064.pushLogs.map((x) => x.po && x.po.summary).filter(Boolean)")
-        assert any("（可沉默）" in s and prompt_r1[:10] in s for s in push_r1), f"未带可沉默提示给波波: {push_r1}"
-        ev_r1 = page.evaluate("() => window.__sdk1064.eventLogs || []")
-        assert any(
-            (e.get("eo") or {}).get("eventType") == "template_read_aloud"
-            and re.fullmatch(r"[A-Za-z0-9_.:/-]{1,96}", str((e.get("eo") or {}).get("dedupeKey") or ""))
-            and (e.get("eo") or {}).get("speechIntent", {}).get("mode") in ("encourage", "optional")
-            and (e.get("eo") or {}).get("speechIntent", {}).get("suppressLocalSpeech") is True
-            and prompt_r1[:10] in ((e.get("eo") or {}).get("speechIntent", {}).get("text") or "")
-            for e in ev_r1
-        ), f"未走平台原生 reportEvent(speechIntent) 通道或 dedupeKey 非法: {ev_r1}"
+        # 静默状态快照写入已读题干，AI 秒懂上下文
+        assert prompt_r1[:10] in (get_state(page).get("lastReadPrompt") or "")
 
-        # 2. 切第 2 题青蛙：页面本地播放仍严格 === 0，第 2 题题干完整送达波波
+        # 2. 切第 2 题青蛙：仍由 Layer 1 本地直出，0 次外发 template_read_aloud
         for kw in ("卵", "若虫", "成虫"):
             fr.locator("button", has_text=kw).first.click()
         fr.locator(".phys-choice:not([disabled])").first.wait_for(timeout=4000)
-        page.evaluate("() => { window.__sdk1064.pushLogs.length = 0; }")
+        page.evaluate("() => { window.__audit1064.speaks.length = 0; window.__sdk1064.eventLogs = []; }")
         fr.locator(".phys-choice", has_text="没有「蛹」期").click()
         fr.locator('[data-testid="phys-prompt"]', has_text="青蛙").wait_for(timeout=5000)
-        wait_eval(
-            page,
-            "window.__sdk1064.pushLogs.some((x) => x.po && x.po.summary && x.po.summary.includes('两栖'))",
-            6000,
-        )
-        assert page.evaluate("() => window.__audit1064.speaks.length") == 0, "通话开启态切题严禁页面直放本地 TTS"
+        wait_eval(page, "window.__audit1064.speaks.length >= 1", 5000)
+        assert "两栖" in page.evaluate("() => window.__audit1064.speaks.map(x => x.text).join(' ')")
+        ev_r2 = page.evaluate("() => window.__sdk1064.eventLogs || []")
+        assert not any((e.get("eo") or {}).get("eventType") == "template_read_aloud" for e in ev_r2)
 
-        # 3. 通话态下调用 stage.act read_aloud：不报 unknown_action:stage.act，不直放本地声音，清晰回传题目正文给波波
+        # 3. 通话态下在常规关调用 stage.act read_aloud：不报 unknown_action:stage.act，由 Layer 1 本地直出并回传题目正文
+        wait_eval(page, "window.__kidsIsland.getState().localSpeech.speaking === false", 4000)
         act_res = page.evaluate("() => window.__sdk1064.invokeAction('stage.act', { op: 'read_aloud' })")
         assert act_res["ok"] is True, act_res
         assert act_res["applied"] is True, act_res
         assert act_res["action"] == "read_aloud", act_res
         assert act_res["template"] == "science_lab", act_res
-        assert act_res["routed_to_agent"] is True, act_res
-        assert act_res["local_played"] is False, act_res
+        assert act_res["routed_to_agent"] is False, act_res
+        assert act_res["local_played"] is True, act_res
         assert "青蛙" in act_res["spoken_text"], act_res
-        assert page.evaluate("() => window.__audit1064.speaks.length") == 0
-        shot(page, shots_dir, "1064-03-in-call-plan-a-zero-local-tts.png")
+
+        # 4. 开放式 AI 创意剧场（ai_theater）连麦进关仍保留 AI 主持开场转发
+        page.evaluate("() => { window.__audit1064.speaks.length = 0; window.__sdk1064.eventLogs = []; }")
+        _open_lesson(page, "island-ai-theater")
+        wait_eval(
+            page,
+            "(window.__sdk1064.eventLogs || []).some((e) => (e.eo || {}).eventType === 'template_read_aloud')",
+            6000,
+        )
+        ev_ai = page.evaluate("() => window.__sdk1064.eventLogs || []")
+        assert any(
+            (e.get("eo") or {}).get("eventType") == "template_read_aloud"
+            and re.fullmatch(r"[A-Za-z0-9_.:/-]{1,96}", str((e.get("eo") or {}).get("dedupeKey") or ""))
+            for e in ev_ai
+        ), f"开放式 AI 创意剧场应保留 reportEvent(speechIntent) 开场转发: {ev_ai}"
+        shot(page, shots_dir, "1064-03-in-call-layer1-regular-and-ai-theater.png")
         assert not page_errors, page_errors
     finally:
         close_page(page)

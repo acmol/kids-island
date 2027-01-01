@@ -82,7 +82,7 @@ def test_va_guardrails_strict_mode_red_before_fix_and_green_after_fix(tmp_path: 
     app_p = clone / "frontend/app.js"
     app_p.write_text(
         app_p.read_text("utf-8")
-        .replace("if (inCall && !userInitiated && !localDirect) {", "if (isVoiceCallSuppressing()) {")
+        .replace("if (inCall && !userInitiated && !localDirect && isAiHostedIntro) {", "if (isVoiceCallSuppressing()) {")
         .replace("const audioUrl = typeof (data && data.audioUrl) === \"string\" ? data.audioUrl.trim().slice(0, 240) : \"\";", "")
         .replace("audio_url: audioUrl || null", ""),
         "utf-8",
@@ -271,7 +271,7 @@ def test_mutation_03_va2_reintroduce_unconditional_voice_mute_is_killed(tmp_path
 
     app_p = clone / "frontend/app.js"
     app_p.write_text(
-        app_p.read_text("utf-8").replace("if (inCall && !userInitiated && !localDirect) {", "if (isVoiceCallSuppressing()) {"),
+        app_p.read_text("utf-8").replace("if (inCall && !userInitiated && !localDirect && isAiHostedIntro) {", "if (isVoiceCallSuppressing()) {"),
         "utf-8",
     )
     assert va_guard.main(["--root", str(clone), "--strict-no-debt"]) == 1

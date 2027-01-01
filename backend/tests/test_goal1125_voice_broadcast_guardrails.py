@@ -180,7 +180,7 @@ def test_mutation_kills_vb2_voice_off_llm_bypass(tmp_path: Path):
     repo = _copy_minimal_repo(tmp_path)
     app_js = repo / "frontend" / "app.js"
     src = app_js.read_text("utf-8")
-    mutated = src.replace("if (inCall && !userInitiated && !localDirect)", "if (!userInitiated && !localDirect)", 1)
+    mutated = src.replace("if (inCall && !userInitiated && !localDirect && isAiHostedIntro)", "if (!userInitiated && !localDirect)", 1)
     mutated = mutated.replace("if (isVoiceCallExplicitlyOff()) return false;", "/* mutated */", 1)
     app_js.write_text(mutated, "utf-8")
 

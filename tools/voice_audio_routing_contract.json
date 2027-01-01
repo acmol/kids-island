@@ -57,14 +57,22 @@
       ]
     },
     "auto_enter_prompt": {
-      "label": "系统自动进关读题 / 切题自动播报 / 非主动点击页面提示",
+      "label": "系统自动进关读题 / 切题自动播报 / 非主动点击页面提示（#1134 两层架构：常规关 0 大模型 Layer 1 直出）",
       "voice_call_on": {
-        "local_play": "controlled_or_routed_no_double_speak",
+        "local_play": "regular_level_layer1_direct_zero_llm",
+        "forward_regular_level_to_llm": "forbidden",
+        "ai_hosted_intro_templates": [
+          "ai_theater",
+          "ai_roleplay_world",
+          "ai_magic_studio"
+        ],
+        "forbid_raw_rms_barge_in": true,
         "requires_audio_arbiter_single_speaker": true,
         "must_not_suppress_user_explicit_click": true,
         "forbidden_ai_forward_channels": [
           "user_explicit_click",
-          "pinyin_phonetic"
+          "pinyin_phonetic",
+          "regular_auto_enter_prompt"
         ]
       },
       "voice_call_off": {

@@ -239,6 +239,8 @@ class FrontendStateReport(BaseModel):
     stage_context: dict[str, Any] | None = None
     subtitle: dict[str, Any] | None = None
     localSpeech: dict[str, Any] | None = None
+    shadowProtectTerms: list[str] | None = None
+    last_read_prompt: str | None = None
     open_layer: str | None = None
 
 

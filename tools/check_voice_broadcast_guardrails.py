@@ -308,14 +308,14 @@ def check_vb2_voice_off_no_llm_bypass(root: Path) -> list[Finding]:
         findings.append(Finding(rule, "VB2:missing_handleUserDemoSpeak", app_rel, 1, "缺少 handleUserDemoSpeak()"))
     else:
         demo_body = _extract_top_level_js_func(app_src, m_demo.start())
-        if not re.search(r"if\s*\(\s*inCall\s*&&\s*!userInitiated\s*&&\s*!localDirect\s*\)", demo_body):
+        if not re.search(r"if\s*\(\s*inCall\s*&&\s*!userInitiated\s*&&\s*!localDirect\s*&&\s*isAiHostedIntro\s*\)", demo_body):
             findings.append(
                 Finding(
                     rule,
                     "VB2:demo_speak_bypass_guard_broken",
                     app_rel,
                     _line_no(app_src, m_demo.start()),
-                    "handleUserDemoSpeak() 必须严格限定仅 inCall && !userInitiated && !localDirect 才可转发 AI，未连麦禁止绕行大模型",
+                    "handleUserDemoSpeak() 必须严格限定仅 inCall && !userInitiated && !localDirect && isAiHostedIntro 才可转发 AI，未连麦与常规关卡禁止绕行大模型",
                 )
             )
 

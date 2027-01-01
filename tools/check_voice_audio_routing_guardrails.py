@@ -678,6 +678,42 @@ def check_va4_auto_enter_coordination_and_security(root: Path) -> list[Finding]:
                         message="handleUserDemoSpeak() 丢失连麦态 isVoiceCallSuppressing() 自动读题防双播协调分支（防回到 #707 双声打架）",
                     )
                 )
+            # 目标 #1134：常规关严禁走方案 A 转大模型，仅开放式 AI 创意剧场白名单可转发
+            if "AI_HOSTED_INTRO_TEMPLATES" not in body or "isAiHostedIntro" not in body:
+                findings.append(
+                    Finding(
+                        rule=rule,
+                        debt_id="VA4:handleUserDemoSpeak_missing_ai_hosted_intro_allowlist",
+                        path="frontend/app.js",
+                        line=_line_no(app, m_fn.start()),
+                        message="handleUserDemoSpeak() 缺少开放 AI 剧场白名单(AI_HOSTED_INTRO_TEMPLATES)，会导致常规关自动读题回退到旧方案 A 绕大模型（#1134 红线）",
+                    )
+                )
+        # 目标 #1134：严禁恢复 165ms 裸 RMS 音量硬杀本地播报（防止儿童跟读/环境声误杀 Layer 1 读题）
+        if "local_mic_barge_in" in app or re.search(r"rms\s*>=\s*0\.075", app):
+            findings.append(
+                Finding(
+                    rule=rule,
+                    debt_id="VA4:raw_rms_barge_in_forbidden",
+                    path="frontend/app.js",
+                    line=1,
+                    message="frontend/app.js 严禁使用 165ms 裸 RMS(rms >= 0.075 / local_mic_barge_in) 一刀切硬杀本地读题（#1134 红线）",
+                )
+            )
+
+    sdk_path = root / "frontend/js/supai-sdk-bridge.js"
+    if sdk_path.is_file():
+        sdk_src = _strip_js_comments(sdk_path.read_text("utf-8"))
+        if "reportLocalSpeech" not in sdk_src or "protectTerms" not in sdk_src:
+            findings.append(
+                Finding(
+                    rule=rule,
+                    debt_id="VA4:sdk_bridge_missing_reportLocalSpeech",
+                    path="frontend/js/supai-sdk-bridge.js",
+                    line=1,
+                    message="SupaiSdkBridge 缺少与平台 #1135 对齐的 reportLocalSpeech({ speaking, text, protectTerms }) 特性检测上报",
+                )
+            )
 
     sync_path = root / "frontend/js/action-sync.js"
     if sync_path.is_file():

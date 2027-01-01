@@ -240,11 +240,11 @@ def test_w01_literacy_magic_visual_guide_and_voice_call_echo_gate_full_flow(serv
         assert nav["status"] == 200
         fr = active_frame(page, '[data-testid="theater-learn"]', timeout_ms=8000)
 
-        # 1) 阶段① 活画教学：按方案 A (#1064) 通话开启态页面 0 直放本地 TTS，进关与点「听读音」转发提示给波波；关通话正常本地播报
+        # 1) 阶段① 活画教学（目标 #1134 两层架构）：常规识字关进关自动读题由 Layer 1 原生语音直接播报（0 大模型转发）
         assert fr.locator('[data-testid="learn-guide"]').is_visible()
         assert fr.locator('[data-testid="tap-morph-badge"]').is_visible()
-        wait_eval(page, "window.__kidsIsland.getState().lastForwardedSpeech && window.__kidsIsland.getState().lastForwardedSpeech.text.includes('日')", 5000)
-        assert page.evaluate("() => window.__ttsAudit.speaks.length") == 0, "通话开启态严禁页面直放本地 TTS"
+        wait_eval(page, "window.__ttsAudit.speaks.some((s) => String(s).includes('日'))", 5000)
+        assert get_state(page).get("forwardedSpeechCount", 0) == 0, "常规识字关进关自动读题严禁再走方案 A 转发大模型"
         assert_layout(page, 1024, 768, "w01 活画教学横屏")
 
         # 用户主动点击「听读音」（目标 #1094）：连麦态也必须立刻本地直放给人听，不静默截留
@@ -318,17 +318,17 @@ def test_w01_literacy_magic_visual_guide_and_voice_call_echo_gate_full_flow(serv
             fr.locator(f'[data-testid="zone-{cid}"]').click()
             page.wait_for_timeout(200)
 
-        # 4) 阶段③ 语音辨字闯关：通话开启态下盲听出题转发给波波且双层零泄题（页面本地直放 0），关闭通话后自动本地播报盲听题
+        # 4) 阶段③ 语音辨字闯关（目标 #1134 两层架构）：常规关连麦态同样由 Layer 1 本地极速直出盲听题（0 大模型转发）且双层零泄题
         page.evaluate("() => { window.__ttsAudit.speaks.length = 0; }")
         fwd_before_q = get_state(page).get("forwardedSpeechCount", 0)
         fr.locator('[data-testid="btn-go-quiz"]').click()
         fr.locator('[data-testid="blind-quiz"]').wait_for(timeout=6000)
-        wait_eval(page, f"window.__kidsIsland.getState().forwardedSpeechCount > {fwd_before_q}", 5000)
-        assert page.evaluate("() => window.__ttsAudit.speaks.length") == 0, "通话开启态盲听题目由波波播报，页面严禁直放"
-        spoken_q0 = (get_state(page)["lastForwardedSpeech"] or {}).get("text", "")
+        wait_eval(page, "window.__ttsAudit.speaks.length >= 1", 5000)
+        assert get_state(page).get("forwardedSpeechCount", 0) == fwd_before_q, "常规识字关盲听题目归 Layer 1 本地直出，严禁转发大模型"
+        spoken_q0 = page.evaluate("() => window.__ttsAudit.speaks[0] || ''")
         tile_glyphs = fr.evaluate("() => Array.from(document.querySelectorAll('.qz-tile')).map(b => b.getAttribute('data-glyph'))")
         target_g = next((g for g in tile_glyphs if g and g in spoken_q0), None)
-        assert target_g is not None, f"盲听题转发内容未匹配候选字: {spoken_q0!r} vs {tile_glyphs}"
+        assert target_g is not None, f"盲听题本地播报内容未匹配候选字: {spoken_q0!r} vs {tile_glyphs}"
 
         # 双层零泄题严格校验：父窗口底部字幕与 iframe 非选项卡文本均严禁含目标字！
         parent_sub = page.locator('[data-testid="subtitle-text"]').inner_text()

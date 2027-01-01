@@ -157,15 +157,20 @@ export function buildSdkPushSnapshot(raw = {}, { maxChars = SDK_PUSH_MAX_CHARS, 
   if (roundType) out.speak_round = roundType;
 
   const ls = src.localSpeech && typeof src.localSpeech === "object" ? src.localSpeech : null;
-  if (ls && ls.speaking === true) out.localSpeech = { speaking: true };
+  if (ls && ls.speaking === true) {
+    const lsText = isParentPrivate ? "" : sanitizeContextText(ls.text || ls.currentText || "", 28);
+    out.localSpeech = lsText
+      ? { speaking: true, text: lsText, ...(Number.isFinite(Number(ls.ts)) ? { ts: Number(ls.ts) } : {}) }
+      : { speaking: true };
+  }
 
-  // 目标 #993：无时间戳低优先级实时页面上下文指针（家长私密层严格省略，超 200 字符预算最先自动裁剪）
+  // 目标 #993 / #1134：无时间戳低优先级实时页面上下文指针（家长私密层严格省略，超 200 字符预算最先自动裁剪）
   if (!isParentPrivate) {
     const act = sanitizeContextText(src.last_user_action || src.act || "", 24);
     if (act) out.act = act;
     const pc = src.page_context && typeof src.page_context === "object" ? src.page_context : null;
     if (pc && !pc.blind) {
-      const q = sanitizeContextText(pc.prompt || "", 28);
+      const q = sanitizeContextText(pc.prompt || src.last_read_prompt || "", 28);
       if (q) out.q = q;
       const rawBtns = Array.isArray(pc.visible_buttons) && pc.visible_buttons.length
         ? pc.visible_buttons
@@ -177,6 +182,9 @@ export function buildSdkPushSnapshot(raw = {}, { maxChars = SDK_PUSH_MAX_CHARS, 
           .slice(0, 4);
         if (compactBtns.length) out.btns = compactBtns;
       }
+    } else if (!pc && src.last_read_prompt) {
+      const q = sanitizeContextText(src.last_read_prompt, 28);
+      if (q) out.q = q;
     } else if (stage === "companion" && Array.isArray(src.dq) && src.dq.length) {
       const compactBtns = src.dq
         .map((b) => sanitizeContextText(typeof b === "string" ? b : (b && (b.title || b.lesson_id || "")), 10))
@@ -184,15 +192,26 @@ export function buildSdkPushSnapshot(raw = {}, { maxChars = SDK_PUSH_MAX_CHARS, 
         .slice(0, 4);
       if (compactBtns.length) out.btns = compactBtns;
     }
+    if (Array.isArray(src.shadowProtectTerms) && src.shadowProtectTerms.length && !(pc && pc.blind)) {
+      const compactTerms = src.shadowProtectTerms
+        .map((t) => sanitizeContextText(t, 12))
+        .filter(Boolean)
+        .slice(0, 5);
+      if (compactTerms.length) out.shadowProtectTerms = compactTerms;
+    }
   }
 
   if (fitsBudget(out, maxChars, maxBytes)) return out;
 
-  for (const key of ["btns", "q", "act", "scene", "hint", "domain", "speak_round", "layer", "template"]) {
+  for (const key of ["shadowProtectTerms", "btns", "q", "act", "scene", "hint", "domain", "speak_round", "layer", "template"]) {
     if (key in out) {
       delete out[key];
       if (fitsBudget(out, maxChars, maxBytes)) return out;
     }
+  }
+  if (out.localSpeech && (out.localSpeech.text || out.localSpeech.ts != null)) {
+    out.localSpeech = { speaking: true };
+    if (fitsBudget(out, maxChars, maxBytes)) return out;
   }
 
   if (out.lesson_title) {
@@ -466,4 +485,77 @@ export function formatMajorEventSummary({
 
   const base = `${parts.join("｜")}${silenceTag}`;
   return base.length <= maxChars ? base : base.slice(0, Math.max(1, maxChars - 1)) + "…";
+}
+
+export async function sendMajorEvent(bridge, opts = {}) {
+  const epoch = bridge._voiceEpoch;
+  const wake = opts.wakeAgent !== false;
+  const summary = formatMajorEventSummary(opts);
+  const now = Date.now();
+  const sig = `${opts.eventKind || ""}:${wake ? 1 : 0}:${summary}`;
+  if (sig === bridge._lastMajorEventSig && (now - bridge._lastMajorEventAt) < 1500) {
+    bridge.state.dedupedPushCount += 1;
+    return { ok: true, delivered: false, deduped: true, summary };
+  }
+  bridge._lastMajorEventSig = sig;
+  bridge._lastMajorEventAt = now;
+  if (epoch !== bridge._voiceEpoch || !bridge._canOutboundToAgent()) {
+    bridge.state.blockedOutboundCount += 1;
+    bridge.state.lastBlockedReason = "voice_call_off_mid_async";
+    return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+  }
+  const res = await bridge.pushState({ notifyAgent: wake, summary, force: true });
+  if (res) {
+    bridge.state.majorEventCount += 1;
+    bridge.state.lastMajorEvent = summary;
+    return { ok: true, delivered: true, wakeAgent: wake, summary, res };
+  }
+  return { ok: false, delivered: false, reason: "push_failed", summary };
+}
+
+export async function sendTemplateSpeechEvent(bridge, opts = {}) {
+  const epoch = bridge._voiceEpoch;
+  if (epoch !== bridge._voiceEpoch || !bridge._canOutboundToAgent()) {
+    bridge.state.blockedOutboundCount += 1;
+    bridge.state.lastBlockedReason = "voice_call_off_mid_async";
+    return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
+  }
+  const summary = formatMajorEventSummary(opts);
+  const speechText = String(opts.suggestedSpeech || "").trim().slice(0, 140);
+  if (typeof bridge.sdk.reportEvent === "function") {
+    const rawType = String(opts.eventKind || "template_read_aloud").replace(/[^A-Za-z0-9_.:-]/g, "_").slice(0, 48);
+    const eventType = /^[A-Za-z]/.test(rawType) ? rawType : `ev_${rawType.slice(0, 45)}`;
+    const dkPrefix = eventType.slice(0, 32) || "tpl";
+    const hashSrc = `${eventType}|${speechText}`;
+    let h1 = 0x811c9dc5;
+    let h2 = 0x9e3779b9;
+    for (let i = 0; i < hashSrc.length; i += 1) {
+      const c = hashSrc.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193);
+      h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b);
+    }
+    const dedupeKey = `${dkPrefix}:${(h1 >>> 0).toString(16).padStart(8, "0")}${(h2 >>> 0).toString(16).padStart(8, "0")}`;
+    try {
+      const res = await bridge.sdk.reportEvent({
+        eventType,
+        summary,
+        urgency: opts.isPrompt ? "normal" : "low",
+        dedupeKey,
+        speechIntent: {
+          text: speechText,
+          mode: opts.isPrompt ? "encourage" : "optional",
+          suppressLocalSpeech: true,
+          allowInterrupt: true,
+        },
+      });
+      bridge.state.majorEventCount += 1;
+      bridge.state.lastMajorEvent = summary;
+      return { ok: true, delivered: true, channel: "reportEvent", eventType, dedupeKey, summary, res };
+    } catch (e) {
+      const st = e && e.status ? Number(e.status) : null;
+      const msg = sanitizeContextText((e && e.message) || "report_event_failed", 120);
+      console.warn("[kids-island][assistant-diag] report_event_failed", { status: st, eventType, dedupeKey, message: msg });
+    }
+  }
+  return bridge.notifyMajorEvent({ ...opts, wakeAgent: false });
 }

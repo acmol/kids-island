@@ -304,11 +304,11 @@
         Kit.say("看，跳动的就是答案，点点它吧", { text: "看，跳动的就是答案，点点它吧", speak: true });
       }
     }
-    var cue = Kit.VoiceCall.mountCue({ label: "直接念字", hint: "大声读出正确的字或意思，波波就能帮你选上哦！" });
+    var cue = Kit.VoiceCall.mountCue({ label: "问波波", hint: "按小喇叭再听一遍并点击汉字卡片；有疑问随时问波波哦！" });
     var hearRow = Kit.h("div", { class: "row" }, [hear, cue]);
     main.append(prompt, hearRow, tiles, peek, confirm);
     main.dataset.question = String(qi);
-    Kit.say("按<b>小喇叭</b>可以再听一遍，也可以直接大声念出来", { text: "按小喇叭可以再听一遍，也可以直接大声念出来" });
+    Kit.say("按<b>小喇叭</b>可以再听一遍，点出正确的汉字卡片吧", { text: "按小喇叭可以再听一遍，点出正确的汉字卡片吧" });
     var quizIntro = qi === 0
       ? (q.multi ? "听音挑战！仔细听波波念的两个字，选好后点绿色选好了。" : "听音挑战！仔细听波波念的字，点出正确的汉字卡片。") + q.say
       : q.say;
@@ -319,7 +319,7 @@
       say: q.say, multi: q.multi,
       answers: q.answers.map(function (id) { return { id: id, glyph: cfg.ids[id].glyph, meaning: cfg.ids[id].meaning }; }),
       options: q.options.map(function (id) { return { id: id, glyph: cfg.ids[id].glyph, meaning: cfg.ids[id].meaning }; }),
-      hint_for_agent: "小朋友可直接念出目标字或词；Agent 听懂后发 stage.act voice_answer {glyph/id/transcript} 即可答题"
+      hint_for_agent: "小朋友需自己点击汉字卡片；讨论或自言自语提到字词时严禁代点；仅孩子明确要求波波代选时再发 stage.act voice_answer {glyph/id/transcript}"
     });
   }
   function endQuiz() {
@@ -392,7 +392,15 @@
     Kit.voiceOn = cfg.voice;
     document.getElementById("badge-text").textContent = cfg.title;
     run = new Kit.Run("flash_card", { idleSec: cfg.idleSec });
-    Kit.VoiceCall.on("transcript", function (ev) { if (ev && ev.transcript) submitVoiceCard(ev); });
+    // 目标 #1144：测验态严禁被动语音转写自动点击卡片或提交确认；仅保留学习阶段无副作用跟读鼓励
+    Kit.VoiceCall.on("transcript", function (ev) {
+      if (!ev || !ev.transcript) return;
+      if (main && main.querySelector(".tiles")) {
+        try { console.info("[kids-island][flash_card] passive_transcript_ignored_in_quiz", { source: ev.source || "unknown", textLen: String(ev.transcript).length }); } catch (e) {}
+        return;
+      }
+      submitVoiceCard(ev);
+    });
     ci = 0; visited = {}; learned = [];
     if (cfg.phase === "quiz") startQuiz(); else showCard();
     document.body.dataset.ready = String(Date.now());

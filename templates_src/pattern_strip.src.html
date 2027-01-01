@@ -215,9 +215,9 @@
       tray.appendChild(wrap);
     });
     promptEl = Kit.h("div", { class: "prompt", testid: "prompt", text: cur.prompt || "找找排队的规律，点下面选出「？」是谁！" });
-    var cue = Kit.VoiceCall.mountCue({ label: "说图案", hint: "直接说出问号里应该放什么图形或颜色，波波就能帮你填上哦！" });
+    var cue = Kit.VoiceCall.mountCue({ label: "问波波", hint: "先读一读排队规律，再点下面选出问号图案；卡壳随时问波波哦！" });
     trayLabelEl = Kit.h("div", { class: "tray-label voice-chip-row", testid: "tray-label" }, [
-      Kit.h("span", { text: "点下面选项或直接说出「？」是谁：" }),
+      Kit.h("span", { text: "点下面选出「？」是谁：" }),
       cue
     ]);
     var trayWrap = Kit.h("div", { class: "traywrap" }, [trayLabelEl, tray]);
@@ -227,7 +227,7 @@
     if (cur.showGroups) showGroups(true);
     var roundSpeak = promptEl.textContent + (ri === 0 ? "。点上面的图案可以听名字，再点下面选出问号是谁！" : "");
     Kit.setReadAloud(function (o) { Kit.speak(roundSpeak, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
-    Kit.say("先从左往右<b>读一读</b>，看看谁在重复出现，也可以直接说出答案哦", { text: "先从左往右读一读，看看谁在重复出现，也可以直接说出答案哦" });
+    Kit.say("先从左往右<b>读一读</b>，看看谁在重复出现，再点下面选出答案哦", { text: "先从左往右读一读，看看谁在重复出现，再点下面选出答案哦" });
     Kit.speak(roundSpeak, "zh-CN", { essentialPrompt: true });
     reportPatternState();
   }
@@ -248,7 +248,7 @@
       expected_key: expectSpec ? Kit.tokenKey(expectSpec) : null,
       expected_label: expectSpec ? Kit.voiceMatch.tokenLabel(expectSpec) : null,
       options: cur.options.map(function (s) { return { key: Kit.tokenKey(s), label: Kit.voiceMatch.tokenLabel(s) }; }),
-      hint_for_agent: expectSpec ? ("当前问号期望 " + Kit.voiceMatch.tokenLabel(expectSpec) + "；发 stage.act voice_answer {key/transcript} 即可填入") : "本轮已完成"
+      hint_for_agent: expectSpec ? ("当前问号期望 " + Kit.voiceMatch.tokenLabel(expectSpec) + "；孩子朗读规律或思考时严禁代填；仅明确要求波波代填时再发 stage.act voice_answer {key/transcript}") : "本轮已完成"
     });
   }
 
@@ -349,7 +349,11 @@
     document.getElementById("badge-text").textContent = cfg.title;
     rounds = cfg.rounds; ri = 0;
     run = new Kit.Run("pattern_strip", { idleSec: cfg.idleSec });
-    Kit.VoiceCall.on("transcript", function (ev) { if (ev && ev.transcript) submitVoicePattern(ev); });
+    // 目标 #1144：严禁被动语音转写听到图形/颜色词就自动填图（防孩子按引导从左往右朗读规律时误填）
+    Kit.VoiceCall.on("transcript", function (ev) {
+      if (!ev || !ev.transcript) return;
+      try { console.info("[kids-island][pattern_strip] passive_transcript_ignored", { source: ev.source || "unknown", textLen: String(ev.transcript).length }); } catch (e) {}
+    });
     loadRound();
     document.body.dataset.ready = String(Date.now());
     Kit.emit("stage.ready", { template: "pattern_strip", rounds: rounds.length });

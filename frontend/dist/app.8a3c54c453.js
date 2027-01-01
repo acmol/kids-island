@@ -861,10 +861,24 @@ class SubtitleTrack {
     }
   }
 
+  _detachAudioEl(el) {
+    if (!el) return;
+    try {
+      el.onloadedmetadata = null;
+      el.onplaying = null;
+      el.onended = null;
+      el.onerror = null;
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    } catch (e) { /* ignore */ }
+  }
+
   _revokeObjectUrl() {
     if (this._activeObjectUrl) {
-      try { URL.revokeObjectURL(this._activeObjectUrl); } catch (e) { /* ignore */ }
+      const url = this._activeObjectUrl;
       this._activeObjectUrl = null;
+      try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ }
     }
   }
 
@@ -915,15 +929,7 @@ class SubtitleTrack {
     this._activeUtterance = null;
     this._activeArbiterToken = 0;
     if (this.audioEl) {
-      try {
-        this.audioEl.onloadedmetadata = null;
-        this.audioEl.onplaying = null;
-        this.audioEl.onended = null;
-        this.audioEl.onerror = null;
-        this.audioEl.pause();
-        this.audioEl.removeAttribute("src");
-        this.audioEl.load();
-      } catch (e) { /* ignore */ }
+      this._detachAudioEl(this.audioEl);
       this.audioEl = null;
     }
     this._revokeObjectUrl();
@@ -1297,7 +1303,7 @@ class SubtitleTrack {
       return;
     }
     try {
-      const mod = await import("/dist/platform-tts.1e61e26367.js");
+      const mod = await import("/dist/platform-tts.8856779dde.js");
       if (token !== this.token) return;
       await mod.playPlatformTtsAudio(this, text, token, opts);
     } catch (err) {
@@ -1417,12 +1423,7 @@ class SubtitleTrack {
     this._abortPendingTts();
     this._activeUtterance = null;
     if (this.audioEl) {
-      try {
-        this.audioEl.onloadedmetadata = null;
-        this.audioEl.onplaying = null;
-        this.audioEl.onended = null;
-        this.audioEl.onerror = null;
-      } catch (e) { /* ignore */ }
+      this._detachAudioEl(this.audioEl);
       this.audioEl = null;
     }
     this._revokeObjectUrl();
@@ -8518,7 +8519,7 @@ function handleStageEvent(name, data) {
   } else if (name === "voice.request_local_capture") {
     const curEpoch = state.speakQuestEpoch;
     const tpl = (state.templateState && state.templateState.template) || (state.stage && state.stage.getState().template) || "speak_quest";
-    ensureSpeakVoiceRouter().then((vr) => {
+    const applyLocalCapture = (vr) => {
       if (!vr || state.speakQuestEpoch !== curEpoch) return;
       if (!vr.active) {
         vr.enterSpeakQuest({
@@ -8534,7 +8535,9 @@ function handleStageEvent(name, data) {
       vr.requestLocalCapture("stage_mic_tap");
       syncAssistantStatus();
       if (state.stage && state.voiceCall) state.stage.act("voice.call_state", buildStageVoiceCallState());
-    });
+    };
+    if (state.voiceRouter) applyLocalCapture(state.voiceRouter);
+    else ensureSpeakVoiceRouter().then(applyLocalCapture);
   } else if (name === "voice.request_call") {
     storageSet("kids-island:call-enabled", "1");
     storageSet("kids-island:vcall-disabled", "0");

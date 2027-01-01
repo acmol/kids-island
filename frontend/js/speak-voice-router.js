@@ -257,6 +257,7 @@ export class SpeakVoiceRouter {
     if (this.roundType !== "say") return false;
     if (this.localOnly && this.isVoiceCallActive()) return false;
     if (this.demoPlaying || this.assistantSpeaking) return false;
+    if (this.nowFn() < this.echoGuardUntil) return false;
     if (this._asrPermanentError) return false;
     return this._hasAsrSupport();
   }
@@ -678,6 +679,9 @@ export class SpeakVoiceRouter {
     if (this._assistantCooldownTimer) clearTimeout(this._assistantCooldownTimer);
     this._assistantCooldownTimer = setTimeout(() => {
       this._assistantCooldownTimer = null;
+      if (!this.demoPlaying && !this.assistantSpeaking) {
+        this.echoGuardUntil = Math.min(this.echoGuardUntil, this.nowFn());
+      }
       if (this._shouldRunLocalAsr()) {
         this._startLocalAsr();
       }
@@ -831,6 +835,24 @@ export class SpeakVoiceRouter {
     this.exitSpeakQuest("destroy");
   }
 
+  _isLocalCaptureArmed() {
+    if (!this.active) return false;
+    if (this.asrActive || this.localLevelActive) return true;
+    // 读题/示范短时回声保护窗内本地收音处于自动恢复就绪态，保持 UI 稳定不闪烁为未开麦（asrActive 仍严格为 false）
+    const duckedForEcho = !!(this.demoPlaying || this.nowFn() < this.echoGuardUntil);
+    if (
+      this.roundType === "say"
+      && duckedForEcho
+      && !this.assistantSpeaking
+      && !this._asrPermanentError
+      && !(this.localOnly && this.isVoiceCallActive())
+      && this._hasAsrSupport()
+    ) {
+      return true;
+    }
+    return false;
+  }
+
   getSnapshotSummary() {
     return {
       active: this.active,
@@ -841,7 +863,7 @@ export class SpeakVoiceRouter {
       pause_method: this.uplinkPauseMethod,
       asr_active: this.asrActive,
       local_level_active: this.localLevelActive,
-      local_capture_active: !!(this.active && (this.asrActive || this.localLevelActive)),
+      local_capture_active: this._isLocalCaptureArmed(),
     };
   }
 
@@ -862,12 +884,13 @@ export class SpeakVoiceRouter {
       resumeTransitions: this.resumeTransitions,
       demoPlaying: this.demoPlaying,
       assistantSpeaking: this.assistantSpeaking,
+      echoGuardRemainingMs: Math.max(0, Math.round(this.echoGuardUntil - this.nowFn())),
       asrSupported: this.asrSupported,
       asrActive: this.asrActive,
       asrError: this.asrError,
       localLevelActive: this.localLevelActive,
       localLevelError: this.localLevelError,
-      localCaptureActive: !!(this.active && (this.asrActive || this.localLevelActive)),
+      localCaptureActive: this._isLocalCaptureArmed(),
       localMatchedCount: this.localMatchedCount,
       forwardedToAiCount: this.forwardedToAiCount,
       dedupedCount: this.dedupedCount,

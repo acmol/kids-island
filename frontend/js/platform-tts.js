@@ -190,18 +190,23 @@ function _playChunkBlob(track, chunkText, token, blob, opts, {
   if (token !== track.token) return;
   if (typeof track._prePlayYielded === "function" && track._prePlayYielded(token, arbiterToken, retryCtx)) return;
 
+  const audio = _getSharedAudio();
+  if (typeof track._detachAudioEl === "function") {
+    track._detachAudioEl(audio);
+  } else {
+    try {
+      audio.onloadedmetadata = null;
+      audio.onplaying = null;
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    } catch (e) { /* ignore */ }
+  }
   track._revokeObjectUrl();
   const objUrl = URL.createObjectURL(blob);
   track._activeObjectUrl = objUrl;
-
-  const audio = _getSharedAudio();
-  try {
-    audio.onloadedmetadata = null;
-    audio.onplaying = null;
-    audio.onended = null;
-    audio.onerror = null;
-    audio.pause();
-  } catch (e) { /* ignore */ }
   audio.preload = "auto";
   audio.volume = 0.9;
   audio.src = objUrl;

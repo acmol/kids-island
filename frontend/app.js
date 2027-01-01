@@ -2626,7 +2626,7 @@ function handleStageEvent(name, data) {
   } else if (name === "voice.request_local_capture") {
     const curEpoch = state.speakQuestEpoch;
     const tpl = (state.templateState && state.templateState.template) || (state.stage && state.stage.getState().template) || "speak_quest";
-    ensureSpeakVoiceRouter().then((vr) => {
+    const applyLocalCapture = (vr) => {
       if (!vr || state.speakQuestEpoch !== curEpoch) return;
       if (!vr.active) {
         vr.enterSpeakQuest({
@@ -2642,7 +2642,9 @@ function handleStageEvent(name, data) {
       vr.requestLocalCapture("stage_mic_tap");
       syncAssistantStatus();
       if (state.stage && state.voiceCall) state.stage.act("voice.call_state", buildStageVoiceCallState());
-    });
+    };
+    if (state.voiceRouter) applyLocalCapture(state.voiceRouter);
+    else ensureSpeakVoiceRouter().then(applyLocalCapture);
   } else if (name === "voice.request_call") {
     storageSet("kids-island:call-enabled", "1");
     storageSet("kids-island:vcall-disabled", "0");

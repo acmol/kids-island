@@ -321,10 +321,24 @@ export class SubtitleTrack {
     }
   }
 
+  _detachAudioEl(el) {
+    if (!el) return;
+    try {
+      el.onloadedmetadata = null;
+      el.onplaying = null;
+      el.onended = null;
+      el.onerror = null;
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+    } catch (e) { /* ignore */ }
+  }
+
   _revokeObjectUrl() {
     if (this._activeObjectUrl) {
-      try { URL.revokeObjectURL(this._activeObjectUrl); } catch (e) { /* ignore */ }
+      const url = this._activeObjectUrl;
       this._activeObjectUrl = null;
+      try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ }
     }
   }
 
@@ -375,15 +389,7 @@ export class SubtitleTrack {
     this._activeUtterance = null;
     this._activeArbiterToken = 0;
     if (this.audioEl) {
-      try {
-        this.audioEl.onloadedmetadata = null;
-        this.audioEl.onplaying = null;
-        this.audioEl.onended = null;
-        this.audioEl.onerror = null;
-        this.audioEl.pause();
-        this.audioEl.removeAttribute("src");
-        this.audioEl.load();
-      } catch (e) { /* ignore */ }
+      this._detachAudioEl(this.audioEl);
       this.audioEl = null;
     }
     this._revokeObjectUrl();
@@ -877,12 +883,7 @@ export class SubtitleTrack {
     this._abortPendingTts();
     this._activeUtterance = null;
     if (this.audioEl) {
-      try {
-        this.audioEl.onloadedmetadata = null;
-        this.audioEl.onplaying = null;
-        this.audioEl.onended = null;
-        this.audioEl.onerror = null;
-      } catch (e) { /* ignore */ }
+      this._detachAudioEl(this.audioEl);
       this.audioEl = null;
     }
     this._revokeObjectUrl();

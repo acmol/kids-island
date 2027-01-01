@@ -222,20 +222,24 @@ def test_goal1153_ai_call_off_keeps_all_voice_levels_capturing_dual_viewport(
 
         wait_eval(
             page,
-            "(() => { const st = window.__kidsIsland.voiceRouter?.getState(); return !!(st && st.active && st.asrActive && st.localCaptureActive); })()",
+            """(() => {
+              const st = window.__kidsIsland.voiceRouter?.getState();
+              const as = window.__kidsIsland.getState().assistantStatus;
+              if (!(st && st.active && st.asrActive && st.localCaptureActive && !st.demoPlaying && st.echoGuardRemainingMs === 0 && as && as.micState === 'listening')) return false;
+              window.__g1153HgSnap = {
+                vr: st,
+                micState: as.micState,
+                micLabel: as.micLabel,
+                btnStatus: document.getElementById('btn-call')?.dataset.callStatus,
+                lsCallEnabled: localStorage.getItem('kids-island:call-enabled'),
+                startCalls: window.__g1153.startVoiceCalls,
+                asrLang: window.__g1153.lastAsr?.lang,
+              };
+              return true;
+            })()""",
             6000,
         )
-        hg_snap = page.evaluate(
-            """() => ({
-              vr: window.__kidsIsland.voiceRouter?.getState(),
-              micState: window.__kidsIsland.getState().assistantStatus?.micState,
-              micLabel: window.__kidsIsland.getState().assistantStatus?.micLabel,
-              btnStatus: document.getElementById('btn-call')?.dataset.callStatus,
-              lsCallEnabled: localStorage.getItem('kids-island:call-enabled'),
-              startCalls: window.__g1153.startVoiceCalls,
-              asrLang: window.__g1153.lastAsr?.lang,
-            })"""
-        )
+        hg_snap = page.evaluate("() => window.__g1153HgSnap")
         assert hg_snap["vr"]["asrActive"] is True and hg_snap["vr"]["localCaptureActive"] is True, hg_snap
         assert hg_snap["micState"] == "listening" and hg_snap["micLabel"] == "关卡正在收音", hg_snap
         assert hg_snap["btnStatus"] == "disabled" and hg_snap["lsCallEnabled"] == "0", hg_snap
@@ -251,6 +255,11 @@ def test_goal1153_ai_call_off_keeps_all_voice_levels_capturing_dual_viewport(
         # 注入与目标字匹配的本地语音识别结果（绕过 demoIgnoreUntil 冷却窗口） -> 自动判对并展示「听到啦」
         target_char = fr_hg.locator('[data-testid="hg-read-char"]').inner_text().strip()
         page.wait_for_timeout(2300)  # negative-window: 等待 2200ms 示范播报回声保护窗结束后开口跟读
+        wait_eval(
+            page,
+            "(() => { const st = window.__kidsIsland.voiceRouter?.getState(); return !!(st && st.active && st.asrActive && st.echoGuardRemainingMs === 0); })()",
+            4000,
+        )
         emitted = page.evaluate("(ch) => window.__g1153.emitSpeech(ch, true)", target_char)
         assert emitted is True
         fr_hg.locator('[data-testid="hg-read-heard"]').wait_for(state="visible", timeout=4000)
@@ -268,10 +277,16 @@ def test_goal1153_ai_call_off_keeps_all_voice_levels_capturing_dual_viewport(
             "(() => { const vr = window.__kidsIsland.voiceRouter; return !!(vr && vr.active && vr.template === 'speak_quest' && vr.asrActive); })()",
             6000,
         )
+        fr_sq.locator("#mic-btn span").filter(has_text="正在听").wait_for(state="visible", timeout=4000)
         mic_label = fr_sq.locator("#mic-btn span").inner_text().strip()
         assert "点此开麦" not in mic_label and "正在听" in mic_label, f"[{vp_tag}] speak_quest 按钮文案错误: {mic_label}"
         assert fr_sq.locator("#voice-fallback").is_hidden(), f"[{vp_tag}] 本地收音正常时不应显示 #voice-fallback"
         fr_sq.locator("#mic-btn").click()
+        wait_eval(
+            page,
+            "(() => { const st = window.__kidsIsland.voiceRouter?.getState(); return !!(st && st.active && st.template === 'speak_quest' && st.asrActive && st.echoGuardRemainingMs === 0); })()",
+            4000,
+        )
         assert page.evaluate("() => window.__g1153.startVoiceCalls") == start_calls_baseline
         assert page.evaluate("() => localStorage.getItem('kids-island:call-enabled')") == "0"
         shot(page, shots_dir, f"1153-{vp_tag}-03-speak-quest-ai-off-capturing.png")
@@ -290,6 +305,7 @@ def test_goal1153_ai_call_off_keeps_all_voice_levels_capturing_dual_viewport(
             "(() => { const vr = window.__kidsIsland.voiceRouter; return !!(vr && vr.active && vr.template === 'pinyin_magic' && vr.asrActive); })()",
             6000,
         )
+        fr_py.locator('[data-testid="voice-cue"]').filter(has_text="也可开口跟读").wait_for(state="visible", timeout=4000)
         py_cue = fr_py.locator('[data-testid="voice-cue"]').inner_text().strip()
         assert "已关麦" not in py_cue and "也可开口跟读" in py_cue, py_cue
         fr_py.locator('[data-testid="voice-cue"]').click()
@@ -303,6 +319,7 @@ def test_goal1153_ai_call_off_keeps_all_voice_levels_capturing_dual_viewport(
             "(() => { const vr = window.__kidsIsland.voiceRouter; return !!(vr && vr.active && vr.template === 'english_phonics_lab' && vr.asrActive); })()",
             6000,
         )
+        fr_ep.locator('[data-testid="voice-cue"]').filter(has_text="也可开口跟读").wait_for(state="visible", timeout=4000)
         ep_cue = fr_ep.locator('[data-testid="voice-cue"]').inner_text().strip()
         assert "已关麦" not in ep_cue and "也可开口跟读" in ep_cue, ep_cue
         assert page.evaluate("() => window.__g1153.lastAsr?.lang") == "en-US"
@@ -322,6 +339,11 @@ def test_goal1153_ai_call_off_keeps_all_voice_levels_capturing_dual_viewport(
         )
         assert page.evaluate("() => window.__g1153.lastAsr?.lang") == "en-US"
         fr_er.locator('[data-testid="er-speak-mic"]').click()
+        wait_eval(
+            page,
+            "(() => { const vr = window.__kidsIsland.voiceRouter; const st = vr && vr.getState(); return !!(st && st.active && st.template === 'english_reader' && st.asrActive && st.echoGuardRemainingMs === 0); })()",
+            4000,
+        )
         assert page.evaluate("() => window.__g1153.startVoiceCalls") == start_calls_baseline
         target_en = fr_er.locator('[data-testid="er-speak-target"]').inner_text().strip()
         assert page.evaluate("(t) => window.__g1153.emitSpeech(t, true)", target_en) is True
@@ -334,6 +356,7 @@ def test_goal1153_ai_call_off_keeps_all_voice_levels_capturing_dual_viewport(
             "(() => { const vr = window.__kidsIsland.voiceRouter; return !!(vr && vr.active && vr.template === 'ai_tutor_bot' && vr.asrActive); })()",
             6000,
         )
+        fr_tb.locator('[data-testid="btn-voice-teach"]').filter(has_text="正在听小老师讲").wait_for(state="visible", timeout=4000)
         tb_lbl = fr_tb.locator('[data-testid="btn-voice-teach"]').inner_text().strip()
         assert "已关麦" not in tb_lbl and "正在听小老师讲" in tb_lbl, tb_lbl
         fr_tb.locator('[data-testid="btn-voice-teach"]').click()

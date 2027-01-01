@@ -74,7 +74,7 @@
     "audio_js_min_zh_rate": 0.92,
     "audio_js_min_en_rate": 0.86,
     "kit_js_min_zh_rate": 0.88,
-    "kit_js_min_en_rate": 0.86,
+    "kit_js_min_en_rate": 0.88,
     "stage_count_min_zh_rate": 0.88,
     "global_min_playback_or_tts_speed": 0.95,
     "forbid_dynamic_rate_override_in_templates": true

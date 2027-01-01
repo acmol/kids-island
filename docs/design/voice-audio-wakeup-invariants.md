@@ -126,6 +126,6 @@
 
 1. **全仓音频引擎白名单与反别名绕过（`VM2`）**：全仓 `frontend/`、`templates_src/` 与直出 `templates/` 仅允许 `audio.js`、`platform-tts.js`、`voice-stage-bridge.js`（仅 `.cancel()`）、`kit.js`（仅 `!isHostedFrame()` 回退）与 `stage_count.html`（仅 `!isHosted()` 回退）触碰底层语音/音频 API；其余全部文件严禁出现 `speechSynthesis`、`SpeechSynthesisUtterance`、`new Audio(` 或 `<audio>`，彻底封堵 `var s = window.speechSynthesis; s.speak(u)` 局部变量别名逃逸；同时全链强守卫 `SupaiSdkBridge` `engine.activeSources` 实时探测、`noteAssistantTranscript` / `noteAiInterrupt` 保护窗、`AudioArbiter` 重入保护与 `_prePlayYielded` 起播前硬件门禁。
 2. **全仓 30 模板语音输入能力穷举契约（`VM1` / `VM3`）**：每个模板必须在 `tools/voice_mutex_input_contract.json` 显式归类为 `none` / `passive_reject_only` / `strict_nav_helper` / `controlled_voice_interactive`（新增未登记模板直接阻断 CI）；非语音交互模板严禁在被动 `transcript` 中调用 `.next()` / `.click()` / `parseNumber` / `submit*` 改写进度；所有在 `init()` 注册的 `Kit.VoiceCall.on("transcript", ...)` 必须带命名槽 `{ key }` 防重玩叠加泄漏，快捷口令必须经 `Kit.VoiceCall.matchExactCommand` 精确整句校验。
-3. **全仓语速防调慢硬红线（`VM4`）**：全仓扫描所有 `.rate` / `opts.rate` / `playbackRate` / `speed_ratio` / `speechRate`，严格锁死 `audio.js`（`zh >= 0.92, en >= 0.86`）、`kit.js`（`zh >= 0.88, en >= 0.86`）、`stage_count.html`（`>= 0.88`），严禁任何业务模板透传动态语速参数或前后端注入 `< 0.95` 降速配置。
+3. **全仓语速防调慢硬红线（`VM4`）**：全仓扫描所有 `.rate` / `opts.rate` / `playbackRate` / `speed_ratio` / `speechRate`，严格锁死 `audio.js`（`zh >= 0.92, en >= 0.86`）、`kit.js`（`zh >= 0.88, en >= 0.88`）、`stage_count.html`（`>= 0.88`），严禁任何业务模板透传动态语速参数或前后端注入 `< 0.95` 降速配置。
 
 

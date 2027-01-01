@@ -122,10 +122,22 @@ def test_all_30_templates_exhaustively_classified() -> None:
             "VM3:passive_reject_template_auto_action:count_bond",
         ),
         (
+            "VM1_weaken_kit_en_rate_floor_to_086_killed",
+            "tools/voice_mutex_input_contract.json",
+            lambda s: s.replace('"kit_js_min_en_rate": 0.88', '"kit_js_min_en_rate": 0.86'),
+            "VM1:rate_floor_weakened:kit_js_min_en_rate",
+        ),
+        (
             "VM4_slow_down_audio_js_zh_rate_killed",
             "frontend/js/audio.js",
             lambda s: s.replace("u.rate = isEn ? 0.86 : 0.92;", "u.rate = isEn ? 0.86 : 0.78;"),
             "VM4:audio_js_speech_rate_slowed",
+        ),
+        (
+            "VM4_slow_down_kit_js_en_rate_to_086_killed",
+            "templates_src/kit.js",
+            lambda s: s.replace("if (isEn) { u.pitch = 1.08; }", "if (isEn) { u.rate = 0.86; u.pitch = 1.08; }"),
+            "VM4:kit_js_en_rate_slowed",
         ),
         (
             "VM4_reintroduce_template_dynamic_opts_rate_killed",

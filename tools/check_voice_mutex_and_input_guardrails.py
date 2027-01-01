@@ -217,7 +217,7 @@ def check_vm1_contract_and_exhaustiveness(root: Path, contract: dict[str, Any]) 
         ("audio_js_min_zh_rate", 0.92),
         ("audio_js_min_en_rate", 0.86),
         ("kit_js_min_zh_rate", 0.88),
-        ("kit_js_min_en_rate", 0.86),
+        ("kit_js_min_en_rate", 0.88),
         ("stage_count_min_zh_rate", 0.88),
         ("global_min_playback_or_tts_speed", 0.95),
     ]
@@ -500,7 +500,7 @@ def check_vm4_repo_wide_speech_rate_guard(root: Path, contract: dict[str, Any]) 
     min_audio_zh = float(rates.get("audio_js_min_zh_rate") or 0.92)
     min_audio_en = float(rates.get("audio_js_min_en_rate") or 0.86)
     min_kit_zh = float(rates.get("kit_js_min_zh_rate") or 0.88)
-    min_kit_en = float(rates.get("kit_js_min_en_rate") or 0.86)
+    min_kit_en = float(rates.get("kit_js_min_en_rate") or 0.88)
     min_sc_zh = float(rates.get("stage_count_min_zh_rate") or 0.88)
     min_global_speed = float(rates.get("global_min_playback_or_tts_speed") or 0.95)
 
@@ -524,7 +524,7 @@ def check_vm4_repo_wide_speech_rate_guard(root: Path, contract: dict[str, Any]) 
                     )
                 )
 
-    # 2) kit.js 语速基线锁死（zh >= 0.88, en >= 0.86）
+    # 2) kit.js 语速基线锁死（zh >= 0.88, en >= 0.88，严禁任何降速）
     kit_p = root / "templates_src/kit.js"
     if kit_p.is_file():
         src = _strip_js_comments(kit_p.read_text(encoding="utf-8"))
@@ -536,6 +536,12 @@ def check_vm4_repo_wide_speech_rate_guard(root: Path, contract: dict[str, Any]) 
         m_en = re.search(r"if\s*\(\s*isEn\s*\)\s*\{[^}]*u\.rate\s*=\s*([0-9.]+)", src)
         if m_en and float(m_en.group(1)) < min_kit_en:
             findings.append(Finding(rule, "VM4:kit_js_en_rate_slowed", "templates_src/kit.js", _line_no(src, m_en.start()), f"红线违背！kit.js 英语语速被调慢为 {m_en.group(1)}（下限 >={min_kit_en}）"))
+        kit_floor = max(min_kit_zh, min_kit_en)
+        for m_any in re.finditer(r"\bu\.rate\s*=\s*([0-9.]+)", src):
+            if float(m_any.group(1)) < kit_floor:
+                code = "VM4:kit_js_en_rate_slowed" if (m_en and m_any.start() >= m_en.start()) else "VM4:kit_js_rate_slowed"
+                if not any(f.code == code and f.line == _line_no(src, m_any.start()) for f in findings):
+                    findings.append(Finding(rule, code, "templates_src/kit.js", _line_no(src, m_any.start()), f"红线违背！kit.js 语速被调慢为 {m_any.group(1)}（下限 >={kit_floor}）"))
 
     # 3) stage_count.html 语速基线锁死（>= 0.88）
     sc_p = root / "templates/stage_count.html"

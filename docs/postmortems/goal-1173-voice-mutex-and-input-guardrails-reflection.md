@@ -35,7 +35,7 @@
 | `frontend/js/audio.js` | `speechSynthesis` + `new Audio` | 100% 过 `AudioArbiter` + `_prePlayYielded` 硬件门禁；语速锁死 `zh=0.92 / en=0.86` |
 | `frontend/js/platform-tts.js` | 单一复用 `_sharedAudioEl = new Audio()` | 100% 过 `_prePlayYielded` 硬件门禁；无降速参数 |
 | `frontend/js/voice-stage-bridge.js` | 仅 `speechSynthesis.cancel()` | 严禁构造 `SpeechSynthesisUtterance` 或调用 `.speak()` |
-| `templates_src/kit.js` | 独立态（`!isHostedFrame()`）`speechSynthesis` 回退 | 托管态必先委托 `stage.demo_speak` 交给父窗口 `AudioArbiter`；独立态语速锁死 `zh=0.88 / en=0.86` |
+| `templates_src/kit.js` | 独立态（`!isHostedFrame()`）`speechSynthesis` 回退 | 托管态必先委托 `stage.demo_speak` 交给父窗口 `AudioArbiter`；独立态中英文语速统一锁死 `0.88`（零降速） |
 | `templates/stage_count.html` | 独立态（`!isHosted()`）`speechSynthesis` 回退 | 托管态必先委托 `stage.demo_speak`；必须响应 `voice.tts_stop`/`voice.tts_mute`/`voice.call_state` 停播；语速锁死 `0.88` |
 
 > **本次彻底清除的违规点**：移除 `templates_src/english_phonics_lab.src.html` 内部 30+ 行裸 `window.speechSynthesis` 与 `opts.rate` 动态语速口子，统一收口至 `Kit.speak(spoken, "en-US", ...)`。全仓 28 个 `templates_src/*.src.html` 与非白名单 `frontend/` 模块现已达成 **0 处裸 `speechSynthesis` / 0 处裸 `new Audio` / 0 处 `<audio>`**。
@@ -56,7 +56,7 @@
    - `VM1`：声明式契约阈值不可退化 + 全仓 30 模板 100% 穷举登记；
    - `VM2`：全仓白名单封杀裸 `speechSynthesis` / `SpeechSynthesisUtterance` / `new Audio` / `<audio>`（免疫别名绕过）+ 单音频焦点互斥核心链校验；
    - `VM3`：全仓 30 模板语音输入防误触契约 + `Kit.VoiceCall.on` 去重/key 替换 + 精确整句指令 + 算式拒识 + 双层 `isFinal=false` 过滤；
-   - `VM4`：全仓语速防调慢硬红线（`audio.js zh>=0.92/en>=0.86`, `kit.js zh>=0.88/en>=0.86`, `stage_count>=0.88`, 全模板禁动态 `rate`, 全仓禁 `<0.95` `speed_ratio/playbackRate`）；
+   - `VM4`：全仓语速防调慢硬红线（`audio.js zh>=0.92/en>=0.86`, `kit.js zh>=0.88/en>=0.88`, `stage_count>=0.88`, 全模板禁动态 `rate`, 全仓禁 `<0.95` `speed_ratio/playbackRate`）；
    - `VM5`：关麦 409（含 `correction_hint`）、家长私密防护、三处 `system_prompt` 一致性与禁碰 `test.simishu.ai`；
    - `VM6`：CI 接线、十一期 `--strict-no-debt`、复盘/设计/验收文档齐全与新增 E2E 零未标注固定等待。
 2. **十一期 `VS1~VS7` 彻底清零锁死**：

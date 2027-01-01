@@ -5,10 +5,10 @@
 2. math_lab_g35：连续触发 3 次精确「重玩」后 transcript 监听器严格保持 1 个（根治 2 次重玩触发 4 次并发朗读的指数级泄漏），
    闲聊含词句「刚刚那个重玩真好玩」绝不误重置进度；
 3. english_phonics_lab：托管态发音 100% 经 Kit.speak 委托父窗口 AudioArbiter（0 裸 speechSynthesis 绕过），
-   AI 说话期间 0 叠音双声打架（overlapViolations === 0）；独立态语速锁定 en=0.86 / zh=0.88 未调慢；
+   AI 说话期间 0 叠音双声打架（overlapViolations === 0）；独立态语速锁定 en=0.88 / zh=0.88 未调慢；
 4. count_bond（w03-math-compare）+ hanzi_grade（hanzi-preschool_4_5-u01）：
    算式「3+几=5」与流式分片 isFinal=false 0 误放/0 误点；AI assistant 转写保护窗 + activeSources>0 期间本地读题严格退让排队，
-   且全仓语速基线未被调慢（audio.js zh=0.92 / en=0.86，kit.js zh=0.88 / en=0.86）；
+   且全仓语速基线未被调慢（audio.js zh=0.92 / en=0.86，kit.js zh=0.88 / en=0.88）；
 5. stage_count 直出模板：托管态委托父窗口 AudioArbiter，且响应 voice.tts_stop / voice.call_state(voiceCallMuted=true) 停播。
 """
 from __future__ import annotations
@@ -121,7 +121,7 @@ def test_goal1173_english_phonics_and_stage_count_audio_mutex_and_rate_lock(serv
     base_url = server["base_url"]
     _install_speech_probe(page)
     try:
-        # 1) 独立态打开 english_phonics_lab：经 Kit.speak 播报 en-US，语速锁定 0.86（绝不被调慢）
+        # 1) 独立态打开 english_phonics_lab：经 Kit.speak 播报 en-US / zh-CN，语速统一锁定 0.88（严禁调慢至 0.86）
         page.goto(f"{base_url}/templates/english_phonics_lab.html", wait_until="domcontentloaded")
         wait_eval(page, "() => typeof window.Kit === 'object' && typeof window.Kit.speak === 'function'", timeout_ms=8000)
         standalone_res = page.evaluate(
@@ -134,7 +134,7 @@ def test_goal1173_english_phonics_and_stage_count_audio_mutex_and_rate_lock(serv
                 return { enLog, zhLog };
             }"""
         )
-        assert standalone_res["enLog"] and round(standalone_res["enLog"]["rate"], 2) >= 0.86, f"Kit en-US 语速被调慢: {standalone_res}"
+        assert standalone_res["enLog"] and round(standalone_res["enLog"]["rate"], 2) >= 0.88, f"Kit en-US 语速被调慢: {standalone_res}"
         assert standalone_res["zhLog"] and round(standalone_res["zhLog"]["rate"], 2) >= 0.88, f"Kit zh-CN 语速被调慢: {standalone_res}"
 
         # 2) 托管态在主壳层进入自然拼读关：确认 iframe 内部 0 处直接调 window.speechSynthesis.speak，且 AI 说话期 AudioArbiter 互斥 0 叠音

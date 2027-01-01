@@ -124,6 +124,20 @@ function _extractStageBtns(src) {
   return Array.isArray(list) ? list.filter((a) => a && !a.disabled && a.scope !== "shell") : [];
 }
 
+function _shrinkSnapshotFields(obj, maxChars, maxBytes) {
+  if (typeof obj.q === "string" && obj.q.length > 14) {
+    obj.q = obj.q.slice(0, 14);
+    if (fitsBudget(obj, maxChars, maxBytes)) return true;
+  }
+  const b = obj.btns;
+  if (Array.isArray(b) && b.length > 2) {
+    b.splice(2);
+    for (let i = 0; i < b.length; i += 1) b[i] = String(b[i]).slice(0, 6);
+    if (fitsBudget(obj, maxChars, maxBytes)) return true;
+  }
+  return false;
+}
+
 export function buildSdkPushSnapshot(raw = {}, { maxChars = SDK_PUSH_MAX_CHARS, maxBytes = SDK_PUSH_MAX_BYTES } = {}) {
   const src = raw && typeof raw === "object" ? raw : {};
   const stage = cleanShortId(src.stage_kind || src.stage || "companion", 24) || "companion";
@@ -204,15 +218,7 @@ export function buildSdkPushSnapshot(raw = {}, { maxChars = SDK_PUSH_MAX_CHARS, 
   }
 
   if (fitsBudget(out, maxChars, maxBytes)) return out;
-
-  if (typeof out.q === "string" && out.q.length > 14) {
-    out.q = out.q.slice(0, 14);
-    if (fitsBudget(out, maxChars, maxBytes)) return out;
-  }
-  if (Array.isArray(out.btns) && out.btns.length > 2) {
-    out.btns = out.btns.slice(0, 2).map((b) => String(b).slice(0, 6));
-    if (fitsBudget(out, maxChars, maxBytes)) return out;
-  }
+  if (_shrinkSnapshotFields(out, maxChars, maxBytes)) return out;
 
   for (const key of ["shadowProtectTerms", "scene", "act", "hint", "q", "btns", "domain", "speak_round", "layer", "template"]) {
     if (key in out) {

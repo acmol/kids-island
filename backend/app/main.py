@@ -3057,20 +3057,12 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 for k in ("session_id", "lesson_id", "play_mode", "tainted_by_ai", "keep_score_armed", "status")
                 if k in out["active_game_session"]
             }
-        if _out_bytes() > 3600 and isinstance(out.get("stage_context"), dict):
-            sc_cur = out["stage_context"]
-            out["stage_context"] = {
-                k: (v[:120] if isinstance(v, str) and len(v) > 120 else v)
-                for k, v in sc_cur.items()
-                if k in ("prompt", "title", "hint", "open_layer", "round", "total", "stage", "level", "step")
-                or (not isinstance(v, (dict, list)) and len(str(v)) <= 64)
-            }
         if _out_bytes() > 3600 and isinstance(out.get("subtitle"), dict) and isinstance(out["subtitle"].get("text"), str):
             out["subtitle"] = {**out["subtitle"], "text": out["subtitle"]["text"][:120]}
         if _out_bytes() > 3600 and isinstance(out.get("frontend_snapshot"), dict):
             out["frontend_snapshot"] = {
                 k: out["frontend_snapshot"][k]
-                for k in ("stage_kind", "lesson_id", "template", "open_layer", "updated_at", "page_context")
+                for k in ("stage_kind", "lesson_id", "template", "open_layer", "updated_at", "page_context", "last_game_finish")
                 if k in out["frontend_snapshot"]
             }
         if _out_bytes() > 3600 and isinstance(out.get("viewer_trust"), dict):
@@ -3085,17 +3077,22 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 for k in ("day", "completed_count", "total_slots", "chest_opened", "pending_wrong_count")
                 if k in out["daily_quest"]
             }
-        if _out_bytes() > 3600 and len(out["interactive_actions"]) > 14:
+        if _out_bytes() > 3600 and isinstance(out.get("stage_context"), dict):
+            # 保留完整结构化业务字段（如 role_persona / supported_actions / scenario），仅裁剪超长字符串
+            out["stage_context"] = {
+                k: (v[:100] if isinstance(v, str) and len(v) > 100 else v)
+                for k, v in out["stage_context"].items()
+            }
+        if _out_bytes() > 3600 and isinstance(out.get("learning_preferences"), dict) and not out["learning_preferences"].get("has_custom"):
+            out["learning_preferences"] = {"has_custom": False}
+        if _out_bytes() > 3600 and isinstance(out.get("summary"), dict):
+            out["summary"] = {k: v for k, v in out["summary"].items() if not isinstance(v, (dict, list))}
+        if _out_bytes() > 3600 and len(out["interactive_actions"]) > 12:
             shell_keep = [a for a in out["interactive_actions"] if a.get("scope") == "shell"]
             stage_keep = [a for a in out["interactive_actions"] if a.get("scope") != "shell"]
-            room = max(8, 14 - len(shell_keep))
+            room = max(9, 12 - len(shell_keep))
             out["interactive_actions"] = stage_keep[:room] + shell_keep
-        if _out_bytes() > 3600 and len(out["interactive_actions"]) > 10:
-            shell_keep = [a for a in out["interactive_actions"] if a.get("scope") == "shell"]
-            stage_keep = [a for a in out["interactive_actions"] if a.get("scope") != "shell"]
-            room = max(7, 10 - len(shell_keep))
-            out["interactive_actions"] = stage_keep[:room] + shell_keep
-        if _out_bytes() > 3600 and len(out["recent_actions"]) > 1:
+        if _out_bytes() > 3800 and len(out["recent_actions"]) > 1:
             # 优先保留完整环形队列条数与末条 detail（兼容 #993 20 条审计轨迹），先压缩历史条冗余字段
             trimmed_recent = []
             last_idx = len(out["recent_actions"]) - 1

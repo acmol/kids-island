@@ -205,7 +205,16 @@ export function buildSdkPushSnapshot(raw = {}, { maxChars = SDK_PUSH_MAX_CHARS, 
 
   if (fitsBudget(out, maxChars, maxBytes)) return out;
 
-  for (const key of ["shadowProtectTerms", "scene", "act", "domain", "hint", "btns", "q", "speak_round", "layer", "template"]) {
+  if (typeof out.q === "string" && out.q.length > 14) {
+    out.q = out.q.slice(0, 14);
+    if (fitsBudget(out, maxChars, maxBytes)) return out;
+  }
+  if (Array.isArray(out.btns) && out.btns.length > 2) {
+    out.btns = out.btns.slice(0, 2).map((b) => String(b).slice(0, 6));
+    if (fitsBudget(out, maxChars, maxBytes)) return out;
+  }
+
+  for (const key of ["shadowProtectTerms", "scene", "act", "hint", "q", "btns", "domain", "speak_round", "layer", "template"]) {
     if (key in out) {
       delete out[key];
       if (fitsBudget(out, maxChars, maxBytes)) return out;

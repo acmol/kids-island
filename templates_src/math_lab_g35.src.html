@@ -956,11 +956,11 @@
           '<svg viewBox="0 0 560 142" aria-hidden="true">',
           '<text x="' + (xL - 14) + '" y="76" text-anchor="end" font-size="18" font-weight="900" fill="#2c5e34">' + round.a + '</text>',
           '<rect data-part="left" x="' + xL + '" y="28" width="' + wL + '" height="86" rx="10" fill="' + (leftLit ? "#7fd1f2" : "#cdebfb") + '" stroke="#2b7cb3" stroke-width="3" style="cursor:pointer"/>',
-          '<text x="' + (xL + wL / 2) + '" y="20" text-anchor="middle" font-size="16" font-weight="900" fill="#1e5c8a">' + round.b + '</text>',
-          '<text x="' + (xL + wL / 2) + '" y="76" text-anchor="middle" font-size="18" font-weight="900" fill="#144366">' + (leftLit ? (round.a + "×" + round.b + "=" + (round.a * round.b)) : (split ? "点我算左块" : (round.a + "×(" + round.b + "+" + round.c + ")"))) + '</text>',
+          '<text x="' + (xL + wL / 2) + '" y="20" text-anchor="middle" font-size="16" font-weight="900" fill="#1e5c8a" pointer-events="none">' + round.b + '</text>',
+          '<text x="' + (xL + wL / 2) + '" y="76" text-anchor="middle" font-size="18" font-weight="900" fill="#144366" pointer-events="none">' + (leftLit ? (round.a + "×" + round.b + "=" + (round.a * round.b)) : (split ? "点我算左块" : (round.a + "×(" + round.b + "+" + round.c + ")"))) + '</text>',
           '<rect data-part="right" x="' + xR + '" y="28" width="' + wR + '" height="86" rx="10" fill="' + (rightLit ? "#ffc675" : "#ffe6be") + '" stroke="#cc7b1a" stroke-width="3" style="cursor:pointer"/>',
-          '<text x="' + (xR + wR / 2) + '" y="20" text-anchor="middle" font-size="16" font-weight="900" fill="#9c5a0d">' + round.c + '</text>',
-          '<text x="' + (xR + wR / 2) + '" y="76" text-anchor="middle" font-size="17" font-weight="900" fill="#703e04">' + (rightLit ? (round.a + "×" + round.c + "=" + (round.a * round.c)) : (split ? "点我算右块" : "")) + '</text>'
+          '<text x="' + (xR + wR / 2) + '" y="20" text-anchor="middle" font-size="16" font-weight="900" fill="#9c5a0d" pointer-events="none">' + round.c + '</text>',
+          '<text x="' + (xR + wR / 2) + '" y="76" text-anchor="middle" font-size="17" font-weight="900" fill="#703e04" pointer-events="none">' + (rightLit ? (round.a + "×" + round.c + "=" + (round.a * round.c)) : (split ? "点我算右块" : "")) + '</text>'
         ];
         if (!split) {
           svg.push('<line x1="' + (xL + wL) + '" y1="24" x2="' + (xL + wL) + '" y2="118" stroke="#d45b3e" stroke-width="3" stroke-dasharray="6,4"/>');

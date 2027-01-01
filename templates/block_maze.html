@@ -422,6 +422,102 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     .app[data-level1b="1"] .ctrl .btn{min-height:38px;padding:2px 10px;font-size:13px}
   }
   @media (prefers-reduced-motion:reduce){.cell .item-ico,.cell .key-ico,.cell .portal-ico{animation:none}}
+
+  /* ---------- 目标 #1149：卡关实时操作（试玩/预览）模式样式 ---------- */
+  .ctrl .btn.live-toggle{background:linear-gradient(180deg,#127885,#0b5c66);color:#fff;box-shadow:0 5px 0 #074148;padding:6px 13px}
+  .ctrl .btn.live-toggle:active{box-shadow:0 2px 0 #074148}
+  .ctrl .btn.live-toggle.pulse-guide{box-shadow:0 0 0 4px #ffd166,0 5px 0 #074148;animation:pulse 1.1s ease-in-out infinite}
+  .app[data-play-mode="live"] .normal-only{display:none !important}
+  .app[data-play-mode="normal"] .live-only{display:none !important}
+
+  .live-coach{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:18px;background:linear-gradient(180deg,#fff6d6,#ffebb3);border:2.5px solid #f09e2c;box-shadow:0 4px 0 rgba(191,132,66,.26);color:#5c3d22;white-space:normal;height:auto;overflow:visible}
+  .live-coach[hidden]{display:none !important}
+  body[data-theme="night"] .live-coach{background:rgba(44,54,108,.94);border-color:#ffd166;color:#fff8e0}
+  .live-coach .coach-copy{flex:1 1 180px;display:flex;align-items:center;gap:6px;font-size:clamp(13px,2vh,16px);font-weight:700;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+  .live-coach .coach-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .live-coach .coach-go{min-height:44px;padding:6px 13px;border:0;border-radius:14px;background:linear-gradient(180deg,#127885,#0b5c66);color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;touch-action:manipulation;box-shadow:0 4px 0 #074148}
+  .live-coach .coach-go:active{transform:translateY(2px);box-shadow:0 1px 0 #074148}
+  .live-coach .coach-dismiss{min-height:44px;padding:6px 11px;border:0;border-radius:14px;background:rgba(255,255,255,.85);color:#5c3d22;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation;box-shadow:0 3px 0 rgba(143,93,44,.22)}
+  body[data-theme="night"] .live-coach .coach-dismiss{background:rgba(255,255,255,.22);color:#fff8e0}
+
+  .live-ref{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 10px;border-radius:16px;background:rgba(217,247,207,.92);border:2px solid #48a85e;color:#1e5c2e;font-size:13px;font-weight:700;white-space:normal;height:auto;overflow:visible}
+  .live-ref[hidden]{display:none !important}
+  body[data-theme="night"] .live-ref{background:rgba(46,120,76,.46);border-color:#7be090;color:#ebffef}
+  .live-ref .ref-lbl{white-space:normal}
+  .live-ref .ref-chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center;flex:1 1 120px}
+  .live-ref .ref-close{min-width:30px;min-height:30px;border:0;border-radius:999px;background:rgba(255,255,255,.8);color:#2b6339;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+
+  .live-panel{display:flex;flex-direction:column;gap:8px;width:100%;padding:10px 12px;border-radius:24px;background:rgba(235,250,252,.92);border:2.5px solid #2aa1ae;box-shadow:inset 0 -5px 0 rgba(18,120,133,.16),0 6px 0 var(--shadow);white-space:normal;height:auto;overflow:visible}
+  body[data-theme="night"] .live-panel{background:rgba(28,58,86,.86);border-color:#5dd3e0}
+  .live-hdr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;white-space:normal;height:auto;overflow:visible}
+  .live-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:#127885;color:#fff;font-size:clamp(13px,2vh,15px);font-weight:700;white-space:normal}
+  .live-step-pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.9);color:#0f5c66;font-size:13px;font-weight:700}
+  body[data-theme="night"] .live-step-pill{background:rgba(255,255,255,.22);color:#e6fcff}
+
+  .live-trail{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-height:42px;padding:7px 10px;border-radius:16px;background:rgba(255,255,255,.86);box-shadow:inset 0 -3px 0 rgba(18,120,133,.12);white-space:normal;height:auto;overflow:visible}
+  body[data-theme="night"] .live-trail{background:rgba(255,255,255,.14)}
+  .live-trail .live-empty{color:#356b73;font-size:14px;font-weight:700;white-space:normal}
+  body[data-theme="night"] .live-trail .live-empty{color:#d6f5f9}
+  .live-chip{display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:10px;color:#fff;font-size:13px;font-weight:700;line-height:1.25;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+  .live-chip.t-f{background:#b54e04}
+  .live-chip.t-l{background:#1669a6}
+  .live-chip.t-r{background:#1f7736}
+  .live-chip.t-pen_down{background:#147049}
+  .live-chip.t-pen_up{background:#196b63}
+  .live-chip.t-set_var,.live-chip.t-inc_var,.live-chip.t-dec_var{background:#ad4b0a}
+  .live-chip.t-list_push,.live-chip.t-list_step{background:#8e2a6e}
+
+  .live-pad{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:4px 2px}
+  .live-pad-item{position:relative;display:inline-flex;align-items:center}
+  .live-pad-item .ki-spk-pal{position:absolute;top:-7px;right:-7px;z-index:4;width:22px;height:22px;min-width:22px;min-height:22px}
+  .live-pad-item .ki-spk-pal svg{width:12px;height:12px}
+  .live-btn{position:relative;min-width:86px;min-height:54px;padding:6px 14px;border:0;border-radius:16px;font-family:inherit;font-size:17px;font-weight:700;color:#fff;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;box-shadow:0 5px 0 rgba(0,0,0,.24);transition:transform .08s,box-shadow .08s,opacity .12s}
+  .live-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
+  .live-btn:disabled{opacity:.42;cursor:default;transform:none}
+  .live-btn .ar{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;flex:0 0 auto;pointer-events:none}
+  .live-btn .ar svg{width:100%;height:100%;display:block}
+  .live-btn .ico-1b{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;flex:0 0 auto;pointer-events:none}
+  .live-btn .ico-1b svg{width:100%;height:100%;display:block}
+  .live-btn .blk-lbl{font-size:17px;font-weight:700;line-height:1;pointer-events:none}
+  .live-btn.act-f{background:linear-gradient(180deg,#c05304,#9e4000)}
+  .live-btn.act-l{background:linear-gradient(180deg,#1976b8,#105a94)}
+  .live-btn.act-r{background:linear-gradient(180deg,#23823d,#17682e)}
+  .live-btn.act-pen_down{background:linear-gradient(180deg,#187d52,#0f613e)}
+  .live-btn.act-pen_up{background:linear-gradient(180deg,#1e786f,#135c55)}
+  .live-btn.act-set_var{background:linear-gradient(180deg,#bd590b,#994404)}
+  .live-btn.act-inc_var{background:linear-gradient(180deg,#c44921,#a13514)}
+  .live-btn.act-dec_var{background:linear-gradient(180deg,#bd324d,#992139)}
+  .live-btn.act-list_push{background:linear-gradient(180deg,#b33071,#8f2057)}
+  .live-btn.act-list_step{background:linear-gradient(180deg,#8934ad,#6c238c)}
+
+  .live-success{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 14px;border-radius:18px;background:linear-gradient(180deg,#e4fbe0,#cef5c7);border:2.5px solid #359c52;color:#1b592c;text-align:center;white-space:normal;height:auto;overflow:visible}
+  .live-success[hidden]{display:none !important}
+  body[data-theme="night"] .live-success{background:rgba(36,108,68,.92);border-color:#7be090;color:#eefff2}
+  .live-success .live-suc-title{font-size:clamp(18px,3vh,24px);font-weight:700;line-height:1.25}
+  .live-success .live-suc-desc{font-size:clamp(13px,2vh,16px);line-height:1.35;white-space:normal}
+  .live-success .live-suc-steps{font-size:13px;font-weight:700;padding:4px 10px;border-radius:12px;background:rgba(255,255,255,.78);color:#1f5a30;white-space:normal;overflow-wrap:anywhere}
+  body[data-theme="night"] .live-success .live-suc-steps{background:rgba(0,0,0,.24);color:#e7ffed}
+  .live-success .live-go-normal{min-height:48px;padding:8px 18px;border:0;border-radius:16px;background:linear-gradient(180deg,#23823d,#17682e);color:#fff;font-family:inherit;font-size:17px;font-weight:700;cursor:pointer;touch-action:manipulation;box-shadow:0 5px 0 #0e4a1f}
+  .live-success .live-go-normal:active{transform:translateY(2px);box-shadow:0 2px 0 #0e4a1f}
+
+  .live-ctrl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .live-ctrl .btn{min-height:46px;padding:5px 13px;font-size:clamp(14px,2.2vh,18px);display:inline-flex;align-items:center;justify-content:center;gap:4px}
+
+  @media (max-width:520px) and (orientation:portrait){
+    .ctrl{gap:6px}
+    .ctrl .btn{padding:4px 10px;font-size:14px;min-height:44px}
+    .ctrl .btn.live-toggle{padding:4px 10px}
+    .app[data-level1b="1"] .ctrl{gap:4px}
+    .app[data-level1b="1"] .ctrl .btn,
+    .app[data-level1b="1"] .ctrl .btn.live-toggle{min-width:48px;min-height:38px;padding:2px 7px;font-size:12.5px}
+    .live-panel{padding:7px 9px;gap:6px;border-radius:18px}
+    .live-btn{min-width:74px;min-height:46px;padding:4px 10px;font-size:15px}
+    .live-btn .ar{width:18px;height:18px}
+    .live-btn .blk-lbl{font-size:15px}
+    .live-ctrl .btn{min-height:44px;padding:4px 10px;font-size:14px}
+    .live-coach{padding:7px 9px;gap:6px}
+    .live-coach .coach-go,.live-coach .coach-dismiss{min-height:44px;font-size:13px;padding:4px 10px}
+  }
 </style>
 </head>
 <body>
@@ -2181,6 +2277,16 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   var cfg, levels, li, run, argsRaw, main, lv, prog, fnProg, active, activeSlot, editArea, selectedBlk, running, runTok, wrongsInLevel, robotEl, cs, cellEls, penSvgEl, solvedLevel, solvedSet, parClearedSet, hudEl, gridEl, paletteEl;
   var dragState = null, suppressClickUntil = 0, caretEl = null, editorEl = null;
   var stepSession = null, lastSim1B = null, live1BState = null;
+  var STUCK_LIVE_THRESHOLD = 2;
+  var LIVE_ACTION_ORDER = ["forward", "left", "right", "pen_down", "pen_up", "inc_var", "dec_var", "set_var", "list_push", "list_step"];
+  var LIVE_ALLOW_TO_CODE = {
+    forward: "f", left: "l", right: "r",
+    pen_down: "pen_down", pen_up: "pen_up",
+    inc_var: "inc_var", dec_var: "dec_var", set_var: "set_var",
+    list_push: "list_push", list_step: "list_step"
+  };
+  var playMode = "normal", liveState = null, lastLivePreviewSteps = null, stuckOfferOpen = false, liveClearedCount = 0, liveAutoReturnTok = 0;
+  var normalReadAloudFn = null;
 
   var DEFAULT_LEVELS = [
     { map: ["S.#", "#.#", "#.G"], dir: "E", allow: ["forward", "left", "right"], max_blocks: 8 },
@@ -3451,7 +3557,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   }
 
   function beginPointerDrag(ev, opts) {
-    if (running || solvedLevel) return;
+    if (running || solvedLevel || playMode === "live") return;
     if (ev.pointerType === "mouse" && ev.button !== 0) return;
     suppressClickUntil = 0;
     if (ev.target && ev.target.closest && ev.target.closest(".cnt,.cond-btn,.val-btn,.slot-tail")) return;
@@ -3895,7 +4001,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     return (lv && lv.hasFn && editArea === "fn") ? fnProg : prog;
   }
   function add(t) {
-    if (running || solvedLevel) return;
+    if (running || solvedLevel || playMode === "live") return;
     run.touch();
     if (totalUsedBlocks() >= lv.maxBlocks) {
       Kit.sfx.soft();
@@ -4001,9 +4107,11 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     else if (sim.reason === "missing_items") tip = "还有宝贝没收齐哦，顺路把它们都收进背包吧";
     Kit.flash(tip.slice(0, 24), true);
     Kit.say(tip, { text: tip, speak: true });
+    onNormalFailureStuckCheck();
   }
 
   function runProgram1B() {
+    if (playMode === "live") return;
     cleanupDrag();
     selectedBlk = null; hideEditor();
     run.touch(); running = true; clearMarks(); resetRobot();
@@ -4033,7 +4141,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   }
 
   function stepProgram1B() {
-    if (running || solvedLevel || !prog.length) return;
+    if (running || solvedLevel || !prog.length || playMode === "live") return;
     cleanupDrag();
     selectedBlk = null; hideEditor();
     run.touch();
@@ -4063,7 +4171,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
 
   /* ---------- 运行与调试 ---------- */
   function runProgram() {
-    if (running || solvedLevel || !prog.length) return;
+    if (running || solvedLevel || !prog.length || playMode === "live") return;
     if (lv && lv.isLevel1B) return runProgram1B();
     cleanupDrag();
     selectedBlk = null; hideEditor();
@@ -4084,6 +4192,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         : "指令展开超过 " + lv.maxSteps + " 步上限啦！为防止小机器人绕晕已自动停下，调小重复次数试试吧";
       Kit.flash("步数超过上限，已自动停下保护～", true);
       Kit.say(limitMsg, { text: limitMsg, speak: true });
+      onNormalFailureStuckCheck();
       return;
     }
     var tok = ++runTok;
@@ -4218,22 +4327,535 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         var nxt = path[0];
         var cell = cellEls[nxt.x + "," + nxt.y];
         Kit.later(function () {
-          if (cell && !running) cell.classList.add("nextcell");
-          var fCnt = path.filter(function (p) { return p.t === "f"; }).length;
-          var s = "波波偷偷告诉你：最短只要 " + fCnt + " 步前进，从起点先朝亮着的格子走";
-          Kit.say(s, { text: s, speak: true });
+          if (cell && !running && playMode === "normal") cell.classList.add("nextcell");
+          if (!running && playMode === "normal") {
+            var fCnt = path.filter(function (p) { return p.t === "f"; }).length;
+            var s = "波波偷偷告诉你：最短只要 " + fCnt + " 步前进，从起点先朝亮着的格子走";
+            Kit.say(s, { text: s, speak: true });
+          }
         }, 1500);
       }
     }
-    Kit.later(function () { if (!running) resetRobot(); }, 1350);
+    onNormalFailureStuckCheck();
+    Kit.later(function () { if (!running && playMode === "normal") resetRobot(); }, 1350);
   }
   function runBtnOn() {
     var b = Kit.$("btn-run"); if (b) b.disabled = !prog.length;
     var sb = Kit.$("btn-step"); if (sb) sb.disabled = !prog.length;
   }
 
+  /* ---------- 目标 #1149：卡关实时操作（试玩/预览）模式核心逻辑 ---------- */
+  function syncPlayModeDataset() {
+    var appEl = document.getElementById("app");
+    if (!appEl) return;
+    appEl.dataset.playMode = playMode;
+    appEl.dataset.wrongs = String(wrongsInLevel || 0);
+    appEl.dataset.stuckOffer = stuckOfferOpen ? "1" : "0";
+    appEl.dataset.liveSteps = String(liveState ? liveState.steps.length : 0);
+    appEl.dataset.livePreviewCleared = (liveState && liveState.previewCleared) ? "1" : "0";
+    appEl.dataset.liveClearedCount = String(liveClearedCount || 0);
+  }
+
+  function stepShortLabel(code) {
+    if (code === "f") return "前";
+    if (code === "l") return "左";
+    if (code === "r") return "右";
+    if (code === "pen_down") return "落笔";
+    if (code === "pen_up") return "抬笔";
+    if (code === "inc_var") return (lv ? lv.varName : "n") + "+1";
+    if (code === "dec_var") return (lv ? lv.varName : "n") + "-1";
+    if (code === "set_var") return "调" + (lv ? lv.varName : "n");
+    if (code === "list_push") return "存包";
+    if (code === "list_step") return "列表";
+    return SHORT_NAME[code] || NAME[code] || code;
+  }
+
+  function formatStepsSummary(steps) {
+    if (!steps || !steps.length) return "";
+    return steps.map(function (s) { return s.short || stepShortLabel(s.t); }).join(" → ");
+  }
+
+  function cloneLiveSnapshot(st) {
+    var dm = {};
+    Object.keys(st.drawnMap || {}).forEach(function (k) { dm[k] = true; });
+    return {
+      x: st.x, y: st.y, d: st.d,
+      mask: st.mask, hasKey: st.hasKey, switchOn: st.switchOn,
+      varVal: st.varVal, penDown: st.penDown,
+      drawnMap: dm,
+      bag: (st.bag || []).slice(),
+      listIdx: st.listIdx || 0,
+      trailKeys: (st.trailKeys || []).slice(),
+      steps: (st.steps || []).slice(),
+      bonks: st.bonks || 0
+    };
+  }
+
+  function createInitialLiveState() {
+    return {
+      x: lv.start.x, y: lv.start.y, d: lv.dir,
+      mask: 0, hasKey: false, switchOn: false,
+      varVal: lv.varInit, penDown: lv.penInitDown,
+      drawnMap: {}, bag: [], listIdx: 0,
+      trailKeys: [lv.start.x + "," + lv.start.y],
+      steps: [], history: [],
+      previewCleared: false, bonks: 0
+    };
+  }
+
+  function syncLiveMapVisuals(instant) {
+    if (!liveState || !lv) return;
+    Object.keys(cellEls || {}).forEach(function (k) {
+      cellEls[k].classList.remove("trail", "bumpcell", "bonkcell", "nextcell");
+    });
+    (liveState.trailKeys || []).forEach(function (k) {
+      if (cellEls[k]) cellEls[k].classList.add("trail");
+    });
+    robotEl.classList.remove("bump", "bonk", "win", "warp");
+    robotEl.classList.toggle("pen-on", !!liveState.penDown);
+    robotEl.dataset.penDown = liveState.penDown ? "1" : "0";
+    if (instant) {
+      rotAcc = rotFor(liveState.d);
+      placeRobot({ x: liveState.x, y: liveState.y, rot: rotAcc }, true);
+    } else {
+      placeRobot({ x: liveState.x, y: liveState.y, rot: rotTo(liveState.d) }, false);
+    }
+    robotEl.dataset.pos = liveState.x + "," + liveState.y;
+    robotEl.dataset.dir = String(liveState.d);
+    robotEl.dataset.bonks = String(liveState.bonks || 0);
+    live1BState = {
+      varVal: liveState.varVal,
+      penDown: liveState.penDown,
+      drawnEdges: Object.keys(liveState.drawnMap || {}),
+      bag: (liveState.bag || []).slice(),
+      listIdx: liveState.listIdx || 0,
+      lastCond: null
+    };
+    if (lv.hasPen) renderPenOverlay(live1BState.drawnEdges);
+    setWorldState(liveState.mask, liveState.hasKey, liveState.switchOn);
+    if (lv.isLevel1B) updateHud(liveState.mask, liveState.hasKey, liveState.switchOn, live1BState);
+  }
+
+  function renderLiveUi() {
+    var trailEl = Kit.$("live-trail");
+    var stepPill = Kit.$("live-step-count");
+    var undoBtn = Kit.$("live-undo");
+    var resetBtn = Kit.$("live-reset");
+    var sucCard = Kit.$("live-success-card");
+    var sucSteps = Kit.$("live-success-steps");
+    var padEl = Kit.$("live-pad");
+    var st = liveState;
+    var stepCount = st ? st.steps.length : 0;
+    if (stepPill) stepPill.textContent = "已走 " + stepCount + " 步";
+    if (trailEl) {
+      trailEl.innerHTML = "";
+      if (!st || !st.steps.length) {
+        trailEl.appendChild(Kit.h("span", { class: "live-empty", text: "点下面按钮，小机器人立刻动起来！" }));
+      } else {
+        st.steps.forEach(function (item, idx) {
+          trailEl.appendChild(Kit.h("span", {
+            class: "live-chip t-" + item.t,
+            "data-step-idx": String(idx),
+            text: item.short || stepShortLabel(item.t)
+          }));
+        });
+      }
+    }
+    var cleared = !!(st && st.previewCleared);
+    if (undoBtn) undoBtn.disabled = !st || !st.history.length || cleared;
+    if (resetBtn) resetBtn.disabled = !st || (!st.steps.length && !cleared);
+    if (padEl) {
+      padEl.querySelectorAll(".live-btn").forEach(function (btn) { btn.disabled = cleared; });
+    }
+    if (sucCard) {
+      sucCard.hidden = !cleared;
+      if (cleared && sucSteps) {
+        sucSteps.textContent = "刚才试通走法（共 " + stepCount + " 步）：" + formatStepsSummary(st.steps);
+      }
+    }
+    syncPlayModeDataset();
+  }
+
+  function renderStuckAndRefUi() {
+    var coach = Kit.$("stuck-live-card");
+    if (coach) coach.hidden = !(stuckOfferOpen && playMode === "normal" && !solvedLevel);
+    var toggleBtn = Kit.$("btn-live-toggle");
+    if (toggleBtn) toggleBtn.classList.toggle("pulse-guide", wrongsInLevel >= STUCK_LIVE_THRESHOLD && playMode === "normal" && !solvedLevel);
+    var refEl = Kit.$("live-ref-strip");
+    if (refEl) {
+      var showRef = playMode === "normal" && !solvedLevel && Array.isArray(lastLivePreviewSteps) && lastLivePreviewSteps.length > 0;
+      refEl.hidden = !showRef;
+      if (showRef) {
+        var chipsBox = refEl.querySelector(".ref-chips");
+        var lblEl = refEl.querySelector(".ref-lbl");
+        if (lblEl) lblEl.textContent = "上次试通路线（" + lastLivePreviewSteps.length + "步）：";
+        if (chipsBox) {
+          chipsBox.innerHTML = "";
+          var maxShow = 16;
+          lastLivePreviewSteps.slice(0, maxShow).forEach(function (item) {
+            chipsBox.appendChild(Kit.h("span", { class: "live-chip t-" + item.t, text: item.short || stepShortLabel(item.t) }));
+          });
+          if (lastLivePreviewSteps.length > maxShow) {
+            chipsBox.appendChild(Kit.h("span", { class: "ref-lbl", text: "…共" + lastLivePreviewSteps.length + "步" }));
+          }
+        }
+      }
+    }
+    syncPlayModeDataset();
+  }
+
+  function onNormalFailureStuckCheck() {
+    if (solvedLevel || playMode !== "normal") return;
+    if (wrongsInLevel >= STUCK_LIVE_THRESHOLD) {
+      stuckOfferOpen = true;
+      renderStuckAndRefUi();
+      var speakTok = runTok;
+      Kit.later(function () {
+        if (speakTok !== runTok || running || solvedLevel || playMode !== "normal" || !stuckOfferOpen) return;
+        Kit.speak("玩不过去没关系，可以点切换实时试玩，点按钮让小机器人立刻动起来，试通后再回普通模式正式通关哦！", "zh-CN");
+      }, 950);
+    } else {
+      syncPlayModeDataset();
+    }
+  }
+
+  function checkLiveGoalMet() {
+    if (!liveState || !lv) return { ok: false, reason: "init" };
+    if (lv.isLevel1B) {
+      return checkGoals1B(liveState);
+    }
+    var atGoal = !!(lv.goal && liveState.x === lv.goal.x && liveState.y === lv.goal.y);
+    if (atGoal && liveState.mask === lv.allItemsMask) return { ok: true, reason: null };
+    if (atGoal && liveState.mask !== lv.allItemsMask) return { ok: false, reason: "missing_items" };
+    return { ok: false, reason: "short" };
+  }
+
+  function onLivePreviewSuccess() {
+    if (!liveState || liveState.previewCleared || solvedLevel) return;
+    liveState.previewCleared = true;
+    liveClearedCount += 1;
+    lastLivePreviewSteps = liveState.steps.slice();
+    // 严格遵守核心闭环：实时试玩成功绝不调用 win()、不标 solvedLevel/solvedSet、不发星、不跳关！
+    robotEl.classList.add("win");
+    Kit.sfx.ok();
+    Kit.confetti(22);
+    Kit.bobo("happy", 650);
+    Kit.flash("试玩路线走通啦！准备回普通模式正式通关～");
+    var sucMsg = "太棒啦！实时试玩成功，路线走通咯！现在切回普通模式，把积木排好点出发，就能正式通关拿星星！";
+    Kit.say(sucMsg, { text: sucMsg, speak: true });
+    renderLiveUi();
+    var myTok = ++liveAutoReturnTok;
+    Kit.later(function () {
+      if (myTok !== liveAutoReturnTok || playMode !== "live" || solvedLevel) return;
+      exitLiveMode({ fromPreviewSuccess: true });
+    }, 4000);
+  }
+
+  function enterLiveMode(source) {
+    if (running || solvedLevel || !lv) return;
+    cleanupDrag();
+    hideEditor();
+    selectedBlk = null;
+    stepSession = null;
+    stuckOfferOpen = false;
+    liveAutoReturnTok += 1;
+    runTok += 1;
+    run.touch();
+    playMode = "live";
+    liveState = createInitialLiveState();
+    clearMarks();
+    syncLiveMapVisuals(true);
+    renderLiveUi();
+    renderStuckAndRefUi();
+    Kit.sfx.ok();
+    var liveTip = "实时试玩模式已开启！点下面的方向和动作按钮，小机器人立刻动起来。试通后会自动切回普通模式正式通关哦！";
+    Kit.say(liveTip, { text: liveTip, speak: true });
+    Kit.setReadAloud(function (o) { Kit.speak(liveTip, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
+  }
+
+  function exitLiveMode(opts) {
+    opts = opts || {};
+    if (playMode !== "live") return;
+    liveAutoReturnTok += 1;
+    runTok += 1;
+    run.touch();
+    playMode = "normal";
+    liveState = null;
+    stuckOfferOpen = false;
+    clearMarks();
+    resetRobot();
+    render();
+    renderStuckAndRefUi();
+    if (normalReadAloudFn) Kit.setReadAloud(normalReadAloudFn);
+    if (opts.fromPreviewSuccess) {
+      Kit.sfx.pop();
+      Kit.flash("已回到普通模式，排好积木正式通关吧！");
+      var backMsg = "已经切回普通模式啦！照着刚才试通的走法把积木排好，点绿色「出发！」就能正式通关拿星星！";
+      Kit.say(backMsg, { text: backMsg, speak: true });
+    } else {
+      Kit.sfx.tap();
+      var backPlain = "已回到普通编程模式，继续排积木点「出发！」吧！";
+      Kit.say(backPlain, { text: backPlain, speak: true });
+    }
+  }
+
+  function execLiveForwardStep(recordCode) {
+    var nx = liveState.x + DIRS[liveState.d][0];
+    var ny = liveState.y + DIRS[liveState.d][1];
+    var reason = blockReason(nx, ny, liveState.hasKey, liveState.switchOn);
+    if (reason) {
+      liveState.bonks = (liveState.bonks || 0) + 1;
+      robotEl.dataset.bonks = String(liveState.bonks);
+      var targetCell = cellEls[nx + "," + ny];
+      if (reason.fatal) {
+        Kit.sfx.soft();
+        Kit.restart(robotEl, "bump");
+        if (targetCell) {
+          targetCell.classList.add("bumpcell");
+          Kit.later((function (el) { return function () { el.classList.remove("bumpcell"); }; })(targetCell), 650);
+        }
+        var fTip = reason.kind === "water"
+          ? "前面是小水洼，不能踩进去哦，转个弯绕开它吧！"
+          : (reason.kind === "door"
+            ? "门还锁着呢，先去捡金钥匙再回来开门吧！"
+            : "小桥还没放下，先去踩红色开关搭起桥吧！");
+        Kit.flash(fTip.slice(0, 18), true);
+        Kit.say(fTip, { text: fTip, speak: true });
+      } else {
+        Kit.sfx.tap();
+        Kit.restart(robotEl, "bonk");
+        if (targetCell) {
+          targetCell.classList.add("bonkcell");
+          Kit.later((function (el) { return function () { el.classList.remove("bonkcell"); }; })(targetCell), 420);
+        }
+        var bTip = "前面是" + reason.name + "，走不过去啦，试着转个弯吧！";
+        Kit.flash("前面挡住啦，转个弯试试～", true);
+        Kit.say(bTip, { text: bTip, speak: true });
+      }
+      return false;
+    }
+    var ox = liveState.x, oy = liveState.y;
+    liveState.x = nx; liveState.y = ny;
+    if (liveState.penDown) {
+      liveState.drawnMap[canonEdge(ox, oy, nx, ny)] = true;
+    }
+    var ev = applyTile(liveState);
+    if (ev.portal) {
+      liveState.trailKeys.push(ev.portal.from.x + "," + ev.portal.from.y);
+      liveState.trailKeys.push(liveState.x + "," + liveState.y);
+      Kit.sfx.whoosh();
+      Kit.restart(robotEl, "warp");
+    } else {
+      liveState.trailKeys.push(liveState.x + "," + liveState.y);
+    }
+    liveState.steps.push({ t: recordCode || "f", short: stepShortLabel(recordCode || "f") });
+    syncLiveMapVisuals(false);
+    if (ev.key || ev.key2) { Kit.sfx.ok(); Kit.flash("拿到金钥匙啦！门打开咯"); }
+    else if (ev.sw || ev.sw2) { Kit.sfx.ok(); Kit.flash("咔哒！小桥搭好啦"); }
+    else if (ev.item || ev.item2) { Kit.sfx.pop(); }
+    else if (!ev.portal) { Kit.sfx.step(Math.min(8, liveState.steps.length)); }
+    return true;
+  }
+
+  function execLiveAction(code) {
+    if (playMode !== "live" || running || solvedLevel || !liveState || liveState.previewCleared) return;
+    run.touch();
+    var snap = cloneLiveSnapshot(liveState);
+    var movedOrChanged = false;
+    if (code === "f") {
+      movedOrChanged = execLiveForwardStep("f");
+    } else if (code === "l") {
+      liveState.d = (liveState.d + 3) % 4;
+      liveState.steps.push({ t: "l", short: "左" });
+      syncLiveMapVisuals(false);
+      Kit.sfx.step(Math.min(8, liveState.steps.length));
+      movedOrChanged = true;
+    } else if (code === "r") {
+      liveState.d = (liveState.d + 1) % 4;
+      liveState.steps.push({ t: "r", short: "右" });
+      syncLiveMapVisuals(false);
+      Kit.sfx.step(Math.min(8, liveState.steps.length));
+      movedOrChanged = true;
+    } else if (code === "pen_down") {
+      liveState.penDown = true;
+      liveState.steps.push({ t: "pen_down", short: "落笔" });
+      syncLiveMapVisuals(false);
+      Kit.sfx.pop();
+      movedOrChanged = true;
+    } else if (code === "pen_up") {
+      liveState.penDown = false;
+      liveState.steps.push({ t: "pen_up", short: "抬笔" });
+      syncLiveMapVisuals(false);
+      Kit.sfx.pop();
+      movedOrChanged = true;
+    } else if (code === "inc_var") {
+      liveState.varVal = Math.max(-99, Math.min(99, liveState.varVal + 1));
+      liveState.steps.push({ t: "inc_var", short: stepShortLabel("inc_var") });
+      syncLiveMapVisuals(false);
+      Kit.sfx.pop();
+      movedOrChanged = true;
+    } else if (code === "dec_var") {
+      liveState.varVal = Math.max(-99, Math.min(99, liveState.varVal - 1));
+      liveState.steps.push({ t: "dec_var", short: stepShortLabel("dec_var") });
+      syncLiveMapVisuals(false);
+      Kit.sfx.pop();
+      movedOrChanged = true;
+    } else if (code === "set_var") {
+      liveState.varVal = liveState.varVal >= 12 ? 0 : liveState.varVal + 1;
+      liveState.steps.push({ t: "set_var", short: lv.varName + "=" + liveState.varVal });
+      syncLiveMapVisuals(false);
+      Kit.sfx.pop();
+      movedOrChanged = true;
+    } else if (code === "list_push") {
+      var tk = lv.cellTokens[liveState.x + "," + liveState.y];
+      var val = tk ? tk.label : (liveState.x + "," + liveState.y);
+      liveState.bag.push(val);
+      liveState.steps.push({ t: "list_push", short: "存包" });
+      syncLiveMapVisuals(false);
+      Kit.sfx.pop();
+      movedOrChanged = true;
+    } else if (code === "list_step") {
+      if (liveState.listIdx < lv.inputList.length) {
+        var item = lv.inputList[liveState.listIdx];
+        liveState.listIdx += 1;
+        if (typeof item === "number") {
+          liveState.varVal = Math.max(-99, Math.min(99, item));
+          liveState.steps.push({ t: "list_step", short: "列表" });
+          syncLiveMapVisuals(false);
+          Kit.sfx.pop();
+          movedOrChanged = true;
+        } else {
+          var cmd = String(item).toUpperCase();
+          if (cmd === "F") {
+            movedOrChanged = execLiveForwardStep("list_step");
+            if (!movedOrChanged) liveState.listIdx -= 1;
+          } else if (cmd === "L") {
+            liveState.d = (liveState.d + 3) % 4;
+            liveState.steps.push({ t: "list_step", short: "列表" });
+            syncLiveMapVisuals(false);
+            Kit.sfx.step(Math.min(8, liveState.steps.length));
+            movedOrChanged = true;
+          } else if (cmd === "R") {
+            liveState.d = (liveState.d + 1) % 4;
+            liveState.steps.push({ t: "list_step", short: "列表" });
+            syncLiveMapVisuals(false);
+            Kit.sfx.step(Math.min(8, liveState.steps.length));
+            movedOrChanged = true;
+          }
+        }
+      } else {
+        Kit.sfx.soft();
+        Kit.flash("列表已经读完啦～", true);
+        return;
+      }
+    }
+    if (!movedOrChanged) return;
+    liveState.history.push(snap);
+    if (liveState.history.length > 200) liveState.history.shift();
+    var chk = checkLiveGoalMet();
+    if (chk.ok) {
+      onLivePreviewSuccess();
+      return;
+    }
+    if (chk.reason === "missing_items" && lv.goal && liveState.x === lv.goal.x && liveState.y === lv.goal.y) {
+      var cname = COLLECT_NAME[lv.collectible] || "小星星";
+      lv.items.forEach(function (it, idx) {
+        if (!(liveState.mask & (1 << idx)) && cellEls[it.k]) cellEls[it.k].classList.add("nextcell");
+      });
+      var mMsg = "到旗子啦！不过还有" + cname + "没捡完，先去收齐再回来哦！";
+      Kit.flash("还有" + cname + "没捡完～", true);
+      Kit.say(mMsg, { text: mMsg, speak: true });
+    }
+    renderLiveUi();
+  }
+
+  function undoLiveStep() {
+    if (playMode !== "live" || !liveState || !liveState.history.length || liveState.previewCleared) return;
+    run.touch();
+    var prev = liveState.history.pop();
+    liveState.x = prev.x; liveState.y = prev.y; liveState.d = prev.d;
+    liveState.mask = prev.mask; liveState.hasKey = prev.hasKey; liveState.switchOn = prev.switchOn;
+    liveState.varVal = prev.varVal; liveState.penDown = prev.penDown;
+    liveState.drawnMap = prev.drawnMap; liveState.bag = prev.bag; liveState.listIdx = prev.listIdx;
+    liveState.trailKeys = prev.trailKeys; liveState.steps = prev.steps; liveState.bonks = prev.bonks;
+    syncLiveMapVisuals(false);
+    Kit.sfx.pop();
+    renderLiveUi();
+  }
+
+  function resetLiveState() {
+    if (playMode !== "live" || !liveState) return;
+    liveAutoReturnTok += 1;
+    run.touch();
+    liveState = createInitialLiveState();
+    syncLiveMapVisuals(true);
+    Kit.sfx.whoosh();
+    renderLiveUi();
+    Kit.flash("已回到起点，重新试试吧～");
+  }
+
+  function buildLivePanel(kinds) {
+    var hdr = Kit.h("div", { class: "live-hdr", testid: "live-banner" }, [
+      Kit.h("span", { class: "live-badge", text: "实时试玩模式 · 预览路线" }),
+      Kit.h("span", { class: "live-step-pill", id: "live-step-count", testid: "live-step-count", text: "已走 0 步" })
+    ]);
+    var trail = Kit.h("div", { class: "live-trail", id: "live-trail", testid: "live-trail" }, [
+      Kit.h("span", { class: "live-empty", text: "点下面按钮，小机器人立刻动起来！" })
+    ]);
+    var pad = Kit.h("div", { class: "live-pad", id: "live-pad", testid: "live-pad" });
+    var liveAllowed = LIVE_ACTION_ORDER.filter(function (a) { return lv.allow.indexOf(a) >= 0; });
+    if (!liveAllowed.length) liveAllowed = ["forward"];
+    liveAllowed.forEach(function (a) {
+      var code = LIVE_ALLOW_TO_CODE[a];
+      var k = kinds[a];
+      if (!code || !k) return;
+      var btn = Kit.h("button", {
+        type: "button",
+        class: "live-btn act-" + code,
+        testid: "live-btn-" + a,
+        "aria-label": "立即执行" + k[1]
+      });
+      if (code === "f" || code === "l" || code === "r") {
+        btn.innerHTML = renderBasicBlockHtml(code, true);
+      } else {
+        appendBlockContent1B(btn, code, code === "set_var" ? ("调" + lv.varName + "+1") : (k[2] || k[1]));
+      }
+      btn.addEventListener("click", function () { execLiveAction(code); });
+      var wrap = Kit.h("div", { class: "live-pad-item" }, [btn]);
+      var spk = Kit.makeSpeakBtn(k[1], { testid: "live-speak-" + a, ariaLabel: "听按钮：" + k[1], insideButton: true, corner: false });
+      spk.classList.add("ki-spk-pal");
+      wrap.appendChild(spk);
+      pad.appendChild(wrap);
+    });
+    var goNormalBtn = Kit.h("button", {
+      type: "button", class: "live-go-normal", id: "live-to-normal-btn", testid: "live-to-normal-btn",
+      text: "回普通模式正式通关！"
+    });
+    goNormalBtn.addEventListener("click", function () { exitLiveMode({ fromPreviewSuccess: true }); });
+    var sucCard = Kit.h("div", { class: "live-success", id: "live-success-card", testid: "live-success-card", hidden: "" }, [
+      Kit.h("div", { class: "live-suc-title", text: "试玩路线走通啦！" }),
+      Kit.h("div", { class: "live-suc-desc", text: "预览成功！回普通模式排好积木点「出发！」就能正式拿星星通关！" }),
+      Kit.h("div", { class: "live-suc-steps", id: "live-success-steps", testid: "live-success-steps", text: "" }),
+      goNormalBtn
+    ]);
+    var undoBtn = Kit.h("button", { type: "button", class: "btn ghost", id: "live-undo", testid: "live-undo", text: "退一步", disabled: "" });
+    var resetBtn = Kit.h("button", { type: "button", class: "btn ghost", id: "live-reset", testid: "live-reset", text: "回起点", disabled: "" });
+    var exitBtn = Kit.h("button", { type: "button", class: "btn ghost", id: "exit-live-mode", testid: "exit-live-mode", text: "回普通模式" });
+    undoBtn.addEventListener("click", undoLiveStep);
+    resetBtn.addEventListener("click", resetLiveState);
+    exitBtn.addEventListener("click", function () { exitLiveMode({ fromPreviewSuccess: false }); });
+    var liveCtrl = Kit.h("div", { class: "live-ctrl", testid: "live-ctrl" }, [undoBtn, resetBtn, exitBtn]);
+    return Kit.h("div", { class: "live-panel live-only", id: "live-panel", testid: "live-panel" }, [hdr, trail, sucCard, pad, liveCtrl]);
+  }
+
   function win() {
+    liveAutoReturnTok += 1;
+    playMode = "normal";
+    liveState = null;
+    stuckOfferOpen = false;
+    lastLivePreviewSteps = null;
     solvedLevel = true;
+    renderStuckAndRefUi();
     solvedSet.add(li);
     var used = totalUsedBlocks();
     var parHit = !!(lv.parBlocks && used <= lv.parBlocks);
@@ -4279,13 +4901,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   function loadLevel() {
     cleanupDrag();
     hideEditor();
-    Kit.clearTimers(); runTok += 1;
+    Kit.clearTimers(); runTok += 1; liveAutoReturnTok += 1;
     lv = levels[li];
     prog = lv.starterProgram ? cloneAst(lv.starterProgram) : [];
     fnProg = lv.starterFn ? cloneAst(lv.starterFn) : [];
     active = null; activeSlot = "body"; editArea = "main";
     selectedBlk = null; running = false; wrongsInLevel = 0; solvedLevel = false;
     stepSession = null; lastSim1B = null;
+    playMode = "normal"; liveState = null; lastLivePreviewSteps = null; stuckOfferOpen = false; liveClearedCount = 0;
     var badgeText = cfg.title;
     if (lv.stageLabel) badgeText = lv.stageLabel + (lv.title ? " · " + lv.title : "");
     else if (lv.title) badgeText = cfg.title + " · " + lv.title;
@@ -4293,7 +4916,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     renderProgress();
     main.innerHTML = "";
     var map = buildMap();
-    var program = Kit.h("div", { class: "program", id: "program", testid: "program" });
+    var program = Kit.h("div", { class: "program normal-only", id: "program", testid: "program" });
     program.addEventListener("click", function (ev) {
       if (running || Date.now() < suppressClickUntil || ev.target !== program) return;
       if (!active && !selectedBlk && editArea === "main") return;
@@ -4310,7 +4933,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         if (running || Date.now() < suppressClickUntil || ev.target !== fnBodyEl) return;
         run.touch(); editArea = "fn"; active = null; selectedBlk = null; Kit.sfx.tap(); render();
       });
-      fnDrawer = Kit.h("div", { class: "fn-drawer", id: "fn-drawer", testid: "fn-def-box" }, [
+      fnDrawer = Kit.h("div", { class: "fn-drawer normal-only", id: "fn-drawer", testid: "fn-def-box" }, [
         Kit.h("div", { class: "fn-hdr" }, [
           Kit.h("span", { text: "我的积木 " + lv.fnName + " 定义" }),
           Kit.h("div", { class: "fn-tabs" }, [tabMain, tabFn])
@@ -4318,7 +4941,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         fnBodyEl
       ]);
     }
-    var pal = Kit.h("div", { class: "palette", testid: "palette" });
+    var pal = Kit.h("div", { class: "palette normal-only", testid: "palette" });
     pal.appendChild(Kit.h("div", { class: "palette-rm-tip", testid: "palette-rm-tip", text: "松手撤销删除" }));
     paletteEl = pal;
     var kinds = {
@@ -4353,6 +4976,11 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var go = Kit.h("button", { type: "button", class: "btn green", id: "btn-run", testid: "run", text: "出发！", disabled: "" });
     var undo = Kit.h("button", { type: "button", class: "btn ghost", testid: "undo", text: "撤回" });
     var clear = Kit.h("button", { type: "button", class: "btn ghost", testid: "clear", text: lv.starterProgram ? "复原" : "清空" });
+    var liveToggle = Kit.h("button", {
+      type: "button", class: "btn live-toggle", id: "btn-live-toggle", testid: "toggle-live-mode",
+      text: "试玩", "aria-label": "进入实时操作试玩模式"
+    });
+    liveToggle.addEventListener("click", function () { enterLiveMode("manual"); });
     var ctrlBtns = [undo, clear];
     if (lv.isLevel1B) {
       var stepBtn = Kit.h("button", { type: "button", class: "btn ghost", id: "btn-step", testid: "step", "aria-label": "单步执行", disabled: "" }, [
@@ -4362,10 +4990,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       stepBtn.addEventListener("click", stepProgram1B);
       ctrlBtns.push(stepBtn);
     }
-    ctrlBtns.push(go);
+    ctrlBtns.push(liveToggle, go);
     go.addEventListener("click", runProgram);
     undo.addEventListener("click", function () {
-      if (running) return; run.touch();
+      if (running || playMode === "live") return; run.touch();
       selectedBlk = null;
       var list = getActiveTargetList();
       if (!list.length && active) {
@@ -4379,16 +5007,42 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       Kit.sfx.pop(); clearMarks(); render();
     });
     clear.addEventListener("click", function () {
-      if (running) return; run.touch();
+      if (running || playMode === "live") return; run.touch();
       prog = lv.starterProgram ? cloneAst(lv.starterProgram) : [];
       fnProg = lv.starterFn ? cloneAst(lv.starterFn) : [];
       active = null; selectedBlk = null; editArea = "main";
       clearMarks(); resetRobot(); render();
     });
+    var coachGoBtn = Kit.h("button", { type: "button", class: "coach-go", testid: "stuck-enter-live", text: "切换实时试玩" });
+    var coachDismissBtn = Kit.h("button", { type: "button", class: "coach-dismiss", testid: "stuck-dismiss", text: "再想想" });
+    coachGoBtn.addEventListener("click", function () { enterLiveMode("stuck"); });
+    coachDismissBtn.addEventListener("click", function () {
+      run.touch(); Kit.sfx.tap(); stuckOfferOpen = false; renderStuckAndRefUi();
+    });
+    var coachSpk = Kit.makeSpeakBtn("玩不过去没关系，点切换实时试玩，点按钮让小机器人立刻动起来，试通后再回普通模式正式通关！", {
+      testid: "stuck-speak", ariaLabel: "听卡关提示", corner: false
+    });
+    var stuckCard = Kit.h("div", { class: "live-coach normal-only", id: "stuck-live-card", testid: "stuck-live-card", hidden: "" }, [
+      Kit.h("div", { class: "coach-copy" }, [
+        coachSpk,
+        Kit.h("span", { text: "卡住啦？试试「实时试玩」，点一下机器人立刻动！" })
+      ]),
+      Kit.h("div", { class: "coach-actions" }, [coachGoBtn, coachDismissBtn])
+    ]);
+    var refDismissBtn = Kit.h("button", { type: "button", class: "ref-close", testid: "live-ref-dismiss", text: "×", "aria-label": "收起试通路线参考" });
+    refDismissBtn.addEventListener("click", function () {
+      run.touch(); Kit.sfx.tap(); lastLivePreviewSteps = null; renderStuckAndRefUi();
+    });
+    var liveRefStrip = Kit.h("div", { class: "live-ref normal-only", id: "live-ref-strip", testid: "live-ref-strip", hidden: "" }, [
+      Kit.h("span", { class: "ref-lbl", text: "" }),
+      Kit.h("div", { class: "ref-chips" }),
+      refDismissBtn
+    ]);
+    var livePanel = buildLivePanel(kinds);
     var defaultPrompt = lv.items.length ? "顺路收齐宝贝，再走到旗子那里" : "排好指令，帮小机器人走到旗子那里";
-    var sideChildren = [Kit.h("div", { class: "prompt", testid: "prompt", text: lv.prompt || defaultPrompt })];
+    var sideChildren = [Kit.h("div", { class: "prompt", testid: "prompt", text: lv.prompt || defaultPrompt }), liveRefStrip];
     if (fnDrawer) sideChildren.push(fnDrawer);
-    sideChildren.push(program, pal, Kit.h("div", { class: "ctrl" }, ctrlBtns));
+    sideChildren.push(program, pal, stuckCard, Kit.h("div", { class: "ctrl normal-only" }, ctrlBtns), livePanel);
     var side = Kit.h("div", { class: "side" }, sideChildren);
     main.appendChild(Kit.h("div", { class: "play" }, [map, side]));
     var appEl = document.getElementById("app");
@@ -4398,7 +5052,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     appEl.dataset.nestedRepeat = lv.allowNestedRepeat ? "1" : "0";
     appEl.dataset.maxRepeatDepth = String(lv.maxRepeatDepth);
     appEl.dataset.maxSteps = String(lv.maxSteps);
-    resetRobot(); render();
+    syncPlayModeDataset();
+    resetRobot(); render(); renderStuckAndRefUi();
     var hasRepeat = lv.allow.indexOf("repeat") >= 0 || lv.allow.indexOf("rep_var") >= 0;
     var tipTxt;
     if (lv.isLevel1B && lv.hintText) tipTxt = lv.hintText;
@@ -4414,7 +5069,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     Kit.say(tipTxt, { text: tipTxt });
     var lvPrompt = Kit.$("main").querySelector(".prompt").textContent;
     var lvFullSpeak = lvPrompt + (li === 0 ? "。" + tipTxt + " 排好积木后点绿色出发按钮！" : "");
-    Kit.setReadAloud(function (o) { Kit.speak(lvPrompt + "。" + tipTxt, "zh-CN", Object.assign({ userInitiated: true }, o || {})); });
+    normalReadAloudFn = function (o) { Kit.speak(lvPrompt + "。" + tipTxt, "zh-CN", Object.assign({ userInitiated: true }, o || {})); };
+    Kit.setReadAloud(normalReadAloudFn);
     Kit.speak(lvFullSpeak, "zh-CN", { essentialPrompt: true });
   }
 
@@ -4437,6 +5093,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     if (!cfg || run.finished || !lv) return;
     if (action === "demo" || action === "show_solution") {
       if (running) return;
+      if (playMode === "live") exitLiveMode({ fromPreviewSuccess: false });
       if (lv.isLevel1B && lv.referenceSolution) {
         run.hint();
         prog = cloneAst(lv.referenceSolution);
@@ -4466,6 +5123,10 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       var mp = Kit.$("main").querySelector(".prompt");
       var mtxt = (mp && mp.textContent && mp.textContent.trim()) || (lv && lv.prompt) || cfg.title;
       if (mtxt) Kit.speak(mtxt, "zh-CN", { essentialPrompt: true });
+    } else if (action === "enter_live_mode") {
+      enterLiveMode("act");
+    } else if (action === "exit_live_mode") {
+      exitLiveMode({ fromPreviewSuccess: false });
     } else if (action === "celebrate") { Kit.confetti(30); Kit.flash("真棒！"); Kit.sfx.ok(); }
     else if (action === "reset") init(argsRaw || {});
   }
@@ -4483,6 +5144,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         solved: !!solvedLevel,
         running: !!running,
         stepIndex: stepSession ? stepSession.idx : 0,
+        playMode: playMode,
+        wrongsInLevel: wrongsInLevel || 0,
+        stuckOfferOpen: !!stuckOfferOpen,
+        liveClearedCount: liveClearedCount || 0,
+        livePreviewCleared: !!(liveState && liveState.previewCleared),
+        liveSteps: liveState ? liveState.steps.map(function (s) { return s.t; }) : [],
+        livePos: liveState ? { x: liveState.x, y: liveState.y, d: liveState.d } : null,
+        lastLivePreviewSteps: lastLivePreviewSteps ? lastLivePreviewSteps.map(function (s) { return s.t; }) : null,
         live: live1BState,
         lastSim: lastSim1B ? {
           reached: lastSim1B.reached,

@@ -459,7 +459,7 @@ export function createLessonDrawerController({
       type: "search",
       class: "lesson-search-input",
       "data-testid": "lesson-search",
-      placeholder: "搜关卡名或知识点（如：恐龙蛋、拼音、乘法）",
+      placeholder: "搜关卡名或知识点（如：走迷宫、拼音、乘法）",
       "aria-label": "搜索关卡或知识点",
       value: state.lessonSearch || "",
     });

@@ -414,7 +414,7 @@ class DirectorEngine:
         if prefer_pack:
             packs = sorted(packs, key=lambda lp: (0 if lp.pack.pack_id == prefer_pack else 1, lp.pack.pack_id))
         else:
-            packs = sorted(packs, key=lambda lp: (0 if lp.pack.pack_id == "island" else (1 if lp.pack.pack_id == "age-4-5" else 2), lp.pack.pack_id))
+            packs = sorted(packs, key=lambda lp: (0 if lp.pack.pack_id == "age-4-5" else (1 if lp.pack.pack_id == "island" else 2), lp.pack.pack_id))
         for lp in packs:
             for w in sorted(lp.pack.weeks, key=lambda x: x.week):
                 for les in w.lessons:

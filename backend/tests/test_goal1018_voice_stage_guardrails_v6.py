@@ -266,7 +266,7 @@ def test_isolated_patrol_session_zero_interference_to_live_user_both_voice_state
 
     # 同时存在两个真实用户真机端：U1（关语音玩算术）、U2（开语音玩迷宫）
     for u_cid, u_sec, v_on, lid in (
-        ("tab-real-u1-off", "sec-u1-off", False, "island-count"),
+        ("tab-real-u1-off", "sec-u1-off", False, "w01-math-count"),
         ("tab-real-u2-on", "sec-u2-on", True, "w01-coding-maze"),
     ):
         assert c.post(
@@ -323,7 +323,7 @@ def test_isolated_patrol_session_zero_interference_to_live_user_both_voice_state
         assert resp.status_code == 200, f"隔离巡检请求失败 {path}: {resp.status_code} {resp.text}"
 
     # 核验 U1（关语音）与 U2（开语音）事件流 0 串台且 stage/state 保持原关卡
-    for u_cid, expected_lid in (("tab-real-u1-off", "island-count"), ("tab-real-u2-on", "w01-coding-maze")):
+    for u_cid, expected_lid in (("tab-real-u1-off", "w01-math-count"), ("tab-real-u2-on", "w01-coding-maze")):
         evs = c.get(f"/api/profiles/{pid}/stage/events", params={"after": cursor_before, "client_id": u_cid}, headers=alice).json()["events"]
         leaked = [e for e in evs if e.get("command", {}).get("op") in ("stage.show", "stage.interact")]
         assert leaked == [], f"隔离巡检向真实用户 {u_cid} 串台泄漏: {leaked}"

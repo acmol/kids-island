@@ -60,8 +60,8 @@ def test_goal1117_semantics_guardrails_pass_strictly_on_repo():
     res = bms_guard.run_all_checks(REPO_ROOT)
     assert res["ok"] is True, f"BMS1~BMS6 存在阻断项:\n{json.dumps(res['findings'], ensure_ascii=False, indent=2)}"
     assert res["blocking"] == 0
-    assert res["levels_checked"] >= 80
-    assert res["classic_levels"] >= 56
+    assert res["levels_checked"] >= 78
+    assert res["classic_levels"] >= 54
     assert res["level1b_levels"] >= 24
     for rule in bms_guard.ALL_RULES:
         assert res["by_rule"][rule] == 0
@@ -74,7 +74,7 @@ def test_goal1117_semantics_guardrails_pass_strictly_on_repo():
     )
     assert proc.returncode == 0, f"CLI 返回非 0:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
     cli_json = json.loads(proc.stdout)
-    assert cli_json["ok"] is True and cli_json["blocking"] == 0 and cli_json["levels_checked"] >= 80
+    assert cli_json["ok"] is True and cli_json["blocking"] == 0 and cli_json["levels_checked"] >= 78
 
 
 def test_goal1117_mutation_bms1_catches_goal1113_instant_win_regression(tmp_path: Path):

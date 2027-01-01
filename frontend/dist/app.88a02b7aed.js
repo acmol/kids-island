@@ -7600,7 +7600,7 @@ function setupStageAndSubtitles() {
     getQuickPlayItems: () => {
       const packIds = new Set((state.packs || []).map((p) => p.pack_id));
       const curated = [
-        { pack_id: "island", lesson_id: "island-count", title: "数一数恐龙蛋", tag: "数感启蒙", domain: "math", kind: "template" },
+        { pack_id: "age-4-5", lesson_id: "w01-math-count", title: "1～5 手口一致点数", tag: "数感启蒙", domain: "math", kind: "template" },
         { pack_id: "age-4-5", lesson_id: "w01-coding-maze", title: "积木走迷宫", tag: "编程思维", domain: "coding", kind: "template" },
         { pack_id: "age-4-5", lesson_id: "w01-literacy-magic", title: "活画魔法识字", tag: "趣味识字", domain: "literacy", kind: "template" },
       ];
@@ -9632,6 +9632,7 @@ async function boot() {
     }
     const reqPack = new URLSearchParams(window.location.search).get("pack");
     state.pack = (reqPack && state.packs.find((p) => p.pack_id === reqPack))
+      || state.packs.find((p) => p.pack_id === "age-4-5")
       || state.packs.find((p) => p.pack_id === "island")
       || state.packs[0];
     if (!state.pack) throw new Error("还没有可玩的课程包");

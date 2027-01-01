@@ -221,6 +221,27 @@ def lesson_summary(lp: LoadedPack, les: Lesson, week: int, order: int) -> dict[s
 
 
 RETIRED_LESSON_PREFIXES = ("island-hanzi", "speak-energy")
+# 目标 #1151：全面移除启蒙岛早期体验关 / 试玩关（原 island 第 1 周「欢迎来到启蒙岛」5 节 + 第 2 周「通用模板试玩周」9 节，共 14 节）。
+# 任何历史学习记录、旧链接、刷新状态恢复或外部 API 调用若仍引用这 14 个体验关 ID，
+# 均自动平滑重定向至对应模块的友好正式第 1 关（绝不 404/白屏/报错，也不删改既有 KIDS_DB 历史记录）。
+RETIRED_TRIAL_LESSON_REDIRECTS: dict[str, tuple[str, str]] = {
+    # 原 Week 1「欢迎来到启蒙岛」（5 节演示体验关）
+    "island-count": ("age-4-5", "w01-math-count"),
+    "island-count-2": ("age-4-5", "w01-math-count"),
+    "island-rainbow": ("age-4-5", "w05-science-lab"),
+    "island-flower": ("age-4-5", "w01-science-rain"),
+    "island-bobo": ("island", "speak-word-01"),
+    # 原 Week 2「通用模板试玩周」（9 节模板试玩/体验关）
+    "island-tpl-count-bond": ("age-4-5", "w01-math-count"),
+    "island-tpl-pattern": ("age-4-5", "w04-math-pattern"),
+    "island-tpl-flash": ("age-4-5", "w01-literacy-magic"),
+    "island-ai-theater": ("age-4-5", "w03-story-ai"),
+    "island-lab-rain": ("age-4-5", "w01-science-rain"),
+    "island-lab-float": ("age-4-5", "w02-science-float"),
+    "island-lab-color": ("age-4-5", "w05-science-color"),
+    "island-tpl-maze": ("age-4-5", "w01-coding-maze"),
+    "island-tpl-classify": ("age-4-5", "w04-coding-classify"),
+}
 RETIRED_ENERGY_KEYWORDS = (
     "对着麦克风吹气",
     "吹大彩虹泡泡",
@@ -235,6 +256,14 @@ RETIRED_ENERGY_KEYWORDS = (
 )
 
 
+def resolve_retired_trial_redirect(lesson_id: str | None) -> tuple[str, str] | None:
+    """若 lesson_id 为已移除的旧体验关 ID，返回平滑重定向目标 (pack_id, lesson_id)；否则返回 None。"""
+    key = str(lesson_id or "").strip()
+    if not key:
+        return None
+    return RETIRED_TRIAL_LESSON_REDIRECTS.get(key) or RETIRED_TRIAL_LESSON_REDIRECTS.get(key.lower())
+
+
 def is_retired_lesson_spec(
     *,
     lesson_id: str = "",
@@ -243,8 +272,10 @@ def is_retired_lesson_spec(
     args: dict[str, Any] | None = None,
     html: str | None = None,
 ) -> tuple[bool, str]:
-    """判定已下线课程（旧版汉字找朋友、全部声控能量/吹气/大声喊能量条关卡与回合）。"""
+    """判定已下线课程（旧版汉字找朋友、全部声控能量/吹气/大声喊能量条关卡与回合、目标 #1151 已移除的 14 节早期体验关）。"""
     lid = str(lesson_id or "").strip().lower()
+    if lid in RETIRED_TRIAL_LESSON_REDIRECTS:
+        return True, f"早期体验关 {lid} 已下线，请直接进入对应正式第 1 关"
     for prefix in RETIRED_LESSON_PREFIXES:
         if lid == prefix or lid.startswith(prefix + "-") or lid.startswith(prefix + "_"):
             return True, f"已下线旧关卡前缀 {prefix}"

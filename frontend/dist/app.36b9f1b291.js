@@ -564,7 +564,7 @@ function safeAudioUrl(url) {
   try {
     const parsed = new URL(u, window.location.origin);
     if (parsed.origin === window.location.origin) return parsed.pathname + parsed.search;
-  } catch (e) { /* ignore */ }
+  } catch {}
   return null;
 }
 
@@ -654,7 +654,7 @@ class Sfx {
       gain.connect(this.ctx.destination);
       osc.start(t0);
       osc.stop(t0 + dur + 0.03);
-    } catch (e) { /* ignore */ }
+    } catch {}
   }
 
   play(name) {
@@ -779,7 +779,7 @@ class SubtitleTrack {
       onLocalSpeechChange: (phase, localSpeech, meta) => {
         try {
           this.onLocalSpeechLifecycle(phase, localSpeech, meta);
-        } catch (e) { /* ignore */ }
+        } catch {}
       },
       onMixDuckChange: (duckPatch) => {
         try { this.onMixDuckChange(duckPatch); } catch (e) { /* ignore */ }
@@ -861,11 +861,16 @@ class SubtitleTrack {
     }
   }
 
-  _revokeObjectUrl() {
-    if (this._activeObjectUrl) {
-      try { URL.revokeObjectURL(this._activeObjectUrl); } catch (e) { /* ignore */ }
-      this._activeObjectUrl = null;
-    }
+  _detachAudioEl(el, reset = true) {
+    if (!el) return;
+    try { el.onloadedmetadata = el.onplaying = el.onended = el.onerror = null; if (reset) { el.pause(); el.removeAttribute("src"); el.load(); } } catch {}
+  }
+  _revokeObjectUrl(el, defer) {
+    const u = this._activeObjectUrl;
+    if (!u) return;
+    this._activeObjectUrl = null;
+    const drop = () => { if (el && el.src === u) this._detachAudioEl(el); try { URL.revokeObjectURL(u); } catch {} };
+    if (defer) setTimeout(drop, 0); else drop();
   }
 
   _abortPendingTts() {
@@ -914,22 +919,11 @@ class SubtitleTrack {
     this._abortPendingTts();
     this._activeUtterance = null;
     this._activeArbiterToken = 0;
-    if (this.audioEl) {
-      try {
-        this.audioEl.onloadedmetadata = null;
-        this.audioEl.onplaying = null;
-        this.audioEl.onended = null;
-        this.audioEl.onerror = null;
-        this.audioEl.pause();
-        this.audioEl.removeAttribute("src");
-        this.audioEl.load();
-      } catch (e) { /* ignore */ }
-      this.audioEl = null;
-    }
+    this._detachAudioEl(this.audioEl); this.audioEl = null;
     this._revokeObjectUrl();
     try {
       if (hasWebSpeechSynthesis()) window.speechSynthesis.cancel();
-    } catch (e) { /* ignore */ }
+    } catch {}
     this._flushFinishCallback();
   }
 
@@ -1297,7 +1291,7 @@ class SubtitleTrack {
       return;
     }
     try {
-      const mod = await import("/dist/platform-tts.1e61e26367.js");
+      const mod = await import("/dist/platform-tts.e58648c214.js");
       if (token !== this.token) return;
       await mod.playPlatformTtsAudio(this, text, token, opts);
     } catch (err) {
@@ -1416,16 +1410,10 @@ class SubtitleTrack {
     if (this._speechStartTimer) { clearTimeout(this._speechStartTimer); this._speechStartTimer = null; }
     this._abortPendingTts();
     this._activeUtterance = null;
-    if (this.audioEl) {
-      try {
-        this.audioEl.onloadedmetadata = null;
-        this.audioEl.onplaying = null;
-        this.audioEl.onended = null;
-        this.audioEl.onerror = null;
-      } catch (e) { /* ignore */ }
-      this.audioEl = null;
-    }
-    this._revokeObjectUrl();
+    const el = this.audioEl, ended = reason === "platform_tts_ended" || reason === "audio_ended";
+    this.audioEl = null;
+    this._detachAudioEl(el, !ended);
+    this._revokeObjectUrl(ended ? el : null, ended);
     this._activeArbiterToken = 0;
     this.setSpeaking(false);
     if (arbiterToken) {
@@ -6749,7 +6737,7 @@ function installAuthFetchGuard() {
         headers: { "Content-Type": "application/json" },
       });
     }
-    // 防重入单飞护栏（目标 #1060 P1-F2；#1086 评估确认主平台 PR #1594 尚未部署，保留零延迟单飞兜底，兼容新版 SDK 内置单飞锁）
+    // 防重入单飞护栏（#1060/#1086）
     const isAgentCmdPoll = isSameOrigin && method === "GET" && AGENT_COMMANDS_RE.test(pathname);
     if (isAgentCmdPoll) {
       const now = Date.now();
@@ -8516,25 +8504,16 @@ function handleStageEvent(name, data) {
       state.stage.act("voice.tts_mute", { muted, cancel: muted });
     }
   } else if (name === "voice.request_local_capture") {
-    const curEpoch = state.speakQuestEpoch;
-    const tpl = (state.templateState && state.templateState.template) || (state.stage && state.stage.getState().template) || "speak_quest";
-    ensureSpeakVoiceRouter().then((vr) => {
+    const curEpoch = state.speakQuestEpoch, ts = state.templateState;
+    const tpl = (ts && ts.template) || (state.stage && state.stage.getState().template) || "speak_quest";
+    const go = (vr) => {
       if (!vr || state.speakQuestEpoch !== curEpoch) return;
-      if (!vr.active) {
-        vr.enterSpeakQuest({
-          lessonId: (state.currentLesson && state.currentLesson.id) || null,
-          title: (state.templateState && state.templateState.title) || (state.currentLesson && state.currentLesson.title) || tpl,
-          template: tpl,
-          roundType: (state.templateState && state.templateState.round_type === "energy") ? "energy" : "say",
-          target: (state.templateState && state.templateState.target) || "",
-          lang: (tpl === "english_phonics_lab" || tpl === "english_reader") ? "en-US" : "zh-CN",
-          localOnly: tpl === "ai_tutor_bot" || tpl === "ai_brain_teaser",
-        });
-      }
+      if (!vr.active) vr.enterSpeakQuest({ lessonId: (state.currentLesson && state.currentLesson.id) || null, title: (ts && ts.title) || (state.currentLesson && state.currentLesson.title) || tpl, template: tpl, roundType: ts && ts.round_type === "energy" ? "energy" : "say", target: (ts && ts.target) || "", lang: tpl === "english_phonics_lab" || tpl === "english_reader" ? "en-US" : "zh-CN", localOnly: tpl === "ai_tutor_bot" || tpl === "ai_brain_teaser" });
       vr.requestLocalCapture("stage_mic_tap");
       syncAssistantStatus();
       if (state.stage && state.voiceCall) state.stage.act("voice.call_state", buildStageVoiceCallState());
-    });
+    };
+    if (state.voiceRouter) go(state.voiceRouter); else ensureSpeakVoiceRouter().then(go);
   } else if (name === "voice.request_call") {
     storageSet("kids-island:call-enabled", "1");
     storageSet("kids-island:vcall-disabled", "0");

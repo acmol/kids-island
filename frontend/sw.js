@@ -9,7 +9,7 @@ const SHELL = [
   "/index.html",
   // @hashed-shell-start
   "/dist/styles.38c50d2bbb.css",
-  "/dist/app.e332dd3ca7.js",
+  "/dist/app.36b9f1b291.js",
   // @hashed-shell-end
   "/manifest.webmanifest",
   "/assets/companion-valley.svg",

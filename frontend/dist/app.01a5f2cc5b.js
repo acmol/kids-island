@@ -7511,7 +7511,15 @@ function setupStageAndSubtitles() {
           if (state.assistantStatus) state.assistantStatus.recordError("voice_transcript_post", e);
         });
       }
-      if (state.stage) state.stage.act("voice.transcript", { transcript: text, isFinal: meta ? meta.is_final !== false : true, source: "voice_call" });
+      const isFinal = meta ? (meta.is_final !== false && meta.final !== false) : true;
+      if (!isFinal) {
+        console.info("[kids-island][voice-guard] skipped_interim_stage_transcript", {
+          source: "voice_call",
+          textLen: text ? String(text).length : 0,
+        });
+        return;
+      }
+      if (state.stage) state.stage.act("voice.transcript", { transcript: text, isFinal: true, source: "voice_call" });
     },
     onAgentSay: (text, meta) => {
       if (!isVoiceCallSuppressing()) return;

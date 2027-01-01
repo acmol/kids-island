@@ -2945,7 +2945,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 for k in ("action", "ts", "lesson_id", "target", "detail", "repeat")
                 if k in a and a[k] not in (None, "")
             }
-            for a in (bridge_st.get("recent_actions") or [])[-8:]
+            for a in (bridge_st.get("recent_actions") or [])
             if isinstance(a, dict)
         ]
 
@@ -3070,7 +3070,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         if _out_bytes() > 3600 and isinstance(out.get("frontend_snapshot"), dict):
             out["frontend_snapshot"] = {
                 k: out["frontend_snapshot"][k]
-                for k in ("stage_kind", "lesson_id", "template", "open_layer", "updated_at")
+                for k in ("stage_kind", "lesson_id", "template", "open_layer", "updated_at", "page_context")
                 if k in out["frontend_snapshot"]
             }
         if _out_bytes() > 3600 and isinstance(out.get("viewer_trust"), dict):
@@ -3095,8 +3095,16 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             stage_keep = [a for a in out["interactive_actions"] if a.get("scope") != "shell"]
             room = max(7, 10 - len(shell_keep))
             out["interactive_actions"] = stage_keep[:room] + shell_keep
-        if _out_bytes() > 3800 and len(out["recent_actions"]) > 6:
-            out["recent_actions"] = out["recent_actions"][-6:]
+        if _out_bytes() > 3600 and len(out["recent_actions"]) > 1:
+            # 优先保留完整环形队列条数与末条 detail（兼容 #993 20 条审计轨迹），先压缩历史条冗余字段
+            trimmed_recent = []
+            last_idx = len(out["recent_actions"]) - 1
+            for idx, item in enumerate(out["recent_actions"]):
+                keep_keys = ("action", "ts", "target", "detail") if idx == last_idx else ("action", "ts", "target")
+                trimmed_recent.append({k: item[k] for k in keep_keys if k in item})
+            out["recent_actions"] = trimmed_recent
+        if _out_bytes() > 4050 and len(out["recent_actions"]) > 8:
+            out["recent_actions"] = out["recent_actions"][-8:]
         return out
 
     @app.get("/api/agent/lessons", tags=["agent"])

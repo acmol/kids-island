@@ -119,6 +119,11 @@ function fitsBudget(obj, maxChars, maxBytes) {
   return s.length <= maxChars && utf8Bytes(s) <= maxBytes;
 }
 
+function _extractStageBtns(src) {
+  const list = src && src.interactive_actions;
+  return Array.isArray(list) ? list.filter((a) => a && !a.disabled && a.scope !== "shell") : [];
+}
+
 export function buildSdkPushSnapshot(raw = {}, { maxChars = SDK_PUSH_MAX_CHARS, maxBytes = SDK_PUSH_MAX_BYTES } = {}) {
   const src = raw && typeof raw === "object" ? raw : {};
   const stage = cleanShortId(src.stage_kind || src.stage || "companion", 24) || "companion";
@@ -170,9 +175,7 @@ export function buildSdkPushSnapshot(raw = {}, { maxChars = SDK_PUSH_MAX_CHARS, 
     if (act) out.act = act;
     const pc = src.page_context && typeof src.page_context === "object" ? src.page_context : null;
     const sc = src.stage_context && typeof src.stage_context === "object" ? src.stage_context : null;
-    const fallbackStageBtns = Array.isArray(src.interactive_actions)
-      ? src.interactive_actions.filter((a) => a && !a.disabled && a.scope !== "shell")
-      : [];
+    const fallbackStageBtns = _extractStageBtns(src);
     if (!(pc && pc.blind)) {
       const q = sanitizeContextText((pc && pc.prompt) || (sc && sc.prompt) || src.last_read_prompt || "", 28);
       if (q) out.q = q;

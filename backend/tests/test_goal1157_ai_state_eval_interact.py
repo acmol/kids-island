@@ -268,7 +268,7 @@ def test_source_contracts_priority_eval_fnstack_and_no_object_string():
 
     # 3. sdk-context.js 的 reportUserAction 必须挂 toString/valueOf 防 [object Object]
     assert "Object.defineProperty(payload, \"toString\"" in sdk_ctx_src or "Object.defineProperty(payload, 'toString'" in sdk_ctx_src
-    assert "stage_context" in sdk_ctx_src and "interactive_actions" in sdk_ctx_src
+    assert "stage_context" in sdk_ctx_src and "_extractStageBtns" in sdk_ctx_src
 
     # 4. stage.js 的 interactInSandbox 必须走 _postOrQueue 等待 iframeReady
     assert "interactInSandbox" in stage_src and "_postOrQueue" in stage_src

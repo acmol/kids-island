@@ -267,6 +267,116 @@ def is_retired_lesson_spec(
     return False, ""
 
 
+SUBTRACTION_TITLE_KEYWORDS: tuple[str, ...] = (
+    "减法",
+    "退位减",
+    "破十",
+    "连减",
+    "加减",
+    "补全减法",
+    "拿走啦",
+    "分与合",
+    "凑数",
+)
+SUBTRACTION_QUERY_KEYWORDS: tuple[str, ...] = (
+    "减法",
+    "退位减",
+    "破十",
+    "连减",
+    "相减",
+    "减一减",
+    "拿走",
+    "找零",
+    "凑数",
+    "分与合",
+    "sub",
+    "bond",
+)
+_SUBTRACTION_KP_IDS: frozenset[str] = frozenset({
+    "math.number_bond_5",
+    "math.number_bond_10",
+    "math.sub_within_5",
+    "math.sub_within_10",
+    "math.sub_within_20_borrow",
+    "math.add_sub_mixed",
+})
+_SUBTRACTION_EXPR_RE = re.compile(r"\d+\s*[-−－]\s*\d+")
+
+
+def is_explicit_subtraction_query(query: str | None) -> bool:
+    """判断调用方是否明确点名要找减法/反向凑数类课程。"""
+    q = str(query or "").strip().lower()
+    if not q:
+        return False
+    return any(kw in q for kw in SUBTRACTION_QUERY_KEYWORDS)
+
+
+def is_subtraction_or_reverse_bond_lesson(les: Lesson | dict[str, Any]) -> tuple[bool, str]:
+    """统一识别全仓减法与反向求差凑数关卡（目标 #1145 单一真相源）。
+
+    覆盖：
+    - count_bond 的 sub / vertical_sub / bond 回合，以及含 '-' 的 vertical_puzzle 回合；
+    - life_math_studio 的 make_change（找零减法）回合；
+    - math_lab_g35 含 '-' 运算或标题含减法裁剪的关卡；
+    - speak_quest 含明确减法算式（如 6 - 2）或“还剩”的口算关；
+    - 标注了减法/凑数知识点（math.sub_* / math.number_bond_* / math.add_sub_mixed）或标题含减法/凑数关键词的数学关。
+    仅用于默认主动推荐/每日三关/通关 3 选 1/AI 泛推过滤，不阻断显式 lesson_id 访问。
+    """
+    if isinstance(les, dict):
+        title = str(les.get("title") or "")
+        template = str(les.get("template") or "").strip()
+        args = les.get("args") if isinstance(les.get("args"), dict) else {}
+        meta = les.get("meta") if isinstance(les.get("meta"), dict) else {}
+        kps = meta.get("knowledge_points") if isinstance(meta.get("knowledge_points"), list) else []
+    else:
+        title = str(les.title or "")
+        template = str(les.template or "").strip()
+        args = les.args if isinstance(les.args, dict) else {}
+        kps = list(les.meta.knowledge_points) if (les.meta and les.meta.knowledge_points) else []
+
+    rounds = args.get("rounds") if isinstance(args, dict) else None
+    if isinstance(rounds, list) and rounds:
+        rtypes = [str(r.get("type") or "").strip().lower() for r in rounds if isinstance(r, dict)]
+        if "sub" in rtypes or "vertical_sub" in rtypes:
+            return True, "含减法回合(sub/vertical_sub)"
+        if "bond" in rtypes:
+            return True, "含反向求差凑数回合(bond)"
+        for r in rounds:
+            if not isinstance(r, dict):
+                continue
+            rt = str(r.get("type") or "").strip().lower()
+            if rt == "vertical_puzzle" and (
+                r.get("op") == "-" or r.get("op1") == "-" or r.get("op2") == "-"
+            ):
+                return True, "含减法竖式谜/连减回合"
+            if template == "life_math_studio" and rt == "make_change":
+                return True, "含找零减法回合(make_change)"
+            if template == "math_lab_g35" and (
+                r.get("op") == "-" or "减" in str(r.get("prompt") or "") or "减" in title
+            ):
+                return True, "含中高年级减法运算回合"
+            if template == "speak_quest":
+                combined = f"{r.get('prompt') or ''} {r.get('target') or ''} {r.get('say') or ''}"
+                if _SUBTRACTION_EXPR_RE.search(combined) or "还剩" in combined or "减去" in combined:
+                    return True, "含减法口算回合"
+        # 对 count_bond，若明确全由正向非减法回合（count/add/mul/div/place_value/vertical_add）组成则不再误判
+        if template == "count_bond" and rtypes and all(
+            t in ("count", "add", "mul", "div", "place_value", "vertical_add") for t in rtypes
+        ):
+            return False, ""
+
+    kp_set = {str(x) for x in kps}
+    hit_kps = sorted(kp_set & _SUBTRACTION_KP_IDS)
+    if hit_kps:
+        return True, f"含减法/凑数知识点({','.join(hit_kps)})"
+
+    for kw in SUBTRACTION_TITLE_KEYWORDS:
+        if kw in title:
+            return True, f"标题含减法/凑数关键词({kw})"
+
+    return False, ""
+
+
 def lesson_command(pack_id: str, les: Lesson) -> dict[str, Any]:
     """课程 -> 统一舞台指令（architecture §3.1 stage.show，附带课程元信息供前端同步防错记账）。"""
     cmd: dict[str, Any] = {

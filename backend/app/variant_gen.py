@@ -225,7 +225,7 @@ def _variant_count_bond(args: dict[str, Any], seed: int) -> tuple[dict[str, Any]
                     if use_total:
                         r["total"], r["given"] = whole, np
                         if "extra" in r:
-                            r["extra"] = ans
+                            r["extra"] = min(max(1, int(r.get("extra") or 2)), 5)
                     else:
                         r["part"] = np
                     if "answer" in r:

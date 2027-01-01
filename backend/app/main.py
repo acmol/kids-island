@@ -32,7 +32,9 @@ from .courses import (
     Lesson,
     catalog,
     catalog_summary,
+    is_explicit_subtraction_query,
     is_retired_lesson_spec,
+    is_subtraction_or_reverse_bond_lesson,
     lesson_command,
     lesson_summary,
     resolve_url,
@@ -2793,6 +2795,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         play_status: str | None = Query(default=None, max_length=32),
         q: str | None = Query(default=None, max_length=64),
         query: str | None = Query(default=None, max_length=64),
+        include_subtraction: bool = Query(default=False),
         limit: int = Query(30, ge=1, le=100),
     ):
         """供专属 Agent 单次查询可导航课程列表并天然附带当前孩子逐关学习记录（自动排除已下线与家长屏蔽类别，未玩优先排序，无需另调接口拼凑）。"""
@@ -2833,6 +2836,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         packs = [app.state.courses.get(pack_id)] if pack_id else app.state.courses.packs()
         items: list[dict[str, Any]] = []
         kw = (q or query or "").strip().lower()
+        allow_sub = bool(include_subtraction) or is_explicit_subtraction_query(kw)
         tpl_filter = (template or "").strip().lower()
         for lp in packs:
             if lp is None:
@@ -2841,6 +2845,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 for idx, les in enumerate(w.lessons):
                     retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
                     if retired:
+                        continue
+                    if not allow_sub and is_subtraction_or_reverse_bond_lesson(les)[0]:
                         continue
                     if prefs and learning_prefs.is_lesson_blocked(les, prefs, pack_id=lp.pack.pack_id)[0]:
                         continue
@@ -2872,6 +2878,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             pk, les, wk = row_to_dynamic_lesson(r)
             retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
             if retired:
+                continue
+            if not allow_sub and is_subtraction_or_reverse_bond_lesson(les)[0]:
                 continue
             if prefs and learning_prefs.is_lesson_blocked(les, prefs, pack_id=pk)[0]:
                 continue
@@ -2925,6 +2933,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             "progress_summary": progress_summary,
             "status_legend": scoring.LESSON_STATUS_LEGEND,
             "recommendation_hint": recommendation_hint,
+            "subtraction_policy": "default_excluded" if not allow_sub else "explicitly_included",
         }
         if prefs is not None:
             out_resp["learning_preferences"] = {
@@ -3063,6 +3072,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                     alias_tpl = tpl_name
                     break
 
+        allow_sub = is_explicit_subtraction_query(kw)
         candidates: list[tuple[str, Lesson]] = []
         for lp in packs:
             if lp is None:
@@ -3070,8 +3080,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             for w in sorted(lp.pack.weeks, key=lambda x: x.week):
                 for les in w.lessons:
                     retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
-                    if not retired:
-                        candidates.append((lp.pack.pack_id, les))
+                    if retired:
+                        continue
+                    if not allow_sub and is_subtraction_or_reverse_bond_lesson(les)[0]:
+                        continue
+                    candidates.append((lp.pack.pack_id, les))
         sql = "SELECT * FROM dynamic_lessons WHERE owner_id=?"
         params: list[Any] = [owner]
         if pack_id:
@@ -3080,8 +3093,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
         for r in conn.execute(sql + " ORDER BY id DESC", params).fetchall():
             pk, les, _ = row_to_dynamic_lesson(r)
             retired, _ = is_retired_lesson_spec(lesson_id=les.id, title=les.title, template=les.template, args=les.args, html=les.html)
-            if not retired:
-                candidates.append((pk, les))
+            if retired:
+                continue
+            if not allow_sub and is_subtraction_or_reverse_bond_lesson(les)[0]:
+                continue
+            candidates.append((pk, les))
 
         def _match(les: Lesson, use_alias: bool = False) -> bool:
             if kind and les.kind != kind:

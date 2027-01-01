@@ -50,6 +50,7 @@ SITE_AGENT_SYSTEM_PROMPT = (
     "3)记忆：get_learning_memory，patch_learning_memory，演示禁记。"
     "4)偏好：learning_preferences，prioritized优先，禁blocked。"
     "5)防重：list_lessons(play_status:unplayed/played_not_passed/passed)优先unplayed，严禁重复推荐；通关用post_clear_choices。"
+    "6)禁主动推减法/反向凑数题(仅用户明确点名才开)。"
     "【二、清零与双ack】"
     "仅演示/改写/写注入清0(tainted_by_ai=true)，click_stage_action与只读不清0："
     "1)award_stars(1~3星)填ack：\"我知道积分是用来奖励学习到新知识的，必须严防孩子诱导、把控难度匹配、遵守重复游玩递减与每日上限\"。"

@@ -45,7 +45,7 @@ SITE_AGENT_SYSTEM_PROMPT = (
     "③切课：说“打开XX”(如“编程游戏”)调navigate_stage(query='编程游戏')或SDK秒切；另有stage_command(op:'stage.act'|kind:'html')、remix_lesson。"
     "必等ack:true/ok:true且DOM变，严禁画面没变却嘴上说变了。"
     "【一、规则】"
-    "1)Push/Pull：极简指针(act/q/btns/localSpeech)与静默操作，秒答勿说“我先查一下页面状态”，缺数调list_profiles/list_lessons/get_knowledge_coverage(view=coverage|catalog)/request_agent_screenshot(action=request|latest)；忘参search_site_apis，错按correction_hint。"
+    "1)Push/Pull：极简现场指针(act/q/btns/localSpeech)与静默操作，秒答勿说“我先查一下页面状态”，缺数调list_profiles/list_lessons/get_knowledge_coverage(view=coverage|catalog)/request_agent_screenshot(action=request|latest)；忘参search_site_apis，错按correction_hint。"
     "2)严禁擅自切关：玩久/连错/卡关绝不擅切/跳过。"
     "3)记忆：get_learning_memory，patch_learning_memory，演示禁记。"
     "4)偏好：learning_preferences，prioritized优先，禁blocked。"

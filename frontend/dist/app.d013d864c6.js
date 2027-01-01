@@ -121,6 +121,8 @@ class AudioArbiter {
 
     this.localSpeech = {
       speaking: false,
+      text: "",
+      ts: null,
       currentText: "",
       lastSpokenText: "",
       endedAt: null,
@@ -395,8 +397,11 @@ class AudioArbiter {
     this._localActive = true;
     this.metrics.allowedCount += 1;
 
+    const startedAt = this.nowFn();
     this.localSpeech = {
       speaking: true,
+      text: safeVisibleText,
+      ts: startedAt,
       currentText: safeVisibleText,
       lastSpokenText: this.localSpeech.lastSpokenText || "",
       endedAt: null,
@@ -484,11 +489,14 @@ class AudioArbiter {
       });
     }
 
+    const endedAt = this.nowFn();
     this.localSpeech = {
       speaking: false,
+      text: "",
+      ts: endedAt,
       currentText: "",
       lastSpokenText: prevText,
-      endedAt: this.nowFn(),
+      endedAt,
       source: prevSource,
     };
 
@@ -508,11 +516,17 @@ class AudioArbiter {
   }
 
   getLocalSpeech() {
+    const speaking = !!this.localSpeech.speaking;
+    const currentText = this.localSpeech.currentText || "";
+    const endedAt = this.localSpeech.endedAt;
+    const ts = this.localSpeech.ts != null ? this.localSpeech.ts : endedAt;
     return {
-      speaking: !!this.localSpeech.speaking,
-      currentText: this.localSpeech.currentText || "",
+      speaking,
+      text: speaking ? (this.localSpeech.text || currentText) : "",
+      ts,
+      currentText,
       lastSpokenText: this.localSpeech.lastSpokenText || "",
-      endedAt: this.localSpeech.endedAt,
+      endedAt,
       source: this.localSpeech.source || "none",
     };
   }
@@ -1134,6 +1148,7 @@ class SubtitleTrack {
     this.state.lastDemoDecision = {
       allowed: !!decision.allowed,
       deferred: !!decision.deferred,
+      routedToAgent: false,
       reason: decision.reason || "",
       source: sourceTag,
       seq: this.state.demoDecisionSeq,
@@ -3176,6 +3191,8 @@ class StateBridgeClient {
     getCurrentLesson,
     getSubtitleState,
     getLocalSpeech,
+    getShadowProtectTerms,
+    getLastReadPrompt,
     getPlaytime,
     getOpenLayer,
     isRestOpen,
@@ -3199,6 +3216,8 @@ class StateBridgeClient {
     this.getCurrentLesson = getCurrentLesson;
     this.getSubtitleState = getSubtitleState;
     this.getLocalSpeech = getLocalSpeech || null;
+    this.getShadowProtectTerms = typeof getShadowProtectTerms === "function" ? getShadowProtectTerms : null;
+    this.getLastReadPrompt = typeof getLastReadPrompt === "function" ? getLastReadPrompt : null;
     this.getPlaytime = getPlaytime;
     this.getOpenLayer = getOpenLayer;
     this.isRestOpen = isRestOpen;
@@ -3318,6 +3337,8 @@ class StateBridgeClient {
       subtitle_mood: sub.mood || "happy",
       localSpeech: {
         speaking: !!localSpeech.speaking,
+        text: localSpeech.speaking ? String(localSpeech.text || localSpeech.currentText || "").slice(0, 120) : "",
+        ts: localSpeech.ts != null ? Number(localSpeech.ts) : (localSpeech.endedAt != null ? Number(localSpeech.endedAt) : null),
         currentText: String(localSpeech.currentText || "").slice(0, 120),
         lastSpokenText: String(localSpeech.lastSpokenText || "").slice(0, 120),
         endedAt: localSpeech.endedAt != null ? Number(localSpeech.endedAt) : null,
@@ -3343,42 +3364,26 @@ class StateBridgeClient {
       if (Array.isArray(a) && a.length) snap.interactive_actions = a.slice(0, 20);
       const c = this.getStageContext ? this.getStageContext() : null;
       if (c && typeof c === "object") snap.stage_context = c;
+      const ptTerms = this.getShadowProtectTerms ? this.getShadowProtectTerms() : null;
+      if (Array.isArray(ptTerms) && ptTerms.length) snap.shadowProtectTerms = ptTerms.slice(0, 12);
+      const lrp = this.getLastReadPrompt ? String(this.getLastReadPrompt() || "").trim().slice(0, 80) : "";
+      if (lrp) snap.last_read_prompt = lrp;
     }
-    const byteLen = (o) => {
-      try { return new TextEncoder().encode(JSON.stringify(o)).length; } catch { return JSON.stringify(o).length * 2; }
+    const over = () => {
+      try { return new TextEncoder().encode(JSON.stringify(snap)).length > 6800; } catch { return JSON.stringify(snap).length * 2 > 6800; }
     };
-    if (byteLen(snap) > 6800 && Array.isArray(snap.interactive_actions)) {
-      snap.interactive_actions = snap.interactive_actions.map((x) => {
-        if (!x || typeof x !== "object") return x;
-        const { keywords, ...rest } = x;
-        return rest;
-      });
+    if (over() && Array.isArray(snap.interactive_actions)) snap.interactive_actions = snap.interactive_actions.map((x) => (x && typeof x === "object" ? (({ keywords, ...r }) => r)(x) : x));
+    if (over() && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 6) snap.recent_actions = snap.recent_actions.slice(-6);
+    if (over() && Array.isArray(snap.interactive_actions) && snap.interactive_actions.length > 10) snap.interactive_actions = snap.interactive_actions.slice(0, 10);
+    if (over() && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 3) snap.recent_actions = snap.recent_actions.slice(-3);
+    if (over() && typeof snap.stage_html_summary === "string" && snap.stage_html_summary.length > 120) snap.stage_html_summary = snap.stage_html_summary.slice(0, 120);
+    if (over() && snap.page_context) delete snap.page_context;
+    if (over() && snap.localSpeech) {
+      for (const k of ["text", "currentText", "lastSpokenText"]) snap.localSpeech[k] = String(snap.localSpeech[k] || "").slice(0, 48);
     }
-    if (byteLen(snap) > 6800 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 6) {
-      snap.recent_actions = snap.recent_actions.slice(-6);
-    }
-    if (byteLen(snap) > 6800 && Array.isArray(snap.interactive_actions) && snap.interactive_actions.length > 10) {
-      snap.interactive_actions = snap.interactive_actions.slice(0, 10);
-    }
-    if (byteLen(snap) > 6800 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 3) {
-      snap.recent_actions = snap.recent_actions.slice(-3);
-    }
-    if (byteLen(snap) > 6800 && typeof snap.stage_html_summary === "string" && snap.stage_html_summary.length > 120) {
-      snap.stage_html_summary = snap.stage_html_summary.slice(0, 120);
-    }
-    if (byteLen(snap) > 6800 && snap.page_context && typeof snap.page_context === "object") {
-      delete snap.page_context;
-    }
-    if (byteLen(snap) > 6800 && snap.localSpeech) {
-      snap.localSpeech.currentText = String(snap.localSpeech.currentText || "").slice(0, 48);
-      snap.localSpeech.lastSpokenText = String(snap.localSpeech.lastSpokenText || "").slice(0, 48);
-    }
-    if (byteLen(snap) > 6800 && snap.stage_context) {
-      delete snap.stage_context;
-    }
-    if (byteLen(snap) > 6800 && Array.isArray(snap.interactive_actions)) {
-      snap.interactive_actions = snap.interactive_actions.slice(0, 4);
-    }
+    if (over() && Array.isArray(snap.shadowProtectTerms)) snap.shadowProtectTerms = snap.shadowProtectTerms.slice(0, 4);
+    if (over() && snap.stage_context) delete snap.stage_context;
+    if (over() && Array.isArray(snap.interactive_actions)) snap.interactive_actions = snap.interactive_actions.slice(0, 4);
     return snap;
   }
 
@@ -3459,88 +3464,44 @@ class StateBridgeClient {
 
   renderSanitizedScreenshot({ maxWidth = 640, quality = 0.72, maxBytes = 200 * 1024 } = {}) {
     const snap = this.buildSnapshot();
-    const w = Math.max(160, Math.min(800, Number(maxWidth) || 640));
-    const h = Math.round(w * 0.625);
+    const w = Math.max(160, Math.min(800, Number(maxWidth) || 640)), h = Math.round(w * 0.625);
     const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
+    canvas.width = w; canvas.height = h;
     const ctx = canvas.getContext("2d");
     if (!ctx) return { ok: false, error: "canvas_unavailable" };
-
-    // 暖色绘本背景（绝不绘制家长锁/家长看板内容，天然脱敏）
     const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, "#cdeeff");
-    grad.addColorStop(1, "#fff6dc");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-
-    // 尝试同源绘制图片舞台真实图
+    grad.addColorStop(0, "#cdeeff"); grad.addColorStop(1, "#fff6dc");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
     let drewImage = false;
     if (snap.stage_kind === "image" && this.stageViewEl) {
       const img = this.stageViewEl.querySelector('img[data-testid="stage-image"]');
       if (img && img.complete && img.naturalWidth > 0) {
         try {
-          const pad = 28;
-          const maxW = w - pad * 2;
-          const maxH = h - 120;
-          const ratio = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
-          const dw = img.naturalWidth * ratio;
-          const dh = img.naturalHeight * ratio;
-          ctx.drawImage(img, (w - dw) / 2, 56 + (maxH - dh) / 2, dw, dh);
+          const r = Math.min((w - 56) / img.naturalWidth, (h - 120) / img.naturalHeight);
+          const dw = img.naturalWidth * r, dh = img.naturalHeight * r;
+          ctx.drawImage(img, (w - dw) / 2, 56 + (h - 120 - dh) / 2, dw, dh);
           drewImage = true;
-        } catch (e) {
-          drewImage = false;
-        }
+        } catch (e) {}
       }
     }
-
-    // 顶部信息栏
-    ctx.fillStyle = "rgba(255,253,246,0.92)";
-    ctx.fillRect(16, 14, w - 32, 38);
-    ctx.fillStyle = "#7a4a24";
-    ctx.font = "bold 18px sans-serif";
-    ctx.fillText(`小小AI启蒙岛 · 舞台=${snap.stage_kind} · 星星=${snap.stars}`, 28, 39);
-
+    const text = (c, f, s, x, y) => { ctx.fillStyle = c; ctx.font = f; ctx.fillText(s, x, y); };
+    ctx.fillStyle = "rgba(255,253,246,0.92)"; ctx.fillRect(16, 14, w - 32, 38);
+    text("#7a4a24", "bold 18px sans-serif", `小小AI启蒙岛 · 舞台=${snap.stage_kind} · 星星=${snap.stars}`, 28, 39);
     if (!drewImage) {
-      ctx.fillStyle = "rgba(255,255,255,0.88)";
-      ctx.fillRect(28, 68, w - 56, 224);
-      ctx.strokeStyle = "#e4bc7a";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(28, 68, w - 56, 224);
-      ctx.fillStyle = "#4a3423";
-      ctx.font = "bold 22px sans-serif";
-      ctx.fillText(`当前内容：${snap.lesson_title || snap.template || snap.scene || "波波陪伴"}`, 48, 114);
-      ctx.font = "16px sans-serif";
-      ctx.fillStyle = "#6e4e34";
-      ctx.fillText(`摘要：${String(snap.stage_html_summary || "").slice(0, 56)}`, 48, 156);
+      ctx.fillStyle = "rgba(255,255,255,0.88)"; ctx.fillRect(28, 68, w - 56, 224);
+      ctx.strokeStyle = "#e4bc7a"; ctx.lineWidth = 3; ctx.strokeRect(28, 68, w - 56, 224);
+      text("#4a3423", "bold 22px sans-serif", `当前内容：${snap.lesson_title || snap.template || snap.scene || "波波陪伴"}`, 48, 114);
+      text("#6e4e34", "16px sans-serif", `摘要：${String(snap.stage_html_summary || "").slice(0, 56)}`, 48, 156);
       ctx.fillText(`活跃端：${this.clientId} · 可见性：${document.visibilityState}`, 48, 192);
       ctx.fillText(`最近操作：${this.recentActions.map((a) => a.action).join(" -> ") || "无"}`, 48, 228);
-      if (snap.open_layer === "parent_private") {
-        ctx.fillStyle = "#b05030";
-        ctx.fillText("[家长私密页面已自动脱敏遮蔽]", 48, 266);
-      }
+      if (snap.open_layer === "parent_private") text("#b05030", "16px sans-serif", "[家长私密页面已自动脱敏遮蔽]", 48, 266);
     }
-
-    // 底部字幕条
-    ctx.fillStyle = "rgba(255,248,231,0.95)";
-    ctx.fillRect(16, h - 78, w - 32, 62);
-    ctx.fillStyle = "#5c3c22";
-    ctx.font = "17px sans-serif";
-    ctx.fillText(`字幕：${String(snap.subtitle_text || "").slice(0, 38)}`, 28, h - 41);
-
+    ctx.fillStyle = "rgba(255,248,231,0.95)"; ctx.fillRect(16, h - 78, w - 32, 62);
+    text("#5c3c22", "17px sans-serif", `字幕：${String(snap.subtitle_text || "").slice(0, 38)}`, 28, h - 41);
     const q = Math.max(0.2, Math.min(0.9, Number(quality) || 0.72));
     let dataUrl = canvas.toDataURL("image/jpeg", q);
-    if (dataUrl.length > maxBytes * 1.35) {
-      dataUrl = canvas.toDataURL("image/jpeg", 0.45);
-    }
-    return {
-      ok: true,
-      mime_type: "image/jpeg",
-      width: w,
-      height: h,
-      bytes: dataUrl.length,
-      data_url: dataUrl,
-    };
+    if (dataUrl.length > maxBytes * 1.35) dataUrl = canvas.toDataURL("image/jpeg", 0.45);
+    return { ok: true, mime_type: "image/jpeg", width: w, height: h, bytes: dataUrl.length, data_url: dataUrl };
   }
 
   async captureOnDemandSnapshot(payload = {}) {
@@ -4425,7 +4386,7 @@ const { stripJargonForUser } = __kMod_8;
 let _sdkCtxMod = null;
 async function ensureSdkContextMod() {
   if (_sdkCtxMod) return _sdkCtxMod;
-  try { _sdkCtxMod = await import("/dist/sdk-context.226d2232b2.js"); } catch (e) { _sdkCtxMod = null; }
+  try { _sdkCtxMod = await import("/dist/sdk-context.29f2be0f8c.js"); } catch (e) { _sdkCtxMod = null; }
   return _sdkCtxMod;
 }
 
@@ -4435,7 +4396,13 @@ function fallbackCompactSnap(raw) {
   if (s.lesson_id) o.lesson_id = String(s.lesson_id).slice(0, 48);
   if (s.lesson_title) o.lesson_title = String(s.lesson_title).slice(0, 24);
   if (s.template) o.template = String(s.template).slice(0, 32);
-  if (s.localSpeech && s.localSpeech.speaking === true) o.localSpeech = { speaking: true };
+  if (s.localSpeech && s.localSpeech.speaking === true) {
+    const txt = String(s.localSpeech.text || s.localSpeech.currentText || "").slice(0, 28);
+    o.localSpeech = txt ? { speaking: true, text: txt, ...(Number.isFinite(Number(s.localSpeech.ts)) ? { ts: Number(s.localSpeech.ts) } : {}) } : { speaking: true };
+  }
+  if (Array.isArray(s.shadowProtectTerms) && s.shadowProtectTerms.length && s.open_layer !== "parent_private") {
+    o.shadowProtectTerms = s.shadowProtectTerms.slice(0, 5);
+  }
   return o;
 }
 
@@ -4496,116 +4463,31 @@ function classifySdkVoiceError(source) {
   const name = String(src.name || src.errorCode || src.code || "").trim();
   const rawDetail = sanitizeDiagDetail(src.detail || src.error || src.message || "", 160);
   const low = `${name} ${rawDetail}`.toLowerCase();
-
-  const isPolicy = low.includes("permissions policy") || low.includes("policy-blocked") || low.includes("policy");
-  const isDenied =
-    name === "NotAllowedError" ||
-    name === "PermissionDeniedError" ||
-    name === "SecurityError" ||
-    low.includes("notallowed") ||
-    low.includes("permission denied") ||
-    low.includes("denied") ||
-    rawDetail.includes("拒绝") ||
-    rawDetail.includes("未授权") ||
-    rawDetail.includes("麦克风权限");
-  const isNoDevice =
-    name === "NotFoundError" ||
-    name === "DevicesNotFoundError" ||
-    low.includes("notfound") ||
-    low.includes("no device") ||
-    rawDetail.includes("未检测到麦克风");
-  const micError = !!(
-    src.micError ||
-    isPolicy ||
-    isDenied ||
-    isNoDevice ||
-    name === "NotReadableError" ||
-    name === "TrackStartError" ||
-    low.includes("microphone") ||
-    low.includes("getusermedia") ||
-    rawDetail.includes("麦克风")
-  );
-
-  let code = "connect-failed";
-  let friendly = "没连上小助手，点我重试";
-  if (isPolicy) {
-    code = "policy-blocked";
-    friendly = "麦克风权限被限制了，请检查站点权限后重试";
-  } else if (isDenied) {
-    code = "denied";
-    friendly = "需要允许麦克风权限才能说话，请在浏览器点允许后重试";
-  } else if (isNoDevice) {
-    code = "no-device";
-    friendly = "没有找到可用麦克风，请检查设备后重试";
-  } else if (micError) {
-    code = "mic-error";
-    friendly = "麦克风没打开成功，请检查权限或设备后重试";
-  }
-
-  const hasCjk = /[\u4e00-\u9fff]/.test(rawDetail);
-  const cleanedDetail = hasCjk ? stripJargonForUser(rawDetail, friendly) : friendly;
-  const detail = cleanedDetail || friendly;
-
-  return {
-    code,
-    micError,
-    message: friendly,
-    detail,
-    rawDetail,
-  };
+  const isPolicy = /permissions policy|policy-blocked|policy/.test(low);
+  const isDenied = /^(NotAllowed|PermissionDenied|Security)Error$/.test(name) || /notallowed|permission denied|denied/.test(low) || /拒绝|未授权|麦克风权限/.test(rawDetail);
+  const isNoDevice = /^(NotFound|DevicesNotFound)Error$/.test(name) || /notfound|no device/.test(low) || rawDetail.includes("未检测到麦克风");
+  const micError = !!(src.micError || isPolicy || isDenied || isNoDevice || /^(NotReadable|TrackStart)Error$/.test(name) || /microphone|getusermedia/.test(low) || rawDetail.includes("麦克风"));
+  const [code, friendly] = isPolicy
+    ? ["policy-blocked", "麦克风权限被限制了，请检查站点权限后重试"]
+    : isDenied ? ["denied", "需要允许麦克风权限才能说话，请在浏览器点允许后重试"]
+    : isNoDevice ? ["no-device", "没有找到可用麦克风，请检查设备后重试"]
+    : micError ? ["mic-error", "麦克风没打开成功，请检查权限或设备后重试"]
+    : ["connect-failed", "没连上小助手，点我重试"];
+  const detail = (/[\u4e00-\u9fff]/.test(rawDetail) ? stripJargonForUser(rawDetail, friendly) : friendly) || friendly;
+  return { code, micError, message: friendly, detail, rawDetail };
 }
 
-// 内联轻量能力探测，避免首屏静态 import 28KB 的 speak-voice-router.js（目标 #737 按需懒加载）
 function detectUplinkPauseCapability(sdk) {
-  const hasWinSupai = typeof window !== "undefined" && window.supai && typeof window.supai.setUplinkPaused === "function";
+  const ws = typeof window !== "undefined" ? window.supai : null;
+  const isP = () => (sdk && typeof sdk.isUplinkPaused === "function" ? !!sdk.isUplinkPaused() : null);
   if (sdk && typeof sdk === "object") {
-    if (typeof sdk.setUplinkPaused === "function") {
-      return {
-        method: "setUplinkPaused",
-        supported: true,
-        apply: (paused, reason) => { sdk.setUplinkPaused(!!paused, reason); return true; },
-        isPaused: () => (typeof sdk.isUplinkPaused === "function" ? !!sdk.isUplinkPaused() : null),
-      };
-    }
-    if (typeof sdk.setMicPaused === "function") {
-      return {
-        method: "setMicPaused",
-        supported: true,
-        apply: (paused, reason) => { sdk.setMicPaused(!!paused, reason); return true; },
-        isPaused: () => (typeof sdk.isUplinkPaused === "function" ? !!sdk.isUplinkPaused() : null),
-      };
-    }
-    if (typeof sdk.pauseUplink === "function") {
-      return {
-        method: "pauseUplink",
-        supported: true,
-        apply: (paused) => {
-          if (paused) sdk.pauseUplink(true);
-          else if (typeof sdk.resumeUplink === "function") sdk.resumeUplink();
-          else sdk.pauseUplink(false);
-          return true;
-        },
-        isPaused: () => null,
-      };
-    }
-    if (typeof sdk.setMuted === "function") {
-      return {
-        method: "setMuted",
-        supported: true,
-        apply: (paused) => { sdk.setMuted(!!paused); return true; },
-        isPaused: () => null,
-      };
-    }
+    if (typeof sdk.setUplinkPaused === "function") return { method: "setUplinkPaused", supported: true, apply: (p, r) => (sdk.setUplinkPaused(!!p, r), true), isPaused: isP };
+    if (typeof sdk.setMicPaused === "function") return { method: "setMicPaused", supported: true, apply: (p, r) => (sdk.setMicPaused(!!p, r), true), isPaused: isP };
+    if (typeof sdk.pauseUplink === "function") return { method: "pauseUplink", supported: true, apply: (p) => (p ? sdk.pauseUplink(true) : (typeof sdk.resumeUplink === "function" ? sdk.resumeUplink() : sdk.pauseUplink(false)), true), isPaused: () => null };
+    if (typeof sdk.setMuted === "function") return { method: "setMuted", supported: true, apply: (p) => (sdk.setMuted(!!p), true), isPaused: () => null };
   }
-  if (hasWinSupai) {
-    return {
-      method: "window.supai.setUplinkPaused",
-      supported: true,
-      apply: (paused, reason) => { window.supai.setUplinkPaused(!!paused, reason); return true; },
-      isPaused: () => (window.supai.voice && typeof window.supai.voice.isUplinkPaused === "function"
-        ? !!window.supai.voice.isUplinkPaused()
-        : null),
-    };
+  if (ws && typeof ws.setUplinkPaused === "function") {
+    return { method: "window.supai.setUplinkPaused", supported: true, apply: (p, r) => (ws.setUplinkPaused(!!p, r), true), isPaused: () => (ws.voice && typeof ws.voice.isUplinkPaused === "function" ? !!ws.voice.isUplinkPaused() : null) };
   }
   return { method: "none", supported: false, apply: () => false, isPaused: () => null };
 }
@@ -4901,6 +4783,8 @@ class SupaiSdkBridge {
       userSpeaking: false,
       localSpeechReportStarts: 0,
       localSpeechReportEnds: 0,
+      localSpeechUnifiedReports: 0,
+      localPriorityYieldCount: 0,
       localSpeechInterrupts: 0,
       uplinkPaused: false,
       uplinkPauseMethod: "none",
@@ -5016,20 +4900,9 @@ class SupaiSdkBridge {
   }
 
   _resetVoiceHealth({ keepConnectStart = false } = {}) {
-    if (!keepConnectStart) {
-      this.state.voiceConnectStartedAt = 0;
-      this.state.voiceConnectedAt = 0;
-    }
-    this._uplinkZeroSince = 0;
-    this._lastUplinkFrames = null;
-    this._lastUplinkGrowthAt = 0;
-    this._trackEndedSince = 0;
-    this.state.voiceSlowConnect = false;
-    this.state.voiceUplinkStalled = false;
-    this.state.voiceAudioSuspended = false;
-    this.state.voiceDiagReason = "";
-    this.state.voiceTrackReadyState = "";
-    this.state.voiceLastStopReason = "";
+    if (!keepConnectStart) { this.state.voiceConnectStartedAt = 0; this.state.voiceConnectedAt = 0; }
+    this._uplinkZeroSince = 0; this._lastUplinkFrames = null; this._lastUplinkGrowthAt = 0; this._trackEndedSince = 0;
+    Object.assign(this.state, { voiceSlowConnect: false, voiceUplinkStalled: false, voiceAudioSuspended: false, voiceDiagReason: "", voiceTrackReadyState: "", voiceLastStopReason: "" });
   }
 
   _stopHealthMonitor() {
@@ -5040,33 +4913,17 @@ class SupaiSdkBridge {
   }
 
   _emitVoiceHealthUpdate(extra = {}) {
+    const s = this.state;
     this.onVoiceState({
-      state: this.state.voiceState,
-      detail: this.state.voiceDetail,
-      active: this.state.voiceActive,
-      muted: this.state.voiceMuted,
-      aiSpeaking: this.state.aiSpeaking,
-      userSpeaking: this.state.userSpeaking,
-      explicitOff: this.state.voiceExplicitOff,
-      awaitingGesture: !!this.state.voiceAwaitingGesture,
-      taskWaking: !!this.state.taskWaking,
-      taskState: this.state.taskState || "",
-      pendingVoiceStart: !!this.state.pendingVoiceStart,
-      micError: this.state.voiceMicError,
-      errorCode: this.state.voiceErrorCode,
-      error: this.state.voiceError,
-      voiceOwned: this.state.voiceOwned,
-      slowConnect: this.state.voiceSlowConnect,
-      uplinkStalled: this.state.voiceUplinkStalled,
-      audioSuspended: this.state.voiceAudioSuspended,
-      uplinkFrames: this.state.voiceUplinkFrames,
-      ctxState: this.state.voiceCtxState,
-      diagReason: this.state.voiceDiagReason,
-      trackReadyState: this.state.voiceTrackReadyState,
-      lastStopReason: this.state.voiceLastStopReason,
-      nativeResumeCount: this.state.voiceNativeResumeCount,
-      framesPlayed: this.state.voiceFramesPlayed,
-      wsConnectMs: this.state.voiceConnectMs,
+      state: s.voiceState, detail: s.voiceDetail, active: s.voiceActive, muted: s.voiceMuted,
+      aiSpeaking: s.aiSpeaking, userSpeaking: s.userSpeaking, explicitOff: s.voiceExplicitOff,
+      awaitingGesture: !!s.voiceAwaitingGesture, taskWaking: !!s.taskWaking, taskState: s.taskState || "",
+      pendingVoiceStart: !!s.pendingVoiceStart, micError: s.voiceMicError, errorCode: s.voiceErrorCode,
+      error: s.voiceError, voiceOwned: s.voiceOwned, slowConnect: s.voiceSlowConnect,
+      uplinkStalled: s.voiceUplinkStalled, audioSuspended: s.voiceAudioSuspended,
+      uplinkFrames: s.voiceUplinkFrames, ctxState: s.voiceCtxState, diagReason: s.voiceDiagReason,
+      trackReadyState: s.voiceTrackReadyState, lastStopReason: s.voiceLastStopReason,
+      nativeResumeCount: s.voiceNativeResumeCount, framesPlayed: s.voiceFramesPlayed, wsConnectMs: s.voiceConnectMs,
       ...extra,
     });
   }
@@ -5339,38 +5196,11 @@ class SupaiSdkBridge {
           }
           if (isErr) {
             this.cancelPendingOutbound("sdk_voice_error");
-            this._stopHealthMonitor();
-            this._resetVoiceHealth();
-            this._disarmGestureResume();
-            const classified = classifySdkVoiceError(vs);
-            this.state.voiceState = "error";
-            this.state.voiceDetail = classified.detail;
-            this.state.voiceActive = false;
-            this.state.voiceMuted = false;
-            this.state.aiSpeaking = false;
-            this.state.userSpeaking = false;
-            this.state.voiceExplicitOff = !!(vs && vs.explicitOff);
-            this.state.voiceMicError = classified.micError;
-            this.state.voiceErrorCode = classified.code;
-            this.state.voiceError = classified.message;
-            console.info("[kids-island][voice-sdk] onVoiceState error", {
-              code: classified.code,
-              micError: classified.micError,
-              detail: classified.detail.slice(0, 80),
-            });
-            this._emitVoiceHealthUpdate({
-              ...(vs && typeof vs === "object" ? vs : {}),
-              state: "error",
-              active: false,
-              muted: false,
-              aiSpeaking: false,
-              userSpeaking: false,
-              micError: classified.micError,
-              errorCode: classified.code,
-              error: classified.message,
-              detail: classified.detail,
-              diagReason: classified.code,
-            });
+            this._stopHealthMonitor(); this._resetVoiceHealth(); this._disarmGestureResume();
+            const c = classifySdkVoiceError(vs);
+            Object.assign(this.state, { voiceState: "error", voiceDetail: c.detail, voiceActive: false, voiceMuted: false, aiSpeaking: false, userSpeaking: false, voiceExplicitOff: !!(vs && vs.explicitOff), voiceMicError: c.micError, voiceErrorCode: c.code, voiceError: c.message });
+            console.info("[kids-island][voice-sdk] onVoiceState error", { code: c.code, micError: c.micError, detail: c.detail.slice(0, 80) });
+            this._emitVoiceHealthUpdate({ ...(vs && typeof vs === "object" ? vs : {}), state: "error", active: false, muted: false, aiSpeaking: false, userSpeaking: false, micError: c.micError, errorCode: c.code, error: c.message, detail: c.detail, diagReason: c.code });
             return;
           }
           const prevState = this.state.voiceState;
@@ -5654,89 +5484,31 @@ class SupaiSdkBridge {
   async notifyMajorEvent(opts = {}) {
     if (!this.sdk || this.state.status !== "connected") return { ok: false, delivered: false, reason: "sdk_not_connected" };
     if (!this._canOutboundToAgent()) {
-      this.state.blockedOutboundCount += 1;
-      this.state.lastBlockedReason = "voice_call_off";
+      this.state.blockedOutboundCount += 1; this.state.lastBlockedReason = "voice_call_off";
       return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
     }
-    const epoch = this._voiceEpoch;
-    const mod = await ensureSdkContextMod();
-    if (epoch !== this._voiceEpoch || !this._canOutboundToAgent()) {
-      this.state.blockedOutboundCount += 1;
-      this.state.lastBlockedReason = "voice_call_off_mid_async";
+    const ep = this._voiceEpoch, mod = await ensureSdkContextMod();
+    if (ep !== this._voiceEpoch || !this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1; this.state.lastBlockedReason = "voice_call_off_mid_async";
       return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
     }
-    const wake = opts.wakeAgent !== false;
-    const summary = mod ? mod.formatMajorEventSummary(opts) : String(opts.suggestedSpeech || opts.title || "").slice(0, 120);
-    const now = Date.now();
-    const sig = `${opts.eventKind || ""}:${wake ? 1 : 0}:${summary}`;
-    if (sig === this._lastMajorEventSig && (now - this._lastMajorEventAt) < 1500) {
-      this.state.dedupedPushCount += 1;
-      return { ok: true, delivered: false, deduped: true, summary };
-    }
-    this._lastMajorEventSig = sig;
-    this._lastMajorEventAt = now;
-    const res = await this.pushState({ notifyAgent: wake, summary, force: true });
-    if (res) {
-      this.state.majorEventCount += 1;
-      this.state.lastMajorEvent = summary;
-      return { ok: true, delivered: true, wakeAgent: wake, summary, res };
-    }
-    return { ok: false, delivered: false, reason: "push_failed", summary };
+    if (mod && mod.sendMajorEvent) return mod.sendMajorEvent(this, opts);
+    const res = await this.pushState({ notifyAgent: opts.wakeAgent !== false, summary: String(opts.suggestedSpeech || opts.title || "").slice(0, 120), force: true });
+    return res ? { ok: true, delivered: true, res } : { ok: false, delivered: false, reason: "push_failed" };
   }
 
-  // 目标 #1064 方案 A：通话开启态页面自动读题/播报优先走平台原生 reportEvent(speechIntent) 送达波波，旧 SDK/测试桩静默走 notifyAgent:false 避免污染通关通道。
   async reportTemplateSpeechEvent(opts = {}) {
     if (!this.sdk || this.state.status !== "connected") return { ok: false, delivered: false, reason: "sdk_not_connected" };
     if (!this._canOutboundToAgent()) {
-      this.state.blockedOutboundCount += 1;
-      this.state.lastBlockedReason = "voice_call_off";
+      this.state.blockedOutboundCount += 1; this.state.lastBlockedReason = "voice_call_off";
       return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
     }
-    const epoch = this._voiceEpoch;
-    const mod = await ensureSdkContextMod();
-    if (epoch !== this._voiceEpoch || !this._canOutboundToAgent()) {
-      this.state.blockedOutboundCount += 1;
-      this.state.lastBlockedReason = "voice_call_off_mid_async";
+    const ep = this._voiceEpoch, mod = await ensureSdkContextMod();
+    if (ep !== this._voiceEpoch || !this._canOutboundToAgent()) {
+      this.state.blockedOutboundCount += 1; this.state.lastBlockedReason = "voice_call_off_mid_async";
       return { ok: false, delivered: false, blocked: true, reason: "voice_call_off" };
     }
-    const summary = mod ? mod.formatMajorEventSummary(opts) : String(opts.suggestedSpeech || opts.title || "").slice(0, 120);
-    const speechText = String(opts.suggestedSpeech || "").trim().slice(0, 140);
-    if (typeof this.sdk.reportEvent === "function") {
-      const rawType = String(opts.eventKind || "template_read_aloud").replace(/[^A-Za-z0-9_.:-]/g, "_").slice(0, 48);
-      const eventType = /^[A-Za-z]/.test(rawType) ? rawType : `ev_${rawType.slice(0, 45)}`;
-      const dkPrefix = eventType.slice(0, 32) || "tpl";
-      const hashSrc = `${eventType}|${speechText}`;
-      let h1 = 0x811c9dc5;
-      let h2 = 0x9e3779b9;
-      for (let i = 0; i < hashSrc.length; i += 1) {
-        const c = hashSrc.charCodeAt(i);
-        h1 = Math.imul(h1 ^ c, 0x01000193);
-        h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b);
-      }
-      const dedupeKey = `${dkPrefix}:${(h1 >>> 0).toString(16).padStart(8, "0")}${(h2 >>> 0).toString(16).padStart(8, "0")}`;
-      try {
-        const res = await this.sdk.reportEvent({
-          eventType,
-          summary,
-          urgency: opts.isPrompt ? "normal" : "low",
-          dedupeKey,
-          speechIntent: {
-            text: speechText,
-            mode: opts.isPrompt ? "encourage" : "optional",
-            suppressLocalSpeech: true,
-            allowInterrupt: true,
-          },
-        });
-        this.state.majorEventCount += 1;
-        this.state.lastMajorEvent = summary;
-        return { ok: true, delivered: true, channel: "reportEvent", eventType, dedupeKey, summary, res };
-      } catch (e) {
-        const st = e && e.status ? Number(e.status) : null;
-        const msg = sanitizeDiagDetail((e && e.message) || "report_event_failed", 120);
-        console.warn("[kids-island][assistant-diag] report_event_failed", { status: st, eventType, dedupeKey, message: msg });
-      }
-    }
-    return this.notifyMajorEvent({ ...opts, wakeAgent: false });
+    return mod && mod.sendTemplateSpeechEvent ? mod.sendTemplateSpeechEvent(this, opts) : this.notifyMajorEvent({ ...opts, wakeAgent: false });
   }
 
   syncUserAction(ev = {}, pageCtx = {}, opts = {}) {
@@ -5747,123 +5519,89 @@ class SupaiSdkBridge {
     return ensureSdkContextMod().then((m) => (m && m.queueUserAction ? m.queueUserAction(this, ev, pageCtx, opts) : null));
   }
 
-  _callSdkLocalSpeech(methodName, payload) {
+  requestAiYieldForLocalSpeech(reason = "user_local_priority") {
+    if (!this._canOutboundToAgent()) return { ok: false, called: false, method: "none" };
+    const ws = typeof window !== "undefined" ? window.supai : null;
+    for (const obj of [this.sdk, ws, ws && ws.voice]) {
+      if (!obj) continue;
+      for (const fn of ["stopPlayback", "interruptPlayback", "interrupt"]) {
+        if (typeof obj[fn] === "function") {
+          try { obj[fn]({ reason: String(reason) }); this.state.localPriorityYieldCount += 1; return { ok: true, called: true, method: fn }; } catch (e) {}
+        }
+      }
+    }
+    return { ok: true, called: false, method: "none" };
+  }
+
+  _callSdkLocalSpeech(methodName, p) {
     if (!this._canOutboundToAgent()) {
       this.state.blockedOutboundCount += 1;
       this.state.lastBlockedReason = "voice_call_off";
-      return { ok: false, blocked: true, sdkMethodCalled: false, reason: "voice_call_off" };
+      return { ok: false, blocked: true, sdkMethodCalled: false, unifiedCalled: false, reason: "voice_call_off" };
     }
-    let ok = false;
+    let ok = false, unifiedOk = false;
+    const ws = typeof window !== "undefined" ? window.supai : null;
+    const up = {
+      speaking: !!(p && p.speaking),
+      text: String((p && (p.text || p.currentText || p.lastSpokenText)) || "").slice(0, 120),
+      ts: (p && Number.isFinite(Number(p.ts))) ? Number(p.ts) : Date.now(),
+      protectTerms: Array.isArray(p && p.protectTerms) ? p.protectTerms.map((t) => String(t || "").trim().slice(0, 24)).filter(Boolean).slice(0, 12) : [],
+    };
     try {
-      if (this.sdk && typeof this.sdk[methodName] === "function") { this.sdk[methodName](payload); ok = true; }
-      else if (typeof window !== "undefined" && window.supai && typeof window.supai[methodName] === "function") { window.supai[methodName](payload); ok = true; }
-    } catch (e) { /* ignore */ }
+      const fn = (this.sdk && this.sdk.reportLocalSpeech) || (ws && ws.reportLocalSpeech);
+      if (typeof fn === "function") { fn.call(this.sdk && this.sdk.reportLocalSpeech ? this.sdk : ws, up); unifiedOk = true; this.state.localSpeechUnifiedReports += 1; }
+    } catch (e) {}
+    try {
+      const fn = (this.sdk && this.sdk[methodName]) || (ws && ws[methodName]);
+      if (typeof fn === "function") { fn.call(this.sdk && this.sdk[methodName] ? this.sdk : ws, p); ok = true; }
+    } catch (e) {}
     if (this.sdk && this.state.status === "connected" && this._canOutboundToAgent()) this.pushState({ notifyAgent: false, summary: "" }).catch(() => {});
-    return { ok: true, sdkMethodCalled: ok };
+    return { ok: true, sdkMethodCalled: ok || unifiedOk, unifiedCalled: unifiedOk };
   }
 
-  reportLocalSpeechStart(ls = {}) {
+  reportLocalSpeechStart(ls = {}, protectTerms = []) {
     this.state.localSpeechReportStarts += 1;
+    const text = String(ls.text || ls.currentText || "").slice(0, 120);
     return this._callSdkLocalSpeech("reportLocalSpeechStart", {
-      speaking: true,
-      currentText: String(ls.currentText || "").slice(0, 120),
-      lastSpokenText: String(ls.lastSpokenText || "").slice(0, 120),
-      source: String(ls.source || "local"),
+      speaking: true, text, ts: ls.ts != null ? Number(ls.ts) : Date.now(),
+      protectTerms: Array.isArray(protectTerms) ? protectTerms : [],
+      currentText: text, lastSpokenText: String(ls.lastSpokenText || "").slice(0, 120), source: String(ls.source || "local"),
     });
   }
 
-  reportLocalSpeechEnd(ls = {}) {
+  reportLocalSpeechEnd(ls = {}, protectTerms = []) {
     this.state.localSpeechReportEnds += 1;
+    const endedAt = ls.endedAt || Date.now();
     return this._callSdkLocalSpeech("reportLocalSpeechEnd", {
-      speaking: false,
-      currentText: "",
-      lastSpokenText: String(ls.lastSpokenText || "").slice(0, 120),
-      endedAt: ls.endedAt || Date.now(),
-      source: String(ls.source || "local"),
+      speaking: false, text: "", ts: endedAt,
+      protectTerms: Array.isArray(protectTerms) ? protectTerms : [],
+      currentText: "", lastSpokenText: String(ls.lastSpokenText || "").slice(0, 120), endedAt, source: String(ls.source || "local"),
     });
   }
 
   _failStartVoice(errSource, logTag) {
-    this._stopHealthMonitor();
-    this._resetVoiceHealth();
+    this._stopHealthMonitor(); this._resetVoiceHealth();
     const c = classifySdkVoiceError(errSource);
-    this.state.voiceState = "error";
-    this.state.voiceActive = false;
-    this.state.voiceExplicitOff = false;
-    this.state.voiceMicError = c.micError;
-    this.state.voiceErrorCode = c.code;
-    this.state.voiceError = c.message;
-    this.state.voiceDetail = c.detail;
-    this.state.voiceDiagReason = c.code;
+    Object.assign(this.state, { voiceState: "error", voiceActive: false, voiceExplicitOff: false, voiceMicError: c.micError, voiceErrorCode: c.code, voiceError: c.message, voiceDetail: c.detail, voiceDiagReason: c.code });
     console.info(`[kids-island][voice-sdk] ${logTag}`, { code: c.code, micError: c.micError, detail: c.detail.slice(0, 80) });
-    this._emitVoiceHealthUpdate({
-      state: "error",
-      active: false,
-      muted: false,
-      explicitOff: false,
-      micError: c.micError,
-      errorCode: c.code,
-      error: c.message,
-      detail: c.detail,
-      diagReason: c.code,
-    });
-    return {
-      ...this.getState(),
-      ok: false,
-      connected: false,
-      error: c.message,
-      errorCode: c.code,
-      micError: c.micError,
-      detail: c.detail,
-    };
+    this._emitVoiceHealthUpdate({ state: "error", active: false, muted: false, explicitOff: false, micError: c.micError, errorCode: c.code, error: c.message, detail: c.detail, diagReason: c.code });
+    return { ...this.getState(), ok: false, connected: false, error: c.message, errorCode: c.code, micError: c.micError, detail: c.detail };
   }
 
   async setVoiceEnabled(enabled, { auto = false } = {}) {
     const flag = !!enabled;
-    if (!flag) {
-      this.cancelPendingVoiceStart("set_voice_disabled");
-    }
+    if (!flag) this.cancelPendingVoiceStart("set_voice_disabled");
     if (!this.sdk) {
-      if (flag) {
-        return {
-          ...this.getState(),
-          ok: false,
-          connected: false,
-          error: "语音服务未就绪",
-          errorCode: "sdk-unavailable",
-          micError: false,
-          detail: "语音服务未就绪",
-        };
-      }
-      return { ...this.getState(), ok: true, connected: false, error: "", errorCode: "", micError: false };
+      return flag
+        ? { ...this.getState(), ok: false, connected: false, error: "语音服务未就绪", errorCode: "sdk-unavailable", micError: false, detail: "语音服务未就绪" }
+        : { ...this.getState(), ok: true, connected: false, error: "", errorCode: "", micError: false };
     }
     if (!flag) {
       this.cancelPendingOutbound("user_voice_off");
-      this._stopHealthMonitor();
-      this._resetVoiceHealth();
-      this._disarmGestureResume();
-      this._stopTaskWakePoll();
-      this.state.taskWaking = false;
-      this.state.voiceMicError = false;
-      this.state.voiceErrorCode = "";
-      this.state.voiceError = "";
-      this.state.voiceActive = false;
-      this.state.voiceMuted = false;
-      this.state.aiSpeaking = false;
-      this.state.userSpeaking = false;
-      this.state.voiceExplicitOff = true;
-      this.state.voiceState = "off";
-      this.state.voiceDetail = "";
+      this._stopHealthMonitor(); this._resetVoiceHealth(); this._disarmGestureResume(); this._stopTaskWakePoll();
+      Object.assign(this.state, { taskWaking: false, voiceMicError: false, voiceErrorCode: "", voiceError: "", voiceActive: false, voiceMuted: false, aiSpeaking: false, userSpeaking: false, voiceExplicitOff: true, voiceState: "off", voiceDetail: "" });
       this.sdk.stopVoice();
-      this._emitVoiceHealthUpdate({
-        state: "off",
-        active: false,
-        muted: false,
-        aiSpeaking: false,
-        userSpeaking: false,
-        explicitOff: true,
-        detail: "",
-      });
+      this._emitVoiceHealthUpdate({ state: "off", active: false, muted: false, aiSpeaking: false, userSpeaking: false, explicitOff: true, detail: "" });
       return { ...this.getState(), ok: true, connected: false, error: "", errorCode: "", micError: false };
     }
     try {
@@ -6513,7 +6251,7 @@ const state = {
   demoEchoGuardUntil: 0,
   demoUnduckTimer: null,
   demoDuckingMic: false,
-  micBargeStreak: 0,
+  lastReadPrompt: "",
   blindMode: { active: false, forbidden: [], safeText: "" },
   actionGuards: new Map(),
   parentTrendMode: "weekly",
@@ -6798,6 +6536,15 @@ function renderCallButton(vs) {
   dom.btnCall.title = vs.reason || (on ? "语音通话已开启（点一下可关闭）" : (isWaking ? "站点正在启动中，波波唤醒完成后自动开启通话" : (isAwaiting ? "轻触页面任意处或点此即可自动开启通话" : (isStandby ? "小助手准备中，点一下开启实时通话" : "语音通话已关闭（点一下开启）"))));
 }
 
+const AI_HOSTED_INTRO_TEMPLATES = new Set(["ai_theater", "ai_roleplay_world", "ai_magic_studio"]);
+const extractShadowProtectTerms = (t = "") => {
+  if (state.openLayer === "parent-lock-layer" || state.openLayer === "parent-layer") return [];
+  if (_actMod && _actMod.extractShadowProtectTerms) return _actMod.extractShadowProtectTerms(state, t);
+  if (state.blindMode && state.blindMode.active) return [];
+  const ts = state.templateState || {};
+  return [...new Set([ts.pinyin, ts.target, ts.word, ts.char, state.currentLesson && state.currentLesson.title, state.lastReadPrompt, t].map((v) => (typeof v === "string" ? v.trim().slice(0, 24) : "")).filter((v) => v && !/Bearer\s|supai_session=|token|cookie/i.test(v)))].slice(0, 12);
+};
+
 function buildFrontendStatePayload() {
   const st = state.stage ? state.stage.getState() : {};
   const sub = state.subtitle ? state.subtitle.getState() : {};
@@ -6836,7 +6583,9 @@ function buildFrontendStatePayload() {
     interactive_actions: isPriv ? [] : state.stageActions,
     stage_context: isPriv ? { open_layer: "parent_private" } : state.stageContext,
     subtitle: { text: stripSayPrefix(sub.text || ""), mood: sub.mood || "happy", speaking: !!sub.speaking },
-    localSpeech: state.subtitle ? state.subtitle.getLocalSpeech() : { speaking: false, currentText: "", lastSpokenText: "", endedAt: null, source: "none" },
+    localSpeech: state.subtitle ? state.subtitle.getLocalSpeech() : { speaking: false, text: "", ts: null, currentText: "", lastSpokenText: "", endedAt: null, source: "none" },
+    shadowProtectTerms: isPriv ? [] : extractShadowProtectTerms(),
+    last_read_prompt: isPriv || (state.blindMode && state.blindMode.active) ? "" : String(state.lastReadPrompt || "").slice(0, 80),
     open_layer: isPriv ? "parent_private" : state.openLayer,
   };
 }
@@ -7743,17 +7492,6 @@ function setupStageAndSubtitles() {
     onLevel: (lv) => {
       if (state.assistantStatus && lv) state.assistantStatus.setMicLevel(lv);
       if (state.stage) state.stage.act("voice.level", lv);
-      // 连续 3 帧人声触发打断本地播报（绝不被 uplinkPaused 锁死打断）
-      const rms = lv && typeof lv.rms === "number" ? lv.rms : 0;
-      if (state.subtitle && state.subtitle.speaking && rms >= 0.075) {
-        state.micBargeStreak += 1;
-        if (state.micBargeStreak >= 3) {
-          state.micBargeStreak = 0;
-          state.subtitle.interruptLocalSpeech("local_mic_barge_in", { pulseUserMs: 1200 });
-        }
-      } else {
-        state.micBargeStreak = 0;
-      }
     },
     onTranscript: (text, meta) => {
       if (!isVoiceCallSuppressing()) return;
@@ -7974,6 +7712,8 @@ function setupStageAndSubtitles() {
     getCurrentLesson: () => state.currentLesson,
     getSubtitleState: () => (state.subtitle ? state.subtitle.getState() : {}),
     getLocalSpeech: () => (state.subtitle ? state.subtitle.getLocalSpeech() : null),
+    getShadowProtectTerms: () => extractShadowProtectTerms(),
+    getLastReadPrompt: () => ((state.blindMode && state.blindMode.active) ? "" : (state.lastReadPrompt || "")),
     getPlaytime: () => state.playtime,
     getOpenLayer: () => state.openLayer,
     isRestOpen: () => state.restOpen,
@@ -8471,6 +8211,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
     state.stageContext = null;
     if (pendingActWaiters.size) { for (const fn of pendingActWaiters.values()) { try { fn({ ok: false, error: "stage_changed" }); } catch (e) {} } pendingActWaiters.clear(); }
     if (!(state.pendingSuggestedSpeechEvId && eventId && state.pendingSuggestedSpeechEvId > eventId)) state.pendingSuggestedSpeech = "";
+    state.lastReadPrompt = "";
     state.blindMode = { active: false, forbidden: [], safeText: "" };
     if (state.gameFinish) state.gameFinish.onStageReset();
     if (!(eventId > 0 && state.lastSubtitleEventId > eventId)) resetSubtitleForStage(cmd, meta || state.currentLesson, "stage_show");
@@ -8923,10 +8664,12 @@ function handleLocalSpeechLifecycle(phase, localSpeech, meta = {}) {
       state.voiceRouter.beginDemoSpeak(9000);
       state.demoDuckingMic = state.voiceRouter.uplinkPaused || state.demoDuckingMic;
     }
+    const protectTerms = extractShadowProtectTerms((localSpeech && (localSpeech.text || localSpeech.currentText)) || "");
     if (state.supaiSdk && isVoiceCallSuppressing()) {
-      state.supaiSdk.reportLocalSpeechStart(localSpeech);
+      state.supaiSdk.reportLocalSpeechStart(localSpeech, protectTerms);
     }
     scheduleStateReport(true);
+    scheduleSilentSync("local_speech_start");
     console.info("[kids-island][audio-arbiter] local speech start", {
       source: localSpeech && localSpeech.source,
       textLen: localSpeech && localSpeech.currentText ? localSpeech.currentText.length : 0,
@@ -8965,10 +8708,12 @@ function handleLocalSpeechLifecycle(phase, localSpeech, meta = {}) {
         releaseNow();
       }, tailMs);
     }
+    const endProtectTerms = extractShadowProtectTerms((localSpeech && localSpeech.lastSpokenText) || "");
     if (state.supaiSdk && isVoiceCallSuppressing()) {
-      state.supaiSdk.reportLocalSpeechEnd(localSpeech);
+      state.supaiSdk.reportLocalSpeechEnd(localSpeech, endProtectTerms);
     }
     scheduleStateReport(true);
+    scheduleSilentSync("local_speech_end");
     console.info("[kids-island][audio-arbiter] local speech end", {
       reason,
       interrupted: !!(meta && meta.interrupted),
@@ -8989,8 +8734,9 @@ function handleUserDemoSpeak(data) {
   const blindActive = !!((data && data.keepSubtitle) || (state.blindMode && state.blindMode.active));
   const lang = typeof (data && data.lang) === "string" && data.lang.trim() ? data.lang.trim().slice(0, 16) : "zh-CN";
   const inCall = isVoiceCallSuppressing();
-  // #1064/#1094 分流：用户点播与拼音直放本地立刻出声；非拼音自动读题连麦转波波
-  if (inCall && !userInitiated && !localDirect) {
+  const curTpl = String((state.currentLesson && state.currentLesson.template) || (state.stage && state.stage.getState().template) || "").trim();
+  const isAiHostedIntro = AI_HOSTED_INTRO_TEMPLATES.has(curTpl);
+  if (inCall && !userInitiated && !localDirect && isAiHostedIntro) {
     const entry = { text, lang, blindActive, isAuto, essentialPrompt, userInitiated, lessonId: (state.currentLesson && state.currentLesson.id) || "", ts: Date.now() };
     state.lastForwardedSpeech = entry;
     state.forwardedSpeechCount = Number(state.forwardedSpeechCount || 0) + 1;
@@ -9000,13 +8746,21 @@ function handleUserDemoSpeak(data) {
     loadActMod().then((m) => m && m.forwardTemplateSpeechToAgent(state, { text, lang, blindActive, isAuto, essentialPrompt, userInitiated, isVoiceActive: isVoiceCallSuppressing, recordUserAction }));
     return;
   }
-  if (inCall) console.info("[kids-island][audio-route] local_direct_in_call", { reason: userInitiated ? "user" : "direct", lessonId: (state.currentLesson && state.currentLesson.id) || "" });
+  if (!blindActive) state.lastReadPrompt = text.slice(0, 80);
+  if (inCall && (userInitiated || localDirect) && state.subtitle.arbiter && state.subtitle.arbiter.aiSpeaking) {
+    const yr = state.supaiSdk && state.supaiSdk.requestAiYieldForLocalSpeech
+      ? state.supaiSdk.requestAiYieldForLocalSpeech(userInitiated ? "user_explicit_click" : "local_direct_priority")
+      : null;
+    if (yr && yr.called) state.subtitle.setAssistantSpeaking(false, "local_priority_yield");
+  }
+  if (inCall) console.info("[kids-island][audio-route] local_direct_in_call", { reason: userInitiated ? "user" : (localDirect ? "direct" : "layer1_auto"), template: curTpl, lessonId: (state.currentLesson && state.currentLesson.id) || "" });
   if (isAuto && !userInitiated && !essentialPrompt && !localDirect && state.voiceRouter && state.voiceRouter.active) return;
   const keepSubtitle = inCall || blindActive || !userInitiated;
   state.subtitle.speakUserDemo(
     { text, mood: "happy", lang, audio_url: audioUrl || null },
-    { lang, userInitiated, essentialPrompt: essentialPrompt || localDirect, keepSubtitle, redactSpeech: blindActive }
+    { lang, userInitiated, essentialPrompt: essentialPrompt || localDirect || (inCall && isAuto), keepSubtitle, redactSpeech: blindActive }
   );
+  if (inCall) { scheduleStateReport(); scheduleSilentSync("read_aloud"); }
 }
 
 let _lessonResultPromise = null;
@@ -10030,6 +9784,8 @@ function publicState() {
     profileOpBusy: state.profileOpBusy ? { ...state.profileOpBusy } : null,
     forwardedSpeechCount: Number(state.forwardedSpeechCount || 0),
     lastForwardedSpeech: state.lastForwardedSpeech ? { ...state.lastForwardedSpeech } : null,
+    lastReadPrompt: (state.blindMode && state.blindMode.active) ? "" : (state.lastReadPrompt || ""),
+    shadowProtectTerms: extractShadowProtectTerms(),
   };
 }
 
@@ -10062,6 +9818,7 @@ window.__kidsIsland = {
   sfx: state.sfx,
   bridge: state.bridge,
   voice: state.voice,
+  voiceCall: state.voiceCall,
   voiceRouter: state.voiceRouter,
   uplinkGate: state.uplinkGate,
   supaiSdk: state.supaiSdk,

@@ -547,7 +547,9 @@ def test_dual_mode_switch_voice_on_off_and_explicit_click_local_0ms(browser, rea
             "() => window.__kidsIsland.getState().currentLesson && String(window.__kidsIsland.getState().currentLesson.title || '').includes('词块造句火车')",
             timeout_ms=10000,
         )
-        wait_eval(page, "() => window.__vbAudit.sdkTemplateReadAloud.length >= 1", timeout_ms=8000)
+        # 目标 #1134 两层架构：常规关（sentence_builder）连麦进关同样由 Layer 1 本地自动播报，严格 0 次发 template_read_aloud
+        wait_eval(page, "() => window.__vbAudit.realEndEvents.length >= 1", timeout_ms=10000)
+        assert page.evaluate("() => window.__vbAudit.sdkTemplateReadAloud.length") == 0, "常规关连麦进关自动读题不应再发 template_read_aloud 给大模型"
         fwd_before_click = page.evaluate("() => window.__vbAudit.sdkTemplateReadAloud.length")
         ends_before_click = page.evaluate("() => window.__vbAudit.realEndEvents.length")
         frame = page.frame_locator("iframe").first

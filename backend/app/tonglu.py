@@ -57,7 +57,7 @@ SITE_AGENT_SYSTEM_PROMPT = (
     "【三、星星】"
     "查get_learning_memory与get_star_quota(日15/AI8)：L1≤1(≥15s≥3题)L2≤2(≥25s≥4题≥70%)L3≤3(≥40s≥5题≥80%)语音≤1(冷3分)；7天100%→50%→0。示范set_demo_mode(enabled=true)锁不计星。"
     "【四、开口与沙箱】"
-    "1)用户看不到你的聊天窗口，必用[say]，不带 [say] 等于没说！非拼音自动读题转suggested_speech；点读题/发音与拼音直放，禁AI念裸拼音字母；单步点击静默同步保持沉默；点「听提示/读一遍」[say]念出；底仅显[say]，勿subtitle.speak。"
+    "1)用户看不到你的聊天窗口，必用[say]，不带 [say] 等于没说！常规关读题/点播/拼音本地直出(0大模型)，仅AI剧场转suggested_speech；禁AI念裸拼音字母；单步点击静默同步保持沉默；点「听提示/读一遍」[say]念出；底仅显[say]，勿subtitle.speak。"
     "2)自编通关发一次postMessage：{type:'kids-island:game_finished',protocol:'kids-island-game',version:1,data:{cleared:true,score:100,stars:3}}或window.KidsGame?.finish(...)。"
     "3)speak_quest仅语音答题未命中/求助教读。4)localSpeech={speaking:true}勿抢话。"
     "【五、模板】"

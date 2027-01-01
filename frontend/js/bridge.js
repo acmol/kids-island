@@ -25,6 +25,8 @@ export class StateBridgeClient {
     getCurrentLesson,
     getSubtitleState,
     getLocalSpeech,
+    getShadowProtectTerms,
+    getLastReadPrompt,
     getPlaytime,
     getOpenLayer,
     isRestOpen,
@@ -48,6 +50,8 @@ export class StateBridgeClient {
     this.getCurrentLesson = getCurrentLesson;
     this.getSubtitleState = getSubtitleState;
     this.getLocalSpeech = getLocalSpeech || null;
+    this.getShadowProtectTerms = typeof getShadowProtectTerms === "function" ? getShadowProtectTerms : null;
+    this.getLastReadPrompt = typeof getLastReadPrompt === "function" ? getLastReadPrompt : null;
     this.getPlaytime = getPlaytime;
     this.getOpenLayer = getOpenLayer;
     this.isRestOpen = isRestOpen;
@@ -167,6 +171,8 @@ export class StateBridgeClient {
       subtitle_mood: sub.mood || "happy",
       localSpeech: {
         speaking: !!localSpeech.speaking,
+        text: localSpeech.speaking ? String(localSpeech.text || localSpeech.currentText || "").slice(0, 120) : "",
+        ts: localSpeech.ts != null ? Number(localSpeech.ts) : (localSpeech.endedAt != null ? Number(localSpeech.endedAt) : null),
         currentText: String(localSpeech.currentText || "").slice(0, 120),
         lastSpokenText: String(localSpeech.lastSpokenText || "").slice(0, 120),
         endedAt: localSpeech.endedAt != null ? Number(localSpeech.endedAt) : null,
@@ -192,42 +198,26 @@ export class StateBridgeClient {
       if (Array.isArray(a) && a.length) snap.interactive_actions = a.slice(0, 20);
       const c = this.getStageContext ? this.getStageContext() : null;
       if (c && typeof c === "object") snap.stage_context = c;
+      const ptTerms = this.getShadowProtectTerms ? this.getShadowProtectTerms() : null;
+      if (Array.isArray(ptTerms) && ptTerms.length) snap.shadowProtectTerms = ptTerms.slice(0, 12);
+      const lrp = this.getLastReadPrompt ? String(this.getLastReadPrompt() || "").trim().slice(0, 80) : "";
+      if (lrp) snap.last_read_prompt = lrp;
     }
-    const byteLen = (o) => {
-      try { return new TextEncoder().encode(JSON.stringify(o)).length; } catch { return JSON.stringify(o).length * 2; }
+    const over = () => {
+      try { return new TextEncoder().encode(JSON.stringify(snap)).length > 6800; } catch { return JSON.stringify(snap).length * 2 > 6800; }
     };
-    if (byteLen(snap) > 6800 && Array.isArray(snap.interactive_actions)) {
-      snap.interactive_actions = snap.interactive_actions.map((x) => {
-        if (!x || typeof x !== "object") return x;
-        const { keywords, ...rest } = x;
-        return rest;
-      });
+    if (over() && Array.isArray(snap.interactive_actions)) snap.interactive_actions = snap.interactive_actions.map((x) => (x && typeof x === "object" ? (({ keywords, ...r }) => r)(x) : x));
+    if (over() && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 6) snap.recent_actions = snap.recent_actions.slice(-6);
+    if (over() && Array.isArray(snap.interactive_actions) && snap.interactive_actions.length > 10) snap.interactive_actions = snap.interactive_actions.slice(0, 10);
+    if (over() && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 3) snap.recent_actions = snap.recent_actions.slice(-3);
+    if (over() && typeof snap.stage_html_summary === "string" && snap.stage_html_summary.length > 120) snap.stage_html_summary = snap.stage_html_summary.slice(0, 120);
+    if (over() && snap.page_context) delete snap.page_context;
+    if (over() && snap.localSpeech) {
+      for (const k of ["text", "currentText", "lastSpokenText"]) snap.localSpeech[k] = String(snap.localSpeech[k] || "").slice(0, 48);
     }
-    if (byteLen(snap) > 6800 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 6) {
-      snap.recent_actions = snap.recent_actions.slice(-6);
-    }
-    if (byteLen(snap) > 6800 && Array.isArray(snap.interactive_actions) && snap.interactive_actions.length > 10) {
-      snap.interactive_actions = snap.interactive_actions.slice(0, 10);
-    }
-    if (byteLen(snap) > 6800 && Array.isArray(snap.recent_actions) && snap.recent_actions.length > 3) {
-      snap.recent_actions = snap.recent_actions.slice(-3);
-    }
-    if (byteLen(snap) > 6800 && typeof snap.stage_html_summary === "string" && snap.stage_html_summary.length > 120) {
-      snap.stage_html_summary = snap.stage_html_summary.slice(0, 120);
-    }
-    if (byteLen(snap) > 6800 && snap.page_context && typeof snap.page_context === "object") {
-      delete snap.page_context;
-    }
-    if (byteLen(snap) > 6800 && snap.localSpeech) {
-      snap.localSpeech.currentText = String(snap.localSpeech.currentText || "").slice(0, 48);
-      snap.localSpeech.lastSpokenText = String(snap.localSpeech.lastSpokenText || "").slice(0, 48);
-    }
-    if (byteLen(snap) > 6800 && snap.stage_context) {
-      delete snap.stage_context;
-    }
-    if (byteLen(snap) > 6800 && Array.isArray(snap.interactive_actions)) {
-      snap.interactive_actions = snap.interactive_actions.slice(0, 4);
-    }
+    if (over() && Array.isArray(snap.shadowProtectTerms)) snap.shadowProtectTerms = snap.shadowProtectTerms.slice(0, 4);
+    if (over() && snap.stage_context) delete snap.stage_context;
+    if (over() && Array.isArray(snap.interactive_actions)) snap.interactive_actions = snap.interactive_actions.slice(0, 4);
     return snap;
   }
 
@@ -308,88 +298,44 @@ export class StateBridgeClient {
 
   renderSanitizedScreenshot({ maxWidth = 640, quality = 0.72, maxBytes = 200 * 1024 } = {}) {
     const snap = this.buildSnapshot();
-    const w = Math.max(160, Math.min(800, Number(maxWidth) || 640));
-    const h = Math.round(w * 0.625);
+    const w = Math.max(160, Math.min(800, Number(maxWidth) || 640)), h = Math.round(w * 0.625);
     const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
+    canvas.width = w; canvas.height = h;
     const ctx = canvas.getContext("2d");
     if (!ctx) return { ok: false, error: "canvas_unavailable" };
-
-    // 暖色绘本背景（绝不绘制家长锁/家长看板内容，天然脱敏）
     const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, "#cdeeff");
-    grad.addColorStop(1, "#fff6dc");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-
-    // 尝试同源绘制图片舞台真实图
+    grad.addColorStop(0, "#cdeeff"); grad.addColorStop(1, "#fff6dc");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
     let drewImage = false;
     if (snap.stage_kind === "image" && this.stageViewEl) {
       const img = this.stageViewEl.querySelector('img[data-testid="stage-image"]');
       if (img && img.complete && img.naturalWidth > 0) {
         try {
-          const pad = 28;
-          const maxW = w - pad * 2;
-          const maxH = h - 120;
-          const ratio = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
-          const dw = img.naturalWidth * ratio;
-          const dh = img.naturalHeight * ratio;
-          ctx.drawImage(img, (w - dw) / 2, 56 + (maxH - dh) / 2, dw, dh);
+          const r = Math.min((w - 56) / img.naturalWidth, (h - 120) / img.naturalHeight);
+          const dw = img.naturalWidth * r, dh = img.naturalHeight * r;
+          ctx.drawImage(img, (w - dw) / 2, 56 + (h - 120 - dh) / 2, dw, dh);
           drewImage = true;
-        } catch (e) {
-          drewImage = false;
-        }
+        } catch (e) {}
       }
     }
-
-    // 顶部信息栏
-    ctx.fillStyle = "rgba(255,253,246,0.92)";
-    ctx.fillRect(16, 14, w - 32, 38);
-    ctx.fillStyle = "#7a4a24";
-    ctx.font = "bold 18px sans-serif";
-    ctx.fillText(`小小AI启蒙岛 · 舞台=${snap.stage_kind} · 星星=${snap.stars}`, 28, 39);
-
+    const text = (c, f, s, x, y) => { ctx.fillStyle = c; ctx.font = f; ctx.fillText(s, x, y); };
+    ctx.fillStyle = "rgba(255,253,246,0.92)"; ctx.fillRect(16, 14, w - 32, 38);
+    text("#7a4a24", "bold 18px sans-serif", `小小AI启蒙岛 · 舞台=${snap.stage_kind} · 星星=${snap.stars}`, 28, 39);
     if (!drewImage) {
-      ctx.fillStyle = "rgba(255,255,255,0.88)";
-      ctx.fillRect(28, 68, w - 56, 224);
-      ctx.strokeStyle = "#e4bc7a";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(28, 68, w - 56, 224);
-      ctx.fillStyle = "#4a3423";
-      ctx.font = "bold 22px sans-serif";
-      ctx.fillText(`当前内容：${snap.lesson_title || snap.template || snap.scene || "波波陪伴"}`, 48, 114);
-      ctx.font = "16px sans-serif";
-      ctx.fillStyle = "#6e4e34";
-      ctx.fillText(`摘要：${String(snap.stage_html_summary || "").slice(0, 56)}`, 48, 156);
+      ctx.fillStyle = "rgba(255,255,255,0.88)"; ctx.fillRect(28, 68, w - 56, 224);
+      ctx.strokeStyle = "#e4bc7a"; ctx.lineWidth = 3; ctx.strokeRect(28, 68, w - 56, 224);
+      text("#4a3423", "bold 22px sans-serif", `当前内容：${snap.lesson_title || snap.template || snap.scene || "波波陪伴"}`, 48, 114);
+      text("#6e4e34", "16px sans-serif", `摘要：${String(snap.stage_html_summary || "").slice(0, 56)}`, 48, 156);
       ctx.fillText(`活跃端：${this.clientId} · 可见性：${document.visibilityState}`, 48, 192);
       ctx.fillText(`最近操作：${this.recentActions.map((a) => a.action).join(" -> ") || "无"}`, 48, 228);
-      if (snap.open_layer === "parent_private") {
-        ctx.fillStyle = "#b05030";
-        ctx.fillText("[家长私密页面已自动脱敏遮蔽]", 48, 266);
-      }
+      if (snap.open_layer === "parent_private") text("#b05030", "16px sans-serif", "[家长私密页面已自动脱敏遮蔽]", 48, 266);
     }
-
-    // 底部字幕条
-    ctx.fillStyle = "rgba(255,248,231,0.95)";
-    ctx.fillRect(16, h - 78, w - 32, 62);
-    ctx.fillStyle = "#5c3c22";
-    ctx.font = "17px sans-serif";
-    ctx.fillText(`字幕：${String(snap.subtitle_text || "").slice(0, 38)}`, 28, h - 41);
-
+    ctx.fillStyle = "rgba(255,248,231,0.95)"; ctx.fillRect(16, h - 78, w - 32, 62);
+    text("#5c3c22", "17px sans-serif", `字幕：${String(snap.subtitle_text || "").slice(0, 38)}`, 28, h - 41);
     const q = Math.max(0.2, Math.min(0.9, Number(quality) || 0.72));
     let dataUrl = canvas.toDataURL("image/jpeg", q);
-    if (dataUrl.length > maxBytes * 1.35) {
-      dataUrl = canvas.toDataURL("image/jpeg", 0.45);
-    }
-    return {
-      ok: true,
-      mime_type: "image/jpeg",
-      width: w,
-      height: h,
-      bytes: dataUrl.length,
-      data_url: dataUrl,
-    };
+    if (dataUrl.length > maxBytes * 1.35) dataUrl = canvas.toDataURL("image/jpeg", 0.45);
+    return { ok: true, mime_type: "image/jpeg", width: w, height: h, bytes: dataUrl.length, data_url: dataUrl };
   }
 
   async captureOnDemandSnapshot(payload = {}) {

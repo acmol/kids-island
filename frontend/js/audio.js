@@ -584,6 +584,7 @@ export class SubtitleTrack {
     this.state.lastDemoDecision = {
       allowed: !!decision.allowed,
       deferred: !!decision.deferred,
+      routedToAgent: false,
       reason: decision.reason || "",
       source: sourceTag,
       seq: this.state.demoDecisionSeq,

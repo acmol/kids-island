@@ -330,12 +330,12 @@ def test_goal1094_cross_template_user_clicks_in_call_and_mobile_viewport(server,
         wait_eval(page, "window.__kidsIsland.getState().supaiSdk.status === 'connected'", 6000)
         wait_eval(page, "window.__kidsIsland.getState().subtitle.voiceCallActive === true", 4000)
 
-        # 1. 非拼音关 body-g3-life-02：进关自动读题仍走方案 A（本地=0，推 template_read_aloud 给波波）
+        # 1. 目标 #1134：常规关 body-g3-life-02 进关自动读题同样归 Layer 1 原生语音直出（0 大模型，不再推 template_read_aloud）
         _reset_audit(page)
         _open_lesson(page, "island", "body-g3-life-02")
         fr_sci = active_frame(page, '[data-testid="phys-prompt"]', timeout_ms=8000)
-        wait_eval(page, "window.__audit1094.events.some(e => e.eventType === 'template_read_aloud')", 5000)
-        assert page.evaluate("() => window.__audit1094.speaks.length") == 0, "非拼音自动进关应继续走方案 A"
+        wait_eval(page, "window.__audit1094.speaks.length >= 1", 5000)
+        assert page.evaluate("() => window.__audit1094.events.filter(e => e.eventType === 'template_read_aloud').length") == 0, "常规关进关自动读题不应再推 template_read_aloud 给大模型"
 
         # 2. 用户在连麦态主动点击题干读题按钮（phys-read）：立刻本地直放给人听，不再推 template_read_aloud！
         wait_eval(page, "window.__kidsIsland.getState().localSpeech.speaking === false", 3000)
@@ -360,10 +360,11 @@ def test_goal1094_cross_template_user_clicks_in_call_and_mobile_viewport(server,
             assert page.evaluate("() => window.__audit1094.events.filter(e => e.eventType === 'template_read_aloud').length") == 0, lid
 
         # 4. 毫秒级打断 + AI 说话期零叠音不变量（#821 I1_SINGLE_ACTIVE_SPEAKER）
+        wait_eval(page, "window.__kidsIsland.getState().localSpeech.speaking === false", 4000)
         page.evaluate("() => { window.__ttsDur1094 = 4000; }")
         _reset_audit(page)
         fr_t.locator('[data-testid="btn-hear"]').click()
-        wait_eval(page, "window.__kidsIsland.getState().localSpeech.speaking === true", 3000)
+        wait_eval(page, "window.__audit1094.speaks.length >= 1 && window.__kidsIsland.getState().localSpeech.speaking === true", 3000)
         page.evaluate("() => window.__sdk1094.emitVoice({ state: 'speaking', detail: 'ai_barge', active: true, muted: false, explicitOff: false })")
         wait_eval(page, "window.__kidsIsland.getState().localSpeech.speaking === false", 1500)
         assert get_state(page)["audioArbiter"]["metrics"]["overlapViolations"] == 0

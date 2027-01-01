@@ -326,7 +326,7 @@ const state = {
   demoEchoGuardUntil: 0,
   demoUnduckTimer: null,
   demoDuckingMic: false,
-  micBargeStreak: 0,
+  lastReadPrompt: "",
   blindMode: { active: false, forbidden: [], safeText: "" },
   actionGuards: new Map(),
   parentTrendMode: "weekly",
@@ -611,6 +611,15 @@ function renderCallButton(vs) {
   dom.btnCall.title = vs.reason || (on ? "语音通话已开启（点一下可关闭）" : (isWaking ? "站点正在启动中，波波唤醒完成后自动开启通话" : (isAwaiting ? "轻触页面任意处或点此即可自动开启通话" : (isStandby ? "小助手准备中，点一下开启实时通话" : "语音通话已关闭（点一下开启）"))));
 }
 
+const AI_HOSTED_INTRO_TEMPLATES = new Set(["ai_theater", "ai_roleplay_world", "ai_magic_studio"]);
+const extractShadowProtectTerms = (t = "") => {
+  if (state.openLayer === "parent-lock-layer" || state.openLayer === "parent-layer") return [];
+  if (_actMod && _actMod.extractShadowProtectTerms) return _actMod.extractShadowProtectTerms(state, t);
+  if (state.blindMode && state.blindMode.active) return [];
+  const ts = state.templateState || {};
+  return [...new Set([ts.pinyin, ts.target, ts.word, ts.char, state.currentLesson && state.currentLesson.title, state.lastReadPrompt, t].map((v) => (typeof v === "string" ? v.trim().slice(0, 24) : "")).filter((v) => v && !/Bearer\s|supai_session=|token|cookie/i.test(v)))].slice(0, 12);
+};
+
 function buildFrontendStatePayload() {
   const st = state.stage ? state.stage.getState() : {};
   const sub = state.subtitle ? state.subtitle.getState() : {};
@@ -649,7 +658,9 @@ function buildFrontendStatePayload() {
     interactive_actions: isPriv ? [] : state.stageActions,
     stage_context: isPriv ? { open_layer: "parent_private" } : state.stageContext,
     subtitle: { text: stripSayPrefix(sub.text || ""), mood: sub.mood || "happy", speaking: !!sub.speaking },
-    localSpeech: state.subtitle ? state.subtitle.getLocalSpeech() : { speaking: false, currentText: "", lastSpokenText: "", endedAt: null, source: "none" },
+    localSpeech: state.subtitle ? state.subtitle.getLocalSpeech() : { speaking: false, text: "", ts: null, currentText: "", lastSpokenText: "", endedAt: null, source: "none" },
+    shadowProtectTerms: isPriv ? [] : extractShadowProtectTerms(),
+    last_read_prompt: isPriv || (state.blindMode && state.blindMode.active) ? "" : String(state.lastReadPrompt || "").slice(0, 80),
     open_layer: isPriv ? "parent_private" : state.openLayer,
   };
 }
@@ -1556,17 +1567,6 @@ function setupStageAndSubtitles() {
     onLevel: (lv) => {
       if (state.assistantStatus && lv) state.assistantStatus.setMicLevel(lv);
       if (state.stage) state.stage.act("voice.level", lv);
-      // 连续 3 帧人声触发打断本地播报（绝不被 uplinkPaused 锁死打断）
-      const rms = lv && typeof lv.rms === "number" ? lv.rms : 0;
-      if (state.subtitle && state.subtitle.speaking && rms >= 0.075) {
-        state.micBargeStreak += 1;
-        if (state.micBargeStreak >= 3) {
-          state.micBargeStreak = 0;
-          state.subtitle.interruptLocalSpeech("local_mic_barge_in", { pulseUserMs: 1200 });
-        }
-      } else {
-        state.micBargeStreak = 0;
-      }
     },
     onTranscript: (text, meta) => {
       if (!isVoiceCallSuppressing()) return;
@@ -1787,6 +1787,8 @@ function setupStageAndSubtitles() {
     getCurrentLesson: () => state.currentLesson,
     getSubtitleState: () => (state.subtitle ? state.subtitle.getState() : {}),
     getLocalSpeech: () => (state.subtitle ? state.subtitle.getLocalSpeech() : null),
+    getShadowProtectTerms: () => extractShadowProtectTerms(),
+    getLastReadPrompt: () => ((state.blindMode && state.blindMode.active) ? "" : (state.lastReadPrompt || "")),
     getPlaytime: () => state.playtime,
     getOpenLayer: () => state.openLayer,
     isRestOpen: () => state.restOpen,
@@ -2284,6 +2286,7 @@ function applyCommand(cmd, eventId, metaOverride, targetClientId = null, opts = 
     state.stageContext = null;
     if (pendingActWaiters.size) { for (const fn of pendingActWaiters.values()) { try { fn({ ok: false, error: "stage_changed" }); } catch (e) {} } pendingActWaiters.clear(); }
     if (!(state.pendingSuggestedSpeechEvId && eventId && state.pendingSuggestedSpeechEvId > eventId)) state.pendingSuggestedSpeech = "";
+    state.lastReadPrompt = "";
     state.blindMode = { active: false, forbidden: [], safeText: "" };
     if (state.gameFinish) state.gameFinish.onStageReset();
     if (!(eventId > 0 && state.lastSubtitleEventId > eventId)) resetSubtitleForStage(cmd, meta || state.currentLesson, "stage_show");
@@ -2736,10 +2739,12 @@ function handleLocalSpeechLifecycle(phase, localSpeech, meta = {}) {
       state.voiceRouter.beginDemoSpeak(9000);
       state.demoDuckingMic = state.voiceRouter.uplinkPaused || state.demoDuckingMic;
     }
+    const protectTerms = extractShadowProtectTerms((localSpeech && (localSpeech.text || localSpeech.currentText)) || "");
     if (state.supaiSdk && isVoiceCallSuppressing()) {
-      state.supaiSdk.reportLocalSpeechStart(localSpeech);
+      state.supaiSdk.reportLocalSpeechStart(localSpeech, protectTerms);
     }
     scheduleStateReport(true);
+    scheduleSilentSync("local_speech_start");
     console.info("[kids-island][audio-arbiter] local speech start", {
       source: localSpeech && localSpeech.source,
       textLen: localSpeech && localSpeech.currentText ? localSpeech.currentText.length : 0,
@@ -2778,10 +2783,12 @@ function handleLocalSpeechLifecycle(phase, localSpeech, meta = {}) {
         releaseNow();
       }, tailMs);
     }
+    const endProtectTerms = extractShadowProtectTerms((localSpeech && localSpeech.lastSpokenText) || "");
     if (state.supaiSdk && isVoiceCallSuppressing()) {
-      state.supaiSdk.reportLocalSpeechEnd(localSpeech);
+      state.supaiSdk.reportLocalSpeechEnd(localSpeech, endProtectTerms);
     }
     scheduleStateReport(true);
+    scheduleSilentSync("local_speech_end");
     console.info("[kids-island][audio-arbiter] local speech end", {
       reason,
       interrupted: !!(meta && meta.interrupted),
@@ -2802,8 +2809,9 @@ function handleUserDemoSpeak(data) {
   const blindActive = !!((data && data.keepSubtitle) || (state.blindMode && state.blindMode.active));
   const lang = typeof (data && data.lang) === "string" && data.lang.trim() ? data.lang.trim().slice(0, 16) : "zh-CN";
   const inCall = isVoiceCallSuppressing();
-  // #1064/#1094 分流：用户点播与拼音直放本地立刻出声；非拼音自动读题连麦转波波
-  if (inCall && !userInitiated && !localDirect) {
+  const curTpl = String((state.currentLesson && state.currentLesson.template) || (state.stage && state.stage.getState().template) || "").trim();
+  const isAiHostedIntro = AI_HOSTED_INTRO_TEMPLATES.has(curTpl);
+  if (inCall && !userInitiated && !localDirect && isAiHostedIntro) {
     const entry = { text, lang, blindActive, isAuto, essentialPrompt, userInitiated, lessonId: (state.currentLesson && state.currentLesson.id) || "", ts: Date.now() };
     state.lastForwardedSpeech = entry;
     state.forwardedSpeechCount = Number(state.forwardedSpeechCount || 0) + 1;
@@ -2813,13 +2821,21 @@ function handleUserDemoSpeak(data) {
     loadActMod().then((m) => m && m.forwardTemplateSpeechToAgent(state, { text, lang, blindActive, isAuto, essentialPrompt, userInitiated, isVoiceActive: isVoiceCallSuppressing, recordUserAction }));
     return;
   }
-  if (inCall) console.info("[kids-island][audio-route] local_direct_in_call", { reason: userInitiated ? "user" : "direct", lessonId: (state.currentLesson && state.currentLesson.id) || "" });
+  if (!blindActive) state.lastReadPrompt = text.slice(0, 80);
+  if (inCall && (userInitiated || localDirect) && state.subtitle.arbiter && state.subtitle.arbiter.aiSpeaking) {
+    const yr = state.supaiSdk && state.supaiSdk.requestAiYieldForLocalSpeech
+      ? state.supaiSdk.requestAiYieldForLocalSpeech(userInitiated ? "user_explicit_click" : "local_direct_priority")
+      : null;
+    if (yr && yr.called) state.subtitle.setAssistantSpeaking(false, "local_priority_yield");
+  }
+  if (inCall) console.info("[kids-island][audio-route] local_direct_in_call", { reason: userInitiated ? "user" : (localDirect ? "direct" : "layer1_auto"), template: curTpl, lessonId: (state.currentLesson && state.currentLesson.id) || "" });
   if (isAuto && !userInitiated && !essentialPrompt && !localDirect && state.voiceRouter && state.voiceRouter.active) return;
   const keepSubtitle = inCall || blindActive || !userInitiated;
   state.subtitle.speakUserDemo(
     { text, mood: "happy", lang, audio_url: audioUrl || null },
-    { lang, userInitiated, essentialPrompt: essentialPrompt || localDirect, keepSubtitle, redactSpeech: blindActive }
+    { lang, userInitiated, essentialPrompt: essentialPrompt || localDirect || (inCall && isAuto), keepSubtitle, redactSpeech: blindActive }
   );
+  if (inCall) { scheduleStateReport(); scheduleSilentSync("read_aloud"); }
 }
 
 let _lessonResultPromise = null;
@@ -3843,6 +3859,8 @@ function publicState() {
     profileOpBusy: state.profileOpBusy ? { ...state.profileOpBusy } : null,
     forwardedSpeechCount: Number(state.forwardedSpeechCount || 0),
     lastForwardedSpeech: state.lastForwardedSpeech ? { ...state.lastForwardedSpeech } : null,
+    lastReadPrompt: (state.blindMode && state.blindMode.active) ? "" : (state.lastReadPrompt || ""),
+    shadowProtectTerms: extractShadowProtectTerms(),
   };
 }
 
@@ -3875,6 +3893,7 @@ window.__kidsIsland = {
   sfx: state.sfx,
   bridge: state.bridge,
   voice: state.voice,
+  voiceCall: state.voiceCall,
   voiceRouter: state.voiceRouter,
   uplinkGate: state.uplinkGate,
   supaiSdk: state.supaiSdk,

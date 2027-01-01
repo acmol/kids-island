@@ -3,6 +3,65 @@
  * 负责紧凑页面上下文提取、盲听/家长私密脱敏、静默操作转发与「听提示」求助精准直推。
  */
 
+// 目标 #1134：仅开放式 AI 创意剧场类模板在连麦自动开场时允许交由 AI 主持；常规关卡一律走 Layer 1 原生语音（0 大模型）
+export const AI_HOSTED_INTRO_TEMPLATES = new Set(["ai_theater", "ai_roleplay_world", "ai_magic_studio"]);
+const SHADOW_SECRET_RE = /(Bearer\s+\S+|supai_session=\S+|x-supai-token\S*|parent_token\S*|cookie\s*[:=]\S+)/i;
+
+export function extractShadowProtectTerms(state, extraText = "") {
+  if (!state || state.openLayer === "parent-lock-layer" || state.openLayer === "parent-layer") return [];
+  const blind = !!(state.blindMode && state.blindMode.active);
+  const bf = blind && Array.isArray(state.blindMode.forbidden)
+    ? state.blindMode.forbidden.map((x) => String(x || "").toLowerCase()).filter(Boolean)
+    : [];
+  const rawList = [];
+  const push = (v) => {
+    if (Array.isArray(v)) { v.forEach(push); return; }
+    if (typeof v !== "string") return;
+    const clean = v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+    if (!clean || SHADOW_SECRET_RE.test(clean)) return;
+    if (bf.length && bf.some((tok) => clean.toLowerCase().includes(tok))) return;
+    rawList.push(clean);
+  };
+  const ts = state.templateState && typeof state.templateState === "object" ? state.templateState : null;
+  if (ts && !blind) {
+    push(ts.pinyin);
+    push(ts.target);
+    push(ts.word);
+    push(ts.char || ts.glyph);
+    push(ts.keywords);
+    push(ts.prompt || ts.question);
+  }
+  const sc = state.stageContext && typeof state.stageContext === "object" ? state.stageContext : null;
+  if (sc && !blind) {
+    push(sc.target);
+    push(sc.prompt);
+  }
+  if (state.currentLesson && !blind) {
+    push(state.currentLesson.title);
+    if (state.currentLesson.meta && Array.isArray(state.currentLesson.meta.knowledge_points)) {
+      push(state.currentLesson.meta.knowledge_points.slice(0, 4));
+    }
+  }
+  if (!blind) {
+    push(state.lastReadPrompt);
+    push(extraText);
+  }
+  const terms = [];
+  const seen = new Set();
+  for (const raw of rawList) {
+    const parts = raw.length > 24 ? raw.split(/[，。！？、；：,\.!?;:\s]+/) : [raw];
+    for (const part of parts) {
+      const t = part.trim().slice(0, 24);
+      if (t.length < 1 || seen.has(t)) continue;
+      if (SHADOW_SECRET_RE.test(t) || (bf.length && bf.some((tok) => t.toLowerCase().includes(tok)))) continue;
+      seen.add(t);
+      terms.push(t);
+      if (terms.length >= 12) return terms;
+    }
+  }
+  return terms;
+}
+
 // 目标 #1094：仅显式「听提示/帮帮我」求助按钮走 user_help_hint 唤醒波波；严禁把「听示范/听发音/听读音(btn-hear)」误判为 AI 求助
 const HELP_HINT_BTN_RE = /^(?:听提示|帮帮我|求提示)$|btn-(?:guide|learn-guide|world|blocks|fl)-hear/i;
 
@@ -141,8 +200,8 @@ export function handleHelpDemoSpeak(state, { text, blindActive, isVoiceActive, r
 }
 
 /**
- * 目标 #1064 方案 A：开启语音通话时，所有模板自动读题与页面播报严禁在页面直放本地音频，
- * 统一转为提示发给站点助手波波，由波波自主决定原样 [say] 朗读、换更生动的话说、或视语境不说。
+ * 目标 #1134（废除 #1064 方案 A）：常规关卡自动读题/点播全部归 Layer 1 原生语音直出（0 大模型），
+ * 仅开放式 AI 创意剧场类模板（ai_theater / ai_roleplay_world / ai_magic_studio）连麦自动开场保留转发波波。
  */
 export function forwardTemplateSpeechToAgent(state, {
   text = "",
@@ -159,6 +218,8 @@ export function forwardTemplateSpeechToAgent(state, {
   const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, 140);
   if (!clean) return false;
   if (userInitiated) return false;
+  const tpl = String((state.currentLesson && state.currentLesson.template) || (state.stage && state.stage.getState && state.stage.getState().template) || "").trim();
+  if (!AI_HOSTED_INTRO_TEMPLATES.has(tpl)) return false;
   if (userInitiated && state._helpHintClickedAt && (Date.now() - state._helpHintClickedAt) <= 500) {
     return handleHelpDemoSpeak(state, { text: clean, blindActive, isVoiceActive, recordUserAction });
   }

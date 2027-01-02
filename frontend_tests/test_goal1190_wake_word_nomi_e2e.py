@@ -160,7 +160,7 @@ def _boot_to_connected(page, server, *, viewport, legacy: bool = False):
     page.goto(server["base_url"], wait_until="domcontentloaded")
     wait_eval(
         page,
-        "() => window.__kidsIsland && window.__kidsIsland.getState().voiceCall && window.__kidsIsland.getState().voiceCall.status === 'connected'",
+        "() => window.__kidsIsland && window.__kidsIsland.getState().voiceCall && window.__kidsIsland.getState().voiceCall.status === 'connected' && !!window.__kidsIsland.getState().voiceTrigger",
         timeout_ms=12000,
     )
     return console_errors, page_errors
@@ -271,7 +271,7 @@ def test_default_wake_word_nomi_four_states_and_explicit_free_talk_switch(browse
         page.reload(wait_until="domcontentloaded")
         wait_eval(
             page,
-            "() => window.__kidsIsland && window.__kidsIsland.getState().voiceCall && window.__kidsIsland.getState().voiceCall.status === 'connected'",
+            "() => window.__kidsIsland && window.__kidsIsland.getState().voiceCall && window.__kidsIsland.getState().voiceCall.status === 'connected' && !!window.__kidsIsland.getState().voiceTrigger",
             timeout_ms=12000,
         )
         assert page.evaluate("() => window.__g1190.createOpts.voiceTriggerMode") == "free_talk"

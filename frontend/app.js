@@ -1048,9 +1048,15 @@ function updateVoiceUi(vstate) {
   if (!vstate) return;
   if (dom.btnBoboTalk) dom.btnBoboTalk.dataset.voiceMode = vstate.mode || "probing";
   if (dom.talkVcallStatus) {
+    const r = vstate.fallbackReason;
     dom.talkVcallStatus.textContent = state.voiceTriggerCtrl?.getTalkLabel
       ? state.voiceTriggerCtrl.getTalkLabel(vstate)
-      : ({ tonglu_vcall: "波波在线，喊“波波”或打字就能聊", user_off: "AI 通话已关闭", offline: "当前没联网", probing: "正在叫醒小助手…" }[vstate.mode] || "小助手待命中");
+      : ({
+        tonglu_vcall: "波波在线，喊“波波”或打字就能聊",
+        voice_error: r === "platform_http_403" ? "语音权限未打开，请检查站点权限后重试" : "语音没连上，请允许麦克风权限后重试",
+        voice_degraded: r === "audio_suspended" ? "声音被暂停，点顶部按钮恢复" : "没收到麦克风声音，点顶部按钮重连",
+        user_off: "AI 通话已关闭", offline: "当前没联网", probing: "正在叫醒小助手…",
+      }[vstate.mode] || "小助手待命中");
   }
   if (dom.btnVcallToggle) {
     const show = vstate.platformSupported || vstate.mode === "user_off";

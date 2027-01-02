@@ -1878,6 +1878,8 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       var beforeCtx = collectContext();
       var beforeSig = JSON.stringify({ actions: beforeActions, context: beforeCtx });
       var emittedBefore = emitted.length;
+      var speechBefore = window.__kitSpeech.length;
+      var fastRepeat = !!p.fast_repeat;
       var res = matchInteractive(entries, p);
       if (!res.matched || !res.entry) {
         Kit.emit("stage.interact_result", {
@@ -1955,6 +1957,9 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         var nextActions = afterEntries.map(function (e) { return e.item; });
         var nextCtx = collectContext();
         _vaLastSig = JSON.stringify({ actions: nextActions, context: nextCtx });
+        var spokenText = (window.__kitSpeech.length > speechBefore && Kit._lastSpoken && Kit._lastSpoken.text)
+          ? String(Kit._lastSpoken.text).slice(0, 120)
+          : "";
         Kit.emit("stage.actions_sync", { actions: nextActions, context: nextCtx });
         Kit.emit("stage.interact_result", {
           request_id: rid,
@@ -1967,9 +1972,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           clicked_label: matchedItem.label,
           match_mode: res.mode,
           score: res.score,
+          spoken_text: spokenText || undefined,
           next_actions: nextActions,
           stage_context: nextCtx
         });
+      }
+      if (fastRepeat) {
+        setTimeout(function () { finishInteract(false); }, 15);
+        return true;
       }
       var lastChangedAt = 0;
       var lastSeenSig = beforeSig;

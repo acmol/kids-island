@@ -1231,6 +1231,7 @@ async function runSingleStageInteract({
         query: query || null,
         index,
         ...(p.value !== undefined && p.value !== null ? { value: p.value } : {}),
+        ...(p.fast_repeat ? { fast_repeat: true } : {}),
       };
       if (state.stage && typeof state.stage.interactInSandbox === "function") {
         const sendRes = state.stage.interactInSandbox(msgPayload);
@@ -1263,6 +1264,7 @@ async function runSingleStageInteract({
       request_id: reqId,
       matched_action: sandboxResult.matched_action || null,
       clicked_label: sandboxResult.clicked_label || (sandboxResult.matched_action && sandboxResult.matched_action.label) || null,
+      ...(sandboxResult.spoken_text ? { spoken_text: sandboxResult.spoken_text } : {}),
       next_actions: mergedNext,
       stage_context: sandboxResult.stage_context || state.stageContext || {},
       tainted_by_ai: !!(state.gameSession && state.gameSession.taintedByAi),
@@ -1308,27 +1310,29 @@ export async function runStageInteract(opts) {
   }
   const p = params && typeof params === "object" ? params : {};
   if (!Array.isArray(p.actions) || p.actions.length === 0) {
-    const repSingle = Math.max(1, Math.min(15, Number(p.repeat) || 1));
+    const repSingle = Math.max(1, Math.min(40, Number(p.repeat) || 1));
     if (repSingle <= 1) return await runSingleStageInteract(opts);
     const expandedSingle = [];
     for (let ri = 0; ri < repSingle; ri += 1) {
       const cloneStep = { ...p };
       delete cloneStep.repeat;
       delete cloneStep.actions;
+      if (ri < repSingle - 1) cloneStep.fast_repeat = true;
       expandedSingle.push(cloneStep);
     }
     p.actions = expandedSingle;
   }
   const expandedBatch = [];
-  for (let bi = 0; bi < p.actions.length && expandedBatch.length < 25; bi += 1) {
+  for (let bi = 0; bi < p.actions.length && expandedBatch.length < 45; bi += 1) {
     const rawItem = p.actions[bi];
     const rep = (rawItem && typeof rawItem === "object" && rawItem.repeat != null)
-      ? Math.max(1, Math.min(15, Number(rawItem.repeat) || 1))
+      ? Math.max(1, Math.min(40, Number(rawItem.repeat) || 1))
       : 1;
-    for (let rj = 0; rj < rep && expandedBatch.length < 25; rj += 1) {
+    for (let rj = 0; rj < rep && expandedBatch.length < 45; rj += 1) {
       if (rawItem && typeof rawItem === "object") {
         const copy = { ...rawItem };
         delete copy.repeat;
+        if (rep > 1 && rj < rep - 1) copy.fast_repeat = true;
         expandedBatch.push(copy);
       } else {
         expandedBatch.push(rawItem);
@@ -1376,7 +1380,7 @@ export async function runStageInteract(opts) {
       stoppedReason = (res && res.ambiguous) ? "ambiguous_action" : ((res && res.error) || "step_failed");
       break;
     }
-    if (i < batch.length - 1 && stepDelayMs > 0) {
+    if (i < batch.length - 1 && stepDelayMs > 0 && !stepParams.fast_repeat) {
       await new Promise((r) => setTimeout(r, stepDelayMs));
     }
   }
@@ -1392,6 +1396,7 @@ export async function runStageInteract(opts) {
     request_id: requestId || undefined,
     matched_action: (lastRes && lastRes.matched_action) || null,
     clicked_label: (lastRes && lastRes.clicked_label) || null,
+    ...(lastRes && lastRes.spoken_text ? { spoken_text: lastRes.spoken_text } : {}),
     candidates: (lastRes && Array.isArray(lastRes.candidates)) ? lastRes.candidates : [],
     next_actions: mergeInteractiveActions((lastRes && lastRes.next_actions) || (state && state.stageActions) || [], dom, state),
     stage_context: (lastRes && lastRes.stage_context) || (state && state.stageContext) || {},
@@ -1436,6 +1441,7 @@ export function formatCompactInteractResult(res) {
   if (r.ambiguous) out.ambiguous = true;
   if (r.cleared) out.cleared = true;
   if (r.clicked_label) out.clicked = String(r.clicked_label).slice(0, 24);
+  if (r.spoken_text) out.spoken = String(r.spoken_text).slice(0, 96);
   if (r.error) out.error = String(r.error).slice(0, 48);
   if (Array.isArray(r.steps)) {
     out.completed_steps = Number(r.completed_steps) || 0;

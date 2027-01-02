@@ -4546,6 +4546,8 @@ class SupaiSdkBridge {
     onNavigate,
     onDomSnapshot,
     onVoiceState,
+    onVoiceInteractionState,
+    onSdkReady,
     onTranscript,
     onStopPlayback,
     onLocalSpeechInterrupt,
@@ -4561,6 +4563,8 @@ class SupaiSdkBridge {
     this.onNavigate = onNavigate || null;
     this.onDomSnapshot = typeof onDomSnapshot === "function" ? onDomSnapshot : null;
     this.onVoiceState = onVoiceState || (() => {});
+    this.onVoiceInteractionState = onVoiceInteractionState || (() => {});
+    this.onSdkReady = onSdkReady || (() => {});
     this.onTranscript = onTranscript || (() => {});
     this.onStopPlayback = onStopPlayback || (() => {});
     this.onLocalSpeechInterrupt = onLocalSpeechInterrupt || (() => {});
@@ -5103,12 +5107,12 @@ class SupaiSdkBridge {
 
     if (!this.sdk) {
       const prefOff = isUserExplicitOffPref();
+      let vtMode = "wake_word";
+      try { if (localStorage.getItem("kids-island:voice-trigger-mode") === "free_talk") vtMode = "free_talk"; } catch (e) {}
       this.sdk = api.create({
-        voiceDefaultOn: !prefOff,
-        autoConnect: true,
-        pollIntervalMs: 1200,
-        stateIntervalMs: 15000,
-        getState: () => this.getCompactSnapshot(),
+        voiceDefaultOn: !prefOff, autoConnect: true, pollIntervalMs: 1200, stateIntervalMs: 15000,
+        wakeWords: ["波波", "宝宝", "伯伯", "播播"], voiceTriggerMode: vtMode, replyWindowMs: 6000, voicePromptBar: false,
+        onVoiceInteractionState: (st) => this.onVoiceInteractionState(st), getState: () => this.getCompactSnapshot(),
         actions,
         onAction: (name, params) => this._runAction(name, params),
         onNavigate: this.onNavigate ? (url) => (this._blockIfVoiceOff() || this.onNavigate(url)) : undefined,
@@ -5222,6 +5226,7 @@ class SupaiSdkBridge {
 
     try {
       const info = await this.sdk.init({ consent });
+      try { this.onSdkReady(this.sdk, info); } catch (e) {}
       this.state.httpStatus = 200;
       this.state.permissions = Array.isArray(info && info.permissions) ? info.permissions.slice() : [];
       this.state.taskNo = info && info.task_no != null ? info.task_no : null;
@@ -5546,11 +5551,7 @@ class SupaiSdkBridge {
   async setVoiceEnabled(enabled, { auto = false } = {}) {
     const flag = !!enabled;
     if (!flag) this.cancelPendingVoiceStart("set_voice_disabled");
-    if (!this.sdk) {
-      return flag
-        ? { ...this.getState(), ok: false, connected: false, error: "语音服务未就绪", errorCode: "sdk-unavailable", micError: false, detail: "语音服务未就绪" }
-        : { ...this.getState(), ok: true, connected: false, error: "", errorCode: "", micError: false };
-    }
+    if (!this.sdk) return flag ? { ...this.getState(), ok: false, connected: false, error: "语音服务未就绪", errorCode: "sdk-unavailable", micError: false, detail: "语音服务未就绪" } : { ...this.getState(), ok: true, connected: false, error: "", errorCode: "", micError: false };
     if (!flag) {
       this.cancelPendingOutbound("user_voice_off");
       this._stopHealthMonitor(); this._resetVoiceHealth(); this._disarmGestureResume(); this._stopTaskWakePoll();
@@ -5559,79 +5560,45 @@ class SupaiSdkBridge {
       this._emitVoiceHealthUpdate({ state: "off", active: false, muted: false, aiSpeaking: false, userSpeaking: false, explicitOff: true, detail: "" });
       return { ...this.getState(), ok: true, connected: false, error: "", errorCode: "", micError: false };
     }
-    try {
-      if (typeof this.sdk.setStateSyncEnabled === "function") this.sdk.setStateSyncEnabled(true);
-    } catch (e) { /* ignore */ }
-
+    try { if (typeof this.sdk.setStateSyncEnabled === "function") this.sdk.setStateSyncEnabled(true); } catch (e) {}
     const opEpoch = ++this._voiceOpEpoch;
-    this._sessionExplicitOff = false;
-    this._disarmGestureResume();
-    this.state.pendingVoiceStart = false;
-    this._resetVoiceHealth();
+    this._sessionExplicitOff = false; this._disarmGestureResume(); this._resetVoiceHealth();
     this.state.voiceExplicitOff = false;
-    this.state.voiceConnectStartedAt = Date.now();
-    this.state.voiceMicError = false;
-    this.state.voiceErrorCode = "";
-    this.state.voiceError = "";
+    Object.assign(this.state, { pendingVoiceStart: false, voiceConnectStartedAt: Date.now(), voiceMicError: false, voiceErrorCode: "", voiceError: "" });
     if (this.state.voiceOwned) this._ensureHealthMonitor();
     try {
       const res = await this.sdk.startVoice({ explicit: !auto });
       if (opEpoch !== this._voiceOpEpoch || this.state.voiceExplicitOff) {
-        try { this.sdk.stopVoice(); } catch (e) { /* ignore */ }
+        try { this.sdk.stopVoice(); } catch (e) {}
         return { ...this.getState(), ok: true, connected: false, cancelled: true, error: "", errorCode: "", micError: false };
       }
       if (auto && (this.state.voiceAwaitingGesture || GESTURE_VOICE_STATES.has(this.state.voiceState) || isGestureBlockedError(res))) {
-        this._stopHealthMonitor();
-        this._armGestureResume(res && (res.detail || res.message));
+        this._stopHealthMonitor(); this._armGestureResume(res && (res.detail || res.message));
         return { ...this.getState(), ok: true, connected: false, awaitingGesture: true, error: "", errorCode: "", micError: false };
       }
-      const resFailed = res === false || (res && typeof res === "object" && res.ok === false);
-      const stateFailed = this.state.voiceState === "error" || this.state.voiceMicError;
-      if (resFailed || stateFailed) {
+      if (res === false || (res && typeof res === "object" && res.ok === false) || this.state.voiceState === "error" || this.state.voiceMicError) {
         const errSource = (res && typeof res === "object" && (res.error || res.detail || res.micError || res.code || res.name))
-          ? {
-            ...res,
-            detail: res.detail || res.error || this.state.voiceDetail || this.state.voiceError,
-            micError: !!(res.micError || this.state.voiceMicError),
-            errorCode: res.errorCode || res.code || this.state.voiceErrorCode,
-          }
-          : {
-            state: "error",
-            detail: this.state.voiceDetail || this.state.voiceError,
-            micError: this.state.voiceMicError,
-            errorCode: this.state.voiceErrorCode,
-          };
+          ? { ...res, detail: res.detail || res.error || this.state.voiceDetail || this.state.voiceError, micError: !!(res.micError || this.state.voiceMicError), errorCode: res.errorCode || res.code || this.state.voiceErrorCode }
+          : { state: "error", detail: this.state.voiceDetail || this.state.voiceError, micError: this.state.voiceMicError, errorCode: this.state.voiceErrorCode };
         return this._failStartVoice(errSource, "startVoice failed result");
       }
-
       const resState = res && typeof res === "object" && typeof res.state === "string" ? res.state.toLowerCase() : "";
-      if (resState && (this.state.voiceState === "off" || !this.state.voiceState)) {
-        this.state.voiceState = resState;
-      }
-      const sdkSaysActive = typeof this.sdk.isVoiceActive === "function" && !!this.sdk.isVoiceActive();
-      const resSaysActive = !!(res && typeof res === "object" && (res.active === true || isSdkVoiceConnectedState(resState)));
-      const connected = isSdkVoiceConnectedState(this.state.voiceState) || this.state.voiceActive || sdkSaysActive || resSaysActive;
+      if (resState && (this.state.voiceState === "off" || !this.state.voiceState)) this.state.voiceState = resState;
+      const connected = isSdkVoiceConnectedState(this.state.voiceState) || this.state.voiceActive || (typeof this.sdk.isVoiceActive === "function" && !!this.sdk.isVoiceActive()) || !!(res && typeof res === "object" && (res.active === true || isSdkVoiceConnectedState(resState)));
       if (connected) {
         if (this.state.voiceState === "off" || !this.state.voiceState) this.state.voiceState = "listening";
-        this.state.voiceActive = true;
-        this.state.voiceExplicitOff = false;
-        this.state.taskWaking = false;
-        this._stopTaskWakePoll();
-        this._emitVoiceHealthUpdate();
+        Object.assign(this.state, { voiceActive: true, voiceExplicitOff: false, taskWaking: false });
+        this._stopTaskWakePoll(); this._emitVoiceHealthUpdate();
         return { ...this.getState(), ok: true, connected: true, pending: false, error: "", errorCode: "", micError: false };
       }
-
       if (this.state.voiceState === "connecting" || (res && typeof res === "object" && res.pending === true)) {
-        this.state.voiceState = "connecting";
-        this.state.voiceExplicitOff = false;
+        Object.assign(this.state, { voiceState: "connecting", voiceExplicitOff: false });
         return { ...this.getState(), ok: true, connected: false, pending: true, error: "", errorCode: "", micError: false };
       }
-
       return this._failStartVoice({ detail: this.state.voiceDetail || "语音未成功连接，请点击重试" }, "startVoice did not connect");
     } catch (err) {
       if (auto && (this.state.voiceAwaitingGesture || isGestureBlockedError(err))) {
-        this._stopHealthMonitor();
-        this._armGestureResume(err && (err.detail || err.message));
+        this._stopHealthMonitor(); this._armGestureResume(err && (err.detail || err.message));
         return { ...this.getState(), ok: true, connected: false, awaitingGesture: true, error: "", errorCode: "", micError: false };
       }
       return this._failStartVoice(err, "startVoice rejected");
@@ -6480,7 +6447,7 @@ function renderCallButton(vs) {
     const lbls = { denied: "通话受限", standby_policy: "通话受限", error: "已离线", no_audio: "无收音", audio_suspended: "点此恢复", slow_connect: "连接慢", connecting: "准备中", standby: "准备中", mic_only: "通话待连" };
     dom.callLabel.textContent = isWaking ? "唤醒中" : isAwaiting ? "点开通话" : isConnected ? "通话中" : (lbls[status] || "通话已关");
   }
-  dom.btnCall.title = vs.reason || (on ? "AI 语音通话已开启（点一下可关闭，不影响普通语音关收音）" : isWaking ? "波波唤醒完成后自动开启 AI 通话" : isAwaiting ? "轻触页面或点此开启 AI 通话" : isStandby ? "小助手准备中，点一下开启 AI 通话" : "AI 语音通话已关闭（点一下开启；普通语音关仍正常收音）");
+  dom.btnCall.title = vs.reason || (on ? "AI 语音通话已开启（点此关闭，不影响普通语音关收音）" : isWaking ? "波波唤醒后自动开启 AI 通话" : isAwaiting ? "轻触页面或点此开启 AI 通话" : isStandby ? "点一下开启 AI 通话" : "AI 语音通话已关闭（点此开启；普通语音关仍正常收音）");
 }
 
 const AI_HOSTED_INTRO_TEMPLATES = new Set(["ai_theater", "ai_roleplay_world", "ai_magic_studio"]);
@@ -6797,100 +6764,55 @@ function syncSubtitleMetaVisibility() {
 
 function renderAssistantStatus(as) {
   if (!as) return;
+  const st = as.assistantState || "standby", ms = as.micState || "standby";
   if (dom.assistantStatusPill) {
-    dom.assistantStatusPill.dataset.state = as.assistantState || "standby";
+    dom.assistantStatusPill.dataset.state = st;
     dom.assistantStatusPill.setAttribute("aria-expanded", state.diagOpen ? "true" : "false");
     dom.assistantStatusPill.title = as.assistantDetail || "点我看小助手状态";
   }
-  if (dom.assistantStatusLabel) {
-    dom.assistantStatusLabel.textContent = as.assistantLabel || "小助手待命";
-  }
+  if (dom.assistantStatusLabel) dom.assistantStatusLabel.textContent = as.assistantLabel || "小助手待命";
   if (dom.micLevelMeter) {
-    dom.micLevelMeter.dataset.micState = as.micState || "standby";
+    dom.micLevelMeter.dataset.micState = ms;
     dom.micLevelMeter.title = as.micLabel || "麦克风状态";
     const bars = Array.isArray(as.micBars) ? as.micBars : [0, 0, 0, 0, 0];
-    const nodes = dom.micLevelMeter.querySelectorAll("i");
-    for (let idx = 0; idx < nodes.length; idx += 1) {
-      const v = Math.max(0, Math.min(1, Number(bars[idx]) || 0));
-      const hPx = Math.round(4 + v * 11);
-      nodes[idx].style.height = `${hPx}px`;
-    }
+    dom.micLevelMeter.querySelectorAll("i").forEach((n, i) => { n.style.height = `${Math.round(4 + Math.max(0, Math.min(1, Number(bars[i]) || 0)) * 11)}px`; });
   }
   syncSubtitleMetaVisibility();
-  const showQuickRetry = (
-    as.assistantState === "disconnected"
-    || as.assistantState === "offline"
-    || as.micState === "no_audio"
-    || as.micState === "audio_suspended"
-    || as.micState === "denied"
-    || as.micState === "error"
-  );
-  if (dom.subtitleRail) {
-    dom.subtitleRail.dataset.assistantState = as.assistantState || "standby";
-    dom.subtitleRail.classList.toggle("is-voice-alert", showQuickRetry);
-  }
-  if (dom.btnQuickWake) {
-    dom.btnQuickWake.hidden = !showQuickRetry;
-    dom.btnQuickWake.textContent = as.assistantState === "offline" ? "点我重连" : "点我重试";
-  }
+  const alert = st === "disconnected" || st === "offline" || ms === "no_audio" || ms === "audio_suspended" || ms === "denied" || ms === "error";
+  if (dom.subtitleRail) { dom.subtitleRail.dataset.assistantState = st; dom.subtitleRail.classList.toggle("is-voice-alert", alert); }
+  if (dom.btnQuickWake) { dom.btnQuickWake.hidden = !alert; dom.btnQuickWake.textContent = st === "offline" ? "点我重连" : "点我重试"; }
   if (dom.userEchoChip) {
     const echo = String(as.userEcho || "").trim();
     dom.userEchoChip.hidden = !echo;
     dom.userEchoChip.textContent = echo ? `你说：${echo}` : "";
-    if (dom.subtitleRail) {
-      dom.subtitleRail.classList.toggle("has-user-echo", !!echo);
-    }
+    dom.subtitleRail?.classList.toggle("has-user-echo", !!echo);
   }
+  const pct = Math.round(Math.max(0, Math.min(1, Number(as.micLevel) || 0)) * 100);
   if (dom.diagTitle) dom.diagTitle.textContent = as.assistantLabel || "小助手状态";
-  if (dom.diagDetail) dom.diagDetail.textContent = as.assistantDetail || "小助手正在准备中";
+  if (dom.diagDetail) dom.diagDetail.textContent = as.assistantDetail || "准备中";
   if (dom.diagTip) dom.diagTip.textContent = as.assistantTip || "";
-  if (dom.diagDot) {
-    const colorMap = {
-      ready: "#26b857",
-      waking: "#f29d1e",
-      disconnected: "#e04836",
-      offline: "#8c98a2",
-      standby: "#54a5d4",
-    };
-    dom.diagDot.style.background = colorMap[as.assistantState] || "#f2a93b";
-  }
-  if (dom.diagMicLabel) {
-    const pct = Math.round(Math.max(0, Math.min(1, Number(as.micLevel) || 0)) * 100);
-    dom.diagMicLabel.textContent = as.micActive && pct >= 5
-      ? `${as.micLabel}（已收到声音）`
-      : (as.micLabel || "麦克风准备中");
-  }
-  if (dom.diagMicBar) {
-    const pct = Math.round(Math.max(0, Math.min(1, Number(as.micLevel) || 0)) * 100);
-    dom.diagMicBar.style.width = `${pct}%`;
-  }
-  if (dom.diagUserEcho) {
-    dom.diagUserEcho.textContent = as.userEcho || "还没有开口或打字";
-  }
-  if (dom.diagAssistantEcho) {
-    dom.diagAssistantEcho.textContent = as.assistantEcho || (dom.subtitleText && dom.subtitleText.textContent.trim()) || "等待波波开口";
-  }
+  if (dom.diagDot) dom.diagDot.style.background = ({ ready: "#26b857", waking: "#f29d1e", disconnected: "#e04836", offline: "#8c98a2", standby: "#54a5d4" })[st] || "#f2a93b";
+  if (dom.diagMicLabel) dom.diagMicLabel.textContent = as.micActive && pct >= 5 ? `${as.micLabel}（已收到声音）` : (as.micLabel || "准备中");
+  if (dom.diagMicBar) dom.diagMicBar.style.width = `${pct}%`;
+  if (dom.diagUserEcho) dom.diagUserEcho.textContent = as.userEcho || "还没有开口或打字";
+  if (dom.diagAssistantEcho) dom.diagAssistantEcho.textContent = as.assistantEcho || dom.subtitleText?.textContent.trim() || "等待波波开口";
   if (dom.diagEvents) {
-    const list = Array.isArray(as.events) ? as.events.slice(-3).reverse() : [];
-    dom.diagEvents.replaceChildren();
-    for (const ev of list) {
-      const row = document.createElement("div");
-      row.className = `diag-event-row${ev.kind === "error" ? " is-error" : ""}`;
-      row.textContent = ev.message || "";
-      dom.diagEvents.appendChild(row);
-    }
+    dom.diagEvents.replaceChildren(...(Array.isArray(as.events) ? as.events.slice(-3).reverse() : []).map((ev) => h("div", { class: `diag-event-row${ev.kind === "error" ? " is-error" : ""}`, text: ev.message || "" })));
   }
 }
 
+const syncVoiceTriggerUi = () => state.voiceTriggerCtrl?.render();
+const ensureVoiceTriggerLoaded = () => state.voiceTriggerCtrl ? Promise.resolve(state.voiceTriggerCtrl) : (state._vtP || (state._vtP = import("/js/voice-trigger-ui.js").then((m) => m.mountVoiceTrigger(state, {
+  off: isVoiceCallExplicitlyOff, on: isVoiceCallSuppressing, toast,
+  openTalk: () => { toggleDiagPanel(false); showLayer("talk-layer"); state.voice && updateVoiceUi(state.voice.getState()); },
+  syncVoice: () => state.voice && updateVoiceUi(state.voice.getState()),
+})).catch(() => null)));
+
 function syncAssistantStatus() {
   if (!state.assistantStatus) return null;
-  return state.assistantStatus.syncFromSources({
-    sdk: state.supaiSdk ? state.supaiSdk.getState() : null,
-    voiceCall: state.voiceCall ? state.voiceCall.getState() : null,
-    voice: state.voice ? state.voice.getState() : null,
-    subtitle: state.subtitle ? state.subtitle.getState() : null,
-    voiceRoute: state.voiceRouter ? state.voiceRouter.getState() : null,
-  });
+  const r = state.assistantStatus.syncFromSources({ sdk: state.supaiSdk?.getState() || null, voiceCall: state.voiceCall?.getState() || null, voice: state.voice?.getState() || null, subtitle: state.subtitle?.getState() || null, voiceRoute: state.voiceRouter?.getState() || null });
+  syncVoiceTriggerUi();
+  return r;
 }
 
 let _diagToggleSeq = 0;
@@ -6971,45 +6893,20 @@ async function wakeAssistant({ reason = "user_retry", openVoice = true, silent =
 
 function updateVoiceUi(vstate) {
   if (!vstate) return;
-  if (dom.btnBoboTalk) {
-    dom.btnBoboTalk.dataset.voiceMode = vstate.mode || "probing";
-  }
+  if (dom.btnBoboTalk) dom.btnBoboTalk.dataset.voiceMode = vstate.mode || "probing";
   if (dom.talkVcallStatus) {
-    const labelMap = {
-      tonglu_vcall: "波波在线，随时可以直接说话或打字",
-      voice_degraded: vstate.fallbackReason === "audio_suspended"
-        ? "声音被浏览器暂停了，点顶部橘色按钮就能恢复"
-        : (vstate.fallbackReason === "ws_connect_slow"
-          ? "正在叫醒小助手，网络有点慢，可以稍等或点我重试"
-          : "还没收到麦克风声音，点顶部橘色按钮或这里重连"),
-      voice_error: vstate.fallbackReason === "platform_http_403"
-        ? "小助手语音权限还没打开，请检查站点权限后重试"
-        : "语音暂时没连上，请允许麦克风权限或点我重试",
-      local_fallback: "小助手待命中，可以直接打字或点快捷按钮一起玩",
-      user_off: "AI 通话已关闭，点右侧按钮可随时打开（普通语音关仍正常收音）",
-      offline: "当前没联网，选课和小游戏一样可以玩",
-      probing: "正在叫醒小助手…",
-    };
-    dom.talkVcallStatus.textContent = labelMap[vstate.mode] || "小助手待命中，可以直接打字一起玩";
+    dom.talkVcallStatus.textContent = state.voiceTriggerCtrl?.getTalkLabel
+      ? state.voiceTriggerCtrl.getTalkLabel(vstate)
+      : ({ tonglu_vcall: "波波在线，喊“波波”或打字就能聊", user_off: "AI 通话已关闭", offline: "当前没联网", probing: "正在叫醒小助手…" }[vstate.mode] || "小助手待命中");
   }
   if (dom.btnVcallToggle) {
-    if (vstate.platformSupported) {
-      dom.btnVcallToggle.hidden = false;
-      dom.btnVcallToggle.textContent = vstate.userDisabled ? "开启 AI 通话" : "关闭 AI 通话";
-    } else if (vstate.mode === "user_off") {
-      dom.btnVcallToggle.hidden = false;
-      dom.btnVcallToggle.textContent = "开启 AI 通话";
-    } else {
-      dom.btnVcallToggle.hidden = true;
-    }
+    const show = vstate.platformSupported || vstate.mode === "user_off";
+    dom.btnVcallToggle.hidden = !show;
+    if (show) dom.btnVcallToggle.textContent = (vstate.platformSupported && !vstate.userDisabled) ? "关闭 AI 通话" : "开启 AI 通话";
   }
-  if (vstate.offline && state.subtitle) {
-    state.subtitle.setStatus("当前没联网", true);
-  }
+  if (vstate.offline && state.subtitle) state.subtitle.setStatus("当前没联网", true);
   syncAssistantStatus();
-  if (state.bridge && state.ready) {
-    scheduleSilentSync("voice_state");
-  }
+  if (state.bridge && state.ready) scheduleSilentSync("voice_state");
 }
 
 async function sendChildSpeak(transcript, { source = "ui", silentFallback = false } = {}) {
@@ -7490,7 +7387,7 @@ function setupStageAndSubtitles() {
   renderCallButton(state.voiceCall.getState());
   state.stage = new StageManager(dom.stageView, {
     getOutfit: () => state.selectedOutfit,
-    onStageKindChange: (kind) => syncHomeButtonUi(kind),
+    onStageKindChange: (kind) => { syncHomeButtonUi(kind); if (kind === "companion") queueMicrotask(syncVoiceTriggerUi); },
     isLessonCompanion: () => !!(state.currentLesson && state.currentLesson.id && state.currentLesson.kind === "companion"),
     onMediaComplete: (p) => submitLessonResult(p),
     onMediaActionsReady: (a, c) => { state.stageActions = a; state.stageContext = c; scheduleStateReport(true); },
@@ -7756,6 +7653,8 @@ function setupStageAndSubtitles() {
       }
       syncAssistantStatus();
     },
+    onVoiceInteractionState: (st) => { if (state.voiceTriggerCtrl) state.voiceTriggerCtrl.applyState(st, { source: "sdk_cb" }); else { state._vtEv = st; ensureVoiceTriggerLoaded(); } },
+    onSdkReady: (sdk, info) => { if (state.voiceTriggerCtrl) state.voiceTriggerCtrl.syncWithSdk(sdk, info); else { state._vtSdk = [sdk, info]; ensureVoiceTriggerLoaded(); } },
     onVoiceState: (vs) => {
       const sdkStateName = String((vs && vs.state) || "").toLowerCase();
       const isSdkError = sdkStateName === "error" || !!(vs && vs.micError);
@@ -7785,9 +7684,14 @@ function setupStageAndSubtitles() {
         if (nextVc.status === "connected" || (!vs.taskWaking && prevStatus === "waking")) {
           disarmWakeSpeechRetry();
         }
-        if (nextVc.status === "connected" && prevStatus !== "connected" && state.bootWakeSpoken && state.subtitle && state.subtitle.speaking) {
-          state.bootWakeSpoken = false;
-          state.subtitle.interruptLocalSpeech("voice_call_woke");
+        if (nextVc.status === "connected" && prevStatus !== "connected") {
+          if (state.bootWakeSpoken && state.subtitle && state.subtitle.speaking) {
+            state.bootWakeSpoken = false;
+            state.subtitle.interruptLocalSpeech("voice_call_woke");
+          }
+          ensureVoiceTriggerLoaded().then((c) => { if (c) c.onVoiceStateChanged({ active: true, aiSpeaking, newlyConnected: true }); });
+        } else if (state.voiceTriggerCtrl) {
+          state.voiceTriggerCtrl.onVoiceStateChanged({ active: !!(vs && vs.active && !effectiveExplicitOff), aiSpeaking, newlyConnected: false });
         }
         if (nextVc.status === "awaiting_gesture" && prevStatus !== "awaiting_gesture") {
           toast("波波已醒来，轻触页面任意处即可自动开启语音通话", 2600);
@@ -9192,85 +9096,37 @@ function bindUi() {
       }
     });
   }
-  if (dom.assistantStatusPill) {
-    const onPillAct = () => {
-      state.sfx.play("tap");
-      toggleDiagPanel();
-    };
-    dom.assistantStatusPill.addEventListener("click", onPillAct);
-    dom.assistantStatusPill.addEventListener("keydown", (ev) => {
-      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onPillAct(); }
-    });
-  }
-  if (dom.btnDiagClose) {
-    dom.btnDiagClose.addEventListener("click", () => {
-      state.sfx.play("close");
-      toggleDiagPanel(false);
-    });
-  }
-  if (dom.btnQuickWake) {
-    const onQuickWake = () => {
-      state.sfx.play("tap");
-      wakeAssistant({ reason: "quick_retry_btn", openVoice: true });
-    };
-    dom.btnQuickWake.addEventListener("click", onQuickWake);
-    dom.btnQuickWake.addEventListener("keydown", (ev) => {
-      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onQuickWake(); }
-    });
-  }
-  if (dom.btnDiagWake) {
-    dom.btnDiagWake.addEventListener("click", () => {
-      state.sfx.play("tap");
-      wakeAssistant({ reason: "diag_panel_retry", openVoice: true });
-    });
-  }
-  if (dom.btnDiagTalk) {
-    dom.btnDiagTalk.addEventListener("click", () => {
-      state.sfx.play("open");
-      toggleDiagPanel(false);
-      showLayer("talk-layer");
-      if (state.voice) updateVoiceUi(state.voice.getState());
-      if (dom.talkInput) setTimeout(() => { try { dom.talkInput.focus(); } catch (e) { /* ignore */ } }, 40);
-    });
-  }
-  if (dom.btnTalkWake) {
-    dom.btnTalkWake.addEventListener("click", () => {
-      state.sfx.play("tap");
-      wakeAssistant({ reason: "talk_layer_wake", openVoice: true });
-    });
-  }
-  if (dom.btnBoboTalk) {
-    dom.btnBoboTalk.addEventListener("click", () => {
-      state.sfx.play("open");
-      toggleDiagPanel(false);
-      showLayer("talk-layer");
-      if (state.voice) updateVoiceUi(state.voice.getState());
-      if (dom.talkInput) setTimeout(() => { try { dom.talkInput.focus(); } catch (e) { /* ignore */ } }, 40);
-    });
-  }
-  if (dom.btnVcallToggle) {
-    dom.btnVcallToggle.addEventListener("click", async () => {
-      state.sfx.play("tap");
-      if (!state.voice) return;
-      const cur = state.voice.getState();
-      const nextEnabled = cur.userDisabled || cur.mode === "voice_error";
-      if (state.voiceCall) {
-        const res = await state.voiceCall.setEnabled(nextEnabled);
-        if (nextEnabled && res && (res.status === "denied" || res.status === "error")) {
-          toast(stripJargonForUser(res.reason || res.errorCode, "语音没连上，请允许麦克风权限后重试"), 2800);
-          return;
-        }
-      } else if (window.__kidsSupaiSdkVoiceOwned && state.supaiSdk) {
-        const res = await state.supaiSdk.setVoiceEnabled(nextEnabled);
-        if (nextEnabled && res && res.ok === false) {
-          toast(stripJargonForUser(res.detail || res.error, "语音没连上，请允许麦克风权限后重试"), 2800);
-          return;
-        }
-      }
-      state.voice.setUserCallEnabled(nextEnabled);
-      syncVoiceCallAudioSuppression(nextEnabled ? "vcall_toggle_on" : "vcall_toggle_off");
-    });
-  }
+  const bindKeyAct = (node, fn) => {
+    if (!node) return;
+    node.addEventListener("click", fn);
+    node.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } });
+  };
+  const openTalkSheet = () => {
+    state.sfx.play("open"); toggleDiagPanel(false); showLayer("talk-layer");
+    if (state.voice) updateVoiceUi(state.voice.getState());
+    if (dom.talkInput) setTimeout(() => { try { dom.talkInput.focus(); } catch (e) {} }, 40);
+  };
+  bindKeyAct(dom.assistantStatusPill, () => { state.sfx.play("tap"); toggleDiagPanel(); });
+  dom.btnDiagClose?.addEventListener("click", () => { state.sfx.play("close"); toggleDiagPanel(false); });
+  bindKeyAct(dom.btnQuickWake, () => { state.sfx.play("tap"); wakeAssistant({ reason: "quick_retry_btn", openVoice: true }); });
+  dom.btnDiagWake?.addEventListener("click", () => { state.sfx.play("tap"); wakeAssistant({ reason: "diag_panel_retry", openVoice: true }); });
+  dom.btnDiagTalk?.addEventListener("click", openTalkSheet);
+  dom.btnTalkWake?.addEventListener("click", () => { state.sfx.play("tap"); wakeAssistant({ reason: "talk_layer_wake", openVoice: true }); });
+  dom.btnBoboTalk?.addEventListener("click", openTalkSheet);
+  dom.btnVcallToggle?.addEventListener("click", async () => {
+    state.sfx.play("tap");
+    if (!state.voice) return;
+    const cur = state.voice.getState(), nextEnabled = cur.userDisabled || cur.mode === "voice_error";
+    if (state.voiceCall) {
+      const res = await state.voiceCall.setEnabled(nextEnabled);
+      if (nextEnabled && res && (res.status === "denied" || res.status === "error")) { toast(stripJargonForUser(res.reason || res.errorCode, "语音没连上，请允许麦克风权限后重试"), 2800); return; }
+    } else if (window.__kidsSupaiSdkVoiceOwned && state.supaiSdk) {
+      const res = await state.supaiSdk.setVoiceEnabled(nextEnabled);
+      if (nextEnabled && res && res.ok === false) { toast(stripJargonForUser(res.detail || res.error, "语音没连上，请允许麦克风权限后重试"), 2800); return; }
+    }
+    state.voice.setUserCallEnabled(nextEnabled);
+    syncVoiceCallAudioSuppression(nextEnabled ? "vcall_toggle_on" : "vcall_toggle_off");
+  });
   if (dom.talkQuick) {
     dom.talkQuick.addEventListener("click", (ev) => {
       const btn = ev.target && ev.target.closest ? ev.target.closest("[data-say], [data-local-action]") : null;
@@ -9564,19 +9420,17 @@ function publicState() {
     availablePacks: (state.packs || []).map((p) => p.pack_id),
     selectedDomain: state.selectedDomain,
     selectedWeek: state.selectedWeek,
-    stage: state.stage ? state.stage.getState() : null,
-    subtitle: state.subtitle ? state.subtitle.getState() : null,
-    localSpeech: state.subtitle ? state.subtitle.getLocalSpeech() : null,
-    audioArbiter: state.subtitle && state.subtitle.arbiter ? state.subtitle.arbiter.getState() : null,
-    rewards: state.rewards ? state.rewards.getState() : null,
-    bridge: state.bridge ? state.bridge.getState() : null,
-    voice: state.voice ? state.voice.getState() : null,
+    stage: state.stage?.getState() || null,
+    subtitle: state.subtitle?.getState() || null,
+    localSpeech: state.subtitle?.getLocalSpeech() || null,
+    audioArbiter: state.subtitle?.arbiter?.getState() || null,
+    rewards: state.rewards?.getState() || null,
+    bridge: state.bridge?.getState() || null,
+    voice: state.voice?.getState() || null,
     voiceRoute: state.voiceRouter ? state.voiceRouter.getState() : { ...DEFAULT_VOICE_ROUTE_STATE },
-    uplinkGate: state.uplinkGate ? state.uplinkGate.getState() : null,
-    supaiSdk: state.supaiSdk ? state.supaiSdk.getState() : null,
-    sdkSnapshot: state.supaiSdk && typeof state.supaiSdk.getCompactSnapshot === "function"
-      ? state.supaiSdk.getCompactSnapshot()
-      : null,
+    uplinkGate: state.uplinkGate?.getState() || null,
+    supaiSdk: state.supaiSdk?.getState() || null,
+    sdkSnapshot: state.supaiSdk?.getCompactSnapshot ? state.supaiSdk.getCompactSnapshot() : null,
     gameFinish: state.gameFinish ? state.gameFinish.getState() : { ...DEFAULT_GAME_FINISH_STATE },
     lazyLoad: {
       catalogLoaded: !!state.catalog,
@@ -9621,7 +9475,9 @@ function publicState() {
     pendingOpenLessons: state.pendingOpenLessons,
     lessonDrawerOpening: state.lessonDrawerOpening,
     sfxPlays: state.sfx.plays,
+    sfxLog: state.sfx.log.slice(-10),
     sfxMix: state.sfx.getMixState(),
+    voiceTrigger: state.voiceTriggerCtrl ? state.voiceTriggerCtrl.getState() : null,
     openLayer: state.openLayer,
     clientId: state.clientId,
     blockedPassiveStageSwitches: state.blockedPassiveStageSwitches,
@@ -9632,43 +9488,27 @@ function publicState() {
     siteTaskWaking: isSiteTaskWaking(),
     voiceCallActive: isVoiceCallSuppressing(),
     assistantOutboundBlocked: state.assistantOutboundBlocked,
-    voiceCall: state.voiceCall ? state.voiceCall.getState() : null,
-    assistantStatus: state.assistantStatus ? state.assistantStatus.getState() : null,
+    voiceCall: state.voiceCall?.getState() || null,
+    assistantStatus: state.assistantStatus?.getState() || null,
     diagOpen: state.diagOpen,
-    voiceDiag: {
-      sdkStatus: state.supaiSdk ? state.supaiSdk.getState().status : "none",
-      sdkHttpStatus: state.supaiSdk ? state.supaiSdk.getState().httpStatus : null,
-      voiceOwned: state.supaiSdk ? !!state.supaiSdk.getState().voiceOwned : false,
-      voiceCallStatus: state.voiceCall ? state.voiceCall.getState().status : "none",
-      voiceCallErrorCode: state.voiceCall ? state.voiceCall.getState().errorCode : "",
-      voiceInfoHttpStatus: (state.voice && state.voice.getState().platformStatus != null)
-        ? state.voice.getState().platformStatus
-        : (state.voiceCall ? state.voiceCall.getState().httpStatus : null),
-      policyBlocked: state.voiceCall ? !!state.voiceCall.getState().policyBlocked : false,
-      micActive: state.voiceCall ? !!state.voiceCall.getState().micActive : false,
-      ttsSupported: state.subtitle ? !!state.subtitle.getState().ttsSupported : false,
-      ttsVoicesCount: state.subtitle ? Number(state.subtitle.getState().ttsVoicesCount || 0) : 0,
-      lastTtsEvent: state.subtitle ? state.subtitle.getState().lastTtsEvent : "none",
-      ttsBackend: state.subtitle ? state.subtitle.getState().ttsBackend : "none",
-      platformTtsPlays: state.subtitle ? Number(state.subtitle.getState().platformTtsPlays || 0) : 0,
-      platformTtsErrors: state.subtitle ? Number(state.subtitle.getState().platformTtsErrors || 0) : 0,
-      ttsError: state.subtitle ? state.subtitle.getState().ttsError : "",
-      androidWebView: state.supaiSdk ? !!state.supaiSdk.getState().androidWebView : false,
-      wsConnectMs: state.supaiSdk ? state.supaiSdk.getState().voiceConnectMs : null,
-      slowConnect: state.supaiSdk ? !!state.supaiSdk.getState().voiceSlowConnect : false,
-      uplinkStalled: state.supaiSdk ? !!state.supaiSdk.getState().voiceUplinkStalled : false,
-      audioSuspended: state.supaiSdk ? !!state.supaiSdk.getState().voiceAudioSuspended : false,
-      uplinkFrames: state.supaiSdk ? state.supaiSdk.getState().voiceUplinkFrames : null,
-      ctxState: state.supaiSdk ? state.supaiSdk.getState().voiceCtxState : "",
-      diagReason: state.supaiSdk ? state.supaiSdk.getState().voiceDiagReason : "",
-      trackReadyState: state.supaiSdk ? state.supaiSdk.getState().voiceTrackReadyState : "",
-      lastStopReason: state.supaiSdk ? state.supaiSdk.getState().voiceLastStopReason : "",
-      nativeResumeCount: state.supaiSdk ? Number(state.supaiSdk.getState().voiceNativeResumeCount || 0) : 0,
-      framesPlayed: state.supaiSdk ? Number(state.supaiSdk.getState().voiceFramesPlayed || 0) : 0,
-      sdkScriptPending: state.supaiSdk ? !!state.supaiSdk.getState().sdkScriptPending : false,
-      sdkLateRecovered: state.supaiSdk ? !!state.supaiSdk.getState().sdkLateRecovered : false,
-      sdkLoadMs: state.supaiSdk ? state.supaiSdk.getState().sdkLoadMs : null,
-    },
+    voiceDiag: (() => {
+      const s = state.supaiSdk?.getState() || {}, v = state.voiceCall?.getState() || {}, b = state.subtitle?.getState() || {}, vs = state.voice?.getState() || {};
+      return {
+        sdkStatus: s.status || "none", sdkHttpStatus: s.httpStatus ?? null, voiceOwned: !!s.voiceOwned,
+        voiceCallStatus: v.status || "none", voiceCallErrorCode: v.errorCode || "",
+        voiceInfoHttpStatus: vs.platformStatus != null ? vs.platformStatus : (v.httpStatus ?? null),
+        policyBlocked: !!v.policyBlocked, micActive: !!v.micActive,
+        ttsSupported: !!b.ttsSupported, ttsVoicesCount: Number(b.ttsVoicesCount || 0),
+        lastTtsEvent: b.lastTtsEvent || "none", ttsBackend: b.ttsBackend || "none",
+        platformTtsPlays: Number(b.platformTtsPlays || 0), platformTtsErrors: Number(b.platformTtsErrors || 0),
+        ttsError: b.ttsError || "", androidWebView: !!s.androidWebView, wsConnectMs: s.voiceConnectMs ?? null,
+        slowConnect: !!s.voiceSlowConnect, uplinkStalled: !!s.voiceUplinkStalled, audioSuspended: !!s.voiceAudioSuspended,
+        uplinkFrames: s.voiceUplinkFrames ?? null, ctxState: s.voiceCtxState || "", diagReason: s.voiceDiagReason || "",
+        trackReadyState: s.voiceTrackReadyState || "", lastStopReason: s.voiceLastStopReason || "",
+        nativeResumeCount: Number(s.voiceNativeResumeCount || 0), framesPlayed: Number(s.voiceFramesPlayed || 0),
+        sdkScriptPending: !!s.sdkScriptPending, sdkLateRecovered: !!s.sdkLateRecovered, sdkLoadMs: s.sdkLoadMs ?? null,
+      };
+    })(),
     templateState: state.templateState,
     htmlSummary: state.htmlSummary,
     gameSession: { ...state.gameSession },
@@ -9722,6 +9562,7 @@ window.__kidsIsland = {
   assistantStatus: state.assistantStatus,
   wakeAssistant,
   toggleDiagPanel,
+  setVoiceTriggerMode: (mode, opts) => (state.voiceTriggerCtrl ? state.voiceTriggerCtrl.setMode(mode, opts) : null),
   recordUserAction,
   setReloadHandler: (fn) => { state.reloadHandler = typeof fn === "function" ? fn : null; },
   setPlaytimeTestConfig: (cfg = {}) => {

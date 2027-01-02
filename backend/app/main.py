@@ -4943,13 +4943,50 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             if not fut.done():
                 fut.set_result(("net_err", "cancelled"))
 
+    def _voice_trigger_defaults() -> dict[str, Any]:
+        default_words = ["波波", "宝宝", "伯伯", "播播"]
+        out: dict[str, Any] = {
+            "mode": "wake_word",
+            "wake_words": list(default_words),
+            "primary_wake_word": default_words[0],
+            "reply_window_ms": 6000,
+        }
+        site_json = Path(__file__).resolve().parents[2] / "site.json"
+        try:
+            raw = json.loads(site_json.read_text("utf-8"))
+            blk = raw.get("agent") if isinstance(raw.get("agent"), dict) else {}
+            if not blk.get("wake_words") and isinstance(raw.get("site_agent"), dict):
+                blk = raw["site_agent"]
+            words = [
+                str(w).strip()
+                for w in (blk.get("wake_words") or [])
+                if isinstance(w, str) and 1 <= len(w.strip()) <= 20 and "<" not in w and ">" not in w
+            ][:12]
+            if words:
+                out["wake_words"] = words
+                out["primary_wake_word"] = words[0]
+            mode = str(blk.get("voice_trigger_mode") or "").strip().lower()
+            if mode in ("wake_word", "free_talk"):
+                out["mode"] = mode
+            rw = blk.get("reply_window_ms")
+            if isinstance(rw, int) and not isinstance(rw, bool) and (rw == 0 or 1000 <= rw <= 15000):
+                out["reply_window_ms"] = rw
+        except Exception:
+            pass
+        return out
+
     @app.get("/api/voice-call/config", tags=["voice-call"])
     def voice_call_config():
-        """站点默认常开通话配置：对齐同路 /web/vcall/ws 协议，由平台 #699 开放同源代理后自动直连。"""
+        """站点默认常开通话配置：对齐同路 /web/vcall/ws 与 #1189 默认唤醒词四态协议。"""
+        vt = _voice_trigger_defaults()
         return {
             "default_enabled": True,
             "allow_explicit_disable": True,
             "task_scope": "per_user",
+            "voice_trigger": vt,
+            "voice_trigger_mode": vt["mode"],
+            "wake_words": vt["wake_words"],
+            "reply_window_ms": vt["reply_window_ms"],
             "audio": {"uplink_format": "pcm_s16le", "uplink_rate": 16000, "downlink_rate": 24000, "channels": 1},
             "endpoints": {
                 "info": "/_supai/voice-call/info",

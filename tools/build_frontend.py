@@ -49,6 +49,7 @@ FORBIDDEN_LAZY_MODULES = frozenset(
         "js/sdk-actions.js",
         "js/rewards.js",
         "js/stage-media.js",
+        "js/voice-trigger-ui.js",
     }
 )
 

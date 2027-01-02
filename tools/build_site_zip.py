@@ -38,6 +38,12 @@ REQUIRED_PLATFORM_SCOPES: tuple[str, ...] = (
 MIN_FULL_MANIFEST_BYTES = 8000
 SYSTEM_PROMPT_BUDGET_LIMIT = 3400
 API_COUNT_BUDGET_LIMIT = 17
+WAKE_AGENT_KEYS: tuple[str, ...] = (
+    "wake_words",
+    "voice_trigger_mode",
+    "reply_window_ms",
+)
+ALLOWED_VOICE_TRIGGER_MODES: frozenset[str] = frozenset({"wake_word", "free_talk"})
 FORBIDDEN_REDUNDANT_APIS: tuple[str, ...] = (
     "frontend_eval",
     "get_frontend_eval",
@@ -75,7 +81,38 @@ def _clean_apis(raw_apis: list[dict], *, safe_only: bool = False) -> list[dict]:
     return out
 
 
-def validate_release_manifest(manifest: dict) -> list[str]:
+def _validate_wake_trigger_block(blk: dict, label: str, *, require_present: bool = True) -> list[str]:
+    """校验 agent / site_agent 中的 #1189 唤醒词四态配置字段。"""
+    errs: list[str] = []
+    has_any = any(k in blk for k in WAKE_AGENT_KEYS)
+    if not has_any and not require_present:
+        return errs
+    raw_words = blk.get("wake_words")
+    valid_words: list[str] = []
+    if not isinstance(raw_words, list) or not (1 <= len(raw_words) <= 12):
+        errs.append(f"{label}.wake_words 必须为 1–12 项非空字符串列表")
+    else:
+        for item in raw_words:
+            if not isinstance(item, str):
+                errs.append(f"{label}.wake_words 含非字符串项")
+                break
+            s = item.strip()
+            if not (1 <= len(s) <= 20) or "<" in s or ">" in s or any(ord(ch) < 32 for ch in s):
+                errs.append(f"{label}.wake_words 含非法字符或越界长度: {item!r}")
+                break
+            valid_words.append(s)
+    mode = blk.get("voice_trigger_mode")
+    if not isinstance(mode, str) or mode.strip().lower() not in ALLOWED_VOICE_TRIGGER_MODES:
+        errs.append(f"{label}.voice_trigger_mode 必须为 wake_word 或 free_talk，实际={mode!r}")
+    elif mode.strip().lower() == "wake_word" and not valid_words:
+        errs.append(f"{label}.voice_trigger_mode=wake_word 时必须提供合法 wake_words")
+    rw = blk.get("reply_window_ms")
+    if isinstance(rw, bool) or not isinstance(rw, int) or (rw != 0 and not (1000 <= rw <= 15000)):
+        errs.append(f"{label}.reply_window_ms 必须为 0 或 1000..15000 的整数，实际={rw!r}")
+    return errs
+
+
+def validate_release_manifest(manifest: dict, *, legacy_platform_agent_keys: bool = False) -> list[str]:
     """校验线上动态站点 manifest 是否完整，返回错误列表（空列表表示通过）。"""
     errors: list[str] = []
     if not isinstance(manifest, dict):
@@ -112,6 +149,8 @@ def validate_release_manifest(manifest: dict) -> list[str]:
         hint = str(agent.get("state_summary_hint") or "")
         if len(hint) > 500:
             errors.append(f"agent.state_summary_hint 超长 ({len(hint)} > 500)")
+        if not legacy_platform_agent_keys:
+            errors.extend(_validate_wake_trigger_block(agent, "agent", require_present=True))
 
     site_agent = manifest.get("site_agent")
     if not isinstance(site_agent, dict):
@@ -128,6 +167,7 @@ def validate_release_manifest(manifest: dict) -> list[str]:
             errors.append(
                 f"site_agent.system_prompt 超过健康预算上限 ({len(sprompt)} > {SYSTEM_PROMPT_BUDGET_LIMIT}，平台硬配额 4000)"
             )
+        errors.extend(_validate_wake_trigger_block(site_agent, "site_agent", require_present=True))
 
     backend = manifest.get("backend")
     if not isinstance(backend, dict):
@@ -183,6 +223,7 @@ def build_manifest(
     mode: str = "full",
     safe_api_only: bool | None = None,
     allow_strip_permissions: bool = False,
+    legacy_platform_agent_keys: bool = False,
     ai_provider: str = "tonglu",
     ai_fallback: str = "director",
     tonglu_api_base: str = "",
@@ -227,14 +268,19 @@ def build_manifest(
         raise ValueError(f"不支持的打包模式: {mode!r}")
 
     effective_safe_only = True if safe_api_only is None else bool(safe_api_only)
+    agent_cfg = dict(base.get("agent") or {}) if isinstance(base.get("agent"), dict) else base.get("agent")
+    if legacy_platform_agent_keys and isinstance(agent_cfg, dict):
+        for k in WAKE_AGENT_KEYS:
+            agent_cfg.pop(k, None)
     manifest = {
         **base,
+        "agent": agent_cfg,
         "title": title or base.get("title", "小小AI启蒙岛"),
         "spa": False,
         "api": _clean_apis(base.get("api", []), safe_only=effective_safe_only),
         "backend": backend,
     }
-    errors = validate_release_manifest(manifest)
+    errors = validate_release_manifest(manifest, legacy_platform_agent_keys=legacy_platform_agent_keys)
     if errors:
         raise ValueError("site.json 发布清单校验失败:\n- " + "\n- ".join(errors))
     return manifest
@@ -273,6 +319,11 @@ def main() -> None:
         action="store_true",
         help="Explicit acknowledgement required when using --mode compat",
     )
+    p.add_argument(
+        "--legacy-platform-agent-keys",
+        action="store_true",
+        help="Omit #1189 agent wake-word keys when targeting a platform deployment prior to #1189",
+    )
     p.add_argument("--ai-provider", default="tonglu")
     p.add_argument("--ai-fallback", default="director")
     p.add_argument("--tonglu-api-base", default="")
@@ -287,6 +338,7 @@ def main() -> None:
             mode=args.mode,
             safe_api_only=safe_only,
             allow_strip_permissions=args.allow_strip_permissions,
+            legacy_platform_agent_keys=args.legacy_platform_agent_keys,
             ai_provider=args.ai_provider,
             ai_fallback=args.ai_fallback,
             tonglu_api_base=args.tonglu_api_base,

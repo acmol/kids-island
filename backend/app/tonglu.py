@@ -37,7 +37,7 @@ SITE_AGENT_SYSTEM_PROMPT = (
     "3)防误发布红线：禁publish_site/save_site/build_site_zip或改源码重发！改画走运行时，永久改报Task #17。"
     "【纯语音游玩与三层工具分工】"
     "1)看：get_stage_state(interactive_actions/stage_context/post_clear_choices或SDK get_stage_actions)，勿eval。"
-    "2)替点：说选项/数字/方向调site_agent_control(kind='action',action='click_stage_action',params={'action_id'|'label'|'actions','compact':true})，tainted_by_ai=false计分；闲聊/念算式勿点，ambiguous:true追问。"
+    "2)替点：site_agent_control(kind='action',action='click_stage_action',params={action_id|label|'actions'|value|repeat,'compact':true})合批，tainted_by_ai=false计分；闲聊/念算式勿点，ambiguous:true追问。"
     "3)改画用下。"
     "【核心能力·现场看和改 HTML/JS 与游戏内容】"
     "①宿主：site_agent_get_state/site_agent_inject_js；"

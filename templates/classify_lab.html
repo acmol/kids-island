@@ -232,7 +232,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   };
   Kit.$ = function (id) { return document.getElementById(id); };
   Kit.later = function (fn, ms) {
-    var t = setTimeout(function () { var i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); fn(); }, ms);
+    var delay = Number(ms) || 0;
+    if (Kit.VoiceActions && Kit.VoiceActions._inInteractClick && delay >= 500 && delay <= 2600) {
+      delay = Math.min(delay, 220);
+      if (typeof Kit.VoiceActions.markTransition === "function") Kit.VoiceActions.markTransition(delay + 50);
+    }
+    var t = setTimeout(function () { var i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); fn(); }, delay);
     timers.push(t);
     return t;
   };
@@ -1468,7 +1473,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   var _vaContextProvider = null;
 
   function scanElements() {
-    var nodes = Array.prototype.slice.call(document.querySelectorAll("button,[role=button],[data-voice-action],a[href]"));
+    var nodes = Array.prototype.slice.call(document.querySelectorAll("button,[role=button],[data-voice-action],a[href],input[type=range],input[type=number],input[type=text],select"));
     var visible = nodes.filter(function (el) {
       if (el.classList && (el.classList.contains("voice-cue") || el.classList.contains("ki-spk-btn") || el.classList.contains("kit-read-btn"))) return false;
       if (el.getAttribute && el.getAttribute("data-voice-ignore") === "1") return false;
@@ -1479,14 +1484,18 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var rawEntries = [];
     for (var i = 0; i < visible.length && rawEntries.length < 64; i++) {
       var el = visible[i];
+      var tag = (el.tagName || "").toLowerCase();
       var testid = el.getAttribute("data-testid") || "";
       var label = cleanBtnText(el);
+      if (!label && (tag === "input" || tag === "select")) {
+        label = (el.getAttribute("aria-label") || el.getAttribute("placeholder") || testid || el.id || tag).slice(0, 32);
+      }
       if (!label) continue;
       var rawId = el.getAttribute("data-voice-action") || el.getAttribute("data-action-id") || testid || el.id || ("btn-" + i);
       var aid = rawId;
       if (usedIds[aid]) aid = rawId + "-" + i;
       usedIds[aid] = true;
-      var role = inferRole(el, testid, label);
+      var role = (tag === "input" || tag === "select") ? "input" : inferRole(el, testid, label);
       var kw = buildKeywords(el, testid, label, allDataKeys);
       var item = {
         action_id: aid,
@@ -1495,10 +1504,17 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         scope: "stage",
         disabled: !!(el.disabled || el.getAttribute("aria-disabled") === "true")
       };
+      if (tag === "input" || tag === "select") {
+        item.input_type = tag === "select" ? "select" : String(el.type || "text").toLowerCase();
+        item.value = String(el.value != null ? el.value : "");
+        if (el.min !== undefined && el.min !== "") item.min = String(el.min);
+        if (el.max !== undefined && el.max !== "") item.max = String(el.max);
+        if (el.step !== undefined && el.step !== "") item.step = String(el.step);
+      }
       if (testid) item.testid = testid;
       if (kw.length) item.keywords = kw;
       var prio = 2;
-      if (!item.disabled && (role === "primary" || role === "option" || /^(?:pal-|run$|submit$|next$|choice-|opt-|label-|lab-step-|hg-|btn-start-)/.test(testid))) {
+      if (!item.disabled && (role === "primary" || role === "option" || role === "input" || /^(?:pal-|run$|submit$|next$|choice-|opt-|label-|lab-step-|hg-|btn-start-|zone-|spell-|brick-)/.test(testid) || /^(?:zone-|spell-|brick-)/.test(aid))) {
         prio = 0;
       } else if (role === "primary" || /^(?:run$|clear$|undo$|step$|toggle-live-mode$|submit$|next$)/.test(testid)) {
         prio = 1;
@@ -1718,11 +1734,37 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       }
       var targetEl = res.entry.el;
       var matchedItem = res.entry.item;
+      var elTag = (targetEl.tagName || "").toLowerCase();
+      var hasVal = p.value !== undefined && p.value !== null && p.value !== "";
       try {
-        targetEl.classList.add("ki-voice-hit");
-        setTimeout(function () { try { targetEl.classList.remove("ki-voice-hit"); } catch (e) {} }, 380);
+        if (targetEl.classList) {
+          targetEl.classList.add("ki-voice-hit");
+          setTimeout(function () { try { targetEl.classList.remove("ki-voice-hit"); } catch (e) {} }, 380);
+        }
         if (typeof targetEl.focus === "function") targetEl.focus({ preventScroll: true });
-        targetEl.click();
+        Kit.VoiceActions._inInteractClick = true;
+        try {
+          if (hasVal && (elTag === "input" || elTag === "select" || elTag === "textarea")) {
+            var nextVal = String(p.value);
+            if (elTag === "input" && (targetEl.type === "range" || targetEl.type === "number")) {
+              var numV = Number(nextVal);
+              if (isFinite(numV)) {
+                if (targetEl.min !== "" && isFinite(Number(targetEl.min))) numV = Math.max(Number(targetEl.min), numV);
+                if (targetEl.max !== "" && isFinite(Number(targetEl.max))) numV = Math.min(Number(targetEl.max), numV);
+                nextVal = String(numV);
+              }
+            }
+            targetEl.value = nextVal;
+            targetEl.dispatchEvent(new Event("input", { bubbles: true }));
+            targetEl.dispatchEvent(new Event("change", { bubbles: true }));
+          } else if (typeof targetEl.click === "function") {
+            targetEl.click();
+          } else {
+            targetEl.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+          }
+        } finally {
+          Kit.VoiceActions._inInteractClick = false;
+        }
       } catch (err) {
         Kit.emit("stage.interact_result", {
           request_id: rid,
@@ -1784,11 +1826,11 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           lastChangedAt = now;
         }
         if (!inTransition) {
-          if (curSig !== beforeSig && lastChangedAt && (now - lastChangedAt) >= 45) {
+          if (curSig !== beforeSig && lastChangedAt && (now - lastChangedAt) >= 30) {
             finishInteract(false);
             return;
           }
-          if (curSig === beforeSig && elapsed >= 340) {
+          if (curSig === beforeSig && elapsed >= 140) {
             finishInteract(false);
             return;
           }
@@ -1797,15 +1839,15 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           finishInteract(false);
           return;
         }
-        pollTimer = setTimeout(checkSettled, 45);
+        pollTimer = setTimeout(checkSettled, 30);
       }
       _vaTransitionResolvers.push(function () {
         if (!doneSent) {
           if (pollTimer) clearTimeout(pollTimer);
-          pollTimer = setTimeout(checkSettled, 35);
+          pollTimer = setTimeout(checkSettled, 25);
         }
       });
-      pollTimer = setTimeout(checkSettled, 65);
+      pollTimer = setTimeout(checkSettled, 35);
       return true;
     }
   };

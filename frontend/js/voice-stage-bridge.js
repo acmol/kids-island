@@ -1230,6 +1230,7 @@ async function runSingleStageInteract({
         label: label || null,
         query: query || null,
         index,
+        ...(p.value !== undefined && p.value !== null ? { value: p.value } : {}),
       };
       if (state.stage && typeof state.stage.interactInSandbox === "function") {
         const sendRes = state.stage.interactInSandbox(msgPayload);
@@ -1307,10 +1308,35 @@ export async function runStageInteract(opts) {
   }
   const p = params && typeof params === "object" ? params : {};
   if (!Array.isArray(p.actions) || p.actions.length === 0) {
-    return await runSingleStageInteract(opts);
+    const repSingle = Math.max(1, Math.min(15, Number(p.repeat) || 1));
+    if (repSingle <= 1) return await runSingleStageInteract(opts);
+    const expandedSingle = [];
+    for (let ri = 0; ri < repSingle; ri += 1) {
+      const cloneStep = { ...p };
+      delete cloneStep.repeat;
+      delete cloneStep.actions;
+      expandedSingle.push(cloneStep);
+    }
+    p.actions = expandedSingle;
   }
-  const batch = p.actions.slice(0, 20);
-  const stepDelayMs = Math.max(0, Math.min(1000, Number(p.step_delay_ms != null ? p.step_delay_ms : 120) || 0));
+  const expandedBatch = [];
+  for (let bi = 0; bi < p.actions.length && expandedBatch.length < 25; bi += 1) {
+    const rawItem = p.actions[bi];
+    const rep = (rawItem && typeof rawItem === "object" && rawItem.repeat != null)
+      ? Math.max(1, Math.min(15, Number(rawItem.repeat) || 1))
+      : 1;
+    for (let rj = 0; rj < rep && expandedBatch.length < 25; rj += 1) {
+      if (rawItem && typeof rawItem === "object") {
+        const copy = { ...rawItem };
+        delete copy.repeat;
+        expandedBatch.push(copy);
+      } else {
+        expandedBatch.push(rawItem);
+      }
+    }
+  }
+  const batch = expandedBatch;
+  const stepDelayMs = Math.max(0, Math.min(1000, Number(p.step_delay_ms != null ? p.step_delay_ms : 40) || 0));
   const stopOnError = p.stop_on_error !== false;
   const stopOnClear = p.stop_on_clear !== false;
   const startToken = state && state.stage ? state.stage.getState().token : 0;
@@ -1322,9 +1348,7 @@ export async function runStageInteract(opts) {
   for (let i = 0; i < batch.length; i += 1) {
     const rawStep = batch[i];
     const stepParams = typeof rawStep === "string"
-      ? ((rawStep.startsWith("shell:") || rawStep.startsWith("choice-") || rawStep.startsWith("iva-") || rawStep.startsWith("label-"))
-        ? { action_id: rawStep }
-        : { label: rawStep })
+      ? { action_id: rawStep, label: rawStep }
       : (rawStep && typeof rawStep === "object" ? { ...rawStep } : {});
     const subReqId = `${requestId || "act-batch"}-s${i + 1}-${Date.now().toString(36)}`;
     const res = await runSingleStageInteract({ ...opts, params: stepParams, requestId: subReqId });
@@ -1383,13 +1407,25 @@ export async function runStageInteract(opts) {
 
 export function formatCompactInteractResult(res) {
   const r = res && typeof res === "object" ? res : {};
-  const compactActions = (Array.isArray(r.next_actions) ? r.next_actions : [])
-    .filter((a) => a && !a.disabled)
-    .slice(0, 8)
-    .map((a) => ({
-      id: String(a.action_id || "").slice(0, 32),
-      label: String(a.label || "").slice(0, 20),
-    }));
+  const enabledAll = (Array.isArray(r.next_actions) ? r.next_actions : [])
+    .filter((a) => a && !a.disabled);
+  const stageOnly = enabledAll.filter((a) => a.scope !== "shell" && !String(a.action_id || "").startsWith("shell:"));
+  const shellOnly = enabledAll.filter((a) => a.scope === "shell" || String(a.action_id || "").startsWith("shell:"));
+  const ordered = stageOnly.length > 0 ? [...stageOnly, ...shellOnly.slice(0, 2)] : shellOnly;
+  const compactActions = ordered
+    .slice(0, 16)
+    .map((a) => {
+      const it = {
+        id: String(a.action_id || "").slice(0, 32),
+        label: String(a.label || "").slice(0, 18),
+      };
+      if (a.input_type) {
+        it.type = String(a.input_type).slice(0, 10);
+        if (a.value !== undefined) it.val = String(a.value).slice(0, 12);
+        if (a.min !== undefined && a.max !== undefined) it.range = `${a.min}-${a.max}`;
+      }
+      return it;
+    });
   const ctx = r.stage_context && typeof r.stage_context === "object" ? r.stage_context : {};
   const out = {
     ok: !!r.ok,
@@ -1406,15 +1442,21 @@ export function formatCompactInteractResult(res) {
     out.total_steps = Number(r.total_steps) || r.steps.length;
     if (r.stopped_reason) out.stopped_reason = String(r.stopped_reason).slice(0, 32);
   }
-  if (ctx.prompt) out.prompt = String(ctx.prompt).slice(0, 48);
+  if (ctx.prompt) out.prompt = String(ctx.prompt).slice(0, 110);
+  if (ctx.maze) out.maze = String(ctx.maze).slice(0, 96);
+  if (ctx.level) out.level = String(ctx.level).slice(0, 16);
+  if (ctx.dir) out.dir = String(ctx.dir).slice(0, 8);
+  if (ctx.hint && !out.maze) out.hint = String(ctx.hint).slice(0, 48);
   if (compactActions.length) out.next = compactActions;
   // 严格保证序列化长度 < 900 字节，避免 MCP >1KB 落盘
   const byteLen = (o) => { const s = JSON.stringify(o); return typeof TextEncoder !== "undefined" ? new TextEncoder().encode(s).length : s.length * 3; };
-  while (byteLen(out) >= 880 && out.next && out.next.length > 2) {
+  if (byteLen(out) >= 880 && out.hint) delete out.hint;
+  if (byteLen(out) >= 880 && out.prompt && out.prompt.length > 64) out.prompt = out.prompt.slice(0, 64);
+  while (byteLen(out) >= 880 && out.next && out.next.length > 4) {
     out.next.pop();
   }
   if (byteLen(out) >= 880 && out.prompt) {
-    out.prompt = out.prompt.slice(0, 18);
+    out.prompt = out.prompt.slice(0, 24);
   }
   while (byteLen(out) >= 880 && out.next && out.next.length > 0) {
     out.next.pop();

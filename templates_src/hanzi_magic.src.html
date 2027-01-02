@@ -888,9 +888,15 @@
     main.appendChild(board);
 
     wBox.querySelectorAll(".wd-zone").forEach(function (z) {
+      var tid = z.getAttribute("data-target") || "";
+      var zCard = cfg.ids[tid] || null;
+      z.setAttribute("role", "button");
+      z.setAttribute("tabindex", "0");
+      z.setAttribute("data-voice-action", "zone-" + tid);
+      z.setAttribute("data-voice-label", "放入" + ((zCard && zCard.spell_cue) ? zCard.spell_cue.slice(0, 10) : tid));
       z.addEventListener("click", function () {
         run.touch();
-        var tid = z.getAttribute("data-target");
+        var tidNow = z.getAttribute("data-target");
         if (!selectedSpell) {
           Kit.sfx.soft();
           var tip = "先点下面一张魔法字卡，或者直接把字卡拖到发光的框里哦！";
@@ -898,7 +904,7 @@
           Kit.speak(tip, "zh-CN", { userInitiated: true });
           return;
         }
-        tryCast(selectedSpell, tid);
+        tryCast(selectedSpell, tidNow);
       });
     });
 
@@ -916,7 +922,16 @@
   }
 
   function bindDragOrSelect(tile, card) {
+    var lastPointerTs = 0;
+    tile.addEventListener("click", function () {
+      if (Date.now() - lastPointerTs < 350) return;
+      run.touch();
+      selectedSpell = (selectedSpell === card.id) ? null : card.id;
+      Kit.sfx.pop();
+      renderTheaterWorld();
+    });
     tile.addEventListener("pointerdown", function (ev) {
+      lastPointerTs = Date.now();
       run.touch();
       var sx = ev.clientX, sy = ev.clientY, moved = false, ghost = null;
       try { tile.setPointerCapture(ev.pointerId); } catch (e) {}
@@ -1096,7 +1111,14 @@
   }
 
   function bindBrickDrag(br, ch) {
+    var lastPointerTs = 0;
+    br.addEventListener("click", function () {
+      if (bkFused || Date.now() - lastPointerTs < 350) return;
+      run.touch();
+      placeBrick(ch, null);
+    });
     br.addEventListener("pointerdown", function (ev) {
+      lastPointerTs = Date.now();
       if (bkFused) return;
       run.touch();
       var sx = ev.clientX, sy = ev.clientY, moved = false, ghost = null;
@@ -1352,6 +1374,7 @@
       });
       Kit.later(function () { orb.classList.remove("speaking"); }, 2200);
     }
+    Kit.setReadAloud(function (o) { playVoice(Object.assign({ userInitiated: true, essentialPrompt: true }, o || {})); });
     orb.addEventListener("click", function () { run.touch(); Kit.sfx.pop(); playVoice({ userInitiated: true, essentialPrompt: true }); });
     wrap.appendChild(orb);
     wrap.appendChild(Kit.h("div", { class: "qz-sub-tip", testid: "blind-guide-tip", text: "辨别波波念出的声音，点击对应魔法字卡（随时点喇叭重播）" }));
@@ -1480,6 +1503,24 @@
     Kit.voiceOn = cfg.voice;
     updateTopBadge(cfg.title);
     run = new Kit.Run("hanzi_magic", { idleSec: cfg.idleSec });
+    if (Kit.VoiceActions && typeof Kit.VoiceActions.setContextProvider === "function") {
+      Kit.VoiceActions.setContextProvider(function () {
+        var out = { phase: phase || cfg.mode };
+        if (phase === "world") {
+          var undone = cfg.cards.find(function (c) { return !worldDone[c.id]; });
+          out.progress = cfg.cards.filter(function (c) { return worldDone[c.id]; }).length + "/" + cfg.cards.length;
+          if (undone) out.prompt = "将「" + undone.glyph + "」放入" + (undone.spell_cue || undone.id) + "（先点spell-" + undone.id + "再点zone-" + undone.id + "）";
+          if (selectedSpell) out.selected = selectedSpell;
+        } else if (cfg.mode === "blocks" && phase === "teach" && cfg.recipes[rIdx]) {
+          var rc = cfg.recipes[rIdx];
+          out.progress = (rIdx + 1) + "/" + cfg.recipes.length;
+          out.prompt = bkFused ? ("已拼出「" + rc.glyph + "」，点下一步") : (rc.cue || ("拼出" + rc.glyph));
+        } else if (phase === "quiz") {
+          out.progress = (qi + 1) + "/" + cfg.questions.length;
+        }
+        return out;
+      });
+    }
     ci = 0; morphStep = 0; unlocked = {};
     worldDone = {}; selectedSpell = null;
     rIdx = 0; bkSlots = [null, null]; bkFused = false; bkLearned = [];

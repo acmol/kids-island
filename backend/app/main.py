@@ -291,8 +291,10 @@ class AgentStageInteractBody(BaseModel):
     label: str | None = Field(default=None, max_length=120)
     query: str | None = Field(default=None, max_length=120)
     index: int | None = Field(default=None, ge=1, le=50)
+    value: str | int | float | None = None
+    repeat: int = Field(default=1, ge=1, le=15)
     actions: list[dict[str, Any] | str] | None = Field(default=None, max_length=20)
-    step_delay_ms: int = Field(default=120, ge=0, le=1000)
+    step_delay_ms: int = Field(default=40, ge=0, le=1000)
     stop_on_error: bool = True
     stop_on_clear: bool = True
     compact: bool = False
@@ -4319,10 +4321,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                             "message": f"actions[{idx_item}] 不能为空字符串",
                         },
                     )
-                if tok.startswith("shell:") or tok.startswith("choice-") or tok.startswith("iva-") or tok.startswith("label-"):
-                    out.append({"action_id": tok[:120]})
-                else:
-                    out.append({"label": tok[:120]})
+                out.append({"action_id": tok[:120], "label": tok[:120]})
                 continue
             if not isinstance(item, dict):
                 raise HTTPException(
@@ -4364,14 +4363,26 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 step["query"] = qry
             if idx_val is not None:
                 step["index"] = idx_val
-            out.append(step)
+            if item.get("value") is not None:
+                step["value"] = str(item.get("value"))[:120]
+            raw_rep = item.get("repeat")
+            rep_n = 1
+            if raw_rep is not None:
+                try:
+                    rep_n = max(1, min(15, int(raw_rep)))
+                except (TypeError, ValueError):
+                    rep_n = 1
+            for _ in range(rep_n):
+                if len(out) >= 25:
+                    break
+                out.append(dict(step))
         return out
 
-    def _compact_stage_context(ctx: dict[str, Any] | None, max_chars: int = 96) -> str:
+    def _compact_stage_context(ctx: dict[str, Any] | None, max_chars: int = 140) -> str:
         if not isinstance(ctx, dict) or not ctx:
             return ""
         parts: list[str] = []
-        for k in ("prompt", "question", "sample_name", "title", "phase", "round", "hint"):
+        for k in ("prompt", "question", "maze", "level", "dir", "sample_name", "title", "phase", "round", "hint"):
             v = ctx.get(k)
             if v is not None and str(v).strip():
                 s = " ".join(str(v).split())
@@ -4393,7 +4404,7 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
                 "id": str(a.get("action_id") or "")[:40],
                 "l": str(a.get("label") or "")[:18],
             }
-            for a in stage_first[:10]
+            for a in stage_first[:16]
             if a.get("action_id") or a.get("label")
         ]
         raw_steps = full_resp.get("steps") if isinstance(full_resp.get("steps"), list) else []
@@ -4500,6 +4511,8 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             **({"label": label} if label else {}),
             **({"query": query} if query else {}),
             **({"index": body.index} if body.index is not None else {}),
+            **({"value": str(body.value)[:120]} if body.value is not None else {}),
+            **({"repeat": body.repeat} if body.repeat > 1 and not norm_actions else {}),
             **({"actions": norm_actions, "step_delay_ms": body.step_delay_ms, "stop_on_error": body.stop_on_error, "stop_on_clear": body.stop_on_clear} if norm_actions else {}),
             **({"target_client_id": target} if target else {}),
         }

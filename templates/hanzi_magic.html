@@ -402,7 +402,12 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   };
   Kit.$ = function (id) { return document.getElementById(id); };
   Kit.later = function (fn, ms) {
-    var t = setTimeout(function () { var i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); fn(); }, ms);
+    var delay = Number(ms) || 0;
+    if (Kit.VoiceActions && Kit.VoiceActions._inInteractClick && delay >= 500 && delay <= 2600) {
+      delay = Math.min(delay, 220);
+      if (typeof Kit.VoiceActions.markTransition === "function") Kit.VoiceActions.markTransition(delay + 50);
+    }
+    var t = setTimeout(function () { var i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); fn(); }, delay);
     timers.push(t);
     return t;
   };
@@ -1638,7 +1643,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   var _vaContextProvider = null;
 
   function scanElements() {
-    var nodes = Array.prototype.slice.call(document.querySelectorAll("button,[role=button],[data-voice-action],a[href]"));
+    var nodes = Array.prototype.slice.call(document.querySelectorAll("button,[role=button],[data-voice-action],a[href],input[type=range],input[type=number],input[type=text],select"));
     var visible = nodes.filter(function (el) {
       if (el.classList && (el.classList.contains("voice-cue") || el.classList.contains("ki-spk-btn") || el.classList.contains("kit-read-btn"))) return false;
       if (el.getAttribute && el.getAttribute("data-voice-ignore") === "1") return false;
@@ -1649,14 +1654,18 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     var rawEntries = [];
     for (var i = 0; i < visible.length && rawEntries.length < 64; i++) {
       var el = visible[i];
+      var tag = (el.tagName || "").toLowerCase();
       var testid = el.getAttribute("data-testid") || "";
       var label = cleanBtnText(el);
+      if (!label && (tag === "input" || tag === "select")) {
+        label = (el.getAttribute("aria-label") || el.getAttribute("placeholder") || testid || el.id || tag).slice(0, 32);
+      }
       if (!label) continue;
       var rawId = el.getAttribute("data-voice-action") || el.getAttribute("data-action-id") || testid || el.id || ("btn-" + i);
       var aid = rawId;
       if (usedIds[aid]) aid = rawId + "-" + i;
       usedIds[aid] = true;
-      var role = inferRole(el, testid, label);
+      var role = (tag === "input" || tag === "select") ? "input" : inferRole(el, testid, label);
       var kw = buildKeywords(el, testid, label, allDataKeys);
       var item = {
         action_id: aid,
@@ -1665,10 +1674,17 @@ body[data-theme="night"] .hint b{color:#ffe16b}
         scope: "stage",
         disabled: !!(el.disabled || el.getAttribute("aria-disabled") === "true")
       };
+      if (tag === "input" || tag === "select") {
+        item.input_type = tag === "select" ? "select" : String(el.type || "text").toLowerCase();
+        item.value = String(el.value != null ? el.value : "");
+        if (el.min !== undefined && el.min !== "") item.min = String(el.min);
+        if (el.max !== undefined && el.max !== "") item.max = String(el.max);
+        if (el.step !== undefined && el.step !== "") item.step = String(el.step);
+      }
       if (testid) item.testid = testid;
       if (kw.length) item.keywords = kw;
       var prio = 2;
-      if (!item.disabled && (role === "primary" || role === "option" || /^(?:pal-|run$|submit$|next$|choice-|opt-|label-|lab-step-|hg-|btn-start-)/.test(testid))) {
+      if (!item.disabled && (role === "primary" || role === "option" || role === "input" || /^(?:pal-|run$|submit$|next$|choice-|opt-|label-|lab-step-|hg-|btn-start-|zone-|spell-|brick-)/.test(testid) || /^(?:zone-|spell-|brick-)/.test(aid))) {
         prio = 0;
       } else if (role === "primary" || /^(?:run$|clear$|undo$|step$|toggle-live-mode$|submit$|next$)/.test(testid)) {
         prio = 1;
@@ -1888,11 +1904,37 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       }
       var targetEl = res.entry.el;
       var matchedItem = res.entry.item;
+      var elTag = (targetEl.tagName || "").toLowerCase();
+      var hasVal = p.value !== undefined && p.value !== null && p.value !== "";
       try {
-        targetEl.classList.add("ki-voice-hit");
-        setTimeout(function () { try { targetEl.classList.remove("ki-voice-hit"); } catch (e) {} }, 380);
+        if (targetEl.classList) {
+          targetEl.classList.add("ki-voice-hit");
+          setTimeout(function () { try { targetEl.classList.remove("ki-voice-hit"); } catch (e) {} }, 380);
+        }
         if (typeof targetEl.focus === "function") targetEl.focus({ preventScroll: true });
-        targetEl.click();
+        Kit.VoiceActions._inInteractClick = true;
+        try {
+          if (hasVal && (elTag === "input" || elTag === "select" || elTag === "textarea")) {
+            var nextVal = String(p.value);
+            if (elTag === "input" && (targetEl.type === "range" || targetEl.type === "number")) {
+              var numV = Number(nextVal);
+              if (isFinite(numV)) {
+                if (targetEl.min !== "" && isFinite(Number(targetEl.min))) numV = Math.max(Number(targetEl.min), numV);
+                if (targetEl.max !== "" && isFinite(Number(targetEl.max))) numV = Math.min(Number(targetEl.max), numV);
+                nextVal = String(numV);
+              }
+            }
+            targetEl.value = nextVal;
+            targetEl.dispatchEvent(new Event("input", { bubbles: true }));
+            targetEl.dispatchEvent(new Event("change", { bubbles: true }));
+          } else if (typeof targetEl.click === "function") {
+            targetEl.click();
+          } else {
+            targetEl.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+          }
+        } finally {
+          Kit.VoiceActions._inInteractClick = false;
+        }
       } catch (err) {
         Kit.emit("stage.interact_result", {
           request_id: rid,
@@ -1954,11 +1996,11 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           lastChangedAt = now;
         }
         if (!inTransition) {
-          if (curSig !== beforeSig && lastChangedAt && (now - lastChangedAt) >= 45) {
+          if (curSig !== beforeSig && lastChangedAt && (now - lastChangedAt) >= 30) {
             finishInteract(false);
             return;
           }
-          if (curSig === beforeSig && elapsed >= 340) {
+          if (curSig === beforeSig && elapsed >= 140) {
             finishInteract(false);
             return;
           }
@@ -1967,15 +2009,15 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           finishInteract(false);
           return;
         }
-        pollTimer = setTimeout(checkSettled, 45);
+        pollTimer = setTimeout(checkSettled, 30);
       }
       _vaTransitionResolvers.push(function () {
         if (!doneSent) {
           if (pollTimer) clearTimeout(pollTimer);
-          pollTimer = setTimeout(checkSettled, 35);
+          pollTimer = setTimeout(checkSettled, 25);
         }
       });
-      pollTimer = setTimeout(checkSettled, 65);
+      pollTimer = setTimeout(checkSettled, 35);
       return true;
     }
   };
@@ -2755,9 +2797,15 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     main.appendChild(board);
 
     wBox.querySelectorAll(".wd-zone").forEach(function (z) {
+      var tid = z.getAttribute("data-target") || "";
+      var zCard = cfg.ids[tid] || null;
+      z.setAttribute("role", "button");
+      z.setAttribute("tabindex", "0");
+      z.setAttribute("data-voice-action", "zone-" + tid);
+      z.setAttribute("data-voice-label", "放入" + ((zCard && zCard.spell_cue) ? zCard.spell_cue.slice(0, 10) : tid));
       z.addEventListener("click", function () {
         run.touch();
-        var tid = z.getAttribute("data-target");
+        var tidNow = z.getAttribute("data-target");
         if (!selectedSpell) {
           Kit.sfx.soft();
           var tip = "先点下面一张魔法字卡，或者直接把字卡拖到发光的框里哦！";
@@ -2765,7 +2813,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
           Kit.speak(tip, "zh-CN", { userInitiated: true });
           return;
         }
-        tryCast(selectedSpell, tid);
+        tryCast(selectedSpell, tidNow);
       });
     });
 
@@ -2783,7 +2831,16 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   }
 
   function bindDragOrSelect(tile, card) {
+    var lastPointerTs = 0;
+    tile.addEventListener("click", function () {
+      if (Date.now() - lastPointerTs < 350) return;
+      run.touch();
+      selectedSpell = (selectedSpell === card.id) ? null : card.id;
+      Kit.sfx.pop();
+      renderTheaterWorld();
+    });
     tile.addEventListener("pointerdown", function (ev) {
+      lastPointerTs = Date.now();
       run.touch();
       var sx = ev.clientX, sy = ev.clientY, moved = false, ghost = null;
       try { tile.setPointerCapture(ev.pointerId); } catch (e) {}
@@ -2963,7 +3020,14 @@ body[data-theme="night"] .hint b{color:#ffe16b}
   }
 
   function bindBrickDrag(br, ch) {
+    var lastPointerTs = 0;
+    br.addEventListener("click", function () {
+      if (bkFused || Date.now() - lastPointerTs < 350) return;
+      run.touch();
+      placeBrick(ch, null);
+    });
     br.addEventListener("pointerdown", function (ev) {
+      lastPointerTs = Date.now();
       if (bkFused) return;
       run.touch();
       var sx = ev.clientX, sy = ev.clientY, moved = false, ghost = null;
@@ -3219,6 +3283,7 @@ body[data-theme="night"] .hint b{color:#ffe16b}
       });
       Kit.later(function () { orb.classList.remove("speaking"); }, 2200);
     }
+    Kit.setReadAloud(function (o) { playVoice(Object.assign({ userInitiated: true, essentialPrompt: true }, o || {})); });
     orb.addEventListener("click", function () { run.touch(); Kit.sfx.pop(); playVoice({ userInitiated: true, essentialPrompt: true }); });
     wrap.appendChild(orb);
     wrap.appendChild(Kit.h("div", { class: "qz-sub-tip", testid: "blind-guide-tip", text: "辨别波波念出的声音，点击对应魔法字卡（随时点喇叭重播）" }));
@@ -3347,6 +3412,24 @@ body[data-theme="night"] .hint b{color:#ffe16b}
     Kit.voiceOn = cfg.voice;
     updateTopBadge(cfg.title);
     run = new Kit.Run("hanzi_magic", { idleSec: cfg.idleSec });
+    if (Kit.VoiceActions && typeof Kit.VoiceActions.setContextProvider === "function") {
+      Kit.VoiceActions.setContextProvider(function () {
+        var out = { phase: phase || cfg.mode };
+        if (phase === "world") {
+          var undone = cfg.cards.find(function (c) { return !worldDone[c.id]; });
+          out.progress = cfg.cards.filter(function (c) { return worldDone[c.id]; }).length + "/" + cfg.cards.length;
+          if (undone) out.prompt = "将「" + undone.glyph + "」放入" + (undone.spell_cue || undone.id) + "（先点spell-" + undone.id + "再点zone-" + undone.id + "）";
+          if (selectedSpell) out.selected = selectedSpell;
+        } else if (cfg.mode === "blocks" && phase === "teach" && cfg.recipes[rIdx]) {
+          var rc = cfg.recipes[rIdx];
+          out.progress = (rIdx + 1) + "/" + cfg.recipes.length;
+          out.prompt = bkFused ? ("已拼出「" + rc.glyph + "」，点下一步") : (rc.cue || ("拼出" + rc.glyph));
+        } else if (phase === "quiz") {
+          out.progress = (qi + 1) + "/" + cfg.questions.length;
+        }
+        return out;
+      });
+    }
     ci = 0; morphStep = 0; unlocked = {};
     worldDone = {}; selectedSpell = null;
     rIdx = 0; bkSlots = [null, null]; bkFused = false; bkLearned = [];

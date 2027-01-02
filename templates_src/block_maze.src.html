@@ -594,7 +594,7 @@
     var hasList = !!(listTarget || inputList.length || allow.indexOf("list_push") >= 0 || allow.indexOf("list_step") >= 0 || Object.keys(cellTokens).length);
     var hasFn = allow.indexOf("fn_call") >= 0 || Array.isArray(l.starter_fn) || Array.isArray(l.reference_fn);
     return {
-      w: w, h: rows.length, walls: walls, start: start, goal: goal, requireGoal: requireGoal,
+      w: w, h: rows.length, rawRows: rows, walls: walls, start: start, goal: goal, requireGoal: requireGoal,
       items: items, itemIndex: itemIndex, allItemsMask: items.length ? ((1 << items.length) - 1) : 0,
       keys: keys, hasAnyKey: Object.keys(keys).length > 0, doors: doors,
       portals: portals, portalMap: portalMap, switches: switches, bridges: bridges,
@@ -3275,6 +3275,19 @@
     solvedSet = new Set();
     parClearedSet = new Set();
     run = new Kit.Run("block_maze", { idleSec: cfg.idleSec });
+    if (Kit.VoiceActions && typeof Kit.VoiceActions.setContextProvider === "function") {
+      Kit.VoiceActions.setContextProvider(function () {
+        if (!lv) return {};
+        var dirName = (lv.dir === 0 || lv.dir === "N") ? "N" : (lv.dir === 1 || lv.dir === "E") ? "E" : (lv.dir === 2 || lv.dir === "S") ? "S" : (lv.dir === 3 || lv.dir === "W") ? "W" : String(lv.dir || "E");
+        return {
+          level: (li + 1) + "/" + (levels ? levels.length : 1),
+          maze: Array.isArray(lv.rawRows) ? lv.rawRows.join("|") : "",
+          dir: dirName,
+          prog_len: Array.isArray(prog) ? prog.length : 0,
+          running: !!running
+        };
+      });
+    }
     loadLevel();
     document.body.dataset.ready = String(Date.now());
     Kit.emit("stage.ready", { template: "block_maze", levels: levels.length });

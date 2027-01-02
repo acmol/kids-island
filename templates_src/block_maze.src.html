@@ -3283,6 +3283,8 @@
           level: (li + 1) + "/" + (levels ? levels.length : 1),
           maze: Array.isArray(lv.rawRows) ? lv.rawRows.join("|") : "",
           dir: dirName,
+          start: lv.start ? (lv.start.x + "," + lv.start.y) : "",
+          goal: lv.goal ? (lv.goal.x + "," + lv.goal.y) : "",
           prog_len: Array.isArray(prog) ? prog.length : 0,
           running: !!running
         };

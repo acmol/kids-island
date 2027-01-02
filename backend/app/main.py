@@ -292,7 +292,7 @@ class AgentStageInteractBody(BaseModel):
     query: str | None = Field(default=None, max_length=120)
     index: int | None = Field(default=None, ge=1, le=50)
     value: str | int | float | None = None
-    repeat: int = Field(default=1, ge=1, le=15)
+    repeat: int = Field(default=1, ge=1, le=40)
     actions: list[dict[str, Any] | str] | None = Field(default=None, max_length=20)
     step_delay_ms: int = Field(default=40, ge=0, le=1000)
     stop_on_error: bool = True
@@ -4369,11 +4369,11 @@ def create_app(settings: Settings | None = None, ai: AIProvider | None = None, c
             rep_n = 1
             if raw_rep is not None:
                 try:
-                    rep_n = max(1, min(15, int(raw_rep)))
+                    rep_n = max(1, min(40, int(raw_rep)))
                 except (TypeError, ValueError):
                     rep_n = 1
             for _ in range(rep_n):
-                if len(out) >= 25:
+                if len(out) >= 45:
                     break
                 out.append(dict(step))
         return out
